@@ -2810,6 +2810,128 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_active_roadmap(fd:int, rm_b
     buf_u64(r, 24) & 0
   );
 
+/// Return start index of col-th tab-separated field (0-based) within [pos, le).
+effect(mmap) fn ga_rm_col_start_step(st:int, i:int, rm_buf:int) -> int =
+  let p = buf_u64(st, 0) in let le = buf_u64(st, 8) in let sc = buf_u64(st, 16) in
+  p < 0 ? st : (
+    let t = ga_find_ch(rm_buf, p, le, 9, sc) in
+    let u = ga_put64(st, 0, t < 0 ? (0 - 1) : (t + 1)) in
+    st + (u & 0)
+  );
+
+/// Return whether roadmap row [pos, le) has status DONE (col 1).
+effect(mmap) fn ga_rm_row_is_done(rm_buf:int, pos:int, le:int, sc:int) -> int =
+  let t1 = ga_find_ch(rm_buf, pos, le, 9, sc) in
+  (t1 >= 0 && t1 + 5 <= le &&
+   buf_byte(rm_buf, t1 + 1) == 68 && buf_byte(rm_buf, t1 + 2) == 79 &&
+   buf_byte(rm_buf, t1 + 3) == 78 && buf_byte(rm_buf, t1 + 4) == 69 &&
+   (t1 + 5 == le || buf_byte(rm_buf, t1 + 5) == 9)) ? 1 : 0;
+
+/// Step over roadmap rows to check if target id [id_ptr, id_ptr+id_len) has status DONE.
+effect(mmap) fn ga_rm_id_done_step(st:int, i:int, rm_buf:int) -> int =
+  let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in let found = buf_u64(st, 16) in
+  (pos >= rn || found != 0) ? st : (
+    let sc = buf_u64(st, 24) in
+    let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
+    let le = nl < 0 ? rn : nl in
+    let is_hdr = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
+    let t1 = is_hdr == 1 ? (0 - 1) : ga_find_ch(rm_buf, pos, le, 9, sc) in
+    let id_ptr = buf_u64(st, 32) in let id_len = buf_u64(st, 40) in
+    let eq = (t1 >= 0 && (t1 - pos) == id_len && ga_slices_eq(st, rm_buf + pos, id_ptr, id_len) == 1) ? 1 : 0 in
+    let done = (eq == 1 && ga_rm_row_is_done(rm_buf, pos, le, sc) == 1) ? 1 : 0 in
+    let npos = nl < 0 ? rn : (nl + 1) in
+    let u = ga_put64(st, 0, npos) + ga_put64(st, 16, done) in
+    st + (u & 0)
+  );
+
+/// Return 1 if roadmap id [id_ptr, id_ptr+id_len) exists and has status DONE.
+effect(mmap) fn ga_rm_id_is_done(rm_buf:int, rn:int, id_ptr:int, id_len:int, sc:int) -> int =
+  let st = sc + 160 in
+  let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 0) +
+          ga_put64(st, 24, sc) + ga_put64(st, 32, id_ptr) + ga_put64(st, 40, id_len) in
+  let r = iterate(ga_rm_id_done_step, 256, st + (u & 0), rm_buf) in
+  buf_u64(r, 16);
+
+/// Check each comma-separated dependency id inside [dep_s, dep_e).
+effect(mmap) fn ga_rm_deps_step(st:int, i:int, rm_buf:int) -> int =
+  let p = buf_u64(st, 0) in let dep_e = buf_u64(st, 8) in let ok = buf_u64(st, 16) in
+  (p >= dep_e || ok == 0) ? st : (
+    let sc = buf_u64(st, 24) in let rn = buf_u64(st, 32) in
+    let cm = ga_find_ch(rm_buf, p, dep_e, 44, sc) in
+    let e = cm < 0 ? dep_e : cm in
+    let ilen = e - p in
+    let id_ok = (ilen == 0 || (ilen == 1 && buf_byte(rm_buf, p) == 45)) ? 1 : ga_rm_id_is_done(rm_buf, rn, rm_buf + p, ilen, sc) in
+    let u = ga_put64(st, 0, cm < 0 ? dep_e : (cm + 1)) + ga_put64(st, 16, id_ok) in
+    st + (u & 0)
+  );
+
+/// Return 1 if depends_on slice [dep_s, dep_e) is "-" or all comma-separated ids are DONE.
+effect(mmap) fn ga_rm_deps_done(rm_buf:int, rn:int, dep_s:int, dep_e:int, sc:int) -> int =
+  let dlen = dep_e - dep_s in
+  (dlen <= 0 || (dlen == 1 && buf_byte(rm_buf, dep_s) == 45)) ? 1 : (
+    let st = sc + 224 in
+    let u = ga_put64(st, 0, dep_s) + ga_put64(st, 8, dep_e) + ga_put64(st, 16, 1) +
+            ga_put64(st, 24, sc) + ga_put64(st, 32, rn) in
+    let r = iterate(ga_rm_deps_step, 16, st + (u & 0), rm_buf) in
+    buf_u64(r, 16)
+  );
+
+/// Find first unlocked OPEN/IN_PROGRESS roadmap row with all depends_on DONE and emit NEXT_READY.
+effect(mmap, fs_rw) fn ga_next_ready_step(st:int, i:int, rm_buf:int) -> int =
+  let pos = buf_u64(st, 0) in let rn = buf_u64(st, 8) in let found = buf_u64(st, 16) in
+  (pos >= rn || found != 0) ? st : (
+    let sc = buf_u64(st, 24) in let fd = buf_u64(st, 32) in
+    let nl = ga_z_find_nl(rm_buf, pos, rn, sc) in
+    let le = nl < 0 ? rn : nl in
+    let is_hdr = (le <= pos || buf_byte(rm_buf, pos) == 35) ? 1 : 0 in
+    let t1 = is_hdr == 1 ? (0 - 1) : ga_find_ch(rm_buf, pos, le, 9, sc) in
+    let t2 = t1 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t1 + 1, le, 9, sc) in
+    let t3 = t2 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t2 + 1, le, 9, sc) in
+    let t4 = t3 < 0 ? (0 - 1) : ga_find_ch(rm_buf, t3 + 1, le, 9, sc) in
+    let is_open = (t1 >= 0 && t2 == t1 + 5 &&
+                   buf_byte(rm_buf, t1 + 1) == 79 && buf_byte(rm_buf, t1 + 2) == 80 &&
+                   buf_byte(rm_buf, t1 + 3) == 69 && buf_byte(rm_buf, t1 + 4) == 78) ? 1 : 0 in
+    let is_ip = (t1 >= 0 && t2 == t1 + 12 &&
+                 buf_byte(rm_buf, t1 + 1) == 73 && buf_byte(rm_buf, t1 + 2) == 78 &&
+                 buf_byte(rm_buf, t1 + 3) == 95 && buf_byte(rm_buf, t1 + 4) == 80) ? 1 : 0 in
+    let cs = sc + 288 in
+    let u0 = ga_put64(cs, 0, pos) + ga_put64(cs, 8, le) + ga_put64(cs, 16, sc) in
+    let r8 = iterate(ga_rm_col_start_step, 8, cs + (u0 & 0), rm_buf) in
+    let dep_s = buf_u64(r8, 0) in
+    let dep_e = dep_s < 0 ? (0 - 1) : ga_find_ch(rm_buf, dep_s, le, 9, sc) in
+    let own_s = dep_e < 0 ? (0 - 1) : (dep_e + 1) in
+    let own_t = own_s < 0 ? (0 - 1) : ga_find_ch(rm_buf, own_s, le, 9, sc) in
+    let own_e = own_t < 0 ? le : own_t in
+    let unlocked = (own_s >= 0 && own_e == own_s + 1 && buf_byte(rm_buf, own_s) == 45) ? 1 : 0 in
+    let ok = ((is_open == 1 || is_ip == 1) && t4 > t3 && dep_s >= 0 && dep_e > dep_s && unlocked == 1 &&
+              ga_rm_deps_done(rm_buf, rn, dep_s, dep_e, sc) == 1) ? 1 : 0 in
+    let w = ok == 1 ? (
+      sys_write(fd, "\n  NEXT_READY: ", 15) +
+      sys_write(fd, rm_buf + pos, t1 - pos) +
+      sys_write(fd, " | ", 3) +
+      sys_write(fd, rm_buf + t2 + 1, t3 - t2 - 1) +
+      sys_write(fd, " | ", 3) +
+      sys_write(fd, rm_buf + t3 + 1, t4 - t3 - 1)
+    ) : 0 in
+    let npos = nl < 0 ? rn : (nl + 1) in
+    let u = ga_put64(st, 0, npos) + ga_put64(st, 16, ok) in
+    st + ((w + u) & 0)
+  );
+
+/// Emit 1-line NEXT_READY pointer (first unlocked OPEN/IN_PROGRESS row with all depends_on DONE).
+effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:int, rn:int, sc:int) -> int =
+  rn <= 0 ? 0 : (
+    let st = sc + 96 in
+    let u = ga_put64(st, 0, 0) + ga_put64(st, 8, rn) + ga_put64(st, 16, 0) +
+            ga_put64(st, 24, sc) + ga_put64(st, 32, fd) in
+    let r = iterate(ga_next_ready_step, 256, st + (u & 0), rm_buf) in
+    buf_u64(r, 16) & 0
+  );
+
+/// Write canonical implemented command list (single source for boot capsule and --help usage).
+effect(fs_rw) fn ga_write_cmd_surface(fd:int) -> int =
+  sys_write(fd, "boot | sync | roadmap | debt | summary | unused | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | query <fn> | next <project> [id] | lifecycle-check ... | lifecycle-selftest | check | --gc-unused | --check-orphan <path.gs> | --roadmap-convergence-guard | exec-hash <path.gs>", 303);
+
 /// Write canonical boot capsule evolution/atlas-boot.txt from live scan, invariants #8/#9,
 /// Dumb-Agent-Proof Context Contract, Copy-Ready Skeletons, doc_cov, and full roadmap counters.
 effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:int, rm_buf:int, rn:int) -> int =
@@ -2819,7 +2941,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
     let rip = buf_u64(wctx, 688) in let rrev = buf_u64(wctx, 696) in
     let rblk = buf_u64(wctx, 704) in let rv10 = buf_u64(wctx, 712) in
     let w0 = sys_write(fd, "=== GS LIVING ATLAS (COMPACT BOOT CAPSULE, <2K TOK) ===\n", 56) +
-             sys_write(fd, "Commands (Zero-MD): boot | sync | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | roadmap | debt | check | unused | --gc-unused | exec-hash <path>\n\n", 174) in
+             sys_write(fd, "Commands (Zero-MD): ", 20) + ga_write_cmd_surface(fd) + sys_write(fd, "\n\n", 2) in
     let w1 = sys_write(fd, "Live Codebase Snapshot:\n  gs_files=", 35) + ga_write_u64(fd, buf_u64(wctx, 16), sc) +
              sys_write(fd, " | std/*.gs=", 12) + ga_write_u64(fd, buf_u64(wctx, 24), sc) +
              sys_write(fd, " | *-parts/=", 12) + ga_write_u64(fd, buf_u64(wctx, 32), sc) +
@@ -2836,8 +2958,8 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_emit_boot(wctx:int, rdone:int, ro
              sys_write(fd, " REVIEW=", 8) + ga_write_u64(fd, rrev, sc) +
              sys_write(fd, " BLOCKED=", 9) + ga_write_u64(fd, rblk, sc) +
              sys_write(fd, " OPEN=", 6) + ga_write_u64(fd, ropen, sc) +
-             (rv10 == 1 ? sys_write(fd, " | schema=v10", 13) : sys_write(fd, " | schema=v6", 12)) in
-    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): correctness & guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix classes of bugs at the root.\n\nDumb-Agent-Proof Context Contract:\n  1. Zero-MD start: gs-atlas boot | callers/impact/contract/edit-target\n  2. 3-part errors: WHAT | WHY | FIX\n  3. Enforce bans in .githooks/pre-commit (no --no-verify, DET=2/2, zero_libc=1)\n\nCopy-Ready Skeletons:\n  fn:  /// <purpose>. -> fn name(arg:int) -> int = arg;\n  cli: buf_byte(p,0)==45 && ... && buf_byte(p,N)==0\n  err: WHAT: <fail> | WHY: <invariant> | FIX: <cmd>\n\nActive Roadmap (non-DONE; full table: gs-atlas roadmap):\n", 877) +
+             (rv10 == 1 ? sys_write(fd, " | schema=v10", 13) : sys_write(fd, " | schema=v6", 12)) + ga_write_next_ready(fd, rm_buf, rn, sc) in
+    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)\n  Language freedom | MD-free (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): correctness & guards before bytes/ms.\n  Invariant #9 (Revolutionary Engineer Mindset): fix classes of bugs at the root.\n\nDumb-Agent-Proof Context Contract:\n  1. Zero-MD start: gs-atlas boot | callers/impact/contract/edit-target\n  2. 3-part errors: WHAT | WHY | FIX\n  3. Enforce bans in .githooks/pre-commit (no --no-verify, DET=2/2, zero_libc=1)\n\nCopy-Ready Skeletons:\n  fn:  /// <purpose>. -> fn name(arg:int) -> int = arg;\n  cli: buf_byte(p,0)==45 && ... && buf_byte(p,N)==0\n  err: WHAT: <fail> | WHY: <invariant> | FIX: <cmd>\n  spec: gs-spec --llm (traps/ABI/stdlib) | passports: apps/pure-gs/gs.projects.jsonl | rollback: git revert <sha>\n\nActive Roadmap (non-DONE; full table: gs-atlas roadmap):\n", 991) +
              ga_write_active_roadmap(fd, rm_buf, rn, sc) +
              sys_write(fd, "External projects: run 'gs-atlas sync' in any GS repo root.\n", 60) in
     let fin = ga_stage_finish(fd) in
@@ -5680,5 +5802,5 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     cmd == 17 ? ga_do_next(ac, mem) :
     cmd == 18 ? ga_do_lifecycle_check(ac, mem) :
     cmd == 19 ? ga_do_lifecycle_selftest(mem) :
-    (let w = sys_write(2, "usage: gs-atlas {boot|sync|roadmap|debt|summary|unused|find <q>|callers <fn>|impact <fn>|contract <fn>|edit-target <path>|query <fn>|next <project> [id]|lifecycle-check ...|lifecycle-selftest|check|--gc-unused|--check-orphan <path.gs>|--roadmap-convergence-guard|exec-hash <path.gs>}\n", 284) in 2 + (w & 0)) in
+    (let w = sys_write(2, "usage: gs-atlas {", 17) + ga_write_cmd_surface(2) + sys_write(2, "}\n", 2) in 2 + (w & 0)) in
   sys_exit(rc);
