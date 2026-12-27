@@ -2,33 +2,60 @@
 // Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
 // Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).
 
+/// Open file relative to dirfd via sys_openat.
 effect(openat) fn k_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
+/// Close file descriptor via sys_close.
 effect(close) fn k_fx_close(fd:int) -> int = sys_close(fd);
+/// Read bytes from fd into buf via sys_read.
 effect(read) fn k_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write bytes from buf to fd via sys_write.
 effect(write) fn k_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Query file metadata for fd via sys_fstat.
 effect(fstat) fn k_fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Apply or release advisory lock on fd via sys_flock.
 effect(fstat) fn k_fx_flock(fd:int, op:int) -> int = sys_flock(fd, op);
+/// Create directory relative to dirfd via sys_mkdirat.
 effect(mkdirat) fn k_fx_mkdirat(dirfd:int, p:int, mode:int) -> int = sys_mkdirat(dirfd, p, mode);
+/// Flush file data and metadata to disk via sys_fsync.
 effect(fsync) fn k_fx_fsync(fd:int) -> int = sys_fsync(fd);
+/// Atomically rename path via sys_rename.
 effect(rename) fn k_fx_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
+/// Remove directory entry relative to dirfd via sys_unlinkat.
 effect(unlinkat) fn k_fx_unlinkat(dirfd:int, p:int, flags:int) -> int = sys_unlinkat(dirfd, p, flags);
+/// Create symbolic link relative to dirfd via sys_symlinkat.
 effect(unlinkat) fn k_fx_symlinkat(tgt:int, dirfd:int, linkp:int) -> int = sys_symlinkat(tgt, dirfd, linkp);
+/// Read directory entries into buf via sys_getdents64.
 effect(openat) fn k_fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
+/// Fork current process via sys_fork.
 effect(proc) fn k_fx_fork() -> int = sys_fork();
+/// Create pipe pair with flags via sys_pipe2.
 effect(proc) fn k_fx_pipe2(fds:int, flags:int) -> int = sys_pipe2(fds, flags);
+/// Duplicate file descriptor to target slot via sys_dup2.
 effect(proc) fn k_fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
+/// Replace process image via sys_execve.
 effect(proc) fn k_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Wait for child process state change via sys_wait4.
 effect(proc) fn k_fx_wait4(pid:int, st:int, opts:int) -> int = sys_wait4(pid, st, opts, 0);
+/// Return current process ID via sys_getpid.
 effect(proc) fn k_fx_getpid() -> int = sys_getpid();
+/// Write current working directory path into buf via sys_getcwd.
 effect(proc) fn k_fx_getcwd(buf:int, sz:int) -> int = sys_getcwd(buf, sz);
+/// Change current working directory via sys_chdir.
 effect(proc) fn k_fx_chdir(p:int) -> int = sys_chdir(p);
+/// Send signal to process or group via sys_kill.
 effect(kill) fn k_fx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
+/// Sleep for requested interval via sys_nanosleep.
 effect(nanosleep) fn k_fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
+/// Read monotonic clock timestamp via sys_clock_gettime.
 effect(clock_gettime) fn k_fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
+/// Terminate current process with exit status via sys_exit.
 effect(exit_group) fn k_fx_exit(code:int) -> int = sys_exit(code);
+/// Allocate anonymous read-write memory mapping via sys_mmap_rw.
 effect(mmap) fn k_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 
+/// Read unsigned byte from buffer at offset.
 effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write unsigned byte into buffer at offset.
 effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Arena bump-allocator memory: k put u32 le. params: (b:int, o:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -72,9 +99,13 @@ fn arena_init(base:int, cap:int) -> int =
   let _3 = k_put_u64_le(base, 24, 32) in
   base + ((_0 + _1 + _2 + _3) & 0);
 
+/// Return total byte capacity of arena.
 effect(mmap) fn arena_cap(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 0);
+/// Return currently allocated bytes in arena.
 effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 8);
+/// Return total allocation count in arena.
 effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 16);
+/// Return peak byte usage high-water mark of arena.
 effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 24);
 
 /// Arena bump-allocator memory: arena alloc. params: (a:int, sz:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -114,7 +145,9 @@ fn slice_make(out:int, ptr:int, len:int) -> int =
   let _1 = k_put_u64_le(out, 8, len) in
   out + ((_0 + _1) & 0);
 
+/// Return base pointer of slice descriptor.
 effect(mmap) fn slice_ptr(s:int) -> int = k_get_u64_le(s, 0);
+/// Return byte length of slice descriptor.
 effect(mmap) fn slice_len(s:int) -> int = k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
@@ -300,8 +333,11 @@ fn sb_init(sb:int, buf:int, cap:int) -> int =
   let _2 = k_put_u64_le(sb, 16, cap) in
   sb + ((_0 + _1 + _2) & 0);
 
+/// Return backing buffer pointer of string builder.
 effect(mmap) fn sb_ptr(sb:int) -> int = k_get_u64_le(sb, 0);
+/// Return current byte length of string builder.
 effect(mmap) fn sb_len(sb:int) -> int = k_get_u64_le(sb, 8);
+/// Return total byte capacity of string builder.
 effect(mmap) fn sb_cap(sb:int) -> int = k_get_u64_le(sb, 16);
 
 /// Arena bump-allocator memory: sb push byte. params: (sb:int, c:int); returns `int` (pure/deterministic contract; check caller bounds).

@@ -33,13 +33,20 @@ fn sh_b64_pad2_ok(s1:int) -> int = (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
 /// [subs-health] sh b64 pad1 ok(s2:int) -> int.
 fn sh_b64_pad1_ok(s2:int) -> int = (s2 >= 0 && (s2 % 4) == 0) ? 1 : 0;
 
+/// Open file read-only with O_CLOEXEC via sys_openat.
 effect(openat) fn w27_subh_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Read bytes from fd into buf via sys_read.
 effect(read)   fn w27_subh_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write bytes from buf to fd via sys_write.
 effect(write)  fn w27_subh_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close file descriptor via sys_close.
 effect(close)  fn w27_subh_fx_close(fd:int) -> int = sys_close(fd);
+/// Allocate anonymous read-write memory mapping via sys_mmap_rw.
 effect(mmap)   fn w27_subh_fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Read unsigned byte from buffer at offset.
 effect(mmap) fn sh_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Write unsigned byte into buffer at offset.
 effect(mmap) fn sh_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
 
 effect(mmap)
@@ -50,6 +57,7 @@ effect(mmap)
 /// Write little-endian 64-bit integer to buffer.
 fn sh_set(st:int, off:int, v:int) -> int = buf_set_u64(st, off, v) & 0;
 
+/// Increment 64-bit counter stored at buffer offset.
 effect(mmap) fn sh_inc(st:int, off:int) -> int = sh_set(st, off, sh_get(st, off) + 1);
 
 /// [subs-health] sh argv step(i:int, k:int, idx:int, dst:int) -> int [effect(mmap)].
@@ -58,6 +66,7 @@ fn sh_argv_step(i:int, k:int, idx:int, dst:int) -> int =
   let c = cli_argv_byte(idx, i) & 255 in
   let u = sh_wb(dst, i, c) in
   c == 0 ? i : i + 1 + u;
+/// Copy NUL-terminated argv string into destination buffer.
 effect(mmap) fn sh_argv_copy(idx:int, dst:int) -> int = iterate(sh_argv_step, 4096, 0, idx, dst);
 
 effect(mmap)

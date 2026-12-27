@@ -728,7 +728,7 @@ effect(mmap) fn cl_st_n_symdir(b:int) -> int =
 
 /// Write "missing" literal.
 effect(mmap) fn cl_st_n_miss(b:int) -> int =
-  buf_set_u64(b, 0, 29113321788762477);
+  buf_set_u64(b, 0, 29113321788762477) & 0;
 
 
 /// Join root + "/" + NUL-terminated name into dst.
@@ -1319,12 +1319,19 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usag
 effect(mmap) fn ugb_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 115 && tr_ub(p, 18) == 101 && tr_ub(p, 19) == 45 && tr_ub(p, 20) == 98 && tr_ub(p, 21) == 0 ? 1 : 0);
 /// Exact CLI flag check for --usage-graph-phase-b-selftest.
 effect(mmap) fn ugb_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 3271134372601081133 && buf_u64(p, 8) == 7525564903921381991 && buf_u64(p, 16) == 7310236519844115297 && tr_ub(p, 24) == 108 && tr_ub(p, 25) == 102 && tr_ub(p, 26) == 116 && tr_ub(p, 27) == 101 && tr_ub(p, 28) == 115 && tr_ub(p, 29) == 116 && tr_ub(p, 30) == 0 ? 1 : 0);
+/// Write workspace ELF path literal into buffer.
 effect(mmap) fn ugb_w_ws_elf(d:int) -> int = ((buf_set_u64(d, 0, 8243121340625743663) + buf_set_u64(d, 8, 8245937480771200374) + buf_set_u64(d, 16, 7074982834416740193) + buf_set_u64(d, 24, 6873451201848897129) + buf_set_u64(d, 32, 7161128523522010999) + buf_set_u64(d, 40, 3347132607453683557) + buf_set_u64(d, 48, 6712421)) & 0) + 51;
+/// Write workspace CLI argument literal into buffer.
 effect(mmap) fn ugb_w_ws_arg(d:int) -> int = ((buf_set_u64(d, 0, 8386094384959873379) + buf_set_u64(d, 8, 32484471381962085)) & 0) + 15;
+/// Write default /proc root path literal into buffer.
 effect(mmap) fn ugb_w_proc_def(d:int) -> int = ((buf_set_u64(d, 0, 427071533103)) & 0) + 5;
+/// Write relative proc path literal into buffer.
 effect(mmap) fn ugb_w_proc_rel(d:int) -> int = ((buf_set_u64(d, 0, 427071533103)) & 0) + 5;
+/// Write cgroup file suffix literal into buffer.
 effect(mmap) fn ugb_w_cg_sfx(d:int) -> int = ((buf_set_u64(d, 0, 31654318912791343)) & 0) + 7;
+/// Write cwd symlink suffix literal into buffer.
 effect(mmap) fn ugb_w_cwd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 1685545775)) & 0) + 4;
+/// Write fd directory suffix literal into buffer.
 effect(mmap) fn ugb_w_fd_sfx(d:int) -> int = ((buf_set_u64(d, 0, 6579759)) & 0) + 3;
 /// Match exact MAINT_UNIT_RE from usage-graph.py.
 effect(mmap) fn ugb_is_maint_unit(p:int, n:int) -> int =
@@ -1336,6 +1343,7 @@ effect(mmap) fn ugb_is_maint_unit(p:int, n:int) -> int =
   (n >= 17 ? (tr_ub(p, n - 17) == 114 && tr_ub(p, n - 16) == 101 && tr_ub(p, n - 15) == 116 && tr_ub(p, n - 14) == 101 && tr_ub(p, n - 13) == 110 && tr_ub(p, n - 12) == 116 && tr_ub(p, n - 11) == 105 && tr_ub(p, n - 10) == 111 && tr_ub(p, n - 9) == 110 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : (
   (n >= 10 ? (tr_ub(p, n - 10) == 103 && tr_ub(p, n - 9) == 99 && tr_ub(p, n - 8) == 46 && tr_ub(p, n - 7) == 115 && tr_ub(p, n - 6) == 101 && tr_ub(p, n - 5) == 114 && tr_ub(p, n - 4) == 118 && tr_ub(p, n - 3) == 105 && tr_ub(p, n - 2) == 99 && tr_ub(p, n - 1) == 101 ? 1 : 0) : 0) == 1 ? 1 : 0))))));
 
+/// Advance digit-check loop over one byte.
 effect(mmap) fn ugb_dig_step(st:int, i:int, _u:int) -> int =
   let n = buf_u64(st, 8) in
   i >= n ? st : (
@@ -1344,6 +1352,7 @@ effect(mmap) fn ugb_dig_step(st:int, i:int, _u:int) -> int =
     st + (_s & 0)
   );
 
+/// Return 1 if byte range consists solely of ASCII digits.
 effect(mmap) fn ugb_is_digits(p:int, n:int, st:int) -> int =
   n <= 0 || n > 12 ? 0 : (
     let _i = buf_set_u64(st, 0, p) + buf_set_u64(st, 8, n) + buf_set_u64(st, 16, 1) in
@@ -1358,6 +1367,7 @@ effect(mmap) fn ugb_is_monitored_ref(p:int, n:int) -> int =
   (n2 >= 17 ? ((buf_u64(p, 0) == 3418922014267695407 && buf_u64(p, 8) == 8319383698888684144 && tr_ub(p, 16) == 47) ? 1 : 0) : 0) == 1 ? 1 : (
   (n2 >= 15 ? ((buf_u64(p, 0) == 8245940488473047855 && tr_ub(p, 8) == 107 && tr_ub(p, 9) == 116 && tr_ub(p, 10) == 114 && tr_ub(p, 11) == 101 && tr_ub(p, 12) == 101 && tr_ub(p, 13) == 115 && tr_ub(p, 14) == 47) ? 1 : 0) : 0) == 1 ? 1 : 0));
 
+/// Locate next newline byte in cgroup buffer.
 effect(mmap) fn ugb_cg_nl_step(st:int, i:int, _u:int) -> int =
   let n = buf_u64(st, 8) in
   let done = buf_u64(st, 16) in
@@ -1370,6 +1380,7 @@ effect(mmap) fn ugb_cg_nl_step(st:int, i:int, _u:int) -> int =
     st + (_s & 0)
   );
 
+/// Copy cgroup line slice into output buffer.
 effect(mmap) fn ugb_cg_cp_step(st:int, i:int, _u:int) -> int =
   let clen = buf_u64(st, 40) in
   let _s = i >= clen ? 0 : tr_sb(buf_u64(st, 48), i, tr_ub(buf_u64(st, 0), buf_u64(st, 24) + i)) in
@@ -1391,6 +1402,7 @@ effect(mmap) fn ugb_extract_cg_unit(buf:int, blen:int, dst:int, st:int) -> int =
     clen + ((_c + _z) & 0)
   );
 
+/// Count leading-slash workspace candidate lines in buffer.
 effect(mmap) fn ugb_cnt_ws_step(st:int, i:int, _u:int) -> int =
   let n = buf_u64(st, 8) in
   i >= n ? st : (
@@ -1401,11 +1413,12 @@ effect(mmap) fn ugb_cnt_ws_step(st:int, i:int, _u:int) -> int =
       let _c = ch == 47 ? buf_set_u64(st, 24, buf_u64(st, 24) + 1) : 0 in
       buf_set_u64(st, 16, ch == 10 ? 1 : 0) + (_c & 0)
     ) : (
-      buf_set_u64(st, 16, ch == 10 ? 1 : 0)
+      buf_set_u64(st, 16, ch == 10 ? 1 : 0) & 0
     ) in
     st + (_s & 0)
   );
 
+/// Run workspace candidate helper subprocess and capture output.
 effect(mmap, fs_ro, openat, read, write, close, proc, fork, dup2, execve, wait4) fn ugb_run_ws_candidates(ug:int, bin_p:int, arg_p:int, obuf:int, ocap:int, sc:int) -> int =
   let pfds = sc in
   let prc = sys_pipe2(pfds, 0) in
@@ -1441,6 +1454,7 @@ effect(mmap, fs_ro, openat, read, write, close, proc, fork, dup2, execve, wait4)
     )
   );
 
+/// Process one proc fd directory entry for graph references.
 effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
   let st = ug + 68352 in
   let dn = buf_u64(st, 80) in
@@ -1467,6 +1481,7 @@ effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
     )
   );
 
+/// Process one proc PID entry for cwd, fd, and cgroup refs.
 effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_ent_step(ug:int, _k:int, _u:int) -> int =
   let st = ug + 68352 in
   let dn = buf_u64(st, 8) in
@@ -1516,6 +1531,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_ent_s
     )
   );
 
+/// Iterate a batch of proc directory entries.
 effect(mmap, fs_ro, openat, read, close, getdents64, readlink) fn ugb_proc_batch_step(ug:int, _k:int, _u:int) -> int =
   let st = ug + 68352 in
   let fd = buf_u64(st, 0) in
@@ -2011,6 +2027,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
   let ok = (ok_j == 1 && ok_f == 1) ? 1 : 0 in
   ok == 1 ? (0 + (sys_write(1, "USAGE_GRAPH_PHASE_C_SELFTEST=PASS\n", 34) & 0)) : (1 + (sys_write(2, "USAGE_GRAPH_PHASE_C_SELFTEST=FAIL\n", 34) & 0));
 
+/// Compare CLI argument buffer against NUL-terminated flag literal.
 effect(mmap) fn od_eq_flag(p:int) -> int =
   p == 0 ? 0 : (buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 8083225088597783669 && tr_ub(p, 16) == 108 && tr_ub(p, 17) == 97 && tr_ub(p, 18) == 110 && tr_ub(p, 19) == 0 ? 1 : 0);
 /// Return 1 if CLI arg matches "--omniroute-db-plan-selftest".

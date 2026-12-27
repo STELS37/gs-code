@@ -14,7 +14,9 @@
 
 import "std/policy-eval.gs"
 
+/// Read unsigned byte from buffer at offset.
 effect(mmap) fn wgk_ub(b: int, o: int) -> int = buf_byte(b, o) & 255;
+/// Write unsigned byte into buffer at offset.
 effect(mmap) fn wgk_sb(b: int, o: int, v: int) -> int = buf_set_byte(b, o, v & 255);
 
 // 32-bit unsigned LE scratchpad accessors (no libc, no recursion).
@@ -24,6 +26,7 @@ effect(mmap) fn wgk_g32(b: int, o: int) -> int =
   (wgk_ub(b, o + 2) << 16) |
   (wgk_ub(b, o + 3) << 24);
 
+/// Write 32-bit little-endian integer into buffer at offset.
 effect(mmap) fn wgk_s32(b: int, o: int, v: int) -> int =
   let _0 = wgk_sb(b, o, v & 255) in
   let _1 = wgk_sb(b, o + 1, (v >> 8) & 255) in
@@ -35,6 +38,7 @@ effect(mmap) fn wgk_s32(b: int, o: int, v: int) -> int =
 // 0: pos, 4: nl, 8: le, 12: rc, 16: got, 20: nread, 24: p, 28: col
 // 32: ep_s, 36: ep_e, 40: ka_s, 44: ka_e, 48: acc, 52: valid, 56: bad, 60: cur_s
 
+/// Return 1 if slice matches literal 'none'.
 effect(mmap) fn wgk_is_none(b: int, s: int, e: int) -> int =
   ((e - s) == 6 &&
    wgk_ub(b, s) == 40 &&
@@ -44,6 +48,7 @@ effect(mmap) fn wgk_is_none(b: int, s: int, e: int) -> int =
    wgk_ub(b, s + 4) == 101 &&
    wgk_ub(b, s + 5) == 41) ? 1 : 0;
 
+/// Return 1 if slice matches literal 'off'.
 effect(mmap) fn wgk_is_off(b: int, s: int, e: int) -> int =
   ((e - s) == 3 &&
    wgk_ub(b, s) == 111 &&
@@ -126,6 +131,7 @@ effect(mmap) fn wgk_check_buf(b: int, st: int, n: int) -> int =
   } in
   wgk_g32(st, 12) + ((_0 + _1 + _w) & 0);
 
+/// Read all available bytes from stdin into buffer.
 effect(fs_rw) fn wgk_read_all_stdin(b: int, st: int, cap: int) -> int =
   let _0 = wgk_s32(st, 16, 0) in
   let _1 = wgk_s32(st, 20, 1) in
@@ -157,6 +163,7 @@ effect(mmap) fn wgk_write_ep(b: int, o: int, ep_mode: int) -> int =
     o + 3 + ((_0 + _1 + _2) & 0)
   );
 
+/// Format and write keepalive value field into output buffer.
 effect(mmap) fn wgk_write_ka(b: int, o: int, ka_mode: int) -> int =
   (ka_mode == 0) ? (
     let _0 = wgk_sb(b, o, 50) in
@@ -174,6 +181,7 @@ effect(mmap) fn wgk_write_ka(b: int, o: int, ka_mode: int) -> int =
     o + 1 + (_0 & 0)
   ) : o;
 
+/// Format and write peer keepalive record into output buffer.
 effect(mmap) fn wgk_write_peer(b: int, o: int, ep_mode: int, ka_mode: int) -> int =
   let _0 = wgk_sb(b, o, 119) in
   let _1 = wgk_sb(b, o + 1, 9) in
@@ -188,11 +196,13 @@ effect(mmap) fn wgk_write_peer(b: int, o: int, ep_mode: int, ka_mode: int) -> in
   let _15 = wgk_sb(b, o2, 10) in
   o2 + 1 + (_15 & 0);
 
+/// Format and write interface keepalive record into output buffer.
 effect(mmap) fn wgk_write_iface(b: int, o: int) -> int =
   let _0 = buf_set_u64(b, o, 662039500547950967) in
   let _2 = buf_set_u64(b, o + 2, 751829764715252080) in
   o + 10 + ((_0 + _2) & 0);
 
+/// Run embedded keepalive parser self-tests.
 effect(fs_rw) fn wgk_selftest(seed: int) -> int =
   let b = sys_mmap_rw(65792) in
   let st = b + 65536 in
@@ -247,10 +257,12 @@ fn wgk_is_stdin(idx: int) -> int =
    (cli_argv_byte(idx, 6) & 255) == 110 &&
    (cli_argv_byte(idx, 7) & 255) == 0) ? 1 : 0;
 
+/// Write invalid-input JSON diagnostic to stdout.
 effect(fs_rw) fn wgk_emit_invalid() -> int =
   let o = sys_write(2, "{\"ok\":false,\"tool\":\"gs-wg-keepalive-check\",\"salt\":131931,\"code\":5,\"reason\":\"invalid_args\"}\n", 91) in
   sys_exit(5 + (o & 0));
 
+/// Execute self-test mode and return exit status.
 effect(fs_rw) fn wgk_run_selftest() -> int =
   let rc = wgk_selftest(131931) in
   (rc == 0) ? (
@@ -261,6 +273,7 @@ effect(fs_rw) fn wgk_run_selftest() -> int =
     sys_exit(1 + (o & 0))
   );
 
+/// Execute stdin dump parsing mode and return exit status.
 effect(fs_rw) fn wgk_run_stdin() -> int =
   let b = sys_mmap_rw(65792) in
   let st = b + 65536 in
@@ -5647,6 +5660,7 @@ effect(mmap, write) fn fw_run_selftest() -> int =
     sys_exit(1 + (_dep + (_w & 0)))
   );
 
+/// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
