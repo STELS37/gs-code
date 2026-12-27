@@ -2849,6 +2849,873 @@ effect(openat, close, getdents64, lstat, write, mmap) fn gga_run(st:int, argc:in
   let fl = w24_rob_ob_flush(o8) in
   0 + (_is + ((w0 + w1 + fl) & 0));
 
+
+// ============================================================================
+// Pure-GS zero-libc --disk-census-preflight (read-only policy/target/state)
+// Dedicated 1 MiB mmap layout (base):
+//   [0..65535]        policy.yaml buffer (max 65535 B)
+//   [65536..589823]   disk-census.json buffer (max 524288 B)
+//   [589824..606207]  slots & small scratch (16 KiB)
+//   [606208..614399]  fixed_roots table (32 * 256 B)
+//   [614400..622591]  shallow_roots table (32 * 256 B)
+//   [622592..630783]  priority_roots table (32 * 256 B)
+//   [630784..638975]  exclude_prefixes table (32 * 256 B)
+//   [638976..704511]  getdents64 buffer (64 KiB)
+//   [704512..708607]  path build buffer (4 KiB)
+//   [708608..712703]  output/literal buffer (4 KiB)
+//   [712704..974847]  seen paths table (1024 * 256 B)
+// ============================================================================
+
+/// Exact NUL-terminated match for --disk-census-preflight flag.
+fn is_disk_census_preflight(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 &&
+   ub(p, 4) == 115 && ub(p, 5) == 107 && ub(p, 6) == 45 && ub(p, 7) == 99 &&
+   ub(p, 8) == 101 && ub(p, 9) == 110 && ub(p, 10) == 115 && ub(p, 11) == 117 &&
+   ub(p, 12) == 115 && ub(p, 13) == 45 && ub(p, 14) == 112 && ub(p, 15) == 114 &&
+   ub(p, 16) == 101 && ub(p, 17) == 102 && ub(p, 18) == 108 && ub(p, 19) == 105 &&
+   ub(p, 20) == 103 && ub(p, 21) == 104 && ub(p, 22) == 116 && ub(p, 23) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --policy flag.
+fn dcp_is_policy(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 111 &&
+   ub(p, 4) == 108 && ub(p, 5) == 105 && ub(p, 6) == 99 && ub(p, 7) == 121 &&
+   ub(p, 8) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --state flag.
+fn dcp_is_state(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116 &&
+   ub(p, 4) == 97 && ub(p, 5) == 116 && ub(p, 6) == 101 && ub(p, 7) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --dry-run flag.
+fn dcp_is_dry_run(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 114 &&
+   ub(p, 4) == 121 && ub(p, 5) == 45 && ub(p, 6) == 114 && ub(p, 7) == 117 &&
+   ub(p, 8) == 110 && ub(p, 9) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --json flag.
+fn dcp_is_json(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 106 && ub(p, 3) == 115 &&
+   ub(p, 4) == 111 && ub(p, 5) == 110 && ub(p, 6) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --selftest flag.
+fn dcp_is_selftest(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
+   ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 &&
+   ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
+
+/// Read a 64-bit slot from the DCP slots table.
+effect(mmap) fn dcp_sget(base:int, off:int) -> int = buf_u64(base + 589824, off);
+
+/// Write a 64-bit slot into the DCP slots table.
+effect(mmap) fn dcp_sset(base:int, off:int, v:int) -> int = buf_set_u64(base + 589824, off, v);
+
+/// Step helper to copy a bounded byte slice into dst.
+effect(mmap) fn dcp_copy_step(acc:int, i:int, st:int) -> int =
+  let dst = buf_u64(st, 0) in
+  let src = buf_u64(st, 8) in
+  acc + (buf_set_byte(dst, i, ub(src, i)) & 0);
+
+/// Copy n bytes from src into dst using a scratch pair at scr.
+effect(mmap) fn dcp_copy(dst:int, src:int, n:int, scr:int) -> int =
+  n <= 0 ? 0 :
+  let _a = buf_set_u64(scr, 0, dst) in
+  let _b = buf_set_u64(scr, 8, src) in
+  let _c = iterate(dcp_copy_step, n, 0, scr) in
+  n + ((_a + _b + _c) & 0);
+
+/// Step helper for bounded byte equality comparison.
+effect(mmap) fn dcp_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  ub(buf_u64(st, 0), i) == ub(buf_u64(st, 8), i) ? 1 : 0;
+
+/// Return 1 when buffers a and b match for n bytes.
+effect(mmap) fn dcp_eq(a:int, b:int, n:int, scr:int) -> int =
+  let _a = buf_set_u64(scr, 0, a) in
+  let _b = buf_set_u64(scr, 8, b) in
+  iterate(dcp_eq_step, n, 1, scr) + ((_a + _b) & 0);
+
+/// Return 1 if byte is ASCII space or tab.
+fn dcp_is_sp(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
+
+/// Return 1 if byte is ASCII digit 0..9.
+fn dcp_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+/// Step helper to trim leading spaces/tabs in a slice.
+effect(mmap) fn dcp_ltrim_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let p = buf_u64(st, 0) in
+  dcp_is_sp(ub(p, i)) == 1 ? (0 - 1) : i;
+
+/// Return index of first non-space byte in [p, p+n), or n if all spaces.
+effect(mmap) fn dcp_ltrim(p:int, n:int, scr:int) -> int =
+  let _a = buf_set_u64(scr, 0, p) in
+  let r = iterate(dcp_ltrim_step, n, 0 - 1, scr) in
+  (r < 0 ? n : r) + (_a & 0);
+
+/// Step helper to trim trailing whitespace and trailing slash from a path slice.
+effect(mmap) fn dcp_rtrim_step(acc:int, i:int, st:int) -> int =
+  let p = buf_u64(st, 0) in
+  let idx = acc - 1 in
+  idx < 0 ? 0 :
+  let c = ub(p, idx) in
+  (c == 32 || c == 9 || c == 13 || c == 47) ? idx : acc;
+
+/// Trim trailing whitespace and trailing slash from a path slice.
+effect(mmap) fn dcp_rtrim_slash(p:int, n:int, scr:int) -> int =
+  let _a = buf_set_u64(scr, 0, p) in
+  let e = iterate(dcp_rtrim_step, n, n, scr) in
+  (e == 0 && n > 0 && ub(p, 0) == 47) ? 1 : (e + (_a & 0));
+
+/// Step helper to parse an unsigned integer from digits starting at p.
+effect(mmap) fn dcp_uint_step(acc:int, i:int, st:int) -> int =
+  let done = buf_u64(st, 16) in
+  done != 0 ? acc :
+  let p = buf_u64(st, 0) in
+  let c = ub(p, i) in
+  dcp_is_dig(c) == 1 ? (acc * 10 + (c - 48)) :
+  let _d = buf_set_u64(st, 16, 1) in
+  (i == 0 ? (0 - 1) : acc) + (_d & 0);
+
+/// Parse a non-negative integer from slice [p, p+n), returning -1 on invalid input.
+effect(mmap) fn dcp_parse_uint(p:int, n:int, scr:int) -> int =
+  n <= 0 ? (0 - 1) :
+  let c0 = ub(p, 0) in
+  dcp_is_dig(c0) == 0 ? (0 - 1) :
+  let _a = buf_set_u64(scr, 0, p) in
+  let _z = buf_set_u64(scr, 16, 0) in
+  let r = iterate(dcp_uint_step, n, 0, scr) in
+  r + ((_a + _z) & 0);
+
+/// Return 1 when path [p, p+plen) equals prefix [q, q+qlen) or starts with prefix + '/'.
+effect(mmap) fn dcp_has_prefix(p:int, plen:int, q:int, qlen:int, scr:int) -> int =
+  qlen <= 0 ? 0 :
+  plen < qlen ? 0 :
+  dcp_eq(p, q, qlen, scr) == 0 ? 0 :
+  plen == qlen ? 1 :
+  ub(p, qlen) == 47 ? 1 : 0;
+
+/// Step helper to test a path against all entries in exclude_prefixes table.
+effect(mmap) fn dcp_excl_step(acc:int, i:int, base:int) -> int =
+  acc == 1 ? 1 :
+  let cnt = dcp_sget(base, 112) in
+  i >= cnt ? 0 :
+  let p = dcp_sget(base, 328) in
+  let plen = dcp_sget(base, 336) in
+  let q = base + 630784 + i * 256 in
+  let scr = base + 589824 + 512 in
+  let qlen = bslice_cstr_len(q, 255) in
+  dcp_has_prefix(p, plen, q, qlen, scr);
+
+/// Return 1 if path [p, p+plen) matches any configured exclude prefix.
+effect(mmap) fn dcp_is_excluded(base:int, p:int, plen:int) -> int =
+  let _a = dcp_sset(base, 328, p) in
+  let _b = dcp_sset(base, 336, plen) in
+  iterate(dcp_excl_step, 32, 0, base) + ((_a + _b) & 0);
+
+/// Step helper to check whether a path is already in the seen table.
+effect(mmap) fn dcp_seen_step(acc:int, i:int, base:int) -> int =
+  acc == 1 ? 1 :
+  let cnt = dcp_sget(base, 152) in
+  i >= cnt ? 0 :
+  let p = dcp_sget(base, 328) in
+  let plen = dcp_sget(base, 336) in
+  let q = base + 712704 + i * 256 in
+  let scr = base + 589824 + 512 in
+  let qlen = bslice_cstr_len(q, 255) in
+  qlen == plen ? dcp_eq(p, q, plen, scr) : 0;
+
+/// Record a unique target path in seen table; return 1 if newly added, 0 if duplicate or full.
+effect(mmap) fn dcp_add_seen(base:int, p:int, plen:int) -> int =
+  (plen <= 0 || plen >= 255) ? 0 :
+  let _a = dcp_sset(base, 328, p) in
+  let _b = dcp_sset(base, 336, plen) in
+  let dup = iterate(dcp_seen_step, 1024, 0, base) in
+  dup == 1 ? 0 :
+  let cnt = dcp_sget(base, 152) in
+  cnt >= 1024 ? 0 :
+  let dst = base + 712704 + cnt * 256 in
+  let scr = base + 589824 + 512 in
+  let _c = dcp_copy(dst, p, plen, scr) in
+  let _d = buf_set_byte(dst, plen, 0) in
+  let _e = dcp_sset(base, 152, cnt + 1) in
+  1 + ((_a + _b + _c + _d + _e) & 0);
+
+/// Store a trimmed path item into one of the policy list tables (fixed/shallow/prio/excl).
+effect(mmap) fn dcp_store_item(base:int, sec_id:int, p:int, plen:int) -> int =
+  (plen <= 0 || plen >= 255) ? 0 :
+  let scr = base + 589824 + 512 in
+  let elen = dcp_rtrim_slash(p, plen, scr) in
+  elen <= 0 ? 0 :
+  let tbl_off = sec_id == 1 ? 606208 : (sec_id == 2 ? 614400 : (sec_id == 3 ? 622592 : 630784)) in
+  let cnt_off = sec_id == 1 ? 88 : (sec_id == 2 ? 96 : (sec_id == 3 ? 104 : 112)) in
+  let cnt = dcp_sget(base, cnt_off) in
+  cnt >= 32 ? 0 :
+  let dst = base + tbl_off + cnt * 256 in
+  let _c = dcp_copy(dst, p, elen, scr) in
+  let _z = buf_set_byte(dst, elen, 0) in
+  let _u = dcp_sset(base, cnt_off, cnt + 1) in
+  1 + ((_c + _z + _u) & 0);
+
+/// Match literal "disk_census:" at line start.
+fn dcp_eq_dc_hdr(p:int, n:int) -> int =
+  (n >= 12 && ub(p, 0) == 100 && ub(p, 1) == 105 && ub(p, 2) == 115 && ub(p, 3) == 107 &&
+   ub(p, 4) == 95 && ub(p, 5) == 99 && ub(p, 6) == 101 && ub(p, 7) == 110 &&
+   ub(p, 8) == 115 && ub(p, 9) == 117 && ub(p, 10) == 115 && ub(p, 11) == 58) ? 1 : 0;
+
+/// Match literal "enabled:" at trimmed line start.
+fn dcp_eq_enabled(p:int, n:int) -> int =
+  (n >= 8 && ub(p, 0) == 101 && ub(p, 1) == 110 && ub(p, 2) == 97 && ub(p, 3) == 98 &&
+   ub(p, 4) == 108 && ub(p, 5) == 101 && ub(p, 6) == 100 && ub(p, 7) == 58) ? 1 : 0;
+
+/// Match literal "refresh_hours:" at trimmed line start.
+fn dcp_eq_refresh(p:int, n:int) -> int =
+  (n >= 14 && ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 102 && ub(p, 3) == 114 &&
+   ub(p, 4) == 101 && ub(p, 5) == 115 && ub(p, 6) == 104 && ub(p, 7) == 95 &&
+   ub(p, 8) == 104 && ub(p, 9) == 111 && ub(p, 10) == 117 && ub(p, 11) == 114 &&
+   ub(p, 12) == 115 && ub(p, 13) == 58) ? 1 : 0;
+
+/// Match literal "fixed_roots:" at trimmed line start.
+fn dcp_eq_fixed(p:int, n:int) -> int =
+  (n >= 12 && ub(p, 0) == 102 && ub(p, 1) == 105 && ub(p, 2) == 120 && ub(p, 3) == 101 &&
+   ub(p, 4) == 100 && ub(p, 5) == 95 && ub(p, 6) == 114 && ub(p, 7) == 111 &&
+   ub(p, 8) == 111 && ub(p, 9) == 116 && ub(p, 10) == 115 && ub(p, 11) == 58) ? 1 : 0;
+
+/// Match literal "shallow_roots:" at trimmed line start.
+fn dcp_eq_shallow(p:int, n:int) -> int =
+  (n >= 14 && ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 97 && ub(p, 3) == 108 &&
+   ub(p, 4) == 108 && ub(p, 5) == 111 && ub(p, 6) == 119 && ub(p, 7) == 95 &&
+   ub(p, 8) == 114 && ub(p, 9) == 111 && ub(p, 10) == 111 && ub(p, 11) == 116 &&
+   ub(p, 12) == 115 && ub(p, 13) == 58) ? 1 : 0;
+
+/// Match literal "priority_roots:" at trimmed line start.
+fn dcp_eq_prio(p:int, n:int) -> int =
+  (n >= 15 && ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 105 && ub(p, 3) == 111 &&
+   ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 116 && ub(p, 7) == 121 &&
+   ub(p, 8) == 95 && ub(p, 9) == 114 && ub(p, 10) == 111 && ub(p, 11) == 111 &&
+   ub(p, 12) == 116 && ub(p, 13) == 115 && ub(p, 14) == 58) ? 1 : 0;
+
+/// Match literal "exclude_prefixes:" at trimmed line start.
+fn dcp_eq_excl(p:int, n:int) -> int =
+  (n >= 17 && ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 99 && ub(p, 3) == 108 &&
+   ub(p, 4) == 117 && ub(p, 5) == 100 && ub(p, 6) == 101 && ub(p, 7) == 95 &&
+   ub(p, 8) == 112 && ub(p, 9) == 114 && ub(p, 10) == 101 && ub(p, 11) == 102 &&
+   ub(p, 12) == 105 && ub(p, 13) == 120 && ub(p, 14) == 101 && ub(p, 15) == 115 &&
+   ub(p, 16) == 58) ? 1 : 0;
+
+/// Match literal "false" at slice start.
+fn dcp_eq_false(p:int, n:int) -> int =
+  (n >= 5 && ub(p, 0) == 102 && ub(p, 1) == 97 && ub(p, 2) == 108 && ub(p, 3) == 115 &&
+   ub(p, 4) == 101) ? 1 : 0;
+
+/// Match literal "true" at slice start.
+fn dcp_eq_true(p:int, n:int) -> int =
+  (n >= 4 && ub(p, 0) == 116 && ub(p, 1) == 114 && ub(p, 2) == 117 && ub(p, 3) == 101) ? 1 : 0;
+
+/// Parse one line of policy.yaml inside or entering the disk_census section.
+effect(mmap) fn dcp_policy_line(base:int, lp:int, raw_len:int) -> int =
+  let len = (raw_len > 0 && ub(lp, raw_len - 1) == 13) ? (raw_len - 1) : raw_len in
+  len <= 0 ? 0 :
+  let c0 = ub(lp, 0) in
+  c0 == 35 ? 0 :
+  let in_dc = dcp_sget(base, 200) in
+  let scr = base + 589824 + 512 in
+  in_dc == 0 ? (
+    dcp_eq_dc_hdr(lp, len) == 1 ? (dcp_sset(base, 200, 1) + dcp_sset(base, 80, 0)) : 0
+  ) :
+  (in_dc == 2) ? 0 :
+  (dcp_is_sp(c0) == 0 && c0 != 45) ? (dcp_sset(base, 200, 2) + dcp_sset(base, 80, 0)) :
+  let ind = dcp_ltrim(lp, len, scr) in
+  ind >= len ? 0 :
+  let tp = lp + ind in
+  let tlen = len - ind in
+  ub(tp, 0) == 35 ? 0 :
+  (ub(tp, 0) == 45 && tlen >= 2 && ub(tp, 1) == 32) ? (
+    let sec = dcp_sget(base, 80) in
+    sec == 0 ? 0 :
+    let voff = dcp_ltrim(tp + 2, tlen - 2, scr) in
+    dcp_store_item(base, sec, tp + 2 + voff, tlen - 2 - voff)
+  ) :
+  dcp_eq_enabled(tp, tlen) == 1 ? (
+    let voff = dcp_ltrim(tp + 8, tlen - 8, scr) in
+    let vp = tp + 8 + voff in
+    let vl = tlen - 8 - voff in
+    let _s = dcp_sset(base, 80, 0) in
+    dcp_eq_false(vp, vl) == 1 ? dcp_sset(base, 64, 0) :
+    (dcp_eq_true(vp, vl) == 1 ? dcp_sset(base, 64, 1) : 0)
+  ) :
+  dcp_eq_refresh(tp, tlen) == 1 ? (
+    let voff = dcp_ltrim(tp + 14, tlen - 14, scr) in
+    let rv = dcp_parse_uint(tp + 14 + voff, tlen - 14 - voff, scr) in
+    let _s = dcp_sset(base, 80, 0) in
+    rv > 0 ? dcp_sset(base, 72, rv) : 0
+  ) :
+  dcp_eq_fixed(tp, tlen) == 1 ? dcp_sset(base, 80, 1) :
+  dcp_eq_shallow(tp, tlen) == 1 ? dcp_sset(base, 80, 2) :
+  dcp_eq_prio(tp, tlen) == 1 ? dcp_sset(base, 80, 3) :
+  dcp_eq_excl(tp, tlen) == 1 ? dcp_sset(base, 80, 4) :
+  dcp_sset(base, 80, 0);
+
+/// Scan policy buffer line by line for disk_census settings.
+effect(mmap) fn dcp_policy_scan_step(acc:int, i:int, base:int) -> int =
+  let c = ub(base, i) in
+  c == 10 ? (
+    let ls = acc in
+    let _u = dcp_policy_line(base, base + ls, i - ls) in
+    (i + 1) + (_u & 0)
+  ) : acc;
+
+/// Parse policy.yaml bytes stored at base[0..plen).
+effect(mmap) fn dcp_parse_policy(base:int, plen:int) -> int =
+  let _r0 = dcp_sset(base, 64, 1) + dcp_sset(base, 72, 24) + dcp_sset(base, 80, 0) in
+  let _r1 = dcp_sset(base, 88, 0) + dcp_sset(base, 96, 0) + dcp_sset(base, 104, 0) + dcp_sset(base, 112, 0) in
+  let _r2 = dcp_sset(base, 200, 0) in
+  let last = iterate(dcp_policy_scan_step, plen, 0, base) in
+  last < plen ? dcp_policy_line(base, base + last, plen - last) : ((_r0 + _r1 + _r2) & 0);
+
+/// Step helper to locate top-level JSON key '"schema":' and parse its int value.
+effect(mmap) fn dcp_find_schema_step(acc:int, i:int, base:int) -> int =
+  acc >= 0 ? acc :
+  let blen = dcp_sget(base, 168) in
+  let buf = base + dcp_sget(base, 344) in
+  i + 9 > blen ? (0 - 1) :
+  (ub(buf, i) == 34 && ub(buf, i + 1) == 115 && ub(buf, i + 2) == 99 &&
+   ub(buf, i + 3) == 104 && ub(buf, i + 4) == 101 && ub(buf, i + 5) == 109 &&
+   ub(buf, i + 6) == 97 && ub(buf, i + 7) == 34 && ub(buf, i + 8) == 58) ? (
+    let scr = base + 589824 + 512 in
+    let sp = dcp_ltrim(buf + i + 9, blen - (i + 9), scr) in
+    let v = dcp_parse_uint(buf + i + 9 + sp, blen - (i + 9 + sp), scr) in
+    v >= 0 ? v : 0
+  ) : (0 - 1);
+
+/// Step helper to locate top-level JSON key '"target_count":' and parse its int value.
+effect(mmap) fn dcp_find_tcnt_step(acc:int, i:int, base:int) -> int =
+  acc >= 0 ? acc :
+  let blen = dcp_sget(base, 168) in
+  let buf = base + dcp_sget(base, 344) in
+  i + 15 > blen ? (0 - 1) :
+  (ub(buf, i) == 34 && ub(buf, i + 1) == 116 && ub(buf, i + 2) == 97 &&
+   ub(buf, i + 3) == 114 && ub(buf, i + 4) == 103 && ub(buf, i + 5) == 101 &&
+   ub(buf, i + 6) == 116 && ub(buf, i + 7) == 95 && ub(buf, i + 8) == 99 &&
+   ub(buf, i + 9) == 111 && ub(buf, i + 10) == 117 && ub(buf, i + 11) == 110 &&
+   ub(buf, i + 12) == 116 && ub(buf, i + 13) == 34 && ub(buf, i + 14) == 58) ? (
+    let scr = base + 589824 + 512 in
+    let sp = dcp_ltrim(buf + i + 15, blen - (i + 15), scr) in
+    let v = dcp_parse_uint(buf + i + 15 + sp, blen - (i + 15 + sp), scr) in
+    v >= 0 ? v : 0
+  ) : (0 - 1);
+
+/// Step helper to find '"records":' in disk-census.json.
+effect(mmap) fn dcp_find_records_step(acc:int, i:int, base:int) -> int =
+  acc >= 0 ? acc :
+  let blen = dcp_sget(base, 168) in
+  let buf = base + dcp_sget(base, 344) in
+  i + 11 > blen ? (0 - 1) :
+  (ub(buf, i) == 34 && ub(buf, i + 1) == 114 && ub(buf, i + 2) == 101 &&
+   ub(buf, i + 3) == 99 && ub(buf, i + 4) == 111 && ub(buf, i + 5) == 114 &&
+   ub(buf, i + 6) == 100 && ub(buf, i + 7) == 115 && ub(buf, i + 8) == 34 &&
+   ub(buf, i + 9) == 58) ? (i + 10) : (0 - 1);
+
+/// Step helper counting direct child objects inside the "records" JSON object (depth 1 -> 2).
+effect(mmap) fn dcp_count_records_step(acc:int, i:int, base:int) -> int =
+  let rs = dcp_sget(base, 312) in
+  rs == 2 ? acc :
+  let pos = dcp_sget(base, 304) + i in
+  let blen = dcp_sget(base, 168) in
+  pos >= blen ? (let _d = dcp_sset(base, 312, 2) in acc + (_d & 0)) :
+  let buf = base + dcp_sget(base, 344) in
+  let c = ub(buf, pos) in
+  let d = dcp_sget(base, 296) in
+  c == 123 ? (
+    let _u = dcp_sset(base, 296, d + 1) in
+    let _s = rs == 0 ? dcp_sset(base, 312, 1) : 0 in
+    let add = (d == 1) ? 1 : 0 in
+    (acc + add) + ((_u + _s) & 0)
+  ) :
+  c == 125 ? (
+    let nd = d - 1 in
+    let _u = dcp_sset(base, 296, nd) in
+    let _s = (rs == 1 && nd <= 0) ? dcp_sset(base, 312, 2) : 0 in
+    acc + ((_u + _s) & 0)
+  ) : acc;
+
+/// Parse schema, target_count, and exact records count from state JSON at base+off.
+effect(mmap) fn dcp_parse_state_meta(base:int, off:int, blen:int) -> int =
+  let _r0 = dcp_sset(base, 344, off) + dcp_sset(base, 168, blen) in
+  let sc = iterate(dcp_find_schema_step, blen, 0 - 1, base) in
+  let tc = iterate(dcp_find_tcnt_step, blen, 0 - 1, base) in
+  let rpos = iterate(dcp_find_records_step, blen, 0 - 1, base) in
+  let rcnt = rpos < 0 ? 0 : (
+    let _z = dcp_sset(base, 296, 0) + dcp_sset(base, 304, rpos) + dcp_sset(base, 312, 0) in
+    iterate(dcp_count_records_step, blen - rpos, 0, base) + (_z & 0)
+  ) in
+  let _u0 = dcp_sset(base, 176, sc < 0 ? 0 : sc) in
+  let _u1 = dcp_sset(base, 184, tc < 0 ? 0 : tc) in
+  let _u2 = dcp_sset(base, 192, rcnt) in
+  ((_r0 + _u0 + _u1 + _u2) & 0);
+
+/// Probe a path as a real non-symlink directory using O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC.
+effect(openat, close) fn dcp_is_real_dir(p:int) -> int =
+  let fd = sys_openat(0 - 100, p, 720896, 0) in
+  fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
+
+/// Step helper to check fixed_roots entries against filesystem and exclude_prefixes.
+effect(openat, close, mmap) fn dcp_scan_fixed_step(acc:int, i:int, base:int) -> int =
+  let cnt = dcp_sget(base, 88) in
+  i >= cnt ? acc :
+  let p = base + 606208 + i * 256 in
+  let plen = bslice_cstr_len(p, 255) in
+  dcp_is_real_dir(p) == 0 ? acc :
+  dcp_is_excluded(base, p, plen) == 1 ? (
+    let _e = dcp_sset(base, 136, dcp_sget(base, 136) + 1) in
+    acc + (_e & 0)
+  ) :
+  let added = dcp_add_seen(base, p, plen) in
+  added == 1 ? (
+    let _u = dcp_sset(base, 120, dcp_sget(base, 120) + 1) in
+    (acc + 1) + (_u & 0)
+  ) : acc;
+
+/// Step helper to check priority_roots entries against filesystem.
+effect(openat, close, mmap) fn dcp_scan_prio_step(acc:int, i:int, base:int) -> int =
+  let cnt = dcp_sget(base, 104) in
+  i >= cnt ? acc :
+  let p = base + 622592 + i * 256 in
+  dcp_is_real_dir(p) == 1 ? (
+    let _u = dcp_sset(base, 144, dcp_sget(base, 144) + 1) in
+    (acc + 1) + (_u & 0)
+  ) : acc;
+
+/// Step helper walking one getdents64 chunk of a shallow_root directory.
+effect(openat, close, mmap) fn dcp_shallow_dirent_step(acc:int, i:int, base:int) -> int =
+  let pos = dcp_sget(base, 232) in
+  let dlen = dcp_sget(base, 240) in
+  pos >= dlen ? acc :
+  let db = base + 638976 in
+  let reclen = ub(db, pos + 16) | (ub(db, pos + 17) << 8) in
+  reclen <= 0 ? (let _s = dcp_sset(base, 232, dlen) in acc + (_s & 0)) :
+  let _adv = dcp_sset(base, 232, pos + reclen) in
+  let np = db + pos + 19 in
+  let nlen = bslice_cstr_len(np, 255) in
+  let is_dot = (nlen == 1 && ub(np, 0) == 46) ? 1 : ((nlen == 2 && ub(np, 0) == 46 && ub(np, 1) == 46) ? 1 : 0) in
+  (nlen <= 0 || is_dot == 1) ? (acc + (_adv & 0)) :
+  let rp = dcp_sget(base, 248) in
+  let rlen = dcp_sget(base, 256) in
+  (rlen + 1 + nlen >= 255) ? (acc + (_adv & 0)) :
+  let pb = base + 704512 in
+  let scr = base + 589824 + 512 in
+  let _c0 = dcp_copy(pb, rp, rlen, scr) in
+  let _c1 = buf_set_byte(pb, rlen, 47) in
+  let _c2 = dcp_copy(pb + rlen + 1, np, nlen, scr) in
+  let _c3 = buf_set_byte(pb, rlen + 1 + nlen, 0) in
+  let plen = rlen + 1 + nlen in
+  dcp_is_real_dir(pb) == 0 ? (acc + ((_adv + _c0 + _c1 + _c2 + _c3) & 0)) :
+  dcp_is_excluded(base, pb, plen) == 1 ? (
+    let _e = dcp_sset(base, 136, dcp_sget(base, 136) + 1) in
+    acc + ((_adv + _c0 + _c1 + _c2 + _c3 + _e) & 0)
+  ) :
+  let added = dcp_add_seen(base, pb, plen) in
+  added == 1 ? (
+    let _u = dcp_sset(base, 128, dcp_sget(base, 128) + 1) in
+    (acc + 1) + ((_adv + _c0 + _c1 + _c2 + _c3 + _u) & 0)
+  ) : (acc + ((_adv + _c0 + _c1 + _c2 + _c3) & 0));
+
+/// Step helper looping getdents64 chunks for a single shallow_root directory fd.
+effect(getdents64, openat, close, mmap) fn dcp_shallow_gd_loop(acc:int, i:int, base:int) -> int =
+  dcp_sget(base, 224) != 0 ? acc :
+  let fd = dcp_sget(base, 216) in
+  let n = sys_getdents64(fd, base + 638976, 65536) in
+  n <= 0 ? (let _d = dcp_sset(base, 224, 1) in acc + (_d & 0)) :
+  let _p = dcp_sset(base, 232, 0) + dcp_sset(base, 240, n) in
+  let lp = iterate(dcp_shallow_dirent_step, 4096, 0, base) in
+  acc + ((_p + lp) & 0);
+
+/// Step helper iterating all shallow_roots entries from policy.yaml.
+effect(openat, getdents64, close, mmap) fn dcp_scan_shallow_step(acc:int, i:int, base:int) -> int =
+  let cnt = dcp_sget(base, 96) in
+  i >= cnt ? acc :
+  let rp = base + 614400 + i * 256 in
+  let rlen = bslice_cstr_len(rp, 255) in
+  let fd = sys_openat(0 - 100, rp, 720896, 0) in
+  fd < 0 ? acc :
+  let _s = dcp_sset(base, 216, fd) + dcp_sset(base, 224, 0) + dcp_sset(base, 248, rp) + dcp_sset(base, 256, rlen) in
+  let lp = iterate(dcp_shallow_gd_loop, 256, 0, base) in
+  let _cl = sys_close(fd) in
+  acc + ((_s + lp + _cl) & 0);
+
+/// Parse one CLI argument for --disk-census-preflight (--policy, --state, --dry-run, --json, --selftest).
+effect(mmap) fn dcp_parse_arg_step(acc:int, i:int, base:int) -> int =
+  dcp_sget(base, 40) != 0 ? acc :
+  let arg = cli_argv_ptr(i + 2) in
+  let exp = dcp_sget(base, 48) in
+  exp == 1 ? (
+    dcp_sset(base, 0, arg) + dcp_sset(base, 48, 0)
+  ) :
+  exp == 2 ? (
+    dcp_sset(base, 8, arg) + dcp_sset(base, 48, 0)
+  ) :
+  dcp_is_policy(arg) == 1 ? (
+    dcp_sget(base, 0) != 0 ? dcp_sset(base, 40, 64) : dcp_sset(base, 48, 1)
+  ) :
+  dcp_is_state(arg) == 1 ? (
+    dcp_sget(base, 8) != 0 ? dcp_sset(base, 40, 64) : dcp_sset(base, 48, 2)
+  ) :
+  dcp_is_dry_run(arg) == 1 ? dcp_sset(base, 24, 1) :
+  dcp_is_json(arg) == 1 ? dcp_sset(base, 16, 1) :
+  dcp_is_selftest(arg) == 1 ? dcp_sset(base, 32, 1) :
+  dcp_sset(base, 40, 64);
+
+/// Read a regular non-symlink file into buf up to max_bytes using O_RDONLY|O_NOFOLLOW.
+effect(openat, read, close) fn dcp_read_file_nofollow(path:int, buf:int, max_bytes:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = sys_read(fd, buf, max_bytes) in
+  let _cl = sys_close(fd) in
+  n + (_cl & 0);
+
+/// Populate dst with literal bytes for dcp_lit_default_policy.
+effect(mmap) fn dcp_lit_default_policy(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
+  let _b1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 101) + buf_set_byte(dst, 7, 114) in
+  let _b2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 45) in
+  let _b3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 116) + buf_set_byte(dst, 14, 111) + buf_set_byte(dst, 15, 114) in
+  let _b4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 45) in
+  let _b5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 47) + buf_set_byte(dst, 23, 112) in
+  let _b6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 108) + buf_set_byte(dst, 26, 105) + buf_set_byte(dst, 27, 99) in
+  let _b7 = buf_set_byte(dst, 28, 121) + buf_set_byte(dst, 29, 46) + buf_set_byte(dst, 30, 121) + buf_set_byte(dst, 31, 97) in
+  let _b8 = buf_set_byte(dst, 32, 109) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 0) in
+  34 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_default_state.
+effect(mmap) fn dcp_lit_default_state(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _b1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _b2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _b3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _b4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _b5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _b6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 100) in
+  let _b7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 115) + buf_set_byte(dst, 30, 107) + buf_set_byte(dst, 31, 45) in
+  let _b8 = buf_set_byte(dst, 32, 99) + buf_set_byte(dst, 33, 101) + buf_set_byte(dst, 34, 110) + buf_set_byte(dst, 35, 115) in
+  let _b9 = buf_set_byte(dst, 36, 117) + buf_set_byte(dst, 37, 115) + buf_set_byte(dst, 38, 46) + buf_set_byte(dst, 39, 106) in
+  let _b10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 111) + buf_set_byte(dst, 42, 110) + buf_set_byte(dst, 43, 0) in
+  43 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_main.
+effect(mmap) fn dcp_lit_st_flag_main(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 100) + buf_set_byte(dst, 3, 105) in
+  let _b1 = buf_set_byte(dst, 4, 115) + buf_set_byte(dst, 5, 107) + buf_set_byte(dst, 6, 45) + buf_set_byte(dst, 7, 99) in
+  let _b2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 110) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 117) in
+  let _b3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 45) + buf_set_byte(dst, 14, 112) + buf_set_byte(dst, 15, 114) in
+  let _b4 = buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 102) + buf_set_byte(dst, 18, 108) + buf_set_byte(dst, 19, 105) in
+  let _b5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 104) + buf_set_byte(dst, 22, 116) + buf_set_byte(dst, 23, 0) in
+  23 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_pol.
+effect(mmap) fn dcp_lit_st_flag_pol(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 111) in
+  let _b1 = buf_set_byte(dst, 4, 108) + buf_set_byte(dst, 5, 105) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 121) in
+  let _b2 = buf_set_byte(dst, 8, 0) in
+  8 + ((_b0 + _b1 + _b2) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_pol2.
+effect(mmap) fn dcp_lit_st_flag_pol2(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 111) in
+  let _b1 = buf_set_byte(dst, 4, 108) + buf_set_byte(dst, 5, 105) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 121) in
+  let _b2 = buf_set_byte(dst, 8, 50) + buf_set_byte(dst, 9, 0) in
+  9 + ((_b0 + _b1 + _b2) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_st.
+effect(mmap) fn dcp_lit_st_flag_st(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 116) in
+  let _b1 = buf_set_byte(dst, 4, 97) + buf_set_byte(dst, 5, 116) + buf_set_byte(dst, 6, 101) + buf_set_byte(dst, 7, 0) in
+  7 + ((_b0 + _b1) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_dry.
+effect(mmap) fn dcp_lit_st_flag_dry(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 100) + buf_set_byte(dst, 3, 114) in
+  let _b1 = buf_set_byte(dst, 4, 121) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 117) in
+  let _b2 = buf_set_byte(dst, 8, 110) + buf_set_byte(dst, 9, 0) in
+  9 + ((_b0 + _b1 + _b2) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_js.
+effect(mmap) fn dcp_lit_st_flag_js(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 106) + buf_set_byte(dst, 3, 115) in
+  let _b1 = buf_set_byte(dst, 4, 111) + buf_set_byte(dst, 5, 110) + buf_set_byte(dst, 6, 0) in
+  6 + ((_b0 + _b1) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_flag_selftest.
+effect(mmap) fn dcp_lit_st_flag_selftest(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 101) in
+  let _b1 = buf_set_byte(dst, 4, 108) + buf_set_byte(dst, 5, 102) + buf_set_byte(dst, 6, 116) + buf_set_byte(dst, 7, 101) in
+  let _b2 = buf_set_byte(dst, 8, 115) + buf_set_byte(dst, 9, 116) + buf_set_byte(dst, 10, 0) in
+  10 + ((_b0 + _b1 + _b2) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_pref.
+effect(mmap) fn dcp_lit_st_pref(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _b1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 98) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _b2 = buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 112) in
+  11 + ((_b0 + _b1 + _b2) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_pref_in.
+effect(mmap) fn dcp_lit_st_pref_in(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _b1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 98) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _b2 = buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 112) + buf_set_byte(dst, 11, 47) in
+  let _b3 = buf_set_byte(dst, 12, 120) in
+  13 + ((_b0 + _b1 + _b2 + _b3) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_pref_out.
+effect(mmap) fn dcp_lit_st_pref_out(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
+  let _b1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 98) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 99) in
+  let _b2 = buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 112) + buf_set_byte(dst, 11, 115) in
+  let _b3 = buf_set_byte(dst, 12, 50) in
+  13 + ((_b0 + _b1 + _b2 + _b3) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_yaml.
+effect(mmap) fn dcp_lit_st_yaml(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 111) + buf_set_byte(dst, 1, 116) + buf_set_byte(dst, 2, 104) + buf_set_byte(dst, 3, 101) in
+  let _b1 = buf_set_byte(dst, 4, 114) + buf_set_byte(dst, 5, 58) + buf_set_byte(dst, 6, 10) + buf_set_byte(dst, 7, 32) in
+  let _b2 = buf_set_byte(dst, 8, 32) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 110) + buf_set_byte(dst, 11, 97) in
+  let _b3 = buf_set_byte(dst, 12, 98) + buf_set_byte(dst, 13, 108) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 100) in
+  let _b4 = buf_set_byte(dst, 16, 58) + buf_set_byte(dst, 17, 32) + buf_set_byte(dst, 18, 102) + buf_set_byte(dst, 19, 97) in
+  let _b5 = buf_set_byte(dst, 20, 108) + buf_set_byte(dst, 21, 115) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 10) in
+  let _b6 = buf_set_byte(dst, 24, 100) + buf_set_byte(dst, 25, 105) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 107) in
+  let _b7 = buf_set_byte(dst, 28, 95) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 101) + buf_set_byte(dst, 31, 110) in
+  let _b8 = buf_set_byte(dst, 32, 115) + buf_set_byte(dst, 33, 117) + buf_set_byte(dst, 34, 115) + buf_set_byte(dst, 35, 58) in
+  let _b9 = buf_set_byte(dst, 36, 10) + buf_set_byte(dst, 37, 32) + buf_set_byte(dst, 38, 32) + buf_set_byte(dst, 39, 101) in
+  let _b10 = buf_set_byte(dst, 40, 110) + buf_set_byte(dst, 41, 97) + buf_set_byte(dst, 42, 98) + buf_set_byte(dst, 43, 108) in
+  let _b11 = buf_set_byte(dst, 44, 101) + buf_set_byte(dst, 45, 100) + buf_set_byte(dst, 46, 58) + buf_set_byte(dst, 47, 32) in
+  let _b12 = buf_set_byte(dst, 48, 116) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 117) + buf_set_byte(dst, 51, 101) in
+  let _b13 = buf_set_byte(dst, 52, 10) + buf_set_byte(dst, 53, 32) + buf_set_byte(dst, 54, 32) + buf_set_byte(dst, 55, 114) in
+  let _b14 = buf_set_byte(dst, 56, 101) + buf_set_byte(dst, 57, 102) + buf_set_byte(dst, 58, 114) + buf_set_byte(dst, 59, 101) in
+  let _b15 = buf_set_byte(dst, 60, 115) + buf_set_byte(dst, 61, 104) + buf_set_byte(dst, 62, 95) + buf_set_byte(dst, 63, 104) in
+  let _b16 = buf_set_byte(dst, 64, 111) + buf_set_byte(dst, 65, 117) + buf_set_byte(dst, 66, 114) + buf_set_byte(dst, 67, 115) in
+  let _b17 = buf_set_byte(dst, 68, 58) + buf_set_byte(dst, 69, 32) + buf_set_byte(dst, 70, 54) + buf_set_byte(dst, 71, 10) in
+  let _b18 = buf_set_byte(dst, 72, 32) + buf_set_byte(dst, 73, 32) + buf_set_byte(dst, 74, 102) + buf_set_byte(dst, 75, 105) in
+  let _b19 = buf_set_byte(dst, 76, 120) + buf_set_byte(dst, 77, 101) + buf_set_byte(dst, 78, 100) + buf_set_byte(dst, 79, 95) in
+  let _b20 = buf_set_byte(dst, 80, 114) + buf_set_byte(dst, 81, 111) + buf_set_byte(dst, 82, 111) + buf_set_byte(dst, 83, 116) in
+  let _b21 = buf_set_byte(dst, 84, 115) + buf_set_byte(dst, 85, 58) + buf_set_byte(dst, 86, 10) + buf_set_byte(dst, 87, 32) in
+  let _b22 = buf_set_byte(dst, 88, 32) + buf_set_byte(dst, 89, 45) + buf_set_byte(dst, 90, 32) + buf_set_byte(dst, 91, 47) in
+  let _b23 = buf_set_byte(dst, 92, 118) + buf_set_byte(dst, 93, 97) + buf_set_byte(dst, 94, 114) + buf_set_byte(dst, 95, 47) in
+  let _b24 = buf_set_byte(dst, 96, 108) + buf_set_byte(dst, 97, 111) + buf_set_byte(dst, 98, 103) + buf_set_byte(dst, 99, 10) in
+  let _b25 = buf_set_byte(dst, 100, 32) + buf_set_byte(dst, 101, 32) + buf_set_byte(dst, 102, 115) + buf_set_byte(dst, 103, 104) in
+  let _b26 = buf_set_byte(dst, 104, 97) + buf_set_byte(dst, 105, 108) + buf_set_byte(dst, 106, 108) + buf_set_byte(dst, 107, 111) in
+  let _b27 = buf_set_byte(dst, 108, 119) + buf_set_byte(dst, 109, 95) + buf_set_byte(dst, 110, 114) + buf_set_byte(dst, 111, 111) in
+  let _b28 = buf_set_byte(dst, 112, 111) + buf_set_byte(dst, 113, 116) + buf_set_byte(dst, 114, 115) + buf_set_byte(dst, 115, 58) in
+  let _b29 = buf_set_byte(dst, 116, 10) + buf_set_byte(dst, 117, 32) + buf_set_byte(dst, 118, 32) + buf_set_byte(dst, 119, 45) in
+  let _b30 = buf_set_byte(dst, 120, 32) + buf_set_byte(dst, 121, 47) + buf_set_byte(dst, 122, 115) + buf_set_byte(dst, 123, 114) in
+  let _b31 = buf_set_byte(dst, 124, 118) + buf_set_byte(dst, 125, 47) + buf_set_byte(dst, 126, 112) + buf_set_byte(dst, 127, 114) in
+  let _b32 = buf_set_byte(dst, 128, 111) + buf_set_byte(dst, 129, 106) + buf_set_byte(dst, 130, 101) + buf_set_byte(dst, 131, 99) in
+  let _b33 = buf_set_byte(dst, 132, 116) + buf_set_byte(dst, 133, 115) + buf_set_byte(dst, 134, 10) + buf_set_byte(dst, 135, 32) in
+  let _b34 = buf_set_byte(dst, 136, 32) + buf_set_byte(dst, 137, 112) + buf_set_byte(dst, 138, 114) + buf_set_byte(dst, 139, 105) in
+  let _b35 = buf_set_byte(dst, 140, 111) + buf_set_byte(dst, 141, 114) + buf_set_byte(dst, 142, 105) + buf_set_byte(dst, 143, 116) in
+  let _b36 = buf_set_byte(dst, 144, 121) + buf_set_byte(dst, 145, 95) + buf_set_byte(dst, 146, 114) + buf_set_byte(dst, 147, 111) in
+  let _b37 = buf_set_byte(dst, 148, 111) + buf_set_byte(dst, 149, 116) + buf_set_byte(dst, 150, 115) + buf_set_byte(dst, 151, 58) in
+  let _b38 = buf_set_byte(dst, 152, 10) + buf_set_byte(dst, 153, 32) + buf_set_byte(dst, 154, 32) + buf_set_byte(dst, 155, 45) in
+  let _b39 = buf_set_byte(dst, 156, 32) + buf_set_byte(dst, 157, 47) + buf_set_byte(dst, 158, 115) + buf_set_byte(dst, 159, 114) in
+  let _b40 = buf_set_byte(dst, 160, 118) + buf_set_byte(dst, 161, 47) + buf_set_byte(dst, 162, 112) + buf_set_byte(dst, 163, 114) in
+  let _b41 = buf_set_byte(dst, 164, 111) + buf_set_byte(dst, 165, 106) + buf_set_byte(dst, 166, 101) + buf_set_byte(dst, 167, 99) in
+  let _b42 = buf_set_byte(dst, 168, 116) + buf_set_byte(dst, 169, 115) + buf_set_byte(dst, 170, 10) + buf_set_byte(dst, 171, 32) in
+  let _b43 = buf_set_byte(dst, 172, 32) + buf_set_byte(dst, 173, 101) + buf_set_byte(dst, 174, 120) + buf_set_byte(dst, 175, 99) in
+  let _b44 = buf_set_byte(dst, 176, 108) + buf_set_byte(dst, 177, 117) + buf_set_byte(dst, 178, 100) + buf_set_byte(dst, 179, 101) in
+  let _b45 = buf_set_byte(dst, 180, 95) + buf_set_byte(dst, 181, 112) + buf_set_byte(dst, 182, 114) + buf_set_byte(dst, 183, 101) in
+  let _b46 = buf_set_byte(dst, 184, 102) + buf_set_byte(dst, 185, 105) + buf_set_byte(dst, 186, 120) + buf_set_byte(dst, 187, 101) in
+  let _b47 = buf_set_byte(dst, 188, 115) + buf_set_byte(dst, 189, 58) + buf_set_byte(dst, 190, 10) + buf_set_byte(dst, 191, 32) in
+  let _b48 = buf_set_byte(dst, 192, 32) + buf_set_byte(dst, 193, 45) + buf_set_byte(dst, 194, 32) + buf_set_byte(dst, 195, 47) in
+  let _b49 = buf_set_byte(dst, 196, 115) + buf_set_byte(dst, 197, 114) + buf_set_byte(dst, 198, 118) + buf_set_byte(dst, 199, 47) in
+  let _b50 = buf_set_byte(dst, 200, 98) + buf_set_byte(dst, 201, 97) + buf_set_byte(dst, 202, 99) + buf_set_byte(dst, 203, 107) in
+  let _b51 = buf_set_byte(dst, 204, 117) + buf_set_byte(dst, 205, 112) + buf_set_byte(dst, 206, 10) + buf_set_byte(dst, 207, 110) in
+  let _b52 = buf_set_byte(dst, 208, 101) + buf_set_byte(dst, 209, 120) + buf_set_byte(dst, 210, 116) + buf_set_byte(dst, 211, 95) in
+  let _b53 = buf_set_byte(dst, 212, 115) + buf_set_byte(dst, 213, 101) + buf_set_byte(dst, 214, 99) + buf_set_byte(dst, 215, 58) in
+  let _b54 = buf_set_byte(dst, 216, 10) + buf_set_byte(dst, 217, 32) + buf_set_byte(dst, 218, 32) + buf_set_byte(dst, 219, 101) in
+  let _b55 = buf_set_byte(dst, 220, 110) + buf_set_byte(dst, 221, 97) + buf_set_byte(dst, 222, 98) + buf_set_byte(dst, 223, 108) in
+  let _b56 = buf_set_byte(dst, 224, 101) + buf_set_byte(dst, 225, 100) + buf_set_byte(dst, 226, 58) + buf_set_byte(dst, 227, 32) in
+  let _b57 = buf_set_byte(dst, 228, 102) + buf_set_byte(dst, 229, 97) + buf_set_byte(dst, 230, 108) + buf_set_byte(dst, 231, 115) in
+  let _b58 = buf_set_byte(dst, 232, 101) + buf_set_byte(dst, 233, 10) in
+  234 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_json.
+effect(mmap) fn dcp_lit_st_json(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 123) + buf_set_byte(dst, 1, 34) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 99) in
+  let _b1 = buf_set_byte(dst, 4, 104) + buf_set_byte(dst, 5, 101) + buf_set_byte(dst, 6, 109) + buf_set_byte(dst, 7, 97) in
+  let _b2 = buf_set_byte(dst, 8, 34) + buf_set_byte(dst, 9, 58) + buf_set_byte(dst, 10, 32) + buf_set_byte(dst, 11, 49) in
+  let _b3 = buf_set_byte(dst, 12, 44) + buf_set_byte(dst, 13, 32) + buf_set_byte(dst, 14, 34) + buf_set_byte(dst, 15, 116) in
+  let _b4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 114) + buf_set_byte(dst, 18, 103) + buf_set_byte(dst, 19, 101) in
+  let _b5 = buf_set_byte(dst, 20, 116) + buf_set_byte(dst, 21, 95) + buf_set_byte(dst, 22, 99) + buf_set_byte(dst, 23, 111) in
+  let _b6 = buf_set_byte(dst, 24, 117) + buf_set_byte(dst, 25, 110) + buf_set_byte(dst, 26, 116) + buf_set_byte(dst, 27, 34) in
+  let _b7 = buf_set_byte(dst, 28, 58) + buf_set_byte(dst, 29, 32) + buf_set_byte(dst, 30, 51) + buf_set_byte(dst, 31, 44) in
+  let _b8 = buf_set_byte(dst, 32, 32) + buf_set_byte(dst, 33, 34) + buf_set_byte(dst, 34, 114) + buf_set_byte(dst, 35, 101) in
+  let _b9 = buf_set_byte(dst, 36, 99) + buf_set_byte(dst, 37, 111) + buf_set_byte(dst, 38, 114) + buf_set_byte(dst, 39, 100) in
+  let _b10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 34) + buf_set_byte(dst, 42, 58) + buf_set_byte(dst, 43, 32) in
+  let _b11 = buf_set_byte(dst, 44, 123) + buf_set_byte(dst, 45, 34) + buf_set_byte(dst, 46, 47) + buf_set_byte(dst, 47, 97) in
+  let _b12 = buf_set_byte(dst, 48, 34) + buf_set_byte(dst, 49, 58) + buf_set_byte(dst, 50, 32) + buf_set_byte(dst, 51, 123) in
+  let _b13 = buf_set_byte(dst, 52, 34) + buf_set_byte(dst, 53, 109) + buf_set_byte(dst, 54, 101) + buf_set_byte(dst, 55, 97) in
+  let _b14 = buf_set_byte(dst, 56, 115) + buf_set_byte(dst, 57, 117) + buf_set_byte(dst, 58, 114) + buf_set_byte(dst, 59, 101) in
+  let _b15 = buf_set_byte(dst, 60, 100) + buf_set_byte(dst, 61, 95) + buf_set_byte(dst, 62, 101) + buf_set_byte(dst, 63, 112) in
+  let _b16 = buf_set_byte(dst, 64, 111) + buf_set_byte(dst, 65, 99) + buf_set_byte(dst, 66, 104) + buf_set_byte(dst, 67, 34) in
+  let _b17 = buf_set_byte(dst, 68, 58) + buf_set_byte(dst, 69, 32) + buf_set_byte(dst, 70, 49) + buf_set_byte(dst, 71, 125) in
+  let _b18 = buf_set_byte(dst, 72, 44) + buf_set_byte(dst, 73, 32) + buf_set_byte(dst, 74, 34) + buf_set_byte(dst, 75, 47) in
+  let _b19 = buf_set_byte(dst, 76, 98) + buf_set_byte(dst, 77, 34) + buf_set_byte(dst, 78, 58) + buf_set_byte(dst, 79, 32) in
+  let _b20 = buf_set_byte(dst, 80, 123) + buf_set_byte(dst, 81, 34) + buf_set_byte(dst, 82, 109) + buf_set_byte(dst, 83, 101) in
+  let _b21 = buf_set_byte(dst, 84, 97) + buf_set_byte(dst, 85, 115) + buf_set_byte(dst, 86, 117) + buf_set_byte(dst, 87, 114) in
+  let _b22 = buf_set_byte(dst, 88, 101) + buf_set_byte(dst, 89, 100) + buf_set_byte(dst, 90, 95) + buf_set_byte(dst, 91, 101) in
+  let _b23 = buf_set_byte(dst, 92, 112) + buf_set_byte(dst, 93, 111) + buf_set_byte(dst, 94, 99) + buf_set_byte(dst, 95, 104) in
+  let _b24 = buf_set_byte(dst, 96, 34) + buf_set_byte(dst, 97, 58) + buf_set_byte(dst, 98, 32) + buf_set_byte(dst, 99, 50) in
+  let _b25 = buf_set_byte(dst, 100, 125) + buf_set_byte(dst, 101, 44) + buf_set_byte(dst, 102, 32) + buf_set_byte(dst, 103, 34) in
+  let _b26 = buf_set_byte(dst, 104, 47) + buf_set_byte(dst, 105, 99) + buf_set_byte(dst, 106, 34) + buf_set_byte(dst, 107, 58) in
+  let _b27 = buf_set_byte(dst, 108, 32) + buf_set_byte(dst, 109, 123) + buf_set_byte(dst, 110, 34) + buf_set_byte(dst, 111, 109) in
+  let _b28 = buf_set_byte(dst, 112, 101) + buf_set_byte(dst, 113, 97) + buf_set_byte(dst, 114, 115) + buf_set_byte(dst, 115, 117) in
+  let _b29 = buf_set_byte(dst, 116, 114) + buf_set_byte(dst, 117, 101) + buf_set_byte(dst, 118, 100) + buf_set_byte(dst, 119, 95) in
+  let _b30 = buf_set_byte(dst, 120, 101) + buf_set_byte(dst, 121, 112) + buf_set_byte(dst, 122, 111) + buf_set_byte(dst, 123, 99) in
+  let _b31 = buf_set_byte(dst, 124, 104) + buf_set_byte(dst, 125, 34) + buf_set_byte(dst, 126, 58) + buf_set_byte(dst, 127, 32) in
+  let _b32 = buf_set_byte(dst, 128, 51) + buf_set_byte(dst, 129, 125) + buf_set_byte(dst, 130, 125) + buf_set_byte(dst, 131, 125) in
+  132 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_u42.
+effect(mmap) fn dcp_lit_st_u42(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 52) + buf_set_byte(dst, 1, 50) in
+  2 + ((_b0) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_uabc.
+effect(mmap) fn dcp_lit_st_uabc(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 97) + buf_set_byte(dst, 1, 98) + buf_set_byte(dst, 2, 99) in
+  3 + ((_b0) & 0);
+
+/// Populate dst with literal bytes for dcp_lit_st_missing.
+effect(mmap) fn dcp_lit_st_missing(dst:int) -> int =
+  let _b0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 110) in
+  let _b1 = buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 120) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 115) in
+  let _b2 = buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 110) + buf_set_byte(dst, 11, 116) in
+  let _b3 = buf_set_byte(dst, 12, 47) + buf_set_byte(dst, 13, 103) + buf_set_byte(dst, 14, 115) + buf_set_byte(dst, 15, 45) in
+  let _b4 = buf_set_byte(dst, 16, 100) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 112) + buf_set_byte(dst, 19, 45) in
+  let _b5 = buf_set_byte(dst, 20, 112) + buf_set_byte(dst, 21, 111) + buf_set_byte(dst, 22, 108) + buf_set_byte(dst, 23, 105) in
+  let _b6 = buf_set_byte(dst, 24, 99) + buf_set_byte(dst, 25, 121) + buf_set_byte(dst, 26, 45) + buf_set_byte(dst, 27, 116) in
+  let _b7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 115) + buf_set_byte(dst, 30, 116) + buf_set_byte(dst, 31, 46) in
+  let _b8 = buf_set_byte(dst, 32, 121) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 109) + buf_set_byte(dst, 35, 108) in
+  let _b9 = buf_set_byte(dst, 36, 0) in
+  36 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9) & 0);
+
+/// Run 6 deterministic synthetic self-test assertions for --disk-census-preflight.
+effect(openat, read, close, write, mmap) fn dcp_run_selftest(base:int) -> int =
+  let scr = base + 589824 + 512 in
+  let lb = base + 704512 in
+  let lb2 = base + 704512 + 256 in
+  let _f0 = dcp_lit_st_flag_main(lb) in
+  let _f1 = dcp_lit_st_flag_pol(lb + 32) in
+  let _f2 = dcp_lit_st_flag_pol2(lb + 48) in
+  let _f3 = dcp_lit_st_flag_st(lb + 64) in
+  let _f4 = dcp_lit_st_flag_dry(lb + 80) in
+  let _f5 = dcp_lit_st_flag_js(lb + 96) in
+  let _f6 = dcp_lit_st_flag_selftest(lb + 112) in
+  let t1 = (is_disk_census_preflight(lb) == 1 &&
+            dcp_is_policy(lb + 32) == 1 && dcp_is_policy(lb + 48) == 0 &&
+            dcp_is_state(lb + 64) == 1 && dcp_is_dry_run(lb + 80) == 1 &&
+            dcp_is_json(lb + 96) == 1 && dcp_is_selftest(lb + 112) == 1) ? 1 : 0 in
+  let ql = dcp_lit_st_pref(lb + 128) in
+  let pin = dcp_lit_st_pref_in(lb + 160) in
+  let pout = dcp_lit_st_pref_out(lb + 192) in
+  let t2 = (dcp_has_prefix(lb + 128, ql, lb + 128, ql, scr) == 1 &&
+            dcp_has_prefix(lb + 160, pin, lb + 128, ql, scr) == 1 &&
+            dcp_has_prefix(lb + 192, pout, lb + 128, ql, scr) == 0) ? 1 : 0 in
+  let yl = dcp_lit_st_yaml(base) in
+  let _py = dcp_parse_policy(base, yl) in
+  let t3 = (dcp_sget(base, 64) == 1 && dcp_sget(base, 72) == 6 &&
+            dcp_sget(base, 88) == 1 && dcp_sget(base, 96) == 1 &&
+            dcp_sget(base, 104) == 1 && dcp_sget(base, 112) == 1) ? 1 : 0 in
+  let jl = dcp_lit_st_json(base + 65536) in
+  let _pj = dcp_parse_state_meta(base, 65536, jl) in
+  let t4 = (dcp_sget(base, 176) == 1 && dcp_sget(base, 184) == 3 && dcp_sget(base, 192) == 3) ? 1 : 0 in
+  let u1 = dcp_lit_st_u42(lb2) in
+  let u2 = dcp_lit_st_uabc(lb2 + 16) in
+  let t5 = (dcp_parse_uint(lb2, u1, scr) == 42 &&
+            dcp_parse_uint(lb2 + 16, u2, scr) < 0 &&
+            dcp_parse_uint(lb2, 0, scr) < 0) ? 1 : 0 in
+  let _mp = dcp_lit_st_missing(lb2 + 32) in
+  let r6 = dcp_read_file_nofollow(lb2 + 32, lb2 + 128, 64) in
+  let t6 = r6 < 0 ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 in
+  let _w = ok == 6 ? sys_write(1, "DISK_CENSUS_PREFLIGHT_SELFTEST=PASS 6/6\n", 40) :
+           sys_write(2, "DISK_CENSUS_PREFLIGHT_SELFTEST=FAIL\n", 36) in
+  (ok == 6 ? 0 : 1) + ((_f0 + _f1 + _f2 + _f3 + _f4 + _f5 + _f6 + _py + _pj + _mp + _w) & 0);
+
+/// Execute read-only --disk-census-preflight mode; returns 0 OK, 64 bad CLI, 65 policy I/O error.
+effect(openat, read, getdents64, close, write, mmap) fn dcp_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(1048576) in
+  base < 0 ? 65 :
+  let _p = iterate(dcp_parse_arg_step, argc - 2, 0, base) in
+  let cli_err = (dcp_sget(base, 40) != 0 || dcp_sget(base, 48) != 0) ? 64 : 0 in
+  cli_err != 0 ? (
+    let _ew = sys_write(2, "FAIL[disk-census-preflight]: invalid CLI flags | rc=64\n", 55) in
+    64 + ((_p + _ew) & 0)
+  ) :
+  dcp_sget(base, 32) == 1 ? dcp_run_selftest(base) :
+  let _dp = dcp_lit_default_policy(base + 708608) in
+  let _ds = dcp_lit_default_state(base + 708608 + 128) in
+  let pol_p = dcp_sget(base, 0) != 0 ? dcp_sget(base, 0) : (base + 708608) in
+  let st_p = dcp_sget(base, 8) != 0 ? dcp_sget(base, 8) : (base + 708608 + 128) in
+  let plen = dcp_read_file_nofollow(pol_p, base, 65535) in
+  plen <= 0 ? (
+    let _ew = sys_write(2, "FAIL[disk-census-preflight]: cannot read policy.yaml (O_NOFOLLOW) | rc=65\n", 74) in
+    65 + ((_dp + _ds + _ew) & 0)
+  ) :
+  let _pp = dcp_parse_policy(base, plen) in
+  let enabled = dcp_sget(base, 64) in
+  let _sf = enabled == 1 ? iterate(dcp_scan_fixed_step, 32, 0, base) : 0 in
+  let _ss = enabled == 1 ? iterate(dcp_scan_shallow_step, 32, 0, base) : 0 in
+  let _sp = enabled == 1 ? iterate(dcp_scan_prio_step, 32, 0, base) : 0 in
+  let slen = dcp_read_file_nofollow(st_p, base + 65536, 524288) in
+  let _sm = slen > 0 ? (
+    let _pr = dcp_sset(base, 160, 1) in
+    dcp_parse_state_meta(base, 65536, slen) + (_pr & 0)
+  ) : 0 in
+  let targets = dcp_sget(base, 152) in
+  let fixed_ok = dcp_sget(base, 120) in
+  let shallow_ok = dcp_sget(base, 128) in
+  let excl_cnt = dcp_sget(base, 136) in
+  let prio_ok = dcp_sget(base, 144) in
+  let prio_tot = dcp_sget(base, 104) in
+  let ref_h = dcp_sget(base, 72) in
+  let st_pres = dcp_sget(base, 160) in
+  let st_sc = dcp_sget(base, 176) in
+  let st_tc = dcp_sget(base, 184) in
+  let st_rc = dcp_sget(base, 192) in
+  let js = dcp_sget(base, 16) in
+  let _hdr = js == 1 ? (
+    enabled == 1 ? sys_write(1, "{\"ok\":true,\"decision\":\"ok\",\"targets\":", 37) :
+                   sys_write(1, "{\"ok\":true,\"decision\":\"disabled\",\"targets\":", 43)
+  ) : (
+    enabled == 1 ? sys_write(1, "DISK_CENSUS_PREFLIGHT decision=ok targets=", 42) :
+                   sys_write(1, "DISK_CENSUS_PREFLIGHT decision=disabled targets=", 48)
+  ) in
+  let o0 = w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), targets) in
+  let _fl0 = w24_rob_ob_flush(o0) in
+  let _w1 = js == 1 ? sys_write(1, ",\"fixed_ok\":", 12) : sys_write(1, " fixed_ok=", 10) in
+  let _fl1 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), fixed_ok)) in
+  let _w2 = js == 1 ? sys_write(1, ",\"shallow_ok\":", 14) : sys_write(1, " shallow_ok=", 12) in
+  let _fl2 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), shallow_ok)) in
+  let _w3 = js == 1 ? sys_write(1, ",\"excluded\":", 12) : sys_write(1, " excluded=", 10) in
+  let _fl3 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), excl_cnt)) in
+  let _w4 = js == 1 ? sys_write(1, ",\"priority_ok\":", 15) : sys_write(1, " priority_ok=", 13) in
+  let _fl4 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), prio_ok)) in
+  let _w5 = js == 1 ? sys_write(1, ",\"priority_total\":", 18) : sys_write(1, " priority_total=", 16) in
+  let _fl5 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), prio_tot)) in
+  let _w6 = js == 1 ? sys_write(1, ",\"refresh_hours\":", 17) : sys_write(1, " refresh_h=", 11) in
+  let _fl6 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), ref_h)) in
+  let _w7 = js == 1 ? sys_write(1, ",\"state_present\":", 17) : sys_write(1, " state_present=", 15) in
+  let _fl7 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), st_pres)) in
+  let _w8 = js == 1 ? sys_write(1, ",\"state_schema\":", 16) : sys_write(1, " state_schema=", 14) in
+  let _fl8 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), st_sc)) in
+  let _w9 = js == 1 ? sys_write(1, ",\"state_target_count\":", 22) : sys_write(1, " state_targets=", 15) in
+  let _fl9 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), st_tc)) in
+  let _w10 = js == 1 ? sys_write(1, ",\"state_records\":", 17) : sys_write(1, " state_records=", 15) in
+  let _fl10 = w24_rob_ob_flush(w24_rob_ob_put_int(w34_rob_sset(st, 0, 0), st_rc)) in
+  let _w11 = js == 1 ? sys_write(1, "}\n", 2) : sys_write(1, "\n", 1) in
+  ((_dp + _ds + _pp + _sf + _ss + _sp + _sm + _hdr + _fl0 + _w1 + _fl1 + _w2 + _fl2 + _w3 + _fl3 +
+    _w4 + _fl4 + _w5 + _fl5 + _w6 + _fl6 + _w7 + _fl7 + _w8 + _fl8 + _w9 + _fl9 +
+    _w10 + _fl10 + _w11) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -2869,6 +3736,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   is_convergence_audit(a1) == 1 ? (
     let rc = cva_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  is_disk_census_preflight(a1) == 1 ? (
+    let rc = dcp_run(st, argc) in
     sys_exit(rc)
   ) :
   gga_is_mode_arg(a1) == 1 ? (
