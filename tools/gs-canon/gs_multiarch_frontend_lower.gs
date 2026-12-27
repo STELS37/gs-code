@@ -541,9 +541,13 @@ effect(mmap) fn fe_path_x64(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 1
 /// gs_multiarch_frontend_lower: fe path w32 [effect(mmap)] (p) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);.
 effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 112) in let _1 = fe_b4(p, _0, 47, 103, 115, 95) in let _2 = fe_b4(p, _1, 102, 101, 95, 119) in let _3 = fe_b4(p, _2, 51, 50, 46, 119) in let _4 = fe_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
 
+/// Returns O_NOFOLLOW | O_CLOEXEC open flags: x86_64=0xA0000 (655360), AArch64=0x88000 (557056).
+fn fe_open_ro_flags(arch:int) -> int =
+  (arch == 0 ? 131072 : 32768) | 524288;
+
 /// gs_multiarch_frontend_lower: fe read file [effect(openat,read,close)] (path, buf, maxn) -> int =.
 effect(openat,read,close) fn fe_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  let fd = sys_openat(0 - 100, path, fe_open_ro_flags(0), 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 /// gs_multiarch_frontend_lower: fe print ok [effect(mmap,write)] (out) -> int =.
 effect(mmap,write) fn fe_print_ok(out:int) -> int =
@@ -557,6 +561,7 @@ effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
     let src_buf = mem + 24576 + (_a & 0) in
     let vals = mem + 28672 in
     let st = mem + 18688 in
+    (fe_open_ro_flags(0) != 655360 || fe_open_ro_flags(1) != 557056) ? sys_exit(12) : (
     let slen = fe_read_file(fe_src_path(mem + 12160), src_buf, 4096) in
     (slen <= 0) ? sys_exit(14) : (
       let n_vals = fe_parse_module(src_buf, slen, vals, st) in
@@ -587,4 +592,5 @@ effect(mmap,openat,read,write,fsync,close,exit_group) fn main(argc:int) -> int =
         )
       )
     )
-  );
+  ));
+
