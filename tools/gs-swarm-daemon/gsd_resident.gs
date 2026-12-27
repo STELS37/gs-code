@@ -2779,6 +2779,8 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
       gsd_is_resume_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_resume_ipc(mem, n)) :
       gsd_is_confirm_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_confirm_ipc(mem, n)) :
       gsd_is_lease_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_lease_list_ipc(mem)) :
+      gsd_is_accept_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_ipc(mem, n)) :
+      gsd_is_accept_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_accept_list_ipc(mem)) :
       gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
         let rl = gsd_get_u64(mem, 568) in
         let clen = gsd_get_u64(mem, 2032) in
@@ -4341,10 +4343,502 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + (clr & 0) in
   ok + (rst & 0);
 
+
+// --- P0 Canonical Atomic Acceptance Transaction Table (ATT, salt 142330) ---
+// Arena [75563008..75628543] (+64 KiB isolated):
+//   [75563008..75563071] ATT header (magic="ACT1", root_seq, acc_root, entry_count)
+//   [75563072..75579455] 64 x 256B acceptance slots
+//   [75579456..75595871] ACT1 signed snapshot buffer (16416 B, dual-key SHAKE256 MAC64)
+//   [75595968..75596031] "/var/lib/gsd/gsd-ipc.accept\0"
+//   [75596032..75596095] "/var/lib/gsd/gsd-ipc.accept.tmp\0"
+//   [75596096..75596159] "/var/lib/gsd/gsd-accept.log\0"
+//   [75596160..75600255] scratch / history line builder
+
+/// Initialize ATT header to ACT1 genesis root if uninitialized.
+effect(mmap) fn gsd_at_init(mem:int) -> int =
+  let h = mem + 75563008 in
+  gsd_get_u64(h, 0) == 827605825 ? 0 : (
+    gsd_put_u64(h, 0, 827605825) +
+    gsd_put_u64(h, 8, 0) +
+    gsd_put_u64(h, 16, 1469598103934806137) +
+    gsd_put_u64(h, 24, 0)
+  );
+
+/// Write "/var/lib/gsd/gsd-ipc.accept\0" (28 bytes) into dst.
+effect(mmap) fn gsd_write_accept_path(dst:int) -> int =
+  let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
+  let p = gsd_emit_pack8(dst, p, 7161674684313921837, 8) in
+  let p = gsd_emit_pack8(dst, p, 7630949, 4) in
+  p & 0;
+
+/// Write "/var/lib/gsd/gsd-ipc.accept.tmp\0" (32 bytes) into dst.
+effect(mmap) fn gsd_write_accept_tmp_path(dst:int) -> int =
+  let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
+  let p = gsd_emit_pack8(dst, p, 7161674684313921837, 8) in
+  let p = gsd_emit_pack8(dst, p, 31645543154610277, 8) in
+  p & 0;
+
+/// Write "/var/lib/gsd/gsd-accept.log\0" (28 bytes) into dst.
+effect(mmap) fn gsd_write_accept_log_path(dst:int) -> int =
+  let p = gsd_emit_pack8(dst, 0, 7091318039309809199, 8) in
+  let p = gsd_emit_pack8(dst, p, 7238242479360927535, 8) in
+  let p = gsd_emit_pack8(dst, p, 3347424003804586285, 8) in
+  let p = gsd_emit_pack8(dst, p, 6778732, 4) in
+  p & 0;
+
+/// Return 1 when slice is non-empty and not a placeholder ("-", "none", "TBD").
+effect(mmap) fn gsd_at_present(base:int, off:int, n:int, min_n:int) -> int =
+  n < min_n ? 0 :
+  (n == 1 && (buf_byte(base, off) & 255) == 45) ? 0 :
+  (n == 4 && (buf_byte(base, off) & 255) == 110 && (buf_byte(base, off + 1) & 255) == 111 && (buf_byte(base, off + 2) & 255) == 110 && (buf_byte(base, off + 3) & 255) == 101) ? 0 :
+  (n == 3 && (buf_byte(base, off) & 255) == 84 && (buf_byte(base, off + 1) & 255) == 66 && (buf_byte(base, off + 2) & 255) == 68) ? 0 : 1;
+
+/// Parse P0 canonical lifecycle state (PENDING=0, VERIFIED=1, ACCEPTED=2, ACTIVE=3, or digit 0..3).
+effect(mmap) fn gsd_at_parse_state(base:int, off:int, n:int) -> int =
+  n == 1 ? (
+    let c = buf_byte(base, off) & 255 in
+    (c >= 48 && c <= 51) ? (c - 48) : (0 - 1)
+  ) :
+  (n == 7 && (buf_byte(base, off) & 255) == 80 && (buf_byte(base, off + 1) & 255) == 69 && (buf_byte(base, off + 2) & 255) == 78 && (buf_byte(base, off + 3) & 255) == 68 && (buf_byte(base, off + 4) & 255) == 73 && (buf_byte(base, off + 5) & 255) == 78 && (buf_byte(base, off + 6) & 255) == 71) ? 0 :
+  (n == 8 && (buf_byte(base, off) & 255) == 86 && (buf_byte(base, off + 1) & 255) == 69 && (buf_byte(base, off + 2) & 255) == 82 && (buf_byte(base, off + 3) & 255) == 73 && (buf_byte(base, off + 4) & 255) == 70 && (buf_byte(base, off + 5) & 255) == 73 && (buf_byte(base, off + 6) & 255) == 69 && (buf_byte(base, off + 7) & 255) == 68) ? 1 :
+  (n == 8 && (buf_byte(base, off) & 255) == 65 && (buf_byte(base, off + 1) & 255) == 67 && (buf_byte(base, off + 2) & 255) == 67 && (buf_byte(base, off + 3) & 255) == 69 && (buf_byte(base, off + 4) & 255) == 80 && (buf_byte(base, off + 5) & 255) == 84 && (buf_byte(base, off + 6) & 255) == 69 && (buf_byte(base, off + 7) & 255) == 68) ? 2 :
+  (n == 6 && (buf_byte(base, off) & 255) == 65 && (buf_byte(base, off + 1) & 255) == 67 && (buf_byte(base, off + 2) & 255) == 84 && (buf_byte(base, off + 3) & 255) == 73 && (buf_byte(base, off + 4) & 255) == 86 && (buf_byte(base, off + 5) & 255) == 69) ? 3 :
+  (0 - 1);
+
+/// Emit canonical P0 lifecycle state name into out at pos.
+effect(mmap) fn gsd_at_emit_state(out:int, pos:int, st:int) -> int =
+  st == 0 ? gsd_emit_pack8(out, pos, 20070799932015952, 7) :
+  st == 1 ? gsd_emit_pack8(out, pos, 4919418734198801750, 8) :
+  st == 2 ? gsd_emit_pack8(out, pos, 4919430871708287809, 8) :
+  gsd_emit_pack8(out, pos, 76236899763009, 6);
+
+/// Mix one byte into rolling FNV-1a 64-bit hash.
+effect(mmap) fn gsd_at_fnv_step(h:int, i:int, p:int) -> int =
+  (h ^ (buf_byte(p, i) & 255)) * 1099511628211;
+
+/// Mix separator 0x09 and slice [p..p+n) into rolling FNV-1a hash.
+effect(mmap) fn gsd_at_fnv_field(h:int, p:int, n:int) -> int =
+  let h0 = (h ^ 9) * 1099511628211 in
+  n <= 0 ? h0 : iterate(gsd_at_fnv_step, n, h0, p);
+
+/// Step copying one byte slice inside ATT arena via scratch ctx.
+effect(mmap) fn gsd_at_hex_step(acc:int, i:int, ctx:int) -> int =
+  let acc_v = acc < 0 ? acc : (
+    let base = buf_u64(ctx, 0) in let off = buf_u64(ctx, 8) in
+    let c = buf_byte(base, off + i) & 255 in
+    let d = (c >= 48 && c <= 57) ? (c - 48) :
+            (c >= 97 && c <= 102) ? (c - 87) :
+            (c >= 65 && c <= 70) ? (c - 55) : (0 - 1) in
+    d < 0 ? (0 - 1) : ((acc << 4) | d)
+  ) in acc_v;
+
+/// Parse 1..16 hex chars into u64; returns 1 on success writing value to out_ptr.
+effect(mmap) fn gsd_at_parse_hex(mem:int, base:int, off:int, n:int, out_ptr:int) -> int =
+  (n <= 0 || n > 16) ? 0 : (
+    let ctx = mem + 75596160 in
+    let u = gsd_put_u64(ctx, 0, base) + gsd_put_u64(ctx, 8, off) in
+    let v = iterate(gsd_at_hex_step, n, 0 + (u & 0), ctx) in
+    v == (0 - 1) ? 0 : (let w = gsd_put_u64(out_ptr, 0, v) in 1 + (w & 0))
+  );
+
+/// Find ATT slot matching task_id slice; returns slot 0..63 or -1.
+effect(mmap) fn gsd_at_find_task_step(found:int, i:int, mem:int) -> int =
+  found >= 0 ? found : (
+    let b = mem + 75563072 + i * 256 in
+    (gsd_get_u64(b, 88) & 1) == 0 ? (0 - 1) : (
+      let tlen = gsd_get_u64(b, 48) in
+      let qptr = gsd_get_u64(mem + 75596160, 0) in
+      let qlen = gsd_get_u64(mem + 75596160, 8) in
+      gsd_lt_eq(mem, b + 96, tlen, qptr, qlen) == 1 ? i : (0 - 1)
+    )
+  );
+
+/// Return ATT slot index matching task_id, or -1 if absent.
+effect(mmap) fn gsd_at_find_task(mem:int, tptr:int, tlen:int) -> int =
+  let u = gsd_put_u64(mem + 75596160, 0, tptr) + gsd_put_u64(mem + 75596160, 8, tlen) in
+  iterate(gsd_at_find_task_step, 64, (0 - 1) + (u & 0), mem);
+
+/// Find free ATT slot; if all 64 occupied, evict oldest ACTIVE (state==3) slot by root_seq.
+effect(mmap) fn gsd_at_find_free_step(found:int, i:int, mem:int) -> int =
+  found >= 0 ? found : (
+    let b = mem + 75563072 + i * 256 in
+    (gsd_get_u64(b, 88) & 1) == 0 ? i : (0 - 1)
+  );
+
+/// Find oldest ACTIVE (state==3) ATT slot for safe ring eviction.
+effect(mmap) fn gsd_at_find_oldest_active_step(acc:int, i:int, mem:int) -> int =
+  let b = mem + 75563072 + i * 256 in
+  ((gsd_get_u64(b, 88) & 1) == 1 && gsd_get_u64(b, 0) == 3) ? (
+    let seq = gsd_get_u64(b, 16) in
+    let best_s = gsd_get_u64(mem + 75596160, 16) in
+    (acc < 0 || seq < best_s) ? (let u = gsd_put_u64(mem + 75596160, 16, seq) in i + (u & 0)) : acc
+  ) : acc;
+
+/// Return free ATT slot or oldest ACTIVE slot index, or -1 if full.
+effect(mmap) fn gsd_at_find_free(mem:int) -> int =
+  let f = iterate(gsd_at_find_free_step, 64, (0 - 1), mem) in
+  f >= 0 ? f : (
+    let u = gsd_put_u64(mem + 75596160, 16, 0) in
+    iterate(gsd_at_find_oldest_active_step, 64, (0 - 1) + (u & 0), mem)
+  );
+
+/// Count occupied ATT slots.
+effect(mmap) fn gsd_at_count_step(acc:int, i:int, mem:int) -> int =
+  (gsd_get_u64(mem + 75563072 + i * 256, 88) & 1) == 1 ? (acc + 1) : acc;
+
+/// Persist signed ACT1 snapshot (16416 B) atomically via tmp+fsync+rename.
+effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_save(mem:int) -> int =
+  gsd_get_u64(mem, 1832) == 0 ? 0 : (
+    let h = mem + 75563008 in
+    let act = mem + 75579456 in
+    let u0 = gsd_c_put_u32_le(act, 0, 827605825) in
+    let u1 = gsd_c_put_u32_le(act, 4, 1) in
+    let u2 = gsd_put_u64(act, 8, gsd_get_u64(h, 8)) in
+    let u3 = gsd_put_u64(act, 16, gsd_get_u64(h, 16)) in
+    let u4 = iterate(gsd_ckp_copy_to, 2048, act + 24 + ((u0 + u1 + u2 + u3) & 0), mem + 75563072) in
+    let mac = gsd_gls_mac_k(mem + (u4 & 0), mem + 35717120, act) in
+    let u5 = gsd_put_u64(act, 16408, mac) in
+    let tfd = sys_openat(0 - 100, mem + 75596032 + (u5 & 0), 131649, 384) in
+    tfd < 0 ? 0 : (
+      let nw = sys_write(tfd, act, 16416) in
+      let fs = nw == 16416 ? sys_fsync(tfd) : (0 - 1) in
+      let cl = sys_close(tfd) in
+      (nw == 16416 && fs == 0 && cl == 0) ? (
+        let rn = sys_rename(mem + 75596032, mem + 75595968) in
+        rn != 0 ? 0 : (
+          let dfd = sys_openat(0 - 100, mem + 35718656, 131072, 0) in
+          let dfs = dfd >= 0 ? (sys_fsync(dfd) + sys_close(dfd)) : 0 in
+          1 + (dfs & 0)
+        )
+      ) : 0
+    )
+  );
+
+/// Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed).
+effect(mmap, fs_ro, read, close) fn gsd_at_load(mem:int) -> int =
+  let ui = gsd_at_init(mem) in
+  gsd_get_u64(mem + (ui & 0), 1832) == 0 ? 0 : (
+    let act = mem + 75579456 in
+    let fd = sys_openat(0 - 100, mem + 75595968, 131072, 0) in
+    fd < 0 ? 0 : (
+      let nr = sys_read(fd, act, 16416) in let cl = sys_close(fd) in
+      nr != 16416 ? (0 + (cl & 0)) : (
+        let magic = gsd_c_get_u32_le(act, 0) in let ver = gsd_c_get_u32_le(act, 4) in
+        let mac = gsd_get_u64(act, 16408) in
+        let m_cur = gsd_gls_mac_k(mem, mem + 35717120, act) in
+        let m_prev = gsd_get_u64(mem, 1840) == 1 ? gsd_gls_mac_k(mem, mem + 35717920, act) : 0 in
+        let mac_ok = (mac == m_cur || (gsd_get_u64(mem, 1840) == 1 && mac == m_prev)) ? 1 : 0 in
+        (magic == 827605825 && ver == 1 && mac_ok == 1) ? (
+          let h = mem + 75563008 in
+          let u_sq = gsd_put_u64(h, 8, gsd_get_u64(act, 8)) in
+          let u_rt = gsd_put_u64(h, 16, gsd_get_u64(act, 16)) in
+          let u_tb = iterate(gsd_ckp_copy_to, 2048, mem + 75563072 + ((u_sq + u_rt) & 0), act + 24) in
+          let cnt = iterate(gsd_at_count_step, 64, 0 + (u_tb & 0), mem) in
+          let u_cn = gsd_put_u64(h, 24, cnt) in
+          1 + ((u_cn + cl) & 0)
+        ) : (0 + (cl & 0))
+      )
+    )
+  );
+
+/// Helper appending slice [src..src+len) into out at pos returning new pos.
+effect(mmap) fn gsd_at_app_slice(mem:int, out:int, pos:int, src:int, len:int) -> int =
+  let u = gsd_lt_copy(mem, out + pos, src, len) in
+  pos + len + (u & 0);
+
+/// Append one committed acceptance history record to /var/lib/gsd/gsd-accept.log.
+effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_log_commit(mem:int, slot:int) -> int =
+  let b = mem + 75563072 + slot * 256 in
+  let out = mem + 75596672 in
+  let p = gsd_emit_u64_dec(mem, out, 0, gsd_get_u64(b, 16)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_emit_state(out, p, gsd_get_u64(b, 0)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(b, 8)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_app_slice(mem, out, p, b + 96, gsd_get_u64(b, 48)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_app_slice(mem, out, p, b + 128, gsd_get_u64(b, 56)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_app_slice(mem, out, p, b + 160, gsd_get_u64(b, 64)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_app_slice(mem, out, p, b + 192, gsd_get_u64(b, 72)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_at_app_slice(mem, out, p, b + 224, gsd_get_u64(b, 80)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_emit_hex16(mem, out, p, gsd_get_u64(b, 24)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_emit_hex16(mem, out, p, gsd_get_u64(b, 32)) in
+  let p = gsd_emit_b(out, p, 9) in
+  let p = gsd_emit_hex16(mem, out, p, gsd_get_u64(b, 40)) in
+  let p = gsd_emit_b(out, p, 10) in
+  let lfd = sys_openat(0 - 100, mem + 75596096, 132161, 384) in
+  lfd < 0 ? 0 : (
+    let nw = sys_write(lfd, out, p) in
+    let fs = nw == p ? sys_fsync(lfd) : (0 - 1) in
+    let cl = sys_close(lfd) in
+    (nw == p && fs == 0 && cl == 0) ? 1 : 0
+  );
+
+/// Format error reply for ATLAS_ACCEPT.
+effect(mmap) fn gsd_at_fmt_err(tx:int, code:int) -> int =
+  let p = gsd_emit_pack8(tx, 0, 27975291499598405, 7) in
+  let p = gsd_emit_pack8(tx, p, 1031041125, 4) in
+  let p = code < 0 ? (let q = gsd_emit_b(tx, p, 45) in gsd_emit_b(tx, q, 48 + (0 - code))) : gsd_emit_b(tx, p, 48 + code) in
+  gsd_emit_b(tx, p, 10);
+
+/// Format OK reply for ATLAS_ACCEPT with state, seq, prev_root, root, digest, idem, applied.
+effect(mmap) fn gsd_at_fmt_ok(mem:int, tx:int, st:int, seq:int, prev_r:int, new_r:int, dig:int, idem:int, applied:int) -> int =
+  let p = gsd_emit_pack8(tx, 0, 7310575247904754511, 8) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_at_emit_state(tx, p, st) in
+  let p = gsd_emit_pack8(tx, p, 263895479072, 5) in
+  let p = gsd_emit_u64_dec(mem, tx, p, seq) in
+  let p = gsd_emit_pack8(tx, p, 4427706345771397152, 8) in
+  let p = gsd_emit_hex16(mem, tx, p, prev_r) in
+  let p = gsd_emit_pack8(tx, p, 67570295075360, 6) in
+  let p = gsd_emit_hex16(mem, tx, p, new_r) in
+  let p = gsd_emit_pack8(tx, p, 4428291212975891488, 8) in
+  let p = gsd_emit_hex16(mem, tx, p, dig) in
+  let p = gsd_emit_pack8(tx, p, 67540061808928, 6) in
+  let p = gsd_emit_b(tx, p, 48 + idem) in
+  let p = gsd_emit_pack8(tx, p, 7234304290904367392, 8) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_b(tx, p, 48 + applied) in
+  gsd_emit_b(tx, p, 10);
+
+/// Core atomic acceptance transaction (in-memory validate + commit).
+/// Returns: >=0 = slot index (applied=1), 1000+slot = idempotent retry (applied=0), <0 = reject code.
+/// Reject codes: -1 bad_arg, -2 no_lease, -3 stale_epoch, -4 backward/jump, -5 stale_src, -6 stale_root, -7 conflict, -8 full.
+effect(mmap) fn gsd_at_eval_commit(mem:int, args:int) -> int =
+  let ui = gsd_at_init(mem) in
+  let h = mem + 75563008 + (ui & 0) in
+  let tptr = gsd_get_u64(args, 0) in let tlen = gsd_get_u64(args, 8) in
+  let req_ep = gsd_get_u64(args, 16) in let new_st = gsd_get_u64(args, 24) in
+  let sptr = gsd_get_u64(args, 32) in let slen = gsd_get_u64(args, 40) in
+  let rptr = gsd_get_u64(args, 48) in let rlen = gsd_get_u64(args, 56) in
+  let pptr = gsd_get_u64(args, 64) in let plen = gsd_get_u64(args, 72) in
+  let iptr = gsd_get_u64(args, 80) in let ilen = gsd_get_u64(args, 88) in
+  let has_er = gsd_get_u64(args, 96) in let exp_root = gsd_get_u64(args, 104) in
+  (tlen <= 0 || tlen > 31 || req_ep <= 0 || new_st < 0 || new_st > 3 ||
+   slen < 7 || slen > 31 || rlen < 8 || rlen > 31 || plen < 1 || plen > 31 || ilen < 1 || ilen > 31 ||
+   gsd_at_present(sptr, 0, slen, 7) == 0 || gsd_at_present(rptr, 0, rlen, 8) == 0 ||
+   gsd_at_present(pptr, 0, plen, 1) == 0 || gsd_at_present(iptr, 0, ilen, 1) == 0) ? (0 - 1) : (
+    let lslot = gsd_lt_find_task(mem, tptr, tlen) in
+    lslot < 0 ? (0 - 2) : (
+      let lbase = mem + 75497472 + lslot * 256 in
+      let cur_ep = gsd_get_u64(lbase, 0) in
+      cur_ep != req_ep ? (0 - 3) : (
+        let prev_root = gsd_get_u64(h, 16) in
+        (has_er == 1 && exp_root != prev_root) ? (0 - 6) : (
+          let slot = gsd_at_find_task(mem, tptr, tlen) in
+          let is_new = slot < 0 ? 1 : 0 in
+          let cur_st = is_new == 1 ? (0 - 1) : gsd_get_u64(mem + 75563072 + slot * 256, 0) in
+          (is_new == 0 && new_st == cur_st) ? (
+            let sb = mem + 75563072 + slot * 256 in
+            let same_src = gsd_lt_eq(mem, sb + 128, gsd_get_u64(sb, 56), sptr, slen) in
+            let same_rcp = gsd_lt_eq(mem, sb + 160, gsd_get_u64(sb, 64), rptr, rlen) in
+            let same_pas = gsd_lt_eq(mem, sb + 192, gsd_get_u64(sb, 72), pptr, plen) in
+            let same_idm = gsd_lt_eq(mem, sb + 224, gsd_get_u64(sb, 80), iptr, ilen) in
+            (same_src == 1 && same_rcp == 1 && same_pas == 1 && same_idm == 1) ? (1000 + slot) : (0 - 7)
+          ) :
+          (is_new == 1 && new_st > 1) ? (0 - 4) :
+          (is_new == 0 && new_st < cur_st) ? (0 - 4) :
+          (is_new == 0 && new_st > cur_st + 1) ? (0 - 4) : (
+            let sb_old = is_new == 0 ? (mem + 75563072 + slot * 256) : mem in
+            let stale_src = (is_new == 0 && cur_st == 1 && new_st == 2) ? (
+              (gsd_lt_eq(mem, sb_old + 128, gsd_get_u64(sb_old, 56), sptr, slen) == 0 ||
+               gsd_lt_eq(mem, sb_old + 160, gsd_get_u64(sb_old, 64), rptr, rlen) == 0) ? 1 : 0
+            ) : 0 in
+            stale_src == 1 ? (0 - 5) : (
+              let target = is_new == 1 ? gsd_at_find_free(mem) : slot in
+              target < 0 ? (0 - 8) : (
+                let sb = mem + 75563072 + target * 256 in
+                let next_seq = gsd_get_u64(h, 8) + 1 in
+                let d0 = ((1469598103934665603 ^ 142330) * 1099511628211) ^ new_st in
+                let d1 = gsd_at_fnv_field(d0, tptr, tlen) in
+                let d2 = gsd_at_fnv_field(d1, sptr, slen) in
+                let d3 = gsd_at_fnv_field(d2, rptr, rlen) in
+                let d4 = gsd_at_fnv_field(d3, pptr, plen) in
+                let d5 = gsd_at_fnv_field(d4, iptr, ilen) in
+                let dig = ((d5 ^ prev_root) * 1099511628211) ^ req_ep in
+                let new_root = ((((prev_root ^ next_seq) * 1099511628211) ^ dig) * 1099511628211) ^ req_ep in
+                let u_hdr = gsd_put_u64(sb, 0, new_st) + gsd_put_u64(sb, 8, req_ep) +
+                            gsd_put_u64(sb, 16, next_seq) + gsd_put_u64(sb, 24, prev_root) +
+                            gsd_put_u64(sb, 32, new_root) + gsd_put_u64(sb, 40, dig) +
+                            gsd_put_u64(sb, 48, tlen) + gsd_put_u64(sb, 56, slen) +
+                            gsd_put_u64(sb, 64, rlen) + gsd_put_u64(sb, 72, plen) +
+                            gsd_put_u64(sb, 80, ilen) + gsd_put_u64(sb, 88, 1) in
+                let u_str = gsd_lt_copy(mem, sb + 96, tptr, tlen) +
+                            gsd_lt_copy(mem, sb + 128, sptr, slen) +
+                            gsd_lt_copy(mem, sb + 160, rptr, rlen) +
+                            gsd_lt_copy(mem, sb + 192, pptr, plen) +
+                            gsd_lt_copy(mem, sb + 224, iptr, ilen) in
+                let u_root = gsd_put_u64(h, 8, next_seq) + gsd_put_u64(h, 16, new_root) +
+                             gsd_put_u64(h, 24, iterate(gsd_at_count_step, 64, 0, mem)) in
+                let lease_st = new_st + 4 in
+                let u_lt = gsd_put_u64(lbase, 8, lease_st) in
+                target + ((u_hdr + u_str + u_root + u_lt) & 0)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Return 1 when rx matches "ATLAS_ACCEPT " (13 bytes).
+effect(mmap) fn gsd_is_accept_cmd(rx:int, n:int) -> int =
+  (n >= 14 && buf_u64(rx, 0) == 4846259485209809985 && (buf_byte(rx, 8) & 255) == 67 && (buf_byte(rx, 9) & 255) == 69 && (buf_byte(rx, 10) & 255) == 80 && (buf_byte(rx, 11) & 255) == 84 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+
+/// Return 1 when rx matches "ATLAS_ACCEPT_LIST" (17 bytes).
+effect(mmap) fn gsd_is_accept_list_cmd(rx:int, n:int) -> int =
+  (n >= 17 && buf_u64(rx, 0) == 4846259485209809985 && buf_u64(rx, 8) == 6001411950768047427 && (buf_byte(rx, 16) & 255) == 84) ? 1 : 0;
+
+/// Append one occupied ATT slot as TSV row for ATLAS_ACCEPT_LIST.
+effect(mmap) fn gsd_at_list_row_step(p:int, i:int, mem:int) -> int =
+  let b = mem + 75563072 + i * 256 in
+  ((gsd_get_u64(b, 88) & 1) == 0 || p > 58000) ? p : (
+    let tx = mem + 4096 in
+    let p = gsd_at_emit_state(tx, p, gsd_get_u64(b, 0)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_emit_u64_dec(mem, tx, p, gsd_get_u64(b, 8)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_emit_u64_dec(mem, tx, p, gsd_get_u64(b, 16)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_at_app_slice(mem, tx, p, b + 96, gsd_get_u64(b, 48)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_at_app_slice(mem, tx, p, b + 128, gsd_get_u64(b, 56)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_at_app_slice(mem, tx, p, b + 160, gsd_get_u64(b, 64)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_at_app_slice(mem, tx, p, b + 192, gsd_get_u64(b, 72)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_at_app_slice(mem, tx, p, b + 224, gsd_get_u64(b, 80)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_emit_hex16(mem, tx, p, gsd_get_u64(b, 32)) in
+    let p = gsd_emit_b(tx, p, 9) in
+    let p = gsd_emit_hex16(mem, tx, p, gsd_get_u64(b, 40)) in
+    gsd_emit_b(tx, p, 10)
+  );
+
+/// IPC: ATLAS_ACCEPT_LIST (read-only projection of root + occupied ATT entries).
+effect(mmap) fn gsd_atlas_accept_list_ipc(mem:int) -> int =
+  let ui = gsd_at_init(mem) in
+  let h = mem + 75563008 + (ui & 0) in
+  let tx = mem + 4096 in
+  let cnt = iterate(gsd_at_count_step, 64, 0, mem) in
+  let p = gsd_emit_pack8(tx, 0, 6878245055348362063, 8) in
+  let p = gsd_emit_pack8(tx, p, 1030841715, 4) in
+  let p = gsd_emit_u64_dec(mem, tx, p, gsd_get_u64(h, 8)) in
+  let p = gsd_emit_pack8(tx, p, 67570295075360, 6) in
+  let p = gsd_emit_hex16(mem, tx, p, gsd_get_u64(h, 16)) in
+  let p = gsd_emit_pack8(tx, p, 17297991344808736, 7) in
+  let p = gsd_emit_u64_dec(mem, tx, p, cnt) in
+  let p = gsd_emit_b(tx, p, 10) in
+  iterate(gsd_at_list_row_step, 64, p, mem);
+
+/// IPC: ATLAS_ACCEPT <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root_hex]
+effect(mmap, fs_ro, fs_rw, write, close) fn gsd_atlas_accept_ipc(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  let lim = gsd_lt_trim_len(rx, n) in
+  let te = gsd_lt_find_sp(mem, rx, 13, lim) in let tlen = te - 13 in
+  let es = te + 1 in let ee = gsd_lt_find_sp(mem, rx, es, lim) in
+  let ss = ee + 1 in let se = gsd_lt_find_sp(mem, rx, ss, lim) in let stlen = se - ss in
+  let rs0 = se + 1 in let re0 = gsd_lt_find_sp(mem, rx, rs0, lim) in let srclen = re0 - rs0 in
+  let cs = re0 + 1 in let ce = gsd_lt_find_sp(mem, rx, cs, lim) in let rcplen = ce - cs in
+  let ps = ce + 1 in let pe = gsd_lt_find_sp(mem, rx, ps, lim) in let paslen = pe - ps in
+  let is0 = pe + 1 in let ie0 = gsd_lt_find_sp(mem, rx, is0, lim) in let idmlen = ie0 - is0 in
+  let xs = ie0 + 1 in let xe = xs < lim ? gsd_lt_find_sp(mem, rx, xs, lim) : xs in
+  let xlen = xe > xs ? (xe - xs) : 0 in
+  (tlen <= 0 || ee <= es || stlen <= 0 || srclen <= 0 || rcplen <= 0 || paslen <= 0 || idmlen <= 0) ? gsd_at_fmt_err(tx, (0 - 1)) : (
+    let req_ep = gsd_parse_u64(mem, es, ee) in
+    let new_st = gsd_at_parse_state(rx, ss, stlen) in
+    let er_out = mem + 75596288 in
+    let is_star = (xlen == 0 || (xlen == 1 && (buf_byte(rx, xs) & 255) == 42)) ? 1 : 0 in
+    let er_ok = is_star == 1 ? 1 : gsd_at_parse_hex(mem, rx, xs, xlen, er_out) in
+    (new_st < 0 || er_ok == 0) ? gsd_at_fmt_err(tx, (0 - 1)) : (
+      let args = mem + 75596320 in
+      let u = gsd_put_u64(args, 0, rx + 13) + gsd_put_u64(args, 8, tlen) +
+              gsd_put_u64(args, 16, req_ep) + gsd_put_u64(args, 24, new_st) +
+              gsd_put_u64(args, 32, rx + rs0) + gsd_put_u64(args, 40, srclen) +
+              gsd_put_u64(args, 48, rx + cs) + gsd_put_u64(args, 56, rcplen) +
+              gsd_put_u64(args, 64, rx + ps) + gsd_put_u64(args, 72, paslen) +
+              gsd_put_u64(args, 80, rx + is0) + gsd_put_u64(args, 88, idmlen) +
+              gsd_put_u64(args, 96, is_star == 1 ? 0 : 1) +
+              gsd_put_u64(args, 104, is_star == 1 ? 0 : gsd_get_u64(er_out, 0)) in
+      let r = gsd_at_eval_commit(mem + (u & 0), args) in
+      r < 0 ? gsd_at_fmt_err(tx, r) : (
+        r >= 1000 ? (
+          let sb = mem + 75563072 + (r - 1000) * 256 in
+          gsd_at_fmt_ok(mem, tx, gsd_get_u64(sb, 0), gsd_get_u64(sb, 16), gsd_get_u64(sb, 24), gsd_get_u64(sb, 32), gsd_get_u64(sb, 40), 1, 0)
+        ) : (
+          let sv = gsd_at_save(mem) in
+          let lg = gsd_at_log_commit(mem, r) in
+          let sl = gsd_lt_save_leases(mem) in
+          let sb = mem + 75563072 + r * 256 in
+          gsd_at_fmt_ok(mem + ((sv + lg + sl) & 0), tx, gsd_get_u64(sb, 0), gsd_get_u64(sb, 16), gsd_get_u64(sb, 24), gsd_get_u64(sb, 32), gsd_get_u64(sb, 40), 0, 1)
+        )
+      )
+    )
+  );
+
+/// Built-in selftest for P0 atomic acceptance transaction (PENDING->VERIFIED->ACCEPTED->ACTIVE, stale src, stale epoch, stale root, idempotent retry, conflict).
+effect(mmap) fn gsd_st_accept_tx(mem:int) -> int =
+  let ui = gsd_at_init(mem) in
+  let h = mem + 75563008 + (ui & 0) in
+  let sav_rl = gsd_get_u64(mem, 568) in let sav_ep = gsd_get_u64(mem, 2024) in
+  let sav_sq = gsd_get_u64(h, 8) in let sav_rt = gsd_get_u64(h, 16) in
+  let sav_cn = gsd_get_u64(h, 24) in
+  let u_rst = gsd_put_u64(h, 8, 0) + gsd_put_u64(h, 16, 1469598103934806137) + gsd_put_u64(h, 24, 0) + gsd_put_u64(mem, 2024, 0) in
+  let u_clr_l = iterate(gsd_st_lt_clear_step, 64, 0 + (u_rst & 0), mem) in
+  let u_clr_a = gsd_put_u64(mem + 75563072, 88, 0) + gsd_put_u64(mem + 75563072 + 256, 88, 0) in
+  let s = mem + 75596480 in
+  let u_s = gsd_emit_pack8(s, 0, 12628, 2) + gsd_emit_pack8(s, 8, 12609, 2) +
+            gsd_emit_pack8(s, 16, 14692989458932321, 7) + gsd_emit_pack8(s, 24, 3761405301772804978, 8) +
+            gsd_emit_pack8(s, 32, 212390338928, 5) + gsd_emit_pack8(s, 40, 3236969, 3) +
+            gsd_emit_pack8(s, 48, 15823304659461476, 7) + gsd_emit_pack8(s, 56, 3302505, 3) +
+            gsd_emit_pack8(s, 64, 3368041, 3) + gsd_emit_pack8(s, 72, 3433577, 3) +
+            gsd_emit_pack8(s, 80, 1936141936, 4) in
+  let ep1 = gsd_lt_claim_explicit(mem + ((u_clr_l + u_clr_a + u_s) & 0), s + 8, 2, s, 2, s + 80, 4, 30, 100) in
+  let args = mem + 75596320 in
+  let u0 = gsd_put_u64(args, 0, s) + gsd_put_u64(args, 8, 2) + gsd_put_u64(args, 16, ep1) + gsd_put_u64(args, 24, 0) +
+           gsd_put_u64(args, 32, s + 16) + gsd_put_u64(args, 40, 7) + gsd_put_u64(args, 48, s + 24) + gsd_put_u64(args, 56, 8) +
+           gsd_put_u64(args, 64, s + 32) + gsd_put_u64(args, 72, 5) + gsd_put_u64(args, 80, s + 40) + gsd_put_u64(args, 88, 3) +
+           gsd_put_u64(args, 96, 0) + gsd_put_u64(args, 104, 0) in
+  let r_pend = gsd_at_eval_commit(mem + (u0 & 0), args) in
+  let r_dup = gsd_at_eval_commit(mem, args) in
+  let u_c = gsd_put_u64(args, 80, s + 56) in
+  let r_conf = gsd_at_eval_commit(mem + (u_c & 0), args) in
+  let u_j = gsd_put_u64(args, 24, 2) + gsd_put_u64(args, 80, s + 64) in
+  let r_jump = gsd_at_eval_commit(mem + (u_j & 0), args) in
+  let u_v = gsd_put_u64(args, 24, 1) + gsd_put_u64(args, 80, s + 56) in
+  let r_ver = gsd_at_eval_commit(mem + (u_v & 0), args) in
+  let u_st = gsd_put_u64(args, 24, 2) + gsd_put_u64(args, 32, s + 48) + gsd_put_u64(args, 80, s + 64) in
+  let r_stale_src = gsd_at_eval_commit(mem + (u_st & 0), args) in
+  let u_epb = gsd_put_u64(args, 16, ep1 + 9) + gsd_put_u64(args, 32, s + 16) in
+  let r_stale_ep = gsd_at_eval_commit(mem + (u_epb & 0), args) in
+  let u_rb = gsd_put_u64(args, 16, ep1) + gsd_put_u64(args, 96, 1) + gsd_put_u64(args, 104, 12345) in
+  let r_stale_rt = gsd_at_eval_commit(mem + (u_rb & 0), args) in
+  let u_a = gsd_put_u64(args, 96, 0) + gsd_put_u64(args, 24, 2) + gsd_put_u64(args, 80, s + 64) in
+  let r_acc = gsd_at_eval_commit(mem + (u_a & 0), args) in
+  let u_act = gsd_put_u64(args, 24, 3) + gsd_put_u64(args, 80, s + 72) in
+  let r_act = gsd_at_eval_commit(mem + (u_act & 0), args) in
+  let seq_end = gsd_get_u64(h, 8) in
+  let ok = (ep1 == 1 && r_pend == 0 && r_dup == 1000 && r_conf == (0 - 7) && r_jump == (0 - 4) &&
+            r_ver == 0 && r_stale_src == (0 - 5) && r_stale_ep == (0 - 3) && r_stale_rt == (0 - 6) &&
+            r_acc == 0 && r_act == 0 && seq_end == 4) ? 1 : 0 in
+  let u_end = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) +
+              gsd_put_u64(h, 8, sav_sq) + gsd_put_u64(h, 16, sav_rt) + gsd_put_u64(h, 24, sav_cn) +
+              gsd_put_u64(mem + 75563072, 88, 0) + iterate(gsd_st_lt_clear_step, 64, 0, mem) in
+  ok + (u_end & 0);
+
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in let c14 = gsd_st_accept_tx(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1 && c14 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
@@ -4364,13 +4858,13 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
 
 /// Entry point for gsd_resident daemon handling selftest, WAL audit, socket activation, and epoll event loop.
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(75563008) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
+  let mem = sys_mmap_rw(75628544) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
   let _uf = gsd_cmdline_has_unknown_flag(mem + (u_rc & 0)) == 1 ? gsd_usage_exit() : 0 in
   let _st = gsd_cmdline_has_selftest(mem + (_uf & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
   let u_ct = gsd_write_ckp_tmp_path(mem + 35718592) in let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
   let u_wc = gsd_put_u64(mem + (u_wk & 0), 1848, 0) + gsd_put_u64(mem, 1856, 0) + gsd_put_u64(mem, 1864, 0) in
-  let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_lp = gsd_write_leases_path(mem + 75530272) + gsd_write_leases_tmp_path(mem + 75530304) in let u_ck = gsd_load_ckp(mem + ((u_wc + u_lp) & 0)) in let u_ll = gsd_lt_load_leases(mem + (u_ck & 0)) in let u_ck = u_ck + (u_ll & 0) in
+  let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_lp = gsd_write_leases_path(mem + 75530272) + gsd_write_leases_tmp_path(mem + 75530304) + gsd_write_accept_path(mem + 75595968) + gsd_write_accept_tmp_path(mem + 75596032) + gsd_write_accept_log_path(mem + 75596096) in let u_ck = gsd_load_ckp(mem + ((u_wc + u_lp) & 0)) in let u_ll = gsd_lt_load_leases(mem + (u_ck & 0)) in let u_al = gsd_at_load(mem + (u_ll & 0)) in let u_ck = u_ck + ((u_ll + u_al) & 0) in
   let u_ws = gsd_put_u64(mem + (u_ck & 0), 1824, 0) in let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 131072, 0) in
   let r_done = rfd >= 0 ? (
     let u_rfd = gsd_put_u64(mem, 1800, rfd) in let rr = iterate(gsd_wal_replay_chunk, 4096, 0, mem + (u_rfd & 0)) in let rc = sys_close(rfd) in
