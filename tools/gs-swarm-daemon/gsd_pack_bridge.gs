@@ -1,5 +1,6 @@
 import "tools/gs-canon/gs_pqc_mldsa_common.gs";
 import "std/slice.gs"
+import "gsd_cli_common.gs"
 // tools/gs-swarm-daemon/gsd_pack_bridge.gs
 // Pure-GS zero-libc Phase 3 bridge linking gs_symstore_dag (batch-commit-pack / materialize-pack)
 // with gsd (mode 9/10 signed CKP1 / --xnode) and built-in pack.log/txlog.jsonl parity verification.
@@ -514,8 +515,10 @@ effect(mmap, proc, exit_group) fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
       let st = pb_u32(b, 40960) in
       ((st & 127) != 0 ? 128 : ((st >> 8) & 255)) + (_w & 0)));
 
-/// Delegates pack commit execution to the external DAG pack binary.
+/// Delegates pack commit execution after fence/lease guard check.
 effect(mmap, proc, exit_group) fn pb_cmd_commit_pack(b:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(b, 33550352), buf_u64(b, 33550336), buf_u64(b, 33550360), buf_u64(b, 33550344)) in
+  fl != 0 ? fl :
   let argc = cli_argc() in
   (argc < 7 || argc >= 16382) ? 2 : (
     let _e0 = pb_put_u64(b, 21102584, 0) in
@@ -531,8 +534,10 @@ effect(mmap, proc, exit_group) fn pb_cmd_commit_pack(b:int) -> int =
     let _pn = pb_put_u64(b2, 21102592 + (2 + rem) * 8, 0) in
     pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 21233664));
 
-/// Delegates pack replay execution to the external DAG pack binary.
+/// Delegates pack replay execution after fence/lease guard check.
 effect(mmap, proc, exit_group) fn pb_cmd_replay_pack(b:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(b, 33550352), buf_u64(b, 33550336), buf_u64(b, 33550360), buf_u64(b, 33550344)) in
+  fl != 0 ? fl :
   let argc = cli_argc() in
   argc < 4 ? 2 : (
     let _e0 = pb_put_u64(b, 21102584, 0) in
@@ -1443,6 +1448,7 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
 /// Allocates arena memory and dispatches gsd_pack_bridge CLI subcommands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(33554432) in
+  let _fl0 = buf_set_u64(b, 33550336, 1) + buf_set_u64(b, 33550344, 1000) + buf_set_u64(b, 33550352, 1) + buf_set_u64(b, 33550360, 2000000000000) in
   let argc = cli_argc() in
   argc < 2 ? 2 : (
     let _c = pb_copy_argv(b, 1, 24576, 64) in

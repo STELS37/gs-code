@@ -256,8 +256,10 @@ effect(mmap) fn gv_daemon_hook_health(b:int) -> int =
   (mask & 33) != 0 ? 2 : (mode == 1 ? 0 : 1);
 
 // Packed return: -22 on fail-closed invalid flag/bounds, else (admit_rc << 8) | (mode & 255).
-/// Dispatches a daemon hook call through the active SLA valve.
+/// Dispatches a daemon hook call through the active SLA valve after fence/lease check.
 effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:int, qd:int, fds:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(b, 15888), buf_u64(b, 15872), buf_u64(b, 15896), buf_u64(b, 15880)) in
+  fl != 0 ? (0 - fl) :
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
   flip == -22 ? (
     let zf = gv_valve_step(b, tlm_off, opt_in, boot_ok) in
@@ -281,6 +283,16 @@ effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:
   );
 
 // Strict ABI, error-code, and health-struct compatibility contract against resident daemon
+/// Tests positive, stale-epoch (-7), and expired-lease (-3) valve fence/lease guards.
+effect(mmap) fn gv_fence_lease_selftest(b:int, tlm_off:int) -> int =
+  let _s0 = buf_set_u64(b, 15872, 1) + buf_set_u64(b, 15880, 1000) + buf_set_u64(b, 15888, 0) + buf_set_u64(b, 15896, 2000) in
+  let r_se = gv_daemon_hook_dispatch(b, tlm_off, 1, 1, 4, 8) in
+  let _s1 = buf_set_u64(b, 15888, 1) + buf_set_u64(b, 15880, 2000) in
+  let r_ex = gv_daemon_hook_dispatch(b, tlm_off, 1, 1, 4, 8) in
+  let _s2 = buf_set_u64(b, 15872, 1) + buf_set_u64(b, 15880, 1000) + buf_set_u64(b, 15888, 1) + buf_set_u64(b, 15896, 2000) in
+  let r_ok = gv_daemon_hook_dispatch(b, tlm_off, 1, 1, 4, 8) in
+  (r_se == -7 && r_ex == -3 && r_ok >= 0) ? 1 : 0;
+
 /// Verifies binary ABI expectations for daemon hook integration.
 effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
   let t0 = gv_encode_gst1(b, 0, 999, 3, 0, 0, 3000, 3400, 6800) in
@@ -497,6 +509,7 @@ effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:in
 /// Entry point for the gsd SLA auto-fallback valve gate.
 effect(mmap, write, exit_group) fn main(x:int) -> int =
   let b0 = gv_init_state(sys_mmap_rw(16384), 1, 1) in
+  let _fl0 = buf_set_u64(b0, 15872, 1) + buf_set_u64(b0, 15880, 1000) + buf_set_u64(b0, 15888, 1) + buf_set_u64(b0, 15896, 2000) in
   let b = iterate(gv_soak_step, 200, b0) in
   let win = gsd_c_get_u32_be(b, 1072) in
   let err = gsd_c_get_u32_be(b, 1076) in
@@ -580,7 +593,8 @@ effect(mmap, write, exit_group) fn main(x:int) -> int =
   let g7 = (m44_ok == 1 && rb_f == 23 && ra_f == 23 && fl_f == 46 && ev_f == 46) ? 64 : 0 in
   let g8 = (err3 == 0 && rb_g == 31 && ra_g == 31 && fl_g == 62 && ev_g == 62) ? 128 : 0 in
   let g9 = (drift_ok == 1 && rb_h == 33 && ra_h == 33 && fl_h == 68 && ev_h == 66) ? 256 : 0 in
+  let fl_ok = gv_fence_lease_selftest(b3, t0) in
   let gmask = g1 | g2 | g3 | g4 | g5 | g6 | g7 | g8 | g9 in
-  let ok = gmask == 511 ? 1 : 0 in
+  let ok = (gmask == 511 && fl_ok == 1) ? 1 : 0 in
   let w = ok == 1 ? emit_gate_banner(b3, gmask, win, rb_h, ra_h, fl_h, ev_h, fd_h) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);

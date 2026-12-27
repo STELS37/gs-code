@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // Resident zero-libc gsd unified Unix-socket daemon entrypoint (GS Core v2 Stage 1.3).
 // CLI: --socket <path> --wal <path> [--max-clients <1..4096>]
 // Fails closed with exit code 11 when required flags are missing or invalid.
@@ -356,8 +357,10 @@ effect(mmap, fs_ro, read) fn gp_replay_chunk_step(acc:int, iter:int, rctx:int) -
     )
   );
 
-/// Replays the existing WAL file at startup to populate the 262,144-slot seen bitmap.
+/// Replays the existing WAL file at startup after fence/lease guard check.
 effect(mmap, fs_ro, fs_rw, read, close, ftruncate) fn gp_replay_wal(wal_path:int, buf:int, bmap:int, rctx:int, tctx:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(rctx, 144), buf_u64(rctx, 128), buf_u64(rctx, 152), buf_u64(rctx, 136)) in
+  fl != 0 ? (0 - fl) :
   let fd = sys_openat(0 - 100, wal_path, 131074, 0) in
   fd < 0 ? 0 : (
     let c = (gp_put_u64_le(rctx,0,buf) + gp_put_u64_le(rctx,8,0) +
@@ -562,6 +565,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename,
           sp_rc != 0 ? sys_exit(18) : (
             let _tmpp = gp_make_tmp_path(wal_tmp, wal_path, wal_len, aux_ctx) in
             let _ut = sys_unlinkat(0 - 100, wal_tmp, 0) in
+            let _fl0 = (buf_set_u64(rctx, 128, 1) + buf_set_u64(rctx, 136, 1000) + buf_set_u64(rctx, 144, 1) + buf_set_u64(rctx, 152, 2000000000000)) & 0 in
             let _rp = gp_replay_wal(wal_path, replay_buf, bmap, rctx, aux_ctx) in
             let wfd = sys_openat(0 - 100, wal_path, 656449, 384) in
             wfd < 0 ? sys_exit(12) : (
