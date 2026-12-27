@@ -252,7 +252,7 @@ fn parse_caps_mask(p:int) -> int =
   (r < 0) ? (0 - 1) : (r & 255);
 
 /// [target cap router] run selftest. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn run_selftest() -> int =
+fn tcr_run_selftest() -> int =
   let t1 = (target_caps(1) == 127) ? 1 : 0 in
   let t2 = (target_caps(2) == 17) ? 1 : 0 in
   let t3 = (target_caps(3) == 19) ? 1 : 0 in
@@ -450,7 +450,7 @@ fn main(argc_dummy:int) -> int =
   (argc < 2) ? finish(2, buf, emit_usage(buf), 1) :
   let a1 = cli_argv_ptr(1) in
   (match_selftest(a1) == 1) ?
-    let p = run_selftest() in
+    let p = tcr_run_selftest() in
     (p == 16) ? finish(1, buf, emit_selftest_ok(buf, p), 0) : sys_exit(1) :
   (match_matrix(a1) == 1) ?
     let n1 = emit_matrix_row(buf, 0, 1) in
