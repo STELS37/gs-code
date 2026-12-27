@@ -15,10 +15,8 @@ effect(mmap) fn bcd_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn bcd_is_selftest(p:int) -> int =
-  (bcd_ub(p, 0) == 45 && bcd_ub(p, 1) == 45 && bcd_ub(p, 2) == 115 &&
-   bcd_ub(p, 3) == 101 && bcd_ub(p, 4) == 108 && bcd_ub(p, 5) == 102 &&
-   bcd_ub(p, 6) == 116 && bcd_ub(p, 7) == 101 && bcd_ub(p, 8) == 115 &&
-   bcd_ub(p, 9) == 116 && bcd_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Checks whether buffer content starts with a JSON object brace.
 effect(mmap) fn bcd_is_json_obj(b:int, n:int) -> int =
@@ -66,9 +64,8 @@ effect(openat, read, close, mmap, write, exit_group) fn bcd_check_root(rfd:int, 
 
 /// Runs built-in self-tests for command dispatch guard checks.
 effect(mmap, write, exit_group) fn bcd_selftest(buf:int) -> int =
-  let _m0 = bcd_sb(buf, 0, 123) in
-  let _m1 = bcd_sb(buf, 1, 125) in
-  let ok0 = bcd_is_json_obj(buf, 2 + ((_m0 + _m1) & 0)) in
+  let _m0 = buf_set_u64(buf, 0, 32123) in
+  let ok0 = bcd_is_json_obj(buf, 2 + (_m0 & 0)) in
   let _b0 = bcd_sb(buf, 0, 91) in
   let bad0 = bcd_is_json_obj(buf, 2 + (_b0 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (

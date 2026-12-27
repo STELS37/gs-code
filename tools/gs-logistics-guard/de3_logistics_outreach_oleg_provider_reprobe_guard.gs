@@ -15,10 +15,8 @@ effect(mmap) fn opr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn opr_is_selftest(p:int) -> int =
-  (opr_ub(p, 0) == 45 && opr_ub(p, 1) == 45 && opr_ub(p, 2) == 115 &&
-   opr_ub(p, 3) == 101 && opr_ub(p, 4) == 108 && opr_ub(p, 5) == 102 &&
-   opr_ub(p, 6) == 116 && opr_ub(p, 7) == 101 && opr_ub(p, 8) == 115 &&
-   opr_ub(p, 9) == 116 && opr_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Returns 1 when read byte count n is strictly positive.
 effect(mmap) fn opr_is_nonempty(n:int) -> int = n > 0 ? 1 : 0;
