@@ -1059,7 +1059,18 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file
   let argv = buf_u64(ctx, 136) in
   let env_e = buf_u64(ctx, 152) in
   let out_b = buf_u64(ctx, 120) in
-  let u = buf_set_u64(argv, 0, buf_u64(ctx, 328)) + buf_set_u64(argv, 8, path) + buf_set_u64(argv, 16, 0) in
+  let shp = buf_u64(ctx, 328) in
+  let use_seed = gar_file_exists(shp) == 1 ? 0 : 1 in
+  let sf = buf_u64(ctx, 128) + 352 in
+  let sfr = use_seed == 1 ? gar_s_sha_flag(sf) : 0 in
+  let u = use_seed == 1 ? (
+    buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
+    buf_set_u64(argv, 8, sf + (sfr & 0)) +
+    buf_set_u64(argv, 16, path) +
+    buf_set_u64(argv, 24, 0)
+  ) : (
+    buf_set_u64(argv, 0, shp) + buf_set_u64(argv, 8, path) + buf_set_u64(argv, 16, 0)
+  ) in
   let rc = run_proc(ctx + (u & 0), argv, env_e, 0, 0, 0) in
   let n = buf_u64(ctx, 224) in
   rc != 0 || n < 64 ? (0 - 1) :
@@ -1316,6 +1327,18 @@ effect(mmap) fn gar_s_seed_rel(p:int) -> int =
   let _3 = buf_set_u64(p, 22, 28829629447157343) in
   29 + ((_0 + _1 + _2 + _3) & 0);
 
+/// Write --sha256 CLI flag (9 bytes incl NUL).
+effect(mmap) fn gar_s_sha_flag(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 3906083645759368493) in
+  let _1 = buf_set_byte(p, 8, 0) in
+  8 + ((_0 + _1) & 0);
+
+/// Return 1 if arg equals --direct-only.
+effect(mmap) fn is_direct_only_flag(p:int) -> int =
+  (gar_cstrlen(p, 0) == 13 &&
+   buf_u64(p, 0) == 8386658473162845485 &&
+   buf_u64(p, 5) == 8749489599857058661) ? 1 : 0;
+
 /// Write --det-compile CLI flag (14 bytes incl NUL).
 effect(mmap) fn gar_s_det_flag(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8026308938844876077) in
@@ -1491,34 +1514,53 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let ds_r = gar_sha256_file(ctx + (d_bytes & 0), d_elf, d_sha) in
   let d_got = run_task_elf(ctx + (ds_r & 0), d_elf, a_val, b_val) in
   let d_ok = d_got == exp_v ? 1 : 0 in
-  let t1 = gar_now_ms(ctx + (d_ok & 0)) in
-  let jr = run_gs_autofix(ctx, use_src, 1) in
-  let a_jok = (jr == 0 && bslice_find_sub(buf_u64(ctx, 120), buf_u64(ctx, 224), s + O_ok_true(), L_ok_true(), ctx + 400) >= 0) ? 1 : 0 in
-  let ar = run_gs_autofix(ctx + (a_jok & 0), use_src, 0) in
-  let aw = gar_write_file(a_src, buf_u64(ctx, 120), buf_u64(ctx, 224) + (ar & 0)) in
-  let abr = run_gs_build(ctx + (aw & 0), a_src, a_elf) in
-  let a_ms = gar_now_ms(ctx + (abr & 0)) - t1 in
-  let a_bytes = file_size(a_elf, buf_u64(ctx, 384)) in
-  let as_r = gar_sha256_file(ctx + (a_bytes & 0), a_elf, a_sha) in
-  let a_got = run_task_elf(ctx + (as_r & 0), a_elf, a_val, b_val) in
-  let a_ok = (a_got == exp_v && a_jok == 1) ? 1 : 0 in
-  let det = gar_cstreq(d_sha, a_sha, 0) in
-  let sc = gar_arena_score(exp_v, a_got, d_ms, a_ms, a_bytes) in
-  let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
-  let rm2 = sys_unlinkat(0 - 100, a_src, 0) in
-  let rm3 = sys_unlinkat(0 - 100, a_elf, 0) in
-  let rm4 = from_b == 1 ? sys_unlinkat(0 - 100, bsrc, 0) : 0 in
-  let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1 + (rm4 & 0)) +
-          buf_set_u64(ctx, 168, buf_u64(ctx, 168) + d_ok) +
-          buf_set_u64(ctx, 176, buf_u64(ctx, 176) + a_ok) +
-          buf_set_u64(ctx, 184, buf_u64(ctx, 184) + det) +
-          buf_set_u64(ctx, 192, buf_u64(ctx, 192) + sc) +
-          buf_set_u64(ctx, 200, buf_u64(ctx, 200) + d_ms) +
-          buf_set_u64(ctx, 208, buf_u64(ctx, 208) + a_ms) +
-          buf_set_u64(ctx, 216, buf_u64(ctx, 216) + d_bytes) in
-  gar_append_row(ctx + ((u + rm1 + rm2 + rm3) & 0), id_p, dom_p, exp_v, d_got, a_got) +
-  append_row_tail(ctx, d_ok, a_ok, det, d_bytes, a_bytes) +
-  append_row_end(ctx, a_jok, d_sha, sc);
+  let direct_only = buf_u64(ctx, 368) in
+  direct_only == 1 ? (
+    let det_d = ds_r >= 64 ? 1 : 0 in
+    let sc_d = gar_arena_score(exp_v, d_got, d_ms, d_ms, d_bytes) in
+    let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
+    let rm4 = from_b == 1 ? sys_unlinkat(0 - 100, bsrc, 0) : 0 in
+    let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1 + (rm4 & 0)) +
+            buf_set_u64(ctx, 168, buf_u64(ctx, 168) + d_ok) +
+            buf_set_u64(ctx, 176, buf_u64(ctx, 176) + d_ok) +
+            buf_set_u64(ctx, 184, buf_u64(ctx, 184) + det_d) +
+            buf_set_u64(ctx, 192, buf_u64(ctx, 192) + sc_d) +
+            buf_set_u64(ctx, 200, buf_u64(ctx, 200) + d_ms) +
+            buf_set_u64(ctx, 208, buf_u64(ctx, 208) + d_ms) +
+            buf_set_u64(ctx, 216, buf_u64(ctx, 216) + d_bytes) in
+    gar_append_row(ctx + ((u + rm1) & 0), id_p, dom_p, exp_v, d_got, d_got) +
+    append_row_tail(ctx, d_ok, d_ok, det_d, d_bytes, d_bytes) +
+    append_row_end(ctx, 0, d_sha, sc_d)
+  ) : (
+    let t1 = gar_now_ms(ctx + (d_ok & 0)) in
+    let jr = run_gs_autofix(ctx, use_src, 1) in
+    let a_jok = (jr == 0 && bslice_find_sub(buf_u64(ctx, 120), buf_u64(ctx, 224), s + O_ok_true(), L_ok_true(), ctx + 400) >= 0) ? 1 : 0 in
+    let ar = run_gs_autofix(ctx + (a_jok & 0), use_src, 0) in
+    let aw = gar_write_file(a_src, buf_u64(ctx, 120), buf_u64(ctx, 224) + (ar & 0)) in
+    let abr = run_gs_build(ctx + (aw & 0), a_src, a_elf) in
+    let a_ms = gar_now_ms(ctx + (abr & 0)) - t1 in
+    let a_bytes = file_size(a_elf, buf_u64(ctx, 384)) in
+    let as_r = gar_sha256_file(ctx + (a_bytes & 0), a_elf, a_sha) in
+    let a_got = run_task_elf(ctx + (as_r & 0), a_elf, a_val, b_val) in
+    let a_ok = (a_got == exp_v && a_jok == 1) ? 1 : 0 in
+    let det = gar_cstreq(d_sha, a_sha, 0) in
+    let sc = gar_arena_score(exp_v, a_got, d_ms, a_ms, a_bytes) in
+    let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
+    let rm2 = sys_unlinkat(0 - 100, a_src, 0) in
+    let rm3 = sys_unlinkat(0 - 100, a_elf, 0) in
+    let rm4 = from_b == 1 ? sys_unlinkat(0 - 100, bsrc, 0) : 0 in
+    let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1 + (rm4 & 0)) +
+            buf_set_u64(ctx, 168, buf_u64(ctx, 168) + d_ok) +
+            buf_set_u64(ctx, 176, buf_u64(ctx, 176) + a_ok) +
+            buf_set_u64(ctx, 184, buf_u64(ctx, 184) + det) +
+            buf_set_u64(ctx, 192, buf_u64(ctx, 192) + sc) +
+            buf_set_u64(ctx, 200, buf_u64(ctx, 200) + d_ms) +
+            buf_set_u64(ctx, 208, buf_u64(ctx, 208) + a_ms) +
+            buf_set_u64(ctx, 216, buf_u64(ctx, 216) + d_bytes) in
+    gar_append_row(ctx + ((u + rm1 + rm2 + rm3) & 0), id_p, dom_p, exp_v, d_got, a_got) +
+    append_row_tail(ctx, d_ok, a_ok, det, d_bytes, a_bytes) +
+    append_row_end(ctx, a_jok, d_sha, sc)
+  );
 
 /// Append one character byte to the TSV output buffer.
 fn gar_append_ch(ctx:int, ch:int) -> int =
@@ -1684,6 +1726,8 @@ fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
     (let u = buf_set_u64(ctx, 40, 1) in (i + 1) + (u & 0)) :
   gar_cstreq(arg, s + O_f_asd(), 0) == 1 ?
     (let u = buf_set_u64(ctx, 88, 1) in (i + 1) + (u & 0)) :
+  is_direct_only_flag(arg) == 1 ?
+    (let u = buf_set_u64(ctx, 368, 1) in (i + 1) + (u & 0)) :
   parse_arg_kv(ctx, arg, i, ac);
 /// Parse all CLI arguments for gs_arena.
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
@@ -1820,7 +1864,7 @@ fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
   buf_set_u64(ctx, 256, mem + 3457664) + buf_set_u64(ctx, 264, mem + 3457800) +
   buf_set_u64(ctx, 272, mem + 2392064) + buf_set_u64(ctx, 288, mem + 2654208) +
   buf_set_u64(ctx, 296, mem + 2916352) + buf_set_u64(ctx, 304, mem + 3178496) +
-  buf_set_u64(ctx, 384, mem + 3458048) + buf_set_u64(ctx, 408, mem + 3500000) + buf_set_u64(ctx, 416, 0) + (e1 & 0);
+  buf_set_u64(ctx, 384, mem + 3458048) + buf_set_u64(ctx, 368, 0) + buf_set_u64(ctx, 408, mem + 3500000) + buf_set_u64(ctx, 416, 0) + (e1 & 0);
 
 /// GS arena CLI entrypoint initializing context buffers and running arena report or selftest.
 effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_in:int) -> int =
