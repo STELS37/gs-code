@@ -81,25 +81,10 @@ effect(mmap) fn gr_find_free_slot(b:int) -> int =
 
 /// Populates an AF_UNIX sockaddr_un structure inside buffer b.
 effect(mmap) fn gr_fill_afunix_addr(b:int) -> int =
-  let z0 = buf_set_byte(b, 0, 1) in
-  let z1 = buf_set_byte(b, 1, 0) in
-  let z2 = buf_set_byte(b, 2, 0) in
-  let z3 = buf_set_byte(b, 3, 103) in
-  let z4 = buf_set_byte(b, 4, 115) in
-  let z5 = buf_set_byte(b, 5, 100) in
-  let z6 = buf_set_byte(b, 6, 95) in
-  let z7 = buf_set_byte(b, 7, 97) in
-  let z8 = buf_set_byte(b, 8, 102) in
-  let z9 = buf_set_byte(b, 9, 117) in
-  let za = buf_set_byte(b, 10, 110) in
-  let zb = buf_set_byte(b, 11, 105) in
-  let zc = buf_set_byte(b, 12, 120) in
-  let zd = buf_set_byte(b, 13, 95) in
-  let ze = buf_set_byte(b, 14, 119) in
-  let zf = buf_set_byte(b, 15, 114) in
-  let zg = buf_set_byte(b, 16, 97) in
-  let zh = buf_set_byte(b, 17, 112) in
-  18 + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + za + zb + zc + zd + ze + zf + zg + zh) * 0;
+  let z0 = buf_set_u64(b, 0, 7016437191278592001) in
+  let z1 = buf_set_u64(b, 8, 8248166213321913702) in
+  let z2 = buf_set_u64(b, 10, 8097879462017263982) in
+  18 + (z0 + z1 + z2) * 0;
 
 /// Reads the monotonic clock in nanoseconds and stores it in buffer b at offset off.
 effect(clock_gettime, mmap) fn gr_clock_ns(b:int, off:int) -> int =
@@ -227,10 +212,7 @@ effect(net_tcp, close, mmap) fn gr_accept_drain_step(b:int, step_i:int) -> int =
 // GSD1 wire framing + OCC dispatch over fixed slab (zero alloc).
 /// Checks whether the RPC frame header magic bytes at offset off in b are valid.
 effect(mmap) fn gr_magic_ok(b:int, off:int) -> int =
-  ((buf_byte(b, off) & 255) == 71 &&
-   (buf_byte(b, off + 1) & 255) == 83 &&
-   (buf_byte(b, off + 2) & 255) == 68 &&
-   (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0;
+  (buf_u64(b, off) & 4294967295) == 826561351 ? 1 : 0;
 
 /// Encodes an RPC frame header (magic, op, lane, plen) into buffer b at offset off.
 effect(mmap) fn gr_encode_hdr(b:int, off:int, op:int, lane:int, plen:int) -> int =
