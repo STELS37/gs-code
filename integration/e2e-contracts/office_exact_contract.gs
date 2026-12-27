@@ -42,13 +42,18 @@
 //   506 = ERR_RECEIPT_MISMATCH
 //   901 = ERR_UNKNOWN_OP
 
+/// Returns the domain separation salt for Office row identity hashing.
 fn oec_domain_row() -> int = 1329939282;   // domain salt for Office row identity
+/// Returns the domain separation salt for ordered row chain hashing.
 fn oec_domain_chain() -> int = 1329939267; // domain salt for ordered row chain
+/// Returns the safe ceiling (1e12 minor units) for currency amounts.
 fn oec_max_amount() -> int = 999999999999; // 1e12 minor units safe ceiling
 
+/// Mixes integer value val into accumulator acc with FNV-1a prime mod 2^31.
 fn oec_mix(acc: int, val: int) -> int =
   ((acc ^ val) * 16777619) & 2147483647;
 
+/// Computes (a + b) modulo 2^31 on masked 31-bit unsigned values.
 fn oec_add_mod31(a: int, b: int) -> int =
   let sa = a & 2147483647 in
   let sb = b & 2147483647 in
@@ -59,6 +64,7 @@ fn oec_add_mod31(a: int, b: int) -> int =
 
 // Non-zero domain-separated commitment for one exact Office row.
 // Binds row_id, source_id, ISO-4217 currency code, and amount_minor.
+/// Derives a domain-separated identity tag from row_id, source_id, ccy, and amount.
 fn oec_row_tag(row_id: int, source_id: int, ccy: int, amount_minor: int) -> int =
   let h0 = oec_mix(oec_domain_row(), row_id) in
   let h1 = oec_mix(h0, source_id) in
@@ -68,10 +74,12 @@ fn oec_row_tag(row_id: int, source_id: int, ccy: int, amount_minor: int) -> int 
 
 // Order-independent multiset accumulator (commutative, associative, duplicate-sensitive).
 // Uses addition mod (2^31 - 1) so duplicate rows never cancel out like XOR would.
+/// Folds a positive row tag into the order-independent multiset tag accumulator.
 fn oec_multiset_add(acc_tag: int, row_tag: int) -> int =
   (row_tag <= 0) ? 0 : oec_add_mod31(acc_tag, row_tag);
 
 // Order-sensitive chained accumulator (non-commutative; detects silent row swaps).
+/// Advances the ordered row hash chain with the next row tag.
 fn oec_chain_step(prev_chain: int, row_tag: int) -> int =
   let base = (prev_chain == 0) ? oec_domain_chain() : prev_chain in
   let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in
@@ -79,6 +87,7 @@ fn oec_chain_step(prev_chain: int, row_tag: int) -> int =
 
 // Fail-closed membership & source-identity verifier.
 // Catches row substitution / source swap / duplicate+drop even when sum & count match!
+/// Verifies exact multiset sum, row count, and identity tag parity.
 fn oec_verify_membership(exp_sum: int, act_sum: int, exp_cnt: int, act_cnt: int, exp_tag: int, act_tag: int) -> int =
   (exp_cnt < 0 || act_cnt < 0 || exp_tag <= 0 || act_tag <= 0) ? 105 :
   (exp_sum != act_sum) ? 101 :
@@ -86,6 +95,7 @@ fn oec_verify_membership(exp_sum: int, act_sum: int, exp_cnt: int, act_cnt: int,
   (exp_tag != act_tag) ? 103 : 0;
 
 // Combined membership + strict row-order verifier.
+/// Verifies both multiset identity tag and ordered chain parity.
 fn oec_verify_ordered_report(exp_tag: int, act_tag: int, exp_chain: int, act_chain: int) -> int =
   (exp_tag <= 0 || act_tag <= 0 || exp_chain <= 0 || act_chain <= 0) ? 105 :
   (exp_tag != act_tag) ? 103 :
@@ -94,10 +104,12 @@ fn oec_verify_ordered_report(exp_tag: int, act_tag: int, exp_chain: int, act_cha
 // ---- 2. Currency Discipline (No Mixed-Currency Arithmetic) ----
 
 // ISO-4217 numeric codes: USD=840, EUR=978, RUB=643, CNY=156, GBP=826, JPY=392.
+/// Returns 1 if ccy is a supported ISO 4217 numeric currency code.
 fn oec_currency_valid(ccy: int) -> int =
   (ccy == 840 || ccy == 978 || ccy == 643 || ccy == 156 || ccy == 826 || ccy == 392) ? 1 : 0;
 
 // Checks whether adding two signed minor-unit amounts in (ccy_a, ccy_b) is legal.
+/// Checks that two amounts share a valid currency and stay within ceiling.
 fn oec_add_same_currency_check(ccy_a: int, ccy_b: int, amt_a: int, amt_b: int) -> int =
   (oec_currency_valid(ccy_a) == 0 || oec_currency_valid(ccy_b) == 0) ? 201 :
   (ccy_a != ccy_b) ? 202 :
@@ -106,20 +118,24 @@ fn oec_add_same_currency_check(ccy_a: int, ccy_b: int, amt_a: int, amt_b: int) -
   (amt_a < (0 - cap) || amt_a > cap || amt_b < (0 - cap) || amt_b > cap || sum < (0 - cap) || sum > cap) ? 203 : 0;
 
 // Checks one report row currency against the report header currency and bounds.
+/// Validates that a report row currency matches the target report currency.
 fn oec_report_row_currency_check(report_ccy: int, row_ccy: int, amt_minor: int) -> int =
   oec_add_same_currency_check(report_ccy, row_ccy, amt_minor, 0);
 
 // ---- 3. Action Ordering & Causal Dependencies ----
 // Lifecycle: 1=INPUT -> 2=CALC -> 3=SCREEN -> 4=DECISION -> 5=EXPORT -> 6=ACTIVATE
 
+/// Returns 1 if workflow action step is within the valid 1..6 range.
 fn oec_action_valid(step: int) -> int =
   (step >= 1 && step <= 6) ? 1 : 0;
 
+/// Checks monotonic sequence and valid step transition between consecutive actions.
 fn oec_action_order_check(prev_step: int, next_step: int, prev_seq: int, next_seq: int) -> int =
   (oec_action_valid(prev_step) == 0 || oec_action_valid(next_step) == 0) ? 301 :
   (prev_seq < 0 || next_seq <= prev_seq) ? 302 :
   (next_step != prev_step + 1) ? 303 : 0;
 
+/// Checks that all required dependency bitmask flags are present in done_mask.
 fn oec_dep_satisfied(required_mask: int, done_mask: int) -> int =
   (required_mask < 0 || done_mask < 0) ? 301 :
   (((done_mask & required_mask) == required_mask) ? 0 : 304);
@@ -130,6 +146,7 @@ fn oec_dep_satisfied(required_mask: int, done_mask: int) -> int =
 //   - strict_latest == 0: old open requests may stay pinned to prior revision,
 //     provided ctx_rev == req_rev and snapshot_rev == req_rev (no leakage).
 
+/// Validates active, requested, context, and snapshot revision consistency.
 fn oec_revision_check(active_rev: int, req_rev: int, ctx_rev: int, snap_rev: int, strict_latest: int) -> int =
   (active_rev <= 0 || req_rev <= 0 || ctx_rev <= 0 || snap_rev <= 0) ? 401 :
   ((strict_latest & -2) != 0) ? 401 :
@@ -139,6 +156,7 @@ fn oec_revision_check(active_rev: int, req_rev: int, ctx_rev: int, snap_rev: int
 
 // ---- 5. Two-Phase Atomic Commit Receipt ----
 
+/// Checks atomic commit flags covering stage, fsync, rename, and receipt.
 fn oec_atomic_commit_check(intended: int, staged: int, committed: int, fsync_ok: int, rename_ok: int, receipt_ok: int) -> int =
   (intended <= 0 || staged < 0 || committed < 0 ||
    ((fsync_ok | rename_ok | receipt_ok) & -2) != 0) ? 501 :
@@ -150,6 +168,7 @@ fn oec_atomic_commit_check(intended: int, staged: int, committed: int, fsync_ok:
 
 // ---- 6. Unified Full-Slice Gate ----
 
+/// Aggregates membership, currency, order, revision, and commit gate codes.
 fn oec_gate_summary(membership_rc: int, currency_rc: int, order_rc: int, rev_rc: int, commit_rc: int) -> int =
   (membership_rc != 0) ? membership_rc :
   (currency_rc != 0) ? currency_rc :
@@ -171,6 +190,7 @@ fn oec_gate_summary(membership_rc: int, currency_rc: int, order_rc: int, rev_rc:
 //   op=10: oec_atomic_commit_check(intended, staged, committed, fsync_ok, rename_ok) [receipt_ok=1]
 //   op=11: oec_atomic_commit_receipt_check(intended, committed, fsync_ok, rename_ok, receipt_ok)
 //   op=12: oec_gate_summary(membership_rc, currency_rc, order_rc, rev_rc, commit_rc)
+/// Dispatches Office exact contract verification ops by numeric opcode.
 fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0) ? oec_row_tag(a, b, c, d) :
   (op == 1) ? oec_multiset_add(a, b) :

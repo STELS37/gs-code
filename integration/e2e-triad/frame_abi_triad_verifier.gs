@@ -25,23 +25,34 @@
 
 import "std/frame_abi_contract_core.gs"
 
+/// Returns the total expected item count (2560) across all three triad domains.
 fn triad_total_expected_items() -> int = 2560;
 
+/// Returns the error code for cross-domain identity collisions (9).
 fn triad_err_collision() -> int = 9;
 
+/// Returns the activation error code for schema mismatch (11).
 fn triad_act_err_schema() -> int = 11;
+/// Returns the activation error code for invalid proof linkage (13).
 fn triad_act_err_proof_link() -> int = 13;
+/// Returns the activation error code for missing confirmation (15).
 fn triad_act_err_confirm() -> int = 15;
+/// Returns the activation error code for domain binding failure (17).
 fn triad_act_err_domain_bind() -> int = 17;
+/// Returns the activation error code for identity mismatch (18).
 fn triad_act_err_identity() -> int = 18;
 
+/// Returns the expected item count for triad domain index d (2048/256/256).
 fn triad_expected_count(d:int) -> int =
   d == 0 ? 2048 : (d == 1 ? 256 : (d == 2 ? 256 : 0));
 
+/// Delegates 64-bit state mixing to the shared frame_abi_mix64 primitive.
 fn triad_mix64(x: int) -> int = frame_abi_mix64(x);
 
+/// Delegates error frame construction to frame_abi_f_err.
 fn triad_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
+/// Validates counts and bounds for triad domain d in the frame.
 fn triad_validate_domain_step(acc: int, d: int, frame: ints) -> int =
   acc != 0 ? acc :
   let base = 8 + d * 14 in
@@ -67,6 +78,7 @@ fn triad_validate_domain_step(acc: int, d: int, frame: ints) -> int =
   ((flg & 1) != 1 ? 7 :
   ((v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? 8 : 0))))));
 
+/// Checks that the three triad domains have no colliding identity roots.
 fn triad_check_collisions(frame: ints) -> int =
   let b0 = 8 in
   let b1 = 22 in
@@ -84,6 +96,7 @@ fn triad_check_collisions(frame: ints) -> int =
    r0_2 == r1_2 || r0_2 == r2_2 || r1_2 == r2_2 ||
    m0_1 == m1_1 || m0_1 == m2_1 || m1_1 == m2_1) ? triad_err_collision() : 0;
 
+/// Computes the salted fingerprint for triad domain d inside frame.
 fn triad_domain_fp(frame: ints, d: int, salt: int) -> int =
   let base = 8 + d * 14 in
   let h0 = triad_mix64(ints_get(frame, base + 0, 0) * 1009 + ints_get(frame, base + 1, 0) * 37 + salt) in
@@ -91,18 +104,22 @@ fn triad_domain_fp(frame: ints, d: int, salt: int) -> int =
   let h2 = triad_mix64(h1 ^ (ints_get(frame, base + 6, 0) ^ ints_get(frame, base + 7, 0))) in
   triad_mix64(h2 ^ (ints_get(frame, base + 8, 0) * 13 + ints_get(frame, base + 10, 0) * 17)) & 2147483647;
 
+/// Folds domain d source digest into the triad source hash chain.
 fn triad_source_chain_step(acc: int, d: int, frame: ints) -> int =
   let base = 8 + d * 14 in
   triad_mix64(acc ^ (ints_get(frame, base + 8, 0) * 31 + (d + 1) * 97)) & 2147483647;
 
+/// Folds domain d membership digest into the triad member hash chain.
 fn triad_member_chain_step(acc: int, d: int, frame: ints) -> int =
   let base = 8 + d * 14 in
   triad_mix64(acc ^ (ints_get(frame, base + 6, 0) ^ (ints_get(frame, base + 7, 0) * 5))) & 2147483647;
 
+/// Folds domain d history digest into the triad history hash chain.
 fn triad_history_chain_step(acc: int, d: int, frame: ints) -> int =
   let base = 8 + d * 14 in
   triad_mix64(acc ^ (ints_get(frame, base + 10, 0) * 41 + ints_get(frame, base + 2, 0) * 7 + ints_get(frame, base + 3, 0) * 11)) & 2147483647;
 
+/// Computes and writes the combined triad commit hashes into frame.
 fn triad_commit(frame: ints) -> ints =
   let salt = ints_get(frame, 4, 0) in
   let d0 = triad_domain_fp(frame, 0, salt) in
@@ -129,6 +146,7 @@ fn triad_commit(frame: ints) -> ints =
   let f12 = ints_set(f11, 12, salt) in
   ints_set(f12, 13, rcpt);
 
+/// Computes and writes the activation commit hashes into frame.
 fn triad_act_commit(frame: ints) -> ints =
   let salt = ints_get(frame, 4, 0) in
   let op_kind = ints_get(frame, 6, 0) in
@@ -157,6 +175,7 @@ fn triad_act_commit(frame: ints) -> ints =
   let f12 = ints_set(f11, 12, salt) in
   ints_set(f12, 13, act_rcpt);
 
+/// Verifies receipt version, proof link, confirmation, and binding on activation.
 fn triad_verify_activation_frame(frame: ints) -> ints =
   let rcpt_ver = ints_get(frame, 5, 0) in
   let op_kind = ints_get(frame, 6, 0) in
@@ -184,6 +203,7 @@ fn triad_verify_activation_frame(frame: ints) -> ints =
   ((cons_fp <= 0 || idem_fp <= 0 || prev_ok != 1) ? triad_f_err(frame, triad_act_err_identity()) :
   triad_act_commit(frame))))))));
 
+/// Top-level verifier for a triad frame header, domains, collisions, and commit.
 fn triad_verify_frame(frame: ints) -> ints =
   let magic = ints_get(frame, 0, 0) in
   let ver = ints_get(frame, 1, 0) in
