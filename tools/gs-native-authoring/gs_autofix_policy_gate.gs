@@ -426,9 +426,9 @@ effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
        (mp < 1 || mp > 1000) ? bslice_put_u64_le_ret(b2, 4112, 3) :
        bslice_put_u64_le_ret(bslice_put_u64_le_ret(b2, 4104, mp), 4160, idx + 2))) :
    w28_afpg_seq_at(b1, 8192, 416, 4) != 0 ?
-     buf_set_u64(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) :
+     bslice_put_u64_le_ret(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) :
    rb(b1, 8192) == 45 ? bslice_put_u64_le_ret(b1, 4112, 4) :
-   (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in buf_set_u64(b2, 4160, idx + 1)));
+   (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in bslice_put_u64_le_ret(b2, 4160, idx + 1)));
 
 /// Dispatches the parsed policy gate mode and writes structured output.
 effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
