@@ -68,8 +68,6 @@ fn gsd18_rotr32(x:int, k:int) -> int =
   let u = x & 4294967295 in
   ((u >> k) | (u << (32 - k))) & 4294967295;
 
-/// Open a file read-only via syscall.
-effect(openat)   fn w27_sdd_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Open or create a file for writing with truncation via syscall.
 effect(openat)   fn fx_open_wf(p:int) -> int = sys_openat(0 - 100, p, 655937, 420);
 /// Read bytes from a file descriptor via syscall.
@@ -117,13 +115,10 @@ effect(mmap) fn cslen_step(st:int, i:int, p:int) -> int =
 effect(mmap) fn w27_sdd_cstrlen(p:int) -> int = p == 0 ? 0 : (iterate(cslen_step, 4096, 0, p) & 4294967295);
 
 // Char predicates
-/// Check whether a byte can start an identifier.
-fn gsd18_is_ident_start(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 
 /// Check whether a byte is valid inside an identifier.
 fn is_ident_char(c:int) -> int =
-  (gsd18_is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Check whether a byte is an ASCII decimal digit.
 
@@ -392,7 +387,7 @@ effect(read) fn gsd18_rd_all_step(st:int, i:int, fd:int, buf:int, cap:int) -> in
 
 /// Read an entire file into a bounded buffer.
 effect(openat, read, close, mmap) fn read_entire_file(path:int, buf:int, cap:int) -> int =
-  let fd = w27_sdd_fx_open_ro(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   let r = iterate(gsd18_rd_all_step, 4096, 0, fd, buf, cap) in
   let _cl = w27_sdd_fx_close(fd) in
@@ -1019,7 +1014,7 @@ effect(mmap) fn alpha_param_step(st:int, i:int, a:int, lp1:int, plen:int, out:in
   let nend = w27_sdd_trim_r(seg_p, col >= 0 ? col : seg_e) in
   let np = cget(a, 136) in
   let o1 = (np > 0 && olen + 1 < cap) ? (let _c = buf_set_byte(out, olen, 44) in olen + 1 + (_c & 0)) : olen in
-  let o2 = (np < max_alpha_p() && nend > 0 && gsd18_is_ident_start(buf_byte(seg_p, 0)) != 0) ? (
+  let o2 = (np < max_alpha_p() && nend > 0 && bslice_is_ident_start(buf_byte(seg_p, 0)) != 0) ? (
     let nl = nend < 63 ? nend : 63 in
     let pe = a + a_alpha_pn() + np * 72 in
     let _pl = buf_set_u64(pe, 0, nl) in
@@ -1069,7 +1064,7 @@ effect(mmap) fn alpha_body_step(st:int, i:int, a:int, bp:int, blen:int, out:int,
     let nolen = sr & 16777215 in
     (c << 48) | (npos << 24) | (nolen + (_q0 & 0))
   ) :
-  gsd18_is_ident_start(c) != 0 ? (
+  bslice_is_ident_start(c) != 0 ? (
     let idl = iterate(ident_len_step, (blen - pos) < 128 ? (blen - pos) : 128, 0, bp + pos) & 4294967295 in
     let np = cget(a, 136) in
     let m = (pns != 46 && np > 0) ? iterate(alpha_match_param_step, np, 0 - 1, a, bp + pos, idl) : (0 - 1) in

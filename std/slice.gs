@@ -1917,3 +1917,7 @@ fn bslice_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p1 = buf_set_byte(p0, off + 1, b) in
   let p2 = buf_set_byte(p1, off + 2, c) in
   let p3 = buf_set_byte(p2, off + 3, d) in off + 4 + (p3 & 0);
+
+/// Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
+fn bslice_is_ident_start(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;

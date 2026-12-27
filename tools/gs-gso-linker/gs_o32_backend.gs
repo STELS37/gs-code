@@ -233,9 +233,6 @@ effect(mmap)
 effect(mmap)
 /// Returns 1 if byte c is an ASCII decimal digit ('0'..'9').
 effect(mmap)
-/// Returns 1 if byte c can start an identifier.
-fn w22_gs_o32_backend_3631be_is_ident_start(c:int) -> int =
-  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 effect(mmap)
 /// Returns 1 if byte c can continue an identifier.
 fn is_ident_cont(c:int) -> int =
