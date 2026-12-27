@@ -4456,8 +4456,8 @@ fn sh_sv_selftest(mem:int) -> int =
   let fnl = sh_sv_fmt_line(out, b, d0, p0, l0) in
   let c6 = (fnl > 80 && sh_cb(out, 0) == 71 && sh_cb(out, 1) == 83 && sh_cb(out, 2) == 95 && sh_cb(out, 3) == 83 && sh_cb(out, fnl - 1) == 10 && sh_cb(out, fnl - 6) == 32) ? 1 : 0 in
   let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
-  ok == 1 ? (let uw = sys_write(1, "GS_SOURCE_VERIFY_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 52) in uw & 0) :
-            (let uw = sys_write(2, "GS_SOURCE_VERIFY_PREFLIGHT_SELFTEST=FAIL\n", 42) in 2 + (uw & 0));
+  ok == 1 ? (let uw = sys_write(1, "GS_SOURCE_VERIFY_PREFLIGHT_SELFTEST=PASS cases=6/6\n", 51) in uw & 0) :
+            (let uw = sys_write(2, "GS_SOURCE_VERIFY_PREFLIGHT_SELFTEST=FAIL\n", 41) in 2 + (uw & 0));
 
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
