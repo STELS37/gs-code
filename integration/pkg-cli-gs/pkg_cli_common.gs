@@ -52,8 +52,8 @@ fn step_zero(b:int, i:int) -> int =
 effect(mmap)
 /// Implements zero mem.
 fn zero_mem(b:int, dst:int, n:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 157216, dst) in
-  iterate(step_zero, n, z);
+  let _u1 = buf_set_u64(b, 157216, dst) in
+  iterate(step_zero, n, b);
 
 effect(mmap)
 /// Implements step copy.
@@ -65,9 +65,9 @@ fn step_copy(b:int, i:int) -> int =
 effect(mmap)
 /// Copies mem.
 fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
-  let z1 = bslice_put_u64_le_ret(b, 157216, dst) in
-  let z2 = bslice_put_u64_le_ret(z1, 157224, src) in
-  iterate(step_copy, n, z2);
+  let _u1 = buf_set_u64(b, 157216, dst) in
+  let _u2 = buf_set_u64(b, 157224, src) in
+  iterate(step_copy, n, b);
 
 effect(mmap)
 /// Implements step copy cstr.
@@ -81,10 +81,10 @@ fn step_copy_cstr(b:int, i:int) -> int =
 effect(mmap)
 /// Copies cstr.
 fn copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157216, dst) in
-  let z1 = bslice_put_u64_le_ret(z0, 157224, src) in
-  let z2 = bslice_put_u64_le_ret(z1, 157264, 0) in
-  let z3 = iterate(step_copy_cstr, cap - 1, z2) in
+  let _u1 = buf_set_u64(b, 157216, dst) in
+  let _u2 = buf_set_u64(b, 157224, src) in
+  let _u3 = buf_set_u64(b, 157264, 0) in
+  let z3 = iterate(step_copy_cstr, cap - 1, b) in
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
@@ -100,10 +100,10 @@ fn step_load_argv(b:int, i:int) -> int =
 effect(mmap)
 /// Loads argv.
 fn load_argv(b:int, idx:int, dst:int, cap:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157240, idx) in
-  let z1 = bslice_put_u64_le_ret(z0, 157216, dst) in
-  let z2 = bslice_put_u64_le_ret(z1, 157264, 0) in
-  let z3 = iterate(step_load_argv, cap - 1, z2) in
+  let _u1 = buf_set_u64(b, 157240, idx) in
+  let _u2 = buf_set_u64(b, 157216, dst) in
+  let _u3 = buf_set_u64(b, 157264, 0) in
+  let z3 = iterate(step_load_argv, cap - 1, b) in
   let z4 = buf_set_byte(z3, dst + cap - 1, 0) in
   z4 != 999999999 ? 0 : 1;
 
@@ -117,10 +117,10 @@ fn step_st_len(b:int, i:int) -> int =
 effect(mmap)
 /// Runs self-test check for len.
 fn st_len(b:int, off:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157224, off) in
-  let z1 = bslice_put_u64_le_ret(z0, 157264, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 157256, 0) in
-  let z3 = iterate(step_st_len, 1024, z2) in
+  let _u1 = buf_set_u64(b, 157224, off) in
+  let _u2 = buf_set_u64(b, 157264, 0) in
+  let _u3 = buf_set_u64(b, 157256, 0) in
+  let z3 = iterate(step_st_len, 1024, b) in
   buf_u64(z3, 157256);
 
 effect(mmap, write)
@@ -142,11 +142,11 @@ fn step_st_eq(b:int, i:int) -> int =
 effect(mmap)
 /// Runs self-test check for eq.
 fn st_eq(b:int, a:int, c:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157272, a) in
-  let z1 = bslice_put_u64_le_ret(z0, 157280, c) in
-  let z2 = bslice_put_u64_le_ret(z1, 157264, 0) in
-  let z3 = bslice_put_u64_le_ret(z2, 157256, 1) in
-  let z4 = iterate(step_st_eq, 1024, z3) in
+  let _u1 = buf_set_u64(b, 157272, a) in
+  let _u2 = buf_set_u64(b, 157280, c) in
+  let _u3 = buf_set_u64(b, 157264, 0) in
+  let _u4 = buf_set_u64(b, 157256, 1) in
+  let z4 = iterate(step_st_eq, 1024, b) in
   buf_u64(z4, 157256);
 
 effect(mmap)
@@ -162,11 +162,11 @@ fn step_st_starts(b:int, i:int) -> int =
 effect(mmap)
 /// Runs self-test check for starts.
 fn st_starts(b:int, s:int, pfx:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157272, s) in
-  let z1 = bslice_put_u64_le_ret(z0, 157280, pfx) in
-  let z2 = bslice_put_u64_le_ret(z1, 157264, 0) in
-  let z3 = bslice_put_u64_le_ret(z2, 157256, 1) in
-  let z4 = iterate(step_st_starts, 1024, z3) in
+  let _u1 = buf_set_u64(b, 157272, s) in
+  let _u2 = buf_set_u64(b, 157280, pfx) in
+  let _u3 = buf_set_u64(b, 157264, 0) in
+  let _u4 = buf_set_u64(b, 157256, 1) in
+  let z4 = iterate(step_st_starts, 1024, b) in
   buf_u64(z4, 157256);
 
 effect(mmap)
@@ -182,9 +182,9 @@ effect(mmap)
 /// Implements step fsub out.
 fn step_fsub_out(b:int, i:int) -> int =
   buf_u64(b, 157732) != 0 ? b : (
-    let z0 = bslice_put_u64_le_ret(b, 157748, i) in
-    let z1 = bslice_put_u64_le_ret(z0, 157740, 1) in
-    let z2 = iterate(step_fsub_in, buf_u64(b, 157724), z1) in
+    let _u1 = buf_set_u64(b, 157748, i) in
+    let _u2 = buf_set_u64(b, 157740, 1) in
+    let z2 = iterate(step_fsub_in, buf_u64(b, 157724), b) in
     buf_u64(z2, 157740) == 1 ? bslice_put_u64_le_ret(z2, 157732, 1) : z2
   );
 
@@ -193,12 +193,12 @@ effect(mmap)
 fn find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     hlen < nlen ? 0 : (
-      let z0 = bslice_put_u64_le_ret(b, 157700, hay) in
-      let z1 = bslice_put_u64_le_ret(z0, 157708, hlen) in
-      let z2 = bslice_put_u64_le_ret(z1, 157716, need) in
-      let z3 = bslice_put_u64_le_ret(z2, 157724, nlen) in
-      let z4 = bslice_put_u64_le_ret(z3, 157732, 0) in
-      let z5 = iterate(step_fsub_out, hlen - nlen + 1, z4) in
+      let _u1 = buf_set_u64(b, 157700, hay) in
+      let _u2 = buf_set_u64(b, 157708, hlen) in
+      let _u3 = buf_set_u64(b, 157716, need) in
+      let _u4 = buf_set_u64(b, 157724, nlen) in
+      let _u5 = buf_set_u64(b, 157732, 0) in
+      let z5 = iterate(step_fsub_out, hlen - nlen + 1, b) in
       buf_u64(z5, 157732)
     )
   );
@@ -210,9 +210,9 @@ fn step_digits(b:int, k:int) -> int =
   x <= 0 ? b : (
     let ln = buf_u64(b, 157768) in
     let z = buf_set_byte(b, 156880 + ln, 48 + (x % 10)) in
-    let z1 = bslice_put_u64_le_ret(b, 157760, x / 10) in
-    let z2 = bslice_put_u64_le_ret(z1, 157768, ln + 1) in
-    (z + z2) != 999999999 ? b : b
+    let _u1 = buf_set_u64(b, 157760, x / 10) in
+    let _u2 = buf_set_u64(b, 157768, ln + 1) in
+    (z + b) != 999999999 ? b : b
   );
 
 effect(mmap)
@@ -230,9 +230,9 @@ fn put_u64(b:int, v:int) -> int =
     let z = buf_set_byte(b, 156880, 48) in
     z != 999999999 ? put_s(b, 156880, 1) : 1
   ) : (
-    let z0 = bslice_put_u64_le_ret(b, 157760, v) in
-    let z1 = bslice_put_u64_le_ret(z0, 157768, 0) in
-    let z2 = iterate(step_digits, 24, z1) in
+    let _u1 = buf_set_u64(b, 157760, v) in
+    let _u2 = buf_set_u64(b, 157768, 0) in
+    let z2 = iterate(step_digits, 24, b) in
     let ln = buf_u64(z2, 157768) in
     let z3 = iterate(step_rev_digits, ln, z2) in
     put_s(z3, 156880 + 32, ln)
@@ -250,8 +250,8 @@ fn step_hex(b:int, i:int) -> int =
 effect(mmap, write)
 /// Stores hex64.
 fn put_hex64(b:int, v:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157248, v) in
-  let z1 = iterate(step_hex, 16, z0) in
+  let _u1 = buf_set_u64(b, 157248, v) in
+  let z1 = iterate(step_hex, 16, b) in
   put_s(z1, 156944, 16);
 
 effect(mmap)
@@ -264,9 +264,9 @@ fn step_fnv(b:int, i:int) -> int =
 effect(mmap)
 /// Implements fnv1a 64.
 fn fnv1a_64(b:int, off:int, n:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157224, off) in
-  let z1 = bslice_put_u64_le_ret(z0, 157256, 0 - 3750763034362895579) in
-  let z2 = iterate(step_fnv, n, z1) in
+  let _u1 = buf_set_u64(b, 157224, off) in
+  let _u2 = buf_set_u64(b, 157256, 0 - 3750763034362895579) in
+  let z2 = iterate(step_fnv, n, b) in
   buf_u64(z2, 157256);
 
 effect(mmap)
@@ -287,10 +287,10 @@ effect(mmap)
 /// Parses u64.
 fn parse_u64(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? (0 - 1) : (
-    let z0 = bslice_put_u64_le_ret(b, 157224, off) in
-    let z1 = bslice_put_u64_le_ret(z0, 157264, 0) in
-    let z2 = bslice_put_u64_le_ret(z1, 157256, 0) in
-    let z3 = iterate(step_parse_u64, 64, z2) in
+    let _u1 = buf_set_u64(b, 157224, off) in
+    let _u2 = buf_set_u64(b, 157264, 0) in
+    let _u3 = buf_set_u64(b, 157256, 0) in
+    let z3 = iterate(step_parse_u64, 64, b) in
     buf_u64(z3, 157256)
   );
 
@@ -314,10 +314,10 @@ effect(mmap)
 fn has_dotdot(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 1 : (
     let n = st_len(b, off) in
-    let z0 = bslice_put_u64_le_ret(b, 157224, off) in
-    let z1 = bslice_put_u64_le_ret(z0, 157232, n) in
-    let z2 = bslice_put_u64_le_ret(z1, 157256, 0) in
-    let z3 = iterate(step_dd, n, z2) in
+    let _u1 = buf_set_u64(b, 157224, off) in
+    let _u2 = buf_set_u64(b, 157232, n) in
+    let _u3 = buf_set_u64(b, 157256, 0) in
+    let z3 = iterate(step_dd, n, b) in
     buf_u64(z3, 157256)
   );
 
@@ -356,13 +356,13 @@ fn read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
   has_dotdot(b, path) != 0 ? (0 - 22) : (
     let fd = fx_open_nf(b + path) in
     fd < 0 ? fd : (
-      let z0 = bslice_put_u64_le_ret(b, 157500, fd) in
-      let z1 = bslice_put_u64_le_ret(z0, 157508, dst) in
-      let z2 = bslice_put_u64_le_ret(z1, 157516, cap) in
-      let z3 = bslice_put_u64_le_ret(z2, 157524, 0) in
-      let z4 = bslice_put_u64_le_ret(z3, 157532, 0) in
-      let z5 = bslice_put_u64_le_ret(z4, 157540, 0) in
-      let z6 = iterate(step_read_file, 2048, z5) in
+      let _u1 = buf_set_u64(b, 157500, fd) in
+      let _u2 = buf_set_u64(b, 157508, dst) in
+      let _u3 = buf_set_u64(b, 157516, cap) in
+      let _u4 = buf_set_u64(b, 157524, 0) in
+      let _u5 = buf_set_u64(b, 157532, 0) in
+      let _u6 = buf_set_u64(b, 157540, 0) in
+      let z6 = iterate(step_read_file, 2048, b) in
       let tot = buf_u64(z6, 157524) in
       let err = buf_u64(z6, 157532) in
       let zb = buf_set_byte(z6, dst + tot, 0) in
@@ -420,10 +420,10 @@ fn step_json(b:int, step:int) -> int =
           let z0 = bslice_put_u64_le_ret(b, 157332, 1) in
           let z1 = bslice_put_u64_le_ret(z0, 157364, buf_u64(z0, 157364) + 1) in
           let z2 = buf_u64(z1, 157324) == 1 ? (
-            let k0 = bslice_put_u64_le_ret(z1, 157388, p + 1) in
-            let k1 = bslice_put_u64_le_ret(k0, 157396, 0) in
-            let k2 = bslice_put_u64_le_ret(k1, 157404, 0) in
-            let k3 = iterate(step_key_scan, ln - p, k2) in
+            let _u1 = buf_set_u64(z1, 157388, p + 1) in
+            let _u2 = buf_set_u64(z1, 157396, 0) in
+            let _u3 = buf_set_u64(z1, 157404, 0) in
+            let k3 = iterate(step_key_scan, ln - p, z1) in
             let k4 = iterate(step_key_ws, ln - buf_u64(k3, 157388), k3) in
             let kp = buf_u64(k4, 157388) in
             (kp < ln && buf_byte(k4, buf_u64(k4, 157300) + kp) == 58) ? bslice_put_u64_le_ret(k4, 157356, buf_u64(k4, 157356) + 1) : k4
@@ -480,25 +480,25 @@ fn step_json(b:int, step:int) -> int =
 effect(mmap)
 /// Validates json object.
 fn validate_json_object(b:int, buf:int, blen:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157300, buf) in
-  let z1 = bslice_put_u64_le_ret(z0, 157308, blen) in
-  let z2 = bslice_put_u64_le_ret(z1, 157316, 0) in
-  let z3 = iterate(step_skip_ws_jpos, blen, z2) in
+  let _u1 = buf_set_u64(b, 157300, buf) in
+  let _u2 = buf_set_u64(b, 157308, blen) in
+  let _u3 = buf_set_u64(b, 157316, 0) in
+  let z3 = iterate(step_skip_ws_jpos, blen, b) in
   let p = buf_u64(z3, 157316) in
   (p >= blen || buf_byte(z3, buf + p) != 123) ? 0 : (
-    let k0 = bslice_put_u64_le_ret(z3, 157324, 0) in
-    let k1 = bslice_put_u64_le_ret(k0, 157332, 0) in
-    let k2 = bslice_put_u64_le_ret(k1, 157340, 0) in
-    let k3 = bslice_put_u64_le_ret(k2, 157348, 0) in
-    let k4 = bslice_put_u64_le_ret(k3, 157356, 0) in
-    let k5 = bslice_put_u64_le_ret(k4, 157364, 0) in
-    let k6 = bslice_put_u64_le_ret(k5, 157372, 0) in
-    let k7 = bslice_put_u64_le_ret(k6, 157380, 0) in
-    let k8 = iterate(step_json, blen - p + 1, k7) in
+    let _u4 = buf_set_u64(z3, 157324, 0) in
+    let _u5 = buf_set_u64(z3, 157332, 0) in
+    let _u6 = buf_set_u64(z3, 157340, 0) in
+    let _u7 = buf_set_u64(z3, 157348, 0) in
+    let _u8 = buf_set_u64(z3, 157356, 0) in
+    let _u9 = buf_set_u64(z3, 157364, 0) in
+    let _u10 = buf_set_u64(z3, 157372, 0) in
+    let _u11 = buf_set_u64(z3, 157380, 0) in
+    let k8 = iterate(step_json, blen - p + 1, z3) in
     buf_u64(k8, 157372) == 1 ? (
-      let o1 = bslice_put_u64_le_ret(k8, 157200, buf_u64(k8, 157356)) in
-      let o2 = bslice_put_u64_le_ret(o1, 157208, buf_u64(o1, 157364)) in
-      o2 != 999999999 ? 1 : 0
+      let _u12 = buf_set_u64(k8, 157200, buf_u64(k8, 157356)) in
+      let _u13 = buf_set_u64(k8, 157208, buf_u64(k8, 157364)) in
+      k8 != 999999999 ? 1 : 0
     ) : 0
   );
 
@@ -517,10 +517,10 @@ effect(mmap)
 fn valid_doc_name(b:int, off:int) -> int =
   buf_byte(b, off) == 0 ? 0 : (
     (st_eq(b, off, 160154) == 1 || st_eq(b, off, 160160) == 1) ? 0 : (
-      let z0 = bslice_put_u64_le_ret(b, 157224, off) in
-      let z1 = bslice_put_u64_le_ret(z0, 157264, 0) in
-      let z2 = bslice_put_u64_le_ret(z1, 157256, 1) in
-      let z3 = iterate(step_docname, 1024, z2) in
+      let _u1 = buf_set_u64(b, 157224, off) in
+      let _u2 = buf_set_u64(b, 157264, 0) in
+      let _u3 = buf_set_u64(b, 157256, 1) in
+      let z3 = iterate(step_docname, 1024, b) in
       buf_u64(z3, 157256)
     )
   );
@@ -541,18 +541,18 @@ fn step_docs_inner(b:int, step:int) -> int =
     let dtype = buf_byte(b, 131072 + pos + 18) in
     let name_off = 131072 + pos + 19 in
     let npos = pos + (reclen > 0 ? reclen : nread) in
-    let z0 = bslice_put_u64_le_ret(b, 157484, npos) in
-    (buf_byte(z0, name_off) == 46 || (dtype != 4 && dtype != 0)) ? z0 : (
-      let z1 = bslice_put_u64_le_ret(z0, 157436, buf_u64(z0, 157436) + 1) in
-      let jp1 = join_path(z1, 147456, buf_u64(z1, 157420), name_off) in
-      let jp2 = jp1 == 1 ? join_path(z1, 148480, 147456, 160141) : 0 in
-      jp2 != 1 ? z1 : (
-        let sz = read_file_nofollow(z1, 148480, 0, 65536) in
-        sz < 0 ? z1 : (
-          validate_json_object(z1, 0, sz) == 0 ? bslice_put_u64_le_ret(z1, 157452, buf_u64(z1, 157452) + 1) : (
-            find_sub(z1, 0, sz, 160265, 15) == 1 ? (
-              valid_doc_name(z1, name_off) == 1 ? bslice_put_u64_le_ret(z1, 157444, buf_u64(z1, 157444) + 1) : bslice_put_u64_le_ret(z1, 157452, buf_u64(z1, 157452) + 1)
-            ) : z1
+    let _u1 = buf_set_u64(b, 157484, npos) in
+    (buf_byte(b, name_off) == 46 || (dtype != 4 && dtype != 0)) ? b : (
+      let _u2 = buf_set_u64(b, 157436, buf_u64(b, 157436) + 1) in
+      let jp1 = join_path(b, 147456, buf_u64(b, 157420), name_off) in
+      let jp2 = jp1 == 1 ? join_path(b, 148480, 147456, 160141) : 0 in
+      jp2 != 1 ? b : (
+        let sz = read_file_nofollow(b, 148480, 0, 65536) in
+        sz < 0 ? b : (
+          validate_json_object(b, 0, sz) == 0 ? bslice_put_u64_le_ret(b, 157452, buf_u64(b, 157452) + 1) : (
+            find_sub(b, 0, sz, 160265, 15) == 1 ? (
+              valid_doc_name(b, name_off) == 1 ? bslice_put_u64_le_ret(b, 157444, buf_u64(b, 157444) + 1) : bslice_put_u64_le_ret(b, 157452, buf_u64(b, 157452) + 1)
+            ) : b
           )
         )
       )
@@ -566,9 +566,9 @@ fn step_docs_outer(b:int, outer:int) -> int =
     let nread = fx_getdents64(buf_u64(b, 157428), b + 131072, 16384) in
     nread < 0 ? bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 157460, 1), 157468, 1) : (
       nread == 0 ? bslice_put_u64_le_ret(b, 157468, 1) : (
-        let z0 = bslice_put_u64_le_ret(b, 157476, nread) in
-        let z1 = bslice_put_u64_le_ret(z0, 157484, 0) in
-        iterate(step_docs_inner, 1024, z1)
+        let _u1 = buf_set_u64(b, 157476, nread) in
+        let _u2 = buf_set_u64(b, 157484, 0) in
+        iterate(step_docs_inner, 1024, b)
       )
     )
   );
@@ -579,14 +579,14 @@ fn cmd_docs(b:int, dir_off:int) -> int =
   has_dotdot(b, dir_off) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
     let dfd = fx_open_dir(b + dir_off) in
     dfd < 0 ? (put_e(b, 160849, 18) != 999999999 ? 3 : 1) : (
-      let z0 = bslice_put_u64_le_ret(b, 157420, dir_off) in
-      let z1 = bslice_put_u64_le_ret(z0, 157428, dfd) in
-      let z2 = bslice_put_u64_le_ret(z1, 157436, 0) in
-      let z3 = bslice_put_u64_le_ret(z2, 157444, 0) in
-      let z4 = bslice_put_u64_le_ret(z3, 157452, 0) in
-      let z5 = bslice_put_u64_le_ret(z4, 157460, 0) in
-      let z6 = bslice_put_u64_le_ret(z5, 157468, 0) in
-      let z7 = iterate(step_docs_outer, 128, z6) in
+      let _u1 = buf_set_u64(b, 157420, dir_off) in
+      let _u2 = buf_set_u64(b, 157428, dfd) in
+      let _u3 = buf_set_u64(b, 157436, 0) in
+      let _u4 = buf_set_u64(b, 157444, 0) in
+      let _u5 = buf_set_u64(b, 157452, 0) in
+      let _u6 = buf_set_u64(b, 157460, 0) in
+      let _u7 = buf_set_u64(b, 157468, 0) in
+      let z7 = iterate(step_docs_outer, 128, b) in
       let cl = fx_close(dfd) in
       buf_u64(z7, 157460) == 1 ? ((cl + put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
         let inv = buf_u64(z7, 157452) in
@@ -633,9 +633,9 @@ fn step_impact(b:int, k:int) -> int =
         fsz < 0 ? bslice_put_u64_le_ret(b, 157592, 2) : (
           let fh = fnv1a_64(b, 65536, fsz) in
           let nh = (buf_u64(b, 157584) ^ fh) * 1099511628211 in
-          let z0 = bslice_put_u64_le_ret(b, 157568, buf_u64(b, 157568) + 1) in
-          let z1 = bslice_put_u64_le_ret(z0, 157576, buf_u64(z0, 157576) + fsz) in
-          bslice_put_u64_le_ret(z1, 157584, nh)
+          let _u1 = buf_set_u64(b, 157568, buf_u64(b, 157568) + 1) in
+          let _u2 = buf_set_u64(b, 157576, buf_u64(b, 157576) + fsz) in
+          bslice_put_u64_le_ret(b, 157584, nh)
         )
       )
     )
@@ -651,12 +651,12 @@ fn cmd_impact(b:int, argc:int) -> int =
       validate_json_object(b, 0, msz) == 0 ? (put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
         let mkeys = buf_u64(b, 157200) in
         let h0 = fnv1a_64(b, 0, msz) in
-        let z0 = bslice_put_u64_le_ret(b, 157560, argc) in
-        let z1 = bslice_put_u64_le_ret(z0, 157568, 0) in
-        let z2 = bslice_put_u64_le_ret(z1, 157576, 0) in
-        let z3 = bslice_put_u64_le_ret(z2, 157584, h0) in
-        let z4 = bslice_put_u64_le_ret(z3, 157592, 0) in
-        let z5 = iterate(step_impact, argc - 3, z4) in
+        let _u1 = buf_set_u64(b, 157560, argc) in
+        let _u2 = buf_set_u64(b, 157568, 0) in
+        let _u3 = buf_set_u64(b, 157576, 0) in
+        let _u4 = buf_set_u64(b, 157584, h0) in
+        let _u5 = buf_set_u64(b, 157592, 0) in
+        let z5 = iterate(step_impact, argc - 3, b) in
         let ec = buf_u64(z5, 157592) in
         ec == 1 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
           ec == 2 ? (put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
@@ -735,15 +735,15 @@ fn step_bootstrap(b:int, k:int) -> int =
 effect(mmap, write)
 /// Implements cmd bootstrap.
 fn cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 157600, argc) in
-  let z1 = bslice_put_u64_le_ret(z0, 157608, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 157616, 0) in
-  let z3 = bslice_put_u64_le_ret(z2, 157624, 0) in
-  let z4 = bslice_put_u64_le_ret(z3, 157632, 0) in
-  let z5 = bslice_put_u64_le_ret(z4, 157640, 0) in
-  let z6 = bslice_put_u64_le_ret(z5, 157648, 0) in
+  let _u1 = buf_set_u64(b, 157600, argc) in
+  let _u2 = buf_set_u64(b, 157608, 0) in
+  let _u3 = buf_set_u64(b, 157616, 0) in
+  let _u4 = buf_set_u64(b, 157624, 0) in
+  let _u5 = buf_set_u64(b, 157632, 0) in
+  let _u6 = buf_set_u64(b, 157640, 0) in
+  let _u7 = buf_set_u64(b, 157648, 0) in
   let npairs = argc > 2 ? ((argc - 1) / 2) : 0 in
-  let z7 = iterate(step_bootstrap, npairs, z6) in
+  let z7 = iterate(step_bootstrap, npairs, b) in
   let ec = buf_u64(z7, 157648) in
   ec == 1 ? (put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
     ec == 2 ? (put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
@@ -784,10 +784,10 @@ fn cmd_test(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
   let cp0 = copy_cstr(b, 155648, 160084, 1024) in
   let z0 = cp0 >= 0 ? bslice_put_u64_le_ret(b, 157660, argc) : b in
-  let z1 = bslice_put_u64_le_ret(z0, 157668, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 157676, 0) in
+  let _u1 = buf_set_u64(z0, 157668, 0) in
+  let _u2 = buf_set_u64(z0, 157676, 0) in
   let narg = argc > 2 ? (argc - 2) : 0 in
-  let z3 = iterate(step_test_args, narg, z2) in
+  let z3 = iterate(step_test_args, narg, z0) in
   buf_u64(z3, 157676) == 1 ? (put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
     has_dotdot(z3, 155648) != 0 ? (put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
       let fd = fx_open_nf(z3 + 155648) in
@@ -807,11 +807,11 @@ fn cmd_test(b:int, argc:int) -> int =
                 let p = put_s(b, 161840, 28) + put_cstr(z5, 155648) + put_s(b, 161869, 30) in
                 p != 999999999 ? 0 : 1
               ) : (
-                let a0 = bslice_put_u64_le_ret(z5, 157136, z5 + 155648) in
-                let a1 = bslice_put_u64_le_ret(a0, 157136 + 8, a0 + 160017) in
-                let a2 = bslice_put_u64_le_ret(a1, 157136 + 16, 0) in
-                let e0 = bslice_put_u64_le_ret(a2, 157168, 0) in
-                let ex = fx_execve(e0 + 155648, e0 + 157136, e0 + 157168) in
+                let _u3 = buf_set_u64(z5, 157136, z5 + 155648) in
+                let _u4 = buf_set_u64(z5, 157136 + 8, z5 + 160017) in
+                let _u5 = buf_set_u64(z5, 157136 + 16, 0) in
+                let _u6 = buf_set_u64(z5, 157168, 0) in
+                let ex = fx_execve(z5 + 155648, z5 + 157136, z5 + 157168) in
                 (ex + put_e(b, 161821, 18)) != 999999999 ? 127 : 127
               )
             )
@@ -861,9 +861,9 @@ effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 effect(mmap)
 /// Implements evj wr reset.
 fn evj_wr_reset(b:int, dst:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 342016, dst) in
-  let z1 = bslice_put_u64_le_ret(z0, 342024, 0) in
-  buf_u64(z1, 342024);
+  let _u1 = buf_set_u64(b, 342016, dst) in
+  let _u2 = buf_set_u64(b, 342024, 0) in
+  buf_u64(b, 342024);
 
 effect(mmap)
 /// Implements evj wr byte.
@@ -885,8 +885,8 @@ effect(mmap)
 /// Implements evj wr bytes.
 fn evj_wr_bytes(b:int, src:int, n:int) -> int =
   n <= 0 ? buf_u64(b, 342024) : (
-    let z0 = bslice_put_u64_le_ret(b, 342032, src) in
-    let z1 = iterate(step_evj_wr_bytes, n, z0) in
+    let _u1 = buf_set_u64(b, 342032, src) in
+    let z1 = iterate(step_evj_wr_bytes, n, b) in
     buf_u64(z1, 342024)
   );
 
@@ -905,9 +905,9 @@ fn step_evj_wr_cstr(b:int, i:int) -> int =
 effect(mmap)
 /// Implements evj wr cstr.
 fn evj_wr_cstr(b:int, src:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 342032, src) in
-  let z1 = bslice_put_u64_le_ret(z0, 342040, 0) in
-  let z2 = iterate(step_evj_wr_cstr, 1024, z1) in
+  let _u1 = buf_set_u64(b, 342032, src) in
+  let _u2 = buf_set_u64(b, 342040, 0) in
+  let z2 = iterate(step_evj_wr_cstr, 1024, b) in
   buf_u64(z2, 342024);
 
 effect(mmap)
@@ -922,10 +922,10 @@ fn step_evj_wr_pad16(b:int, i:int) -> int =
 effect(mmap)
 /// Implements evj wr pad16.
 fn evj_wr_pad16(b:int, v:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 342136, v) in
-  let z1 = iterate(step_evj_wr_pad16, 16, z0) in
-  let z2 = bslice_put_u64_le_ret(z1, 342024, buf_u64(z1, 342024) + 16) in
-  buf_u64(z2, 342024);
+  let _u1 = buf_set_u64(b, 342136, v) in
+  let z1 = iterate(step_evj_wr_pad16, 16, b) in
+  let _u2 = buf_set_u64(z1, 342024, buf_u64(z1, 342024) + 16) in
+  buf_u64(z1, 342024);
 
 effect(mmap)
 /// Implements evj build commits dir.

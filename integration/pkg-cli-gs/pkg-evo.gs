@@ -58,13 +58,13 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
             ) : (
               let n_extra = argc > start_idx ? (argc - start_idx) : 0 in
               let n_cap = n_extra > 14 ? 14 : n_extra in
-              let s0 = bslice_put_u64_le_ret(z5, 198000, start_idx) in
-              let s1 = bslice_put_u64_le_ret(s0, 198008, start_idx + n_cap) in
-              let s2 = bslice_put_u64_le_ret(s1, 196608, s1 + 180224) in
-              let s3 = iterate(step_copy_shifted_argv, n_cap, s2) in
-              let s4 = bslice_put_u64_le_ret(s3, 196608 + (n_cap + 1) * 8, 0) in
-              let s5 = bslice_put_u64_le_ret(s4, 196800, 0) in
-              let ex = fx_execve(s5 + 180224, s5 + 196608, s5 + 196800) in
+              let _u1 = buf_set_u64(z5, 198000, start_idx) in
+              let _u2 = buf_set_u64(z5, 198008, start_idx + n_cap) in
+              let _u3 = buf_set_u64(z5, 196608, z5 + 180224) in
+              let s3 = iterate(step_copy_shifted_argv, n_cap, z5) in
+              let _u4 = buf_set_u64(s3, 196608 + (n_cap + 1) * 8, 0) in
+              let _u5 = buf_set_u64(s3, 196800, 0) in
+              let ex = fx_execve(s3 + 180224, s3 + 196608, s3 + 196800) in
               (ex + put_e(b, err_off, err_len)) != 999999999 ? 127 : 127
             )
           )
@@ -79,8 +79,8 @@ effect(mmap)
 effect(mmap)
 /// Populates stateful evolution string pool segment 17 in arena buffer b.
 fn init_stateful_pool_17(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 203264, 2952335894860867) in
-  (w0) != 999999999 ? b : b;
+  let _u1 = buf_set_u64(b, 203264, 2952335894860867) in
+  (b) != 999999999 ? b : b;
 
 effect(mmap)
 effect(mmap)
@@ -92,13 +92,13 @@ fn step_ev_dir_inner(b:int, step:int) -> int =
     let reclen = buf_byte(b, 131072 + pos + 16) | (buf_byte(b, 131072 + pos + 17) << 8) in
     let name_off = 131072 + pos + 19 in
     let npos = pos + (reclen > 0 ? reclen : nread) in
-    let z0 = bslice_put_u64_le_ret(b, 198056, npos) in
-    let c0 = buf_byte(z0, name_off) in
-    let c1 = buf_byte(z0, name_off + 1) in
-    let c2 = buf_byte(z0, name_off + 2) in
+    let _u1 = buf_set_u64(b, 198056, npos) in
+    let c0 = buf_byte(b, name_off) in
+    let c1 = buf_byte(b, name_off + 1) in
+    let c2 = buf_byte(b, name_off + 2) in
     let is_dot = (c0 == 46 && c1 == 0) ? 1 : 0 in
     let is_dotdot = (c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0 in
-    (is_dot == 1 || is_dotdot == 1) ? z0 : bslice_put_u64_le_ret(z0, 198072, buf_u64(z0, 198072) + 1)
+    (is_dot == 1 || is_dotdot == 1) ? b : bslice_put_u64_le_ret(b, 198072, buf_u64(b, 198072) + 1)
   );
 
 effect(mmap, openat, close)
@@ -109,10 +109,10 @@ fn count_dir_entries(b:int, dir_off:int) -> int =
     let nread = fx_getdents64(dfd, b + 131072, 16384) in
     let cl = fx_close(dfd) in
     nread < 0 ? (cl != 999999999 ? (0 - 1) : (0 - 1)) : (
-      let z0 = bslice_put_u64_le_ret(b, 198056, 0) in
-      let z1 = bslice_put_u64_le_ret(z0, 198064, nread) in
-      let z2 = bslice_put_u64_le_ret(z1, 198072, 0) in
-      let z3 = iterate(step_ev_dir_inner, 512, z2) in
+      let _u1 = buf_set_u64(b, 198056, 0) in
+      let _u2 = buf_set_u64(b, 198064, nread) in
+      let _u3 = buf_set_u64(b, 198072, 0) in
+      let z3 = iterate(step_ev_dir_inner, 512, b) in
       cl != 999999999 ? buf_u64(z3, 198072) : buf_u64(z3, 198072)
     )
   );
@@ -148,9 +148,9 @@ effect(mmap)
 /// Appends unsigned 64-bit integer v in decimal ASCII to the journal write buffer.
 fn evj_wr_u64(b:int, v:int) -> int =
   v == 0 ? evj_wr_byte(b, 48) : (
-    let z0 = bslice_put_u64_le_ret(b, 157760, v) in
-    let z1 = bslice_put_u64_le_ret(z0, 157768, 0) in
-    let z2 = iterate(step_digits, 24, z1) in
+    let _u1 = buf_set_u64(b, 157760, v) in
+    let _u2 = buf_set_u64(b, 157768, 0) in
+    let z2 = iterate(step_digits, 24, b) in
     let ln = buf_u64(z2, 157768) in
     let z3 = iterate(step_rev_digits, ln, z2) in
     evj_wr_bytes(z3, 156880 + 32, ln)
@@ -168,8 +168,8 @@ fn step_evj_wr_hex64(b:int, i:int) -> int =
 effect(mmap)
 /// Appends 64-bit value v as 16 lowercase hexadecimal characters to the journal buffer.
 fn evj_wr_hex64(b:int, v:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 342144, v) in
-  let z1 = iterate(step_evj_wr_hex64, 16, z0) in
+  let _u1 = buf_set_u64(b, 342144, v) in
+  let z1 = iterate(step_evj_wr_hex64, 16, b) in
   buf_u64(z1, 342024);
 
 effect(mmap)
@@ -213,12 +213,12 @@ fn evj_write_file_atomic(b:int, tmp_off:int, dst_off:int, data_off:int, dlen:int
   // O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW = 1+64+512+131072 = 131649, mode 0600 = 384
   let fd = fx_evj_open_rw(b + tmp_off, 131649, 384) in
   fd < 0 ? (0 - 1) : (
-    let z0 = bslice_put_u64_le_ret(b, 342104, fd) in
-    let z1 = bslice_put_u64_le_ret(z0, 342032, data_off) in
-    let z2 = bslice_put_u64_le_ret(z1, 342112, dlen) in
-    let z3 = bslice_put_u64_le_ret(z2, 342120, 0) in
-    let z4 = bslice_put_u64_le_ret(z3, 342128, 0) in
-    let z5 = iterate(step_evj_write_loop, 64, z4) in
+    let _u1 = buf_set_u64(b, 342104, fd) in
+    let _u3 = buf_set_u64(b, 342032, data_off) in
+    let _u4 = buf_set_u64(b, 342112, dlen) in
+    let _u5 = buf_set_u64(b, 342120, 0) in
+    let _u6 = buf_set_u64(b, 342128, 0) in
+    let z5 = iterate(step_evj_write_loop, 64, b) in
     let _fs = fx_evj_fsync(fd) in
     let _cl = fx_close(fd) in
     (buf_u64(z5, 342128) != 0 || _fs < 0) ? (
@@ -255,10 +255,10 @@ fn step_evj_scan(b:int, i:int) -> int =
     sz == (0 - 1) ? bslice_put_u64_le_ret(b, 342080, 1) : (
       sz == (0 - 2) ? bslice_put_u64_le_ret(b, 342080, 2) : (
         let h = fnv1a_64(b, 344064, sz) in
-        let z0 = bslice_put_u64_le_ret(b, 342048, rev) in
-        let z1 = bslice_put_u64_le_ret(z0, 342056, buf_u64(z0, 342056) + 1) in
-        let z2 = bslice_put_u64_le_ret(z1, 342064, h) in
-        bslice_put_u64_le_ret(z2, 342072, sz)
+        let _u1 = buf_set_u64(b, 342048, rev) in
+        let _u2 = buf_set_u64(b, 342056, buf_u64(b, 342056) + 1) in
+        let _u3 = buf_set_u64(b, 342064, h) in
+        bslice_put_u64_le_ret(b, 342072, sz)
       )
     )
   );
@@ -279,12 +279,12 @@ fn evj_scan_store(b:int, store_off:int) -> int =
         let sz0 = evj_read_commit(b, store_off, 0, 344064, 65536) in
         sz0 < 0 ? (0 - 2) : (
           let h0 = fnv1a_64(b, 344064, sz0) in
-          let z0 = bslice_put_u64_le_ret(b, 342048, 0) in
-          let z1 = bslice_put_u64_le_ret(z0, 342056, 1) in
-          let z2 = bslice_put_u64_le_ret(z1, 342064, h0) in
-          let z3 = bslice_put_u64_le_ret(z2, 342072, sz0) in
-          let z4 = bslice_put_u64_le_ret(z3, 342080, 0) in
-          let z5 = iterate(step_evj_scan, 255, z4) in
+          let _u1 = buf_set_u64(b, 342048, 0) in
+          let _u2 = buf_set_u64(b, 342056, 1) in
+          let _u3 = buf_set_u64(b, 342064, h0) in
+          let _u4 = buf_set_u64(b, 342072, sz0) in
+          let _u5 = buf_set_u64(b, 342080, 0) in
+          let z5 = iterate(step_evj_scan, 255, b) in
           buf_u64(z5, 342080) == 2 ? (0 - 2) : buf_u64(z5, 342056)
         )
       )
@@ -371,9 +371,9 @@ fn evj_cmd_query(b:int, argc:int, scan_rc:int) -> int =
                 p != 999999999 ? 0 : 1
               ) : (
                 // find: emit commit item summaries
-                let z0 = bslice_put_u64_le_ret(b, 342096, 0) in
+                let _u1 = buf_set_u64(b, 342096, 0) in
                 let _h = put_s(b, 328392, 14) in
-                let z1 = iterate(step_evj_find_item, rev, z0) in
+                let z1 = iterate(step_evj_find_item, rev, b) in
                 let em = buf_u64(z1, 342096) in
                 let _t = put_s(b, 328472, 14) + put_u64(b, em) +
                          put_s(b, 328488, 49) + put_u64(b, rev) +
@@ -413,8 +413,8 @@ fn evj_cmd_get(b:int, argc:int, scan_rc:int) -> int =
         e != 999999999 ? 1 : 1
       ) : (
         let max_rev = buf_u64(b, 342048) in
-        let z0 = bslice_put_u64_le_ret(b, 342152, 0) in
-        let z1 = iterate(step_evj_get_match, max_rev, z0) in
+        let _u1 = buf_set_u64(b, 342152, 0) in
+        let z1 = iterate(step_evj_get_match, max_rev, b) in
         buf_u64(z1, 342152) == 0 ? (
           let e = put_e(b, 328184, 55) +
                   put_ecstr(b, 152576) + put_e(b, 172368, 3) in
