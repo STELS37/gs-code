@@ -641,10 +641,7 @@ fn build_store_dir(b:int, dst:int, sub_off:int, sub_len:int, shard_off:int) -> i
   let z1 = buf_set_byte(b1, dst + n, 47) in
   let b2 = bslice_move_n(b1 + (z1 & 0), dst + n + 1, b1 + (z1 & 0), sub_off, sub_len) in
   let p = n + 1 + sub_len in
-  let z2 = buf_set_byte(b2, dst + p, 47) +
-           buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
-           buf_set_byte(b2, dst + p + 2, buf_byte(b2, shard_off + 1)) +
-           buf_set_byte(b2, dst + p + 3, 0) in
+  let z2 = buf_set_u64(b2, dst + p, 47 | ((buf_u64(b2, shard_off) & 65535) << 8)) in
   b2 + (z2 & 0);
 
 /// Symstore DAG internal helper: build store file.
@@ -655,10 +652,7 @@ effect(mmap) fn build_store_file(b:int, dst:int, sub_off:int, sub_len:int, shard
   let z1 = buf_set_byte(b1, dst + n, 47) in
   let b2 = bslice_move_n(b1 + (z1 & 0), dst + n + 1, b1 + (z1 & 0), sub_off, sub_len) in
   let p = n + 1 + sub_len in
-  let z2 = buf_set_byte(b2, dst + p, 47) +
-           buf_set_byte(b2, dst + p + 1, buf_byte(b2, shard_off)) +
-           buf_set_byte(b2, dst + p + 2, buf_byte(b2, shard_off + 1)) +
-           buf_set_byte(b2, dst + p + 3, 47) in
+  let z2 = buf_set_u64(b2, dst + p, 788529199 | ((buf_u64(b2, shard_off) & 65535) << 8)) in
   let b3 = bslice_move_n(b2 + (z2 & 0), dst + p + 4, b2 + (z2 & 0), sha_off, 64) in
   let b4 = bslice_move_n(b3, dst + p + 68, b3, suf_off, suf_len) in
   let z3 = buf_set_byte(b4, dst + p + 68 + suf_len, 0) in
@@ -3455,9 +3449,7 @@ effect(mmap) fn ssd_ver_step(b:int, i:int) -> int =
      let z_ar = (i + 1 < slen && c == 45 && buf_byte(b, off + i + 1) == 62) ?
                 buf_set_u64(b, 3504, buf_u64(b, 3504) + 1) : 0 in
      let z_ef = (prev_ok == 1 && i + 6 < slen && c == 101 &&
-                 buf_byte(b, off + i + 1) == 102 && buf_byte(b, off + i + 2) == 102 &&
-                 buf_byte(b, off + i + 3) == 101 && buf_byte(b, off + i + 4) == 99 &&
-                 buf_byte(b, off + i + 5) == 116 && buf_byte(b, off + i + 6) == 40) ?
+                 (buf_u64(b, off + i) & 72057594037927935) == 11386969320220261) ?
                 buf_set_u64(b, 3512, 1) : 0 in
      z_fn + z_ar + z_ef) in
   let z = err != 0 ? 0 :
@@ -3579,10 +3571,12 @@ effect(time, mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close, p
 
 /// Ensure content-addressed shard subdirectories exist before writing objects.
 effect(time, mmap, fsync, mkdir, unlink, rename, getpid) fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
-  let sc0 = buf_byte(b, 12800) in
-  let sc1 = buf_byte(b, 12801) in
-  let oc0 = buf_byte(b, 12928) in
-  let oc1 = buf_byte(b, 12929) in
+  let scw = buf_u64(b, 12800) in
+  let sc0 = scw & 255 in
+  let sc1 = (scw >> 8) & 255 in
+  let ocw = buf_u64(b, 12928) in
+  let oc0 = ocw & 255 in
+  let oc1 = (ocw >> 8) & 255 in
   let s_idx = (((sc0 < 58 ? (sc0 - 48) : (sc0 - 87)) & 15) << 4) | ((sc1 < 58 ? (sc1 - 48) : (sc1 - 87)) & 15) in
   let o_idx = (((oc0 < 58 ? (oc0 - 48) : (oc0 - 87)) & 15) << 4) | ((oc1 < 58 ? (oc1 - 48) : (oc1 - 87)) & 15) in
   let need_o = (prechecked == 0 || buf_byte(b, 8999256 + o_idx) == 0) ? 1 : 0 in
