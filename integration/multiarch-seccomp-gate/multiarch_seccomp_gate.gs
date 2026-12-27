@@ -8,28 +8,41 @@
 //   15 (mem), 1031 (fs_dir), 2055 (proc), 3327 (union).
 // No libc, no external scripts, zero heap allocations.
 
+/// Returns the Linux AUDIT_ARCH_X86_64 constant.
 fn ms_arch_x86() -> int = 3221225534;     // AUDIT_ARCH_X86_64  (0xC000003E)
+/// Returns the Linux AUDIT_ARCH_AARCH64 constant.
 fn ms_arch_a64() -> int = 3221225655;     // AUDIT_ARCH_AARCH64 (0xC00000B7)
+/// Returns the SECCOMP_RET_ALLOW BPF return action.
 fn ms_ret_allow() -> int = 2147418112;    // SECCOMP_RET_ALLOW        (0x7FFF0000)
+/// Returns the SECCOMP_RET_KILL_PROCESS BPF return action.
 fn ms_ret_kill() -> int = 2147483648;     // SECCOMP_RET_KILL_PROCESS (0x80000000)
 
+/// Loads an unsigned byte from a buffer at the given offset.
 effect(mmap) fn ms_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn ms_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Writes a 16-bit integer in little-endian order.
 effect(mmap) fn ms_p16(b:int, o:int, v:int) -> int =
   let _0 = ms_sb(b, o, v & 255) in
   let _1 = ms_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
+/// Writes a 32-bit integer in little-endian order.
 effect(mmap) fn ms_p32(b:int, o:int, v:int) -> int =
   let _0 = ms_p16(b, o, v & 65535) in
   let _1 = ms_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
+/// Reads a 16-bit integer in little-endian order.
 effect(mmap) fn ms_g16(b:int, o:int) -> int = ms_ub(b, o) | (ms_ub(b, o + 1) << 8);
+/// Reads a 32-bit integer in little-endian order.
 effect(mmap) fn ms_g32(b:int, o:int) -> int =
   ms_ub(b, o) | (ms_ub(b, o + 1) << 8) | (ms_ub(b, o + 2) << 16) | (ms_ub(b, o + 3) << 24);
 
+/// Recursively copies bytes between buffers.
 effect(mmap) fn ms_copy_s(dst:int, i:int, src:int) -> int =
   let _w = ms_sb(dst, i, ms_ub(src, i)) in dst + (_w & 0);
+/// Copies a byte slice between buffers.
 effect(mmap) fn ms_copy(dst:int, src:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ms_copy_s, n, dst, src) & 0);
 
+/// Recursively reads remaining bytes from a file descriptor.
 effect(fs_ro, mmap) fn ms_read_step(st:int, _i:int, ctx:int) -> int =
   let rem = ms_g32(st, 0) in
   (rem == 0 || ms_g32(st, 4) != 0) ? st : (
@@ -45,6 +58,7 @@ effect(fs_ro, mmap) fn ms_read_step(st:int, _i:int, ctx:int) -> int =
     )
   );
 
+/// Reads an exact byte count from a file descriptor.
 effect(fs_ro, mmap) fn ms_read_exact(dst:int, need:int, st:int, ctx:int) -> int =
   let _0 = ms_p32(st, 0, need) in
   let _1 = ms_p32(st, 4, 0) in
@@ -55,6 +69,7 @@ effect(fs_ro, mmap) fn ms_read_exact(dst:int, need:int, st:int, ctx:int) -> int 
   (ms_g32(st2, 0) == 0 && ms_g32(st2, 4) == 0) ? need : (0 - 1);
 
 // Pure-GS cBPF VM step & evaluator (handles LD|W|ABS, ALU|AND|K, JMP|JEQ|K, RET|K)
+/// Executes one classic BPF virtual machine instruction step.
 effect(mmap) fn ms_vm_step(st:int, _i:int, ctx:int) -> int =
   let done = ms_g32(st, 8) in
   (done != 0) ? st : (
@@ -102,6 +117,7 @@ effect(mmap) fn ms_vm_step(st:int, _i:int, ctx:int) -> int =
     )
   );
 
+/// Evaluates a classic BPF filter against a synthetic seccomp_data struct.
 effect(mmap) fn ms_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int, a2:int, st:int, ctx:int) -> int =
   let _0 = ms_p32(st, 0, 0) in
   let _1 = ms_p32(st, 4, 0) in
@@ -118,15 +134,18 @@ effect(mmap) fn ms_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int,
   let st2 = iterate(ms_vm_step, nins + 6, st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0), ctx) in
   ms_g32(st2, 12);
 
+/// Checks whether a syscall number and argument match expected policy.
 effect(mmap) fn ms_chk_args(px:int, pa:int, nins:int, xnr:int, anr:int, a0:int, a1:int, a2:int, want:int, st:int, ctx:int) -> int =
   let exp = (want != 0) ? ms_ret_allow() : ms_ret_kill() in
   let rx = ms_vm_eval(px, nins, ms_arch_x86(), xnr, a0, a1, a2, st, ctx) in
   let ra = ms_vm_eval(pa, nins, ms_arch_a64(), anr, a0, a1, a2, st, ctx) in
   (rx == exp && ra == exp) ? 0 : 1;
 
+/// Validates allow/deny outcomes for a pair of architecture probes.
 effect(mmap) fn ms_chk_pair(px:int, pa:int, nins:int, xnr:int, anr:int, want:int, st:int, ctx:int) -> int =
   ms_chk_args(px, pa, nins, xnr, anr, 0, 0, 0, want, st, ctx);
 
+/// Folds one byte into a running FNV-1a 32-bit hash recursively.
 effect(mmap) fn ms_fnv_step(st:int, i:int, ctx:int) -> int =
   let p = ms_g32(ctx, 0) | (ms_g32(ctx, 4) << 32) in
   let h = ms_g32(st, 0) in
@@ -135,6 +154,7 @@ effect(mmap) fn ms_fnv_step(st:int, i:int, ctx:int) -> int =
   let _0 = ms_p32(st, 0, nh) in
   st + (_0 & 0);
 
+/// Computes the FNV-1a 32-bit hash of a buffer slice.
 effect(mmap) fn ms_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   let _0 = ms_p32(st, 0, 2166136261) in
   let _1 = ms_p32(ctx, 0, p & 4294967295) in
@@ -143,6 +163,7 @@ effect(mmap) fn ms_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   ms_g32(st2, 0);
 
 effect(read, fs_ro, mmap)
+/// Reads and parses a GSBF9 multiarch seccomp profile file.
 effect(fs_ro, mmap) fn ms_read_gsbf9(hdr:int, payload:int, want_arch:int, st:int, ctx:int) -> int =
   let rh = ms_read_exact(hdr, 64, st, ctx) in
   (rh != 64) ? (0 - 1) :
@@ -153,6 +174,7 @@ effect(fs_ro, mmap) fn ms_read_gsbf9(hdr:int, payload:int, want_arch:int, st:int
   (ok_m != 1 || ok_v != 1 || tot <= 0 || tot > 4096 || sum_n * 8 != tot) ? (0 - 1) :
   ms_read_exact(payload, tot, st, ctx);
 
+/// Verifies a GSBF9 seccomp profile across x86-64 and AArch64 rules.
 fn ms_verify_profile(px:int, pa:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:int, e_tcp:int, e_mem:int, e_dir:int, e_proc:int, st:int, ctx:int) -> int =
   (exp_bytes <= 0 || (exp_bytes & 7) != 0) ? 52 : (
     let nins = exp_bytes / 8 in
@@ -200,6 +222,7 @@ fn ms_verify_profile(px:int, pa:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:i
     + d0 + p0 + p1 + p2 + p3 + p4 + k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7
   );
 
+/// Writes the multiarch seccomp gate PASS message to stdout.
 effect(mmap) fn ms_write_ok(outb:int) -> int =
   let _0  = ms_sb(outb, 0,  77) in // M
   let _1  = ms_sb(outb, 1,  83) in // S
@@ -218,6 +241,7 @@ effect(mmap) fn ms_write_ok(outb:int) -> int =
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 
 effect(read, fs_ro, write, mmap, exit_group)
+/// Entry point for the multiarch seccomp profile verification gate.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? 10 : (

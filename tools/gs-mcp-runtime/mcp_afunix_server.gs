@@ -11,45 +11,59 @@
 //   >4000 bytes -> ERR:OVER\n
 //   other -> ERR:BAD\n
 
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn m_u8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
+/// Loads an unsigned byte from a buffer at the given offset.
 effect(mmap) fn m_g8(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
+/// Writes a 16-bit integer in little-endian order.
 effect(mmap) fn m_u16(b:int, off:int, v:int) -> int = (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255)) & 0;
 
+/// Writes a 32-bit integer in little-endian order.
 effect(mmap) fn m_u32(b:int, off:int, v:int) -> int =
   (buf_set_byte(b, off, v & 255) + buf_set_byte(b, off + 1, (v >> 8) & 255) +
    buf_set_byte(b, off + 2, (v >> 16) & 255) + buf_set_byte(b, off + 3, (v >> 24) & 255)) & 0;
 
+/// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn m_u64(b:int, off:int, v:int) -> int = (m_u32(b, off, v) + m_u32(b, off + 4, v >> 32)) & 0;
 
+/// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn m_g64(b:int, off:int) -> int =
   m_g8(b, off) | (m_g8(b, off+1) << 8) | (m_g8(b, off+2) << 16) | (m_g8(b, off+3) << 24) |
   (m_g8(b, off+4) << 32) | (m_g8(b, off+5) << 40) | (m_g8(b, off+6) << 48) | (m_g8(b, off+7) << 56);
 
+/// Writes an epoll_event entry into the event buffer.
 effect(mmap) fn m_put_ev(ev:int, events:int, fd:int) -> int = (m_u32(ev, 0, events) + m_u64(ev, 4, fd)) & 0;
 
+/// Reads the file descriptor from an epoll_event entry.
 effect(mmap) fn m_get_ev_fd(ev:int) -> int = m_g8(ev, 4) | (m_g8(ev, 5) << 8) | (m_g8(ev, 6) << 16) | (m_g8(ev, 7) << 24);
 
+/// Formats the /proc/self/cmdline path into the buffer.
 effect(mmap) fn m_write_cmdline_path(b:int) -> int =
   (m_u8(b,0,47)+m_u8(b,1,112)+m_u8(b,2,114)+m_u8(b,3,111)+m_u8(b,4,99)+
    m_u8(b,5,47)+m_u8(b,6,115)+m_u8(b,7,101)+m_u8(b,8,108)+m_u8(b,9,102)+
    m_u8(b,10,47)+m_u8(b,11,99)+m_u8(b,12,109)+m_u8(b,13,100)+m_u8(b,14,108)+
    m_u8(b,15,105)+m_u8(b,16,110)+m_u8(b,17,101)+m_u8(b,18,0)) & 0;
 
+/// Ignores SIGPIPE so disconnected Unix clients do not terminate the server.
 effect(mmap, proc) fn m_ignore_sigpipe(act:int) -> int =
   let a = (m_u64(act, 0, 1) + m_u64(act, 8, 0) + m_u64(act, 16, 0) + m_u64(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
+/// Recursively copies a Unix socket path into sockaddr_un.
 effect(mmap) fn m_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (m_u8(m_g64(ctx, 0), 2 + idx, m_g8(m_g64(ctx, 8), idx)) & 0);
 
+/// Recursively copies bytes between buffers.
 effect(mmap) fn m_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (m_u8(m_g64(ctx, 8), idx, m_g8(m_g64(ctx, 0), m_g64(ctx, 16) + idx)) & 0);
 
+/// Checks whether CLI arguments request self-test mode.
 effect(mmap) fn m_is_selftest(b:int, off:int, len:int) -> int =
   (len == 10 && m_g8(b,off)==45 && m_g8(b,off+1)==45 && m_g8(b,off+2)==115 &&
    m_g8(b,off+3)==101 && m_g8(b,off+4)==108 && m_g8(b,off+5)==102 &&
    m_g8(b,off+6)==116 && m_g8(b,off+7)==101 && m_g8(b,off+8)==115 && m_g8(b,off+9)==116) ? 1 : 0;
 
+/// Classifies an incoming MCP request payload into a reply kind.
 effect(mmap) fn m_classify(buf:int, n:int) -> int =
   n > 4000 ? 6 : (
     n < 3 ? 0 : (
@@ -67,6 +81,7 @@ effect(mmap) fn m_classify(buf:int, n:int) -> int =
     )
   );
 
+/// Formats and sends a JSON-RPC reply over the client socket.
 effect(mmap) fn m_write_reply(rep:int, code:int) -> int =
   code == 1 ? (
     8 + ((m_u8(rep,0,79)+m_u8(rep,1,75)+m_u8(rep,2,58)+m_u8(rep,3,82)+
@@ -91,6 +106,7 @@ effect(mmap) fn m_write_reply(rep:int, code:int) -> int =
           m_u8(rep,4,66)+m_u8(rep,5,65)+m_u8(rep,6,68)+m_u8(rep,7,10)) & 0)
   );
 
+/// Writes the AF_UNIX MCP server self-test PASS line.
 effect(mmap) fn m_write_selftest_ok(b:int) -> int =
   25 + ((m_u8(b,0,77)+m_u8(b,1,67)+m_u8(b,2,80)+m_u8(b,3,95)+m_u8(b,4,65)+
          m_u8(b,5,70)+m_u8(b,6,85)+m_u8(b,7,78)+m_u8(b,8,73)+m_u8(b,9,88)+
@@ -98,6 +114,7 @@ effect(mmap) fn m_write_selftest_ok(b:int) -> int =
          m_u8(b,15,84)+m_u8(b,16,69)+m_u8(b,17,83)+m_u8(b,18,84)+m_u8(b,19,61)+
          m_u8(b,20,80)+m_u8(b,21,65)+m_u8(b,22,83)+m_u8(b,23,83)+m_u8(b,24,10)) & 0);
 
+/// Recursively locates the first NUL byte in a buffer.
 effect(mmap) fn m_find_nul_step(found:int, idx:int, ctx:int) -> int =
   found >= 0 ? found : (
     let pos = m_g64(ctx, 8) + idx in
@@ -105,6 +122,7 @@ effect(mmap) fn m_find_nul_step(found:int, idx:int, ctx:int) -> int =
     pos >= clen ? clen : (m_g8(m_g64(ctx, 0), pos) == 0 ? pos : (0 - 1))
   );
 
+/// Recursively writes remaining bytes to a socket descriptor.
 effect(mmap, write) fn m_write_all_step(acc:int, i:int, wctx:int) -> int =
   let err = m_g64(wctx, 32) in
   let off = m_g64(wctx, 24) in
@@ -117,6 +135,7 @@ effect(mmap, write) fn m_write_all_step(acc:int, i:int, wctx:int) -> int =
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = m_u64(wctx, 32, 1) in acc + (u & 0))
   );
 
+/// Writes a complete byte buffer to a socket descriptor.
 effect(mmap, write) fn m_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let _i = m_u64(wctx, 0, fd) + m_u64(wctx, 8, buf) + m_u64(wctx, 16, total) + m_u64(wctx, 24, 0) + m_u64(wctx, 32, 0) in
@@ -126,6 +145,7 @@ effect(mmap, write) fn m_write_all(wctx:int, fd:int, buf:int, total:int) -> int 
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Reads, classifies, and responds to one AF_UNIX client request.
 effect(mmap, net_tcp, fs_rw, read, write, close) fn m_handle_client(cfd:int, req_buf:int, rep_buf:int) -> int =
   let n = sys_read(cfd, req_buf, 4096) in
   n <= 0 ? (
@@ -139,6 +159,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn m_handle_client(cfd:int, req
     (code == 5 ? 1 : 0) + ((_w + _c) & 0)
   );
 
+/// Sets read and write socket timeouts on an accepted client fd.
 effect(mmap, net_tcp) fn m_set_client_to(cfd:int, tv:int) -> int =
   let u0 = m_u64(tv, 0, 5) in
   let u1 = m_u64(tv, 8, 0) in
@@ -146,6 +167,7 @@ effect(mmap, net_tcp) fn m_set_client_to(cfd:int, tv:int) -> int =
   let s2 = sys_setsockopt(cfd, 1, 21, tv + (s1 & 0), 16) in
   (s1 + s2) & 0;
 
+/// Runs one epoll wait and accept/dispatch iteration.
 effect(mmap, net_tcp, fs_rw, read, write, close) fn m_loop_step(done:int, iter:int, sctx:int) -> int =
   done != 0 ? done : (
     let ep = m_g64(sctx, 0) in
@@ -163,6 +185,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn m_loop_step(done:int, iter:i
     )
   );
 
+/// Runs the loopback AF_UNIX MCP server self-test.
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) fn m_run_selftest(mem:int) -> int =
   let req = mem + 16384 in
   let rep = mem + 21504 in
@@ -193,6 +216,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) 
     sys_exit(0 + (_w & 0))
   );
 
+/// Entry point for the zero-libc MCP AF_UNIX runtime server.
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(32768) in
   mem < 0 ? sys_exit(10) : (
