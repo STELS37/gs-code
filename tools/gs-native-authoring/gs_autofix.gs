@@ -249,9 +249,9 @@ fn O_p_ksrc() -> int = 656;      // "/tools/gs-native-authoring/authoring_kernel
 /// Helper function O_p_kelf handling O p kelf.
 fn O_p_kelf() -> int = 720;      // "/tools/gs-native-authoring/gs_authoring_kernel.elf"
 /// Helper function O_p_acore handling O p acore.
-fn O_p_acore() -> int = 784;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
+fn O_p_acore() -> int = 784;     // "/.gs-cache/cas/gs_native_authoring_core_pure.elf"
 /// Helper function O_p_wcore handling O p wcore.
-fn O_p_wcore() -> int = 880;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf"
+fn O_p_wcore() -> int = 880;     // "/.gs-cache/cas/gs_native_wp_repair_core_pure.elf"
 /// Helper function O_p_bsh handling O p bsh.
 fn O_p_bsh() -> int = 976;       // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh"
 /// Apply autofix transformation for gs autofix 283134 O p comp.
@@ -346,31 +346,25 @@ fn init_strs_e(s:int) -> int =
 
 /// Helper function init_strs_f handling init strs f.
 fn init_strs_f(s:int) -> int =
-  // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf" (79)
-  w22_gs_autofix_283134_ps8(s, O_p_acore(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 56, 116, 105, 118, 101, 95, 97, 117, 116) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 64, 104, 111, 114, 105, 110, 103, 95, 99) +
-  w22_gs_autofix_283134_ps8(s, O_p_acore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
+  // "/.gs-cache/cas/gs_native_authoring_core_pure.elf" (48)
+  w22_gs_autofix_283134_ps8(s, O_p_acore(), 47, 46, 103, 115, 45, 99, 97, 99) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 8, 104, 101, 47, 99, 97, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 16, 115, 95, 110, 97, 116, 105, 118, 101) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 24, 95, 97, 117, 116, 104, 111, 114, 105) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 32, 110, 103, 95, 99, 111, 114, 101, 95) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 40, 112, 117, 114, 101, 46, 101, 108, 102) +
+  w22_gs_autofix_283134_ps8(s, O_p_acore() + 48, 0, 0, 0, 0, 0, 0, 0, 0);
 
 /// Helper function init_strs_g handling init strs g.
 fn init_strs_g(s:int) -> int =
-  // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf" (79)
-  w22_gs_autofix_283134_ps8(s, O_p_wcore(), 47, 115, 101, 108, 102, 104, 111, 115) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 8, 116, 45, 112, 117, 114, 101, 45, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 16, 115, 47, 103, 97, 116, 101, 115, 47) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 24, 110, 97, 116, 105, 118, 101, 45, 97) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 32, 117, 116, 104, 111, 114, 105, 110, 103) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 40, 45, 107, 101, 114, 110, 101, 108, 45) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 48, 118, 50, 47, 103, 115, 95, 110, 97) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 56, 116, 105, 118, 101, 95, 119, 112, 95) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 64, 114, 101, 112, 97, 105, 114, 95, 99) +
-  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 72, 111, 114, 101, 46, 101, 108, 102, 0);
+  // "/.gs-cache/cas/gs_native_wp_repair_core_pure.elf" (48)
+  w22_gs_autofix_283134_ps8(s, O_p_wcore(), 47, 46, 103, 115, 45, 99, 97, 99) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 8, 104, 101, 47, 99, 97, 115, 47, 103) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 16, 115, 95, 110, 97, 116, 105, 118, 101) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 24, 95, 119, 112, 95, 114, 101, 112, 97) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 32, 105, 114, 95, 99, 111, 114, 101, 95) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 40, 112, 117, 114, 101, 46, 101, 108, 102) +
+  w22_gs_autofix_283134_ps8(s, O_p_wcore() + 48, 0, 0, 0, 0, 0, 0, 0, 0);
 
 /// Helper function init_strs_h handling init strs h.
 fn init_strs_h(s:int) -> int =

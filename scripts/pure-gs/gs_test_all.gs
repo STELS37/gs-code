@@ -82,14 +82,14 @@ effect(mmap) fn wr_h_2_2(b:int) -> int = buf_set_byte(b, 4138, 61);
 effect(mmap) fn wr_h_3_0(b:int) -> int = bslice_put_u32_le(b, 5120, 1953460066) + bslice_put_u32_le(b, 5124, 1634890867) + bslice_put_u32_le(b, 5128, 1936142192) + bslice_put_u32_le(b, 5132, 1701147437) + bslice_put_u32_le(b, 5136, 947400292) + bslice_put_u32_le(b, 5140, 875978550);
 /// Write test-case 3 literal chunk 1 into buffer.
 effect(mmap) fn wr_h_3_1(b:int) -> int = bslice_put_u32_le(b, 5144, 1718379822) + buf_set_byte(b, 5148, 0);
-/// Write test-case 4 literal chunk 0 into buffer.
-effect(mmap) fn wr_h_4_0(b:int) -> int = bslice_put_u32_le(b, 5200, 1831823715) + bslice_put_u32_le(b, 5204, 1633971809) + bslice_put_u32_le(b, 5208, 2037542772) + bslice_put_u32_le(b, 5212, 1701339949) + bslice_put_u32_le(b, 5216, 779316067) + bslice_put_u32_le(b, 5220, 1852797802);
+/// Write test-case 4 literal chunk 0 into buffer ("ci/checks.tsv").
+effect(mmap) fn wr_h_4_0(b:int) -> int = bslice_put_u32_le(b, 5200, 1664051555) + bslice_put_u32_le(b, 5204, 1801676136) + bslice_put_u32_le(b, 5208, 1936993907) + buf_set_byte(b, 5212, 118) + buf_set_byte(b, 5213, 0);
 /// Write test-case 4 literal chunk 1 into buffer.
-effect(mmap) fn wr_h_4_1(b:int) -> int = buf_set_byte(b, 5224, 0);
-/// Write test-case 5 literal chunk 0 into buffer.
-effect(mmap) fn wr_h_5_0(b:int) -> int = bslice_put_u32_le(b, 5280, 1819244133) + bslice_put_u32_le(b, 5284, 1869182069) + bslice_put_u32_le(b, 5288, 1768107886) + bslice_put_u32_le(b, 5292, 1851878701) + bslice_put_u32_le(b, 5296, 1869898084) + bslice_put_u32_le(b, 5300, 1663924594);
+effect(mmap) fn wr_h_4_1(b:int) -> int = b * 0;
+/// Write test-case 5 literal chunk 0 into buffer ("ci/direct-build.tsv").
+effect(mmap) fn wr_h_5_0(b:int) -> int = bslice_put_u32_le(b, 5280, 1680828771) + bslice_put_u32_le(b, 5284, 1667592809) + bslice_put_u32_le(b, 5288, 1969368436) + bslice_put_u32_le(b, 5292, 778333289) + bslice_put_u32_le(b, 5296, 7762804);
 /// Write test-case 5 literal chunk 1 into buffer.
-effect(mmap) fn wr_h_5_1(b:int) -> int = buf_set_u64(b, 5304, 7651166545206408289) + buf_set_u64(b, 5308, 31084788931520367);
+effect(mmap) fn wr_h_5_1(b:int) -> int = b * 0;
 /// Write test-case 6 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_6_0(b:int) -> int = bslice_put_u32_le(b, 4096, 1415533383) + bslice_put_u32_le(b, 4100, 1599361861) + bslice_put_u32_le(b, 4104, 1598835777) + bslice_put_u32_le(b, 4108, 1179403603) + bslice_put_u32_le(b, 4112, 1414743380) + bslice_put_u32_le(b, 4116, 1396789309);
 /// Write test-case 6 literal chunk 1 into buffer.
@@ -280,8 +280,13 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
       sys_exit(0 + _w * 0)
     ) : (
       let _m = wr_h_7_0(b) + wr_h_7_1(b) in
-      let _w = sys_write(2, b + 4096 + _m * 0, 41) in
-      sys_exit(1 + _w * 0)
+      let _w0 = sys_write(2, b + 4096 + _m * 0, 40) in
+      let _sp = buf_set_byte(b, 4140, 32) + buf_set_byte(b, 4141, 10) in
+      let _w1 = ok1 == 0 ? (sys_write(2, b + 4140 + _sp * 0, 1) + sys_write(2, b + 5120, bslice_cstr_len(b + 5120, 64))) : 0 in
+      let _w2 = ok2 == 0 ? (sys_write(2, b + 4140 + _sp * 0, 1) + sys_write(2, b + 5200, bslice_cstr_len(b + 5200, 64))) : 0 in
+      let _w3 = ok3 == 0 ? (sys_write(2, b + 4140 + _sp * 0, 1) + sys_write(2, b + 5280, bslice_cstr_len(b + 5280, 64))) : 0 in
+      let _wn = sys_write(2, b + 4141 + _sp * 0, 1) in
+      sys_exit(1 + (_w0 + _w1 + _w2 + _w3 + _wn) * 0)
     )
   ) :
 
