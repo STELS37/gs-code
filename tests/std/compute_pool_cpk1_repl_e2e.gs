@@ -8,17 +8,14 @@
 //   - Follower promotes to Leader (epoch 1 -> 2, min_gen=2), executes post-failover writes seq 5..6 -> TREE_HEAD=r6
 //   - Fail-closed TCP rejects: revoked epoch 1 key (401), stale gen 1 (409), forged MAC (401), tampered CPK1 (422)
 import "std/arena.gs"
+import "std/compute_pool_cpk1_wire.gs"
 
 
 
 effect(mmap)
-
-effect(mmap)
-fn cr_epoch_key(epoch:int, gen:int) -> int =
-  cw_fnv_u32(cw_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
 
 fn cr_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int =
-  let h0 = cw_fnv_u32(2166136261, cr_epoch_key(epoch, gen)) in
+  let h0 = cw_fnv_u32(2166136261, cw_epoch_key(epoch, gen)) in
   let h1 = cw_fnv_u32(h0, prev_r) in
   let h2 = cw_fnv_u32(h1, task_h) in
   let h3 = cw_fnv_u32(h2, wid) in
@@ -60,20 +57,11 @@ fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 effect(mmap)
-fn cr_copy_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 16) in
-  i >= len ? acc :
-  let dst = k_get_u64_le(ctx, 0) in
-  let src = k_get_u64_le(ctx, 8) in
-  let _w = ksb(dst, i, kb(src, i)) in
-  (acc + 1) + (_w & 0);
-
-effect(mmap)
 fn cr_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, dst) in
   let _1 = k_put_u64_le(ctx, 8, src) in
   let _2 = k_put_u32_le(ctx, 16, len) in
-  iterate(cr_copy_step, 160, 0, ctx) + ((_0 + _1 + _2) & 0);
+  iterate(cw_copy_step, 160, 0, ctx) + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
 fn cr_tail_step(count:int, i:int, rctx:int) -> int =

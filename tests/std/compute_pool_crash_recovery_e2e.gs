@@ -26,12 +26,6 @@ fn cpr_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease
 
 
 effect(mmap)
-fn cpr_idem_seen(tbl:int, lid:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, tbl) in
-  let _1 = k_put_u32_le(ctx, 8, lid) in
-  iterate(cw_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);
-
-effect(mmap)
 fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   let gen = k_get_u32_le(vctx, 0) in
   let min_gen = k_get_u32_le(vctx, 4) in
@@ -44,7 +38,7 @@ fn cpr_verify_ctx(vctx:int, idem_tbl:int, ictx:int) -> int =
   let lid = k_get_u32_le(vctx, 32) in
   let got_m = k_get_u32_le(vctx, 36) in
   gen < min_gen ? 409 :
-  cpr_idem_seen(idem_tbl, lid, ictx) != 0 ? 409 :
+  cw_idem_seen(idem_tbl, lid, ictx) != 0 ? 409 :
   exp_p != cur_r ? 409 :
   exp_d != got_d ? 422 :
   cpr_sign_receipt(gen, exp_p, task_h, wid, got_d, lid) != got_m ? 401 : 0;

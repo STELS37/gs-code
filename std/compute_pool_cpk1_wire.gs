@@ -60,19 +60,6 @@ fn cw_merkle_next(prev_r:int, mac:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
 effect(mmap, write)
-/// [compute pool cpk1 wire] cw write step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_write_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  (acc < 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_write(fd, buf + off, total - off) in
-  n <= 0 ? (0 - 1) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
-
-effect(mmap, write)
 /// [compute pool cpk1 wire] cw write all. Params: (fd, buf, len, ctx). Returns: int (negative/non-zero signals contract error).
 fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
@@ -80,23 +67,7 @@ fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(cw_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-/// [compute pool cpk1 wire] cw read step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_read_step(acc:int, i:int, ctx:int) -> int =
-  let total = k_get_u32_le(ctx, 16) in
-  let off = k_get_u32_le(ctx, 4) in
-  let eof = k_get_u32_le(ctx, 20) in
-  (eof != 0 || off >= total) ? acc :
-  let fd = k_get_u32_le(ctx, 0) in
-  let buf = k_get_u64_le(ctx, 8) in
-  let n = sys_read(fd, buf + off, total - off) in
-  n <= 0 ?
-    let _ef = k_put_u32_le(ctx, 20, 1) in
-    acc + (_ef & 0) :
-  let _no = k_put_u32_le(ctx, 4, off + n) in
-  (acc + n) + (_no & 0);
+  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap, read)
 /// [compute pool cpk1 wire] cw read exact. Params: (fd, buf, len, ctx). Returns: int (negative/non-zero signals contract error).
@@ -106,7 +77,7 @@ fn cw_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _2 = k_put_u64_le(ctx, 8, buf) in
   let _3 = k_put_u32_le(ctx, 16, len) in
   let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(cw_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
+  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
 /// [compute pool cpk1 wire] cw wal append. Params: (wal, off, seq, prev_r, task_h, wid, epoch, gen, lid, fctx). Returns: int (negative/non-zero signals contract error).
@@ -1006,3 +977,28 @@ fn cw_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _4 = k_put_u32_le(ctx, 20, 0) in
   let n = iterate(cw_read_exact_step, 16, 0, ctx) in
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+/// [compute pool cpk1 wire] Copy len bytes from src to dst via ctx (+0=dst, +8=src, +16=len).
+effect(mmap)
+fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
+  let len = k_get_u32_le(ctx, 16) in
+  i >= len ? acc :
+  let dst = k_get_u64_le(ctx, 0) in
+  let src = k_get_u64_le(ctx, 8) in
+  let _w = ksb(dst, i, kb(src, i)) in
+  (acc + 1) + (_w & 0);
+
+/// [compute pool cpk1 wire] Compute FNV-1a u32 hash over [ptr+off, ptr+off+len) using ctx.
+effect(mmap)
+fn cw_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u64_le(ctx, 0, ptr) in
+  let _1 = k_put_u32_le(ctx, 8, off) in
+  let h = len > 0 ? iterate(cw_fnv_ctx_step, len, 2166136261, ctx) : 2166136261 in
+  h + ((_0 + _1) & 0);
+
+/// [compute pool cpk1 wire] Return non-zero if lid is present in 8-slot idempotency table.
+effect(mmap)
+fn cw_idem_seen(tbl:int, lid:int, ctx:int) -> int =
+  let _0 = k_put_u64_le(ctx, 0, tbl) in
+  let _1 = k_put_u32_le(ctx, 8, lid) in
+  iterate(cw_idem_seen_step, 8, 0, ctx) + ((_0 + _1) & 0);

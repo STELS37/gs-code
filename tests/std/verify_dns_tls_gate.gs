@@ -63,12 +63,12 @@ effect(mem) fn chk_tls() -> int =
            (w31_verify_dns_0_std_tls_seq_next(41) == 42 ? 1 : 0) +
            (w31_verify_dns_0_std_tls_seq_can_advance(w31_verify_dns_0_std_tls_rec_max_seq()) == 0 ? 1 : 0) +
            (w31_verify_dns_0_std_tls_seq_next(w31_verify_dns_0_std_tls_rec_max_seq()) == (0 - 1) ? 1 : 0) in
-  let c3 = (w31_verify_dns_0_std_tls_alert_class(1, 0) == 0 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_alert_class(2, 20) == 2 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_alert_class(2, 22) == 3 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_alert_class(2, 45) == 4 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_alert_class(2, 40) == 5 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_alert_class(2, 50) == 6 ? 1 : 0) in
+  let c3 = (std_tls_alert_class(1, 0) == 0 ? 1 : 0) +
+           (std_tls_alert_class(2, 20) == 2 ? 1 : 0) +
+           (std_tls_alert_class(2, 22) == 3 ? 1 : 0) +
+           (std_tls_alert_class(2, 45) == 4 ? 1 : 0) +
+           (std_tls_alert_class(2, 40) == 5 ? 1 : 0) +
+           (std_tls_alert_class(2, 50) == 6 ? 1 : 0) in
   let c4 = (w31_verify_dns_0_std_tls_frame_check(23, 771, 64, 69, 3, 10) == 0 ? 1 : 0) +
            (w31_verify_dns_0_std_tls_frame_check(23, 771, 16641, 16646, 3, 10) != 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
@@ -771,23 +771,17 @@ fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
 
 
 // Inlined pure-leaf helpers from std/net_tls.gs (decoupled from transitive ints_* bloat)
-/// Return true if TLS record content type `ct` is valid (20..23).
-fn w31_verify_dns_0_tls13rf_valid_type(ct: int) -> bool =
-  ct == 20 || ct == 21 || ct == 22 || ct == 23;
 /// Validate a TLS 1.3 record header content type, legacy version, and encrypted length.
 fn w31_verify_dns_0_tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
-  !w31_verify_dns_0_tls13rf_valid_type(ct) ? gs_hdr_err1() :
+  !tls13rf_valid_type(ct) ? gs_hdr_err1() :
   (legacy_ver != 771 ? gs_hdr_err2() :
   (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
   (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
 /// Return the maximum 48-bit TLS record sequence number (`2^48 - 1`).
 fn w31_verify_dns_0_std_tls_rec_max_seq() -> int = 281474976710655;
-/// Return 1 if TLS epoch index is in `0..3`, else 0.
-fn w31_verify_dns_0_std_tls_epoch_valid(epoch:int) -> int =
-  (epoch >= 0 && epoch <= 3) ? 1 : 0;
 /// Return 1 if transitioning TLS epoch from `from_ep` to `to_ep` is valid.
 fn w31_verify_dns_0_std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
-  (w31_verify_dns_0_std_tls_epoch_valid(from_ep) == 0 || w31_verify_dns_0_std_tls_epoch_valid(to_ep) == 0) ? 0 :
+  (std_tls_epoch_valid(from_ep) == 0 || std_tls_epoch_valid(to_ep) == 0) ? 0 :
   from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
   from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
   from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
@@ -797,19 +791,9 @@ fn w31_verify_dns_0_std_tls_seq_can_advance(seq:int) -> int =
 /// Return `seq + 1` if advancing is valid, otherwise -1.
 fn w31_verify_dns_0_std_tls_seq_next(seq:int) -> int =
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 1 ? (seq + 1) : (0 - 1);
-/// Classify a TLS alert `(level, desc)` into close-notify, warning, fatal, or invalid.
-fn w31_verify_dns_0_std_tls_alert_class(level:int, desc:int) -> int =
-  desc == 0 ? 0 :
-  (level != 1 && level != 2) ? (0 - 1) :
-  desc == 20 ? 2 :
-  desc == 22 ? 3 :
-  (desc == 42 || desc == 45) ? 4 :
-  (desc == 40 || desc == 70 || desc == 109 || desc == 120) ? 5 :
-  (desc == 10 || desc == 47 || desc == 50) ? 6 :
-  level == 1 ? 1 : (0 - 1);
 /// Validate TLS record header framing, epoch, and sequence bounds.
 fn w31_verify_dns_0_std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
-  w31_verify_dns_0_std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
+  std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
   let r1 = w31_verify_dns_0_tls13rf_validate_record(ctype, legacy_ver, rec_len) in
   r1 != gs_hdr_ok() ? r1 :

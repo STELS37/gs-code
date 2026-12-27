@@ -14,13 +14,6 @@ fn cwd_magic_lo() -> int = 1381192519; // "GSSR" LE u32
 fn cwd_magic_hi() -> int = 825241648;  // "0001" LE u32
 
 effect(mmap)
-fn cwd_fnv(ptr:int, off:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, ptr) in
-  let _1 = k_put_u32_le(ctx, 8, off) in
-  let h = len > 0 ? iterate(cw_fnv_ctx_step, len, 2166136261, ctx) : 2166136261 in
-  h + ((_0 + _1) & 0);
-
-effect(mmap)
 fn cwd_bytes_eq_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   let a = k_get_u64_le(ctx, 0) in
@@ -44,7 +37,7 @@ fn cwd_encode_req(buf:int, lane:int, kind:int, dl:int, now:int, tat:int, burst:i
   let _5 = k_put_u32_le(buf, 20, now) in
   let _6 = k_put_u32_le(buf, 24, tat) in
   let _7 = k_put_u32_le(buf, 28, burst) in
-  let h = cwd_fnv(buf, 8, 24, ctx) in
+  let h = cw_fnv_range(buf, 8, 24, ctx) in
   let _8 = k_put_u32_le(buf, 32, h) in
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
@@ -53,7 +46,7 @@ fn cwd_wal_append(wal_buf:int, wal_off:int, seq:int, task_hash:int, kind:int, ct
   let rec = wal_buf + wal_off in
   let _p0 = k_put_u32_le(rec, 28, task_hash) in
   let _p1 = k_put_u32_le(rec, 32, kind) in
-  let crc = cwd_fnv(rec, 28, 8, ctx) in
+  let crc = cw_fnv_range(rec, 28, 8, ctx) in
   let _h0 = k_put_u32_le(rec, 0, kvc_magic()) in
   let _h1 = k_put_u32_le(rec, 4, 1) in
   let _h2 = k_put_u32_le(rec, 8, 2) in
@@ -75,7 +68,7 @@ fn cwd_wal_verify_one(wal_buf:int, off:int, file_sz:int, prev_seq:int, ctx:int) 
   let klen = k_get_u32_le(rec, 16) in
   let vlen = k_get_u32_le(rec, 20) in
   let stored_crc = k_get_u32_le(rec, 24) in
-  let actual_crc = (klen == 4 && vlen == 4) ? cwd_fnv(rec, 28, 8, ctx) : 0 in
+  let actual_crc = (klen == 4 && vlen == 4) ? cw_fnv_range(rec, 28, 8, ctx) : 0 in
   std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4, stored_crc, actual_crc, prev_seq, seq);
 
 effect(mmap)
@@ -130,7 +123,7 @@ fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) ->
   let tat = k_get_u32_le(rcv, 24) in
   let burst = k_get_u32_le(rcv, 28) in
   let sh = k_get_u32_le(rcv, 32) in
-  let ah = cwd_fnv(rcv, 8, 24, fctx) in
+  let ah = cw_fnv_range(rcv, 8, 24, fctx) in
   let allow_at = tat - burst in
   let retry = now < allow_at ? (allow_at - now) : 0 in
   let status = rn != 36 ? 1 :

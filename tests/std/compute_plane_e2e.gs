@@ -44,14 +44,6 @@ fn cp_gcra_admit(lane:int, tat:int, now_ns:int, emission_interval:int, burst_off
      now_ns < (tat - burst_offset) ? 1 : 0) :
   3;
 
-// ctx: +0=ptr(u64), +8=off(u32)
-effect(mmap)
-fn cp_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, ptr) in
-  let _1 = k_put_u32_le(ctx, 8, off) in
-  let h = len > 0 ? iterate(cw_fnv_ctx_step, len, 2166136261, ctx) : 2166136261 in
-  h + ((_0 + _1) & 0);
-
 effect(mmap)
 fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, req_ptr) in
@@ -103,7 +95,7 @@ fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
   let _9 = k_put_u32_le(buf, 24, data_len) in
   let _ci = k_memcpy(buf, 28, id_ptr, 0, id_len) in
   let _cd = k_memcpy(buf, 28 + id_len, data_ptr, 0, data_len) in
-  let crc = cp_fnv_range(buf, 0, body_len, ctx) in
+  let crc = cw_fnv_range(buf, 0, body_len, ctx) in
   let _t = k_put_u32_le(buf, body_len, crc) in
   total + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _ci + _cd + _t) & 0);
 
@@ -124,7 +116,7 @@ fn cp_verify_delta(buf:int, buf_len:int, ctx:int) -> int =
    28 + id_len + data_len + 4 != buf_len) ? 22 :
   let body_len = buf_len - 4 in
   let stored = k_get_u32_le(buf, body_len) in
-  let actual = cp_fnv_range(buf, 0, body_len, ctx) in
+  let actual = cw_fnv_range(buf, 0, body_len, ctx) in
   stored != actual ? 23 : 0;
 
 effect(mmap)

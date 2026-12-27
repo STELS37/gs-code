@@ -65,10 +65,6 @@ import "std/binary.gs"
 /// [schema engine] se ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn se_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
-/// [schema engine] se wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn se_wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
 /// [schema engine] rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 
 /// [schema engine] rd64. Params: (p, off). Returns: int (negative/non-zero signals contract error).
@@ -153,7 +149,7 @@ fn se_json_push(st:int, kind:int) -> int =
   let top = gs_get(st, 16) in
   let maxd = fmt_max_depth(2) in
   (top >= maxd) ? set_err(st, 104) :
-  let s1 = se_wr_b(st, 512 + top, kind) in
+  let s1 = wr_b(st, 512 + top, kind) in
   let s2 = gs_set(s1, 16, top + 1) in
   bump_max_depth(s2, top + 1);
 
@@ -167,10 +163,6 @@ fn se_json_pop(st:int, expect_kind:int) -> int =
   let top = gs_get(st, 16) in
   (top <= 0 || se_ub(st, 512 + top - 1) != expect_kind) ? set_err(st, 105) :
   gs_set(st, 16, top - 1);
-
-/// [schema engine] json valid esc. Params: (c). Returns: int (negative/non-zero signals contract error).
-fn json_valid_esc(c:int) -> int =
-  (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116 || c == 117) ? 1 : 0;
 
 /// [schema engine] json finish prim. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn se_json_finish_prim(st:int) -> int =
@@ -195,7 +187,7 @@ fn se_json_step(acc:int, i:int, st:int) -> int =
     ) :
     let esc = gs_get(st, 11) in
     (esc == 1) ? (
-      (json_valid_esc(c) == 0) ? (let u = set_err(st, 105) in acc + (u & 0)) :
+      (std_json_is_valid_escape(c) == 0) ? (let u = set_err(st, 105) in acc + (u & 0)) :
       let s1 = gs_set(st, 11, 0) in
       let s2 = (c == 117) ? gs_set(s1, 29, 4) : s1 in
       acc + (s2 & 0)
@@ -487,7 +479,7 @@ fn se_validate_buffer(st:int, fmt:int, nlen:int) -> int =
 /// [schema engine] out ch. Params: (st, ch). Returns: int (negative/non-zero signals contract error).
 fn se_out_ch(st:int, ch:int) -> int =
   let p = gs_get(st, 25) in
-  let s1 = se_wr_b(st, 1024 + p, ch) in
+  let s1 = wr_b(st, 1024 + p, ch) in
   gs_set(s1, 25, p + 1);
 
 /// [schema engine] fmt dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
@@ -495,7 +487,7 @@ fn se_fmt_dig_step(acc:int, i:int, st:int) -> int =
   let v = gs_get(st, 23) in
   v == 0 ? acc :
   let d = v % 10 in
-  let s1 = se_wr_b(st, 2048 + (acc & 31), 48 + d) in
+  let s1 = wr_b(st, 2048 + (acc & 31), 48 + d) in
   let s2 = gs_set(s1, 23, v / 10) in
   (acc + 1) + (s2 & 0);
 
@@ -552,7 +544,7 @@ effect(mmap, fs_rw) fn emit_result(st:int, code:int, fmt:int, nlen:int) -> int =
 // Built-in Pure-GS Self-Test Suite (20 vectors, 0 Python)
 // ============================================================
 /// [schema engine] put b. Params: (st, off, c). Returns: int (negative/non-zero signals contract error).
-fn put_b(st:int, off:int, c:int) -> int = se_wr_b(st, 4096 + off, c);
+fn put_b(st:int, off:int, c:int) -> int = wr_b(st, 4096 + off, c);
 
 /// [schema engine] check vec. Params: (st, fmt, nlen, want). Returns: int (negative/non-zero signals contract error).
 fn check_vec(st:int, fmt:int, nlen:int, want:int) -> int =
