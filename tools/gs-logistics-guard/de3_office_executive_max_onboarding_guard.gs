@@ -8,18 +8,23 @@
 //   <state_dir> -> explicit state directory containing resource_registry.sqlite3 (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn emo_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn emo_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn emo_is_selftest(p:int) -> int =
   (emo_ub(p, 0) == 45 && emo_ub(p, 1) == 45 && emo_ub(p, 2) == 115 &&
    emo_ub(p, 3) == 101 && emo_ub(p, 4) == 108 && emo_ub(p, 5) == 102 &&
    emo_ub(p, 6) == 116 && emo_ub(p, 7) == 101 && emo_ub(p, 8) == 115 &&
    emo_ub(p, 9) == 116 && emo_ub(p, 10) == 0) ? 1 : 0;
 
+/// Checks whether buffer starts with the SQLite 3 format header magic.
 effect(mmap) fn emo_is_sqlite3(b:int, n:int) -> int =
   (n >= 16 && emo_ub(b, 0) == 83 && emo_ub(b, 1) == 81 && emo_ub(b, 2) == 76 && emo_ub(b, 3) == 105 && emo_ub(b, 4) == 116 && emo_ub(b, 5) == 101 && emo_ub(b, 6) == 32 && emo_ub(b, 7) == 102 && emo_ub(b, 8) == 111 && emo_ub(b, 9) == 114 && emo_ub(b, 10) == 109 && emo_ub(b, 11) == 97 && emo_ub(b, 12) == 116 && emo_ub(b, 13) == 32 && emo_ub(b, 14) == 51 && emo_ub(b, 15) == 0) ? 1 : 0;
 
+/// Validates executive onboarding SQLite database under root fd rfd.
 effect(openat, read, close, mmap) fn emo_check_db_fd(rfd:int, buf:int) -> int =
   let fd = sys_openat(rfd, "resource_registry.sqlite3\0", 131072, 0) in
   fd < 0 ? 1 : (
@@ -28,6 +33,7 @@ effect(openat, read, close, mmap) fn emo_check_db_fd(rfd:int, buf:int) -> int =
     (n < 16 ? 1 : (emo_is_sqlite3(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
+/// Validates optional executive onboarding artifact slot 0.
 effect(openat, read, close) fn emo_check_opt0(buf:int) -> int =
   let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Executive Manager/src\0", 196608, 0) in
   dfd < 0 ? 1 : (
@@ -40,6 +46,7 @@ effect(openat, read, close) fn emo_check_opt0(buf:int) -> int =
     )
   );
 
+/// Validates executive max onboarding root directory and DB invariants.
 effect(openat, read, close, mmap, write, exit_group) fn emo_check_root(rfd:int, check_opt:int, buf:int) -> int =
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_executive_max_onboarding_guard\",\"salt\":137222,\"state\":\"IO_ERR\"}\n", 96) in
@@ -57,6 +64,7 @@ effect(openat, read, close, mmap, write, exit_group) fn emo_check_root(rfd:int, 
     )
   );
 
+/// Runs built-in self-tests for executive onboarding guard checks.
 effect(mmap, write, exit_group) fn emo_selftest(buf:int) -> int =
   let _m0 = emo_sb(buf, 0, 83) in
   let _m1 = emo_sb(buf, 1, 81) in
@@ -85,6 +93,7 @@ effect(mmap, write, exit_group) fn emo_selftest(buf:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
+/// CLI entry point dispatching executive onboarding guard or self-tests.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :

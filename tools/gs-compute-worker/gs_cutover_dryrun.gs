@@ -13,6 +13,7 @@
 //   5 = SK_REJECT_NO_FALLBACK (mid-failover with no full-MTU physical fallback)
 //   6 = SK_GRACE_ROTATE_OK (safe mid-failover/normal 1-epoch trust-key rotation)
 
+/// Evaluates one state transition of the cutover preflight/gate workflow.
 fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
                 fault_injected: int, dropped_frames: int, active_node: int) -> int =
   (stage < 0 || stage > 5 || pf_ok < 0 || pf_ok > 1 || gate_ok < 0 || gate_ok > 1 ||
@@ -26,6 +27,7 @@ fn cutover_step(stage: int, pf_ok: int, gate_ok: int,
        ((pf_ok != 1 || gate_ok != 1) ? 3 :
         (stage == 4 ? 4 : 2)))));
 
+/// Evaluates quorum fault tolerance under node loss and MTU constraints.
 fn quorum_fault_step(alive_nodes: int, epoch_ok: int, narrow_mtu_only: int,
                      lease_valid: int, rejoin_sync_ok: int, dropped_frames: int) -> int =
   (alive_nodes < 0 || alive_nodes > 3 || epoch_ok < 0 || epoch_ok > 1 ||
@@ -38,6 +40,7 @@ fn quorum_fault_step(alive_nodes: int, epoch_ok: int, narrow_mtu_only: int,
       (alive_nodes == 2 ? 2 :
        (rejoin_sync_ok == 1 ? 0 : 7))))));
 
+/// Validates phase3 oneshot overlay MTU thresholds across cluster nodes.
 fn p3_oneshot_accept(de3_ov_mtu: int, de2_ov_mtu: int, ru_ov_mtu: int,
                      primary_mtu: int, clock_skew_s: int, pin_ok: int) -> int =
   (de3_ov_mtu < 0 || de2_ov_mtu < 0 || ru_ov_mtu < 0 || primary_mtu < 0 ||
@@ -59,6 +62,7 @@ fn p3_oneshot_accept(de3_ov_mtu: int, de2_ov_mtu: int, ru_ov_mtu: int,
        quorum_fault_step(3, 1, 0, 1, 1, 1) == 6 &&
        quorum_fault_step(3, 1, 0, 1, 0, 0) == 7) ? 0 : 5))));
 
+/// Checks post-cutover loss, path MTU, and clock skew watch thresholds.
 fn post_switch_watch(loss_bp: int, min_path_mtu: int, clock_skew_s: int,
                      flap_count: int, p99_ms: int, dropped_frames: int) -> int =
   (loss_bp < 0 || loss_bp > 10000 || min_path_mtu < 0 || clock_skew_s < 0 ||
@@ -69,6 +73,7 @@ fn post_switch_watch(loss_bp: int, min_path_mtu: int, clock_skew_s: int,
      (flap_count >= 3 ? 5 :
       (p99_ms > 250 ? 6 : 0)))));
 
+/// Computes hysteresis flap-dampening state from bad and clean windows.
 fn flap_dampen_step(tripped_prev: int, bad_windows: int, clean_windows: int,
                     severe_now: int, cooldown_rem: int, flap_score: int) -> int =
   (tripped_prev < 0 || tripped_prev > 1 || bad_windows < 0 || clean_windows < 0 ||
@@ -78,6 +83,7 @@ fn flap_dampen_step(tripped_prev: int, bad_windows: int, clean_windows: int,
     ((severe_now == 1 || bad_windows > 0 || cooldown_rem > 0 ||
       clean_windows < 3 || flap_score >= 2) ? 3 : 4));
 
+/// Evaluates multi-node soak health given impaired nodes and MTU flags.
 fn multi_node_soak_step(impaired_nodes: int, overlay_mtu_ok: int, primary_mtu_ok: int,
                         asym_partition: int, cooldown_rem: int, clean_windows: int) -> int =
   (impaired_nodes < 0 || impaired_nodes > 3 || overlay_mtu_ok < 0 || overlay_mtu_ok > 1 ||
@@ -90,6 +96,7 @@ fn multi_node_soak_step(impaired_nodes: int, overlay_mtu_ok: int, primary_mtu_ok
       ((cooldown_rem > 0 || clean_windows < 3) ? 6 :
        (overlay_mtu_ok == 0 ? 2 : 0)))));
 
+/// Checks clock skew and remaining lease bounds for key rotation safety.
 fn skew_keyrot_step(skew_ab_s: int, skew_ac_s: int, lease_rem_s: int,
                     key_epoch_delta: int, in_failover: int, primary_mtu_ok: int) -> int =
   (skew_ab_s < 0 || skew_ac_s < 0 || lease_rem_s < 0 || key_epoch_delta < 0 ||
@@ -100,6 +107,7 @@ fn skew_keyrot_step(skew_ab_s: int, skew_ac_s: int, lease_rem_s: int,
      ((in_failover == 1 && primary_mtu_ok == 0) ? 5 :
       (key_epoch_delta == 1 ? 6 : 0)))));
 
+/// Runs built-in self-tests for cutover dryrun state machine checks.
 fn cutover_selftest() -> int =
   (cutover_step(0, 1, 1, 0, 0, 0) == 2 &&
    cutover_step(4, 1, 1, 0, 0, 2) == 4 &&
@@ -126,4 +134,5 @@ fn cutover_selftest() -> int =
    skew_keyrot_step(-1, 0, 5, 0, 0, 1) == 1 &&
    skew_keyrot_step(0, 0, 5, 0, 2, 1) == 1) ? 0 : 1;
 
+/// CLI entry point executing cutover dryrun self-tests.
 fn main() -> int = cutover_selftest();
