@@ -1324,9 +1324,22 @@ fn me_emit_bytes(dst:int, off:int, a:int, b:int, c:int, d:int, e:int, f:int, g:i
   let w7 = n > 7 ? buf_set_byte(dst, off + 7, h) : 0 in
   off + n + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
+effect(mmap)
+/// Checks whether argv pointer equals "--deterministic".
+fn me_is_det(p:int) -> int =
+  p == 0 ? 0 :
+  ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
+   (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 101 &&
+   (buf_byte(p, 4) & 255) == 116 && (buf_byte(p, 5) & 255) == 101 &&
+   (buf_byte(p, 6) & 255) == 114 && (buf_byte(p, 7) & 255) == 109 &&
+   (buf_byte(p, 8) & 255) == 105 && (buf_byte(p, 9) & 255) == 110 &&
+   (buf_byte(p, 10) & 255) == 105 && (buf_byte(p, 11) & 255) == 115 &&
+   (buf_byte(p, 12) & 255) == 116 && (buf_byte(p, 13) & 255) == 105 &&
+   (buf_byte(p, 14) & 255) == 99 && (buf_byte(p, 15) & 255) == 0) ? 1 : 0;
+
 effect(mmap, write)
 /// Implements me emit ok.
-fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -> int =
+fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int, det:int) -> int =
   let buf = mem + 5120 in
   let fc = mem + 4928 in
   let o0 = me_emit_bytes(buf, 0, 71, 83, 68, 95, 77, 67, 80, 95, 8) in // "GSD_MCP_"
@@ -1338,14 +1351,16 @@ fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -
   let o3d = me_emit_bytes(buf, o3c, 109, 61, 51, 32, 116, 101, 114, 109, 8) in // "m=3 term"
   let o3e = me_emit_bytes(buf, o3d, 61, 50, 32, 107, 101, 112, 61, 50, 8) in // "=2 kep=2"
   let o3f = me_emit_bytes(buf, o3e, 32, 112, 114, 116, 61, 49, 32, 0, 7) in // " prt=1 "
-  let o4 = me_emit_bytes(buf, o3f, 102, 100, 61, 48, 32, 112, 48, 61, 8) in // "fd=0 p0="
-  let o5 = o4 + me_write_u64(buf + o4, p0_p50, fc) in
-  let o6 = me_emit_bytes(buf, o5, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
-  let o7 = o6 + me_write_u64(buf + o6, p0_p99, fc) in
-  let o8 = me_emit_bytes(buf, o7, 32, 98, 107, 61, 0, 0, 0, 0, 4) in // " bk="
-  let o9 = o8 + me_write_u64(buf + o8, bk_p50, fc) in
-  let o10 = me_emit_bytes(buf, o9, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
-  let o11 = o10 + me_write_u64(buf + o10, bk_p99, fc) in
+  let o4 = det == 1 ? me_emit_bytes(buf, o3f, 102, 100, 61, 48, 0, 0, 0, 0, 4) : me_emit_bytes(buf, o3f, 102, 100, 61, 48, 32, 112, 48, 61, 8) in
+  let o11 = det == 1 ? o4 : (
+    let o5 = o4 + me_write_u64(buf + o4, p0_p50, fc) in
+    let o6 = me_emit_bytes(buf, o5, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+    let o7 = o6 + me_write_u64(buf + o6, p0_p99, fc) in
+    let o8 = me_emit_bytes(buf, o7, 32, 98, 107, 61, 0, 0, 0, 0, 4) in
+    let o9 = o8 + me_write_u64(buf + o8, bk_p50, fc) in
+    let o10 = me_emit_bytes(buf, o9, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+    o10 + me_write_u64(buf + o10, bk_p99, fc)
+  ) in
   let o12 = me_emit_bytes(buf, o11, 32, 116, 104, 61, 0, 0, 0, 0, 4) in // " th="
   let o13 = o12 + me_write_u64(buf + o12, th, fc) in
   let nl = buf_set_byte(buf, o13, 10) in
@@ -1546,7 +1561,8 @@ fn main(x:int) -> int =
         th_ckp_tail != th_before ? 50 :
         rep_ok != 1 ? 51 :
         bad_ckp_rc >= 0 ? 52 : 0 in
-      let _ = me_emit_ok(mem, p0_p50, p0_p99, bk_p50, bk_p99, th_before) in
+      let det = cli_argc() >= 2 ? me_is_det(cli_argv_ptr(1)) : 0 in
+      let _ = me_emit_ok(mem, p0_p50, p0_p99, bk_p50, bk_p99, th_before, det) in
       rc_fail == 0 ? sys_exit(0) : sys_exit(rc_fail)
     )
   );
