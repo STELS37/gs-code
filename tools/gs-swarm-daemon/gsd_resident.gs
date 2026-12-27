@@ -2757,6 +2757,7 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
       gsd_is_claim_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_claim_ipc(mem, n)) :
       gsd_is_resume_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_resume_ipc(mem, n)) :
       gsd_is_confirm_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_confirm_ipc(mem, n)) :
+      gsd_is_lease_list_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_lease_list_ipc(mem)) :
       gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
         let rl = gsd_get_u64(mem, 568) in
         let clen = gsd_get_u64(mem, 2032) in
@@ -3439,7 +3440,7 @@ effect(mmap) fn gsd_st_disjoint(s1:int, e1:int, s2:int, e2:int, lim:int) -> int 
 
 /// Self-test check verifying all daemon arena buffer regions remain strictly disjoint.
 effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
-  let lim = 75497472 in
+  let lim = 75563008 in
   let r0 = (gsd_st_disjoint(0, 512, 512, 2048, lim) &
             gsd_st_disjoint(512, 2048, 2048, 3072, lim) &
             gsd_st_disjoint(2048, 3072, 4096, 65536, lim) &
@@ -3451,7 +3452,7 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
-            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73565536, 73581920, lim) & gsd_st_disjoint(73565536, 73581920, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim)) in
+            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim) & gsd_st_disjoint(75497000, 75497472, 75497472, 75513856, lim)) in
   // CLI full \0-termination fail-closed guard on scratch buffer
   let b = mem + 61440 in
   let u0 = gsd_emit_pack8(b, 0, 7310580710873705773, 8) in // "--selfte"
@@ -3656,7 +3657,7 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
 
 
 // --- Minimal Fenced Lease Triad (Atlas as Universal Swarm Controller) ---
-// Arena: mem[2016]=count, mem[2024]=global_epoch, mem[73565536..73581919]=64x256B slots.
+// Arena: mem[2016]=count, mem[2024]=global_epoch, mem[75497472..75513855]=64x256B slots.
 // Slot layout: [0]=epoch [8]=state(0..8) [16]=expires_s [24]=last_accepted [32]=tlen [40]=plen [48]=hlen [64..127]=task [128..223]=path [224..255]=holder.
 // Lifecycle states: 0=claimed 1=received 2=running 3=submitted 4=verified 5=accepted 6=materialized 7=activated 8=actually_used.
 // TTL clamped to [1, 3600]s matching tools/gs-symbol-store/gs_symstore_occ.gs (no permanent owners).
@@ -3697,13 +3698,13 @@ effect(mmap) fn gsd_lt_eq(mem:int, a:int, alen:int, b:int, blen:int) -> int =
 
 /// Clear one lease-table slot entry in memory.
 effect(mmap) fn gsd_lt_zero_slot(mem:int, slot:int) -> int =
-  let base = mem + 73565536 + slot * 256 in
+  let base = mem + 75497472 + slot * 256 in
   iterate(gsd_st_zero_step, 32, 0, base) & 0;
 
 /// Inspect one lease-table slot when searching by task ID.
 effect(mmap) fn gsd_lt_find_task_step(found:int, i:int, mem:int) -> int =
   found >= 0 ? found : (
-    let base = mem + 73565536 + i * 256 in
+    let base = mem + 75497472 + i * 256 in
     let ep = gsd_get_u64(base, 0) in
     ep == 0 ? (0 - 1) : (
       let tptr = gsd_get_u64(mem + 75496768, 0) in
@@ -3721,7 +3722,7 @@ effect(mmap) fn gsd_lt_find_task(mem:int, tptr:int, tlen:int) -> int =
 /// Check one active lease-table slot for an overlapping path lock.
 effect(mmap) fn gsd_lt_path_busy_step(busy:int, i:int, mem:int) -> int =
   busy == 1 ? 1 : (
-    let base = mem + 73565536 + i * 256 in
+    let base = mem + 75497472 + i * 256 in
     let ep = gsd_get_u64(base, 0) in
     ep == 0 ? 0 : (
       let st = gsd_get_u64(base, 8) in
@@ -3744,7 +3745,7 @@ effect(mmap) fn gsd_lt_path_busy(mem:int, pptr:int, plen:int, now_s:int) -> int 
 /// Inspect one lease-table slot for an empty or expired entry.
 effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
   found >= 0 ? found : (
-    let base = mem + 73565536 + i * 256 in
+    let base = mem + 75497472 + i * 256 in
     let ep = gsd_get_u64(base, 0) in
     let st = gsd_get_u64(base, 8) in
     let exp = gsd_get_u64(base, 16) in
@@ -3754,7 +3755,7 @@ effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
 
 /// Inspect one lease-table slot to find the oldest terminal (st>=8) tombstone by epoch.
 effect(mmap) fn gsd_lt_find_oldest_tomb_step(acc:int, i:int, mem:int) -> int =
-  let base = mem + 73565536 + i * 256 in
+  let base = mem + 75497472 + i * 256 in
   let ep = gsd_get_u64(base, 0) in
   let st = gsd_get_u64(base, 8) in
   (ep <= 0 || st < 8) ? acc : (
@@ -3806,7 +3807,7 @@ effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tle
         let ep = gsd_get_u64(mem, 2024) + 1 in
         let ue = gsd_put_u64(mem, 2024, ep) in
         let uz = gsd_lt_zero_slot(mem + (ue & 0), slot) in
-        let base = mem + 73565536 + slot * 256 + (uz & 0) in
+        let base = mem + 75497472 + slot * 256 + (uz & 0) in
         let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 24, 0) in
         let u1 = gsd_put_u64(base, 32, tlen) + gsd_put_u64(base, 40, plen) + gsd_put_u64(base, 48, hlen) in
         let c0 = gsd_lt_copy(mem, base + 64, tptr, tlen) in
@@ -3823,7 +3824,7 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
     slot < 0 ? (0 - 2) : (
-      let base = mem + 73565536 + slot * 256 in
+      let base = mem + 75497472 + slot * 256 in
       let ep = gsd_get_u64(mem, 2024) + 1 in
       let ue = gsd_put_u64(mem, 2024, ep) in
       let last_acc = gsd_get_u64(base, 24) in
@@ -3838,7 +3839,7 @@ effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:i
   (tlen <= 0 || tlen > 63 || new_st < 0 || new_st > 8) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
     slot < 0 ? (0 - 2) : (
-      let base = mem + 73565536 + slot * 256 in
+      let base = mem + 75497472 + slot * 256 in
       let cur_ep = gsd_get_u64(base, 0) in
       req_ep != cur_ep ? (0 - 3) : (
         let cur_st = gsd_get_u64(base, 8) in
@@ -3903,7 +3904,7 @@ effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
               let ttl_s = gsd_get_u64(mem + 75496800, 24) in
               let now_s = gsd_get_u64(mem + 75496800, 32) in
               let eslot = gsd_lt_find_task(mem, rb + off, tlen) in
-              let done = (eslot >= 0 && gsd_get_u64(mem + 73565536 + eslot * 256, 8) >= 8) ? 1 : 0 in
+              let done = (eslot >= 0 && gsd_get_u64(mem + 75497472 + eslot * 256, 8) >= 8) ? 1 : 0 in
               done == 1 ? 0 : (
                 let r = gsd_lt_claim_explicit(mem, hptr, hlen, rb + off, tlen, rb + t2 + 1, plen, ttl_s, now_s) in
                 r > 0 ? r : 0
@@ -3966,7 +3967,7 @@ effect(mmap) fn gsd_lt_find_ep_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found : (
     let mem = gsd_get_u64(ctx, 0) in
     let target_ep = gsd_get_u64(ctx, 8) in
-    let base = mem + 73565536 + i * 256 in
+    let base = mem + 75497472 + i * 256 in
     gsd_get_u64(base, 0) == target_ep ? i : (0 - 1)
   );
 
@@ -3985,7 +3986,7 @@ effect(mmap) fn gsd_lt_fmt_lease_ok(mem:int, tx:int, ep:int, st:int, ttl_s:int, 
   let p = gsd_emit_b(tx, p, 108) in
   let p = gsd_emit_b(tx, p, 61) in
   let p = gsd_emit_u64_dec(mem, tx, p, ttl_s) in
-  let base = mem + 73565536 + slot * 256 in
+  let base = mem + 75497472 + slot * 256 in
   let tlen = slot >= 0 ? gsd_get_u64(base, 32) : 0 in
   let p = tlen > 0 ? (
     let q = gsd_emit_b(tx, p, 32) in
@@ -4007,6 +4008,53 @@ effect(mmap) fn gsd_is_resume_cmd(rx:int, n:int) -> int =
 /// Return 1 when the command buffer matches the CONFIRM prefix.
 effect(mmap) fn gsd_is_confirm_cmd(rx:int, n:int) -> int =
   (n >= 15 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 70 && (buf_byte(rx, 10) & 255) == 73 && (buf_byte(rx, 11) & 255) == 82 && (buf_byte(rx, 12) & 255) == 77 && (buf_byte(rx, 13) & 255) == 32) ? 1 : 0;
+
+/// Return 1 when the command buffer matches the ATLAS_LEASE_LIST prefix.
+effect(mmap) fn gsd_is_lease_list_cmd(rx:int, n:int) -> int =
+  (n >= 16 && buf_u64(rx, 0) == 4993470898029483073 && buf_u64(rx, 8) == 6076280914617652033) ? 1 : 0;
+
+/// Count occupied lease slots (ep > 0) for ATLAS_LEASE_LIST header.
+effect(mmap) fn gsd_lt_count_step(acc:int, i:int, mem:int) -> int =
+  let ep = gsd_get_u64(mem + 75497472 + i * 256, 0) in
+  ep > 0 ? (acc + 1) : acc;
+
+/// Append one occupied lease slot row to tx buffer with bounded field lengths.
+effect(mmap) fn gsd_lt_list_row_step(p:int, i:int, mem:int) -> int =
+  let base = mem + 75497472 + i * 256 in
+  let ep = gsd_get_u64(base, 0) in
+  (ep <= 0 || p >= 60000) ? p : (
+    let tx = mem + 4096 in
+    let st = gsd_get_u64(base, 8) in
+    let exp = gsd_get_u64(base, 16) in
+    let tlen0 = gsd_get_u64(base, 32) in
+    let tlen = tlen0 > 63 ? 63 : tlen0 in
+    let hlen0 = gsd_get_u64(base, 48) in
+    let hlen = hlen0 > 31 ? 31 : hlen0 in
+    let p = gsd_emit_pack8(tx, p, 4023401, 3) in
+    let ct = gsd_lt_copy(mem, tx + p, base + 64, tlen) in
+    let p = p + tlen + (ct & 0) in
+    let p = gsd_emit_pack8(tx, p, 1030776096, 4) in
+    let p = gsd_emit_u64_dec(mem, tx, p, ep) in
+    let p = gsd_emit_pack8(tx, p, 1031041824, 4) in
+    let p = gsd_emit_u64_dec(mem, tx, p, st) in
+    let p = gsd_emit_pack8(tx, p, 4427712865648994336, 8) in
+    let ch = gsd_lt_copy(mem, tx + p, base + 224, hlen) in
+    let p = p + hlen + (ch & 0) in
+    let p = gsd_emit_pack8(tx, p, 263879943456, 5) in
+    let p = gsd_emit_u64_dec(mem, tx, p, exp) in
+    gsd_emit_b(tx, p, 10)
+  );
+
+/// IPC: ATLAS_LEASE_LIST (read-only snapshot of occupied lease slots).
+effect(mmap) fn gsd_atlas_lease_list_ipc(mem:int) -> int =
+  let tx = mem + 4096 in
+  let cnt = iterate(gsd_lt_count_step, 64, 0, mem) in
+  let p = gsd_emit_pack8(tx, 0, 7310293708386093903, 8) in
+  let p = gsd_emit_pack8(tx, p, 15731, 2) in
+  let p = gsd_emit_u64_dec(mem, tx, p, cnt) in
+  let p = gsd_emit_b(tx, p, 10) in
+  let p = iterate(gsd_lt_list_row_step, 64, p, mem) in
+  gsd_emit_pack8(tx, p, 172248645, 4);
 
 /// Return the command buffer length without trailing CR/LF bytes.
 effect(mmap) fn gsd_lt_trim_len(rx:int, n:int) -> int =
@@ -4052,7 +4100,7 @@ effect(mmap, clock_gettime) fn gsd_atlas_resume_ipc(mem:int, n:int) -> int =
     let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, ttl_s, now_s) in
     ep > 0 ? (
       let slot = gsd_lt_find_task(mem, rx + ts, tlen) in
-      let st = slot >= 0 ? gsd_get_u64(mem + 73565536 + slot * 256, 8) : 0 in
+      let st = slot >= 0 ? gsd_get_u64(mem + 75497472 + slot * 256, 8) : 0 in
       gsd_lt_fmt_lease_ok(mem, tx, ep, st, ttl_s, slot)
     ) : gsd_lt_fmt_err(tx, ep)
   );
@@ -4082,13 +4130,13 @@ effect(mmap) fn gsd_st_lt_clear_step(acc:int, i:int, mem:int) -> int =
 
 /// Seed one lease-table slot as a completed tombstone (ep=i+1, st=8, exp=9999).
 effect(mmap) fn gsd_st_lt_fill_tomb_step(acc:int, i:int, mem:int) -> int =
-  let base = mem + 73565536 + i * 256 in
+  let base = mem + 75497472 + i * 256 in
   let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 8) + gsd_put_u64(base, 16, 9999) in
   acc + (u & 0);
 
 /// Seed one lease-table slot as an active unexpired lease (ep=i+1, st=5, exp=9999).
 effect(mmap) fn gsd_st_lt_fill_active_step(acc:int, i:int, mem:int) -> int =
-  let base = mem + 73565536 + i * 256 in
+  let base = mem + 75497472 + i * 256 in
   let u = gsd_put_u64(base, 0, i + 1) + gsd_put_u64(base, 8, 5) + gsd_put_u64(base, 16, 9999) in
   acc + (u & 0);
 
@@ -4117,7 +4165,7 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cf_a1 = gsd_lt_confirm(mem, t1, 2, ep1, 5) in
   let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105) in
   let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115) in
-  let res_exp = gsd_get_u64(mem + 73565536, 16) in
+  let res_exp = gsd_get_u64(mem + 75497472, 16) in
   let cf_stale = gsd_lt_confirm(mem, t1, 2, ep1, 6) in
   let cf_dup = gsd_lt_confirm(mem, t1, 2, ep_res, 4) in
   let cf_ok = gsd_lt_confirm(mem, t1, 2, ep_res, 6) in
@@ -4128,17 +4176,23 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
   let base_ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
   let zf = iterate(gsd_st_lt_fill_tomb_step, 64, 0, mem) in
-  let b63 = mem + 73565536 + 63 * 256 in
+  let b63 = mem + 75497472 + 63 * 256 in
   let u_live = gsd_put_u64(b63, 8, 5) + (zf & 0) in
   let gc0 = gsd_lt_find_free(mem + (u_live & 0), 100) in
-  let u_r65 = gsd_put_u64(mem + 73565536, 0, 65) + gsd_put_u64(mem + 73565536, 8, 8) in
+  let u_r65 = gsd_put_u64(mem + 75497472, 0, 65) + gsd_put_u64(mem + 75497472, 8, 8) in
   let gc1 = gsd_lt_find_free(mem + (u_r65 & 0), 100) in
   let live_ok = (gsd_get_u64(b63, 0) == 64 && gsd_get_u64(b63, 8) == 5) ? 1 : 0 in
   let za = iterate(gsd_st_lt_fill_active_step, 64, 0, mem) in
   let gc_full = gsd_lt_find_free(mem + (za & 0), 100) in
   let gc_ok = (gc0 == 0 && gc1 == 1 && live_ok == 1 && gc_full == (0 - 1)) ? 1 : 0 in
-  let ok = (base_ok == 1 && gc_ok == 1) ? 1 : 0 in
+  let ll_cmd = mem + 75496920 in
+  let u_llc = gsd_put_u64(ll_cmd, 0, 4993470898029483073) + gsd_put_u64(ll_cmd, 8, 6076280914617652033) in
+  let ll_m = gsd_is_lease_list_cmd(ll_cmd + (u_llc & 0), 16) in
+  let ll_n = gsd_atlas_lease_list_ipc(mem + (gc_full & 0)) in
   let clr = iterate(gsd_st_lt_clear_step, 64, 0, mem) in
+  let ll_e = gsd_atlas_lease_list_ipc(mem + (clr & 0)) in
+  let ll_ok = (ll_m == 1 && ll_n > 16 && (buf_byte(mem + 4096, 0) & 255) == 79 && (buf_byte(mem + 4096, 1) & 255) == 75 && ll_e == 16) ? 1 : 0 in
+  let ok = (base_ok == 1 && gc_ok == 1 && ll_ok == 1) ? 1 : 0 in
   let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + (clr & 0) in
   ok + (rst & 0);
 
@@ -4165,7 +4219,7 @@ effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> 
 
 /// Entry point for gsd_resident daemon handling selftest, WAL audit, socket activation, and epoll event loop.
 effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exit_group) fn main() -> int =
-  let mem = sys_mmap_rw(75497472) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
+  let mem = sys_mmap_rw(75563008) in let u_sig = gsd_ignore_sigpipe(mem + 1024) in let u_ep = gsd_put_u64(mem, 512, 1 + (u_sig & 0)) in let u_tx = gsd_put_u64(mem, 520, 0) in
   let u_sp = gsd_write_sock_path(mem + 1280) in let u_wp = gsd_write_wal_path(mem + 1344) in let u_ap = gsd_write_apl_path(mem + 1600) in let u_rc = gwl_keccak_init_rc(mem + 35717280) in
   let _st = gsd_cmdline_has_selftest(mem + (u_rc & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
   let u_ct = gsd_write_ckp_tmp_path(mem + 35718592) in let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
