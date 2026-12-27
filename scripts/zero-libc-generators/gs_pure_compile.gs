@@ -19,7 +19,7 @@ effect(mmap)
 effect(mmap)
 /// Read little-endian 32-bit signed integer from buffer at offset.
 fn pc_get_i32(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off + 1) << 8) | (buf_byte(b, off + 2) << 16) | (buf_byte(b, off + 3) << 24);
+  buf_u64(b, off) & 4294967295;
 
 effect(mmap)
 /// Iteration step locating NUL terminator of a C string.

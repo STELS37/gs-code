@@ -19,7 +19,7 @@ fn zlg_rd_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 effect(mmap)
 /// Read little-endian 32-bit unsigned value from buffer at offset.
 fn zlg_rd_u32(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 
 effect(mmap)

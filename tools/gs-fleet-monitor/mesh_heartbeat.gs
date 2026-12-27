@@ -27,7 +27,7 @@ effect(mmap) fn mh_sb_u64(b:int, off:int, w:int, n:int) -> int =
 
 /// mesh_heartbeat: mh rd32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_rd32(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 /// mesh_heartbeat: mh wr64 [effect(mmap)] (b, o, v) -> int.
 effect(mmap) fn mh_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;

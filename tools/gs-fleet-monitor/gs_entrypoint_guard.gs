@@ -1676,7 +1676,7 @@ effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
 
 /// gs_entrypoint_guard: eg on u32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_on_u32(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 /// gs_entrypoint_guard: eg on is hex step [effect(mmap)] (ok, i, p) -> int.
 effect(mmap) fn eg_on_is_hex_step(ok:int, i:int, p:int) -> int =

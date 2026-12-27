@@ -201,7 +201,7 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
 
 /// Iteration step streaming daemon response bytes to stdout.
 effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
-  let fd = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24)) in
+  let fd = (buf_u64(ctx, 0) & 4294967295) in
   let rsp = (gc_ub(ctx, 8) | (gc_ub(ctx, 9) << 8) | (gc_ub(ctx, 10) << 16) | (gc_ub(ctx, 11) << 24) |
             (gc_ub(ctx, 12) << 32) | (gc_ub(ctx, 13) << 40) | (gc_ub(ctx, 14) << 48) | (gc_ub(ctx, 15) << 56)) in
   let done = gc_ub(ctx, 16) in

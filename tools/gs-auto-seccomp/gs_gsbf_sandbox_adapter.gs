@@ -24,7 +24,7 @@ effect(mmap) fn ga_p64(b:int, o:int, v:int) -> int =
   let o1 = ga_p32(b, o, v & 4294967295) in ga_p32(b, o1, (v >> 32) & 4294967295);
 /// Reads a 32-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_g32(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 /// Writes a zero byte at index i during ga_zero.
 effect(mmap) fn ga_zero_s(b:int, i:int, u:int) -> int = let vw = buf_set_byte(b, i, 0) in b + ((vw + u) & 0);
 /// Zero-fills n bytes in buffer b.
