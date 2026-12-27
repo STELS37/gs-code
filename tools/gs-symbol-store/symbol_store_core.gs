@@ -526,355 +526,62 @@ effect(mmap, lstat) fn is_dir(b:int, path_off:int) -> int =
 effect(mmap, lstat) fn is_reg_file(b:int, path_off:int) -> int =
   sys_lstat(b + path_off, b + 5120) < 0 ? 0 : ((bslice_get_u32_le(b, 5120 + 24) & 61440) == 32768 ? 1 : 0);
 
-/// Return arena offset of interned string pool literal 0.
-effect(mmap) fn ssc_ip_0(b:int) -> int = let _w = ((buf_set_u64(b, 16384, 7277929598995948908) & 0) + (buf_set_u64(b, 16392, 7349995989125919596) & 0) + buf_set_byte(b,16400,110) + buf_set_byte(b,16401,0) + buf_set_byte(b,16402,114) + buf_set_byte(b,16403,101)) in b;
-/// Return arena offset of interned string pool literal 1.
-effect(mmap) fn ssc_ip_1(b:int) -> int = let _w = ((buf_set_u64(b, 16404, 7277943877379126641) & 0) + (buf_set_u64(b, 16412, 7854404629683336046) & 0) + buf_set_byte(b,16420,97) + buf_set_byte(b,16421,116) + buf_set_byte(b,16422,99) + buf_set_byte(b,16423,104)) in b;
-/// Return arena offset of interned string pool literal 2.
-effect(mmap) fn ssc_ip_2(b:int) -> int = let _w = ((buf_set_u64(b, 16424, 31088096227717632) & 0) + (buf_set_u64(b, 16432, 8319395808918400617) & 0) + buf_set_byte(b,16440,0) + buf_set_byte(b,16441,98) + buf_set_byte(b,16442,111) + buf_set_byte(b,16443,111)) in b;
-/// Return arena offset of interned string pool literal 3.
-effect(mmap) fn ssc_ip_3(b:int) -> int = let _w = ((buf_set_u64(b, 16444, 6125023553670873196) & 0) + (buf_set_u64(b, 16452, 8315650672144376179) & 0) + buf_set_byte(b,16460,45) + buf_set_byte(b,16461,115) + buf_set_byte(b,16462,121) + buf_set_byte(b,16463,109)) in b;
-/// Return arena offset of interned string pool literal 4.
-effect(mmap) fn ssc_ip_4(b:int) -> int = let _w = ((buf_set_u64(b, 16464, 8245937480770809698) & 0) + (buf_set_u64(b, 16472, 7955956326615690853) & 0) + buf_set_byte(b,16480,100) + buf_set_byte(b,16481,101) + buf_set_byte(b,16482,120) + buf_set_byte(b,16483,124)) in b;
-/// Return arena offset of interned string pool literal 5.
-effect(mmap) fn ssc_ip_5(b:int) -> int = let _w = ((buf_set_u64(b, 16484, 7306101356553926001) & 0) + (buf_set_u64(b, 16492, 7525622121326474096) & 0) + buf_set_byte(b,16500,124) + buf_set_byte(b,16501,105) + buf_set_byte(b,16502,110) + buf_set_byte(b,16503,118)) in b;
-/// Return arena offset of interned string pool literal 6.
-effect(mmap) fn ssc_ip_6(b:int) -> int = let _w = ((buf_set_u64(b, 16504, 8963698594996120673) & 0) + (buf_set_u64(b, 16512, 6566316874772275568) & 0) + buf_set_byte(b,16520,97) + buf_set_byte(b,16521,114) + buf_set_byte(b,16522,103) + buf_set_byte(b,16523,115)) in b;
-/// Return arena offset of interned string pool literal 7.
-effect(mmap) fn ssc_ip_7(b:int) -> int = let _w = ((buf_set_u64(b, 16524, 6000765073007455790) & 0) + (buf_set_u64(b, 16532, 6866950678017299295) & 0) + buf_set_byte(b,16540,83) + buf_set_byte(b,16541,84) + buf_set_byte(b,16542,79) + buf_set_byte(b,16543,82)) in b;
-/// Return arena offset of interned string pool literal 8.
-effect(mmap) fn ssc_ip_8(b:int) -> int = let _w = ((buf_set_u64(b, 16544, 2891394838283304261) & 0) + (buf_set_u64(b, 16552, 2336936577129475701) & 0) + buf_set_byte(b,16560,115) + buf_set_byte(b,16561,117) + buf_set_byte(b,16562,98) + buf_set_byte(b,16563,99)) in b;
-/// Return arena offset of interned string pool literal 9.
-effect(mmap) fn ssc_ip_9(b:int) -> int = let _w = ((buf_set_u64(b, 16564, 732226839668157807) & 0) + (buf_set_u64(b, 16572, 4777572994326415104) & 0) + buf_set_byte(b,16580,79) + buf_set_byte(b,16581,76) + buf_set_byte(b,16582,95) + buf_set_byte(b,16583,83)) in b;
-/// Return arena offset of interned string pool literal 10.
-effect(mmap) fn ssc_ip_10(b:int) -> int = let _w = ((buf_set_u64(b, 16584, 5278577467224903508) & 0) + (buf_set_u64(b, 16592, 8029473307804311628) & 0) + buf_set_byte(b,16600,119) + buf_set_byte(b,16601,110) + buf_set_byte(b,16602,32) + buf_set_byte(b,16603,111)) in b;
-/// Return arena offset of interned string pool literal 11.
-effect(mmap) fn ssc_ip_11(b:int) -> int = let _w = ((buf_set_u64(b, 16604, 2860304059430000) & 0) + (buf_set_u64(b, 16612, 5711212323505394503) & 0) + buf_set_byte(b,16620,76) + buf_set_byte(b,16621,95) + buf_set_byte(b,16622,83) + buf_set_byte(b,16623,84)) in b;
-/// Return arena offset of interned string pool literal 12.
-effect(mmap) fn ssc_ip_12(b:int) -> int = let _w = ((buf_set_u64(b, 16624, 5496996590113870415) & 0) + (buf_set_u64(b, 16632, 8387223622006351904) & 0) + buf_set_byte(b,16640,32) + buf_set_byte(b,16641,110) + buf_set_byte(b,16642,111) + buf_set_byte(b,16643,116)) in b;
-/// Return arena offset of interned string pool literal 13.
-effect(mmap) fn ssc_ip_13(b:int) -> int = let _w = ((buf_set_u64(b, 16644, 732226840003831328) & 0) + (buf_set_u64(b, 16652, 4777572994326415104) & 0) + buf_set_byte(b,16660,79) + buf_set_byte(b,16661,76) + buf_set_byte(b,16662,95) + buf_set_byte(b,16663,83)) in b;
-/// Return arena offset of interned string pool literal 14.
-effect(mmap) fn ssc_ip_14(b:int) -> int = let _w = ((buf_set_u64(b, 16664, 5278577467224903508) & 0) + (buf_set_u64(b, 16672, 8029476550202630220) & 0) + buf_set_byte(b,16680,116) + buf_set_byte(b,16681,32) + buf_set_byte(b,16682,119) + buf_set_byte(b,16683,114)) in b;
-/// Return arena offset of interned string pool literal 15.
-effect(mmap) fn ssc_ip_15(b:int) -> int = let _w = ((buf_set_u64(b, 16684, 7306085893295928425) & 0) + (buf_set_u64(b, 16692, 6007611992343980408) & 0) + buf_set_byte(b,16700,89) + buf_set_byte(b,16701,77) + buf_set_byte(b,16702,66) + buf_set_byte(b,16703,79)) in b;
-/// Return arena offset of interned string pool literal 16.
-effect(mmap) fn ssc_ip_16(b:int) -> int = let _w = ((buf_set_u64(b, 16704, 4415025510377283404) & 0) + (buf_set_u64(b, 16712, 7594801940790853958) & 0) + buf_set_byte(b,16720,108) + buf_set_byte(b,16721,101) + buf_set_byte(b,16722,32) + buf_set_byte(b,16723,110)) in b;
-/// Return arena offset of interned string pool literal 17.
-effect(mmap) fn ssc_ip_17(b:int) -> int = let _w = ((buf_set_u64(b, 16724, 7236850772546188399) & 0) + (buf_set_u64(b, 16732, 6436593103720679977) & 0) + buf_set_byte(b,16740,77) + buf_set_byte(b,16741,66) + buf_set_byte(b,16742,79) + buf_set_byte(b,16743,76)) in b;
-/// Return arena offset of interned string pool literal 18.
-effect(mmap) fn ssc_ip_18(b:int) -> int = let _w = ((buf_set_u64(b, 16744, 5061277776054866783) & 0) + (buf_set_u64(b, 16752, 8533873964975147329) & 0) + buf_set_byte(b,16760,97) + buf_set_byte(b,16761,108) + buf_set_byte(b,16762,105) + buf_set_byte(b,16763,100)) in b;
-/// Return arena offset of interned string pool literal 19.
-effect(mmap) fn ssc_ip_19(b:int) -> int = let _w = ((buf_set_u64(b, 16764, 2336364775232598816) & 0) + (buf_set_u64(b, 16772, 5116100349604487534) & 0) + buf_set_byte(b,16780,83) + buf_set_byte(b,16781,95) + buf_set_byte(b,16782,83) + buf_set_byte(b,16783,89)) in b;
-/// Return arena offset of interned string pool literal 20.
-effect(mmap) fn ssc_ip_20(b:int) -> int = let _w = ((buf_set_u64(b, 16784, 5716285495807263309) & 0) + (buf_set_u64(b, 16792, 2327315652143826258) & 0) + buf_set_byte(b,16800,40) + buf_set_byte(b,16801,115) + buf_set_byte(b,16802,121) + buf_set_byte(b,16803,109)) in b;
-/// Return arena offset of interned string pool literal 21.
-effect(mmap) fn ssc_ip_21(b:int) -> int = let _w = ((buf_set_u64(b, 16804, 2338616625293193058) & 0) + (buf_set_u64(b, 16812, 2860261093764966) & 0) + buf_set_byte(b,16820,71) + buf_set_byte(b,16821,83) + buf_set_byte(b,16822,95) + buf_set_byte(b,16823,83)) in b;
-/// Return arena offset of interned string pool literal 22.
-effect(mmap) fn ssc_ip_22(b:int) -> int = let _w = ((buf_set_u64(b, 16824, 6076305103604829529) & 0) + (buf_set_u64(b, 16832, 5496996590113870415) & 0) + buf_set_byte(b,16840,32) + buf_set_byte(b,16841,40) + buf_set_byte(b,16842,97) + buf_set_byte(b,16843,109)) in b;
-/// Return arena offset of interned string pool literal 23.
-effect(mmap) fn ssc_ip_23(b:int) -> int = let _w = ((buf_set_u64(b, 16844, 2338341753106950498) & 0) + (buf_set_u64(b, 16852, 732235640072927603) & 0) + buf_set_byte(b,16860,0) + buf_set_byte(b,16861,102) + buf_set_byte(b,16862,105) + buf_set_byte(b,16863,108)) in b;
-/// Return arena offset of interned string pool literal 24.
-effect(mmap) fn ssc_ip_24(b:int) -> int = let _w = ((buf_set_u64(b, 16864, 8313474953448393061) & 0) + (buf_set_u64(b, 16872, 8751348629336383848) & 0) + buf_set_byte(b,16880,109) + buf_set_byte(b,16881,98) + buf_set_byte(b,16882,111) + buf_set_byte(b,16883,108)) in b;
-/// Return arena offset of interned string pool literal 25.
-effect(mmap) fn ssc_ip_25(b:int) -> int = let _w = ((buf_set_u64(b, 16884, 7809088313493844745) & 0) + (buf_set_u64(b, 16892, 6873740311502614121) & 0) + buf_set_byte(b,16900,108) + buf_set_byte(b,16901,105) + buf_set_byte(b,16902,110) + buf_set_byte(b,16903,101)) in b;
-/// Return arena offset of interned string pool literal 26.
-effect(mmap) fn ssc_ip_26(b:int) -> int = let _w = ((buf_set_u64(b, 16904, 6875993199622058761) & 0) + (buf_set_u64(b, 16912, 8289216191258519667) & 0) + buf_set_byte(b,16920,105) + buf_set_byte(b,16921,103) + buf_set_byte(b,16922,110) + buf_set_byte(b,16923,97)) in b;
-/// Return arena offset of interned string pool literal 27.
-effect(mmap) fn ssc_ip_27(b:int) -> int = let _w = ((buf_set_u64(b, 16924, 6000765073146148212) & 0) + (buf_set_u64(b, 16932, 6866950678017299295) & 0) + buf_set_byte(b,16940,73) + buf_set_byte(b,16941,78) + buf_set_byte(b,16942,68) + buf_set_byte(b,16943,69)) in b;
-/// Return arena offset of interned string pool literal 28.
-effect(mmap) fn ssc_ip_28(b:int) -> int = let _w = ((buf_set_u64(b, 16944, 8007491754507910488) & 0) + (buf_set_u64(b, 16952, 8606222894696854645) & 0) + buf_set_byte(b,16960,115) + buf_set_byte(b,16961,61) + buf_set_byte(b,16962,0) + buf_set_byte(b,16963,32)) in b;
-/// Return arena offset of interned string pool literal 29.
-effect(mmap) fn ssc_ip_29(b:int) -> int = let _w = ((buf_set_u64(b, 16964, 2305910575045831014) & 0) + (buf_set_u64(b, 16972, 5116156742524691557) & 0) + buf_set_byte(b,16980,83) + buf_set_byte(b,16981,95) + buf_set_byte(b,16982,81) + buf_set_byte(b,16983,85)) in b;
-/// Return arena offset of interned string pool literal 30.
-effect(mmap) fn ssc_ip_30(b:int) -> int = let _w = ((buf_set_u64(b, 16984, 6004214541097456197) & 0) + (buf_set_u64(b, 16992, 2305910515033531936) & 0) + buf_set_byte(b,17000,115) + buf_set_byte(b,17001,121) + buf_set_byte(b,17002,109) + buf_set_byte(b,17003,98)) in b;
-/// Return arena offset of interned string pool literal 31.
-effect(mmap) fn ssc_ip_31(b:int) -> int = let _w = ((buf_set_u64(b, 17004, 7956009101425470575) & 0) + (buf_set_u64(b, 17012, 7811887316279849829) & 0) + buf_set_byte(b,17020,101) + buf_set_byte(b,17021,95) + buf_set_byte(b,17022,98) + buf_set_byte(b,17023,121)) in b;
-/// Return arena offset of interned string pool literal 32.
-effect(mmap) fn ssc_ip_32(b:int) -> int = let _w = ((buf_set_u64(b, 17024, 7022272904380507508) & 0) + (buf_set_u64(b, 17032, 8392847542695847794) & 0) + buf_set_byte(b,17040,101) + buf_set_byte(b,17041,115) + buf_set_byte(b,17042,61) + buf_set_byte(b,17043,0)) in b;
-/// Return arena offset of interned string pool literal 33.
-effect(mmap) fn ssc_ip_33(b:int) -> int = let _w = ((buf_set_u64(b, 17044, 6875993199622058784) & 0) + (buf_set_u64(b, 17052, 2305910575046359394) & 0) + buf_set_byte(b,17060,100) + buf_set_byte(b,17061,101) + buf_set_byte(b,17062,112) + buf_set_byte(b,17063,115)) in b;
-/// Return arena offset of interned string pool literal 34.
-effect(mmap) fn ssc_ip_34(b:int) -> int = let _w = ((buf_set_u64(b, 17064, 17296853162353247) & 0) + (buf_set_u64(b, 17072, 7088517870739878176) & 0) + buf_set_byte(b,17080,121) + buf_set_byte(b,17081,116) + buf_set_byte(b,17082,101) + buf_set_byte(b,17083,115)) in b;
-/// Return arena offset of interned string pool literal 35.
-effect(mmap) fn ssc_ip_35(b:int) -> int = let _w = ((buf_set_u64(b, 17084, 7234318537355952189) & 0) + (buf_set_u64(b, 17092, 17296853162353247) & 0) + buf_set_byte(b,17100,32) + buf_set_byte(b,17101,115) + buf_set_byte(b,17102,97) + buf_set_byte(b,17103,118)) in b;
-/// Return arena offset of interned string pool literal 36.
-effect(mmap) fn ssc_ip_36(b:int) -> int = let _w = ((buf_set_u64(b, 17104, 8386670486354357865) & 0) + (buf_set_u64(b, 17112, 4428006439409156157) & 0) + buf_set_byte(b,17120,0) + buf_set_byte(b,17121,32) + buf_set_byte(b,17122,102) + buf_set_byte(b,17123,105)) in b;
-/// Return arena offset of interned string pool literal 37.
-effect(mmap) fn ssc_ip_37(b:int) -> int = let _w = ((buf_set_u64(b, 17124, 3833233334085838188) & 0) + (buf_set_u64(b, 17132, 7092458523543485750) & 0) + buf_set_byte(b,17140,111) + buf_set_byte(b,17141,108) + buf_set_byte(b,17142,95) + buf_set_byte(b,17143,115)) in b;
-/// Return arena offset of interned string pool literal 38.
-effect(mmap) fn ssc_ip_38(b:int) -> int = let _w = ((buf_set_u64(b, 17144, 2305910312243716456) & 0) + (buf_set_u64(b, 17152, 7304676303518721387) & 0) + buf_set_byte(b,17160,108) + buf_set_byte(b,17161,102) + buf_set_byte(b,17162,95) + buf_set_byte(b,17163,98)) in b;
-/// Return arena offset of interned string pool literal 39.
-effect(mmap) fn ssc_ip_39(b:int) -> int = let _w = ((buf_set_u64(b, 17164, 2484579883353994361) & 0) + (buf_set_u64(b, 17172, 7310875413622975343) & 0) + buf_set_byte(b,17180,44) + buf_set_byte(b,17181,34) + buf_set_byte(b,17182,102) + buf_set_byte(b,17183,105)) in b;
-/// Return arena offset of interned string pool literal 40.
-effect(mmap) fn ssc_ip_40(b:int) -> int = let _w = ((buf_set_u64(b, 17184, 3180104433881212268) & 0) + (buf_set_u64(b, 17192, 2480479963308454690) & 0) + buf_set_byte(b,17200,58) + buf_set_byte(b,17201,34) + buf_set_byte(b,17202,0) + buf_set_byte(b,17203,34)) in b;
-/// Return arena offset of interned string pool literal 41.
-effect(mmap) fn ssc_ip_41(b:int) -> int = let _w = ((buf_set_u64(b, 17204, 6878248293792686636) & 0) + (buf_set_u64(b, 17212, 3170598057073863020) & 0) + buf_set_byte(b,17220,34) + buf_set_byte(b,17221,101) + buf_set_byte(b,17222,110) + buf_set_byte(b,17223,100)) in b;
-/// Return arena offset of interned string pool literal 42.
-effect(mmap) fn ssc_ip_42(b:int) -> int = let _w = ((buf_set_u64(b, 17224, 16363367688662111) & 0) + (buf_set_u64(b, 17232, 7088495854803624492) & 0) + buf_set_byte(b,17240,121) + buf_set_byte(b,17241,116) + buf_set_byte(b,17242,101) + buf_set_byte(b,17243,115)) in b;
-/// Return arena offset of interned string pool literal 43.
-effect(mmap) fn ssc_ip_43(b:int) -> int = let _w = ((buf_set_u64(b, 17244, 7888462812920429090) & 0) + (buf_set_u64(b, 17252, 7310601558543855458) & 0) + buf_set_byte(b,17260,115) + buf_set_byte(b,17261,34) + buf_set_byte(b,17262,58) + buf_set_byte(b,17263,0)) in b;
-/// Return arena offset of interned string pool literal 44.
-effect(mmap) fn ssc_ip_44(b:int) -> int = let _w = ((buf_set_u64(b, 17264, 7160568859116970540) & 0) + (buf_set_u64(b, 17272, 3170598057325524335) & 0) + buf_set_byte(b,17280,34) + buf_set_byte(b,17281,102) + buf_set_byte(b,17282,105) + buf_set_byte(b,17283,108)) in b;
-/// Return arena offset of interned string pool literal 45.
-effect(mmap) fn ssc_ip_45(b:int) -> int = let _w = ((buf_set_u64(b, 17284, 3906083645759381349) & 0) + (buf_set_u64(b, 17292, 8296241988112628258) & 0) + buf_set_byte(b,17300,121) + buf_set_byte(b,17301,109) + buf_set_byte(b,17302,98) + buf_set_byte(b,17303,111)) in b;
-/// Return arena offset of interned string pool literal 46.
-effect(mmap) fn ssc_ip_46(b:int) -> int = let _w = ((buf_set_u64(b, 17304, 3906083645759381356) & 0) + (buf_set_u64(b, 17312, 8296241988112628258) & 0) + buf_set_byte(b,17320,105) + buf_set_byte(b,17321,103) + buf_set_byte(b,17322,110) + buf_set_byte(b,17323,97)) in b;
-/// Return arena offset of interned string pool literal 47.
-effect(mmap) fn ssc_ip_47(b:int) -> int = let _w = ((buf_set_u64(b, 17324, 9634068613461364) & 0) + (buf_set_u64(b, 17332, 6876840936184359970) & 0) + buf_set_byte(b,17340,108) + buf_set_byte(b,17341,105) + buf_set_byte(b,17342,98) + buf_set_byte(b,17343,99)) in b;
-/// Return arena offset of interned string pool literal 48.
-effect(mmap) fn ssc_ip_48(b:int) -> int = let _w = ((buf_set_u64(b, 17344, 2462454651370617378) & 0) + (buf_set_u64(b, 17352, 7304676303518721387) & 0) + buf_set_byte(b,17360,108) + buf_set_byte(b,17361,102) + buf_set_byte(b,17362,95) + buf_set_byte(b,17363,98)) in b;
-/// Return arena offset of interned string pool literal 49.
-effect(mmap) fn ssc_ip_49(b:int) -> int = let _w = ((buf_set_u64(b, 17364, 9007263174380319865) & 0) + (buf_set_u64(b, 17372, 4412750418332811274) & 0) + buf_set_byte(b,17380,32) + buf_set_byte(b,17381,83) + buf_set_byte(b,17382,89) + buf_set_byte(b,17383,77)) in b;
-/// Return arena offset of interned string pool literal 50.
-effect(mmap) fn ssc_ip_50(b:int) -> int = let _w = ((buf_set_u64(b, 17384, 2891311099188891458) & 0) + (buf_set_u64(b, 17392, 3833233334081693952) & 0) + buf_set_byte(b,17400,54) + buf_set_byte(b,17401,61) + buf_set_byte(b,17402,0) + buf_set_byte(b,17403,32)) in b;
-/// Return arena offset of interned string pool literal 51.
-effect(mmap) fn ssc_ip_51(b:int) -> int = let _w = ((buf_set_u64(b, 17404, 2319124010337385789) & 0) + (buf_set_u64(b, 17412, 7594793363874862163) & 0) + buf_set_byte(b,17420,108) + buf_set_byte(b,17421,101) + buf_set_byte(b,17422,95) + buf_set_byte(b,17423,98)) in b;
-/// Return arena offset of interned string pool literal 52.
-effect(mmap) fn ssc_ip_52(b:int) -> int = let _w = ((buf_set_u64(b, 17424, 3399936507617047673) & 0) + (buf_set_u64(b, 17432, 5283671599269364768) & 0) + buf_set_byte(b,17440,71) + buf_set_byte(b,17441,78) + buf_set_byte(b,17442,65) + buf_set_byte(b,17443,84)) in b;
-/// Return arena offset of interned string pool literal 53.
-effect(mmap) fn ssc_ip_53(b:int) -> int = let _w = ((buf_set_u64(b, 17444, 3399936288034738773) & 0) + (buf_set_u64(b, 17452, 6869191504271856672) & 0) + buf_set_byte(b,17460,83) + buf_set_byte(b,17461,84) + buf_set_byte(b,17462,65) + buf_set_byte(b,17463,82)) in b;
-/// Return arena offset of interned string pool literal 54.
-effect(mmap) fn ssc_ip_54(b:int) -> int = let _w = ((buf_set_u64(b, 17464, 4707422897533094484) & 0) + (buf_set_u64(b, 17472, 4921947718500566866) & 0) + buf_set_byte(b,17480,10) + buf_set_byte(b,17481,0) + buf_set_byte(b,17482,123) + buf_set_byte(b,17483,34)) in b;
-/// Return arena offset of interned string pool literal 55.
-effect(mmap) fn ssc_ip_55(b:int) -> int = let _w = ((buf_set_u64(b, 17484, 4189029829056493939) & 0) + (buf_set_u64(b, 17492, 8244230690810495010) & 0) + buf_set_byte(b,17500,101) + buf_set_byte(b,17501,99) + buf_set_byte(b,17502,116) + buf_set_byte(b,17503,105)) in b;
-/// Return arena offset of interned string pool literal 56.
-effect(mmap) fn ssc_ip_56(b:int) -> int = let _w = ((buf_set_u64(b, 17504, 8245921739928923759) & 0) + (buf_set_u64(b, 17512, 7215378079226683767) & 0) + buf_set_byte(b,17520,101) + buf_set_byte(b,17521,112) + buf_set_byte(b,17522,115) + buf_set_byte(b,17523,34)) in b;
-/// Return arena offset of interned string pool literal 57.
-effect(mmap) fn ssc_ip_57(b:int) -> int = let _w = ((buf_set_u64(b, 17524, 7594232444597852986) & 0) + (buf_set_u64(b, 17532, 2481042943442642290) & 0) + buf_set_byte(b,17540,58) + buf_set_byte(b,17541,34) + buf_set_byte(b,17542,114) + buf_set_byte(b,17543,101)) in b;
-/// Return arena offset of interned string pool literal 58.
-effect(mmap) fn ssc_ip_58(b:int) -> int = let _w = ((buf_set_u64(b, 17544, 2462380915388736886) & 0) + (buf_set_u64(b, 17552, 2482453599547580771) & 0) + buf_set_byte(b,17560,58) + buf_set_byte(b,17561,91) + buf_set_byte(b,17562,0) + buf_set_byte(b,17563,93)) in b;
-/// Return arena offset of interned string pool literal 59.
-effect(mmap) fn ssc_ip_59(b:int) -> int = let _w = ((buf_set_u64(b, 17564, 7809082816003187244) & 0) + (buf_set_u64(b, 17572, 8462954442816447081) & 0) + buf_set_byte(b,17580,101) + buf_set_byte(b,17581,125) + buf_set_byte(b,17582,10) + buf_set_byte(b,17583,0)) in b;
-/// Return arena offset of interned string pool literal 60.
-effect(mmap) fn ssc_ip_60(b:int) -> int = let _w = ((buf_set_u64(b, 17584, 7376740494592467299) & 0) + (buf_set_u64(b, 17592, 7812726531568266345) & 0) + buf_set_byte(b,17600,101) + buf_set_byte(b,17601,114) + buf_set_byte(b,17602,9) + buf_set_byte(b,17603,99)) in b;
-/// Return arena offset of interned string pool literal 61.
-effect(mmap) fn ssc_ip_61(b:int) -> int = let _w = ((buf_set_u64(b, 17604, 7594862710704860257) & 0) + (buf_set_u64(b, 17612, 7308335460844660076) & 0) + buf_set_byte(b,17620,101) + buf_set_byte(b,17621,10) + buf_set_byte(b,17622,0) + buf_set_byte(b,17623,123)) in b;
-/// Return arena offset of interned string pool literal 62.
-effect(mmap) fn ssc_ip_62(b:int) -> int = let _w = ((buf_set_u64(b, 17624, 4189037482855720482) & 0) + (buf_set_u64(b, 17632, 8026097854317734912) & 0) + buf_set_byte(b,17640,108) + buf_set_byte(b,17641,115) + buf_set_byte(b,17642,34) + buf_set_byte(b,17643,58)) in b;
-/// Return arena offset of interned string pool literal 63.
-effect(mmap) fn ssc_ip_63(b:int) -> int = let _w = ((buf_set_u64(b, 17644, 8315165967900617728) & 0) + (buf_set_u64(b, 17652, 8243314079630572066) & 0) + buf_set_byte(b,17660,111) + buf_set_byte(b,17661,109) + buf_set_byte(b,17662,34) + buf_set_byte(b,17663,58)) in b;
-/// Return arena offset of interned string pool literal 64.
-effect(mmap) fn ssc_ip_64(b:int) -> int = let _w = ((buf_set_u64(b, 17664, 8030593382510362658) & 0) + (buf_set_u64(b, 17672, 4189022119707172717) & 0) + buf_set_byte(b,17680,34) + buf_set_byte(b,17681,0) + buf_set_byte(b,17682,34) + buf_set_byte(b,17683,44)) in b;
-/// Return arena offset of interned string pool literal 65.
-effect(mmap) fn ssc_ip_65(b:int) -> int = let _w = ((buf_set_u64(b, 17684, 2449995830370726946) & 0) + (buf_set_u64(b, 17692, 7811887588728644140) & 0) + buf_set_byte(b,17700,101) + buf_set_byte(b,17701,34) + buf_set_byte(b,17702,58) + buf_set_byte(b,17703,34)) in b;
-/// Return arena offset of interned string pool literal 66.
-effect(mmap) fn ssc_ip_66(b:int) -> int = let _w = ((buf_set_u64(b, 17704, 8030518997239538176) & 0) + (buf_set_u64(b, 17712, 3180104433881216111) & 0) + buf_set_byte(b,17720,34) + buf_set_byte(b,17721,105) + buf_set_byte(b,17722,110) + buf_set_byte(b,17723,118)) in b;
-/// Return arena offset of interned string pool literal 67.
-effect(mmap) fn ssc_ip_67(b:int) -> int = let _w = ((buf_set_u64(b, 17724, 7234316338085850209) & 0) + (buf_set_u64(b, 17732, 4189038621173441375) & 0) + buf_set_byte(b,17740,0) + buf_set_byte(b,17741,44) + buf_set_byte(b,17742,34) + buf_set_byte(b,17743,115)) in b;
-/// Return arena offset of interned string pool literal 68.
-effect(mmap) fn ssc_ip_68(b:int) -> int = let _w = ((buf_set_u64(b, 17744, 4189037512970366329) & 0) + (buf_set_u64(b, 17752, 7308332182701539419) & 0) + buf_set_byte(b,17760,34) + buf_set_byte(b,17761,58) + buf_set_byte(b,17762,34) + buf_set_byte(b,17763,0)) in b;
-/// Return arena offset of interned string pool literal 69.
-effect(mmap) fn ssc_ip_69(b:int) -> int = let _w = ((buf_set_u64(b, 17764, 5207098233668457287) & 0) + (buf_set_u64(b, 17772, 2329560872135250493) & 0) + buf_set_byte(b,17780,114) + buf_set_byte(b,17781,101) + buf_set_byte(b,17782,97) + buf_set_byte(b,17783,115)) in b;
-/// Return arena offset of interned string pool literal 70.
-effect(mmap) fn ssc_ip_70(b:int) -> int = let _w = ((buf_set_u64(b, 17784, 6874019606193598063) & 0) + (buf_set_u64(b, 17792, 7881077475028068467) & 0) + buf_set_byte(b,17800,105) + buf_set_byte(b,17801,115) + buf_set_byte(b,17802,109) + buf_set_byte(b,17803,97)) in b;
-/// Return arena offset of interned string pool literal 71.
-effect(mmap) fn ssc_ip_71(b:int) -> int = let _w = ((buf_set_u64(b, 17804, 7309474570953057140) & 0) + (buf_set_u64(b, 17812, 6000765292171850851) & 0) + buf_set_byte(b,17820,95) + buf_set_byte(b,17821,80) + buf_set_byte(b,17822,65) + buf_set_byte(b,17823,84)) in b;
-/// Return arena offset of interned string pool literal 72.
-effect(mmap) fn ssc_ip_72(b:int) -> int = let _w = ((buf_set_u64(b, 17824, 4847362235527153731) & 0) + (buf_set_u64(b, 17832, 7957705928737955924) & 0) + buf_set_byte(b,17840,61) + buf_set_byte(b,17841,115) + buf_set_byte(b,17842,121) + buf_set_byte(b,17843,109)) in b;
-/// Return arena offset of interned string pool literal 73.
-effect(mmap) fn ssc_ip_73(b:int) -> int = let _w = ((buf_set_u64(b, 17844, 3630297619368800098) & 0) + (buf_set_u64(b, 17852, 7020394290784187957) & 0) + buf_set_byte(b,17860,116) + buf_set_byte(b,17861,99) + buf_set_byte(b,17862,104) + buf_set_byte(b,17863,32)) in b;
-/// Return arena offset of interned string pool literal 74.
-effect(mmap) fn ssc_ip_74(b:int) -> int = let _w = ((buf_set_u64(b, 17864, 17289199227861363) & 0) + (buf_set_u64(b, 17872, 7310577382458942752) & 0) + buf_set_byte(b,17880,100) + buf_set_byte(b,17881,61) + buf_set_byte(b,17882,0) + buf_set_byte(b,17883,32)) in b;
-/// Return arena offset of interned string pool literal 75.
-effect(mmap) fn ssc_ip_75(b:int) -> int = let _w = ((buf_set_u64(b, 17884, 17289139417539425) & 0) + (buf_set_u64(b, 17892, 5116156682512721440) & 0) + buf_set_byte(b,17900,83) + buf_set_byte(b,17901,95) + buf_set_byte(b,17902,80) + buf_set_byte(b,17903,65)) in b;
-/// Return arena offset of interned string pool literal 76.
-effect(mmap) fn ssc_ip_76(b:int) -> int = let _w = ((buf_set_u64(b, 17904, 5496996590114063188) & 0) + (buf_set_u64(b, 17912, 7161124112489916448) & 0) + buf_set_byte(b,17920,101) + buf_set_byte(b,17921,109) + buf_set_byte(b,17922,101) + buf_set_byte(b,17923,110)) in b;
-/// Return arena offset of interned string pool literal 77.
-effect(mmap) fn ssc_ip_77(b:int) -> int = let _w = ((buf_set_u64(b, 17924, 8027139070292271220) & 0) + (buf_set_u64(b, 17932, 6000765072138595957) & 0) + buf_set_byte(b,17940,95) + buf_set_byte(b,17941,80) + buf_set_byte(b,17942,65) + buf_set_byte(b,17943,84)) in b;
-/// Return arena offset of interned string pool literal 78.
-effect(mmap) fn ssc_ip_78(b:int) -> int = let _w = ((buf_set_u64(b, 17944, 2327315652143827011) & 0) + (buf_set_u64(b, 17952, 7235433442201987368) & 0) + buf_set_byte(b,17960,32) + buf_set_byte(b,17961,114) + buf_set_byte(b,17962,101) + buf_set_byte(b,17963,112)) in b;
-/// Return arena offset of interned string pool literal 79.
-effect(mmap) fn ssc_ip_79(b:int) -> int = let _w = ((buf_set_u64(b, 17964, 8389754676364665196) & 0) + (buf_set_u64(b, 17972, 4706366421880277545) & 0) + buf_set_byte(b,17980,84) + buf_set_byte(b,17981,67) + buf_set_byte(b,17982,72) + buf_set_byte(b,17983,61)) in b;
-/// Return arena offset of interned string pool literal 80.
-effect(mmap) fn ssc_ip_80(b:int) -> int = let _w = ((buf_set_u64(b, 17984, 2327891869672493636) & 0) + (buf_set_u64(b, 17992, 6000765292189084006) & 0) + buf_set_byte(b,18000,95) + buf_set_byte(b,18001,80) + buf_set_byte(b,18002,65) + buf_set_byte(b,18003,84)) in b;
-/// Return arena offset of interned string pool literal 81.
-effect(mmap) fn ssc_ip_81(b:int) -> int = let _w = ((buf_set_u64(b, 18004, 2327315652143827011) & 0) + (buf_set_u64(b, 18012, 2337497310694564392) & 0) + buf_set_byte(b,18020,119) + buf_set_byte(b,18021,114) + buf_set_byte(b,18022,105) + buf_set_byte(b,18023,116)) in b;
-/// Return arena offset of interned string pool literal 82.
-effect(mmap) fn ssc_ip_82(b:int) -> int = let _w = ((buf_set_u64(b, 18024, 3414694410383142757) & 0) + (buf_set_u64(b, 18032, 8243030313072028771) & 0) + buf_set_byte(b,18040,114) + buf_set_byte(b,18041,111) + buf_set_byte(b,18042,114) + buf_set_byte(b,18043,41)) in b;
-/// Return arena offset of interned string pool literal 83.
-effect(mmap) fn ssc_ip_83(b:int) -> int = let _w = ((buf_set_u64(b, 18044, 6071222143021416458) & 0) + (buf_set_u64(b, 18052, 2327315652143827011) & 0) + buf_set_byte(b,18060,40) + buf_set_byte(b,18061,99) + buf_set_byte(b,18062,97) + buf_set_byte(b,18063,110)) in b;
-/// Return arena offset of interned string pool literal 84.
-effect(mmap) fn ssc_ip_84(b:int) -> int = let _w = ((buf_set_u64(b, 18064, 7018141364398616430) & 0) + (buf_set_u64(b, 18072, 7306916073207522676) & 0) + buf_set_byte(b,18080,32) + buf_set_byte(b,18081,102) + buf_set_byte(b,18082,105) + buf_set_byte(b,18083,108)) in b;
-/// Return arena offset of interned string pool literal 85.
-effect(mmap) fn ssc_ip_85(b:int) -> int = let _w = ((buf_set_u64(b, 18084, 5791439210230196581) & 0) + (buf_set_u64(b, 18092, 5278577467274253377) & 0) + buf_set_byte(b,18100,76) + buf_set_byte(b,18101,32) + buf_set_byte(b,18102,40) + buf_set_byte(b,18103,115)) in b;
-/// Return arena offset of interned string pool literal 86.
-effect(mmap) fn ssc_ip_86(b:int) -> int = let _w = ((buf_set_u64(b, 18104, 7598266502351380852) & 0) + (buf_set_u64(b, 18112, 8245935278387127668) & 0) + buf_set_byte(b,18120,41) + buf_set_byte(b,18121,10) + buf_set_byte(b,18122,0) + buf_set_byte(b,18123,71)) in b;
-/// Return arena offset of interned string pool literal 87.
-effect(mmap) fn ssc_ip_87(b:int) -> int = let _w = ((buf_set_u64(b, 18124, 4415853463788871507) & 0) + (buf_set_u64(b, 18132, 8391094649905299782) & 0) + buf_set_byte(b,18140,97) + buf_set_byte(b,18141,103) + buf_set_byte(b,18142,101) + buf_set_byte(b,18143,32)) in b;
-/// Return arena offset of interned string pool literal 88.
-effect(mmap) fn ssc_ip_88(b:int) -> int = let _w = ((buf_set_u64(b, 18144, 8243030304398865254) & 0) + (buf_set_u64(b, 18152, 6000765072139513714) & 0) + buf_set_byte(b,18160,95) + buf_set_byte(b,18161,80) + buf_set_byte(b,18162,65) + buf_set_byte(b,18163,84)) in b;
-/// Return arena offset of interned string pool literal 89.
-effect(mmap) fn ssc_ip_89(b:int) -> int = let _w = ((buf_set_u64(b, 18164, 2327315652143827011) & 0) + (buf_set_u64(b, 18172, 7142820503700665128) & 0) + buf_set_byte(b,18180,108) + buf_set_byte(b,18181,111) + buf_set_byte(b,18182,115) + buf_set_byte(b,18183,101)) in b;
-/// Return arena offset of interned string pool literal 90.
-effect(mmap) fn ssc_ip_90(b:int) -> int = let _w = ((buf_set_u64(b, 18184, 732242237411452192) & 0) + (buf_set_u64(b, 18192, 4851574512037349120) & 0) + buf_set_byte(b,18200,72) + buf_set_byte(b,18201,61) + buf_set_byte(b,18202,70) + buf_set_byte(b,18203,65)) in b;
-/// Return arena offset of interned string pool literal 91.
-effect(mmap) fn ssc_ip_91(b:int) -> int = let _w = ((buf_set_u64(b, 18204, 7020660410091064393) & 0) + (buf_set_u64(b, 18212, 8245935278387127661) & 0) + buf_set_byte(b,18220,41) + buf_set_byte(b,18221,10) + buf_set_byte(b,18222,0) + buf_set_byte(b,18223,71)) in b;
-/// Return arena offset of interned string pool literal 92.
-effect(mmap) fn ssc_ip_92(b:int) -> int = let _w = ((buf_set_u64(b, 18224, 4415853463788871507) & 0) + (buf_set_u64(b, 18232, 7811887317673787728) & 0) + buf_set_byte(b,18240,101) + buf_set_byte(b,18241,61) + buf_set_byte(b,18242,0) + buf_set_byte(b,18243,32)) in b;
-/// Return arena offset of interned string pool literal 93.
-effect(mmap) fn ssc_ip_93(b:int) -> int = let _w = ((buf_set_u64(b, 18244, 8313482662797736307) & 0) + (buf_set_u64(b, 18252, 8245922028366815592) & 0) + buf_set_byte(b,18260,101) + buf_set_byte(b,18261,61) + buf_set_byte(b,18262,0) + buf_set_byte(b,18263,32)) in b;
-/// Return arena offset of interned string pool literal 94.
-effect(mmap) fn ssc_ip_94(b:int) -> int = let _w = ((buf_set_u64(b, 18264, 8313482662797736307) & 0) + (buf_set_u64(b, 18272, 8243122676040687976) & 0) + buf_set_byte(b,18280,61) + buf_set_byte(b,18281,0) + buf_set_byte(b,18282,32) + buf_set_byte(b,18283,102)) in b;
-/// Return arena offset of interned string pool literal 95.
-effect(mmap) fn ssc_ip_95(b:int) -> int = let _w = ((buf_set_u64(b, 18284, 6872889351075097705) & 0) + (buf_set_u64(b, 18292, 17281515749008738) & 0) + buf_set_byte(b,18300,32) + buf_set_byte(b,18301,102) + buf_set_byte(b,18302,105) + buf_set_byte(b,18303,108)) in b;
-/// Return arena offset of interned string pool literal 96.
-effect(mmap) fn ssc_ip_96(b:int) -> int = let _w = ((buf_set_u64(b, 18304, 7377282536578441061) & 0) + (buf_set_u64(b, 18312, 7955925402129687924) & 0) + buf_set_byte(b,18320,118) + buf_set_byte(b,18321,97) + buf_set_byte(b,18322,108) + buf_set_byte(b,18323,105)) in b;
-/// Return arena offset of interned string pool literal 97.
-effect(mmap) fn ssc_ip_97(b:int) -> int = let _w = ((buf_set_u64(b, 18324, 8751443385714499940) & 0) + (buf_set_u64(b, 18332, 3242659297656529517) & 0) + buf_set_byte(b,18340,45) + buf_set_byte(b,18341,111) + buf_set_byte(b,18342,117) + buf_set_byte(b,18343,116)) in b;
-/// Return arena offset of interned string pool literal 98.
-effect(mmap) fn ssc_ip_98(b:int) -> int = let _w = ((buf_set_u64(b, 18344, 3242722992117853440) & 0) + (buf_set_u64(b, 18352, 3242718675395179309) & 0) + buf_set_byte(b,18360,45) + buf_set_byte(b,18361,100) + buf_set_byte(b,18362,101) + buf_set_byte(b,18363,112)) in b;
-/// Return arena offset of interned string pool literal 99.
-effect(mmap) fn ssc_ip_99(b:int) -> int = let _w = ((buf_set_u64(b, 18364, 3242725238322965875) & 0) + (buf_set_u64(b, 18372, 3255258579974973997) & 0) + buf_set_byte(b,18380,115) + buf_set_byte(b,18381,104) + buf_set_byte(b,18382,97) + buf_set_byte(b,18383,50)) in b;
-/// Return arena offset of interned string pool literal 100.
-effect(mmap) fn ssc_ip_100(b:int) -> int = let _w = ((buf_set_u64(b, 18384, 8316297128200648245) & 0) + (buf_set_u64(b, 18392, 7311142586141180020) & 0) + buf_set_byte(b,18400,114) + buf_set_byte(b,18401,115) + buf_set_byte(b,18402,101) + buf_set_byte(b,18403,0)) in b;
-/// Return arena offset of interned string pool literal 101.
-effect(mmap) fn ssc_ip_101(b:int) -> int = let _w = ((buf_set_u64(b, 18404, 3242712057134853421) & 0) + (buf_set_u64(b, 18412, 7959393456083854381) & 0) + buf_set_byte(b,18420,0) + buf_set_byte(b,18421,45) + buf_set_byte(b,18422,45) + buf_set_byte(b,18423,98)) in b;
-/// Return arena offset of interned string pool literal 102.
-effect(mmap) fn ssc_ip_102(b:int) -> int = let _w = ((buf_set_u64(b, 18424, 3255258588665045857) & 0) + (buf_set_u64(b, 18432, 8299417658566146149) & 0) + buf_set_byte(b,18440,104) + buf_set_byte(b,18441,97) + buf_set_byte(b,18442,50) + buf_set_byte(b,18443,53)) in b;
-/// Return arena offset of interned string pool literal 103.
-effect(mmap) fn ssc_ip_103(b:int) -> int = let _w = ((buf_set_u64(b, 18444, 7309474571167268918) & 0) + (buf_set_u64(b, 18452, 3271139904296154211) & 0) + buf_set_byte(b,18460,115) + buf_set_byte(b,18461,104) + buf_set_byte(b,18462,97) + buf_set_byte(b,18463,50)) in b;
-/// Return arena offset of interned string pool literal 104.
-effect(mmap) fn ssc_ip_104(b:int) -> int = let _w = ((buf_set_u64(b, 18464, 8533873986663102005) & 0) + (buf_set_u64(b, 18472, 3271148665999813729) & 0) + buf_set_byte(b,18480,100) + buf_set_byte(b,18481,105) + buf_set_byte(b,18482,114) + buf_set_byte(b,18483,0)) in b;
-/// Return arena offset of interned string pool literal 105.
-effect(mmap) fn ssc_ip_105(b:int) -> int = let _w = ((buf_set_u64(b, 18484, 7810770566350843181) & 0) + (buf_set_u64(b, 18492, 8142640503157844224) & 0) + buf_set_byte(b,18500,117) + buf_set_byte(b,18501,101) + buf_set_byte(b,18502,114) + buf_set_byte(b,18503,121)) in b;
-/// Return arena offset of interned string pool literal 106.
-effect(mmap) fn ssc_ip_106(b:int) -> int = let _w = ((buf_set_u64(b, 18504, 8243558138731914240) & 0) + (buf_set_u64(b, 18512, 7022922066188333153) & 0) + buf_set_byte(b,18520,108) + buf_set_byte(b,18521,105) + buf_set_byte(b,18522,100) + buf_set_byte(b,18523,97)) in b;
-/// Return arena offset of interned string pool literal 107.
-effect(mmap) fn ssc_ip_107(b:int) -> int = let _w = ((buf_set_u64(b, 18524, 7521983764478584180) & 0) + (buf_set_u64(b, 18532, 7506656636751407104) & 0) + buf_set_byte(b,18540,0) + buf_set_byte(b,18541,45) + buf_set_byte(b,18542,45) + buf_set_byte(b,18543,104)) in b;
-/// Return arena offset of interned string pool literal 108.
-effect(mmap) fn ssc_ip_108(b:int) -> int = let _w = (buf_set_byte(b, 18544, 101) + buf_set_byte(b, 18545, 108) + buf_set_byte(b, 18546, 112) + buf_set_byte(b, 18547, 0)) in b;
-
 /// Initialize string pool group 0 in arena memory.
 effect(mmap) fn init_g_0(b:int) -> int =
-  let x_0 = ssc_ip_0(b) in
-  let x_1 = ssc_ip_1(x_0) in
-  let x_2 = ssc_ip_2(x_1) in
-  let x_3 = ssc_ip_3(x_2) in
-  let x_4 = ssc_ip_4(x_3) in
-  let x_5 = ssc_ip_5(x_4) in
-  let x_6 = ssc_ip_6(x_5) in
-  let x_7 = ssc_ip_7(x_6) in
-  let x_8 = ssc_ip_8(x_7) in
-  let x_9 = ssc_ip_9(x_8) in
-  let x_10 = ssc_ip_10(x_9) in
-  let x_11 = ssc_ip_11(x_10) in
-  let x_12 = ssc_ip_12(x_11) in
-  let x_13 = ssc_ip_13(x_12) in
-  let x_14 = ssc_ip_14(x_13) in
-  let x_15 = ssc_ip_15(x_14) in
-  x_15;
+  let _w0 = (buf_set_u64(b, 16384, 7277929598995948908) & 0) + (buf_set_u64(b, 16392, 7349995989125919596) & 0) + (buf_set_u64(b, 16400, 8244249722772127854) & 0) + (buf_set_u64(b, 16408, 8247625210577056613) & 0) + (buf_set_u64(b, 16416, 7521983764428256101) & 0) + (buf_set_u64(b, 16424, 31088096227717632) & 0) + (buf_set_u64(b, 16432, 8319395808918400617) & 0) + (buf_set_u64(b, 16440, 7310468560855196160) & 0) in
+  let _w1 = (buf_set_u64(b, 16448, 7306916068407145592) & 0) + (buf_set_u64(b, 16456, 7888462861362995258) & 0) + (buf_set_u64(b, 16464, 8245937480770809698) & 0) + (buf_set_u64(b, 16472, 7955956326615690853) & 0) + (buf_set_u64(b, 16480, 8243123823251580260) & 0) + (buf_set_u64(b, 16488, 7456962009593314425) & 0) + (buf_set_u64(b, 16496, 8533874326962725234) & 0) + (buf_set_u64(b, 16504, 8963698594996120673) & 0) in
+  let _w2 = (buf_set_u64(b, 16512, 6566316874772275568) & 0) + (buf_set_u64(b, 16520, 6714354871495520865) & 0) + (buf_set_u64(b, 16528, 5573577682731859978) & 0) + (buf_set_u64(b, 16536, 5931051951328087874) & 0) + (buf_set_u64(b, 16544, 2891394838283304261) & 0) + (buf_set_u64(b, 16552, 2336936577129475701) & 0) + (buf_set_u64(b, 16560, 7020387719316665715) & 0) + (buf_set_u64(b, 16568, 6868911922166195310) & 0) in
+  let _w3 = (buf_set_u64(b, 16576, 6007604331234023763) & 0) + (buf_set_u64(b, 16584, 5278577467224903508) & 0) + (buf_set_u64(b, 16592, 8029473307804311628) & 0) + (buf_set_u64(b, 16600, 8028075837014175351) & 0) + (buf_set_u64(b, 16608, 6007611992343980398) & 0) + (buf_set_u64(b, 16616, 6076305103604829529) & 0) + (buf_set_u64(b, 16624, 5496996590113870415) & 0) + (buf_set_u64(b, 16632, 8387223622006351904) & 0) in
+  let _w4 = (buf_set_u64(b, 16640, 8462094514430897696) & 0) + (buf_set_u64(b, 16648, 6868911922166195310) & 0) + (buf_set_u64(b, 16656, 6007604331234023763) & 0) + (buf_set_u64(b, 16664, 5278577467224903508) & 0) + (buf_set_u64(b, 16672, 8029476550202630220) & 0) + (buf_set_u64(b, 16680, 2334399978102268020) & 0) + (buf_set_u64(b, 16688, 2860346841001577) & 0) + (buf_set_u64(b, 16696, 5711212323505394503) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 1 in arena memory.
 effect(mmap) fn init_g_1(b:int) -> int =
-  let x_16 = ssc_ip_16(b) in
-  let x_17 = ssc_ip_17(x_16) in
-  let x_18 = ssc_ip_18(x_17) in
-  let x_19 = ssc_ip_19(x_18) in
-  let x_20 = ssc_ip_20(x_19) in
-  let x_21 = ssc_ip_21(x_20) in
-  let x_22 = ssc_ip_22(x_21) in
-  let x_23 = ssc_ip_23(x_22) in
-  let x_24 = ssc_ip_24(x_23) in
-  let x_25 = ssc_ip_25(x_24) in
-  let x_26 = ssc_ip_26(x_25) in
-  let x_27 = ssc_ip_27(x_26) in
-  let x_28 = ssc_ip_28(x_27) in
-  let x_29 = ssc_ip_29(x_28) in
-  let x_30 = ssc_ip_30(x_29) in
-  let x_31 = ssc_ip_31(x_30) in
-  x_31;
+  let _w0 = (buf_set_u64(b, 16704, 4415025510377283404) & 0) + (buf_set_u64(b, 16712, 7594801940790853958) & 0) + (buf_set_u64(b, 16720, 7359009813061199212) & 0) + (buf_set_u64(b, 16728, 5116100349587780975) & 0) + (buf_set_u64(b, 16736, 5498686570021216083) & 0) + (buf_set_u64(b, 16744, 5061277776054866783) & 0) + (buf_set_u64(b, 16752, 8533873964975147329) & 0) + (buf_set_u64(b, 16760, 7888462805276912737) & 0) in
+  let _w1 = (buf_set_u64(b, 16768, 7308604895910457186) & 0) + (buf_set_u64(b, 16776, 6436593103720679977) & 0) + (buf_set_u64(b, 16784, 5716285495807263309) & 0) + (buf_set_u64(b, 16792, 2327315652143826258) & 0) + (buf_set_u64(b, 16800, 2336364775232598824) & 0) + (buf_set_u64(b, 16808, 7959390400869068654) & 0) + (buf_set_u64(b, 16816, 6007611992343980388) & 0) + (buf_set_u64(b, 16824, 6076305103604829529) & 0) in
+  let _w2 = (buf_set_u64(b, 16832, 5496996590113870415) & 0) + (buf_set_u64(b, 16840, 8459846296501561376) & 0) + (buf_set_u64(b, 16848, 7092458523551036783) & 0) + (buf_set_u64(b, 16856, 7811887179007356015) & 0) + (buf_set_u64(b, 16864, 8313474953448393061) & 0) + (buf_set_u64(b, 16872, 8751348629336383848) & 0) + (buf_set_u64(b, 16880, 7022364203288584813) & 0) + (buf_set_u64(b, 16888, 677068718057944178) & 0) in
+  let _w3 = (buf_set_u64(b, 16896, 7308895159446695525) & 0) + (buf_set_u64(b, 16904, 6875993199622058761) & 0) + (buf_set_u64(b, 16912, 8289216191258519667) & 0) + (buf_set_u64(b, 16920, 7310034287887017833) & 0) + (buf_set_u64(b, 16928, 5573577682731859978) & 0) + (buf_set_u64(b, 16936, 4991200364071767874) & 0) + (buf_set_u64(b, 16944, 8007491754507910488) & 0) + (buf_set_u64(b, 16952, 8606222894696854645) & 0) in
+  let _w4 = (buf_set_u64(b, 16960, 7308332182659939699) & 0) + (buf_set_u64(b, 16968, 7306919305923280243) & 0) + (buf_set_u64(b, 16976, 6147799777615560051) & 0) + (buf_set_u64(b, 16984, 6004214541097456197) & 0) + (buf_set_u64(b, 16992, 2305910515033531936) & 0) + (buf_set_u64(b, 17000, 17289199227861363) & 0) + (buf_set_u64(b, 17008, 17296853060643872) & 0) + (buf_set_u64(b, 17016, 8746658315522106912) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 2 in arena memory.
 effect(mmap) fn init_g_2(b:int) -> int =
-  let x_32 = ssc_ip_32(b) in
-  let x_33 = ssc_ip_33(x_32) in
-  let x_34 = ssc_ip_34(x_33) in
-  let x_35 = ssc_ip_35(x_34) in
-  let x_36 = ssc_ip_36(x_35) in
-  let x_37 = ssc_ip_37(x_36) in
-  let x_38 = ssc_ip_38(x_37) in
-  let x_39 = ssc_ip_39(x_38) in
-  let x_40 = ssc_ip_40(x_39) in
-  let x_41 = ssc_ip_41(x_40) in
-  let x_42 = ssc_ip_42(x_41) in
-  let x_43 = ssc_ip_43(x_42) in
-  let x_44 = ssc_ip_44(x_43) in
-  let x_45 = ssc_ip_45(x_44) in
-  let x_46 = ssc_ip_46(x_45) in
-  let x_47 = ssc_ip_47(x_46) in
-  x_47;
+  let _w0 = (buf_set_u64(b, 17024, 7022272904380507508) & 0) + (buf_set_u64(b, 17032, 8392847542695847794) & 0) + (buf_set_u64(b, 17040, 7888462803596309349) & 0) + (buf_set_u64(b, 17048, 7310601558543855458) & 0) + (buf_set_u64(b, 17056, 8318259992461327731) & 0) + (buf_set_u64(b, 17064, 17296853162353247) & 0) + (buf_set_u64(b, 17072, 7088517870739878176) & 0) + (buf_set_u64(b, 17080, 8295630777545487481) & 0) in
+  let _w1 = (buf_set_u64(b, 17088, 8392847542427416161) & 0) + (buf_set_u64(b, 17096, 8530225750496605029) & 0) + (buf_set_u64(b, 17104, 8386670486354357865) & 0) + (buf_set_u64(b, 17112, 4428006439409156157) & 0) + (buf_set_u64(b, 17120, 8313474953448398848) & 0) + (buf_set_u64(b, 17128, 2305910312243716456) & 0) + (buf_set_u64(b, 17136, 8313482662797736307) & 0) + (buf_set_u64(b, 17144, 2305910312243716456) & 0) in
+  let _w2 = (buf_set_u64(b, 17152, 7304676303518721387) & 0) + (buf_set_u64(b, 17160, 8315180351699773036) & 0) + (buf_set_u64(b, 17168, 4189028728472010813) & 0) + (buf_set_u64(b, 17176, 7594795395683021428) & 0) + (buf_set_u64(b, 17184, 3180104433881212268) & 0) + (buf_set_u64(b, 17192, 2480479963308454690) & 0) + (buf_set_u64(b, 17200, 8391088103665705530) & 0) + (buf_set_u64(b, 17208, 7308895159447745121) & 0) in
+  let _w3 = (buf_set_u64(b, 17216, 7236832848672471586) & 0) + (buf_set_u64(b, 17224, 16363367688662111) & 0) + (buf_set_u64(b, 17232, 7088495854803624492) & 0) + (buf_set_u64(b, 17240, 3170598057308157049) & 0) + (buf_set_u64(b, 17248, 6875993199622058786) & 0) + (buf_set_u64(b, 17256, 16363427667933538) & 0) + (buf_set_u64(b, 17264, 7160568859116970540) & 0) + (buf_set_u64(b, 17272, 3170598057325524335) & 0) in
+  let _w4 = (buf_set_u64(b, 17280, 7526464291481413154) & 0) + (buf_set_u64(b, 17288, 9634067820917345) & 0) + (buf_set_u64(b, 17296, 8026097854317734946) & 0) + (buf_set_u64(b, 17304, 3906083645759381356) & 0) + (buf_set_u64(b, 17312, 8296241988112628258) & 0) + (buf_set_u64(b, 17320, 7310034287887017833) & 0) + (buf_set_u64(b, 17328, 8800645146378123810) & 0) + (buf_set_u64(b, 17336, 7161402271651033701) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 3 in arena memory.
 effect(mmap) fn init_g_3(b:int) -> int =
-  let x_48 = ssc_ip_48(b) in
-  let x_49 = ssc_ip_49(x_48) in
-  let x_50 = ssc_ip_50(x_49) in
-  let x_51 = ssc_ip_51(x_50) in
-  let x_52 = ssc_ip_52(x_51) in
-  let x_53 = ssc_ip_53(x_52) in
-  let x_54 = ssc_ip_54(x_53) in
-  let x_55 = ssc_ip_55(x_54) in
-  let x_56 = ssc_ip_56(x_55) in
-  let x_57 = ssc_ip_57(x_56) in
-  let x_58 = ssc_ip_58(x_57) in
-  let x_59 = ssc_ip_59(x_58) in
-  let x_60 = ssc_ip_60(x_59) in
-  let x_61 = ssc_ip_61(x_60) in
-  let x_62 = ssc_ip_62(x_61) in
-  let x_63 = ssc_ip_63(x_62) in
-  x_63;
+  let _w0 = (buf_set_u64(b, 17344, 2462454651370617378) & 0) + (buf_set_u64(b, 17352, 7304676303518721387) & 0) + (buf_set_u64(b, 17360, 8315180351699773036) & 0) + (buf_set_u64(b, 17368, 3399936288734853666) & 0) + (buf_set_u64(b, 17376, 5573577411779181856) & 0) + (buf_set_u64(b, 17384, 2891311099188891458) & 0) + (buf_set_u64(b, 17392, 3833233334081693952) & 0) + (buf_set_u64(b, 17400, 737813246697815350) & 0) in
+  let _w1 = (buf_set_u64(b, 17408, 6071226488671121152) & 0) + (buf_set_u64(b, 17416, 7088495854803624019) & 0) + (buf_set_u64(b, 17424, 3399936507617047673) & 0) + (buf_set_u64(b, 17432, 5283671599269364768) & 0) + (buf_set_u64(b, 17440, 6000292604980317767) & 0) + (buf_set_u64(b, 17448, 5927111081803579402) & 0) + (buf_set_u64(b, 17456, 5927111301654660423) & 0) + (buf_set_u64(b, 17464, 4707422897533094484) & 0) in
+  let _w2 = (buf_set_u64(b, 17472, 4921947718500566866) & 0) + (buf_set_u64(b, 17480, 7092458523585085450) & 0) + (buf_set_u64(b, 17488, 3180104433881214063) & 0) + (buf_set_u64(b, 17496, 7598807758643225634) & 0) + (buf_set_u64(b, 17504, 8245921739928923759) & 0) + (buf_set_u64(b, 17512, 7215378079226683767) & 0) + (buf_set_u64(b, 17520, 2450058502533771365) & 0) + (buf_set_u64(b, 17528, 8386658473162842668) & 0) in
+  let _w3 = (buf_set_u64(b, 17536, 7309942778256846697) & 0) + (buf_set_u64(b, 17544, 2462380915388736886) & 0) + (buf_set_u64(b, 17552, 2482453599547580771) & 0) + (buf_set_u64(b, 17560, 7312194518923631418) & 0) + (buf_set_u64(b, 17568, 2477932424913186674) & 0) + (buf_set_u64(b, 17576, 2952624482710586) & 0) + (buf_set_u64(b, 17584, 7376740494592467299) & 0) + (buf_set_u64(b, 17592, 7812726531568266345) & 0) in
+  let _w4 = (buf_set_u64(b, 17600, 7308335460844663397) & 0) + (buf_set_u64(b, 17608, 7136346600844451685) & 0) + (buf_set_u64(b, 17616, 8863095497274715233) & 0) + (buf_set_u64(b, 17624, 4189037482855720482) & 0) + (buf_set_u64(b, 17632, 8026097854317734912) & 0) + (buf_set_u64(b, 17640, 7287435526525842284) & 0) + (buf_set_u64(b, 17648, 25678142519994212) & 0) + (buf_set_u64(b, 17656, 4189030928836076155) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 4 in arena memory.
 effect(mmap) fn init_g_4(b:int) -> int =
-  let x_64 = ssc_ip_64(b) in
-  let x_65 = ssc_ip_65(x_64) in
-  let x_66 = ssc_ip_66(x_65) in
-  let x_67 = ssc_ip_67(x_66) in
-  let x_68 = ssc_ip_68(x_67) in
-  let x_69 = ssc_ip_69(x_68) in
-  let x_70 = ssc_ip_70(x_69) in
-  let x_71 = ssc_ip_71(x_70) in
-  let x_72 = ssc_ip_72(x_71) in
-  let x_73 = ssc_ip_73(x_72) in
-  let x_74 = ssc_ip_74(x_73) in
-  let x_75 = ssc_ip_75(x_74) in
-  let x_76 = ssc_ip_76(x_75) in
-  let x_77 = ssc_ip_77(x_76) in
-  let x_78 = ssc_ip_78(x_77) in
-  let x_79 = ssc_ip_79(x_78) in
-  x_79;
+  let _w0 = (buf_set_u64(b, 17664, 8030593382510362658) & 0) + (buf_set_u64(b, 17672, 4189022119707172717) & 0) + (buf_set_u64(b, 17680, 2481329609822568482) & 0) + (buf_set_u64(b, 17688, 8031081608452776506) & 0) + (buf_set_u64(b, 17696, 2466321564944655967) & 0) + (buf_set_u64(b, 17704, 8030518997239538176) & 0) + (buf_set_u64(b, 17712, 3180104433881216111) & 0) + (buf_set_u64(b, 17720, 7235433442201987362) & 0) in
+  let _w1 = (buf_set_u64(b, 17728, 8462091486209864801) & 0) + (buf_set_u64(b, 17736, 8296241843056833646) & 0) + (buf_set_u64(b, 17744, 4189037512970366329) & 0) + (buf_set_u64(b, 17752, 7308332182701539419) & 0) + (buf_set_u64(b, 17760, 5791439210231773730) & 0) + (buf_set_u64(b, 17768, 5351774155358557249) & 0) + (buf_set_u64(b, 17776, 8314037927945716549) & 0) + (buf_set_u64(b, 17784, 6874019606193598063) & 0) in
+  let _w2 = (buf_set_u64(b, 17792, 7881077475028068467) & 0) + (buf_set_u64(b, 17800, 2335225758293521257) & 0) + (buf_set_u64(b, 17808, 7234316346693023845) & 0) + (buf_set_u64(b, 17816, 6071222143021416509) & 0) + (buf_set_u64(b, 17824, 4847362235527153731) & 0) + (buf_set_u64(b, 17832, 7957705928737955924) & 0) + (buf_set_u64(b, 17840, 6875993199622058813) & 0) + (buf_set_u64(b, 17848, 7881077475028068467) & 0) in
+  let _w3 = (buf_set_u64(b, 17856, 2335225758293521257) & 0) + (buf_set_u64(b, 17864, 17289199227861363) & 0) + (buf_set_u64(b, 17872, 7310577382458942752) & 0) + (buf_set_u64(b, 17880, 8463498868535868772) & 0) + (buf_set_u64(b, 17888, 7811887316279848033) & 0) + (buf_set_u64(b, 17896, 4706366421880290661) & 0) + (buf_set_u64(b, 17904, 5496996590114063188) & 0) + (buf_set_u64(b, 17912, 7161124112489916448) & 0) in
+  let _w4 = (buf_set_u64(b, 17920, 8029390870088609125) & 0) + (buf_set_u64(b, 17928, 2982630303885303924) & 0) + (buf_set_u64(b, 17936, 6071222143021416458) & 0) + (buf_set_u64(b, 17944, 2327315652143827011) & 0) + (buf_set_u64(b, 17952, 7235433442201987368) & 0) + (buf_set_u64(b, 17960, 7305790138895135264) & 0) + (buf_set_u64(b, 17968, 5116100349856212333) & 0) + (buf_set_u64(b, 17976, 4415853463788871507) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 5 in arena memory.
 effect(mmap) fn init_g_5(b:int) -> int =
-  let x_80 = ssc_ip_80(b) in
-  let x_81 = ssc_ip_81(x_80) in
-  let x_82 = ssc_ip_82(x_81) in
-  let x_83 = ssc_ip_83(x_82) in
-  let x_84 = ssc_ip_84(x_83) in
-  let x_85 = ssc_ip_85(x_84) in
-  let x_86 = ssc_ip_86(x_85) in
-  let x_87 = ssc_ip_87(x_86) in
-  let x_88 = ssc_ip_88(x_87) in
-  let x_89 = ssc_ip_89(x_88) in
-  let x_90 = ssc_ip_90(x_89) in
-  let x_91 = ssc_ip_91(x_90) in
-  let x_92 = ssc_ip_92(x_91) in
-  let x_93 = ssc_ip_93(x_92) in
-  let x_94 = ssc_ip_94(x_93) in
-  let x_95 = ssc_ip_95(x_94) in
-  x_95;
+  let _w0 = (buf_set_u64(b, 17984, 2327891869672493636) & 0) + (buf_set_u64(b, 17992, 6000765292189084006) & 0) + (buf_set_u64(b, 18000, 5061281010247880799) & 0) + (buf_set_u64(b, 18008, 7161112806975883585) & 0) + (buf_set_u64(b, 18016, 8388361636925175147) & 0) + (buf_set_u64(b, 18024, 3414694410383142757) & 0) + (buf_set_u64(b, 18032, 8243030313072028771) & 0) + (buf_set_u64(b, 18040, 6000765072139513714) & 0) in
+  let _w1 = (buf_set_u64(b, 18048, 5061281010247880799) & 0) + (buf_set_u64(b, 18056, 7953747440904718657) & 0) + (buf_set_u64(b, 18064, 7018141364398616430) & 0) + (buf_set_u64(b, 18072, 7306916073207522676) & 0) + (buf_set_u64(b, 18080, 2860265354389024) & 0) + (buf_set_u64(b, 18088, 5207098233668457287) & 0) + (buf_set_u64(b, 18096, 8297917825448756797) & 0) + (buf_set_u64(b, 18104, 7598266502351380852) & 0) in
+  let _w2 = (buf_set_u64(b, 18112, 8245935278387127668) & 0) + (buf_set_u64(b, 18120, 4706366421880277545) & 0) + (buf_set_u64(b, 18128, 5496996590114063188) & 0) + (buf_set_u64(b, 18136, 2334385650124662816) & 0) + (buf_set_u64(b, 18144, 8243030304398865254) & 0) + (buf_set_u64(b, 18152, 6000765072139513714) & 0) + (buf_set_u64(b, 18160, 5061281010247880799) & 0) + (buf_set_u64(b, 18168, 7022364335155202369) & 0) in
+  let _w3 = (buf_set_u64(b, 18176, 7310309131462665575) & 0) + (buf_set_u64(b, 18184, 732242237411452192) & 0) + (buf_set_u64(b, 18192, 4851574512037349120) & 0) + (buf_set_u64(b, 18200, 2891394838283304264) & 0) + (buf_set_u64(b, 18208, 7286935717545928050) & 0) + (buf_set_u64(b, 18216, 5116100349822726770) & 0) + (buf_set_u64(b, 18224, 4415853463788871507) & 0) + (buf_set_u64(b, 18232, 7811887317673787728) & 0) in
+  let _w4 = (buf_set_u64(b, 18240, 7092458523543485797) & 0) + (buf_set_u64(b, 18248, 7088491439744576623) & 0) + (buf_set_u64(b, 18256, 2305910515134588517) & 0) + (buf_set_u64(b, 18264, 8313482662797736307) & 0) + (buf_set_u64(b, 18272, 8243122676040687976) & 0) + (buf_set_u64(b, 18280, 6874019606191669309) & 0) + (buf_set_u64(b, 18288, 8027214859015907443) & 0) + (buf_set_u64(b, 18296, 7811887316279846258) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 /// Initialize string pool group 6 in arena memory.
 effect(mmap) fn init_g_6(b:int) -> int =
-  let x_96 = ssc_ip_96(b) in
-  let x_97 = ssc_ip_97(x_96) in
-  let x_98 = ssc_ip_98(x_97) in
-  let x_99 = ssc_ip_99(x_98) in
-  let x_100 = ssc_ip_100(x_99) in
-  let x_101 = ssc_ip_101(x_100) in
-  let x_102 = ssc_ip_102(x_101) in
-  let x_103 = ssc_ip_103(x_102) in
-  let x_104 = ssc_ip_104(x_103) in
-  let x_105 = ssc_ip_105(x_104) in
-  let x_106 = ssc_ip_106(x_105) in
-  let x_107 = ssc_ip_107(x_106) in
-  let x_108 = ssc_ip_108(x_107) in
-  x_108;
+  let _w0 = (buf_set_u64(b, 18304, 7377282536578441061) & 0) + (buf_set_u64(b, 18312, 7955925402129687924) & 0) + (buf_set_u64(b, 18320, 7310575179022492022) & 0) + (buf_set_u64(b, 18328, 7813572100839661412) & 0) + (buf_set_u64(b, 18336, 8391735720493989235) & 0) + (buf_set_u64(b, 18344, 3242722992117853440) & 0) + (buf_set_u64(b, 18352, 3242718675395179309) & 0) + (buf_set_u64(b, 18360, 7957629040417137709) & 0) in
+  let _w1 = (buf_set_u64(b, 18368, 8030879302792804716) & 0) + (buf_set_u64(b, 18376, 3630297618525782126) & 0) + (buf_set_u64(b, 18384, 8316297128200648245) & 0) + (buf_set_u64(b, 18392, 7311142586141180020) & 0) + (buf_set_u64(b, 18400, 8243325839251698546) & 0) + (buf_set_u64(b, 18408, 8751167171125603695) & 0) + (buf_set_u64(b, 18416, 7074360069545357869) & 0) + (buf_set_u64(b, 18424, 3255258588665045857) & 0) in
+  let _w2 = (buf_set_u64(b, 18432, 8299417658566146149) & 0) + (buf_set_u64(b, 18440, 3255258338479464808) & 0) + (buf_set_u64(b, 18448, 7362668936073082981) & 0) + (buf_set_u64(b, 18456, 3630297618529479785) & 0) + (buf_set_u64(b, 18464, 8533873986663102005) & 0) + (buf_set_u64(b, 18472, 3271148665999813729) & 0) + (buf_set_u64(b, 18480, 7307984491643038052) & 0) + (buf_set_u64(b, 18488, 7236837101770468978) & 0) in
+  let _w3 = (buf_set_u64(b, 18496, 8751168581015730277) & 0) + (buf_set_u64(b, 18504, 8243558138731914240) & 0) + (buf_set_u64(b, 18512, 7022922066188333153) & 0) + (buf_set_u64(b, 18520, 8070562082772511084) & 0) + (buf_set_u64(b, 18528, 7810763479704630369) & 0) + (buf_set_u64(b, 18536, 7506705633667514480) & 0) + (buf_set_byte(b, 18544, 101) & 0) + (buf_set_byte(b, 18545, 108) & 0) in
+  let _w4 = (buf_set_byte(b, 18546, 112) & 0) + (buf_set_byte(b, 18547, 0) & 0) in
+  let _wz = _w0 + _w1 + _w2 + _w3 + _w4 in b;
 
 /// Initialize all interned string pool groups and SHA-256 constants.
 effect(mmap) fn ssc18_init_pool(b:int) -> int =
