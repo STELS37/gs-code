@@ -1,26 +1,18 @@
 import "std/slice.gs"
+import "integration/pkg-cli-gs/pkg_cli_common.gs"
 // Consolidated domain module: integration/pkg-cli-gs/pkg-work.gs
 
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
 
 /// Helper function for fx open nf.
-effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Helper function for fx open dir.
-effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
 /// Helper function for fx getdents64.
-effect(openat) fn fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
 /// Helper function for fx fstat.
-effect(fstat) fn fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Helper function for fx read.
-effect(read) fn fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Helper function for fx write.
-effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Helper function for fx close.
-effect(close) fn fx_close(fd:int) -> int = sys_close(fd);
 /// Helper function for fx execve.
-effect(proc) fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 /// Helper function for fx exit.
-effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
 // Does NOT touch src/selfhost/sha256.gs.
@@ -920,17 +912,13 @@ fn w30_pkg_work_4_zero_mem(b:int, dst:int, n:int) -> int =
 // copy_mem
 effect(mmap)
 /// Execute one loop step for copy.
-fn w30_pkg_work_4_step_copy(b:int, i:int) -> int =
-  let c = buf_byte(b, buf_u64(b, 157224) + i) in
-  let z = buf_set_byte(b, buf_u64(b, 157216) + i, c) in
-  z != 999999999 ? b : b;
 
 effect(mmap)
 /// Helper function for copy mem.
 fn w30_pkg_work_4_copy_mem(b:int, dst:int, src:int, n:int) -> int =
   let z1 = wr64(b, 157216, dst) in
   let z2 = wr64(z1, 157224, src) in
-  iterate(w30_pkg_work_4_step_copy, n, z2);
+  iterate(step_copy, n, z2);
 
 // copy_cstr (cap <= 1024)
 effect(mmap)
@@ -1087,11 +1075,6 @@ fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
 
 effect(mmap)
 /// Execute one loop step for rev digits.
-fn w30_pkg_work_4_step_rev_digits(b:int, j:int) -> int =
-  let ln = buf_u64(b, 157768) in
-  let c = buf_byte(b, 156880 + (ln - 1 - j)) in
-  let z = buf_set_byte(b, 156880 + 32 + j, c) in
-  z != 999999999 ? b : b;
 
 effect(mmap, write)
 /// Helper function for put u64.
@@ -1104,25 +1087,19 @@ fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
     let z1 = wr64(z0, 157768, 0) in
     let z2 = iterate(w30_pkg_work_4_step_digits, 24, z1) in
     let ln = buf_u64(z2, 157768) in
-    let z3 = iterate(w30_pkg_work_4_step_rev_digits, ln, z2) in
+    let z3 = iterate(step_rev_digits, ln, z2) in
     w30_pkg_work_4_put_s(z3, 156880 + 32, ln)
   );
 
 // put_hex64
 effect(mmap)
 /// Execute one loop step for hex.
-fn w30_pkg_work_4_step_hex(b:int, i:int) -> int =
-  let v = buf_u64(b, 157248) in
-  let nib = (v >> ((15 - i) * 4)) & 15 in
-  let ch = buf_byte(b, 160000 + nib) in
-  let z = buf_set_byte(b, 156944 + i, ch) in
-  z != 999999999 ? b : b;
 
 effect(mmap, write)
 /// Helper function for put hex64.
 fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
   let z0 = wr64(b, 157248, v) in
-  let z1 = iterate(w30_pkg_work_4_step_hex, 16, z0) in
+  let z1 = iterate(step_hex, 16, z0) in
   w30_pkg_work_4_put_s(z1, 156944, 16);
 
 // fnv1a_64
@@ -6647,7 +6624,6 @@ effect(fsync) fn fx_evj_fsync(fd:int) -> int = sys_fsync(fd);
 /// Atomically rename a journal file to its destination path.
 effect(rename) fn fx_evj_rename(oldp:int, newp:int) -> int = sys_rename(oldp, newp);
 /// Remove a journal file or temporary entry relative to a descriptor.
-effect(unlinkat) fn fx_evj_unlinkat(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 
 effect(mmap)
 /// Evolution journal writer helper: wr reset.
