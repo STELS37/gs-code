@@ -168,7 +168,7 @@ effect(mmap) fn ssc18_scopy_at(b:int, dst:int, src:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 72, 0) + bslice_put_u64_le(b, 80, 0) + bslice_put_u64_le(b, 88, src) + bslice_put_u64_le(b, 96, dst) in
   let b1 = iterate(ssc18_scopy_step, cap - 1, b) in
   let len = bslice_get_u64_le(b1, 80) in
-  buf_set_byte(b1, dst + len, 0);
+  let _z = buf_set_byte(b1, dst + len, 0) in b1;
 
 /// Compare one byte pair while testing arena string equality.
 effect(mmap) fn ssc18_seq_step(b:int, i:int) -> int =
@@ -247,7 +247,7 @@ effect(mmap) fn ssc18_copy_argv_step(b:int, i:int) -> int =
 effect(mmap) fn ssc18_copy_argv(b:int, idx:int, dst:int) -> int =
   let z = bslice_put_u64_le(b, 72, 0) + bslice_put_u64_le(b, 80, 0) + bslice_put_u64_le(b, 88, idx) + bslice_put_u64_le(b, 96, dst) in
   let b1 = iterate(ssc18_copy_argv_step, 255, b) in
-  buf_set_byte(b1, dst + bslice_get_u64_le(b1, 80), 0);
+  let _z = buf_set_byte(b1, dst + bslice_get_u64_le(b1, 80), 0) in b1;
 
 // Compare argv[idx] with NUL-terminated string at b+off
 /// Compare one byte of a CLI argument against an expected string.
@@ -376,7 +376,7 @@ effect(mmap) fn sha_load_w(b:int, i:int) -> int =
   let off = bslice_get_u64_le(b, 400) + i * 4 in
   let v = buf_u64(b, off) in
   let w = ((v & 255) << 24) | ((v & 65280) << 8) | ((v >> 8) & 65280) | ((v >> 24) & 255) in
-  bslice_put_u64_le(b, 512 + i * 8, w);
+  let _z = bslice_put_u64_le(b, 512 + i * 8, w) in b;
 
 /// Extend one SHA-256 message schedule word from prior words.
 effect(mmap, fs_rw) fn sha_ext_w(b:int, j:int) -> int =
@@ -386,7 +386,7 @@ effect(mmap, fs_rw) fn sha_ext_w(b:int, j:int) -> int =
   let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
   let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
   let w = (bslice_get_u64_le(b, 512 + (i - 16) * 8) + s0 + bslice_get_u64_le(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
-  bslice_put_u64_le(b, 512 + i * 8, w);
+  let _z = bslice_put_u64_le(b, 512 + i * 8, w) in b;
 
 /// Execute one SHA-256 compression round.
 effect(mmap, fs_rw) fn sha_round(b:int, i:int) -> int =
@@ -404,11 +404,11 @@ effect(mmap, fs_rw) fn sha_round(b:int, i:int) -> int =
 
 /// Add compressed working registers back into SHA-256 state.
 effect(mmap) fn sha_add_h(b:int, i:int) -> int =
-  bslice_put_u64_le(b, 256 + i * 8, (bslice_get_u64_le(b, 256 + i * 8) + bslice_get_u64_le(b, 320 + i * 8)) & 4294967295);
+  let _z = bslice_put_u64_le(b, 256 + i * 8, (bslice_get_u64_le(b, 256 + i * 8) + bslice_get_u64_le(b, 320 + i * 8)) & 4294967295) in b;
 
 /// Copy SHA-256 state registers into working variables.
 effect(mmap) fn sha_copy_h(b:int, i:int) -> int =
-  bslice_put_u64_le(b, 320 + i * 8, bslice_get_u64_le(b, 256 + i * 8));
+  let _z = bslice_put_u64_le(b, 320 + i * 8, bslice_get_u64_le(b, 256 + i * 8)) in b;
 
 /// Compress one 64-byte message block into SHA-256 state.
 effect(mmap) fn ssc18_sha_compress(b:int, blk_off:int) -> int =
@@ -487,7 +487,7 @@ effect(mmap) fn ssc18_sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> in
   let b5 = ssc18_sha_compress(b4, 1024) in
   let b6 = iterate(ssc18_sha_emit_hex, 8, b5) in
   let b7 = (b6 + (bslice_copy_n(b6, dst_hex, b6, 1664, 64) & 0)) in
-  buf_set_byte(b7, dst_hex + 64, 0);
+  let _z = buf_set_byte(b7, dst_hex + 64, 0) in b7;
 
 // ---- Filesystem helpers ----
 /// Read the next chunk from a file descriptor into arena memory.
@@ -965,7 +965,7 @@ effect(mmap, openat, fstat, read, close, getdents64, lstat) fn build_dir_graph(b
 // ---- BFS compute_invalidation (impacted at 41472, bfs_queue at 49152) ----
 /// Clear one entry in the BFS invalidation visited array.
 effect(mmap) fn inv_zero_step(b:int, i:int) -> int =
-  buf_set_byte(b, 41472 + i, 0);
+  let _z = buf_set_byte(b, 41472 + i, 0) in b;
 
 /// Seed the BFS queue with symbols defined in a changed file.
 effect(mmap) fn inv_seed_step(b:int, i:int) -> int =
@@ -1090,7 +1090,7 @@ effect(mmap) fn q_list_step(b:int, i:int) -> int =
 effect(mmap) fn q_dbytes_step(b:int, k:int) -> int =
   let cso = sym_off(bslice_get_u64_le(b, 40960 + k * 8)) in
   let sz = (bslice_get_u64_le(b, cso + 128) - bslice_get_u64_le(b, cso + 112)) + 1 in
-  bslice_put_u64_le(b, 1904, bslice_get_u64_le(b, 1904) + sz);
+  let _z = bslice_put_u64_le(b, 1904, bslice_get_u64_le(b, 1904) + sz) in b;
 
 /// Emit dependency signatures for a queried symbol.
 effect(mmap) fn q_deps_sig_step(b:int, k:int) -> int =
@@ -1452,7 +1452,7 @@ effect(mmap) fn append_pid_at(b:int, dst:int, pid:int) -> int =
 effect(mmap) fn pid_rev_step(b:int, i:int) -> int =
   let cnt = bslice_get_u64_le(b, 488) in
   let dst = bslice_get_u64_le(b, 496) in
-  buf_set_byte(b, dst + i, buf_byte(b, 6016 + cnt - 1 - i));
+  let _z = buf_set_byte(b, dst + i, buf_byte(b, 6016 + cnt - 1 - i)) in b;
 
 /// Execute the patch subcommand for atomic symbol replacement.
 effect(mmap, openat, fstat, read, write, close, fsync, rename, unlink, getpid, getdents64, lstat) fn cmd_patch(b:int, argi:int) -> int =
