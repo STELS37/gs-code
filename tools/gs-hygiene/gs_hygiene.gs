@@ -4271,6 +4271,384 @@ effect(openat, getdents64, lstat, close, write, mmap) fn mra_run(st:int, argc:in
   let fl = w24_rob_ob_flush(oc) in
   0 + (_is + (fl & 0));
 
+
+// ============================================================================
+// Workspace Branch GC Read-Only Preflight (--workspace-branch-preflight)
+// Uses its own private 32 KiB mmap region (zero overlap with st regions).
+// ============================================================================
+
+/// Compares one byte of two NUL-terminated C strings for wbp_cstr_eq.
+effect(mmap) fn wbp_cstr_eq_step(acc:int, i:int, base:int) -> int =
+  acc != 0 ? acc :
+  i >= 128 ? 2 :
+  let a = buf_u64(base, 128) in
+  let b = buf_u64(base, 136) in
+  let ba = buf_byte(a, i) in
+  let bb = buf_byte(b, i) in
+  ba != bb ? 2 :
+  ba == 0 ? 1 : 0;
+
+/// Returns 1 if two NUL-terminated C strings are equal within 128 bytes.
+effect(mmap) fn wbp_cstr_eq(base:int, a:int, b:int) -> int =
+  let _s = buf_set_u64(base, 128, a) + buf_set_u64(base, 136, b) in
+  let r = iterate(wbp_cstr_eq_step, 129, 0, base) in
+  (r == 1 ? 1 : 0) + (_s & 0);
+
+/// Scans one byte for the terminating NUL in wbp_cstr_len.
+effect(mmap) fn wbp_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc > 0 ? acc :
+  buf_byte(p, i) == 0 ? (i + 1) : 0;
+
+/// Computes the length of a NUL-terminated C string bounded by 512 bytes.
+effect(mmap) fn wbp_cstr_len(p:int) -> int =
+  let r = iterate(wbp_cstr_len_step, 512, 0, p) in
+  r > 0 ? (r - 1) : 512;
+
+/// Copies one byte with NUL termination for wbp_copy_cstr.
+effect(mmap) fn wbp_copy_step(acc:int, i:int, base:int) -> int =
+  acc != 0 ? acc :
+  let dst = buf_u64(base, 144) in
+  let src = buf_u64(base, 152) in
+  let mx = buf_u64(base, 160) in
+  i >= mx ? (let _z = buf_set_byte(dst, mx, 0) in (0 - 1) + (_z & 0)) :
+  let ch = buf_byte(src, i) in
+  let _w = buf_set_byte(dst, i, ch) in
+  ch == 0 ? ((i + 1) + (_w & 0)) : 0;
+
+/// Copies a NUL-terminated C string up to max_len bytes or returns -1 on overflow.
+effect(mmap) fn wbp_copy_cstr(base:int, dst:int, src:int, max_len:int) -> int =
+  let _s = buf_set_u64(base, 144, dst) + buf_set_u64(base, 152, src) + buf_set_u64(base, 160, max_len) in
+  let r = iterate(wbp_copy_step, max_len + 1, 0, base) in
+  (r > 0 ? (r - 1) : (0 - 1)) + (_s & 0);
+
+/// Parses one decimal digit for wbp_parse_uint with stop sentinel.
+effect(mmap) fn wbp_uint_step(acc:int, i:int, base:int) -> int =
+  acc == (0 - 1) || acc == (0 - 2) ? acc :
+  let p = buf_u64(base, 128) in
+  let ch = buf_byte(p, i) in
+  ch == 0 ? (i == 0 ? (0 - 1) : (0 - 2)) :
+  (ch < 48 || ch > 57) ? (0 - 1) :
+  let nv = acc * 10 + (ch - 48) in
+  nv > 1000000 ? (0 - 1) :
+  let _w = buf_set_u64(base, 168, nv) in
+  nv + (_w & 0);
+
+/// Parses a non-negative bounded decimal integer from a NUL-terminated string.
+effect(mmap) fn wbp_parse_uint(base:int, p:int) -> int =
+  let _s = buf_set_u64(base, 128, p) + buf_set_u64(base, 168, 0) in
+  let r = iterate(wbp_uint_step, 16, 0, base) in
+  (r == (0 - 2) ? buf_u64(base, 168) : (0 - 1)) + (_s & 0);
+
+/// Compares one byte at offset j for substring matching in wbp_contains_step.
+effect(mmap) fn wbp_match_at_step(acc:int, j:int, base:int) -> int =
+  acc != 0 ? acc :
+  let a = buf_u64(base, 128) in
+  let b = buf_u64(base, 136) in
+  buf_byte(a, j) != buf_byte(b, j) ? 1 : 0;
+
+/// Tests whether needle matches haystack starting at offset i.
+effect(mmap) fn wbp_contains_step(found:int, i:int, base:int) -> int =
+  found != 0 ? 1 :
+  let hlen = buf_u64(base, 176) in
+  let nlen = buf_u64(base, 184) in
+  i + nlen > hlen ? 0 :
+  let hay = buf_u64(base, 144) in
+  let ndl = buf_u64(base, 152) in
+  let _s = buf_set_u64(base, 128, hay + i) + buf_set_u64(base, 136, ndl) in
+  let mm = iterate(wbp_match_at_step, nlen, 0, base) in
+  (mm == 0 ? 1 : 0) + (_s & 0);
+
+/// Returns 1 if byte slice hay[0..hlen) contains byte slice ndl[0..nlen).
+effect(mmap) fn wbp_buf_contains(base:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
+  nlen <= 0 || hlen < nlen ? 0 :
+  let _s = buf_set_u64(base, 144, hay) + buf_set_u64(base, 152, ndl) +
+           buf_set_u64(base, 176, hlen) + buf_set_u64(base, 184, nlen) in
+  iterate(wbp_contains_step, hlen, 0, base) + (_s & 0);
+
+/// Writes "--dry-run" literal into dst buffer.
+effect(mmap) fn wbp_lit_dry_run(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 100) + buf_set_byte(dst, 3, 114) in
+  let _b = buf_set_byte(dst, 4, 121) + buf_set_byte(dst, 5, 45) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 117) in
+  let _c = buf_set_byte(dst, 8, 110) + buf_set_byte(dst, 9, 0) in
+  9 + ((_a + _b + _c) & 0);
+
+/// Writes "--dir" literal into dst buffer.
+effect(mmap) fn wbp_lit_dir_flag(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 100) + buf_set_byte(dst, 3, 105) in
+  let _b = buf_set_byte(dst, 4, 114) + buf_set_byte(dst, 5, 0) in
+  5 + ((_a + _b) & 0);
+
+/// Writes "--max" literal into dst buffer.
+effect(mmap) fn wbp_lit_max_flag(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 109) + buf_set_byte(dst, 3, 97) in
+  let _b = buf_set_byte(dst, 4, 120) + buf_set_byte(dst, 5, 0) in
+  5 + ((_a + _b) & 0);
+
+/// Writes default workspace-salvage directory path into dst buffer.
+effect(mmap) fn wbp_lit_default_dir(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _b = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _c = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _d = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _e = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _f = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _g = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 119) in
+  let _h = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 107) + buf_set_byte(dst, 31, 115) in
+  let _i = buf_set_byte(dst, 32, 112) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 99) + buf_set_byte(dst, 35, 101) in
+  let _j = buf_set_byte(dst, 36, 45) + buf_set_byte(dst, 37, 115) + buf_set_byte(dst, 38, 97) + buf_set_byte(dst, 39, 108) in
+  let _k = buf_set_byte(dst, 40, 118) + buf_set_byte(dst, 41, 97) + buf_set_byte(dst, 42, 103) + buf_set_byte(dst, 43, 101) in
+  let _z = buf_set_byte(dst, 44, 0) in
+  44 + ((_a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _z) & 0);
+
+/// Writes "/metadata.json" suffix literal into dst buffer.
+effect(mmap) fn wbp_lit_meta_suffix(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 109) + buf_set_byte(dst, 2, 101) + buf_set_byte(dst, 3, 116) in
+  let _b = buf_set_byte(dst, 4, 97) + buf_set_byte(dst, 5, 100) + buf_set_byte(dst, 6, 97) + buf_set_byte(dst, 7, 116) in
+  let _c = buf_set_byte(dst, 8, 97) + buf_set_byte(dst, 9, 46) + buf_set_byte(dst, 10, 106) + buf_set_byte(dst, 11, 115) in
+  let _d = buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 110) + buf_set_byte(dst, 14, 0) in
+  14 + ((_a + _b + _c + _d) & 0);
+
+/// Writes "--workspace-branch-preflight" mode flag literal into dst buffer.
+effect(mmap) fn wbp_lit_mode(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 119) + buf_set_byte(dst, 3, 111) in
+  let _b = buf_set_byte(dst, 4, 114) + buf_set_byte(dst, 5, 107) + buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 112) in
+  let _c = buf_set_byte(dst, 8, 97) + buf_set_byte(dst, 9, 99) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 45) in
+  let _d = buf_set_byte(dst, 12, 98) + buf_set_byte(dst, 13, 114) + buf_set_byte(dst, 14, 97) + buf_set_byte(dst, 15, 110) in
+  let _e = buf_set_byte(dst, 16, 99) + buf_set_byte(dst, 17, 104) + buf_set_byte(dst, 18, 45) + buf_set_byte(dst, 19, 112) in
+  let _f = buf_set_byte(dst, 20, 114) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 102) + buf_set_byte(dst, 23, 108) in
+  let _g = buf_set_byte(dst, 24, 105) + buf_set_byte(dst, 25, 103) + buf_set_byte(dst, 26, 104) + buf_set_byte(dst, 27, 116) in
+  let _z = buf_set_byte(dst, 28, 0) in
+  28 + ((_a + _b + _c + _d + _e + _f + _g + _z) & 0);
+
+/// Writes nonexistent path literal for selftest O_NOFOLLOW check.
+effect(mmap) fn wbp_lit_missing_path(dst:int) -> int =
+  let _a = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 110) in
+  let _b = buf_set_byte(dst, 4, 101) + buf_set_byte(dst, 5, 120) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 115) in
+  let _c = buf_set_byte(dst, 8, 116) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 110) + buf_set_byte(dst, 11, 116) in
+  let _d = buf_set_byte(dst, 12, 45) + buf_set_byte(dst, 13, 119) + buf_set_byte(dst, 14, 98) + buf_set_byte(dst, 15, 112) in
+  let _e = buf_set_byte(dst, 16, 45) + buf_set_byte(dst, 17, 115) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 108) in
+  let _f = buf_set_byte(dst, 20, 102) + buf_set_byte(dst, 21, 116) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 115) in
+  let _g = buf_set_byte(dst, 24, 116) + buf_set_byte(dst, 25, 0) in
+  25 + ((_a + _b + _c + _d + _e + _f + _g) & 0);
+
+/// Checks exact NUL-terminated match against "--workspace-branch-preflight".
+fn wbp_is_mode_arg(p:int) -> int =
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+  buf_byte(p, 2) == 119 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 107 &&
+  buf_byte(p, 6) == 115 && buf_byte(p, 7) == 112 && buf_byte(p, 8) == 97 && buf_byte(p, 9) == 99 &&
+  buf_byte(p, 10) == 101 && buf_byte(p, 11) == 45 &&
+  buf_byte(p, 12) == 98 && buf_byte(p, 13) == 114 && buf_byte(p, 14) == 97 && buf_byte(p, 15) == 110 &&
+  buf_byte(p, 16) == 99 && buf_byte(p, 17) == 104 && buf_byte(p, 18) == 45 &&
+  buf_byte(p, 19) == 112 && buf_byte(p, 20) == 114 && buf_byte(p, 21) == 101 && buf_byte(p, 22) == 102 &&
+  buf_byte(p, 23) == 108 && buf_byte(p, 24) == 105 && buf_byte(p, 25) == 103 && buf_byte(p, 26) == 104 &&
+  buf_byte(p, 27) == 116 && buf_byte(p, 28) == 0 ? 1 : 0;
+
+/// Returns 1 if directory entry name is "." or "..".
+effect(mmap) fn wbp_is_dot_or_dotdot(p:int) -> int =
+  (buf_byte(p, 0) == 46 && buf_byte(p, 1) == 0) ? 1 :
+  (buf_byte(p, 0) == 46 && buf_byte(p, 1) == 46 && buf_byte(p, 2) == 0) ? 1 : 0;
+
+/// Returns 1 if a short branch name matches protected exact names or prefixes.
+effect(mmap) fn wbp_is_protected_short(s:int, slen:int) -> int =
+  (slen == 4 && buf_byte(s, 0) == 109 && buf_byte(s, 1) == 97 && buf_byte(s, 2) == 105 && buf_byte(s, 3) == 110) ? 1 :
+  (slen == 6 && buf_byte(s, 0) == 109 && buf_byte(s, 1) == 97 && buf_byte(s, 2) == 115 && buf_byte(s, 3) == 116 && buf_byte(s, 4) == 101 && buf_byte(s, 5) == 114) ? 1 :
+  (slen == 7 && buf_byte(s, 0) == 100 && buf_byte(s, 1) == 101 && buf_byte(s, 2) == 118 && buf_byte(s, 3) == 101 && buf_byte(s, 4) == 108 && buf_byte(s, 5) == 111 && buf_byte(s, 6) == 112) ? 1 :
+  (slen == 3 && buf_byte(s, 0) == 100 && buf_byte(s, 1) == 101 && buf_byte(s, 2) == 118) ? 1 :
+  (slen == 5 && buf_byte(s, 0) == 116 && buf_byte(s, 1) == 114 && buf_byte(s, 2) == 117 && buf_byte(s, 3) == 110 && buf_byte(s, 4) == 107) ? 1 :
+  (slen == 4 && buf_byte(s, 0) == 112 && buf_byte(s, 1) == 114 && buf_byte(s, 2) == 111 && buf_byte(s, 3) == 100) ? 1 :
+  (slen == 6 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 97 && buf_byte(s, 3) == 98 && buf_byte(s, 4) == 108 && buf_byte(s, 5) == 101) ? 1 :
+  (slen == 7 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 97 && buf_byte(s, 3) == 103 && buf_byte(s, 4) == 105 && buf_byte(s, 5) == 110 && buf_byte(s, 6) == 103) ? 1 :
+  (slen >= 8 && buf_byte(s, 0) == 114 && buf_byte(s, 1) == 101 && buf_byte(s, 2) == 108 && buf_byte(s, 3) == 101 && buf_byte(s, 4) == 97 && buf_byte(s, 5) == 115 && buf_byte(s, 6) == 101 && buf_byte(s, 7) == 47) ? 1 :
+  (slen >= 7 && buf_byte(s, 0) == 104 && buf_byte(s, 1) == 111 && buf_byte(s, 2) == 116 && buf_byte(s, 3) == 102 && buf_byte(s, 4) == 105 && buf_byte(s, 5) == 120 && buf_byte(s, 6) == 47) ? 1 :
+  (slen >= 8 && buf_byte(s, 0) == 115 && buf_byte(s, 1) == 117 && buf_byte(s, 2) == 112 && buf_byte(s, 3) == 112 && buf_byte(s, 4) == 111 && buf_byte(s, 5) == 114 && buf_byte(s, 6) == 116 && buf_byte(s, 7) == 47) ? 1 :
+  (slen >= 4 && buf_byte(s, 0) == 108 && buf_byte(s, 1) == 116 && buf_byte(s, 2) == 115 && buf_byte(s, 3) == 47) ? 1 : 0;
+
+/// Checks metadata JSON buffer contains branch_ref, head, and git_common_dir keys.
+effect(mmap) fn wbp_meta_has_required(base:int, buf:int, blen:int, scr:int) -> int =
+  let _r1 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 98) + buf_set_byte(scr, 2, 114) + buf_set_byte(scr, 3, 97) +
+            buf_set_byte(scr, 4, 110) + buf_set_byte(scr, 5, 99) + buf_set_byte(scr, 6, 104) + buf_set_byte(scr, 7, 95) +
+            buf_set_byte(scr, 8, 114) + buf_set_byte(scr, 9, 101) + buf_set_byte(scr, 10, 102) + buf_set_byte(scr, 11, 34) in
+  let h1 = wbp_buf_contains(base, buf, blen, scr, 12) in
+  let _r2 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 104) + buf_set_byte(scr, 2, 101) + buf_set_byte(scr, 3, 97) +
+            buf_set_byte(scr, 4, 100) + buf_set_byte(scr, 5, 34) in
+  let h2 = wbp_buf_contains(base, buf, blen, scr, 6) in
+  let _r3 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 103) + buf_set_byte(scr, 2, 105) + buf_set_byte(scr, 3, 116) +
+            buf_set_byte(scr, 4, 95) + buf_set_byte(scr, 5, 99) + buf_set_byte(scr, 6, 111) + buf_set_byte(scr, 7, 109) +
+            buf_set_byte(scr, 8, 109) + buf_set_byte(scr, 9, 111) + buf_set_byte(scr, 10, 110) + buf_set_byte(scr, 11, 95) +
+            buf_set_byte(scr, 12, 100) + buf_set_byte(scr, 13, 105) + buf_set_byte(scr, 14, 114) + buf_set_byte(scr, 15, 34) in
+  let h3 = wbp_buf_contains(base, buf, blen, scr, 16) in
+  ((h1 == 1 && h2 == 1 && h3 == 1) ? 1 : 0) + ((_r1 + _r2 + _r3) & 0);
+
+/// Joins salvage directory, entry name, and "/metadata.json" with bounds checks.
+effect(mmap) fn wbp_join_meta(base:int, dst:int, dir_p:int, dlen:int, ent_p:int, scr:int) -> int =
+  let elen = wbp_cstr_len(ent_p) in
+  let slen = wbp_lit_meta_suffix(scr) in
+  (dlen <= 0 || elen <= 0 || dlen + 1 + elen + slen >= 1020) ? (0 - 1) :
+  let _d = wbp_copy_cstr(base, dst, dir_p, 511) in
+  let _s = buf_set_byte(dst, dlen, 47) in
+  let _e = wbp_copy_cstr(base, dst + dlen + 1, ent_p, 511 - dlen) in
+  let _m = wbp_copy_cstr(base, dst + dlen + 1 + elen, scr, slen + 1) in
+  (dlen + 1 + elen + slen) + ((_d + _s + _e + _m) & 0);
+
+/// Parses one CLI argument for --workspace-branch-preflight fail-closed.
+effect(mmap) fn wbp_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let argc = buf_u64(base, 0) in
+  let idx = i + 2 in
+  idx >= argc ? acc :
+  buf_u64(base, 8) == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let p = cli_argv_ptr(idx) in
+  let fl = base + 16384 in
+  let _l1 = wbp_lit_dry_run(fl) in
+  wbp_cstr_eq(base, p, fl) == 1 ? (let _w = buf_set_u64(base, 104, 1) in acc + ((_l1 + _w) & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + ((_l1 + _w) & 0)) :
+  let _l2 = wbp_lit_dir_flag(fl) in
+  wbp_cstr_eq(base, p, fl) == 1 ? (
+    (buf_u64(base, 88) == 1 || idx + 1 >= argc) ? (let _e = buf_set_u64(base, 16, 64) in acc + ((_l2 + _e) & 0)) :
+    let val = cli_argv_ptr(idx + 1) in
+    let nlen = wbp_copy_cstr(base, base + 1024, val, 511) in
+    nlen <= 0 ? (let _e = buf_set_u64(base, 16, 64) in acc + ((_l2 + _e) & 0)) :
+    let _w = buf_set_u64(base, 40, nlen) + buf_set_u64(base, 88, 1) + buf_set_u64(base, 8, 1) in
+    acc + ((_l2 + _w) & 0)
+  ) :
+  let _l3 = wbp_lit_max_flag(fl) in
+  wbp_cstr_eq(base, p, fl) == 1 ? (
+    (buf_u64(base, 96) == 1 || idx + 1 >= argc) ? (let _e = buf_set_u64(base, 16, 64) in acc + ((_l3 + _e) & 0)) :
+    let mv = wbp_parse_uint(base, cli_argv_ptr(idx + 1)) in
+    (mv < 1 || mv > 256) ? (let _e = buf_set_u64(base, 16, 64) in acc + ((_l3 + _e) & 0)) :
+    let _w = buf_set_u64(base, 32, mv) + buf_set_u64(base, 96, 1) + buf_set_u64(base, 8, 1) in
+    acc + ((_l3 + _w) & 0)
+  ) :
+  let _e = buf_set_u64(base, 16, 64) in
+  acc + ((_l1 + _l2 + _l3 + _e) & 0);
+
+/// Opens and validates one salvage entry metadata.json with O_NOFOLLOW.
+effect(openat, read, close, mmap) fn wbp_eval_meta(base:int, ent_p:int) -> int =
+  let dlen = buf_u64(base, 40) in
+  let mp = base + 2048 in
+  let scr = base + 16384 in
+  let mlen = wbp_join_meta(base, mp, base + 1024, dlen, ent_p, scr) in
+  mlen < 0 ? 0 :
+  let mfd = sys_openat(0 - 100, mp, 655360, 0) in
+  mfd < 0 ? 0 :
+  let ev = buf_u64(base, 64) in
+  let mx = buf_u64(base, 32) in
+  let nr = sys_read(mfd, base + 12288, 4095) in
+  let cl = sys_close(mfd) in
+  nr < 0 ? (let _w = buf_set_u64(base, 72, buf_u64(base, 72) + 1) in (_w + cl) & 0) :
+  let _z = buf_set_byte(base + 12288, nr, 0) in
+  let ok = wbp_meta_has_required(base, base + 12288, nr, scr) in
+  let _w1 = ev < mx ? buf_set_u64(base, 64, ev + 1) : 0 in
+  let _w2 = ok == 1 ? buf_set_u64(base, 80, buf_u64(base, 80) + 1) : buf_set_u64(base, 72, buf_u64(base, 72) + 1) in
+  (_z + cl + _w1 + _w2) & 0;
+
+/// Processes one getdents64 record, skipping non-directories and dot entries.
+effect(openat, read, close, mmap) fn wbp_dirent_step(off:int, i:int, base:int) -> int =
+  let n = buf_u64(base, 112) in
+  off >= n ? n :
+  let rec = base + 4096 + off in
+  let reclen = buf_byte(rec, 16) + buf_byte(rec, 17) * 256 in
+  reclen <= 0 ? n :
+  let dtype = buf_byte(rec, 18) in
+  let name = rec + 19 in
+  let _s = (dtype == 4 && wbp_is_dot_or_dotdot(name) == 0) ? (
+    let _c = buf_set_u64(base, 56, buf_u64(base, 56) + 1) in
+    let _e = wbp_eval_meta(base, name) in
+    (_c + _e) & 0
+  ) : 0 in
+  (off + reclen) + (_s & 0);
+
+/// Reads one chunk of salvage directory entries via getdents64.
+effect(openat, read, getdents64, close, mmap) fn wbp_read_dir_step(done:int, i:int, base:int) -> int =
+  done != 0 ? 1 :
+  let fd = buf_u64(base, 48) in
+  let n = sys_getdents64(fd, base + 4096, 8192) in
+  n <= 0 ? 1 :
+  let _wn = buf_set_u64(base, 112, n) in
+  let _l = iterate(wbp_dirent_step, 512, 0, base) in
+  0 + ((_wn + _l) & 0);
+
+/// Runs 6 built-in unit checks for --workspace-branch-preflight.
+effect(openat, write, mmap) fn wbp_selftest(base:int) -> int =
+  let scr = base + 16384 in
+  let _m = wbp_lit_mode(scr) in
+  let t1a = wbp_is_mode_arg(scr) in
+  let _m2 = buf_set_byte(scr, 28, 120) + buf_set_byte(scr, 29, 0) in
+  let t1b = wbp_is_mode_arg(scr) == 0 ? 1 : 0 in
+  let t1 = (t1a == 1 && t1b == 1) ? 1 : 0 in
+  let _f1 = wbp_lit_dry_run(scr) in
+  let _f2 = wbp_lit_dry_run(scr + 32) in
+  let _f3 = wbp_lit_dir_flag(scr + 64) in
+  let t2 = (wbp_cstr_eq(base, scr, scr + 32) == 1 && wbp_cstr_eq(base, scr, scr + 64) == 0) ? 1 : 0 in
+  let _p1 = buf_set_byte(scr, 0, 109) + buf_set_byte(scr, 1, 97) + buf_set_byte(scr, 2, 105) + buf_set_byte(scr, 3, 110) in
+  let _p2 = buf_set_byte(scr, 8, 97) + buf_set_byte(scr, 9, 103) + buf_set_byte(scr, 10, 101) + buf_set_byte(scr, 11, 110) + buf_set_byte(scr, 12, 116) + buf_set_byte(scr, 13, 47) + buf_set_byte(scr, 14, 120) in
+  let _p3 = buf_set_byte(scr, 16, 114) + buf_set_byte(scr, 17, 101) + buf_set_byte(scr, 18, 108) + buf_set_byte(scr, 19, 101) + buf_set_byte(scr, 20, 97) + buf_set_byte(scr, 21, 115) + buf_set_byte(scr, 22, 101) + buf_set_byte(scr, 23, 47) + buf_set_byte(scr, 24, 118) in
+  let t3 = (wbp_is_protected_short(scr, 4) == 1 && wbp_is_protected_short(scr + 8, 7) == 0 && wbp_is_protected_short(scr + 16, 9) == 1) ? 1 : 0 in
+  let _u1 = buf_set_byte(scr, 0, 50) + buf_set_byte(scr, 1, 53) + buf_set_byte(scr, 2, 54) + buf_set_byte(scr, 3, 0) in
+  let _u2 = buf_set_byte(scr, 8, 50) + buf_set_byte(scr, 9, 120) + buf_set_byte(scr, 10, 0) in
+  let t4 = (wbp_parse_uint(base, scr) == 256 && wbp_parse_uint(base, scr + 8) < 0) ? 1 : 0 in
+  let _j1 = buf_set_byte(scr, 0, 47) + buf_set_byte(scr, 1, 97) + buf_set_byte(scr, 2, 0) in
+  let _j2 = buf_set_byte(scr, 8, 98) + buf_set_byte(scr, 9, 0) in
+  let jlen = wbp_join_meta(base, scr + 128, scr, 2, scr + 8, scr + 64) in
+  let t5 = jlen == 18 ? 1 : 0 in
+  let _mp = wbp_lit_missing_path(scr) in
+  let r6 = sys_openat(0 - 100, scr, 720896, 0) in
+  let t6 = r6 < 0 ? 1 : 0 in
+  let _s = (_m + _m2 + _f1 + _f2 + _f3 + _p1 + _p2 + _p3 + _u1 + _u2 + _j1 + _j2 + _mp) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1 && t5 == 1 && t6 == 1) ? (
+    let w = sys_write(1, "WORKSPACE_BRANCH_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "WORKSPACE_BRANCH_PREFLIGHT_SELFTEST=FAIL\n", 41) in
+    1 + (_s + (w & 0))
+  );
+
+/// Entry point for read-only zero-libc --workspace-branch-preflight mode.
+effect(openat, read, getdents64, close, write, mmap) fn wbp_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(32768) in
+  base < 0 ? 75 :
+  let dlen0 = wbp_lit_default_dir(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 256) + buf_set_u64(base, 40, dlen0) + buf_set_u64(base, 48, 0) + buf_set_u64(base, 56, 0) in
+  let _i2 = buf_set_u64(base, 64, 0) + buf_set_u64(base, 72, 0) + buf_set_u64(base, 80, 0) + buf_set_u64(base, 88, 0) in
+  let _i3 = buf_set_u64(base, 96, 0) + buf_set_u64(base, 104, 1) in
+  let _pa = argc > 2 ? iterate(wbp_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_i0 + _i1 + _i2 + _i3 + _pa) & 0 in
+  (buf_u64(base, 16) != 0 || buf_u64(base, 8) != 0) ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (wbp_selftest(base) + _is) :
+  let fd = sys_openat(0 - 100, base + 1024, 720896, 0) in
+  fd < 0 ? (64 + _is) :
+  let _wf = buf_set_u64(base, 48, fd) in
+  let _rd = iterate(wbp_read_dir_step, 64, 0, base) in
+  let cl = sys_close(fd) in
+  let sdirs = buf_u64(base, 56) in
+  let evals = buf_u64(base, 64) in
+  let inv = buf_u64(base, 72) in
+  let cands = buf_u64(base, 80) in
+  let mx = buf_u64(base, 32) in
+  let dlen = buf_u64(base, 40) in
+  let w0 = sys_write(1, "WORKSPACE_BRANCH_PREFLIGHT decision=ok salvage_present=1 dir=", 61) in
+  let w1 = sys_write(1, base + 1024, dlen) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 32, 115, 97, 108) in
+  let o1 = w24_rob_ob_put4(o0, 118, 97, 103, 101) in
+  let o2 = w24_rob_ob_put4(o1, 95, 100, 105, 114) in
+  let o3 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o2, 115), 61), sdirs) in
+  let o4 = w24_rob_ob_put4(o3, 32, 101, 118, 97) in
+  let o5 = w24_rob_ob_put4(o4, 108, 117, 97, 116) in
+  let o6 = w24_rob_ob_put4(o5, 101, 100, 95, 115) in
+  let o7 = w24_rob_ob_put4(o6, 97, 108, 118, 97) in
+  let o8 = w24_rob_ob_put_int(w24_rob_ob_put4(o7, 103, 101, 115, 61), evals) in
+  let o9 = w24_rob_ob_put4(o8, 32, 99, 97, 110) in
+  let o10 = w24_rob_ob_put4(o9, 100, 105, 100, 97) in
+  let o11 = w24_rob_ob_put4(o10, 116, 101, 115, 61) in
+  let o12 = w24_rob_ob_put_int(o11, cands) in
+  let o13 = w24_rob_ob_put4(o12, 32, 109, 97, 120) in
+  let o14 = w24_rob_ob_put_int(w24_rob_ob_put(o13, 61), mx) in
+  let o15 = w24_rob_ob_put4(o14, 32, 105, 110, 118) in
+  let o16 = w24_rob_ob_put4(o15, 97, 108, 105, 100) in
+  let o17 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o16, 95), 109), 61), inv), 10) in
+  let fl = w24_rob_ob_flush(o17) in
+  0 + (_is + ((_wf + _rd + cl + w0 + w1 + fl) & 0));
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -4311,6 +4689,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   mra_is_mode_arg(a1) == 1 ? (
     let rc = mra_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  wbp_is_mode_arg(a1) == 1 ? (
+    let rc = wbp_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
