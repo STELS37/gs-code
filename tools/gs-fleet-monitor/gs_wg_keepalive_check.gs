@@ -599,22 +599,22 @@ effect(fs_rw) fn wgk_run_salvage_gate(ac: int) -> int =
 effect(mmap)
 /// Exact NUL-terminated match for --storage-convergence.
 fn sc_is_sc_flag(p:int, n:int) -> int =
-  (n == 21 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==115 && wgk_ub(p,3)==116 && wgk_ub(p,4)==111 && wgk_ub(p,5)==114 && wgk_ub(p,6)==97 && wgk_ub(p,7)==103 && wgk_ub(p,8)==101 && wgk_ub(p,9)==45 && wgk_ub(p,10)==99 && wgk_ub(p,11)==111 && wgk_ub(p,12)==110 && wgk_ub(p,13)==118 && wgk_ub(p,14)==101 && wgk_ub(p,15)==114 && wgk_ub(p,16)==103 && wgk_ub(p,17)==101 && wgk_ub(p,18)==110 && wgk_ub(p,19)==99 && wgk_ub(p,20)==101) ? 1 : 0;
+  (n == 21 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 8243124909658811749 && wgk_ub(p, 16) == 103 && wgk_ub(p, 17) == 101 && wgk_ub(p, 18) == 110 && wgk_ub(p, 19) == 99 && wgk_ub(p, 20) == 101) ? 1 : 0;
 
 effect(mmap)
 /// Exact NUL-terminated match for --storage-convergence-selftest.
 fn sc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 30 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==115 && wgk_ub(p,3)==116 && wgk_ub(p,4)==111 && wgk_ub(p,5)==114 && wgk_ub(p,6)==97 && wgk_ub(p,7)==103 && wgk_ub(p,8)==101 && wgk_ub(p,9)==45 && wgk_ub(p,10)==99 && wgk_ub(p,11)==111 && wgk_ub(p,12)==110 && wgk_ub(p,13)==118 && wgk_ub(p,14)==101 && wgk_ub(p,15)==114 && wgk_ub(p,16)==103 && wgk_ub(p,17)==101 && wgk_ub(p,18)==110 && wgk_ub(p,19)==99 && wgk_ub(p,20)==101 && wgk_ub(p,21)==45 && wgk_ub(p,22)==115 && wgk_ub(p,23)==101 && wgk_ub(p,24)==108 && wgk_ub(p,25)==102 && wgk_ub(p,26)==116 && wgk_ub(p,27)==101 && wgk_ub(p,28)==115 && wgk_ub(p,29)==116) ? 1 : 0;
+  (n == 30 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 8243124909658811749 && buf_u64(p, 16) == 7310236533635573095 && wgk_ub(p, 24) == 108 && wgk_ub(p, 25) == 102 && wgk_ub(p, 26) == 116 && wgk_ub(p, 27) == 101 && wgk_ub(p, 28) == 115 && wgk_ub(p, 29) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Exact NUL-terminated match for --dry-run.
 fn sc_is_dryrun_flag(p:int, n:int) -> int =
-  (n == 9 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==100 && wgk_ub(p,3)==114 && wgk_ub(p,4)==121 && wgk_ub(p,5)==45 && wgk_ub(p,6)==114 && wgk_ub(p,7)==117 && wgk_ub(p,8)==110) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 8462876649416043821 && wgk_ub(p, 8) == 110) ? 1 : 0;
 
 effect(mmap)
 /// Exact NUL-terminated match for --check-dir.
 fn sc_is_check_dir_flag(p:int, n:int) -> int =
-  (n == 11 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==99 && wgk_ub(p,3)==104 && wgk_ub(p,4)==101 && wgk_ub(p,5)==99 && wgk_ub(p,6)==107 && wgk_ub(p,7)==45 && wgk_ub(p,8)==100 && wgk_ub(p,9)==105 && wgk_ub(p,10)==114) ? 1 : 0;
+  (n == 11 && buf_u64(p, 0) == 3272818841408974125 && wgk_ub(p, 8) == 100 && wgk_ub(p, 9) == 105 && wgk_ub(p, 10) == 114) ? 1 : 0;
 
 effect(mmap)
 /// Matches 4-byte JSON literal true.
@@ -624,7 +624,7 @@ fn sc_is_true_4(p:int, n:int) -> int =
 effect(mmap)
 /// Matches sweep scope targeted-or-dry-run.
 fn sc_is_targeted_scope(p:int, n:int) -> int =
-  (n == 19 && wgk_ub(p,0)==116 && wgk_ub(p,1)==97 && wgk_ub(p,2)==114 && wgk_ub(p,3)==103 && wgk_ub(p,4)==101 && wgk_ub(p,5)==116 && wgk_ub(p,6)==101 && wgk_ub(p,7)==100 && wgk_ub(p,8)==45 && wgk_ub(p,9)==111 && wgk_ub(p,10)==114 && wgk_ub(p,11)==45 && wgk_ub(p,12)==100 && wgk_ub(p,13)==114 && wgk_ub(p,14)==121 && wgk_ub(p,15)==45 && wgk_ub(p,16)==114 && wgk_ub(p,17)==117 && wgk_ub(p,18)==110) ? 1 : 0;
+  (n == 19 && buf_u64(p, 0) == 7234316355316638068 && buf_u64(p, 8) == 3276775978473516845 && wgk_ub(p, 16) == 114 && wgk_ub(p, 17) == 117 && wgk_ub(p, 18) == 110) ? 1 : 0;
 
 
 effect(mmap)
@@ -1240,7 +1240,7 @@ effect(mmap)
 /// Finds top-level JSON key in object b[0..len), returning value start offset or -1 if absent.
 fn sc_find_key_val(b:int, len:int, key:int, klen:int, st:int) -> int =
   // st: 0=pos, 4=depth, 8=instr, 12=esc, 16=res, 20=done, 24=tmp
-  let _i0 = wgk_s32(st, 0, 0) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) in
+  let _i0 = buf_set_u64(st, 0, 0) | wgk_s32(st, 8, 0) in
   let _i1 = wgk_s32(st, 12, 0) | wgk_s32(st, 16, 0 - 1) | wgk_s32(st, 20, 0) in
   let _w = while (wgk_g32(st, 0) < len && wgk_g32(st, 20) == 0) {
     let pos = wgk_g32(st, 0) in
@@ -1493,7 +1493,7 @@ fn sc_record_sweep(st:int, swp:int, name:int, nlen:int, packed:int) -> int =
 effect(mmap)
 /// Exact NUL-terminated match for --out-dir.
 fn sc_is_out_dir_flag(p:int, n:int) -> int =
-  (n == 9 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==111 && wgk_ub(p,3)==117 && wgk_ub(p,4)==116 && wgk_ub(p,5)==45 && wgk_ub(p,6)==100 && wgk_ub(p,7)==105 && wgk_ub(p,8)==114) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 7594244849863175469 && wgk_ub(p, 8) == 114) ? 1 : 0;
 
 effect(mmap)
 /// Writes exhaustive-convergence.json filename.
@@ -1805,9 +1805,7 @@ fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
   let kb = sc + 92160 in
   let nb = sc + 92416 in
   let fb = sc + 92672 in
-  let ui = wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) |
-           wgk_s32(st, 16, 1) | wgk_s32(st, 20, 1) |
-           wgk_s32(st, 24, 0) | wgk_s32(st, 28, 0) | wgk_s32(st, 32, 0) in
+  let ui = buf_set_u64(st, 4, 0) | buf_set_u64(st, 12, 4294967296) | buf_set_u64(st, 20, 1) | buf_set_u64(st, 28, 0) in
   let ft = sc_w_f_track(fb, 0) in
   let _tp = sc_join_path(dir, dlen, fb, ft, path, tmp) in
   let tlen = _tp > 0 ? sc_read_file(path, track, 16384) : 0 in
@@ -1973,8 +1971,8 @@ fn sc_cli(argc:int) -> int =
   let odir = sc + 115536 in
   let st = sc + 117072 in
   // st: 0=idx, 4=dry, 8=got_cdir, 12=cdir_len, 16=got_odir, 20=odir_len, 24=bad
-  let _i0 = wgk_s32(st, 0, 2) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) in
-  let _i1 = wgk_s32(st, 16, 0) | wgk_s32(st, 20, 0) | wgk_s32(st, 24, 0) in
+  let _i0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) in
+  let _i1 = buf_set_u64(st, 16, 0) | wgk_s32(st, 24, 0) in
   let _w = while (wgk_g32(st, 0) < argc && wgk_g32(st, 24) == 0) {
     let idx = wgk_g32(st, 0) in
     let al = sc_argv_copy(idx, abuf) in
@@ -2261,7 +2259,7 @@ effect(fs_rw) fn wgk_run_cp_gate(ac: int) -> int =
   let st = b + 6144 in
   let _d0 = wgk_write_default_lease(leasep) in
   let _d1 = wgk_write_default_slice_dir(slicep) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -2504,7 +2502,7 @@ effect(fs_rw) fn wgk_run_cw_gate(ac: int) -> int =
   let st = b + 6144 in
   let _d0 = wgk_write_default_cw_config(cfgp) in
   let _d1 = wgk_write_default_cw_runtime_dir(rdirp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -2729,7 +2727,7 @@ effect(fs_rw) fn wgk_run_pg_gate(ac: int) -> int =
   let st = b + 6144 in
   let _d0 = wgk_write_default_pg_inv(invp) in
   let _d1 = wgk_write_default_pg_state(stp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -2995,7 +2993,7 @@ effect(fs_rw) fn wgk_run_fa_gate(ac: int) -> int =
   let _d0 = wgk_write_default_fa_topo(topop) in
   let _d1 = wgk_write_default_fa_cat(catp) in
   let _d2 = wgk_write_default_fa_out(outp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -3156,7 +3154,7 @@ effect(mmap) fn wgk_write_default_cf_ep(dst: int) -> int =
 
 /// Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
 effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
-  let _i = wgk_s32(st, 64, 0) + wgk_s32(st, 68, 0) + wgk_s32(st, 72, 0) in
+  let _i = buf_set_u64(st, 64, 0) + wgk_s32(st, 72, 0) in
   let _w = while (wgk_g32(st, 64) < n) {
     let i = wgk_g32(st, 64) in
     let ch = wgk_ub(buf, i) in
@@ -3243,7 +3241,7 @@ effect(fs_rw) fn wgk_run_cf_gate(ac: int) -> int =
   let st = b + 6144 in
   let _d0 = wgk_write_default_cf_host(hostp) in
   let _d1 = wgk_write_default_cf_ep(epp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -3457,7 +3455,7 @@ effect(fs_rw) fn wgk_run_ms_gate(ac: int) -> int =
   let st = b + 6144 in
   let _d0 = wgk_write_default_ms_dir(dirp) in
   let _d1 = wgk_write_default_ms_status(statp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -3684,7 +3682,7 @@ effect(fs_rw) fn wgk_run_pa_gate(ac: int) -> int =
   let _d0 = wgk_write_default_pa_inv(invp) in
   let _d1 = wgk_write_default_pa_state(stp) in
   let _d2 = wgk_write_default_pa_access(accp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -3816,7 +3814,7 @@ effect(fs_rw) fn wgk_run_wf_gate(ac: int) -> int =
   let st = b + 4096 in
   let _d0 = wgk_write_default_wf_if1(if1p) in
   let _d1 = wgk_write_default_wf_if2(if2p) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -3963,7 +3961,7 @@ effect(fs_rw) fn wgk_run_ir_gate(ac: int) -> int =
   let _d0 = wgk_write_default_ir_topology(topp) in
   let _d1 = wgk_write_default_ir_source(srcp) in
   let _d2 = wgk_write_default_ir_current(curp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4077,7 +4075,7 @@ effect(fs_rw) fn wgk_run_ad_gate(ac: int) -> int =
   let st = b + 24576 in
   let _d0 = wgk_write_default_ad_rt(rtp) in
   let _d1 = wgk_write_default_ad_hl(hlp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4191,7 +4189,7 @@ effect(fs_rw) fn wgk_run_ap_gate(ac: int) -> int =
   let st = b + 4096 in
   let _d0 = wgk_write_default_ap_scr(scrp) in
   let _d1 = wgk_write_default_ap_prm(prmp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4302,7 +4300,7 @@ effect(fs_rw) fn wgk_run_pn_gate(ac: int) -> int =
   let st = b + 4096 in
   let _d0 = wgk_write_default_pn_scr(scrp) in
   let _d1 = wgk_write_default_pn_prm(prmp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4466,7 +4464,7 @@ effect(fs_rw) fn wgk_run_ei_gate(ac: int) -> int =
   let _d1 = wgk_write_default_ei_cfg(cfgp) in
   let _d2 = wgk_write_default_ei_shl(shlp) in
   let _d3 = wgk_write_default_ei_st(statep) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) + wgk_s32(st, 152, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + wgk_s32(st, 152, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 152) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4596,7 +4594,7 @@ effect(fs_rw) fn wgk_run_scn_gate(ac: int) -> int =
   let rbuf = b + 4096 in
   let _d0 = wgk_write_default_scn_scr(scrp) in
   let _d1 = wgk_write_default_scn_rep(repp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4728,7 +4726,7 @@ effect(fs_rw) fn wgk_run_dg_gate(ac: int) -> int =
   let _d0 = wgk_write_default_dg_scr(scrp) in
   let _d1 = wgk_write_default_dg_pol(polp) in
   let _d2 = wgk_write_default_dg_wrp(wrpp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -4869,7 +4867,7 @@ effect(fs_rw) fn wgk_run_sgc_gate(ac: int) -> int =
   let _d0 = wgk_write_default_sgc_scr(scrp) in
   let _d1 = wgk_write_default_sgc_pol(polp) in
   let _d2 = wgk_write_default_sgc_sta(stap) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1) ? (
@@ -5025,7 +5023,7 @@ effect(fs_rw) fn wgk_run_lw_gate(ac: int) -> int =
   let _d0 = wgk_write_default_lw_scr(scrp) in
   let _d1 = wgk_write_default_lw_json(jsonp) in
   let _d2 = wgk_write_default_lw_prom(promp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
@@ -5174,7 +5172,7 @@ effect(fs_rw) fn wgk_run_mh_gate(ac: int) -> int =
   let _d0 = wgk_write_default_mh_cfg(cfgp) in
   let _d1 = wgk_write_default_mh_up(upp) in
   let _d2 = wgk_write_default_mh_tpl(tplp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
@@ -5290,7 +5288,7 @@ effect(fs_rw) fn wgk_run_mp_gate(ac: int) -> int =
   let st = b + 4096 in
   let _d0 = wgk_write_default_mp_scr(scrp) in
   let _d1 = wgk_write_default_mp_unit(unitp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + wgk_s32(st, 148, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
@@ -5439,7 +5437,7 @@ effect(fs_rw) fn wgk_run_sw_gate(ac: int) -> int =
   let _d0 = wgk_write_default_sw_scr(scrp) in
   let _d1 = wgk_write_default_sw_ru1(ru1p) in
   let _d2 = wgk_write_default_sw_ru2(ru2p) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
@@ -5636,7 +5634,7 @@ effect(fs_rw) fn wgk_run_mm_gate(ac: int) -> int =
   let _d2 = wgk_write_default_mm_hs(hsp) in
   let _d3 = wgk_write_default_mm_sq(sqp) in
   let _d4 = wgk_write_default_mm_wm(wmp) in
-  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) + wgk_s32(st, 152, 0) + wgk_s32(st, 156, 0) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
   let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
     let i = wgk_g32(st, 128) in
     (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
