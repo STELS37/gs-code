@@ -19,13 +19,26 @@ fn w21_4eb0f8_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) == 1 || w29_record
 fn w21_4eb0f8_copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u32_le(b, 44) in
   let src = bslice_get_u32_le(b, 40) in
-  buf_set_byte(b, dst + k, buf_byte(b, src + k));
+  let o = k * 8 in
+  buf_set_u64(b, dst + o, buf_u64(b, src + o)) + acc * 0;
+
+/// Copies one trailing byte within buffer b during an intra-buffer copy.
+fn w21_4eb0f8_copy_bb_tail(acc:int, k:int, b:int) -> int =
+  let dst = bslice_get_u32_le(b, 44) in
+  let src = bslice_get_u32_le(b, 40) in
+  buf_set_byte(b, dst + k, buf_byte(b, src + k)) + acc * 0;
 
 /// Copies len bytes within buffer b from offset src to dst.
 fn w21_4eb0f8_copy_bb(b:int, dst:int, src:int, len:int) -> int =
+  len <= 0 ? 0 :
+  let q = len / 8 in
+  let r = len - q * 8 in
   let u0 = bslice_put_u32_le(b, 44, dst) in
   let u1 = bslice_put_u32_le(b, 40, src) in
-  iterate(w21_4eb0f8_copy_bb_step, len + (u0 + u1) * 0, 0, b);
+  let w0 = q > 0 ? iterate(w21_4eb0f8_copy_bb_step, q + (u0 + u1) * 0, 0, b) : 0 in
+  let u2 = r > 0 ? (bslice_put_u32_le(b, 44, dst + q * 8) + bslice_put_u32_le(b, 40, src + q * 8)) : 0 in
+  let w1 = r > 0 ? iterate(w21_4eb0f8_copy_bb_tail, r + (w0 + u2) * 0, 0, b) : 0 in
+  w0 + w1;
 
 /// Compares one byte pair in buffer b and clears match flag on mismatch.
 fn w21_4eb0f8_eq_bb_step(acc:int, k:int, b:int) -> int =
