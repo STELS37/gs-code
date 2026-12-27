@@ -1017,14 +1017,11 @@ effect(mmap) fn sogc_is_orphan_name(p:int, nlen:int, cfg:int) -> int =
 
 /// Write default "/var/lib/server-storage-gc" directory path into dst and return length 26.
 effect(mmap) fn sogc_put_default_dir(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 0) in
-  26 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 25447) in
+  26 + ((_u0 + _u1 + _u2 + _u3) & 0);
 
 /// Parse one CLI argument at index (i + 2) for --state-orphan-gc mode.
 effect(mmap) fn sogc_parse_arg_step(acc:int, i:int, base:int) -> int =
@@ -1236,16 +1233,12 @@ effect(mmap) fn pna_put_default_dir(dst:int) -> int =
 
 /// Write default "/opt/server-storage-gc/policy.yaml" path into dst and return length 34.
 effect(mmap) fn pna_put_default_policy(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 101) + buf_set_byte(dst, 7, 114) in
-  let _2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 45) in
-  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 116) + buf_set_byte(dst, 14, 111) + buf_set_byte(dst, 15, 114) in
-  let _4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 45) in
-  let _5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 47) + buf_set_byte(dst, 23, 112) in
-  let _6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 108) + buf_set_byte(dst, 26, 105) + buf_set_byte(dst, 27, 99) in
-  let _7 = buf_set_byte(dst, 28, 121) + buf_set_byte(dst, 29, 46) + buf_set_byte(dst, 30, 121) + buf_set_byte(dst, 31, 97) in
-  let _8 = buf_set_byte(dst, 32, 109) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 0) in
-  34 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let _u1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let _u2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let _u3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let _u4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((_u0 + _u1 + _u2 + _u3 + _u4) & 0);
 
 /// Hardcoded fail-safe allowlist for AGENTS.md and AGENT_BACKLOG.md.
 fn pna_is_hardcoded_allowed(p:int, nlen:int) -> int =
@@ -2699,20 +2692,14 @@ effect(mmap) fn gga_is_sha40(p:int, nlen:int) -> int =
 
 /// Write default generations dir "/var/tmp/mcp-webagents/control-plane/generations\0".
 effect(mmap) fn gga_put_default_dir(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 116) + buf_set_byte(dst, 6, 109) + buf_set_byte(dst, 7, 112) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 109) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 112) in
-  let _3 = buf_set_byte(dst, 12, 45) + buf_set_byte(dst, 13, 119) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 98) in
-  let _4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 110) in
-  let _5 = buf_set_byte(dst, 20, 116) + buf_set_byte(dst, 21, 115) + buf_set_byte(dst, 22, 47) + buf_set_byte(dst, 23, 99) in
-  let _6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 110) + buf_set_byte(dst, 26, 116) + buf_set_byte(dst, 27, 114) in
-  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 108) + buf_set_byte(dst, 30, 45) + buf_set_byte(dst, 31, 112) in
-  let _8 = buf_set_byte(dst, 32, 108) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 110) + buf_set_byte(dst, 35, 101) in
-  let _9 = buf_set_byte(dst, 36, 47) + buf_set_byte(dst, 37, 103) + buf_set_byte(dst, 38, 101) + buf_set_byte(dst, 39, 110) in
-  let _a = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 114) + buf_set_byte(dst, 42, 97) + buf_set_byte(dst, 43, 116) in
-  let _b = buf_set_byte(dst, 44, 105) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 115) in
-  let _z = buf_set_byte(dst, 48, 0) in
-  48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _z) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8101259051840665135) in
+  let _u1 = buf_set_u64(dst, 8, 7090204225407511855) in
+  let _u2 = buf_set_u64(dst, 16, 7147058077565806433) in
+  let _u3 = buf_set_u64(dst, 24, 8083236132117311087) in
+  let _u4 = buf_set_u64(dst, 32, 7954877770082705772) in
+  let _u5 = buf_set_u64(dst, 40, 8317708060514677349) in
+  let _u6 = buf_set_u64(dst, 48, 0) in
+  48 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 // Dedicated region at base = st + 3407872:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: keep, 40: dlen, 48: total, 56: fd, 64: dry_run, 72: nread
@@ -3931,37 +3918,24 @@ fn wpa_is_caps_arg(p:int) -> int =
 
 /// Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
 effect(mmap) fn wpa_put_default_ledger(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 119) in
-  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 107) + buf_set_byte(dst, 31, 115) in
-  let _8 = buf_set_byte(dst, 32, 112) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 99) + buf_set_byte(dst, 35, 101) in
-  let _9 = buf_set_byte(dst, 36, 45) + buf_set_byte(dst, 37, 112) + buf_set_byte(dst, 38, 114) + buf_set_byte(dst, 39, 111) in
-  let _a = buf_set_byte(dst, 40, 116) + buf_set_byte(dst, 41, 101) + buf_set_byte(dst, 42, 99) + buf_set_byte(dst, 43, 116) in
-  let _b = buf_set_byte(dst, 44, 105) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 46) in
-  let _c = buf_set_byte(dst, 48, 106) + buf_set_byte(dst, 49, 115) + buf_set_byte(dst, 50, 111) + buf_set_byte(dst, 51, 110) in
-  let _z = buf_set_byte(dst, 52, 0) in
-  52 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _z) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let _u4 = buf_set_u64(dst, 32, 8030604425831866736) in
+  let _u5 = buf_set_u64(dst, 40, 3345734071897777524) in
+  let _u6 = buf_set_u64(dst, 48, 1852797802) in
+  52 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 /// Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
 effect(mmap) fn wpa_put_default_caps(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 114) in
-  let _7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 118) in
-  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 114) + buf_set_byte(dst, 34, 121) + buf_set_byte(dst, 35, 47) in
-  let _9 = buf_set_byte(dst, 36, 99) + buf_set_byte(dst, 37, 97) + buf_set_byte(dst, 38, 112) + buf_set_byte(dst, 39, 115) in
-  let _a = buf_set_byte(dst, 40, 117) + buf_set_byte(dst, 41, 108) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 115) in
-  let _z = buf_set_byte(dst, 44, 0) in
-  44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _z) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8534149106248934247) in
+  let _u4 = buf_set_u64(dst, 32, 8318255590379450981) in
+  let _u5 = buf_set_u64(dst, 40, 1936026741) in
+  44 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 // Dedicated region at base = st + 3932160 (262,144 B before end of 4 MiB mmap):
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run, 40: caps_cnt, 48: fd, 56: nread
@@ -4123,14 +4097,11 @@ fn mra_is_keep_arg(p:int) -> int =
 
 /// Write default "/opt/mcp-webagents/releases\0" (27 bytes).
 effect(mmap) fn mra_put_default_dir(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 109) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 112) in
-  let _2 = buf_set_byte(dst, 8, 45) + buf_set_byte(dst, 9, 119) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 98) in
-  let _3 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 103) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 110) in
-  let _4 = buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 115) + buf_set_byte(dst, 18, 47) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 101) + buf_set_byte(dst, 21, 108) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 97) in
-  let _6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 0) in
-  27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8098436605526699823) in
+  let _u1 = buf_set_u64(dst, 8, 7954877984780154669) in
+  let _u2 = buf_set_u64(dst, 16, 7018134777289995124) in
+  let _u3 = buf_set_u64(dst, 24, 7562611) in
+  27 + ((_u0 + _u1 + _u2 + _u3) & 0);
 
 // Dedicated region at base = st + 4063232 (131,072 B before end of 4 MiB mmap):
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run, 40: keep,
@@ -4682,33 +4653,23 @@ fn msa_is_batches_arg(p:int) -> int =
 
 /// Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
 effect(mmap) fn msa_put_default_staging(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 114) in
-  let _7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 118) in
-  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 114) + buf_set_byte(dst, 34, 121) + buf_set_byte(dst, 35, 47) in
-  let _9 = buf_set_byte(dst, 36, 115) + buf_set_byte(dst, 37, 116) + buf_set_byte(dst, 38, 97) + buf_set_byte(dst, 39, 103) in
-  let _a = buf_set_byte(dst, 40, 105) + buf_set_byte(dst, 41, 110) + buf_set_byte(dst, 42, 103) + buf_set_byte(dst, 43, 0) in
-  43 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8534149106248934247) in
+  let _u4 = buf_set_u64(dst, 32, 7449363296714060389) in
+  let _u5 = buf_set_u64(dst, 40, 6778473) in
+  43 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 /// Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
 effect(mmap) fn msa_put_default_batches(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 114) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 111) in
-  let _1 = buf_set_byte(dst, 4, 116) + buf_set_byte(dst, 5, 47) + buf_set_byte(dst, 6, 46) + buf_set_byte(dst, 7, 115) in
-  let _2 = buf_set_byte(dst, 8, 101) + buf_set_byte(dst, 9, 114) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 101) in
-  let _3 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 45) + buf_set_byte(dst, 14, 115) + buf_set_byte(dst, 15, 116) in
-  let _4 = buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 114) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 103) in
-  let _5 = buf_set_byte(dst, 20, 101) + buf_set_byte(dst, 21, 45) + buf_set_byte(dst, 22, 103) + buf_set_byte(dst, 23, 99) in
-  let _6 = buf_set_byte(dst, 24, 45) + buf_set_byte(dst, 25, 114) + buf_set_byte(dst, 26, 101) + buf_set_byte(dst, 27, 99) in
-  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 118) + buf_set_byte(dst, 30, 101) + buf_set_byte(dst, 31, 114) in
-  let _8 = buf_set_byte(dst, 32, 121) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 98) + buf_set_byte(dst, 35, 97) in
-  let _9 = buf_set_byte(dst, 36, 116) + buf_set_byte(dst, 37, 99) + buf_set_byte(dst, 38, 104) + buf_set_byte(dst, 39, 101) in
-  let _a = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 0) in
-  41 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8299623340422689327) in
+  let _u1 = buf_set_u64(dst, 8, 8391100500073149029) in
+  let _u2 = buf_set_u64(dst, 16, 7162743645905449583) in
+  let _u3 = buf_set_u64(dst, 24, 8243124913752601133) in
+  let _u4 = buf_set_u64(dst, 32, 7307199746909810041) in
+  let _u5 = buf_set_u64(dst, 40, 115) in
+  41 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 // Own 64 KiB mmap layout (never overlaps st regions):
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run,
@@ -4885,20 +4846,14 @@ fn roa_is_state_arg(p:int) -> int =
 
 /// Write default "/var/lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
 effect(mmap) fn roa_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 114) in
-  let _7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 118) in
-  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 114) + buf_set_byte(dst, 34, 121) + buf_set_byte(dst, 35, 45) in
-  let _9 = buf_set_byte(dst, 36, 111) + buf_set_byte(dst, 37, 114) + buf_set_byte(dst, 38, 112) + buf_set_byte(dst, 39, 104) in
-  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 110) + buf_set_byte(dst, 42, 45) + buf_set_byte(dst, 43, 103) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 46) + buf_set_byte(dst, 46, 106) + buf_set_byte(dst, 47, 115) in
-  let _c = buf_set_byte(dst, 48, 111) + buf_set_byte(dst, 49, 110) + buf_set_byte(dst, 50, 0) in
-  50 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8534149106248934247) in
+  let _u4 = buf_set_u64(dst, 32, 7525640799165968997) in
+  let _u5 = buf_set_u64(dst, 40, 8316510666360712801) in
+  let _u6 = buf_set_u64(dst, 48, 28271) in
+  50 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 // Own 64 KiB mmap layout (never overlaps st regions):
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run,
@@ -5033,31 +4988,21 @@ fn ict_is_vfs_arg(p:int) -> int =
 
 /// Write default "/proc/sys/vm/vfs_cache_pressure\0" (31 bytes).
 effect(mmap) fn ict_put_default_vfs(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 112) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 111) in
-  let _1 = buf_set_byte(dst, 4, 99) + buf_set_byte(dst, 5, 47) + buf_set_byte(dst, 6, 115) + buf_set_byte(dst, 7, 121) in
-  let _2 = buf_set_byte(dst, 8, 115) + buf_set_byte(dst, 9, 47) + buf_set_byte(dst, 10, 118) + buf_set_byte(dst, 11, 109) in
-  let _3 = buf_set_byte(dst, 12, 47) + buf_set_byte(dst, 13, 118) + buf_set_byte(dst, 14, 102) + buf_set_byte(dst, 15, 115) in
-  let _4 = buf_set_byte(dst, 16, 95) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 99) in
-  let _5 = buf_set_byte(dst, 20, 104) + buf_set_byte(dst, 21, 101) + buf_set_byte(dst, 22, 95) + buf_set_byte(dst, 23, 112) in
-  let _6 = buf_set_byte(dst, 24, 114) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 115) in
-  let _7 = buf_set_byte(dst, 28, 117) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 101) + buf_set_byte(dst, 31, 0) in
-  31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8751390605029044271) in
+  let _u1 = buf_set_u64(dst, 8, 8315463708058201971) in
+  let _u2 = buf_set_u64(dst, 16, 8097302154053772127) in
+  let _u3 = buf_set_u64(dst, 24, 28554821421458802) in
+  31 + ((_u0 + _u1 + _u2 + _u3) & 0);
 
 /// Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
 effect(mmap) fn ict_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 105) in
-  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 45) + buf_set_byte(dst, 30, 99) + buf_set_byte(dst, 31, 97) in
-  let _8 = buf_set_byte(dst, 32, 99) + buf_set_byte(dst, 33, 104) + buf_set_byte(dst, 34, 101) + buf_set_byte(dst, 35, 45) in
-  let _9 = buf_set_byte(dst, 36, 116) + buf_set_byte(dst, 37, 117) + buf_set_byte(dst, 38, 110) + buf_set_byte(dst, 39, 101) in
-  let _a = buf_set_byte(dst, 40, 114) + buf_set_byte(dst, 41, 46) + buf_set_byte(dst, 42, 106) + buf_set_byte(dst, 43, 115) in
-  let _b = buf_set_byte(dst, 44, 111) + buf_set_byte(dst, 45, 110) + buf_set_byte(dst, 46, 0) in
-  46 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 7017502600902697831) in
+  let _u4 = buf_set_u64(dst, 32, 7308908387107170403) in
+  let _u5 = buf_set_u64(dst, 40, 121424956763762) in
+  46 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 // Own 64 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -5189,62 +5134,38 @@ fn gwc_is_cache_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 97 && ub(p, 4) == 99 && ub(p, 5) == 104 && ub(p, 6) == 101 && ub(p, 7) == 45 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
 
 effect(mmap) fn gwc_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
-  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
-  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
-  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
-  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
-  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
-  let _d = buf_set_byte(dst, 52, 46) + buf_set_byte(dst, 53, 106) + buf_set_byte(dst, 54, 115) + buf_set_byte(dst, 55, 111) in
-  let _e = buf_set_byte(dst, 56, 110) + buf_set_byte(dst, 57, 0) in
-  57 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let _u4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let _u5 = buf_set_u64(dst, 40, 8533880815667733345) in
+  let _u6 = buf_set_u64(dst, 48, 8030879308034044517) in
+  let _u7 = buf_set_u64(dst, 56, 110) in
+  57 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
 effect(mmap) fn gwc_put_default_track(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
-  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
-  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
-  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
-  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
-  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
-  let _d = buf_set_byte(dst, 52, 45) + buf_set_byte(dst, 53, 116) + buf_set_byte(dst, 54, 114) + buf_set_byte(dst, 55, 97) in
-  let _e = buf_set_byte(dst, 56, 99) + buf_set_byte(dst, 57, 107) + buf_set_byte(dst, 58, 46) + buf_set_byte(dst, 59, 106) in
-  let _f = buf_set_byte(dst, 60, 115) + buf_set_byte(dst, 61, 111) + buf_set_byte(dst, 62, 110) + buf_set_byte(dst, 63, 0) in
-  63 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let _u4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let _u5 = buf_set_u64(dst, 40, 8533880815667733345) in
+  let _u6 = buf_set_u64(dst, 48, 7021802507347653221) in
+  let _u7 = buf_set_u64(dst, 56, 31084788931521379) in
+  63 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
 effect(mmap) fn gwc_put_default_cache(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
-  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
-  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 119) + buf_set_byte(dst, 35, 111) in
-  let _9 = buf_set_byte(dst, 36, 114) + buf_set_byte(dst, 37, 107) + buf_set_byte(dst, 38, 115) + buf_set_byte(dst, 39, 112) in
-  let _a = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 45) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 118) in
-  let _c = buf_set_byte(dst, 48, 101) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 103) + buf_set_byte(dst, 51, 101) in
-  let _d = buf_set_byte(dst, 52, 45) + buf_set_byte(dst, 53, 112) + buf_set_byte(dst, 54, 114) + buf_set_byte(dst, 55, 111) in
-  let _e = buf_set_byte(dst, 56, 111) + buf_set_byte(dst, 57, 102) + buf_set_byte(dst, 58, 45) + buf_set_byte(dst, 59, 99) in
-  let _f = buf_set_byte(dst, 60, 97) + buf_set_byte(dst, 61, 99) + buf_set_byte(dst, 62, 104) + buf_set_byte(dst, 63, 101) in
-  let _10 = buf_set_byte(dst, 64, 46) + buf_set_byte(dst, 65, 106) + buf_set_byte(dst, 66, 115) + buf_set_byte(dst, 67, 111) in
-  let _11 = buf_set_byte(dst, 68, 110) + buf_set_byte(dst, 69, 0) in
-  69 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _10 + _11) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let _u4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let _u5 = buf_set_u64(dst, 40, 8533880815667733345) in
+  let _u6 = buf_set_u64(dst, 48, 8030604425832133221) in
+  let _u7 = buf_set_u64(dst, 56, 7307199665335527023) in
+  let _u8 = buf_set_u64(dst, 64, 474316237358) in
+  69 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8) & 0);
 
 // Own 64 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -5398,37 +5319,24 @@ fn gso_is_dir_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 0) ? 1 : 0;
 
 effect(mmap) fn gso_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
-  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
-  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 115) + buf_set_byte(dst, 35, 97) in
-  let _9 = buf_set_byte(dst, 36, 108) + buf_set_byte(dst, 37, 118) + buf_set_byte(dst, 38, 97) + buf_set_byte(dst, 39, 103) in
-  let _a = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 45) + buf_set_byte(dst, 42, 111) + buf_set_byte(dst, 43, 102) in
-  let _b = buf_set_byte(dst, 44, 102) + buf_set_byte(dst, 45, 108) + buf_set_byte(dst, 46, 111) + buf_set_byte(dst, 47, 97) in
-  let _c = buf_set_byte(dst, 48, 100) + buf_set_byte(dst, 49, 46) + buf_set_byte(dst, 50, 106) + buf_set_byte(dst, 51, 115) in
-  let _d = buf_set_byte(dst, 52, 111) + buf_set_byte(dst, 53, 110) + buf_set_byte(dst, 54, 0) in
-  54 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let _u4 = buf_set_u64(dst, 32, 7449365466510994786) in
+  let _u5 = buf_set_u64(dst, 40, 7020949531154918757) in
+  let _u6 = buf_set_u64(dst, 48, 121424956763748) in
+  54 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 effect(mmap) fn gso_put_default_dir(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 103) in
-  let _7 = buf_set_byte(dst, 28, 105) + buf_set_byte(dst, 29, 116) + buf_set_byte(dst, 30, 104) + buf_set_byte(dst, 31, 117) in
-  let _8 = buf_set_byte(dst, 32, 98) + buf_set_byte(dst, 33, 45) + buf_set_byte(dst, 34, 115) + buf_set_byte(dst, 35, 97) in
-  let _9 = buf_set_byte(dst, 36, 108) + buf_set_byte(dst, 37, 118) + buf_set_byte(dst, 38, 97) + buf_set_byte(dst, 39, 103) in
-  let _a = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 45) + buf_set_byte(dst, 42, 111) + buf_set_byte(dst, 43, 102) in
-  let _b = buf_set_byte(dst, 44, 102) + buf_set_byte(dst, 45, 108) + buf_set_byte(dst, 46, 111) + buf_set_byte(dst, 47, 97) in
-  let _c = buf_set_byte(dst, 48, 100) + buf_set_byte(dst, 49, 0) in
-  49 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let _u4 = buf_set_u64(dst, 32, 7449365466510994786) in
+  let _u5 = buf_set_u64(dst, 40, 7020949531154918757) in
+  let _u6 = buf_set_u64(dst, 48, 100) in
+  49 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 // Own 64 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -5586,30 +5494,21 @@ fn hca_is_wt_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 119 && ub(p, 3) == 111 && ub(p, 4) == 114 && ub(p, 5) == 107 && ub(p, 6) == 116 && ub(p, 7) == 114 && ub(p, 8) == 101 && ub(p, 9) == 101 && ub(p, 10) == 115 && ub(p, 11) == 45 && ub(p, 12) == 100 && ub(p, 13) == 105 && ub(p, 14) == 114 && ub(p, 15) == 0) ? 1 : 0;
 
 effect(mmap) fn hca_put_default_policy(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 115) + buf_set_byte(dst, 6, 101) + buf_set_byte(dst, 7, 114) in
-  let _2 = buf_set_byte(dst, 8, 118) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 45) in
-  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 116) + buf_set_byte(dst, 14, 111) + buf_set_byte(dst, 15, 114) in
-  let _4 = buf_set_byte(dst, 16, 97) + buf_set_byte(dst, 17, 103) + buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 45) in
-  let _5 = buf_set_byte(dst, 20, 103) + buf_set_byte(dst, 21, 99) + buf_set_byte(dst, 22, 47) + buf_set_byte(dst, 23, 112) in
-  let _6 = buf_set_byte(dst, 24, 111) + buf_set_byte(dst, 25, 108) + buf_set_byte(dst, 26, 105) + buf_set_byte(dst, 27, 99) in
-  let _7 = buf_set_byte(dst, 28, 121) + buf_set_byte(dst, 29, 46) + buf_set_byte(dst, 30, 121) + buf_set_byte(dst, 31, 97) in
-  let _8 = buf_set_byte(dst, 32, 109) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 0) in
-  34 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let _u1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let _u2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let _u3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let _u4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((_u0 + _u1 + _u2 + _u3 + _u4) & 0);
 
 effect(mmap) fn hca_put_default_lock(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 111) + buf_set_byte(dst, 7, 99) in
-  let _2 = buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 47) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 101) in
-  let _3 = buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 118) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 114) in
-  let _4 = buf_set_byte(dst, 16, 45) + buf_set_byte(dst, 17, 115) + buf_set_byte(dst, 18, 116) + buf_set_byte(dst, 19, 111) in
-  let _5 = buf_set_byte(dst, 20, 114) + buf_set_byte(dst, 21, 97) + buf_set_byte(dst, 22, 103) + buf_set_byte(dst, 23, 101) in
-  let _6 = buf_set_byte(dst, 24, 45) + buf_set_byte(dst, 25, 103) + buf_set_byte(dst, 26, 99) + buf_set_byte(dst, 27, 45) in
-  let _7 = buf_set_byte(dst, 28, 104) + buf_set_byte(dst, 29, 111) + buf_set_byte(dst, 30, 115) + buf_set_byte(dst, 31, 116) in
-  let _8 = buf_set_byte(dst, 32, 45) + buf_set_byte(dst, 33, 99) + buf_set_byte(dst, 34, 97) + buf_set_byte(dst, 35, 99) in
-  let _9 = buf_set_byte(dst, 36, 104) + buf_set_byte(dst, 37, 101) + buf_set_byte(dst, 38, 46) + buf_set_byte(dst, 39, 108) in
-  let _a = buf_set_byte(dst, 40, 111) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 107) + buf_set_byte(dst, 43, 0) in
-  43 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7165064483208001071) in
+  let _u1 = buf_set_u64(dst, 8, 8243124926671957867) in
+  let _u2 = buf_set_u64(dst, 16, 7306916064555987757) in
+  let _u3 = buf_set_u64(dst, 24, 8391173023950137133) in
+  let _u4 = buf_set_u64(dst, 32, 7795279504043238189) in
+  let _u5 = buf_set_u64(dst, 40, 7037807) in
+  43 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 effect(mmap) fn hca_put_default_wt(dst:int) -> int =
   let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
@@ -5769,19 +5668,13 @@ fn tra_is_mode_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 109 && ub(p, 4) == 112 && ub(p, 5) == 45 && ub(p, 6) == 114 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 105 && ub(p, 10) == 100 && ub(p, 11) == 101 && ub(p, 12) == 110 && ub(p, 13) == 99 && ub(p, 14) == 121 && ub(p, 15) == 45 && ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 && ub(p, 20) == 116 && ub(p, 21) == 0) ? 1 : 0;
 
 effect(mmap) fn tra_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 116) in
-  let _7 = buf_set_byte(dst, 28, 109) + buf_set_byte(dst, 29, 112) + buf_set_byte(dst, 30, 45) + buf_set_byte(dst, 31, 114) in
-  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 115) + buf_set_byte(dst, 34, 105) + buf_set_byte(dst, 35, 100) in
-  let _9 = buf_set_byte(dst, 36, 101) + buf_set_byte(dst, 37, 110) + buf_set_byte(dst, 38, 99) + buf_set_byte(dst, 39, 121) in
-  let _a = buf_set_byte(dst, 40, 46) + buf_set_byte(dst, 41, 106) + buf_set_byte(dst, 42, 115) + buf_set_byte(dst, 43, 111) in
-  let _b = buf_set_byte(dst, 44, 110) + buf_set_byte(dst, 45, 0) in
-  45 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8227355709678773095) in
+  let _u4 = buf_set_u64(dst, 32, 8746956283039019877) in
+  let _u5 = buf_set_u64(dst, 40, 474316237358) in
+  45 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -5885,22 +5778,15 @@ fn mdm_is_mode_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 97 && ub(p, 4) == 105 && ub(p, 5) == 108 && ub(p, 6) == 45 && ub(p, 7) == 100 && ub(p, 8) == 101 && ub(p, 9) == 108 && ub(p, 10) == 105 && ub(p, 11) == 118 && ub(p, 12) == 101 && ub(p, 13) == 114 && ub(p, 14) == 97 && ub(p, 15) == 98 && ub(p, 16) == 105 && ub(p, 17) == 108 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 121 && ub(p, 21) == 45 && ub(p, 22) == 97 && ub(p, 23) == 117 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
 effect(mmap) fn mdm_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 109) in
-  let _7 = buf_set_byte(dst, 28, 97) + buf_set_byte(dst, 29, 105) + buf_set_byte(dst, 30, 108) + buf_set_byte(dst, 31, 45) in
-  let _8 = buf_set_byte(dst, 32, 100) + buf_set_byte(dst, 33, 101) + buf_set_byte(dst, 34, 108) + buf_set_byte(dst, 35, 105) in
-  let _9 = buf_set_byte(dst, 36, 118) + buf_set_byte(dst, 37, 101) + buf_set_byte(dst, 38, 114) + buf_set_byte(dst, 39, 97) in
-  let _a = buf_set_byte(dst, 40, 98) + buf_set_byte(dst, 41, 105) + buf_set_byte(dst, 42, 108) + buf_set_byte(dst, 43, 105) in
-  let _b = buf_set_byte(dst, 44, 116) + buf_set_byte(dst, 45, 121) + buf_set_byte(dst, 46, 45) + buf_set_byte(dst, 47, 109) in
-  let _c = buf_set_byte(dst, 48, 111) + buf_set_byte(dst, 49, 110) + buf_set_byte(dst, 50, 105) + buf_set_byte(dst, 51, 116) in
-  let _d = buf_set_byte(dst, 52, 111) + buf_set_byte(dst, 53, 114) + buf_set_byte(dst, 54, 46) + buf_set_byte(dst, 55, 106) in
-  let _e = buf_set_byte(dst, 56, 115) + buf_set_byte(dst, 57, 111) + buf_set_byte(dst, 58, 110) + buf_set_byte(dst, 59, 0) in
-  59 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 3273106896356074343) in
+  let _u4 = buf_set_u64(dst, 32, 7021786328273282404) in
+  let _u5 = buf_set_u64(dst, 40, 7867077664978004322) in
+  let _u6 = buf_set_u64(dst, 48, 7651178639969054319) in
+  let _u7 = buf_set_u64(dst, 56, 7237491) in
+  59 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -5994,21 +5880,14 @@ fn mgs_is_mode_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 121 && ub(p, 4) == 118 && ub(p, 5) == 112 && ub(p, 6) == 110 && ub(p, 7) == 45 && ub(p, 8) == 103 && ub(p, 9) == 105 && ub(p, 10) == 116 && ub(p, 11) == 104 && ub(p, 12) == 117 && ub(p, 13) == 98 && ub(p, 14) == 45 && ub(p, 15) == 115 && ub(p, 16) == 111 && ub(p, 17) == 117 && ub(p, 18) == 114 && ub(p, 19) == 99 && ub(p, 20) == 101 && ub(p, 21) == 45 && ub(p, 22) == 97 && ub(p, 23) == 117 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
 effect(mmap) fn mgs_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 109) in
-  let _7 = buf_set_byte(dst, 28, 121) + buf_set_byte(dst, 29, 118) + buf_set_byte(dst, 30, 112) + buf_set_byte(dst, 31, 110) in
-  let _8 = buf_set_byte(dst, 32, 45) + buf_set_byte(dst, 33, 103) + buf_set_byte(dst, 34, 105) + buf_set_byte(dst, 35, 116) in
-  let _9 = buf_set_byte(dst, 36, 104) + buf_set_byte(dst, 37, 117) + buf_set_byte(dst, 38, 98) + buf_set_byte(dst, 39, 45) in
-  let _a = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 111) + buf_set_byte(dst, 42, 117) + buf_set_byte(dst, 43, 114) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 101) + buf_set_byte(dst, 46, 45) + buf_set_byte(dst, 47, 103) in
-  let _c = buf_set_byte(dst, 48, 99) + buf_set_byte(dst, 49, 46) + buf_set_byte(dst, 50, 106) + buf_set_byte(dst, 51, 115) in
-  let _d = buf_set_byte(dst, 52, 111) + buf_set_byte(dst, 53, 110) + buf_set_byte(dst, 54, 0) in
-  54 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let _u4 = buf_set_u64(dst, 32, 3270305370914514733) in
+  let _u5 = buf_set_u64(dst, 40, 7434710037655023475) in
+  let _u6 = buf_set_u64(dst, 48, 121424956763747) in
+  54 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -6103,21 +5982,14 @@ fn wdc_is_mode_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 119 && ub(p, 3) == 111 && ub(p, 4) == 114 && ub(p, 5) == 107 && ub(p, 6) == 115 && ub(p, 7) == 112 && ub(p, 8) == 97 && ub(p, 9) == 99 && ub(p, 10) == 101 && ub(p, 11) == 45 && ub(p, 12) == 100 && ub(p, 13) == 105 && ub(p, 14) == 114 && ub(p, 15) == 101 && ub(p, 16) == 99 && ub(p, 17) == 116 && ub(p, 18) == 45 && ub(p, 19) == 97 && ub(p, 20) == 117 && ub(p, 21) == 100 && ub(p, 22) == 105 && ub(p, 23) == 116 && ub(p, 24) == 0) ? 1 : 0;
 
 effect(mmap) fn wdc_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 119) in
-  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 107) + buf_set_byte(dst, 31, 115) in
-  let _8 = buf_set_byte(dst, 32, 112) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 99) + buf_set_byte(dst, 35, 101) in
-  let _9 = buf_set_byte(dst, 36, 45) + buf_set_byte(dst, 37, 100) + buf_set_byte(dst, 38, 105) + buf_set_byte(dst, 39, 114) in
-  let _a = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 116) + buf_set_byte(dst, 43, 45) in
-  let _b = buf_set_byte(dst, 44, 99) + buf_set_byte(dst, 45, 117) + buf_set_byte(dst, 46, 114) + buf_set_byte(dst, 47, 115) in
-  let _c = buf_set_byte(dst, 48, 111) + buf_set_byte(dst, 49, 114) + buf_set_byte(dst, 50, 46) + buf_set_byte(dst, 51, 106) in
-  let _d = buf_set_byte(dst, 52, 115) + buf_set_byte(dst, 53, 111) + buf_set_byte(dst, 54, 110) + buf_set_byte(dst, 55, 0) in
-  55 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let _u4 = buf_set_u64(dst, 32, 8244230739015721328) in
+  let _u5 = buf_set_u64(dst, 40, 8318840530531541861) in
+  let _u6 = buf_set_u64(dst, 48, 31084788931523183) in
+  55 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -6212,23 +6084,15 @@ fn mrp_is_mode_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 97 && ub(p, 4) == 105 && ub(p, 5) == 108 && ub(p, 6) == 98 && ub(p, 7) == 111 && ub(p, 8) == 120 && ub(p, 9) == 45 && ub(p, 10) == 114 && ub(p, 11) == 101 && ub(p, 12) == 115 && ub(p, 13) == 116 && ub(p, 14) == 105 && ub(p, 15) == 99 && ub(p, 16) == 45 && ub(p, 17) == 112 && ub(p, 18) == 114 && ub(p, 19) == 117 && ub(p, 20) == 110 && ub(p, 21) == 101 && ub(p, 22) == 45 && ub(p, 23) == 97 && ub(p, 24) == 117 && ub(p, 25) == 100 && ub(p, 26) == 105 && ub(p, 27) == 116 && ub(p, 28) == 0) ? 1 : 0;
 
 effect(mmap) fn mrp_put_default_state(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
-  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
-  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
-  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
-  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 109) in
-  let _7 = buf_set_byte(dst, 28, 97) + buf_set_byte(dst, 29, 105) + buf_set_byte(dst, 30, 108) + buf_set_byte(dst, 31, 98) in
-  let _8 = buf_set_byte(dst, 32, 111) + buf_set_byte(dst, 33, 120) + buf_set_byte(dst, 34, 45) + buf_set_byte(dst, 35, 114) in
-  let _9 = buf_set_byte(dst, 36, 101) + buf_set_byte(dst, 37, 115) + buf_set_byte(dst, 38, 116) + buf_set_byte(dst, 39, 105) in
-  let _a = buf_set_byte(dst, 40, 99) + buf_set_byte(dst, 41, 45) + buf_set_byte(dst, 42, 112) + buf_set_byte(dst, 43, 114) in
-  let _b = buf_set_byte(dst, 44, 117) + buf_set_byte(dst, 45, 110) + buf_set_byte(dst, 46, 101) + buf_set_byte(dst, 47, 45) in
-  let _c = buf_set_byte(dst, 48, 114) + buf_set_byte(dst, 49, 101) + buf_set_byte(dst, 50, 113) + buf_set_byte(dst, 51, 117) in
-  let _d = buf_set_byte(dst, 52, 105) + buf_set_byte(dst, 53, 114) + buf_set_byte(dst, 54, 101) + buf_set_byte(dst, 55, 100) in
-  let _e = buf_set_byte(dst, 56, 46) + buf_set_byte(dst, 57, 106) + buf_set_byte(dst, 58, 115) + buf_set_byte(dst, 59, 111) in
-  let _f = buf_set_byte(dst, 60, 110) + buf_set_byte(dst, 61, 0) in
-  61 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f) & 0);
+  let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let _u2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let _u3 = buf_set_u64(dst, 24, 7092159380366254951) in
+  let _u4 = buf_set_u64(dst, 32, 7598825350825343087) in
+  let _u5 = buf_set_u64(dst, 40, 3271142155064716643) in
+  let _u6 = buf_set_u64(dst, 48, 7234314173708068210) in
+  let _u7 = buf_set_u64(dst, 56, 474316237358) in
+  61 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -6326,22 +6190,15 @@ fn lwa_is_script_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 99 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 112 && ub(p, 7) == 116 && ub(p, 8) == 0) ? 1 : 0;
 
 effect(mmap) fn lwa_put_default_script(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) in
-  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 112) + buf_set_byte(dst, 6, 114) + buf_set_byte(dst, 7, 111) in
-  let _2 = buf_set_byte(dst, 8, 106) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 116) in
-  let _3 = buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 47) + buf_set_byte(dst, 14, 103) + buf_set_byte(dst, 15, 108) in
-  let _4 = buf_set_byte(dst, 16, 111) + buf_set_byte(dst, 17, 98) + buf_set_byte(dst, 18, 97) + buf_set_byte(dst, 19, 108) in
-  let _5 = buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 121) + buf_set_byte(dst, 22, 115) + buf_set_byte(dst, 23, 116) in
-  let _6 = buf_set_byte(dst, 24, 101) + buf_set_byte(dst, 25, 109) + buf_set_byte(dst, 26, 45) + buf_set_byte(dst, 27, 97) in
-  let _7 = buf_set_byte(dst, 28, 110) + buf_set_byte(dst, 29, 100) + buf_set_byte(dst, 30, 114) + buf_set_byte(dst, 31, 111) in
-  let _8 = buf_set_byte(dst, 32, 105) + buf_set_byte(dst, 33, 100) + buf_set_byte(dst, 34, 45) + buf_set_byte(dst, 35, 104) in
-  let _9 = buf_set_byte(dst, 36, 117) + buf_set_byte(dst, 37, 98) + buf_set_byte(dst, 38, 47) + buf_set_byte(dst, 39, 98) in
-  let _a = buf_set_byte(dst, 40, 105) + buf_set_byte(dst, 41, 110) + buf_set_byte(dst, 42, 47) + buf_set_byte(dst, 43, 108) in
-  let _b = buf_set_byte(dst, 44, 109) + buf_set_byte(dst, 45, 107) + buf_set_byte(dst, 46, 100) + buf_set_byte(dst, 47, 95) in
-  let _c = buf_set_byte(dst, 48, 119) + buf_set_byte(dst, 49, 97) + buf_set_byte(dst, 50, 116) + buf_set_byte(dst, 51, 99) in
-  let _d = buf_set_byte(dst, 52, 104) + buf_set_byte(dst, 53, 100) + buf_set_byte(dst, 54, 111) + buf_set_byte(dst, 55, 103) in
-  let _e = buf_set_byte(dst, 56, 46) + buf_set_byte(dst, 57, 112) + buf_set_byte(dst, 58, 121) + buf_set_byte(dst, 59, 0) in
-  59 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e) & 0);
+  let _u0 = buf_set_u64(dst, 0, 8030604434708001583) in
+  let _u1 = buf_set_u64(dst, 8, 7811264251617830250) in
+  let _u2 = buf_set_u64(dst, 16, 8391184067367887471) in
+  let _u3 = buf_set_u64(dst, 24, 8030591510794562917) in
+  let _u4 = buf_set_u64(dst, 32, 7074981796020839529) in
+  let _u5 = buf_set_u64(dst, 40, 6873737048984874601) in
+  let _u6 = buf_set_u64(dst, 48, 7453286307829408119) in
+  let _u7 = buf_set_u64(dst, 56, 7958574) in
+  59 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
 // Own 128 KiB mmap layout:
 //   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run
@@ -6499,6 +6356,69 @@ effect(openat, read, close, write, mmap) fn mxr_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(o9) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+
+// --mexc-idle-park-audit: read-only pure-GS zero-libc preflight for
+// mexc-browser-idle-park.service (/srv/projects/mexc/tools/browser_idle_park.py).
+// Flags: --mexc-idle-park-audit [--dry-run] [--selftest] [--script <path>]
+// Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+fn mip_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 101 && ub(p, 4) == 120 && ub(p, 5) == 99 && ub(p, 6) == 45 && ub(p, 7) == 105 && ub(p, 8) == 100 && ub(p, 9) == 108 && ub(p, 10) == 101 && ub(p, 11) == 45 && ub(p, 12) == 112 && ub(p, 13) == 97 && ub(p, 14) == 114 && ub(p, 15) == 107 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
+
+effect(mmap) fn mip_put_default_script(dst:int) -> int =
+  let _u0 = buf_set_u64(dst, 0, 8030604434708001583) in
+  let _u1 = buf_set_u64(dst, 8, 7308549943212598634) in
+  let _u2 = buf_set_u64(dst, 16, 8317145136327779192) in
+  let _u3 = buf_set_u64(dst, 24, 8243121649779630639) in
+  let _u4 = buf_set_u64(dst, 32, 7021216708285458783) in
+  let _u5 = buf_set_u64(dst, 40, 521573133170) in
+  45 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
+
+effect(write, mmap) fn mip_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_u64(b1, 0, 7578823116683291949) + buf_set_u64(b1, 8, 7742357843829156964) + buf_set_u64(b1, 16, 127996005802285) in
+  let t1 = mip_is_mode_arg(b1) in
+  let _1 = buf_set_u64(b1, 0, 8390322045806914861) + buf_set_u64(b1, 8, 0) in
+  let t2 = lwa_is_script_arg(b1) in
+  let _2 = buf_set_u64(b1, 0, 8462876649416043821) + buf_set_u64(b1, 8, 110) in
+  let t3 = sogc_is_dry_run(b1) in
+  let _3 = buf_set_u64(b1, 0, 32498709432511789) in
+  let t4 = mip_is_mode_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "MEXC_IDLE_AUDIT_SELFTEST=PASS 4/4\n", 34) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "MEXC_IDLE_AUDIT_SELFTEST=FAIL\n", 30) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn mip_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = mip_put_default_script(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(lwa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (mip_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = sbytes > 0 ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 77, 69, 88, 67) in
+  let o1 = w24_rob_ob_put4(o0, 95, 73, 68, 76) in
+  let o2 = w24_rob_ob_put4(o1, 69, 95, 65, 85) in
+  let o3 = w24_rob_ob_put4(o2, 68, 73, 84, 32) in
+  let o4 = w24_rob_ob_put4(o3, 115, 99, 114, 105) in
+  let o5 = w24_rob_ob_put4(o4, 112, 116, 95, 111) in
+  let o6 = w24_rob_ob_put(w24_rob_ob_put(o5, 107), 61) in
+  let o7 = w24_rob_ob_put(o6, 48 + sok) in
+  let o8 = w24_rob_ob_put4(o7, 32, 98, 121, 116) in
+  let o9 = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o8, 101), 115), 61) in
+  let oa = w24_rob_ob_put(w24_rob_ob_put_int(o9, sbytes), 10) in
+  let fl = w24_rob_ob_flush(oa) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -6579,6 +6499,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   mxr_is_mode_arg(a1) == 1 ? (
     let rc = mxr_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  mip_is_mode_arg(a1) == 1 ? (
+    let rc = mip_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
