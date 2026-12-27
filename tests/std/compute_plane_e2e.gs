@@ -22,20 +22,26 @@
 import "std/arena.gs"
 import "std/compute_pool_cpk1_wire.gs"
 
+/// Returns the low 32-bit magic word for compute plane frames ('GSSR').
 fn cp_magic_lo() -> int = 1381192519; // "GSSR" LE u32: 0x52535347
+/// Returns the high 32-bit magic word for compute plane frames ('0001').
 fn cp_magic_hi() -> int = 825241648;  // "0001" LE u32: 0x31303030
 
+/// Returns the maximum of integers a and b.
 fn cp_max(a:int, b:int) -> int = a >= b ? a : b;
 
+/// Computes the next GCRA theoretical arrival time after admitting one request.
 fn cp_gcra_next_tat(tat:int, now_ns:int, emission_interval:int) -> int =
   cp_max(tat, now_ns) + emission_interval;
 
+/// Computes the GCRA retry-after delay in nanoseconds when rate-limited.
 fn cp_gcra_retry_after(tat:int, now_ns:int, emission_interval:int, burst_offset:int) -> int =
   (tat < 0 || now_ns < 0 || emission_interval <= 0 || burst_offset < 0) ? (0 - 1) :
   let allow_at = tat - burst_offset in
   now_ns < allow_at ? (allow_at - now_ns) : 0;
 
 // Matches std/gcra_admission.gs gcra_admit_lane semantics
+/// Evaluates GCRA rate-limit admission for lane and returns status code.
 fn cp_gcra_admit(lane:int, tat:int, now_ns:int, emission_interval:int, burst_offset:int) -> int =
   (tat < 0 || now_ns < 0 || emission_interval <= 0 || burst_offset < 0) ? 3 :
   lane == 0 ? 0 :
@@ -45,6 +51,7 @@ fn cp_gcra_admit(lane:int, tat:int, now_ns:int, emission_interval:int, burst_off
   3;
 
 effect(mmap)
+/// Computes a digest hash over request payload req_ptr[0..plen).
 fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, req_ptr) in
   let _1 = k_put_u32_le(ctx, 8, 8) in
@@ -54,6 +61,7 @@ fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   h1 + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
+/// Encodes a compute plane task request frame into buffer req_ptr.
 fn cp_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
                  pay_ptr:int, plen:int, ctx:int) -> int =
   let _0 = k_put_u32_le(req_ptr, 0, cp_magic_lo()) in
@@ -79,6 +87,7 @@ fn cp_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
 //   +24..27 data_len
 //   +28..   id[id_len], data[data_len], trailer_fnv32(u32 LE over [0..end-4))
 effect(mmap)
+/// Encodes a compute plane worker delta frame into buffer buf.
 fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
                    data_ptr:int, data_len:int, ctx:int) -> int =
   let body_len = 16 + 12 + id_len + data_len in
@@ -100,6 +109,7 @@ fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
   total + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _ci + _cd + _t) & 0);
 
 effect(mmap)
+/// Validates framing and integrity of worker delta response buf[0..buf_len).
 fn cp_verify_delta(buf:int, buf_len:int, ctx:int) -> int =
   buf_len < 32 ? 21 :
   let mlo = k_get_u32_le(buf, 0) in
@@ -120,6 +130,7 @@ fn cp_verify_delta(buf:int, buf_len:int, ctx:int) -> int =
   stored != actual ? 23 : 0;
 
 effect(mmap)
+/// Validates resource limits and dispatches one compute plane request.
 fn cp_dispatch_worker(req_ptr:int, req_len:int, max_tmo:int, max_mem:int, ctx:int) -> int =
   req_len < 32 ? 15 :
   let mlo = k_get_u32_le(req_ptr, 0) in
@@ -137,6 +148,7 @@ fn cp_dispatch_worker(req_ptr:int, req_len:int, max_tmo:int, max_mem:int, ctx:in
 
 // Full Phase 3 Compute Plane pipeline: GCRA admission -> GSSR0001 worker dispatch -> CAS-delta verify
 effect(mmap)
+/// Applies GCRA admission and submits a compute plane task request.
 fn cp_submit(lane:int, tat:int, now_ns:int, emit_ns:int, burst_ns:int,
              req_ptr:int, req_len:int, max_tmo:int, max_mem:int,
              delta_ptr:int, delta_len:int, ctx:int) -> int =
@@ -147,6 +159,7 @@ fn cp_submit(lane:int, tat:int, now_ns:int, emit_ns:int, burst_ns:int,
   cp_verify_delta(delta_ptr, delta_len, ctx);
 
 effect(mmap, write, exit_group)
+/// Runs the end-to-end compute plane framing, GCRA, and dispatch test suite.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

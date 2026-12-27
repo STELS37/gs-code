@@ -18,6 +18,7 @@ effect(proc)   fn w27_iccl_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(
 effect(proc)   fn w27_iccl_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 effect(exit_group) fn w27_iccl_fx_exit(c:int) -> int = sys_exit(c);
 
+/// Populates static path and message literals in arena buffer b.
 fn w23_integration_c_closure_gate_d45e95_init_strings(b:int) -> int =
   let _s_selftest_ok = buf_set_u64(b, 8192, 6071224238731447881) + buf_set_u64(b, 8200, 5495340713288552265) + buf_set_u64(b, 8208, 4703833087150478159) + buf_set_u64(b, 8216, 6072625008190899540) + buf_set_u64(b, 8224, 6004214541097128773) + buf_set_byte(b, 8232, 10) in
   let _s_verify_ok = buf_set_u64(b, 8240, 6071224238731447881) + buf_set_u64(b, 8248, 5495340713288552265) + buf_set_u64(b, 8256, 4703833087150478159) + buf_set_u64(b, 8264, 2329296972264850772) + buf_set_u64(b, 8272, 3401974134357520227) + buf_set_u64(b, 8280, 7306643368257069110) + buf_set_u64(b, 8288, 734983061312337011) in
@@ -38,12 +39,14 @@ fn w23_integration_c_closure_gate_d45e95_init_strings(b:int) -> int =
   let _s_bad_path = buf_set_u64(b, 9136, 8386109769549901417) + buf_set_u64(b, 9144, 8029460048070471529) + buf_set_u64(b, 9152, 7954892355859408238) + buf_set_u64(b, 9160, 8243118308060323700) + buf_set_u64(b, 9168, 6872323029841637471) + buf_set_u64(b, 9176, 1718379822) in
   (_s_selftest_ok + _s_verify_ok + _s_verify_fail + _s_tamper_ok + _s_tamper_fail + _s_usage + _s_arg_selftest + _s_core1 + _s_core2 + _s_core3 + _s_core4 + _s_core5 + _s_core6 + _s_man1 + _s_man2 + _s_man3 + _s_bad_path) != 999999999 ? b : b;
 
+/// Returns 1 when all six closure gate component checks pass.
 fn mask_all_ok(c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   let m = (c1 == 1 ? 1 : 0) | (c2 == 1 ? 2 : 0) | (c3 == 1 ? 4 : 0)
         | (c4 == 1 ? 8 : 0) | (c5 == 1 ? 16 : 0) | (c6 == 1 ? 32 : 0) in
   m == 63 ? 1 : 0;
 
 effect(openat, read, close)
+/// Opens path_off and verifies it starts with the 4-byte ELF magic header.
 fn check_elf_magic(b:int, path_off:int) -> int =
   let fd = w27_iccl_fx_open_ro(b + path_off) in
   fd < 0 ? 0 : (
@@ -54,6 +57,7 @@ fn check_elf_magic(b:int, path_off:int) -> int =
   );
 
 effect(openat, read, close)
+/// Checks that manifest file path_off exists and is non-empty.
 fn check_manifest_nonempty(b:int, path_off:int) -> int =
   let fd = w27_iccl_fx_open_ro(b + path_off) in
   fd < 0 ? 0 : (
@@ -63,6 +67,7 @@ fn check_manifest_nonempty(b:int, path_off:int) -> int =
   );
 
 effect(close, proc, exit_group, mmap)
+/// Spawns pure-GS ELF path_off with --selftest and returns its exit code.
 fn spawn_selftest(b:int, path_off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 512, b + path_off) in
   let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 520, b + 8512) : 0 in
@@ -85,11 +90,13 @@ fn spawn_selftest(b:int, path_off:int) -> int =
   );
 
 effect(openat, read, close, proc, exit_group, mmap)
+/// Verifies ELF magic and selftest execution for a single core binary.
 fn verify_one_core(b:int, path_off:int) -> int =
   let e = check_elf_magic(b, path_off) in
   e == 0 ? 0 : spawn_selftest(b, path_off);
 
 effect(write)
+/// Runs the gate self-test suite and reports pass status.
 fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
   let t1 = mask_all_ok(1, 1, 1, 1, 1, 1) == 1 ? 1 : 0 in
   let t2 = mask_all_ok(1, 1, 1, 1, 1, 0) == 0 ? 1 : 0 in
@@ -101,6 +108,7 @@ fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
   ) : 1;
 
 effect(openat, read, write, close, proc, exit_group, mmap)
+/// Runs full Integration C closure verification across all core binaries.
 fn cmd_verify_all(b:int) -> int =
   let m1 = check_manifest_nonempty(b, 8944) in
   let m2 = check_manifest_nonempty(b, 9008) in
@@ -121,6 +129,7 @@ fn cmd_verify_all(b:int) -> int =
   );
 
 effect(openat, read, write, close, proc, exit_group)
+/// Runs negative tamper verification checks expecting fail-closed rejection.
 fn cmd_tamper_test(b:int) -> int =
   let bad = check_elf_magic(b, 9136) in
   bad == 0 ? (
@@ -132,11 +141,13 @@ fn cmd_tamper_test(b:int) -> int =
   );
 
 effect(write)
+/// Writes CLI usage help text to stdout.
 fn wr_usage(b:int) -> int =
   let _w = w27_iccl_fx_write(2, b + 8432, 72) in
   _w >= 0 ? 2 : 2;
 
 effect(openat, read, write, close, proc, exit_group, mmap)
+/// Dispatches Integration C closure gate CLI subcommands.
 fn w23_integration_c_closure_gate_d45e95_dispatch(b:int, argc:int) -> int =
   argc != 2 ? wr_usage(b) : (
     let c0 = cli_argv_byte(1, 0) in
@@ -148,6 +159,7 @@ fn w23_integration_c_closure_gate_d45e95_dispatch(b:int, argc:int) -> int =
   );
 
 effect(mmap, openat, read, write, close, proc, exit_group)
+/// Allocates the arena, initializes string literals, and dispatches the CLI.
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w23_integration_c_closure_gate_d45e95_init_strings(b) in

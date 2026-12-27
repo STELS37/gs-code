@@ -48,9 +48,11 @@
 // Exit codes: 0=OK, 1=argc, 2=io/mmap, 3=pool_overflow(>1048576B/16chunks), 4=table_overflow, 5=rt_mismatch
 
 import "std/slice.gs"
+/// Masks integer x to an unsigned 32-bit value.
 fn m32(x:int) -> int = x & 4294967295;
 
 effect(mmap)
+/// Compares byte i of two staged strings during intern lookup.
 fn eq_step(b:int, i:int) -> int =
   bslice_get_u32_le(b, 64) == 0 ? b :
   let c1 = buf_byte(b, bslice_get_u32_le(b, 56) + i) & 255 in
@@ -59,12 +61,14 @@ fn eq_step(b:int, i:int) -> int =
   z >= 0 ? b : b;
 
 effect(mmap)
+/// Copies byte i of a string into the deduplicated rodata buffer.
 fn grdw16_cp_step(b:int, i:int) -> int =
   let c = buf_byte(b, bslice_get_u32_le(b, 76) + i) & 255 in
   let w = buf_set_byte(b, bslice_get_u32_le(b, 72) + i, c) in
   w >= 0 ? b : b;
 
 effect(mmap)
+/// Performs one linear-probing step in the rodata intern hash table.
 fn probe_step(b:int, i:int) -> int =
   bslice_get_u32_le(b, 80) != 0 ? b :
   let slot = (bslice_get_u32_le(b, 52) + i) & 32767 in
@@ -85,6 +89,7 @@ fn probe_step(b:int, i:int) -> int =
   (z2 + z3 + z4 + m >= 0) ? b : b;
 
 effect(mmap)
+/// Updates statistics and returns the existing offset for a duplicate string.
 fn intern_dup(b:int, lc:int, s_len:int) -> int =
   let p_off = bslice_get_u32_le(b, 84) in
   let oo = 2363392 + (lc * 8) in
@@ -98,6 +103,7 @@ fn intern_dup(b:int, lc:int, s_len:int) -> int =
   z0 + z1 + z2 + z3 + z4;
 
 effect(mmap)
+/// Appends a new string slice into the rodata buffer and records its slot.
 fn intern_new(b:int, lc:int, s_off:int, s_len:int) -> int =
   let slot = bslice_get_u32_le(b, 84) in
   let plen = bslice_get_u32_le(b, 8) in
@@ -121,6 +127,7 @@ fn intern_new(b:int, lc:int, s_off:int, s_len:int) -> int =
   z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10;
 
 effect(mmap)
+/// Interns string b[s_off..s_off+s_len) into the deduplicated rodata table.
 fn intern_one(b:int, s_off:int, s_len:int) -> int =
   let lc = bslice_get_u32_le(b, 12) in
   lc >= 65536 ? bslice_put_u32_le_ret(b, 48, 1) :
@@ -135,6 +142,7 @@ fn intern_one(b:int, s_off:int, s_len:int) -> int =
   z0 + z1 + z2 + z3 + z4;
 
 effect(mmap)
+/// Scans input byte i to delimit and intern string literal runs.
 fn scan_step(b:int, i:int) -> int =
   let ov = bslice_get_u32_le(b, 32) | bslice_get_u32_le(b, 44) | bslice_get_u32_le(b, 48) in
   ov != 0 ? b :
@@ -149,6 +157,7 @@ fn scan_step(b:int, i:int) -> int =
   (z0 + z1 + z2 >= 0) ? b : b;
 
 effect(mmap)
+/// Verifies round-trip equality for one interned string entry.
 fn rt_step(b:int, i:int) -> int =
   let oo = 2363392 + (i * 8) in
   let p_off = bslice_get_u32_le(b, oo) in
@@ -163,6 +172,7 @@ fn rt_step(b:int, i:int) -> int =
   (z0 + z1 + z2 + z3 + z4 + z5 >= 0) ? b : b;
 
 effect(write)
+/// Formats and writes a key=value integer telemetry line to stdout.
 fn emit_kv(k0:int, k1:int, k2:int, k3:int, klen:int, v:int) -> int =
   let w0 = sys_write_byte(1, 32) in
   let w1 = klen >= 1 ? sys_write_byte(1, k0) : 1 in
@@ -174,6 +184,7 @@ fn emit_kv(k0:int, k1:int, k2:int, k3:int, klen:int, v:int) -> int =
   (w0 > 0 && w1 > 0 && w2 > 0 && w3 > 0 && w4 > 0 && w5 > 0 && w6 > 0) ? 1 : 0;
 
 effect(openat, read, write, close, mmap)
+/// Runs full rodata deduplication, round-trip check, and emits summary metrics.
 fn run_dedup(b:int) -> int =
   b <= 0 ? 2 :
   let fd = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
@@ -238,6 +249,7 @@ fn run_dedup(b:int) -> int =
     2;
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Allocates the arena and executes the gs_rodata_dedup tool.
 fn main(x:int) -> int =
   cli_argc() < 2 ? sys_exit(1) :
   sys_exit(run_dedup(sys_mmap_rw(4194304)));

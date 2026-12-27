@@ -8,14 +8,18 @@
 
 import "std/slice.gs"
 effect(write)
+/// Writes n bytes from buf to file descriptor fd via sys_write.
 fn w28_ascg_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
+/// Writes the low 8 bits of v at offset off in buffer b.
 fn w28_ascg_pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
 effect(write, mmap)
+/// Formats signed 64-bit integer v in decimal ASCII and writes it out.
 fn w28_ascg_emit_i64(b:int, v:int) -> int =
   w28_ascg_fx_write(1, bslice_put_u64_le_ret(b, 0, v), 8) == 8 ? 0 : 1;
 
+/// Parses CLI argv[idx] as a non-negative integer argument.
 fn w28_ascg_parse_arg(idx:int) -> int =
   idx >= cli_argc() ? (0 - 1) : (
     let c0 = cli_argv_byte(idx, 0) in
@@ -26,15 +30,18 @@ fn w28_ascg_parse_arg(idx:int) -> int =
     )
   );
 
+/// Validates HTTP framing flags and body length against max_len.
 fn http_check(cl:int, te:int, body_len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :
   (body_len < 0 || body_len > max_len) ? 413 : 200;
 
+/// Computes the next chained WAL integrity hash from prev, seq, and tag.
 fn wal_hash(prev:int, seq:int, tag:int) -> int =
   let h1 = ((prev * 1103515) + 12345) & 2147483647 in
   let h2 = (h1 ^ ((seq * 265443) & 2147483647)) & 2147483647 in
   (h2 + ((tag * 40503) & 2147483647)) & 2147483647;
 
+/// Returns expected cBPF instruction count for syscall mask and arch.
 fn daemon_bpf_insns(mask:int, arch:int) -> int =
   arch == 2 ? 0 :
   4 + 2 * (
@@ -49,6 +56,7 @@ fn daemon_bpf_insns(mask:int, arch:int) -> int =
     ((mask & 256) != 0 ? 3 : 0)
   ) + 1;
 
+/// Runs HTTP framing and WAL hash continuity gate checks.
 fn gate_http_wal() -> int =
   let b0 = http_check(1, 0, 128, 4096) == 200 ? 1 : 0 in
   let b1 = (http_check(1, 1, 128, 4096) == 400 && http_check(1, 0, 9999, 4096) == 413) ? 2 : 0 in
@@ -58,6 +66,7 @@ fn gate_http_wal() -> int =
   let b3 = (wal_hash(h1 + 1, 2, 22) != h2) ? 8 : 0 in
   b0 + b1 + b2 + b3;
 
+/// Evaluates selfhost auto-seccomp cutover readiness (with dry_run support).
 fn gate_seccomp_cutover(dry_run:int) -> int =
   let cx = daemon_bpf_insns(383, 0) in
   let ca = daemon_bpf_insns(383, 1) in
@@ -69,6 +78,7 @@ fn gate_seccomp_cutover(dry_run:int) -> int =
   b0 + b1 + b2 + b3;
 
 effect(write)
+/// Emits the compact JSON status summary for the cutover gate.
 fn emit_status_json(b:int) -> int =
   let s = w28_ascg_pb(b, 0, 123) + w28_ascg_pb(b, 1, 34) + w28_ascg_pb(b, 2, 111) + w28_ascg_pb(b, 3, 107) + w28_ascg_pb(b, 4, 34) +
           w28_ascg_pb(b, 5, 58) + w28_ascg_pb(b, 6, 49) + w28_ascg_pb(b, 7, 44) + w28_ascg_pb(b, 8, 34) + w28_ascg_pb(b, 9, 104) +
@@ -83,6 +93,7 @@ fn emit_status_json(b:int) -> int =
   s >= 0 ? (w28_ascg_fx_write(1, b, 50) == 50 ? 0 : 1) : 1;
 
 effect(mmap, write)
+/// Entry point for gs_selfhost_autoseccomp_cutover_gate CLI.
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (
