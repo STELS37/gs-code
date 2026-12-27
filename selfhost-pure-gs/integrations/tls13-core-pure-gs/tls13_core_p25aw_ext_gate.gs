@@ -9,10 +9,13 @@
 //   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1), s[116..118] = g59..g61_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
+/// Implements wr (3 args) -> ints.
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
+/// Implements rd (2 args) -> int.
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
 
 // ECH outer/inner bounds (draft-ietf-tls-esni)
+/// Implements p25aw ech alert (7 args) -> int.
 fn p25aw_ech_alert(outer_ok:int, inner_ok:int, enc_len:int, payload_len:int, offered:int, accepted:int, config_match:int) -> int =
   (accepted == 1 && offered == 0) ? 110 :
   (outer_ok == 0 || inner_ok == 0) ? 50 :
@@ -20,6 +23,7 @@ fn p25aw_ech_alert(outer_ok:int, inner_ok:int, enc_len:int, payload_len:int, off
   (config_match == 0) ? 121 : 0;
 
 // signature_algorithms_cert (RFC 8446 §4.2.3)
+/// Implements p25aw sac alert (6 args) -> int.
 fn p25aw_sac_alert(offered:int, list_len:int, scheme_ok:int, cert_sig_ok:int, dup_ok:int, fallback_ok:int) -> int =
   (offered == 0 && list_len > 0) ? 110 :
   (list_len < 2 || list_len > 64 || (list_len % 2) != 0) ? 50 :
@@ -29,6 +33,7 @@ fn p25aw_sac_alert(offered:int, list_len:int, scheme_ok:int, cert_sig_ok:int, du
   (fallback_ok == 0) ? 40 : 0;
 
 // connection_id (RFC 9146) & DTLS 1.3 (RFC 9147) epoch/replay guard
+/// Implements p25aw cid dtls alert (6 args) -> int.
 fn p25aw_cid_dtls_alert(offered:int, cid_len:int, epoch_ok:int, seq_ok:int, replay_ok:int, version_ok:int) -> int =
   (offered == 0 && cid_len > 0) ? 110 :
   (cid_len < 0 || cid_len > 20) ? 47 :
@@ -36,6 +41,7 @@ fn p25aw_cid_dtls_alert(offered:int, cid_len:int, epoch_ok:int, seq_ok:int, repl
   (epoch_ok == 0 || seq_ok == 0 || replay_ok == 0) ? 10 : 0;
 
 // KeyUpdate post-handshake guard (RFC 8446 §4.6.3)
+/// Implements p25ay ku alert (6 args) -> int.
 fn p25ay_ku_alert(handshake_done:int, req_val:int, in_flight:int, frag_len:int, seq_wrap:int, rate_ok:int) -> int =
   (handshake_done == 0) ? 10 :
   (frag_len != 1) ? 50 :
@@ -44,6 +50,7 @@ fn p25ay_ku_alert(handshake_done:int, req_val:int, in_flight:int, frag_len:int, 
   (seq_wrap == 1 || rate_ok == 0) ? 80 : 0;
 
 // NewSessionTicket replay/age guard (RFC 8446 §4.6.1)
+/// Implements p25ay nst alert (7 args) -> int.
 fn p25ay_nst_alert(handshake_done:int, lifetime:int, nonce_len:int, ticket_len:int, skew_ms:int, replay_seen:int, early_ok:int) -> int =
   (handshake_done == 0) ? 10 :
   (lifetime < 0 || lifetime > 604800) ? 47 :
@@ -52,6 +59,7 @@ fn p25ay_nst_alert(handshake_done:int, lifetime:int, nonce_len:int, ticket_len:i
   (early_ok == 0) ? 47 : 0;
 
 // HelloRetryRequest cookie/group guard (RFC 8446 §4.1.4)
+/// Implements p25ay hrr alert (7 args) -> int.
 fn p25ay_hrr_alert(hrr_count:int, cipher_changed:int, group_offered:int, group_same:int, cookie_len:int, version_ok:int, ch2_match:int) -> int =
   (hrr_count > 1) ? 10 :
   (version_ok == 0) ? 70 :
@@ -59,6 +67,7 @@ fn p25ay_hrr_alert(hrr_count:int, cipher_changed:int, group_offered:int, group_s
   (cookie_len < 0 || cookie_len > 65535) ? 50 : 0;
 
 // DTLS 1.3 epoch/seq replay window (RFC 9147 §4.5)
+/// Implements p25az dtls win (6 args) -> int.
 fn p25az_dtls_win(epoch:int, expected_epoch:int, seq:int, hi_seq:int, win_size:int, dup_bit:int) -> int =
   (epoch != expected_epoch) ? 10 :
   (seq < 0 || seq > 281474976710655) ? 47 :
@@ -66,6 +75,7 @@ fn p25az_dtls_win(epoch:int, expected_epoch:int, seq:int, hi_seq:int, win_size:i
   (dup_bit == 1) ? 10 : 0;
 
 // 0-RTT early-data anti-replay (RFC 8446 §8)
+/// Implements p25az early alert (7 args) -> int.
 fn p25az_early_alert(offered:int, accepted:int, size:int, max_size:int, binder_ok:int, seen_in_ring:int, eoed_ok:int) -> int =
   (accepted == 1 && offered == 0) ? 110 :
   (size < 0 || size > max_size) ? 10 :
@@ -73,12 +83,14 @@ fn p25az_early_alert(offered:int, accepted:int, size:int, max_size:int, binder_o
   (seen_in_ring == 1 || eoed_ok == 0) ? 47 : 0;
 
 // Exporter & resumption secret bounds (RFC 8446 §7.5)
+/// Implements p25az exp alert (6 args) -> int.
 fn p25az_exp_alert(secret_len:int, label_len:int, out_len:int, ctx_ok:int, early_forbidden:int, zeroed_ok:int) -> int =
   (secret_len != 32 && secret_len != 48) ? 47 :
   (label_len < 1 || label_len > 249) ? 50 :
   (out_len < 1 || out_len > 65535) ? 47 :
   (ctx_ok == 0 || early_forbidden == 1 || zeroed_ok == 0) ? 80 : 0;
 
+/// Executes run g48a (1 arg) -> ints.
 fn run_g48a(s:ints) -> ints =
   let s = wr(s, 16, (p25aw_ech_alert(1, 1, 32, 64, 1, 1, 1)==0) ? 1 : 0) in
   let s = wr(s, 17, (p25aw_ech_alert(1, 1, 32, 64, 0, 1, 1)==110) ? 1 : 0) in
@@ -88,6 +100,7 @@ fn run_g48a(s:ints) -> ints =
   let s = wr(s, 21, (p25aw_ech_alert(1, 1, 32, 15, 1, 1, 1)==47 && p25aw_ech_alert(1, 1, 32, 16385, 1, 1, 1)==47) ? 1 : 0) in
   wr(s, 22, (p25aw_ech_alert(1, 1, 32, 64, 1, 1, 0)==121) ? 1 : 0);
 
+/// Executes run g48b (1 arg) -> ints.
 fn run_g48b(s:ints) -> ints =
   let s = wr(s, 23, (p25aw_sac_alert(1, 2, 1, 1, 1, 1)==0 && p25aw_sac_alert(1, 64, 1, 1, 1, 1)==0) ? 1 : 0) in
   let s = wr(s, 24, (p25aw_sac_alert(0, 4, 1, 1, 1, 1)==110) ? 1 : 0) in
@@ -97,6 +110,7 @@ fn run_g48b(s:ints) -> ints =
   let s = wr(s, 28, (p25aw_sac_alert(1, 4, 1, 0, 1, 1)==51) ? 1 : 0) in
   wr(s, 29, (p25aw_sac_alert(1, 4, 1, 1, 1, 0)==40) ? 1 : 0);
 
+/// Executes run g48c (1 arg) -> ints.
 fn run_g48c(s:ints) -> ints =
   let s = wr(s, 30, (p25aw_cid_dtls_alert(1, 0, 1, 1, 1, 1)==0 && p25aw_cid_dtls_alert(1, 20, 1, 1, 1, 1)==0) ? 1 : 0) in
   let s = wr(s, 31, (p25aw_cid_dtls_alert(0, 8, 1, 1, 1, 1)==110) ? 1 : 0) in
@@ -105,6 +119,7 @@ fn run_g48c(s:ints) -> ints =
   let s = wr(s, 34, (p25aw_cid_dtls_alert(1, 8, 0, 1, 1, 1)==10 && p25aw_cid_dtls_alert(1, 8, 1, 0, 1, 1)==10) ? 1 : 0) in
   wr(s, 35, (p25aw_cid_dtls_alert(1, 8, 1, 1, 0, 1)==10) ? 1 : 0);
 
+/// Executes run g49a (1 arg) -> ints.
 fn run_g49a(s:ints) -> ints =
   let s = wr(s, 36, (p25ay_ku_alert(1, 0, 0, 1, 0, 1)==0 && p25ay_ku_alert(1, 1, 0, 1, 0, 1)==0) ? 1 : 0) in
   let s = wr(s, 37, (p25ay_ku_alert(0, 0, 0, 1, 0, 1)==10) ? 1 : 0) in
@@ -113,6 +128,7 @@ fn run_g49a(s:ints) -> ints =
   let s = wr(s, 40, (p25ay_ku_alert(1, 1, 1, 1, 0, 1)==10) ? 1 : 0) in
   wr(s, 41, (p25ay_ku_alert(1, 0, 0, 1, 1, 1)==80 && p25ay_ku_alert(1, 0, 0, 1, 0, 0)==80) ? 1 : 0);
 
+/// Executes run g49b (1 arg) -> ints.
 fn run_g49b(s:ints) -> ints =
   let s = wr(s, 42, (p25ay_nst_alert(1, 0, 0, 32, 0, 0, 1)==0 && p25ay_nst_alert(1, 604800, 255, 65535, 10000, 0, 1)==0 && p25ay_nst_alert(1, 3600, 8, 64, -10000, 0, 1)==0) ? 1 : 0) in
   let s = wr(s, 43, (p25ay_nst_alert(0, 3600, 8, 64, 0, 0, 1)==10) ? 1 : 0) in
@@ -122,6 +138,7 @@ fn run_g49b(s:ints) -> ints =
   let s = wr(s, 47, (p25ay_nst_alert(1, 3600, 8, 64, 0, 1, 1)==47) ? 1 : 0) in
   wr(s, 48, (p25ay_nst_alert(1, 3600, 8, 64, -10001, 0, 1)==47 && p25ay_nst_alert(1, 3600, 8, 64, 10001, 0, 1)==47 && p25ay_nst_alert(1, 3600, 8, 64, 0, 0, 0)==47) ? 1 : 0);
 
+/// Executes run g49c (1 arg) -> ints.
 fn run_g49c(s:ints) -> ints =
   let s = wr(s, 49, (p25ay_hrr_alert(1, 0, 1, 0, 0, 1, 1)==0 && p25ay_hrr_alert(1, 0, 1, 0, 65535, 1, 1)==0) ? 1 : 0) in
   let s = wr(s, 50, (p25ay_hrr_alert(2, 0, 1, 0, 32, 1, 1)==10) ? 1 : 0) in
@@ -131,6 +148,7 @@ fn run_g49c(s:ints) -> ints =
   let s = wr(s, 54, (p25ay_hrr_alert(1, 0, 1, 0, 32, 1, 0)==47) ? 1 : 0) in
   wr(s, 55, (p25ay_hrr_alert(1, 0, 1, 0, -1, 1, 1)==50 && p25ay_hrr_alert(1, 0, 1, 0, 65536, 1, 1)==50) ? 1 : 0);
 
+/// Executes run g50a (1 arg) -> ints.
 fn run_g50a(s:ints) -> ints =
   // 969: DTLS 1.3 in-window fresh packet (seq==hi_seq+1 and seq at left edge)
   let s = wr(s, 56, (p25az_dtls_win(2, 2, 100, 99, 64, 0)==0 && p25az_dtls_win(2, 2, 37, 100, 64, 0)==0) ? 1 : 0) in
@@ -145,6 +163,7 @@ fn run_g50a(s:ints) -> ints =
   // 974: DTLS 1.3 epoch 0 max valid seq -> 0
   wr(s, 61, (p25az_dtls_win(0, 0, 0, 0, 64, 0)==0) ? 1 : 0);
 
+/// Executes run g50b (1 arg) -> ints.
 fn run_g50b(s:ints) -> ints =
   // 975: valid 0-RTT early data (size=0 and size=max_size)
   let s = wr(s, 62, (p25az_early_alert(1, 1, 0, 16384, 1, 0, 1)==0 && p25az_early_alert(1, 1, 16384, 16384, 1, 0, 1)==0) ? 1 : 0) in
@@ -161,6 +180,7 @@ fn run_g50b(s:ints) -> ints =
   // 981: rejected 0-RTT (offered=1, accepted=0) with size=0 -> 0
   wr(s, 68, (p25az_early_alert(1, 0, 0, 16384, 1, 0, 1)==0) ? 1 : 0);
 
+/// Executes run g50c (1 arg) -> ints.
 fn run_g50c(s:ints) -> ints =
   // 982: valid SHA-256 (32B) and SHA-384 (48B) exporter secrets
   let s = wr(s, 69, (p25az_exp_alert(32, 1, 1, 1, 0, 1)==0 && p25az_exp_alert(48, 249, 65535, 1, 0, 1)==0) ? 1 : 0) in
@@ -179,6 +199,7 @@ fn run_g50c(s:ints) -> ints =
 
 // Post-quantum hybrid key share X25519MLKEM768 (group 0x11ec = 4588; draft-ietf-tls-ecdhe-mlkem)
 // side: 0=client key_share (1184+32=1216 B), 1=server key_share (1088+32=1120 B)
+/// Implements p25ba mlkem alert (7 args) -> int.
 fn p25ba_mlkem_alert(group_id:int, side:int, share_len:int, offered:int, accepted:int, c_ok:int, decaps_ok:int) -> int =
   (accepted == 1 && offered == 0) ? 110 :
   (group_id != 4588 || (side != 0 && side != 1)) ? 47 :
@@ -188,12 +209,14 @@ fn p25ba_mlkem_alert(group_id:int, side:int, share_len:int, offered:int, accepte
   (decaps_ok == 0) ? 51 : 0;
 
 // TLS 1.3 record padding & inner content-type smuggling guards (RFC 8446 §5.4)
+/// Implements p25ba pad alert (6 args) -> int.
 fn p25ba_pad_alert(inner_type:int, pad_len:int, pad_nonzero:int, pt_len:int, ct_len:int, has_inner:int) -> int =
   (has_inner == 0 || pad_nonzero != 0) ? 10 :
   (inner_type != 21 && inner_type != 22 && inner_type != 23) ? 10 :
   (pad_len < 0 || pad_len > 16384 || pt_len < 0 || pt_len > 16384) ? 22 :
   (pt_len + 1 + pad_len > 16640 || ct_len < 16 || ct_len > 16640) ? 22 : 0;
 
+/// Executes run g51a (1 arg) -> ints.
 fn run_g51a(s:ints) -> ints =
   // 989: valid X25519MLKEM768 client key_share (1216 B)
   let s = wr(s, 76, (p25ba_mlkem_alert(4588, 0, 1216, 1, 1, 1, 1)==0) ? 1 : 0) in
@@ -216,6 +239,7 @@ fn run_g51a(s:ints) -> ints =
   // 998: ML-KEM decapsulation implicit-rejection mismatch -> decrypt_error (51)
   wr(s, 85, (p25ba_mlkem_alert(4588, 1, 1120, 1, 1, 1, 0)==51) ? 1 : 0);
 
+/// Executes run g51b (1 arg) -> ints.
 fn run_g51b(s:ints) -> ints =
   // 999: valid TLS 1.3 inner types (alert=21, handshake=22, application_data=23) with zero padding
   let s = wr(s, 86, (p25ba_pad_alert(21, 0, 0, 2, 19, 1)==0 && p25ba_pad_alert(22, 16, 0, 64, 97, 1)==0 && p25ba_pad_alert(23, 255, 0, 16384, 16640, 1)==0) ? 1 : 0) in
@@ -239,6 +263,7 @@ fn run_g51b(s:ints) -> ints =
   wr(s, 95, (p25ba_pad_alert(23, 0, 0, 16384, 16641, 1)==22) ? 1 : 0);
 
 // KeyUpdate boundary & epoch/sequence wraparound guard (RFC 8446 §4.6.3 & §5.3)
+/// Implements p25bb ku epoch alert (6 args) -> int.
 fn p25bb_ku_epoch_alert(gen:int, max_gen:int, req_type:int, post_hs:int, seq_near_max:int, wrap_ok:int) -> int =
   (post_hs == 0) ? 10 :
   (req_type != 0 && req_type != 1) ? 47 :
@@ -246,12 +271,14 @@ fn p25bb_ku_epoch_alert(gen:int, max_gen:int, req_type:int, post_hs:int, seq_nea
   (seq_near_max != 0 && wrap_ok == 0) ? 80 : 0;
 
 // NewSessionTicket lifetime clamping (<=604800s) & 0-RTT ticket-age freshness/replay guard (RFC 8446 §4.6.1, §8.3)
+/// Implements p25bb ticket age alert (6 args) -> int.
 fn p25bb_ticket_age_alert(lifetime:int, age_add_ok:int, obf_age:int, server_age:int, skew_limit:int, replay_hit:int) -> int =
   (lifetime <= 0 || lifetime > 604800) ? 47 :
   (age_add_ok == 0 || replay_hit != 0) ? 47 :
   (obf_age < 0 || server_age < 0 || skew_limit < 0 || skew_limit > 10000) ? 47 :
   ((obf_age - server_age) > skew_limit || (server_age - obf_age) > skew_limit) ? 47 : 0;
 
+/// Executes run g52a (1 arg) -> ints.
 fn run_g52a(s:ints) -> ints =
   // 1009: valid KeyUpdate update_not_requested (0) at generation 0
   let s = wr(s, 96, (p25bb_ku_epoch_alert(0, 64, 0, 1, 0, 0)==0) ? 1 : 0) in
@@ -274,6 +301,7 @@ fn run_g52a(s:ints) -> ints =
   // 1018: max_gen=1 allows only gen=0, rejects gen=1
   wr(s, 105, (p25bb_ku_epoch_alert(0, 1, 0, 1, 0, 0)==0 && p25bb_ku_epoch_alert(1, 1, 0, 1, 0, 0)==80) ? 1 : 0);
 
+/// Executes run g52b (1 arg) -> ints.
 fn run_g52b(s:ints) -> ints =
   // 1019: valid 1-hour ticket (3600s) with exact matching age
   let s = wr(s, 106, (p25bb_ticket_age_alert(3600, 1, 5000, 5000, 10000, 0)==0) ? 1 : 0) in
@@ -296,6 +324,7 @@ fn run_g52b(s:ints) -> ints =
   // 1028: client ticket age behind server beyond skew -> illegal_parameter (47)
   wr(s, 115, (p25bb_ticket_age_alert(3600, 1, 10000, 20001, 10000, 0)==47) ? 1 : 0);
 
+/// Executes sum step (2 args) -> ints.
 fn sum_step(s:ints, i:int) -> ints =
   let ok = rd(s, 16 + i) in
   let p = rd(s, 1) + (ok == 1 ? 1 : 0) in
@@ -307,6 +336,7 @@ fn sum_step(s:ints, i:int) -> ints =
   let g52 = (i >= 80 && ok != 1) ? 0 : rd(s, 9) in
   wr(wr(wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50), 8, g51), 9, g52);
 
+/// Implements acc (3 args) -> ints.
 fn acc(s:ints, gslot:int, ok:int) -> ints =
   let p = rd(s, 1) + (ok == 1 ? 1 : 0) in
   let f = rd(s, 3) + (ok == 1 ? 0 : 1) in
@@ -314,6 +344,7 @@ fn acc(s:ints, gslot:int, ok:int) -> ints =
   wr(wr(wr(s, 1, p), 3, f), gslot, g);
 
 // ALPN (RFC 7301) & SNI (RFC 6066) canonicalization guard
+/// Implements p25bc alpn sni alert (6 args) -> int.
 fn p25bc_alpn_sni_alert(sni_ok:int, sni_len:int, sni_canon:int, alpn_offered:int, alpn_len:int, alpn_match:int) -> int =
   (sni_len < 0 || sni_len > 255 || alpn_len < 0 || alpn_len > 255) ? 50 :
   (sni_len > 0 && (sni_ok == 0 || sni_canon == 0)) ? 112 :
@@ -323,6 +354,7 @@ fn p25bc_alpn_sni_alert(sni_ok:int, sni_len:int, sni_canon:int, alpn_offered:int
 // signature_algorithms downgrade & CertificateVerify transcript/scheme guard (RFC 8446 §4.4.3)
 // schemes: 1027=ecdsa_secp256r1_sha256, 2055=ed25519, 513=rsa_pkcs1_sha1, 1025=rsa_pkcs1_sha256
 // cert_key_kind: 1=ECDSA_P256, 2=Ed25519, 3=RSA
+/// Implements p25bc sig cv alert (6 args) -> int.
 fn p25bc_sig_cv_alert(scheme:int, min_tier:int, cert_key_kind:int, transcript_ok:int, sig_ok:int, is_tls13:int) -> int =
   (is_tls13 == 1 && (scheme == 513 || scheme == 1025)) ? 47 :
   (scheme != 1027 && scheme != 2055) ? 47 :
@@ -331,6 +363,7 @@ fn p25bc_sig_cv_alert(scheme:int, min_tier:int, cert_key_kind:int, transcript_ok
   (scheme == 2055 && cert_key_kind != 2) ? 47 :
   (transcript_ok == 0 || sig_ok == 0) ? 51 : 0;
 
+/// Executes run g53a (1 arg) -> ints.
 fn run_g53a(s:ints) -> ints =
   // 1029: valid canonical SNI + matching ALPN (h2)
   let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, 2, 1)==0) ? 1 : 0) in
@@ -353,6 +386,7 @@ fn run_g53a(s:ints) -> ints =
   // 1038: empty ALPN offered with valid SNI -> 0
   acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, 0, 0)==0) ? 1 : 0);
 
+/// Executes run g53b (1 arg) -> ints.
 fn run_g53b(s:ints) -> ints =
   // 1039: valid TLS 1.3 Ed25519 CertificateVerify
   let s = acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 1, 1, 1)==0) ? 1 : 0) in
@@ -376,6 +410,7 @@ fn run_g53b(s:ints) -> ints =
   acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 1, 0, 1)==51) ? 1 : 0);
 
 // Post-Handshake Auth (RFC 8446 §4.6.2), OCSP stapling (RFC 6066/6961) & SCT bounds (RFC 9162)
+/// Implements p25bd pha ocsp alert (6 args) -> int.
 fn p25bd_pha_ocsp_alert(pha_offered:int, ctx_len:int, ctx_uniq:int, ocsp_len:int, ocsp_valid:int, sct_skew_ok:int) -> int =
   (pha_offered == 0 && ctx_len > 0) ? 110 :
   (ctx_len < 0 || ctx_len > 255 || ocsp_len < 0 || ocsp_len > 16384) ? 50 :
@@ -384,12 +419,14 @@ fn p25bd_pha_ocsp_alert(pha_offered:int, ctx_len:int, ctx_uniq:int, ocsp_len:int
   (sct_skew_ok == 0) ? 45 : 0;
 
 // CloseNotify / truncation attack detection (RFC 8446 §6.1)
+/// Implements p25bd close alert (6 args) -> int.
 fn p25bd_close_alert(eof_seen:int, close_notify:int, alert_level:int, alert_desc:int, partial_rec:int, post_close_data:int) -> int =
   (partial_rec != 0) ? 50 :
   (eof_seen == 1 && close_notify == 0) ? 10 :
   (close_notify == 1 && post_close_data != 0) ? 10 :
   (close_notify == 1 && (alert_desc != 0 || (alert_level != 1 && alert_level != 2))) ? 47 : 0;
 
+/// Executes run g54a (1 arg) -> ints.
 fn run_g54a(s:ints) -> ints =
   // 1049: valid PHA with unique ctx_len=32, valid OCSP (256B), valid SCT
   let s = acc(s, 11, (p25bd_pha_ocsp_alert(1, 32, 1, 256, 1, 1)==0) ? 1 : 0) in
@@ -412,6 +449,7 @@ fn run_g54a(s:ints) -> ints =
   // 1058: max valid ctx_len=255 and ocsp_len=16384 -> 0
   acc(s, 11, (p25bd_pha_ocsp_alert(1, 255, 1, 16384, 1, 1)==0) ? 1 : 0);
 
+/// Executes run g54b (1 arg) -> ints.
 fn run_g54b(s:ints) -> ints =
   // 1059: clean CloseNotify (warning=1, desc=0) before EOF
   let s = acc(s, 11, (p25bd_close_alert(1, 1, 1, 0, 0, 0)==0) ? 1 : 0) in
@@ -435,6 +473,7 @@ fn run_g54b(s:ints) -> ints =
   acc(s, 11, (p25bd_close_alert(0, 1, 1, 0, 0, 1)==10) ? 1 : 0);
 
 // QUIC transport_parameters validation (RFC 9001 §8.2 & RFC 9000 §18.2)
+/// Implements p25be quic tp alert (7 args) -> int.
 fn p25be_quic_tp_alert(present:int, is_tls13:int, legacy_ver_ok:int, max_udp:int, ack_exp:int, dup_id:int, orig_dcid_ok:int) -> int =
   (present == 0) ? 109 :
   (is_tls13 == 0 || legacy_ver_ok == 0) ? 70 :
@@ -443,11 +482,13 @@ fn p25be_quic_tp_alert(present:int, is_tls13:int, legacy_ver_ok:int, max_udp:int
   (ack_exp < 0 || ack_exp > 20) ? 47 : 0;
 
 // ECH Outer/Inner ClientHello consistency + GREASE/anti-downgrade sentinel (RFC 8446 §4.1.3, RFC 8701)
+/// Implements p25be ech grease alert (6 args) -> int.
 fn p25be_ech_grease_alert(outer_inner_match:int, version_ok:int, inner_tls13:int, grease_ok:int, grease_accepted:int, downgrade_sentinel:int) -> int =
   (downgrade_sentinel != 0 || grease_accepted != 0 || grease_ok == 0) ? 47 :
   (version_ok == 0 || inner_tls13 == 0) ? 70 :
   (outer_inner_match == 0) ? 47 : 0;
 
+/// Executes run g55a (1 arg) -> ints.
 fn run_g55a(s:ints) -> ints =
   // 1069: valid QUIC transport_parameters (max_udp=1200, ack_exp=3)
   let s = acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, 3, 0, 1)==0) ? 1 : 0) in
@@ -470,6 +511,7 @@ fn run_g55a(s:ints) -> ints =
   // 1078: ack_delay_exponent outside 0..20 (-1, 21) -> illegal_parameter (47)
   acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1200, -1, 0, 1)==47 && p25be_quic_tp_alert(1, 1, 1, 1200, 21, 0, 1)==47) ? 1 : 0);
 
+/// Executes run g55b (1 arg) -> ints.
 fn run_g55b(s:ints) -> ints =
   // 1079: valid ECH outer/inner consistency, TLS 1.3, GREASE ignored, no downgrade sentinel
   let s = acc(s, 12, (p25be_ech_grease_alert(1, 1, 1, 1, 0, 0)==0) ? 1 : 0) in
@@ -493,6 +535,7 @@ fn run_g55b(s:ints) -> ints =
   acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1452, 0, 0, 1)==0) ? 1 : 0);
 
 // HelloRetryRequest cookie bounds/binding & stateless retry 3x anti-amplification (RFC 8446 §4.2.2, RFC 9000 §8.1)
+/// Implements p25bf hrr cookie alert (6 args) -> int.
 fn p25bf_hrr_cookie_alert(cookie_len:int, mac_ok:int, ch2_bind_ok:int, resp_bytes:int, recv_bytes:int, hrr_count:int) -> int =
   (hrr_count > 1) ? 10 :
   (cookie_len < 1 || cookie_len > 65535) ? 50 :
@@ -500,6 +543,7 @@ fn p25bf_hrr_cookie_alert(cookie_len:int, mac_ok:int, ch2_bind_ok:int, resp_byte
   (recv_bytes < 1 || resp_bytes < 0 || resp_bytes > recv_bytes * 3) ? 47 : 0;
 
 // Exported Authenticators (RFC 9261) & Keying Material Exporter label checks (RFC 5705, RFC 8446 §7.5)
+/// Implements p25bf ea kme alert (7 args) -> int.
 fn p25bf_ea_kme_alert(ea_offered:int, ctx_uniq:int, hs_ctx_len:int, label_len:int, is_exporter:int, prefix_ok:int, out_len:int) -> int =
   (ea_offered == 0 && hs_ctx_len > 0) ? 110 :
   (ctx_uniq == 0 || hs_ctx_len < 0 || hs_ctx_len > 255) ? 47 :
@@ -507,6 +551,7 @@ fn p25bf_ea_kme_alert(ea_offered:int, ctx_uniq:int, hs_ctx_len:int, label_len:in
   (is_exporter == 1 && prefix_ok == 0) ? 47 :
   (out_len < 1 || out_len > 65535) ? 47 : 0;
 
+/// Executes run g56a (1 arg) -> ints.
 fn run_g56a(s:ints) -> ints =
   // 1089: valid HRR cookie (64B) within 3x anti-amplification budget
   let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, 300, 120, 1)==0) ? 1 : 0) in
@@ -529,6 +574,7 @@ fn run_g56a(s:ints) -> ints =
   // 1098: negative response bytes -> illegal_parameter (47)
   acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, -1, 120, 1)==47) ? 1 : 0);
 
+/// Executes run g56b (1 arg) -> ints.
 fn run_g56b(s:ints) -> ints =
   // 1099: valid Exported Authenticator + Keying Material Exporter
   let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 32, 24, 1, 1, 32)==0) ? 1 : 0) in
@@ -552,6 +598,7 @@ fn run_g56b(s:ints) -> ints =
   acc(s, 13, (p25bf_ea_kme_alert(0, 1, 0, 12, 0, 0, 64)==0) ? 1 : 0);
 
 // record_size_limit (RFC 8449) & max_fragment_length (RFC 6066 §4) negotiation
+/// Implements p25bg rsl mfl alert (5 args) -> int.
 fn p25bg_rsl_mfl_alert(rsl_offered:int, rsl_val:int, mfl_offered:int, mfl_code:int, rec_len:int) -> int =
   (rsl_offered == 1 && (rsl_val < 64 || rsl_val > 16385)) ? 47 :
   (mfl_offered == 1 && (mfl_code < 1 || mfl_code > 4)) ? 47 :
@@ -560,12 +607,14 @@ fn p25bg_rsl_mfl_alert(rsl_offered:int, rsl_val:int, mfl_offered:int, mfl_code:i
   (rec_len < 0 || rec_len > 16385) ? 22 : 0;
 
 // compress_certificate decompression-bomb bounds (RFC 8879) & PSK binder truncation (RFC 8446 §4.2.11.2)
+/// Implements p25bg comp binder alert (7 args) -> int.
 fn p25bg_comp_binder_alert(comp_offered:int, comp_len:int, uncomp_len:int, ratio_max:int, binder_len:int, hash_len:int, psk_offered:int) -> int =
   (comp_offered == 0 && comp_len > 0) ? 110 :
   (comp_len > 0 && (uncomp_len <= 0 || uncomp_len > 65536 || uncomp_len > comp_len * ratio_max)) ? 42 :
   (psk_offered == 1 && (hash_len != 32 && hash_len != 48)) ? 47 :
   (psk_offered == 1 && binder_len != hash_len) ? 47 : 0;
 
+/// Executes run g57a (1 arg) -> ints.
 fn run_g57a(s:ints) -> ints =
   // 1109: valid RSL=16385 (TLS 1.3 max) with rec_len=16385
   let s = acc(s, 14, (p25bg_rsl_mfl_alert(1, 16385, 0, 0, 16385)==0) ? 1 : 0) in
@@ -588,6 +637,7 @@ fn run_g57a(s:ints) -> ints =
   // 1118: record exceeds TLS 1.3 absolute max (16386) -> record_overflow (22)
   acc(s, 14, (p25bg_rsl_mfl_alert(0, 0, 0, 0, 16386)==22) ? 1 : 0);
 
+/// Executes run g57b (1 arg) -> ints.
 fn run_g57b(s:ints) -> ints =
   // 1119: valid compressed cert (1000B->4000B, ratio 8) + SHA-256 PSK binder (32B)
   let s = acc(s, 14, (p25bg_comp_binder_alert(1, 1000, 4000, 8, 32, 32, 1)==0) ? 1 : 0) in
@@ -611,6 +661,7 @@ fn run_g57b(s:ints) -> ints =
   acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 49, 48, 1)==47) ? 1 : 0);
 
 // KeyUpdate / request_update flooding & DoS rate guard (RFC 8446 §4.6.3)
+/// Implements p25bh ku flood alert (6 args) -> int.
 fn p25bh_ku_flood_alert(ku_in_flight:int, max_ku_inflight:int, ku_bytes_since:int, ku_min_bytes:int, req_upd:int, peer_busy:int) -> int =
   (req_upd != 0 && req_upd != 1) ? 47 :
   (max_ku_inflight < 1 || ku_in_flight < 0 || ku_in_flight >= max_ku_inflight) ? 10 :
@@ -618,6 +669,7 @@ fn p25bh_ku_flood_alert(ku_in_flight:int, max_ku_inflight:int, ku_bytes_since:in
   (peer_busy != 0 && req_upd == 1) ? 10 : 0;
 
 // 0-RTT EndOfEarlyData ordering, empty-body & replay guard (RFC 8446 §4.5)
+/// Implements p25bh eoed order alert (7 args) -> int.
 fn p25bh_eoed_order_alert(early_accepted:int, eoed_seen:int, eoed_len:int, eoed_epoch:int, hs_finished:int, data_after_eoed:int, replay_seen:int) -> int =
   (early_accepted == 0 && eoed_seen == 1) ? 10 :
   (eoed_seen == 1 && eoed_len != 0) ? 50 :
@@ -626,6 +678,7 @@ fn p25bh_eoed_order_alert(early_accepted:int, eoed_seen:int, eoed_len:int, eoed_
   (early_accepted == 1 && eoed_seen == 0 && hs_finished == 1) ? 10 :
   (data_after_eoed != 0 || replay_seen != 0) ? 10 : 0;
 
+/// Executes run g58a (1 arg) -> ints.
 fn run_g58a(s:ints) -> ints =
   // 1129: valid KeyUpdate update_not_requested (0) under flood cap
   let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 0, 0)==0) ? 1 : 0) in
@@ -648,6 +701,7 @@ fn run_g58a(s:ints) -> ints =
   // 1138: update_not_requested allowed while peer busy -> 0
   acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 0, 1)==0) ? 1 : 0);
 
+/// Executes run g58b (1 arg) -> ints.
 fn run_g58b(s:ints) -> ints =
   // 1139: valid EndOfEarlyData (0-RTT accepted, 0B, epoch=1, before Finished)
   let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 0, 0)==0) ? 1 : 0) in
@@ -671,6 +725,7 @@ fn run_g58b(s:ints) -> ints =
   acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 0, 1)==10) ? 1 : 0);
 
 // Post-Handshake Auth CertificateRequest guards (RFC 8446 §4.6.2)
+/// Implements p25bi pha ctx alert (7 args) -> int.
 fn p25bi_pha_ctx_alert(pha_neg:int, post_hs:int, ctx_len:int, ctx_uniq:int, in_flight_req:int, max_req:int, sig_algs_ok:int) -> int =
   (post_hs == 1 && pha_neg == 0) ? 10 :
   (ctx_len < 0 || ctx_len > 255) ? 50 :
@@ -679,12 +734,14 @@ fn p25bi_pha_ctx_alert(pha_neg:int, post_hs:int, ctx_len:int, ctx_uniq:int, in_f
   (sig_algs_ok == 0) ? 109 : 0;
 
 // server_name / ALPN / early_data cross-message consistency (RFC 6066 §3, RFC 7301, RFC 8446 §4.2.10)
+/// Implements p25bi alpn sni ed alert (7 args) -> int.
 fn p25bi_alpn_sni_ed_alert(sni_in_ch2:int, sni_match:int, alpn_in_ee:int, alpn_in_ch:int, ed_in_ee:int, ed_in_ch:int, ed_len_ok:int) -> int =
   (sni_in_ch2 == 1 && sni_match == 0) ? 47 :
   (alpn_in_ee == 1 && alpn_in_ch == 0) ? 110 :
   (ed_in_ee == 1 && ed_in_ch == 0) ? 110 :
   (ed_in_ee == 1 && ed_len_ok == 0) ? 50 : 0;
 
+/// Executes run g59a (1 arg) -> ints.
 fn run_g59a(s:ints) -> ints =
   // 1149: valid PHA CertReq (ctx_len=16, unique, under cap, sig_algs present)
   let s = acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 0, 4, 1)==0) ? 1 : 0) in
@@ -707,6 +764,7 @@ fn run_g59a(s:ints) -> ints =
   // 1158: missing signature_algorithms in CertReq -> missing_extension (109)
   acc(s, 116, (p25bi_pha_ctx_alert(1, 1, 16, 1, 0, 4, 0)==109) ? 1 : 0);
 
+/// Executes run g59b (1 arg) -> ints.
 fn run_g59b(s:ints) -> ints =
   // 1159: valid SNI match in CH2, offered ALPN & empty early_data in EE
   let s = acc(s, 116, (p25bi_alpn_sni_ed_alert(1, 1, 1, 1, 1, 1, 1)==0) ? 1 : 0) in
@@ -731,6 +789,7 @@ fn run_g59b(s:ints) -> ints =
 
 // supported_versions & downgrade sentinel validation (RFC 8446 §4.1.3, §4.2.1)
 // 772 = 0x0304 (TLS 1.3), 771 = 0x0303 (legacy_version TLS 1.2)
+/// Implements p25bj sv downgrade alert (5 args) -> int.
 fn p25bj_sv_downgrade_alert(sv_present:int, sv_val:int, legacy_ver:int, sentinel:int, ch_ver_list_ok:int) -> int =
   (sv_present == 0) ? 109 :
   (ch_ver_list_ok == 0) ? 50 :
@@ -738,11 +797,13 @@ fn p25bj_sv_downgrade_alert(sv_present:int, sv_val:int, legacy_ver:int, sentinel
   (legacy_ver != 771 || sentinel != 0) ? 47 : 0;
 
 // psk_key_exchange_modes / key_share group mismatch & duplicate share guards (RFC 8446 §4.2.8, §4.2.9)
+/// Implements p25bj psk ks alert (6 args) -> int.
 fn p25bj_psk_ks_alert(psk_mode:int, psk_offered:int, ks_dup:int, ks_group:int, ks_offered_match:int, hrr_same_group:int) -> int =
   (psk_offered == 1 && (psk_mode != 1)) ? 47 :
   (ks_dup != 0 || ks_offered_match == 0 || hrr_same_group != 0) ? 47 :
   (ks_group != 29 && ks_group != 23 && ks_group != 4588) ? 47 : 0;
 
+/// Executes run g60a (1 arg) -> ints.
 fn run_g60a(s:ints) -> ints =
   // 1169: valid TLS 1.3 supported_versions=0x0304, legacy_version=0x0303, no sentinel
   let s = acc(s, 117, (p25bj_sv_downgrade_alert(1, 772, 771, 0, 1)==0) ? 1 : 0) in
@@ -765,6 +826,7 @@ fn run_g60a(s:ints) -> ints =
   // 1178: draft TLS 1.3 version (0x7f1c) rejected -> protocol_version (70)
   acc(s, 117, (p25bj_sv_downgrade_alert(1, 32540, 771, 0, 1)==70) ? 1 : 0);
 
+/// Executes run g60b (1 arg) -> ints.
 fn run_g60b(s:ints) -> ints =
   // 1179: valid psk_dhe_ke (1) with X25519 (29) key_share
   let s = acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 29, 1, 0)==0) ? 1 : 0) in
@@ -788,6 +850,7 @@ fn run_g60b(s:ints) -> ints =
   acc(s, 117, (p25bj_psk_ks_alert(1, 1, 0, 4588, 1, 0)==0) ? 1 : 0);
 
 // certificate_authorities / oid_filters / signature_algorithms_cert bounds & downgrade (RFC 8446 §4.2.3-§4.2.5)
+/// Implements p25bk ca oid sac alert (6 args) -> int.
 fn p25bk_ca_oid_sac_alert(ca_len:int, oid_len:int, sac_len:int, sac_dup:int, sac_has_weak:int, in_cert_req:int) -> int =
   (ca_len < 0 || ca_len > 65535 || oid_len < 0 || oid_len > 65535) ? 50 :
   (oid_len > 0 && in_cert_req == 0) ? 110 :
@@ -796,6 +859,7 @@ fn p25bk_ca_oid_sac_alert(ca_len:int, oid_len:int, sac_len:int, sac_dup:int, sac
   (sac_has_weak != 0) ? 71 : 0;
 
 // status_request (OCSP) & signed_certificate_timestamp replay/truncation checks (RFC 6066 §8, RFC 6962/9162)
+/// Implements p25bk ocsp sct alert (7 args) -> int.
 fn p25bk_ocsp_sct_alert(sr_offered:int, sr_type:int, ocsp_len:int, sct_offered:int, sct_len:int, sct_count:int, sct_dup:int) -> int =
   (sr_offered == 0 && ocsp_len > 0) ? 110 :
   (sr_offered == 1 && sr_type != 1) ? 47 :
@@ -804,6 +868,7 @@ fn p25bk_ocsp_sct_alert(sr_offered:int, sr_type:int, ocsp_len:int, sct_offered:i
   (sct_len < 0 || sct_len > 8192 || sct_count < 0 || (sct_len > 0 && sct_count < 1)) ? 50 :
   (sct_dup != 0) ? 47 : 0;
 
+/// Executes run g61a (1 arg) -> ints.
 fn run_g61a(s:ints) -> ints =
   // 1189: valid ca_len=128, oid_len=32 (in CertReq), sac_len=8, no dup, no weak
   let s = acc(s, 118, (p25bk_ca_oid_sac_alert(128, 32, 8, 0, 0, 1)==0) ? 1 : 0) in
@@ -826,6 +891,7 @@ fn run_g61a(s:ints) -> ints =
   // 1198: valid min sac_len=2 outside CertReq with no oid_filters -> 0
   acc(s, 118, (p25bk_ca_oid_sac_alert(0, 0, 2, 0, 0, 0)==0) ? 1 : 0);
 
+/// Executes run g61b (1 arg) -> ints.
 fn run_g61b(s:ints) -> ints =
   // 1199: valid OCSP status_request (type=1, 512B) + 2 SCTs (256B)
   let s = acc(s, 118, (p25bk_ocsp_sct_alert(1, 1, 512, 1, 256, 2, 0)==0) ? 1 : 0) in
@@ -850,6 +916,7 @@ fn run_g61b(s:ints) -> ints =
 
 
 // NewSessionTicket lifetime/age_add/nonce bounds & replay guards (RFC 8446 §4.6.1)
+/// Implements p25bl nst alert (6 args) -> int.
 fn p25bl_nst_alert(lifetime:int, age_add:int, nonce_len:int, ticket_len:int, is_replay:int, is_post_hs:int) -> int =
   (is_post_hs == 0) ? 10 :
   (lifetime < 0 || lifetime > 604800) ? 47 :
@@ -859,6 +926,7 @@ fn p25bl_nst_alert(lifetime:int, age_add:int, nonce_len:int, ticket_len:int, is_
   (is_replay != 0) ? 47 : 0;
 
 // CertificateVerify signature scheme/transcript hash mismatch & ECDSA/Ed25519 bounds (RFC 8446 §4.4.3)
+/// Implements p25bl cv alert (6 args) -> int.
 fn p25bl_cv_alert(scheme_ok:int, scheme_id:int, hash_match:int, sig_len:int, is_canon:int, ctx_match:int) -> int =
   (scheme_ok == 0) ? 47 :
   (hash_match == 0 || ctx_match == 0) ? 51 :
@@ -866,6 +934,7 @@ fn p25bl_cv_alert(scheme_ok:int, scheme_id:int, hash_match:int, sig_len:int, is_
   (scheme_id == 1027 && (sig_len < 68 || sig_len > 72)) ? 50 :
   (is_canon == 0) ? 51 : 0;
 
+/// Executes run g62a (1 arg) -> ints.
 fn run_g62a(s:ints) -> ints =
   // 1209: valid post-HS NewSessionTicket (lifetime=3600, age_add=123456, nonce=16B, ticket=256B)
   let s = acc(s, 119, (p25bl_nst_alert(3600, 123456, 16, 256, 0, 1)==0) ? 1 : 0) in
@@ -888,6 +957,7 @@ fn run_g62a(s:ints) -> ints =
   // 1218: replay check precedes nothing when post-HS violated -> unexpected_message (10)
   acc(s, 119, (p25bl_nst_alert(600, 10, 8, 128, 1, 0)==10) ? 1 : 0);
 
+/// Executes run g62b (1 arg) -> ints.
 fn run_g62b(s:ints) -> ints =
   // 1219: valid Ed25519 (0x0807=2055) CertificateVerify (64B canonical)
   let s = acc(s, 119, (p25bl_cv_alert(1, 2055, 1, 64, 1, 1)==0) ? 1 : 0) in
@@ -912,6 +982,7 @@ fn run_g62b(s:ints) -> ints =
 
 
 // KeyUpdate framing, flood & epoch/sequence guards (RFC 8446 §4.6.3)
+/// Implements p25bm ku alert (6 args) -> int.
 fn p25bm_ku_alert(is_post_hs:int, msg_len:int, req_val:int, flood_cnt:int, seq_near_max:int, epoch_ok:int) -> int =
   (is_post_hs == 0) ? 10 :
   (msg_len != 1) ? 50 :
@@ -921,6 +992,7 @@ fn p25bm_ku_alert(is_post_hs:int, msg_len:int, req_val:int, flood_cnt:int, seq_n
   (seq_near_max != 0 && req_val != 1) ? 47 : 0;
 
 // Alert / close_notify & record-layer nonce/sequence overflow guards (RFC 8446 §5.3, §6)
+/// Implements p25bm alert seq alert (6 args) -> int.
 fn p25bm_alert_seq_alert(alert_len:int, level:int, desc:int, seq_hi:int, is_trunc:int, after_close:int) -> int =
   (after_close != 0) ? 10 :
   (alert_len != 2) ? 50 :
@@ -929,6 +1001,7 @@ fn p25bm_alert_seq_alert(alert_len:int, level:int, desc:int, seq_hi:int, is_trun
   (is_trunc != 0) ? 50 :
   (seq_hi != 0) ? 80 : 0;
 
+/// Executes run g63a (1 arg) -> ints.
 fn run_g63a(s:ints) -> ints =
   // 1229: valid post-HS KeyUpdate (update_not_requested=0, len=1, flood=1)
   let s = acc(s, 120, (p25bm_ku_alert(1, 1, 0, 1, 0, 1)==0) ? 1 : 0) in
@@ -951,6 +1024,7 @@ fn run_g63a(s:ints) -> ints =
   // 1238: pre-HS check precedes length/flood/epoch errors -> unexpected_message (10)
   acc(s, 120, (p25bm_ku_alert(0, 2, 9, 99, 1, 0)==10) ? 1 : 0);
 
+/// Executes run g63b (1 arg) -> ints.
 fn run_g63b(s:ints) -> ints =
   // 1239: valid close_notify (warning=1, desc=0) and user_canceled (warning=1, desc=90)
   let s = acc(s, 120, (p25bm_alert_seq_alert(2, 1, 0, 0, 0, 0)==0 && p25bm_alert_seq_alert(2, 1, 90, 0, 0, 0)==0) ? 1 : 0) in
@@ -975,6 +1049,7 @@ fn run_g63b(s:ints) -> ints =
 
 
 // pre_shared_key last-ext, binder count/verification & cipher match (RFC 8446 §4.2.11)
+/// Implements p25bn psk binder alert (6 args) -> int.
 fn p25bn_psk_binder_alert(is_last_ext:int, id_cnt:int, binder_cnt:int, binder_ok:int, sel_idx:int, cipher_match:int) -> int =
   (is_last_ext == 0) ? 47 :
   (id_cnt < 1 || id_cnt > 16 || binder_cnt != id_cnt) ? 50 :
@@ -983,6 +1058,7 @@ fn p25bn_psk_binder_alert(is_last_ext:int, id_cnt:int, binder_cnt:int, binder_ok
   (binder_ok == 0) ? 51 : 0;
 
 // early_data (0-RTT) anti-replay, max_early_data_size & EndOfEarlyData (RFC 8446 §4.2.10, §8)
+/// Implements p25bn ed replay alert (6 args) -> int.
 fn p25bn_ed_replay_alert(offered:int, max_ed:int, sent_ed:int, age_skew_ms:int, in_window:int, eoed_ok:int) -> int =
   (offered == 0 && sent_ed > 0) ? 10 :
   (max_ed < 0 || max_ed > 16384 || sent_ed < 0) ? 50 :
@@ -991,6 +1067,7 @@ fn p25bn_ed_replay_alert(offered:int, max_ed:int, sent_ed:int, age_skew_ms:int, 
   (in_window != 0) ? 47 :
   (eoed_ok == 0) ? 10 : 0;
 
+/// Executes run g64a (1 arg) -> ints.
 fn run_g64a(s:ints) -> ints =
   // 1249: valid pre_shared_key as last ext (2 ids, 2 binders, idx=0, cipher/binder ok)
   let s = acc(s, 121, (p25bn_psk_binder_alert(1, 2, 2, 1, 0, 1)==0) ? 1 : 0) in
@@ -1013,6 +1090,7 @@ fn run_g64a(s:ints) -> ints =
   // 1258: last-ext check takes precedence over count/binder errors -> illegal_parameter (47)
   acc(s, 121, (p25bn_psk_binder_alert(0, 0, 5, 0, -1, 0)==47) ? 1 : 0);
 
+/// Executes run g64b (1 arg) -> ints.
 fn run_g64b(s:ints) -> ints =
   // 1259: valid 0-RTT early_data (max=16384, sent=4096, skew=0ms, not replayed, eoed ok)
   let s = acc(s, 121, (p25bn_ed_replay_alert(1, 16384, 4096, 0, 0, 1)==0) ? 1 : 0) in
@@ -1037,6 +1115,7 @@ fn run_g64b(s:ints) -> ints =
 
 
 // NewSessionTicket role, flood cap, nonce uniqueness & extension allowlist (RFC 8446 §4.6.1)
+/// Implements p25bo nst ext alert (6 args) -> int.
 fn p25bo_nst_ext_alert(is_client:int, lifetime:int, nonce_dup:int, ext_id:int, ticket_ext_len:int, max_tickets_ok:int) -> int =
   (is_client == 0 || max_tickets_ok == 0) ? 10 :
   (lifetime < 0 || lifetime > 604800 || nonce_dup != 0) ? 47 :
@@ -1044,11 +1123,13 @@ fn p25bo_nst_ext_alert(is_client:int, lifetime:int, nonce_dup:int, ext_id:int, t
   (ticket_ext_len < 0 || ticket_ext_len > 65535) ? 50 : 0;
 
 // Session resumption psk_key_exchange_modes, SNI/ALPN binding & expiry (RFC 8446 §4.2.9, §4.6.1)
+/// Implements p25bo resume mode alert (6 args) -> int.
 fn p25bo_resume_mode_alert(mode_offered:int, kex_mode_ok:int, sni_match:int, alpn_match:int, ticket_age_s:int, lifetime_s:int) -> int =
   (mode_offered == 0 || kex_mode_ok == 0 || sni_match == 0 || alpn_match == 0) ? 47 :
   (lifetime_s < 0 || lifetime_s > 604800 || ticket_age_s < 0) ? 50 :
   (ticket_age_s > lifetime_s) ? 47 : 0;
 
+/// Executes run g65a (1 arg) -> ints.
 fn run_g65a(s:ints) -> ints =
   // 1269: valid client NST without extensions (lifetime=3600, unique nonce, within cap)
   let s = acc(s, 122, (p25bo_nst_ext_alert(1, 3600, 0, 0, 0, 1)==0) ? 1 : 0) in
@@ -1071,6 +1152,7 @@ fn run_g65a(s:ints) -> ints =
   // 1278: role check takes precedence over lifetime/ext errors -> unexpected_message (10)
   acc(s, 122, (p25bo_nst_ext_alert(0, 999999, 1, 51, -1, 0)==10) ? 1 : 0);
 
+/// Executes run g65b (1 arg) -> ints.
 fn run_g65b(s:ints) -> ints =
   // 1279: valid psk_dhe_ke resumption with matching SNI/ALPN and fresh ticket (120 <= 3600)
   let s = acc(s, 122, (p25bo_resume_mode_alert(1, 1, 1, 1, 120, 3600)==0) ? 1 : 0) in
@@ -1095,6 +1177,7 @@ fn run_g65b(s:ints) -> ints =
 
 
 // certificate_status / OCSP stapling validity & ordering (RFC 6961, RFC 8446 §4.4.2.1)
+/// Implements p25bp ocsp staple alert (6 args) -> int.
 fn p25bp_ocsp_staple_alert(cert_idx_ok:int, status:int, this_upd:int, next_upd:int, now_ts:int, sig_ok:int) -> int =
   (cert_idx_ok == 0) ? 47 :
   (status == 1) ? 44 :
@@ -1102,12 +1185,14 @@ fn p25bp_ocsp_staple_alert(cert_idx_ok:int, status:int, this_upd:int, next_upd:i
   (this_upd > next_upd || now_ts < this_upd || now_ts > next_upd || sig_ok == 0) ? 113 : 0;
 
 // signed_certificate_timestamp (CT) validity & ordering (RFC 6962)
+/// Implements p25bp ct sct alert (6 args) -> int.
 fn p25bp_ct_sct_alert(sct_ver:int, sct_ts:int, now_ts:int, cert_not_before:int, sig_ok:int, log_trusted:int) -> int =
   (sct_ver != 0) ? 110 :
   (log_trusted == 0) ? 48 :
   (sct_ts > now_ts || sct_ts < cert_not_before) ? 47 :
   (sig_ok == 0) ? 51 : 0;
 
+/// Executes run g66a (1 arg) -> ints.
 fn run_g66a(s:ints) -> ints =
   // 1289: valid OCSP good(0) within [1000, 2000] at now=1500
   let s = acc(s, 123, (p25bp_ocsp_staple_alert(1, 0, 1000, 2000, 1500, 1)==0) ? 1 : 0) in
@@ -1130,6 +1215,7 @@ fn run_g66a(s:ints) -> ints =
   // 1298: cert_idx_ok=0 takes precedence over revoked/expired -> illegal_parameter (47)
   acc(s, 123, (p25bp_ocsp_staple_alert(0, 1, 2000, 1000, 3000, 0)==47) ? 1 : 0);
 
+/// Executes run g66b (1 arg) -> ints.
 fn run_g66b(s:ints) -> ints =
   // 1299: valid CT v1(0) SCT with not_before=500 <= sct_ts=1000 <= now=1500
   let s = acc(s, 123, (p25bp_ct_sct_alert(0, 1000, 1500, 500, 1, 1)==0) ? 1 : 0) in
@@ -1154,6 +1240,7 @@ fn run_g66b(s:ints) -> ints =
 
 
 // HelloRetryRequest count, cookie MAC/bounds & CH2 consistency (RFC 8446 §4.1.4)
+/// Implements p25bq hrr cookie alert (6 args) -> int.
 fn p25bq_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_mac_ok:int, grp_changed:int, cs_changed:int, ch2_ok:int) -> int =
   (hrr_count > 1) ? 10 :
   (cookie_len < 0 || cookie_len > 65535) ? 50 :
@@ -1161,6 +1248,7 @@ fn p25bq_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_mac_ok:int, grp_
   (grp_changed == 0 || cs_changed != 0 || ch2_ok == 0) ? 47 : 0;
 
 // supported_groups, key_share & downgrade sentinel guards (RFC 8446 §4.1.3, §4.2.7, §4.2.8)
+/// Implements p25bq grp ks dwn alert (6 args) -> int.
 fn p25bq_grp_ks_dwn_alert(sg_len:int, sg_dup:int, ks_in_sg:int, ks_len_ok:int, dwn_sentinel:int, neg_ver:int) -> int =
   (dwn_sentinel != 0 && neg_ver < 772) ? 47 :
   (sg_len < 2 || sg_len > 64 || (sg_len % 2) != 0) ? 50 :
@@ -1168,6 +1256,7 @@ fn p25bq_grp_ks_dwn_alert(sg_len:int, sg_dup:int, ks_in_sg:int, ks_len_ok:int, d
   (ks_len_ok == 0) ? 50 :
   (neg_ver != 772) ? 70 : 0;
 
+/// Executes run g67a (1 arg) -> ints.
 fn run_g67a(s:ints) -> ints =
   // 1309: valid single HRR with 64B authenticated cookie, changed group, stable CS, valid CH2
   let s = acc(s, 124, (p25bq_hrr_cookie_alert(1, 64, 1, 1, 0, 1)==0) ? 1 : 0) in
@@ -1190,6 +1279,7 @@ fn run_g67a(s:ints) -> ints =
   // 1318: double HRR check takes precedence over cookie/CH2 errors -> unexpected_message (10)
   acc(s, 124, (p25bq_hrr_cookie_alert(2, -1, 0, 0, 1, 0)==10) ? 1 : 0);
 
+/// Executes run g67b (1 arg) -> ints.
 fn run_g67b(s:ints) -> ints =
   // 1319: valid supported_groups (6B), no dup, ks in sg, valid len, TLS 1.3 (772)
   let s = acc(s, 124, (p25bq_grp_ks_dwn_alert(6, 0, 1, 1, 0, 772)==0) ? 1 : 0) in
@@ -1214,12 +1304,14 @@ fn run_g67b(s:ints) -> ints =
 
 
 // signature_algorithms / signature_algorithms_cert legacy ban & bounds (RFC 8446 §4.2.3)
+/// Implements p25br sigalg list alert (6 args) -> int.
 fn p25br_sigalg_list_alert(sa_len:int, sa_dup:int, has_sha1:int, has_pkcs1:int, sac_present:int, sac_weak:int) -> int =
   (sa_len < 2 || sa_len > 64 || (sa_len % 2) != 0) ? 50 :
   (sa_dup != 0 || has_sha1 != 0 || has_pkcs1 != 0) ? 47 :
   (sac_present != 0 && sac_weak != 0) ? 71 : 0;
 
 // CertificateVerify signature bounds & ordering (RFC 8446 §4.4.3)
+/// Implements p25br cv sig bounds alert (6 args) -> int.
 fn p25br_cv_sig_bounds_alert(alg:int, sig_len:int, key_match:int, offered:int, is_server:int, after_cert:int) -> int =
   (after_cert == 0) ? 10 :
   (is_server != 0 && is_server != 1) ? 80 :
@@ -1229,6 +1321,7 @@ fn p25br_cv_sig_bounds_alert(alg:int, sig_len:int, key_match:int, offered:int, i
   (alg == 2052 && sig_len != 256 && sig_len != 384 && sig_len != 512) ? 51 :
   (alg != 2055 && alg != 1027 && alg != 2052) ? 47 : 0;
 
+/// Executes run g68a (1 arg) -> ints.
 fn run_g68a(s:ints) -> ints =
   // 1329: valid signature_algorithms (8B, no dup, no SHA-1/PKCS1, clean sac)
   let s = acc(s, 125, (p25br_sigalg_list_alert(8, 0, 0, 0, 1, 0)==0) ? 1 : 0) in
@@ -1251,6 +1344,7 @@ fn run_g68a(s:ints) -> ints =
   // 1338: legacy ban takes precedence over sac_weak -> illegal_parameter (47)
   acc(s, 125, (p25br_sigalg_list_alert(4, 0, 1, 0, 1, 1)==47) ? 1 : 0);
 
+/// Executes run g68b (1 arg) -> ints.
 fn run_g68b(s:ints) -> ints =
   // 1339: valid Ed25519 (2055) 64B server CertificateVerify after Certificate
   let s = acc(s, 125, (p25br_cv_sig_bounds_alert(2055, 64, 1, 1, 1, 1)==0) ? 1 : 0) in
@@ -1275,6 +1369,7 @@ fn run_g68b(s:ints) -> ints =
 
 
 // record_size_limit (RFC 8449) & TLSInnerPlaintext padding bounds (RFC 8446 §5.4)
+/// Implements p25bs rsl pad alert (6 args) -> int.
 fn p25bs_rsl_pad_alert(rsl_val:int, mfl_present:int, pt_len:int, pad_len:int, rec_ct_ok:int, is_tls13:int) -> int =
   (mfl_present != 0 && rsl_val > 0) ? 47 :
   (rsl_val < 64 || rsl_val > ((is_tls13 != 0) ? 16385 : 16384)) ? 47 :
@@ -1283,6 +1378,7 @@ fn p25bs_rsl_pad_alert(rsl_val:int, mfl_present:int, pt_len:int, pad_len:int, re
   ((pt_len + pad_len) > rsl_val) ? 22 : 0;
 
 // compress_certificate (RFC 8879) & post_handshake_auth bounds (RFC 8446 §4.6.2)
+/// Implements p25bs cc pha alert (6 args) -> int.
 fn p25bs_cc_pha_alert(cc_alg:int, comp_len:int, uncomp_len:int, pha_offered:int, pha_ctx_len:int, is_server:int) -> int =
   (cc_alg != 0 && cc_alg != 1 && cc_alg != 2 && cc_alg != 3) ? 47 :
   (uncomp_len < 0 || comp_len < 0 || uncomp_len > 65536) ? 42 :
@@ -1291,6 +1387,7 @@ fn p25bs_cc_pha_alert(cc_alg:int, comp_len:int, uncomp_len:int, pha_offered:int,
   (is_server != 0 && pha_ctx_len > 0) ? 10 :
   (pha_ctx_len < 0 || pha_ctx_len > 255) ? 50 : 0;
 
+/// Executes run g69a (1 arg) -> ints.
 fn run_g69a(s:ints) -> ints =
   // 1349: valid TLS 1.3 RSL=16385 with pt=16300, pad=85
   let s = acc(s, 126, (p25bs_rsl_pad_alert(16385, 0, 16300, 85, 1, 1)==0) ? 1 : 0) in
@@ -1313,6 +1410,7 @@ fn run_g69a(s:ints) -> ints =
   // 1358: MFL conflict precedes overflow/content-type -> illegal_parameter (47)
   acc(s, 126, (p25bs_rsl_pad_alert(64, 1, 9999, 9999, 0, 1)==47) ? 1 : 0);
 
+/// Executes run g69b (1 arg) -> ints.
 fn run_g69b(s:ints) -> ints =
   // 1359: valid brotli(2) compress_certificate (512B -> 2048B) + offered PHA (ctx=16B) on client
   let s = acc(s, 126, (p25bs_cc_pha_alert(2, 512, 2048, 1, 16, 0)==0) ? 1 : 0) in
@@ -1337,17 +1435,20 @@ fn run_g69b(s:ints) -> ints =
 
 
 // Keying Material Exporter (RFC 8446 §7.5) & Exported Authenticators (RFC 9261)
+/// Implements p25bt exporter ea alert (6 args) -> int.
 fn p25bt_exporter_ea_alert(exp_len:int, label_len:int, ctx_len:int, has_hs_secret:int, ea_role_ok:int, ea_ctx_dup:int) -> int =
   (has_hs_secret == 0) ? 10 :
   (label_len < 1 || label_len > 246 || ctx_len < 0 || ctx_len > 65535) ? 50 :
   (exp_len < 1 || exp_len > 8160 || ea_role_ok == 0 || ea_ctx_dup != 0) ? 47 : 0;
 
 // Final Finished transition, middlebox CCS flood & key-epoch limit (RFC 8446 §4.4.4, App D.4)
+/// Implements p25bt end state alert (6 args) -> int.
 fn p25bt_end_state_alert(fin_ok:int, transcript_ok:int, ccs_cnt:int, eof_after_fin:int, key_epoch:int, max_epoch:int) -> int =
   (transcript_ok == 0 || fin_ok == 0) ? 51 :
   (ccs_cnt > 1 || eof_after_fin != 0) ? 10 :
   (key_epoch < 0 || key_epoch > max_epoch) ? 80 : 0;
 
+/// Executes run g70a (1 arg) -> ints.
 fn run_g70a(s:ints) -> ints =
   // 1369: valid exporter (32B, label=16B, ctx=32B, secret ready, valid EA role, unique ctx)
   let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, 32, 1, 1, 0)==0) ? 1 : 0) in
@@ -1370,6 +1471,7 @@ fn run_g70a(s:ints) -> ints =
   // 1378: label bounds precede exp_len/EA errors -> decode_error (50)
   acc(s, 127, (p25bt_exporter_ea_alert(9999, 300, 0, 1, 0, 1)==50) ? 1 : 0);
 
+/// Executes run g70b (1 arg) -> ints.
 fn run_g70b(s:ints) -> ints =
   // 1379: valid Finished transition (mac ok, transcript ok, ccs=0, clean, epoch=0/64)
   let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 0, 0, 0, 64)==0) ? 1 : 0) in
@@ -1392,6 +1494,7 @@ fn run_g70b(s:ints) -> ints =
   // 1388: CCS flood takes precedence over epoch error -> unexpected_message (10)
   acc(s, 127, (p25bt_end_state_alert(1, 1, 3, 0, 99, 64)==10) ? 1 : 0);
 
+/// Executes main (1 arg) -> ints.
 fn main(s:ints) -> ints =
   let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 460), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1), 126, 1), 127, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
