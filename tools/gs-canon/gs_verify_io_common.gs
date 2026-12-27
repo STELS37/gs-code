@@ -1,6 +1,7 @@
 // tools/gs-canon/gs_verify_io_common.gs — Canonical shared I/O, ELF64, pool, and
 // CLI flag helpers imported by gs_verify_domain_e2e.gs, gs_verify_e2e_triad.gs,
 // and gs_verify_phase1_and_ui.gs.
+import "std/slice.gs";
 
 /// gs_verify_io_common: ub (p, o) -> int = buf_byte(p, o) & 255;.
 fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -23,7 +24,7 @@ fn rd_u16_le(base:int, off:int) -> int =
 fn rd_u64_le(base:int, off:int) -> int =
   rd_u32_le(base, off) | (rd_u32_le(base, off + 4) << 32);
 /// gs_verify_io_common: sys open ro (path) -> int = sys_openat(0 - 100, path, 131072, 0);.
-fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 131072, 0);
+effect(openat) fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 131072, 0);
 /// gs_verify_io_common: pool reset (st) -> int = wr_u64_le(st, 0, 4096);.
 fn pool_reset(st:int) -> int = wr_u64_le(st, 0, 4096);
 /// gs_verify_io_common: bp set (st, base, pos) -> int =.
@@ -75,7 +76,7 @@ fn pool_end(b:int) -> int =
   let u = wr_u64_le(b, 0, next) in
   b + start + ((w + u) & 0);
 /// gs_verify_io_common: write chunk (fd, buf, len) -> int =.
-fn write_chunk(fd:int, buf:int, len:int) -> int =
+effect(write) fn write_chunk(fd:int, buf:int, len:int) -> int =
   len <= 0 ? 0 :
   let n = sys_write(fd, buf, len) in
   n <= 0 ? (0 - 1) : n;
@@ -94,7 +95,7 @@ fn write_all(fd:int, buf:int, len:int) -> int =
   let n4 = write_chunk(fd, buf + n1 + n2 + n3, len - n1 - n2 - n3) in
   n4 < 0 ? (0 - 1) : 0;
 /// gs_verify_io_common: read once (fd, buf, rem) -> int =.
-fn read_once(fd:int, buf:int, rem:int) -> int =
+effect(read) fn read_once(fd:int, buf:int, rem:int) -> int =
   rem <= 0 ? 0 :
   let n = sys_read(fd, buf, rem) in
   n <= 0 ? 0 : n;
@@ -304,7 +305,7 @@ fn s_0(st:int) -> int =
 fn s_nl(st:int) -> int = pool_end(bp_put(pool_begin(st), 10));
 
 /// gs_verify_io_common: file exists nonempty (p, st) -> int =.
-fn file_exists_nonempty(p:int, st:int) -> int =
+effect(openat, read) fn file_exists_nonempty(p:int, st:int) -> int =
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 0 :
   let n = sys_read(fd, st + 8192, 64) in

@@ -511,7 +511,7 @@ fn parse_prog(p:int) -> int =
   (bslice_ub(p, 0) == 112 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 121 && bslice_ub(p, 3) == 115 && bslice_ub(p, 4) == 105 && bslice_ub(p, 5) == 99 && bslice_ub(p, 6) == 115 && bslice_ub(p, 7) == 54 && bslice_ub(p, 8) == 48 && bslice_ub(p, 9) == 0) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
-effect(fs_rw, write)
+effect(fs_ro, fs_rw, openat, write)
 /// Writes the compiled target artifact bytes to an output file.
 fn write_out_file(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in

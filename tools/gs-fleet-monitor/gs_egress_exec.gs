@@ -4453,7 +4453,7 @@ effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
 
 
 /// CLI entrypoint for egress exec utility.
-effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
+effect(fs_ro, fs_rw, openat, read, fstat, getdents64, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
   (egress_is_help_flag(1) == 1) ? (

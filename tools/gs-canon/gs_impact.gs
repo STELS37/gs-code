@@ -377,17 +377,40 @@ fn scan_src_line_is_comment(st:int, line_start:int, n:int) -> int =
   (p + 2 <= n && ub(st + 65536, p) == 47 && ub(st + 65536, p + 1) == 47) ? 1 : 0;
 
 /// gs_impact: scan src step (acc, i, st) -> int.
+// slot 34 lex mode: 0=code, 1=line_comment, 2=string, 3=string_escape
 fn scan_src_step(acc:int, i:int, st:int) -> int =
   let buf = st + 65536 in
   let n = sget(st, 12) in
-  let s_line = (i == 0 || ub(buf, i - 1) == 10) ? sset(st, 34, scan_src_line_is_comment(st, i, n)) : st in
-  sget(s_line, 34) == 1 ? acc :
+  let s_init = i == 0 ? sset(st, 34, 0) : st in
+  let mode = sget(s_init, 34) in
+  let c = ub(buf, i) in
+  mode == 1 ? (
+    let u = c == 10 ? sset(s_init, 34, 0) : s_init in
+    acc + (u & 0)
+  ) :
+  mode == 3 ? (
+    let u = sset(s_init, 34, c == 10 ? 0 : 2) in
+    acc + (u & 0)
+  ) :
+  mode == 2 ? (
+    let u = c == 92 ? sset(s_init, 34, 3) :
+            (c == 34 || c == 10) ? sset(s_init, 34, 0) : s_init in
+    acc + (u & 0)
+  ) :
+  (c == 47 && i + 1 < n && ub(buf, i + 1) == 47) ? (
+    let u = sset(s_init, 34, 1) in
+    acc + (u & 0)
+  ) :
+  c == 34 ? (
+    let u = sset(s_init, 34, 2) in
+    acc + (u & 0)
+  ) :
   // Check declared effect(...)
   let prev_ok = (i == 0 || is_ident(ub(buf, i - 1)) == 0) ? 1 : 0 in
   let u1 = (prev_ok == 1 && is_effect_kw(buf, i, n) == 1) ? (
-    let s1 = sset(s_line, 32, 1) in
-    scan_eff_mask_range(s1, buf, i + 7, n, 30, 160)
-  ) : s_line in
+    let s1 = sset(s_init, 32, 1) in
+    scan_eff_mask_range(s1, buf, i + 7, n, 30, 512)
+  ) : s_init in
   // Check used sys_* call site
   let u2 = (prev_ok == 1 && i + 5 <= n &&
             ub(buf, i) == 115 && ub(buf, i+1) == 121 && ub(buf, i+2) == 115 && ub(buf, i+3) == 95) ? (

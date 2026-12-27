@@ -306,7 +306,7 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
     )
   );
 
-effect(proc, net_tcp, mmap, fs_rw)
+effect(proc, net_tcp, mmap, fs_ro, fs_rw, openat, read)
 /// Run combined systemd and HTTP health check for bridge service.
 fn bp_run_bridge_check(mem:int, svc_ptr:int, port:int, timeout_ms:int) -> int =
   let active = bp_systemctl_is_active(mem, svc_ptr) in
