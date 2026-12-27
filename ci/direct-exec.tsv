@@ -332,3 +332,7 @@ gs-hygiene-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_HYG_T
 gs-hygiene-state-orphan-gc-badflag	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--bogus
 gs-hygiene-state-orphan-gc-missing-dir	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--dir
 gs-hygiene-state-orphan-gc-bad-age	default	64	.gs-cache/cas/gs_hygiene.elf	--state-orphan-gc	--min-age	abc
+gs-egress-exec-wal-compact-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_WAL_COMPACT_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_egress_exec.elf	--wal-compact	--selftest
+gs-egress-exec-wal-compact-bogus	default	64	.gs-cache/cas/gs_egress_exec.elf	--wal-compact	--bogus
+gs-egress-exec-wal-compact-relpath	default	64	.gs-cache/cas/gs_egress_exec.elf	--wal-compact	--wal-path	rel/bad.wal
+gs-egress-exec-wal-compact-thr0	default	64	.gs-cache/cas/gs_egress_exec.elf	--wal-compact	--threshold-bytes	0
