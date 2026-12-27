@@ -130,8 +130,7 @@ fn bp_put_flag_chk(p:int) -> int =
   let z0 = buf_set_u64(p, 0, 3272818841408974125) in
   let z1 = buf_set_u64(p, 8, 7018628496636672365) in
   let z2 = buf_set_u64(p, 16, 8242200267390936436) in
-  let z3 = bp_sb(p, 24, 105) + bp_sb(p, 25, 100) + bp_sb(p, 26, 103) + bp_sb(p, 27, 101) +
-           bp_sb(p, 28, 0) in
+  let z3 = (buf_set_u64(p, 24, 1701274729) & 0) in
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap)
@@ -154,8 +153,7 @@ effect(mmap)
 /// Write --port flag string into bridge probe buffer.
 fn bp_put_flag_port(p:int) -> int =
   // "--port\0" (6 chars)
-  let z0 = bp_sb(p, 0, 45) + bp_sb(p, 1, 45) + bp_sb(p, 2, 112) + bp_sb(p, 3, 111) +
-           bp_sb(p, 4, 114) + bp_sb(p, 5, 116) + bp_sb(p, 6, 0) in
+  let z0 = (buf_set_u64(p, 0, 128034844716333) & 0) in
   z0 & 0;
 
 effect(mmap)
@@ -163,8 +161,7 @@ effect(mmap)
 fn bp_put_flag_tmo(p:int) -> int =
   // "--timeout-ms\0" (12 chars)
   let z0 = buf_set_u64(p, 0, 8462093745447513389) in
-  let z1 = bp_sb(p, 8, 116) + bp_sb(p, 9, 45) + bp_sb(p, 10, 109) + bp_sb(p, 11, 115) +
-           bp_sb(p, 12, 0) in
+  let z1 = (buf_set_u64(p, 8, 1936534900) & 0) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -174,8 +171,7 @@ fn bp_put_def_svc(p:int) -> int =
   let z0 = buf_set_u64(p, 0, 7018628496636672365) in
   let z1 = buf_set_u64(p, 8, 8242200267390936436) in
   let z2 = buf_set_u64(p, 16, 8243121336078525545) in
-  let z3 = bp_sb(p, 24, 118) + bp_sb(p, 25, 105) + bp_sb(p, 26, 99) + bp_sb(p, 27, 101) +
-           bp_sb(p, 28, 0) in
+  let z3 = (buf_set_u64(p, 24, 1701013878) & 0) in
   (z0 + z1 + z2 + z3) & 0;
 
 effect(mmap)
@@ -192,8 +188,7 @@ effect(mmap)
 fn bp_put_systemctl_bin(p:int) -> int =
   // "/bin/systemctl\0"
   let z0 = buf_set_u64(p, 0, 8320808434096759343) in
-  let z1 = bp_sb(p, 8, 116) + bp_sb(p, 9, 101) + bp_sb(p, 10, 109) + bp_sb(p, 11, 99) +
-           bp_sb(p, 12, 116) + bp_sb(p, 13, 108) + bp_sb(p, 14, 0) in
+  let z1 = (buf_set_u64(p, 8, 119247140119924) & 0) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -420,7 +415,7 @@ fn bp_selftest_http(mem:int) -> int =
   // Guard: service name validator blocks flag injection & path traversal
   let z5 = bp_sb(t2, 0, 45) + bp_sb(t2, 1, 113) + bp_sb(t2, 2, 0) in // "-q"
   let svc_neg_flag = bp_svc_valid(t2) in
-  let z6 = bp_sb(t2, 0, 97) + bp_sb(t2, 1, 46) + bp_sb(t2, 2, 46) + bp_sb(t2, 3, 98) + bp_sb(t2, 4, 0) in // "a..b"
+  let z6 = (buf_set_u64(t2, 0, 1647193697) & 0) in // "a..b"
   let svc_neg_dots = bp_svc_valid(t2) in
   let svc_pos = bp_svc_valid(mem + 384) in
   let p_ok = eval_mail_probe(465, 220, 0, 0, 0) in
@@ -446,7 +441,7 @@ fn bp_selftest_http(mem:int) -> int =
 effect(mmap)
 /// Write --stack-check flag string into stack probe buffer.
 fn st_put_flag_stack(p:int) -> int =
-  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 8391100483077831021) + bp_sb(p, 16, 97) + bp_sb(p, 17, 99) + bp_sb(p, 18, 107) + bp_sb(p, 19, 0) in
+  let z = buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 8391100483077831021) + (buf_set_u64(p, 16, 7037793) & 0) in
   z & 0;
 
 effect(mmap)
@@ -464,44 +459,43 @@ fn st_put_cstr_wgtmp(p:int) -> int =
 effect(mmap)
 /// Write wg binary path literal into buffer.
 fn st_put_wg_bin(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7955998172649846063) + bp_sb(p, 8, 47) + bp_sb(p, 9, 119) + bp_sb(p, 10, 103) + bp_sb(p, 11, 0) in
+  let z = buf_set_u64(p, 0, 7955998172649846063) + (buf_set_u64(p, 8, 6780719) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write "show" subcommand literal for wg.
 fn st_put_wg_show(p:int) -> int =
-  let z = bp_sb(p, 0, 115) + bp_sb(p, 1, 104) + bp_sb(p, 2, 111) + bp_sb(p, 3, 119) + bp_sb(p, 4, 0) in
+  let z = (buf_set_u64(p, 0, 2003789939) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write "wg0" interface name literal.
 fn st_put_wg_wg0(p:int) -> int =
-  let z = bp_sb(p, 0, 119) + bp_sb(p, 1, 103) + bp_sb(p, 2, 48) + bp_sb(p, 3, 0) in
+  let z = (buf_set_u64(p, 0, 3172215) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write "dump" argument literal for wg show.
 fn st_put_wg_dump(p:int) -> int =
-  let z = bp_sb(p, 0, 100) + bp_sb(p, 1, 117) + bp_sb(p, 2, 109) + bp_sb(p, 3, 112) + bp_sb(p, 4, 0) in
+  let z = (buf_set_u64(p, 0, 1886221668) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write ip binary path literal into buffer.
 fn st_put_ip_bin(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7593758569320903983) + bp_sb(p, 8, 110) + bp_sb(p, 9, 47) + bp_sb(p, 10, 105) + bp_sb(p, 11, 112) + bp_sb(p, 12, 0) in
+  let z = buf_set_u64(p, 0, 7593758569320903983) + (buf_set_u64(p, 8, 1885941614) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write "route" subcommand literal for ip.
 fn st_put_ip_route(p:int) -> int =
-  let z = bp_sb(p, 0, 114) + bp_sb(p, 1, 111) + bp_sb(p, 2, 117) + bp_sb(p, 3, 116) +
-          bp_sb(p, 4, 101) + bp_sb(p, 5, 0) in
+  let z = (buf_set_u64(p, 0, 435745550194) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write "get" subcommand literal for ip route.
 fn st_put_ip_get(p:int) -> int =
-  let z = bp_sb(p, 0, 103) + bp_sb(p, 1, 101) + bp_sb(p, 2, 116) + bp_sb(p, 3, 0) in
+  let z = (buf_set_u64(p, 0, 7628135) & 0) in
   z & 0;
 
 effect(mmap)
@@ -513,13 +507,13 @@ fn st_put_ip_dst(p:int) -> int =
 effect(mmap)
 /// Write "mark" keyword literal for ip route.
 fn st_put_ip_mark_kw(p:int) -> int =
-  let z = bp_sb(p, 0, 109) + bp_sb(p, 1, 97) + bp_sb(p, 2, 114) + bp_sb(p, 3, 107) + bp_sb(p, 4, 0) in
+  let z = (buf_set_u64(p, 0, 1802658157) & 0) in
   z & 0;
 
 effect(mmap)
 /// Write fwmark value literal for policy route check.
 fn st_put_ip_mark_val(p:int) -> int =
-  let z = bp_sb(p, 0, 49) + bp_sb(p, 1, 48) + bp_sb(p, 2, 50) + bp_sb(p, 3, 0) in
+  let z = (buf_set_u64(p, 0, 3289137) & 0) in
   z & 0;
 
 effect(mmap)
@@ -838,7 +832,7 @@ fn st_selftest_wg(mem:int) -> int =
 effect(mmap)
 /// Write --disk-guard flag string into disk guard buffer.
 fn dg_put_flag_disk(p:int) -> int =
-  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 3272836450704258418) + bp_sb(p, 16, 103) + bp_sb(p, 17, 117) + bp_sb(p, 18, 97) + bp_sb(p, 19, 114) + bp_sb(p, 20, 100) + bp_sb(p, 21, 0);
+  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 3272836450704258418) + (buf_set_u64(p, 16, 431415719271) & 0);
 
 effect(mmap)
 /// Write df temporary output path literal into buffer.
@@ -848,7 +842,7 @@ fn dg_put_cstr_dftmp(p:int) -> int =
 effect(mmap)
 /// Write df binary path literal into buffer.
 fn dg_put_df_bin(p:int) -> int =
-  buf_set_u64(p, 0, 7955998172649846063) + bp_sb(p, 8, 47) + bp_sb(p, 9, 100) + bp_sb(p, 10, 102) + bp_sb(p, 11, 0);
+  buf_set_u64(p, 0, 7955998172649846063) + (buf_set_u64(p, 8, 6710319) & 0);
 
 effect(mmap)
 /// Write "-P" POSIX format flag literal for df.
@@ -1045,12 +1039,12 @@ fn dg_try_dispatch(mem:int, argc:int, sc:int) -> int =
 effect(mmap)
 /// Write --edge-watch flag string into mesh watch buffer.
 fn mw_put_flag_edge(p:int) -> int =
-  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7306919306148733805) + bp_sb(p, 16, 45) + bp_sb(p, 17, 119) + bp_sb(p, 18, 97) + bp_sb(p, 19, 116) + bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
+  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7306919306148733805) + (buf_set_u64(p, 16, 114776363595565) & 0);
 
 effect(mmap)
 /// Write --auth-watch flag string into mesh watch buffer.
 fn mw_put_flag_auth(p:int) -> int =
-  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7526769937477559149) + bp_sb(p, 16, 45) + bp_sb(p, 17, 119) + bp_sb(p, 18, 97) + bp_sb(p, 19, 116) + bp_sb(p, 20, 99) + bp_sb(p, 21, 104) + bp_sb(p, 22, 0);
+  buf_set_u64(p, 0, 3272818841408974125) + buf_set_u64(p, 8, 7526769937477559149) + (buf_set_u64(p, 16, 114776363595565) & 0);
 
 effect(mmap)
 /// Write edge service unit name literal into buffer.
@@ -1065,7 +1059,7 @@ fn mw_put_svc_auth(p:int) -> int =
 effect(mmap)
 /// Write edge HTTP ready endpoint path into buffer.
 fn mw_put_path_edge(p:int) -> int =
-  buf_set_u64(p, 0, 8098436605426364975) + buf_set_u64(p, 8, 7954877984780154669) + buf_set_u64(p, 16, 3271134385246532468) + buf_set_u64(p, 24, 8031153322804014947) + buf_set_u64(p, 32, 3344032074825149810) + bp_sb(p, 40, 106) + bp_sb(p, 41, 115) + bp_sb(p, 42, 111) + bp_sb(p, 43, 110) + bp_sb(p, 44, 0);
+  buf_set_u64(p, 0, 8098436605426364975) + buf_set_u64(p, 8, 7954877984780154669) + buf_set_u64(p, 16, 3271134385246532468) + buf_set_u64(p, 24, 8031153322804014947) + buf_set_u64(p, 32, 3344032074825149810) + (buf_set_u64(p, 40, 1852797802) & 0);
 
 effect(mmap)
 /// Write auth HTTP ready endpoint path into buffer.
