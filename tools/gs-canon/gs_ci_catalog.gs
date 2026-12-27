@@ -87,7 +87,7 @@ effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   let rem = 2097152 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 /// gs_ci_catalog: read file [effect(openat, read, close, mem)] (st, path) -> int =.
 effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =

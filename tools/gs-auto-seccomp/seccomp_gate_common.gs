@@ -19,7 +19,7 @@ effect(fs_ro, mmap) fn rd_s(off:int, i:int, b:int) -> int =
   let rem = 65536 - off in
   rem <= 0 ? off : (
     let n = sys_read(0, b + off, rem) in
-    n <= 0 ? off : off + n + (i & 0)
+    n <= 0 ? off : (n > rem ? off : off + n + (i & 0))
   );
 /// Return 1 if buffer begins with a valid cBPF gate header.
 effect(mmap) fn hdr_ok(b:int) -> int =

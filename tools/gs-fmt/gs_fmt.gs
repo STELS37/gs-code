@@ -291,7 +291,7 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   let rem = 1044480 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(fd, st + 4096 + acc, chunk) in
-  n <= 0 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : (n > chunk ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) : acc + n);
 
 /// Returns 1 if the NUL-terminated argument at p equals '--selftest'.
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =

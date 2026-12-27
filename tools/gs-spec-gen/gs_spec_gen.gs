@@ -189,8 +189,10 @@ effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
   let pos = k_get_u64_le(st, 136) in
   let rem = 524280 - pos in
   rem <= 0 ? (let u = k_put_u64_le(st, 128, 1) in st + u * 0) :
-  let n = sys_read(fd, ctx + pos, rem > 65535 ? 65535 : rem) in
+  let chunk = rem > 65535 ? 65535 : rem in
+  let n = sys_read(fd, ctx + pos, chunk) in
   n <= 0 ? (let u = k_put_u64_le(st, 128, 1) in st + u * 0) :
+  n > chunk ? (let u = k_put_u64_le(st, 128, 1) in st + u * 0) :
   let u = k_put_u64_le(st, 136, pos + n) in
   st + u * 0;
 

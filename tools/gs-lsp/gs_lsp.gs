@@ -2563,7 +2563,7 @@ effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int)
 effect(mmap, read) fn lsp_read_all_step(off:int, i:int, buf:int) -> int =
   off >= 65536 ? off : (
     let r = sys_read(0, buf + off, 65536 - off) in
-    r <= 0 ? off : off + r
+    r <= 0 ? off : (r > 65536 - off ? off : off + r)
   );
 
 /// Writes the primary self-E2E fixture document into buffer b.

@@ -202,7 +202,7 @@ fn read_all_64k_step(got:int, idx:int, ctx:int) -> int =
   let fd = bslice_get_u32_le(ctx, 44) in
   let buf = buf_u64(ctx, 48) in
   let n = sys_read(fd, buf + got, 65536 - got) in
-  n <= 0 ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (got + n);
+  n <= 0 ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (n > 65536 - got ? (let u = bslice_put_u32_le_ret(ctx, 40, 1) in got + (u & 0)) : (got + n));
 
 effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 /// [gs-runner] Executes child with empty envp (zero /bin/sh) and verifies marker in stdout/stderr.

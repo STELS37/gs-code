@@ -150,7 +150,7 @@ effect(read, fs_ro, mmap) fn bs_rd_s(got:int, i:int, dst:int) -> int =
   let rem = 208 - got in
   rem <= 0 ? got : (
     let n = sys_read(0, dst + got, rem) in
-    n <= 0 ? got : got + n + (i & 0)
+    n <= 0 ? got : (n > rem ? got : got + n + (i & 0))
   );
 
 /// bs_emit_common: bs read auto bpf [effect(read, fs_ro, mmap)] (dst) -> int =.

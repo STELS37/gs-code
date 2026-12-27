@@ -73,7 +73,7 @@ fn count_nul(buf:int, n:int) -> int = iterate(count_nul_step, 2048, 0, buf, n);
 effect(fs_ro, fs_rw, proc, mmap) fn drain_fd_step(pos:int, i:int, fd:int, out:int, cap:int) -> int =
   pos >= cap ? pos :
   let n = sys_read(fd, out + pos, cap - pos) in
-  n <= 0 ? pos : (pos + n);
+  n <= 0 ? pos : (n > cap - pos ? pos : (pos + n));
 
 /// Drains remaining bytes from a file descriptor until EOF.
 effect(fs_ro, fs_rw, proc, mmap) fn drain_fd(fd:int, out:int, cap:int) -> int = iterate(drain_fd_step, 32, 0, fd, out, cap);

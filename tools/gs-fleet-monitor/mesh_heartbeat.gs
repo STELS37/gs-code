@@ -4949,7 +4949,7 @@ effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
       let rem = 2097152 - tot in
       let chunk = rem > 65536 ? 65536 : rem in
       let n = sys_read(fd, ud + 7680 + tot, chunk) in
-      n > 0 ? ud + (buf_set_u64(ud, 4104, tot + n) & 0) : ud + (buf_set_u64(ud, 4184, 1) & 0)
+      n <= 0 ? ud + (buf_set_u64(ud, 4184, 1) & 0) : (n > chunk ? ud + (buf_set_u64(ud, 4184, 1) & 0) : ud + (buf_set_u64(ud, 4104, tot + n) & 0))
     )
   );
 

@@ -50,8 +50,10 @@ effect(read, mmap) fn read_all_step(st:int, k:int, buf:int) -> int =
   let pos = k_get_u64_le(st, 72) in
   let rem = 1048560 - pos in
   rem <= 0 ? (let u = k_put_u64_le(st, 40, 1) in st + u * 0) :
-  let n = sys_read(fd, buf + pos, rem > 65535 ? 65535 : rem) in
+  let chunk = rem > 65535 ? 65535 : rem in
+  let n = sys_read(fd, buf + pos, chunk) in
   n <= 0 ? (let u = k_put_u64_le(st, 40, 1) in st + u * 0) :
+  n > chunk ? (let u = k_put_u64_le(st, 40, 1) in st + u * 0) :
   let u = k_put_u64_le(st, 72, pos + n) in
   st + u * 0;
 /// Writes one byte c into output buffer out at offset pos.

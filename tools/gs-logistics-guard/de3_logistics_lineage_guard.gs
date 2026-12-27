@@ -52,7 +52,7 @@ effect(read, mmap) fn lg_read_loop(done:int, _k:int, st:int) -> int =
     let rem = cap - done in rem <= 0 ? done : (
       let chunk = rem > 4096 ? 4096 : rem in
       let nr = sys_read(fd, buf + done, chunk) in
-      nr <= 0 ? done : (done + nr)
+      nr <= 0 ? done : (nr > chunk ? done : (done + nr))
     )
   );
 /// Reads an entire open file descriptor into a caller-provided buffer.
