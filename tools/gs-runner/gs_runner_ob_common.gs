@@ -229,17 +229,41 @@ fn tsv_copy_arg_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(w24_rob_sget(st, 41), i, ub(w24_rob_sget(st, 40), i)) in
   acc + (u & 0);
 
-/// Advance cursor `pos` in the TSV input buffer until a newline byte or buffer end.
+/// Return non-zero if any byte in 64-bit word `w` equals `pat8` (8x target byte).
+fn tsv_swar_eq_mask(w:int, pat8:int) -> int =
+  let x = w ^ pat8 in
+  (x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472);
+
+/// Return index (0..7) of first byte matching `b` in `buf[pos..pos+8)`, or 8 if none.
+fn tsv_first_b8(buf:int, pos:int, b:int) -> int =
+  ub(buf, pos) == b ? 0 :
+  ub(buf, pos + 1) == b ? 1 :
+  ub(buf, pos + 2) == b ? 2 :
+  ub(buf, pos + 3) == b ? 3 :
+  ub(buf, pos + 4) == b ? 4 :
+  ub(buf, pos + 5) == b ? 5 :
+  ub(buf, pos + 6) == b ? 6 :
+  ub(buf, pos + 7) == b ? 7 : 8;
+
+/// Advance cursor `pos` in the TSV input buffer until newline or buffer end (8B SWAR).
 fn tsv_find_nl_step(pos:int, i:int, st:int) -> int =
   let n = w24_rob_sget(st, 14) in
   pos >= n ? pos :
-  ub(st + 131072, pos) == 10 ? pos : pos + 1;
+  let buf = st + 131072 in
+  pos + 8 <= n ? (
+    tsv_swar_eq_mask(buf_u64(buf, pos), 723401728380766730) == 0 ? (pos + 8) :
+    pos + tsv_first_b8(buf, pos, 10)
+  ) : (ub(buf, pos) == 10 ? pos : pos + 1);
 
-/// Advance cursor `pos` in the TSV line buffer until a tab byte or line end.
+/// Advance cursor `pos` in the TSV line buffer until tab or line end (8B SWAR).
 fn tsv_find_tab_step(pos:int, i:int, st:int) -> int =
   let end = w24_rob_sget(st, 36) in
   pos >= end ? pos :
-  ub(st + 131072, pos) == 9 ? pos : pos + 1;
+  let buf = st + 131072 in
+  pos + 8 <= end ? (
+    tsv_swar_eq_mask(buf_u64(buf, pos), 651061555542690057) == 0 ? (pos + 8) :
+    pos + tsv_first_b8(buf, pos, 9)
+  ) : (ub(buf, pos) == 9 ? pos : pos + 1);
 
 /// Return 1 if C-string `p` equals the `--seed` CLI flag.
 fn is_seed_flag(p:int) -> int =
@@ -272,7 +296,7 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let end = w24_rob_sget(st, 36) in
   (fpos > end || w24_rob_sget(st, 19) != 0) ? fpos :
   let buf = st + 131072 in
-  let fend = iterate(tsv_find_tab_step, 1024, fpos, st) in
+  let fend = iterate(tsv_find_tab_step, 128, fpos, st) in
   let flen = fend - fpos in
   (fend < end && ub(buf, fend) != 9) ? (
     let sb = w34_rob_sset(st, 19, 1) in end + 1 + (sb & 0)
@@ -421,7 +445,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let n = w24_rob_sget(st, 14) in
   pos >= n ? pos :
   let buf = st + 131072 in
-  let nl = iterate(tsv_find_nl_step, 4096, pos, st) in
+  let nl = iterate(tsv_find_nl_step, 512, pos, st) in
   let next_pos = nl < n ? nl + 1 : n in
   (nl < n && ub(buf, nl) != 10) ? (
     let s0 = w34_rob_sset(w34_rob_sset(st, 10, w24_rob_sget(st, 10) + 1), 12, w24_rob_sget(st, 12) + 1) in
