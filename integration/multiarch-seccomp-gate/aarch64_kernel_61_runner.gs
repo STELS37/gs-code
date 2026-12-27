@@ -156,10 +156,10 @@ fn r61_read_step(acc:int, i:int, st:int) -> int =
 
 /// Implements r61 write ok.
 fn r61_write_ok(b:int) -> int =
-  let _s = r61_sb(b, 0, 65) + r61_sb(b, 1, 54) + r61_sb(b, 2, 52) + r61_sb(b, 3, 95) +
-           r61_sb(b, 4, 54) + r61_sb(b, 5, 49) + r61_sb(b, 6, 95) + r61_sb(b, 7, 82) +
-           r61_sb(b, 8, 85) + r61_sb(b, 9, 78) + r61_sb(b, 10, 78) + r61_sb(b, 11, 69) +
-           r61_sb(b, 12, 82) + r61_sb(b, 13, 95) + r61_sb(b, 14, 79) + r61_sb(b, 15, 75) +
+  let _s = bslice_put_u32_le(b, 0, 1597257281) +
+           bslice_put_u32_le(b, 4, 1381970230) +
+           bslice_put_u32_le(b, 8, 1162759765) +
+           bslice_put_u32_le(b, 12, 1263492946) +
            r61_sb(b, 16, 10) in
   17 + (_s & 0);
 
@@ -477,14 +477,14 @@ fn r61_patch_done_step(dst:int, i:int, b:int) -> int =
 
 /// Implements r61 emit str hex.
 fn r61_emit_str_hex(b:int) -> int =
-  let _0 = r61_sb(b, 2112, 48) + r61_sb(b, 2113, 49) + r61_sb(b, 2114, 50) + r61_sb(b, 2115, 51) +
-           r61_sb(b, 2116, 52) + r61_sb(b, 2117, 53) + r61_sb(b, 2118, 54) + r61_sb(b, 2119, 55) +
-           r61_sb(b, 2120, 56) + r61_sb(b, 2121, 57) + r61_sb(b, 2122, 97) + r61_sb(b, 2123, 98) +
-           r61_sb(b, 2124, 99) + r61_sb(b, 2125, 100) + r61_sb(b, 2126, 101) + r61_sb(b, 2127, 102) in
-  let _1 = r61_sb(b, 2144, 82) + r61_sb(b, 2145, 54) + r61_sb(b, 2146, 49) + r61_sb(b, 2147, 95) +
-           r61_sb(b, 2148, 83) + r61_sb(b, 2149, 84) + r61_sb(b, 2150, 65) + r61_sb(b, 2151, 82) +
+  let _0 = bslice_put_u32_le(b, 2112, 858927408) +
+           bslice_put_u32_le(b, 2116, 926299444) +
+           bslice_put_u32_le(b, 2120, 1650538808) +
+           bslice_put_u32_le(b, 2124, 1717920867) in
+  let _1 = bslice_put_u32_le(b, 2144, 1597060690) +
+           bslice_put_u32_le(b, 2148, 1380013139) +
            r61_sb(b, 2152, 84) + r61_sb(b, 2153, 33) + r61_sb(b, 2154, 10) in
-  let _2 = r61_sb(b, 2176, 47) + r61_sb(b, 2177, 105) + r61_sb(b, 2178, 110) + r61_sb(b, 2179, 105) +
+  let _2 = bslice_put_u32_le(b, 2176, 1768843567) +
            r61_sb(b, 2180, 116) + r61_sb(b, 2181, 0) in
   (_0 + _1 + _2) & 0;
 
@@ -622,7 +622,7 @@ fn r61_zero_all(acc:int, i:int, b:int) -> int =
 /// Implements r61 emit init elf.
 fn r61_emit_init_elf(b:int, st:int) -> int =
   let _z = iterate(r61_zero_all, 16384, 0, b) in
-  let _eh = r61_sb(b, 0, 127) + r61_sb(b, 1, 69) + r61_sb(b, 2, 76) + r61_sb(b, 3, 70) +
+  let _eh = bslice_put_u32_le(b, 0, 1179403647) +
             r61_sb(b, 4, 2) + r61_sb(b, 5, 1) + r61_sb(b, 6, 1) +
             r61_p16(b, 16, 2) + r61_p16(b, 18, 183) + r61_p32(b, 20, 1) +
             r61_p64(b, 24, r61_base() + 256) + r61_p64(b, 32, 64) +
