@@ -393,7 +393,7 @@ fn load_std_manifest(m:int) -> int =
   1 + ((_wl + _dr + _fb + _z + _p) & 0);
 
 /// Scans one entry step to locate a module under std/.
-effect(mmap) fn find_std_step(found:int, i:int, m:int, mod_id:int) -> int = found >= 0 ? found : (gdb18_cstr_eq(o_std(m) + i * 512, mod_id) == 1 ? i : -1);
+effect(mmap) fn find_std_step(found:int, i:int, m:int, mod_id:int) -> int = found >= 0 ? found : (gdb18_cstr_eq(o_std(m) + i * 512, mod_id) == 1 || gdb18_cstr_eq(o_std(m) + i * 512 + 64, mod_id) == 1 ? i : -1);
 effect(mmap)
 /// Finds std entry.
 fn find_std_entry(m:int, mod_id:int) -> int =
