@@ -133,6 +133,7 @@ fn main(argc_dummy:int) -> int =
         + ma_chk(ex1, ea1, nins, 257, 56,  1, st, ctx)
         + ma_chk(ex1, ea1, nins, 3,   57,  1, st, ctx)
         + ma_chk(ex1, ea1, nins, 5,   80,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 267, 78,  1, st, ctx)
         + ma_chk(ex1, ea1, nins, 74,  82,  1, st, ctx)
         + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 1, 0, 1, st, ctx)
         + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 2, 0, 0, st, ctx)
