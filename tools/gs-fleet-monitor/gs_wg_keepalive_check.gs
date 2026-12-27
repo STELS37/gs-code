@@ -1458,7 +1458,8 @@ fn sc_eval_sweep(buf:int, blen:int, track:int, tlen:int, name:int, nlen:int, sc:
   let s1 = (complete == 1 && val == 0 && mlen > 0 && m_same == 0) ? (s0 + 1) : s0 in
   let conv = (complete == 1 && val == 0 && s1 >= 3) ? 1 : 0 in
   let known = val >= 0 ? 1 : 0 in
-  known | (conv << 1) | (complete << 2) | (s1 << 8) | ((val >= 0 ? val : 0) << 24);
+  let _sm = wgk_s32(sc + 61440, 40, mlen) | wgk_s32(sc + 61440, 44, fplen) in
+  (known | (conv << 1) | (complete << 2) | (s1 << 8) | ((val >= 0 ? val : 0) << 24)) + (_sm & 0);
 
 effect(mmap)
 /// Records a hard backlog result into hard_nonzero / hard_unknown / all_hard_ok state.
@@ -1489,9 +1490,308 @@ fn sc_record_sweep(st:int, swp:int, name:int, nlen:int, packed:int) -> int =
     (wgk_s32(st, 12, np) + wgk_s32(st, 32, c + 1) + wgk_s32(st, 20, 0)) & 0
   ) : (known == 0 ? wgk_s32(st, 20, 0) : 0);
 
+effect(mmap)
+/// Exact NUL-terminated match for --out-dir.
+fn sc_is_out_dir_flag(p:int, n:int) -> int =
+  (n == 9 && wgk_ub(p,0)==45 && wgk_ub(p,1)==45 && wgk_ub(p,2)==111 && wgk_ub(p,3)==117 && wgk_ub(p,4)==116 && wgk_ub(p,5)==45 && wgk_ub(p,6)==100 && wgk_ub(p,7)==105 && wgk_ub(p,8)==114) ? 1 : 0;
+
+effect(mmap)
+/// Writes exhaustive-convergence.json filename.
+fn sc_w_f_out(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 101) | wgk_sb(b, off + 1, 120) | wgk_sb(b, off + 2, 104) | wgk_sb(b, off + 3, 97) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 115) | wgk_sb(b, off + 6, 116) | wgk_sb(b, off + 7, 105) in
+  let u1 = wgk_sb(b, off + 8, 118) | wgk_sb(b, off + 9, 101) | wgk_sb(b, off + 10, 45) | wgk_sb(b, off + 11, 99) | wgk_sb(b, off + 12, 111) | wgk_sb(b, off + 13, 110) | wgk_sb(b, off + 14, 118) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 114) | wgk_sb(b, off + 17, 103) | wgk_sb(b, off + 18, 101) | wgk_sb(b, off + 19, 110) | wgk_sb(b, off + 20, 99) | wgk_sb(b, off + 21, 101) | wgk_sb(b, off + 22, 46) | wgk_sb(b, off + 23, 106) in
+  let u3 = wgk_sb(b, off + 24, 115) | wgk_sb(b, off + 25, 111) | wgk_sb(b, off + 26, 110) in
+  27 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Writes github-workspace-archive dirname.
+fn sc_w_f_proof_dir(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 45) | wgk_sb(b, off + 7, 119) in
+  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 107) | wgk_sb(b, off + 11, 115) | wgk_sb(b, off + 12, 112) | wgk_sb(b, off + 13, 97) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 45) | wgk_sb(b, off + 17, 97) | wgk_sb(b, off + 18, 114) | wgk_sb(b, off + 19, 99) | wgk_sb(b, off + 20, 104) | wgk_sb(b, off + 21, 105) | wgk_sb(b, off + 22, 118) | wgk_sb(b, off + 23, 101) in
+  24 + ((u0 | u1 | u2) & 0);
+
+effect(mmap)
+/// Writes metric name github_workspace_existing_proofs.
+fn sc_w_n_proofs(b:int, off:int) -> int =
+  let u0 = wgk_sb(b, off + 0, 103) | wgk_sb(b, off + 1, 105) | wgk_sb(b, off + 2, 116) | wgk_sb(b, off + 3, 104) | wgk_sb(b, off + 4, 117) | wgk_sb(b, off + 5, 98) | wgk_sb(b, off + 6, 95) | wgk_sb(b, off + 7, 119) in
+  let u1 = wgk_sb(b, off + 8, 111) | wgk_sb(b, off + 9, 114) | wgk_sb(b, off + 10, 107) | wgk_sb(b, off + 11, 115) | wgk_sb(b, off + 12, 112) | wgk_sb(b, off + 13, 97) | wgk_sb(b, off + 14, 99) | wgk_sb(b, off + 15, 101) in
+  let u2 = wgk_sb(b, off + 16, 95) | wgk_sb(b, off + 17, 101) | wgk_sb(b, off + 18, 120) | wgk_sb(b, off + 19, 105) | wgk_sb(b, off + 20, 115) | wgk_sb(b, off + 21, 116) | wgk_sb(b, off + 22, 105) | wgk_sb(b, off + 23, 110) in
+  let u3 = wgk_sb(b, off + 24, 103) | wgk_sb(b, off + 25, 95) | wgk_sb(b, off + 26, 112) | wgk_sb(b, off + 27, 114) | wgk_sb(b, off + 28, 111) | wgk_sb(b, off + 29, 111) | wgk_sb(b, off + 30, 102) | wgk_sb(b, off + 31, 115) in
+  32 + ((u0 | u1 | u2 | u3) & 0);
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_hdr.
+fn sc_app_trk_hdr(dst:int, pos:int) -> int =
+  (pos + 49) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 119) | wgk_sb(dst, pos + 3, 111) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 107) | wgk_sb(dst, pos + 6, 115) | wgk_sb(dst, pos + 7, 112) in
+  let u1 = wgk_sb(dst, pos + 8, 97) | wgk_sb(dst, pos + 9, 99) | wgk_sb(dst, pos + 10, 101) | wgk_sb(dst, pos + 11, 95) | wgk_sb(dst, pos + 12, 103) | wgk_sb(dst, pos + 13, 101) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 101) in
+  let u2 = wgk_sb(dst, pos + 16, 114) | wgk_sb(dst, pos + 17, 97) | wgk_sb(dst, pos + 18, 116) | wgk_sb(dst, pos + 19, 101) | wgk_sb(dst, pos + 20, 100) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 58) | wgk_sb(dst, pos + 23, 123) in
+  let u3 = wgk_sb(dst, pos + 24, 34) | wgk_sb(dst, pos + 25, 105) | wgk_sb(dst, pos + 26, 110) | wgk_sb(dst, pos + 27, 118) | wgk_sb(dst, pos + 28, 101) | wgk_sb(dst, pos + 29, 110) | wgk_sb(dst, pos + 30, 116) | wgk_sb(dst, pos + 31, 111) in
+  let u4 = wgk_sb(dst, pos + 32, 114) | wgk_sb(dst, pos + 33, 121) | wgk_sb(dst, pos + 34, 95) | wgk_sb(dst, pos + 35, 102) | wgk_sb(dst, pos + 36, 105) | wgk_sb(dst, pos + 37, 110) | wgk_sb(dst, pos + 38, 103) | wgk_sb(dst, pos + 39, 101) in
+  let u5 = wgk_sb(dst, pos + 40, 114) | wgk_sb(dst, pos + 41, 112) | wgk_sb(dst, pos + 42, 114) | wgk_sb(dst, pos + 43, 105) | wgk_sb(dst, pos + 44, 110) | wgk_sb(dst, pos + 45, 116) | wgk_sb(dst, pos + 46, 34) | wgk_sb(dst, pos + 47, 58) in
+  let u6 = wgk_sb(dst, pos + 48, 34) in
+  pos + 49 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_mid1.
+fn sc_app_trk_mid1(dst:int, pos:int) -> int =
+  (pos + 17) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 34) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 108) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 115) | wgk_sb(dst, pos + 6, 116) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 109) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 114) | wgk_sb(dst, pos + 11, 107) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 114) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u2 = wgk_sb(dst, pos + 16, 34) in
+  pos + 17 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_mid2.
+fn sc_app_trk_mid2(dst:int, pos:int) -> int =
+  (pos + 15) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 34) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 108) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 115) | wgk_sb(dst, pos + 6, 116) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 118) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 108) | wgk_sb(dst, pos + 11, 117) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 34) | wgk_sb(dst, pos + 14, 58) in
+  pos + 15 + ((u0 | u1) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_mid3.
+fn sc_app_trk_mid3(dst:int, pos:int) -> int =
+  (pos + 15) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 122) | wgk_sb(dst, pos + 3, 101) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 111) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 115) in
+  let u1 = wgk_sb(dst, pos + 8, 116) | wgk_sb(dst, pos + 9, 114) | wgk_sb(dst, pos + 10, 101) | wgk_sb(dst, pos + 11, 97) | wgk_sb(dst, pos + 12, 107) | wgk_sb(dst, pos + 13, 34) | wgk_sb(dst, pos + 14, 58) in
+  pos + 15 + ((u0 | u1) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_sep.
+fn sc_app_trk_sep(dst:int, pos:int) -> int =
+  (pos + 46) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 119) | wgk_sb(dst, pos + 4, 111) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 107) | wgk_sb(dst, pos + 7, 115) in
+  let u1 = wgk_sb(dst, pos + 8, 112) | wgk_sb(dst, pos + 9, 97) | wgk_sb(dst, pos + 10, 99) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 95) | wgk_sb(dst, pos + 13, 115) | wgk_sb(dst, pos + 14, 116) | wgk_sb(dst, pos + 15, 97) in
+  let u2 = wgk_sb(dst, pos + 16, 108) | wgk_sb(dst, pos + 17, 101) | wgk_sb(dst, pos + 18, 34) | wgk_sb(dst, pos + 19, 58) | wgk_sb(dst, pos + 20, 123) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 105) | wgk_sb(dst, pos + 23, 110) in
+  let u3 = wgk_sb(dst, pos + 24, 118) | wgk_sb(dst, pos + 25, 101) | wgk_sb(dst, pos + 26, 110) | wgk_sb(dst, pos + 27, 116) | wgk_sb(dst, pos + 28, 111) | wgk_sb(dst, pos + 29, 114) | wgk_sb(dst, pos + 30, 121) | wgk_sb(dst, pos + 31, 95) in
+  let u4 = wgk_sb(dst, pos + 32, 102) | wgk_sb(dst, pos + 33, 105) | wgk_sb(dst, pos + 34, 110) | wgk_sb(dst, pos + 35, 103) | wgk_sb(dst, pos + 36, 101) | wgk_sb(dst, pos + 37, 114) | wgk_sb(dst, pos + 38, 112) | wgk_sb(dst, pos + 39, 114) in
+  let u5 = wgk_sb(dst, pos + 40, 105) | wgk_sb(dst, pos + 41, 110) | wgk_sb(dst, pos + 42, 116) | wgk_sb(dst, pos + 43, 34) | wgk_sb(dst, pos + 44, 58) | wgk_sb(dst, pos + 45, 34) in
+  pos + 46 + ((u0 | u1 | u2 | u3 | u4 | u5) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_trk_end.
+fn sc_app_trk_end(dst:int, pos:int) -> int =
+  (pos + 3) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 125) | wgk_sb(dst, pos + 2, 10) in
+  pos + 3 + ((u0) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_hdr.
+fn sc_app_out_hdr(dst:int, pos:int) -> int =
+  (pos + 19) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 123) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 103) | wgk_sb(dst, pos + 3, 101) | wgk_sb(dst, pos + 4, 110) | wgk_sb(dst, pos + 5, 101) | wgk_sb(dst, pos + 6, 114) | wgk_sb(dst, pos + 7, 97) in
+  let u1 = wgk_sb(dst, pos + 8, 116) | wgk_sb(dst, pos + 9, 101) | wgk_sb(dst, pos + 10, 100) | wgk_sb(dst, pos + 11, 95) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 112) | wgk_sb(dst, pos + 14, 111) | wgk_sb(dst, pos + 15, 99) in
+  let u2 = wgk_sb(dst, pos + 16, 104) | wgk_sb(dst, pos + 17, 34) | wgk_sb(dst, pos + 18, 58) in
+  pos + 19 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_hnz.
+fn sc_app_out_hnz(dst:int, pos:int) -> int =
+  (pos + 17) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 104) | wgk_sb(dst, pos + 3, 97) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 100) | wgk_sb(dst, pos + 6, 95) | wgk_sb(dst, pos + 7, 110) in
+  let u1 = wgk_sb(dst, pos + 8, 111) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 122) | wgk_sb(dst, pos + 11, 101) | wgk_sb(dst, pos + 12, 114) | wgk_sb(dst, pos + 13, 111) | wgk_sb(dst, pos + 14, 34) | wgk_sb(dst, pos + 15, 58) in
+  let u2 = wgk_sb(dst, pos + 16, 123) in
+  pos + 17 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_huk.
+fn sc_app_out_huk(dst:int, pos:int) -> int =
+  (pos + 18) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 104) | wgk_sb(dst, pos + 4, 97) | wgk_sb(dst, pos + 5, 114) | wgk_sb(dst, pos + 6, 100) | wgk_sb(dst, pos + 7, 95) in
+  let u1 = wgk_sb(dst, pos + 8, 117) | wgk_sb(dst, pos + 9, 110) | wgk_sb(dst, pos + 10, 107) | wgk_sb(dst, pos + 11, 110) | wgk_sb(dst, pos + 12, 111) | wgk_sb(dst, pos + 13, 119) | wgk_sb(dst, pos + 14, 110) | wgk_sb(dst, pos + 15, 34) in
+  let u2 = wgk_sb(dst, pos + 16, 58) | wgk_sb(dst, pos + 17, 91) in
+  pos + 18 + ((u0 | u1 | u2) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_mode.
+fn sc_app_out_mode(dst:int, pos:int) -> int =
+  (pos + 68) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 93) | wgk_sb(dst, pos + 1, 44) | wgk_sb(dst, pos + 2, 34) | wgk_sb(dst, pos + 3, 112) | wgk_sb(dst, pos + 4, 114) | wgk_sb(dst, pos + 5, 111) | wgk_sb(dst, pos + 6, 111) | wgk_sb(dst, pos + 7, 102) in
+  let u1 = wgk_sb(dst, pos + 8, 95) | wgk_sb(dst, pos + 9, 105) | wgk_sb(dst, pos + 10, 110) | wgk_sb(dst, pos + 11, 100) | wgk_sb(dst, pos + 12, 101) | wgk_sb(dst, pos + 13, 120) | wgk_sb(dst, pos + 14, 95) | wgk_sb(dst, pos + 15, 109) in
+  let u2 = wgk_sb(dst, pos + 16, 111) | wgk_sb(dst, pos + 17, 100) | wgk_sb(dst, pos + 18, 101) | wgk_sb(dst, pos + 19, 34) | wgk_sb(dst, pos + 20, 58) | wgk_sb(dst, pos + 21, 34) | wgk_sb(dst, pos + 22, 97) | wgk_sb(dst, pos + 23, 108) in
+  let u3 = wgk_sb(dst, pos + 24, 108) | wgk_sb(dst, pos + 25, 111) | wgk_sb(dst, pos + 26, 119) | wgk_sb(dst, pos + 27, 95) | wgk_sb(dst, pos + 28, 122) | wgk_sb(dst, pos + 29, 101) | wgk_sb(dst, pos + 30, 114) | wgk_sb(dst, pos + 31, 111) in
+  let u4 = wgk_sb(dst, pos + 32, 95) | wgk_sb(dst, pos + 33, 99) | wgk_sb(dst, pos + 34, 97) | wgk_sb(dst, pos + 35, 99) | wgk_sb(dst, pos + 36, 104) | wgk_sb(dst, pos + 37, 101) | wgk_sb(dst, pos + 38, 95) | wgk_sb(dst, pos + 39, 102) in
+  let u5 = wgk_sb(dst, pos + 40, 97) | wgk_sb(dst, pos + 41, 108) | wgk_sb(dst, pos + 42, 115) | wgk_sb(dst, pos + 43, 101) | wgk_sb(dst, pos + 44, 95) | wgk_sb(dst, pos + 45, 115) | wgk_sb(dst, pos + 46, 116) | wgk_sb(dst, pos + 47, 97) in
+  let u6 = wgk_sb(dst, pos + 48, 116) | wgk_sb(dst, pos + 49, 34) | wgk_sb(dst, pos + 50, 44) | wgk_sb(dst, pos + 51, 34) | wgk_sb(dst, pos + 52, 115) | wgk_sb(dst, pos + 53, 97) | wgk_sb(dst, pos + 54, 102) | wgk_sb(dst, pos + 55, 101) in
+  let u7 = wgk_sb(dst, pos + 56, 95) | wgk_sb(dst, pos + 57, 99) | wgk_sb(dst, pos + 58, 111) | wgk_sb(dst, pos + 59, 110) | wgk_sb(dst, pos + 60, 118) | wgk_sb(dst, pos + 61, 101) | wgk_sb(dst, pos + 62, 114) | wgk_sb(dst, pos + 63, 103) in
+  let u8 = wgk_sb(dst, pos + 64, 101) | wgk_sb(dst, pos + 65, 100) | wgk_sb(dst, pos + 66, 34) | wgk_sb(dst, pos + 67, 58) in
+  pos + 68 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_swp.
+fn sc_app_out_swp(dst:int, pos:int) -> int =
+  (pos + 30) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 44) | wgk_sb(dst, pos + 1, 34) | wgk_sb(dst, pos + 2, 115) | wgk_sb(dst, pos + 3, 99) | wgk_sb(dst, pos + 4, 104) | wgk_sb(dst, pos + 5, 101) | wgk_sb(dst, pos + 6, 109) | wgk_sb(dst, pos + 7, 97) in
+  let u1 = wgk_sb(dst, pos + 8, 34) | wgk_sb(dst, pos + 9, 58) | wgk_sb(dst, pos + 10, 49) | wgk_sb(dst, pos + 11, 44) | wgk_sb(dst, pos + 12, 34) | wgk_sb(dst, pos + 13, 115) | wgk_sb(dst, pos + 14, 119) | wgk_sb(dst, pos + 15, 101) in
+  let u2 = wgk_sb(dst, pos + 16, 101) | wgk_sb(dst, pos + 17, 112) | wgk_sb(dst, pos + 18, 115) | wgk_sb(dst, pos + 19, 95) | wgk_sb(dst, pos + 20, 112) | wgk_sb(dst, pos + 21, 101) | wgk_sb(dst, pos + 22, 110) | wgk_sb(dst, pos + 23, 100) in
+  let u3 = wgk_sb(dst, pos + 24, 105) | wgk_sb(dst, pos + 25, 110) | wgk_sb(dst, pos + 26, 103) | wgk_sb(dst, pos + 27, 34) | wgk_sb(dst, pos + 28, 58) | wgk_sb(dst, pos + 29, 123) in
+  pos + 30 + ((u0 | u1 | u2 | u3) & 0)
+  );
+
+effect(mmap)
+/// Appends JSON fragment for sc_app_out_end.
+fn sc_app_out_end(dst:int, pos:int) -> int =
+  (pos + 3) >= 8192 ? pos : (
+  let u0 = wgk_sb(dst, pos + 0, 125) | wgk_sb(dst, pos + 1, 125) | wgk_sb(dst, pos + 2, 10) in
+  pos + 3 + ((u0) & 0)
+  );
+
+
+effect(write)
+/// Emits fail-closed rc=3 error on atomic write failure.
+fn sc_emit_write_fail() -> int =
+  let u = sys_write(2, "STORAGE_CONVERGENCE=WRITE_FAILED\n", 33) in
+  3 + (u & 0);
+
+effect(mmap)
+/// Reads a 64-bit little-endian integer from b+o.
+fn sc_g64(b:int, o:int) -> int =
+  (wgk_g32(b, o)) | (wgk_g32(b, o + 4) << 32);
+
+effect(fs_rw)
+/// Checks whether `<dir>/github-workspace-archive` exists and is readable as a directory (allow_zero_cache=false).
+fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
+  let pbuf = sc + 1024 in
+  let fbuf = sc + 92672 in
+  let tmp = sc + 61800 in
+  let flen = sc_w_f_proof_dir(fbuf, 0) in
+  let plen = sc_join_path(dir, dlen, fbuf, flen, pbuf, tmp) in
+  plen <= 0 ? 0 : (
+    let fd = sys_openat(0 - 100, pbuf, 589824, 0) in
+    fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0))
+  );
+
+effect(fs_rw)
+/// Atomically writes data[0..dlen) to `<out_dir>/<fname>` via `.tmp.<tag>` + fchmod(0644) + fsync + rename.
+fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, data:int, dlen:int, tag:int, sc:int) -> int =
+  let dst = sc + 93184 in
+  let tmp_p = sc + 94720 in
+  let tscratch = sc + 61800 in
+  let dplen = sc_join_path(out_dir, odlen, fname, flen, dst, tscratch) in
+  dplen <= 0 ? (0 - 1) : (
+    let _c = sc_copy_bytes(tmp_p, dst, dplen, 1536, tscratch) in
+    let p1 = sc_put_b(tmp_p, dplen, 1536, 46) in
+    let p2 = sc_put_b(tmp_p, p1, 1536, 116) in
+    let p3 = sc_put_b(tmp_p, p2, 1536, 109) in
+    let p4 = sc_put_b(tmp_p, p3, 1536, 112) in
+    let p5 = sc_put_b(tmp_p, p4, 1536, 46) in
+    let p6 = sc_put_u64(tmp_p, p5, 1536, tag, tscratch) in
+    let _z = wgk_sb(tmp_p, p6, 0) in
+    let fd = sys_openat(0 - 100, tmp_p, 524865, 420) in
+    fd < 0 ? ((_c + _z) & 0) + (0 - 1) : (
+      let nw = sys_write(fd, data, dlen) in
+      let fm = nw == dlen ? sys_fchmod(fd, 420) : (0 - 1) in
+      let fs = fm == 0 ? sys_fsync(fd) : (0 - 1) in
+      let cl = sys_close(fd) in
+      (nw == dlen && fm == 0 && fs == 0 && cl == 0) ? (
+        let rn = sys_rename(tmp_p, dst) in
+        rn == 0 ? 0 : (let ul = sys_unlinkat(0 - 100, tmp_p, 0) in (0 - 1) + (ul & 0))
+      ) : (let ul = sys_unlinkat(0 - 100, tmp_p, 0) in (0 - 1) + (ul & 0))
+    )
+  );
+
+effect(mmap)
+/// Saves sweep metadata (m, fp, streak, val) into slot buffer base so track JSON can be written atomically.
+fn sc_save_sweep_meta(sc:int, meta_off:int, packed:int) -> int =
+  let m = sc + 62464 in
+  let fp = sc + 62720 in
+  let tmp = sc + 61800 in
+  let mb = sc + meta_off in
+  let mlen = wgk_g32(sc + 61440, 40) in
+  let fplen = wgk_g32(sc + 61440, 44) in
+  let _cm = sc_copy_bytes(mb, m, mlen, 256, tmp) in
+  let _cf = sc_copy_bytes(mb + 256, fp, fplen, 256, tmp) in
+  let _s1 = wgk_s32(mb + 512, 0, mlen) in
+  let _s2 = wgk_s32(mb + 512, 4, fplen) in
+  let _s3 = wgk_s32(mb + 512, 8, (packed >> 8) & 255) in
+  let _s4 = wgk_s32(mb + 512, 12, packed >> 24) in
+  (_cm + _cf + _s1 + _s2 + _s3 + _s4) & 0;
+
+effect(mmap)
+/// Formats exhaustive-convergence-track.json into dst (max 8192 bytes); returns length.
+fn sc_build_track_json(sc:int, dst:int) -> int =
+  let tmp = sc + 61800 in
+  let g = sc + 96256 in
+  let w = sc + 96800 in
+  let p0 = sc_app_trk_hdr(dst, 0) in
+  let p1 = sc_put_buf(dst, p0, 8192, g + 256, wgk_g32(g + 512, 4), tmp) in
+  let p2 = sc_app_trk_mid1(dst, p1) in
+  let p3 = sc_put_buf(dst, p2, 8192, g, wgk_g32(g + 512, 0), tmp) in
+  let p4 = sc_app_trk_mid2(dst, p3) in
+  let p5 = sc_put_u64(dst, p4, 8192, wgk_g32(g + 512, 12), tmp) in
+  let p6 = sc_app_trk_mid3(dst, p5) in
+  let p7 = sc_put_u64(dst, p6, 8192, wgk_g32(g + 512, 8), tmp) in
+  let p8 = sc_app_trk_sep(dst, p7) in
+  let p9 = sc_put_buf(dst, p8, 8192, w + 256, wgk_g32(w + 512, 4), tmp) in
+  let p10 = sc_app_trk_mid1(dst, p9) in
+  let p11 = sc_put_buf(dst, p10, 8192, w, wgk_g32(w + 512, 0), tmp) in
+  let p12 = sc_app_trk_mid2(dst, p11) in
+  let p13 = sc_put_u64(dst, p12, 8192, wgk_g32(w + 512, 12), tmp) in
+  let p14 = sc_app_trk_mid3(dst, p13) in
+  let p15 = sc_put_u64(dst, p14, 8192, wgk_g32(w + 512, 8), tmp) in
+  sc_app_trk_end(dst, p15);
+
+effect(fs_rw, time)
+/// Atomically writes exhaustive-convergence-track.json and exhaustive-convergence.json to out_dir.
+fn sc_write_outputs(sc:int, out_dir:int, odlen:int, q3:int, safe:int) -> int =
+  let out = sc + 53248 in
+  let st = sc + 61440 in
+  let tmp = sc + 61800 in
+  let hnz = sc + 86016 in
+  let huk = sc + 88064 in
+  let swp = sc + 90112 in
+  let fb = sc + 92672 in
+  let tv = sc + 97344 in
+  let _gt = sys_clock_gettime(0, tv) in
+  let epoch = sc_g64(tv, 0) in
+  let tag = wgk_g32(tv, 8) & 2147483647 in
+  let trk_buf = sc + 97408 in
+  let full_buf = sc + 105600 in
+  let trk_len = sc_build_track_json(sc, trk_buf) in
+  let f0 = sc_app_out_hdr(full_buf, 0) in
+  let f1 = sc_put_u64(full_buf, f0, 8192, epoch, tmp) in
+  let f2 = sc_app_out_hnz(full_buf, f1) in
+  let f3 = sc_put_buf(full_buf, f2, 8192, hnz, wgk_g32(st, 4), tmp) in
+  let f4 = sc_app_out_huk(full_buf, f3) in
+  let f5 = sc_put_buf(full_buf, f4, 8192, huk, wgk_g32(st, 8), tmp) in
+  let f6 = sc_app_out_mode(full_buf, f5) in
+  let f7 = safe == 1 ? (
+    let b0 = sc_put_b(full_buf, f6, 8192, 116) in
+    let b1 = sc_put_b(full_buf, b0, 8192, 114) in
+    let b2 = sc_put_b(full_buf, b1, 8192, 117) in
+    sc_put_b(full_buf, b2, 8192, 101)
+  ) : (
+    let b0 = sc_put_b(full_buf, f6, 8192, 102) in
+    let b1 = sc_put_b(full_buf, b0, 8192, 97) in
+    let b2 = sc_put_b(full_buf, b1, 8192, 108) in
+    let b3 = sc_put_b(full_buf, b2, 8192, 115) in
+    sc_put_b(full_buf, b3, 8192, 101)
+  ) in
+  let f8 = sc_app_out_swp(full_buf, f7) in
+  let f9 = sc_put_buf(full_buf, f8, 8192, swp, wgk_g32(st, 12), tmp) in
+  let f10 = sc_app_out_end(full_buf, f9) in
+  let fnt = sc_w_f_track(fb, 0) in
+  let r1 = sc_atomic_write(out_dir, odlen, fb, fnt, trk_buf, trk_len, tag, sc) in
+  let fno = sc_w_f_out(fb, 0) in
+  let r2 = r1 == 0 ? sc_atomic_write(out_dir, odlen, fb, fno, full_buf, f10, tag, sc) : r1 in
+  ((_gt + r2) != 0 && r2 != 0) ? 3 : 0;
+
 effect(fs_rw)
 /// Reads 9 JSON inputs + track JSON from dir (read-only) and prints compact convergence JSON to stdout.
-fn sc_run_dir(sc:int, dir:int, dlen:int) -> int =
+fn sc_run_dir(sc:int, dir:int, dlen:int, out_dir:int, odlen:int) -> int =
   let path = sc + 1024 in
   let buf = sc + 4096 in
   let track = sc + 36864 in
@@ -1582,14 +1882,20 @@ fn sc_run_dir(sc:int, dir:int, dlen:int) -> int =
   let n8 = _p8 > 0 ? sc_read_file(path, buf, 32768) : 0 in
   let nn8 = sc_w_n_ws(nb, 0) in
   let s8 = sc_eval_sweep(buf, n8 > 0 ? n8 : 0, track, tlen_ok, nb, nn8, sc) in
-  let u8 = sc_record_sweep(st, swp, nb, nn8, s8) in
+  let _m8 = sc_save_sweep_meta(sc, 96800, s8) in
+  let u8 = sc_record_sweep(st, swp, nb, nn8, s8) + (_m8 & 0) in
   // 9. workspace_generated
   let f9 = sc_w_f_wg(fb, 0) in
   let _p9 = sc_join_path(dir, dlen, fb, f9, path, tmp) in
   let n9 = _p9 > 0 ? sc_read_file(path, buf, 32768) : 0 in
   let nn9 = sc_w_n_wg(nb, 0) in
   let s9 = sc_eval_sweep(buf, n9 > 0 ? n9 : 0, track, tlen_ok, nb, nn9, sc) in
-  let u9 = sc_record_sweep(st, swp, nb, nn9, s9) in
+  let _m9 = sc_save_sweep_meta(sc, 96256, s9) in
+  let u9 = sc_record_sweep(st, swp, nb, nn9, s9) + (_m9 & 0) in
+  // Fail-closed github_workspace_proof_index check (allow_zero_cache=false)
+  let proof_ok = sc_proof_dir_ok(dir, dlen, sc) in
+  let nnp = sc_w_n_proofs(nb, 0) in
+  let up = proof_ok == 1 ? 0 : sc_record_hard(st, hnz, huk, nb, nnp, 0 - 1) in
   let safe = (wgk_g32(st, 16) == 1 && wgk_g32(st, 20) == 1) ? 1 : 0 in
   let q0 = sc_app_hdr(out, 0) in
   let q1 = sc_put_buf(out, q0, 8192, hnz, wgk_g32(st, 4), tmp) in
@@ -1598,8 +1904,11 @@ fn sc_run_dir(sc:int, dir:int, dlen:int) -> int =
   let q4 = safe == 1 ? sc_app_safe_t(out, q3) : sc_app_safe_f(out, q3) in
   let q5 = sc_put_buf(out, q4, 8192, swp, wgk_g32(st, 12), tmp) in
   let q6 = sc_app_end(out, q5) in
-  let uw = sys_write(1, out, q6) in
-  sys_exit(((ui + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + uw) & 0));
+  let wr_rc = odlen <= 0 ? 0 : sc_write_outputs(sc, out_dir, odlen, q3, safe) in
+  wr_rc != 0 ? sys_exit(sc_emit_write_fail()) : (
+    let uw = sys_write(1, out, q6) in
+    sys_exit(((ui + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + up + uw) & 0))
+  );
 
 effect(write, mmap)
 /// Runs 8 offline self-tests for JSON parsing, docker dict length, sweep streak machine, and strict CLI flags.
@@ -1656,30 +1965,48 @@ fn sc_selftest() -> int =
             (let uw = sys_write(2, "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
 
 effect(fs_rw)
-/// Dispatches `--storage-convergence --dry-run [--check-dir <dir>]` with fail-closed rc=64.
+/// Dispatches `--storage-convergence (--dry-run | --out-dir <dir>) [--check-dir <dir>]` with fail-closed rc=64.
 fn sc_cli(argc:int) -> int =
   let sc = sys_mmap_rw(131072) in
-  let arg2 = sc + 65536 in
-  let arg3 = sc + 69632 + 128 in
-  let arg4 = sc + 73728 + 256 in
-  argc == 3 ? (
-    let a2l = sc_argv_copy(2, arg2) in
-    sc_is_dryrun_flag(arg2, a2l) == 1 ? (
-      let dl = sc_w_def_dir(sc, 0) in
-      let z = wgk_sb(sc, dl, 0) in
-      sc_run_dir(sc, sc, dl + (z & 0))
-    ) : sc_emit_bad_args()
-  ) :
-  argc == 5 ? (
-    let a2l = sc_argv_copy(2, arg2) in
-    let a3l = sc_argv_copy(3, arg3) in
-    let a4l = sc_argv_copy(4, arg4) in
-    (sc_is_dryrun_flag(arg2, a2l) == 1 && sc_is_check_dir_flag(arg3, a3l) == 1 && a4l > 0 && a4l < 1020) ?
-      sc_run_dir(sc, arg4, a4l) :
-    (sc_is_check_dir_flag(arg2, a2l) == 1 && a3l > 0 && a3l < 1020 && sc_is_dryrun_flag(arg4, a4l) == 1) ?
-      sc_run_dir(sc, arg3, a3l) :
-      sc_emit_bad_args()
-  ) : sc_emit_bad_args();
+  let abuf = sc + 65536 in
+  let cdir = sc + 114000 in
+  let odir = sc + 115536 in
+  let st = sc + 117072 in
+  // st: 0=idx, 4=dry, 8=got_cdir, 12=cdir_len, 16=got_odir, 20=odir_len, 24=bad
+  let _i0 = wgk_s32(st, 0, 2) | wgk_s32(st, 4, 0) | wgk_s32(st, 8, 0) | wgk_s32(st, 12, 0) in
+  let _i1 = wgk_s32(st, 16, 0) | wgk_s32(st, 20, 0) | wgk_s32(st, 24, 0) in
+  let _w = while (wgk_g32(st, 0) < argc && wgk_g32(st, 24) == 0) {
+    let idx = wgk_g32(st, 0) in
+    let al = sc_argv_copy(idx, abuf) in
+    sc_is_dryrun_flag(abuf, al) == 1 ? (
+      wgk_g32(st, 4) == 1 ? wgk_s32(st, 24, 1) : (wgk_s32(st, 4, 1) + wgk_s32(st, 0, idx + 1))
+    ) :
+    sc_is_check_dir_flag(abuf, al) == 1 ? (
+      (wgk_g32(st, 8) == 1 || (idx + 1) >= argc) ? wgk_s32(st, 24, 1) : (
+        let dl = sc_argv_copy(idx + 1, cdir) in
+        (dl <= 0 || dl >= 1020) ? wgk_s32(st, 24, 1) :
+          (wgk_s32(st, 8, 1) + wgk_s32(st, 12, dl) + wgk_s32(st, 0, idx + 2))
+      )
+    ) :
+    sc_is_out_dir_flag(abuf, al) == 1 ? (
+      (wgk_g32(st, 16) == 1 || (idx + 1) >= argc) ? wgk_s32(st, 24, 1) : (
+        let ol = sc_argv_copy(idx + 1, odir) in
+        (ol <= 0 || ol >= 1020) ? wgk_s32(st, 24, 1) :
+          (wgk_s32(st, 16, 1) + wgk_s32(st, 20, ol) + wgk_s32(st, 0, idx + 2))
+      )
+    ) :
+    wgk_s32(st, 24, 1)
+  } in
+  let bad = wgk_g32(st, 24) in
+  let dry = wgk_g32(st, 4) in
+  let got_o = wgk_g32(st, 16) in
+  let dep = (_i0 + _i1 + _w) & 0 in
+  (bad != 0 || (dry == 0 && got_o == 0) || (dry == 1 && got_o == 1)) ? sc_emit_bad_args() : (
+    let got_c = wgk_g32(st, 8) in
+    let dlen = got_c == 1 ? wgk_g32(st, 12) : (let dl = sc_w_def_dir(cdir, 0) in let z = wgk_sb(cdir, dl, 0) in dl + (z & 0)) in
+    let olen = got_o == 1 ? wgk_g32(st, 20) : 0 in
+    sc_run_dir(sc, cdir, dlen + dep, odir, olen)
+  );
 
 effect(mmap)
 fn sc_match_arg1_is_selftest() -> int =
@@ -2432,7 +2759,7 @@ effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence --dry-run [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest]\n", 510) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest]\n", 528) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
