@@ -30,7 +30,7 @@ effect(mmap)
 /// Implements out push (2 args) -> int.
 fn out_push(b:int, c:int) -> int =
   let pos = buf_u64(b, 141000) in
-  pos < 16380 ? (let z0 = buf_set_byte(b, 65536 + pos, c) in bslice_put_u64_le_ret(b, 141000, pos + 1) + z0 * 0) : 0;
+  pos < 16380 ? (let z0 = buf_set_byte(b, 65536 + pos, c) in buf_set_u64(b, 141000, pos + 1) + z0 * 0) : 0;
 
 effect(mmap, write)
 /// Implements w28 hwc flush out (1 arg) -> int.
@@ -71,7 +71,7 @@ fn out_dec(b:int, v:int) -> int =
     let neg = v < 0 ? 1 : 0 in
     let abs_v = neg == 1 ? (0 - v) : v in
     let z0 = neg == 1 ? out_push(b, 45) : 0 in
-    let z1 = z0 != 999999999 ? (bslice_put_u64_le_ret(b, 141368, 0) + bslice_put_u64_le_ret(b, 141376, abs_v)) : 0 in
+    let z1 = z0 != 999999999 ? (buf_set_u64(b, 141368, 0) + buf_set_u64(b, 141376, abs_v)) : 0 in
     let b1 = z1 != 999999999 ? iterate(step_write_dec, 24, b) : b in
     let b2 = iterate(step_rev_dec, 24, b1) in
     b2 * 0
@@ -616,7 +616,7 @@ effect(mmap)
 fn w28_hwc_skip_ws_step(b:int, k:int) -> int =
   let i = buf_u64(b, 141008) in
   let len = buf_u64(b, 141016) in
-  (i < len && w28_hwc_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + bslice_put_u64_le_ret(b, 141008, i + 1) * 0) : b;
+  (i < len && w28_hwc_is_ws(buf_byte(b, 102400 + i)) == 1) ? (b + buf_set_u64(b, 141008, i + 1) * 0) : b;
 
 effect(mmap)
 /// Implements w23 gs http wallet client 59ae38 skip ws (1 arg) -> int.
@@ -631,22 +631,22 @@ fn step_scan_str(b:int, k:int) -> int =
     let i = buf_u64(b, 141008) in
     let len = buf_u64(b, 141016) in
     let esc = buf_u64(b, 141440) in
-    i >= len ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0) : (
+    i >= len ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141288, 1)) * 0) : (
       let c = buf_byte(b, 102400 + i) in
       esc == 1 ? (
-        c == 117 ? (b + (bslice_put_u64_le_ret(b, 141440, 5) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0) :
-        is_esc(c) == 1 ? (b + (bslice_put_u64_le_ret(b, 141440, 0) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0) :
-        (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0)
+        c == 117 ? (b + (buf_set_u64(b, 141440, 5) + buf_set_u64(b, 141008, i + 1)) * 0) :
+        is_esc(c) == 1 ? (b + (buf_set_u64(b, 141440, 0) + buf_set_u64(b, 141008, i + 1)) * 0) :
+        (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141288, 1)) * 0)
       ) :
       esc > 1 ? (
         w28_hwc_is_hex(c) == 1 ? (
           let n = esc == 2 ? 0 : (esc - 1) in
-          b + (bslice_put_u64_le_ret(b, 141440, n) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0
-        ) : (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0)
+          b + (buf_set_u64(b, 141440, n) + buf_set_u64(b, 141008, i + 1)) * 0
+        ) : (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141288, 1)) * 0)
       ) :
-      c == 34 ? (b + (bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0) :
-      c < 32 ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141288, 1)) * 0) :
-      c == 92 ? (b + (bslice_put_u64_le_ret(b, 141440, 1) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0) :
+      c == 34 ? (b + (buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141288, 1)) * 0) :
+      c < 32 ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141288, 1)) * 0) :
+      c == 92 ? (b + (buf_set_u64(b, 141440, 1) + buf_set_u64(b, 141008, i + 1)) * 0) :
       (b + buf_set_u64(b, 141008, i + 1) * 0)
     )
   );
@@ -659,7 +659,7 @@ fn scan_json_str(b:int) -> int =
   let b1 = z0 != 999999999 ? iterate(step_scan_str, 16384, b) : b in
   buf_u64(b1, 141024) != 0 ? 1 : (
     let end_i = buf_u64(b1, 141008) in
-    buf_set_u64(b1, 141080, end_i - 1 - buf_u64(b1, 141072))
+    buf_set_u64(b1, 141080, end_i - 1 - buf_u64(b1, 141072)) * 0
   );
 
 effect(mmap)
@@ -668,7 +668,7 @@ fn step_scan_digits(b:int, k:int) -> int =
   let i = buf_u64(b, 141008) in
   let len = buf_u64(b, 141016) in
   (i < len && w28_hwc_is_digit(buf_byte(b, 102400 + i)) == 1) ? (
-    b + (bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141240, buf_u64(b, 141240) + 1)) * 0
+    b + (buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141240, buf_u64(b, 141240) + 1)) * 0
   ) : b;
 
 effect(mmap)
@@ -679,7 +679,7 @@ fn scan_json_num(b:int) -> int =
   let i1 = (i0 < len && buf_byte(b, 102400 + i0) == 45) ? (i0 + 1) : i0 in
   i1 >= len ? 1 : (
     let c = buf_byte(b, 102400 + i1) in
-    let ok_int = c == 48 ? (1 + bslice_put_u64_le_ret(b, 141008, i1 + 1) * 0) :
+    let ok_int = c == 48 ? (1 + buf_set_u64(b, 141008, i1 + 1) * 0) :
       (c >= 49 && c <= 57) ? (
         let z0 = buf_set_u64(b, 141008, i1 + 1) + buf_set_u64(b, 141240, 1) in
         let b1 = z0 != 999999999 ? iterate(step_scan_digits, 128, b) : b in
@@ -713,9 +713,9 @@ fn step_cmp_bytes(b:int, k:int) -> int =
     let a = buf_u64(b, 141208) in
     let p = buf_u64(b, 141216) in
     buf_byte(b, 102400 + a) != buf_byte(b, 102400 + p) ? (
-      b + (bslice_put_u64_le_ret(b, 141200, 0) + bslice_put_u64_le_ret(b, 141224, 0)) * 0
+      b + (buf_set_u64(b, 141200, 0) + buf_set_u64(b, 141224, 0)) * 0
     ) : (
-      b + (bslice_put_u64_le_ret(b, 141208, a + 1) + bslice_put_u64_le_ret(b, 141216, p + 1) + bslice_put_u64_le_ret(b, 141224, rem - 1)) * 0
+      b + (buf_set_u64(b, 141208, a + 1) + buf_set_u64(b, 141216, p + 1) + buf_set_u64(b, 141224, rem - 1)) * 0
     )
   );
 
@@ -762,9 +762,9 @@ effect(mmap)
 /// Implements after value (1 arg) -> int.
 fn after_value(b:int) -> int =
   let d = buf_u64(b, 141040) in
-  d == 0 ? bslice_put_u64_le_ret(b, 141264, 6) : (
+  d == 0 ? (buf_set_u64(b, 141264, 6) != 999999999 ? b : b) : (
     let ft = buf_u64(b, 142256 + (d - 1) * 8) in
-    ft == 1 ? bslice_put_u64_le_ret(b, 141264, 3) : bslice_put_u64_le_ret(b, 141264, 5)
+    ft == 1 ? (buf_set_u64(b, 141264, 3) != 999999999 ? b : b) : (buf_set_u64(b, 141264, 5) != 999999999 ? b : b)
   );
 
 effect(mmap)
@@ -775,25 +775,25 @@ fn step_json_validate(b:int, k:int) -> int =
     let len = buf_u64(b, 141016) in
     let mode = buf_u64(b, 141264) in
     mode == 6 ? (
-      i == len ? (b + bslice_put_u64_le_ret(b, 141096, 1) * 0) : (b + bslice_put_u64_le_ret(b, 141024, 1) * 0)
+      i == len ? (b + buf_set_u64(b, 141096, 1) * 0) : (b + buf_set_u64(b, 141024, 1) * 0)
     ) :
     mode == 0 ? (
-      i >= len ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
+      i >= len ? (b + buf_set_u64(b, 141024, 1) * 0) : (
         let c = buf_byte(b, 102400 + i) in
         c == 123 ? (
           let d = buf_u64(b, 141040) in
-          d >= 32 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
-            b + (bslice_put_u64_le_ret(b, 142256 + d * 8, 1) + bslice_put_u64_le_ret(b, 142000 + (d + 1) * 8, buf_u64(b, 141048)) + bslice_put_u64_le_ret(b, 141040, d + 1) + bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141264, 1)) * 0
+          d >= 32 ? (b + buf_set_u64(b, 141024, 1) * 0) : (
+            b + (buf_set_u64(b, 142256 + d * 8, 1) + buf_set_u64(b, 142000 + (d + 1) * 8, buf_u64(b, 141048)) + buf_set_u64(b, 141040, d + 1) + buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141264, 1)) * 0
           )
         ) :
         c == 91 ? (
           let d = buf_u64(b, 141040) in
-          d >= 32 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
-            b + (bslice_put_u64_le_ret(b, 142256 + d * 8, 2) + bslice_put_u64_le_ret(b, 141040, d + 1) + bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141264, 4)) * 0
+          d >= 32 ? (b + buf_set_u64(b, 141024, 1) * 0) : (
+            b + (buf_set_u64(b, 142256 + d * 8, 2) + buf_set_u64(b, 141040, d + 1) + buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141264, 4)) * 0
           )
         ) :
         c == 34 ? (
-          scan_json_str(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + after_value(b) * 0)
+          scan_json_str(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (b + after_value(b) * 0)
         ) :
         c == 116 ? (
           (i + 3 < len && buf_byte(b, 102400 + i + 1) == 114 && buf_byte(b, 102400 + i + 2) == 117 && buf_byte(b, 102400 + i + 3) == 101) ? (
@@ -811,12 +811,12 @@ fn step_json_validate(b:int, k:int) -> int =
           ) : (b + buf_set_u64(b, 141024, 1) * 0)
         ) :
         (c == 45 || w28_hwc_is_digit(c) == 1) ? (
-          scan_json_num(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + after_value(b) * 0)
+          scan_json_num(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (b + after_value(b) * 0)
         ) : (b + buf_set_u64(b, 141024, 1) * 0)
       )
     ) :
     mode == 1 ? (
-      i >= len ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
+      i >= len ? (b + buf_set_u64(b, 141024, 1) * 0) : (
         let c = buf_byte(b, 102400 + i) in
         c == 125 ? (
           let d = buf_u64(b, 141040) in
@@ -824,26 +824,26 @@ fn step_json_validate(b:int, k:int) -> int =
           b + (z0 + after_value(b)) * 0
         ) :
         c == 34 ? (
-          scan_json_str(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
-            record_key_check_dup(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + bslice_put_u64_le_ret(b, 141264, 2) * 0)
+          scan_json_str(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (
+            record_key_check_dup(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (b + buf_set_u64(b, 141264, 2) * 0)
           )
         ) : (b + buf_set_u64(b, 141024, 1) * 0)
       )
     ) :
     mode == 2 ? (
       (i < len && buf_byte(b, 102400 + i) == 58) ? (
-        b + (bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141264, 0)) * 0
+        b + (buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141264, 0)) * 0
       ) : (b + buf_set_u64(b, 141024, 1) * 0)
     ) :
     mode == 3 ? (
-      i >= len ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
+      i >= len ? (b + buf_set_u64(b, 141024, 1) * 0) : (
         let c = buf_byte(b, 102400 + i) in
         c == 44 ? (
           let z0 = buf_set_u64(b, 141008, i + 1) in
           let j = z0 != 999999999 ? w23_gs_http_wallet_client_59ae38_skip_ws(b) : 0 in
           (j < len && buf_byte(b, 102400 + j) == 34) ? (
-            scan_json_str(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
-              record_key_check_dup(b) != 0 ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (b + bslice_put_u64_le_ret(b, 141264, 2) * 0)
+            scan_json_str(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (
+              record_key_check_dup(b) != 0 ? (b + buf_set_u64(b, 141024, 1) * 0) : (b + buf_set_u64(b, 141264, 2) * 0)
             )
           ) : (b + buf_set_u64(b, 141024, 1) * 0)
         ) :
@@ -855,7 +855,7 @@ fn step_json_validate(b:int, k:int) -> int =
       )
     ) :
     mode == 4 ? (
-      i >= len ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
+      i >= len ? (b + buf_set_u64(b, 141024, 1) * 0) : (
         buf_byte(b, 102400 + i) == 93 ? (
           let d = buf_u64(b, 141040) in
           let z0 = buf_set_u64(b, 141040, d - 1) + buf_set_u64(b, 141008, i + 1) in
@@ -863,10 +863,10 @@ fn step_json_validate(b:int, k:int) -> int =
         ) : (b + buf_set_u64(b, 141264, 0) * 0)
       )
     ) : (
-      i >= len ? (b + bslice_put_u64_le_ret(b, 141024, 1) * 0) : (
+      i >= len ? (b + buf_set_u64(b, 141024, 1) * 0) : (
         let c = buf_byte(b, 102400 + i) in
         c == 44 ? (
-          b + (bslice_put_u64_le_ret(b, 141008, i + 1) + bslice_put_u64_le_ret(b, 141264, 0)) * 0
+          b + (buf_set_u64(b, 141008, i + 1) + buf_set_u64(b, 141264, 0)) * 0
         ) :
         c == 93 ? (
           let d = buf_u64(b, 141040) in
@@ -896,13 +896,13 @@ fn step_parse_bal_digits(b:int, k:int) -> int =
   buf_u64(b, 141296) != 0 ? b : (
     let i = buf_u64(b, 141008) in
     let len = buf_u64(b, 141016) in
-    i >= len ? (b + bslice_put_u64_le_ret(b, 141296, 1) * 0) : (
+    i >= len ? (b + buf_set_u64(b, 141296, 1) * 0) : (
       let c = buf_byte(b, 102400 + i) in
       w28_hwc_is_digit(c) == 1 ? (
         let acc = buf_u64(b, 141056) * 10 + (c - 48) in
         acc > 9000000000000000 ? (
-          b + (bslice_put_u64_le_ret(b, 141344, 3) + bslice_put_u64_le_ret(b, 141296, 1)) * 0
-        ) : (b + (bslice_put_u64_le_ret(b, 141056, acc) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0)
+          b + (buf_set_u64(b, 141344, 3) + buf_set_u64(b, 141296, 1)) * 0
+        ) : (b + (buf_set_u64(b, 141056, acc) + buf_set_u64(b, 141008, i + 1)) * 0)
       ) : (b + buf_set_u64(b, 141296, 1) * 0)
     )
   );
@@ -916,28 +916,28 @@ fn step_skip_val(b:int, k:int) -> int =
   buf_u64(b, 141312) != 0 ? b : (
     let i = buf_u64(b, 141008) in
     let len = buf_u64(b, 141016) in
-    i >= len ? (b + bslice_put_u64_le_ret(b, 141312, 1) * 0) : (
+    i >= len ? (b + buf_set_u64(b, 141312, 1) * 0) : (
       let c = buf_byte(b, 102400 + i) in
       let in_str = buf_u64(b, 141352) in
       in_str == 1 ? (
         let esc = buf_u64(b, 141448) in
         esc == 1 ? (
-          b + (bslice_put_u64_le_ret(b, 141448, 0) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0
+          b + (buf_set_u64(b, 141448, 0) + buf_set_u64(b, 141008, i + 1)) * 0
         ) :
         c == 92 ? (
-          b + (bslice_put_u64_le_ret(b, 141448, 1) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0
+          b + (buf_set_u64(b, 141448, 1) + buf_set_u64(b, 141008, i + 1)) * 0
         ) :
         c == 34 ? (
-          b + (bslice_put_u64_le_ret(b, 141352, 0) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0
+          b + (buf_set_u64(b, 141352, 0) + buf_set_u64(b, 141008, i + 1)) * 0
         ) : (b + buf_set_u64(b, 141008, i + 1) * 0)
       ) : (
         let d = buf_u64(b, 141360) in
-        c == 34 ? (b + (bslice_put_u64_le_ret(b, 141352, 1) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0) :
-        (c == 123 || c == 91) ? (b + (bslice_put_u64_le_ret(b, 141360, d + 1) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0) :
+        c == 34 ? (b + (buf_set_u64(b, 141352, 1) + buf_set_u64(b, 141008, i + 1)) * 0) :
+        (c == 123 || c == 91) ? (b + (buf_set_u64(b, 141360, d + 1) + buf_set_u64(b, 141008, i + 1)) * 0) :
         (c == 125 || c == 93) ? (
-          d == 0 ? (b + bslice_put_u64_le_ret(b, 141312, 1) * 0) : (b + (bslice_put_u64_le_ret(b, 141360, d - 1) + bslice_put_u64_le_ret(b, 141008, i + 1)) * 0)
+          d == 0 ? (b + buf_set_u64(b, 141312, 1) * 0) : (b + (buf_set_u64(b, 141360, d - 1) + buf_set_u64(b, 141008, i + 1)) * 0)
         ) :
-        (c == 44 && d == 0) ? (b + bslice_put_u64_le_ret(b, 141312, 1) * 0) :
+        (c == 44 && d == 0) ? (b + buf_set_u64(b, 141312, 1) * 0) :
         (b + buf_set_u64(b, 141008, i + 1) * 0)
       )
     )
@@ -949,8 +949,8 @@ fn step_find_balance(b:int, k:int) -> int =
   (buf_u64(b, 141088) != 0 || buf_u64(b, 141344) != 0) ? b : (
     let i = w23_gs_http_wallet_client_59ae38_skip_ws(b) in
     let len = buf_u64(b, 141016) in
-    i >= len ? (b + bslice_put_u64_le_ret(b, 141344, 2) * 0) : (
-      buf_byte(b, 102400 + i) == 125 ? (b + bslice_put_u64_le_ret(b, 141344, 2) * 0) : (
+    i >= len ? (b + buf_set_u64(b, 141344, 2) * 0) : (
+      buf_byte(b, 102400 + i) == 125 ? (b + buf_set_u64(b, 141344, 2) * 0) : (
         let s0 = scan_json_str(b) in
         let ks = buf_u64(b, 141072) + s0 * 0 in
         let kl = buf_u64(b, 141080) in
@@ -971,7 +971,7 @@ fn step_find_balance(b:int, k:int) -> int =
                 b1 + buf_set_u64(b1, 141344, 3) * 0
               ) : (
                 let acc = buf_u64(b1, 141056) in
-                b1 + (bslice_put_u64_le_ret(b1, 141032, neg == 1 ? (0 - acc) : acc) + bslice_put_u64_le_ret(b1, 141088, 1)) * 0
+                b1 + (buf_set_u64(b1, 141032, neg == 1 ? (0 - acc) : acc) + buf_set_u64(b1, 141088, 1)) * 0
               )
             )
           )
@@ -1038,9 +1038,9 @@ fn w23_gs_http_wallet_client_59ae38_step_parse_u64(b:int, k:int) -> int =
     let p = buf_u64(b, 141176) in
     let idx = buf_u64(b, 141168) in
     let c = cli_argv_byte(idx, p) in
-    c == 0 ? (b + bslice_put_u64_le_ret(b, 141320, 1) * 0) :
-    (p >= 18 || w28_hwc_is_digit(c) == 0) ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141320, 1)) * 0) : (
-      b + (bslice_put_u64_le_ret(b, 141056, buf_u64(b, 141056) * 10 + (c - 48)) + bslice_put_u64_le_ret(b, 141176, p + 1)) * 0
+    c == 0 ? (b + buf_set_u64(b, 141320, 1) * 0) :
+    (p >= 18 || w28_hwc_is_digit(c) == 0) ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141320, 1)) * 0) : (
+      b + (buf_set_u64(b, 141056, buf_u64(b, 141056) * 10 + (c - 48)) + buf_set_u64(b, 141176, p + 1)) * 0
     )
   );
 
@@ -1058,8 +1058,8 @@ fn step_check_path(b:int, k:int) -> int =
     let p = buf_u64(b, 141176) in
     let idx = buf_u64(b, 141168) in
     let c = cli_argv_byte(idx, p) in
-    c == 0 ? (b + bslice_put_u64_le_ret(b, 141328, 1) * 0) :
-    (p >= 512 || c <= 32 || c >= 127) ? (b + (bslice_put_u64_le_ret(b, 141024, 1) + bslice_put_u64_le_ret(b, 141328, 1)) * 0) : (
+    c == 0 ? (b + buf_set_u64(b, 141328, 1) * 0) :
+    (p >= 512 || c <= 32 || c >= 127) ? (b + (buf_set_u64(b, 141024, 1) + buf_set_u64(b, 141328, 1)) * 0) : (
       b + buf_set_u64(b, 141176, p + 1) * 0
     )
   );
@@ -1079,10 +1079,10 @@ fn step_read_resp(b:int, k:int) -> int =
   buf_u64(b, 141336) != 0 ? b : (
     let off = buf_u64(b, 141112) in
     let rem = 65500 - off in
-    rem <= 0 ? (b + bslice_put_u64_le_ret(b, 141336, 1) * 0) : (
+    rem <= 0 ? (b + buf_set_u64(b, 141336, 1) * 0) : (
       let fd = buf_u64(b, 141120) in
       let n = sys_read(fd, b + off, rem) in
-      n <= 0 ? (b + bslice_put_u64_le_ret(b, 141336, 1) * 0) : (
+      n <= 0 ? (b + buf_set_u64(b, 141336, 1) * 0) : (
         b + buf_set_u64(b, 141112, off + n) * 0
       )
     )
@@ -1123,7 +1123,7 @@ fn run_probe(b:int, argc:int) -> int =
           let fd = sys_socket(2, 1, 0) in
           fd < 0 ? (2 + emit_throw_net(b) * 0) : (
             let s0 = buf_set_u64(b, 140000, 72057594037927936 | (127 << 32) | ((port & 255) << 24) | (((port >> 8) & 255) << 16) | 2) in
-            let cz = bslice_put_u64_le_ret(b, 140008, 0) in
+            let cz = buf_set_u64(b, 140008, 0) in
             let cr = sys_connect(fd, b + 140000 + (s0 + cz) * 0, 16) in
             cr < 0 ? (2 + (sys_close(fd) + emit_throw_net(b)) * 0) : (
               let z0 = buf_set_u64(b, 141104, 0) + req_get_sp(b) + buf_set_u64(b, 141168, 4) + buf_set_u64(b, 141176, 0) in

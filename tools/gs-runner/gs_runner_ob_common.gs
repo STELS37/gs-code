@@ -109,10 +109,7 @@ fn run_once(st:int, bin:int) -> int =
   r0 < 0 ? (let u = w34_rob_sset(st, 5, 255) in (0 - 1) + (u & 0)) :
   let out_r = bslice_get_u32_le(pout, 0) in
   let out_w = bslice_get_u32_le(pout, 4) in
-  let u1 = bslice_put_u64_le_ret(st, 544, bin) in
-  let u2 = bslice_put_u64_le_ret(u1, 552, st + 600) in
-  let u3 = bslice_put_u64_le_ret(u2, 560, 0) in
-  let u4 = bslice_put_u64_le_ret(u3, 576, 0) in
+  let u4 = buf_set_u64(st, 544, bin) + buf_set_u64(st, 552, st + 600) + buf_set_u64(st, 560, 0) + buf_set_u64(st, 576, 0) in
   let pid = sys_fork() + (u4 & 0) in
   pid < 0 ? (
     let c0 = sys_close(out_r) in
@@ -601,17 +598,8 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let cw = sys_close(fw) in
   nw != tot ? (let fl = emit_cas_status(st, 0, 16) in 2 + (cw & 0) + (fl & 0)) :
   let st1 = init_gs_seed_strs(st) in
-  let a0 = bslice_put_u64_le_ret(st1, 16384, st1 + 2560) in
-  let a1 = bslice_put_u64_le_ret(a0, 16392, st1 + 2600) in
-  let a2 = bslice_put_u64_le_ret(a1, 16400, tmp_src) in
-  let a3 = bslice_put_u64_le_ret(a2, 16408, out_elf) in
-  let a4 = bslice_put_u64_le_ret(a3, 16416, st1 + 2624) in
-  let a5 = bslice_put_u64_le_ret(a4, 16424, st1 + 2640) in
-  let a6 = bslice_put_u64_le_ret(a5, 16432, st1 + 2656) in
-  let a7 = bslice_put_u64_le_ret(a6, 16440, st1 + 2672) in
-  let a8 = bslice_put_u64_le_ret(a7, 16448, st1 + 2688) in
-  let a9 = bslice_put_u64_le_ret(a8, 16456, 0) in
-  let rc = run_direct_argv(a9, st1 + 2560, a9 + 16384) in
+  let az = buf_set_u64(st1, 16384, st1 + 2560) + buf_set_u64(st1, 16392, st1 + 2600) + buf_set_u64(st1, 16400, tmp_src) + buf_set_u64(st1, 16408, out_elf) + buf_set_u64(st1, 16416, st1 + 2624) + buf_set_u64(st1, 16424, st1 + 2640) + buf_set_u64(st1, 16432, st1 + 2656) + buf_set_u64(st1, 16440, st1 + 2672) + buf_set_u64(st1, 16448, st1 + 2688) + buf_set_u64(st1, 16456, 0) in
+  let rc = run_direct_argv(st1 + (az & 0), st1 + 2560, st1 + 16384) in
   rc != 0 ? (let fl = emit_cas_status(st1, 0, rc) in 1 + (fl & 0)) :
   let ok = verify_cas_file(st1, out_elf) in
   let fl = emit_cas_status(st1, ok, tot) in

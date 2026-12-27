@@ -25,7 +25,7 @@ import "std/slice.gs"
 
 /// W21 a49a0a mem eq (a, b, n, tmp) -> int.
 fn w21_a49a0a_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = bslice_put_u64_le(tmp, 0, a) + bslice_put_u64_le(tmp, 8, b) in
+  let u = buf_set_u64(tmp, 0, a) + buf_set_u64(tmp, 8, b) in
   iterate(bslice_eq_step, n + u * 0, 1, tmp);
 
 /// W23 gs test cap bpf standalone a49a0a find sub (hay, hlen, ndl, nlen, st) -> int.

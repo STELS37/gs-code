@@ -2075,7 +2075,7 @@ fn step_copy_shifted_argv(b:int, k:int) -> int =
   idx >= total ? b : (
     let dst = 180224 + (k + 1) * 1024 in
     let l = load_argv(b, idx, dst, 1024) in
-    l < 0 ? b : bslice_put_u64_le_ret(b, 196608 + (k + 1) * 8, b + dst)
+    l < 0 ? b : (buf_set_u64(b, 196608 + (k + 1) * 8, b + dst) != 999999999 ? b : b)
   );
 
 effect(mmap)
