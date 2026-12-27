@@ -54,9 +54,7 @@ fn cac_eq_p3(p:int) -> int =
 /// Check exact NUL-terminated flag "--self-test".
 fn cac_eq_selftest(p:int) -> int =
   p == 0 ? 0 :
-  (c_ub(p, 0) == 45 && c_ub(p, 1) == 45 && c_ub(p, 2) == 115 && c_ub(p, 3) == 101 &&
-   c_ub(p, 4) == 108 && c_ub(p, 5) == 102 && c_ub(p, 6) == 45 && c_ub(p, 7) == 116 &&
-   c_ub(p, 8) == 101 && c_ub(p, 9) == 115 && c_ub(p, 10) == 116 && c_ub(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8371459898096168237 && buf_u64(p, 4) == 32777976876459628) ? 1 : 0;
 
 /// Validate argc contract: 2 (--self-test), 10 (legacy), or 11 (with --p3).
 fn cac_argc_rc(argc:int) -> int =

@@ -76,17 +76,11 @@ fn has_ext3(buf:int, e:int, c0:int, c1:int, c2:int) -> int =
 /// gs_canon: is bootstrap pref (buf, s, len) -> int =.
 fn is_bootstrap_pref(buf:int, s:int, len:int) -> int =
   len >= 10 &&
-  ub(buf, s) == 98 && ub(buf, s + 1) == 111 && ub(buf, s + 2) == 111 &&
-  ub(buf, s + 3) == 116 && ub(buf, s + 4) == 115 && ub(buf, s + 5) == 116 &&
-  ub(buf, s + 6) == 114 && ub(buf, s + 7) == 97 && ub(buf, s + 8) == 112 &&
-  ub(buf, s + 9) == 47 ? 1 : 0;
+  buf_u64(buf, s) == 7021802808247545698 && buf_u64(buf, s + 2) == 3418339261382095983 ? 1 : 0;
 
 /// gs_canon: match mcpbak at (buf, p) -> int =.
 fn match_mcpbak_at(buf:int, p:int) -> int =
-  ub(buf, p) == 46 && ub(buf, p + 1) == 109 && ub(buf, p + 2) == 99 &&
-  ub(buf, p + 3) == 112 && ub(buf, p + 4) == 98 && ub(buf, p + 5) == 97 &&
-  ub(buf, p + 6) == 99 && ub(buf, p + 7) == 107 && ub(buf, p + 8) == 117 &&
-  ub(buf, p + 9) == 112 ? 1 : 0;
+  buf_u64(buf, p) == 7738135660172897582 && buf_u64(buf, p + 2) == 8103501179102851171 ? 1 : 0;
 
 /// gs_canon: scan mcpbak step (acc, i, st) -> int =.
 fn scan_mcpbak_step(acc:int, i:int, st:int) -> int =
@@ -844,10 +838,7 @@ fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 
 fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 && ub(p, 3) == 108 && ub(p, 4) == 100 && ub(p, 5) == 0 ? 1 : 0;
 /// gs_canon: is verify lock (p) -> int =.
 fn is_verify_lock(p:int) -> int =
-  (ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 &&
-   ub(p, 3) == 105 && ub(p, 4) == 102 && ub(p, 5) == 121 &&
-   ub(p, 6) == 45 && ub(p, 7) == 108 && ub(p, 8) == 111 &&
-   ub(p, 9) == 99 && ub(p, 10) == 107 && ub(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7795020010810926454 && buf_u64(p, 4) == 30227152715479398) ? 1 : 0;
 
 /// gs_canon: parse vl mode (p) -> int =.
 fn parse_vl_mode(p:int) -> int =

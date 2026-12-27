@@ -1155,14 +1155,8 @@ effect(openat, read, close, write, mmap, getdents64, exit_group) fn main(argc_du
   argc < 2 ? sys_exit(run_default(st)) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
-  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 116 && ub(a1, 3) == 115 && ub(a1, 4) == 118
-   && ub(a1, 5) == 45 && ub(a1, 6) == 114 && ub(a1, 7) == 101 && ub(a1, 8) == 99 && ub(a1, 9) == 111
-   && ub(a1, 10) == 110 && ub(a1, 11) == 99 && ub(a1, 12) == 105 && ub(a1, 13) == 108 && ub(a1, 14) == 101
-   && ub(a1, 15) == 0) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_reconcile(st, cli_argv_ptr(2), cli_argv_ptr(3)))) :
-  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 116 && ub(a1, 3) == 115 && ub(a1, 4) == 118
-   && ub(a1, 5) == 45 && ub(a1, 6) == 114 && ub(a1, 7) == 117 && ub(a1, 8) == 110 && ub(a1, 9) == 45
-   && ub(a1, 10) == 99 && ub(a1, 11) == 97 && ub(a1, 12) == 99 && ub(a1, 13) == 104 && ub(a1, 14) == 101
-   && ub(a1, 15) == 100 && ub(a1, 16) == 0) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_run_cached(st, argc))) :
+  (buf_u64(a1, 0) == 7309955131942120749 && buf_u64(a1, 8) == 28548172543324003) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_reconcile(st, cli_argv_ptr(2), cli_argv_ptr(3)))) :
+  (buf_u64(a1, 0) == 8462876636548967725 && buf_u64(a1, 8) == 7234303152485510510 && buf_u64(a1, 9) == 28258996689396525) ? (argc < 4 ? sys_exit(201) : sys_exit(p13_run_cached(st, argc))) :
   argc < 3 ? sys_exit(run_check(gctg_set_root_dot(st), a1)) :
   let s1 = argc >= 4 ? set_root(st, cli_argv_ptr(3)) : gctg_set_root_dot(st) in
   sys_exit(run_check(s1, cli_argv_ptr(2)));

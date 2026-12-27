@@ -138,36 +138,22 @@ fn is_key_inputs(buf:int, off:int, len:int) -> int =
 /// gs_ci_catalog: is key mandatory (buf, off, len) -> int =.
 fn is_key_mandatory(buf:int, off:int, len:int) -> int =
   len == 9
-  && ub(buf, off) == 109 && ub(buf, off + 1) == 97 && ub(buf, off + 2) == 110
-  && ub(buf, off + 3) == 100 && ub(buf, off + 4) == 97 && ub(buf, off + 5) == 116
-  && ub(buf, off + 6) == 111 && ub(buf, off + 7) == 114 && ub(buf, off + 8) == 121 ? 1 : 0;
+  && buf_u64(buf, off) == 8245937404384272749 && buf_u64(buf, off + 1) == 8751179571575156321 ? 1 : 0;
 
 /// gs_ci_catalog: is key depends on (buf, off, len) -> int =.
 fn is_key_depends_on(buf:int, off:int, len:int) -> int =
   len == 10
-  && ub(buf, off) == 100 && ub(buf, off + 1) == 101 && ub(buf, off + 2) == 112
-  && ub(buf, off + 3) == 101 && ub(buf, off + 4) == 110 && ub(buf, off + 5) == 100
-  && ub(buf, off + 6) == 115 && ub(buf, off + 7) == 95 && ub(buf, off + 8) == 111
-  && ub(buf, off + 9) == 110 ? 1 : 0;
+  && buf_u64(buf, off) == 6877951481235924324 && buf_u64(buf, off + 2) == 7957684015797790064 ? 1 : 0;
 
 /// gs_ci_catalog: is key schema ver (buf, off, len) -> int =.
 fn is_key_schema_ver(buf:int, off:int, len:int) -> int =
   len == 14
-  && ub(buf, off) == 115 && ub(buf, off + 1) == 99 && ub(buf, off + 2) == 104
-  && ub(buf, off + 3) == 101 && ub(buf, off + 4) == 109 && ub(buf, off + 5) == 97
-  && ub(buf, off + 6) == 95 && ub(buf, off + 7) == 118 && ub(buf, off + 8) == 101
-  && ub(buf, off + 9) == 114 && ub(buf, off + 10) == 115 && ub(buf, off + 11) == 105
-  && ub(buf, off + 12) == 111 && ub(buf, off + 13) == 110 ? 1 : 0;
+  && buf_u64(buf, off) == 8529643341743678323 && buf_u64(buf, off + 6) == 7957695011148363359 ? 1 : 0;
 
 /// gs_ci_catalog: is val sv v1 (buf, off, len) -> int =.
 fn is_val_sv_v1(buf:int, off:int, len:int) -> int =
   len == 16
-  && ub(buf, off) == 103 && ub(buf, off + 1) == 115 && ub(buf, off + 2) == 45
-  && ub(buf, off + 3) == 99 && ub(buf, off + 4) == 105 && ub(buf, off + 5) == 45
-  && ub(buf, off + 6) == 99 && ub(buf, off + 7) == 97 && ub(buf, off + 8) == 116
-  && ub(buf, off + 9) == 97 && ub(buf, off + 10) == 108 && ub(buf, off + 11) == 111
-  && ub(buf, off + 12) == 103 && ub(buf, off + 13) == 47 && ub(buf, off + 14) == 118
-  && ub(buf, off + 15) == 49 ? 1 : 0;
+  && buf_u64(buf, off) == 7017502575032103783 && buf_u64(buf, off + 8) == 3564088276407837044 ? 1 : 0;
 
 // Parser/path state slots (100..112, clear of 512..767 rev-digit scratch):
 //   100=in_str, 101=esc, 102=str_start, 103=depth,
@@ -1116,8 +1102,7 @@ effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, m
 
 /// gs_ci_catalog: is stats (p) -> int =.
 fn is_stats(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 116
-  && ub(p, 4) == 97 && ub(p, 5) == 116 && ub(p, 6) == 115 && ub(p, 7) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 32497584236080429 ? 1 : 0;
 
 /// gs_ci_catalog: is list zero py (p) -> int =.
 fn is_list_zero_py(p:int) -> int =
@@ -1216,9 +1201,7 @@ effect(write, mem) fn gcic_run_help(st:int) -> int =
 // Pure-GS zero-libc --tsv-affected <checks.tsv> <file1> [file2 ...]
 /// gs_ci_catalog: is tsv affected (p) -> int =.
 fn is_tsv_affected(p:int) -> int =
-  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 115 && ub(p, 4) == 118
-  && ub(p, 5) == 45 && ub(p, 6) == 97 && ub(p, 7) == 102 && ub(p, 8) == 102 && ub(p, 9) == 101
-  && ub(p, 10) == 99 && ub(p, 11) == 116 && ub(p, 12) == 101 && ub(p, 13) == 100 && ub(p, 14) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 7377227651375967533 && buf_u64(p, 7) == 28259048229267046 ? 1 : 0;
 
 /// gs_ci_catalog: tsv cstr len step (acc, i, p) -> int =.
 fn tsv_cstr_len_step(acc:int, i:int, p:int) -> int =
@@ -1229,20 +1212,11 @@ fn tsv_cstr_len(p:int) -> int =
 
 /// gs_ci_catalog: tsv is global checks (p, len) -> int =.
 fn tsv_is_global_checks(p:int, len:int) -> int =
-  len == 13 && ub(p, 0) == 99 && ub(p, 1) == 105 && ub(p, 2) == 47
-  && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 101 && ub(p, 6) == 99
-  && ub(p, 7) == 107 && ub(p, 8) == 115 && ub(p, 9) == 46 && ub(p, 10) == 116
-  && ub(p, 11) == 115 && ub(p, 12) == 118 ? 1 : 0;
+  len == 13 && buf_u64(p, 0) == 7738140083767699811 && buf_u64(p, 5) == 8535293461650957157 ? 1 : 0;
 
 /// gs_ci_catalog: tsv is global seed (p, len) -> int =.
 fn tsv_is_global_seed(p:int, len:int) -> int =
-  len == 28 && ub(p, 0) == 98 && ub(p, 1) == 111 && ub(p, 2) == 111 && ub(p, 3) == 116
-  && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 114 && ub(p, 7) == 97
-  && ub(p, 8) == 112 && ub(p, 9) == 47 && ub(p, 10) == 103 && ub(p, 11) == 115
-  && ub(p, 12) == 45 && ub(p, 13) == 115 && ub(p, 14) == 101 && ub(p, 15) == 101
-  && ub(p, 16) == 100 && ub(p, 17) == 46 && ub(p, 18) == 120 && ub(p, 19) == 56
-  && ub(p, 20) == 54 && ub(p, 21) == 95 && ub(p, 22) == 54 && ub(p, 23) == 52
-  && ub(p, 24) == 46 && ub(p, 25) == 101 && ub(p, 26) == 108 && ub(p, 27) == 102 ? 1 : 0;
+  len == 28 && buf_u64(p, 0) == 7021802808247545698 && buf_u64(p, 8) == 7306372609525362544 && buf_u64(p, 16) == 3762299225194901092 && buf_u64(p, 20) == 7380385138472279862 ? 1 : 0;
 
 /// gs_ci_catalog: tsv load chg step (acc, i, st) -> int =.
 fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
@@ -1549,8 +1523,7 @@ effect(write, mem) fn emit_tsv_result(st:int, rc:int) -> int =
 
 /// gs_ci_catalog: is check tsv (p) -> int =.
 fn is_check_tsv(p:int) -> int =
-  ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101 && ub(p, 3) == 99 && ub(p, 4) == 107
-  && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 118 && ub(p, 9) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 8319324350912489571 && buf_u64(p, 2) == 33340990067270501 ? 1 : 0;
 
 /// gs_ci_catalog: main [effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)] (argc_dummy) -> int =.
 effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) fn main(argc_dummy:int) -> int =
