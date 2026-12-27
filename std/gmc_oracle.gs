@@ -641,7 +641,7 @@ fn gmo_handle_spec_cli(st:int) -> int =
 let s0 = gmc_set(st, 34, 0) in
 gmo_emit_spec_body(s0);
 /// [GMC oracle] gmo sb. Params: (st, off). Returns: int (negative/non-zero signals contract error).
-fn gmo_sb(st:int, off:int) -> int = gmc_ub(st, 163840 + off);
+fn gmo_sb(st:int, off:int) -> int = bslice_ub(st, 163840 + off);
 effect(read)
 /// [GMC oracle] gmo read file step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_read_file_step(acc:int, i:int, st:int) -> int =
@@ -695,7 +695,7 @@ fn gmo_match_at_step(ok:int, j:int, st:int) -> int =
 ok == 0 ? 0 :
 let base = gmc_get(st, 42) in
 let c1 = gmo_sb(st, base + j) in
-let c2 = gmc_ub(st, 147700 + j) in
+let c2 = bslice_ub(st, 147700 + j) in
 c1 == c2 ? 1 : 0;
 /// [GMC oracle] gmo sub step. Params: (found, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_sub_step(found:int, i:int, st:int) -> int =
@@ -783,7 +783,7 @@ gmc_emit_tool_ok_sfx(s1);
 fn gmo_copy_cli_q_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
 let ptr = gmc_get(st, 11) in
-let c = gmc_ub(ptr, i) in
+let c = bslice_ub(ptr, i) in
 (c == 0 || i >= 191) ? (let u = gmc_wr_b(st, 147700 + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, 147700 + i, c) in i + 1 + (u & 0));
 effect(openat, read, close, mmap)
@@ -896,7 +896,7 @@ let o = gmc_get(st, 13) in let l = gmc_get(st, 14) in
 /// [GMC oracle] gmo is gs ext. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn gmo_is_gs_ext(p:int) -> int =
 let n = gmc_clen(p) in
-(n >= 3 && gmc_ub(p, n-3) == 46 && gmc_ub(p, n-2) == 103 && gmc_ub(p, n-1) == 115) ? 1 : 0;
+(n >= 3 && bslice_ub(p, n-3) == 46 && bslice_ub(p, n-2) == 103 && bslice_ub(p, n-1) == 115) ? 1 : 0;
 
 /// [GMC oracle] gmo put seed rel. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmo_put_seed_rel(st:int, off:int) -> int =
@@ -1073,7 +1073,7 @@ pos >= 98000 ? pos : (let u = gmc_wr_b(st, 163840 + pos, b) in pos + 1 + (u & 0)
 fn gmo_append_cstr_step(pos:int, i:int, st:int) -> int =
 gmc_get(st, 40) != 0 ? pos :
 let src = gmc_get(st, 39) in
-let b = gmc_ub(src, i) in
+let b = bslice_ub(src, i) in
 b == 0 ? (let d = gmc_set(st, 40, 1) in pos + (d & 0)) : gmo_append_b(st, pos, b);
 /// [GMC oracle] gmo append cstr. Params: (st, pos, src_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_append_cstr(st:int, pos:int, src_ptr:int) -> int =
@@ -1419,7 +1419,7 @@ b == 9 ? gmo_o2(st, 92, 116) :
 (b < 32 ? gmo_oc(st, 32) : gmo_oc(st, b));
 /// [GMC oracle] gmo emit cap esc step. Params: (st, i, cap_len). Returns: int (negative/non-zero signals contract error).
 fn gmo_emit_cap_esc_step(st:int, i:int, cap_len:int) -> int =
-i >= cap_len ? st : gmo_emit_cap_esc_byte(st, gmc_ub(st, 141024 + i));
+i >= cap_len ? st : gmo_emit_cap_esc_byte(st, bslice_ub(st, 141024 + i));
 /// [GMC oracle] gmo emit laws json. Params: (st, is_mcp). Returns: int (negative/non-zero signals contract error).
 fn gmo_emit_laws_json(st:int, is_mcp:int) -> int =
 let s0 = is_mcp == 1 ? gmc_emit_tool_ok_pfx(st) : st in
@@ -1470,7 +1470,7 @@ gmo_is_gs_ext(path_ptr) == 1 ? gmc_emit_cap_response(gmo_run_check_json(st, path
 
 /// [GMC oracle] gmo agg step. Params: (acc, i, codes_buf). Returns: int (negative/non-zero signals contract error).
 fn gmo_agg_step(acc:int, i:int, codes_buf:int) -> int =
-let c = gmc_ub(codes_buf, i) in
+let c = bslice_ub(codes_buf, i) in
 let passed = (acc >> 16) & 65535 in
 let failed = (acc >> 32) & 65535 in
 let total = acc & 65535 in
@@ -1484,42 +1484,42 @@ iterate(gmo_agg_step, count, 0, codes_buf);
 fn gmo_copy_bytes_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
-gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
+gmc_wr_b(st, dst + i, bslice_ub(st, src + i));
 /// [GMC oracle] gmo copy cstr step. Params: (st, i, spec). Returns: int (negative/non-zero signals contract error).
 fn gmo_copy_cstr_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
-let b = gmc_ub(st, src + i) in
+let b = bslice_ub(st, src + i) in
 b == 0 ? st : gmc_wr_b(st, dst + i, b);
 /// [GMC oracle] gmo imp find nl step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_find_nl_step(acc:int, i:int, st:int) -> int =
 acc >= 0 ? acc :
 let p = gmc_get(st, 45) + i in
-gmc_ub(st, 163840 + p) == 10 ? p : acc;
+bslice_ub(st, 163840 + p) == 10 ? p : acc;
 /// [GMC oracle] gmo imp is summary. Params: (st, pos, llen). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_is_summary(st:int, pos:int, llen:int) -> int =
 (llen >= 9 &&
- gmc_ub(st, 163840 + pos + 0) == 71 &&
- gmc_ub(st, 163840 + pos + 1) == 83 &&
- gmc_ub(st, 163840 + pos + 2) == 95 &&
- gmc_ub(st, 163840 + pos + 3) == 73 &&
- gmc_ub(st, 163840 + pos + 4) == 77 &&
- gmc_ub(st, 163840 + pos + 5) == 80 &&
- gmc_ub(st, 163840 + pos + 6) == 95 &&
- gmc_ub(st, 163840 + pos + 7) == 79 &&
- gmc_ub(st, 163840 + pos + 8) == 75) ? 1 : 0;
+ bslice_ub(st, 163840 + pos + 0) == 71 &&
+ bslice_ub(st, 163840 + pos + 1) == 83 &&
+ bslice_ub(st, 163840 + pos + 2) == 95 &&
+ bslice_ub(st, 163840 + pos + 3) == 73 &&
+ bslice_ub(st, 163840 + pos + 4) == 77 &&
+ bslice_ub(st, 163840 + pos + 5) == 80 &&
+ bslice_ub(st, 163840 + pos + 6) == 95 &&
+ bslice_ub(st, 163840 + pos + 7) == 79 &&
+ bslice_ub(st, 163840 + pos + 8) == 75) ? 1 : 0;
 /// [GMC oracle] gmo imp tok step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_tok_step(acc:int, i:int, st:int) -> int =
 let stop = acc >> 32 in
 stop == 1 ? acc :
 let pos = gmc_get(st, 45) in
-let b = gmc_ub(st, 163840 + pos + i) in
+let b = bslice_ub(st, 163840 + pos + i) in
 (b == 0 || b == 32 || b == 9 || b == 10 || b == 13) ? ((1 << 32) | (acc & 65535)) :
 let w = gmc_wr_b(st, 168320 + i, b) in
 ((0 << 32) | (i + 1)) + (w & 0);
 /// [GMC oracle] gmo imp eq step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_eq_step(acc:int, i:int, st:int) -> int =
-acc == 0 ? 0 : (gmc_ub(st, 168320 + i) == gmc_ub(st, 168640 + i) ? 1 : 0);
+acc == 0 ? 0 : (bslice_ub(st, 168320 + i) == bslice_ub(st, 168640 + i) ? 1 : 0);
 /// [GMC oracle] gmo imp paths eq. Params: (st, dlen, tlen). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_paths_eq(st:int, dlen:int, tlen:int) -> int =
 dlen != tlen ? 0 : iterate(gmo_imp_eq_step, dlen, 1, st);
@@ -1575,7 +1575,7 @@ let cap = rem > 512 ? 512 : rem in
 let nl = iterate(gmo_imp_find_nl_step, cap, 0 - 1, st) in
 let endp = nl < 0 ? (pos + cap) : nl in
 let llen = endp - pos in
-let nextp = (endp < total && gmc_ub(st, 163840 + endp) == 10) ? (endp + 1) : endp in
+let nextp = (endp < total && bslice_ub(st, 163840 + endp) == 10) ? (endp + 1) : endp in
 let skip = (llen == 0 || gmo_imp_is_summary(st, pos, llen) == 1) ? 1 : 0 in
 skip == 1 ? gmc_set(st, 45, nextp) :
 let cnt = gmc_get(st, 46) in
@@ -1627,7 +1627,7 @@ let f0 = gmc_wr_b(u5, q3, 10) in
 fn gmo_gsd_copy_code_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
-gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
+gmc_wr_b(st, dst + i, bslice_ub(st, src + i));
 effect(read, write, close, mmap, time, proc)
 /// [GMC oracle] gmo gsd batch impact transport. Params: (st, sock_fd, codes_buf, count). Returns: int (negative/non-zero signals contract error).
 fn gmo_gsd_batch_impact_transport(st:int, sock_fd:int, codes_buf:int, count:int) -> int =
@@ -1650,11 +1650,11 @@ wr != flen ? (let cl = sys_close(sock_fd) in let z = gmc_set(s8, 50, 0) in gmo_b
 let rr = sys_read(sock_fd, s8 + rx, 24) in
 rr != 24 ? (let cl = sys_close(sock_fd) in let z = gmc_set(s8, 50, 0) in gmo_batch_impact_aggregate(codes_buf + ((cl + z) & 0), count)) :
 let mag_ok = (buf_u64(s8, rx) & 4294967295) == 826553159 ? 1 : 0 in
-let op_ok = gmc_ub(s8, rx + 4) == 4 ? 1 : 0 in
-let st_be = std_bin_pack_u32_be(gmc_ub(s8, rx + 8), gmc_ub(s8, rx + 9), gmc_ub(s8, rx + 10), gmc_ub(s8, rx + 11)) in
+let op_ok = bslice_ub(s8, rx + 4) == 4 ? 1 : 0 in
+let st_be = std_bin_pack_u32_be(bslice_ub(s8, rx + 8), bslice_ub(s8, rx + 9), bslice_ub(s8, rx + 10), bslice_ub(s8, rx + 11)) in
 (mag_ok == 0 || op_ok == 0 || st_be != 0) ? (0 - 1) :
-let a0 = std_bin_pack_u32_le(gmc_ub(s8, rx + 16), gmc_ub(s8, rx + 17), gmc_ub(s8, rx + 18), gmc_ub(s8, rx + 19)) in
-let a1 = std_bin_pack_u32_le(gmc_ub(s8, rx + 20), gmc_ub(s8, rx + 21), gmc_ub(s8, rx + 22), gmc_ub(s8, rx + 23)) in
+let a0 = std_bin_pack_u32_le(bslice_ub(s8, rx + 16), bslice_ub(s8, rx + 17), bslice_ub(s8, rx + 18), bslice_ub(s8, rx + 19)) in
+let a1 = std_bin_pack_u32_le(bslice_ub(s8, rx + 20), bslice_ub(s8, rx + 21), bslice_ub(s8, rx + 22), bslice_ub(s8, rx + 23)) in
 a0 | (a1 << 32);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 /// [GMC oracle] gmo handle impact batch mcp. Params: (st, has_store). Returns: int (negative/non-zero signals contract error).

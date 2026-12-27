@@ -99,7 +99,7 @@ gmc_oc(st, b);
 /// GMC MCP protocol framing/dispatch: gmc emit cap step. params: (st:int, i:int, cap_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_cap_step(st:int, i:int, cap_len:int) -> int =
 i >= cap_len ? st :
-let b = gmc_ub(st, 141024 + i) in
+let b = bslice_ub(st, 141024 + i) in
 gmc_emit_esc_byte(st, b);
 /// GMC MCP protocol framing/dispatch: gmc cap drain step. params: (acc:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read, mmap)
@@ -384,7 +384,7 @@ fn gmc_copy_cstr_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
 let src = gmc_get(st, 11) in
 let dst = gmc_get(st, 27) in
-let ch = gmc_ub(src, i) in
+let ch = bslice_ub(src, i) in
 (ch == 0 || i >= 127) ? (let u = gmc_wr_b(st, dst + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, dst + i, ch) in i + 1 + (u & 0));
 /// GMC MCP protocol framing/dispatch: gmc tool eq release. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).

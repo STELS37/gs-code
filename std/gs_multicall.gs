@@ -133,8 +133,8 @@ let s22 = gmc_o4(s21, 108, 105, 98, 99) in
 gmc_o3(s22, 34, 125, 10);
 /// Multicall binary dispatcher: gmc is sym query. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_sym_query(p:int) -> int =
-(gmc_ub(p, 0) == 113 && gmc_ub(p, 1) == 117 && gmc_ub(p, 2) == 101 &&
-gmc_ub(p, 3) == 114 && gmc_ub(p, 4) == 121 && gmc_ub(p, 5) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == 113 && bslice_ub(p, 1) == 117 && bslice_ub(p, 2) == 101 &&
+bslice_ub(p, 3) == 114 && bslice_ub(p, 4) == 121 && bslice_ub(p, 5) == 0) ? 1 : 0;
 /// Multicall binary dispatcher: gmc exec symstore. params: (st:int, sub_ptr:int, a1:int, a2:int, a3:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 /// [gs multicall] gmc exec symstore. Params: (st, sub_ptr, a1, a2, a3). Returns: int (negative/non-zero signals contract error).
@@ -209,15 +209,15 @@ let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
 gmc_set(s1, 28, (fd >= 0 && wr == 41) ? 0 : 1);
 /// Multicall binary dispatcher: gmc is gsd port flag. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_gsd_port_flag(p:int) -> int =
-(gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 103 &&
- gmc_ub(p, 3) == 115 && gmc_ub(p, 4) == 100 && gmc_ub(p, 5) == 45 &&
- gmc_ub(p, 6) == 112 && gmc_ub(p, 7) == 111 && gmc_ub(p, 8) == 114 &&
- gmc_ub(p, 9) == 116 && gmc_ub(p, 10) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 103 &&
+ bslice_ub(p, 3) == 115 && bslice_ub(p, 4) == 100 && bslice_ub(p, 5) == 45 &&
+ bslice_ub(p, 6) == 112 && bslice_ub(p, 7) == 111 && bslice_ub(p, 8) == 114 &&
+ bslice_ub(p, 9) == 116 && bslice_ub(p, 10) == 0) ? 1 : 0;
 /// Multicall binary dispatcher: gmc parse port step. params: (acc:int, i:int, p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_parse_port_step(acc:int, i:int, p:int) -> int =
 let stop = acc >> 32 in
 stop == 1 ? acc :
-let b = gmc_ub(p, i) in
+let b = bslice_ub(p, i) in
 (b < 48 || b > 57) ? ((1 << 32) | (acc & 4294967295)) :
 (((acc & 4294967295) * 10) + (b - 48));
 /// Multicall binary dispatcher: gmc parse port. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -307,11 +307,11 @@ gmc_wr64(p18, 400, 6712421);
 // pure-GS zero-libc native-linux route for gs_multicall
 /// Multicall binary dispatcher: gmc is native linux. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_native_linux(p:int) -> int =
-(gmc_ub(p, 0) == 110 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 116 &&
- gmc_ub(p, 3) == 105 && gmc_ub(p, 4) == 118 && gmc_ub(p, 5) == 101 &&
- gmc_ub(p, 6) == 45 && gmc_ub(p, 7) == 108 && gmc_ub(p, 8) == 105 &&
- gmc_ub(p, 9) == 110 && gmc_ub(p, 10) == 117 && gmc_ub(p, 11) == 120 &&
- gmc_ub(p, 12) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == 110 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 116 &&
+ bslice_ub(p, 3) == 105 && bslice_ub(p, 4) == 118 && bslice_ub(p, 5) == 101 &&
+ bslice_ub(p, 6) == 45 && bslice_ub(p, 7) == 108 && bslice_ub(p, 8) == 105 &&
+ bslice_ub(p, 9) == 110 && bslice_ub(p, 10) == 117 && bslice_ub(p, 11) == 120 &&
+ bslice_ub(p, 12) == 0) ? 1 : 0;
 
 /// Multicall binary dispatcher: gmc emit nl usage. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_nl_usage(st:int) -> int =
@@ -429,7 +429,7 @@ let cur = pos & 1099511627775 in
 let src = gmc_rd64(ctx, 0) in
 let slen = gmc_rd64(ctx, 8) in
 (stop == 1 || cur >= slen) ? pos :
-let c = gmc_ub(src, cur) in
+let c = bslice_ub(src, cur) in
 gmc_nl_is_idch(c) == 1 ? (cur + 1) : ((1 << 40) | cur);
 
 /// Multicall binary dispatcher: gmc nl ws step. params: (pos:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -439,7 +439,7 @@ let cur = pos & 1099511627775 in
 let src = gmc_rd64(ctx, 0) in
 let slen = gmc_rd64(ctx, 8) in
 (stop == 1 || cur >= slen) ? pos :
-let c = gmc_ub(src, cur) in
+let c = bslice_ub(src, cur) in
 (c == 32 || c == 9) ? (cur + 1) : ((1 << 40) | cur);
 
 /// Multicall binary dispatcher: gmc nl eq target step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -451,8 +451,8 @@ let ids = gmc_rd64(ctx, 16) in
 let idl = gmc_rd64(ctx, 24) in
 let tgt = gmc_rd64(ctx, 32) in
 stop == 1 ? acc :
-i == idl ? (gmc_ub(tgt, i) == 0 ? 257 : 256) :
-(gmc_ub(src, ids + i) == gmc_ub(tgt, i) && gmc_ub(tgt, i) != 0) ? ok : 256;
+i == idl ? (bslice_ub(tgt, i) == 0 ? 257 : 256) :
+(bslice_ub(src, ids + i) == bslice_ub(tgt, i) && bslice_ub(tgt, i) != 0) ? ok : 256;
 
 /// Multicall binary dispatcher: gmc nl count arity step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_count_arity_step(acc:int, i:int, ctx:int) -> int =
@@ -463,7 +463,7 @@ let non_ws = acc & 1 in
 let src = gmc_rd64(ctx, 0) in
 let slen = gmc_rd64(ctx, 8) in
 (stop == 1 || cur >= slen) ? acc :
-let c = gmc_ub(src, cur) in
+let c = bslice_ub(src, cur) in
 c == 41 ? ((1 << 40) | (cur << 16) | (commas << 8) | non_ws) :
 c == 44 ? (((cur + 1) << 16) | ((commas + 1) << 8) | 1) :
 (c == 32 || c == 9 || c == 10 || c == 13) ? (((cur + 1) << 16) | (commas << 8) | non_ws) :
@@ -476,7 +476,7 @@ let cur = pos & 1099511627775 in
 let src = gmc_rd64(ctx, 0) in
 let slen = gmc_rd64(ctx, 8) in
 (stop == 1 || cur >= slen) ? pos :
-gmc_ub(src, cur) == 10 ? ((1 << 40) | (cur + 1)) : (cur + 1);
+bslice_ub(src, cur) == 10 ? ((1 << 40) | (cur + 1)) : (cur + 1);
 
 /// Multicall binary dispatcher: gmc nl scan line step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_scan_line_step(acc:int, i:int, ctx:int) -> int =
@@ -488,14 +488,14 @@ let slen = gmc_rd64(ctx, 8) in
 (found == 1 || cur >= slen) ? acc :
 let c0 = gmc_wr64(ctx, 40, cur) in
 let p0 = iterate(gmc_nl_ws_step, 128, cur, c0) & 1099511627775 in
-let is_fn = (p0 + 3 <= slen && gmc_ub(src, p0) == 102 && gmc_ub(src, p0 + 1) == 110 && (gmc_ub(src, p0 + 2) == 32 || gmc_ub(src, p0 + 2) == 9)) ? 1 : 0 in
+let is_fn = (p0 + 3 <= slen && bslice_ub(src, p0) == 102 && bslice_ub(src, p0 + 1) == 110 && (bslice_ub(src, p0 + 2) == 32 || bslice_ub(src, p0 + 2) == 9)) ? 1 : 0 in
 let next_cur = iterate(gmc_nl_to_eol_step, 1024, p0, c0) & 1099511627775 in
 is_fn == 0 ? ((ord << 40) | next_cur) :
 let p1 = iterate(gmc_nl_ws_step, 64, p0 + 2, c0) & 1099511627775 in
 let p2 = iterate(gmc_nl_id_end_step, 128, p1, c0) & 1099511627775 in
 let idl = p2 - p1 in
 let p3 = iterate(gmc_nl_ws_step, 64, p2, c0) & 1099511627775 in
-(idl <= 0 || p3 >= slen || gmc_ub(src, p3) != 40) ? ((ord << 40) | next_cur) :
+(idl <= 0 || p3 >= slen || bslice_ub(src, p3) != 40) ? ((ord << 40) | next_cur) :
 let c1 = gmc_wr64(c0, 16, p1) in
 let c2 = gmc_wr64(c1, 24, idl) in
 let eq = iterate(gmc_nl_eq_target_step, 128, 1, c2) & 1 in
@@ -586,7 +586,7 @@ let l4 = gmc_wr64(l3, 262120, code_len) in
 let l5 = gmc_wr64(l4, 262128, 0) in
 let l6 = gmc_wr64(l5, 262136, 0) in
 let elf_len = gmc_nl_run_pipe(l6 + 256, l6 + 262088, 56 + (cw * 4), l6 + 393216, 65536, st, ctx) in
-(elf_len < 64 || gmc_ub(l6, 393216) != 127 || gmc_ub(l6, 393217) != 69 || gmc_ub(l6, 393218) != 76 || gmc_ub(l6, 393219) != 70) ? (let e = gmc_emit_nl_err(st, 14) in gmc_finish(e, 2, 2)) :
+(elf_len < 64 || bslice_ub(l6, 393216) != 127 || bslice_ub(l6, 393217) != 69 || bslice_ub(l6, 393218) != 76 || bslice_ub(l6, 393219) != 70) ? (let e = gmc_emit_nl_err(st, 14) in gmc_finish(e, 2, 2)) :
 let ofd = gmc_fx_openat(0 - 100, out_path, 131649, 493) in
 ofd < 0 ? (let e = gmc_emit_nl_err(st, 15) in gmc_finish(e, 2, 2)) :
 let ow = gmc_nl_write_all(ofd, l6 + 393216, elf_len, ctx) in
@@ -620,19 +620,19 @@ gmc_fx_exit(rc < 0 ? 127 : 0);
 // pure-GS zero-libc cas-run route for gs_multicall: cas-run <src> <cas> [expected_rc]
 /// Multicall binary dispatcher: gmc is cas run. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_cas_run(p:int) -> int =
-(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 115 &&
- gmc_ub(p, 3) == 45 && gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 117 &&
- gmc_ub(p, 6) == 110 && gmc_ub(p, 7) == 0) ? 1 : 0;
+(bslice_ub(p, 0) == 99 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 115 &&
+ bslice_ub(p, 3) == 45 && bslice_ub(p, 4) == 114 && bslice_ub(p, 5) == 117 &&
+ bslice_ub(p, 6) == 110 && bslice_ub(p, 7) == 0) ? 1 : 0;
 
 /// Multicall binary dispatcher: gmc cr parse u. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_parse_u(p:int) -> int =
-let b0 = gmc_ub(p, 0) in
+let b0 = bslice_ub(p, 0) in
 (b0 < 48 || b0 > 57) ? 0 :
 let a0 = b0 - 48 in
-let b1 = gmc_ub(p, 1) in
+let b1 = bslice_ub(p, 1) in
 (b1 < 48 || b1 > 57) ? a0 :
 let a1 = a0 * 10 + (b1 - 48) in
-let b2 = gmc_ub(p, 2) in
+let b2 = bslice_ub(p, 2) in
 (b2 < 48 || b2 > 57) ? a1 : a1 * 10 + (b2 - 48);
 
 /// Multicall binary dispatcher: gmc cr mtime ns. params: (st:int, path_ptr:int, sb_off:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -744,15 +744,15 @@ fn gmc_cr_chmod(p:int, mode:int) -> int = sys_chmod(p, mode);
 
 /// [gs multicall] Compare NUL-terminated C string against up to 8 literal bytes. Params: (a, b0..b7, len). Returns: int (1 if exact match, 0 otherwise).
 fn gmc_cr_eq_str(a:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int, len:int) -> int =
-(len >= 1 && gmc_ub(a, 0) != b0) ? 0 :
-(len >= 2 && gmc_ub(a, 1) != b1) ? 0 :
-(len >= 3 && gmc_ub(a, 2) != b2) ? 0 :
-(len >= 4 && gmc_ub(a, 3) != b3) ? 0 :
-(len >= 5 && gmc_ub(a, 4) != b4) ? 0 :
-(len >= 6 && gmc_ub(a, 5) != b5) ? 0 :
-(len >= 7 && gmc_ub(a, 6) != b6) ? 0 :
-(len >= 8 && gmc_ub(a, 7) != b7) ? 0 :
-(gmc_ub(a, len) == 0 ? 1 : 0);
+(len >= 1 && bslice_ub(a, 0) != b0) ? 0 :
+(len >= 2 && bslice_ub(a, 1) != b1) ? 0 :
+(len >= 3 && bslice_ub(a, 2) != b2) ? 0 :
+(len >= 4 && bslice_ub(a, 3) != b3) ? 0 :
+(len >= 5 && bslice_ub(a, 4) != b4) ? 0 :
+(len >= 6 && bslice_ub(a, 5) != b5) ? 0 :
+(len >= 7 && bslice_ub(a, 6) != b6) ? 0 :
+(len >= 8 && bslice_ub(a, 7) != b7) ? 0 :
+(bslice_ub(a, len) == 0 ? 1 : 0);
 
 /// [gs multicall] Check whether argv token equals "--atomic". Params: (p). Returns: int (1 if "--atomic", 0 otherwise).
 fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 97, 116, 111, 109, 105, 99, 8);
@@ -772,7 +772,7 @@ let p4 = gmc_wr_b(p3, off + 4, 112) in gmc_wr_b(p4, off + 5, 0);
 fn gmc_cr_slen_step(acc:int, i:int, p:int) -> int =
 let done = acc & 65536 in
 done != 0 ? acc :
-gmc_ub(p, i) == 0 ? (i | 65536) : (i + 1);
+bslice_ub(p, i) == 0 ? (i | 65536) : (i + 1);
 
 /// [gs multicall] Bounded C string length (max 511 bytes). Params: (p). Returns: int (length in bytes; saturates at 511 if unterminated).
 fn gmc_cr_slen(p:int) -> int =
@@ -783,7 +783,7 @@ let r = iterate(gmc_cr_slen_step, 511, 0, p) in
 fn gmc_cr_copy_step(acc:int, i:int, st:int) -> int =
 let src = gmc_get(st, 60) in
 let dst_off = gmc_get(st, 61) in
-let s1 = gmc_wr_b(st, dst_off + i, gmc_ub(src, i)) in
+let s1 = gmc_wr_b(st, dst_off + i, bslice_ub(src, i)) in
 acc + (s1 & 0);
 
 /// [gs multicall] Build derived NUL-terminated path with up to 4-byte suffix. Params: (st, dst_off, src_ptr, c0..c3, sfx_len). Returns: int (updated state pointer).
@@ -801,7 +801,7 @@ gmc_wr_b(p3, dst_off + sl + sfx_len, 0);
 /// [gs multicall] Byte-equality step comparing 4 KiB scratch buffers. Params: (acc, i, st). Returns: int (1 if equal so far, 0 on mismatch).
 fn gmc_cr_buf_eq_step(acc:int, i:int, st:int) -> int =
 acc != 1 ? 0 :
-(gmc_ub(st, 144000 + i) == gmc_ub(st, 148096 + i) ? 1 : 0);
+(bslice_ub(st, 144000 + i) == bslice_ub(st, 148096 + i) ? 1 : 0);
 
 effect(openat, read, close)
 /// [gs multicall] Chunked file-compare loop step (4 KiB blocks). Params: (acc, i, st). Returns: int (1 continue, 2 EOF equal, 0 mismatch/read error).
@@ -835,7 +835,7 @@ fn gmc_cr_match_at_step(acc:int, j:int, st:int) -> int =
 acc != 1 ? 0 :
 let pos = gmc_get(st, 64) in
 let needle = gmc_get(st, 65) in
-(gmc_ub(st, 152192 + pos + j) == gmc_ub(needle, j) ? 1 : 0);
+(bslice_ub(st, 152192 + pos + j) == bslice_ub(needle, j) ? 1 : 0);
 
 /// [gs multicall] Outer substring-scan step over captured stdout buffer. Params: (acc, i, st). Returns: int (1 if needle found, 0 otherwise).
 fn gmc_cr_find_step(acc:int, i:int, st:int) -> int =
@@ -894,7 +894,7 @@ gmc_cr_is_cmp(a) == 1 ? (let s = gmc_set(st, 56, 1) in acc + (s & 0)) :
    let s1 = gmc_set(st, 68 + dn, cli_argv_ptr(4 + i + 1)) in
    let s2 = gmc_set(s1, 72, dn + 1) in
    let s3 = gmc_set(s2, 59, 1) in acc + (s3 & 0)) :
-(gmc_ub(a, 0) >= 48 && gmc_ub(a, 0) <= 57) ? (let s = gmc_set(st, 58, gmc_cr_parse_u(a)) in acc + (s & 0)) :
+(bslice_ub(a, 0) >= 48 && bslice_ub(a, 0) <= 57) ? (let s = gmc_set(st, 58, gmc_cr_parse_u(a)) in acc + (s & 0)) :
 acc;
 
 /// [gs multicall] Scan all optional cas-run CLI flags starting at idx into state slots 55..58. Params: (st, argc, idx). Returns: int (state pointer).
@@ -951,7 +951,7 @@ slot == 90 ? (let s1 = gmc_emit_help(st) in gmc_finish(s1, 1, 0)) :
 slot == 91 ? (let s1 = gmc_emit_version(st) in gmc_finish(s1, 1, 0)) :
 slot == 9 ? (let s_fd = (argc >= 4 && gmc_is_gsd_port_flag(cli_argv_ptr(2)) == 1) ? gmc_gsd_connect_loopback(st, gmc_parse_port(cli_argv_ptr(3))) : (0 - 1) in let s_m = gmc_set(st, 50, s_fd >= 0 ? (s_fd + 1) : 0) in gmc_run_mcp(s_m)) :
 (slot == 1 && argc >= 4) ? (let s1 = gmc_new_write_file(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
-(slot == 1 && argc == 3 && gmc_ub(cli_argv_ptr(2), 0) == 45 && gmc_ub(cli_argv_ptr(2), 1) == 104) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 1, 0)) :
+(slot == 1 && argc == 3 && bslice_ub(cli_argv_ptr(2), 0) == 45 && bslice_ub(cli_argv_ptr(2), 1) == 104) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 1, 0)) :
 (slot == 1 && argc < 4) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 2, 2)) :
 (slot == 2 && argc >= 4) ? (let s1 = gmc_put_flag_build(st, 140128) in gmc_exec_driver_fwd(s1, s1 + 140128, argc)) :
 (slot == 3 && argc >= 3) ? gmc_exec_direct(st, cli_argv_ptr(2), argc >= 4 ? cli_argv_ptr(3) : 0) :
