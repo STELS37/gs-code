@@ -1,12 +1,16 @@
 // tools/gs-symbol-store/gs_symstore_cas_common.gs
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
 
+/// Rotates a 32-bit unsigned integer x right by n bits.
 fn ror32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
+/// Returns 1 if byte c is a lowercase ASCII hex digit, else 0.
 fn is_hex_ch(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+/// Returns the SHA-256 round constant for round index i.
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
+/// Loads four big-endian SHA-256 schedule words from buffer b.
 fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
   let base = blk_off + (g << 4) in
   let q0 = buf_u64(b, base) in
@@ -18,6 +22,7 @@ fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
   let wo = 512 + (g << 5) in
   let z = buf_set_u64(b, wo, w0) + buf_set_u64(b, wo + 8, w1) + buf_set_u64(b, wo + 16, w2) + buf_set_u64(b, wo + 24, w3) in
   b + (z & 0);
+/// Expands four SHA-256 message schedule words in buffer b.
 fn sha_ext_w4(b:int, g:int) -> int =
   let i = 16 + (g << 2) in
   let wo = 512 + (i << 3) in
@@ -39,23 +44,29 @@ fn sha_ext_w4(b:int, g:int) -> int =
   let r3 = (w15_2 + s0_3 + buf_u64(b, wo - 32) + s1_3) & 4294967295 in
   let z = buf_set_u64(b, wo, r0) + buf_set_u64(b, wo + 8, r1) + buf_set_u64(b, wo + 16, r2) + buf_set_u64(b, wo + 24, r3) in
   b + (z & 0);
+/// Converts a 4-bit nibble v (0..15) to its lowercase ASCII hex byte.
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
+/// Appends len bytes from src offset into dst buffer up to cap.
 fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   let n = pos + len > cap ? (cap - pos) : len in
   n <= 0 ? pos :
   (let b1 = bslice_move_n(b, dst + pos, b, src, n) in
    let z = buf_set_byte(b1, dst + pos + n, 0) in
    pos + n);
+/// Appends a NUL-terminated string from src into dst buffer up to cap.
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let len = bslice_cstr_len(b + src, 512) in
   buf_app_bytes(b, dst, pos, src, len, cap);
+/// Appends a single byte ch to dst buffer if within cap.
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos :
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
    pos + 1);
+/// Creates directory at path_off and succeeds if it already exists.
 fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
+/// Joins four NUL-terminated path segments into dst buffer.
 fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
   let z0 = buf_set_byte(b, dst, 0) in
   let p0 = (a != 0 && buf_byte(b, a) != 0) ? buf_app_cstr(b, dst, 0, a, 510) : 0 in
@@ -66,11 +77,14 @@ fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
   let p3 = (d != 0 && buf_byte(b, d) != 0) ?
     (let pt = buf_app_u8(b, dst, p2, 47, 510) in buf_app_cstr(b, dst, pt, d, 510)) : p2 in
   p3 >= 0 ? b : b;
+/// Opens directory at dir_off read-only and calls fsync on it.
 fn fsync_dir(b:int, dir_off:int) -> int =
   let fd = sys_openat(-100, b + dir_off, 720896, 0) in
   let z = fd >= 0 ? (let r1 = sys_fsync(fd) in let r2 = sys_close(fd) in r1 + r2) : 0 in
   b + (z & 0);
+/// Opens path_off read-only with O_NOFOLLOW relative to AT_FDCWD.
 fn openat_ro_nf(b:int, path_off:int) -> int = sys_openat(-100, b + path_off, 655360, 0);
+/// Ensures the CAS store directory hierarchy exists under store.
 fn ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :
   (let b1 = build_path4(b, 9600, store, 16398, 0, 0) in
@@ -81,6 +95,7 @@ fn ensure_store_dirs(b:int, store:int) -> int =
      mkdir_ok(b3, 9600) != 0 ? -1 :
      (let b4 = build_path4(b3, 9600, store, 16418, 0, 0) in
       mkdir_ok(b4, 9600)))));
+/// Formats a CAS object filename from sha_off and suffix suf_off.
 fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
   let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
   let p = buf_app_cstr(b1, dst, 64, suf_off, 120) in
@@ -88,6 +103,7 @@ fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
 
 // 64-bit SWAR find_tab_or_nl (shared by gs_symstore_cas.gs and gs_symstore_dag.gs)
 // Scalar slots: 2048=base, 2056=end, 2064=stop, 2072=res
+/// Tests an 8-byte word at off for tab or newline bytes.
 effect(mmap) fn find_tn_match8(b:int, off:int) -> int =
   let c0 = buf_byte(b, off) in (c0 == 9 || c0 == 10) ? 0 :
   (let c1 = buf_byte(b, off + 1) in (c1 == 9 || c1 == 10) ? 1 :
@@ -97,6 +113,7 @@ effect(mmap) fn find_tn_match8(b:int, off:int) -> int =
   (let c5 = buf_byte(b, off + 5) in (c5 == 9 || c5 == 10) ? 5 :
   (let c6 = buf_byte(b, off + 6) in (c6 == 9 || c6 == 10) ? 6 : 7))))));
 
+/// Advances the 8-byte SWAR scan for tab or newline bytes.
 effect(mmap) fn find_tn_wstep(b:int, _i:int) -> int =
   let stop = buf_u64(b, 2064) in
   stop != 0 ? b :
@@ -118,6 +135,7 @@ effect(mmap) fn find_tn_wstep(b:int, _i:int) -> int =
          ((buf_set_u64(b, 2064, 1) & 0) + b) :
          ((buf_set_u64(b, 2072, cur + 1) & 0) + b))));
 
+/// Finds the first tab or newline byte in [pos, end) relative to base.
 effect(mmap) fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
   pos >= end ? end :
   (let steps = ((end - pos) / 8) + 8 in
@@ -130,6 +148,7 @@ effect(mmap) fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
    buf_u64(b1, 2072));
 
 // Find byte ch in b[base + pos .. base + end)
+/// Tests an 8-byte word at addr for target byte ch.
 effect(mmap) fn find_ch_match8(b:int, addr:int, ch:int) -> int =
   buf_byte(b, addr) == ch ? 0 :
   (buf_byte(b, addr + 1) == ch ? 1 :
@@ -139,6 +158,7 @@ effect(mmap) fn find_ch_match8(b:int, addr:int, ch:int) -> int =
   (buf_byte(b, addr + 5) == ch ? 5 :
   (buf_byte(b, addr + 6) == ch ? 6 : 7))))));
 
+/// Advances the 8-byte SWAR scan for target byte ch.
 effect(mmap) fn find_ch_wstep(b:int, _i:int) -> int =
   let stop = buf_u64(b, 2064) in
   stop != 0 ? b :
@@ -158,6 +178,7 @@ effect(mmap) fn find_ch_wstep(b:int, _i:int) -> int =
          ((buf_set_u64(b, 2064, 1) & 0) + b) :
          ((buf_set_u64(b, 2072, cur + 1) & 0) + b))));
 
+/// Scans [pos, end) in 8-byte chunks for target byte ch.
 effect(mmap) fn find_ch_range(b:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let n = end - pos in
@@ -171,6 +192,7 @@ effect(mmap) fn find_ch_range(b:int, base:int, pos:int, end:int, ch:int) -> int 
    let r = buf_u64(b1, 2072) in
    r >= end ? end : r);
 
+/// Finds the first occurrence of byte ch in [pos, end) relative to base.
 effect(mmap) fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let lim = pos + 256 < end ? pos + 256 : end in
@@ -179,6 +201,7 @@ effect(mmap) fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
 
 
 // Shared tiered 64-bit SWAR newline/equals/whitespace scanners (Wave 22)
+/// Finds the first newline byte in [pos, end) relative to base.
 effect(mmap) fn find_nl(b:int, base:int, pos:int, end:int) -> int =
   let e1 = (pos + 64) < end ? (pos + 64) : end in
   let r1 = find_ch(b, base, pos, e1, 10) in
@@ -191,8 +214,10 @@ effect(mmap) fn find_nl(b:int, base:int, pos:int, end:int) -> int =
     (r3 < e3 || e3 >= end) ? r3 :
     find_ch(b, base, e3, end, 10)));
 
+/// Finds the first '=' byte in [pos, end) relative to base.
 effect(mmap) fn find_eq(b:int, base:int, pos:int, end:int) -> int = find_ch(b, base, pos, end, 61);
 
+/// Advances the 8-byte SWAR scan for ASCII whitespace bytes.
 effect(mmap) fn find_ws_wstep(b:int, _i:int) -> int =
   buf_u64(b, 2064) != 0 ? b :
   (let cur = buf_u64(b, 2072) in
@@ -214,6 +239,7 @@ effect(mmap) fn find_ws_wstep(b:int, _i:int) -> int =
          ((buf_set_u64(b, 2072, cur + 8) & 0) + b)) :
       ((buf_set_u64(b, 2064, 1) & 0) + b)));
 
+/// Scans trailing bytes individually for ASCII whitespace.
 effect(mmap) fn find_ws_tail(b:int, _i:int) -> int =
   buf_u64(b, 2064) != 0 ? b :
   (let cur = buf_u64(b, 2072) in
@@ -224,6 +250,7 @@ effect(mmap) fn find_ws_tail(b:int, _i:int) -> int =
       ((buf_set_u64(b, 2064, 1) & 0) + b) :
       ((buf_set_u64(b, 2072, cur + 1) & 0) + b)));
 
+/// Finds the first ASCII whitespace byte in [pos, end) relative to base.
 effect(mmap) fn find_ws(b:int, base:int, pos:int, end:int) -> int =
   pos >= end ? end :
   (let steps = ((end - pos) >> 3) + 2 in
@@ -240,6 +267,7 @@ effect(mmap) fn find_ws(b:int, base:int, pos:int, end:int) -> int =
 
 // Parameterized scratch-offset 64-bit SWAR scanners (Wave 24)
 // Layout at scr_off: +0=base, +8=end, +16=stop, +24=res, +32=ch (avoids 2048..2080 collisions)
+/// Advances the 8-byte scratch-backed scan for target byte ch.
 effect(mmap) fn find_ch_scr_wstep(b:int, _i:int, scr:int) -> int =
   buf_u64(b, scr + 16) != 0 ? b :
   (let cur = buf_u64(b, scr + 24) in
@@ -258,6 +286,7 @@ effect(mmap) fn find_ch_scr_wstep(b:int, _i:int, scr:int) -> int =
          ((buf_set_u64(b, scr + 16, 1) & 0) + b) :
          ((buf_set_u64(b, scr + 24, cur + 1) & 0) + b))));
 
+/// Scans [pos, end) using scratch buffer scr for target byte ch.
 effect(mmap) fn find_ch_scr_range(b:int, scr:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let steps = ((end - pos) >> 3) + 8 in
@@ -270,13 +299,16 @@ effect(mmap) fn find_ch_scr_range(b:int, scr:int, base:int, pos:int, end:int, ch
    let r = buf_u64(b1, scr + 24) in
    r >= end ? end : r);
 
+/// Finds the first occurrence of byte ch using scratch buffer scr.
 effect(mmap) fn find_ch_scr(b:int, scr:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
   (let lim = pos + 256 < end ? pos + 256 : end in
    let r0 = find_ch_scr_range(b, scr, base, pos, lim, ch) in
    (r0 < lim || lim == end) ? r0 : find_ch_scr_range(b, scr, base, lim, end, ch));
 
+/// Finds the first newline byte using scratch buffer scr.
 effect(mmap) fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 10);
 
+/// Finds the first '=' byte using scratch buffer scr.
 effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 61);
 
