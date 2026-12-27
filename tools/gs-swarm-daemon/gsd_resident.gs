@@ -3359,7 +3359,7 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ac
 //   73600064 ev_out (1024 * 12 B = 12288 B)
 //   73612352 slot_fd[1024] (0 = free, else active cfd, 8192 B)
 //   73620544 slot_reqs[1024] (keep-alive requests served on slot, max 256, 8192 B)
-//   73628736 slot_last_ms[1024] (last monotonic ms activity, idle sweep >= 250 ms, 8192 B)
+//   73628736 slot_last_ms[1024] (last monotonic ms activity, idle sweep 250 ms rq==0 / 5000 ms keep-alive rq>0, 8192 B)
 //   73636928 ep_fd, 73609352 ev_count, 73636944 sweep_now_ms, 73636952 target_fd, 73636960 last_sweep_ms
 //   73636968 cur_slot, 73636976 cur_eof
 //   73636992 slot_rx_len[1024] (buffered valid bytes per slot, 0..1024, 8192 B)
@@ -3426,7 +3426,9 @@ effect(mmap, net_tcp, close) fn gsd_ep_sweep_step(acc:int, s:int, mem:int) -> in
   cfd <= 0 ? acc : (
     let now_ms = buf_u64(mem, 73636944) in
     let last_ms = buf_u64(mem + 73628736, s * 8) in
-    (now_ms > last_ms && (now_ms - last_ms) >= 250) ? (
+    let rq = buf_u64(mem + 73620544, s * 8) in
+    let idle_ms = rq > 0 ? 5000 : 250 in
+    (now_ms > last_ms && (now_ms - last_ms) >= idle_ms) ? (
       let ep = buf_u64(mem, 73636928) in
       acc + gsd_ep_close_slot(mem, ep, s)
     ) : acc

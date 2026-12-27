@@ -2,8 +2,8 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37974 (documented=37974, doc_cov=100.0%) | debt_tags=0 | callers=125413 | dangling_refs=0 | unused=0
+  gs_files=695 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=37986 (documented=37986, doc_cov=100.0%) | debt_tags=0 | callers=125219 | dangling_refs=0 | unused=0
   roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=10 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
@@ -20,4 +20,12 @@ GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check
 GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status
 GS-AST-EDIT-P4	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+GS-CHAOS-1000	OPEN	tools/gsd/gsd_chaos_1000.gs	gsd-chaos-accept-cli-selftest
+GS-ABI-6ARG-LIFT	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	bootstrap-abi-6arg-guard
+GS-NATIVE-I64-DIVMOD	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-atlas check
+GS-CLI-500KB-2MS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
+GS-GOAL2-BARRIER-EPOCH	OPEN	std/stdlib_barrier_epoch_core.gs	gs-atlas check
+GS-GOAL5-PROOFS-11K	OPEN	std/proof_receipt.gs	gs-proof-receipt-selftest
+GS-P0-ATLAS-DAEMON-TRUTH	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
+GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
 Ext: gs-atlas sync

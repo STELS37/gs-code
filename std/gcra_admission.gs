@@ -82,6 +82,3 @@ fn gcra_selftest() -> int =
    gcra_bucket_admit(1, 0, 10, 2, 100, 100, 1) == -1 &&
    gcra_bucket_admit(1, 0, 10, 2, 100, 101, 1) == 1 &&
    gcra_bucket_admit(1, 5, 10, 2, 105, 100, 1) == -2) ? 0 : 1;
-
-/// [gcra admission] main. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn main() -> int = gcra_selftest();

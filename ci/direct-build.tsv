@@ -22,7 +22,7 @@
 .gs-cache/cas/ex_slteshka_parity_guard.elf	default	0	@GS_SEED@	--det-compile	examples/pure-gs/ex_slteshka_parity_guard.gs	.gs-cache/cas/ex_slteshka_parity_guard.elf	--regions	0	--scalars	0
 .gs-cache/cas/frame_abi_domain_gate.elf	default	0	@GS_SEED@	--det-compile	integration/frame-abi-domain-gate/frame_abi_domain_gate.gs	.gs-cache/cas/frame_abi_domain_gate.elf	--ordinal	-1	--regions	0	--scalars	0	--scalar-result
 .gs-cache/cas/frame_abi_eof_strict_contract.elf	default	0	@GS_SEED@	--det-compile	tests/std/frame_abi_eof_strict_contract.gs	.gs-cache/cas/frame_abi_eof_strict_contract.elf
-.gs-cache/cas/gcra_admission.elf	default	0	@GS_SEED@	--det-compile	std/gcra_admission.gs	.gs-cache/cas/gcra_admission.elf	--scalar-result
+.gs-cache/cas/gcra_admission.elf	default	0	@GS_SEED@	--det-compile	tests/std/gcra_admission_selftest.gs	.gs-cache/cas/gcra_admission.elf	--scalar-result
 .gs-cache/cas/greenchat_e2e_contract.elf	default	0	@GS_SEED@	--det-compile	integration/e2e-contracts/greenchat_e2e_contract.gs	.gs-cache/cas/greenchat_e2e_contract.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_arena.elf	default	0	@GS_SEED@	--det-compile	tools/gs-arena/gs_arena.gs	.gs-cache/cas/gs_arena.elf
 .gs-cache/cas/gs_build_on_target.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_build_on_target.gs	.gs-cache/cas/gs_build_on_target.elf	--cli	--regions	0	--scalars	0
