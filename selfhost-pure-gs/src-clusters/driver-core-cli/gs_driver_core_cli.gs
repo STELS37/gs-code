@@ -1744,10 +1744,98 @@ effect(mmap, unlinkat) fn cleanup_gen_dir(m:int, gdir:int) -> int =
   let _j = join_slash(o_p1(m), gdir, an + (lit_atlas_name(an) & 0)) in
   (_r + sys_unlinkat(-100, o_p1(m) + (_j & 0), 0) + sys_unlinkat(-100, gdir, 512)) & 0;
 
+/// Writes literal "{\"mode\":\"fixed-point\",\"status\":\"" (32 bytes) into buffer b.
+effect(mmap) fn fpj_lit_hdr1(b:int) -> int = 32 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8083227293174556194) + wr_u64_le(b, 16, 8296241990063778159) + wr_u64_le(b, 24, 2466321625225912692)) & 0);
+
+/// Writes literal "\",\"stages_ok\":" (14 bytes) into buffer b.
+effect(mmap) fn fpj_lit_hdr2(b:int) -> int = 14 + ((wr_u64_le(b, 0, 7306916073207639074) + buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 95) + buf_set_byte(b, 10, 111) + buf_set_byte(b, 11, 107) + buf_set_byte(b, 12, 34) + buf_set_byte(b, 13, 58)) & 0);
+
+/// Writes literal ",\"stages_expected\":5,\"zero_libc\":" (33 bytes) into buffer b.
+effect(mmap) fn fpj_lit_hdr3(b:int) -> int = 33 + ((wr_u64_le(b, 0, 8315165955272679980) + wr_u64_le(b, 8, 7310577382458942815) + wr_u64_le(b, 16, 7312194518256329316) + wr_u64_le(b, 24, 2477932424913186674) + buf_set_byte(b, 32, 58)) & 0);
+
+/// Writes literal ",\"error\":\"E_BOOTSTRAP_FAIL\"" (27 bytes) into buffer b.
+effect(mmap) fn fpj_lit_hdr_err(b:int) -> int = 27 + ((wr_u64_le(b, 0, 2482168881970749996) + wr_u64_le(b, 8, 6075161568830890554) + wr_u64_le(b, 16, 4703551659132998739) + buf_set_byte(b, 24, 73) + buf_set_byte(b, 25, 76) + buf_set_byte(b, 26, 34)) & 0);
+
+/// Writes literal ",\"stages\":[" (11 bytes) into buffer b.
+effect(mmap) fn fpj_lit_hdr4(b:int) -> int = 11 + ((wr_u64_le(b, 0, 8315165955272679980) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58) + buf_set_byte(b, 10, 91)) & 0);
+
+/// Writes literal "{\"name\":\"" (9 bytes) into buffer b.
+effect(mmap) fn fpj_lit_s1(b:int) -> int = 9 + ((wr_u64_le(b, 0, 4189022123868430971) + buf_set_byte(b, 8, 34)) & 0);
+
+/// Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
+effect(mmap) fn fpj_lit_s2(b:int) -> int = 10 + ((wr_u64_le(b, 0, 8315180351695760418) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58)) & 0);
+
+/// Writes literal ",\"sha256\":\"" (11 bytes) into buffer b.
+effect(mmap) fn fpj_lit_s3(b:int) -> int = 11 + ((wr_u64_le(b, 0, 3906083645759365676) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58) + buf_set_byte(b, 10, 34)) & 0);
+
+/// Writes literal "\",\"match\":" (10 bytes) into buffer b.
+effect(mmap) fn fpj_lit_s4(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7521983764430466082) + buf_set_byte(b, 8, 34) + buf_set_byte(b, 9, 58)) & 0);
+
+/// Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
+effect(mmap) fn fpj_lit_s5(b:int) -> int = 13 + ((wr_u64_le(b, 0, 7809082816003187244) + buf_set_byte(b, 8, 105) + buf_set_byte(b, 9, 98) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 34) + buf_set_byte(b, 12, 58)) & 0);
+
+/// Appends JSON boolean literal 'true' or 'false' at b+pos without forward refs.
+effect(mmap) fn fpj_sbuf_bool(b:int, pos:int, v:int) -> int =
+  v == 1 ?
+    (pos + 4 + ((buf_set_byte(b, pos, 116) + buf_set_byte(b, pos + 1, 114) + buf_set_byte(b, pos + 2, 117) + buf_set_byte(b, pos + 3, 101)) & 0)) :
+    (pos + 5 + ((buf_set_byte(b, pos, 102) + buf_set_byte(b, pos + 1, 97) + buf_set_byte(b, pos + 2, 108) + buf_set_byte(b, pos + 3, 115) + buf_set_byte(b, pos + 4, 101)) & 0));
+
+/// Iterate step verifying one bootstrap stage and appending JSON entry into o_out+1024.
+effect(mmap, openat, read, close, fstat) fn verify_boot_json_step(st:int, idx:int, m:int, gen1:int, gen2:int) -> int =
+  let ok_cnt = st & 255 in
+  let z_cnt = (st >> 8) & 255 in
+  let pos = st >> 16 in
+  let bn = gdcc18_o_tmp(m) in
+  let _bn = load_stage_bin_name(bn, idx) in
+  let _j1 = join_slash(o_g1p(m), gen1, bn + (_bn & 0)) in
+  let _j2 = join_slash(o_g2p(m), gen2, bn + (_bn & 0)) in
+  let sz1 = read_file_and_hash(m, o_g1p(m) + (_j1 & 0)) in
+  let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
+  let sz2 = read_file_and_hash(m, o_g2p(m) + (_j2 & 0)) in
+  let _c2 = sz2 > 0 ? gdcc18_mem_copy(o_h2(m), o_s256(m) + 240, 64) : 0 in
+  let z2 = sz2 > 0 ? verify_elf64_zero_libc(gdcc18_o_fbuf(m), sz2) : 0 in
+  let eq = (sz1 > 0 && sz1 == sz2 && z2 == 1 && mem_eq_n(o_h1(m), o_h2(m), 64) == 1) ? 1 : 0 in
+  let jb = gdcc18_o_out(m) + 1024 in
+  let p0 = idx > 0 ? gdcc18_sbuf_byte(jb, pos, 44) : pos in
+  let p1 = p0 + fpj_lit_s1(jb + p0) in
+  let p2 = cstr_cat_into(jb, p1, bn, 128) in
+  let p3 = p2 + fpj_lit_s2(jb + p2) in
+  let p4 = gdcc18_sbuf_u64(jb, p3, sz2 > 0 ? sz2 : 0, o_p1(m)) in
+  let p5 = p4 + fpj_lit_s3(jb + p4) in
+  let p6 = sz2 > 0 ? gdcc18_sbuf_raw(jb, p5, o_h2(m), 64) : p5 in
+  let p7 = p6 + fpj_lit_s4(jb + p6) in
+  let p8 = fpj_sbuf_bool(jb, p7, eq) in
+  let p9 = p8 + fpj_lit_s5(jb + p8) in
+  let p10 = fpj_sbuf_bool(jb, p9, z2) in
+  let p11 = gdcc18_sbuf_byte(jb, p10, 125) in
+  let _dep = (_c1 + _c2) & 0 in
+  (ok_cnt + eq) | ((z_cnt + z2) << 8) | ((p11 + _dep) << 16);
+
+/// Emits fixed-point bootstrap summary JSON line to stdout and returns 0 on PASS, 1 on FAIL.
+effect(mmap, write) fn fpj_emit_json(m:int, ok:int, ok_cnt:int, z_all:int, has_err:int, arr_len:int) -> int =
+  let b = gdcc18_o_out(m) in
+  let jb = b + 1024 in
+  let p0 = fpj_lit_hdr1(b) in
+  let p1 = p0 + (ok == 1 ? lit_pass(b + p0) : lit_fail(b + p0)) in
+  let p2 = p1 + fpj_lit_hdr2(b + p1) in
+  let p3 = gdcc18_sbuf_u64(b, p2, ok_cnt, gdcc18_o_tmp(m)) in
+  let p4 = p3 + fpj_lit_hdr3(b + p3) in
+  let p5 = fpj_sbuf_bool(b, p4, z_all) in
+  let p6 = has_err == 1 ? (p5 + fpj_lit_hdr_err(b + p5)) : p5 in
+  let p7 = p6 + fpj_lit_hdr4(b + p6) in
+  let _cp = arr_len > 0 ? gdcc18_mem_copy(b + p7, jb, arr_len) : 0 in
+  let p8 = p7 + arr_len + (_cp & 0) in
+  let p9 = gdcc18_sbuf_byte(b, gdcc18_sbuf_byte(b, gdcc18_sbuf_byte(b, p8, 93), 125), 10) in
+  let _w = gdcc18_write_all(1, b, p9) in
+  (ok == 1 ? 0 : 1) + (_w & 0);
+
 /// CLI subcommand executing fixed-point S1-S5 self-bootstrap.
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group) fn gdcc18_cmd_bootstrap(m:int, argc:int) -> int =
+  let jm = v2_has_json_flag(argc, 2) in
   let sdir = o_sdir(m) in
-  let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (lit_def_stages(sdir) - 1) in
+  let _sd = (argc >= 3 && buf_byte(cli_argv_ptr(2), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) :
+    (argc >= 4 && buf_byte(cli_argv_ptr(3), 0) != 45) ? cstr_cat_into(sdir, 0, cli_argv_ptr(3), 512) :
+    (lit_def_stages(sdir) - 1) in
   let work = o_work(m) in
   let _wp1 = gdcc18_sbuf_u64(work, lit_boot_pfx(work) - 1, sys_getpid(), gdcc18_o_tmp(m)) in
   let _wpz = buf_set_byte(work, _wp1, 0) in
@@ -1759,10 +1847,21 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
   let _jg2 = join_slash(g2, work, gdcc18_o_tmp(m) + (lit_gen2_name(gdcc18_o_tmp(m)) & 0)) in
   let ok1 = build_gen_seq(m, sdir + (_sd & 0), g1 + (_jg1 & 0)) in
   let ok2 = ok1 == 1 ? build_gen_seq(m, g1, g2 + (_jg2 & 0)) : 0 in
-  let okv = ok2 == 1 ? iterate(verify_boot_step, 5, 1, m, g1, g2) :
-    (0 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_boot_fail(gdcc18_o_out(m)) - 1) & 0)) in
-  let _cl = (cleanup_gen_dir(m, g2) + cleanup_gen_dir(m, g1) + sys_unlinkat(-100, work, 512)) & 0 in
-  okv == 1 ? (0 + ((_cl + gdcc18_write_all(1, gdcc18_o_out(m), lit_boot_done(gdcc18_o_out(m)) - 1)) & 0)) : (1 + _cl);
+  jm == 1 ?
+    (ok2 == 1 ?
+      (let st = iterate(verify_boot_json_step, 5, 0, m, g1, g2) in
+       let ok_cnt = st & 255 in
+       let z_cnt = (st >> 8) & 255 in
+       let arr_len = st >> 16 in
+       let ok = (ok_cnt == 5 && z_cnt == 5) ? 1 : 0 in
+       let _cl = (cleanup_gen_dir(m, g2) + cleanup_gen_dir(m, g1) + sys_unlinkat(-100, work, 512)) & 0 in
+       fpj_emit_json(m, ok, ok_cnt, z_cnt == 5 ? 1 : 0, 0, arr_len) + _cl) :
+      (let _cl = (cleanup_gen_dir(m, g2) + cleanup_gen_dir(m, g1) + sys_unlinkat(-100, work, 512)) & 0 in
+       fpj_emit_json(m, 0, 0, 0, 1, 0) + _cl)) :
+  (let okv = ok2 == 1 ? iterate(verify_boot_step, 5, 1, m, g1, g2) :
+     (0 + (gdcc18_write_all(2, gdcc18_o_out(m), lit_boot_fail(gdcc18_o_out(m)) - 1) & 0)) in
+   let _cl = (cleanup_gen_dir(m, g2) + cleanup_gen_dir(m, g1) + sys_unlinkat(-100, work, 512)) & 0 in
+   okv == 1 ? (0 + ((_cl + gdcc18_write_all(1, gdcc18_o_out(m), lit_boot_done(gdcc18_o_out(m)) - 1)) & 0)) : (1 + _cl));
 
 // ---- main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
