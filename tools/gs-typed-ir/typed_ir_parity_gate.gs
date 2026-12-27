@@ -4,9 +4,9 @@ import "std/slice.gs"
 // and game_tick_crc_core.gs (4 vectors) under empty env={} with zero libc.
 /// Reads an unsigned byte from buffer p at offset off.
 /// Reads a 32-bit little-endian integer from buffer p at offset off.
-fn peek32(p:int, off:int) -> int = bslice_ub(p, off) | (bslice_ub(p, off + 1) << 8) | (bslice_ub(p, off + 2) << 16) | (bslice_ub(p, off + 3) << 24);
+fn peek32(p:int, off:int) -> int = buf_u64(p, off) & 4294967295;
 /// Reads a 64-bit little-endian integer from buffer p at offset off.
-fn peek64(p:int, off:int) -> int = (peek32(p, off) & 4294967295) | ((peek32(p, off + 4) & 4294967295) << 32);
+fn peek64(p:int, off:int) -> int = buf_u64(p, off);
 /// Writes a 32-bit little-endian integer v into buffer p at offset off.
 fn poke32(p:int, off:int, v:int) -> int =
   let p1 = bslice_wr_b(p, off, v) in

@@ -33,7 +33,7 @@ effect(mmap) fn gp_get_u64_le(b:int, off:int) -> int =
 effect(mmap) fn gp_put_epoll_ev(ev:int, events:int, fd:int) -> int = (gp_put_u32_le(ev, 0, events) + gp_put_u64_le(ev, 4, fd)) & 0;
 
 /// Extracts the file descriptor from an epoll_event entry in the event array.
-effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = buf_byte(ev, 4) | (buf_byte(ev, 5) << 8) | (buf_byte(ev, 6) << 16) | (buf_byte(ev, 7) << 24);
+effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = buf_u64(ev, 4) & 4294967295;
 
 /// Writes the literal /proc/self/cmdline path into the destination buffer.
 effect(mmap) fn gp_write_cmdline_path(b:int) -> int =

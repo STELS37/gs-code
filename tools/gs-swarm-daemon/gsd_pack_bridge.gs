@@ -572,9 +572,6 @@ effect(mmap, proc, exit_group) fn pb_cmd_gsd_op(b:int) -> int =
 //   23340000..23340511  command string literals
 // =========================================================================
 
-/// Reads a little-endian 32-bit lane word from the Keccak state buffer.
-effect(mmap) fn pb_pk_get32(b:int, o:int) -> int =
-  pb_ub(b, o) | (pb_ub(b, o + 1) << 8) | (pb_ub(b, o + 2) << 16) | (pb_ub(b, o + 3) << 24);
 
 /// Writes a little-endian 32-bit lane word into the Keccak state buffer.
 effect(mmap) fn pb_pk_put32(b:int, o:int, v:int) -> int =

@@ -26,7 +26,7 @@ effect(mmap) fn mh_put16_le(b:int, o:int, v:int) -> int =
 
 
 /// Read or parse get32 le.
-effect(mmap) fn mh_get32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+effect(mmap) fn mh_get32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 /// Write or encode put32 le.
 effect(mmap) fn mh_put32_le(b:int, o:int, v:int) -> int =
