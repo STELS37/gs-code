@@ -316,14 +316,14 @@ fn eff_tok_bit(buf:int, p:int, l:int) -> int =
 /// gs_impact: tok end step (acc, i, st) -> int.
 fn tok_end_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
-  let buf = sget(st, 45) in
-  let pos = sget(st, 46) + i in
-  let n = sget(st, 47) in
+  let buf = sget(st, 50) in
+  let pos = sget(st, 51) + i in
+  let n = sget(st, 52) in
   (pos >= n || is_ident(ub(buf, pos)) == 0) ? (0 - i - 1) : (i + 1);
 
 /// gs_impact: ident len at (st, buf, pos, n) -> int.
 fn ident_len_at(st:int, buf:int, pos:int, n:int) -> int =
-  let s0 = sset(sset(sset(st, 45, buf), 46, pos), 47, n) in
+  let s0 = sset(sset(sset(st, 50, buf), 51, pos), 52, n) in
   let r = iterate(tok_end_step, 40, 0, s0) in
   r < 0 ? (0 - r - 1) : r;
 
