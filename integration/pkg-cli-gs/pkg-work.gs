@@ -915,7 +915,7 @@ fn w30_pkg_work_4_put_e(b:int, off:int, n:int) -> int =
 effect(mmap)
 /// Execute one loop step for zero.
 fn w30_pkg_work_4_step_zero(b:int, i:int) -> int =
-  let z = buf_set_byte(b, rd64(b, 157216) + i, 0) in
+  let z = buf_set_byte(b, buf_u64(b, 157216) + i, 0) in
   z != 999999999 ? b : b;
 
 effect(mmap)
@@ -928,8 +928,8 @@ fn w30_pkg_work_4_zero_mem(b:int, dst:int, n:int) -> int =
 effect(mmap)
 /// Execute one loop step for copy.
 fn w30_pkg_work_4_step_copy(b:int, i:int) -> int =
-  let c = buf_byte(b, rd64(b, 157224) + i) in
-  let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
+  let c = buf_byte(b, buf_u64(b, 157224) + i) in
+  let z = buf_set_byte(b, buf_u64(b, 157216) + i, c) in
   z != 999999999 ? b : b;
 
 effect(mmap)
@@ -943,9 +943,9 @@ fn w30_pkg_work_4_copy_mem(b:int, dst:int, src:int, n:int) -> int =
 effect(mmap)
 /// Execute one loop step for copy cstr.
 fn w30_pkg_work_4_step_copy_cstr(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 157224) + i) in
-    let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 157224) + i) in
+    let z = buf_set_byte(b, buf_u64(b, 157216) + i, c) in
     c == 0 ? (z != 999999999 ? wr64(b, 157264, 1) : b) : (z != 999999999 ? b : b)
   );
 
@@ -963,9 +963,9 @@ fn w30_pkg_work_4_copy_cstr(b:int, dst:int, src:int, cap:int) -> int =
 effect(mmap)
 /// Execute one loop step for load argv.
 fn w30_pkg_work_4_step_load_argv(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let c = cli_argv_byte(rd64(b, 157240), i) in
-    let z = buf_set_byte(b, rd64(b, 157216) + i, c) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let c = cli_argv_byte(buf_u64(b, 157240), i) in
+    let z = buf_set_byte(b, buf_u64(b, 157216) + i, c) in
     c == 0 ? (z != 999999999 ? wr64(b, 157264, 1) : b) : (z != 999999999 ? b : b)
   );
 
@@ -983,8 +983,8 @@ fn w30_pkg_work_4_load_argv(b:int, idx:int, dst:int, cap:int) -> int =
 effect(mmap)
 /// Execute one loop step for st len.
 fn w30_pkg_work_4_step_st_len(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    buf_byte(b, rd64(b, 157224) + i) == 0 ? wr64(b, 157264, 1) : wr64(b, 157256, i + 1)
+  buf_u64(b, 157264) != 0 ? b : (
+    buf_byte(b, buf_u64(b, 157224) + i) == 0 ? wr64(b, 157264, 1) : wr64(b, 157256, i + 1)
   );
 
 effect(mmap)
@@ -994,7 +994,7 @@ fn w30_pkg_work_4_st_len(b:int, off:int) -> int =
   let z1 = wr64(z0, 157264, 0) in
   let z2 = wr64(z1, 157256, 0) in
   let z3 = iterate(w30_pkg_work_4_step_st_len, 1024, z2) in
-  rd64(z3, 157256);
+  buf_u64(z3, 157256);
 
 effect(mmap, write)
 /// Helper function for put cstr.
@@ -1005,9 +1005,9 @@ fn w30_pkg_work_4_put_cstr(b:int, off:int) -> int =
 effect(mmap)
 /// Execute one loop step for st eq.
 fn w30_pkg_work_4_step_st_eq(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let ba = buf_byte(b, rd64(b, 157272) + i) in
-    let bc = buf_byte(b, rd64(b, 157280) + i) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let ba = buf_byte(b, buf_u64(b, 157272) + i) in
+    let bc = buf_byte(b, buf_u64(b, 157280) + i) in
     ba != bc ? wr64(wr64(b, 157256, 0), 157264, 1) : (
       ba == 0 ? wr64(b, 157264, 1) : b
     )
@@ -1021,16 +1021,16 @@ fn w30_pkg_work_4_st_eq(b:int, a:int, c:int) -> int =
   let z2 = wr64(z1, 157264, 0) in
   let z3 = wr64(z2, 157256, 1) in
   let z4 = iterate(w30_pkg_work_4_step_st_eq, 1024, z3) in
-  rd64(z4, 157256);
+  buf_u64(z4, 157256);
 
 // st_starts
 effect(mmap)
 /// Execute one loop step for st starts.
 fn w30_pkg_work_4_step_st_starts(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let bp = buf_byte(b, rd64(b, 157280) + i) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let bp = buf_byte(b, buf_u64(b, 157280) + i) in
     bp == 0 ? wr64(b, 157264, 1) : (
-      buf_byte(b, rd64(b, 157272) + i) != bp ? wr64(wr64(b, 157256, 0), 157264, 1) : b
+      buf_byte(b, buf_u64(b, 157272) + i) != bp ? wr64(wr64(b, 157256, 0), 157264, 1) : b
     )
   );
 
@@ -1042,26 +1042,26 @@ fn w30_pkg_work_4_st_starts(b:int, s:int, pfx:int) -> int =
   let z2 = wr64(z1, 157264, 0) in
   let z3 = wr64(z2, 157256, 1) in
   let z4 = iterate(w30_pkg_work_4_step_st_starts, 1024, z3) in
-  rd64(z4, 157256);
+  buf_u64(z4, 157256);
 
 // find_sub
 effect(mmap)
 /// Execute one loop step for fsub in.
 fn w30_pkg_work_4_step_fsub_in(b:int, j:int) -> int =
-  rd64(b, 157740) == 0 ? b : (
-    let bc = buf_byte(b, rd64(b, 157700) + rd64(b, 157748) + j) in
-    let nc = buf_byte(b, rd64(b, 157716) + j) in
+  buf_u64(b, 157740) == 0 ? b : (
+    let bc = buf_byte(b, buf_u64(b, 157700) + buf_u64(b, 157748) + j) in
+    let nc = buf_byte(b, buf_u64(b, 157716) + j) in
     bc != nc ? wr64(b, 157740, 0) : b
   );
 
 effect(mmap)
 /// Execute one loop step for fsub out.
 fn w30_pkg_work_4_step_fsub_out(b:int, i:int) -> int =
-  rd64(b, 157732) != 0 ? b : (
+  buf_u64(b, 157732) != 0 ? b : (
     let z0 = wr64(b, 157748, i) in
     let z1 = wr64(z0, 157740, 1) in
-    let z2 = iterate(w30_pkg_work_4_step_fsub_in, rd64(b, 157724), z1) in
-    rd64(z2, 157740) == 1 ? wr64(z2, 157732, 1) : z2
+    let z2 = iterate(w30_pkg_work_4_step_fsub_in, buf_u64(b, 157724), z1) in
+    buf_u64(z2, 157740) == 1 ? wr64(z2, 157732, 1) : z2
   );
 
 effect(mmap)
@@ -1075,7 +1075,7 @@ fn w30_pkg_work_4_find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int 
       let z3 = wr64(z2, 157724, nlen) in
       let z4 = wr64(z3, 157732, 0) in
       let z5 = iterate(w30_pkg_work_4_step_fsub_out, hlen - nlen + 1, z4) in
-      rd64(z5, 157732)
+      buf_u64(z5, 157732)
     )
   );
 
@@ -1083,9 +1083,9 @@ fn w30_pkg_work_4_find_sub(b:int, hay:int, hlen:int, need:int, nlen:int) -> int 
 effect(mmap)
 /// Execute one loop step for digits.
 fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
-  let x = rd64(b, 157760) in
+  let x = buf_u64(b, 157760) in
   x <= 0 ? b : (
-    let ln = rd64(b, 157768) in
+    let ln = buf_u64(b, 157768) in
     let z = buf_set_byte(b, 156880 + ln, 48 + (x % 10)) in
     let z1 = wr64(b, 157760, x / 10) in
     let z2 = wr64(z1, 157768, ln + 1) in
@@ -1095,7 +1095,7 @@ fn w30_pkg_work_4_step_digits(b:int, k:int) -> int =
 effect(mmap)
 /// Execute one loop step for rev digits.
 fn w30_pkg_work_4_step_rev_digits(b:int, j:int) -> int =
-  let ln = rd64(b, 157768) in
+  let ln = buf_u64(b, 157768) in
   let c = buf_byte(b, 156880 + (ln - 1 - j)) in
   let z = buf_set_byte(b, 156880 + 32 + j, c) in
   z != 999999999 ? b : b;
@@ -1110,7 +1110,7 @@ fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
     let z0 = wr64(b, 157760, v) in
     let z1 = wr64(z0, 157768, 0) in
     let z2 = iterate(w30_pkg_work_4_step_digits, 24, z1) in
-    let ln = rd64(z2, 157768) in
+    let ln = buf_u64(z2, 157768) in
     let z3 = iterate(w30_pkg_work_4_step_rev_digits, ln, z2) in
     w30_pkg_work_4_put_s(z3, 156880 + 32, ln)
   );
@@ -1119,7 +1119,7 @@ fn w30_pkg_work_4_put_u64(b:int, v:int) -> int =
 effect(mmap)
 /// Execute one loop step for hex.
 fn w30_pkg_work_4_step_hex(b:int, i:int) -> int =
-  let v = rd64(b, 157248) in
+  let v = buf_u64(b, 157248) in
   let nib = (v >> ((15 - i) * 4)) & 15 in
   let ch = buf_byte(b, 160000 + nib) in
   let z = buf_set_byte(b, 156944 + i, ch) in
@@ -1136,8 +1136,8 @@ fn w30_pkg_work_4_put_hex64(b:int, v:int) -> int =
 effect(mmap)
 /// Execute one loop step for fnv.
 fn w30_pkg_work_4_step_fnv(b:int, i:int) -> int =
-  let c = buf_byte(b, rd64(b, 157224) + i) in
-  let h = (rd64(b, 157256) ^ c) * 1099511628211 in
+  let c = buf_byte(b, buf_u64(b, 157224) + i) in
+  let h = (buf_u64(b, 157256) ^ c) * 1099511628211 in
   wr64(b, 157256, h);
 
 effect(mmap)
@@ -1146,17 +1146,17 @@ fn w30_pkg_work_4_fnv1a_64(b:int, off:int, n:int) -> int =
   let z0 = wr64(b, 157224, off) in
   let z1 = wr64(z0, 157256, 0 - 3750763034362895579) in
   let z2 = iterate(w30_pkg_work_4_step_fnv, n, z1) in
-  rd64(z2, 157256);
+  buf_u64(z2, 157256);
 
 // parse_u64
 effect(mmap)
 /// Execute one loop step for parse u64.
 fn w30_pkg_work_4_step_parse_u64(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 157224) + i) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 157224) + i) in
     c == 0 ? wr64(b, 157264, 1) : (
       (c < 48 || c > 57) ? wr64(wr64(b, 157256, 0 - 1), 157264, 1) : (
-        let v = rd64(b, 157256) in
+        let v = buf_u64(b, 157256) in
         let nv = v * 10 + (c - 48) in
         nv < v ? wr64(wr64(b, 157256, 0 - 1), 157264, 1) : wr64(b, 157256, nv)
       )
@@ -1171,16 +1171,16 @@ fn w30_pkg_work_4_parse_u64(b:int, off:int) -> int =
     let z1 = wr64(z0, 157264, 0) in
     let z2 = wr64(z1, 157256, 0) in
     let z3 = iterate(w30_pkg_work_4_step_parse_u64, 64, z2) in
-    rd64(z3, 157256)
+    buf_u64(z3, 157256)
   );
 
 // has_dotdot
 effect(mmap)
 /// Execute one loop step for dd.
 fn w30_pkg_work_4_step_dd(b:int, i:int) -> int =
-  rd64(b, 157256) != 0 ? b : (
-    let off = rd64(b, 157224) in
-    let n = rd64(b, 157232) in
+  buf_u64(b, 157256) != 0 ? b : (
+    let off = buf_u64(b, 157224) in
+    let n = buf_u64(b, 157232) in
     let c0 = buf_byte(b, off + i) in
     let c1 = (i + 1 < n) ? buf_byte(b, off + i + 1) : 0 in
     (c0 == 46 && c1 == 46) ? (
@@ -1199,7 +1199,7 @@ fn w30_pkg_work_4_has_dotdot(b:int, off:int) -> int =
     let z1 = wr64(z0, 157232, n) in
     let z2 = wr64(z1, 157256, 0) in
     let z3 = iterate(w30_pkg_work_4_step_dd, n, z2) in
-    rd64(z3, 157256)
+    buf_u64(z3, 157256)
   );
 
 // join_path
@@ -1222,11 +1222,11 @@ fn w30_pkg_work_4_join_path(b:int, dst:int, a:int, c:int) -> int =
 effect(mmap, read)
 /// Execute one loop step for read file.
 fn w30_pkg_work_4_step_read_file(b:int, k:int) -> int =
-  rd64(b, 157540) != 0 ? b : (
-    let tot = rd64(b, 157524) in
-    let cap = rd64(b, 157516) in
+  buf_u64(b, 157540) != 0 ? b : (
+    let tot = buf_u64(b, 157524) in
+    let cap = buf_u64(b, 157516) in
     tot + 1 >= cap ? wr64(wr64(b, 157532, 0 - 75), 157540, 1) : (
-      let r = fx_read(rd64(b, 157500), b + rd64(b, 157508) + tot, cap - 1 - tot) in
+      let r = fx_read(buf_u64(b, 157500), b + buf_u64(b, 157508) + tot, cap - 1 - tot) in
       r < 0 ? wr64(wr64(b, 157532, r), 157540, 1) : (
         r == 0 ? wr64(b, 157540, 1) : wr64(b, 157524, tot + r)
       )
@@ -1246,8 +1246,8 @@ fn w30_pkg_work_4_read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
       let z4 = wr64(z3, 157532, 0) in
       let z5 = wr64(z4, 157540, 0) in
       let z6 = iterate(w30_pkg_work_4_step_read_file, 2048, z5) in
-      let tot = rd64(z6, 157524) in
-      let err = rd64(z6, 157532) in
+      let tot = buf_u64(z6, 157524) in
+      let err = buf_u64(z6, 157532) in
       let zb = buf_set_byte(z6, dst + tot, 0) in
       let cl = fx_close(fd) in
       (zb + cl) != 999999999 ? (err != 0 ? err : tot) : (0 - 5)
@@ -1258,19 +1258,19 @@ fn w30_pkg_work_4_read_file_nofollow(b:int, path:int, dst:int, cap:int) -> int =
 effect(mmap)
 /// Execute one loop step for skip ws jpos.
 fn w30_pkg_work_4_step_skip_ws_jpos(b:int, step:int) -> int =
-  let p = rd64(b, 157316) in
-  let ln = rd64(b, 157308) in
-  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
+  let p = buf_u64(b, 157316) in
+  let ln = buf_u64(b, 157308) in
+  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
 
 effect(mmap)
 /// Execute one loop step for key scan.
 fn w30_pkg_work_4_step_key_scan(b:int, step:int) -> int =
-  rd64(b, 157404) != 0 ? b : (
-    let kp = rd64(b, 157388) in
-    let ln = rd64(b, 157308) in
+  buf_u64(b, 157404) != 0 ? b : (
+    let kp = buf_u64(b, 157388) in
+    let ln = buf_u64(b, 157308) in
     kp >= ln ? wr64(b, 157404, 1) : (
-      let kc = buf_byte(b, rd64(b, 157300) + kp) in
-      rd64(b, 157396) == 1 ? wr64(wr64(b, 157396, 0), 157388, kp + 1) : (
+      let kc = buf_byte(b, buf_u64(b, 157300) + kp) in
+      buf_u64(b, 157396) == 1 ? wr64(wr64(b, 157396, 0), 157388, kp + 1) : (
         kc == 92 ? wr64(wr64(b, 157396, 1), 157388, kp + 1) : (
           kc == 34 ? wr64(wr64(b, 157388, kp + 1), 157404, 1) : wr64(b, 157388, kp + 1)
         )
@@ -1281,20 +1281,20 @@ fn w30_pkg_work_4_step_key_scan(b:int, step:int) -> int =
 effect(mmap)
 /// Execute one loop step for key ws.
 fn w30_pkg_work_4_step_key_ws(b:int, step:int) -> int =
-  let kp = rd64(b, 157388) in
-  let ln = rd64(b, 157308) in
-  (kp < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
+  let kp = buf_u64(b, 157388) in
+  let ln = buf_u64(b, 157308) in
+  (kp < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
 
 effect(mmap)
 /// Execute one loop step for json.
 fn w30_pkg_work_4_step_json(b:int, step:int) -> int =
-  rd64(b, 157380) != 0 ? b : (
-    let p = rd64(b, 157316) in
-    let ln = rd64(b, 157308) in
+  buf_u64(b, 157380) != 0 ? b : (
+    let p = buf_u64(b, 157316) in
+    let ln = buf_u64(b, 157308) in
     p >= ln ? wr64(b, 157380, 1) : (
-      let c = buf_byte(b, rd64(b, 157300) + p) in
-      rd64(b, 157332) == 1 ? (
-        rd64(b, 157340) == 1 ? wr64(wr64(b, 157340, 0), 157316, p + 1) : (
+      let c = buf_byte(b, buf_u64(b, 157300) + p) in
+      buf_u64(b, 157332) == 1 ? (
+        buf_u64(b, 157340) == 1 ? wr64(wr64(b, 157340, 0), 157316, p + 1) : (
           c == 92 ? wr64(wr64(b, 157340, 1), 157316, p + 1) : (
             c == 34 ? wr64(wr64(b, 157332, 0), 157316, p + 1) : wr64(b, 157316, p + 1)
           )
@@ -1302,54 +1302,54 @@ fn w30_pkg_work_4_step_json(b:int, step:int) -> int =
       ) : (
         c == 34 ? (
           let z0 = wr64(b, 157332, 1) in
-          let z1 = wr64(z0, 157364, rd64(z0, 157364) + 1) in
-          let z2 = rd64(z1, 157324) == 1 ? (
+          let z1 = wr64(z0, 157364, buf_u64(z0, 157364) + 1) in
+          let z2 = buf_u64(z1, 157324) == 1 ? (
             let k0 = wr64(z1, 157388, p + 1) in
             let k1 = wr64(k0, 157396, 0) in
             let k2 = wr64(k1, 157404, 0) in
             let k3 = iterate(w30_pkg_work_4_step_key_scan, ln - p, k2) in
-            let k4 = iterate(w30_pkg_work_4_step_key_ws, ln - rd64(k3, 157388), k3) in
-            let kp = rd64(k4, 157388) in
-            (kp < ln && buf_byte(k4, rd64(k4, 157300) + kp) == 58) ? wr64(k4, 157356, rd64(k4, 157356) + 1) : k4
+            let k4 = iterate(w30_pkg_work_4_step_key_ws, ln - buf_u64(k3, 157388), k3) in
+            let kp = buf_u64(k4, 157388) in
+            (kp < ln && buf_byte(k4, buf_u64(k4, 157300) + kp) == 58) ? wr64(k4, 157356, buf_u64(k4, 157356) + 1) : k4
           ) : z1 in
           wr64(z2, 157316, p + 1)
         ) : (
           c == 123 ? (
-            let sp = rd64(b, 157348) in
+            let sp = buf_u64(b, 157348) in
             sp >= 64 ? wr64(b, 157380, 1) : (
               let zs = buf_set_byte(b, 157008 + sp, 1) in
               let z0 = wr64(b, 157348, sp + 1) in
-              let z1 = wr64(z0, 157324, rd64(z0, 157324) + 1) in
+              let z1 = wr64(z0, 157324, buf_u64(z0, 157324) + 1) in
               zs != 999999999 ? wr64(z1, 157316, p + 1) : b
             )
           ) : (
             c == 91 ? (
-              let sp = rd64(b, 157348) in
+              let sp = buf_u64(b, 157348) in
               sp >= 64 ? wr64(b, 157380, 1) : (
                 let zs = buf_set_byte(b, 157008 + sp, 2) in
                 let z0 = wr64(b, 157348, sp + 1) in
-                let z1 = wr64(z0, 157324, rd64(z0, 157324) + 1) in
+                let z1 = wr64(z0, 157324, buf_u64(z0, 157324) + 1) in
                 zs != 999999999 ? wr64(z1, 157316, p + 1) : b
               )
             ) : (
               c == 125 ? (
-                let sp = rd64(b, 157348) in
+                let sp = buf_u64(b, 157348) in
                 (sp == 0 || buf_byte(b, 157008 + sp - 1) != 1) ? wr64(b, 157380, 1) : (
-                  let nd = rd64(b, 157324) - 1 in
+                  let nd = buf_u64(b, 157324) - 1 in
                   let z0 = wr64(b, 157348, sp - 1) in
                   let z1 = wr64(z0, 157324, nd) in
                   nd == 0 ? (
                     let z2 = wr64(z1, 157316, p + 1) in
                     let z3 = iterate(w30_pkg_work_4_step_skip_ws_jpos, ln - p, z2) in
-                    rd64(z3, 157316) == ln ? wr64(wr64(z3, 157372, 1), 157380, 1) : wr64(z3, 157380, 1)
+                    buf_u64(z3, 157316) == ln ? wr64(wr64(z3, 157372, 1), 157380, 1) : wr64(z3, 157380, 1)
                   ) : wr64(z1, 157316, p + 1)
                 )
               ) : (
                 c == 93 ? (
-                  let sp = rd64(b, 157348) in
+                  let sp = buf_u64(b, 157348) in
                   (sp == 0 || buf_byte(b, 157008 + sp - 1) != 2) ? wr64(b, 157380, 1) : (
                     let z0 = wr64(b, 157348, sp - 1) in
-                    let z1 = wr64(z0, 157324, rd64(z0, 157324) - 1) in
+                    let z1 = wr64(z0, 157324, buf_u64(z0, 157324) - 1) in
                     wr64(z1, 157316, p + 1)
                   )
                 ) : wr64(b, 157316, p + 1)
@@ -1368,7 +1368,7 @@ fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
   let z1 = wr64(z0, 157308, blen) in
   let z2 = wr64(z1, 157316, 0) in
   let z3 = iterate(w30_pkg_work_4_step_skip_ws_jpos, blen, z2) in
-  let p = rd64(z3, 157316) in
+  let p = buf_u64(z3, 157316) in
   (p >= blen || buf_byte(z3, buf + p) != 123) ? 0 : (
     let k0 = wr64(z3, 157324, 0) in
     let k1 = wr64(k0, 157332, 0) in
@@ -1379,9 +1379,9 @@ fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
     let k6 = wr64(k5, 157372, 0) in
     let k7 = wr64(k6, 157380, 0) in
     let k8 = iterate(w30_pkg_work_4_step_json, blen - p + 1, k7) in
-    rd64(k8, 157372) == 1 ? (
-      let o1 = wr64(k8, 157200, rd64(k8, 157356)) in
-      let o2 = wr64(o1, 157208, rd64(o1, 157364)) in
+    buf_u64(k8, 157372) == 1 ? (
+      let o1 = wr64(k8, 157200, buf_u64(k8, 157356)) in
+      let o2 = wr64(o1, 157208, buf_u64(o1, 157364)) in
       o2 != 999999999 ? 1 : 0
     ) : 0
   );
@@ -1390,8 +1390,8 @@ fn w30_pkg_work_4_validate_json_object(b:int, buf:int, blen:int) -> int =
 effect(mmap)
 /// Execute one loop step for docname.
 fn w30_pkg_work_4_step_docname(b:int, i:int) -> int =
-  rd64(b, 157264) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 157224) + i) in
+  buf_u64(b, 157264) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 157224) + i) in
     c == 0 ? wr64(b, 157264, 1) : (
       ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || (i > 0 && c == 45)) ? b : wr64(wr64(b, 157256, 0), 157264, 1)
     )
@@ -1406,7 +1406,7 @@ fn w30_pkg_work_4_valid_doc_name(b:int, off:int) -> int =
       let z1 = wr64(z0, 157264, 0) in
       let z2 = wr64(z1, 157256, 1) in
       let z3 = iterate(w30_pkg_work_4_step_docname, 1024, z2) in
-      rd64(z3, 157256)
+      buf_u64(z3, 157256)
     )
   );
 
@@ -1421,8 +1421,8 @@ fn w30_pkg_work_4_cmd_list(b:int) -> int =
 effect(mmap, openat, read, close)
 /// Execute one loop step for docs inner.
 fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
-  let pos = rd64(b, 157484) in
-  let nread = rd64(b, 157476) in
+  let pos = buf_u64(b, 157484) in
+  let nread = buf_u64(b, 157476) in
   pos >= nread ? b : (
     let reclen = rd16(b, 131072 + pos + 16) in
     let dtype = buf_byte(b, 131072 + pos + 18) in
@@ -1430,15 +1430,15 @@ fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
     let npos = pos + (reclen > 0 ? reclen : nread) in
     let z0 = wr64(b, 157484, npos) in
     (buf_byte(z0, name_off) == 46 || (dtype != 4 && dtype != 0)) ? z0 : (
-      let z1 = wr64(z0, 157436, rd64(z0, 157436) + 1) in
-      let jp1 = w30_pkg_work_4_join_path(z1, 147456, rd64(z1, 157420), name_off) in
+      let z1 = wr64(z0, 157436, buf_u64(z0, 157436) + 1) in
+      let jp1 = w30_pkg_work_4_join_path(z1, 147456, buf_u64(z1, 157420), name_off) in
       let jp2 = jp1 == 1 ? w30_pkg_work_4_join_path(z1, 148480, 147456, 160141) : 0 in
       jp2 != 1 ? z1 : (
         let sz = w30_pkg_work_4_read_file_nofollow(z1, 148480, 0, 65536) in
         sz < 0 ? z1 : (
-          w30_pkg_work_4_validate_json_object(z1, 0, sz) == 0 ? wr64(z1, 157452, rd64(z1, 157452) + 1) : (
+          w30_pkg_work_4_validate_json_object(z1, 0, sz) == 0 ? wr64(z1, 157452, buf_u64(z1, 157452) + 1) : (
             w30_pkg_work_4_find_sub(z1, 0, sz, 160265, 15) == 1 ? (
-              w30_pkg_work_4_valid_doc_name(z1, name_off) == 1 ? wr64(z1, 157444, rd64(z1, 157444) + 1) : wr64(z1, 157452, rd64(z1, 157452) + 1)
+              w30_pkg_work_4_valid_doc_name(z1, name_off) == 1 ? wr64(z1, 157444, buf_u64(z1, 157444) + 1) : wr64(z1, 157452, buf_u64(z1, 157452) + 1)
             ) : z1
           )
         )
@@ -1449,8 +1449,8 @@ fn w30_pkg_work_4_step_docs_inner(b:int, step:int) -> int =
 effect(mmap, openat, read, close)
 /// Execute one loop step for docs outer.
 fn w30_pkg_work_4_step_docs_outer(b:int, outer:int) -> int =
-  rd64(b, 157468) != 0 ? b : (
-    let nread = fx_getdents64(rd64(b, 157428), b + 131072, 16384) in
+  buf_u64(b, 157468) != 0 ? b : (
+    let nread = fx_getdents64(buf_u64(b, 157428), b + 131072, 16384) in
     nread < 0 ? wr64(wr64(b, 157460, 1), 157468, 1) : (
       nread == 0 ? wr64(b, 157468, 1) : (
         let z0 = wr64(b, 157476, nread) in
@@ -1475,10 +1475,10 @@ fn w30_pkg_work_4_cmd_docs(b:int, dir_off:int) -> int =
       let z6 = wr64(z5, 157468, 0) in
       let z7 = iterate(w30_pkg_work_4_step_docs_outer, 128, z6) in
       let cl = fx_close(dfd) in
-      rd64(z7, 157460) == 1 ? ((cl + w30_pkg_work_4_put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
-        let inv = rd64(z7, 157452) in
-        let p = w30_pkg_work_4_put_s(b, 160882, 16) + w30_pkg_work_4_put_u64(z7, rd64(z7, 157436)) +
-                w30_pkg_work_4_put_s(b, 160899, 12) + w30_pkg_work_4_put_u64(z7, rd64(z7, 157444)) +
+      buf_u64(z7, 157460) == 1 ? ((cl + w30_pkg_work_4_put_e(b, 160868, 13)) != 999999999 ? 3 : 1) : (
+        let inv = buf_u64(z7, 157452) in
+        let p = w30_pkg_work_4_put_s(b, 160882, 16) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157436)) +
+                w30_pkg_work_4_put_s(b, 160899, 12) + w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157444)) +
                 w30_pkg_work_4_put_s(b, 160912, 9) + w30_pkg_work_4_put_u64(z7, inv) + w30_pkg_work_4_put_s(b, 160922, 17) in
         (cl + p) != 999999999 ? (inv == 0 ? 0 : 3) : 1
       )
@@ -1492,8 +1492,8 @@ fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
   let sz = w30_pkg_work_4_read_file_nofollow(b, path_off, 0, 65536) in
   sz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
     w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
-      let keys = rd64(b, 157200) in
-      let strs = rd64(b, 157208) in
+      let keys = buf_u64(b, 157200) in
+      let strs = buf_u64(b, 157208) in
       let h = w30_pkg_work_4_fnv1a_64(b, 0, sz) in
       let hi = w30_pkg_work_4_find_sub(b, 0, sz, 162519, 9) in
       let hc = w30_pkg_work_4_find_sub(b, 0, sz, 162529, 17) in
@@ -1513,17 +1513,17 @@ fn w30_pkg_work_4_cmd_analyze(b:int, path_off:int) -> int =
 effect(mmap, openat, read, close)
 /// Execute one loop step for impact.
 fn w30_pkg_work_4_step_impact(b:int, k:int) -> int =
-  rd64(b, 157592) != 0 ? b : (
+  buf_u64(b, 157592) != 0 ? b : (
     let i = 3 + k in
-    i >= rd64(b, 157560) ? b : (
+    i >= buf_u64(b, 157560) ? b : (
       let lt = w30_pkg_work_4_load_argv(b, i, 151552, 1024) in
       (lt >= 0 && w30_pkg_work_4_has_dotdot(b, 151552) != 0) ? wr64(b, 157592, 1) : (
         let fsz = w30_pkg_work_4_read_file_nofollow(b, 151552, 65536, 65536) in
         fsz < 0 ? wr64(b, 157592, 2) : (
           let fh = w30_pkg_work_4_fnv1a_64(b, 65536, fsz) in
-          let nh = (rd64(b, 157584) ^ fh) * 1099511628211 in
-          let z0 = wr64(b, 157568, rd64(b, 157568) + 1) in
-          let z1 = wr64(z0, 157576, rd64(z0, 157576) + fsz) in
+          let nh = (buf_u64(b, 157584) ^ fh) * 1099511628211 in
+          let z0 = wr64(b, 157568, buf_u64(b, 157568) + 1) in
+          let z1 = wr64(z0, 157576, buf_u64(z0, 157576) + fsz) in
           wr64(z1, 157584, nh)
         )
       )
@@ -1538,7 +1538,7 @@ fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
     let msz = lm >= 0 ? w30_pkg_work_4_read_file_nofollow(b, 149504, 0, 65536) : (0 - 1) in
     msz < 0 ? (w30_pkg_work_4_put_e(b, 160940, 18) != 999999999 ? 3 : 1) : (
       w30_pkg_work_4_validate_json_object(b, 0, msz) == 0 ? (w30_pkg_work_4_put_e(b, 160959, 17) != 999999999 ? 3 : 1) : (
-        let mkeys = rd64(b, 157200) in
+        let mkeys = buf_u64(b, 157200) in
         let h0 = w30_pkg_work_4_fnv1a_64(b, 0, msz) in
         let z0 = wr64(b, 157560, argc) in
         let z1 = wr64(z0, 157568, 0) in
@@ -1546,13 +1546,13 @@ fn w30_pkg_work_4_cmd_impact(b:int, argc:int) -> int =
         let z3 = wr64(z2, 157584, h0) in
         let z4 = wr64(z3, 157592, 0) in
         let z5 = iterate(w30_pkg_work_4_step_impact, argc - 3, z4) in
-        let ec = rd64(z5, 157592) in
+        let ec = buf_u64(z5, 157592) in
         ec == 1 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
           ec == 2 ? (w30_pkg_work_4_put_e(b, 161149, 16) != 999999999 ? 3 : 1) : (
             let p = w30_pkg_work_4_put_s(b, 161166, 45) + w30_pkg_work_4_put_u64(z5, mkeys) +
-                    w30_pkg_work_4_put_s(b, 161212, 17) + w30_pkg_work_4_put_u64(z5, rd64(z5, 157568)) +
-                    w30_pkg_work_4_put_s(b, 161230, 20) + w30_pkg_work_4_put_u64(z5, rd64(z5, 157576)) +
-                    w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(z5, rd64(z5, 157584)) + w30_pkg_work_4_put_s(b, 161128, 3) in
+                    w30_pkg_work_4_put_s(b, 161212, 17) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157568)) +
+                    w30_pkg_work_4_put_s(b, 161230, 20) + w30_pkg_work_4_put_u64(z5, buf_u64(z5, 157576)) +
+                    w30_pkg_work_4_put_s(b, 161104, 12) + w30_pkg_work_4_put_hex64(z5, buf_u64(z5, 157584)) + w30_pkg_work_4_put_s(b, 161128, 3) in
             p != 999999999 ? 0 : 1
           )
         )
@@ -1581,7 +1581,7 @@ fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
     sz < 0 ? (w30_pkg_work_4_put_e(b, 161461, 22) != 999999999 ? 3 : 1) : (
       w30_pkg_work_4_validate_json_object(b, 0, sz) == 0 ? (w30_pkg_work_4_put_e(b, 161484, 26) != 999999999 ? 3 : 1) : (
         let p = w30_pkg_work_4_put_s(b, 161511, 33) + w30_pkg_work_4_put_u64(b, 70) +
-                w30_pkg_work_4_put_s(b, 161545, 15) + w30_pkg_work_4_put_u64(b, rd64(b, 157200)) +
+                w30_pkg_work_4_put_s(b, 161545, 15) + w30_pkg_work_4_put_u64(b, buf_u64(b, 157200)) +
                 w30_pkg_work_4_put_s(b, 161561, 7) + w30_pkg_work_4_put_u64(b, sz) +
                 w30_pkg_work_4_put_s(b, 160922, 17) in
         p != 999999999 ? 0 : 1
@@ -1593,26 +1593,26 @@ fn w30_pkg_work_4_cmd_test_http(b:int, dir_off:int) -> int =
 effect(mmap)
 /// Execute one loop step for bootstrap.
 fn w30_pkg_work_4_step_bootstrap(b:int, k:int) -> int =
-  rd64(b, 157648) != 0 ? b : (
+  buf_u64(b, 157648) != 0 ? b : (
     let i = 2 + k * 2 in
-    i >= rd64(b, 157600) ? b : (
+    i >= buf_u64(b, 157600) ? b : (
       let lf = w30_pkg_work_4_load_argv(b, i, 149504, 1024) in
-      (lf >= 0 && i + 1 >= rd64(b, 157600)) ? wr64(b, 157648, 1) : (
+      (lf >= 0 && i + 1 >= buf_u64(b, 157600)) ? wr64(b, 157648, 1) : (
         let lv = w30_pkg_work_4_load_argv(b, i + 1, 151552, 1024) in
         (lv >= 0 && buf_byte(b, 151552) == 0) ? wr64(b, 157648, 1) : (
           w30_pkg_work_4_st_eq(b, 149504, 162449) == 1 ? (
             let cp = w30_pkg_work_4_copy_cstr(b, 152576, 151552, 1024) in
             cp >= 0 ? wr64(b, 157608, 1) : b
           ) : (
-            (w30_pkg_work_4_st_eq(b, 149504, 162458) == 1 && rd64(b, 157616) == 0) ? (
+            (w30_pkg_work_4_st_eq(b, 149504, 162458) == 1 && buf_u64(b, 157616) == 0) ? (
               let cp = w30_pkg_work_4_copy_cstr(b, 153600, 151552, 1024) in
               cp >= 0 ? wr64(b, 157616, 1) : b
             ) : (
-              (w30_pkg_work_4_st_eq(b, 149504, 162466) == 1 && rd64(b, 157624) == 0) ? (
+              (w30_pkg_work_4_st_eq(b, 149504, 162466) == 1 && buf_u64(b, 157624) == 0) ? (
                 let pv = w30_pkg_work_4_parse_u64(b, 151552) in
                 pv < 0 ? wr64(b, 157648, 2) : wr64(wr64(b, 157640, pv), 157624, 1)
               ) : (
-                (w30_pkg_work_4_st_eq(b, 149504, 162477) == 1 && rd64(b, 157632) == 0) ? (
+                (w30_pkg_work_4_st_eq(b, 149504, 162477) == 1 && buf_u64(b, 157632) == 0) ? (
                   let cp = w30_pkg_work_4_copy_cstr(b, 154624, 151552, 1024) in
                   cp >= 0 ? wr64(b, 157632, 1) : b
                 ) : wr64(b, 157648, 2)
@@ -1636,15 +1636,15 @@ fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
   let z6 = wr64(z5, 157648, 0) in
   let npairs = argc > 2 ? ((argc - 1) / 2) : 0 in
   let z7 = iterate(w30_pkg_work_4_step_bootstrap, npairs, z6) in
-  let ec = rd64(z7, 157648) in
+  let ec = buf_u64(z7, 157648) in
   ec == 1 ? (w30_pkg_work_4_put_e(b, 161569, 28) != 999999999 ? 3 : 1) : (
     ec == 2 ? (w30_pkg_work_4_put_e(b, 161598, 31) != 999999999 ? 3 : 1) : (
-      (rd64(z7, 157624) == 1 && rd64(z7, 157616) == 0) ? (w30_pkg_work_4_put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
-        (rd64(z7, 157632) == 1 && w30_pkg_work_4_has_dotdot(z7, 154624) != 0) ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
+      (buf_u64(z7, 157624) == 1 && buf_u64(z7, 157616) == 0) ? (w30_pkg_work_4_put_e(b, 161630, 28) != 999999999 ? 3 : 1) : (
+        (buf_u64(z7, 157632) == 1 && w30_pkg_work_4_has_dotdot(z7, 154624) != 0) ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
           let p = (is_build == 1 ? w30_pkg_work_4_put_s(b, 161659, 21) : w30_pkg_work_4_put_s(b, 161681, 21)) +
-                  w30_pkg_work_4_put_s(b, 161703, 8) + (rd64(z7, 157608) == 1 ? w30_pkg_work_4_put_cstr(z7, 152576) : w30_pkg_work_4_put_cstr(z7, 160170)) +
-                  w30_pkg_work_4_put_s(b, 161712, 7) + (rd64(z7, 157616) == 1 ? w30_pkg_work_4_put_cstr(z7, 153600) : w30_pkg_work_4_put_cstr(z7, 160174)) +
-                  w30_pkg_work_4_put_s(b, 161720, 5) + (rd64(z7, 157624) == 1 ? w30_pkg_work_4_put_u64(z7, rd64(z7, 157640)) : w30_pkg_work_4_put_cstr(z7, 160179)) +
+                  w30_pkg_work_4_put_s(b, 161703, 8) + (buf_u64(z7, 157608) == 1 ? w30_pkg_work_4_put_cstr(z7, 152576) : w30_pkg_work_4_put_cstr(z7, 160170)) +
+                  w30_pkg_work_4_put_s(b, 161712, 7) + (buf_u64(z7, 157616) == 1 ? w30_pkg_work_4_put_cstr(z7, 153600) : w30_pkg_work_4_put_cstr(z7, 160174)) +
+                  w30_pkg_work_4_put_s(b, 161720, 5) + (buf_u64(z7, 157624) == 1 ? w30_pkg_work_4_put_u64(z7, buf_u64(z7, 157640)) : w30_pkg_work_4_put_cstr(z7, 160179)) +
                   w30_pkg_work_4_put_s(b, 160922, 17) in
           p != 999999999 ? 0 : 1
         )
@@ -1656,9 +1656,9 @@ fn w30_pkg_work_4_cmd_bootstrap(b:int, is_build:int, argc:int) -> int =
 effect(mmap)
 /// Execute one loop step for test args.
 fn w30_pkg_work_4_step_test_args(b:int, k:int) -> int =
-  rd64(b, 157676) != 0 ? b : (
+  buf_u64(b, 157676) != 0 ? b : (
     let i = 2 + k in
-    i >= rd64(b, 157660) ? b : (
+    i >= buf_u64(b, 157660) ? b : (
       let la = w30_pkg_work_4_load_argv(b, i, 151552, 1024) in
       (la >= 0 && w30_pkg_work_4_st_eq(b, 151552, 162490) == 1) ? wr64(b, 157668, 1) : (
         w30_pkg_work_4_st_eq(b, 151552, 162497) == 1 ? wr64(b, 157668, 0) : (
@@ -1681,7 +1681,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
   let z2 = wr64(z1, 157676, 0) in
   let narg = argc > 2 ? (argc - 2) : 0 in
   let z3 = iterate(w30_pkg_work_4_step_test_args, narg, z2) in
-  rd64(z3, 157676) == 1 ? (w30_pkg_work_4_put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
+  buf_u64(z3, 157676) == 1 ? (w30_pkg_work_4_put_e(b, 161726, 14) != 999999999 ? 3 : 1) : (
     w30_pkg_work_4_has_dotdot(z3, 155648) != 0 ? (w30_pkg_work_4_put_e(b, 160829, 19) != 999999999 ? 3 : 1) : (
       let fd = fx_open_nf(z3 + 155648) in
       fd < 0 ? (w30_pkg_work_4_put_e(b, 161741, 18) != 999999999 ? 3 : 1) : (
@@ -1696,7 +1696,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
             (cl != 999999999 && (r != 4 || buf_byte(z5, 156816) != 127 || buf_byte(z5, 156816 + 1) != 69 || buf_byte(z5, 156816 + 2) != 76 || buf_byte(z5, 156816 + 3) != 70)) ? (
               w30_pkg_work_4_put_e(b, 161802, 18) != 999999999 ? 3 : 1
             ) : (
-              rd64(z5, 157668) == 0 ? (
+              buf_u64(z5, 157668) == 0 ? (
                 let p = w30_pkg_work_4_put_s(b, 161840, 28) + w30_pkg_work_4_put_cstr(z5, 155648) + w30_pkg_work_4_put_s(b, 161869, 30) in
                 p != 999999999 ? 0 : 1
               ) : (
@@ -1718,7 +1718,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
 effect(mmap, write)
 /// Execute CLI subcommand: selftest.
 fn w30_pkg_work_4_cmd_selftest(b:int) -> int =
-  (w30_pkg_work_4_validate_json_object(b, 160184, 26) == 0 || rd64(b, 157200) != 3) ? (
+  (w30_pkg_work_4_validate_json_object(b, 160184, 26) == 0 || buf_u64(b, 157200) != 3) ? (
     w30_pkg_work_4_put_e(b, 161900, 24) != 999999999 ? 1 : 1
   ) : (
     w30_pkg_work_4_validate_json_object(b, 160211, 16) != 0 ? (
@@ -4544,21 +4544,21 @@ fn wrk_bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z1 = wr64(z0, 514056, a) in
   let z2 = wr64(z1, 514064, c) in
   let z3 = iterate(step_wrk_bytes_eq, n, z2) in
-  rd64(z3, 514048);
+  buf_u64(z3, 514048);
 
 effect(mmap)
 /// Execute one loop step for wrk bytes eq.
 fn step_wrk_bytes_eq(b:int, i:int) -> int =
-  rd64(b, 514048) == 0 ? b : (
-    buf_byte(b, rd64(b, 514056) + i) == buf_byte(b, rd64(b, 514064) + i) ? b : wr64(b, 514048, 0)
+  buf_u64(b, 514048) == 0 ? b : (
+    buf_byte(b, buf_u64(b, 514056) + i) == buf_byte(b, buf_u64(b, 514064) + i) ? b : wr64(b, 514048, 0)
   );
 
 effect(mmap)
 /// Execute one loop step for wrk copy cstr.
 fn step_wrk_copy_cstr(b:int, i:int) -> int =
-  rd64(b, 514048) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 514056) + i) in
-    let z0 = wrk_wr8(b, rd64(b, 514064) + i, c) in
+  buf_u64(b, 514048) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 514056) + i) in
+    let z0 = wrk_wr8(b, buf_u64(b, 514064) + i, c) in
     c == 0 ? wr64(z0, 514048, i + 1) : z0
   );
 
@@ -4570,14 +4570,14 @@ fn wrk_copy_cstr(b:int, src:int, dst:int, cap:int) -> int =
   let z2 = wr64(z1, 514064, dst) in
   let z3 = iterate(step_wrk_copy_cstr, cap, z2) in
   let z4 = wrk_wr8(z3, dst + cap - 1, 0) in
-  rd64(z4, 514048) > 0 ? rd64(z4, 514048) - 1 : 0;
+  buf_u64(z4, 514048) > 0 ? buf_u64(z4, 514048) - 1 : 0;
 
 // Check if buf[off..off+n] is a 64-char lowercase hex string
 effect(mmap)
 /// Execute one loop step for wrk check hex64.
 fn step_wrk_check_hex64(b:int, i:int) -> int =
-  rd64(b, 514048) == 0 ? b : (
-    wrk_is_lhex(buf_byte(b, rd64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
+  buf_u64(b, 514048) == 0 ? b : (
+    wrk_is_lhex(buf_byte(b, buf_u64(b, 514056) + i)) == 1 ? b : wr64(b, 514048, 0)
   );
 
 effect(mmap)
@@ -4587,16 +4587,16 @@ fn wrk_is_hex64(b:int, off:int, ln:int) -> int =
     let z0 = wr64(b, 514048, 1) in
     let z1 = wr64(z0, 514056, off) in
     let z2 = iterate(step_wrk_check_hex64, 64, z1) in
-    rd64(z2, 514048)
+    buf_u64(z2, 514048)
   );
 
 // Scan /proc/self/environ (448512, len at 514072) for GS_CODE_COMPILER_STORE= -> store_env_path (434176)
 effect(mmap)
 /// Execute one loop step for wrk copy env val.
 fn step_wrk_copy_env_val(b:int, i:int) -> int =
-  rd64(b, 514104) != 0 ? b : (
-    let pos = rd64(b, 514096) + i in
-    let ln = rd64(b, 514072) in
+  buf_u64(b, 514104) != 0 ? b : (
+    let pos = buf_u64(b, 514096) + i in
+    let ln = buf_u64(b, 514072) in
     (pos >= ln || buf_byte(b, 448512 + pos) == 0 || i >= 1023) ? (
       let z0 = wrk_wr8(b, 434176 + i, 0) in
       let z1 = wr64(z0, 514080, i) in
@@ -4607,8 +4607,8 @@ fn step_wrk_copy_env_val(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk scan env.
 fn step_wrk_scan_env(b:int, i:int) -> int =
-  let ln = rd64(b, 514072) in
-  (rd64(b, 514088) != 0 || i >= ln) ? b : (
+  let ln = buf_u64(b, 514072) in
+  (buf_u64(b, 514088) != 0 || i >= ln) ? b : (
     let at_start = (i == 0 || buf_byte(b, 448512 + i - 1) == 0) ? 1 : 0 in
     (at_start == 1 && i + 23 <= ln && wrk_bytes_eq(b, 448512 + i, 426024, 23) == 1) ? (
       let z0 = wr64(b, 514088, 1) in
@@ -4631,7 +4631,7 @@ fn wrk_load_env_store(b:int) -> int =
       let z2 = wr64(z1, 514080, 0) in
       let z3 = wr64(z2, 514088, 0) in
       let z4 = iterate(step_wrk_scan_env, 32760, z3) in
-      rd64(z4, 514088) == 1 && rd64(z4, 514080) > 0 ? 1 : 0
+      buf_u64(z4, 514088) == 1 && buf_u64(z4, 514080) > 0 ? 1 : 0
     )
   );
 
@@ -4639,16 +4639,16 @@ fn wrk_load_env_store(b:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk skip cfg ws.
 fn step_wrk_skip_cfg_ws(b:int, i:int) -> int =
-  let p = rd64(b, 514128) in
-  let ln = rd64(b, 514072) in
+  let p = buf_u64(b, 514128) in
+  let ln = buf_u64(b, 514072) in
   (p < ln && (buf_byte(b, 481280 + p) == 32 || buf_byte(b, 481280 + p) == 9)) ? wr64(b, 514128, p + 1) : b;
 
 effect(mmap)
 /// Execute one loop step for wrk copy cfg val.
 fn step_wrk_copy_cfg_val(b:int, i:int) -> int =
-  rd64(b, 514104) != 0 ? b : (
-    let pos = rd64(b, 514128) + i in
-    let ln = rd64(b, 514072) in
+  buf_u64(b, 514104) != 0 ? b : (
+    let pos = buf_u64(b, 514128) + i in
+    let ln = buf_u64(b, 514072) in
     let c = pos < ln ? buf_byte(b, 481280 + pos) : 0 in
     (pos >= ln || c == 10 || c == 13 || c == 0 || i >= 1023) ? (
       let z0 = wrk_wr8(b, 435200 + i, 0) in
@@ -4661,9 +4661,9 @@ fn step_wrk_copy_cfg_val(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk next line stop.
 fn step_wrk_next_line_stop(b:int, i:int) -> int =
-  rd64(b, 514136) != 0 ? b : (
-    let p = rd64(b, 514128) in
-    let ln = rd64(b, 514072) in
+  buf_u64(b, 514136) != 0 ? b : (
+    let p = buf_u64(b, 514128) in
+    let ln = buf_u64(b, 514072) in
     p >= ln ? wr64(b, 514136, 1) : (
       let c = buf_byte(b, 481280 + p) in
       let z0 = wr64(b, 514128, p + 1) in
@@ -4681,21 +4681,21 @@ fn wrk_advance_line(b:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk scan gitcfg v2.
 fn step_wrk_scan_gitcfg_v2(b:int, i:int) -> int =
-  let ln = rd64(b, 514072) in
-  let p = rd64(b, 514128) in
-  (rd64(b, 514120) != 0 || p >= ln) ? b : (
+  let ln = buf_u64(b, 514072) in
+  let p = buf_u64(b, 514128) in
+  (buf_u64(b, 514120) != 0 || p >= ln) ? b : (
     let z0 = iterate(step_wrk_skip_cfg_ws, 64, b) in
-    let cur = rd64(z0, 514128) in
+    let cur = buf_u64(z0, 514128) in
     let c = cur < ln ? buf_byte(z0, 481280 + cur) : 0 in
     c == 91 ? (
       let is_gs = (cur + 9 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426048, 9) == 1) ? 1 : 0 in
       let z1 = wr64(z0, 514112, is_gs) in
       wrk_advance_line(z1)
     ) : (
-      (rd64(z0, 514112) == 1 && cur + 13 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426064, 13) == 1) ? (
+      (buf_u64(z0, 514112) == 1 && cur + 13 <= ln && wrk_bytes_eq(z0, 481280 + cur, 426064, 13) == 1) ? (
         let z1 = wr64(z0, 514128, cur + 13) in
         let z2 = iterate(step_wrk_skip_cfg_ws, 64, z1) in
-        let eqp = rd64(z2, 514128) in
+        let eqp = buf_u64(z2, 514128) in
         (eqp < ln && buf_byte(z2, 481280 + eqp) == 61) ? (
           let z3 = wr64(z2, 514128, eqp + 1) in
           let z4 = iterate(step_wrk_skip_cfg_ws, 64, z3) in
@@ -4719,7 +4719,7 @@ fn wrk_load_git_store(b:int) -> int =
     let z4 = wr64(z3, 514120, 0) in
     let z5 = wr64(z4, 514128, 0) in
     let z6 = iterate(step_wrk_scan_gitcfg_v2, 512, z5) in
-    rd64(z6, 514120) == 1 && rd64(z6, 514080) > 0 ? 1 : 0
+    buf_u64(z6, 514120) == 1 && buf_u64(z6, 514080) > 0 ? 1 : 0
   );
 
 // Resolve active store into 436224. Returns:
@@ -4772,9 +4772,9 @@ fn wrk_resolve_store(b:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk skip jws.
 fn step_wrk_skip_jws(b:int, i:int) -> int =
-  let p = rd64(b, 514216) in
-  let ln = rd64(b, 514208) in
-  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
+  let p = buf_u64(b, 514216) in
+  let ln = buf_u64(b, 514208) in
+  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
 
 effect(mmap)
 /// Work request helper: skip jws.
@@ -4783,11 +4783,11 @@ fn wrk_skip_jws(b:int) -> int = iterate(step_wrk_skip_jws, 4096, b);
 effect(mmap)
 /// Execute one loop step for wrk read jkey.
 fn step_wrk_read_jkey(b:int, i:int) -> int =
-  rd64(b, 514352) != 0 ? b : (
-    let p = rd64(b, 514216) in
-    let ln = rd64(b, 514208) in
+  buf_u64(b, 514352) != 0 ? b : (
+    let p = buf_u64(b, 514216) in
+    let ln = buf_u64(b, 514208) in
     p >= ln ? wr64(b, 514352, 2) : (
-      let c = buf_byte(b, rd64(b, 514200) + p) in
+      let c = buf_byte(b, buf_u64(b, 514200) + p) in
       c == 34 ? (
         let z0 = wrk_wr8(b, 439296 + i, 0) in
         let z1 = wr64(z0, 514248, i) in
@@ -4806,14 +4806,14 @@ fn step_wrk_read_jkey(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk skip jval.
 fn step_wrk_skip_jval(b:int, i:int) -> int =
-  rd64(b, 514352) != 0 ? b : (
-    let p = rd64(b, 514216) in
-    let ln = rd64(b, 514208) in
+  buf_u64(b, 514352) != 0 ? b : (
+    let p = buf_u64(b, 514216) in
+    let ln = buf_u64(b, 514208) in
     p >= ln ? wr64(b, 514352, 1) : (
-      let c = buf_byte(b, rd64(b, 514200) + p) in
-      let ins = rd64(b, 514336) in
-      let esc = rd64(b, 514344) in
-      let dp = rd64(b, 514328) in
+      let c = buf_byte(b, buf_u64(b, 514200) + p) in
+      let ins = buf_u64(b, 514336) in
+      let esc = buf_u64(b, 514344) in
+      let dp = buf_u64(b, 514328) in
       let z0 = wr64(b, 514216, p + 1) in
       ins == 1 ? (
         esc == 1 ? wr64(z0, 514344, 0) : (
@@ -4902,31 +4902,31 @@ fn wrk_val_is_hex64(b:int, base:int, vs:int, ve:int, copy_dst:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk copy64.
 fn step_wrk_copy64(b:int, i:int) -> int =
-  wrk_wr8(b, rd64(b, 514064) + i, buf_byte(b, rd64(b, 514056) + i));
+  wrk_wr8(b, buf_u64(b, 514064) + i, buf_byte(b, buf_u64(b, 514056) + i));
 
 // Validate handoffIds array at [vs, ve): must start with '[', contain >=1 hex64 strings, no non-hex elements
 effect(mmap)
 /// Execute one loop step for wrk scan ids.
 fn step_wrk_scan_ids(b:int, i:int) -> int =
-  rd64(b, 514368) != 0 ? b : (
-    let p0 = rd64(b, 514360) in
-    let ve = rd64(b, 514376) in
-    let base = rd64(b, 514200) in
+  buf_u64(b, 514368) != 0 ? b : (
+    let p0 = buf_u64(b, 514360) in
+    let ve = buf_u64(b, 514376) in
+    let base = buf_u64(b, 514200) in
     // skip ws
     let z0 = wr64(b, 514216, p0) in
     let z1 = wrk_skip_jws(z0) in
-    let p = rd64(z1, 514216) in
+    let p = buf_u64(z1, 514216) in
     p >= ve ? wr64(z1, 514368, 2) : (
       let c = buf_byte(z1, base + p) in
       c == 93 ? (
-        rd64(z1, 514384) > 0 ? wr64(z1, 514368, 1) : wr64(z1, 514368, 2)
+        buf_u64(z1, 514384) > 0 ? wr64(z1, 514368, 1) : wr64(z1, 514368, 2)
       ) : (
         c == 34 ? (
           (p + 65 < ve && buf_byte(z1, base + p + 65) == 34 && wrk_is_hex64(z1, base + p + 1, 64) == 1) ? (
-            let z2 = wr64(z1, 514384, rd64(z1, 514384) + 1) in
+            let z2 = wr64(z1, 514384, buf_u64(z1, 514384) + 1) in
             let z3 = wr64(z2, 514216, p + 66) in
             let z4 = wrk_skip_jws(z3) in
-            let p2 = rd64(z4, 514216) in
+            let p2 = buf_u64(z4, 514216) in
             let c2 = p2 < ve ? buf_byte(z4, base + p2) : 0 in
             c2 == 44 ? wr64(z4, 514360, p2 + 1) : (
               c2 == 93 ? wr64(z4, 514368, 1) : wr64(z4, 514368, 2)
@@ -4947,7 +4947,7 @@ fn wrk_val_is_hex64_arr(b:int, base:int, vs:int, ve:int) -> int =
     let z3 = wr64(z2, 514384, 0) in
     let z4 = iterate(step_wrk_scan_ids, 64, z3) in
     let z5 = wr64(z4, 514216, ve) in
-    rd64(z5, 514368) == 1 ? 1 : 0
+    buf_u64(z5, 514368) == 1 ? 1 : 0
   );
 
 // Check anchor object at [vs, ve) contains all 4 required keys: revision, semanticHash, recordHash, genesis
@@ -4965,7 +4965,7 @@ fn wrk_val_is_anchor_obj(b:int, base:int, vs:int, ve:int) -> int =
 effect(mmap)
 /// Work request helper: record val.
 fn wrk_record_val(b:int, bit:int, vs:int, ve:int) -> int =
-  let base = rd64(b, 514200) in
+  let base = buf_u64(b, 514200) in
   bit == 0 ? wr64(b, 514280, wrk_val_is_hex64(b, base, vs, ve, 438272)) : (
     bit == 8 ? wr64(b, 514288, wrk_val_is_hex64(b, base, vs, ve, 0)) : (
       bit == 7 ? wr64(b, 514296, wrk_val_is_hex64_arr(b, base, vs, ve)) : (
@@ -4981,11 +4981,11 @@ fn wrk_record_val(b:int, bit:int, vs:int, ve:int) -> int =
 effect(mmap)
 /// Execute one loop step for wrk parse obj.
 fn step_wrk_parse_obj(b:int, i:int) -> int =
-  rd64(b, 514224) != 0 ? b : (
+  buf_u64(b, 514224) != 0 ? b : (
     let z0 = wrk_skip_jws(b) in
-    let p = rd64(z0, 514216) in
-    let ln = rd64(z0, 514208) in
-    let base = rd64(z0, 514200) in
+    let p = buf_u64(z0, 514216) in
+    let ln = buf_u64(z0, 514208) in
+    let base = buf_u64(z0, 514200) in
     p >= ln ? wr64(z0, 514224, 2) : (
       let c = buf_byte(z0, base + p) in
       c == 125 ? wr64(z0, 514224, 1) : (
@@ -4993,27 +4993,27 @@ fn step_wrk_parse_obj(b:int, i:int) -> int =
           let z1 = wr64(z0, 514216, p + 1) in
           let z2 = wr64(z1, 514352, 0) in
           let z3 = iterate(step_wrk_read_jkey, 128, z2) in
-          rd64(z3, 514352) != 1 ? wr64(z3, 514224, 2) : (
+          buf_u64(z3, 514352) != 1 ? wr64(z3, 514224, 2) : (
             let bit = wrk_key_bit(z3) in
-            wrk_key_allowed(rd64(z3, 514232), bit) == 0 ? wr64(z3, 514224, 3) : (
+            wrk_key_allowed(buf_u64(z3, 514232), bit) == 0 ? wr64(z3, 514224, 3) : (
               let z4 = wrk_skip_jws(z3) in
-              let cp = rd64(z4, 514216) in
+              let cp = buf_u64(z4, 514216) in
               (cp >= ln || buf_byte(z4, base + cp) != 58) ? wr64(z4, 514224, 2) : (
                 let z5 = wr64(z4, 514216, cp + 1) in
                 let z6 = wrk_skip_jws(z5) in
-                let vs = rd64(z6, 514216) in
+                let vs = buf_u64(z6, 514216) in
                 let z7 = wr64(z6, 514256, vs) in
                 let z8 = wr64(z7, 514328, 0) in
                 let z9 = wr64(z8, 514336, 0) in
                 let z10 = wr64(z9, 514344, 0) in
                 let z11 = wr64(z10, 514352, 0) in
                 let z12 = iterate(step_wrk_skip_jval, 65536, z11) in
-                let ve = rd64(z12, 514216) in
+                let ve = buf_u64(z12, 514216) in
                 let z13 = wrk_record_val(z12, bit, vs, ve) in
-                let m = rd64(z13, 514240) | (1 << bit) in
+                let m = buf_u64(z13, 514240) | (1 << bit) in
                 let z14 = wr64(z13, 514240, m) in
                 let z15 = wrk_skip_jws(z14) in
-                let np = rd64(z15, 514216) in
+                let np = buf_u64(z15, 514216) in
                 let nc = np < ln ? buf_byte(z15, base + np) : 0 in
                 nc == 44 ? wr64(z15, 514216, np + 1) : (
                   nc == 125 ? wr64(z15, 514224, 1) : wr64(z15, 514224, 2)
@@ -5043,11 +5043,11 @@ fn wrk_parse_req(b:int, off:int, ln:int, act:int) -> int =
   let z10 = wr64(z9, 514312, 0) in
   let z11 = wr64(z10, 514320, 0) in
   let z12 = wrk_skip_jws(z11) in
-  let p = rd64(z12, 514216) in
+  let p = buf_u64(z12, 514216) in
   (p >= ln || buf_byte(z12, off + p) != 123) ? 2 : (
     let z13 = wr64(z12, 514216, p + 1) in
     let z14 = iterate(step_wrk_parse_obj, 32, z13) in
-    rd64(z14, 514224)
+    buf_u64(z14, 514224)
   );
 
 effect(mmap, openat, fstat, read, write, close)
@@ -5182,7 +5182,7 @@ fn gso_wr_reset(b:int) -> int = wr64(b, 515288, 0);
 effect(mmap)
 /// GSO commit/anchor helper: wr byte.
 fn gso_wr_byte(b:int, c:int) -> int =
-  let p = rd64(b, 515288) in
+  let p = buf_u64(b, 515288) in
   p >= 32700 ? b : (
     let z = buf_set_byte(b, 720896 + p, c & 255) in
     z != 999999999 ? wr64(b, 515288, p + 1) : b
@@ -5191,7 +5191,7 @@ fn gso_wr_byte(b:int, c:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso wr bytes.
 fn step_gso_wr_bytes(b:int, i:int) -> int =
-  let src = rd64(b, 515296) in
+  let src = buf_u64(b, 515296) in
   gso_wr_byte(b, buf_byte(b, src + i));
 
 effect(mmap)
@@ -5203,10 +5203,10 @@ fn gso_wr_bytes(b:int, src:int, n:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso wr u64 rev.
 fn step_gso_wr_u64_rev(b:int, i:int) -> int =
-  let v = rd64(b, 515304) in
+  let v = buf_u64(b, 515304) in
   v == 0 && i > 0 ? b : (
     let d = v % 10 in
-    let p = rd64(b, 515312) in
+    let p = buf_u64(b, 515312) in
     let z = buf_set_byte(b, 515520 + p, 48 + d) in
     let z1 = z != 999999999 ? wr64(b, 515312, p + 1) : b in
     wr64(z1, 515304, v / 10)
@@ -5215,7 +5215,7 @@ fn step_gso_wr_u64_rev(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso wr u64 emit.
 fn step_gso_wr_u64_emit(b:int, i:int) -> int =
-  let n = rd64(b, 515312) in
+  let n = buf_u64(b, 515312) in
   i >= n ? b : gso_wr_byte(b, buf_byte(b, 515520 + (n - 1 - i)));
 
 effect(mmap)
@@ -5238,9 +5238,9 @@ fn gso_eq(b:int, off:int, lit:int, n:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso parse rev16.
 fn step_gso_parse_rev16(b:int, i:int) -> int =
-  let acc = rd64(b, 515240) in
+  let acc = buf_u64(b, 515240) in
   acc < 0 ? b : (
-    let c = buf_byte(b, rd64(b, 515296) + i) in
+    let c = buf_byte(b, buf_u64(b, 515296) + i) in
     (c >= 48 && c <= 57) ? wr64(b, 515240, acc * 10 + (c - 48)) : wr64(b, 515240, 0 - 1)
   );
 
@@ -5256,21 +5256,21 @@ fn gso_parse_commit_name(b:int, off:int) -> int =
     let z0 = wr64(b, 515296, off) in
     let z1 = wr64(z0, 515240, 0) in
     let z2 = iterate(step_gso_parse_rev16, 16, z1) in
-    rd64(z2, 515240)
+    buf_u64(z2, 515240)
   ) : (0 - 1);
 
 effect(mmap)
 /// Execute one loop step for gso dir inner.
 fn step_gso_dir_inner(b:int, i:int) -> int =
-  let pos = rd64(b, 515104) in
-  let nread = rd64(b, 515112) in
+  let pos = buf_u64(b, 515104) in
+  let nread = buf_u64(b, 515112) in
   pos >= nread ? b : (
     let reclen = rd16(b, 524288 + pos + 16) in
     reclen <= 0 ? wr64(b, 515104, nread) : (
       let rev = gso_parse_commit_name(b, 524288 + pos + 19) in
       let z0 = (rev >= 0) ? (
-        let prev_cnt = rd64(b, 515128) in
-        let prev_max = rd64(b, 515088) in
+        let prev_cnt = buf_u64(b, 515128) in
+        let prev_max = buf_u64(b, 515088) in
         let za = wr64(b, 515128, prev_cnt + 1) in
         (rev > prev_max || prev_cnt == 0) ? wr64(za, 515088, rev) : za
       ) : b in
@@ -5281,8 +5281,8 @@ fn step_gso_dir_inner(b:int, i:int) -> int =
 effect(mmap, openat)
 /// Execute one loop step for gso dir outer.
 fn step_gso_dir_outer(b:int, k:int) -> int =
-  rd64(b, 515120) != 0 ? b : (
-    let fd = rd64(b, 515096) in
+  buf_u64(b, 515120) != 0 ? b : (
+    let fd = buf_u64(b, 515096) in
     let nr = fx_getdents64(fd, b + 524288, 65536) in
     nr <= 0 ? wr64(b, 515120, 1) : (
       let z0 = wr64(b, 515104, 0) in
@@ -5304,17 +5304,17 @@ fn gso_scan_head_rev(b:int) -> int =
     let z3 = wr64(z2, 515120, 0) in
     let z4 = iterate(step_gso_dir_outer, 64, z3) in
     let _cl = fx_close(fd) in
-    (rd64(z4, 515128) > 0 && _cl != 999999999) ? rd64(z4, 515088) : (0 - 1)
+    (buf_u64(z4, 515128) > 0 && _cl != 999999999) ? buf_u64(z4, 515088) : (0 - 1)
   );
 
 // Skip bytes from fd using io_buf at 524288
 effect(mmap, read)
 /// Execute one loop step for gso skip.
 fn step_gso_skip(b:int, i:int) -> int =
-  let rem = rd64(b, 515072) in
-  (rem <= 0 || rd64(b, 515080) != 0) ? b : (
+  let rem = buf_u64(b, 515072) in
+  (rem <= 0 || buf_u64(b, 515080) != 0) ? b : (
     let want = rem > 65536 ? 65536 : rem in
-    let got = fx_read(rd64(b, 515008), b + 524288, want) in
+    let got = fx_read(buf_u64(b, 515008), b + 524288, want) in
     got <= 0 ? wr64(b, 515080, 1) : wr64(b, 515072, rem - got)
   );
 
@@ -5326,17 +5326,17 @@ fn gso_skip_bytes(b:int, fd:int, count:int) -> int =
     let z1 = wr64(z0, 515072, count) in
     let z2 = wr64(z1, 515080, 0) in
     let z3 = iterate(step_gso_skip, 256, z2) in
-    (rd64(z3, 515080) == 0 && rd64(z3, 515072) == 0) ? 1 : 0
+    (buf_u64(z3, 515080) == 0 && buf_u64(z3, 515072) == 0) ? 1 : 0
   );
 
 // Read exact bytes from fd into b+dst
 effect(mmap, read)
 /// Execute one loop step for gso read exact.
 fn step_gso_read_exact(b:int, i:int) -> int =
-  let rem = rd64(b, 515072) in
-  (rem <= 0 || rd64(b, 515080) != 0) ? b : (
-    let dst = rd64(b, 515296) in
-    let got = fx_read(rd64(b, 515008), b + dst, rem) in
+  let rem = buf_u64(b, 515072) in
+  (rem <= 0 || buf_u64(b, 515080) != 0) ? b : (
+    let dst = buf_u64(b, 515296) in
+    let got = fx_read(buf_u64(b, 515008), b + dst, rem) in
     got <= 0 ? wr64(b, 515080, 1) : (
       let z = wr64(b, 515296, dst + got) in
       wr64(z, 515072, rem - got)
@@ -5351,15 +5351,15 @@ fn gso_read_exact(b:int, fd:int, dst:int, count:int) -> int =
   let z2 = wr64(z1, 515072, count) in
   let z3 = wr64(z2, 515080, 0) in
   let z4 = iterate(step_gso_read_exact, 256, z3) in
-  (rd64(z4, 515080) == 0 && rd64(z4, 515072) == 0) ? 1 : 0;
+  (buf_u64(z4, 515080) == 0 && buf_u64(z4, 515072) == 0) ? 1 : 0;
 
 // JSON anchor metadata helpers
 effect(mmap)
 /// Execute one loop step for gso skip ws.
 fn step_gso_skip_ws(b:int, i:int) -> int =
-  let p = rd64(b, 515136) in
-  let ln = rd64(b, 515144) in
-  p >= ln ? b : (w30_pkg_work_4_is_ws(buf_byte(b, rd64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
+  let p = buf_u64(b, 515136) in
+  let ln = buf_u64(b, 515144) in
+  p >= ln ? b : (w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
 
 effect(mmap)
 /// GSO commit/anchor helper: skip ws.
@@ -5368,12 +5368,12 @@ fn gso_skip_ws(b:int) -> int = iterate(step_gso_skip_ws, 64, b);
 effect(mmap)
 /// Execute one loop step for gso parse dec.
 fn step_gso_parse_dec(b:int, i:int) -> int =
-  let p = rd64(b, 515136) in
-  let ln = rd64(b, 515144) in
+  let p = buf_u64(b, 515136) in
+  let ln = buf_u64(b, 515144) in
   p >= ln ? b : (
-    let c = buf_byte(b, rd64(b, 515296) + p) in
+    let c = buf_byte(b, buf_u64(b, 515296) + p) in
     (c >= 48 && c <= 57) ? (
-      let z0 = wr64(b, 515168, rd64(b, 515168) * 10 + (c - 48)) in
+      let z0 = wr64(b, 515168, buf_u64(b, 515168) * 10 + (c - 48)) in
       let z1 = wr64(z0, 515160, 1) in
       wr64(z1, 515136, p + 1)
     ) : b
@@ -5382,10 +5382,10 @@ fn step_gso_parse_dec(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso copy hex64.
 fn step_gso_copy_hex64(b:int, i:int) -> int =
-  rd64(b, 515240) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 515304) + i) in
+  buf_u64(b, 515240) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 515304) + i) in
     wrk_is_lhex(c) == 1 ? (
-      let z = buf_set_byte(b, rd64(b, 515312) + i, c) in
+      let z = buf_set_byte(b, buf_u64(b, 515312) + i, c) in
       z != 999999999 ? b : b
     ) : wr64(b, 515240, 1)
   );
@@ -5398,17 +5398,17 @@ fn gso_try_hex64_val(b:int, base:int, ln:int, pos:int, dst:int) -> int =
   let z1 = wr64(z0, 515144, ln) in
   let z2 = wr64(z1, 515136, pos) in
   let z3 = gso_skip_ws(z2) in
-  let p1 = rd64(z3, 515136) in
+  let p1 = buf_u64(z3, 515136) in
   (p1 >= ln || buf_byte(z3, base + p1) != 58) ? 0 : (
     let z4 = wr64(z3, 515136, p1 + 1) in
     let z5 = gso_skip_ws(z4) in
-    let p2 = rd64(z5, 515136) in
+    let p2 = buf_u64(z5, 515136) in
     (p2 + 66 > ln || buf_byte(z5, base + p2) != 34 || buf_byte(z5, base + p2 + 65) != 34) ? 0 : (
       let z6 = wr64(z5, 515304, base + p2 + 1) in
       let z7 = wr64(z6, 515312, dst) in
       let z8 = wr64(z7, 515240, 0) in
       let z9 = iterate(step_gso_copy_hex64, 64, z8) in
-      rd64(z9, 515240) == 0 ? 1 : 0
+      buf_u64(z9, 515240) == 0 ? 1 : 0
     )
   );
 
@@ -5417,32 +5417,32 @@ fn gso_try_hex64_val(b:int, base:int, ln:int, pos:int, dst:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso scan meta.
 fn step_gso_scan_meta(b:int, i:int) -> int =
-  let p = rd64(b, 515136) in
-  let ln = rd64(b, 515144) in
+  let p = buf_u64(b, 515136) in
+  let ln = buf_u64(b, 515144) in
   p >= ln ? b : (
-    let base = rd64(b, 515296) in
+    let base = buf_u64(b, 515296) in
     let c = buf_byte(b, base + p) in
-    let in_str = rd64(b, 515200) in
+    let in_str = buf_u64(b, 515200) in
     in_str == 1 ? (
-      let esc = rd64(b, 515208) in
+      let esc = buf_u64(b, 515208) in
       esc == 1 ? wr64(wr64(b, 515208, 0), 515136, p + 1) : (
         c == 92 ? wr64(wr64(b, 515208, 1), 515136, p + 1) : (
           c == 34 ? wr64(wr64(b, 515200, 0), 515136, p + 1) : wr64(b, 515136, p + 1)
         )
       )
     ) : (
-      c == 123 ? wr64(wr64(b, 515192, rd64(b, 515192) + 1), 515136, p + 1) : (
-        c == 125 ? wr64(wr64(b, 515192, rd64(b, 515192) - 1), 515136, p + 1) : (
+      c == 123 ? wr64(wr64(b, 515192, buf_u64(b, 515192) + 1), 515136, p + 1) : (
+        c == 125 ? wr64(wr64(b, 515192, buf_u64(b, 515192) - 1), 515136, p + 1) : (
           c == 34 ? (
-            let dep = rd64(b, 515192) in
+            let dep = buf_u64(b, 515192) in
             // Check "kind" at depth 1
             (dep == 1 && p + 6 <= ln && gso_eq(b, base + p, 428400, 6) == 1) ? (
               let z0 = wr64(b, 515136, p + 6) in
               let z1 = gso_skip_ws(z0) in
-              let p1 = rd64(z1, 515136) in
+              let p1 = buf_u64(z1, 515136) in
               (p1 < ln && buf_byte(z1, base + p1) == 58) ? (
                 let z2 = gso_skip_ws(wr64(z1, 515136, p1 + 1)) in
-                let p2 = rd64(z2, 515136) in
+                let p2 = buf_u64(z2, 515136) in
                 (p2 + 17 <= ln && gso_eq(z2, base + p2, 428408, 17) == 1) ?
                   wr64(wr64(z2, 515152, 1), 515136, p2 + 17) : wr64(z2, 515136, p2)
               ) : z1
@@ -5451,7 +5451,7 @@ fn step_gso_scan_meta(b:int, i:int) -> int =
               (dep == 1 && p + 10 <= ln && gso_eq(b, base + p, 428432, 10) == 1) ? (
                 let z0 = wr64(b, 515136, p + 10) in
                 let z1 = gso_skip_ws(z0) in
-                let p1 = rd64(z1, 515136) in
+                let p1 = buf_u64(z1, 515136) in
                 (p1 < ln && buf_byte(z1, base + p1) == 58) ? (
                   let z2 = gso_skip_ws(wr64(z1, 515136, p1 + 1)) in
                   let z3 = wr64(z2, 515168, 0) in
@@ -5461,13 +5461,13 @@ fn step_gso_scan_meta(b:int, i:int) -> int =
                 // Check "recordHash" at depth 1
                 (dep == 1 && p + 12 <= ln && gso_eq(b, base + p, 428448, 12) == 1) ? (
 
-                  let ok = gso_try_hex64_val(b, base, ln, p + 12, rd64(b, 515224)) in
+                  let ok = gso_try_hex64_val(b, base, ln, p + 12, buf_u64(b, 515224)) in
                   let z0 = ok == 1 ? wr64(b, 515176, 1) : b in
                   wr64(z0, 515136, p + 12)
                 ) : (
                   // Check "semanticHash" at depth 2
                   (dep == 2 && p + 14 <= ln && gso_eq(b, base + p, 428464, 14) == 1) ? (
-                    let ok = gso_try_hex64_val(b, base, ln, p + 14, rd64(b, 515232)) in
+                    let ok = gso_try_hex64_val(b, base, ln, p + 14, buf_u64(b, 515232)) in
                     let z0 = ok == 1 ? wr64(b, 515184, 1) : b in
                     wr64(z0, 515136, p + 14)
                   ) : wr64(wr64(b, 515200, 1), 515136, p + 1)
@@ -5484,38 +5484,38 @@ fn step_gso_scan_meta(b:int, i:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso stream scan.
 fn step_gso_stream_scan(b:int, i:int) -> int =
-  let p = rd64(b, 515136) in
-  let ln = rd64(b, 515144) in
+  let p = buf_u64(b, 515136) in
+  let ln = buf_u64(b, 515144) in
   p >= ln ? b : (
-    let base = rd64(b, 515296) in
+    let base = buf_u64(b, 515296) in
     let c = buf_byte(b, base + p) in
     c != 34 ? wr64(b, 515136, p + 1) : (
-      (p + 6 <= ln && gso_eq(b, base + p, 428400, 6) == 1 && rd64(b, 515152) == 0) ? (
+      (p + 6 <= ln && gso_eq(b, base + p, 428400, 6) == 1 && buf_u64(b, 515152) == 0) ? (
         let z0 = gso_skip_ws(wr64(b, 515136, p + 6)) in
-        let p1 = rd64(z0, 515136) in
+        let p1 = buf_u64(z0, 515136) in
         (p1 < ln && buf_byte(z0, base + p1) == 58) ? (
           let z1 = gso_skip_ws(wr64(z0, 515136, p1 + 1)) in
-          let p2 = rd64(z1, 515136) in
+          let p2 = buf_u64(z1, 515136) in
           (p2 + 17 <= ln && gso_eq(z1, base + p2, 428408, 17) == 1) ?
             wr64(wr64(z1, 515152, 1), 515136, p2 + 17) : wr64(z1, 515136, p + 6)
         ) : wr64(z0, 515136, p + 6)
       ) : (
-        (p + 10 <= ln && gso_eq(b, base + p, 428432, 10) == 1 && rd64(b, 515160) == 0) ? (
+        (p + 10 <= ln && gso_eq(b, base + p, 428432, 10) == 1 && buf_u64(b, 515160) == 0) ? (
           let z0 = gso_skip_ws(wr64(b, 515136, p + 10)) in
-          let p1 = rd64(z0, 515136) in
+          let p1 = buf_u64(z0, 515136) in
           (p1 < ln && buf_byte(z0, base + p1) == 58) ? (
             let z1 = gso_skip_ws(wr64(z0, 515136, p1 + 1)) in
             let z2 = wr64(z1, 515168, 0) in
             iterate(step_gso_parse_dec, 20, z2)
           ) : wr64(z0, 515136, p + 10)
         ) : (
-          (p + 12 <= ln && gso_eq(b, base + p, 428448, 12) == 1 && rd64(b, 515176) == 0) ? (
-            let ok = gso_try_hex64_val(b, base, ln, p + 12, rd64(b, 515224)) in
+          (p + 12 <= ln && gso_eq(b, base + p, 428448, 12) == 1 && buf_u64(b, 515176) == 0) ? (
+            let ok = gso_try_hex64_val(b, base, ln, p + 12, buf_u64(b, 515224)) in
             let z0 = ok == 1 ? wr64(b, 515176, 1) : b in
             wr64(z0, 515136, p + 12)
           ) : (
-            (p + 14 <= ln && gso_eq(b, base + p, 428464, 14) == 1 && rd64(b, 515184) == 0) ? (
-              let ok = gso_try_hex64_val(b, base, ln, p + 14, rd64(b, 515232)) in
+            (p + 14 <= ln && gso_eq(b, base + p, 428464, 14) == 1 && buf_u64(b, 515184) == 0) ? (
+              let ok = gso_try_hex64_val(b, base, ln, p + 14, buf_u64(b, 515232)) in
               let z0 = ok == 1 ? wr64(b, 515184, 1) : b in
               wr64(z0, 515136, p + 14)
             ) : wr64(b, 515136, p + 1)
@@ -5528,8 +5528,8 @@ fn step_gso_stream_scan(b:int, i:int) -> int =
 effect(mmap, read)
 /// Execute one loop step for gso stream chunks.
 fn step_gso_stream_chunks(b:int, k:int) -> int =
-  rd64(b, 515080) != 0 ? b : (
-    let nr = fx_read(rd64(b, 515008), b + 524288 + 256, 65280) in
+  buf_u64(b, 515080) != 0 ? b : (
+    let nr = fx_read(buf_u64(b, 515008), b + 524288 + 256, 65280) in
     nr <= 0 ? wr64(b, 515080, 1) : (
       let tot = 256 + nr in
       let z0 = wr64(b, 515296, 524288) in
@@ -5553,7 +5553,7 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
     fd < 0 ? (0 - 1) : (
       let st_rc = fx_fstat(fd, b + 515328) in
       let mode = rd32(b, 515328 + 24) in
-      let fsize = rd64(b, 515328 + 48) in
+      let fsize = buf_u64(b, 515328 + 48) in
       (st_rc != 0 || (mode & 61440) != 32768 || fsize < 8) ? (
         let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 1) : (0 - 1)
       ) : (
@@ -5577,14 +5577,14 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
           let zc = wr64(zb, 515264, 0) in
           let zd = wr64(zc, 515272, 0) in
           // Check GSJOBJ01 magic: "GSJOBJ01" = 3544414555399148359 LE
-          rd64(zd, 515520) == 3544414555399148359 ? (
+          buf_u64(zd, 515520) == 3544414555399148359 ? (
             hn < 32 ? (
               let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 2) : (0 - 2)
             ) : (
-              let hdr_rev = rd64(zd, 515528) in
+              let hdr_rev = buf_u64(zd, 515528) in
               let obj_cnt = rd32(zd, 515536) in
               let pg_sz = rd32(zd, 515540) in
-              let meta_len = rd64(zd, 515544) in
+              let meta_len = buf_u64(zd, 515544) in
               (hdr_rev != rev || obj_cnt < 1 || pg_sz < 1 || pg_sz > 64 || meta_len < 1 || meta_len > 131072) ? (
                 let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 2) : (0 - 2)
               ) : (
@@ -5605,8 +5605,8 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
                     let zm5 = wr64(zm4, 515144, meta_len) in
                     let zm6 = wr64(zm5, 515136, 0) in
                     let zm7 = iterate(step_gso_scan_meta, 131072, zm6) in
-                    (rd64(zm7, 515152) == 1 && rd64(zm7, 515160) == 1 && rd64(zm7, 515168) == rev &&
-                     rd64(zm7, 515176) == 1 && rd64(zm7, 515184) == 1) ? 1 : (0 - 3)
+                    (buf_u64(zm7, 515152) == 1 && buf_u64(zm7, 515160) == 1 && buf_u64(zm7, 515168) == rev &&
+                     buf_u64(zm7, 515176) == 1 && buf_u64(zm7, 515184) == 1) ? 1 : (0 - 3)
                   )
                 )
               )
@@ -5625,8 +5625,8 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
                 let zp3 = wr64(zp2, 515144, fsize) in
                 let zp4 = wr64(zp3, 515136, 0) in
                 let zp5 = iterate(step_gso_scan_meta, 131072, zp4) in
-                (rd64(zp5, 515152) == 1 && rd64(zp5, 515160) == 1 && rd64(zp5, 515168) == rev &&
-                 rd64(zp5, 515176) == 1 && rd64(zp5, 515184) == 1) ? 1 : (0 - 3)
+                (buf_u64(zp5, 515152) == 1 && buf_u64(zp5, 515160) == 1 && buf_u64(zp5, 515168) == rev &&
+                 buf_u64(zp5, 515176) == 1 && buf_u64(zp5, 515184) == 1) ? 1 : (0 - 3)
               )
             ) : (
               // Large plain JSON > 128 KiB: streaming scan in 64 KiB chunks with 256-byte overlap
@@ -5638,8 +5638,8 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
               let _z5 = iterate(step_gso_stream_chunks, 256, _z4) in
               let _cl = fx_close(fd) in
               (_cl != 999999999 &&
-               rd64(_z5, 515152) == 1 && rd64(_z5, 515160) == 1 && rd64(_z5, 515168) == rev &&
-               rd64(_z5, 515176) == 1 && rd64(_z5, 515184) == 1) ? 1 : (0 - 3)
+               buf_u64(_z5, 515152) == 1 && buf_u64(_z5, 515160) == 1 && buf_u64(_z5, 515168) == rev &&
+               buf_u64(_z5, 515176) == 1 && buf_u64(_z5, 515184) == 1) ? 1 : (0 - 3)
             )
           )
         )
@@ -5652,20 +5652,20 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
 effect(mmap)
 /// Execute one loop step for gso parse req anc.
 fn step_gso_parse_req_anc(b:int, i:int) -> int =
-  let p = rd64(b, 515136) in
-  let ln = rd64(b, 515144) in
+  let p = buf_u64(b, 515136) in
+  let ln = buf_u64(b, 515144) in
   p >= ln ? b : (
-    let base = rd64(b, 515296) in
+    let base = buf_u64(b, 515296) in
     let c = buf_byte(b, base + p) in
     c != 34 ? wr64(b, 515136, p + 1) : (
       (p + 10 <= ln && gso_eq(b, base + p, 428432, 10) == 1) ? (
         let z0 = gso_skip_ws(wr64(b, 515136, p + 10)) in
-        let p1 = rd64(z0, 515136) in
+        let p1 = buf_u64(z0, 515136) in
         (p1 < ln && buf_byte(z0, base + p1) == 58) ? (
           let z1 = gso_skip_ws(wr64(z0, 515136, p1 + 1)) in
           let z2 = wr64(z1, 515168, 0) in
           let z3 = iterate(step_gso_parse_dec, 20, z2) in
-          wr64(z3, 518280, rd64(z3, 515168))
+          wr64(z3, 518280, buf_u64(z3, 515168))
         ) : wr64(z0, 515136, p + 10)
       ) : (
         (p + 14 <= ln && gso_eq(b, base + p, 428464, 14) == 1) ? (
@@ -5698,9 +5698,9 @@ fn gso_verify_req_anchor(b:int, req_len:int, head_rev:int) -> int =
   let z6 = wr64(z5, 515144, req_len) in
   let z7 = wr64(z6, 515136, 0) in
   let z8 = iterate(step_gso_parse_req_anc, 4096, z7) in
-  (rd64(z8, 515160) == 1 && rd64(z8, 515184) == 1 &&
-   rd64(z8, 515176) == 1 && rd64(z8, 515152) == 1 &&
-   rd64(z8, 518280) == head_rev &&
+  (buf_u64(z8, 515160) == 1 && buf_u64(z8, 515184) == 1 &&
+   buf_u64(z8, 515176) == 1 && buf_u64(z8, 515152) == 1 &&
+   buf_u64(z8, 518280) == head_rev &&
    wrk_bytes_eq(z8, 518040, 515600, 64) == 1 &&
    wrk_bytes_eq(z8, 518120, 515680, 64) == 1 &&
    wrk_bytes_eq(z8, 518200, 515760, 64) == 1) ? 1 : 0;
@@ -5738,12 +5738,12 @@ fn gso_emit_anchored(b:int, head_rev:int) -> int =
   let z7 = gso_wr_bytes(z6, 428144, 19) in
   let z8 = gso_wr_bytes(z7, 515760, 64) in
   let z9 = gso_wr_bytes(z8, 428168, 8) in
-  w30_pkg_work_4_put_s(z9, 720896, rd64(z9, 515288));
+  w30_pkg_work_4_put_s(z9, 720896, buf_u64(z9, 515288));
 
 effect(mmap, write)
 /// GSO commit/anchor helper: emit inspected.
 fn gso_emit_inspected(b:int, head_rev:int) -> int =
-  let is_p = rd64(b, 515248) in
+  let is_p = buf_u64(b, 515248) in
   let z0 = gso_wr_reset(b) in
   let z1 = gso_wr_bytes(z0, 428184, 40) in
   let z2 = is_p == 1 ? gso_wr_bytes(z1, 428376, 8) : gso_wr_bytes(z1, 428392, 4) in
@@ -5756,13 +5756,13 @@ fn gso_emit_inspected(b:int, head_rev:int) -> int =
   let z9 = gso_wr_bytes(z8, 428144, 19) in
   let za = gso_wr_bytes(z9, 515760, 64) in
   let zb = gso_wr_bytes(za, 428272, 24) in
-  let zc = gso_wr_u64(zb, rd64(zb, 515256)) in
+  let zc = gso_wr_u64(zb, buf_u64(zb, 515256)) in
   let zd = gso_wr_bytes(zc, 428304, 16) in
-  let ze = gso_wr_u64(zd, rd64(zd, 515264)) in
+  let ze = gso_wr_u64(zd, buf_u64(zd, 515264)) in
   let zf = gso_wr_bytes(ze, 428328, 22) in
-  let zg = gso_wr_u64(zf, rd64(zf, 515272)) in
+  let zg = gso_wr_u64(zf, buf_u64(zf, 515272)) in
   let zh = gso_wr_bytes(zg, 428352, 23) in
-  w30_pkg_work_4_put_s(zh, 720896, rd64(zh, 515288));
+  w30_pkg_work_4_put_s(zh, 720896, buf_u64(zh, 515288));
 
 effect(mmap, openat, fstat, read, write, close)
 /// Run pkg-work subcommand handler: inspect live.
@@ -5900,8 +5900,8 @@ fn w30_pkg_work_4_init_prp_pool(b:int) -> int =
 effect(mmap)
 /// Copy one 64-byte block into the SHA-256 working buffer.
 fn w30_pkg_work_4_step_s256_cp64(b:int, i:int) -> int =
-  let v = buf_byte(b, rd64(b, 772112) + i) in
-  let _w = buf_set_byte(b, rd64(b, 772120) + i, v) in
+  let v = buf_byte(b, buf_u64(b, 772112) + i) in
+  let _w = buf_set_byte(b, buf_u64(b, 772120) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
@@ -5932,16 +5932,16 @@ fn prp_p_reset(b:int, dst:int) -> int =
 effect(mmap)
 /// Proposal persistence helper: p byte.
 fn prp_p_byte(b:int, c:int) -> int =
-  let p = rd64(b, 757368) in
+  let p = buf_u64(b, 757368) in
   p >= 1200 ? b : (
-    let z = buf_set_byte(b, rd64(b, 757360) + p, c & 255) in
+    let z = buf_set_byte(b, buf_u64(b, 757360) + p, c & 255) in
     z != 999999999 ? wr64(b, 757368, p + 1) : b
   );
 
 effect(mmap)
 /// Execute one loop step for prp p bytes.
 fn step_prp_p_bytes(b:int, i:int) -> int =
-  prp_p_byte(b, buf_byte(b, rd64(b, 757320) + i));
+  prp_p_byte(b, buf_byte(b, buf_u64(b, 757320) + i));
 
 effect(mmap)
 /// Proposal persistence helper: p bytes.
@@ -5981,10 +5981,10 @@ fn prp_build_paths(b:int) -> int =
 effect(mmap, write)
 /// Execute one loop step for prp write all.
 fn step_prp_write_all(b:int, i:int) -> int =
-  let rem = rd64(b, 757328) in
-  (rem <= 0 || rd64(b, 757344) != 0) ? b : (
-    let pos = rd64(b, 757336) in
-    let nw = fx_write(rd64(b, 757352), b + pos, rem) in
+  let rem = buf_u64(b, 757328) in
+  (rem <= 0 || buf_u64(b, 757344) != 0) ? b : (
+    let pos = buf_u64(b, 757336) in
+    let nw = fx_write(buf_u64(b, 757352), b + pos, rem) in
     nw <= 0 ? wr64(b, 757344, 1) : (
       let z0 = wr64(b, 757336, pos + nw) in
       wr64(z0, 757328, rem - nw)
@@ -5999,7 +5999,7 @@ fn prp_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z2 = wr64(z1, 757328, len) in
   let z3 = wr64(z2, 757344, 0) in
   let z4 = iterate(step_prp_write_all, 64, z3) in
-  (rd64(z4, 757344) == 0 && rd64(z4, 757328) == 0) ? 1 : 0;
+  (buf_u64(z4, 757344) == 0 && buf_u64(z4, 757328) == 0) ? 1 : 0;
 
 // Atomically persist proposal record:
 //   mkdirat(0700) -> openat(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW, 0600) -> write_all -> fsync -> close -> rename -> dir fsync
@@ -6029,7 +6029,7 @@ fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
         let jb = gso_wr_bytes(ja_q, 429208, 12) in
         let jc = req_len <= 16384 ? gso_wr_bytes(jb, 0, req_len) : jb in
         let jd = gso_wr_bytes(jc, 429224, 2) in
-        let jlen = rd64(jd, 515288) in
+        let jlen = buf_u64(jd, 515288) in
         // Open temp file: O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW = 1|64|128|131072 = 131265, mode 0600 = 384
         let fd = fx_evj_open_rw(jd + 754752, 131265, 384) in
         fd < 0 ? (
@@ -6076,7 +6076,7 @@ fn prp_emit_proposed(b:int, head_rev:int) -> int =
   let z9 = gso_wr_bytes(z8q, 429296, 22) in
   let za = gso_wr_bytes(z9, 753664, 64) in
   let zb = gso_wr_bytes(za, 429320, 4) in
-  w30_pkg_work_4_put_s(zb, 720896, rd64(zb, 515288));
+  w30_pkg_work_4_put_s(zb, 720896, buf_u64(zb, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: propose live.
@@ -6303,7 +6303,7 @@ fn rvc_is_hex_lower(c:int) -> int =
 effect(mmap)
 /// Execute one loop step for rvc check hex64.
 fn step_rvc_check_hex64(b:int, i:int) -> int =
-  let c = buf_byte(b, rd64(b, 770560) + i) in
+  let c = buf_byte(b, buf_u64(b, 770560) + i) in
   rvc_is_hex_lower(c) == 1 ? b : wr64(b, 770576, 0);
 
 effect(mmap)
@@ -6312,13 +6312,13 @@ fn rvc_check_hex64(b:int, off:int) -> int =
   let z0 = wr64(b, 770560, off) in
   let z1 = wr64(z0, 770576, 1) in
   let z2 = iterate(step_rvc_check_hex64, 64, z1) in
-  rd64(z2, 770576);
+  buf_u64(z2, 770576);
 
 effect(mmap)
 /// Execute one loop step for rvc copy64.
 fn step_rvc_copy64(b:int, i:int) -> int =
-  let v = buf_byte(b, rd64(b, 770560) + i) in
-  let _w = buf_set_byte(b, rd64(b, 770568) + i, v) in
+  let v = buf_byte(b, buf_u64(b, 770560) + i) in
+  let _w = buf_set_byte(b, buf_u64(b, 770568) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
@@ -6331,9 +6331,9 @@ fn rvc_copy64(b:int, dst:int, src:int) -> int =
 effect(mmap)
 /// Execute one loop step for rvc skip ws.
 fn step_rvc_skip_ws(b:int, i:int) -> int =
-  rd64(b, 770600) != 0 ? b : (
-    let pos = rd64(b, 770584) in
-    let lim = rd64(b, 770592) in
+  buf_u64(b, 770600) != 0 ? b : (
+    let pos = buf_u64(b, 770584) in
+    let lim = buf_u64(b, 770592) in
     pos >= lim ? wr64(b, 770600, 1) : (
       let c = buf_byte(b, pos) in
       (c == 32 || c == 9 || c == 10 || c == 13) ? wr64(b, 770584, pos + 1) : wr64(b, 770600, 1)
@@ -6347,17 +6347,17 @@ fn rvc_skip_ws(b:int, pos:int, lim:int) -> int =
   let z1 = wr64(z0, 770592, lim) in
   let z2 = wr64(z1, 770600, 0) in
   let z3 = iterate(step_rvc_skip_ws, 64, z2) in
-  rd64(z3, 770584);
+  buf_u64(z3, 770584);
 
 effect(mmap)
 /// Execute one loop step for rvc extract hex64.
 fn step_rvc_extract_hex64(b:int, i:int) -> int =
-  rd64(b, 770640) != 0 ? b : (
-    let pos = rd64(b, 770648) in
-    let lim = rd64(b, 770608) in
-    let lo = rd64(b, 770616) in
-    let ll = rd64(b, 770624) in
-    let dst = rd64(b, 770632) in
+  buf_u64(b, 770640) != 0 ? b : (
+    let pos = buf_u64(b, 770648) in
+    let lim = buf_u64(b, 770608) in
+    let lo = buf_u64(b, 770616) in
+    let ll = buf_u64(b, 770624) in
+    let dst = buf_u64(b, 770632) in
     (pos + ll + 68 > lim) ? b : (
       gso_eq(b, pos, lo, ll) == 1 ? (
         let p1 = rvc_skip_ws(b, pos + ll, lim) in
@@ -6384,7 +6384,7 @@ fn rvc_extract_hex64_key(b:int, req_len:int, lit_off:int, lit_len:int, dst_off:i
   let z4 = wr64(z3, 770640, 0) in
   let z5 = wr64(z4, 770648, start_pos) in
   let z6 = iterate(step_rvc_extract_hex64, 8192, z5) in
-  rd64(z6, 770640);
+  buf_u64(z6, 770640);
 
 effect(mmap, openat, mkdirat, write, fsync, rename, unlinkat, close)
 /// Review/receipt verification helper: persist buf atomic.
@@ -6446,7 +6446,7 @@ fn rvc_persist_review(b:int, req_len:int, head_rev:int) -> int =
   let jg = gso_wr_bytes(jf, 429208, 12) in
   let jh = req_len <= 16384 ? gso_wr_bytes(jg, 0, req_len) : jg in
   let ji = gso_wr_bytes(jh, 429224, 2) in
-  rvc_persist_buf_atomic(ji, rd64(ji, 515288));
+  rvc_persist_buf_atomic(ji, buf_u64(ji, 515288));
 
 effect(mmap, write)
 /// Review/receipt verification helper: emit reviewed.
@@ -6466,7 +6466,7 @@ fn rvc_emit_reviewed(b:int, head_rev:int) -> int =
   let zb = gso_wr_bytes(za, 429856, 14) in
   let zc = gso_wr_bytes(zb, 757376, 64) in
   let zd = gso_wr_bytes(zc, 429872, 3) in
-  w30_pkg_work_4_put_s(zd, 720896, rd64(zd, 515288));
+  w30_pkg_work_4_put_s(zd, 720896, buf_u64(zd, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: review live.
@@ -6511,7 +6511,7 @@ fn rvc_persist_receipt(b:int, req_len:int, head_rev:int) -> int =
   let jg = gso_wr_bytes(jf, 429208, 12) in
   let jh = req_len <= 16384 ? gso_wr_bytes(jg, 0, req_len) : jg in
   let ji = gso_wr_bytes(jh, 429224, 2) in
-  rvc_persist_buf_atomic(ji, rd64(ji, 515288));
+  rvc_persist_buf_atomic(ji, buf_u64(ji, 515288));
 
 effect(mmap, write)
 /// Review/receipt verification helper: emit accepted.
@@ -6524,7 +6524,7 @@ fn rvc_emit_accepted(b:int, head_rev:int) -> int =
   let z5 = gso_wr_bytes(z4, 429976, 27) in
   let z6 = gso_wr_bytes(z5, 757376, 64) in
   let z7 = gso_wr_bytes(z6, 430008, 25) in
-  w30_pkg_work_4_put_s(z7, 720896, rd64(z7, 515288));
+  w30_pkg_work_4_put_s(z7, 720896, buf_u64(z7, 515288));
 
 effect(mmap, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
 /// Run pkg-work subcommand handler: compose live.
@@ -6599,19 +6599,19 @@ fn wrk_cmd_with_req(b:int, argc:int, act:int) -> int =
               let sr = wrk_resolve_store(b) in
               sr != 1 ? wrk_emit_store_err(b, sr) : (
                 act == 1 ? (
-                  rd64(b, 514280) == 0 ? (w30_pkg_work_4_put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
+                  buf_u64(b, 514280) == 0 ? (w30_pkg_work_4_put_e(b, 426472, 55) != 999999999 ? 1 : 1) : (
                     let o = w30_pkg_work_4_put_s(b, 427000, 18) + w30_pkg_work_4_put_s(b, 438272, 64) + w30_pkg_work_4_put_s(b, 427024, 32) in
                     o != 999999999 ? 3 : 1
                   )
                 ) : (
-                  rd64(b, 514304) == 0 ? (w30_pkg_work_4_put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
+                  buf_u64(b, 514304) == 0 ? (w30_pkg_work_4_put_e(b, 426528, 67) != 999999999 ? 1 : 1) : (
                     act == 2 ? wrk_cmd_inspect_live(b, sz) : (
                       act == 3 ? (
-                        rd64(b, 514312) == rd64(b, 514320) ? (w30_pkg_work_4_put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
+                        buf_u64(b, 514312) == buf_u64(b, 514320) ? (w30_pkg_work_4_put_e(b, 426672, 53) != 999999999 ? 1 : 1) : wrk_cmd_propose_live(b, sz)
                       ) : (
-                        rd64(b, 514296) == 0 ? (w30_pkg_work_4_put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
+                        buf_u64(b, 514296) == 0 ? (w30_pkg_work_4_put_e(b, 426728, 48) != 999999999 ? 1 : 1) : (
                           act == 4 ? wrk_cmd_review_live(b, sz) : (
-                            rd64(b, 514288) == 0 ? (w30_pkg_work_4_put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
+                            buf_u64(b, 514288) == 0 ? (w30_pkg_work_4_put_e(b, 426784, 75) != 999999999 ? 1 : 1) : wrk_cmd_compose_live(b, sz)
                           )
                         )
                       )
@@ -6665,41 +6665,41 @@ effect(mmap)
 fn w30_pkg_work_4_evj_wr_reset(b:int, dst:int) -> int =
   let z0 = wr64(b, 342016, dst) in
   let z1 = wr64(z0, 342024, 0) in
-  rd64(z1, 342024);
+  buf_u64(z1, 342024);
 
 effect(mmap)
 /// Evolution journal writer helper: wr byte.
 fn w30_pkg_work_4_evj_wr_byte(b:int, c:int) -> int =
-  let pos = rd64(b, 342024) in
-  let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c & 255) in
+  let pos = buf_u64(b, 342024) in
+  let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, c & 255) in
   let z1 = z0 != 999999999 ? wr64(b, 342024, pos + 1) : b in
-  rd64(z1, 342024);
+  buf_u64(z1, 342024);
 
 effect(mmap)
 /// Execute one loop step for evj wr bytes.
 fn w30_pkg_work_4_step_evj_wr_bytes(b:int, i:int) -> int =
-  let pos = rd64(b, 342024) in
-  let c = buf_byte(b, rd64(b, 342032) + i) in
-  let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c) in
+  let pos = buf_u64(b, 342024) in
+  let c = buf_byte(b, buf_u64(b, 342032) + i) in
+  let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, c) in
   z0 != 999999999 ? wr64(b, 342024, pos + 1) : b;
 
 effect(mmap)
 /// Evolution journal writer helper: wr bytes.
 fn w30_pkg_work_4_evj_wr_bytes(b:int, src:int, n:int) -> int =
-  n <= 0 ? rd64(b, 342024) : (
+  n <= 0 ? buf_u64(b, 342024) : (
     let z0 = wr64(b, 342032, src) in
     let z1 = iterate(w30_pkg_work_4_step_evj_wr_bytes, n, z0) in
-    rd64(z1, 342024)
+    buf_u64(z1, 342024)
   );
 
 effect(mmap)
 /// Execute one loop step for evj wr cstr.
 fn w30_pkg_work_4_step_evj_wr_cstr(b:int, i:int) -> int =
-  rd64(b, 342040) != 0 ? b : (
-    let c = buf_byte(b, rd64(b, 342032) + i) in
+  buf_u64(b, 342040) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 342032) + i) in
     c == 0 ? wr64(b, 342040, 1) : (
-      let pos = rd64(b, 342024) in
-      let z0 = buf_set_byte(b, rd64(b, 342016) + pos, c) in
+      let pos = buf_u64(b, 342024) in
+      let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, c) in
       z0 != 999999999 ? wr64(b, 342024, pos + 1) : b
     )
   );
@@ -6710,15 +6710,15 @@ fn w30_pkg_work_4_evj_wr_cstr(b:int, src:int) -> int =
   let z0 = wr64(b, 342032, src) in
   let z1 = wr64(z0, 342040, 0) in
   let z2 = iterate(w30_pkg_work_4_step_evj_wr_cstr, 1024, z1) in
-  rd64(z2, 342024);
+  buf_u64(z2, 342024);
 
 effect(mmap)
 /// Execute one loop step for evj wr pad16.
 fn w30_pkg_work_4_step_evj_wr_pad16(b:int, i:int) -> int =
-  let v = rd64(b, 342136) in
+  let v = buf_u64(b, 342136) in
   let d = v % 10 in
-  let pos = rd64(b, 342024) + (15 - i) in
-  let z0 = buf_set_byte(b, rd64(b, 342016) + pos, 48 + d) in
+  let pos = buf_u64(b, 342024) + (15 - i) in
+  let z0 = buf_set_byte(b, buf_u64(b, 342016) + pos, 48 + d) in
   z0 != 999999999 ? wr64(b, 342136, v / 10) : b;
 
 effect(mmap)
@@ -6726,8 +6726,8 @@ effect(mmap)
 fn w30_pkg_work_4_evj_wr_pad16(b:int, v:int) -> int =
   let z0 = wr64(b, 342136, v) in
   let z1 = iterate(w30_pkg_work_4_step_evj_wr_pad16, 16, z0) in
-  let z2 = wr64(z1, 342024, rd64(z1, 342024) + 16) in
-  rd64(z2, 342024);
+  let z2 = wr64(z1, 342024, buf_u64(z1, 342024) + 16) in
+  buf_u64(z2, 342024);
 
 effect(mmap)
 /// Evolution journal writer helper: build commits dir.
