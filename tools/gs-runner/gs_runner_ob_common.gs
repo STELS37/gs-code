@@ -63,7 +63,7 @@ fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 7, w
 
 /// Return 1 if C-string `p` equals `--selftest`, else 0.
 fn w24_rob_is_selftest_arg(p:int) -> int = 
-  (buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Fold one byte at offset `i` of `buf` into the 62-bit masked FNV-1a hash `h`.
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
@@ -183,8 +183,7 @@ fn has_shell_meta(p:int, max_len:int) -> int = iterate(scan_meta_step, max_len, 
 fn is_sh_tok_cstr(p:int) -> int =
   (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) ? 1 :
   (buf_u64(p, 0) == 29400045130965551) ? 1 :
-  (buf_u64(p, 0) == 7955998172649846063 &&
-   buf_byte(p, 8) == 47 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7955998172649846063 && buf_u64(p, 4) == 29400045130965551) ? 1 : 0;
 
 /// Return 1 if slice `(p, n)` equals the literal `default` profile token.
 fn is_default_prof_tok(p:int, n:int) -> int =
@@ -602,11 +601,11 @@ effect(openat, read, close, write) fn prebuild_cas_cli(st:int, s1:int, s2:int, o
 
 /// Return 1 if C-string `p` equals the `--prebuild-cas` CLI flag.
 fn is_prebuild_cas_arg(p:int) -> int = 
-  (buf_u64(p, 0) == 7599088134108753197 && buf_byte(p, 8) == 108 && buf_byte(p, 9) == 100 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 && buf_byte(p, 12) == 97 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7599088134108753197 && buf_u64(p, 7) == 32476700912938089) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--verify-cas` CLI flag.
 fn is_verify_cas_arg(p:int) -> int = 
-  (buf_u64(p, 0) == 8747795266263199021 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 5) == 32476700914312809) ? 1 : 0;
 
 /// Execute binary `bin` twice via `run_once` and compare exit codes and output hashes for determinism.
 fn verify_bin_2run(st:int, bin:int) -> int =
@@ -629,9 +628,8 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--direct-exec` CLI flag.
 fn is_direct_exec_arg(p:int) -> int = 
-  (buf_u64(p, 0) == 8386658473162845485 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 120 && buf_byte(p, 11) == 101 && buf_byte(p, 12) == 99 && buf_byte(p, 13) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8386658473162845485 && buf_u64(p, 6) == 27977590462313571) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--run-tsv` CLI flag.
 fn is_run_tsv_arg(p:int) -> int =
-  (buf_u64(p, 0) == 8319324364100218157 &&
-   buf_byte(p, 8) == 118 && buf_byte(p, 9) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 8319324364100218157 && buf_u64(p, 2) == 33340990067471730) ? 1 : 0;
