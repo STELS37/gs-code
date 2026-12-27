@@ -8,19 +8,9 @@ import "std/arena.gs"
 import "std/codec_json.gs"
 import "std/net_tls.gs"
 import "std/http_core.gs"
+import "std/net_dns.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
-/// [HTTP core] httpc method allows body. Params: (method_id). Returns: int (negative/non-zero signals contract error).
-fn httpc_method_allows_body(method_id: int) -> int =
-  ((method_id == 3) || (method_id == 4) || (method_id == 7)) ? 1 : 0;
-/// [HTTP core] httpc max hdr count. Params: (none). Returns: int (negative/non-zero signals contract error).
-fn httpc_max_hdr_count() -> int = 100;
-/// [HTTP core] httpc valid version. Params: (ver). Returns: int (negative/non-zero signals contract error).
-fn httpc_valid_version(ver: int) -> int =
-  ((ver == 10) || (ver == 11)) ? 1 : 0;
-/// [HTTP core] httpc valid method. Params: (method_id). Returns: int (negative/non-zero signals contract error).
-fn httpc_valid_method(method_id: int) -> int =
-  ((method_id >= 1) && (method_id <= 7)) ? 1 : 0;
 /// [hdr status] gs c 16. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_c_16() -> int = 16;
 /// [hdr status] gs hdr err3. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -29,58 +19,11 @@ fn gs_hdr_err3() -> int = -3;
 fn gs_hdr_err2() -> int = -2;
 /// [hdr status] gs hdr err1. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_hdr_err1() -> int = -1;
-/// TLS 1.3 handshake/record framing: tls13rf valid type. params: (ct: int); returns `bool` (`1`/true on match, `0`/false otherwise).
-fn tls13rf_valid_type(ct: int) -> bool =
-  ct == 20 || ct == 21 || ct == 22 || ct == 23;
-/// TLS 1.3 handshake/record framing: std tls rec max seq. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls_rec_max_seq() -> int = 281474976710655;
-/// [HTTP core] httpc check body. Params: (method_id, content_len, max_body, flags). Returns: int (negative/non-zero signals contract error).
-fn httpc_check_body(method_id: int, content_len: int, max_body: int, flags: int) -> int =
-  (flags != 0) ? 405 :
-  (httpc_valid_method(method_id) == 0) ? 401 :
-  ((max_body < 0) || (max_body > 16777216)) ? 407 :
-  ((content_len < 0) || (content_len > max_body)) ? 407 :
-  ((content_len > 0) && (httpc_method_allows_body(method_id) == 0)) ? 407 : 0;
-/// [HTTP core] httpc check framing. Params: (has_cl, cl_count, cl_val, has_te, te_mode). Returns: int (negative/non-zero signals contract error).
-fn httpc_check_framing(has_cl: int, cl_count: int, cl_val: int, has_te: int, te_mode: int) -> int =
-  (((has_cl != 0) && (has_cl != 1)) || ((has_te != 0) && (has_te != 1))) ? 406 :
-  ((has_cl == 1) && (has_te == 1)) ? 406 :
-  ((has_cl == 1) && ((cl_count != 1) || (cl_val < 0))) ? 406 :
-  ((has_cl == 0) && (cl_count != 0)) ? 406 :
-  ((has_te == 1) && (te_mode != 1)) ? 406 :
-  ((has_te == 0) && (te_mode != 0)) ? 406 : 0;
-/// [HTTP core] httpc check headers. Params: (hdr_count, hdr_bytes, hdr_flags). Returns: int (negative/non-zero signals contract error).
-fn httpc_check_headers(hdr_count: int, hdr_bytes: int, hdr_flags: int) -> int =
-  (hdr_flags != 0) ? 405 :
-  ((hdr_count < 0) || (hdr_count > httpc_max_hdr_count())) ? 404 :
-  ((hdr_bytes < 0) || (hdr_bytes > 32768)) ? 404 : 0;
-/// [HTTP core] std http svc error status. Params: (err). Returns: int (negative/non-zero signals contract error).
-/// [HTTP core] httpc check request line. Params: (method_id, ver, target_len, target_flags). Returns: int (negative/non-zero signals contract error).
-fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_flags: int) -> int =
-  (httpc_valid_method(method_id) == 0) ? 401 :
-  (httpc_valid_version(ver) == 0) ? 402 :
-  ((target_len <= 0) || (target_len > 8192) || (target_flags != 0)) ? 403 : 0;
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).
 /// [hdr status] gs hdr ok. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_hdr_ok() -> int = 0;
-/// TLS 1.3 handshake/record framing: tls13rf validate record. params: (ct: int, legacy_ver: int, enc_len: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
-  !tls13rf_valid_type(ct) ? gs_hdr_err1() :
-  (legacy_ver != 771 ? gs_hdr_err2() :
-  (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
-  (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
-/// TLS 1.3 handshake/record framing: std tls seq can advance. params: (seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls_seq_can_advance(seq:int) -> int =
-  (seq >= 0 && seq < std_tls_rec_max_seq()) ? 1 : 0;
 /// [hdr status] gs hdr err4. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_hdr_err4() -> int = -4;
-/// TLS 1.3 handshake/record framing: std tls epoch valid. params: (epoch:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls_epoch_valid(epoch:int) -> int =
-  (epoch >= 0 && epoch <= 3) ? 1 : 0;
-/// DNS wire-format / resolver: dns max name. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_max_name() -> int = 255;
-/// DNS wire-format / resolver: dns max label. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_max_label() -> int = 63;
 /// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
 /// [bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn u32(x:int) -> int = x & 4294967295;
@@ -93,31 +36,6 @@ fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
 effect(mmap)
 /// Pure-GS helper `jw_obj_open`.
 fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
-/// TLS 1.3 handshake/record framing: std tls frame check. params: (ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
-  std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
-  std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
-  let r1 = tls13rf_validate_record(ctype, legacy_ver, rec_len) in
-  r1 != gs_hdr_ok() ? r1 :
-  tls_record_validate(ctype, legacy_ver, rec_len, avail);
-/// TLS 1.3 handshake/record framing: std tls epoch transition ok. params: (from_ep:int, to_ep:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
-  (std_tls_epoch_valid(from_ep) == 0 || std_tls_epoch_valid(to_ep) == 0) ? 0 :
-  from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
-  from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
-  from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
-/// DNS wire-format / resolver: dns jump count ok. params: (jumps: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_jump_count_ok(jumps: int) -> int =
-  (jumps >= 0 && jumps <= 16) ? 1 : 0;
-/// DNS wire-format / resolver: dns ptr is backward. params: (cur_off: int, target_off: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_ptr_is_backward(cur_off: int, target_off: int) -> int =
-  (target_off >= 0 && target_off < cur_off) ? 1 : 0;
-/// DNS wire-format / resolver: dns name len ok. params: (n: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_name_len_ok(n: int) -> int =
-  (n >= 0 && n <= dns_max_name()) ? 1 : 0;
-/// DNS wire-format / resolver: dns label len ok. params: (n: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn dns_label_len_ok(n: int) -> int =
-  (n >= 1 && n <= dns_max_label()) ? 1 : 0;
 // === End inlined leaf helpers ===
 
 
