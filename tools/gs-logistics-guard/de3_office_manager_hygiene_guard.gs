@@ -227,19 +227,6 @@ effect(mmap) fn mh_fill_tba_root(b:int) -> int =
   let _b64 = buf_set_u64(b, 64, 32478926898162023) in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b48+_b56+_b64) & 0;
 
-/// Populate default B2B profile directory "/var/lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
-effect(mmap) fn mh_fill_tva_root(b:int) -> int =
-  let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
-  let _b8 = buf_set_u64(b, 8, 3271130008695238447) in
-  let _b16 = buf_set_u64(b, 16, 7074436369471137140) in
-  let _b24 = buf_set_u64(b, 24, 7074999319676809074) in
-  let _b32 = buf_set_u64(b, 32, 7021232144243319346) in
-  let _b40 = buf_set_u64(b, 40, 7594880358905903470) in
-  let _b48 = buf_set_u64(b, 48, 8313492570432038252) in
-  let _b56 = buf_set_u64(b, 56, 8028897159152956281) in
-  let _b64 = buf_set_u64(b, 64, 32478926898162023) in
-  (_b0+_b8+_b16+_b24+_b32+_b40+_b48+_b56+_b64) & 0;
-
 /// Populate default state directory "/var/lib/private/office-veduga-rnd" with NUL terminator.
 effect(mmap) fn mh_fill_vrnd_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
@@ -1124,7 +1111,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _ftsa = mh_fill_tsa_root(tsaroot) in
   let _ftdd = mh_fill_tdd_root(tddroot) in
   let _fvrnd = mh_fill_vrnd_root(vrndroot) in
-  let _ftva = mh_fill_tva_root(tvaroot) in
+  let _ftva = mh_fill_tba_root(tvaroot) in
   let _ftba = mh_fill_tba_root(tbaroot) in
   let _0 = mh_w64(st, 0, defroot) in
   let _1 = mh_w64(st, 8, 1) in

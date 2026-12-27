@@ -1196,14 +1196,6 @@ fn lnd_b(b:int) -> int = st8(b,396496,112)+st8(b,396497,112)+st8(b,396498,108)+s
 /// Initializes land-tool string pool in arena buffer b.
 fn init_land_pool(b:int) -> int = lnd_a(b)+lnd_b(b);
 
-/// Returns 1 if txlog path argument is safe (no '..'), else 0.
-fn is_valid_txlog(b:int, off:int) -> int =
-  let c0 = ld8(b, off) in
-  (c0 == 0 || c0 == 47) ? 0 :
-  let z = ss(b, 0, off) + ss(b, 2, 0) in
-  let z1 = z != 999999999 ? iterate(step_val_file, 256, b) : 0 in
-  (z1 != 999999999 && ls(b, 2) == 1) ? 1 : 0;
-
 /// Executes gs land directly on validated txlog and returns MCP text.
 effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, av:int, alen:int) -> int =
   file_size_rel(b, 396420) < 0 ? send_tool_text(b, 396501, 47, 1) :
@@ -1223,7 +1215,7 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
     let tv = (zt != 999999999 && av >= 0 && ld8(b, av) == 123) ? find_key(b, av, alen, 396475, 5) : (0 - 1) in
     let tok = tv >= 0 ? ext_jstr(b, tv, 10752, 256) : 0 in
     tok == 0 ? send_tool_text(b, 396549, 47, 1) :
-    is_valid_txlog(b, 10752) == 0 ? send_tool_text(b, 396597, 44, 1) :
+    is_valid_store_path(b, 10752) == 0 ? send_tool_text(b, 396597, 44, 1) :
     let z0 = bslice_put_u64_le_ret(b, 10272, b + 396420) in
     let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 396446) : 0 in
     let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, b + 10752) : 0 in

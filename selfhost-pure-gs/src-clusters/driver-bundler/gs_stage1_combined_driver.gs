@@ -55,15 +55,6 @@ fn s1cd18_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v &
 /// SHA-256 helper: get u32.
 effect(mmap) fn s1cd18_s256_get_u32(b:int, o:int) -> int = (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
-/// SHA-256 helper: set u32.
-effect(mmap) fn s1cd18_s256_set_u32(b:int, o:int, v:int) -> int =
-  let u = s256_m32(v) in
-  let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
-  let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (u >> 8) & 255) in
-  let _3 = buf_set_byte(b, o + 3, u & 255) in
-  (_0 + _1 + _2 + _3) & 0;
-
 /// Read a little-endian 16-bit unsigned integer from a buffer.
 effect(mmap) fn s1cd18_rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
@@ -78,15 +69,15 @@ effect(mmap) fn s1cd18_wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o,
 
 // ---- FIPS 180-4 SHA-256 ----
 /// Initialize one SHA-256 round constant entry K[i].
-effect(mmap) fn gscdw16_s256_init_k_step(st:int, i:int, c:int) -> int = s1cd18_s256_set_u32(c, 320 + i * 4, std_sha256_k(i)) + (st & 0);
+effect(mmap) fn gscdw16_s256_init_k_step(st:int, i:int, c:int) -> int = s256_set_u32(c, 320 + i * 4, std_sha256_k(i)) + (st & 0);
 
 /// SHA-256 helper: init.
 effect(mmap) fn s1cd18_s256_init(c:int) -> int =
   let _k0 = iterate(gscdw16_s256_init_k_step, 64, 0, c) in
-  let _h0 = s1cd18_s256_set_u32(c, 0, 1779033703) in let _h1 = s1cd18_s256_set_u32(c, 4, 3144134277) in
-  let _h2 = s1cd18_s256_set_u32(c, 8, 1013904242) in let _h3 = s1cd18_s256_set_u32(c, 12, 2773480762) in
-  let _h4 = s1cd18_s256_set_u32(c, 16, 1359893119) in let _h5 = s1cd18_s256_set_u32(c, 20, 2600822924) in
-  let _h6 = s1cd18_s256_set_u32(c, 24, 528734635) in let _h7 = s1cd18_s256_set_u32(c, 28, 1541459225) in
+  let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
+  let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
+  let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
+  let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
   let _tl = s1cd18_wr_u64_le(c, 96, 0) in
   let _bl = s1cd18_wr_u64_le(c, 104, 0) in
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
@@ -94,7 +85,7 @@ effect(mmap) fn s1cd18_s256_init(c:int) -> int =
 /// SHA-256 helper: load w step.
 effect(mmap) fn s1cd_s256_load_w_step(acc:int, i:int, c:int) -> int =
   let w = s1cd18_s256_get_u32(c, 32 + i * 4) in
-  let _s = s1cd18_s256_set_u32(c, 640 + i * 4, w) in
+  let _s = s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
 /// SHA-256 helper: exp w step.
@@ -106,7 +97,7 @@ effect(mmap) fn s1cd_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let s1 = s256_rotr32(w2, 17) ^ s256_rotr32(w2, 19) ^ (w2 >> 10) in
   let w16 = s1cd18_s256_get_u32(c, 640 + (idx - 16) * 4) in
   let w7 = s1cd18_s256_get_u32(c, 640 + (idx - 7) * 4) in
-  let _s = s1cd18_s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
+  let _s = s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
   acc + (_s & 0);
 
 /// SHA-256 helper: round step.
@@ -121,24 +112,24 @@ effect(mmap) fn s1cd_s256_round_step(acc:int, i:int, c:int) -> int =
   let S0 = s256_rotr32(a, 2) ^ s256_rotr32(a, 13) ^ s256_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
   let t2 = s256_m32(S0 + maj) in
-  let _0 = s1cd18_s256_set_u32(c, 156, g) in let _1 = s1cd18_s256_set_u32(c, 152, f) in
-  let _2 = s1cd18_s256_set_u32(c, 148, e) in let _3 = s1cd18_s256_set_u32(c, 144, s256_m32(d + t1)) in
-  let _4 = s1cd18_s256_set_u32(c, 140, cv) in let _5 = s1cd18_s256_set_u32(c, 136, b) in
-  let _6 = s1cd18_s256_set_u32(c, 132, a) in let _7 = s1cd18_s256_set_u32(c, 128, s256_m32(t1 + t2)) in
+  let _0 = s256_set_u32(c, 156, g) in let _1 = s256_set_u32(c, 152, f) in
+  let _2 = s256_set_u32(c, 148, e) in let _3 = s256_set_u32(c, 144, s256_m32(d + t1)) in
+  let _4 = s256_set_u32(c, 140, cv) in let _5 = s256_set_u32(c, 136, b) in
+  let _6 = s256_set_u32(c, 132, a) in let _7 = s256_set_u32(c, 128, s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
 /// Load a big-endian 32-bit SHA-256 word from an input pointer.
 effect(mmap) fn s256_ldw_ptr_s(acc:int, i:int, c:int) -> int =
   let src = acc & 281474976710655 in let o = i * 4 in
-  let _s = s1cd18_s256_set_u32(c, 640 + o, s256_m32((buf_byte(src, o) << 24) | (buf_byte(src, o + 1) << 16) | (buf_byte(src, o + 2) << 8) | buf_byte(src, o + 3))) in
+  let _s = s256_set_u32(c, 640 + o, s256_m32((buf_byte(src, o) << 24) | (buf_byte(src, o + 1) << 16) | (buf_byte(src, o + 2) << 8) | buf_byte(src, o + 3))) in
   src + (_s & 0);
 /// Copy the 8-word SHA-256 hash state vector.
 effect(mmap) fn s256_hv_cp_s(acc:int, i:int, c:int) -> int =
-  let _s = s1cd18_s256_set_u32(c, 128 + i * 4, s1cd18_s256_get_u32(c, i * 4)) in acc + (_s & 0);
+  let _s = s256_set_u32(c, 128 + i * 4, s1cd18_s256_get_u32(c, i * 4)) in acc + (_s & 0);
 /// Add the working SHA-256 state words back into the hash accumulator.
 effect(mmap) fn s256_hv_add_s(acc:int, i:int, c:int) -> int =
   let o = i * 4 in
-  let _s = s1cd18_s256_set_u32(c, o, s256_m32(s1cd18_s256_get_u32(c, o) + s1cd18_s256_get_u32(c, 128 + o))) in acc + (_s & 0);
+  let _s = s256_set_u32(c, o, s256_m32(s1cd18_s256_get_u32(c, o) + s1cd18_s256_get_u32(c, 128 + o))) in acc + (_s & 0);
 /// SHA-256 helper: compress ptr.
 effect(mmap) fn s1cd18_s256_compress_ptr(c:int, src:int) -> int =
   let _l = iterate(s256_ldw_ptr_s, 16, src, c) in
@@ -200,8 +191,8 @@ effect(mmap) fn s1cd18_s256_final_hex(c:int) -> int =
   let bl2 = s1cd18_rd_u64_le(c2, 104) in
   let _z2 = (56 - bl2) > 0 ? iterate(s1cd18_s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
   let c3 = c2 + (_z2 & 0) in
-  let _t0 = s1cd18_s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
-  let _t1 = s1cd18_s256_set_u32(c3, 92, bits & 4294967295) in
+  let _t0 = s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
+  let _t1 = s256_set_u32(c3, 92, bits & 4294967295) in
   let _cm = s1cd18_s256_compress(c3 + ((_t0 + _t1) & 0)) in
   let _hx = iterate(s1cd18_s256_hex_step, 32, 0, c3 + (_cm & 0)) in
   (_hx + _cm) & 0;
