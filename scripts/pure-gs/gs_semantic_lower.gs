@@ -1677,9 +1677,8 @@ fn topo_bfs_one_fn(acc:int, fi:int, b:int) -> int =
   let fa = w22_gs_semantic_lower_619967_fn_addr(fi) in
   bslice_get_u32_le(b, fa + 12) <= 0 ? acc :
   let u0 = bslice_put_u32_le(b, 136, fi) in
-  let u1 = bslice_put_u32_le(b, 144, 0) in
-  let u2 = bslice_put_u32_le(b, 148, 0) in
-  let r0 = iterate(bfs_clear_step, bslice_get_u32_le(b, 60) + (u0 + u1 + u2) * 0, 0, b) in
+  let u1 = buf_set_u64(b, 144, 0) in
+  let r0 = iterate(bfs_clear_step, bslice_get_u32_le(b, 60) + (u0 + u1) * 0, 0, b) in
   let r1 = buf_set_byte(b, 180224 + fi, 1) in
   let r2 = iterate(bfs_push_init_step, bslice_get_u32_le(b, 76) + (r0 + r1) * 0, 0, b) in
   let r3 = iterate(w22_gs_semantic_lower_619967_bfs_pop_step, bslice_get_u32_le(b, 60) + r2 * 0, 0, b) in
@@ -1896,9 +1895,8 @@ fn w21_619967_parse_file(b:int, path_ptr:int, is_prim:int) -> int =
   let u2 = bslice_put_u32_le(b, 212, is_prim) in
   let u3 = bslice_put_u32_le(b, 104, 0) in
   let u4 = bslice_put_u32_le(b, 92, 65535) in
-  let u5 = bslice_put_u32_le(b, 96, 0) in
-  let u6 = bslice_put_u32_le(b, 100, 0) in
-  let r = iterate(w22_gs_semantic_lower_619967_parse_file_lines_step, n + 1 + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0, 0, b) in
+  let u5 = buf_set_u64(b, 96, 0) in
+  let r = iterate(w22_gs_semantic_lower_619967_parse_file_lines_step, n + 1 + (u0 + u1 + u2 + u3 + u4 + u5) * 0, 0, b) in
   r * 0;
 
 // --- Pass 1: expand Machine can-transition calls ---

@@ -1124,9 +1124,8 @@ fn sl_find_colon_step(acc:int, k:int, b:int) -> int =
 /// Returns offset of top-level colon separator in [p, endp), or -1 if absent.
 fn sl_find_colon(b:int, p:int, endp:int) -> int =
   let u0 = bslice_put_u32_le(b, 3014672, endp) in
-  let u1 = bslice_put_u32_le(b, 3014728, 0) in
-  let u2 = bslice_put_u32_le(b, 3014732, 0) in
-  (iterate(sl_find_colon_step, 32768 + (u0 + u1 + u2) * 0, p, b)) % 1048576;
+  let u1 = buf_set_u64(b, 3014728, 0) in
+  (iterate(sl_find_colon_step, 32768 + (u0 + u1) * 0, p, b)) % 1048576;
 
 // Try match dead guard at src_all[p..endp) for sfn[sid]:
 //   <p0> == <K> ?  OR  <p0> >= <LO> && <p0> <= <HI> ?
@@ -1352,10 +1351,9 @@ fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 /// Runs witness seeding, propagation, pruning, reachability marking, and output emission.
 fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
-  let u0 = bslice_put_u32_le(b, 3014656, 0) in
-  let u1 = bslice_put_u32_le(b, 3014660, 0) in
+  let u0 = buf_set_u64(b, 3014656, 0) in
   let u2 = bslice_put_u32_le(b, 3014664, 0) in
-  let ld = iterate(sl_load_file_step, nfiles + (u0 + u1 + u2) * 0, 0, b) in
+  let ld = iterate(sl_load_file_step, nfiles + (u0 + u2) * 0, 0, b) in
   let slen = bslice_get_u32_le(b, 3014656 + ld * 0) in
   slen <= 65536 ? (
     // Small source: emit verbatim (zero regression risk)
