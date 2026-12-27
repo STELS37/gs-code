@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc test-gs-mcp-wrapper-ghb3-e2e gate.
 // Spawns /usr/local/libexec/gs/gs.elf dispatch --root . mcp directly (no shell):
 //   1. initialize (id:1), ping (id:2), gsd_status (gsd_sock), 0 NUL bytes
@@ -17,39 +18,39 @@ effect(mmap) fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int
 
 /// Writes the gs.elf binary path literal into the buffer.
 effect(mmap) fn lit_gs_elf(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,7165064483209180463)+w28_mcpwg_bsb_p8(b,o+8,8675448462125263969)+w28_mcpwg_bsb_p8(b,o+16,8315667409661813605)+buf_set_byte(b,o+24,46)+buf_set_byte(b,o+25,101)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,102)+buf_set_byte(b,o+28,0)) & 0) + 28;
+  ((w28_mcpwg_bsb_p8(b,o+0,7165064483209180463)+w28_mcpwg_bsb_p8(b,o+8,8675448462125263969)+w28_mcpwg_bsb_p8(b,o+16,8315667409661813605)+bslice_put_u32_le(b, o + 24, 1718379822) + buf_set_byte(b, o + 28, 0)) & 0) + 28;
 /// Writes the dispatch subcommand literal into the buffer.
 effect(mmap) fn lit_dispatch(b:int, o:int) -> int = ((w28_mcpwg_bsb_p8(b,o+0,7521983764486121828)+buf_set_byte(b,o+8,0)) & 0) + 8;
 /// Writes the --root flag literal into the buffer.
 effect(mmap) fn lit_root_flag(b:int, o:int) -> int =
-  ((buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,114)+buf_set_byte(b,o+3,111)+buf_set_byte(b,o+4,111)+buf_set_byte(b,o+5,116)+buf_set_byte(b,o+6,0)) & 0) + 6;
+  ((bslice_put_u32_le(b, o + 0, 1869753645) + buf_set_byte(b, o + 4, 111) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 0)) & 0) + 6;
 /// Writes the '.' current directory literal into the buffer.
 effect(mmap) fn lit_dot(b:int, o:int) -> int = ((buf_set_byte(b,o+0,46)+buf_set_byte(b,o+1,0)) & 0) + 1;
 /// Writes the mcp subcommand literal into the buffer.
-effect(mmap) fn lit_mcp(b:int, o:int) -> int = ((buf_set_byte(b,o+0,109)+buf_set_byte(b,o+1,99)+buf_set_byte(b,o+2,112)+buf_set_byte(b,o+3,0)) & 0) + 3;
+effect(mmap) fn lit_mcp(b:int, o:int) -> int = ((bslice_put_u32_le(b, o + 0, 7365485)) & 0) + 3;
 /// Writes the invalid-environment diagnostic literal into the buffer.
 effect(mmap) fn lit_bad_env(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,4782629579281879879)+w28_mcpwg_bsb_p8(b,o+8,3418352462950387273)+w28_mcpwg_bsb_p8(b,o+16,7308901765107377966)+w28_mcpwg_bsb_p8(b,o+24,6878243912926062968)+w28_mcpwg_bsb_p8(b,o+32,7881139297878372208)+buf_set_byte(b,o+40,99)+buf_set_byte(b,o+41,112)+buf_set_byte(b,o+42,46)+buf_set_byte(b,o+43,101)+buf_set_byte(b,o+44,108)+buf_set_byte(b,o+45,102)+buf_set_byte(b,o+46,0)) & 0) + 46;
+  ((w28_mcpwg_bsb_p8(b,o+0,4782629579281879879)+w28_mcpwg_bsb_p8(b,o+8,3418352462950387273)+w28_mcpwg_bsb_p8(b,o+16,7308901765107377966)+w28_mcpwg_bsb_p8(b,o+24,6878243912926062968)+w28_mcpwg_bsb_p8(b,o+32,7881139297878372208)+bslice_put_u32_le(b, o + 40, 1697542243) + buf_set_byte(b, o + 44, 108) + buf_set_byte(b, o + 45, 102) + buf_set_byte(b, o + 46, 0)) & 0) + 46;
 /// Writes the first MCP JSON-RPC request fixture into the buffer.
 effect(mmap) fn lit_req1(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3184390330915562028)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,7019269490406400570)+w28_mcpwg_bsb_p8(b,o+40,8080069207699122540)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,8030879256857443709)+w28_mcpwg_bsb_p8(b,o+64,3612513770476171886)+w28_mcpwg_bsb_p8(b,o+72,2478221290450858030)+w28_mcpwg_bsb_p8(b,o+80,7526752396642103866)+w28_mcpwg_bsb_p8(b,o+88,7956013509033223279)+w28_mcpwg_bsb_p8(b,o+96,7021781903261573735)+w28_mcpwg_bsb_p8(b,o+104,755898280677897069)+w28_mcpwg_bsb_p8(b,o+112,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+120,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+128,3184953280868983340)+w28_mcpwg_bsb_p8(b,o+136,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+144,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+152,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+160,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+168,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+176,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+184,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+192,4189037547313524085)+buf_set_byte(b,o+200,123)+buf_set_byte(b,o+201,125)+buf_set_byte(b,o+202,125)+buf_set_byte(b,o+203,125)+buf_set_byte(b,o+204,10)) & 0) + 205;
+  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3184390330915562028)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,7019269490406400570)+w28_mcpwg_bsb_p8(b,o+40,8080069207699122540)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,8030879256857443709)+w28_mcpwg_bsb_p8(b,o+64,3612513770476171886)+w28_mcpwg_bsb_p8(b,o+72,2478221290450858030)+w28_mcpwg_bsb_p8(b,o+80,7526752396642103866)+w28_mcpwg_bsb_p8(b,o+88,7956013509033223279)+w28_mcpwg_bsb_p8(b,o+96,7021781903261573735)+w28_mcpwg_bsb_p8(b,o+104,755898280677897069)+w28_mcpwg_bsb_p8(b,o+112,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+120,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+128,3184953280868983340)+w28_mcpwg_bsb_p8(b,o+136,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+144,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+152,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+160,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+168,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+176,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+184,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+192,4189037547313524085)+bslice_put_u32_le(b, o + 200, 2105376123) + buf_set_byte(b, o + 204, 10)) & 0) + 205;
 /// Writes the second MCP JSON-RPC request fixture into the buffer.
 effect(mmap) fn lit_req2(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3186642130729247276)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+40,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+64,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+72,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+80,4189037547313524085)+buf_set_byte(b,o+88,123)+buf_set_byte(b,o+89,125)+buf_set_byte(b,o+90,125)+buf_set_byte(b,o+91,125)+buf_set_byte(b,o+92,10)) & 0) + 93;
+  ((w28_mcpwg_bsb_p8(b,o+0,8102660104549704315)+w28_mcpwg_bsb_p8(b,o+8,2463519789029139043)+w28_mcpwg_bsb_p8(b,o+16,3186642130729247276)+w28_mcpwg_bsb_p8(b,o+24,2478228189380701474)+w28_mcpwg_bsb_p8(b,o+32,3419195767971390010)+w28_mcpwg_bsb_p8(b,o+40,8080069207815643491)+w28_mcpwg_bsb_p8(b,o+48,8879447494466040417)+w28_mcpwg_bsb_p8(b,o+56,2466321564960910882)+w28_mcpwg_bsb_p8(b,o+64,8386112020011053927)+w28_mcpwg_bsb_p8(b,o+72,7454127132648829813)+w28_mcpwg_bsb_p8(b,o+80,4189037547313524085)+bslice_put_u32_le(b, o + 88, 2105376123) + buf_set_byte(b, o + 92, 10)) & 0) + 93;
 /// Writes the expected ID-1 response substring into the buffer.
 effect(mmap) fn lit_id1(b:int, o:int) -> int =
-  ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,49)) & 0) + 6;
+  ((bslice_put_u32_le(b, o + 0, 577005858) + buf_set_byte(b, o + 4, 58) + buf_set_byte(b, o + 5, 49)) & 0) + 6;
 /// Writes the expected ID-2 response substring into the buffer.
 effect(mmap) fn lit_id2(b:int, o:int) -> int =
-  ((buf_set_byte(b,o+0,34)+buf_set_byte(b,o+1,105)+buf_set_byte(b,o+2,100)+buf_set_byte(b,o+3,34)+buf_set_byte(b,o+4,58)+buf_set_byte(b,o+5,50)) & 0) + 6;
+  ((bslice_put_u32_le(b, o + 0, 577005858) + buf_set_byte(b, o + 4, 58) + buf_set_byte(b, o + 5, 50)) & 0) + 6;
 /// Writes the socket path literal into the buffer.
 effect(mmap) fn lit_sock(b:int, o:int) -> int = ((w28_mcpwg_bsb_p8(b,o+0,7738151126064984935)) & 0) + 8;
 /// Writes the PASS status banner literal into the buffer.
 effect(mmap) fn w28_mcpwg_lit_pass(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4706328978577770335)+buf_set_byte(b,o+16,83)+buf_set_byte(b,o+17,83)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,53)+buf_set_byte(b,o+20,47)+buf_set_byte(b,o+21,53)+buf_set_byte(b,o+22,10)) & 0) + 23;
+  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4706328978577770335)+bslice_put_u32_le(b, o + 16, 891310931) + buf_set_byte(b, o + 20, 47) + buf_set_byte(b, o + 21, 53) + buf_set_byte(b, o + 22, 10)) & 0) + 23;
 /// Writes the FAIL status prefix literal into the buffer.
 effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
-  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4703514228810663775)+buf_set_byte(b,o+16,73)+buf_set_byte(b,o+17,76)+buf_set_byte(b,o+18,32)+buf_set_byte(b,o+19,109)+buf_set_byte(b,o+20,61)) & 0) + 21;
+  ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4703514228810663775)+bslice_put_u32_le(b, o + 16, 1830833225) + buf_set_byte(b, o + 20, 61)) & 0) + 21;
 
 /// Compares one byte position against a target substring.
 fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (w28_mcpwg_ub(hay, off + i) == w28_mcpwg_ub(needle, i) ? 1 : 0);

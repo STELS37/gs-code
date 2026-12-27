@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-runner/gs_effect_net_sep_gate.gs
 // Pure-GS zero-libc gate for effect_net_udp_tcp_sep_e2e (ci/checks.tsv:25)
 // Zero /bin/sh: spawns bootstrap/gs-seed.x86_64.elf and child ELFs via vfork/execve/wait4.
@@ -8,26 +9,26 @@ effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Writes the bootstrap gs-seed executable path literal into the buffer.
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8391178552680263470)+bsb_p8(b,o+8,8299416575328412018)+bsb_p8(b,o+16,6860733171171091813)+buf_set_byte(b,o+24,54)+buf_set_byte(b,o+25,52)+buf_set_byte(b,o+26,46)+buf_set_byte(b,o+27,101)+buf_set_byte(b,o+28,108)+buf_set_byte(b,o+29,102)+buf_set_byte(b,o+30,0)) & 0;
+  (bsb_p8(b,o+0,8391178552680263470)+bsb_p8(b,o+8,8299416575328412018)+bsb_p8(b,o+16,6860733171171091813)+bslice_put_u32_le(b, o + 24, 1697526838) + buf_set_byte(b, o + 28, 108) + buf_set_byte(b, o + 29, 102) + buf_set_byte(b, o + 30, 0)) & 0;
 
 /// Writes the '--det-compile' compiler flag literal into the buffer.
 effect(mmap) fn lit_det(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8026308938844876077)+buf_set_byte(b,o+8,109)+buf_set_byte(b,o+9,112)+buf_set_byte(b,o+10,105)+buf_set_byte(b,o+11,108)+buf_set_byte(b,o+12,101)+buf_set_byte(b,o+13,0)) & 0;
+  (bsb_p8(b,o+0,8026308938844876077)+bslice_put_u32_le(b, o + 8, 1818849389) + buf_set_byte(b, o + 12, 101) + buf_set_byte(b, o + 13, 0)) & 0;
 
 /// Writes the '--bundle' compiler flag literal into the buffer.
 effect(mmap) fn lit_bundle(b:int, o:int) -> int = (bsb_p8(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
 
 /// Writes the test bundle path literal into the buffer.
 effect(mmap) fn lit_bpath(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7310520268050621812)+bsb_p8(b,o+8,7521981564338795635)+bsb_p8(b,o+16,8458449937152439913)+buf_set_byte(b,o+24,110)+buf_set_byte(b,o+25,100)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,101)+buf_set_byte(b,o+28,0)) & 0;
+  (bsb_p8(b,o+0,7310520268050621812)+bsb_p8(b,o+8,7521981564338795635)+bsb_p8(b,o+16,8458449937152439913)+bslice_put_u32_le(b, o + 24, 1701602414) + buf_set_byte(b, o + 28, 0)) & 0;
 
 /// Writes the combined all-7-effect test source filename literal.
 effect(mmap) fn lit_all7_src(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8391102703642830196)+bsb_p8(b,o+8,8386658421572972388)+bsb_p8(b,o+16,7020090610810642783)+bsb_p8(b,o+24,7304683999914980468)+buf_set_byte(b,o+32,50)+buf_set_byte(b,o+33,101)+buf_set_byte(b,o+34,46)+buf_set_byte(b,o+35,103)+buf_set_byte(b,o+36,115)+buf_set_byte(b,o+37,0)) & 0;
+  (bsb_p8(b,o+0,8391102703642830196)+bsb_p8(b,o+8,8386658421572972388)+bsb_p8(b,o+16,7020090610810642783)+bsb_p8(b,o+24,7304683999914980468)+bslice_put_u32_le(b, o + 32, 1731093810) + buf_set_byte(b, o + 36, 115) + buf_set_byte(b, o + 37, 0)) & 0;
 
 /// Writes the '--cli' compiler flag literal into the buffer.
 effect(mmap) fn lit_cli(b:int, o:int) -> int =
-  (buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,99)+buf_set_byte(b,o+3,108)+buf_set_byte(b,o+4,105)+buf_set_byte(b,o+5,0)) & 0;
+  (bslice_put_u32_le(b, o + 0, 1818438957) + buf_set_byte(b, o + 4, 105) + buf_set_byte(b, o + 5, 0)) & 0;
 
 /// Writes the '--isolated' compiler flag literal into the buffer.
 effect(mmap) fn lit_iso(b:int, o:int) -> int = (bsb_p8(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
@@ -46,51 +47,51 @@ effect(mmap) fn lit_devnull(b:int, o:int) -> int = (bsb_p8(b,o+0,781527387850023
 
 /// Writes the source path literal for the udp-ok effect gate probe.
 effect(mmap) fn lit_p_uok_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the udp-ok effect gate probe.
 effect(mmap) fn lit_p_uok_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the udp-denied effect gate probe.
 effect(mmap) fn lit_p_udt_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+buf_set_byte(b,o+16,116)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1936141940) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the udp-denied effect gate probe.
 effect(mmap) fn lit_p_udt_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+buf_set_byte(b,o+16,116)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1818570356) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the tcp-ok effect gate probe.
 effect(mmap) fn lit_p_tok_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the tcp-ok effect gate probe.
 effect(mmap) fn lit_p_tok_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the tcp-denied effect gate probe.
 effect(mmap) fn lit_p_tdu_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+buf_set_byte(b,o+16,117)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1936141941) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the tcp-denied effect gate probe.
 effect(mmap) fn lit_p_tdu_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+buf_set_byte(b,o+16,117)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1818570357) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the indirect-net effect gate probe.
 effect(mmap) fn lit_p_ind_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+buf_set_byte(b,o+16,100)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1936141924) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the indirect-net effect gate probe.
 effect(mmap) fn lit_p_ind_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+buf_set_byte(b,o+16,100)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1818570340) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the all-7-effects probe.
 effect(mmap) fn lit_p_all7_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+buf_set_byte(b,o+16,108)+buf_set_byte(b,o+17,55)+buf_set_byte(b,o+18,46)+buf_set_byte(b,o+19,103)+buf_set_byte(b,o+20,115)+buf_set_byte(b,o+21,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1731082092) + buf_set_byte(b, o + 20, 115) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the output ELF path literal for the all-7-effects probe.
 effect(mmap) fn lit_p_all7_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+buf_set_byte(b,o+16,108)+buf_set_byte(b,o+17,55)+buf_set_byte(b,o+18,46)+buf_set_byte(b,o+19,101)+buf_set_byte(b,o+20,108)+buf_set_byte(b,o+21,102)+buf_set_byte(b,o+22,0)) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1697527660) + buf_set_byte(b, o + 20, 108) + buf_set_byte(b, o + 21, 102) + buf_set_byte(b, o + 22, 0)) & 0;
 
 /// Writes the inline GS probe source for the allowed UDP effect case.
 effect(mmap) fn lit_s_uok(b:int, o:int) -> int =
@@ -117,7 +118,7 @@ effect(mmap) fn lit_pass(b:int, o:int) -> int = (bsb_p8(b,o+0,564732510564766675
 
 /// Writes the 'FAIL' status label literal into the output buffer.
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+buf_set_byte(b,o+16,65)+buf_set_byte(b,o+17,73)+buf_set_byte(b,o+18,76)+buf_set_byte(b,o+19,32)+buf_set_byte(b,o+20,109)+buf_set_byte(b,o+21,61)+buf_set_byte(b,o+22,0)) & 0;
+  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0)) & 0;
 
 /// Writes a 64-bit little-endian integer into memory buffer at offset.
 effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);

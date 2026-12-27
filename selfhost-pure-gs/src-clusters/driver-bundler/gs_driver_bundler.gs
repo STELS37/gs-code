@@ -1,30 +1,31 @@
+import "std/slice.gs"
 effect(mmap)
 /// Implements gdb18 bsb p8.
 fn gdb18_bsb_p8(p:int, o:int, v:int) -> int =
   buf_set_u64(p, o, v) & 0;
 /// Writes the '--dep' flag literal into the bundler string buffer.
-effect(mmap) fn lit_flag_dep(b:int) -> int = 6 + ((buf_set_byte(b,0,45)+buf_set_byte(b,1,45)+buf_set_byte(b,2,100)+buf_set_byte(b,3,101)+buf_set_byte(b,4,112)+buf_set_byte(b,5,0)) & 0);
+effect(mmap) fn lit_flag_dep(b:int) -> int = 6 + ((bslice_put_u32_le(b, 0, 1701063981) + buf_set_byte(b, 4, 112) + buf_set_byte(b, 5, 0)) & 0);
 
 // ---- string literals ----
 /// Writes the 'bundle' subcommand literal into the bundler string buffer.
 effect(mmap) fn gdb18_lit_cmd_bundle(b:int) -> int = 9 + ((gdb18_bsb_p8(b,0,7308326720894020909)+buf_set_byte(b,8,0)) & 0);
 
 /// Writes the 'list-deps' subcommand literal into the bundler string buffer.
-effect(mmap) fn lit_cmd_list_deps(b:int) -> int = 12 + ((gdb18_bsb_p8(b,0,7218553816783531309)+buf_set_byte(b,8,101)+buf_set_byte(b,9,112)+buf_set_byte(b,10,115)+buf_set_byte(b,11,0)) & 0);
+effect(mmap) fn lit_cmd_list_deps(b:int) -> int = 12 + ((gdb18_bsb_p8(b,0,7218553816783531309)+bslice_put_u32_le(b, 8, 7565413)) & 0);
 
 effect(mmap)
 /// Implements gdb18 lit usage ld.
 fn gdb18_lit_usage_ld(b:int) -> int =
-  45 + ((gdb18_bsb_p8(b,0,7431003592361866069)+gdb18_bsb_p8(b,8,8243124888234385267)+gdb18_bsb_p8(b,16,2334672638660800607)+gdb18_bsb_p8(b,24,7218553816783531309)+gdb18_bsb_p8(b,32,7165916659179548773)+buf_set_byte(b,40,46)+buf_set_byte(b,41,103)+buf_set_byte(b,42,115)+buf_set_byte(b,43,62)+buf_set_byte(b,44,10)) & 0);
+  45 + ((gdb18_bsb_p8(b,0,7431003592361866069)+gdb18_bsb_p8(b,8,8243124888234385267)+gdb18_bsb_p8(b,16,2334672638660800607)+gdb18_bsb_p8(b,24,7218553816783531309)+gdb18_bsb_p8(b,32,7165916659179548773)+bslice_put_u32_le(b, 40, 1047750446) + buf_set_byte(b, 44, 10)) & 0);
 
 /// Writes the default generated output filename literal.
-effect(mmap) fn lit_default_gen(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,8391173024907027827)+gdb18_bsb_p8(b,8,8315665150698156077)+buf_set_byte(b,16,47)+buf_set_byte(b,17,103)+buf_set_byte(b,18,101)+buf_set_byte(b,19,110)+buf_set_byte(b,20,0)) & 0);
+effect(mmap) fn lit_default_gen(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,8391173024907027827)+gdb18_bsb_p8(b,8,8315665150698156077)+bslice_put_u32_le(b, 16, 1852139311) + buf_set_byte(b, 20, 0)) & 0);
 
 /// Writes the standard manifest path literal.
 effect(mmap) fn lit_std_man(b:int) -> int = 17 + ((gdb18_bsb_p8(b,0,7597116742995047539)+gdb18_bsb_p8(b,8,8535293461668259174)+buf_set_byte(b,16,0)) & 0);
 
 /// Writes the 'std/' import prefix literal.
-effect(mmap) fn lit_std_pfx(b:int) -> int = 5 + ((buf_set_byte(b,0,115)+buf_set_byte(b,1,116)+buf_set_byte(b,2,100)+buf_set_byte(b,3,47)+buf_set_byte(b,4,0)) & 0);
+effect(mmap) fn lit_std_pfx(b:int) -> int = 5 + ((bslice_put_u32_le(b, 0, 795112563) + buf_set_byte(b, 4, 0)) & 0);
 
 /// Writes the 'selfhost/' path segment literal.
 effect(mmap) fn lit_selfhost_seg(b:int) -> int = 19 + ((gdb18_bsb_p8(b,0,8317981825891136303)+gdb18_bsb_p8(b,8,7434710102129519988)+buf_set_byte(b,16,115)+buf_set_byte(b,17,47)+buf_set_byte(b,18,0)) & 0);
@@ -33,34 +34,34 @@ effect(mmap) fn lit_selfhost_seg(b:int) -> int = 19 + ((gdb18_bsb_p8(b,0,8317981
 effect(mmap) fn lit_unk_pfx(b:int) -> int = 19 + ((gdb18_bsb_p8(b,0,7741253590774338117)+gdb18_bsb_p8(b,8,7020098208642068334)+buf_set_byte(b,16,103)+buf_set_byte(b,17,58)+buf_set_byte(b,18,32)) & 0);
 
 /// Writes the unknown-command error suffix literal.
-effect(mmap) fn lit_unk_sfx(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,3255293811642083360)+buf_set_byte(b,8,104)+buf_set_byte(b,9,101)+buf_set_byte(b,10,108)+buf_set_byte(b,11,112)+buf_set_byte(b,12,41)+buf_set_byte(b,13,10)) & 0);
+effect(mmap) fn lit_unk_sfx(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,3255293811642083360)+bslice_put_u32_le(b, 8, 1886152040) + buf_set_byte(b, 12, 41) + buf_set_byte(b, 13, 10)) & 0);
 
 /// Writes the 'GS_ERR' diagnostic prefix literal.
-effect(mmap) fn lit_gs_err(b:int) -> int = 7 + ((buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,69)+buf_set_byte(b,4,82)+buf_set_byte(b,5,82)+buf_set_byte(b,6,124)) & 0);
+effect(mmap) fn lit_gs_err(b:int) -> int = 7 + ((bslice_put_u32_le(b, 0, 1163875143) + buf_set_byte(b, 4, 82) + buf_set_byte(b, 5, 82) + buf_set_byte(b, 6, 124)) & 0);
 
 /// Writes the max-depth error code literal.
-effect(mmap) fn lit_e_depth(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,68)+buf_set_byte(b,10,69)+buf_set_byte(b,11,80)+buf_set_byte(b,12,84)+buf_set_byte(b,13,72)) & 0);
+effect(mmap) fn lit_e_depth(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1346716767) + buf_set_byte(b, 12, 84) + buf_set_byte(b, 13, 72)) & 0);
 
 /// Writes the max-depth remediation hint literal.
 effect(mmap) fn lit_h_depth(b:int) -> int = 27 + ((gdb18_bsb_p8(b,0,7592898974615627122)+gdb18_bsb_p8(b,8,7308884199009644653)+gdb18_bsb_p8(b,16,7306069393340462195)+buf_set_byte(b,24,112)+buf_set_byte(b,25,116)+buf_set_byte(b,26,104)) & 0);
 
 /// Writes the file-limit error code literal.
-effect(mmap) fn lit_e_limit(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,76)+buf_set_byte(b,10,73)+buf_set_byte(b,11,77)+buf_set_byte(b,12,73)+buf_set_byte(b,13,84)) & 0);
+effect(mmap) fn lit_e_limit(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1296649311) + buf_set_byte(b, 12, 73) + buf_set_byte(b, 13, 84)) & 0);
 
 /// Writes the file-limit remediation hint literal.
 effect(mmap) fn lit_h_limit(b:int) -> int = 25 + ((gdb18_bsb_p8(b,0,8750038248407920500)+gdb18_bsb_p8(b,8,7310593918082312543)+gdb18_bsb_p8(b,16,7308345369542090596)+buf_set_byte(b,24,115)) & 0);
 
 /// Writes the import-cycle error code literal.
-effect(mmap) fn lit_e_cycle(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,67)+buf_set_byte(b,10,89)+buf_set_byte(b,11,67)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
+effect(mmap) fn lit_e_cycle(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,6076006053588852549)+bslice_put_u32_le(b, 8, 1129923423) + buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0);
 
 /// Writes the import-cycle remediation hint literal.
-effect(mmap) fn lit_h_cycle(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,7594018311476965986)+gdb18_bsb_p8(b,8,7592913259526972274)+buf_set_byte(b,16,109)+buf_set_byte(b,17,112)+buf_set_byte(b,18,111)+buf_set_byte(b,19,114)+buf_set_byte(b,20,116)) & 0);
+effect(mmap) fn lit_h_cycle(b:int) -> int = 21 + ((gdb18_bsb_p8(b,0,7594018311476965986)+gdb18_bsb_p8(b,8,7592913259526972274)+bslice_put_u32_le(b, 16, 1919905901) + buf_set_byte(b, 20, 116)) & 0);
 
 /// Writes the missing-file error code literal.
-effect(mmap) fn lit_e_miss_file(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,5641131625435455301)+buf_set_byte(b,8,71)+buf_set_byte(b,9,95)+buf_set_byte(b,10,70)+buf_set_byte(b,11,73)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
+effect(mmap) fn lit_e_miss_file(b:int) -> int = 14 + ((gdb18_bsb_p8(b,0,5641131625435455301)+bslice_put_u32_le(b, 8, 1229348679) + buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0);
 
 /// Writes the missing-file remediation hint literal.
-effect(mmap) fn lit_h_miss_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8030867475365455971)+gdb18_bsb_p8(b,8,7811887588559778421)+buf_set_byte(b,16,101)+buf_set_byte(b,17,95)+buf_set_byte(b,18,112)+buf_set_byte(b,19,97)+buf_set_byte(b,20,116)+buf_set_byte(b,21,104)) & 0);
+effect(mmap) fn lit_h_miss_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8030867475365455971)+gdb18_bsb_p8(b,8,7811887588559778421)+bslice_put_u32_le(b, 16, 1634754405) + buf_set_byte(b, 20, 116) + buf_set_byte(b, 21, 104)) & 0);
 
 /// Writes the missing-import error code literal.
 effect(mmap) fn lit_e_miss_imp(b:int) -> int = 16 + ((gdb18_bsb_p8(b,0,6076006053588852549)+gdb18_bsb_p8(b,8,5138124847104740703)) & 0);
@@ -72,19 +73,19 @@ effect(mmap) fn lit_h_miss_imp(b:int) -> int = 18 + ((gdb18_bsb_p8(b,0,759292097
 effect(mmap) fn lit_e_unknown(b:int) -> int = 16 + ((gdb18_bsb_p8(b,0,6076006053588852549)+gdb18_bsb_p8(b,8,5645067855621674335)) & 0);
 
 /// Writes the unknown-error remediation hint literal.
-effect(mmap) fn lit_h_unknown(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
+effect(mmap) fn lit_h_unknown(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+bslice_put_u32_le(b, 16, 1952412787) + buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 118)) & 0);
 
 /// Writes the missing-dependencies remediation hint literal.
 effect(mmap) fn lit_h_mdeps(b:int) -> int = 26 + ((gdb18_bsb_p8(b,0,7020372308974200931)+gdb18_bsb_p8(b,8,7232627565551577454)+gdb18_bsb_p8(b,16,8461260272516165733)+buf_set_byte(b,24,109)+buf_set_byte(b,25,110)) & 0);
 
 /// Writes the manifest-file remediation hint literal.
-effect(mmap) fn lit_h_man_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
+effect(mmap) fn lit_h_man_file(b:int) -> int = 22 + ((gdb18_bsb_p8(b,0,8391155445555095651)+gdb18_bsb_p8(b,8,7306643368257085284)+bslice_put_u32_le(b, 16, 1952412787) + buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 118)) & 0);
 
 /// Writes the I/O read error code literal.
 effect(mmap) fn lit_e_ioread(b:int) -> int = 9 + ((gdb18_bsb_p8(b,0,4703255955163930437)+buf_set_byte(b,8,68)) & 0);
 
 /// Writes the I/O read remediation hint literal.
-effect(mmap) fn lit_h_ioread(b:int) -> int = 30 + ((gdb18_bsb_p8(b,0,7594862736440649827)+gdb18_bsb_p8(b,8,7596853926446458220)+gdb18_bsb_p8(b,16,8025259979150291827)+buf_set_byte(b,24,114)+buf_set_byte(b,25,95)+buf_set_byte(b,26,115)+buf_set_byte(b,27,105)+buf_set_byte(b,28,122)+buf_set_byte(b,29,101)) & 0);
+effect(mmap) fn lit_h_ioread(b:int) -> int = 30 + ((gdb18_bsb_p8(b,0,7594862736440649827)+gdb18_bsb_p8(b,8,7596853926446458220)+gdb18_bsb_p8(b,16,8025259979150291827)+bslice_put_u32_le(b, 24, 1769168754) + buf_set_byte(b, 28, 122) + buf_set_byte(b, 29, 101)) & 0);
 
 // ---- arena layout (m = 16 MiB) ----
 effect(mmap)
@@ -762,8 +763,7 @@ effect(mmap)
 /// Implements db lit diag json.
 fn db_lit_diag_json(b:int) -> int =
   11 + ((bslice_put_u64_le(b, 0, 7735584950171544877) +
-         buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
-         buf_set_byte(b, 10, 110) + buf_set_byte(b, 11, 0)) & 0);
+         bslice_put_u32_le(b, 8, 7237491)) & 0);
 
 /// Checks whether JSON diagnostic output mode is enabled.
 effect(mmap) fn db_is_diag_json(ptr:int, tmp:int) -> int = gdb18_cstr_eq(ptr, tmp + (db_lit_diag_json(tmp) & 0));
