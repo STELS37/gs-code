@@ -11,43 +11,53 @@
 // Exit codes: 0=PASS, 11=mmap, 21=srv_sock, 22=srv_bind, 23=cli_sock, 24=cli_bind, 25=srv_conn, 26=cli_conn,
 //             27=fork, 32=wal_w, 34=wal_r, 35=wal_v, 36=tamper, 37=child_fail, 41=stdout.
 
+/// Reads an unsigned byte from raw memory at offset.
 effect(mmap) fn srv_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value to raw memory at offset.
 effect(mmap) fn srv_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// Stores a 16-bit integer in little-endian byte order.
 fn srv_put16le(b:int, o:int, v:int) -> int =
   let _0 = srv_sb(b, o, v & 255) in
   let _1 = srv_sb(b, o + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// Stores a 32-bit integer in little-endian byte order.
 fn srv_put32le(b:int, o:int, v:int) -> int =
   let _0 = srv_put16le(b, o, v & 65535) in
   let _1 = srv_put16le(b, o + 2, (v >> 16) & 65535) in
   (_0 + _1) & 0;
 
 effect(mmap)
+/// Reads a 32-bit unsigned integer in little-endian order.
 fn srv_get32le(b:int, o:int) -> int =
   srv_u8(b, o) | (srv_u8(b, o + 1) << 8) | (srv_u8(b, o + 2) << 16) | (srv_u8(b, o + 3) << 24);
 
 effect(mmap)
+/// Mixes one byte into the FNV-1a checksum accumulator.
 fn srv_fnv_s(h:int, i:int, ptr:int) -> int =
   ((h ^ srv_u8(ptr, i)) * 16777619) & 4294967295;
 
 effect(mmap)
+/// Computes the FNV-1a checksum of a buffer slice.
 fn srv_fnv(buf:int, off:int, n:int) -> int =
   n <= 0 ? 2166136261 : iterate(srv_fnv_s, n, 2166136261, buf + off);
 
 effect(mmap)
+/// Copies one byte between source and destination buffers.
 fn srv_copy_s(dst:int, i:int, src:int) -> int =
   let _w = srv_sb(dst, i, srv_u8(src, i)) in dst + (_w & 0);
 
 effect(mmap)
+/// Copies n bytes from source memory to destination memory.
 fn srv_copy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(srv_copy_s, n, dst + doff, src + soff) & 0);
 
 // Build sockaddr_in for 127.0.0.1:<port> (port hi byte, lo byte)
 effect(mmap)
+/// Builds a loopback IPv4 sockaddr_in structure in memory.
 fn srv_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
   let _0 = srv_put16le(sa, 0, 2) in
   let _1 = srv_sb(sa + (_0 & 0), 2, p_hi) in
@@ -62,6 +72,7 @@ fn srv_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
 
 // Scan for ASCII tag "Content-Length:" (CL) and "Transfer-Encoding:" (TE)
 effect(mmap)
+/// Matches the Content-Length header prefix at offset.
 fn srv_has_cl_at(b:int, o:int) -> int =
   (srv_u8(b, o) == 67 && srv_u8(b, o + 1) == 111 && srv_u8(b, o + 2) == 110 &&
    srv_u8(b, o + 3) == 116 && srv_u8(b, o + 4) == 101 && srv_u8(b, o + 5) == 110 &&
@@ -70,6 +81,7 @@ fn srv_has_cl_at(b:int, o:int) -> int =
    srv_u8(b, o + 12) == 116 && srv_u8(b, o + 13) == 104 && srv_u8(b, o + 14) == 58) ? 1 : 0;
 
 effect(mmap)
+/// Matches the Transfer-Encoding header prefix at offset.
 fn srv_has_te_at(b:int, o:int) -> int =
   (srv_u8(b, o) == 84 && srv_u8(b, o + 1) == 114 && srv_u8(b, o + 2) == 97 &&
    srv_u8(b, o + 3) == 110 && srv_u8(b, o + 4) == 115 && srv_u8(b, o + 5) == 102 &&
@@ -79,14 +91,17 @@ fn srv_has_te_at(b:int, o:int) -> int =
    srv_u8(b, o + 15) == 110 && srv_u8(b, o + 16) == 103 && srv_u8(b, o + 17) == 58) ? 1 : 0;
 
 effect(mmap)
+/// Advances the Content-Length header scan by one offset.
 fn srv_scan_cl_s(acc:int, i:int, buf:int) -> int =
   acc | srv_has_cl_at(buf, i);
 
 effect(mmap)
+/// Advances the Transfer-Encoding header scan by one offset.
 fn srv_scan_te_s(acc:int, i:int, buf:int) -> int =
   acc | srv_has_te_at(buf, i);
 
 effect(mmap)
+/// Returns 1 if the HTTP request contains smuggling headers.
 fn srv_is_smuggle(buf:int, n:int) -> int =
   (n < 20) ? 0 :
   let cl = iterate(srv_scan_cl_s, n - 14, 0, buf) in
@@ -95,6 +110,7 @@ fn srv_is_smuggle(buf:int, n:int) -> int =
 
 // "GET /health\r\n\r\n" (15 bytes)
 effect(mmap)
+/// Writes a valid HTTP GET request fixture into the buffer.
 fn srv_mk_get(b:int) -> int =
   let _0 = srv_sb(b, 0, 71) in let _1 = srv_sb(b + (_0 & 0), 1, 69) in
   let _2 = srv_sb(b + (_1 & 0), 2, 84) in let _3 = srv_sb(b + (_2 & 0), 3, 32) in
@@ -108,6 +124,7 @@ fn srv_mk_get(b:int) -> int =
 
 // "Content-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n" (49 bytes)
 effect(mmap)
+/// Writes an HTTP request smuggling fixture into the buffer.
 fn srv_mk_smuggle(b:int) -> int =
   let _0 = srv_sb(b, 0, 67) in let _1 = srv_sb(b + (_0 & 0), 1, 111) in
   let _2 = srv_sb(b + (_1 & 0), 2, 110) in let _3 = srv_sb(b + (_2 & 0), 3, 116) in
@@ -138,6 +155,7 @@ fn srv_mk_smuggle(b:int) -> int =
 
 // "HTTP/1.1 200 OK\r\n{\"ok\":true}\n" (29 bytes)
 effect(mmap)
+/// Writes an HTTP 200 OK response payload into the buffer.
 fn srv_mk_200(o:int) -> int =
   let _0 = srv_sb(o, 0, 72) in let _1 = srv_sb(o + (_0 & 0), 1, 84) in
   let _2 = srv_sb(o + (_1 & 0), 2, 84) in let _3 = srv_sb(o + (_2 & 0), 3, 80) in
@@ -158,6 +176,7 @@ fn srv_mk_200(o:int) -> int =
 
 // "HTTP/1.1 400 Bad\r\n" (18 bytes)
 effect(mmap)
+/// Writes an HTTP 400 Bad Request response payload into the buffer.
 fn srv_mk_400(o:int) -> int =
   let _0 = srv_sb(o, 0, 72) in let _1 = srv_sb(o + (_0 & 0), 1, 84) in
   let _2 = srv_sb(o + (_1 & 0), 2, 84) in let _3 = srv_sb(o + (_2 & 0), 3, 80) in
@@ -171,6 +190,7 @@ fn srv_mk_400(o:int) -> int =
   18 + (_h & 0);
 
 effect(mmap)
+/// Packs a WAL record with checksum into the buffer.
 fn srv_wal_pack(dst:int, seq:int, payload:int, plen:int) -> int =
   let _cp = srv_copy(dst, 16, payload, 0, plen) in
   let crc = srv_fnv(dst + (_cp & 0), 16, plen) in
@@ -181,6 +201,7 @@ fn srv_wal_pack(dst:int, seq:int, payload:int, plen:int) -> int =
   (16 + plen) + (_3 & 0);
 
 effect(mmap)
+/// Verifies the magic and checksum of a WAL record.
 fn srv_wal_verify(rec:int, exp_seq:int) -> int =
   let magic = srv_get32le(rec, 0) in
   let seq = srv_get32le(rec, 4) in
@@ -191,6 +212,7 @@ fn srv_wal_verify(rec:int, exp_seq:int) -> int =
 
 // "/tmp/gs_k4_srv.wal\0"
 effect(mmap)
+/// Writes the temporary WAL file path into the buffer.
 fn srv_wal_path(p:int) -> int =
   let _0 = srv_sb(p, 0, 47) in let _1 = srv_sb(p + (_0 & 0), 1, 116) in
   let _2 = srv_sb(p + (_1 & 0), 2, 109) in let _3 = srv_sb(p + (_2 & 0), 3, 112) in
@@ -205,6 +227,7 @@ fn srv_wal_path(p:int) -> int =
   p + (_z & 0);
 
 effect(mmap,socket,read,write,close,exit_group)
+/// Runs the server child process handling HTTP and WAL requests.
 fn srv_run_child(lfd:int, sa:int, tx:int, rx:int) -> int =
   let _cl0 = sys_close(lfd) in
   let c1 = sys_socket(2, 1, 0) in
@@ -228,6 +251,7 @@ fn srv_run_child(lfd:int, sa:int, tx:int, rx:int) -> int =
   sys_exit((_cc2 & 0));
 
 effect(mmap,write)
+/// Writes the PASS verification line to stdout.
 fn srv_print_pass(out:int) -> int =
   let _0 = srv_sb(out, 0, 75) in let _1 = srv_sb(out + (_0 & 0), 1, 52) in
   let _2 = srv_sb(out + (_1 & 0), 2, 95) in let _3 = srv_sb(out + (_2 & 0), 3, 84) in
@@ -249,6 +273,7 @@ fn srv_print_pass(out:int) -> int =
   sys_write(1, out + (_x & 0), 34);
 
 effect(mmap,socket,proc,openat,read,write,fsync,close,exit_group)
+/// Runs the parent client driver testing HTTP framing and WAL.
 fn srv_run_parent(lfd:int, ep:int, pid:int, mem:int) -> int =
   let evs = mem + 6400 in
   let w1 = sys_epoll_wait(ep, evs, 4, 2000) in
@@ -303,6 +328,7 @@ fn srv_run_parent(lfd:int, ep:int, pid:int, mem:int) -> int =
   sys_exit((_pr == 34) ? 0 : 41);
 
 effect(mmap,socket,proc,openat,read,write,fsync,close,exit_group)
+/// Entry point for ref_http_wal_server CLI.
 fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(8192) in

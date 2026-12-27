@@ -4,6 +4,7 @@ import "gsd_common.gs"
 // Phase 2: Connected-Component Partitioning (gs_sym_impact) + O(log K) Speculative Epoch Bisect
 //          + Proof-Carry Preservation + Two-Tier Ownership (Tier-0 OCC vs Tier-1 Contract-Bump Fast-Lane)
 
+/// Writes the PASS or FAIL label into stdout.
 effect(mmap) fn wr_pass_fail(b:int, off:int, ok:int) -> int =
   let p7 = wr_c_pack8(b, off, 5791402992368636743, 8) in
   let p9 = wr_c_pack8(b, p7, 15666, 2) in
@@ -13,6 +14,7 @@ effect(mmap) fn wr_pass_fail(b:int, off:int, ok:int) -> int =
   let p13 = wr_c(b, p12, ok == 1 ? 83 : 76) in
   wr_c(b, p13, 10);
 
+/// Initializes static fixture strings for gsd_core self-tests.
 effect(mmap) fn init_strs(b:int) -> int =
   let _s0 = wr_u64(b, 57344, 7238242479561864239) in
   let _s1 = wr_u64(_s0, 57352, 7795300446233523807) in
@@ -22,13 +24,16 @@ effect(mmap) fn init_strs(b:int) -> int =
   _s2 + (_s4 & 0);
 
 
+/// Stores a transaction record field in the core table.
 effect(mmap) fn tx_set(b:int, i:int, f:int, val:int) -> int =
   wr_u64(b, 32768 + i * 64 + f, val);
 
 
+/// Stores a counter value by slot index.
 effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
   wr_u64(b, 45056 + f, val);
 
+/// Pushes a work item onto the core revalidation worklist.
 effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
   let top = ctr_get(b, 0) in
   let b1 = wr_u64(b, 40960 + top * 16, lo) in
@@ -36,6 +41,7 @@ effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
   ctr_set(b2, 0, top + 1);
 
 
+/// Commits a transaction mutation against the core shard state.
 effect(mmap) fn core_shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
   let sh = mix64(sym_key) & 63 in
   let voff = sh * 8 in
@@ -48,6 +54,7 @@ effect(mmap) fn core_shard_commit(b:int, sym_key:int, expected_ver:int, new_val:
   let b2 = wr_u64(b1, hoff, nh) in
   b2 >= 0 ? 1 : 0;
 
+/// Probes one symbol slot during open-addressing lookup.
 effect(mmap) fn sym_probe_step(acc:int, i:int, b:int, key:int, val:int) -> int =
   acc >= 0 ? acc :
   let base = (mix64(key) + i) & 255 in
@@ -57,9 +64,11 @@ effect(mmap) fn sym_probe_step(acc:int, i:int, b:int, key:int, val:int) -> int =
     (let b1 = wr_u64(b, off, key) in let b2 = wr_u64(b1, off + 8, val) in (b2 & 0) + base) :
     (0 - 1);
 
+/// Inserts or updates a symbol entry in the core table.
 effect(mmap) fn sym_put(b:int, key:int, val:int) -> int =
   iterate(sym_probe_step, 16, 0 - 1, b, key, val);
 
+/// Checks one slot while searching for a symbol entry.
 effect(mmap) fn sym_get_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
   let base = (mix64(key) + i) & 255 in
@@ -67,9 +76,11 @@ effect(mmap) fn sym_get_step(acc:int, i:int, b:int, key:int) -> int =
   let k = rd_u64(b, off) in
   k == key ? rd_u64(b, off + 8) : (0 - 1);
 
+/// Looks up a symbol entry by key in the core table.
 effect(mmap) fn sym_get(b:int, key:int) -> int =
   iterate(sym_get_step, 16, 0 - 1, b, key);
 
+/// Attempts one lease check/acquisition step for a shard.
 effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int) -> int =
   acc >= 0 || acc == (0 - 2) ? acc :
   let slot = (mix64(key) + i) & 127 in
@@ -86,9 +97,11 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
 
+/// Acquires a shard lease with conflict verification.
 effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
   iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
 
+/// Initializes one mixed-workload shard slot.
 effect(mmap) fn init_mixed_step(acc:int, i:int, b:int) -> int =
   let key = 1000 + i * 7 in
   let val = 5000 + i * 13 in
@@ -106,6 +119,7 @@ effect(mmap) fn init_mixed_step(acc:int, i:int, b:int) -> int =
   let b8 = tx_set(b7, i, 56, 0) in
   acc + (b8 & 0);
 
+/// Runs one partial compaction step across shard entries.
 effect(mmap) fn part_comp_step(acc:int, i:int, b:int) -> int =
   let dep = tx_get(b, i, 32) in
   dep == 0 ? acc + 1 :
@@ -113,12 +127,14 @@ effect(mmap) fn part_comp_step(acc:int, i:int, b:int) -> int =
   let b1 = tx_set(b, i, 24, p_comp) in
   acc + (b1 & 0);
 
+/// Builds one preference/dependency link for the test graph.
 effect(mmap) fn build_pref_step(acc:int, i:int, b:int) -> int =
   let bad = tx_get(b, i, 40) != 0 ? 1 : 0 in
   let nacc = acc + bad in
   let b1 = wr_u64(b, 46080 + (i + 1) * 8, nacc) in
   nacc + (b1 & 0);
 
+/// Writes a 4-byte ASCII/binary tag into the buffer.
 effect(mmap) fn put_u4(b:int, pos:int, x:int) -> int =
   let d3 = (x / 1000) % 10 in
   let d2 = (x / 100) % 10 in
@@ -129,6 +145,7 @@ effect(mmap) fn put_u4(b:int, pos:int, x:int) -> int =
   let p1 = x >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
 
+/// Emits the counterexample/state diagnostic JSON line.
 effect(write, mmap) fn emit_ce_json(b:int, idx:int) -> int =
   let key = tx_get(b, idx, 0) in
   let comp = tx_get(b, idx, 24) in
@@ -148,6 +165,7 @@ effect(write, mmap) fn emit_ce_json(b:int, idx:int) -> int =
 
 
 // Flat O(log K) speculative bisect step using O(1) prefix-sum oracle
+/// Executes one bisection step isolating a failing commit.
 effect(write, mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
   let top = ctr_get(b, 0) in
   top <= 0 ? acc :
@@ -169,6 +187,7 @@ effect(write, mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
    acc + (b4 & 0));
 
 // Flat commit pass: commits all non-quarantined tx + preserves proof-carry witnesses
+/// Commits one verified clean transaction step.
 effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   let st = tx_get(b, i, 56) in
   st == 2 ? acc :
@@ -195,6 +214,7 @@ effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   acc + 1 + (b9 & 0);
 
 // Two-pass flat contract-bump fast-lane (zero nested iterate)
+/// Marks a contract entry dirty or verified.
 effect(mmap) fn mark_contract_step(acc:int, i:int, b:int) -> int =
   let tier = tx_get(b, i, 16) in
   let st = tx_get(b, i, 56) in
@@ -202,6 +222,7 @@ effect(mmap) fn mark_contract_step(acc:int, i:int, b:int) -> int =
     (let b1 = wr_u64(b, 47104 + i * 8, 1) in acc + 1 + (b1 & 0)) :
     acc;
 
+/// Revalidates one dependent consumer entry.
 effect(mmap) fn reval_consumer_step(acc:int, i:int, b:int) -> int =
   let dep = tx_get(b, i, 32) in
   let st = tx_get(b, i, 56) in
@@ -211,6 +232,7 @@ effect(mmap) fn reval_consumer_step(acc:int, i:int, b:int) -> int =
      acc + 1 + (b2 & 0)) :
     acc;
 
+/// Persists the transaction log buffer to disk.
 effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131649, 420) in
   fd < 0 ? 0 :
@@ -219,6 +241,7 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let _c = sys_close(fd + (w & 0)) in
   w == nbytes ? 1 : 0;
 
+/// Replays one transaction log entry during recovery.
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, 16384 + i * 16) in
   let val = rd_u64(b, 16384 + i * 16 + 8) in
@@ -226,6 +249,7 @@ effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, sh * 8) in
   acc + core_shard_commit(b, key, v, val);
 
+/// Replays the full transaction log from disk.
 effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -236,6 +260,7 @@ effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
   let _ok = iterate(replay_step, cnt, 0, b + (_r & 0)) in
   compute_tree_head(b + (_ok & 0));
 
+/// Emits core test summary statistics to stdout.
 effect(write, mmap) fn emit_stats(b:int) -> int =
   let base = 65536 in
   let p3 = wr_c_pack8(b, base, 1029906515, 4) in
@@ -254,6 +279,7 @@ effect(write, mmap) fn emit_stats(b:int) -> int =
   let _w = sys_write(1, b + base, p26 - base) in
   0 + (_w & 0);
 
+/// Runs the built-in gsd_core transactional self-tests.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn run_selftest(b:int) -> int =
   let _i = iterate(init_mixed_step, 100, 0, b) in
   let n_comp = iterate(part_comp_step, 100, 0, b + (_i & 0)) in
@@ -293,6 +319,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   pass == 1 ? (let _w = sys_write(1, b2 + 57376, 15) in 0 + (_w & 0) + _chk) :
               (let _w = sys_write(2, b2 + 57408, 15) in 1 + (_w & 0) + _chk);
 
+/// Entry point for gsd_core CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(262144) in
   let b = init_strs(b0) in
