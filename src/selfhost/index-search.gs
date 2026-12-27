@@ -8,10 +8,13 @@ fn index_word_order(a:int,b:int)->int
     let x=u32_or(u32_or(u32_shl(u32_and(a,255),24),u32_shl(u32_and(a,65280),8)),u32_or(u32_and(u32_shr(a,8),65280),u32_shr(a,24))) in
     let y=u32_or(u32_or(u32_shl(u32_and(b,255),24),u32_shl(u32_and(b,65280),8)),u32_or(u32_and(u32_shr(b,8),65280),u32_shr(b,24))) in
     x<y?-1:1;
+/// Compare one key element between index row and request.
 fn index_compare_step(state:int,i:int,rows:ints,requests:ints,at:int,query:int)->int
   = state!=0?state:index_word_order(ints_get(rows,at+i,0),ints_get(requests,query+i,0));
+/// Compare full index row key against query request.
 fn index_compare(rows:ints,requests:ints,at:int,query:int)->int
   = iterate(index_compare_step,8,0,rows,requests,at,query);
+/// Execute one binary-search bound step over index rows.
 fn index_bound_step(state:int,i:int,rows:ints,requests:ints,stride:int,query:int,base:int)->int
   = let lo=u32_shr(state,12) in
     let hi=u32_and(state,4095) in
@@ -19,6 +22,7 @@ fn index_bound_step(state:int,i:int,rows:ints,requests:ints,stride:int,query:int
     state>=16777216 || lo>=hi?state:
       let cmp=index_compare(rows,requests,stride*(base+mid),query) in
       cmp==0?16777216+mid:cmp<0?(mid+1)*4096+hi:lo*4096+mid;
+/// Return true if index row key equals query request key.
 fn index_equal(rows:ints,requests:ints,at:int,query:int)->bool
   = ints_get(rows,at,0)==ints_get(requests,query,0) &&
     ints_get(rows,at+1,0)==ints_get(requests,query+1,0) &&
@@ -33,6 +37,7 @@ fn index_equal(rows:ints,requests:ints,at:int,query:int)->bool
 fn index_wide_step(at:int,i:int,rows:ints,requests:ints,stride:int,query:int,hi:int)->int
   = let next=u32_add(at,u32_shr(67108864,i)) in
     next<=hi && index_compare(rows,requests,stride*(next-1),query)<0?next:at;
+/// Binary-search sorted index rows within [lo, hi) for query.
 fn index_lookup(rows:ints,requests:ints,stride:int,query:int,lo:int,hi:int)->int
   = lo<0 || lo>=hi || hi>119304647 || stride<9 || stride>41 || hi*stride>ints_len(rows)?0:
     hi==lo+1?(index_equal(rows,requests,stride*lo,query)?hi:0):
@@ -41,9 +46,11 @@ fn index_lookup(rows:ints,requests:ints,stride:int,query:int,lo:int,hi:int)->int
       state>=16777216?lo+state-16777215:0:
     let at=iterate(index_wide_step,27,lo,rows,requests,stride,query,hi) in
     at<hi && index_equal(rows,requests,stride*at,query)?at+1:0;
+/// Execute one lookup request in batch index search.
 fn index_lookup_step(s:ints,i:int,rows:ints,stride:int)->ints
   = let query=i*11 in
     ints_set(s,query+10,index_lookup(rows,s,stride,query,ints_get(s,query+8,0),ints_get(s,query+9,0)));
+/// Resolve a batch of index lookup requests.
 fn index_lookup_batch(requests:ints,rows:ints,stride:int,count:int)->ints
   = count<0 || count>256 || count*11>ints_len(requests)?requests:
     iterate(index_lookup_step,count,requests,rows,stride);
@@ -60,6 +67,7 @@ fn index_compact_step(s:ints,i:int,rows:ints,stride:int)->ints
   = let query=3+i*10 in
     let found=index_lookup(rows,s,stride,query,ints_get(s,query+8,0),ints_get(s,query+9,0)) in
     ints_set(s,3+i,index_original_ordinal(rows,stride,found));
+/// Resolve batch index lookups returning compact ordinal indices.
 fn index_lookup_ordinal_compact(requests:ints,rows:ints,stride:int,count:int)->ints
   = count<0 || count>65536 || 3+count*10>ints_len(requests)?requests:
     let out=iterate(index_compact_step,count,requests,rows,stride) in

@@ -2,9 +2,13 @@
 // into the source region consumed by the same GS lexer. No host string
 // runtime, per-byte expansion or intermediate process is required.
 fn ci_header_words()->int ensures result==utf8_header();
+/// Return working buffer word count required for n input units.
 fn ci_work_words(n:int)->int ensures result==n+ci_header_words();
+/// Return base word offset of packed region for n input units.
 fn ci_packed_base(n:int)->int ensures result==frontend_link_total(n)+ci_header_words();
+/// Return total allocated word count for n input units.
 fn ci_total_words(n:int)->int ensures result==ci_packed_base(n)+n;
+/// Decode raw compiler input slice into working buffer.
 fn ci_decode(work:ints,input:ints,n:int)->ints
   ensures ints_len(result)==ints_len(work)
   = ints_len(work)<ci_header_words() ? utf8_fail(work,3) :
@@ -15,13 +19,16 @@ fn ci_decode(work:ints,input:ints,n:int)->ints
 // now-dead expansion workspace for the canonical ELF image, without
 // another process, packed input copy or additional arena allocation.
 fn ci_link_words()->int ensures result==elink_header_words()+65536+4096;
+/// Copy one linked code word into compiler input state.
 fn ci_link_copy(s:ints,i:int,code:ints,start:int)->ints
   ensures ints_len(result)==ints_len(s)
   = elink_byte(s,ints_get(code,start+i,-1));
+/// Validate and link one module metadata field.
 fn ci_link_field(ok:int,i:int,module:ints,tokens:ints,units:ints,n:int,id:int)->int =
   let at=pg_address(n,id+1+i),kind=ints_get(module,at,0) in
   ok==0||ints_get(module,at+4,0)!=id||kind==13 ? 0 :
   kind==11&&!sa_int_type(tokens,units,ints_get(module,at+2,-1),ints_get(module,at+3,-1)) ? 0 : 1;
+/// Link decoded compiler input with module, token, and unit tables.
 fn ci_link(work:ints,code:ints,inventory:ints,module:ints,tokens:ints,units:ints,n:int,isolate:bool)->ints
   ensures ints_len(result)==ints_len(work)
   = let symbol=ints_get(inventory,4,0),at=sl_meta(symbol),id=ints_get(inventory,at,0),end=ints_get(inventory,at+1,0),

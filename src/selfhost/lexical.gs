@@ -11,6 +11,7 @@ fn lexical_class(c:int) -> int
     c == 60 || c == 62 || c == 44 || c == 58 || c == 59 || c == 61 ||
     c == 63 ? 4 : 0;
 
+/// Return true if two consecutive code points form a lexical pair.
 fn lexical_pair(a:int,b:int) -> bool
   ensures result == (((a == 45 || a == 61) && b == 62) ||
     ((a == 61 || a == 33 || a == 60 || a == 62) && b == 61) ||
@@ -29,6 +30,7 @@ fn lexical_singleton(k:int) -> int
   = k == 5 ? 46 : k == 6 ? 34 : k == 7 ? 92 :
     k == 8 ? 47 : k == 9 ? 10 : -1;
 
+/// Map ASCII byte to lexical character class identifier.
 fn lexical_symbol(c:int) -> int
   ensures result >= 0 && result <= 10
   = c < 0 ? 10 : c == lexical_singleton(5) ? 5 :
@@ -49,12 +51,14 @@ fn lexical_prefix(a:int) -> int
     lexical_pair(a,38) || lexical_pair(a,124) ? 8 :
     lexical_symbol(a) == 4 ? 6 : 0;
 
+/// Determine initial lexer mode from starting byte pair.
 fn lexical_start(a:int,b:int) -> int
   ensures result >= 0 && result <= 7
   = lexical_prefix(a) == 8 ?
     (lexical_symbol(a) == 8 && lexical_symbol(b) == 8 ? 4 : lexical_pair(a,b) ? 7 :
       lexical_symbol(a) == 4 ? 6 : 0) : lexical_prefix(a);
 
+/// Return token byte width for given lexer mode.
 fn lexical_width(mode:int) -> int
   ensures result == (mode == 4 || mode == 7 ? 2 : 1)
   = mode == 4 || mode == 7 ? 2 : 1;
@@ -74,6 +78,7 @@ fn lexical_span(mode:int,k:int) -> int
     mode == 4 ? (k == 9 || k == 10 ? 0 : 1) :
     mode == 5 ? (k == 10 ? 5 : k == 6 ? 3 : k == 7 ? 2 : 1) : 0;
 
+/// Return follow-up lexer state for symbol class.
 fn lexical_follow(k:int) -> int
   ensures result == (k == 2 ? 2 : 0)
   = k == 2 ? 2 : 0;
@@ -91,24 +96,29 @@ fn lexical_trace_next(mark:int) -> int
     mark >= 101 && mark <= 105 ? mark-100 :
     (mark >= 1 && mark <= 5) || (mark >= 10 && mark <= 15) ? mark : 0;
 
+/// Determine initial trace state from lexer mode.
 fn lexical_trace_begin_mode(mode:int) -> int
   ensures result >= 101 && result <= 200
   = mode >= 1 && mode <= 7 ? 100+mode : 200;
 
+/// Compute trace begin action for character pair.
 fn lexical_trace_begin(c:int,next:int) -> int
   ensures result >= 101 && result <= 200
   = lexical_trace_begin_mode(lexical_start(c,next));
 
+/// Compute lexer trace transition action for mode and byte pair.
 fn lexical_trace_action(mode:int,c:int,next:int) -> int
   ensures result >= 0 && result <= 5
   = let action=lexical_span(mode,lexical_symbol(c)) in
     action == 4 ? lexical_follow(lexical_symbol(next)) : action;
 
+/// Return continuation lexer mode after trace action.
 fn lexical_trace_continue(mode:int,action:int) -> int
   ensures result >= 0 && result <= 201
   = action == 3 ? 0 : action == 5 ? 201 :
     mode >= 1 && mode <= 5 ? (action == 2 ? 10+mode : mode) : 0;
 
+/// Apply trace transition action for mode and byte pair.
 fn lexical_trace_apply(mode:int,c:int,next:int) -> int
   ensures result >= 0 && result <= 201
   = mode == 200 || mode == 201 ? mode :
@@ -119,10 +129,12 @@ fn lexical_trace_apply(mode:int,c:int,next:int) -> int
       action == 0 ? lexical_trace_begin(c,next) :
       lexical_trace_continue(mode,action);
 
+/// Compute lexical boundary mark for previous state and byte pair.
 fn lexical_trace_mark(previous:int,c:int,next:int) -> int
   ensures result >= 0 && result <= 201
   = lexical_trace_apply(lexical_trace_next(previous),c,next);
 
+/// Execute one lexer trace step over source text index.
 fn lexical_trace_step(marks:ints,index:int,s:text) -> ints
   ensures ints_len(result) == ints_len(marks)
   = ints_set(marks,index,lexical_trace_mark(ints_get(marks,index-1,0),
@@ -144,6 +156,7 @@ fn lexical_trace_units_step(marks:ints,index:int,s:ints) -> ints
   = ints_set(marks,index,lexical_trace_mark(ints_get(marks,index-1,0),
     ints_get(s,index,-1),ints_get(s,index+1,-1)));
 
+/// Extract lexical unit marks across input buffer.
 fn lexical_trace_units(marks:ints,s:ints) -> ints
   ensures ints_len(result)==ints_len(marks)
   = iterate(lexical_trace_units_step,

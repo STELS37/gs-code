@@ -114,6 +114,7 @@ fn w22_gs_hygiene_215938_dirent_step(acc:int, i:int, st:int) -> int =
   let s2 = w34_rob_sset(s1, 16, pos + reclen) in
   acc + (s2 & 0);
 
+/// Process one getdents64 directory entry batch for hygiene scan.
 effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   w24_rob_sget(st, 3) != 0 ? acc :
   let fd = w24_rob_sget(st, 2) in
@@ -472,6 +473,7 @@ fn ghyg_nt_scan_buf(st:int, n:int, is_gw:int) -> int =
   w24_rob_sget(s2, 33) == 0 ? 0 :
   (w24_rob_sget(s2, 34) == 1 && w24_rob_sget(s2, 35) == 1 && w24_rob_sget(s2, 36) == 1) ? 0 : 1;
 
+/// Read next chunk from open file descriptor into hygiene buffer.
 effect(read, mmap) fn ghyg_read_fd_step(acc:int, i:int, st:int) -> int =
   w24_rob_sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = w34_rob_sset(w34_rob_sset(st, 3, 1), 24, 1) in acc + (u & 0)) :
@@ -736,6 +738,7 @@ fn is_filter_mode100644(p:int) -> int =
 fn is_scan_syswrite_all(p:int) -> int =
   (buf_u64(p, 0) == 8320808425506300787 && buf_u64(p, 8) == 7809573142605165175 && ub(p, 16) == 108 && ub(p, 17) == 0) ? 1 : 0;
 
+/// Inspect one CLI argument for hygiene subcommand dispatch.
 effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:int) -> int =
   let ai = idx + 2 in
   ai >= cli_argc() ? acc :
@@ -756,6 +759,7 @@ effect(openat, read, close, mmap) fn ghyg_scan_args_step(acc:int, idx:int, st:in
           ghyg_sl_mp_scan_buf(s0 + (cl & 0), n) in
   h > 0 ? (let u = w34_rob_sset(st, 20, w24_rob_sget(st, 20) + h) in (acc + h) + (u & 0)) : acc;
 
+/// Run core gs_hygiene built-in self-tests.
 effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
@@ -898,6 +902,7 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let fl = w24_rob_ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
+/// Read next chunk from stdin into hygiene buffer.
 effect(read, mmap) fn read_stdin_step(acc:int, i:int, st:int) -> int =
   w24_rob_sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) :
@@ -2473,6 +2478,7 @@ fn gga_is_keep_arg(p:int) -> int =
 fn gga_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// Verify next byte of a 40-character lowercase hex SHA-1 digest.
 effect(mmap) fn gga_sha40_step(ok:int, i:int, p:int) -> int =
   ok == 0 ? 0 : gga_is_hex_lower(ub(p, i));
 
@@ -2526,6 +2532,7 @@ effect(mmap) fn gga_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Validate one git-gc directory entry for hygiene audit.
 effect(mmap, lstat) fn gga_check_entry(base:int, np:int, nl:int, dtype:int) -> int =
   gga_is_sha40(np, nl) == 0 ? 0 :
   dtype == 4 ? (
@@ -2545,6 +2552,7 @@ effect(mmap, lstat) fn gga_check_entry(base:int, np:int, nl:int, dtype:int) -> i
     let _w = buf_set_u64(base, 48, buf_u64(base, 48) + 1) in 1 + ((_c0 + _sl + _c1 + _w) & 0)
   ) : (0 + ((_c0 + _sl + _c1) & 0));
 
+/// Process one dirent entry during git-gc audit scan.
 effect(mmap, lstat) fn gga_dirent_step(off:int, i:int, base:int) -> int =
   let nread = buf_u64(base, 72) in
   off >= nread ? nread :
@@ -2557,6 +2565,7 @@ effect(mmap, lstat) fn gga_dirent_step(off:int, i:int, base:int) -> int =
   let _e = gga_check_entry(base, np, nl, dtype) in
   off + reclen + (_e & 0);
 
+/// Read next getdents64 batch during git-gc audit scan.
 effect(getdents64, mmap, lstat) fn gga_read_dir_step(done:int, i:int, base:int) -> int =
   done != 0 ? done :
   let fd = buf_u64(base, 56) in
@@ -2567,9 +2576,11 @@ effect(getdents64, mmap, lstat) fn gga_read_dir_step(done:int, i:int, base:int) 
   let _l = iterate(gga_dirent_step, 1024, 0, base) in
   0 + ((_w + _l) & 0);
 
+/// Fill buffer byte range with constant character.
 effect(mmap) fn gga_fill_step(buf:int, i:int, c:int) -> int =
   let _w = buf_set_byte(buf, i, c) in buf + (_w & 0);
 
+/// Run git-gc audit self-tests.
 effect(write, mmap) fn gga_selftest(base:int) -> int =
   let b1 = base + 4352 in
   let _f = iterate(gga_fill_step, 40, b1, 97) in
@@ -2590,6 +2601,7 @@ effect(write, mmap) fn gga_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute git-gc audit subcommand.
 effect(openat, close, getdents64, lstat, write, mmap) fn gga_run(st:int, argc:int) -> int =
   let base = st + 3407872 in
   let dlen0 = gga_put_default_dir(base + 1024) in
@@ -3406,6 +3418,7 @@ effect(mmap) fn gba_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Validate one backup directory entry for hygiene audit.
 effect(mmap, lstat) fn gba_check_entry(base:int, np:int, nl:int) -> int =
   (nl <= 0 || gba_is_dot(np, nl) == 1) ? 0 :
   let _t = buf_set_u64(base, 48, buf_u64(base, 48) + 1) in
@@ -3427,6 +3440,7 @@ effect(mmap, lstat) fn gba_check_entry(base:int, np:int, nl:int) -> int =
     1 + (_s + (_a & 0))
   ) : (0 + _s);
 
+/// Process one dirent entry during backup audit scan.
 effect(mmap, lstat) fn gba_dirent_step(off:int, i:int, base:int) -> int =
   let nread = buf_u64(base, 72) in
   off >= nread ? nread :
@@ -3438,6 +3452,7 @@ effect(mmap, lstat) fn gba_dirent_step(off:int, i:int, base:int) -> int =
   let _e = gba_check_entry(base, np, nl) in
   off + reclen + (_e & 0);
 
+/// Read next getdents64 batch during backup audit scan.
 effect(getdents64, mmap, lstat) fn gba_read_dir_step(done:int, i:int, base:int) -> int =
   done != 0 ? done :
   let fd = buf_u64(base, 56) in
@@ -3448,6 +3463,7 @@ effect(getdents64, mmap, lstat) fn gba_read_dir_step(done:int, i:int, base:int) 
   let _l = iterate(gba_dirent_step, 1024, 0, base) in
   0 + ((_w + _l) & 0);
 
+/// Run backup audit self-tests.
 effect(write, mmap) fn gba_selftest(base:int) -> int =
   let b1 = base + 4352 in
   let _0 = buf_set_u64(b1, 0, 7022287675477614947) + buf_set_byte(b1, 8, 114) + buf_set_byte(b1, 9, 103) + buf_set_byte(b1, 10, 101) in
@@ -3469,6 +3485,7 @@ effect(write, mmap) fn gba_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute backup audit subcommand.
 effect(openat, close, getdents64, lstat, clock_gettime, write, mmap) fn gba_run(st:int, argc:int) -> int =
   let base = st + 3670016 in
   let dlen0 = gba_put_default_dir(base + 1024) in
@@ -3585,10 +3602,12 @@ effect(mmap) fn wpa_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Advance buffer offset forward past ASCII whitespace.
 effect(mmap) fn wpa_skip_ws_fwd(pos:int, i:int, buf:int) -> int =
   let c = ub(buf, pos) in
   cva_is_ws(c) == 1 ? (pos + 1) : pos;
 
+/// Move buffer offset backward past ASCII whitespace.
 effect(mmap) fn wpa_skip_ws_rev(pos:int, i:int, buf:int) -> int =
   pos <= 0 ? 0 : (cva_is_ws(ub(buf, pos)) == 1 ? (pos - 1) : pos);
 
@@ -3599,6 +3618,7 @@ effect(mmap) fn wpa_is_json_obj(buf:int, n:int) -> int =
   let b = iterate(wpa_skip_ws_rev, n, n - 1, buf) in
   (a <= b && ub(buf, a) == 123 && ub(buf, b) == 125) ? 1 : 0;
 
+/// Process one dirent entry during workspace pool audit scan.
 effect(mmap) fn wpa_dirent_step(off:int, i:int, base:int) -> int =
   let nread = buf_u64(base, 56) in
   off >= nread ? nread :
@@ -3610,6 +3630,7 @@ effect(mmap) fn wpa_dirent_step(off:int, i:int, base:int) -> int =
   let _u = (nl > 0 && gba_is_dot(np, nl) == 0) ? buf_set_u64(base, 40, buf_u64(base, 40) + 1) : 0 in
   off + reclen + (_u & 0);
 
+/// Read next getdents64 batch during workspace pool audit scan.
 effect(getdents64, mmap) fn wpa_read_dir_step(done:int, i:int, base:int) -> int =
   done != 0 ? done :
   let fd = buf_u64(base, 48) in
@@ -3620,6 +3641,7 @@ effect(getdents64, mmap) fn wpa_read_dir_step(done:int, i:int, base:int) -> int 
   let _l = iterate(wpa_dirent_step, 1024, 0, base) in
   0 + ((_w + _l) & 0);
 
+/// Run workspace pool audit self-tests.
 effect(write, mmap) fn wpa_selftest(base:int) -> int =
   let b1 = base + 3072 in
   let _0 = buf_set_byte(b1, 0, 32) + buf_set_byte(b1, 1, 123) + buf_set_byte(b1, 2, 125) + buf_set_byte(b1, 3, 10) in
@@ -3642,6 +3664,7 @@ effect(write, mmap) fn wpa_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute workspace pool audit subcommand.
 effect(openat, read, close, getdents64, write, mmap) fn wpa_run(st:int, argc:int) -> int =
   let base = st + 3932160 in
   let _dl = wpa_put_default_ledger(base + 1024) in
@@ -3747,6 +3770,7 @@ effect(mmap) fn mra_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Flag unknown directory entry during mirror audit.
 effect(lstat, mmap) fn mra_check_dir_unknown(base:int, np:int, nl:int) -> int =
   let dlen = buf_u64(base, 72) in
   let _cd = sogc_copy_cstr(base + 2048, base + 1024, dlen, base + 4352) in
@@ -3758,6 +3782,7 @@ effect(lstat, mmap) fn mra_check_dir_unknown(base:int, np:int, nl:int) -> int =
   let mode = ub(base + 4096, 24) + (ub(base + 4096, 25) * 256) in
   (_ls == 0 && (mode & 61440) == 16384) ? (1 + ((_cd + _ws + _cn) & 0)) : (0 + ((_cd + _ws + _cn) & 0));
 
+/// Process one dirent entry during mirror audit scan.
 effect(lstat, mmap) fn mra_dirent_step(off:int, i:int, base:int) -> int =
   let nread = buf_u64(base, 64) in
   off >= nread ? nread :
@@ -3772,6 +3797,7 @@ effect(lstat, mmap) fn mra_dirent_step(off:int, i:int, base:int) -> int =
   let _u = is_dir == 1 ? buf_set_u64(base, 48, buf_u64(base, 48) + 1) : 0 in
   off + reclen + (_u & 0);
 
+/// Read next getdents64 batch during mirror audit scan.
 effect(getdents64, lstat, mmap) fn mra_read_dir_step(done:int, i:int, base:int) -> int =
   done != 0 ? done :
   let fd = buf_u64(base, 56) in
@@ -3782,12 +3808,14 @@ effect(getdents64, lstat, mmap) fn mra_read_dir_step(done:int, i:int, base:int) 
   let _l = iterate(mra_dirent_step, 1024, 0, base) in
   0 + ((_w + _l) & 0);
 
+/// Write repeated hex character into audit scratch buffer.
 effect(mmap) fn mra_fill_hex_step(acc:int, i:int, b:int) -> int =
   let v = i % 16 in
   let ch = v < 10 ? (48 + v) : (87 + v) in
   let _w = buf_set_byte(b, i, ch) in
   acc + (_w & 0);
 
+/// Run mirror audit self-tests.
 effect(write, mmap) fn mra_selftest(base:int) -> int =
   let b1 = base + 4352 in
   let _0 = buf_set_u64(b1, 0, 7309955105903422765) +
@@ -3810,6 +3838,7 @@ effect(write, mmap) fn mra_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute mirror audit subcommand.
 effect(openat, getdents64, lstat, close, write, mmap) fn mra_run(st:int, argc:int) -> int =
   let base = st + 4063232 in
   let dlen0 = mra_put_default_dir(base + 1024) in
@@ -4278,6 +4307,7 @@ effect(mmap) fn msa_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Flag unexpected entry type during mail/storage audit.
 effect(lstat, mmap) fn msa_check_unknown(base:int, np:int, nl:int, want_ifmt:int) -> int =
   let dptr = base + buf_u64(base, 72) in
   let dlen = buf_u64(base, 80) in
@@ -4290,6 +4320,7 @@ effect(lstat, mmap) fn msa_check_unknown(base:int, np:int, nl:int, want_ifmt:int
   let mode = ub(base + 5120, 24) + (ub(base + 5120, 25) * 256) in
   (_ls == 0 && (mode & 61440) == want_ifmt) ? (1 + ((_cd + _ws + _cn) & 0)) : (0 + ((_cd + _ws + _cn) & 0));
 
+/// Process one dirent entry during mail/storage audit scan.
 effect(lstat, mmap) fn msa_dirent_step(off:int, i:int, base:int) -> int =
   let nread = buf_u64(base, 56) in
   off >= nread ? nread :
@@ -4306,6 +4337,7 @@ effect(lstat, mmap) fn msa_dirent_step(off:int, i:int, base:int) -> int =
   let _u = ok == 1 ? buf_set_u64(base, 40, buf_u64(base, 40) + 1) : 0 in
   off + reclen + (_u & 0);
 
+/// Read next getdents64 batch during mail/storage audit scan.
 effect(getdents64, lstat, mmap) fn msa_read_dir_step(done:int, i:int, base:int) -> int =
   done != 0 ? done :
   let fd = buf_u64(base, 48) in
@@ -4316,6 +4348,7 @@ effect(getdents64, lstat, mmap) fn msa_read_dir_step(done:int, i:int, base:int) 
   let _l = iterate(msa_dirent_step, 1024, 0, base) in
   0 + ((_w + _l) & 0);
 
+/// Count directory entries matching expected d_type/IFMT.
 effect(openat, getdents64, lstat, close, mmap) fn msa_count_dir(base:int, dir_off:int, dir_len:int, want_ifmt:int) -> int =
   let fd = sys_openat(0 - 100, base + dir_off, 720896, 0) in
   fd < 0 ? (0 - 1) :
@@ -4325,6 +4358,7 @@ effect(openat, getdents64, lstat, close, mmap) fn msa_count_dir(base:int, dir_of
   let _cl = sys_close(fd) in
   buf_u64(base, 40) + ((_w0 + _w1 + _rd + _cl) & 0);
 
+/// Run mail/storage audit self-tests.
 effect(write, mmap) fn msa_selftest(base:int) -> int =
   let b1 = base + 5376 in
   let _0 = buf_set_u64(b1, 0, 3273677633290579245) +
@@ -4351,6 +4385,7 @@ effect(write, mmap) fn msa_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute mail/storage audit subcommand.
 effect(openat, getdents64, lstat, close, write, mmap) fn msa_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(65536) in
   base < 0 ? 64 :
@@ -4451,6 +4486,7 @@ effect(mmap) fn roa_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run read-only audit self-tests.
 effect(write, mmap) fn roa_selftest(base:int) -> int =
   let b1 = base + 5376 in
   let _0 = buf_set_u64(b1, 0, 7311153517777005869) +
@@ -4474,6 +4510,7 @@ effect(write, mmap) fn roa_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute read-only audit subcommand.
 effect(openat, read, getdents64, lstat, close, write, mmap) fn roa_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(65536) in
   base < 0 ? 64 :
@@ -4592,6 +4629,7 @@ effect(mmap) fn ict_parse_trimmed_uint(buf:int, n:int) -> int =
   let _z = buf_set_byte(buf, b + 1, 0) in
   sogc_parse_uint_strict(buf + a) + (_z & 0);
 
+/// Run integrity check tool self-tests.
 effect(write, mmap) fn ict_selftest(base:int) -> int =
   let b1 = base + 3072 in
   let _0 = buf_set_u64(b1, 0, 7161113929289641261) +
@@ -4615,6 +4653,7 @@ effect(write, mmap) fn ict_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute integrity check tool subcommand.
 effect(openat, read, close, write, mmap) fn ict_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(65536) in
   base < 0 ? 64 :
@@ -4675,6 +4714,7 @@ fn gwc_is_track_arg(p:int) -> int =
 fn gwc_is_cache_arg(p:int) -> int =
   (buf_u64(p, 0) == 3271135480399473965 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0) ? 1 : 0;
 
+/// Write default state path literal for git-worktree check.
 effect(mmap) fn gwc_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4686,6 +4726,7 @@ effect(mmap) fn gwc_put_default_state(dst:int) -> int =
   let _u7 = buf_set_u64(dst, 56, 110) in
   57 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
+/// Write default tracking path literal for git-worktree check.
 effect(mmap) fn gwc_put_default_track(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4697,6 +4738,7 @@ effect(mmap) fn gwc_put_default_track(dst:int) -> int =
   let _u7 = buf_set_u64(dst, 56, 31084788931521379) in
   63 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7) & 0);
 
+/// Write default cache path literal for git-worktree check.
 effect(mmap) fn gwc_put_default_cache(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4755,6 +4797,7 @@ effect(mmap) fn gwc_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Read file contents into destination buffer for git-worktree check.
 effect(openat, read, close, mmap) fn gwc_read_file(path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -4762,6 +4805,7 @@ effect(openat, read, close, mmap) fn gwc_read_file(path:int, dst:int) -> int =
   let _cl = sys_close(fd) in
   n + (_cl & 0);
 
+/// Run git-worktree check self-tests.
 effect(write, mmap) fn gwc_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let _0 = buf_set_u64(b1, 0, 3272818824397991213) +
@@ -4784,6 +4828,7 @@ effect(write, mmap) fn gwc_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute git-worktree check subcommand.
 effect(openat, read, close, write, mmap) fn gwc_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(65536) in
   base < 0 ? 64 :
@@ -4861,6 +4906,7 @@ fn gso_is_mode_arg(p:int) -> int =
 fn gso_is_dir_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 0) ? 1 : 0;
 
+/// Write default state path literal for storage ownership audit.
 effect(mmap) fn gso_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4871,6 +4917,7 @@ effect(mmap) fn gso_put_default_state(dst:int) -> int =
   let _u6 = buf_set_u64(dst, 48, 121424956763748) in
   54 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
+/// Write default directory path literal for storage ownership audit.
 effect(mmap) fn gso_put_default_dir(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4919,6 +4966,7 @@ effect(mmap) fn gso_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Return 1 if directory entry name is '.' or '..'.
 effect(mmap) fn gso_is_dot(name_p:int) -> int =
   let b0 = ub(name_p, 0) in
   let b1 = ub(name_p, 1) in
@@ -4926,6 +4974,7 @@ effect(mmap) fn gso_is_dot(name_p:int) -> int =
   (b0 == 46 && b1 == 0) ? 1 :
   (b0 == 46 && b1 == 46 && b2 == 0) ? 1 : 0;
 
+/// Walk one dirent record in storage ownership buffer.
 effect(mmap) fn gso_walk_buf_step(acc:int, _i:int, base:int) -> int =
   let pos = buf_u64(base, 48) in
   let nread = buf_u64(base, 56) in
@@ -4938,6 +4987,7 @@ effect(mmap) fn gso_walk_buf_step(acc:int, _i:int, base:int) -> int =
   let _w2 = buf_set_u64(base, 48, pos + rlen) in
   acc + ((_w1 + _w2) & 0);
 
+/// Process one getdents64 batch during storage ownership count.
 effect(getdents64, mmap) fn gso_count_batch_step(acc:int, _i:int, base:int) -> int =
   let fd = buf_u64(base, 64) in
   let n = sys_getdents64(fd, base + 24576, 32768) in
@@ -4946,6 +4996,7 @@ effect(getdents64, mmap) fn gso_count_batch_step(acc:int, _i:int, base:int) -> i
   let _w1 = iterate(gso_walk_buf_step, 4096, 0, base) in
   acc + ((_w0 + _w1) & 0);
 
+/// Count non-dot entries inside directory for storage ownership audit.
 effect(openat, getdents64, close, mmap) fn gso_count_dir(base:int, path:int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW = 0 | 65536 | 131072 = 196608
   let fd = sys_openat(0 - 100, path, 196608, 0) in
@@ -4955,6 +5006,7 @@ effect(openat, getdents64, close, mmap) fn gso_count_dir(base:int, path:int) -> 
   let _cl = sys_close(fd) in
   buf_u64(base, 40) + ((_w0 + _wb + _cl) & 0);
 
+/// Run storage ownership audit self-tests.
 effect(write, mmap) fn gso_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) +
@@ -4975,6 +5027,7 @@ effect(write, mmap) fn gso_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute storage ownership audit subcommand.
 effect(openat, read, getdents64, close, write, mmap) fn gso_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(65536) in
   base < 0 ? 64 :
@@ -5040,6 +5093,7 @@ fn hca_is_lock_arg(p:int) -> int =
 fn hca_is_wt_arg(p:int) -> int =
   (buf_u64(p, 0) == 8247334956862745901 && buf_u64(p, 8) == 32204026325198181) ? 1 : 0;
 
+/// Write default policy path literal for hygiene cache audit.
 effect(mmap) fn hca_put_default_policy(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let _u1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -5048,6 +5102,7 @@ effect(mmap) fn hca_put_default_policy(dst:int) -> int =
   let _u4 = buf_set_u64(dst, 32, 27757) in
   34 + ((_u0 + _u1 + _u2 + _u3 + _u4) & 0);
 
+/// Write default lock path literal for hygiene cache audit.
 effect(mmap) fn hca_put_default_lock(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7165064483208001071) in
   let _u1 = buf_set_u64(dst, 8, 8243124926671957867) in
@@ -5057,6 +5112,7 @@ effect(mmap) fn hca_put_default_lock(dst:int) -> int =
   let _u5 = buf_set_u64(dst, 40, 7037807) in
   43 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
+/// Write default worktree path literal for hygiene cache audit.
 effect(mmap) fn hca_put_default_wt(dst:int) -> int =
   let _0 = buf_set_u64(dst, 0, 8245940488473047855) + buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 116) + buf_set_byte(dst, 10, 114) in
   let _1 = buf_set_byte(dst, 11, 101) + buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 115) + buf_set_byte(dst, 14, 0) in
@@ -5110,6 +5166,7 @@ effect(mmap) fn hca_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Read policy file into buffer for hygiene cache audit.
 effect(openat, read, close, mmap) fn hca_read_policy(path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -5117,12 +5174,14 @@ effect(openat, read, close, mmap) fn hca_read_policy(path:int, dst:int) -> int =
   let _cl = sys_close(fd) in
   n + (_cl & 0);
 
+/// Check existence and accessibility of hygiene cache lock file.
 effect(openat, close, mmap) fn hca_check_lock(path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
   let _cl = sys_close(fd) in
   1 + (_cl & 0);
 
+/// Run hygiene cache audit self-tests.
 effect(write, mmap) fn hca_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let _0 = buf_set_u64(b1, 0, 8746950815730642221) +
@@ -5148,6 +5207,7 @@ effect(write, mmap) fn hca_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute hygiene cache audit subcommand.
 effect(openat, read, getdents64, close, write, mmap) fn hca_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(98304) in
   base < 0 ? 64 :
@@ -5207,6 +5267,7 @@ effect(openat, read, getdents64, close, write, mmap) fn hca_run(st:int, argc:int
 fn tra_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7309955106071653677 && buf_u64(p, 8) == 3276759529687378291 && ub(p, 16) == 97 && ub(p, 17) == 117 && ub(p, 18) == 100 && ub(p, 19) == 105 && ub(p, 20) == 116 && ub(p, 21) == 0) ? 1 : 0;
 
+/// Write default state path literal for tunnel resilience audit.
 effect(mmap) fn tra_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5242,6 +5303,7 @@ effect(mmap) fn tra_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Read up to 64 KiB from file path into destination buffer.
 effect(openat, read, close, mmap) fn tra_read_64k(path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -5249,6 +5311,7 @@ effect(openat, read, close, mmap) fn tra_read_64k(path:int, dst:int) -> int =
   let _cl = sys_close(fd) in
   n + (_cl & 0);
 
+/// Run tunnel resilience audit self-tests.
 effect(write, mmap) fn tra_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 7309955106071653677) +
@@ -5273,6 +5336,7 @@ effect(write, mmap) fn tra_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute tunnel resilience audit subcommand.
 effect(openat, read, close, write, mmap) fn tra_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5315,6 +5379,7 @@ effect(openat, read, close, write, mmap) fn tra_run(st:int, argc:int) -> int =
 fn mdm_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7218544977606683949 && buf_u64(p, 8) == 7089073068561755237 && buf_u64(p, 16) == 8458091574845860969 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
+/// Write default state path literal for mail daemon monitor audit.
 effect(mmap) fn mdm_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5352,6 +5417,7 @@ effect(mmap) fn mdm_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run mail daemon monitor audit self-tests.
 effect(write, mmap) fn mdm_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 7218544977606683949) +
@@ -5376,6 +5442,7 @@ effect(write, mmap) fn mdm_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute mail daemon monitor audit subcommand.
 effect(openat, read, close, write, mmap) fn mdm_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5414,6 +5481,7 @@ effect(openat, read, close, write, mmap) fn mdm_run(st:int, argc:int) -> int =
 fn mgs_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 8299397944716847463 && buf_u64(p, 16) == 8458091488661894511 && ub(p, 24) == 100 && ub(p, 25) == 105 && ub(p, 26) == 116 && ub(p, 27) == 0) ? 1 : 0;
 
+/// Write default state path literal for mail guard status audit.
 effect(mmap) fn mgs_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5450,6 +5518,7 @@ effect(mmap) fn mgs_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run mail guard status audit self-tests.
 effect(write, mmap) fn mgs_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 3273677633290579245) +
@@ -5474,6 +5543,7 @@ effect(write, mmap) fn mgs_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute mail guard status audit subcommand.
 effect(openat, read, close, write, mmap) fn mgs_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5513,6 +5583,7 @@ effect(openat, read, close, write, mmap) fn mgs_run(st:int, argc:int) -> int =
 fn wdc_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7310021024155001697 && buf_u64(p, 16) == 8388346236258579555 && ub(p, 24) == 0) ? 1 : 0;
 
+/// Write default state path literal for watchdog check audit.
 effect(mmap) fn wdc_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5549,6 +5620,7 @@ effect(mmap) fn wdc_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run watchdog check audit self-tests.
 effect(write, mmap) fn wdc_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 8102938293810179373) +
@@ -5573,6 +5645,7 @@ effect(write, mmap) fn wdc_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute watchdog check audit subcommand.
 effect(openat, read, close, write, mmap) fn wdc_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5612,6 +5685,7 @@ effect(openat, read, close, write, mmap) fn wdc_run(st:int, argc:int) -> int =
 fn mrp_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8026096685789556013 && buf_u64(p, 8) == 7163384721281527160 && buf_u64(p, 16) == 7002364520722231341 && ub(p, 24) == 117 && ub(p, 25) == 100 && ub(p, 26) == 105 && ub(p, 27) == 116 && ub(p, 28) == 0) ? 1 : 0;
 
+/// Write default state path literal for mirror retention policy audit.
 effect(mmap) fn mrp_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5649,6 +5723,7 @@ effect(mmap) fn mrp_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run mirror retention policy audit self-tests.
 effect(write, mmap) fn mrp_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 8026096685789556013) +
@@ -5674,6 +5749,7 @@ effect(write, mmap) fn mrp_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute mirror retention policy audit subcommand.
 effect(openat, read, close, write, mmap) fn mrp_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5716,6 +5792,7 @@ fn lwa_is_mode_arg(p:int) -> int =
 fn lwa_is_script_arg(p:int) -> int =
   (buf_u64(p, 0) == 8390322045806914861 && ub(p, 8) == 0) ? 1 : 0;
 
+/// Write default script path literal for log watcher audit.
 effect(mmap) fn lwa_put_default_script(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8030604434708001583) in
   let _u1 = buf_set_u64(dst, 8, 7811264251617830250) in
@@ -5753,6 +5830,7 @@ effect(mmap) fn lwa_parse_arg_step(acc:int, i:int, base:int) -> int =
   ) :
   (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
 
+/// Run log watcher audit self-tests.
 effect(write, mmap) fn lwa_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 8587630477025488173) +
@@ -5777,6 +5855,7 @@ effect(write, mmap) fn lwa_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute log watcher audit subcommand.
 effect(openat, read, close, write, mmap) fn lwa_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5812,6 +5891,7 @@ effect(openat, read, close, write, mmap) fn lwa_run(st:int, argc:int) -> int =
 fn mxr_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8314539031848103213 && buf_u64(p, 8) == 7002362321766133106 && ub(p, 16) == 117 && ub(p, 17) == 100 && ub(p, 18) == 105 && ub(p, 19) == 116 && ub(p, 20) == 0) ? 1 : 0;
 
+/// Write default script path literal for MEXC runtime audit.
 effect(mmap) fn mxr_put_default_script(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8028905689209401135) in
   let _u1 = buf_set_u64(dst, 8, 7310595060593877346) in
@@ -5824,6 +5904,7 @@ effect(mmap) fn mxr_put_default_script(dst:int) -> int =
   let _u8 = buf_set_u64(dst, 64, 2037395063) in
   68 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8) & 0);
 
+/// Run MEXC runtime audit self-tests.
 effect(write, mmap) fn mxr_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 8314539031848103213) +
@@ -5848,6 +5929,7 @@ effect(write, mmap) fn mxr_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute MEXC runtime audit subcommand.
 effect(openat, read, close, write, mmap) fn mxr_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5883,6 +5965,7 @@ effect(openat, read, close, write, mmap) fn mxr_run(st:int, argc:int) -> int =
 fn mip_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7578823116683291949 && buf_u64(p, 8) == 7742357843829156964 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
 
+/// Write default script path literal for MEXC idle-park audit.
 effect(mmap) fn mip_put_default_script(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8030604434708001583) in
   let _u1 = buf_set_u64(dst, 8, 7308549943212598634) in
@@ -5892,6 +5975,7 @@ effect(mmap) fn mip_put_default_script(dst:int) -> int =
   let _u5 = buf_set_u64(dst, 40, 521573133170) in
   45 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
+/// Run MEXC idle-park audit self-tests.
 effect(write, mmap) fn mip_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 7578823116683291949) + buf_set_u64(b1, 8, 7742357843829156964) + buf_set_u64(b1, 16, 127996005802285) in
@@ -5911,6 +5995,7 @@ effect(write, mmap) fn mip_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute MEXC idle-park audit subcommand.
 effect(openat, read, close, write, mmap) fn mip_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -5946,6 +6031,7 @@ effect(openat, read, close, write, mmap) fn mip_run(st:int, argc:int) -> int =
 fn dea_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 8031162178874912045 && buf_u64(p, 8) == 7812741990850047344 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
 
+/// Write default script path literal for desktop enroll audit.
 effect(mmap) fn dea_put_default_script(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8101259051840665135) in
   let _u1 = buf_set_u64(dst, 8, 7090204225407511855) in
@@ -5968,6 +6054,7 @@ effect(mmap) fn dea_put_default_script(dst:int) -> int =
   let _u18 = buf_set_u64(dst, 144, 0) in
   144 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18) & 0);
 
+/// Run desktop enroll audit self-tests.
 effect(write, mmap) fn dea_selftest(base:int) -> int =
   let b1 = base + 2048 in
   let _0 = buf_set_u64(b1, 0, 8031162178874912045) + buf_set_u64(b1, 8, 7812741990850047344) + buf_set_u64(b1, 16, 127996005802285) in
@@ -5987,6 +6074,7 @@ effect(write, mmap) fn dea_selftest(base:int) -> int =
     1 + (_s + (w & 0))
   );
 
+/// Execute desktop enroll audit subcommand.
 effect(openat, read, close, write, mmap) fn dea_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(131072) in
   base < 0 ? 64 :
@@ -6085,6 +6173,7 @@ effect(openat, read, close, write, mmap) fn rcm_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(ob) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+/// CLI entrypoint dispatching gs_hygiene subcommands.
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

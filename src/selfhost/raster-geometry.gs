@@ -7,19 +7,24 @@
 // All mutable state has one owner; contour edges remain borrowed.
 fn rg_coord(s:ints,i:int)->int
   = ints_get(s,i,0)+65536*u32_and(ints_get(s,i+1,0),255)-8388608;
+/// Return true if rational edge position precedes scanline x.
 fn rg_before(num:int,den:int,x:int)->bool
   = den>0?num<=x*den:num>=x*den;
+/// Accumulate clip mask bit for one horizontal sample.
 fn rg_clip_sample(mask:int,i:int,sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->int
   = let x=(startX+i)*128+64 in let y=sy*128+64 in
     (enabled==0 || (x>=left && x<right && y>=top && y<bottom))?
       u32_or(mask,u32_shl(1,i)):mask;
+/// Compute sample clip bitmask against scissor rectangle.
 fn rg_clip_mask(sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->int
   = iterate(rg_clip_sample,32,0,sy,startX,left,right,top,bottom,enabled);
 
+/// Execute one binary-search step over scanline band.
 fn rg_band_search_step(state:int,i:int,num:int,den:int)->int
   = let lo=u32_shr(state,16) in let hi=u32_and(state,65535) in
     let mid=u32_shr(lo+hi,1) in
     rg_before(num,den,mid)?u32_or(u32_shl(lo,16),mid):u32_or(u32_shl(mid+1,16),hi);
+/// Toggle even-odd coverage segment in raster band row.
 fn rg_band_toggle_segment(out:ints,j:int,rowBase:int,segments:int,segmentIndex:int,offset:int)->ints
   = let at=rowBase+j*4 in
     let low=ints_get(out,at,0)+u32_shl(ints_get(out,at+1,0),16) in
@@ -29,6 +34,7 @@ fn rg_band_toggle_segment(out:ints,j:int,rowBase:int,segments:int,segmentIndex:i
     let a=u32_xor(low,lowMask) in let b=u32_xor(high,highMask) in
     ints_set(ints_set(ints_set(ints_set(out,at,u32_and(a,65535)),at+1,u32_shr(a,16)),
       at+2,u32_and(b,65535)),at+3,u32_shr(b,16));
+/// Apply one polygon edge under even-odd fill rule.
 fn rg_band_evenodd_edge(out:ints,i:int,edges:ints,rowIndex:int,sy:int,startX:int,segments:int)->ints
   = let at=i*8 in
     let x0=rg_coord(edges,at) in let y0=rg_coord(edges,at+2) in
@@ -44,6 +50,7 @@ fn rg_band_evenodd_edge(out:ints,i:int,edges:ints,rowIndex:int,sy:int,startX:int
         let threshold=u32_and(iterate(rg_band_search_step,10,initial,num,den),65535) in
         let delta=threshold-startX in
         iterate(rg_band_toggle_segment,segments,out,rowBase,segments,u32_shr(delta,6),u32_and(delta,63)):out;
+/// Clip raster band coverage segment against scissor bounds.
 fn rg_band_clip_segment(out:ints,j:int,rowBase:int,sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->ints
   = let at=rowBase+j*4 in
     let low=ints_get(out,at,0)+u32_shl(ints_get(out,at+1,0),16) in
@@ -52,8 +59,10 @@ fn rg_band_clip_segment(out:ints,j:int,rowBase:int,sy:int,startX:int,left:int,ri
     let b=u32_and(high,rg_clip_mask(sy,startX+j*64+32,left,right,top,bottom,enabled)) in
     ints_set(ints_set(ints_set(ints_set(out,at,u32_and(a,65535)),at+1,u32_shr(a,16)),
       at+2,u32_and(b,65535)),at+3,u32_shr(b,16));
+/// Clear winding-number difference entry in scratch buffer.
 fn rg_band_clear_diff(scratch:ints,i:int)->ints
   = ints_set(scratch,4096+i,0);
+/// Accumulate polygon edge delta into winding difference buffer.
 fn rg_band_diff_edge(scratch:ints,i:int,edges:ints,sy:int,startX:int,total:int)->ints
   = let at=i*8 in
     let x0=rg_coord(edges,at) in let y0=rg_coord(edges,at+2) in
@@ -70,6 +79,7 @@ fn rg_band_diff_edge(scratch:ints,i:int,edges:ints,sy:int,startX:int,total:int)-
         let threshold=u32_and(iterate(rg_band_search_step,10,initial,num,den),65535) in
         let index=threshold-startX in
         ints_set(scratch,4096+index,u32_and(u32_add(ints_get(scratch,4096+index,0),delta),65535)):scratch;
+/// Integrate one winding-number cell across raster band row.
 fn rg_band_winding_scan_step(out:ints,i:int,rowBase:int)->ints
   = let raw=ints_get(out,4096+i,0) in let delta=raw>32767?raw-65536:raw in
     let winding=ints_get(out,5120,512)+delta in
@@ -79,11 +89,13 @@ fn rg_band_winding_scan_step(out:ints,i:int,rowBase:int)->ints
     let previous=ints_get(out,at,0)+u32_shl(ints_get(out,at+1,0),16) in
     let next=winding!=512?u32_or(previous,u32_shl(1,bit)):previous in
     ints_set(ints_set(ints_set(out,at,u32_and(next,65535)),at+1,u32_shr(next,16)),5120,u32_and(winding,65535));
+/// Rasterize one scanline row using non-zero winding rule.
 fn rg_band_nonzero_row(out:ints,edges:ints,n:int,sy:int,startX:int,segments:int,rowIndex:int,left:int,right:int,top:int,bottom:int,enabled:int)->ints
   = let total=segments*64 in let rowBase=rowIndex*segments*4 in
     let diff=iterate(rg_band_diff_edge,n,iterate(rg_band_clear_diff,total,out),edges,sy,startX,total) in
     let masks=iterate(rg_band_winding_scan_step,total,ints_set(diff,5120,512),rowBase) in
     enabled!=0?iterate(rg_band_clip_segment,segments,masks,rowBase,sy,startX,left,right,top,bottom,enabled):masks;
+/// Rasterize one scanline row inside active band.
 fn rg_band_row_step(out:ints,i:int,edges:ints,n:int,sy:int,startX:int,segments:int,left:int,right:int,top:int,bottom:int,enabled:int,nonzero:int)->ints
   = let y=sy+i in let rowBase=i*segments*4 in
     let valid=enabled==0 || (y*128+64>=top && y*128+64<bottom) in
@@ -92,6 +104,7 @@ fn rg_band_row_step(out:ints,i:int,edges:ints,n:int,sy:int,startX:int,segments:i
         rg_band_nonzero_row(out,edges,n,y,startX,segments,i,left,right,top,bottom,enabled):
         let painted=iterate(rg_band_evenodd_edge,n,out,edges,i,y,startX,segments) in
         enabled!=0?iterate(rg_band_clip_segment,segments,painted,rowBase,y,startX,left,right,top,bottom,enabled):painted;
+/// Generate raster coverage mask across all rows of band.
 fn rg_mask_band(out:ints,edges:ints,n:int,sy:int,startX:int,rows:int,segments:int,left:int,right:int,top:int,bottom:int,enabled:int,nonzero:int)->ints
   ensures ints_len(result)==ints_len(out)
   = n<0 || n>512 || sy<0 || sy>65535 || startX<0 || startX>64512 ||

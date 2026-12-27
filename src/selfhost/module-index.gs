@@ -11,10 +11,12 @@
 // 13 requires / 14 ensures / 15 body: introducer, expression start,
 // expression end, declaration id. End coordinates are exclusive.
 
+/// Compute hash/slot table capacity for module-index entry count.
 fn dm_capacity(n:int) -> int
   ensures result==23+20*n
   = pg_workspace(n);
 
+/// Classify token kind tag at index in module-index stream.
 fn dm_tag(t:ints,u:ints,i:int) -> int
   ensures result==(let k=ints_get(t,8+7*i,-1),
     start=ints_get(t,8+7*i+5,-1),len=ints_get(t,8+7*i+6,-1)-start,
@@ -32,17 +34,21 @@ fn dm_tag(t:ints,u:ints,i:int) -> int
     len==7 && a==101 && b==110 && c==115 && d==117 && e==114 && f==101 && g==115 ? 12 :
     k==9 ? 1 : 6);
 
+/// Transition module-index parser state to new phase at token index.
 fn dm_phase(s:ints,phase:int,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(s,8,phase),1,i);
 
+/// Return owning declaration slot for token index.
 fn dm_owner(s:ints,n:int,slot:int) -> int
   ensures result==ints_get(s,18+10*n+5*ints_get(s,9,0)+slot,0);
 
+/// Record declaration header end index in module-index state.
 fn dm_header(s:ints,n:int,end:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,pg_address(n,ints_get(s,9,0))+3,end);
 
+/// Open a new declaration entry at current token index.
 fn dm_open(s:ints,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i),id=ints_get(s,3,0)+1 in
@@ -51,10 +57,12 @@ fn dm_open(s:ints,t:ints,u:ints,n:int) -> ints
     ints_set(ints_set(ints_set(dm_phase(pg_node(s,n,10,i,i+1,0,0),1,i+3),
       9,id),4,ints_get(s,4,0)==0 ? id : ints_get(s,4,0)),5,ints_get(s,5,0)+1);
 
+/// Begin type-expression scan phase from origin token.
 fn dm_type_start(s:ints,phase:int,origin:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(ints_set(dm_phase(s,phase,start),10,start),11,0),12,origin);
 
+/// Advance module-index parameter list scan.
 fn dm_param(s:ints,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i) in
@@ -62,12 +70,14 @@ fn dm_param(s:ints,t:ints,u:ints,n:int) -> ints
     i+2>=n || pg_fact(t,i,0)!=9 || dm_tag(t,u,i+1)!=5 ? pg_fail(s,2) :
     dm_type_start(s,2,i,i+2);
 
+/// Advance module-index return-type scan.
 fn dm_result(s:ints,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i) in
     tag==14 ? dm_type_start(s,4,i,i+1) :
     dm_phase(dm_header(s,n,i),5,i);
 
+/// Finalize type-expression scan phase and emit tag.
 fn dm_type_end(s:ints,n:int,phase:int,tag:int,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let start=ints_get(s,10,0),origin=ints_get(s,12,0),owner=ints_get(s,9,0) in
@@ -75,6 +85,7 @@ fn dm_type_end(s:ints,n:int,phase:int,tag:int,i:int) -> ints
     phase==2 ? dm_phase(pg_node(s,n,11,origin,start,i,owner),tag==3 ? 3 : 1,i+1) :
     dm_phase(dm_header(pg_node(s,n,12,origin,start,i,owner),n,i),5,i);
 
+/// Scan type annotation tokens for current phase.
 fn dm_type_scan(s:ints,t:ints,u:ints,n:int,phase:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i),d=ints_get(s,11,0) in
@@ -83,15 +94,18 @@ fn dm_type_scan(s:ints,t:ints,u:ints,n:int,phase:int) -> ints
     tag==0 || tag==15 || d<0 || tag==3 && d==0 ? pg_fail(s,2) :
     ints_set(ints_set(s,11,tag==2 ? d+1 : tag==3 ? d-1 : d),1,i+1);
 
+/// Begin contract/effect clause scan at token index.
 fn dm_clause_start(s:ints,kind:int,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(dm_phase(s,6,i+1),
     11,0),13,i),14,kind),15,0),16,1),17,kind==15 ? 1 : ints_get(s,17,0));
 
+/// Close active declaration entry at token index.
 fn dm_close(s:ints,n:int,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(dm_phase(ints_set(s,pg_address(n,ints_get(s,9,0))+4,i),0,i+1),17,0);
 
+/// Advance clause token scan in module-index state.
 fn dm_clause(s:ints,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i) in
@@ -100,6 +114,7 @@ fn dm_clause(s:ints,t:ints,u:ints,n:int) -> ints
     tag==13 && ints_get(s,17,0)==0 ? dm_clause_start(s,15,i) :
     pg_fail(s,2);
 
+/// Finalize clause scan and update parser state.
 fn dm_clause_end(s:ints,n:int,i:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let origin=ints_get(s,13,0),kind=ints_get(s,14,0) in
@@ -114,13 +129,16 @@ fn dm_binding(t:ints,u:ints,i:int) -> bool
     ints_get(t,8+7*(i+1),-1)==9 &&
       ints_get(t,at+6,-1)==start+1 && ints_get(u,start,-1)==61);
 
+/// Return expected delimiter token kind for parser state.
 fn dm_expect(k:int) -> int
   ensures result==(k==2 || k==4 || k==5 || k==6 || k==7 ? 1 : 0);
 
+/// Begin let-binding expression scan tracking nesting depth.
 fn dm_binding_start(s:ints,i:int,lets:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(ints_set(s,1,i+3),15,lets),16,1);
 
+/// Advance expression body scan in module-index state.
 fn dm_expr_scan(s:ints,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0),tag=dm_tag(t,u,i),d=ints_get(s,11,0),
@@ -135,6 +153,7 @@ fn dm_expr_scan(s:ints,t:ints,u:ints,n:int) -> ints
     ints_set(ints_set(ints_set(s,11,tag==2 ? d+1 : tag==3 ? d-1 : d),16,
       dm_expect(pg_fact(t,i,0))),1,i+1);
 
+/// Execute one token step of module-index scanner.
 fn dm_step(s:ints,index:int,t:ints,u:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let p=ints_get(s,8,0),i=ints_get(s,1,0) in
@@ -146,6 +165,7 @@ fn dm_step(s:ints,index:int,t:ints,u:ints,n:int) -> ints
     p==5 ? dm_clause(s,t,u,n) :
     p==6 ? dm_expr_scan(s,t,u,n) : pg_fail(s,3);
 
+/// Build module declaration index from token and unit streams.
 fn dm_index(work:ints,tokens:ints,units:ints) -> ints
   ensures ints_len(result)==ints_len(work)
   = let n=ints_get(tokens,1,-1) in

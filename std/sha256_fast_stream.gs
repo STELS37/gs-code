@@ -5,27 +5,34 @@ import "std/bits.gs"
 // Reusable pure-GS zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers.
 // Uses buf_u64/buf_set_u64 with 4x message-schedule expansion and 8x round unrolling.
 
+/// Read unsigned byte from buffer at offset.
 effect(mmap) fn s256f_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Write unsigned byte into buffer at offset.
 effect(mmap) fn s256f_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// [sha256 fast stream] s256f u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 fn s256f_u32(x:int) -> int = x & 4294967295;
 
+/// Zero-fill byte range in buffer.
 effect(mmap) fn s256f_zero(b:int, n:int) -> int =
   std_bin_zero_u64(b, n);
 
 /// [sha256 fast stream] s256f k32. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32(i:int) -> int = i < 32 ? std_sha256_k_lo(i) : std_sha256_k_hi(i);
 
+/// Populate one SHA-256 round constant word in kbuf.
 effect(mmap) fn s256f_init_kbuf_s(kbuf:int, i:int, u:int) -> int =
   let vw = buf_set_u64(kbuf, i << 3, s256f_k32(i)) in kbuf + ((vw + u) & 0);
 
+/// Initialize all 64 SHA-256 round constants at kbuf.
 effect(mmap) fn s256f_init_kbuf_at(kbuf:int) -> int =
   let vi = iterate(s256f_init_kbuf_s, 64, kbuf, 0) in
   kbuf + (vi & 0);
 
+/// Allocate and initialize SHA-256 round constant table.
 effect(mmap) fn s256f_init_kbuf() -> int =
   s256f_init_kbuf_at(sys_mmap_rw(512));
 
+/// Expand four SHA-256 message schedule words per step.
 effect(mmap) fn s256f_exp_4x_s(w:int, i:int, u:int) -> int =
   let o0 = (16 + (i << 2)) << 3 in
   let x0a = buf_u64(w, o0 - 120) in
@@ -57,6 +64,7 @@ effect(mmap) fn s256f_exp_4x_s(w:int, i:int, u:int) -> int =
   let v3 = buf_set_u64(w, o3, w3) in
   w + ((v0 + v1 + v2 + v3 + u) & 0);
 
+/// Execute eight unrolled SHA-256 compression rounds.
 effect(mmap) fn s256f_rnd_8x_s(ctx:int, i:int, wk:int) -> int =
   let w = buf_u64(wk, 0) in
   let k = buf_u64(wk, 8) in
@@ -94,10 +102,12 @@ effect(mmap) fn s256f_rnd_8x_s(ctx:int, i:int, wk:int) -> int =
            buf_set_u64(ctx, 112, e6) + buf_set_u64(ctx, 120, e5) in
   ctx + (vw & 0);
 
+/// Execute sixteen unrolled SHA-256 compression rounds.
 effect(mmap) fn s256f_rnd_16x_s(ctx:int, i:int, wk:int) -> int =
   let c1 = s256f_rnd_8x_s(ctx, i << 1, wk) in
   s256f_rnd_8x_s(c1, (i << 1) + 1, wk);
 
+/// Compress one 64-byte SHA-256 block into context state.
 effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
   let w = buf_u64(wk, 0) in
   let q0 = buf_u64(blk, 0) in let q1 = buf_u64(blk, 8) in
@@ -128,15 +138,18 @@ effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
            buf_set_u64(ctx, 56, s256f_u32(buf_u64(ctx, 56) + buf_u64(ctx, 120))) in
   0 + ((v1 + v2 + vc + v4 + va) & 0);
 
+/// Process one fast-path SHA-256 block step.
 effect(mmap) fn s256f_blk_fast_s(ctx:int, i:int, wk:int) -> int =
   s256f_compress(ctx, wk, buf_u64(ctx, 128) + (i << 6)) + ctx;
 
+/// Initialize SHA-256 context with FIPS 180-4 initial hash values.
 effect(mmap) fn s256f_init_h(ctx:int) -> int =
   buf_set_u64(ctx, 0, 1779033703) + buf_set_u64(ctx, 8, 3144134277) +
   buf_set_u64(ctx, 16, 1013904242) + buf_set_u64(ctx, 24, 2773480762) +
   buf_set_u64(ctx, 32, 1359893119) + buf_set_u64(ctx, 40, 2600822924) +
   buf_set_u64(ctx, 48, 528734635) + buf_set_u64(ctx, 56, 1541459225);
 
+/// Copy n bytes from source buffer to destination buffer.
 effect(mmap) fn s256f_memcopy(dst:int, src:int, n:int) -> int =
   std_bin_copy_u64(dst, src, n);
 
@@ -175,5 +188,6 @@ fn s256f_digest_buf_arena(arena:int, data:int, len:int, out32:int) -> int =
   let vc = s256f_memcopy(out32, ctx + 64, 32) in
   0 + ((vi + vb + vz + vcp + vp + vov + vl + vf + vout + vc) & 0);
 
+/// Compute SHA-256 digest of input buffer into out32.
 effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
   s256f_digest_buf_arena(s256f_arena_init(sys_mmap_rw(1280)), data, len, out32);

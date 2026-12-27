@@ -13,24 +13,30 @@
 //   403 = invalid alignment or capacity
 
 // ---- Pure bounds & view math (no effects) ----
+/// Return byte size of slice header descriptor.
 effect(pure) fn bslice_hdr_size() -> int = 16;
 
+/// Return 1 if [off, off+len) fits within buffer capacity.
 effect(pure) fn bslice_in_bounds(off:int, len:int, cap:int) -> int =
   (off < 0 || len < 0 || cap < 0) ? 0 :
   (off > cap) ? 0 :
   (len > (cap - off)) ? 0 : 1;
 
+/// Clamp requested slice length to remaining buffer capacity.
 effect(pure) fn bslice_clamp_len(off:int, want:int, cap:int) -> int =
   (off < 0 || want <= 0 || cap <= off) ? 0 :
   let rem = cap - off in
   (want <= rem) ? want : rem;
 
+/// Validate slice offset and length against buffer capacity.
 effect(pure) fn bslice_check_range(off:int, len:int, cap:int) -> int =
   (off < 0 || len < 0) ? 401 :
   (off > cap || len > (cap - off)) ? 402 : 0;
 
 // ---- Typed-effect byte access ----
+/// Read unsigned byte from slice buffer at offset.
 effect(mmap) fn bslice_u8(buf:int, off:int) -> int = buf_byte(buf, off) & 255;
+/// Write unsigned byte into slice buffer at offset.
 effect(mmap) fn bslice_set_u8(buf:int, off:int, v:int) -> int = buf_set_byte(buf, off, v & 255);
 
 effect(mmap)
@@ -94,7 +100,9 @@ fn bslice_pack(hdr:int, ptr:int, len:int) -> int =
   let _1 = bslice_put_u64_le(hdr, 8, len) in
   hdr + ((_0 + _1) & 0);
 
+/// Return backing buffer pointer from slice header.
 effect(mmap) fn bslice_ptr(hdr:int) -> int = bslice_get_u64_le(hdr, 0);
+/// Return byte length from slice header.
 effect(mmap) fn bslice_len(hdr:int) -> int = bslice_get_u64_le(hdr, 8);
 
 effect(mmap)

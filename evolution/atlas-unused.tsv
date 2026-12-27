@@ -16,6 +16,7 @@ tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/ref_seccomp_http_wal_daemon.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_gse5_frame_auth_ckp.gs	1798315113	0	1	entry_main
+tools/gs-canon/gs_multiarch_buf_parity.gs	1798359901	0	1	entry_main
 tools/gs-canon/gs_multiarch_ir_bridge.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_ir_mfunc.gs	1798315113	0	1	entry_main
 tools/gs-canon/gs_multiarch_sym_ir.gs	1798315113	0	1	entry_main
