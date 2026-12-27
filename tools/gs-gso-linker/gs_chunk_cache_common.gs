@@ -473,7 +473,7 @@ effect(mmap)
 /// gs_chunk_cache_common: fnv w8 acc (h, i, b) -> int.
 fn fnv_w8_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 8 in
-  let w = bslice_get_u32_le(b, o) | (bslice_get_u32_le(b, o + 4) << 32) in
+  let w = buf_u64(b, o) in
   (h ^ w) * 1099511628211;
 
 /// FNV hash w64 acc (h, i, b) -> int.
@@ -481,22 +481,14 @@ effect(mmap)
 /// gs_chunk_cache_common: fnv w64 acc (h, i, b) -> int.
 fn fnv_w64_acc(h:int, i:int, b:int) -> int =
   let o = buf_u64(b, 0) + i * 64 in
-  let x0 = (buf_byte(b, o + 0) & 255) | ((buf_byte(b, o + 1) & 255) << 8) | ((buf_byte(b, o + 2) & 255) << 16) | ((buf_byte(b, o + 3) & 255) << 24) |
-           ((buf_byte(b, o + 4) & 255) << 32) | ((buf_byte(b, o + 5) & 255) << 40) | ((buf_byte(b, o + 6) & 255) << 48) | ((buf_byte(b, o + 7) & 255) << 56) in
-  let x1 = (buf_byte(b, o + 8) & 255) | ((buf_byte(b, o + 9) & 255) << 8) | ((buf_byte(b, o + 10) & 255) << 16) | ((buf_byte(b, o + 11) & 255) << 24) |
-           ((buf_byte(b, o + 12) & 255) << 32) | ((buf_byte(b, o + 13) & 255) << 40) | ((buf_byte(b, o + 14) & 255) << 48) | ((buf_byte(b, o + 15) & 255) << 56) in
-  let x2 = (buf_byte(b, o + 16) & 255) | ((buf_byte(b, o + 17) & 255) << 8) | ((buf_byte(b, o + 18) & 255) << 16) | ((buf_byte(b, o + 19) & 255) << 24) |
-           ((buf_byte(b, o + 20) & 255) << 32) | ((buf_byte(b, o + 21) & 255) << 40) | ((buf_byte(b, o + 22) & 255) << 48) | ((buf_byte(b, o + 23) & 255) << 56) in
-  let x3 = (buf_byte(b, o + 24) & 255) | ((buf_byte(b, o + 25) & 255) << 8) | ((buf_byte(b, o + 26) & 255) << 16) | ((buf_byte(b, o + 27) & 255) << 24) |
-           ((buf_byte(b, o + 28) & 255) << 32) | ((buf_byte(b, o + 29) & 255) << 40) | ((buf_byte(b, o + 30) & 255) << 48) | ((buf_byte(b, o + 31) & 255) << 56) in
-  let x4 = (buf_byte(b, o + 32) & 255) | ((buf_byte(b, o + 33) & 255) << 8) | ((buf_byte(b, o + 34) & 255) << 16) | ((buf_byte(b, o + 35) & 255) << 24) |
-           ((buf_byte(b, o + 36) & 255) << 32) | ((buf_byte(b, o + 37) & 255) << 40) | ((buf_byte(b, o + 38) & 255) << 48) | ((buf_byte(b, o + 39) & 255) << 56) in
-  let x5 = (buf_byte(b, o + 40) & 255) | ((buf_byte(b, o + 41) & 255) << 8) | ((buf_byte(b, o + 42) & 255) << 16) | ((buf_byte(b, o + 43) & 255) << 24) |
-           ((buf_byte(b, o + 44) & 255) << 32) | ((buf_byte(b, o + 45) & 255) << 40) | ((buf_byte(b, o + 46) & 255) << 48) | ((buf_byte(b, o + 47) & 255) << 56) in
-  let x6 = (buf_byte(b, o + 48) & 255) | ((buf_byte(b, o + 49) & 255) << 8) | ((buf_byte(b, o + 50) & 255) << 16) | ((buf_byte(b, o + 51) & 255) << 24) |
-           ((buf_byte(b, o + 52) & 255) << 32) | ((buf_byte(b, o + 53) & 255) << 40) | ((buf_byte(b, o + 54) & 255) << 48) | ((buf_byte(b, o + 55) & 255) << 56) in
-  let x7 = (buf_byte(b, o + 56) & 255) | ((buf_byte(b, o + 57) & 255) << 8) | ((buf_byte(b, o + 58) & 255) << 16) | ((buf_byte(b, o + 59) & 255) << 24) |
-           ((buf_byte(b, o + 60) & 255) << 32) | ((buf_byte(b, o + 61) & 255) << 40) | ((buf_byte(b, o + 62) & 255) << 48) | ((buf_byte(b, o + 63) & 255) << 56) in
+  let x0 = buf_u64(b, o) in
+  let x1 = buf_u64(b, o + 8) in
+  let x2 = buf_u64(b, o + 16) in
+  let x3 = buf_u64(b, o + 24) in
+  let x4 = buf_u64(b, o + 32) in
+  let x5 = buf_u64(b, o + 40) in
+  let x6 = buf_u64(b, o + 48) in
+  let x7 = buf_u64(b, o + 56) in
   let h0 = (h  ^ x0) * 1099511628211 in
   let h1 = (h0 ^ x1) * 1099511628211 in
   let h2 = (h1 ^ x2) * 1099511628211 in
