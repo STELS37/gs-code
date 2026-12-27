@@ -101,10 +101,6 @@ fn std_io_nb_write_step(head:int, tail:int, cap:int, ret:int) -> int =
 // Canonical zero-libc byte & little-endian integer buffer helpers
 // (consolidated from duplicated local helpers in std/schema_engine.gs and std/probe_proc.gs).
 
-/// [io] std io wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn std_io_wr_b(p:int, off:int, v:int) -> int =
-  let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
-
 /// [io] std io rd32le. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn std_io_rd32le(p:int, off:int) -> int =
   std_bin_pack_u32_le(bslice_ub(p, off), bslice_ub(p, off + 1), bslice_ub(p, off + 2), bslice_ub(p, off + 3));
@@ -115,10 +111,10 @@ fn std_io_rd64le(p:int, off:int) -> int =
 
 /// [io] std io wr32le. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn std_io_wr32le(p:int, off:int, v:int) -> int =
-  let p1 = std_io_wr_b(p, off, v) in
-  let p2 = std_io_wr_b(p1, off + 1, v >> 8) in
-  let p3 = std_io_wr_b(p2, off + 2, v >> 16) in
-  std_io_wr_b(p3, off + 3, v >> 24);
+  let p1 = bslice_wr_b(p, off, v) in
+  let p2 = bslice_wr_b(p1, off + 1, v >> 8) in
+  let p3 = bslice_wr_b(p2, off + 2, v >> 16) in
+  bslice_wr_b(p3, off + 3, v >> 24);
 
 /// [io] std io wr64le. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn std_io_wr64le(p:int, off:int, v:int) -> int =

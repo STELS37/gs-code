@@ -3,19 +3,16 @@ import "std/slice.gs"
 // Verifies GSF1->FNV-1a-64->GSR1 wire framing (5 payloads + 4 bad frames + tamper)
 // and game_tick_crc_core.gs (4 vectors) under empty env={} with zero libc.
 /// Reads an unsigned byte from buffer p at offset off.
-/// Writes byte v into buffer p at offset off.
-fn poke_byte(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 /// Reads a 32-bit little-endian integer from buffer p at offset off.
 fn peek32(p:int, off:int) -> int = bslice_ub(p, off) | (bslice_ub(p, off + 1) << 8) | (bslice_ub(p, off + 2) << 16) | (bslice_ub(p, off + 3) << 24);
 /// Reads a 64-bit little-endian integer from buffer p at offset off.
 fn peek64(p:int, off:int) -> int = (peek32(p, off) & 4294967295) | ((peek32(p, off + 4) & 4294967295) << 32);
 /// Writes a 32-bit little-endian integer v into buffer p at offset off.
 fn poke32(p:int, off:int, v:int) -> int =
-  let p1 = poke_byte(p, off, v) in
-  let p2 = poke_byte(p1, off + 1, v >> 8) in
-  let p3 = poke_byte(p2, off + 2, v >> 16) in
-  poke_byte(p3, off + 3, v >> 24);
+  let p1 = bslice_wr_b(p, off, v) in
+  let p2 = bslice_wr_b(p1, off + 1, v >> 8) in
+  let p3 = bslice_wr_b(p2, off + 2, v >> 16) in
+  bslice_wr_b(p3, off + 3, v >> 24);
 /// Writes a 64-bit little-endian integer v into buffer p at offset off.
 fn poke64(p:int, off:int, v:int) -> int =
   let p1 = poke32(p, off, v) in poke32(p1, off + 4, v >> 32);
@@ -42,7 +39,7 @@ fn fill_seq_step(st:int, i:int, args:int) -> int =
   let addr = peek64(args, 0) in
   let mul = peek64(args, 8) in
   let add = peek64(args, 16) in
-  let u = poke_byte(addr, i, (i * mul + add) & 255) in
+  let u = bslice_wr_b(addr, i, (i * mul + add) & 255) in
   st + (u & 0);
 /// Fills buffer slice with deterministic linear congruential byte sequence.
 fn fill_seq(base:int, off:int, n:int, mul:int, add:int) -> int =
@@ -80,7 +77,7 @@ effect(write, mem) fn emit_pass(base:int) -> int =
   let p = poke64(base + 2048, 0, 6000800463372632400) in
   let p = poke64(p, 8, 5272945803212182573) in
   let p = poke64(p, 16, 5128831770565815634) in
-  let p = poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(poke_byte(p, 24, 83), 25, 45), 26, 71), 27, 65), 28, 84), 29, 69), 30, 10) in
+  let p = bslice_wr_b(bslice_wr_b(bslice_wr_b(bslice_wr_b(bslice_wr_b(bslice_wr_b(bslice_wr_b(p, 24, 83), 25, 45), 26, 71), 27, 65), 28, 84), 29, 69), 30, 10) in
   sys_write(1, p, 31) != 31 ? 4 : 0;
 
 /// CLI entry point executing typed-IR frame and tick parity checks.
@@ -88,13 +85,13 @@ effect(mmap, write, exit_group, mem) fn main(argc:int) -> int =
   let base = sys_mmap_rw(8192) in
   base <= 0 ? sys_exit(1) :
   check_gsf1(base, 0, (0 - 3750763034362895579)) != 0 ? sys_exit(11) :
-  let h0 = poke_byte(base, 8, 104) in
-  let h1 = poke_byte(h0, 9, 101) in
-  let h2 = poke_byte(h1, 10, 108) in
-  let h3 = poke_byte(h2, 11, 108) in
-  let h4 = poke_byte(h3, 12, 111) in
+  let h0 = bslice_wr_b(base, 8, 104) in
+  let h1 = bslice_wr_b(h0, 9, 101) in
+  let h2 = bslice_wr_b(h1, 10, 108) in
+  let h3 = bslice_wr_b(h2, 11, 108) in
+  let h4 = bslice_wr_b(h3, 12, 111) in
   check_gsf1(base, 5, (0 - 6615550055289275125)) != 0 ? sys_exit(12) :
-  let t0 = poke_byte(base, 12, 112) in
+  let t0 = bslice_wr_b(base, 12, 112) in
   check_gsf1(base, 5, (0 - 6615550055289275125)) == 0 ? sys_exit(13) :
   check_gsf1(base, 5, (0 - 6615535761638108382)) != 0 ? sys_exit(14) :
   let q1 = fill_seq(base, 8, 64, 37, 13) in

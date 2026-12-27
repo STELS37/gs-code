@@ -9,10 +9,6 @@ import "std/slice.gs"
 
 /// Reads an unsigned byte at offset off from buffer p masked to 0..255.
 
-/// Writes the low 8 bits of v at offset off in buffer p and returns p.
-fn w27_fmt_wr_b(p:int, off:int, v:int) -> int =
-  let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
-
 /// Loads the 64-bit formatter state slot at index slot from st.
 fn w22_gs_fmt_16aa5b_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Stores value v into the 64-bit formatter state slot at index slot in st.
@@ -147,7 +143,7 @@ fn run_lint(st:int, n:int) -> int =
 /// Appends a single byte c to the output buffer at st+1024.
 fn w22_gs_fmt_16aa5b_ob_put(st:int, c:int) -> int =
   let p = w22_gs_fmt_16aa5b_sget(st, 25) in
-  let u = w27_fmt_wr_b(st + 1024, p, c) in
+  let u = bslice_wr_b(st + 1024, p, c) in
   w22_gs_fmt_16aa5b_sset(st + (u & 0), 25, p + 1);
 
 /// Appends four consecutive bytes a, b, c, d to the output buffer.
@@ -158,7 +154,7 @@ fn w22_gs_fmt_16aa5b_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int =
 fn w22_gs_fmt_16aa5b_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
-  let u0 = w27_fmt_wr_b(st + 1536, cnt, 48 + (acc % 10)) in
+  let u0 = bslice_wr_b(st + 1536, cnt, 48 + (acc % 10)) in
   let u1 = w22_gs_fmt_16aa5b_sset(st + (u0 & 0), 26, cnt + 1) in
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
@@ -217,10 +213,10 @@ fn w22_gs_fmt_16aa5b_emit_report(st:int, rc:int) -> int =
 // Selftest helpers
 /// Writes four consecutive bytes a, b, c, d to buf starting at offset off.
 fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
-  let p0 = w27_fmt_wr_b(buf, off, a) in
-  let p1 = w27_fmt_wr_b(p0, off + 1, b) in
-  let p2 = w27_fmt_wr_b(p1, off + 2, c) in
-  let p3 = w27_fmt_wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
+  let p0 = bslice_wr_b(buf, off, a) in
+  let p1 = bslice_wr_b(p0, off + 1, b) in
+  let p2 = bslice_wr_b(p1, off + 2, c) in
+  let p3 = bslice_wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
 /// Increments the selftest pass counter slot when cond equals 1.
 fn w22_gs_fmt_16aa5b_st_check(st:int, cond:int) -> int =
@@ -243,7 +239,7 @@ fn w27_fmt_run_selftest(st:int) -> int =
   let p2 = buf_put4(b, p1, 102, 110, 32, 32) in
   let p3 = buf_put4(b, p2, 102, 40, 120, 41) in
   let p4 = buf_put4(b, p3, 61, 120, 43, 49) in
-  let p5 = w27_fmt_wr_b(b, p4, 59) in
+  let p5 = bslice_wr_b(b, p4, 59) in
   let r2 = run_lint(s1 + (p5 & 0), p4 + 1) in
   let s2 = w22_gs_fmt_16aa5b_st_check(s1, (r2 == 0 && w22_gs_fmt_16aa5b_sget(s1, 17) == h1) ? 1 : 0) in
   // T3: unbalanced '(' -> 12
@@ -274,7 +270,7 @@ fn w27_fmt_run_selftest(st:int) -> int =
   let r9 = run_lint(s8, e4) in
   let s9 = w22_gs_fmt_16aa5b_st_check(s8, (r9 == 0 && w22_gs_fmt_16aa5b_sget(s8, 15) == 1 && w22_gs_fmt_16aa5b_sget(s8, 16) == 1) ? 1 : 0) in
   // T10: control byte 0x01 -> 15
-  let c0 = w27_fmt_wr_b(b, 0, 1) in
+  let c0 = bslice_wr_b(b, 0, 1) in
   let s10 = w22_gs_fmt_16aa5b_st_check(s9, run_lint(s9 + (c0 & 0), 1) == 15 ? 1 : 0) in
   let pass = w22_gs_fmt_16aa5b_sget(s10, 32) in
   let fail = w22_gs_fmt_16aa5b_sget(s10, 33) in

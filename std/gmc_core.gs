@@ -1,9 +1,6 @@
 import "std/slice.gs"
 // std/gmc_core.gs — Multicall core: arena, cmd parser, JSON-RPC 2.0 emitters & scanners.
 import "std/binary.gs"
-/// [gmc core] gmc wr b. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
-fn gmc_wr_b(p:int, off:int, v:int) -> int =
-let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
 /// [gmc core] gmc rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 fn gmc_rd32(p:int, off:int) -> int =
 std_bin_pack_u32_le(bslice_ub(p, off), bslice_ub(p, off + 1), bslice_ub(p, off + 2), bslice_ub(p, off + 3));
@@ -12,10 +9,10 @@ fn gmc_rd64(p:int, off:int) -> int =
 (gmc_rd32(p, off) & 4294967295) | ((gmc_rd32(p, off + 4) & 4294967295) << 32);
 /// [gmc core] gmc wr32. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn gmc_wr32(p:int, off:int, v:int) -> int =
-let p1 = gmc_wr_b(p, off, v) in
-let p2 = gmc_wr_b(p1, off + 1, v >> 8) in
-let p3 = gmc_wr_b(p2, off + 2, v >> 16) in
-gmc_wr_b(p3, off + 3, v >> 24);
+let p1 = bslice_wr_b(p, off, v) in
+let p2 = bslice_wr_b(p1, off + 1, v >> 8) in
+let p3 = bslice_wr_b(p2, off + 2, v >> 16) in
+bslice_wr_b(p3, off + 3, v >> 24);
 /// [gmc core] gmc wr64. Params: (p, off, v). Returns: int (negative/non-zero signals contract error).
 fn gmc_wr64(p:int, off:int, v:int) -> int =
 let p1 = gmc_wr32(p, off, v & 4294967295) in
@@ -28,7 +25,7 @@ fn gmc_set(st:int, slot:int, v:int) -> int = gmc_wr64(st, slot * 8, v);
 fn gmc_oc(st:int, ch:int) -> int =
 let p = gmc_get(st, 0) in
 p >= 65500 ? st :
-let s1 = gmc_wr_b(st, 69632 + p, ch) in
+let s1 = bslice_wr_b(st, 69632 + p, ch) in
 gmc_set(s1, 0, p + 1);
 /// [gmc core] gmc o2. Params: (st, a, b). Returns: int (negative/non-zero signals contract error).
 fn gmc_o2(st:int, a:int, b:int) -> int = gmc_oc(gmc_oc(st, a), b);
