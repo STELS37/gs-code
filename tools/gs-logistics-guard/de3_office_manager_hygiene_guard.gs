@@ -75,6 +75,11 @@ effect(mmap) fn mh_is_mm(b:int) -> int =
 effect(mmap) fn mh_is_mrp(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 97 && mh_ub(b, 10) == 100 && mh_ub(b, 11) == 105 && mh_ub(b, 12) == 110 && mh_ub(b, 13) == 101 && mh_ub(b, 14) == 115 && mh_ub(b, 15) == 115 && mh_ub(b, 16) == 45 && mh_ub(b, 17) == 112 && mh_ub(b, 18) == 114 && mh_ub(b, 19) == 101 && mh_ub(b, 20) == 102 && mh_ub(b, 21) == 108 && mh_ub(b, 22) == 105 && mh_ub(b, 23) == 103 && mh_ub(b, 24) == 104 && mh_ub(b, 25) == 116 && mh_ub(b, 26) == 0) ? 1 : 0;
 
+
+/// Match exact NUL-terminated CLI flag "--mail-sender-identity-preflight".
+effect(mmap) fn mh_is_msi(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 97 && mh_ub(b, 4) == 105 && mh_ub(b, 5) == 108 && mh_ub(b, 6) == 45 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 110 && mh_ub(b, 10) == 100 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 114 && mh_ub(b, 13) == 45 && mh_ub(b, 14) == 105 && mh_ub(b, 15) == 100 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 110 && mh_ub(b, 18) == 116 && mh_ub(b, 19) == 105 && mh_ub(b, 20) == 116 && mh_ub(b, 21) == 121 && mh_ub(b, 22) == 45 && mh_ub(b, 23) == 112 && mh_ub(b, 24) == 114 && mh_ub(b, 25) == 101 && mh_ub(b, 26) == 102 && mh_ub(b, 27) == 108 && mh_ub(b, 28) == 105 && mh_ub(b, 29) == 103 && mh_ub(b, 30) == 104 && mh_ub(b, 31) == 116 && mh_ub(b, 32) == 0) ? 1 : 0;
+
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 113 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 105 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 0) ? 1 : 0;
 
@@ -304,6 +309,55 @@ effect(mmap) fn mh_fill_mm_root(b:int) -> int =
   let _b29 = mh_sb(b, 29, 101) in
   let _b30 = mh_sb(b, 30, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30) & 0;
+
+/// Populate default state directory "/var/lib/globalsystem-mail-platform/outbound" with NUL terminator.
+effect(mmap) fn mh_fill_msi_root(b:int) -> int =
+  let _b0 = mh_sb(b, 0, 47) in
+  let _b1 = mh_sb(b, 1, 118) in
+  let _b2 = mh_sb(b, 2, 97) in
+  let _b3 = mh_sb(b, 3, 114) in
+  let _b4 = mh_sb(b, 4, 47) in
+  let _b5 = mh_sb(b, 5, 108) in
+  let _b6 = mh_sb(b, 6, 105) in
+  let _b7 = mh_sb(b, 7, 98) in
+  let _b8 = mh_sb(b, 8, 47) in
+  let _b9 = mh_sb(b, 9, 103) in
+  let _b10 = mh_sb(b, 10, 108) in
+  let _b11 = mh_sb(b, 11, 111) in
+  let _b12 = mh_sb(b, 12, 98) in
+  let _b13 = mh_sb(b, 13, 97) in
+  let _b14 = mh_sb(b, 14, 108) in
+  let _b15 = mh_sb(b, 15, 115) in
+  let _b16 = mh_sb(b, 16, 121) in
+  let _b17 = mh_sb(b, 17, 115) in
+  let _b18 = mh_sb(b, 18, 116) in
+  let _b19 = mh_sb(b, 19, 101) in
+  let _b20 = mh_sb(b, 20, 109) in
+  let _b21 = mh_sb(b, 21, 45) in
+  let _b22 = mh_sb(b, 22, 109) in
+  let _b23 = mh_sb(b, 23, 97) in
+  let _b24 = mh_sb(b, 24, 105) in
+  let _b25 = mh_sb(b, 25, 108) in
+  let _b26 = mh_sb(b, 26, 45) in
+  let _b27 = mh_sb(b, 27, 112) in
+  let _b28 = mh_sb(b, 28, 108) in
+  let _b29 = mh_sb(b, 29, 97) in
+  let _b30 = mh_sb(b, 30, 116) in
+  let _b31 = mh_sb(b, 31, 102) in
+  let _b32 = mh_sb(b, 32, 111) in
+  let _b33 = mh_sb(b, 33, 114) in
+  let _b34 = mh_sb(b, 34, 109) in
+  let _b35 = mh_sb(b, 35, 47) in
+  let _b36 = mh_sb(b, 36, 111) in
+  let _b37 = mh_sb(b, 37, 117) in
+  let _b38 = mh_sb(b, 38, 116) in
+  let _b39 = mh_sb(b, 39, 98) in
+  let _b40 = mh_sb(b, 40, 111) in
+  let _b41 = mh_sb(b, 41, 117) in
+  let _b42 = mh_sb(b, 42, 110) in
+  let _b43 = mh_sb(b, 43, 100) in
+  let _b44 = mh_sb(b, 44, 0) in
+  (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27+_b28+_b29+_b30+_b31+_b32+_b33+_b34+_b35+_b36+_b37+_b38+_b39+_b40+_b41+_b42+_b43+_b44) & 0;
 
 /// Populate default state directory "/var/lib/globalsystem-mail-platform" with NUL terminator.
 effect(mmap) fn mh_fill_mrp_root(b:int) -> int =
@@ -768,6 +822,37 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, 
     )
   );
 
+/// Verify immutable sender_identity_audit.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+effect(mmap, openat, read, close) fn mh_check_msi_opt(buf:int) -> int =
+  let f1 = sys_openat(0 - 100, "/opt/globalsystem-mail-platform/outbound/current/sender_identity_audit.py\0", 655360, 0) in
+  f1 < 0 ? 1 : (let n1 = sys_read(f1, buf, 64) in let _c1 = sys_close(f1) in (n1 > 0 ? 0 : 1) + (_c1 & 0));
+
+/// Read-only zero-libc preflight for globalsystem-outbound-sender-identity.service (sender-identity.json + script).
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_msi(st:int, buf:int) -> int =
+  let saw_root = mh_r64(st, 32) in
+  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 224) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let check_opt = mh_r64(st, 8) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let jfd = sys_openat(rfd, "sender-identity.json\0", 655360, 0) in
+    let c0 = jfd < 0 ? 1 : (let n = sys_read(jfd, buf, 64) in let _cj = sys_close(jfd) in (mh_is_json_obj(buf, n) == 1 ? 0 : 1) + (_cj & 0)) in
+    let _cr = sys_close(rfd) in
+    let c1 = (c0 == 0 && (saw_root == 0 || check_opt == 1)) ? mh_check_msi_opt(buf) : c0 in
+    let c2 = (c1 == 0 && saw_lock == 1) ? mh_check_lock_abs(lptr) : c1 in
+    c2 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
+
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_root(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 0) in
   let lptr = mh_r64(st, 64) in
@@ -850,6 +935,8 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
       let _m = mh_w64(st, 184, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_mrp(arg) == 1 ? (
       let _m = mh_w64(st, 200, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_msi(arg) == 1 ? (
+      let _m = mh_w64(st, 216, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
@@ -873,6 +960,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let deflock = mem + 2560 in
   let gcroot = mem + 3072 in
   let recroot = mem + 3584 in
+  let msiroot = mem + 768 in
   let mrproot = mem + 1024 in
   let mmroot = mem + 1280 in
   let lrsroot = mem + 1536 in
@@ -886,6 +974,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _flrs = mh_fill_lrs_root(lrsroot) in
   let _fmm = mh_fill_mm_root(mmroot) in
   let _fmrp = mh_fill_mrp_root(mrproot) in
+  let _fmsi = mh_fill_msi_root(msiroot) in
   let _0 = mh_w64(st, 0, defroot) in
   let _1 = mh_w64(st, 8, 1) in
   let _2 = mh_w64(st, 16, 1) in
@@ -914,8 +1003,10 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _24 = mh_w64(st, 192, mmroot) in
   let _25 = mh_w64(st, 200, 0) in
   let _26 = mh_w64(st, 208, mrproot) in
+  let _27 = mh_w64(st, 216, 0) in
+  let _28 = mh_w64(st, 224, msiroot) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_flrs+_fmm+_fmrp+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26) & 0), st) in
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_flrs+_fmm+_fmrp+_fmsi+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0), st) in
     let sm = mh_r64(st, 80) in
     let gc = mh_r64(st, 88) in
     let gd = mh_r64(st, 104) in
@@ -927,7 +1018,9 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
     let lrs = mh_r64(st, 168) in
     let mm = mh_r64(st, 184) in
     let mrp = mh_r64(st, 200) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp) > 1)) ? mh_args_err() : (
+    let msi = mh_r64(st, 216) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab + lrs + mm + mrp + msi) > 1)) ? mh_args_err() : (
+      msi == 1 ? (mh_check_msi(st, buf) + (_p & 0)) : (
       mrp == 1 ? (mh_check_mrp(st, buf) + (_p & 0)) : (
       mm == 1 ? (mh_check_mm(st, buf) + (_p & 0)) : (
       lrs == 1 ? (mh_check_lrs(st, buf) + (_p & 0)) : (
@@ -943,6 +1036,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
             )
           )
         )
+      )
       )
       )
       )
