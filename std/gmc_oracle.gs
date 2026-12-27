@@ -747,7 +747,7 @@ acc + 1 + (s2 & 0);
 effect(openat, read, close, mmap)
 /// [GMC oracle] gmo scan file. Params: (st, path_ptr, json_mode, filter_mode, q_len). Returns: int (negative/non-zero signals contract error).
 fn gmo_scan_file(st:int, path_ptr:int, json_mode:int, filter_mode:int, q_len:int) -> int =
-let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd < 0 ? (let s0 = gmc_set(st, 34, json_mode) in let s1 = gmo_emit_open_err(s0, path_ptr) in let s2 = gmc_set(s1, 34, 0) in gmc_set(s2, 28, 1)) :
 let s0 = gmc_set(st, 32, fd) in
 let s1 = gmc_set(s0, 33, 0) in
@@ -1053,7 +1053,7 @@ gmc_wr_b(p0, off+1, 0);
 effect(openat, close, mmap)
 /// [GMC oracle] gmo probe file ok. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmo_probe_file_ok(st:int, off:int) -> int =
-let fd = sys_openat(0 - 100, st + off, 131072, 0) in
+let fd = sys_openat(0 - 100, st + off, 655360, 0) in
 fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 effect(openat, close, mmap)
 /// [GMC oracle] gmo resolve seed path. Params: (st, off). Returns: int (negative/non-zero signals contract error).
@@ -1284,7 +1284,7 @@ let hchk = gmo_put_harness_chk_gs(helf, 152560) in
 let s_pfx = gmo_put_eval_pfx(hchk, 148240) in
 let s_sfx = is_law == 1 ? gmo_put_law_sfx(s_pfx, 148360) : gmo_put_eval_sfx(s_pfx, 148360) in
 let s_za = gmo_put_zero_arg(s_sfx, 148392) in
-let rfd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+let rfd = sys_openat(0 - 100, path_ptr, 655360, 0) in
 rfd < 0 ? gmc_emit_cap_response(gmo_capture_compile_harness(s_za, path_ptr, s_za + 148200, 5000)) :
 let s0 = gmc_set(s_za, 32, rfd) in
 let s1 = gmc_set(s0, 33, 0) in
@@ -1387,7 +1387,7 @@ acc + 1 + (s3 & 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle verify laws core. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_verify_laws_core(st:int, path_ptr:int) -> int =
-let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd < 0 ? (let s1 = gmo_run_check_json(st, path_ptr) in gmc_set(s1, 28, 1)) :
 let s0 = gmc_set(st, 32, fd) in
 let s1 = gmc_set(s0, 33, 0) in
@@ -1529,7 +1529,7 @@ st + (w & 0);
 effect(openat, read, write, close)
 /// [GMC oracle] gmo imp append file. Params: (st, fd_out, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_append_file(st:int, fd_out:int, path_ptr:int) -> int =
-let fd_in = sys_openat(0 - 100, path_ptr, 131072, 0) in
+let fd_in = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd_in < 0 ? (0 - 1) :
 let s0 = gmc_set(st, 49, fd_out) in
 let s1 = iterate(gmo_imp_copy_fd_step, 32, s0, fd_in) in
