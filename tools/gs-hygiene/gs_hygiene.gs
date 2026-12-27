@@ -1153,7 +1153,7 @@ effect(openat, close, getdents64, lstat, clock_gettime, unlinkat, write, mmap) f
     ) : (
       let fd = sys_openat(0 - 100, dirp, 720896, 0) in
       fd < 0 ? (
-        let _e = sys_write(2, "FAIL[state-orphan-gc]: cannot open target directory | WHY: openat(O_DIRECTORY|O_NOFOLLOW) failed | FIX: verify --dir is a real readable directory\n", 145) in
+        let _e = sys_write(2, "FAIL[state-orphan-gc]: cannot open target directory | WHY: openat(O_DIRECTORY|O_NOFOLLOW) failed | FIX: verify --dir is a real readable directory\n", 146) in
         64 + (_e & 0)
       ) : (
         let ts = base in
