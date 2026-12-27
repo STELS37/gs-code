@@ -10,27 +10,41 @@
 // Hardening: read loop to CRLFCRLF, write_all+EINTR, SO_RCVTIMEO/SO_SNDTIMEO (1s),
 //   SIGPIPE=SIG_IGN, EINTR drain (ONEC_HTTP_DRAIN_OK), O_NOFOLLOW=131072, FD_DELTA=0.
 
+/// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn od_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn od_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Stores a 16-bit integer in little-endian byte order.
 effect(mmap) fn od_p16_le(b:int, o:int, v:int) -> int = od_sb(b, o, v) + od_sb(b, o + 1, v >> 8);
+/// Stores a 16-bit integer in big-endian byte order.
 effect(mmap) fn od_p16_be(b:int, o:int, v:int) -> int = od_sb(b, o, v >> 8) + od_sb(b, o + 1, v);
+/// Stores a 32-bit integer in little-endian byte order.
 effect(mmap) fn od_p32_le(b:int, o:int, v:int) -> int =
   od_sb(b, o, v) + od_sb(b, o + 1, v >> 8) + od_sb(b, o + 2, v >> 16) + od_sb(b, o + 3, v >> 24);
+/// Stores a 64-bit integer in little-endian byte order.
 effect(mmap) fn od_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+/// Loads a 64-bit integer in little-endian byte order.
 effect(mmap) fn od_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Returns the base build salt for slteshka_onec_daemon.
 fn od_salt_base() -> int = 134101;
+/// Returns the maximum permitted HTTP request body length.
 fn od_max_body() -> int = 65536;
+/// Returns the Linux O_NOFOLLOW open flag constant.
 fn od_o_nofollow() -> int = 131072;
+/// Converts an ASCII uppercase letter byte to lowercase.
 fn od_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Returns 1 if byte c is an ASCII decimal digit.
 fn od_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // Method bitmask: 1=GET, 2=POST, 0=other
+/// Matches the HTTP request method against supported verbs.
 effect(mmap) fn od_match_method(b:int, rlen:int) -> int =
   (rlen >= 4 && od_ub(b, 0) == 71 && od_ub(b, 1) == 69 && od_ub(b, 2) == 84 && od_ub(b, 3) == 32) ? 1 :
   (rlen >= 5 && od_ub(b, 0) == 80 && od_ub(b, 1) == 79 && od_ub(b, 2) == 83 && od_ub(b, 3) == 84 && od_ub(b, 4) == 32) ? 2 :
   (rlen >= 5 && od_ub(b, 0) == 72 && od_ub(b, 1) == 69 && od_ub(b, 2) == 65 && od_ub(b, 3) == 68 && od_ub(b, 4) == 32) ? 32 : 0;
 
+/// Checks one offset while scanning for a target byte.
 effect(mmap) fn od_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = od_g64_le(ctx, 0) in
@@ -41,11 +55,13 @@ effect(mmap) fn od_find_byte_s(acc:int, i:int, ctx:int) -> int =
     pos >= e ? (0 - 1) : (od_ub(b, pos) == t ? pos : (0 - 1))
   );
 
+/// Finds the first occurrence of a byte in a buffer slice.
 effect(mmap) fn od_find_byte(b:int, s:int, e:int, t:int, ctx:int) -> int =
   let _c = od_p64_le(ctx, 0, b) + od_p64_le(ctx, 8, s) + od_p64_le(ctx, 16, e) + od_p64_le(ctx, 24, t) in
   let n = (e > s) ? (e - s) : 0 in
   iterate(od_find_byte_s, n, (0 - 1) + (_c & 0), ctx);
 
+/// Checks one offset for the CRLFCRLF HTTP header terminator.
 effect(mmap) fn od_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = od_g64_le(ctx, 0) in
@@ -54,10 +70,12 @@ effect(mmap) fn od_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
     (od_ub(b, i) == 13 && od_ub(b, i + 1) == 10 && od_ub(b, i + 2) == 13 && od_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
   );
 
+/// Locates the end of HTTP headers in the request buffer.
 effect(mmap) fn od_find_hdr_end(b:int, rlen:int, ctx:int) -> int =
   let _c = od_p64_le(ctx, 0, b) + od_p64_le(ctx, 8, rlen) in
   iterate(od_find_hdr_end_s, rlen, (0 - 1) + (_c & 0), ctx);
 
+/// Maps the request target path to an internal route ID.
 effect(mmap) fn od_route_id(b:int, o:int, n:int) -> int =
   (n == 16 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 99 && od_ub(b, o + 3) == 116 && od_ub(b, o + 4) == 117 && od_ub(b, o + 5) == 97 && od_ub(b, o + 6) == 116 && od_ub(b, o + 7) == 111 && od_ub(b, o + 8) == 114 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 104 && od_ub(b, o + 11) == 101 && od_ub(b, o + 12) == 97 && od_ub(b, o + 13) == 108 && od_ub(b, o + 14) == 116 && od_ub(b, o + 15) == 104) ? 6 :
   (n == 16 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 112 && od_ub(b, o + 3) == 105 && od_ub(b, o + 4) == 47 && od_ub(b, o + 5) == 111 && od_ub(b, o + 6) == 110 && od_ub(b, o + 7) == 101 && od_ub(b, o + 8) == 99 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 115 && od_ub(b, o + 11) == 116 && od_ub(b, o + 12) == 97 && od_ub(b, o + 13) == 116 && od_ub(b, o + 14) == 117 && od_ub(b, o + 15) == 115) ? 1 :
@@ -66,6 +84,7 @@ effect(mmap) fn od_route_id(b:int, o:int, n:int) -> int =
   (n == 24 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 97 && od_ub(b, o + 2) == 112 && od_ub(b, o + 3) == 105 && od_ub(b, o + 4) == 47 && od_ub(b, o + 5) == 105 && od_ub(b, o + 6) == 110 && od_ub(b, o + 7) == 116 && od_ub(b, o + 8) == 101 && od_ub(b, o + 9) == 103 && od_ub(b, o + 10) == 114 && od_ub(b, o + 11) == 97 && od_ub(b, o + 12) == 116 && od_ub(b, o + 13) == 105 && od_ub(b, o + 14) == 111 && od_ub(b, o + 15) == 110 && od_ub(b, o + 16) == 47 && od_ub(b, o + 17) == 118 && od_ub(b, o + 18) == 49 && od_ub(b, o + 19) == 47 && od_ub(b, o + 20) == 106 && od_ub(b, o + 21) == 111 && od_ub(b, o + 22) == 98 && od_ub(b, o + 23) == 115) ? 4 :
   (n >= 15 && od_ub(b, o + 0) == 47 && od_ub(b, o + 1) == 105 && od_ub(b, o + 2) == 110 && od_ub(b, o + 3) == 116 && od_ub(b, o + 4) == 101 && od_ub(b, o + 5) == 114 && od_ub(b, o + 6) == 110 && od_ub(b, o + 7) == 97 && od_ub(b, o + 8) == 108 && od_ub(b, o + 9) == 47 && od_ub(b, o + 10) == 111 && od_ub(b, o + 11) == 110 && od_ub(b, o + 12) == 101 && od_ub(b, o + 13) == 99 && od_ub(b, o + 14) == 47) ? 5 : 0;
 
+/// Checks whether a header line is Content-Length.
 effect(mmap) fn od_hdr_is_cl(b:int, o:int) -> int =
   (od_lower(od_ub(b, o)) == 99 && od_lower(od_ub(b, o + 1)) == 111 && od_lower(od_ub(b, o + 2)) == 110 &&
    od_lower(od_ub(b, o + 3)) == 116 && od_lower(od_ub(b, o + 4)) == 101 && od_lower(od_ub(b, o + 5)) == 110 &&
@@ -74,6 +93,7 @@ effect(mmap) fn od_hdr_is_cl(b:int, o:int) -> int =
    od_lower(od_ub(b, o + 11)) == 103 && od_lower(od_ub(b, o + 12)) == 116 && od_lower(od_ub(b, o + 13)) == 104 &&
    od_ub(b, o + 14) == 58) ? 1 : 0;
 
+/// Checks whether a header line is Transfer-Encoding.
 effect(mmap) fn od_hdr_is_te(b:int, o:int) -> int =
   (od_lower(od_ub(b, o)) == 116 && od_lower(od_ub(b, o + 1)) == 114 && od_lower(od_ub(b, o + 2)) == 97 &&
    od_lower(od_ub(b, o + 3)) == 110 && od_lower(od_ub(b, o + 4)) == 115 && od_lower(od_ub(b, o + 5)) == 102 &&
@@ -82,6 +102,7 @@ effect(mmap) fn od_hdr_is_te(b:int, o:int) -> int =
    od_lower(od_ub(b, o + 12)) == 111 && od_lower(od_ub(b, o + 13)) == 100 && od_lower(od_ub(b, o + 14)) == 105 &&
    od_lower(od_ub(b, o + 15)) == 110 && od_lower(od_ub(b, o + 16)) == 103 && od_ub(b, o + 17) == 58) ? 1 : 0;
 
+/// Accumulates one ASCII decimal digit during header parsing.
 effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let b = od_g64_le(ctx, 0) in
   let pos = od_g64_le(ctx, 8) + i in
@@ -96,6 +117,7 @@ effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =
     ) : (0 - 2)
   );
 
+/// Parses one HTTP header line for framing metadata.
 effect(mmap) fn od_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   let b = od_g64_le(ctx, 0) in
   let hdr_end = od_g64_le(ctx, 8) in
@@ -116,12 +138,14 @@ effect(mmap) fn od_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
     (line_end + 1) + ((_cl + _te + i) & 0)
   );
 
+/// Validates HTTP framing headers to reject smuggling attempts.
 fn od_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
   (has_cl != 0 && cl_val < 0) ? 400 :
   (has_cl != 0 && cl_val > od_max_body()) ? 413 : 0;
 
+/// Configures SO_RCVTIMEO/SO_SNDTIMEO timeouts on a client socket.
 effect(net_tcp, mmap) fn od_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
   let u = od_p64_le(tv, 0, secs) + od_p64_le(tv, 8, usecs) in
   let r1 = sys_setsockopt(fd, 1, 20, tv + (u & 0), 16) in
@@ -129,6 +153,7 @@ effect(net_tcp, mmap) fn od_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   (r1 + r2) & 0;
 
 // write_all loop with EINTR (-4) retry
+/// Performs one partial write step inside od_write_all.
 effect(net_tcp, write, mmap) fn od_write_all_s(acc:int, i:int, wctx:int) -> int =
   let done = od_g64_le(wctx, 24) in
   let total = od_g64_le(wctx, 16) in
@@ -141,11 +166,13 @@ effect(net_tcp, write, mmap) fn od_write_all_s(acc:int, i:int, wctx:int) -> int 
     (acc + nw)
   );
 
+/// Writes an entire buffer slice to a socket or file descriptor.
 effect(net_tcp, write, mmap) fn od_write_all(cfd:int, buf:int, len:int, wctx:int) -> int =
   let _w = od_p64_le(wctx, 0, cfd) + od_p64_le(wctx, 8, buf) + od_p64_le(wctx, 16, len) + od_p64_le(wctx, 24, 0) in
   iterate(od_write_all_s, 16, 0 + (_w & 0), wctx);
 
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
+/// Advances the write-all loop by one syscall write step.
 effect(net_tcp, write, mmap) fn od_write_all_step(acc:int, i:int, wctx:int) -> int =
   let done = od_g64_le(wctx, 24) in
   let total = od_g64_le(wctx, 16) in
@@ -158,11 +185,13 @@ effect(net_tcp, write, mmap) fn od_write_all_step(acc:int, i:int, wctx:int) -> i
     (acc + nw)
   );
 
+/// Writes an entire buffer slice to a socket or file descriptor.
 effect(net_tcp, write, mmap) fn od_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = od_p64_le(wctx, 0, cfd) + od_p64_le(wctx, 8, buf) + od_p64_le(wctx, 16, total) + od_p64_le(wctx, 24, 0) in
   let sent = iterate(od_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
+/// Serializes and writes an HTTP response to the client socket.
 effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, mem:int) -> int =
   let wctx = mem + 65024 in
   let out = mem + 65536 in
@@ -211,6 +240,7 @@ effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, mem:int) -> int 
     od_write_all(cfd, out + (_p & 0), 131, wctx)
   );
 
+/// Determines HTTP status and response payload for a parsed request.
 effect(mmap) fn od_decide(req:int, rlen:int, mem:int) -> int =
   let ctx = mem + 39808 in
   let st = mem + 40192 in
@@ -242,6 +272,7 @@ effect(mmap) fn od_decide(req:int, rlen:int, mem:int) -> int =
   );
 
 effect(net_tcp, read, mmap)
+/// Reads one chunk of an incoming HTTP request from the socket.
 fn od_read_req_step(acc:int, i:int, rctx:int) -> int =
   let done = od_g64_le(rctx, 16) in
   done != 0 ? acc : (
@@ -262,6 +293,7 @@ fn od_read_req_step(acc:int, i:int, rctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap)
+/// Handles a single accepted client connection end-to-end.
 fn od_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
@@ -275,11 +307,13 @@ fn od_handle_conn(cfd:int, mem:int) -> int =
   let _sr = od_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
 
+/// Installs SIG_IGN for SIGPIPE to prevent abrupt daemon exits.
 effect(mmap, proc) fn od_ignore_sigpipe(act:int) -> int =
   let a = (od_p64_le(act, 0, 1) + od_p64_le(act, 8, 0) + od_p64_le(act, 16, 0) + od_p64_le(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
 effect(net_tcp, read, write, close, mmap)
+/// Accepts and processes one client connection in the serve loop.
 fn od_accept_step(acc:int, i:int, sctx:int) -> int =
   od_g64_le(sctx, 16) != 0 ? acc : (
     let lfd = od_g64_le(sctx, 0) in
@@ -290,6 +324,7 @@ fn od_accept_step(acc:int, i:int, sctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap, proc)
+/// Binds the listening socket and runs the HTTP accept loop.
 fn od_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -312,6 +347,7 @@ fn od_serve(mem:int, port:int, max_req:int) -> int =
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 
+/// Runs the built-in request framing and routing self-tests.
 effect(mmap) fn od_selftest() -> int =
   let t1 = od_check_framing(1, 1, 1, 10) == 400 ? 0 : 1 in
   let t2 = od_check_framing(1, 0, 2, 10) == 400 ? 0 : 2 in
@@ -321,17 +357,22 @@ effect(mmap) fn od_selftest() -> int =
   let t6 = od_max_body() == 65536 && od_o_nofollow() == 131072 ? 0 : 6 in
   t1 + t2 + t3 + t4 + t5 + t6;
 
+/// Advances the C string length scan by one byte.
 effect(mmap) fn od_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (od_ub(p, i) == 0 ? i : (0 - 1));
+/// Checks one byte while parsing a CLI argument.
 effect(mmap) fn od_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = od_ub(p, i) in od_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+/// Parses a single command-line argument string.
 effect(mmap) fn od_parse_arg(p:int) -> int =
   let n = iterate(od_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(od_parse_arg_s, n, 0, p);
+/// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn od_is_selftest(p:int) -> int =
   (od_ub(p, 0) == 45 && od_ub(p, 1) == 45 && od_ub(p, 2) == 115 && od_ub(p, 3) == 101 &&
    od_ub(p, 4) == 108 && od_ub(p, 5) == 102 && od_ub(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
+/// Entry point for slteshka_onec_daemon CLI.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in
