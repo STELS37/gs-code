@@ -1,29 +1,38 @@
 // tools/gs-runner/gs_runner_ob_common.gs
 // Shared output-buffer, integer formatting, uint parsing, and selftest helpers.
 
+/// Read an unsigned byte value (0..255) from buffer `p` at offset `off`.
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Write a single byte `v` into buffer `p` at offset `off` and return `p`.
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
+/// Load a 64-bit state slot at index `slot` from runner state buffer `st`.
 fn w24_rob_sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+/// Append four raw bytes `(a, b, c, d)` to the output buffer in state `st`.
 fn w24_rob_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(st, a), b), c), d);
+/// Accumulate one ASCII decimal digit into `acc` while parsing an unsigned integer at `p`.
 fn w24_rob_parse_uint_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   let c = ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
+/// Parse a NUL-terminated unsigned decimal integer from C-string `p`.
 fn w24_rob_parse_uint(p:int) -> int =
   let r = iterate(w24_rob_parse_uint_step, 10, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
+/// Append a single byte `c` to the output buffer in state `st`, flushing when full.
 fn w24_rob_ob_put(st:int, c:int) -> int =
   let p = w24_rob_sget(st, 0) in
   let u = wr_b(st + 1024, p, c) in
   w34_rob_sset(st + (u & 0), 0, p + 1);
 
+/// Flush the buffered output bytes in state `st` to stdout and reset the buffer cursor.
 fn w24_rob_ob_flush(st:int) -> int =
   let n = w24_rob_sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   w34_rob_sset(st + (w & 0), 0, 0);
 
+/// Extract the next least-significant base-10 digit of `acc` into the temporary reverse digit buffer.
 fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w24_rob_sget(st, 9) in
@@ -32,11 +41,13 @@ fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
+/// Emit one reversed digit byte from the temporary digit buffer into the output buffer.
 fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w24_rob_sget(st, 9) in
   let ch = ub(st + 1536, cnt - 1 - i) in
   let u = w24_rob_ob_put(st, ch) in acc + (u & 0);
 
+/// Format signed integer `v` as decimal ASCII and append it to the output buffer in `st`.
 fn w24_rob_ob_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? w24_rob_ob_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
@@ -46,26 +57,32 @@ fn w24_rob_ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(w24_rob_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
+/// Increment the pass counter (slot 7) when `cond == 1`, otherwise the fail counter (slot 8).
 fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 7, w24_rob_sget(st, 7) + 1) : w34_rob_sset(st, 8, w24_rob_sget(st, 8) + 1);
 
+/// Return 1 if C-string `p` equals `--selftest`, else 0.
 fn w24_rob_is_selftest_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 
+/// Fold one byte at offset `i` of `buf` into the 62-bit masked FNV-1a hash `h`.
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
   let x = h ^ ub(buf, i) in
   (x * 1099511628211) & 4611686018427387903;
 
+/// Fold one 64-bit little-endian word at index `i` of `buf` into the masked FNV-1a hash `h`.
 fn fnv_w8_step(h:int, i:int, buf:int) -> int =
   let w = buf_u64(buf, i * 8) in
   let x = h ^ w in
   (x * 1099511628211) & 4611686018427387903;
 
+/// Compute the masked FNV-1a hash of `n` bytes starting at `buf` using 8-byte steps plus tail.
 fn fnv_buf(buf:int, n:int) -> int =
   let wcnt = n / 8 in
   let h0 = iterate(fnv_w8_step, wcnt, 1469598103934665603, buf) in
   let rem = n - wcnt * 8 in
   rem == 0 ? h0 : iterate(fnv_step_cb, rem, h0, buf + wcnt * 8);
 
+/// Write the NUL-terminated `--selftest` literal into state buffer `st + 600`.
 fn init_selftest_str(st:int) -> int =
   let p = st + 600 in
   let p0 = wr_b(p, 0, 45) in
@@ -80,10 +97,12 @@ fn init_selftest_str(st:int) -> int =
   let p9 = wr_b(p8, 9, 116) in
   let p10 = wr_b(p9, 10, 0) in st + (p10 & 0);
 
+/// Normalize a POSIX `waitpid` status word `ws` into an exit code or `128 + signal`.
 fn w_exit_norm(ws:int) -> int =
   let sig = ws & 127 in
   sig == 0 ? ((ws & 65280) / 256) : (128 + sig);
 
+/// Fork and execute binary `bin` with captured stdout pipe, recording exit code and output hash in `st`.
 fn run_once(st:int, bin:int) -> int =
   let pout = st + 512 in
   let r0 = sys_pipe2(pout, 0) in
@@ -120,6 +139,7 @@ fn run_once(st:int, bin:int) -> int =
   let u6 = w34_rob_sset(u5, 6, fnv_buf(st + 4096, nsafe)) in
   rc + (u6 & 0);
 
+/// Fork and directly execute binary `bin` with explicit `argv_ptr` vector, storing exit status in `st`.
 fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
   let u0 = bslice_put_u64_le_ret(st, 576, 0) in
   let pid = sys_fork() + (u0 & 0) in
@@ -132,10 +152,12 @@ fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
   let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
+/// Populate one direct-exec `argv` slot in `st + 16384` from CLI argument `idx + 2`.
 fn fill_cli_argv_step(acc:int, idx:int, st:int) -> int =
   let u = bslice_put_u64_le_ret(st, 16384 + idx * 8, cli_argv_ptr(idx + 2)) in
   acc + (u & 0);
 
+/// Build an `argv` array from CLI arguments and invoke `run_direct_argv` without a shell.
 fn run_direct_exec_cli(st:int, argc:int) -> int =
   argc < 3 ? 201 :
   let n = (argc - 2) > 63 ? 63 : (argc - 2) in
@@ -144,18 +166,22 @@ fn run_direct_exec_cli(st:int, argc:int) -> int =
   let bin = cli_argv_ptr(2) in
   run_direct_argv(st + (z & 0), bin, st + 16384);
 
+/// Return 1 if byte `c` is a forbidden shell metacharacter, else 0.
 fn is_shell_meta(c:int) -> int =
   (c == 59 || c == 38 || c == 124 || c == 60 || c == 62 ||
    c == 36 || c == 96 || c == 40 || c == 41 || c == 39 ||
    c == 34 || c == 92 || c == 42 || c == 63) ? 1 : 0;
 
+/// Check byte `i` of C-string `p` for shell metacharacters, short-circuiting once found.
 fn scan_meta_step(found:int, i:int, p:int) -> int =
   found != 0 ? found :
   let c = ub(p, i) in
   c == 0 ? 0 : (is_shell_meta(c) != 0 ? 1 : 0);
 
+/// Return 1 if any byte in the first `max_len` bytes of `p` is a shell metacharacter.
 fn has_shell_meta(p:int, max_len:int) -> int = iterate(scan_meta_step, max_len, 0, p);
 
+/// Return 1 if C-string `p` names a shell interpreter such as `sh` or `/bin/sh`.
 fn is_sh_tok_cstr(p:int) -> int =
   (ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 :
   (ub(p, 0) == 47 && ub(p, 1) == 98 && ub(p, 2) == 105 && ub(p, 3) == 110 &&
@@ -164,14 +190,17 @@ fn is_sh_tok_cstr(p:int) -> int =
    ub(p, 4) == 47 && ub(p, 5) == 98 && ub(p, 6) == 105 && ub(p, 7) == 110 &&
    ub(p, 8) == 47 && ub(p, 9) == 115 && ub(p, 10) == 104 && ub(p, 11) == 0) ? 1 : 0;
 
+/// Return 1 if slice `(p, n)` equals the literal `default` profile token.
 fn is_default_prof_tok(p:int, n:int) -> int =
   (n == 7 && ub(p, 0) == 100 && ub(p, 1) == 101 && ub(p, 2) == 102 &&
    ub(p, 3) == 97 && ub(p, 4) == 117 && ub(p, 5) == 108 && ub(p, 6) == 116) ? 1 : 0;
 
+/// Compare byte `i` of the active TSV profile filter against the candidate slice.
 fn tsv_eq_step(ok:int, i:int, st:int) -> int =
   ok == 0 ? 0 :
   (ub(w24_rob_sget(st, 31), i) == ub(w24_rob_sget(st, 40), i) ? 1 : 0);
 
+/// Return 1 if TSV profile token `(p, plen)` matches the configured profile filter in `st`.
 fn tsv_profile_matches(st:int, p:int, plen:int) -> int =
   let fp = w24_rob_sget(st, 31) in
   let fl = w24_rob_sget(st, 32) in
@@ -181,6 +210,7 @@ fn tsv_profile_matches(st:int, p:int, plen:int) -> int =
   let s0 = w34_rob_sset(st, 40, p) in
   iterate(tsv_eq_step, fl, 1, s0);
 
+/// Accumulate one ASCII decimal digit while parsing an unsigned 8-bit integer (`0..255`).
 fn tsv_u8_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let c = ub(w24_rob_sget(st, 40), i) in
@@ -188,34 +218,41 @@ fn tsv_u8_step(acc:int, i:int, st:int) -> int =
   let nv = acc * 10 + (c - 48) in
   nv > 255 ? (0 - 1) : nv;
 
+/// Parse a 1..3-digit unsigned decimal integer from slice `(p, plen)`, returning -1 on error.
 fn tsv_parse_u8(st:int, p:int, plen:int) -> int =
   (plen <= 0 || plen > 3) ? (0 - 1) :
   let s0 = w34_rob_sset(st, 40, p) in
   iterate(tsv_u8_step, plen, 0, s0);
 
+/// Copy byte `i` of a TSV argument slice into the staging buffer stored in slot 41.
 fn tsv_copy_arg_step(acc:int, i:int, st:int) -> int =
   let u = wr_b(w24_rob_sget(st, 41), i, ub(w24_rob_sget(st, 40), i)) in
   acc + (u & 0);
 
+/// Advance cursor `pos` in the TSV input buffer until a newline byte or buffer end.
 fn tsv_find_nl_step(pos:int, i:int, st:int) -> int =
   let n = w24_rob_sget(st, 14) in
   pos >= n ? pos :
   ub(st + 131072, pos) == 10 ? pos : pos + 1;
 
+/// Advance cursor `pos` in the TSV line buffer until a tab byte or line end.
 fn tsv_find_tab_step(pos:int, i:int, st:int) -> int =
   let end = w24_rob_sget(st, 36) in
   pos >= end ? pos :
   ub(st + 131072, pos) == 9 ? pos : pos + 1;
 
+/// Return 1 if C-string `p` equals the `--seed` CLI flag.
 fn is_seed_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
    ub(p, 4) == 101 && ub(p, 5) == 100 && ub(p, 6) == 0) ? 1 : 0;
 
+/// Return 1 if slice `(p, n)` equals the `@GS_SEED` placeholder token.
 fn is_gs_seed_tok(p:int, n:int) -> int =
   (n == 9 && ub(p, 0) == 64 && ub(p, 1) == 71 && ub(p, 2) == 83 &&
    ub(p, 3) == 95 && ub(p, 4) == 83 && ub(p, 5) == 69 && ub(p, 6) == 69 &&
    ub(p, 7) == 68 && ub(p, 8) == 64) ? 1 : 0;
 
+/// Write the default `./bootstrap/gs-seed.x86_64.elf` path into `st + 1032192`.
 fn init_default_seed_str(st:int) -> int =
   let d = st + 1032192 in
   let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 47), 2, 98), 3, 111), 4, 111), 5, 116) in
@@ -225,10 +262,12 @@ fn init_default_seed_str(st:int) -> int =
   let d = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 24, 54), 25, 52), 26, 46), 27, 101), 28, 108), 29, 102) in
   wr_b(d, 30, 0);
 
+/// Return the configured seed compiler path pointer (slot 44) or initialize and return the default.
 fn seed_ptr_or_default(st:int) -> int =
   let sp = w24_rob_sget(st, 44) in
   sp != 0 ? sp : init_default_seed_str(st);
 
+/// Parse one tab-separated field of a TSV runner row and dispatch its handler in `st`.
 fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let end = w24_rob_sget(st, 36) in
   (fpos > end || w24_rob_sget(st, 19) != 0) ? fpos :
@@ -279,14 +318,17 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let s1 = w34_rob_sset(w34_rob_sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
   next_p + (s1 & 0);
 
+/// Return 1 if C-string `p` equals the built-in `@cat` command token.
 fn is_cat_bin(p:int) -> int = (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
 
 // @capture <out_file> <bin> [arg1 ...]
+/// Return 1 if C-string `p` equals the built-in `@capture` command token.
 fn is_capture_bin(p:int) -> int =
   (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 112 &&
    ub(p, 4) == 116 && ub(p, 5) == 117 && ub(p, 6) == 114 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
 
 effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
+/// Execute the target binary under `@capture <out_file> <bin> ...`, redirecting stdout to `<out_file>`.
 fn run_capture_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let outp = bslice_get_u64_le(st, 16384 + 8) in
@@ -307,6 +349,7 @@ fn run_capture_argv(st:int, argc:int) -> int =
   let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
+/// Return 1 if C-string `p` equals the `--bundle` CLI flag.
 fn is_bundle_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
    ub(p, 4) == 110 && ub(p, 5) == 100 && ub(p, 6) == 108 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
@@ -385,6 +428,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let s3 = rc == want_rc ? w34_rob_sset(s2, 11, w24_rob_sget(s2, 11) + 1) : w34_rob_sset(s2, 12, w24_rob_sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 
+/// Create the local `.gs-cache` CAS directory hierarchy needed for prebuilt binaries.
 fn ensure_cas_dirs(st:int) -> int =
   let d = st + 32768 in
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 103), 2, 115), 3, 45) in
@@ -396,8 +440,10 @@ fn ensure_cas_dirs(st:int) -> int =
   let r2 = sys_mkdirat(0 - 100, w4, 493) in
   (r1 & 0) + (r2 & 0);
 
+/// Return 1 if buffer `p` starts with the 4-byte ELF magic header (`\x7fELF`).
 fn is_elf_magic(p:int) -> int = (ub(p, 0) == 127 && ub(p, 1) == 69 && ub(p, 2) == 76 && ub(p, 3) == 70) ? 1 : 0;
 
+/// Copy one byte of the source C-string in slot 23 into the destination buffer until NUL.
 fn copy_cstr_step(pos:int, i:int, st:int) -> int =
   let done = w24_rob_sget(st, 22) in
   done != 0 ? pos :
@@ -408,6 +454,7 @@ fn copy_cstr_step(pos:int, i:int, st:int) -> int =
   let w = wr_b(st + 2048, pos, c) in
   (pos + 1) + (w & 0);
 
+/// Construct a temporary source path derived from `out_elf` in state buffer `st`.
 fn build_tmp_src_path(st:int, out_elf:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 22, 0), 23, out_elf) in
   let endp = iterate(copy_cstr_step, 480, 0, s0) in
@@ -422,6 +469,7 @@ fn build_tmp_src_path(st:int, out_elf:int) -> int =
   let p7 = wr_b(p6, endp + 7, 0) in
   st + 2048 + (p7 & 0);
 
+/// Initialize fallback `gs-seed` executable path strings in state buffer `st + 2560`.
 fn init_gs_seed_strs(st:int) -> int =
   let p = st + 2560 in
   // "/usr/local/bin/gs-seed" (22 bytes + NUL)
@@ -451,6 +499,7 @@ fn init_gs_seed_strs(st:int) -> int =
   let r4 = wr_b(wr_b(st + 2688, 0, 48), 1, 0) in
   st + (p & 0) + (q & 0) + (r0 & 0) + (r1 & 0) + (r2 & 0) + (r3 & 0) + (r4 & 0);
 
+/// Open `path` and verify its leading bytes contain a valid ELF magic header.
 fn verify_cas_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 :
@@ -458,6 +507,7 @@ fn verify_cas_file(st:int, path:int) -> int =
   let cl = sys_close(fd) in
   ((n >= 4 && is_elf_magic(st + 2800) == 1) ? 1 : 0) + (cl & 0);
 
+/// Emit a formatted `GS_RUNNER_CAS` status line carrying `ok` and `val` to stdout.
 fn emit_cas_status(st:int, ok:int, val:int) -> int =
   let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 67) in
@@ -467,11 +517,13 @@ fn emit_cas_status(st:int, ok:int, val:int) -> int =
   let o5 = w24_rob_ob_put(o4, 10) in
   w24_rob_ob_flush(o5);
 
+/// Verify a cached CAS binary at `path`, emit its status line, and return 0 on success.
 fn verify_cas_cli(st:int, path:int) -> int =
   let ok = verify_cas_file(st, path) in
   let fl = emit_cas_status(st, ok, ok) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// Prebuild a deterministic ELF from inputs `(s1, s2)` to `out_elf` and emit its CAS status.
 fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let f1 = sys_openat(0 - 100, s1, 131072, 0) in
   f1 < 0 ? (let fl = emit_cas_status(st, 0, 11) in 2 + (fl & 0)) :
@@ -508,12 +560,15 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
   let fl = emit_cas_status(st1, ok, tot) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
+/// Return 1 if C-string `p` equals the `--prebuild-cas` CLI flag.
 fn is_prebuild_cas_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101 && ub(p, 5) == 98 && ub(p, 6) == 117 && ub(p, 7) == 105 && ub(p, 8) == 108 && ub(p, 9) == 100 && ub(p, 10) == 45 && ub(p, 11) == 99 && ub(p, 12) == 97 && ub(p, 13) == 115 && ub(p, 14) == 0) ? 1 : 0;
 
+/// Return 1 if C-string `p` equals the `--verify-cas` CLI flag.
 fn is_verify_cas_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 99 && ub(p, 10) == 97 && ub(p, 11) == 115 && ub(p, 12) == 0) ? 1 : 0;
 
+/// Execute binary `bin` twice via `run_once` and compare exit codes and output hashes for determinism.
 fn verify_bin_2run(st:int, bin:int) -> int =
   let rc1 = run_once(st, bin) in
   let h1 = w24_rob_sget(st, 6) in
@@ -527,13 +582,16 @@ fn verify_bin_2run(st:int, bin:int) -> int =
     (rc1 == 0 && rc2 == 0 && h1 != h2) ? w34_rob_sset(s1, 4, w24_rob_sget(s1, 4) + 1) : s1
   );
 
+/// Run `verify_bin_2run` on the binary specified by CLI argument `idx + 2`.
 fn verify_arg_step(acc:int, idx:int, st:int) -> int =
   let bin = cli_argv_ptr(idx + 2) in
   let u = verify_bin_2run(st, bin) in acc + (u & 0);
 
+/// Return 1 if C-string `p` equals the `--direct-exec` CLI flag.
 fn is_direct_exec_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 && ub(p, 8) == 45 && ub(p, 9) == 101 && ub(p, 10) == 120 && ub(p, 11) == 101 && ub(p, 12) == 99 && ub(p, 13) == 0) ? 1 : 0;
 
+/// Return 1 if C-string `p` equals the `--run-tsv` CLI flag.
 fn is_run_tsv_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 &&
    ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 &&
