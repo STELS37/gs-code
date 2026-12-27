@@ -77,12 +77,10 @@ effect(mmap)
 /// Replay all crash-recovery WAL records from buffer wal into state.
 fn cpr_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
-  let _1 = k_put_u32_le(rctx, 8, sz) in
-  let _2 = k_put_u32_le(rctx, 12, 0) in
+  let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
   let _3 = k_put_u64_le(rctx, 16, fctx) in
-  let _4 = k_put_u32_le(rctx, 24, 0) in
-  let _5 = k_put_u32_le(rctx, 28, 0) in
-  iterate(cpr_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
+  let _4 = buf_set_u64(rctx, 24, 0) in
+  iterate(cpr_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _3 + _4) & 0);
 
 effect(mmap, net_tcp, write, read, close)
 /// Execute one worker task step during the crash-recovery E2E scenario.
@@ -117,24 +115,20 @@ fn cpr_worker_step(acc:int, i:int, wctx:int) -> int =
   let status = rn != 24 ? 500 : is_drain == 1 ? 200 : 0 in
   let mac = status == 0 ? cpr_sign_receipt(gen, prev_r, task_h, wid, delta_h, lid) : 0 in
   let nroot = status == 0 ? cw_merkle_next(prev_r, mac) : prev_r in
-  let _r0 = k_put_u32_le(rsp, 0, status) in
-  let _r1 = k_put_u32_le(rsp, 4, wid) in
-  let _r2 = k_put_u32_le(rsp, 8, gen) in
-  let _r3 = k_put_u32_le(rsp, 12, mac) in
+  let _r0 = buf_set_u64(rsp, 0, (status & 4294967295) | ((wid & 4294967295) << 32)) in
+  let _r2 = buf_set_u64(rsp, 8, (gen & 4294967295) | ((mac & 4294967295) << 32)) in
   let _r4 = k_put_u32_le(rsp, 16, nroot) in
   let wn = k_ctx_write_all(acc_fd, rsp, 20, ioctx) in
   let _ca = sys_close(acc_fd) in
   let _dr = is_drain == 1 ? k_put_u32_le(wctx, 8, 1) : 0 in
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
-  (acc + 1) + ((_r0 + _r1 + _r2 + _r3 + _r4 + _ca + _dr + _ew) & 0);
+  (acc + 1) + ((_r0 + _r2 + _r4 + _ca + _dr + _ew) & 0);
 
 effect(mmap, net_tcp, write, read, close, exit_group)
 /// Run a forked worker child against primary and secondary servers within limit.
 fn cpr_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int, wctx:int) -> int =
-  let _0 = k_put_u32_le(wctx, 0, srv) in
-  let _1 = k_put_u32_le(wctx, 4, wid) in
-  let _2 = k_put_u32_le(wctx, 8, 0) in
-  let _3 = k_put_u32_le(wctx, 12, 0) in
+  let _0 = buf_set_u64(wctx, 0, (srv & 4294967295) | ((wid & 4294967295) << 32)) in
+  let _2 = buf_set_u64(wctx, 8, 0) in
   let _4 = k_put_u64_le(wctx, 16, buf) in
   let _5 = k_put_u64_le(wctx, 24, ioctx) in
   let _6 = k_put_u32_le(wctx, 32, limit) in
@@ -143,7 +137,7 @@ fn cpr_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int,
   let _c0 = sys_close(srv) in
   let _c1 = sys_close(other_srv) in
   let ex = sys_exit(rc) in
-  ex + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
+  ex + ((_0 + _2 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
 
 effect(mmap)
 effect(mmap, openat, write, read, fsync, close, unlinkat)

@@ -54,10 +54,9 @@ effect(mmap, read)
 fn wcg_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
-  let _2 = k_put_u32_le(ctx, 16, target) in
-  let _3 = k_put_u32_le(ctx, 20, 0) in
+  let _2 = buf_set_u64(ctx, 16, (target & 4294967295) | 0) in
   let got = iterate(wcg_read_step, 16, 0, ctx) in
-  got + ((_0 + _1 + _2 + _3) & 0);
+  got + ((_0 + _1 + _2) & 0);
 
 // Full-write loop via iterate()
 effect(mmap, write)
@@ -78,10 +77,9 @@ effect(mmap, write)
 fn wcg_write_all(fd:int, buf:int, target:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
-  let _2 = k_put_u32_le(ctx, 16, target) in
-  let _3 = k_put_u32_le(ctx, 20, 0) in
+  let _2 = buf_set_u64(ctx, 16, (target & 4294967295) | 0) in
   let put = iterate(wcg_write_step, 16, 0, ctx) in
-  put + ((_0 + _1 + _2 + _3) & 0);
+  put + ((_0 + _1 + _2) & 0);
 
 // Append one aligned WAL record into wal_buf at wal_off; returns next offset.
 effect(mmap)
@@ -94,14 +92,11 @@ fn wcg_append(wal_buf:int, wal_off:int, wal_cap:int, op_type:int, seq:int, key_p
   let _c0 = k_memcpy(rec, 28, key_ptr, 0, klen) in
   let _c1 = k_memcpy(rec, 28 + klen, val_ptr, 0, vlen) in
   let crc0 = wcg_crc(rec + 28, klen + vlen, 17 + op_type + seq) in
-  let _h0 = k_put_u32_le(rec, 0, kvc_magic()) in
-  let _h1 = k_put_u32_le(rec, 4, 1) in
-  let _h2 = k_put_u32_le(rec, 8, op_type) in
-  let _h3 = k_put_u32_le(rec, 12, seq) in
-  let _h4 = k_put_u32_le(rec, 16, klen) in
-  let _h5 = k_put_u32_le(rec, 20, vlen) in
+  let _h0 = buf_set_u64(rec, 0, (kvc_magic() & 4294967295) | 4294967296) in
+  let _h2 = buf_set_u64(rec, 8, (op_type & 4294967295) | ((seq & 4294967295) << 32)) in
+  let _h4 = buf_set_u64(rec, 16, (klen & 4294967295) | ((vlen & 4294967295) << 32)) in
   let _h6 = k_put_u32_le(rec, 24, crc0) in
-  (wal_off + aligned_sz) + ((_c0 + _c1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
+  (wal_off + aligned_sz) + ((_c0 + _c1 + _h0 + _h2 + _h4 + _h6) & 0);
 
 effect(mmap)
 /// Verifies framing, sequence continuity, and CRC of one WAL record.
@@ -153,14 +148,11 @@ effect(mmap)
 /// Replays up to max_recs records from wal_buf up to file_sz bytes.
 fn wcg_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, wal_buf) in
-  let _1 = k_put_u32_le(ctx, 8, file_sz) in
-  let _2 = k_put_u32_le(ctx, 12, 0) in
-  let _3 = k_put_u32_le(ctx, 16, 0) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  let _5 = k_put_u32_le(ctx, 24, 0) in
-  let _6 = k_put_u32_le(ctx, 28, 0) in
+  let _1 = buf_set_u64(ctx, 8, (file_sz & 4294967295) | 0) in
+  let _3 = buf_set_u64(ctx, 16, 0) in
+  let _5 = buf_set_u64(ctx, 24, 0) in
   let cnt = iterate(wcg_replay_step_fn, max_recs, 0, ctx) in
-  cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  cnt + ((_0 + _1 + _3 + _5) & 0);
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Writes, closes, reopens, and replays the WAL file to verify cold restart.

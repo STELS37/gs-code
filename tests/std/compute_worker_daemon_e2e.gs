@@ -34,33 +34,25 @@ fn cwd_bytes_eq(a:int, b:int, len:int, ctx:int) -> int =
 effect(mmap)
 /// Encode a worker daemon request frame with lane, kind, deadline, and token bucket.
 fn cwd_encode_req(buf:int, lane:int, kind:int, dl:int, now:int, tat:int, burst:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(buf, 0, cwd_magic_lo()) in
-  let _1 = k_put_u32_le(buf, 4, cwd_magic_hi()) in
-  let _2 = k_put_u32_le(buf, 8, lane) in
-  let _3 = k_put_u32_le(buf, 12, kind) in
-  let _4 = k_put_u32_le(buf, 16, dl) in
-  let _5 = k_put_u32_le(buf, 20, now) in
-  let _6 = k_put_u32_le(buf, 24, tat) in
-  let _7 = k_put_u32_le(buf, 28, burst) in
+  let _0 = buf_set_u64(buf, 0, (cwd_magic_lo() & 4294967295) | ((cwd_magic_hi() & 4294967295) << 32)) in
+  let _2 = buf_set_u64(buf, 8, (lane & 4294967295) | ((kind & 4294967295) << 32)) in
+  let _4 = buf_set_u64(buf, 16, (dl & 4294967295) | ((now & 4294967295) << 32)) in
+  let _6 = buf_set_u64(buf, 24, (tat & 4294967295) | ((burst & 4294967295) << 32)) in
   let h = cw_fnv_range(buf, 8, 24, ctx) in
   let _8 = k_put_u32_le(buf, 32, h) in
-  36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  36 + ((_0 + _2 + _4 + _6 + _8) & 0);
 
 effect(mmap)
 /// Append one task WAL entry at wal_off into wal_buf.
 fn cwd_wal_append(wal_buf:int, wal_off:int, seq:int, task_hash:int, kind:int, ctx:int) -> int =
   let rec = wal_buf + wal_off in
-  let _p0 = k_put_u32_le(rec, 28, task_hash) in
-  let _p1 = k_put_u32_le(rec, 32, kind) in
+  let _p0 = buf_set_u64(rec, 28, (task_hash & 4294967295) | ((kind & 4294967295) << 32)) in
   let crc = cw_fnv_range(rec, 28, 8, ctx) in
-  let _h0 = k_put_u32_le(rec, 0, kvc_magic()) in
-  let _h1 = k_put_u32_le(rec, 4, 1) in
-  let _h2 = k_put_u32_le(rec, 8, 2) in
-  let _h3 = k_put_u32_le(rec, 12, seq) in
-  let _h4 = k_put_u32_le(rec, 16, 4) in
-  let _h5 = k_put_u32_le(rec, 20, 4) in
+  let _h0 = buf_set_u64(rec, 0, (kvc_magic() & 4294967295) | 4294967296) in
+  let _h2 = buf_set_u64(rec, 8, 2 | ((seq & 4294967295) << 32)) in
+  let _h4 = buf_set_u64(rec, 16, 17179869188) in
   let _h6 = k_put_u32_le(rec, 24, crc) in
-  (wal_off + 36) + ((_p0 + _p1 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
+  (wal_off + 36) + ((_p0 + _h0 + _h2 + _h4 + _h6) & 0);
 
 effect(mmap)
 /// Verify framing and sequence order of one WAL entry at off.
@@ -101,14 +93,12 @@ effect(mmap)
 /// Replay all worker WAL records from wal_buf into recovery context rctx.
 fn cwd_wal_replay(wal_buf:int, file_sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal_buf) in
-  let _1 = k_put_u32_le(rctx, 8, file_sz) in
-  let _2 = k_put_u32_le(rctx, 12, 0) in
-  let _3 = k_put_u32_le(rctx, 16, 0) in
-  let _4 = k_put_u32_le(rctx, 20, 0) in
+  let _1 = buf_set_u64(rctx, 8, (file_sz & 4294967295) | 0) in
+  let _3 = buf_set_u64(rctx, 16, 0) in
   let _5 = k_put_u32_le(rctx, 24, 0) in
   let _6 = k_put_u64_le(rctx, 32, fctx) in
   let cnt = iterate(cwd_wal_replay_step, 8, 0, rctx) in
-  cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  cnt + ((_0 + _1 + _3 + _5 + _6) & 0);
 
 effect(mmap, net_tcp, write, read, close)
 /// Perform a loopback TCP request/response roundtrip against the worker daemon.
@@ -144,17 +134,15 @@ fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) ->
     (lane == 1 && now < allow_at) ? 429 : 0 in
   let val = status == 0 ? ah : (status == 429 ? retry : 0) in
   let new_wal = status == 0 ? cwd_wal_append(wal_buf, wal_off, seq, ah, kind, fctx) : wal_off in
-  let _r0 = k_put_u32_le(rsp, 0, cwd_magic_lo()) in
-  let _r1 = k_put_u32_le(rsp, 4, cwd_magic_hi()) in
-  let _r2 = k_put_u32_le(rsp, 8, status) in
-  let _r3 = k_put_u32_le(rsp, 12, val) in
+  let _r0 = buf_set_u64(rsp, 0, (cwd_magic_lo() & 4294967295) | ((cwd_magic_hi() & 4294967295) << 32)) in
+  let _r2 = buf_set_u64(rsp, 8, (status & 4294967295) | ((val & 4294967295) << 32)) in
   let rw = acc >= 0 ? k_ctx_write_all(acc, rsp, 16, ioctx) : 0 in
   let rr = rw == 16 ? k_ctx_read_exact(cli, rsp_c, 16, ioctx) : 0 in
   let _c1 = acc >= 0 ? sys_close(acc) : 0 in
   let _c2 = cli >= 0 ? sys_close(cli) : 0 in
   let _o0 = k_put_u32_le(mem + 8800, 0, rr == 16 ? k_get_u32_le(rsp_c, 8) : 999) in
   let _o1 = k_put_u32_le(mem + 8800, 4, rr == 16 ? k_get_u32_le(rsp_c, 12) : 0) in
-  new_wal + ((_r0 + _r1 + _r2 + _r3 + _c1 + _c2 + _o0 + _o1) & 0);
+  new_wal + ((_r0 + _r2 + _c1 + _c2 + _o0 + _o1) & 0);
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Persist and cold-reopen wal_buf to verify restart recovery integrity.

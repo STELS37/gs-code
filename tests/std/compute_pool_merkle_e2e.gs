@@ -52,20 +52,15 @@ effect(mmap)
 /// Append one signed Merkle WAL entry at offset off inside wal.
 fn cpm_wal_append(wal:int, off:int, seq:int, prev_root:int, task_hash:int, worker_id:int, delta_hash:int, mac:int, fctx:int) -> int =
   let r = wal + off in
-  let _p0 = k_put_u32_le(r, 28, prev_root) in
-  let _p1 = k_put_u32_le(r, 32, task_hash) in
-  let _p2 = k_put_u32_le(r, 36, worker_id) in
-  let _p3 = k_put_u32_le(r, 40, delta_hash) in
+  let _p0 = buf_set_u64(r, 28, (prev_root & 4294967295) | ((task_hash & 4294967295) << 32)) in
+  let _p2 = buf_set_u64(r, 36, (worker_id & 4294967295) | ((delta_hash & 4294967295) << 32)) in
   let _p4 = k_put_u32_le(r, 44, mac) in
   let crc = cpm_fnv_keyed(r, 28, 20, 0, fctx) in
-  let _h0 = k_put_u32_le(r, 0, kvc_magic()) in
-  let _h1 = k_put_u32_le(r, 4, 1) in
-  let _h2 = k_put_u32_le(r, 8, 2) in
-  let _h3 = k_put_u32_le(r, 12, seq) in
-  let _h4 = k_put_u32_le(r, 16, 12) in
-  let _h5 = k_put_u32_le(r, 20, 8) in
+  let _h0 = buf_set_u64(r, 0, (kvc_magic() & 4294967295) | 4294967296) in
+  let _h2 = buf_set_u64(r, 8, 2 | ((seq & 4294967295) << 32)) in
+  let _h4 = buf_set_u64(r, 16, 34359738380) in
   let _h6 = k_put_u32_le(r, 24, crc) in
-  (off + 48) + ((_p0 + _p1 + _p2 + _p3 + _p4 + _h0 + _h1 + _h2 + _h3 + _h4 + _h5 + _h6) & 0);
+  (off + 48) + ((_p0 + _p2 + _p4 + _h0 + _h2 + _h4 + _h6) & 0);
 
 effect(mmap)
 /// Verify framing, sequence monotonicity, and hash of one WAL record at off.
@@ -111,15 +106,12 @@ effect(mmap)
 /// Replay all Merkle WAL records in wal into recovery context rctx.
 fn cpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
-  let _1 = k_put_u32_le(rctx, 8, sz) in
-  let _2 = k_put_u32_le(rctx, 12, 0) in
-  let _3 = k_put_u32_le(rctx, 16, 0) in
-  let _4 = k_put_u32_le(rctx, 20, 0) in
-  let _5 = k_put_u32_le(rctx, 24, 0) in
-  let _6 = k_put_u32_le(rctx, 28, 0) in
+  let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
+  let _3 = buf_set_u64(rctx, 16, 0) in
+  let _5 = buf_set_u64(rctx, 24, 0) in
   let _7 = k_put_u64_le(rctx, 32, fctx) in
   let cnt = iterate(cpm_wal_replay_step, 8, 0, rctx) in
-  cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+  cnt + ((_0 + _1 + _3 + _5 + _7) & 0);
 
 // Submit task over live TCP loopback -> pick least-loaded worker -> validate lease -> sign receipt
 // req (20 B): +0=task_hash, +4=delta_hash, +8=lease_exp, +12=now_ms, +16=prev_root
@@ -136,10 +128,8 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let rcv = mem + 8512 in
   let rsp = mem + 8560 in
   let rsp_c = mem + 8608 in
-  let _q0 = k_put_u32_le(req, 0, task_hash) in
-  let _q1 = k_put_u32_le(req, 4, delta_hash) in
-  let _q2 = k_put_u32_le(req, 8, lease_exp) in
-  let _q3 = k_put_u32_le(req, 12, now_ms) in
+  let _q0 = buf_set_u64(req, 0, (task_hash & 4294967295) | ((delta_hash & 4294967295) << 32)) in
+  let _q2 = buf_set_u64(req, 8, (lease_exp & 4294967295) | ((now_ms & 4294967295) << 32)) in
   let _q4 = k_put_u32_le(req, 16, prev_root) in
   let wn = acc >= 0 ? k_ctx_write_all(cli, req, 20, ioctx) : 0 in
   let rn = wn == 20 ? k_ctx_read_exact(acc, rcv, 20, ioctx) : 0 in
@@ -149,10 +139,8 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let mac = status == 0 ? cpm_sign_receipt(k_get_u32_le(rcv, 16), k_get_u32_le(rcv, 0), wid, k_get_u32_le(rcv, 4), k_get_u32_le(rcv, 8)) : 0 in
   let nroot = status == 0 ? cw_merkle_next(k_get_u32_le(rcv, 16), mac) : prev_root in
   let _lw = status == 0 ? k_put_u32_le(loads, wid * 4, k_get_u32_le(loads, wid * 4) + 1) : 0 in
-  let _r0 = k_put_u32_le(rsp, 0, status) in
-  let _r1 = k_put_u32_le(rsp, 4, wid) in
-  let _r2 = k_put_u32_le(rsp, 8, mac) in
-  let _r3 = k_put_u32_le(rsp, 12, nroot) in
+  let _r0 = buf_set_u64(rsp, 0, (status & 4294967295) | ((wid & 4294967295) << 32)) in
+  let _r2 = buf_set_u64(rsp, 8, (mac & 4294967295) | ((nroot & 4294967295) << 32)) in
   let rw = acc >= 0 ? k_ctx_write_all(acc, rsp, 16, ioctx) : 0 in
   let rr = rw == 16 ? k_ctx_read_exact(cli, rsp_c, 16, ioctx) : 0 in
   let _c1 = acc >= 0 ? sys_close(acc) : 0 in
@@ -161,7 +149,7 @@ fn cpm_tcp_submit(mem:int, loads:int, task_hash:int, delta_hash:int, lease_exp:i
   let _o1 = k_put_u32_le(mem + 8800, 4, rr == 16 ? k_get_u32_le(rsp_c, 4) : 0) in
   let _o2 = k_put_u32_le(mem + 8800, 8, rr == 16 ? k_get_u32_le(rsp_c, 8) : 0) in
   let _o3 = k_put_u32_le(mem + 8800, 12, rr == 16 ? k_get_u32_le(rsp_c, 12) : 0) in
-  k_get_u32_le(mem + 8800, 0) + ((_q0 + _q1 + _q2 + _q3 + _q4 + _lw + _r0 + _r1 + _r2 + _r3 + _c1 + _c2 + _o0 + _o1 + _o2 + _o3) & 0);
+  k_get_u32_le(mem + 8800, 0) + ((_q0 + _q2 + _q4 + _lw + _r0 + _r2 + _c1 + _c2 + _o0 + _o1 + _o2 + _o3) & 0);
 
 // Control plane verifies worker receipt & CAS delta hash
 /// Verify a returned Merkle receipt against expected prev root and task fields.

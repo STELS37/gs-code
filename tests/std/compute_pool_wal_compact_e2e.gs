@@ -20,18 +20,13 @@ effect(mmap)
 effect(mmap)
 /// Write a compaction checkpoint record with epoch, grace_ep, and min_gen.
 fn wc_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, grace_ep:int, min_gen:int, fctx:int) -> int =
-  let _0 = k_put_u32_le(buf, 0, 1129335601) in
-  let _1 = k_put_u32_le(buf, 4, last_seq) in
-  let _2 = k_put_u32_le(buf, 8, root) in
-  let _3 = k_put_u32_le(buf, 12, cur_ep) in
-  let _4 = k_put_u32_le(buf, 16, grace_ep) in
-  let _5 = k_put_u32_le(buf, 20, min_gen) in
-  let _6 = k_put_u32_le(buf, 24, 1) in
-  let _7 = k_put_u32_le(buf, 28, 40) in
+  let _0 = buf_set_u64(buf, 0, 1129335601 | ((last_seq & 4294967295) << 32)) in
+  let _2 = buf_set_u64(buf, 8, (root & 4294967295) | ((cur_ep & 4294967295) << 32)) in
+  let _4 = buf_set_u64(buf, 16, (grace_ep & 4294967295) | ((min_gen & 4294967295) << 32)) in
+  let _6 = buf_set_u64(buf, 24, 171798691841) in
   let crc = cw_fnv_buf_40(buf, 0, 32, fctx) in
-  let _8 = k_put_u32_le(buf, 32, crc) in
-  let _9 = k_put_u32_le(buf, 36, 0) in
-  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
+  let _8 = buf_set_u64(buf, 32, (crc & 4294967295) | 0) in
+  40 + ((_0 + _2 + _4 + _6 + _8) & 0);
 
 effect(mmap)
 /// Copy len bytes from src into dst using context ctx.
@@ -79,14 +74,11 @@ effect(mmap)
 /// Replay all uncompacted WAL entries from buf into recovery context rctx.
 fn wc_replay_raw(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, buf) in
-  let _1 = k_put_u32_le(rctx, 8, sz) in
-  let _2 = k_put_u32_le(rctx, 12, 0) in
+  let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
   let _3 = k_put_u64_le(rctx, 16, fctx) in
-  let _4 = k_put_u32_le(rctx, 24, 0) in
-  let _5 = k_put_u32_le(rctx, 28, 0) in
-  let _6 = k_put_u32_le(rctx, 32, 1) in
-  let _7 = k_put_u32_le(rctx, 36, 1) in
-  iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+  let _4 = buf_set_u64(rctx, 24, 0) in
+  let _6 = buf_set_u64(rctx, 32, 4294967297) in
+  iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _3 + _4 + _6) & 0);
 
 effect(mmap)
 /// Replay a checkpoint plus tail WAL entries from buf into rctx.
@@ -107,11 +99,9 @@ fn wc_replay_compacted(buf:int, sz:int, rctx:int, fctx:int) -> int =
     let _e = k_put_u32_le(rctx, 24, 4) in
     0 + ((_0 + _1 + _2 + _e) & 0) :
   let _3 = k_put_u32_le(rctx, 12, 40) in
-  let _4 = k_put_u32_le(rctx, 24, 0) in
-  let _5 = k_put_u32_le(rctx, 28, root) in
-  let _6 = k_put_u32_le(rctx, 32, cur_ep) in
-  let _7 = k_put_u32_le(rctx, 36, min_gen) in
-  iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
+  let _4 = buf_set_u64(rctx, 24, 0 | ((root & 4294967295) << 32)) in
+  let _6 = buf_set_u64(rctx, 32, (cur_ep & 4294967295) | ((min_gen & 4294967295) << 32)) in
+  iterate(wc_tail_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _6) & 0);
 
 /// Validate incoming request epoch, generation, and receipt MAC against thresholds.
 fn wc_check_incoming(epoch:int, cur_ep:int, gen:int, min_gen:int, prev_r:int, task_h:int, wid:int, lid:int, mac:int) -> int =

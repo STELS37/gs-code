@@ -20,18 +20,13 @@ effect(mmap)
 effect(mmap)
 /// Serialize a CPK1 checkpoint header into buf with epoch and min_gen.
 fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:int) -> int =
-  let _0 = k_put_u32_le(buf, 0, 1129335601) in
-  let _1 = k_put_u32_le(buf, 4, last_seq) in
-  let _2 = k_put_u32_le(buf, 8, root) in
-  let _3 = k_put_u32_le(buf, 12, cur_ep) in
-  let _4 = k_put_u32_le(buf, 16, 0) in
-  let _5 = k_put_u32_le(buf, 20, min_gen) in
-  let _6 = k_put_u32_le(buf, 24, 1) in
-  let _7 = k_put_u32_le(buf, 28, 40) in
+  let _0 = buf_set_u64(buf, 0, 1129335601 | ((last_seq & 4294967295) << 32)) in
+  let _2 = buf_set_u64(buf, 8, (root & 4294967295) | ((cur_ep & 4294967295) << 32)) in
+  let _4 = buf_set_u64(buf, 16, 0 | ((min_gen & 4294967295) << 32)) in
+  let _6 = buf_set_u64(buf, 24, 171798691841) in
   let crc = cw_fnv_buf_40(buf, 0, 32, fctx) in
-  let _8 = k_put_u32_le(buf, 32, crc) in
-  let _9 = k_put_u32_le(buf, 36, 0) in
-  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
+  let _8 = buf_set_u64(buf, 32, (crc & 4294967295) | 0) in
+  40 + ((_0 + _2 + _4 + _6 + _8) & 0);
 
 effect(mmap)
 /// Copy len bytes from src into dst using context ctx.
@@ -91,9 +86,8 @@ fn cr_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
     let _e = k_put_u32_le(rctx, 24, 4) in
     0 + ((_0 + _1 + _2 + _e) & 0) :
   let _3 = k_put_u32_le(rctx, 12, 40) in
-  let _4 = k_put_u32_le(rctx, 24, 0) in
-  let _5 = k_put_u32_le(rctx, 28, root) in
-  iterate(cr_tail_step, 8, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
+  let _4 = buf_set_u64(rctx, 24, 0 | ((root & 4294967295) << 32)) in
+  iterate(cr_tail_step, 8, 0, rctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 /// Persist and cold-reload CPK1 replication state for roundtrip verification.
@@ -152,13 +146,12 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let _ca = sys_close(afd) in
     (acc + 1) + ((rn + _ur + _o0 + _o1 + _wn + _ca) & 0) :
   cmd == 3 ?
-    let _ep = k_put_u32_le(sctx, 60, 2) in
-    let _mg = k_put_u32_le(sctx, 64, 2) in
+    let _ep = buf_set_u64(sctx, 60, 8589934594) in
     let _o0 = k_put_u32_le(buf + 64, 0, 0) in
     let _o1 = k_put_u32_le(buf + 64, 4, k_get_u32_le(sctx, 56)) in
     let _wn = k_ctx_write_all(afd, buf + 64, 8, ioctx) in
     let _ca = sys_close(afd) in
-    (acc + 1) + ((_ep + _mg + _o0 + _o1 + _wn + _ca) & 0) :
+    (acc + 1) + ((_ep + _o0 + _o1 + _wn + _ca) & 0) :
   cmd == 4 ?
     let rn2 = k_ctx_read_exact(afd, buf + 4, 24, ioctx) in
     let task_h = k_get_u32_le(buf, 4) in
@@ -192,13 +185,12 @@ fn cr_follower_child(srv:int, other_srv:int, sctx:int, buf:int, ioctx:int, fctx:
   let _4 = k_put_u64_le(sctx, 32, rctx) in
   let _5 = k_put_u64_le(sctx, 40, cpk_dst) in
   let _6 = k_put_u64_le(sctx, 48, cpk_r) in
-  let _7 = k_put_u32_le(sctx, 56, 0) in
-  let _8 = k_put_u32_le(sctx, 60, 1) in
+  let _7 = buf_set_u64(sctx, 56, 4294967296) in
   let _9 = k_put_u32_le(sctx, 64, 1) in
   let _n = iterate(cr_fol_step, 8, 0, sctx) in
   let _c0 = sys_close(srv) in
   let _c1 = sys_close(other_srv) in
-  sys_exit(0) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _n + _c0 + _c1) & 0);
+  sys_exit(0) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _9 + _n + _c0 + _c1) & 0);
 
 effect(mmap, net_tcp, write, read, close)
 /// Issue a CPK1 pull RPC to addr and store the response in dst.
@@ -247,17 +239,14 @@ effect(mmap, net_tcp, write, read, close)
 fn cr_rpc_write(addr:int, task_h:int, wid:int, ep:int, gen:int, lid:int, mac:int, out:int, buf:int, ioctx:int) -> int =
   let cli = sys_socket(2, 1, 0) in
   let rc = cli >= 0 ? sys_connect(cli, addr, 16) : (0 - 1) in
-  let _0 = k_put_u32_le(buf, 0, 4) in
-  let _1 = k_put_u32_le(buf, 4, task_h) in
-  let _2 = k_put_u32_le(buf, 8, wid) in
-  let _3 = k_put_u32_le(buf, 12, ep) in
-  let _4 = k_put_u32_le(buf, 16, gen) in
-  let _5 = k_put_u32_le(buf, 20, lid) in
+  let _0 = buf_set_u64(buf, 0, 4 | ((task_h & 4294967295) << 32)) in
+  let _2 = buf_set_u64(buf, 8, (wid & 4294967295) | ((ep & 4294967295) << 32)) in
+  let _4 = buf_set_u64(buf, 16, (gen & 4294967295) | ((lid & 4294967295) << 32)) in
   let _6 = k_put_u32_le(buf, 24, mac) in
   let w1 = rc == 0 ? k_ctx_write_all(cli, buf, 28, ioctx) : 0 in
   let rn = w1 == 28 ? k_ctx_read_exact(cli, out, 8, ioctx) : 0 in
   let _cc = cli >= 0 ? sys_close(cli) : 0 in
-  (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _cc) & 0);
+  (rn == 8 ? k_get_u32_le(out, 0) : 999) + ((_0 + _2 + _4 + _6 + _cc) & 0);
 
 effect(mmap, fork, wait4, kill, net_tcp, openat, write, read, fsync, close, unlinkat, exit_group)
 /// Run the compute pool CPK1 replication end-to-end verification test.

@@ -62,20 +62,14 @@ fn mpm_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h
   let epoch = k_get_u32_le(outp, 8) in
   let mac = k_get_u32_le(outp, 12) in
   let nroot = cw_merkle_next(prev_r, mac) in
-  let _0 = k_put_u32_le(wal, off + 0, 1297108311) in
-  let _1 = k_put_u32_le(wal, off + 4, seq) in
-  let _2 = k_put_u32_le(wal, off + 8, prev_r) in
-  let _3 = k_put_u32_le(wal, off + 12, task_h) in
-  let _4 = k_put_u32_le(wal, off + 16, wid) in
-  let _5 = k_put_u32_le(wal, off + 20, delta_h) in
-  let _6 = k_put_u32_le(wal, off + 24, epoch) in
-  let _7 = k_put_u32_le(wal, off + 28, mac) in
-  let _8 = k_put_u32_le(wal, off + 32, nroot) in
-  let _9 = k_put_u32_le(wal, off + 36, 0) in
+  let _0 = buf_set_u64(wal, off, 1297108311 | ((seq & 4294967295) << 32)) in
+  let _2 = buf_set_u64(wal, off + 8, (prev_r & 4294967295) | ((task_h & 4294967295) << 32)) in
+  let _4 = buf_set_u64(wal, off + 16, (wid & 4294967295) | ((delta_h & 4294967295) << 32)) in
+  let _6 = buf_set_u64(wal, off + 24, (epoch & 4294967295) | ((mac & 4294967295) << 32)) in
+  let _8 = buf_set_u64(wal, off + 32, (nroot & 4294967295) | 0) in
   let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
-  let _10 = k_put_u32_le(wal, off + 40, crc) in
-  let _11 = k_put_u32_le(wal, off + 44, 0) in
-  off + 48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
+  let _10 = buf_set_u64(wal, off + 40, (crc & 4294967295) | 0) in
+  off + 48 + ((_0 + _2 + _4 + _6 + _8 + _10) & 0);
 
 effect(mmap)
 /// Replays and validates one multiproc WAL entry during iterate.
@@ -108,12 +102,10 @@ effect(mmap)
 /// Replays all WAL entries in wal[0..sz) and verifies receipt chain continuity.
 fn mpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let _0 = k_put_u64_le(rctx, 0, wal) in
-  let _1 = k_put_u32_le(rctx, 8, sz) in
-  let _2 = k_put_u32_le(rctx, 12, 0) in
+  let _1 = buf_set_u64(rctx, 8, (sz & 4294967295) | 0) in
   let _3 = k_put_u64_le(rctx, 16, fctx) in
-  let _4 = k_put_u32_le(rctx, 24, 0) in
-  let _5 = k_put_u32_le(rctx, 28, 0) in
-  iterate(mpm_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
+  let _4 = buf_set_u64(rctx, 24, 0) in
+  iterate(mpm_wal_replay_step, 16, 0, rctx) + ((_0 + _1 + _3 + _4) & 0);
 
 effect(mmap, net_tcp, write, read, close)
 /// Executes one simulated worker task step inside the multiproc pool test.
@@ -143,24 +135,20 @@ fn mpm_worker_step(acc:int, i:int, wctx:int) -> int =
   let status = rn != 24 ? 500 : is_drain == 1 ? 200 : 0 in
   let mac = status == 0 ? mpm_sign_receipt(epoch, prev_r, task_h, wid, delta_h, lease_exp) : 0 in
   let nroot = status == 0 ? cw_merkle_next(prev_r, mac) : prev_r in
-  let _r0 = k_put_u32_le(rsp, 0, status) in
-  let _r1 = k_put_u32_le(rsp, 4, wid) in
-  let _r2 = k_put_u32_le(rsp, 8, epoch) in
-  let _r3 = k_put_u32_le(rsp, 12, mac) in
+  let _r0 = buf_set_u64(rsp, 0, (status & 4294967295) | ((wid & 4294967295) << 32)) in
+  let _r2 = buf_set_u64(rsp, 8, (epoch & 4294967295) | ((mac & 4294967295) << 32)) in
   let _r4 = k_put_u32_le(rsp, 16, nroot) in
   let wn = k_ctx_write_all(acc_fd, rsp, 20, ioctx) in
   let _ca = sys_close(acc_fd) in
   let _dr = is_drain == 1 ? k_put_u32_le(wctx, 8, 1) : 0 in
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
-  (acc + 1) + ((_r0 + _r1 + _r2 + _r3 + _r4 + _ca + _dr + _ew) & 0);
+  (acc + 1) + ((_r0 + _r2 + _r4 + _ca + _dr + _ew) & 0);
 
 effect(mmap, net_tcp, write, read, close, exit_group)
 /// Runs the child worker process loop issuing RPC requests over socket srv.
 fn mpm_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int, wctx:int) -> int =
-  let _0 = k_put_u32_le(wctx, 0, srv) in
-  let _1 = k_put_u32_le(wctx, 4, wid) in
-  let _2 = k_put_u32_le(wctx, 8, 0) in
-  let _3 = k_put_u32_le(wctx, 12, 0) in
+  let _0 = buf_set_u64(wctx, 0, (srv & 4294967295) | ((wid & 4294967295) << 32)) in
+  let _2 = buf_set_u64(wctx, 8, 0) in
   let _4 = k_put_u64_le(wctx, 16, buf) in
   let _5 = k_put_u64_le(wctx, 24, ioctx) in
   let _6 = k_put_u32_le(wctx, 32, limit) in
@@ -169,7 +157,7 @@ fn mpm_child_run(srv:int, other_srv:int, wid:int, limit:int, buf:int, ioctx:int,
   let _c0 = sys_close(srv) in
   let _c1 = sys_close(other_srv) in
   let ex = sys_exit(rc) in
-  ex + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
+  ex + ((_0 + _2 + _4 + _5 + _6 + _n + _c0 + _c1) & 0);
 
 effect(mmap)
 /// Packs a framed compute pool RPC request into buffer cbuf.
