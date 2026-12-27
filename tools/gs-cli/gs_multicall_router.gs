@@ -808,34 +808,6 @@ effect(mmap) fn mc_im_stamp_12(dst:int) -> int =
   let c9 = 0 in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
-/// Writes the unknown ru-ingress mode error line into dst.
-effect(mmap) fn mc_im_err_unknown(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 7956574616012608069) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7306087009988015983) in
-  let c3 = 0 in
-  let c4 = buf_set_byte(dst, 16, 10) + buf_set_byte(dst, 17, 0) in
-  17 + ((c0 + c1 + c2 + c3 + c4) & 0);
-
-/// Writes the Stage 1 ru-ingress selftest success banner into dst.
-effect(mmap) fn mc_im_selftest_ok(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 6076276550511904083) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7881144759682289503) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7812726533179862133) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2338042707419558495) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7310018869087663474) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7306916073211655027) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 4427994340675887153) in
-  let c13 = 0 in
-  let c14 = buf_set_byte(dst, 56, 49) + buf_set_byte(dst, 57, 50) + buf_set_byte(dst, 58, 10) + buf_set_byte(dst, 59, 0) in
-  59 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) & 0);
-
 /// Writes the Stage 1 ru-ingress dry-run success line into dst.
 effect(mmap) fn mc_im_dryrun_ok(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 5719376180144591428) in
@@ -1013,26 +985,6 @@ effect(mmap) fn mc_parse_u64(b:int, n:int) -> int =
       let r = iterate(mc_parse_u64_step, lim, 0, b) in
       r == (0 - 1) ? (0 - 1) : r < (0 - 1) ? (0 - 2 - r) : r
     )
-  );
-
-/// Reads the persisted timestamp from the mode stamp file, returning 0 on miss.
-effect(mmap, openat, read, close, fs_ro) fn mc_read_stamp(path_ptr:int, buf:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
-  fd < 0 ? (0 - 1) : (
-    let n = sys_read(fd, buf, 31) in
-    let cl = sys_close(fd) in
-    n <= 0 ? (0 - 1) : mc_parse_u64(buf, n)
-  );
-
-/// Persists the current timestamp into the mode stamp file.
-effect(mmap, openat, write, close, fs_rw) fn mc_write_stamp(path_ptr:int, ts:int, tmp:int, dst:int) -> int =
-  let n = mc_fmt_u64(ts, tmp, tmp + 256) in
-  let u = buf_set_byte(dst, n, 10) in
-  let fd = sys_openat(0 - 100, path_ptr, 131649, 420) in
-  fd < 0 ? (0 - 1) : (
-    let w = sys_write(fd, dst, n + 1 + (u & 0)) in
-    let cl = sys_close(fd) in
-    w == n + 1 ? 0 : (0 - 1)
   );
 
 /// Checks a single ru-ingress mode id match in selftest.
@@ -1276,30 +1228,6 @@ effect(mmap) fn mc_s2_exp_42(dst:int) -> int =
   let c0 = buf_set_byte(dst, 0, 52) + buf_set_byte(dst, 1, 50) in
   let c1 = buf_set_byte(dst, 2, 0) in
   2 + ((c0 + c1) & 0);
-
-/// Writes the Stage 2 ru-ingress selftest success banner into dst.
-effect(mmap) fn mc_s2_st_ok(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 6076276550511904083) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7881144759682289503) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7812726533179862133) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2338042707419558495) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7310018869087663474) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7306916073211655027) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 4427994340675887154) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 2320265519915086385) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 4428008638689468784) in
-  let c17 = 0 in
-  let c18 = buf_set_byte(dst, 72, 52) + buf_set_byte(dst, 73, 10) in
-  let c19 = buf_set_byte(dst, 74, 0) in
-  74 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
 /// Compares two NUL-terminated C strings for exact equality.
 effect(mmap) fn mc_cstr_eq(a:int, b:int, cfg:int) -> int = bslice_cstr_eq(a, b, 128) + (cfg & 0);
@@ -1729,31 +1657,6 @@ effect(mmap) fn mc_s3_mid_ex(dst:int) -> int =
   let c4 = buf_set_byte(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
-/// Writes the Stage 3 ru-ingress selftest success banner into dst.
-effect(mmap) fn mc_s3_st_ok(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 6076276550511904083) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7881144759682289503) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7812726533179862133) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2338042707419558495) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7310018869087663474) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7306916073211655027) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 4427994340675887155) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 2320265519915086385) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 8241992076665631603) in
-  let c17 = 0 in
-  let c18 = buf_set_byte(dst, 72, 115) + buf_set_byte(dst, 73, 101) + buf_set_byte(dst, 74, 114) + buf_set_byte(dst, 75, 115) in
-  let c19 = buf_set_byte(dst, 76, 61) + buf_set_byte(dst, 77, 55) + buf_set_byte(dst, 78, 10) in
-  let c20 = buf_set_byte(dst, 79, 0) in
-  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20) & 0);
-
 /// Skips one leading space or tab character.
 effect(mmap) fn mc_trim_lead_step(acc:int, i:int, src:int) -> int =
   acc < 0 ? acc : (
@@ -2079,32 +1982,6 @@ effect(mmap) fn mc_s4_exp_ring(dst:int) -> int =
   let c9 = buf_set_byte(dst, 36, 46) + buf_set_byte(dst, 37, 51) + buf_set_byte(dst, 38, 0) in
   38 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
-/// Stage 4 ingress selftest PASS banner
-effect(mmap) fn mc_s4_st_ok(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 6076276550511904083) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7881144759682289503) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7812726533179862133) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2338042707419558495) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7310018869087663474) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7306916073211655027) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 4427994340675887156) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 2320265519915086385) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 4410276517238354803) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 8243121628069765174) in
-  let c19 = 0 in
-  let c20 = buf_set_byte(dst, 80, 115) + buf_set_byte(dst, 81, 61) + buf_set_byte(dst, 82, 56) + buf_set_byte(dst, 83, 10) in
-  let c21 = buf_set_byte(dst, 84, 0) in
-  84 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
-
 /// Copy one byte from base path into ring destination buffer
 effect(mmap) fn mc_ring_copy_step(acc:int, i:int, cfg:int) -> int =
   let base = mc_u64(cfg, 0) in
@@ -2184,137 +2061,6 @@ effect(mmap) fn mc_s5_out_cs(dst:int) -> int =
   let c19 = buf_set_byte(dst, 76, 112) + buf_set_byte(dst, 77, 10) + buf_set_byte(dst, 78, 0) in
   78 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
-/// Dry-run output for safe-cleanup mode
-effect(mmap) fn mc_s5_out_sc(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7308325341941358963) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7814998936069172833) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 8391085922060874045) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7959393463667027297) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 8243679040938275375) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 8299979525248480101) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 7018134767545968225) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 7881708860924261742) in
-  let c17 = 0 in
-  let c18 = buf_set_byte(dst, 72, 112) + buf_set_byte(dst, 73, 10) + buf_set_byte(dst, 74, 0) in
-  74 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
-
-/// Dry-run output for auth-ha-backup mode
-effect(mmap) fn mc_s5_out_ahb(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 3270009348682970465) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 8367811757269541218) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 3472337101045722228) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 3404000508450730784) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7578842881216902514) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 7434725499318986606) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 7506771003291283315) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 8103501179102834017) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 2938364855874350) in
-  let c19 = 0 in
-  79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
-
-/// Dry-run output for fleet-direct-sync mode
-effect(mmap) fn mc_s5_out_fds(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7594244849594100838) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7960520455417455986) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 4049085076002316387) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 8101238457484980272) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 8462878801245908797) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 8319104478719404333) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 7306365156617053997) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 8386658473162845556) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 8391101535311459117) in
-  let c19 = 0 in
-  let c20 = buf_set_byte(dst, 80, 97) + buf_set_byte(dst, 81, 109) + buf_set_byte(dst, 82, 112) + buf_set_byte(dst, 83, 10) in
-  let c21 = buf_set_byte(dst, 84, 0) in
-  84 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
-
-/// Dry-run output for public-origin-cert-sync mode
-effect(mmap) fn mc_s5_out_pocs(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 8011168616603088240) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7305732972763113842) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2333830499810505842) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 3472337096837723252) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 3404000508450730784) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 7578842881216902514) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 7434725499318986606) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 7163375852442365811) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 3273669872016584493) in
-  let c19 = 0 in
-  let c20 = buf_set_u64(dst, 80, 7960520455418439011) in
-  let c21 = 0 in
-  let c22 = buf_set_u64(dst, 88, 752221403103833699) in
-  let c23 = 0 in
-  let c24 = buf_set_byte(dst, 96, 0) in
-  96 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
-
-/// Dry-run output for ru-resource-policy-guard mode
-effect(mmap) fn mc_s5_out_rrpg(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 8462109104396924274) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7596569199055823730) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 7237954708007909731) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 3472331651608245280) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 3404000508450730784) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 7578842881216902514) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 7434725499318986606) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 8315177826579001203) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 8029968049084986735) in
-  let c19 = 0 in
-  let c20 = buf_set_u64(dst, 80, 7022632638961903980) in
-  let c21 = 0 in
-  let c22 = buf_set_u64(dst, 88, 8101238457485911154) in
-  let c23 = 0 in
-  let c24 = buf_set_byte(dst, 96, 10) + buf_set_byte(dst, 97, 0) in
-  97 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24) & 0);
-
 /// Dry-run output for vpn-domain-tls mode
 effect(mmap) fn mc_s5_out_vdt(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 2327891869672493636) in
@@ -2338,33 +2084,6 @@ effect(mmap) fn mc_s5_out_vdt(dst:int) -> int =
   let c18 = buf_set_u64(dst, 72, 2938364855874350) in
   let c19 = 0 in
   79 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
-
-/// Stage 5 ingress selftest PASS banner
-effect(mmap) fn mc_s5_st_ok(dst:int) -> int =
-  let c0 = buf_set_u64(dst, 0, 6076276550511904083) in
-  let c1 = 0 in
-  let c2 = buf_set_u64(dst, 8, 7881144759682289503) in
-  let c3 = 0 in
-  let c4 = buf_set_u64(dst, 16, 7812726533179862133) in
-  let c5 = 0 in
-  let c6 = buf_set_u64(dst, 24, 2338042707419558495) in
-  let c7 = 0 in
-  let c8 = buf_set_u64(dst, 32, 7310018869087663474) in
-  let c9 = 0 in
-  let c10 = buf_set_u64(dst, 40, 7306916073211655027) in
-  let c11 = 0 in
-  let c12 = buf_set_u64(dst, 48, 4427994340675887157) in
-  let c13 = 0 in
-  let c14 = buf_set_u64(dst, 56, 2320265519915086385) in
-  let c15 = 0 in
-  let c16 = buf_set_u64(dst, 64, 4410276517238354803) in
-  let c17 = 0 in
-  let c18 = buf_set_u64(dst, 72, 8079518467531939894) in
-  let c19 = 0 in
-  let c20 = buf_set_u64(dst, 80, 4052522174868845153) in
-  let c21 = 0 in
-  let c22 = buf_set_byte(dst, 88, 10) + buf_set_byte(dst, 89, 0) in
-  89 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
 
 /// Exact NUL-terminated match for --tcpdump CLI flag
 effect(mmap) fn mc_eq_flag_tcpdump(p:int) -> int =

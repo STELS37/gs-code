@@ -4,8 +4,6 @@ import "std/sha256.gs"
 // Phase 5: Pure-GS Zero-Libc Fleet Runtime Inventory, Manifest & GC Classifier
 // Read-only by default (safe on live production nodes).
 
-/// Loads unsigned byte from buffer b at offset off.
-effect(mmap) fn fg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Stores byte val into buffer b at offset off.
 effect(mmap) fn fg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Loads 16-bit unsigned little-endian integer from buffer b at offset off.
@@ -331,26 +329,6 @@ effect(mmap) fn fg_wr_bytes(ob:int, o:int) -> int =
   let z0 = buf_set_byte(ob, o + 0, 32) + buf_set_byte(ob, o + 1, 98) + buf_set_byte(ob, o + 2, 121) + buf_set_byte(ob, o + 3, 116) in let z1 = buf_set_byte(ob, o + 4, 101) + buf_set_byte(ob, o + 5, 115) + buf_set_byte(ob, o + 6, 32) in
   o + 7 + ((z0 + z1) & 0);
 
-/// Appends formatted output segment (rres) into buffer.
-effect(mmap) fn fg_wr_rres(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 7214859289873302866) + buf_set_u64(ob, o + 16, 7142830459715418482) + buf_set_u64(ob, o + 24, 7070704330922161519) + buf_set_u64(ob, o + 31, 734122419256850786) in
-  o + 39 + (z0 & 0);
-
-/// Appends formatted output segment (gres p) into buffer.
-effect(mmap) fn fg_wr_gres_p(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8227365626488837196) + buf_set_u64(ob, o + 24, 8389772277102702197) + buf_set_u64(ob, o + 32, 8315180351695630368) + buf_set_u64(ob, o + 40, 2338617687403409440) in
-  o + 48 + (z0 & 0);
-
-/// Appends formatted output segment (gres s) into buffer.
-effect(mmap) fn fg_wr_gres_s(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8102091639853438028) + buf_set_u64(ob, o + 24, 7598543892943758437) + buf_set_u64(ob, o + 27, 749689262168041837) in
-  o + 35 + (z0 & 0);
-
-/// Appends formatted output segment (ares) into buffer.
-effect(mmap) fn fg_wr_ares(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 8227365626488837196) + buf_set_u64(ob, o + 16, 8389772277102702197) + buf_set_u64(ob, o + 24, 8315180351695630368) + buf_set_u64(ob, o + 27, 734122419256850786) in
-  o + 35 + (z0 & 0);
-
 /// Appends formatted output segment (zero nl) into buffer.
 effect(mmap) fn fg_wr_zero_nl(ob:int, o:int) -> int =
   let z0 = buf_set_byte(ob, o + 0, 32) + buf_set_byte(ob, o + 1, 48) + buf_set_byte(ob, o + 2, 10) in
@@ -468,25 +446,10 @@ effect(mmap) fn fg_wr_sres_app(ob:int, o:int) -> int =
   let z0 = buf_set_u64(ob, o, 4995159687860147283) + buf_set_u64(ob, o + 8, 8102082521120658771) + buf_set_u64(ob, o + 16, 8462091215626922348) + buf_set_u64(ob, o + 19, 2338615557171126372) in
   o + 27 + (z0 & 0);
 
-/// Appends formatted output segment (rres app) into buffer.
-effect(mmap) fn fg_wr_rres_app(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 6998686507759519058) + buf_set_u64(ob, o + 16, 7142819395732795504) + buf_set_u64(ob, o + 24, 7070704330922161519) + buf_set_u64(ob, o + 31, 734122419256850786) in
-  o + 39 + (z0 & 0);
-
-/// Appends formatted output segment (gres app p) into buffer.
-effect(mmap) fn fg_wr_gres_app_p(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8389772277102699621) + buf_set_u64(ob, o + 32, 8315180351695630368) + buf_set_u64(ob, o + 40, 2338617687403409440) in
-  o + 48 + (z0 & 0);
-
 /// Appends formatted output segment (gres app s) into buffer.
 effect(mmap) fn fg_wr_gres_app_s(ob:int, o:int) -> int =
   let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8102091639853442149) + buf_set_u64(ob, o + 32, 7598543892943758437) + buf_set_u64(ob, o + 35, 749689262168041837) in
   o + 43 + (z0 & 0);
-
-/// Appends formatted output segment (ares app) into buffer.
-effect(mmap) fn fg_wr_ares_app(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 6148334136379265089) + buf_set_u64(ob, o + 8, 7596570299435340876) + buf_set_u64(ob, o + 16, 8389772277102699621) + buf_set_u64(ob, o + 24, 8315180351695630368) + buf_set_u64(ob, o + 27, 734122419256850786) in
-  o + 35 + (z0 & 0);
 
 
 /// Returns 1 if stat mode matches lnk, else 0.
@@ -693,19 +656,6 @@ effect(mmap) fn fg_wr_dec_f(b:int, o:int, v:int, sc:int) -> int =
     o + nd + ((u0 + u1) & 0)
   );
 
-/// Iterate step performing gen buf.
-effect(mmap) fn fg_gen_buf_step(off:int, i:int, cfg:int) -> int =
-  let nb = buf_u64(cfg, 8) in
-  off + 19 >= nb ? nb : (
-    let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
-    rl < 20 || off + rl > nb ? nb : (
-      let np = db + off + 19 in let nl = fg_cstr_len(np) in let mem = buf_u64(cfg, 16) in
-      let z = (fg_is_hex40(np, nl) == 1 && buf_byte(db, off + 18) == 4) ?
-        buf_set_u64(mem, 152112, buf_u64(mem, 152112) + 1) : 0 in
-      off + rl + (z & 0)
-    )
-  );
-
 /// Writes constant string/path (pub dir) into buffer.
 effect(mmap) fn fg_put_pub_dir(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 8608480258408150575) + buf_set_u64(dst, 8, 8103716722239105071) + buf_set_u64(dst, 10, 31085900342259060) in
@@ -744,11 +694,6 @@ effect(mmap) fn fg_wr_rel_hdr_a(ob:int, o:int) -> int =
   let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 6998686507759519058) + buf_set_u64(ob, o + 16, 7142819395732795504) + buf_set_u64(ob, o + 21, 2338615557171126372) in
   o + 29 + (z0 & 0);
 
-/// Appends formatted output segment (rel over) into buffer.
-effect(mmap) fn fg_wr_rel_over(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 6864984746796795218) + buf_set_u64(ob, o + 8, 4919428681275163972) + buf_set_u64(ob, o + 16, 5281701269953990495) + buf_set_u64(ob, o + 20, 2329567503548440402) in
-  o + 28 + (z0 & 0);
-
 /// Appends formatted output segment (gen hdr d) into buffer.
 effect(mmap) fn fg_wr_gen_hdr_d(ob:int, o:int) -> int =
   let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 8227365626488837196) + buf_set_u64(ob, o + 24, 8389772277102702197) + buf_set_u64(ob, o + 25, 2338615557171126382) in
@@ -758,11 +703,6 @@ effect(mmap) fn fg_wr_gen_hdr_d(ob:int, o:int) -> int =
 effect(mmap) fn fg_wr_gen_hdr_a(ob:int, o:int) -> int =
   let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 6148334136379788879) + buf_set_u64(ob, o + 16, 7596570299435340876) + buf_set_u64(ob, o + 24, 8389772277102699621) + buf_set_u64(ob, o + 25, 2338615557171126372) in
   o + 33 + (z0 & 0);
-
-/// Appends formatted output segment (gen over) into buffer.
-effect(mmap) fn fg_wr_gen_over(ob:int, o:int) -> int =
-  let z0 = buf_set_u64(ob, o, 5283920084418315591) + buf_set_u64(ob, o + 8, 4991753396946161231) + buf_set_u64(ob, o + 16, 4996268107200025170) + buf_set_u64(ob, o + 24, 2329567503548440402) in
-  o + 32 + (z0 & 0);
 
 /// Appends formatted output segment (gen skip d) into buffer.
 effect(mmap) fn fg_wr_gen_skip_d(ob:int, o:int) -> int =
@@ -997,19 +937,6 @@ effect(mmap) fn fg_sha_eq_hex64(raw:int, hexp:int, cfg:int) -> int =
 
 /// Iterate step for SHA-256 (eq 32).
 effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int = acc == 0 ? 0 : (buf_byte(buf_u64(cfg, 0), i) == buf_byte(buf_u64(cfg, 8), i) ? 1 : 0);
-
-/// Iterate step performing rel cnt.
-effect(mmap) fn fg_rel_cnt_step(off:int, i:int, cfg:int) -> int =
-  let nb = buf_u64(cfg, 8) in
-  off + 19 >= nb ? nb : (
-    let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
-    rl < 20 || off + rl > nb ? nb : (
-      let np = db + off + 19 in let nl = fg_cstr_len(np) in let mem = buf_u64(cfg, 16) in
-      let z = (fg_is_hex40(np, nl) == 1 && buf_byte(db, off + 18) == 4) ?
-        buf_set_u64(mem, 322880, buf_u64(mem, 322880) + 1) : 0 in
-      off + rl + (z & 0)
-    )
-  );
 
 /// Iterate step performing art scan.
 effect(mmap) fn fg_art_scan_step(off:int, i:int, cfg:int) -> int =
@@ -2074,14 +2001,6 @@ effect(mmap, fs_ro) fn fg_ir_check_path(path:int, mem:int) -> int =
     lr == 0 && fg_s_is_lnk(sb) == 1 ? (
       let w = sys_write(1, "IR_CHECK=BLOCKED_SYMLINK\n", 25) in 79 + (w & 0)
     ) : (let w = sys_write(1, "IR_CHECK=SAFE\n", 14) in 0 + (w & 0))
-  );
-
-/// Iterate step for inventory-retry (cnt cpu).
-effect(mmap) fn fg_ir_cnt_cpu_step(acc:int, i:int, cfg:int) -> int =
-  let nb = buf_u64(cfg, 8) in
-  i + 10 >= nb ? acc : (
-    let b = buf_u64(cfg, 0) in let bol = i == 0 ? 1 : (buf_byte(b, i - 1) == 10 ? 1 : 0) in
-    bol == 1 && buf_u64(b, i) == 8030889439828865648 && buf_byte(b, i + 8) == 114 ? acc + 1 : acc
   );
 
 /// Iterate step for inventory-retry (find fresh).
@@ -3417,14 +3336,6 @@ effect(mmap, fs_ro, openat, read, close) fn fg_am_read_proc_psi(pr:int, pl:int, 
   ) : (
     let n = fg_ugrd_read_all(fd, fbuf, 4096, pcfg) in let _cl = sys_close(fd) in let _p = fg_am_parse_psi_buf(fbuf, n, vals, pcfg) in
     (_cl + _p) & 0
-  );
-
-/// Iterate step for PSI/cgroup monitor (la).
-effect(mmap) fn fg_am_la_step(st:int, i:int, cfg:int) -> int =
-  let buf = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in let out = buf_u64(cfg, 16) in
-  st < 0 || i >= n ? st : (
-    let c = buf_byte(buf, i) in
-    (c >= 48 && c <= 57) || c == 46 ? (let _w = fg_sb(out, st, c) in st + 1 + (_w & 0)) : (0 - 1)
   );
 
 /// Iterate step for PSI/cgroup monitor (la len).

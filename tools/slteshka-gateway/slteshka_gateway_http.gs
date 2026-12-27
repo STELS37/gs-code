@@ -988,68 +988,6 @@ effect(mmap) fn gh_is_put(req:int, sp1:int) -> int =
 /// Returns 1 if the HTTP request method slice is `PATCH`.
 effect(mmap) fn gh_is_patch(req:int, sp1:int) -> int =
 (sp1 == 5 && buf_byte(req, 0) == 80 && buf_byte(req, 1) == 65 && buf_byte(req, 2) == 84 && buf_byte(req, 3) == 67 && buf_byte(req, 4) == 72) ? 1 : 0;
-/// Reads, validates, authenticates, routes, and proxies one HTTP client connection.
-effect(net_tcp, read, write, close, mmap, clock_gettime)
-/// Handles one accepted gateway HTTP client connection end to end.
-fn gh_handle_conn(cfd:int, mem:int) -> int =
-let req = mem in
-let st = mem + 41216 in
-let cfg = mem + 39680 in
-let sec = mem + 41472 in
-let tv = mem + 41152 in
-let _cto = gh_set_sock_timeo(cfd, tv, 1, 0) in
-let rlen = sys_read(cfd, req + (_cto & 0), 16384) in
-rlen <= 4 ? sys_close(cfd) : (
-let _uz = gh_zero(st + 64, 64) + gh_zero(mem + 42752, 48) + buf_set_u64(mem + 47424, 0, 0) + buf_set_u64(mem + 47424, 8, 0) in
-let sp1 = gh_find_ch(req, rlen, 32, cfg) in
-let sp2 = sp1 >= 0 ? gh_find_ch(req + sp1 + 1, rlen - sp1 - 1, 32, cfg) : (0 - 1) in
-let nl0 = gh_find_ch(req, rlen, 10, cfg) in
-let path = req + sp1 + 1 in
-let plen = sp2 > 0 ? sp2 : 0 in
-let _hcfg = mem + 39808 in
-let _uh = buf_set_u64(_hcfg, 0, req) + buf_set_u64(_hcfg, 8, rlen) + buf_set_u64(_hcfg, 16, mem) in
-let _hs = nl0 >= 0 ? iterate(gh_hdr_loop_s, 64, nl0 + 1 + ((_uz + _uh) & 0), _hcfg) : 0 in
-let fr = bslice_http_check_framing(buf_u64(st, 64), buf_u64(st, 88), buf_u64(st, 72), buf_u64(st, 80), 16777216) in
-let path_l = gh_path_nqs(path, plen, cfg) in
-let rid = gh_match_route(path, path_l) in
-let meth = gh_is_get(req, sp1) == 1 ? 1 : gh_is_post(req, sp1) == 1 ? 2 : gh_is_put(req, sp1) == 1 ? 3 : gh_is_patch(req, sp1) == 1 ? 4 : 0 in
-let is_rw = rid == 2 ? 1 : 0 in
-let up_port = gh_route_upstream_port(rid, st) in
-let jwt_ok = buf_u64(st, 112) == 1 ? gh_verify_jwt_hs256(mem + 33792, buf_u64(st, 120), sec, buf_u64(st, 32), mem) : 0 in
-let rid_ok = buf_u64(st, 96) in
-let rid_len = buf_u64(st, 104) in
-let code =
-fr != 0 ? fr :
-rid == 99 ? 200 :
-(gh_is_opt(req, sp1) == 1 && rid != 0) ? 403 :
-rid == 20 ? 200 :
-rid == 50 ? gh_cr_auth_code(meth, path, path_l, jwt_ok, mem) :
-rid == 0 ? 404 :
-(rid == 15 && gh_is_post(req, sp1) == 1) ? 405 :
-jwt_ok == 0 ? 401 :
-200 in
-let rflags = is_rw | (gh_is_head(req, sp1) << 1) | ((gh_is_opt(req, sp1) == 1 && code == 403) ? 4 : 0) in
-let has_idem = (code == 200 && rid != 99 && up_port > 0 && meth >= 2 && meth <= 4 && buf_u64(mem + 47424, 0) == 1) ? 1 : 0 in
-let _sw =
-has_idem == 1 ? (
-  let now_s = gh_now_epoch(mem + 47104) in
-  let phash = gh_idem_compute(mem + 47296, buf_u64(mem + 47424, 8), meth, path, path_l, mem) in
-  let hit = gh_idem_lookup(mem + 47808, meth, phash, now_s, mem) in
-  hit != 0 ? (
-    let _fh = gh_fmt_hex16(mem + 47872, mem + 47488, cfg) in
-    gh_send_idem_resp(cfd, hit, mem + 32768, rid_len, rid_ok, mem + 47488 + (_fh & 0))
-  ) : (
-    let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
-    prc == 0 ? gh_idem_store(meth, phash, 200, now_s, mem) :
-    gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, rflags)
-  )
-) :
-(code == 200 && rid != 99 && up_port > 0) ? (
-let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
-prc != 0 ? gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, rflags) : 0
-) : gh_send_resp(cfd, code, mem + 32768, rid_len, rid_ok, rflags + (_hs & 0)) in
-sys_close(cfd + (_sw & 0))
-);
 /// Installs `SIG_IGN` for `SIGPIPE` to prevent abrupt termination on closed sockets.
 effect(mmap, proc) fn gh_ignore_sigpipe(act:int) -> int =
 let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
