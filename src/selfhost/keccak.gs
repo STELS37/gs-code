@@ -1,8 +1,8 @@
-// Keccak-f[1600] and sponge absorption, FIPS 202.
-// Each lane is two unsigned words, low word first. The physical layout
-// is portable to 32-bit targets without narrowing the mathematical int.
-// A[0..49], column parity[50..59], B[60..109],
-// RC[110..157], input block[158..199]. Work indices are public.
+/// Keccak-f[1600] and sponge absorption, FIPS 202.
+/// Each lane is two unsigned words, low word first. The physical layout
+/// is portable to 32-bit targets without narrowing the mathematical int.
+/// A[0..49], column parity[50..59], B[60..109],
+/// RC[110..157], input block[158..199]. Work indices are public.
 fn keccak_workspace()->ints
   ensures ints_len(result)==200
   =
@@ -28,8 +28,8 @@ fn keccak_workspace()->ints
     0,0,0,0,0,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0
   );
-// The permutation uses relative coordinates; the original zero-based
-// interface and relocated sponge share one arithmetic definition.
+/// The permutation uses relative coordinates; the original zero-based
+/// interface and relocated sponge share one arithmetic definition.
 fn keccak_rot(lo:int,hi:int,n:int)->int=u32_rotl_pair(lo,hi,n);
 /// Compute theta column parity word for Keccak state.
 fn keccak_parity(s:ints,i:int,base:int)->ints

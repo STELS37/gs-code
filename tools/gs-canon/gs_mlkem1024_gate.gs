@@ -251,21 +251,21 @@ effect(mmap) fn sp_squeeze_slice(b:int, dst_off:int, len:int) -> int =
     )
   );
 
-// SHA3-256(src_off[0..len]) -> dst_off[0..32]
+/// SHA3-256(src_off[0..len]) -> dst_off[0..32]
 effect(mmap) fn sha3_256_slice(b:int, src_off:int, len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, src_off, len) in
   let _2 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 32);
 
-// SHA3-512(src_off[0..len]) -> dst_off[0..64]
+/// SHA3-512(src_off[0..len]) -> dst_off[0..64]
 effect(mmap) fn sha3_512_slice(b:int, src_off:int, len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 72) in
   let _1 = sp_absorb_slice(b, src_off, len) in
   let _2 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 64);
 
-// SHA3-512(a[0..len_a] || b[0..len_b]) -> dst_off[0..64]
+/// SHA3-512(a[0..len_a] || b[0..len_b]) -> dst_off[0..64]
 effect(mmap) fn sha3_512_two(b:int, a_off:int, a_len:int, b_off:int, b_len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 72) in
   let _1 = sp_absorb_slice(b, a_off, a_len) in
@@ -273,7 +273,7 @@ effect(mmap) fn sha3_512_two(b:int, a_off:int, a_len:int, b_off:int, b_len:int, 
   let _3 = mk_sp_finalize(b, 6) in
   sp_squeeze_slice(b, dst_off, 64);
 
-// SHAKE256(a[0..a_len] || b[0..b_len]) -> dst_off[0..32]
+/// SHAKE256(a[0..a_len] || b[0..b_len]) -> dst_off[0..32]
 effect(mmap) fn shake256_two_32(b:int, a_off:int, a_len:int, b_off:int, b_len:int, dst_off:int) -> int =
   let _0 = mk_sp_reset(b, 136) in
   let _1 = sp_absorb_slice(b, a_off, a_len) in
@@ -700,7 +700,7 @@ fn compress_d(x:int, d:int) -> int =
 fn decompress_d(y:int, d:int) -> int =
   (y * 3329 + (1 << (d - 1))) >> d;
 
-// Compress & pack 8 coeffs of d=11 bits -> 11 bytes (32 groups = 256 coeffs = 352 bytes)
+/// Compress & pack 8 coeffs of d=11 bits -> 11 bytes (32 groups = 256 coeffs = 352 bytes)
 effect(mmap) fn enc11_step(acc:int, i:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let dst = km_get32(b, 1372) + i * 11 in
@@ -767,7 +767,7 @@ effect(mmap) fn poly_decompress11(b:int, src_off:int, poff:int) -> int =
   let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec11_step, 32, (_0 + _1) & 0, b);
 
-// Compress & pack 8 coeffs of d=5 bits -> 5 bytes (32 groups = 256 coeffs = 160 bytes)
+/// Compress & pack 8 coeffs of d=5 bits -> 5 bytes (32 groups = 256 coeffs = 160 bytes)
 effect(mmap) fn enc5_step(acc:int, i:int, b:int) -> int =
   let poff = km_get32(b, 1392) in
   let dst = km_get32(b, 1372) + i * 5 in
@@ -825,7 +825,7 @@ effect(mmap) fn poly_decompress5(b:int, src_off:int, poff:int) -> int =
   let _1 = pk_put32_u64(b, 1392, poff) in
   iterate(dec5_step, 32, (_0 + _1) & 0, b);
 
-// d=1 message encode/decode (32 bytes <-> 256 coeffs in {0, 1665})
+/// d=1 message encode/decode (32 bytes <-> 256 coeffs in {0, 1665})
 effect(mmap) fn msg_to_poly_step(acc:int, i:int, b:int) -> int =
   let src = km_get32(b, 1368) in
   let poff = km_get32(b, 1392) in
@@ -911,8 +911,8 @@ effect(mmap) fn mlkem1024_keygen(b:int) -> int =
   let _dk_z = km_copy(b, 872, 6144 + 3136, 32) in
   (_g0 + _g1 + _g2 + _g3 + _g4 + _cr + _cs + _s0 + _ns0 + _s1 + _ns1 + _s2 + _ns2 + _s3 + _ns3 + _e0 + _ne0 + _e1 + _ne1 + _e2 + _ne2 + _e3 + _ne3 + _rows + _ek_rho + _h + _dk_ek + _dk_h + _dk_z) & 0;
 
-// ---- K-PKE.Encrypt(ek_off, msg_off, r_off, ct_dst_off) ----
-// Stores rho at 936 (from ek_off + 1536), returns 0 on valid ek or 43 if coeff >= 3329
+/// ---- K-PKE.Encrypt(ek_off, msg_off, r_off, ct_dst_off) ----
+/// Stores rho at 936 (from ek_off + 1536), returns 0 on valid ek or 43 if coeff >= 3329
 effect(mmap) fn enc_u_j_step(acc:int, j:int, b:int) -> int =
   let i = km_get32(b, 1408) in
   // A^T[i][j] = A[j][i] -> sample_ntt(rho, i, j)
@@ -1009,7 +1009,7 @@ effect(mmap) fn mlkem1024_decaps(b:int, dk_off:int, ct_off:int, ct_len:int, ss_d
     0
   );
 
-// Fixed decaps keeping m' at 1352-? Wait: put m' at 27136 (safe scratch)
+/// Fixed decaps keeping m' at 1352-? Wait: put m' at 27136 (safe scratch)
 effect(mmap) fn mlkem1024_decaps_ok(b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int =
   ct_len != 1568 ? 42 : (
     let _s0 = poly_decode12_check(b, dk_off, 18432) in
@@ -1053,8 +1053,8 @@ effect(mmap) fn km_e8(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:i
   let _6 = km_sb(b, o + 6, v6) in let _7 = km_sb(b, o + 7, v7) in
   o + 8 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
-// SS     = 5eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290ea
-// SS_REJ = d7171c0a0a67efb419a8bfffa48c435c5b607f1fce4768649d6310f09e65b105
+/// SS     = 5eaf210e443eef4fadd9d6f6203cc39e193edad39ebaca19dea434fd394290ea
+/// SS_REJ = d7171c0a0a67efb419a8bfffa48c435c5b607f1fce4768649d6310f09e65b105
 effect(mmap) fn km_init_expected(b:int) -> int =
   let o = km_e8(b, 1288, 94, 175, 33, 14, 68, 62, 239, 79) in
   let o = km_e8(b, o,    173, 217, 214, 246, 32, 60, 195, 158) in

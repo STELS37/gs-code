@@ -1,4 +1,4 @@
-// Coordinates in a bounded logical viewport. Clamp before platform conversion.
+/// Coordinates in a bounded logical viewport. Clamp before platform conversion.
 fn vector_coord(value:int,limit:int) -> int
   requires limit >= 0
   ensures result >= 0 && result <= limit

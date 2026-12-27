@@ -194,8 +194,8 @@ effect(mmap) fn adrs_set_ti(b:int, a:int, ti:int) -> int = sl_put32_be(b, a + 28
 /// SLH-DSA gate helper `adrs_get_ti` (adrs get ti) (b:int, a:int) -> int (effect(mmap)); calls sl_get32_be.
 effect(mmap) fn adrs_get_ti(b:int, a:int) -> int = sl_get32_be(b, a + 28);
 
-// ---- FIPS 205 SHAKE256 instantiations (n=16, m=34) ----
-// Fast single-block helpers (64B / 80B < 136B)
+/// ---- FIPS 205 SHAKE256 instantiations (n=16, m=34) ----
+/// Fast single-block helpers (64B / 80B < 136B)
 effect(mmap) fn s256_fast_64(b:int, pk_seed:int, adrs:int, ml:int, dst:int) -> int =
   let _0  = buf_set_u64(b, 0,   buf_u64(b, pk_seed)) in
   let _1  = buf_set_u64(b, 8,   buf_u64(b, pk_seed + 8)) in
@@ -550,8 +550,8 @@ effect(mmap) fn xmss_pk_from_sig(b:int, idx:int, sig_off:int, m_off:int, pk_seed
   let _p4 = pk_put32_u64(b + _p3, 4296, dst) in
   iterate(xmss_up_step, 3, _p4 & 0, b);
 
-// ---- FORS (a=6, k=33, 64 leaves/tree) ----
-// base_2b(md, 6, 33) -> 1344..1376
+/// ---- FORS (a=6, k=33, 64 leaves/tree) ----
+/// base_2b(md, 6, 33) -> 1344..1376
 effect(mmap) fn base2b6_step(acc:int, i:int, b:int, md_off:int, out_off:int) -> int =
   let bit_pos = i * 6 in
   let byte_i = bit_pos / 8 in
@@ -782,7 +782,7 @@ effect(mmap) fn init_msg(b:int, off:int) -> int =
   let _0 = buf_set_u64(b, off, 3626330400603591495) + buf_set_u64(b, off + 8, 4912662261181265200) + buf_set_u64(b, off + 16, 4993156390759252307) + buf_set_u64(b, off + 21, 7365692377358748481) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = 0 in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = 0 in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = 0 in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in
   (_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28) & 0;
 
-// Expected PK_ROOT (fb9a32a81bd1de242fe5406f7d3a6245) & R (67bbba8a343f131e5c7e0841b22ab903)
+/// Expected PK_ROOT (fb9a32a81bd1de242fe5406f7d3a6245) & R (67bbba8a343f131e5c7e0841b22ab903)
 effect(mmap) fn check_pk_root(b:int, off:int) -> int =
   (sl_u8(b,off+0)==251 && sl_u8(b,off+1)==154 && sl_u8(b,off+2)==50 && sl_u8(b,off+3)==168 &&
    sl_u8(b,off+4)==27  && sl_u8(b,off+5)==209 && sl_u8(b,off+6)==222 && sl_u8(b,off+7)==36 &&

@@ -1,8 +1,8 @@
-// One reversible dictionary, with ordered explicit layers and authored
-// fallback rows. The host interns strings by exact equality only.
-// Arena: status, conflict row (on success, competing authored fallback
-// row); forward and reverse tables of a+1 words;
-// then n pairs of atom coordinates. Zero is unassigned; row IDs are 1-based.
+/// One reversible dictionary, with ordered explicit layers and authored
+/// fallback rows. The host interns strings by exact equality only.
+/// Arena: status, conflict row (on success, competing authored fallback
+/// row); forward and reverse tables of a+1 words;
+/// then n pairs of atom coordinates. Zero is unassigned; row IDs are 1-based.
 fn source_dictionary_extent(a:int,n:int)->int
   ensures result==4+2*a+2*n;
 /// Return dictionary key word at entry index i.

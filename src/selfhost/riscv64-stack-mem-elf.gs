@@ -1,4 +1,4 @@
-// Pure-GS zero-libc RV64I stack-frame + indexed array + bounds-check + SYS_exit emitter (e_machine=243, 224B).
+/// Pure-GS zero-libc RV64I stack-frame + indexed array + bounds-check + SYS_exit emitter (e_machine=243, 224B).
 fn rsm_base(off:int) -> int =
   (off == 0) ? 127 :
   (off == 1) ? 69 :

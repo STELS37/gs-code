@@ -1,4 +1,4 @@
-// Pure-GS zero-libc RV64I recursive 2-arg ABI + callee-saved s0/s1/ra emitter (e_machine=243, 240B).
+/// Pure-GS zero-libc RV64I recursive 2-arg ABI + callee-saved s0/s1/ra emitter (e_machine=243, 240B).
 fn rra_base(off:int) -> int =
   (off == 0) ? 127 :
   (off == 1) ? 69 :

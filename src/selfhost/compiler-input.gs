@@ -1,6 +1,6 @@
-// The unified compiler borrows raw UTF-8 bytes and decodes them directly
-// into the source region consumed by the same GS lexer. No host string
-// runtime, per-byte expansion or intermediate process is required.
+/// The unified compiler borrows raw UTF-8 bytes and decodes them directly
+/// into the source region consumed by the same GS lexer. No host string
+/// runtime, per-byte expansion or intermediate process is required.
 fn ci_header_words()->int ensures result==utf8_header();
 /// Return working buffer word count required for n input units.
 fn ci_work_words(n:int)->int ensures result==n+ci_header_words();
@@ -15,9 +15,9 @@ fn ci_decode(work:ints,input:ints,n:int)->ints
     n<0||n>4*ints_len(input) ? utf8_fail(work,2) :
     utf8_finish(iterate(utf8_packed_step,n,utf8_init(work),input));
 
-// The scalar machine code occupies one byte per signed word. Reuse the
-// now-dead expansion workspace for the canonical ELF image, without
-// another process, packed input copy or additional arena allocation.
+/// The scalar machine code occupies one byte per signed word. Reuse the
+/// now-dead expansion workspace for the canonical ELF image, without
+/// another process, packed input copy or additional arena allocation.
 fn ci_link_words()->int ensures result==elink_header_words()+65536+4096;
 /// Copy one linked code word into compiler input state.
 fn ci_link_copy(s:ints,i:int,code:ints,start:int)->ints

@@ -601,8 +601,8 @@ effect(mmap) fn md87_rej_bounded_poly(b:int, rhop_off:int, nonce:int, poff:int) 
   let _5 = sp_sq_slice(b, 28672, 512) in
   iterate(rej_bnd_step, 512, poff | ((_0+_1+_2+_3+_4+_5) & 0), b) & 0;
 
-// ---- BitPack / BitUnpack ----
-// s: 3 bits, offset=2 (8 coeffs -> 3 bytes, 32 groups = 96 B)
+/// ---- BitPack / BitUnpack ----
+/// s: 3 bits, offset=2 (8 coeffs -> 3 bytes, 32 groups = 96 B)
 effect(mmap) fn pack_s_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let dst = md_get32(b, 1804) + i * 3 in
@@ -647,7 +647,7 @@ effect(mmap) fn bit_unpack_s(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_s_step, 32, (_0+_1) & 0, b);
 
-// t1: 10 bits (4 coeffs -> 5 bytes, 64 groups = 320 B)
+/// t1: 10 bits (4 coeffs -> 5 bytes, 64 groups = 320 B)
 effect(mmap) fn pack_t1_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let dst = md_get32(b, 1804) + i * 5 in
@@ -686,7 +686,7 @@ effect(mmap) fn bit_unpack_t1(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t1_step, 64, (_0+_1) & 0, b);
 
-// t0: 13 bits, offset=4096 (8 coeffs -> 13 bytes, 32 groups = 416 B)
+/// t0: 13 bits, offset=4096 (8 coeffs -> 13 bytes, 32 groups = 416 B)
 fn t0_val(x:int) -> int = 4096 - (x <= 4096 ? x : x - 8380417);
 
 /// Iteration step helper `pack_t0_step` (pack t0 step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, t0_val, pg, md_sb.
@@ -755,7 +755,7 @@ effect(mmap) fn bit_unpack_t0(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_t0_step, 32, (_0+_1) & 0, b);
 
-// z: 20 bits, offset=524288 (2 coeffs -> 5 bytes, 128 groups = 640 B)
+/// z: 20 bits, offset=524288 (2 coeffs -> 5 bytes, 128 groups = 640 B)
 fn z_val(x:int) -> int = 524288 - (x <= 524288 ? x : x - 8380417);
 
 /// Iteration step helper `pack_z_step` (pack z step) for ML-DSA-87 gate (acc:int, i:int, b:int) -> int (effect(mmap)); calls md_get32, z_val, pg, md_sb.
@@ -795,7 +795,7 @@ effect(mmap) fn bit_unpack_z(b:int, src:int, poff:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in let _1 = pk_put32_u64(b, 1824, poff) in
   iterate(unpack_z_step, 128, (_0+_1) & 0, b);
 
-// w1: 4 bits (2 coeffs -> 1 byte, 128 groups = 128 B)
+/// w1: 4 bits (2 coeffs -> 1 byte, 128 groups = 128 B)
 effect(mmap) fn pack_w1_hb_step(acc:int, i:int, b:int) -> int =
   let poff = md_get32(b, 1824) in
   let dst = md_get32(b, 1804) + i in
@@ -916,7 +916,7 @@ effect(mmap) fn hunp_tail_step(acc:int, step:int, b:int) -> int =
   let idx = md_get32(b, 1872) + step in
   idx >= 75 ? acc : (md_u8(b, md_get32(b, 1800) + idx) != 0 ? pk_put32_u64(b, 1856, 1) : acc);
 
-// Returns 0 on valid hint, 1 on malformed hint
+/// Returns 0 on valid hint, 1 on malformed hint
 effect(mmap) fn hint_bit_unpack(b:int, src:int) -> int =
   let _0 = pk_put32_u64(b, 1800, src) in
   let _1 = pk_put32_u64(b, 1872, 0) in

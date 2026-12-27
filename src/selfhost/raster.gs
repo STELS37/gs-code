@@ -1,5 +1,5 @@
-// Exact numerators for source-over compositing and scanline intersections.
-// The host divides with a documented integer rounding convention.
+/// Exact numerators for source-over compositing and scanline intersections.
+/// The host divides with a documented integer rounding convention.
 fn raster_over(src:int,dst:int,alpha:int)->int
   requires src >= 0 && src <= 255 && dst >= 0 && dst <= 255 && alpha >= 0 && alpha <= 255
   ensures result == src*alpha+dst*(255-alpha)
@@ -15,7 +15,7 @@ fn raster_ellipse_limit(w:int,h:int,dy:int)->int
   ensures result == w*w*(h*h-dy*dy)
   = w*w*(h-dy)*(h+dy);
 
-// Persistent RGBA frame and one 32x32 four-sample scratch tile.
+/// Persistent RGBA frame and one 32x32 four-sample scratch tile.
 fn raster_frame_bytes(w:int,h:int)->int
   ensures result == w*h*4+16384
   = w*h*4+16384;

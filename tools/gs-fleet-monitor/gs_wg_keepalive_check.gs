@@ -19,7 +19,7 @@ effect(mmap) fn wgk_ub(b: int, o: int) -> int = buf_byte(b, o) & 255;
 /// Write unsigned byte into buffer at offset.
 effect(mmap) fn wgk_sb(b: int, o: int, v: int) -> int = buf_set_byte(b, o, v & 255);
 
-// 32-bit unsigned LE scratchpad accessors (no libc, no recursion).
+/// 32-bit unsigned LE scratchpad accessors (no libc, no recursion).
 effect(mmap) fn wgk_g32(b: int, o: int) -> int =
   wgk_ub(b, o) |
   (wgk_ub(b, o + 1) << 8) |
@@ -55,8 +55,8 @@ effect(mmap) fn wgk_is_off(b: int, s: int, e: int) -> int =
    wgk_ub(b, s + 1) == 102 &&
    wgk_ub(b, s + 2) == 102) ? 1 : 0;
 
-// Check one peer line [ls, le) using scratchpad at st = b + 65536.
-// Returns 0 (OK / ignored) or 2 (violation).
+/// Check one peer line [ls, le) using scratchpad at st = b + 65536.
+/// Returns 0 (OK / ignored) or 2 (violation).
 effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
   let _a = wgk_s32(st, 24, ls) in
   let _b = wgk_s32(st, 28, 0) in
@@ -113,7 +113,7 @@ effect(mmap) fn wgk_check_line(b: int, st: int, ls: int, le: int) -> int =
     )
   );
 
-// Check full buffer b[0..n) line by line. Returns 0 or 2.
+/// Check full buffer b[0..n) line by line. Returns 0 or 2.
 effect(mmap) fn wgk_check_buf(b: int, st: int, n: int) -> int =
   let _0 = wgk_s32(st, 0, 0) in
   let _1 = wgk_s32(st, 12, 0) in
@@ -144,9 +144,9 @@ effect(fs_rw) fn wgk_read_all_stdin(b: int, st: int, cap: int) -> int =
   } in
   wgk_g32(st, 16) + ((_0 + _1 + _w) & 0);
 
-// Selftest fixture builders.
-// ep_mode: 0="1:5", 1="(none)"
-// ka_mode: 0="25", 1="off", 2="0", 3=""
+/// Selftest fixture builders.
+/// ep_mode: 0="1:5", 1="(none)"
+/// ka_mode: 0="25", 1="off", 2="0", 3=""
 effect(mmap) fn wgk_write_ep(b: int, o: int, ep_mode: int) -> int =
   (ep_mode == 1) ? (
     let _0 = wgk_sb(b, o, 40) in

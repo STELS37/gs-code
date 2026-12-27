@@ -1,8 +1,8 @@
-// Exact JSON integer transport in the existing GS signed radix-65536 format.
-// Decode publishes status, slot start=6 and used limb count in words 0..2;
-// slot word 6 is sign (0/1), followed by little-endian u16 limbs. Integer zero
-// has no used limbs and sign zero. Decimal fractions/exponents remain lossless
-// source spans in json_parse; this entry converts integer-spelled spans only.
+/// Exact JSON integer transport in the existing GS signed radix-65536 format.
+/// Decode publishes status, slot start=6 and used limb count in words 0..2;
+/// slot word 6 is sign (0/1), followed by little-endian u16 limbs. Integer zero
+/// has no used limbs and sign zero. Decimal fractions/exponents remain lossless
+/// source spans in json_parse; this entry converts integer-spelled spans only.
 fn json_integer_cell(s:ints,i:int)->ints =
   let value=10*ints_get(s,7+i,0)+ints_get(s,3,0) in
   ints_set(ints_set(s,7+i,u32_and(value,65535)),3,u32_shr(value,16));
@@ -33,9 +33,9 @@ fn json_integer_decode(s:ints,input:ints,n:int,start:int,end:int)->ints
     json_integer_decode_finish(iterate(json_integer_digit,end-first,
       ints_set(ints_set(utf8_init(s),1,6),6,0),input,first),negative);
 
-// Exact division by ten of a radix-65536 cell plus remainder (0..655359).
-// Reuse the compiler's exact source-owned byte quotient, as integer-limbs.gs
-// already does: q=256*floor(value/2560)+floor((value mod 2560)/10).
+/// Exact division by ten of a radix-65536 cell plus remainder (0..655359).
+/// Reuse the compiler's exact source-owned byte quotient, as integer-limbs.gs
+/// already does: q=256*floor(value/2560)+floor((value mod 2560)/10).
 fn json_integer_tenth(value:int)->int =
   let high=xc_digit(value,2560) in 256*high+xc_digit(value-2560*high,10);
 /// Copy JSON integer limb slice into working buffer.

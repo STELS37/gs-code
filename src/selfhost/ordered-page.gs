@@ -1,7 +1,7 @@
-// A page contains an ordered scalar lane, optionally interleaved with
-// another record lane. Return the insertion rank (lower or upper bound).
-// The physical index page has at most 128 cells. Its search state stores
-// two eight-bit ordinals, not approximations of mathematical keys.
+/// A page contains an ordered scalar lane, optionally interleaved with
+/// another record lane. Return the insertion rank (lower or upper bound).
+/// The physical index page has at most 128 cells. Its search state stores
+/// two eight-bit ordinals, not approximations of mathematical keys.
 fn ordered_page_step(state:int,i:int,values:ints,needle:int,start:int,stride:int,upper:bool)->int
   = let lo=u32_and(u32_shr(state,8),255) in
     let hi=u32_and(state,255) in

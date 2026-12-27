@@ -1,8 +1,8 @@
-// Exact packed SHA-256 search in a borrowed immutable record window.
-// Each request has eleven u32 lanes: eight key words in physical
-// little-endian order, lower/upper candidate ordinals, and result.
-// Result zero means absent; otherwise it is the physical row plus one.
-// All 256 key bits participate, including for a one-row candidate.
+/// Exact packed SHA-256 search in a borrowed immutable record window.
+/// Each request has eleven u32 lanes: eight key words in physical
+/// little-endian order, lower/upper candidate ordinals, and result.
+/// Result zero means absent; otherwise it is the physical row plus one.
+/// All 256 key bits participate, including for a one-row candidate.
 fn index_word_order(a:int,b:int)->int
   = a==b?0:
     let x=u32_or(u32_or(u32_shl(u32_and(a,255),24),u32_shl(u32_and(a,65280),8)),u32_or(u32_and(u32_shr(a,8),65280),u32_shr(a,24))) in
@@ -32,8 +32,8 @@ fn index_equal(rows:ints,requests:ints,at:int,query:int)->bool
     ints_get(rows,at+5,0)==ints_get(requests,query+5,0) &&
     ints_get(rows,at+6,0)==ints_get(requests,query+6,0) &&
     ints_get(rows,at+7,0)==ints_get(requests,query+7,0);
-// Binary lifting keeps a single exact lower-bound coordinate for large
-// intervals. It needs no packed pair or general integer division.
+/// Binary lifting keeps a single exact lower-bound coordinate for large
+/// intervals. It needs no packed pair or general integer division.
 fn index_wide_step(at:int,i:int,rows:ints,requests:ints,stride:int,query:int,hi:int)->int
   = let next=u32_add(at,u32_shr(67108864,i)) in
     next<=hi && index_compare(rows,requests,stride*(next-1),query)<0?next:at;
@@ -55,14 +55,14 @@ fn index_lookup_batch(requests:ints,rows:ints,stride:int,count:int)->ints
   = count<0 || count>256 || count*11>ints_len(requests)?requests:
     iterate(index_lookup_step,count,requests,rows,stride);
 
-// A complete mapped index returns the original ordinal, not its sorted
-// physical row. This is the same key proof and immutable row layout.
+/// A complete mapped index returns the original ordinal, not its sorted
+/// physical row. This is the same key proof and immutable row layout.
 fn index_original_ordinal(rows:ints,stride:int,found:int)->int
   = found==0?0:ints_get(rows,(found-1)*stride+8,0)+1;
 
-// A mapped exchange returns only the result lane. Compaction is forward:
-// output i never overlaps the key or bounds of a future request.
-// The first three words describe the existing checked byte-span ABI.
+/// A mapped exchange returns only the result lane. Compaction is forward:
+/// output i never overlaps the key or bounds of a future request.
+/// The first three words describe the existing checked byte-span ABI.
 fn index_compact_step(s:ints,i:int,rows:ints,stride:int)->ints
   = let query=3+i*10 in
     let found=index_lookup(rows,s,stride,query,ints_get(s,query+8,0),ints_get(s,query+9,0)) in

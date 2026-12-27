@@ -32,12 +32,12 @@ fn is_verifiable_sublanguage_int(code:int)->int
   ensures result == 0 || result == 1
   = code <= 3 ? 1 : 0;
 
-// Unified opcode dispatcher for single-binary zero-libc x86-64 ELF execution:
-//   op == 0: saved_bytes_int(a, b)
-//   op == 1: meets_half_compression_int(a, b)
-//   op == 2: pruned_guard_count_int(a, b)
-//   op == 3: cache_reuse_int(a, b, c)
-//   op == 4: is_verifiable_sublanguage_int(a)
+/// Unified opcode dispatcher for single-binary zero-libc x86-64 ELF execution:
+///   op == 0: saved_bytes_int(a, b)
+///   op == 1: meets_half_compression_int(a, b)
+///   op == 2: pruned_guard_count_int(a, b)
+///   op == 3: cache_reuse_int(a, b, c)
+///   op == 4: is_verifiable_sublanguage_int(a)
 fn dispatch(op:int, a:int, b:int, c:int)->int
   requires op >= 0 && op <= 4 && a >= 0 && b >= 0 && c >= 0
   requires (op != 1 || a > 0)

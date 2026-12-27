@@ -121,9 +121,9 @@ fn dm_clause_end(s:ints,n:int,i:int) -> ints
     i<=origin+1 ? pg_fail(s,2) :
     dm_phase(pg_node(s,n,kind,origin,origin+1,i,ints_get(s,9,0)),5,i);
 
-// Contextual let/in are ordinary identifiers in other positions.
-// Track the operand frontier rather than interpreting every occurrence
-// of "in" as a binder delimiter.
+/// Contextual let/in are ordinary identifiers in other positions.
+/// Track the operand frontier rather than interpreting every occurrence
+/// of "in" as a binder delimiter.
 fn dm_binding(t:ints,u:ints,i:int) -> bool
   ensures result==(let at=8+7*(i+2),start=ints_get(t,at+5,-1) in
     ints_get(t,8+7*(i+1),-1)==9 &&

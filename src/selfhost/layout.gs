@@ -1,10 +1,10 @@
-// Exact geometry primitives. Toolkit-independent logical units.
+/// Exact geometry primitives. Toolkit-independent logical units.
 fn grid_minimum() -> int ensures result == 220 = 220;
 /// Return default grid layout gap size.
 fn grid_gap() -> int ensures result == 16 = 16;
 
-// A width threshold is a polynomial equality. Comparing it against the
-// measured width is a separate integer comparison at the target boundary.
+/// A width threshold is a polynomial equality. Comparing it against the
+/// measured width is a separate integer comparison at the target boundary.
 fn grid_required(columns:int,minimum:int,gap:int) -> int
   requires columns >= 1 && minimum >= 1 && gap >= 0
   ensures result == columns * minimum + (columns - 1) * gap

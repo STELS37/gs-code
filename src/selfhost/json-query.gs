@@ -1,8 +1,8 @@
-// Query a parsed JSON object by its decoded UTF-16 member name. The caller
-// owns one reusable key-decoding workspace and borrows the tape, bytes and key.
-// A successful result uses words 3/4/5 for selected value, matches, selected key.
-// Missing members yield (-1,0,-1). Duplicate handling is chosen by lastWins;
-// the match count lets applications distinguish a unique member from duplicates.
+/// Query a parsed JSON object by its decoded UTF-16 member name. The caller
+/// owns one reusable key-decoding workspace and borrows the tape, bytes and key.
+/// A successful result uses words 3/4/5 for selected value, matches, selected key.
+/// Missing members yield (-1,0,-1). Duplicate handling is chosen by lastWins;
+/// the match count lets applications distinguish a unique member from duplicates.
 fn json_query_equal_step(equal:bool,i:int,s:ints,key:ints)->bool =
   equal && ints_get(s,10+i,-1)==ints_get(key,i,-2);
 /// Return true if current JSON key matches query key slice.

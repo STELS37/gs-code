@@ -27,8 +27,8 @@ fn clock_relocate(s:ints,i:int,input:ints)->ints =
 /// Emit relocated transfer entry for file descriptor.
 fn clock_relocate_transfer(s:ints,i:int,n:int,fd:int)->ints =
   let word=elf_transfer_at(n,fd,i) in ints_concat(s,ints(word== -1 ? -2 : word));
-// Reuse the canonical EINTR/partial-read/partial-write transfer, adapting its
-// historical -1 I/O relocation to the shared template linker's -2 rel32.
+/// Reuse the canonical EINTR/partial-read/partial-write transfer, adapting its
+/// historical -1 I/O relocation to the shared template linker's -2 rel32.
 fn clock_transfer(n:int,fd:int)->ints =
   iterate(clock_relocate_transfer,elf_transfer_len(),ints(),n,fd);
 /// Filter effect bitset based on wait flag for clock operation.
@@ -39,10 +39,10 @@ fn clock_effect_filter(base:ints,wait:bool)->ints =
   iterate(clock_word_copy,ints_len(base)-16,ints_concat(header,rules),base,16);
 /// Map sleep mode identifier to Linux clock ID.
 fn clock_sleep_id(mode:int)->int = mode==2?7:1;
-// Instructions: frame; three samples; output; successful exit; failure exits.
-// Waiting adds exact input, admission, absolute sleep and a post-wakeup sample.
-// Native calendar pipeline header: 40 zero-owned s32 workspace cells,
-// followed by the realtime timespec. The formatter consumes this directly.
+/// Instructions: frame; three samples; output; successful exit; failure exits.
+/// Waiting adds exact input, admission, absolute sleep and a post-wakeup sample.
+/// Native calendar pipeline header: 40 zero-owned s32 workspace cells,
+/// followed by the realtime timespec. The formatter consumes this directly.
 fn clock_calendar_header()->ints ensures result==ints(72,199,4,36,40,0,0,0);
 /// Build ELF clock execution plan for given mode.
 fn clock_plan(mode:int)->ints ensures result==

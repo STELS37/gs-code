@@ -1,7 +1,7 @@
-// Stable radix ordering of one compact physical index page.
-// Each bank contains 128 fingerprints and their associated ordinals.
-// The final bank depends only on the number of passes. Logical key
-// equality is not part of this numeric ordering.
+/// Stable radix ordering of one compact physical index page.
+/// Each bank contains 128 fingerprints and their associated ordinals.
+/// The final bank depends only on the number of passes. Logical key
+/// equality is not part of this numeric ordering.
 fn primary_sort_clear(s:ints,i:int)->ints
   = ints_set(s,512+i,0);
 /// Accumulate radix histogram count for one shifted key.

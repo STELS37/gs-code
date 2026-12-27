@@ -1,4 +1,4 @@
-// Oriented half-open scanline crossings and winding parity transitions.
+/// Oriented half-open scanline crossings and winding parity transitions.
 fn path_crossing_sign(y0:int,y1:int,y:int)->int
   ensures result >= -1 && result <= 1
   ensures (result == 1) == (y0 <= y && y < y1)

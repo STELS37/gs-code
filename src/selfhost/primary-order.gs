@@ -1,7 +1,7 @@
-// Physical order page: prev[128], next[128], descriptor count,
-// followed by up to 128 tuples (start, length, before, after).
-// Each tuple is one maximal ascending run in logical order, stored
-// by physical start. Zero links denote the global chain endpoints.
+/// Physical order page: prev[128], next[128], descriptor count,
+/// followed by up to 128 tuples (start, length, before, after).
+/// Each tuple is one maximal ascending run in logical order, stored
+/// by physical start. Zero links denote the global chain endpoints.
 fn primary_order_live(s:ints,i:int,base:int,head:int)->bool
   = ints_get(s,i,0)!=0 || ints_get(s,128+i,0)!=0 || u32_add(base,i)==head;
 /// Pack one element into primary-order table state.

@@ -1,5 +1,5 @@
-// Exact linear gradient projection. Coordinates and numerator use the same
-// quantized device lattice. Saturation is applied before phase rounding.
+/// Exact linear gradient projection. Coordinates and numerator use the same
+/// quantized device lattice. Saturation is applied before phase rounding.
 fn gradient_project(x:int,y:int,x0:int,y0:int,dx:int,dy:int)->int
   ensures result == (x-x0)*dx+(y-y0)*dy
   = x*dx+y*dy-x0*dx-y0*dy;

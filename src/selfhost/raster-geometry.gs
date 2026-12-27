@@ -1,10 +1,10 @@
-// Tile-local exact scan conversion. Coordinates are biased signed-24
-// fixed-point values split across two u16 lanes. A row is represented by
-// two 32-bit sample masks, so no crossing sort or temporary vector exists.
-// The even-odd path toggles suffix masks per edge; nonzero winding uses
-// the same exact crossing predicate. Output lanes 0..4095 hold masks,
-// 4096..5119 hold row differences and lane 5120 holds winding state.
-// All mutable state has one owner; contour edges remain borrowed.
+/// Tile-local exact scan conversion. Coordinates are biased signed-24
+/// fixed-point values split across two u16 lanes. A row is represented by
+/// two 32-bit sample masks, so no crossing sort or temporary vector exists.
+/// The even-odd path toggles suffix masks per edge; nonzero winding uses
+/// the same exact crossing predicate. Output lanes 0..4095 hold masks,
+/// 4096..5119 hold row differences and lane 5120 holds winding state.
+/// All mutable state has one owner; contour edges remain borrowed.
 fn rg_coord(s:ints,i:int)->int
   = ints_get(s,i,0)+65536*u32_and(ints_get(s,i+1,0),255)-8388608;
 /// Return true if rational edge position precedes scanline x.
