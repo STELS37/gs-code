@@ -679,10 +679,7 @@ effect(mmap)
 /// Implements pv kdf derive (6 args) -> int.
 fn pv_kdf_derive(ss32:int, suite:int, epoch:int, domain:int, out32:int, scr:int) -> int =
   let p = scr + 4352 in
-  let _d = (buf_set_byte(p, 0, 71) & 0) + (buf_set_byte(p, 1, 83) & 0) +
-           (buf_set_byte(p, 2, 80) & 0) + (buf_set_byte(p, 3, 86) & 0) +
-           (buf_set_byte(p, 4, 45) & 0) + (buf_set_byte(p, 5, 75) & 0) +
-           (buf_set_byte(p, 6, 68) & 0) + (buf_set_byte(p, 7, 70) & 0) +
+  let _d = (buf_set_u64(p, 0, 5063254539164996423) & 0) +
            (pv_p64le(p, 8, suite) & 0) +
            (pv_p64le(p, 16, epoch) & 0) +
            (buf_set_byte(p, 24, domain & 255) & 0) in
@@ -695,10 +692,7 @@ effect(mmap)
 /// Implements pv bind handshake (9 args) -> int.
 fn pv_bind_handshake(suite:int, epoch:int, ss32:int, ct_buf:int, ct_len:int, sig_buf:int, sig_len:int, out16:int, scr:int) -> int =
   let p = scr + 4352 in
-  let _d = (buf_set_byte(p, 0, 71) & 0) + (buf_set_byte(p, 1, 83) & 0) +
-           (buf_set_byte(p, 2, 80) & 0) + (buf_set_byte(p, 3, 86) & 0) +
-           (buf_set_byte(p, 4, 45) & 0) + (buf_set_byte(p, 5, 72) & 0) +
-           (buf_set_byte(p, 6, 83) & 0) + (buf_set_byte(p, 7, 49) & 0) +
+  let _d = (buf_set_u64(p, 0, 3554263890484286279) & 0) +
            (pv_p64le(p, 8, suite) & 0) +
            (pv_p64le(p, 16, epoch) & 0) in
   let _cs = iterate(pv_copy_step, 32, p + 24, ss32) in
@@ -904,14 +898,8 @@ fn pv_load_dsa65_sig_h(b:int) -> int =
 // ---- Real UDP (AF_INET=2, SOCK_DGRAM=2) + fork helpers ----
 /// Implements pv mk sa4 (6 args) -> int.
 fn pv_mk_sa4(sa:int, a0:int, a1:int, a2:int, a3:int, port:int) -> int =
-  let _0 = buf_set_byte(sa, 0, 2) in
-  let _1 = buf_set_byte(sa, 1, 0) in
-  let _2 = buf_set_byte(sa, 2, (port >> 8) & 255) in
-  let _3 = buf_set_byte(sa, 3, port & 255) in
-  let _4 = buf_set_byte(sa, 4, a0 & 255) in
-  let _5 = buf_set_byte(sa, 5, a1 & 255) in
-  let _6 = buf_set_byte(sa, 6, a2 & 255) in
-  let _7 = buf_set_byte(sa, 7, a3 & 255) in
+  let _0 = buf_set_u64(sa, 0, 2 | (((port >> 8) & 255) << 16) | ((port & 255) << 24) | ((a0 & 255) << 32) | ((a1 & 255) << 40) | ((a2 & 255) << 48) | ((a3 & 255) << 56)) in
+  let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _z = buf_set_u64(sa, 8, 0) in
   (_0+_1+_2+_3+_4+_5+_6+_7+_z) & 0;
 
@@ -1439,10 +1427,7 @@ fn pv_run_selftest(m:int) -> int =
   let o = pv_p8(msg, o, 61,49,32,107,101,109,61,49) in
   let o = pv_p8(msg, o, 32,100,115,97,61,49,32,117) in
   let o = pv_p8(msg, o, 100,112,61,49,32,112,113,99) in
-  let _n0 = (buf_set_byte(msg, o, 95) & 0) + (buf_set_byte(msg, o + 1, 111) & 0) +
-            (buf_set_byte(msg, o + 2, 110) & 0) + (buf_set_byte(msg, o + 3, 108) & 0) +
-            (buf_set_byte(msg, o + 4, 121) & 0) + (buf_set_byte(msg, o + 5, 61) & 0) +
-            (buf_set_byte(msg, o + 6, 49) & 0) + (buf_set_byte(msg, o + 7, 10) & 0) in
+  let _n0 = buf_set_u64(msg, o, 734435805957615455) & 0 in
   let _w = sys_write(1, msg, o + 8) in
   let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_k0+_k1+_ks0+_ks1+_dp+_ds+_dh0+_dfs+_dh1+_n0+_w) & 0 in
   (passed == 25 ? 0 : 1) + _ign;
