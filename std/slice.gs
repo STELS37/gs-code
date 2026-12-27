@@ -1855,7 +1855,7 @@ effect(net_tcp, write, mmap) fn bslice_write_all_step(acc:int, i:int, wctx:int) 
     let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
-    (nw <= 0 || nw > total - acc) ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : 0)) :
+    (nw <= 0 || nw > total - acc) ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
     (acc + nw)
   );
 
