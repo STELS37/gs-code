@@ -12,9 +12,6 @@ import "std/slice.gs"
 //   b +  75776 ..1048575 : target file read chunk buffer (972800 B, streamed in 65536 B chunks)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-fn w22_gs_verify_selfhost_src_parity_de180f_is_hex_lower(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
-
 effect(mmap)
 fn w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b:int, sz:int, dst_off:int) -> int =
   let hlen = sz < 4096 ? sz : 4096 in
@@ -251,11 +248,6 @@ fn sp_run_root(root_p:int, b:int) -> int =
   let _cb = db >= 0 ? sys_close(db) : 0 in
   sp_emit(b + ((_z0 + _z1 + _z2 + _z3 + _c0 + _0 + _1 + _2 + _3 + _4 + _5 + _ca + _cb) >= 0 ? 0 : 0));
 
-effect(openat, read, write, close, mmap, exit_group)
-fn sp_bad_args(x:int) -> int =
-  let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
-  sys_exit(w >= 0 ? 2 : 2);
-
 effect(mmap)
 fn sp_is_flag(p:int, c2:int) -> int =
   ((c2 == 99 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0)) || (c2 == 115 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0)) || (c2 == 114 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0))) ? 1 : 0;
@@ -270,4 +262,4 @@ fn main(x:int) -> int =
   ac == 3 && sp_is_flag(cli_argv_ptr(1), 99) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && sp_is_flag(cli_argv_ptr(1), 115) == 1 ? w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && sp_is_flag(cli_argv_ptr(1), 114) == 1 ? sp_run_root(cli_argv_ptr(2), b) :
-  sp_bad_args(ac);
+  bslice_exit_bad_args_json(ac);

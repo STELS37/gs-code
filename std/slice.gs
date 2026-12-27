@@ -894,3 +894,17 @@ fn bslice_elf64_zero_dep_do_check(path:int, b:int) -> int =
     ? sys_write(1, "{\"ok\":true,\"zeroDep\":true}\n", 27)
     : sys_write(1, "{\"ok\":false,\"zeroDep\":false}\n", 29) in
   sys_exit((zok == 1 && w > 0) ? 0 : (w >= 0 ? 1 : 1));
+
+/// [slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
+fn bslice_eq_flag_check_elf(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0) ? 1 : 0;
+
+/// [slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
+fn bslice_is_hex_lower(c:int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+
+effect(write, exit_group)
+/// [slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
+fn bslice_exit_bad_args_json(x:int) -> int =
+  let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
+  sys_exit(w >= 0 ? 2 : 2);

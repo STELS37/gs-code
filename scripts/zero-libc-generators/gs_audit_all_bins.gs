@@ -252,14 +252,8 @@ fn w22_gs_audit_all_bins_135d20_do_check_elf_cli(b:int, path:int) -> int =
   let w8 = sys_write(1, "}\n", 2) in
   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) > 0 ? 0 : 1);
 
-fn w22_gs_audit_all_bins_135d20_is_flag_r(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0) ? 1 : 0;
-
 fn w22_gs_audit_all_bins_135d20_is_flag_d(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0) ? 1 : 0;
-
-fn w22_gs_audit_all_bins_135d20_is_flag_c(p:int) -> int =
-  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w22_gs_audit_all_bins_135d20_run_dot(b:int) -> int =
@@ -272,7 +266,7 @@ fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
   ac == 1 ? w22_gs_audit_all_bins_135d20_run_dot(b) :
-  ac == 3 && w22_gs_audit_all_bins_135d20_is_flag_r(cli_argv_ptr(1)) == 1 ? w22_gs_audit_all_bins_135d20_run_root(b, cli_argv_ptr(2)) :
+  ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? w22_gs_audit_all_bins_135d20_run_root(b, cli_argv_ptr(2)) :
   ac == 3 && w22_gs_audit_all_bins_135d20_is_flag_d(cli_argv_ptr(1)) == 1 ? run_single_dir(b, cli_argv_ptr(2)) :
-  ac == 3 && w22_gs_audit_all_bins_135d20_is_flag_c(cli_argv_ptr(1)) == 1 ? w22_gs_audit_all_bins_135d20_do_check_elf_cli(b, cli_argv_ptr(2)) :
+  ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? w22_gs_audit_all_bins_135d20_do_check_elf_cli(b, cli_argv_ptr(2)) :
   sys_exit(2);
