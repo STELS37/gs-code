@@ -6494,6 +6494,77 @@ effect(openat, read, close, write, mmap) fn dea_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(oa) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+/// --restic-cipher-mirror-audit: read-only pure-GS zero-libc preflight for
+/// globalsystem-mail-de3-restic-cipher-mirror.service (de3-restic-cipher-mirror.sh).
+/// Flags: --restic-cipher-mirror-audit [--dry-run] [--selftest] [--script <path>]
+/// Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+/// Returns 1 when p equals the \0-terminated --restic-cipher-mirror-audit flag.
+fn rcm_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 101 && ub(p, 4) == 115 && ub(p, 5) == 116 && ub(p, 6) == 105 && ub(p, 7) == 99 && ub(p, 8) == 45 && ub(p, 9) == 99 && ub(p, 10) == 105 && ub(p, 11) == 112 && ub(p, 12) == 104 && ub(p, 13) == 101 && ub(p, 14) == 114 && ub(p, 15) == 45 && ub(p, 16) == 109 && ub(p, 17) == 105 && ub(p, 18) == 114 && ub(p, 19) == 114 && ub(p, 20) == 111 && ub(p, 21) == 114 && ub(p, 22) == 45 && ub(p, 23) == 97 && ub(p, 24) == 117 && ub(p, 25) == 100 && ub(p, 26) == 105 && ub(p, 27) == 116 && ub(p, 28) == 0) ? 1 : 0;
+
+/// Writes the default de3-restic-cipher-mirror.sh path into dst using u64 packing.
+effect(mmap) fn rcm_put_default_script(dst:int) -> int =
+  let _u0 = buf_set_u64(dst, 0, 8028905689209401135) in
+  let _u1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let _u2 = buf_set_u64(dst, 16, 8083236106061819245) in
+  let _u3 = buf_set_u64(dst, 24, 3417513515029913964) in
+  let _u4 = buf_set_u64(dst, 32, 7218551557614233955) in
+  let _u5 = buf_set_u64(dst, 40, 7310030993676514149) in
+  let _u6 = buf_set_u64(dst, 48, 8227288604841309294) in
+  let _u7 = buf_set_u64(dst, 56, 7593963301671039845) in
+  let _u8 = buf_set_u64(dst, 64, 8244240634838607984) in
+  let _u9 = buf_set_u64(dst, 72, 114843909779314) in
+  78 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9) & 0);
+
+/// Runs 4/4 in-memory CLI matching selftests for --restic-cipher-mirror-audit.
+effect(write, mmap) fn rcm_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_u64(b1, 0, 7163384721281527085) + buf_set_u64(b1, 8, 3274791378288730925) + buf_set_u64(b1, 16, 7002378818618026349) + buf_set_u64(b1, 24, 1953064053) in
+  let t1 = rcm_is_mode_arg(b1) in
+  let _1 = buf_set_u64(b1, 0, 8390322045806914861) + buf_set_u64(b1, 8, 0) in
+  let t2 = lwa_is_script_arg(b1) in
+  let _2 = buf_set_u64(b1, 0, 8462876649416043821) + buf_set_u64(b1, 8, 110) in
+  let t3 = sogc_is_dry_run(b1) in
+  let _3 = buf_set_u64(b1, 0, 431130553645) in
+  let t4 = rcm_is_mode_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "RESTIC_CIPHER_AUDIT_SELFTEST=PASS 4/4\n", 38) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "RESTIC_CIPHER_AUDIT_SELFTEST=FAIL\n", 34) in
+    1 + (_s + (w & 0))
+  );
+
+/// Executes read-only O_NOFOLLOW preflight check for de3-restic-cipher-mirror.sh.
+effect(openat, read, close, write, mmap) fn rcm_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = rcm_put_default_script(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(lwa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (rcm_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = sbytes > 0 ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 82, 69, 83, 84) in
+  let o1 = w24_rob_ob_put4(o0, 73, 67, 95, 67) in
+  let o2 = w24_rob_ob_put4(o1, 73, 80, 72, 69) in
+  let o3 = w24_rob_ob_put4(o2, 82, 95, 65, 85) in
+  let o4 = w24_rob_ob_put4(o3, 68, 73, 84, 32) in
+  let o5 = w24_rob_ob_put4(o4, 115, 99, 114, 105) in
+  let o6 = w24_rob_ob_put4(o5, 112, 116, 95, 111) in
+  let o7 = w24_rob_ob_put(w24_rob_ob_put(o6, 107), 61) in
+  let o8 = w24_rob_ob_put(o7, 48 + sok) in
+  let o9 = w24_rob_ob_put4(o8, 32, 98, 121, 116) in
+  let oa = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o9, 101), 115), 61) in
+  let ob = w24_rob_ob_put(w24_rob_ob_put_int(oa, sbytes), 10) in
+  let fl = w24_rob_ob_flush(ob) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -6582,6 +6653,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   dea_is_mode_arg(a1) == 1 ? (
     let rc = dea_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  rcm_is_mode_arg(a1) == 1 ? (
+    let rc = rcm_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
