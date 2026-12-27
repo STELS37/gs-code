@@ -383,9 +383,9 @@ effect(write, mmap)
 /// Emits manifest.
 fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let insns = bpf_insn_count(mask, arch) in
-  let _0 = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 95) + buf_set_byte(b, 3, 83) + buf_set_byte(b, 4, 69) + buf_set_byte(b, 5, 67) + buf_set_byte(b, 6, 67) + buf_set_byte(b, 7, 79) +
-           buf_set_byte(b, 8, 77) + buf_set_byte(b, 9, 80) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 77) + buf_set_byte(b, 12, 65) + buf_set_byte(b, 13, 78) + buf_set_byte(b, 14, 73) + buf_set_byte(b, 15, 70) +
-           buf_set_byte(b, 16, 69) + buf_set_byte(b, 17, 83) + buf_set_byte(b, 18, 84) + buf_set_byte(b, 19, 32) + buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 117) + buf_set_byte(b, 22, 112) + buf_set_byte(b, 23, 61) in
+  let _0 = buf_set_u64(b, 0, 5711482717466481479) +
+           buf_set_u64(b, 8, 5064665298332766285) +
+           buf_set_u64(b, 16, 4427167571029283653) in
   let o1 = mf_put_dec(b, 24, 4095) in
   let _1 = buf_set_byte(b, o1, 32) + buf_set_byte(b, o1 + 1, 109) + buf_set_byte(b, o1 + 2, 61) in
   let o2 = mf_put_dec(b, o1 + 3, mask) in
