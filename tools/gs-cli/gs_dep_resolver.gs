@@ -549,78 +549,82 @@ effect(mmap) fn dr_copy_cpath_step(acc:int, i:int, cfg:int) -> int =
   let u = buf_set_byte(buf_u64(cfg, 0), i, buf_byte(buf_u64(cfg, 8), i)) in
   acc + (u & 0);
 
-/// Execute one iteration step to scan a 2nd-level imported file for fn/let defs and mark it already imported.
-effect(mmap) fn dr_scan_imp2_step(acc:int, i:int, cfg:int) -> int =
-  let mc = buf_u64(cfg, 0) in
-  let lst = buf_u64(cfg, 8) in
-  let sbuf = buf_u64(cfg, 16) in
-  let mtab = buf_u64(cfg, 24) in
-  let mstr = buf_u64(cfg, 32) in
-  let dtab = buf_u64(cfg, 40) in
-  let pbuf = buf_u64(cfg, 48) in
-  let rcfg = cfg + 64 in
-  let sub = cfg + 128 in
-  let le = lst + i * 16 in
-  let ps = buf_u64(le, 0) in
-  let pl = buf_u64(le, 8) in
-  let ccfg = cfg + 640 in
-  let uc = buf_set_u64(ccfg, 0, pbuf) + buf_set_u64(ccfg, 8, sbuf + ps) in
-  let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(pbuf, pl, 0) in
-  let mcfg = cfg + 672 in
-  let um0 = buf_set_u64(mcfg, 0, mtab) + buf_set_u64(mcfg, 8, mstr) +
-            buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
-  let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
-  let rn = dr_read_all(pbuf, 1048576, rcfg) in
-  let us = rn > 0 ? (
-    let ibuf = buf_u64(rcfg, 8) in
-    let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
-             buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
-             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, 0) + buf_set_u64(sub, 64, 0) in
-    u0 + iterate(dr_scan_defs_step, rn + 1, 0, sub)
-  ) : 0 in
-  acc + ((uc + cp + um0 + mk + us) & 0);
+/// Execute one iteration step to check whether path is already queued/visited in q_paths.
+effect(mmap) fn dr_q_has_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let q_paths = buf_u64(cfg, 0) in
+    let q_lens = buf_u64(cfg, 8) in
+    let pbuf = buf_u64(cfg, 16) in
+    let plen = buf_u64(cfg, 24) in
+    let ql = buf_u64(q_lens, i * 8) in
+    ql == plen && dr_eq_bytes(q_paths + i * 256, pbuf, plen, cfg + 32) == 1 ? 1 : 0
+  );
 
-/// Execute one iteration step to scan each imported file for local fn defs and mark it already imported.
-effect(mmap) fn dr_scan_imp_step(acc:int, i:int, cfg:int) -> int =
-  let mc = buf_u64(cfg, 0) in
-  let lst = buf_u64(cfg, 8) in
-  let sbuf = buf_u64(cfg, 16) in
-  let mtab = buf_u64(cfg, 24) in
-  let mstr = buf_u64(cfg, 32) in
-  let dtab = buf_u64(cfg, 40) in
-  let pbuf = buf_u64(cfg, 48) in
-  let rcfg = cfg + 64 in
-  let sub = cfg + 128 in
+/// Enqueue a unique import path (up to 64 visited files) into the BFS worklist.
+effect(mmap) fn dr_q_push(qcfg:int, srcbuf:int, ps:int, pl:int) -> int =
+  let tail = buf_u64(qcfg, 72) in
+  pl <= 0 || pl >= 255 || tail >= 64 ? 0 : (
+    let q_paths = buf_u64(qcfg, 8) in
+    let q_lens = buf_u64(qcfg, 16) in
+    let dst = q_paths + tail * 256 in
+    let ccfg = qcfg + 640 in
+    let uc = buf_set_u64(ccfg, 0, dst) + buf_set_u64(ccfg, 8, srcbuf + ps) in
+    let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(dst, pl, 0) in
+    let hcfg = qcfg + 672 in
+    let uh = buf_set_u64(hcfg, 0, q_paths) + buf_set_u64(hcfg, 8, q_lens) +
+             buf_set_u64(hcfg, 16, dst) + buf_set_u64(hcfg, 24, pl) in
+    let seen = tail > 0 ? iterate(dr_q_has_step, tail, 0, hcfg) : 0 in
+    let add = seen == 0 ? (buf_set_u64(q_lens, tail * 8, pl) + buf_set_u64(qcfg, 72, tail + 1)) : 0 in
+    ((uc + cp + uh + add) & 0)
+  );
+
+/// Execute one iteration step to enqueue all direct imports found in q_tmp into the BFS worklist.
+effect(mmap) fn dr_q_push_all_step(acc:int, i:int, pcfg:int) -> int =
+  let qcfg = buf_u64(pcfg, 0) in
+  let lst = buf_u64(pcfg, 8) in
+  let srcbuf = buf_u64(pcfg, 16) in
   let le = lst + i * 16 in
-  let ps = buf_u64(le, 0) in
-  let pl = buf_u64(le, 8) in
-  let ccfg = cfg + 640 in
-  let uc = buf_set_u64(ccfg, 0, pbuf) + buf_set_u64(ccfg, 8, sbuf + ps) in
-  let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(pbuf, pl, 0) in
-  let mcfg = cfg + 672 in
-  let um0 = buf_set_u64(mcfg, 0, mtab) + buf_set_u64(mcfg, 8, mstr) +
-            buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
-  let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
-  let rn = dr_read_all(pbuf, 1048576, rcfg) in
-  let ilst2 = buf_u64(cfg, 56) in
-  let us = rn > 0 ? (
-    let ibuf = buf_u64(rcfg, 8) in
-    let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
-             buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
-             buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, ilst2) + buf_set_u64(sub, 64, 0) in
-    let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
-    let ic2 = ilst2 != 0 ? buf_u64(sub, 64) : 0 in
-    let u2 = ic2 > 0 ? (
-      let subcfg = cfg + 3072 in
-      let usc = buf_set_u64(subcfg, 0, mc) + buf_set_u64(subcfg, 8, ilst2) +
-                buf_set_u64(subcfg, 16, ibuf) + buf_set_u64(subcfg, 24, mtab) +
-                buf_set_u64(subcfg, 32, mstr) + buf_set_u64(subcfg, 40, dtab) +
-                buf_set_u64(subcfg, 48, pbuf + 256) + buf_set_u64(subcfg, 56, 0) in
-      usc + iterate(dr_scan_imp2_step, ic2, 0, subcfg)
+  let u = dr_q_push(qcfg, srcbuf, buf_u64(le, 0), buf_u64(le, 8)) in
+  acc + (u & 0);
+
+/// Execute one bounded BFS worklist step scanning imported files for fn/let defs and marking them already imported.
+effect(mmap) fn dr_bfs_step(acc:int, _i:int, qcfg:int) -> int =
+  let head = buf_u64(qcfg, 64) in
+  let tail = buf_u64(qcfg, 72) in
+  head >= tail ? acc : (
+    let uh = buf_set_u64(qcfg, 64, head + 1) in
+    let mc = buf_u64(qcfg, 0) in
+    let q_paths = buf_u64(qcfg, 8) in
+    let q_lens = buf_u64(qcfg, 16) in
+    let mtab = buf_u64(qcfg, 24) in
+    let mstr = buf_u64(qcfg, 32) in
+    let dtab = buf_u64(qcfg, 40) in
+    let q_tmp = buf_u64(qcfg, 48) in
+    let pbuf = q_paths + head * 256 in
+    let pl = buf_u64(q_lens, head * 8) in
+    let mcfg = qcfg + 672 in
+    let um0 = buf_set_u64(mcfg, 0, mtab) + buf_set_u64(mcfg, 8, mstr) +
+              buf_set_u64(mcfg, 16, pbuf) + buf_set_u64(mcfg, 24, pl) in
+    let mk = mc > 0 ? iterate(dr_mark_imp_mod_step, mc, 0, mcfg) : 0 in
+    let rcfg = qcfg + 80 in
+    let rn = dr_read_all(pbuf, 1048576, rcfg) in
+    let us = rn > 0 ? (
+      let ibuf = buf_u64(rcfg, 8) in
+      let sub = qcfg + 128 in
+      let u0 = buf_set_u64(sub, 0, ibuf) + buf_set_u64(sub, 8, rn) +
+               buf_set_u64(sub, 16, 0) + buf_set_u64(sub, 32, dtab) +
+               buf_set_u64(sub, 48, 0) + buf_set_u64(sub, 56, q_tmp) + buf_set_u64(sub, 64, 0) in
+      let u1 = iterate(dr_scan_defs_step, rn + 1, 0, sub) in
+      let ic = buf_u64(sub, 64) in
+      let pcfg = qcfg + 768 in
+      let up = ic > 0 ? (
+        buf_set_u64(pcfg, 0, qcfg) + buf_set_u64(pcfg, 8, q_tmp) + buf_set_u64(pcfg, 16, ibuf) +
+        iterate(dr_q_push_all_step, ic, 0, pcfg)
+      ) : 0 in
+      u0 + u1 + up
     ) : 0 in
-    u0 + u1 + u2
-  ) : 0 in
-  acc + ((uc + cp + um0 + mk + us) & 0);
+    acc + ((uh + um0 + mk + us) & 0)
+  );
 
 /// Execute one iteration step for scan src.
 effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
@@ -1202,22 +1206,28 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let atl_cfg = mem + 16384 in
       let an = mc_hit > 0 ? tsz : (st_ok == 1 ? dr_read_all(idx_path, 8388608, atl_cfg) : 0) in
       let dtab = mem + 1048576 in
-      let ilst = mem + 1572864 in
-      let dcfg = mem + 1573888 in
-      let icfg2 = mem + 1574912 in
-      let ipbuf = mem + 1575936 in
+      let q_paths = mem + 1572864 in
+      let q_lens = mem + 1589248 in
+      let q_tmp = mem + 1589760 in
+      let dcfg = mem + 1590784 in
+      let qcfg = mem + 1591808 in
+      let pcfg0 = mem + 1593856 in
       let mc = mc_hit > 0 ? (
         let zd = iterate(dr_zero_u64_step, 65536, 0, dtab) in
         let ud = buf_set_u64(dcfg, 0, buf) + buf_set_u64(dcfg, 8, n) +
                  buf_set_u64(dcfg, 16, 0) + buf_set_u64(dcfg, 32, dtab) +
-                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, ilst) + buf_set_u64(dcfg, 64, 0) in
+                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, q_tmp) + buf_set_u64(dcfg, 64, 0) in
         let udx = iterate(dr_scan_defs_step, n + 1, 0, dcfg) in
         let icnt = buf_u64(dcfg, 64) in
-        let uic = buf_set_u64(icfg2, 0, mc_hit) + buf_set_u64(icfg2, 8, ilst) +
-                  buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
-                  buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
-                  buf_set_u64(icfg2, 48, ipbuf) + buf_set_u64(icfg2, 56, mem + 1576960) in
-        let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
+        let uic = buf_set_u64(qcfg, 0, mc_hit) + buf_set_u64(qcfg, 8, q_paths) +
+                  buf_set_u64(qcfg, 16, q_lens) + buf_set_u64(qcfg, 24, mtab) +
+                  buf_set_u64(qcfg, 32, mstr) + buf_set_u64(qcfg, 40, dtab) +
+                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) in
+        let uen = icnt > 0 ? (
+          buf_set_u64(pcfg0, 0, qcfg) + buf_set_u64(pcfg0, 8, q_tmp) + buf_set_u64(pcfg0, 16, buf) +
+          iterate(dr_q_push_all_step, icnt, 0, pcfg0)
+        ) : 0 in
+        let uix = uen + iterate(dr_bfs_step, 64, 0, qcfg) in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
                  buf_set_u64(scfg, 32, htab) + buf_set_u64(scfg, 40, mtab) +
@@ -1241,14 +1251,18 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let zd = iterate(dr_zero_u64_step, 65536, 0, dtab) in
         let ud = buf_set_u64(dcfg, 0, buf) + buf_set_u64(dcfg, 8, n) +
                  buf_set_u64(dcfg, 16, 0) + buf_set_u64(dcfg, 32, dtab) +
-                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, ilst) + buf_set_u64(dcfg, 64, 0) in
+                 buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, q_tmp) + buf_set_u64(dcfg, 64, 0) in
         let udx = iterate(dr_scan_defs_step, n + 1, 0, dcfg) in
         let icnt = buf_u64(dcfg, 64) in
-        let uic = buf_set_u64(icfg2, 0, m) + buf_set_u64(icfg2, 8, ilst) +
-                  buf_set_u64(icfg2, 16, buf) + buf_set_u64(icfg2, 24, mtab) +
-                  buf_set_u64(icfg2, 32, mstr) + buf_set_u64(icfg2, 40, dtab) +
-                  buf_set_u64(icfg2, 48, ipbuf) + buf_set_u64(icfg2, 56, mem + 1576960) in
-        let uix = icnt > 0 ? iterate(dr_scan_imp_step, icnt, 0, icfg2) : 0 in
+        let uic = buf_set_u64(qcfg, 0, m) + buf_set_u64(qcfg, 8, q_paths) +
+                  buf_set_u64(qcfg, 16, q_lens) + buf_set_u64(qcfg, 24, mtab) +
+                  buf_set_u64(qcfg, 32, mstr) + buf_set_u64(qcfg, 40, dtab) +
+                  buf_set_u64(qcfg, 48, q_tmp) + buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) in
+        let uen = icnt > 0 ? (
+          buf_set_u64(pcfg0, 0, qcfg) + buf_set_u64(pcfg0, 8, q_tmp) + buf_set_u64(pcfg0, 16, buf) +
+          iterate(dr_q_push_all_step, icnt, 0, pcfg0)
+        ) : 0 in
+        let uix = uen + iterate(dr_bfs_step, 64, 0, qcfg) in
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
                  buf_set_u64(scfg, 32, htab) + buf_set_u64(scfg, 40, mtab) +
