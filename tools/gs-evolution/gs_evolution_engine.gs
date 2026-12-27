@@ -186,7 +186,7 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let fd = buf_u64(b, 0) in
   let src = buf_u64(b, 16) in
   let w = sys_write(fd, b + src + off, total - off) in
-  w <= 0 ? (1048576 + off) : (off + w);
+  (w <= 0 || w > total - off) ? (1048576 + off) : (off + w);
 
 /// Writes `n` bytes from `b[src..]` to the target file path with fsync durability.
 effect(fs_rw, write, fsync, close, mem, read) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =

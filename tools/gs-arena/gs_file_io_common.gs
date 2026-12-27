@@ -35,7 +35,7 @@ fn cpy(dst:int, src:int, n:int) -> int =
 effect(write) fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in
-  r <= 0 ? n : off + r;
+  (r <= 0 || r > n - off) ? n : off + r;
 
 /// W24 fio write all (fd, buf, n) -> int.
 fn w24_fio_wr_all(fd:int, buf:int, n:int) -> int =

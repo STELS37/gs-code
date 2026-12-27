@@ -854,7 +854,7 @@ fn gar_cat_n(dst:int, pos:int, src:int, n:int) -> int =
 effect(read, write) fn gar_wr_all_step(got:int, i:int, fd:int, buf:int, n:int) -> int =
   got >= n ? got :
   let w = sys_write(fd, buf + got, n - got) in
-  w <= 0 ? n : (got + w);
+  (w <= 0 || w > n - got) ? n : (got + w);
 /// GS arena helper: wr all.
 fn gar_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(gar_wr_all_step, 64, 0, fd, buf, n);

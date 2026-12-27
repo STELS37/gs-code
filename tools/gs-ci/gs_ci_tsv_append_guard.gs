@@ -187,7 +187,7 @@ effect(write, mmap) fn ta_write_loop(off:int, _i:int, st:int) -> int =
     let rem = tot - off in
     let chunk = rem > 65536 ? 65536 : rem in
     let w = sys_write(buf_u64(st, 96), buf_u64(st, 0) + off, chunk) in
-    w == (0 - 4) ? off : (w <= 0 ? (0 - 1) : (off + w))
+    w == (0 - 4) ? off : ((w <= 0 || w > chunk) ? (0 - 1) : (off + w))
   );
 
 /// Formats one decimal digit backward into scratch buffer s.
