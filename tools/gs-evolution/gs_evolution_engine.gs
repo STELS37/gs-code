@@ -37,9 +37,9 @@ import "std/arena.gs"
 
 /// Iteration step copying one byte from a raw C-string pointer into buffer `b`.
 effect(mmap) fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
-  let dst = bslice_get_u64_le(b, 0) in
-  let n = bslice_get_u64_le(b, 8) in
-  let src = bslice_get_u64_le(b, 16) in
+  let dst = buf_u64(b, 0) in
+  let n = buf_u64(b, 8) in
+  let src = buf_u64(b, 16) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
 /// Copies a NUL-terminated C string from pointer `src` into `b[dst..]` up to `max_len`.
@@ -55,9 +55,9 @@ effect(mmap) fn copy_cstr_ptr(b:int, dst:int, src:int, max_len:int) -> int =
 
 /// Iteration step copying one byte between offsets inside buffer `b`.
 fn copy_buf_step(acc:int, k:int, b:int) -> int =
-  let dst = bslice_get_u64_le(b, 0) in
-  let src = bslice_get_u64_le(b, 8) in
-  let n = bslice_get_u64_le(b, 16) in
+  let dst = buf_u64(b, 0) in
+  let src = buf_u64(b, 8) in
+  let n = buf_u64(b, 16) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, src + k)) : 0;
 
 /// Copies `n` bytes from `b[src..]` to `b[dst..]`.
@@ -72,8 +72,8 @@ fn copy_buf(b:int, dst:int, src:int, n:int) -> int =
 /// Iteration step comparing corresponding bytes of two slices inside `b`.
 fn eq_buf_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
-  let a = bslice_get_u64_le(b, 0) in
-  let c = bslice_get_u64_le(b, 8) in
+  let a = buf_u64(b, 0) in
+  let c = buf_u64(b, 8) in
   buf_byte(b, a + k) == buf_byte(b, c + k) ? 1 : 0;
 
 /// Returns 1 if `n` bytes at `b[a..]` and `b[c..]` are equal.
@@ -87,7 +87,7 @@ fn eq_buf(b:int, a:int, c:int, n:int) -> int =
 
 /// Iteration step mixing one byte into a 64-bit FNV-1a hash state.
 fn fnv1a_step(acc:int, k:int, b:int) -> int =
-  let base = bslice_get_u64_le(b, 0) in
+  let base = buf_u64(b, 0) in
   let byte = buf_byte(b, base + k) in
   (acc ^ byte) * 1099511628211;
 
@@ -103,8 +103,8 @@ fn hex_nibble(v:int) -> int =
 
 /// Iteration step emitting one nibble of a 64-bit hex digest.
 fn fmt_hex64_step(acc:int, k:int, b:int) -> int =
-  let dst = bslice_get_u64_le(b, 0) in
-  let v = bslice_get_u64_le(b, 8) in
+  let dst = buf_u64(b, 0) in
+  let v = buf_u64(b, 8) in
   let shift = (15 - k) * 4 in
   buf_set_byte(b, dst + k, hex_nibble(v >> shift));
 
@@ -122,7 +122,7 @@ fn fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let len = acc % 65536 in
   done == 1 ? acc :
-  let v = bslice_get_u64_le(b, 24) in
+  let v = buf_u64(b, 24) in
   let d0 = buf_set_byte(b, 2640 + len, 48 + (v % 10)) in
   let nv = v / 10 in
   let w0 = bslice_put_u64_le_ret(b, 24, nv) in
@@ -131,8 +131,8 @@ fn fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
 
 /// Iteration step reversing extracted decimal digits into the destination slice.
 fn fmt_u64_copy_step(acc:int, k:int, b:int) -> int =
-  let dst = bslice_get_u64_le(b, 0) in
-  let n = bslice_get_u64_le(b, 8) in
+  let dst = buf_u64(b, 0) in
+  let n = buf_u64(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(b, 2640 + n - 1 - k)) : 0;
 
 /// Formats unsigned integer `v` as ASCII decimal digits at `b[dst..]`.
@@ -157,10 +157,10 @@ effect(read, mem) fn read_fd_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
   done == 1 ? acc :
-  let max_n = bslice_get_u64_le(b, 8) in
+  let max_n = buf_u64(b, 8) in
   total >= max_n ? (1048576 + total) :
-  let fd = bslice_get_u64_le(b, 0) in
-  let dst = bslice_get_u64_le(b, 16) in
+  let fd = buf_u64(b, 0) in
+  let dst = buf_u64(b, 16) in
   let r = sys_read(fd, b + dst + total, max_n - total) in
   r <= 0 ? (1048576 + total) : (total + r);
 
@@ -184,10 +184,10 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let off = acc % 1048576 in
   done == 1 ? acc :
-  let total = bslice_get_u64_le(b, 8) in
+  let total = buf_u64(b, 8) in
   off >= total ? (1048576 + off) :
-  let fd = bslice_get_u64_le(b, 0) in
-  let src = bslice_get_u64_le(b, 16) in
+  let fd = buf_u64(b, 0) in
+  let src = buf_u64(b, 16) in
   let w = sys_write(fd, b + src + off, total - off) in
   w <= 0 ? (1048576 + off) : (off + w);
 
@@ -320,10 +320,10 @@ effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int 
     let t1 = sys_clock_gettime(1, b + 80) in
     let st = bslice_get_u32_le(b, 208) in
     let rc = ((st >> 8) & 255) + ((st & 127) != 0 ? 128 : 0) in
-    let s0 = bslice_get_u64_le(b, 64) in
-    let ns0 = bslice_get_u64_le(b, 72) in
-    let s1 = bslice_get_u64_le(b, 80) in
-    let ns1 = bslice_get_u64_le(b, 88) in
+    let s0 = buf_u64(b, 64) in
+    let ns0 = buf_u64(b, 72) in
+    let s1 = buf_u64(b, 80) in
+    let ns1 = buf_u64(b, 88) in
     let dt = (s1 - s0) * 1000000000 + (ns1 - ns0) in
     let wn = bslice_put_u64_le_ret(b, 256, n) in
     (rc == 0 && n >= 8) ? (dt < 1 ? 1 : dt) : (-1) + (cw + cr + wt + t0 + t1 + wn) * 0
@@ -332,8 +332,8 @@ effect(proc, read, close, time, mem) fn run_bin_once(b:int, bin_off:int) -> int 
 // Sort 5 u64s at b+216..248 and return median (index 2)
 /// Swaps two timing slots `i` and `j` inside `b` if out of order.
 effect(mem) fn swap_if(b:int, i:int, j:int) -> int =
-  let a = bslice_get_u64_le(b, 216 + i * 8) in
-  let c = bslice_get_u64_le(b, 216 + j * 8) in
+  let a = buf_u64(b, 216 + i * 8) in
+  let c = buf_u64(b, 216 + j * 8) in
   a > c ? (bslice_put_u64_le_ret(b, 216 + i * 8, c) + bslice_put_u64_le_ret(b, 216 + j * 8, a)) : 0;
 
 /// Sorts 5 benchmark timing samples in place and returns the median value.
@@ -342,7 +342,7 @@ effect(mem) fn median5(b:int) -> int =
   let s1 = swap_if(b,0,1) + swap_if(b,1,2) + swap_if(b,2,3) in
   let s2 = swap_if(b,0,1) + swap_if(b,1,2) in
   let s3 = swap_if(b,0,1) in
-  bslice_get_u64_le(b, 216 + 16) + (s0 + s1 + s2 + s3) * 0;
+  buf_u64(b, 216 + 16) + (s0 + s1 + s2 + s3) * 0;
 
 // Compile src_off -> tmp_elf, chmod 0755, measure code_bytes, run 5x, store out_hex at out_hex_off,
 // return 0 on success (writes code_bytes at b+264, median_ns at b+272), or 25/26 on error.
@@ -356,20 +356,20 @@ effect(proc, fs_ro, fs_rw, read, close, time, mem) fn compile_and_bench(b:int, s
   let ch = sys_chmod(b + 1536, 493) in
   let r0 = run_bin_once(b, 1536) in
   r0 < 0 ? (let u = sys_unlink(b + 1536) in 26 + (ch + u) * 0) :
-  let v0 = bslice_get_u64_le(b, 200704) in
+  let v0 = buf_u64(b, 200704) in
   let cp = fmt_hex64(b, out_hex_off, v0) in
   let w0 = bslice_put_u64_le_ret(b, 216, r0) in
   let r1 = run_bin_once(b, 1536) in
-  let ok1 = (r1 >= 0 && bslice_get_u64_le(b, 200704) == v0) ? 1 : 0 in
+  let ok1 = (r1 >= 0 && buf_u64(b, 200704) == v0) ? 1 : 0 in
   let w1 = bslice_put_u64_le_ret(b, 224, r1) in
   let r2 = run_bin_once(b, 1536) in
-  let ok2 = (r2 >= 0 && bslice_get_u64_le(b, 200704) == v0) ? 1 : 0 in
+  let ok2 = (r2 >= 0 && buf_u64(b, 200704) == v0) ? 1 : 0 in
   let w2 = bslice_put_u64_le_ret(b, 232, r2) in
   let r3 = run_bin_once(b, 1536) in
-  let ok3 = (r3 >= 0 && bslice_get_u64_le(b, 200704) == v0) ? 1 : 0 in
+  let ok3 = (r3 >= 0 && buf_u64(b, 200704) == v0) ? 1 : 0 in
   let w3 = bslice_put_u64_le_ret(b, 240, r3) in
   let r4 = run_bin_once(b, 1536) in
-  let ok4 = (r4 >= 0 && bslice_get_u64_le(b, 200704) == v0) ? 1 : 0 in
+  let ok4 = (r4 >= 0 && buf_u64(b, 200704) == v0) ? 1 : 0 in
   let w4 = bslice_put_u64_le_ret(b, 248, r4) in
   let u = sys_unlink(b + 1536) in
   (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1) ? (
@@ -385,8 +385,8 @@ effect(proc, fs_ro, fs_rw, read, close, time, mem) fn compile_and_bench(b:int, s
 /// Iteration step scanning `b` for target byte `ch`.
 effect(mem) fn find_char_step(acc:int, k:int, b:int) -> int =
   acc >= 0 ? acc :
-  let base = bslice_get_u64_le(b, 0) in
-  let ch = bslice_get_u64_le(b, 8) in
+  let base = buf_u64(b, 0) in
+  let ch = buf_u64(b, 8) in
   buf_byte(b, base + k) == ch ? k : -1;
 
 /// Returns the offset of the first `ch` in `b[base..limit]`, or -1.
@@ -400,13 +400,13 @@ effect(mem) fn find_char(b:int, base:int, limit:int, ch:int) -> int =
 // Stores field start at b+280 and field len at b+288; returns field len (or -1).
 /// Iteration step advancing across tab-separated column delimiters.
 fn tsv_col_step(acc:int, k:int, b:int) -> int =
-  let cur_off = bslice_get_u64_le(b, 280) in
-  let le = bslice_get_u64_le(b, 296) in
+  let cur_off = buf_u64(b, 280) in
+  let le = buf_u64(b, 296) in
   let rem = le - cur_off in
   rem <= 0 ? -1 :
   let tab = find_char(b, cur_off, rem, 9) in
   let flen = tab >= 0 ? tab : rem in
-  let target = bslice_get_u64_le(b, 304) in
+  let target = buf_u64(b, 304) in
   k == target ? (
     let wl = bslice_put_u64_le_ret(b, 288, flen) in
     flen + wl * 0
@@ -423,15 +423,15 @@ fn tsv_field(b:int, lo:int, le:int, col:int) -> int =
   let w2 = bslice_put_u64_le_ret(b, 296, le) in
   let w3 = bslice_put_u64_le_ret(b, 304, col) in
   let r = iterate(tsv_col_step, col + 1, -1, b) in
-  bslice_get_u64_le(b, 288) + (w0 + w1 + w2 + w3 + r) * 0;
+  buf_u64(b, 288) + (w0 + w1 + w2 + w3 + r) * 0;
 
 // Find ACTIVE row in REG_BUF[0..reg_len) matching symbol at sym_off (len sym_len).
 // If found, fills MATCH_BUF (204800..) and returns 1, else 0.
 /// Iteration step scanning registry TSV lines for the active symbol entry.
 fn find_active_step(acc:int, k:int, b:int) -> int =
   acc == 1 ? 1 :
-  let pos = bslice_get_u64_le(b, 320) in
-  let reg_len = bslice_get_u64_le(b, 328) in
+  let pos = buf_u64(b, 320) in
+  let reg_len = buf_u64(b, 328) in
   pos >= reg_len ? 0 :
   let nl = find_char(b, 69632 + pos, reg_len - pos, 10) in
   let line_len = nl >= 0 ? nl : (reg_len - pos) in
@@ -441,30 +441,30 @@ fn find_active_step(acc:int, k:int, b:int) -> int =
   let lo = 69632 + pos in
   let le = lo + line_len in
   let s_len = tsv_field(b, lo, le, 1) in
-  let s_off = bslice_get_u64_le(b, 280) in
-  let want_off = bslice_get_u64_le(b, 336) in
-  let want_len = bslice_get_u64_le(b, 344) in
+  let s_off = buf_u64(b, 280) in
+  let want_off = buf_u64(b, 336) in
+  let want_len = buf_u64(b, 344) in
   (s_len != want_len || eq_buf(b, s_off, want_off, want_len) == 0) ? (0 + wn * 0) :
   let st_len = tsv_field(b, lo, le, 7) in
-  let st_off = bslice_get_u64_le(b, 280) in
+  let st_off = buf_u64(b, 280) in
   (st_len != 6 || eq_buf(b, st_off, 2080, 6) == 0) ? (0 + wn * 0) :
   // Matched ACTIVE row! Extract hash(0), dom(2), abi(3), bytes(4), ns(5), out(6), status_off, line bounds
   let h_len = tsv_field(b, lo, le, 0) in
-  let h_cp = copy_buf(b, 204800, bslice_get_u64_le(b, 280), h_len < 16 ? h_len : 16) in
+  let h_cp = copy_buf(b, 204800, buf_u64(b, 280), h_len < 16 ? h_len : 16) in
   let d_len = tsv_field(b, lo, le, 2) in
-  let d_cp = copy_buf(b, 204960, bslice_get_u64_le(b, 280), d_len) in
+  let d_cp = copy_buf(b, 204960, buf_u64(b, 280), d_len) in
   let wd = bslice_put_u64_le_ret(b, 204952, d_len) in
   let a_len = tsv_field(b, lo, le, 3) in
-  let a_cp = copy_buf(b, 205088, bslice_get_u64_le(b, 280), a_len) in
+  let a_cp = copy_buf(b, 205088, buf_u64(b, 280), a_len) in
   let wa = bslice_put_u64_le_ret(b, 205080, a_len) in
   let b_len = tsv_field(b, lo, le, 4) in
-  let bv = w23_gs_evolution_engine_35a86d_parse_u64(b, bslice_get_u64_le(b, 280), b_len) in
+  let bv = w23_gs_evolution_engine_35a86d_parse_u64(b, buf_u64(b, 280), b_len) in
   let wb = bslice_put_u64_le_ret(b, 205216, bv) in
   let n_len = tsv_field(b, lo, le, 5) in
-  let nv = w23_gs_evolution_engine_35a86d_parse_u64(b, bslice_get_u64_le(b, 280), n_len) in
+  let nv = w23_gs_evolution_engine_35a86d_parse_u64(b, buf_u64(b, 280), n_len) in
   let wns = bslice_put_u64_le_ret(b, 205224, nv) in
   let o_len = tsv_field(b, lo, le, 6) in
-  let o_cp = copy_buf(b, 205232, bslice_get_u64_le(b, 280), o_len < 16 ? o_len : 16) in
+  let o_cp = copy_buf(b, 205232, buf_u64(b, 280), o_len < 16 ? o_len : 16) in
   let ws_off = bslice_put_u64_le_ret(b, 205264, st_off - 69632) in
   let wl_end = bslice_put_u64_le_ret(b, 205272, le - 69632) in
   1 + (wn + h_cp + d_cp + wd + a_cp + wa + wb + wns + o_cp + ws_off + wl_end) * 0;
@@ -493,25 +493,25 @@ fn append_u64(b:int, out_pos:int, v:int) -> int =
 
 /// Appends a formatted evolution registry TSV row to `b`.
 fn append_row(b:int, p0:int) -> int =
-  let p1 = append_bytes(b, p0, bslice_get_u64_le(b, 400), 16) in
+  let p1 = append_bytes(b, p0, buf_u64(b, 400), 16) in
   let p2 = append_ch(b, p1, 9) in
-  let p3 = append_bytes(b, p2, bslice_get_u64_le(b, 408), bslice_get_u64_le(b, 416)) in
+  let p3 = append_bytes(b, p2, buf_u64(b, 408), buf_u64(b, 416)) in
   let p4 = append_ch(b, p3, 9) in
-  let p5 = append_bytes(b, p4, bslice_get_u64_le(b, 424), bslice_get_u64_le(b, 432)) in
+  let p5 = append_bytes(b, p4, buf_u64(b, 424), buf_u64(b, 432)) in
   let p6 = append_ch(b, p5, 9) in
-  let p7 = append_bytes(b, p6, bslice_get_u64_le(b, 440), bslice_get_u64_le(b, 448)) in
+  let p7 = append_bytes(b, p6, buf_u64(b, 440), buf_u64(b, 448)) in
   let p8 = append_ch(b, p7, 9) in
-  let p9 = append_u64(b, p8, bslice_get_u64_le(b, 456)) in
+  let p9 = append_u64(b, p8, buf_u64(b, 456)) in
   let p10 = append_ch(b, p9, 9) in
-  let p11 = append_u64(b, p10, bslice_get_u64_le(b, 464)) in
+  let p11 = append_u64(b, p10, buf_u64(b, 464)) in
   let p12 = append_ch(b, p11, 9) in
-  let p13 = append_bytes(b, p12, bslice_get_u64_le(b, 472), 16) in
+  let p13 = append_bytes(b, p12, buf_u64(b, 472), 16) in
   let p14 = append_ch(b, p13, 9) in
   let p15 = append_bytes(b, p14, 2080, 6) in
   let p16 = append_ch(b, p15, 9) in
-  let p17 = append_bytes(b, p16, bslice_get_u64_le(b, 480), bslice_get_u64_le(b, 488)) in
+  let p17 = append_bytes(b, p16, buf_u64(b, 480), buf_u64(b, 488)) in
   let p18 = append_ch(b, p17, 9) in
-  let p19 = append_bytes(b, p18, bslice_get_u64_le(b, 496), bslice_get_u64_le(b, 504)) in
+  let p19 = append_bytes(b, p18, buf_u64(b, 496), buf_u64(b, 504)) in
   append_ch(b, p19, 10);
 
 // --- Commands ---
@@ -535,13 +535,13 @@ effect(fs_rw, write, close, mem) fn cmd_init(b:int, store_len:int) -> int =
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int, store_len:int) -> int =
   let comp_off = 3328 in
   let sym_off = 3584 in
-  let sym_len = bslice_get_u64_le(b, 416) in
+  let sym_len = buf_u64(b, 416) in
   let dom_off = 3712 in
-  let dom_len = bslice_get_u64_le(b, 432) in
+  let dom_len = buf_u64(b, 432) in
   let abi_off = 3840 in
-  let abi_len = bslice_get_u64_le(b, 448) in
+  let abi_len = buf_u64(b, 448) in
   let src_off = 3968 in
-  let src_len = bslice_get_u64_le(b, 504) in
+  let src_len = buf_u64(b, 504) in
   let slen = read_file_to(b, src_off, 4096, 65000) in
   slen <= 0 ? 10 :
   let h = fnv1a_hash(b, 4096, slen) in
@@ -551,8 +551,8 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_register(b:int,
   wb < 0 ? (10 + (fh + bp) * 0) :
   let cb = compile_and_bench(b, store_len, comp_off, src_off, 2600) in
   cb != 0 ? cb :
-  let code_bytes = bslice_get_u64_le(b, 264) in
-  let med_ns = bslice_get_u64_le(b, 272) in
+  let code_bytes = buf_u64(b, 264) in
+  let med_ns = buf_u64(b, 272) in
   let rp = build_reg_path(b, 512, store_len, 0) in
   let rtp = build_reg_path(b, 1024, store_len, 1) in
   let rlen = read_file_to(b, 512, 69632, 65000) in
@@ -600,10 +600,10 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
   let fh = fmt_hex64(b, 2560, h) in
   let cb = compile_and_bench(b, store_len, comp_off, cand_off, 2600) in
   cb != 0 ? (cb + fh * 0) :
-  let cand_bytes = bslice_get_u64_le(b, 264) in
-  let cand_ns = bslice_get_u64_le(b, 272) in
-  let base_bytes = bslice_get_u64_le(b, 205216) in
-  let base_ns = bslice_get_u64_le(b, 205224) in
+  let cand_bytes = buf_u64(b, 264) in
+  let cand_ns = buf_u64(b, 272) in
+  let base_bytes = buf_u64(b, 205216) in
+  let base_ns = buf_u64(b, 205224) in
   // 1. Strict bit-exact equivalence gate
   eq_buf(b, 2600, 205232, 16) == 0 ? (
     let e0 = sys_write(2, "EVO_REJECT_EQUIV_MISMATCH symbol=", 33) in
@@ -627,13 +627,13 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
   let wb = write_file_from(b, 1536, 4096, clen) in
   wb < 0 ? (10 + bp * 0) :
   // Rewrite REG_BUF -> OUT_BUF replacing old ACTIVE (6 bytes at st_rel) with SUPERSEDED (10 bytes)
-  let st_rel = bslice_get_u64_le(b, 205264) in
+  let st_rel = buf_u64(b, 205264) in
   let p0 = append_bytes(b, 0, 69632, st_rel) in
   let p1 = append_bytes(b, p0, 2096, 10) in
   let p2 = append_bytes(b, p1, 69632 + st_rel + 6, rlen - (st_rel + 6)) in
   let sr = bslice_put_u64_le_ret(b, 400, 2560) + bslice_put_u64_le_ret(b, 408, sym_off) + bslice_put_u64_le_ret(b, 416, sym_len) +
-           bslice_put_u64_le_ret(b, 424, 204960) + bslice_put_u64_le_ret(b, 432, bslice_get_u64_le(b, 204952)) +
-           bslice_put_u64_le_ret(b, 440, 205088) + bslice_put_u64_le_ret(b, 448, bslice_get_u64_le(b, 205080)) +
+           bslice_put_u64_le_ret(b, 424, 204960) + bslice_put_u64_le_ret(b, 432, buf_u64(b, 204952)) +
+           bslice_put_u64_le_ret(b, 440, 205088) + bslice_put_u64_le_ret(b, 448, buf_u64(b, 205080)) +
            bslice_put_u64_le_ret(b, 456, cand_bytes) + bslice_put_u64_le_ret(b, 464, cand_ns) + bslice_put_u64_le_ret(b, 472, 2600) +
            bslice_put_u64_le_ret(b, 480, 204800) + bslice_put_u64_le_ret(b, 488, 16) + bslice_put_u64_le_ret(b, 496, cand_off) + bslice_put_u64_le_ret(b, 504, cand_len) in
   let p3 = append_row(b, p2) + sr * 0 in
@@ -667,8 +667,8 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_propose(b:int, 
 
 /// Iteration step filtering and printing matching evolution registry rows.
 effect(write, mem) fn search_step(acc:int, k:int, b:int) -> int =
-  let pos = bslice_get_u64_le(b, 320) in
-  let reg_len = bslice_get_u64_le(b, 328) in
+  let pos = buf_u64(b, 320) in
+  let reg_len = buf_u64(b, 328) in
   pos >= reg_len ? acc :
   let nl = find_char(b, 69632 + pos, reg_len - pos, 10) in
   let line_len = nl >= 0 ? nl : (reg_len - pos) in
@@ -678,12 +678,12 @@ effect(write, mem) fn search_step(acc:int, k:int, b:int) -> int =
   let lo = 69632 + pos in
   let le = lo + line_len in
   let st_len = tsv_field(b, lo, le, 7) in
-  let st_off = bslice_get_u64_le(b, 280) in
+  let st_off = buf_u64(b, 280) in
   (st_len != 6 || eq_buf(b, st_off, 2080, 6) == 0) ? (acc + wn * 0) :
   let d_len = tsv_field(b, lo, le, 2) in
-  let d_off = bslice_get_u64_le(b, 280) in
-  let want_off = bslice_get_u64_le(b, 336) in
-  let want_len = bslice_get_u64_le(b, 344) in
+  let d_off = buf_u64(b, 280) in
+  let want_off = buf_u64(b, 336) in
+  let want_len = buf_u64(b, 344) in
   let is_all = (want_len == 3 && eq_buf(b, want_off, 2128, 3) == 1) ? 1 : 0 in
   (is_all == 0 && (d_len != want_len || eq_buf(b, d_off, want_off, want_len) == 0)) ? (acc + wn * 0) :
   let w0 = sys_write(1, "EVO_ACTIVE\t", 11) in
@@ -711,11 +711,11 @@ effect(fs_ro, read, write, close, mem) fn cmd_search(b:int, store_len:int, dom_o
 
 /// Iteration step rewriting the registry line to promote an upgraded candidate.
 effect(write, mem) fn upgrade_line_step(acc:int, k:int, b:int) -> int =
-  let pos = bslice_get_u64_le(b, 352) in
-  let slen = bslice_get_u64_le(b, 360) in
+  let pos = buf_u64(b, 352) in
+  let slen = buf_u64(b, 360) in
   pos >= slen ? acc :
-  let out_pos = bslice_get_u64_le(b, 368) in
-  let reg_len = bslice_get_u64_le(b, 376) in
+  let out_pos = buf_u64(b, 368) in
+  let reg_len = buf_u64(b, 376) in
   let nl = find_char(b, 4096 + pos, slen - pos, 10) in
   let line_len = nl >= 0 ? nl : (slen - pos) in
   let has_nl = nl >= 0 ? 1 : 0 in
@@ -779,7 +779,7 @@ effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:in
   let w2 = bslice_put_u64_le_ret(b, 368, 0) in
   let w3 = bslice_put_u64_le_ret(b, 376, rlen) in
   let upg = iterate(upgrade_line_step, 2048, 0, b) in
-  let out_len = bslice_get_u64_le(b, 368) in
+  let out_len = buf_u64(b, 368) in
   let wr_rc = upg > 0 ? (
     let n0 = copy_buf(b, 1024, proj_off, proj_len) in
     let t0 = buf_set_byte(b, 1024 + n0, 46) + buf_set_byte(b, 1024 + n0 + 1, 116) + buf_set_byte(b, 1024 + n0 + 2, 109) + buf_set_byte(b, 1024 + n0 + 3, 112) + buf_set_byte(b, 1024 + n0 + 4, 0) in
@@ -818,8 +818,8 @@ effect(mem) fn build_blob_path_from(b:int, dst:int, base_off:int, base_len:int, 
 
 /// Iteration step verifying blob existence and integrity for one registry row.
 effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:int) -> int =
-  let pos = bslice_get_u64_le(b, 393728) in
-  let rlen = bslice_get_u64_le(b, 393736) in
+  let pos = buf_u64(b, 393728) in
+  let rlen = buf_u64(b, 393736) in
   pos >= rlen ? acc :
   let nl = find_char(b, 69632 + pos, rlen - pos, 10) in
   let line_len = nl >= 0 ? nl : (rlen - pos) in
@@ -829,13 +829,13 @@ effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:i
   let lo = 69632 + pos in
   let le = lo + line_len in
   let h_len = tsv_field(b, lo, le, 0) in
-  let h_off = bslice_get_u64_le(b, 280) in
+  let h_off = buf_u64(b, 280) in
   h_len != 16 ? (
     let we = bslice_put_u64_le_ret(b, 393792, 33) in
     let e0 = sys_write(2, "EVO_VERIFY_FAIL bad_hash_len\n", 29) in
     acc + (wn + we + e0) * 0
   ) :
-  let store_len = bslice_get_u64_le(b, 393744) in
+  let store_len = buf_u64(b, 393744) in
   let bp = build_blob_path_from(b, 393472, 3072, store_len, h_off) in
   let blen = read_file_to(b, 393472, 327680, 65000) in
   blen <= 0 ? (
@@ -857,10 +857,10 @@ effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:i
     acc + (wn + bp + fh + we + e0 + e1 + e2 + e3 + e4) * 0
   ) :
   let st_len = tsv_field(b, lo, le, 7) in
-  let st_off = bslice_get_u64_le(b, 280) in
+  let st_off = buf_u64(b, 280) in
   let is_act = (st_len == 6 && eq_buf(b, st_off, 2080, 6) == 1) ? 1 : 0 in
-  let w_ok = bslice_put_u64_le_ret(b, 393760, bslice_get_u64_le(b, 393760) + 1) in
-  let w_ac = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + is_act) in
+  let w_ok = bslice_put_u64_le_ret(b, 393760, buf_u64(b, 393760) + 1) in
+  let w_ac = bslice_put_u64_le_ret(b, 393768, buf_u64(b, 393768) + is_act) in
   (acc + 1) + (wn + bp + fh + w_ok + w_ac) * 0;
 
 /// Verifies integrity of all entries and blobs in the evolution store.
@@ -871,10 +871,10 @@ effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> in
   let w0 = bslice_put_u64_le_ret(b, 393728, 0) + bslice_put_u64_le_ret(b, 393736, rlen) + bslice_put_u64_le_ret(b, 393744, store_len) in
   let w1 = bslice_put_u64_le_ret(b, 393760, 0) + bslice_put_u64_le_ret(b, 393768, 0) + bslice_put_u64_le_ret(b, 393792, 0) in
   let it = iterate(geew16_verify_step, 1024, 0, b) in
-  let ef = bslice_get_u64_le(b, 393792) in
+  let ef = buf_u64(b, 393792) in
   ef != 0 ? (ef + (w0 + w1 + it) * 0) :
-  let rows = bslice_get_u64_le(b, 393760) in
-  let act = bslice_get_u64_le(b, 393768) in
+  let rows = buf_u64(b, 393760) in
+  let act = buf_u64(b, 393768) in
   let o0 = sys_write(1, "EVO_VERIFY_OK rows=", 19) in
   let n0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, rows) in
   let o1 = sys_write(1, b + 2704, n0) in
@@ -889,8 +889,8 @@ effect(fs_ro, read, write, close, mem) fn cmd_verify(b:int, store_len:int) -> in
 
 /// Iteration step syncing and re-benchmarking one registry symbol entry.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, k:int, b:int) -> int =
-  let pos = bslice_get_u64_le(b, 393728) in
-  let plen = bslice_get_u64_le(b, 393736) in
+  let pos = buf_u64(b, 393728) in
+  let plen = buf_u64(b, 393736) in
   pos >= plen ? acc :
   let nl = find_char(b, 262144 + pos, plen - pos, 10) in
   let line_len = nl >= 0 ? nl : (plen - pos) in
@@ -900,35 +900,35 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, 
   let lo = 262144 + pos in
   let le = lo + line_len in
   let st_len = tsv_field(b, lo, le, 7) in
-  let st_off = bslice_get_u64_le(b, 280) in
+  let st_off = buf_u64(b, 280) in
   (st_len != 6 || eq_buf(b, st_off, 2080, 6) == 0) ? (acc + wn * 0) :
   let h_len = tsv_field(b, lo, le, 0) in
-  let h_off = bslice_get_u64_le(b, 280) in
+  let h_off = buf_u64(b, 280) in
   h_len != 16 ? (
-    let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+    let wr = bslice_put_u64_le_ret(b, 393784, buf_u64(b, 393784) + 1) in
     acc + (wn + wr) * 0
   ) :
-  let store_len = bslice_get_u64_le(b, 393744) in
-  let peer_len = bslice_get_u64_le(b, 393752) in
+  let store_len = buf_u64(b, 393744) in
+  let peer_len = buf_u64(b, 393752) in
   let bp_len = build_blob_path_from(b, 393472, 393216, peer_len, h_off) in
   let blen = read_file_to(b, 393472, 327680, 65000) in
   let hv = blen > 0 ? fnv1a_hash(b, 327680, blen) : 0 in
   let fh = fmt_hex64(b, 394000, hv) in
   (blen <= 0 || eq_buf(b, h_off, 394000, 16) == 0) ? (
-    let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+    let wr = bslice_put_u64_le_ret(b, 393784, buf_u64(b, 393784) + 1) in
     let e0 = sys_write(2, "EVO_SYNC_REJECT_TAMPER hash=", 28) in
     let e1 = sys_write(2, b + h_off, 16) in
     let e2 = sys_write(2, "\n", 1) in
     acc + (wn + fh + wr + e0 + e1 + e2) * 0
   ) :
   let sym_len = tsv_field(b, lo, le, 1) in
-  let sym_off = bslice_get_u64_le(b, 280) in
+  let sym_off = buf_u64(b, 280) in
   let cs0 = copy_buf(b, 3584, sym_off, sym_len) + buf_set_byte(b, 3584 + sym_len, 0) in
   let dom_len = tsv_field(b, lo, le, 2) in
-  let dom_off = bslice_get_u64_le(b, 280) in
+  let dom_off = buf_u64(b, 280) in
   let cs1 = copy_buf(b, 3712, dom_off, dom_len) + buf_set_byte(b, 3712 + dom_len, 0) in
   let abi_len = tsv_field(b, lo, le, 3) in
-  let abi_off = bslice_get_u64_le(b, 280) in
+  let abi_off = buf_u64(b, 280) in
   let cs2 = copy_buf(b, 3840, abi_off, abi_len) + buf_set_byte(b, 3840 + abi_len, 0) in
   let cs3 = copy_buf(b, 3968, 393472, bp_len) + buf_set_byte(b, 3968 + bp_len, 0) in
   let wl = bslice_put_u64_le_ret(b, 416, sym_len) + bslice_put_u64_le_ret(b, 432, dom_len) + bslice_put_u64_le_ret(b, 448, abi_len) + bslice_put_u64_le_ret(b, 504, bp_len) in
@@ -938,7 +938,7 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, 
   found == 0 ? (
     let rc = cmd_register(b, store_len) in
     rc == 0 ? (
-      let wa = bslice_put_u64_le_ret(b, 393760, bslice_get_u64_le(b, 393760) + 1) in
+      let wa = bslice_put_u64_le_ret(b, 393760, buf_u64(b, 393760) + 1) in
       let o0 = sys_write(1, "EVO_SYNC_ADOPTED symbol=", 24) in
       let o1 = sys_write(1, b + 3584, sym_len) in
       let o2 = sys_write(1, " hash=", 6) in
@@ -946,23 +946,23 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn sync_step(acc:int, 
       let o4 = sys_write(1, "\n", 1) in
       (acc + 1) + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wa + o0 + o1 + o2 + o3 + o4) * 0
     ) : (
-      let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+      let wr = bslice_put_u64_le_ret(b, 393784, buf_u64(b, 393784) + 1) in
       acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wr) * 0
     )
   ) :
   eq_buf(b, 204800, h_off, 16) == 1 ? (
-    let ws = bslice_put_u64_le_ret(b, 393776, bslice_get_u64_le(b, 393776) + 1) in
+    let ws = bslice_put_u64_le_ret(b, 393776, buf_u64(b, 393776) + 1) in
     acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + ws) * 0
   ) : (
     let rc = cmd_propose(b, store_len, sym_len, bp_len) in
     rc == 0 ? (
-      let wp = bslice_put_u64_le_ret(b, 393768, bslice_get_u64_le(b, 393768) + 1) in
+      let wp = bslice_put_u64_le_ret(b, 393768, buf_u64(b, 393768) + 1) in
       (acc + 1) + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wp) * 0
     ) : rc == 32 ? (
-      let ws = bslice_put_u64_le_ret(b, 393776, bslice_get_u64_le(b, 393776) + 1) in
+      let ws = bslice_put_u64_le_ret(b, 393776, buf_u64(b, 393776) + 1) in
       acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + ws) * 0
     ) : (
-      let wr = bslice_put_u64_le_ret(b, 393784, bslice_get_u64_le(b, 393784) + 1) in
+      let wr = bslice_put_u64_le_ret(b, 393784, buf_u64(b, 393784) + 1) in
       acc + (wn + cs0 + cs1 + cs2 + cs3 + wl + rp + wr) * 0
     )
   );
@@ -975,10 +975,10 @@ effect(proc, fs_ro, fs_rw, read, write, close, time, mem) fn cmd_sync(b:int, sto
   let w0 = bslice_put_u64_le_ret(b, 393728, 0) + bslice_put_u64_le_ret(b, 393736, plen) + bslice_put_u64_le_ret(b, 393744, store_len) + bslice_put_u64_le_ret(b, 393752, peer_len) in
   let w1 = bslice_put_u64_le_ret(b, 393760, 0) + bslice_put_u64_le_ret(b, 393768, 0) + bslice_put_u64_le_ret(b, 393776, 0) + bslice_put_u64_le_ret(b, 393784, 0) in
   let it = iterate(sync_step, 256, 0, b) in
-  let ad = bslice_get_u64_le(b, 393760) in
-  let pr = bslice_get_u64_le(b, 393768) in
-  let sk = bslice_get_u64_le(b, 393776) in
-  let rj = bslice_get_u64_le(b, 393784) in
+  let ad = buf_u64(b, 393760) in
+  let pr = buf_u64(b, 393768) in
+  let sk = buf_u64(b, 393776) in
+  let rj = buf_u64(b, 393784) in
   let o0 = sys_write(1, "EVO_SYNC_DONE adopted=", 22) in
   let n0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, ad) in
   let o1 = sys_write(1, b + 2704, n0) in
