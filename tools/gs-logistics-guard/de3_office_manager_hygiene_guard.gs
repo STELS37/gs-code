@@ -5,12 +5,14 @@
 //   - office-manager-skill-maintenance.timer (6h / 4/d, --skill-maintenance)
 //   - green-chat-catalog-promotion.timer (2min / 720/d, --gc-catalog-promo)
 //   - green-chat-desktop-promotion.timer (2min / 720/d, --gc-desktop-promo)
+//   - green-chat-project-root-hygiene.timer (15min / 96/d, --gc-root-hygiene)
 // Modes (strict \0-terminated CLI flags):
 //   --selftest
 //   --dry-run                    (default if no flags)
 //   --skill-maintenance          (_state/skills + skill_runtime.py checks)
 //   --gc-catalog-promo           (/srv/projects/green_chat catalog promotion scripts & lock)
 //   --gc-desktop-promo           (/srv/projects/green_chat desktop promotion scripts, downloads.json & lock)
+//   --gc-root-hygiene            (/srv/projects/green_chat .git dir & /opt/green-chat/.../hygiene.mjs)
 //   --root <root_dir>
 //   --lock <lock_path>
 //   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
@@ -35,6 +37,9 @@ effect(mmap) fn mh_is_gc_promo(b:int) -> int =
 
 effect(mmap) fn mh_is_gc_desktop(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 100 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 107 && mh_ub(b, 9) == 116 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 112 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 111 && mh_ub(b, 16) == 109 && mh_ub(b, 17) == 111 && mh_ub(b, 18) == 0) ? 1 : 0;
+
+effect(mmap) fn mh_is_gc_root_hyg(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 111 && mh_ub(b, 7) == 111 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 104 && mh_ub(b, 11) == 121 && mh_ub(b, 12) == 103 && mh_ub(b, 13) == 105 && mh_ub(b, 14) == 101 && mh_ub(b, 15) == 110 && mh_ub(b, 16) == 101 && mh_ub(b, 17) == 0) ? 1 : 0;
 
 effect(mmap) fn mh_is_root(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 111 && mh_ub(b, 5) == 116 && mh_ub(b, 6) == 0) ? 1 : 0;
@@ -274,6 +279,37 @@ effect(openat, read, close) fn mh_check_gc_d_downloads(rfd:int, buf:int) -> int 
   let fd = sys_openat(rfd, "clients/web/dist/downloads.json\0", 655360, 0) in
   fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
 
+effect(openat, close) fn mh_check_gc_dot_git(rfd:int) -> int =
+  let fd = sys_openat(rfd, ".git\0", 720896, 0) in
+  fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
+
+effect(openat, read, close) fn mh_check_opt_gc_root_mjs(buf:int) -> int =
+  let fd = sys_openat(0 - 100, "/opt/green-chat/libexec/green-chat-project-root-hygiene.mjs\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_root_hyg(st:int, buf:int) -> int =
+  let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let check_opt = mh_r64(st, 8) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = mh_check_gc_dot_git(rfd) in
+    let c1 = c0 == 0 ? (check_opt == 1 ? mh_check_opt_gc_root_mjs(buf) : 0) : c0 in
+    let c2 = c1 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : 0) : c1 in
+    let _cr = sys_close(rfd) in
+    c2 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
+
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_desktop(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 96) in
   let lptr = mh_r64(st, 64) in
@@ -422,6 +458,8 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
       let _m = mh_w64(st, 88, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_desktop(arg) == 1 ? (
       let _m = mh_w64(st, 104, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_gc_root_hyg(arg) == 1 ? (
+      let _m = mh_w64(st, 112, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
@@ -463,15 +501,19 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _11 = mh_w64(st, 88, 0) in
   let _12 = mh_w64(st, 96, gcroot) in
   let _13 = mh_w64(st, 104, 0) in
+  let _14 = mh_w64(st, 112, 0) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13) & 0), st) in
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14) & 0), st) in
     let sm = mh_r64(st, 80) in
     let gc = mh_r64(st, 88) in
     let gd = mh_r64(st, 104) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd) > 1)) ? mh_args_err() : (
-      gd == 1 ? (mh_check_gc_desktop(st, buf) + (_p & 0)) : (
-        gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
-          sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+    let gr = mh_r64(st, 112) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr) > 1)) ? mh_args_err() : (
+      gr == 1 ? (mh_check_gc_root_hyg(st, buf) + (_p & 0)) : (
+        gd == 1 ? (mh_check_gc_desktop(st, buf) + (_p & 0)) : (
+          gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
+            sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+          )
         )
       )
     )
