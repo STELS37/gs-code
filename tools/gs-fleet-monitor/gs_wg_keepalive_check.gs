@@ -1403,7 +1403,7 @@ fn sc_join_path(dir:int, dlen:int, fname:int, flen:int, dst:int, tmp:int) -> int
 effect(fs_rw)
 /// Reads up to max-1 bytes from path into dst and NUL-terminates; returns length or -1 on error.
 fn sc_read_file(path:int, dst:int, max:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (let u = wgk_sb(dst, 0, 0) in (0 - 1) + (u & 0)) : (
     let n1 = sys_read(fd, dst, max - 1) in
     let n1ok = n1 > 0 ? n1 : 0 in
@@ -1670,7 +1670,7 @@ fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
   let flen = sc_w_f_proof_dir(fbuf, 0) in
   let plen = sc_join_path(dir, dlen, fbuf, flen, pbuf, tmp) in
   plen <= 0 ? 0 : (
-    let fd = sys_openat(0 - 100, pbuf, 589824, 0) in
+    let fd = sys_openat(0 - 100, pbuf, 720896, 0) in
     fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0))
   );
 
@@ -1690,7 +1690,7 @@ fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, data:int, dlen:i
     let p5 = sc_put_b(tmp_p, p4, 1536, 46) in
     let p6 = sc_put_u64(tmp_p, p5, 1536, tag, tscratch) in
     let _z = wgk_sb(tmp_p, p6, 0) in
-    let fd = sys_openat(0 - 100, tmp_p, 524865, 420) in
+    let fd = sys_openat(0 - 100, tmp_p, 655937, 420) in
     fd < 0 ? ((_c + _z) & 0) + (0 - 1) : (
       let nw = sys_write(fd, data, dlen) in
       let fm = nw == dlen ? sys_fchmod(fd, 420) : (0 - 1) in
