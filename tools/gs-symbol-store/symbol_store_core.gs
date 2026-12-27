@@ -382,8 +382,8 @@ effect(mmap, fs_rw) fn sha_ext_w(b:int, j:int) -> int =
   let i = j + 16 in
   let w15 = buf_u64(b, 512 + (i - 15) * 8) in
   let w2 = buf_u64(b, 512 + (i - 2) * 8) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
+  let s0 = (bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ (w15 >> 3)) & 4294967295 in
+  let s1 = (bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ (w2 >> 10)) & 4294967295 in
   let w = (buf_u64(b, 512 + (i - 16) * 8) + s0 + buf_u64(b, 512 + (i - 7) * 8) + s1) & 4294967295 in
   let _z = (buf_set_u64(b, 512 + i * 8, w) & 0) in b;
 
@@ -391,10 +391,10 @@ effect(mmap, fs_rw) fn sha_ext_w(b:int, j:int) -> int =
 effect(mmap, fs_rw) fn sha_round(b:int, i:int) -> int =
   let a = buf_u64(b, 320) in let bb = buf_u64(b, 328) in let c = buf_u64(b, 336) in let d = buf_u64(b, 344) in
   let e = buf_u64(b, 352) in let f = buf_u64(b, 360) in let g = buf_u64(b, 368) in let h = buf_u64(b, 376) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
+  let S1 = (bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25)) & 4294967295 in
   let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
   let t1 = (h + S1 + ch + sha256_k(i) + buf_u64(b, 512 + i * 8)) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
+  let S0 = (bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22)) & 4294967295 in
   let maj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
   let t2 = (S0 + maj) & 4294967295 in
   let z = (buf_set_u64(b, 376, g) & 0) + (buf_set_u64(b, 368, f) & 0) + (buf_set_u64(b, 360, e) & 0) + (buf_set_u64(b, 352, (d + t1) & 4294967295) & 0) +

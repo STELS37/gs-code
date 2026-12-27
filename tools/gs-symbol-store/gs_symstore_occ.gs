@@ -197,8 +197,8 @@ fn ssoc_sha_w_ext(b:int, k:int) -> int =
   let i = k + 16 in
   let w15 = bslice_get_u32_le(b, 320 + ((i - 15) << 2)) in
   let w2 = bslice_get_u32_le(b, 320 + ((i - 2) << 2)) in
-  let s0 = (ror32(w15, 7) ^ ror32(w15, 18) ^ ((w15 & 4294967295) >> 3)) & 4294967295 in
-  let s1 = (ror32(w2, 17) ^ ror32(w2, 19) ^ ((w2 & 4294967295) >> 10)) & 4294967295 in
+  let s0 = (bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ ((w15 & 4294967295) >> 3)) & 4294967295 in
+  let s1 = (bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ ((w2 & 4294967295) >> 10)) & 4294967295 in
   let w = (bslice_get_u32_le(b, 320 + ((i - 16) << 2)) + s0 + bslice_get_u32_le(b, 320 + ((i - 7) << 2)) + s1) & 4294967295 in
   let _w = bslice_put_u32_le(b, 320 + (i << 2), w) in b;
 
@@ -206,10 +206,10 @@ fn ssoc_sha_w_ext(b:int, k:int) -> int =
 fn ssoc_sha_rnd(b:int, i:int) -> int =
   let a = bslice_get_u32_le(b, 288) in let bb = bslice_get_u32_le(b, 292) in let c = bslice_get_u32_le(b, 296) in let d = bslice_get_u32_le(b, 300) in
   let e = bslice_get_u32_le(b, 304) in let f = bslice_get_u32_le(b, 308) in let g = bslice_get_u32_le(b, 312) in let h = bslice_get_u32_le(b, 316) in
-  let S1 = (ror32(e, 6) ^ ror32(e, 11) ^ ror32(e, 25)) & 4294967295 in
+  let S1 = (bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25)) & 4294967295 in
   let ch = ((e & f) ^ ((e ^ 4294967295) & g)) & 4294967295 in
   let t1 = (h + S1 + ch + bslice_get_u32_le(b, i << 2) + bslice_get_u32_le(b, 320 + (i << 2))) & 4294967295 in
-  let S0 = (ror32(a, 2) ^ ror32(a, 13) ^ ror32(a, 22)) & 4294967295 in
+  let S0 = (bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22)) & 4294967295 in
   let mj = ((a & bb) ^ (a & c) ^ (bb & c)) & 4294967295 in
   let t2 = (S0 + mj) & 4294967295 in
   let z = bslice_put_u32_le(b, 316, g) + bslice_put_u32_le(b, 312, f) + bslice_put_u32_le(b, 308, e) + bslice_put_u32_le(b, 304, (d + t1) & 4294967295) +

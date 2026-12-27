@@ -451,18 +451,13 @@ rid == 50 ? (p_cr > 0 ? p_cr : dflt) :
 rid == 55 ? (p_ia > 0 ? p_ia : dflt) :
 rid == 60 ? (p_hr > 0 ? p_hr : dflt) :
 dflt;
-/// Decodes a single hexadecimal ASCII character to 0..15, or -1 if invalid.
-fn gh_hex_val(c:int) -> int =
-(c >= 48 && c <= 57) ? (c - 48) :
-(c >= 97 && c <= 102) ? (c - 87) :
-(c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
 /// Iteration step decoding two hex chars into byte `i` of `dst`.
 effect(mmap) fn gh_hex_dec32_s(acc:int, i:int, cfg:int) -> int =
 acc < 0 ? acc : (
 let src = buf_u64(cfg, 0) in
 let dst = buf_u64(cfg, 8) in
-let hi = gh_hex_val(buf_byte(src, i * 2)) in
-let lo = gh_hex_val(buf_byte(src, i * 2 + 1)) in
+let hi = bslice_hex_nib(buf_byte(src, i * 2)) in
+let lo = bslice_hex_nib(buf_byte(src, i * 2 + 1)) in
 (hi < 0 || lo < 0) ? (0 - 1) : (
 let _u = gh_sb(dst, i, (hi << 4) | lo) in
 acc + (_u & 0)

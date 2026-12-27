@@ -1,10 +1,6 @@
 // tools/gs-symbol-store/gs_symstore_cas_common.gs
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
 
-/// Rotates a 32-bit unsigned integer x right by n bits.
-fn ror32(x:int, n:int) -> int =
-  let u = x & 4294967295 in
-  ((u >> n) | (u << (32 - n))) & 4294967295;
 /// Returns 1 if byte c is a lowercase ASCII hex digit, else 0.
 fn is_hex_ch(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 /// Returns the SHA-256 round constant for round index i.

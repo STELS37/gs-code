@@ -190,14 +190,11 @@ fn manifest_line_step(acc:int, i:int, st:int) -> int =
   let u = check_manifest_line(st, acc, le) in
   (i + 1) + (u & 0);
 
-/// gs_schema_gate: is lhex (c) -> int =.
-fn is_lhex(c:int) -> int =
-  (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
 /// gs_schema_gate: hex64 step (acc, i, st) -> int =.
 fn hex64_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
-  is_lhex(ub(st + sget(st, 22), sget(st, 8) + i));
+  bslice_is_hex_lower(ub(st + sget(st, 22), sget(st, 8) + i));
 
 /// gs_schema_gate: check sums line (st, ls, le) -> int =.
 fn check_sums_line(st:int, ls:int, le:int) -> int =
