@@ -18,12 +18,10 @@ fn w29_impact_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
 /// Returns 1 if byte c is an ASCII letter or underscore.
-fn w29_impact_is_alpha(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
 fn w22_gs_impact_197516_is_alnum(c:int) -> int =
-  (w29_impact_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Computes 2 raised to integer exponent e.
 fn w22_gs_impact_197516_pow2(e:int) -> int =
@@ -396,7 +394,7 @@ fn w22_gs_impact_197516_scan_calls_step(acc:int, k:int, b:int) -> int =
   (p + 1 < e && buf_byte(b, 65536 + p) == 47 && buf_byte(b, 65536 + p + 1) == 47) ? (
     w22_gs_impact_197516_find_char(b, p, e, 10) + 1
   ) :
-  w29_impact_is_alpha(buf_byte(b, 65536 + p)) == 1 ? (
+  bslice_is_alpha_us(buf_byte(b, 65536 + p)) == 1 ? (
     let fi = bslice_get_u32_le(b, 476) in
     let fcnt = bslice_get_u32_le(b, 272) in
     let ie = w22_gs_impact_197516_skip_ident(b, p, e) in

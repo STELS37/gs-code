@@ -13,12 +13,10 @@ fn w29_xray_map_is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
 /// W29 xray map is alpha (c) -> int.
-fn w29_xray_map_is_alpha(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// W21 2dc03c is alnum (c) -> int.
 fn w21_2dc03c_is_alnum(c:int) -> int =
-  (w29_xray_map_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Pow2 8 (e) -> int.
 fn pow2_8(e:int) -> int =
@@ -443,7 +441,7 @@ fn try_start_blk(b:int, s:int, e:int) -> int =
   bk < 0 ? 0 :
   let kl = parse_blk_kw_len(b, s, e) in
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, s + kl, e) in
-  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || bslice_is_alpha_us(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let bs = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (bs >= e || buf_byte(b, bs) != 123) ? 0 :
@@ -469,7 +467,7 @@ fn try_node_line(b:int, s:int, e:int) -> int =
   let p = w22_gs_xray_map_2dc03c_trim_s(b, s + 4, e) in
   (p >= e || buf_byte(b, p) != 40) ? 0 :
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, p + 1, e) in
-  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || bslice_is_alpha_us(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let rp = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (rp >= e || buf_byte(b, rp) != 41) ? 0 :
@@ -506,7 +504,7 @@ fn try_eff_line(b:int, s:int, e:int) -> int =
 /// Handle fn decl (b, s, e) -> int.
 fn handle_fn_decl(b:int, s:int, e:int) -> int =
   let ns = w22_gs_xray_map_2dc03c_trim_s(b, s + 2, e) in
-  (ns >= e || w29_xray_map_is_alpha(buf_byte(b, ns)) == 0) ? 0 :
+  (ns >= e || bslice_is_alpha_us(buf_byte(b, ns)) == 0) ? 0 :
   let ne = w22_gs_xray_map_2dc03c_skip_ident(b, ns, e) in
   let lp = w22_gs_xray_map_2dc03c_trim_s(b, ne, e) in
   (lp >= e || buf_byte(b, lp) != 40) ? 0 :
@@ -745,7 +743,7 @@ fn scan_calls_p1_step(acc:int, k:int, b:int) -> int =
   let endp = bslice_get_u32_le(b, 432) in
   done == 1 ? acc :
   pos >= endp ? (4194304 + pos) :
-  w29_xray_map_is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  bslice_is_alpha_us(buf_byte(b, pos)) == 0 ? (pos + 1) :
   let ie = w22_gs_xray_map_2dc03c_skip_ident(b, pos, endp) in
   let ws = w22_gs_xray_map_2dc03c_trim_s(b, ie, endp) in
   (ws < endp && buf_byte(b, ws) == 40) ? (
@@ -762,13 +760,13 @@ fn scan_calls_p2_step(acc:int, k:int, b:int) -> int =
   let endp = bslice_get_u32_le(b, 432) in
   done == 1 ? acc :
   pos >= endp ? (4194304 + pos) :
-  w29_xray_map_is_alpha(buf_byte(b, pos)) == 0 ? (pos + 1) :
+  bslice_is_alpha_us(buf_byte(b, pos)) == 0 ? (pos + 1) :
   let ie = w22_gs_xray_map_2dc03c_skip_ident(b, pos, endp) in
   is_hof_kw(b, pos, ie) == 0 ? ie :
   let ws = w22_gs_xray_map_2dc03c_trim_s(b, ie, endp) in
   (ws >= endp || buf_byte(b, ws) != 40) ? ie :
   let cs = w22_gs_xray_map_2dc03c_trim_s(b, ws + 1, endp) in
-  (cs >= endp || w29_xray_map_is_alpha(buf_byte(b, cs)) == 0) ? (ws + 1) :
+  (cs >= endp || bslice_is_alpha_us(buf_byte(b, cs)) == 0) ? (ws + 1) :
   let ce = w22_gs_xray_map_2dc03c_skip_ident(b, cs, endp) in
   let cm = w22_gs_xray_map_2dc03c_trim_s(b, ce, endp) in
   (cm < endp && buf_byte(b, cm) == 44) ? (

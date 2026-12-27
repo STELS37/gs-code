@@ -51,13 +51,11 @@ fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
 
 
 /// W29 semantic l is ws (c) -> int.
-fn w29_semantic_l_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// W29 semantic l is alpha (c) -> int.
-fn w29_semantic_l_is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 /// W29 semantic l is digit (c) -> int.
 fn w29_semantic_l_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// W21 619967 is ident (c) -> int.
-fn w21_619967_is_ident(c:int) -> int = (w29_semantic_l_is_alpha(c) == 1 || w29_semantic_l_is_digit(c) == 1) ? 1 : 0;
+fn w21_619967_is_ident(c:int) -> int = (bslice_is_alpha_us(c) == 1 || w29_semantic_l_is_digit(c) == 1) ? 1 : 0;
 
 // --- Output helpers ---
 effect(write)
@@ -787,7 +785,7 @@ fn find_two(b:int, off:int, len:int, c1:int, c2:int) -> int =
 fn w21_619967_trim_l_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let s = bslice_get_u32_le(b, 172) in
-  w29_semantic_l_is_ws(buf_byte(b, s + i)) == 0 ? i : -1;
+  bslice_is_ws(buf_byte(b, s + i)) == 0 ? i : -1;
 
 /// W22 gs semantic lower 619967 trim l (b, off, len) -> int.
 fn w22_gs_semantic_lower_619967_trim_l(b:int, off:int, len:int) -> int =
@@ -800,7 +798,7 @@ fn w22_gs_semantic_lower_619967_trim_l(b:int, off:int, len:int) -> int =
 fn w21_619967_trim_r_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc :
   let e = bslice_get_u32_le(b, 172) in
-  w29_semantic_l_is_ws(buf_byte(b, e - 1 - i)) == 0 ? (e - i) : -1;
+  bslice_is_ws(buf_byte(b, e - 1 - i)) == 0 ? (e - i) : -1;
 
 /// Trim r (b, off, len) -> int.
 fn trim_r(b:int, off:int, len:int) -> int =
@@ -819,7 +817,7 @@ fn is_valid_ident_step(acc:int, i:int, b:int) -> int =
 /// Check whether valid ident (b, off, len) -> int.
 fn is_valid_ident(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 :
-  w29_semantic_l_is_alpha(buf_byte(b, off)) == 0 ? 0 :
+  bslice_is_alpha_us(buf_byte(b, off)) == 0 ? 0 :
   let u = bslice_put_u32_le(b, 172, off) in
   iterate(is_valid_ident_step, len + u * 0, 1, b);
 
@@ -1445,7 +1443,7 @@ fn w22_gs_semantic_lower_619967_scan_calls_step(pos:int, i:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 156) in
   i < pos ? pos :
   let c = buf_byte(b, off + i) in
-  w29_semantic_l_is_alpha(c) == 0 ? pos :
+  bslice_is_alpha_us(c) == 0 ? pos :
   // Find end of ident starting at i
   let j = i in
   let e = (i + 1 < blen && w21_619967_is_ident(buf_byte(b, off + i + 1)) == 1) ? (i + 1) : i in
@@ -1477,7 +1475,7 @@ fn w21_619967_skip_ws_step(acc:int, k:int, b:int) -> int =
   let off = bslice_get_u32_le(b, 172) in
   let maxl = bslice_get_u32_le(b, 176) in
   k >= maxl ? k :
-  w29_semantic_l_is_ws(buf_byte(b, off + k)) == 0 ? k : -1;
+  bslice_is_ws(buf_byte(b, off + k)) == 0 ? k : -1;
 
 /// W21 619967 skip ws (b, off, maxl) -> int.
 fn w21_619967_skip_ws(b:int, off:int, maxl:int) -> int =
@@ -1505,7 +1503,7 @@ fn build_edges_tok_step(pos:int, k:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 156) in
   pos >= blen ? blen :
   let c = buf_byte(b, base + pos) in
-  w29_semantic_l_is_alpha(c) == 0 ? (pos + 1) :
+  bslice_is_alpha_us(c) == 0 ? (pos + 1) :
   let elen = ident_end(b, base + pos, blen - pos) in
   let after = pos + elen in
   let ws = w21_619967_skip_ws(b, base + after, blen - after) in
@@ -1515,7 +1513,7 @@ fn build_edges_tok_step(pos:int, k:int, b:int) -> int =
     let r0 = tf >= 0 ? add_fn_edge(b, fi, tf) : 0 in
     let r1 = is_hof_name(b, base + pos, elen) == 1 ? (
       let a0 = ppos + 1 + w21_619967_skip_ws(b, base + ppos + 1, blen - ppos - 1) in
-      (a0 < blen && w29_semantic_l_is_alpha(buf_byte(b, base + a0)) == 1) ? (
+      (a0 < blen && bslice_is_alpha_us(buf_byte(b, base + a0)) == 1) ? (
         let cbl = ident_end(b, base + a0, blen - a0) in
         let cbf = w21_619967_find_fn(b, base + a0, cbl) in
         cbf >= 0 ? add_fn_edge(b, fi, cbf) : 0
@@ -1870,7 +1868,7 @@ fn expand_mcalls_step(pos:int, k:int, b:int) -> int =
   let slen = bslice_get_u32_le(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
-  w29_semantic_l_is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
+  bslice_is_alpha_us(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
   let elen = ident_end(b, base + pos, slen - pos) in
   let ap = pos + elen in
   (ap + 16 <= slen && eq_l5(b, base + ap, 16) == 1) ? (
@@ -1908,10 +1906,10 @@ fn expand_enums_step(pos:int, k:int, b:int) -> int =
   let slen = bslice_get_u32_le(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
-  w29_semantic_l_is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
+  bslice_is_alpha_us(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
   let elen = ident_end(b, base + pos, slen - pos) in
   let ap = pos + elen in
-  (ap + 2 < slen && buf_byte(b, base + ap) == 58 && buf_byte(b, base + ap + 1) == 58 && w29_semantic_l_is_alpha(buf_byte(b, base + ap + 2)) == 1) ? (
+  (ap + 2 < slen && buf_byte(b, base + ap) == 58 && buf_byte(b, base + ap + 1) == 58 && bslice_is_alpha_us(buf_byte(b, base + ap + 2)) == 1) ? (
     let vlen = ident_end(b, base + ap + 2, slen - ap - 2) in
     let ei = find_enum(b, base + pos, elen) in
     ei >= 0 ? (
@@ -2058,7 +2056,7 @@ fn expand_matches_step(pos:int, k:int, b:int) -> int =
   let slen = bslice_get_u32_le(b, 208) in
   pos >= slen ? slen :
   let c = buf_byte(b, base + pos) in
-  w29_semantic_l_is_alpha(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
+  bslice_is_alpha_us(c) == 0 ? (buf_app_byte(b, 68, c) * 0 + pos + 1) :
   let elen = ident_end(b, base + pos, slen - pos) in
   let ap = pos + elen in
   (elen == 5 && eq_l6(b, base + pos, 5) == 1) ? (

@@ -5,15 +5,13 @@
 
 
 /// Returns 1 if byte c is ASCII whitespace including CR/LF.
-fn w29_record_low_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// Returns 1 if byte c is horizontal whitespace (space or tab).
 fn w22_gs_record_lower_4eb0f8_is_hws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII letter or underscore.
-fn w29_record_low_is_alpha(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII decimal digit.
 fn w29_record_low_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
-fn w21_4eb0f8_is_alnum(c:int) -> int = (w29_record_low_is_alpha(c) == 1 || w29_record_low_is_digit(c) == 1) ? 1 : 0;
+fn w21_4eb0f8_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) == 1 || w29_record_low_is_digit(c) == 1) ? 1 : 0;
 
 
 
@@ -213,7 +211,7 @@ effect(mmap) fn trim_s_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  w29_record_low_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  bslice_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 /// Trims trailing whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_s(b:int, p:int, l:int) -> int =
@@ -225,7 +223,7 @@ fn w21_4eb0f8_trim_l_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let l = acc % 65536 in
   (done == 1 || l == 0) ? acc :
-  w29_record_low_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
+  bslice_is_ws(buf_byte(b, bslice_get_u32_le(b, 52) + l - 1)) == 1 ? (l - 1) : (65536 + l);
 
 /// Trims leading whitespace from slice [p, l) in buffer b.
 fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
@@ -239,7 +237,7 @@ fn is_ident_step(acc:int, k:int, b:int) -> int =
 
 /// Returns 1 if slice [p, l) in buffer b is a valid identifier.
 fn w21_4eb0f8_is_ident(b:int, p:int, l:int) -> int =
-  (l <= 0 || w29_record_low_is_alpha(buf_byte(b, p)) == 0) ? 0 :
+  (l <= 0 || bslice_is_alpha_us(buf_byte(b, p)) == 0) ? 0 :
   l == 1 ? 1 :
   let u = bslice_put_u32_le(b, 52, p) in
   iterate(is_ident_step, l - 1 + u * 0, 1, b);
@@ -510,7 +508,7 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
     let ns = skip_hws(b, cp, cl, kwl) in
     let ne = w22_gs_record_lower_4eb0f8_skip_alnum(b, cp, cl, ns) in
     let nl = ne - ns in
-    (nl <= 0 || w29_record_low_is_alpha(buf_byte(b, cp + ns)) == 0) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
+    (nl <= 0 || bslice_is_alpha_us(buf_byte(b, cp + ns)) == 0) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
     let bp0 = skip_hws(b, cp, cl, ne) in
     (bp0 >= cl || buf_byte(b, cp + bp0) != 123) ? (is_prim == 1 ? add_line(b, lp, rlen) : 0) :
     let np = cp + ns in
@@ -618,9 +616,9 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
   let cur_l = bslice_get_u32_le(b, 84) in
   let s = acc in
   s >= cur_l ? cur_l :
-  (w29_record_low_is_alpha(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
+  (bslice_is_alpha_us(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
     let e1 = w22_gs_record_lower_4eb0f8_skip_alnum(b, cur_p, cur_l, s + 1) in
-    (e1 + 2 < cur_l && buf_byte(b, cur_p + e1) == 58 && buf_byte(b, cur_p + e1 + 1) == 58 && w29_record_low_is_alpha(buf_byte(b, cur_p + e1 + 2)) == 1) ? (
+    (e1 + 2 < cur_l && buf_byte(b, cur_p + e1) == 58 && buf_byte(b, cur_p + e1 + 1) == 58 && bslice_is_alpha_us(buf_byte(b, cur_p + e1 + 2)) == 1) ? (
       let s2 = e1 + 2 in
       let e2 = w22_gs_record_lower_4eb0f8_skip_alnum(b, cur_p, cur_l, s2 + 1) in
       let w0 = bslice_put_u32_le(b, 112, s) in

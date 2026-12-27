@@ -5,20 +5,16 @@
 
 
 /// Returns 1 if byte c is any ASCII whitespace character including newline.
-fn w29_law_extrac_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
 /// Returns 1 if byte c is horizontal whitespace (space or tab).
 fn is_hws(c:int) -> int =
   (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
 /// Returns 1 if byte c is an ASCII letter or underscore.
-fn w29_law_extrac_is_alpha(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
 fn w21_79f165_is_alnum(c:int) -> int =
-  (w29_law_extrac_is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Copies one byte within buffer b during a bounded intra-buffer copy loop.
 fn w21_79f165_copy_bb_step(acc:int, k:int, b:int) -> int =
@@ -158,7 +154,7 @@ fn w21_79f165_trim_l_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = bslice_get_u32_le(b, 296) in
   let endp = bslice_get_u32_le(b, 308) in
-  (p < endp && w29_law_extrac_is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && bslice_is_ws(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
 /// Decrements end offset past trailing horizontal whitespace.
 fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
@@ -167,7 +163,7 @@ fn w21_79f165_trim_r_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = bslice_get_u32_le(b, 296) in
   let startp = bslice_get_u32_le(b, 304) in
-  (e > startp && w29_law_extrac_is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
+  (e > startp && bslice_is_ws(buf_byte(b, base + e - 1)) == 1) ? (e - 1) : (1048576 + e);
 
 /// Advances scanner state across consecutive identifier characters.
 fn w21_79f165_scan_ident_step(acc:int, k:int, b:int) -> int =
@@ -922,7 +918,7 @@ fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
   let p = acc % 1048576 in
   done == 1 ? acc :
   let endp = bslice_get_u32_le(b, 3014672) in
-  (p < endp && w29_law_extrac_is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && bslice_is_ws(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
 
 /// Skips whitespace bytes in slicer range [p, endp) and returns updated cursor.
 fn sl_skip_ws_src(b:int, p:int, endp:int) -> int =
@@ -1068,7 +1064,7 @@ fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
   let pok = sl_parse_sint(b, ioff, 0, ilen) in
   pok == 0 ? (bslice_put_u32_le(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let np = bslice_get_u32_le(b, 3014708) in
-  let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || w29_law_extrac_is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
+  let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || bslice_is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
   let st = bslice_get_u32_le(b, eb + 40) in
   (ok_end == 0 || st == 2) ? (bslice_put_u32_le(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let v = sl_rd_i64(b, 3014700) in
@@ -1233,7 +1229,7 @@ fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
   let endp = bslice_get_u32_le(b, 3014672) in
   p >= endp ? (1048576 + p) :
   let ch = buf_byte(b, 2097152 + p) in
-  w29_law_extrac_is_alpha(ch) == 0 ? (p + 1) :
+  bslice_is_alpha_us(ch) == 0 ? (p + 1) :
   let id_e = sl_scan_id_src(b, p, endp) in
   let lp = sl_skip_ws_src(b, id_e, endp) in
   (lp >= endp || buf_byte(b, 2097152 + lp) != 40) ? id_e :
@@ -1306,7 +1302,7 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   let endp = bslice_get_u32_le(b, 3014672) in
   p >= endp ? (1048576 + p) :
   let ch = buf_byte(b, 2621440 + p) in
-  w29_law_extrac_is_alpha(ch) == 0 ? (p + 1) :
+  bslice_is_alpha_us(ch) == 0 ? (p + 1) :
   let u0 = bslice_put_u32_le(b, 296, 2621440) in
   let u1 = bslice_put_u32_le(b, 308, endp) in
   let id_e = (iterate(w21_79f165_scan_ident_step, 128 + (u0 + u1) * 0, p, b)) % 1048576 in

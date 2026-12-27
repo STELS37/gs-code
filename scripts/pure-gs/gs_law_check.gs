@@ -10,20 +10,16 @@ fn w22_gs_law_check_c430fb_wr_u64(b:int, off:int, v:int) -> int =
 
 
 /// W29 law check is ws (c) -> int.
-fn w29_law_check_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
 /// W29 law check is digit (c) -> int.
 fn w29_law_check_is_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
 /// W29 law check is alpha (c) -> int.
-fn w29_law_check_is_alpha(c:int) -> int =
-  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
 /// W22 gs law check c430fb is alnum (c) -> int.
 fn w22_gs_law_check_c430fb_is_alnum(c:int) -> int =
-  (w29_law_check_is_alpha(c) == 1 || w29_law_check_is_digit(c) == 1) ? 1 : 0;
+  (bslice_is_alpha_us(c) == 1 || w29_law_check_is_digit(c) == 1) ? 1 : 0;
 
 /// Check whether node char (c) -> int.
 fn is_node_char(c:int) -> int =
@@ -31,7 +27,7 @@ fn is_node_char(c:int) -> int =
 
 /// Check whether tok stop (c) -> int.
 fn is_tok_stop(c:int) -> int =
-  (w29_law_check_is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
+  (bslice_is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
 
 /// Copy mem step (acc, i, st) -> int.
 fn copy_mem_step(acc:int, i:int, st:int) -> int =
@@ -212,7 +208,7 @@ fn add_viol_parse(st:int, line_ptr:int, line_len:int) -> int =
 /// Trim left step (acc, i, ctx) -> int.
 fn trim_left_step(acc:int, i:int, ctx:int) -> int =
   (acc & 1) == 1 ? acc :
-  w29_law_check_is_ws(buf_byte(ctx, i)) == 1 ? (acc + 2) : (acc + 1);
+  bslice_is_ws(buf_byte(ctx, i)) == 1 ? (acc + 2) : (acc + 1);
 
 /// Trim left (p, n) -> int.
 fn trim_left(p:int, n:int) -> int =
@@ -223,7 +219,7 @@ fn trim_right_step(acc:int, i:int, ctx:int) -> int =
   (acc & 1) == 1 ? acc :
   let len = (acc >> 1) in
   len <= 0 ? (acc + 1) :
-  w29_law_check_is_ws(buf_byte(ctx, len - 1)) == 1 ? (((len - 1) << 1)) : (acc + 1);
+  bslice_is_ws(buf_byte(ctx, len - 1)) == 1 ? (((len - 1) << 1)) : (acc + 1);
 
 /// Trim right (p, n) -> int.
 fn trim_right(p:int, n:int) -> int =
@@ -287,24 +283,24 @@ fn starts_with_step(acc:int, i:int, st:int) -> int =
 
 /// Match enum kw (p, n) -> int.
 fn match_enum_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && w29_law_check_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 /// Match law kw (p, n) -> int.
 fn match_law_kw(p:int, n:int) -> int =
-  (n >= 4 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && w29_law_check_is_ws(buf_byte(p, 3)) == 1) ? 1 : 0;
+  (n >= 4 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && bslice_is_ws(buf_byte(p, 3)) == 1) ? 1 : 0;
 
 /// Match witness kw (p, n) -> int.
 fn match_witness_kw(p:int, n:int) -> int =
-  (n >= 8 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 115 && w29_law_check_is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
+  (n >= 8 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 115 && bslice_is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
 
 /// Match edge kw (p, n) -> int.
 fn match_edge_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 100 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 101 && w29_law_check_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 100 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 101 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 /// Match topo kw (p, n) -> int.
 fn match_topo_kw(p:int, n:int) -> int =
-  (n >= 9 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && w29_law_check_is_ws(buf_byte(p, 8)) == 1) ? 9 :
-  (n >= 12 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && w29_law_check_is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
+  (n >= 9 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && bslice_is_ws(buf_byte(p, 8)) == 1) ? 9 :
+  (n >= 12 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && bslice_is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
 
 /// Match when kw (p, n) -> int.
 fn match_when_kw(p:int, n:int) -> int =
@@ -364,7 +360,7 @@ fn w22_gs_law_check_c430fb_scan_ident_step(acc:int, i:int, p:int) -> int =
 /// Scan ident (p, n) -> int.
 fn scan_ident(p:int, n:int) -> int =
   n <= 0 ? 0 :
-  w29_law_check_is_alpha(buf_byte(p, 0)) == 0 ? 0 :
+  bslice_is_alpha_us(buf_byte(p, 0)) == 0 ? 0 :
   iterate(w22_gs_law_check_c430fb_scan_ident_step, n, 0, p) / 2;
 
 /// Scan node step (acc, i, p) -> int.
@@ -776,7 +772,7 @@ fn tokenize_step(acc:int, i:int, st:int) -> int =
   let p = ptr + cur in
   let c = buf_byte(p, 0) in
   let c1 = (cur + 1 < len) ? buf_byte(p, 1) : 0 in
-  w29_law_check_is_ws(c) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
+  bslice_is_ws(c) == 1 ? (w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 1) * 0 + acc + 1) :
   (c == 124 && c1 == 124) ? (push_tok(st, 5, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
   (c == 38 && c1 == 38) ? (push_tok(st, 6, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :
   (c == 61 && c1 == 61) ? (push_tok(st, 8, 0, 0, 0) * 0 + w22_gs_law_check_c430fb_wr_u64(st, 344, cur + 2) * 0 + acc + 1) :

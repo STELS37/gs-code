@@ -955,3 +955,9 @@ fn bslice_rev_digits_step(acc:int, i:int, st:int) -> int =
 fn bslice_fail_msg(msg:int, rc:int) -> int =
   let w = bslice_emit_cstr(2, msg) in
   sys_exit(rc + w * 0);
+
+/// Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
+fn bslice_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+
+/// Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
+fn bslice_is_alpha_us(c:int) -> int = ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
