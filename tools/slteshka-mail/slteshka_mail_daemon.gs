@@ -14,22 +14,32 @@
 //   slteshka_mail_daemon.elf --selftest
 //   slteshka_mail_daemon.elf <port> <max_req>
 
+/// Writes a 32-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn md_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn md_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn md_p16_le(b:int, o:int, v:int) -> int = md_sb(b, o, v) + md_sb(b, o + 1, v >> 8);
 effect(mmap) fn md_p16_be(b:int, o:int, v:int) -> int = md_sb(b, o, v >> 8) + md_sb(b, o + 1, v);
 effect(mmap) fn md_p32_le(b:int, o:int, v:int) -> int =
   md_sb(b, o, v) + md_sb(b, o + 1, v >> 8) + md_sb(b, o + 2, v >> 16) + md_sb(b, o + 3, v >> 24);
+/// Reads a 64-bit little-endian integer from buffer `b` at offset `o`.
 effect(mmap) fn md_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 effect(mmap) fn md_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Returns the base salt ID for the mail shadow daemon.
 fn md_salt_base() -> int = 134121;
+/// Returns the maximum allowed HTTP request size in bytes (50 MiB).
 fn md_max_request_bytes() -> int = 52428800; // 50 MiB (application.yml)
+/// Returns the Linux `O_NOFOLLOW` openat flag constant (131072).
 fn md_o_nofollow() -> int = 131072;
+/// Returns the Linux `O_RDONLY` openat flag constant (0).
 fn md_o_rdonly() -> int = 0;
+/// Returns the negated `EINTR` errno constant (-4).
 fn md_eintr() -> int = 0 - 4;
+/// Returns the maximum HTTP header buffer capacity in bytes (32 KiB).
 fn md_hdr_buf_cap() -> int = 32768;
+/// Converts an ASCII uppercase byte to lowercase.
 fn md_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
 fn md_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // --- Mail contract dispatch (mirrors slteshka_mail_core.gs) ---
@@ -44,18 +54,21 @@ fn md_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 //   35 = /deliverability/* -> internal-only
 //   33 = /context/* -> public auth
 //   34 = /context/admin/* -> admin-only
+/// Returns the allowed HTTP method bitmask for `route_id`.
 fn md_route_methods(route_id:int) -> int =
   route_id == 37 ? 33 :
   (route_id == 1 || route_id == 2 || route_id == 33) ? 1 :
   (route_id == 24 || route_id == 15 || route_id == 7 || route_id == 35 || route_id == 34) ? 2 : 0;
 
 // Visibility: 3=unauth health/status, 1=public auth, 2=admin, 0=internal
+/// Returns the access visibility level required for `route_id`.
 fn md_route_visibility(route_id:int) -> int =
   route_id == 37 ? 3 :
   (route_id == 7 || route_id == 35) ? 0 :
   (route_id == 15 || route_id == 34) ? 2 :
   (route_id == 1 || route_id == 2 || route_id == 24 || route_id == 33) ? 1 : 0;
 
+/// Evaluates route visibility against auth/admin/internal flags and returns HTTP status.
 fn md_check_access(route_id:int, is_auth:int, is_admin:int, is_internal:int) -> int =
   let vis = md_route_visibility(route_id) in
   vis == 3 ? 200 :
@@ -63,6 +76,7 @@ fn md_check_access(route_id:int, is_auth:int, is_admin:int, is_internal:int) -> 
   is_auth == 0 ? 401 :
   vis == 2 ? (is_admin == 1 ? 200 : 403) : 200;
 
+/// Validates HTTP `Content-Length` and `Transfer-Encoding` framing rules.
 fn md_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl == 1 && has_te == 1) ? 400 :
   cl_count > 1 ? 400 :
@@ -70,6 +84,7 @@ fn md_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl == 1 && cl_val > md_max_request_bytes()) ? 413 : 0;
 
 // --- Method parsing ---
+/// Parses the leading HTTP method token into a method bitmask.
 effect(mmap) fn md_parse_method(b:int, len:int) -> int =
   (len >= 4 && md_ub(b, 0 + 0) == 71 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 32) ? 1 :
   (len >= 5 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 79 && md_ub(b, 0 + 2) == 83 && md_ub(b, 0 + 3) == 84 && md_ub(b, 0 + 4) == 32) ? 2 :
@@ -78,10 +93,12 @@ effect(mmap) fn md_parse_method(b:int, len:int) -> int =
   (len >= 6 && md_ub(b, 0 + 0) == 80 && md_ub(b, 0 + 1) == 65 && md_ub(b, 0 + 2) == 84 && md_ub(b, 0 + 3) == 67 && md_ub(b, 0 + 4) == 72 && md_ub(b, 0 + 5) == 32) ? 16 :
   (len >= 5 && md_ub(b, 0 + 0) == 72 && md_ub(b, 0 + 1) == 69 && md_ub(b, 0 + 2) == 65 && md_ub(b, 0 + 3) == 68 && md_ub(b, 0 + 4) == 32) ? 32 : 0;
 
+/// Returns the byte length including trailing space for method bitmask `m`.
 effect(mmap) fn md_method_len(m:int) -> int =
   m == 1 ? 4 : m == 2 ? 5 : m == 4 ? 4 : m == 8 ? 7 : m == 16 ? 6 : m == 32 ? 5 : 0;
 
 // --- Path scanning (stops at space, ?, #, CR, LF) ---
+/// Iteration step locating the end of the HTTP request target path.
 effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = md_g64_le(ctx, 0) in
@@ -93,6 +110,7 @@ effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Iteration step searching for the `\r\n\r\n` header terminator.
 effect(mmap) fn md_find_crlfcrlf_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = md_g64_le(ctx, 0) in
@@ -102,10 +120,12 @@ effect(mmap) fn md_find_crlfcrlf_s(acc:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Finds the byte offset of `\r\n\r\n` in buffer `b[0..n]`, or -1.
 effect(mmap) fn md_find_crlfcrlf(b:int, n:int, ctx:int) -> int =
   let _s = md_p64_le(ctx, 0, b) + md_p64_le(ctx, 8, n) in
   n < 4 ? (0 - 1) : iterate(md_find_crlfcrlf_s, n - 3, (0 - 1) + (_s & 0), ctx);
 
+/// Iteration step searching for the next `\r` or `\n` line ending.
 effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = md_g64_le(ctx, 0) in
@@ -115,32 +135,41 @@ effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
   );
 
 // --- Prefix match helpers ---
+/// Returns 1 if path matches the health endpoint (`/actuator/health`).
 effect(mmap) fn md_eq_health(b:int, o:int, n:int) -> int =
   (n == 16 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 99 && md_ub(b, o + 3) == 116 && md_ub(b, o + 4) == 117 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 116 && md_ub(b, o + 7) == 111 && md_ub(b, o + 8) == 114 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 104 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 97 && md_ub(b, o + 13) == 108 && md_ub(b, o + 14) == 116 && md_ub(b, o + 15) == 104) ? 1 : 0;
 
 // Normalize /api/v1/mail or /api/mail -> return offset after prefix, or -1
+/// Returns prefix length to strip if path starts with `/api/mail`.
 effect(mmap) fn md_strip_mail_prefix(b:int, o:int, n:int) -> int =
   (n >= 12 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 112 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 47 && md_ub(b, o + 5) == 118 && md_ub(b, o + 6) == 49 && md_ub(b, o + 7) == 47 && md_ub(b, o + 8) == 109 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108) ? 12 :
   (n >= 9 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 112 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 47 && md_ub(b, o + 5) == 109 && md_ub(b, o + 6) == 97 && md_ub(b, o + 7) == 105 && md_ub(b, o + 8) == 108) ? 9 : (0 - 1);
 
+/// Returns 1 if path matches `/status`.
 effect(mmap) fn md_match_status(b:int, o:int, n:int) -> int =
   (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 115 && md_ub(b, o + 2) == 116 && md_ub(b, o + 3) == 97 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 117 && md_ub(b, o + 6) == 115) ? 1 : 0;
 
+/// Returns 1 if path starts with `/admin`.
 effect(mmap) fn md_match_admin(b:int, o:int, n:int) -> int =
   (n >= 6 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 100 && md_ub(b, o + 3) == 109 && md_ub(b, o + 4) == 105 && md_ub(b, o + 5) == 110) ? 1 : 0;
 
+/// Returns 1 if path starts with `/internal`.
 effect(mmap) fn md_match_internal(b:int, o:int, n:int) -> int =
   (n >= 9 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 105 && md_ub(b, o + 2) == 110 && md_ub(b, o + 3) == 116 && md_ub(b, o + 4) == 101 && md_ub(b, o + 5) == 114 && md_ub(b, o + 6) == 110 && md_ub(b, o + 7) == 97 && md_ub(b, o + 8) == 108) ? 1 : 0;
 
+/// Returns 1 if path starts with `/deliverability`.
 effect(mmap) fn md_match_deliv(b:int, o:int, n:int) -> int =
   (n >= 15 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 100 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 108 && md_ub(b, o + 4) == 105 && md_ub(b, o + 5) == 118 && md_ub(b, o + 6) == 101 && md_ub(b, o + 7) == 114 && md_ub(b, o + 8) == 97 && md_ub(b, o + 9) == 98 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 116 && md_ub(b, o + 14) == 121) ? 1 : 0;
 
+/// Returns 1 if path starts with `/context`.
 effect(mmap) fn md_match_ctx(b:int, o:int, n:int) -> int =
   (n >= 8 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 99 && md_ub(b, o + 2) == 111 && md_ub(b, o + 3) == 110 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 101 && md_ub(b, o + 6) == 120 && md_ub(b, o + 7) == 116) ? 1 : 0;
 
+/// Returns 1 if path starts with `/context/admin`.
 effect(mmap) fn md_match_ctx_admin(b:int, o:int, n:int) -> int =
   (n >= 14 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 99 && md_ub(b, o + 2) == 111 && md_ub(b, o + 3) == 110 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 101 && md_ub(b, o + 6) == 120 && md_ub(b, o + 7) == 116 && md_ub(b, o + 8) == 47 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 100 && md_ub(b, o + 11) == 109 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 110) ? 1 : 0;
 
+/// Returns 1 if path matches a public authenticated GET mailbox endpoint.
 effect(mmap) fn md_match_public_get(b:int, o:int, n:int) -> int =
   (n == 10 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 97 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 108 && md_ub(b, o + 5) == 98 && md_ub(b, o + 6) == 111 && md_ub(b, o + 7) == 120 && md_ub(b, o + 8) == 101 && md_ub(b, o + 9) == 115) ||
   (n == 13 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 121 && md_ub(b, o + 3) == 45 && md_ub(b, o + 4) == 109 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 105 && md_ub(b, o + 7) == 108 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
@@ -148,6 +177,7 @@ effect(mmap) fn md_match_public_get(b:int, o:int, n:int) -> int =
   (n == 14 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 115 && md_ub(b, o + 4) == 115 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 103 && md_ub(b, o + 7) == 101 && md_ub(b, o + 8) == 115 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 112 && md_ub(b, o + 11) == 97 && md_ub(b, o + 12) == 103 && md_ub(b, o + 13) == 101) ||
   (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 101 && md_ub(b, o + 2) == 118 && md_ub(b, o + 3) == 101 && md_ub(b, o + 4) == 110 && md_ub(b, o + 5) == 116 && md_ub(b, o + 6) == 115) ? 1 : 0;
 
+/// Maps a request path and HTTP method bitmask to a mail contract route ID.
 effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
   md_eq_health(b, o, n) == 1 ? 37 : (
     let pfx = md_strip_mail_prefix(b, o, n) in
@@ -166,17 +196,23 @@ effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
   );
 
 // --- Header matchers ---
+/// Returns 1 if header line starts with `content-length:` (case-insensitive).
 effect(mmap) fn md_h_cl(b:int, o:int) -> int =
   (md_lower(md_ub(b, o + 0)) == 99 && md_lower(md_ub(b, o + 1)) == 111 && md_lower(md_ub(b, o + 2)) == 110 && md_lower(md_ub(b, o + 3)) == 116 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 110 && md_lower(md_ub(b, o + 6)) == 116 && md_lower(md_ub(b, o + 7)) == 45 && md_lower(md_ub(b, o + 8)) == 108 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 103 && md_lower(md_ub(b, o + 12)) == 116 && md_lower(md_ub(b, o + 13)) == 104 && md_lower(md_ub(b, o + 14)) == 58) ? 1 : 0;
+/// Returns 1 if header line starts with `transfer-encoding:` (case-insensitive).
 effect(mmap) fn md_h_te(b:int, o:int) -> int =
   (md_lower(md_ub(b, o + 0)) == 116 && md_lower(md_ub(b, o + 1)) == 114 && md_lower(md_ub(b, o + 2)) == 97 && md_lower(md_ub(b, o + 3)) == 110 && md_lower(md_ub(b, o + 4)) == 115 && md_lower(md_ub(b, o + 5)) == 102 && md_lower(md_ub(b, o + 6)) == 101 && md_lower(md_ub(b, o + 7)) == 114 && md_lower(md_ub(b, o + 8)) == 45 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 111 && md_lower(md_ub(b, o + 13)) == 100 && md_lower(md_ub(b, o + 14)) == 105 && md_lower(md_ub(b, o + 15)) == 110 && md_lower(md_ub(b, o + 16)) == 103 && md_lower(md_ub(b, o + 17)) == 58) ? 1 : 0;
+/// Returns 1 if header line starts with `x-user-id:` (case-insensitive).
 effect(mmap) fn md_h_uid(b:int, o:int) -> int =
   (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 117 && md_lower(md_ub(b, o + 3)) == 115 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 114 && md_lower(md_ub(b, o + 6)) == 45 && md_lower(md_ub(b, o + 7)) == 105 && md_lower(md_ub(b, o + 8)) == 100 && md_lower(md_ub(b, o + 9)) == 58) ? 1 : 0;
+/// Returns 1 if header line starts with `x-user-role:` (case-insensitive).
 effect(mmap) fn md_h_role(b:int, o:int) -> int =
   (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 117 && md_lower(md_ub(b, o + 3)) == 115 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 114 && md_lower(md_ub(b, o + 6)) == 45 && md_lower(md_ub(b, o + 7)) == 114 && md_lower(md_ub(b, o + 8)) == 111 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 101 && md_lower(md_ub(b, o + 11)) == 115 && md_lower(md_ub(b, o + 12)) == 58) ? 1 : 0;
+/// Returns 1 if header line starts with `x-internal:` (case-insensitive).
 effect(mmap) fn md_h_int(b:int, o:int) -> int =
   (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 105 && md_lower(md_ub(b, o + 3)) == 110 && md_lower(md_ub(b, o + 4)) == 116 && md_lower(md_ub(b, o + 5)) == 101 && md_lower(md_ub(b, o + 6)) == 114 && md_lower(md_ub(b, o + 7)) == 110 && md_lower(md_ub(b, o + 8)) == 97 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 45 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 97 && md_lower(md_ub(b, o + 13)) == 108 && md_lower(md_ub(b, o + 14)) == 108 && md_lower(md_ub(b, o + 15)) == 58) ? 1 : 0;
 
+/// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let b = md_g64_le(ctx, 0) in
   let pos = md_g64_le(ctx, 8) + i in
@@ -191,15 +227,18 @@ effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   ) : (c == 13 || c == 10 || c == 32 || c == 9) ? (st == 1 ? ((2 << 40) + val) : ((2 << 40) + 0)) :
   ((3 << 40) + val);
 
+/// Returns 1 if header value starts with `1` (with optional leading OWS).
 effect(mmap) fn md_val_has_1(b:int, o:int, lim:int) -> int =
   (o < lim && md_ub(b, o) == 49) ? 1 :
   (o + 1 < lim && (md_ub(b, o) == 32 || md_ub(b, o) == 9) && md_ub(b, o + 1) == 49) ? 1 : 0;
 
+/// Returns 1 if header value starts with `admin` (with optional leading OWS).
 effect(mmap) fn md_val_is_admin(b:int, o:int, lim:int) -> int =
   let p = (o < lim && (md_ub(b, o) == 32 || md_ub(b, o) == 9)) ? (o + 1) : o in
   (p + 5 <= lim && md_lower(md_ub(b, p + 0)) == 97 && md_lower(md_ub(b, p + 1)) == 100 && md_lower(md_ub(b, p + 2)) == 109 && md_lower(md_ub(b, p + 3)) == 105 && md_lower(md_ub(b, p + 4)) == 110) ? 1 : 0;
 
 // hctx offsets: 0=has_cl, 8=has_te, 16=cl_count, 24=cl_val, 32=has_user, 40=is_admin, 48=is_internal
+/// Iteration step scanning a single HTTP header line into `ctx`.
 effect(mmap) fn md_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   let b = md_g64_le(ctx, 0) in
   let hstart = md_g64_le(ctx, 8) in
@@ -231,10 +270,12 @@ effect(mmap) fn md_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   );
 
 // --- Safe O_NOFOLLOW open helper ---
+/// Opens `path` read-only with `O_NOFOLLOW` to refuse symlinks.
 effect(openat) fn md_open_nofollow(path:int) -> int =
   sys_openat((0 - 100), path, md_o_rdonly() | md_o_nofollow(), 0);
 
 // --- write_all loop with EINTR (-4) retry ---
+/// Iteration step writing remaining bytes of a buffer to `fd` with `EINTR` retry.
 effect(net_tcp, write, mmap) fn md_write_all_s(acc:int, i:int, wctx:int) -> int =
   let done = md_g64_le(wctx, 24) in
   done != 0 ? acc : (
@@ -249,6 +290,7 @@ effect(net_tcp, write, mmap) fn md_write_all_s(acc:int, i:int, wctx:int) -> int 
     )
   );
 
+/// Writes all `total` bytes from `buf` to `fd` using loop context `wctx`.
 effect(net_tcp, write, mmap) fn md_write_all(fd:int, buf:int, total:int, wctx:int) -> int =
   let _s = md_p64_le(wctx, 0, fd) + md_p64_le(wctx, 8, buf) + md_p64_le(wctx, 16, total) + md_p64_le(wctx, 24, 0) in
   let r = iterate(md_write_all_s, 32, 0 + (_s & 0), wctx) in
@@ -257,6 +299,7 @@ effect(net_tcp, write, mmap) fn md_write_all(fd:int, buf:int, total:int, wctx:in
 // Direct sys_write with EINTR (-4) retry used in md_send_resp.
 
 // --- Socket timeouts (SO_RCVTIMEO=20, SO_SNDTIMEO=21) ---
+/// Configures `SO_RCVTIMEO` and `SO_SNDTIMEO` timeouts on socket `fd`.
 effect(net_tcp, mmap) fn md_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
   let u0 = md_p64_le(tv, 0, secs) in
   let u1 = md_p64_le(tv, 8, usecs) in
@@ -265,12 +308,14 @@ effect(net_tcp, mmap) fn md_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   (r1 == 0 && r2 == 0) ? 0 : 1;
 
 // --- Ignore SIGPIPE (13) ---
+/// Installs `SIG_IGN` for `SIGPIPE` via `sys_rt_sigaction`.
 effect(mmap, proc) fn md_ignore_sigpipe(act:int) -> int =
   let a = (md_p64_le(act, 0, 1) + md_p64_le(act, 8, 0) + md_p64_le(act, 16, 0) + md_p64_le(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
 // --- Header read loop up to CRLFCRLF ---
 // rctx: 0=cfd, 8=buf, 16=done (0=reading, 1=got_hdr_end, 2=err_or_timeout), 24=fctx
+/// Iteration step reading client socket bytes until `\r\n\r\n` or limit.
 effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
   md_g64_le(rctx, 16) != 0 ? acc : (
     let cfd = md_g64_le(rctx, 0) in
@@ -289,6 +334,7 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
 
 // --- Response writer ---
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
+/// Iteration step flushing remaining response bytes to client socket `cfd`.
 effect(net_tcp, write, mmap) fn md_write_all_step(acc:int, i:int, wctx:int) -> int =
   let done = md_g64_le(wctx, 24) in
   let total = md_g64_le(wctx, 16) in
@@ -301,11 +347,13 @@ effect(net_tcp, write, mmap) fn md_write_all_step(acc:int, i:int, wctx:int) -> i
     (acc + nw)
   );
 
+/// Writes all `total` bytes from `buf` to `fd` using loop context `wctx`.
 effect(net_tcp, write, mmap) fn md_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = md_p64_le(wctx, 0, cfd) + md_p64_le(wctx, 8, buf) + md_p64_le(wctx, 16, total) + md_p64_le(wctx, 24, 0) in
   let sent = iterate(md_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
+/// Serializes and writes an HTTP/1.1 response for status `code` to `cfd`.
 effect(net_tcp, write, mmap) fn md_send_resp(cfd:int, code:int, mem:int) -> int =
   let wctx = mem + 65024 in
   let out = mem + 65536 in
@@ -356,6 +404,7 @@ effect(net_tcp, write, mmap) fn md_send_resp(cfd:int, code:int, mem:int) -> int 
   1;
 
 // --- Request decision ---
+/// Parses headers, validates framing, resolves route, and decides HTTP status.
 effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
   let hctx = mem + 34816 in
   let uctx = mem + 35840 in
@@ -390,6 +439,7 @@ effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
     )
   );
 
+/// Sets socket timeouts, reads headers, decides response, writes reply, and closes `cfd`.
 effect(net_tcp, read, write, close, mmap)
 fn md_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
@@ -404,6 +454,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   let _sr = md_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
 
+/// Iteration step accepting one client socket and dispatching `md_handle_conn`.
 effect(net_tcp, read, write, close, mmap)
 fn md_accept_step(acc:int, i:int, sctx:int) -> int =
   md_g64_le(sctx, 16) != 0 ? acc : (
@@ -420,6 +471,7 @@ fn md_accept_step(acc:int, i:int, sctx:int) -> int =
     )
   );
 
+/// Binds, listens, and serves up to `max_req` HTTP connections on `port`.
 effect(net_tcp, read, write, close, mmap, proc)
 fn md_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
@@ -447,6 +499,7 @@ fn md_serve(mem:int, port:int, max_req:int) -> int =
   );
 
 // --- Self-test (12 checks, no network) ---
+/// Runs embedded self-tests for framing, routing, access checks, and headers.
 effect(mmap) fn md_selftest(mem:int) -> int =
   let t1  = md_check_framing(1, 1, 1, 10) == 400 ? 0 : 1 in
   let t2  = md_check_framing(1, 0, 2, 10) == 400 ? 0 : 2 in
@@ -463,20 +516,25 @@ effect(mmap) fn md_selftest(mem:int) -> int =
   let t12 = md_o_nofollow() == 131072 && md_max_request_bytes() == 52428800 && md_salt_base() == 134121 ? 0 : 12 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12;
 
+/// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn md_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (md_ub(p, i) == 0 ? i : (0 - 1));
 
+/// Iteration step accumulating decimal digits from a CLI argument string.
 effect(mmap) fn md_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = md_ub(p, i) in
   md_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses a non-negative decimal integer from a CLI argument C string.
 effect(mmap) fn md_parse_arg(p:int) -> int =
   let n = iterate(md_cstr_len_s, 16, (0 - 1), p) in
   n <= 0 ? 0 : iterate(md_parse_arg_s, n, 0, p);
 
+/// Returns 1 if CLI argument string equals `--selftest`.
 effect(mmap) fn md_is_selftest(p:int) -> int =
   (md_ub(p, 0 + 0) == 45 && md_ub(p, 0 + 1) == 45 && md_ub(p, 0 + 2) == 115 && md_ub(p, 0 + 3) == 101 && md_ub(p, 0 + 4) == 108 && md_ub(p, 0 + 5) == 102 && md_ub(p, 0 + 6) == 116 && md_ub(p, 0 + 7) == 101 && md_ub(p, 0 + 8) == 115 && md_ub(p, 0 + 9) == 116) && md_ub(p, 10) == 0 ? 1 : 0;
 
+/// Allocates daemon memory, handles `--selftest`, or starts the HTTP server on `<port> <max_req>`.
 effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
