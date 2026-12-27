@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B4 (salt=136541)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-logistics-runtime-sweeper.timer (2min).

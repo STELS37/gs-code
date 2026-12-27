@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_ati_vehicle_notice_ingest_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH7 (salt=137220)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-ati-vehicle-notice-ingest.timer (5min).

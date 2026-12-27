@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_ati_publication_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH9 (salt=137461)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-ati-publication.timer (1min).

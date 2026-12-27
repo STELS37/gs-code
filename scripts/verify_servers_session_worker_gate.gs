@@ -1,3 +1,7 @@
+import "std/arena.gs"
+import "std/exec.gs"
+import "std/fs_io.gs"
+import "std/test.gs"
 // scripts/verify_servers_session_worker_gate.gs — Pure-GS zero-libc replacement for
 // scripts/verify-servers-session-worker.py built on std/kit (Layer 2).
 // Verifies kv_session.elf protocol fail-closed framing (5 cases), ELF64 headers,

@@ -1,3 +1,4 @@
+import "std/arena.gs"
 // gs-xray.sh -> pure-GS zero-libc CLI
 // Pure-GS zero-libc CLI wrapper with full argv forwarding (Batch 10).
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_outreach_oleg_provider_reprobe_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH8 (salt=137422)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-outreach-oleg-provider-reprobe.service (1min).

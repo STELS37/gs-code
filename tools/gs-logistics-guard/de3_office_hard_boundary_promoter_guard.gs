@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_hard_boundary_promoter_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B4 (salt=136540)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-manager-hard-boundary-promoter.timer (2min).

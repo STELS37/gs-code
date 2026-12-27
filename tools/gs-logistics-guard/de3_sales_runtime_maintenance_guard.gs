@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_sales_runtime_maintenance_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH6 (salt=136921)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for sales-runtime-maintenance.timer (5min).

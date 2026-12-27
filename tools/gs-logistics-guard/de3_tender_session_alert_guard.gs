@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_tender_session_alert_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH11 (salt=137740)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for tender-session-alert.timer (6min).

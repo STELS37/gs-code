@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs
 // DE3-MCP-AND-FS-INDEX-NATIVE-FASTPATH (salt=136941)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for mcp-webagents-fleet-sync.timer (60s).

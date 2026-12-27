@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_lineage_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS (salt=134841)
 // Pure-GS zero-libc O_NOFOLLOW fast-path guard for logistics-release-lineage-guard.timer (30s).

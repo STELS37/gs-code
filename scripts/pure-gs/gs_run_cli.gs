@@ -1,3 +1,6 @@
+import "std/arena.gs"
+import "std/cli_text_util.gs"
+import "std/exec.gs"
 // scripts/pure-gs/gs_run_cli.gs — Native zero-libc CLI runner for `scripts/gs run`.
 // Handles: --help, -h, --list, --verify-toolchain, --smoke, --bench,
 //          --json, --no-sandbox, --batch, --fields <k0,k1,...>, and <target> [args...]

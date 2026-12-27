@@ -1,3 +1,4 @@
+import "std/arena.gs"
 // tools/gs-ci/ci_preflight_exists_gate.gs — Unified pure-GS zero-libc CI gate:
 //   Default mode: <file>...            (replaces `test -s <file> [&& ...]`)
 //   WASM mode:    --wasm <file> <mode> (replaces ALL 7 `node` WASM checks:

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_executive_max_runtime_reconcile_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH9 (salt=137462)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-executive-max-runtime-reconcile.timer (15min).

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-mcp-fs-index-guard/de3_server_fs_indexd_guard.gs
 // DE3-MCP-AND-FS-INDEX-NATIVE-FASTPATH (salt=136940)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for server-fs-indexd.service.

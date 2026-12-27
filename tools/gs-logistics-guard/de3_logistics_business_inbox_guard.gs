@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_business_inbox_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B2 (salt=135861)
 // Pure-GS zero-libc O_NOFOLLOW fast-path guard for logistics-business-command-dispatch.timer (60s).

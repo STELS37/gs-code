@@ -1,3 +1,7 @@
+import "std/arena.gs"
+import "std/exec.gs"
+import "std/fs_io.gs"
+import "std/test.gs"
 // tools/gs-canon/verify_target_emit_selftest.gs — Pure-GS zero-libc verifier
 // for gs-target-emit-selftest & test-multiarch-exec-slice (replaces Python).
 // Emits real wasm32-mvp (add/sub) & aarch64-linux-elf64 (add/sub) zero-libc

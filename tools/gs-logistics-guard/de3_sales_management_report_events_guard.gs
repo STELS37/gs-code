@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_sales_management_report_events_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH7 (salt=137221)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for sales-management-report-events.timer (5min).

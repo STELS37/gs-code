@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_ati_messenger_poll_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B5 (salt=136740)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-ati-messenger-poll.timer (2min).

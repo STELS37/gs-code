@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_browser_topology_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B3 (salt=136360)
 // Pure-GS zero-libc O_NOFOLLOW fast-path guard for logistics-browser-topology-guard.timer (60s).

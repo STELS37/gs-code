@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_business_command_dispatch_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH11 (salt=137742)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-business-command-dispatch.timer (30s).

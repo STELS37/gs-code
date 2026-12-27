@@ -1,3 +1,6 @@
+import "std/arena.gs"
+import "std/exec.gs"
+import "std/test.gs"
 // tools/gs-canon/verify_game_exam_and_session1200.gs — Pure-GS zero-libc verifier
 // for Universal Game Exam & persistent 1,200-tick game_session.gs replay.
 // Spawns /tmp/gs_game_session.elf over pipes (zero fork+exec per tick),

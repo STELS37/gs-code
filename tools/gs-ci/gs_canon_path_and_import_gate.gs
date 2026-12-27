@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Pure-GS zero-libc canonical repo-wide path, import, effect & direct-build.tsv gate
 // (GS-CANON-ARCH-ENFORCEMENT-FULL-SWEEP-CI salt=49401 + GS-CANON-GATE-DECLARATIVE-DEP-AUDIT-V1 salt=121401).
 // Usage:

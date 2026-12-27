@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_tender_b2b_auth_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH11 (salt=137741)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-tender-b2b-auth@.timer (2min).

@@ -1,3 +1,7 @@
+import "std/arena.gs"
+import "std/exec.gs"
+import "std/fs_io.gs"
+import "std/test.gs"
 // tools/gs-canon/verify_phase5_arena_scorer.gs — Pure-GS zero-libc verifier
 // for benchmarks/agentic-arena/arena_metric.gs (replaces test-phase5-arena-scorer).
 // Reads golden vectors from /tmp/phase5_arena_scorer.tsv (or tests/vectors/phase5_arena_scorer.tsv)

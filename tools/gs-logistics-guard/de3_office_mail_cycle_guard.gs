@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_mail_cycle_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH9 (salt=137460)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-mail-cycle.timer (2min).

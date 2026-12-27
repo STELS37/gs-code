@@ -1,3 +1,7 @@
+import "std/arena.gs"
+import "std/exec.gs"
+import "std/fs_io.gs"
+import "std/test.gs"
 // tools/gs-canon/verify_multiarch_gs_lower.gs — Pure-GS zero-libc verifier
 // for test-multiarch-gs-lower (replaces Python scripts/gs-target-emit.py).
 // Verifies:

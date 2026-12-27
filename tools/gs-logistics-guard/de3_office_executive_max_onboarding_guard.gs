@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_office_executive_max_onboarding_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH7 (salt=137222)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-executive-max-autonomous-onboarding.timer (15min).

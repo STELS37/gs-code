@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_sales_execution_handoff_sync_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH6 (salt=136920)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for sales-execution-handoff-sync.timer (1min).

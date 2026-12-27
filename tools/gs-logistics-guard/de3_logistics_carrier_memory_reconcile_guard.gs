@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_carrier_memory_reconcile_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH8 (salt=137420)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-carrier-memory-reconcile.service.
