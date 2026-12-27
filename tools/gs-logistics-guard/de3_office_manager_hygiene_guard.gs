@@ -57,6 +57,12 @@ effect(mmap) fn mh_is_root(b:int) -> int =
 effect(mmap) fn mh_is_lock(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 108 && mh_ub(b, 3) == 111 && mh_ub(b, 4) == 99 && mh_ub(b, 5) == 107 && mh_ub(b, 6) == 0) ? 1 : 0;
 
+effect(mmap) fn mh_is_gc_rd(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 103 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 45 && mh_ub(b, 5) == 114 && mh_ub(b, 6) == 101 && mh_ub(b, 7) == 115 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 111 && mh_ub(b, 10) == 114 && mh_ub(b, 11) == 101 && mh_ub(b, 12) == 45 && mh_ub(b, 13) == 100 && mh_ub(b, 14) == 114 && mh_ub(b, 15) == 105 && mh_ub(b, 16) == 108 && mh_ub(b, 17) == 108 && mh_ub(b, 18) == 0) ? 1 : 0;
+
+effect(mmap) fn mh_is_mcp_ab(b:int) -> int =
+  (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 109 && mh_ub(b, 3) == 99 && mh_ub(b, 4) == 112 && mh_ub(b, 5) == 45 && mh_ub(b, 6) == 97 && mh_ub(b, 7) == 117 && mh_ub(b, 8) == 116 && mh_ub(b, 9) == 104 && mh_ub(b, 10) == 45 && mh_ub(b, 11) == 98 && mh_ub(b, 12) == 97 && mh_ub(b, 13) == 99 && mh_ub(b, 14) == 107 && mh_ub(b, 15) == 117 && mh_ub(b, 16) == 112 && mh_ub(b, 17) == 45 && mh_ub(b, 18) == 103 && mh_ub(b, 19) == 117 && mh_ub(b, 20) == 97 && mh_ub(b, 21) == 114 && mh_ub(b, 22) == 100 && mh_ub(b, 23) == 0) ? 1 : 0;
+
 effect(mmap) fn mh_is_req_opt(b:int) -> int =
   (mh_ub(b, 0) == 45 && mh_ub(b, 1) == 45 && mh_ub(b, 2) == 114 && mh_ub(b, 3) == 101 && mh_ub(b, 4) == 113 && mh_ub(b, 5) == 117 && mh_ub(b, 6) == 105 && mh_ub(b, 7) == 114 && mh_ub(b, 8) == 101 && mh_ub(b, 9) == 45 && mh_ub(b, 10) == 111 && mh_ub(b, 11) == 112 && mh_ub(b, 12) == 116 && mh_ub(b, 13) == 0) ? 1 : 0;
 
@@ -202,6 +208,22 @@ effect(mmap) fn mh_fill_gc_rec_root(b:int) -> int =
   let _b27 = mh_sb(b, 27, 0) in
   (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12+_b13+_b14+_b15+_b16+_b17+_b18+_b19+_b20+_b21+_b22+_b23+_b24+_b25+_b26+_b27) & 0;
 
+effect(mmap) fn mh_fill_ab_root(b:int) -> int =
+  let _b0 = mh_sb(b, 0, 47) in
+  let _b1 = mh_sb(b, 1, 118) in
+  let _b2 = mh_sb(b, 2, 97) in
+  let _b3 = mh_sb(b, 3, 114) in
+  let _b4 = mh_sb(b, 4, 47) in
+  let _b5 = mh_sb(b, 5, 98) in
+  let _b6 = mh_sb(b, 6, 97) in
+  let _b7 = mh_sb(b, 7, 99) in
+  let _b8 = mh_sb(b, 8, 107) in
+  let _b9 = mh_sb(b, 9, 117) in
+  let _b10 = mh_sb(b, 10, 112) in
+  let _b11 = mh_sb(b, 11, 115) in
+  let _b12 = mh_sb(b, 12, 0) in
+  (_b0+_b1+_b2+_b3+_b4+_b5+_b6+_b7+_b8+_b9+_b10+_b11+_b12) & 0;
+
 effect(mmap) fn mh_skip_step(acc:int, _k:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = mh_ub(b, acc) in
@@ -331,6 +353,65 @@ effect(openat, close) fn mh_check_gc_var_dir(rfd:int) -> int =
 effect(openat, close) fn mh_check_gc_ops_lock() -> int =
   let fd = sys_openat(0 - 100, "/run/lock/green-chat-ops.lock\0", 655360, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 0 + (_c & 0)) : (fd == (0 - 2) ? 0 : 1);
+
+effect(openat, read, close) fn mh_check_gc_restore_sh(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "scripts/restore-drill.sh\0", 655360, 0) in
+  fd < 0 ? 1 : (let n = sys_read(fd, buf, 64) in let _c = sys_close(fd) in (n > 0 ? 0 : 1) + (_c & 0));
+
+effect(openat, close) fn mh_check_gc_scratch_dir() -> int =
+  let fd = sys_openat(0 - 100, "/var/tmp/greenchat-ops-work\0", 720896, 0) in
+  fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
+
+effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rd(st:int, buf:int) -> int =
+  let saw_root = mh_r64(st, 32) in
+  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let c0 = mh_check_gc_restore_sh(rfd, buf) in
+    let c1 = c0 == 0 ? mh_check_gc_var_dir(rfd) : c0 in
+    let c2 = c1 == 0 ? (saw_root == 1 ? 0 : mh_check_gc_scratch_dir()) : c1 in
+    let c3 = c2 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : 0) : c2 in
+    let _cr = sys_close(rfd) in
+    c3 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
+
+effect(openat, close) fn mh_check_mcp_ab_bin() -> int =
+  let fd = sys_openat(0 - 100, "/usr/local/sbin/mcp-auth-ha-backup\0", 655360, 0) in
+  fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
+
+effect(mmap, openat, close, write, exit_group) fn mh_check_mcp_ab(st:int) -> int =
+  let saw_root = mh_r64(st, 32) in
+  let rptr = saw_root == 1 ? mh_r64(st, 0) : mh_r64(st, 160) in
+  let lptr = mh_r64(st, 64) in
+  let saw_lock = mh_r64(st, 72) in
+  let check_opt = mh_r64(st, 8) in
+  let rfd = sys_openat(0 - 100, rptr, 720896, 0) in
+  rfd < 0 ? (
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"IO_ERR\"}\n", 87) in
+    sys_exit(2 + (w & 0))
+  ) : (
+    let _cr = sys_close(rfd) in
+    let c0 = (saw_root == 0 || check_opt == 1) ? mh_check_mcp_ab_bin() : 0 in
+    let c1 = c0 == 0 ? (saw_lock == 1 ? mh_check_lock_abs(lptr) : 0) : c0 in
+    c1 == 0 ? (
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"PRECHECK_OK\"}\n", 91) in
+      sys_exit(0 + ((w + _cr) & 0))
+    ) : (
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_manager_hygiene_guard\",\"salt\":136922,\"state\":\"DRIFT\"}\n", 86) in
+      sys_exit(1 + ((w + _cr) & 0))
+    )
+  );
 
 effect(mmap, openat, read, close, write, exit_group) fn mh_check_gc_rec(st:int, buf:int) -> int =
   let rptr = mh_r64(st, 32) == 1 ? mh_r64(st, 0) : mh_r64(st, 136) in
@@ -539,6 +620,10 @@ effect(mmap) fn mh_parse_step(acc:int, _k:int, st:int) -> int =
       let _m = mh_w64(st, 120, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_gc_rec_full(arg) == 1 ? (
       let _m = mh_w64(st, 128, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_gc_rd(arg) == 1 ? (
+      let _m = mh_w64(st, 144, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
+    ) : mh_is_mcp_ab(arg) == 1 ? (
+      let _m = mh_w64(st, 152, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_m + _i) & 0)
     ) : mh_is_req_opt(arg) == 1 ? (
       let _s = mh_w64(st, 40, 1) in let _c = mh_w64(st, 8, 1) in let _i = mh_w64(st, 16, idx + 1) in acc + ((_s + _c + _i) & 0)
     ) : mh_is_skip_opt(arg) == 1 ? (
@@ -562,11 +647,13 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let deflock = mem + 2560 in
   let gcroot = mem + 3072 in
   let recroot = mem + 3584 in
+  let abroot = mem + 3840 in
   let buf = mem + 4096 in
   let _fr = mh_fill_def_root(defroot) in
   let _fl = mh_fill_def_lock(deflock) in
   let _fg = mh_fill_gc_root(gcroot) in
   let _frr = mh_fill_gc_rec_root(recroot) in
+  let _fab = mh_fill_ab_root(abroot) in
   let _0 = mh_w64(st, 0, defroot) in
   let _1 = mh_w64(st, 8, 1) in
   let _2 = mh_w64(st, 16, 1) in
@@ -586,20 +673,29 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let _15 = mh_w64(st, 120, 0) in
   let _16 = mh_w64(st, 128, 0) in
   let _17 = mh_w64(st, 136, recroot) in
+  let _18 = mh_w64(st, 144, 0) in
+  let _19 = mh_w64(st, 152, 0) in
+  let _20 = mh_w64(st, 160, abroot) in
   (argc == 2 && mh_is_selftest(cli_argv_ptr(1)) == 1) ? mh_selftest(buf) : (
-    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17) & 0), st) in
+    let _p = iterate(mh_parse_step, 16, 0 + ((_fr+_fl+_fg+_frr+_fab+_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20) & 0), st) in
     let sm = mh_r64(st, 80) in
     let gc = mh_r64(st, 88) in
     let gd = mh_r64(st, 104) in
     let gr = mh_r64(st, 112) in
     let r1 = mh_r64(st, 120) in
     let r2 = mh_r64(st, 128) in
-    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2) > 1)) ? mh_args_err() : (
-      (r1 == 1 || r2 == 1) ? (mh_check_gc_rec(st, buf) + (_p & 0)) : (
+    let rd = mh_r64(st, 144) in
+    let ab = mh_r64(st, 152) in
+    (mh_r64(st, 56) != 0 || (mh_r64(st, 40) == 1 && mh_r64(st, 48) == 1) || ((sm + gc + gd + gr + r1 + r2 + rd + ab) > 1)) ? mh_args_err() : (
+      ab == 1 ? (mh_check_mcp_ab(st) + (_p & 0)) : (
+        rd == 1 ? (mh_check_gc_rd(st, buf) + (_p & 0)) : (
+          (r1 == 1 || r2 == 1) ? (mh_check_gc_rec(st, buf) + (_p & 0)) : (
         gr == 1 ? (mh_check_gc_root_hyg(st, buf) + (_p & 0)) : (
           gd == 1 ? (mh_check_gc_desktop(st, buf) + (_p & 0)) : (
             gc == 1 ? (mh_check_gc_promo(st, buf) + (_p & 0)) : (
               sm == 1 ? (mh_check_skills(st, buf) + (_p & 0)) : (mh_check_root(st, buf) + (_p & 0))
+            )
+              )
             )
           )
         )
