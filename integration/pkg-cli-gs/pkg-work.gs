@@ -886,15 +886,7 @@ fn w30_pkg_work_4_s256_final_hex(c:int) -> int =
 
 effect(mmap)
 /// Read a little-endian 64-bit integer from memory at offset.
-fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+fn rd64(b:int, off:int) -> int = buf_u64(b, off);
 
 effect(mmap)
 /// Read a little-endian 32-bit integer from memory at offset.
@@ -911,17 +903,7 @@ fn rd16(b:int, off:int) -> int =
 
 effect(mmap)
 /// Write a little-endian 64-bit integer into memory at offset.
-fn wr64(b:int, off:int, v:int) -> int =
-  let z =
-    buf_set_byte(b, off, v & 255) +
-    buf_set_byte(b, off + 1, (v >> 8) & 255) +
-    buf_set_byte(b, off + 2, (v >> 16) & 255) +
-    buf_set_byte(b, off + 3, (v >> 24) & 255) +
-    buf_set_byte(b, off + 4, (v >> 32) & 255) +
-    buf_set_byte(b, off + 5, (v >> 40) & 255) +
-    buf_set_byte(b, off + 6, (v >> 48) & 255) +
-    buf_set_byte(b, off + 7, (v >> 56) & 255) in
-  z != 999999999 ? b : b;
+fn wr64(b:int, off:int, v:int) -> int = let z = buf_set_u64(b, off, v) in (z & 0) + b;
 
 /// Helper function for is ws.
 fn w30_pkg_work_4_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
