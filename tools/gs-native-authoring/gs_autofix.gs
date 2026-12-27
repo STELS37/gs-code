@@ -97,7 +97,7 @@ fn spawn_io(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int) -> int 
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
     ) in
     let so = out_path == 0 ? (si & 0) : (
-      let fd = sys_openat(0 - 100, out_path + (si & 0), 131649, 420) in
+      let fd = sys_openat(0 - 100, out_path + (si & 0), 655937, 420) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 1) in sys_close(fd + (d & 0)))
     ) in
     let ex = sys_execve(bin + (so & 0), av, ev) in
@@ -118,11 +118,11 @@ effect(openat, dup2, close, fork, execve, wait4, exit_group) fn spawn_quiet_err(
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
     ) in
     let so = out_path == 0 ? (si & 0) : (
-      let fd = sys_openat(0 - 100, out_path + (si & 0), 131649, 420) in
+      let fd = sys_openat(0 - 100, out_path + (si & 0), 655937, 420) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 1) in sys_close(fd + (d & 0)))
     ) in
     let se = (
-      let fd = sys_openat(0 - 100, devnull + (so & 0), 131073, 0) in
+      let fd = sys_openat(0 - 100, devnull + (so & 0), 655361, 0) in
       fd < 0 ? 0 : (let d = sys_dup2(fd, 2) in sys_close(fd + (d & 0)))
     ) in
     let ex = sys_execve(bin + (se & 0), av, ev) in

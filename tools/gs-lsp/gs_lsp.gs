@@ -1457,7 +1457,7 @@ effect(mmap, openat, read, close) fn lsp_hv_build_trans_card(te:int, out:int, cf
   (plen <= 0 || plen > 127 || t_l0 < 0) ? 0 : (
     let pbuf = mem + 922112 in
     let _cp = lsp_copy_bytes(pbuf, mp, plen, cfg) + buf_set_byte(pbuf, plen, 0) in
-    let fd = sys_openat(-100, pbuf + (_cp & 0), 131072, 0) in
+    let fd = sys_openat(-100, pbuf + (_cp & 0), 655360, 0) in
     fd < 0 ? 0 : (
       let rbuf = mem + 991232 in
       let rn = sys_read(fd, rbuf, 56000) in
@@ -1762,7 +1762,7 @@ effect(mmap, openat, read, close) fn lsp_hv_rm_append(card:int, clen:int, cfg:in
     plen <= 0 ? 0 : (
       let fp = mem + 127000 in
       let _w = lsp_p4(fp, 0, 8028075858443859557, 3275068472465370990, 3346281645599715186, 7762804) in
-      let fd = sys_openat(-100, fp + (_w & 0), 131072, 0) in
+      let fd = sys_openat(-100, fp + (_w & 0), 655360, 0) in
       fd < 0 ? 0 : (
         let rbuf = mem + 991232 in
         let rn = sys_read(fd, rbuf, 56000) in
@@ -3455,7 +3455,7 @@ effect(mmap, openat, read, close) fn lsp_xf_resolve_one_col(mem:int, cfg:int, en
     let _c0 = buf_set_u64(cfg, 0, pp) in let bad = iterate(lsp_xf_has_nul_step, pl, 0, cfg) + (_c0 & 0) in
     bad != 0 ? 0 : (
       let pz = mem + 872448 in let _cp = lsp_copy_bytes(pz, pp, pl, cfg) + buf_set_byte(pz, pl, 0) in
-      let fd = sys_openat(-100, pz + (_cp & 0), 131072, 0) in
+      let fd = sys_openat(-100, pz + (_cp & 0), 655360, 0) in
       fd < 0 ? 0 : (
         let fbuf = mem + 806912 in let n = sys_read(fd, fbuf, 65535) in
         let _cl = sys_close(fd) in

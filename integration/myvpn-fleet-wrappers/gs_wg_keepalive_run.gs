@@ -246,7 +246,7 @@ effect(openat, fstat, proc, read, write, close, mmap) fn wkr_selftest() -> int =
 
 // ==== --warp-proxy-egress (pure-GS zero-libc port of fleet-warp-proxy-egress.sh) ====
 /// Open wr nf and return fd or negative errno.
-effect(openat)        fn wpe_open_wr_nf(p:int, m:int) -> int = sys_openat(0 - 100, p, 131649, m);
+effect(openat)        fn wpe_open_wr_nf(p:int, m:int) -> int = sys_openat(0 - 100, p, 655937, m);
 /// Perform fchmod (effect: fs_rw).
 effect(fs_rw)         fn wpe_fchmod(fd:int, m:int) -> int = sys_fchmod(fd, m);
 /// Perform socket tcp nb (effect: net_tcp).
@@ -1774,7 +1774,7 @@ effect(openat, fstat, close, mmap) fn mvr_scan_step(sc:int, i:int) -> int =
 
 /// Perform scan dir (effect: openat, fstat, close, mmap).
 effect(openat, fstat, close, mmap) fn mvr_scan_dir(dir_p:int, dlen:int, in_dev:int, ct:int) -> int =
-  let dfd = sys_openat(0 - 100, dir_p, 196608, 0) in
+  let dfd = sys_openat(0 - 100, dir_p, 720896, 0) in
   dfd < 0 ? (0 - 1) :
   (let buf = wkr_mmap_rw(32768) in
    let path_buf = wkr_mmap_rw(512) in
@@ -2372,7 +2372,7 @@ effect(mmap) fn rhc_s_st_fail(b:int) -> int =
   let _w0 = buf_set_u64(b, 0, 5214963121928357202) in let _w1 = buf_set_u64(b, 8, 4702707200161497413) in let _w2 = buf_set_u64(b, 16, 5063543861197228099) in let _w3 = buf_set_u64(b, 24, 4995441227278534988) in let _w4 = buf_set_u64(b, 32, 5061294272856475212) in let _s5 = buf_set_u64(b, 40, 172771649) in 44;
 
 /// Perform rhc open dir nf (effect: openat).
-effect(openat) fn rhc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
+effect(openat) fn rhc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
 
 /// Perform rhc stat dir nf (effect: openat, fstat, close, mmap).
 effect(openat, fstat, close, mmap) fn rhc_stat_dir_nf(p:int) -> int =

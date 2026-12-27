@@ -1370,7 +1370,7 @@ fn run_extract(ac:int, b:int) -> int =
   let nfiles = ac - 4 in
   let p1 = iterate(parse_file_arg_step, nfiles, 0, b) in
   let law_n = bslice_get_u32_le(b, 256 + p1 * 0) in
-  let cfd = sys_openat(0 - 100, cli_argv_ptr(3), 131649, 420) in
+  let cfd = sys_openat(0 - 100, cli_argv_ptr(3), 655937, 420) in
   cfd < 0 ? die_code(20) :
   law_n == 0 ? (
     let cw = sys_write(cfd, "0 0\n", 4) in
@@ -1379,8 +1379,8 @@ fn run_extract(ac:int, b:int) -> int =
   ) : (
     let pl = iterate(parse_all_laws_step, law_n, 0, b) in
     let tw = bslice_get_u32_le(b, 260 + pl * 0) in
-    let hfd = sys_openat(0 - 100, cli_argv_ptr(1), 131649, 420) in
-    let mfd = sys_openat(0 - 100, cli_argv_ptr(2), 131649, 420) in
+    let hfd = sys_openat(0 - 100, cli_argv_ptr(1), 655937, 420) in
+    let mfd = sys_openat(0 - 100, cli_argv_ptr(2), 655937, 420) in
     (hfd < 0 || mfd < 0) ? die_code(21) :
     let u0 = bslice_put_u32_le(b, 344, hfd) in
     let u1 = bslice_put_u32_le(b, 348, mfd) in

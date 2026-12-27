@@ -115,11 +115,11 @@ fn is_flag_m(p:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Parse CLI flags and dispatch SHA-256 or provenance verification.
 fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
-  ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 196608, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 655360, 0), b) :
+  ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 720896, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 655360, 0), b) :
   ac == 3 && bslice_eq_flag_check_elf(cli_argv_ptr(1)) == 1 ? bslice_elf64_zero_dep_do_check(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1 ? hi_do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 ? (
-    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
+    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0) in
     let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 655360, 0) : (0 - 1) in
     run_verify_sums(rfd, mfd, b)
   ) :
@@ -127,7 +127,7 @@ fn w22_gs_verify_provenance_d2f87d_dispatch_cli(ac:int, b:int) -> int =
     run_verify_sums(0 - 100, sys_openat(0 - 100, cli_argv_ptr(2), 655360, 0), b)
   ) :
   ac == 5 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1 && is_flag_m(cli_argv_ptr(3)) == 1 ? (
-    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0) in
+    let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 720896, 0) in
     let mfd = sys_openat(0 - 100, cli_argv_ptr(4), 655360, 0) in
     run_verify_sums(rfd, mfd, b)
   ) :

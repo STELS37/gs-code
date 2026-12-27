@@ -5387,7 +5387,7 @@ effect(fs_rw) fn wgk_write_default_mm_wm(p: int) -> int =
 
 /// Verify path is an existing directory without following symlinks (O_RDONLY|O_DIRECTORY|O_NOFOLLOW).
 effect(fs_rw, read) fn wgk_mm_check_dir(path: int) -> int =
-  let fd = sys_openat(-100, path, 196608, 0) in
+  let fd = sys_openat(-100, path, 720896, 0) in
   (fd < 0) ? 2 : (
     let _c = sys_close(fd) in
     0 + (_c & 0)
@@ -5558,7 +5558,7 @@ effect(mmap) fn fw_is_elf_magic(buf:int, n:int) -> int =
 
 /// Open path read-only with O_NOFOLLOW and verify ELF magic header.
 effect(mmap, fs_ro, openat, read, close) fn fw_check_elf(pbuf:int, fbuf:int) -> int =
-  let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+  let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, fbuf, 16) in
     let _cl = sys_close(fd) in
@@ -5567,7 +5567,7 @@ effect(mmap, fs_ro, openat, read, close) fn fw_check_elf(pbuf:int, fbuf:int) -> 
 
 /// Open path read-only with O_NOFOLLOW and verify non-empty content.
 effect(mmap, fs_ro, openat, read, close) fn fw_check_nonempty(pbuf:int, fbuf:int) -> int =
-  let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+  let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, fbuf, 64) in
     let _cl = sys_close(fd) in

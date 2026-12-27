@@ -113,7 +113,7 @@ effect(openat, close) fn w22_gs_cli_sweep_check_9c27ee_file_exists(path:int) -> 
 /// Dir exists (path) -> int.
 effect(openat, close) fn dir_exists(path:int) -> int =
   // O_RDONLY | O_DIRECTORY = 65536
-  let fd = sys_openat(0 - 100, path, 196608, 0) in
+  let fd = sys_openat(0 - 100, path, 720896, 0) in
   fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
 
 /// W22 gs cli sweep check 9c27ee read file (path, buf, cap) -> int.
@@ -140,11 +140,11 @@ effect(proc, mmap, fs_ro, fs_rw) fn spawn_redir(bin:int, av:int, ev:int, stp:int
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
     ) in
     let so = out_p == 0 ? (si & 0) : (
-      let fd = sys_openat(0 - 100, out_p + (si & 0), 131649, 420) in
+      let fd = sys_openat(0 - 100, out_p + (si & 0), 655937, 420) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 1) in sys_close(fd + (d & 0)))
     ) in
     let se = err_p == 0 ? (so & 0) : (
-      let fd = sys_openat(0 - 100, err_p + (so & 0), 131649, 420) in
+      let fd = sys_openat(0 - 100, err_p + (so & 0), 655937, 420) in
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 2) in sys_close(fd + (d & 0)))
     ) in
     let ex = sys_execve(bin + (se & 0), av, ev) in

@@ -278,14 +278,14 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   argc != 4 ? (
     let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD=ERR reason=args\n", 39) in sys_exit(2 + (w & 0))
   ) : (
-    let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
+    let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 655360, 0) in
     fd1 < 0 ? (let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD=ERR reason=open_base\n", 44) in sys_exit(2 + (w & 0))) : (
       let _f1 = buf_set_u64(st, 96, fd1) in
       let _b1 = buf_set_u64(st, 192, baseb) in
       let _d1 = buf_set_u64(st, 80, 0) in
       let n1 = iterate(ta_read_loop, 200, 0 + ((_f1 + _b1 + _d1) & 0), st) in
       let _cl1 = sys_close(fd1) in
-      let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0) in
+      let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 655360, 0) in
       fd2 < 0 ? (let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD=ERR reason=open_add\n", 43) in sys_exit(2 + ((w + _cl1) & 0))) : (
         let _f2 = buf_set_u64(st, 96, fd2) in
         let _b2 = buf_set_u64(st, 192, abuf) in
@@ -323,7 +323,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
           let _3 = sys_write(1, "\n", 1) in
           sys_exit(1 + ((_1 + _2 + _3) & 0))
         ) : (
-          let fd3 = sys_openat(0 - 100, cli_argv_ptr(3), 131649, 420) in
+          let fd3 = sys_openat(0 - 100, cli_argv_ptr(3), 655937, 420) in
           fd3 < 0 ? (let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD=ERR reason=open_out\n", 43) in sys_exit(2 + (w & 0))) : (
             let _f3 = buf_set_u64(st, 96, fd3) in
             let wr = iterate(ta_write_loop, 200, 0 + (_f3 & 0), st) in

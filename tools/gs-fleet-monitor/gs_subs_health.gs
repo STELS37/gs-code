@@ -2047,7 +2047,7 @@ fn sh_rpc_scan_dir(mem:int, mode:int) -> int =
   let sb = mem + 964096 in
   let lr = sys_lstat(dirp, sb) in
   (lr != 0 || sh_tp_is_dir_mode(sh_rc_u32(sb, 24)) == 0) ? 0 : (
-    let fd = sys_openat(0 - 100, dirp, 196608, 0) in
+    let fd = sys_openat(0 - 100, dirp, 720896, 0) in
     fd < 0 ? 0 : (
       let _b = iterate(sh_rpc_batch_step, 64, 0, mem, fd) in
       let _cl = w27_subh_fx_close(fd) in
@@ -2311,7 +2311,7 @@ fn sh_te_scan_tmp(mem:int) -> int =
   let sb = mem + 964096 in
   let lr = sys_lstat(dirp, sb) in
   (lr != 0 || sh_tp_is_dir_mode(sh_rc_u32(sb, 24)) == 0) ? 0 : (
-    let fd = sys_openat(0 - 100, dirp, 196608, 0) in
+    let fd = sys_openat(0 - 100, dirp, 720896, 0) in
     fd < 0 ? 0 : (
       let _b = iterate(sh_te_batch_step, 128, 0, mem, fd) in
       let _cl = w27_subh_fx_close(fd) in
@@ -2607,7 +2607,7 @@ fn sh_sr_probe_dir(mem:int, dirp:int, out_cnt:int) -> int =
   let _z1 = buf_set_u64(out_cnt, 8, 0) in
   let lr = sys_lstat(dirp, sb) in
   (lr != 0 || sh_tp_is_dir_mode(sh_rc_u32(sb, 24)) == 0) ? ((_z0 + _z1) & 0) : (
-    let fd = sys_openat(0 - 100, dirp, 196608, 0) in
+    let fd = sys_openat(0 - 100, dirp, 720896, 0) in
     fd < 0 ? ((_z0 + _z1) & 0) : (
       let _b = iterate(sh_sr_batch_step, 128, 0, dents, fd, out_cnt + 8) in
       let _cl = w27_subh_fx_close(fd) in
