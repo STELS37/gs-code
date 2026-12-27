@@ -3439,10 +3439,8 @@ effect(write, mmap) fn gba_selftest(base:int) -> int =
   let t2 = gba_is_cargo_target(b1, 12) == 0 ? 1 : 0 in
   let _d = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 46) + buf_set_byte(b1, 2, 0) in
   let t3 = gba_is_dot(b1, 2) in
-  let _m = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 97) +
-           buf_set_byte(b1, 4, 120) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 97) + buf_set_byte(b1, 7, 103) +
-           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 115) + buf_set_byte(b1, 11, 101) +
-           buf_set_byte(b1, 12, 99) + buf_set_byte(b1, 13, 111) + buf_set_byte(b1, 14, 110) + buf_set_byte(b1, 15, 100) +
+  let _m = buf_set_u64(b1, 0, 7449285253701381421) +
+           buf_set_u64(b1, 8, 7236844123925458277) +
            buf_set_byte(b1, 16, 115) + buf_set_byte(b1, 17, 0) in
   let t4 = gba_is_max_age_arg(b1) in
   let _s = (_0 + _1 + 0 + 0 + _d + _m) & 0 in
@@ -3611,12 +3609,10 @@ effect(write, mmap) fn wpa_selftest(base:int) -> int =
   let t1 = wpa_is_json_obj(b1, 4) in
   let _1 = buf_set_byte(b1, 0, 91) + buf_set_byte(b1, 1, 93) in
   let t2 = wpa_is_json_obj(b1, 2) == 0 ? 1 : 0 in
-  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 108) + buf_set_byte(b1, 3, 101) +
-           buf_set_byte(b1, 4, 100) + buf_set_byte(b1, 5, 103) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 114) +
+  let _2 = buf_set_u64(b1, 0, 8243108373867539757) +
            buf_set_byte(b1, 8, 0) in
   let t3 = wpa_is_ledger_arg(b1) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 99) + buf_set_byte(b1, 3, 97) +
-           buf_set_byte(b1, 4, 112) + buf_set_byte(b1, 5, 115) + buf_set_byte(b1, 6, 117) + buf_set_byte(b1, 7, 108) +
+  let _3 = buf_set_u64(b1, 0, 7815279654878784813) +
            buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 115) + buf_set_byte(b1, 10, 45) + buf_set_byte(b1, 11, 100) +
            buf_set_byte(b1, 12, 105) + buf_set_byte(b1, 13, 114) + buf_set_byte(b1, 14, 0) in
   let t4 = wpa_is_caps_arg(b1) in
@@ -3777,10 +3773,8 @@ effect(mmap) fn mra_fill_hex_step(acc:int, i:int, b:int) -> int =
 
 effect(write, mmap) fn mra_selftest(base:int) -> int =
   let b1 = base + 4352 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 99) +
-           buf_set_byte(b1, 4, 112) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 101) +
-           buf_set_byte(b1, 8, 108) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 97) + buf_set_byte(b1, 11, 115) +
-           buf_set_byte(b1, 12, 101) + buf_set_byte(b1, 13, 45) + buf_set_byte(b1, 14, 97) + buf_set_byte(b1, 15, 117) +
+  let _0 = buf_set_u64(b1, 0, 7309955105903422765) +
+           buf_set_u64(b1, 8, 8458091488929211756) +
            buf_set_byte(b1, 16, 100) + buf_set_byte(b1, 17, 105) + buf_set_byte(b1, 18, 116) + buf_set_byte(b1, 19, 0) in
   let t1 = mra_is_mode_arg(b1) in
   let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 107) + buf_set_byte(b1, 3, 101) +
@@ -4004,17 +3998,14 @@ effect(mmap) fn wbp_is_protected_short(s:int, slen:int) -> int =
 
 /// Checks metadata JSON buffer contains branch_ref, head, and git_common_dir keys.
 effect(mmap) fn wbp_meta_has_required(base:int, buf:int, blen:int, scr:int) -> int =
-  let _r1 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 98) + buf_set_byte(scr, 2, 114) + buf_set_byte(scr, 3, 97) +
-            buf_set_byte(scr, 4, 110) + buf_set_byte(scr, 5, 99) + buf_set_byte(scr, 6, 104) + buf_set_byte(scr, 7, 95) +
+  let _r1 = buf_set_u64(scr, 0, 6874854156913500706) +
             buf_set_byte(scr, 8, 114) + buf_set_byte(scr, 9, 101) + buf_set_byte(scr, 10, 102) + buf_set_byte(scr, 11, 34) in
   let h1 = wbp_buf_contains(base, buf, blen, scr, 12) in
   let _r2 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 104) + buf_set_byte(scr, 2, 101) + buf_set_byte(scr, 3, 97) +
             buf_set_byte(scr, 4, 100) + buf_set_byte(scr, 5, 34) in
   let h2 = wbp_buf_contains(base, buf, blen, scr, 6) in
-  let _r3 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 103) + buf_set_byte(scr, 2, 105) + buf_set_byte(scr, 3, 116) +
-            buf_set_byte(scr, 4, 95) + buf_set_byte(scr, 5, 99) + buf_set_byte(scr, 6, 111) + buf_set_byte(scr, 7, 109) +
-            buf_set_byte(scr, 8, 109) + buf_set_byte(scr, 9, 111) + buf_set_byte(scr, 10, 110) + buf_set_byte(scr, 11, 95) +
-            buf_set_byte(scr, 12, 100) + buf_set_byte(scr, 13, 105) + buf_set_byte(scr, 14, 114) + buf_set_byte(scr, 15, 34) in
+  let _r3 = buf_set_u64(scr, 0, 7885630734175135522) +
+            buf_set_u64(scr, 8, 2482162224453283693) in
   let h3 = wbp_buf_contains(base, buf, blen, scr, 16) in
   ((h1 == 1 && h2 == 1 && h3 == 1) ? 1 : 0) + ((_r1 + _r2 + _r3) & 0);
 
@@ -4319,20 +4310,16 @@ effect(openat, getdents64, lstat, close, mmap) fn msa_count_dir(base:int, dir_of
 
 effect(write, mmap) fn msa_selftest(base:int) -> int =
   let b1 = base + 5376 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 121) +
-           buf_set_byte(b1, 4, 118) + buf_set_byte(b1, 5, 112) + buf_set_byte(b1, 6, 110) + buf_set_byte(b1, 7, 45) +
-           buf_set_byte(b1, 8, 115) + buf_set_byte(b1, 9, 116) + buf_set_byte(b1, 10, 97) + buf_set_byte(b1, 11, 103) +
-           buf_set_byte(b1, 12, 105) + buf_set_byte(b1, 13, 110) + buf_set_byte(b1, 14, 103) + buf_set_byte(b1, 15, 45) +
+  let _0 = buf_set_u64(b1, 0, 3273677633290579245) +
+           buf_set_u64(b1, 8, 3271705053293016179) +
            buf_set_byte(b1, 16, 97) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 100) + buf_set_byte(b1, 19, 105) +
            buf_set_byte(b1, 20, 116) + buf_set_byte(b1, 21, 0) in
   let t1 = msa_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 103) + buf_set_byte(b1, 6, 105) + buf_set_byte(b1, 7, 110) +
+  let _1 = buf_set_u64(b1, 0, 7956003884989885741) +
            buf_set_byte(b1, 8, 103) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 100) + buf_set_byte(b1, 11, 105) +
            buf_set_byte(b1, 12, 114) + buf_set_byte(b1, 13, 0) in
   let t2 = msa_is_staging_arg(b1) in
-  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 97) +
-           buf_set_byte(b1, 4, 116) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 104) + buf_set_byte(b1, 7, 101) +
+  let _2 = buf_set_u64(b1, 0, 7307199746909809965) +
            buf_set_byte(b1, 8, 115) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 100) + buf_set_byte(b1, 11, 105) +
            buf_set_byte(b1, 12, 114) + buf_set_byte(b1, 13, 0) in
   let t3 = msa_is_batches_arg(b1) in
@@ -4449,15 +4436,11 @@ effect(mmap) fn roa_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn roa_selftest(base:int) -> int =
   let b1 = base + 5376 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 114) + buf_set_byte(b1, 3, 101) +
-           buf_set_byte(b1, 4, 99) + buf_set_byte(b1, 5, 111) + buf_set_byte(b1, 6, 118) + buf_set_byte(b1, 7, 101) +
-           buf_set_byte(b1, 8, 114) + buf_set_byte(b1, 9, 121) + buf_set_byte(b1, 10, 45) + buf_set_byte(b1, 11, 111) +
-           buf_set_byte(b1, 12, 114) + buf_set_byte(b1, 13, 112) + buf_set_byte(b1, 14, 104) + buf_set_byte(b1, 15, 97) +
-           buf_set_byte(b1, 16, 110) + buf_set_byte(b1, 17, 45) + buf_set_byte(b1, 18, 97) + buf_set_byte(b1, 19, 117) +
-           buf_set_byte(b1, 20, 100) + buf_set_byte(b1, 21, 105) + buf_set_byte(b1, 22, 116) + buf_set_byte(b1, 23, 0) in
+  let _0 = buf_set_u64(b1, 0, 7311153517777005869) +
+           buf_set_u64(b1, 8, 7018983656050751858) +
+           buf_set_u64(b1, 16, 32766977485385070) in
   let t1 = roa_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -4594,15 +4577,12 @@ effect(mmap) fn ict_parse_trimmed_uint(buf:int, n:int) -> int =
 
 effect(write, mmap) fn ict_selftest(base:int) -> int =
   let b1 = base + 3072 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 105) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 45) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 97) + buf_set_byte(b1, 7, 99) +
-           buf_set_byte(b1, 8, 104) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 45) + buf_set_byte(b1, 11, 116) +
-           buf_set_byte(b1, 12, 117) + buf_set_byte(b1, 13, 110) + buf_set_byte(b1, 14, 101) + buf_set_byte(b1, 15, 114) +
+  let _0 = buf_set_u64(b1, 0, 7161113929289641261) +
+           buf_set_u64(b1, 8, 8243116143710922088) +
            buf_set_byte(b1, 16, 45) + buf_set_byte(b1, 17, 97) + buf_set_byte(b1, 18, 117) + buf_set_byte(b1, 19, 100) +
            buf_set_byte(b1, 20, 105) + buf_set_byte(b1, 21, 116) + buf_set_byte(b1, 22, 0) in
   let t1 = ict_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 118) + buf_set_byte(b1, 3, 102) +
-           buf_set_byte(b1, 4, 115) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 102) + buf_set_byte(b1, 7, 105) +
+  let _1 = buf_set_u64(b1, 0, 7594807795270429997) +
            buf_set_byte(b1, 8, 108) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 0) in
   let t2 = ict_is_vfs_arg(b1) in
   let _2 = buf_set_byte(b1, 0, 49) + buf_set_byte(b1, 1, 48) + buf_set_byte(b1, 2, 48) + buf_set_byte(b1, 3, 10) in
@@ -4764,8 +4744,7 @@ effect(openat, read, close, mmap) fn gwc_read_file(path:int, dst:int) -> int =
 
 effect(write, mmap) fn gwc_selftest(base:int) -> int =
   let b1 = base + 4096 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 116) + buf_set_byte(b1, 3, 114) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 99) + buf_set_byte(b1, 6, 107) + buf_set_byte(b1, 7, 45) +
+  let _0 = buf_set_u64(b1, 0, 3272818824397991213) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t1 = gwc_is_track_arg(b1) in
@@ -5120,24 +5099,18 @@ effect(openat, close, mmap) fn hca_check_lock(path:int) -> int =
 
 effect(write, mmap) fn hca_selftest(base:int) -> int =
   let b1 = base + 4096 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 112) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 108) + buf_set_byte(b1, 5, 105) + buf_set_byte(b1, 6, 99) + buf_set_byte(b1, 7, 121) +
+  let _0 = buf_set_u64(b1, 0, 8746950815730642221) +
            buf_set_byte(b1, 8, 45) + buf_set_byte(b1, 9, 102) + buf_set_byte(b1, 10, 105) + buf_set_byte(b1, 11, 108) +
            buf_set_byte(b1, 12, 101) + buf_set_byte(b1, 13, 0) in
   let t1 = hca_is_policy_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 108) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 99) + buf_set_byte(b1, 5, 107) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 102) +
+  let _1 = buf_set_u64(b1, 0, 7362659040635923757) +
            buf_set_byte(b1, 8, 105) + buf_set_byte(b1, 9, 108) + buf_set_byte(b1, 10, 101) + buf_set_byte(b1, 11, 0) in
   let t2 = hca_is_lock_arg(b1) in
-  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 119) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 107) + buf_set_byte(b1, 6, 116) + buf_set_byte(b1, 7, 114) +
-           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 115) + buf_set_byte(b1, 11, 45) +
-           buf_set_byte(b1, 12, 100) + buf_set_byte(b1, 13, 105) + buf_set_byte(b1, 14, 114) + buf_set_byte(b1, 15, 0) in
+  let _2 = buf_set_u64(b1, 0, 8247334956862745901) +
+           buf_set_u64(b1, 8, 32204026325198181) in
   let t3 = hca_is_wt_arg(b1) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 104) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 115) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 99) +
-           buf_set_byte(b1, 8, 97) + buf_set_byte(b1, 9, 99) + buf_set_byte(b1, 10, 104) + buf_set_byte(b1, 11, 101) +
-           buf_set_byte(b1, 12, 45) + buf_set_byte(b1, 13, 97) + buf_set_byte(b1, 14, 117) + buf_set_byte(b1, 15, 100) +
+  let _3 = buf_set_u64(b1, 0, 7146496222846004525) +
+           buf_set_u64(b1, 8, 7238798823670702945) +
            buf_set_byte(b1, 16, 105) + buf_set_byte(b1, 17, 116) + buf_set_byte(b1, 18, 0) in
   let t4 = hca_is_mode_arg(b1) in
   let _s = (_0 + _1 + _2 + _3) & 0 in
@@ -5251,15 +5224,12 @@ effect(openat, read, close, mmap) fn tra_read_64k(path:int, dst:int) -> int =
 
 effect(write, mmap) fn tra_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 116) + buf_set_byte(b1, 3, 109) +
-           buf_set_byte(b1, 4, 112) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 101) +
-           buf_set_byte(b1, 8, 115) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 100) + buf_set_byte(b1, 11, 101) +
-           buf_set_byte(b1, 12, 110) + buf_set_byte(b1, 13, 99) + buf_set_byte(b1, 14, 121) + buf_set_byte(b1, 15, 45) +
+  let _0 = buf_set_u64(b1, 0, 7309955106071653677) +
+           buf_set_u64(b1, 8, 3276759529687378291) +
            buf_set_byte(b1, 16, 97) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 100) + buf_set_byte(b1, 19, 105) +
            buf_set_byte(b1, 20, 116) + buf_set_byte(b1, 21, 0) in
   let t1 = tra_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -5356,16 +5326,12 @@ effect(mmap) fn mdm_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn mdm_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 97) +
-           buf_set_byte(b1, 4, 105) + buf_set_byte(b1, 5, 108) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 100) +
-           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 108) + buf_set_byte(b1, 10, 105) + buf_set_byte(b1, 11, 118) +
-           buf_set_byte(b1, 12, 101) + buf_set_byte(b1, 13, 114) + buf_set_byte(b1, 14, 97) + buf_set_byte(b1, 15, 98) +
-           buf_set_byte(b1, 16, 105) + buf_set_byte(b1, 17, 108) + buf_set_byte(b1, 18, 105) + buf_set_byte(b1, 19, 116) +
-           buf_set_byte(b1, 20, 121) + buf_set_byte(b1, 21, 45) + buf_set_byte(b1, 22, 97) + buf_set_byte(b1, 23, 117) +
+  let _0 = buf_set_u64(b1, 0, 7218544977606683949) +
+           buf_set_u64(b1, 8, 7089073068561755237) +
+           buf_set_u64(b1, 16, 8458091574845860969) +
            buf_set_byte(b1, 24, 100) + buf_set_byte(b1, 25, 105) + buf_set_byte(b1, 26, 116) + buf_set_byte(b1, 27, 0) in
   let t1 = mdm_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -5457,16 +5423,12 @@ effect(mmap) fn mgs_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn mgs_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 121) +
-           buf_set_byte(b1, 4, 118) + buf_set_byte(b1, 5, 112) + buf_set_byte(b1, 6, 110) + buf_set_byte(b1, 7, 45) +
-           buf_set_byte(b1, 8, 103) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 116) + buf_set_byte(b1, 11, 104) +
-           buf_set_byte(b1, 12, 117) + buf_set_byte(b1, 13, 98) + buf_set_byte(b1, 14, 45) + buf_set_byte(b1, 15, 115) +
-           buf_set_byte(b1, 16, 111) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 114) + buf_set_byte(b1, 19, 99) +
-           buf_set_byte(b1, 20, 101) + buf_set_byte(b1, 21, 45) + buf_set_byte(b1, 22, 97) + buf_set_byte(b1, 23, 117) +
+  let _0 = buf_set_u64(b1, 0, 3273677633290579245) +
+           buf_set_u64(b1, 8, 8299397944716847463) +
+           buf_set_u64(b1, 16, 8458091488661894511) +
            buf_set_byte(b1, 24, 100) + buf_set_byte(b1, 25, 105) + buf_set_byte(b1, 26, 116) + buf_set_byte(b1, 27, 0) in
   let t1 = mgs_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -5559,16 +5521,12 @@ effect(mmap) fn wdc_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn wdc_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 119) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 107) + buf_set_byte(b1, 6, 115) + buf_set_byte(b1, 7, 112) +
-           buf_set_byte(b1, 8, 97) + buf_set_byte(b1, 9, 99) + buf_set_byte(b1, 10, 101) + buf_set_byte(b1, 11, 45) +
-           buf_set_byte(b1, 12, 100) + buf_set_byte(b1, 13, 105) + buf_set_byte(b1, 14, 114) + buf_set_byte(b1, 15, 101) +
-           buf_set_byte(b1, 16, 99) + buf_set_byte(b1, 17, 116) + buf_set_byte(b1, 18, 45) + buf_set_byte(b1, 19, 97) +
-           buf_set_byte(b1, 20, 117) + buf_set_byte(b1, 21, 100) + buf_set_byte(b1, 22, 105) + buf_set_byte(b1, 23, 116) +
+  let _0 = buf_set_u64(b1, 0, 8102938293810179373) +
+           buf_set_u64(b1, 8, 7310021024155001697) +
+           buf_set_u64(b1, 16, 8388346236258579555) +
            buf_set_byte(b1, 24, 0) in
   let t1 = wdc_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -5662,17 +5620,13 @@ effect(mmap) fn mrp_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn mrp_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 97) +
-           buf_set_byte(b1, 4, 105) + buf_set_byte(b1, 5, 108) + buf_set_byte(b1, 6, 98) + buf_set_byte(b1, 7, 111) +
-           buf_set_byte(b1, 8, 120) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 114) + buf_set_byte(b1, 11, 101) +
-           buf_set_byte(b1, 12, 115) + buf_set_byte(b1, 13, 116) + buf_set_byte(b1, 14, 105) + buf_set_byte(b1, 15, 99) +
-           buf_set_byte(b1, 16, 45) + buf_set_byte(b1, 17, 112) + buf_set_byte(b1, 18, 114) + buf_set_byte(b1, 19, 117) +
-           buf_set_byte(b1, 20, 110) + buf_set_byte(b1, 21, 101) + buf_set_byte(b1, 22, 45) + buf_set_byte(b1, 23, 97) +
+  let _0 = buf_set_u64(b1, 0, 8026096685789556013) +
+           buf_set_u64(b1, 8, 7163384721281527160) +
+           buf_set_u64(b1, 16, 7002364520722231341) +
            buf_set_byte(b1, 24, 117) + buf_set_byte(b1, 25, 100) + buf_set_byte(b1, 26, 105) + buf_set_byte(b1, 27, 116) +
            buf_set_byte(b1, 28, 0) in
   let t1 = mrp_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 116) +
-           buf_set_byte(b1, 4, 97) + buf_set_byte(b1, 5, 116) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 45) +
+  let _1 = buf_set_u64(b1, 0, 3271148666268888365) +
            buf_set_byte(b1, 8, 102) + buf_set_byte(b1, 9, 105) + buf_set_byte(b1, 10, 108) + buf_set_byte(b1, 11, 101) +
            buf_set_byte(b1, 12, 0) in
   let t2 = roa_is_state_arg(b1) in
@@ -5768,23 +5722,18 @@ effect(mmap) fn lwa_parse_arg_step(acc:int, i:int, base:int) -> int =
 
 effect(write, mmap) fn lwa_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 108) + buf_set_byte(b1, 3, 109) +
-           buf_set_byte(b1, 4, 107) + buf_set_byte(b1, 5, 100) + buf_set_byte(b1, 6, 45) + buf_set_byte(b1, 7, 119) +
-           buf_set_byte(b1, 8, 97) + buf_set_byte(b1, 9, 116) + buf_set_byte(b1, 10, 99) + buf_set_byte(b1, 11, 104) +
-           buf_set_byte(b1, 12, 100) + buf_set_byte(b1, 13, 111) + buf_set_byte(b1, 14, 103) + buf_set_byte(b1, 15, 45) +
+  let _0 = buf_set_u64(b1, 0, 8587630477025488173) +
+           buf_set_u64(b1, 8, 3271706131346715745) +
            buf_set_byte(b1, 16, 97) + buf_set_byte(b1, 17, 117) + buf_set_byte(b1, 18, 100) + buf_set_byte(b1, 19, 105) +
            buf_set_byte(b1, 20, 116) + buf_set_byte(b1, 21, 0) in
   let t1 = lwa_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 99) +
-           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 105) + buf_set_byte(b1, 6, 112) + buf_set_byte(b1, 7, 116) +
+  let _1 = buf_set_u64(b1, 0, 8390322045806914861) +
            buf_set_byte(b1, 8, 0) in
   let t2 = lwa_is_script_arg(b1) in
-  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) + buf_set_byte(b1, 3, 114) +
-           buf_set_byte(b1, 4, 121) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 117) +
+  let _2 = buf_set_u64(b1, 0, 8462876649416043821) +
            buf_set_byte(b1, 8, 110) + buf_set_byte(b1, 9, 0) in
   let t3 = sogc_is_dry_run(b1) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 103) + buf_set_byte(b1, 5, 117) + buf_set_byte(b1, 6, 115) + buf_set_byte(b1, 7, 0) in
+  let _3 = buf_set_u64(b1, 0, 32498709432511789) in
   let t4 = lwa_is_mode_arg(b1) == 0 ? 1 : 0 in
   let _s = (_0 + _1 + _2 + _3) & 0 in
   (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
@@ -5843,23 +5792,18 @@ effect(mmap) fn mxr_put_default_script(dst:int) -> int =
 
 effect(write, mmap) fn mxr_selftest(base:int) -> int =
   let b1 = base + 2048 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 120) +
-           buf_set_byte(b1, 4, 50) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 99) + buf_set_byte(b1, 7, 115) +
-           buf_set_byte(b1, 8, 114) + buf_set_byte(b1, 9, 45) + buf_set_byte(b1, 10, 115) + buf_set_byte(b1, 11, 121) +
-           buf_set_byte(b1, 12, 110) + buf_set_byte(b1, 13, 99) + buf_set_byte(b1, 14, 45) + buf_set_byte(b1, 15, 97) +
+  let _0 = buf_set_u64(b1, 0, 8314539031848103213) +
+           buf_set_u64(b1, 8, 7002362321766133106) +
            buf_set_byte(b1, 16, 117) + buf_set_byte(b1, 17, 100) + buf_set_byte(b1, 18, 105) + buf_set_byte(b1, 19, 116) +
            buf_set_byte(b1, 20, 0) in
   let t1 = mxr_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 115) + buf_set_byte(b1, 3, 99) +
-           buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 105) + buf_set_byte(b1, 6, 112) + buf_set_byte(b1, 7, 116) +
+  let _1 = buf_set_u64(b1, 0, 8390322045806914861) +
            buf_set_byte(b1, 8, 0) in
   let t2 = lwa_is_script_arg(b1) in
-  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) + buf_set_byte(b1, 3, 114) +
-           buf_set_byte(b1, 4, 121) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 117) +
+  let _2 = buf_set_u64(b1, 0, 8462876649416043821) +
            buf_set_byte(b1, 8, 110) + buf_set_byte(b1, 9, 0) in
   let t3 = sogc_is_dry_run(b1) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 111) +
-           buf_set_byte(b1, 4, 103) + buf_set_byte(b1, 5, 117) + buf_set_byte(b1, 6, 115) + buf_set_byte(b1, 7, 0) in
+  let _3 = buf_set_u64(b1, 0, 32498709432511789) in
   let t4 = mxr_is_mode_arg(b1) == 0 ? 1 : 0 in
   let _s = (_0 + _1 + _2 + _3) & 0 in
   (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
