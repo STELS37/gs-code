@@ -138,20 +138,14 @@ effect(mmap) fn fg_emit_audit(ob:int, st:int) -> int =
   let u3 = fg_sb(ob, p2, 32) + fg_sb(ob, p2 + 1, 100) + fg_sb(ob, p2 + 2, 105) +
            fg_sb(ob, p2 + 3, 114) + fg_sb(ob, p2 + 4, 115) + fg_sb(ob, p2 + 5, 61) in
   let p3 = fg_wr_dec(ob, p2 + 6, buf_u64(st, 16)) in
-  let u4 = fg_sb(ob, p3, 32) + fg_sb(ob, p3 + 1, 115) + fg_sb(ob, p3 + 2, 121) + fg_sb(ob, p3 + 3, 109) +
-           fg_sb(ob, p3 + 4, 108) + fg_sb(ob, p3 + 5, 105) + fg_sb(ob, p3 + 6, 110) + fg_sb(ob, p3 + 7, 107) +
-           fg_sb(ob, p3 + 8, 115) + fg_sb(ob, p3 + 9, 61) in
+  let u4 = buf_set_u64(ob, p3, 7741240723910521632) + fg_sb(ob, p3 + 8, 115) + fg_sb(ob, p3 + 9, 61) in
   let p4 = fg_wr_dec(ob, p3 + 10, buf_u64(st, 24)) in
   let u5 = fg_sb(ob, p4, 32) + fg_sb(ob, p4 + 1, 101) + fg_sb(ob, p4 + 2, 108) +
            fg_sb(ob, p4 + 3, 102) + fg_sb(ob, p4 + 4, 61) in
   let p5 = fg_wr_dec(ob, p4 + 5, buf_u64(st, 32)) in
-  let u6 = fg_sb(ob, p5, 32) + fg_sb(ob, p5 + 1, 106) + fg_sb(ob, p5 + 2, 117) + fg_sb(ob, p5 + 3, 110) +
-           fg_sb(ob, p5 + 4, 107) + fg_sb(ob, p5 + 5, 95) + fg_sb(ob, p5 + 6, 101) + fg_sb(ob, p5 + 7, 108) +
-           fg_sb(ob, p5 + 8, 102) + fg_sb(ob, p5 + 9, 61) in
+  let u6 = buf_set_u64(ob, p5, 7810754043763321376) + fg_sb(ob, p5 + 8, 102) + fg_sb(ob, p5 + 9, 61) in
   let p6 = fg_wr_dec(ob, p5 + 10, buf_u64(st, 40)) in
-  let u7 = fg_sb(ob, p6, 32) + fg_sb(ob, p6 + 1, 106) + fg_sb(ob, p6 + 2, 117) + fg_sb(ob, p6 + 3, 110) +
-           fg_sb(ob, p6 + 4, 107) + fg_sb(ob, p6 + 5, 95) + fg_sb(ob, p6 + 6, 100) + fg_sb(ob, p6 + 7, 105) +
-           fg_sb(ob, p6 + 8, 114) + fg_sb(ob, p6 + 9, 115) + fg_sb(ob, p6 + 10, 61) in
+  let u7 = buf_set_u64(ob, p6, 7594299786672826912) + fg_sb(ob, p6 + 8, 114) + fg_sb(ob, p6 + 9, 115) + fg_sb(ob, p6 + 10, 61) in
   let p7 = fg_wr_dec(ob, p6 + 11, buf_u64(st, 48)) in let u8 = fg_sb(ob, p7, 10) in
   p7 + 1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0);
 
@@ -1081,7 +1075,7 @@ effect(mmap) fn fg_match_versioned_apk(p:int, len:int) -> int =
         let c0 = d_end + 1 in
         let h0 = (c0 + 5 <= len && fg_ub(p, c0) == 98 && fg_ub(p, c0 + 1) == 101 && fg_ub(p, c0 + 2) == 116 && fg_ub(p, c0 + 3) == 97 && fg_ub(p, c0 + 4) == 45) ? c0 + 5 :
                  ((c0 + 7 <= len && fg_ub(p, c0) == 99 && fg_ub(p, c0 + 1) == 97 && fg_ub(p, c0 + 2) == 110 && fg_ub(p, c0 + 3) == 97 && fg_ub(p, c0 + 4) == 114 && fg_ub(p, c0 + 5) == 121 && fg_ub(p, c0 + 6) == 45) ? c0 + 7 :
-                 ((c0 + 12 <= len && fg_ub(p, c0) == 97 && fg_ub(p, c0 + 1) == 117 && fg_ub(p, c0 + 2) == 116 && fg_ub(p, c0 + 3) == 111 && fg_ub(p, c0 + 4) == 45 && fg_ub(p, c0 + 5) == 117 && fg_ub(p, c0 + 6) == 112 && fg_ub(p, c0 + 7) == 100 && fg_ub(p, c0 + 8) == 97 && fg_ub(p, c0 + 9) == 116 && fg_ub(p, c0 + 10) == 101 && fg_ub(p, c0 + 11) == 45) ? c0 + 12 : (0 - 1))) in
+                 ((c0 + 12 <= len && buf_u64(p, c0) == 7237413439188268385 && fg_ub(p, c0 + 8) == 97 && fg_ub(p, c0 + 9) == 116 && fg_ub(p, c0 + 10) == 101 && fg_ub(p, c0 + 11) == 45) ? c0 + 12 : (0 - 1))) in
         h0 < 0 || h0 + 16 != len ? (0 - 1) : (
           fg_is_hex_n(p + h0, 12) == 1 && fg_ub(p, h0 + 12) == 46 && fg_ub(p, h0 + 13) == 97 && fg_ub(p, h0 + 14) == 112 && fg_ub(p, h0 + 15) == 107 ? h0 : (0 - 1)
         )
@@ -1550,9 +1544,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, close, getdents64, time) fn fg_tm_emit(
     buf_set_u64(ob,0,6873730490624206194)+fg_sb(ob,8,102)+fg_sb(ob,9,105)+fg_sb(ob,10,108)+fg_sb(ob,11,101)+fg_sb(ob,12,115)+fg_sb(ob,13,61)
   ) in
   let p1 = fg_wr_dec_f(ob, (dry == 1 ? 19 : 14) + (o0 & 0), rem, sc) in
-  let _s = fg_sb(ob,p1,32)+fg_sb(ob,p1+1,102)+fg_sb(ob,p1+2,114)+fg_sb(ob,p1+3,101)+
-           fg_sb(ob,p1+4,101)+fg_sb(ob,p1+5,100)+fg_sb(ob,p1+6,95)+fg_sb(ob,p1+7,103)+
-           fg_sb(ob,p1+8,105)+fg_sb(ob,p1+9,98)+fg_sb(ob,p1+10,61) in
+  let _s = buf_set_u64(ob, p1, 7448782695350560288) + fg_sb(ob, p1 + 8, 105) + fg_sb(ob, p1 + 9, 98) + fg_sb(ob, p1 + 10, 61) in
   let cents = (freed * 100 + 536870912) / 1073741824 in let gd = cents % 100 in let p2 = fg_wr_dec_f(ob, p1 + 11 + (_s & 0), cents / 100, sc) in
   let _d = fg_sb(ob,p2,46)+fg_sb(ob,p2+1,48+(gd/10))+fg_sb(ob,p2+2,48+(gd%10))+fg_sb(ob,p2+3,10) in
   p2 + 4 + (_d & 0);
@@ -1890,7 +1882,7 @@ effect(mmap) fn fg_tr_sfx_cwd(dst:int, bl:int) -> int =
 
 /// Performs tmp-residency audit operation (sfx cmd).
 effect(mmap) fn fg_tr_sfx_cmd(dst:int, bl:int) -> int =
-  let u = fg_sb(dst,bl,47)+fg_sb(dst,bl+1,99)+fg_sb(dst,bl+2,109)+fg_sb(dst,bl+3,100)+fg_sb(dst,bl+4,108)+fg_sb(dst,bl+5,105)+fg_sb(dst,bl+6,110)+fg_sb(dst,bl+7,101)+fg_sb(dst,bl+8,0) in bl+8+(u&0);
+  let u = buf_set_u64(dst, bl, 7308895159531168559) + fg_sb(dst, bl + 8, 0) in bl+8+(u&0);
 
 /// Performs tmp-residency audit operation (check pid).
 effect(mmap, fs_ro, openat, read, close) fn fg_tr_check_pid(np:int, nl:int, mem:int) -> int =
@@ -2210,8 +2202,7 @@ effect(mmap) fn fg_ir_cnt_cpu_step(acc:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
   i + 10 >= nb ? acc : (
     let b = buf_u64(cfg, 0) in let bol = i == 0 ? 1 : (fg_ub(b, i - 1) == 10 ? 1 : 0) in
-    bol == 1 && fg_ub(b,i)==112 && fg_ub(b,i+1)==114 && fg_ub(b,i+2)==111 && fg_ub(b,i+3)==99 &&
-    fg_ub(b,i+4)==101 && fg_ub(b,i+5)==115 && fg_ub(b,i+6)==115 && fg_ub(b,i+7)==111 && fg_ub(b,i+8)==114 ? acc + 1 : acc
+    bol == 1 && buf_u64(b, i) == 8030889439828865648 && fg_ub(b, i + 8) == 114 ? acc + 1 : acc
   );
 
 /// Iterate step for inventory-retry (find fresh).
@@ -2220,12 +2211,7 @@ effect(mmap) fn fg_ir_find_fresh_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 36 >= nb ? acc : (
       let b = buf_u64(cfg, 0) in
-      fg_ub(b,i)==102 && fg_ub(b,i+1)==117 && fg_ub(b,i+2)==108 && fg_ub(b,i+3)==108 && fg_ub(b,i+4)==95 &&
-      fg_ub(b,i+5)==105 && fg_ub(b,i+6)==110 && fg_ub(b,i+7)==118 && fg_ub(b,i+8)==101 && fg_ub(b,i+9)==110 &&
-      fg_ub(b,i+10)==116 && fg_ub(b,i+11)==111 && fg_ub(b,i+12)==114 && fg_ub(b,i+13)==121 && fg_ub(b,i+14)==95 &&
-      fg_ub(b,i+15)==102 && fg_ub(b,i+16)==114 && fg_ub(b,i+17)==101 && fg_ub(b,i+18)==115 && fg_ub(b,i+19)==104 &&
-      fg_ub(b,i+20)==95 && fg_ub(b,i+21)==99 && fg_ub(b,i+22)==111 && fg_ub(b,i+23)==109 && fg_ub(b,i+24)==112 &&
-      fg_ub(b,i+25)==108 && fg_ub(b,i+26)==101 && fg_ub(b,i+27)==116 && fg_ub(b,i+28)==101 &&
+      buf_u64(b, i) == 8533874202475525478 && buf_u64(b, i + 8) == 7376748247059295845 && buf_u64(b, i + 16) == 7885630733974463858 && fg_ub(b, i + 24) == 112 && fg_ub(b, i + 25) == 108 && fg_ub(b, i + 26) == 101 && fg_ub(b, i + 27) == 116 && fg_ub(b, i + 28) == 101 &&
       (fg_ub(b,i+31)==116 || fg_ub(b,i+32)==116 || fg_ub(b,i+33)==116) ? 1 : acc
     )
   );
@@ -2352,11 +2338,7 @@ effect(mmap) fn fg_tpc_find_total_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 17 >= nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      fg_ub(b,i)==34 && fg_ub(b,i+1)==116 && fg_ub(b,i+2)==109 && fg_ub(b,i+3)==112 &&
-      fg_ub(b,i+4)==95 && fg_ub(b,i+5)==116 && fg_ub(b,i+6)==111 && fg_ub(b,i+7)==116 &&
-      fg_ub(b,i+8)==97 && fg_ub(b,i+9)==108 && fg_ub(b,i+10)==95 && fg_ub(b,i+11)==98 &&
-      fg_ub(b,i+12)==121 && fg_ub(b,i+13)==116 && fg_ub(b,i+14)==101 && fg_ub(b,i+15)==115 &&
-      fg_ub(b,i+16)==34 ? (i + 17) : 0
+      buf_u64(b, i) == 8390052584071459874 && buf_u64(b, i + 8) == 8315180351699774561 && fg_ub(b, i + 16) == 34 ? (i + 17) : 0
     )
   );
 
@@ -2366,10 +2348,7 @@ effect(mmap) fn fg_tpc_find_used_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 16 >= nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      fg_ub(b,i)==34 && fg_ub(b,i+1)==116 && fg_ub(b,i+2)==109 && fg_ub(b,i+3)==112 &&
-      fg_ub(b,i+4)==95 && fg_ub(b,i+5)==117 && fg_ub(b,i+6)==115 && fg_ub(b,i+7)==101 &&
-      fg_ub(b,i+8)==100 && fg_ub(b,i+9)==95 && fg_ub(b,i+10)==98 && fg_ub(b,i+11)==121 &&
-      fg_ub(b,i+12)==116 && fg_ub(b,i+13)==101 && fg_ub(b,i+14)==115 && fg_ub(b,i+15)==34 ? (i + 16) : 0
+      buf_u64(b, i) == 7310315672921011234 && buf_u64(b, i + 8) == 2482439370538377060 ? (i + 16) : 0
     )
   );
 
@@ -2477,9 +2456,7 @@ effect(mmap) fn fg_ta_find_memtotal_step(acc:int, i:int, cfg:int) -> int =
     let nb = buf_u64(cfg, 8) in
     i + 10 >= nb ? 0 : (
       let b = buf_u64(cfg, 0) in
-      fg_ub(b,i)==77 && fg_ub(b,i+1)==101 && fg_ub(b,i+2)==109 && fg_ub(b,i+3)==84 &&
-      fg_ub(b,i+4)==111 && fg_ub(b,i+5)==116 && fg_ub(b,i+6)==97 && fg_ub(b,i+7)==108 &&
-      fg_ub(b,i+8)==58 ? (i + 9) : 0
+      buf_u64(b, i) == 7809651250343798093 && fg_ub(b, i + 8) == 58 ? (i + 9) : 0
     )
   );
 
@@ -3088,7 +3065,7 @@ effect(mmap) fn fg_ugrd_arg_step(dummy:int, k:int, cfg:int) -> int =
 
 /// Writes usage-guard path/constant (hdr) into buffer.
 effect(mmap) fn fg_ugrd_put_hdr(ob:int, st_code:int, g_avail:int, hot:int, scfg:int) -> int =
-  let o0 = (let _q0 = fg_sb(ob,0+0,123)+fg_sb(ob,0+1,34)+fg_sb(ob,0+2,103)+fg_sb(ob,0+3,114)+fg_sb(ob,0+4,97)+fg_sb(ob,0+5,112)+fg_sb(ob,0+6,104)+fg_sb(ob,0+7,95)+fg_sb(ob,0+8,97)+fg_sb(ob,0+9,118)+fg_sb(ob,0+10,97)+fg_sb(ob,0+11,105)+fg_sb(ob,0+12,108)+fg_sb(ob,0+13,97)+fg_sb(ob,0+14,98)+fg_sb(ob,0+15,108)+fg_sb(ob,0+16,101)+fg_sb(ob,0+17,34)+fg_sb(ob,0+18,58) in 0+19+(_q0&0)) in
+  let o0 = (let _q0 = buf_set_u64(ob, 0, 6874868395014562427) + buf_set_u64(ob, 0 + 8, 7809911822066218593) + fg_sb(ob, 0 + 16, 101) + fg_sb(ob, 0 + 17, 34) + fg_sb(ob, 0 + 18, 58) in 0+19+(_q0&0)) in
   let o1 = g_avail == 1 ? (let _t0 = fg_sb(ob,o0+0,116)+fg_sb(ob,o0+1,114)+fg_sb(ob,o0+2,117)+fg_sb(ob,o0+3,101) in o0+4+(_t0&0)) : (let _f0 = fg_sb(ob,o0+0,102)+fg_sb(ob,o0+1,97)+fg_sb(ob,o0+2,108)+fg_sb(ob,o0+3,115)+fg_sb(ob,o0+4,101) in o0+5+(_f0&0)) in
   let o2 = (let _q2 = buf_set_u64(ob,o1,6874868395014562348)+buf_set_u64(ob,o1+8,4189037551708894323)+fg_sb(ob,o1+16,34) in o1+17+(_q2&0)) in
   let o3 = st_code == 0 ? (let _s0 = fg_sb(ob,o2+0,111)+fg_sb(ob,o2+1,107) in o2+2+(_s0&0)) : (
