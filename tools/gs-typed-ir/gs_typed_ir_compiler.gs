@@ -2232,11 +2232,11 @@ effect(write, mmap) fn w28_tirc_emit_ok(m:int) -> int =
 /// Populate arena memory with the built-in compiler selftest source.
 effect(mmap) fn fill_selftest_src(m:int) -> int =
   // "fn main()->i64{let a:i64=20+22;return a;}" (41 bytes)
-  let _0 = w28_tirc_sb(m, 0, 102) + w28_tirc_sb(m, 1, 110) + w28_tirc_sb(m, 2, 32) + w28_tirc_sb(m, 3, 109) + w28_tirc_sb(m, 4, 97) + w28_tirc_sb(m, 5, 105) + w28_tirc_sb(m, 6, 110) + w28_tirc_sb(m, 7, 40) in
-  let _1 = w28_tirc_sb(m, 8, 41) + w28_tirc_sb(m, 9, 45) + w28_tirc_sb(m, 10, 62) + w28_tirc_sb(m, 11, 105) + w28_tirc_sb(m, 12, 54) + w28_tirc_sb(m, 13, 52) + w28_tirc_sb(m, 14, 123) + w28_tirc_sb(m, 15, 108) in
-  let _2 = w28_tirc_sb(m, 16, 101) + w28_tirc_sb(m, 17, 116) + w28_tirc_sb(m, 18, 32) + w28_tirc_sb(m, 19, 97) + w28_tirc_sb(m, 20, 58) + w28_tirc_sb(m, 21, 105) + w28_tirc_sb(m, 22, 54) + w28_tirc_sb(m, 23, 52) in
-  let _3 = w28_tirc_sb(m, 24, 61) + w28_tirc_sb(m, 25, 50) + w28_tirc_sb(m, 26, 48) + w28_tirc_sb(m, 27, 43) + w28_tirc_sb(m, 28, 50) + w28_tirc_sb(m, 29, 50) + w28_tirc_sb(m, 30, 59) + w28_tirc_sb(m, 31, 114) in
-  let _4 = w28_tirc_sb(m, 32, 101) + w28_tirc_sb(m, 33, 116) + w28_tirc_sb(m, 34, 117) + w28_tirc_sb(m, 35, 114) + w28_tirc_sb(m, 36, 110) + w28_tirc_sb(m, 37, 32) + w28_tirc_sb(m, 38, 97) + w28_tirc_sb(m, 39, 59) + w28_tirc_sb(m, 40, 125) in
+  let _0 = (buf_set_u64(m, 0, 2913381876118875750) & 0) in
+  let _1 = (buf_set_u64(m, 8, 7816898986530188585) & 0) in
+  let _2 = (buf_set_u64(m, 16, 3762310238173164645) & 0) in
+  let _3 = (buf_set_u64(m, 24, 8231227935004045885) & 0) in
+  let _4 = (buf_set_u64(m, 32, 4278736779717473381) & 0) + w28_tirc_sb(m, 40, 125) in
   41 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 /// Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.

@@ -850,7 +850,7 @@ effect(mmap) fn mcr_put_arg_md(dst: int) -> int =
   (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_21) into dst.
 effect(mmap) fn mcr_put_arg_21(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 50) + mcr_sb(dst, 1, 49) + mcr_sb(dst, 2, 0) in
+  let z0 = (buf_set_u64(dst, 0, 12594) & 0) in
   (z0) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_out) into dst.
 effect(mmap) fn mcr_put_arg_out(dst: int) -> int =
@@ -1323,7 +1323,7 @@ effect(mmap) fn lgg_put_py_script(dst: int) -> int =
 /// Writes NUL-terminated string (lgg_put_repair) into dst.
 effect(mmap) fn lgg_put_repair(dst: int) -> int =
   let z0 = mcr_sb(dst, 0, 114) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 97) in
-  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 114) + mcr_sb(dst, 6, 0) in
+  let z1 = (buf_set_u64(dst, 4, 29289) & 0) in
   (z0 + z1) & 0;
 
 /// Pure decision helper for --lineage-guard-gate (returns 1..4).
@@ -2211,7 +2211,7 @@ effect(mmap) fn dep_is_policy_flag(idx: int) -> int =
 
 /// Writes default "/tmp" path into dst and returns its length (4).
 effect(mmap) fn dep_put_def_tmp(dst: int) -> int =
-  let z = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 116) + mcr_sb(dst, 2, 109) + mcr_sb(dst, 3, 112) + mcr_sb(dst, 4, 0) in
+  let z = (buf_set_u64(dst, 0, 1886221359) & 0) in
   4 + (z & 0);
 
 /// Writes default "/var/lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).

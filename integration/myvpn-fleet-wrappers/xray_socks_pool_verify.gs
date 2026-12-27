@@ -268,9 +268,9 @@ effect(openat, proc, close, mmap) fn xsv_child_xray(cfg:int) -> int =
   let _rn = xsv_redirect_null() in
   let bin = xsv_mmap_rw(64) in let _b = s_xray_bin(bin) in
   let ab = xsv_mmap_rw(128) in
-  let _0 = (xsv_sb(ab+0,0,120) + xsv_sb(ab+0,1,114) + xsv_sb(ab+0,2,97) + xsv_sb(ab+0,3,121) + xsv_sb(ab+0,4,0)) in
-  let _1 = (xsv_sb(ab+16,0,114) + xsv_sb(ab+16,1,117) + xsv_sb(ab+16,2,110) + xsv_sb(ab+16,3,0)) in
-  let _2 = (xsv_sb(ab+32,0,45) + xsv_sb(ab+32,1,116) + xsv_sb(ab+32,2,101) + xsv_sb(ab+32,3,115) + xsv_sb(ab+32,4,116) + xsv_sb(ab+32,5,0)) in
+  let _0 = ((buf_set_u64(ab+0, 0, 2036429432) & 0)) in
+  let _1 = ((buf_set_u64(ab+16, 0, 7239026) & 0)) in
+  let _2 = ((buf_set_u64(ab+32, 0, 500152235053) & 0)) in
   let _3 = (buf_set_u64(ab+48, 0, 29107811261571885) & 0) in
   let argv = xsv_mmap_rw(64) in
   let _v0 = xsv_w64(argv, 0, ab) in

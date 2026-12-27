@@ -1957,13 +1957,13 @@ effect(mmap) fn ugd_k_docker(d:int) -> int = 6 + ((tr_sb(d,0,100)+tr_sb(d,1,111)
 /// Write JSON key literal for systemd units usage graph node count.
 effect(mmap) fn ugd_k_units(d:int) -> int = 5 + ((tr_sb(d,0,117)+tr_sb(d,1,110)+tr_sb(d,2,105)+tr_sb(d,3,116)+tr_sb(d,4,115)) & 0);
 /// Write JSON key literal for pending-prune usage graph count.
-effect(mmap) fn ugd_k_pp(d:int) -> int = 18 + ((tr_sb(d,0,112)+tr_sb(d,1,114)+tr_sb(d,2,111)+tr_sb(d,3,116)+tr_sb(d,4,101)+tr_sb(d,5,99)+tr_sb(d,6,116)+tr_sb(d,7,101)+tr_sb(d,8,100)+tr_sb(d,9,95)+tr_sb(d,10,112)+tr_sb(d,11,114)+tr_sb(d,12,101)+tr_sb(d,13,102)+tr_sb(d,14,105)+tr_sb(d,15,120)+tr_sb(d,16,101)+tr_sb(d,17,115)) & 0);
+effect(mmap) fn ugd_k_pp(d:int) -> int = 18 + (((buf_set_u64(d, 0, 7310577382525465200) & 0)+(buf_set_u64(d, 8, 8676578743003668324) & 0)+tr_sb(d,16,101)+tr_sb(d,17,115)) & 0);
 /// Write JSON key literal for hot-set usage graph count.
 effect(mmap) fn ugd_k_hot(d:int) -> int = 3 + ((tr_sb(d,0,104)+tr_sb(d,1,111)+tr_sb(d,2,116)) & 0);
 /// Write JSON key literal for warm-set usage graph count.
 effect(mmap) fn ugd_k_warm(d:int) -> int = 4 + ((tr_sb(d,0,119)+tr_sb(d,1,97)+tr_sb(d,2,114)+tr_sb(d,3,109)) & 0);
 /// Write JSON key literal for last-seen epoch usage graph field.
-effect(mmap) fn ugd_k_lse(d:int) -> int = 15 + ((tr_sb(d,0,108)+tr_sb(d,1,97)+tr_sb(d,2,115)+tr_sb(d,3,116)+tr_sb(d,4,95)+tr_sb(d,5,115)+tr_sb(d,6,101)+tr_sb(d,7,101)+tr_sb(d,8,110)+tr_sb(d,9,95)+tr_sb(d,10,101)+tr_sb(d,11,112)+tr_sb(d,12,111)+tr_sb(d,13,99)+tr_sb(d,14,104)) & 0);
+effect(mmap) fn ugd_k_lse(d:int) -> int = 15 + (((buf_set_u64(d, 0, 7306372824291303788) & 0)+tr_sb(d,8,110)+tr_sb(d,9,95)+tr_sb(d,10,101)+tr_sb(d,11,112)+tr_sb(d,12,111)+tr_sb(d,13,99)+tr_sb(d,14,104)) & 0);
 
 /// Offset-safe decimal writer (avoids tr_wr_dec 16-bit offset limit on buffers > 64 KiB).
 effect(mmap) fn ugd_ap_dec(d:int, o:int, v:int, sc:int) -> int =
@@ -3655,19 +3655,19 @@ effect(mmap) fn pt_s_mtm(d:int) -> int =
 
 /// Write literal '/etc/systemd/system/omniroute-cc-lenec-watchdog.timer' into buffer d.
 effect(mmap) fn pt_s_ocw(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7161617746218020722) + buf_set_u64(d,32,8587629351760391213) + buf_set_u64(d,40,3343763725384643681) + tr_sb(d,48,116) + tr_sb(d,49,105) + tr_sb(d,50,109) + tr_sb(d,51,101) + tr_sb(d,52,114) + tr_sb(d,53,0) + (54 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7161617746218020722) + buf_set_u64(d,32,8587629351760391213) + buf_set_u64(d,40,3343763725384643681) + (buf_set_u64(d, 48, 491327940980) & 0) + (54 & 0);
 
 /// Write literal '/etc/systemd/system/omniroute-provider-limits-refresh.timer' into buffer d.
 effect(mmap) fn pt_s_opl(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,8246140831484178290) + buf_set_u64(d,32,7795012309850093167) + buf_set_u64(d,40,7309955119073291625) + buf_set_u64(d,48,7598749497428374118) + tr_sb(d,56,109) + tr_sb(d,57,101) + tr_sb(d,58,114) + tr_sb(d,59,0) + (60 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,8246140831484178290) + buf_set_u64(d,32,7795012309850093167) + buf_set_u64(d,40,7309955119073291625) + buf_set_u64(d,48,7598749497428374118) + (buf_set_u64(d, 56, 7497069) & 0) + (60 & 0);
 
 /// Write literal '/etc/systemd/system/omniroute-db-maintenance.timer' into buffer d.
 effect(mmap) fn pt_s_odm(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7089841627156803442) + buf_set_u64(d,32,7954892334383066413) + buf_set_u64(d,40,7883960365307096673) + tr_sb(d,48,101) + tr_sb(d,49,114) + tr_sb(d,50,0) + (51 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7089841627156803442) + buf_set_u64(d,32,7954892334383066413) + buf_set_u64(d,40,7883960365307096673) + (buf_set_u64(d, 48, 29285) & 0) + (51 & 0);
 
 /// Write literal '/etc/systemd/system/omniroute-healthcheck-safe.timer' into buffer d.
 effect(mmap) fn pt_s_ohc(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7307140309177429874) + buf_set_u64(d,32,7162245558566153313) + buf_set_u64(d,40,8371740247724338539) + tr_sb(d,48,105) + tr_sb(d,49,109) + tr_sb(d,50,101) + tr_sb(d,51,114) + tr_sb(d,52,0) + (53 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,7597129945725101428) + buf_set_u64(d,24,7307140309177429874) + buf_set_u64(d,32,7162245558566153313) + buf_set_u64(d,40,8371740247724338539) + (buf_set_u64(d, 48, 1919249769) & 0) + (53 & 0);
 
 /// Write literal '[Timer]' into buffer d.
 effect(mmap) fn pt_s_k_timer(d:int) -> int =
@@ -3848,7 +3848,7 @@ effect(mmap) fn bko_write_pfx(buf:int, prof:int) -> int =
 effect(mmap) fn bko_write_sfx(buf:int, prof:int) -> int =
   prof == 1 ? (
     let _u = tr_sb(buf,0,46)+tr_sb(buf,1,115)+tr_sb(buf,2,113)+tr_sb(buf,3,108)+
-             tr_sb(buf,4,105)+tr_sb(buf,5,116)+tr_sb(buf,6,101)+tr_sb(buf,7,0) in
+             (buf_set_u64(buf, 4, 6648937) & 0) in
     7 + (_u & 0)
   ) : (
     let _u = tr_sb(buf,0,46)+tr_sb(buf,1,100)+tr_sb(buf,2,117)+tr_sb(buf,3,109)+
@@ -3968,9 +3968,9 @@ effect(mmap) fn bko_parse_step(st:int, _k:int, _ctx:int) -> int =
 
 /// Unlink matching .meta and .sha256 sidecars for a rotated keycloak dump path jp[0..jlen); returns removed count.
 effect(mmap, fs_rw) fn bko_unlink_sidecars(jp:int, jlen:int) -> int =
-  let _m = tr_sb(jp,jlen,46)+tr_sb(jp,jlen+1,109)+tr_sb(jp,jlen+2,101)+tr_sb(jp,jlen+3,116)+tr_sb(jp,jlen+4,97)+tr_sb(jp,jlen+5,0) in
+  let _m = (buf_set_u64(jp, jlen, 418564631854) & 0) in
   let rm = sys_unlinkat(0 - 100, jp, 0) == 0 ? 1 : 0 in
-  let _s = tr_sb(jp,jlen,46)+tr_sb(jp,jlen+1,115)+tr_sb(jp,jlen+2,104)+tr_sb(jp,jlen+3,97)+tr_sb(jp,jlen+4,50)+tr_sb(jp,jlen+5,53)+tr_sb(jp,jlen+6,54)+tr_sb(jp,jlen+7,0) in
+  let _s = (buf_set_u64(jp, jlen, 15258139241247534) & 0) in
   let rs = sys_unlinkat(0 - 100, jp, 0) == 0 ? 1 : 0 in
   let _z = tr_sb(jp, jlen, 0) in
   rm + rs + ((_m + _s + _z) & 0);
@@ -4074,10 +4074,10 @@ effect(mmap) fn bko_fmt_receipt(dst:int, prof:int, op_id:int, existing:int, rota
            tr_sb(dst,18,112)+tr_sb(dst,19,114)+tr_sb(dst,20,111)+tr_sb(dst,21,102)+tr_sb(dst,22,105)+tr_sb(dst,23,108)+
            tr_sb(dst,24,101)+tr_sb(dst,25,61) in
   let p1 = prof == 1 ? (
-    let _u = tr_sb(dst,26,111)+tr_sb(dst,27,109)+tr_sb(dst,28,110)+tr_sb(dst,29,105)+tr_sb(dst,30,114)+tr_sb(dst,31,111)+tr_sb(dst,32,117)+tr_sb(dst,33,116)+tr_sb(dst,34,101) in
+    let _u = (buf_set_u64(dst, 26, 8391736017860586863) & 0)+tr_sb(dst,34,101) in
     35 + (_u & 0)
   ) : (
-    let _u = tr_sb(dst,26,107)+tr_sb(dst,27,101)+tr_sb(dst,28,121)+tr_sb(dst,29,99)+tr_sb(dst,30,108)+tr_sb(dst,31,111)+tr_sb(dst,32,97)+tr_sb(dst,33,107) in
+    let _u = (buf_set_u64(dst, 26, 7737588146115274091) & 0) in
     34 + (_u & 0)
   ) in
   // " op_id=" (7 bytes)
@@ -4086,10 +4086,10 @@ effect(mmap) fn bko_fmt_receipt(dst:int, prof:int, op_id:int, existing:int, rota
   let _cp = tr_wr_str(dst, p1 + 7, op_id, olen, sc) in
   let p2 = p1 + 7 + olen in
   // " existing=" (10 bytes)
-  let _m2 = tr_sb(dst,p2,32)+tr_sb(dst,p2+1,101)+tr_sb(dst,p2+2,120)+tr_sb(dst,p2+3,105)+tr_sb(dst,p2+4,115)+tr_sb(dst,p2+5,116)+tr_sb(dst,p2+6,105)+tr_sb(dst,p2+7,110)+tr_sb(dst,p2+8,103)+tr_sb(dst,p2+9,61) in
+  let _m2 = (buf_set_u64(dst, p2, 7956018255766250784) & 0)+tr_sb(dst,p2+8,103)+tr_sb(dst,p2+9,61) in
   let p3 = tr_wr_dec(dst, p2 + 10, existing, sc) in
   // " rotated=" (9 bytes)
-  let _m3 = tr_sb(dst,p3,32)+tr_sb(dst,p3+1,114)+tr_sb(dst,p3+2,111)+tr_sb(dst,p3+3,116)+tr_sb(dst,p3+4,97)+tr_sb(dst,p3+5,116)+tr_sb(dst,p3+6,101)+tr_sb(dst,p3+7,100)+tr_sb(dst,p3+8,61) in
+  let _m3 = (buf_set_u64(dst, p3, 7234316338354680352) & 0)+tr_sb(dst,p3+8,61) in
   let p4 = tr_wr_dec(dst, p3 + 9, rotated, sc) in
   let _sp = tr_sb(dst, p4, 32) in
   let prefix_len = p4 + 1 in
@@ -4111,7 +4111,7 @@ effect(mmap) fn bko_mk_tmp_path(dst:int, src:int, sc:int) -> int =
   let n = bko_strlen(src, 490) in
   (n < 1 || n >= 490) ? (0 - 1) : (
     let _cp = tr_wr_str(dst, 0, src, n, sc) in
-    let _sf = tr_sb(dst, n, 46) + tr_sb(dst, n + 1, 116) + tr_sb(dst, n + 2, 109) + tr_sb(dst, n + 3, 112) + tr_sb(dst, n + 4, 0) in
+    let _sf = (buf_set_u64(dst, n, 1886221358) & 0) in
     n + 4 + ((_cp + _sf) & 0)
   );
 
@@ -4424,13 +4424,13 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let s_inv = mem + 576 in
   let s_tmp = mem + 608 in
   let s_exe = mem + 640 in
-  let _st_s = (tr_sb(s_omni,0,111) + tr_sb(s_omni,1,109) + tr_sb(s_omni,2,110) + tr_sb(s_omni,3,105) + tr_sb(s_omni,4,114) + tr_sb(s_omni,5,111) + tr_sb(s_omni,6,117) + tr_sb(s_omni,7,116) + tr_sb(s_omni,8,101) + tr_sb(s_omni,9,0)) + (tr_sb(s_kc,0,107) + tr_sb(s_kc,1,101) + tr_sb(s_kc,2,121) + tr_sb(s_kc,3,99) + tr_sb(s_kc,4,108) + tr_sb(s_kc,5,111) + tr_sb(s_kc,6,97) + tr_sb(s_kc,7,107) + tr_sb(s_kc,8,0)) + (tr_sb(s_inv,0,105) + tr_sb(s_inv,1,110) + tr_sb(s_inv,2,118) + tr_sb(s_inv,3,97) + tr_sb(s_inv,4,108) + tr_sb(s_inv,5,105) + tr_sb(s_inv,6,100) + tr_sb(s_inv,7,0)) + (tr_sb(s_tmp,0,47) + tr_sb(s_tmp,1,116) + tr_sb(s_tmp,2,109) + tr_sb(s_tmp,3,112) + tr_sb(s_tmp,4,0)) + (tr_sb(s_exe,0,47) + tr_sb(s_exe,1,112) + tr_sb(s_exe,2,114) + tr_sb(s_exe,3,111) + tr_sb(s_exe,4,99) + tr_sb(s_exe,5,47) + tr_sb(s_exe,6,115) + tr_sb(s_exe,7,101) + tr_sb(s_exe,8,108) + tr_sb(s_exe,9,102) + tr_sb(s_exe,10,47) + tr_sb(s_exe,11,101) + tr_sb(s_exe,12,120) + tr_sb(s_exe,13,101) + tr_sb(s_exe,14,0)) in
+  let _st_s = ((buf_set_u64(s_omni, 0, 8391736017860586863) & 0) + tr_sb(s_omni,8,101) + tr_sb(s_omni,9,0)) + ((buf_set_u64(s_kc, 0, 7737588146115274091) & 0) + tr_sb(s_kc,8,0)) + ((buf_set_u64(s_inv, 0, 28263411883601513) & 0)) + ((buf_set_u64(s_tmp, 0, 1886221359) & 0)) + ((buf_set_u64(s_exe, 0, 7310238724270485551) & 0) + (buf_set_u64(s_exe, 8, 111567768086124) & 0)) in
   let t1 = (bko_parse_profile(s_omni) == 1 && bko_parse_profile(s_kc) == 2 && bko_parse_profile(s_inv) == 0) ? 1 : 0 in
   let fmb = bko_free_mb(s_tmp, sf) in
   let t2 = (fmb > 0 && fmb < 999999999) ? 1 : 0 in
   let t3 = (bko_is_symlink(s_exe, rl) == 1 && bko_is_symlink(s_tmp, rl) == 0) ? 1 : 0 in
   let lk = mem + 704 in
-  let _lk_s = (tr_sb(lk,0,47) + tr_sb(lk,1,116) + tr_sb(lk,2,109) + tr_sb(lk,3,112) + tr_sb(lk,4,47) + tr_sb(lk,5,46) + tr_sb(lk,6,103) + tr_sb(lk,7,115) + tr_sb(lk,8,95) + tr_sb(lk,9,98) + tr_sb(lk,10,107) + tr_sb(lk,11,111) + tr_sb(lk,12,95) + tr_sb(lk,13,115) + tr_sb(lk,14,101) + tr_sb(lk,15,108) + tr_sb(lk,16,102) + tr_sb(lk,17,116) + tr_sb(lk,18,101) + tr_sb(lk,19,115) + tr_sb(lk,20,116) + tr_sb(lk,21,46) + tr_sb(lk,22,108) + tr_sb(lk,23,111) + tr_sb(lk,24,99) + tr_sb(lk,25,107) + tr_sb(lk,26,0)) in
+  let _lk_s = ((buf_set_u64(lk, 0, 8315666018247472175) & 0) + (buf_set_u64(lk, 8, 7810775982472389215) & 0) + (buf_set_u64(lk, 16, 8028843313381864550) & 0) + (buf_set_u64(lk, 24, 27491) & 0)) in
   let lfd = sys_openat(0 - 100, lk, 655426, 384) in
   let t4 = lfd < 0 ? 0 : (
     let r_fl = sys_flock(lfd, 6) in
@@ -4450,7 +4450,7 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let f2 = mem + 832 in
   let f3 = mem + 896 in
   let f4 = mem + 13312 in
-  let _ff_s = (tr_sb(f1,0,47)+tr_sb(f1,1,116)+tr_sb(f1,2,109)+tr_sb(f1,3,112)+tr_sb(f1,4,47)+tr_sb(f1,5,115)+tr_sb(f1,6,116)+tr_sb(f1,7,111)+tr_sb(f1,8,114)+tr_sb(f1,9,97)+tr_sb(f1,10,103)+tr_sb(f1,11,101)+tr_sb(f1,12,95)+tr_sb(f1,13,115)+tr_sb(f1,14,116)+tr_sb(f1,15,95)+tr_sb(f1,16,49)+tr_sb(f1,17,46)+tr_sb(f1,18,115)+tr_sb(f1,19,113)+tr_sb(f1,20,108)+tr_sb(f1,21,105)+tr_sb(f1,22,116)+tr_sb(f1,23,101)+tr_sb(f1,24,0)) + (tr_sb(f2,0,47)+tr_sb(f2,1,116)+tr_sb(f2,2,109)+tr_sb(f2,3,112)+tr_sb(f2,4,47)+tr_sb(f2,5,115)+tr_sb(f2,6,116)+tr_sb(f2,7,111)+tr_sb(f2,8,114)+tr_sb(f2,9,97)+tr_sb(f2,10,103)+tr_sb(f2,11,101)+tr_sb(f2,12,95)+tr_sb(f2,13,115)+tr_sb(f2,14,116)+tr_sb(f2,15,95)+tr_sb(f2,16,50)+tr_sb(f2,17,46)+tr_sb(f2,18,115)+tr_sb(f2,19,113)+tr_sb(f2,20,108)+tr_sb(f2,21,105)+tr_sb(f2,22,116)+tr_sb(f2,23,101)+tr_sb(f2,24,0)) + (tr_sb(f3,0,47)+tr_sb(f3,1,116)+tr_sb(f3,2,109)+tr_sb(f3,3,112)+tr_sb(f3,4,47)+tr_sb(f3,5,115)+tr_sb(f3,6,116)+tr_sb(f3,7,111)+tr_sb(f3,8,114)+tr_sb(f3,9,97)+tr_sb(f3,10,103)+tr_sb(f3,11,101)+tr_sb(f3,12,95)+tr_sb(f3,13,115)+tr_sb(f3,14,116)+tr_sb(f3,15,95)+tr_sb(f3,16,51)+tr_sb(f3,17,46)+tr_sb(f3,18,115)+tr_sb(f3,19,113)+tr_sb(f3,20,108)+tr_sb(f3,21,105)+tr_sb(f3,22,116)+tr_sb(f3,23,101)+tr_sb(f3,24,0)) + (tr_sb(f4,0,47)+tr_sb(f4,1,116)+tr_sb(f4,2,109)+tr_sb(f4,3,112)+tr_sb(f4,4,47)+tr_sb(f4,5,115)+tr_sb(f4,6,116)+tr_sb(f4,7,111)+tr_sb(f4,8,114)+tr_sb(f4,9,97)+tr_sb(f4,10,103)+tr_sb(f4,11,101)+tr_sb(f4,12,95)+tr_sb(f4,13,115)+tr_sb(f4,14,116)+tr_sb(f4,15,95)+tr_sb(f4,16,52)+tr_sb(f4,17,46)+tr_sb(f4,18,115)+tr_sb(f4,19,113)+tr_sb(f4,20,108)+tr_sb(f4,21,105)+tr_sb(f4,22,116)+tr_sb(f4,23,101)+tr_sb(f4,24,45)+tr_sb(f4,25,119)+tr_sb(f4,26,97)+tr_sb(f4,27,108)+tr_sb(f4,28,0)) in
+  let _ff_s = ((buf_set_u64(f1, 0, 8031170683095315503) & 0)+(buf_set_u64(f1, 8, 6878249384461951346) & 0)+(buf_set_u64(f1, 16, 7310584009609915953) & 0)+tr_sb(f1,24,0)) + ((buf_set_u64(f2, 0, 8031170683095315503) & 0)+(buf_set_u64(f2, 8, 6878249384461951346) & 0)+(buf_set_u64(f2, 16, 7310584009609915954) & 0)+tr_sb(f2,24,0)) + ((buf_set_u64(f3, 0, 8031170683095315503) & 0)+(buf_set_u64(f3, 8, 6878249384461951346) & 0)+(buf_set_u64(f3, 16, 7310584009609915955) & 0)+tr_sb(f3,24,0)) + ((buf_set_u64(f4, 0, 8031170683095315503) & 0)+(buf_set_u64(f4, 8, 6878249384461951346) & 0)+(buf_set_u64(f4, 16, 7310584009609915956) & 0)+(buf_set_u64(f4, 24, 1818326829) & 0)) in
   let fd1 = sys_openat(0 - 100, f1, 655426, 384) in
   let fd2 = sys_openat(0 - 100, f2, 655426, 384) in
   let fd3 = sys_openat(0 - 100, f3, 655426, 384) in
@@ -4476,8 +4476,8 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let r_raw = mem + 10240 in
   let r_exp = mem + 11264 in
   let r_out = mem + 12288 in
-  let _os = tr_sb(oid1,0,111)+tr_sb(oid1,1,112)+tr_sb(oid1,2,49)+tr_sb(oid1,3,0)+
-            tr_sb(oid2,0,111)+tr_sb(oid2,1,112)+tr_sb(oid2,2,50)+tr_sb(oid2,3,0) in
+  let _os = (buf_set_u64(oid1, 0, 3240047) & 0)+
+            (buf_set_u64(oid2, 0, 3305583) & 0) in
   let rlen_s = bko_fmt_receipt(r_raw, 1, oid1, 3, 2, sc) in
   let t6 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 1 && buf_u64(r_out, 0) == 3 && buf_u64(r_out, 8) == 2) ? 1 : 0 in
   let t7 = (bko_verify_receipt(r_raw, rlen_s, 1, oid2, r_out, r_exp, sc) == 0 && bko_verify_receipt(r_raw, rlen_s, 2, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
@@ -4492,14 +4492,14 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let us = mem + 13824 in
   let kpfx = mem + 13888 in
   let ksfx = mem + 13920 in
-  let _kf = (tr_sb(tdir,0,47)+tr_sb(tdir,1,116)+tr_sb(tdir,2,109)+tr_sb(tdir,3,112)+tr_sb(tdir,4,47)+tr_sb(tdir,5,98)+tr_sb(tdir,6,107)+tr_sb(tdir,7,111)+tr_sb(tdir,8,95)+tr_sb(tdir,9,116)+tr_sb(tdir,10,57)+tr_sb(tdir,11,95)+tr_sb(tdir,12,100)+tr_sb(tdir,13,0)) +
-            (tr_sb(kd,0,47)+tr_sb(kd,1,116)+tr_sb(kd,2,109)+tr_sb(kd,3,112)+tr_sb(kd,4,47)+tr_sb(kd,5,98)+tr_sb(kd,6,107)+tr_sb(kd,7,111)+tr_sb(kd,8,95)+tr_sb(kd,9,116)+tr_sb(kd,10,57)+tr_sb(kd,11,95)+tr_sb(kd,12,100)+tr_sb(kd,13,47)+tr_sb(kd,14,107)+tr_sb(kd,15,101)+tr_sb(kd,16,121)+tr_sb(kd,17,99)+tr_sb(kd,18,108)+tr_sb(kd,19,111)+tr_sb(kd,20,97)+tr_sb(kd,21,107)+tr_sb(kd,22,45)+tr_sb(kd,23,115)+tr_sb(kd,24,49)+tr_sb(kd,25,46)+tr_sb(kd,26,100)+tr_sb(kd,27,117)+tr_sb(kd,28,109)+tr_sb(kd,29,112)+tr_sb(kd,30,0)) +
-            (tr_sb(km,0,47)+tr_sb(km,1,116)+tr_sb(km,2,109)+tr_sb(km,3,112)+tr_sb(km,4,47)+tr_sb(km,5,98)+tr_sb(km,6,107)+tr_sb(km,7,111)+tr_sb(km,8,95)+tr_sb(km,9,116)+tr_sb(km,10,57)+tr_sb(km,11,95)+tr_sb(km,12,100)+tr_sb(km,13,47)+tr_sb(km,14,107)+tr_sb(km,15,101)+tr_sb(km,16,121)+tr_sb(km,17,99)+tr_sb(km,18,108)+tr_sb(km,19,111)+tr_sb(km,20,97)+tr_sb(km,21,107)+tr_sb(km,22,45)+tr_sb(km,23,115)+tr_sb(km,24,49)+tr_sb(km,25,46)+tr_sb(km,26,100)+tr_sb(km,27,117)+tr_sb(km,28,109)+tr_sb(km,29,112)+tr_sb(km,30,46)+tr_sb(km,31,109)+tr_sb(km,32,101)+tr_sb(km,33,116)+tr_sb(km,34,97)+tr_sb(km,35,0)) +
-            (tr_sb(ks,0,47)+tr_sb(ks,1,116)+tr_sb(ks,2,109)+tr_sb(ks,3,112)+tr_sb(ks,4,47)+tr_sb(ks,5,98)+tr_sb(ks,6,107)+tr_sb(ks,7,111)+tr_sb(ks,8,95)+tr_sb(ks,9,116)+tr_sb(ks,10,57)+tr_sb(ks,11,95)+tr_sb(ks,12,100)+tr_sb(ks,13,47)+tr_sb(ks,14,107)+tr_sb(ks,15,101)+tr_sb(ks,16,121)+tr_sb(ks,17,99)+tr_sb(ks,18,108)+tr_sb(ks,19,111)+tr_sb(ks,20,97)+tr_sb(ks,21,107)+tr_sb(ks,22,45)+tr_sb(ks,23,115)+tr_sb(ks,24,49)+tr_sb(ks,25,46)+tr_sb(ks,26,100)+tr_sb(ks,27,117)+tr_sb(ks,28,109)+tr_sb(ks,29,112)+tr_sb(ks,30,46)+tr_sb(ks,31,115)+tr_sb(ks,32,104)+tr_sb(ks,33,97)+tr_sb(ks,34,50)+tr_sb(ks,35,53)+tr_sb(ks,36,54)+tr_sb(ks,37,0)) +
-            (tr_sb(um,0,47)+tr_sb(um,1,116)+tr_sb(um,2,109)+tr_sb(um,3,112)+tr_sb(um,4,47)+tr_sb(um,5,98)+tr_sb(um,6,107)+tr_sb(um,7,111)+tr_sb(um,8,95)+tr_sb(um,9,116)+tr_sb(um,10,57)+tr_sb(um,11,95)+tr_sb(um,12,100)+tr_sb(um,13,47)+tr_sb(um,14,107)+tr_sb(um,15,101)+tr_sb(um,16,121)+tr_sb(um,17,99)+tr_sb(um,18,108)+tr_sb(um,19,111)+tr_sb(um,20,97)+tr_sb(um,21,107)+tr_sb(um,22,45)+tr_sb(um,23,107)+tr_sb(um,24,112)+tr_sb(um,25,46)+tr_sb(um,26,100)+tr_sb(um,27,117)+tr_sb(um,28,109)+tr_sb(um,29,112)+tr_sb(um,30,46)+tr_sb(um,31,109)+tr_sb(um,32,101)+tr_sb(um,33,116)+tr_sb(um,34,97)+tr_sb(um,35,0)) +
-            (tr_sb(us,0,47)+tr_sb(us,1,116)+tr_sb(us,2,109)+tr_sb(us,3,112)+tr_sb(us,4,47)+tr_sb(us,5,98)+tr_sb(us,6,107)+tr_sb(us,7,111)+tr_sb(us,8,95)+tr_sb(us,9,116)+tr_sb(us,10,57)+tr_sb(us,11,95)+tr_sb(us,12,100)+tr_sb(us,13,47)+tr_sb(us,14,107)+tr_sb(us,15,101)+tr_sb(us,16,121)+tr_sb(us,17,99)+tr_sb(us,18,108)+tr_sb(us,19,111)+tr_sb(us,20,97)+tr_sb(us,21,107)+tr_sb(us,22,45)+tr_sb(us,23,107)+tr_sb(us,24,112)+tr_sb(us,25,46)+tr_sb(us,26,100)+tr_sb(us,27,117)+tr_sb(us,28,109)+tr_sb(us,29,112)+tr_sb(us,30,46)+tr_sb(us,31,115)+tr_sb(us,32,104)+tr_sb(us,33,97)+tr_sb(us,34,50)+tr_sb(us,35,53)+tr_sb(us,36,54)+tr_sb(us,37,0)) +
-            (tr_sb(kpfx,0,107)+tr_sb(kpfx,1,101)+tr_sb(kpfx,2,121)+tr_sb(kpfx,3,99)+tr_sb(kpfx,4,108)+tr_sb(kpfx,5,111)+tr_sb(kpfx,6,97)+tr_sb(kpfx,7,107)+tr_sb(kpfx,8,45)+tr_sb(kpfx,9,0)) +
-            (tr_sb(ksfx,0,46)+tr_sb(ksfx,1,100)+tr_sb(ksfx,2,117)+tr_sb(ksfx,3,109)+tr_sb(ksfx,4,112)+tr_sb(ksfx,5,0)) in
+  let _kf = ((buf_set_u64(tdir, 0, 8028618716607247407) & 0)+(buf_set_u64(tdir, 8, 431094330463) & 0)) +
+            ((buf_set_u64(kd, 0, 8028618716607247407) & 0)+(buf_set_u64(kd, 8, 7307986928479597663) & 0)+(buf_set_u64(kd, 16, 8299407754539066233) & 0)+(buf_set_u64(kd, 24, 123615423245873) & 0)) +
+            ((buf_set_u64(km, 0, 8028618716607247407) & 0)+(buf_set_u64(km, 8, 7307986928479597663) & 0)+(buf_set_u64(km, 16, 8299407754539066233) & 0)+(buf_set_u64(km, 24, 7867349214486081073) & 0)+(buf_set_u64(km, 32, 6386789) & 0)) +
+            ((buf_set_u64(ks, 0, 8028618716607247407) & 0)+(buf_set_u64(ks, 8, 7307986928479597663) & 0)+(buf_set_u64(ks, 16, 8299407754539066233) & 0)+(buf_set_u64(ks, 24, 8299694778713648689) & 0)+(buf_set_u64(ks, 32, 232820728168) & 0)) +
+            ((buf_set_u64(um, 0, 8028618716607247407) & 0)+(buf_set_u64(um, 8, 7307986928479597663) & 0)+(buf_set_u64(um, 16, 7722947002235642745) & 0)+(buf_set_u64(um, 24, 7867349214486081136) & 0)+(buf_set_u64(um, 32, 6386789) & 0)) +
+            ((buf_set_u64(us, 0, 8028618716607247407) & 0)+(buf_set_u64(us, 8, 7307986928479597663) & 0)+(buf_set_u64(us, 16, 7722947002235642745) & 0)+(buf_set_u64(us, 24, 8299694778713648752) & 0)+(buf_set_u64(us, 32, 232820728168) & 0)) +
+            ((buf_set_u64(kpfx, 0, 7737588146115274091) & 0)+tr_sb(kpfx,8,45)+tr_sb(kpfx,9,0)) +
+            ((buf_set_u64(ksfx, 0, 482872747054) & 0)) in
   let _mk9 = sys_mkdir(tdir, 448) in
   let fk1 = sys_openat(0 - 100, kd, 655426, 384) in
   let fk2 = sys_openat(0 - 100, km, 655426, 384) in

@@ -4353,7 +4353,7 @@ fn w28_sttb_str_selftest(m:int) -> int =
   let slot2 = m + w28_sttb_o_st() + 8272 in
   let data = m + w28_sttb_o_st() + 8288 in
   let data2 = m + w28_sttb_o_st() + 8296 in
-  let _w = w28_sttb_sb(data, 0, 71) + w28_sttb_sb(data, 1, 83) + w28_sttb_sb(data, 2, 0) +
+  let _w = (buf_set_u64(data, 0, 21319) & 0) +
            w28_sttb_sb(data2, 0, 71) + w28_sttb_sb(data2, 1, 83) + w28_sttb_sb(data2, 2, 88) in
   (w28_sttb_str_pack(slot, data, 2, 3) != 0) ? 61 :
   (w28_sttb_str_pack(slot2, data2, 2, 3) != 0) ? 67 :
