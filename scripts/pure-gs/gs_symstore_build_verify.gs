@@ -20,12 +20,12 @@ fn w29_symstore_b_k_get_u32_le(b:int, o:int) -> int =
 effect(mmap)
 /// Writes a little-endian 64-bit unsigned integer into buffer b at offset off.
 fn w29_symstore_b_k_put_u64_le(b:int, o:int, v:int) -> int =
-  bslice_put_u64_le(b, o, v) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
 fn w29_symstore_b_k_get_u64_le(b:int, o:int) -> int =
-  bslice_get_u64_le(b, o);
+  buf_u64(b, o);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)

@@ -26,7 +26,7 @@ effect(mmap)
 /// Iteration step validating one ELF64 program header entry.
 fn zlg_phdr_step(bad:int, idx:int, b:int) -> int =
   bad != 0 ? bad :
-  let e_phoff = bslice_get_u64_le(b, 32) in
+  let e_phoff = buf_u64(b, 32) in
   let e_phent = zlg_rd_u16(b, 54) in
   let pt = zlg_rd_u32(b, e_phoff + (idx * e_phent)) in
   (pt == 2 || pt == 3) ? pt : 0;
@@ -38,7 +38,7 @@ fn zlg_check_elf64_buf(b:int, n:int) -> int =
   (buf_byte(b, 0) != 127 || buf_byte(b, 1) != 69 || buf_byte(b, 2) != 76 || buf_byte(b, 3) != 70) ? 2 :
   buf_byte(b, 4) != 2 ? 3 :
   zlg_rd_u16(b, 18) != 62 ? 4 :
-  let e_phoff = bslice_get_u64_le(b, 32) in
+  let e_phoff = buf_u64(b, 32) in
   let e_phent = zlg_rd_u16(b, 54) in
   let e_phnum = zlg_rd_u16(b, 56) in
   (e_phent < 56 || e_phnum <= 0 || e_phoff + (e_phnum * e_phent) > n) ? 5 :

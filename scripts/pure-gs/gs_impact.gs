@@ -653,7 +653,7 @@ fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   let fd = sys_openat(0 - 100, file_p, 131072, 0) in
   fd < 0 ? sys_exit(1) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? bslice_get_u64_le(b, 48) : 0 in
+  let sz = fst == 0 ? buf_u64(b, 48) : 0 in
   let ok = (fst == 0 && sz > 0 && sz <= 262144) ? 1 : 0 in
   let got = ok == 1 ? sys_read(fd, b + 65536, sz) : 0 in
   let cl = sys_close(fd) in

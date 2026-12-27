@@ -781,7 +781,7 @@ fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(10) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? bslice_get_u64_le(b, 48) : 0 in
+  let sz = fst == 0 ? buf_u64(b, 48) : 0 in
   let ok = (fst == 0 && sz >= 0 && sz <= 262144) ? 1 : 0 in
   let got = (ok == 1 && sz > 0) ? sys_read(fd, b + 147456, sz) : 0 in
   let cl = sys_close(fd) in
@@ -800,7 +800,7 @@ fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? bslice_get_u64_le(b, 48) : 0 in
+  let sz = fst == 0 ? buf_u64(b, 48) : 0 in
   let got = sz > 0 ? sys_read(fd, b + 147456, sz) : 0 in
   let cl = sys_close(fd) in
   (fst != 0 || got != sz || cl != 0) ? die_code(14) :
@@ -862,7 +862,7 @@ fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   let fd = sys_openat(0 - 100, fp, 131072, 0) in
   fd < 0 ? die_code(13) :
   let fst = sys_fstat(fd, b) in
-  let sz = fst == 0 ? bslice_get_u64_le(b, 48) : 0 in
+  let sz = fst == 0 ? buf_u64(b, 48) : 0 in
   let got = sz > 0 ? sys_read(fd, b + 147456, sz) : 0 in
   let cl = sys_close(fd) in
   (fst != 0 || got != sz || cl != 0) ? die_code(14) :

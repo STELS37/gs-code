@@ -40,7 +40,7 @@ fn w27_mcps_wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
 
 /// Loads 64-bit state slot idx from arena buffer b.
-fn ls(b:int, slot:int) -> int = bslice_get_u64_le(b, 8192 + slot * 8);
+fn ls(b:int, slot:int) -> int = buf_u64(b, 8192 + slot * 8);
 /// Stores 64-bit value v into state slot idx of arena buffer b.
 fn ss(b:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(b, 8192 + slot * 8, v);
 
@@ -965,15 +965,15 @@ effect(openat, read, close) fn file_size_rel(b:int, rel_off:int) -> int =
 // Non-recursive count_mjs_dir using explicit stack depth 0..6
 // slots: 60=depth, 61=rec, 62=count, 63=done
 /// Returns directory walker fd for recursion depth d.
-fn d_fd(b:int, d:int) -> int = bslice_get_u64_le(b, 48384 + d * 8);
+fn d_fd(b:int, d:int) -> int = buf_u64(b, 48384 + d * 8);
 /// Stores directory walker fd for recursion depth d.
 fn set_d_fd(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48384 + d * 8, v);
 /// Returns current getdents64 buffer position for recursion depth d.
-fn d_pos(b:int, d:int) -> int = bslice_get_u64_le(b, 48440 + d * 8);
+fn d_pos(b:int, d:int) -> int = buf_u64(b, 48440 + d * 8);
 /// Stores current getdents64 buffer position for recursion depth d.
 fn set_d_pos(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48440 + d * 8, v);
 /// Returns valid byte count in getdents64 buffer for recursion depth d.
-fn d_nr(b:int, d:int) -> int = bslice_get_u64_le(b, 48496 + d * 8);
+fn d_nr(b:int, d:int) -> int = buf_u64(b, 48496 + d * 8);
 /// Stores valid byte count in getdents64 buffer for recursion depth d.
 fn set_d_nr(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48496 + d * 8, v);
 

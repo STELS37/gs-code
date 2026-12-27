@@ -28,7 +28,7 @@ effect(mmap, fs_rw) fn step_chk_sha(b:int, i:int) -> int =
 
 /// Validate contract path step.
 fn step_chk_path(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
+  let done = buf_u64(b, 8) in
   done != 0 ? b : (
     let c = cli_argv_byte(3, i) in
     c == 0 ? (
@@ -54,12 +54,12 @@ effect(write, mmap)
 fn cmd_verify_line(b:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 16, 0) in
   let z1 = z0 != 999999999 ? iterate(step_chk_sha, 65, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 16) != 0) ? (
+  (z1 != 999999999 && buf_u64(b, 16) != 0) ? (
     let _w = fx_write(2, b + 4208, 19) in _w >= 0 ? 2 : 2
   ) : (
     let z2 = bslice_put_u64_le_ret(b, 16, 0) + bslice_put_u64_le_ret(b, 8, 0) in
     let z3 = z2 != 999999999 ? iterate(step_chk_path, 256, b) : 0 in
-    (z3 != 999999999 && bslice_get_u64_le(b, 16) != 0) ? (
+    (z3 != 999999999 && buf_u64(b, 16) != 0) ? (
       let _w = fx_write(2, b + 4240, 16) in _w >= 0 ? 2 : 2
     ) : (
       let _w = fx_write(1, b + 4160, 3) in _w >= 0 ? 0 : 1

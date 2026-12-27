@@ -37,7 +37,7 @@ fn w21_619967_copy_bb(b:int, dst:int, src:int, len:int) -> int =
 /// W21 619967 copy ptr step (acc, i, b) -> int.
 fn w21_619967_copy_ptr_step(acc:int, i:int, b:int) -> int =
   let d = bslice_get_u32_le(b, 180) in
-  let p = bslice_get_u64_le(b, 1040) in
+  let p = buf_u64(b, 1040) in
   let c = buf_byte(p, i) in
   acc + buf_set_byte(b, d + i, c);
 
@@ -64,7 +64,7 @@ fn w22_gs_semantic_lower_619967_wr_slice(fd:int, b:int, off:int, len:int) -> int
   len <= 0 ? 0 : sys_write(fd, b + off, len);
 
 effect(mmap) fn i64_digits_step(acc:int, i:int, b:int) -> int =
-  let v = bslice_get_u64_le(b, 1048) in
+  let v = buf_u64(b, 1048) in
   v == 0 ? acc :
   let d = v % 10 in
   let q = v / 10 in
@@ -736,7 +736,7 @@ fn w21_619967_eq_bb(b:int, a:int, al:int, c:int, cl:int) -> int =
 fn eq_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let a = bslice_get_u32_le(b, 172) in
-  let p = bslice_get_u64_le(b, 1040) in
+  let p = buf_u64(b, 1040) in
   let c = buf_byte(p, i) in
   buf_byte(b, a + i) == c ? 1 : 0;
 
