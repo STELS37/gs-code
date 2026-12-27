@@ -81,7 +81,8 @@ fn is_code_file(name:int) -> int =
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 99 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
-  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 116 && buf_byte(name, n - 1) == 115) ? 1 : 0;
+  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 116 && buf_byte(name, n - 1) == 115) ? 1 :
+  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 103 && buf_byte(name, n - 1) == 115) ? 1 : 0;
 
 effect(mmap)
 /// Check whether buffer at offset begins with an import or require keyword.
@@ -364,7 +365,7 @@ fn w21_bdd613_emit_summary(b:int) -> int =
   let _p4 = emit_pkg_counts(b + ((_p3 + _a) & 0), 4) in
   let _b = sys_write(1, "}}\n", 3) in
   let _all = _0 + _1 + _2 + _3 + _4 + _5 + _6 + _p0 + _7 + _p1 + _8 + _p2 + _9 + _p3 + _a + _p4 + _b in
-  sys_exit((_all >= 0 && hard > 0) ? 1 : (_all >= 0 ? 0 : 1));
+  sys_exit((_all >= 0 && fs == 0) ? 2 : ((_all >= 0 && hard > 0) ? 1 : (_all >= 0 ? 0 : 1)));
 
 effect(mmap)
 /// Iteration step clearing package dependency counter slots.

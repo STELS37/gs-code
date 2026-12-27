@@ -1,3 +1,5 @@
+import "std/slice.gs"
+import "std/hash_io.gs"
 import "std/arena.gs"
 import "std/codec_json.gs"
 
@@ -218,13 +220,13 @@ effect(mmap)
 /// Render the complete vision document from parsed JSON metadata.
 fn render_vision(b:int) -> int =
   let _r = s256_set_u32(b, 4356, 0) in
-  let _0 = out_u64(b, 8227, 2) + buf_set_u64(b, 4416, 435611265396) + j_find_key_buf(b, 5) + j_emit_str(b) in
-  let _1 = lit_hdr1(b) + buf_set_u64(b, 4416, 31084746137364845) + j_find_key_buf(b, 7) + j_emit_str(b) in
-  let _2 = lit_agent(b) + buf_set_u64(b, 4416, 7887302081942742881) + buf_set_u64(b, 4424, 2037539181) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
-  let _3 = lit_princ(b) + buf_set_u64(b, 4416, 7813861229262893680) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _4 = lit_mile(b) + buf_set_u64(b, 4416, 7957707105558620525) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _5 = lit_bound(b) + buf_set_u64(b, 4416, 7598242605305261922) + buf_set_u64(b, 4424, 29541) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
-  let _6 = lit_metr(b) + buf_set_u64(b, 4416, 32478926864672109) + j_find_key_buf(b, 7) + j_expect(b, 91) + emit_metrics_loop(b) in
+  let _0 = out_u64(b, 8227, 2) + (buf_set_u64(b, 4416, 435611265396) & 0) + j_find_key_buf(b, 5) + j_emit_str(b) in
+  let _1 = lit_hdr1(b) + (buf_set_u64(b, 4416, 31084746137364845) & 0) + j_find_key_buf(b, 7) + j_emit_str(b) in
+  let _2 = lit_agent(b) + (buf_set_u64(b, 4416, 7887302081942742881) & 0) + (buf_set_u64(b, 4424, 2037539181) & 0) + j_find_key_buf(b, 12) + j_emit_str(b) + out_u64(b, 2570, 2) in
+  let _3 = lit_princ(b) + (buf_set_u64(b, 4416, 7813861229262893680) & 0) + (buf_set_u64(b, 4424, 29541) & 0) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _4 = lit_mile(b) + (buf_set_u64(b, 4416, 7957707105558620525) & 0) + (buf_set_u64(b, 4424, 29541) & 0) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _5 = lit_bound(b) + (buf_set_u64(b, 4416, 7598242605305261922) & 0) + (buf_set_u64(b, 4424, 29541) & 0) + j_find_key_buf(b, 10) + j_expect(b, 91) + emit_pairs_loop(b) in
+  let _6 = lit_metr(b) + (buf_set_u64(b, 4416, 32478926864672109) & 0) + j_find_key_buf(b, 7) + j_expect(b, 91) + emit_metrics_loop(b) in
   let _7 = lit_rel_a(b) + lit_rel_b(b) in
   (_r + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) == 0 ? 1 : 0;
 
@@ -297,7 +299,7 @@ fn w22_gs_generate_docs_2e5fd7_fail_code(code:int, root_fd:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Load spec JSON, render docs, and verify or write artifacts.
-fn run_docs(root_fd:int, check_only:int, b:int) -> int =
+fn run_docs(root_fd:int, check_only:int, req_art:int, b:int) -> int =
   let jfd = sys_openat(root_fd, "docs/vision.json\0", 655360, 0) in
   let jst = jfd >= 0 ? sys_fstat(jfd, b + 4096) : (0 - 1) in
   let jsz = jst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in
@@ -311,13 +313,16 @@ fn run_docs(root_fd:int, check_only:int, b:int) -> int =
   let vlen = s256_get_u32(b, 4356) in
   // MD-zero: docs/vision.json is the single canonical source of truth (no on-disk markdown).
   let wrote = 0 in
+  let art_ok = req_art == 0 ? 1 : (
   let a0 = check_art_fd(sys_openat(root_fd, "docs/generated/index.md\0", 655360, 0), b, 0) in
   let a1 = check_art_fd(sys_openat(root_fd, "docs/generated/providers.md\0", 655360, 0), b, 0) in
   let a2 = check_art_fd(sys_openat(root_fd, "docs/generated/http-wallet.md\0", 655360, 0), b, 0) in
   let a3 = check_art_fd(sys_openat(root_fd, "docs/generated/python-wallet.md\0", 655360, 0), b, 0) in
   let a4 = check_art_fd(sys_openat(root_fd, "docs/generated/wallet.md\0", 655360, 0), b, 0) in
   let a5 = check_art_fd(sys_openat(root_fd, "gs-agent.json\0", 655360, 0), b, 1) in
-  (a0 + a1 + a2 + a3 + a4 + a5) != 6 ? w22_gs_generate_docs_2e5fd7_fail_code(5, root_fd) :
+    (a0 + a1 + a2 + a3 + a4 + a5) == 6 ? 1 : 0
+  ) in
+  art_ok == 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, root_fd) :
   let cl = root_fd >= 0 ? sys_close(root_fd) : 0 in
   cl != 0 ? w22_gs_generate_docs_2e5fd7_fail_code(5, 0 - 1) :
   w22_gs_generate_docs_2e5fd7_emit_ok(b, check_only, vlen, wrote);
@@ -357,10 +362,14 @@ fn gd_selftest(b:int) -> int =
   let _km = buf_set_byte(b, 4416, 109) + buf_set_byte(b, 4417, 105) + buf_set_byte(b, 4418, 115) in
   let t4 = j_find_key_buf(b + (_km & 0), 3) == 1 ? 1 : 0 in
   (t1 + t2 + t3 + t4) == 4 ?
-    (let _w = sys_write(1, "GS_GENERATE_DOCS_SELFTEST=PASS 4/4
-", 35) in sys_exit(_w >= 0 ? 0 : 1)) :
-    (let _w = sys_write(2, "GS_GENERATE_DOCS_SELFTEST=FAIL
-", 31) in sys_exit(_w >= 0 ? 1 : 1));
+    (let _w = sys_write(1, "GS_GENERATE_DOCS_SELFTEST=PASS 4/4\n", 35) in sys_exit(_w >= 0 ? 0 : 1)) :
+    (let _w = sys_write(2, "GS_GENERATE_DOCS_SELFTEST=FAIL\n", 31) in sys_exit(_w >= 0 ? 1 : 1));
+
+/// Return 1 if CLI argument matches the --require-artifacts flag.
+fn is_flag_req_art(p:int) -> int =
+  (buf_u64(p, 0) == 8244249722772139309 && buf_u64(p, 8) == 7018413018159590757 &&
+   buf_byte(p, 16) == 99 && buf_byte(p, 17) == 116 &&
+   buf_byte(p, 18) == 115 && buf_byte(p, 19) == 0) ? 1 : 0;
 
 /// Return 1 if CLI argument matches the --help flag.
 fn is_flag_help(p:int) -> int =
@@ -369,16 +378,22 @@ fn is_flag_help(p:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 /// Parse CLI flags and dispatch docs generation or check mode.
 fn w22_gs_generate_docs_2e5fd7_dispatch_cli(ac:int, b:int) -> int =
-  ac == 1 ? run_docs(0 - 100, 0, b) :
+  ac == 1 ? run_docs(0 - 100, 0, 0, b) :
   ac == 2 && gd_is_flag_selftest(cli_argv_ptr(1)) == 1 ? gd_selftest(b) :
   ac == 2 && is_flag_help(cli_argv_ptr(1)) == 1 ? (
-    let w = sys_write(1, "usage: gs_generate_docs.elf [--root <dir>] [--check]\n", 53) in
+    let w = sys_write(1, "usage: gs_generate_docs.elf [--root <dir>] [--check] [--require-artifacts]\n", 75) in
     sys_exit(w >= 0 ? 0 : 1)
   ) :
-  ac == 2 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, b) :
-  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, b) :
-  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, b) :
-  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 1, b) :
+  ac == 2 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 1, 0, b) :
+  ac == 2 && is_flag_req_art(cli_argv_ptr(1)) == 1 ? run_docs(0 - 100, 0, 1, b) :
+  ac == 3 && is_flag_root(cli_argv_ptr(1)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, 0, b) :
+  ac == 3 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_req_art(cli_argv_ptr(2)) == 1 ? run_docs(0 - 100, 1, 1, b) :
+  ac == 3 && is_flag_req_art(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(2)) == 1 ? run_docs(0 - 100, 1, 1, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, 0, b) :
+  ac == 4 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 1, 0, b) :
+  ac == 4 && is_flag_root(cli_argv_ptr(1)) == 1 && is_flag_req_art(cli_argv_ptr(3)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 0, 1, b) :
+  ac == 4 && is_flag_req_art(cli_argv_ptr(1)) == 1 && is_flag_root(cli_argv_ptr(2)) == 1 ? run_docs(sys_openat(0 - 100, cli_argv_ptr(3), 196608, 0), 0, 1, b) :
+  ac == 5 && is_flag_root(cli_argv_ptr(1)) == 1 && ((w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(3)) == 1 && is_flag_req_art(cli_argv_ptr(4)) == 1) || (is_flag_req_art(cli_argv_ptr(3)) == 1 && w22_gs_generate_docs_2e5fd7_is_flag_check(cli_argv_ptr(4)) == 1)) ? run_docs(sys_openat(0 - 100, cli_argv_ptr(2), 196608, 0), 1, 1, b) :
   let w = sys_write(2, "ERR: unknown argument\n", 22) in
   sys_exit(w >= 0 ? 2 : 2);
 

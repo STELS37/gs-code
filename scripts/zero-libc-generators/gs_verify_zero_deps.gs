@@ -94,7 +94,8 @@ fn is_js_file(name:int) -> int =
   let n = bslice_cstr_len(name, 65536) in
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 99 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
-  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 : 0;
+  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
+  (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 103 && buf_byte(name, n - 1) == 115) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
 /// Iteration step checking whether specifier uses relative/URL prefix.
@@ -114,6 +115,8 @@ fn is_external_spec(b:int, s0:int, slen:int) -> int =
    buf_byte(b, 1048576 + s0 + 3) == 101 && buf_byte(b, 1048576 + s0 + 4) == 58) ? 0 :
   (slen >= 5 && c0 == 102 && buf_byte(b, 1048576 + s0 + 1) == 105 && buf_byte(b, 1048576 + s0 + 2) == 108 &&
    buf_byte(b, 1048576 + s0 + 3) == 101 && buf_byte(b, 1048576 + s0 + 4) == 58) ? 0 :
+  (slen >= 3 && buf_byte(b, 1048576 + s0 + slen - 3) == 46 &&
+   buf_byte(b, 1048576 + s0 + slen - 2) == 103 && buf_byte(b, 1048576 + s0 + slen - 1) == 115) ? 0 :
   let r = iterate(is_ext_spec_step, slen, s0 | (1 << 32), b) in
   (r >> 32) & 1;
 
@@ -449,7 +452,7 @@ fn w21_0ab9d6_emit_summary(b:int) -> int =
   let se = rd_u64_le(b, 8472) in
   let do_ = rd_u64_le(b, 8480) in
   let du = rd_u64_le(b, 8488) in
-  let ok = (pd == 0 && se == 0 && du == 0) ? 1 : 0 in
+  let ok = (fs > 0 && pd == 0 && se == 0 && du == 0) ? 1 : 0 in
   let _0 = sys_write(1, "{\"schema\":\"gs-code/zero-dependency-audit-v1\",\"filesScanned\":", 60) in
   let _1 = sys_write_i64(1, fs) in
   let _2 = sys_write(1, ",\"packageJsonNonEmptyDepSections\":", 34) in
