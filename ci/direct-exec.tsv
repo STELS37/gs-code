@@ -289,7 +289,7 @@ test-slteshka-notification-selftest	default	0	.gs-cache/cas/slteshka_notificatio
 test-slteshka-ta-core-selftest	default	0	.gs-cache/cas/slteshka_ta_core.elf	--selftest
 test-slteshka-ta-selftest	default	0	.gs-cache/cas/slteshka_ta_daemon.elf	--selftest
 slteshka-gateway-multi-upstream-hygiene	default	0	.gs-cache/cas/gs_hygiene.elf	scan-slteshka-gw	tools/slteshka-gateway/slteshka_gateway_http.gs
-slteshka-gateway-multi-upstream-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GW_HTTP_SELFTEST_OK checks=18	.gs-cache/cas/slteshka_gateway_http.elf	--selftest
+slteshka-gateway-multi-upstream-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GW_HTTP_SELFTEST_OK checks=24	.gs-cache/cas/slteshka_gateway_http.elf	--selftest
 slteshka-mesh-probe-hygiene	default	0	.gs-cache/cas/gs_hygiene.elf	scan-slteshka-mp	tools/slteshka-gateway/slteshka_mesh_probe.gs
 slteshka-mesh-probe-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	MESH_PROBE_SELFTEST_OK checks=8	.gs-cache/cas/slteshka_mesh_probe.elf	--selftest
 repo-openat-nofollow-guard	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-openat-nofollow	tools	scripts/pure-gs
