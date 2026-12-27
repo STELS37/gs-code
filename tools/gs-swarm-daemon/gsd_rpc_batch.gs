@@ -23,6 +23,12 @@ effect(mmap) fn gr_put_u64_le(base:int, off:int, v:int) -> int =
 
 
 /// Copies one byte between source and destination buffers.
+/// 8-byte word copy step used for fast snapshot save/restore.
+effect(mmap) fn gr_copy8_step(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let w = buf_set_u64(dst, o, buf_u64(src, o)) in
+  dst + (w & 0);
+
 effect(mmap) fn gr_copy_step(dst:int, i:int, src:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   dst + (w & 0);
@@ -294,18 +300,18 @@ effect(mmap, clock_gettime) fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:in
 // Micro-batch snapshot & rollback (includes per-shard monotonic queue_seq[0..63])
 /// Initializes a new transactional RPC batch state.
 effect(mmap) fn gr_batch_begin(mem:int) -> int =
-  let c0 = iterate(gr_copy_step, 512, mem + 53248, mem) in
-  let c1 = iterate(gr_copy_step, 512, mem + 51712, mem + 51200) in
-  let c2 = iterate(gr_copy_step, 24576, mem + 53760, mem + 512) in
+  let c0 = iterate(gr_copy8_step, 64, mem + 53248, mem) in
+  let c1 = iterate(gr_copy8_step, 64, mem + 51712, mem + 51200) in
+  let c2 = iterate(gr_copy8_step, 3072, mem + 53760, mem + 512) in
   let s0 = gr_put_u64_le(mem, 49432, gsd_c_get_u64_le(mem, 49408)) in
   let s1 = gr_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
 
 /// Reverts staged mutations from an aborted RPC batch.
 effect(mmap) fn gr_batch_rollback(mem:int) -> int =
-  let c0 = iterate(gr_copy_step, 512, mem, mem + 53248) in
-  let c1 = iterate(gr_copy_step, 512, mem + 51200, mem + 51712) in
-  let c2 = iterate(gr_copy_step, 24576, mem + 512, mem + 53760) in
+  let c0 = iterate(gr_copy8_step, 64, mem, mem + 53248) in
+  let c1 = iterate(gr_copy8_step, 64, mem + 51200, mem + 51712) in
+  let c2 = iterate(gr_copy8_step, 3072, mem + 512, mem + 53760) in
   let s0 = gr_put_u64_le(mem, 49408, gsd_c_get_u64_le(mem, 49432)) in
   let s1 = gr_put_u64_le(mem, 49424, 0) in
   (c0 + c1 + c2 + s0 + s1) & 0;
