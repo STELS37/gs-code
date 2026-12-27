@@ -15,10 +15,13 @@
 //   flags  : 0=padded (RFC 4648 default), 1=unpadded (for url_encode / url_decode)
 //   rsv0, rsv1 : reserved (must be 0)
 
+/// Implements b64 fail.
 fn b64_fail(s:ints, err:int)->ints = ints_set(ints_set(ints_set(s, 2040, 0), 2041, 0), 2042, err);
 
+/// Implements b64 ok.
 fn b64_ok(s:ints, out_len:int)->ints = ints_set(ints_set(ints_set(s, 2040, 1), 2041, out_len), 2042, 0);
 
+/// Implements b64 enc char.
 fn b64_enc_char(v:int, url:int)->int =
   v < 26 ? 65 + v :
   v < 52 ? 97 + (v - 26) :
@@ -26,6 +29,7 @@ fn b64_enc_char(v:int, url:int)->int =
   v == 62 ? (url == 1 ? 45 : 43) :
   (url == 1 ? 95 : 47);
 
+/// Implements b64 dec char.
 fn b64_dec_char(c:int, url:int)->int =
   c >= 65 && c <= 90 ? c - 65 :
   c >= 97 && c <= 122 ? c - 71 :
@@ -34,8 +38,10 @@ fn b64_dec_char(c:int, url:int)->int =
   (url == 0 && c == 47) || (url == 1 && c == 95) ? 63 :
   -1;
 
+/// Implements b64 byte ok.
 fn b64_byte_ok(b:int)->int = b >= 0 && b <= 255 ? 1 : 0;
 
+/// Implements b64 encode triple.
 fn b64_encode_triple(s:ints, k:int, url:int)->ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let i = k * 3 in
@@ -56,6 +62,7 @@ fn b64_encode_triple(s:ints, k:int, url:int)->ints =
       o + 2, b64_enc_char(v2, url)),
     o + 3, b64_enc_char(v3, url));
 
+/// Implements b64 encode run.
 fn b64_encode_run(s:ints, in_len:int, url:int, no_pad:int)->ints =
   in_len < 0 || in_len > 762 ? b64_fail(s, 2) :
   let triples = in_len / 3 in
@@ -87,6 +94,7 @@ fn b64_encode_run(s:ints, in_len:int, url:int, no_pad:int)->ints =
     b64_ok(ints_set(s2, base_out + 3, 61), triples * 4 + 4)
   );
 
+/// Implements b64 decode quad.
 fn b64_decode_quad(s:ints, k:int, url:int)->ints =
   ints_get(s, 2042, 0) != 0 ? s :
   let i = k * 4 in
@@ -101,6 +109,7 @@ fn b64_decode_quad(s:ints, k:int, url:int)->ints =
   let b2 = (d2 % 4) * 64 + d3 in
   ints_set(ints_set(ints_set(s, o, b0), o + 1, b1), o + 2, b2);
 
+/// Implements b64 decode eff.
 fn b64_decode_eff(s:ints, eff_len:int, url:int)->ints =
   let quads = eff_len / 4 in
   let rem = eff_len % 4 in
@@ -129,6 +138,7 @@ fn b64_decode_eff(s:ints, eff_len:int, url:int)->ints =
       quads * 3 + 2)
   );
 
+/// Implements b64 decode run.
 fn b64_decode_run(s:ints, in_len:int, url:int, allow_unpadded:int)->ints =
   in_len < 0 || in_len > 1024 ? b64_fail(s, 2) :
   in_len == 0 ? b64_ok(s, 0) :
@@ -141,6 +151,7 @@ fn b64_decode_run(s:ints, in_len:int, url:int, allow_unpadded:int)->ints =
   let pad = c_last == 61 ? (c_prev == 61 ? 2 : 1) : 0 in
   b64_decode_eff(s, in_len - pad, url);
 
+/// Implements base64 url protocol.
 fn base64_url_protocol(s:ints, mode:int, in_len:int, flags:int, rsv0:int, rsv1:int)->ints =
   ints_len(s) < 2048 ? b64_fail(s, 2) :
   rsv0 != 0 || rsv1 != 0 || (flags != 0 && flags != 1) ? b64_fail(s, 1) :
@@ -190,12 +201,16 @@ fn base64_url_protocol(s:ints, mode:int, in_len:int, flags:int, rsv0:int, rsv1:i
 //     mode=4 FAIL     : a=slot, b=err_code, c=now_sec, d=retry_after_sec (0=exp backoff)
 //     mode=5 STATS    : a=now_sec, b=0, c=0, d=0
 
+/// Implements dq fail.
 fn dq_fail(s:ints, err:int)->ints = ints_set(ints_set(ints_set(ints_set(s, 2000, 0), 2001, err), 2002, -1), 2003, 0);
 
+/// Implements dq ok.
 fn dq_ok(s:ints, slot:int, item_id:int, aux0:int)->ints = ints_set(ints_set(ints_set(ints_set(ints_set(s, 2000, 1), 2001, 0), 2002, slot), 2003, item_id), 2004, aux0);
 
+/// Implements dq clamp.
 fn dq_clamp(v:int, lo:int, hi:int)->int = v < lo ? lo : v > hi ? hi : v;
 
+/// Implements dq exp backoff.
 fn dq_exp_backoff(attempts:int)->int =
   let p = dq_clamp(attempts, 1, 9) in
   let base = p == 1 ? 8 :
@@ -209,6 +224,7 @@ fn dq_exp_backoff(attempts:int)->int =
   base;
 
 // Scan for existing dedup match (store in s[2020]) or first free slot (store in s[2021]).
+/// Implements dq enq scan step.
 fn dq_enq_scan_step(s:ints, i:int, dhi:int, dlo:int)->ints =
   let base = i * 12 in
   let st = ints_get(s, base + 3, 0) in
@@ -217,6 +233,7 @@ fn dq_enq_scan_step(s:ints, i:int, dhi:int, dlo:int)->ints =
     ints_get(s, base + 1, 0) == dhi && ints_get(s, base + 2, 0) == dlo
     ? ints_set(s, 2020, i) : s);
 
+/// Implements dq enqueue.
 fn dq_enqueue(s:ints, item_id:int, dhi:int, dlo:int, now:int)->ints =
   item_id <= 0 ? dq_fail(s, 4) :
   let s0 = ints_set(ints_set(s, 2020, -1), 2021, -1) in
@@ -235,6 +252,7 @@ fn dq_enqueue(s:ints, item_id:int, dhi:int, dlo:int, now:int)->ints =
 
 // Claim lowest-id eligible slot: state==1 && next_due_at<=now OR state==2 && lease_until<=now.
 // s[2020]=best_slot, s[2021]=best_id
+/// Implements dq claim scan step.
 fn dq_claim_scan_step(s:ints, i:int, now:int)->ints =
   let base = i * 12 in
   let st = ints_get(s, base + 3, 0) in
@@ -246,6 +264,7 @@ fn dq_claim_scan_step(s:ints, i:int, now:int)->ints =
   let best_id = ints_get(s, 2021, 0) in
   best < 0 || cid < best_id ? ints_set(ints_set(s, 2020, i), 2021, cid) : s;
 
+/// Implements dq claim.
 fn dq_claim(s:ints, now:int, ttl_in:int)->ints =
   let ttl = ttl_in > 0 ? dq_clamp(ttl_in, 5, 86400) : 180 in
   let s0 = ints_set(ints_set(s, 2020, -1), 2021, 0) in
@@ -258,6 +277,7 @@ fn dq_claim(s:ints, now:int, ttl_in:int)->ints =
   let s2 = ints_set(ints_set(ints_set(ints_set(s1, base + 3, 2), base + 4, att), base + 7, now + ttl), base + 11, now) in
   dq_ok(s2, best, cid, att);
 
+/// Implements dq progress.
 fn dq_progress(s:ints, slot:int, new_off:int, now:int, ttl_in:int)->ints =
   slot < 0 || slot >= 128 ? dq_fail(s, 3) :
   let base = slot * 12 in
@@ -269,6 +289,7 @@ fn dq_progress(s:ints, slot:int, new_off:int, now:int, ttl_in:int)->ints =
   let s1 = ints_set(ints_set(ints_set(s, base + 8, new_off), base + 7, now + ttl), base + 11, now) in
   dq_ok(s1, slot, cid, new_off);
 
+/// Implements dq ack.
 fn dq_ack(s:ints, slot:int, now:int)->ints =
   slot < 0 || slot >= 128 ? dq_fail(s, 3) :
   let base = slot * 12 in
@@ -277,6 +298,7 @@ fn dq_ack(s:ints, slot:int, now:int)->ints =
   let s1 = ints_set(ints_set(ints_set(s, base + 3, 3), base + 7, 0), base + 11, now) in
   dq_ok(s1, slot, cid, 0);
 
+/// Implements dq fail item.
 fn dq_fail_item(s:ints, slot:int, err_code:int, now:int, retry_after:int)->ints =
   slot < 0 || slot >= 128 ? dq_fail(s, 3) :
   let base = slot * 12 in
@@ -294,15 +316,18 @@ fn dq_fail_item(s:ints, slot:int, err_code:int, now:int, retry_after:int)->ints 
   dq_ok(s2, slot, cid, is_dead == 1 ? 0 : delay);
 
 // Stats scan: s[2004]=queued, s[2005]=leased, s[2006]=expired, s[2007]=sent, s[2008]=dead, s[2020]=min_wait_sec (-1 none)
+/// Implements dq stats min wait.
 fn dq_stats_min_wait(s:ints, rem:int)->ints =
   let cur_min = ints_get(s, 2020, -1) in
   cur_min < 0 || rem < cur_min ? ints_set(s, 2020, rem) : s;
 
+/// Implements dq stats queued.
 fn dq_stats_queued(s:ints, base:int, now:int)->ints =
   let due = ints_get(s, base + 6, 0) in
   let rem = due > now ? due - now : 0 in
   dq_stats_min_wait(ints_set(s, 2004, ints_get(s, 2004, 0) + 1), rem);
 
+/// Implements dq stats leased.
 fn dq_stats_leased(s:ints, base:int, now:int)->ints =
   let lu = ints_get(s, base + 7, 0) in
   let rem = lu > now ? lu - now : 0 in
@@ -311,6 +336,7 @@ fn dq_stats_leased(s:ints, base:int, now:int)->ints =
   let s2 = ints_set(s1, 2006, ints_get(s1, 2006, 0) + exp_add) in
   dq_stats_min_wait(s2, rem);
 
+/// Implements dq stats step.
 fn dq_stats_step(s:ints, i:int, now:int)->ints =
   let base = i * 12 in
   let st = ints_get(s, base + 3, 0) in
@@ -320,6 +346,7 @@ fn dq_stats_step(s:ints, i:int, now:int)->ints =
   st == 3 ? ints_set(s, 2007, ints_get(s, 2007, 0) + 1) :
   st == 4 ? ints_set(s, 2008, ints_get(s, 2008, 0) + 1) : s;
 
+/// Implements dq stats.
 fn dq_stats(s:ints, now:int)->ints =
   let s0 = ints_set(ints_set(ints_set(ints_set(ints_set(s, 2004, 0), 2005, 0), 2006, 0), 2007, 0), 2008, 0) in
   let s1 = iterate(dq_stats_step, 128, ints_set(s0, 2020, -1), now) in
@@ -327,6 +354,7 @@ fn dq_stats(s:ints, now:int)->ints =
   let wake_ms = min_s < 0 ? 20000 : dq_clamp(min_s * 1000, 100, 20000) in
   ints_set(ints_set(ints_set(ints_set(ints_set(s1, 2000, 1), 2001, 0), 2002, -1), 2003, 0), 2009, wake_ms);
 
+/// Implements durable queue protocol.
 fn durable_queue_protocol(s:ints, mode:int, a:int, b:int, c:int, d:int)->ints =
   ints_len(s) < 2048 ? dq_fail(s, 1) :
   mode == 0 ? dq_enqueue(s, a, b, c, d) :
@@ -346,6 +374,7 @@ fn durable_queue_protocol(s:ints, mode:int, a:int, b:int, c:int, d:int)->ints =
 // [16..31] rolling 16-word schedule; [32..95] standard round constants.
 // Round t overwrites W[t-16] only after all its old operands are read.
 // The caller supplies the first sixteen message words in big-endian order.
+/// Implements sha256 workspace.
 fn sha256_workspace()->ints
   ensures ints_len(result)==96
   =
@@ -364,16 +393,27 @@ fn sha256_workspace()->ints
     1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298
   );
 
+/// Implements sha256 xor3.
 fn sha256_xor3(a:int,b:int,c:int)->int=u32_xor(u32_xor(a,b),c);
+/// Implements sha256 small0.
 fn sha256_small0(x:int)->int=sha256_xor3(u32_rotr(x,7),u32_rotr(x,18),u32_shr(x,3));
+/// Implements sha256 small1.
 fn sha256_small1(x:int)->int=sha256_xor3(u32_rotr(x,17),u32_rotr(x,19),u32_shr(x,10));
+/// Implements sha256 big0.
 fn sha256_big0(x:int)->int=sha256_xor3(u32_rotr(x,2),u32_rotr(x,13),u32_rotr(x,22));
+/// Implements sha256 big1.
 fn sha256_big1(x:int)->int=sha256_xor3(u32_rotr(x,6),u32_rotr(x,11),u32_rotr(x,25));
+/// Implements sha256 choose.
 fn sha256_choose(e:int,f:int,g:int)->int=u32_xor(g,u32_and(e,u32_xor(f,g)));
+/// Implements sha256 majority.
 fn sha256_majority(a:int,b:int,c:int)->int=u32_or(u32_and(a,b),u32_and(c,u32_or(a,b)));
+/// Implements sha i32.
 fn sha_i32(x:int)->int=let v=u32(x) in v>=2147483648?v-4294967296:v;
+/// Implements sha256 get.
 fn sha256_get(s:ints,i:int)->int=u32(ints_get(s,i,0));
+/// Implements sha256 begin.
 fn sha256_begin(s:ints,i:int)->ints=ints_set(s,8+i,sha_i32(sha256_get(s,i)));
+/// Implements sha256 round.
 fn sha256_round(s:ints,i:int)->ints
   =
     let a=sha256_get(s,8) in
@@ -392,43 +432,55 @@ fn sha256_round(s:ints,i:int)->ints
     let t2=u32_add(sha256_big0(a),sha256_majority(a,b,c)) in
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,16+j,sha_i32(w)),
       8,sha_i32(u32_add(t1,t2))),9,sha_i32(a)),10,sha_i32(b)),11,sha_i32(c)),12,sha_i32(u32_add(d,t1))),13,sha_i32(e)),14,sha_i32(f)),15,sha_i32(g));
+/// Implements sha256 accumulate.
 fn sha256_accumulate(s:ints,i:int)->ints
   = ints_set(s,i,sha_i32(u32_add(sha256_get(s,i),sha256_get(s,8+i))));
+/// Implements sha256 compress.
 fn sha256_compress(s:ints)->ints
   = iterate(sha256_accumulate,8,iterate(sha256_round,64,iterate(sha256_begin,8,s)));
 
 // HMAC's inner/outer pad block is a word-wise XOR of the normalized
 // 64-byte key. The chaining value supplied here is the SHA-256 IV.
+/// Implements sha256 hmac pad.
 fn sha256_hmac_pad(s:ints,i:int,mask:int)->ints
   = ints_set(s,16+i,sha_i32(u32_xor(sha256_get(s,16+i),mask)));
+/// Implements sha256 hmac seed.
 fn sha256_hmac_seed(s:ints,mask:int)->ints
   = sha256_compress(iterate(sha256_hmac_pad,16,s,mask));
 
 // The same compression function consumes a packed stream staged after
 // the 96-word workspace. WASM words are little-endian; SHA-256 words are
 // big-endian. The physical page capacity is chosen by the host adapter.
+/// Implements sha256 bswap.
 fn sha256_bswap(w:int)->int
   = u32_or(u32_or(u32_shl(w,24),u32_and(u32_shl(w,8),16711680)),
       u32_or(u32_and(u32_shr(w,8),65280),u32_shr(w,24)));
+/// Implements sha256 load word.
 fn sha256_load_word(s:ints,i:int,base:int)->ints
   = ints_set(s,16+i,sha_i32(sha256_bswap(sha256_get(s,96+base+i))));
+/// Implements sha256 batch step.
 fn sha256_batch_step(s:ints,i:int)->ints
   = sha256_compress(iterate(sha256_load_word,16,s,16*i));
+/// Implements sha256 batch.
 fn sha256_batch(s:ints,n:int)->ints=iterate(sha256_batch_step,n,s);
 
 // Observable chaining projection: the rolling schedule and working words
 // are temporary, while chaining words, round constants and staged input
 // remain part of the caller-owned region. Full blocks only; framing is a
 // separate operation. This gives machine targets one canonical boundary.
+/// Implements sha256 clear work.
 fn sha256_clear_work(s:ints,i:int)->ints=ints_set(s,8+i,sha_i32(0));
+/// Implements sha256 chain.
 fn sha256_chain(s:ints)->ints
   = ints_len(s)<96?s:iterate(sha256_clear_work,24,sha256_batch(s,u32_shr(ints_len(s)-96,4)));
 
 // An owned-region SHA chain over any disjoint packed input window.
 // The complete-block boundary is shared by digest, HMAC and HKDF.
 // Invalid mathematical geometry leaves the region unchanged.
+/// Implements sha256 range step.
 fn sha256_range_step(s:ints,i:int,start:int)->ints
   = sha256_compress(iterate(sha256_load_word,16,s,start-96+16*i));
+/// Implements sha256 chain range.
 fn sha256_chain_range(s:ints,start:int,blocks:int)->ints
   = start<96 || start>ints_len(s) || blocks<0 || blocks>u32_shr(ints_len(s)-start,4)
     ? s : iterate(sha256_clear_work,24,iterate(sha256_range_step,blocks,s,start));
@@ -440,20 +492,32 @@ fn sha256_chain_range(s:ints,start:int,blocks:int)->ints
 // [120..135] pad block, [136..167] final blocks, [168..175] inner digest.
 // [188..190] output status/start-byte/length. Output begins at 192,
 // followed by packed key, message, eight previous-digest words and info.
+/// Implements sha256 protocol header.
 fn sha256_protocol_header()->int ensures result==192;
+/// Implements sha256 protocol status.
 fn sha256_protocol_status()->int ensures result==188;
+/// Implements sha256 protocol start.
 fn sha256_protocol_start()->int ensures result==189;
+/// Implements sha256 protocol length.
 fn sha256_protocol_length()->int ensures result==190;
+/// Implements sha256 packed words.
 fn sha256_packed_words(n:int)->int=u32_shr(n,2)+(u32_and(n,3)==0?0:1);
+/// Implements sha256 copy word.
 fn sha256_copy_word(s:ints,i:int,src:int,dst:int)->ints
   = ints_set(s,dst+i,sha_i32(sha256_get(s,src+i)));
+/// Implements sha256 zero word.
 fn sha256_zero_word(s:ints,i:int,base:int)->ints=ints_set(s,base+i,sha_i32(0));
+/// Implements sha256 save iv.
 fn sha256_save_iv(s:ints)->ints=iterate(sha256_copy_word,8,s,0,96);
+/// Implements sha256 reset iv.
 fn sha256_reset_iv(s:ints)->ints=iterate(sha256_copy_word,8,s,96,0);
+/// Implements sha256 digest word.
 fn sha256_digest_word(s:ints,i:int,dst:int)->ints
   = ints_set(s,dst+i,sha_i32(sha256_bswap(sha256_get(s,i))));
+/// Implements sha256 le mask.
 fn sha256_le_mask(n:int)->int
   = n<=0?0:n>=4?4294967295:u32_sub(u32_shl(1,8*n),1);
+/// Implements sha256 tail word.
 fn sha256_tail_word(s:ints,i:int,src:int,remain:int,total:int,count:int)->ints
   =
     let left=remain-4*i in
@@ -462,6 +526,7 @@ fn sha256_tail_word(s:ints,i:int,src:int,remain:int,total:int,count:int)->ints
       left>=4?sha256_get(s,src+i):
       left>=0?u32_or(u32_and(sha256_get(s,src+i),sha256_le_mask(left)),u32_shl(128,8*left)):0 in
     ints_set(s,136+i,sha_i32(w));
+/// Implements sha256 finish range.
 fn sha256_finish_range(s:ints,src:int,size:int,prefix:int)->ints
   =
     let blocks=u32_shr(size,6) in
@@ -470,47 +535,59 @@ fn sha256_finish_range(s:ints,src:int,size:int,prefix:int)->ints
     let chained=sha256_chain_range(s,src,blocks) in
     let padded=iterate(sha256_tail_word,count,chained,src+16*blocks,remain,prefix+size,count) in
     sha256_chain_range(padded,136,u32_shr(count,4));
+/// Implements sha256 hash range.
 fn sha256_hash_range(s:ints,src:int,size:int)->ints
   = sha256_finish_range(sha256_reset_iv(s),src,size,0);
+/// Implements sha256 key word.
 fn sha256_key_word(s:ints,i:int,src:int,size:int)->ints
   = ints_set(s,104+i,sha_i32(u32_and(sha256_get(s,src+i),sha256_le_mask(size-4*i))));
+/// Implements sha256 load key.
 fn sha256_load_key(s:ints,src:int,size:int)->ints
   = size>64
     ? iterate(sha256_digest_word,8,iterate(sha256_zero_word,16,sha256_hash_range(s,src,size),104),104)
     : iterate(sha256_key_word,16,s,src,size);
+/// Implements sha256 pad word.
 fn sha256_pad_word(s:ints,i:int,mask:int)->ints
   = ints_set(s,120+i,sha_i32(u32_xor(sha256_get(s,104+i),mask)));
+/// Implements sha256 keyed prefix.
 fn sha256_keyed_prefix(s:ints,mask:int)->ints
   = sha256_chain_range(iterate(sha256_pad_word,16,sha256_reset_iv(s),mask),120,1);
+/// Implements sha256 hmac range.
 fn sha256_hmac_range(s:ints,src:int,size:int)->ints
   =
     let inner=sha256_finish_range(sha256_keyed_prefix(s,909522486),src,size,64) in
     let saved=iterate(sha256_digest_word,8,inner,168) in
     sha256_finish_range(sha256_keyed_prefix(saved,1549556828),168,32,64);
+/// Implements sha256 output word.
 fn sha256_output_word(s:ints,i:int,offset:int,length:int)->ints
   =
     let remain=length-4*(offset+i) in
     remain<=0?s:ints_set(s,192+offset+i,sha_i32(u32_and(sha256_bswap(sha256_get(s,i)),sha256_le_mask(remain))));
+/// Implements sha256 expand counter.
 fn sha256_expand_counter(s:ints,info:int,size:int,counter:int)->ints
   =
     let index=info+u32_shr(size,2) in
     let shift=8*u32_and(size,3) in
     ints_set(s,index,sha_i32(u32_or(u32_and(sha256_get(s,index),u32_xor(u32_shl(255,shift),4294967295)),u32_shl(counter,shift))));
+/// Implements sha256 expand step.
 fn sha256_expand_step(s:ints,i:int,info:int,size:int,length:int)->ints
   =
     let framed=sha256_expand_counter(s,info,size,i+1) in
     let digest=sha256_hmac_range(framed,i==0?info:info-8,size+1+(i==0?0:32)) in
     let previous=iterate(sha256_digest_word,8,digest,info-8) in
     iterate(sha256_output_word,8,previous,8*i,length);
+/// Implements sha256 hkdf range.
 fn sha256_hkdf_range(s:ints,key:int,keyBytes:int,data:int,dataBytes:int,info:int,infoBytes:int,length:int)->ints
   =
     let extracted=sha256_hmac_range(sha256_load_key(s,key,keyBytes),data,dataBytes) in
     let normalized=iterate(sha256_digest_word,8,iterate(sha256_zero_word,16,extracted,104),104) in
     iterate(sha256_expand_step,u32_shr(length,5)+(u32_and(length,31)==0?0:1),normalized,info,infoBytes,length);
+/// Implements sha256 protocol publish.
 fn sha256_protocol_publish(s:ints,key:int,length:int)->ints
   =
     let clean=iterate(sha256_zero_word,ints_len(s)-key,iterate(sha256_zero_word,192,s,0),key) in
     ints_set(ints_set(ints_set(clean,188,sha_i32(1)),189,sha_i32(768)),190,sha_i32(length));
+/// Implements sha256 protocol.
 fn sha256_protocol(s:ints,mode:int,keyBytes:int,dataBytes:int,infoBytes:int,length:int)->ints
   =
     let key=192+sha256_packed_words(length) in
