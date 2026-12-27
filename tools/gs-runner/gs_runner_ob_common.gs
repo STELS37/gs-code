@@ -349,6 +349,34 @@ fn run_capture_argv(st:int, argc:int) -> int =
   let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
   wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
 
+// @stdin <in_file> <bin> [arg1 ...]
+/// Return 1 if C-string `p` equals the built-in `@stdin` command token.
+fn is_stdin_bin(p:int) -> int =
+  (ub(p, 0) == 64 && ub(p, 1) == 115 && ub(p, 2) == 116 &&
+   ub(p, 3) == 100 && ub(p, 4) == 105 && ub(p, 5) == 110 && ub(p, 6) == 0) ? 1 : 0;
+
+effect(openat, close, dup2, fork, execve, wait4, exit_group, fs_ro, mmap)
+/// Execute the target binary under `@stdin <in_file> <bin> ...`, redirecting stdin from `<in_file>`.
+fn run_stdin_argv(st:int, argc:int) -> int =
+  argc < 3 ? 1 :
+  let inp = bslice_get_u64_le(st, 16384 + 8) in
+  let bin = bslice_get_u64_le(st, 16384 + 16) in
+  let ifd = sys_openat(0 - 100, inp, 131072, 0) in
+  ifd < 0 ? 1 :
+  let u0 = bslice_put_u64_le_ret(st, 576, 0) in
+  let pid = sys_fork() + (u0 & 0) in
+  pid < 0 ? (254 + (sys_close(ifd) & 0)) :
+  pid == 0 ? (
+    let d0 = sys_dup2(ifd, 0) in
+    let c0 = sys_close(ifd + (d0 & 0)) in
+    let ex = sys_execve(bin, st + 16384 + 16 + (c0 & 0), st + 576) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  let cl = sys_close(ifd) in
+  let zw = bslice_put_u64_le_ret(st, 528, 0) in
+  let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
+  wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
+
 /// Return 1 if C-string `p` equals the `--bundle` CLI flag.
 fn is_bundle_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
@@ -417,6 +445,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let want_rc = w24_rob_sget(s2, 34) in
   let is_cat = is_cat_bin(bin) in
   let is_cap = is_capture_bin(bin) in
+  let is_in = is_stdin_bin(bin) in
   let skip_p = (is_cat != 0 && argc >= 3) ? bslice_get_u64_le(s2, 16384 + 8) :
     ((argc >= 5 && is_bundle_flag(bslice_get_u64_le(s2, 16384 + 8)) != 0) ? bslice_get_u64_le(s2, 16384 + 32) :
     (argc >= 4 ? bslice_get_u64_le(s2, 16384 + 24) : 0)) in
@@ -424,7 +453,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
     let tf = sys_openat(0 - 100, skip_p, 131072, 0) in
     tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
   ) : 0 in
-  let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : (is_cap != 0 ? run_capture_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384))) in
+  let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : (is_cap != 0 ? run_capture_argv(s2, argc) : (is_in != 0 ? run_stdin_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384)))) in
   let s3 = rc == want_rc ? w34_rob_sset(s2, 11, w24_rob_sget(s2, 11) + 1) : w34_rob_sset(s2, 12, w24_rob_sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 

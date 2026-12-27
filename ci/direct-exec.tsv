@@ -45,7 +45,7 @@ gs-mcp-v2-pipeline-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf
 gs-mcp-v2-wal-sched-gate	net-test	0	.gs-cache/cas/gs_mcp_v2_wal_sched_gate.elf
 gs-projects-passport-contract	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
 gs-proof-receipt-selftest	default	0	.gs-cache/cas/gs_symbol_store.elf	--selftest-proof-receipt
-gs-proof-summary	default	0	.gs-cache/cas/gs_proof_summary.elf
+gs-proof-summary	default	0	@stdin	/dev/zero	.gs-cache/cas/gs_proof_summary.elf
 gs-repo-invariant-gate	default	0	.gs-cache/cas/gs_repo_invariant_gate.elf	.gs-cache/cas/.repo_files_v27.txt
 gs-schema-gate-pure-gs	default	0	.gs-cache/cas/gs_schema_gate.elf	std/manifest.tsv	bootstrap/stages/SHA256SUMS
 gs-sha256sums-elf-guard	default	0	.gs-cache/cas/gs_sha256sums_elf_guard.elf
@@ -107,7 +107,7 @@ multiarch-seccomp-bpf-gate	default	52	.gs-cache/cas/multiarch-seccomp-bpf-gate.e
 multiarch-seccomp-lattice-matrix-gate	default	52	.gs-cache/cas/multiarch-seccomp-lattice-matrix-gate.elf
 multiarch-siphash24-parity	default	0	.gs-cache/cas/multiarch_siphash24_parity.elf
 multiarch-struct-align-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/multiarch-struct-align-gate.elf
-office-math-gate	default	0	.gs-cache/cas/office_math_gate.elf
+office-math-gate	default	0	@stdin	/dev/zero	.gs-cache/cas/office_math_gate.elf
 p1-bootstrap-sec-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_bootstrap_sec_gate.elf
 p1-lock-contention-backpressure-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf
 p1-parallel-cache-lock-gate	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/p1_parallel_cache_lock_gate.elf
@@ -164,7 +164,7 @@ test-compute-worker-daemon-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_worker_d
 test-cross-module-mutations	default	0	.gs-cache/cas/gs_verify_cross_module_mutations.elf
 test-effect-seccomp-bpf	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	2	367	1	0
 test-frame-abi-signed-i64-proto	default	0	.gs-cache/cas/frame_abi_domain_gate.elf
-test-gcra-admission-pure-gs	default	0	.gs-cache/cas/gcra_admission.elf
+test-gcra-admission-pure-gs	default	0	@stdin	/dev/zero	.gs-cache/cas/gcra_admission.elf
 test-greenchat-e2e	default	3	.gs-cache/cas/greenchat_e2e_contract.elf
 test-gs-cli-batch-adoption	default	0	.gs-cache/cas/test_gs_cli_batch_adoption.elf	doctor	.
 test-gs-control-plane-impact	default	0	.gs-cache/cas/gs_impact_engine.elf	--help
@@ -179,7 +179,7 @@ test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
 test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
 test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
 test-gs-swarm-handoff-v2	default	0	.gs-cache/cas/gs_continuation_suite.elf
-test-gsd-admission-exporter-pure-gs	default	0	.gs-cache/cas/gsd_admission_exporter.elf
+test-gsd-admission-exporter-pure-gs	default	0	@stdin	/dev/zero	.gs-cache/cas/gsd_admission_exporter.elf
 test-gssr-worker-dispatch-pure-gs	default	0	.gs-cache/cas/gssr_worker_dispatch.elf
 test-multiarch-exec-slice	default	0	.gs-cache/cas/verify_target_emit_selftest.elf
 test-multiarch-gs-lower	default	0	.gs-cache/cas/verify_multiarch_gs_lower.elf
@@ -231,7 +231,7 @@ verify-game-session-1200-direct	net-test	0	.gs-cache/cas/verify_game_exam_and_se
 verify-golden-vectors-multi-target	default	0	.gs-cache/cas/verify_multi_target_golden.elf
 verify-multi-target-game-1200-exam	default	0	.gs-cache/cas/multi_target_game_gate.elf
 verify-multi-target-game-replay-bench	default	0	.gs-cache/cas/multi_target_game_gate.elf
-verify-multi-target-linear-mem-io-exam	default	0	.gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf
+verify-multi-target-linear-mem-io-exam	default	0	@stdin	/dev/zero	.gs-cache/cas/verify_multi_target_linear_mem_io_exam.elf
 verify-multi-target-router-exam	default	0	.gs-cache/cas/gs_target_router.elf	check-projects	gs.projects.jsonl
 verify-s4-rs-hop256-full-cutover	default	0	@GS_SEED@	supply-chain-verify	.
 verify-session-loop-all-contexts	net-test	0	.gs-cache/cas/verify_game_exam_and_session1200.elf	.gs-cache/cas/gs_game_session.elf
