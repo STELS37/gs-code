@@ -6195,6 +6195,255 @@ effect(fs_rw) fn wgk_run_drm_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_drm_pf_exec(scrp, memp, stdp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match --direct-ws-bridge-preflight CLI flag.
+fn wgk_is_dwb_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 105 && (cli_argv_byte(idx, 15) & 255) == 100 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 101 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 0) ? 1 : 0;
+
+/// Match --direct-ws-bridge-preflight-selftest CLI flag.
+fn wgk_is_dwb_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 98 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 105 && (cli_argv_byte(idx, 15) & 255) == 100 && (cli_argv_byte(idx, 16) & 255) == 103 && (cli_argv_byte(idx, 17) & 255) == 101 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 45 && (cli_argv_byte(idx, 29) & 255) == 115 && (cli_argv_byte(idx, 30) & 255) == 101 && (cli_argv_byte(idx, 31) & 255) == 108 && (cli_argv_byte(idx, 32) & 255) == 102 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 115 && (cli_argv_byte(idx, 36) & 255) == 116 && (cli_argv_byte(idx, 37) & 255) == 0) ? 1 : 0;
+
+/// Match --work-dir CLI flag.
+fn wgk_is_dwb_work_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 119 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 107 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 100 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Match --logical-egress-gateway-preflight CLI flag.
+fn wgk_is_leg_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 103 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 119 && (cli_argv_byte(idx, 22) & 255) == 97 && (cli_argv_byte(idx, 23) & 255) == 121 && (cli_argv_byte(idx, 24) & 255) == 45 && (cli_argv_byte(idx, 25) & 255) == 112 && (cli_argv_byte(idx, 26) & 255) == 114 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 102 && (cli_argv_byte(idx, 29) & 255) == 108 && (cli_argv_byte(idx, 30) & 255) == 105 && (cli_argv_byte(idx, 31) & 255) == 103 && (cli_argv_byte(idx, 32) & 255) == 104 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 0) ? 1 : 0;
+
+/// Match --logical-egress-gateway-preflight-selftest CLI flag.
+fn wgk_is_leg_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 103 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 115 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 103 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 116 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 119 && (cli_argv_byte(idx, 22) & 255) == 97 && (cli_argv_byte(idx, 23) & 255) == 121 && (cli_argv_byte(idx, 24) & 255) == 45 && (cli_argv_byte(idx, 25) & 255) == 112 && (cli_argv_byte(idx, 26) & 255) == 114 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 102 && (cli_argv_byte(idx, 29) & 255) == 108 && (cli_argv_byte(idx, 30) & 255) == 105 && (cli_argv_byte(idx, 31) & 255) == 103 && (cli_argv_byte(idx, 32) & 255) == 104 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 45 && (cli_argv_byte(idx, 35) & 255) == 115 && (cli_argv_byte(idx, 36) & 255) == 101 && (cli_argv_byte(idx, 37) & 255) == 108 && (cli_argv_byte(idx, 38) & 255) == 102 && (cli_argv_byte(idx, 39) & 255) == 116 && (cli_argv_byte(idx, 40) & 255) == 101 && (cli_argv_byte(idx, 41) & 255) == 115 && (cli_argv_byte(idx, 42) & 255) == 116 && (cli_argv_byte(idx, 43) & 255) == 0) ? 1 : 0;
+
+/// Match --egress-dir CLI flag.
+fn wgk_is_leg_egr_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 101 && (cli_argv_byte(idx, 3) & 255) == 103 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 115 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
+
+/// Write default direct_ws_bridge.py path.
+effect(fs_rw) fn wgk_wr_dwb_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8536974619241901871) +
+  buf_set_u64(p, 8, 8603410624856157808) +
+  buf_set_u64(p, 16, 7450195623575255393) +
+  buf_set_u64(p, 24, 8386658473162846053) +
+  buf_set_u64(p, 32, 7235440043181176671) +
+  wgk_sb(p, 40, 103) +
+  wgk_sb(p, 41, 101) +
+  wgk_sb(p, 42, 46) +
+  wgk_sb(p, 43, 112) +
+  wgk_sb(p, 44, 121) +
+  wgk_sb(p, 45, 0) in
+  45 + (_w & 0);
+
+/// Write default /opt/myvpn_gateway_bridge path.
+effect(fs_rw) fn wgk_wr_dwb_wrk(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8536974619241901871) +
+  buf_set_u64(p, 8, 8603410624856157808) +
+  buf_set_u64(p, 16, 7450195623575255393) +
+  wgk_sb(p, 24, 101) +
+  wgk_sb(p, 25, 0) in
+  25 + (_w & 0);
+
+/// Write default /run/myvpn path.
+effect(fs_rw) fn wgk_wr_mv_run(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8536974619141567023) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 0) in
+  10 + (_w & 0);
+
+/// Write default logical_gateway.py path.
+effect(fs_rw) fn wgk_wr_leg_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 7867615278965681249) +
+  buf_set_u64(p, 16, 8243668897315714681) +
+  buf_set_u64(p, 24, 7595161807026877285) +
+  buf_set_u64(p, 32, 7310575191739621731) +
+  wgk_sb(p, 40, 119) +
+  wgk_sb(p, 41, 97) +
+  wgk_sb(p, 42, 121) +
+  wgk_sb(p, 43, 46) +
+  wgk_sb(p, 44, 112) +
+  wgk_sb(p, 45, 121) +
+  wgk_sb(p, 46, 0) in
+  46 + (_w & 0);
+
+/// Write default /usr/local/lib/myvpn/egress path.
+effect(fs_rw) fn wgk_wr_leg_egr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 7867615278965681249) +
+  buf_set_u64(p, 16, 8243668897315714681) +
+  wgk_sb(p, 24, 101) +
+  wgk_sb(p, 25, 115) +
+  wgk_sb(p, 26, 115) +
+  wgk_sb(p, 27, 0) in
+  27 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight checks for myvpn-direct-ws-bridge (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_dwb_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(wrkp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(runp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --direct-ws-bridge-preflight.
+effect(fs_rw) fn wgk_run_dwb_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_dwb_scr(p) in
+  let ok0 = (n0 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_dwb_wrk(p) in
+  let ok1 = (n1 == 25 && wgk_ub(p, 0) == 47 && wgk_ub(p, 25) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_mv_run(p) in
+  let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_DIRECT_WS_BRIDGE_PREFLIGHT_SELFTEST=PASS 6/6\n", 48) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_DIRECT_WS_BRIDGE_PREFLIGHT_SELFTEST=FAIL\n", 44) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --direct-ws-bridge-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_dwb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wrkp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_dwb_scr(scrp) in
+  let _d1 = wgk_wr_dwb_wrk(wrkp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(wrkp, st, i + 1) in
+          (cp > 0 && wgk_ub(wrkp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(runp, st, i + 1) in
+            (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_dwb_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for myvpn-logical-egress-gateway (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_leg_pf_exec(scrp: int, egrp: int, runp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(egrp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 128) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(runp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 126) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --logical-egress-gateway-preflight.
+effect(fs_rw) fn wgk_run_leg_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_leg_scr(p) in
+  let ok0 = (n0 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_leg_egr(p) in
+  let ok1 = (n1 == 27 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_mv_run(p) in
+  let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_LOGICAL_EGRESS_GATEWAY_PREFLIGHT_SELFTEST=PASS 6/6\n", 54) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_LOGICAL_EGRESS_GATEWAY_PREFLIGHT_SELFTEST=FAIL\n", 50) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --logical-egress-gateway-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_leg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let egrp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_leg_scr(scrp) in
+  let _d1 = wgk_wr_leg_egr(egrp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_leg_egr_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(egrp, st, i + 1) in
+          (cp > 0 && wgk_ub(egrp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(runp, st, i + 1) in
+            (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_leg_pf_exec(scrp, egrp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -6261,4 +6510,8 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_caw_pf(1) == 1) ? wgk_run_caw_pf(ac) :
   (ac == 2 && wgk_is_drm_pf_st(1) == 1) ? wgk_run_drm_pf_st() :
   (ac >= 2 && wgk_is_drm_pf(1) == 1) ? wgk_run_drm_pf(ac) :
+  (ac == 2 && wgk_is_dwb_pf_st(1) == 1) ? wgk_run_dwb_pf_st() :
+  (ac >= 2 && wgk_is_dwb_pf(1) == 1) ? wgk_run_dwb_pf(ac) :
+  (ac == 2 && wgk_is_leg_pf_st(1) == 1) ? wgk_run_leg_pf_st() :
+  (ac >= 2 && wgk_is_leg_pf(1) == 1) ? wgk_run_leg_pf(ac) :
   wgk_emit_invalid();
