@@ -3,13 +3,16 @@ import "std/slice.gs"
 // Pure-GS zero-libc CLI & policy verifier for tools/gs-native-authoring/gs-autofix.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-native-authoring/gs_autofix_policy_gate.gs tools/gs-native-authoring/gs_autofix_policy_gate.elf --cli --no-isolate
 
+/// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn w28_afpg_wb(b:int, off:int, v:int) -> int =
   let r = buf_set_byte(b, off, v & 255) in b;
 
+/// Reads a single unsigned byte from buffer b at offset off.
 effect(mmap) fn rb(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
 effect(mmap)
 
+/// Writes a 64-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b0 = w28_afpg_wb(b, off, w & 255) in
   let b1 = n > 1 ? w28_afpg_wb(b0, off + 1, (w >> 8) & 255) : b0 in
@@ -20,6 +23,7 @@ effect(mmap) fn wb_u64(b:int, off:int, w:int, n:int) -> int =
   let b6 = n > 6 ? w28_afpg_wb(b5, off + 6, (w >> 48) & 255) : b5 in
   n > 7 ? w28_afpg_wb(b6, off + 7, (w >> 56) & 255) : b6;
 
+/// Initializes policy gate string pool chunk 0 in the arena.
 fn afpg_init_p0(b:int) -> int =
   let b30_u0 = wb_u64(b, 0, 7431003592361866069, 8) in
   let b30_u1 = wb_u64(b30_u0, 8, 7594880367583125363, 8) in
@@ -27,6 +31,7 @@ fn afpg_init_p0(b:int) -> int =
   let b30 = wb_u64(b30_u2, 24, 28479985926891359, 7) in
   w28_afpg_wb(b30, 31, 108);
 
+/// Initializes policy gate string pool chunk 1 in the arena.
 effect(mmap) fn afpg_init_p1(b:int) -> int =
   let b30_u0 = wb_u64(b, 32, 8030879302798745702, 8) in
   let b30_u1 = wb_u64(b30_u0, 40, 7521905475464486254, 8) in
@@ -34,6 +39,7 @@ effect(mmap) fn afpg_init_p1(b:int) -> int =
   let b30 = wb_u64(b30_u2, 56, 26302969765979506, 7) in
   w28_afpg_wb(b30, 63, 32);
 
+/// Initializes policy gate string pool chunk 2 in the arena.
 effect(mmap) fn afpg_init_p2(b:int) -> int =
   let b30_u0 = wb_u64(b, 64, 8243122671792762203, 8) in
   let b30_u1 = wb_u64(b30_u0, 72, 7163384721348389229, 8) in
@@ -41,6 +47,7 @@ effect(mmap) fn afpg_init_p2(b:int) -> int =
   let b30 = wb_u64(b30_u2, 88, 32481168853135405, 7) in
   w28_afpg_wb(b30, 95, 32);
 
+/// Initializes policy gate string pool chunk 3 in the arena.
 effect(mmap) fn afpg_init_p3(b:int) -> int =
   let b30_u0 = wb_u64(b, 96, 8458372722980838734, 8) in
   let b30_u1 = wb_u64(b30_u0, 104, 3255358300222680169, 8) in
@@ -48,6 +55,7 @@ effect(mmap) fn afpg_init_p3(b:int) -> int =
   let b30 = wb_u64(b30_u2, 120, 30508343170375773, 7) in
   w28_afpg_wb(b30, 127, 97);
 
+/// Initializes policy gate string pool chunk 4 in the arena.
 effect(mmap) fn afpg_init_p4(b:int) -> int =
   let b30_u0 = wb_u64(b, 128, 6566351032696796019, 8) in
   let b30_u1 = wb_u64(b30_u0, 136, 7810763671989938221, 8) in
@@ -55,6 +63,7 @@ effect(mmap) fn afpg_init_p4(b:int) -> int =
   let b30 = wb_u64(b30_u2, 152, 2917199709955886, 7) in
   w28_afpg_wb(b30, 159, 0);
 
+/// Initializes policy gate string pool chunk 5 in the arena.
 effect(mmap) fn afpg_init_p5(b:int) -> int =
   let b30_u0 = wb_u64(b, 160, 2334956331002456397, 8) in
   let b30_u1 = wb_u64(b30_u0, 168, 8027139005968310646, 8) in
@@ -62,6 +71,7 @@ effect(mmap) fn afpg_init_p5(b:int) -> int =
   let b30 = wb_u64(b30_u2, 184, 2941629332939120, 7) in
   w28_afpg_wb(b30, 191, 0);
 
+/// Initializes policy gate string pool chunk 6 in the arena.
 effect(mmap) fn afpg_init_p6(b:int) -> int =
   let b30_u0 = wb_u64(b, 192, 2334106421097295433, 8) in
   let b30_u1 = wb_u64(b30_u0, 200, 8027139005968310646, 8) in
@@ -69,6 +79,7 @@ effect(mmap) fn afpg_init_p6(b:int) -> int =
   let b30 = wb_u64(b30_u2, 216, 2941629332939120, 7) in
   w28_afpg_wb(b30, 223, 0);
 
+/// Initializes policy gate string pool chunk 7 in the arena.
 effect(mmap) fn afpg_init_p7(b:int) -> int =
   let b16_u0 = wb_u64(b, 224, 2336936577129475669, 8) in
   let b16_u1 = wb_u64(b16_u0, 232, 2322289982652575855, 8) in
@@ -77,6 +88,7 @@ effect(mmap) fn afpg_init_p7(b:int) -> int =
   let b30 = wb_u64(b30_u0, 256, 35684558597737, 6) in
   w28_afpg_wb(b30, 262, 102);
 
+/// Initializes policy gate string pool chunk 8 in the arena.
 effect(mmap) fn afpg_init_p8(b:int) -> int =
   let b5 = wb_u64(b, 263, 138418678889, 6) in
   let b6 = w28_afpg_wb(b5, 272, 10) in
@@ -87,6 +99,7 @@ effect(mmap) fn afpg_init_p8(b:int) -> int =
   let b30 = w28_afpg_wb(b29, 304, 45) in
   w28_afpg_wb(b30, 305, 45);
 
+/// Initializes policy gate string pool chunk 9 in the arena.
 effect(mmap) fn afpg_init_p9(b:int) -> int =
   let b14_u0 = wb_u64(b, 306, 3255258566887827555, 8) in
   let b14 = wb_u64(b14_u0, 314, 125796931888498, 7) in
@@ -94,6 +107,7 @@ effect(mmap) fn afpg_init_p9(b:int) -> int =
   let b30 = wb_u64(b30_u0, 336, 27981971567767145, 8) in
   w28_afpg_wb(b30, 344, 45);
 
+/// Initializes policy gate string pool chunk 10 in the arena.
 effect(mmap) fn afpg_init_p10(b:int) -> int =
   let b17_u0 = wb_u64(b, 345, 3242702148495303213, 8) in
   let b17_u1 = wb_u64(b17_u0, 353, 8315180270263563053, 8) in
@@ -104,6 +118,7 @@ effect(mmap) fn afpg_init_p10(b:int) -> int =
   let b30 = w28_afpg_wb(b29, 385, 45) in
   w28_afpg_wb(b30, 386, 109);
 
+/// Initializes policy gate string pool chunk 11 in the arena.
 effect(mmap) fn afpg_init_p11(b:int) -> int =
   let b9_u0 = wb_u64(b, 387, 7310313482483497057, 8) in
   let b9 = wb_u64(b9_u0, 395, 115, 2) in
@@ -117,6 +132,7 @@ effect(mmap) fn afpg_init_p11(b:int) -> int =
   let b30 = wb_u64(b30_u0, 432, 73, 1) in
   w28_afpg_wb(b30, 433, 88);
 
+/// Initializes policy gate string pool chunk 12 in the arena.
 effect(mmap) fn afpg_init_p12(b:int) -> int =
   let b18_u0 = wb_u64(b, 434, 4420638491332792415, 8) in
   let b18_u1 = wb_u64(b18_u0, 442, 7237123111812022608, 8) in
@@ -125,6 +141,7 @@ effect(mmap) fn afpg_init_p12(b:int) -> int =
   let b30 = wb_u64(b30_u0, 464, 1030972787, 4) in
   w28_afpg_wb(b30, 468, 0);
 
+/// Initializes policy gate string pool chunk 13 in the arena.
 effect(mmap) fn afpg_init_p13(b:int) -> int =
   let b28_u0 = wb_u64(b, 472, 8315180270263563040, 8) in
   let b28_u1 = wb_u64(b28_u0, 480, 2320534886323207540, 8) in
@@ -134,6 +151,7 @@ effect(mmap) fn afpg_init_p13(b:int) -> int =
   let b30 = w28_afpg_wb(b29, 505, 83) in
   w28_afpg_wb(b30, 506, 95);
 
+/// Initializes policy gate string pool chunk 14 in the arena.
 effect(mmap) fn afpg_init_p14(b:int) -> int =
   let b30_u0 = wb_u64(b, 507, 6870321797881156929, 8) in
   let b30_u1 = wb_u64(b30_u0, 515, 5061299701761724240, 8) in
@@ -141,6 +159,7 @@ effect(mmap) fn afpg_init_p14(b:int) -> int =
   let b30 = wb_u64(b30_u2, 531, 27426628018857332, 7) in
   w28_afpg_wb(b30, 538, 115);
 
+/// Initializes policy gate string pool chunk 15 in the arena.
 effect(mmap) fn afpg_init_p15(b:int) -> int =
   let b9_u0 = wb_u64(b, 539, 3761120316884280691, 8) in
   let b9 = wb_u64(b9_u0, 547, 10, 2) in
@@ -149,6 +168,7 @@ effect(mmap) fn afpg_init_p15(b:int) -> int =
   let b30 = wb_u64(b23, 568, 125796931888498, 7) in
   w28_afpg_wb(b30, 576, 98);
 
+/// Initializes policy gate string pool chunk 16 in the arena.
 effect(mmap) fn afpg_init_p16(b:int) -> int =
   let b0 = w28_afpg_wb(b, 577, 117) in
   let b1 = w28_afpg_wb(b0, 578, 105) in
@@ -162,6 +182,7 @@ effect(mmap) fn afpg_init_p16(b:int) -> int =
   let b30 = wb_u64(b22, 616, 8319683848551211643, 8) in
   w28_afpg_wb(b30, 624, 34);
 
+/// Initializes policy gate string pool chunk 17 in the arena.
 effect(mmap) fn afpg_init_p17(b:int) -> int =
   let b16_u0 = wb_u64(b, 625, 3180195903920153146, 8) in
   let b16_u1 = wb_u64(b16_u0, 633, 2466321564810833186, 8) in
@@ -170,6 +191,7 @@ effect(mmap) fn afpg_init_p17(b:int) -> int =
   let b30 = wb_u64(b30_u0, 656, 37879018648417, 6) in
   w28_afpg_wb(b30, 662, 58);
 
+/// Initializes policy gate string pool chunk 18 in the arena.
 effect(mmap) fn afpg_init_p18(b:int) -> int =
   let b10_u0 = wb_u64(b, 663, 8315722355160787968, 8) in
   let b10 = wb_u64(b10_u0, 671, 14882, 3) in
@@ -178,6 +200,7 @@ effect(mmap) fn afpg_init_p18(b:int) -> int =
   let b29 = wb_u64(b29_u1, 696, 687461, 3) in
   w28_afpg_wb(b29, 699, 0);
 
+/// Runs all policy gate string pool chunk initializers (p0..p18).
 effect(mmap) fn w28_afpg_init_pool(b:int) -> int =
   let p0 = afpg_init_p0(b) in
   let p1 = afpg_init_p1(p0) in
@@ -201,17 +224,20 @@ effect(mmap) fn w28_afpg_init_pool(b:int) -> int =
 
 
 
+/// Compares one byte position of a buffer slice against a target sequence.
 effect(mmap) fn w28_afpg_seq_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let ca = rb(b, bslice_get_u64_le(b, 4144) + i) in
    let cb = rb(b, bslice_get_u64_le(b, 4152) + i) in
    ca != cb ? bslice_put_u64_le_ret(b, 4136, 1) : (ca == 0 ? bslice_put_u64_le_ret(b, 4136, 2) : b));
 
+/// Checks whether a target byte sequence matches at the specified offset.
 effect(mmap) fn w28_afpg_seq_at(b:int, a:int, c:int, cap:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, a) + bslice_put_u64_le_ret(b, 4152, c) in
   let b1 = iterate(w28_afpg_seq_step, cap, b) in
   bslice_get_u64_le(b1, 4136) == 2 ? 1 : 0;
 
+/// Copies one byte of a CLI argument string into the scratch buffer.
 effect(mmap) fn w28_afpg_copy_arg_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let c = cli_argv_byte(bslice_get_u64_le(b, 4144), i) in
@@ -219,14 +245,17 @@ effect(mmap) fn w28_afpg_copy_arg_step(b:int, i:int) -> int =
    c <= 0 ? (let b1 = w28_afpg_wb(b, dst + i, 0) in bslice_put_u64_le_ret(b1, 4136, 1)) :
    w28_afpg_wb(b, dst + i, c));
 
+/// Copies a NUL-terminated CLI argument string into the destination buffer.
 effect(mmap) fn w28_afpg_copy_argv(b:int, idx:int, dst:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, idx) + bslice_put_u64_le_ret(b, 4152, dst) in
   let b1 = iterate(w28_afpg_copy_arg_step, 255, b) in
   w28_afpg_wb(b1, dst + 255, 0);
 
+/// Appends a single byte to the output buffer at the current write cursor.
 effect(mmap) fn w28_afpg_buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos : (let r = w28_afpg_wb(b, dst + pos, ch) in pos + 1);
 
+/// Appends a NUL-terminated string literal to the output buffer.
 effect(mmap) fn w28_afpg_buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let rem = cap - pos in
   rem <= 0 ? pos :
@@ -234,6 +263,7 @@ effect(mmap) fn w28_afpg_buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int)
   let _c = sl > 0 ? bslice_copy_n(b, dst + pos, b, src, sl) : 0 in
   pos + sl + (_c & 0);
 
+/// Reverses decimal digits in scratch memory into forward order.
 effect(mmap) fn w28_afpg_rev_step(b:int, i:int) -> int =
   let n = bslice_get_u64_le(b, 4128) in
   i >= (n / 2) ? b :
@@ -242,6 +272,7 @@ effect(mmap) fn w28_afpg_rev_step(b:int, i:int) -> int =
    let c = rb(b, base + n - 1 - i) in
    w28_afpg_wb(w28_afpg_wb(b, base + i, c), base + n - 1 - i, a));
 
+/// Extracts one decimal digit while formatting an unsigned integer.
 effect(mmap) fn dig_step(b:int, _i:int) -> int =
   let v = bslice_get_u64_le(b, 4144) in
   let n = bslice_get_u64_le(b, 4128) in
@@ -250,6 +281,7 @@ effect(mmap) fn dig_step(b:int, _i:int) -> int =
    let b1 = w28_afpg_wb(b, bslice_get_u64_le(b, 4120) + n, 48 + d) in
    bslice_put_u64_le_ret(bslice_put_u64_le_ret(b1, 4128, n + 1), 4144, v / 10));
 
+/// Formats and appends a u64 value as decimal ASCII to the output buffer.
 effect(mmap) fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> int =
   pos >= cap ? pos :
   (val == 0 ? w28_afpg_buf_app_u8(b, dst, pos, 48, cap) :
@@ -259,14 +291,17 @@ effect(mmap) fn afpg_buf_app_u64(b:int, dst:int, pos:int, val:int, cap:int) -> i
     let b2 = iterate(w28_afpg_rev_step, 10, b1) in
     pos + n));
 
+/// Writes a length-bounded byte slice to stdout.
 effect(mmap, write) fn write_str(b:int, fd:int, off:int, len:int) -> int =
   sys_write(fd, b + off, len);
 
+/// Writes a NUL-terminated string literal to stdout.
 effect(mmap, write) fn w28_afpg_write_cstr(b:int, fd:int, off:int) -> int =
   let n = bslice_cstr_len(b + off, 512) in
   n > 0 ? sys_write(fd, b + off, n) : 0;
 
 // Parse positive decimal integer in [1..1000], returns -1 on invalid
+/// Accumulates one decimal digit while parsing a positive integer.
 effect(mmap) fn w28_afpg_parse_u64_step(b:int, i:int) -> int =
   bslice_get_u64_le(b, 4136) != 0 ? b :
   (let c = rb(b, bslice_get_u64_le(b, 4144) + i) in
@@ -275,12 +310,14 @@ effect(mmap) fn w28_afpg_parse_u64_step(b:int, i:int) -> int =
     (let acc = bslice_get_u64_le(b, 4128) * 10 + (c - 48) in
      acc > 1000000 ? bslice_put_u64_le_ret(b, 4136, -1) : bslice_put_u64_le_ret(b, 4128, acc))));
 
+/// Parses a positive decimal integer from the buffer slice.
 effect(mmap) fn parse_pos_int(b:int, off:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 4128, 0) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, off) in
   let b1 = iterate(w28_afpg_parse_u64_step, 16, b) in
   bslice_get_u64_le(b1, 4136) == 1 ? bslice_get_u64_le(b1, 4128) : -1;
 
 // Exact parity with tools/gs-native-authoring/authoring_kernel.gs
+/// Classifies an input buffer against autofix policy rules.
 effect(mmap) fn classify_buf(b:int, off:int, n:int) -> int =
   let b0 = n == 0 ? 0 : rb(b, off) in
   let b1 = n < 2 ? 0 : rb(b, off + 1) in
@@ -294,6 +331,7 @@ effect(mmap) fn classify_buf(b:int, off:int, n:int) -> int =
   nonempty + decl_lead + multi_tok + multi_stmt + clean_term + b1_alpha;
 
 // Policy eval matching tools/gs-native-authoring/gs-autofix.sh + tools_gs_autofix_guard.gs
+/// Evaluates whether the classified autofix action is permitted by policy.
 effect(mmap) fn policy_eval(ac:int, wc:int, dm:int, mp:int, ua:int, st:int) -> int =
   ua != 0 ? 301 :
   (ac != 1 ? 302 :
@@ -303,6 +341,7 @@ effect(mmap) fn policy_eval(ac:int, wc:int, dm:int, mp:int, ua:int, st:int) -> i
   (st != 1 ? 306 : 0)))));
 
 // Mode precedence: build(16) > selftest(32) > classify(64) > repair(4) > check(2) > autofix(0)
+/// Returns the arena offset of the human-readable policy mode name.
 effect(mmap) fn mode_name_off(flags:int) -> int =
   (flags & 16) != 0 ? 576 :
   ((flags & 32) != 0 ? 584 :
@@ -311,6 +350,7 @@ effect(mmap) fn mode_name_off(flags:int) -> int =
   ((flags & 2) != 0 ? 560 : 552))));
 
 // Read up to 65536 bytes from path or stdin (fd=0 if target is "-" or empty)
+/// Reads the input file to evaluate into the arena buffer with O_NOFOLLOW.
 effect(mmap, openat, read, close) fn afpg_read_input_file(b:int, path_off:int) -> int =
   let is_stdin = (rb(b, path_off) == 0 || w28_afpg_seq_at(b, path_off, 416, 4) != 0) ? 1 : 0 in
   is_stdin != 0 ?
@@ -322,6 +362,7 @@ effect(mmap, openat, read, close) fn afpg_read_input_file(b:int, path_off:int) -
     (n < 0 ? -1 : n)));
 
 // Built-in 24-check selftest matrix covering policy_eval, mode precedence, and classify_buf
+/// Runs built-in policy gate classification and evaluation self-tests.
 effect(mmap) fn w28_afpg_run_selftest(b:int) -> int =
   let c01 = policy_eval(1, 1, 0, 40, 0, 1) == 0 ? 1 : 0 in
   let c02 = policy_eval(1, 1, 1, 1, 0, 1) == 0 ? 1 : 0 in
@@ -357,6 +398,7 @@ effect(mmap) fn w28_afpg_run_selftest(b:int) -> int =
 //   4104 = max_passes (default 40)
 //   4112 = err_code (0=ok, 1=help, 2=miss_mp, 3=bad_mp, 4=unknown, 5=miss_file)
 //   4160 = next_arg_index
+/// Parses one CLI flag or argument token into policy gate state.
 effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
   let err = bslice_get_u64_le(b, 4112) in
   let idx = bslice_get_u64_le(b, 4160) in
@@ -383,6 +425,7 @@ effect(mmap) fn w28_afpg_parse_step(b:int, _k:int) -> int =
    rb(b1, 8192) == 45 ? bslice_put_u64_le_ret(b1, 4112, 4) :
    (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in bslice_put_u64_le_ret(b2, 4160, idx + 1)));
 
+/// Dispatches the parsed policy gate mode and writes structured output.
 effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
   let err = bslice_get_u64_le(b, 4112) in
   let flags = bslice_get_u64_le(b, 4096) in
@@ -446,6 +489,7 @@ effect(mmap, openat, read, write, close) fn w28_afpg_dispatch(b:int) -> int =
       let p4 = w28_afpg_buf_app_cstr(b, 9216, p3, 472, 256) in
       let w = write_str(b, 1, 9216, p4) in 0));
 
+/// Entry point initializing the string pool and dispatching the autofix policy gate.
 effect(mmap, openat, read, write, close) fn main() -> int =
   let b = sys_mmap_rw(131072) in
   let b1 = w28_afpg_init_pool(b) in

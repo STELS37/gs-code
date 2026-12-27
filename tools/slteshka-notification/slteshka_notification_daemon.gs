@@ -19,22 +19,35 @@
 //   slteshka_notification_daemon.elf --selftest
 //   slteshka_notification_daemon.elf <port> <max_req> [polling_enabled_0_or_1]
 
+/// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn nd_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn nd_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Writes a 16-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn nd_p16_le(b:int, o:int, v:int) -> int = nd_sb(b, o, v) + nd_sb(b, o + 1, v >> 8);
+/// Writes a 16-bit big-endian integer into buffer b at offset off.
 effect(mmap) fn nd_p16_be(b:int, o:int, v:int) -> int = nd_sb(b, o, v >> 8) + nd_sb(b, o + 1, v);
+/// Writes a 32-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn nd_p32_le(b:int, o:int, v:int) -> int =
   nd_sb(b, o, v) + nd_sb(b, o + 1, v >> 8) + nd_sb(b, o + 2, v >> 16) + nd_sb(b, o + 3, v >> 24);
+/// Writes a 64-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn nd_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+/// Reads a 64-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn nd_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Returns the arena base offset for the daemon salt buffer.
 fn nd_salt_base() -> int = 133101;
+/// Returns the maximum allowed HTTP request body size.
 fn nd_max_body() -> int = 65536;
+/// Returns the maximum allowed notification message payload size.
 fn nd_max_msg() -> int = 4000;
+/// Converts an uppercase ASCII byte to lowercase.
 fn nd_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
 fn nd_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // --- Method matching: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH, 0=other ---
+/// Checks whether the HTTP request line starts with the expected method.
 effect(mmap) fn nd_match_method(buf:int, rlen:int) -> int =
   (rlen >= 4 && nd_ub(buf, 0) == 71 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 32) ? 1 :
   (rlen >= 5 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 79 && nd_ub(buf, 2) == 83 && nd_ub(buf, 3) == 84 && nd_ub(buf, 4) == 32) ? 2 :
@@ -44,6 +57,7 @@ effect(mmap) fn nd_match_method(buf:int, rlen:int) -> int =
   (rlen >= 5 && nd_ub(buf, 0) == 72 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 65 && nd_ub(buf, 3) == 68 && nd_ub(buf, 4) == 32) ? 32 : 0;
 
 // --- Find byte in [start, end) -> index or -1 ---
+/// Scans one step for the first occurrence of byte ch in a buffer slice.
 effect(mmap) fn nd_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let buf = nd_g64_le(ctx, 0) in
@@ -52,6 +66,7 @@ effect(mmap) fn nd_find_byte_s(acc:int, i:int, ctx:int) -> int =
     nd_ub(buf, start + i) == target ? (start + i) : (0 - 1)
   );
 
+/// Returns the index of byte ch within [off, off+len), or -1 if absent.
 effect(mmap) fn nd_find_byte(buf:int, start:int, end:int, target:int, ctx:int) -> int =
   end <= start ? (0 - 1) : (
     let _c = nd_p64_le(ctx, 0, buf) + nd_p64_le(ctx, 8, start) + nd_p64_le(ctx, 16, target) in
@@ -59,12 +74,14 @@ effect(mmap) fn nd_find_byte(buf:int, start:int, end:int, target:int, ctx:int) -
   );
 
 // --- Find header end \r\n\r\n -> index of first \r or -1 ---
+/// Scans one step for the CRLFCRLF end-of-headers marker.
 effect(mmap) fn nd_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let buf = nd_g64_le(ctx, 0) in
     (nd_ub(buf, i) == 13 && nd_ub(buf, i + 1) == 10 && nd_ub(buf, i + 2) == 13 && nd_ub(buf, i + 3) == 10) ? i : (0 - 1)
   );
 
+/// Finds the byte offset terminating the HTTP request header block.
 effect(mmap) fn nd_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
   rlen < 4 ? (0 - 1) : (
     let _c = nd_p64_le(ctx, 0, buf) in
@@ -73,6 +90,7 @@ effect(mmap) fn nd_find_hdr_end(buf:int, rlen:int, ctx:int) -> int =
 
 // --- Exact ASCII path matchers ---
 // /api/notification/status (len=24)
+/// Checks whether the request path matches /status.
 effect(mmap) fn nd_path_is_status(b:int, o:int, n:int) -> int =
   (n == 24 &&
    nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
@@ -83,6 +101,7 @@ effect(mmap) fn nd_path_is_status(b:int, o:int, n:int) -> int =
    nd_ub(b, o + 20) == 97 && nd_ub(b, o + 21) == 116 && nd_ub(b, o + 22) == 117 && nd_ub(b, o + 23) == 115) ? 1 : 0;
 
 // /api/v1/notification/status (len=27)
+/// Checks whether the request path matches /v1/status.
 effect(mmap) fn nd_path_is_status_v1(b:int, o:int, n:int) -> int =
   (n == 27 &&
    nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
@@ -94,6 +113,7 @@ effect(mmap) fn nd_path_is_status_v1(b:int, o:int, n:int) -> int =
    nd_ub(b, o + 24) == 116 && nd_ub(b, o + 25) == 117 && nd_ub(b, o + 26) == 115) ? 1 : 0;
 
 // /api/main/sendNotification (len=26)
+/// Checks whether the request path matches the staff send endpoint.
 effect(mmap) fn nd_path_is_staff_send(b:int, o:int, n:int) -> int =
   (n == 26 &&
    nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 112 && nd_ub(b, o + 3) == 105 &&
@@ -105,6 +125,7 @@ effect(mmap) fn nd_path_is_staff_send(b:int, o:int, n:int) -> int =
    nd_ub(b, o + 24) == 111 && nd_ub(b, o + 25) == 110) ? 1 : 0;
 
 // /internal/notifications/messages (len=32)
+/// Checks whether the request path matches the outbound notification endpoint.
 effect(mmap) fn nd_path_is_outbound(b:int, o:int, n:int) -> int =
   (n == 32 &&
    nd_ub(b, o) == 47 && nd_ub(b, o + 1) == 105 && nd_ub(b, o + 2) == 110 && nd_ub(b, o + 3) == 116 &&
@@ -117,11 +138,13 @@ effect(mmap) fn nd_path_is_outbound(b:int, o:int, n:int) -> int =
    nd_ub(b, o + 28) == 97 && nd_ub(b, o + 29) == 103 && nd_ub(b, o + 30) == 101 && nd_ub(b, o + 31) == 115) ? 1 : 0;
 
 // /actuator/health (len=16)
+/// Checks whether the request path matches /actuator/health.
 effect(mmap) fn nd_path_is_actuator_health(b:int, o:int, n:int) -> int =
   (n == 16 &&
    nd_ub(b, o + 0) == 47 && nd_ub(b, o + 1) == 97 && nd_ub(b, o + 2) == 99 && nd_ub(b, o + 3) == 116 && nd_ub(b, o + 4) == 117 && nd_ub(b, o + 5) == 97 && nd_ub(b, o + 6) == 116 && nd_ub(b, o + 7) == 111 && nd_ub(b, o + 8) == 114 && nd_ub(b, o + 9) == 47 && nd_ub(b, o + 10) == 104 && nd_ub(b, o + 11) == 101 && nd_ub(b, o + 12) == 97 && nd_ub(b, o + 13) == 108 && nd_ub(b, o + 14) == 116 && nd_ub(b, o + 15) == 104) ? 1 : 0;
 
 // Route ID: 1=status, 2=status_v1, 3=sendNotification, 4=outbound, 5=actuator_health, 0=unknown
+/// Maps a parsed HTTP request path to its internal route identifier.
 effect(mmap) fn nd_route_id(b:int, o:int, n:int) -> int =
   nd_path_is_actuator_health(b, o, n) == 1 ? 5 :
   nd_path_is_status(b, o, n) == 1 ? 1 :
@@ -130,6 +153,7 @@ effect(mmap) fn nd_route_id(b:int, o:int, n:int) -> int =
   nd_path_is_outbound(b, o, n) == 1 ? 4 : 0;
 
 // --- Case-insensitive Content-Length & Transfer-Encoding scanner ---
+/// Checks whether a header line name matches Content-Length case-insensitively.
 effect(mmap) fn nd_hdr_is_cl(b:int, o:int) -> int =
   (nd_lower(nd_ub(b, o)) == 99 && nd_lower(nd_ub(b, o + 1)) == 111 && nd_lower(nd_ub(b, o + 2)) == 110 &&
    nd_lower(nd_ub(b, o + 3)) == 116 && nd_lower(nd_ub(b, o + 4)) == 101 && nd_lower(nd_ub(b, o + 5)) == 110 &&
@@ -138,6 +162,7 @@ effect(mmap) fn nd_hdr_is_cl(b:int, o:int) -> int =
    nd_lower(nd_ub(b, o + 11)) == 103 && nd_lower(nd_ub(b, o + 12)) == 116 && nd_lower(nd_ub(b, o + 13)) == 104 &&
    nd_ub(b, o + 14) == 58) ? 1 : 0;
 
+/// Checks whether a header line name matches Transfer-Encoding case-insensitively.
 effect(mmap) fn nd_hdr_is_te(b:int, o:int) -> int =
   (nd_lower(nd_ub(b, o)) == 116 && nd_lower(nd_ub(b, o + 1)) == 114 && nd_lower(nd_ub(b, o + 2)) == 97 &&
    nd_lower(nd_ub(b, o + 3)) == 110 && nd_lower(nd_ub(b, o + 4)) == 115 && nd_lower(nd_ub(b, o + 5)) == 102 &&
@@ -147,6 +172,7 @@ effect(mmap) fn nd_hdr_is_te(b:int, o:int) -> int =
    nd_lower(nd_ub(b, o + 15)) == 110 && nd_lower(nd_ub(b, o + 16)) == 103 && nd_ub(b, o + 17) == 58) ? 1 : 0;
 
 // Parse unsigned integer after colon (skip spaces/tabs); -1 on bad/negative
+/// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn nd_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let done = nd_g64_le(ctx, 16) in
   done != 0 ? acc : (
@@ -160,6 +186,7 @@ effect(mmap) fn nd_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   );
 
 // Scan header lines for CL/TE into ctx: +24=has_cl, +32=has_te, +40=cl_count, +48=cl_val
+/// Scans one HTTP header line for framing headers (CL/TE).
 effect(mmap) fn nd_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   let buf = nd_g64_le(ctx, 0) in
   let hlen = nd_g64_le(ctx, 8) in
@@ -180,6 +207,7 @@ effect(mmap) fn nd_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Validates HTTP request framing and rejects ambiguous CL/TE requests.
 fn nd_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
@@ -187,6 +215,7 @@ fn nd_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl != 0 && cl_val > nd_max_body()) ? 413 : 0;
 
 // --- Set SO_RCVTIMEO (20) & SO_SNDTIMEO (21) ---
+/// Configures send/receive timeouts on an accepted client socket.
 effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
   let u0 = nd_p64_le(tv, 0, secs) in
   let u1 = nd_p64_le(tv, 8, usecs) in
@@ -196,6 +225,7 @@ effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 
 // --- Send HTTP/1.1 JSON response (always Connection: close) ---
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
+/// Writes remaining response bytes in one retry step to the client fd.
 effect(net_tcp, write, mmap) fn nd_write_all_step(acc:int, i:int, wctx:int) -> int =
   let done = nd_g64_le(wctx, 24) in
   let total = nd_g64_le(wctx, 16) in
@@ -208,11 +238,13 @@ effect(net_tcp, write, mmap) fn nd_write_all_step(acc:int, i:int, wctx:int) -> i
     (acc + nw)
   );
 
+/// Writes an entire response buffer to a file descriptor, handling short writes.
 effect(net_tcp, write, mmap) fn nd_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = nd_p64_le(wctx, 0, cfd) + nd_p64_le(wctx, 8, buf) + nd_p64_le(wctx, 16, total) + nd_p64_le(wctx, 24, 0) in
   let sent = iterate(nd_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
+/// Formats and sends an HTTP status line and body response to the client.
 effect(net_tcp, write, mmap) fn nd_send_resp(cfd:int, code:int, polling:int, mem:int) -> int =
   let wctx = mem + 65024 in
   let out = mem + 65536 in
@@ -262,6 +294,7 @@ effect(net_tcp, write, mmap) fn nd_send_resp(cfd:int, code:int, polling:int, mem
   );
 
 // --- Decide response code for a parsed request ---
+/// Evaluates route, framing, and method to select the HTTP response decision.
 effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
   let ctx = mem + 38912 in
   let hctx = mem + 39168 in
@@ -300,6 +333,7 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
 
 // --- Handle one accepted connection (always closes cfd) ---
 effect(net_tcp, read, mmap)
+/// Reads one chunk of an incoming HTTP request into the connection buffer.
 fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
   let done = nd_g64_le(rctx, 16) in
   done != 0 ? acc : (
@@ -324,6 +358,7 @@ fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap)
+/// Reads, validates, dispatches, and responds to one client HTTP connection.
 fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
@@ -337,11 +372,13 @@ fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let _sr = nd_send_resp(cfd, code, polling, mem) in
   sys_close(cfd + (_sr & 0));
 
+/// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
 effect(mmap, proc) fn nd_ignore_sigpipe(act:int) -> int =
   let a = (nd_p64_le(act, 0, 1) + nd_p64_le(act, 8, 0) + nd_p64_le(act, 16, 0) + nd_p64_le(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
 effect(net_tcp, read, write, close, mmap)
+/// Accepts and serves one incoming client connection in the serve loop.
 fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
   nd_g64_le(sctx, 24) != 0 ? acc : (
     let lfd = nd_g64_le(sctx, 0) in
@@ -358,6 +395,7 @@ fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap, proc)
+/// Binds the listening socket and runs the notification HTTP accept loop.
 fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -384,6 +422,7 @@ fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   );
 
 // --- Self-test (no network) ---
+/// Runs built-in route, framing, and parser self-tests for the daemon.
 effect(mmap) fn nd_selftest() -> int =
   let t1 = nd_check_framing(1, 1, 1, 10) == 400 ? 0 : 1 in
   let t2 = nd_check_framing(1, 0, 2, 10) == 400 ? 0 : 2 in
@@ -393,22 +432,27 @@ effect(mmap) fn nd_selftest() -> int =
   let t6 = nd_max_body() == 65536 && nd_max_msg() == 4000 ? 0 : 6 in
   t1 + t2 + t3 + t4 + t5 + t6;
 
+/// Advances one byte step while measuring a NUL-terminated C string length.
 effect(mmap) fn nd_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (nd_ub(p, i) == 0 ? i : (0 - 1));
 
+/// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn nd_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = nd_ub(p, i) in
   nd_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn nd_parse_arg(p:int) -> int =
   let n = iterate(nd_cstr_len_s, 16, (0 - 1), p) in
   n <= 0 ? 0 : iterate(nd_parse_arg_s, n, 0, p);
 
+/// Checks whether argv contains the --selftest flag.
 effect(mmap) fn nd_is_selftest(p:int) -> int =
   (nd_ub(p, 0) == 45 && nd_ub(p, 1) == 45 && nd_ub(p, 2) == 115 && nd_ub(p, 3) == 101 &&
    nd_ub(p, 4) == 108 && nd_ub(p, 5) == 102 && nd_ub(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
+/// Entry point dispatching --selftest or starting the notification HTTP daemon.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in
