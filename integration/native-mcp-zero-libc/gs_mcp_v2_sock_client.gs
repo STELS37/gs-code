@@ -6,15 +6,19 @@
 // Measures per-request CLOCK_MONOTONIC latency (p50/p99/max us) via sys_clock_gettime.
 // Compile: gs_driver_p3.elf --det-compile gs_mcp_v2_sock_client.gs out.elf --no-isolate --cli --regions 0 --scalars 0
 
+/// Loads an unsigned byte from a buffer at the given offset.
 effect(mmap) fn sc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn sc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
+/// Reads a 64-bit integer in little-endian order.
 fn sc_get64(b:int, o:int) -> int =
   sc_u8(b, o) | (sc_u8(b, o + 1) << 8) | (sc_u8(b, o + 2) << 16) | (sc_u8(b, o + 3) << 24)
   | (sc_u8(b, o + 4) << 32) | (sc_u8(b, o + 5) << 40) | (sc_u8(b, o + 6) << 48) | (sc_u8(b, o + 7) << 56);
 
 effect(mmap)
+/// Writes a 64-bit integer in little-endian order.
 fn sc_put64(b:int, o:int, v:int) -> int =
   let _0 = sc_sb(b, o, v & 255) in
   let _1 = sc_sb(b, o + 1, (v >> 8) & 255) in
@@ -29,6 +33,7 @@ fn sc_put64(b:int, o:int, v:int) -> int =
 // Write NUL-terminated path into sockaddr_un (sun_family=1 at offset 0, path at offset 2).
 // Enforces std/bindgen.gs sun_path <= 107 contract.
 effect(mmap)
+/// Recursively copies an AF_UNIX socket path into sockaddr_un.
 fn sc_copy_path_step(acc:int, i:int, src:int) -> int =
   let sa = acc & 281474976710655 in
   let done = (acc >> 48) & 1 in
@@ -40,6 +45,7 @@ fn sc_copy_path_step(acc:int, i:int, src:int) -> int =
   (sa + (_w & 0)) | (ndone << 48) | (nn << 49);
 
 effect(mmap)
+/// Initializes a sockaddr_un structure for the MCP v2 socket.
 fn sc_build_sockaddr_un(sa:int, path_ptr:int) -> int =
   let _f0 = sc_sb(sa, 0, 1) in
   let _f1 = sc_sb(sa, 1, 0) in
@@ -50,10 +56,12 @@ fn sc_build_sockaddr_un(sa:int, path_ptr:int) -> int =
 
 // Validate path length <= 107 (negative test helper for sun_path overflow)
 effect(mmap)
+/// Checks that the Unix socket path fits within sockaddr_un limits.
 fn sc_validate_path_len(len:int) -> int =
   (len > 0 && len <= 107) ? 0 : 1;
 
 effect(time, mmap)
+/// Returns the current monotonic timestamp in nanoseconds.
 fn sc_now_ns(ts:int) -> int =
   let rc = sys_clock_gettime(1, ts) in
   let sec = sc_get64(ts, 0 + (rc & 0)) in
@@ -62,10 +70,12 @@ fn sc_now_ns(ts:int) -> int =
 
 // Write decimal unsigned integer to buffer at off, returns new off
 effect(mmap)
+/// Computes the decimal ASCII digit length of an unsigned integer.
 fn sc_dec_len(n:int) -> int =
   n < 10 ? 1 : (n < 100 ? 2 : (n < 1000 ? 3 : (n < 10000 ? 4 : (n < 100000 ? 5 : (n < 1000000 ? 6 : 7)))));
 
 effect(mmap)
+/// Recursively writes decimal digits into the output buffer.
 fn sc_put_dec_step(st:int, i:int, buf:int) -> int =
   let v = st & 281474976710655 in
   let pos = (st >> 48) & 65535 in
@@ -74,6 +84,7 @@ fn sc_put_dec_step(st:int, i:int, buf:int) -> int =
   (v / 10) | ((pos - 1 + (_w & 0)) << 48);
 
 effect(mmap)
+/// Formats an unsigned integer as decimal ASCII into the buffer.
 fn sc_put_dec(buf:int, off:int, n:int) -> int =
   let v = n < 0 ? 0 : n in
   let len = sc_dec_len(v) in
@@ -82,6 +93,7 @@ fn sc_put_dec(buf:int, off:int, n:int) -> int =
 
 // Copy ASCII literal from ptr into buf[off..], stops at NUL, max 64 bytes
 effect(mmap)
+/// Recursively copies bytes between buffers.
 fn sc_cp_step(acc:int, i:int, packed_src:int) -> int =
   let buf = acc & 281474976710655 in
   let off = (acc >> 48) & 65535 in
@@ -89,6 +101,7 @@ fn sc_cp_step(acc:int, i:int, packed_src:int) -> int =
   c == 0 ? acc : (let _w = sc_sb(buf, off, c) in (buf + (_w & 0)) | ((off + 1) << 48));
 
 effect(mmap)
+/// Copies a NUL-terminated C string into the output buffer.
 fn sc_put_cstr(buf:int, off:int, s:int, maxn:int) -> int =
   let st = iterate(sc_cp_step, maxn, buf | (off << 48), s) in
   (st >> 48) & 65535;
@@ -96,6 +109,7 @@ fn sc_put_cstr(buf:int, off:int, s:int, maxn:int) -> int =
 // Build newline-delimited gs mcp v2 JSON-RPC frame:
 // op: 0=context, 1=?hole, 2=eval, 3=verify_laws, 4=land
 effect(mmap)
+/// Writes an MCP v2 operation identifier into the request buffer.
 fn sc_write_op(tx:int, o:int, op:int) -> int =
   op == 0 ? (
     let _0 = sc_sb(tx, o, 99) in let _1 = sc_sb(tx, o + 1, 111) in let _2 = sc_sb(tx, o + 2, 110) in
@@ -121,6 +135,7 @@ fn sc_write_op(tx:int, o:int, op:int) -> int =
   ))));
 
 effect(mmap)
+/// Serializes a framed MCP v2 socket client request message.
 fn sc_build_req(tx:int, id:int, op:int) -> int =
   // {"id":<id>,"op":"<op>"}\n
   let _0 = sc_sb(tx, 0, 123) in let _1 = sc_sb(tx, 1, 34) in let _2 = sc_sb(tx, 2, 105) in
@@ -135,6 +150,7 @@ fn sc_build_req(tx:int, id:int, op:int) -> int =
 
 // Response must start with {"ok":true
 effect(mmap)
+/// Validates that a server response frame indicates success.
 fn sc_check_ok_resp(rx:int, n:int) -> int =
   let hdr = (n >= 10
    && sc_u8(rx, 0) == 123 && sc_u8(rx, 1) == 34 && sc_u8(rx, 2) == 111 && sc_u8(rx, 3) == 107
@@ -146,22 +162,26 @@ fn sc_check_ok_resp(rx:int, n:int) -> int =
 
 // Simple bubble-pass step (avoids recursion completely for E_RECURSION compliance)
 effect(mmap)
+/// Executes one bubble-sort pass over latency samples.
 fn sc_bub_pass(arr:int, j:int, n:int) -> int =
   let a = sc_get64(arr, j * 8) in
   let b = sc_get64(arr, (j + 1) * 8) in
   a > b ? (let _0 = sc_put64(arr, j * 8, b) in let _1 = sc_put64(arr, (j + 1) * 8, a) in arr + ((_0 + _1) & 0)) : arr;
 
 effect(mmap)
+/// Advances one inner comparison step in latency sorting.
 fn sc_bub_row(arr:int, i:int, n:int) -> int =
   iterate(sc_bub_pass, n - 1, arr, n + (i & 0));
 
 effect(mmap)
+/// Sorts collected RPC latency samples in ascending order.
 fn sc_sort_lat(arr:int, n:int) -> int =
   n <= 1 ? arr : iterate(sc_bub_row, n, arr, n);
 
 // One RPC round-trip on the already-connected persistent fd.
 // Returns (ok_count << 48) | last_us
 effect(read, write, time, mmap)
+/// Executes one RPC round-trip over the AF_UNIX MCP v2 socket.
 fn sc_rpc_step(acc:int, i:int, ctx:int) -> int =
   let okc = (acc >> 48) & 65535 in
   let fd = sc_get64(ctx, 0) in
@@ -182,6 +202,7 @@ fn sc_rpc_step(acc:int, i:int, ctx:int) -> int =
 
 // Default path: "/tmp/gs_mcp_v2.sock"
 effect(mmap)
+/// Writes the default MCP v2 Unix socket path into the buffer.
 fn sc_put_default_path(p:int) -> int =
   let _0 = sc_sb(p, 0, 47) in let _1 = sc_sb(p, 1, 116) in let _2 = sc_sb(p, 2, 109) in
   let _3 = sc_sb(p, 3, 112) in let _4 = sc_sb(p, 4, 47) in let _5 = sc_sb(p, 5, 103) in
@@ -194,6 +215,7 @@ fn sc_put_default_path(p:int) -> int =
 
 // Emit summary line: MCP_V2_SOCK=PASS|FAIL reqs=N ok=K forks=0 p50_us=X p99_us=Y max_us=Z neg_ok=1
 effect(write, mmap)
+/// Writes the client latency and pass-count summary line to stdout.
 fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok:int, pass:int) -> int =
   // "MCP_V2_SOCK="
   let _0 = sc_sb(out, 0, 77) in let _1 = sc_sb(out, 1, 67) in let _2 = sc_sb(out, 2, 80) in
@@ -237,6 +259,7 @@ fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok
   sys_write(1, out, o6 + 1 + (_nl & 0));
 
 effect(net_tcp, read, write, close, time, mmap, exit_group)
+/// Entry point for the MCP v2 zero-libc AF_UNIX socket client.
 fn main(x:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = mem in

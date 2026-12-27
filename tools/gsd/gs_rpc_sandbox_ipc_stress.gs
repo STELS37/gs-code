@@ -16,9 +16,12 @@ import "gsd_common.gs"
 //   4. Per-client burst-exhaustion fail-closed quota gate (BURST_LIMIT=4 admitted=0,
 //      overflow requests 5..6 rejected=6, zero counter underflow).
 
+/// Returns the fixed descriptor magic tag constant.
 fn w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_magic() -> int = 1380992066; // RPBE
+/// Returns the maximum allowed burst count per admission window.
 fn burst_limit() -> int = 4;
 
+/// Returns the expected effect mask for an RPC operation class.
 fn class_op_eff(cid:int) -> int =
   cid == 1 ? 4 :
   cid == 2 ? 64 :
@@ -27,6 +30,7 @@ fn class_op_eff(cid:int) -> int =
   cid == 5 ? 8 :
   0;
 
+/// Returns the undeclared effect mask used for negative policy tests.
 fn class_undecl_eff(cid:int) -> int =
   cid == 1 ? 64 :
   cid == 2 ? 8 :
@@ -35,6 +39,7 @@ fn class_undecl_eff(cid:int) -> int =
   cid == 5 ? 64 :
   0;
 
+/// Returns an alternate effect mask for cross-class checks.
 fn class_other_mask(cid:int) -> int =
   cid == 1 ? 103 :
   cid == 2 ? 43 :
@@ -43,15 +48,19 @@ fn class_other_mask(cid:int) -> int =
   cid == 5 ? 39 :
   0;
 
+/// Computes a deterministic digest over an RPC descriptor.
 fn w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
 
+/// Loads an unsigned byte from a buffer at the given offset.
 effect(mmap) fn w28_rpcs_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
+/// Writes a single byte into a buffer at the given offset.
 effect(mmap) fn w28_rpcs_wb(p:int, off:int, v:int) -> int =
   let w = buf_set_byte(p, off, v & 255) in
   p + (w & 0);
 
+/// Initializes a loopback sockaddr_in structure for IPC stress tests.
 effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s0 = w28_rpcs_wb(sa, 0, 2) in
   let s1 = w28_rpcs_wb(s0, 1, 0) in
@@ -63,6 +72,7 @@ effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s7 = w28_rpcs_wb(s6, 7, 1) in
   bslice_put_u64_le_ret(s7, 8, 0);
 
+/// Validates RPC class effect permissions against the policy table.
 effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, ddg:int) -> int =
   ((cid >= 1 ? 1 : 0) + (cid <= 5 ? 1 : 0)) != 2 ? 2 :
   let min_m = class_min_mask(cid) in
@@ -72,6 +82,7 @@ effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, d
   ((req_mask & op_eff) != op_eff) ? 5 :
   0;
 
+/// Checks the magic header bytes of an RPC IPC frame.
 effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:int, blen:int, ddg:int, nonce:int) -> int =
   let b0 = w28_rpcs_wb(buf, 0, magic) in
   let b1 = w28_rpcs_wb(b0, 1, frame_ver()) in
@@ -88,6 +99,7 @@ effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:i
   (ok_hdr + ok_dg) != 4 ? 4 :
   verify_rpc_policy(w28_rpcs_ub(b9, 2), w28_rpcs_ub(b9, 3), w28_rpcs_ub(b9, 4), w28_rpcs_ub(b9, 5), bslice_get_u64_le(b9, 8));
 
+/// Evaluates whether a request is admitted under burst rate limiting.
 effect(mmap) fn burst_admit(quota_base:int, slot:int) -> int =
   let rem = w28_rpcs_ub(quota_base, slot) in
   rem == 0 ? 6 : (
@@ -95,6 +107,7 @@ effect(mmap) fn burst_admit(quota_base:int, slot:int) -> int =
     0 + (w & 0)
   );
 
+/// Verifies token bucket accounting invariants after burst probes.
 effect(mmap) fn verify_burst_bucket(quota_base:int, slot:int) -> int =
   let q0 = w28_rpcs_wb(quota_base, slot, burst_limit()) in
   let r1 = burst_admit(q0, slot) in
@@ -106,6 +119,7 @@ effect(mmap) fn verify_burst_bucket(quota_base:int, slot:int) -> int =
   let rem_end = w28_rpcs_ub(q0, slot) in
   (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && r5 == 6 && r6 == 6 && rem_end == 0) ? 1 : 0;
 
+/// Applies quarantine gating logic for misbehaving RPC classes.
 effect(mmap) fn quarantine_admit(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
   let cool = w28_rpcs_ub(cool_base, slot) in
   let psn = w28_rpcs_ub(poison_base, slot) in
@@ -121,6 +135,7 @@ effect(mmap) fn quarantine_admit(quota_base:int, poison_base:int, cool_base:int,
     )
   );
 
+/// Advances the quarantine cooldown timer by one tick.
 effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int =
   let cool = w28_rpcs_ub(cool_base, slot) in
   cool == 0 ? 0 : (
@@ -133,6 +148,7 @@ effect(mmap) fn cooldown_tick(quota_base:int, poison_base:int, cool_base:int, sl
     ) : (0 + (c1 & 0))
   );
 
+/// Runs one healthy RPC request step during soak testing.
 effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   let slot = hidx + 1 in
   let qb = bslice_get_u64_le(sctx, 0) in
@@ -154,6 +170,7 @@ effect(mmap) fn soak_healthy_step(acc:int, hidx:int, sctx:int) -> int =
   let ok = (a1 == 0 && a2 == 0 && a3 == 0 && a4 == 0 && cok == 1 && pok == 1) ? 1 : 0 in
   acc + ok;
 
+/// Runs one mixed healthy and fault cycle during soak testing.
 effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
   let qb = bslice_get_u64_le(sctx, 0) in
   let pb = bslice_get_u64_le(sctx, 8) in
@@ -191,6 +208,7 @@ effect(mmap) fn soak_cycle_step(acc:int, cyc:int, sctx:int) -> int =
   ) ? 1 : 0 in
   acc + ok_cyc;
 
+/// Verifies rejection of tampered RPC class descriptors.
 effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   let cid = idx + 1 in
   let nxt = (cid % 5) + 1 in
@@ -219,6 +237,7 @@ effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   ) == 8 ? 1 : 0 in
   acc + ok;
 
+/// Executes the forked client workload for concurrent IPC stress.
 effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int =
   let sa = bslice_get_u64_le(cctx, 0) in
   let tx_base = bslice_get_u64_le(cctx, 8) in
@@ -242,6 +261,7 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   let ex = sys_exit(rc) in
   ex;
 
+/// Spawns one stress client worker subprocess recursively.
 effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cctx:int) -> int =
   let pids = bslice_get_u64_le(cctx, 16) in
   let pid = sys_fork() in
@@ -250,6 +270,7 @@ effect(mmap, net_tcp, close, fork, exit_group) fn spawn_step(acc:int, i:int, cct
     acc + (pid > 0 ? 1 : 0) + (p0 & 0)
   );
 
+/// Reaps spawned stress client subprocesses and checks exit codes.
 effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
   let pids = bslice_get_u64_le(rctx, 0) in
   let wstat = bslice_get_u64_le(rctx, 8) in
@@ -258,6 +279,7 @@ effect(mmap, wait4) fn reap_step(acc:int, i:int, rctx:int) -> int =
   let st = w28_rpcs_ub(wstat, 1) & 255 in
   acc + (ws == pid && st == 0 ? 1 : 0);
 
+/// Checks that all registered RPC descriptors have unique digests.
 fn verify_descriptor_uniqueness() -> int =
   let d1 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(1, class_min_mask(1), class_bpf_len(1)) in
   let d2 = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(2, class_min_mask(2), class_bpf_len(2)) in
@@ -279,6 +301,7 @@ fn verify_descriptor_uniqueness() -> int =
   ) == 5 ? 1 : 0 in
   (pairs_ok == 1 && masks_ok == 1) ? 1 : 0;
 
+/// Runs the full RPC sandbox IPC pre-production acceptance suite.
 effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_gate(mem:int) -> int =
   let sa = mem in
   let tx_base = mem + 64 in
@@ -324,6 +347,7 @@ effect(mmap, net_tcp, close, fork, wait4, exit_group) fn run_preprod_acceptance_
     gate_mask == 63 ? 0 : 1
   );
 
+/// Entry point for the gsd RPC sandbox IPC stress harness.
 effect(mmap, net_tcp, close, fork, wait4, exit_group) fn main(mode:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let rc = run_preprod_acceptance_gate(mem + (mode & 0)) in
