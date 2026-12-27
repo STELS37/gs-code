@@ -6,6 +6,7 @@ import "std/slice.gs"
 
 /// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+effect(mmap) fn ga_r64(p:int, i:int) -> int = buf_u64(p, i);
 
 /// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn ga_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
@@ -284,13 +285,13 @@ effect(mmap) fn gax_ga_is_help_word(p:int) -> int = (ga_ub(p, 0) == 104 && ga_ub
 effect(mmap) fn gax_ga_is_check(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 104 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 107 && ga_ub(p, 5) == 0) ? 1 : 0;
 
 /// Checks whether arg equals --list-canon.
-effect(mmap) fn gax_ga_is_list_canon(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 108 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 115 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 99 && ga_ub(p, 8) == 97 && ga_ub(p, 9) == 110 && ga_ub(p, 10) == 111 && ga_ub(p, 11) == 110 && ga_ub(p, 12) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_list_canon(p:int) -> int = (ga_r64(p, 0) == 7146496222745603373 && ga_r64(p, 5) == 31084767309147508) ? 1 : 0;
 
 /// Checks whether arg equals --router-selftest.
-effect(mmap) fn gax_ga_is_rtr_st(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 45 && ga_ub(p, 9) == 115 && ga_ub(p, 10) == 101 && ga_ub(p, 11) == 108 && ga_ub(p, 12) == 102 && ga_ub(p, 13) == 116 && ga_ub(p, 14) == 101 && ga_ub(p, 15) == 115 && ga_ub(p, 16) == 116 && ga_ub(p, 17) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_rtr_st(p:int) -> int = (ga_r64(p, 0) == 8243122740701310253 && ga_r64(p, 8) == 8315180270263563053 && ga_r64(p, 10) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether arg equals route.
-effect(mmap) fn gax_ga_is_route(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 117 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_route(p:int) -> int = (ga_r64(p, 0) == 28557020377525549) ? 1 : 0;
 
 /// Checks whether arg equals canon.
 effect(mmap) fn gax_ga_is_canon(p:int) -> int = (ga_ub(p, 0) == 99 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 110 && ga_ub(p, 5) == 0) ? 1 : 0;
@@ -302,19 +303,19 @@ effect(mmap) fn gax_ga_is_verify(p:int) -> int = (ga_ub(p, 0) == 118 && ga_ub(p,
 effect(mmap) fn gax_ga_is_lint(p:int) -> int = (ga_ub(p, 0) == 108 && ga_ub(p, 1) == 105 && ga_ub(p, 2) == 110 && ga_ub(p, 3) == 116 && ga_ub(p, 4) == 0) ? 1 : 0;
 
 /// Checks whether arg equals audit-tree.
-effect(mmap) fn gax_ga_is_audit_tree(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 101 && ga_ub(p, 10) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tree(p:int) -> int = (ga_r64(p, 0) == 8247266795629868385 && ga_r64(p, 3) == 28540514897589353) ? 1 : 0;
 
 /// Checks whether arg equals audit-tmp.
-effect(mmap) fn gax_ga_is_audit_tmp(p:int) -> int = (ga_ub(p, 0) == 97 && ga_ub(p, 1) == 117 && ga_ub(p, 2) == 100 && ga_ub(p, 3) == 105 && ga_ub(p, 4) == 116 && ga_ub(p, 5) == 45 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 109 && ga_ub(p, 8) == 112 && ga_ub(p, 9) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tmp(p:int) -> int = (ga_r64(p, 0) == 7886978825440228705 && ga_r64(p, 2) == 31645543137831268) ? 1 : 0;
 
 /// Checks whether arg equals exec-det.
-effect(mmap) fn gax_ga_is_exec_det(p:int) -> int = (ga_ub(p, 0) == 101 && ga_ub(p, 1) == 120 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 99 && ga_ub(p, 4) == 45 && ga_ub(p, 5) == 100 && ga_ub(p, 6) == 101 && ga_ub(p, 7) == 116 && ga_ub(p, 8) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_exec_det(p:int) -> int = (ga_r64(p, 0) == 8387220027151317093 && ga_r64(p, 1) == 32762578231059832) ? 1 : 0;
 
 /// Checks whether arg equals target-route.
-effect(mmap) fn gax_ga_is_target_route(p:int) -> int = (ga_ub(p, 0) == 116 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 114 && ga_ub(p, 3) == 103 && ga_ub(p, 4) == 101 && ga_ub(p, 5) == 116 && ga_ub(p, 6) == 45 && ga_ub(p, 7) == 114 && ga_ub(p, 8) == 111 && ga_ub(p, 9) == 117 && ga_ub(p, 10) == 116 && ga_ub(p, 11) == 101 && ga_ub(p, 12) == 0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_target_route(p:int) -> int = (ga_r64(p, 0) == 8227360073151832436 && ga_r64(p, 5) == 28557020377525620) ? 1 : 0;
 
 /// Checks whether arg equals --selftest.
-effect(mmap) fn ga_is_selftest(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 115 && ga_ub(p, 3) == 101 && ga_ub(p, 4) == 108 && ga_ub(p, 5) == 102 && ga_ub(p, 6) == 116 && ga_ub(p, 7) == 101 && ga_ub(p, 8) == 115 && ga_ub(p, 9) == 116 && ga_ub(p, 10) == 0) ? 1 : 0;
+effect(mmap) fn ga_is_selftest(p:int) -> int = (ga_r64(p, 0) == 7310580710873705773 && ga_r64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether arg equals matrix.
 effect(mmap) fn gax_ga_is_matrix(p:int) -> int = (ga_ub(p, 0) == 109 && ga_ub(p, 1) == 97 && ga_ub(p, 2) == 116 && ga_ub(p, 3) == 114 && ga_ub(p, 4) == 105 && ga_ub(p, 5) == 120 && ga_ub(p, 6) == 0) ? 1 : 0;
@@ -335,7 +336,7 @@ effect(mmap) fn gax_ga_is_tap(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) 
 effect(mmap) fn gax_ga_starts_jobs_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 106 && ga_ub(p, 3) == 111 && ga_ub(p, 4) == 98 && ga_ub(p, 5) == 115 && ga_ub(p, 6) == 61) ? 1 : 0;
 
 /// Checks whether arg starts with --exclude=.
-effect(mmap) fn gax_ga_starts_excl_eq(p:int) -> int = (ga_ub(p, 0) == 45 && ga_ub(p, 1) == 45 && ga_ub(p, 2) == 101 && ga_ub(p, 3) == 120 && ga_ub(p, 4) == 99 && ga_ub(p, 5) == 108 && ga_ub(p, 6) == 117 && ga_ub(p, 7) == 100 && ga_ub(p, 8) == 101 && ga_ub(p, 9) == 61) ? 1 : 0;
+effect(mmap) fn gax_ga_starts_excl_eq(p:int) -> int = (ga_r64(p, 0) == 7238811150545399085 && ga_r64(p, 2) == 4424052664453789797) ? 1 : 0;
 
 
 /// Checks whether arg starts with '-'.
@@ -719,8 +720,7 @@ effect(mmap) fn gax_ga_abi_scan_step(pos:int, _i:int, info:int) -> int =
 
 /// Checks whether arg equals infer-abi.
 effect(mmap) fn gax_ga_is_infer_abi(p:int) -> int =
-  (ga_ub(p,0)==105 && ga_ub(p,1)==110 && ga_ub(p,2)==102 && ga_ub(p,3)==101 && ga_ub(p,4)==114 &&
-   ga_ub(p,5)==45 && ga_ub(p,6)==97 && ga_ub(p,7)==98 && ga_ub(p,8)==105 && ga_ub(p,9)==0) ? 1 : 0;
+  (ga_r64(p, 0) == 7088997257808604777 && ga_r64(p, 2) == 29663042068440422) ? 1 : 0;
 
 /// Checks whether arg equals cli.
 effect(mmap) fn ga_is_cli_cmd(p:int) -> int = (ga_ub(p,0)==105 && ga_ub(p,1)==115 && ga_ub(p,2)==45 && ga_ub(p,3)==99 && ga_ub(p,4)==108 && ga_ub(p,5)==105 && ga_ub(p,6)==0) ? 1 : 0;
@@ -771,7 +771,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gax_ga_do_infer_abi(mem:i
 effect(mmap) fn gax_ga_is_dx_run(p:int) -> int = (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==114 && ga_ub(p,4)==117 && ga_ub(p,5)==110 && ga_ub(p,6)==0) ? 1 : 0;
 
 /// Checks whether arg equals dx-test.
-effect(mmap) fn gax_ga_is_dx_test(p:int) -> int = (ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==116 && ga_ub(p,4)==101 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==0) ? 1 : 0;
+effect(mmap) fn gax_ga_is_dx_test(p:int) -> int = (ga_r64(p, 0) == 32777976876464228) ? 1 : 0;
 
 /// Appends a NUL-terminated string onto dst buffer.
 effect(mmap) fn gax_ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
@@ -1032,9 +1032,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_do_d
 
 /// Checks whether arg equals opt-guard.
 fn gax_ga_is_opt_guard(p:int) -> int =
-  (ga_ub(p,0)==111 && ga_ub(p,1)==112 && ga_ub(p,2)==116 && ga_ub(p,3)==45 &&
-   ga_ub(p,4)==103 && ga_ub(p,5)==117 && ga_ub(p,6)==97 && ga_ub(p,7)==114 &&
-   ga_ub(p,8)==100 && ga_ub(p,9)==0) ? 1 : 0;
+  (ga_r64(p, 0) == 8241997879069405295 && ga_r64(p, 2) == 28273260578155892) ? 1 : 0;
 
 /// Validates one option flag in the fail-closed opt-guard pass.
 fn gax_ga_opt_guard_step(bad:int, i:int, base:int) -> int = bad >= 0 ? bad : (ga_ub(cli_argv_ptr(base + i), 0) == 45 ? i : bad);
@@ -1054,7 +1052,7 @@ effect(mmap, write, exit_group) fn gax_ga_do_opt_guard(mem:int, argc:int, base:i
 
 
 /// Checks whether arg selects dispatch mode.
-fn gax_ga_is_dispatch(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==115 && ga_ub(p,3)==112 && ga_ub(p,4)==97 && ga_ub(p,5)==116 && ga_ub(p,6)==99 && ga_ub(p,7)==104 && ga_ub(p,8)==0)) ? 1 : 0;
+fn gax_ga_is_dispatch(p:int) -> int = ((ga_r64(p, 0) == 7521983764486121828 && ga_r64(p, 1) == 29382749080023913)) ? 1 : 0;
 /// Checks whether arg matches help command syntax.
 fn gax_ga_is_help_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0)) ? 1 : 0;
 /// Checks whether command runs without a repository root.
@@ -1062,19 +1060,19 @@ fn gax_ga_is_gs_no_root(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==116 && 
 /// Checks whether arg equals doctor.
 fn gax_ga_is_doctor_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==111 && ga_ub(p,2)==99 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==0)) ? 1 : 0;
 /// Checks whether doctor probe result is OK.
-fn gax_ga_is_doctor_ok(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==97 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==118 && ga_ub(p,3)==101 && ga_ub(p,4)==114 && ga_ub(p,5)==105 && ga_ub(p,6)==102 && ga_ub(p,7)==121 && ga_ub(p,8)==45 && ga_ub(p,9)==114 && ga_ub(p,10)==117 && ga_ub(p,11)==110 && ga_ub(p,12)==116 && ga_ub(p,13)==105 && ga_ub(p,14)==109 && ga_ub(p,15)==101 && ga_ub(p,16)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==118 && ga_ub(p,3)==101 && ga_ub(p,4)==114 && ga_ub(p,5)==98 && ga_ub(p,6)==111 && ga_ub(p,7)==115 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==113 && ga_ub(p,3)==117 && ga_ub(p,4)==105 && ga_ub(p,5)==101 && ga_ub(p,6)==116 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==114 && ga_ub(p,5)==105 && ga_ub(p,6)==99 && ga_ub(p,7)==116 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==117 && ga_ub(p,4)==108 && ga_ub(p,5)==108 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==108 && ga_ub(p,4)==108 && ga_ub(p,5)==0)) ? 1 : 0;
+fn gax_ga_is_doctor_ok(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==97 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_r64(p, 0) == 8747795266263199021 && ga_r64(p, 8) == 7308613719082496557 && ga_r64(p, 9) == 28549272340166002) || (ga_r64(p, 0) == 8317975280244632877 && ga_r64(p, 2) == 28555894878004598) || (ga_r64(p, 0) == 32762600914758957) || (ga_r64(p, 0) == 8386662871394889005 && ga_r64(p, 1) == 32760401841386285) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==102 && ga_ub(p,3)==117 && ga_ub(p,4)==108 && ga_ub(p,5)==108 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==108 && ga_ub(p,4)==108 && ga_ub(p,5)==0)) ? 1 : 0;
 /// Checks primary --root flag form.
-fn gax_ga_is_gs_root_a(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==111 && ga_ub(p,2)==109 && ga_ub(p,3)==112 && ga_ub(p,4)==105 && ga_ub(p,5)==108 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==99 && ga_ub(p,2)==112 && ga_ub(p,3)==0) || (ga_ub(p,0)==111 && ga_ub(p,1)==51 && ga_ub(p,2)==50 && ga_ub(p,3)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==117 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==100 && ga_ub(p,5)==0)) ? 1 : 0;
+fn gax_ga_is_gs_root_a(p:int) -> int = ((ga_r64(p, 0) == 28548172761362275) || (ga_ub(p,0)==109 && ga_ub(p,1)==99 && ga_ub(p,2)==112 && ga_ub(p,3)==0) || (ga_ub(p,0)==111 && ga_ub(p,1)==51 && ga_ub(p,2)==50 && ga_ub(p,3)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==117 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==100 && ga_ub(p,5)==0)) ? 1 : 0;
 /// Checks alternate --root flag form.
-fn gax_ga_is_gs_root_b(p:int) -> int = ((ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==103 && ga_ub(p,4)==114 && ga_ub(p,5)==97 && ga_ub(p,6)==112 && ga_ub(p,7)==104 && ga_ub(p,8)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==114 && ga_ub(p,2)==111 && ga_ub(p,3)==111 && ga_ub(p,4)==102 && ga_ub(p,5)==45 && ga_ub(p,6)==115 && ga_ub(p,7)==117 && ga_ub(p,8)==109 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==114 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==111 && ga_ub(p,1)==102 && ga_ub(p,2)==102 && ga_ub(p,3)==105 && ga_ub(p,4)==99 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==116 && ga_ub(p,10)==104 && ga_ub(p,11)==45 && ga_ub(p,12)==103 && ga_ub(p,13)==97 && ga_ub(p,14)==116 && ga_ub(p,15)==101 && ga_ub(p,16)==0)) ? 1 : 0;
+fn gax_ga_is_gs_root_b(p:int) -> int = ((ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==0) || (ga_r64(p, 0) == 7525622121321294179 && ga_r64(p, 1) == 29396961411411305) || (ga_r64(p, 0) == 8463158042738782832 && ga_r64(p, 6) == 34184234955273587) || (ga_r64(p, 0) == 7867055601730610799 && ga_r64(p, 8) == 7310575190900503649 && ga_r64(p, 9) == 28556934339455092)) ? 1 : 0;
 /// Checks whether arg equals apps.
 fn gax_ga_is_apps_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==112 && ga_ub(p,2)==112 && ga_ub(p,3)==115 && ga_ub(p,4)==0)) ? 1 : 0;
 /// Checks whether arg equals pins.
-fn gax_ga_is_pins_cmd(p:int) -> int = ((ga_ub(p,0)==112 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==115 && ga_ub(p,4)==45 && ga_ub(p,5)==108 && ga_ub(p,6)==105 && ga_ub(p,7)==115 && ga_ub(p,8)==116 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==115 && ga_ub(p,4)==45 && ga_ub(p,5)==112 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+fn gax_ga_is_pins_cmd(p:int) -> int = ((ga_r64(p, 0) == 8316297129382275440 && ga_r64(p, 2) == 32777993922114414) || (ga_r64(p, 0) == 8462949990295038320 && ga_r64(p, 3) == 28550423357959539)) ? 1 : 0;
 /// Checks primary --seed flag form.
-fn gax_ga_is_seed_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==99 && ga_ub(p,2)==116 && ga_ub(p,3)==105 && ga_ub(p,4)==118 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==111 && ga_ub(p,2)==108 && ga_ub(p,3)==108 && ga_ub(p,4)==98 && ga_ub(p,5)==97 && ga_ub(p,6)==99 && ga_ub(p,7)==107 && ga_ub(p,8)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==101 && ga_ub(p,11)==105 && ga_ub(p,12)==112 && ga_ub(p,13)==116 && ga_ub(p,14)==115 && ga_ub(p,15)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==97 && ga_ub(p,9)==116 && ga_ub(p,10)==115 && ga_ub(p,11)==0)) ? 1 : 0;
+fn gax_ga_is_seed_a(p:int) -> int = ((ga_r64(p, 0) == 7310575256332428129 && ga_r64(p, 1) == 28556934595048547) || (ga_r64(p, 0) == 7738135660106379122 && ga_r64(p, 1) == 30227092422290543) || (ga_r64(p, 0) == 8227365575038494070 && ga_r64(p, 8) == 32497648475136869) || (ga_r64(p, 0) == 8391100444287656291 && ga_r64(p, 4) == 32497584236080485)) ? 1 : 0;
 /// Checks alternate --seed flag form.
-fn gax_ga_is_seed_b(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==117 && ga_ub(p,2)==112 && ga_ub(p,3)==112 && ga_ub(p,4)==108 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==99 && ga_ub(p,8)==104 && ga_ub(p,9)==97 && ga_ub(p,10)==105 && ga_ub(p,11)==110 && ga_ub(p,12)==45 && ga_ub(p,13)==118 && ga_ub(p,14)==101 && ga_ub(p,15)==114 && ga_ub(p,16)==105 && ga_ub(p,17)==102 && ga_ub(p,18)==121 && ga_ub(p,19)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==99 && ga_ub(p,3)==101 && ga_ub(p,4)==105 && ga_ub(p,5)==112 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==45 && ga_ub(p,9)==118 && ga_ub(p,10)==101 && ga_ub(p,11)==114 && ga_ub(p,12)==105 && ga_ub(p,13)==102 && ga_ub(p,14)==121 && ga_ub(p,15)==45 && ga_ub(p,16)==97 && ga_ub(p,17)==108 && ga_ub(p,18)==108 && ga_ub(p,19)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==99 && ga_ub(p,3)==104 && ga_ub(p,4)==101 && ga_ub(p,5)==45 && ga_ub(p,6)==103 && ga_ub(p,7)==99 && ga_ub(p,8)==0)) ? 1 : 0;
+fn gax_ga_is_seed_b(p:int) -> int = ((ga_r64(p, 0) == 7146501690356692339 && ga_r64(p, 8) == 8243124630469566824 && ga_r64(p, 12) == 34171075258840621) || (ga_r64(p, 0) == 8319398009635038578 && ga_r64(p, 8) == 3276762806965597741 && ga_r64(p, 12) == 30518462115309161) || (ga_r64(p, 0) == 7162743645922353507 && ga_r64(p, 1) == 27979467366884193)) ? 1 : 0;
 
 /// Copies one forwarded argv pointer into the child execve vector.
 effect(mmap) fn gax_ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
@@ -1136,7 +1134,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_seed(mem:int, root
 effect(mmap) fn gax_ga_is_help_skip(p:int) -> int = ((ga_ub(p,0)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0) || (ga_ub(p,0)==110 && ga_ub(p,1)==101 && ga_ub(p,2)==119 && ga_ub(p,3)==0)) ? 1 : 0;
 
 /// Checks whether arg equals ci-stats.
-effect(mmap) fn gax_ga_is_ci_stats(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==116 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_ci_stats(p:int) -> int = ((ga_r64(p, 0) == 8319381564436605283 && ga_r64(p, 1) == 32497584236080489)) ? 1 : 0;
 
 /// Checks whether arg equals canon-check.
 effect(mmap) fn gax_ga_is_canon_sub_check(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==104 && ga_ub(p,2)==101 && ga_ub(p,3)==99 && ga_ub(p,4)==107 && ga_ub(p,5)==0)) ? 1 : 0;
@@ -1145,28 +1143,28 @@ effect(mmap) fn gax_ga_is_canon_sub_check(p:int) -> int = ((ga_ub(p,0)==99 && ga
 effect(mmap) fn gax_ga_is_replay_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==112 && ga_ub(p,3)==108 && ga_ub(p,4)==97 && ga_ub(p,5)==121 && ga_ub(p,6)==0)) ? 1 : 0;
 
 /// Checks whether arg equals --selftest.
-effect(mmap) fn gax_ga_is_selftest_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_selftest_flag(p:int) -> int = ((ga_r64(p, 0) == 7310580710873705773 && ga_r64(p, 3) == 32777976880196709)) ? 1 : 0;
 
 /// Checks whether arg equals run.
 effect(mmap) fn gax_ga_is_run_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0)) ? 1 : 0;
 
 /// Checks whether arg equals dx-smoke.
-effect(mmap) fn gax_ga_is_dx_smoke_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==109 && ga_ub(p,5)==111 && ga_ub(p,6)==107 && ga_ub(p,7)==101 && ga_ub(p,8)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_dx_smoke_cmd(p:int) -> int = ((ga_r64(p, 0) == 7308057336213239908 && ga_r64(p, 1) == 28547098969582968)) ? 1 : 0;
 
 /// Checks whether arg equals run-sandboxed.
-effect(mmap) fn gax_ga_is_run_sb_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==45 && ga_ub(p,4)==115 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==100 && ga_ub(p,8)==98 && ga_ub(p,9)==111 && ga_ub(p,10)==120 && ga_ub(p,11)==101 && ga_ub(p,12)==100 && ga_ub(p,13)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_run_sb_cmd(p:int) -> int = ((ga_r64(p, 0) == 7236828798542312818 && ga_r64(p, 6) == 28259065610265710)) ? 1 : 0;
 
 /// Checks whether arg equals handoff.
-effect(mmap) fn gax_ga_is_handoff_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==100 && ga_ub(p,4)==111 && ga_ub(p,5)==102 && ga_ub(p,6)==102 && ga_ub(p,7)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_handoff_cmd(p:int) -> int = ((ga_r64(p, 0) == 28823076236845416)) ? 1 : 0;
 
 /// Checks whether arg equals evolve.
 effect(mmap) fn gax_ga_is_evolve_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==0)) ? 1 : 0;
 
 /// Checks whether arg equals evolve-apply.
-effect(mmap) fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==97 && ga_ub(p,8)==112 && ga_ub(p,9)==112 && ga_ub(p,10)==108 && ga_ub(p,11)==121 && ga_ub(p,12)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_evolve_apply_cmd(p:int) -> int = ((ga_r64(p, 0) == 7002364554930779749 && ga_r64(p, 5) == 34177702359543141)) ? 1 : 0;
 
 /// Checks whether arg equals --apply.
-effect(mmap) fn gax_ga_is_apply_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==112 && ga_ub(p,5)==108 && ga_ub(p,6)==121 && ga_ub(p,7)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_apply_flag(p:int) -> int = ((ga_r64(p, 0) == 34177702359543085)) ? 1 : 0;
 
 /// Checks whether arg equals impact.
 effect(mmap) fn gax_ga_is_impact_cmd(p:int) -> int = ((ga_ub(p,0)==105 && ga_ub(p,1)==109 && ga_ub(p,2)==112 && ga_ub(p,3)==97 && ga_ub(p,4)==99 && ga_ub(p,5)==116 && ga_ub(p,6)==0)) ? 1 : 0;
@@ -1175,7 +1173,7 @@ effect(mmap) fn gax_ga_is_impact_cmd(p:int) -> int = ((ga_ub(p,0)==105 && ga_ub(
 effect(mmap) fn gax_ga_is_graph_cmd(p:int) -> int = ((ga_ub(p,0)==103 && ga_ub(p,1)==114 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==104 && ga_ub(p,5)==0)) ? 1 : 0;
 
 /// Checks whether arg is an allowed impact/graph option.
-effect(mmap) fn gax_ga_is_impact_ok_opt(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==109 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==116 && ga_ub(p,8)==105 && ga_ub(p,9)==99 && ga_ub(p,10)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==99 && ga_ub(p,3)==111 && ga_ub(p,4)==114 && ga_ub(p,5)==112 && ga_ub(p,6)==117 && ga_ub(p,7)==115 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==108 && ga_ub(p,3)==105 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==111 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==105 && ga_ub(p,12)==110 && ga_ub(p,13)==115 && ga_ub(p,14)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==100 && ga_ub(p,3)==114 && ga_ub(p,4)==121 && ga_ub(p,5)==45 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==108 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0) || (ga_ub(p,0)==115 && ga_ub(p,1)==99 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_impact_ok_opt(p:int) -> int = ((ga_r64(p, 0) == 8389750278319189293 && ga_r64(p, 3) == 27981971483356517) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_r64(p, 0) == 8319679523434212653 && ga_r64(p, 1) == 32498748138414893) || (ga_r64(p, 0) == 28554795668417837) || (ga_r64(p, 0) == 7218553816783531309 && ga_r64(p, 7) == 32491021206908772) || (ga_r64(p, 0) == 8462876649416043821 && ga_r64(p, 2) == 31091380687827556) || (ga_r64(p, 0) == 7310580710873705773 && ga_r64(p, 3) == 32777976880196709) || (ga_ub(p,0)==112 && ga_ub(p,1)==108 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0) || (ga_ub(p,0)==115 && ga_ub(p,1)==99 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0)) ? 1 : 0;
 
 /// Checks whether arg equals --json.
 effect(mmap) fn gax_ga_is_json_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0)) ? 1 : 0;
@@ -1184,19 +1182,19 @@ effect(mmap) fn gax_ga_is_json_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,
 effect(mmap) fn gax_ga_is_tap_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0)) ? 1 : 0;
 
 /// Checks primary unified subcommand alias.
-effect(mmap) fn gax_ga_is_unified_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==101 && ga_ub(p,7)==108 && ga_ub(p,8)==102 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==108 && ga_ub(p,5)==111 && ga_ub(p,6)==103 && ga_ub(p,7)==45 && ga_ub(p,8)==118 && ga_ub(p,9)==101 && ga_ub(p,10)==114 && ga_ub(p,11)==105 && ga_ub(p,12)==102 && ga_ub(p,13)==121 && ga_ub(p,14)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==101 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==104 && ga_ub(p,4)==45 && ga_ub(p,5)==102 && ga_ub(p,6)==105 && ga_ub(p,7)==108 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==108 && ga_ub(p,10)==105 && ga_ub(p,11)==115 && ga_ub(p,12)==116 && ga_ub(p,13)==0) || (ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==102 && ga_ub(p,3)==102 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==117 && ga_ub(p,7)==109 && ga_ub(p,8)==109 && ga_ub(p,9)==97 && ga_ub(p,10)==114 && ga_ub(p,11)==121 && ga_ub(p,12)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==97 && ga_ub(p,8)==116 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==97 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_unified_a(p:int) -> int = ((ga_r64(p, 0) == 7810699106751640929 && ga_r64(p, 2) == 28829629434587492) || (ga_r64(p, 0) == 8390891584508617072 && ga_r64(p, 7) == 30227109702217076) || (ga_r64(p, 0) == 3271706165590122851 && ga_r64(p, 7) == 34171075258840621) || (ga_r64(p, 0) == 8391162021251277165 && ga_r64(p, 7) == 30227109702217076) || (ga_r64(p, 0) == 7811887373862789480 && ga_r64(p, 2) == 28548172589394035) || (ga_r64(p, 0) == 8390891584508617072 && ga_r64(p, 6) == 32777993922114674) || (ga_r64(p, 0) == 7887336961238002020 && ga_r64(p, 5) == 34184234955273587) || (ga_r64(p, 0) == 7022364357789772134 && ga_r64(p, 3) == 32497584236080485) || (ga_r64(p, 0) == 8392847327678784872 && ga_r64(p, 3) == 32481173248814436)) ? 1 : 0;
 
 /// Checks secondary unified subcommand alias.
-effect(mmap) fn gax_ga_is_unified_b(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==45 && ga_ub(p,4)==102 && ga_ub(p,5)==105 && ga_ub(p,6)==108 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==105 && ga_ub(p,7)==122 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==121 && ga_ub(p,2)==116 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==101 && ga_ub(p,6)==113 && ga_ub(p,7)==0) || (ga_ub(p,0)==108 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==116 && ga_ub(p,1)==97 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==119 && ga_ub(p,1)==111 && ga_ub(p,2)==114 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==101 && ga_ub(p,8)==110 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==120 && ga_ub(p,3)==45 && ga_ub(p,4)==101 && ga_ub(p,5)==110 && ga_ub(p,6)==99 && ga_ub(p,7)==111 && ga_ub(p,8)==100 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_unified_b(p:int) -> int = ((ga_r64(p, 0) == 7308332182885654883 && ga_r64(p, 1) == 28548172589397089) || (ga_r64(p, 0) == 8820707983994153318 && ga_r64(p, 2) == 28563565970285932) || (ga_r64(p, 0) == 31917918018369890) || (ga_r64(p, 0) == 8462091271478864236 && ga_r64(p, 3) == 32772547957435749) || (ga_r64(p, 0) == 8392847327813525876 && ga_r64(p, 3) == 32481173248814444) || (ga_r64(p, 0) == 8462091271462350711 && ga_r64(p, 3) == 32772547957435748) || (ga_r64(p, 0) == 7290540780017639778 && ga_r64(p, 6) == 28539402220102957) || (ga_r64(p, 0) == 7218483185979711842 && ga_r64(p, 6) == 28539402219512877) || (ga_r64(p, 0) == 8026380341737973096 && ga_r64(p, 3) == 28539402220102957)) ? 1 : 0;
 
 /// Checks whether arg equals sha-verify.
-effect(mmap) fn gax_ga_is_sha_verify_cmd(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==104 && ga_ub(p,2)==97 && ga_ub(p,3)==50 && ga_ub(p,4)==53 && ga_ub(p,5)==54 && ga_ub(p,6)==45 && ga_ub(p,7)==118 && ga_ub(p,8)==101 && ga_ub(p,9)==114 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==110 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==101 && ga_ub(p,13)==115 && ga_ub(p,14)==116 && ga_ub(p,15)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_sha_verify_cmd(p:int) -> int = ((ga_r64(p, 0) == 8515522072533887091 && ga_r64(p, 6) == 34171075258840621) || (ga_r64(p, 0) == 7867077604848854390 && ga_r64(p, 8) == 32777976645512801)) ? 1 : 0;
 
 /// Checks whether arg equals release-check.
-effect(mmap) fn gax_ga_is_release_check_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==97 && ga_ub(p,5)==115 && ga_ub(p,6)==101 && ga_ub(p,7)==45 && ga_ub(p,8)==99 && ga_ub(p,9)==104 && ga_ub(p,10)==101 && ga_ub(p,11)==99 && ga_ub(p,12)==107 && ga_ub(p,13)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_release_check_cmd(p:int) -> int = ((ga_r64(p, 0) == 3271147566505158002 && ga_r64(p, 6) == 30227109702217061)) ? 1 : 0;
 
 /// Checks whether arg equals audit-tree.
-effect(mmap) fn gax_ga_is_audit_tree_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==116 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+effect(mmap) fn gax_ga_is_audit_tree_cmd(p:int) -> int = ((ga_r64(p, 0) == 8247266795629868385 && ga_r64(p, 3) == 28540514897589353)) ? 1 : 0;
 
 
 /// Forks, execves target binary, and waits for its exit status.

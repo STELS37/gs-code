@@ -6,6 +6,7 @@ import "std/slice.gs"
 
 /// Reads an unsigned byte (0..255) from buffer b at offset o.
 effect(mmap) fn mc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn mc_r64(b:int, o:int) -> int = buf_u64(b, o);
 /// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn mc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 /// Writes a little-endian 64-bit constant (0 <= v < 2^63) into buffer b at offset o.
@@ -460,19 +461,19 @@ effect(mmap) fn mc_eq_flag_mode(p:int) -> int =
 
 /// Checks whether NUL-terminated flag p equals --dry-run.
 effect(mmap) fn mc_eq_flag_dryrun(p:int) -> int =
-  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 100 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 121 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 110 && mc_ub(p, 9) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8462876649416043821 && mc_r64(p, 2) == 31091380687827556 ? 1 : 0;
 
 /// Checks whether NUL-terminated flag p equals --ingress-selftest.
 effect(mmap) fn mc_eq_flag_iselftest(p:int) -> int =
-  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 101 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 102 && mc_ub(p, 14) == 116 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 115 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8315178075569073453 && mc_r64(p, 8) == 7310580710873705843 && mc_r64(p, 11) == 32777976880196709 ? 1 : 0;
 
 /// Checks whether NUL-terminated flag p equals --ingress-list.
 effect(mmap) fn mc_eq_flag_ilist(p:int) -> int =
-  mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 110 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 115 && mc_ub(p, 8) == 115 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 108 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 115 && mc_ub(p, 13) == 116 && mc_ub(p, 14) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8315178075569073453 && mc_r64(p, 7) == 32777993922114419 ? 1 : 0;
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #1.
 effect(mmap) fn mc_eq_im_1(p:int) -> int =
-  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 99 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 112 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 98 && mc_ub(p, 13) == 108 && mc_ub(p, 14) == 105 && mc_ub(p, 15) == 99 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 104 && mc_ub(p, 18) == 101 && mc_ub(p, 19) == 97 && mc_ub(p, 20) == 108 && mc_ub(p, 21) == 116 && mc_ub(p, 22) == 104 && mc_ub(p, 23) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7017568567410188643 && mc_r64(p, 8) == 7163375852442365292 && mc_r64(p, 16) == 29401406417233965 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #1 into dst.
 effect(mmap) fn mc_im_name_1(dst:int) -> int =
@@ -503,7 +504,7 @@ effect(mmap) fn mc_im_stamp_1(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #2.
 effect(mmap) fn mc_eq_im_2(p:int) -> int =
-  mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 117 && mc_ub(p, 9) == 117 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 100 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 98 && mc_ub(p, 15) == 115 && mc_ub(p, 16) == 101 && mc_ub(p, 17) == 114 && mc_ub(p, 18) == 118 && mc_ub(p, 19) == 101 && mc_ub(p, 20) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 3276778200027456882 && mc_r64(p, 8) == 8314330102828201333 && mc_r64(p, 13) == 28559206348186223 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #2 into dst.
 effect(mmap) fn mc_im_name_2(dst:int) -> int =
@@ -533,7 +534,7 @@ effect(mmap) fn mc_im_stamp_2(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #3.
 effect(mmap) fn mc_eq_im_3(p:int) -> int =
-  mc_ub(p, 0) == 120 && mc_ub(p, 1) == 114 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 103 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 100 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 116 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 101 && mc_ub(p, 15) == 102 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 101 && mc_ub(p, 18) == 115 && mc_ub(p, 19) == 104 && mc_ub(p, 20) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8026935355865395832 && mc_r64(p, 8) == 7378429103750537572 && mc_r64(p, 13) == 29400277126112626 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #3 into dst.
 effect(mmap) fn mc_im_name_3(dst:int) -> int =
@@ -563,7 +564,7 @@ effect(mmap) fn mc_im_stamp_3(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #4.
 effect(mmap) fn mc_eq_im_4(p:int) -> int =
-  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 120 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 97 && mc_ub(p, 15) == 121 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 112 && mc_ub(p, 18) == 111 && mc_ub(p, 19) == 108 && mc_ub(p, 20) == 105 && mc_ub(p, 21) == 99 && mc_ub(p, 22) == 121 && mc_ub(p, 23) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8083244923696540771 && mc_r64(p, 8) == 8746397811814327653 && mc_r64(p, 16) == 34167776623947821 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #4 into dst.
 effect(mmap) fn mc_im_name_4(dst:int) -> int =
@@ -594,7 +595,7 @@ effect(mmap) fn mc_im_stamp_4(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #5.
 effect(mmap) fn mc_eq_im_5(p:int) -> int =
-  mc_ub(p, 0) == 103 && mc_ub(p, 1) == 115 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 108 && mc_ub(p, 5) == 117 && mc_ub(p, 6) == 115 && mc_ub(p, 7) == 116 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 103 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 97 && mc_ub(p, 14) == 114 && mc_ub(p, 15) == 100 && mc_ub(p, 16) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8391179639102206823 && mc_r64(p, 8) == 7237954708007907941 && mc_r64(p, 9) == 28273260578155890 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #5 into dst.
 effect(mmap) fn mc_im_name_5(dst:int) -> int =
@@ -622,7 +623,7 @@ effect(mmap) fn mc_im_stamp_5(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #6.
 effect(mmap) fn mc_eq_im_6(p:int) -> int =
-  mc_ub(p, 0) == 99 && mc_ub(p, 1) == 111 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 116 && mc_ub(p, 4) == 97 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 99 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 110 && mc_ub(p, 14) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7308895112555032419 && mc_r64(p, 7) == 31069327200186981 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #6 into dst.
 effect(mmap) fn mc_im_name_6(dst:int) -> int =
@@ -648,7 +649,7 @@ effect(mmap) fn mc_im_stamp_6(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #7.
 effect(mmap) fn mc_eq_im_7(p:int) -> int =
-  mc_ub(p, 0) == 115 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 102 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 108 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 97 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 117 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7308325341941358963 && mc_r64(p, 5) == 31654314332482659 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #7 into dst.
 effect(mmap) fn mc_im_name_7(dst:int) -> int =
@@ -674,7 +675,7 @@ effect(mmap) fn mc_im_stamp_7(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #8.
 effect(mmap) fn mc_eq_im_8(p:int) -> int =
-  mc_ub(p, 0) == 97 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 104 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 98 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 107 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 112 && mc_ub(p, 14) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 3270009348682970465 && mc_r64(p, 7) == 31654301480870445 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #8 into dst.
 effect(mmap) fn mc_im_name_8(dst:int) -> int =
@@ -700,7 +701,7 @@ effect(mmap) fn mc_im_stamp_8(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #9.
 effect(mmap) fn mc_eq_im_9(p:int) -> int =
-  mc_ub(p, 0) == 102 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 101 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 121 && mc_ub(p, 15) == 110 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7594244849594100838 && mc_r64(p, 8) == 7960520455417455986 && mc_r64(p, 10) == 27987490596811875 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #9 into dst.
 effect(mmap) fn mc_im_name_9(dst:int) -> int =
@@ -728,7 +729,7 @@ effect(mmap) fn mc_im_stamp_9(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #10.
 effect(mmap) fn mc_eq_im_10(p:int) -> int =
-  mc_ub(p, 0) == 112 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 105 && mc_ub(p, 10) == 103 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 110 && mc_ub(p, 13) == 45 && mc_ub(p, 14) == 99 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 115 && mc_ub(p, 20) == 121 && mc_ub(p, 21) == 110 && mc_ub(p, 22) == 99 && mc_ub(p, 23) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8011168616603088240 && mc_r64(p, 8) == 7305732972763113842 && mc_r64(p, 16) == 27987490596811890 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #10 into dst.
 effect(mmap) fn mc_im_name_10(dst:int) -> int =
@@ -759,7 +760,7 @@ effect(mmap) fn mc_im_stamp_10(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #11.
 effect(mmap) fn mc_eq_im_11(p:int) -> int =
-  mc_ub(p, 0) == 114 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 99 && mc_ub(p, 10) == 101 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 112 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 108 && mc_ub(p, 15) == 105 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 121 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 103 && mc_ub(p, 20) == 117 && mc_ub(p, 21) == 97 && mc_ub(p, 22) == 114 && mc_ub(p, 23) == 100 && mc_ub(p, 24) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 8462109104396924274 && mc_r64(p, 8) == 7596569199055823730 && mc_r64(p, 16) == 7237954708007909731 && mc_r64(p, 17) == 28273260578155897 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #11 into dst.
 effect(mmap) fn mc_im_name_11(dst:int) -> int =
@@ -791,7 +792,7 @@ effect(mmap) fn mc_im_stamp_11(dst:int) -> int =
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #12.
 effect(mmap) fn mc_eq_im_12(p:int) -> int =
-  mc_ub(p, 0) == 118 && mc_ub(p, 1) == 112 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 45 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 109 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7020389870190096502 && mc_r64(p, 7) == 32488868555942241 ? 1 : 0;
 
 /// Writes the canonical name of ru-ingress mode #12 into dst.
 effect(mmap) fn mc_im_name_12(dst:int) -> int =
@@ -1048,15 +1049,15 @@ effect(mmap) fn mc_chk_im(b:int, mid:int, nlen:int) -> int =
 
 /// Checks whether mode string p equals tcpmss-clamp.
 effect(mmap) fn mc_eq_s2_tcpmss(p:int) -> int =
-  mc_ub(p, 0) == 116 && mc_ub(p, 1) == 99 && mc_ub(p, 2) == 112 && mc_ub(p, 3) == 109 && mc_ub(p, 4) == 115 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 99 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 109 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7146495123301360500 && mc_r64(p, 5) == 31645462589287795 ? 1 : 0;
 
 /// Checks whether mode string p equals wg-guard.
 effect(mmap) fn mc_eq_s2_wgguard(p:int) -> int =
-  mc_ub(p, 0) == 119 && mc_ub(p, 1) == 103 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 103 && mc_ub(p, 4) == 117 && mc_ub(p, 5) == 97 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 100 && mc_ub(p, 8) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7237954708007905143 && mc_r64(p, 1) == 28273260578155879 ? 1 : 0;
 
 /// Checks whether mode string p equals telephony-nat.
 effect(mmap) fn mc_eq_s2_telnat(p:int) -> int =
-  mc_ub(p, 0) == 116 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 108 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 112 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 110 && mc_ub(p, 8) == 121 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 110 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 116 && mc_ub(p, 13) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7957693898534184308 && mc_r64(p, 6) == 32758223135665775 ? 1 : 0;
 
 /// Writes the Stage 2 DRY_RUN output line for tcpmss-clamp into dst.
 effect(mmap) fn mc_s2_out_tcpmss(dst:int) -> int =
@@ -1476,15 +1477,15 @@ effect(mmap) fn mc_extract_nft_h1(txt:int, tlen:int, key_dnat:int, key_5060:int,
 
 /// Checks whether mode string p equals telegram-routes.
 effect(mmap) fn mc_eq_s3_tg(p:int) -> int =
-  mc_ub(p, 0) == 116 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 108 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 103 && mc_ub(p, 5) == 114 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 45 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 111 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 116 && mc_ub(p, 13) == 101 && mc_ub(p, 14) == 115 && mc_ub(p, 15) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7881706611283879284 && mc_r64(p, 8) == 32481173182575149 ? 1 : 0;
 
 /// Checks whether mode string p equals reality-forward-ru2.
 effect(mmap) fn mc_eq_s3_rf(p:int) -> int =
-  mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 102 && mc_ub(p, 9) == 111 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 119 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 100 && mc_ub(p, 15) == 45 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 117 && mc_ub(p, 18) == 50 && mc_ub(p, 19) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 3276778200027456882 && mc_r64(p, 8) == 3270864992319205222 && mc_r64(p, 12) == 14202882083811937 ? 1 : 0;
 
 /// Checks whether mode string p equals health-monitor.
 effect(mmap) fn mc_eq_s3_hm(p:int) -> int =
-  mc_ub(p, 0) == 104 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 111 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 111 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 0 ? 1 : 0;
+  mc_r64(p, 0) == 7867058973329941864 && mc_r64(p, 7) == 32210693120749421 ? 1 : 0;
 
 /// Checks whether NUL-terminated flag p equals --cfg.
 effect(mmap) fn mc_eq_flag_cfg(p:int) -> int =
@@ -1931,27 +1932,27 @@ effect(mmap, openat, read, write, close, fs_ro, exit_group) fn mc_run_wgguard_cf
 
 /// Exact NUL-terminated match for ingress-handshake-capture mode
 effect(mmap) fn mc_eq_s4_ihc(p:int) -> int =
-  (mc_ub(p, 0) == 105 && mc_ub(p, 1) == 110 && mc_ub(p, 2) == 103 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 115 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 104 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 110 && mc_ub(p, 11) == 100 && mc_ub(p, 12) == 115 && mc_ub(p, 13) == 104 && mc_ub(p, 14) == 97 && mc_ub(p, 15) == 107 && mc_ub(p, 16) == 101 && mc_ub(p, 17) == 45 && mc_ub(p, 18) == 99 && mc_ub(p, 19) == 97 && mc_ub(p, 20) == 112 && mc_ub(p, 21) == 116 && mc_ub(p, 22) == 117 && mc_ub(p, 23) == 114 && mc_ub(p, 24) == 101 && mc_ub(p, 25) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 3275088233576754793 && mc_r64(p, 8) == 7737580479614706024 && mc_r64(p, 16) == 8247626318617980261 && mc_r64(p, 18) == 28554821438038371) ? 1 : 0;
 
 /// Exact NUL-terminated match for canonical-public-health mode
 effect(mmap) fn mc_eq_s4_cph(p:int) -> int =
-  (mc_ub(p, 0) == 99 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 111 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 99 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 108 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 112 && mc_ub(p, 11) == 117 && mc_ub(p, 12) == 98 && mc_ub(p, 13) == 108 && mc_ub(p, 14) == 105 && mc_ub(p, 15) == 99 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 104 && mc_ub(p, 18) == 101 && mc_ub(p, 19) == 97 && mc_ub(p, 20) == 108 && mc_ub(p, 21) == 116 && mc_ub(p, 22) == 104 && mc_ub(p, 23) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7017568567410188643 && mc_r64(p, 8) == 7163375852442365292 && mc_r64(p, 16) == 29401406417233965) ? 1 : 0;
 
 /// Exact NUL-terminated match for reality-uuid-observe mode
 effect(mmap) fn mc_eq_s4_ruo(p:int) -> int =
-  (mc_ub(p, 0) == 114 && mc_ub(p, 1) == 101 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 121 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 117 && mc_ub(p, 9) == 117 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 100 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 98 && mc_ub(p, 15) == 115 && mc_ub(p, 16) == 101 && mc_ub(p, 17) == 114 && mc_ub(p, 18) == 118 && mc_ub(p, 19) == 101 && mc_ub(p, 20) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 3276778200027456882 && mc_r64(p, 8) == 8314330102828201333 && mc_r64(p, 13) == 28559206348186223) ? 1 : 0;
 
 /// Exact NUL-terminated match for xray-geodata-refresh mode
 effect(mmap) fn mc_eq_s4_xgr(p:int) -> int =
-  (mc_ub(p, 0) == 120 && mc_ub(p, 1) == 114 && mc_ub(p, 2) == 97 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 103 && mc_ub(p, 6) == 101 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 100 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 116 && mc_ub(p, 11) == 97 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 101 && mc_ub(p, 15) == 102 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 101 && mc_ub(p, 18) == 115 && mc_ub(p, 19) == 104 && mc_ub(p, 20) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8026935355865395832 && mc_r64(p, 8) == 7378429103750537572 && mc_r64(p, 13) == 29400277126112626) ? 1 : 0;
 
 /// Exact NUL-terminated match for client-peer-xray-policy mode
 effect(mmap) fn mc_eq_s4_cpw(p:int) -> int =
-  (mc_ub(p, 0) == 99 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 105 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 114 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 120 && mc_ub(p, 13) == 114 && mc_ub(p, 14) == 97 && mc_ub(p, 15) == 121 && mc_ub(p, 16) == 45 && mc_ub(p, 17) == 112 && mc_ub(p, 18) == 111 && mc_ub(p, 19) == 108 && mc_ub(p, 20) == 105 && mc_ub(p, 21) == 99 && mc_ub(p, 22) == 121 && mc_ub(p, 23) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8083244923696540771 && mc_r64(p, 8) == 8746397811814327653 && mc_r64(p, 16) == 34167776623947821) ? 1 : 0;
 
 /// Exact NUL-terminated match for gs-cluster-guard mode
 effect(mmap) fn mc_eq_s4_gcg(p:int) -> int =
-  (mc_ub(p, 0) == 103 && mc_ub(p, 1) == 115 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 108 && mc_ub(p, 5) == 117 && mc_ub(p, 6) == 115 && mc_ub(p, 7) == 116 && mc_ub(p, 8) == 101 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 103 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 97 && mc_ub(p, 14) == 114 && mc_ub(p, 15) == 100 && mc_ub(p, 16) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8391179639102206823 && mc_r64(p, 8) == 7237954708007907941 && mc_r64(p, 9) == 28273260578155890) ? 1 : 0;
 
 /// Exact C-parity dry-run output for ingress-handshake-capture
 effect(mmap) fn mc_s4_out_ihc(dst:int) -> int =
@@ -2203,31 +2204,31 @@ effect(mmap) fn mc_ring_make_name_gs(base:int, blen:int, idx:int, dst:int, cfg:i
 
 /// Exact NUL-terminated match for container-scan mode
 effect(mmap) fn mc_eq_s5_cs(p:int) -> int =
-  (mc_ub(p, 0) == 99 && mc_ub(p, 1) == 111 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 116 && mc_ub(p, 4) == 97 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 45 && mc_ub(p, 10) == 115 && mc_ub(p, 11) == 99 && mc_ub(p, 12) == 97 && mc_ub(p, 13) == 110 && mc_ub(p, 14) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7308895112555032419 && mc_r64(p, 7) == 31069327200186981) ? 1 : 0;
 
 /// Exact NUL-terminated match for safe-cleanup mode
 effect(mmap) fn mc_eq_s5_sc(p:int) -> int =
-  (mc_ub(p, 0) == 115 && mc_ub(p, 1) == 97 && mc_ub(p, 2) == 102 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 108 && mc_ub(p, 7) == 101 && mc_ub(p, 8) == 97 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 117 && mc_ub(p, 11) == 112 && mc_ub(p, 12) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7308325341941358963 && mc_r64(p, 5) == 31654314332482659) ? 1 : 0;
 
 /// Exact NUL-terminated match for auth-ha-backup mode
 effect(mmap) fn mc_eq_s5_ahb(p:int) -> int =
-  (mc_ub(p, 0) == 97 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 104 && mc_ub(p, 4) == 45 && mc_ub(p, 5) == 104 && mc_ub(p, 6) == 97 && mc_ub(p, 7) == 45 && mc_ub(p, 8) == 98 && mc_ub(p, 9) == 97 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 107 && mc_ub(p, 12) == 117 && mc_ub(p, 13) == 112 && mc_ub(p, 14) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 3270009348682970465 && mc_r64(p, 7) == 31654301480870445) ? 1 : 0;
 
 /// Exact NUL-terminated match for fleet-direct-sync mode
 effect(mmap) fn mc_eq_s5_fds(p:int) -> int =
-  (mc_ub(p, 0) == 102 && mc_ub(p, 1) == 108 && mc_ub(p, 2) == 101 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 116 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 101 && mc_ub(p, 10) == 99 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 45 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 121 && mc_ub(p, 15) == 110 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7594244849594100838 && mc_r64(p, 8) == 7960520455417455986 && mc_r64(p, 10) == 27987490596811875) ? 1 : 0;
 
 /// Exact NUL-terminated match for public-origin-cert-sync mode
 effect(mmap) fn mc_eq_s5_pocs(p:int) -> int =
-  (mc_ub(p, 0) == 112 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 105 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 111 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 105 && mc_ub(p, 10) == 103 && mc_ub(p, 11) == 105 && mc_ub(p, 12) == 110 && mc_ub(p, 13) == 45 && mc_ub(p, 14) == 99 && mc_ub(p, 15) == 101 && mc_ub(p, 16) == 114 && mc_ub(p, 17) == 116 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 115 && mc_ub(p, 20) == 121 && mc_ub(p, 21) == 110 && mc_ub(p, 22) == 99 && mc_ub(p, 23) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8011168616603088240 && mc_r64(p, 8) == 7305732972763113842 && mc_r64(p, 16) == 27987490596811890) ? 1 : 0;
 
 /// Exact NUL-terminated match for ru-resource-policy-guard mode
 effect(mmap) fn mc_eq_s5_rrpg(p:int) -> int =
-  (mc_ub(p, 0) == 114 && mc_ub(p, 1) == 117 && mc_ub(p, 2) == 45 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 101 && mc_ub(p, 5) == 115 && mc_ub(p, 6) == 111 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 99 && mc_ub(p, 10) == 101 && mc_ub(p, 11) == 45 && mc_ub(p, 12) == 112 && mc_ub(p, 13) == 111 && mc_ub(p, 14) == 108 && mc_ub(p, 15) == 105 && mc_ub(p, 16) == 99 && mc_ub(p, 17) == 121 && mc_ub(p, 18) == 45 && mc_ub(p, 19) == 103 && mc_ub(p, 20) == 117 && mc_ub(p, 21) == 97 && mc_ub(p, 22) == 114 && mc_ub(p, 23) == 100 && mc_ub(p, 24) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8462109104396924274 && mc_r64(p, 8) == 7596569199055823730 && mc_r64(p, 16) == 7237954708007909731 && mc_r64(p, 17) == 28273260578155897) ? 1 : 0;
 
 /// Exact NUL-terminated match for vpn-domain-tls mode
 effect(mmap) fn mc_eq_s5_vdt(p:int) -> int =
-  (mc_ub(p, 0) == 118 && mc_ub(p, 1) == 112 && mc_ub(p, 2) == 110 && mc_ub(p, 3) == 45 && mc_ub(p, 4) == 100 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 109 && mc_ub(p, 7) == 97 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 110 && mc_ub(p, 10) == 45 && mc_ub(p, 11) == 116 && mc_ub(p, 12) == 108 && mc_ub(p, 13) == 115 && mc_ub(p, 14) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7020389870190096502 && mc_r64(p, 7) == 32488868555942241) ? 1 : 0;
 
 /// Dry-run output for container-scan mode
 effect(mmap) fn mc_s5_out_cs(dst:int) -> int =
@@ -2485,7 +2486,7 @@ effect(mmap) fn mc_s5_st_ok(dst:int) -> int =
 
 /// Exact NUL-terminated match for --tcpdump CLI flag
 effect(mmap) fn mc_eq_flag_tcpdump(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 99 && mc_ub(p, 4) == 112 && mc_ub(p, 5) == 100 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 109 && mc_ub(p, 8) == 112 && mc_ub(p, 9) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7887320756276964653 && mc_r64(p, 2) == 31645548355281780) ? 1 : 0;
 
 /// Default tcpdump binary path for real I/O probe
 effect(mmap) fn mc_io_ihc_def_bin(dst:int) -> int =
@@ -2619,7 +2620,7 @@ effect(mmap) fn mc_io_st_ok(dst:int) -> int =
 
 /// Exact NUL-terminated match for --meminfo flag
 effect(mmap) fn mc_eq_flag_meminfo(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 109 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 109 && mc_ub(p, 5) == 105 && mc_ub(p, 6) == 110 && mc_ub(p, 7) == 102 && mc_ub(p, 8) == 111 && mc_ub(p, 9) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7380952757880827181 && mc_r64(p, 2) == 31356346816095597) ? 1 : 0;
 
 /// Default /proc/meminfo path for real I/O probe
 effect(mmap) fn mc_io_rrpg_def_path(dst:int) -> int =
@@ -2697,7 +2698,7 @@ effect(mmap) fn mc_io_err_meminfo(dst:int) -> int =
 
 /// Exact NUL-terminated match for --tls-dir flag
 effect(mmap) fn mc_eq_flag_tlsdir(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 108 && mc_ub(p, 4) == 115 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7594244845417540909 && mc_r64(p, 2) == 32204026325199988) ? 1 : 0;
 
 /// Default /etc/ssl path for vpn-domain-tls real I/O probe
 effect(mmap) fn mc_io_vdt_def_path(dst:int) -> int =
@@ -2793,7 +2794,7 @@ effect(mmap) fn mc_vdt_io_guard(mem:int) -> int =
 
 /// Exact NUL-terminated match for --cert-dir flag
 effect(mmap) fn mc_eq_flag_certdir(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 99 && mc_ub(p, 3) == 101 && mc_ub(p, 4) == 114 && mc_ub(p, 5) == 116 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 100 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7218553812420865325 && mc_r64(p, 3) == 32204026325267045) ? 1 : 0;
 
 /// Default /etc/ssl/certs path for public-origin-cert-sync real I/O probe
 effect(mmap) fn mc_io_pocs_def_path(dst:int) -> int =
@@ -2899,7 +2900,7 @@ effect(mmap) fn mc_pocs_io_guard(mem:int) -> int =
 
 /// Exact NUL-terminated match for --sync-dir flag
 effect(mmap) fn mc_eq_flag_syncdir(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 115 && mc_ub(p, 3) == 121 && mc_ub(p, 4) == 110 && mc_ub(p, 5) == 99 && mc_ub(p, 6) == 45 && mc_ub(p, 7) == 100 && mc_ub(p, 8) == 105 && mc_ub(p, 9) == 114 && mc_ub(p, 10) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7218535103879916845 && mc_r64(p, 3) == 32204026324151929) ? 1 : 0;
 
 /// Default /usr/local/libexec/gs path for fleet-direct-sync real I/O probe
 effect(mmap) fn mc_io_fds_def_path(dst:int) -> int =
@@ -3004,7 +3005,7 @@ effect(mmap) fn mc_fds_io_guard(mem:int) -> int =
 
 /// Exact NUL-terminated match for --backup-dir flag
 effect(mmap) fn mc_eq_flag_bkdir(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 97 && mc_ub(p, 4) == 99 && mc_ub(p, 5) == 107 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 45 && mc_ub(p, 9) == 100 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 114 && mc_ub(p, 12) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8103501179102833965 && mc_r64(p, 5) == 32204026325005675) ? 1 : 0;
 
 /// Default /var/backups path for auth-ha-backup real I/O probe
 effect(mmap) fn mc_io_ahb_def_path(dst:int) -> int =
@@ -3106,7 +3107,7 @@ effect(mmap) fn mc_ahb_io_guard(mem:int) -> int =
 
 /// Exact NUL-terminated match for --tmp-dir flag
 effect(mmap) fn mc_eq_flag_tmpdir(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 116 && mc_ub(p, 3) == 109 && mc_ub(p, 4) == 112 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 100 && mc_ub(p, 7) == 105 && mc_ub(p, 8) == 114 && mc_ub(p, 9) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 7594244832549416237 && mc_r64(p, 2) == 32204026325003636) ? 1 : 0;
 
 /// Default /tmp path for safe-cleanup real I/O probe
 effect(mmap) fn mc_io_sc_def_path(dst:int) -> int =
@@ -3201,7 +3202,7 @@ effect(mmap) fn mc_sc_io_guard(mem:int) -> int =
 
 /// Exact NUL-terminated match for --cgroup flag
 effect(mmap) fn mc_eq_flag_cgroup(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 99 && mc_ub(p, 3) == 103 && mc_ub(p, 4) == 114 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8103505641674583341 && mc_r64(p, 1) == 31654318912791341) ? 1 : 0;
 
 /// Default /proc/self/cgroup path for container-scan real I/O probe
 effect(mmap) fn mc_io_cs_def_path(dst:int) -> int =
@@ -3341,7 +3342,7 @@ effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ihc_probe(mem:in
 
 /// Exact NUL-terminated match for --dry-run flag
 effect(mmap) fn mc_eq_flag_dryrun(p:int) -> int =
-  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 100 && mc_ub(p, 3) == 114 && mc_ub(p, 4) == 121 && mc_ub(p, 5) == 45 && mc_ub(p, 6) == 114 && mc_ub(p, 7) == 117 && mc_ub(p, 8) == 110 && mc_ub(p, 9) == 0) ? 1 : 0;
+  (mc_r64(p, 0) == 8462876649416043821 && mc_r64(p, 2) == 31091380687827556) ? 1 : 0;
 
 /// Returns 1 if Stage 5 mode pointer matches any of the 7 Stage 5 modes
 effect(mmap) fn mc_s5_mode_is(p:int) -> int =
