@@ -422,14 +422,19 @@ effect(write, clock_gettime, mmap, exit_group) fn run_loop(b:int, show_frame:int
   let _rep = emit_report(b3 + (_af & 0), state_h, frame_h, pass) in
   (pass == 1 ? 0 : 1) + (_rep & 0);
 
+/// Bounded C-string length helper for safe u64 CLI flag matching.
+fn gl_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
+
 /// Entry point for the pure-GS game-loop benchmark and demo.
 effect(write, clock_gettime, mmap, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let argc = cli_argc() in
   argc < 2 ? run_loop(b, 0) :
   let a1 = cli_argv_ptr(1) in
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+  let a1_len = a1 == 0 ? (0 - 1) : iterate(gl_cstr_len_step, 16, 0 - 1, a1) in
+  (a1_len == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_loop(b, 0) :
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 102 && buf_byte(a1, 3) == 114 && buf_byte(a1, 4) == 97 && buf_byte(a1, 5) == 109 && buf_byte(a1, 6) == 101 && buf_byte(a1, 7) == 0) ?
+  (a1_len == 7 && buf_u64(a1, 0) == 28549237946330413) ?
     run_loop(b, 1) :
     2;

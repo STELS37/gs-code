@@ -1872,37 +1872,29 @@ fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
   adpi_unpack(dst, scr, obuf, nr);
 
 // Exact null-terminated CLI flag comparison (fail-closed against trailing garbage)
+/// Bounded C-string length helper for safe u64 CLI flag matching.
+fn uv_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
+
+/// Bounded C-string length up to max 24 bytes.
+fn uv_cstr_len(p:int) -> int =
+  p == 0 ? (0 - 1) : iterate(uv_cstr_len_step, 24, 0 - 1, p);
+
 /// Compare or query is flag adpi e2e.
 fn uv_is_flag_adpi_e2e(a:int) -> int =
-  a == 0 ? 0 :
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
-   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 97 && buf_byte(a, 7) == 100 &&
-   buf_byte(a, 8) == 112 && buf_byte(a, 9) == 105 && buf_byte(a, 10) == 45 && buf_byte(a, 11) == 101 &&
-   buf_byte(a, 12) == 50 && buf_byte(a, 13) == 101 && buf_byte(a, 14) == 0) ? 1 : 0;
+  (uv_cstr_len(a) == 14 && buf_u64(a, 0) == 7233112381661916461 && buf_u64(a, 7) == 28484382782746724) ? 1 : 0;
 
 /// Compare or query is flag wan e2e.
 fn uv_is_flag_wan_e2e(a:int) -> int =
-  a == 0 ? 0 :
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
-   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 119 && buf_byte(a, 7) == 97 &&
-   buf_byte(a, 8) == 110 && buf_byte(a, 9) == 45 && buf_byte(a, 10) == 101 && buf_byte(a, 11) == 50 &&
-   buf_byte(a, 12) == 101 && buf_byte(a, 13) == 0) ? 1 : 0;
+  (uv_cstr_len(a) == 13 && buf_u64(a, 0) == 7023132049035767085 && buf_u64(a, 6) == 28484382783070583) ? 1 : 0;
 
 /// Compare or query is flag hs e2e.
 fn uv_is_flag_hs_e2e(a:int) -> int =
-  a == 0 ? 0 :
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
-   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 104 && buf_byte(a, 7) == 115 &&
-   buf_byte(a, 8) == 45 && buf_byte(a, 9) == 101 && buf_byte(a, 10) == 50 && buf_byte(a, 11) == 101 &&
-   buf_byte(a, 12) == 0) ? 1 : 0;
+  (uv_cstr_len(a) == 12 && buf_u64(a, 0) == 8315946617067810093 && buf_u64(a, 5) == 28484382783399981) ? 1 : 0;
 
 /// Compare or query is flag fd bridge.
 fn uv_is_flag_fd_bridge(a:int) -> int =
-  a == 0 ? 0 :
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 112 && buf_byte(a, 3) == 113 &&
-   buf_byte(a, 4) == 99 && buf_byte(a, 5) == 45 && buf_byte(a, 6) == 102 && buf_byte(a, 7) == 100 &&
-   buf_byte(a, 8) == 45 && buf_byte(a, 9) == 98 && buf_byte(a, 10) == 114 && buf_byte(a, 11) == 105 &&
-   buf_byte(a, 12) == 100 && buf_byte(a, 13) == 103 && buf_byte(a, 14) == 101 && buf_byte(a, 15) == 0) ? 1 : 0;
+  (uv_cstr_len(a) == 15 && buf_u64(a, 0) == 7234519756545469741 && buf_u64(a, 8) == 28542653611270701) ? 1 : 0;
 
 // Active-probing / fuzzing negative regression guard (--pqc-adpi-e2e)
 /// Helper function adpi_magic_scan_s handling adpi magic scan s.
