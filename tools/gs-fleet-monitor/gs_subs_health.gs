@@ -990,9 +990,316 @@ fn sh_rr_selftest(mem:int) -> int =
   ok == 1 ? (let uw = sys_write(1, "GS_RECOVERY_RETENTION_SELFTEST=PASS cases=6/6\n", 46) in uw & 0) :
             (let uw = sys_write(2, "GS_RECOVERY_RETENTION_SELFTEST=FAIL\n", 36) in 2 + (uw & 0));
 
+
+// --- server-storage-gc-recovery-canary read-only preflight port ---
+
+effect(mmap)
+fn sh_rc_lit_def_key(dst:int) -> int =
+  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,101)|sh_wb(dst,2,116)|sh_wb(dst,3,99)|sh_wb(dst,4,47)|sh_wb(dst,5,115)|sh_wb(dst,6,101)|sh_wb(dst,7,114) in
+  let u1 = sh_wb(dst,8,118)|sh_wb(dst,9,101)|sh_wb(dst,10,114)|sh_wb(dst,11,45)|sh_wb(dst,12,115)|sh_wb(dst,13,116)|sh_wb(dst,14,111)|sh_wb(dst,15,114) in
+  let u2 = sh_wb(dst,16,97)|sh_wb(dst,17,103)|sh_wb(dst,18,101)|sh_wb(dst,19,45)|sh_wb(dst,20,103)|sh_wb(dst,21,99)|sh_wb(dst,22,47)|sh_wb(dst,23,114) in
+  let u3 = sh_wb(dst,24,101)|sh_wb(dst,25,99)|sh_wb(dst,26,111)|sh_wb(dst,27,118)|sh_wb(dst,28,101)|sh_wb(dst,29,114)|sh_wb(dst,30,121)|sh_wb(dst,31,46) in
+  let u4 = sh_wb(dst,32,107)|sh_wb(dst,33,101)|sh_wb(dst,34,121)|sh_wb(dst,35,0) in
+  36 + ((u0|u1|u2|u3|u4) & 0);
+
+effect(mmap)
+fn sh_rc_lit_def_lock(dst:int) -> int =
+  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,118)|sh_wb(dst,2,97)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,111)|sh_wb(dst,7,99) in
+  let u1 = sh_wb(dst,8,107)|sh_wb(dst,9,47)|sh_wb(dst,10,115)|sh_wb(dst,11,101)|sh_wb(dst,12,114)|sh_wb(dst,13,118)|sh_wb(dst,14,101)|sh_wb(dst,15,114) in
+  let u2 = sh_wb(dst,16,45)|sh_wb(dst,17,115)|sh_wb(dst,18,116)|sh_wb(dst,19,111)|sh_wb(dst,20,114)|sh_wb(dst,21,97)|sh_wb(dst,22,103)|sh_wb(dst,23,101) in
+  let u3 = sh_wb(dst,24,45)|sh_wb(dst,25,103)|sh_wb(dst,26,99)|sh_wb(dst,27,45)|sh_wb(dst,28,114)|sh_wb(dst,29,101)|sh_wb(dst,30,99)|sh_wb(dst,31,111) in
+  let u4 = sh_wb(dst,32,118)|sh_wb(dst,33,101)|sh_wb(dst,34,114)|sh_wb(dst,35,121)|sh_wb(dst,36,46)|sh_wb(dst,37,108)|sh_wb(dst,38,111)|sh_wb(dst,39,99) in
+  let u5 = sh_wb(dst,40,107)|sh_wb(dst,41,0) in
+  42 + ((u0|u1|u2|u3|u4|u5) & 0);
+
+effect(mmap)
+fn sh_rc_lit_p1(dst:int) -> int =
+  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,117)|sh_wb(dst,2,115)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,98)|sh_wb(dst,6,105)|sh_wb(dst,7,110) in
+  let u1 = sh_wb(dst,8,47) in
+  9 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rc_lit_p2(dst:int) -> int =
+  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,98)|sh_wb(dst,2,105)|sh_wb(dst,3,110)|sh_wb(dst,4,47) in
+  5 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_p3(dst:int) -> int =
+  let u0 = sh_wb(dst,0,47)|sh_wb(dst,1,117)|sh_wb(dst,2,115)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,111)|sh_wb(dst,7,99) in
+  let u1 = sh_wb(dst,8,97)|sh_wb(dst,9,108)|sh_wb(dst,10,47)|sh_wb(dst,11,98)|sh_wb(dst,12,105)|sh_wb(dst,13,110)|sh_wb(dst,14,47) in
+  15 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_tar(dst:int) -> int =
+  let u0 = sh_wb(dst,0,116)|sh_wb(dst,1,97)|sh_wb(dst,2,114) in
+  3 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_zstd(dst:int) -> int =
+  let u0 = sh_wb(dst,0,122)|sh_wb(dst,1,115)|sh_wb(dst,2,116)|sh_wb(dst,3,100) in
+  4 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_gpg(dst:int) -> int =
+  let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,112)|sh_wb(dst,2,103) in
+  3 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_git(dst:int) -> int =
+  let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,105)|sh_wb(dst,2,116) in
+  3 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_gh(dst:int) -> int =
+  let u0 = sh_wb(dst,0,103)|sh_wb(dst,1,104) in
+  2 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_t_diff(dst:int) -> int =
+  let u0 = sh_wb(dst,0,100)|sh_wb(dst,1,105)|sh_wb(dst,2,102)|sh_wb(dst,3,102) in
+  4 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_f1(dst:int) -> int =
+  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
+  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,110)|sh_wb(dst,14,97)|sh_wb(dst,15,114) in
+  let u2 = sh_wb(dst,16,121)|sh_wb(dst,17,120) in
+  18 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rc_lit_f2(dst:int) -> int =
+  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
+  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,110)|sh_wb(dst,14,97)|sh_wb(dst,15,114) in
+  let u2 = sh_wb(dst,16,121)|sh_wb(dst,17,45)|sh_wb(dst,18,115)|sh_wb(dst,19,101)|sh_wb(dst,20,108)|sh_wb(dst,21,102)|sh_wb(dst,22,116)|sh_wb(dst,23,101) in
+  let u3 = sh_wb(dst,24,115)|sh_wb(dst,25,116)|sh_wb(dst,26,120) in
+  27 + ((u0|u1|u2|u3) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_hdr(dst:int) -> int =
+  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,109)|sh_wb(dst,3,111)|sh_wb(dst,4,100)|sh_wb(dst,5,101)|sh_wb(dst,6,34)|sh_wb(dst,7,58) in
+  let u1 = sh_wb(dst,8,34)|sh_wb(dst,9,100)|sh_wb(dst,10,114)|sh_wb(dst,11,121)|sh_wb(dst,12,45)|sh_wb(dst,13,114)|sh_wb(dst,14,117)|sh_wb(dst,15,110) in
+  let u2 = sh_wb(dst,16,34)|sh_wb(dst,17,44)|sh_wb(dst,18,34)|sh_wb(dst,19,107)|sh_wb(dst,20,101)|sh_wb(dst,21,121)|sh_wb(dst,22,95)|sh_wb(dst,23,111) in
+  let u3 = sh_wb(dst,24,107)|sh_wb(dst,25,34)|sh_wb(dst,26,58) in
+  27 + ((u0|u1|u2|u3) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_km(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,107)|sh_wb(dst,3,101)|sh_wb(dst,4,121)|sh_wb(dst,5,95)|sh_wb(dst,6,109)|sh_wb(dst,7,111) in
+  let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
+  15 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_ks(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,107)|sh_wb(dst,3,101)|sh_wb(dst,4,121)|sh_wb(dst,5,95)|sh_wb(dst,6,115)|sh_wb(dst,7,105) in
+  let u1 = sh_wb(dst,8,122)|sh_wb(dst,9,101)|sh_wb(dst,10,95)|sh_wb(dst,11,111)|sh_wb(dst,12,107)|sh_wb(dst,13,34)|sh_wb(dst,14,58) in
+  15 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_lf(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
+  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u2 = sh_wb(dst,16,102)|sh_wb(dst,17,114)|sh_wb(dst,18,101)|sh_wb(dst,19,101)|sh_wb(dst,20,34) in
+  21 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_la(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
+  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u2 = sh_wb(dst,16,97)|sh_wb(dst,17,98)|sh_wb(dst,18,115)|sh_wb(dst,19,101)|sh_wb(dst,20,110)|sh_wb(dst,21,116)|sh_wb(dst,22,34) in
+  23 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_lb(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,108)|sh_wb(dst,3,111)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,95)|sh_wb(dst,7,115) in
+  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,97)|sh_wb(dst,10,116)|sh_wb(dst,11,117)|sh_wb(dst,12,115)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,34) in
+  let u2 = sh_wb(dst,16,98)|sh_wb(dst,17,117)|sh_wb(dst,18,115)|sh_wb(dst,19,121)|sh_wb(dst,20,34) in
+  21 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_to(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,116)|sh_wb(dst,3,111)|sh_wb(dst,4,111)|sh_wb(dst,5,108)|sh_wb(dst,6,115)|sh_wb(dst,7,95) in
+  let u1 = sh_wb(dst,8,111)|sh_wb(dst,9,107)|sh_wb(dst,10,34)|sh_wb(dst,11,58) in
+  12 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_tt(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,116)|sh_wb(dst,3,111)|sh_wb(dst,4,111)|sh_wb(dst,5,108)|sh_wb(dst,6,115)|sh_wb(dst,7,95) in
+  let u1 = sh_wb(dst,8,116)|sh_wb(dst,9,111)|sh_wb(dst,10,116)|sh_wb(dst,11,97)|sh_wb(dst,12,108)|sh_wb(dst,13,34)|sh_wb(dst,14,58)|sh_wb(dst,15,54) in
+  let u2 = sh_wb(dst,16,44)|sh_wb(dst,17,34)|sh_wb(dst,18,115)|sh_wb(dst,19,116)|sh_wb(dst,20,97)|sh_wb(dst,21,116)|sh_wb(dst,22,117)|sh_wb(dst,23,115) in
+  let u3 = sh_wb(dst,24,34)|sh_wb(dst,25,58)|sh_wb(dst,26,34) in
+  27 + ((u0|u1|u2|u3) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_ok(dst:int) -> int =
+  let u0 = sh_wb(dst,0,111)|sh_wb(dst,1,107)|sh_wb(dst,2,34)|sh_wb(dst,3,125)|sh_wb(dst,4,10) in
+  5 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rc_lit_j_fail(dst:int) -> int =
+  let u0 = sh_wb(dst,0,102)|sh_wb(dst,1,97)|sh_wb(dst,2,105)|sh_wb(dst,3,108)|sh_wb(dst,4,34)|sh_wb(dst,5,125)|sh_wb(dst,6,10) in
+  7 + ((u0) & 0);
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--recovery-canary" (len 17).
+fn sh_rc_is_flag(b:int, n:int) -> int =
+  (n == 17 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==114 && sh_cb(b,3)==101 && sh_cb(b,4)==99 && sh_cb(b,5)==111 && sh_cb(b,6)==118 && sh_cb(b,7)==101 && sh_cb(b,8)==114 && sh_cb(b,9)==121 && sh_cb(b,10)==45 && sh_cb(b,11)==99 && sh_cb(b,12)==97 && sh_cb(b,13)==110 && sh_cb(b,14)==97 && sh_cb(b,15)==114 && sh_cb(b,16)==121) ? 1 : 0;
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--recovery-canary-selftest" (len 26).
+fn sh_rc_is_selftest_flag(b:int, n:int) -> int =
+  (n == 26 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==114 && sh_cb(b,3)==101 && sh_cb(b,4)==99 && sh_cb(b,5)==111 && sh_cb(b,6)==118 && sh_cb(b,7)==101 && sh_cb(b,8)==114 && sh_cb(b,9)==121 && sh_cb(b,10)==45 && sh_cb(b,11)==99 && sh_cb(b,12)==97 && sh_cb(b,13)==110 && sh_cb(b,14)==97 && sh_cb(b,15)==114 && sh_cb(b,16)==121 && sh_cb(b,17)==45 && sh_cb(b,18)==115 && sh_cb(b,19)==101 && sh_cb(b,20)==108 && sh_cb(b,21)==102 && sh_cb(b,22)==116 && sh_cb(b,23)==101 && sh_cb(b,24)==115 && sh_cb(b,25)==116) ? 1 : 0;
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--key" (len 5).
+fn sh_rc_is_key_flag(b:int, n:int) -> int =
+  (n == 5 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==107 && sh_cb(b,3)==101 && sh_cb(b,4)==121) ? 1 : 0;
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--lock" (len 6).
+fn sh_rc_is_lock_flag(b:int, n:int) -> int =
+  (n == 6 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==108 && sh_cb(b,3)==111 && sh_cb(b,4)==99 && sh_cb(b,5)==107) ? 1 : 0;
+
+effect(write)
+/// Emits fail-closed invalid-args diagnostic for --recovery-canary and returns rc=64.
+fn sh_rc_bad_args() -> int =
+  let u = sys_write(2, "ERR recovery-canary: invalid arguments (expected [--dry-run] [--key <p>] [--lock <p>])\n", 87) in
+  64 + (u & 0);
+
+effect(mmap)
+/// Checks stat mode (regular file + 0600) and size > 0 from x86_64 struct stat.
+fn sh_rc_key_mode_ok(mode:int) -> int =
+  ((mode & 61440) == 32768 && (mode & 4095) == 384) ? 1 : 0;
+
+effect(mmap)
+/// Reads u32 little-endian from buf at off.
+fn sh_rc_u32(buf:int, off:int) -> int =
+  sh_cb(buf, off) | (sh_cb(buf, off + 1) << 8) | (sh_cb(buf, off + 2) << 16) | (sh_cb(buf, off + 3) << 24);
+
+effect(openat, read, close, mmap)
+/// Checks if "<prefix><tool>\0" exists via sys_stat (follows symlinks cleanly).
+fn sh_rc_stat_tool_at(pbuf:int, kbuf:int, statbuf:int, plen:int, tlen:int) -> int =
+  let c1 = sh_rr_append_bytes(pbuf, plen, 255, kbuf, tlen) in
+  let _z = sh_wb(pbuf, c1, 0) in
+  sys_stat(pbuf + (_z & 0), statbuf) == 0 ? 1 : 0;
+
+effect(openat, read, close, mmap)
+/// Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or /usr/local/bin/.
+fn sh_rc_has_tool(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int =
+  let l1 = sh_rc_lit_p1(pbuf) in
+  sh_rc_stat_tool_at(pbuf, kbuf, statbuf, l1, tlen) == 1 ? 1 : (
+    let l2 = sh_rc_lit_p2(pbuf) in
+    sh_rc_stat_tool_at(pbuf, kbuf, statbuf, l2, tlen) == 1 ? 1 : (
+      let l3 = sh_rc_lit_p3(pbuf) in
+      sh_rc_stat_tool_at(pbuf, kbuf, statbuf, l3, tlen)
+    )
+  );
+
+effect(openat, read, close, mmap)
+/// Counts how many of the 6 required canary tools (tar, zstd, gpg, git, gh, diff) are installed.
+fn sh_rc_count_tools(mem:int) -> int =
+  let pbuf = mem + 870912 in
+  let kbuf = mem + 880512 in
+  let sb = mem + 880640 in
+  let t1 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_tar(kbuf)) in
+  let t2 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_zstd(kbuf)) in
+  let t3 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_gpg(kbuf)) in
+  let t4 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_git(kbuf)) in
+  let t5 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_gh(kbuf)) in
+  let t6 = sh_rc_has_tool(pbuf, kbuf, sb, sh_rc_lit_t_diff(kbuf)) in
+  t1 + t2 + t3 + t4 + t5 + t6;
+
+effect(openat, read, write, close, mmap)
+/// Probes lock file non-blockingly via sys_flock(LOCK_EX|LOCK_NB=6): 0=free, 1=absent, 2=busy.
+fn sh_rc_probe_lock(lockp:int) -> int =
+  let fd = w27_subh_fx_open_ro(lockp) in
+  fd < 0 ? 1 : (
+    let fl = sys_flock(fd, 6) in
+    let _u = fl == 0 ? sys_flock(fd, 8) : 0 in
+    let _cl = w27_subh_fx_close(fd) in
+    (fl == 0 ? 0 : 2) + ((_u + _cl) & 0)
+  );
+
+effect(openat, read, write, close, mmap)
+/// Runs read-only canary preflight (key stat 0600, non-blocking flock, 6 tools) with zero secret reads.
+fn sh_rc_run_preflight(mem:int) -> int =
+  let keyp = mem + 868352 in
+  let lockp = mem + 869376 in
+  let sb = mem + 880640 in
+  let out = mem + 946528 in
+  let tmp = mem + 871168 in
+  let kr = sys_stat(keyp, sb) in
+  let key_ok = kr == 0 ? 1 : 0 in
+  let key_mode_ok = kr == 0 ? sh_rc_key_mode_ok(sh_rc_u32(sb, 24)) : 0 in
+  let key_size_ok = (kr == 0 && sh_get(sb, 48) > 0) ? 1 : 0 in
+  let lk = sh_rc_probe_lock(lockp) in
+  let tools_ok = sh_rc_count_tools(mem) in
+  let all_ok = (key_ok == 1 && key_mode_ok == 1 && key_size_ok == 1 && lk != 2 && tools_ok == 6) ? 1 : 0 in
+  let o1 = sh_rr_append_bytes(out, 0, 512, tmp, sh_rc_lit_j_hdr(tmp)) in
+  let o2 = sh_rr_append_ch(out, o1, 512, 48 + key_ok) in
+  let o3 = sh_rr_append_bytes(out, o2, 512, tmp, sh_rc_lit_j_km(tmp)) in
+  let o4 = sh_rr_append_ch(out, o3, 512, 48 + key_mode_ok) in
+  let o5 = sh_rr_append_bytes(out, o4, 512, tmp, sh_rc_lit_j_ks(tmp)) in
+  let o6 = sh_rr_append_ch(out, o5, 512, 48 + key_size_ok) in
+  let o7 = sh_rr_append_bytes(out, o6, 512, tmp, lk == 0 ? sh_rc_lit_j_lf(tmp) : (lk == 1 ? sh_rc_lit_j_la(tmp) : sh_rc_lit_j_lb(tmp))) in
+  let o8 = sh_rr_append_bytes(out, o7, 512, tmp, sh_rc_lit_j_to(tmp)) in
+  let o9 = sh_rr_append_ch(out, o8, 512, 48 + tools_ok) in
+  let o10 = sh_rr_append_bytes(out, o9, 512, tmp, sh_rc_lit_j_tt(tmp)) in
+  let o11 = sh_rr_append_bytes(out, o10, 512, tmp, all_ok == 1 ? sh_rc_lit_j_ok(tmp) : sh_rc_lit_j_fail(tmp)) in
+  let uw = sys_write(1, out, o11) in
+  (all_ok == 1 ? 0 : 75) + (uw & 0);
+
+effect(mmap)
+fn sh_rc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  let idx = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 4096 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (idx + 1) : (
+      sh_rc_is_key_flag(tmp, al) == 1 ? (
+        idx + 1 >= argc ? ((1 << 32) | idx) : (
+          let pl = sh_argv_copy(idx + 1, mem + 868352) in
+          (pl <= 0 || pl >= 1020) ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 868352, pl, 0) in (idx + 2) + (_z & 0))
+        )
+      ) : (
+        sh_rc_is_lock_flag(tmp, al) == 1 ? (
+          idx + 1 >= argc ? ((1 << 32) | idx) : (
+            let pl = sh_argv_copy(idx + 1, mem + 869376) in
+            (pl <= 0 || pl >= 1020) ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 869376, pl, 0) in (idx + 2) + (_z & 0))
+          )
+        ) : ((1 << 32) | idx)
+      )
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --recovery-canary [--dry-run] [--key <p>] [--lock <p>] strictly (fail-closed rc=64).
+fn sh_rc_cli(mem:int, argc:int) -> int =
+  let _uk = sh_rc_lit_def_key(mem + 868352) in
+  let _ul = sh_rc_lit_def_lock(mem + 869376) in
+  let acc = iterate(sh_rc_cli_step, 16, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_rc_run_preflight(mem) + ((_uk + _ul) & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --recovery-canary flags, 0600 mode validation, and key/tool invariants.
+fn sh_rc_selftest(mem:int) -> int =
+  let b = mem + 871168 in
+  let _u1 = sh_rc_lit_f1(b) in
+  let c1 = (sh_rc_is_flag(b, 17) == 1 && sh_rc_is_flag(b, 18) == 0) ? 1 : 0 in
+  let _u2 = sh_rc_lit_f2(b) in
+  let c2 = (sh_rc_is_selftest_flag(b, 26) == 1 && sh_rc_is_selftest_flag(b, 27) == 0) ? 1 : 0 in
+  let c3 = sh_rc_key_mode_ok(33152) == 1 ? 1 : 0 in
+  let c4 = sh_rc_key_mode_ok(33188) == 0 ? 1 : 0 in
+  let c5 = sh_rc_key_mode_ok(16768) == 0 ? 1 : 0 in
+  let c6 = (sh_rc_is_key_flag(b, 5) == 0 && sh_rc_is_lock_flag(b, 6) == 0) ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_RECOVERY_CANARY_SELFTEST=PASS cases=6/6\n", 43) in uw & 0) :
+            (let uw = sys_write(2, "GS_RECOVERY_CANARY_SELFTEST=FAIL\n", 33) in 2 + (uw & 0));
+
 effect(write)
 fn sh_emit_usage(fd:int, rc:int) -> int =
-  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 257) in
+  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
+", 343) in
   rc + (u & 0);
 
 effect(openat, read, write, close, mmap)
@@ -1038,6 +1345,8 @@ fn main() -> int =
     sh_is_selftest_arg(mem, alen) == 1 ? (argc == 2 ? sh_selftest(mem) : sh_emit_invalid_args()) :
     sh_hc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_hc_selftest(mem) : sh_emit_invalid_args()) :
     sh_rr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rr_selftest(mem) : sh_rr_bad_args()) :
+    sh_rc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rc_selftest(mem) : sh_rc_bad_args()) :
+    sh_rc_is_flag(mem, alen) == 1 ? sh_rc_cli(mem, argc) :
     sh_rr_is_flag(mem, alen) == 1 ? sh_rr_cli(mem, argc) :
     sh_hc_is_hc_flag(mem, alen) == 1 ? (
       argc == 2 ? sh_hc_live(mem) : (
