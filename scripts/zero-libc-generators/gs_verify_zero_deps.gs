@@ -154,26 +154,17 @@ fn match_dyn_pfx_len(b:int, p:int, lim:int) -> int =
   (c0 == 105 && p + 7 <= lim && buf_byte(b, p + 1) == 109 && buf_byte(b, p + 2) == 112 &&
    buf_byte(b, p + 3) == 111 && buf_byte(b, p + 4) == 114 && buf_byte(b, p + 5) == 116 &&
    buf_byte(b, p + 6) == 40) ? 7 :
-  (c0 == 114 && p + 16 <= lim && buf_byte(b, p + 1) == 101 && buf_byte(b, p + 2) == 113 &&
-   buf_byte(b, p + 3) == 117 && buf_byte(b, p + 4) == 105 && buf_byte(b, p + 5) == 114 &&
-   buf_byte(b, p + 6) == 101 && buf_byte(b, p + 7) == 46 && buf_byte(b, p + 8) == 114 &&
-   buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 115 && buf_byte(b, p + 11) == 111 &&
-   buf_byte(b, p + 12) == 108 && buf_byte(b, p + 13) == 118 && buf_byte(b, p + 14) == 101 &&
-   buf_byte(b, p + 15) == 40) ? 16 :
-  (c0 == 114 && p + 8 <= lim && buf_byte(b, p + 1) == 101 && buf_byte(b, p + 2) == 113 &&
-   buf_byte(b, p + 3) == 117 && buf_byte(b, p + 4) == 105 && buf_byte(b, p + 5) == 114 &&
-   buf_byte(b, p + 6) == 101 && buf_byte(b, p + 7) == 40) ? 8 :
-  (c0 == 95 && p + 19 <= lim && buf_byte(b, p + 1) == 116 && buf_byte(b, p + 2) == 115 &&
-   buf_byte(b, p + 3) == 82 && buf_byte(b, p + 4) == 101 && buf_byte(b, p + 5) == 113 &&
-   buf_byte(b, p + 6) == 117 && buf_byte(b, p + 7) == 105 && buf_byte(b, p + 8) == 114 &&
-   buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 46 && buf_byte(b, p + 11) == 114 &&
-   buf_byte(b, p + 12) == 101 && buf_byte(b, p + 13) == 115 && buf_byte(b, p + 14) == 111 &&
-   buf_byte(b, p + 15) == 108 && buf_byte(b, p + 16) == 118 && buf_byte(b, p + 17) == 101 &&
-   buf_byte(b, p + 18) == 40) ? 19 :
-  (c0 == 95 && p + 11 <= lim && buf_byte(b, p + 1) == 116 && buf_byte(b, p + 2) == 115 &&
-   buf_byte(b, p + 3) == 82 && buf_byte(b, p + 4) == 101 && buf_byte(b, p + 5) == 113 &&
-   buf_byte(b, p + 6) == 117 && buf_byte(b, p + 7) == 105 && buf_byte(b, p + 8) == 114 &&
-   buf_byte(b, p + 9) == 101 && buf_byte(b, p + 10) == 40) ? 11 : 0;
+  (c0 == 114 && p + 16 <= lim &&
+   buf_u64(b, p) == 3343204095659959666 &&
+   buf_u64(b, p + 8) == 2910862942263272818) ? 16 :
+  (c0 == 114 && p + 8 <= lim && buf_u64(b, p) == 2910858531432392050) ? 8 :
+  (c0 == 95 && p + 19 <= lim &&
+   buf_u64(b, p) == 7599104626246513759 &&
+   buf_u64(b, p + 8) == 7813590758055634290 &&
+   buf_u64(b, p + 11) == 2910862942263272818) ? 19 :
+  (c0 == 95 && p + 11 <= lim &&
+   buf_u64(b, p) == 7599104626246513759 &&
+   buf_u64(b, p + 3) == 2910858531432392018) ? 11 : 0;
 
 effect(mmap, fs_ro, fs_rw)
 /// Iteration step advancing cursor past horizontal whitespace.

@@ -102,30 +102,20 @@ fn match_import_kw_at(b:int, p:int, l:int) -> int =
 effect(mmap)
 /// Check whether import target matches external package pattern group 0.
 fn match_pkg0_at(b:int, p:int, l:int) -> int =
-  (p + 29 <= l && buf_byte(b, p + 1) == 64 && buf_byte(b, p + 2) == 109 && buf_byte(b, p + 3) == 111 &&
-   buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101 && buf_byte(b, p + 6) == 108 &&
-   buf_byte(b, p + 7) == 99 && buf_byte(b, p + 8) == 111 && buf_byte(b, p + 9) == 110 &&
-   buf_byte(b, p + 10) == 116 && buf_byte(b, p + 11) == 101 && buf_byte(b, p + 12) == 120 &&
-   buf_byte(b, p + 13) == 116 && buf_byte(b, p + 14) == 112 && buf_byte(b, p + 15) == 114 &&
-   buf_byte(b, p + 16) == 111 && buf_byte(b, p + 17) == 116 && buf_byte(b, p + 18) == 111 &&
-   buf_byte(b, p + 19) == 99 && buf_byte(b, p + 20) == 111 && buf_byte(b, p + 21) == 108 &&
-   buf_byte(b, p + 22) == 47 && buf_byte(b, p + 23) == 115 && buf_byte(b, p + 24) == 101 &&
-   buf_byte(b, p + 25) == 114 && buf_byte(b, p + 26) == 118 && buf_byte(b, p + 27) == 101 &&
-   buf_byte(b, p + 28) == 114) ? 1 : 0;
+  (p + 29 <= l &&
+   buf_u64(b, p + 1) == 8026378143636876608 &&
+   buf_u64(b, p + 9) == 8030604731093447790 &&
+   buf_u64(b, p + 17) == 7310238762924207988 &&
+   buf_u64(b, p + 21) == 8243124926671957868) ? 1 : 0;
 
 effect(mmap)
 /// Check whether import target matches external package pattern group 1.
 fn match_pkg1_at(b:int, p:int, l:int) -> int =
-  (p + 29 <= l && buf_byte(b, p + 1) == 64 && buf_byte(b, p + 2) == 109 && buf_byte(b, p + 3) == 111 &&
-   buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101 && buf_byte(b, p + 6) == 108 &&
-   buf_byte(b, p + 7) == 99 && buf_byte(b, p + 8) == 111 && buf_byte(b, p + 9) == 110 &&
-   buf_byte(b, p + 10) == 116 && buf_byte(b, p + 11) == 101 && buf_byte(b, p + 12) == 120 &&
-   buf_byte(b, p + 13) == 116 && buf_byte(b, p + 14) == 112 && buf_byte(b, p + 15) == 114 &&
-   buf_byte(b, p + 16) == 111 && buf_byte(b, p + 17) == 116 && buf_byte(b, p + 18) == 111 &&
-   buf_byte(b, p + 19) == 99 && buf_byte(b, p + 20) == 111 && buf_byte(b, p + 21) == 108 &&
-   buf_byte(b, p + 22) == 47 && buf_byte(b, p + 23) == 99 && buf_byte(b, p + 24) == 108 &&
-   buf_byte(b, p + 25) == 105 && buf_byte(b, p + 26) == 101 && buf_byte(b, p + 27) == 110 &&
-   buf_byte(b, p + 28) == 116) ? 1 : 0;
+  (p + 29 <= l &&
+   buf_u64(b, p + 1) == 8026378143636876608 &&
+   buf_u64(b, p + 9) == 8030604731093447790 &&
+   buf_u64(b, p + 17) == 7810138321562333044 &&
+   buf_u64(b, p + 21) == 8389754659302223724) ? 1 : 0;
 
 effect(mmap)
 /// Check whether import target matches external package pattern group 2.
@@ -135,17 +125,16 @@ fn match_pkg2_at(b:int, p:int, l:int) -> int =
 effect(mmap)
 /// Check whether import target matches external package pattern group 3.
 fn match_pkg3_at(b:int, p:int, l:int) -> int =
-  (p + 11 <= l && buf_byte(b, p + 1) == 116 && buf_byte(b, p + 2) == 121 && buf_byte(b, p + 3) == 112 &&
-   buf_byte(b, p + 4) == 101 && buf_byte(b, p + 5) == 115 && buf_byte(b, p + 6) == 99 &&
-   buf_byte(b, p + 7) == 114 && buf_byte(b, p + 8) == 105 && buf_byte(b, p + 9) == 112 &&
-   buf_byte(b, p + 10) == 116) ? 1 : 0;
+  (p + 11 <= l &&
+   buf_u64(b, p + 1) == 7598244868601706868 &&
+   buf_u64(b, p + 3) == 8390322045806929264) ? 1 : 0;
 
 effect(mmap)
 /// Check whether import target matches external package pattern group 4.
 fn match_pkg4_at(b:int, p:int, l:int) -> int =
-  (p + 10 <= l && buf_byte(b, p + 1) == 122 && buf_byte(b, p + 2) == 51 && buf_byte(b, p + 3) == 45 &&
-   buf_byte(b, p + 4) == 115 && buf_byte(b, p + 5) == 111 && buf_byte(b, p + 6) == 108 &&
-   buf_byte(b, p + 7) == 118 && buf_byte(b, p + 8) == 101 && buf_byte(b, p + 9) == 114) ? 1 : 0;
+  (p + 10 <= l &&
+   buf_u64(b, p + 1) == 7311150271012090746 &&
+   buf_byte(b, p + 9) == 114) ? 1 : 0;
 
 effect(mmap)
 /// Iteration step scanning a source line for external package patterns.
