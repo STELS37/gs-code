@@ -8,27 +8,16 @@ import "std/test.gs"
 // Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
 
 effect(mmap)
-/// verify_multiarch_router_gates: p2 (b, o, c0, c1) -> int =.
-fn p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in
-  let _1 = ksb(b, o + 1, c1) in
-  o + 2 + ((_0 + _1) & 0);
+/// verify_multiarch_router_gates: k_p2(b, o, c0, c1) -> int =.
 
 effect(mmap)
-/// verify_multiarch_router_gates: p4 (b, o, c0, c1, ...) -> int =.
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  p2(b, p2(b, o, c0, c1), c2, c3);
+/// verify_multiarch_router_gates: k_p4(b, o, c0, c1, ...) -> int =.
 
 effect(mmap)
-/// verify_multiarch_router_gates: p8 (b, o, c0, c1, ...) -> int =.
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// verify_multiarch_router_gates: k_p8(b, o, c0, c1, ...) -> int =.
 
 effect(mmap)
-/// verify_multiarch_router_gates: pz (b, o) -> int =.
-fn pz(b:int, o:int) -> int =
-  let _0 = ksb(b, o, 0) in
-  o + 1 + (_0 & 0);
+/// verify_multiarch_router_gates: k_pz(b, o) -> int =.
 
 effect(mmap)
 /// verify_multiarch_router_gates: find step (acc, i, ctx) -> int =.
@@ -54,77 +43,77 @@ effect(mmap)
 /// verify_multiarch_router_gates: put p sums (b) -> int =.
 fn put_p_sums(b:int) -> int =
   // bootstrap/stages/SHA256SUMS
-  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
-  let o = p8(b, o, 47, 83, 72, 65, 50, 53, 54, 83) in
-  let o = p2(b, o, 85, 77) in
+  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = k_p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
+  let o = k_p8(b, o, 47, 83, 72, 65, 50, 53, 54, 83) in
+  let o = k_p2(b, o, 85, 77) in
   let _z = ksb(b, o, 83) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 
 effect(mmap)
 /// verify_multiarch_router_gates: put p atlas (b) -> int =.
 fn put_p_atlas(b:int) -> int =
   // bootstrap/stages/native-record-instruction-atlas.s32
-  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
-  let o = p8(b, o, 47, 110, 97, 116, 105, 118, 101, 45) in
-  let o = p8(b, o, 114, 101, 99, 111, 114, 100, 45, 105) in
-  let o = p8(b, o, 110, 115, 116, 114, 117, 99, 116, 105) in
-  let o = p8(b, o, 111, 110, 45, 97, 116, 108, 97, 115) in
-  let o = p4(b, o, 46, 115, 51, 50) in
-  pz(b, o);
+  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = k_p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
+  let o = k_p8(b, o, 47, 110, 97, 116, 105, 118, 101, 45) in
+  let o = k_p8(b, o, 114, 101, 99, 111, 114, 100, 45, 105) in
+  let o = k_p8(b, o, 110, 115, 116, 114, 117, 99, 116, 105) in
+  let o = k_p8(b, o, 111, 110, 45, 97, 116, 108, 97, 115) in
+  let o = k_p4(b, o, 46, 115, 51, 50) in
+  k_pz(b, o);
 
 effect(mmap)
 /// verify_multiarch_router_gates: put p seed (b) -> int =.
 fn put_p_seed(b:int) -> int =
   // bootstrap/gs-seed.x86_64.elf
-  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
-  let o = p8(b, o, 100, 46, 120, 56, 54, 95, 54, 52) in
-  let o = p4(b, o, 46, 101, 108, 102) in
-  pz(b, o);
+  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = k_p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
+  let o = k_p8(b, o, 100, 46, 120, 56, 54, 95, 54, 52) in
+  let o = k_p4(b, o, 46, 101, 108, 102) in
+  k_pz(b, o);
 
 effect(mmap)
 /// verify_multiarch_router_gates: put caps path2 (b) -> int =.
 fn put_caps_path2(b:int) -> int =
   // ci/platform-capabilities.json (28B + \0)
-  let o = p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
-  let o = p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
-  let o = p8(b, o, 98, 105, 108, 105, 116, 105, 101, 115) in
-  let o = p4(b, o, 46, 106, 115, 111) in
-  pz(b, p2(b, o, 110, 0));
+  let o = k_p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
+  let o = k_p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
+  let o = k_p8(b, o, 98, 105, 108, 105, 116, 105, 101, 115) in
+  let o = k_p4(b, o, 46, 106, 115, 111) in
+  k_pz(b, k_p2(b, o, 110, 0));
 
 effect(mmap)
 /// verify_multiarch_router_gates: put n x86 (b) -> int =.
 fn put_n_x86(b:int) -> int =
   // x86_64-linux-elf64 (18B)
-  let o = p8(b, 0, 120, 56, 54, 95, 54, 52, 45, 108) in
-  let o = p8(b, o, 105, 110, 117, 120, 45, 101, 108, 102) in
-  p2(b, o, 54, 52);
+  let o = k_p8(b, 0, 120, 56, 54, 95, 54, 52, 45, 108) in
+  let o = k_p8(b, o, 105, 110, 117, 120, 45, 101, 108, 102) in
+  k_p2(b, o, 54, 52);
 
 effect(mmap)
 /// verify_multiarch_router_gates: put n arm (b) -> int =.
 fn put_n_arm(b:int) -> int =
   // aarch64-linux-elf64 (19B)
-  let o = p8(b, 0, 97, 97, 114, 99, 104, 54, 52, 45) in
-  let o = p8(b, o, 108, 105, 110, 117, 120, 45, 101, 108) in
-  p2(b, o, 102, 54) + (ksb(b, o + 2, 52) & 0) + 1;
+  let o = k_p8(b, 0, 97, 97, 114, 99, 104, 54, 52, 45) in
+  let o = k_p8(b, o, 108, 105, 110, 117, 120, 45, 101, 108) in
+  k_p2(b, o, 102, 54) + (ksb(b, o + 2, 52) & 0) + 1;
 
 effect(mmap)
 /// verify_multiarch_router_gates: put n wasm (b) -> int =.
 fn put_n_wasm(b:int) -> int =
   // wasm32-mvp (10B)
-  let o = p8(b, 0, 119, 97, 115, 109, 51, 50, 45, 109) in
-  p2(b, o, 118, 112);
+  let o = k_p8(b, 0, 119, 97, 115, 109, 51, 50, 45, 109) in
+  k_p2(b, o, 118, 112);
 
 effect(mmap)
 /// verify_multiarch_router_gates: put n ev (b) -> int =.
 fn put_n_ev(b:int) -> int =
   // "exec_verified": true (21B)
-  let o = p8(b, 0, 34, 101, 120, 101, 99, 95, 118, 101) in
-  let o = p8(b, o, 114, 105, 102, 105, 101, 100, 34, 58) in
-  let o = p4(b, o, 32, 116, 114, 117) in
+  let o = k_p8(b, 0, 34, 101, 120, 101, 99, 95, 118, 101) in
+  let o = k_p8(b, o, 114, 105, 102, 105, 101, 100, 34, 58) in
+  let o = k_p4(b, o, 32, 116, 114, 117) in
   let _e = ksb(b, o, 101) in
   o + 1 + (_e & 0);
 
@@ -132,49 +121,49 @@ effect(mmap)
 /// verify_multiarch_router_gates: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
   // /usr/bin/node
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p4(b, o, 47, 110, 111, 100) in
-  pz(b, p2(b, o, 101, 0));
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p4(b, o, 47, 110, 111, 100) in
+  k_pz(b, k_p2(b, o, 101, 0));
 
 effect(mmap)
 /// verify_multiarch_router_gates: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
   // /usr/bin/qemu-aarch64
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
-  let o = p4(b, o, 114, 99, 104, 54) in
-  pz(b, p2(b, o, 52, 0));
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
+  let o = k_p4(b, o, 114, 99, 104, 54) in
+  k_pz(b, k_p2(b, o, 52, 0));
 
 effect(mmap)
 /// verify_multiarch_router_gates: put arg ver (b) -> int =.
 fn put_arg_ver(b:int) -> int =
   // --version
-  let o = p8(b, 0, 45, 45, 118, 101, 114, 115, 105, 111) in
-  pz(b, p2(b, o, 110, 0));
+  let o = k_p8(b, 0, 45, 45, 118, 101, 114, 115, 105, 111) in
+  k_pz(b, k_p2(b, o, 110, 0));
 
 effect(mmap)
 /// verify_multiarch_router_gates: put p drv (b) -> int =.
 fn put_p_drv(b:int) -> int =
   // selfhost-pure-gs/bin/gs_driver_p3.elf
-  let o = p8(b, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
-  let o = p8(b, o, 45, 112, 117, 114, 101, 45, 103, 115) in
-  let o = p8(b, o, 47, 98, 105, 110, 47, 103, 115, 95) in
-  let o = p8(b, o, 100, 114, 105, 118, 101, 114, 95, 112) in
-  let o = p4(b, o, 51, 46, 101, 108) in
-  pz(b, p2(b, o, 102, 0));
+  let o = k_p8(b, 0, 115, 101, 108, 102, 104, 111, 115, 116) in
+  let o = k_p8(b, o, 45, 112, 117, 114, 101, 45, 103, 115) in
+  let o = k_p8(b, o, 47, 98, 105, 110, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 100, 114, 105, 118, 101, 114, 95, 112) in
+  let o = k_p4(b, o, 51, 46, 101, 108) in
+  k_pz(b, k_p2(b, o, 102, 0));
 
 effect(mmap)
 /// verify_multiarch_router_gates: put arg vs (b) -> int =.
 fn put_arg_vs(b:int) -> int =
   // --verify-stack
-  let o = p8(b, 0, 45, 45, 118, 101, 114, 105, 102, 121) in
-  let o = p4(b, o, 45, 115, 116, 97) in
-  pz(b, p2(b, o, 99, 107));
+  let o = k_p8(b, 0, 45, 45, 118, 101, 114, 105, 102, 121) in
+  let o = k_p4(b, o, 45, 115, 116, 97) in
+  k_pz(b, k_p2(b, o, 99, 107));
 
 effect(mmap)
 /// verify_multiarch_router_gates: nm s (b, c0, c1, c2, ...) -> int =.
 fn nm_s(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
+  k_pz(b, k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(openat,close,mmap)
 /// verify_multiarch_router_gates: check bin readable (st, out, scr, prog, ...) -> int =.

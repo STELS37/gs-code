@@ -17,12 +17,6 @@ fn sd_put_u64(b:int, off:int, w:int, n:int) -> int =
 
 effect(mmap)
 /// Writes a 32-bit integer in little-endian order.
-fn wr_u32(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let z2 = z1 != 999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let z3 = z2 != 999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  z3 != 999999 ? 0 : 0;
 
 effect(mmap)
 /// Folds one byte into the running FNV-1a checksum recursively.
@@ -34,14 +28,14 @@ effect(mmap)
 fn wal_encode(b:int, hdr_off:int, seq:int, plen:int, prev_crc:int) -> int =
   let seed = (2166136261 ^ prev_crc ^ seq) & 4294967295 in
   let crc = iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) in
-  let z0 = wr_u32(b, hdr_off + 0, 1463897137) in
-  let z1 = z0 != 999999 ? wr_u32(b, hdr_off + 4, 1) : 0 in
-  let z2 = z1 != 999999 ? wr_u32(b, hdr_off + 8, seq) : 0 in
-  let z3 = z2 != 999999 ? wr_u32(b, hdr_off + 12, plen) : 0 in
-  let z4 = z3 != 999999 ? wr_u32(b, hdr_off + 16, crc) : 0 in
-  let z5 = z4 != 999999 ? wr_u32(b, hdr_off + 20, prev_crc) : 0 in
-  let z6 = z5 != 999999 ? wr_u32(b, hdr_off + 24, 1) : 0 in
-  let z7 = z6 != 999999 ? wr_u32(b, hdr_off + 28, 0) : 0 in
+  let z0 = bslice_put_u32_le(b, hdr_off + 0, 1463897137) in
+  let z1 = z0 != 999999 ? bslice_put_u32_le(b, hdr_off + 4, 1) : 0 in
+  let z2 = z1 != 999999 ? bslice_put_u32_le(b, hdr_off + 8, seq) : 0 in
+  let z3 = z2 != 999999 ? bslice_put_u32_le(b, hdr_off + 12, plen) : 0 in
+  let z4 = z3 != 999999 ? bslice_put_u32_le(b, hdr_off + 16, crc) : 0 in
+  let z5 = z4 != 999999 ? bslice_put_u32_le(b, hdr_off + 20, prev_crc) : 0 in
+  let z6 = z5 != 999999 ? bslice_put_u32_le(b, hdr_off + 24, 1) : 0 in
+  let z7 = z6 != 999999 ? bslice_put_u32_le(b, hdr_off + 28, 0) : 0 in
   z7 != 999999 ? crc : 0;
 
 effect(mmap)
@@ -202,7 +196,7 @@ fn wal_append_file(b:int, seq:int, prev_crc:int, plen:int) -> int =
 effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 /// Accepts, routes, and responds to one HTTP client connection.
 fn serve_one_conn(s:int, b:int, seq:int, prev_crc:int) -> int =
-  let zlen = wr_u32(b, 2080, 16) in
+  let zlen = bslice_put_u32_le(b, 2080, 16) in
   let cfd = zlen != 999999 ? sys_accept(s, b + 2048, b + 2080) : -1 in
   let n = cfd >= 0 ? sys_read(cfd, b + 4096, 1024) : -1 in
   let rt = n > 0 ? route_http(b, 4096, n) : 0 in

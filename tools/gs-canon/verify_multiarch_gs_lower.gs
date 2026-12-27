@@ -13,172 +13,166 @@ import "std/test.gs"
 // 6. capok1: ci/platform-capabilities.json readable & zero refs to gs-target-emit.py
 
 effect(mmap)
-/// verify_multiarch_gs_lower: p2 (b, o, c0, c1) -> int =.
-fn p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in let _1 = ksb(b, o + 1, c1) in o + 2 + ((_0 + _1) & 0);
+/// verify_multiarch_gs_lower: k_p2(b, o, c0, c1) -> int =.
 effect(mmap)
-/// verify_multiarch_gs_lower: p4 (b, o, c0, c1, ...) -> int =.
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  p2(b, p2(b, o, c0, c1), c2, c3);
+/// verify_multiarch_gs_lower: k_p4(b, o, c0, c1, ...) -> int =.
 effect(mmap)
-/// verify_multiarch_gs_lower: p8 (b, o, c0, c1, ...) -> int =.
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// verify_multiarch_gs_lower: k_p8(b, o, c0, c1, ...) -> int =.
 effect(mmap)
 /// verify_multiarch_gs_lower: nm6 (b, c0, c1, c2, ...) -> int =.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  let o = p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5) in
+  let o = k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5) in
   let _z = ksb(b, o, 0) in
   o + 1 + (_z & 0);
 
 effect(mmap)
 /// verify_multiarch_gs_lower: put wasm mem (b) -> int =.
 fn put_wasm_mem(b:int) -> int =
-  let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
-  let o = p8(b, o, 1, 11, 2, 96, 2, 127, 127, 1) in
-  let o = p8(b, o, 127, 96, 0, 1, 127, 3, 4, 3) in
-  let o = p8(b, o, 0, 1, 1, 5, 3, 1, 0, 1) in
-  let o = p8(b, o, 7, 37, 4, 6, 109, 101, 109, 111) in
-  let o = p8(b, o, 114, 121, 2, 0, 2, 114, 116, 0) in
-  let o = p8(b, o, 0, 8, 111, 111, 98, 95, 108, 111) in
-  let o = p8(b, o, 97, 100, 0, 1, 8, 111, 111, 98) in
-  let o = p8(b, o, 95, 116, 114, 97, 112, 0, 2, 10) in
-  let o = p8(b, o, 30, 3, 14, 0, 32, 0, 32, 1) in
-  let o = p8(b, o, 54, 2, 0, 32, 0, 40, 2, 0) in
-  let o = p8(b, o, 11, 9, 0, 65, 254, 255, 3, 40) in
-  let o = p4(b, o, 2, 0, 11, 3) in
-  let o = p2(b, o, 0, 0) in
+  let o = k_p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
+  let o = k_p8(b, o, 1, 11, 2, 96, 2, 127, 127, 1) in
+  let o = k_p8(b, o, 127, 96, 0, 1, 127, 3, 4, 3) in
+  let o = k_p8(b, o, 0, 1, 1, 5, 3, 1, 0, 1) in
+  let o = k_p8(b, o, 7, 37, 4, 6, 109, 101, 109, 111) in
+  let o = k_p8(b, o, 114, 121, 2, 0, 2, 114, 116, 0) in
+  let o = k_p8(b, o, 0, 8, 111, 111, 98, 95, 108, 111) in
+  let o = k_p8(b, o, 97, 100, 0, 1, 8, 111, 111, 98) in
+  let o = k_p8(b, o, 95, 116, 114, 97, 112, 0, 2, 10) in
+  let o = k_p8(b, o, 30, 3, 14, 0, 32, 0, 32, 1) in
+  let o = k_p8(b, o, 54, 2, 0, 32, 0, 40, 2, 0) in
+  let o = k_p8(b, o, 11, 9, 0, 65, 254, 255, 3, 40) in
+  let o = k_p4(b, o, 2, 0, 11, 3) in
+  let o = k_p2(b, o, 0, 0) in
   let _z = ksb(b, o, 11) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p4(b, o, 47, 110, 111, 100) in
-  let o = p2(b, o, 101, 0) in
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p4(b, o, 47, 110, 111, 100) in
+  let o = k_p2(b, o, 101, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
-  let o = p4(b, o, 114, 99, 104, 54) in
-  let o = p2(b, o, 52, 0) in
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
+  let o = k_p4(b, o, 114, 99, 104, 54) in
+  let o = k_p2(b, o, 52, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put arg e (b) -> int =.
 fn put_arg_e(b:int) -> int =
-  let o = p2(b, 0, 45, 101) in
+  let o = k_p2(b, 0, 45, 101) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put js (b) -> int =.
 fn put_js(b:int) -> int =
-  let o = p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
-  let o = p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
-  let o = p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
-  let o = p8(b, o, 111, 110, 115, 116, 32, 98, 61, 102) in
-  let o = p8(b, o, 115, 46, 114, 101, 97, 100, 70, 105) in
-  let o = p8(b, o, 108, 101, 83, 121, 110, 99, 40, 112) in
-  let o = p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
-  let o = p8(b, o, 114, 103, 118, 91, 49, 93, 41, 59) in
-  let o = p8(b, o, 105, 102, 40, 33, 87, 101, 98, 65) in
-  let o = p8(b, o, 115, 115, 101, 109, 98, 108, 121, 46) in
-  let o = p8(b, o, 118, 97, 108, 105, 100, 97, 116, 101) in
-  let o = p8(b, o, 40, 98, 41, 41, 112, 114, 111, 99) in
-  let o = p8(b, o, 101, 115, 115, 46, 101, 120, 105, 116) in
-  let o = p8(b, o, 40, 50, 41, 59, 87, 101, 98, 65) in
-  let o = p8(b, o, 115, 115, 101, 109, 98, 108, 121, 46) in
-  let o = p8(b, o, 105, 110, 115, 116, 97, 110, 116, 105) in
-  let o = p8(b, o, 97, 116, 101, 40, 98, 41, 46, 116) in
-  let o = p8(b, o, 104, 101, 110, 40, 40, 123, 105, 110) in
-  let o = p8(b, o, 115, 116, 97, 110, 99, 101, 125, 41) in
-  let o = p8(b, o, 61, 62, 123, 99, 111, 110, 115, 116) in
-  let o = p8(b, o, 32, 101, 61, 105, 110, 115, 116, 97) in
-  let o = p8(b, o, 110, 99, 101, 46, 101, 120, 112, 111) in
-  let o = p8(b, o, 114, 116, 115, 59, 105, 102, 40, 101) in
-  let o = p8(b, o, 46, 114, 116, 40, 48, 44, 48, 120) in
-  let o = p8(b, o, 51, 49, 52, 54, 53, 51, 52, 55) in
-  let o = p8(b, o, 41, 33, 61, 61, 48, 120, 51, 49) in
-  let o = p8(b, o, 52, 54, 53, 51, 52, 55, 41, 112) in
-  let o = p8(b, o, 114, 111, 99, 101, 115, 115, 46, 101) in
-  let o = p8(b, o, 120, 105, 116, 40, 51, 41, 59, 108) in
-  let o = p8(b, o, 101, 116, 32, 116, 49, 61, 102, 97) in
-  let o = p8(b, o, 108, 115, 101, 59, 116, 114, 121, 123) in
-  let o = p8(b, o, 101, 46, 111, 111, 98, 95, 108, 111) in
-  let o = p8(b, o, 97, 100, 40, 41, 59, 125, 99, 97) in
-  let o = p8(b, o, 116, 99, 104, 40, 95, 41, 123, 116) in
-  let o = p8(b, o, 49, 61, 116, 114, 117, 101, 59, 125) in
-  let o = p8(b, o, 108, 101, 116, 32, 116, 50, 61, 102) in
-  let o = p8(b, o, 97, 108, 115, 101, 59, 116, 114, 121) in
-  let o = p8(b, o, 123, 101, 46, 111, 111, 98, 95, 116) in
-  let o = p8(b, o, 114, 97, 112, 40, 41, 59, 125, 99) in
-  let o = p8(b, o, 97, 116, 99, 104, 40, 95, 41, 123) in
-  let o = p8(b, o, 116, 50, 61, 116, 114, 117, 101, 59) in
-  let o = p8(b, o, 125, 112, 114, 111, 99, 101, 115, 115) in
-  let o = p8(b, o, 46, 101, 120, 105, 116, 40, 40, 116) in
-  let o = p8(b, o, 49, 38, 38, 116, 50, 41, 63, 52) in
-  let o = p8(b, o, 50, 58, 52, 41, 59, 125, 41, 46) in
-  let o = p8(b, o, 99, 97, 116, 99, 104, 40, 40, 41) in
-  let o = p8(b, o, 61, 62, 112, 114, 111, 99, 101, 115) in
-  let o = p8(b, o, 115, 46, 101, 120, 105, 116, 40, 57) in
-  let o = p4(b, o, 41, 41, 59, 0) in
+  let o = k_p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
+  let o = k_p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
+  let o = k_p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
+  let o = k_p8(b, o, 111, 110, 115, 116, 32, 98, 61, 102) in
+  let o = k_p8(b, o, 115, 46, 114, 101, 97, 100, 70, 105) in
+  let o = k_p8(b, o, 108, 101, 83, 121, 110, 99, 40, 112) in
+  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
+  let o = k_p8(b, o, 114, 103, 118, 91, 49, 93, 41, 59) in
+  let o = k_p8(b, o, 105, 102, 40, 33, 87, 101, 98, 65) in
+  let o = k_p8(b, o, 115, 115, 101, 109, 98, 108, 121, 46) in
+  let o = k_p8(b, o, 118, 97, 108, 105, 100, 97, 116, 101) in
+  let o = k_p8(b, o, 40, 98, 41, 41, 112, 114, 111, 99) in
+  let o = k_p8(b, o, 101, 115, 115, 46, 101, 120, 105, 116) in
+  let o = k_p8(b, o, 40, 50, 41, 59, 87, 101, 98, 65) in
+  let o = k_p8(b, o, 115, 115, 101, 109, 98, 108, 121, 46) in
+  let o = k_p8(b, o, 105, 110, 115, 116, 97, 110, 116, 105) in
+  let o = k_p8(b, o, 97, 116, 101, 40, 98, 41, 46, 116) in
+  let o = k_p8(b, o, 104, 101, 110, 40, 40, 123, 105, 110) in
+  let o = k_p8(b, o, 115, 116, 97, 110, 99, 101, 125, 41) in
+  let o = k_p8(b, o, 61, 62, 123, 99, 111, 110, 115, 116) in
+  let o = k_p8(b, o, 32, 101, 61, 105, 110, 115, 116, 97) in
+  let o = k_p8(b, o, 110, 99, 101, 46, 101, 120, 112, 111) in
+  let o = k_p8(b, o, 114, 116, 115, 59, 105, 102, 40, 101) in
+  let o = k_p8(b, o, 46, 114, 116, 40, 48, 44, 48, 120) in
+  let o = k_p8(b, o, 51, 49, 52, 54, 53, 51, 52, 55) in
+  let o = k_p8(b, o, 41, 33, 61, 61, 48, 120, 51, 49) in
+  let o = k_p8(b, o, 52, 54, 53, 51, 52, 55, 41, 112) in
+  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 101) in
+  let o = k_p8(b, o, 120, 105, 116, 40, 51, 41, 59, 108) in
+  let o = k_p8(b, o, 101, 116, 32, 116, 49, 61, 102, 97) in
+  let o = k_p8(b, o, 108, 115, 101, 59, 116, 114, 121, 123) in
+  let o = k_p8(b, o, 101, 46, 111, 111, 98, 95, 108, 111) in
+  let o = k_p8(b, o, 97, 100, 40, 41, 59, 125, 99, 97) in
+  let o = k_p8(b, o, 116, 99, 104, 40, 95, 41, 123, 116) in
+  let o = k_p8(b, o, 49, 61, 116, 114, 117, 101, 59, 125) in
+  let o = k_p8(b, o, 108, 101, 116, 32, 116, 50, 61, 102) in
+  let o = k_p8(b, o, 97, 108, 115, 101, 59, 116, 114, 121) in
+  let o = k_p8(b, o, 123, 101, 46, 111, 111, 98, 95, 116) in
+  let o = k_p8(b, o, 114, 97, 112, 40, 41, 59, 125, 99) in
+  let o = k_p8(b, o, 97, 116, 99, 104, 40, 95, 41, 123) in
+  let o = k_p8(b, o, 116, 50, 61, 116, 114, 117, 101, 59) in
+  let o = k_p8(b, o, 125, 112, 114, 111, 99, 101, 115, 115) in
+  let o = k_p8(b, o, 46, 101, 120, 105, 116, 40, 40, 116) in
+  let o = k_p8(b, o, 49, 38, 38, 116, 50, 41, 63, 52) in
+  let o = k_p8(b, o, 50, 58, 52, 41, 59, 125, 41, 46) in
+  let o = k_p8(b, o, 99, 97, 116, 99, 104, 40, 40, 41) in
+  let o = k_p8(b, o, 61, 62, 112, 114, 111, 99, 101, 115) in
+  let o = k_p8(b, o, 115, 46, 101, 120, 105, 116, 40, 57) in
+  let o = k_p4(b, o, 41, 41, 59, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p dir (b) -> int =.
 fn put_p_dir(b:int) -> int =
-  let o = p4(b, 0, 47, 116, 109, 112) in
+  let o = k_p4(b, 0, 47, 116, 109, 112) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p wt (b) -> int =.
 fn put_p_wt(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
-  let o = p4(b, o, 46, 116, 109, 112) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
+  let o = k_p4(b, o, 46, 116, 109, 112) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p w (b) -> int =.
 fn put_p_w(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 109, 103, 108, 46, 119, 97, 115, 109) in
   let _z = ksb(b, o, 0) in
   let o = o + 1 + (_z & 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p at (b) -> int =.
 fn put_p_at(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
-  let o = p8(b, o, 101, 108, 102, 46, 116, 109, 112, 0) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
+  let o = k_p8(b, o, 101, 108, 102, 46, 116, 109, 112, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p a (b) -> int =.
 fn put_p_a(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
-  let o = p4(b, o, 101, 108, 102, 0) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 109, 103, 108, 95, 97, 54, 52, 46) in
+  let o = k_p4(b, o, 101, 108, 102, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put p cap (b) -> int =.
 fn put_p_cap(b:int) -> int =
-  let o = p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
-  let o = p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
-  let o = p8(b, o, 98, 105, 108, 105, 116, 105, 101, 115) in
-  let o = p4(b, o, 46, 106, 115, 111) in
-  let o = p2(b, o, 110, 0) in
+  let o = k_p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
+  let o = k_p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
+  let o = k_p8(b, o, 98, 105, 108, 105, 116, 105, 101, 115) in
+  let o = k_p4(b, o, 46, 106, 115, 111) in
+  let o = k_p2(b, o, 110, 0) in
   o;
 effect(mmap)
 /// verify_multiarch_gs_lower: put needle (b) -> int =.
 fn put_needle(b:int) -> int =
-  let o = p8(b, 0, 103, 115, 45, 116, 97, 114, 103, 101) in
-  let o = p8(b, o, 116, 45, 101, 109, 105, 116, 46, 112) in
-  let o = p2(b, o, 121, 0) in
+  let o = k_p8(b, 0, 103, 115, 45, 116, 97, 114, 103, 101) in
+  let o = k_p8(b, o, 116, 45, 101, 109, 105, 116, 46, 112) in
+  let o = k_p2(b, o, 121, 0) in
   o;
 
 // Pure-GS algorithmic reference parity

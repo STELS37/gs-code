@@ -10,41 +10,30 @@ import "std/test.gs"
 // Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
 
 effect(mmap)
-/// [verify_game_exam_and_session1200] p2 (b, o, c0, c1) -> int.
-fn p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in
-  let _1 = ksb(b, o + 1, c1) in
-  o + 2 + ((_0 + _1) & 0);
+/// [verify_game_exam_and_session1200] k_p2(b, o, c0, c1) -> int.
 
 effect(mmap)
-/// [verify_game_exam_and_session1200] p4 (b, o, c0, c1, ...) -> int.
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  p2(b, p2(b, o, c0, c1), c2, c3);
+/// [verify_game_exam_and_session1200] k_p4(b, o, c0, c1, ...) -> int.
 
 effect(mmap)
-/// [verify_game_exam_and_session1200] p8 (b, o, c0, c1, ...) -> int.
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// [verify_game_exam_and_session1200] k_p8(b, o, c0, c1, ...) -> int.
 
 effect(mmap)
-/// [verify_game_exam_and_session1200] pz (b, o) -> int.
-fn pz(b:int, o:int) -> int =
-  let _0 = ksb(b, o, 0) in
-  o + 1 + (_0 & 0);
+/// [verify_game_exam_and_session1200] k_pz(b, o) -> int.
 
 effect(mmap)
 /// [verify_game_exam_and_session1200] put sess path (b) -> int.
 fn put_sess_path(b:int) -> int =
   // /tmp/gs_game_session.elf (24B + \0)
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 103, 97, 109, 101, 95, 115, 101, 115) in
-  let o = p8(b, o, 115, 105, 111, 110, 46, 101, 108, 102) in
-  pz(b, o);
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 103, 97, 109, 101, 95, 115, 101, 115) in
+  let o = k_p8(b, o, 115, 105, 111, 110, 46, 101, 108, 102) in
+  k_pz(b, o);
 
 effect(mmap)
 /// [verify_game_exam_and_session1200] nm6 (b, c0, c1, c2, ...) -> int.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
+  k_pz(b, k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(mmap)
 /// [verify_game_exam_and_session1200] wr i32 (b, idx, v) -> int.

@@ -9,189 +9,182 @@ import "std/test.gs"
 // and verifies std/target_layout.gs has zero div/mod ops outside comments.
 
 effect(mmap)
-/// verify_target_emit_selftest: p2 (b, o, c0, c1) -> int =.
-fn p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in let _1 = ksb(b, o + 1, c1) in o + 2 + ((_0 + _1) & 0);
+/// verify_target_emit_selftest: k_p2(b, o, c0, c1) -> int =.
 effect(mmap)
-/// verify_target_emit_selftest: p4 (b, o, c0, c1, ...) -> int =.
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  p2(b, p2(b, o, c0, c1), c2, c3);
+/// verify_target_emit_selftest: k_p4(b, o, c0, c1, ...) -> int =.
 effect(mmap)
-/// verify_target_emit_selftest: p8 (b, o, c0, c1, ...) -> int =.
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// verify_target_emit_selftest: k_p8(b, o, c0, c1, ...) -> int =.
 effect(mmap)
-/// verify_target_emit_selftest: pz (b, o) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);.
-fn pz(b:int, o:int) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);
+/// verify_target_emit_selftest: k_pz(b, o) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);.
 effect(mmap)
 /// verify_target_emit_selftest: nm6 (b, c0, c1, c2, ...) -> int =.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
-  pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
+  k_pz(b, k_p4(b, k_p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(mmap)
 /// verify_target_emit_selftest: put wasm add (b) -> int =.
 fn put_wasm_add(b:int) -> int =
-  let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
-  let o = p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
-  let o = p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
-  let o = p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
-  let o = p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
-  let o = p4(b, o, 32, 0, 32, 1) in
-  let o = p2(b, o, 124, 11) in
+  let o = k_p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
+  let o = k_p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
+  let o = k_p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
+  let o = k_p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
+  let o = k_p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
+  let o = k_p4(b, o, 32, 0, 32, 1) in
+  let o = k_p2(b, o, 124, 11) in
   o;
 effect(mmap)
 /// verify_target_emit_selftest: put wasm sub (b) -> int =.
 fn put_wasm_sub(b:int) -> int =
-  let o = p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
-  let o = p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
-  let o = p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
-  let o = p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
-  let o = p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
-  let o = p4(b, o, 32, 0, 32, 1) in
-  let o = p2(b, o, 125, 11) in
+  let o = k_p8(b, 0, 0, 97, 115, 109, 1, 0, 0, 0) in
+  let o = k_p8(b, o, 1, 7, 1, 96, 2, 126, 126, 1) in
+  let o = k_p8(b, o, 126, 3, 2, 1, 0, 7, 12, 1) in
+  let o = k_p8(b, o, 8, 101, 118, 97, 108, 95, 105, 54) in
+  let o = k_p8(b, o, 52, 0, 0, 10, 9, 1, 7, 0) in
+  let o = k_p4(b, o, 32, 0, 32, 1) in
+  let o = k_p2(b, o, 125, 11) in
   o;
 effect(mmap)
 /// verify_target_emit_selftest: put p node (b) -> int =.
 fn put_p_node(b:int) -> int =
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p4(b, o, 47, 110, 111, 100) in
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p4(b, o, 47, 110, 111, 100) in
   let _z = ksb(b, o, 101) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put p qemu (b) -> int =.
 fn put_p_qemu(b:int) -> int =
-  let o = p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
-  let o = p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
-  let o = p4(b, o, 114, 99, 104, 54) in
+  let o = k_p8(b, 0, 47, 117, 115, 114, 47, 98, 105, 110) in
+  let o = k_p8(b, o, 47, 113, 101, 109, 117, 45, 97, 97) in
+  let o = k_p4(b, o, 114, 99, 104, 54) in
   let _z = ksb(b, o, 52) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put arg e (b) -> int =.
 fn vtes_put_arg_e(b:int) -> int =
-  let o = p2(b, 0, 45, 101) in
-  pz(b, o);
+  let o = k_p2(b, 0, 45, 101) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put js (b) -> int =.
 fn vtes_put_js(b:int) -> int =
-  let o = p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
-  let o = p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
-  let o = p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
-  let o = p8(b, o, 111, 110, 115, 116, 32, 98, 61, 102) in
-  let o = p8(b, o, 115, 46, 114, 101, 97, 100, 70, 105) in
-  let o = p8(b, o, 108, 101, 83, 121, 110, 99, 40, 112) in
-  let o = p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
-  let o = p8(b, o, 114, 103, 118, 91, 49, 93, 41, 59) in
-  let o = p8(b, o, 99, 111, 110, 115, 116, 32, 97, 61) in
-  let o = p8(b, o, 66, 105, 103, 73, 110, 116, 40, 112) in
-  let o = p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
-  let o = p8(b, o, 114, 103, 118, 91, 50, 93, 41, 44) in
-  let o = p8(b, o, 99, 61, 66, 105, 103, 73, 110, 116) in
-  let o = p8(b, o, 40, 112, 114, 111, 99, 101, 115, 115) in
-  let o = p8(b, o, 46, 97, 114, 103, 118, 91, 51, 93) in
-  let o = p8(b, o, 41, 59, 87, 101, 98, 65, 115, 115) in
-  let o = p8(b, o, 101, 109, 98, 108, 121, 46, 105, 110) in
-  let o = p8(b, o, 115, 116, 97, 110, 116, 105, 97, 116) in
-  let o = p8(b, o, 101, 40, 98, 41, 46, 116, 104, 101) in
-  let o = p8(b, o, 110, 40, 40, 123, 105, 110, 115, 116) in
-  let o = p8(b, o, 97, 110, 99, 101, 125, 41, 61, 62) in
-  let o = p8(b, o, 123, 112, 114, 111, 99, 101, 115, 115) in
-  let o = p8(b, o, 46, 101, 120, 105, 116, 40, 78, 117) in
-  let o = p8(b, o, 109, 98, 101, 114, 40, 105, 110, 115) in
-  let o = p8(b, o, 116, 97, 110, 99, 101, 46, 101, 120) in
-  let o = p8(b, o, 112, 111, 114, 116, 115, 46, 101, 118) in
-  let o = p8(b, o, 97, 108, 95, 105, 54, 52, 40, 97) in
-  let o = p8(b, o, 44, 99, 41, 41, 41, 59, 125, 41) in
-  let o = p8(b, o, 46, 99, 97, 116, 99, 104, 40, 40) in
-  let o = p8(b, o, 41, 61, 62, 112, 114, 111, 99, 101) in
-  let o = p8(b, o, 115, 115, 46, 101, 120, 105, 116, 40) in
-  let o = p4(b, o, 57, 57, 41, 41) in
+  let o = k_p8(b, 0, 99, 111, 110, 115, 116, 32, 102, 115) in
+  let o = k_p8(b, o, 61, 114, 101, 113, 117, 105, 114, 101) in
+  let o = k_p8(b, o, 40, 39, 102, 115, 39, 41, 59, 99) in
+  let o = k_p8(b, o, 111, 110, 115, 116, 32, 98, 61, 102) in
+  let o = k_p8(b, o, 115, 46, 114, 101, 97, 100, 70, 105) in
+  let o = k_p8(b, o, 108, 101, 83, 121, 110, 99, 40, 112) in
+  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
+  let o = k_p8(b, o, 114, 103, 118, 91, 49, 93, 41, 59) in
+  let o = k_p8(b, o, 99, 111, 110, 115, 116, 32, 97, 61) in
+  let o = k_p8(b, o, 66, 105, 103, 73, 110, 116, 40, 112) in
+  let o = k_p8(b, o, 114, 111, 99, 101, 115, 115, 46, 97) in
+  let o = k_p8(b, o, 114, 103, 118, 91, 50, 93, 41, 44) in
+  let o = k_p8(b, o, 99, 61, 66, 105, 103, 73, 110, 116) in
+  let o = k_p8(b, o, 40, 112, 114, 111, 99, 101, 115, 115) in
+  let o = k_p8(b, o, 46, 97, 114, 103, 118, 91, 51, 93) in
+  let o = k_p8(b, o, 41, 59, 87, 101, 98, 65, 115, 115) in
+  let o = k_p8(b, o, 101, 109, 98, 108, 121, 46, 105, 110) in
+  let o = k_p8(b, o, 115, 116, 97, 110, 116, 105, 97, 116) in
+  let o = k_p8(b, o, 101, 40, 98, 41, 46, 116, 104, 101) in
+  let o = k_p8(b, o, 110, 40, 40, 123, 105, 110, 115, 116) in
+  let o = k_p8(b, o, 97, 110, 99, 101, 125, 41, 61, 62) in
+  let o = k_p8(b, o, 123, 112, 114, 111, 99, 101, 115, 115) in
+  let o = k_p8(b, o, 46, 101, 120, 105, 116, 40, 78, 117) in
+  let o = k_p8(b, o, 109, 98, 101, 114, 40, 105, 110, 115) in
+  let o = k_p8(b, o, 116, 97, 110, 99, 101, 46, 101, 120) in
+  let o = k_p8(b, o, 112, 111, 114, 116, 115, 46, 101, 118) in
+  let o = k_p8(b, o, 97, 108, 95, 105, 54, 52, 40, 97) in
+  let o = k_p8(b, o, 44, 99, 41, 41, 41, 59, 125, 41) in
+  let o = k_p8(b, o, 46, 99, 97, 116, 99, 104, 40, 40) in
+  let o = k_p8(b, o, 41, 61, 62, 112, 114, 111, 99, 101) in
+  let o = k_p8(b, o, 115, 115, 46, 101, 120, 105, 116, 40) in
+  let o = k_p4(b, o, 57, 57, 41, 41) in
   let _z = ksb(b, o, 59) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put p dir (b) -> int =.
 fn vtes_put_p_dir(b:int) -> int =
-  let o = p4(b, 0, 47, 116, 109, 112) in
-  pz(b, o);
+  let o = k_p4(b, 0, 47, 116, 109, 112) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put p wt (b) -> int =.
 fn vtes_put_p_wt(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
-  let o = p8(b, o, 99, 101, 46, 119, 97, 115, 109, 46) in
-  let o = p2(b, o, 116, 109) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
+  let o = k_p8(b, o, 99, 101, 46, 119, 97, 115, 109, 46) in
+  let o = k_p2(b, o, 116, 109) in
   let _z = ksb(b, o, 112) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put p w (b) -> int =.
 fn vtes_put_p_w(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
-  let o = p4(b, o, 99, 101, 46, 119) in
-  let o = p2(b, o, 97, 115) in
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 101, 120, 101, 99, 95, 115, 108, 105) in
+  let o = k_p4(b, o, 99, 101, 46, 119) in
+  let o = k_p2(b, o, 97, 115) in
   let _z = ksb(b, o, 109) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put p at (b) -> int =.
 fn vtes_put_p_at(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
-  let o = p8(b, o, 46, 101, 108, 102, 46, 116, 109, 112) in
-  pz(b, o);
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
+  let o = k_p8(b, o, 46, 101, 108, 102, 46, 116, 109, 112) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: vtes put p a (b) -> int =.
 fn vtes_put_p_a(b:int) -> int =
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
-  let o = p4(b, o, 46, 101, 108, 102) in
-  pz(b, o);
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 101, 120, 101, 99, 95, 97, 54, 52) in
+  let o = k_p4(b, o, 46, 101, 108, 102) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put p lay (b) -> int =.
 fn put_p_lay(b:int) -> int =
-  let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = p8(b, o, 101, 116, 95, 108, 97, 121, 111, 117) in
-  let o = p4(b, o, 116, 46, 103, 115) in
-  pz(b, o);
+  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
+  let o = k_p8(b, o, 101, 116, 95, 108, 97, 121, 111, 117) in
+  let o = k_p4(b, o, 116, 46, 103, 115) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put p abi (b) -> int =.
 fn put_p_abi(b:int) -> int =
-  let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = p8(b, o, 101, 116, 95, 97, 98, 105, 46, 103) in
+  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
+  let o = k_p8(b, o, 101, 116, 95, 97, 98, 105, 46, 103) in
   let _z = ksb(b, o, 115) in
   let o = o + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put p hdr (b) -> int =.
 fn put_p_hdr(b:int) -> int =
-  let o = p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
-  let o = p8(b, o, 101, 116, 95, 104, 101, 97, 100, 101) in
-  let o = p4(b, o, 114, 46, 103, 115) in
-  pz(b, o);
+  let o = k_p8(b, 0, 115, 116, 100, 47, 116, 97, 114, 103) in
+  let o = k_p8(b, o, 101, 116, 95, 104, 101, 97, 100, 101) in
+  let o = k_p4(b, o, 114, 46, 103, 115) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put n19 (b) -> int =.
 fn put_n19(b:int) -> int =
-  let o = p2(b, 0, 49, 57) in
-  pz(b, o);
+  let o = k_p2(b, 0, 49, 57) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put n23 (b) -> int =.
 fn put_n23(b:int) -> int =
-  let o = p2(b, 0, 50, 51) in
-  pz(b, o);
+  let o = k_p2(b, 0, 50, 51) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put n50 (b) -> int =.
 fn put_n50(b:int) -> int =
-  let o = p2(b, 0, 53, 48) in
-  pz(b, o);
+  let o = k_p2(b, 0, 53, 48) in
+  k_pz(b, o);
 effect(mmap)
 /// verify_target_emit_selftest: put n8 (b) -> int =.
 fn put_n8(b:int) -> int =
   let _z = ksb(b, 0, 56) in
   let o = 0 + 1 + (_z & 0) in
-  pz(b, o);
+  k_pz(b, o);
 
 effect(mmap)
 /// verify_target_emit_selftest: z s (acc, i, b) -> int =.

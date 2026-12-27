@@ -421,8 +421,8 @@ effect(mmap)
 /// [arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
 fn k_p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
-  let _1 = ksb(b + (_0 & 0), o + 1, c1) in
-  o + 2 + (_1 & 0);
+  let _1 = ksb(b, o + 1, c1) in
+  o + 2 + ((_0 + _1) & 0);
 
 /// Arena bump-allocator memory: k p4. params: (b:int, o:int, c0:int, c1:int, c2:int, c3:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)

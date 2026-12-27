@@ -8,52 +8,41 @@ import "std/test.gs"
 // and executes target ELF (argv[1]) with <6q stdin -> <q stdout under env={}.
 
 effect(mmap)
-/// verify_phase5_arena_scorer: p2 (b, o, c0, c1) -> int =.
-fn p2(b:int, o:int, c0:int, c1:int) -> int =
-  let _0 = ksb(b, o, c0) in
-  let _1 = ksb(b, o + 1, c1) in
-  o + 2 + ((_0 + _1) & 0);
+/// verify_phase5_arena_scorer: k_p2(b, o, c0, c1) -> int =.
 
 effect(mmap)
-/// verify_phase5_arena_scorer: p4 (b, o, c0, c1, ...) -> int =.
-fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  p2(b, p2(b, o, c0, c1), c2, c3);
+/// verify_phase5_arena_scorer: k_p4(b, o, c0, c1, ...) -> int =.
 
 effect(mmap)
-/// verify_phase5_arena_scorer: p8 (b, o, c0, c1, ...) -> int =.
-fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
+/// verify_phase5_arena_scorer: k_p8(b, o, c0, c1, ...) -> int =.
 
 effect(mmap)
-/// verify_phase5_arena_scorer: pz (b, o) -> int =.
-fn pz(b:int, o:int) -> int =
-  let _0 = ksb(b, o, 0) in
-  o + 1 + (_0 & 0);
+/// verify_phase5_arena_scorer: k_pz(b, o) -> int =.
 
 effect(mmap)
 /// verify_phase5_arena_scorer: put default tsv (b) -> int =.
 fn put_default_tsv(b:int) -> int =
   // tests/vectors/phase5_arena_scorer.tsv
-  let o = p8(b, 0, 116, 101, 115, 116, 115, 47, 118, 101) in
-  let o = p8(b, o, 99, 116, 111, 114, 115, 47, 112, 104) in
-  let o = p8(b, o, 97, 115, 101, 53, 95, 97, 114, 101) in
-  let o = p8(b, o, 110, 97, 95, 115, 99, 111, 114, 101) in
-  let o = p4(b, o, 114, 46, 116, 115) in
-  pz(b, p2(b, o, 118, 0));
+  let o = k_p8(b, 0, 116, 101, 115, 116, 115, 47, 118, 101) in
+  let o = k_p8(b, o, 99, 116, 111, 114, 115, 47, 112, 104) in
+  let o = k_p8(b, o, 97, 115, 101, 53, 95, 97, 114, 101) in
+  let o = k_p8(b, o, 110, 97, 95, 115, 99, 111, 114, 101) in
+  let o = k_p4(b, o, 114, 46, 116, 115) in
+  k_pz(b, k_p2(b, o, 118, 0));
 
 effect(mmap)
 /// verify_phase5_arena_scorer: put default elf (b) -> int =.
 fn put_default_elf(b:int) -> int =
   // /tmp/gs_phase5_arena_scorer.elf
-  let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
-  let o = p8(b, o, 112, 104, 97, 115, 101, 53, 95, 97) in
-  let o = p8(b, o, 114, 101, 110, 97, 95, 115, 99, 111) in
-  let o = p8(b, o, 114, 101, 114, 46, 101, 108, 102, 0) in
-  pz(b, o);
+  let o = k_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o = k_p8(b, o, 112, 104, 97, 115, 101, 53, 95, 97) in
+  let o = k_p8(b, o, 114, 101, 110, 97, 95, 115, 99, 111) in
+  let o = k_p8(b, o, 114, 101, 114, 46, 101, 108, 102, 0) in
+  k_pz(b, o);
 
 effect(mmap)
-/// verify_phase5_arena_scorer: nm vec (b) -> int = pz(b, p4(b, 0, 118, 101, 99, 0));.
-fn nm_vec(b:int) -> int = pz(b, p4(b, 0, 118, 101, 99, 0));
+/// verify_phase5_arena_scorer: nm vec (b) -> int = k_pz(b, k_p4(b, 0, 118, 101, 99, 0));.
+fn nm_vec(b:int) -> int = k_pz(b, k_p4(b, 0, 118, 101, 99, 0));
 
 // Spawn ELF with 48-byte stdin and capture 8-byte stdout + exit code under env={}.
 effect(proc, write, read, close, mmap, exit_group, time)
