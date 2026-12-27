@@ -348,8 +348,9 @@ effect(openat, read, close, mmap) fn hash_single_file(b:int, path:int) -> int =
 effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, ls:int, le:int) -> int =
   (le <= ls) ? 0 :
   let _ne = st_inc(b, 5952) in
-  let _hd = line_has_desc(b, ls, le) == 1 ? st_inc(b, 5972) : 0 in
-  let _hc = line_has_ctx(b, ls, le) == 1 ? st_inc(b, 6024) : 0 in
+  let _hd = line_desc_min(b, ls, le, 35) == 1 ? st_inc(b, 5972) : 0 in
+  let _hc = line_ctx_min(b, ls, le, 35) == 1 ? st_inc(b, 6024) : 0 in
+  let _dc = record_ctx_hash_dup(b, ls, le) == 1 ? st_inc(b, 6028) : 0 in
   let okp = extract_path(b, ls, le) in
   let plen = st_get(b, 5976) in
   (okp == 0 || path_safe(b, plen) == 0) ? (
@@ -404,17 +405,93 @@ effect(mmap) fn field_val_nonempty(b:int, p:int, le:int) -> int =
   let q2 = (q1 < le && (buf_byte(b, q1) == 32 || buf_byte(b, q1) == 9)) ? (q1 + 1) : q1 in
   (q2 + 1 < le && buf_byte(b, q2) == 34 && buf_byte(b, q2 + 1) != 34) ? 1 : 0;
 
-/// gs_passport_integrity: line has description [effect(mmap)] (b, ls, le) -> int =.
-effect(mmap) fn line_has_desc(b:int, ls:int, le:int) -> int =
+/// gs_passport_integrity: find closing quote step [effect(mmap)] (pos, i, b) -> int =.
+effect(mmap) fn find_qend_step(pos:int, i:int, b:int) -> int =
+  pos >= 0 ? pos :
+  let cur = st_get(b, 6112) + i in
+  let le = st_get(b, 6116) in
+  cur >= le ? (0 - 2) :
+  let c = buf_byte(b, cur) in
+  let esc = st_get(b, 6120) in
+  esc == 1 ? ((st_set(b, 6120, 0) & 0) + pos) :
+  c == 92 ? ((st_set(b, 6120, 1) & 0) + pos) :
+  c == 34 ? cur : pos;
+
+/// gs_passport_integrity: measure JSON string value length after colon [effect(mmap)] (b, p, le) -> int =.
+effect(mmap) fn field_val_len(b:int, p:int, le:int) -> int =
+  let q0 = (p < le && (buf_byte(b, p) == 32 || buf_byte(b, p) == 9)) ? (p + 1) : p in
+  let q1 = (q0 < le && (buf_byte(b, q0) == 32 || buf_byte(b, q0) == 9)) ? (q0 + 1) : q0 in
+  let q2 = (q1 < le && (buf_byte(b, q1) == 32 || buf_byte(b, q1) == 9)) ? (q1 + 1) : q1 in
+  (q2 + 1 >= le || buf_byte(b, q2) != 34) ? (0 - 1) :
+  let vs = q2 + 1 in
+  let _s0 = st_set(b, 6112, vs) in
+  let _s1 = st_set(b, 6116, le) in
+  let _s2 = st_set(b, 6120, 0) in
+  let ve = iterate(find_qend_step, 4096, 0 - 1, b) in
+  ve >= vs ? (ve - vs) + ((_s0 + _s1 + _s2) & 0) : (0 - 1) + ((_s0 + _s1 + _s2) & 0);
+
+/// gs_passport_integrity: line has description of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
+effect(mmap) fn line_desc_min(b:int, ls:int, le:int, min_len:int) -> int =
   let _w = buf_pack8(b, 72000, 8100131176265901090, 8) + buf_pack8(b, 72008, 63919556094324, 6) in
   let idx = find_lit(b, ls, le, b + 72000, 14) in
-  (idx >= 0 ? field_val_nonempty(b, idx + 14, le) : 0) + (_w & 0);
+  let vlen = idx >= 0 ? field_val_len(b, idx + 14, le) : (0 - 1) in
+  (vlen >= min_len ? 1 : 0) + (_w & 0);
+
+/// gs_passport_integrity: line has context of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
+effect(mmap) fn line_ctx_min(b:int, ls:int, le:int, min_len:int) -> int =
+  let _w = buf_pack8(b, 72032, 8392569456348324642, 8) + buf_pack8(b, 72040, 14882, 2) in
+  let idx = find_lit(b, ls, le, b + 72032, 10) in
+  let vlen = idx >= 0 ? field_val_len(b, idx + 10, le) : (0 - 1) in
+  (vlen >= min_len ? 1 : 0) + (_w & 0);
+
+/// gs_passport_integrity: line has description [effect(mmap)] (b, ls, le) -> int =.
+effect(mmap) fn line_has_desc(b:int, ls:int, le:int) -> int =
+  line_desc_min(b, ls, le, 1);
 
 /// gs_passport_integrity: line has context [effect(mmap)] (b, ls, le) -> int =.
 effect(mmap) fn line_has_ctx(b:int, ls:int, le:int) -> int =
+  line_ctx_min(b, ls, le, 1);
+
+/// gs_passport_integrity: context hash h1 step [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn ctx_h1_step(h:int, i:int, b:int) -> int =
+  i >= st_get(b, 6140) ? h :
+  let c = buf_byte(b, st_get(b, 6112) + i) in
+  ((h * 131 + c + 1) & 4611686018427387903);
+
+/// gs_passport_integrity: context hash h2 step [effect(mmap)] (h, i, b) -> int =.
+effect(mmap) fn ctx_h2_step(h:int, i:int, b:int) -> int =
+  i >= st_get(b, 6140) ? h :
+  let c = buf_byte(b, st_get(b, 6112) + i) in
+  ((h * 257 + c + 17) & 4611686018427387903);
+
+/// gs_passport_integrity: context seen linear scan step [effect(mmap)] (found, i, b) -> int =.
+effect(mmap) fn ctx_seen_step(found:int, i:int, b:int) -> int =
+  found == 1 ? 1 :
+  i >= st_get(b, 6136) ? 0 :
+  let off = 409600 + i * 16 in
+  (rd_u64_le(b, off) == rd_u64_le(b, 409584) && rd_u64_le(b, off + 8) == rd_u64_le(b, 409592)) ? 1 : 0;
+
+/// gs_passport_integrity: record context hash and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
+effect(mmap) fn record_ctx_hash_dup(b:int, ls:int, le:int) -> int =
   let _w = buf_pack8(b, 72032, 8392569456348324642, 8) + buf_pack8(b, 72040, 14882, 2) in
   let idx = find_lit(b, ls, le, b + 72032, 10) in
-  (idx >= 0 ? field_val_nonempty(b, idx + 10, le) : 0) + (_w & 0);
+  idx < 0 ? 0 + (_w & 0) :
+  let vlen = field_val_len(b, idx + 10, le) in
+  vlen <= 0 ? 0 + (_w & 0) :
+  let _sl = st_set(b, 6140, vlen) in
+  let h1 = iterate(ctx_h1_step, 4096, 1469598103, b) in
+  let h2 = iterate(ctx_h2_step, 4096, 2166136261, b) in
+  let _sh1 = wr_u64_le(b, 409584, h1) in
+  let _sh2 = wr_u64_le(b, 409592, h2) in
+  let cnt = st_get(b, 6136) in
+  let seen = iterate(ctx_seen_step, 2048, 0, b) in
+  seen == 1 ? 1 + ((_w + _sl + _sh1 + _sh2) & 0) :
+  cnt >= 2048 ? 0 + ((_w + _sl + _sh1 + _sh2) & 0) :
+  let off = 409600 + cnt * 16 in
+  let _w1 = wr_u64_le(b, off, h1) in
+  let _w2 = wr_u64_le(b, off + 8, h2) in
+  let _wc = st_set(b, 6136, cnt + 1) in
+  0 + ((_w + _sl + _sh1 + _sh2 + _w1 + _w2 + _wc) & 0);
 
 /// gs_passport_integrity: scan line step [effect(openat, read, close, getdents64, write, mmap)] (acc, iter, b) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, iter:int, b:int) -> int =
@@ -429,9 +506,9 @@ effect(openat, read, close, getdents64, write, mmap) fn scan_line_step(acc:int, 
   let _np = st_set(b, 6092, next_pos) in
   acc + ((_v + _np) & 0);
 
-/// gs_passport_integrity: passport passes (n, m, d, desc_n, ctx_n) -> int =.
-fn passport_passes(n:int, m:int, d:int, desc_n:int, ctx_n:int) -> int =
-  (n > 0 && m == 0 && d == 0 && desc_n == n && ctx_n == n) ? 1 : 0;
+/// gs_passport_integrity: passport passes (n, m, d, desc_n, ctx_n, dup_ctx) -> int =.
+fn passport_passes(n:int, m:int, d:int, desc_n:int, ctx_n:int, dup_ctx:int) -> int =
+  (n > 0 && m == 0 && d == 0 && desc_n == n && ctx_n == n && dup_ctx == 0) ? 1 : 0;
 
 /// gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
 effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:int, path:int) -> int =
@@ -456,6 +533,8 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let _z4 = st_set(b, 5968, 0) in
   let _z5 = st_set(b, 5972, 0) in
   let _z6 = st_set(b, 6024, 0) in
+  let _z7 = st_set(b, 6028, 0) in
+  let _z8 = st_set(b, 6136, 0) in
   let _sp = st_set(b, 6092, 0) in
   let _st = st_set(b, 6096, got) in
   let _sd = st_set(b, 6100, 0) in
@@ -467,7 +546,8 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let d = st_get(b, 5968) in
   let desc_n = st_get(b, 5972) in
   let ctx_n = st_get(b, 6024) in
-  let pass = passport_passes(n, m, d, desc_n, ctx_n) in
+  let dup_ctx = st_get(b, 6028) in
+  let pass = passport_passes(n, m, d, desc_n, ctx_n, dup_ctx) in
   let _h = pass == 1
     ? sys_write(1, "PASSPORT_INTEGRITY=PASS entries=", 32)
     : sys_write(1, "PASSPORT_INTEGRITY=FAIL entries=", 32) in
@@ -484,8 +564,10 @@ effect(openat, read, close, getdents64, write, mmap) fn run_verify_passport(b:in
   let _w6 = write_u64(b, st_get(b, 5972)) in
   let _s6 = sys_write(1, " contextual=", 12) in
   let _w7 = write_u64(b, st_get(b, 6024)) in
+  let _s7 = sys_write(1, " dup_ctx=", 9) in
+  let _w8 = write_u64(b, dup_ctx) in
   let _nl = sys_write(1, "\n", 1) in
-  pass == 1 ? (0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _nl + _sc + _z5 + _z6) & 0)) : 1;
+  pass == 1 ? (0 + ((_h + _w1 + _s1 + _w2 + _s2 + _w3 + _s3 + _w4 + _s4 + _w5 + _s5 + _w6 + _s6 + _w7 + _s7 + _w8 + _nl + _sc + _z5 + _z6 + _z7 + _z8) & 0)) : 1;
 
 /// gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
 effect(mmap) fn copy_lit_step(acc:int, i:int, b:int) -> int =
@@ -526,12 +608,23 @@ effect(write, mmap) fn run_selftest(b:int) -> int =
   let t6 = (buf_byte(b, 240) == 101 && buf_byte(b, 241) == 51 && buf_byte(b, 242) == 98 && buf_byte(b, 243) == 48) ? 1 : 0 in
   let _td = buf_pack8(b, 73800, 7598244868600898171, 8) + buf_pack8(b, 73808, 2466321603649696880, 8) + buf_pack8(b, 73816, 8389765627403575928, 8) + buf_pack8(b, 73824, 2484054302553045093, 8) + buf_pack8(b, 73832, 125, 1) in
   let t7 = (line_has_desc(b, 73800, 73833) == 1 && line_has_ctx(b, 73800, 73833) == 1 && line_has_desc(b, 73728, 73776) == 0 && line_has_ctx(b, 73728, 73776) == 0) ? 1 : 0 in
-  let t8 = (passport_passes(104, 0, 0, 104, 104) == 1 && passport_passes(104, 0, 0, 103, 104) == 0 && passport_passes(104, 0, 0, 104, 103) == 0 && passport_passes(104, 0, 1, 104, 104) == 0 && passport_passes(104, 1, 0, 104, 104) == 0 && passport_passes(0, 0, 0, 0, 0) == 0) ? 1 : 0 in
+  let t8 = (passport_passes(105, 0, 0, 105, 105, 0) == 1 && passport_passes(105, 0, 0, 105, 105, 1) == 0 && passport_passes(105, 0, 0, 104, 105, 0) == 0 && passport_passes(105, 0, 0, 105, 104, 0) == 0 && passport_passes(105, 0, 1, 105, 105, 0) == 0 && passport_passes(105, 1, 0, 105, 105, 0) == 0 && passport_passes(0, 0, 0, 0, 0, 0) == 0) ? 1 : 0 in
   let _te = buf_pack8(b, 73840, 7598244868600898171, 8) + buf_pack8(b, 73848, 2466321603649696880, 8) + buf_pack8(b, 73856, 7310589519812766754, 8) + buf_pack8(b, 73864, 35221902488401016, 7) in
   let t9 = (line_has_desc(b, 73840, 73871) == 0 && line_has_ctx(b, 73840, 73871) == 0) ? 1 : 0 in
-  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td + _te) & 0) in
-  ok == 9 ? (
-    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 9/9\n", 27) in
+  let _t10_0 = buf_pack8(b, 73880, 8392569456348324642, 8) + buf_pack8(b, 73888, 7016996765289298466, 8) + buf_pack8(b, 73896, 7016996765293437281, 8) + buf_pack8(b, 73904, 7016996765293437281, 8) + buf_pack8(b, 73912, 7016996765293437281, 8) + buf_pack8(b, 73920, 37801640943969, 6) in
+  let t10a = line_ctx_min(b, 73880, 73926, 35) in
+  let _t10_1 = buf_set_byte(b, 73925, 97) + buf_set_byte(b, 73926, 34) in
+  let t10b = line_ctx_min(b, 73880, 73927, 35) in
+  let t10 = (t10a == 0 && t10b == 1) ? 1 : 0 in
+  let _t11_0 = st_set(b, 6136, 0) in
+  let t11a = record_ctx_hash_dup(b, 73880, 73927) in
+  let t11b = record_ctx_hash_dup(b, 73880, 73927) in
+  let _t11_1 = buf_set_byte(b, 73925, 98) in
+  let t11c = record_ctx_hash_dup(b, 73880, 73927) in
+  let t11 = (t11a == 0 && t11b == 1 && t11c == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + ((_tb_u0 + _tb_u1 + _tb_u2 + _tb_u3 + _tb_u4 + _tb + _m7 + _p3 + _q1 + _in + _fn + _td + _te + _t10_0 + _t10_1 + _t11_0 + _t11_1) & 0) in
+  ok == 11 ? (
+    let _w = sys_write(1, "PASSPORT_SELFTEST=PASS 11/11\n", 29) in
     0 + (_w & 0)
   ) : (
     let _w = sys_write(1, "PASSPORT_SELFTEST=FAIL\n", 23) in
