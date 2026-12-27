@@ -33,6 +33,7 @@
 //   405000..405031  : decimal digit scratch
 //   406000..406127  : pipe fds, wait status, GSD1 48-byte IPC frame buffer
 
+/// Helper function wr_u32 (wr u32) in swarm1000_chaos.
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -40,25 +41,31 @@ effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   b + ((w0 + w1 + w2 + w3) & 0);
 
+/// Helper function wr_u64 (wr u64) in swarm1000_chaos.
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w0 = wr_u32(b, off, v & 4294967295) in
   wr_u32(w0, off + 4, (v >> 32) & 4294967295);
 
+/// Helper function rd_u32 (rd u32) in swarm1000_chaos.
 effect(mmap) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
+/// Helper function rd_u64 (rd u64) in swarm1000_chaos.
 effect(mmap) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
+/// Helper function wr_c (wr c) in swarm1000_chaos.
 effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
 
+/// Helper function w23_swarm1000_chaos_cbd77a_mix64 (w23 swarm1000 chaos cbd77a mix64) in swarm1000_chaos.
 fn w23_swarm1000_chaos_cbd77a_mix64(x:int) -> int =
   let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
   let h2 = h1 ^ (h1 >> 27) in
   h2 & 9223372036854775807;
 
+/// Helper function now_ns (now ns) in swarm1000_chaos.
 effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 310000) in
   let sec = rd_u64(b + (_r & 0), 310000) in
@@ -66,36 +73,46 @@ effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   sec * 1000000000 + nsec;
 
 // Counters
+/// Helper function ctr_get (ctr get) in swarm1000_chaos.
 effect(mmap) fn ctr_get(b:int, f:int) -> int = rd_u64(b, 300000 + f);
+/// Helper function ctr_set (ctr set) in swarm1000_chaos.
 effect(mmap) fn ctr_set(b:int, f:int, v:int) -> int = wr_u64(b, 300000 + f, v);
+/// Helper function ctr_inc (ctr inc) in swarm1000_chaos.
 effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int =
   wr_u64(b, 300000 + f, rd_u64(b, 300000 + f) + d);
 
 // Tx record accessors (200000 + i * 64)
+/// Helper function tx_get (tx get) in swarm1000_chaos.
 effect(mmap) fn tx_get(b:int, i:int, f:int) -> int = rd_u64(b, 200000 + i * 64 + f);
+/// Helper function tx_set (tx set) in swarm1000_chaos.
 effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 200000 + i * 64 + f, v);
 
 // Symbol table (2048 slots * 32 B at 4096)
+/// Helper function sym_find_step (sym find step) in swarm1000_chaos.
 effect(mmap) fn sym_find_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
   let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 4096 + slot * 32) in
   k == key ? slot : (k == 0 ? (0 - 2) : (0 - 1));
 
+/// Helper function sym_find (sym find) in swarm1000_chaos.
 effect(mmap) fn sym_find(b:int, key:int) -> int =
   let r = iterate(sym_find_step, 32, 0 - 1, b, key) in
   r >= 0 ? r : (0 - 1);
 
+/// Probe one slot in the symbol hash table for a matching key.
 effect(mmap) fn sym_slot_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
   let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 4096 + slot * 32) in
   (k == 0 || k == key) ? slot : (0 - 1);
 
+/// Read the current version number stored for the given symbol key.
 effect(mmap) fn sym_ver(b:int, key:int) -> int =
   let s = sym_find(b, key) in
   s < 0 ? 0 : rd_u64(b, 4096 + s * 32 + 16);
 
+/// Attempt an optimistic compare-and-swap commit on a symbol slot.
 effect(mmap) fn sym_commit(b:int, key:int, expected_ver:int, val:int, tier:int) -> int =
   let slot = iterate(sym_slot_step, 32, 0 - 1, b, key) in
   slot < 0 ? (0 - 3) :
@@ -116,12 +133,14 @@ effect(mmap) fn sym_commit(b:int, key:int, expected_ver:int, val:int, tier:int) 
   (b6 & 0) + cur_ver + 1;
 
 // Advisory TTL-lease table (2048 slots * 32 B at 70000)
+/// Probe one slot in the lease table for the given key.
 effect(mmap) fn lease_slot_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
   let slot = (w23_swarm1000_chaos_cbd77a_mix64(key) + i) & 2047 in
   let k = rd_u64(b, 70000 + slot * 32) in
   (k == 0 || k == key) ? slot : (0 - 1);
 
+/// Acquire or renew a TTL-bounded lease for a symbol key.
 effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_sec:int, ttl_sec:int) -> int =
   let slot = iterate(lease_slot_step, 32, 0 - 1, b, key) in
   slot < 0 ? (0 - 3) :
@@ -137,20 +156,24 @@ effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_sec:int, ttl_sec:in
   (b4 & 0) + gen + 1;
 
 // Compute TREE_HEAD over all 64 shards
+/// Fold one shard digest into the aggregate tree-head hash.
 effect(mmap) fn tree_head_step(acc:int, sh:int, b:int) -> int =
   let v = rd_u64(b, sh * 8) in
   let h = rd_u64(b, 512 + sh * 8) in
   w23_swarm1000_chaos_cbd77a_mix64(acc ^ h ^ (v * 131 + sh));
 
+/// Compute the combined tree-head digest across all shards.
 effect(mmap) fn compute_tree_head(b:int) -> int =
   iterate(tree_head_step, 64, 1469598103934665603, b);
 
 // Reset 64 shards before TxLog replay
+/// Zero and reset one shard state slot before replay.
 effect(mmap) fn reset_shard_step(acc:int, sh:int, b:int) -> int =
   let b1 = wr_u64(b, sh * 8, 0) in
   let b2 = wr_u64(b1, 512 + sh * 8, 0) in
   acc + (b2 & 0);
 
+/// Replay one transaction log record into shard state.
 effect(mmap) fn replay_txlog_step(acc:int, i:int, b:int) -> int =
   let off = 320000 + i * 32 in
   let key = rd_u64(b, off) in
@@ -165,6 +188,7 @@ effect(mmap) fn replay_txlog_step(acc:int, i:int, b:int) -> int =
   acc + 1 + (b2 & 0);
 
 // Initialize 1,000 synthetic concurrent writers across 64 shards
+/// Initialize one worker or shard entry in the swarm arena.
 effect(mmap) fn init_swarm_step(acc:int, i:int, b:int) -> int =
   let r10 = i % 10 in
   let r20 = i % 20 in
@@ -183,6 +207,7 @@ effect(mmap) fn init_swarm_step(acc:int, i:int, b:int) -> int =
   acc + 1 + (b8 & 0);
 
 // Shared OCC + TTL-lease commit core (idx reads from tx record if needed)
+/// Execute one swarm transaction against symbol and lease state.
 effect(mmap) fn exec_tx_core(b:int, idx:int) -> int =
   let key = tx_get(b, idx, 0) in
   let wid = tx_get(b, idx, 8) in
@@ -224,6 +249,7 @@ effect(mmap) fn exec_tx_core(b:int, idx:int) -> int =
   ok + (_rt & 0);
 
 // In-memory writer step with real clock_gettime latency
+/// Run one sequential writer iteration and record latency.
 effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
   let t0 = now_ns(b) in
   let ok = exec_tx_core(b + (t0 & 0), i) in
@@ -247,6 +273,7 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
 //   [24..31]= tier (u64)
 //   [32..39]= kind (u64)
 //   [40..47]= t_submit_ns (u64)
+/// Send one worker request frame over the pipe and record timing.
 effect(mmap, write, clock_gettime) fn worker_send_step(acc:int, j:int, b:int, wfd:int, worker_id:int) -> int =
   let idx = worker_id * 50 + j in
   let key = tx_get(b, idx, 0) in
@@ -272,6 +299,7 @@ effect(mmap, write, clock_gettime) fn worker_send_step(acc:int, j:int, b:int, wf
   let nw = sys_write(wfd, p4 + fb, 48) in
   acc + (nw == 48 ? 1 : 0);
 
+/// Execute the forked pipe worker loop until all transactions are sent.
 effect(mmap, write, close, clock_gettime, exit_group) fn worker_child_run(b:int, rfd:int, wfd:int, w:int) -> int =
   let cr = sys_close(rfd) in
   let sent = iterate(worker_send_step, 50, 0, b + (cr & 0), wfd, w) in
@@ -280,15 +308,18 @@ effect(mmap, write, close, clock_gettime, exit_group) fn worker_child_run(b:int,
   let ex = sys_exit(rc) in
   cw + ex;
 
+/// Fork one pipe-based swarm worker child process.
 effect(mmap, write, close, fork, clock_gettime, exit_group) fn spawn_worker_step(acc:int, w:int, b:int, rfd:int, wfd:int) -> int =
   let pid = sys_fork() in
   pid == 0 ? worker_child_run(b, rfd, wfd, w) : (pid > 0 ? acc + 1 : acc);
 
+/// Read a fixed 48-byte transaction frame from the pipe descriptor.
 effect(mmap, read) fn read_48_step(acc:int, _k:int, b:int, rfd:int, off:int) -> int =
   acc >= 48 ? acc :
   let n = sys_read(rfd, b + off + acc, 48 - acc) in
   n <= 0 ? acc : acc + n;
 
+/// Receive and apply one worker frame in the pipe coordinator.
 effect(mmap, read, clock_gettime) fn coord_recv_step(acc:int, i:int, b:int, rfd:int) -> int =
   let fb = 406048 in
   let got = iterate(read_48_step, 8, 0, b, rfd, fb) in
@@ -310,10 +341,12 @@ effect(mmap, read, clock_gettime) fn coord_recv_step(acc:int, i:int, b:int, rfd:
   let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
   acc + ok + (_ls & 0) + (_mx & 0);
 
+/// Reap one finished worker child process via wait4.
 effect(mmap, wait4) fn reap_worker_step(acc:int, _w:int, b:int) -> int =
   let wp = sys_wait4(0 - 1, b + 406016, 0, 0) in
   acc + (wp > 0 ? 1 : 0);
 
+/// Run the multi-process pipe IPC swarm chaos benchmark.
 effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_ipc_swarm(b:int, t_start:int) -> int =
   let pr = sys_pipe2(b + 406000, 0) in
   pr != 0 ? (0 - 1) :
@@ -327,6 +360,7 @@ effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) 
   rx + (rp & 0);
 
 // === TCP loopback (bind(0) + getsockname) + real fsync WAL ===
+/// Write the TCP benchmark WAL file path string into the scratch buffer.
 effect(mmap) fn tcp_wal_path(b:int) -> int =
   let p = b + 406256 in
   let c0 = buf_set_byte(p, 0, 47) in
@@ -353,6 +387,7 @@ effect(mmap) fn tcp_wal_path(b:int) -> int =
   let c21 = buf_set_byte(p, 21, 0) in
   p + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21) & 0);
 
+/// Write WAL bytes to disk and flush durability via fsync.
 effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) -> int =
   let p = tcp_wal_path(b) in
   let fd = sys_openat(0 - 100, p, 655937, 420) in
@@ -362,6 +397,7 @@ effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) 
   let cl = sys_close(fd + (fs & 0)) in
   (nw == nbytes && fs == 0) ? (1 + (cl & 0)) : (0 + (cl & 0));
 
+/// Read back persisted WAL bytes from disk into the arena buffer.
 effect(mmap, openat, read, close) fn wal_read_back(b:int, nbytes:int) -> int =
   let p = tcp_wal_path(b) in
   let fd = sys_openat(0 - 100, p, 655360, 0) in
@@ -370,11 +406,13 @@ effect(mmap, openat, read, close) fn wal_read_back(b:int, nbytes:int) -> int =
   let cl = sys_close(fd + (nr & 0)) in
   nr == nbytes ? (1 + (cl & 0)) : (0 + (cl & 0));
 
+/// Copy one WAL byte from the source buffer into the replay buffer.
 effect(mmap) fn copy_wal_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, 410000 + i * 8) in
   let _w = wr_u64(b, 320000 + i * 8, v) in
   acc + 1 + (_w & 0);
 
+/// Open, bind, and listen on the loopback TCP benchmark socket.
 effect(mmap, net_tcp) fn tcp_srv_open(b:int) -> int =
   let sa = b + 406200 in
   let z0 = wr_u64(sa, 0, 0) in
@@ -390,11 +428,13 @@ effect(mmap, net_tcp) fn tcp_srv_open(b:int) -> int =
   let rg = rl == 0 ? sys_getsockname(srv, sa, b + 406224) : (0 - 1) in
   rg == 0 ? srv : (0 - 1);
 
+/// Read an exact byte count from a socket or file descriptor.
 effect(mmap, read) fn read_exact_step(acc:int, _k:int, b:int, fd:int, off:int, need:int) -> int =
   acc >= need ? acc :
   let n = sys_read(fd, b + off + acc, need - acc) in
   n <= 0 ? acc : acc + n;
 
+/// Send one TCP frame (optionally corrupted) and await response.
 effect(mmap, write, read, clock_gettime) fn tcp_send_one_step(acc:int, j:int, b:int, cfd:int, w:int, inj_bad:int) -> int =
   let idx = w * 50 + j in
   let key = tx_get(b, idx, 0) in
@@ -422,6 +462,7 @@ effect(mmap, write, read, clock_gettime) fn tcp_send_one_step(acc:int, j:int, b:
   let ack = nw == 48 ? iterate(read_exact_step, 4, 0, b, cfd, 406112, 8) : 0 in
   acc + (ack == 8 ? 1 : 0);
 
+/// Run a forked TCP swarm worker issuing frames to the server.
 effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn tcp_worker_child(b:int, srv:int, w:int, inj_bad:int) -> int =
   let cs = sys_close(srv) in
   let cfd = sys_socket(2, 1, 0) in
@@ -432,21 +473,26 @@ effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn tcp_work
   let ex = sys_exit(rc) in
   cc + ex;
 
+/// Fork one TCP swarm worker child process.
 effect(mmap, net_tcp, write, read, close, fork, clock_gettime, exit_group) fn tcp_spawn_step(acc:int, w:int, b:int, srv:int, inj_bad:int) -> int =
   let pid = sys_fork() in
   pid == 0 ? tcp_worker_child(b, srv, w, inj_bad) : (pid > 0 ? acc + 1 : acc);
 
+/// Pack an epoll_event struct (events and data) into the arena buffer.
 effect(mmap) fn epoll_pack_ev(b:int, off:int, events:int, data:int) -> int =
   let z0 = wr_u32(b, off, events) in
   let z1 = wr_u64(b, off + 4, data) in
   (z0 + z1) & 0;
 
+/// Read the events bitmask from an epoll_event entry by index.
 effect(mmap) fn epoll_ev_events(b:int, idx:int) -> int =
   rd_u32(b, 407040 + idx * 12);
 
+/// Read the user data field from an epoll_event entry by index.
 effect(mmap) fn epoll_ev_data(b:int, idx:int) -> int =
   rd_u64(b, 407040 + idx * 12 + 4);
 
+/// Remove a client descriptor from epoll and close the socket.
 effect(mmap, net_tcp, close) fn epoll_close_client(b:int, efd:int, afd:int) -> int =
   let d = sys_epoll_ctl(efd, 2, afd, 0) in
   let c = sys_close(afd + (d & 0)) in
@@ -454,6 +500,7 @@ effect(mmap, net_tcp, close) fn epoll_close_client(b:int, efd:int, afd:int) -> i
   let w = wr_u64(b, 408600, prev + 1) in
   (c + w) & 0;
 
+/// Accept pending TCP client connections and register them in epoll.
 effect(mmap, net_tcp) fn epoll_accept_step(acc:int, _k:int, b:int, efd:int, srv:int) -> int =
   let afd = sys_accept4(srv, 0, 0, 2048 | 524288) in
   afd < 0 ? acc :
@@ -461,6 +508,7 @@ effect(mmap, net_tcp) fn epoll_accept_step(acc:int, _k:int, b:int, efd:int, srv:
   let r = sys_epoll_ctl(efd, 1, afd, b + 407000 + (p & 0)) in
   r == 0 ? acc + 1 : acc;
 
+/// Receive, validate, execute, and reply to one TCP frame.
 effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_rx_one_frame(b:int, efd:int, afd:int) -> int =
   let fb = 406048 in
   let n0 = sys_read(afd, b + fb, 48) in
@@ -497,6 +545,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_rx_one_frame(b
    let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
    ok + (_w & 0));
 
+/// Dispatch one ready epoll event for accept or client frame read.
 effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_dispatch_step(acc:int, idx:int, b:int, n_ev:int, efd:int, srv:int) -> int =
   idx >= n_ev ? acc :
   let fd = epoll_ev_data(b, idx) in
@@ -507,12 +556,14 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_dispatch_step(
       (let cl = epoll_close_client(b, efd, fd) in acc + (cl & 0)) :
       acc + epoll_rx_one_frame(b, efd, fd));
 
+/// Wait for epoll events and dispatch one batch of TCP I/O.
 effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_wait_step(acc:int, _it:int, b:int, efd:int, srv:int) -> int =
   rd_u64(b, 408600) >= 20 ? acc :
   let n = sys_epoll_wait(efd, b + 407040, 64, 5) in
   n <= 0 ? acc :
   iterate(epoll_dispatch_step, 64, acc, b, n, efd, srv);
 
+/// Run the epoll-driven TCP swarm chaos benchmark with WAL fsync.
 effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gettime, exit_group) fn run_tcp_swarm(b:int, t_start:int, inj_bad:int) -> int =
   let srv = tcp_srv_open(b + (t_start & 0)) in
   srv < 0 ? (0 - 1) :
@@ -529,6 +580,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gett
   rx + (rp & 0);
 
 // --- Live resident two-tier P0/bulk epoll gsd chaos mode (--gsd) ---
+/// Open, bind, and listen on a GSD benchmark socket at the given sockaddr.
 effect(mmap, net_tcp) fn gsd_srv_open_at(b:int, sa_off:int, sl_off:int) -> int =
   let sa = b + sa_off in
   let z0 = wr_u64(sa, 0, 0) in
@@ -544,6 +596,7 @@ effect(mmap, net_tcp) fn gsd_srv_open_at(b:int, sa_off:int, sl_off:int) -> int =
   let rg = rl == 0 ? sys_getsockname(srv, sa, b + sl_off) : (0 - 1) in
   rg == 0 ? srv : (0 - 1);
 
+/// Run a forked GSD worker sending priority and bulk lane frames.
 effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn gsd_worker_child(b:int, lfd_p0:int, lfd_bk:int, w:int) -> int =
   let c0 = sys_close(lfd_p0) in
   let c1 = sys_close(lfd_bk) in
@@ -556,10 +609,12 @@ effect(mmap, net_tcp, write, read, close, clock_gettime, exit_group) fn gsd_work
   let ex = sys_exit(rc) in
   cc + ex;
 
+/// Fork one GSD swarm worker child process.
 effect(mmap, net_tcp, write, read, close, fork, clock_gettime, exit_group) fn gsd_spawn_step(acc:int, w:int, b:int, lfd_p0:int, lfd_bk:int) -> int =
   let pid = sys_fork() in
   pid == 0 ? gsd_worker_child(b, lfd_p0, lfd_bk, w) : (pid > 0 ? acc + 1 : acc);
 
+/// Accept a connection on a GSD lane listener and register it in epoll.
 effect(mmap, net_tcp) fn gsd_accept_on(b:int, efd:int, lfd:int, lane:int) -> int =
   let afd = sys_accept4(lfd, 0, 0, 2048 | 524288) in
   afd < 0 ? 0 :
@@ -568,10 +623,12 @@ effect(mmap, net_tcp) fn gsd_accept_on(b:int, efd:int, lfd:int, lane:int) -> int
   let r = sys_epoll_ctl(efd, 1, afd, b + 407000 + ((wl + p) & 0)) in
   r == 0 ? 1 : 0;
 
+/// Drain pending incoming connections on one GSD lane listener.
 effect(mmap, net_tcp) fn gsd_accept_drain_step(acc:int, _k:int, b:int, efd:int, lfd:int, lane:int) -> int =
   let r = gsd_accept_on(b, efd, lfd, lane) in
   acc + r;
 
+/// Flush, read back, and replay the GSD WAL mid-run for durability verification.
 effect(mmap, openat, write, read, fsync, close) fn gsd_mid_wal_replay(b:int) -> int =
   let th_m1 = compute_tree_head(b) in
   let ww = wal_write_fsync(b + (th_m1 & 0), 16000) in
@@ -585,6 +642,7 @@ effect(mmap, openat, write, read, fsync, close) fn gsd_mid_wal_replay(b:int) -> 
   let _w2 = wr_u64(b, 408648, ok) in
   ok + ((_w1 + _w2) & 0);
 
+/// Receive, process, WAL-log, and acknowledge one GSD lane frame.
 effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_rx_one(b:int, efd:int, afd:int, lane:int) -> int =
   let fb = 406048 in
   let n0 = sys_read(afd, b + fb, 48) in
@@ -626,6 +684,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_r
    let _w = sys_write(afd, b + ab + ((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) & 0), 8) in
    ok + (_w & 0));
 
+/// Partition ready epoll events into priority-0 and bulk queues.
 effect(mmap) fn gsd_part_step(acc:int, idx:int, b:int, n_ev:int) -> int =
   idx >= n_ev ? acc :
   let fd = epoll_ev_data(b, idx) in
@@ -642,6 +701,7 @@ effect(mmap) fn gsd_part_step(acc:int, idx:int, b:int, n_ev:int) -> int =
      let wl = ql < 64 ? wr_u64(b, 408632, ql + 1) : 0 in
      acc + ((wq + wl) & 0));
 
+/// Drain one ready priority-0 event from the GSD epoll batch.
 effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_drain_p0_step(acc:int, idx:int, b:int, efd:int, p0_n:int) -> int =
   idx >= p0_n ? acc :
   let fd = rd_u64(b, 444000 + idx * 8) in
@@ -649,6 +709,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_d
   let r = fd == lfd_p0 ? iterate(gsd_accept_drain_step, 16, 0, b, efd, fd, 1) : gsd_rx_one(b, efd, fd, 1) in
   acc + r;
 
+/// Drain one ready bulk-lane event from the GSD epoll batch.
 effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_drain_bk_step(acc:int, idx:int, b:int, efd:int, bk_cap:int) -> int =
   idx >= bk_cap ? acc :
   let fd = rd_u64(b, 445000 + idx * 8) in
@@ -656,6 +717,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_d
   let r = fd == lfd_bk ? iterate(gsd_accept_drain_step, 16, 0, b, efd, fd, 0) : gsd_rx_one(b, efd, fd, 0) in
   acc + r;
 
+/// Wait for epoll events and drain priority-0 then bulk GSD lanes.
 effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_wait_step(acc:int, _it:int, b:int, efd:int) -> int =
   rd_u64(b, 408600) >= 20 ? acc :
   let n = sys_epoll_wait(efd, b + 407040, 64, 5) in
@@ -670,6 +732,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_w
   let d1 = bk_cap > 0 ? iterate(gsd_drain_bk_step, 2, 0, b + (d0 & 0), efd, bk_cap) : 0 in
   acc + d0 + d1;
 
+/// Run the dual-lane GSD swarm chaos benchmark with mid-run WAL replay.
 effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gettime, exit_group) fn run_gsd_swarm(b:int, t_start:int) -> int =
   let lfd_p0 = gsd_srv_open_at(b + (t_start & 0), 406200, 406224) in
   let lfd_bk = gsd_srv_open_at(b + (lfd_p0 & 0), 406240, 406264) in
@@ -691,6 +754,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, wait4, clock_gett
   let rp = iterate(reap_worker_step, 20, 0, b + (c1 & 0)) in
   rx + (rp & 0);
 
+/// Format and write the GSD swarm benchmark summary line to stdout.
 effect(write, mmap) fn emit_gsd_line(b:int, total_ns:int, tx_per_sec:int) -> int =
   let base = 400000 in
   let p0c = rd_u64(b, 408656) in
@@ -710,6 +774,7 @@ effect(write, mmap) fn emit_gsd_line(b:int, total_ns:int, tx_per_sec:int) -> int
   0 + (_w & 0);
 
 // Flat blast-radius consumer revalidation pass (Tier-1 contract bumps)
+/// Run one cache/state revalidation blast step in the benchmark.
 effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
   let dep = tx_get(b, i, 32) in
   dep == 0 ? acc :
@@ -720,15 +785,18 @@ effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
   acc + 1 + (_c & 0);
 
 // Exact 4-pass LSD radix sort (base 256) over 1,000 latency samples (u32 ns)
+/// Copy one latency sample into the radix-sort working array.
 effect(mmap) fn copy_lat_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, 136000 + i * 8) in
   let _w = wr_u64(b, 144000 + i * 8, v & 4294967295) in
   acc + (_w & 0);
 
+/// Zero one radix-sort histogram bucket counter.
 effect(mmap) fn zero_cnt_step(acc:int, i:int, b:int) -> int =
   let _w = wr_u64(b, 160000 + i * 8, 0) in
   acc + (_w & 0);
 
+/// Accumulate one latency sample into the current radix histogram.
 effect(mmap) fn hist_step(acc:int, i:int, b:int, shift:int) -> int =
   let v = rd_u64(b, 144000 + i * 8) in
   let d = (v >> shift) & 255 in
@@ -736,11 +804,13 @@ effect(mmap) fn hist_step(acc:int, i:int, b:int, shift:int) -> int =
   let _w = wr_u64(b, 160000 + d * 8, c + 1) in
   acc + (_w & 0);
 
+/// Compute one prefix-sum step over the radix histogram.
 effect(mmap) fn prefix_step(acc:int, i:int, b:int) -> int =
   let c = rd_u64(b, 160000 + i * 8) in
   let _w = wr_u64(b, 160000 + i * 8, acc) in
   acc + c + (_w & 0);
 
+/// Scatter one latency sample into its sorted radix bucket.
 effect(mmap) fn scatter_step(acc:int, i:int, b:int, shift:int) -> int =
   let v = rd_u64(b, 144000 + i * 8) in
   let d = (v >> shift) & 255 in
@@ -749,11 +819,13 @@ effect(mmap) fn scatter_step(acc:int, i:int, b:int, shift:int) -> int =
   let _w2 = wr_u64(b + (_w1 & 0), 160000 + d * 8, pos + 1) in
   acc + (_w2 & 0);
 
+/// Copy one sorted latency sample back to the primary array.
 effect(mmap) fn copy_back_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, 152000 + i * 8) in
   let _w = wr_u64(b, 144000 + i * 8, v) in
   acc + (_w & 0);
 
+/// Execute one LSD radix-sort pass at the given bit shift.
 effect(mmap) fn radix_pass(b:int, shift:int) -> int =
   let z0 = iterate(zero_cnt_step, 256, 0, b) in
   let z1 = iterate(hist_step, 1000, 0, b + (z0 & 0), shift) in
@@ -761,6 +833,7 @@ effect(mmap) fn radix_pass(b:int, shift:int) -> int =
   let z3 = iterate(scatter_step, 1000, 0, b + (z2 & 0), shift) in
   iterate(copy_back_step, 1000, 0, b + (z3 & 0));
 
+/// Sort recorded transaction latency samples via multi-pass radix sort.
 effect(mmap) fn sort_latencies(b:int) -> int =
   let z0 = iterate(copy_lat_step, 1000, 0, b) in
   let z1 = radix_pass(b + (z0 & 0), 0) in
@@ -770,17 +843,20 @@ effect(mmap) fn sort_latencies(b:int) -> int =
   b + (z4 & 0);
 
 // Non-recursive decimal formatter via flat iterate (up to 20 digits)
+/// Count decimal digits required to format an unsigned integer.
 effect(mmap) fn dec_len_step(acc:int, _i:int, b:int) -> int =
   let rem = rd_u64(b, 405000) in
   rem <= 0 ? acc :
   let _w = wr_u64(b, 405000, rem / 10) in
   acc + 1 + (_w & 0);
 
+/// Emit one ASCII decimal digit into the output buffer.
 effect(mmap) fn dec_emit_step(acc:int, i:int, b:int, pos:int, len:int) -> int =
   let d = acc % 10 in
   let _w = buf_set_byte(b, pos + (len - 1 - i), 48 + d) in
   (acc / 10) + (_w & 0);
 
+/// Format an unsigned integer in decimal into the output buffer.
 effect(mmap) fn put_u(b:int, pos:int, val:int) -> int =
   val <= 0 ? wr_c(b, pos, 48) :
   let _s = wr_u64(b, 405000, val) in
@@ -788,6 +864,7 @@ effect(mmap) fn put_u(b:int, pos:int, val:int) -> int =
   let _e = iterate(dec_emit_step, len, val, b, pos, len) in
   pos + len + (_e & 0);
 
+/// Emit one hexadecimal nibble character into the output buffer.
 effect(mmap) fn put_hex_step(acc:int, i:int, b:int, pos:int, val:int) -> int =
   let sh = (15 - i) * 4 in
   let n = (val >> sh) & 15 in
@@ -795,18 +872,23 @@ effect(mmap) fn put_hex_step(acc:int, i:int, b:int, pos:int, val:int) -> int =
   let _w = buf_set_byte(b, pos + i, ch) in
   acc + (_w & 0);
 
+/// Format a 64-bit integer as 16 lowercase hexadecimal characters.
 effect(mmap) fn put_hex64(b:int, pos:int, val:int) -> int =
   let _e = iterate(put_hex_step, 16, 0, b, pos, val) in
   pos + 16 + (_e & 0);
 
+/// Write two ASCII bytes sequentially into the output buffer.
 effect(mmap) fn wr_s2(b:int, p:int, a:int, c:int) -> int = wr_c(b, wr_c(b, p, a), c);
+/// Write four ASCII bytes sequentially into the output buffer.
 effect(mmap) fn wr_s4(b:int, p:int, a:int, c:int, d:int, e:int) -> int = wr_s2(b, wr_s2(b, p, a, c), d, e);
 
+/// Write a two-byte key, equals sign, and decimal integer value.
 effect(mmap) fn emit_kv_u(b:int, p:int, k1:int, k2:int, val:int) -> int =
   let p1 = wr_c(b, wr_s2(b, p, k1, k2), 61) in
   let p2 = put_u(b, p1, val) in
   wr_c(b, p2, 32);
 
+/// Format and write the determinism and SLO verification line to stdout.
 effect(write, mmap) fn emit_det_line(b:int, replay_ok:int, slo_ok:int) -> int =
   let base = 400000 in
   let p0 = wr_s4(b, base, 83, 87, 65, 82) in
@@ -829,6 +911,7 @@ effect(write, mmap) fn emit_det_line(b:int, replay_ok:int, slo_ok:int) -> int =
   let _w = sys_write(1, b + base, p16 - base) in
   0 + (_w & 0);
 
+/// Format and write one benchmark mode SLO metrics line to stdout.
 effect(write, mmap) fn emit_slo_line(b:int, tag:int, total_ns:int, tx_per_sec:int, warm_link_us:int) -> int =
   let base = 400000 in
   let cpu_us_per_sym = total_ns / 1000000 in
@@ -846,6 +929,7 @@ effect(write, mmap) fn emit_slo_line(b:int, tag:int, total_ns:int, tx_per_sec:in
   let _w = sys_write(1, b + base, p10 - base) in
   0 + (_w & 0);
 
+/// Orchestrate the requested swarm chaos benchmark mode and emit metrics.
 effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
   let _cf = mode == 2 ? ctr_set(b, 144, 1) : (mode == 3 ? ctr_set(b, 144, 2) : 0) in
   let _i = iterate(init_swarm_step, 1000, 0, b + (_cf & 0)) in
@@ -890,10 +974,12 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clo
   let _es = mode == 1 ? 0 : (is_gsd == 1 ? emit_gsd_line(b_s + (_ed & 0), total_ns, tx_per_sec) : emit_slo_line(b_s + (_ed & 0), tag, total_ns, tx_per_sec, warm_link_us)) in
   slo_ok == 1 ? (0 + (_es & 0)) : (1 + (_es & 0));
 
+/// Compare a CLI argument string against up to six ASCII character codes.
 effect(mmap) fn arg_eq(p:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   buf_byte(p, 0) == c1 && buf_byte(p, 1) == c2 && buf_byte(p, 2) == c3 &&
   buf_byte(p, 3) == c4 && buf_byte(p, 4) == c5 && buf_byte(p, 5) == c6 ? 1 : 0;
 
+/// Entry point parsing CLI mode flags and running swarm1000_chaos.
 effect(mmap, net_tcp, openat, write, read, fsync, close, fork, pipe2, wait4, clock_gettime, exit_group) fn main() -> int =
   let b = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
