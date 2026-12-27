@@ -5,22 +5,35 @@
 // Hardening: read loop to CRLFCRLF, EINTR retry on write, SO_RCVTIMEO/SO_SNDTIMEO (1s),
 //   SIGPIPE=SIG_IGN, EINTR drain (CR_HTTP_DRAIN_OK), O_NOFOLLOW=131072, FD_DELTA=0.
 
+/// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn cr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single masked byte into buffer b at offset off.
 effect(mmap) fn cr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Writes a 16-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn cr_p16_le(b:int, o:int, v:int) -> int = cr_sb(b, o, v) + cr_sb(b, o + 1, v >> 8);
+/// Writes a 16-bit big-endian integer into buffer b at offset off.
 effect(mmap) fn cr_p16_be(b:int, o:int, v:int) -> int = cr_sb(b, o, v >> 8) + cr_sb(b, o + 1, v);
+/// Writes a 32-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn cr_p32_le(b:int, o:int, v:int) -> int =
   cr_sb(b, o, v) + cr_sb(b, o + 1, v >> 8) + cr_sb(b, o + 2, v >> 16) + cr_sb(b, o + 3, v >> 24);
+/// Writes a 64-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn cr_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+/// Reads a 64-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn cr_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
+/// Returns the arena base offset for the daemon salt buffer.
 fn cr_salt_base() -> int = 134341;
+/// Returns the maximum allowed HTTP request body size.
 fn cr_max_body() -> int = 65536;
+/// Returns the O_NOFOLLOW open flag constant.
 fn cr_o_nofollow() -> int = 131072;
+/// Converts an uppercase ASCII byte to lowercase.
 fn cr_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
 fn cr_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // Method: 1=GET, 2=POST, 3=PATCH, 4=PUT, 0=other
+/// Checks whether the HTTP request line starts with the expected method.
 effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
   (rlen >= 4 && cr_ub(b, 0 + 0) == 71 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 1 :
   (rlen >= 5 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 79 && cr_ub(b, 0 + 2) == 83 && cr_ub(b, 0 + 3) == 84 && cr_ub(b, 0 + 4) == 32) ? 2 :
@@ -28,6 +41,7 @@ effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
   (rlen >= 4 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 85 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 4 :
   (rlen >= 5 && cr_ub(b, 0 + 0) == 72 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 65 && cr_ub(b, 0 + 3) == 68 && cr_ub(b, 0 + 4) == 32) ? 32 : 0;
 
+/// Scans one step for the first occurrence of byte ch in a buffer slice.
 effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = cr_g64_le(ctx, 0) in
@@ -38,11 +52,13 @@ effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
     pos >= e ? (0 - 1) : (cr_ub(b, pos) == t ? pos : (0 - 1))
   );
 
+/// Returns the index of byte ch within [off, off+len), or -1 if absent.
 effect(mmap) fn cr_find_byte(b:int, s:int, e:int, t:int, ctx:int) -> int =
   let _c = cr_p64_le(ctx, 0, b) + cr_p64_le(ctx, 8, s) + cr_p64_le(ctx, 16, e) + cr_p64_le(ctx, 24, t) in
   let n = (e > s) ? (e - s) : 0 in
   iterate(cr_find_byte_s, n, (0 - 1) + (_c & 0), ctx);
 
+/// Scans one step for the CRLFCRLF end-of-headers marker.
 effect(mmap) fn cr_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
     let b = cr_g64_le(ctx, 0) in
@@ -51,10 +67,12 @@ effect(mmap) fn cr_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
     (cr_ub(b, i) == 13 && cr_ub(b, i + 1) == 10 && cr_ub(b, i + 2) == 13 && cr_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
   );
 
+/// Finds the byte offset terminating the HTTP request header block.
 effect(mmap) fn cr_find_hdr_end(b:int, rlen:int, ctx:int) -> int =
   let _c = cr_p64_le(ctx, 0, b) + cr_p64_le(ctx, 8, rlen) in
   iterate(cr_find_hdr_end_s, rlen, (0 - 1) + (_c & 0), ctx);
 
+/// Matches client-request subroutes under the items endpoint.
 effect(mmap) fn cr_route_items_sub(b:int, sl:int, sn:int) -> int =
   (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 111 && cr_ub(b, sl + 2) == 102 && cr_ub(b, sl + 3) == 102 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 115) ? 8 :
   (sn == 13 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 118 && cr_ub(b, sl + 7) == 97 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 9 :
@@ -64,16 +82,19 @@ effect(mmap) fn cr_route_items_sub(b:int, sl:int, sn:int) -> int =
   (sn == 11 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 100 && cr_ub(b, sl + 2) == 105 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 99 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 115 && cr_ub(b, sl + 8) == 105 && cr_ub(b, sl + 9) == 111 && cr_ub(b, sl + 10) == 110) ? 13 :
   (sn == 16 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 101 && cr_ub(b, sl + 2) == 120 && cr_ub(b, sl + 3) == 101 && cr_ub(b, sl + 4) == 99 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 116 && cr_ub(b, sl + 7) == 105 && cr_ub(b, sl + 8) == 111 && cr_ub(b, sl + 9) == 110 && cr_ub(b, sl + 10) == 45 && cr_ub(b, sl + 11) == 108 && cr_ub(b, sl + 12) == 105 && cr_ub(b, sl + 13) == 110 && cr_ub(b, sl + 14) == 107 && cr_ub(b, sl + 15) == 115) ? 14 : 0;
 
+/// Matches client-request subroutes under the offers endpoint.
 effect(mmap) fn cr_route_offers_sub(b:int, sl:int, sn:int) -> int =
   (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 118 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 114 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 102 && cr_ub(b, sl + 6) == 121) ? 15 :
   (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 106 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 99 && cr_ub(b, sl + 6) == 116) ? 16 :
   (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 101 && cr_ub(b, sl + 2) == 120 && cr_ub(b, sl + 3) == 112 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 101) ? 17 :
   (sn == 13 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 118 && cr_ub(b, sl + 7) == 97 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 18 : 0;
 
+/// Matches client-request subroutes under the result/resolution endpoint.
 effect(mmap) fn cr_route_res_sub(b:int, sl:int, sn:int) -> int =
   (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 115 && cr_ub(b, sl + 2) == 116 && cr_ub(b, sl + 3) == 97 && cr_ub(b, sl + 4) == 116 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 115) ? 19 :
   (sn == 8 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 108 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 97 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 101) ? 20 : 0;
 
+/// Maps a parsed HTTP request path to its internal route identifier.
 effect(mmap) fn cr_route_id(b:int, o:int, raw_n:int, ctx:int) -> int =
   let q = cr_find_byte(b, o, o + raw_n, 63, ctx) in
   let n = q >= 0 ? (q - o) : raw_n in
@@ -113,6 +134,7 @@ effect(mmap) fn cr_route_id(b:int, o:int, raw_n:int, ctx:int) -> int =
     ) : 0
   );
 
+/// Maps a route identifier to its default HTTP status code.
 fn cr_route_status(rid:int, m:int) -> int =
   rid == 0 ? 404 :
   rid == 21 ? 403 :
@@ -137,6 +159,7 @@ fn cr_route_status(rid:int, m:int) -> int =
   rid == 19 ? (m == 2 ? 200 : 405) :
   rid == 20 ? (m == 2 ? 200 : 405) : 404;
 
+/// Checks whether a header line name matches Content-Length case-insensitively.
 effect(mmap) fn cr_hdr_is_cl(b:int, o:int) -> int =
   (cr_lower(cr_ub(b, o)) == 99 && cr_lower(cr_ub(b, o + 1)) == 111 && cr_lower(cr_ub(b, o + 2)) == 110 &&
    cr_lower(cr_ub(b, o + 3)) == 116 && cr_lower(cr_ub(b, o + 4)) == 101 && cr_lower(cr_ub(b, o + 5)) == 110 &&
@@ -145,6 +168,7 @@ effect(mmap) fn cr_hdr_is_cl(b:int, o:int) -> int =
    cr_lower(cr_ub(b, o + 11)) == 103 && cr_lower(cr_ub(b, o + 12)) == 116 && cr_lower(cr_ub(b, o + 13)) == 104 &&
    cr_ub(b, o + 14) == 58) ? 1 : 0;
 
+/// Checks whether a header line name matches Transfer-Encoding case-insensitively.
 effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
   (cr_lower(cr_ub(b, o)) == 116 && cr_lower(cr_ub(b, o + 1)) == 114 && cr_lower(cr_ub(b, o + 2)) == 97 &&
    cr_lower(cr_ub(b, o + 3)) == 110 && cr_lower(cr_ub(b, o + 4)) == 115 && cr_lower(cr_ub(b, o + 5)) == 102 &&
@@ -153,6 +177,7 @@ effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
    cr_lower(cr_ub(b, o + 12)) == 111 && cr_lower(cr_ub(b, o + 13)) == 100 && cr_lower(cr_ub(b, o + 14)) == 105 &&
    cr_lower(cr_ub(b, o + 15)) == 110 && cr_lower(cr_ub(b, o + 16)) == 103 && cr_ub(b, o + 17) == 58) ? 1 : 0;
 
+/// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let b = cr_g64_le(ctx, 0) in
   let pos = cr_g64_le(ctx, 8) + i in
@@ -167,6 +192,7 @@ effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
     ) : (0 - 2)
   );
 
+/// Scans one HTTP header line for framing headers (CL/TE).
 effect(mmap) fn cr_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
   let b = cr_g64_le(ctx, 0) in
   let hdr_end = cr_g64_le(ctx, 8) in
@@ -187,12 +213,14 @@ effect(mmap) fn cr_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
     (line_end + 1) + ((_cl + _te + i) & 0)
   );
 
+/// Validates HTTP request framing and rejects ambiguous CL/TE requests.
 fn cr_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl != 0 && has_te != 0) ? 400 :
   (cl_count > 1) ? 400 :
   (has_cl != 0 && cl_val < 0) ? 400 :
   (has_cl != 0 && cl_val > cr_max_body()) ? 413 : 0;
 
+/// Configures send/receive timeouts on an accepted client socket.
 effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
   let u = cr_p64_le(tv, 0, secs) + cr_p64_le(tv, 8, usecs) in
   let r1 = sys_setsockopt(fd, 1, 20, tv + (u & 0), 16) in
@@ -200,6 +228,7 @@ effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   (r1 + r2) & 0;
 
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
+/// Writes remaining response bytes in one retry step to the client fd.
 effect(net_tcp, write, mmap) fn cr_write_all_step(acc:int, i:int, wctx:int) -> int =
   let done = cr_g64_le(wctx, 24) in
   let total = cr_g64_le(wctx, 16) in
@@ -212,11 +241,13 @@ effect(net_tcp, write, mmap) fn cr_write_all_step(acc:int, i:int, wctx:int) -> i
     (acc + nw)
   );
 
+/// Writes an entire response buffer to a file descriptor, handling short writes.
 effect(net_tcp, write, mmap) fn cr_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = cr_p64_le(wctx, 0, cfd) + cr_p64_le(wctx, 8, buf) + cr_p64_le(wctx, 16, total) + cr_p64_le(wctx, 24, 0) in
   let sent = iterate(cr_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
+/// Formats and sends an HTTP status line and body response to the client.
 effect(net_tcp, write, mmap) fn cr_send_resp(cfd:int, code:int, mem:int) -> int =
   let wctx = mem + 65024 in
   let out = mem + 65536 in
@@ -277,6 +308,7 @@ effect(net_tcp, write, mmap) fn cr_send_resp(cfd:int, code:int, mem:int) -> int 
     cr_write_all(cfd, out + (_p & 0), 131, wctx)
   );
 
+/// Evaluates route, framing, and method to select the HTTP response decision.
 effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
   let ctx = mem + 39808 in
   let st = mem + 40192 in
@@ -307,6 +339,7 @@ effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
   );
 
 effect(net_tcp, read, mmap)
+/// Reads one chunk of an incoming HTTP request into the connection buffer.
 fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
   let done = cr_g64_le(rctx, 16) in
   done != 0 ? acc : (
@@ -327,6 +360,7 @@ fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap)
+/// Reads, validates, dispatches, and responds to one client HTTP connection.
 fn cr_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
@@ -339,11 +373,13 @@ fn cr_handle_conn(cfd:int, mem:int) -> int =
   let _sr = cr_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
 
+/// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
 effect(mmap, proc) fn cr_ignore_sigpipe(act:int) -> int =
   let a = (cr_p64_le(act, 0, 1) + cr_p64_le(act, 8, 0) + cr_p64_le(act, 16, 0) + cr_p64_le(act, 24, 0)) & 0 in
   sys_rt_sigaction(13, act + a, 0, 8);
 
 effect(net_tcp, read, write, close, mmap)
+/// Accepts and serves one incoming client connection in the serve loop.
 fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
   cr_g64_le(sctx, 16) != 0 ? acc : (
     let lfd = cr_g64_le(sctx, 0) in
@@ -354,6 +390,7 @@ fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
   );
 
 effect(net_tcp, read, write, close, mmap, proc)
+/// Binds the listening socket and runs the client-request HTTP accept loop.
 fn cr_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -376,6 +413,7 @@ fn cr_serve(mem:int, port:int, max_req:int) -> int =
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 
+/// Runs built-in route, framing, and parser self-tests for the daemon.
 effect(mmap) fn cr_selftest(mem:int) -> int =
   let ctx = mem + 39808 in
   let tbuf = mem + 42000 in
@@ -407,17 +445,22 @@ effect(mmap) fn cr_selftest(mem:int) -> int =
   let t16 = cr_route_status(cr_route_id(tbuf + (_s16 & 0), 0, 25, ctx), 1) == 404 ? 0 : 16 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16;
 
+/// Advances one byte step while measuring a NUL-terminated C string length.
 effect(mmap) fn cr_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (cr_ub(p, i) == 0 ? i : (0 - 1));
+/// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn cr_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = cr_ub(p, i) in cr_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+/// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn cr_parse_arg(p:int) -> int =
   let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
+/// Checks whether argv contains the --selftest flag.
 effect(mmap) fn cr_is_selftest(p:int) -> int =
   (cr_ub(p, 0) == 45 && cr_ub(p, 1) == 45 && cr_ub(p, 2) == 115 && cr_ub(p, 3) == 101 &&
    cr_ub(p, 4) == 108 && cr_ub(p, 5) == 102 && cr_ub(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
+/// Entry point dispatching --selftest or starting the client-request HTTP daemon.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in
