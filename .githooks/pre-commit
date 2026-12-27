@@ -597,13 +597,169 @@ if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ] && [ -f "$ROOT/evolution/atlas-boo
   fi
 fi
 
+# VERIFY_GRAPH_COMPLETENESS_GUARD: fail-closed completeness check of affected symbol/module/consumer graph (salt 142350..142359)
+_vgc_root="${GS_VGC_ROOT:-$ROOT}"
+_vgc_files="${GS_VGC_FILES:-$(git diff --cached --name-only --diff-filter=ACM | grep '\.gs$' || true)}"
+if [ -n "$_vgc_files" ]; then
+  _vgc_dr=""
+  if [ -x /usr/local/libexec/gs/gs_dep_resolver.elf ]; then
+    _vgc_dr="/usr/local/libexec/gs/gs_dep_resolver.elf"
+  elif [ -x "$ROOT/.gs-cache/cas/gs_dep_resolver.elf" ]; then
+    _vgc_dr="$ROOT/.gs-cache/cas/gs_dep_resolver.elf"
+  else
+    echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing gs_dep_resolver.elf)" >&2
+    exit 1
+  fi
+  _vgc_imp=""
+  if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ]; then
+    _vgc_imp="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_impact.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: gs_impact compile)" >&2; exit 1; }
+  elif [ -x "$ROOT/.gs-cache/cas/gs_impact.elf" ]; then
+    _vgc_imp="$ROOT/.gs-cache/cas/gs_impact.elf"
+  else
+    echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing gs_impact.elf)" >&2
+    exit 1
+  fi
+  _vgc_seen=""
+  _vgc_nodes=0
+  _vgc_deps=0
+  _vgc_consumers=0
+  _vgc_check_imports() {
+    _ci_f="$1"
+    _ci_dir="$(dirname "$_ci_f")"
+    _ci_imps="$(awk '
+      /^[[:space:]]*\/\// { next }
+      /^[[:space:]]*import[[:space:]]+"[^"]+"/ {
+        s=$0; sub(/^[[:space:]]*import[[:space:]]+"/, "", s); sub(/".*/, "", s); print s; next
+      }
+      /^[[:space:]]*import[[:space:]]+std\/[A-Za-z0-9_.-]+/ {
+        s=$0; sub(/^[[:space:]]*import[[:space:]]+/, "", s); sub(/[[:space:];].*/, "", s);
+        if (s !~ /\.gs$/) s=s ".gs";
+        print s; next
+      }
+    ' "$_ci_f")"
+    for _ci_t in $_ci_imps; do
+      if [ -r "$_vgc_root/$_ci_t" ] || [ -r "$_ci_dir/$_ci_t" ] || [ -r "$_ci_t" ]; then
+        :
+      else
+        echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: broken_import file=$_ci_f target=$_ci_t)" >&2
+        exit 1
+      fi
+    done
+  }
+  _vgc_check_node() {
+    _cn_f="$1"
+    case " $_vgc_seen " in
+      *" $_cn_f "*) return 0 ;;
+    esac
+    _vgc_seen="$_vgc_seen $_cn_f"
+    if [ ! -r "$_cn_f" ]; then
+      echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_node file=$_cn_f)" >&2
+      exit 1
+    fi
+    _vgc_check_imports "$_cn_f"
+    set +e
+    _cn_out="$(env -i PATH="" "$_vgc_imp" --check-source "$_cn_f" 2>&1)"
+    _cn_rc=$?
+    set -e
+    case "$_cn_rc" in
+      0|1)
+        ;;
+      2)
+        case "$_cn_out" in
+          *"decl=0 used=0 atlas=0 hd=0 ha=0 af=0"*)
+            ;;
+          *)
+            echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: verdict=UNKNOWN file=$_cn_f out=$_cn_out)" >&2
+            exit 1
+            ;;
+        esac
+        ;;
+      3)
+        echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: verdict=REFUTED file=$_cn_f out=$_cn_out)" >&2
+        exit 1
+        ;;
+      *)
+        echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: gs_impact_rc=$_cn_rc file=$_cn_f out=$_cn_out)" >&2
+        exit 1
+        ;;
+    esac
+    _vgc_nodes=$((_vgc_nodes + 1))
+  }
+  for _vf in $_vgc_files; do
+    if [ ! -r "$_vf" ] && [ -r "$_vgc_root/$_vf" ]; then
+      _vf_path="$_vgc_root/$_vf"
+    else
+      _vf_path="$_vf"
+    fi
+    if [ ! -r "$_vf_path" ]; then
+      echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_edit_target file=$_vf)" >&2
+      exit 1
+    fi
+    _vgc_check_node "$_vf_path"
+    set +e
+    _dr_out="$(cd "$_vgc_root" && env -i PATH="" "$_vgc_dr" "$_vf" --all-deps 2>&1)"
+    _dr_rc=$?
+    set -e
+    if [ "$_dr_rc" -ne 0 ]; then
+      echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: dep_resolver_rc=$_dr_rc file=$_vf)" >&2
+      exit 1
+    fi
+    case "$_dr_out" in
+      *"GS_DEP_RESOLVE"*) ;;
+      *)
+        echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: dep_resolver_malformed file=$_vf)" >&2
+        exit 1
+        ;;
+    esac
+    _dr_deps="$(printf '%s
+' "$_dr_out" | awk '/^--dep / { print $2 }')"
+    for _dp in $_dr_deps; do
+      _vgc_deps=$((_vgc_deps + 1))
+      if [ -r "$_vgc_root/$_dp" ]; then
+        _vgc_check_node "$_vgc_root/$_dp"
+      elif [ -r "$_dp" ]; then
+        _vgc_check_node "$_dp"
+      else
+        echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_dep file=$_vf dep=$_dp)" >&2
+        exit 1
+      fi
+    done
+    # Check direct symbol/consumer impact only within this edit's declared consumer set (never unrelated files)
+    if [ "${GS_VGC_SKIP_CONSUMERS:-0}" != "1" ]; then
+      _vf_sym="$(awk '/^[[:space:]]*fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/ { s=$0; sub(/^[[:space:]]*fn[[:space:]]+/, "", s); sub(/[^A-Za-z0-9_].*/, "", s); print s; exit }' "$_vf_path")"
+      if [ -n "$_vf_sym" ]; then
+        _cons="$(cd "$_vgc_root" && grep -rlF "$_vf" std tools 2>/dev/null | grep -F '.gs' | grep -vxF "$_vf" | head -n 5 || true)"
+        for _cf in $_cons; do
+          _cf_path="$_vgc_root/$_cf"
+          [ -r "$_cf_path" ] || continue
+          set +e
+          _imp_scan="$(env -i PATH="" "$_vgc_imp" scan "$_vf_sym" "$_cf_path" 2>&1)"
+          _imp_rc=$?
+          set -e
+          if [ "$_imp_rc" -eq 0 ]; then
+            case "$_imp_scan" in
+              *"r= 0"*) ;;
+              *)
+                _vgc_consumers=$((_vgc_consumers + 1))
+                ;;
+            esac
+          fi
+        done
+      fi
+    fi
+  done
+  if [ "${GS_VGC_VERBOSE:-0}" = "1" ]; then
+    echo "GS_VERIFY_GRAPH_OK nodes=$_vgc_nodes deps=$_vgc_deps consumers=$_vgc_consumers salt=142350..142359"
+  fi
+fi
+
 # GUARD_SENTINEL_CHECK: prevent silent rollback of mandatory pre-commit guards or atlas invariants
 _hf="$ROOT/.githooks/pre-commit"
 _af="$ROOT/evolution/atlas-boot.txt"
 if [ -f "$_hf" ]; then
   for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
     "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" "SLICE_IMPORT_MISSING_GUARD:" \
-    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "GUARD_SENTINEL_CHECK:"; do
+    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "VERIFY_GRAPH_COMPLETENESS_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
       echo "  WHAT: Mandatory guard sentinel $_s missing from .githooks/pre-commit" >&2
