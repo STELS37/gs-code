@@ -71,7 +71,7 @@ effect(openat, read, close, mmap) fn bi_check_empty_fd(st:int, fd:int, dbuf:int)
 
 /// Checks presence and accessibility of the inbox lock file under root_fd.
 effect(openat, close) fn bi_check_lock_file(root_fd:int) -> int =
-  let fd = sys_openat(root_fd, ".dispatch.lock\0", 131072, 0) in
+  let fd = sys_openat(root_fd, ".dispatch.lock\0", 655360, 0) in
   fd < 0 ? 2 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
 /// Validates inbox root directory layout, emptiness, and lock invariants.
@@ -81,10 +81,10 @@ effect(openat, read, close, mmap, write, exit_group) fn bi_check_root_fd(st:int,
     sys_exit(2 + (w & 0))
   ) : (
     let c_lock = bi_check_lock_file(rfd) in
-    let c_inbox = c_lock != 0 ? c_lock : bi_check_empty_fd(st, sys_openat(rfd, "inbox\0", 196608, 0), dbuf) in
-    let c_proc = c_inbox != 0 ? c_inbox : bi_check_empty_fd(st, sys_openat(rfd, "processing\0", 196608, 0), dbuf) in
-    let c_rcpt = c_proc != 0 ? c_proc : bi_check_empty_fd(st, sys_openat(rfd, "receipts\0", 196608, 0), dbuf) in
-    let c_fail = c_rcpt != 0 ? c_rcpt : bi_check_empty_fd(st, sys_openat(rfd, "failed\0", 196608, 0), dbuf) in
+    let c_inbox = c_lock != 0 ? c_lock : bi_check_empty_fd(st, sys_openat(rfd, "inbox\0", 720896, 0), dbuf) in
+    let c_proc = c_inbox != 0 ? c_inbox : bi_check_empty_fd(st, sys_openat(rfd, "processing\0", 720896, 0), dbuf) in
+    let c_rcpt = c_proc != 0 ? c_proc : bi_check_empty_fd(st, sys_openat(rfd, "receipts\0", 720896, 0), dbuf) in
+    let c_fail = c_rcpt != 0 ? c_rcpt : bi_check_empty_fd(st, sys_openat(rfd, "failed\0", 720896, 0), dbuf) in
     let _c = sys_close(rfd) in
     c_fail == 0 ? (
       let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_logistics_business_inbox_guard\",\"salt\":135861,\"state\":\"CLEAN\"}\n", 87) in
@@ -134,8 +134,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let dbuf = mem + 4096 in
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? bi_selftest(st, dbuf) :
-  argc == 1 ? bi_check_root_fd(st, sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared/state/business_run_commands\0", 196608, 0), dbuf) :
-  argc == 2 ? bi_check_root_fd(st, sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), dbuf) : (
+  argc == 1 ? bi_check_root_fd(st, sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared/state/business_run_commands\0", 720896, 0), dbuf) :
+  argc == 2 ? bi_check_root_fd(st, sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), dbuf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_business_inbox_guard\",\"salt\":135861,\"state\":\"ARGS_ERR\"}\n", 91) in
     sys_exit(2 + (w & 0))
   );

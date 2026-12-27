@@ -329,11 +329,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc == 2 && lg_is_selftest(cli_argv_ptr(1)) == 1) ? lg_selftest(st, b1, b2, b3, out_commit) :
   argc == 1 ? (
-    let fd1 = sys_openat(0 - 100, "/var/lib/logistics-manager-topology/release-lineage.json", 131072, 0) in
+    let fd1 = sys_openat(0 - 100, "/var/lib/logistics-manager-topology/release-lineage.json", 655360, 0) in
     let n1 = lg_read_fd(st, fd1, b1, 16384) in
-    let fd2 = sys_openat(0 - 100, "/srv/office-manager-migration/RELEASE_CHAIN.json", 131072, 0) in
+    let fd2 = sys_openat(0 - 100, "/srv/office-manager-migration/RELEASE_CHAIN.json", 655360, 0) in
     let n2 = lg_read_fd(st, fd2, b2, 16384) in
-    let fd3 = sys_openat(0 - 100, "/var/lib/logistics-manager-topology/native-messenger-only.lock", 131072, 0) in
+    let fd3 = sys_openat(0 - 100, "/var/lib/logistics-manager-topology/native-messenger-only.lock", 655360, 0) in
     let n3 = lg_read_fd(st, fd3, b3, 16384) in
     let _1 = buf_set_u64(st, 128, n1) in
     let _2 = buf_set_u64(st, 136, n2) in
@@ -341,11 +341,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
     lg_run_files(st, b1, b2, b3, out_commit) + ((_1 + _2 + _3) & 0)
   ) :
   argc == 4 ? (
-    let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0) in
+    let fd1 = sys_openat(0 - 100, cli_argv_ptr(1), 655360, 0) in
     let n1 = lg_read_fd(st, fd1, b1, 16384) in
-    let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0) in
+    let fd2 = sys_openat(0 - 100, cli_argv_ptr(2), 655360, 0) in
     let n2 = lg_read_fd(st, fd2, b2, 16384) in
-    let fd3 = sys_openat(0 - 100, cli_argv_ptr(3), 131072, 0) in
+    let fd3 = sys_openat(0 - 100, cli_argv_ptr(3), 655360, 0) in
     let n3 = lg_read_fd(st, fd3, b3, 16384) in
     let _1 = buf_set_u64(st, 128, n1) in
     let _2 = buf_set_u64(st, 136, n2) in

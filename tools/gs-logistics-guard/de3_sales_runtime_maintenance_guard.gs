@@ -31,7 +31,7 @@ effect(mmap) fn sm_is_json_obj_start(b:int, n:int) -> int =
 
 /// Validates client-service heartbeat JSON under root fd rfd.
 effect(openat, read, close, mmap) fn sm_check_cs_hb_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "scheduler_heartbeat/Container Sales.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "scheduler_heartbeat/Container Sales.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -40,7 +40,7 @@ effect(openat, read, close, mmap) fn sm_check_cs_hb_fd(rfd:int, buf:int) -> int 
 
 /// Validates DTS heartbeat JSON under root fd rfd.
 effect(openat, read, close, mmap) fn sm_check_dts_hb_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "scheduler_heartbeat/Dump Truck Sales.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "scheduler_heartbeat/Dump Truck Sales.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -49,7 +49,7 @@ effect(openat, read, close, mmap) fn sm_check_dts_hb_fd(rfd:int, buf:int) -> int
 
 /// Validates BCM heartbeat JSON under root fd rfd.
 effect(openat, read, close, mmap) fn sm_check_bcm_hb_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "scheduler_heartbeat/Bank Credit Manager.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "scheduler_heartbeat/Bank Credit Manager.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -58,15 +58,15 @@ effect(openat, read, close, mmap) fn sm_check_bcm_hb_fd(rfd:int, buf:int) -> int
 
 /// Validates optional maintenance Python script presence and readability.
 effect(openat, read, close) fn sm_check_opt_py(buf:int) -> int =
-  let fd0 = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/self_maintenance.py\0", 131072, 0) in
+  let fd0 = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/self_maintenance.py\0", 655360, 0) in
   fd0 < 0 ? 1 : (
     let n0 = sys_read(fd0, buf, 64) in
     let _c0 = sys_close(fd0) in
-    let fd1 = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/runtime_dependency_check.py\0", 131072, 0) in
+    let fd1 = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared/runtime_dependency_check.py\0", 655360, 0) in
     fd1 < 0 ? 1 : (
       let n1 = sys_read(fd1, buf, 64) in
       let _c1 = sys_close(fd1) in
-      let fd2 = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/manager_role_registry.py\0", 131072, 0) in
+      let fd2 = sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared/manager_role_registry.py\0", 655360, 0) in
       fd2 < 0 ? 1 : (
         let n2 = sys_read(fd2, buf, 64) in
         let _c2 = sys_close(fd2) in
@@ -117,8 +117,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? sm_selftest(buf) :
-  argc == 1 ? sm_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Sales Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? sm_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? sm_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Sales Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? sm_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_sales_runtime_maintenance_guard\",\"salt\":136921,\"state\":\"ARGS_ERR\"}\n", 92) in
     sys_exit(2 + (w & 0))
   );

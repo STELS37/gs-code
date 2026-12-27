@@ -46,9 +46,9 @@ effect(openat, read, close, mmap) fn mt_check_json_fd(fd:int, buf:int) -> int =
 
 /// Validates telemetry SQLite database header under root fd rfd.
 effect(openat, read, close, mmap) fn mt_check_db_rel(rfd:int, buf:int) -> int =
-  let dfd = sys_openat(rfd, "_state\0", 196608, 0) in
+  let dfd = sys_openat(rfd, "_state\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "manager_model_telemetry.sqlite3\0", 131072, 0) in
+    let fd = sys_openat(dfd, "manager_model_telemetry.sqlite3\0", 655360, 0) in
     let _dc = sys_close(dfd) in
     fd < 0 ? (1 + (_dc & 0)) : (
       let n = sys_read(fd, buf, 32) in
@@ -63,8 +63,8 @@ effect(openat, read, close, mmap, write, exit_group) fn mt_check_root_fd(rfd:int
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_model_telemetry_guard\",\"salt\":136361,\"state\":\"IO_ERR\"}\n", 87) in
     sys_exit(2 + (w & 0))
   ) : (
-    let c_role = mt_check_json_fd(sys_openat(rfd, "shared/manager_role_registry.json\0", 131072, 0), buf) in
-    let c_log = c_role != 0 ? c_role : mt_check_json_fd(sys_openat(rfd, "Logistics Managers/shared/manager_registry.json\0", 131072, 0), buf) in
+    let c_role = mt_check_json_fd(sys_openat(rfd, "shared/manager_role_registry.json\0", 655360, 0), buf) in
+    let c_log = c_role != 0 ? c_role : mt_check_json_fd(sys_openat(rfd, "Logistics Managers/shared/manager_registry.json\0", 655360, 0), buf) in
     let c_db = c_log != 0 ? c_log : mt_check_db_rel(rfd, buf) in
     let _c = sys_close(rfd) in
     c_db == 0 ? (
@@ -96,8 +96,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && mt_is_selftest(cli_argv_ptr(1)) == 1) ? mt_selftest(buf) :
-  argc == 1 ? mt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers\0", 196608, 0), buf) :
-  argc == 2 ? mt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), buf) : (
+  argc == 1 ? mt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers\0", 720896, 0), buf) :
+  argc == 2 ? mt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_model_telemetry_guard\",\"salt\":136361,\"state\":\"ARGS_ERR\"}\n", 89) in
     sys_exit(2 + (w & 0))
   );

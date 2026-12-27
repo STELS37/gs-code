@@ -32,7 +32,7 @@ effect(mmap) fn smre_is_json_obj(b:int, n:int) -> int =
 
 /// Validates report events JSON file under root fd rfd.
 effect(openat, read, close, mmap) fn smre_check_json_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "manager_role_registry.json\0", 131072, 0) in
+  let fd = sys_openat(rfd, "manager_role_registry.json\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 4096) in
     let _c = sys_close(fd) in
@@ -41,9 +41,9 @@ effect(openat, read, close, mmap) fn smre_check_json_fd(rfd:int, buf:int) -> int
 
 /// Validates optional report events artifact slot 0.
 effect(openat, read, close) fn smre_check_opt0(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "runtime_dependency_check.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "runtime_dependency_check.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -54,9 +54,9 @@ effect(openat, read, close) fn smre_check_opt0(buf:int) -> int =
 
 /// Validates optional report events artifact slot 1.
 effect(openat, read, close) fn smre_check_opt1(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/sales-manager-runtime/current/Office Managers/Sales Managers/shared\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "management_reporting.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "management_reporting.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -67,9 +67,9 @@ effect(openat, read, close) fn smre_check_opt1(buf:int) -> int =
 
 /// Validates optional report events artifact slot 2.
 effect(openat, read, close) fn smre_check_opt2(buf:int) -> int =
-  let dfd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/shared\0", 196608, 0) in
+  let dfd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/shared\0", 720896, 0) in
   dfd < 0 ? 1 : (
-    let fd = sys_openat(dfd, "owner_telegram_bot.py\0", 131072, 0) in
+    let fd = sys_openat(dfd, "owner_telegram_bot.py\0", 655360, 0) in
     let _cd = sys_close(dfd) in
     fd < 0 ? (1 + (_cd & 0)) : (
       let n = sys_read(fd, buf, 64) in
@@ -119,8 +119,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? smre_selftest(buf) :
-  argc == 1 ? smre_check_root(sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared\0", 196608, 0), 1, buf) :
-  argc == 2 ? smre_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
+  argc == 1 ? smre_check_root(sys_openat(0 - 100, "/opt/office-managers-governance/current/Office Managers/shared\0", 720896, 0), 1, buf) :
+  argc == 2 ? smre_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_sales_management_report_events_guard\",\"salt\":137221,\"state\":\"ARGS_ERR\"}\n", 97) in
     sys_exit(2 + (w & 0))
   );
