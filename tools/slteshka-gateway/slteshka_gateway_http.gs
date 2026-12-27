@@ -1070,7 +1070,7 @@ let buf = buf_u64(wctx, 8) in
 let rem = buf_u64(wctx, 16) - acc in
 rem <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : (
 let nw = sys_write(ufd, buf + acc, rem) in
-nw > 0 ? (acc + nw + (i & 0)) :
+(nw > 0 && nw <= rem) ? (acc + nw + (i & 0)) :
 (nw == (0 - 4) || nw == (0 - 11)) ? (let _d = buf_set_u64(wctx, 24, 2) in acc + (_d & 0)) :
 (let _d = buf_set_u64(wctx, 24, 3) in acc + (_d & 0))
 )
@@ -1128,7 +1128,7 @@ let buf = buf_u64(wctx, 8) in
 let rem = buf_u64(wctx, 16) - acc in
 rem <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : (
 let nw = sys_write(cfd, buf + acc, rem) in
-nw > 0 ? (acc + nw + (i & 0)) :
+(nw > 0 && nw <= rem) ? (acc + nw + (i & 0)) :
 (nw == (0 - 4) || nw == (0 - 11)) ? (let _d = buf_set_u64(wctx, 24, 2) in acc + (_d & 0)) :
 (let _d = buf_set_u64(wctx, 24, 3) in acc + (_d & 0))
 )

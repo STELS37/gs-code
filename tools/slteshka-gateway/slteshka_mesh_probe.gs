@@ -56,7 +56,7 @@ effect(net_tcp, write, mmap) fn mp_write_all_s(acc:int, i:int, wctx:int) -> int 
     let fd = buf_u64(wctx, 0) in
     let buf = buf_u64(wctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (
+    (nw > 0 && nw <= total - off) ? (
       let _o = buf_set_u64(wctx, 24, off + nw) in
       acc + nw + (_o & 0) + (i & 0)
     ) : (

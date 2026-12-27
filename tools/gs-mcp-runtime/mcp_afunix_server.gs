@@ -114,7 +114,7 @@ effect(mmap, write) fn m_write_all_step(acc:int, i:int, wctx:int) -> int =
     let fd = m_g64(wctx, 0) in
     let buf = m_g64(wctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = m_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw > 0 && nw <= total - off) ? (let u = m_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = m_u64(wctx, 32, 1) in acc + (u & 0))
   );
 

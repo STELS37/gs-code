@@ -119,7 +119,7 @@ effect(mmap, write) fn wg_write_all_step(acc:int, i:int, wctx:int) -> int =
     let fd = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 0) in
     let buf = w23_gs_mcp_wrap_gate_1f58ce_sget(wctx, 1) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 3, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw > 0 && nw <= total - off) ? (let u = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 3, off + nw) in acc + nw + (u & 0) + (i & 0)) :
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = w23_gs_mcp_wrap_gate_1f58ce_sset(wctx, 4, 1) in acc + (u & 0))
   );
 
