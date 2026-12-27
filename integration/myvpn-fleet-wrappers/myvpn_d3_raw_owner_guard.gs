@@ -40,17 +40,17 @@ effect(mmap) fn og_w64(p:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 /// Writes the canonical owner state file path into the buffer.
-effect(mmap) fn s_owner_path(p:int) -> int = ((buf_set_u64(p,0,8536974618956948783)&0) + (buf_set_u64(p,8,8391100229468778096)&0) + (buf_set_u64(p,16,8606147412293348961)&0) + og_sb(p,24,110) + og_sb(p,25,101) + og_sb(p,26,114) + og_sb(p,27,0)) & 0;
+effect(mmap) fn s_owner_path(p:int) -> int = ((buf_set_u64(p,0,8536974618956948783)&0) + (buf_set_u64(p,8,8391100229468778096)&0) + (buf_set_u64(p,16,8606147412293348961)&0) + (buf_set_u64(p, 20, 32199672469597561) & 0)) & 0;
 /// Returns the length of the canonical owner state file path.
 fn s_owner_path_len() -> int = 27;
 
 /// Writes the expected owner identifier literal into the buffer.
-effect(mmap) fn s_owner_exp(p:int) -> int = ((buf_set_u64(p,0,8740710013333305199)&0) + (buf_set_u64(p,8,7308338830905331798)&0) + (buf_set_u64(p,16,3276194396947833917)&0) + (buf_set_u64(p,24,7953766454945673064)&0) + (buf_set_u64(p,32,8029462263653556836)&0) + (buf_set_u64(p,40,8030867479626738030)&0) + (buf_set_u64(p,48,3622376505774142069)&0) + (buf_set_u64(p,56,8247064188181098298)&0) + (buf_set_u64(p,64,8386658438904705071)&0) + (buf_set_u64(p,72,7310238771532148595)&0) + (buf_set_u64(p,80,7306016668388783730)&0) + (buf_set_u64(p,88,7598810011752686639)&0) + (buf_set_u64(p,96,8241433860608189810)&0) + (buf_set_u64(p,104,6877952597994860901)&0) + (buf_set_u64(p,112,8388345085396285541)&0) + (buf_set_u64(p,120,7160528039497518431)&0) + (buf_set_u64(p,128,8247284323358499176)&0) + og_sb(p,136,117) + og_sb(p,137,101) + og_sb(p,138,10)) & 0;
+effect(mmap) fn s_owner_exp(p:int) -> int = ((buf_set_u64(p,0,8740710013333305199)&0) + (buf_set_u64(p,8,7308338830905331798)&0) + (buf_set_u64(p,16,3276194396947833917)&0) + (buf_set_u64(p,24,7953766454945673064)&0) + (buf_set_u64(p,32,8029462263653556836)&0) + (buf_set_u64(p,40,8030867479626738030)&0) + (buf_set_u64(p,48,3622376505774142069)&0) + (buf_set_u64(p,56,8247064188181098298)&0) + (buf_set_u64(p,64,8386658438904705071)&0) + (buf_set_u64(p,72,7310238771532148595)&0) + (buf_set_u64(p,80,7306016668388783730)&0) + (buf_set_u64(p,88,7598810011752686639)&0) + (buf_set_u64(p,96,8241433860608189810)&0) + (buf_set_u64(p,104,6877952597994860901)&0) + (buf_set_u64(p,112,8388345085396285541)&0) + (buf_set_u64(p,120,7160528039497518431)&0) + (buf_set_u64(p,128,8247284323358499176)&0) + (buf_set_u64(p, 131, 749134047463957863) & 0)) & 0;
 /// Returns the length of the expected owner identifier literal.
 fn s_owner_exp_len() -> int = 139;
 
 /// Writes the health status file path into the buffer.
-effect(mmap) fn s_health_path(p:int) -> int = ((buf_set_u64(p,0,7091318039309809199)&0) + (buf_set_u64(p,8,7219110157001256239)&0) + (buf_set_u64(p,16,7307140386167860531)&0) + (buf_set_u64(p,24,8030879308085226593)&0) + og_sb(p,32,110) + og_sb(p,33,0)) & 0;
+effect(mmap) fn s_health_path(p:int) -> int = ((buf_set_u64(p,0,7091318039309809199)&0) + (buf_set_u64(p,8,7219110157001256239)&0) + (buf_set_u64(p,16,7307140386167860531)&0) + (buf_set_u64(p,24,8030879308085226593)&0) + (buf_set_u64(p, 26, 31084788931520628) & 0)) & 0;
 /// Returns the length of the health status file path.
 fn s_health_path_len() -> int = 33;
 
@@ -65,31 +65,31 @@ effect(mmap) fn s_k_ok(p:int) -> int = ((buf_set_u64(p,0,8462954442816974626)&0)
 fn s_k_ok_len() -> int = 9;
 
 /// Writes the updated JSON key literal into the buffer.
-effect(mmap) fn s_k_upd(p:int) -> int = ((buf_set_u64(p,0,7234316338086311202)&0) + og_sb(p,8,95) + og_sb(p,9,97) + og_sb(p,10,116) + og_sb(p,11,34) + og_sb(p,12,58)) & 0;
+effect(mmap) fn s_k_upd(p:int) -> int = ((buf_set_u64(p,0,7234316338086311202)&0) + (buf_set_u64(p, 5, 4189038564969047412) & 0)) & 0;
 /// Returns the length of the updated JSON key literal.
 fn s_k_upd_len() -> int = 13;
 
 /// Writes the --selftest CLI flag literal into the buffer.
-effect(mmap) fn s_selftest(p:int) -> int = ((buf_set_u64(p,0,7310580710873705773)&0) + og_sb(p,8,115) + og_sb(p,9,116) + og_sb(p,10,0)) & 0;
+effect(mmap) fn s_selftest(p:int) -> int = ((buf_set_u64(p,0,7310580710873705773)&0) + (buf_set_u64(p, 3, 32777976880196709) & 0)) & 0;
 /// Returns the length of the --selftest CLI flag literal.
 fn s_selftest_len() -> int = 10;
 
 /// Writes the missing status literal into the buffer.
-effect(mmap) fn s_missing(p:int) -> int = ((buf_set_u64(p,0,8316310563956157999)&0) + (buf_set_u64(p,8,6859936812395029876)&0) + (buf_set_u64(p,16,7308910565495628146)&0) + (buf_set_u64(p,24,7956017156253900658)&0) + og_sb(p,32,103) + og_sb(p,33,0)) & 0;
+effect(mmap) fn s_missing(p:int) -> int = ((buf_set_u64(p,0,8316310563956157999)&0) + (buf_set_u64(p,8,6859936812395029876)&0) + (buf_set_u64(p,16,7308910565495628146)&0) + (buf_set_u64(p,24,7956017156253900658)&0) + (buf_set_u64(p, 26, 29113321788762477) & 0)) & 0;
 /// Returns the length of the missing status literal.
 fn s_missing_len() -> int = 33;
 
 /// Writes the PASS diagnostic line to stdout.
-effect(write,mmap) fn say_pass(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,3694182384310573389)&0) + (buf_set_u64(b,8,5645067928836592223)&0) + (buf_set_u64(b,16,4923069177194828357)&0) + (buf_set_u64(b,24,6000294739445109599)&0) + (buf_set_u64(b,32,3900208894346018132)&0) + og_sb(b,40,47) + og_sb(b,41,54) + og_sb(b,42,10)) & 0 in og_write(fd, b, 43);
+effect(write,mmap) fn say_pass(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,3694182384310573389)&0) + (buf_set_u64(b,8,5645067928836592223)&0) + (buf_set_u64(b,16,4923069177194828357)&0) + (buf_set_u64(b,24,6000294739445109599)&0) + (buf_set_u64(b,32,3900208894346018132)&0) + (buf_set_u64(b, 35, 735827498638725953) & 0)) & 0 in og_write(fd, b, 43);
 
 /// Writes the FAIL diagnostic line to stderr.
-effect(write,mmap) fn say_fail(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,3694182384310573389)&0) + (buf_set_u64(b,8,5645067928836592223)&0) + (buf_set_u64(b,16,4923069177194828357)&0) + (buf_set_u64(b,24,6000294739445109599)&0) + og_sb(b,32,84) + og_sb(b,33,61) + og_sb(b,34,70) + og_sb(b,35,65) + og_sb(b,36,73) + og_sb(b,37,76) + og_sb(b,38,10)) & 0 in og_write(fd, b, 39);
+effect(write,mmap) fn say_fail(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,3694182384310573389)&0) + (buf_set_u64(b,8,5645067928836592223)&0) + (buf_set_u64(b,16,4923069177194828357)&0) + (buf_set_u64(b,24,6000294739445109599)&0) + (buf_set_u64(b, 31, 742048583309415507) & 0)) & 0 in og_write(fd, b, 39);
 
 /// Writes the OK status line to stdout.
-effect(write,mmap) fn say_ok(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,5719385989850280772)&0) + (buf_set_u64(b,8,4707747460213460567)&0) + og_sb(b,16,82) + og_sb(b,17,68) + og_sb(b,18,61) + og_sb(b,19,79) + og_sb(b,20,75) + og_sb(b,21,10)) & 0 in og_write(fd, b, 22);
+effect(write,mmap) fn say_ok(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,5719385989850280772)&0) + (buf_set_u64(b,8,4707747460213460567)&0) + (buf_set_u64(b, 14, 741773688190419285) & 0)) & 0 in og_write(fd, b, 22);
 
 /// Writes the error status line to stderr.
-effect(write,mmap) fn say_err(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,5719385989850280772)&0) + (buf_set_u64(b,8,4707747460213460567)&0) + og_sb(b,16,82) + og_sb(b,17,68) + og_sb(b,18,61) + og_sb(b,19,69) + og_sb(b,20,82) + og_sb(b,21,82) + og_sb(b,22,10)) & 0 in og_write(fd, b, 23);
+effect(write,mmap) fn say_err(fd:int) -> int = let b = og_mmap(64) in let _w = ((buf_set_u64(b,0,5719385989850280772)&0) + (buf_set_u64(b,8,4707747460213460567)&0) + (buf_set_u64(b, 15, 743747345803661889) & 0)) & 0 in og_write(fd, b, 23);
 
 /// Compares one byte position between two memory slices.
 effect(mmap) fn og_eq_step(ctx:int, i:int) -> int =
@@ -189,7 +189,7 @@ effect(openat, fstat, read, write, close, mmap) fn og_selftest() -> int =
   let t3 = og_memeq(a, b, 139) == 0 ? 1 : 0 in
   let ku = og_mmap(32) in let _ = s_k_upd(ku) in
   let hb = og_mmap(64) in
-  let _ = ((buf_set_u64(hb,0,7234316338086311202)&0)+(buf_set_u64(hb,8,3689065170525774175)&0)+og_sb(hb,16,52)+og_sb(hb,17,125)) & 0 in
+  let _ = ((buf_set_u64(hb,0,7234316338086311202)&0)+(buf_set_u64(hb,8,3689065170525774175)&0) + (buf_set_u64(hb, 10, 9021892244197220980) & 0)) & 0 in
   let p = og_find(hb, 18, ku, s_k_upd_len()) in
   let t4 = p == 13 ? 1 : 0 in
   let t5 = og_parse_u64(hb, p) == 1234 ? 1 : 0 in

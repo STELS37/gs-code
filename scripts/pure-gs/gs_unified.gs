@@ -109,31 +109,31 @@ effect(mmap) fn gu_put_lit_abc(dst:int, off:int) -> int =
 /// Internal gs_unified helper for put str seed.
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
   let _p =
-    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_byte(dst, off + 24, 52) + buf_set_byte(dst, off + 25, 46) + buf_set_byte(dst, off + 26, 101) + buf_set_byte(dst, off + 27, 108) + buf_set_byte(dst, off + 28, 102) + buf_set_byte(dst, off + 29, 0) in
+    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_u64(dst, off+22, 28829629447157343) in
   off + 29 + (_p & 0);
 
 /// Internal gs_unified helper for put str stages.
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
   let _p =
-    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7306916073208508513) + buf_set_byte(dst, off + 16, 115) + buf_set_byte(dst, off + 17, 0) in
+    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7306916073208508513) + buf_set_u64(dst, off+10, 32481117012783919) in
   off + 17 + (_p & 0);
 
 /// Internal gs_unified helper for put str sums.
 effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
   let _p =
-    buf_set_u64(dst, off + 0, 5996038443850289967) + buf_set_byte(dst, off + 8, 85) + buf_set_byte(dst, off + 9, 77) + buf_set_byte(dst, off + 10, 83) + buf_set_byte(dst, off + 11, 0) in
+    buf_set_u64(dst, off + 0, 5996038443850289967) + buf_set_u64(dst, off+4, 23447451930604850) in
   off + 11 + (_p & 0);
 
 /// Internal gs_unified helper for put str arena.
 effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
   let _p =
-    buf_set_u64(dst, off + 0, 7310012001352446767) + buf_set_byte(dst, off + 8, 110) + buf_set_byte(dst, off + 9, 97) + buf_set_byte(dst, off + 10, 46) + buf_set_byte(dst, off + 11, 103) + buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 0) in
+    buf_set_u64(dst, off + 0, 7310012001352446767) + buf_set_u64(dst, off+6, 32483071222506866) in
   off + 13 + (_p & 0);
 
 /// Internal gs_unified helper for put str scripts gs.
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
   let _p =
-    buf_set_u64(dst, off + 0, 8319398009853145903) + buf_set_byte(dst, off + 8, 47) + buf_set_byte(dst, off + 9, 103) + buf_set_byte(dst, off + 10, 115) + buf_set_byte(dst, off + 11, 0) in
+    buf_set_u64(dst, off + 0, 8319398009853145903) + buf_set_u64(dst, off+4, 32483075819860073) in
   off + 11 + (_p & 0);
 
 /// Internal gs_unified helper for put dot.
@@ -869,8 +869,8 @@ effect(mmap) fn gu_eq_opt_stats(p:int) -> int =
 
 /// Internal gs_unified helper for put default cat.
 effect(mmap) fn gu_put_default_cat(dst:int, off:int) -> int =
-  let _a = buf_set_u64(dst, off + 0, 7017855484072782179) + buf_set_byte(dst, off + 8, 116) + buf_set_byte(dst, off + 9, 111) + buf_set_byte(dst, off + 10, 114) + buf_set_byte(dst, off + 11, 121) in
-  let _b = buf_set_u64(dst, off + 12, 3347137022713684781) + buf_set_byte(dst, off + 20, 106) + buf_set_byte(dst, off + 21, 115) + buf_set_byte(dst, off + 22, 111) + buf_set_byte(dst, off + 23, 110) + buf_set_byte(dst, off + 24, 0) in
+  let _a = buf_set_u64(dst, off + 0, 7017855484072782179) + buf_set_u64(dst, off+4, 8751179571575156321) in
+  let _b = buf_set_u64(dst, off + 12, 3347137022713684781) + buf_set_u64(dst, off+17, 31084788931523435) in
   off + 24 + ((_a + _b) & 0);
 
 /// Internal gs_unified helper for cs match 17 mand.
