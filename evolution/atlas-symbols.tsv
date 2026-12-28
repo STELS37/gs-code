@@ -17709,43 +17709,43 @@ std/codec_base.gs:260	b32c_encoded_len	(in_len: int) -> int	-	[codec base] b32c 
 std/codec_base.gs:269	b58_max_in	() -> int	-	[codec base] b58 max in. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:272	b58_forbidden_char	(c: int) -> int	-	[codec base] b58 forbidden char. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:276	b58_len_ok	(n: int) -> int	-	[codec base] b58 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:286	std_b64_encoded_len	(in_bytes:int, unpadded:int) -> int	-	[codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:304	std_base64_enc_len	(n:int, pad:int) -> int	-	[codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:309	std_base64_dec_max_len	(enc_len:int) -> int	-	Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
-std/codec_base.gs:314	std_base64_sextet_std	(c:int) -> int	-	Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
-std/codec_base.gs:321	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:329	std_base64_canonical_pad2_ok	(s1:int) -> int	-	For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
-std/codec_base.gs:333	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:339	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:343	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:347	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:351	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:359	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:363	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:385	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:418	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:433	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:462	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:476	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:491	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:495	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:499	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:509	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:511	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:513	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:515	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:517	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:525	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:529	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:535	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:544	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:546	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:548	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:551	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:557	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:561	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:566	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
-std/codec_base.gs:569	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
+std/codec_base.gs:289	std_b64_encoded_len	(in_bytes:int, unpadded:int) -> int	-	Beyond the respective signed-int representable length domain the legacy arithmetic is retained; no valid count or error status is guaranteed
+std/codec_base.gs:312	std_base64_enc_len	(n:int, pad:int) -> int	-	Beyond the respective signed-int representable length domain the legacy arithmetic is retained; no valid count or error status is guaranteed
+std/codec_base.gs:318	std_base64_dec_max_len	(enc_len:int) -> int	-	Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
+std/codec_base.gs:323	std_base64_sextet_std	(c:int) -> int	-	Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
+std/codec_base.gs:330	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:338	std_base64_canonical_pad2_ok	(s1:int) -> int	-	For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
+std/codec_base.gs:342	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:348	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:352	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:356	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:360	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:368	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:372	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:394	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:427	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:442	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:471	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:485	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:500	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:504	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:508	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:518	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:520	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:522	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:524	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:526	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:534	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:538	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:544	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:553	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:555	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:557	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:560	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:566	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:570	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:575	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
+std/codec_base.gs:578	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
 std/codec_bin_wire.gs:10	std_cbor_major	(b:int) -> int	-	[codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:12	std_cbor_ai	(b:int) -> int	-	[codec bin wire] std cbor ai. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:14	std_cbor_true	() -> int	-	[codec bin wire] std cbor true. Params: (none). Returns: int (negative/non-zero signals contract error).
