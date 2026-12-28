@@ -5148,6 +5148,63 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_sm
     let _w = sys_write(2, mem+54960+(_mw&0), 14) in sys_exit(1 + ((_w+_mk+_fc+_cu)&0))
   );
 
+/// Match the explicit local affected-verification option without prefix aliases.
+effect(mmap) fn ga_qv_is_changed(p:int) -> int =
+  buf_u64(p,0)==7306930285074132269 &&
+  buf_u64(p,8)==32481138620902756 ? 1 : 0;
+
+/// Build a short, NUL-padded private string for a native verifier invocation.
+effect(mmap) fn ga_qv_lit(p:int,a:int,b:int,c:int,d:int,e:int)->int =
+  p+(gm_w5(p,a,b,c,d,e)&0);
+
+/// Wait for a child, rejecting both abnormal termination and wait errors.
+effect(mmap,proc,execve,exit_group) fn ga_qv_run(bin:int,av:int,st:int)->int =
+  let z=buf_set_u64(st,0,0)+buf_set_u64(st,8,0) in
+  let pid=sys_fork()+(z&0) in pid<0 ? 127 :
+  pid==0 ? sys_exit(127+(sys_execve(bin,av,st+8)&0)) :
+  let w=sys_wait4(pid,st,0,0) in let status=buf_u64(st,0) in
+  w!=pid||(status&127)!=0 ? 1 : ((status>>8)&255);
+
+/// Emit one explicit failure marker for the local verifier driver.
+effect(write,exit_group) fn ga_qv_error()->int =
+  sys_exit(1+(sys_write(2,"GS_VERIFY_AFFECTED=FAIL driver_or_args\n",39)&0));
+
+/// Run local affected verification from fresh native source, never a cached driver.
+effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_local_affected(mem:int,argc:int,base:int,root:int)->int =
+  argc-base<1||argc-base>128 ? ga_qv_error() :
+  let ch=sys_chdir(root) in ch!=0 ? ga_qv_error() :
+  let ctx=sys_mmap_rw(65536) in ctx<=0 ? ga_qv_error() :
+  let dir=ga_qv_lit(ctx+256,3275074807475827759,3272265777481671025,0,0,0) in
+  let n=gm_sb_append_dec(ctx+512,dir,16,sys_getpid()) in
+  let z=buf_set_byte(dir,n,0) in
+  let mk=sys_mkdirat(0-100,dir+(z&0),448) in mk!=0 ? ga_qv_error() :
+  let out=ctx+1024 in
+  let copied=ga_cat_cstr(ctx+1120,out,0,dir) in
+  let tail=ga_qv_lit(ctx+1280,7307484473462191663,439905234546,0,0,0) in
+  let pathlen=ga_cat_cstr(ctx+1120,out,copied,tail) in
+  let seed=ga_qv_lit(ctx+1536,8391178552680263470,8299416575328412018,6860733171171091813,112615740027958,0) in
+  let src=ga_qv_lit(ctx+1600,8315667409749897076,7016453631480783661,6873730481832420966,7435013515597997430,115) in
+  let a_det=ga_qv_lit(ctx+1664,8026308938844876077,435610546285,0,0,0) in
+  let a_cli=ga_qv_lit(ctx+1728,452790005037,0,0,0,0) in
+  let a_reg=ga_qv_lit(ctx+1792,7957694959391485229,115,0,0,0) in
+  let a_scl=ga_qv_lit(ctx+1856,8241987958600838445,115,0,0,0) in
+  let zero=ga_qv_lit(ctx+1920,48,0,0,0,0) in
+  let a_elf=ga_qv_lit(ctx+1984,3272818841408974125,224250981477,0,0,0) in
+  let av=ctx+4096 in
+  let w=gm_w5(av,seed,a_det,src,out+(pathlen&0),a_cli)+gm_w5(av+40,a_reg,zero,a_scl,zero,0) in
+  let c=ga_qv_run(seed,av+(w&0),ctx+8192) in
+  let q= c!=0 ? c : (let a=gm_w4(av,seed,a_elf,out,0) in ga_qv_run(seed,av+(a&0),ctx+8192)) in
+  let cm=q!=0 ? q : sys_chmod(out,448) in
+  let result=cm!=0 ? 1 : (
+    let w0=buf_set_u64(av,0,out)+gm_w3(ctx+8300,av,1,base) in
+    let narg=iterate(ga_copy_av_step,argc-base,0+(w0&0),ctx+8300) in
+    let end=buf_set_u64(av,8*(narg+1),0) in
+    ga_qv_run(out,av+(end&0),ctx+8192)
+  ) in
+  let clean=sys_unlinkat(0-100,out,0)+sys_unlinkat(0-100,dir,512) in
+  result!=0||clean!=0 ? ga_qv_error() : sys_exit(0);
+
+
 /// Central dispatcher routing 34 CLI commands without shell.
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
@@ -5177,6 +5234,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
         sys_exit(2 + (_w & 0))
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
+    ga_is_verify(cmd) == 1 && argc>abase && ga_qv_is_changed(cli_argv_ptr(abase))==1 ? ga_do_local_affected(mem,argc,abase+1,root_ptr) :
     (ga_is_gs_root_a(cmd) == 1 || ga_is_gs_root_b(cmd) == 1) ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1) :
     ga_is_ci_stats(cmd) == 1 ? ga_do_ci_stats(mem, argc, abase, root_ptr) :
     ga_is_apps_cmd(cmd) == 1 ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 1) :

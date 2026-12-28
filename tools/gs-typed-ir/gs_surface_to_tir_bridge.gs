@@ -2443,6 +2443,8 @@ fn o_istk() -> int = 2625536;
 fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
 /// Pass-2 enum declaration registry, 128 rows of [name hash, name offset, length].
 fn o_p2_enums() -> int = 3040000;
+/// First variant token spans for nominal return slots, 128 rows of [offset,length].
+fn o_p2_enum_first() -> int = 3044000;
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
@@ -2819,8 +2821,14 @@ effect(mmap) fn p2_add_enum_type(m:int, off:int, len:int) -> int =
   let n = p2_g(m, 320) in
   (len == 0 || n >= 128 || p2_enum_hash(m, w28_sttb_hash_slice(m, ptr, len)) != 0 || parse_type_code(ptr, len) != 0 || is_kw_str(ptr, len) != 0) ? p2_err(m, 32) : (
     let row = m + o_p2_enums() + n * 24 in
+    let saved = p2_g(m, 88) in
+    let vlen = p2_read_id(m) in
+    let voff = p2_g(m, 104) in
+    let first = m + o_p2_enum_first() + n * 16 in
     (w28_sttb_p64(row, 0, w28_sttb_hash_slice(m, ptr, len)) +
-     w28_sttb_p64(row, 8, off) + w28_sttb_p64(row, 16, len) + p2_s(m, 320, n + 1)) & 0
+     w28_sttb_p64(row, 8, off) + w28_sttb_p64(row, 16, len) +
+     w28_sttb_p64(first, 0, voff) + w28_sttb_p64(first, 8, vlen) +
+     p2_s(m, 88, saved) + p2_s(m, 320, n + 1)) & 0
   );
 
 /// Preserve a signature token until all declarations have been collected.
@@ -2843,17 +2851,85 @@ effect(mmap) fn p2_resolve_param_s(done:int, i:int, m:int) -> int =
     (ty == 0) ? (let bad = p2_err(m, 32) in 1) : w28_sttb_p64(fe, 168 + i * 8, ty) & 0
   );
 
+// Nominal-result v1 supports a single final top-level return. Earlier or
+// conditional returns are rejected rather than trusting an uninitialized slot.
+// Scratch: depth=352, statement start=360, phase=368 (0 body,1 return,2 done).
+/// Check the owner of a directly-qualified literal or helper call before inlining.
+effect(mmap) fn p2_nominal_return_head(m:int) -> int =
+  let saved = p2_g(m, 88) in
+  let n = p2_read_id(m) in
+  let ip = p2_g(m, 136) + p2_g(m, 104) in
+  let next = p2_peek(m) in
+  let owner = p2_g(m, 376) in
+  let bad = (n == 0) ? 1 :
+    (next == 46) ? (p2_enum_type(m, ip, n) != owner ? 1 : 0) :
+    (next == 40) ? (
+      let fi = find_fn(m, w28_sttb_hash_slice(m, ip, n)) in
+      (fi < 0 || p2_resolve_type(m, buf_u64(m + o_fns() + fi * 576, 16)) != owner) ? 1 : 0
+    ) : 0 in
+  let z = p2_s(m, 88, saved) in
+  (bad != 0) ? (p2_err(m, 36) + (z & 0)) : z & 0;
+
+/// Scan one source token for the terminal-return definite-initialization proof.
+effect(mmap) fn p2_nominal_return_step(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    (p >= e) ? 1 : (
+      let b = p2_g(m, 136) in let ch = w28_sttb_ub(b, p) in
+      let depth = p2_g(m, 352) in let phase = p2_g(m, 368) in
+      (bslice_is_ws(ch) != 0) ? (p2_s(m, 88, p + 1) & 0) :
+      (ch == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+        let q = p2_s(m, 88, p + 2) in
+        iterate(p2_skip_line_s, 4096, q & 0, m) & 0
+      ) :
+      (phase == 2) ? (let bad = p2_err(m, 36) in 1) :
+      (ch == 34) ? (p2_skip_string(m) + p2_s(m, 360, 0)) & 0 :
+      (ch == 123 || ch == 125) ? (
+        (phase == 1 || (ch == 125 && depth <= 0)) ? (let bad = p2_err(m, 36) in 1) :
+        (p2_s(m, 352, depth + ((ch == 123) ? 1 : (0 - 1))) +
+         p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0
+      ) :
+      (ch == 59) ? (
+        let n = (phase == 1 && depth == 0) ? 2 : phase in
+        (p2_s(m, 368, n) + p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0
+      ) :
+      (bslice_is_alpha_us(ch) != 0) ? (
+        let n = p2_read_id(m) in let ip = b + p2_g(m, 104) in
+        let ret = (p2_g(m, 360) != 0 && is_kw_return(ip, n) != 0) ? 1 : 0 in
+        (ret == 0) ? p2_s(m, 360, 0) & 0 :
+        (depth != 0 || phase != 0 || bslice_is_alpha_us(p2_peek(m)) == 0) ? (let bad = p2_err(m, 36) in 1) :
+        (p2_s(m, 360, 0) + p2_s(m, 368, 1) + p2_nominal_return_head(m)) & 0
+      ) :
+      (p2_s(m, 88, p + 1) + p2_s(m, 360, 0)) & 0
+    )
+  );
+
+/// Require the nominal helper to finish with one unconditional value return.
+effect(mmap) fn p2_check_nominal_return(m:int, fe:int, ty:int) -> int =
+  let first = m + o_p2_enum_first() + (ty - 4) * 16 in
+  (buf_u64(first, 8) <= 0) ? p2_err(m, 36) : (
+    let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
+    let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
+    let a = p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_s(m, 352, 0) +
+            p2_s(m, 360, 1) + p2_s(m, 368, 0) + p2_s(m, 376, ty) in
+    let done = iterate(p2_nominal_return_step, 65536, a & 0, m) in
+    let ok = (p2_g(m, 88) == be && p2_g(m, 352) == 0 &&
+              p2_g(m, 368) == 2 && p2_g(m, 0) == 0) ? 1 : 0 in
+    let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
+    (ok != 0) ? (done + z) & 0 : p2_err(m, 36)
+  );
+
 /// Validate every helper signature, including unused helpers.
 effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let fe = m + o_fns() + i * 576 in
     let ty = p2_resolve_type(m, buf_u64(fe, 16)) in
     (ty == 0) ? (let bad = p2_err(m, 32) in 1) :
-    // Non-scalar results need a typed, definitely-initialized return slot.
-    // Do not silently erase ptr/slice/enum identity to the present i64 return ABI.
-    (ty == 2 || ty >= 4) ? (let bad = p2_err(m, 36) in 1) : (
+    // Pointer/slice return slots are not implemented by the TIR assignment ABI.
+    (ty == 2) ? (let bad = p2_err(m, 36) in 1) : (
+      let c = (ty >= 4) ? p2_check_nominal_return(m, fe, ty) : 0 in
       let a = p2_s(m, 184, i) + w28_sttb_p64(fe, 16, ty) in
-      iterate(p2_resolve_param_s, buf_u64(fe, 8), a & 0, m) & 0
+      iterate(p2_resolve_param_s, buf_u64(fe, 8), (a + c) & 0, m) & 0
     )
   );
 
@@ -3057,9 +3133,8 @@ fn p2_reg_top_fn(m:int) -> int =
     )
   );
 
-effect(mmap)
 /// Pass-2 lowering helper: collect top s.
-fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
+effect(mmap) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let c = p2_peek(m) in
     (c == 0) ? 1 : (
@@ -3068,8 +3143,9 @@ fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
       let p1 = p2_g(m, 136) + p2_g(m, 104) in
       (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
         let _nm = p2_read_id(m) in
-        let _enum = (is_kw_enum(p1, idl) != 0) ? p2_add_enum_type(m, p2_g(m, 104), p2_g(m, 112)) : 0 in
+        let no = p2_g(m, 104) in let nl = p2_g(m, 112) in
         let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
+        let _enum = (is_kw_enum(p1, idl) != 0 && p2_g(m, 0) == 0) ? p2_add_enum_type(m, no, nl) : 0 in
         let _sb0 = p2_s(m, 280, 1) in
         let _sb1 = iterate(skip_braces_s, 16384, _sb0 & 0, m) in
         let eend = p2_g(m, 88) in
@@ -3262,9 +3338,24 @@ fn emit_param_bind_s(done:int, i:int, m:int) -> int =
     )
   );
 
-effect(mmap)
+/// Emit a result binding retaining the nominal enum owner in Surface lowering.
+effect(mmap) fn p2_emit_result_decl(m:int, ty:int, cid:int) -> int =
+  let a = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, cid) in
+  (ty < 4) ? (
+    a + src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10)
+  ) : (
+    // A well-typed initial storage value is overwritten by the proven terminal
+    // return before the caller uses it. It is not an observable default return.
+    let row = m + o_p2_enums() + (ty - 4) * 24 in
+    let first = m + o_p2_enum_first() + (ty - 4) * 16 in
+    let np = m + o_merged() + buf_u64(row, 8) in let nl = buf_u64(row, 16) in
+    a + src_b2(m, 58, 32) + src_slice(m, np, nl) + src_b3(m, 32, 61, 32) +
+        src_slice(m, np, nl) + src_b(m, 46) +
+        src_slice(m, m + o_merged() + buf_u64(first, 0), buf_u64(first, 8)) + src_b2(m, 59, 10)
+  );
+
 /// Surface-to-TIR bridge internal helper: push call frame.
-fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
+effect(mmap) fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
   let sp = p2_g(m, 80) in
   (sp >= 15) ? p2_err(m, 37) : (
     let fe = m + o_fns() + fi * 576 in
@@ -3276,9 +3367,9 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
       let _chk = iterate(emit_param_bind_s, expected, ((fi & 0) + (caller_cid & 0) + _nc) & 0, m) in
       (p2_g(m, 0) != 0) ? 1 : (
         let rty = buf_u64(fe, 16) in
-        let _r0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, new_cid) +
-                  src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
-        let _d0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
+        let _r0 = p2_emit_result_decl(m, rty, new_cid) in
+        let _d0 = (rty >= 4) ? 0 :
+                  src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
                   src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
         let _lb = (rty == 3) ? (
                     lbuf_b(m, sp, 102) + lbuf_b(m, sp, 51) + lbuf_b(m, sp, 50) + lbuf_b(m, sp, 95) +
@@ -3312,12 +3403,19 @@ fn flush_lbuf(m:int, sp:int) -> int =
   let _1 = p2_s(m, 448, 0) in
   (_0 + _1) & 0;
 
-effect(mmap)
 /// Surface-to-TIR bridge internal helper: flush callee return.
-fn flush_callee_return(m:int, sp:int, cid:int) -> int =
+effect(mmap) fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let len = p2_g(m, 448) in
   let rty = buf_u64(m + o_cstk() + sp * 64, 48) in
   let rp = p2_g(m, 88) in
+  (rty >= 4) ? (
+    // The definite-init checker proves exactly one final unconditional return,
+    // so no done-flag or other conditional write can suppress this assignment.
+    let a = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+            src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
+            src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b3(m, 41, 59, 10) in
+    (a + p2_s(m, 448, 0)) & 0
+  ) : (
   let _0 = src_b3(m, 105, 102, 32) + src_b2(m, 40, 95) + src_b(m, 100) + src_i64(m, cid) +
            src_b4(m, 32, 61, 61, 32) + src_b4(m, 48, 41, 32, 123) + src_b(m, 32) in
   let _1 = (rty == 3) ? (
@@ -3338,7 +3436,7 @@ fn flush_callee_return(m:int, sp:int, cid:int) -> int =
            src_b2(m, 95, 100) + src_i64(m, cid) + src_b4(m, 44, 32, 49, 41) +
            src_b4(m, 59, 32, 125, 10) in
   let _3 = p2_s(m, 448, 0) in
-  (_0 + _1 + _2 + _3) & 0;
+  (_0 + _1 + _2 + _3) & 0);
 
 /// Recognize a literal-arm match token in an inlined return expression.
 effect(mmap) fn p2_match_return_start(m:int, p:int, l:int) -> int =
@@ -3477,9 +3575,8 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
     )
   );
 
-effect(mmap)
 /// Macro/expression expansion helper: merged to src.
-fn expand_merged_to_src(m:int) -> int =
+effect(mmap) fn expand_merged_to_src(m:int) -> int =
   let mlen = p2_g(m, 24) in
   let _0 = p2_s(m, 136, m + o_merged()) + p2_s(m, 88, 0) + p2_s(m, 96, mlen) +
            p2_s(m, 64, 0) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
@@ -3495,7 +3592,10 @@ fn expand_merged_to_src(m:int) -> int =
              p2_s(m, 448, 0) + w28_sttb_p64(m + o_cstk(), 40, 0) +
              w28_sttb_p64(m + o_cstk(), 56, 0) in
     let _2 = iterate(expand_body_step, 65536, (_1 + _sig + _h + _p) & 0, m) in
-    (p2_g(m, 0) != 0) ? p2_g(m, 0) : (
+    (p2_g(m, 0) != 0) ? p2_g(m, 0) :
+    // Never publish a partial expansion: a nominal result must reach its
+    // terminal assignment, and every inlined frame must have returned.
+    (_2 == 0 || p2_g(m, 80) != 0 || p2_g(m, 88) < p2_g(m, 96)) ? 32 : (
       let _t = src_b2(m, 125, 10) in
       0 + ((_2 + _t) & 0)
     )

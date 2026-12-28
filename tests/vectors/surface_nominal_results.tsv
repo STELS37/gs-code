@@ -1,0 +1,39 @@
+#id	exit	result	source
+literal	0	4	enum E{A=1,B=2} fn f()->E{return E.B;} fn main()->int{let x:E=f();return match x{A=>3,B=>4};}
+short-direct-match	0	4	enum E{A=1,B=2} fn f()->E{return B;} fn main()->int{return match f(){A=>3,B=>4};}
+parameter-result	0	4	enum E{A=1,B=2} fn f(x:E)->E{return x;} fn main()->int{let x:E=B;let y:E=f(x);return match y{A=>3,B=>4};}
+conditional-final-return	0	4	enum E{A=1,B=2} fn f(n:int)->E{let x:E=A;if(n){x=B;}return x;} fn main()->int{let y:E=f(1);return match y{A=>3,B=>4};}
+conditional-false	0	3	enum E{A=1,B=2} fn f(n:int)->E{let x:E=A;if(n){x=B;}return x;} fn main()->int{let y:E=f(0);return match y{A=>3,B=>4};}
+nested-return	0	4	enum E{A=1,B=2} fn f(x:E)->E{return x;} fn g(x:E)->E{return f(x);} fn main()->int{let x:E=B;let y:E=g(x);return match y{A=>3,B=>4};}
+forward-callee	0	4	fn g(x:E)->E{return f(x);} fn f(x:E)->E{return x;} enum E{A=1,B=2} fn main()->int{let x:E=B;let y:E=g(x);return match y{A=>3,B=>4};}
+forward-declaration	0	4	fn f()->E{return E.B;} enum E{A=1,B=2} fn main()->int{let y:E=f();return match y{A=>3,B=>4};}
+assignment-result	0	4	enum E{A=1,B=2} fn f()->E{return E.B;} fn main()->int{let y:E=A;y=f();return match y{A=>3,B=>4};}
+multiple-owners	0	14	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{return E.B;} fn g()->F{return F.A;} fn main()->int{let x:E=f();let y:F=g();return match x{A=>3,B=>4}+match y{A=>10,B=>20};}
+no-default-call	0	9	enum E{Initial=-7,Desired=21} fn f()->E{return E.Desired;} fn main()->int{return match f(){Initial=>1,Desired=>9};}
+loop-before-return	0	9	enum E{A=1,B=2} fn f()->E{let x:E=A;for i in 0..4{x=B;}return x;} fn main()->int{return match f(){A=>2,B=>9};}
+scalar-helper-match	0	19	enum E{A=1,B=2} fn f()->E{return B;} fn g()->int{let x:E=f();return 10+match x{A=>2,B=>9};} fn main()->int{return g();}
+return-copy-independent	0	4	enum E{A=1,B=2} fn f(x:E)->E{return x;} fn main()->int{let x:E=B;let y:E=f(x);x=A;return match y{A=>3,B=>4};}
+enum-helper-mutates-copy	0	12	enum E{A,B} fn f(x:E)->E{x=B;return x;} fn main()->int{let x:E=A;let y:E=f(x);return match x{A=>7,B=>100}+match y{A=>2,B=>5};}
+repeated-call	0	7	enum E{A=1,B=2} fn f(x:E)->E{return x;} fn main()->int{let a:E=f(A);let b:E=f(B);return match a{A=>3,B=>4}+match b{A=>3,B=>4};}
+unused-valid	0	5	enum E{A=1,B=2} fn f()->E{return B;} fn main()->int{return 5;}
+unused-wrong-qualified	36	-	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{return F.B;} fn main()->int{return 0;}
+wrong-owner	36	-	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{return F.B;} fn main()->int{let x:E=f();return 0;}
+wrong-owner-via-callee	36	-	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{return g();} fn g()->F{return F.B;} fn main()->int{let x:E=f();return 0;}
+scalar-callee	36	-	enum E{A=1,B=2} fn f()->E{return g();} fn g()->int{return 7;} fn main()->int{let x:E=f();return 0;}
+unknown-callee	36	-	enum E{A=1,B=2} fn f()->E{return missing();} fn main()->int{return 0;}
+wrong-scalar-literal	36	-	enum E{A=1,B=2} fn f()->E{return 7;} fn main()->int{let x:E=f();return 0;}
+wrong-scalar-local	32	-	enum E{A=1,B=2} fn f()->E{let x:int=2;return x;} fn main()->int{let y:E=f();return 0;}
+wrong-owner-local	32	-	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{let x:F=B;return x;} fn main()->int{let y:E=f();return 0;}
+caller-scalar-leak	32	-	enum E{A=1,B=2} fn f()->E{return E.B;} fn main()->int{return f();}
+caller-wrong-owner	32	-	enum E{A=1,B=2} enum F{A=1,B=2} fn f()->E{return E.B;} fn main()->int{let x:F=f();return 0;}
+partial-return	36	-	enum E{A=1,B=2} fn f(n:int)->E{if(n){return E.B;}} fn main()->int{let x:E=f(1);return 0;}
+no-return	36	-	enum E{A=1,B=2} fn f()->E{let x:E=B;} fn main()->int{return 0;}
+after-return	36	-	enum E{A=1,B=2} fn f()->E{return B;let x:E=A;} fn main()->int{return 0;}
+branch-return-deferred	36	-	enum E{A=1,B=2} fn f(n:int)->E{if(n){return B;}else{return A;}} fn main()->int{let x:E=f(1);return 0;}
+unknown-variant	32	-	enum E{A=1,B=2} fn f()->E{return E.C;} fn main()->int{let x:E=f();return 0;}
+missing-semicolon	36	-	enum E{A=1,B=2} fn f()->E{return B} fn main()->int{let x:E=f();return 0;}
+empty-return	36	-	enum E{A=1,B=2} fn f()->E{return;} fn main()->int{let x:E=f();return 0;}
+unknown-return-type	32	-	fn f()->Missing{return X;} fn main()->int{return 0;}
+empty-enum	36	-	enum E{} fn f()->E{return A;} fn main()->int{return 0;}
+ptr-result-deferred	36	-	fn f()->ptr{return arena();} fn main()->int{return f();}
+slice-result-deferred	36	-	fn f()->slice{return 7;} fn main()->int{return f();}

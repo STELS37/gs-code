@@ -1,0 +1,6 @@
+#id	depends_on	mode
+alpha	-	shared
+beta	alpha	pass
+unrelated	-	fail
+pre	-	pass
+gamma	beta,pre	pass
