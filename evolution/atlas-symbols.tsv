@@ -20637,15 +20637,15 @@ std/target_layout.gs:226	std_target_layout_wasm_section_total_size	(sec_id: int,
 std/target_layout.gs:232	std_target_layout_wasm_module_size	(type_len: int, func_len: int, export_len: int, code_len: int) -> int	-	[target layout] std target layout wasm module size. Params: (type_len, func_len, export_len, code_len). Returns: int (negative/non-zero sign
 std/target_layout.gs:242	std_target_layout_check_chain	(target_id: int, abi_page: int, hdr_ehsize: int, hdr_phent: int, hdr_shent: int) -> int	-	[target layout] std target layout check chain. Params: (target_id, abi_page, hdr_ehsize, hdr_phent, hdr_shent). Returns: int (negative/non-z
 std/target_layout.gs:268	main	(op: int, a: int, b: int, c: int, d: int, e: int) -> int	-	[target layout] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
-std/test.gs:7	test_init	(st:int) -> int	buf	[test] test init. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/test.gs:7	test_init	(st:int) -> int	buf	The remaining state bytes, including scratch, are not initialized by this helper.
 std/test.gs:13	bench_ns	(ts:int) -> int	clock_gettime,buf	[test] bench ns. Params: (ts). Returns: int (negative/non-zero signals contract error).
 std/test.gs:19	t_emit	(st:int, out:int, ok:int, name:int) -> int	write,buf	[test] t emit. Params: (st, out, ok, name). Returns: int (negative/non-zero signals contract error).
 std/test.gs:31	t_record	(st:int, out:int, cond:int, name:int) -> int	write,buf	[test] t record. Params: (st, out, cond, name). Returns: int (negative/non-zero signals contract error).
-std/test.gs:42	assert_eq	(st:int, out:int, got:int, exp:int, name:int) -> int	write,buf	[test] assert eq. Params: (st, out, got, exp, name). Returns: int (negative/non-zero signals contract error).
-std/test.gs:47	assert_rc	(st:int, out:int, rc:int, exp_rc:int, name:int) -> int	write,buf	[test] assert rc. Params: (st, out, rc, exp_rc, name). Returns: int (negative/non-zero signals contract error).
-std/test.gs:52	assert_str_eq	(st:int, out:int, a:int, b:int, n:int, name:int) -> int	write,buf	[test] assert str eq. Params: (st, out, a, b, n, name). Returns: int (negative/non-zero signals contract error).
-std/test.gs:58	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -> int	write,buf	[test] assert sha256. Params: (st, out, ctx, exp_hex, name). Returns: int (negative/non-zero signals contract error).
-std/test.gs:65	test_finish	(st:int, out:int) -> int	write,buf	[test] test finish. Params: (st, out). Returns: int (negative/non-zero signals contract error).
+std/test.gs:44	assert_eq	(st:int, out:int, got:int, exp:int, name:int) -> int	write,buf	Keep counters within their unsigned 32-bit range.
+std/test.gs:49	assert_rc	(st:int, out:int, rc:int, exp_rc:int, name:int) -> int	write,buf	Record and emit the comparison using the same state, label, and output-buffer contract as assert_eq; it does not report an I/O status.
+std/test.gs:55	assert_str_eq	(st:int, out:int, a:int, b:int, n:int, name:int) -> int	write,buf	Record and emit the result using the same state, label, and output-buffer contract as assert_eq.
+std/test.gs:61	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -> int	write,buf	[test] assert sha256. Params: (st, out, ctx, exp_hex, name). Returns: int (negative/non-zero signals contract error).
+std/test.gs:69	test_finish	(st:int, out:int) -> int	write,buf	Caller provides initialized 64-byte state; a writable 35-byte output buffer suffices for two maximum unsigned 32-bit counters.
 std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:15	std_dt_is_leap_year	(year:int) -> int	-	This Gregorian leap-year predicate does not validate the civil year range; std_time_is_valid_date checks years 0000..9999.

@@ -2,9 +2,9 @@
 // assert_sha256, bench_ns, PASS/FAIL + exit(0/1). Pure-GS zero-libc.
 // Test state `st` (64 B): st+0=pass, st+4=fail, st+16..63=internal scratch.
 
-effect(mmap)
-/// [test] test init. Params: (st). Returns: int (negative/non-zero signals contract error).
-fn test_init(st:int) -> int =
+/// Return 0 after resetting the pass/fail unsigned 32-bit counters at offsets 0 and 4 of the caller's writable 64-byte test state.
+/// The remaining state bytes, including scratch, are not initialized by this helper.
+effect(mmap) fn test_init(st:int) -> int =
   let _0 = k_put_u32_le(st, 0, 0) in
   k_put_u32_le(st, 4, 0 + (_0 & 0));
 
@@ -37,19 +37,22 @@ fn t_record(st:int, out:int, cond:int, name:int) -> int =
     let _e = t_emit(st + (_f & 0), out, 0, name) in
     (_e & 0);
 
-effect(write,mmap)
-/// [test] assert eq. Params: (st, out, got, exp, name). Returns: int (negative/non-zero signals contract error).
-fn assert_eq(st:int, out:int, got:int, exp:int, name:int) -> int =
+/// Return 1 when the supplied integers got and exp are equal, otherwise 0; increment the corresponding unsigned 32-bit counter and emit a PASS/FAIL label line.
+/// The result is the comparison outcome, not a write status. Caller supplies initialized 64-byte state,
+/// a NUL-terminated label within the 4096-byte scan, and output space for the five-byte prefix, label, and LF.
+/// Keep counters within their unsigned 32-bit range.
+effect(write,mmap) fn assert_eq(st:int, out:int, got:int, exp:int, name:int) -> int =
   t_record(st, out, got == exp ? 1 : 0, name);
 
-effect(write,mmap)
-/// [test] assert rc. Params: (st, out, rc, exp_rc, name). Returns: int (negative/non-zero signals contract error).
-fn assert_rc(st:int, out:int, rc:int, exp_rc:int, name:int) -> int =
+/// Return 1 for exact equality of the supplied actual and expected integer codes (including negative codes), otherwise 0.
+/// Record and emit the comparison using the same state, label, and output-buffer contract as assert_eq; it does not report an I/O status.
+effect(write,mmap) fn assert_rc(st:int, out:int, rc:int, exp_rc:int, name:int) -> int =
   t_record(st, out, rc == exp_rc ? 1 : 0, name);
 
-effect(write,mmap)
-/// [test] assert str eq. Params: (st, out, a, b, n, name). Returns: int (negative/non-zero signals contract error).
-fn assert_str_eq(st:int, out:int, a:int, b:int, n:int, name:int) -> int =
+/// For n > 0 compare exactly n readable bytes at each input, including NUL bytes; return 1 for equality, otherwise 0.
+/// For n <= 0 the existing comparison checks no bytes and passes; this is not a length validator.
+/// Record and emit the result using the same state, label, and output-buffer contract as assert_eq.
+effect(write,mmap) fn assert_str_eq(st:int, out:int, a:int, b:int, n:int, name:int) -> int =
   let eq = k_memeq(a, 0, b, 0, n, st + 16) in
   t_record(st, out, eq, name);
 
@@ -59,10 +62,11 @@ fn assert_sha256(st:int, out:int, ctx:int, exp_hex:int, name:int) -> int =
   let eq = sha256_eq_hex(ctx, exp_hex, st + 16) in
   t_record(st, out, eq, name);
 
-// Emits "KIT_PASS pass=<P> fail=0\n" or "KIT_FAIL pass=<P> fail=<F>\n" and returns 0/1.
-effect(write,mmap)
-/// [test] test finish. Params: (st, out). Returns: int (negative/non-zero signals contract error).
-fn test_finish(st:int, out:int) -> int =
+// Emits the legacy "KIT_PASS p=<P> f=0\n" or "KIT_FAIL p=<P> f=<F>\n" and returns 0/1.
+/// Emit the legacy summary with decimal unsigned 32-bit counters: KIT_PASS p=<P> f=0 or KIT_FAIL p=<P> f=<F>, followed by LF.
+/// Return 0 when fail count is zero, otherwise 1. This does not exit the process, reset counters, or report a write status.
+/// Caller provides initialized 64-byte state; a writable 35-byte output buffer suffices for two maximum unsigned 32-bit counters.
+effect(write,mmap) fn test_finish(st:int, out:int) -> int =
   let p = k_get_u32_le(st, 0) in
   let f = k_get_u32_le(st, 4) in
   let _0 = ksb(out, 0, 75) in
