@@ -2075,3 +2075,127 @@ effect(mmap) fn std_trow_wire_v2_framed_stream_encode_finish(c:int)->int =
   let st=buf_u64(c,0) in st!=0 ? st :
   let rc=std_trow_wire_v2_stream_encode_finish(c+88) in
   -1+(fr2e_fail(c+(rc&0),-1)&0);
+
+// GSR2 framed row sequence encoder with one explicit caller-owned source slot.
+// Fixed immutable schema and positive max body-frame length. Submit validates
+// a source completely into separate scratch and checks absolute/frame bound
+// before copying a single active framed encoder; rejected submit leaves EVERY
+// persistent byte unchanged and does not skip/advance a row. No source queue.
+// Status 0 idle (submit allowed),1 active emission,2 complete frame awaiting
+// ack,3 clean sequence EOF,-1 abandoned partial frame,-5 invariant mismatch.
+// Invalid API/state geometry -4; source validation errors returned by submit
+// without changing idle state. Caller source immutable through completion/ack
+// or abandonment; ack clears embedded source state. Output is emitted prefix
+// bytes, not whole-row transactional external publication. Early finish while
+// active is sticky abandonment, no rollback/resume/skip. Ready requires ack
+// before submit/finish EOF. Feed <=4096 bytes, stops at one frame boundary;
+// unused capacity is backpressure, no implicit next source.
+// 272B persistent context (72B header +200B framed cursor), 664B submit scratch
+// (464B prior preflight + temporary200B frame cursor). Scratch is not retained.
+
+/// Exact persistent sequence encoder storage.
+fn std_trow_wire_v2_framed_sequence_encode_context_size()->int = 272;
+/// Separate caller-owned submit/preflight scratch.
+fn std_trow_wire_v2_framed_sequence_encode_scratch_size()->int = 664;
+/// Maximum emitted prefix/body bytes per feed.
+fn std_trow_wire_v2_framed_sequence_encode_feed_quantum()->int = 4096;
+
+/// Clear the inactive embedded cursor, including prior source pointer words.
+effect(mmap) fn fr2se_clear(c:int,i:int)->int = trow_put(c,72+i*8,0);
+
+/// Initialize empty sequence at arbitrary representable absolute coordinate.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_init(c:int,capacity:int,s:int,max_frame:int,base:int)->int =
+  c==0 || capacity<272 || max_frame<=0 || base<0 || rw_schema_ok(s)!=1 ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,s) in let d=trow_put(b,16,max_frame) in
+  let e=trow_put(d,24,base) in let f=trow_put(e,32,base) in let g=trow_put(f,40,0) in
+  let h=trow_put(g,48,0) in let j=trow_put(h,56,base) in let k=trow_put(j,64,-1) in
+  iterate(fr2se_clear,25,k)&0;
+
+/// Submit one complete immutable typed row, atomically on the idle sequence.
+/// Exact prior framed preflight is called once into scratch; all rejection
+/// paths leave cumulative offsets, counts, last_written and embedded bytes intact.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_submit(c:int,row:int,scratch:int)->int =
+  c==0 || row==0 || scratch==0 || c==scratch || buf_u64(c,0)!=0 ? -4 :
+  let next=buf_u64(c,32) in
+  let rc=std_trow_wire_v2_framed_stream_encode_init(scratch+464,200,buf_u64(c,8),row,next,scratch) in
+  rc!=0 ? rc :
+  std_trow_wire_v2_framed_stream_encode_body_length(scratch+464)>buf_u64(c,16) ? -4 :
+  let cp=buf_copy(c+72,scratch+464,200) in
+  let a=trow_put(c+(cp&0),56,next) in trow_put(a,0,1)&0;
+
+/// Sticky sequence lifecycle status.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Cumulative emitted bytes across all complete and current frames.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_written(c:int)->int =
+  c==0 ? -4 : buf_u64(c,32)-buf_u64(c,24);
+/// Number of completely emitted frames (including outstanding ack).
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_completed(c:int)->int = c==0 ? -4 : buf_u64(c,40);
+/// Output bytes from most recent valid feed; submit/ack/finish preserve it.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_last_written(c:int)->int = c==0 ? -4 : buf_u64(c,48);
+/// Absolute next output coordinate.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_next_offset(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+/// Current/ready frame start; idle/EOF equals next coordinate.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_frame_offset(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+/// Absolute abandonment/invariant coordinate, or -1.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,64);
+
+/// Whether current/ready/abandoned frame state is exposed through frame queries.
+effect(mmap) fn fr2se_has_frame(c:int)->bool =
+  buf_u64(c,0)!=0 && buf_u64(c,0)!=3;
+
+/// Current/ready/abandoned exact frame length, zero at idle/EOF.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_frame_total(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_total(c+72);
+/// Current/ready/abandoned frame emitted bytes.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_frame_written(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_written(c+72);
+/// Canonical cached prefix length of current frame.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_prefix_length(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_prefix_length(c+72);
+/// Current frame prefix emitted count.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_prefix_written(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_prefix_written(c+72);
+/// Current exact GSR2 body length.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_body_length(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_body_length(c+72);
+/// Current GSR2 body emitted count.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_body_written(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? 0 : std_trow_wire_v2_framed_stream_encode_body_written(c+72);
+/// Absolute current body start, or -1 when no active/outstanding frame.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_body_offset(c:int)->int =
+  c==0 ? -4 : fr2se_has_frame(c)==false ? -1 : std_trow_wire_v2_framed_stream_encode_body_offset(c+72);
+
+/// Mark sticky sequence failure at exact next emitted byte.
+effect(mmap) fn fr2se_fail(c:int,status:int)->int =
+  let a=trow_put(c,64,buf_u64(c,32)) in trow_put(a,0,status);
+
+/// Emit only the submitted active frame; stop at explicit ready backpressure.
+/// Geometry rejection never resets previous last_written or any persistent bytes.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_feed(c:int,out:int,capacity:int)->int =
+  c==0 || capacity<0 || (capacity>0 && out==0) ? -4 :
+  let a=trow_put(c,48,0) in
+  buf_u64(a,0)!=1 || capacity==0 ? 0 :
+  let got=std_trow_wire_v2_framed_stream_encode_feed(a+72,out,capacity) in
+  got<0 ? fr2se_fail(a,-5)&0 :
+  let b=trow_put(a,32,buf_u64(a,32)+got) in let d=trow_put(b,48,got) in
+  let status=std_trow_wire_v2_framed_stream_encode_status(d+72) in
+  got==0 || std_trow_wire_v2_framed_stream_encode_next_offset(d+72)!=buf_u64(d,32) || status<0 ?
+    got+(fr2se_fail(d,-5)&0) :
+  status==1 ?
+    let e=trow_put(d,40,buf_u64(d,40)+1) in got+(trow_put(e,0,2)&0) : got;
+
+/// Explicitly release a completed source and permit next submit.
+/// Previous emitted bytes and cumulative counters are retained.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_ack(c:int)->int =
+  c==0 || buf_u64(c,0)!=2 ? -4 :
+  let a=iterate(fr2se_clear,25,c) in let b=trow_put(a,56,buf_u64(a,32)) in trow_put(b,0,0)&0;
+
+/// Clean EOF only while idle; ready still requires ack. Active finish abandons
+/// its partial frame permanently, retaining all previously emitted bytes.
+effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in
+  st==0 ? 3+(trow_put(c,0,3)&0) :
+  st!=1 ? st :
+  let rc=std_trow_wire_v2_framed_stream_encode_finish(c+72) in
+  -1+(fr2se_fail(c+(rc&0),-1)&0);

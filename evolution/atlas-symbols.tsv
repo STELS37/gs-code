@@ -20240,6 +20240,31 @@ std/schema_core.gs:2043	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit onl
 std/schema_core.gs:2052	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
 std/schema_core.gs:2062	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
 std/schema_core.gs:2073	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
+std/schema_core.gs:2097	std_trow_wire_v2_framed_sequence_encode_context_size	()->int	-	Exact persistent sequence encoder storage.
+std/schema_core.gs:2099	std_trow_wire_v2_framed_sequence_encode_scratch_size	()->int	-	Separate caller-owned submit/preflight scratch.
+std/schema_core.gs:2101	std_trow_wire_v2_framed_sequence_encode_feed_quantum	()->int	-	Maximum emitted prefix/body bytes per feed.
+std/schema_core.gs:2104	fr2se_clear	(c:int,i:int)->int	buf	Clear the inactive embedded cursor, including prior source pointer words.
+std/schema_core.gs:2107	std_trow_wire_v2_framed_sequence_encode_init	(c:int,capacity:int,s:int,max_frame:int,base:int)->int	buf	Initialize empty sequence at arbitrary representable absolute coordinate.
+std/schema_core.gs:2117	std_trow_wire_v2_framed_sequence_encode_submit	(c:int,row:int,scratch:int)->int	buf	paths leave cumulative offsets, counts, last_written and embedded bytes intact.
+std/schema_core.gs:2127	std_trow_wire_v2_framed_sequence_encode_status	(c:int)->int	buf	Sticky sequence lifecycle status.
+std/schema_core.gs:2129	std_trow_wire_v2_framed_sequence_encode_written	(c:int)->int	buf	Cumulative emitted bytes across all complete and current frames.
+std/schema_core.gs:2132	std_trow_wire_v2_framed_sequence_encode_completed	(c:int)->int	buf	Number of completely emitted frames (including outstanding ack).
+std/schema_core.gs:2134	std_trow_wire_v2_framed_sequence_encode_last_written	(c:int)->int	buf	Output bytes from most recent valid feed; submit/ack/finish preserve it.
+std/schema_core.gs:2136	std_trow_wire_v2_framed_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2138	std_trow_wire_v2_framed_sequence_encode_frame_offset	(c:int)->int	buf	Current/ready frame start; idle/EOF equals next coordinate.
+std/schema_core.gs:2140	std_trow_wire_v2_framed_sequence_encode_error_offset	(c:int)->int	buf	Absolute abandonment/invariant coordinate, or -1.
+std/schema_core.gs:2143	fr2se_has_frame	(c:int)->bool	buf	Whether current/ready/abandoned frame state is exposed through frame queries.
+std/schema_core.gs:2147	std_trow_wire_v2_framed_sequence_encode_frame_total	(c:int)->int	buf	Current/ready/abandoned exact frame length, zero at idle/EOF.
+std/schema_core.gs:2150	std_trow_wire_v2_framed_sequence_encode_frame_written	(c:int)->int	buf	Current/ready/abandoned frame emitted bytes.
+std/schema_core.gs:2153	std_trow_wire_v2_framed_sequence_encode_prefix_length	(c:int)->int	buf	Canonical cached prefix length of current frame.
+std/schema_core.gs:2156	std_trow_wire_v2_framed_sequence_encode_prefix_written	(c:int)->int	buf	Current frame prefix emitted count.
+std/schema_core.gs:2159	std_trow_wire_v2_framed_sequence_encode_body_length	(c:int)->int	buf	Current exact GSR2 body length.
+std/schema_core.gs:2162	std_trow_wire_v2_framed_sequence_encode_body_written	(c:int)->int	buf	Current GSR2 body emitted count.
+std/schema_core.gs:2165	std_trow_wire_v2_framed_sequence_encode_body_offset	(c:int)->int	buf	Absolute current body start, or -1 when no active/outstanding frame.
+std/schema_core.gs:2169	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky sequence failure at exact next emitted byte.
+std/schema_core.gs:2174	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
+std/schema_core.gs:2189	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
+std/schema_core.gs:2195	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -23482,6 +23507,80 @@ tools/gs-canon/gs_dep_validator_core.gs:377	dv_validate	(m:int,root:int,entry:in
 tools/gs-canon/gs_dep_validator_core.gs:382	dv_count	(m:int)->int	buf	Number of unique source modules in successful receipt (including entry).
 tools/gs-canon/gs_dep_validator_core.gs:384	dv_entry	(m:int)->int	buf	Return entry node index in discovery table.
 tools/gs-canon/gs_dep_validator_core.gs:386	dv_edges	(m:int)->int	buf	Number of actual source import edges (explicit dep roots are not fake edges).
+tools/gs-canon/gs_direct_build_lineage.gs:7	ba_literals	(st:int)->int	buf	Materialize exact fixed paths and supported typed recipe tokens.
+tools/gs-canon/gs_direct_build_lineage.gs:92	ba_g	(st:int,k:int)->int	buf	Isolated scalar state beyond the shared catalog arena.
+tools/gs-canon/gs_direct_build_lineage.gs:94	ba_s	(st:int,k:int,v:int)->int	buf	Store isolated scalar state.
+tools/gs-canon/gs_direct_build_lineage.gs:96	ba_lit	(st:int,k:int)->int	-	Control literal storage with explicit byte count.
+tools/gs-canon/gs_direct_build_lineage.gs:98	ba_input	(st:int,k:int)->int	-	Fixed input arenas: 8 MiB build/exec metadata; third arena reserved.
+tools/gs-canon/gs_direct_build_lineage.gs:100	ba_row	(st:int,k:int,i:int)->int	-	Registry rows: key, raw location, relation metadata, exact SHA256.
+tools/gs-canon/gs_direct_build_lineage.gs:102	ba_map	(st:int,k:int,i:int)->int	-	Independent exact key maps, 8192 slots each.
+tools/gs-canon/gs_direct_build_lineage.gs:104	ba_field	(st:int,i:int)->int	-	Temporary TSV field pointer and byte count.
+tools/gs-canon/gs_direct_build_lineage.gs:106	ba_eq	(p:int,n:int,q:int,k:int)->int	buf	Exact byte slice equivalence.
+tools/gs-canon/gs_direct_build_lineage.gs:108	ba_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match against exact fixed literal.
+tools/gs-canon/gs_direct_build_lineage.gs:110	ba_fp	(st:int,i:int)->int	buf	Return parsed field pointer.
+tools/gs-canon/gs_direct_build_lineage.gs:112	ba_fl	(st:int,i:int)->int	buf	Return parsed field byte count.
+tools/gs-canon/gs_direct_build_lineage.gs:114	ba_field_is	(st:int,i:int,k:int)->int	buf	Match parsed field to literal.
+tools/gs-canon/gs_direct_build_lineage.gs:116	ba_read_step	(a:int,i:int,fd:int,p:int,n:int)->int	buf,read	Read bounded regular file chunks.
+tools/gs-canon/gs_direct_build_lineage.gs:120	ba_stat_same	(a:int,b:int)->int	buf	Compare stable metadata excluding read atime.
+tools/gs-canon/gs_direct_build_lineage.gs:125	ba_copy	(a:int,i:int,p:int,q:int)->int	buf	Copy exact digest bytes.
+tools/gs-canon/gs_direct_build_lineage.gs:127	ba_sha	(st:int,p:int,n:int,dst:int)->int	buf	Compute SHA256 of exact bytes, row includes LF.
+tools/gs-canon/gs_direct_build_lineage.gs:131	ba_id_valid	(p:int,n:int)->int	buf	Canonical catalog/exec ID.
+tools/gs-canon/gs_direct_build_lineage.gs:133	ba_path_step	(a:int,i:int,p:int,n:int)->int	buf	Validate CAS path component grammar without dereferencing path.
+tools/gs-canon/gs_direct_build_lineage.gs:138	ba_cas	(st:int,p:int,n:int)->int	buf	Exact lexical CAS token; no command interpretation.
+tools/gs-canon/gs_direct_build_lineage.gs:141	ba_rc_step	(a:int,i:int,p:int)->int	buf	Bounded canonical exit-code decimal digit.
+tools/gs-canon/gs_direct_build_lineage.gs:143	ba_rc_valid	(p:int,n:int)->int	buf	Exit code in [0,255], no alternate spelling.
+tools/gs-canon/gs_direct_build_lineage.gs:146	ba_split_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Split exact nonempty bounded TSV cells.
+tools/gs-canon/gs_direct_build_lineage.gs:151	ba_split	(st:int,p:int,n:int)->int	buf	Store row slices without interpreting argv.
+tools/gs-canon/gs_direct_build_lineage.gs:154	ba_probe_one	(a:int,i:int,st:int,k:int,p:int,n:int)->int	buf	Exact map probe slot.
+tools/gs-canon/gs_direct_build_lineage.gs:158	ba_probe_block	(a:int,i:int,st:int,k:int,p:int,n:int)->int	buf	Probe 64-slot blocks to preserve average constant lookup cost.
+tools/gs-canon/gs_direct_build_lineage.gs:161	ba_probe	(st:int,k:int,p:int,n:int)->int	buf	Resolve exact matching or empty hash slot.
+tools/gs-canon/gs_direct_build_lineage.gs:164	ba_find	(st:int,k:int,p:int,n:int)->int	buf	Find exact registry row or negative absence.
+tools/gs-canon/gs_direct_build_lineage.gs:167	ba_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_direct_build_lineage.gs:169	ba_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_direct_build_lineage.gs:171	ba_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_direct_build_lineage.gs:173	ba_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_direct_build_lineage.gs:175	ba_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_direct_build_lineage.gs:178	ba_in	(st:int,i:int)->int	-	Ordered declared input record: path, role, producer/path identity, cache flag.
+tools/gs-canon/gs_direct_build_lineage.gs:180	ba_plan_key	(st:int,i:int)->int	-	Typed plan identity, never generated artifact bytes.
+tools/gs-canon/gs_direct_build_lineage.gs:182	ba_edge	(st:int,i:int)->int	-	Reverse typed producer edge: consumer and next link.
+tools/gs-canon/gs_direct_build_lineage.gs:184	ba_queue	(st:int,i:int)->int	-	Bounded Kahn queue.
+tools/gs-canon/gs_direct_build_lineage.gs:186	ba_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_direct_build_lineage.gs:189	ba_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_direct_build_lineage.gs:195	ba_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_direct_build_lineage.gs:198	ba_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream a file into SHA context without retaining file data.
+tools/gs-canon/gs_direct_build_lineage.gs:202	ba_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact observed file SHA and size; 1 observed, 2 ENOENT, 3 unavailable.
+tools/gs-canon/gs_direct_build_lineage.gs:211	ba_registry_read	(st:int,k:int)->int	buf,openat,read,fstat,close	Snapshot bounded metadata through the same rooted descriptor.
+tools/gs-canon/gs_direct_build_lineage.gs:219	ba_observe	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close	Memoize exact file observations; registered artifact inputs never enter this table.
+tools/gs-canon/gs_direct_build_lineage.gs:225	ba_store	(st:int,p:int,n:int,k:int)->int	buf	Store schema-valid build or exec row before resolving any producer.
+tools/gs-canon/gs_direct_build_lineage.gs:233	ba_line_step	(a:int,i:int,st:int,p:int,k:int)->int	buf	Scan exact ASCII TSV records.
+tools/gs-canon/gs_direct_build_lineage.gs:236	ba_parse	(st:int,k:int,n:int)->int	buf	Validate exact header and full bounded registry.
+tools/gs-canon/gs_direct_build_lineage.gs:241	ba_dup_input	(a:int,i:int,st:int,b:int,p:int,n:int)->int	buf	Reject duplicate declared input paths in one typed recipe.
+tools/gs-canon/gs_direct_build_lineage.gs:244	ba_add_input	(st:int,b:int,p:int,n:int,role:int)->int	buf,openat,read,fstat,close	Add one exact typed input and producer edge; no artifact is built or read.
+tools/gs-canon/gs_direct_build_lineage.gs:254	ba_digit	(ok:int,i:int,p:int)->int	buf	Canonical decimal syntax only, not a compiler execution guarantee.
+tools/gs-canon/gs_direct_build_lineage.gs:256	ba_decimal	(p:int,n:int)->int	buf	Bounded exact nonnegative decimal token.
+tools/gs-canon/gs_direct_build_lineage.gs:259	ba_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Parse one comma-separated geometry integer token.
+tools/gs-canon/gs_direct_build_lineage.gs:262	ba_geo	(p:int,n:int)->int	buf	Recognize canonical geometry list shape, without deriving runtime semantics.
+tools/gs-canon/gs_direct_build_lineage.gs:264	ba_flag_find	(a:int,i:int,st:int,p:int,n:int)->int	buf	Match one exact supported typed flag.
+tools/gs-canon/gs_direct_build_lineage.gs:267	ba_flags	(a:int,i:int,st:int,b:int,nf:int)->int	buf,openat,read,fstat,close	Parse sequential supported compiler flags; unknown/malformed fails closed.
+tools/gs-canon/gs_direct_build_lineage.gs:278	ba_typed	(rc:int,i:int,st:int)->int	buf,openat,read,fstat,close	Resolve typed compile/bundle plan inputs, leave unknown recipes explicitly opaque.
+tools/gs-canon/gs_direct_build_lineage.gs:292	ba_input_state	(st:int,r:int)->int	buf	Resolve input plan state: complete, missing, unavailable, cache unknown, producer blocked.
+tools/gs-canon/gs_direct_build_lineage.gs:297	ba_state_step	(a:int,i:int,st:int,b:int)->int	buf	Accumulate explicit typed input blockers, prioritizing exact missing/unavailable.
+tools/gs-canon/gs_direct_build_lineage.gs:302	ba_key_step	(a:int,i:int,st:int,b:int)->int	buf	Add exact tagged ordered input identity to typed plan key.
+tools/gs-canon/gs_direct_build_lineage.gs:308	ba_make_plan	(st:int,id:int)->int	buf	Bind seed, raw row, and ordered input identities; not generated artifact SHA.
+tools/gs-canon/gs_direct_build_lineage.gs:317	ba_enqueue	(st:int,id:int)->int	buf	Enqueue exact producer-free or newly unblocked row.
+tools/gs-canon/gs_direct_build_lineage.gs:320	ba_seed_q	(a:int,i:int,st:int)->int	buf	Start Kahn with zero typed producer indegree.
+tools/gs-canon/gs_direct_build_lineage.gs:323	ba_edge_step	(head:int,i:int,st:int)->int	buf	Consume exact reverse typed producer edge.
+tools/gs-canon/gs_direct_build_lineage.gs:327	ba_topo	(a:int,i:int,st:int)->int	buf	Process one typed DAG row; queue exhaustion signals real typed cycle.
+tools/gs-canon/gs_direct_build_lineage.gs:332	ba_plan_digest	(st:int,id:int)->int	buf,write	Emit exact identity or explicit dash.
+tools/gs-canon/gs_direct_build_lineage.gs:335	ba_status	(q:int)->int	write	Emit explicit plan status, never proof of generated content.
+tools/gs-canon/gs_direct_build_lineage.gs:338	ba_emit_input	(ok:int,i:int,st:int,b:int)->int	buf,write	Emit typed input identity and producer plan key or observed source digest.
+tools/gs-canon/gs_direct_build_lineage.gs:353	ba_opaque_ref	(ok:int,i:int,st:int,b:int)->int	buf,write	Emit opaque recipe exact lexical producer links only, not semantic dependencies.
+tools/gs-canon/gs_direct_build_lineage.gs:360	ba_emit_build	(ok:int,i:int,st:int)->int	buf,write	Emit one build row and its exact typed input lineage.
+tools/gs-canon/gs_direct_build_lineage.gs:369	ba_exec_token	(ok:int,i:int,st:int,e:int)->int	buf,write	Emit later exec token links/unknown CAS identity without dereferencing opaque arguments.
+tools/gs-canon/gs_direct_build_lineage.gs:378	ba_emit_exec	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close,write	Resolve first exec artifact identity only; unknown non-CAS path remains opaque.
+tools/gs-canon/gs_direct_build_lineage.gs:391	ba_emit	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Emit full static audit; exact missing declared inputs remain nonzero result.
+tools/gs-canon/gs_direct_build_lineage.gs:411	ba_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Load, validate, resolve typed graph, and emit explicit plan-only receipt.
+tools/gs-canon/gs_direct_build_lineage.gs:423	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Only readonly audit and strict identity modes exist.
 tools/gs-canon/gs_direct_registry_audit.gs:7	dr_g	(st:int,k:int)->int	buf	Isolated scalar state beyond the shared catalog arena.
 tools/gs-canon/gs_direct_registry_audit.gs:9	dr_s	(st:int,k:int,v:int)->int	buf	Store isolated scalar state.
 tools/gs-canon/gs_direct_registry_audit.gs:11	dr_lit	(st:int,k:int)->int	-	Control literal storage with explicit byte count.

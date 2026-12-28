@@ -1,0 +1,447 @@
+
+/// Test-local ordered word store.
+effect(mmap) fn rsqa_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Fill exact bytes with sentinel.
+effect(mmap) fn rsqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Verify unchanged sentinel spans.
+effect(mmap) fn rsqa_canary(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Compare exact data independently.
+effect(mmap) fn rsqa_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Set one independent schema descriptor.
+effect(mmap) fn rsqa_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+i*24 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  p+(rsqa_put(b,16,maxn)&0);
+
+/// Set one source cell in independent typed geometry.
+effect(mmap) fn rsqa_cell(p:int,i:int,typ:int,nul:int,v:int,n:int)->int =
+  let q=p+128+i*32 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  let d=rsqa_put(b,16,v) in p+(rsqa_put(d,24,n)&0);
+
+/// Build canonical source row used for exact valid and malformed frame fixtures.
+effect(mmap) fn rsqa_source(p:int,kind:int)->int =
+  let a=rsqa_col(p,0,1,0,20) in let b=rsqa_col(a,1,2,1,5) in
+  let d=rsqa_col(b,2,3,1,130) in let e=rsqa_col(d,3,4,0,256) in
+  let rev=1 in
+  let row=kind==0 ? 0 : kind==1 ? 9223372036854775807 : kind==2 ? 127 : 128 in
+  let value=kind==0 ? 0 : kind==1 ? -9223372036854775807-1 : kind==2 ? 9223372036854775807 : -1 in
+  let f=rsqa_cell(e,0,1,0,value,0) in let g=rsqa_cell(f,1,2,kind==2 ? 1 : 0,kind==2 ? 0 : 1,0) in
+  let bytes=kind==3 ? 128 : 0 in let text=kind==3 ? 7 : 2 in
+  let h=rsqa_cell(g,2,3,kind<=1 ? 1 : 0,0,bytes) in
+  let j=rsqa_cell(h,3,4,0,bytes,text) in
+  let fill=iterate(rsqa_fill,bytes,j+256) in
+  let w=buf_set_u64(p+256+(fill&0),bytes,kind==3 ? 47783678022623216 : 43459) in
+  let m=rsqa_put(p+512+(w&0),0,row) in let n=rsqa_put(m,8,4) in
+  let o=rsqa_put(n,16,bytes+text) in let z=rsqa_put(o,24,1) in
+  let ss=std_trow_wire_schema_init(p+576+(z&0),p,4,rev) in
+  let rr=std_trow_wire_row_init(p+608+(ss&0),p+128,4,p+256,256,p+512) in
+  ss!=0 || rr!=0 ? -4 : std_trow_wire_v2_encode(p+1728,p+576,p+608,p+2496,512);
+
+
+/// Compare canonical framing prefix lanes independently of framed encoder.
+effect(mmap) fn frqa_prefix(ok:int,i:int,p:int,body:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==std_uleb128_u63_byte(body,i) ? 1 : 0;
+
+/// Build four independently typed rows with one fixed schema/revision; record exact frame geometry.
+effect(mmap) fn frqa_build(offset:int,i:int,p:int)->int =
+  offset<0 ? offset :
+  let body=rsqa_source(p,i) in let width=std_uleb128_u63_len(body) in let total=body+width in
+  let can=iterate(rsqa_fill,512,p+4608) in
+  std_trow_wire_v2_framed_measure(p+1728+(can&0),p+576,p+608)!=total ||
+    std_trow_wire_v2_framed_encode(p+1728,p+576,p+608,p+4608,total-1)!=-4 ||
+    iterate(rsqa_canary,512,1,p+4608)!=1 ? -1 :
+  let got=std_trow_wire_v2_framed_encode(p+1728,p+576,p+608,p+8000+offset,total) in
+  got!=total || iterate(frqa_prefix,width,1,p+8000+offset,body)!=1 ||
+    iterate(rsqa_equal,body,1,p+8000+offset+width,p+2496)!=1 ? -1 :
+  let copy=buf_copy(p+22000+i*512,p+128,416) in let q=p+25000+i*32 in
+  let a=rsqa_put(q+(copy&0),0,offset) in let b=rsqa_put(a,8,offset+width) in
+  let d=rsqa_put(b,16,body) in let e=rsqa_put(d,24,total) in offset+total+(e&0);
+
+/// Fixed stream geometry and initial destination snapshot.
+effect(mmap) fn frqa_setup(p:int,method:int,base:int,max_frame:int,cap:int)->bool =
+  let a=iterate(rsqa_fill,416,p+1216) in let b=buf_copy(p+28000,p+1216,416) in
+  let c=std_trow_wire_row_init(p+1152+(b&0)+(a&0),p+704,4,p+832,cap,p+1088) in
+  let d=std_trow_wire_row_init(p+1664+(c&0),p+1216,4,p+1344,cap,p+1600) in
+  let sp=std_trow_wire_v2_framed_spec_init(p+27000+(d&0),p+576,p+1152,p+1664,max_frame,base) in
+  let can=rsqa_put(p+27100+(sp&0),480,-1) in
+  let rc=std_trow_wire_v2_framed_init(p+27100+(can&0),480,p+27000,method) in
+  c==0 && d==0 && sp==0 && rc==0 &&
+    std_trow_wire_v2_framed_status(p+27100)==0 && std_trow_wire_v2_framed_consumed(p+27100)==0 &&
+    std_trow_wire_v2_framed_next_offset(p+27100)==base &&
+    std_trow_wire_v2_framed_frame_offset(p+27100)==base &&
+    std_trow_wire_v2_framed_body_offset(p+27100)==-1 &&
+    std_trow_wire_v2_framed_body_length(p+27100)==0 &&
+    std_trow_wire_v2_framed_published(p+27100)==0 &&
+    std_trow_wire_v2_framed_error_offset(p+27100)==-1 &&
+    buf_u64(p+27100,480)==-1 && iterate(rsqa_equal,416,1,p+1216,p+28000)==1;
+
+/// Compare whole destination against preceding committed snapshot.
+effect(mmap) fn frqa_unchanged(p:int)->bool = iterate(rsqa_equal,416,1,p+1216,p+28000)==1;
+
+/// Validate new row publication, including untouched previous tail, and snapshot it.
+effect(mmap) fn frqa_publish(p:int,index:int)->bool =
+  let q=p+22000+index*512 in let used=buf_u64(q+384,16) in
+  iterate(rsqa_equal,128,1,p+1216,q)==1 &&
+    iterate(rsqa_equal,used,1,p+1344,q+128)==1 &&
+    iterate(rsqa_equal,256-used,1,p+1344+used,p+28000+128+used)==1 &&
+    iterate(rsqa_equal,32,1,p+1600,q+384)==1 &&
+    (buf_copy(p+28000,p+1216,416)&0)==0;
+
+/// Ready publication blocks all subsequent inspection, finish preserves it, ack unblocks.
+effect(mmap) fn frqa_ack(p:int,pos:int,base:int,published:int)->bool =
+  let c=p+27100 in
+  std_trow_wire_v2_framed_feed(c,p+8000+pos,1)!=0 ||
+    std_trow_wire_v2_framed_finish(c)!=1 || frqa_unchanged(p)==false ||
+    std_trow_wire_v2_framed_ack(c)!=0 ? false :
+  std_trow_wire_v2_framed_status(c)==0 &&
+    std_trow_wire_v2_framed_published(c)==published &&
+    std_trow_wire_v2_framed_next_offset(c)==base+pos &&
+    std_trow_wire_v2_framed_frame_offset(c)==base+pos &&
+    std_trow_wire_v2_framed_body_offset(c)==-1 && std_trow_wire_v2_framed_body_length(c)==0 &&
+    std_trow_wire_v2_framed_body_consumed(c)==0 &&
+    std_trow_wire_v2_framed_ack(c)==-4 && frqa_unchanged(p);
+
+/// Process one offered suffix, stopping exactly at next row publication.
+effect(mmap) fn frqa_step(ok:int,i:int,p:int,end:int,base:int)->int =
+  ok!=1 ? 0 :
+  let c=p+27100 in let start=std_trow_wire_v2_framed_consumed(c) in
+  start>=end ? 1 :
+  let index=std_trow_wire_v2_framed_published(c) in let q=p+25000+index*32 in
+  let frame=buf_u64(q,0) in let body=buf_u64(q,8) in let length=buf_u64(q,16) in
+  let stop=frame+buf_u64(q,24) in let pos=end<stop ? end : stop in
+  let cp=buf_copy(p+3072,p+8000+start,end-start) in
+  let got=std_trow_wire_v2_framed_feed(c+(cp&0),p+3072,end-start) in
+  let poison=iterate(rsqa_fill,512,p+3072+(got&0)) in
+  got!=pos-start || std_trow_wire_v2_framed_consumed(c+(poison&0))!=pos ||
+    std_trow_wire_v2_framed_next_offset(c)!=base+pos ||
+    std_trow_wire_v2_framed_frame_offset(c)!=base+frame ||
+    std_trow_wire_v2_framed_body_offset(c)!=(pos>=body ? base+body : -1) ||
+    std_trow_wire_v2_framed_body_length(c)!=(pos>=body ? length : 0) ||
+    std_trow_wire_v2_framed_body_consumed(c)!=(pos>=body ? pos-body : 0) ||
+    std_trow_wire_v2_framed_error_offset(c)!=-1 || buf_u64(c,480)!=-1 ? 0 :
+  pos==stop ?
+    (std_trow_wire_v2_framed_status(c)==1 && std_trow_wire_v2_framed_published(c)==index+1 &&
+     frqa_publish(p,index) && frqa_ack(p,pos,base,index+1) ? 1 : 0) :
+  std_trow_wire_v2_framed_status(c)==0 && std_trow_wire_v2_framed_published(c)==index &&
+    frqa_unchanged(p) ? 1 : 0;
+
+/// Retry unconsumed suffixes after explicit acknowledgements; no resync or discarded input.
+effect(mmap) fn frqa_segment(p:int,end:int,base:int)->bool =
+  std_trow_wire_v2_framed_feed(p+27100,0,0)==0 && frqa_unchanged(p) &&
+    iterate(frqa_step,end+1,1,p,end,base)==1 && std_trow_wire_v2_framed_consumed(p+27100)==end;
+
+/// All two-way cuts under method 0 or 1, with exact absolute maximum coordinate.
+effect(mmap) fn frqa_cut(ok:int,i:int,p:int,total:int,method:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-total in
+  frqa_setup(p,method,base,512,256)==false ||
+    frqa_segment(p,i,base)==false || frqa_segment(p,total,base)==false ? 0 :
+  std_trow_wire_v2_framed_published(p+27100)==4 &&
+    std_trow_wire_v2_framed_finish(p+27100)==2 &&
+    std_trow_wire_v2_framed_status(p+27100)==2 &&
+    std_trow_wire_v2_framed_next_offset(p+27100)==9223372036854775807 &&
+    std_trow_wire_v2_framed_feed(p+27100,p+8000,1)==0 && frqa_unchanged(p) ? 1 : 0;
+
+/// Every byte as its own source chunk, alternating ack boundaries exactly.
+effect(mmap) fn frqa_byte(ok:int,i:int,p:int)->int =
+  ok==1 && frqa_segment(p,i+1,100) ? 1 : 0;
+
+/// Both underlying body decoders and every cut/one-byte partition.
+effect(mmap) fn frqa_methods(ok:int,method:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  iterate(frqa_cut,total+1,1,p,total,method)!=1 ||
+    frqa_setup(p,method,100,512,256)==false ||
+    iterate(frqa_byte,total,1,p)!=1 ? 0 :
+  std_trow_wire_v2_framed_finish(p+27100)==2 && std_trow_wire_v2_framed_published(p+27100)==4 ? 1 : 0;
+
+
+/// Prepare immutable separate sequence schema; source row construction may be reused after ack.
+effect(mmap) fn seqea_schema(p:int)->int =
+  let n=rsqa_source(p,0) in let cp=buf_copy(p+7200,p,96) in
+  std_trow_wire_schema_init(p+7100+(cp&0),p+7200,4,1)+(n&0);
+
+/// Prepare one source row and exact independent one-shot framed reference.
+effect(mmap) fn seqea_prepare(p:int,kind:int)->int =
+  let body=rsqa_source(p,kind) in let a=rsqa_put(p,7000,body) in
+  std_trow_wire_v2_framed_encode(p+1728+(a&0),p+576,p+608,p+5800,512);
+
+/// Verify embedded source cursor is physically cleared after init/ack.
+effect(mmap) fn seqea_clear_word(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==0 ? 1 : 0;
+
+/// Idle/EOF state has no retained frame or usable source pointer.
+effect(mmap) fn seqea_idle(p:int,base:int,offset:int,completed:int,status:int)->bool =
+  let c=p+4000 in
+  std_trow_wire_v2_framed_sequence_encode_status(c)==status &&
+    std_trow_wire_v2_framed_sequence_encode_written(c)==offset &&
+    std_trow_wire_v2_framed_sequence_encode_next_offset(c)==base+offset &&
+    std_trow_wire_v2_framed_sequence_encode_frame_offset(c)==base+offset &&
+    std_trow_wire_v2_framed_sequence_encode_completed(c)==completed &&
+    std_trow_wire_v2_framed_sequence_encode_frame_total(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_frame_written(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_prefix_length(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_prefix_written(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_body_length(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_body_written(c)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_body_offset(c)==-1 &&
+    std_trow_wire_v2_framed_sequence_encode_error_offset(c)==-1 &&
+    buf_u64(c,272)==-1 && iterate(seqea_clear_word,25,1,c+72)==1;
+
+/// Initialize sequence at exact cumulative absolute base.
+effect(mmap) fn seqea_init(p:int,base:int,max_frame:int)->bool =
+  let a=rsqa_put(p+4000,272,-1) in let b=rsqa_put(p+4400+(a&0),664,-1) in
+  std_trow_wire_v2_framed_sequence_encode_init(p+4000+(b&0),272,p+7100,max_frame,base)==0 &&
+    seqea_idle(p,base,0,0,0) && std_trow_wire_v2_framed_sequence_encode_last_written(p+4000)==0;
+
+/// Snapshot every persistent context byte for exact rejected-submit/ack checks.
+effect(mmap) fn seqea_snapshot(p:int)->int = buf_copy(p+6600,p+4000,272);
+/// Compare all persistent bytes.
+effect(mmap) fn seqea_same(p:int)->bool = iterate(rsqa_equal,272,1,p+6600,p+4000)==1;
+
+/// Submit one source; scratch poisoned, active rejects further submit/ack without mutation.
+effect(mmap) fn seqea_submit(p:int,total:int,base:int,offset:int,completed:int)->bool =
+  let c=p+4000 in let body=buf_u64(p,7000) in let width=total-body in
+  let last=std_trow_wire_v2_framed_sequence_encode_last_written(c) in
+  std_trow_wire_v2_framed_sequence_encode_submit(c,p+608,p+4400)!=0 ? false :
+  std_trow_wire_v2_framed_sequence_encode_status(c)!=1 ||
+    std_trow_wire_v2_framed_sequence_encode_written(c)!=offset ||
+    std_trow_wire_v2_framed_sequence_encode_next_offset(c)!=base+offset ||
+    std_trow_wire_v2_framed_sequence_encode_frame_offset(c)!=base+offset ||
+    std_trow_wire_v2_framed_sequence_encode_completed(c)!=completed ||
+    std_trow_wire_v2_framed_sequence_encode_last_written(c)!=last ||
+    std_trow_wire_v2_framed_sequence_encode_frame_total(c)!=total ||
+    std_trow_wire_v2_framed_sequence_encode_frame_written(c)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_prefix_length(c)!=width ||
+    std_trow_wire_v2_framed_sequence_encode_prefix_written(c)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_body_length(c)!=body ||
+    std_trow_wire_v2_framed_sequence_encode_body_written(c)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_body_offset(c)!=base+offset+width ||
+    std_trow_wire_v2_framed_sequence_encode_error_offset(c)!=-1 ||
+    buf_u64(p+4400,664)!=-1 ? false :
+  let poison=iterate(rsqa_fill,664,p+4400) in let snap=seqea_snapshot(p+(poison&0)) in
+  std_trow_wire_v2_framed_sequence_encode_submit(c+(snap&0),p+608,p+4400)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_ack(c)==-4 && seqea_same(p);
+
+/// Exact output cap, prefix/body/cumulative offsets, ready count, and untouched sink.
+effect(mmap) fn seqea_feed(p:int,cap:int,total:int,offset:int,base:int,completed:int)->bool =
+  let c=p+4000 in let before=std_trow_wire_v2_framed_sequence_encode_frame_written(c) in
+  let width=total-buf_u64(p,7000) in let remain=total-before in let want=cap<remain ? cap : remain in
+  let can=iterate(rsqa_fill,512,p+5200) in
+  let got=std_trow_wire_v2_framed_sequence_encode_feed(c+(can&0),cap==0 ? 0 : p+5200,cap) in
+  let pos=before+got in
+  got!=want || std_trow_wire_v2_framed_sequence_encode_last_written(c)!=got ||
+    std_trow_wire_v2_framed_sequence_encode_status(c)!=(pos==total ? 2 : 1) ||
+    std_trow_wire_v2_framed_sequence_encode_completed(c)!=completed+(pos==total ? 1 : 0) ||
+    std_trow_wire_v2_framed_sequence_encode_written(c)!=offset+pos ||
+    std_trow_wire_v2_framed_sequence_encode_next_offset(c)!=base+offset+pos ||
+    std_trow_wire_v2_framed_sequence_encode_frame_offset(c)!=base+offset ||
+    std_trow_wire_v2_framed_sequence_encode_frame_written(c)!=pos ||
+    std_trow_wire_v2_framed_sequence_encode_prefix_written(c)!=(pos<width ? pos : width) ||
+    std_trow_wire_v2_framed_sequence_encode_body_written(c)!=(pos<width ? 0 : pos-width) ||
+    std_trow_wire_v2_framed_sequence_encode_error_offset(c)!=-1 ||
+    buf_u64(c,272)!=-1 ||
+    iterate(rsqa_equal,got,1,p+5200,p+5800+before)!=1 ||
+    iterate(rsqa_canary,512-got,1,p+5200+got)!=1 ? false :
+  let cp=buf_copy(p+8000+offset+before,p+5200,got) in let snap=seqea_snapshot(p+(cp&0)) in
+  std_trow_wire_v2_framed_sequence_encode_feed(c+(snap&0),0,1)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_feed(c,p+5200,-1)==-4 && seqea_same(p);
+
+/// Ready backpressure, explicit ack, previous bytes retained, embedded source cleared.
+effect(mmap) fn seqea_ready(p:int,total:int,offset:int,base:int,completed:int)->bool =
+  let c=p+4000 in let snap=seqea_snapshot(p) in
+  std_trow_wire_v2_framed_sequence_encode_status(c+(snap&0))!=2 ||
+    std_trow_wire_v2_framed_sequence_encode_submit(c,p+608,p+4400)!=-4 ||
+    std_trow_wire_v2_framed_sequence_encode_finish(c)!=2 || seqea_same(p)==false ? false :
+  let can=iterate(rsqa_fill,512,p+5200) in
+  std_trow_wire_v2_framed_sequence_encode_feed(c+(can&0),p+5200,512)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_last_written(c)==0 &&
+    iterate(rsqa_canary,512,1,p+5200)==1 &&
+    std_trow_wire_v2_framed_sequence_encode_ack(c)==0 &&
+    seqea_idle(p,base,offset+total,completed+1,0) &&
+    std_trow_wire_v2_framed_sequence_encode_ack(c)==-4 &&
+    iterate(rsqa_equal,total,1,p+8000+offset,p+5800)==1;
+
+/// Per-row schedule metadata at 7300: cap policy, offset, base, prior completed.
+effect(mmap) fn seqea_emit_step(ok:int,i:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  std_trow_wire_v2_framed_sequence_encode_status(p+4000)==2 ? 1 :
+  let policy=buf_u64(p,7300) in let offset=buf_u64(p,7308) in
+  let base=buf_u64(p,7316) in let completed=buf_u64(p,7324) in
+  let cap=policy<=12 ? policy : policy==13 ? 1+i%17 : 512 in
+  seqea_feed(p,0,total,offset,base,completed) && seqea_feed(p,cap,total,offset,base,completed) ? 1 : 0;
+
+/// Encode a row through sequence submission/capacity/ack, then save exact typed expectations.
+effect(mmap) fn seqea_row(offset:int,i:int,p:int,policy:int,base:int)->int =
+  offset<0 ? offset :
+  let total=seqea_prepare(p,i) in total<1 || seqea_submit(p,total,base,offset,i)==false ? -1 :
+  let a=rsqa_put(p,7300,policy) in let b=rsqa_put(a,7308,offset) in
+  let d=rsqa_put(b,7316,base) in let e=rsqa_put(d,7324,i) in
+  iterate(seqea_emit_step,total,1,e,total)!=1 || seqea_ready(p,total,offset,base,i)==false ? -1 :
+  let cp=buf_copy(p+22000+i*512,p+128,416) in let q=p+25000+i*32 in
+  let body=buf_u64(p,7000) in let width=total-body in
+  let f=rsqa_put(q+(cp&0),0,offset) in let g=rsqa_put(f,8,offset+width) in
+  let h=rsqa_put(g,16,body) in let j=rsqa_put(h,24,total) in offset+total+(j&0);
+
+/// Four rows under fixed/mixed/large cap policies, exact total and clean EOF.
+effect(mmap) fn seqea_policy(ok:int,i:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-total in
+  seqea_init(p,base,512)==false ? 0 :
+  iterate(seqea_row,4,0,p,i+1,base)!=total ? 0 :
+  std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3 &&
+    seqea_idle(p,base,total,4,3) &&
+    std_trow_wire_v2_framed_sequence_encode_submit(p+4000,p+608,p+4400)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3 ? 1 : 0;
+
+/// All tight two-call splits of an actual two-byte length-prefix frame.
+effect(mmap) fn seqea_split(ok:int,k:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-total in
+  seqea_init(p,base,512) && seqea_submit(p,total,base,0,0) &&
+    seqea_feed(p,k,total,0,base,0) && seqea_feed(p,total-k,total,0,base,0) &&
+    seqea_ready(p,total,0,base,0) &&
+    std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3 ? 1 : 0;
+
+/// One completed row, then rejected source/oversize submissions preserve exact idle state.
+effect(mmap) fn seqea_rejected(p:int)->bool =
+  let first=seqea_prepare(p,0) in
+  seqea_init(p,100,22)==false || seqea_submit(p,first,100,0,0)==false ||
+    seqea_feed(p,512,first,0,100,0)==false || seqea_ready(p,first,0,100,0)==false ? false :
+  let large=seqea_prepare(p,3) in let snap=seqea_snapshot(p) in
+  large<=first || std_trow_wire_v2_framed_sequence_encode_submit(p+4000+(snap&0),p+608,p+4400)!=-4 ||
+    seqea_same(p)==false ? false :
+  let n=seqea_prepare(p,0) in let bad=buf_set_byte(p+256,0,255) in
+  std_trow_wire_v2_framed_sequence_encode_submit(p+4000+(bad&0),p+608,p+4400)!=-3 ||
+    seqea_same(p)==false ? false :
+  let retry=seqea_prepare(p,0) in
+  retry!=n || seqea_submit(p,retry,100,first,1)==false ||
+    seqea_feed(p,512,retry,first,100,1)==false ||
+    seqea_ready(p,retry,first,100,1)==false ? false :
+  std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3 &&
+    seqea_idle(p,100,first+retry,2,3);
+
+/// Abandon any proper prefix of second frame after complete first; no skip/resume.
+effect(mmap) fn seqea_abort(ok:int,k:int,p:int,second:int)->int =
+  ok!=1 ? 0 :
+  let first=seqea_prepare(p,0) in
+  seqea_init(p,100,512)==false || seqea_submit(p,first,100,0,0)==false ||
+    seqea_feed(p,512,first,0,100,0)==false || seqea_ready(p,first,0,100,0)==false ? 0 :
+  let saved=buf_copy(p+6400,p+8000,first) in
+  let n=seqea_prepare(p+(saved&0),3) in n!=second || seqea_submit(p,n,100,first,1)==false ||
+    seqea_feed(p,k,n,first,100,1)==false ? 0 :
+  let c=p+4000 in
+  std_trow_wire_v2_framed_sequence_encode_finish(c)!=-1 ||
+    std_trow_wire_v2_framed_sequence_encode_status(c)!=-1 ||
+    std_trow_wire_v2_framed_sequence_encode_completed(c)!=1 ||
+    std_trow_wire_v2_framed_sequence_encode_written(c)!=first+k ||
+    std_trow_wire_v2_framed_sequence_encode_next_offset(c)!=100+first+k ||
+    std_trow_wire_v2_framed_sequence_encode_frame_written(c)!=k ||
+    std_trow_wire_v2_framed_sequence_encode_error_offset(c)!=100+first+k ||
+    iterate(rsqa_equal,k,1,p+8000+first,p+5800)!=1 ||
+    iterate(rsqa_equal,first,1,p+8000,p+6400)!=1 ? 0 :
+  let snap=seqea_snapshot(p) in
+  std_trow_wire_v2_framed_sequence_encode_submit(c+(snap&0),p+608,p+4400)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_ack(c)==-4 && seqea_same(p) &&
+    std_trow_wire_v2_framed_sequence_encode_finish(c)==-1 &&
+    std_trow_wire_v2_framed_sequence_encode_feed(c,p+5200,512)==0 ? 1 : 0;
+
+/// All context words unchanged on invalid initialization.
+effect(mmap) fn seqea_ctx_fill(p:int,i:int)->int = rsqa_put(p,i*8,-1);
+/// Context sentinel.
+effect(mmap) fn seqea_ctx_canary(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Invalid geometry and post-preflight absolute bound at INT64_MAX preserve state.
+effect(mmap) fn seqea_geometry(p:int)->bool =
+  let a=iterate(seqea_ctx_fill,34,p+4000) in
+  std_trow_wire_v2_framed_sequence_encode_context_size()!=272 ||
+    std_trow_wire_v2_framed_sequence_encode_scratch_size()!=664 ||
+    std_trow_wire_v2_framed_sequence_encode_feed_quantum()!=4096 ||
+    std_trow_wire_v2_framed_sequence_encode_init(p+4000+(a&0),271,p+7100,512,0)!=-4 ||
+    std_trow_wire_v2_framed_sequence_encode_init(p+4000,272,p+7100,0,0)!=-4 ||
+    std_trow_wire_v2_framed_sequence_encode_init(p+4000,272,p+7100,512,-1)!=-4 ||
+    std_trow_wire_v2_framed_sequence_encode_init(p+4000,272,0,512,0)!=-4 ||
+    std_trow_wire_v2_framed_sequence_encode_init(0,272,p+7100,512,0)!=-4 ||
+    iterate(seqea_ctx_canary,34,1,p+4000)!=1 ? false :
+  let n=seqea_prepare(p,0) in let base=9223372036854775807-n in
+  seqea_init(p,base,512)==false || seqea_submit(p,n,base,0,0)==false ||
+    seqea_feed(p,512,n,0,base,0)==false || seqea_ready(p,n,0,base,0)==false ? false :
+  let snap=seqea_snapshot(p) in
+  std_trow_wire_v2_framed_sequence_encode_submit(p+4000+(snap&0),p+608,p+4400)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_submit(p+4000,0,p+4400)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_submit(p+4000,p+608,0)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_submit(p+4000,p+608,p+4000)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_feed(p+4000,0,1)==-4 &&
+    std_trow_wire_v2_framed_sequence_encode_feed(p+4000,p+5200,-1)==-4 &&
+    seqea_same(p) && std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3;
+
+
+/// Actual 5000-byte body tests inherited 4096 quantum across prefix+body.
+effect(mmap) fn seqea_long(p:int)->bool =
+  let a=rsqa_col(p+7200,0,3,0,6000) in
+  let b=std_trow_wire_schema_init(p+7100+(a&0),p+7200,1,1) in
+  let c=std_trow_wire_row_init(p+608+(b&0),p+30000,1,p+30100,6000,p+36200) in
+  let f=rsqa_put(p+30000+(c&0),0,3) in let g=rsqa_put(f,8,0) in
+  let h=rsqa_put(g,16,0) in let j=rsqa_put(h,24,5000) in
+  let m=rsqa_put(p+36200+(j&0),0,0) in let l=rsqa_put(m,8,1) in
+  let q=rsqa_put(l,16,5000) in let z=rsqa_put(q,24,1) in
+  let fill=iterate(rsqa_fill,5000,p+30100+(z&0)) in
+  let total=std_trow_wire_v2_framed_encode(p+1728+(fill&0),p+7100,p+608,p+49200,6000) in
+  total<=4096 || seqea_init(p,0,6000)==false ? false :
+  let can=iterate(rsqa_fill,6000,p+56000) in
+  std_trow_wire_v2_framed_sequence_encode_submit(p+4000+(can&0),p+608,p+4400)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_feed(p+4000,p+56000,6000)!=4096 ||
+    std_trow_wire_v2_framed_sequence_encode_status(p+4000)!=1 ||
+    std_trow_wire_v2_framed_sequence_encode_completed(p+4000)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_prefix_written(p+4000)!=2 ||
+    std_trow_wire_v2_framed_sequence_encode_body_written(p+4000)!=4094 ||
+    iterate(rsqa_equal,4096,1,p+56000,p+49200)!=1 ||
+    iterate(rsqa_canary,1904,1,p+56000+4096)!=1 ? false :
+  std_trow_wire_v2_framed_sequence_encode_feed(p+4000,p+56000+4096,1904)==total-4096 &&
+    std_trow_wire_v2_framed_sequence_encode_status(p+4000)==2 &&
+    std_trow_wire_v2_framed_sequence_encode_completed(p+4000)==1 &&
+    std_trow_wire_v2_framed_sequence_encode_written(p+4000)==total &&
+    iterate(rsqa_equal,total,1,p+56000,p+49200)==1 &&
+    iterate(rsqa_canary,6000-total,1,p+56000+total)==1 &&
+    std_trow_wire_v2_framed_sequence_encode_ack(p+4000)==0 &&
+    std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==3;
+
+
+/// Last-written belongs to valid feed only; ack/submit/finish do not silently reset it.
+effect(mmap) fn seqea_last_policy(p:int)->bool =
+  let first=seqea_prepare(p,0) in
+  seqea_init(p,100,512)==false ? false :
+  let can=iterate(rsqa_fill,512,p+5200) in
+  std_trow_wire_v2_framed_sequence_encode_feed(p+4000+(can&0),p+5200,512)!=0 ||
+    iterate(rsqa_canary,512,1,p+5200)!=1 ||
+    seqea_submit(p,first,100,0,0)==false || seqea_feed(p,512,first,0,100,0)==false ? false :
+  std_trow_wire_v2_framed_sequence_encode_last_written(p+4000)!=first ||
+    std_trow_wire_v2_framed_sequence_encode_ack(p+4000)!=0 ||
+    std_trow_wire_v2_framed_sequence_encode_last_written(p+4000)!=first ||
+    seqea_idle(p,100,first,1,0)==false ? false :
+  let second=seqea_prepare(p,0) in
+  seqea_submit(p,second,100,first,1) &&
+    std_trow_wire_v2_framed_sequence_encode_last_written(p+4000)==first &&
+    std_trow_wire_v2_framed_sequence_encode_finish(p+4000)==-1 &&
+    std_trow_wire_v2_framed_sequence_encode_completed(p+4000)==1 &&
+    std_trow_wire_v2_framed_sequence_encode_last_written(p+4000)==first;
+
+/// Native submitted framed sequence encoder, exact backpressure, rejection and cross decoder.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(65536) in
+  seqea_schema(p)!=0 ? sys_exit(1) :
+  let total=iterate(frqa_build,4,0,p) in total<1 || seqea_geometry(p)==false ? sys_exit(1) :
+  iterate(seqea_policy,14,1,p,total)!=1 ? sys_exit(2) :
+  iterate(frqa_methods,2,1,p,total)!=1 ? sys_exit(3) :
+  let second=seqea_prepare(p,3) in
+  iterate(seqea_split,second+1,1,p,second)!=1 || seqea_rejected(p)==false ? sys_exit(4) :
+  iterate(seqea_abort,second,1,p,second)!=1 ? sys_exit(5) :
+  seqea_last_policy(p)==false ? sys_exit(6) :
+  sys_exit(seqea_long(p)==false ? 7 : 0);
