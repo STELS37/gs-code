@@ -1,0 +1,94 @@
+/// Fixture-only bounded exact read: packet stream supplied by ordinary local gate.
+effect(read) fn urv_read_step(got:int,i:int,p:int,n:int)->int =
+  got<0 || got>=n ? got :
+  let r=sys_read(0,p+got,n-got) in r<=0 || r>n-got ? -1 : got+r;
+
+/// Initialize all 17 scratch words to known values for invalid argument preservation.
+effect(mmap) fn urv_fill(w:int,i:int)->int =
+  let z=buf_set_u64(w,i*8,80001+i*19) in w+(z&0);
+effect(mmap) fn urv_unchanged(ok:int,i:int,w:int)->int =
+  ok==1 && buf_u64(w,i*8)==80001+i*19 ? 1 : 0;
+
+/// One exact 10B pattern from independent UTF8 encoding A, cent, euro, emoji.
+effect(mmap) fn urv_dense_fill(p:int,i:int)->int =
+  let q=p+i*10 in let a=buf_set_u64(q,0,-6921842949120409023) in
+  let b=buf_set_byte(q+(a&0),8,152) in let c=buf_set_byte(q+(b&0),9,128) in p+(c&0);
+effect(mmap) fn urv_dense_same(ok:int,i:int,p:int,last:int)->int =
+  ok==1 && buf_u64(p+i*10,0)==-6921842949120409023 &&
+  buf_byte(p+i*10,8)==152 && buf_byte(p+i*10,9)==(i==8191 ? last : 128) ? 1 : 0;
+
+/// Packet fields (12 signed LE words + 32 inert padded input bytes):
+/// mode,n,lo,hi,flags,initial out start/end,expected rc/consumed/count/out start/end.
+/// Flags: 1 null input, 2 null workspace, 4 null output, 8 dense, 16 last byte 7F.
+/// All cases prove full output-pair preservation, diagnostics, scratch on -4, source and guards.
+effect(mmap) fn urv_packet_check(row:int,mem:int,dense:int)->int =
+  let mode=buf_u64(row,0) in let n=buf_u64(row,8) in
+  let lo=buf_u64(row,16) in let hi=buf_u64(row,24) in let flags=buf_u64(row,32) in
+  let isdense=(flags&8)!=0 in
+  mode!=1 && mode!=2 || flags<0 || flags>31 ||
+    (isdense && (n<0 || n>81920)) || (isdense==false && n>32) ? 12 :
+  let small=mem+16 in let w=mem+80 in let out=mem+240 in
+  let a=buf_set_u64(small,0,buf_u64(row,96)) in
+  let b=buf_set_u64(small,8,buf_u64(row,104)) in
+  let c=buf_set_u64(small,16,buf_u64(row,112)) in
+  let d=buf_set_u64(small,24,buf_u64(row,120)) in
+  let e=buf_set_u64(small-8,0,1234567) in let f=buf_set_u64(small,32,7654321) in
+  let g=buf_set_u64(w-8,0,2345678) in let h=buf_set_u64(w,136,8765432) in
+  let j=buf_set_u64(out-8,0,3456789) in let k=buf_set_u64(out,16,9876543) in
+  let l=buf_set_u64(out,0,buf_u64(row,40)) in let m=buf_set_u64(out,8,buf_u64(row,48)) in
+  let z=iterate(urv_fill,17,w+(a&0)+(b&0)+(c&0)+(d&0)+(e&0)+(f&0)+(g&0)+(h&0)+(j&0)+(k&0)+(l&0)+(m&0)) in
+  let last=(flags&16)!=0 ? 127 : 128 in
+  let dw=isdense ? buf_set_byte(dense,81919,last) : 0 in
+  let p=(flags&1)!=0 ? 0 : isdense ? dense : small in
+  let wp=(flags&2)!=0 ? 0 : z+(dw&0) in let op=(flags&4)!=0 ? 0 : out in
+  let rc=mode==1 ? std_utf8_view_scalar_range(wp,p,n,lo,hi,op) :
+                   std_utf8_view_byte_range(wp,p,n,lo,hi,op) in
+  rc!=buf_u64(row,56) ? 13 :
+  buf_u64(out,0)!=buf_u64(row,80) || buf_u64(out,8)!=buf_u64(row,88) ? 14 :
+  rc==-4 && iterate(urv_unchanged,17,1,w)!=1 ? 15 :
+  rc!=-4 && (buf_u64(w,0)!=buf_u64(row,64) || buf_u64(w,8)!=buf_u64(row,72) || buf_u64(w,16)!=rc) ? 16 :
+  buf_u64(small-8,0)!=1234567 || buf_u64(small,32)!=7654321 ||
+    buf_u64(w-8,0)!=2345678 || buf_u64(w,136)!=8765432 ||
+    buf_u64(out-8,0)!=3456789 || buf_u64(out,16)!=9876543 ||
+    buf_u64(dense-8,0)!=444444 || buf_u64(dense,81920)!=777777 ? 17 :
+  buf_u64(small,0)!=buf_u64(row,96) || buf_u64(small,8)!=buf_u64(row,104) ||
+    buf_u64(small,16)!=buf_u64(row,112) || buf_u64(small,24)!=buf_u64(row,120) ? 18 :
+  isdense && iterate(urv_dense_same,8192,1,dense,last)!=1 ? 19 : 0;
+
+/// Each independent packet gets its own fresh result sentinels.
+effect(mmap) fn urv_packet_step(acc:int,i:int,base:int,mem:int,dense:int)->int =
+  acc!=0 ? acc : urv_packet_check(base+i*128,mem,dense);
+
+/// Distinguish ordinary byte-only ByteSlice from strict UTF8 range semantics.
+/// The same raw byte [2,3) is a valid bounded ByteSlice and an interior UTF8
+/// range rejection. The exact scalar range [1,4) can be borrowed after rc0.
+effect(mmap) fn urv_byteslice_bridge(mem:int)->int =
+  let p=mem+16 in let w=mem+80 in let out=mem+240 in let hdr=mem+288 in
+  let a=buf_set_u64(p,0,-9180411986705792191) in
+  let b=buf_set_u64(p,8,43176283237) in
+  let c=buf_set_u64(out,0,1111) in let d=buf_set_u64(out,8,2222) in
+  let raw=bslice_sub(hdr+(a&0)+(b&0)+(c&0)+(d&0),p,13,2,1) in
+  raw!=0 || bslice_ptr(hdr)!=p+2 || bslice_len(hdr)!=1 || buf_byte(p,2)!=169 ? 21 :
+  let bad=std_utf8_view_byte_range(w,p,13,2,3,out) in
+  bad!=2 || buf_u64(out,0)!=1111 || buf_u64(out,8)!=2222 ? 22 :
+  let rc=std_utf8_view_scalar_range(w,p,13,1,4,out) in
+  rc!=0 || buf_u64(out,0)!=1 || buf_u64(out,8)!=8 ? 23 :
+  let start=buf_u64(out,0) in let end=buf_u64(out,8) in
+  let q=bslice_sub(hdr,p,13,start,end-start) in
+  q!=0 || bslice_ptr(hdr)!=p+1 || bslice_len(hdr)!=7 ||
+    buf_byte(p,1)!=195 || buf_byte(p,2)!=169 || buf_byte(p,3)!=32 ||
+    buf_byte(p,4)!=240 || buf_byte(p,5)!=159 || buf_byte(p,6)!=152 || buf_byte(p,7)!=128 ? 24 : 0;
+
+/// 567 small range observations + 11 argument controls + 7 dense observations.
+/// Exactly one local packet stream, no other input or state.
+effect(mmap,read,exit) fn main()->int =
+  let base=sys_mmap_rw(196608) in base<=0 ? sys_exit(30) :
+  let got=iterate(urv_read_step,74880,0,base,74880) in
+  got!=74880 ? sys_exit(31) :
+  sys_read(0,base+74880,1)!=0 ? sys_exit(32) :
+  let mem=base+75008 in let dense=base+80016 in
+  let a=buf_set_u64(dense-8,0,444444) in let b=buf_set_u64(dense,81920,777777) in
+  let d=iterate(urv_dense_fill,8192,dense+(a&0)+(b&0)) in
+  std_utf8_view_range_workspace_size()!=136 || std_utf8_view_range_output_size()!=16 ? sys_exit(33) :
+  let bad=iterate(urv_packet_step,585,0,base,mem,d) in
+  bad!=0 ? sys_exit(bad) : sys_exit(urv_byteslice_bridge(mem));

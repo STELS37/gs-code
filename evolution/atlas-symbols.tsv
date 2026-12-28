@@ -21038,6 +21038,15 @@ std/unicode_text.gs:659	utf8v_step	(w:int,i:int,p:int,mode:int,query:int)->int	b
 std/unicode_text.gs:671	utf8v_scan	(w:int,p:int,n:int,mode:int,query:int)->int	buf	Common whole-slice lookup; only fully validated UTF-8 can publish a match.
 std/unicode_text.gs:689	std_utf8_view_scalar	(w:int,p:int,n:int,index:int)->int	buf	and +48 is status. At EOF index equals count, start=end=n, scalar=-1; status 1 or parse error clears all four match words.
 std/unicode_text.gs:696	std_utf8_view_byte	(w:int,p:int,n:int,offset:int)->int	buf	Same 144-byte disjoint scratch and seven result words as std_utf8_view_scalar; validate the entire input before reporting a match.
+std/unicode_text.gs:716	std_utf8_view_range_workspace_size	()->int	-	Return required caller-owned scratch bytes for either UTF-8 range lookup.
+std/unicode_text.gs:718	std_utf8_view_range_output_size	()->int	-	Return output byte-pair size (relative byte offsets, not pointer/length).
+std/unicode_text.gs:722	utf8r_endpoint	(mode:int,q:int,index:int,start:int,end:int)->int	-	Return -1 unresolved, -2 interior in byte mode, or a nonnegative exact byte offset.
+std/unicode_text.gs:727	utf8r_step	(w:int,i:int,p:int,lo:int,hi:int)->int	buf	Reduce one decoder byte transition; remember BOTH requested endpoints.
+std/unicode_text.gs:740	utf8r_status	(w:int,st:int)->int	buf	Publish diagnostic status without changing the separate range result.
+std/unicode_text.gs:744	utf8r_finish_range	(w:int,n:int,count:int,mode:int,lo:int,hi:int,out:int)->int	buf	Classify whole-text bounds and publish only a proven exact range.
+std/unicode_text.gs:755	utf8r_scan	(w:int,p:int,n:int,lo:int,hi:int,out:int,mode:int)->int	buf	Common one-scan range reducer; no result store before strict EOF success.
+std/unicode_text.gs:773	std_utf8_view_scalar_range	(w:int,p:int,n:int,lo:int,hi:int,out:int)->int	buf	w+0/+8/+16 are consumed bytes/completed scalar count/status except after -4. Use actual return before reading out.
+std/unicode_text.gs:780	std_utf8_view_byte_range	(w:int,p:int,n:int,lo:int,hi:int,out:int)->int	buf	No nonzero status publishes either result word, including interior endpoints. Only rc0 permits use of output.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

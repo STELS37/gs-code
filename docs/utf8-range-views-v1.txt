@@ -1,0 +1,230 @@
+UTF-8 HALF-OPEN SCALAR AND BYTE RANGE VIEWS — opt-in stdlib ABI v1
+
+Use these two functions from std/unicode_text.gs when you need an exact
+UTF-8 byte interval for an entire validated text slice. Unlike individual
+point lookups, both endpoints are found in ONE complete strict UTF-8 scan.
+This guide describes the source APIs and a native x86-64 Linux example;
+it does not claim normalization, grapheme or UTF-16 indexing, a general
+text editor, concurrent memory transactions, or a stable release.
+
+  std_utf8_view_range_workspace_size() -> int
+  std_utf8_view_range_output_size() -> int
+  std_utf8_view_scalar_range(w:int,p:int,n:int,lo:int,hi:int,out:int) -> int
+  std_utf8_view_byte_range(w:int,p:int,n:int,lo:int,hi:int,out:int) -> int
+
+Scalar range [lo,hi) uses zero-based Unicode scalar BOUNDARY indices, from
+0 through the scalar count. Byte range [lo,hi) uses zero-based UTF-8 byte
+offsets from 0 through n, both exactly aligned to scalar boundaries. The
+range excludes the ending endpoint. Empty ranges are valid at every exact
+boundary, including EOF where both byte offsets equal n. These APIs never
+round, snap, normalize, or expand an interior endpoint. NUL, BOM, combining
+marks and valid noncharacters are ordinary scalars; scalar count is not
+grapheme count, and UTF-8 byte offsets are not UTF-16 code units.
+
+Caller memory:
+  w   136 writable bytes, size from range_workspace_size()
+  p   readable input of exactly n bytes; p=0 allowed with n=0
+  out 16 writable bytes, size from range_output_size()
+All three regions must be valid, disjoint, and live for the full call.
+n >= 0 and 0 <= lo <= hi. Both w and out must be nonnull. Actual pointer
+validity, allocated capacity and overlap are caller preconditions, not
+promises that arbitrary addresses will be checked. The library itself
+does not allocate memory or retain a pointer.
+
+Read the actual function return before inspecting the result pair.
+
+  RC  Meaning and publication
+   0  Valid entire text and exact ordered range. Writes BOTH output words.
+   1  Valid entire text, range endpoint beyond its domain. No output write.
+   2  Valid entire text, interior UTF-8 byte endpoint. No output write.
+      Only byte mode. This is NOT a valid editing/slicing boundary.
+  -1  First impossible UTF-8 byte, malformed text. No output write.
+  -2  Incomplete UTF-8 at EOF. No output write.
+  -3  Decoder offset overflow; inherited, not expected for a fresh
+      representable caller-sized slice. No output write.
+  -4  Invalid arguments, including negative/reversed range or missing
+      required region. Neither scratch nor output is changed.
+  -5  Internal endpoint invariant failure guard. No output write. Not an
+      ordinary text error expected for valid calls.
+
+Invalid argument shape is checked first. For valid shapes, parse failures
+take precedence even if an endpoint was found earlier, then beyond-domain
+rc1 precedes interior rc2. For example, a byte range starting inside a
+scalar and ending beyond n returns rc1 after full valid-text checking.
+On ALL nonzero returns both output words remain unchanged. The caller
+must NOT treat an unchanged old pair as a new successful range. "No partial
+publication" means this normal call-return contract, NOT concurrent atomic
+writes or persistence across process failure.
+
+On rc0, out holds exactly two signed i64 relative byte offsets:
+  out +0  start byte (inclusive)
+  out +8  end byte (exclusive)
+0 <= start <= end <= n. This pair is NOT a ByteSlice {ptr,len} header,
+despite both being 16 bytes. The byte length is end-start, not end.
+Do not pass it directly to bslice_ptr or bslice_len. To borrow the byte
+range with the existing byte-only ByteSlice helper, first check rc==0,
+then use a distinct valid output header:
+  bslice_sub(slice_hdr,p,n,start,end-start)
+The caller must keep the original input unchanged/alive while the derived
+borrowed range is in use. No source identity, synchronization or lifetime
+validation is carried by this offset pair.
+
+For rc other than -4, the first three signed i64 words in w are diagnostics:
+  w +0  bytes consumed successfully (UTF-8 byte offset)
+  w +8  count of complete scalars in the consumed prefix
+  w +16 status, equal to the returned rc
+For -1, consumed is the first offending byte's offset, excluding that
+byte. For -2, consumed=n and count excludes the incomplete scalar. For
+valid text (rc0/1/2), consumed=n and count is total scalar count. For -4,
+ALL 136 scratch bytes remain unchanged; even w+16 may hold previous
+status 0 or another old code. The returned -4 is authoritative; do not
+read the old diagnostic header as a new result. The private remainder
+of scratch is not a result or a reusable index.
+
+Both range functions use O(n) time per call: one active decoder feed per
+byte until error or EOF, and full validation even for empty ranges and
+beyond-end requests. After sticky parse failure, remaining loop checks do
+not read later input. Space is fixed caller scratch 136B (24B diagnostics,
+24B private endpoint/mode words, 64B decoder, 24B receipt) plus 16B output,
+existing n-byte input and fixed call frames. No hidden per-scalar table.
+Sequential aggregation should use std_utf8_stream_*; repeated random
+queries may need a separate bounded index design, not repeated scans.
+
+This is distinct from point views in docs/utf8-boundary-views-v1.txt:
+those use 144B scratch and seven result words, and a point-view rc2 reports
+a containing scalar. Range rc2 NEVER publishes any new output pair, and
+its diagnostic header has only three words. Existing ByteSlice is still
+byte-only: it may legally borrow bytes inside a multibyte scalar; it does
+not validate Unicode. None of those existing APIs is changed.
+
+Example raw text 'Aé 😀é' then CR LF:
+  41 C3 A9 20 F0 9F 98 80 65 CC 81 0D 0A
+  13 UTF-8 bytes, 8 scalars, boundary offsets [0,1,3,4,8,9,11,12,13].
+  Scalar range [1,4) and exact-byte range [1,8) both yield byte [1,8).
+  Raw borrowed substring hex C3 A9 20 F0 9F 98 80 (7 bytes).
+  Scalar empty range [3,3) yields byte [4,4); EOF [8,8) yields [13,13).
+  Raw ByteSlice [2,3) can borrow a single continuation byte A9, but the
+  strict byte-range request [2,3) returns 2, without changing output.
+
+Executable sample: 16 exact range calls, including both endpoint units,
+empty/EOF, raw ByteSlice contrast, successful ByteSlice bridge, both words
+preserved on every nonzero return, all 17 scratch words preserved on -4,
+late errors invalidating early endpoints, exact diagnostics and canaries.
+The inherited -3 and internal -5 conditions are documented but this
+normal-call sample does not claim to trigger them.
+
+CONTRACT_ABI=GS_UTF8_RANGE_VIEW_V1
+CONTRACT_WORKSPACE=136
+CONTRACT_OUTPUT=16:RELATIVE_START_END_EXCLUSIVE_NOT_BYTESLICE
+CONTRACT_DIAGNOSTIC_WORD_OFFSETS=0,8,16
+CONTRACT_STATUS=0:EXACT,1:BEYOND,2:INTERIOR,-1:MALFORMED,-2:TRUNCATED,-3:OFFSET_OVERFLOW,-4:INVALID_ARGUMENT,-5:INTERNAL_INVARIANT
+CONTRACT_NONZERO_OUTPUT=UNCHANGED_ALL_16B
+CONTRACT_INVALID_ARGUMENT=SCRATCH_UNCHANGED_ALL_136B_ACTUAL_RETURN_AUTHORITATIVE
+CONTRACT_PRECEDENCE=ARGUMENT_PARSE_BEYOND_INTERIOR_EXACT
+CONTRACT_INPUT=WHOLE_UTF8_VALIDATION_ONE_SCAN
+CONTRACT_UNITS=SCALAR_BOUNDARIES_OR_EXACT_UTF8_BYTES_HALF_OPEN_NOT_UTF16_OR_GRAPHEME
+CONTRACT_EXAMPLE_CASES=16
+CONTRACT_EXAMPLE_STDOUT=UTF8_RANGE_EXAMPLES=PASS
+
+Copy the source between BEGIN_GS_EXAMPLE and END_GS_EXAMPLE into a new
+example.gs (exclude marker lines), or extract with the commands below.
+
+BEGIN_GS_EXAMPLE
+/// Verify the diagnostic prefix and the separate caller-owned output pair.
+effect(mmap) fn rg_words(w:int,out:int,off:int,count:int,rc:int,start:int,end:int)->bool =
+  buf_u64(w,0)==off && buf_u64(w,8)==count && buf_u64(w,16)==rc &&
+  buf_u64(out,0)==start && buf_u64(out,8)==end;
+
+/// Snapshot all 17 scratch words; true even for the private scratch tail.
+effect(mmap) fn rg_copy(dst:int,i:int,w:int)->int =
+  let z=buf_set_u64(dst,i*8,buf_u64(w,i*8)) in dst+(z&0);
+effect(mmap) fn rg_same(ok:int,i:int,w:int,saved:int)->int =
+  ok==1 && buf_u64(w,i*8)==buf_u64(saved,i*8) ? 1 : 0;
+
+/// One exact native source example with caller-owned disjoint memory.
+effect(mmap,write,exit) fn main()->int =
+  let base=sys_mmap_rw(4096) in base<=0 ? sys_exit(90) :
+  let p=base+16 in let w=base+64 in let out=base+240 in
+  let hdr=base+288 in let saved=base+352 in
+  let a=buf_set_u64(p,0,-9180411986705792191) in let b=buf_set_u64(p,8,43176283237) in
+  let c=buf_set_u64(p-8,0,1234567) in let d=buf_set_u64(p,16,7654321) in
+  let e=buf_set_u64(w-8,0,3456789) in let f=buf_set_u64(w,136,9876543) in
+  let g=buf_set_u64(out-8,0,2345678) in let h=buf_set_u64(out,16,8765432) in
+  let i=buf_set_u64(out,0,1111) in let j=buf_set_u64(out,8,2222) in
+  std_utf8_view_range_workspace_size()!=136 || std_utf8_view_range_output_size()!=16 ? sys_exit(89) :
+  let r1=std_utf8_view_scalar_range(w+(a&0)+(b&0)+(c&0)+(d&0)+(e&0)+(f&0)+(g&0)+(h&0)+(i&0)+(j&0),p,13,1,4,out) in
+  r1!=0 || rg_words(w,out,13,8,0,1,8)==false ? sys_exit(1) :
+  let start=buf_u64(out,0) in let end=buf_u64(out,8) in
+  let borrowed=bslice_sub(hdr,p,13,start,end-start) in
+  borrowed!=0 || bslice_ptr(hdr)!=p+1 || bslice_len(hdr)!=7 ||
+    buf_byte(p,1)!=195 || buf_byte(p,7)!=128 ? sys_exit(80) :
+  let r2=std_utf8_view_byte_range(w,p,13,1,8,out) in
+  r2!=0 || rg_words(w,out,13,8,0,1,8)==false ? sys_exit(2) :
+  let r3=std_utf8_view_scalar_range(w,p,13,3,3,out) in
+  r3!=0 || rg_words(w,out,13,8,0,4,4)==false ? sys_exit(3) :
+  let r4=std_utf8_view_scalar_range(w,p,13,8,8,out) in
+  r4!=0 || rg_words(w,out,13,8,0,13,13)==false ? sys_exit(4) :
+  let r5=std_utf8_view_byte_range(w,p,13,13,13,out) in
+  r5!=0 || rg_words(w,out,13,8,0,13,13)==false ? sys_exit(5) :
+  let r6=std_utf8_view_scalar_range(w,p,13,0,8,out) in
+  r6!=0 || rg_words(w,out,13,8,0,0,13)==false ? sys_exit(6) :
+  let raw=bslice_sub(hdr,p,13,2,1) in
+  raw!=0 || bslice_ptr(hdr)!=p+2 || bslice_len(hdr)!=1 ||
+    buf_byte(p,2)!=169 ? sys_exit(81) :
+  let r7=std_utf8_view_byte_range(w,p,13,2,3,out) in
+  r7!=2 || rg_words(w,out,13,8,2,0,13)==false ? sys_exit(7) :
+  let r8=std_utf8_view_byte_range(w,p,13,5,14,out) in
+  r8!=1 || rg_words(w,out,13,8,1,0,13)==false ? sys_exit(8) :
+  let r9=std_utf8_view_scalar_range(w,p,13,0,9,out) in
+  r9!=1 || rg_words(w,out,13,8,1,0,13)==false ? sys_exit(9) :
+  let s=iterate(rg_copy,17,saved,w) in
+  let r10=std_utf8_view_scalar_range(w+(s&0),p,13,4,1,out) in
+  r10!=-4 || iterate(rg_same,17,1,w,saved)!=1 ||
+    buf_u64(w,16)!=1 || buf_u64(out,0)!=0 || buf_u64(out,8)!=13 ? sys_exit(10) :
+  let r11=std_utf8_view_scalar_range(w,0,1,0,0,out) in
+  r11!=-4 || iterate(rg_same,17,1,w,saved)!=1 ||
+    buf_u64(out,0)!=0 || buf_u64(out,8)!=13 ? sys_exit(11) :
+  buf_u64(p,0)!=-9180411986705792191 || buf_u64(p,8)!=43176283237 ? sys_exit(82) :
+  let k=buf_set_byte(p,13,192) in
+  let r12=std_utf8_view_scalar_range(w+(k&0),p,14,0,1,out) in
+  r12!=-1 || rg_words(w,out,13,8,-1,0,13)==false ? sys_exit(12) :
+  let l=buf_set_byte(p,13,226) in let m=buf_set_byte(p,14,130) in
+  let r13=std_utf8_view_byte_range(w+(l&0)+(m&0),p,15,0,1,out) in
+  r13!=-2 || rg_words(w,out,15,8,-2,0,13)==false ? sys_exit(13) :
+  let r14=std_utf8_view_scalar_range(w,0,0,0,0,out) in
+  r14!=0 || rg_words(w,out,0,0,0,0,0)==false ? sys_exit(14) :
+  let z=buf_set_byte(p,0,0) in
+  let r15=std_utf8_view_scalar_range(w+(z&0),p,1,0,1,out) in
+  r15!=0 || rg_words(w,out,1,1,0,0,1)==false ? sys_exit(15) :
+  let r16=std_utf8_view_byte_range(w,p,1,1,1,out) in
+  r16!=0 || rg_words(w,out,1,1,0,1,1)==false ? sys_exit(16) :
+  buf_u64(p-8,0)!=1234567 || buf_u64(p,16)!=7654321 ||
+    buf_u64(w-8,0)!=3456789 || buf_u64(w,136)!=9876543 ||
+    buf_u64(out-8,0)!=2345678 || buf_u64(out,16)!=8765432 ? sys_exit(83) :
+  let written=sys_write(1,"UTF8_RANGE_EXAMPLES=PASS\n",25) in
+  sys_exit(written==25 ? 0 : 91);
+END_GS_EXAMPLE
+
+Run in the root of a pinned source checkout containing the range ABI:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  awk '/^BEGIN_GS_EXAMPLE$/{inside=1;next} /^END_GS_EXAMPLE$/{inside=0;exit} inside' docs/utf8-range-views-v1.txt >"$D/example.gs"
+  for copy in a b; do
+    "$S" --det-compile "$D/example.gs" "$D/$copy.elf" --cli --regions 0 --scalars 0 --dep std/unicode_text.gs --dep std/slice.gs
+    "$S" --check-elf64 "$D/$copy.elf"
+    chmod u+x "$D/$copy.elf"
+  done
+  cmp "$D/a.elf" "$D/b.elf"
+  env -i PATH="" "$D/a.elf"
+
+Expected stdout exactly one LF-terminated line, stderr empty, process rc0:
+
+  UTF8_RANGE_EXAMPLES=PASS
+
+Example process exit codes locate failed checks, not the range function
+return codes. The example itself maps caller-owned scratch; the view API
+does not. No external files are read or modified by the native example.
