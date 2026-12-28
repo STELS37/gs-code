@@ -14757,23 +14757,27 @@ src/selfhost/record-emitter.gs:426	rs_public_frame	(s:ints,g:ints,at:int,p:int,n
 src/selfhost/record-emitter.gs:432	rs_region_pair	(s:ints,o:int,x:int,load:bool) -> ints	-	Save/restore the global owner base and extent in two explicit frame slots.
 src/selfhost/record-emitter.gs:437	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
 src/selfhost/record-emitter.gs:470	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
-src/selfhost/record-emitter.gs:474	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
-src/selfhost/record-emitter.gs:585	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
-src/selfhost/record-emitter.gs:607	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
-src/selfhost/record-emitter.gs:616	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
-src/selfhost/record-emitter.gs:623	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
-src/selfhost/record-emitter.gs:629	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
-src/selfhost/record-emitter.gs:636	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
-src/selfhost/record-emitter.gs:643	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
-src/selfhost/record-emitter.gs:649	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
-src/selfhost/record-emitter.gs:654	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
-src/selfhost/record-emitter.gs:669	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
-src/selfhost/record-emitter.gs:678	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
-src/selfhost/record-emitter.gs:682	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
-src/selfhost/record-emitter.gs:686	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
-src/selfhost/record-emitter.gs:694	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
-src/selfhost/record-emitter.gs:700	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
-src/selfhost/record-emitter.gs:709	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
+src/selfhost/record-emitter.gs:474	rs_cli_digit	(c:int) -> int	-	Decode one immutable printable base-32 digit; no external recipe input is admitted.
+src/selfhost/record-emitter.gs:476	rs_cli_digit_at	(t:text,i:int) -> int	-	Read one bounded immutable printable digit, rejecting malformed data.
+src/selfhost/record-emitter.gs:478	rs_cli_start	(op:int) -> int	-	Bounded offsets into the unchanged literal recipe tape.
+src/selfhost/record-emitter.gs:482	rs_cli_copy	(s:ints,i:int,o:int,b:int,t:text) -> ints ensures ints_len(result)	-	Copy one decoded literal byte into the existing owner slot.
+src/selfhost/record-emitter.gs:486	rs_emit_cli	(s:ints,o:int,op:int) -> ints ensures ints_len(result)	-	Preserve guard-pinned op395..407 routes and copy all other frozen literal bytes.
+src/selfhost/record-emitter.gs:504	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
+src/selfhost/record-emitter.gs:526	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
+src/selfhost/record-emitter.gs:535	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
+src/selfhost/record-emitter.gs:542	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
+src/selfhost/record-emitter.gs:548	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
+src/selfhost/record-emitter.gs:555	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
+src/selfhost/record-emitter.gs:562	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
+src/selfhost/record-emitter.gs:568	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
+src/selfhost/record-emitter.gs:573	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
+src/selfhost/record-emitter.gs:588	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
+src/selfhost/record-emitter.gs:597	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
+src/selfhost/record-emitter.gs:601	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
+src/selfhost/record-emitter.gs:605	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
+src/selfhost/record-emitter.gs:613	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
+src/selfhost/record-emitter.gs:619	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
+src/selfhost/record-emitter.gs:628	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
 src/selfhost/record-projector.gs:5	tf_n	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend n.
 src/selfhost/record-projector.gs:7	tf_f	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend f.
 src/selfhost/record-projector.gs:9	tf_qt	(g:ints,f:int,p:int) -> int	-	Computes typed-record frontend qualifier tag.
@@ -26420,59 +26424,130 @@ tools/gs-canon/gs_symbol_store.gs:462	is_flag_arena	(a:int) -> int	-	gs_symbol_s
 tools/gs-canon/gs_symbol_store.gs:465	is_flag_tx20	(a:int) -> int	-	gs_symbol_store: is flag tx20 (a) -> int =.
 tools/gs-canon/gs_symbol_store.gs:468	is_flag_activate	(a:int) -> int	-	gs_symbol_store: is flag activate (a) -> int =.
 tools/gs-canon/gs_symbol_store.gs:472	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	gs_symbol_store: main [effect(openat, read, close, write, mmap, exit_group)] (argc_dummy) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:30	sc_u8	(b:int, o:int) -> int	buf	gs_sync_contracts: sc u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
-tools/gs-canon/gs_sync_contracts.gs:32	sc_sb	(b:int, o:int, v:int) -> int	buf	gs_sync_contracts: sc sb [effect(mmap)] (b, o, v) -> int = buf_set_byte(b, o, v & 255) & 0;.
-tools/gs-canon/gs_sync_contracts.gs:35	sc_rd64	(b:int, o:int) -> int	buf	gs_sync_contracts: sc rd64 [effect(mmap)] (b, o) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:40	sc_wr64	(b:int, o:int, v:int) -> int	buf	gs_sync_contracts: sc wr64 [effect(mmap)] (b, o, v) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:47	sc_get	(b:int, off:int) -> int	buf	gs_sync_contracts: sc get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
-tools/gs-canon/gs_sync_contracts.gs:49	sc_set	(b:int, off:int, v:int) -> int	buf	gs_sync_contracts: sc set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
-tools/gs-canon/gs_sync_contracts.gs:51	sc_inc	(b:int, off:int) -> int	buf	gs_sync_contracts: sc inc [effect(mmap)] (b, off) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);.
-tools/gs-canon/gs_sync_contracts.gs:62	sc_copy_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc copy step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:68	sc_copy	(b:int, dst:int, src:int, n:int) -> int	buf	gs_sync_contracts: sc copy [effect(mmap)] (b, dst, src, n) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:76	sc_cstr_eq_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc cstr eq step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:83	sc_cstr_eq	(b:int, a:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc cstr eq [effect(mmap)] (b, a, s, slen) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:90	sc_match_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc match lit step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:97	sc_match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc match lit [effect(mmap)] (b, pos, lim, s, ...) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:104	sc_find_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc find lit step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:116	sc_find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc find lit [effect(mmap)] (b, start, end, s, ...) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:126	sc_find_byte_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc find byte step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:133	sc_find_byte	(b:int, start:int, end:int, ch:int) -> int	buf	gs_sync_contracts: sc find byte [effect(mmap)] (b, start, end, ch) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:142	sc_dec_step	(st:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc dec step [effect(mmap)] (st, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:151	sc_dec_rev_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc dec rev step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:157	sc_fmt_u64	(b:int, dst:int, val:int) -> int	buf	gs_sync_contracts: sc fmt u64 [effect(mmap)] (b, dst, val) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:167	sc_write_u64	(b:int, val:int) -> int	buf, write	gs_sync_contracts: sc write u64 [effect(mmap, write)] (b, val) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:173	sc_parse_u64_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc parse u64 step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:182	sc_parse_u64	(b:int, start:int, lim:int) -> int	buf	gs_sync_contracts: sc parse u64 [effect(mmap)] (b, start, lim) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:191	sc_count_digits_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc count digits step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:200	sc_count_digits	(b:int, start:int, lim:int) -> int	buf	gs_sync_contracts: sc count digits [effect(mmap)] (b, start, lim) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:211	sc_read_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc read step (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:228	sc_read_file	(b:int, path:int, dst_off:int, cap:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc read file (b, path, dst_off, cap) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:241	sc_write_file_all	(path:int, buf:int, n:int, mode:int) -> int	buf, fs_rw, write, read	gs_sync_contracts: sc write file all (path, buf, n, mode) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:250	sc_init_lits	(b:int) -> int	buf	gs_sync_contracts: sc init lits [effect(mmap)] (b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:286	sc_count_imports_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc count imports step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:292	sc_count_imports	(b:int, src_off:int, slen:int) -> int	buf	gs_sync_contracts: sc count imports [effect(mmap)] (b, src_off, slen) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:304	sc_eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc eq hex64 step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:308	sc_eq_hex64	(b:int, off:int) -> int	buf	gs_sync_contracts: sc eq hex64 [effect(mmap)] (b, off) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:314	sc_in_checks	(b:int, plen:int) -> int	buf	gs_sync_contracts: sc in checks [effect(mmap)] (b, plen) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:322	sc_out_append	(b:int, src_off:int, n:int) -> int	buf	gs_sync_contracts: sc out append [effect(mmap)] (b, src_off, n) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:329	sc_out_fixed_bs	(b:int, le:int, sb_vpos:int, sb_vlen:int, sh_vpos:int, actual_bytes:int) -> int	buf	gs_sync_contracts: sc out fixed bs [effect(mmap)] (b, le, sb_vpos, sb_vlen, ...) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:340	sc_out_fixed_sb	(b:int, le:int, sb_vpos:int, sb_vlen:int, sh_vpos:int, actual_bytes:int) -> int	buf	gs_sync_contracts: sc out fixed sb [effect(mmap)] (b, le, sb_vpos, sb_vlen, ...) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:353	sc_out_fixed_line	(b:int) -> int	buf	gs_sync_contracts: sc out fixed line [effect(mmap)] (b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:370	sc_emit_drift	(b:int, lnum:int, plen:int, exp_b:int, act_b:int) -> int	buf, write	gs_sync_contracts: sc emit drift (b, lnum, plen, exp_b, ...) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:384	sc_emit_missing	(b:int, lnum:int, plen:int) -> int	buf, write	gs_sync_contracts: sc emit missing (b, lnum, plen) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:396	sc_stream_hash_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc stream hash step (acc, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:409	sc_stream_hash_file	(b:int, path:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc stream hash file (b, path) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:424	sc_process_line	(b:int, ls:int, le:int) -> int	buf, fs_ro, read, write	gs_sync_contracts: sc process line (b, ls, le) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:481	sc_walk_step	(pos:int, i:int, b:int) -> int	buf, fs_ro, read, write	gs_sync_contracts: sc walk step (pos, i, b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:492	sc_selftest	(b:int) -> int	mmap, write	gs_sync_contracts: sc selftest (b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:512	sc_print_fixed	(b:int) -> int	buf, write	gs_sync_contracts: sc print fixed (b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:528	sc_print_summary	(b:int, ok:int) -> int	buf, write	gs_sync_contracts: sc print summary (b, ok) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:549	sc_run_mode	(b:int, is_fix:int, pass_path:int, chk_path:int) -> int	buf, fs_ro, fs_rw, read, write	gs_sync_contracts: sc run mode (b, is_fix, pass_path, chk_path) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:566	sc_is_selftest	(a:int) -> int	buf	gs_sync_contracts: sc is selftest [effect(mmap)] (a) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:570	sc_is_fix	(a:int) -> int	buf	gs_sync_contracts: sc is fix [effect(mmap)] (a) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:575	sc_is_check	(a:int) -> int	buf	gs_sync_contracts: sc is check [effect(mmap)] (a) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:580	sc_run	(b:int) -> int	mmap, fs_ro, fs_rw, read, write	gs_sync_contracts: sc run (b) -> int =.
-tools/gs-canon/gs_sync_contracts.gs:594	main	(unused:int) -> int	mmap, fs_ro, fs_rw, read, write, exit_group	gs_sync_contracts: main (unused) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:31	sc_u8	(b:int, o:int) -> int	buf	gs_sync_contracts: sc u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
+tools/gs-canon/gs_sync_contracts.gs:33	sc_sb	(b:int, o:int, v:int) -> int	buf	gs_sync_contracts: sc sb [effect(mmap)] (b, o, v) -> int = buf_set_byte(b, o, v & 255) & 0;.
+tools/gs-canon/gs_sync_contracts.gs:36	sc_rd64	(b:int, o:int) -> int	buf	gs_sync_contracts: sc rd64 [effect(mmap)] (b, o) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:41	sc_wr64	(b:int, o:int, v:int) -> int	buf	gs_sync_contracts: sc wr64 [effect(mmap)] (b, o, v) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:48	sc_get	(b:int, off:int) -> int	buf	gs_sync_contracts: sc get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
+tools/gs-canon/gs_sync_contracts.gs:50	sc_set	(b:int, off:int, v:int) -> int	buf	gs_sync_contracts: sc set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
+tools/gs-canon/gs_sync_contracts.gs:52	sc_inc	(b:int, off:int) -> int	buf	gs_sync_contracts: sc inc [effect(mmap)] (b, off) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);.
+tools/gs-canon/gs_sync_contracts.gs:63	sc_copy_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc copy step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:69	sc_copy	(b:int, dst:int, src:int, n:int) -> int	buf	gs_sync_contracts: sc copy [effect(mmap)] (b, dst, src, n) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:77	sc_cstr_eq_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc cstr eq step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:84	sc_cstr_eq	(b:int, a:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc cstr eq [effect(mmap)] (b, a, s, slen) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:91	sc_match_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc match lit step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:98	sc_match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc match lit [effect(mmap)] (b, pos, lim, s, ...) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:105	sc_find_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc find lit step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:117	sc_find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	gs_sync_contracts: sc find lit [effect(mmap)] (b, start, end, s, ...) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:127	sc_find_byte_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc find byte step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:134	sc_find_byte	(b:int, start:int, end:int, ch:int) -> int	buf	gs_sync_contracts: sc find byte [effect(mmap)] (b, start, end, ch) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:143	sc_dec_step	(st:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc dec step [effect(mmap)] (st, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:152	sc_dec_rev_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc dec rev step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:158	sc_fmt_u64	(b:int, dst:int, val:int) -> int	buf	gs_sync_contracts: sc fmt u64 [effect(mmap)] (b, dst, val) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:168	sc_write_u64	(b:int, val:int) -> int	buf, write	gs_sync_contracts: sc write u64 [effect(mmap, write)] (b, val) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:174	sc_parse_u64_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc parse u64 step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:183	sc_parse_u64	(b:int, start:int, lim:int) -> int	buf	gs_sync_contracts: sc parse u64 [effect(mmap)] (b, start, lim) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:192	sc_count_digits_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc count digits step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:201	sc_count_digits	(b:int, start:int, lim:int) -> int	buf	gs_sync_contracts: sc count digits [effect(mmap)] (b, start, lim) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:212	sc_read_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc read step (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:228	sc_same_stat	(a:int,b:int)->int	buf	Compare stable metadata/source observation excluding access time.
+tools/gs-canon/gs_sync_contracts.gs:234	sc_read_file	(b:int, path:int, dst_off:int, cap:int) -> int	buf, fs_ro, read, fstat	Legacy bounded reader must consume the exact regular file or reject, never truncate.
+tools/gs-canon/gs_sync_contracts.gs:248	sc_init_lits	(b:int) -> int	buf	gs_sync_contracts: sc init lits [effect(mmap)] (b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:284	sc_count_imports_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc count imports step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:290	sc_count_imports	(b:int, src_off:int, slen:int) -> int	buf	gs_sync_contracts: sc count imports [effect(mmap)] (b, src_off, slen) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:302	sc_eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	gs_sync_contracts: sc eq hex64 step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:306	sc_eq_hex64	(b:int, off:int) -> int	buf	gs_sync_contracts: sc eq hex64 [effect(mmap)] (b, off) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:312	sc_in_checks	(b:int, plen:int) -> int	buf	gs_sync_contracts: sc in checks [effect(mmap)] (b, plen) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:320	sc_out_append	(b:int, src_off:int, n:int) -> int	buf	gs_sync_contracts: sc out append [effect(mmap)] (b, src_off, n) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:327	sc_out_fixed_bs	(b:int, le:int, sb_vpos:int, sb_vlen:int, sh_vpos:int, actual_bytes:int) -> int	buf	gs_sync_contracts: sc out fixed bs [effect(mmap)] (b, le, sb_vpos, sb_vlen, ...) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:338	sc_out_fixed_sb	(b:int, le:int, sb_vpos:int, sb_vlen:int, sh_vpos:int, actual_bytes:int) -> int	buf	gs_sync_contracts: sc out fixed sb [effect(mmap)] (b, le, sb_vpos, sb_vlen, ...) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:351	sc_out_fixed_line	(b:int) -> int	buf	gs_sync_contracts: sc out fixed line [effect(mmap)] (b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:368	sc_emit_drift	(b:int, lnum:int, plen:int, exp_b:int, act_b:int) -> int	buf, write	gs_sync_contracts: sc emit drift (b, lnum, plen, exp_b, ...) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:382	sc_emit_missing	(b:int, lnum:int, plen:int) -> int	buf, write	gs_sync_contracts: sc emit missing (b, lnum, plen) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:394	sc_stream_hash_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, read	gs_sync_contracts: sc stream hash step (acc, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:406	sc_stream_hash_file	(b:int, path:int) -> int	buf, fs_ro, read, fstat	Legacy source stream now requires exact bounded stable size and EOF.
+tools/gs-canon/gs_sync_contracts.gs:418	sc_process_line	(b:int, ls:int, le:int) -> int	buf, fs_ro, read, fstat, write	gs_sync_contracts: sc process line (b, ls, le) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:474	sc_walk_step	(pos:int, i:int, b:int) -> int	buf, fs_ro, read, fstat, write	gs_sync_contracts: sc walk step (pos, i, b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:485	sc_selftest	(b:int) -> int	mmap, write	gs_sync_contracts: sc selftest (b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:505	sc_print_summary	(b:int, ok:int) -> int	buf, write	gs_sync_contracts: sc print summary (b, ok) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:525	sc_lf_count	(a:int,i:int,p:int)->int	buf	Count all LF records before legacy processing; over1024 is unsupported.
+tools/gs-canon/gs_sync_contracts.gs:527	sc_legacy_reject	()->int	write	Diagnose legacy truncation/bound rejection and direct callers to exact snapshot.
+tools/gs-canon/gs_sync_contracts.gs:530	sc_run_mode	(b:int,pass_path:int,chk_path:int)->int	buf, fs_ro, read, fstat, write	Legacy bounded read-only check; full modern inventory uses the snapshot CLI.
+tools/gs-canon/gs_sync_contracts.gs:540	sc_is_selftest	(a:int) -> int	buf	gs_sync_contracts: sc is selftest [effect(mmap)] (a) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:544	sc_is_fix	(a:int) -> int	buf	gs_sync_contracts: sc is fix [effect(mmap)] (a) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:549	sc_is_check	(a:int) -> int	buf	gs_sync_contracts: sc is check [effect(mmap)] (a) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:553	sc_fix_disabled	()->int	write	Refuse historical mutating action; proposal mode never applies anything.
+tools/gs-canon/gs_sync_contracts.gs:557	sc_run	(b:int) -> int	mmap, fs_ro, read, fstat, write	gs_sync_contracts: sc run (b) -> int =.
+tools/gs-canon/gs_sync_contracts.gs:570	main	(unused:int) -> int	mmap, fs_ro, read, fstat, write, exit_group	gs_sync_contracts: main (unused) -> int =.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:10	ss_g	(st:int,k:int)->int	buf	Isolated inventory state beyond canonical shared parser arena.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:12	ss_s	(st:int,k:int,v:int)->int	buf	Store inventory state.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:14	ss_lit	(st:int,k:int)->int	-	Fixed reviewed metadata/control literals.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:16	ss_literals	(st:int)->int	buf	Materialize exact top-level keys, supported schema and domain tokens.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:64	ss_is	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal comparison.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:66	ss_path	(p:int,n:int)->int	buf	Canonical repository-relative source path, no escape or symlink.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:68	ss_int_step	(a:int,i:int,p:int)->int	buf	Decimal integer overflow-safe accumulation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:71	ss_int	(p:int,n:int)->int	buf	Exact canonical nonnegative i64 decimal identity field.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:73	sj_g	(st:int,k:int)->int	buf	JSON row parser state (reset completely for each record).
+tools/gs-canon/gs_sync_contracts_snapshot.gs:75	sj_s	(st:int,k:int,v:int)->int	buf	Store parser state.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:77	sj_frame	(st:int,depth:int)->int	-	Bounded JSON container stack: kind, phase, unique object serial, current key.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:79	sj_key	(st:int,i:int)->int	-	Bounded raw canonical object key table, separate object serial for each frame.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:81	sj_hex	(c:int)->int	-	ASCII hexadecimal digit used in JSON unicode escape syntax.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:83	sj_str_step	(a:int,i:int,p:int,base:int)->int	buf	Strict JSON string lexical state: valid escapes and shortest-form raw UTF8.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:99	sj_string	(p:int,pos:int,n:int)->int	buf	Return exact end of a quoted JSON token; malformed/unfinished is negative.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:102	sj_plain_step	(ok:int,i:int,p:int)->int	buf	Reject escaped object keys and identity tokens rather than infer decoded aliases.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:104	sj_plain	(p:int,n:int)->int	buf	Exact unescaped token bytes, validated by string scanner.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:106	sj_delim	(c:int)->int	-	JSON token delimiter detection.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:108	sj_num_step	(a:int,i:int,p:int,base:int,n:int)->int	buf	RFC JSON number lexical states, including exponent and fraction.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:122	sj_number	(p:int,pos:int,n:int)->int	buf	Parse exactly one bounded number token.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:124	sj_push	(st:int,kind:int)->int	buf	Push bounded array or object, isolated object serial for duplicate-key checks.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:129	sj_pop	(st:int)->int	buf	Pop a complete container; root closure is explicit.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:132	sj_dup	(a:int,i:int,st:int,p:int,n:int,serial:int)->int	buf	Reject exact duplicate raw canonical key in the same JSON object.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:135	sj_code	(a:int,i:int,st:int,p:int,n:int)->int	buf	Map only reviewed exact top-level identity field names.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:138	sj_object_key	(st:int,p:int,pos:int,n:int)->int	buf	Parse key token, distinguish top-level identity vs opaque nested metadata.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:146	sj_capture	(st:int,code:int,p:int,n:int,kind:int)->int	buf	Capture exact top-level required identity fields and editable raw token spans.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:157	sj_value	(st:int,p:int,pos:int,n:int)->int	buf	Parse one JSON value and update parent phase only after exact token validity.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:168	sj_parse_step	(pos:int,i:int,st:int,p:int,n:int)->int	buf	Consume a single token from an exact bounded JSON object record.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:183	sj_reset_step	(a:int,i:int,st:int)->int	buf	Clear parser state between records without touching immutable row bytes.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:185	sj_row	(st:int,p:int,n:int)->int	buf	Accept fully parsed JSON object with exactly one required identity role each.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:190	ss_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Rooted component traversal for stable source and metadata observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:196	ss_root	(st:int,p:int,n:int)->int	buf,openat,close	Open explicit absolute canonical root authority.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:202	ss_open	(st:int,p:int,n:int)->int	buf,openat,close	Open exact source path within root, no symlink traversal.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:205	ss_read	(st:int,k:int,p:int)->int	buf,openat,read,fstat,close	Stable complete regular metadata file with explicit 8MiB cap and exact EOF.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:213	ss_digest	(st:int,k:int)->int	-	Fixed digest slots for passport, catalog, root and snapshot.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:215	ss_extra	(st:int,i:int)->int	-	Record-specific proposal offsets; raw row and source role remain intact.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:217	ss_path_id	(st:int,p:int,n:int)->int	buf	Exact unique source path row shared by distinct passport role IDs.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:223	ss_add	(st:int,p:int,n:int)->int	buf	Store one exact fully parsed identity role, fail on duplicate IDs.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:235	ss_line	(a:int,i:int,st:int,p:int)->int	buf	Scan full LF-delimited JSONL; no blank/truncated record accepted.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:238	ss_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream bounded source hash, not whole-file allocation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:242	ss_obs_result	(r:int,status:int,size:int,err:int)->int	buf	Store explicit source observation status/size/error with no fabricated digest.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:245	ss_observe	(st:int,p:int,n:int,r:int)->int	buf,openat,read,fstat,close	Observe one exact rooted regular source, stable pre/post, up to64MiB.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:254	ss_observe_step	(a:int,i:int,st:int)->int	buf,openat,read,fstat,close	Observe every unique path once before mapping the distinct passport roles.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:257	ss_reobserve	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Re-observe sources after inventory analysis; reject any changed observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:262	ss_cov_exact	(r:int,gate:int)->int	buf	Count one exact canonical gate reference, deduplicated per gate and source.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:267	ss_cov_prefix	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Count only prefix-only references for a gate not already exact.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:272	ss_cov_token	(st:int,p:int,n:int,gate:int)->int	buf	Observe exact source/input token, directory prefix distinguished explicitly.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:276	ss_cov_inputs	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Walk comma-separated canonical input declaration tokens.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:279	ss_cov_row	(a:int,i:int,st:int)->int	buf	Exact canonical source/input path coverage; never inspect command substrings.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:284	ss_status	(st:int,r:int)->int	buf	Classify distinct role from current exact shared source observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:288	ss_count_step	(a:int,i:int,st:int)->int	buf	Count exact inventory states and reference-aware role counts.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:293	ss_recheck_metadata	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Recheck global metadata identity after source observations and reference mapping.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:297	ss_recheck_root	(st:int)->int	buf,openat,close,fstat	Reopen current root path, not just held old descriptor.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:302	ss_word	(st:int,v:int)->int	buf	Hash exact little-endian word into snapshot domain.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:305	ss_hash_row	(a:int,i:int,st:int)->int	buf	Bind each exact raw passport row and current observed source role to snapshot.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:311	ss_key	(st:int)->int	buf	Snapshot key binds physical root, exact metadata and complete observed source roles.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:318	ss_w	(p:int,n:int)->int	write	Exact stdout byte slice.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:320	ss_tab	()->int	write	Output tab, no command text.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:322	ss_nl	()->int	write	Output one LF.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:324	ss_num	(v:int)->int	write	Exact decimal size/ordinal/status.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:326	ss_schema_out	(k:int)->int	write	Emit role schema class without inventing a modern schema for legacy rows.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:329	ss_status_out	(k:int)->int	write	Emit exact verified role status, not release proof.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:332	ss_proposal	(st:int,r:int,p:int,x:int)->int	buf,write	Read-only proposal location; role raw row hash and current source identity bound.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:339	ss_record	(ok:int,i:int,st:int)->int	buf,write	Emit complete exact role record, including duplicate path roles and explicit unknowns.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:354	ss_global_out	(st:int,k:int)->int	buf,write	Emit one exact global metadata identity and length.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:359	ss_summary	(st:int)->int	buf,write	Emit inventory cardinalities, proposal is never applied or release evidence.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:371	ss_emit	(st:int)->int	buf,write	Emit only after complete stable metadata and source observations.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:380	ss_run	(st:int)->int	buf,openat,read,fstat,close,write	Full read-only inventory, exact stale snapshot precondition and no mutations.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:393	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Explicit read-only check/proposal/key modes; no --fix action exists.
 tools/gs-canon/gs_target_router.gs:28	parse_uint	(p:int) -> int	-	gs_target_router: parse uint (p) -> int =.
 tools/gs-canon/gs_target_router.gs:41	target_sup_mask	(p:int) -> int	-	gs_target_router: target sup mask (p) -> int =.
 tools/gs-canon/gs_target_router.gs:52	cap_name_mask_ext	(ln:int, c0:int, c1:int, c2:int, c4:int) -> int	-	gs_target_router: cap name mask ext (ln, c0, c1, c2, ...) -> int =.
@@ -34784,6 +34859,17 @@ tools/gs-lsp/gs_lsp_action_wire_gate.gs:89	lwg_positive	(ctx:int,b:int,lo:int,hi
 tools/gs-lsp/gs_lsp_action_wire_gate.gs:111	lwg_negative	(ctx:int,b:int,lo:int,hi:int,id:int)->int	buf	Replay one exact negative ticket fixture and ensure no stale schema publication.
 tools/gs-lsp/gs_lsp_action_wire_gate.gs:120	lwg_rows_step	(pos:int,i:int,b:int,n:int,ctx:int,mode:int)->int	mmap	Replay bounded fixture rows of one declared positive/negative corpus.
 tools/gs-lsp/gs_lsp_action_wire_gate.gs:129	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local disabled result/ticket wire fixture gate.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:8	lab_bind	(c:int,a:int,p:int,b:int,w:int)->int	mmap	Invoke the exact current capture bridge with separate work and output.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:11	lab_verify	(c:int,a:int,p:int,b:int,w:int)->int	mmap	Verify exact attempt and plan binding without commit or publication.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:14	lab_zero	(p:int,b:int)->int	-	Require entire rejected plan/binding output zero.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:17	lab_shape	(a:int,p:int,b:int,kind:int,w:int)->int	buf	Validate exact actual mapped failure or declared local success plan semantics.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:36	lab_tamper	(ok:int,i:int,c:int,a:int,p:int,b:int,w:int)->int	mmap	Mutate exact receipt or raw capture byte; all planner outputs must reject.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:44	lab_output_mut	(c:int,a:int,p:int,b:int,w:int)->int	mmap	Verify output tampering cannot be reused even under unchanged capture.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:52	lab_path_step	(found:int,i:int,b:int,n:int,p:int,pn:int)->int	-	Find exact declared path within benign captured diagnostic, never guess.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:55	lab_unlocated	(a:int,p:int,b:int,status:int)->int	-	Preserve explicit unlocated-only partial plan; it may not clear anything.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:64	lab_unknown	(c:int,a2:int,p:int,b:int,w:int)->int	mmap	Test synthetic alternate valid unlocated and unsupported logs; no actual compiler claim.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:81	lab_case	(dir:int,exe:int,kind:int,emit:int)->int	openat,read,close,mmap,write	Actual failure/success capture binding, local deterministic receipt only.
+tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:99	attempt_bound_main	()->int	openat,read,close,mmap,write,exit_group	Run both exact local attempt-bound plan cases or emit independent oracle bytes.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:8	lpa_arg_step	(p:int,i:int,b:int)->int	-	Count a bounded CLI string without accepting a truncated argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:10	lpa_arg_len	(b:int,cap:int)->int	-	Return byte count through first NUL, or bound+1 for an overlong argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:12	lpa_mode	(p:int)->int	-	Compare an exact 7-byte command argument with its terminating NUL.
@@ -35213,6 +35299,13 @@ tools/gs-lsp/lsp_action_wire.gs:201	law_read_true	(c:int)->int	-	Require exact J
 tools/gs-lsp/lsp_action_wire.gs:207	law_read_field	(c:int,t:int,k:int)->int	buf	Decode exactly one required typed ticket field into unpublished caller memory.
 tools/gs-lsp/lsp_action_wire.gs:224	law_decode_step	(mask:int,i:int,c:int,t:int)->int	buf	Replay one exact ticket object field with decoded duplicate-key rejection.
 tools/gs-lsp/lsp_action_wire.gs:230	law_decode_ticket	(c:int,body:int,n:int,t:int)->int	buf	Decode one exact versioned ticket JSON object; schema remains invalid on any failure.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:22	ldab_binding_bytes	()->int	-	Return fixed local attempt-plan binding bytes.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:24	ldab_work_bytes	()->int	-	Return required bounded nonaliasing bridge work.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:26	ldab_drop	(p:int,b:int,code:int)->int	-	Clear all incomplete plan and binding bytes, never return partial plan.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:29	ldab_input	(a:int,input:int,x:int,s:int)->int	-	Form planner input only from exactly verified attempt outcome and raw capture.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:40	ldab_digest	(b:int,w:int,out:int)->int	buf	Seal exact local binding with seal bytes zeroed.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:44	ldab_bind	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,w:int)->int	mmap	Bind exact current attempt to one canonical local plan without committing.
+tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:63	ldab_verify	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,w:int)->int	mmap	Rebuild both exact local plan and attempt binding, refusing stale/replayed mismatches.
 tools/gs-lsp/lsp_authoring_action_core.gs:13	lsa_get	(c:int,slot:int)->int	-	Read a context value by fixed slot number.
 tools/gs-lsp/lsp_authoring_action_core.gs:15	lsa_put	(c:int,slot:int,v:int)->int	-	Store a fixed context slot and return context pointer for sequencing.
 tools/gs-lsp/lsp_authoring_action_core.gs:17	lsa_fail	(c:int,status:int,reason:int)->int	-	Clear all publishable edits and diagnostics on any failure.
@@ -40319,40 +40412,42 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:973	a_ld_s0	(m:int, v:int) -> int	buf	
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:975	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:977	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:980	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:988	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:996	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1004	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1149	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1159	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1167	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1170	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1179	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1184	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1186	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1189	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1195	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1201	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1277	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1309	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1319	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1323	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1327	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1331	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1335	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1339	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1346	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1354	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1365	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1375	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1380	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1382	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1384	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1389	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1398	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1402	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1420	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1437	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1450	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:989	a_checked_divrem_guard	(m:int) -> int	buf	x0 is dividend, x1 divisor; preserve both on the successful path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1000	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1008	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1016	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1161	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1171	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1179	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1182	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1191	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1196	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1198	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1202	w_checked_rem_guard	(m:int,a:int,b:int) -> int	buf	rem_s does not trap for INT64_MIN/-1 without this explicit guard.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1208	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1214	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1220	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1296	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1328	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1338	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1342	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1346	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1350	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1354	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1358	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1365	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1373	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1384	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1394	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1399	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1401	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1403	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1408	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1417	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1421	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1439	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1456	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1469	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

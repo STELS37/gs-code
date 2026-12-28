@@ -1,0 +1,7 @@
+#id	expected_rc	source
+div-f32-operand	21	fn main()->i64{let a:f32=f32_from_bits(0);return a / 1;}
+rem-f32-operand	21	fn main()->i64{let a:f32=f32_from_bits(0);return a % 1;}
+div-undefined	22	fn main()->i64{return 1 / missing;}
+rem-undefined	22	fn main()->i64{return 1 % missing;}
+div-missing-rhs	23	fn main()->i64{return 1 / ;}
+rem-missing-rhs	23	fn main()->i64{return 1 % ;}

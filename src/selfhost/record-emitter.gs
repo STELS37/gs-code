@@ -470,117 +470,36 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
 fn rs_write_op(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_write_op_go(s,i,g,op,raw,n,sk,dr,ints_get(s,5,0),ints_get(s,6,0),ints_get(s,7,0),ints_get(s,8,0),ints_get(s,10,0),op==66||op==83||op==126||op==167||op==5||op==12?((raw >> 25) & 1):0);
-/// Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
-fn rs_emit_cli(s:ints,o:int,op:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = op==308 ? rs_put_i32(s,o,1342671689) :
-    op==310 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,231),o+6,15,5,80) :
-    op==311 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,3),o+6,15,5,80) :
-    op==312 ? rs_put_i32(rs_put_i32(s,o,828333658),o+4,1342508992) :
-    op==313 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,1),o+8,15,5,80) :
-    op==314 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1213880897),o+4,51841),o+8,1599995914),o+12,65976),o+16,1342508800) :
-    op==315 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1220555103),o+4,175701893),o+8,1933523785),o+12,1149978885),o+16,255,8,80) :
-    op==316 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1213620062),o+4,29025929),o+8,-1207959552),o+12,1),o+16,1348404495) :
-    op==317 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-2092409000),o+4,-1924392724),o+8,1293427788),o+12,826656905),o+16,-1065006894),o+20,-1304361351),o+24,-654882815),o+28,2745),o+32,1221734656),o+36,-1031736841),o+40,-922793680),o+44,1209043009),o+48,-311050107),o+52,1959953477),o+56,-922793721),o+60,755025473),o+64,1288079692),o+68,692898441),o+72,112834),o+76,84869120),o+80,415531848),o+84,80) :
-    op==318 ? rs_s3(rs_s3(rs_put_i32(s,o,95969118),o+4,0,0,0),o+7,15,5,80) :
-    op==319 ? ints_set(s,o,89) :
-    op==320 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-1157680802),o+4,3),o+8,2275905),o+12,-951517184),o+16,-64),o+20,-919517697),o+24,2488),o+28,1342508800) :
-    op==321 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,217),o+8,15,5,80) :
-    op==322 ? ints_set(rs_put_i32(rs_put_i32(s,o,-1070506146),o+4,923055631),o+8,80) :
-    op==323 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-2007015848),o+4,-1240516860),o+8,192,80) :
-    op==324 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,258),o+8,15,5,80) :
-    op==325 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,263),o+8,15,5,80) :
-    op==326 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,316),o+12,15,5,80) :
-    op==327 ? rs_b2(rs_put_i32(rs_put_i32(s,o,632840030),o+4,251658241),o+8,5,80) :
-    op==328 ? rs_put_i32(rs_put_i32(s,o,15032),o+4,1342508800) :
-    op==329 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,59),o+8,15,5,80) :
-    op==330 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,4044895),o+8,84869120),o+12,80) :
-    op==331 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-457679010),o+4,251658240),o+8,5,80) :
-    op==332 ? rs_b2(rs_put_i32(rs_put_i32(s,o,565731166),o+4,251658240),o+8,5,80) :
-    op==333 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
-    op==334 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,80),o+6,15,5,80) :
-    op==335 ? rs_b2(rs_put_i32(rs_put_i32(s,o,112746334),o+4,251658240),o+8,5,80) :
-    op==336 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,74),o+6,15,5,80) :
-    op==337 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,87),o+6,15,5,80) :
-    op==338 ? rs_put_i32(rs_put_i32(s,o,14776),o+4,1342508800) :
-    op==339 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1387814750),o+4,251658240),o+8,5,80) :
-    op==340 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,89),o+8,15,5,80) :
-    op==341 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,258),o+8,15,5,80) :
-    op==342 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,263),o+8,15,5,80) :
-    op==343 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,316),o+12,15,5,80) :
-    op==344 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1236819806),o+4,251658240),o+8,5,80) :
-    op==345 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1538809694),o+4,251658240),o+8,5,80) :
-    op==346 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1522032478),o+4,251658240),o+8,5,80) :
-    op==347 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,268),o+8,15,5,80) :
-    op==348 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,17545311),o+8,84869120),o+12,80) :
-    op==349 ? rs_put_i32(rs_put_i32(s,o,10168),o+4,1342508800) :
-    op==350 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,8),o+8,15,5,80) :
-    op==351 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1337483102),o+4,251658240),o+8,5,80) :
-    op==352 ? rs_b2(rs_put_i32(rs_put_i32(s,o,599285598),o+4,251658240),o+8,5,80) :
-    op==353 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1052270430),o+4,251658240),o+8,5,80) :
-    op==354 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18397279),o+8,84869120),o+12,80) :
-    op==355 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,318),o+8,15,5,80) :
-    op==356 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1303928670),o+4,251658240),o+8,5,80) :
-    op==357 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1069047646),o+4,251658241),o+8,5,80) :
-    op==358 ? rs_b2(rs_put_i32(rs_put_i32(s,o,196632414),o+4,251658240),o+8,5,80) :
-    op==359 ? ints_set(rs_put_i32(rs_put_i32(s,o,1225231177),o+4,281494669),o+8,80) :
-    op==360 ? rs_b2(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1480677697),o+4,1582979649),o+8,163118897),o+12,251658240),o+16,5,80) :
-    op==361 ? rs_b2(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-768516258),o+4,1171403077),o+8,-1648836559),o+12,251658240),o+16,5,80) :
-    op==362 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,317),o+8,15,5,80) :
-    op==363 ? rs_put_i32(rs_put_i32(s,o,27576),o+4,1342508800) :
-    op==364 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1454923614),o+4,251658240),o+8,5,80) :
-    op==365 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1488478046),o+4,251658240),o+8,5,80) :
-    op==366 ? rs_b2(rs_put_i32(rs_put_i32(s,o,632840030),o+4,251658241),o+8,5,80) :
-    op==367 ? rs_put_i32(rs_put_i32(s,o,14776),o+4,1342508800) :
-    op==368 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,59),o+8,15,5,80) :
-    op==369 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,4044895),o+8,84869120),o+12,80) :
-    op==370 ? ints_set(rs_put_i32(rs_put_i32(s,o,5748831),o+4,84869120),o+8,80) :
-    op==371 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1404591966),o+4,251658240),o+8,5,80) :
-    op==372 ? ints_set(rs_put_i32(rs_put_i32(s,o,5552223),o+4,84869120),o+8,80) :
-    op==373 ? rs_b2(rs_put_i32(rs_put_i32(s,o,364404574),o+4,251658240),o+8,5,80) :
-    op==374 ? rs_b2(rs_put_i32(rs_put_i32(s,o,79191902),o+4,251658240),o+8,5,80) :
-    op==375 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,72),o+8,15,5,80) :
-    op==376 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,1161311),o+8,84869120),o+12,80) :
-    op==377 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,1226847),o+8,84869120),o+12,80) :
-    op==378 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1967628450),o+4,251658240),o+8,5,80) :
-    op==379 ? ints_set(rs_put_i32(rs_put_i32(s,o,4962399),o+4,84869120),o+8,80) :
-    op==380 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1287151454),o+4,251658240),o+8,5,80) :
-    op==381 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,92),o+8,15,5,80) :
-    op==382 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,93),o+8,15,5,80) :
-    op==383 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,94),o+8,15,5,80) :
-    op==384 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1984405666),o+4,251658240),o+8,5,80) :
-    op==385 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18724959),o+8,84869120),o+12,80) :
-    op==386 ? ints_set(rs_put_i32(rs_put_i32(s,o,6273119),o+4,84869120),o+8,80) :
-    op==387 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,266),o+8,15,5,80) :
-    op==388 ? ints_set(rs_put_i32(rs_put_i32(s,o,20101215),o+4,84869120),o+8,80) :
-    op==389 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,16),o+8,15,5,80) :
-    op==390 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,41),o+8,15,5,80) :
-    op==391 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,42),o+8,15,5,80) :
-    op==392 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,49),o+8,15,5,80) :
-    op==393 ? rs_b2(rs_put_i32(rs_put_i32(s,o,850943838),o+4,251658240),o+8,5,80) :
-    op==395 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,43),o+8,15,5,80) :
-    op==396 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
-    op==397 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,51),o+8,15,5,80) :
-    op==398 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,55),o+12,15,5,80) :
-    op==399 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18921567),o+8,84869120),o+12,80) :
-    op==400 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,54),o+12,15,5,80) :
-    op==401 ? ints_set(rs_put_i32(rs_put_i32(s,o,19118175),o+4,84869120),o+8,80) :
-    op==402 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15317087),o+8,84869120),o+12,80) :
-    op==403 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15251551),o+8,84869120),o+12,80) :
-    op==404 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,899167),o+8,84869120),o+12,80) :
-    op==405 ? rs_s3(rs_put_i32(s,o,-1958191266),o+4,4,55,80) :
-    op==406 ? rs_put_i32(rs_put_i32(s,o,1214209624),o+4,1345782921) :
-    op==407 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1465867865),o+4,-914011908),o+8,-1991765378),o+12,-373208886),o+16,-1521945853),o+20,-2083419832),o+24,-1527576607) :
-    op==408 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-2058856359),o+4,822375881),o+8,822537152),o+12,-235452206),o+16,80) :
-    op==409 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-768518055),o+4,1959363912),o+8,-235452413),o+12,82) :
-    op==410 ? rs_b2(rs_put_i32(s,o,-750233511),o+4,248,80) :
-    op==411 ? rs_b2(rs_put_i32(s,o,-146253735),o+4,225,82) :
-    op==412 ? rs_b2(rs_put_i32(s,o,-146253735),o+4,233,82) :
-    op==413 ? rs_put_i32(rs_put_i32(rs_put_i32(s,o,961042521),o+4,-1064169528),o+8,1354806799) :
-    op==414 ? ints_set(rs_put_i32(rs_put_i32(s,o,4896863),o+4,84869120),o+8,80) :
-    op==415 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1984405666),o+4,251658240),o+8,5,80) :
-    op==416 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,17545311),o+8,84869120),o+12,80) :
-    ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-951558306),o+4,-64),o+8,-8042241),o+12,994647672),o+16,1209627455),o+20,343471749),o+24,16679240),o+28,1929379856),o+32,1418414347),o+36,-1070528257),o+40,839169551),o+44,80);
+/// Decode one immutable printable base-32 digit; no external recipe input is admitted.
+fn rs_cli_digit(c:int) -> int = c>=48&&c<=57?c-48:c>=97&&c<=118?c-87:-1;
+/// Read one bounded immutable printable digit, rejecting malformed data.
+fn rs_cli_digit_at(t:text,i:int) -> int = rs_cli_digit(text_get(t,i,-1));
+/// Bounded offsets into the unchanged literal recipe tape.
+fn rs_cli_start(op:int) -> int =
+ let t="00041h1q232b2m3a3t4h767g7h8h8s959f9qa5akaub6bhbuc8cictd6dgdpe2eaek9f9qa5evf9fjftg8glgth8hihsi6ijiuj8jijsk5knl9lklsm6ake2b6bhdpmgmqn3ndnno2ofosp6pfppq4qfqqr4rhrqs5sespt4tftq0400000000000000000000000000u4ulv2v8vevkdgqqg8",i=2*(op-308),a=rs_cli_digit_at(t,i),b=rs_cli_digit_at(t,i+1) in
+ a<0||b<0?-1:32*a+b;
+/// Copy one decoded literal byte into the existing owner slot.
+fn rs_cli_copy(s:ints,i:int,o:int,b:int,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let j=2*(b+i),a=rs_cli_digit_at(t,j),c=rs_cli_digit_at(t,j+1) in
+ a<0||a>15||c<0||c>15?rs_bad(s):ints_set(s,o+i,16*a+c);
+/// Preserve guard-pinned op395..407 routes and copy all other frozen literal bytes.
+fn rs_emit_cli(s:ints,o:int,op:int) -> ints ensures ints_len(result)==ints_len(s) =
+ op==395 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,43),o+8,15,5,80) :
+ op==396 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
+ op==397 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,51),o+8,15,5,80) :
+ op==398 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,55),o+12,15,5,80) :
+ op==399 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18921567),o+8,84869120),o+12,80) :
+ op==400 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,54),o+12,15,5,80) :
+ op==401 ? ints_set(rs_put_i32(rs_put_i32(s,o,19118175),o+4,84869120),o+8,80) :
+ op==402 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15317087),o+8,84869120),o+12,80) :
+ op==403 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15251551),o+8,84869120),o+12,80) :
+ op==404 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,899167),o+8,84869120),o+12,80) :
+ op==405 ? rs_s3(rs_put_i32(s,o,-1958191266),o+4,4,55,80) :
+ op==406 ? rs_put_i32(rs_put_i32(s,o,1214209624),o+4,1345782921) :
+ op==407 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1465867865),o+4,-914011908),o+8,-1991765378),o+12,-373208886),o+16,-1521945853),o+20,-2083419832),o+24,-1527576607) :
+ let k=op>=308&&op<=416&&op!=394?op:309,n=rs_cli_span(k),b=rs_cli_start(k),
+     t="498b07505e5f48c7c0ffffffff4885ff781e493b3f73194885f678144881fe00100000730b498b54ff0831c00fb60432505fb8e70000000f05505fb8030000000f05505a5e5f31c00f05505a5e5fb8010000000f0550415a5a4881ca00000a005e5fb8010100000f05505f31c04885ff780a493b3f7305498b44ff08505e5f564889e6ba01000000b8010000000f055f50585f4883ec184c8d4c24184d89c84531d24885c0790641b20148f7d8b90a00000031d248f7f180c23049ffc84188104885c075ed4584d2740749ffc841c6002d4c89c64c89ca4c29c2b8010000000f054883c418505e5fb8050000000f0550595e31ffba0300000041ba2200000049c7c0ffffffff4531c9b8090000000f05505a5e5fb8d90000000f05505e5f31c00fb6043750585e5f8804370fb6c0505a5e5fb8020100000f05505a5e5fb8070100000f05504158415a5a5e5fb83c0100000f05505e5fb8250100000f0550b83a0000000f05505a5e5fb83b0000000f0550415a5a5e5fb83d0000000f05505e5fb8e40000000f05505e5fb8210000000f05505a5e5fb8070000000f05505fb8500000000f05505e5fb8060000000f05505fb84a0000000f05505fb8570000000f0550b8390000000f05505e5fb8520000000f05505a5e5fb8590000000f05505e5fb8490000000f05505e5fb85b0000000f05505e5fb85a0000000f05505a5e5fb80c0100000f0550415a5a5e5fb80b0100000f0550b8270000000f05505a5e5fb8080000000f05505e5fb84f0000000f05505e5fb8230000000f05505e5fb83e0000000f0550415a5a5e5fb8180100000f05505a5e5fb83e0100000f05505e5fb84d0000000f05505e5fb83f0100000f05505e5fb80b0000000f0550498b07498d44c7105041594158415a5a5e31ffb8090000000f05505e5f31d24531d24531c0b89d0000000f05505a5e5fb83d0100000f0550b86b0000000f05505e5fb8560000000f05505e5fb8580000000f05505e5fb8530000000f05505fb8540000000f05505e5fb8150000000f05505e5fb8040000000f05505a5e5fb8480000000f0550415a5a5e5fb8110000000f0550415a5a5e5fb8120000000f05505e5fb88a0000000f05505fb84b0000000f05505e5fb84c0000000f05505a5e5fb85c0000000f05505a5e5fb85d0000000f05505a5e5fb85e0000000f05505e5fb8890000000f0550415a5a5e5fb81d0100000f05505fb85f0000000f05505a5e5fb80a0100000f05505fb8320100000f05505a5e5fb8100000000f05505a5e5fb8290000000f05505a5e5fb82a0000000f05505a5e5fb8310000000f05505e5fb8320000000f055059584885c9750431c0eb0631d248f7f150595831d24885c9740348f7f152595848d3f850595848f7e152595848f7e95259584839c80f92c00fb6c050" in
+ b<0||n<1||n>85||2*(b+n)>text_len(t)?rs_bad(s):iterate(rs_cli_copy,n,s,o,b,t);
 /// Computes updated state for register-state write continue.
 fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)

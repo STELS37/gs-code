@@ -165,6 +165,17 @@ validation, instruction recipe emission, branch planning, region frame
 checks and effect admission are unchanged. Full raw state parity is
 checked against the prior emitter in both supported owner capacities.
 
+### Compact immutable CLI byte tape
+
+The existing CLI emitter recipes share one deduplicated printable
+hexadecimal tape with bounded immutable base-32 offsets, lengths and
+nibble decoding. The 13 guard-pinned opcode routes 395 through 407
+remain explicit original recipes. The dispatch domain and historical
+fallback recipe are unchanged, including direct raw probe behavior
+at the edge of an owner buffer. No effect admission, checked-trap planning
+or recipe selection policy is moved into the data. Full raw state
+and both source-derived seed generations remain exactly identical.
+
 ### Extended iterate and fold capture frames
 
 The native tree lowerer reserves two frame words for each logical capture,

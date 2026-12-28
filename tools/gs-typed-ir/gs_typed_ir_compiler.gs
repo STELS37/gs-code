@@ -984,6 +984,18 @@ effect(mmap) fn a_mov64_x0(m:int, v:int) -> int =
   let _3 = ew32(m, 4074766336 | (((v >> 48) & 65535) << 5)) in           // movk x0, lsl 48
   (_0 + _1 + _2 + _3) & 0;
 
+/// Emit the established checked i64 quotient/remainder exception guard.
+/// x0 is dividend, x1 divisor; preserve both on the successful path.
+effect(mmap) fn a_checked_divrem_guard(m:int) -> int =
+  (ew32(m,3036676225) + // cbnz x1, nonzero
+   ew32(m,3531606952) + ew32(m,3531607104) + ew32(m,3556769793) + // exit(98)
+   ew32(m,2969568319) + // cmn x1,#1
+   ew32(m,1409286369) + // b.ne done
+   ew32(m,3538944002) + // movz x2,#0x8000,lsl #48 (INT64_MIN)
+   ew32(m,3942776863) + // cmp x0,x2
+   ew32(m,1409286273) + // b.ne done
+   ew32(m,3531606952) + ew32(m,3531607104) + ew32(m,3556769793)) & 0; // exit(98)
+
 /// Emit AArch64 code for slice_get_i64.
 effect(mmap) fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
@@ -1020,8 +1032,8 @@ effect(mmap) fn a64_emit_s(st:int, i:int, m:int) -> int =
     (op == op_and_imm()) ? (let _0 = a_ld_x0(m, a) + ew32(m, 3544186880 | ((imm - 1) << 10)) + a_st_x0(m, dst) in st + _0) : // ubfm x0,x0,#0,#(k-1)
     (op == op_shr_imm()) ? (let sh = imm & 63 in let _0 = a_ld_x0(m, a) + ew32(m, 2470509568 | (sh << 16)) + a_st_x0(m, dst) in st + _0) : // asr x0,x0,#imm
     (op == op_sar()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2596349952) + a_st_x0(m, dst) in st + _0) : // asrv x0,x0,x1
-    (op == op_div()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3036676225) + ew32(m, 3531606952) + ew32(m, 3531607104) + ew32(m, 3556769793) + ew32(m, 2596342786) + ew32(m, 2852258784) + a_st_x0(m, dst) in st + _0) : // sdiv
-    (op == op_rem()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3036676225) + ew32(m, 3531606952) + ew32(m, 3531607104) + ew32(m, 3556769793) + ew32(m, 2596342786) + ew32(m, 2600566848) + a_st_x0(m, dst) in st + _0) : // msub
+    (op == op_div()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + a_checked_divrem_guard(m) + ew32(m, 2596342786) + ew32(m, 2852258784) + a_st_x0(m, dst) in st + _0) : // sdiv
+    (op == op_rem()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + a_checked_divrem_guard(m) + ew32(m, 2596342786) + ew32(m, 2600566848) + a_st_x0(m, dst) in st + _0) : // msub
     (op == op_mul_shr_u()) ? (let mg = imm & 4294967295 in let sh = (imm >> 32) & 63 in let _0 = a_mov64_x0(m, mg) + ew32(m, 2852127713) + a_ld_x0(m, a) + ew32(m, 2600565760) + ew32(m, 3544251392 | (sh << 16)) + a_st_x0(m, dst) in st + _0) : // mul+lsr
     (op == op_rem_magic()) ? (let mg = imm & 4294967295 in let sh = (imm >> 32) & 63 in let dv = (imm >> 38) & 65535 in let _0 = a_mov64_x0(m, mg) + ew32(m, 2852127713) + a_ld_x0(m, a) + ew32(m, 2852127714) + ew32(m, 2600565760) + ew32(m, 3544251392 | (sh << 16)) + ew32(m, 2852127715) + a_mov64_x0(m, dv) + ew32(m, 2600503392) + a_st_x0(m, dst) in st + _0) : // mul+lsr+msub
     (op >= op_eq() && op <= op_gt()) ? (
@@ -1185,6 +1197,13 @@ effect(mmap) fn w28_tirc_w_get(m:int, idx:int) -> int = (eb(m, 32) + e_uleb(m, i
 /// Emit Wasm32 local.set for a virtual slot.
 effect(mmap) fn w28_tirc_w_set(m:int, idx:int) -> int = (eb(m, 33) + e_uleb(m, idx)) & 0;
 
+/// Match the checked i64 remainder profile on Wasm32: unlike div_s,
+/// rem_s does not trap for INT64_MIN/-1 without this explicit guard.
+effect(mmap) fn w_checked_rem_guard(m:int,a:int,b:int) -> int =
+  (w28_tirc_w_get(m,a) + eb(m,66) + e_sleb(m,0 - 9223372036854775807 - 1) + eb(m,81) +
+   w28_tirc_w_get(m,b) + eb(m,66) + e_sleb(m,0 - 1) + eb(m,81) +
+   eb5(m,113,4,64,0,11)) & 0;
+
 /// Emit Wasm32 code for slice_get_i64.
 effect(mmap) fn w_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (w28_tirc_w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
@@ -1217,7 +1236,7 @@ effect(mmap) fn wasm_emit_s(st:int, i:int, m:int) -> int =
     (op == op_and_imm()) ? (let _0 = w28_tirc_w_get(m, a) + eb(m, 66) + e_sleb(m, (1 << imm) - 1) + eb(m, 131) + w28_tirc_w_set(m, dst) in st + _0) :
     (op == op_shr_imm()) ? (let _0 = w28_tirc_w_get(m, a) + eb(m, 66) + eb(m, imm & 63) + eb(m, 135) + w28_tirc_w_set(m, dst) in st + _0) :
     (op == op_div()) ? (let _0 = w28_tirc_w_get(m, a) + w28_tirc_w_get(m, b) + eb(m, 127) + w28_tirc_w_set(m, dst) in st + _0) :
-    (op == op_rem()) ? (let _0 = w28_tirc_w_get(m, a) + w28_tirc_w_get(m, b) + eb(m, 129) + w28_tirc_w_set(m, dst) in st + _0) :
+    (op == op_rem()) ? (let _0 = w_checked_rem_guard(m,a,b) + w28_tirc_w_get(m, a) + w28_tirc_w_get(m, b) + eb(m, 129) + w28_tirc_w_set(m, dst) in st + _0) :
     (op == op_mul_shr_u()) ? (let mg = imm & 4294967295 in let sh = (imm >> 32) & 63 in let _0 = w28_tirc_w_get(m, a) + eb(m, 66) + e_sleb(m, mg) + eb(m, 126) + eb(m, 66) + e_sleb(m, sh) + eb(m, 136) + w28_tirc_w_set(m, dst) in st + _0) :
     (op == op_rem_magic()) ? (let mg = imm & 4294967295 in let sh = (imm >> 32) & 63 in let dv = (imm >> 38) & 65535 in let _0 = w28_tirc_w_get(m, a) + w28_tirc_w_get(m, a) + eb(m, 66) + e_sleb(m, mg) + eb(m, 126) + eb(m, 66) + e_sleb(m, sh) + eb(m, 136) + eb(m, 66) + e_sleb(m, dv) + eb(m, 126) + eb(m, 125) + w28_tirc_w_set(m, dst) in st + _0) :
     (op >= op_eq() && op <= op_gt()) ? (
