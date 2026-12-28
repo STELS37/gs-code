@@ -1,0 +1,87 @@
+import "std/binary.gs"
+
+/// Six test kinds: 16/32/64-bit width, with even little and odd big endian.
+fn binqa_width(k:int)->int = k<2 ? 2 : k<4 ? 4 : 8;
+/// Distinct initial bytes across all forty fully backed test cells.
+fn binqa_initial(i:int)->int = (17*i+91)%256;
+/// Reset the whole caller-owned region, including all surrounding bytes.
+effect(mmap) fn binqa_fill(p:int,i:int)->int =
+  p+(buf_set_byte(p,i,binqa_initial(i))&0);
+/// Independent byte-at-a-time signed-carrier reference; the highest byte is sign-extended only for width eight.
+effect(mmap) fn binqa_read(acc:int,i:int,p:int,off:int,k:int)->int =
+  let w=binqa_width(k) in let q=k%2==0 ? off+w-1-i : off+i in
+  let b=buf_byte(p,q)&255 in
+  i==0 && w==8 && b>=128 ? b-256 : acc*256+b;
+/// Select the public getter for the exact caller-declared width and byte order.
+effect(mmap) fn binqa_get(p:int,off:int,k:int)->int =
+  k==0 ? std_bin_get_u16_le(p,off) : k==1 ? std_bin_get_u16_be(p,off) :
+  k==2 ? std_bin_get_u32_le(p,off) : k==3 ? std_bin_get_u32_be(p,off) :
+  k==4 ? std_bin_get_u64_le(p,off) : std_bin_get_u64_be(p,off);
+/// Select the public writer for the exact caller-declared width and byte order.
+effect(mmap) fn binqa_put(p:int,off:int,k:int,v:int)->int =
+  k==0 ? std_bin_put_u16_le(p,off,v) : k==1 ? std_bin_put_u16_be(p,off,v) :
+  k==2 ? std_bin_put_u32_le(p,off,v) : k==3 ? std_bin_put_u32_be(p,off,v) :
+  k==4 ? std_bin_put_u64_le(p,off,v) : std_bin_put_u64_be(p,off,v);
+/// Extract the unsigned byte of a signed 64-bit bit-pattern through one relative lane.
+fn binqa_lane(v:int,i:int)->int = (v>>(8*i))&255;
+/// Compare every written byte and every unaffected surrounding byte with the independent snapshot.
+effect(mmap) fn binqa_snapshot(ok:int,i:int,p:int,off:int,k:int,v:int)->int =
+  let w=binqa_width(k) in
+  let b=i<off || i>=off+w ? binqa_initial(i) :
+    binqa_lane(v,k%2==0 ? i-off : w-1-(i-off)) in
+  ok==1 && (buf_byte(p,i)&255)==b ? 1 : 0;
+/// Compare pure pack helpers against the supplied unsigned bit pattern.
+fn binqa_pack(k:int,v:int)->bool =
+  k<2 ? std_bin_pack_u16_le(binqa_lane(v,0),binqa_lane(v,1))==v :
+  k<4 ? std_bin_pack_u32_le(binqa_lane(v,0),binqa_lane(v,1),binqa_lane(v,2),binqa_lane(v,3))==v &&
+    std_bin_pack_u32_be(binqa_lane(v,3),binqa_lane(v,2),binqa_lane(v,1),binqa_lane(v,0))==v :
+    true;
+/// One valid caller-owned case: read independent initial bytes, write, compare all forty cells and read the expected value back.
+effect(mmap) fn binqa_case(p:int,off:int,k:int,v:int)->int =
+  let p0=iterate(binqa_fill,40,p) in let w=binqa_width(k) in
+  let r0=iterate(binqa_read,w,0,p0,off,k) in
+  binqa_get(p0,off,k)!=r0 ? 1 :
+  binqa_pack(k,v)==false ? 2 :
+  let rc=binqa_put(p0,off,k,v) in
+  rc!=0 ? 3 :
+  iterate(binqa_snapshot,40,1,p0+(rc&0),off,k,v)!=1 ? 4 :
+  binqa_get(p0,off,k)!=v ? 5 :
+  iterate(binqa_read,w,0,p0,off,k)!=v ? 6 : 0;
+/// Exhaust every unsigned 16-bit value in all eight offset lanes and both byte orders.
+effect(mmap) fn binqa_u16(ok:int,i:int,p:int)->int =
+  ok!=0 ? ok : binqa_case(p,8+i/131072,(i/65536)%2,i%65536);
+/// Replace a single byte lane in a test word.
+fn binqa_replace_word(v:int,lane:int,b:int)->int =
+  let sh=8*lane in let mask=255<<sh in (v & (mask ^ -1)) | (b<<sh);
+/// Exhaust byte values in all four lanes of a mixed unsigned 32-bit word, all offsets and orders.
+effect(mmap) fn binqa_u32(ok:int,i:int,p:int)->int =
+  let v=binqa_replace_word(2180939520,(i/256)%4,i%256) in
+  ok!=0 ? ok : binqa_case(p,8+i/2048,2+(i/1024)%2,v);
+/// Exhaust byte values in all eight lanes of a mixed signed 64-bit carrier, all offsets and orders.
+effect(mmap) fn binqa_u64(ok:int,i:int,p:int)->int =
+  let v=binqa_replace_word(-9151594454876429826,(i/256)%8,i%256) in
+  ok!=0 ? ok : binqa_case(p,8+i/4096,4+(i/2048)%2,v);
+/// Literal unsigned 32-bit edge and mixed words.
+fn binqa_word32(i:int)->int =
+  i==0 ? 0 : i==1 ? 1 : i==2 ? 2147483647 : i==3 ? 2147483648 :
+  i==4 ? 4294967295 : i==5 ? 2863311530 : i==6 ? 1431655765 : 16909060;
+/// Literal signed 64-bit carrier edge and mixed words.
+fn binqa_word64(i:int)->int =
+  i==0 ? 0 : i==1 ? 1 : i==2 ? 9223372036854775807 : i==3 ? -9223372036854775807-1 :
+  i==4 ? -1 : i==5 ? -6148914691236517206 : i==6 ? 6148914691236517205 : 72623859790382856;
+/// Exact literal edge words in every offset lane and byte order for both large widths.
+effect(mmap) fn binqa_edges(ok:int,i:int,p:int)->int =
+  let k=(i/8)%4+2 in
+  let v=k<4 ? binqa_word32(i%8) : binqa_word64(i%8) in
+  ok!=0 ? ok : binqa_case(p,8+i/32,k,v);
+/// Run valid local serialization probes over a single fully backed caller-owned region.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  let a=iterate(binqa_u16,1048576,0,p) in
+  a!=0 ? sys_exit(10+a) :
+  let b=iterate(binqa_u32,16384,0,p) in
+  b!=0 ? sys_exit(20+b) :
+  let c=iterate(binqa_u64,32768,0,p) in
+  c!=0 ? sys_exit(30+c) :
+  let d=iterate(binqa_edges,256,0,p) in
+  sys_exit(d!=0 ? 40+d : 0);

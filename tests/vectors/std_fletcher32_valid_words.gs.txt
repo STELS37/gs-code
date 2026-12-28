@@ -1,0 +1,2418 @@
+// Pure noncryptographic Fletcher-32 scalar step arithmetic; no file/transport/integrity-security operation.
+// Valid accumulators 0..65534 and 16-bit words 0..65535 only. Little-endian byte streams with zero-padded odd tail.
+// Independent word-stream oracle SHA256 d37b904641eb48cc95c56a4ab375fefeec0945fed352ba0d1f420c431ce4c174; 83 distinct benign payloads.
+/// Verify one valid word transition by conditional subtraction (not the implementation modulo) and arithmetic packing.
+fn fletcher_word_step(ok:int,w:int,s1:int,s2:int)->int =
+  ok!=1 ? 0 : let x=s1+w in let e1=x>=65535?x-65535:x in let y=s2+e1 in let e2=y>=65535?y-65535:y in
+  let a=fletcher32_step_s1(s1,w) in let b=fletcher32_step_s2(s2,a) in
+  a==e1 && b==e2 && fletcher32_pack(a,b)==65536*e2+e1 ? 1 : 0;
+
+/// Exhaust every valid 16-bit word from one supplied valid accumulator pair.
+fn fletcher_word_seed(s1:int,s2:int)->int = iterate(fletcher_word_step,65536,1,s1,s2);
+
+/// Exercise one actual valid word recurrence given its currently packed accumulator.
+fn fletcher_stream_word(packed:int,word:int)->int =
+  let s1=packed%65536,s2=packed/65536 in let n1=fletcher32_step_s1(s1,word) in
+  let n2=fletcher32_step_s2(s2,n1) in fletcher32_pack(n1,n2);
+
+/// Compare the exact final packed word and both 16-bit accumulators to independently supplied expectations.
+fn fletcher_stream_check(actual:int,s1:int,s2:int,packed:int)->int =
+  actual==packed && actual%65536==s1 && actual/65536==s2 ? 1 : 0;
+
+/// Independently supplied valid word stream 0001.
+fn fletcher_stream_0001()->int =
+  let p0=0 in
+  fletcher_stream_check(p0,0,0,0);
+
+/// Independently supplied valid word stream 0002.
+fn fletcher_stream_0002()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,97) in
+  fletcher_stream_check(p1,97,97,6357089);
+
+/// Independently supplied valid word stream 0003.
+fn fletcher_stream_0003()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,25185) in
+  fletcher_stream_check(p1,25185,25185,1650549345);
+
+/// Independently supplied valid word stream 0004.
+fn fletcher_stream_0004()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,25185) in
+  let p2=fletcher_stream_word(p1,25699) in
+  let p3=fletcher_stream_word(p2,101) in
+  fletcher_stream_check(p3,50985,61519,4031760169);
+
+/// Independently supplied valid word stream 0005.
+fn fletcher_stream_0005()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,25960) in
+  let p2=fletcher_stream_word(p1,27756) in
+  let p3=fletcher_stream_word(p2,8303) in
+  let p4=fletcher_stream_word(p3,28535) in
+  let p5=fletcher_stream_word(p4,27762) in
+  let p6=fletcher_stream_word(p5,100) in
+  fletcher_stream_check(p6,52881,10236,670879377);
+
+/// Independently supplied valid word stream 0006.
+fn fletcher_stream_0006()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,0) in
+  fletcher_stream_check(p1,0,0,0);
+
+/// Independently supplied valid word stream 0007.
+fn fletcher_stream_0007()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,255) in
+  fletcher_stream_check(p1,255,255,16711935);
+
+/// Independently supplied valid word stream 0008.
+fn fletcher_stream_0008()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,65535) in
+  fletcher_stream_check(p1,0,0,0);
+
+/// Independently supplied valid word stream 0009.
+fn fletcher_stream_0009()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,65280) in
+  fletcher_stream_check(p1,65280,65280,4278255360);
+
+/// Independently supplied valid word stream 0010.
+fn fletcher_stream_0010()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,255) in
+  fletcher_stream_check(p1,255,255,16711935);
+
+/// Independently supplied valid word stream 0011.
+fn fletcher_stream_0011()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,20542) in
+  fletcher_stream_check(p1,20542,20542,1346261054);
+
+/// Independently supplied valid word stream 0012.
+fn fletcher_stream_0012()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,28509) in
+  let p2=fletcher_stream_word(p1,131) in
+  fletcher_stream_check(p2,28640,57149,3745345504);
+
+/// Independently supplied valid word stream 0013.
+fn fletcher_stream_0013()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,36476) in
+  let p2=fletcher_stream_word(p1,47266) in
+  fletcher_stream_check(p2,18207,54683,3583723295);
+
+/// Independently supplied valid word stream 0014.
+fn fletcher_stream_0014()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,44443) in
+  let p2=fletcher_stream_word(p1,55233) in
+  let p3=fletcher_stream_word(p2,239) in
+  fletcher_stream_check(p3,34380,47429,3108341324);
+
+/// Independently supplied valid word stream 0015.
+fn fletcher_stream_0015()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,52410) in
+  let p2=fletcher_stream_word(p1,63200) in
+  let p3=fletcher_stream_word(p2,10254) in
+  fletcher_stream_check(p3,60329,31744,2080435113);
+
+/// Independently supplied valid word stream 0016.
+fn fletcher_stream_0016()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,60377) in
+  let p2=fletcher_stream_word(p1,5631) in
+  let p3=fletcher_stream_word(p2,18221) in
+  let p4=fletcher_stream_word(p3,99) in
+  fletcher_stream_check(p4,18793,32802,2149730665);
+
+/// Independently supplied valid word stream 0017.
+fn fletcher_stream_0017()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,2808) in
+  let p2=fletcher_stream_word(p1,13342) in
+  let p3=fletcher_stream_word(p2,26188) in
+  let p4=fletcher_stream_word(p3,41090) in
+  fletcher_stream_check(p4,17893,13654,894846437);
+
+/// Independently supplied valid word stream 0018.
+fn fletcher_stream_0018()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,10519) in
+  let p2=fletcher_stream_word(p1,21309) in
+  let p3=fletcher_stream_word(p2,34155) in
+  let p4=fletcher_stream_word(p3,49057) in
+  let p5=fletcher_stream_word(p4,223) in
+  fletcher_stream_check(p5,49728,10958,718193216);
+
+/// Independently supplied valid word stream 0019.
+fn fletcher_stream_0019()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,18486) in
+  let p2=fletcher_stream_word(p1,29276) in
+  let p3=fletcher_stream_word(p2,42122) in
+  let p4=fletcher_stream_word(p3,57024) in
+  let p5=fletcher_stream_word(p4,8446) in
+  fletcher_stream_check(p5,24284,65184,4271922908);
+
+/// Independently supplied valid word stream 0020.
+fn fletcher_stream_0020()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,26453) in
+  let p2=fletcher_stream_word(p1,37243) in
+  let p3=fletcher_stream_word(p2,50089) in
+  let p4=fletcher_stream_word(p3,64991) in
+  let p5=fletcher_stream_word(p4,16157) in
+  let p6=fletcher_stream_word(p5,99) in
+  fletcher_stream_check(p6,63962,51790,3394173402);
+
+/// Independently supplied valid word stream 0021.
+fn fletcher_stream_0021()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,34420) in
+  let p2=fletcher_stream_word(p1,45210) in
+  let p3=fletcher_stream_word(p2,58056) in
+  let p4=fletcher_stream_word(p3,7422) in
+  let p5=fletcher_stream_word(p4,24124) in
+  let p6=fletcher_stream_word(p5,43138) in
+  fletcher_stream_check(p6,15765,57561,3772333461);
+
+/// Independently supplied valid word stream 0022.
+fn fletcher_stream_0022()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,42387) in
+  let p2=fletcher_stream_word(p1,53177) in
+  let p3=fletcher_stream_word(p2,487) in
+  let p4=fletcher_stream_word(p3,15133) in
+  let p5=fletcher_stream_word(p4,32091) in
+  let p6=fletcher_stream_word(p5,51105) in
+  let p7=fletcher_stream_word(p6,239) in
+  fletcher_stream_check(p7,63549,25505,1671559229);
+
+/// Independently supplied valid word stream 0023.
+fn fletcher_stream_0023()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,50354) in
+  let p2=fletcher_stream_word(p1,61144) in
+  let p3=fletcher_stream_word(p2,8198) in
+  let p4=fletcher_stream_word(p3,23100) in
+  let p5=fletcher_stream_word(p4,40058) in
+  let p6=fletcher_stream_word(p5,59072) in
+  let p7=fletcher_stream_word(p6,14350) in
+  fletcher_stream_check(p7,59671,56840,3725125911);
+
+/// Independently supplied valid word stream 0024.
+fn fletcher_stream_0024()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,58321) in
+  let p2=fletcher_stream_word(p1,3575) in
+  let p3=fletcher_stream_word(p2,16165) in
+  let p4=fletcher_stream_word(p3,31067) in
+  let p5=fletcher_stream_word(p4,48025) in
+  let p6=fletcher_stream_word(p5,1503) in
+  let p7=fletcher_stream_word(p6,22317) in
+  let p8=fletcher_stream_word(p7,131) in
+  fletcher_stream_check(p8,50034,2267,148620146);
+
+/// Independently supplied valid word stream 0025.
+fn fletcher_stream_0025()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,752) in
+  let p2=fletcher_stream_word(p1,11286) in
+  let p3=fletcher_stream_word(p2,24132) in
+  let p4=fletcher_stream_word(p3,39034) in
+  let p5=fletcher_stream_word(p4,55992) in
+  let p6=fletcher_stream_word(p5,9470) in
+  let p7=fletcher_stream_word(p6,30284) in
+  let p8=fletcher_stream_word(p7,53410) in
+  fletcher_stream_check(p8,27755,4916,322202731);
+
+/// Independently supplied valid word stream 0026.
+fn fletcher_stream_0026()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,8463) in
+  let p2=fletcher_stream_word(p1,19253) in
+  let p3=fletcher_stream_word(p2,32099) in
+  let p4=fletcher_stream_word(p3,47001) in
+  let p5=fletcher_stream_word(p4,63959) in
+  let p6=fletcher_stream_word(p5,17181) in
+  let p7=fletcher_stream_word(p6,38251) in
+  let p8=fletcher_stream_word(p7,61377) in
+  let p9=fletcher_stream_word(p8,36) in
+  fletcher_stream_check(p9,25480,52252,3424412552);
+
+/// Independently supplied valid word stream 0027.
+fn fletcher_stream_0027()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,16430) in
+  let p2=fletcher_stream_word(p1,27220) in
+  let p3=fletcher_stream_word(p2,40066) in
+  let p4=fletcher_stream_word(p3,54968) in
+  let p5=fletcher_stream_word(p4,6390) in
+  let p6=fletcher_stream_word(p5,25148) in
+  let p7=fletcher_stream_word(p6,46218) in
+  let p8=fletcher_stream_word(p7,3808) in
+  let p9=fletcher_stream_word(p8,30019) in
+  fletcher_stream_check(p9,53662,39566,2593051038);
+
+/// Independently supplied valid word stream 0028.
+fn fletcher_stream_0028()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,24397) in
+  let p2=fletcher_stream_word(p1,35187) in
+  let p3=fletcher_stream_word(p2,48033) in
+  let p4=fletcher_stream_word(p3,62935) in
+  let p5=fletcher_stream_word(p4,14101) in
+  let p6=fletcher_stream_word(p5,33115) in
+  let p7=fletcher_stream_word(p6,54185) in
+  let p8=fletcher_stream_word(p7,11775) in
+  let p9=fletcher_stream_word(p8,37986) in
+  let p10=fletcher_stream_word(p9,200) in
+  fletcher_stream_check(p10,59774,63365,4152748414);
+
+/// Independently supplied valid word stream 0029.
+fn fletcher_stream_0029()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,32364) in
+  let p2=fletcher_stream_word(p1,43154) in
+  let p3=fletcher_stream_word(p2,56000) in
+  let p4=fletcher_stream_word(p3,5366) in
+  let p5=fletcher_stream_word(p4,22068) in
+  let p6=fletcher_stream_word(p5,41082) in
+  let p7=fletcher_stream_word(p6,62152) in
+  let p8=fletcher_stream_word(p7,19486) in
+  let p9=fletcher_stream_word(p8,45953) in
+  let p10=fletcher_stream_word(p9,7655) in
+  fletcher_stream_check(p10,7605,41518,2720931253);
+
+/// Independently supplied valid word stream 0030.
+fn fletcher_stream_0030()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,40331) in
+  let p2=fletcher_stream_word(p1,51121) in
+  let p3=fletcher_stream_word(p2,63967) in
+  let p4=fletcher_stream_word(p3,13077) in
+  let p5=fletcher_stream_word(p4,30035) in
+  let p6=fletcher_stream_word(p5,49049) in
+  let p7=fletcher_stream_word(p6,4583) in
+  let p8=fletcher_stream_word(p7,27453) in
+  let p9=fletcher_stream_word(p8,53920) in
+  let p10=fletcher_stream_word(p9,15366) in
+  let p11=fletcher_stream_word(p10,116) in
+  fletcher_stream_check(p11,21343,40249,2637779807);
+
+/// Independently supplied valid word stream 0031.
+fn fletcher_stream_0031()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,48298) in
+  let p2=fletcher_stream_word(p1,59088) in
+  let p3=fletcher_stream_word(p2,6398) in
+  let p4=fletcher_stream_word(p3,21044) in
+  let p5=fletcher_stream_word(p4,38002) in
+  let p6=fletcher_stream_word(p5,57016) in
+  let p7=fletcher_stream_word(p6,12294) in
+  let p8=fletcher_stream_word(p7,35420) in
+  let p9=fletcher_stream_word(p8,61887) in
+  let p10=fletcher_stream_word(p9,23333) in
+  let p11=fletcher_stream_word(p10,52627) in
+  fletcher_stream_check(p11,22197,19511,1278695093);
+
+/// Independently supplied valid word stream 0032.
+fn fletcher_stream_0032()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,56265) in
+  let p2=fletcher_stream_word(p1,1519) in
+  let p3=fletcher_stream_word(p2,14109) in
+  let p4=fletcher_stream_word(p3,29011) in
+  let p5=fletcher_stream_word(p4,45969) in
+  let p6=fletcher_stream_word(p5,64983) in
+  let p7=fletcher_stream_word(p6,20261) in
+  let p8=fletcher_stream_word(p7,43387) in
+  let p9=fletcher_stream_word(p8,4318) in
+  let p10=fletcher_stream_word(p9,31300) in
+  let p11=fletcher_stream_word(p10,60594) in
+  let p12=fletcher_stream_word(p11,40) in
+  fletcher_stream_check(p12,44081,62817,4116818993);
+
+/// Independently supplied valid word stream 0033.
+fn fletcher_stream_0033()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,64232) in
+  let p2=fletcher_stream_word(p1,9230) in
+  let p3=fletcher_stream_word(p2,22076) in
+  let p4=fletcher_stream_word(p3,36978) in
+  let p5=fletcher_stream_word(p4,53936) in
+  let p6=fletcher_stream_word(p5,7414) in
+  let p7=fletcher_stream_word(p6,28228) in
+  let p8=fletcher_stream_word(p7,51354) in
+  let p9=fletcher_stream_word(p8,12285) in
+  let p10=fletcher_stream_word(p9,39267) in
+  let p11=fletcher_stream_word(p10,3025) in
+  let p12=fletcher_stream_word(p11,35399) in
+  fletcher_stream_check(p12,35749,53460,3503590309);
+
+/// Independently supplied valid word stream 0034.
+fn fletcher_stream_0034()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,6407) in
+  let p2=fletcher_stream_word(p1,17197) in
+  let p3=fletcher_stream_word(p2,30043) in
+  let p4=fletcher_stream_word(p3,44945) in
+  let p5=fletcher_stream_word(p4,61903) in
+  let p6=fletcher_stream_word(p5,15125) in
+  let p7=fletcher_stream_word(p6,36195) in
+  let p8=fletcher_stream_word(p7,59321) in
+  let p9=fletcher_stream_word(p8,19996) in
+  let p10=fletcher_stream_word(p9,47234) in
+  let p11=fletcher_stream_word(p10,10992) in
+  let p12=fletcher_stream_word(p11,43366) in
+  let p13=fletcher_stream_word(p12,233) in
+  fletcher_stream_check(p13,65282,13383,877133570);
+
+/// Independently supplied valid word stream 0035.
+fn fletcher_stream_0035()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,14374) in
+  let p2=fletcher_stream_word(p1,25164) in
+  let p3=fletcher_stream_word(p2,38010) in
+  let p4=fletcher_stream_word(p3,52912) in
+  let p5=fletcher_stream_word(p4,4334) in
+  let p6=fletcher_stream_word(p5,23092) in
+  let p7=fletcher_stream_word(p6,44162) in
+  let p8=fletcher_stream_word(p7,1752) in
+  let p9=fletcher_stream_word(p8,27963) in
+  let p10=fletcher_stream_word(p9,55201) in
+  let p11=fletcher_stream_word(p10,18703) in
+  let p12=fletcher_stream_word(p11,51333) in
+  let p13=fletcher_stream_word(p12,18952) in
+  fletcher_stream_check(p13,48277,27464,1799928981);
+
+/// Independently supplied valid word stream 0036.
+fn fletcher_stream_0036()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,22341) in
+  let p2=fletcher_stream_word(p1,33131) in
+  let p3=fletcher_stream_word(p2,45977) in
+  let p4=fletcher_stream_word(p3,60879) in
+  let p5=fletcher_stream_word(p4,12045) in
+  let p6=fletcher_stream_word(p5,31059) in
+  let p7=fletcher_stream_word(p6,52129) in
+  let p8=fletcher_stream_word(p7,9719) in
+  let p9=fletcher_stream_word(p8,35930) in
+  let p10=fletcher_stream_word(p9,63168) in
+  let p11=fletcher_stream_word(p10,26670) in
+  let p12=fletcher_stream_word(p11,59300) in
+  let p13=fletcher_stream_word(p12,26919) in
+  let p14=fletcher_stream_word(p13,173) in
+  fletcher_stream_check(p14,20695,49967,3274658007);
+
+/// Independently supplied valid word stream 0037.
+fn fletcher_stream_0037()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,30308) in
+  let p2=fletcher_stream_word(p1,41098) in
+  let p3=fletcher_stream_word(p2,53944) in
+  let p4=fletcher_stream_word(p3,3310) in
+  let p5=fletcher_stream_word(p4,20012) in
+  let p6=fletcher_stream_word(p5,39026) in
+  let p7=fletcher_stream_word(p6,60096) in
+  let p8=fletcher_stream_word(p7,17430) in
+  let p9=fletcher_stream_word(p8,43897) in
+  let p10=fletcher_stream_word(p9,5599) in
+  let p11=fletcher_stream_word(p10,34637) in
+  let p12=fletcher_stream_word(p11,1731) in
+  let p13=fletcher_stream_word(p12,34886) in
+  let p14=fletcher_stream_word(p13,4812) in
+  fletcher_stream_check(p14,63111,29408,1927345799);
+
+/// Independently supplied valid word stream 0038.
+fn fletcher_stream_0038()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,38275) in
+  let p2=fletcher_stream_word(p1,49065) in
+  let p3=fletcher_stream_word(p2,61911) in
+  let p4=fletcher_stream_word(p3,11021) in
+  let p5=fletcher_stream_word(p4,27979) in
+  let p6=fletcher_stream_word(p5,46993) in
+  let p7=fletcher_stream_word(p6,2527) in
+  let p8=fletcher_stream_word(p7,25397) in
+  let p9=fletcher_stream_word(p8,51864) in
+  let p10=fletcher_stream_word(p9,13566) in
+  let p11=fletcher_stream_word(p10,42604) in
+  let p12=fletcher_stream_word(p11,9698) in
+  let p13=fletcher_stream_word(p12,42853) in
+  let p14=fletcher_stream_word(p13,12779) in
+  let p15=fletcher_stream_word(p14,126) in
+  fletcher_stream_check(p15,43448,54612,3579095480);
+
+/// Independently supplied valid word stream 0039.
+fn fletcher_stream_0039()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,46242) in
+  let p2=fletcher_stream_word(p1,57032) in
+  let p3=fletcher_stream_word(p2,4342) in
+  let p4=fletcher_stream_word(p3,18988) in
+  let p5=fletcher_stream_word(p4,35946) in
+  let p6=fletcher_stream_word(p5,54960) in
+  let p7=fletcher_stream_word(p6,10494) in
+  let p8=fletcher_stream_word(p7,33364) in
+  let p9=fletcher_stream_word(p8,59831) in
+  let p10=fletcher_stream_word(p9,21277) in
+  let p11=fletcher_stream_word(p10,50571) in
+  let p12=fletcher_stream_word(p11,17409) in
+  let p13=fletcher_stream_word(p12,50820) in
+  let p14=fletcher_stream_word(p13,20490) in
+  let p15=fletcher_stream_word(p14,59293) in
+  fletcher_stream_check(p15,16779,10207,668942731);
+
+/// Independently supplied valid word stream 0040.
+fn fletcher_stream_0040()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,54209) in
+  let p2=fletcher_stream_word(p1,64999) in
+  let p3=fletcher_stream_word(p2,12053) in
+  let p4=fletcher_stream_word(p3,26955) in
+  let p5=fletcher_stream_word(p4,43913) in
+  let p6=fletcher_stream_word(p5,62927) in
+  let p7=fletcher_stream_word(p6,18205) in
+  let p8=fletcher_stream_word(p7,41331) in
+  let p9=fletcher_stream_word(p8,2262) in
+  let p10=fletcher_stream_word(p9,29244) in
+  let p11=fletcher_stream_word(p10,58538) in
+  let p12=fletcher_stream_word(p11,25376) in
+  let p13=fletcher_stream_word(p12,58787) in
+  let p14=fletcher_stream_word(p13,28457) in
+  let p15=fletcher_stream_word(p14,1724) in
+  let p16=fletcher_stream_word(p15,82) in
+  fletcher_stream_check(p16,4782,47899,3139113646);
+
+/// Independently supplied valid word stream 0041.
+fn fletcher_stream_0041()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,62176) in
+  let p2=fletcher_stream_word(p1,7174) in
+  let p3=fletcher_stream_word(p2,20020) in
+  let p4=fletcher_stream_word(p3,34922) in
+  let p5=fletcher_stream_word(p4,51880) in
+  let p6=fletcher_stream_word(p5,5358) in
+  let p7=fletcher_stream_word(p6,26172) in
+  let p8=fletcher_stream_word(p7,49298) in
+  let p9=fletcher_stream_word(p8,10229) in
+  let p10=fletcher_stream_word(p9,37211) in
+  let p11=fletcher_stream_word(p10,969) in
+  let p12=fletcher_stream_word(p11,33343) in
+  let p13=fletcher_stream_word(p12,1218) in
+  let p14=fletcher_stream_word(p13,36424) in
+  let p15=fletcher_stream_word(p14,9691) in
+  let p16=fletcher_stream_word(p15,49009) in
+  fletcher_stream_check(p16,41884,54400,3565200284);
+
+/// Independently supplied valid word stream 0042.
+fn fletcher_stream_0042()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,4607) in
+  let p2=fletcher_stream_word(p1,15141) in
+  let p3=fletcher_stream_word(p2,27987) in
+  let p4=fletcher_stream_word(p3,42889) in
+  let p5=fletcher_stream_word(p4,59847) in
+  let p6=fletcher_stream_word(p5,13069) in
+  let p7=fletcher_stream_word(p6,34139) in
+  let p8=fletcher_stream_word(p7,57265) in
+  let p9=fletcher_stream_word(p8,17940) in
+  let p10=fletcher_stream_word(p9,45178) in
+  let p11=fletcher_stream_word(p10,8936) in
+  let p12=fletcher_stream_word(p11,41310) in
+  let p13=fletcher_stream_word(p12,9185) in
+  let p14=fletcher_stream_word(p13,44391) in
+  let p15=fletcher_stream_word(p14,17658) in
+  let p16=fletcher_stream_word(p15,56976) in
+  let p17=fletcher_stream_word(p16,51) in
+  fletcher_stream_check(p17,37824,56761,3719926720);
+
+/// Independently supplied valid word stream 0043.
+fn fletcher_stream_0043()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,50097) in
+  let p2=fletcher_stream_word(p1,60887) in
+  let p3=fletcher_stream_word(p2,7941) in
+  let p4=fletcher_stream_word(p3,22843) in
+  let p5=fletcher_stream_word(p4,39801) in
+  let p6=fletcher_stream_word(p5,58815) in
+  let p7=fletcher_stream_word(p6,14093) in
+  let p8=fletcher_stream_word(p7,37219) in
+  let p9=fletcher_stream_word(p8,63686) in
+  let p10=fletcher_stream_word(p9,25132) in
+  let p11=fletcher_stream_word(p10,54426) in
+  let p12=fletcher_stream_word(p11,21264) in
+  let p13=fletcher_stream_word(p12,54675) in
+  let p14=fletcher_stream_word(p13,24345) in
+  let p15=fletcher_stream_word(p14,63148) in
+  let p16=fletcher_stream_word(p15,36930) in
+  let p17=fletcher_stream_word(p16,14309) in
+  let p18=fletcher_stream_word(p17,57739) in
+  let p19=fletcher_stream_word(p18,38974) in
+  let p20=fletcher_stream_word(p19,22516) in
+  let p21=fletcher_stream_word(p20,6583) in
+  let p22=fletcher_stream_word(p21,59522) in
+  let p23=fletcher_stream_word(p22,48976) in
+  let p24=fletcher_stream_word(p23,43) in
+  fletcher_stream_check(p24,32009,12935,847740169);
+
+/// Independently supplied valid word stream 0044.
+fn fletcher_stream_0044()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,58064) in
+  let p2=fletcher_stream_word(p1,3318) in
+  let p3=fletcher_stream_word(p2,15908) in
+  let p4=fletcher_stream_word(p3,30810) in
+  let p5=fletcher_stream_word(p4,47768) in
+  let p6=fletcher_stream_word(p5,1246) in
+  let p7=fletcher_stream_word(p6,22060) in
+  let p8=fletcher_stream_word(p7,45186) in
+  let p9=fletcher_stream_word(p8,6117) in
+  let p10=fletcher_stream_word(p9,33099) in
+  let p11=fletcher_stream_word(p10,62393) in
+  let p12=fletcher_stream_word(p11,29231) in
+  let p13=fletcher_stream_word(p12,62642) in
+  let p14=fletcher_stream_word(p13,32312) in
+  let p15=fletcher_stream_word(p14,5579) in
+  let p16=fletcher_stream_word(p15,44897) in
+  let p17=fletcher_stream_word(p16,22020) in
+  let p18=fletcher_stream_word(p17,170) in
+  let p19=fletcher_stream_word(p18,46941) in
+  let p20=fletcher_stream_word(p19,30227) in
+  let p21=fletcher_stream_word(p20,14550) in
+  let p22=fletcher_stream_word(p21,1953) in
+  let p23=fletcher_stream_word(p22,56943) in
+  let p24=fletcher_stream_word(p23,47178) in
+  fletcher_stream_check(p24,65262,14002,917700334);
+
+/// Independently supplied valid word stream 0045.
+fn fletcher_stream_0045()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,495) in
+  let p2=fletcher_stream_word(p1,11029) in
+  let p3=fletcher_stream_word(p2,23875) in
+  let p4=fletcher_stream_word(p3,38777) in
+  let p5=fletcher_stream_word(p4,55735) in
+  let p6=fletcher_stream_word(p5,9213) in
+  let p7=fletcher_stream_word(p6,30027) in
+  let p8=fletcher_stream_word(p7,53153) in
+  let p9=fletcher_stream_word(p8,13828) in
+  let p10=fletcher_stream_word(p9,41066) in
+  let p11=fletcher_stream_word(p10,4824) in
+  let p12=fletcher_stream_word(p11,37198) in
+  let p13=fletcher_stream_word(p12,5073) in
+  let p14=fletcher_stream_word(p13,40279) in
+  let p15=fletcher_stream_word(p14,13546) in
+  let p16=fletcher_stream_word(p15,52864) in
+  let p17=fletcher_stream_word(p16,29987) in
+  let p18=fletcher_stream_word(p17,8137) in
+  let p19=fletcher_stream_word(p18,54908) in
+  let p20=fletcher_stream_word(p19,38194) in
+  let p21=fletcher_stream_word(p20,22517) in
+  let p22=fletcher_stream_word(p21,9920) in
+  let p23=fletcher_stream_word(p22,64910) in
+  let p24=fletcher_stream_word(p23,55145) in
+  let p25=fletcher_stream_word(p24,76) in
+  fletcher_stream_check(p25,59426,28699,1880877090);
+
+/// Independently supplied valid word stream 0046.
+fn fletcher_stream_0046()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,45985) in
+  let p2=fletcher_stream_word(p1,56775) in
+  let p3=fletcher_stream_word(p2,4085) in
+  let p4=fletcher_stream_word(p3,18731) in
+  let p5=fletcher_stream_word(p4,35689) in
+  let p6=fletcher_stream_word(p5,54703) in
+  let p7=fletcher_stream_word(p6,10237) in
+  let p8=fletcher_stream_word(p7,33107) in
+  let p9=fletcher_stream_word(p8,59574) in
+  let p10=fletcher_stream_word(p9,21020) in
+  let p11=fletcher_stream_word(p10,50314) in
+  let p12=fletcher_stream_word(p11,17152) in
+  let p13=fletcher_stream_word(p12,50563) in
+  let p14=fletcher_stream_word(p13,20233) in
+  let p15=fletcher_stream_word(p14,59036) in
+  let p16=fletcher_stream_word(p15,32818) in
+  let p17=fletcher_stream_word(p16,10197) in
+  let p18=fletcher_stream_word(p17,53627) in
+  let p19=fletcher_stream_word(p18,34862) in
+  let p20=fletcher_stream_word(p19,18404) in
+  let p21=fletcher_stream_word(p20,2471) in
+  let p22=fletcher_stream_word(p21,55410) in
+  let p23=fletcher_stream_word(p22,44864) in
+  let p24=fletcher_stream_word(p23,35099) in
+  let p25=fletcher_stream_word(p24,28926) in
+  let p26=fletcher_stream_word(p25,24548) in
+  let p27=fletcher_stream_word(p26,22231) in
+  let p28=fletcher_stream_word(p27,21970) in
+  let p29=fletcher_stream_word(p28,22485) in
+  let p30=fletcher_stream_word(p29,26336) in
+  let p31=fletcher_stream_word(p30,32243) in
+  let p32=fletcher_stream_word(p31,14) in
+  fletcher_stream_check(p32,20684,16959,1111445708);
+
+/// Independently supplied valid word stream 0047.
+fn fletcher_stream_0047()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,53952) in
+  let p2=fletcher_stream_word(p1,64742) in
+  let p3=fletcher_stream_word(p2,11796) in
+  let p4=fletcher_stream_word(p3,26698) in
+  let p5=fletcher_stream_word(p4,43656) in
+  let p6=fletcher_stream_word(p5,62670) in
+  let p7=fletcher_stream_word(p6,17948) in
+  let p8=fletcher_stream_word(p7,41074) in
+  let p9=fletcher_stream_word(p8,2005) in
+  let p10=fletcher_stream_word(p9,28987) in
+  let p11=fletcher_stream_word(p10,58281) in
+  let p12=fletcher_stream_word(p11,25119) in
+  let p13=fletcher_stream_word(p12,58530) in
+  let p14=fletcher_stream_word(p13,28200) in
+  let p15=fletcher_stream_word(p14,1467) in
+  let p16=fletcher_stream_word(p15,40785) in
+  let p17=fletcher_stream_word(p16,18164) in
+  let p18=fletcher_stream_word(p17,61594) in
+  let p19=fletcher_stream_word(p18,42829) in
+  let p20=fletcher_stream_word(p19,26115) in
+  let p21=fletcher_stream_word(p20,10438) in
+  let p22=fletcher_stream_word(p21,63377) in
+  let p23=fletcher_stream_word(p22,52831) in
+  let p24=fletcher_stream_word(p23,43066) in
+  let p25=fletcher_stream_word(p24,36637) in
+  let p26=fletcher_stream_word(p25,32259) in
+  let p27=fletcher_stream_word(p26,30198) in
+  let p28=fletcher_stream_word(p27,29937) in
+  let p29=fletcher_stream_word(p28,30452) in
+  let p30=fletcher_stream_word(p29,34303) in
+  let p31=fletcher_stream_word(p30,39954) in
+  let p32=fletcher_stream_word(p31,47917) in
+  fletcher_stream_check(p32,51886,47173,3091581614);
+
+/// Independently supplied valid word stream 0048.
+fn fletcher_stream_0048()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,61919) in
+  let p2=fletcher_stream_word(p1,6917) in
+  let p3=fletcher_stream_word(p2,19763) in
+  let p4=fletcher_stream_word(p3,34665) in
+  let p5=fletcher_stream_word(p4,51623) in
+  let p6=fletcher_stream_word(p5,5101) in
+  let p7=fletcher_stream_word(p6,25915) in
+  let p8=fletcher_stream_word(p7,49041) in
+  let p9=fletcher_stream_word(p8,9972) in
+  let p10=fletcher_stream_word(p9,36954) in
+  let p11=fletcher_stream_word(p10,712) in
+  let p12=fletcher_stream_word(p11,33086) in
+  let p13=fletcher_stream_word(p12,961) in
+  let p14=fletcher_stream_word(p13,36167) in
+  let p15=fletcher_stream_word(p14,9434) in
+  let p16=fletcher_stream_word(p15,48752) in
+  let p17=fletcher_stream_word(p16,25875) in
+  let p18=fletcher_stream_word(p17,4025) in
+  let p19=fletcher_stream_word(p18,50796) in
+  let p20=fletcher_stream_word(p19,34082) in
+  let p21=fletcher_stream_word(p20,18405) in
+  let p22=fletcher_stream_word(p21,5808) in
+  let p23=fletcher_stream_word(p22,60798) in
+  let p24=fletcher_stream_word(p23,51033) in
+  let p25=fletcher_stream_word(p24,44604) in
+  let p26=fletcher_stream_word(p25,40226) in
+  let p27=fletcher_stream_word(p26,37909) in
+  let p28=fletcher_stream_word(p27,37648) in
+  let p29=fletcher_stream_word(p28,38163) in
+  let p30=fletcher_stream_word(p29,42014) in
+  let p31=fletcher_stream_word(p30,47921) in
+  let p32=fletcher_stream_word(p31,55884) in
+  let p33=fletcher_stream_word(p32,111) in
+  fletcher_stream_check(p33,43259,20467,1341368571);
+
+/// Independently supplied valid word stream 0049.
+fn fletcher_stream_0049()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,37761) in
+  let p2=fletcher_stream_word(p1,48551) in
+  let p3=fletcher_stream_word(p2,61397) in
+  let p4=fletcher_stream_word(p3,10507) in
+  let p5=fletcher_stream_word(p4,27465) in
+  let p6=fletcher_stream_word(p5,46479) in
+  let p7=fletcher_stream_word(p6,2013) in
+  let p8=fletcher_stream_word(p7,24883) in
+  let p9=fletcher_stream_word(p8,51350) in
+  let p10=fletcher_stream_word(p9,13052) in
+  let p11=fletcher_stream_word(p10,42090) in
+  let p12=fletcher_stream_word(p11,9184) in
+  let p13=fletcher_stream_word(p12,42339) in
+  let p14=fletcher_stream_word(p13,12265) in
+  let p15=fletcher_stream_word(p14,50812) in
+  let p16=fletcher_stream_word(p15,24594) in
+  let p17=fletcher_stream_word(p16,1973) in
+  let p18=fletcher_stream_word(p17,45403) in
+  let p19=fletcher_stream_word(p18,26638) in
+  let p20=fletcher_stream_word(p19,10180) in
+  let p21=fletcher_stream_word(p20,59783) in
+  let p22=fletcher_stream_word(p21,47186) in
+  let p23=fletcher_stream_word(p22,36640) in
+  let p24=fletcher_stream_word(p23,27131) in
+  let p25=fletcher_stream_word(p24,20702) in
+  let p26=fletcher_stream_word(p25,16324) in
+  let p27=fletcher_stream_word(p26,14007) in
+  let p28=fletcher_stream_word(p27,13746) in
+  let p29=fletcher_stream_word(p28,14261) in
+  let p30=fletcher_stream_word(p29,18112) in
+  let p31=fletcher_stream_word(p30,24019) in
+  let p32=fletcher_stream_word(p31,31982) in
+  let p33=fletcher_stream_word(p32,41745) in
+  let p34=fletcher_stream_word(p33,53820) in
+  let p35=fletcher_stream_word(p34,2415) in
+  let p36=fletcher_stream_word(p35,19882) in
+  let p37=fletcher_stream_word(p36,38125) in
+  let p38=fletcher_stream_word(p37,58168) in
+  let p39=fletcher_stream_word(p38,14992) in
+  let p40=fletcher_stream_word(p39,39403) in
+  let p41=fletcher_stream_word(p40,1358) in
+  let p42=fletcher_stream_word(p41,29881) in
+  let p43=fletcher_stream_word(p42,60209) in
+  let p44=fletcher_stream_word(p43,28588) in
+  let p45=fletcher_stream_word(p44,63023) in
+  let p46=fletcher_stream_word(p45,34239) in
+  let p47=fletcher_stream_word(p46,8530) in
+  let p48=fletcher_stream_word(p47,242) in
+  fletcher_stream_check(p48,31214,58969,3864623598);
+
+/// Independently supplied valid word stream 0050.
+fn fletcher_stream_0050()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,45728) in
+  let p2=fletcher_stream_word(p1,56518) in
+  let p3=fletcher_stream_word(p2,3828) in
+  let p4=fletcher_stream_word(p3,18474) in
+  let p5=fletcher_stream_word(p4,35432) in
+  let p6=fletcher_stream_word(p5,54446) in
+  let p7=fletcher_stream_word(p6,9980) in
+  let p8=fletcher_stream_word(p7,32850) in
+  let p9=fletcher_stream_word(p8,59317) in
+  let p10=fletcher_stream_word(p9,20763) in
+  let p11=fletcher_stream_word(p10,50057) in
+  let p12=fletcher_stream_word(p11,17151) in
+  let p13=fletcher_stream_word(p12,50306) in
+  let p14=fletcher_stream_word(p13,19976) in
+  let p15=fletcher_stream_word(p14,58779) in
+  let p16=fletcher_stream_word(p15,32561) in
+  let p17=fletcher_stream_word(p16,9940) in
+  let p18=fletcher_stream_word(p17,53370) in
+  let p19=fletcher_stream_word(p18,34605) in
+  let p20=fletcher_stream_word(p19,18147) in
+  let p21=fletcher_stream_word(p20,2214) in
+  let p22=fletcher_stream_word(p21,55153) in
+  let p23=fletcher_stream_word(p22,44607) in
+  let p24=fletcher_stream_word(p23,34842) in
+  let p25=fletcher_stream_word(p24,28669) in
+  let p26=fletcher_stream_word(p25,24291) in
+  let p27=fletcher_stream_word(p26,21974) in
+  let p28=fletcher_stream_word(p27,21713) in
+  let p29=fletcher_stream_word(p28,22228) in
+  let p30=fletcher_stream_word(p29,26079) in
+  let p31=fletcher_stream_word(p30,31986) in
+  let p32=fletcher_stream_word(p31,39693) in
+  let p33=fletcher_stream_word(p32,49712) in
+  let p34=fletcher_stream_word(p33,61787) in
+  let p35=fletcher_stream_word(p34,10382) in
+  let p36=fletcher_stream_word(p35,27849) in
+  let p37=fletcher_stream_word(p36,45836) in
+  let p38=fletcher_stream_word(p37,599) in
+  let p39=fletcher_stream_word(p38,22959) in
+  let p40=fletcher_stream_word(p39,47114) in
+  let p41=fletcher_stream_word(p40,9325) in
+  let p42=fletcher_stream_word(p41,37848) in
+  let p43=fletcher_stream_word(p42,2640) in
+  let p44=fletcher_stream_word(p43,36555) in
+  let p45=fletcher_stream_word(p44,5454) in
+  let p46=fletcher_stream_word(p45,42206) in
+  let p47=fletcher_stream_word(p46,16497) in
+  let p48=fletcher_stream_word(p47,57105) in
+  fletcher_stream_check(p48,2240,4850,317851840);
+
+/// Independently supplied valid word stream 0051.
+fn fletcher_stream_0051()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,53695) in
+  let p2=fletcher_stream_word(p1,64485) in
+  let p3=fletcher_stream_word(p2,11539) in
+  let p4=fletcher_stream_word(p3,26441) in
+  let p5=fletcher_stream_word(p4,43399) in
+  let p6=fletcher_stream_word(p5,62413) in
+  let p7=fletcher_stream_word(p6,17691) in
+  let p8=fletcher_stream_word(p7,40817) in
+  let p9=fletcher_stream_word(p8,1748) in
+  let p10=fletcher_stream_word(p9,28730) in
+  let p11=fletcher_stream_word(p10,58024) in
+  let p12=fletcher_stream_word(p11,24862) in
+  let p13=fletcher_stream_word(p12,58273) in
+  let p14=fletcher_stream_word(p13,27943) in
+  let p15=fletcher_stream_word(p14,1210) in
+  let p16=fletcher_stream_word(p15,40528) in
+  let p17=fletcher_stream_word(p16,17907) in
+  let p18=fletcher_stream_word(p17,61337) in
+  let p19=fletcher_stream_word(p18,42572) in
+  let p20=fletcher_stream_word(p19,25858) in
+  let p21=fletcher_stream_word(p20,10181) in
+  let p22=fletcher_stream_word(p21,63120) in
+  let p23=fletcher_stream_word(p22,52574) in
+  let p24=fletcher_stream_word(p23,42809) in
+  let p25=fletcher_stream_word(p24,36380) in
+  let p26=fletcher_stream_word(p25,32002) in
+  let p27=fletcher_stream_word(p26,29941) in
+  let p28=fletcher_stream_word(p27,29680) in
+  let p29=fletcher_stream_word(p28,30195) in
+  let p30=fletcher_stream_word(p29,34046) in
+  let p31=fletcher_stream_word(p30,39697) in
+  let p32=fletcher_stream_word(p31,47660) in
+  let p33=fletcher_stream_word(p32,57679) in
+  let p34=fletcher_stream_word(p33,4218) in
+  let p35=fletcher_stream_word(p34,18349) in
+  let p36=fletcher_stream_word(p35,35816) in
+  let p37=fletcher_stream_word(p36,53803) in
+  let p38=fletcher_stream_word(p37,8566) in
+  let p39=fletcher_stream_word(p38,30926) in
+  let p40=fletcher_stream_word(p39,55081) in
+  let p41=fletcher_stream_word(p40,17292) in
+  let p42=fletcher_stream_word(p41,45815) in
+  let p43=fletcher_stream_word(p42,10607) in
+  let p44=fletcher_stream_word(p43,44522) in
+  let p45=fletcher_stream_word(p44,13421) in
+  let p46=fletcher_stream_word(p45,50173) in
+  let p47=fletcher_stream_word(p46,24464) in
+  let p48=fletcher_stream_word(p47,65072) in
+  let p49=fletcher_stream_word(p48,211) in
+  fletcher_stream_check(p49,55397,1781,116775013);
+
+/// Independently supplied valid word stream 0052.
+fn fletcher_stream_0052()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,29537) in
+  let p2=fletcher_stream_word(p1,40327) in
+  let p3=fletcher_stream_word(p2,53173) in
+  let p4=fletcher_stream_word(p3,2539) in
+  let p5=fletcher_stream_word(p4,19241) in
+  let p6=fletcher_stream_word(p5,38255) in
+  let p7=fletcher_stream_word(p6,59325) in
+  let p8=fletcher_stream_word(p7,16659) in
+  let p9=fletcher_stream_word(p8,43126) in
+  let p10=fletcher_stream_word(p9,4828) in
+  let p11=fletcher_stream_word(p10,33866) in
+  let p12=fletcher_stream_word(p11,960) in
+  let p13=fletcher_stream_word(p12,34115) in
+  let p14=fletcher_stream_word(p13,4041) in
+  let p15=fletcher_stream_word(p14,42588) in
+  let p16=fletcher_stream_word(p15,16626) in
+  let p17=fletcher_stream_word(p16,59285) in
+  let p18=fletcher_stream_word(p17,37179) in
+  let p19=fletcher_stream_word(p18,18670) in
+  let p20=fletcher_stream_word(p19,1956) in
+  let p21=fletcher_stream_word(p20,51559) in
+  let p22=fletcher_stream_word(p21,38962) in
+  let p23=fletcher_stream_word(p22,28416) in
+  let p24=fletcher_stream_word(p23,18907) in
+  let p25=fletcher_stream_word(p24,12478) in
+  let p26=fletcher_stream_word(p25,8100) in
+  let p27=fletcher_stream_word(p26,5783) in
+  let p28=fletcher_stream_word(p27,5522) in
+  let p29=fletcher_stream_word(p28,6037) in
+  let p30=fletcher_stream_word(p29,9888) in
+  let p31=fletcher_stream_word(p30,15795) in
+  let p32=fletcher_stream_word(p31,23758) in
+  let p33=fletcher_stream_word(p32,33777) in
+  let p34=fletcher_stream_word(p33,45596) in
+  let p35=fletcher_stream_word(p34,59727) in
+  let p36=fletcher_stream_word(p35,11658) in
+  let p37=fletcher_stream_word(p36,29901) in
+  let p38=fletcher_stream_word(p37,49944) in
+  let p39=fletcher_stream_word(p38,6768) in
+  let p40=fletcher_stream_word(p39,31179) in
+  let p41=fletcher_stream_word(p40,58670) in
+  let p42=fletcher_stream_word(p41,21657) in
+  let p43=fletcher_stream_word(p42,51985) in
+  let p44=fletcher_stream_word(p43,20364) in
+  let p45=fletcher_stream_word(p44,54799) in
+  let p46=fletcher_stream_word(p45,26015) in
+  let p47=fletcher_stream_word(p46,306) in
+  let p48=fletcher_stream_word(p47,41170) in
+  let p49=fletcher_stream_word(p48,19573) in
+  let p50=fletcher_stream_word(p49,37) in
+  let p51=fletcher_stream_word(p50,47064) in
+  let p52=fletcher_stream_word(p51,31640) in
+  let p53=fletcher_stream_word(p52,16992) in
+  let p54=fletcher_stream_word(p53,5675) in
+  let p55=fletcher_stream_word(p54,61955) in
+  let p56=fletcher_stream_word(p55,55011) in
+  let p57=fletcher_stream_word(p56,48582) in
+  let p58=fletcher_stream_word(p57,45494) in
+  let p59=fletcher_stream_word(p58,44462) in
+  let p60=fletcher_stream_word(p59,45486) in
+  let p61=fletcher_stream_word(p60,48566) in
+  let p62=fletcher_stream_word(p61,53702) in
+  let p63=fletcher_stream_word(p62,60894) in
+  let p64=fletcher_stream_word(p63,254) in
+  fletcher_stream_check(p64,9889,56379,3694864033);
+
+/// Independently supplied valid word stream 0053.
+fn fletcher_stream_0053()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,37504) in
+  let p2=fletcher_stream_word(p1,48294) in
+  let p3=fletcher_stream_word(p2,61140) in
+  let p4=fletcher_stream_word(p3,10250) in
+  let p5=fletcher_stream_word(p4,27208) in
+  let p6=fletcher_stream_word(p5,46222) in
+  let p7=fletcher_stream_word(p6,1756) in
+  let p8=fletcher_stream_word(p7,24626) in
+  let p9=fletcher_stream_word(p8,51093) in
+  let p10=fletcher_stream_word(p9,12795) in
+  let p11=fletcher_stream_word(p10,41833) in
+  let p12=fletcher_stream_word(p11,8927) in
+  let p13=fletcher_stream_word(p12,42082) in
+  let p14=fletcher_stream_word(p13,12008) in
+  let p15=fletcher_stream_word(p14,50555) in
+  let p16=fletcher_stream_word(p15,24337) in
+  let p17=fletcher_stream_word(p16,1716) in
+  let p18=fletcher_stream_word(p17,45146) in
+  let p19=fletcher_stream_word(p18,26381) in
+  let p20=fletcher_stream_word(p19,9923) in
+  let p21=fletcher_stream_word(p20,59526) in
+  let p22=fletcher_stream_word(p21,46929) in
+  let p23=fletcher_stream_word(p22,36383) in
+  let p24=fletcher_stream_word(p23,26874) in
+  let p25=fletcher_stream_word(p24,20445) in
+  let p26=fletcher_stream_word(p25,16067) in
+  let p27=fletcher_stream_word(p26,13750) in
+  let p28=fletcher_stream_word(p27,13489) in
+  let p29=fletcher_stream_word(p28,14004) in
+  let p30=fletcher_stream_word(p29,17855) in
+  let p31=fletcher_stream_word(p30,23762) in
+  let p32=fletcher_stream_word(p31,31725) in
+  let p33=fletcher_stream_word(p32,41488) in
+  let p34=fletcher_stream_word(p33,53563) in
+  let p35=fletcher_stream_word(p34,2158) in
+  let p36=fletcher_stream_word(p35,19625) in
+  let p37=fletcher_stream_word(p36,37868) in
+  let p38=fletcher_stream_word(p37,57911) in
+  let p39=fletcher_stream_word(p38,14735) in
+  let p40=fletcher_stream_word(p39,39146) in
+  let p41=fletcher_stream_word(p40,1101) in
+  let p42=fletcher_stream_word(p41,29624) in
+  let p43=fletcher_stream_word(p42,59952) in
+  let p44=fletcher_stream_word(p43,28331) in
+  let p45=fletcher_stream_word(p44,62766) in
+  let p46=fletcher_stream_word(p45,33982) in
+  let p47=fletcher_stream_word(p46,8273) in
+  let p48=fletcher_stream_word(p47,49137) in
+  let p49=fletcher_stream_word(p48,27540) in
+  let p50=fletcher_stream_word(p49,8004) in
+  let p51=fletcher_stream_word(p50,55031) in
+  let p52=fletcher_stream_word(p51,39607) in
+  let p53=fletcher_stream_word(p52,24959) in
+  let p54=fletcher_stream_word(p53,13642) in
+  let p55=fletcher_stream_word(p54,4386) in
+  let p56=fletcher_stream_word(p55,62722) in
+  let p57=fletcher_stream_word(p56,56549) in
+  let p58=fletcher_stream_word(p57,53461) in
+  let p59=fletcher_stream_word(p58,52429) in
+  let p60=fletcher_stream_word(p59,53453) in
+  let p61=fletcher_stream_word(p60,56533) in
+  let p62=fletcher_stream_word(p61,61669) in
+  let p63=fletcher_stream_word(p62,3325) in
+  let p64=fletcher_stream_word(p63,12317) in
+  fletcher_stream_check(p64,63842,876,57473378);
+
+/// Independently supplied valid word stream 0054.
+fn fletcher_stream_0054()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,256) in
+  let p2=fletcher_stream_word(p1,770) in
+  let p3=fletcher_stream_word(p2,1284) in
+  let p4=fletcher_stream_word(p3,1798) in
+  let p5=fletcher_stream_word(p4,2312) in
+  let p6=fletcher_stream_word(p5,2826) in
+  let p7=fletcher_stream_word(p6,3340) in
+  let p8=fletcher_stream_word(p7,3854) in
+  let p9=fletcher_stream_word(p8,4368) in
+  let p10=fletcher_stream_word(p9,4882) in
+  let p11=fletcher_stream_word(p10,5396) in
+  let p12=fletcher_stream_word(p11,5910) in
+  let p13=fletcher_stream_word(p12,6424) in
+  let p14=fletcher_stream_word(p13,6938) in
+  let p15=fletcher_stream_word(p14,7452) in
+  let p16=fletcher_stream_word(p15,7966) in
+  let p17=fletcher_stream_word(p16,8480) in
+  let p18=fletcher_stream_word(p17,8994) in
+  let p19=fletcher_stream_word(p18,9508) in
+  let p20=fletcher_stream_word(p19,10022) in
+  let p21=fletcher_stream_word(p20,10536) in
+  let p22=fletcher_stream_word(p21,11050) in
+  let p23=fletcher_stream_word(p22,11564) in
+  let p24=fletcher_stream_word(p23,12078) in
+  let p25=fletcher_stream_word(p24,12592) in
+  let p26=fletcher_stream_word(p25,13106) in
+  let p27=fletcher_stream_word(p26,13620) in
+  let p28=fletcher_stream_word(p27,14134) in
+  let p29=fletcher_stream_word(p28,14648) in
+  let p30=fletcher_stream_word(p29,15162) in
+  let p31=fletcher_stream_word(p30,15676) in
+  let p32=fletcher_stream_word(p31,16190) in
+  let p33=fletcher_stream_word(p32,16704) in
+  let p34=fletcher_stream_word(p33,17218) in
+  let p35=fletcher_stream_word(p34,17732) in
+  let p36=fletcher_stream_word(p35,18246) in
+  let p37=fletcher_stream_word(p36,18760) in
+  let p38=fletcher_stream_word(p37,19274) in
+  let p39=fletcher_stream_word(p38,19788) in
+  let p40=fletcher_stream_word(p39,20302) in
+  let p41=fletcher_stream_word(p40,20816) in
+  let p42=fletcher_stream_word(p41,21330) in
+  let p43=fletcher_stream_word(p42,21844) in
+  let p44=fletcher_stream_word(p43,22358) in
+  let p45=fletcher_stream_word(p44,22872) in
+  let p46=fletcher_stream_word(p45,23386) in
+  let p47=fletcher_stream_word(p46,23900) in
+  let p48=fletcher_stream_word(p47,24414) in
+  let p49=fletcher_stream_word(p48,24928) in
+  let p50=fletcher_stream_word(p49,25442) in
+  let p51=fletcher_stream_word(p50,25956) in
+  let p52=fletcher_stream_word(p51,26470) in
+  let p53=fletcher_stream_word(p52,26984) in
+  let p54=fletcher_stream_word(p53,27498) in
+  let p55=fletcher_stream_word(p54,28012) in
+  let p56=fletcher_stream_word(p55,28526) in
+  let p57=fletcher_stream_word(p56,29040) in
+  let p58=fletcher_stream_word(p57,29554) in
+  let p59=fletcher_stream_word(p58,30068) in
+  let p60=fletcher_stream_word(p59,30582) in
+  let p61=fletcher_stream_word(p60,31096) in
+  let p62=fletcher_stream_word(p61,31610) in
+  let p63=fletcher_stream_word(p62,32124) in
+  let p64=fletcher_stream_word(p63,32638) in
+  fletcher_stream_check(p64,4048,46750,3063812048);
+
+/// Independently supplied valid word stream 0055.
+fn fletcher_stream_0055()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,32383) in
+  let p2=fletcher_stream_word(p1,31869) in
+  let p3=fletcher_stream_word(p2,31355) in
+  let p4=fletcher_stream_word(p3,30841) in
+  let p5=fletcher_stream_word(p4,30327) in
+  let p6=fletcher_stream_word(p5,29813) in
+  let p7=fletcher_stream_word(p6,29299) in
+  let p8=fletcher_stream_word(p7,28785) in
+  let p9=fletcher_stream_word(p8,28271) in
+  let p10=fletcher_stream_word(p9,27757) in
+  let p11=fletcher_stream_word(p10,27243) in
+  let p12=fletcher_stream_word(p11,26729) in
+  let p13=fletcher_stream_word(p12,26215) in
+  let p14=fletcher_stream_word(p13,25701) in
+  let p15=fletcher_stream_word(p14,25187) in
+  let p16=fletcher_stream_word(p15,24673) in
+  let p17=fletcher_stream_word(p16,24159) in
+  let p18=fletcher_stream_word(p17,23645) in
+  let p19=fletcher_stream_word(p18,23131) in
+  let p20=fletcher_stream_word(p19,22617) in
+  let p21=fletcher_stream_word(p20,22103) in
+  let p22=fletcher_stream_word(p21,21589) in
+  let p23=fletcher_stream_word(p22,21075) in
+  let p24=fletcher_stream_word(p23,20561) in
+  let p25=fletcher_stream_word(p24,20047) in
+  let p26=fletcher_stream_word(p25,19533) in
+  let p27=fletcher_stream_word(p26,19019) in
+  let p28=fletcher_stream_word(p27,18505) in
+  let p29=fletcher_stream_word(p28,17991) in
+  let p30=fletcher_stream_word(p29,17477) in
+  let p31=fletcher_stream_word(p30,16963) in
+  let p32=fletcher_stream_word(p31,16449) in
+  let p33=fletcher_stream_word(p32,15935) in
+  let p34=fletcher_stream_word(p33,15421) in
+  let p35=fletcher_stream_word(p34,14907) in
+  let p36=fletcher_stream_word(p35,14393) in
+  let p37=fletcher_stream_word(p36,13879) in
+  let p38=fletcher_stream_word(p37,13365) in
+  let p39=fletcher_stream_word(p38,12851) in
+  let p40=fletcher_stream_word(p39,12337) in
+  let p41=fletcher_stream_word(p40,11823) in
+  let p42=fletcher_stream_word(p41,11309) in
+  let p43=fletcher_stream_word(p42,10795) in
+  let p44=fletcher_stream_word(p43,10281) in
+  let p45=fletcher_stream_word(p44,9767) in
+  let p46=fletcher_stream_word(p45,9253) in
+  let p47=fletcher_stream_word(p46,8739) in
+  let p48=fletcher_stream_word(p47,8225) in
+  let p49=fletcher_stream_word(p48,7711) in
+  let p50=fletcher_stream_word(p49,7197) in
+  let p51=fletcher_stream_word(p50,6683) in
+  let p52=fletcher_stream_word(p51,6169) in
+  let p53=fletcher_stream_word(p52,5655) in
+  let p54=fletcher_stream_word(p53,5141) in
+  let p55=fletcher_stream_word(p54,4627) in
+  let p56=fletcher_stream_word(p55,4113) in
+  let p57=fletcher_stream_word(p56,3599) in
+  let p58=fletcher_stream_word(p57,3085) in
+  let p59=fletcher_stream_word(p58,2571) in
+  let p60=fletcher_stream_word(p59,2057) in
+  let p61=fletcher_stream_word(p60,1543) in
+  let p62=fletcher_stream_word(p61,1029) in
+  let p63=fletcher_stream_word(p62,515) in
+  let p64=fletcher_stream_word(p63,1) in
+  fletcher_stream_check(p64,53263,13645,894291983);
+
+/// Independently supplied valid word stream 0056.
+fn fletcher_stream_0056()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,0) in
+  let p2=fletcher_stream_word(p1,0) in
+  let p3=fletcher_stream_word(p2,0) in
+  let p4=fletcher_stream_word(p3,0) in
+  let p5=fletcher_stream_word(p4,0) in
+  let p6=fletcher_stream_word(p5,0) in
+  let p7=fletcher_stream_word(p6,0) in
+  let p8=fletcher_stream_word(p7,0) in
+  let p9=fletcher_stream_word(p8,0) in
+  let p10=fletcher_stream_word(p9,0) in
+  let p11=fletcher_stream_word(p10,0) in
+  let p12=fletcher_stream_word(p11,0) in
+  let p13=fletcher_stream_word(p12,0) in
+  let p14=fletcher_stream_word(p13,0) in
+  let p15=fletcher_stream_word(p14,0) in
+  let p16=fletcher_stream_word(p15,0) in
+  let p17=fletcher_stream_word(p16,0) in
+  let p18=fletcher_stream_word(p17,0) in
+  let p19=fletcher_stream_word(p18,0) in
+  let p20=fletcher_stream_word(p19,0) in
+  let p21=fletcher_stream_word(p20,0) in
+  let p22=fletcher_stream_word(p21,0) in
+  let p23=fletcher_stream_word(p22,0) in
+  let p24=fletcher_stream_word(p23,0) in
+  let p25=fletcher_stream_word(p24,0) in
+  let p26=fletcher_stream_word(p25,0) in
+  let p27=fletcher_stream_word(p26,0) in
+  let p28=fletcher_stream_word(p27,0) in
+  let p29=fletcher_stream_word(p28,0) in
+  let p30=fletcher_stream_word(p29,0) in
+  let p31=fletcher_stream_word(p30,0) in
+  let p32=fletcher_stream_word(p31,0) in
+  let p33=fletcher_stream_word(p32,0) in
+  let p34=fletcher_stream_word(p33,0) in
+  let p35=fletcher_stream_word(p34,0) in
+  let p36=fletcher_stream_word(p35,0) in
+  let p37=fletcher_stream_word(p36,0) in
+  let p38=fletcher_stream_word(p37,0) in
+  let p39=fletcher_stream_word(p38,0) in
+  let p40=fletcher_stream_word(p39,0) in
+  let p41=fletcher_stream_word(p40,0) in
+  let p42=fletcher_stream_word(p41,0) in
+  let p43=fletcher_stream_word(p42,0) in
+  let p44=fletcher_stream_word(p43,0) in
+  let p45=fletcher_stream_word(p44,0) in
+  let p46=fletcher_stream_word(p45,0) in
+  let p47=fletcher_stream_word(p46,0) in
+  let p48=fletcher_stream_word(p47,0) in
+  let p49=fletcher_stream_word(p48,0) in
+  let p50=fletcher_stream_word(p49,0) in
+  let p51=fletcher_stream_word(p50,0) in
+  let p52=fletcher_stream_word(p51,0) in
+  let p53=fletcher_stream_word(p52,0) in
+  let p54=fletcher_stream_word(p53,0) in
+  let p55=fletcher_stream_word(p54,0) in
+  let p56=fletcher_stream_word(p55,0) in
+  let p57=fletcher_stream_word(p56,0) in
+  let p58=fletcher_stream_word(p57,0) in
+  let p59=fletcher_stream_word(p58,0) in
+  let p60=fletcher_stream_word(p59,0) in
+  let p61=fletcher_stream_word(p60,0) in
+  let p62=fletcher_stream_word(p61,0) in
+  let p63=fletcher_stream_word(p62,0) in
+  let p64=fletcher_stream_word(p63,0) in
+  fletcher_stream_check(p64,0,0,0);
+
+/// Independently supplied valid word stream 0057.
+fn fletcher_stream_0057()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,65535) in
+  let p2=fletcher_stream_word(p1,65535) in
+  let p3=fletcher_stream_word(p2,65535) in
+  let p4=fletcher_stream_word(p3,65535) in
+  let p5=fletcher_stream_word(p4,65535) in
+  let p6=fletcher_stream_word(p5,65535) in
+  let p7=fletcher_stream_word(p6,65535) in
+  let p8=fletcher_stream_word(p7,65535) in
+  let p9=fletcher_stream_word(p8,65535) in
+  let p10=fletcher_stream_word(p9,65535) in
+  let p11=fletcher_stream_word(p10,65535) in
+  let p12=fletcher_stream_word(p11,65535) in
+  let p13=fletcher_stream_word(p12,65535) in
+  let p14=fletcher_stream_word(p13,65535) in
+  let p15=fletcher_stream_word(p14,65535) in
+  let p16=fletcher_stream_word(p15,65535) in
+  let p17=fletcher_stream_word(p16,65535) in
+  let p18=fletcher_stream_word(p17,65535) in
+  let p19=fletcher_stream_word(p18,65535) in
+  let p20=fletcher_stream_word(p19,65535) in
+  let p21=fletcher_stream_word(p20,65535) in
+  let p22=fletcher_stream_word(p21,65535) in
+  let p23=fletcher_stream_word(p22,65535) in
+  let p24=fletcher_stream_word(p23,65535) in
+  let p25=fletcher_stream_word(p24,65535) in
+  let p26=fletcher_stream_word(p25,65535) in
+  let p27=fletcher_stream_word(p26,65535) in
+  let p28=fletcher_stream_word(p27,65535) in
+  let p29=fletcher_stream_word(p28,65535) in
+  let p30=fletcher_stream_word(p29,65535) in
+  let p31=fletcher_stream_word(p30,65535) in
+  let p32=fletcher_stream_word(p31,65535) in
+  let p33=fletcher_stream_word(p32,65535) in
+  let p34=fletcher_stream_word(p33,65535) in
+  let p35=fletcher_stream_word(p34,65535) in
+  let p36=fletcher_stream_word(p35,65535) in
+  let p37=fletcher_stream_word(p36,65535) in
+  let p38=fletcher_stream_word(p37,65535) in
+  let p39=fletcher_stream_word(p38,65535) in
+  let p40=fletcher_stream_word(p39,65535) in
+  let p41=fletcher_stream_word(p40,65535) in
+  let p42=fletcher_stream_word(p41,65535) in
+  let p43=fletcher_stream_word(p42,65535) in
+  let p44=fletcher_stream_word(p43,65535) in
+  let p45=fletcher_stream_word(p44,65535) in
+  let p46=fletcher_stream_word(p45,65535) in
+  let p47=fletcher_stream_word(p46,65535) in
+  let p48=fletcher_stream_word(p47,65535) in
+  let p49=fletcher_stream_word(p48,65535) in
+  let p50=fletcher_stream_word(p49,65535) in
+  let p51=fletcher_stream_word(p50,65535) in
+  let p52=fletcher_stream_word(p51,65535) in
+  let p53=fletcher_stream_word(p52,65535) in
+  let p54=fletcher_stream_word(p53,65535) in
+  let p55=fletcher_stream_word(p54,65535) in
+  let p56=fletcher_stream_word(p55,65535) in
+  let p57=fletcher_stream_word(p56,65535) in
+  let p58=fletcher_stream_word(p57,65535) in
+  let p59=fletcher_stream_word(p58,65535) in
+  let p60=fletcher_stream_word(p59,65535) in
+  let p61=fletcher_stream_word(p60,65535) in
+  let p62=fletcher_stream_word(p61,65535) in
+  let p63=fletcher_stream_word(p62,65535) in
+  let p64=fletcher_stream_word(p63,65535) in
+  fletcher_stream_check(p64,0,0,0);
+
+/// Independently supplied valid word stream 0058.
+fn fletcher_stream_0058()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,65280) in
+  let p2=fletcher_stream_word(p1,65280) in
+  let p3=fletcher_stream_word(p2,65280) in
+  let p4=fletcher_stream_word(p3,65280) in
+  let p5=fletcher_stream_word(p4,65280) in
+  let p6=fletcher_stream_word(p5,65280) in
+  let p7=fletcher_stream_word(p6,65280) in
+  let p8=fletcher_stream_word(p7,65280) in
+  let p9=fletcher_stream_word(p8,65280) in
+  let p10=fletcher_stream_word(p9,65280) in
+  let p11=fletcher_stream_word(p10,65280) in
+  let p12=fletcher_stream_word(p11,65280) in
+  let p13=fletcher_stream_word(p12,65280) in
+  let p14=fletcher_stream_word(p13,65280) in
+  let p15=fletcher_stream_word(p14,65280) in
+  let p16=fletcher_stream_word(p15,65280) in
+  let p17=fletcher_stream_word(p16,65280) in
+  let p18=fletcher_stream_word(p17,65280) in
+  let p19=fletcher_stream_word(p18,65280) in
+  let p20=fletcher_stream_word(p19,65280) in
+  let p21=fletcher_stream_word(p20,65280) in
+  let p22=fletcher_stream_word(p21,65280) in
+  let p23=fletcher_stream_word(p22,65280) in
+  let p24=fletcher_stream_word(p23,65280) in
+  let p25=fletcher_stream_word(p24,65280) in
+  let p26=fletcher_stream_word(p25,65280) in
+  let p27=fletcher_stream_word(p26,65280) in
+  let p28=fletcher_stream_word(p27,65280) in
+  let p29=fletcher_stream_word(p28,65280) in
+  let p30=fletcher_stream_word(p29,65280) in
+  let p31=fletcher_stream_word(p30,65280) in
+  let p32=fletcher_stream_word(p31,65280) in
+  let p33=fletcher_stream_word(p32,65280) in
+  let p34=fletcher_stream_word(p33,65280) in
+  let p35=fletcher_stream_word(p34,65280) in
+  let p36=fletcher_stream_word(p35,65280) in
+  let p37=fletcher_stream_word(p36,65280) in
+  let p38=fletcher_stream_word(p37,65280) in
+  let p39=fletcher_stream_word(p38,65280) in
+  let p40=fletcher_stream_word(p39,65280) in
+  let p41=fletcher_stream_word(p40,65280) in
+  let p42=fletcher_stream_word(p41,65280) in
+  let p43=fletcher_stream_word(p42,65280) in
+  let p44=fletcher_stream_word(p43,65280) in
+  let p45=fletcher_stream_word(p44,65280) in
+  let p46=fletcher_stream_word(p45,65280) in
+  let p47=fletcher_stream_word(p46,65280) in
+  let p48=fletcher_stream_word(p47,65280) in
+  let p49=fletcher_stream_word(p48,65280) in
+  let p50=fletcher_stream_word(p49,65280) in
+  let p51=fletcher_stream_word(p50,65280) in
+  let p52=fletcher_stream_word(p51,65280) in
+  let p53=fletcher_stream_word(p52,65280) in
+  let p54=fletcher_stream_word(p53,65280) in
+  let p55=fletcher_stream_word(p54,65280) in
+  let p56=fletcher_stream_word(p55,65280) in
+  let p57=fletcher_stream_word(p56,65280) in
+  let p58=fletcher_stream_word(p57,65280) in
+  let p59=fletcher_stream_word(p58,65280) in
+  let p60=fletcher_stream_word(p59,65280) in
+  let p61=fletcher_stream_word(p60,65280) in
+  let p62=fletcher_stream_word(p61,65280) in
+  let p63=fletcher_stream_word(p62,65280) in
+  let p64=fletcher_stream_word(p63,65280) in
+  fletcher_stream_check(p64,49215,59415,3893870655);
+
+/// Independently supplied valid word stream 0059.
+fn fletcher_stream_0059()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,255) in
+  let p2=fletcher_stream_word(p1,255) in
+  let p3=fletcher_stream_word(p2,255) in
+  let p4=fletcher_stream_word(p3,255) in
+  let p5=fletcher_stream_word(p4,255) in
+  let p6=fletcher_stream_word(p5,255) in
+  let p7=fletcher_stream_word(p6,255) in
+  let p8=fletcher_stream_word(p7,255) in
+  let p9=fletcher_stream_word(p8,255) in
+  let p10=fletcher_stream_word(p9,255) in
+  let p11=fletcher_stream_word(p10,255) in
+  let p12=fletcher_stream_word(p11,255) in
+  let p13=fletcher_stream_word(p12,255) in
+  let p14=fletcher_stream_word(p13,255) in
+  let p15=fletcher_stream_word(p14,255) in
+  let p16=fletcher_stream_word(p15,255) in
+  let p17=fletcher_stream_word(p16,255) in
+  let p18=fletcher_stream_word(p17,255) in
+  let p19=fletcher_stream_word(p18,255) in
+  let p20=fletcher_stream_word(p19,255) in
+  let p21=fletcher_stream_word(p20,255) in
+  let p22=fletcher_stream_word(p21,255) in
+  let p23=fletcher_stream_word(p22,255) in
+  let p24=fletcher_stream_word(p23,255) in
+  let p25=fletcher_stream_word(p24,255) in
+  let p26=fletcher_stream_word(p25,255) in
+  let p27=fletcher_stream_word(p26,255) in
+  let p28=fletcher_stream_word(p27,255) in
+  let p29=fletcher_stream_word(p28,255) in
+  let p30=fletcher_stream_word(p29,255) in
+  let p31=fletcher_stream_word(p30,255) in
+  let p32=fletcher_stream_word(p31,255) in
+  let p33=fletcher_stream_word(p32,255) in
+  let p34=fletcher_stream_word(p33,255) in
+  let p35=fletcher_stream_word(p34,255) in
+  let p36=fletcher_stream_word(p35,255) in
+  let p37=fletcher_stream_word(p36,255) in
+  let p38=fletcher_stream_word(p37,255) in
+  let p39=fletcher_stream_word(p38,255) in
+  let p40=fletcher_stream_word(p39,255) in
+  let p41=fletcher_stream_word(p40,255) in
+  let p42=fletcher_stream_word(p41,255) in
+  let p43=fletcher_stream_word(p42,255) in
+  let p44=fletcher_stream_word(p43,255) in
+  let p45=fletcher_stream_word(p44,255) in
+  let p46=fletcher_stream_word(p45,255) in
+  let p47=fletcher_stream_word(p46,255) in
+  let p48=fletcher_stream_word(p47,255) in
+  let p49=fletcher_stream_word(p48,255) in
+  let p50=fletcher_stream_word(p49,255) in
+  let p51=fletcher_stream_word(p50,255) in
+  let p52=fletcher_stream_word(p51,255) in
+  let p53=fletcher_stream_word(p52,255) in
+  let p54=fletcher_stream_word(p53,255) in
+  let p55=fletcher_stream_word(p54,255) in
+  let p56=fletcher_stream_word(p55,255) in
+  let p57=fletcher_stream_word(p56,255) in
+  let p58=fletcher_stream_word(p57,255) in
+  let p59=fletcher_stream_word(p58,255) in
+  let p60=fletcher_stream_word(p59,255) in
+  let p61=fletcher_stream_word(p60,255) in
+  let p62=fletcher_stream_word(p61,255) in
+  let p63=fletcher_stream_word(p62,255) in
+  let p64=fletcher_stream_word(p63,255) in
+  fletcher_stream_check(p64,16320,6120,401096640);
+
+/// Independently supplied valid word stream 0060.
+fn fletcher_stream_0060()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,45488) in
+  let p2=fletcher_stream_word(p1,1705) in
+  let p3=fletcher_stream_word(p2,16768) in
+  let p4=fletcher_stream_word(p3,41961) in
+  let p5=fletcher_stream_word(p4,27803) in
+  let p6=fletcher_stream_word(p5,61638) in
+  let p7=fletcher_stream_word(p6,6630) in
+  let p8=fletcher_stream_word(p7,32131) in
+  let p9=fletcher_stream_word(p8,64689) in
+  let p10=fletcher_stream_word(p9,51966) in
+  let p11=fletcher_stream_word(p10,26069) in
+  let p12=fletcher_stream_word(p11,499) in
+  let p13=fletcher_stream_word(p12,42234) in
+  let p14=fletcher_stream_word(p13,30490) in
+  let p15=fletcher_stream_word(p14,44799) in
+  let p16=fletcher_stream_word(p15,32159) in
+  let p17=fletcher_stream_word(p16,8807) in
+  let p18=fletcher_stream_word(p17,10505) in
+  let p19=fletcher_stream_word(p18,56368) in
+  let p20=fletcher_stream_word(p19,62860) in
+  let p21=fletcher_stream_word(p20,47287) in
+  let p22=fletcher_stream_word(p21,28559) in
+  let p23=fletcher_stream_word(p22,7958) in
+  let p24=fletcher_stream_word(p23,19365) in
+  let p25=fletcher_stream_word(p24,8827) in
+  let p26=fletcher_stream_word(p25,37306) in
+  let p27=fletcher_stream_word(p26,52379) in
+  let p28=fletcher_stream_word(p27,43052) in
+  let p29=fletcher_stream_word(p28,54496) in
+  let p30=fletcher_stream_word(p29,22339) in
+  let p31=fletcher_stream_word(p30,18248) in
+  let p32=fletcher_stream_word(p31,29683) in
+  let p33=fletcher_stream_word(p32,15779) in
+  let p34=fletcher_stream_word(p33,25179) in
+  let p35=fletcher_stream_word(p34,48236) in
+  let p36=fletcher_stream_word(p35,45918) in
+  fletcher_stream_check(p36,56085,65225,4274641685);
+
+/// Independently supplied valid word stream 0061.
+fn fletcher_stream_0061()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,40658) in
+  let p2=fletcher_stream_word(p1,13258) in
+  let p3=fletcher_stream_word(p2,49429) in
+  let p4=fletcher_stream_word(p3,52123) in
+  let p5=fletcher_stream_word(p4,19180) in
+  let p6=fletcher_stream_word(p5,39069) in
+  let p7=fletcher_stream_word(p6,48262) in
+  let p8=fletcher_stream_word(p7,33422) in
+  let p9=fletcher_stream_word(p8,9227) in
+  let p10=fletcher_stream_word(p9,63437) in
+  let p11=fletcher_stream_word(p10,4687) in
+  let p12=fletcher_stream_word(p11,2935) in
+  let p13=fletcher_stream_word(p12,1933) in
+  let p14=fletcher_stream_word(p13,3969) in
+  let p15=fletcher_stream_word(p14,44573) in
+  let p16=fletcher_stream_word(p15,47611) in
+  let p17=fletcher_stream_word(p16,31315) in
+  let p18=fletcher_stream_word(p17,63538) in
+  let p19=fletcher_stream_word(p18,44985) in
+  let p20=fletcher_stream_word(p19,57629) in
+  let p21=fletcher_stream_word(p20,7529) in
+  let p22=fletcher_stream_word(p21,63025) in
+  let p23=fletcher_stream_word(p22,9301) in
+  let p24=fletcher_stream_word(p23,20074) in
+  let p25=fletcher_stream_word(p24,43542) in
+  let p26=fletcher_stream_word(p25,36148) in
+  let p27=fletcher_stream_word(p26,34001) in
+  let p28=fletcher_stream_word(p27,37434) in
+  let p29=fletcher_stream_word(p28,60034) in
+  let p30=fletcher_stream_word(p29,58757) in
+  let p31=fletcher_stream_word(p30,37012) in
+  let p32=fletcher_stream_word(p31,10500) in
+  let p33=fletcher_stream_word(p32,61873) in
+  let p34=fletcher_stream_word(p33,18604) in
+  let p35=fletcher_stream_word(p34,51051) in
+  let p36=fletcher_stream_word(p35,52475) in
+  let p37=fletcher_stream_word(p36,47681) in
+  let p38=fletcher_stream_word(p37,52568) in
+  let p39=fletcher_stream_word(p38,9831) in
+  let p40=fletcher_stream_word(p39,6494) in
+  let p41=fletcher_stream_word(p40,16337) in
+  let p42=fletcher_stream_word(p41,35928) in
+  let p43=fletcher_stream_word(p42,35497) in
+  let p44=fletcher_stream_word(p43,32699) in
+  let p45=fletcher_stream_word(p44,32432) in
+  let p46=fletcher_stream_word(p45,19502) in
+  let p47=fletcher_stream_word(p46,39292) in
+  let p48=fletcher_stream_word(p47,24712) in
+  let p49=fletcher_stream_word(p48,61097) in
+  let p50=fletcher_stream_word(p49,21781) in
+  let p51=fletcher_stream_word(p50,19312) in
+  fletcher_stream_check(p51,23853,15884,1040997677);
+
+/// Independently supplied valid word stream 0062.
+fn fletcher_stream_0062()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,45830) in
+  let p2=fletcher_stream_word(p1,16219) in
+  let p3=fletcher_stream_word(p2,60261) in
+  let p4=fletcher_stream_word(p3,9615) in
+  let p5=fletcher_stream_word(p4,53051) in
+  let p6=fletcher_stream_word(p5,22971) in
+  let p7=fletcher_stream_word(p6,7597) in
+  let p8=fletcher_stream_word(p7,42411) in
+  let p9=fletcher_stream_word(p8,39809) in
+  let p10=fletcher_stream_word(p9,39646) in
+  fletcher_stream_check(p10,9735,28730,1882859015);
+
+/// Independently supplied valid word stream 0063.
+fn fletcher_stream_0063()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,35926) in
+  let p2=fletcher_stream_word(p1,19478) in
+  let p3=fletcher_stream_word(p2,39625) in
+  let p4=fletcher_stream_word(p3,43456) in
+  let p5=fletcher_stream_word(p4,8073) in
+  let p6=fletcher_stream_word(p5,52502) in
+  let p7=fletcher_stream_word(p6,17123) in
+  let p8=fletcher_stream_word(p7,58810) in
+  let p9=fletcher_stream_word(p8,30027) in
+  let p10=fletcher_stream_word(p9,35728) in
+  let p11=fletcher_stream_word(p10,19814) in
+  let p12=fletcher_stream_word(p11,6057) in
+  let p13=fletcher_stream_word(p12,31622) in
+  let p14=fletcher_stream_word(p13,50558) in
+  let p15=fletcher_stream_word(p14,43156) in
+  let p16=fletcher_stream_word(p15,56773) in
+  let p17=fletcher_stream_word(p16,35946) in
+  let p18=fletcher_stream_word(p17,32031) in
+  let p19=fletcher_stream_word(p18,16913) in
+  let p20=fletcher_stream_word(p19,7201) in
+  let p21=fletcher_stream_word(p20,46758) in
+  let p22=fletcher_stream_word(p21,23153) in
+  let p23=fletcher_stream_word(p22,35196) in
+  let p24=fletcher_stream_word(p23,21958) in
+  let p25=fletcher_stream_word(p24,58132) in
+  let p26=fletcher_stream_word(p25,4794) in
+  let p27=fletcher_stream_word(p26,48515) in
+  let p28=fletcher_stream_word(p27,56053) in
+  let p29=fletcher_stream_word(p28,28065) in
+  let p30=fletcher_stream_word(p29,9553) in
+  let p31=fletcher_stream_word(p30,18304) in
+  let p32=fletcher_stream_word(p31,43337) in
+  let p33=fletcher_stream_word(p32,54253) in
+  let p34=fletcher_stream_word(p33,3209) in
+  let p35=fletcher_stream_word(p34,45840) in
+  let p36=fletcher_stream_word(p35,50081) in
+  let p37=fletcher_stream_word(p36,52016) in
+  let p38=fletcher_stream_word(p37,15388) in
+  let p39=fletcher_stream_word(p38,1269) in
+  let p40=fletcher_stream_word(p39,25623) in
+  let p41=fletcher_stream_word(p40,20) in
+  fletcher_stream_check(p41,37171,18921,1240043827);
+
+/// Independently supplied valid word stream 0064.
+fn fletcher_stream_0064()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,14255) in
+  let p2=fletcher_stream_word(p1,50144) in
+  let p3=fletcher_stream_word(p2,59624) in
+  let p4=fletcher_stream_word(p3,21737) in
+  let p5=fletcher_stream_word(p4,44876) in
+  let p6=fletcher_stream_word(p5,63620) in
+  let p7=fletcher_stream_word(p6,45816) in
+  let p8=fletcher_stream_word(p7,63060) in
+  let p9=fletcher_stream_word(p8,49779) in
+  let p10=fletcher_stream_word(p9,22104) in
+  fletcher_stream_check(p10,41805,10734,703505229);
+
+/// Independently supplied valid word stream 0065.
+fn fletcher_stream_0065()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,5238) in
+  let p2=fletcher_stream_word(p1,60995) in
+  let p3=fletcher_stream_word(p2,30653) in
+  let p4=fletcher_stream_word(p3,100) in
+  fletcher_stream_check(p4,31451,3203,209943259);
+
+/// Independently supplied valid word stream 0066.
+fn fletcher_stream_0066()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,44336) in
+  let p2=fletcher_stream_word(p1,43527) in
+  let p3=fletcher_stream_word(p2,23898) in
+  let p4=fletcher_stream_word(p3,27443) in
+  let p5=fletcher_stream_word(p4,8612) in
+  let p6=fletcher_stream_word(p5,9437) in
+  let p7=fletcher_stream_word(p6,42671) in
+  let p8=fletcher_stream_word(p7,13740) in
+  let p9=fletcher_stream_word(p8,24917) in
+  let p10=fletcher_stream_word(p9,47959) in
+  let p11=fletcher_stream_word(p10,60091) in
+  let p12=fletcher_stream_word(p11,46040) in
+  let p13=fletcher_stream_word(p12,10674) in
+  let p14=fletcher_stream_word(p13,58450) in
+  let p15=fletcher_stream_word(p14,54724) in
+  let p16=fletcher_stream_word(p15,27289) in
+  let p17=fletcher_stream_word(p16,40119) in
+  let p18=fletcher_stream_word(p17,58880) in
+  let p19=fletcher_stream_word(p18,9676) in
+  let p20=fletcher_stream_word(p19,41044) in
+  let p21=fletcher_stream_word(p20,25611) in
+  let p22=fletcher_stream_word(p21,48123) in
+  let p23=fletcher_stream_word(p22,4158) in
+  let p24=fletcher_stream_word(p23,17335) in
+  let p25=fletcher_stream_word(p24,59737) in
+  let p26=fletcher_stream_word(p25,33913) in
+  let p27=fletcher_stream_word(p26,17255) in
+  let p28=fletcher_stream_word(p27,27493) in
+  let p29=fletcher_stream_word(p28,18069) in
+  let p30=fletcher_stream_word(p29,30376) in
+  let p31=fletcher_stream_word(p30,44710) in
+  let p32=fletcher_stream_word(p31,51527) in
+  let p33=fletcher_stream_word(p32,43929) in
+  let p34=fletcher_stream_word(p33,52482) in
+  let p35=fletcher_stream_word(p34,65487) in
+  let p36=fletcher_stream_word(p35,4411) in
+  let p37=fletcher_stream_word(p36,180) in
+  fletcher_stream_check(p37,58693,14368,941679941);
+
+/// Independently supplied valid word stream 0067.
+fn fletcher_stream_0067()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,35570) in
+  let p2=fletcher_stream_word(p1,64172) in
+  let p3=fletcher_stream_word(p2,54848) in
+  let p4=fletcher_stream_word(p3,53136) in
+  fletcher_stream_check(p4,11121,38883,2548247409);
+
+/// Independently supplied valid word stream 0068.
+fn fletcher_stream_0068()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,7327) in
+  let p2=fletcher_stream_word(p1,6442) in
+  let p3=fletcher_stream_word(p2,41836) in
+  let p4=fletcher_stream_word(p3,33761) in
+  let p5=fletcher_stream_word(p4,35002) in
+  let p6=fletcher_stream_word(p5,7227) in
+  let p7=fletcher_stream_word(p6,15288) in
+  let p8=fletcher_stream_word(p7,34462) in
+  let p9=fletcher_stream_word(p8,50689) in
+  let p10=fletcher_stream_word(p9,16738) in
+  let p11=fletcher_stream_word(p10,55685) in
+  let p12=fletcher_stream_word(p11,15533) in
+  let p13=fletcher_stream_word(p12,49018) in
+  let p14=fletcher_stream_word(p13,48407) in
+  let p15=fletcher_stream_word(p14,50756) in
+  let p16=fletcher_stream_word(p15,64496) in
+  let p17=fletcher_stream_word(p16,6503) in
+  let p18=fletcher_stream_word(p17,62609) in
+  let p19=fletcher_stream_word(p18,21400) in
+  let p20=fletcher_stream_word(p19,65375) in
+  let p21=fletcher_stream_word(p20,63056) in
+  let p22=fletcher_stream_word(p21,36997) in
+  let p23=fletcher_stream_word(p22,60881) in
+  let p24=fletcher_stream_word(p23,60481) in
+  let p25=fletcher_stream_word(p24,658) in
+  let p26=fletcher_stream_word(p25,59415) in
+  let p27=fletcher_stream_word(p26,16839) in
+  let p28=fletcher_stream_word(p27,45534) in
+  let p29=fletcher_stream_word(p28,49947) in
+  let p30=fletcher_stream_word(p29,23428) in
+  let p31=fletcher_stream_word(p30,65124) in
+  let p32=fletcher_stream_word(p31,46202) in
+  let p33=fletcher_stream_word(p32,49235) in
+  let p34=fletcher_stream_word(p33,5409) in
+  let p35=fletcher_stream_word(p34,3775) in
+  let p36=fletcher_stream_word(p35,61818) in
+  let p37=fletcher_stream_word(p36,35833) in
+  let p38=fletcher_stream_word(p37,163) in
+  fletcher_stream_check(p38,62649,13554,888337593);
+
+/// Independently supplied valid word stream 0069.
+fn fletcher_stream_0069()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,58278) in
+  let p2=fletcher_stream_word(p1,34229) in
+  let p3=fletcher_stream_word(p2,44917) in
+  let p4=fletcher_stream_word(p3,16489) in
+  let p5=fletcher_stream_word(p4,47191) in
+  let p6=fletcher_stream_word(p5,27014) in
+  let p7=fletcher_stream_word(p6,21833) in
+  let p8=fletcher_stream_word(p7,3030) in
+  let p9=fletcher_stream_word(p8,22792) in
+  let p10=fletcher_stream_word(p9,26102) in
+  let p11=fletcher_stream_word(p10,60998) in
+  let p12=fletcher_stream_word(p11,62135) in
+  let p13=fletcher_stream_word(p12,56564) in
+  let p14=fletcher_stream_word(p13,38476) in
+  let p15=fletcher_stream_word(p14,18917) in
+  let p16=fletcher_stream_word(p15,25971) in
+  let p17=fletcher_stream_word(p16,25130) in
+  let p18=fletcher_stream_word(p17,17638) in
+  let p19=fletcher_stream_word(p18,50334) in
+  let p20=fletcher_stream_word(p19,10803) in
+  let p21=fletcher_stream_word(p20,61160) in
+  let p22=fletcher_stream_word(p21,41053) in
+  let p23=fletcher_stream_word(p22,55483) in
+  let p24=fletcher_stream_word(p23,11603) in
+  let p25=fletcher_stream_word(p24,17727) in
+  let p26=fletcher_stream_word(p25,13736) in
+  let p27=fletcher_stream_word(p26,37154) in
+  let p28=fletcher_stream_word(p27,25224) in
+  let p29=fletcher_stream_word(p28,209) in
+  let p30=fletcher_stream_word(p29,12426) in
+  let p31=fletcher_stream_word(p30,51065) in
+  let p32=fletcher_stream_word(p31,17652) in
+  let p33=fletcher_stream_word(p32,14206) in
+  let p34=fletcher_stream_word(p33,9237) in
+  let p35=fletcher_stream_word(p34,18199) in
+  let p36=fletcher_stream_word(p35,7642) in
+  let p37=fletcher_stream_word(p36,4578) in
+  let p38=fletcher_stream_word(p37,7365) in
+  let p39=fletcher_stream_word(p38,58475) in
+  let p40=fletcher_stream_word(p39,98) in
+  fletcher_stream_check(p40,19038,33890,2221034078);
+
+/// Independently supplied valid word stream 0070.
+fn fletcher_stream_0070()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,20502) in
+  let p2=fletcher_stream_word(p1,5893) in
+  let p3=fletcher_stream_word(p2,44852) in
+  let p4=fletcher_stream_word(p3,27060) in
+  let p5=fletcher_stream_word(p4,62946) in
+  let p6=fletcher_stream_word(p5,32110) in
+  let p7=fletcher_stream_word(p6,2323) in
+  let p8=fletcher_stream_word(p7,58869) in
+  let p9=fletcher_stream_word(p8,8628) in
+  let p10=fletcher_stream_word(p9,13851) in
+  let p11=fletcher_stream_word(p10,49414) in
+  let p12=fletcher_stream_word(p11,32959) in
+  let p13=fletcher_stream_word(p12,13192) in
+  let p14=fletcher_stream_word(p13,65436) in
+  let p15=fletcher_stream_word(p14,62637) in
+  let p16=fletcher_stream_word(p15,35859) in
+  let p17=fletcher_stream_word(p16,47635) in
+  let p18=fletcher_stream_word(p17,19671) in
+  let p19=fletcher_stream_word(p18,9081) in
+  let p20=fletcher_stream_word(p19,31670) in
+  let p21=fletcher_stream_word(p20,39771) in
+  let p22=fletcher_stream_word(p21,20003) in
+  let p23=fletcher_stream_word(p22,32071) in
+  let p24=fletcher_stream_word(p23,61808) in
+  let p25=fletcher_stream_word(p24,12683) in
+  let p26=fletcher_stream_word(p25,49601) in
+  let p27=fletcher_stream_word(p26,22263) in
+  let p28=fletcher_stream_word(p27,7614) in
+  let p29=fletcher_stream_word(p28,37537) in
+  let p30=fletcher_stream_word(p29,25009) in
+  let p31=fletcher_stream_word(p30,26745) in
+  let p32=fletcher_stream_word(p31,45914) in
+  let p33=fletcher_stream_word(p32,58822) in
+  let p34=fletcher_stream_word(p33,48884) in
+  let p35=fletcher_stream_word(p34,5880) in
+  let p36=fletcher_stream_word(p35,43899) in
+  let p37=fletcher_stream_word(p36,48655) in
+  let p38=fletcher_stream_word(p37,50758) in
+  let p39=fletcher_stream_word(p38,42771) in
+  let p40=fletcher_stream_word(p39,50873) in
+  let p41=fletcher_stream_word(p40,16682) in
+  let p42=fletcher_stream_word(p41,5114) in
+  let p43=fletcher_stream_word(p42,25525) in
+  let p44=fletcher_stream_word(p43,34205) in
+  let p45=fletcher_stream_word(p44,57870) in
+  let p46=fletcher_stream_word(p45,56001) in
+  let p47=fletcher_stream_word(p46,29102) in
+  let p48=fletcher_stream_word(p47,49638) in
+  let p49=fletcher_stream_word(p48,161) in
+  fletcher_stream_check(p49,12072,38089,2496212776);
+
+/// Independently supplied valid word stream 0071.
+fn fletcher_stream_0071()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,13818) in
+  let p2=fletcher_stream_word(p1,28521) in
+  let p3=fletcher_stream_word(p2,59128) in
+  let p4=fletcher_stream_word(p3,12704) in
+  let p5=fletcher_stream_word(p4,64440) in
+  let p6=fletcher_stream_word(p5,28560) in
+  let p7=fletcher_stream_word(p6,3109) in
+  let p8=fletcher_stream_word(p7,41402) in
+  let p9=fletcher_stream_word(p8,25097) in
+  let p10=fletcher_stream_word(p9,15121) in
+  let p11=fletcher_stream_word(p10,48677) in
+  let p12=fletcher_stream_word(p11,28446) in
+  let p13=fletcher_stream_word(p12,41777) in
+  let p14=fletcher_stream_word(p13,25798) in
+  let p15=fletcher_stream_word(p14,5887) in
+  let p16=fletcher_stream_word(p15,49403) in
+  let p17=fletcher_stream_word(p16,56172) in
+  let p18=fletcher_stream_word(p17,58558) in
+  let p19=fletcher_stream_word(p18,58928) in
+  let p20=fletcher_stream_word(p19,60564) in
+  let p21=fletcher_stream_word(p20,63937) in
+  let p22=fletcher_stream_word(p21,55768) in
+  let p23=fletcher_stream_word(p22,24185) in
+  let p24=fletcher_stream_word(p23,41019) in
+  let p25=fletcher_stream_word(p24,44001) in
+  let p26=fletcher_stream_word(p25,60882) in
+  let p27=fletcher_stream_word(p26,19155) in
+  let p28=fletcher_stream_word(p27,11377) in
+  let p29=fletcher_stream_word(p28,31305) in
+  let p30=fletcher_stream_word(p29,26446) in
+  let p31=fletcher_stream_word(p30,43464) in
+  let p32=fletcher_stream_word(p31,31895) in
+  let p33=fletcher_stream_word(p32,38058) in
+  let p34=fletcher_stream_word(p33,16953) in
+  let p35=fletcher_stream_word(p34,30388) in
+  let p36=fletcher_stream_word(p35,29372) in
+  let p37=fletcher_stream_word(p36,43752) in
+  let p38=fletcher_stream_word(p37,64325) in
+  let p39=fletcher_stream_word(p38,14432) in
+  let p40=fletcher_stream_word(p39,7819) in
+  let p41=fletcher_stream_word(p40,31833) in
+  let p42=fletcher_stream_word(p41,22050) in
+  let p43=fletcher_stream_word(p42,33037) in
+  let p44=fletcher_stream_word(p43,19735) in
+  let p45=fletcher_stream_word(p44,49603) in
+  let p46=fletcher_stream_word(p45,94) in
+  let p47=fletcher_stream_word(p46,15799) in
+  fletcher_stream_check(p47,23954,57878,3793116562);
+
+/// Independently supplied valid word stream 0072.
+fn fletcher_stream_0072()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,26488) in
+  let p2=fletcher_stream_word(p1,38872) in
+  let p3=fletcher_stream_word(p2,21746) in
+  let p4=fletcher_stream_word(p3,5497) in
+  let p5=fletcher_stream_word(p4,53611) in
+  let p6=fletcher_stream_word(p5,40535) in
+  let p7=fletcher_stream_word(p6,61855) in
+  let p8=fletcher_stream_word(p7,1082) in
+  let p9=fletcher_stream_word(p8,4254) in
+  let p10=fletcher_stream_word(p9,827) in
+  fletcher_stream_check(p10,58162,38677,2534794034);
+
+/// Independently supplied valid word stream 0073.
+fn fletcher_stream_0073()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,35205) in
+  let p2=fletcher_stream_word(p1,38538) in
+  let p3=fletcher_stream_word(p2,3586) in
+  let p4=fletcher_stream_word(p3,55908) in
+  let p5=fletcher_stream_word(p4,40873) in
+  let p6=fletcher_stream_word(p5,27864) in
+  let p7=fletcher_stream_word(p6,242) in
+  let p8=fletcher_stream_word(p7,52925) in
+  let p9=fletcher_stream_word(p8,49768) in
+  let p10=fletcher_stream_word(p9,5738) in
+  let p11=fletcher_stream_word(p10,36963) in
+  let p12=fletcher_stream_word(p11,22538) in
+  let p13=fletcher_stream_word(p12,12433) in
+  let p14=fletcher_stream_word(p13,63267) in
+  let p15=fletcher_stream_word(p14,47033) in
+  let p16=fletcher_stream_word(p15,12105) in
+  let p17=fletcher_stream_word(p16,12908) in
+  let p18=fletcher_stream_word(p17,56351) in
+  let p19=fletcher_stream_word(p18,57496) in
+  let p20=fletcher_stream_word(p19,16113) in
+  let p21=fletcher_stream_word(p20,392) in
+  let p22=fletcher_stream_word(p21,64557) in
+  let p23=fletcher_stream_word(p22,55551) in
+  let p24=fletcher_stream_word(p23,45486) in
+  let p25=fletcher_stream_word(p24,23963) in
+  let p26=fletcher_stream_word(p25,12567) in
+  let p27=fletcher_stream_word(p26,15782) in
+  let p28=fletcher_stream_word(p27,59172) in
+  let p29=fletcher_stream_word(p28,47452) in
+  let p30=fletcher_stream_word(p29,19578) in
+  let p31=fletcher_stream_word(p30,55073) in
+  let p32=fletcher_stream_word(p31,30965) in
+  let p33=fletcher_stream_word(p32,632) in
+  let p34=fletcher_stream_word(p33,51321) in
+  let p35=fletcher_stream_word(p34,6411) in
+  let p36=fletcher_stream_word(p35,32265) in
+  let p37=fletcher_stream_word(p36,56244) in
+  let p38=fletcher_stream_word(p37,927) in
+  let p39=fletcher_stream_word(p38,14493) in
+  let p40=fletcher_stream_word(p39,53826) in
+  let p41=fletcher_stream_word(p40,55384) in
+  let p42=fletcher_stream_word(p41,26098) in
+  let p43=fletcher_stream_word(p42,32892) in
+  let p44=fletcher_stream_word(p43,5607) in
+  let p45=fletcher_stream_word(p44,33994) in
+  let p46=fletcher_stream_word(p45,54348) in
+  let p47=fletcher_stream_word(p46,10868) in
+  let p48=fletcher_stream_word(p47,4296) in
+  let p49=fletcher_stream_word(p48,40067) in
+  let p50=fletcher_stream_word(p49,54126) in
+  let p51=fletcher_stream_word(p50,58844) in
+  let p52=fletcher_stream_word(p51,58734) in
+  let p53=fletcher_stream_word(p52,19681) in
+  let p54=fletcher_stream_word(p53,65082) in
+  let p55=fletcher_stream_word(p54,13022) in
+  let p56=fletcher_stream_word(p55,215) in
+  fletcher_stream_check(p56,58324,53334,3495355348);
+
+/// Independently supplied valid word stream 0074.
+fn fletcher_stream_0074()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,56550) in
+  let p2=fletcher_stream_word(p1,27543) in
+  let p3=fletcher_stream_word(p2,8690) in
+  let p4=fletcher_stream_word(p3,36878) in
+  let p5=fletcher_stream_word(p4,54679) in
+  let p6=fletcher_stream_word(p5,30366) in
+  let p7=fletcher_stream_word(p6,16008) in
+  let p8=fletcher_stream_word(p7,50308) in
+  let p9=fletcher_stream_word(p8,25258) in
+  let p10=fletcher_stream_word(p9,29213) in
+  let p11=fletcher_stream_word(p10,16593) in
+  let p12=fletcher_stream_word(p11,43904) in
+  let p13=fletcher_stream_word(p12,42645) in
+  let p14=fletcher_stream_word(p13,50355) in
+  let p15=fletcher_stream_word(p14,10127) in
+  let p16=fletcher_stream_word(p15,41370) in
+  let p17=fletcher_stream_word(p16,19177) in
+  let p18=fletcher_stream_word(p17,26014) in
+  fletcher_stream_check(p18,61398,9209,603582422);
+
+/// Independently supplied valid word stream 0075.
+fn fletcher_stream_0075()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,7880) in
+  let p2=fletcher_stream_word(p1,64941) in
+  let p3=fletcher_stream_word(p2,63053) in
+  let p4=fletcher_stream_word(p3,46089) in
+  let p5=fletcher_stream_word(p4,65033) in
+  let p6=fletcher_stream_word(p5,50291) in
+  let p7=fletcher_stream_word(p6,58524) in
+  let p8=fletcher_stream_word(p7,1366) in
+  let p9=fletcher_stream_word(p8,15972) in
+  let p10=fletcher_stream_word(p9,36092) in
+  let p11=fletcher_stream_word(p10,11749) in
+  fletcher_stream_check(p11,27780,41184,2699062404);
+
+/// Independently supplied valid word stream 0076.
+fn fletcher_stream_0076()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,28211) in
+  let p2=fletcher_stream_word(p1,54564) in
+  let p3=fletcher_stream_word(p2,17380) in
+  let p4=fletcher_stream_word(p3,18015) in
+  let p5=fletcher_stream_word(p4,23731) in
+  let p6=fletcher_stream_word(p5,60285) in
+  let p7=fletcher_stream_word(p6,59263) in
+  let p8=fletcher_stream_word(p7,53338) in
+  let p9=fletcher_stream_word(p8,5341) in
+  let p10=fletcher_stream_word(p9,36821) in
+  let p11=fletcher_stream_word(p10,13744) in
+  let p12=fletcher_stream_word(p11,57484) in
+  let p13=fletcher_stream_word(p12,58459) in
+  let p14=fletcher_stream_word(p13,7162) in
+  let p15=fletcher_stream_word(p14,16943) in
+  let p16=fletcher_stream_word(p15,46871) in
+  let p17=fletcher_stream_word(p16,34) in
+  fletcher_stream_check(p17,33366,23679,1551860310);
+
+/// Independently supplied valid word stream 0077.
+fn fletcher_stream_0077()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,58675) in
+  let p2=fletcher_stream_word(p1,19363) in
+  let p3=fletcher_stream_word(p2,30284) in
+  let p4=fletcher_stream_word(p3,8575) in
+  let p5=fletcher_stream_word(p4,51553) in
+  let p6=fletcher_stream_word(p5,62894) in
+  let p7=fletcher_stream_word(p6,28706) in
+  let p8=fletcher_stream_word(p7,7300) in
+  let p9=fletcher_stream_word(p8,54235) in
+  let p10=fletcher_stream_word(p9,42435) in
+  let p11=fletcher_stream_word(p10,21436) in
+  let p12=fletcher_stream_word(p11,54161) in
+  let p13=fletcher_stream_word(p12,53443) in
+  let p14=fletcher_stream_word(p13,27222) in
+  let p15=fletcher_stream_word(p14,54094) in
+  let p16=fletcher_stream_word(p15,41726) in
+  let p17=fletcher_stream_word(p16,24668) in
+  let p18=fletcher_stream_word(p17,53) in
+  fletcher_stream_check(p18,51008,59392,3892365120);
+
+/// Independently supplied valid word stream 0078.
+fn fletcher_stream_0078()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,63863) in
+  let p2=fletcher_stream_word(p1,36661) in
+  let p3=fletcher_stream_word(p2,9560) in
+  let p4=fletcher_stream_word(p3,51200) in
+  let p5=fletcher_stream_word(p4,52712) in
+  let p6=fletcher_stream_word(p5,38496) in
+  let p7=fletcher_stream_word(p6,29891) in
+  let p8=fletcher_stream_word(p7,33647) in
+  let p9=fletcher_stream_word(p8,11730) in
+  let p10=fletcher_stream_word(p9,1620) in
+  let p11=fletcher_stream_word(p10,38819) in
+  let p12=fletcher_stream_word(p11,46530) in
+  let p13=fletcher_stream_word(p12,8367) in
+  let p14=fletcher_stream_word(p13,49258) in
+  let p15=fletcher_stream_word(p14,61946) in
+  let p16=fletcher_stream_word(p15,29470) in
+  let p17=fletcher_stream_word(p16,25196) in
+  let p18=fletcher_stream_word(p17,42055) in
+  let p19=fletcher_stream_word(p18,27646) in
+  let p20=fletcher_stream_word(p19,29154) in
+  let p21=fletcher_stream_word(p20,17187) in
+  let p22=fletcher_stream_word(p21,13009) in
+  let p23=fletcher_stream_word(p22,15044) in
+  let p24=fletcher_stream_word(p23,21769) in
+  let p25=fletcher_stream_word(p24,18194) in
+  let p26=fletcher_stream_word(p25,59264) in
+  let p27=fletcher_stream_word(p26,25292) in
+  let p28=fletcher_stream_word(p27,11252) in
+  let p29=fletcher_stream_word(p28,12818) in
+  let p30=fletcher_stream_word(p29,58116) in
+  let p31=fletcher_stream_word(p30,65262) in
+  let p32=fletcher_stream_word(p31,14829) in
+  let p33=fletcher_stream_word(p32,12590) in
+  let p34=fletcher_stream_word(p33,13249) in
+  let p35=fletcher_stream_word(p34,8165) in
+  let p36=fletcher_stream_word(p35,25498) in
+  let p37=fletcher_stream_word(p36,53542) in
+  let p38=fletcher_stream_word(p37,56094) in
+  let p39=fletcher_stream_word(p38,14659) in
+  let p40=fletcher_stream_word(p39,37604) in
+  let p41=fletcher_stream_word(p40,1695) in
+  let p42=fletcher_stream_word(p41,24629) in
+  let p43=fletcher_stream_word(p42,52604) in
+  let p44=fletcher_stream_word(p43,37138) in
+  let p45=fletcher_stream_word(p44,47208) in
+  let p46=fletcher_stream_word(p45,12885) in
+  fletcher_stream_check(p46,41182,40880,2679152862);
+
+/// Independently supplied valid word stream 0079.
+fn fletcher_stream_0079()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,61283) in
+  let p2=fletcher_stream_word(p1,33543) in
+  let p3=fletcher_stream_word(p2,28218) in
+  let p4=fletcher_stream_word(p3,2078) in
+  let p5=fletcher_stream_word(p4,53941) in
+  let p6=fletcher_stream_word(p5,34461) in
+  let p7=fletcher_stream_word(p6,9068) in
+  let p8=fletcher_stream_word(p7,53869) in
+  let p9=fletcher_stream_word(p8,51591) in
+  let p10=fletcher_stream_word(p9,1937) in
+  let p11=fletcher_stream_word(p10,15416) in
+  let p12=fletcher_stream_word(p11,30882) in
+  let p13=fletcher_stream_word(p12,61778) in
+  let p14=fletcher_stream_word(p13,25708) in
+  let p15=fletcher_stream_word(p14,34800) in
+  let p16=fletcher_stream_word(p15,29155) in
+  let p17=fletcher_stream_word(p16,328) in
+  let p18=fletcher_stream_word(p17,3624) in
+  let p19=fletcher_stream_word(p18,24106) in
+  let p20=fletcher_stream_word(p19,39963) in
+  let p21=fletcher_stream_word(p20,45884) in
+  let p22=fletcher_stream_word(p21,4983) in
+  let p23=fletcher_stream_word(p22,11248) in
+  let p24=fletcher_stream_word(p23,1260) in
+  let p25=fletcher_stream_word(p24,65344) in
+  let p26=fletcher_stream_word(p25,62939) in
+  fletcher_stream_check(p26,987,53360,3497001947);
+
+/// Independently supplied valid word stream 0080.
+fn fletcher_stream_0080()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,54985) in
+  let p2=fletcher_stream_word(p1,61201) in
+  let p3=fletcher_stream_word(p2,58922) in
+  let p4=fletcher_stream_word(p3,59110) in
+  let p5=fletcher_stream_word(p4,42375) in
+  let p6=fletcher_stream_word(p5,23649) in
+  let p7=fletcher_stream_word(p6,1120) in
+  let p8=fletcher_stream_word(p7,39766) in
+  let p9=fletcher_stream_word(p8,38702) in
+  let p10=fletcher_stream_word(p9,54840) in
+  let p11=fletcher_stream_word(p10,57286) in
+  let p12=fletcher_stream_word(p11,51484) in
+  let p13=fletcher_stream_word(p12,48096) in
+  let p14=fletcher_stream_word(p13,60497) in
+  let p15=fletcher_stream_word(p14,51201) in
+  let p16=fletcher_stream_word(p15,12444) in
+  let p17=fletcher_stream_word(p16,23338) in
+  let p18=fletcher_stream_word(p17,121) in
+  let p19=fletcher_stream_word(p18,51791) in
+  let p20=fletcher_stream_word(p19,25739) in
+  let p21=fletcher_stream_word(p20,37667) in
+  let p22=fletcher_stream_word(p21,54567) in
+  let p23=fletcher_stream_word(p22,22455) in
+  let p24=fletcher_stream_word(p23,13358) in
+  let p25=fletcher_stream_word(p24,53359) in
+  let p26=fletcher_stream_word(p25,55454) in
+  let p27=fletcher_stream_word(p26,29935) in
+  let p28=fletcher_stream_word(p27,7448) in
+  fletcher_stream_check(p28,42350,27519,1803527534);
+
+/// Independently supplied valid word stream 0081.
+fn fletcher_stream_0081()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,30108) in
+  let p2=fletcher_stream_word(p1,28910) in
+  let p3=fletcher_stream_word(p2,40440) in
+  let p4=fletcher_stream_word(p3,40710) in
+  let p5=fletcher_stream_word(p4,52827) in
+  let p6=fletcher_stream_word(p5,33898) in
+  let p7=fletcher_stream_word(p6,58983) in
+  let p8=fletcher_stream_word(p7,13143) in
+  let p9=fletcher_stream_word(p8,23046) in
+  let p10=fletcher_stream_word(p9,52804) in
+  let p11=fletcher_stream_word(p10,18470) in
+  let p12=fletcher_stream_word(p11,64176) in
+  let p13=fletcher_stream_word(p12,5315) in
+  let p14=fletcher_stream_word(p13,56785) in
+  let p15=fletcher_stream_word(p14,42107) in
+  let p16=fletcher_stream_word(p15,4247) in
+  let p17=fletcher_stream_word(p16,37032) in
+  let p18=fletcher_stream_word(p17,53499) in
+  let p19=fletcher_stream_word(p18,3241) in
+  let p20=fletcher_stream_word(p19,27803) in
+  let p21=fletcher_stream_word(p20,34065) in
+  let p22=fletcher_stream_word(p21,25036) in
+  let p23=fletcher_stream_word(p22,37063) in
+  let p24=fletcher_stream_word(p23,15175) in
+  let p25=fletcher_stream_word(p24,48987) in
+  let p26=fletcher_stream_word(p25,57383) in
+  let p27=fletcher_stream_word(p26,25208) in
+  let p28=fletcher_stream_word(p27,40130) in
+  let p29=fletcher_stream_word(p28,18186) in
+  let p30=fletcher_stream_word(p29,12664) in
+  let p31=fletcher_stream_word(p30,48779) in
+  let p32=fletcher_stream_word(p31,17595) in
+  let p33=fletcher_stream_word(p32,64764) in
+  let p34=fletcher_stream_word(p33,44519) in
+  let p35=fletcher_stream_word(p34,2976) in
+  fletcher_stream_check(p35,444,12579,824377788);
+
+/// Independently supplied valid word stream 0082.
+fn fletcher_stream_0082()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,5168) in
+  let p2=fletcher_stream_word(p1,56772) in
+  let p3=fletcher_stream_word(p2,57115) in
+  let p4=fletcher_stream_word(p3,42978) in
+  let p5=fletcher_stream_word(p4,46488) in
+  let p6=fletcher_stream_word(p5,54215) in
+  let p7=fletcher_stream_word(p6,26607) in
+  let p8=fletcher_stream_word(p7,26174) in
+  let p9=fletcher_stream_word(p8,29169) in
+  let p10=fletcher_stream_word(p9,8575) in
+  let p11=fletcher_stream_word(p10,25) in
+  let p12=fletcher_stream_word(p11,1409) in
+  let p13=fletcher_stream_word(p12,59248) in
+  let p14=fletcher_stream_word(p13,37257) in
+  let p15=fletcher_stream_word(p14,17025) in
+  let p16=fletcher_stream_word(p15,29151) in
+  let p17=fletcher_stream_word(p16,32716) in
+  let p18=fletcher_stream_word(p17,20585) in
+  let p19=fletcher_stream_word(p18,27977) in
+  let p20=fletcher_stream_word(p19,32071) in
+  let p21=fletcher_stream_word(p20,20994) in
+  let p22=fletcher_stream_word(p21,54939) in
+  let p23=fletcher_stream_word(p22,18170) in
+  let p24=fletcher_stream_word(p23,58345) in
+  let p25=fletcher_stream_word(p24,43416) in
+  let p26=fletcher_stream_word(p25,39557) in
+  let p27=fletcher_stream_word(p26,10695) in
+  let p28=fletcher_stream_word(p27,945) in
+  let p29=fletcher_stream_word(p28,5671) in
+  let p30=fletcher_stream_word(p29,47572) in
+  let p31=fletcher_stream_word(p30,61812) in
+  let p32=fletcher_stream_word(p31,20520) in
+  let p33=fletcher_stream_word(p32,27913) in
+  let p34=fletcher_stream_word(p33,53938) in
+  fletcher_stream_check(p34,26652,47967,3143591964);
+
+/// Independently supplied valid word stream 0083.
+fn fletcher_stream_0083()->int =
+  let p0=0 in
+  let p1=fletcher_stream_word(p0,8532) in
+  let p2=fletcher_stream_word(p1,50001) in
+  let p3=fletcher_stream_word(p2,8375) in
+  let p4=fletcher_stream_word(p3,51867) in
+  let p5=fletcher_stream_word(p4,40406) in
+  let p6=fletcher_stream_word(p5,17295) in
+  let p7=fletcher_stream_word(p6,49820) in
+  let p8=fletcher_stream_word(p7,47506) in
+  let p9=fletcher_stream_word(p8,45612) in
+  let p10=fletcher_stream_word(p9,26642) in
+  let p11=fletcher_stream_word(p10,16663) in
+  let p12=fletcher_stream_word(p11,883) in
+  let p13=fletcher_stream_word(p12,51504) in
+  let p14=fletcher_stream_word(p13,19192) in
+  let p15=fletcher_stream_word(p14,35502) in
+  let p16=fletcher_stream_word(p15,26827) in
+  let p17=fletcher_stream_word(p16,16127) in
+  let p18=fletcher_stream_word(p17,63954) in
+  let p19=fletcher_stream_word(p18,53541) in
+  let p20=fletcher_stream_word(p19,53759) in
+  let p21=fletcher_stream_word(p20,24079) in
+  let p22=fletcher_stream_word(p21,5485) in
+  let p23=fletcher_stream_word(p22,22139) in
+  let p24=fletcher_stream_word(p23,8844) in
+  let p25=fletcher_stream_word(p24,25124) in
+  let p26=fletcher_stream_word(p25,59917) in
+  let p27=fletcher_stream_word(p26,775) in
+  let p28=fletcher_stream_word(p27,53978) in
+  let p29=fletcher_stream_word(p28,65306) in
+  let p30=fletcher_stream_word(p29,43116) in
+  let p31=fletcher_stream_word(p30,5502) in
+  let p32=fletcher_stream_word(p31,18342) in
+  let p33=fletcher_stream_word(p32,30064) in
+  let p34=fletcher_stream_word(p33,45873) in
+  let p35=fletcher_stream_word(p34,23023) in
+  let p36=fletcher_stream_word(p35,10675) in
+  let p37=fletcher_stream_word(p36,26856) in
+  let p38=fletcher_stream_word(p37,18433) in
+  let p39=fletcher_stream_word(p38,47672) in
+  let p40=fletcher_stream_word(p39,33653) in
+  let p41=fletcher_stream_word(p40,58471) in
+  let p42=fletcher_stream_word(p41,9851) in
+  let p43=fletcher_stream_word(p42,23157) in
+  let p44=fletcher_stream_word(p43,27797) in
+  let p45=fletcher_stream_word(p44,11923) in
+  let p46=fletcher_stream_word(p45,62534) in
+  let p47=fletcher_stream_word(p46,30834) in
+  let p48=fletcher_stream_word(p47,54724) in
+  let p49=fletcher_stream_word(p48,10937) in
+  let p50=fletcher_stream_word(p49,42670) in
+  let p51=fletcher_stream_word(p50,47949) in
+  let p52=fletcher_stream_word(p51,31929) in
+  let p53=fletcher_stream_word(p52,28643) in
+  let p54=fletcher_stream_word(p53,16222) in
+  let p55=fletcher_stream_word(p54,50967) in
+  fletcher_stream_check(p55,57562,10994,720560346);
+
+/// Independent valid word streams 1..12.
+fn fletcher_stream_group_0()->int =
+  fletcher_stream_0001()!=1 ? 0 :
+  fletcher_stream_0002()!=1 ? 0 :
+  fletcher_stream_0003()!=1 ? 0 :
+  fletcher_stream_0004()!=1 ? 0 :
+  fletcher_stream_0005()!=1 ? 0 :
+  fletcher_stream_0006()!=1 ? 0 :
+  fletcher_stream_0007()!=1 ? 0 :
+  fletcher_stream_0008()!=1 ? 0 :
+  fletcher_stream_0009()!=1 ? 0 :
+  fletcher_stream_0010()!=1 ? 0 :
+  fletcher_stream_0011()!=1 ? 0 :
+  fletcher_stream_0012()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 13..24.
+fn fletcher_stream_group_1()->int =
+  fletcher_stream_0013()!=1 ? 0 :
+  fletcher_stream_0014()!=1 ? 0 :
+  fletcher_stream_0015()!=1 ? 0 :
+  fletcher_stream_0016()!=1 ? 0 :
+  fletcher_stream_0017()!=1 ? 0 :
+  fletcher_stream_0018()!=1 ? 0 :
+  fletcher_stream_0019()!=1 ? 0 :
+  fletcher_stream_0020()!=1 ? 0 :
+  fletcher_stream_0021()!=1 ? 0 :
+  fletcher_stream_0022()!=1 ? 0 :
+  fletcher_stream_0023()!=1 ? 0 :
+  fletcher_stream_0024()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 25..36.
+fn fletcher_stream_group_2()->int =
+  fletcher_stream_0025()!=1 ? 0 :
+  fletcher_stream_0026()!=1 ? 0 :
+  fletcher_stream_0027()!=1 ? 0 :
+  fletcher_stream_0028()!=1 ? 0 :
+  fletcher_stream_0029()!=1 ? 0 :
+  fletcher_stream_0030()!=1 ? 0 :
+  fletcher_stream_0031()!=1 ? 0 :
+  fletcher_stream_0032()!=1 ? 0 :
+  fletcher_stream_0033()!=1 ? 0 :
+  fletcher_stream_0034()!=1 ? 0 :
+  fletcher_stream_0035()!=1 ? 0 :
+  fletcher_stream_0036()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 37..48.
+fn fletcher_stream_group_3()->int =
+  fletcher_stream_0037()!=1 ? 0 :
+  fletcher_stream_0038()!=1 ? 0 :
+  fletcher_stream_0039()!=1 ? 0 :
+  fletcher_stream_0040()!=1 ? 0 :
+  fletcher_stream_0041()!=1 ? 0 :
+  fletcher_stream_0042()!=1 ? 0 :
+  fletcher_stream_0043()!=1 ? 0 :
+  fletcher_stream_0044()!=1 ? 0 :
+  fletcher_stream_0045()!=1 ? 0 :
+  fletcher_stream_0046()!=1 ? 0 :
+  fletcher_stream_0047()!=1 ? 0 :
+  fletcher_stream_0048()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 49..60.
+fn fletcher_stream_group_4()->int =
+  fletcher_stream_0049()!=1 ? 0 :
+  fletcher_stream_0050()!=1 ? 0 :
+  fletcher_stream_0051()!=1 ? 0 :
+  fletcher_stream_0052()!=1 ? 0 :
+  fletcher_stream_0053()!=1 ? 0 :
+  fletcher_stream_0054()!=1 ? 0 :
+  fletcher_stream_0055()!=1 ? 0 :
+  fletcher_stream_0056()!=1 ? 0 :
+  fletcher_stream_0057()!=1 ? 0 :
+  fletcher_stream_0058()!=1 ? 0 :
+  fletcher_stream_0059()!=1 ? 0 :
+  fletcher_stream_0060()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 61..72.
+fn fletcher_stream_group_5()->int =
+  fletcher_stream_0061()!=1 ? 0 :
+  fletcher_stream_0062()!=1 ? 0 :
+  fletcher_stream_0063()!=1 ? 0 :
+  fletcher_stream_0064()!=1 ? 0 :
+  fletcher_stream_0065()!=1 ? 0 :
+  fletcher_stream_0066()!=1 ? 0 :
+  fletcher_stream_0067()!=1 ? 0 :
+  fletcher_stream_0068()!=1 ? 0 :
+  fletcher_stream_0069()!=1 ? 0 :
+  fletcher_stream_0070()!=1 ? 0 :
+  fletcher_stream_0071()!=1 ? 0 :
+  fletcher_stream_0072()!=1 ? 0 :
+  1;
+
+/// Independent valid word streams 73..83.
+fn fletcher_stream_group_6()->int =
+  fletcher_stream_0073()!=1 ? 0 :
+  fletcher_stream_0074()!=1 ? 0 :
+  fletcher_stream_0075()!=1 ? 0 :
+  fletcher_stream_0076()!=1 ? 0 :
+  fletcher_stream_0077()!=1 ? 0 :
+  fletcher_stream_0078()!=1 ? 0 :
+  fletcher_stream_0079()!=1 ? 0 :
+  fletcher_stream_0080()!=1 ? 0 :
+  fletcher_stream_0081()!=1 ? 0 :
+  fletcher_stream_0082()!=1 ? 0 :
+  fletcher_stream_0083()!=1 ? 0 :
+  1;
+
+/// Verify all finite ordinary word/stream receipts and the stated abcde KAT.
+effect(exit) fn main()->int =
+  sys_exit(
+    fletcher_stream_group_0()!=1 ? 1 :
+    fletcher_stream_group_1()!=1 ? 2 :
+    fletcher_stream_group_2()!=1 ? 3 :
+    fletcher_stream_group_3()!=1 ? 4 :
+    fletcher_stream_group_4()!=1 ? 5 :
+    fletcher_stream_group_5()!=1 ? 6 :
+    fletcher_stream_group_6()!=1 ? 7 :
+    fletcher_word_seed(0,0)!=1 ? 8 :
+    fletcher_word_seed(1,65534)!=1 ? 9 :
+    fletcher_word_seed(65534,1)!=1 ? 10 :
+    fletcher_word_seed(32768,32767)!=1 ? 11 :
+    fletcher_word_seed(12345,54321)!=1 ? 12 :
+    fletcher_word_seed(65534,65534)!=1 ? 13 :
+    fletcher_word_seed(0,65534)!=1 ? 14 :
+    fletcher32_mod()!=65535 || fletcher32_kat_abcde()!=4031760169 ? 15 :
+    0);
