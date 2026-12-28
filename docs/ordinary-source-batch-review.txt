@@ -120,3 +120,16 @@ changes. Record elapsed time, conflict/rework and review cost. Do not infer spee
 from concurrent editor count, or write concurrently to accepted mutable files.
 This is a proposed collaboration and acceptance model, not an implementation of
 an automated agent coordinator, merge service, or deployment system.
+
+Measure the wait after evidence becomes ready
+Start each latency record when exact focused and independent evidence is
+complete, not when work is proposed. Record ready-to-candidate freeze and
+freeze-to-first-required-gate intervals, source acceptance latency, median,
+p95, maximum and all unresolved ready/held items with reason and age. Evaluate
+an eligible ready candidate at the next available authorized verification
+slot; do not make a compatible single change wait just to fill a batch. The
+separate code-collaboration view and same-file pilot milestones provide their
+relevant evidence once, rather than repeating the same acceptance tests in two
+milestones. Preserve full gate obligations, resource/permission limits and
+explicit source acceptance, verified artifact and actual release evidence
+states. This criterion does not define or authorize automatic live release.
