@@ -1,0 +1,10 @@
+#id	exit	result	source
+nested-call-restore	0	25	fn inner(x:int)->int{let y:int=x+2;return y;}fn outer(x:int)->int{let y:int=x+10;return inner(x)+y;}fn main()->int{let x:int=3;return outer(5)+x;}
+repeated-call-identity	0	12	fn f(x:int)->int{let y:int=x+1;return y;}fn main()->int{return f(3)+f(7);}
+loop-local-identity	0	105	fn f(n:int)->int{let s:int=0;for i in 0..3{s=s+i;}return s+n;}fn main()->int{let i:int=100;return f(2)+i;}
+same-spelling-main-helper	0	12	fn f()->int{let x:int=2;return x;}fn main()->int{let x:int=10;return f()+x;}
+nominal-owner-separation	0	14	enum E{A=1,B=2} enum F{A=1,B=2} fn score(x:E,y:F)->int{return match x{A=>3,B=>4}+match y{A=>10,B=>20};} fn main()->int{let e:E=B;let z:F=A;return score(e,z);}
+f32-formal-identity	0	3	fn plus1(x:f32)->f32{let one:f32=f32_from_i64(1);let result:f32=f32_add(x,one);return result;}fn main()->int{let a:f32=f32_from_i64(2);let b:f32=plus1(a);return f32_to_i64(b);}
+caller-local-capture	22	-	fn f()->int{return x;}fn main()->int{let x:int=10;return f();}
+nominal-owner-call-rejected	36	-	enum A{X=1} enum B{X=1} fn f(x:A)->int{return 1;}fn main()->int{let b:B=B.X;return f(b);}
+duplicate-formal-rejected	32	-	fn f(x:int,x:int)->int{return x;}fn main()->int{return 7;}

@@ -2792,8 +2792,7 @@ fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
 effect(mmap)
 /// Line buffer helper: hyg id.
 fn lbuf_hyg_id(m:int, sp:int, cid:int, ptr:int, len:int) -> int =
-  let h = w28_sttb_hash_slice(m, ptr, len) in
-  (cid > 0 && is_loc(m, cid, h) != 0) ? (
+  (cid > 0 && p2_binding_local(m, cid, ptr, len) != 0) ? (
     lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) + lbuf_b(m, sp, 95) + lbuf_slice(m, sp, ptr, len)
   ) : lbuf_slice(m, sp, ptr, len);
 
@@ -2878,8 +2877,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let primitive = parse_type_code(tp, tl) in
     let nominal = (primitive == 0) ? p2_enum_type(m, tp, tl) : primitive in
     let vty = (nominal == 0) ? 1 : nominal in
-    let vh = w28_sttb_hash_slice(m, b + voff, vlen) in
-    let _reg = add_vty(m, cid, vh, vty) + ((cid > 0) ? add_loc(m, cid, vh) : 0) in
+    let _reg = p2_register_binding(m, cid, b + voff, vlen, vty, (cid > 0) ? 1 : 0) in
     let _rs = p2_s(m, 88, save_p) in
     let _lb = lbuf_slice(m, sp, ip, idl) in
     0 + ((_ln + _cl + _lt + _reg + _rs + _lb) & 0)
@@ -2888,7 +2886,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let save_p = p2_g(m, 88) in
     let _ln = p2_read_id(m) in
     let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
-    let _reg = (cid > 0 && vlen > 0) ? add_loc(m, cid, w28_sttb_hash_slice(m, b + voff, vlen)) : 0 in
+    let _reg = (cid > 0 && vlen > 0) ? p2_register_binding(m, cid, b + voff, vlen, 0, 1) : 0 in
     let _rs = p2_s(m, 88, save_p) in
     let _lb = lbuf_slice(m, sp, ip, idl) in
     0 + ((_ln + _reg + _rs + _lb) & 0)

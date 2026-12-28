@@ -1,0 +1,107 @@
+import "tools/gs-typed-ir/gs_surface_decl_env.gs"
+/// Return one fixed-length ordinary name in the merged-source fixture.
+fn hb_name(m:int, i:int) -> int = m + o_merged() + i * 5;
+
+/// Populate 4097 distinct ordinary names plus a second span spelling v0000.
+effect(mmap) fn hb_fill_s(acc:int, i:int, m:int) -> int =
+  let v = (i == 4097) ? 0 : i in
+  let p = hb_name(m, i) in
+  acc + ((buf_set_byte(p, 0, 118) + buf_set_byte(p, 1, 48 + v / 1000) +
+    buf_set_byte(p, 2, 48 + (v / 100) % 10) + buf_set_byte(p, 3, 48 + (v / 10) % 10) +
+    buf_set_byte(p, 4, 48 + v % 10)) & 0);
+
+/// Register one distinct helper-local name without duplicating type/hygiene rows.
+effect(mmap) fn hb_register_s(done:int, i:int, m:int) -> int =
+  (done != 0) ? done : (
+    let n = i + 1 in
+    let r = p2_register_binding(m, 1, hb_name(m, n), 5, 1 + n % 4, 1) in
+    (p2_g(m, 0) != 0) ? 1 + (r & 0) : 0
+  );
+
+/// Verify every distinct row, ordinary collision traversal and the complete fallback.
+effect(mmap) fn hb_verify_s(acc:int, i:int, m:int) -> int =
+  (acc < 0) ? acc : (
+    let n = i + 1 in let p = hb_name(m, n) in
+    let t = p2_binding_type(m, 1, p, 5) in
+    let l = p2_binding_local(m, 1, p + (t & 0), 5) in
+    let probes = p2_bind_g(m, 56) + (l & 0) in
+    let max = buf_u64(m, 0) in
+    let z = (probes > max) ? buf_set_u64(m, 0, probes) : 0 in
+    (t != 1 + n % 4 || l != 1 || p2_g(m, 0) != 0) ? (0 - 1) :
+      acc + ((probes > 0) ? 1 : 0) + (z & 0)
+  );
+
+/// Inject an equal-hash, unequal-spelling bucket fixture to exercise exact comparison.
+effect(mmap) fn hb_equal_hash_fixture(m:int) -> int =
+  let reset = p2_bind_reset(m) in
+  let a = p2_register_binding(m, 1, hb_name(m, 0), 5, 3, 1) + (reset & 0) in
+  let ra = p2_binding_find(m, 1, hb_name(m, 0), 5) + (a & 0) in
+  let ba = p2_bind_g(m, 48) in
+  let b = p2_register_binding(m, 1, hb_name(m, 1), 5, 4, 1) in
+  let rb = p2_binding_find(m, 1, hb_name(m, 1), 5) + (b & 0) in
+  let bb = p2_bind_g(m, 48) in
+  (ra <= 0 || rb <= 0 || ra == rb || ba == bb || p2_bind_count(m) != 2) ? 0 : (
+    let next = (ba + 1) & 8191 in let epoch = p2_bind_g(m, 0) in
+    let rowa = m + o_p2_bind_rows() + (ra - 1) * 48 in
+    let rowb = m + o_p2_bind_rows() + (rb - 1) * 48 in
+    let sa = m + o_p2_bind_buckets() + ba * 16 in
+    let sb = m + o_p2_bind_buckets() + bb * 16 in
+    let sn = m + o_p2_bind_buckets() + next * 16 in
+    // The harness models two colliding full hashes without needing to find
+    // a real collision. Only original spelling can select the later row.
+    let clear = (bb != next) ? w28_sttb_p64(sb, 0, 0) : 0 in
+    let c = w28_sttb_p64(rowb, 8, buf_u64(rowa, 8)) + w28_sttb_p64(sa, 8, rb) +
+            w28_sttb_p64(sn, 8, ra) + w28_sttb_p64(sn, 0, epoch) + (clear & 0) in
+    let found = p2_binding_find(m, 1, hb_name(m, 4097), 5) + (c & 0) in
+    (found == ra && p2_bind_g(m, 56) > 0 && p2_g(m, 0) == 0) ? 1 : 0
+  );
+
+/// Check exact same-spelling identity, owner separation, capacity and epoch reset.
+effect(mmap, write, exit_group) fn main() -> int =
+  let m = sys_mmap_rw(4194304) in
+  (m <= 0 || o_p2_bind_rows() < o_mod_spans() + 64 * 16 ||
+   o_p2_bind_rows() + 4096 * 48 > o_p2_bind_buckets() ||
+   o_p2_bind_buckets() + 8192 * 16 > o_p2_bind_state() ||
+   o_p2_bind_state() + 128 > 4194304) ? sys_exit(1) : (
+    let fill = iterate(hb_fill_s, 4098, 0, m) in
+    let init = p2_s(m, 24, 20490) + p2_bind_reset(m + (fill & 0)) in
+    let first = p2_register_binding(m, 0, hb_name(m, 0), 5, 1, 0) + (init & 0) in
+    let second = p2_register_binding(m, 1, hb_name(m, 0), 5, 0, 1) + (first & 0) in
+    let typed = p2_register_binding(m, 1, hb_name(m, 4097), 5, 3, 1) + (second & 0) in
+    let duplicate = p2_register_binding(m, 1, hb_name(m, 0), 5, 4, 1) + (typed & 0) in
+    let r = p2_binding_find(m, 1, hb_name(m, 0), 5) + (duplicate & 0) in
+    let row = m + o_p2_bind_rows() + (r - 1) * 48 in
+    let q = p2_bind_s(m, 72, row) + p2_bind_s(m, 32, hb_name(m, 1)) in
+    let neq = iterate(p2_bind_name_eq_s, 5, 1 + (q & 0), m) in
+    (r <= 0 || neq != 0 || p2_bind_count(m) != 2 ||
+     p2_binding_type(m, 0, hb_name(m, 0), 5) != 1 || p2_binding_local(m, 0, hb_name(m, 0), 5) != 0 ||
+     p2_binding_type(m, 1, hb_name(m, 4097), 5) != 3 || p2_binding_local(m, 1, hb_name(m, 0), 5) != 1 ||
+     p2_binding_type(m, 2, hb_name(m, 0), 5) != 0 || p2_g(m, 0) != 0) ? sys_exit(2) : (
+      let add = iterate(hb_register_s, 4094, 0, m) in
+      let verify = iterate(hb_verify_s, 4094, 0 + (add & 0), m) in
+      (add != 0 || verify <= 0 || buf_u64(m, 0) < 8 ||
+       p2_bind_count(m) != 4096 || p2_g(m, 0) != 0) ? sys_exit(3) : (
+        let dup = p2_register_binding(m, 1, hb_name(m, 4097), 5, 2, 1) in
+        (p2_bind_count(m) + (dup & 0) != 4096 || p2_g(m, 0) != 0 ||
+         p2_binding_type(m, 1, hb_name(m, 0), 5) != 3) ? sys_exit(4) : (
+          let overflow = p2_register_binding(m, 1, hb_name(m, 4095), 5, 1, 1) in
+          (p2_g(m, 0) + (overflow & 0) != 23 || p2_bind_count(m) != 4096 ||
+           p2_binding_find(m, 1, hb_name(m, 4095), 5) != 0) ? sys_exit(5) : (
+            let reset = p2_s(m, 0, 0) + p2_bind_reset(m) in
+            (p2_bind_count(m) + (reset & 0) != 0 ||
+             p2_binding_find(m, 1, hb_name(m, 0), 5) != 0 ||
+             p2_binding_find(m, 1, hb_name(m, 4094), 5) != 0) ? sys_exit(6) : (
+              let again = p2_register_binding(m, 1, hb_name(m, 4097), 5, 4, 1) in
+              (p2_bind_count(m) + (again & 0) != 1 || p2_binding_type(m, 1, hb_name(m, 0), 5) != 4 ||
+               p2_binding_find(m, 0, hb_name(m, 0), 5) != 0 || p2_g(m, 0) != 0) ? sys_exit(7) : (
+                (hb_equal_hash_fixture(m) == 0) ? sys_exit(8) : (
+                  let w = sys_write(1, "SURFACE_BINDING_REGISTRY_OK rows=4096 collision_fallback=1 equal_hash=1 generations=3 overflow_rc=23\n", 101) in
+                  sys_exit((w == 101) ? 0 : 9)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );

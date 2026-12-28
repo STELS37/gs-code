@@ -13,7 +13,7 @@ import "std/slice.gs"
 // prelude at the source buffer; slot 64 is its end. It returns the
 // established pass-2 status. p2_reset_expansion(m,prefix) starts a new
 // root while retaining that registry. Formal proof witnesses and real
-// call frames share the same typed binder; neither changes this arena ABI.
+// call frames share the same exact generation-scoped binding registry.
 
 /// Surface-to-TIR bridge helper: o st.
 fn w28_sttb_o_st() -> int = 802816;
@@ -164,12 +164,6 @@ fn o_p2_borrow_counts() -> int = 3052000;
 
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
-
-/// Return arena offset pointer for vty.
-fn o_vty() -> int = 2654208;
-
-/// Return arena offset pointer for loc.
-fn o_loc() -> int = 2662400;
 
 /// Return arena offset pointer for p2st.
 fn o_p2st() -> int = 2670592;
@@ -597,48 +591,123 @@ effect(mmap) fn find_fn(m:int, h:int) -> int =
   let _0 = p2_s(m, 144, h) in
   iterate(find_fn_s, p2_g(m, 40), (0 - 1) + (_0 & 0), m);
 
-/// Table append helper: vty.
-effect(mmap) fn add_vty(m:int, cid:int, h:int, ty:int) -> int =
-  let n = p2_g(m, 48) in
-  (n >= 256) ? 0 : (
-    let e = m + o_vty() + n * 32 in
-    let _0 = w28_sttb_p64(e, 0, cid) + w28_sttb_p64(e, 8, h) + w28_sttb_p64(e, 16, ty) + w28_sttb_p64(e, 24, 1) in
-    (p2_s(m, 48, n + 1) + _0) & 0
+// Unified generation-scoped binding registry in the bridge's existing 4 MiB arena.
+// The declared 4096 rows occupy [3600000,3796608), then 8192 16-byte buckets
+// [3800000,3931072), then dedicated lookup state [3932000,3932128).
+// Each row is [call_id, hash, merged_name_off, name_len, first_type, local_flag].
+// A bucket is [generation, row_plus_one]. Stale generations are empty; only
+// live rows are reachable. Distinct source spellings remain distinct even if
+// their hashes agree. Exhaustion is rc23, never a silent loss of type/hygiene.
+
+/// Return the bounded registry row base offset.
+fn o_p2_bind_rows() -> int = 3600000;
+/// Return the bounded open-addressed registry bucket base offset.
+fn o_p2_bind_buckets() -> int = 3800000;
+/// Return dedicated registry generation and query state offset.
+fn o_p2_bind_state() -> int = 3932000;
+
+/// Read one registry state word.
+effect(mmap) fn p2_bind_g(m:int, off:int) -> int = buf_u64(m + o_p2_bind_state(), off);
+/// Write one registry state word.
+effect(mmap) fn p2_bind_s(m:int, off:int, val:int) -> int = w28_sttb_p64(m + o_p2_bind_state(), off, val);
+
+/// Return current-generation distinct binding count, not a cumulative append count.
+effect(mmap) fn p2_bind_count(m:int) -> int = p2_bind_g(m, 8);
+
+/// Begin a fresh root generation; prior roots cannot leak a binding or type.
+effect(mmap) fn p2_bind_reset(m:int) -> int =
+  let g = p2_bind_g(m, 0) in
+  (g < 0 || g == 9223372036854775807) ? p2_err(m, 23) :
+    (p2_bind_s(m, 0, g + 1) + p2_bind_s(m, 8, 0)) & 0;
+
+/// Compare one original name byte against the query after matching hash and length.
+effect(mmap) fn p2_bind_name_eq_s(eq:int, i:int, m:int) -> int =
+  (eq == 0) ? 0 : (
+    let row = p2_bind_g(m, 72) in
+    (w28_sttb_ub(m + o_merged() + buf_u64(row, 16), i) ==
+     w28_sttb_ub(p2_bind_g(m, 32), i)) ? 1 : 0
   );
 
-/// Search helper: vty s.
-effect(mmap) fn find_vty_s(res:int, i:int, m:int) -> int =
-  (res > 0 || i >= p2_g(m, 48)) ? res : (
-    let e = m + o_vty() + i * 32 in
-    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? buf_u64(e, 16) : res
+/// Probe one bucket; status 1 is an empty slot, 2 exact match, 3 resource exhaustion.
+effect(mmap) fn p2_bind_probe_s(status:int, _i:int, m:int) -> int =
+  (status != 0) ? status : (
+    let seen = p2_bind_g(m, 56) in
+    (seen >= 8192) ? 3 : (
+      let b = p2_bind_g(m, 48) in
+      let slot = m + o_p2_bind_buckets() + b * 16 in
+      (buf_u64(slot, 0) != p2_bind_g(m, 0)) ?
+        (let q = p2_bind_s(m, 80, b) in 1 + (q & 0)) : (
+        let r = buf_u64(slot, 8) in
+        (r <= 0 || r > p2_bind_count(m)) ? 3 : (
+          let row = m + o_p2_bind_rows() + (r - 1) * 48 in
+          let same = (buf_u64(row, 0) == p2_bind_g(m, 16) &&
+            buf_u64(row, 8) == p2_bind_g(m, 24) &&
+            buf_u64(row, 24) == p2_bind_g(m, 40)) ? (
+              let q = p2_bind_s(m, 72, row) in
+              iterate(p2_bind_name_eq_s, p2_bind_g(m, 40), 1 + (q & 0), m)
+            ) : 0 in
+          (same != 0) ? (let z = p2_bind_s(m, 64, r) in 2 + (z & 0)) :
+            (p2_bind_s(m, 48, (b + 1) & 8191) + p2_bind_s(m, 56, seen + 1)) & 0
+        )
+      )
+    )
   );
 
-/// Search helper: vty.
-effect(mmap) fn find_vty(m:int, cid:int, h:int) -> int =
-  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
-  let r = iterate(find_vty_s, p2_g(m, 48), 0 + (_0 & 0), m) in
-  (r > 0) ? r : 0;
+/// Continue bounded probing in chunks only after the common short probe path.
+effect(mmap) fn p2_bind_probe_chunk_s(status:int, _i:int, m:int) -> int =
+  (status != 0) ? status : iterate(p2_bind_probe_s, 128, 0, m);
 
-/// Table append helper: loc.
-effect(mmap) fn add_loc(m:int, cid:int, h:int) -> int =
-  let n = p2_g(m, 56) in
-  (n >= 256) ? 0 : (
-    let e = m + o_loc() + n * 32 in
-    let _0 = w28_sttb_p64(e, 0, cid) + w28_sttb_p64(e, 8, h) + w28_sttb_p64(e, 16, 1) in
-    (p2_s(m, 56, n + 1) + _0) & 0
+/// Find an exact current-root call ID and spelling; absence records its insertion bucket.
+effect(mmap) fn p2_binding_find(m:int, cid:int, ptr:int, len:int) -> int =
+  (len <= 0 || len > 128 || cid < 0 || p2_bind_g(m, 0) <= 0) ? 0 : (
+    let h = w28_sttb_hash_slice(m, ptr, len) in
+    let at = (h ^ (cid * 6364136223846793005)) & 8191 in
+    let q = p2_bind_s(m, 16, cid) + p2_bind_s(m, 24, h) + p2_bind_s(m, 32, ptr) +
+            p2_bind_s(m, 40, len) + p2_bind_s(m, 48, at) + p2_bind_s(m, 56, 0) +
+            p2_bind_s(m, 64, 0) in
+    let fast = iterate(p2_bind_probe_s, 8, q & 0, m) in
+    let status = (fast != 0) ? fast : iterate(p2_bind_probe_chunk_s, 64, 0, m) in
+    (status == 2) ? p2_bind_g(m, 64) : (status == 1) ? 0 :
+      (let bad = p2_err(m, 23) in (0 - 1) + (bad & 0))
   );
 
-/// Predicate helper checking loc s.
-effect(mmap) fn is_loc_s(res:int, i:int, m:int) -> int =
-  (res != 0 || i >= p2_g(m, 56)) ? res : (
-    let e = m + o_loc() + i * 32 in
-    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? 1 : res
+/// Register one exact binding; retain legacy first type and monotonic local identity.
+effect(mmap) fn p2_register_binding(m:int, cid:int, ptr:int, len:int, ty:int, local:int) -> int =
+  let off = ptr - (m + o_merged()) in let mlen = p2_g(m, 24) in
+  (p2_g(m, 0) != 0) ? 0 :
+  (p2_bind_g(m, 0) <= 0 || cid < 0 || ty < 0 || local < 0 || local > 1 ||
+   len <= 0 || len > 128 || off < 0 || off > mlen || len > mlen - off) ? p2_err(m, 32) : (
+    let found = p2_binding_find(m, cid, ptr, len) in
+    (found < 0 || p2_g(m, 0) != 0) ? 0 :
+    (found > 0) ? (
+      let row = m + o_p2_bind_rows() + (found - 1) * 48 in
+      let t = (buf_u64(row, 32) == 0 && ty > 0) ? w28_sttb_p64(row, 32, ty) : 0 in
+      let l = (local != 0) ? w28_sttb_p64(row, 40, 1) : 0 in
+      (t + l) & 0
+    ) : (
+      let n = p2_bind_count(m) in
+      (n >= 4096) ? p2_err(m, 23) : (
+        let row = m + o_p2_bind_rows() + n * 48 in
+        let slot = m + o_p2_bind_buckets() + p2_bind_g(m, 80) * 16 in
+        let r = w28_sttb_p64(row, 0, cid) + w28_sttb_p64(row, 8, p2_bind_g(m, 24)) +
+                w28_sttb_p64(row, 16, off) + w28_sttb_p64(row, 24, len) +
+                w28_sttb_p64(row, 32, ty) + w28_sttb_p64(row, 40, local) in
+        let b = w28_sttb_p64(slot + (r & 0), 8, n + 1) in
+        let g = w28_sttb_p64(slot + (b & 0), 0, p2_bind_g(m, 0)) in
+        (p2_bind_s(m, 8, n + 1) + g) & 0
+      )
+    )
   );
 
-/// Predicate helper checking loc.
-effect(mmap) fn is_loc(m:int, cid:int, h:int) -> int =
-  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
-  iterate(is_loc_s, p2_g(m, 56), 0 + (_0 & 0), m);
+/// Return the first declared type of an exact binding, or zero for absence.
+effect(mmap) fn p2_binding_type(m:int, cid:int, ptr:int, len:int) -> int =
+  let r = p2_binding_find(m, cid, ptr, len) in
+  (r > 0) ? buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 32) : 0;
+
+/// Return whether an exact binding is a hygienically introduced local.
+effect(mmap) fn p2_binding_local(m:int, cid:int, ptr:int, len:int) -> int =
+  let r = p2_binding_find(m, cid, ptr, len) in
+  (r > 0) ? buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 40) : 0;
 
 /// Consume a string body without interpreting its code-like bytes during inlining.
 effect(mmap) fn p2_string_byte_s(done:int, _i:int, m:int) -> int =
@@ -848,8 +917,7 @@ effect(mmap, write) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
 
 /// TIR emitter helper: hyg id.
 effect(mmap) fn emit_hyg_id(m:int, cid:int, ptr:int, len:int) -> int =
-  let h = w28_sttb_hash_slice(m, ptr, len) in
-  (cid > 0 && is_loc(m, cid, h) != 0) ? (
+  (cid > 0 && p2_binding_local(m, cid, ptr, len) != 0) ? (
     src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) + src_slice(m, ptr, len)
   ) : src_slice(m, ptr, len);
 
@@ -869,7 +937,7 @@ effect(mmap) fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
     (is_kw_f32_to_i64(ip, idl) != 0 || is_kw_f32_bits(ip, idl) != 0) ? 1 : (
       let _w = p2_skip_ws(m) in
       (p2_g(m, 88) + (_w & 0) >= len) ? (
-        let vt = find_vty(m, cid, w28_sttb_hash_slice(m, ip, idl)) in
+        let vt = p2_binding_type(m, cid, ip, idl) in
         (vt > 0) ? vt : 1
       ) : 1
     )
@@ -952,8 +1020,7 @@ effect(mmap) fn p2_emit_param_decl(m:int, fi:int, i:int, cid:int) -> int =
   let pty = buf_u64(fe, 168 + i * 8) in
   let poff = buf_u64(fe, 296 + i * 8) in
   let plen = buf_u64(fe, 424 + i * 8) in
-  let ph = buf_u64(fe, 40 + i * 8) in
-  let _reg = add_loc(m, cid, ph) + add_vty(m, cid, ph, pty) in
+  let _reg = p2_register_binding(m, cid, m + o_merged() + poff, plen, pty, 1) in
   let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, cid) +
            src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
   let pslen = buf_u64(m + o_fslen() + fi * 128, i * 8) in
@@ -1235,7 +1302,7 @@ effect(mmap) fn pop_call_frame(m:int, sp:int) -> int =
 /// Reset per-root expansion state without disturbing the declaration registry.
 effect(mmap) fn p2_reset_expansion(m:int, prefix:int) -> int =
   (p2_s(m, 64, prefix) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
-   p2_s(m, 48, 0) + p2_s(m, 56, 0) + p2_s(m, 448, 0) + p2_s(m, 248, 0) +
+   p2_bind_reset(m) + p2_s(m, 448, 0) + p2_s(m, 248, 0) +
    w28_sttb_p64(m + o_cstk(), 40, 0) + w28_sttb_p64(m + o_cstk(), 48, 0) +
    w28_sttb_p64(m + o_cstk(), 56, 0)) & 0;
 
