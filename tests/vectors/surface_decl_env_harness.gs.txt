@@ -1,0 +1,39 @@
+import "tools/gs-typed-ir/gs_surface_decl_env.gs"
+/// Populate a bounded merged-source arena with one nominal helper and root.
+effect(mmap) fn fill_fixture(m:int) -> int =
+  (buf_set_u64(m + o_merged(), 0, 4718447637248175717) +
+   buf_set_u64(m + o_merged(), 8, 755823247734093629) +
+   buf_set_u64(m + o_merged(), 16, 7582505037539077734) +
+   buf_set_u64(m + o_merged(), 24, 8299090927615243374) +
+   buf_set_u64(m + o_merged(), 32, 7583047350229955386) +
+   buf_set_u64(m + o_merged(), 40, 4480282551409980470) +
+   buf_set_u64(m + o_merged(), 48, 7958552634295745355) +
+   buf_set_u64(m + o_merged(), 56, 2336917451888618272) +
+   buf_set_u64(m + o_merged(), 64, 4480282457931342189) +
+   buf_set_u64(m + o_merged(), 72, 8463501142107909737) +
+   buf_set_byte(m + o_merged(), 80, 114) +
+   buf_set_byte(m + o_merged(), 81, 110) +
+   buf_set_byte(m + o_merged(), 82, 32) +
+   buf_set_byte(m + o_merged(), 83, 55) +
+   buf_set_byte(m + o_merged(), 84, 59) +
+   buf_set_byte(m + o_merged(), 85, 125) +
+   buf_set_byte(m + o_merged(), 86, 10)) & 0;
+
+/// Verify the documented declaration environment API without the bridge.
+effect(mmap, write, exit_group) fn main() -> int =
+  let m = sys_mmap_rw(4194304) in
+  (m <= 0) ? sys_exit(1) : (
+    let f = fill_fixture(m) + p2_s(m, 24, 87) in
+    let rc = p2_collect_declarations(m + (f & 0)) in
+    let row = m + o_fns() in
+    (rc != 0 || p2_g(m, 40) != 1 || p2_g(m, 320) != 1 || p2_g(m, 256) != 1 ||
+     buf_u64(row, 8) != 3 || buf_u64(row, 16) != 4 ||
+     buf_u64(row, 168) != 1 || buf_u64(row, 176) != 4 || buf_u64(row, 184) != 2 ||
+     buf_u64(m + o_fslen(), 16) != 2) ? sys_exit(2) : (
+      let r = p2_reset_expansion(m, 0) + p2_s(m, 184, 0) in
+      let b = iterate(p2_proof_param_s, 3, r & 0, m) in
+      let n = p2_g(m, 64) + (b & 0) in
+      let w = sys_write(1, m, n) in
+      sys_exit((p2_g(m, 0) == 0 && w == n) ? 0 : 3)
+    )
+  );

@@ -1,0 +1,12 @@
+#id	exit	result	source
+scalar-helper-expression	0	15	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7)+1;}
+f32-scalar-helper	0	3	fn plus1(x:f32)->f32 { let one:f32=f32_from_i64(1); let result:f32=f32_add(x,one); return result; } fn main()->int{let a:f32=f32_from_i64(2);let b:f32=plus1(a);return f32_to_i64(b);}
+enum-nested	0	5	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn nest(z:E)->int{return score(z)+1;} fn main()->int { let e:E=B; return nest(e); }
+nested-then-true	0	6	enum E{A=1,B=2,C=3} fn f(n:int,m:int)->E{if(n){if(m){return C;}else{return B;}}else{return A;}} fn main()->int{return match f(1,1){A=>3,B=>4,C=>6};}
+choose-mutate-true	0	159	fn choose(a:slice<i64,2>,b:slice<i64,2>,n:int)->slice<i64,2>{if(n){return a;}else{return b;}} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=choose(a,b,1);c[0]=15;return a[0]*10+b[0];}
+legacy-plain-pointer-scalar	0	17	struct X{a:i64} fn read1(p:ptr)->int{return get(p,X.a);} fn main()->int{let p:ptr=arena();set(p,X.a,17);return read1(p);}
+unused-f32-as-int	21	-	fn unused(x:int)->int{return f32_from_i64(x);}fn main()->int{return 7;}
+unused-unknown-return	22	-	fn unused(x:int)->int{return missing;}fn main()->int{return 7;}
+unused-wrong-call-arity	35	-	fn one(x:int)->int{return x;}fn unused()->int{return one();}fn main()->int{return 7;}
+unused-nominal-owner	36	-	enum A{X=1} enum B{X=1} fn unused(x:A)->A{return B.X;}fn main()->int{return 7;}
+unused-duplicate-param	32	-	fn unused(x:int,x:int)->int{return x;}fn main()->int{return 7;}

@@ -1,4 +1,5 @@
 import "tools/gs-typed-ir/gs_typed_ir_frontend.gs"
+import "tools/gs-typed-ir/gs_surface_decl_env.gs"
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
 // Revolution 2.0 Phase 6B-6F: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id/cp/dce)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
@@ -32,8 +33,6 @@ fn w28_sttb_o_out() -> int = 262144;
 fn o_enums() -> int = 786432;
 /// Return arena offset pointer for slices.
 fn o_slices() -> int = 794624;
-/// Surface-to-TIR bridge helper: o st.
-fn w28_sttb_o_st() -> int = 802816;
 /// Return arena offset pointer for pool.
 fn o_pool() -> int = 819200;
 /// Return arena offset for parenthesized-expression value stack (64 * 32B: [off,len,is_num,num_val]).
@@ -60,22 +59,13 @@ fn o_str_slots() -> int = 3546112;
 fn o_str_data() -> int = 3548000;
 /// Return arena offset for match-local bindings (1024 * 16B, one per statement step).
 fn o_match_locals() -> int = 3564544;
-/// Return module spans in merged source (64 * 16B: [start,end), one per module).
-fn o_mod_spans() -> int = 3580928;
 
-/// Surface-to-TIR bridge helper: ub.
-effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
-/// Surface-to-TIR bridge helper: sb.
-effect(mmap) fn w28_sttb_sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: p32.
 fn w28_sttb_p32(p:int, o:int, v:int) -> int =
   (w28_sttb_sb(p, o, v) + w28_sttb_sb(p, o + 1, v >> 8) + w28_sttb_sb(p, o + 2, v >> 16) + w28_sttb_sb(p, o + 3, v >> 24)) & 0;
 
-effect(mmap)
-/// Surface-to-TIR bridge helper: p64.
-fn w28_sttb_p64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
 /// Surface-to-TIR bridge helper: st g.
 effect(mmap) fn w28_sttb_st_g(m:int, o:int) -> int = buf_u64(m + w28_sttb_o_st(), o);
@@ -100,11 +90,6 @@ fn w28_sttb_zero_mem(m:int, dst:int, n:int) -> int =
 
 // Phase 6H: copy_bytes migrated to std/slice.gs::bslice_copy_n
 
-// === Output Buffer Writers ===
-/// Copy one byte step from source buffer to destination buffer.
-effect(mmap) fn sttb_cp_s(acc:int, i:int, dst:int, src:int) -> int = (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0) + acc;
-/// Copy n bytes from src[soff..] into dst[doff..].
-effect(mmap) fn sttb_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int = (n <= 0) ? 0 : iterate(sttb_cp_s, n, 0, dst + doff, src + soff);
 /// Advance C-string length scan step until NUL terminator.
 effect(mmap) fn sttb_cstr_s(acc:int, i:int, p:int) -> int = (acc >= 0) ? acc : (((buf_byte(p, i) & 255) == 0) ? i : acc);
 /// Return length of NUL-terminated string up to max_l bytes.
@@ -253,81 +238,19 @@ fn is_f32_field(m:int, qh:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, qh) in
   iterate(is_f32_field_s, w28_sttb_st_g(m, 248), 0 + (_0 & 0), m);
 
-// === Hashing ===
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: fnv byte.
-fn fnv_byte(h:int, b:int) -> int = (h ^ (b & 255)) * 1099511628211;
 
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: hash slice s.
-fn hash_slice_s(h:int, i:int, args:int) -> int =
-  fnv_byte(h, w28_sttb_ub(buf_u64(args, 0), i));
 
-effect(mmap)
-/// Surface-to-TIR bridge helper: hash slice.
-fn w28_sttb_hash_slice(m:int, ptr:int, len:int) -> int =
-  let _0 = w28_sttb_p64(m + w28_sttb_o_st() + 4160, 0, ptr) in
-  iterate(hash_slice_s, len, 1469598103934665603 + (_0 & 0), m + w28_sttb_o_st() + 4160);
 
-// === Keyword checks (length + bytes) ===
-/// Surface-to-TIR bridge helper: is kw fn.
-effect(mmap) fn w28_sttb_is_kw_fn(p:int, l:int) -> int = (l == 2 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 110) ? 1 : 0;
-/// Predicate helper checking kw if.
-effect(mmap) fn is_kw_if(p:int, l:int) -> int = (l == 2 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 102) ? 1 : 0;
 /// Predicate helper checking kw in.
 effect(mmap) fn is_kw_in(p:int, l:int) -> int = (l == 2 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 110) ? 1 : 0;
 /// Predicate helper checking kw let.
 effect(mmap) fn is_kw_let(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 108 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
-/// Predicate helper checking kw for.
-effect(mmap) fn is_kw_for(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 111 && w28_sttb_ub(p, 2) == 114) ? 1 : 0;
 /// Predicate helper checking kw get.
 effect(mmap) fn is_kw_get(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 103 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
 /// Predicate helper checking kw set.
 effect(mmap) fn is_kw_set(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
-/// Predicate helper checking kw int.
-effect(mmap) fn is_kw_int(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 110 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
-/// Predicate helper checking kw i64.
-effect(mmap) fn is_kw_i64(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 54 && w28_sttb_ub(p, 2) == 52) ? 1 : 0;
-/// Predicate helper checking kw f32.
-effect(mmap) fn is_kw_f32(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50) ? 1 : 0;
-/// Predicate helper checking kw f32 add.
-effect(mmap) fn is_kw_f32_add(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 97 && w28_sttb_ub(p, 5) == 100 && w28_sttb_ub(p, 6) == 100) ? 1 : 0;
-/// Predicate helper checking kw f32 sub.
-effect(mmap) fn is_kw_f32_sub(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 115 && w28_sttb_ub(p, 5) == 117 && w28_sttb_ub(p, 6) == 98) ? 1 : 0;
-/// Predicate helper checking kw f32 mul.
-effect(mmap) fn is_kw_f32_mul(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 109 && w28_sttb_ub(p, 5) == 117 && w28_sttb_ub(p, 6) == 108) ? 1 : 0;
-/// Predicate helper checking kw f32 div.
-effect(mmap) fn is_kw_f32_div(p:int, l:int) -> int = (l == 7 && w28_sttb_ub(p, 0) == 102 && w28_sttb_ub(p, 1) == 51 && w28_sttb_ub(p, 2) == 50 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 100 && w28_sttb_ub(p, 5) == 105 && w28_sttb_ub(p, 6) == 118) ? 1 : 0;
-/// Predicate helper checking kw f32 bits.
-effect(mmap) fn is_kw_f32_bits(p:int, l:int) -> int = (l == 8 && buf_u64(p, 0) == 8319390282884985702) ? 1 : 0;
-/// Predicate helper checking kw f32 from i64.
-effect(mmap) fn is_kw_f32_from_i64(p:int, l:int) -> int = (l == 12 && buf_u64(p, 0) == 7885647256558383974 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 105 && w28_sttb_ub(p, 10) == 54 && w28_sttb_ub(p, 11) == 52) ? 1 : 0;
-/// Predicate helper checking kw f32 to i64.
-effect(mmap) fn is_kw_f32_to_i64(p:int, l:int) -> int = (l == 10 && buf_u64(p, 0) == 7592910042373960550 && w28_sttb_ub(p, 8) == 54 && w28_sttb_ub(p, 9) == 52) ? 1 : 0;
-/// Predicate helper checking kw f32 from bits.
-effect(mmap) fn is_kw_f32_from_bits(p:int, l:int) -> int = (l == 13 && buf_u64(p, 0) == 7885647256558383974 && w28_sttb_ub(p, 8) == 95 && w28_sttb_ub(p, 9) == 98 && w28_sttb_ub(p, 10) == 105 && w28_sttb_ub(p, 11) == 116 && w28_sttb_ub(p, 12) == 115) ? 1 : 0;
-/// Predicate helper checking kw ptr.
-effect(mmap) fn is_kw_ptr(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 112 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114) ? 1 : 0;
-/// Predicate helper checking kw enum.
-effect(mmap) fn is_kw_enum(p:int, l:int) -> int = (l == 4 && w28_sttb_ub(p, 0) == 101 && w28_sttb_ub(p, 1) == 110 && w28_sttb_ub(p, 2) == 117 && w28_sttb_ub(p, 3) == 109) ? 1 : 0;
-/// Predicate helper checking kw else.
-effect(mmap) fn is_kw_else(p:int, l:int) -> int = (l == 4 && w28_sttb_ub(p, 0) == 101 && w28_sttb_ub(p, 1) == 108 && w28_sttb_ub(p, 2) == 115 && w28_sttb_ub(p, 3) == 101) ? 1 : 0;
 /// Predicate helper checking kw while.
 effect(mmap) fn is_kw_while(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 119 && w28_sttb_ub(p, 1) == 104 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 108 && w28_sttb_ub(p, 4) == 101) ? 1 : 0;
-/// Predicate helper checking kw slice.
-effect(mmap) fn is_kw_slice(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 108 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 101) ? 1 : 0;
-/// Predicate helper checking kw arena.
-effect(mmap) fn is_kw_arena(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 114 && w28_sttb_ub(p, 2) == 101 && w28_sttb_ub(p, 3) == 110 && w28_sttb_ub(p, 4) == 97) ? 1 : 0;
-/// Predicate helper checking kw struct.
-effect(mmap) fn is_kw_struct(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 99 && w28_sttb_ub(p, 5) == 116) ? 1 : 0;
-/// Recognize the contextual bounded capability choice intrinsic.
-effect(mmap) fn is_kw_borrow_if(p:int, l:int) -> int =
-  (l == 9 && w28_sttb_ub(p, 0) == 98 && w28_sttb_ub(p, 1) == 111 &&
-   w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 114 && w28_sttb_ub(p, 4) == 111 &&
-   w28_sttb_ub(p, 5) == 119 && w28_sttb_ub(p, 6) == 95 && w28_sttb_ub(p, 7) == 105 &&
-   w28_sttb_ub(p, 8) == 102) ? 1 : 0;
-/// Predicate helper checking kw return.
-effect(mmap) fn is_kw_return(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 114 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 114 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw assign.
 effect(mmap) fn is_kw_assign(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 115 && w28_sttb_ub(p, 2) == 115 && w28_sttb_ub(p, 3) == 105 && w28_sttb_ub(p, 4) == 103 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw slice get.
@@ -340,9 +263,6 @@ effect(mmap) fn is_kw_slice_set(p:int, l:int) -> int =
 effect(mmap) fn is_kw_match(p:int, l:int) -> int =
   (l == 5 && w28_sttb_ub(p, 0) == 109 && w28_sttb_ub(p, 1) == 97 &&
    w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 104) ? 1 : 0;
-/// Predicate helper checking kw while bounded.
-effect(mmap) fn is_kw_while_bounded(p:int, l:int) -> int =
-  (l == 13 && buf_u64(p, 0) == 8026082375142828151 && w28_sttb_ub(p, 8) == 117 && w28_sttb_ub(p, 9) == 110 && w28_sttb_ub(p, 10) == 100 && w28_sttb_ub(p, 11) == 101 && w28_sttb_ub(p, 12) == 100) ? 1 : 0;
 
 // === Symbol tables: enums & slices ===
 effect(mmap)
@@ -504,12 +424,6 @@ effect(mmap) fn slice_pool_width_ok(m:int, off:int, len:int, width:int) -> int =
   let i = slice_pool_index(m, off, len) in
   (i < 0 || buf_u64(m + o_slices() + i * 64, 8) == width) ? 1 : 0;
 
-// === Lexer ===
-/// Surface-to-TIR bridge helper: is ws.
-/// Surface-to-TIR bridge helper: is digit.
-/// Surface-to-TIR bridge helper: is id0.
-/// Surface-to-TIR bridge helper: is id.
-fn w28_sttb_is_id(c:int) -> int = (bslice_is_alpha_us(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: skip line s.
@@ -801,8 +715,6 @@ fn w28_sttb_str_eq(m:int, a_slot:int, b_slot:int) -> int =
   );
 
 
-/// Return 1 if slice matches a surface language keyword.
-effect(mmap) fn is_kw_str(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114) ? 1 : 0;
 /// Compare slice against keyword string literal.
 effect(mmap) fn is_kw_str_eq(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 95 && w28_sttb_ub(p, 4) == 101 && w28_sttb_ub(p, 5) == 113) ? 1 : 0;
 
@@ -2563,106 +2475,21 @@ fn lower_buf(m:int, slen:int) -> int =
 //   36 = E_TYPE_MISMATCH (argument type mismatch, e.g. ptr/slice passed to int)
 //   37 = E_CALL_DEPTH (recursion / call nesting depth >= 16)
 
-/// Return arena offset pointer for merged.
-fn o_merged() -> int = 1048576;
 /// Return arena offset pointer for tmp rd.
 fn o_tmp_rd() -> int = 1310720;
-/// Return arena offset pointer for mpool.
-fn o_mpool() -> int = 1572864;
-/// Return arena offset pointer for mods.
-fn o_mods() -> int = 2621440;
 /// Return arena offset pointer for istk.
 fn o_istk() -> int = 2625536;
-/// Return arena offset pointer for fns.
-fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
-/// Pass-2 enum declaration registry, 128 rows of [name hash, name offset, length].
-fn o_p2_enums() -> int = 3040000;
-/// First variant token spans for nominal return slots, 128 rows of [offset,length].
-fn o_p2_enum_first() -> int = 3044000;
-/// Structured nominal return proof stack, 64 lexical frames of 48 bytes.
-fn o_p2_cfg_stack() -> int = 3047000;
-/// Borrowed call frames (16 * 24B): function row, proven formal mask, remaining return leaves.
-fn o_p2_borrow_frames() -> int = 3051000;
-/// Number of proven syntactic return leaves for each borrowed helper.
-fn o_p2_borrow_counts() -> int = 3052000;
-/// Return arena offset pointer for cstk.
-fn o_cstk() -> int = 2646016;
-/// Return arena offset pointer for vty.
-fn o_vty() -> int = 2654208;
-/// Return arena offset pointer for loc.
-fn o_loc() -> int = 2662400;
-/// Return arena offset pointer for p2st.
-fn o_p2st() -> int = 2670592;
-/// Return arena offset pointer for lbuf.
-fn o_lbuf() -> int = 2678784;
 /// Return arena offset pointer for p2str.
 fn o_p2str() -> int = 2809856;
-/// Return arena offset pointer for fslen.
-fn o_fslen() -> int = 3100000; // 64 * 128B: slice param len[0..15] per fn
-/// Return arena offset pointer for call argument offsets (16 * 8B).
-fn o_call_ao() -> int = 3110000;
-/// Return arena offset pointer for call argument lengths (16 * 8B).
-fn o_call_al() -> int = 3112000;
 /// Return arena offset pointer for f32f.
 fn o_f32f() -> int = 2904096;  // 64 * 8B: hashes of Struct.field with type f32
 
-/// Pass-2 lowering helper: g.
-effect(mmap) fn p2_g(m:int, o:int) -> int = buf_u64(m + o_p2st(), o);
-/// Pass-2 lowering helper: s.
-effect(mmap) fn p2_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_p2st(), o, v);
-/// Pass-2 lowering helper: err.
-effect(mmap) fn p2_err(m:int, code:int) -> int =
-  (p2_g(m, 0) == 0) ? p2_s(m, 0, code) : 0;
 
-// Emit helpers into src_buf (m + 0..262143)
-effect(mmap)
-/// Source buffer cursor helper: b.
-fn src_b(m:int, ch:int) -> int =
-  let len = p2_g(m, 64) in
-  (len >= 262000) ? p2_err(m, 10) :
-  (w28_sttb_sb(m, len, ch) + p2_s(m, 64, len + 1)) & 0;
 
-effect(mmap)
-/// Source buffer cursor helper: slice.
-fn src_slice(m:int, src:int, len:int) -> int =
-  let cur = p2_g(m, 64) in
-  (len <= 0) ? 0 :
-  (cur + len >= 262000) ? p2_err(m, 10) :
-  (sttb_copy_n(m + cur, 0, src, 0, len) + p2_s(m, 64, cur + len)) & 0;
 
-/// Source buffer cursor helper: b2.
-effect(mmap) fn src_b2(m:int, a:int, b:int) -> int = (src_b(m, a) + src_b(m, b)) & 0;
-/// Source buffer cursor helper: b3.
-effect(mmap) fn src_b3(m:int, a:int, b:int, c:int) -> int = (src_b2(m, a, b) + src_b(m, c)) & 0;
-/// Source buffer cursor helper: b4.
-effect(mmap) fn src_b4(m:int, a:int, b:int, c:int, d:int) -> int = (src_b2(m, a, b) + src_b2(m, c, d)) & 0;
 
-effect(mmap)
-/// Pass-2 lowering helper: fmt step.
-fn p2_fmt_step(st:int, _i:int, m:int) -> int =
-  let v = p2_g(m, 480) in
-  let cnt = p2_g(m, 488) in
-  (v == 0 && cnt > 0) ? st : (
-    let d = v % 10 in
-    let _0 = w28_sttb_sb(m + o_p2st() + 512, cnt, 48 + d) in
-    let _1 = p2_s(m, 480, v / 10) + p2_s(m, 488, cnt + 1) in
-    st + ((_0 + _1) & 0)
-  );
 
-effect(mmap)
-/// Pass-2 lowering helper: fmt rev.
-fn p2_fmt_rev(st:int, i:int, m:int) -> int =
-  let cnt = p2_g(m, 488) in
-  (i >= cnt) ? st : (
-    src_b(m, w28_sttb_ub(m + o_p2st() + 512, cnt - 1 - i)) + st
-  );
 
-effect(mmap)
-/// Source buffer cursor helper: i64.
-fn src_i64(m:int, val:int) -> int =
-  let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
-  let _1 = iterate(p2_fmt_step, 24, _0 & 0, m) in
-  iterate(p2_fmt_rev, p2_g(m, 488), _1 & 0, m) & 0;
 
 // Emit into merged_buf (m + o_merged())
 effect(mmap)
@@ -2686,9 +2513,6 @@ effect(mmap) fn is_kw_import(p:int, l:int) -> int =
   (l == 6 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 109 && w28_sttb_ub(p, 2) == 112 &&
    w28_sttb_ub(p, 3) == 111 && w28_sttb_ub(p, 4) == 114 && w28_sttb_ub(p, 5) == 116) ? 1 : 0;
 
-/// Predicate helper checking kw main fn.
-effect(mmap) fn is_kw_main_fn(p:int, l:int) -> int =
-  (l == 4 && w28_sttb_ub(p, 0) == 109 && w28_sttb_ub(p, 1) == 97 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 110) ? 1 : 0;
 
 // Phase 6H: cstr_len migrated to std/slice.gs::bslice_cstr_len
 
@@ -2778,62 +2602,11 @@ fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
     )
   );
 
-// Pass 1/2 lexer on arbitrary buffer (base in +136, pos in +88, end in +96)
-effect(mmap)
-/// Pass-2 lowering helper: skip line s.
-fn p2_skip_line_s(st:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  let e = p2_g(m, 96) in
-  (st != 0 || p >= e) ? 1 :
-  (w28_sttb_ub(p2_g(m, 136), p) == 10) ? (let _0 = p2_s(m, 88, p + 1) in 1 + _0) :
-  (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
 
-effect(mmap)
-/// Pass-2 lowering helper: skip ws s.
-fn p2_skip_ws_s(st:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  let e = p2_g(m, 96) in
-  let b = p2_g(m, 136) in
-  (st != 0 || p >= e) ? 1 :
-  let c = w28_sttb_ub(b, p) in
-  (bslice_is_ws(c) != 0) ? (let _0 = p2_s(m, 88, p + 1) in 0 + _0) :
-  (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
-    let _0 = p2_s(m, 88, p + 2) in
-    let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
-    0 + (_1 & 0)
-  ) : 1;
 
-effect(mmap)
-/// Pass-2 lowering helper: skip ws.
-fn p2_skip_ws(m:int) -> int = iterate(p2_skip_ws_s, 4096, 0, m) & 0;
 
-effect(mmap)
-/// Pass-2 lowering helper: peek.
-fn p2_peek(m:int) -> int =
-  let _0 = p2_skip_ws(m) in
-  let p = p2_g(m, 88) in
-  (p >= p2_g(m, 96)) ? 0 : w28_sttb_ub(p2_g(m, 136), p + (_0 & 0));
 
-effect(mmap)
-/// Pass-2 lowering helper: read id s.
-fn p2_read_id_s(st:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  (st != 0 || p >= p2_g(m, 96) || w28_sttb_is_id(w28_sttb_ub(p2_g(m, 136), p)) == 0) ? 1 :
-  (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
 
-effect(mmap)
-/// Pass-2 lowering helper: read id.
-fn p2_read_id(m:int) -> int =
-  let _0 = p2_skip_ws(m) in
-  let s = p2_g(m, 88) in
-  (s >= p2_g(m, 96) || bslice_is_alpha_us(w28_sttb_ub(p2_g(m, 136), s)) == 0) ? (
-    let _1 = p2_s(m, 104, s) + p2_s(m, 112, 0) in 0 + _1
-  ) : (
-    let _1 = iterate(p2_read_id_s, 128, _0, m) in
-    let e = p2_g(m, 88) in
-    let _2 = p2_s(m, 104, s) + p2_s(m, 112, e - s) in
-    (e - s) + ((_1 + _2) & 0)
-  );
 
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: read qstr s.
@@ -2949,576 +2722,49 @@ fn resolve_imports(m:int, root_path:int) -> int =
 // Deferred signature references encode a merged source span as offset*65536+len+256.
 // The declaration registry is complete before deferred references are resolved.
 
-effect(mmap)
-/// Surface parser helper: type code.
-fn parse_type_code(p:int, l:int) -> int =
-  (is_kw_ptr(p, l) != 0 || is_kw_slice(p, l) != 0) ? 2 :
-  (is_kw_f32(p, l) != 0) ? 3 :
-  (is_kw_int(p, l) != 0 || is_kw_i64(p, l) != 0) ? 1 : 0;
 
-/// Locate a declared enum type by its canonical source-name hash.
-effect(mmap) fn p2_enum_type_s(found:int, i:int, m:int) -> int =
-  (found != 0 || buf_u64(m + o_p2_enums() + i * 24, 0) != p2_g(m, 328)) ? found : 4 + i;
 
-/// Obtain the declaration candidate for an enum hash.
-effect(mmap) fn p2_enum_hash(m:int, h:int) -> int =
-  let s = p2_s(m, 328, h) in
-  iterate(p2_enum_type_s, p2_g(m, 320), s & 0, m);
 
-/// Compare exact enum type name bytes after the hash lookup.
-effect(mmap) fn p2_enum_name_s(eq:int, i:int, m:int) -> int =
-  (eq != 0 && w28_sttb_ub(p2_g(m, 336), i) == w28_sttb_ub(p2_g(m, 344), i)) ? 1 : 0;
 
-/// Resolve a name only when both its hash and original spelling match.
-effect(mmap) fn p2_enum_type(m:int, ptr:int, len:int) -> int =
-  let idx = p2_enum_hash(m, w28_sttb_hash_slice(m, ptr, len)) in
-  (idx == 0) ? 0 : (
-    let row = m + o_p2_enums() + (idx - 4) * 24 in
-    (buf_u64(row, 16) != len) ? 0 : (
-      let a = p2_s(m, 336, ptr) + p2_s(m, 344, m + o_merged() + buf_u64(row, 8)) in
-      (iterate(p2_enum_name_s, len, 1 + (a & 0), m) != 0) ? idx : 0
-    )
-  );
 
-/// Register an enum before resolving possibly forward-referencing signatures.
-effect(mmap) fn p2_add_enum_type(m:int, off:int, len:int) -> int =
-  let ptr = m + o_merged() + off in
-  let n = p2_g(m, 320) in
-  (len == 0 || n >= 128 || p2_enum_hash(m, w28_sttb_hash_slice(m, ptr, len)) != 0 || parse_type_code(ptr, len) != 0 || is_kw_str(ptr, len) != 0) ? p2_err(m, 32) : (
-    let row = m + o_p2_enums() + n * 24 in
-    let saved = p2_g(m, 88) in
-    let vlen = p2_read_id(m) in
-    let voff = p2_g(m, 104) in
-    let first = m + o_p2_enum_first() + n * 16 in
-    (w28_sttb_p64(row, 0, w28_sttb_hash_slice(m, ptr, len)) +
-     w28_sttb_p64(row, 8, off) + w28_sttb_p64(row, 16, len) +
-     w28_sttb_p64(first, 0, voff) + w28_sttb_p64(first, 8, vlen) +
-     p2_s(m, 88, saved) + p2_s(m, 320, n + 1)) & 0
-  );
 
-/// Preserve a signature token until all declarations have been collected.
-effect(mmap) fn p2_signature_type(m:int, off:int, len:int) -> int =
-  let ty = parse_type_code(m + o_merged() + off, len) in
-  (ty != 0) ? ty : (len <= 0 || len >= 65536) ? p2_err(m, 32) : 256 + off * 65536 + len;
 
-/// Convert a recorded signature reference to a builtin or nominal type.
-effect(mmap) fn p2_resolve_type(m:int, ref:int) -> int =
-  (ref < 256) ? ref : (
-    let raw = ref - 256 in
-    p2_enum_type(m, m + o_merged() + raw / 65536, raw % 65536)
-  );
 
-/// Resolve one nominal parameter type; unknown declarations are errors.
-effect(mmap) fn p2_resolve_param_s(done:int, i:int, m:int) -> int =
-  let fe = m + o_fns() + p2_g(m, 184) * 576 in
-  (done != 0 || p2_g(m, 0) != 0 || i >= buf_u64(fe, 8)) ? 1 : (
-    let ty = p2_resolve_type(m, buf_u64(fe, 168 + i * 8)) in
-    (ty == 0) ? (let bad = p2_err(m, 32) in 1) : w28_sttb_p64(fe, 168 + i * 8, ty) & 0
-  );
 
-// Nominal definite-return proof: each lexical frame contains kind, phase,
-// statement-start, pending-then, header-kind and parenthesis depth.
-// kind: 0=root,1=then,2=else,3=loop; phase: 0=running,1=return expr,2=terminal.
-// A complete terminal if/else composes two terminal branches. Mixed branches
-// and code after terminal paths are rejected until true early-return CFG exists.
-/// Check the owner of a directly-qualified literal or helper call before inlining.
-effect(mmap) fn p2_nominal_return_head(m:int) -> int =
-  let saved = p2_g(m, 88) in
-  let n = p2_read_id(m) in
-  let ip = p2_g(m, 136) + p2_g(m, 104) in
-  let next = p2_peek(m) in
-  let owner = p2_g(m, 376) in
-  let bad = (n == 0) ? 1 :
-    (next == 46) ? (p2_enum_type(m, ip, n) != owner ? 1 : 0) :
-    (next == 40) ? (
-      let fi = find_fn(m, w28_sttb_hash_slice(m, ip, n)) in
-      (fi < 0 || p2_resolve_type(m, buf_u64(m + o_fns() + fi * 576, 16)) != owner) ? 1 : 0
-    ) : 0 in
-  let z = p2_s(m, 88, saved) in
-  (bad != 0) ? (p2_err(m, 36) + (z & 0)) : z & 0;
 
-/// Locate one structured return proof frame.
-fn p2_cfg_frame(m:int, depth:int) -> int = m + o_p2_cfg_stack() + depth * 48;
 
-/// Initialize a lexical frame for root, then, else or loop body.
-effect(mmap) fn p2_cfg_init(m:int, depth:int, kind:int) -> int =
-  let f = p2_cfg_frame(m, depth) in
-  (w28_sttb_p64(f, 0, kind) + w28_sttb_p64(f, 8, 0) + w28_sttb_p64(f, 16, 1) +
-   w28_sttb_p64(f, 24, 0) + w28_sttb_p64(f, 32, 0) + w28_sttb_p64(f, 40, 0)) & 0;
 
-/// Close a block and combine its definite-return state with the parent.
-effect(mmap) fn p2_cfg_close(m:int, depth:int) -> int =
-  let f = p2_cfg_frame(m, depth) in
-  let kind = buf_u64(f, 0) in let phase = buf_u64(f, 8) in
-  (depth <= 0 || phase == 1 || buf_u64(f, 24) == 2 || buf_u64(f, 32) != 0 ||
-   buf_u64(f, 40) != 0) ? (let bad = p2_err(m, 36) in 1) : (
-    let parent = p2_cfg_frame(m, depth - 1) in
-    let terminal = (phase == 2) ? 1 : 0 in
-    let pending = buf_u64(parent, 24) in
-    let bad = (kind == 3 && terminal != 0) ||
-      (kind == 2 && (pending == 0 || ((pending == 2) != (terminal != 0)))) in
-    bad ? (let err = p2_err(m, 36) in 1) : (
-      let a = (kind == 1) ? w28_sttb_p64(parent, 24, 1 + terminal) :
-              (kind == 2) ? (w28_sttb_p64(parent, 24, 0) +
-                             w28_sttb_p64(parent, 8, terminal * 2)) : 0 in
-      (a + w28_sttb_p64(parent, 16, 1) + p2_s(m, 352, depth - 1) +
-       p2_s(m, 88, p2_g(m, 88) + 1)) & 0
-    )
-  );
 
-/// Skip literal match braces inside an expression, not a statement block.
-effect(mmap) fn p2_cfg_skip_expr_braces(m:int) -> int =
-  let a = p2_s(m, 88, p2_g(m, 88) + 1) + p2_s(m, 280, 1) in
-  let d = iterate(skip_braces_s, 16384, a & 0, m) in
-  let p = p2_g(m, 88) in
-  (d == 0 || p >= p2_g(m, 96) || w28_sttb_ub(p2_g(m, 136), p) != 125) ?
-    (let bad = p2_err(m, 36) in 1) : p2_s(m, 88, p + 1) & 0;
 
-/// Enter a control block or skip balanced expression braces.
-effect(mmap) fn p2_cfg_open(m:int, depth:int, f:int) -> int =
-  let kind = buf_u64(f, 32) in let phase = buf_u64(f, 8) in
-  (phase != 0) ? (let bad = p2_err(m, 36) in 1) :
-  (kind == 0 || buf_u64(f, 40) != 0) ? (
-    (buf_u64(f, 16) != 0) ? (let bad = p2_err(m, 36) in 1) : p2_cfg_skip_expr_braces(m)
-  ) :
-  (depth >= 63) ? (let bad = p2_err(m, 36) in 1) :
-    (p2_cfg_init(m, depth + 1, kind) + w28_sttb_p64(f, 32, 0) +
-     p2_s(m, 352, depth + 1) + p2_s(m, 88, p2_g(m, 88) + 1)) & 0;
 
-/// Parse a statement-leading contextual keyword or other identifier.
-effect(mmap) fn p2_cfg_id(m:int, f:int) -> int =
-  let n = p2_read_id(m) in let ip = p2_g(m, 136) + p2_g(m, 104) in
-  let at_start = buf_u64(f, 16) in
-  let pending = buf_u64(f, 24) in let header = buf_u64(f, 32) in
-  let el = (at_start != 0 && is_kw_else(ip, n) != 0) ? 1 : 0 in
-  (header == 2 || (pending == 2 && el == 0) || (el != 0 && pending == 0)) ?
-    (let bad = p2_err(m, 36) in 1) : (
-    let a = (pending == 1 && el == 0) ? w28_sttb_p64(f, 24, 0) : 0 in
-    (el != 0) ? (a + w28_sttb_p64(f, 32, 2) + w28_sttb_p64(f, 16, 0)) & 0 :
-    (at_start != 0 && is_kw_return(ip, n) != 0) ? (
-      (buf_u64(f, 0) == 3 || header != 0 || buf_u64(f, 8) != 0 || buf_u64(f, 40) != 0 ||
-       bslice_is_alpha_us(p2_peek(m)) == 0) ? (let bad = p2_err(m, 36) in 1) :
-        (a + w28_sttb_p64(f, 8, 1) + w28_sttb_p64(f, 16, 0) +
-         ((p2_g(m, 376) == 2) ? p2_borrow_return_head(m) : p2_nominal_return_head(m))) & 0
-    ) : (
-      let k = (at_start != 0 && is_kw_if(ip, n) != 0) ? 1 :
-              (at_start != 0 && (is_kw_for(ip, n) != 0 || is_kw_while_bounded(ip, n) != 0)) ? 3 : header in
-      (a + w28_sttb_p64(f, 32, k) + w28_sttb_p64(f, 16, 0)) & 0
-    )
-  );
 
-/// Handle punctuation using the current lexical frame and expression nesting.
-effect(mmap) fn p2_cfg_punct(m:int, depth:int, f:int, ch:int) -> int =
-  let pending = buf_u64(f, 24) in let header = buf_u64(f, 32) in
-  let phase = buf_u64(f, 8) in let pdepth = buf_u64(f, 40) in
-  (ch == 125) ? p2_cfg_close(m, depth) :
-  ((pending == 2 && header != 2) || (header == 2 && ch != 123)) ?
-    (let bad = p2_err(m, 36) in 1) : (
-    let a = (pending == 1 && header != 2) ? w28_sttb_p64(f, 24, 0) : 0 in
-    (ch == 123) ? p2_cfg_open(m, depth, f) + (a & 0) :
-    (ch == 34) ? (a + p2_skip_string(m) + w28_sttb_p64(f, 16, 0)) & 0 :
-    (ch == 59) ? (
-      (header != 0 || pdepth != 0) ? (let bad = p2_err(m, 36) in 1) :
-        (a + w28_sttb_p64(f, 8, (phase == 1) ? 2 : phase) +
-         w28_sttb_p64(f, 16, 1) + p2_s(m, 88, p2_g(m, 88) + 1)) & 0
-    ) : (
-      let np = pdepth + ((ch == 40 || ch == 91) ? 1 : (ch == 41 || ch == 93) ? (0 - 1) : 0) in
-      (np < 0) ? (let bad = p2_err(m, 36) in 1) :
-        (a + w28_sttb_p64(f, 40, np) + w28_sttb_p64(f, 16, 0) +
-         p2_s(m, 88, p2_g(m, 88) + 1)) & 0
-    )
-  );
 
-/// Scan one source token for structured terminal-return proof.
-effect(mmap) fn p2_nominal_return_step(done:int, _i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
-    (p >= e) ? 1 : (
-      let b = p2_g(m, 136) in let ch = w28_sttb_ub(b, p) in
-      let depth = p2_g(m, 352) in let f = p2_cfg_frame(m, depth) in
-      (bslice_is_ws(ch) != 0) ? p2_s(m, 88, p + 1) & 0 :
-      (ch == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
-        let q = p2_s(m, 88, p + 2) in
-        iterate(p2_skip_line_s, 4096, q & 0, m) & 0
-      ) :
-      (buf_u64(f, 8) == 2 && ch != 125) ? (let bad = p2_err(m, 36) in 1) :
-      (bslice_is_alpha_us(ch) != 0) ? p2_cfg_id(m, f) : p2_cfg_punct(m, depth, f, ch)
-    )
-  );
 
-/// Require one terminal return or exhaustive terminal branches; reject early paths.
-effect(mmap) fn p2_check_nominal_return(m:int, fe:int, ty:int) -> int =
-  let first = m + o_p2_enum_first() + (ty - 4) * 16 in
-  (buf_u64(first, 8) <= 0) ? p2_err(m, 36) : (
-    let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
-    let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
-    let a = p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_s(m, 352, 0) +
-            p2_cfg_init(m, 0, 0) + p2_s(m, 376, ty) in
-    let done = iterate(p2_nominal_return_step, 65536, a & 0, m) in
-    let root = p2_cfg_frame(m, 0) in
-    let ok = (p2_g(m, 88) == be && p2_g(m, 352) == 0 &&
-              buf_u64(root, 8) == 2 && buf_u64(root, 24) == 0 &&
-              buf_u64(root, 32) == 0 && buf_u64(root, 40) == 0 &&
-              p2_g(m, 0) == 0) ? 1 : 0 in
-    let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
-    (ok != 0) ? (done + z) & 0 : p2_err(m, 36)
-  );
 
-/// Parse a fixed slice result type extent, without lossy scalar fallback.
-effect(mmap) fn p2_slice_result_extent(m:int) -> int =
-  (p2_peek(m) != 60) ? (let bad = p2_err(m, 36) in 0) : (
-    let a = p2_s(m, 88, p2_g(m, 88) + 1) in
-    let n = p2_read_id(m) in let p = p2_g(m, 136) + p2_g(m, 104) in
-    (is_kw_int(p, n) == 0 && is_kw_i64(p, n) == 0) ? (let bad = p2_err(m, 32) in 0) :
-    (p2_peek(m) != 44) ? (let bad = p2_err(m, 32) in 0) : (
-      let z = p2_s(m, 88, p2_g(m, 88) + 1) + p2_skip_ws(m) + p2_s(m, 480, 0) in
-      let d = iterate(p2_read_int_s, 16, (a + z) & 0, m) in let width = p2_g(m, 480) in
-      (width <= 0 || width > 256 || p2_peek(m) != 62) ? (let bad = p2_err(m, 33) in 0) :
-      width + ((d + p2_s(m, 88, p2_g(m, 88) + 1)) & 0)
-    )
-  );
 
-/// Match the returned bare identifier to an exact same-extent slice formal.
-effect(mmap) fn p2_borrow_param_s(found:int, i:int, m:int) -> int =
-  let fi = p2_g(m, 184) in let fe = m + o_fns() + fi * 576 in
-  (found != 0 || buf_u64(fe, 168 + i * 8) != 2 ||
-   buf_u64(m + o_fslen() + fi * 128, i * 8) != p2_g(m, 384) ||
-   buf_u64(fe, 424 + i * 8) != p2_g(m, 432)) ? found : (
-    let ptr = m + o_merged() + buf_u64(fe, 296 + i * 8) in
-    let a = p2_s(m, 336, ptr) + p2_s(m, 344, p2_g(m, 424)) in
-    (iterate(p2_enum_name_s, p2_g(m, 432), 1 + (a & 0), m) != 0) ? i + 1 : 0
-  );
 
-/// Validate each terminal return as a same-extent caller-owned formal and record its bit.
-effect(mmap) fn p2_borrow_return_head(m:int) -> int =
-  let saved = p2_g(m, 88) in
-  let n = p2_read_id(m) in let ptr = p2_g(m, 136) + p2_g(m, 104) in
-  let fi = p2_g(m, 184) in let fe = m + o_fns() + fi * 576 in
-  let a = p2_s(m, 424, ptr) + p2_s(m, 432, n) in
-  let k = iterate(p2_borrow_param_s, buf_u64(fe, 8), a & 0, m) in
-  let ok = (n > 0 && k > 0 && p2_peek(m) == 59) ? 1 : 0 in
-  let z = p2_s(m, 88, saved) in
-  (ok == 0) ? p2_err(m, 36) : (
-    let row = m + o_p2_borrow_counts() + fi * 8 in
-    (z + w28_sttb_p64(fe, 568, buf_u64(fe, 568) | (1 << (k - 1))) +
-     w28_sttb_p64(row, 0, buf_u64(row, 0) + 1)) & 0
-  );
 
-/// Prove exhaustive terminal control flow and its set of borrowed result formals.
-effect(mmap) fn p2_check_borrowed_slice(m:int, fi:int, width:int) -> int =
-  let fe = m + o_fns() + fi * 576 in
-  let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
-  let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
-  let cr = m + o_p2_borrow_counts() + fi * 8 in
-  let a = p2_s(m, 184, fi) + p2_s(m, 384, width) + p2_s(m, 376, 2) +
-          p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_s(m, 352, 0) +
-          p2_cfg_init(m, 0, 0) + w28_sttb_p64(fe, 568, 0) + w28_sttb_p64(cr, 0, 0) in
-  let d = iterate(p2_nominal_return_step, 65536, a & 0, m) in
-  let root = p2_cfg_frame(m, 0) in
-  let ok = (p2_g(m, 88) == be && p2_g(m, 352) == 0 &&
-            buf_u64(root, 8) == 2 && buf_u64(root, 24) == 0 &&
-            buf_u64(root, 32) == 0 && buf_u64(root, 40) == 0 &&
-            buf_u64(fe, 568) > 0 && buf_u64(cr, 0) > 0 && p2_g(m, 0) == 0) ? 1 : 0 in
-  let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
-  (ok != 0) ? (d + z) & 0 : p2_err(m, 36);
 
-/// Validate every helper signature, including unused helpers.
-effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let fe = m + o_fns() + i * 576 in
-    let ty = p2_resolve_type(m, buf_u64(fe, 16)) in
-    (ty == 0) ? (let bad = p2_err(m, 32) in 1) :
-    // Plain pointer returns remain unsupported. A slice result is a proven
-    // choice of caller-owned formal aliases, never a forged or fresh pointer.
-    (ty == 2 && buf_u64(fe, 560) <= 0) ? (let bad = p2_err(m, 36) in 1) : (
-      let c = (ty >= 4) ? p2_check_nominal_return(m, fe, ty) :
-              (ty == 2) ? p2_check_borrowed_slice(m, i, buf_u64(fe, 560)) : 0 in
-      let a = p2_s(m, 184, i) + w28_sttb_p64(fe, 16, ty) in
-      iterate(p2_resolve_param_s, buf_u64(fe, 8), (a + c) & 0, m) & 0
-    )
-  );
 
-effect(mmap)
-/// Search helper: fn s.
-fn find_fn_s(res:int, i:int, m:int) -> int =
-  (res >= 0 || i >= p2_g(m, 40)) ? res : (
-    (buf_u64(m + o_fns() + i * 576, 0) == p2_g(m, 144)) ? i : res
-  );
 
-effect(mmap)
-/// Search helper: fn.
-fn find_fn(m:int, h:int) -> int =
-  let _0 = p2_s(m, 144, h) in
-  iterate(find_fn_s, p2_g(m, 40), (0 - 1) + (_0 & 0), m);
 
-effect(mmap)
-/// Table append helper: vty.
-fn add_vty(m:int, cid:int, h:int, ty:int) -> int =
-  let n = p2_g(m, 48) in
-  (n >= 256) ? 0 : (
-    let e = m + o_vty() + n * 32 in
-    let _0 = w28_sttb_p64(e, 0, cid) + w28_sttb_p64(e, 8, h) + w28_sttb_p64(e, 16, ty) + w28_sttb_p64(e, 24, 1) in
-    (p2_s(m, 48, n + 1) + _0) & 0
-  );
 
-effect(mmap)
-/// Search helper: vty s.
-fn find_vty_s(res:int, i:int, m:int) -> int =
-  (res > 0 || i >= p2_g(m, 48)) ? res : (
-    let e = m + o_vty() + i * 32 in
-    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? buf_u64(e, 16) : res
-  );
 
-effect(mmap)
-/// Search helper: vty.
-fn find_vty(m:int, cid:int, h:int) -> int =
-  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
-  let r = iterate(find_vty_s, p2_g(m, 48), 0 + (_0 & 0), m) in
-  (r > 0) ? r : 0;
 
-effect(mmap)
-/// Table append helper: loc.
-fn add_loc(m:int, cid:int, h:int) -> int =
-  let n = p2_g(m, 56) in
-  (n >= 256) ? 0 : (
-    let e = m + o_loc() + n * 32 in
-    let _0 = w28_sttb_p64(e, 0, cid) + w28_sttb_p64(e, 8, h) + w28_sttb_p64(e, 16, 1) in
-    (p2_s(m, 56, n + 1) + _0) & 0
-  );
 
-effect(mmap)
-/// Predicate helper checking loc s.
-fn is_loc_s(res:int, i:int, m:int) -> int =
-  (res != 0 || i >= p2_g(m, 56)) ? res : (
-    let e = m + o_loc() + i * 32 in
-    (buf_u64(e, 0) == p2_g(m, 152) && buf_u64(e, 8) == p2_g(m, 144)) ? 1 : res
-  );
 
-effect(mmap)
-/// Predicate helper checking loc.
-fn is_loc(m:int, cid:int, h:int) -> int =
-  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
-  iterate(is_loc_s, p2_g(m, 56), 0 + (_0 & 0), m);
 
-/// Consume a string body without interpreting its code-like bytes during inlining.
-effect(mmap) fn p2_string_byte_s(done:int, _i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
-    (p >= e) ? (let bad = p2_err(m, 32) in 1) : (
-      let ch = w28_sttb_ub(p2_g(m, 136), p) in
-      (ch == 34) ? (1 + (p2_s(m, 88, p + 1) & 0)) :
-      (ch == 92 && p + 1 >= e) ? (let bad = p2_err(m, 32) in 1) :
-      (p2_s(m, 88, p + ((ch == 92) ? 2 : 1)) & 0)
-    )
-  );
 
-/// Advance over a quoted token; the ordinary string parser validates escapes.
-effect(mmap) fn p2_skip_string(m:int) -> int =
-  let a = p2_s(m, 88, p2_g(m, 88) + 1) in
-  let done = iterate(p2_string_byte_s, 257, a & 0, m) in
-  (done == 0) ? (let bad = p2_err(m, 33) in 1) : (p2_g(m, 0) != 0 ? 1 : 0);
 
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: skip braces s.
-fn skip_braces_s(done:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  let e = p2_g(m, 96) in
-  let b = p2_g(m, 136) in
-  (done != 0 || p >= e) ? 1 : (
-    let c = w28_sttb_ub(b, p) in
-    let d = p2_g(m, 280) in
-    (c == 34) ? p2_skip_string(m) :
-    (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
-      let _0 = p2_s(m, 88, p + 2) in
-      let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
-      0 + (_1 & 0)
-    ) :
-    (c == 123) ? (let _0 = p2_s(m, 280, d + 1) + p2_s(m, 88, p + 1) in 0 + _0) :
-    (c == 125) ? (
-      (d == 1) ? 1 : (let _0 = p2_s(m, 280, d - 1) + p2_s(m, 88, p + 1) in 0 + _0)
-    ) : (let _0 = p2_s(m, 88, p + 1) in 0 + _0)
-  );
 
-effect(mmap)
-/// Pass-2 lowering helper: read int s.
-fn p2_read_int_s(st:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  (st != 0 || p >= p2_g(m, 96) || bslice_is_digit(w28_sttb_ub(p2_g(m, 136), p)) == 0) ? 1 : (
-    let d = w28_sttb_ub(p2_g(m, 136), p) - 48 in
-    let _0 = p2_s(m, 480, p2_g(m, 480) * 10 + d) + p2_s(m, 88, p + 1) in
-    0 + _0
-  );
 
-/// Match a previous formal name by its exact spelling.
-effect(mmap) fn p2_duplicate_param_s(found:int, i:int, m:int) -> int =
-  let fe = m + o_fns() + p2_g(m, 184) * 576 in
-  let len = p2_g(m, 432) in
-  (found != 0 || buf_u64(fe, 424 + i * 8) != len) ? found : (
-    let a = p2_s(m, 336, p2_g(m, 424)) + p2_s(m, 344, m + o_merged() + buf_u64(fe, 296 + i * 8)) in
-    iterate(p2_enum_name_s, len, 1 + (a & 0), m)
-  );
 
-effect(mmap)
-/// Pass-2 lowering helper: parse fn params s.
-fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let c = p2_peek(m) in
-    (c == 41) ? (let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in 1 + _0) : (
-      let _l = p2_read_id(m) in
-      let po = p2_g(m, 104) in let pl = p2_g(m, 112) in
-      let key = p2_s(m, 424, p2_g(m, 136) + po) + p2_s(m, 432, pl) in
-      let duplicate = iterate(p2_duplicate_param_s, p2_g(m, 192), key & 0, m) in
-      (pl == 0 || duplicate != 0) ? (let _e = p2_err(m, 32) in 1) :
-      (p2_g(m, 192) >= 16) ? (let _e = p2_err(m, 35) in 1) : (
-        let c1 = p2_peek(m) in
-        (c1 != 58) ? (let _e = p2_err(m, 32) in 1) : (
-          let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
-          let _lt = p2_read_id(m) in
-          let to = p2_g(m, 104) in let tl = p2_g(m, 112) in
-          let pty = p2_signature_type(m, to, tl) in
-          let is_sl = is_kw_slice(p2_g(m, 136) + to, tl) in
-          let _sl = (is_sl != 0 && p2_peek(m) != 60) ? p2_err(m, 32) :
-            (is_sl != 0) ? (
-            let _a = p2_s(m, 88, p2_g(m, 88) + 1) in
-            let _b = p2_read_id(m) in
-            let ep = p2_g(m, 136) + p2_g(m, 104) in let el = p2_g(m, 112) in
-            let _v = (is_kw_int(ep, el) == 0 && is_kw_i64(ep, el) == 0) ? p2_err(m, 32) : 0 in
-            let _c = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
-            let _sw = p2_skip_ws(m) in
-            let _ns = p2_g(m, 88) in
-            let _nr = iterate(p2_read_int_s, 16, p2_s(m, 480, 0) & 0, m) in
-            let slen = p2_g(m, 480) in
-            let _e = (p2_peek(m) == 62) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
-            (slen <= 0 || slen > 256) ? (let _er = p2_err(m, 33) in 1) :
-            (w28_sttb_p64(m + o_fslen() + p2_g(m, 184) * 128, p2_g(m, 192) * 8, slen) + ((_a + _b + _c + _sw + _ns + _nr + _e) & 0)) & 0
-          ) : (w28_sttb_p64(m + o_fslen() + p2_g(m, 184) * 128, p2_g(m, 192) * 8, 0) & 0) in
-          let fi = p2_g(m, 184) in
-          let pi = p2_g(m, 192) in
-          (pi >= 16) ? (let _e = p2_err(m, 35) in 1) : (
-            let fe = m + o_fns() + fi * 576 in
-            let ph = w28_sttb_hash_slice(m, p2_g(m, 136) + po, pl) in
-            let _1 = w28_sttb_p64(fe, 40 + pi * 8, ph) + w28_sttb_p64(fe, 168 + pi * 8, pty) +
-                     w28_sttb_p64(fe, 296 + pi * 8, po) + w28_sttb_p64(fe, 424 + pi * 8, pl) in
-            let _2 = p2_s(m, 192, pi + 1) in
-            let next = p2_peek(m) in
-            let _cm = (next == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) :
-                      (next == 41) ? 0 : p2_err(m, 32) in
-            0 + ((_l + _0 + _lt + _sl + _1 + _2 + _cm) & 0)
-          )
-        )
-      )
-    )
-  );
 
-effect(mmap)
-/// Locate the module containing a merged-source byte offset for diagnostics.
-fn p2_find_module_span_s(found:int, i:int, m:int) -> int =
-  found >= 0 ? found : (
-    let span = m + o_mod_spans() + i * 16 in
-    let pos = p2_g(m, 144) in
-    (pos >= buf_u64(span, 0) && pos < buf_u64(span, 8)) ? i : found
-  );
 
-effect(mmap, write)
-/// Write the original module path corresponding to a merged declaration offset.
-fn p2_write_module_path(m:int, pos:int) -> int =
-  let _0 = p2_s(m, 144, pos) in
-  let i = iterate(p2_find_module_span_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m) in
-  i < 0 ? sys_write(2, "<unknown-module>", 16) : (
-    let md = m + o_mods() + i * 64 in
-    sys_write(2, m + o_mpool() + buf_u64(md, 8), buf_u64(md, 16))
-  );
 
-effect(mmap, write)
-/// Reject duplicate flat-namespace function definitions before call expansion.
-fn p2_duplicate_fn(m:int, prev:int, pos:int, len:int) -> int =
-  let _e = p2_err(m, 32) in
-  let _a = sys_write(2, "GS_SURFACE_TO_TIR=FAIL code=E_DUPLICATE_FUNCTION name=", 54) in
-  let _b = sys_write(2, p2_g(m, 136) + pos + (_a & 0), len) in
-  let _c = sys_write(2, " first=", 7) + p2_write_module_path(m, prev) in
-  let _d = sys_write(2, " second=", 8) + p2_write_module_path(m, pos) in
-  let _n = sys_write(2, "\n", 1) in
-  1 + ((_e + _a + _b + _c + _d + _n) & 0);
 
-/// Register an unambiguous top-level function in the flat imported namespace.
-effect(mmap, write) fn p2_reg_top_fn(m:int) -> int =
-  let _ln = p2_read_id(m) in
-  let no = p2_g(m, 104) in let nl = p2_g(m, 112) in
-  let b = p2_g(m, 136) in
-  let is_main = is_kw_main_fn(b + no, nl) in
-  let h = w28_sttb_hash_slice(m, b + no, nl) in
-  let prior = is_main == 0 ? find_fn(m, h) : (0 - 1) in
-  let c0 = p2_peek(m) in
-  (nl <= 0 || c0 != 40 || is_kw_borrow_if(b + no, nl) != 0) ? (let _e = p2_err(m, 32) in 1) :
-  (is_main != 0 && p2_g(m, 256) != 0) ? p2_duplicate_fn(m, p2_g(m, 264), no, nl) :
-  prior >= 0 ? p2_duplicate_fn(m, buf_u64(m + o_fns() + prior * 576, 24), no, nl) :
-  (is_main == 0 && p2_g(m, 40) >= 64) ? (let bad = p2_err(m, 32) in 1) : (
-    let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
-    let fi = p2_g(m, 40) in
-    let fe = m + o_fns() + fi * 576 in
-    let _init = (is_main == 0) ? (
-      w28_sttb_p64(fe, 0, h) + w28_sttb_p64(fe, 552, 1) +
-      p2_s(m, 184, fi) + p2_s(m, 192, 0)
-    ) : p2_s(m, 192, 0) in
-    let _pr = (is_main != 0) ? (
-      (p2_peek(m) != 41) ? p2_err(m, 32) : p2_s(m, 88, p2_g(m, 88) + 1)
-    ) : iterate(p2_parse_fn_params_s, 20, _init & 0, m) in
-    let n_par = p2_g(m, 192) in
-    let ch = p2_peek(m) in
-    let pos = p2_g(m, 88) in
-    let _a1 = (ch == 45 && pos + 1 < p2_g(m, 96) && w28_sttb_ub(b, pos + 1) == 62) ?
-      p2_s(m, 88, pos + 2) : p2_err(m, 32) in
-    let _rt = p2_read_id(m) in
-    let rty = p2_signature_type(m, p2_g(m, 104), p2_g(m, 112)) in
-    let rsl = (is_kw_slice(b + p2_g(m, 104), p2_g(m, 112)) != 0) ? p2_slice_result_extent(m) : 0 in
-    let rv = (is_main != 0 && rty != 1) ? p2_err(m, 32) : 0 in
-    let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
-    let boff = p2_g(m, 88) in
-    let _sb0 = p2_s(m, 280, 1) in
-    let _sb1 = iterate(skip_braces_s, 65536, _sb0 & 0, m) in
-    let bend = p2_g(m, 88) in
-    let _cb = (bend < p2_g(m, 96) && w28_sttb_ub(b, bend) == 125) ? p2_s(m, 88, bend + 1) : p2_err(m, 32) in
-    (is_main != 0) ? (
-      let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, bend - boff) in
-      (_ln + _0 + _pr + _a1 + _rt + rv + _ob + _sb1 + _cb + _m) & 0
-    ) : (
-      let _f = w28_sttb_p64(fe, 8, n_par) + w28_sttb_p64(fe, 16, rty) + w28_sttb_p64(fe, 24, boff) + w28_sttb_p64(fe, 32, bend - boff) +
-               w28_sttb_p64(fe, 560, rsl) + w28_sttb_p64(fe, 568, 0) + p2_s(m, 40, fi + 1) in
-      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _f) & 0
-    )
-  );
 
-/// Pass-2 lowering helper: collect top s.
-effect(mmap, write) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let c = p2_peek(m) in
-    (c == 0) ? 1 : (
-      let s0 = p2_g(m, 88) in
-      let idl = p2_read_id(m) in
-      let p1 = p2_g(m, 136) + p2_g(m, 104) in
-      (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
-        let _nm = p2_read_id(m) in
-        let no = p2_g(m, 104) in let nl = p2_g(m, 112) in
-        let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
-        let _enum = (is_kw_enum(p1, idl) != 0 && p2_g(m, 0) == 0) ? p2_add_enum_type(m, no, nl) : 0 in
-        let _sb0 = p2_s(m, 280, 1) in
-        let _sb1 = iterate(skip_braces_s, 16384, _sb0 & 0, m) in
-        let eend = p2_g(m, 88) in
-        let _cb = (eend < p2_g(m, 96) && w28_sttb_ub(p2_g(m, 136), eend) == 125) ? p2_s(m, 88, eend + 1) : p2_err(m, 32) in
-        let _cp = src_slice(m, p2_g(m, 136) + s0, p2_g(m, 88) - s0) + src_b(m, 10) in
-        0 + ((_nm + _enum + _ob + _sb1 + _cb + _cp) & 0)
-      ) :
-      (w28_sttb_is_kw_fn(p1, idl) != 0) ? (p2_reg_top_fn(m) & 0) : (let _e = p2_err(m, 32) in 1)
-    )
-  );
 
-effect(mmap)
-/// TIR emitter helper: hyg id.
-fn emit_hyg_id(m:int, cid:int, ptr:int, len:int) -> int =
-  let h = w28_sttb_hash_slice(m, ptr, len) in
-  (cid > 0 && is_loc(m, cid, h) != 0) ? (
-    src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) + src_slice(m, ptr, len)
-  ) : src_slice(m, ptr, len);
 
 effect(mmap)
 /// Pass-2 lowering helper: read arg s.
@@ -3536,96 +2782,12 @@ fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
     (let _0 = p2_s(m, 88, p + 1) in 0 + _0)
   );
 
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: infer arg type.
-fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
-  let save_b = p2_g(m, 136) in
-  let save_p = p2_g(m, 88) in
-  let save_e = p2_g(m, 96) in
-  let _0 = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) in
-  let idl = p2_read_id(m) in
-  let ty = (idl == 0) ? 1 : (
-    let ip = ptr + p2_g(m, 104) in
-    (is_kw_arena(ip, idl) != 0) ? 2 :
-    (is_kw_f32_from_i64(ip, idl) != 0 || is_kw_f32_from_bits(ip, idl) != 0 ||
-     is_kw_f32_add(ip, idl) != 0 || is_kw_f32_sub(ip, idl) != 0 ||
-     is_kw_f32_mul(ip, idl) != 0 || is_kw_f32_div(ip, idl) != 0) ? 3 :
-    (is_kw_f32_to_i64(ip, idl) != 0 || is_kw_f32_bits(ip, idl) != 0) ? 1 : (
-      let _w = p2_skip_ws(m) in
-      (p2_g(m, 88) + (_w & 0) >= len) ? (
-        let vt = find_vty(m, cid, w28_sttb_hash_slice(m, ip, idl)) in
-        (vt > 0) ? vt : 1
-      ) : 1
-    )
-  ) in
-  let _1 = p2_s(m, 136, save_b) + p2_s(m, 88, save_p) + p2_s(m, 96, save_e) in
-  ty + ((_0 + _1) & 0);
 
-effect(mmap)
-/// TIR emitter helper: rewritten span s.
-fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
-  let p = p2_g(m, 88) in
-  let e = p2_g(m, 96) in
-  let b = p2_g(m, 136) in
-  (done != 0 || p >= e) ? 1 : (
-    let c = w28_sttb_ub(b, p) in
-    (c == 34) ? (
-      let q = p2_skip_string(m) in
-      (q != 0) ? 1 : (src_slice(m, b + p, p2_g(m, 88) - p) & 0)
-    ) :
-    (bslice_is_alpha_us(c) != 0) ? (
-      let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46) ? 1 : 0 in
-      let idl = p2_read_id(m) in
-      let ioff = p2_g(m, 104) in
-      let next_dot = (p2_g(m, 88) < e && w28_sttb_ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
-      let _0 = (prev_dot != 0 || next_dot != 0) ? src_slice(m, b + ioff, idl) :
-               emit_hyg_id(m, p2_g(m, 200), b + ioff, idl) in
-      0 + (_0 & 0)
-    ) : (
-      let _0 = src_b(m, c) + p2_s(m, 88, p + 1) in
-      0 + (_0 & 0)
-    )
-  );
 
-effect(mmap)
-/// TIR emitter helper: rewritten span.
-fn emit_rewritten_span(m:int, cid:int, ptr:int, len:int) -> int =
-  let w28_sttb_sb = p2_g(m, 136) in let sp = p2_g(m, 88) in let se = p2_g(m, 96) in let sc = p2_g(m, 200) in
-  let _0 = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) + p2_s(m, 200, cid) in
-  let _1 = iterate(emit_rewritten_span_s, 4096, _0 & 0, m) in
-  let _2 = p2_s(m, 136, w28_sttb_sb) + p2_s(m, 88, sp) + p2_s(m, 96, se) + p2_s(m, 200, sc) in
-  (_1 + _2) & 0;
 
-effect(mmap)
-/// Line buffer helper: b.
-fn lbuf_b(m:int, sp:int, ch:int) -> int =
-  let len = p2_g(m, 448) in
-  (len >= 4090) ? p2_err(m, 10) :
-  (w28_sttb_sb(m + o_lbuf() + sp * 4096, len, ch) + p2_s(m, 448, len + 1)) & 0;
 
-effect(mmap)
-/// Line buffer helper: slice.
-fn lbuf_slice(m:int, sp:int, ptr:int, len:int) -> int =
-  let cur = p2_g(m, 448) in
-  (len <= 0) ? 0 :
-  (cur + len >= 4090) ? p2_err(m, 10) :
-  (sttb_copy_n(m + o_lbuf() + sp * 4096 + cur, 0, ptr, 0, len) + p2_s(m, 448, cur + len)) & 0;
 
-effect(mmap)
-/// Line buffer helper: fmt rev.
-fn lbuf_fmt_rev(st:int, i:int, m:int) -> int =
-  let cnt = p2_g(m, 488) in
-  let sp = p2_g(m, 80) in
-  (i >= cnt) ? st : (
-    lbuf_b(m, sp, w28_sttb_ub(m + o_p2st() + 512, cnt - 1 - i)) + st
-  );
 
-effect(mmap)
-/// Line buffer helper: i64.
-fn lbuf_i64(m:int, sp:int, val:int) -> int =
-  let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
-  let _1 = iterate(p2_fmt_step, 24, _0 & 0, m) in
-  iterate(lbuf_fmt_rev, p2_g(m, 488), (_1 + (sp & 0)) & 0, m) & 0;
 
 effect(mmap)
 /// Line buffer helper: hyg id.
@@ -3657,290 +2819,27 @@ fn parse_call_args_s(done:int, _i:int, m:int) -> int =
     )
   );
 
-/// Borrowed-result formal arguments must be existing names, not new pointer expressions.
-effect(mmap) fn p2_borrow_arg_is_name(m:int, ptr:int, len:int) -> int =
-  let sb = p2_g(m, 136) in let sp = p2_g(m, 88) in let se = p2_g(m, 96) in
-  let a = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) in
-  let n = p2_read_id(m) in let z = p2_skip_ws(m) in
-  let ok = (n > 0 && p2_g(m, 88) == len) ? 1 : 0 in
-  let r = p2_s(m, 136, sb) + p2_s(m, 88, sp) + p2_s(m, 96, se) in
-  ok + ((a + z + r) & 0);
 
-/// Register and emit one formal with the same declared type for a call or a proof.
-effect(mmap) fn p2_emit_param_decl(m:int, fi:int, i:int, cid:int) -> int =
-  let fe = m + o_fns() + fi * 576 in
-  let pty = buf_u64(fe, 168 + i * 8) in
-  let poff = buf_u64(fe, 296 + i * 8) in
-  let plen = buf_u64(fe, 424 + i * 8) in
-  let ph = buf_u64(fe, 40 + i * 8) in
-  let _reg = add_loc(m, cid, ph) + add_vty(m, cid, ph, pty) in
-  let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, cid) +
-           src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
-  let pslen = buf_u64(m + o_fslen() + fi * 128, i * 8) in
-  let _1 = (pty == 2 && pslen > 0) ? (
-             src_b4(m, 115, 108, 105, 99) + src_b3(m, 101, 60, 105) +
-             src_b4(m, 54, 52, 44, 32) + src_i64(m, pslen) + src_b(m, 62)
-           ) :
-           (pty == 2) ? src_b3(m, 112, 116, 114) :
-           (pty == 3) ? src_b3(m, 102, 51, 50) :
-           (pty >= 4) ? (
-             let row = m + o_p2_enums() + (pty - 4) * 24 in
-             src_slice(m, m + o_merged() + buf_u64(row, 8), buf_u64(row, 16))
-           ) : src_b3(m, 105, 54, 52) in
-  (_reg + _0 + _1) & 0;
 
-/// TIR emitter helper: param bind s.
-effect(mmap) fn emit_param_bind_s(done:int, i:int, m:int) -> int =
-  let fi = p2_g(m, 184) in
-  let fe = m + o_fns() + fi * 576 in
-  (done != 0 || p2_g(m, 0) != 0 || i >= buf_u64(fe, 8)) ? 1 : (
-    let ao = buf_u64(m + o_call_ao(), i * 8) in
-    let al = buf_u64(m + o_call_al(), i * 8) in
-    let b = p2_g(m, 136) in
-    let caller_cid = p2_g(m, 200) in
-    let new_cid = p2_g(m, 72) - 1 in
-    let aty = infer_arg_type(m, caller_cid, b + ao, al) in
-    let pty = buf_u64(fe, 168 + i * 8) in
-    ((aty != pty && !(pty >= 4 && aty == 1)) ||
-     (buf_u64(fe, 16) == 2 && (buf_u64(fe, 568) & (1 << i)) != 0 &&
-      p2_borrow_arg_is_name(m, b + ao, al) == 0)) ? (let _e = p2_err(m, 36) in 1) : (
-      let _d = p2_emit_param_decl(m, fi, i, new_cid) in
-      let _2 = src_b3(m + (_d & 0), 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
-      0 + ((_d + _2) & 0)
-    )
-  );
 
-/// Emit a result binding retaining the nominal enum owner in Surface lowering.
-effect(mmap) fn p2_emit_result_decl(m:int, ty:int, cid:int) -> int =
-  let a = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, cid) in
-  (ty < 4) ? (
-    a + src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10)
-  ) : (
-    // A well-typed initial storage value is overwritten by the proven terminal
-    // return before the caller uses it. It is not an observable default return.
-    let row = m + o_p2_enums() + (ty - 4) * 24 in
-    let first = m + o_p2_enum_first() + (ty - 4) * 16 in
-    let np = m + o_merged() + buf_u64(row, 8) in let nl = buf_u64(row, 16) in
-    a + src_b2(m, 58, 32) + src_slice(m, np, nl) + src_b3(m, 32, 61, 32) +
-        src_slice(m, np, nl) + src_b(m, 46) +
-        src_slice(m, m + o_merged() + buf_u64(first, 0), buf_u64(first, 8)) + src_b2(m, 59, 10)
-  );
 
-/// Find the first formal index in a nonempty proven bitset.
-fn p2_first_borrow_s(found:int, i:int, mask:int) -> int =
-  (found >= 0) ? found : ((mask & (1 << i)) != 0) ? i : found;
 
-/// Determine whether the proven set contains exactly one formal.
-fn p2_single_borrow(mask:int) -> int =
-  (mask > 0 && (mask & (mask - 1)) == 0) ? 1 : 0;
 
-/// Append the singleton caller alias, avoiding result storage where possible.
-effect(mmap) fn p2_emit_borrow_alias(m:int, sp:int, cid:int, fe:int) -> int =
-  let i = iterate(p2_first_borrow_s, 16, 0 - 1, buf_u64(fe, 568)) in
-  let po = buf_u64(fe, 296 + i * 8) in let pl = buf_u64(fe, 424 + i * 8) in
-  (lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) +
-   lbuf_b(m, sp, 95) + lbuf_slice(m, sp, m + o_merged() + po, pl)) & 0;
 
-/// Emit the internal scalar ordinal identifier.
-effect(mmap) fn p2_borrow_ord(m:int, cid:int) -> int =
-  src_b3(m, 95, 98, 114) + src_i64(m, cid);
 
-/// Emit one hygienic temporary capability name from the result choice fold.
-effect(mmap) fn p2_borrow_temp(m:int, cid:int, i:int) -> int =
-  src_b3(m, 95, 98, 99) + src_i64(m, cid) + src_b(m, 95) + src_i64(m, i);
 
-/// Emit the hygienic formal identifier exactly as parameter binding does.
-effect(mmap) fn p2_borrow_formal(m:int, cid:int, fe:int, i:int) -> int =
-  src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) +
-    src_slice(m, m + o_merged() + buf_u64(fe, 296 + i * 8), buf_u64(fe, 424 + i * 8));
 
-/// Emit the exact fixed-width slice annotation used by the capability checker.
-effect(mmap) fn p2_borrow_ty(m:int, width:int) -> int =
-  src_b2(m, 58, 32) + src_b4(m, 115, 108, 105, 99) + src_b4(m, 101, 60, 105, 54) +
-    src_b3(m, 52, 44, 32) + src_i64(m, width) + src_b4(m, 62, 32, 61, 32);
 
-/// Start a borrowed call, recording its independently checked return leaves.
-effect(mmap) fn p2_open_borrow(m:int, sp:int, cid:int, fi:int) -> int =
-  let fe = m + o_fns() + fi * 576 in let mask = buf_u64(fe, 568) in
-  let row = m + o_p2_borrow_frames() + (sp + 1) * 24 in
-  let count = buf_u64(m + o_p2_borrow_counts() + fi * 8, 0) in
-  let a = w28_sttb_p64(row, 0, fi) + w28_sttb_p64(row, 8, mask) + w28_sttb_p64(row, 16, count) in
-  (mask == 0 || count <= 0) ? p2_err(m, 36) :
-  (p2_single_borrow(mask) != 0) ? (a + p2_emit_borrow_alias(m, sp, cid, fe)) & 0 : (
-    // The ordinal is scalar storage only. Every terminal arm must write it
-    // before the post-CFG immutable capability selection. No address default.
-    let b = src_b4(m, 108, 101, 116, 32) + p2_borrow_ord(m, cid) +
-            src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) +
-            src_b4(m, 45, 49, 59, 10) in
-    (a + b + lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, cid)) & 0
-  );
 
-/// Check remaining bytes after an exact returned alias token are whitespace.
-effect(mmap) fn p2_borrow_ws_s(ok:int, i:int, m:int) -> int =
-  (ok != 0 && bslice_is_ws(w28_sttb_ub(p2_g(m, 336), i)) != 0) ? 1 : 0;
 
-/// Compare the actual hygienic call-id digits against their canonical spelling.
-effect(mmap) fn p2_borrow_cid_s(ok:int, i:int, m:int) -> int =
-  let b = m + o_lbuf() + p2_g(m, 80) * 4096 in
-  (ok != 0 && w28_sttb_ub(b, 2 + i) ==
-   w28_sttb_ub(m + o_p2st() + 512, p2_g(m, 488) - 1 - i)) ? 1 : 0;
 
-/// Match the emitted return alias to exactly one permitted formal.
-effect(mmap) fn p2_match_borrow_s(found:int, i:int, m:int) -> int =
-  let sp = p2_g(m, 80) in let row = m + o_p2_borrow_frames() + sp * 24 in
-  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
-  let pre = p2_g(m, 360) in let n = buf_u64(fe, 424 + i * 8) in let len = p2_g(m, 448) in
-  (found != 0 || (buf_u64(row, 8) & (1 << i)) == 0 || n <= 0 || len < pre + n) ? found : (
-    let b = m + o_lbuf() + sp * 4096 + pre in
-    let a = p2_s(m, 336, m + o_merged() + buf_u64(fe, 296 + i * 8)) + p2_s(m, 344, b) in
-    let eq = iterate(p2_enum_name_s, n, 1 + (a & 0), m) in
-    let z = p2_s(m, 336, b + n) in
-    let ws = iterate(p2_borrow_ws_s, len - pre - n, 1 + (z & 0), m) in
-    (eq != 0 && ws != 0) ? i + 1 : 0
-  );
 
-/// Independently verify the emitted formal alias and consume one proven return leaf.
-effect(mmap) fn p2_flush_borrow_return(m:int, sp:int, cid:int) -> int =
-  let row = m + o_p2_borrow_frames() + sp * 24 in let rem = buf_u64(row, 16) in
-  let a = p2_s(m, 480, cid) + p2_s(m, 488, 0) in
-  let fmt = iterate(p2_fmt_step, 24, a & 0, m) in
-  let n = p2_g(m, 488) in let pre = 3 + n in
-  let b = m + o_lbuf() + sp * 4096 in let len = p2_g(m, 448) in
-  (sp <= 0 || rem <= 0 || len <= pre ||
-   w28_sttb_ub(b, 0) != 95 || w28_sttb_ub(b, 1) != 102 ||
-   w28_sttb_ub(b, 2 + n) != 95 || iterate(p2_borrow_cid_s, n, 1 + (fmt & 0), m) == 0) ?
-    p2_err(m, 36) : (
-      let z = p2_s(m, 360, pre) in
-      let k = iterate(p2_match_borrow_s, 16, z & 0, m) in
-      (k <= 0) ? p2_err(m, 36) : (
-        let c = w28_sttb_p64(row, 16, rem - 1) + p2_s(m, 448, 0) in
-        (p2_single_borrow(buf_u64(row, 8)) != 0) ? c & 0 : (
-          let d = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-                  p2_borrow_ord(m, cid) + src_b2(m, 44, 32) + src_i64(m, k - 1) + src_b3(m, 41, 59, 10) in
-          (c + d) & 0
-        )
-      )
-    );
 
-/// Fold the proven formal bitset using only immutable, same-extent capability choices.
-effect(mmap) fn p2_borrow_choice_s(prev:int, i:int, m:int) -> int =
-  let sp = p2_g(m, 80) in let cid = p2_g(m, 200) in
-  let row = m + o_p2_borrow_frames() + sp * 24 in
-  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
-  ((buf_u64(row, 8) & (1 << i)) == 0) ? prev : (
-    let a = src_b4(m, 108, 101, 116, 32) + p2_borrow_temp(m, cid, i) + p2_borrow_ty(m, buf_u64(fe, 560)) in
-    let b = (prev < 0) ? p2_borrow_formal(m, cid, fe, i) : (
-      src_b4(m, 98, 111, 114, 114) + src_b4(m, 111, 119, 95, 105) + src_b2(m, 102, 40) +
-      p2_borrow_ord(m, cid) + src_b2(m, 61, 61) + src_i64(m, i) + src_b2(m, 44, 32) +
-      p2_borrow_formal(m, cid, fe, i) + src_b2(m, 44, 32) + p2_borrow_temp(m, cid, prev) + src_b(m, 41)
-    ) in
-    i + ((a + b + src_b2(m, 59, 10)) & 0)
-  );
 
-/// Finalize a borrowed result only after every proven terminal return has been emitted.
-effect(mmap) fn p2_finish_borrow(m:int, sp:int) -> int =
-  let row = m + o_p2_borrow_frames() + sp * 24 in
-  let mask = buf_u64(row, 8) in let cid = p2_g(m, 200) in
-  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
-  (mask <= 0 || buf_u64(row, 16) != 0) ? p2_err(m, 36) :
-  (p2_single_borrow(mask) != 0) ? 0 : (
-    let i = iterate(p2_borrow_choice_s, 16, 0 - 1, m) in
-    (i < 0) ? p2_err(m, 36) : (
-      (src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 114) + src_i64(m, cid) +
-       p2_borrow_ty(m, buf_u64(fe, 560)) + p2_borrow_temp(m, cid, i) + src_b2(m, 59, 10)) & 0
-    )
-  );
 
-/// Enter an already typed helper environment and share its ordinary return lowering.
-effect(mmap) fn p2_enter_call_frame(m:int, fi:int, caller_cid:int, new_cid:int) -> int =
-  let sp = p2_g(m, 80) in
-  let fe = m + o_fns() + fi * 576 in
-  let rty = buf_u64(fe, 16) in
-  let _r0 = (rty == 2) ? 0 : p2_emit_result_decl(m, rty, new_cid) in
-  let _d0 = (rty >= 4 || rty == 2) ? 0 :
-            src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
-            src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
-  let _lb = (rty == 2) ? p2_open_borrow(m, sp, new_cid, fi) : (rty == 3) ? (
-              lbuf_b(m, sp, 102) + lbuf_b(m, sp, 51) + lbuf_b(m, sp, 50) + lbuf_b(m, sp, 95) +
-              lbuf_b(m, sp, 102) + lbuf_b(m, sp, 114) + lbuf_b(m, sp, 111) + lbuf_b(m, sp, 109) +
-              lbuf_b(m, sp, 95) + lbuf_b(m, sp, 98) + lbuf_b(m, sp, 105) + lbuf_b(m, sp, 116) +
-              lbuf_b(m, sp, 115) + lbuf_b(m, sp, 40) + lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) +
-              lbuf_i64(m, sp, new_cid) + lbuf_b(m, sp, 41)
-            ) : (
-              lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, new_cid)
-            ) in
-  let cf = m + o_cstk() + sp * 64 in
-  let _sv = w28_sttb_p64(cf, 0, caller_cid) + w28_sttb_p64(cf, 8, p2_g(m, 88)) +
-            w28_sttb_p64(cf, 16, p2_g(m, 96)) + w28_sttb_p64(cf, 24, p2_g(m, 448)) +
-            w28_sttb_p64(cf, 32, p2_g(m, 248)) in
-  let _ac = p2_s(m, 80, sp + 1) + p2_s(m, 200, new_cid) +
-            p2_s(m, 88, buf_u64(fe, 24)) + p2_s(m, 96, buf_u64(fe, 24) + buf_u64(fe, 32)) +
-            p2_s(m, 448, 0) + p2_s(m, 248, 0) +
-            w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
-            w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) +
-            w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 56, 0) in
-  (_r0 + _d0 + _lb + _sv + _ac) & 0;
 
-/// Surface-to-TIR bridge internal helper: push call frame.
-effect(mmap) fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
-  let sp = p2_g(m, 80) in
-  (sp >= 15) ? p2_err(m, 37) : (
-    let fe = m + o_fns() + fi * 576 in
-    let expected = buf_u64(fe, 8) in
-    let got = p2_g(m, 240) in
-    (got != expected) ? p2_err(m, 35) : (
-      let new_cid = p2_g(m, 72) in
-      let _nc = p2_s(m, 72, new_cid + 1) in
-      let _chk = iterate(emit_param_bind_s, expected, ((fi & 0) + (caller_cid & 0) + _nc) & 0, m) in
-      (p2_g(m, 0) != 0) ? 1 : (
-        p2_enter_call_frame(m, fi, caller_cid, new_cid) + (_chk & 0)
-      )
-    )
-  );
 
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: flush lbuf.
-fn flush_lbuf(m:int, sp:int) -> int =
-  let len = p2_g(m, 448) in
-  let _0 = (len > 0) ? src_slice(m, m + o_lbuf() + sp * 4096, len) : 0 in
-  let _1 = p2_s(m, 448, 0) in
-  (_0 + _1) & 0;
 
-/// Surface-to-TIR bridge internal helper: flush callee return.
-effect(mmap) fn flush_callee_return(m:int, sp:int, cid:int) -> int =
-  let len = p2_g(m, 448) in
-  let rty = buf_u64(m + o_cstk() + sp * 64, 48) in
-  let rp = p2_g(m, 88) in
-  (rty == 2) ? p2_flush_borrow_return(m, sp, cid) :
-  (rty >= 4) ? (
-    // The definite-init checker proves one final return on every accepted path,
-    // so no done-flag or other conditional write can suppress this assignment.
-    let a = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-            src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
-            src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b3(m, 41, 59, 10) in
-    (a + p2_s(m, 448, 0)) & 0
-  ) : (
-  let _0 = src_b3(m, 105, 102, 32) + src_b2(m, 40, 95) + src_b(m, 100) + src_i64(m, cid) +
-           src_b4(m, 32, 61, 61, 32) + src_b4(m, 48, 41, 32, 123) + src_b(m, 32) in
-  let _1 = (rty == 3) ? (
-             src_b3(m, 108, 101, 116) + src_b4(m, 32, 95, 114, 102) + src_i64(m, cid) +
-             src_b(m, 95) + src_i64(m, rp) + src_b4(m, 58, 32, 102, 51) +
-             src_b4(m, 50, 32, 61, 32) + src_slice(m, m + o_lbuf() + sp * 4096, len) +
-             src_b2(m, 59, 32) + src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-             src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
-             src_b4(m, 102, 51, 50, 95) + src_b4(m, 98, 105, 116, 115) +
-             src_b4(m, 40, 95, 114, 102) + src_i64(m, cid) + src_b(m, 95) +
-             src_i64(m, rp) + src_b3(m, 41, 41, 59) + src_b(m, 32)
-           ) : (
-             src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-             src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
-             src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b2(m, 41, 59) + src_b(m, 32)
-           ) in
-  let _2 = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
-           src_b2(m, 95, 100) + src_i64(m, cid) + src_b4(m, 44, 32, 49, 41) +
-           src_b4(m, 59, 32, 125, 10) in
-  let _3 = p2_s(m, 448, 0) in
-  (_0 + _1 + _2 + _3) & 0);
 
 /// Recognize a literal-arm match token in an inlined return expression.
 effect(mmap) fn p2_match_return_start(m:int, p:int, l:int) -> int =
@@ -4008,17 +2907,6 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     (lbuf_slice(m, sp, ip, idl) & 0) :
   (lbuf_hyg_id(m, sp, cid, ip, idl) & 0);
 
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: pop call frame.
-fn pop_call_frame(m:int, sp:int) -> int =
-  let _fl = flush_lbuf(m, sp) in
-  let _done = (buf_u64(m + o_cstk() + sp * 64, 48) == 2) ? p2_finish_borrow(m, sp) : 0 in
-  let psp = sp - 1 in
-  let cf = m + o_cstk() + psp * 64 in
-  let _rs = p2_s(m, 80, psp) + p2_s(m, 200, buf_u64(cf, 0)) +
-            p2_s(m, 88, buf_u64(cf, 8)) + p2_s(m, 96, buf_u64(cf, 16)) +
-            p2_s(m, 448, buf_u64(cf, 24)) + p2_s(m, 248, buf_u64(cf, 32)) in
-  (_fl + _done + _rs) & 0;
 
 effect(mmap)
 /// Macro/expression expansion helper: body step.
@@ -4080,12 +2968,6 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
     )
   );
 
-/// Reset per-root expansion state without disturbing the declaration registry.
-effect(mmap) fn p2_reset_expansion(m:int, prefix:int) -> int =
-  (p2_s(m, 64, prefix) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
-   p2_s(m, 48, 0) + p2_s(m, 56, 0) + p2_s(m, 448, 0) + p2_s(m, 248, 0) +
-   w28_sttb_p64(m + o_cstk(), 40, 0) + w28_sttb_p64(m + o_cstk(), 48, 0) +
-   w28_sttb_p64(m + o_cstk(), 56, 0)) & 0;
 
 /// Append the ordinary synthetic root header to the collected type prelude.
 effect(mmap) fn p2_root_header(m:int) -> int =
@@ -4098,17 +2980,6 @@ effect(mmap) fn p2_expand_complete(m:int) -> int =
   (done == 0 || p2_g(m, 80) != 0 || p2_g(m, 88) != p2_g(m, 96)) ?
     (let bad = p2_err(m, 32) in 32 + (bad & 0)) : 0;
 
-/// Collect the entire flat declaration registry and type prelude before checking bodies.
-effect(mmap, write) fn p2_collect_declarations(m:int) -> int =
-  let mlen = p2_g(m, 24) in
-  let a = p2_s(m, 136, m + o_merged()) + p2_s(m, 88, 0) + p2_s(m, 96, mlen) +
-          p2_reset_expansion(m, 0) + p2_s(m, 40, 0) + p2_s(m, 256, 0) + p2_s(m, 320, 0) in
-  let done = iterate(p2_collect_top_s, 256, a & 0, m) in
-  (p2_g(m, 0) != 0) ? p2_g(m, 0) :
-  (done == 0 || p2_g(m, 88) != mlen || p2_g(m, 256) == 0) ? 32 : (
-    let sig = iterate(p2_resolve_signature_s, p2_g(m, 40), 0, m) in
-    p2_g(m, 0) + (sig & 0)
-  );
 
 /// Expand the real root after the independent declaration proof succeeds.
 effect(mmap) fn p2_expand_main(m:int, prefix:int) -> int =
@@ -5348,25 +4219,6 @@ effect(mmap) fn validate_lowered_tir(m:int, vm:int, proof_only:int) -> int =
       tir_frontend_validate(vm + (copied & 0), n)
   );
 
-/// Emit one formal's type witness for a proof-only root; never execute it.
-effect(mmap) fn p2_proof_param_s(done:int, i:int, m:int) -> int =
-  let fi = p2_g(m, 184) in
-  let fe = m + o_fns() + fi * 576 in
-  (done != 0 || p2_g(m, 0) != 0 || i >= buf_u64(fe, 8)) ? 1 : (
-    let ty = buf_u64(fe, 168 + i * 8) in
-    let d = p2_emit_param_decl(m, fi, i, 1) in
-    let a = src_b3(m, 32, 61, 32) in
-    let v = (ty == 1) ? src_b(m, 48) :
-      (ty == 2) ? (src_b4(m, 97, 114, 101, 110) + src_b3(m, 97, 40, 41)) & 0 :
-      (ty == 3) ? (src_b4(m, 102, 51, 50, 95) + src_b4(m, 102, 114, 111, 109) + src_b4(m, 95, 98, 105, 116) + src_b4(m, 115, 40, 48, 41)) & 0 :
-      (
-        let row = m + o_p2_enums() + (ty - 4) * 24 in
-        let first = m + o_p2_enum_first() + (ty - 4) * 16 in
-        src_slice(m, m + o_merged() + buf_u64(row, 8), buf_u64(row, 16)) +
-        src_b(m, 46) + src_slice(m, m + o_merged() + buf_u64(first, 0), buf_u64(first, 8))
-      ) in
-    (d + a + v + src_b2(m, 59, 10)) & 0
-  );
 
 /// Type-check one helper under its declared formals, independent of all callers.
 effect(mmap) fn p2_prove_decl_s(done:int, fi:int, m:int) -> int =
