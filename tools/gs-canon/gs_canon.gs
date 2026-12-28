@@ -858,7 +858,7 @@ effect(openat, read, close) fn check_continuation_present(st:int, root:int) -> i
   let o = gcn_p_put4(p, o, 73, 78, 85, 65) in      // INUA
   let o = gcn_p_put4(p, o, 84, 73, 79, 78) in      // TION
   let o = gcn_p_put4(p, o, 46, 106, 115, 111) in   // .jso
-  let o = gcn_p_put4(p, o, 110, 108, 0, 0) in      // nl 
+  let o = gcn_p_put4(p, o, 110, 108, 0, 0) in      // nl
   check_file_nonempty(st + (o & 0), p, 0);
 
 /// gs_canon: cmd verify lock [effect(openat, read, close, write, exit_group, proc)] (st, argc) -> int =.

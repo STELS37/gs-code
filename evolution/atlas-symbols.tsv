@@ -23149,6 +23149,56 @@ tools/gs-canon/gs_affected_plan.gs:286	pr_emit	(st:int)->int	buf,write	Emit the 
 tools/gs-canon/gs_affected_plan.gs:292	pr_mode	(p:int)->int	buf	Accept exact --plan or --require-no-obligations, no execution mode exists.
 tools/gs-canon/gs_affected_plan.gs:297	pr_inner	(st:int,mode:int,argc:int)->int	buf,openat,read,close,fstat,write	Load and validate catalog/registries, exact identities, and full affected closure.
 tools/gs-canon/gs_affected_plan.gs:327	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Read-only planner CLI, root authority is caller's current repository directory.
+tools/gs-canon/gs_authored_source_identity.gs:8	ai_g	(st:int,k:int)->int	buf	Isolated scalar state.
+tools/gs-canon/gs_authored_source_identity.gs:10	ai_s	(st:int,k:int,v:int)->int	buf	Store isolated scalar state.
+tools/gs-canon/gs_authored_source_identity.gs:12	ai_lit	(st:int,k:int)->int	-	Fixed control literals.
+tools/gs-canon/gs_authored_source_identity.gs:14	ai_literals	(st:int)->int	buf	Materialize exact receipt/control domain tokens.
+tools/gs-canon/gs_authored_source_identity.gs:36	ai_graph	(st:int,k:int)->int	-	First and second fresh validator arenas, 4 MiB each.
+tools/gs-canon/gs_authored_source_identity.gs:38	ai_module	(st:int,i:int)->int	-	Module identity table: file SHA, size, relative path SHA.
+tools/gs-canon/gs_authored_source_identity.gs:40	ai_deps	(st:int)->int	-	Ordered explicit dependency argv pointers.
+tools/gs-canon/gs_authored_source_identity.gs:42	ai_dep_ids	(st:int)->int	-	Ordered explicit dependency node indices.
+tools/gs-canon/gs_authored_source_identity.gs:44	ai_copy	(a:int,i:int,p:int,q:int)->int	buf	Copy one exact byte without adding terminator.
+tools/gs-canon/gs_authored_source_identity.gs:46	ai_path_step	(a:int,i:int,p:int,n:int)->int	buf	Compare canonical path component bytes.
+tools/gs-canon/gs_authored_source_identity.gs:51	ai_rel	(p:int,n:int)->int	buf	Exact canonical relative source path; no traversal, symlink or implicit normalization.
+tools/gs-canon/gs_authored_source_identity.gs:54	ai_cache	(st:int,p:int,n:int)->int	buf	Refuse generated CAS cache root/deps as authored source authority.
+tools/gs-canon/gs_authored_source_identity.gs:57	ai_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Rooted component traversal; mode1 directory final, mode0 regular file final.
+tools/gs-canon/gs_authored_source_identity.gs:63	ai_root	(st:int,p:int,n:int)->int	buf,openat,close	Open exact absolute canonical authority root component by component from slash.
+tools/gs-canon/gs_authored_source_identity.gs:69	ai_open	(st:int,p:int,n:int)->int	buf,openat,close	Open an exact repository-relative file from verified root descriptor.
+tools/gs-canon/gs_authored_source_identity.gs:73	ai_stat_same	(a:int,b:int)->int	buf	Compare stable file observations, excluding atime.
+tools/gs-canon/gs_authored_source_identity.gs:78	ai_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream bounded source bytes into SHA context.
+tools/gs-canon/gs_authored_source_identity.gs:82	ai_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact stable regular source/manifest observation, same 1 MiB bound as validator.
+tools/gs-canon/gs_authored_source_identity.gs:91	ai_sha	(st:int,p:int,n:int,dst:int)->int	buf	Hash exact control/path bytes, no filesystem interpretation.
+tools/gs-canon/gs_authored_source_identity.gs:95	ai_node_rel	(st:int,m:int,i:int)->int	buf	Verify a validator module remains inside exact repository authority.
+tools/gs-canon/gs_authored_source_identity.gs:99	ai_find_step	(a:int,i:int,m:int,rn:int,p:int,n:int)->int	buf	Find exact requested entry/explicit path in validated discovery table.
+tools/gs-canon/gs_authored_source_identity.gs:102	ai_find	(st:int,m:int,p:int,n:int)->int	buf	Resolve exact relative requested path to graph node ID.
+tools/gs-canon/gs_authored_source_identity.gs:105	ai_dep_load	(ok:int,i:int,st:int)->int	buf	Validate ordered explicit dep argv path and retain exact token pointer.
+tools/gs-canon/gs_authored_source_identity.gs:109	ai_dep_map	(ok:int,i:int,st:int)->int	buf	Bind explicit dependency order to exact node IDs; duplicates remain ordered roles.
+tools/gs-canon/gs_authored_source_identity.gs:113	ai_node_eq	(ok:int,i:int,st:int)->int	buf	Compare exact graph node path and outgoing edge metadata across validator passes.
+tools/gs-canon/gs_authored_source_identity.gs:118	ai_edges_eq	(ok:int,i:int,st:int)->int	buf	Compare exact ordered graph child index sequence.
+tools/gs-canon/gs_authored_source_identity.gs:121	ai_post_eq	(ok:int,i:int,st:int)->int	buf	Compare exact DFS postorder node index sequence.
+tools/gs-canon/gs_authored_source_identity.gs:124	ai_graph_equal	(st:int)->int	buf	Require byte-exact passive graph structure stability across two validations.
+tools/gs-canon/gs_authored_source_identity.gs:129	ai_module_first	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Hash exact relative module path and source bytes on first validated pass.
+tools/gs-canon/gs_authored_source_identity.gs:135	ai_module_second	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Rehash every source after second graph pass and reject content or size drift.
+tools/gs-canon/gs_authored_source_identity.gs:140	ai_u64_hash	(st:int,v:int)->int	buf	Hash a fixed little-endian u64 into current receipt serialization.
+tools/gs-canon/gs_authored_source_identity.gs:143	ai_dep_hash	(a:int,i:int,st:int)->int	buf	Hash one ordered explicit dependency path identity.
+tools/gs-canon/gs_authored_source_identity.gs:146	ai_edge_hash	(a:int,i:int,st:int,start:int)->int	buf	Hash one ordered child graph identity.
+tools/gs-canon/gs_authored_source_identity.gs:149	ai_module_hash	(a:int,i:int,st:int)->int	buf	Hash one complete discovery-order module identity and exact ordered outgoing edges.
+tools/gs-canon/gs_authored_source_identity.gs:155	ai_post_hash	(a:int,i:int,st:int)->int	buf	Hash one exact DFS postorder node identity.
+tools/gs-canon/gs_authored_source_identity.gs:158	ai_content_key	(st:int)->int	buf	Portable source graph key excludes absolute checkout path but binds authored roles.
+tools/gs-canon/gs_authored_source_identity.gs:166	ai_authority_key	(st:int)->int	buf	Physical authority key binds exact root path and observed device/inode to portable graph.
+tools/gs-canon/gs_authored_source_identity.gs:171	ai_w	(p:int,n:int)->int	write	Safe exact stdout write.
+tools/gs-canon/gs_authored_source_identity.gs:173	ai_tab	()->int	write	Emit tab separator.
+tools/gs-canon/gs_authored_source_identity.gs:175	ai_nl	()->int	write	Emit LF.
+tools/gs-canon/gs_authored_source_identity.gs:177	ai_num	(v:int)->int	write	Emit numeric identity.
+tools/gs-canon/gs_authored_source_identity.gs:179	ai_path_out	(st:int,id:int)->int	buf,write	Emit exact relative graph path.
+tools/gs-canon/gs_authored_source_identity.gs:182	ai_entry_out	(st:int)->int	buf,write	Emit requested authored entry, not compiled selected entry.
+tools/gs-canon/gs_authored_source_identity.gs:186	ai_dep_out	(ok:int,i:int,st:int)->int	buf,write	Emit one explicit dependency role in caller order.
+tools/gs-canon/gs_authored_source_identity.gs:191	ai_edge_out	(ok:int,i:int,st:int,id:int,start:int)->int	buf,write	Emit one actual source import edge by exact graph node IDs.
+tools/gs-canon/gs_authored_source_identity.gs:195	ai_module_out	(ok:int,i:int,st:int)->int	buf,write	Emit one source identity and its exact outgoing import edges.
+tools/gs-canon/gs_authored_source_identity.gs:200	ai_post_out	(ok:int,i:int,st:int)->int	buf,write	Emit exact passive DFS postorder.
+tools/gs-canon/gs_authored_source_identity.gs:204	ai_emit	(st:int)->int	buf,write	Emit complete two-pass source-only receipt, explicitly no selected entry proof.
+tools/gs-canon/gs_authored_source_identity.gs:217	ai_run	(st:int)->int	buf,openat,read,fstat,close,write	Validate rooted source snapshot twice and exact requested authored roles.
+tools/gs-canon/gs_authored_source_identity.gs:236	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Read-only authored input receipt; no compiler or selected-entry invocation.
 tools/gs-canon/gs_canon.gs:20	canon_cstrlen	(p:int) -> int	-	gs_canon: canon_cstrlen (p) -> int =.
 tools/gs-canon/gs_canon.gs:26	parse_uint	(p:int) -> int	-	gs_canon: parse uint (p) -> int =.
 tools/gs-canon/gs_canon.gs:32	canon_ob_put	(st:int, b:int) -> int	-	gs_canon: ob put (st, b) -> int =.
@@ -34690,6 +34740,34 @@ tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:86	ldg_render	(c:int,n:i
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:94	ldg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one exact compiler-captured or synthetic receipt fixture.
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:114	ldg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact ordered receipt rows and refuse incomplete corpora.
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:121	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local compiler diagnostic receipt native gate, no actual compile or editor.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:8	laa_s	(c:int)->int	-	Access local acknowledgment state.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:10	laa_w	(c:int)->int	-	Access nonaliasing ACK work arena.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:12	laa_b	(c:int)->int	-	Access candidate local batch.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:14	laa_a	(c:int,i:int)->int	-	Access group ACK fixture by ordinal.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:16	laa_old	(c:int)->int	-	Access state copy for byte-exact reject/no-change tests.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:18	laa_saved	(c:int)->int	-	Access retained committed receipt copy.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:20	laa_active	(c:int)->int	mmap	Query synthetic committed receipt, never delivery or editor authority.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:23	laa_offer	(c:int,b:int)->int	mmap	Offer candidate through exact dependency snapshot.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:26	laa_receive	(c:int,a:int)->int	mmap	Receive only synthetic exact group acknowledgment in the local fixture.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:29	laa_save	(c:int)->int	-	Save exact state before duplicate or invalid receipt; assert entire byte identity.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:31	laa_same	(c:int)->int	-	Assert whole local state unchanged.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:33	laa_dash	(b:int,t:int,i:int)->int	-	Validate one absent group/ack sentinel field.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:36	laa_expected_group	(ok:int,i:int,c:int,b:int,t:int)->int	mmap	Compare independent exact group and synthetic ACK SHA256 oracle.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:43	laa_expected	(c:int,bid:int)->int	buf	Consume exactly one independent canonical batch/group/ACK digest oracle row.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:50	laa_offer_id	(c:int,bid:int,want:int)->int	mmap	Build candidate, check independent digest and group ACKs, then offer.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:54	laa_mut_step	(ok:int,i:int,c:int)->int	mmap	Reject an exact distinct ACK field mutation with all state bytes unchanged.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:61	laa_first	(c:int)->int	mmap	First two-group partial preview: reverse order, duplicate, invalid, then complete local receipt.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:83	laa_dep	(c:int)->int	mmap	A new partial dep-only plan makes earlier pending batch stale, with no partial commit.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:96	laa_unknown	(c:int)->int	mmap	Unlocated-only partial failure is terminal no-groups, never a synthetic clear.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:104	laa_clear	(c:int)->int	mmap	Exact successful compiler artifact plan clears only after all local groups acknowledge.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:115	laa_final	(c:int)->int	mmap	Bounded explicit abort, session monotonicity, close/reopen stale invalidation and seal tamper.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:138	laa_each	(c:int,id:int)->int	mmap	Verify all local ACK operations leave cache/barrier/planner unchanged aside from explicit final fixture close/reopen.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:149	laa_rows	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay prior exact 31 rows and interleave independent ACK scenarios.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:155	laa_alloc	(ok:int,i:int,c:int)->int	mmap	Allocate distinct bounded ACK gate arenas.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:160	laa_extra	(input:int,i:int,uri:int,path:int)->int	-	Fill one additional inert declared source row; no compiler discovery claim.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:164	laa_four_step	(ok:int,i:int,b:int,a:int,w:int)->int	buf	Create synthetic exact ACKs for all four supported declared groups.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:168	laa_four	(c:int)->int	mmap	Test maximum four-group all-or-none on a caller-declared synthetic graph.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:194	ack_main	()->int	openat,read,close,mmap,write,exit_group	Run exact inert local two-phase acknowledgment conformance; no live transport.
 tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:7	lpg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
 tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:13	lpg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
 tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:19	lpg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
@@ -35065,6 +35143,30 @@ tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:190	ldp_lit	(w:int,id:int)->int	
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:209	ldp_render_mapped	(w:int,t:int,r:int,p:int)->int	-	Render exact mapped POINT range and identity, never infer a token extent.
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:224	ldp_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range, never a fabricated 0:0.
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:228	ldp_render	(bar:int,cache:int,t:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	input slots log pointer and length; no publication on capacity/changed authority.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:21	ldaa_batch_bytes	()->int	-	Return fixed local batch receipt bytes.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:23	ldaa_ack_bytes	()->int	-	Return fixed synthetic group acknowledgment bytes.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:25	ldaa_state_bytes	()->int	-	Return bounded state bytes for one outstanding batch and two commit slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:27	ldaa_work_bytes	()->int	-	Return required nonaliasing work storage.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:29	ldaa_group	(b:int,i:int)->int	-	Locate canonical group by ordinal within an exact validated batch.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:31	ldaa_slot	(s:int,i:int)->int	-	Locate one of two committed local receipt slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:33	ldaa_count_step	(n:int,i:int,mask:int)->int	-	Count selected module bits among the bounded four manifest members.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:35	ldaa_sha	(w:int,p:int,n:int,out:int)->int	buf	Use bounded caller work for ACK-specific SHA256 without extra per-call allocation.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:38	ldaa_digest	(p:int,n:int,seal:int,w:int,out:int)->int	buf	Recompute fixed-size receipt digest with the seal field zero.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:42	ldaa_records_step	(n:int,i:int,p:int,module:int,tmp:int)->int	-	Collect exact ordered mapped records for one selected module.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:46	ldaa_build_group	(ord:int,module:int,b:int,p:int,m:int,w:int)->int	buf	Construct one group from canonical plan and exact declared source ticket.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:60	ldaa_build	(bar:int,cache:int,m:int,planner:int,bid:int,b:int,w:int)->int	mmap	Build exact immutable local batch from a current manifest and committed planner receipt.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:73	ldaa_shape	(b:int,w:int)->int	buf	Check fixed batch integrity and bounded fields even if its snapshot later becomes stale.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:85	ldaa_current	(bar:int,cache:int,m:int,planner:int,b:int,w:int)->int	mmap	Rebuild and compare all exact batch bytes against current plan and all source snapshots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:90	ldaa_ack_make	(b:int,ord:int,a:int,w:int)->int	buf	Construct canonical local ACK from exact batch group, never claiming transport delivery.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:99	ldaa_state_batches	(s:int,w:int)->int	buf	Check exact retained last offered batch and nonaliasing committed receipt slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:116	ldaa_state_shape	(s:int,w:int)->int	buf	Validate sealed header and retained receipts; hashes are integrity, not authentication.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:121	ldaa_install	(s:int,h:int,w:int,rc:int)->int	buf	Seal and install prepared local header after bounded in-memory staging.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:125	ldaa_init	(s:int,session:int,w:int)->int	buf	Initialize an explicit strictly newer session, discarding prior local receipts.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:134	ldaa_offer	(bar:int,cache:int,m:int,planner:int,b:int,s:int,w:int)->int	mmap	Offer current batch: 17 pending, 18 exact duplicate, 19 stale, 20 conflict, 23 no groups.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:148	ldaa_abort	(s:int,bid:int,w:int)->int	buf	Explicitly abort outstanding receipt without changing any local committed receipt.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:154	ldaa_commit	(s:int,h:int,w:int)->int	buf	Finalize all acknowledged groups into inactive local slot, then seal header.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:163	ldaa_receive	(bar:int,cache:int,m:int,planner:int,a:int,s:int,w:int)->int	mmap	Record synthetic exact group ACK; all-group gate; stale abort; no real delivery.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:174	ldaa_active	(bar:int,cache:int,m:int,planner:int,s:int,w:int)->int	mmap	Return local committed group batch only while entire declared snapshot and planner remain current.
 tools/gs-lsp/lsp_diagnostic_publication_plan.gs:24	ldq_plan_bytes	()->int	-	Return required fixed plan storage bytes.
 tools/gs-lsp/lsp_diagnostic_publication_plan.gs:26	ldq_state_bytes	()->int	-	Return required local planner state bytes.
 tools/gs-lsp/lsp_diagnostic_publication_plan.gs:28	ldq_work_bytes	()->int	-	Return required caller scratch extending manifest work and strict parser.
@@ -39906,59 +40008,59 @@ tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3336	op_is_assign_self	(m:int, lo:
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3361	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3376	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3390	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3413	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3434	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3445	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3479	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3507	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3525	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3534	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3553	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3574	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3585	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3598	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3616	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3625	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3639	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3681	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3696	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3710	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3722	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3740	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3766	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3799	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3816	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3824	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3835	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3866	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3882	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3899	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3935	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3945	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3965	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3989	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4076	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4110	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4122	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4132	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4142	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4151	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4161	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4208	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4229	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4234	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4242	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4252	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4275	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4281	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4311	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4316	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4321	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4328	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4338	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4348	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4359	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4381	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3418	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3439	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3450	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3484	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3512	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3530	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3539	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3558	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3579	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3590	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3603	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3621	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3630	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3644	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3686	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3701	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3715	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3727	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3745	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3771	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3804	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3821	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3829	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3840	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3871	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3887	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3904	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3940	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3950	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3970	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3994	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4081	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4118	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4130	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4140	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4150	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4159	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4169	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4216	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4237	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4242	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4250	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4260	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4283	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4289	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4319	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4324	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4329	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4336	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4346	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4356	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4367	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4389	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:22	eb	(m:int, v:int) -> int	buf	Append one raw byte to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:27	eb2	(m:int, a:int, b:int) -> int	buf	Append two raw bytes to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:29	eb3	(m:int, a:int, b:int, c:int) -> int	buf	Append three raw bytes to the output buffer.

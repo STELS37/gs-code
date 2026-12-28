@@ -3404,7 +3404,12 @@ fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
         let is_redecl = (is_let_hdr != 0 && ll > 4 + id_l &&
                          op_match_bytes(m, bp + lo + 4, bp + id_o, id_l) != 0 &&
                          op_is_id_c(w28_sttb_ub(bp, lo + 4 + id_l)) == 0) ? 1 : 0 in
-        (is_mut != 0 || is_fn_hit != 0 || is_redecl != 0) ? (0 - 1) : (j + 1)
+        // A canonical for header introduces and implicitly mutates its
+        // induction slot. A same-frame repeated let with this spelling is
+        // not an immutable destination, even when its RHS is a literal.
+        let loop_binds = (op_is_for_open(m, lo, ll) != 0 && op_g(m, 272) == id_l &&
+                          op_match_bytes(m, bp + op_g(m, 264), bp + id_o, id_l) != 0) ? 1 : 0 in
+        (is_mut != 0 || is_fn_hit != 0 || is_redecl != 0 || loop_binds != 0) ? (0 - 1) : (j + 1)
       )
     )
   );
@@ -4096,7 +4101,10 @@ fn op_emit_one_idx(m:int, idx:int) -> int =
                w28_sttb_out_i64(m, sh) + out_b(m, 59) + out_b(m, 10) + op_s(m, 8, 1) in
       _0 & 0
     ) : (
-      let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) : lo in
+      // Bound-expression operands may be replaced; declaration and loop
+      // binder tokens are never copy-propagation destinations.
+      let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) :
+        (op_is_for_open(m, lo, ll) != 0) ? op_g(m, 264) + op_g(m, 272) + 1 : lo in
       let _0 = op_s(m, 184, lo + ll) + op_s(m, 192, sub_start) in
       let _1 = iterate(op_emit_line_cp_s, ll + 2, lo + (_0 & 0), m) in
       let _2 = out_b(m, 10) in
