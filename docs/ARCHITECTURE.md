@@ -155,6 +155,16 @@ Unknown opcodes remain outside the descriptor domain. No S1 effect admission,
 S4 recipe, region geometry check, or label contract is changed by this
 structural compaction.
 
+### Compact S4 CLI span descriptors
+
+The 111 existing CLI and geometry record span lengths are immutable,
+including the four larger length encodings (28, 32, 45 and 85 bytes).
+S4 reads a bounded five-bit descriptor from ten packed 60-bit words;
+out-of-domain opcodes remain outside this table. The existing span
+validation, instruction recipe emission, branch planning, region frame
+checks and effect admission are unchanged. Full raw state parity is
+checked against the prior emitter in both supported owner capacities.
+
 ### Extended iterate and fold capture frames
 
 The native tree lowerer reserves two frame words for each logical capture,

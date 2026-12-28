@@ -614,9 +614,6 @@ effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
 /// Check whether an IR opcode is pure for loop hoisting.
 effect(mmap) fn is_licm_pure(op:int) -> int = (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
 
-/// Check whether an IR opcode writes memory.
-effect(mmap) fn is_licm_memw(op:int) -> int = (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
-
 /// Check whether an instruction overwrites a given destination slot.
 effect(mmap) fn licm_writes_dst(op:int) -> int =
   (op != op_nop() && op != op_ret() && op != op_if() && op != op_else() &&
@@ -646,7 +643,7 @@ effect(mmap) fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
   let wb = w28_tirc_st_g(m, 192) in let we = w28_tirc_st_g(m, 200) in
   (i <= wb || i >= we) ? st : (
     let p = m + o_ir() + i * 32 in let op = w28_tirc_g32(p, 0) in
-    let dst = w28_tirc_g32(p, 8) in let _mw = (is_licm_memw(op) != 0) ? w28_tirc_st_s(m, 240, 1) : 0 in
+    let dst = w28_tirc_g32(p, 8) in
     let cs = w28_tirc_g32(p, 16) in
     let _cw = ((op == op_while_begin() || op == op_while_end()) && cs < 256) ? (
       let ld0 = m + o_lastdef() in
@@ -654,8 +651,8 @@ effect(mmap) fn licm_cnt_w_s(st:int, i:int, m:int) -> int =
     ) : 0 in
     (licm_writes_dst(op) != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in let _0 = w28_tirc_p64(ld + dst * 8, 0, w28_tirc_g64(ld + dst * 8, 0) + 1) in
-      st + ((_0 + _mw + _cw) & 0)
-    ) : (st + ((_mw + _cw) & 0))
+      st + ((_0 + _cw) & 0)
+    ) : (st + (_cw & 0))
   );
 
 /// Shift IR instructions backward after hoisting a loop invariant.
@@ -689,18 +686,22 @@ effect(mmap) fn licm_hoist_body_s(st:int, i:int, m:int) -> int =
     (op == op_end_if()) ? (let _0 = w28_tirc_st_s(m, 232, (ifd > 0) ? (ifd - 1) : 0) in st + (_0 & 0)) :
     (op == op_while_begin()) ? (let _0 = w28_tirc_st_s(m, 248, wd + 1) in st + (_0 & 0)) :
     (op == op_while_end()) ? (let _0 = w28_tirc_st_s(m, 248, (wd > 0) ? (wd - 1) : 0) in st + (_0 & 0)) :
-    let has_mw = w28_tirc_st_g(m, 240) in let is_dr = (op == op_div() || op == op_rem()) ? 1 : 0 in
+    let is_dr = (op == op_div() || op == op_rem()) ? 1 : 0 in
     let dr_ok = (is_dr == 0) ? 0 : (
       (b < 256 && w28_tirc_g32(m + o_defc(), b * 4) == 1) ? (
         let _s0 = w28_tirc_st_s(m, 256, b) + w28_tirc_st_s(m, 264, 0) in let _sc = iterate(licm_nz_scan_s, wb, _s0, m) in
         w28_tirc_st_g(m, 264) + (_sc & 0)
       ) : 0
     ) in
-    let can_h = (is_licm_pure(op) != 0 || (has_mw == 0 && op == op_slice_get_i64()) || dr_ok != 0) ? 1 : 0 in
+    // An invariant address and no memory writes do not prove that a checked
+    // load executes, is in bounds, or may trap before the loop is entered.
+    // Keep all checked memory accesses in their authored control region.
+    // Pure arithmetic and the existing safe constant-divisor proof remain.
+    let can_h = (is_licm_pure(op) != 0 || dr_ok != 0) ? 1 : 0 in
     (ifd == 0 && wd == 0 && can_h != 0 && dst < 256) ? (
       let ld = m + o_lastdef() in let dc = w28_tirc_g32(m + o_defc(), dst * 4) in
       let wc = w28_tirc_g64(ld + dst * 8, 0) in let has_a = (op != op_const_i64()) ? 1 : 0 in
-      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem() || op == op_slice_get_i64()) ? 1 : 0 in
+      let has_b = ((op >= op_add() && op <= op_select()) || op == op_div() || op == op_rem()) ? 1 : 0 in
       let has_c = (op == op_select()) ? 1 : 0 in let ok_a = (has_a == 0 || (a < 256 && w28_tirc_g64(ld + a * 8, 0) == 0)) ? 1 : 0 in
       let ok_b = (has_b == 0 || (b < 256 && w28_tirc_g64(ld + b * 8, 0) == 0)) ? 1 : 0 in
       let ok_c = (has_c == 0 || (c < 256 && w28_tirc_g64(ld + c * 8, 0) == 0)) ? 1 : 0 in
@@ -727,7 +728,7 @@ effect(mmap) fn opt_licm_s(st:int, i:int, m:int) -> int =
     let _fe = iterate(licm_find_end_s, n, _init, m) in let we = w28_tirc_st_g(m, 200) in
     let nested = w28_tirc_st_g(m, 216) in
     (we <= i) ? (st + (_fe & 0)) : (
-      let _z = w28_tirc_zero_mem(m + o_lastdef(), 2048) + w28_tirc_st_s(m, 232, 0) + w28_tirc_st_s(m, 240, 0) + w28_tirc_st_s(m, 248, 0) in
+      let _z = w28_tirc_zero_mem(m + o_lastdef(), 2048) + w28_tirc_st_s(m, 232, 0) + w28_tirc_st_s(m, 248, 0) in
       let _cw = iterate(licm_cnt_w_s, we, _z, m) in let _hb = iterate(licm_hoist_body_s, we, _cw, m) in
       st + ((_fe + _hb) & 0)
     )
