@@ -2445,6 +2445,8 @@ fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
 fn o_p2_enums() -> int = 3040000;
 /// First variant token spans for nominal return slots, 128 rows of [offset,length].
 fn o_p2_enum_first() -> int = 3044000;
+/// Structured nominal return proof stack, 64 lexical frames of 48 bytes.
+fn o_p2_cfg_stack() -> int = 3047000;
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
@@ -2851,9 +2853,11 @@ effect(mmap) fn p2_resolve_param_s(done:int, i:int, m:int) -> int =
     (ty == 0) ? (let bad = p2_err(m, 32) in 1) : w28_sttb_p64(fe, 168 + i * 8, ty) & 0
   );
 
-// Nominal-result v1 supports a single final top-level return. Earlier or
-// conditional returns are rejected rather than trusting an uninitialized slot.
-// Scratch: depth=352, statement start=360, phase=368 (0 body,1 return,2 done).
+// Nominal definite-return proof: each lexical frame contains kind, phase,
+// statement-start, pending-then, header-kind and parenthesis depth.
+// kind: 0=root,1=then,2=else,3=loop; phase: 0=running,1=return expr,2=terminal.
+// A complete terminal if/else composes two terminal branches. Mixed branches
+// and code after terminal paths are rejected until true early-return CFG exists.
 /// Check the owner of a directly-qualified literal or helper call before inlining.
 effect(mmap) fn p2_nominal_return_head(m:int) -> int =
   let saved = p2_g(m, 88) in
@@ -2870,51 +2874,129 @@ effect(mmap) fn p2_nominal_return_head(m:int) -> int =
   let z = p2_s(m, 88, saved) in
   (bad != 0) ? (p2_err(m, 36) + (z & 0)) : z & 0;
 
-/// Scan one source token for the terminal-return definite-initialization proof.
+/// Locate one structured return proof frame.
+fn p2_cfg_frame(m:int, depth:int) -> int = m + o_p2_cfg_stack() + depth * 48;
+
+/// Initialize a lexical frame for root, then, else or loop body.
+effect(mmap) fn p2_cfg_init(m:int, depth:int, kind:int) -> int =
+  let f = p2_cfg_frame(m, depth) in
+  (w28_sttb_p64(f, 0, kind) + w28_sttb_p64(f, 8, 0) + w28_sttb_p64(f, 16, 1) +
+   w28_sttb_p64(f, 24, 0) + w28_sttb_p64(f, 32, 0) + w28_sttb_p64(f, 40, 0)) & 0;
+
+/// Close a block and combine its definite-return state with the parent.
+effect(mmap) fn p2_cfg_close(m:int, depth:int) -> int =
+  let f = p2_cfg_frame(m, depth) in
+  let kind = buf_u64(f, 0) in let phase = buf_u64(f, 8) in
+  (depth <= 0 || phase == 1 || buf_u64(f, 24) == 2 || buf_u64(f, 32) != 0 ||
+   buf_u64(f, 40) != 0) ? (let bad = p2_err(m, 36) in 1) : (
+    let parent = p2_cfg_frame(m, depth - 1) in
+    let terminal = (phase == 2) ? 1 : 0 in
+    let pending = buf_u64(parent, 24) in
+    let bad = (kind == 3 && terminal != 0) ||
+      (kind == 2 && (pending == 0 || ((pending == 2) != (terminal != 0)))) in
+    bad ? (let err = p2_err(m, 36) in 1) : (
+      let a = (kind == 1) ? w28_sttb_p64(parent, 24, 1 + terminal) :
+              (kind == 2) ? (w28_sttb_p64(parent, 24, 0) +
+                             w28_sttb_p64(parent, 8, terminal * 2)) : 0 in
+      (a + w28_sttb_p64(parent, 16, 1) + p2_s(m, 352, depth - 1) +
+       p2_s(m, 88, p2_g(m, 88) + 1)) & 0
+    )
+  );
+
+/// Skip literal match braces inside an expression, not a statement block.
+effect(mmap) fn p2_cfg_skip_expr_braces(m:int) -> int =
+  let a = p2_s(m, 88, p2_g(m, 88) + 1) + p2_s(m, 280, 1) in
+  let d = iterate(skip_braces_s, 16384, a & 0, m) in
+  let p = p2_g(m, 88) in
+  (d == 0 || p >= p2_g(m, 96) || w28_sttb_ub(p2_g(m, 136), p) != 125) ?
+    (let bad = p2_err(m, 36) in 1) : p2_s(m, 88, p + 1) & 0;
+
+/// Enter a control block or skip balanced expression braces.
+effect(mmap) fn p2_cfg_open(m:int, depth:int, f:int) -> int =
+  let kind = buf_u64(f, 32) in let phase = buf_u64(f, 8) in
+  (phase != 0) ? (let bad = p2_err(m, 36) in 1) :
+  (kind == 0 || buf_u64(f, 40) != 0) ? (
+    (buf_u64(f, 16) != 0) ? (let bad = p2_err(m, 36) in 1) : p2_cfg_skip_expr_braces(m)
+  ) :
+  (depth >= 63) ? (let bad = p2_err(m, 36) in 1) :
+    (p2_cfg_init(m, depth + 1, kind) + w28_sttb_p64(f, 32, 0) +
+     p2_s(m, 352, depth + 1) + p2_s(m, 88, p2_g(m, 88) + 1)) & 0;
+
+/// Parse a statement-leading contextual keyword or other identifier.
+effect(mmap) fn p2_cfg_id(m:int, f:int) -> int =
+  let n = p2_read_id(m) in let ip = p2_g(m, 136) + p2_g(m, 104) in
+  let at_start = buf_u64(f, 16) in
+  let pending = buf_u64(f, 24) in let header = buf_u64(f, 32) in
+  let el = (at_start != 0 && is_kw_else(ip, n) != 0) ? 1 : 0 in
+  (header == 2 || (pending == 2 && el == 0) || (el != 0 && pending == 0)) ?
+    (let bad = p2_err(m, 36) in 1) : (
+    let a = (pending == 1 && el == 0) ? w28_sttb_p64(f, 24, 0) : 0 in
+    (el != 0) ? (a + w28_sttb_p64(f, 32, 2) + w28_sttb_p64(f, 16, 0)) & 0 :
+    (at_start != 0 && is_kw_return(ip, n) != 0) ? (
+      (buf_u64(f, 0) == 3 || header != 0 || buf_u64(f, 8) != 0 || buf_u64(f, 40) != 0 ||
+       bslice_is_alpha_us(p2_peek(m)) == 0) ? (let bad = p2_err(m, 36) in 1) :
+        (a + w28_sttb_p64(f, 8, 1) + w28_sttb_p64(f, 16, 0) +
+         p2_nominal_return_head(m)) & 0
+    ) : (
+      let k = (at_start != 0 && is_kw_if(ip, n) != 0) ? 1 :
+              (at_start != 0 && (is_kw_for(ip, n) != 0 || is_kw_while_bounded(ip, n) != 0)) ? 3 : header in
+      (a + w28_sttb_p64(f, 32, k) + w28_sttb_p64(f, 16, 0)) & 0
+    )
+  );
+
+/// Handle punctuation using the current lexical frame and expression nesting.
+effect(mmap) fn p2_cfg_punct(m:int, depth:int, f:int, ch:int) -> int =
+  let pending = buf_u64(f, 24) in let header = buf_u64(f, 32) in
+  let phase = buf_u64(f, 8) in let pdepth = buf_u64(f, 40) in
+  (ch == 125) ? p2_cfg_close(m, depth) :
+  ((pending == 2 && header != 2) || (header == 2 && ch != 123)) ?
+    (let bad = p2_err(m, 36) in 1) : (
+    let a = (pending == 1 && header != 2) ? w28_sttb_p64(f, 24, 0) : 0 in
+    (ch == 123) ? p2_cfg_open(m, depth, f) + (a & 0) :
+    (ch == 34) ? (a + p2_skip_string(m) + w28_sttb_p64(f, 16, 0)) & 0 :
+    (ch == 59) ? (
+      (header != 0 || pdepth != 0) ? (let bad = p2_err(m, 36) in 1) :
+        (a + w28_sttb_p64(f, 8, (phase == 1) ? 2 : phase) +
+         w28_sttb_p64(f, 16, 1) + p2_s(m, 88, p2_g(m, 88) + 1)) & 0
+    ) : (
+      let np = pdepth + ((ch == 40 || ch == 91) ? 1 : (ch == 41 || ch == 93) ? (0 - 1) : 0) in
+      (np < 0) ? (let bad = p2_err(m, 36) in 1) :
+        (a + w28_sttb_p64(f, 40, np) + w28_sttb_p64(f, 16, 0) +
+         p2_s(m, 88, p2_g(m, 88) + 1)) & 0
+    )
+  );
+
+/// Scan one source token for structured terminal-return proof.
 effect(mmap) fn p2_nominal_return_step(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let p = p2_g(m, 88) in let e = p2_g(m, 96) in
     (p >= e) ? 1 : (
       let b = p2_g(m, 136) in let ch = w28_sttb_ub(b, p) in
-      let depth = p2_g(m, 352) in let phase = p2_g(m, 368) in
-      (bslice_is_ws(ch) != 0) ? (p2_s(m, 88, p + 1) & 0) :
+      let depth = p2_g(m, 352) in let f = p2_cfg_frame(m, depth) in
+      (bslice_is_ws(ch) != 0) ? p2_s(m, 88, p + 1) & 0 :
       (ch == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
         let q = p2_s(m, 88, p + 2) in
         iterate(p2_skip_line_s, 4096, q & 0, m) & 0
       ) :
-      (phase == 2) ? (let bad = p2_err(m, 36) in 1) :
-      (ch == 34) ? (p2_skip_string(m) + p2_s(m, 360, 0)) & 0 :
-      (ch == 123 || ch == 125) ? (
-        (phase == 1 || (ch == 125 && depth <= 0)) ? (let bad = p2_err(m, 36) in 1) :
-        (p2_s(m, 352, depth + ((ch == 123) ? 1 : (0 - 1))) +
-         p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0
-      ) :
-      (ch == 59) ? (
-        let n = (phase == 1 && depth == 0) ? 2 : phase in
-        (p2_s(m, 368, n) + p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0
-      ) :
-      (bslice_is_alpha_us(ch) != 0) ? (
-        let n = p2_read_id(m) in let ip = b + p2_g(m, 104) in
-        let ret = (p2_g(m, 360) != 0 && is_kw_return(ip, n) != 0) ? 1 : 0 in
-        (ret == 0) ? p2_s(m, 360, 0) & 0 :
-        (depth != 0 || phase != 0 || bslice_is_alpha_us(p2_peek(m)) == 0) ? (let bad = p2_err(m, 36) in 1) :
-        (p2_s(m, 360, 0) + p2_s(m, 368, 1) + p2_nominal_return_head(m)) & 0
-      ) :
-      (p2_s(m, 88, p + 1) + p2_s(m, 360, 0)) & 0
+      (buf_u64(f, 8) == 2 && ch != 125) ? (let bad = p2_err(m, 36) in 1) :
+      (bslice_is_alpha_us(ch) != 0) ? p2_cfg_id(m, f) : p2_cfg_punct(m, depth, f, ch)
     )
   );
 
-/// Require the nominal helper to finish with one unconditional value return.
+/// Require one terminal return or exhaustive terminal branches; reject early paths.
 effect(mmap) fn p2_check_nominal_return(m:int, fe:int, ty:int) -> int =
   let first = m + o_p2_enum_first() + (ty - 4) * 16 in
   (buf_u64(first, 8) <= 0) ? p2_err(m, 36) : (
     let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
     let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
     let a = p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_s(m, 352, 0) +
-            p2_s(m, 360, 1) + p2_s(m, 368, 0) + p2_s(m, 376, ty) in
+            p2_cfg_init(m, 0, 0) + p2_s(m, 376, ty) in
     let done = iterate(p2_nominal_return_step, 65536, a & 0, m) in
+    let root = p2_cfg_frame(m, 0) in
     let ok = (p2_g(m, 88) == be && p2_g(m, 352) == 0 &&
-              p2_g(m, 368) == 2 && p2_g(m, 0) == 0) ? 1 : 0 in
+              buf_u64(root, 8) == 2 && buf_u64(root, 24) == 0 &&
+              buf_u64(root, 32) == 0 && buf_u64(root, 40) == 0 &&
+              p2_g(m, 0) == 0) ? 1 : 0 in
     let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
     (ok != 0) ? (done + z) & 0 : p2_err(m, 36)
   );
@@ -3409,7 +3491,7 @@ effect(mmap) fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let rty = buf_u64(m + o_cstk() + sp * 64, 48) in
   let rp = p2_g(m, 88) in
   (rty >= 4) ? (
-    // The definite-init checker proves exactly one final unconditional return,
+    // The definite-init checker proves one final return on every accepted path,
     // so no done-flag or other conditional write can suppress this assignment.
     let a = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
             src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
