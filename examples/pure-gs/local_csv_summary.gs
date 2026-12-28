@@ -55,10 +55,12 @@ effect(write) fn csv_summary_report(status:int)->int =
     status==5 ? sys_write(2,"column limit\n",13) :
     status==6 ? sys_write(2,"read error\n",11) :
     status==7 ? sys_write(2,"write error\n",12) :
+    status==9 ? sys_write(2,"unexpected argument; use stdin\n",31) :
     sys_write(2,"internal error\n",15) in status+(w&0);
 
-/// Execute the complete bounded offline pipeline, publishing only validated data.
+/// Execute the stdin-only bounded pipeline; reject any extra argument before reading or publishing.
 effect(mmap,read,write,exit) fn main()->int =
+  cli_argc()>1 ? sys_exit(csv_summary_report(9)) :
   let p=sys_mmap_rw(4096) in
   sys_exit(csv_summary_report(p<=0 ? 8 :
     let a=csv_summary_start(p) in

@@ -1160,7 +1160,7 @@ examples/pure-gs/local_csv_summary.gs:16	csv_summary_text	(out:int,off:int,txt:i
 examples/pure-gs/local_csv_summary.gs:20	csv_summary_decimal	(out:int,off:int,n:int)->int	buf	Append a nonnegative decimal integer <=9999 without leading zeros.
 examples/pure-gs/local_csv_summary.gs:30	csv_summary_output	(p:int)->int	buf,write	Render one exact summary line only after the whole bounded input validates.
 examples/pure-gs/local_csv_summary.gs:50	csv_summary_report	(status:int)->int	write	Report a nonzero result to stderr; exit status remains authoritative.
-examples/pure-gs/local_csv_summary.gs:61	main	()->int	mmap,read,write,exit	Execute the complete bounded offline pipeline, publishing only validated data.
+examples/pure-gs/local_csv_summary.gs:62	main	()->int	mmap,read,write,exit	Execute the stdin-only bounded pipeline; reject any extra argument before reading or publishing.
 examples/pure-gs/local_csv_summary_core.gs:10	csv_summary_error	(status:int)->int	-	Translate the documented stream parser status into application exit status.
 examples/pure-gs/local_csv_summary_core.gs:14	csv_summary_init	(s:int)->int	buf	Initialize the summary counters in caller-owned mapped memory.
 examples/pure-gs/local_csv_summary_core.gs:20	csv_summary_row	(status:int,i:int,out:int,s:int)->int	buf	Observe one completed row receipt; bounds and contiguous offsets must match.

@@ -31,6 +31,10 @@ Expected stdout (one LF-terminated line), exit status 0, stderr empty:
 
   rows=2 fields=4 max_columns=2 bytes=12
 
+This stdin-only executable accepts no arguments.
+Use redirection or a pipe; a file name or an option does not select input.
+Any extra argument, including --help or --, rejects before reading stdin.
+
 The two independent build artifacts must be byte-identical. The explicit
 dependency list and compiler pins establish the example's build inputs; this
 is not a demonstration of portable automatic dependency resolution or a
@@ -65,11 +69,13 @@ table):
   6  read error       a read failed, including unavailable stdin
   7  write error      success-line write returned an error or short count
   8  internal error   mapping, stream API or receipt-accounting failure
+  9  unexpected argument; use stdin   any extra argument, before reading
 
-No successful summary is emitted for malformed input, resource-limit rejection
-or read/internal failure. Parsing is fail-closed; an earlier error can stop
-reading before a later size limit is observed. A returned write error or short
-count can leave a partial line: consumers must require exit status 0, not just
+No successful summary is emitted for malformed input, resource-limit rejection,
+read/internal failure, or unexpected arguments. Parsing is fail-closed; an
+earlier error can stop reading before a later size limit is observed. A returned
+write error or short count can leave a partial line: consumers must require
+exit status 0, not just
 presence of output. For example, a broken pipe under default signal handling
 can terminate the process before the write returns. The example fails rather
 than retrying an errored read or short write. It reports errors to stderr but
@@ -83,17 +89,20 @@ exit status and exact stdout/stderr line ('-' means no bytes; otherwise LF
 appended). It covers valid/invalid multi-record streams, empty rows, quoting,
 chunk-boundary cases, maximum record/column/input bounds and no partial
 success on rejected input. The gate separately verifies read/write error
-results on its own closed standard descriptors. Failure of an I/O diagnostic
-stream and allocation failure are not simulated by the fixture gate. The
-gate also checks this normative expected receipt, exact README link, and
+results on its own closed standard descriptors. Diagnostic stream failure is
+tested only for argument rejection (closed stderr); allocation failure is not
+simulated. The gate also checks this normative expected receipt, exact README link, and
 the documented sample command/output as data (not as shell instructions).
 Missing, changed or repeated receipt, wrong or duplicate link, and altered
 sample data are rejected by separate scratch-only documentation controls. Both built
 artifacts separately execute the fixed documented sample in addition to the
-50 vector cases.
+50 vector cases. The gate checks the exact argument policy and status line;
+missing policy or changed diagnostic is rejected by separate doc controls.
+It also tests eight argument rejections per build: four single arguments,
+multiple arguments, malformed stdin, closed stdin and closed stderr.
 
 Normative expected local gate receipt (not a release claim):
-GS_APP_LOCAL_DATA_CLI_REFERENCE=PASS cases=50 valid=32 reject=18 det=2/2 io_errors=4 target=x86_64-linux-elf64
+GS_APP_LOCAL_DATA_CLI_REFERENCE=PASS cases=50 valid=32 reject=18 det=2/2 io_errors=4 argv_rejects=16 target=x86_64-linux-elf64
 
 Scope: this native developer-reference example does not certify other target
 backends, release artifacts, the full language, general runtime compatibility,
