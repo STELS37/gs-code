@@ -1,0 +1,392 @@
+
+/// Test-local ordered lane store.
+effect(mmap) fn sq_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Exact sentinel fill.
+effect(mmap) fn sq_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Exact untouched span.
+effect(mmap) fn sq_can(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Independent exact byte equality.
+effect(mmap) fn sq_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Independent schema descriptor.
+effect(mmap) fn sq_col(p:int,i:int,t:int,nul:int,maxn:int)->int =
+  let q=p+24*i in let a=sq_put(q,0,t) in let b=sq_put(a,8,nul) in p+(sq_put(b,16,maxn)&0);
+
+/// Independent mapping descriptor.
+effect(mmap) fn sq_rule(p:int,i:int,k:int,idx:int,v:int,n:int)->int =
+  let q=p+32*i in let a=sq_put(q,0,k) in let b=sq_put(a,8,idx) in
+  let d=sq_put(b,16,v) in p+(sq_put(d,24,n)&0);
+
+/// Independently authored exact 126-byte GSP1 mixed-plan fixture.
+effect(mmap) fn sq_wire(p:int)->int =
+  let a=sq_put(p,0,-3467619513) in let b=sq_put(a,8,73185692968026111) in
+  let d=sq_put(b,16,-1) in let e=sq_put(d,24,-9219992683521176961) in
+  let f=sq_put(e,32,-511) in let g=sq_put(f,40,72479858244059135) in
+  let h=sq_put(g,48,72339111989543680) in let i=sq_put(h,56,721985531667382539) in
+  let j=sq_put(i,64,-280375397842171) in let k=sq_put(j,72,36028797018963967) in
+  let l=sq_put(k,80,-65021) in let m=sq_put(l,88,283674033520639) in
+  let n=sq_put(m,96,-7448971358643290112) in let o=sq_put(n,104,565153271710336) in
+  let q=sq_put(o,112,-8556379393) in sq_put(q,120,2199023255551);
+
+/// Exact schemas, all rule kinds, signed endpoints, owned defaults and empty/null distinction.
+effect(mmap) fn sq_setup(p:int)->bool =
+  let q=sq_wire(p) in let mn=-9223372036854775807-1 in let mx=9223372036854775807 in
+  let a=sq_col(q+256,0,1,0,mx) in let b=sq_col(a,1,2,1,5) in
+  let d=sq_col(b,2,3,0,129) in let e=sq_col(d,3,4,1,128) in
+  let adjacent=sq_col(e,4,4,0,128) in
+  let f=sq_col(p+384+(adjacent&0),0,4,1,128) in let g=sq_col(f,1,1,0,0) in
+  let h=sq_col(g,2,3,0,129) in let i=sq_col(h,3,2,1,0) in
+  let j=sq_col(i,4,1,0,1) in let k=sq_col(j,5,3,1,129) in
+  let l=sq_col(k,6,4,1,4) in let m=sq_col(l,7,2,0,5) in
+  let n=sq_col(m,8,2,1,5) in let o=sq_col(n,9,3,0,2) in
+  let r=sq_col(o,10,4,0,0) in let z=sq_col(r,11,1,0,mx) in
+  let a0=sq_rule(p+704+(z&0),0,0,3,0,0) in let a1=sq_rule(a0,1,2,0,mn,0) in
+  let a2=sq_rule(a1,2,0,2,0,0) in let a3=sq_rule(a2,3,1,0,0,0) in
+  let a4=sq_rule(a3,4,0,0,0,0) in let a5=sq_rule(a4,5,0,2,0,0) in
+  let a6=sq_rule(a5,6,2,0,0,4) in let a7=sq_rule(a6,7,2,0,1,0) in
+  let a8=sq_rule(a7,8,0,1,0,0) in let a9=sq_rule(a8,9,2,0,4,2) in
+  let a10=sq_rule(a9,10,2,0,6,0) in let a11=sq_rule(a10,11,2,0,mx,0) in
+  let w=sq_put(p+1100+(a11&0),0,280377622568944) in
+  let ss=std_trow_wire_schema_init(p+1120+(w&0),p+256,4,mn) in
+  let ds=std_trow_wire_schema_init(p+1152+(ss&0),p+384,12,mx) in
+  let spec=std_trow_projection_rule_spec_init(p+1184+(ds&0),p+704,12,p+1100,6) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+1224+(spec&0),p+1120,p+1152) in
+  let plan=std_trow_projection_plan_init(p+1280+(pair&0),1024,p+1120,p+1152,p+1184,p+3500) in
+  ss==0 && ds==0 && spec==0 && pair==0 && plan==838;
+
+/// Typed, structural, schema identity, minimal-lane and exhaustion corruption matrix.
+effect(mmap) fn sq_mut(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let w=p+5600 in let cp=buf_copy(w,p,126) in
+  let off=i==0 ? 0 : i==1 ? 3 : i==2 || i==3 ? 4 :
+    i==4 || i==5 ? 14 : i==6 || i==7 ? 15 : i==8 ? 16 :
+    i==9 ? 33 : i==10 ? 43 : i==11 ? 44 : i==12 ? 45 :
+    i==13 ? 79 : i==14 || i==15 ? 80 : i==16 ? 92 : i==17 ? 91 :
+    i==18 ? 106 : i==19 ? 100 : i==20 ? 101 : i==21 ? 102 :
+    i==22 ? 114 : i==23 ? 125 : i==24 ? 126 :
+    i==25 || i==26 ? 14 : i==27 ? 100 : i==28 ? 80 : 42 in
+  let v=i==0 ? 72 : i==1 ? 50 : i==2 ? 0 : i==3 ? 254 :
+    i==4 ? 0 : i==5 ? 3 : i==6 ? 0 : i==7 ? 2 : i==8 ? 254 :
+    i==9 ? 0 : i==10 ? 11 : i==11 ? 20 : i==12 ? 129 :
+    i==13 ? 3 : i==14 ? 4 : i==15 ? 0 : i==16 ? 1 : i==17 ? 2 :
+    i==18 ? 2 : i==19 ? 5 : i==20 ? 255 : i==21 ? 0 :
+    i==22 ? 1 : i==23 ? 0 : i==24 ? 0 :
+    i==25 ? 129 : i==26 || i==27 ? 132 : i==28 ? 131 : 2 in
+  let rc=i==3 || i==5 || i==7 || i==8 || i==10 || i==12 ? -2 :
+    (i>=14 && i<=16) || (i>=18 && i<=22) ? -3 : i==25 ? -5 : -1 in
+  let m=buf_set_byte(w+(cp&0),off,v) in
+  let m2=i>=25 && i<=28 ? buf_set_byte(w+(m&0),off+1,i==25 ? 2 : 0) : m in
+  let accepted=i==0 ? 0 : i==1 ? 3 : i==2 ? 4 : i==3 ? 13 :
+    i==4 || i==5 ? 14 : i==6 || i==7 ? 15 : i==8 ? 24 :
+    i==9 ? 33 : i==10 ? 43 : i==11 ? 44 : i==12 ? 46 :
+    i==13 ? 79 : i==14 || i==15 ? 80 : i==16 ? 92 : i==17 ? 91 :
+    i==18 ? 106 : i==19 ? 100 : i==20 ? 101 : i==21 ? 102 :
+    i==22 ? 114 : i==23 ? 125 : i==24 ? 126 : i==25 || i==26 ? 15 :
+    i==27 ? 101 : i==28 ? 81 : 42 in
+  sq_bad_wire(p+(m2&0),w,i==24 ? 127 : 126,accepted,rc) ? 1 : 0;
+
+/// Independently authored exact GSR2 source and projected output frames.
+effect(mmap) fn sq_frames(p:int)->int =
+  let a=sq_put(p+6000,0,-883382073557) in let b=sq_put(a,8,-9222809086901354497) in
+  let d=sq_put(b,16,-16710655) in let e=sq_put(d,24,73476326962495487) in
+  let f=sq_put(e,32,-9219713961635512061) in let g=sq_put(f,40,2848129537) in
+  let h=sq_put(p+6200+(g&0),0,-1982893701283) in let i=sq_put(h,8,-9222809086901354497) in
+  let j=sq_put(i,16,-6214120855374656511) in let k=sq_put(j,24,-65535) in
+  let l=sq_put(k,32,144538512971005951) in let m=sq_put(l,40,816278536269266688) in
+  let n=sq_put(m,48,289370565414879617) in let o=sq_put(n,56,720862923661549552) in
+  let q=sq_put(o,64,360006503836614917) in let r=sq_put(q,72,-16711680) in
+  let u=sq_put(r,80,-6442450945) in p+(sq_put(u,88,2199023255551)&0);
+
+/// Use reconstructed owned plan in actual dual-schema framed pipeline, both decoder methods.
+effect(mmap) fn sq_pipeline(p:int,method:int)->bool =
+  let a=sq_frames(p) in
+  let stage=std_trow_wire_row_init(a+7000,p+7064,4,p+7200,64,p+7264) in
+  let sr=std_trow_wire_row_init(p+7300+(stage&0),p+7364,4,p+7492,64,p+7556) in
+  let dr=std_trow_wire_row_init(p+7600+(sr&0),p+7664,12,p+8048,64,p+8112) in
+  let ins=std_trow_wire_v2_framed_spec_init(p+8200+(dr&0),p+1120,p+7000,p+7300,256,127) in
+  let outs=std_trow_migration_output_spec_init(p+8250+(ins&0),p+1152,p+7600,256,128) in
+  let spec=std_trow_migration_spec_init(p+8300+(outs&0),p+2400,838,p+8200,p+8250) in
+  let c=p+8400 in let init=std_trow_migration_init(c+(spec&0),848,p+8300,method,p+9300) in
+  stage!=0 || sr!=0 || dr!=0 || ins!=0 || outs!=0 || spec!=0 || init!=0 ? false :
+  let can=iterate(sq_fill,256,p+10000) in
+  std_trow_migration_feed_input(c+(can&0),p+6000,44,p+9300)!=44 ||
+    std_trow_migration_status(c)!=1 || std_trow_migration_output_frame_total(c)!=94 ||
+    std_trow_migration_feed_output(c,p+10000,1)!=1 ||
+    std_trow_migration_feed_input(c,p+6000,44,p+9300)!=0 ? false :
+  std_trow_migration_feed_output(c,p+10001,255)==93 &&
+    std_trow_migration_completed(c)==1 && std_trow_migration_consumed(c)==44 &&
+    std_trow_migration_written(c)==94 && std_trow_migration_finish(c)==2 &&
+    iterate(sq_eq,94,1,p+10000,p+6200)==1 && iterate(sq_can,162,1,p+10094)==1;
+
+
+
+/// Fresh exact frame cursor, private stage and destination canaries.
+effect(mmap) fn sq_init(p:int,n:int,base:int,scap:int,dcap:int)->bool =
+  let a=iterate(sq_fill,1024,p+22000) in let b=iterate(sq_fill,1024,p+2400+(a&0)) in
+  let bf=std_trow_projection_stream_buffers_init(p+24400+(b&0),p+22000,scap,p+2400,dcap) in
+  let sp=std_trow_projection_stream_spec_init(p+24500+(bf&0),p+1224,p+24400,n,base) in
+  let c=iterate(sq_fill,296,p+24000+(sp&0)) in
+  let rc=std_trow_projection_stream_init(c,288,p+24500) in
+  bf!=0 || sp!=0 || rc!=0 || iterate(sq_can,8,1,c+288)!=1 ||
+    iterate(sq_can,1024,1,p+2400)!=1 ? false :
+  let poison=iterate(sq_fill,164,p+24400) in
+  std_trow_projection_stream_status(c+(poison&0))==(n==0 ? -1 : 0) &&
+    std_trow_projection_stream_consumed(c)==0 && std_trow_projection_stream_next_offset(c)==base &&
+    std_trow_projection_stream_error_offset(c)==(n==0 ? base : -1) &&
+    std_trow_projection_stream_plan_size(c)==0 && std_trow_projection_stream_default_bytes(c)==0 &&
+    (n!=0 || iterate(sq_can,1024,1,p+22000)==1);
+
+/// READY is not publication; explicit valid seal copies exactly once, all invalid calls pure.
+effect(mmap) fn sq_ready(p:int,base:int)->bool =
+  let c=p+24000 in
+  std_trow_projection_stream_status(c)!=1 || std_trow_projection_stream_consumed(c)!=126 ||
+    std_trow_projection_stream_next_offset(c)!=base+126 ||
+    std_trow_projection_stream_error_offset(c)!=-1 || std_trow_projection_stream_plan_size(c)!=838 ||
+    std_trow_projection_stream_default_bytes(c)!=6 ||
+    iterate(sq_eq,838,1,p+22000,p+1280)!=1 || iterate(sq_can,186,1,p+22838)!=1 ||
+    iterate(sq_can,1024,1,p+2400)!=1 ? false :
+  let snap=buf_copy(p+24600,c,288) in
+  std_trow_projection_stream_finish(c+(snap&0))!=1 ||
+    std_trow_projection_stream_feed(c,p,126)!=0 ||
+    std_trow_projection_stream_feed(c,0,0)!=0 ||
+    std_trow_projection_stream_feed(c,0,1)!=-4 ||
+    std_trow_projection_stream_feed(c,p,-1)!=-4 ||
+    std_trow_projection_stream_seal(c,0)!=-4 ||
+    std_trow_projection_stream_seal(c,c)!=-4 ||
+    std_trow_projection_stream_seal(c,p+22000)!=-4 ||
+    std_trow_projection_stream_seal(c,p+2400)!=-4 ||
+    iterate(sq_eq,288,1,c,p+24600)!=1 || iterate(sq_can,1024,1,p+2400)!=1 ? false :
+  std_trow_projection_stream_seal(c,p+3500)==2 &&
+    std_trow_projection_stream_status(c)==2 && std_trow_projection_stream_plan_size(c)==838 &&
+    iterate(sq_eq,838,1,p+2400,p+1280)==1 && iterate(sq_can,186,1,p+3238)==1 &&
+    std_trow_projection_stream_finish(c)==2 && std_trow_projection_stream_feed(c,p,126)==0 &&
+    std_trow_projection_stream_seal(c,p+3500)==2;
+
+/// Every proper or exact two-way split; offered suffix includes following unrelated byte.
+effect(mmap) fn sq_cut(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let base=i%2==0 ? 127 : 9223372036854775681 in
+  sq_init(p,126,base,838,838)==false ? 0 :
+  let c=p+24000 in
+  std_trow_projection_stream_feed(c,p,i)!=i || iterate(sq_can,1024,1,p+2400)!=1 ? 0 :
+  i<126 && (std_trow_projection_stream_status(c)!=0 ||
+    std_trow_projection_stream_seal(c,p+3500)!=-4 ||
+    std_trow_projection_stream_plan_size(c)!=0) ? 0 :
+  std_trow_projection_stream_feed(c,p+i,127-i)==126-i && sq_ready(p,base) ? 1 : 0;
+
+/// Sticky failure and exact accepted/error coordinates, no stage publication.
+effect(mmap) fn sq_failed(p:int,base:int,accepted:int,status:int)->bool =
+  let c=p+24000 in
+  std_trow_projection_stream_status(c)==status &&
+    std_trow_projection_stream_consumed(c)==accepted &&
+    std_trow_projection_stream_next_offset(c)==base+accepted &&
+    std_trow_projection_stream_error_offset(c)==base+accepted &&
+    std_trow_projection_stream_plan_size(c)==0 &&
+    std_trow_projection_stream_feed(c,p,126)==0 &&
+    std_trow_projection_stream_finish(c)==status &&
+    std_trow_projection_stream_seal(c,p+3500)==status &&
+    iterate(sq_can,1024,1,p+2400)==1;
+
+/// Physical EOF of every proper prefix, and premature exact declared frame.
+effect(mmap) fn sq_trunc(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : sq_init(p,126,1000,1024,1024)==false ? 0 :
+  let c=p+24000 in
+  std_trow_projection_stream_feed(c,p,i)!=i || std_trow_projection_stream_status(c)!=0 ||
+    std_trow_projection_stream_finish(c)!=-1 || sq_failed(p,1000,i,-1)==false ? 0 :
+  sq_init(p,i,1000,1024,1024)==false ? 0 :
+  let accepted=i>=101 && i<=104 ? 100 : i>=111 && i<=112 ? 110 : i in
+  std_trow_projection_stream_feed(c,p,126)==accepted && sq_failed(p,1000,accepted,-1) ? 1 : 0;
+
+/// Every-byte malformed schedule, excluding the first rejected octet.
+effect(mmap) fn sq_bad_step(pos:int,i:int,c:int,p:int)->int =
+  std_trow_projection_stream_status(c)!=0 ? pos :
+  pos+std_trow_projection_stream_feed(c,p+i,1);
+
+/// Full and every-byte corruption paths must agree on exact error and acceptance.
+effect(mmap) fn sq_bad_wire(p:int,wire:int,n:int,accepted:int,status:int)->bool =
+  sq_init(p,n,1000,1024,1024)==false ? false :
+  let c=p+24000 in
+  std_trow_projection_stream_feed(c,wire,n)!=accepted || sq_failed(p,1000,accepted,status)==false ? false :
+  sq_init(p,n,1000,1024,1024)==false ? false :
+  iterate(sq_bad_step,n,0,c,wire)==accepted && sq_failed(p,1000,accepted,status);
+
+/// Bounded stage/destination geometry and exact capacity known at text length terminal.
+effect(mmap) fn sq_caps(p:int)->bool =
+  let c=p+24000 in
+  let can=iterate(sq_fill,296,c) in let st=iterate(sq_fill,1024,p+22000+(can&0)) in
+  let ds=iterate(sq_fill,1024,p+2400+(st&0)) in
+  let bf=std_trow_projection_stream_buffers_init(p+24400+(ds&0),p+22000,831,p+2400,1024) in
+  let sp=iterate(sq_fill,64,p+24500+(bf&0)) in
+  bf!=0 || std_trow_projection_stream_spec_init(sp,p+1224,p+24400,126,0)!=-4 ||
+    iterate(sq_can,64,1,sp)!=1 || iterate(sq_can,296,1,c)!=1 ||
+    iterate(sq_can,1024,1,p+22000)!=1 || iterate(sq_can,1024,1,p+2400)!=1 ? false :
+  let bf2=std_trow_projection_stream_buffers_init(p+24400,p+22000,1024,p+2400,831) in
+  bf2!=0 || std_trow_projection_stream_spec_init(sp,p+1224,p+24400,126,0)!=-4 ||
+    iterate(sq_can,64,1,sp)!=1 ? false :
+  sq_init(p,126,1000,837,838)==false ? false :
+  std_trow_projection_stream_feed(c,p,126)!=110 || sq_failed(p,1000,110,-4)==false ? false :
+  sq_init(p,126,1000,838,837)==false ? false :
+  std_trow_projection_stream_feed(c,p,126)!=110 || sq_failed(p,1000,110,-4)==false ? false :
+  sq_init(p,126,1000,832,838)==false ? false :
+  std_trow_projection_stream_feed(c,p,126)==100 && sq_failed(p,1000,100,-4);
+
+/// Explicit seal revalidates exact private schema/plan identity before touching destination.
+effect(mmap) fn sq_seal_reject(p:int)->bool =
+  sq_init(p,126,1000,838,838)==false ? false :
+  let c=p+24000 in
+  std_trow_projection_stream_feed(c,p,126)!=126 || std_trow_projection_stream_status(c)!=1 ? false :
+  let bad=sq_put(p+22000,56,1) in
+  std_trow_projection_stream_seal(c+(bad&0),p+3500)!=-2 ||
+    sq_failed(p,1000,126,-2)==false ? false :
+  sq_init(p,126,1000,838,838)==false ? false :
+  std_trow_projection_stream_feed(c,p,126)!=126 ? false :
+  let change=sq_put(p+384,16,129) in
+  let rc=std_trow_projection_stream_seal(c+(change&0),p+3500) in
+  let restore=sq_put(p+384+(rc&0),16,128) in
+  rc!=-2 || sq_failed(p+(restore&0),1000,126,-2)==false ? false :
+  sq_init(p,126,1000,838,838)==false ? false :
+  std_trow_projection_stream_feed(c,p,126)!=126 ? false :
+  let idx=sq_put(p+22000,456,4) in
+  std_trow_projection_stream_seal(c+(idx&0),p+3500)==-3 && sq_failed(p,1000,126,-3);
+
+/// Exact max-domain descriptors and canonical high-width scalar/default rules.
+effect(mmap) fn sq_big_col(p:int,i:int)->int =
+  let mx=9223372036854775807 in let mn=-9223372036854775807-1 in
+  let a=sq_col(p,i,1,0,mx) in let b=sq_col(a+8192,i,i==255 ? 3 : 1,0,mx) in
+  let c=sq_rule(p+16384+(b&0),i,2,0,i==255 ? 0 : mn,i==255 ? 65536 : 0) in p+(c&0);
+
+/// Independent maximum default byte pattern.
+effect(mmap) fn sq_pattern(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(i*19+7)&255) in p+(w&0);
+
+
+/// Fresh invalid geometry and exact coordinate checks never modify any plan or context.
+effect(mmap) fn sq_api(p:int)->bool =
+  let bf=iterate(sq_fill,32,p+24400) in
+  std_trow_projection_stream_buffers_init(bf,p+22000,1024,p+22000,1024)!=-4 ||
+    std_trow_projection_stream_buffers_init(bf,p+22000,-1,p+2400,1024)!=-4 ||
+    iterate(sq_can,32,1,bf)!=1 ? false :
+  let rc=std_trow_projection_stream_buffers_init(bf,p+22000,1024,p+2400,1024) in
+  let sp=iterate(sq_fill,64,p+24500+(rc&0)) in
+  rc!=0 || std_trow_projection_stream_spec_init(sp,p+1224,bf,-1,0)!=-4 ||
+    std_trow_projection_stream_spec_init(sp,p+1224,bf,73494,0)!=-4 ||
+    std_trow_projection_stream_spec_init(sp,p+1224,bf,126,-1)!=-4 ||
+    std_trow_projection_stream_spec_init(sp,p+1224,bf,126,9223372036854775682)!=-4 ||
+    std_trow_projection_stream_spec_init(sp,0,bf,126,0)!=-4 ||
+    iterate(sq_can,64,1,sp)!=1 ? false :
+  let r=std_trow_projection_stream_spec_init(sp,p+1224,bf,126,127) in
+  let c=iterate(sq_fill,296,p+24000+(r&0)) in let a=iterate(sq_fill,1024,p+22000+(c&0)) in
+  let d=iterate(sq_fill,1024,p+2400+(a&0)) in
+  r!=0 || std_trow_projection_stream_init(c+(d&0),287,sp)!=-4 ||
+    std_trow_projection_stream_init(sp,288,sp)!=-4 ||
+    std_trow_projection_stream_init(p+22000,288,sp)!=-4 ||
+    std_trow_projection_stream_init(p+2400,288,sp)!=-4 ||
+    iterate(sq_can,296,1,c)!=1 || iterate(sq_can,1024,1,p+22000)!=1 ||
+    iterate(sq_can,1024,1,p+2400)!=1 ? false :
+  let alias=sq_put(sp,16,p+2400) in
+  std_trow_projection_stream_init(c+(alias&0),288,sp)==-4 &&
+    iterate(sq_can,296,1,c)==1 && iterate(sq_can,1024,1,p+22000)==1 &&
+    iterate(sq_can,1024,1,p+2400)==1;
+
+/// A second seal cannot republish or overwrite caller-owned post-commit bytes.
+effect(mmap) fn sq_once(p:int)->bool =
+  sq_init(p,126,127,838,838)==false ? false :
+  let c=p+24000 in
+  std_trow_projection_stream_feed(c,p,126)!=126 || sq_ready(p,127)==false ? false :
+  let edit=buf_set_byte(p+2400,0,99) in
+  std_trow_projection_stream_seal(c+(edit&0),p+3500)==2 &&
+    (buf_byte(p+2400,0)&255)==99 && std_trow_projection_stream_finish(c)==2;
+
+/// Bounded bulk schedule; no inspection beyond exact terminal and no hidden progress.
+effect(mmap) fn sq_bulk(pos:int,i:int,c:int,wire:int,total:int)->int =
+  pos<0 ? pos : pos>=total || std_trow_projection_stream_status(c)!=0 ? pos :
+  let offer=total-pos in let got=std_trow_projection_stream_feed(c,wire+pos,offer) in
+  got<0 || got>4096 || std_trow_projection_stream_consumed(c)!=pos+got ? -1 : pos+got;
+
+/// Exact maximum 73493 wire and 86080 native plan with explicit seal after bulk cuts.
+effect(mmap) fn sq_big()->bool =
+  let p=sys_mmap_rw(450560) in let mn=-9223372036854775807-1 in
+  let a=iterate(sq_big_col,256,p) in let b=iterate(sq_pattern,65536,a+24576) in
+  let s=std_trow_wire_schema_init(p+91000+(b&0),p,256,mn) in
+  let d=std_trow_wire_schema_init(p+91032+(s&0),p+8192,256,mn) in
+  let rule=std_trow_projection_rule_spec_init(p+91064+(d&0),p+16384,256,p+24576,65536) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+91104+(rule&0),p+91000,p+91032) in
+  let n=std_trow_projection_plan_init(p+94208+(pair&0),86080,p+91000,p+91032,p+91064,p+91200) in
+  let wire=p+181000 in let width=std_trow_projection_wire_encode(p+91200,p+94208,n,p+91104,wire,73493) in
+  s!=0 || d!=0 || rule!=0 || pair!=0 || n!=86080 || width!=73493 ? false :
+  let stage=p+350000 in let dst=p+255000 in let c=p+440000 in
+  let can=iterate(sq_fill,86088,stage) in let dc=iterate(sq_fill,86088,dst+(can&0)) in
+  let bf=std_trow_projection_stream_buffers_init(p+440600+(dc&0),stage,86080,dst,86080) in
+  let sp=std_trow_projection_stream_spec_init(p+440512+(bf&0),p+91104,p+440600,width,9223372036854702314) in
+  let rc=std_trow_projection_stream_init(c+(sp&0),288,p+440512) in
+  bf!=0 || sp!=0 || rc!=0 ||
+    std_trow_projection_stream_feed(c,wire,width)!=4096 || std_trow_projection_stream_status(c)!=0 ||
+    iterate(sq_can,86088,1,dst)!=1 ? false :
+  iterate(sq_bulk,20,4096,c,wire,width)!=width ||
+    std_trow_projection_stream_status(c)!=1 || std_trow_projection_stream_plan_size(c)!=n ||
+    std_trow_projection_stream_next_offset(c)!=9223372036854775807 ||
+    std_trow_projection_stream_default_bytes(c)!=65536 ||
+    iterate(sq_eq,n,1,stage,p+94208)!=1 || iterate(sq_can,8,1,stage+n)!=1 ||
+    iterate(sq_can,86088,1,dst)!=1 || std_trow_projection_stream_finish(c)!=1 ? false :
+  std_trow_projection_stream_seal(c,p+91200)!=2 || iterate(sq_eq,n,1,dst,p+94208)!=1 ||
+    iterate(sq_can,8,1,dst+n)!=1 ? false :
+  let fill=iterate(sq_fill,86088,dst) in
+  let bf2=std_trow_projection_stream_buffers_init(p+440600+(fill&0),stage,86079,dst,86080) in
+  let sp2=std_trow_projection_stream_spec_init(p+440512+(bf2&0),p+91104,p+440600,width,0) in
+  let i2=std_trow_projection_stream_init(c+(sp2&0),288,p+440512) in
+  bf2==0 && sp2==0 && i2==0 && iterate(sq_bulk,20,0,c,wire,width)==7956 &&
+    std_trow_projection_stream_status(c)==-4 && std_trow_projection_stream_error_offset(c)==7956 &&
+    std_trow_projection_stream_default_bytes(c)==0 && iterate(sq_can,86088,1,dst)==1;
+
+/// Aggregate bound witness: second constant length rejects before unavailable payload.
+effect(mmap) fn sq_aggregate()->bool =
+  let p=sys_mmap_rw(225280) in let mx=9223372036854775807 in
+  let a=sq_col(p,0,1,0,0) in let b=sq_col(a+32,0,3,0,mx) in let d=sq_col(b,1,3,0,mx) in
+  let s=std_trow_wire_schema_init(p+128+(d&0),p,1,1) in
+  let ds=std_trow_wire_schema_init(p+160+(s&0),p+32,2,2) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+192+(ds&0),p+128,p+160) in
+  let w=p+1024+(pair&0) in
+  let h=sq_put(w,0,282583905620807) in let j=sq_put(h,8,-16580092) in
+  let k=sq_put(j,16,-1084479242241) in let l=sq_put(k,24,-9222668349412999169) in
+  let m=sq_put(l,32,1152) in let z=sq_put(m,65570,8323330) in
+  let can=iterate(sq_fill,65744,p+140000+(z&0)) in let c=p+210000 in
+  let bf=std_trow_projection_stream_buffers_init(p+211000+(can&0),p+70000,65736,p+140000,65736) in
+  let sp=std_trow_projection_stream_spec_init(p+211040+(bf&0),p+192,p+211000,65572,128) in
+  let rc=std_trow_projection_stream_init(c+(sp&0),288,p+211040) in
+  s==0 && ds==0 && pair==0 && bf==0 && sp==0 && rc==0 &&
+    iterate(sq_bulk,20,0,c,w,65573)==65571 &&
+    std_trow_projection_stream_status(c)==-5 && std_trow_projection_stream_error_offset(c)==65699 &&
+    std_trow_projection_stream_default_bytes(c)==65536 && std_trow_projection_stream_plan_size(c)==0 &&
+    std_trow_projection_stream_seal(c,p+512)==-5 && iterate(sq_can,65744,1,p+140000)==1;
+
+/// Native exact stream grammar and explicit seal witnesses.
+effect(mmap) fn sq_all()->int =
+  let p=sys_mmap_rw(32768) in
+  sq_setup(p)==false ? 1 :
+  std_trow_projection_stream_buffers_size()!=32 || std_trow_projection_stream_spec_size()!=64 ||
+    std_trow_projection_stream_context_size()!=288 || std_trow_projection_stream_seal_scratch_size()!=416 ||
+    std_trow_projection_stream_feed_quantum()!=4096 ? 2 :
+  iterate(sq_cut,127,1,p)!=1 ? 3 :
+  iterate(sq_trunc,126,1,p)!=1 ? 4 :
+  iterate(sq_mut,30,1,p)!=1 ? 5 :
+  let cp=buf_copy(p+5600,p,126) in let bad=buf_set_byte(p+5600+(cp&0),100,3) in
+  sq_bad_wire(p+(bad&0),p+5600,126,104,-3)==false ? 6 :
+  sq_caps(p)==false ? 7 :
+  sq_seal_reject(p)==false ? 8 :
+  sq_init(p,126,127,838,838)==false ? 9 :
+  std_trow_projection_stream_feed(p+24000,p,126)!=126 || sq_ready(p,127)==false ? 10 :
+  sq_pipeline(p,0)==false || sq_pipeline(p,1)==false ? 11 :
+  sq_api(p)==false ? 12 : sq_once(p)==false ? 13 : sq_big()==false ? 14 : sq_aggregate()==false ? 15 : 0;
+
+/// Exact native execution witness; wrong entrypoint cannot satisfy the gate.
+effect(mmap,io,write,exit) fn main()->int =
+  let rc=sq_all() in rc!=0 ? sys_exit(rc) :
+  let p=sys_mmap_rw(64) in let w0=sq_put(p,0,6859352026071913287) in let w1=sq_put(w0,8,5647317400477127763) in let w2=sq_put(w1,16,5426660827409765441) in let w3=sq_put(w2,24,10) in
+  let n=sys_write(1,w3,25) in sys_exit(n==25 ? 0 : 77);

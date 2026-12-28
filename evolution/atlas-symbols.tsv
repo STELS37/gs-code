@@ -20181,137 +20181,285 @@ std/schema_core.gs:1508	rp_emit	(c:int,i:int,nul:int,v:int,n:int,span:int)->int	
 std/schema_core.gs:1524	rp_apply_rule	(c:int,i:int)->int	buf	Apply one explicit copy, null, or typed default rule.
 std/schema_core.gs:1538	rp_pass	(c:int,p:int,sr:int,dr:int,mode:int)->int	buf	Execute the same checked mapping in preflight or commit mode.
 std/schema_core.gs:1546	std_trow_projection_apply	(c:int,p:int,n:int,s:int,d:int,pair:int)->int	buf	Returns zero on success; no destination bytes touched on rejection.
-std/schema_core.gs:1578	std_trow_wire_v2_stream_spec_size	()->int	-	Exact caller-owned stream specification and context sizes.
-std/schema_core.gs:1580	std_trow_wire_v2_stream_context_size	()->int	-	Caller-owned cursor plus embedded bounded varint/Unicode state.
-std/schema_core.gs:1582	std_trow_wire_v2_stream_feed_quantum	()->int	-	Maximum inspected bytes per feed; caller retries any unaccepted suffix.
-std/schema_core.gs:1585	rs2_spec_ok	(s:int,stage:int,dst:int,n:int,base:int)->bool	buf	Validate schema and both disjoint row geometries before parsing or staging.
-std/schema_core.gs:1591	std_trow_wire_v2_stream_spec_init	(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int	buf	Initialize exact frame specification; no writes on invalid geometry.
-std/schema_core.gs:1597	std_trow_wire_v2_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
-std/schema_core.gs:1613	std_trow_wire_v2_stream_status	(c:int)->int	buf	Sticky frame status; committed rows are never republished on retry.
-std/schema_core.gs:1616	std_trow_wire_v2_stream_consumed	(c:int)->int	buf	Number of bytes accepted from this frame (excluding rejected octet).
-std/schema_core.gs:1619	std_trow_wire_v2_stream_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted or expected input.
-std/schema_core.gs:1623	std_trow_wire_v2_stream_error_offset	(c:int)->int	buf	First sticky error offset, or -1 before error.
-std/schema_core.gs:1626	rs2_col	(c:int)->int	buf	Current schema descriptor; only used while a field is active.
-std/schema_core.gs:1630	rs2_fail	(c:int,err:int,off:int)->int	buf	Set sticky error at explicit absolute coordinate.
-std/schema_core.gs:1634	rs2_reject	(c:int,err:int)->int	buf	Reject this octet, without advancing outer accepted position.
-std/schema_core.gs:1639	rs2_var_begin	(c:int,phase:int,mode:int)->int	buf	the outer frame owns absolute offsets even near INT64_MAX.
-std/schema_core.gs:1643	rs2_next_col	(c:int)->int	buf	Advance field index or mark grammar complete (not yet published).
-std/schema_core.gs:1648	rs2_stage_cell	(c:int,typ:int,isnull:int,v:int,n:int)->int	buf	Write one complete cell into unpublished caller staging only.
-std/schema_core.gs:1654	rs2_tag	(c:int,b:int)->int	buf	Validate a field tag exactly against immutable type/nullability.
-std/schema_core.gs:1661	rs2_max	(c:int,v:int)->int	buf	Validate exact max descriptor and choose the field payload grammar.
-std/schema_core.gs:1669	rs2_text_len	(c:int,n:int)->int	buf	Validate text length against schema, exact remaining frame, and both arenas.
-std/schema_core.gs:1681	rs2_var_done	(c:int,phase:int,v:int)->int	buf	Handle a completed canonical varint according to its schema-bound phase.
-std/schema_core.gs:1690	rs2_var_octet	(c:int,p:int,phase:int)->int	buf	Consume exactly one canonical varint octet without reparsing prior chunks.
-std/schema_core.gs:1697	rs2_text_octet	(c:int,p:int)->int	buf	Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
-std/schema_core.gs:1711	rs2_octet	(c:int,p:int)->int	buf	Handle magic, tag, scalar and variable-length payload phases explicitly.
-std/schema_core.gs:1725	rs2_commit	(c:int)->int	buf	Publish complete validated staging to exclusive destination, then mark status committed.
-std/schema_core.gs:1735	rs2_boundary	(c:int)->int	buf	Check exact declared frame end after each accepted octet.
-std/schema_core.gs:1742	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
-std/schema_core.gs:1749	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
-std/schema_core.gs:1756	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
-std/schema_core.gs:1776	std_trow_wire_v2_stream_encode_context_size	()->int	-	Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
-std/schema_core.gs:1778	std_trow_wire_v2_stream_encode_feed_quantum	()->int	-	Maximum emitted bytes per call; retry with successive output buffers.
-std/schema_core.gs:1781	rs2e_segment	(c:int,phase:int,kind:int,value:int,width:int)->int	buf	Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
-std/schema_core.gs:1786	rs2e_var	(c:int,phase:int,bits:int)->int	buf	Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
-std/schema_core.gs:1790	std_trow_wire_v2_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Full immutable-source preflight before initializing persistent emission state.
-std/schema_core.gs:1800	std_trow_wire_v2_stream_encode_status	(c:int)->int	buf	Sticky lifecycle state.
-std/schema_core.gs:1803	std_trow_wire_v2_stream_encode_total	(c:int)->int	buf	Exact total canonical wire bytes, measured before emission.
-std/schema_core.gs:1806	std_trow_wire_v2_stream_encode_written	(c:int)->int	buf	Total published prefix bytes.
-std/schema_core.gs:1809	std_trow_wire_v2_stream_encode_last_written	(c:int)->int	buf	Number of bytes produced on the most recent valid feed.
-std/schema_core.gs:1812	std_trow_wire_v2_stream_encode_remaining	(c:int)->int	buf	Remaining canonical bytes (also retained if caller abandons partial frame).
-std/schema_core.gs:1816	std_trow_wire_v2_stream_encode_next_offset	(c:int)->int	buf	Absolute next output position.
-std/schema_core.gs:1820	std_trow_wire_v2_stream_encode_error_offset	(c:int)->int	buf	Sticky abandonment/invariant coordinate, or -1.
-std/schema_core.gs:1823	rs2e_col	(c:int)->int	buf	Current immutable schema descriptor and source cell geometry.
-std/schema_core.gs:1827	rs2e_cell	(c:int)->int	buf	Current immutable typed cell pointer.
-std/schema_core.gs:1831	rs2e_tag	(c:int)->int	buf	Begin a field's canonical schema tag from prevalidated type/nullability.
-std/schema_core.gs:1836	rs2e_next_col	(c:int)->int	buf	Move to the next field, or mark the complete canonical grammar.
-std/schema_core.gs:1841	rs2e_payload	(c:int)->int	buf	Begin non-null payload, or skip payload for canonical null.
-std/schema_core.gs:1848	rs2e_after_payload	(c:int)->int	buf	After scalar or text-length segment, emit a raw text span if nonempty.
-std/schema_core.gs:1854	rs2e_advance	(c:int)->int	buf	Advance from a complete segment without rescanning earlier fields.
-std/schema_core.gs:1865	rs2e_octet	(c:int)->int	buf	Exact next octet of the currently cached canonical segment.
-std/schema_core.gs:1872	rs2e_fail	(c:int,status:int)->int	buf	Persist first emission error at the exact next output coordinate.
-std/schema_core.gs:1876	rs2e_boundary	(c:int)->int	buf	Verify exact measured completion coincides with grammar completion.
-std/schema_core.gs:1881	rs2e_step	(written:int,i:int,c:int,out:int)->int	buf	Emit one byte, advance cached segment and whole-frame counters exactly once.
-std/schema_core.gs:1891	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immutable source range was completely validated during initialization.
-std/schema_core.gs:1900	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
-std/schema_core.gs:1906	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
-std/schema_core.gs:1918	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
-std/schema_core.gs:1933	rs2u_pack	(rem:int,width:int,lead:int,cp:int)->int	-	Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
-std/schema_core.gs:1937	rs2u_step	(state:int,i:int,p:int)->int	buf	Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
-std/schema_core.gs:1952	rs2u_ascii_word	(words:int,i:int,p:int)->int	buf	Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
-std/schema_core.gs:1959	rs2u_validate	(u:int,p:int,n:int)->int	buf	pending state remains compatible with the public bytewise scalar feed.
-std/schema_core.gs:1974	rs2b_span	(c:int,p:int,budget:int)->int	buf	Outer absolute position advances before a field-boundary EOF or rejected-byte error.
-std/schema_core.gs:1990	rs2b_step	(accepted:int,i:int,c:int,p:int,budget:int)->int	buf	Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
-std/schema_core.gs:1997	std_trow_wire_v2_stream_feed_bulk	(c:int,p:int,n:int)->int	buf	Starting within a text span avoids per-byte outer scheduling entirely.
-std/schema_core.gs:2025	std_trow_wire_v2_framed_measure	(c:int,s:int,r:int)->int	buf	Measure canonical positive-length prefix plus validated GSR2 body.
-std/schema_core.gs:2032	std_trow_wire_v2_framed_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode a complete framed row only after full immutable-source preflight and capacity check.
-std/schema_core.gs:2044	std_trow_wire_v2_framed_spec_size	()->int	-	Caller-owned framing spec and incremental decoder sizes.
-std/schema_core.gs:2046	std_trow_wire_v2_framed_context_size	()->int	-	Context including bounded length/body cursors, no hidden heap.
-std/schema_core.gs:2048	std_trow_wire_v2_framed_feed_quantum	()->int	-	Maximum accepted/inspected bytes per feed.
-std/schema_core.gs:2051	std_trow_wire_v2_framed_spec_init	(spec:int,s:int,stage:int,dst:int,max_frame:int,base:int)->int	buf	Validate and store fixed schema/staging/destination geometry and frame limit.
-std/schema_core.gs:2057	std_trow_wire_v2_framed_init	(c:int,capacity:int,spec:int,method:int)->int	buf	Initialize/reset stream, retaining only immutable row geometry, not input buffers.
-std/schema_core.gs:2070	std_trow_wire_v2_framed_status	(c:int)->int	buf	Sticky sequence status, including row-ready publication backpressure.
-std/schema_core.gs:2072	std_trow_wire_v2_framed_consumed	(c:int)->int	buf	Total accepted prefix/body bytes in this sequence.
-std/schema_core.gs:2075	std_trow_wire_v2_framed_next_offset	(c:int)->int	buf	Absolute next unaccepted byte.
-std/schema_core.gs:2077	std_trow_wire_v2_framed_error_offset	(c:int)->int	buf	Earliest sticky error absolute offset, or -1.
-std/schema_core.gs:2079	std_trow_wire_v2_framed_published	(c:int)->int	buf	Number of whole rows published so far (ack does not alter it).
-std/schema_core.gs:2081	std_trow_wire_v2_framed_frame_offset	(c:int)->int	buf	Absolute start of current/ready frame length prefix.
-std/schema_core.gs:2083	std_trow_wire_v2_framed_body_offset	(c:int)->int	buf	Absolute body start once a valid positive length was accepted; otherwise -1.
-std/schema_core.gs:2085	std_trow_wire_v2_framed_body_length	(c:int)->int	buf	Declared body length of active/ready frame, zero before valid length.
-std/schema_core.gs:2087	std_trow_wire_v2_framed_body_consumed	(c:int)->int	buf	Body accepted bytes, including exact prior frame while outstanding.
-std/schema_core.gs:2091	fr2_fail	(c:int,err:int,off:int)->int	buf	Persist first sequence error at exact absolute coordinate.
-std/schema_core.gs:2096	fr2_body_begin	(c:int,length:int)->int	buf	before changing accepted outer offset; all stage/dst geometry remains fixed.
-std/schema_core.gs:2110	fr2_length_step	(accepted:int,i:int,c:int,p:int)->int	buf	Accept one length-prefix lane; structural/semantic rejected terminal is not accepted.
-std/schema_core.gs:2121	fr2_body_feed	(c:int,p:int,n:int)->int	buf	Transfer exact body cursor result into sequence position/publication state.
-std/schema_core.gs:2132	std_trow_wire_v2_framed_feed	(c:int,p:int,n:int)->int	buf	Once row ready, no next-frame bytes are inspected until acknowledgement.
-std/schema_core.gs:2144	std_trow_wire_v2_framed_ack	(c:int)->int	buf	The prior committed destination remains unchanged until another full row commits.
-std/schema_core.gs:2152	std_trow_wire_v2_framed_finish	(c:int)->int	buf	Partial length/body fails at next expected offset, never silently resynchronizes.
-std/schema_core.gs:2177	std_trow_wire_v2_framed_stream_encode_context_size	()->int	-	Exact persistent framed stream encoder context bytes.
-std/schema_core.gs:2179	std_trow_wire_v2_framed_stream_encode_scratch_size	()->int	-	Separate caller-owned preflight scratch, including temporary validated body cursor.
-std/schema_core.gs:2181	std_trow_wire_v2_framed_stream_encode_feed_quantum	()->int	-	Maximum total prefix/body output bytes per valid call.
-std/schema_core.gs:2185	std_trow_wire_v2_framed_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Rejected source or absolute extent leaves all persistent context bytes unchanged.
-std/schema_core.gs:2201	std_trow_wire_v2_framed_stream_encode_status	(c:int)->int	buf	Sticky framed encoding lifecycle.
-std/schema_core.gs:2203	std_trow_wire_v2_framed_stream_encode_total	(c:int)->int	buf	Exact measured prefix plus body length.
-std/schema_core.gs:2205	std_trow_wire_v2_framed_stream_encode_prefix_length	(c:int)->int	buf	Cached canonical positive-length prefix width.
-std/schema_core.gs:2207	std_trow_wire_v2_framed_stream_encode_body_length	(c:int)->int	buf	Exact canonical body length from the one complete validation.
-std/schema_core.gs:2209	std_trow_wire_v2_framed_stream_encode_prefix_written	(c:int)->int	buf	Number of length prefix bytes already emitted.
-std/schema_core.gs:2211	std_trow_wire_v2_framed_stream_encode_body_written	(c:int)->int	buf	Number of body bytes already emitted by the embedded prevalidated encoder.
-std/schema_core.gs:2214	std_trow_wire_v2_framed_stream_encode_written	(c:int)->int	buf	Total prefix/body bytes emitted.
-std/schema_core.gs:2216	std_trow_wire_v2_framed_stream_encode_last_written	(c:int)->int	buf	Bytes emitted by most recent valid feed.
-std/schema_core.gs:2218	std_trow_wire_v2_framed_stream_encode_remaining	(c:int)->int	buf	Exact remaining canonical bytes; retained after abandonment.
-std/schema_core.gs:2221	std_trow_wire_v2_framed_stream_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
-std/schema_core.gs:2224	std_trow_wire_v2_framed_stream_encode_body_offset	(c:int)->int	buf	Absolute body start, known even before the cached prefix is emitted.
-std/schema_core.gs:2227	std_trow_wire_v2_framed_stream_encode_error_offset	(c:int)->int	buf	Absolute first abandonment/invariant position; -1 before error.
-std/schema_core.gs:2230	fr2e_fail	(c:int,status:int)->int	buf	Record sticky framed encoding failure at exact next emitted position.
-std/schema_core.gs:2234	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit only the bounded unissued cached prefix bytes.
-std/schema_core.gs:2243	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
-std/schema_core.gs:2253	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
-std/schema_core.gs:2264	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
-std/schema_core.gs:2288	std_trow_wire_v2_framed_sequence_encode_context_size	()->int	-	Exact persistent sequence encoder storage.
-std/schema_core.gs:2290	std_trow_wire_v2_framed_sequence_encode_scratch_size	()->int	-	Separate caller-owned submit/preflight scratch.
-std/schema_core.gs:2292	std_trow_wire_v2_framed_sequence_encode_feed_quantum	()->int	-	Maximum emitted prefix/body bytes per feed.
-std/schema_core.gs:2295	fr2se_clear	(c:int,i:int)->int	buf	Clear the inactive embedded cursor, including prior source pointer words.
-std/schema_core.gs:2298	std_trow_wire_v2_framed_sequence_encode_init	(c:int,capacity:int,s:int,max_frame:int,base:int)->int	buf	Initialize empty sequence at arbitrary representable absolute coordinate.
-std/schema_core.gs:2308	std_trow_wire_v2_framed_sequence_encode_submit	(c:int,row:int,scratch:int)->int	buf	paths leave cumulative offsets, counts, last_written and embedded bytes intact.
-std/schema_core.gs:2318	std_trow_wire_v2_framed_sequence_encode_status	(c:int)->int	buf	Sticky sequence lifecycle status.
-std/schema_core.gs:2320	std_trow_wire_v2_framed_sequence_encode_written	(c:int)->int	buf	Cumulative emitted bytes across all complete and current frames.
-std/schema_core.gs:2323	std_trow_wire_v2_framed_sequence_encode_completed	(c:int)->int	buf	Number of completely emitted frames (including outstanding ack).
-std/schema_core.gs:2325	std_trow_wire_v2_framed_sequence_encode_last_written	(c:int)->int	buf	Output bytes from most recent valid feed; submit/ack/finish preserve it.
-std/schema_core.gs:2327	std_trow_wire_v2_framed_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
-std/schema_core.gs:2329	std_trow_wire_v2_framed_sequence_encode_frame_offset	(c:int)->int	buf	Current/ready frame start; idle/EOF equals next coordinate.
-std/schema_core.gs:2331	std_trow_wire_v2_framed_sequence_encode_error_offset	(c:int)->int	buf	Absolute abandonment/invariant coordinate, or -1.
-std/schema_core.gs:2334	fr2se_has_frame	(c:int)->bool	buf	Whether current/ready/abandoned frame state is exposed through frame queries.
-std/schema_core.gs:2338	std_trow_wire_v2_framed_sequence_encode_frame_total	(c:int)->int	buf	Current/ready/abandoned exact frame length, zero at idle/EOF.
-std/schema_core.gs:2341	std_trow_wire_v2_framed_sequence_encode_frame_written	(c:int)->int	buf	Current/ready/abandoned frame emitted bytes.
-std/schema_core.gs:2344	std_trow_wire_v2_framed_sequence_encode_prefix_length	(c:int)->int	buf	Canonical cached prefix length of current frame.
-std/schema_core.gs:2347	std_trow_wire_v2_framed_sequence_encode_prefix_written	(c:int)->int	buf	Current frame prefix emitted count.
-std/schema_core.gs:2350	std_trow_wire_v2_framed_sequence_encode_body_length	(c:int)->int	buf	Current exact GSR2 body length.
-std/schema_core.gs:2353	std_trow_wire_v2_framed_sequence_encode_body_written	(c:int)->int	buf	Current GSR2 body emitted count.
-std/schema_core.gs:2356	std_trow_wire_v2_framed_sequence_encode_body_offset	(c:int)->int	buf	Absolute current body start, or -1 when no active/outstanding frame.
-std/schema_core.gs:2360	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky sequence failure at exact next emitted byte.
-std/schema_core.gs:2365	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
-std/schema_core.gs:2380	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
-std/schema_core.gs:2386	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
+std/schema_core.gs:1586	std_trow_projection_wire_version	()->int	-	Explicit portable plan wire version.
+std/schema_core.gs:1589	std_trow_projection_wire_max_bytes	()->int	-	Exact attainable upper bound over the complete supported GSP1 domain.
+std/schema_core.gs:1592	std_trow_projection_wire_context_size	()->int	-	Caller-owned validation/codec context, retaining no pointers across calls.
+std/schema_core.gs:1595	std_trow_projection_wire_schema_pair_size	()->int	-	Exact pair of immutable expected source/destination schema specifications.
+std/schema_core.gs:1598	std_trow_projection_wire_schema_pair_init	(p:int,s:int,d:int)->int	buf	Initialize the exact schema pair only after both bounded schemas validate.
+std/schema_core.gs:1603	gp1_enc_col	(c:int,i:int,out:int,cols:int)->int	buf	Measure or emit one exact schema descriptor from validated owned plan.
+std/schema_core.gs:1610	gp1_enc_schema	(c:int,out:int,cols:int,count:int,revision:int)->int	buf	Measure or emit one exact schema identity and ordered descriptor list.
+std/schema_core.gs:1615	gp1_enc_rule	(c:int,i:int,out:int)->int	buf	Measure or emit one prevalidated typed mapping rule, no redundant lanes.
+std/schema_core.gs:1628	gp1_enc_pass	(c:int,p:int,out:int,cap:int,mode:int)->int	buf	Shared deterministic measure/emission pass over an exactly validated plan.
+std/schema_core.gs:1637	std_trow_projection_wire_measure	(c:int,p:int,n:int,schemas:int)->int	buf	Validate complete exact native plan and measure its canonical portable GSP1 bytes.
+std/schema_core.gs:1645	std_trow_projection_wire_encode	(c:int,p:int,n:int,schemas:int,out:int,cap:int)->int	buf	Atomically encode canonical GSP1 bytes after full exact plan and capacity preflight.
+std/schema_core.gs:1653	gp1_dec_col	(c:int,i:int,wire:int,cols:int)->int	buf	Strictly compare one well-formed wire schema descriptor with its expected identity.
+std/schema_core.gs:1663	gp1_dec_schema	(c:int,wire:int,s:int)->int	buf	Strict signed revision/count and exact ordered schema identity.
+std/schema_core.gs:1673	gp1_dec_store	(c:int,i:int,kind:int,idx:int,v:int,n:int)->int	buf	Commit one canonical rule only during the fully validated second pass.
+std/schema_core.gs:1680	gp1_dec_text	(c:int,i:int,wire:int,typ:int,maxn:int)->int	buf	Read exact default bytes and preserve contiguous canonical stored offsets.
+std/schema_core.gs:1694	gp1_dec_rule	(c:int,i:int,wire:int)->int	buf	Decode exact typed COPY, NULL or CONSTANT rule without implicit conversion.
+std/schema_core.gs:1713	gp1_dec_pass	(c:int,s:int,d:int,wire:int,n:int,out:int)->int	buf	Full strict GSP1 grammar pass with exact exhaustion and owned default measure.
+std/schema_core.gs:1723	std_trow_projection_wire_decode_measure	(c:int,wire:int,n:int,schemas:int)->int	buf	Validate entire exact portable GSP1 input and measure reconstructed native plan.
+std/schema_core.gs:1733	gp1_plan_header	(p:int,s:int,d:int,size:int,defaults:int)->int	buf	Publish already checked exact native v1 plan header and owned schema descriptors.
+std/schema_core.gs:1743	std_trow_projection_wire_decode	(c:int,wire:int,n:int,schemas:int,out:int,cap:int)->int	buf	Atomically reconstruct exact owned native plan from strict GSP1 input.
+std/schema_core.gs:1781	std_trow_projection_stream_buffers_size	()->int	-	Caller-owned private staging and destination geometry bytes.
+std/schema_core.gs:1784	std_trow_projection_stream_spec_size	()->int	-	Exact declared frame and immutable schema specification bytes.
+std/schema_core.gs:1787	std_trow_projection_stream_context_size	()->int	-	Persistent incremental plan parser including bounded varint/Unicode cursors.
+std/schema_core.gs:1790	std_trow_projection_stream_seal_scratch_size	()->int	-	Separate caller-owned exact plan validation scratch for explicit seal.
+std/schema_core.gs:1793	std_trow_projection_stream_feed_quantum	()->int	-	Maximum input octets inspected/accepted per call.
+std/schema_core.gs:1796	std_trow_projection_stream_buffers_init	(b:int,stage:int,scap:int,dst:int,dcap:int)->int	buf	Initialize caller-owned disjoint plan staging and destination geometry.
+std/schema_core.gs:1802	gps1_geometry	(s:int,d:int,stage:int,scap:int,dst:int,dcap:int)->bool	buf	Validate complete schema/plan base geometry and both independent capacities.
+std/schema_core.gs:1808	gps1_frame_ok	(n:int,base:int)->bool	-	Validate exact declared frame extent and non-overflowing absolute coordinate.
+std/schema_core.gs:1812	std_trow_projection_stream_spec_init	(spec:int,schemas:int,buffers:int,n:int,base:int)->int	buf	Snapshot immutable expected schemas, buffers and exact frame declaration.
+std/schema_core.gs:1824	std_trow_projection_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize new exact-frame parser only after complete argument preflight.
+std/schema_core.gs:1846	std_trow_projection_stream_status	(c:int)->int	buf	Sticky incremental plan lifecycle: active, exact ready, committed or failure.
+std/schema_core.gs:1849	std_trow_projection_stream_consumed	(c:int)->int	buf	Number of physically accepted bytes, excluding first rejected octet.
+std/schema_core.gs:1852	std_trow_projection_stream_next_offset	(c:int)->int	buf	Exact absolute next unaccepted or expected input byte.
+std/schema_core.gs:1856	std_trow_projection_stream_error_offset	(c:int)->int	buf	First sticky exact error coordinate, or -1 before error.
+std/schema_core.gs:1859	std_trow_projection_stream_plan_size	(c:int)->int	buf	Exact reconstructed plan extent exposed only at READY or COMMITTED.
+std/schema_core.gs:1863	std_trow_projection_stream_default_bytes	(c:int)->int	buf	Physically staged default bytes, not a publication claim.
+std/schema_core.gs:1866	gps1_fail	(c:int,err:int,off:int)->int	buf	Persist first sticky failure at exact coordinate.
+std/schema_core.gs:1870	gps1_reject	(c:int,err:int)->int	buf	Reject current octet without advancing the accepted position.
+std/schema_core.gs:1874	gps1_var_begin	(c:int,phase:int,mode:int)->int	buf	Start one independent canonical bounded varint phase.
+std/schema_core.gs:1878	gps1_col	(c:int,s:int)->int	buf	Current exact expected descriptor for source/destination grammar.
+std/schema_core.gs:1882	gps1_tag	(c:int,b:int,s:int,phase:int)->int	buf	Validate exact schema tag before accepting it, including reserved tag domain.
+std/schema_core.gs:1889	gps1_max	(c:int,v:int,s:int,phase:int)->int	buf	Validate exact schema descriptor maximum and advance its ordered list.
+std/schema_core.gs:1897	gps1_rule_store	(c:int,kind:int,idx:int,v:int,n:int)->int	buf	Store one complete canonical mapping rule in unpublished caller staging.
+std/schema_core.gs:1903	gps1_rule_next	(c:int)->int	buf	Advance destination rule index or mark grammar complete, not yet sealed.
+std/schema_core.gs:1908	gps1_kind	(c:int,kind:int)->int	buf	Exact kind and destination-typed payload grammar.
+std/schema_core.gs:1919	gps1_copy	(c:int,idx:int)->int	buf	Validate copy index and exact source/destination type, no implicit conversion.
+std/schema_core.gs:1926	gps1_text_len	(c:int,n:int)->int	buf	Validate declared constant extent against schema, aggregate, frame and both plan caps.
+std/schema_core.gs:1939	gps1_schema_var	(c:int,phase:int,v:int,s:int)->int	buf	Strict exact schema revision/count terminal policy.
+std/schema_core.gs:1948	gps1_var_done	(c:int,phase:int,v:int)->int	buf	Complete one canonical varint according to the explicit grammar phase.
+std/schema_core.gs:1958	gps1_var_octet	(c:int,p:int,phase:int)->int	buf	Incremental canonical varint consumes one octet, never reparses prior chunks.
+std/schema_core.gs:1965	gps1_text_octet	(c:int,p:int)->int	buf	Accept one default byte into private staging with strict cross-cut UTF8.
+std/schema_core.gs:1979	gps1_octet	(c:int,p:int)->int	buf	One explicit grammar octet, including strict magic/tag/bool/kind phases.
+std/schema_core.gs:1994	gps1_ready	(c:int)->int	buf	Finalize exact stage plan metadata at complete declared frame; no destination writes.
+std/schema_core.gs:2000	gps1_boundary	(c:int)->int	buf	Enforce exact frame exhaustion after every accepted octet.
+std/schema_core.gs:2007	gps1_step	(accepted:int,i:int,c:int,p:int)->int	buf	Bounded single accepted-octet progression with possible post-accept boundary error.
+std/schema_core.gs:2014	std_trow_projection_stream_feed	(c:int,p:int,n:int)->int	buf	Consume at most declared remaining frame and 4096 bytes, never accept trailing input.
+std/schema_core.gs:2021	std_trow_projection_stream_finish	(c:int)->int	buf	Report physical EOF without implicitly sealing an exact READY plan.
+std/schema_core.gs:2027	std_trow_projection_stream_seal	(c:int,scratch:int)->int	buf	Explicit exact plan seal; whole staged identity/rules revalidated before one atomic copy.
+std/schema_core.gs:2056	std_trow_wire_v2_stream_spec_size	()->int	-	Exact caller-owned stream specification and context sizes.
+std/schema_core.gs:2058	std_trow_wire_v2_stream_context_size	()->int	-	Caller-owned cursor plus embedded bounded varint/Unicode state.
+std/schema_core.gs:2060	std_trow_wire_v2_stream_feed_quantum	()->int	-	Maximum inspected bytes per feed; caller retries any unaccepted suffix.
+std/schema_core.gs:2063	rs2_spec_ok	(s:int,stage:int,dst:int,n:int,base:int)->bool	buf	Validate schema and both disjoint row geometries before parsing or staging.
+std/schema_core.gs:2069	std_trow_wire_v2_stream_spec_init	(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int	buf	Initialize exact frame specification; no writes on invalid geometry.
+std/schema_core.gs:2075	std_trow_wire_v2_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
+std/schema_core.gs:2091	std_trow_wire_v2_stream_status	(c:int)->int	buf	Sticky frame status; committed rows are never republished on retry.
+std/schema_core.gs:2094	std_trow_wire_v2_stream_consumed	(c:int)->int	buf	Number of bytes accepted from this frame (excluding rejected octet).
+std/schema_core.gs:2097	std_trow_wire_v2_stream_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted or expected input.
+std/schema_core.gs:2101	std_trow_wire_v2_stream_error_offset	(c:int)->int	buf	First sticky error offset, or -1 before error.
+std/schema_core.gs:2104	rs2_col	(c:int)->int	buf	Current schema descriptor; only used while a field is active.
+std/schema_core.gs:2108	rs2_fail	(c:int,err:int,off:int)->int	buf	Set sticky error at explicit absolute coordinate.
+std/schema_core.gs:2112	rs2_reject	(c:int,err:int)->int	buf	Reject this octet, without advancing outer accepted position.
+std/schema_core.gs:2117	rs2_var_begin	(c:int,phase:int,mode:int)->int	buf	the outer frame owns absolute offsets even near INT64_MAX.
+std/schema_core.gs:2121	rs2_next_col	(c:int)->int	buf	Advance field index or mark grammar complete (not yet published).
+std/schema_core.gs:2126	rs2_stage_cell	(c:int,typ:int,isnull:int,v:int,n:int)->int	buf	Write one complete cell into unpublished caller staging only.
+std/schema_core.gs:2132	rs2_tag	(c:int,b:int)->int	buf	Validate a field tag exactly against immutable type/nullability.
+std/schema_core.gs:2139	rs2_max	(c:int,v:int)->int	buf	Validate exact max descriptor and choose the field payload grammar.
+std/schema_core.gs:2147	rs2_text_len	(c:int,n:int)->int	buf	Validate text length against schema, exact remaining frame, and both arenas.
+std/schema_core.gs:2159	rs2_var_done	(c:int,phase:int,v:int)->int	buf	Handle a completed canonical varint according to its schema-bound phase.
+std/schema_core.gs:2168	rs2_var_octet	(c:int,p:int,phase:int)->int	buf	Consume exactly one canonical varint octet without reparsing prior chunks.
+std/schema_core.gs:2175	rs2_text_octet	(c:int,p:int)->int	buf	Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
+std/schema_core.gs:2189	rs2_octet	(c:int,p:int)->int	buf	Handle magic, tag, scalar and variable-length payload phases explicitly.
+std/schema_core.gs:2203	rs2_commit	(c:int)->int	buf	Publish complete validated staging to exclusive destination, then mark status committed.
+std/schema_core.gs:2213	rs2_boundary	(c:int)->int	buf	Check exact declared frame end after each accepted octet.
+std/schema_core.gs:2220	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
+std/schema_core.gs:2227	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
+std/schema_core.gs:2234	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
+std/schema_core.gs:2254	std_trow_wire_v2_stream_encode_context_size	()->int	-	Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
+std/schema_core.gs:2256	std_trow_wire_v2_stream_encode_feed_quantum	()->int	-	Maximum emitted bytes per call; retry with successive output buffers.
+std/schema_core.gs:2259	rs2e_segment	(c:int,phase:int,kind:int,value:int,width:int)->int	buf	Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
+std/schema_core.gs:2264	rs2e_var	(c:int,phase:int,bits:int)->int	buf	Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
+std/schema_core.gs:2268	std_trow_wire_v2_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Full immutable-source preflight before initializing persistent emission state.
+std/schema_core.gs:2278	std_trow_wire_v2_stream_encode_status	(c:int)->int	buf	Sticky lifecycle state.
+std/schema_core.gs:2281	std_trow_wire_v2_stream_encode_total	(c:int)->int	buf	Exact total canonical wire bytes, measured before emission.
+std/schema_core.gs:2284	std_trow_wire_v2_stream_encode_written	(c:int)->int	buf	Total published prefix bytes.
+std/schema_core.gs:2287	std_trow_wire_v2_stream_encode_last_written	(c:int)->int	buf	Number of bytes produced on the most recent valid feed.
+std/schema_core.gs:2290	std_trow_wire_v2_stream_encode_remaining	(c:int)->int	buf	Remaining canonical bytes (also retained if caller abandons partial frame).
+std/schema_core.gs:2294	std_trow_wire_v2_stream_encode_next_offset	(c:int)->int	buf	Absolute next output position.
+std/schema_core.gs:2298	std_trow_wire_v2_stream_encode_error_offset	(c:int)->int	buf	Sticky abandonment/invariant coordinate, or -1.
+std/schema_core.gs:2301	rs2e_col	(c:int)->int	buf	Current immutable schema descriptor and source cell geometry.
+std/schema_core.gs:2305	rs2e_cell	(c:int)->int	buf	Current immutable typed cell pointer.
+std/schema_core.gs:2309	rs2e_tag	(c:int)->int	buf	Begin a field's canonical schema tag from prevalidated type/nullability.
+std/schema_core.gs:2314	rs2e_next_col	(c:int)->int	buf	Move to the next field, or mark the complete canonical grammar.
+std/schema_core.gs:2319	rs2e_payload	(c:int)->int	buf	Begin non-null payload, or skip payload for canonical null.
+std/schema_core.gs:2326	rs2e_after_payload	(c:int)->int	buf	After scalar or text-length segment, emit a raw text span if nonempty.
+std/schema_core.gs:2332	rs2e_advance	(c:int)->int	buf	Advance from a complete segment without rescanning earlier fields.
+std/schema_core.gs:2343	rs2e_octet	(c:int)->int	buf	Exact next octet of the currently cached canonical segment.
+std/schema_core.gs:2350	rs2e_fail	(c:int,status:int)->int	buf	Persist first emission error at the exact next output coordinate.
+std/schema_core.gs:2354	rs2e_boundary	(c:int)->int	buf	Verify exact measured completion coincides with grammar completion.
+std/schema_core.gs:2359	rs2e_step	(written:int,i:int,c:int,out:int)->int	buf	Emit one byte, advance cached segment and whole-frame counters exactly once.
+std/schema_core.gs:2369	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immutable source range was completely validated during initialization.
+std/schema_core.gs:2378	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
+std/schema_core.gs:2384	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
+std/schema_core.gs:2396	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
+std/schema_core.gs:2411	rs2u_pack	(rem:int,width:int,lead:int,cp:int)->int	-	Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
+std/schema_core.gs:2415	rs2u_step	(state:int,i:int,p:int)->int	buf	Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
+std/schema_core.gs:2430	rs2u_ascii_word	(words:int,i:int,p:int)->int	buf	Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
+std/schema_core.gs:2437	rs2u_validate	(u:int,p:int,n:int)->int	buf	pending state remains compatible with the public bytewise scalar feed.
+std/schema_core.gs:2452	rs2b_span	(c:int,p:int,budget:int)->int	buf	Outer absolute position advances before a field-boundary EOF or rejected-byte error.
+std/schema_core.gs:2468	rs2b_step	(accepted:int,i:int,c:int,p:int,budget:int)->int	buf	Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
+std/schema_core.gs:2475	std_trow_wire_v2_stream_feed_bulk	(c:int,p:int,n:int)->int	buf	Starting within a text span avoids per-byte outer scheduling entirely.
+std/schema_core.gs:2503	std_trow_wire_v2_framed_measure	(c:int,s:int,r:int)->int	buf	Measure canonical positive-length prefix plus validated GSR2 body.
+std/schema_core.gs:2510	std_trow_wire_v2_framed_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode a complete framed row only after full immutable-source preflight and capacity check.
+std/schema_core.gs:2522	std_trow_wire_v2_framed_spec_size	()->int	-	Caller-owned framing spec and incremental decoder sizes.
+std/schema_core.gs:2524	std_trow_wire_v2_framed_context_size	()->int	-	Context including bounded length/body cursors, no hidden heap.
+std/schema_core.gs:2526	std_trow_wire_v2_framed_feed_quantum	()->int	-	Maximum accepted/inspected bytes per feed.
+std/schema_core.gs:2529	std_trow_wire_v2_framed_spec_init	(spec:int,s:int,stage:int,dst:int,max_frame:int,base:int)->int	buf	Validate and store fixed schema/staging/destination geometry and frame limit.
+std/schema_core.gs:2535	std_trow_wire_v2_framed_init	(c:int,capacity:int,spec:int,method:int)->int	buf	Initialize/reset stream, retaining only immutable row geometry, not input buffers.
+std/schema_core.gs:2548	std_trow_wire_v2_framed_status	(c:int)->int	buf	Sticky sequence status, including row-ready publication backpressure.
+std/schema_core.gs:2550	std_trow_wire_v2_framed_consumed	(c:int)->int	buf	Total accepted prefix/body bytes in this sequence.
+std/schema_core.gs:2553	std_trow_wire_v2_framed_next_offset	(c:int)->int	buf	Absolute next unaccepted byte.
+std/schema_core.gs:2555	std_trow_wire_v2_framed_error_offset	(c:int)->int	buf	Earliest sticky error absolute offset, or -1.
+std/schema_core.gs:2557	std_trow_wire_v2_framed_published	(c:int)->int	buf	Number of whole rows published so far (ack does not alter it).
+std/schema_core.gs:2559	std_trow_wire_v2_framed_frame_offset	(c:int)->int	buf	Absolute start of current/ready frame length prefix.
+std/schema_core.gs:2561	std_trow_wire_v2_framed_body_offset	(c:int)->int	buf	Absolute body start once a valid positive length was accepted; otherwise -1.
+std/schema_core.gs:2563	std_trow_wire_v2_framed_body_length	(c:int)->int	buf	Declared body length of active/ready frame, zero before valid length.
+std/schema_core.gs:2565	std_trow_wire_v2_framed_body_consumed	(c:int)->int	buf	Body accepted bytes, including exact prior frame while outstanding.
+std/schema_core.gs:2569	fr2_fail	(c:int,err:int,off:int)->int	buf	Persist first sequence error at exact absolute coordinate.
+std/schema_core.gs:2574	fr2_body_begin	(c:int,length:int)->int	buf	before changing accepted outer offset; all stage/dst geometry remains fixed.
+std/schema_core.gs:2588	fr2_length_step	(accepted:int,i:int,c:int,p:int)->int	buf	Accept one length-prefix lane; structural/semantic rejected terminal is not accepted.
+std/schema_core.gs:2599	fr2_body_feed	(c:int,p:int,n:int)->int	buf	Transfer exact body cursor result into sequence position/publication state.
+std/schema_core.gs:2610	std_trow_wire_v2_framed_feed	(c:int,p:int,n:int)->int	buf	Once row ready, no next-frame bytes are inspected until acknowledgement.
+std/schema_core.gs:2622	std_trow_wire_v2_framed_ack	(c:int)->int	buf	The prior committed destination remains unchanged until another full row commits.
+std/schema_core.gs:2630	std_trow_wire_v2_framed_finish	(c:int)->int	buf	Partial length/body fails at next expected offset, never silently resynchronizes.
+std/schema_core.gs:2655	std_trow_wire_v2_framed_stream_encode_context_size	()->int	-	Exact persistent framed stream encoder context bytes.
+std/schema_core.gs:2657	std_trow_wire_v2_framed_stream_encode_scratch_size	()->int	-	Separate caller-owned preflight scratch, including temporary validated body cursor.
+std/schema_core.gs:2659	std_trow_wire_v2_framed_stream_encode_feed_quantum	()->int	-	Maximum total prefix/body output bytes per valid call.
+std/schema_core.gs:2663	std_trow_wire_v2_framed_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Rejected source or absolute extent leaves all persistent context bytes unchanged.
+std/schema_core.gs:2679	std_trow_wire_v2_framed_stream_encode_status	(c:int)->int	buf	Sticky framed encoding lifecycle.
+std/schema_core.gs:2681	std_trow_wire_v2_framed_stream_encode_total	(c:int)->int	buf	Exact measured prefix plus body length.
+std/schema_core.gs:2683	std_trow_wire_v2_framed_stream_encode_prefix_length	(c:int)->int	buf	Cached canonical positive-length prefix width.
+std/schema_core.gs:2685	std_trow_wire_v2_framed_stream_encode_body_length	(c:int)->int	buf	Exact canonical body length from the one complete validation.
+std/schema_core.gs:2687	std_trow_wire_v2_framed_stream_encode_prefix_written	(c:int)->int	buf	Number of length prefix bytes already emitted.
+std/schema_core.gs:2689	std_trow_wire_v2_framed_stream_encode_body_written	(c:int)->int	buf	Number of body bytes already emitted by the embedded prevalidated encoder.
+std/schema_core.gs:2692	std_trow_wire_v2_framed_stream_encode_written	(c:int)->int	buf	Total prefix/body bytes emitted.
+std/schema_core.gs:2694	std_trow_wire_v2_framed_stream_encode_last_written	(c:int)->int	buf	Bytes emitted by most recent valid feed.
+std/schema_core.gs:2696	std_trow_wire_v2_framed_stream_encode_remaining	(c:int)->int	buf	Exact remaining canonical bytes; retained after abandonment.
+std/schema_core.gs:2699	std_trow_wire_v2_framed_stream_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2702	std_trow_wire_v2_framed_stream_encode_body_offset	(c:int)->int	buf	Absolute body start, known even before the cached prefix is emitted.
+std/schema_core.gs:2705	std_trow_wire_v2_framed_stream_encode_error_offset	(c:int)->int	buf	Absolute first abandonment/invariant position; -1 before error.
+std/schema_core.gs:2708	fr2e_fail	(c:int,status:int)->int	buf	Record sticky framed encoding failure at exact next emitted position.
+std/schema_core.gs:2712	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit only the bounded unissued cached prefix bytes.
+std/schema_core.gs:2721	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
+std/schema_core.gs:2731	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
+std/schema_core.gs:2742	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
+std/schema_core.gs:2766	std_trow_wire_v2_framed_sequence_encode_context_size	()->int	-	Exact persistent sequence encoder storage.
+std/schema_core.gs:2768	std_trow_wire_v2_framed_sequence_encode_scratch_size	()->int	-	Separate caller-owned submit/preflight scratch.
+std/schema_core.gs:2770	std_trow_wire_v2_framed_sequence_encode_feed_quantum	()->int	-	Maximum emitted prefix/body bytes per feed.
+std/schema_core.gs:2773	fr2se_clear	(c:int,i:int)->int	buf	Clear the inactive embedded cursor, including prior source pointer words.
+std/schema_core.gs:2776	std_trow_wire_v2_framed_sequence_encode_init	(c:int,capacity:int,s:int,max_frame:int,base:int)->int	buf	Initialize empty sequence at arbitrary representable absolute coordinate.
+std/schema_core.gs:2786	std_trow_wire_v2_framed_sequence_encode_submit	(c:int,row:int,scratch:int)->int	buf	paths leave cumulative offsets, counts, last_written and embedded bytes intact.
+std/schema_core.gs:2796	std_trow_wire_v2_framed_sequence_encode_status	(c:int)->int	buf	Sticky sequence lifecycle status.
+std/schema_core.gs:2798	std_trow_wire_v2_framed_sequence_encode_written	(c:int)->int	buf	Cumulative emitted bytes across all complete and current frames.
+std/schema_core.gs:2801	std_trow_wire_v2_framed_sequence_encode_completed	(c:int)->int	buf	Number of completely emitted frames (including outstanding ack).
+std/schema_core.gs:2803	std_trow_wire_v2_framed_sequence_encode_last_written	(c:int)->int	buf	Output bytes from most recent valid feed; submit/ack/finish preserve it.
+std/schema_core.gs:2805	std_trow_wire_v2_framed_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2807	std_trow_wire_v2_framed_sequence_encode_frame_offset	(c:int)->int	buf	Current/ready frame start; idle/EOF equals next coordinate.
+std/schema_core.gs:2809	std_trow_wire_v2_framed_sequence_encode_error_offset	(c:int)->int	buf	Absolute abandonment/invariant coordinate, or -1.
+std/schema_core.gs:2812	fr2se_has_frame	(c:int)->bool	buf	Whether current/ready/abandoned frame state is exposed through frame queries.
+std/schema_core.gs:2816	std_trow_wire_v2_framed_sequence_encode_frame_total	(c:int)->int	buf	Current/ready/abandoned exact frame length, zero at idle/EOF.
+std/schema_core.gs:2819	std_trow_wire_v2_framed_sequence_encode_frame_written	(c:int)->int	buf	Current/ready/abandoned frame emitted bytes.
+std/schema_core.gs:2822	std_trow_wire_v2_framed_sequence_encode_prefix_length	(c:int)->int	buf	Canonical cached prefix length of current frame.
+std/schema_core.gs:2825	std_trow_wire_v2_framed_sequence_encode_prefix_written	(c:int)->int	buf	Current frame prefix emitted count.
+std/schema_core.gs:2828	std_trow_wire_v2_framed_sequence_encode_body_length	(c:int)->int	buf	Current exact GSR2 body length.
+std/schema_core.gs:2831	std_trow_wire_v2_framed_sequence_encode_body_written	(c:int)->int	buf	Current GSR2 body emitted count.
+std/schema_core.gs:2834	std_trow_wire_v2_framed_sequence_encode_body_offset	(c:int)->int	buf	Absolute current body start, or -1 when no active/outstanding frame.
+std/schema_core.gs:2838	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky sequence failure at exact next emitted byte.
+std/schema_core.gs:2843	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
+std/schema_core.gs:2858	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
+std/schema_core.gs:2864	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
+std/schema_core.gs:2906	std_trow_migration_context_size	()->int	-	Exact persistent dual-stream cursor bytes.
+std/schema_core.gs:2909	std_trow_migration_scratch_size	()->int	-	Reusable projection and output submission scratch bytes.
+std/schema_core.gs:2912	std_trow_migration_spec_size	()->int	-	Immutable pipeline specification bytes.
+std/schema_core.gs:2915	std_trow_migration_output_spec_size	()->int	-	Output-side fixed private row and absolute coordinate specification bytes.
+std/schema_core.gs:2918	std_trow_migration_feed_quantum	()->int	-	Maximum accepted or emitted bytes per directional call.
+std/schema_core.gs:2921	std_trow_migration_output_spec_init	(spec:int,s:int,r:int,max_frame:int,base:int)->int	buf	Initialize exact destination geometry without retaining temporary input spec bytes.
+std/schema_core.gs:2928	std_trow_migration_spec_init	(spec:int,plan:int,n:int,inspec:int,outspec:int)->int	buf	Bind caller-owned immutable plan extent and the input/output specifications.
+std/schema_core.gs:2934	std_trow_migration_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Preflight every immutable input before writing the context; initialize both cursors.
+std/schema_core.gs:2956	std_trow_migration_status	(c:int)->int	buf	Sticky migration status (input/output/clean EOF or failure).
+std/schema_core.gs:2958	std_trow_migration_error_phase	(c:int)->int	buf	Failure phase distinguishing exact input errors, projection, output and abandonment.
+std/schema_core.gs:2960	std_trow_migration_error_input_offset	(c:int)->int	buf	Earliest exact input error, or frame start for a complete-row rejection/abandon.
+std/schema_core.gs:2962	std_trow_migration_error_output_offset	(c:int)->int	buf	Exact output position on error; -1 until sticky failure.
+std/schema_core.gs:2964	std_trow_migration_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes (including a rejected complete row).
+std/schema_core.gs:2967	std_trow_migration_written	(c:int)->int	buf	Exact cumulative bytes emitted, including any explicitly abandoned prefix.
+std/schema_core.gs:2970	std_trow_migration_next_input_offset	(c:int)->int	buf	Absolute coordinate of next unaccepted input byte.
+std/schema_core.gs:2973	std_trow_migration_next_output_offset	(c:int)->int	buf	Absolute coordinate of next output byte.
+std/schema_core.gs:2976	std_trow_migration_input_frame_offset	(c:int)->int	buf	Current input frame start; after completion/ack equals next input coordinate.
+std/schema_core.gs:2979	std_trow_migration_output_frame_offset	(c:int)->int	buf	Current output frame start; idle equals next output coordinate.
+std/schema_core.gs:2982	std_trow_migration_validated	(c:int)->int	buf	Number of canonical complete input frames validated, including rejected projection.
+std/schema_core.gs:2985	std_trow_migration_projected	(c:int)->int	buf	Number of rows accepted by the output encoder after successful projection.
+std/schema_core.gs:2987	std_trow_migration_completed	(c:int)->int	buf	Number of entire output frames emitted; the logical publication count.
+std/schema_core.gs:2990	std_trow_migration_output_frame_total	(c:int)->int	buf	Exact total bytes of outstanding or abandoned output frame.
+std/schema_core.gs:2993	std_trow_migration_output_frame_written	(c:int)->int	buf	Bytes emitted of outstanding or abandoned output frame.
+std/schema_core.gs:2997	mg2_fail	(c:int,err:int,phase:int,input_offset:int)->int	buf	Record first terminal error and both coordinate domains without resynchronization.
+std/schema_core.gs:3002	mg2_project	(c:int,scratch:int)->int	buf	Transform complete validated source row; on rejection submit nothing and stop.
+std/schema_core.gs:3012	std_trow_migration_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Accept input only in input phase. Return actual accepted bytes even on row rejection.
+std/schema_core.gs:3021	mg2_ack	(c:int)->int	buf	Release both internal row slots only when the entire output frame is emitted.
+std/schema_core.gs:3029	std_trow_migration_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary tight output capacity for only the current immutable projected row.
+std/schema_core.gs:3038	std_trow_migration_finish	(c:int)->int	buf	Report physical input EOF; pending output is not discarded or marked complete.
+std/schema_core.gs:3049	std_trow_migration_abort_output	(c:int)->int	buf	Explicitly abandon current output frame/prefix, never resume or silently skip it.
+std/schema_core.gs:3099	std_trow_migration_receipts_context_size	()->int	-	Exact persistent receipt wrapper bytes.
+std/schema_core.gs:3102	std_trow_migration_receipts_scratch_size	()->int	-	Caller-owned init/preflight scratch; reusable for every input feed.
+std/schema_core.gs:3105	std_trow_migration_receipts_spec_size	()->int	-	Exact wrapper specification geometry.
+std/schema_core.gs:3108	std_trow_migration_receipt_size	()->int	-	Exact outcome receipt byte size.
+std/schema_core.gs:3111	std_trow_migration_receipt_field_count	()->int	-	Number of exact signed-lane fields in version-one outcome receipt.
+std/schema_core.gs:3114	std_trow_migration_receipt_version	()->int	-	Explicit receipt ABI version.
+std/schema_core.gs:3117	std_trow_migration_receipts_spec_init	(spec:int,base:int,identity:int,icap:int,receipt:int,rcap:int)->int	buf	Initialize caller-owned receipt/identity geometry without mutating on rejection.
+std/schema_core.gs:3124	mr2_init_commit	(c:int,spec:int,method:int,scratch:int)->int	buf	Commit only prevalidated geometry and exact owned plan; no original schema pointer retained.
+std/schema_core.gs:3144	std_trow_migration_receipts_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Prevalidate exact plan/schemas and all base pipeline geometry in scratch first.
+std/schema_core.gs:3157	std_trow_migration_receipts_status	(c:int)->int	buf	Receipt-aware lifecycle; completed receipt blocks next input until explicit ACK.
+std/schema_core.gs:3163	std_trow_migration_receipts_ready	(c:int)->int	buf	Whether one immutable complete or terminal outcome receipt awaits ACK.
+std/schema_core.gs:3166	std_trow_migration_receipts_receipt	(c:int)->int	buf	Outstanding published receipt pointer, zero when no receipt currently owns the slot.
+std/schema_core.gs:3170	std_trow_migration_receipts_identity	(c:int)->int	buf	Exact caller-owned immutable native plan identity snapshot pointer.
+std/schema_core.gs:3173	std_trow_migration_receipts_identity_length	(c:int)->int	buf	Actual snapshot extent, not its configured capacity.
+std/schema_core.gs:3176	std_trow_migration_receipts_schema_pair	(c:int)->int	buf	Exact private source/destination schema pair for canonical GSP1 identity export.
+std/schema_core.gs:3179	std_trow_migration_receipt_get	(r:int,i:int)->int	buf	Read one exact receipt lane; invalid field index returns -4 without access.
+std/schema_core.gs:3183	std_trow_migration_receipts_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes.
+std/schema_core.gs:3187	std_trow_migration_receipts_written	(c:int)->int	buf	Cumulative physically emitted output bytes, including abandoned partial prefix.
+std/schema_core.gs:3191	std_trow_migration_receipts_next_input_offset	(c:int)->int	buf	Exact next absolute input coordinate.
+std/schema_core.gs:3195	std_trow_migration_receipts_next_output_offset	(c:int)->int	buf	Exact next absolute output coordinate.
+std/schema_core.gs:3199	std_trow_migration_receipts_validated	(c:int)->int	buf	Cumulative completely validated source frames, including complete rejected projections.
+std/schema_core.gs:3203	std_trow_migration_receipts_projected	(c:int)->int	buf	Cumulative accepted output submissions.
+std/schema_core.gs:3207	std_trow_migration_receipts_completed	(c:int)->int	buf	Cumulative complete emitted frames, irrespective of receipt ACK.
+std/schema_core.gs:3211	std_trow_migration_receipts_output_frame_total	(c:int)->int	buf	Current submitted output exact frame length, zero before submit or after completion.
+std/schema_core.gs:3215	mr2_stage	(c:int,known:int)->int	buf	Stage exact row and frame identity BEFORE output may auto-ack the base row.
+std/schema_core.gs:3237	mr2_publish	(c:int,kind:int,st:int,phase:int)->int	buf	Publish whole receipt only after complete emission or terminal outcome, readiness last.
+std/schema_core.gs:3249	mr2_input_failure	(c:int,st:int)->int	buf	Stage input-side terminal outcome; complete row is known only after exact validation.
+std/schema_core.gs:3255	std_trow_migration_receipts_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Source bytes accepted only with no outstanding receipt or pending output.
+std/schema_core.gs:3264	std_trow_migration_receipts_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit only current projected frame; no receipt for any proper output prefix.
+std/schema_core.gs:3273	std_trow_migration_receipts_ack	(c:int)->int	buf	Acknowledge outstanding outcome only; receipt bytes remain, failure never resumes.
+std/schema_core.gs:3277	std_trow_migration_receipts_finish	(c:int)->int	buf	Physical EOF produces only an actual terminal truncation receipt or clean EOF.
+std/schema_core.gs:3284	std_trow_migration_receipts_abort_output	(c:int)->int	buf	Explicit irreversible abandonment publishes terminal outcome, never a completed receipt.
+std/schema_core.gs:3317	std_trow_migration_outcome_wire_version	()->int	-	Explicit portable outcome receipt wire version.
+std/schema_core.gs:3320	std_trow_migration_outcome_wire_record_size	()->int	-	Exact pointer-free signed-lane record extent.
+std/schema_core.gs:3323	std_trow_migration_outcome_wire_header_size	()->int	-	Exact fixed GSO1 header extent, excluding embedded GSP1 identity.
+std/schema_core.gs:3326	std_trow_migration_outcome_wire_max_bytes	()->int	-	Exact attainable GSO1 upper bound.
+std/schema_core.gs:3329	std_trow_migration_outcome_wire_scratch_size	()->int	-	Exact caller-owned bounded scratch extent, including canonical plan bytes.
+std/schema_core.gs:3332	std_trow_migration_outcome_wire_spec_size	()->int	-	Exact independently supplied identity specification extent.
+std/schema_core.gs:3335	std_trow_migration_outcome_wire_spec_init	(spec:int,p:int,n:int,pair:int,stream:int)->int	buf	Initialize geometry and expected stream token; plan validated during each operation.
+std/schema_core.gs:3341	ow_identity	(r:int,spec:int)->bool	buf	Check both exact schema lanes, native extent and caller's expected stream token.
+std/schema_core.gs:3348	ow_span	(start:int,n:int)->bool	-	Exact nonnegative absolute coordinate span without signed overflow.
+std/schema_core.gs:3351	ow_source	(r:int)->bool	buf	Validated full source frame has known row and physical arena extent.
+std/schema_core.gs:3355	ow_submitted	(r:int)->bool	buf	Accepted output submission has an exact positive total and bounded arena.
+std/schema_core.gs:3359	ow_no_output	(r:int)->bool	buf	Absent output submission cannot claim emitted bytes or projected arena.
+std/schema_core.gs:3363	ow_no_source	(r:int)->bool	buf	Source not validated: no synthetic row number or source arena extent.
+std/schema_core.gs:3368	ow_terminal	(r:int,k:int,st:int,phase:int)->bool	buf	failure (actual emitted prefix remains recorded, even if all bytes left).
+std/schema_core.gs:3385	ow_outcome	(r:int)->bool	buf	Validate exact lane domain and all outcome/offset/count relationships.
+std/schema_core.gs:3398	ow_plan_measure	(c:int,spec:int)->int	buf	Verify the independently provided exact plan and obtain canonical GSP1 length.
+std/schema_core.gs:3405	std_trow_migration_outcome_wire_measure	(c:int,r:int,spec:int)->int	buf	Measure complete canonical pointer-free record and exact identity without destination writes.
+std/schema_core.gs:3411	ow_plan_bytes	(c:int,spec:int,n:int)->int	buf	Canonical plan emission into private bounded scratch after exact complete preflight.
+std/schema_core.gs:3416	ow_write_lane	(out:int,i:int,r:int)->int	buf	Emit one exact LE64 signed-lane field; version implied by magic.
+std/schema_core.gs:3420	std_trow_migration_outcome_wire_encode	(c:int,r:int,spec:int,out:int,cap:int)->int	buf	Atomic canonical GSO1 encode, strict complete record and capacity preflight.
+std/schema_core.gs:3431	ow_read_lane	(r:int,i:int,wire:int)->int	buf	Decode one exact LE64 field into private pointer-free staged record.
+std/schema_core.gs:3434	ow_equal	(ok:int,i:int,a:int,b:int)->int	buf	Exact byte-for-byte GSP1 compare, not a potentially colliding digest.
+std/schema_core.gs:3438	ow_decode	(c:int,wire:int,n:int,spec:int)->int	buf	Strict complete decode preflight; private record at c+416 only on valid result.
+std/schema_core.gs:3451	std_trow_migration_outcome_wire_decode	(c:int,wire:int,n:int,spec:int,out:int,cap:int)->int	buf	Strict bound decode; commit exact pointer-free record only after entire identity matches.
+std/schema_core.gs:3456	ow_receipt	(c:int)->int	buf	Verify actual outstanding native receipt refers to the owned identity snapshot.
+std/schema_core.gs:3462	std_trow_migration_outcome_wire_snapshot	(c:int,stream:int,out:int,cap:int)->int	buf	Capture current native outcome as exact pointer-free record, without ACK or mutation.
+std/schema_core.gs:3469	ow_ack_lane	(ok:int,i:int,r:int,original:int,stream:int)->int	buf	Compare every portable lane including expected stream, substituting no native address.
+std/schema_core.gs:3475	std_trow_migration_outcome_wire_ack	(scratch:int,c:int,stream:int,wire:int,n:int)->int	buf	no mutation until complete canonical identity and all outcome lanes match.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -23030,6 +23178,56 @@ tools/gs-canon/gs_affected_plan.gs:286	pr_emit	(st:int)->int	buf,write	Emit the 
 tools/gs-canon/gs_affected_plan.gs:292	pr_mode	(p:int)->int	buf	Accept exact --plan or --require-no-obligations, no execution mode exists.
 tools/gs-canon/gs_affected_plan.gs:297	pr_inner	(st:int,mode:int,argc:int)->int	buf,openat,read,close,fstat,write	Load and validate catalog/registries, exact identities, and full affected closure.
 tools/gs-canon/gs_affected_plan.gs:327	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Read-only planner CLI, root authority is caller's current repository directory.
+tools/gs-canon/gs_authored_source_identity.gs:8	ai_g	(st:int,k:int)->int	buf	Isolated scalar state.
+tools/gs-canon/gs_authored_source_identity.gs:10	ai_s	(st:int,k:int,v:int)->int	buf	Store isolated scalar state.
+tools/gs-canon/gs_authored_source_identity.gs:12	ai_lit	(st:int,k:int)->int	-	Fixed control literals.
+tools/gs-canon/gs_authored_source_identity.gs:14	ai_literals	(st:int)->int	buf	Materialize exact receipt/control domain tokens.
+tools/gs-canon/gs_authored_source_identity.gs:36	ai_graph	(st:int,k:int)->int	-	First and second fresh validator arenas, 4 MiB each.
+tools/gs-canon/gs_authored_source_identity.gs:38	ai_module	(st:int,i:int)->int	-	Module identity table: file SHA, size, relative path SHA.
+tools/gs-canon/gs_authored_source_identity.gs:40	ai_deps	(st:int)->int	-	Ordered explicit dependency argv pointers.
+tools/gs-canon/gs_authored_source_identity.gs:42	ai_dep_ids	(st:int)->int	-	Ordered explicit dependency node indices.
+tools/gs-canon/gs_authored_source_identity.gs:44	ai_copy	(a:int,i:int,p:int,q:int)->int	buf	Copy one exact byte without adding terminator.
+tools/gs-canon/gs_authored_source_identity.gs:46	ai_path_step	(a:int,i:int,p:int,n:int)->int	buf	Compare canonical path component bytes.
+tools/gs-canon/gs_authored_source_identity.gs:51	ai_rel	(p:int,n:int)->int	buf	Exact canonical relative source path; no traversal, symlink or implicit normalization.
+tools/gs-canon/gs_authored_source_identity.gs:54	ai_cache	(st:int,p:int,n:int)->int	buf	Refuse generated CAS cache root/deps as authored source authority.
+tools/gs-canon/gs_authored_source_identity.gs:57	ai_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Rooted component traversal; mode1 directory final, mode0 regular file final.
+tools/gs-canon/gs_authored_source_identity.gs:63	ai_root	(st:int,p:int,n:int)->int	buf,openat,close	Open exact absolute canonical authority root component by component from slash.
+tools/gs-canon/gs_authored_source_identity.gs:69	ai_open	(st:int,p:int,n:int)->int	buf,openat,close	Open an exact repository-relative file from verified root descriptor.
+tools/gs-canon/gs_authored_source_identity.gs:73	ai_stat_same	(a:int,b:int)->int	buf	Compare stable file observations, excluding atime.
+tools/gs-canon/gs_authored_source_identity.gs:78	ai_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream bounded source bytes into SHA context.
+tools/gs-canon/gs_authored_source_identity.gs:82	ai_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact stable regular source/manifest observation, same 1 MiB bound as validator.
+tools/gs-canon/gs_authored_source_identity.gs:91	ai_sha	(st:int,p:int,n:int,dst:int)->int	buf	Hash exact control/path bytes, no filesystem interpretation.
+tools/gs-canon/gs_authored_source_identity.gs:95	ai_node_rel	(st:int,m:int,i:int)->int	buf	Verify a validator module remains inside exact repository authority.
+tools/gs-canon/gs_authored_source_identity.gs:99	ai_find_step	(a:int,i:int,m:int,rn:int,p:int,n:int)->int	buf	Find exact requested entry/explicit path in validated discovery table.
+tools/gs-canon/gs_authored_source_identity.gs:102	ai_find	(st:int,m:int,p:int,n:int)->int	buf	Resolve exact relative requested path to graph node ID.
+tools/gs-canon/gs_authored_source_identity.gs:105	ai_dep_load	(ok:int,i:int,st:int)->int	buf	Validate ordered explicit dep argv path and retain exact token pointer.
+tools/gs-canon/gs_authored_source_identity.gs:109	ai_dep_map	(ok:int,i:int,st:int)->int	buf	Bind explicit dependency order to exact node IDs; duplicates remain ordered roles.
+tools/gs-canon/gs_authored_source_identity.gs:113	ai_node_eq	(ok:int,i:int,st:int)->int	buf	Compare exact graph node path and outgoing edge metadata across validator passes.
+tools/gs-canon/gs_authored_source_identity.gs:118	ai_edges_eq	(ok:int,i:int,st:int)->int	buf	Compare exact ordered graph child index sequence.
+tools/gs-canon/gs_authored_source_identity.gs:121	ai_post_eq	(ok:int,i:int,st:int)->int	buf	Compare exact DFS postorder node index sequence.
+tools/gs-canon/gs_authored_source_identity.gs:124	ai_graph_equal	(st:int)->int	buf	Require byte-exact passive graph structure stability across two validations.
+tools/gs-canon/gs_authored_source_identity.gs:129	ai_module_first	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Hash exact relative module path and source bytes on first validated pass.
+tools/gs-canon/gs_authored_source_identity.gs:135	ai_module_second	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Rehash every source after second graph pass and reject content or size drift.
+tools/gs-canon/gs_authored_source_identity.gs:140	ai_u64_hash	(st:int,v:int)->int	buf	Hash a fixed little-endian u64 into current receipt serialization.
+tools/gs-canon/gs_authored_source_identity.gs:143	ai_dep_hash	(a:int,i:int,st:int)->int	buf	Hash one ordered explicit dependency path identity.
+tools/gs-canon/gs_authored_source_identity.gs:146	ai_edge_hash	(a:int,i:int,st:int,start:int)->int	buf	Hash one ordered child graph identity.
+tools/gs-canon/gs_authored_source_identity.gs:149	ai_module_hash	(a:int,i:int,st:int)->int	buf	Hash one complete discovery-order module identity and exact ordered outgoing edges.
+tools/gs-canon/gs_authored_source_identity.gs:155	ai_post_hash	(a:int,i:int,st:int)->int	buf	Hash one exact DFS postorder node identity.
+tools/gs-canon/gs_authored_source_identity.gs:158	ai_content_key	(st:int)->int	buf	Portable source graph key excludes absolute checkout path but binds authored roles.
+tools/gs-canon/gs_authored_source_identity.gs:166	ai_authority_key	(st:int)->int	buf	Physical authority key binds exact root path and observed device/inode to portable graph.
+tools/gs-canon/gs_authored_source_identity.gs:171	ai_w	(p:int,n:int)->int	write	Safe exact stdout write.
+tools/gs-canon/gs_authored_source_identity.gs:173	ai_tab	()->int	write	Emit tab separator.
+tools/gs-canon/gs_authored_source_identity.gs:175	ai_nl	()->int	write	Emit LF.
+tools/gs-canon/gs_authored_source_identity.gs:177	ai_num	(v:int)->int	write	Emit numeric identity.
+tools/gs-canon/gs_authored_source_identity.gs:179	ai_path_out	(st:int,id:int)->int	buf,write	Emit exact relative graph path.
+tools/gs-canon/gs_authored_source_identity.gs:182	ai_entry_out	(st:int)->int	buf,write	Emit requested authored entry, not compiled selected entry.
+tools/gs-canon/gs_authored_source_identity.gs:186	ai_dep_out	(ok:int,i:int,st:int)->int	buf,write	Emit one explicit dependency role in caller order.
+tools/gs-canon/gs_authored_source_identity.gs:191	ai_edge_out	(ok:int,i:int,st:int,id:int,start:int)->int	buf,write	Emit one actual source import edge by exact graph node IDs.
+tools/gs-canon/gs_authored_source_identity.gs:195	ai_module_out	(ok:int,i:int,st:int)->int	buf,write	Emit one source identity and its exact outgoing import edges.
+tools/gs-canon/gs_authored_source_identity.gs:200	ai_post_out	(ok:int,i:int,st:int)->int	buf,write	Emit exact passive DFS postorder.
+tools/gs-canon/gs_authored_source_identity.gs:204	ai_emit	(st:int)->int	buf,write	Emit complete two-pass source-only receipt, explicitly no selected entry proof.
+tools/gs-canon/gs_authored_source_identity.gs:217	ai_run	(st:int)->int	buf,openat,read,fstat,close,write	Validate rooted source snapshot twice and exact requested authored roles.
+tools/gs-canon/gs_authored_source_identity.gs:236	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Read-only authored input receipt; no compiler or selected-entry invocation.
 tools/gs-canon/gs_canon.gs:20	canon_cstrlen	(p:int) -> int	-	gs_canon: canon_cstrlen (p) -> int =.
 tools/gs-canon/gs_canon.gs:26	parse_uint	(p:int) -> int	-	gs_canon: parse uint (p) -> int =.
 tools/gs-canon/gs_canon.gs:32	canon_ob_put	(st:int, b:int) -> int	-	gs_canon: ob put (st, b) -> int =.
@@ -23646,6 +23844,65 @@ tools/gs-canon/gs_direct_build_lineage.gs:276	ba_emit_exec	(ok:int,i:int,st:int)
 tools/gs-canon/gs_direct_build_lineage.gs:289	ba_emit	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Emit full static audit; exact missing declared inputs remain nonzero result.
 tools/gs-canon/gs_direct_build_lineage.gs:309	ba_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Load, validate, resolve typed graph, and emit explicit plan-only receipt.
 tools/gs-canon/gs_direct_build_lineage.gs:321	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Only readonly audit and strict identity modes exist.
+tools/gs-canon/gs_direct_generator_contracts.gs:8	oc_lit	(st:int,k:int)->int	-	Contract literal storage.
+tools/gs-canon/gs_direct_generator_contracts.gs:10	oc_literals	(st:int)->int	buf	Materialize reviewed contract source paths, exact SHA pins and shapes.
+tools/gs-canon/gs_direct_generator_contracts.gs:148	oc_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed contract literal match.
+tools/gs-canon/gs_direct_generator_contracts.gs:151	oc_field_is	(st:int,i:int,k:int)->int	buf	Exact parsed field match.
+tools/gs-canon/gs_direct_generator_contracts.gs:153	oc_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_direct_generator_contracts.gs:155	oc_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_direct_generator_contracts.gs:157	oc_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_direct_generator_contracts.gs:159	oc_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_direct_generator_contracts.gs:161	oc_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_direct_generator_contracts.gs:164	oc_in	(st:int,i:int)->int	-	Ordered declared input record: path, role, producer/path identity, cache flag.
+tools/gs-canon/gs_direct_generator_contracts.gs:166	oc_plan_key	(st:int,i:int)->int	-	Typed plan identity, never generated artifact bytes.
+tools/gs-canon/gs_direct_generator_contracts.gs:168	oc_edge	(st:int,i:int)->int	-	Reverse typed producer edge: consumer and next link.
+tools/gs-canon/gs_direct_generator_contracts.gs:170	oc_queue	(st:int,i:int)->int	-	Bounded Kahn queue.
+tools/gs-canon/gs_direct_generator_contracts.gs:172	oc_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_direct_generator_contracts.gs:175	oc_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_direct_generator_contracts.gs:181	oc_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_direct_generator_contracts.gs:184	oc_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream a file into SHA context without retaining file data.
+tools/gs-canon/gs_direct_generator_contracts.gs:188	oc_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact observed file SHA and size; 1 observed, 2 ENOENT, 3 unavailable.
+tools/gs-canon/gs_direct_generator_contracts.gs:197	oc_observe	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close	Memoize exact file observations; registered artifact inputs never enter this table.
+tools/gs-canon/gs_direct_generator_contracts.gs:203	oc_dup_input	(a:int,i:int,st:int,b:int,p:int,n:int)->int	buf	Reject duplicate declared input paths in one typed recipe.
+tools/gs-canon/gs_direct_generator_contracts.gs:206	oc_digit	(ok:int,i:int,p:int)->int	buf	Canonical decimal syntax only, not a compiler execution guarantee.
+tools/gs-canon/gs_direct_generator_contracts.gs:208	oc_decimal	(p:int,n:int)->int	buf	Bounded exact nonnegative decimal token.
+tools/gs-canon/gs_direct_generator_contracts.gs:211	oc_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Parse one comma-separated geometry integer token.
+tools/gs-canon/gs_direct_generator_contracts.gs:214	oc_geo	(p:int,n:int)->int	buf	Recognize canonical geometry list shape, without deriving runtime semantics.
+tools/gs-canon/gs_direct_generator_contracts.gs:216	oc_enqueue	(st:int,id:int)->int	buf	Enqueue exact producer-free or newly unblocked row.
+tools/gs-canon/gs_direct_generator_contracts.gs:219	oc_seed_q	(a:int,i:int,st:int)->int	buf	Start Kahn with zero typed producer indegree.
+tools/gs-canon/gs_direct_generator_contracts.gs:222	oc_edge_step	(head:int,i:int,st:int)->int	buf	Consume exact reverse typed producer edge.
+tools/gs-canon/gs_direct_generator_contracts.gs:227	oc_read_build	(st:int)->int	buf,openat,read,fstat,close	Read exact build registry snapshot at fixed rooted path.
+tools/gs-canon/gs_direct_generator_contracts.gs:235	oc_pin_step	(a:int,i:int,st:int)->int	buf,openat,read,fstat,close	Source pin status: 1 match, 2 observed drift, 3 missing, 4 unavailable.
+tools/gs-canon/gs_direct_generator_contracts.gs:240	oc_cat_grounded	(st:int)->int	buf	Determine reviewed builtin cat source authority as a whole.
+tools/gs-canon/gs_direct_generator_contracts.gs:242	oc_tool_shape	(st:int,id:int)->int	buf	Exact registered strip-tool build shape (not arbitrary executable matching).
+tools/gs-canon/gs_direct_generator_contracts.gs:247	oc_tool_key	(st:int,id:int)->int	buf	Bind reviewed strip tool's static compile plan key, no binary invocation.
+tools/gs-canon/gs_direct_generator_contracts.gs:255	oc_tool	(st:int)->int	buf	Resolve exact known tool contract only if source pin and registry shape match.
+tools/gs-canon/gs_direct_generator_contracts.gs:259	oc_classify	(a:int,i:int,st:int)->int	buf	Baseline compile/bundle shape versus reviewed or unresolved opaque producer kind.
+tools/gs-canon/gs_direct_generator_contracts.gs:268	oc_add	(st:int,b:int,p:int,n:int,role:int,graph:int)->int	buf,openat,read,fstat,close	Add one ordered declared path; only reviewed generator graph edges are semantic.
+tools/gs-canon/gs_direct_generator_contracts.gs:278	oc_cat_arg	(rc:int,i:int,st:int,b:int)->int	buf,openat,read,fstat,close	Add ordered builtin cat inputs; repeated input tokens remain semantically ordered.
+tools/gs-canon/gs_direct_generator_contracts.gs:281	oc_gen_inputs	(rc:int,i:int,st:int)->int	buf,openat,read,fstat,close	Validate only reviewed source-pinned generator shapes and declared inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:290	oc_input_state	(st:int,r:int)->int	buf	Resolve static declared input state, without reading registered output caches.
+tools/gs-canon/gs_direct_generator_contracts.gs:296	oc_state_step	(a:int,i:int,st:int,b:int)->int	buf	Accumulate exact unresolved input categories and hard declared input errors.
+tools/gs-canon/gs_direct_generator_contracts.gs:301	oc_key_step	(a:int,i:int,st:int,b:int)->int	buf	Add ordered exact file or producer plan identity to current SHA context.
+tools/gs-canon/gs_direct_generator_contracts.gs:307	oc_impl_step	(a:int,i:int,st:int,start:int)->int	buf	Bind reviewed implementation source authority digest with distinct tag.
+tools/gs-canon/gs_direct_generator_contracts.gs:310	oc_make_key	(st:int,id:int,gen:int)->int	buf	Compute generator or downstream candidate key, explicitly not output artifact SHA.
+tools/gs-canon/gs_direct_generator_contracts.gs:318	oc_make_gen	(st:int,id:int)->int	buf	Process one reviewed generator plan, preserve source drift/opaque unresolved.
+tools/gs-canon/gs_direct_generator_contracts.gs:324	oc_topo	(a:int,i:int,st:int)->int	buf	Kahn traversal of reviewed generator edges; baseline and unknown rows remain opaque inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:329	oc_opaque_token	(st:int,p:int,n:int)->int	buf	Identify whether a declared token selects an originally opaque producer.
+tools/gs-canon/gs_direct_generator_contracts.gs:332	oc_has_dep	(a:int,i:int,st:int,nf:int)->int	buf	Scan exact explicit dependency tokens for originally opaque inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:335	oc_flag	(a:int,i:int,st:int,p:int,n:int)->int	buf	Recognize supported typed compiler flag syntax for downstream candidates.
+tools/gs-canon/gs_direct_generator_contracts.gs:338	oc_candidate_flags	(a:int,i:int,st:int,b:int,nf:int)->int	buf,openat,read,fstat,close	Parse ordered explicit deps of a downstream candidate, no command execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:347	oc_candidate	(rc:int,i:int,st:int)->int	buf,openat,read,fstat,close	Bind static candidate key for formerly blocked compile row only.
+tools/gs-canon/gs_direct_generator_contracts.gs:357	oc_plan_digest	(st:int,id:int)->int	buf,write	Output exact identity or explicit dash for unresolved plan.
+tools/gs-canon/gs_direct_generator_contracts.gs:360	oc_emit_pin	(ok:int,i:int,st:int)->int	buf,write	Emit exact source pin state and expected/observed hashes.
+tools/gs-canon/gs_direct_generator_contracts.gs:367	oc_emit_tool	(st:int)->int	buf,write	Publish exact known strip tool row and plan identity, not binary evidence.
+tools/gs-canon/gs_direct_generator_contracts.gs:375	oc_status	(q:int)->int	write	Emit exact static unresolved status category.
+tools/gs-canon/gs_direct_generator_contracts.gs:379	oc_emit_input	(ok:int,i:int,st:int,b:int)->int	buf,write	Emit declared input identity only, generated output cache never read.
+tools/gs-canon/gs_direct_generator_contracts.gs:389	oc_emit_row	(ok:int,i:int,st:int)->int	buf,write	Emit only originally opaque outputs and selected downstream candidate rows.
+tools/gs-canon/gs_direct_generator_contracts.gs:398	oc_unresolved	(a:int,i:int,st:int)->int	buf	Count exact unresolved originally opaque producer rows.
+tools/gs-canon/gs_direct_generator_contracts.gs:401	oc_emit	(st:int,strict:int)->int	buf,write	Emit source authority and static candidate classification; no proof or execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:415	oc_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Load pinned metadata and reviewed source authority; classify without execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:428	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Native read-only contract classification CLI, no capture or generator execution mode.
 tools/gs-canon/gs_direct_registry_audit.gs:8	dr_lit	(st:int,k:int)->int	-	Control literal storage with explicit byte count.
 tools/gs-canon/gs_direct_registry_audit.gs:10	dr_literals	(st:int)->int	buf	Materialize fixed audit paths and registry schema tokens.
 tools/gs-canon/gs_direct_registry_audit.gs:34	dr_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match against exact fixed literal.
@@ -23711,6 +23968,81 @@ tools/gs-canon/gs_direct_registry_core.gs:123	drc_clear_row	(r:int)->int	buf	Zer
 tools/gs-canon/gs_direct_registry_core.gs:127	drc_store	(st:int,p:int,n:int,k:int)->int	buf	Store schema-valid exact registry row; aliases have fixed four-field identity records.
 tools/gs-canon/gs_direct_registry_core.gs:138	drc_line_step	(a:int,i:int,st:int,p:int,k:int)->int	buf	Scan only printable ASCII/tab data and exact LF records.
 tools/gs-canon/gs_direct_registry_core.gs:142	drc_parse	(st:int,k:int,n:int)->int	buf	Parse exact selected registry buffer; failure leaves no accepted rows for this kind.
+tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
+tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
+tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.
+tools/gs-canon/gs_direct_transitive_impact.gs:16	ti_literals	(st:int)->int	buf	Materialize exact path, record and graph serialization literals.
+tools/gs-canon/gs_direct_transitive_impact.gs:129	ti_is	(st:int,k:int,p:int,n:int)->int	buf	Match one literal against an exact field.
+tools/gs-canon/gs_direct_transitive_impact.gs:132	ti_f	(st:int,i:int,k:int)->int	buf	Match an exact parsed record field.
+tools/gs-canon/gs_direct_transitive_impact.gs:134	ti_path	(p:int,n:int)->int	buf	Canonical source path grammar, independent of directory prefix matching.
+tools/gs-canon/gs_direct_transitive_impact.gs:137	ti_cache	(st:int,p:int,n:int)->int	buf	Generated cache paths cannot be presented as authored source, even outside CAS.
+tools/gs-canon/gs_direct_transitive_impact.gs:140	ti_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Traverse one rooted path component, never following symlinks.
+tools/gs-canon/gs_direct_transitive_impact.gs:146	ti_root	(st:int,p:int,n:int)->int	buf,openat,close	Root authority is exact canonical absolute path supplied by caller.
+tools/gs-canon/gs_direct_transitive_impact.gs:152	ti_open	(st:int,p:int,n:int)->int	buf,openat,close	Open exact repository-relative ordinary file.
+tools/gs-canon/gs_direct_transitive_impact.gs:155	ti_read_fd	(st:int,fd:int,p:int,cap:int)->int	buf,read,fstat,close	Stable full bounded byte read into a non-overlapping caller arena.
+tools/gs-canon/gs_direct_transitive_impact.gs:162	ti_file	(st:int,k:int,p:int,cap:int)->int	buf,openat,read,fstat,close	Read a fixed current metadata file from authority root.
+tools/gs-canon/gs_direct_transitive_impact.gs:165	ti_digest	(st:int,k:int)->int	-	Current metadata SHA table, catalog/build/exec/manifest/seed/root.
+tools/gs-canon/gs_direct_transitive_impact.gs:167	ti_tmp	(st:int)->int	-	Temporary file buffer, 8 MiB.
+tools/gs-canon/gs_direct_transitive_impact.gs:169	ti_observe	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Stable source hash with 1MiB bound; exact path/size and lower-hex digest.
+tools/gs-canon/gs_direct_transitive_impact.gs:172	ti_globals	(st:int)->int	buf,openat,read,fstat,close	Stable current metadata globals, exact bounded source bytes retained for parsers.
+tools/gs-canon/gs_direct_transitive_impact.gs:183	ti_recheck_global	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Three current arenas and two file hashes must still agree before evidence output.
+tools/gs-canon/gs_direct_transitive_impact.gs:187	ti_target	(st:int,i:int)->int	-	Target order and per-target metadata; no iteration over unknown aliases.
+tools/gs-canon/gs_direct_transitive_impact.gs:189	ti_extra	(st:int,i:int)->int	-	Graph/key and exec links for each build registry row.
+tools/gs-canon/gs_direct_transitive_impact.gs:191	ti_decl	(st:int,i:int)->int	-	Exact ordered declared source and explicit-dependency role.
+tools/gs-canon/gs_direct_transitive_impact.gs:193	ti_module	(st:int,i:int)->int	-	Module evidence records, bounded65536.
+tools/gs-canon/gs_direct_transitive_impact.gs:195	ti_link	(st:int,i:int)->int	-	Registry exec-token link records (exec row, ordinal, next index).
+tools/gs-canon/gs_direct_transitive_impact.gs:197	ti_int_step	(a:int,i:int,p:int)->int	buf	Bounded exact nonnegative decimal, no leading zero except zero itself.
+tools/gs-canon/gs_direct_transitive_impact.gs:200	ti_int	(p:int,n:int)->int	buf	Parse decimal field, or -1 on malformed/overflow.
+tools/gs-canon/gs_direct_transitive_impact.gs:203	ti_v	(st:int,i:int)->int	buf	Field decimal parse.
+tools/gs-canon/gs_direct_transitive_impact.gs:205	ti_decl_match	(a:int,i:int,st:int,b:int,p:int,n:int)->int	buf	Exact typed declared role membership via current build registry.
+tools/gs-canon/gs_direct_transitive_impact.gs:208	ti_add_decl	(st:int,b:int,p:int,n:int)->int	buf	Record one source/--dep role; generated paths must have exact producer identity.
+tools/gs-canon/gs_direct_transitive_impact.gs:214	ti_flag	(a:int,i:int,st:int,p:int,n:int)->int	buf	Recognize exact reviewed compiler metadata flag, never invoke it.
+tools/gs-canon/gs_direct_transitive_impact.gs:216	ti_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Validate comma-separated canonical geometry tokens.
+tools/gs-canon/gs_direct_transitive_impact.gs:219	ti_flags	(a:int,i:int,st:int,b:int,nf:int)->int	buf	Parse typed compiler options and explicit dependencies as data.
+tools/gs-canon/gs_direct_transitive_impact.gs:227	ti_build	(rc:int,i:int,st:int)->int	buf	Enumerate only all successful exact typed compile rows, preserving registry order.
+tools/gs-canon/gs_direct_transitive_impact.gs:235	ti_catalog	(st:int,p:int,n:int)->int	buf	Exact catalog ID lookup, never infer an alias owner.
+tools/gs-canon/gs_direct_transitive_impact.gs:238	ti_ref	(ok:int,j:int,st:int,e:int)->int	buf	Link exact registered artifact token; preserve first vs later argv ordinal.
+tools/gs-canon/gs_direct_transitive_impact.gs:247	ti_exec	(ok:int,i:int,st:int)->int	buf	Parse current exec row tokens strictly as static lexical evidence.
+tools/gs-canon/gs_direct_transitive_impact.gs:250	ti_dep_arg	(a:int,j:int,st:int,b:int)->int	buf	Prepare one declared exact source as null-terminated validator input.
+tools/gs-canon/gs_direct_transitive_impact.gs:255	ti_clear_graph	(a:int,i:int,m:int)->int	buf	Restore every 64-bit word in a fixed 4MiB reusable graph arena.
+tools/gs-canon/gs_direct_transitive_impact.gs:257	ti_graph	(st:int,b:int,state:int)->int	buf,openat,read,fstat,close,write	Recompute observed graph from fixed native validator, no compiler invocation.
+tools/gs-canon/gs_direct_transitive_impact.gs:264	ti_node_path	(st:int,j:int,p:int,n:int)->int	buf	Exact current graph node path, rooted inside canonical authority.
+tools/gs-canon/gs_direct_transitive_impact.gs:268	ti_word	(st:int,v:int)->int	buf	Hash exact graph u64 word into dedicated context, not registry hashing scratch.
+tools/gs-canon/gs_direct_transitive_impact.gs:271	ti_hash_path	(st:int,p:int,n:int)->int	buf	Hash exact source-path identity into dedicated graph context.
+tools/gs-canon/gs_direct_transitive_impact.gs:274	ti_dep_hash	(a:int,j:int,st:int,b:int)->int	buf	Hash ordered explicit dep path as exact role.
+tools/gs-canon/gs_direct_transitive_impact.gs:277	ti_edge_hash	(a:int,j:int,st:int,start:int)->int	buf	Hash exact graph edge child index.
+tools/gs-canon/gs_direct_transitive_impact.gs:280	ti_mod_hash	(a:int,j:int,st:int,b:int)->int	buf	Hash one complete graph module and its ordered import edges.
+tools/gs-canon/gs_direct_transitive_impact.gs:286	ti_post_hash	(a:int,j:int,st:int)->int	buf	Hash one exact DFS postorder node identity.
+tools/gs-canon/gs_direct_transitive_impact.gs:288	ti_keys	(st:int,b:int,x:int)->int	buf	Verify portable graph and physical root keys against current native graph.
+tools/gs-canon/gs_direct_transitive_impact.gs:300	ti_current	(st:int)->int	-	Current target build row, exact registry order.
+tools/gs-canon/gs_direct_transitive_impact.gs:302	ti_finish	(st:int)->int	buf,openat,read,fstat,close,write	Finish one parsed target after exact complete declared/module records.
+tools/gs-canon/gs_direct_transitive_impact.gs:310	ti_begin	(st:int,nf:int)->int	buf,openat,read,fstat,close,write	List only the complete current target row, exact typed input count and state.
+tools/gs-canon/gs_direct_transitive_impact.gs:324	ti_decl_line	(st:int,nf:int)->int	buf	Match declared role record against exact current registry path order.
+tools/gs-canon/gs_direct_transitive_impact.gs:330	ti_module_line	(st:int,nf:int)->int	buf,openat,read,fstat,close	Verify exact module ordinal/path in actual graph, source digest and stable file size.
+tools/gs-canon/gs_direct_transitive_impact.gs:341	ti_recheck_module	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Re-observe every recorded graph module after global parse, rejecting stale bytes.
+tools/gs-canon/gs_direct_transitive_impact.gs:345	ti_header	(st:int,j:int,nf:int)->int	buf	Exact fixed global identity lines and current root authority.
+tools/gs-canon/gs_direct_transitive_impact.gs:351	ti_line	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close,write	Read exact manifest line; require complete target inventory and end counts.
+tools/gs-canon/gs_direct_transitive_impact.gs:358	ti_scan	(a:int,i:int,st:int,p:int)->int	buf,openat,read,fstat,close,write	Exact ASCII/tab LF manifest scanner, fail closed before any evidence output.
+tools/gs-canon/gs_direct_transitive_impact.gs:361	ti_cov_token	(p:int,n:int,q:int,m:int)->int	buf	Match exact or supported directory-prefix catalog declaration.
+tools/gs-canon/gs_direct_transitive_impact.gs:364	ti_cov_step	(a:int,i:int,st:int,q:int,m:int)->int	buf	Inspect comma-delimited input tokens without treating prefix as exact.
+tools/gs-canon/gs_direct_transitive_impact.gs:368	ti_coverage	(st:int,e:int,p:int,n:int)->int	buf	Classify precise canonical gate declaration of one transitive source.
+tools/gs-canon/gs_direct_transitive_impact.gs:374	ti_w	(p:int,n:int)->int	write	Safe exact stdout bytes.
+tools/gs-canon/gs_direct_transitive_impact.gs:376	ti_tab	()->int	write	Emit tab.
+tools/gs-canon/gs_direct_transitive_impact.gs:378	ti_nl	()->int	write	Emit newline.
+tools/gs-canon/gs_direct_transitive_impact.gs:380	ti_num	(v:int)->int	write	Emit decimal identity.
+tools/gs-canon/gs_direct_transitive_impact.gs:382	ti_key	(r:int)->int	buf,write	Emit exact registry key only.
+tools/gs-canon/gs_direct_transitive_impact.gs:384	ti_state_out	(state:int)->int	buf,write	Emit typed target state (no compiled entry claim).
+tools/gs-canon/gs_direct_transitive_impact.gs:387	ti_cov_out	(k:int)->int	write	Emit one precise coverage classification; alias/no-first remains unresolved.
+tools/gs-canon/gs_direct_transitive_impact.gs:390	ti_count	(st:int,k:int)->int	buf	Counter table in deterministic receipt order.
+tools/gs-canon/gs_direct_transitive_impact.gs:392	ti_unknown_link	(a:int,i:int,st:int,b:int)->int	buf,write	Emit canonical or noncatalog unknown first link for unsupported target.
+tools/gs-canon/gs_direct_transitive_impact.gs:398	ti_module_link	(a:int,i:int,st:int,b:int,m:int)->int	buf,write	Emit one observed module/first-exec gate pair or later lexical-only relation.
+tools/gs-canon/gs_direct_transitive_impact.gs:405	ti_impact_module	(ok:int,j:int,st:int,b:int,x:int)->int	buf,write	Emit only extra-transitive module rows, never explicit source roles.
+tools/gs-canon/gs_direct_transitive_impact.gs:412	ti_target_out	(ok:int,i:int,st:int)->int	buf,write	Emit complete impact for one typed target with unresolved states explicit.
+tools/gs-canon/gs_direct_transitive_impact.gs:421	ti_summary	(st:int)->int	buf,write	Emit exact final counts after complete graph/static validation.
+tools/gs-canon/gs_direct_transitive_impact.gs:436	ti_emit	(st:int,p:int,n:int)->int	buf,write	Emit only after full current snapshot and graph identity validation.
+tools/gs-canon/gs_direct_transitive_impact.gs:442	ti_root_recheck	(st:int)->int	buf,openat,close,fstat	Reopen root name after all observations; reject replacement or changed authority.
+tools/gs-canon/gs_direct_transitive_impact.gs:448	ti_run	(st:int,path:int)->int	buf,openat,read,fstat,close,write	Verify metadata, current graph and stale source observations before mapping.
+tools/gs-canon/gs_direct_transitive_impact.gs:456	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	CLI only consumes explicit read-only manifest, no command execution.
 tools/gs-canon/gs_evolve_cli.gs:8	ub	(p:int, o:int) -> int	buf	gs_evolve_cli: ub [effect(mmap)] (p, o) -> int = buf_byte(p, o) & 255;.
 tools/gs-canon/gs_evolve_cli.gs:10	wr_b	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr b [effect(mmap)] (p, o, v) -> int = buf_set_byte(p, o, v & 255);.
 tools/gs-canon/gs_evolve_cli.gs:12	wr_p8	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr p8 [effect(mmap)] (p, o, v) -> int =.
@@ -26188,6 +26520,88 @@ tools/gs-canon/gs_tree_head_verify.gs:178	run_selftest	(ws:int) -> int	fs_ro, fs
 tools/gs-canon/gs_tree_head_verify.gs:204	run_seal	(ws:int, path:int) -> int	openat, read, close, write	[gs_tree_head_verify] run seal (ws, path) -> int.
 tools/gs-canon/gs_tree_head_verify.gs:215	run_verify	(ws:int, root_path:int, leaf_path:int) -> int	openat, read, close, write	[gs_tree_head_verify] run verify (ws, root_path, leaf_path) -> int.
 tools/gs-canon/gs_tree_head_verify.gs:236	main	() -> int	openat, read, close, write, mmap	[gs_tree_head_verify] main -> int.
+tools/gs-canon/gs_typed_input_coverage.gs:9	tc_lit	(st:int,k:int)->int	-	Fixed reviewed base input and schema literal storage.
+tools/gs-canon/gs_typed_input_coverage.gs:11	tc_literals	(st:int)->int	buf	Materialize fixed target gate ID, input base and exact typed tokens.
+tools/gs-canon/gs_typed_input_coverage.gs:163	tc_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match exact fixed literal.
+tools/gs-canon/gs_typed_input_coverage.gs:166	tc_field_is	(st:int,i:int,k:int)->int	buf	Match one parsed registry field.
+tools/gs-canon/gs_typed_input_coverage.gs:168	tc_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_typed_input_coverage.gs:170	tc_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_typed_input_coverage.gs:172	tc_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_typed_input_coverage.gs:174	tc_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_typed_input_coverage.gs:176	tc_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_typed_input_coverage.gs:179	tc_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_typed_input_coverage.gs:182	tc_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_typed_input_coverage.gs:188	tc_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_typed_input_coverage.gs:191	tc_digit	(ok:int,i:int,p:int)->int	buf	Canonical decimal syntax only, not a compiler execution guarantee.
+tools/gs-canon/gs_typed_input_coverage.gs:193	tc_decimal	(p:int,n:int)->int	buf	Bounded exact nonnegative decimal token.
+tools/gs-canon/gs_typed_input_coverage.gs:196	tc_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Parse one comma-separated geometry integer token.
+tools/gs-canon/gs_typed_input_coverage.gs:199	tc_geo	(p:int,n:int)->int	buf	Recognize canonical geometry list shape, without deriving runtime semantics.
+tools/gs-canon/gs_typed_input_coverage.gs:202	tc_read	(st:int,k:int,p:int)->int	buf,openat,read,fstat,close	Snapshot exact fixed metadata file, no path expansion.
+tools/gs-canon/gs_typed_input_coverage.gs:210	tc_add	(st:int,p:int,n:int,flag:int)->int	buf	Expected path map rows carry base/typed membership and declared coverage.
+tools/gs-canon/gs_typed_input_coverage.gs:221	tc_base_step	(rc:int,i:int,st:int)->int	buf	Insert fixed base inputs exactly in documented canonical order.
+tools/gs-canon/gs_typed_input_coverage.gs:224	tc_seen	(st:int,i:int)->int	-	Temporary per-row typed source/dependency token identity.
+tools/gs-canon/gs_typed_input_coverage.gs:226	tc_dup	(a:int,i:int,st:int,p:int,n:int)->int	buf	Reject duplicate declared typed input tokens, even generated dependencies.
+tools/gs-canon/gs_typed_input_coverage.gs:229	tc_typed_input	(st:int,p:int,n:int)->int	buf,write	Extract one typed declared path, excluding exact registered producer keys.
+tools/gs-canon/gs_typed_input_coverage.gs:236	tc_flag	(a:int,i:int,st:int,p:int,n:int)->int	buf	Match exact supported compiler metadata flag.
+tools/gs-canon/gs_typed_input_coverage.gs:239	tc_flags	(a:int,i:int,st:int,nf:int)->int	buf,write	Parse compiler options as static grammar only; unknown or duplicate flags reject.
+tools/gs-canon/gs_typed_input_coverage.gs:248	tc_typed	(rc:int,i:int,st:int)->int	buf,write	Extract typed source/bundle/explicit-dep path set from exact registry rows.
+tools/gs-canon/gs_typed_input_coverage.gs:261	tc_arr	(st:int,i:int)->int	-	Sort index for typed paths not already present in fixed base.
+tools/gs-canon/gs_typed_input_coverage.gs:263	tc_cmp_byte	(a:int,i:int,p:int,q:int)->int	buf	Exact lexicographic byte comparison step.
+tools/gs-canon/gs_typed_input_coverage.gs:266	tc_cmp	(st:int,a:int,b:int)->int	buf	Compare two expected path IDs lexicographically, no normalization.
+tools/gs-canon/gs_typed_input_coverage.gs:270	tc_swap	(st:int,a:int,b:int)->int	buf	Swap two sort index cells.
+tools/gs-canon/gs_typed_input_coverage.gs:274	tc_sift	(root:int,i:int,st:int,n:int)->int	buf	Bounded max-heap sift step for O(n log n) canonical ordering.
+tools/gs-canon/gs_typed_input_coverage.gs:279	tc_arr_init	(a:int,i:int,st:int)->int	buf	Initialize one typed-only sort index.
+tools/gs-canon/gs_typed_input_coverage.gs:281	tc_heap_build	(a:int,i:int,st:int,n:int)->int	buf	Heapify one internal node.
+tools/gs-canon/gs_typed_input_coverage.gs:283	tc_heap_extract	(a:int,i:int,st:int,n:int)->int	buf	Extract one max element into final sorted position.
+tools/gs-canon/gs_typed_input_coverage.gs:286	tc_order	(st:int,i:int)->int	buf	Exact canonical path order: fixed base then sorted typed-only paths.
+tools/gs-canon/gs_typed_input_coverage.gs:288	tc_proposed	(st:int)->int	-	Proposed comma-separated field scratch buffer (8 MiB).
+tools/gs-canon/gs_typed_input_coverage.gs:290	tc_field_step	(a:int,i:int,st:int)->int	buf	Materialize one proposed path and separator, never modify catalog bytes.
+tools/gs-canon/gs_typed_input_coverage.gs:296	tc_build_field	(st:int)->int	buf	Construct exact sorted replacement field.
+tools/gs-canon/gs_typed_input_coverage.gs:301	tc_decl_row	(st:int,i:int)->int	-	Independent current-declared token table (8192 rows) and exact hash map.
+tools/gs-canon/gs_typed_input_coverage.gs:303	tc_decl_map	(st:int,i:int)->int	-	Current declared token map, separate from typed expected maps.
+tools/gs-canon/gs_typed_input_coverage.gs:305	tc_decl_hash	(a:int,i:int,p:int)->int	buf	Exact current token hash with 16384 slots.
+tools/gs-canon/gs_typed_input_coverage.gs:307	tc_decl_one	(a:int,i:int,st:int,p:int,n:int)->int	buf	Probe one current token slot; compare full bytes on collision.
+tools/gs-canon/gs_typed_input_coverage.gs:311	tc_decl_block	(a:int,i:int,st:int,p:int,n:int)->int	buf	Probe bounded 64-cell blocks.
+tools/gs-canon/gs_typed_input_coverage.gs:314	tc_decl_probe	(st:int,p:int,n:int)->int	buf	Lookup exact current token.
+tools/gs-canon/gs_typed_input_coverage.gs:317	tc_printable	(a:int,i:int,p:int)->int	buf	Reject unsafe control/non-ASCII declared tokens before diagnostics.
+tools/gs-canon/gs_typed_input_coverage.gs:319	tc_decl	(st:int,p:int,n:int)->int	buf	Record one declared token, count duplicate/extra/invalid exactly.
+tools/gs-canon/gs_typed_input_coverage.gs:329	tc_decl_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Parse exact comma-separated currently declared field.
+tools/gs-canon/gs_typed_input_coverage.gs:332	tc_missing	(a:int,i:int,st:int)->int	buf	Count missing expected path identities after exact declared comparison.
+tools/gs-canon/gs_typed_input_coverage.gs:334	tc_row_len	(r:int)->int	buf	Derive raw catalog row length exactly from shared validated metadata.
+tools/gs-canon/gs_typed_input_coverage.gs:336	tc_target	(st:int)->int	buf	Find exact target gate and verify source identity before any proposal.
+tools/gs-canon/gs_typed_input_coverage.gs:341	tc_digest	(st:int,k:int)->int	write	Emit one digest field.
+tools/gs-canon/gs_typed_input_coverage.gs:345	tc_emit_missing	(ok:int,i:int,st:int)->int	buf,write	Emit exact missing path in canonical proposal order.
+tools/gs-canon/gs_typed_input_coverage.gs:349	tc_emit_decl	(ok:int,i:int,st:int)->int	buf,write	Emit extra/invalid current token and duplicate count, never command text.
+tools/gs-canon/gs_typed_input_coverage.gs:356	tc_emit	(st:int,mode:int)->int	buf,write	Emit exact read-only proposal and SHA preconditions, check mode fails drift.
+tools/gs-canon/gs_typed_input_coverage.gs:371	tc_run	(st:int,mode:int)->int	buf,openat,read,fstat,close,write	Validate exact metadata, derive typed coverage, and bind replacement preconditions.
+tools/gs-canon/gs_typed_input_coverage.gs:387	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Only read-only check and proposal modes exist.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:9	ue_lit	(st:int,k:int)->int	-	Fixed literal storage for reviewed source-role contracts.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:11	ue_literals	(st:int)->int	buf	Materialize exact paths, source authority pin, and role tokens.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:85	ue_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal match.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:88	ue_field_is	(st:int,i:int,k:int)->int	buf	Exact parsed field match.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:90	ue_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:92	ue_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:94	ue_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:96	ue_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:98	ue_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_unregistered_exec_lineage.gs:101	ue_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:104	ue_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:110	ue_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:113	ue_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream a file into SHA context without retaining file data.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:117	ue_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact observed file SHA and size; 1 observed, 2 ENOENT, 3 unavailable.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:126	ue_observe	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close	Memoize exact file observations; registered artifact inputs never enter this table.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:133	ue_read	(st:int,k:int)->int	buf,openat,read,fstat,close	Read exact bounded registry snapshot through rooted file descriptor.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:141	ue_runner	(st:int)->int	buf,openat,read,fstat,close	Verify current runner source pin and registered compile source identity only.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:150	ue_role	(st:int,i:int,nf:int,p:int,n:int)->int	buf	Classify exact first/later role from current declarative shape, not execution.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:157	ue_role_name	(k:int)->int	write	Write exact role label; unknown roles remain explicit.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:162	ue_observation	(k:int)->int	write	Output observed/missing/unavailable or explicit not-observed state.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:165	ue_observed_sha	(st:int,id:int)->int	buf,write	Write observed file SHA or explicit dash for unavailable/unobserved.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:168	ue_emit_runner	(st:int)->int	buf,write	Emit runner source authority and registered build row identity; no runtime proof.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:176	ue_occurrence	(ok:int,i:int,st:int,row:int,nf:int)->int	buf,openat,read,fstat,close,write	Emit one exact unregistered CAS token; only first executable is observed.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:197	ue_exec	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close,write	Scan exact argument cell identities for one exec row, never evaluate payload.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:200	ue_emit	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Emit static audit and explicit requirement for independent Git history check.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:217	ue_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Read metadata and source authority only; exact role classification has no execution mode.
+tools/gs-canon/gs_unregistered_exec_lineage.gs:225	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Native static audit CLI, strict mode fails unresolved first/opaque/source cases.
 tools/gs-canon/gs_verify_all_plan.gs:9	qap_const_step	(ok:int,i:int,p:int,lo:int,hi:int)->int	buf	Constant byte matcher; no allocation for manifest token literals.
 tools/gs-canon/gs_verify_all_plan.gs:13	qap_eq_const	(p:int,lo:int,hi:int,n:int)->int	buf	Compare a bounded NUL-terminated token with a packed constant.
 tools/gs-canon/gs_verify_all_plan.gs:16	qap_literal	(a:int,b:int,c:int,d:int,e:int)->int	mmap	Materialize one short constant in a private writable mapped page.
@@ -26229,30 +26643,30 @@ tools/gs-canon/gs_verify_bin_common.gs:30	p1	(b:int, o:int, c0:int) -> int	-	[gs
 tools/gs-canon/gs_verify_bin_common.gs:34	p2	(b:int, o:int, c0:int, c1:int) -> int	-	[gs_verify_bin_common] p2 (b, o, c0, c1) -> int.
 tools/gs-canon/gs_verify_bin_common.gs:37	p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	-	[gs_verify_bin_common] p4 (b, o, c0, c1, ...) -> int.
 tools/gs-canon/gs_verify_bin_common.gs:40	p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	-	[gs_verify_bin_common] p8 (b, o, c0, c1, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:10	wr_b	(p:int, o:int, v:int) -> int	buf	[gs_verify_cross_module_mutations] wr b (p, o, v) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:12	wr_p8	(p:int, o:int, v:int) -> int	buf	[gs_verify_cross_module_mutations] wr p8 (p, o, v) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:16	ub	(p:int, o:int) -> int	buf	[gs_verify_cross_module_mutations] ub (p, o) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:21	match_triad_py	(buf:int, i:int, len:int) -> int	buf	[gs_verify_cross_module_mutations] match triad py (buf, i, len) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:26	scan_buf_step	(buf:int, base:int, len:int) -> int	buf	[gs_verify_cross_module_mutations] scan buf step (buf, base, len) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:33	scan_buf_64	(buf:int, base:int, len:int) -> int	buf	[gs_verify_cross_module_mutations] scan buf 64 (buf, base, len) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:42	wr_p_oex	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p oex (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:47	wr_p_o2048	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p o2048 (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:52	wr_p_gc	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p gc (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:57	wr_p_slt	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p slt (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:62	wr_p_triad	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p triad (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:67	wr_p_ci	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p ci (p) -> int [effect: mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:73	mix64	(acc:int, v:int) -> int	-	[gs_verify_cross_module_mutations] mix64 (acc, v) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:77	validate_office	(magic:int, cells:int, flag:int, prev:int, nxt:int) -> int	-	[gs_verify_cross_module_mutations] validate office (magic, cells, flag, prev, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:84	validate_greenchat	(epoch:int, quorum:int, auth:int, replay_ok:int, seq:int) -> int	-	[gs_verify_cross_module_mutations] validate greenchat (epoch, quorum, auth, replay_ok, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:92	validate_slteshka	(zone:int, hmac:int, fence:int, batch:int, status:int) -> int	-	[gs_verify_cross_module_mutations] validate slteshka (zone, hmac, fence, batch, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:100	validate_triad	(magic:int, ver:int, nd:int, ord_ok:int, atomic:int, hash_ok:int) -> int	-	[gs_verify_cross_module_mutations] validate triad (magic, ver, nd, ord_ok, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:109	validate_catalog	(total:int, py_refs:int, elf_cnt:int, det_ok:int, sig_ok:int) -> int	-	[gs_verify_cross_module_mutations] validate catalog (total, py_refs, elf_cnt, det_ok, ...) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:118	eval_dom	(dom:int, i:int) -> int	-	[gs_verify_cross_module_mutations] eval dom (dom, i) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:157	sum8_dom	(dom:int, b:int) -> int	-	[gs_verify_cross_module_mutations] sum8 dom (dom, b) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:162	count_dom40	(dom:int) -> int	-	[gs_verify_cross_module_mutations] count dom40 (dom) -> int.
-tools/gs-canon/gs_verify_cross_module_mutations.gs:166	scan_ci_no_triad_py	(st:int, path:int) -> int	openat, read, close, buf	[gs_verify_cross_module_mutations] scan ci no triad py (st, path) -> int [effect: openat, read, close, mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:10	wr_p8	(p:int, o:int, v:int) -> int	buf	[gs_verify_cross_module_mutations] wr p8 (p, o, v) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:16	match_triad_py	(buf:int, i:int, len:int) -> int	buf	[gs_verify_cross_module_mutations] match triad py (buf, i, len) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:22	wr_p_oex	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p oex (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:27	wr_p_o2048	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p o2048 (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:32	wr_p_gc	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p gc (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:37	wr_p_slt	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p slt (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:42	wr_p_triad	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p triad (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:47	wr_p_ci	(p:int) -> int	buf	[gs_verify_cross_module_mutations] wr p ci (p) -> int [effect: mmap].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:53	mix64	(acc:int, v:int) -> int	-	[gs_verify_cross_module_mutations] mix64 (acc, v) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:57	validate_office	(magic:int, cells:int, flag:int, prev:int, nxt:int) -> int	-	[gs_verify_cross_module_mutations] validate office (magic, cells, flag, prev, ...) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:64	validate_greenchat	(epoch:int, quorum:int, auth:int, replay_ok:int, seq:int) -> int	-	[gs_verify_cross_module_mutations] validate greenchat (epoch, quorum, auth, replay_ok, ...) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:72	validate_slteshka	(zone:int, hmac:int, fence:int, batch:int, status:int) -> int	-	[gs_verify_cross_module_mutations] validate slteshka (zone, hmac, fence, batch, ...) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:80	validate_triad	(magic:int, ver:int, nd:int, ord_ok:int, atomic:int, hash_ok:int) -> int	-	[gs_verify_cross_module_mutations] validate triad (magic, ver, nd, ord_ok, ...) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:89	validate_catalog	(total:int, py_refs:int, elf_cnt:int, det_ok:int, sig_ok:int) -> int	-	[gs_verify_cross_module_mutations] validate catalog (total, py_refs, elf_cnt, det_ok, ...) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:98	eval_dom	(dom:int, i:int) -> int	-	[gs_verify_cross_module_mutations] eval dom (dom, i) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:137	sum8_dom	(dom:int, b:int) -> int	-	[gs_verify_cross_module_mutations] sum8 dom (dom, b) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:142	count_dom40	(dom:int) -> int	-	[gs_verify_cross_module_mutations] count dom40 (dom) -> int.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:146	cm_scan_step	(a:int,i:int,p:int,n:int)->int	buf	Scan each possible start exactly once, including the carried suffix.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:149	cm_tail_step	(a:int,i:int,p:int,start:int)->int	buf	Carry at most 18 bytes across each chunk so every 19-byte token is seen.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:152	cm_read_step	(a:int,i:int,st:int,fd:int,size:int)->int	buf,read	Stream one bounded regular-file chunk; short reads preserve overlap.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:161	cm_same	(a:int,b:int)->int	buf	Compare stable regular-file identity, excluding access time.
+tools/gs-canon/gs_verify_cross_module_mutations.gs:166	scan_ci_no_triad_py	(st:int,path:int)->int	openat,read,close,fstat,buf	Exact full catalog scanner: clean=0, forbidden token=1, invalid I/O or bound=2.
 tools/gs-canon/gs_verify_cross_module_mutations.gs:177	emit_ok	(st:int) -> int	write, buf	[gs_verify_cross_module_mutations] emit ok (st) -> int [effect: write, mmap].
-tools/gs-canon/gs_verify_cross_module_mutations.gs:184	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	[gs_verify_cross_module_mutations] main (argc_dummy) -> int [effect: openat, read, close, write, mmap, exit_group].
+tools/gs-canon/gs_verify_cross_module_mutations.gs:184	main	(argc_dummy:int) -> int	openat, read, close, fstat, write, mmap, exit_group	[gs_verify_cross_module_mutations] main (argc_dummy) -> int [effect: openat, read, close, fstat, write, mmap, exit_group].
 tools/gs-canon/gs_verify_domain_e2e.gs:26	mask30	() -> int	-	gs_verify_domain_e2e: mask30 -> int = 1073741823;.
 tools/gs-canon/gs_verify_domain_e2e.gs:57	s_slt_sec	(st:int) -> int	-	gs_verify_domain_e2e: s slt sec (st) -> int =.
 tools/gs-canon/gs_verify_domain_e2e.gs:77	s_c_gc	(st:int) -> int	buf	gs_verify_domain_e2e: s c gc [effect(mmap)] (st) -> int =.
@@ -34393,6 +34807,97 @@ tools/gs-lsp/gs_lsp_authoring_preview.gs:127	lpa_error	(reason:int)->int	write	E
 tools/gs-lsp/gs_lsp_authoring_preview.gs:134	lpa_status	(status:int)->int	write	Emit status strings matching the nonmutating adapter command outcomes.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:138	lpa_report	(c:int,sc:int)->int	write,buf	Emit bounded preview report; short writes are failure, never success.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:150	main	()->int	openat,read,close,mmap,write,exit_group	Validate exact command arguments and read current snapshot without changing it.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:7	lmg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:13	lmg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:19	lmg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:22	lmg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:24	lmg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:30	lmg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:34	lmg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:39	lmg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:44	lmg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:46	lmg_module_step	(ok:int,i:int,b:int,tmp:int,c:int,scenario:int)->int	mmap	Decode one module row and open its exact local snapshot once.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:59	lmg_setup	(c:int,b:int,tmp:int,session:int,cid:int,count:int,root:int,scenario:int)->int	buf	Build complete caller-declared graph input and exact module snapshots.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:67	lmg_change	(c:int,row:int,kind:int)->int	mmap	Mutate one inert member snapshot without changing other module identities.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:78	lmg_reseal	(m:int,w:int)->int	mmap	Re-seal an inert mutated manifest for canonical padding failure fixtures.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:81	lmg_scenario	(c:int,s:int,session:int,cid:int)->int	mmap	Apply local manifest/receipt drift, including non-target staleness.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:107	lmg_drop_step	(ok:int,i:int,m:int)->int	-	Require no ready individual source ticket after failed complete manifest bind.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:109	lmg_range	(out:int,status:int,selected:int,off:int,line:int,col:int)->int	-	Verify exact mapped point or explicit invalid module/range sentinels.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:114	lmg_render	(c:int,n:int,en:int)->int	mmap	Verify exact manifest diagnostic JSON and strict writer capacity.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:122	lmg_prepare	(c:int,b:int,tmp:int,bind:int,n:int,session:int,cid:int,scenario:int)->int	mmap	Bind and verify one exact complete declared transitive manifest and association.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:132	lmg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one independently expected local compile-manifest fixture.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:151	lmg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact complete ordered manifest fixture rows.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:158	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local declared transitive manifest diagnostic receipt conformance.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:7	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:13	ldg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:19	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:22	ldg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:24	ldg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:30	ldg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:34	ldg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:39	ldg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:44	ldg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:46	ldg_setup	(c:int,u:int,p:int,tn:int,v:int,session:int,cid:int)->int	mmap	Bind an isolated local exact source snapshot and compiler input receipt.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:55	ldg_scenario	(c:int,s:int,u:int,tn:int,v:int,session:int,cid:int)->int	mmap	Apply only inert local snapshot or receipt drift scenarios for conformance.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:81	ldg_range	(out:int,status:int,off:int,line:int,col:int)->int	-	Verify exact UTF16 point or explicit invalid range sentinels.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:86	ldg_render	(c:int,n:int,en:int)->int	mmap	Render exact local receipt JSON, verify exact-capacity and no partial publication.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:94	ldg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one exact compiler-captured or synthetic receipt fixture.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:114	ldg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact ordered receipt rows and refuse incomplete corpora.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:121	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local compiler diagnostic receipt native gate, no actual compile or editor.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:8	laa_s	(c:int)->int	-	Access local acknowledgment state.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:10	laa_w	(c:int)->int	-	Access nonaliasing ACK work arena.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:12	laa_b	(c:int)->int	-	Access candidate local batch.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:14	laa_a	(c:int,i:int)->int	-	Access group ACK fixture by ordinal.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:16	laa_old	(c:int)->int	-	Access state copy for byte-exact reject/no-change tests.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:18	laa_saved	(c:int)->int	-	Access retained committed receipt copy.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:20	laa_active	(c:int)->int	mmap	Query synthetic committed receipt, never delivery or editor authority.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:23	laa_offer	(c:int,b:int)->int	mmap	Offer candidate through exact dependency snapshot.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:26	laa_receive	(c:int,a:int)->int	mmap	Receive only synthetic exact group acknowledgment in the local fixture.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:29	laa_save	(c:int)->int	-	Save exact state before duplicate or invalid receipt; assert entire byte identity.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:31	laa_same	(c:int)->int	-	Assert whole local state unchanged.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:33	laa_dash	(b:int,t:int,i:int)->int	-	Validate one absent group/ack sentinel field.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:36	laa_expected_group	(ok:int,i:int,c:int,b:int,t:int)->int	mmap	Compare independent exact group and synthetic ACK SHA256 oracle.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:43	laa_expected	(c:int,bid:int)->int	buf	Consume exactly one independent canonical batch/group/ACK digest oracle row.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:50	laa_offer_id	(c:int,bid:int,want:int)->int	mmap	Build candidate, check independent digest and group ACKs, then offer.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:54	laa_mut_step	(ok:int,i:int,c:int)->int	mmap	Reject an exact distinct ACK field mutation with all state bytes unchanged.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:61	laa_first	(c:int)->int	mmap	First two-group partial preview: reverse order, duplicate, invalid, then complete local receipt.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:83	laa_dep	(c:int)->int	mmap	A new partial dep-only plan makes earlier pending batch stale, with no partial commit.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:96	laa_unknown	(c:int)->int	mmap	Unlocated-only partial failure is terminal no-groups, never a synthetic clear.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:104	laa_clear	(c:int)->int	mmap	Exact successful compiler artifact plan clears only after all local groups acknowledge.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:115	laa_final	(c:int)->int	mmap	Bounded explicit abort, session monotonicity, close/reopen stale invalidation and seal tamper.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:138	laa_each	(c:int,id:int)->int	mmap	Verify all local ACK operations leave cache/barrier/planner unchanged aside from explicit final fixture close/reopen.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:149	laa_rows	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay prior exact 31 rows and interleave independent ACK scenarios.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:155	laa_alloc	(ok:int,i:int,c:int)->int	mmap	Allocate distinct bounded ACK gate arenas.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:160	laa_extra	(input:int,i:int,uri:int,path:int)->int	-	Fill one additional inert declared source row; no compiler discovery claim.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:164	laa_four_step	(ok:int,i:int,b:int,a:int,w:int)->int	buf	Create synthetic exact ACKs for all four supported declared groups.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:168	laa_four	(c:int)->int	mmap	Test maximum four-group all-or-none on a caller-declared synthetic graph.
+tools/gs-lsp/gs_lsp_diagnostic_plan_ack_gate.gs:194	ack_main	()->int	openat,read,close,mmap,write,exit_group	Run exact inert local two-phase acknowledgment conformance; no live transport.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:7	lpg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:13	lpg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:19	lpg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:22	lpg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:24	lpg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:30	lpg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:34	lpg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:39	lpg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:44	lpg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:46	lpg_asset_log_step	(ok:int,i:int,b:int,tmp:int,c:int,mode:int)->int	-	Decode one exact bounded raw stderr or compiler success stdout fixture.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:52	lpg_assets	(c:int,b:int,n:int)->int	mmap	Read exact source/log/artifact assets and initialize one local ordered session.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:71	lpg_update	(c:int,kind:int)->int	mmap	Apply only explicit inert local snapshot update: dep fixed or root same bytes newer.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:80	lpg_manifest	(c:int,cid:int)->int	mmap	Capture the exact current two-member declared graph for one compile generation.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:89	lpg_log_step	(ok:int,i:int,b:int,tmp:int,c:int)->int	mmap	Bind one exact local stderr receipt to the current declared manifest.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:96	lpg_success_input	(c:int,sel:int)->int	-	Prepare exact success report/exit/artifact variants without running any artifact.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:105	lpg_input	(c:int,b:int,tmp:int,mode:int,count:int,sel:int,present:int)->int	buf	Construct bounded caller-declared batch input for plan build.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:112	lpg_post	(c:int,kind:int)->int	mmap	Apply one post-plan test drift: source, seal, borrowed log or re-sealed coordinates.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:121	lpg_restore	(c:int,kind:int)->int	-	Restore inert borrowed log mutation after failed local commit test.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:124	lpg_commit	(c:int,want:int,gen:int,build:int,post:int)->int	mmap	Verify state double-buffer commit atomicity and exact prior-active preservation.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:136	lpg_render	(c:int,b:int,tmp:int,status:int)->int	mmap	Render exact committed local plan or reject entire stale/no-active publication.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:144	lpg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Execute one independently modeled ordered local plan build/commit/render row.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:164	lpg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact sequential publication scenarios.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:171	lpg_state_tamper	(c:int)->int	mmap	Prove sealed active generation and slot tampering cannot publish a local plan.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:179	lpg_allocate	(c:int,i:int,n:int)->int	mmap	Allocate one caller-owned buffer and register its exact pointer.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:182	lpg_alloc_step	(ok:int,i:int,c:int)->int	mmap	Construct all bounded local gate buffers in one explicit layout.
+tools/gs-lsp/gs_lsp_diagnostic_publication_gate.gs:190	main	()->int	openat,read,close,mmap,write,exit_group	Run local publication plan fixture without any editor or compiler execution.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:8	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read the next bounded fixture stream chunk.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:14	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one exact fixture delimiter in a bounded field.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:17	ldg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return field boundary or exclusive slice end.
@@ -34681,6 +35186,126 @@ tools/gs-lsp/lsp_chunk_frame_reader.gs:72	lsr_eq_step	(ok:int,i:int,a:int,b:int)
 tools/gs-lsp/lsp_chunk_frame_reader.gs:74	lsr_ready_valid	(r:int)->int	mmap	Revalidate ready frame receipt; changed caller-owned buffer is terminal.
 tools/gs-lsp/lsp_chunk_frame_reader.gs:80	lsr_ack	(r:int)->int	mmap	Acknowledge one validated complete frame, retaining only stream counters.
 tools/gs-lsp/lsp_chunk_frame_reader.gs:86	lsr_finish	(r:int)->int	-	Finalize exact EOF; pending ready frame must be dispatched first (status34).
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:19	ldm_manifest_bytes	()->int	-	Return fixed manifest and local work sizes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:21	ldm_work_bytes	()->int	-	Return required caller scratch extending the existing diagnostic work region.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:23	ldm_ticket	(m:int,i:int)->int	-	Return an exact fixed member source ticket pointer.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:25	ldm_cmp_step	(rc:int,i:int,a:int,b:int)->int	-	Compare one unsigned opaque path byte lexicographically.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:28	ldm_path_less	(a:int,b:int)->int	-	Require strictly increasing exact compiler path bytes, no normalization guess.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:33	ldm_uri_unique_step	(ok:int,i:int,m:int,t:int)->int	-	Reject any prior module with the exact same opaque URI.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:37	ldm_ticket_step	(ok:int,i:int,m:int,w:int)->int	mmap	Verify exact per-source ticket shape/compile identity and canonical ordering.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:44	ldm_edge_step	(ok:int,i:int,m:int,count:int)->int	-	Ensure each adjacency mask refers solely to declared module indices.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:48	ldm_expand_step	(mask:int,i:int,m:int)->int	-	Expand one reachable declared module by its exact adjacency mask.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:51	ldm_expand_round	(mask:int,i:int,m:int,count:int)->int	-	Expand bounded reachability once over the entire declared graph.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:54	ldm_graph	(m:int,count:int,root:int)->int	-	Require complete reachability within the provided declared graph, cycles bounded.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:59	ldm_digest	(m:int,w:int,out:int)->int	mmap	Recompute complete manifest seal over all fixed ticket bytes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:64	ldm_zero_byte_step	(ok:int,i:int,p:int)->int	-	Verify canonical zero padding and unused source ticket bytes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:66	ldm_drop_step	(z:int,i:int,m:int)->int	-	Clear individual source publication flag when the whole manifest bind fails.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:68	ldm_drop	(m:int,status:int)->int	-	Fail closed without any independently ready partial member ticket.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:71	ldm_shape	(m:int,w:int)->int	mmap	Validate the exact declared compile manifest before receipt association.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:83	ldm_current_step	(ok:int,i:int,m:int,bar:int,cache:int,w:int)->int	mmap	Revalidate one current exact source in the complete declared graph.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:86	ldm_current	(bar:int,cache:int,m:int,w:int)->int	mmap	Require every declared transitive snapshot current, not just diagnostic target.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:90	ldm_bind_step	(rc:int,i:int,m:int,bar:int,cache:int,input:int,w:int)->int	mmap	Bind one exact source ticket and adjacency row from caller-declared inputs.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:102	ldm_bind	(bar:int,cache:int,input:int,m:int,w:int)->int	mmap	URI ptr/len, opaque compiler path ptr/len, adjacency mask.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:118	ldm_assoc_step	(acc:int,i:int,m:int,log:int,n:int,w:int,r:int)->int	mmap	Associate one exact typed stderr receipt only to its declared source module.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:126	ldm_receipt	(m:int,log:int,n:int,r:int,w:int)->int	mmap	Create exact manifest-bound diagnostic receipt for one complete local stderr.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:139	ldm_no_range	(out:int,status:int)->int	-	Explicitly suppress any range and selected module on failed manifest projection.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:142	ldm_project	(bar:int,cache:int,m:int,r:int,log:int,n:int,w:int,out:int)->int	mmap	Revalidate all declared source identities and exact raw receipt, then project point.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:157	ldm_lit	(w:int,id:int)->int	-	Append exact manifest diagnostic JSON literal to shared checked writer.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:167	ldm_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:171	ldm_render	(bar:int,cache:int,m:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	Input log pointer and length; nested diagnostic remains a zero-width point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:19	ldp_get	(p:int,i:int)->int	-	Read one fixed local diagnostic receipt metadata word.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:21	ldp_put	(p:int,i:int,v:int)->int	-	Store one fixed metadata word and preserve pointer for sequencing.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:23	ldp_zero_step	(z:int,i:int,p:int)->int	-	Clear one fixed word in caller-owned unpublished staging.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:25	ldp_work_bytes	()->int	-	Return required caller-owned diagnostic projection scratch size.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:27	ldp_nonzero_step	(ok:int,i:int,p:int)->int	-	Verify one nonzero compiler identity digest byte exists.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:29	ldp_text_valid	(p:int,n:int,s:int)->int	buf	Require exact nonempty opaque UTF8 path/URI with no control/NUL bytes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:32	ldp_ticket_digest	(t:int,w:int,out:int)->int	mmap	Recompute complete ticket identity seal with the seal slot zeroed.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:37	ldp_ticket_valid	(t:int,w:int)->int	mmap	Validate exact typed source and compiler receipt identity before any lookup.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:47	ldp_current	(bar:int,cache:int,t:int,w:int)->int	mmap	Check current exact authoritative source including recomputed raw bytes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:56	ldp_bind	(bar:int,cache:int,input:int,t:int,w:int)->int	mmap	Input slots: URI pointer/len, path pointer/len, compiler SHA pointer, compile id.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:73	ldp_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Scan bounded raw bytes until an exact delimiter.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:76	ldp_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter position or exclusive end.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:79	ldp_decimal_step	(v:int,i:int,b:int)->int	-	Parse one canonical nonnegative decimal mapping-coordinate digit.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:82	ldp_decimal	(b:int,lo:int,hi:int,cap:int)->int	-	Decode exact emitted source-map line or column, never clamp or coerce.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:86	ldp_code_step	(ok:int,i:int,b:int)->int	-	Validate a bounded compiler diagnostic code byte.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:89	ldp_code_kind	(b:int,n:int)->int	-	Recognize only code kinds with actual mapped seed source diagnostics.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:96	ldp_is_error	(b:int,n:int)->int	-	Recognize structured compiler error line prefix at exact LF boundary.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:98	ldp_tag_stage	(b:int,n:int)->int	-	Recognize only actual S1/S2 child diagnostic tag line prefixes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:102	ldp_tag_prefix	(b:int,n:int,stage:int)->int	-	Validate the complete canonical bundle offset prefix.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:106	ldp_hex_step	(v:int,i:int,b:int)->int	-	Parse one exact lowercase bundle byte hexadecimal digit.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:110	ldp_tag	(r:int,b:int,n:int,stage:int)->int	-	Capture one exact child stage tag, refusing ambiguous/malformed duplicates.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:117	ldp_error_line	(r:int,t:int,b:int,n:int)->int	-	Capture exact diagnostic location from the bound path, not a guessed filename.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:134	ldp_log_step	(pos:int,i:int,log:int,n:int,t:int,r:int)->int	-	Scan one complete inert stderr line and exact diagnostic prefixes only.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:140	ldp_stage_matches	(stage:int,code:int)->int	-	Require actual witnessed stage/code pairs for a positive mapped point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:143	ldp_receipt	(t:int,log:int,n:int,r:int,w:int)->int	mmap	Create exact typed diagnostic receipt from complete caller-owned compiler stderr.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:155	ldp_line_step	(found:int,i:int,src:int,s:int,target:int)->int	-	Locate exact one-based LF source line start (compiler source-map convention).
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:159	ldp_no_nul_step	(ok:int,i:int,src:int)->int	-	Reject raw NUL source snapshots which invalidate the current compiler source map.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:161	ldp_offset	(src:int,n:int,line:int,col:int,s:int)->int	-	Map compiler raw-byte POINT to an actual existing raw byte, no EOF inflation.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:167	ldp_no_range	(out:int,status:int)->int	-	Mark no authoritative range; invalid coordinates are explicit negative sentinels.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:172	ldp_project	(bar:int,cache:int,t:int,r:int,log:int,n:int,w:int,out:int)->int	mmap	Recompute exact typed receipt then project only current strict UTF16 point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:190	ldp_lit	(w:int,id:int)->int	-	Append fixed canonical diagnostic receipt JSON literals to shared checked writer.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:209	ldp_render_mapped	(w:int,t:int,r:int,p:int)->int	-	Render exact mapped POINT range and identity, never infer a token extent.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:224	ldp_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range, never a fabricated 0:0.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:228	ldp_render	(bar:int,cache:int,t:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	input slots log pointer and length; no publication on capacity/changed authority.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:21	ldaa_batch_bytes	()->int	-	Return fixed local batch receipt bytes.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:23	ldaa_ack_bytes	()->int	-	Return fixed synthetic group acknowledgment bytes.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:25	ldaa_state_bytes	()->int	-	Return bounded state bytes for one outstanding batch and two commit slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:27	ldaa_work_bytes	()->int	-	Return required nonaliasing work storage.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:29	ldaa_group	(b:int,i:int)->int	-	Locate canonical group by ordinal within an exact validated batch.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:31	ldaa_slot	(s:int,i:int)->int	-	Locate one of two committed local receipt slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:33	ldaa_count_step	(n:int,i:int,mask:int)->int	-	Count selected module bits among the bounded four manifest members.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:35	ldaa_sha	(w:int,p:int,n:int,out:int)->int	buf	Use bounded caller work for ACK-specific SHA256 without extra per-call allocation.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:38	ldaa_digest	(p:int,n:int,seal:int,w:int,out:int)->int	buf	Recompute fixed-size receipt digest with the seal field zero.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:42	ldaa_records_step	(n:int,i:int,p:int,module:int,tmp:int)->int	-	Collect exact ordered mapped records for one selected module.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:46	ldaa_build_group	(ord:int,module:int,b:int,p:int,m:int,w:int)->int	buf	Construct one group from canonical plan and exact declared source ticket.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:60	ldaa_build	(bar:int,cache:int,m:int,planner:int,bid:int,b:int,w:int)->int	mmap	Build exact immutable local batch from a current manifest and committed planner receipt.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:73	ldaa_shape	(b:int,w:int)->int	buf	Check fixed batch integrity and bounded fields even if its snapshot later becomes stale.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:85	ldaa_current	(bar:int,cache:int,m:int,planner:int,b:int,w:int)->int	mmap	Rebuild and compare all exact batch bytes against current plan and all source snapshots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:90	ldaa_ack_make	(b:int,ord:int,a:int,w:int)->int	buf	Construct canonical local ACK from exact batch group, never claiming transport delivery.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:99	ldaa_state_batches	(s:int,w:int)->int	buf	Check exact retained last offered batch and nonaliasing committed receipt slots.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:116	ldaa_state_shape	(s:int,w:int)->int	buf	Validate sealed header and retained receipts; hashes are integrity, not authentication.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:121	ldaa_install	(s:int,h:int,w:int,rc:int)->int	buf	Seal and install prepared local header after bounded in-memory staging.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:125	ldaa_init	(s:int,session:int,w:int)->int	buf	Initialize an explicit strictly newer session, discarding prior local receipts.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:134	ldaa_offer	(bar:int,cache:int,m:int,planner:int,b:int,s:int,w:int)->int	mmap	Offer current batch: 17 pending, 18 exact duplicate, 19 stale, 20 conflict, 23 no groups.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:148	ldaa_abort	(s:int,bid:int,w:int)->int	buf	Explicitly abort outstanding receipt without changing any local committed receipt.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:154	ldaa_commit	(s:int,h:int,w:int)->int	buf	Finalize all acknowledged groups into inactive local slot, then seal header.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:163	ldaa_receive	(bar:int,cache:int,m:int,planner:int,a:int,s:int,w:int)->int	mmap	Record synthetic exact group ACK; all-group gate; stale abort; no real delivery.
+tools/gs-lsp/lsp_diagnostic_plan_ack.gs:174	ldaa_active	(bar:int,cache:int,m:int,planner:int,s:int,w:int)->int	mmap	Return local committed group batch only while entire declared snapshot and planner remain current.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:24	ldq_plan_bytes	()->int	-	Return required fixed plan storage bytes.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:26	ldq_state_bytes	()->int	-	Return required local planner state bytes.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:28	ldq_work_bytes	()->int	-	Return required caller scratch extending manifest work and strict parser.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:30	ldq_record	(p:int,i:int)->int	-	Return fixed plan record pointer.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:32	ldq_success_key_kind	(b:int,n:int)->int	-	Map exact decoded native compiler success report field keys.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:41	ldq_success_key	(c:int)->int	buf	Decode one exact known native success report key.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:45	ldq_success_next	(c:int,m:int)->int	buf	Parse next strict native report object member or complete close.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:50	ldq_success_literal	(b:int,n:int,k:int)->int	-	Require exact native det-compile mode or PASS status string.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:54	ldq_success_step	(mask:int,i:int,c:int,r:int)->int	buf	Process one complete success report field with exact duplicate-key refusal.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:64	ldq_success	(m:int,input:int,r:int,w:int)->int	mmap	Success input: stdout ptr/len, artifact ptr/len, actual exit code.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:79	ldq_dup_step	(rc:int,i:int,input:int,r:int,log:int,n:int)->int	-	Compare one previous exact log identity and raw bytes for safe duplicate dedup.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:84	ldq_entry_step	(rc:int,i:int,bar:int,cache:int,m:int,input:int,p:int,w:int)->int	mmap	Record one complete exact projected diagnostic or explicit unlocated receipt.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:102	ldq_compare	(a:int,b:int)->int	-	Compare one pair of canonical diagnostic record keys.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:108	ldq_sort_inner	(pos:int,i:int,p:int,tmp:int)->int	-	Swap adjacent fixed record bytes only while canonical key order decreases.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:114	ldq_sort_step	(acc:int,i:int,p:int,w:int)->int	-	Insert one record into the bounded canonical prefix.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:117	ldq_digest	(p:int,w:int,out:int)->int	mmap	Recompute canonical fixed plan seal with seal field zero.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:121	ldq_shape_record	(ok:int,i:int,p:int,m:int)->int	-	Validate one canonical mapped or unlocated plan record shape.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:132	ldq_group_fold	(v:int,i:int,p:int)->int	-	Fold exact mapped group mask and unlocated count into one bounded scalar.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:135	ldq_shape	(p:int,m:int,w:int)->int	mmap	Validate complete local plan shape and identity against the declared manifest.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:150	ldq_build_success	(m:int,input:int,p:int,w:int)->int	mmap	Build explicit successful clear groups only from exact local success receipt.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:156	ldq_plan	(bar:int,cache:int,m:int,input:int,p:int,w:int)->int	mmap	Input mode/count/success ctx; diagnostic rows+256 stride32 receipt/log/len.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:174	ldq_state_slot	(s:int,i:int)->int	-	Return fixed committed plan slot in double-buffered local state.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:176	ldq_state_digest	(s:int,w:int,out:int)->int	mmap	Recompute exact local state header seal with its seal field zeroed.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:180	ldq_state_shape	(s:int,w:int)->int	mmap	Validate local double-buffer state metadata and sealed generation before lookup.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:186	ldq_init	(s:int,session:int,w:int)->int	mmap	Initialize only explicit new monotonic local publication session.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:194	ldq_active	(s:int,m:int,w:int)->int	mmap	Validate exact current committed active plan and state identity.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:200	ldq_commit	(bar:int,cache:int,m:int,input:int,p:int,s:int,w:int)->int	mmap	Commit exact local plan once; duplicate idempotent, stale/conflict no active mutation.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:220	ldq_lit	(w:int,id:int)->int	-	Append fixed canonical local publication-plan JSON literal.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:246	ldq_diag_json	(w:int,r:int)->int	-	Append one exact mapped diagnostic POINT entry, no executable action.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:256	ldq_diag_step	(w:int,i:int,p:int,module:int)->int	-	Emit one mapped record only for its exact selected module group.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:261	ldq_group_json	(w:int,m:int,p:int,module:int)->int	-	Serialize one exact current versioned module group, preview or explicit clear.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:268	ldq_group_step	(w:int,i:int,m:int,p:int)->int	-	Emit bounded groups in canonical manifest module order.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:273	ldq_unlocated_step	(w:int,i:int,p:int)->int	-	Emit one explicitly unlocated diagnostic with null range and raw log hash.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:279	ldq_render_body	(w:int,m:int,p:int,generation:int)->int	-	Serialize exact local committed plan with partial/clear distinction.
+tools/gs-lsp/lsp_diagnostic_publication_plan.gs:290	ldq_render	(bar:int,cache:int,m:int,s:int,w:int,out:int,cap:int)->int	mmap	Negative length means no authoritative plan bytes (no actual LSP publish).
 tools/gs-lsp/lsp_document_event_dispatch.gs:5	lre_parse_single	(p:int,f:int,buf:int,n:int)->int	mmap	Parse exactly one local framed document event; a framing failure invalidates any old ready token.
 tools/gs-lsp/lsp_document_event_dispatch.gs:12	lre_parse_next	(p:int,f:int,buf:int,n:int,off:int)->int	mmap	Parse the next complete frame in a local byte stream, retaining the exact next offset.
 tools/gs-lsp/lsp_document_event_parser.gs:15	lrp_get	(c:int,i:int)->int	-	Read one fixed parser-context slot.

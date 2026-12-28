@@ -6,14 +6,9 @@ import "gs_verify_io_common.gs"
 // zero verify-e2e-triad.py references (fail-closed rc=3), and runs a
 // deterministic 200-mutant cross-module kill matrix (5 domains x 40 = 200/200).
 
-/// [gs_verify_cross_module_mutations] wr b (p, o, v) -> int [effect: mmap].
-effect(mmap) fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
 /// [gs_verify_cross_module_mutations] wr p8 (p, o, v) -> int [effect: mmap].
 effect(mmap) fn wr_p8(p:int, o:int, v:int) -> int =
   buf_set_u64(p, o, v) & 0;
-
-/// [gs_verify_cross_module_mutations] ub (p, o) -> int [effect: mmap].
-effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 
 // --- Byte-exact non-recursive scan for "verify-e2e-triad.py" (19 bytes) ---
 // Uses rolling check starting at offset i in buffer [0..len).
@@ -21,21 +16,6 @@ effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn match_triad_py(buf:int, i:int, len:int) -> int =
   (i + 19 > len) ? 0 :
   (buf_u64(buf, i) == 7290616852545430902 && buf_u64(buf, i + 8) == 7233178416830047538 && buf_u64(buf, i + 11) == 8750545084646781556) ? 1 : 0;
-
-/// [gs_verify_cross_module_mutations] scan buf step (buf, base, len) -> int [effect: mmap].
-effect(mmap) fn scan_buf_step(buf:int, base:int, len:int) -> int =
-  match_triad_py(buf, base + 0, len) + match_triad_py(buf, base + 1, len) +
-  match_triad_py(buf, base + 2, len) + match_triad_py(buf, base + 3, len) +
-  match_triad_py(buf, base + 4, len) + match_triad_py(buf, base + 5, len) +
-  match_triad_py(buf, base + 6, len) + match_triad_py(buf, base + 7, len);
-
-/// [gs_verify_cross_module_mutations] scan buf 64 (buf, base, len) -> int [effect: mmap].
-effect(mmap) fn scan_buf_64(buf:int, base:int, len:int) -> int =
-  base >= len ? 0 :
-  scan_buf_step(buf, base + 0, len) + scan_buf_step(buf, base + 8, len) +
-  scan_buf_step(buf, base + 16, len) + scan_buf_step(buf, base + 24, len) +
-  scan_buf_step(buf, base + 32, len) + scan_buf_step(buf, base + 40, len) +
-  scan_buf_step(buf, base + 48, len) + scan_buf_step(buf, base + 56, len);
 
 // --- Path writers (null-terminated ASCII) ---
 /// [gs_verify_cross_module_mutations] wr p oex (p) -> int [effect: mmap].
@@ -162,16 +142,36 @@ fn sum8_dom(dom:int, b:int) -> int =
 fn count_dom40(dom:int) -> int =
   sum8_dom(dom, 0) + sum8_dom(dom, 8) + sum8_dom(dom, 16) + sum8_dom(dom, 24) + sum8_dom(dom, 32);
 
-/// [gs_verify_cross_module_mutations] scan ci no triad py (st, path) -> int [effect: openat, read, close, mmap].
-effect(openat, read, close, mmap) fn scan_ci_no_triad_py(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
-  fd < 0 ? 1 :
-  let n = sys_read(fd, st + 16384, 65536) in
-  let c = sys_close(fd) in
-  n <= 0 ? (1 + (c & 0)) :
-  // Scan first 65536 bytes in 1024 blocks of 64 via flat helper? Simpler: check 64-byte windows up to n using sys_read of 64B? No, use a tiny recursive scan?
-  // Note: recursive function with read-only mmap works when effect is declared cleanly; fallback: scan chunked
-  (c & 0) + scan_buf_64(st + 16384, 0, n);
+/// Scan each possible start exactly once, including the carried suffix.
+effect(mmap) fn cm_scan_step(a:int,i:int,p:int,n:int)->int =
+  a!=0?1:match_triad_py(p,i,n);
+/// Carry at most 18 bytes across each chunk so every 19-byte token is seen.
+effect(mmap) fn cm_tail_step(a:int,i:int,p:int,start:int)->int =
+  a+(buf_set_byte(p,i,buf_byte(p,start+i))&0);
+/// Stream one bounded regular-file chunk; short reads preserve overlap.
+effect(mmap,read) fn cm_read_step(a:int,i:int,st:int,fd:int,size:int)->int =
+  a<0||a>=size?a:
+  let p=st+16384 in let tail=buf_u64(st+12288,0) in let rem=size-a in let want=rem>65536?65536:rem in
+  let got=sys_read(fd,p+tail,want) in got<=0||got>want?0-1:
+  let n=tail+got in let prior=buf_u64(st+12288,8) in
+  let bad=prior!=0?1:n>=19?iterate(cm_scan_step,n-18,0,p,n):0 in
+  let keep=n>18?18:n in let cp=iterate(cm_tail_step,keep,0,p,n-keep) in
+  a+got+((buf_set_u64(st+12288,0,keep)+buf_set_u64(st+12288,8,bad)+cp)&0);
+/// Compare stable regular-file identity, excluding access time.
+effect(mmap) fn cm_same(a:int,b:int)->int =
+  buf_u64(a,0)==buf_u64(b,0)&&buf_u64(a,8)==buf_u64(b,8)&&bslice_get_u32_le(a,24)==bslice_get_u32_le(b,24)&&
+  buf_u64(a,48)==buf_u64(b,48)&&buf_u64(a,88)==buf_u64(b,88)&&buf_u64(a,96)==buf_u64(b,96)&&
+  buf_u64(a,104)==buf_u64(b,104)&&buf_u64(a,112)==buf_u64(b,112)?1:0;
+/// Exact full catalog scanner: clean=0, forbidden token=1, invalid I/O or bound=2.
+effect(openat,read,close,fstat,mmap) fn scan_ci_no_triad_py(st:int,path:int)->int =
+  let fd=sys_openat(0-100,path,657408,0) in fd<0?2:
+  let stat=st+8192 in let sr=sys_fstat(fd,stat) in let size=buf_u64(stat,48) in
+  let ok=sr==0&&(bslice_get_u32_le(stat,24)&61440)==32768&&size>0&&size<=8388608?1:0 in
+  let w=buf_set_u64(st+12288,0,0)+buf_set_u64(st+12288,8,0) in
+  let got=ok==1?iterate(cm_read_step,1024+(w&0),0,st,fd,size):0-1 in
+  let eof=got==size?sys_read(fd,stat+128,1):0-1 in let sr2=eof==0?sys_fstat(fd,stat+256):0-1 in
+  let cl=sys_close(fd) in ok!=1||got!=size||eof!=0||sr2!=0||cl!=0||cm_same(stat,stat+256)!=1?2:
+  buf_u64(st+12288,8)!=0?1:0;
 
 /// [gs_verify_cross_module_mutations] emit ok (st) -> int [effect: write, mmap].
 effect(write, mmap) fn emit_ok(st:int) -> int =
@@ -180,8 +180,8 @@ effect(write, mmap) fn emit_ok(st:int) -> int =
     wr_p8(p, 0, 6004229942951236423) + wr_p8(p, 8, 5999164549001203039) + wr_p8(p, 16, 3472890146669600851) + wr_p8(p, 24, 3476061371025727536) + wr_b(p, 32, 10) in
   let w = sys_write(1, p + (s & 0), 33) in (s + w) & 0;
 
-/// [gs_verify_cross_module_mutations] main (argc_dummy) -> int [effect: openat, read, close, write, mmap, exit_group].
-effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
+/// [gs_verify_cross_module_mutations] main (argc_dummy) -> int [effect: openat, read, close, fstat, write, mmap, exit_group].
+effect(openat, read, close, fstat, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(131072) in
   st < 0 ? sys_exit(90) :
   let p = st + 1024 in
@@ -190,8 +190,7 @@ effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> 
   let _2 = wr_p_gc(p) in let e2 = file_exists_nonempty(p + (_2 & 0), st) in
   let _3 = wr_p_slt(p) in let e3 = file_exists_nonempty(p + (_3 & 0), st) in
   let _4 = wr_p_triad(p) in let e4 = file_exists_nonempty(p + (_4 & 0), st) in
-  let _5 = wr_p_ci(p) in let e5 = file_exists_nonempty(p + (_5 & 0), st) in
-  (e0 + e1 + e2 + e3 + e4 + e5) != 6 ? sys_exit(2) :
+  (e0 + e1 + e2 + e3 + e4) != 5 ? sys_exit(2) :
   let base_ok =
     (validate_office(2048, 16, 1, 2048, mix64(2048, 16)) == 0 ? 1 : 0) +
     (validate_greenchat(1, 3, 99, 1, 10) == 0 ? 1 : 0) +
@@ -203,6 +202,6 @@ effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> 
   killed != 200 ? sys_exit(6) :
   let _w = wr_p_ci(p) in
   let bad_refs = scan_ci_no_triad_py(st + (_w & 0), p) in
-  bad_refs != 0 ? sys_exit(3) :
+  bad_refs == 2 ? sys_exit(2) : bad_refs != 0 ? sys_exit(3) :
   let em = emit_ok(st) in
   sys_exit(em & 0);

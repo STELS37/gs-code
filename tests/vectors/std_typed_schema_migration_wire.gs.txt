@@ -1,0 +1,279 @@
+
+/// Test-local ordered lane store.
+effect(mmap) fn gq_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Exact sentinel fill.
+effect(mmap) fn gq_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Exact untouched span.
+effect(mmap) fn gq_can(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Independent exact byte equality.
+effect(mmap) fn gq_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Independent schema descriptor.
+effect(mmap) fn gq_col(p:int,i:int,t:int,nul:int,maxn:int)->int =
+  let q=p+24*i in let a=gq_put(q,0,t) in let b=gq_put(a,8,nul) in p+(gq_put(b,16,maxn)&0);
+
+/// Independent mapping descriptor.
+effect(mmap) fn gq_rule(p:int,i:int,k:int,idx:int,v:int,n:int)->int =
+  let q=p+32*i in let a=gq_put(q,0,k) in let b=gq_put(a,8,idx) in
+  let d=gq_put(b,16,v) in p+(gq_put(d,24,n)&0);
+
+/// Independently authored exact 126-byte GSP1 mixed-plan fixture.
+effect(mmap) fn gq_wire(p:int)->int =
+  let a=gq_put(p,0,-3467619513) in let b=gq_put(a,8,73185692968026111) in
+  let d=gq_put(b,16,-1) in let e=gq_put(d,24,-9219992683521176961) in
+  let f=gq_put(e,32,-511) in let g=gq_put(f,40,72479858244059135) in
+  let h=gq_put(g,48,72339111989543680) in let i=gq_put(h,56,721985531667382539) in
+  let j=gq_put(i,64,-280375397842171) in let k=gq_put(j,72,36028797018963967) in
+  let l=gq_put(k,80,-65021) in let m=gq_put(l,88,283674033520639) in
+  let n=gq_put(m,96,-7448971358643290112) in let o=gq_put(n,104,565153271710336) in
+  let q=gq_put(o,112,-8556379393) in gq_put(q,120,2199023255551);
+
+/// Exact schemas, all rule kinds, signed endpoints, owned defaults and empty/null distinction.
+effect(mmap) fn gq_setup(p:int)->bool =
+  let q=gq_wire(p) in let mn=-9223372036854775807-1 in let mx=9223372036854775807 in
+  let a=gq_col(q+256,0,1,0,mx) in let b=gq_col(a,1,2,1,5) in
+  let d=gq_col(b,2,3,0,129) in let e=gq_col(d,3,4,1,128) in
+  let f=gq_col(p+384+(e&0),0,4,1,128) in let g=gq_col(f,1,1,0,0) in
+  let h=gq_col(g,2,3,0,129) in let i=gq_col(h,3,2,1,0) in
+  let j=gq_col(i,4,1,0,1) in let k=gq_col(j,5,3,1,129) in
+  let l=gq_col(k,6,4,1,4) in let m=gq_col(l,7,2,0,5) in
+  let n=gq_col(m,8,2,1,5) in let o=gq_col(n,9,3,0,2) in
+  let r=gq_col(o,10,4,0,0) in let z=gq_col(r,11,1,0,mx) in
+  let a0=gq_rule(p+704+(z&0),0,0,3,0,0) in let a1=gq_rule(a0,1,2,0,mn,0) in
+  let a2=gq_rule(a1,2,0,2,0,0) in let a3=gq_rule(a2,3,1,0,0,0) in
+  let a4=gq_rule(a3,4,0,0,0,0) in let a5=gq_rule(a4,5,0,2,0,0) in
+  let a6=gq_rule(a5,6,2,0,0,4) in let a7=gq_rule(a6,7,2,0,1,0) in
+  let a8=gq_rule(a7,8,0,1,0,0) in let a9=gq_rule(a8,9,2,0,4,2) in
+  let a10=gq_rule(a9,10,2,0,6,0) in let a11=gq_rule(a10,11,2,0,mx,0) in
+  let w=gq_put(p+1100+(a11&0),0,280377622568944) in
+  let ss=std_trow_wire_schema_init(p+1120+(w&0),p+256,4,mn) in
+  let ds=std_trow_wire_schema_init(p+1152+(ss&0),p+384,12,mx) in
+  let spec=std_trow_projection_rule_spec_init(p+1184+(ds&0),p+704,12,p+1100,6) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+1224+(spec&0),p+1120,p+1152) in
+  let plan=std_trow_projection_plan_init(p+1280+(pair&0),1024,p+1120,p+1152,p+1184,p+3500) in
+  ss==0 && ds==0 && spec==0 && pair==0 && plan==838;
+
+/// Exact decode failure leaves every destination byte unchanged.
+effect(mmap) fn gq_reject(p:int,wire:int,n:int,rc:int)->bool =
+  let can=iterate(gq_fill,1024,p+2400) in
+  std_trow_projection_wire_decode_measure(p+3500+(can&0),wire,n,p+1224)==rc &&
+    std_trow_projection_wire_decode(p+3500,wire,n,p+1224,p+2400,1024)==rc &&
+    iterate(gq_can,1024,1,p+2400)==1;
+
+/// Every proper prefix of a valid exact wire fails without plan mutation.
+effect(mmap) fn gq_trunc(ok:int,i:int,p:int)->int =
+  ok==1 && gq_reject(p,p,i,-1) ? 1 : 0;
+
+/// Typed, structural, schema identity, minimal-lane and exhaustion corruption matrix.
+effect(mmap) fn gq_mut(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let w=p+5600 in let cp=buf_copy(w,p,126) in
+  let off=i==0 ? 0 : i==1 ? 3 : i==2 || i==3 ? 4 :
+    i==4 || i==5 ? 14 : i==6 || i==7 ? 15 : i==8 ? 16 :
+    i==9 ? 33 : i==10 ? 43 : i==11 ? 44 : i==12 ? 45 :
+    i==13 ? 79 : i==14 || i==15 ? 80 : i==16 ? 92 : i==17 ? 91 :
+    i==18 ? 106 : i==19 ? 100 : i==20 ? 101 : i==21 ? 102 :
+    i==22 ? 114 : i==23 ? 125 : i==24 ? 126 :
+    i==25 || i==26 ? 14 : i==27 ? 100 : i==28 ? 80 : 42 in
+  let v=i==0 ? 72 : i==1 ? 50 : i==2 ? 0 : i==3 ? 254 :
+    i==4 ? 0 : i==5 ? 3 : i==6 ? 0 : i==7 ? 2 : i==8 ? 254 :
+    i==9 ? 0 : i==10 ? 11 : i==11 ? 20 : i==12 ? 129 :
+    i==13 ? 3 : i==14 ? 4 : i==15 ? 0 : i==16 ? 1 : i==17 ? 2 :
+    i==18 ? 2 : i==19 ? 5 : i==20 ? 255 : i==21 ? 0 :
+    i==22 ? 1 : i==23 ? 0 : i==24 ? 0 :
+    i==25 ? 129 : i==26 || i==27 ? 132 : i==28 ? 131 : 2 in
+  let rc=i==3 || i==5 || i==7 || i==8 || i==10 || i==12 ? -2 :
+    (i>=14 && i<=16) || (i>=18 && i<=22) ? -3 : i==25 ? -5 : -1 in
+  let m=buf_set_byte(w+(cp&0),off,v) in
+  let m2=i>=25 && i<=28 ? buf_set_byte(w+(m&0),off+1,i==25 ? 2 : 0) : m in
+  gq_reject(p+(m2&0),w,i==24 ? 127 : 126,rc) ? 1 : 0;
+
+/// Independently authored exact GSR2 source and projected output frames.
+effect(mmap) fn gq_frames(p:int)->int =
+  let a=gq_put(p+6000,0,-883382073557) in let b=gq_put(a,8,-9222809086901354497) in
+  let d=gq_put(b,16,-16710655) in let e=gq_put(d,24,73476326962495487) in
+  let f=gq_put(e,32,-9219713961635512061) in let g=gq_put(f,40,2848129537) in
+  let h=gq_put(p+6200+(g&0),0,-1982893701283) in let i=gq_put(h,8,-9222809086901354497) in
+  let j=gq_put(i,16,-6214120855374656511) in let k=gq_put(j,24,-65535) in
+  let l=gq_put(k,32,144538512971005951) in let m=gq_put(l,40,816278536269266688) in
+  let n=gq_put(m,48,289370565414879617) in let o=gq_put(n,56,720862923661549552) in
+  let q=gq_put(o,64,360006503836614917) in let r=gq_put(q,72,-16711680) in
+  let u=gq_put(r,80,-6442450945) in p+(gq_put(u,88,2199023255551)&0);
+
+/// Use reconstructed owned plan in actual dual-schema framed pipeline, both decoder methods.
+effect(mmap) fn gq_pipeline(p:int,method:int)->bool =
+  let a=gq_frames(p) in
+  let stage=std_trow_wire_row_init(a+7000,p+7064,4,p+7200,64,p+7264) in
+  let sr=std_trow_wire_row_init(p+7300+(stage&0),p+7364,4,p+7492,64,p+7556) in
+  let dr=std_trow_wire_row_init(p+7600+(sr&0),p+7664,12,p+8048,64,p+8112) in
+  let ins=std_trow_wire_v2_framed_spec_init(p+8200+(dr&0),p+1120,p+7000,p+7300,256,127) in
+  let outs=std_trow_migration_output_spec_init(p+8250+(ins&0),p+1152,p+7600,256,128) in
+  let spec=std_trow_migration_spec_init(p+8300+(outs&0),p+2400,838,p+8200,p+8250) in
+  let c=p+8400 in let init=std_trow_migration_init(c+(spec&0),848,p+8300,method,p+9300) in
+  stage!=0 || sr!=0 || dr!=0 || ins!=0 || outs!=0 || spec!=0 || init!=0 ? false :
+  let can=iterate(gq_fill,256,p+10000) in
+  std_trow_migration_feed_input(c+(can&0),p+6000,44,p+9300)!=44 ||
+    std_trow_migration_status(c)!=1 || std_trow_migration_output_frame_total(c)!=94 ||
+    std_trow_migration_feed_output(c,p+10000,1)!=1 ||
+    std_trow_migration_feed_input(c,p+6000,44,p+9300)!=0 ? false :
+  std_trow_migration_feed_output(c,p+10001,255)==93 &&
+    std_trow_migration_completed(c)==1 && std_trow_migration_consumed(c)==44 &&
+    std_trow_migration_written(c)==94 && std_trow_migration_finish(c)==2 &&
+    iterate(gq_eq,94,1,p+10000,p+6200)==1 && iterate(gq_can,162,1,p+10094)==1;
+
+/// Exact max-domain descriptors and canonical high-width scalar/default rules.
+effect(mmap) fn gq_big_col(p:int,i:int)->int =
+  let mx=9223372036854775807 in let mn=-9223372036854775807-1 in
+  let a=gq_col(p,i,1,0,mx) in let b=gq_col(a+8192,i,i==255 ? 3 : 1,0,mx) in
+  let c=gq_rule(p+16384+(b&0),i,2,0,i==255 ? 0 : mn,i==255 ? 65536 : 0) in p+(c&0);
+
+/// Independent maximum default byte pattern.
+effect(mmap) fn gq_pattern(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(i*19+7)&255) in p+(w&0);
+
+/// Attain exact maximum 73493-byte wire and rebuild exact 86080-byte plan.
+effect(mmap) fn gq_big()->bool =
+  let p=sys_mmap_rw(400000) in let mn=-9223372036854775807-1 in
+  let a=iterate(gq_big_col,256,p) in let b=iterate(gq_pattern,65536,a+24576) in
+  let s=std_trow_wire_schema_init(p+91000+(b&0),p,256,mn) in
+  let d=std_trow_wire_schema_init(p+91032+(s&0),p+8192,256,mn) in
+  let spec=std_trow_projection_rule_spec_init(p+91064+(d&0),p+16384,256,p+24576,65536) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+91104+(spec&0),p+91000,p+91032) in
+  let plan=std_trow_projection_plan_init(p+94208+(pair&0),86080,p+91000,p+91032,p+91064,p+91200) in
+  let wire=p+181000 in let dst=p+255000 in let c=p+91200 in
+  s!=0 || d!=0 || spec!=0 || pair!=0 || plan!=86080 ||
+    std_trow_projection_wire_measure(c,p+94208,plan,p+91104)!=73493 ? false :
+  let wc=iterate(gq_fill,73501,wire) in
+  std_trow_projection_wire_encode(c+(wc&0),p+94208,plan,p+91104,wire,73492)!=-4 ||
+    iterate(gq_can,73501,1,wire)!=1 ? false :
+  let n=std_trow_projection_wire_encode(c,p+94208,plan,p+91104,wire,73493) in
+  n!=73493 || iterate(gq_can,8,1,wire+n)!=1 ||
+    std_trow_projection_wire_decode_measure(c,wire,n,p+91104)!=plan ||
+    std_trow_projection_wire_decode_measure(c,wire,n+1,p+91104)!=-5 ? false :
+  let dc=iterate(gq_fill,86088,dst) in
+  std_trow_projection_wire_decode(c+(dc&0),wire,n,p+91104,dst,86079)!=-4 ||
+    iterate(gq_can,86088,1,dst)!=1 ? false :
+  std_trow_projection_wire_decode(c,wire,n,p+91104,dst,86080)==plan &&
+    iterate(gq_eq,plan,1,dst,p+94208)==1 && iterate(gq_can,8,1,dst+plan)==1;
+
+/// Independent zero-default/empty-text plan and exact canonical decode.
+effect(mmap) fn gq_zero()->bool =
+  let p=sys_mmap_rw(8192) in
+  let a=gq_col(p,0,1,0,0) in let b=gq_col(a+32,0,1,0,0) in
+  let d=gq_col(b,1,3,0,0) in let e=gq_col(d,2,4,1,0) in
+  let s=std_trow_wire_schema_init(p+128+(e&0),p,1,1) in
+  let ds=std_trow_wire_schema_init(p+160+(s&0),p+32,3,2) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+192+(ds&0),p+128,p+160) in
+  let r=gq_rule(p+224+(pair&0),0,0,0,0,0) in let r2=gq_rule(r,1,2,0,0,0) in let r3=gq_rule(r2,2,1,0,0,0) in
+  let spec=std_trow_projection_rule_spec_init(p+352+(r3&0),p+224,3,0,0) in
+  let n=std_trow_projection_plan_init(p+400+(spec&0),256,p+128,p+160,p+352,p+1024) in
+  let m=std_trow_projection_wire_encode(p+1024,p+400,n,p+192,p+1600,64) in
+  n==256 && m==21 && std_trow_projection_wire_decode(p+1024,p+1600,m,p+192,p+1700,256)==n &&
+    iterate(gq_eq,256,1,p+400,p+1700)==1 && buf_u64(p+1700,48)==0;
+
+/// Both directions reject invalid plan/short capacity before any write.
+effect(mmap) fn gq_encode_reject(p:int)->bool =
+  let can=iterate(gq_fill,256,p+4000) in
+  std_trow_projection_wire_encode(p+3500+(can&0),p+1280,838,p+1224,p+4000,125)!=-4 ||
+    iterate(gq_can,256,1,p+4000)!=1 ? false :
+  let r=gq_put(p+1280,56,1) in
+  let rc=std_trow_projection_wire_encode(p+3500+(r&0),p+1280,838,p+1224,p+4000,256) in
+  let fix=gq_put(p+1280+(rc&0),56,0) in
+  rc==-2 && iterate(gq_can,256,1,p+4000+(fix&0))==1 &&
+    std_trow_projection_wire_encode(p+3500,p+1280,837,p+1224,p+4000,256)==-4 &&
+    iterate(gq_can,256,1,p+4000)==1;
+
+
+/// Independent aggregate default bound: second text would exceed exactly 65536 bytes.
+effect(mmap) fn gq_aggregate()->bool =
+  let p=sys_mmap_rw(180224) in let mx=9223372036854775807 in
+  let a=gq_col(p,0,1,0,0) in let b=gq_col(a+32,0,3,0,mx) in let d=gq_col(b,1,3,0,mx) in
+  let s=std_trow_wire_schema_init(p+128+(d&0),p,1,1) in
+  let ds=std_trow_wire_schema_init(p+160+(s&0),p+32,2,2) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+192+(ds&0),p+128,p+160) in
+  let w=p+1024+(pair&0) in
+  let h=gq_put(w,0,282583905620807) in let j=gq_put(h,8,-16580092) in
+  let k=gq_put(j,16,-1084479242241) in let l=gq_put(k,24,-9222668349412999169) in
+  let m=gq_put(l,32,1152) in let z=gq_put(m,65570,8323330) in
+  let can=iterate(gq_fill,86080,p+70000+(z&0)) in
+  s==0 && ds==0 && pair==0 &&
+    std_trow_projection_wire_decode_measure(p+512+(can&0),w,65573,p+192)==-5 &&
+    std_trow_projection_wire_decode(p+512,w,65573,p+192,p+70000,86080)==-5 &&
+    std_trow_projection_wire_decode_measure(p+512,w,65572,p+192)==-5 &&
+    std_trow_projection_wire_decode(p+512,w,65572,p+192,p+70000,86080)==-5 &&
+    iterate(gq_can,86080,1,p+70000)==1;
+
+/// Independently fill exact maximum source count with scalar descriptors.
+effect(mmap) fn gq_copy_col(p:int,i:int)->int = gq_col(p,i,1,0,0);
+
+/// Exact canonical source-index boundary 255, reject 256 without plan writes.
+effect(mmap) fn gq_copy_max()->bool =
+  let p=sys_mmap_rw(65536) in let a=iterate(gq_copy_col,256,p) in
+  let adjacent=gq_col(a,256,1,0,0) in
+  let b=gq_col(adjacent+8192,0,1,0,0) in
+  let s=std_trow_wire_schema_init(p+8256+(b&0),p,256,1) in
+  let ds=std_trow_wire_schema_init(p+8288+(s&0),p+8192,1,2) in
+  let pair=std_trow_projection_wire_schema_pair_init(p+8320+(ds&0),p+8256,p+8288) in
+  let rule=gq_rule(p+8352+(pair&0),0,0,255,0,0) in
+  let spec=std_trow_projection_rule_spec_init(p+8384+(rule&0),p+8352,1,0,0) in
+  let n=std_trow_projection_plan_init(p+9000+(spec&0),6264,p+8256,p+8288,p+8384,p+8500) in
+  let width=std_trow_projection_wire_encode(p+8500,p+9000,n,p+8320,p+16000,1024) in
+  s!=0 || ds!=0 || pair!=0 || spec!=0 || n!=6264 || width!=526 ||
+    (buf_byte(p+16000,width-2)&255)!=255 || (buf_byte(p+16000,width-1)&255)!=1 ||
+    std_trow_projection_wire_decode(p+8500,p+16000,width,p+8320,p+18000,n)!=n ||
+    iterate(gq_eq,n,1,p+18000,p+9000)!=1 ? false :
+  let x=buf_set_byte(p+16000,width-2,128) in let y=buf_set_byte(p+16000+(x&0),width-1,2) in
+  let can=iterate(gq_fill,n,p+18000+(y&0)) in
+  std_trow_projection_wire_decode_measure(p+8500+(can&0),p+16000,width,p+8320)==-3 &&
+    std_trow_projection_wire_decode(p+8500,p+16000,width,p+8320,p+18000,n)==-3 &&
+    iterate(gq_can,n,1,p+18000)==1;
+
+
+/// Reject invalid geometry and preserve schema-pair bytes before any publication.
+effect(mmap) fn gq_api(p:int)->bool =
+  let c=iterate(gq_fill,16,p+5500) in
+  std_trow_projection_wire_schema_pair_init(c,0,p+1152)!=-4 ||
+    iterate(gq_can,16,1,c)!=1 ? false :
+  std_trow_projection_wire_decode_measure(p+3500,0,0,p+1224)==-1 &&
+    std_trow_projection_wire_decode_measure(p+3500,0,1,p+1224)==-4 &&
+    std_trow_projection_wire_decode_measure(p+3500,p,-1,p+1224)==-4 &&
+    std_trow_projection_wire_decode_measure(p+3500,p,126,0)==-4 &&
+    std_trow_projection_wire_encode(p+3500,p+1280,838,p+1224,0,126)==-4 &&
+    std_trow_projection_wire_decode(p+3500,p,126,p+1224,0,838)==-4;
+
+/// Canonical bidirectional GSP1, exact identities, all truncations and typed mutations.
+effect(mmap) fn gq_all()->int =
+  let p=sys_mmap_rw(32768) in
+  gq_setup(p)==false ? 1 : gq_api(p)==false ? 14 :
+  std_trow_projection_wire_version()!=1 || std_trow_projection_wire_max_bytes()!=73493 ||
+    std_trow_projection_wire_context_size()!=416 || std_trow_projection_wire_schema_pair_size()!=16 ? 2 :
+  std_trow_projection_wire_measure(p+3500,p+1280,838,p+1224)!=126 ||
+    gq_encode_reject(p)==false ? 3 :
+  std_trow_projection_wire_encode(p+3500,p+1280,838,p+1224,p+4000,126)!=126 ||
+    iterate(gq_eq,126,1,p+4000,p)!=1 || iterate(gq_can,130,1,p+4126)!=1 ? 4 :
+  iterate(gq_trunc,126,1,p)!=1 || iterate(gq_mut,30,1,p)!=1 ? 5 :
+  let can=iterate(gq_fill,1024,p+2400) in
+  std_trow_projection_wire_decode_measure(p+3500+(can&0),p,126,p+1224)!=838 ||
+    std_trow_projection_wire_decode(p+3500,p,126,p+1224,p+2400,837)!=-4 ||
+    iterate(gq_can,1024,1,p+2400)!=1 ? 6 :
+  std_trow_projection_wire_decode(p+3500,p,126,p+1224,p+2400,838)!=838 ||
+    iterate(gq_eq,838,1,p+2400,p+1280)!=1 || iterate(gq_can,186,1,p+3238)!=1 ? 7 :
+  let poison=iterate(gq_fill,838,p+1280) in let poison2=iterate(gq_fill,126,p+(poison&0)) in
+  std_trow_projection_wire_encode(p+3500+(poison2&0),p+2400,838,p+1224,p+5600,126)!=126 ||
+    iterate(gq_eq,126,1,p+5600,p+4000)!=1 ? 8 :
+  gq_pipeline(p,0)==false || gq_pipeline(p,1)==false ? 9 :
+  gq_zero()==false ? 10 : gq_big()==false ? 11 : gq_aggregate()==false ? 12 : gq_copy_max()==false ? 13 : 0;
+
+/// Exact native test execution witness; a wrong entrypoint cannot satisfy the gate.
+effect(mmap,io,write,exit) fn main()->int =
+  let rc=gq_all() in rc!=0 ? sys_exit(rc) :
+  let p=sys_mmap_rw(64) in let a=gq_put(p,0,6859352026071913287) in
+  let b=gq_put(a,8,5719366288683581774) in let d=gq_put(b,16,2635) in
+  let n=sys_write(1,d,18) in sys_exit(n==18 ? 0 : 77);
