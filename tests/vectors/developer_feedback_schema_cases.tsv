@@ -1,0 +1,53 @@
+#case	mode	from	to	expected_rc	reason
+canonical	copy	-	-	0	PASS
+optional_final_lf	compact	-	-	0	PASS
+valid_unicode	replace	"title": "Source zero-argument function called with an explicit argument"	"title": "Тест — пример"	0	PASS
+valid_escaped_value	replace	"title": "Source zero-argument function called with an explicit argument"	"title": "line\nquote\" pair \uD83D\uDE00"	0	PASS
+shape_only_changed_hash	replace	"source_sha256": "f2c7803b762440ec90ccf459127578e111ec2eeb62a61e65773f54d2765e0436"	"source_sha256": "0000000000000000000000000000000000000000000000000000000000000000"	0	PASS
+shape_only_missing_plain_path	replace	"path": "tests/vectors/developer_feedback_example.gs.txt"	"path": "tests/vectors/not-present-shape-only.gs.txt"	0	PASS
+shape_only_unknown_commit	replace	"base_commit": "42c3c7c6e7d2b3a752c3301f68b69e0e45a58405"	"base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"	0	PASS
+shape_only_unknown_duplicate	replace	"duplicate_of": "GS-COMPILER-ZERO-ARITY-STRICTNESS"	"duplicate_of": "GS-UNKNOWN-EXAMPLE"	0	PASS
+valid_dependency_pair	replace	"dependencies": []	"dependencies": [{"path":"std/math.gs","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]	0	PASS
+valid_decimal_target	replace	"target": 0	"target": 0.5	0	PASS
+valid_nullable_expected_exit	replace	"exit_code": 1	"exit_code": null	0	PASS
+duplicate_root	replace	"schema_version": 1,	"schema_version": 1, "schema_version": 1,	1	duplicate_key
+duplicate_nested	replace	"status": "NOT_SUBMITTED",	"status": "NOT_SUBMITTED", "status": "NOT_SUBMITTED",	1	duplicate_key
+duplicate_dependency_field	replace	"dependencies": []	"dependencies": [{"path":"a","path":"b","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]	1	duplicate_key
+escaped_key	replace	"schema_version"	"\u0073chema_version"	1	field
+unknown_key	replace	"schema_version"	"unknown_version"	1	field
+missing_required	drop	"source_sha256": "f2c7803b762440ec90ccf459127578e111ec2eeb62a61e65773f54d2765e0436",	-	1	field
+bad_proposal_id	replace	"proposal_id": "GS-DEV-FEEDBACK-EXAMPLE-1"	"proposal_id": "GS-A--B-"	1	field
+bad_duplicate_id	replace	"duplicate_of": "GS-COMPILER-ZERO-ARITY-STRICTNESS"	"duplicate_of": "gs-bad"	1	field
+short_commit	replace	"base_commit": "42c3c7c6e7d2b3a752c3301f68b69e0e45a58405"	"base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"	1	field
+short_source_hash	replace	"source_sha256": "f2c7803b762440ec90ccf459127578e111ec2eeb62a61e65773f54d2765e0436"	"source_sha256": "000000000000000000000000000000000000000000000000000000000000000"	1	field
+uppercase_seed_hash	replace	"seed_sha256": "c4631267daa82b544e122e21bc4089bbef5150176abd6a293fb8fe67dd621362"	"seed_sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"	1	field
+bad_stage_hash	replace	"stage_manifest_sha256": "131c8f601933894dd80c6840cfa6ace5585de31545472d4ef9c5cd525f886665"	"stage_manifest_sha256": "z000000000000000000000000000000000000000000000000000000000000000"	1	field
+long_fixture_hash	replace	"sha256": "176caa222d6bc66a574a4dcc540e205effb98def55e72493209dd424052b54c6"	"sha256": "00000000000000000000000000000000000000000000000000000000000000000"	1	field
+unknown_target	replace	"target_id": "x86_64-linux-elf64"	"target_id": "unknown-target"	1	field
+absolute_path	replace	"path": "tests/vectors/developer_feedback_example.gs.txt"	"path": "/tmp/no-file"	1	field
+parent_relative_path	replace	"path": "tests/vectors/developer_feedback_example.gs.txt"	"path": "tests/../no-file"	1	field
+uri_path	replace	"path": "tests/vectors/developer_feedback_example.gs.txt"	"path": "https://example.invalid/repro.gs"	1	field
+blank_title	replace	"title": "Source zero-argument function called with an explicit argument"	"title": "    "	1	field
+unknown_proposal_status	replace	"status": "PROPOSED"	"status": "DONE"	1	field
+false_submitted	replace	"status": "NOT_SUBMITTED"	"status": "SUBMITTED_FOR_REVIEW"	1	consistency
+false_submission_ref	replace	"review_ref": null	"review_ref": "example"	1	consistency
+false_stage_verified	replace	"stage_bytes_check": "NOT_RUN"	"stage_bytes_check": "VERIFIED"	1	consistency
+false_runtime	replace	"kind": "NOT_RUN"	"kind": "NATIVE"	1	consistency
+false_host	replace	"host_os": null	"host_os": "Linux"	1	consistency
+false_observed_phase	replace	"phase": null	"phase": "compile"	1	consistency
+false_observed_exit	replace	"exit_code": null	"exit_code": 0	1	consistency
+false_observed_digest	replace	"output_sha256": null	"output_sha256": "0000000000000000000000000000000000000000000000000000000000000000"	1	consistency
+false_review	replace	"decision": "NOT_REVIEWED"	"decision": "CONSIDER_FOR_ROADMAP"	1	consistency
+false_release	replace	"release_artifact": "NOT_OBSERVED"	"release_artifact": "PUBLISHED"	1	field
+false_remote_ci	replace	"remote_ci": "NOT_OBSERVED"	"remote_ci": "PASS"	1	field
+example_measured_baseline	replace	"baseline": null	"baseline": 17	1	consistency
+bad_number	replace	"schema_version": 1,	"schema_version": 01,	1	json
+bad_escape	replace	"schema_version"	"\q"	1	json
+unpaired_surrogate	replace	"schema_version"	"\uD800"	1	json
+truncated	truncate	-	-	1	json
+extra_data	append	-	-	1	json
+crlf	crlf	-	-	1	json
+bad_utf8	bad_utf8	-	-	1	json
+oversize	oversize	-	-	1	limit
+run_reported_unrun	reported	REPORTED	run	1	consistency
+compile_independent_unrun	reported	INDEPENDENTLY_REPRODUCED	compile	0	PASS
