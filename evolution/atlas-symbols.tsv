@@ -17739,89 +17739,89 @@ std/codec_json.gs:685	std_json_cser_step	(out:ints, i:int, tape:ints, input:ints
 std/codec_json.gs:695	std_json_serialize	(out:ints, tape:ints, input:ints, root:int) -> ints	-	[JSON codec] std json serialize. Params: (out, tape, input, root). Returns: ints (fail-closed on invalid input).
 std/codec_json.gs:705	std_json_depth_ok	(depth:int) -> int	-	[JSON codec] std json depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:709	std_json_is_valid_escape	(c:int) -> int	-	[JSON codec] std json is valid escape. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:713	std_json_is_high_surrogate	(cp:int) -> int	-	[JSON codec] std json is high surrogate. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:717	std_json_is_low_surrogate	(cp:int) -> int	-	[JSON codec] std json is low surrogate. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:721	std_json_surrogate_pair_ok	(hi:int, lo:int) -> int	-	[JSON codec] std json surrogate pair ok. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:725	std_json_unescaped_char_ok	(c:int) -> int	-	[JSON codec] std json unescaped char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:745	std_json_stream_step	(s:ints, i:int, in_off:int, in_len:int) -> ints	-	[JSON codec] std json stream step. Params: (s, i, in_off, in_len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:754	std_json_stream_validate_run	(s:ints, in_off:int, in_len:int) -> ints	-	[JSON codec] std json stream validate run. Params: (s, in_off, in_len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:767	std_json_bs_step	(st:int, i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs step. Params: (st, i, ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:790	std_json_bs_fast_step	(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs fast step. Params: (st, _i, ptr, len, max_depth). Returns: int (packed pos<<32 | depth<<16 | flags).
-std/codec_json.gs:819	std_json_bs_run4	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run4. Params: (st, ptr, len, max_depth). Returns: int.
-std/codec_json.gs:831	std_json_bs_run16	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run16. Params: (st, ptr, len, max_depth). Returns: int.
-std/codec_json.gs:843	std_json_bs_run64	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run64. Params: (st, ptr, len, max_depth). Returns: int.
-std/codec_json.gs:855	std_json_bs_chunk64	(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs chunk64. Params: (st, _i, ptr, len, max_depth). Returns: int.
-std/codec_json.gs:861	std_json_bslice_validate_depth	(ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bslice validate depth. Params: (ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:871	std_json_skip_ws8_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:892	std_json_skip_ws_tail_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:900	std_json_skip_ws8_r8	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:913	std_json_skip_ws8_r64	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:926	std_json_skip_ws8_chunk64	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:931	std_json_skip_ws_u64	(ptr:int, len:int, pos:int) -> int	buf	[JSON codec] std json skip ws u64. Params: (ptr, len, pos). Returns: int (first non-ws offset or len).
-std/codec_json.gs:943	std_json_skip_str8_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:959	std_json_skip_str_tail_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:968	std_json_skip_str8_r8	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:981	std_json_skip_str8_r64	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:994	std_json_skip_str8_chunk64	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:999	std_json_skip_str_u64	(ptr:int, len:int, pos:int) -> int	buf	[JSON codec] std json skip str u64. Params: (ptr, len, pos). Returns: int (first quote/backslash/ctrl offset or len).
-std/codec_json.gs:1016	j_key_match_s	(bp:int, i:int, scr:int) -> int	buf	[JSON codec] j key match s. Params: (bp, i, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1029	j_find_key_s	(b:int, i:int, scr:int) -> int	buf	[JSON codec] j find key s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1042	j_klen_b_step	(st:int, _i:int, key:int) -> int	buf	[JSON codec] j klen b step. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:1049	j_klen_r8	(st:int, _i:int, key:int) -> int	buf	[JSON codec] j klen r8. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
-std/codec_json.gs:1062	j_kmatch_b_s	(ok:int, i:int, bp:int, key:int) -> int	buf	[JSON codec] j kmatch b s. Params: (ok, i, bp, key). Returns: int (1 if matched, else 0).
-std/codec_json.gs:1067	j_kmatch_at	(b:int, q:int, len:int, key:int, klen:int) -> int	buf	[JSON codec] j kmatch at. Params: (b, q, len, key, klen). Returns: int (1 if matched, else 0).
-std/codec_json.gs:1078	j_find_key_swar_step	(st:int, _i:int, b:int, scr:int) -> int	buf	[JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos). Matche
-std/codec_json.gs:1111	j_find_key_swar_r8	(st:int, _i:int, b:int, scr:int) -> int	buf	[JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos).
-std/codec_json.gs:1124	json_find_val_off	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json find val off. Params: (sl, key, scr). Returns: int (byte offset immediately after top-level "key": or -1 if missing, inval
-std/codec_json.gs:1142	j_skip_ws_at	(b:int, off:int, end:int, scr:int) -> int	buf	[JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1147	json_get_i64	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1161	j_copy_qstr_s	(src:int, i:int, scr:int) -> int	buf	[JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1174	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	[JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1193	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
-std/codec_json.gs:1195	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
-std/codec_json.gs:1197	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
-std/codec_json.gs:1200	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1205	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1220	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1232	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
-std/codec_json.gs:1236	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1246	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1253	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1265	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1269	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1273	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1277	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1286	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1305	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1309	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1313	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1317	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1321	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1326	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1330	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1334	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1340	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1345	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1349	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1354	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1361	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1369	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1378	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1402	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1406	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1412	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1421	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1428	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1436	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1444	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
-std/codec_json.gs:1447	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
-std/codec_json.gs:1450	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
-std/codec_json.gs:1452	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
-std/codec_json.gs:1455	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
-std/codec_json.gs:1457	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
-std/codec_json.gs:1460	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
-std/codec_json.gs:1462	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
-std/codec_json.gs:1464	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
+std/codec_json.gs:713	std_json_is_high_surrogate	(cp:int) -> int	-	JSON compatibility wrapper; return 1 for a UTF-16 high surrogate, otherwise 0.
+std/codec_json.gs:716	std_json_is_low_surrogate	(cp:int) -> int	-	JSON compatibility wrapper; return 1 for a UTF-16 low surrogate, otherwise 0.
+std/codec_json.gs:719	std_json_surrogate_pair_ok	(hi:int, lo:int) -> int	-	[JSON codec] std json surrogate pair ok. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:723	std_json_unescaped_char_ok	(c:int) -> int	-	[JSON codec] std json unescaped char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:743	std_json_stream_step	(s:ints, i:int, in_off:int, in_len:int) -> ints	-	[JSON codec] std json stream step. Params: (s, i, in_off, in_len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:752	std_json_stream_validate_run	(s:ints, in_off:int, in_len:int) -> ints	-	[JSON codec] std json stream validate run. Params: (s, in_off, in_len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:765	std_json_bs_step	(st:int, i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs step. Params: (st, i, ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:788	std_json_bs_fast_step	(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs fast step. Params: (st, _i, ptr, len, max_depth). Returns: int (packed pos<<32 | depth<<16 | flags).
+std/codec_json.gs:817	std_json_bs_run4	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run4. Params: (st, ptr, len, max_depth). Returns: int.
+std/codec_json.gs:829	std_json_bs_run16	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run16. Params: (st, ptr, len, max_depth). Returns: int.
+std/codec_json.gs:841	std_json_bs_run64	(st:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs run64. Params: (st, ptr, len, max_depth). Returns: int.
+std/codec_json.gs:853	std_json_bs_chunk64	(st:int, _i:int, ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bs chunk64. Params: (st, _i, ptr, len, max_depth). Returns: int.
+std/codec_json.gs:859	std_json_bslice_validate_depth	(ptr:int, len:int, max_depth:int) -> int	buf	[JSON codec] std json bslice validate depth. Params: (ptr, len, max_depth). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:869	std_json_skip_ws8_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:890	std_json_skip_ws_tail_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:898	std_json_skip_ws8_r8	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:911	std_json_skip_ws8_r64	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:924	std_json_skip_ws8_chunk64	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip ws8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:929	std_json_skip_ws_u64	(ptr:int, len:int, pos:int) -> int	buf	[JSON codec] std json skip ws u64. Params: (ptr, len, pos). Returns: int (first non-ws offset or len).
+std/codec_json.gs:941	std_json_skip_str8_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:957	std_json_skip_str_tail_step	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:966	std_json_skip_str8_r8	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 r8. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:979	std_json_skip_str8_r64	(st:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 r64. Params: (st, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:992	std_json_skip_str8_chunk64	(st:int, _i:int, ptr:int, len:int) -> int	buf	[JSON codec] std json skip str8 chunk64. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:997	std_json_skip_str_u64	(ptr:int, len:int, pos:int) -> int	buf	[JSON codec] std json skip str u64. Params: (ptr, len, pos). Returns: int (first quote/backslash/ctrl offset or len).
+std/codec_json.gs:1014	j_key_match_s	(bp:int, i:int, scr:int) -> int	buf	[JSON codec] j key match s. Params: (bp, i, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1027	j_find_key_s	(b:int, i:int, scr:int) -> int	buf	[JSON codec] j find key s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1040	j_klen_b_step	(st:int, _i:int, key:int) -> int	buf	[JSON codec] j klen b step. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:1047	j_klen_r8	(st:int, _i:int, key:int) -> int	buf	[JSON codec] j klen r8. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+std/codec_json.gs:1060	j_kmatch_b_s	(ok:int, i:int, bp:int, key:int) -> int	buf	[JSON codec] j kmatch b s. Params: (ok, i, bp, key). Returns: int (1 if matched, else 0).
+std/codec_json.gs:1065	j_kmatch_at	(b:int, q:int, len:int, key:int, klen:int) -> int	buf	[JSON codec] j kmatch at. Params: (b, q, len, key, klen). Returns: int (1 if matched, else 0).
+std/codec_json.gs:1076	j_find_key_swar_step	(st:int, _i:int, b:int, scr:int) -> int	buf	[JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos). Matche
+std/codec_json.gs:1109	j_find_key_swar_r8	(st:int, _i:int, b:int, scr:int) -> int	buf	[JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos).
+std/codec_json.gs:1122	json_find_val_off	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json find val off. Params: (sl, key, scr). Returns: int (byte offset immediately after top-level "key": or -1 if missing, inval
+std/codec_json.gs:1140	j_skip_ws_at	(b:int, off:int, end:int, scr:int) -> int	buf	[JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1145	json_get_i64	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1159	j_copy_qstr_s	(src:int, i:int, scr:int) -> int	buf	[JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1172	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	[JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1191	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
+std/codec_json.gs:1193	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
+std/codec_json.gs:1195	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
+std/codec_json.gs:1198	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1203	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1218	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1230	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
+std/codec_json.gs:1234	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1244	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1251	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1263	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1267	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1271	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1275	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1284	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1303	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1307	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1311	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1315	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1319	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1324	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1328	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1332	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1338	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1343	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1347	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1352	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1359	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1367	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1376	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1400	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1404	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1410	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1419	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1426	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1434	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1442	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
+std/codec_json.gs:1445	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
+std/codec_json.gs:1448	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
+std/codec_json.gs:1450	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
+std/codec_json.gs:1453	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
+std/codec_json.gs:1455	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
+std/codec_json.gs:1458	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
+std/codec_json.gs:1460	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
+std/codec_json.gs:1462	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
 std/codec_varint.gs:14	ber_tag_class	(tag: int) -> int	-	[codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:17	ber_tag_constructed	(tag: int) -> int	-	[codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:21	ber_len_bytes_ok	(n: int) -> int	-	[codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).
@@ -20402,7 +20402,7 @@ std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt second
 std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:14	std_dt_is_leap_year	(year:int) -> int	-	[time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:23	std_time_days_in_month	(year:int, month:int) -> int	-	[time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:29	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	[time core] std time is valid date. Params: (year, month, day). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:29	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	Return 1 for valid proleptic Gregorian dates in years 0000..9999; otherwise 0.
 std/time_core.gs:34	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	[time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:38	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	[time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:47	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
@@ -20427,28 +20427,30 @@ std/unicode_text.gs:86	utf16_high_start	() -> int	-	[unicode text] utf16 high st
 std/unicode_text.gs:88	utf16_high_end	() -> int	-	[unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:90	utf16_low_start	() -> int	-	[unicode text] utf16 low start. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:92	utf16_low_end	() -> int	-	[unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:95	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:101	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:105	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:109	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:116	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:122	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:129	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:148	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:156	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:185	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:202	std_utf8_valid_scalar	(c:int) -> int	-	[unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:206	std_utf8_workspace_words	(output_items:int) -> int	-	[unicode text] std utf8 workspace words. Params: (output_items). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:210	std_utf8_seq_len	(lead:int) -> int	-	[unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:217	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	[unicode text] std utf8 not overlong. Params: (seq_len, cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:230	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:235	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/unicode_text.gs:238	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
-std/unicode_text.gs:241	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
-std/unicode_text.gs:244	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
-std/unicode_text.gs:248	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:251	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:254	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:95	utf16_is_high_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
+std/unicode_text.gs:99	utf16_is_low_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
+std/unicode_text.gs:103	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:109	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:113	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:117	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:124	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:130	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:137	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:156	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:164	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:193	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:210	std_utf8_valid_scalar	(c:int) -> int	-	[unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:214	std_utf8_workspace_words	(output_items:int) -> int	-	[unicode text] std utf8 workspace words. Params: (output_items). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:218	std_utf8_seq_len	(lead:int) -> int	-	[unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:225	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	[unicode text] std utf8 not overlong. Params: (seq_len, cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:238	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:243	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/unicode_text.gs:246	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
+std/unicode_text.gs:249	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+std/unicode_text.gs:252	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
+std/unicode_text.gs:256	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:259	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:262	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -20687,6 +20689,7 @@ tests/std/compute_worker_daemon_e2e.gs:167	main	(argc_dummy:int) -> int	mmap, op
 tests/std/fenced_wrapper_eof_fix_spec.gs:7	fw_eof_guard_entry	(expected:int, got:int, probe_rc:int) -> int requires expected >	-	[fenced wrapper eof fix spec] fw eof guard entry. Params: (expected, got, probe_rc). Returns: int (negative/non-zero signals contract error)
 tests/std/frame_abi_eof_strict_contract.gs:6	entry	(op: int, a: int, b: int, c: int, d: int, e: int) -> int requires op >	-	[frame abi eof strict contract] entry. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 tests/std/gcra_admission_selftest.gs:5	main	() -> int	-	Entry point invoking gcra_selftest(). Returns: 0 on pass.
+tests/std/json_surrogate_compat_gate.gs:4	main	() -> int	exit	Check the legacy JSON predicate API and pair validator without importing Unicode explicitly.
 tests/std/phase24_http_kv_gate.gs:29	p24_p4	(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints	-	Store a 32-bit value at offset using four little-endian byte writes.
 tests/std/phase24_http_kv_gate.gs:33	rec	(s:ints, id:int, ok:int) -> ints	-	Record one gate check pass/fail outcome into the result summary counters.
 tests/std/phase24_http_kv_gate.gs:42	c01	(s:ints) -> ints	-	Execute phase24 HTTP/KV contract check c01.
@@ -21111,6 +21114,7 @@ tests/std/phase24_http_kv_gate.gs:2716	run_v10_b	(s:ints) -> ints	-	Run phase24 
 tests/std/phase24_http_kv_gate.gs:2718	run_v10_c	(s:ints) -> ints	-	Run phase24 regression suite v10 batch C.
 tests/std/phase24_http_kv_gate.gs:2721	finish	(s:ints) -> ints	-	Write final phase24 gate summary header, counts, and magic word.
 tests/std/phase24_http_kv_gate.gs:2732	main	(s:ints) -> ints	-	Entry point executing all phase24 HTTP and KV contract suites.
+tests/std/utf16_surrogate_core_gate.gs:4	main	() -> int	exit	Return the first broken Unicode-only assertion (0 = all checks pass).
 tests/std/verify_dns_tls_gate.gs:10	chk_dns_a	() -> int	-	Run DNS header and scratch-size unit assertions (batch A).
 tests/std/verify_dns_tls_gate.gs:26	chk_dns_b	() -> int	-	Run DNS question validation unit assertions (batch B).
 tests/std/verify_dns_tls_gate.gs:42	chk_dns_c	() -> int	-	Run DNS name-skipping and compression-pointer assertions (batch C).
@@ -33448,13 +33452,15 @@ tools/gs-spec-gen/gs_spec_gen.gs:144	d_copy_step	(st:int, k:int, src:int) -> int
 tools/gs-spec-gen/gs_spec_gen.gs:150	d_commit	(st:int, src:int) -> int	buf	Deduplicate and commit staged diagnostic code into table.
 tools/gs-spec-gen/gs_spec_gen.gs:167	scan_diag_step	(st:int, i:int, src:int) -> int	buf	Iteration step scanning source bytes for diagnostic code literals.
 tools/gs-spec-gen/gs_spec_gen.gs:192	read_all_step	(st:int, k:int, ctx:int) -> int	read, buf	Iteration step reading input specification bytes from stdin.
-tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_mul_name	(b:int, i:int, n:int) -> int	-	Identify one canonical multiplicative descriptor declaration.
-tools/gs-spec-gen/gs_spec_gen.gs:218	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
-tools/gs-spec-gen/gs_spec_gen.gs:221	grammar_mul_tuple	(st:int, b:int, i:int, n:int, kind:int) -> int	buf	Read one canonical descriptor tuple with a mandatory -1 sentinel.
-tools/gs-spec-gen/gs_spec_gen.gs:247	grammar_mul_scan	(st:int, i:int, b:int) -> int	buf	Extract the three multiplicative rules directly from canonical syntax text.
-tools/gs-spec-gen/gs_spec_gen.gs:263	grammar_mul_ok	(st:int) -> int	-	All three canonical rules must agree on positive precedence and left associativity.
-tools/gs-spec-gen/gs_spec_gen.gs:271	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
-tools/gs-spec-gen/gs_spec_gen.gs:394	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
+tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_infix_name	(b:int, i:int, n:int) -> int	-	Recognize mul/div/rem/add/sub in canonical syntax (1..5, zero means unrelated).
+tools/gs-spec-gen/gs_spec_gen.gs:220	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
+tools/gs-spec-gen/gs_spec_gen.gs:223	grammar_infix_tuple	(st:int, b:int, i:int, n:int, kind:int) -> int	buf	Read one canonical tuple. Five-slot arrays: seen@296, prec@336, bind@376, op@416; bad@456.
+tools/gs-spec-gen/gs_spec_gen.gs:249	grammar_infix_scan	(st:int, i:int, b:int) -> int	buf	Extract additive and multiplicative rules together directly from canonical syntax text.
+tools/gs-spec-gen/gs_spec_gen.gs:265	grammar_rule_ok	(st:int, slot:int, op:int, prec:int) -> int	-	Match one rule against its token, the family precedence, and left binding power.
+tools/gs-spec-gen/gs_spec_gen.gs:270	grammar_infix_ok	(st:int) -> int	-	Require positive additive precedence below multiplicative; both families associate left.
+tools/gs-spec-gen/gs_spec_gen.gs:278	grammar_op_byte	(c:int) -> int	-	Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
+tools/gs-spec-gen/gs_spec_gen.gs:282	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
+tools/gs-spec-gen/gs_spec_gen.gs:422	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:17	is_fenced	(st:int, buf:int, s:int, e:int) -> int	buf	Predicate checking whether fenced holds.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:21	check_line	(st:int, buf:int, s:int, e:int) -> int	write, buf	Perform check line (effect: write, mmap).
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:44	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point verifying zero-foreign-language invariants for spec generation.

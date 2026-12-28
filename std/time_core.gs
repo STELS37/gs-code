@@ -25,9 +25,9 @@ fn std_time_days_in_month(year:int, month:int) -> int =
   ((month == 4 || month == 6 || month == 9 || month == 11) ? 30 :
   ((month >= 1 && month <= 12) ? 31 : 0));
 
-/// [time core] std time is valid date. Params: (year, month, day). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for valid proleptic Gregorian dates in years 0000..9999; otherwise 0.
 fn std_time_is_valid_date(year:int, month:int, day:int) -> int =
-  (year >= 1 && year <= 9999 && month >= 1 && month <= 12 &&
+  (year >= 0 && year <= 9999 && month >= 1 && month <= 12 &&
    day >= 1 && day <= std_time_days_in_month(year, month)) ? 1 : 0;
 
 /// [time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).

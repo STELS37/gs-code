@@ -709,13 +709,11 @@ fn std_json_depth_ok(depth:int) -> int =
 fn std_json_is_valid_escape(c:int) -> int =
   (c == 34 || c == 92 || c == 47 || c == 98 || c == 102 || c == 110 || c == 114 || c == 116 || c == 117) ? 1 : 0;
 
-/// [JSON codec] std json is high surrogate. Params: (cp). Returns: int (negative/non-zero signals contract error).
-fn std_json_is_high_surrogate(cp:int) -> int =
-  (cp >= 55296 && cp <= 56319) ? 1 : 0;
+/// JSON compatibility wrapper; return 1 for a UTF-16 high surrogate, otherwise 0.
+fn std_json_is_high_surrogate(cp:int) -> int = utf16_is_high_surrogate(cp);
 
-/// [JSON codec] std json is low surrogate. Params: (cp). Returns: int (negative/non-zero signals contract error).
-fn std_json_is_low_surrogate(cp:int) -> int =
-  (cp >= 56320 && cp <= 57343) ? 1 : 0;
+/// JSON compatibility wrapper; return 1 for a UTF-16 low surrogate, otherwise 0.
+fn std_json_is_low_surrogate(cp:int) -> int = utf16_is_low_surrogate(cp);
 
 /// [JSON codec] std json surrogate pair ok. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
 fn std_json_surrogate_pair_ok(hi:int, lo:int) -> int =

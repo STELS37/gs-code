@@ -1,0 +1,28 @@
+/// For one month, compare its public length with the independent datetime engine.
+/// The last day must exist and the day after it must not.
+fn gc_month(total:int,index:int,year:int) -> int =
+  let m=index+1 in let n=dt_month_days(year,m) in
+  total<0 || std_time_days_in_month(year,m)!=n ||
+    std_time_is_valid_date(year,m,n)!=1 || std_time_is_valid_date(year,m,n+1)!=0
+    ? -1 : total+n;
+
+/// The Gregorian weekday and leap-day pattern repeats every 400 years.
+fn gc_year(total:int,i:int) -> int =
+  total<0 ? -1 : iterate(gc_month,12,total,i);
+/// Check both ends of the four-digit Gregorian year range and century crossings.
+effect(exit) fn main() -> int =
+  sys_exit(std_time_is_valid_date(0,2,29) != 1 ? 1 :
+    std_time_is_valid_date(0,3,1) != 1 ? 2 :
+    std_time_is_valid_date(-1,12,31) != 0 ? 3 :
+    std_time_is_valid_date(9999,12,31) != 1 ? 4 :
+    std_time_is_valid_date(10000,1,1) != 0 ? 5 :
+    std_time_is_valid_date(1900,2,29) != 0 ? 6 :
+    std_time_is_valid_date(2000,2,29) != 1 ? 7 :
+    std_time_is_valid_date(2024,2,29) != 1 ? 8 :
+    std_time_is_valid_date(2023,2,29) != 0 ? 9 :
+    std_time_is_valid_date(2000,2,30) != 0 ? 10 :
+    std_time_is_valid_date(2024,4,31) != 0 ? 11 :
+    std_time_is_valid_date(2024,0,1) != 0 ? 12 :
+    std_time_is_valid_date(2024,13,1) != 0 ? 13 :
+    std_time_is_valid_date(2024,1,0) != 0 ? 14 :
+    iterate(gc_year,400,0) != 146097 ? 15 : 0);

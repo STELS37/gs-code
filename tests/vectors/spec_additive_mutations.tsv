@@ -1,0 +1,12 @@
+#case	add_tuple	sub_tuple	mul_prec	mul_bind	status	add_prec	add_bind
+canonical	43,-1,5,6	45,-1,5,6	6	7	PASS	5	6
+changed_pair	43,-1,4,5	45,-1,4,5	6	7	PASS	4	5
+double_digit	43,-1,10,11	45,-1,10,11	12	13	PASS	10	11
+formerly_valid_mul_shift	43,-1,5,6	45,-1,5,6	8	9	PASS	5	6
+one_sided	43,-1,5,6	45,-1,4,5	6	7	FAIL	5	6
+wrong_binding	43,-1,5,7	45,-1,5,7	6	7	FAIL	5	7
+zero_precedence	43,-1,0,1	45,-1,0,1	6	7	FAIL	0	1
+same_precedence_as_mul	43,-1,6,7	45,-1,6,7	6	7	FAIL	6	7
+wrong_sentinel	43,0,5,6	45,-1,5,6	6	7	FAIL	0	0
+wrong_token_quote	34,-1,5,6	45,-1,5,6	6	7	FAIL	5	6
+missing_add	omit	45,-1,5,6	6	7	FAIL	0	0

@@ -1,0 +1,10 @@
+/// Run variable operands through the native compiler to check precedence and left association.
+fn add_mix(a:int,b:int,c:int) -> int = a+b*c;
+fn sub_mix(a:int,b:int,c:int) -> int = a-b*c;
+fn add_sub(a:int,b:int,c:int) -> int = a+b-c;
+fn sub_sub(a:int,b:int,c:int) -> int = a-b-c;
+effect(exit) fn main() -> int =
+  sys_exit(add_mix(8,2,3)!=14 ? 1 :
+    sub_mix(17,2,5)!=7 ? 2 :
+    add_sub(5,9,7)!=7 ? 3 :
+    sub_sub(20,5,3)!=12 ? 4 : 0);

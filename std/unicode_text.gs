@@ -91,6 +91,14 @@ fn utf16_low_start() -> int = 56320;
 /// [unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_low_end() -> int = 57343;
 
+/// Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
+fn utf16_is_high_surrogate(cp:int) -> int =
+  (cp >= utf16_high_start() && cp <= utf16_high_end()) ? 1 : 0;
+
+/// Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
+fn utf16_is_low_surrogate(cp:int) -> int =
+  (cp >= utf16_low_start() && cp <= utf16_low_end()) ? 1 : 0;
+
 /// [unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
 fn utf16_encode_units(cp:int) -> int =
   (cp < 0 || cp > 1114111) ? -2 :
@@ -107,7 +115,7 @@ fn utf16_encode_lo(cp:int) -> int =
 
 /// [unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
 fn utf16_decode_pair(hi:int, lo:int) -> int =
-  (std_json_is_high_surrogate(hi) == 1 && std_json_is_low_surrogate(lo) == 1) ?
+  (utf16_is_high_surrogate(hi) == 1 && utf16_is_low_surrogate(lo) == 1) ?
     (65536 + (hi - 55296) * 1024 + (lo - 56320)) : -1;
 
 // ---- Byte-stream RFC 2781 UTF-16LE/BE engine ----
@@ -159,12 +167,12 @@ fn utf16_dec_step(s:ints, k:int, total_units:int, be:int) -> ints =
   cur >= total_units ? s :
   let u0 = utf16_read_unit(s, cur * 2, be) in
   u0 < 0 ? std_base64_fail(s, -5) :
-  std_json_is_low_surrogate(u0) == 1 ? std_base64_fail(s, -1) :
-  std_json_is_high_surrogate(u0) == 1 ? (
+  utf16_is_low_surrogate(u0) == 1 ? std_base64_fail(s, -1) :
+  utf16_is_high_surrogate(u0) == 1 ? (
     cur + 1 >= total_units ? std_base64_fail(s, -3) :
     let u1 = utf16_read_unit(s, (cur + 1) * 2, be) in
     u1 < 0 ? std_base64_fail(s, -5) :
-    std_json_is_low_surrogate(u1) == 0 ? std_base64_fail(s, -1) :
+    utf16_is_low_surrogate(u1) == 0 ? std_base64_fail(s, -1) :
     let out_pos = ints_get(s, 2041, 0) in
     let cp = utf16_decode_pair(u0, u1) in
     ints_set(

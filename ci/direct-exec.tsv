@@ -1,4 +1,5 @@
 #id	profile	expected_rc	argv
+std-gregorian-date-cycle	default	0	.gs-cache/cas/std_gregorian_dates.elf
 gs-spec-divrem-arithmetic	default	0	.gs-cache/cas/gs_spec_divrem_arithmetic.elf
 gs-language-learn-native-smoke	default	0	.gs-cache/cas/language_learn_exec.elf
 gs-language-learn-surface-parse	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	examples/pure-gs/language_learn_surface.gs.txt
@@ -361,3 +362,5 @@ region-result-effect-regression	default	0	.gs-cache/cas/gs_runner.elf	--region-r
 region-result-effect-regression-bad-argc	default	201	.gs-cache/cas/gs_runner.elf	--region-result-effect-selftest
 gs-atlas-index-bounds-guard	default	0	.gs-cache/cas/gs_runner.elf	--atlas-index-bounds-guard
 gs-atlas-index-bounds-selftest	default	0	.gs-cache/cas/gs_runner.elf	--atlas-index-bounds-selftest	.gs-cache/cas/.gs-aib-ci
+gs-utf16-surrogate-core-native	default	0	.gs-cache/cas/utf16_surrogate_core_gate.elf
+gs-json-surrogate-compat-native	default	0	.gs-cache/cas/json_surrogate_compat_gate.elf
