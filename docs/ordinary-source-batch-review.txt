@@ -15,8 +15,10 @@ split unresolved conflicts, ABI changes and high-fanout bootstrap changes.
 Scope and dependency uncertainty expands coverage, not permission to skip it.
 Test focused positive and negative cases per patch, then mandatory, affected
 and neighboring gate union on the exact immutable integrated candidate.
-An evidence-bearing candidate is distinct from a published artifact. Human
-review and existing release evidence requirements remain mandatory.
+An evidence-bearing candidate is distinct from a published artifact. Independent
+review and existing release evidence requirements remain mandatory. Candidate-specific
+agent review roles are temporary; no permanent individual integration owner is
+required. A source acceptance record is not authorization for a live operation.
 
 P1 — Prove identical ordinary tool-build reuse
 A static review of 12 ordinary Surface/TIR/learning gates found equivalent
@@ -49,3 +51,59 @@ Product service latency, resource pressure, recovery and persistence are separat
 acceptance domains. Source integration timing cannot establish their causes.
 Use existing product obligations and separately verified evidence; do not infer
 live system status, change infrastructure, or declare a release from this plan.
+
+Queue governance: evidence, not an arbitrary accumulation window
+A system-readable record identifies every proposed unique patch and review,
+its candidate-specific integration and independent-review roles, eligibility,
+ordered dependencies, overlap/duplicate decision, readiness and hold reason.
+Suggested review states: proposed, needs-evidence, review-pending, ready,
+frozen, source-accepted, release-evidence-pending, observed, or hold. A ready
+compatible slice may contain one patch; never wait just to fill a batch. Give
+review a finite timebox ending in either recorded evidence or explicit hold;
+no timeout may bypass gates. Freeze exact manifest/tree identity before final
+checks; any material change creates a new identity with affected revalidation.
+Record ready-to-freeze and ready-to-accept median/p95, hold age/reason, overlap
+and duplicate counts, unique accepted patches per time, and all changed paths
+mapped or held. Require documentation for material changed contracts and a full
+approved mandatory/affected/neighbor obligation union. Compare source, CI,
+artifact and observed status separately; unresolved required contracts or
+unmapped changes remain held rather than declared green. A source-only review
+never establishes operational release or rollback. Retain reviewed prior
+artifact identity and format compatibility as distinct handoff evidence.
+
+Initial bounded evidence (not the full pilot)
+At an exact ordinary source snapshot, three matched build-only comparisons
+alternated order: 24 fresh tool invocations versus four independent paired
+invocations. Median build-phase wall time 32.729 s versus 5.648 s (82.74%
+reduction); median child CPU 26.095 s versus 4.039 s (84.52% reduction). All
+84 explicit tool builds matched expected complete bytes and ELF checks. These
+are tool-build-phase measurements only. Full gate-body equivalence, matched
+integration batches, p95 and resource limits remain acceptance work.
+
+Scale-independent coordination criteria
+The identity, conflict and review contract does not depend on the number of
+contributors. Independent ordinary source work is grouped by dependency and
+changed contracts rather than requiring all-to-all review. Keep evidence
+bounded per candidate and retain explicit shared-dependency review; the same
+source identity and gate obligations apply at every team size. Measure unique
+accepted changes, queue age, overlap/rework and resource concurrency separately
+from active contributor count. This is an acceptance model, not agent control
+or live operational orchestration.
+
+One canonical file version
+Contributions to a common file use reviewed disjoint symbol/contract ownership
+or one composed source patch. Do not permit concurrent mutable writes to the
+same file. Temporary exact-pinned build/test snapshots have a bounded review
+lifetime and are never alternate sources of truth; retain necessary patch,
+hash and receipt evidence instead of persistent competing source copies.
+
+Additional bounded pilot evidence
+Three representative gate bodies out of the 12-gate cohort passed fresh versus
+same-key paired-tool comparison: 216 runtime cases and 17 expected negatives
+per method, 322 emitted file-map entries exactly equal. Body wall time did not
+improve (74.260 s fresh vs 76.770 s paired); only repeated tool-build work did.
+An independent two-build replay at another scratch root yielded identical tool
+artifacts on the tested pinned seed/host. Remaining nine gate bodies, actual
+changed-input invalidation and matched whole-integration measurements remain
+OPEN. Neither active contributor count nor a local test result proves
+publication, installed state or live release readiness.
