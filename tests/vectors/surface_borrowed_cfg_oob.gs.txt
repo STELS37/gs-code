@@ -1,0 +1,2 @@
+fn choose(a:slice<i64,2>,b:slice<i64,2>,n:int)->slice<i64,2>{if(n){return a;}else{return b;}}
+fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=choose(a,b,0);let idx:int=2;return c[idx];}

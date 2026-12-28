@@ -1,0 +1,3 @@
+#id	src
+ptr-condition	fn choose(a:slice<i64,1>,b:slice<i64,1>,p:ptr)->slice<i64,1>{if(p){return a;}else{return b;}} fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let p:ptr=arena(32);let c:slice<i64,1>=choose(a,b,p);return 0;}
+f32-condition	fn choose(a:slice<i64,1>,b:slice<i64,1>,p:f32)->slice<i64,1>{if(p){return a;}else{return b;}} fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let p:f32=f32_from_i64(1);let c:slice<i64,1>=choose(a,b,p);return 0;}

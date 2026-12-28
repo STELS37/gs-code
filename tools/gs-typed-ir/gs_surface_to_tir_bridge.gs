@@ -418,7 +418,12 @@ fn match_local_kind(m:int, p:int, l:int) -> int =
     (i < 0) ? 0 : buf_u64(m + o_match_locals() + i * 16, 8)
   );
 
-/// Record local names and reject redeclaration involving an enum or bounded slice.
+/// Identify internal ordinal-like names without changing ordinary scalar binding rules.
+effect(mmap) fn is_borrow_ord_name(p:int, l:int) -> int =
+  (l > 3 && w28_sttb_ub(p, 0) == 95 && w28_sttb_ub(p, 1) == 98 &&
+   w28_sttb_ub(p, 2) == 114 && bslice_is_digit(w28_sttb_ub(p, 3)) != 0) ? 1 : 0;
+
+/// Record local names and reject redeclaration involving enum, slice or selector storage.
 effect(mmap) fn record_match_local(m:int, p:int, l:int, kind:int) -> int =
   let h = w28_sttb_hash_slice(m, p, l) in
   let i = find_match_local(m, h) in
@@ -2118,7 +2123,8 @@ effect(mmap) fn stmt_let(m:int) -> int =
                     is_kw_f32(m + ts, tl) != 0 || is_kw_ptr(m + ts, tl) != 0) ? 1 : 0 in
   let kind = (is_builtin != 0) ? 0 :
              find_enum_owner(m, w28_sttb_hash_slice(m, m + ts, tl)) + 1 in
-  let reg = (kind == 0) ? record_match_local(m, m + vs, vl, (is_sl != 0) ? (0 - 1) : 0) : 0 in
+  let ord = (is_borrow_ord_name(m + vs, vl) != 0) ? (0 - 2) : 0 in
+  let reg = (kind == 0) ? record_match_local(m, m + vs, vl, (is_sl != 0) ? (0 - 1) : ord) : 0 in
   (w28_sttb_st_g(m, 24) != 0) ? 1 :
   (kind > 0) ? stmt_match_local_let(m, vs, vl, kind) + (reg & 0) :
   (is_sl != 0) ? (
@@ -2575,8 +2581,10 @@ fn o_p2_enums() -> int = 3040000;
 fn o_p2_enum_first() -> int = 3044000;
 /// Structured nominal return proof stack, 64 lexical frames of 48 bytes.
 fn o_p2_cfg_stack() -> int = 3047000;
-/// Call-frame records for exact borrowed alias tokens in live caller buffers.
+/// Borrowed call frames (16 * 24B): function row, proven formal mask, remaining return leaves.
 fn o_p2_borrow_frames() -> int = 3051000;
+/// Number of proven syntactic return leaves for each borrowed helper.
+fn o_p2_borrow_counts() -> int = 3052000;
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
@@ -3091,7 +3099,7 @@ effect(mmap) fn p2_cfg_id(m:int, f:int) -> int =
       (buf_u64(f, 0) == 3 || header != 0 || buf_u64(f, 8) != 0 || buf_u64(f, 40) != 0 ||
        bslice_is_alpha_us(p2_peek(m)) == 0) ? (let bad = p2_err(m, 36) in 1) :
         (a + w28_sttb_p64(f, 8, 1) + w28_sttb_p64(f, 16, 0) +
-         p2_nominal_return_head(m)) & 0
+         ((p2_g(m, 376) == 2) ? p2_borrow_return_head(m) : p2_nominal_return_head(m))) & 0
     ) : (
       let k = (at_start != 0 && is_kw_if(ip, n) != 0) ? 1 :
               (at_start != 0 && (is_kw_for(ip, n) != 0 || is_kw_while_bounded(ip, n) != 0)) ? 3 : header in
@@ -3181,56 +3189,36 @@ effect(mmap) fn p2_borrow_param_s(found:int, i:int, m:int) -> int =
     (iterate(p2_enum_name_s, p2_g(m, 432), 1 + (a & 0), m) != 0) ? i + 1 : 0
   );
 
-/// Prove the terminal slice result is exactly a caller-owned formal, never a fresh pointer.
-effect(mmap) fn p2_borrow_return(m:int) -> int =
+/// Validate each terminal return as a same-extent caller-owned formal and record its bit.
+effect(mmap) fn p2_borrow_return_head(m:int) -> int =
+  let saved = p2_g(m, 88) in
   let n = p2_read_id(m) in let ptr = p2_g(m, 136) + p2_g(m, 104) in
-  let fe = m + o_fns() + p2_g(m, 184) * 576 in
+  let fi = p2_g(m, 184) in let fe = m + o_fns() + fi * 576 in
   let a = p2_s(m, 424, ptr) + p2_s(m, 432, n) in
   let k = iterate(p2_borrow_param_s, buf_u64(fe, 8), a & 0, m) in
-  (n <= 0 || k <= 0 || p2_peek(m) != 59) ? (let bad = p2_err(m, 36) in 1) :
-    (w28_sttb_p64(fe, 568, k) + p2_s(m, 368, 2) +
-     p2_s(m, 88, p2_g(m, 88) + 1)) & 0;
-
-/// Scan a borrowed-result body for one terminal direct-formal return.
-effect(mmap) fn p2_borrow_scan_s(done:int, _i:int, m:int) -> int =
-  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
-    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
-    (p >= e) ? 1 : (
-      let b = p2_g(m, 136) in let ch = w28_sttb_ub(b, p) in
-      let depth = p2_g(m, 352) in
-      (bslice_is_ws(ch) != 0) ? p2_s(m, 88, p + 1) & 0 :
-      (ch == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
-        let q = p2_s(m, 88, p + 2) in iterate(p2_skip_line_s, 4096, q & 0, m) & 0
-      ) :
-      (p2_g(m, 368) == 2) ? (let bad = p2_err(m, 36) in 1) :
-      (ch == 34) ? (p2_skip_string(m) + p2_s(m, 360, 0)) & 0 :
-      (ch == 123 || ch == 125) ? (
-        (ch == 125 && depth <= 0) ? (let bad = p2_err(m, 36) in 1) :
-        (p2_s(m, 352, depth + ((ch == 123) ? 1 : (0 - 1))) +
-         p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0
-      ) :
-      (ch == 59) ? (p2_s(m, 360, 1) + p2_s(m, 88, p + 1)) & 0 :
-      (bslice_is_alpha_us(ch) != 0) ? (
-        let n = p2_read_id(m) in let ip = b + p2_g(m, 104) in
-        (p2_g(m, 360) != 0 && is_kw_return(ip, n) != 0) ? (
-          depth != 0 ? (let bad = p2_err(m, 36) in 1) : p2_borrow_return(m)
-        ) : p2_s(m, 360, 0) & 0
-      ) :
-      (p2_s(m, 88, p + 1) + p2_s(m, 360, 0)) & 0
-    )
+  let ok = (n > 0 && k > 0 && p2_peek(m) == 59) ? 1 : 0 in
+  let z = p2_s(m, 88, saved) in
+  (ok == 0) ? p2_err(m, 36) : (
+    let row = m + o_p2_borrow_counts() + fi * 8 in
+    (z + w28_sttb_p64(fe, 568, buf_u64(fe, 568) | (1 << (k - 1))) +
+     w28_sttb_p64(row, 0, buf_u64(row, 0) + 1)) & 0
   );
 
-/// Check a borrowed slice helper before any inlining, including unused declarations.
+/// Prove exhaustive terminal control flow and its set of borrowed result formals.
 effect(mmap) fn p2_check_borrowed_slice(m:int, fi:int, width:int) -> int =
   let fe = m + o_fns() + fi * 576 in
   let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
   let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
-  let a = p2_s(m, 184, fi) + p2_s(m, 384, width) +
+  let cr = m + o_p2_borrow_counts() + fi * 8 in
+  let a = p2_s(m, 184, fi) + p2_s(m, 384, width) + p2_s(m, 376, 2) +
           p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_s(m, 352, 0) +
-          p2_s(m, 360, 1) + p2_s(m, 368, 0) + w28_sttb_p64(fe, 568, 0) in
-  let d = iterate(p2_borrow_scan_s, 65536, a & 0, m) in
+          p2_cfg_init(m, 0, 0) + w28_sttb_p64(fe, 568, 0) + w28_sttb_p64(cr, 0, 0) in
+  let d = iterate(p2_nominal_return_step, 65536, a & 0, m) in
+  let root = p2_cfg_frame(m, 0) in
   let ok = (p2_g(m, 88) == be && p2_g(m, 352) == 0 &&
-            p2_g(m, 368) == 2 && buf_u64(fe, 568) > 0 && p2_g(m, 0) == 0) ? 1 : 0 in
+            buf_u64(root, 8) == 2 && buf_u64(root, 24) == 0 &&
+            buf_u64(root, 32) == 0 && buf_u64(root, 40) == 0 &&
+            buf_u64(fe, 568) > 0 && buf_u64(cr, 0) > 0 && p2_g(m, 0) == 0) ? 1 : 0 in
   let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
   (ok != 0) ? (d + z) & 0 : p2_err(m, 36);
 
@@ -3241,7 +3229,7 @@ effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
     let ty = p2_resolve_type(m, buf_u64(fe, 16)) in
     (ty == 0) ? (let bad = p2_err(m, 32) in 1) :
     // Plain pointer returns remain unsupported. A slice result is a proven
-    // caller-owned formal alias and requires no pointer result assignment.
+    // choice of caller-owned formal aliases, never a forged or fresh pointer.
     (ty == 2 && buf_u64(fe, 560) <= 0) ? (let bad = p2_err(m, 36) in 1) : (
       let c = (ty >= 4) ? p2_check_nominal_return(m, fe, ty) :
               (ty == 2) ? p2_check_borrowed_slice(m, i, buf_u64(fe, 560)) : 0 in
@@ -3675,7 +3663,7 @@ effect(mmap) fn emit_param_bind_s(done:int, i:int, m:int) -> int =
     let aty = infer_arg_type(m, caller_cid, b + ao, al) in
     let pty = buf_u64(fe, 168 + i * 8) in
     ((aty != pty && !(pty >= 4 && aty == 1)) ||
-     (buf_u64(fe, 16) == 2 && buf_u64(fe, 568) == i + 1 &&
+     (buf_u64(fe, 16) == 2 && (buf_u64(fe, 568) & (1 << i)) != 0 &&
       p2_borrow_arg_is_name(m, b + ao, al) == 0)) ? (let _e = p2_err(m, 36) in 1) : (
       let poff = buf_u64(fe, 296 + i * 8) in
       let plen = buf_u64(fe, 424 + i * 8) in
@@ -3715,32 +3703,129 @@ effect(mmap) fn p2_emit_result_decl(m:int, ty:int, cid:int) -> int =
         src_slice(m, m + o_merged() + buf_u64(first, 0), buf_u64(first, 8)) + src_b2(m, 59, 10)
   );
 
-/// Append the proven borrowed formal alias in the caller buffer and remember its exact span.
-effect(mmap) fn p2_emit_borrow_alias(m:int, sp:int, cid:int, fe:int) -> int =
-  let i = buf_u64(fe, 568) - 1 in
-  let po = buf_u64(fe, 296 + i * 8) in let pl = buf_u64(fe, 424 + i * 8) in
-  let start = p2_g(m, 448) in
-  let a = lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) +
-          lbuf_b(m, sp, 95) + lbuf_slice(m, sp, m + o_merged() + po, pl) in
-  let row = m + o_p2_borrow_frames() + (sp + 1) * 16 in
-  (a + w28_sttb_p64(row, 0, start) + w28_sttb_p64(row, 8, p2_g(m, 448) - start)) & 0;
+/// Find the first formal index in a nonempty proven bitset.
+fn p2_first_borrow_s(found:int, i:int, mask:int) -> int =
+  (found >= 0) ? found : ((mask & (1 << i)) != 0) ? i : found;
 
-/// Check remaining bytes after the exact returned alias token are only whitespace.
+/// Determine whether the proven set contains exactly one formal.
+fn p2_single_borrow(mask:int) -> int =
+  (mask > 0 && (mask & (mask - 1)) == 0) ? 1 : 0;
+
+/// Append the singleton caller alias, avoiding result storage where possible.
+effect(mmap) fn p2_emit_borrow_alias(m:int, sp:int, cid:int, fe:int) -> int =
+  let i = iterate(p2_first_borrow_s, 16, 0 - 1, buf_u64(fe, 568)) in
+  let po = buf_u64(fe, 296 + i * 8) in let pl = buf_u64(fe, 424 + i * 8) in
+  (lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) +
+   lbuf_b(m, sp, 95) + lbuf_slice(m, sp, m + o_merged() + po, pl)) & 0;
+
+/// Emit the internal scalar ordinal identifier.
+effect(mmap) fn p2_borrow_ord(m:int, cid:int) -> int =
+  src_b3(m, 95, 98, 114) + src_i64(m, cid);
+
+/// Emit one hygienic temporary capability name from the result choice fold.
+effect(mmap) fn p2_borrow_temp(m:int, cid:int, i:int) -> int =
+  src_b3(m, 95, 98, 99) + src_i64(m, cid) + src_b(m, 95) + src_i64(m, i);
+
+/// Emit the hygienic formal identifier exactly as parameter binding does.
+effect(mmap) fn p2_borrow_formal(m:int, cid:int, fe:int, i:int) -> int =
+  src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) +
+    src_slice(m, m + o_merged() + buf_u64(fe, 296 + i * 8), buf_u64(fe, 424 + i * 8));
+
+/// Emit the exact fixed-width slice annotation used by the capability checker.
+effect(mmap) fn p2_borrow_ty(m:int, width:int) -> int =
+  src_b2(m, 58, 32) + src_b4(m, 115, 108, 105, 99) + src_b4(m, 101, 60, 105, 54) +
+    src_b3(m, 52, 44, 32) + src_i64(m, width) + src_b4(m, 62, 32, 61, 32);
+
+/// Start a borrowed call, recording its independently checked return leaves.
+effect(mmap) fn p2_open_borrow(m:int, sp:int, cid:int, fi:int) -> int =
+  let fe = m + o_fns() + fi * 576 in let mask = buf_u64(fe, 568) in
+  let row = m + o_p2_borrow_frames() + (sp + 1) * 24 in
+  let count = buf_u64(m + o_p2_borrow_counts() + fi * 8, 0) in
+  let a = w28_sttb_p64(row, 0, fi) + w28_sttb_p64(row, 8, mask) + w28_sttb_p64(row, 16, count) in
+  (mask == 0 || count <= 0) ? p2_err(m, 36) :
+  (p2_single_borrow(mask) != 0) ? (a + p2_emit_borrow_alias(m, sp, cid, fe)) & 0 : (
+    // The ordinal is scalar storage only. Every terminal arm must write it
+    // before the post-CFG immutable capability selection. No address default.
+    let b = src_b4(m, 108, 101, 116, 32) + p2_borrow_ord(m, cid) +
+            src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) +
+            src_b4(m, 45, 49, 59, 10) in
+    (a + b + lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, cid)) & 0
+  );
+
+/// Check remaining bytes after an exact returned alias token are whitespace.
 effect(mmap) fn p2_borrow_ws_s(ok:int, i:int, m:int) -> int =
   (ok != 0 && bslice_is_ws(w28_sttb_ub(p2_g(m, 336), i)) != 0) ? 1 : 0;
 
-/// Independently compare the emitted callee return token to the caller's borrowed alias.
-effect(mmap) fn p2_verify_borrow_alias(m:int, sp:int) -> int =
-  let row = m + o_p2_borrow_frames() + sp * 16 in
-  let n = buf_u64(row, 8) in let len = p2_g(m, 448) in
-  let a = m + o_lbuf() + (sp - 1) * 4096 + buf_u64(row, 0) in
-  let b = m + o_lbuf() + sp * 4096 in
-  (sp <= 0 || n <= 0 || len < n) ? p2_err(m, 36) : (
-    let z = p2_s(m, 336, a) + p2_s(m, 344, b) in
-    let eq = iterate(p2_enum_name_s, n, 1 + (z & 0), m) in
-    let s = p2_s(m, 336, b + n) in
-    let ws = iterate(p2_borrow_ws_s, len - n, 1 + (s & 0), m) in
-    (eq == 0 || ws == 0) ? p2_err(m, 36) : p2_s(m, 448, 0) & 0
+/// Compare the actual hygienic call-id digits against their canonical spelling.
+effect(mmap) fn p2_borrow_cid_s(ok:int, i:int, m:int) -> int =
+  let b = m + o_lbuf() + p2_g(m, 80) * 4096 in
+  (ok != 0 && w28_sttb_ub(b, 2 + i) ==
+   w28_sttb_ub(m + o_p2st() + 512, p2_g(m, 488) - 1 - i)) ? 1 : 0;
+
+/// Match the emitted return alias to exactly one permitted formal.
+effect(mmap) fn p2_match_borrow_s(found:int, i:int, m:int) -> int =
+  let sp = p2_g(m, 80) in let row = m + o_p2_borrow_frames() + sp * 24 in
+  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
+  let pre = p2_g(m, 360) in let n = buf_u64(fe, 424 + i * 8) in let len = p2_g(m, 448) in
+  (found != 0 || (buf_u64(row, 8) & (1 << i)) == 0 || n <= 0 || len < pre + n) ? found : (
+    let b = m + o_lbuf() + sp * 4096 + pre in
+    let a = p2_s(m, 336, m + o_merged() + buf_u64(fe, 296 + i * 8)) + p2_s(m, 344, b) in
+    let eq = iterate(p2_enum_name_s, n, 1 + (a & 0), m) in
+    let z = p2_s(m, 336, b + n) in
+    let ws = iterate(p2_borrow_ws_s, len - pre - n, 1 + (z & 0), m) in
+    (eq != 0 && ws != 0) ? i + 1 : 0
+  );
+
+/// Independently verify the emitted formal alias and consume one proven return leaf.
+effect(mmap) fn p2_flush_borrow_return(m:int, sp:int, cid:int) -> int =
+  let row = m + o_p2_borrow_frames() + sp * 24 in let rem = buf_u64(row, 16) in
+  let a = p2_s(m, 480, cid) + p2_s(m, 488, 0) in
+  let fmt = iterate(p2_fmt_step, 24, a & 0, m) in
+  let n = p2_g(m, 488) in let pre = 3 + n in
+  let b = m + o_lbuf() + sp * 4096 in let len = p2_g(m, 448) in
+  (sp <= 0 || rem <= 0 || len <= pre ||
+   w28_sttb_ub(b, 0) != 95 || w28_sttb_ub(b, 1) != 102 ||
+   w28_sttb_ub(b, 2 + n) != 95 || iterate(p2_borrow_cid_s, n, 1 + (fmt & 0), m) == 0) ?
+    p2_err(m, 36) : (
+      let z = p2_s(m, 360, pre) in
+      let k = iterate(p2_match_borrow_s, 16, z & 0, m) in
+      (k <= 0) ? p2_err(m, 36) : (
+        let c = w28_sttb_p64(row, 16, rem - 1) + p2_s(m, 448, 0) in
+        (p2_single_borrow(buf_u64(row, 8)) != 0) ? c & 0 : (
+          let d = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+                  p2_borrow_ord(m, cid) + src_b2(m, 44, 32) + src_i64(m, k - 1) + src_b3(m, 41, 59, 10) in
+          (c + d) & 0
+        )
+      )
+    );
+
+/// Fold the proven formal bitset using only immutable, same-extent capability choices.
+effect(mmap) fn p2_borrow_choice_s(prev:int, i:int, m:int) -> int =
+  let sp = p2_g(m, 80) in let cid = p2_g(m, 200) in
+  let row = m + o_p2_borrow_frames() + sp * 24 in
+  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
+  ((buf_u64(row, 8) & (1 << i)) == 0) ? prev : (
+    let a = src_b4(m, 108, 101, 116, 32) + p2_borrow_temp(m, cid, i) + p2_borrow_ty(m, buf_u64(fe, 560)) in
+    let b = (prev < 0) ? p2_borrow_formal(m, cid, fe, i) : (
+      src_b4(m, 98, 111, 114, 114) + src_b4(m, 111, 119, 95, 105) + src_b2(m, 102, 40) +
+      p2_borrow_ord(m, cid) + src_b2(m, 61, 61) + src_i64(m, i) + src_b2(m, 44, 32) +
+      p2_borrow_formal(m, cid, fe, i) + src_b2(m, 44, 32) + p2_borrow_temp(m, cid, prev) + src_b(m, 41)
+    ) in
+    i + ((a + b + src_b2(m, 59, 10)) & 0)
+  );
+
+/// Finalize a borrowed result only after every proven terminal return has been emitted.
+effect(mmap) fn p2_finish_borrow(m:int, sp:int) -> int =
+  let row = m + o_p2_borrow_frames() + sp * 24 in
+  let mask = buf_u64(row, 8) in let cid = p2_g(m, 200) in
+  let fe = m + o_fns() + buf_u64(row, 0) * 576 in
+  (mask <= 0 || buf_u64(row, 16) != 0) ? p2_err(m, 36) :
+  (p2_single_borrow(mask) != 0) ? 0 : (
+    let i = iterate(p2_borrow_choice_s, 16, 0 - 1, m) in
+    (i < 0) ? p2_err(m, 36) : (
+      (src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 114) + src_i64(m, cid) +
+       p2_borrow_ty(m, buf_u64(fe, 560)) + p2_borrow_temp(m, cid, i) + src_b2(m, 59, 10)) & 0
+    )
   );
 
 /// Surface-to-TIR bridge internal helper: push call frame.
@@ -3760,7 +3845,7 @@ effect(mmap) fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
         let _d0 = (rty >= 4 || rty == 2) ? 0 :
                   src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
                   src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
-        let _lb = (rty == 2) ? p2_emit_borrow_alias(m, sp, new_cid, fe) : (rty == 3) ? (
+        let _lb = (rty == 2) ? p2_open_borrow(m, sp, new_cid, fi) : (rty == 3) ? (
                     lbuf_b(m, sp, 102) + lbuf_b(m, sp, 51) + lbuf_b(m, sp, 50) + lbuf_b(m, sp, 95) +
                     lbuf_b(m, sp, 102) + lbuf_b(m, sp, 114) + lbuf_b(m, sp, 111) + lbuf_b(m, sp, 109) +
                     lbuf_b(m, sp, 95) + lbuf_b(m, sp, 98) + lbuf_b(m, sp, 105) + lbuf_b(m, sp, 116) +
@@ -3797,7 +3882,7 @@ effect(mmap) fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let len = p2_g(m, 448) in
   let rty = buf_u64(m + o_cstk() + sp * 64, 48) in
   let rp = p2_g(m, 88) in
-  (rty == 2) ? p2_verify_borrow_alias(m, sp) :
+  (rty == 2) ? p2_flush_borrow_return(m, sp, cid) :
   (rty >= 4) ? (
     // The definite-init checker proves one final return on every accepted path,
     // so no done-flag or other conditional write can suppress this assignment.
@@ -3898,12 +3983,13 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: pop call frame.
 fn pop_call_frame(m:int, sp:int) -> int =
   let _fl = flush_lbuf(m, sp) in
+  let _done = (buf_u64(m + o_cstk() + sp * 64, 48) == 2) ? p2_finish_borrow(m, sp) : 0 in
   let psp = sp - 1 in
   let cf = m + o_cstk() + psp * 64 in
   let _rs = p2_s(m, 80, psp) + p2_s(m, 200, buf_u64(cf, 0)) +
             p2_s(m, 88, buf_u64(cf, 8)) + p2_s(m, 96, buf_u64(cf, 16)) +
             p2_s(m, 448, buf_u64(cf, 24)) + p2_s(m, 248, buf_u64(cf, 32)) in
-  (_fl + _rs) & 0;
+  (_fl + _done + _rs) & 0;
 
 effect(mmap)
 /// Macro/expression expansion helper: body step.
