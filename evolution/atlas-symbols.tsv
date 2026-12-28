@@ -34238,6 +34238,30 @@ tools/gs-runner/gs_sha256sums_guard.gs:201	emit_count_line	(st:int, fc:int) -> i
 tools/gs-runner/gs_sha256sums_guard.gs:212	set_root_arg	(st:int) -> int	openat, getdents64, close, write, buf, exit_group	Perform set root arg (effect: openat, getdents64, close, write, mmap, exit_group).
 tools/gs-runner/gs_sha256sums_guard.gs:220	s256g_set_root_dot	(st:int) -> int	-	Initializes the default root scan directory to '.' in state buffer st.
 tools/gs-runner/gs_sha256sums_guard.gs:226	main	(argc_dummy:int) -> int	openat, getdents64, close, write, mmap, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:10	av_header	(b:int,n:int) -> bool	buf	Require the exact v1 header and newline before the single data row.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:17	av_bad	(s:int) -> int	buf	Mark malformed input without accepting a partial receipt.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:20	av_scan	(s:int,i:int,b:int,n:int) -> int	buf	Scan one ASCII byte of the exactly 28-column, single-row receipt.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:32	av_ptr	(s:int,b:int,i:int) -> int	buf	Address of one validated field.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:35	av_len	(s:int,i:int) -> int	buf	Length of one validated field.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:38	av_hex_step	(ok:int,i:int,p:int) -> int	buf	Match one lowercase hexadecimal byte.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:42	av_hex	(p:int,n:int,w:int) -> bool	buf	Validate a complete fixed-width lowercase hexadecimal token.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:46	av_eq_step	(ok:int,i:int,a:int,b:int) -> int	buf	Match one equal byte.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:50	av_eq	(a:int,b:int,n:int) -> bool	buf	Compare two complete same-length fields.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:53	av_unknown	(p:int,n:int) -> bool	buf	Match the explicit unknown spelling.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:57	av_unobserved	(p:int,n:int) -> bool	buf	Match the explicit unobserved evidence state.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:61	av_separate	(p:int,n:int) -> bool	buf	Match a separate evidence-reference state (never its outcome).
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:65	av_dec_step	(v:int,i:int,p:int) -> int	buf	Parse one bounded canonical decimal count.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:69	av_count	(s:int,b:int,i:int) -> int	buf	Read a receipt count; reject leading zeros and a count above the receipt limit.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:76	av_count_step	(ok:int,i:int,s:int,b:int) -> int	buf	Verify all count fields individually before comparing their values.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:80	av_counts	(s:int,b:int) -> bool	buf	Compare the roadmap total, summary's two declared counters and boot's five counters.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:90	av_hash_step	(ok:int,i:int,s:int,b:int) -> int	buf	Validate the snapshot revision and all five digest strings.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:94	av_evidence	(s:int,b:int,i:int,allow_unknown_revision:int) -> bool	buf	Reference an evidence receipt without claiming that the referenced evidence proves success.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:102	av_generation_count	(c:int,i:int,s:int,b:int,p:int) -> int	buf	Bind each canonical declared roadmap counter to the generation identity.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:107	av_generation	(s:int,b:int,c:int) -> bool	buf	Recompute the claimed generation digest from ordered supplied hashes and counters.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:122	av_validate	(s:int,b:int,n:int,c:int) -> int	buf	Validate only the supplied receipt fields and their internal relationships.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:132	av_reference	(s:int,b:int,r:int,g:int) -> int	buf	Compare to an explicitly declared target reference; never infer a live current revision.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:139	av_report	(why:int) -> int	write	Report the local metadata comparison; no output calls anything current.
+tools/gs-spec-gen/gs_atlas_snapshot_receipt.gs:152	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Read one explicit receipt and declared comparison reference, no other files.
 tools/gs-spec-gen/gs_catalog_dag_guard.gs:17	h_step	(st:int, k:int, buf:int) -> int	buf	Iteration step updating FNV-style hash over one slice byte.
 tools/gs-spec-gen/gs_catalog_dag_guard.gs:25	hash_slice	(st:int, buf:int, s:int, e:int) -> int	buf	Compute 64-bit hash over the specified byte slice of buffer.
 tools/gs-spec-gen/gs_catalog_dag_guard.gs:34	bad_ch_step	(st:int, k:int, buf:int) -> int	buf	Iteration step testing one byte for disallowed path characters.
