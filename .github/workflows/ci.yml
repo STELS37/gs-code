@@ -25,6 +25,22 @@ jobs:
           [ "${{ github.event_name }}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/${{ github.base_ref }}" || true
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --doctor
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --fixed-point
+      - name: Build canonical GS CLI from tracked seed
+        run: |
+          set -euo pipefail
+          S=./bootstrap/gs-seed.x86_64.elf
+          SRC=tools/gs-cli/gs_main.gs
+          D="$(mktemp -d "${RUNNER_TEMP:-/tmp}/gs-cli-bootstrap.XXXXXX")"
+          trap 'rm -rf -- "$D"' EXIT
+          for N in a b; do
+            "$S" --det-compile "$SRC" "$D/$N.elf" --cli --regions 0 --scalars 0
+            "$S" --check-elf64 "$D/$N.elf"
+          done
+          sha256sum "$D/a.elf" "$D/b.elf"
+          cmp -s "$D/a.elf" "$D/b.elf" || { echo "ERR: canonical GS CLI is not deterministic" >&2; exit 1; }
+          mkdir -p .gs-cache/cas
+          install -m 0755 "$D/a.elf" .gs-cache/cas/gs.elf
+          printf 'GS_BIN=%s\n' "$PWD/.gs-cache/cas/gs.elf" >> "$GITHUB_ENV"
       - name: Control-plane graph & smart verify
         run: |
           GS="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"
