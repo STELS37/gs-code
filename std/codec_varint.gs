@@ -27,7 +27,7 @@ fn ber_len_bytes_ok(n: int) -> int =
 // Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection.
 import "std/bits.gs"
 
-/// [codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).
+/// Legacy i32 encode-only expression; preserved for ABI compatibility, not a canonical negative-input mapping.
 fn std_varint_zigzag_encode_i32(v:int) -> int = (v << 1) ^ (v >> 31);
 /// [codec varint] std varint is cont. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_varint_is_cont(b:int) -> int = (b & 128) != 0 ? 1 : 0;
@@ -37,14 +37,45 @@ fn std_varint_payload7(b:int) -> int = b & 127;
 
 // === begin std/zigzag.gs ===
 // std/zigzag.gs — Signed integer ZigZag 32/64-bit codec (protobuf/varint)
-// Pure GS module contract: reuses std/varint, zero heap, branchless bijection.
+// Legacy encode-only expressions preserved for ABI compatibility. Use v2 below for canonical signed mappings.
 
 
-/// [codec varint] zigzag32 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Legacy i32 encoder; for checked canonical bit patterns use std_zigzag_i32_encode_v2.
 fn zigzag32_encode(n:int) -> int = std_varint_zigzag_encode_i32(n);
 
-/// [codec varint] zigzag64 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Legacy i64 encoder; for canonical bit patterns use std_zigzag_i64_encode_bits_v2.
 fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
+// ABI v2: ZigZag maps each signed integer bijectively to a fixed-width
+// unsigned bit pattern. Legacy encode-only helpers above are preserved;
+// they relied on signed right-shift behavior and are not a wire contract for
+// negative inputs. Select v2 explicitly; never reinterpret legacy bytes.
+// All v2 i64 bit patterns use the GS signed int carrier (negative is data).
+
+/// ZigZag ABI identifier; select version 2 for canonical signed wire mappings.
+fn std_zigzag_abi_v2() -> int = 2;
+
+/// i64 -> unsigned 64-bit ZigZag bit pattern in an int carrier; total, no error sentinel.
+/// The sign branch makes the mapping independent of signed right shift.
+fn std_zigzag_i64_encode_bits_v2(n:int) -> int =
+  n<0 ? ((n<<1)^-1) : (n<<1);
+
+/// Unsigned 64-bit ZigZag bit pattern -> i64; every int carrier value is valid.
+/// Mask the shifted half for both logical and arithmetic right-shift backends.
+fn std_zigzag_i64_decode_bits_v2(bits:int) -> int =
+  let half=(bits>>1)&9223372036854775807 in
+  (bits&1)==0 ? half : 0-half-1;
+
+/// Checked i32 -> unsigned 32-bit pattern as nonnegative int; -1 if outside i32.
+fn std_zigzag_i32_encode_v2(n:int) -> int =
+  n<(-2147483648) || n>2147483647 ? -1 : std_zigzag_i64_encode_bits_v2(n);
+
+/// Invalid i32 decode sentinel; outside every legitimate signed i32 result.
+fn std_zigzag_i32_decode_invalid_v2() -> int = -2147483649;
+
+/// Checked nonnegative u32 pattern -> i32; outside u32 return the invalid sentinel.
+fn std_zigzag_i32_decode_v2(bits:int) -> int =
+  bits<0 || bits>4294967295 ? std_zigzag_i32_decode_invalid_v2() : std_zigzag_i64_decode_bits_v2(bits);
+
 // === end std/zigzag.gs ===
 
 // === begin std/uuid.gs ===
@@ -61,6 +92,76 @@ fn std_uuid_version_valid(v:int) -> int = (v >= 1 && v <= 8) ? 1 : 0;
 fn std_uuid_variant_rfc4122(b8:int) -> int = std_cc_is_cont_byte(b8);
 // === end std/uuid.gs ===
 
+// Canonical bounded ULEB128, full unsigned 64-bit carrier.
+// Every GS int is a valid bit pattern; negative carrier values denote u64
+// values 2^63..2^64-1. Width is 1..10, never an error sentinel.
+// Errors: -1 truncated; -2 tenth-byte overflow (terminal or continuation);
+// -3 redundant terminal zero; -4 invalid geometry/capacity; -5 exact trailing.
+// Input must be mapped for its declared readable extent, output for its
+// writable extent. Probe is bounded to ten bytes; successful decode
+// consumes only the first value and commits one carrier word after validation.
+
+/// Maximum canonical width across all u64 bit patterns.
+fn std_uleb128_u64_bits_max_bytes()->int = 10;
+
+/// Return exact width 1..10 for every signed int carrier.
+fn std_uleb128_u64_bits_len(bits:int)->int =
+  bits<0 ? 10 : bits<128 ? 1 : bits<16384 ? 2 :
+  bits<2097152 ? 3 : bits<268435456 ? 4 : bits<34359738368 ? 5 :
+  bits<4398046511104 ? 6 : bits<562949953421312 ? 7 :
+  bits<72057594037927936 ? 8 : 9;
+
+/// Return exact canonical octet, or -1 for any index outside the encoded width.
+fn std_uleb128_u64_bits_byte(bits:int,i:int)->int =
+  let n=std_uleb128_u64_bits_len(bits) in
+  i<0 || i>=n ? -1 :
+  i==9 ? 1 : ((bits>>(7*i))&127)+(i+1<n ? 128 : 0);
+
+/// Write a validated lane into the caller's bounded output buffer.
+effect(mmap) fn uleb64_bits_write_step(p:int,i:int,bits:int)->int =
+  let w=buf_set_byte(p,i,std_uleb128_u64_bits_byte(bits,i)) in p+(w&0);
+
+/// Encode all carrier patterns; no output writes on null/capacity rejection.
+effect(mmap) fn std_uleb128_u64_bits_encode(p:int,cap:int,bits:int)->int =
+  let n=std_uleb128_u64_bits_len(bits) in
+  p==0 || cap<n ? -4 : n+(iterate(uleb64_bits_write_step,n,p,bits)&0);
+
+/// Parse structural grammar without reading any bytes after terminal/error.
+effect(mmap) fn uleb64_bits_probe(state:int,i:int,p:int)->int =
+  state!=0 ? state :
+  let b=buf_byte(p,i)&255 in
+  i==9 && b>1 ? -2 :
+  std_varint_is_cont(b)==0 && i>0 && std_varint_payload7(b)==0 ? -3 :
+  std_varint_is_cont(b)==0 ? i+1 : 0;
+
+/// Validate one canonical prefix with bounded reads; return width or negative status.
+effect(mmap) fn std_uleb128_u64_bits_prefix_len(p:int,n:int)->int =
+  n<0 || (n>0 && p==0) ? -4 :
+  let count=n<10 ? n : 10 in
+  let state=count==0 ? 0 : iterate(uleb64_bits_probe,count,0,p) in
+  state==0 ? -1 : state;
+
+/// Collect a validated lane into a carrier without signed arithmetic overflow.
+effect(mmap) fn uleb64_bits_value_step(bits:int,i:int,p:int)->int =
+  bits|(std_varint_payload7(buf_byte(p,i)&255)<<(7*i));
+
+/// Commit a fully validated value; all reads precede the single output-word write.
+effect(mmap) fn uleb64_bits_commit(p:int,width:int,out:int)->int =
+  let bits=iterate(uleb64_bits_value_step,width,0,p) in
+  let w=buf_set_u64(out,0,bits) in width+(w&0);
+
+/// Prefix decode accepts following bytes; output remains unchanged on every error.
+effect(mmap) fn std_uleb128_u64_bits_decode_prefix(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_uleb128_u64_bits_prefix_len(p,n) in
+  width<0 ? width : uleb64_bits_commit(p,width,out);
+
+/// Exact decode rejects trailing bytes before publishing the caller-owned carrier.
+effect(mmap) fn std_uleb128_u64_bits_decode_exact(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_uleb128_u64_bits_prefix_len(p,n) in
+  width<0 ? width : width!=n ? -5 : uleb64_bits_commit(p,width,out);
+
 /// [codec varint] Restored public zero-arg const getter (Wave 2, from 29d33589).
 fn std_uuid_str_len() -> int = 36;
 /// [codec varint] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
@@ -73,6 +174,93 @@ fn std_varint_err_overflow() -> int = 2;
 /// Restored Wave 8 PQC-safe std helper `std_varint_err_truncated`.
 fn std_varint_err_truncated() -> int = 1;
 
+// Versioned canonical signed varint wire: ZigZag v2 + bounded ULEB128.
+// i64 accepts all signed int values and exactly 1..10 encoded bytes.
+// i32 accepts [-2^31,2^31-1], exactly 1..5 bytes, fifth terminal payload 1..15.
+// Status is encoded/consumed length or: -1 truncated, -2 width overflow,
+// -3 nonminimal terminal zero, -4 invalid argument/capacity, -5 exact trailing.
+// Output is one signed int word, never a status-valued result.
+// Every rejecting operation leaves caller output unchanged.
+
+/// Signed varint wire ABI identifier; legacy ZigZag expressions are not this wire.
+fn std_svarint_abi_v2()->int = 2;
+
+/// Maximum canonical signed i32 wire width.
+fn std_svarint_i32_v2_max_bytes()->int = 5;
+
+/// Maximum canonical signed i64 wire width.
+fn std_svarint_i64_v2_max_bytes()->int = 10;
+
+/// Canonical i32 wire width; zero for a value outside signed i32.
+fn std_svarint_i32_v2_len(n:int)->int =
+  let u=std_zigzag_i32_encode_v2(n) in
+  u<0 ? 0 : std_uleb128_u64_bits_len(u);
+
+/// Canonical i64 wire width for every signed int.
+fn std_svarint_i64_v2_len(n:int)->int =
+  std_uleb128_u64_bits_len(std_zigzag_i64_encode_bits_v2(n));
+
+/// Checked signed i32 canonical octet, or -1 on invalid value/index.
+fn std_svarint_i32_v2_byte(n:int,i:int)->int =
+  let u=std_zigzag_i32_encode_v2(n) in
+  u<0 ? -1 : std_uleb128_u64_bits_byte(u,i);
+
+/// Signed i64 canonical octet, or -1 on invalid index.
+fn std_svarint_i64_v2_byte(n:int,i:int)->int =
+  std_uleb128_u64_bits_byte(std_zigzag_i64_encode_bits_v2(n),i);
+
+/// Checked i32 encoder: validate value before capacity or any output mutation.
+effect(mmap) fn std_svarint_i32_v2_encode(p:int,cap:int,n:int)->int =
+  let u=std_zigzag_i32_encode_v2(n) in
+  u<0 ? -4 : std_uleb128_u64_bits_encode(p,cap,u);
+
+/// Total i64 encoder, retaining the high-bit carrier rather than rejecting it.
+effect(mmap) fn std_svarint_i64_v2_encode(p:int,cap:int,n:int)->int =
+  std_uleb128_u64_bits_encode(p,cap,std_zigzag_i64_encode_bits_v2(n));
+
+/// i32 structural prefix: no read beyond lane five; fifth continuation is overflow,
+/// not truncation, and terminal payload >15 cannot fit the unsigned 32-bit map.
+effect(mmap) fn std_svarint_i32_v2_prefix_len(p:int,n:int)->int =
+  let bound=n<5 ? n : 5 in
+  let width=std_uleb128_u64_bits_prefix_len(p,bound) in
+  width==-1 && n>=5 ? -2 :
+  width==5 && (buf_byte(p,4)&255)>15 ? -2 : width;
+
+/// i64 structural prefix: inherit the canonical complete u64 carrier grammar.
+effect(mmap) fn std_svarint_i64_v2_prefix_len(p:int,n:int)->int =
+  std_uleb128_u64_bits_prefix_len(p,n);
+
+/// Convert a validated unsigned carrier into its signed integer and commit once.
+/// The i32 prefix contract restricts this same mapping to exactly the i32 range.
+effect(mmap) fn svarint_v2_commit(p:int,width:int,out:int)->int =
+  let u=iterate(uleb64_bits_value_step,width,0,p) in
+  let n=std_zigzag_i64_decode_bits_v2(u) in
+  let w=buf_set_u64(out,0,n) in width+(w&0);
+
+/// Decode one signed i32 prefix; range/grammar errors never publish a value.
+effect(mmap) fn std_svarint_i32_v2_decode_prefix(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_svarint_i32_v2_prefix_len(p,n) in
+  width<0 ? width : svarint_v2_commit(p,width,out);
+
+/// Decode one exact signed i32 value; reject trailing bytes before publication.
+effect(mmap) fn std_svarint_i32_v2_decode_exact(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_svarint_i32_v2_prefix_len(p,n) in
+  width<0 ? width : width!=n ? -5 : svarint_v2_commit(p,width,out);
+
+/// Decode one signed i64 prefix; every canonical unsigned carrier has a signed inverse.
+effect(mmap) fn std_svarint_i64_v2_decode_prefix(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_svarint_i64_v2_prefix_len(p,n) in
+  width<0 ? width : svarint_v2_commit(p,width,out);
+
+/// Decode one exact signed i64 value; reject trailing bytes before publication.
+effect(mmap) fn std_svarint_i64_v2_decode_exact(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_svarint_i64_v2_prefix_len(p,n) in
+  width<0 ? width : width!=n ? -5 : svarint_v2_commit(p,width,out);
+
 /// Restored Wave 10 helper `ber_max_len_bytes` verbatim from 4e6e0510e:std/tlv_ber.gs.
 fn ber_max_len_bytes() -> int = 4;
 
@@ -81,3 +269,81 @@ fn ber_ok() -> int = 0;
 
 /// Restored Wave 10 PQC-safe std helper `zigzag_bijective_tag` (verbatim from dfaee1897 std/zigzag.gs).
 fn zigzag_bijective_tag() -> int = 1;
+
+// Canonical bounded ULEB128 for nonnegative signed i64 (u63) values.
+// Domain 0..9223372036854775807, maximum 9 bytes. This intentionally does
+// not reinterpret signed bit patterns as unsigned u64; legacy u64/zigzag
+// contracts and 10-byte maximum remain unchanged.
+// Encoder/decoders write caller output only after full argument, capacity,
+// structural and canonicality validation. Borrowed input remains immutable
+// through the operation; output result is a single signed i64 word.
+// Errors: -1 truncated input, -2 9th-byte continuation/overflow,
+// -3 nonminimal terminal zero, -4 invalid arguments/capacity,
+// -5 trailing bytes in exact decoder. Prefix decoder accepts trailing bytes
+// and returns the number consumed by the first canonical value.
+
+/// Maximum canonical width of a nonnegative signed-i64 ULEB128 value.
+fn std_uleb128_u63_max_bytes()->int = 9;
+
+/// Exact positional factor for lanes zero through eight; internal known index.
+fn uleb63_factor(i:int)->int =
+  i==0 ? 1 : i==1 ? 128 : i==2 ? 16384 : i==3 ? 2097152 :
+  i==4 ? 268435456 : i==5 ? 34359738368 : i==6 ? 4398046511104 :
+  i==7 ? 562949953421312 : 72057594037927936;
+
+/// Return canonical width 1..9, or zero for every negative i64.
+fn std_uleb128_u63_len(v:int)->int =
+  v<0 ? 0 : v<128 ? 1 : v<16384 ? 2 : v<2097152 ? 3 :
+  v<268435456 ? 4 : v<34359738368 ? 5 : v<4398046511104 ? 6 :
+  v<562949953421312 ? 7 : v<72057594037927936 ? 8 : 9;
+
+/// Return canonical encoded byte at index or -1 for invalid value/index.
+fn std_uleb128_u63_byte(v:int,i:int)->int =
+  let n=std_uleb128_u63_len(v) in
+  i<0 || i>=n ? -1 : (v/uleb63_factor(i))%128+(i+1<n ? 128 : 0);
+
+/// Emit one already-validated canonical lane.
+effect(mmap) fn uleb63_write_step(p:int,i:int,v:int)->int =
+  let w=buf_set_byte(p,i,std_uleb128_u63_byte(v,i)) in p+(w&0);
+
+/// Encode a value atomically with respect to argument/capacity rejection.
+effect(mmap) fn std_uleb128_u63_encode(p:int,cap:int,v:int)->int =
+  let n=std_uleb128_u63_len(v) in
+  p==0 || cap<0 || n==0 || cap<n ? -4 :
+  n+(iterate(uleb63_write_step,n,p,v)&0);
+
+/// Inspect one lane without accumulating a value; stop observing after terminal/error.
+effect(mmap) fn uleb63_probe(state:int,i:int,p:int)->int =
+  state!=0 ? state :
+  let b=buf_byte(p,i)&255 in let cont=std_varint_is_cont(b) in
+  i==8 && cont==1 ? -2 :
+  cont==0 && i>0 && std_varint_payload7(b)==0 ? -3 :
+  cont==0 ? i+1 : 0;
+
+/// Validate canonical first-value structure using at most nine readable input bytes.
+effect(mmap) fn std_uleb128_u63_prefix_len(p:int,n:int)->int =
+  n<0 || (n>0 && p==0) ? -4 :
+  let count=n<9 ? n : 9 in
+  let state=count==0 ? 0 : iterate(uleb63_probe,count,0,p) in
+  state==0 ? -1 : state;
+
+/// Accumulate one validated lane; all nine lanes together fit signed positive i64.
+effect(mmap) fn uleb63_value_step(acc:int,i:int,p:int)->int =
+  acc+std_varint_payload7(buf_byte(p,i)&255)*uleb63_factor(i);
+
+/// Decode validated canonical value into one output word, returning its consumed width.
+effect(mmap) fn uleb63_commit(p:int,width:int,out:int)->int =
+  let v=iterate(uleb63_value_step,width,0,p) in
+  let w=buf_set_u64(out,0,v) in width+(w&0);
+
+/// Prefix decode: trailing bytes remain unread by the first-value grammar.
+effect(mmap) fn std_uleb128_u63_decode_prefix(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_uleb128_u63_prefix_len(p,n) in
+  width<0 ? width : uleb63_commit(p,width,out);
+
+/// Exact decode: reject trailing bytes before publishing the single value.
+effect(mmap) fn std_uleb128_u63_decode_exact(p:int,n:int,out:int)->int =
+  out==0 ? -4 :
+  let width=std_uleb128_u63_prefix_len(p,n) in
+  width<0 ? width : width!=n ? -5 : uleb63_commit(p,width,out);

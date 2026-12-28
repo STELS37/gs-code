@@ -1,0 +1,120 @@
+
+/// Independent width oracle from significant 7-bit lanes.
+fn u63qa_width_step(acc:int,i:int,v:int)->int =
+  (v>>(7*i))>0 ? i+1 : acc;
+/// Return minimal width independently of threshold table.
+fn u63qa_width(v:int)->int = iterate(u63qa_width_step,9,1,v);
+
+/// Check one encoded byte against bit-shift oracle and public byte accessor.
+effect(mmap) fn u63qa_byte(ok:int,i:int,v:int,p:int,n:int)->int =
+  let want=((v>>(7*i))&127)|(i+1<n ? 128 : 0) in
+  ok==1 && (buf_byte(p,i)&255)==want && std_uleb128_u63_byte(v,i)==want ? 1 : 0;
+
+/// Fast full short-domain value roundtrip including canonical width and every encoded lane.
+effect(mmap) fn u63qa_value(v:int,p:int)->bool =
+  let n=u63qa_width(v) in let got=std_uleb128_u63_encode(p,16,v) in
+  got==n && std_uleb128_u63_len(v)==n &&
+    iterate(u63qa_byte,n,1,v,p,n)==1 &&
+    std_uleb128_u63_prefix_len(p,n)==n &&
+    std_uleb128_u63_decode_exact(p,n,p+32)==n && buf_u64(p,32)==v &&
+    std_uleb128_u63_byte(v,-1)==-1 && std_uleb128_u63_byte(v,n)==-1;
+
+/// Exhaust every value with up to three encoded lanes.
+effect(mmap) fn u63qa_small(acc:int,i:int,p:int)->int =
+  acc<0 ? acc : u63qa_value(i,p)==false ? -1 : acc+1;
+
+/// Check each truncated prefix leaves result word and adjacent canary untouched.
+effect(mmap) fn u63qa_trunc(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let can=buf_set_u64(p,32,-1) in
+  std_uleb128_u63_decode_prefix(p+(can&0),i,p+32)==-1 &&
+    std_uleb128_u63_decode_exact(p,i,p+32)==-1 &&
+    buf_u64(p,32)==-1 ? 1 : 0;
+
+/// Validate exact-fit write, insufficient capacity, every truncation, and trailing policy.
+effect(mmap) fn u63qa_full(v:int,p:int)->bool =
+  let n=u63qa_width(v) in
+  let a=buf_set_u64(p,0,-1) in let b=buf_set_u64(p+(a&0),8,-1) in
+  let reject=std_uleb128_u63_encode(p+(b&0),n-1,v) in
+  reject!=-4 || buf_u64(p,0)!=-1 || buf_u64(p,8)!=-1 ? false :
+  let got=std_uleb128_u63_encode(p,n,v) in
+  got!=n || (buf_byte(p,n)&255)!=255 || iterate(u63qa_byte,n,1,v,p,n)!=1 ? false :
+  let can=buf_set_u64(p,40,-1) in
+  iterate(u63qa_trunc,n,1,p+(can&0))!=1 || buf_u64(p,40)!=-1 ? false :
+  let word=buf_set_u64(p,32,-1) in
+  std_uleb128_u63_decode_exact(p+(word&0),n+1,p+32)!=-5 || buf_u64(p,32)!=-1 ? false :
+  std_uleb128_u63_decode_prefix(p,n+1,p+32)==n && buf_u64(p,32)==v &&
+    std_uleb128_u63_decode_exact(p,n,p+32)==n && buf_u64(p,32)==v && buf_u64(p,40)==-1;
+
+/// Exercise +/-2 around each of the eight 7-bit width transitions.
+effect(mmap) fn u63qa_boundary(ok:int,i:int,p:int)->int =
+  let lane=i/5+1 in let v=(1<<(7*lane))+(i%5)-2 in
+  ok==1 && u63qa_full(v,p) ? 1 : 0;
+
+/// Independent deterministic broad signed-positive samples.
+effect(mmap) fn u63qa_wide(ok:int,i:int,p:int)->int =
+  let high=(i*104729)%2147483648 in let low=(i*2654435761)%4294967296 in
+  let v=high*4294967296+low in ok==1 && u63qa_value(v,p) ? 1 : 0;
+
+/// Exhaust single-byte input including continuation and atomic failure.
+effect(mmap) fn u63qa_single(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let w=buf_set_byte(p,0,i) in let can=buf_set_u64(p+(w&0),32,-1) in
+  let got=std_uleb128_u63_decode_exact(p+(can&0),1,p+32) in
+  i<128 ? (got==1 && buf_u64(p,32)==i ? 1 : 0) :
+    (got==-1 && buf_u64(p,32)==-1 ? 1 : 0);
+
+/// Exhaust all two-byte streams and independent prefix/exact acceptance.
+effect(mmap) fn u63qa_pair(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let a=i/256 in let b=i%256 in let w=buf_set_u64(p,0,a+256*b) in
+  let expected=a<128 ? 1 : b>=128 ? -1 : b==0 ? -3 : 2 in
+  let want=a<128 ? a : (a&127)+128*b in
+  let can=buf_set_u64(p+(w&0),32,-1) in
+  let got=std_uleb128_u63_decode_prefix(p+(can&0),2,p+32) in
+  got!=expected || std_uleb128_u63_prefix_len(p,2)!=expected ||
+    buf_u64(p,32)!=(expected<0 ? -1 : want) ? 0 :
+  let exact=expected==1 ? -5 : expected in let q=buf_set_u64(p,32,-1) in
+  let done=std_uleb128_u63_decode_exact(p+(q&0),2,p+32) in
+  done==exact && buf_u64(p,32)!=(exact<0 ? -1 : want) ? 0 :
+  done==exact ? 1 : 0;
+
+/// Ninth-lane overflow, redundant terminal zero and signed maximum.
+effect(mmap) fn u63qa_long(p:int)->int =
+  let a=buf_set_u64(p,0,-1) in let b=buf_set_byte(p+(a&0),8,255) in
+  let can=buf_set_u64(p+(b&0),32,-1) in
+  std_uleb128_u63_decode_prefix(p+(can&0),9,p+32)!=-2 ||
+    std_uleb128_u63_decode_exact(p,10,p+32)!=-2 || buf_u64(p,32)!=-1 ? 6 :
+  let w=buf_set_byte(p,8,0) in
+  std_uleb128_u63_decode_exact(p+(w&0),9,p+32)!=-3 || buf_u64(p,32)!=-1 ? 7 :
+  let q=buf_set_byte(p,8,127) in
+  std_uleb128_u63_decode_exact(p+(q&0),9,p+32)!=9 ||
+    buf_u64(p,32)!=9223372036854775807 ? 8 : 0;
+
+/// Total signed input arguments and legacy u64/zigzag contracts.
+effect(mmap) fn u63qa_domains(p:int)->bool =
+  let can=buf_set_u64(p,0,-1) in
+  std_uleb128_u63_len(-1)==0 && std_uleb128_u63_len(-9223372036854775807-1)==0 &&
+  std_uleb128_u63_byte(-1,0)==-1 && std_uleb128_u63_byte(0,-9223372036854775807-1)==-1 &&
+    std_uleb128_u63_byte(0,9223372036854775807)==-1 &&
+  std_uleb128_u63_encode(p+(can&0),16,-1)==-4 &&
+  std_uleb128_u63_encode(p,-1,0)==-4 && std_uleb128_u63_encode(0,16,0)==-4 &&
+    buf_u64(p,0)==-1 &&
+  std_uleb128_u63_prefix_len(0,0)==-1 && std_uleb128_u63_prefix_len(0,1)==-4 &&
+  std_uleb128_u63_prefix_len(p,-1)==-4 &&
+  std_uleb128_u63_decode_exact(p,1,0)==-4 &&
+  std_uleb128_u63_max_bytes()==9 && std_varint_max_bytes_u64()==10 &&
+  std_varint_is_cont(-1)==1 && std_varint_payload7(-1)==127 &&
+  zigzag64_encode(0)==0 && zigzag64_encode(1)==2;
+
+/// Full canonical nonnegative varint domain boundaries and legacy compatibility.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  u63qa_domains(p)==false ? sys_exit(1) :
+  u63qa_full(0,p)==false || u63qa_full(9223372036854775807,p)==false ||
+    u63qa_full(9223372036854775806,p)==false ? sys_exit(2) :
+  iterate(u63qa_boundary,40,1,p)!=1 ? sys_exit(3) :
+  iterate(u63qa_single,256,1,p)!=1 || iterate(u63qa_pair,65536,1,p)!=1 ? sys_exit(4) :
+  let e=u63qa_long(p) in e!=0 ? sys_exit(e) :
+  iterate(u63qa_wide,4096,1,p)!=1 ? sys_exit(9) :
+  sys_exit(iterate(u63qa_small,2097152,0,p)!=2097152 ? 10 : 0);

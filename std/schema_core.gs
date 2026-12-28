@@ -1,5 +1,6 @@
 // Canonical GS Standard Library: std/schema_engine (Phase 2 Flagship)
 import "std/codec_json.gs"
+import "std/codec_varint.gs"
 // Unified zero-libc byte-stream config parser & declarative validator for:
 //   1 = INI  ([section], key=val, comments #/;, balanced quotes)
 //   2 = JSON (full nesting stack {}/[], escapes, trailing-comma & colon checks)
@@ -1055,18 +1056,6 @@ effect(mmap) fn rw_add(c:int,n:int)->int =
   buf_u64(c,0)<0 ? c :
   rw_range(c,n)==false ? rw_err(c,-5) : trow_put(c,8,buf_u64(c,8)+n);
 
-/// Exact factor for one nonnegative ULEB128 lane (0..8).
-fn rw_factor(i:int)->int =
-  i==0 ? 1 : i==1 ? 128 : i==2 ? 16384 : i==3 ? 2097152 :
-  i==4 ? 268435456 : i==5 ? 34359738368 : i==6 ? 4398046511104 :
-  i==7 ? 562949953421312 : 72057594037927936;
-
-/// Canonical nonnegative ULEB128 width (i64 signed positive domain).
-fn rw_var_len(v:int)->int =
-  v<128 ? 1 : v<16384 ? 2 : v<2097152 ? 3 : v<268435456 ? 4 :
-  v<34359738368 ? 5 : v<4398046511104 ? 6 : v<562949953421312 ? 7 :
-  v<72057594037927936 ? 8 : 9;
-
 /// Measure or write one wire byte.
 effect(mmap) fn rw_outb(c:int,out:int,b:int)->int =
   buf_u64(c,0)<0 ? c : rw_range(c,1)==false ? rw_err(c,-5) :
@@ -1077,15 +1066,15 @@ effect(mmap) fn rw_out64(c:int,out:int,v:int)->int =
   buf_u64(c,0)<0 ? c : rw_range(c,8)==false ? rw_err(c,-5) :
   let w=buf_u64(c,48)==0 ? 0 : buf_set_u64(out,buf_u64(c,8),v) in rw_add(c+(w&0),8);
 
-/// Write one canonical variable-length integer lane.
-effect(mmap) fn rw_var_out_step(c:int,i:int,out:int,v:int,width:int)->int =
-  let b=(v/rw_factor(i))%128+(i+1<width ? 128 : 0) in rw_outb(c,out,b);
-
-/// Measure or emit a canonical nonnegative variable-length integer.
+/// Measure or emit the shared canonical nonnegative ULEB128 representation.
 effect(mmap) fn rw_outvar(c:int,out:int,v:int)->int =
-  buf_u64(c,0)<0 ? c : v<0 ? rw_err(c,-3) :
-  let w=rw_var_len(v) in
-  buf_u64(c,48)==0 ? rw_add(c,w) : iterate(rw_var_out_step,w,c,out,v,w);
+  buf_u64(c,0)<0 ? c :
+  let w=std_uleb128_u63_len(v) in w==0 ? rw_err(c,-3) :
+  buf_u64(c,48)==0 ? rw_add(c,w) :
+  rw_range(c,w)==false ? rw_err(c,-5) :
+  let pos=buf_u64(c,8) in
+  let n=std_uleb128_u63_encode(out+pos,buf_u64(c,40)-pos,v) in
+  n!=w ? rw_err(c,-5) : rw_add(c,n);
 
 /// Measure or copy a bounded byte span to output.
 effect(mmap) fn rw_outspan(c:int,out:int,p:int,n:int)->int =
@@ -1105,21 +1094,13 @@ effect(mmap) fn rw_in64(c:int,p:int)->int =
   rw_range(c,8)==false ? rw_err(c,-1)&0 :
   let pos=buf_u64(c,8) in let v=buf_u64(p,pos) in let a=trow_put(c,8,pos+8) in v+(a&0);
 
-/// Read one nonnegative ULEB128 lane; reject excess width and redundant final zero.
-effect(mmap) fn rw_var_in_step(c:int,i:int,p:int)->int =
-  buf_u64(c,0)<0 || buf_u64(c,64)==1 ? c :
-  let b=rw_inb(c,p) in b<0 ? c :
-  let payload=b&127 in let cont=b>=128 in
-  (i==8 && cont) || (i>0 && cont==false && payload==0) ? rw_err(c,-1) :
-  let a=trow_put(c,56,buf_u64(c,56)+payload*rw_factor(i)) in
-  trow_put(a,64,cont ? 0 : 1);
-
-/// Decode only minimal nonnegative ULEB128 in at most nine bytes.
+/// Decode shared minimal u63 prefix; preserve GSR1 malformed error classification.
 effect(mmap) fn rw_invar(c:int,p:int)->int =
   buf_u64(c,0)<0 ? -1 :
-  let a=trow_put(c,56,0) in let b=trow_put(a,64,0) in
-  let d=iterate(rw_var_in_step,9,b,p) in
-  buf_u64(d,0)<0 || buf_u64(d,64)==0 ? (rw_err(d,-1)&0)-1 : buf_u64(d,56);
+  let pos=buf_u64(c,8) in
+  let n=std_uleb128_u63_decode_prefix(p+pos,buf_u64(c,40)-pos,c+56) in
+  n<0 ? (rw_err(c,-1)&0)-1 :
+  let a=trow_put(c,8,pos+n) in buf_u64(a,56);
 
 /// Strict UTF8 validation via existing typed-row shared stream validation.
 effect(mmap) fn rw_utf8(c:int,p:int,n:int)->int =

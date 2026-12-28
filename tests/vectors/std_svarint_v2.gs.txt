@@ -1,0 +1,182 @@
+
+/// Select typed lane for common proof routines: 0=i32, 1=i64.
+fn svqa_len(mode:int,n:int)->int =
+  mode==0 ? std_svarint_i32_v2_len(n) : std_svarint_i64_v2_len(n);
+
+/// Select typed byte accessor.
+fn svqa_byte(mode:int,n:int,i:int)->int =
+  mode==0 ? std_svarint_i32_v2_byte(n,i) : std_svarint_i64_v2_byte(n,i);
+
+/// Select typed encoder.
+effect(mmap) fn svqa_encode(mode:int,p:int,cap:int,n:int)->int =
+  mode==0 ? std_svarint_i32_v2_encode(p,cap,n) : std_svarint_i64_v2_encode(p,cap,n);
+
+/// Select typed prefix scanner.
+effect(mmap) fn svqa_width(mode:int,p:int,n:int)->int =
+  mode==0 ? std_svarint_i32_v2_prefix_len(p,n) : std_svarint_i64_v2_prefix_len(p,n);
+
+/// Select typed prefix decoder.
+effect(mmap) fn svqa_prefix(mode:int,p:int,n:int,out:int)->int =
+  mode==0 ? std_svarint_i32_v2_decode_prefix(p,n,out) : std_svarint_i64_v2_decode_prefix(p,n,out);
+
+/// Select typed exact decoder.
+effect(mmap) fn svqa_exact(mode:int,p:int,n:int,out:int)->int =
+  mode==0 ? std_svarint_i32_v2_decode_exact(p,n,out) : std_svarint_i64_v2_decode_exact(p,n,out);
+
+/// Decode an independently known nonnegative ZigZag carrier via quotient and parity.
+fn svqa_signed(u:int)->int = u%2==0 ? u/2 : 0-u/2-1;
+
+/// Compare typed output with lower-level canonical carrier operations.
+effect(mmap) fn svqa_lane(ok:int,i:int,p:int,n:int,mode:int)->int =
+  let u=std_zigzag_i64_encode_bits_v2(n) in
+  let want=std_uleb128_u64_bits_byte(u,i) in
+  ok==1 && (buf_byte(p,i)&255)==want && svqa_byte(mode,n,i)==want ? 1 : 0;
+
+/// Every truncated valid encoding must fail without publishing the signed sink.
+effect(mmap) fn svqa_trunc(ok:int,i:int,p:int,mode:int)->int =
+  ok!=1 ? 0 :
+  let w=buf_set_u64(p,32,918273645) in
+  svqa_width(mode,p+(w&0),i)==-1 &&
+    svqa_prefix(mode,p,i,p+32)==-1 && svqa_exact(mode,p,i,p+32)==-1 &&
+    buf_u64(p,32)==918273645 && buf_u64(p,40)==-1 ? 1 : 0;
+
+/// Prove exact fit, short capacity, all truncations, exact trailing and prefix acceptance.
+effect(mmap) fn svqa_full(mode:int,n:int,p:int)->bool =
+  let width=std_uleb128_u64_bits_len(std_zigzag_i64_encode_bits_v2(n)) in
+  let a=buf_set_u64(p,0,-1) in let b=buf_set_u64(p+(a&0),8,-1) in
+  let c=buf_set_u64(p+(b&0),40,-1) in
+  let reject=svqa_encode(mode,p+(c&0),width-1,n) in
+  reject!=-4 || buf_u64(p,0)!=-1 || buf_u64(p,8)!=-1 ? false :
+  let got=svqa_encode(mode,p,width,n) in
+  got!=width || svqa_len(mode,n)!=width ||
+    svqa_byte(mode,n,-1)!=-1 || svqa_byte(mode,n,width)!=-1 ||
+    iterate(svqa_lane,width,1,p,n,mode)!=1 || (buf_byte(p,width)&255)!=255 ? false :
+  iterate(svqa_trunc,width,1,p,mode)!=1 ? false :
+  let w=buf_set_u64(p,32,918273645) in
+  svqa_exact(mode,p+(w&0),width+1,p+32)!=-5 || buf_u64(p,32)!=918273645 ? false :
+  svqa_prefix(mode,p,width+1,p+32)==width && buf_u64(p,32)==n &&
+    svqa_exact(mode,p,width,p+32)==width && buf_u64(p,32)==n && buf_u64(p,40)==-1;
+
+/// Reference a pair of expected statuses and signed result, checking both output canaries.
+effect(mmap) fn svqa_case(mode:int,p:int,n:int,pr:int,ex:int,want:int)->bool =
+  let a=buf_set_u64(p,32,918273645) in let b=buf_set_u64(p+(a&0),40,-1) in
+  let got=svqa_prefix(mode,p+(b&0),n,p+32) in
+  got!=pr || svqa_width(mode,p,n)!=pr ||
+    buf_u64(p,32)!=(pr<0 ? 918273645 : want) || buf_u64(p,40)!=-1 ? false :
+  let z=buf_set_u64(p,32,918273645) in
+  let done=svqa_exact(mode,p+(z&0),n,p+32) in
+  done==ex && buf_u64(p,32)==(ex<0 ? 918273645 : want) && buf_u64(p,40)==-1;
+
+/// Every one-byte prefix has the same signed meaning for both typed lanes.
+effect(mmap) fn svqa_one(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let a=buf_set_byte(p,0,i) in let pr=i<128 ? 1 : -1 in
+  svqa_case(0,p+(a&0),1,pr,pr,svqa_signed(i%128)) &&
+    svqa_case(1,p,1,pr,pr,svqa_signed(i%128)) ? 1 : 0;
+
+/// Exhaust all two-byte strings against independent canonical arithmetic grammar.
+effect(mmap) fn svqa_pair(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let a=i/256 in let b=i%256 in let w=buf_set_u64(p,0,a+256*b) in
+  let pr=a<128 ? 1 : b>=128 ? -1 : b==0 ? -3 : 2 in
+  let ex=pr==1 ? -5 : pr in let u=a<128 ? a : a%128+128*b in
+  svqa_case(0,p+(w&0),2,pr,ex,svqa_signed(u)) &&
+    svqa_case(1,p,2,pr,ex,svqa_signed(u)) ? 1 : 0;
+
+/// All fifth octets over 128 distinct four-lane prefixes: narrow vs wide grammar.
+effect(mmap) fn svqa_fifth(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let lane=i/256 in let last=i%256 in
+  let a=buf_set_u64(p,0,16777215+(128+lane)*16777216) in
+  let b=buf_set_byte(p+(a&0),4,last) in let c=buf_set_byte(p+(b&0),5,1) in
+  let low=2097151+lane*2097152 in
+  let narrow=last==0 ? -3 : last<=15 ? 5 : -2 in
+  let wide=last==0 ? -3 : last<128 ? 5 : -1 in
+  let wide6=last==0 ? -3 : last<128 ? 5 : 6 in
+  let n=svqa_signed(low+(last%128)*268435456) in
+  let n6=svqa_signed(low+(last%128)*268435456+(last>=128 ? 34359738368 : 0)) in
+  svqa_case(0,p+(c&0),5,narrow,narrow,n) &&
+    svqa_case(0,p,6,narrow,narrow==5 ? -5 : narrow,n) &&
+    svqa_case(1,p,5,wide,wide,n) &&
+    svqa_case(1,p,6,wide6,wide6==5 ? -5 : wide6,n6) ? 1 : 0;
+
+/// Complete exact signed-power boundaries in both typed lanes.
+effect(mmap) fn svqa_bound(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let k=i/5 in let d=i%5-2 in let v=(1<<k)+d in let n=0-v in
+  svqa_full(1,v,p) && svqa_full(1,n,p) &&
+    (v<(-2147483648) || v>2147483647 || svqa_full(0,v,p)) &&
+    (n<(-2147483648) || n>2147483647 || svqa_full(0,n,p)) ? 1 : 0;
+
+/// Shared-domain values: both direct typed encoders match exact signed inverse.
+effect(mmap) fn svqa_small(acc:int,i:int,p:int)->int =
+  acc<0 ? acc :
+  let n=svqa_signed(i) in let a=std_svarint_i32_v2_encode(p,16,n) in
+  let b=std_svarint_i64_v2_encode(p+16,16,n) in
+  a!=b || a!=std_uleb128_u64_bits_len(i) ||
+    iterate(svqa_lane,a,1,p,n,0)!=1 || iterate(svqa_lane,b,1,p+16,n,1)!=1 ? -1 :
+  std_svarint_i32_v2_decode_exact(p,a,p+32)!=a ||
+    std_svarint_i64_v2_decode_exact(p+16,b,p+40)!=b ||
+    buf_u64(p,32)!=n || buf_u64(p,40)!=n ? -1 : acc+1;
+
+/// Wide deterministic i64 carriers, both sign bits, exact and prefix output.
+effect(mmap) fn svqa_wide(ok:int,i:int,p:int)->int =
+  let hi=(i*2654435761)&4294967295 in let lo=(i*1597334677+12345)&4294967295 in
+  let n=(hi<<32)|lo in ok==1 && svqa_full(1,n,p) && svqa_full(1,n^(-1),p) ? 1 : 0;
+
+/// Rejected i32 input is out of domain, not narrowed or silently reinterpreted.
+effect(mmap) fn svqa_bad_input(n:int,p:int)->bool =
+  let can=buf_set_u64(p,0,918273645) in
+  std_svarint_i32_v2_len(n)==0 && std_svarint_i32_v2_byte(n,0)==-1 &&
+    std_svarint_i32_v2_encode(p+(can&0),16,n)==-4 && buf_u64(p,0)==918273645;
+
+/// Explicit endpoint wire bytes and signed status/value separation.
+effect(mmap) fn svqa_extrema(p:int)->bool =
+  let lo=-9223372036854775807-1 in let hi=9223372036854775807 in
+  std_svarint_abi_v2()==2 &&
+    std_svarint_i32_v2_max_bytes()==5 && std_svarint_i64_v2_max_bytes()==10 &&
+    std_svarint_i32_v2_byte(-2147483648,4)==15 &&
+    std_svarint_i32_v2_byte(2147483647,0)==254 &&
+    std_svarint_i64_v2_byte(lo,0)==255 && std_svarint_i64_v2_byte(lo,9)==1 &&
+    std_svarint_i64_v2_byte(hi,0)==254 && std_svarint_i64_v2_byte(hi,9)==1 &&
+    std_svarint_i32_v2_byte(-1,0)==1 && std_svarint_i64_v2_byte(-1,0)==1 &&
+    svqa_full(0,-2147483648,p) && svqa_full(0,2147483647,p) &&
+    svqa_full(1,lo,p) && svqa_full(1,hi,p) && svqa_full(1,-1,p) &&
+    svqa_full(0,0,p) && svqa_full(1,0,p) &&
+    svqa_bad_input(-2147483649,p) && svqa_bad_input(2147483648,p) &&
+    svqa_bad_input(lo,p) && svqa_bad_input(hi,p);
+
+/// Null/negative size geometry and invalid indexes preserve caller sink.
+effect(mmap) fn svqa_geometry(p:int)->bool =
+  let a=buf_set_u64(p,0,918273645) in let b=buf_set_u64(p+(a&0),32,918273645) in
+  std_svarint_i32_v2_encode(0,5,1)==-4 &&
+    std_svarint_i64_v2_encode(p+(b&0),-1,1)==-4 &&
+    buf_u64(p,0)==918273645 &&
+    std_svarint_i32_v2_prefix_len(0,0)==-1 &&
+    std_svarint_i64_v2_prefix_len(0,1)==-4 &&
+    std_svarint_i32_v2_prefix_len(p,-1)==-4 &&
+    std_svarint_i32_v2_decode_prefix(0,1,p+32)==-4 &&
+    std_svarint_i64_v2_decode_exact(p,1,0)==-4 &&
+    buf_u64(p,32)==918273645 && std_svarint_i32_v2_byte(1,9223372036854775807)==-1 &&
+    std_svarint_i64_v2_byte(1,-9223372036854775807-1)==-1;
+
+/// Alias sink succeeds after complete validation; malformed i32 overlap remains unchanged.
+effect(mmap) fn svqa_overlap(p:int)->bool =
+  let a=std_svarint_i32_v2_encode(p,16,-2147483648) in
+  let b=std_svarint_i32_v2_decode_exact(p+(a&0),5,p+1) in
+  b!=5 || buf_u64(p,1)!=-2147483648 || (buf_byte(p,0)&255)!=255 ? false :
+  let c=std_svarint_i32_v2_encode(p,16,-2147483648) in
+  let d=buf_set_byte(p+(c&0),4,16) in let before=buf_u64(p+(d&0),0) in
+  std_svarint_i32_v2_decode_exact(p,5,p+1)==-2 && buf_u64(p,0)==before;
+
+/// Native signed wire v2 proof, range, width, exact grammar, compatibility and atomic publication.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  svqa_extrema(p)==false ? sys_exit(1) :
+  svqa_geometry(p)==false ? sys_exit(2) :
+  svqa_overlap(p)==false ? sys_exit(3) :
+  iterate(svqa_bound,315,1,p)!=1 ? sys_exit(4) :
+  iterate(svqa_one,256,1,p)!=1 || iterate(svqa_pair,65536,1,p)!=1 ? sys_exit(5) :
+  iterate(svqa_fifth,32768,1,p)!=1 ? sys_exit(6) :
+  iterate(svqa_wide,4096,1,p)!=1 ? sys_exit(7) :
+  sys_exit(iterate(svqa_small,262144,0,p)!=262144 ? 8 : 0);
