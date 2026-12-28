@@ -1,0 +1,689 @@
+import "examples/pure-gs/local_reading_log_core.gs"
+
+/// Write exact input bytes for initial_long64, chunk 0.
+effect(mmap) fn reuse_01_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3256999926243143730) in
+  let w1=buf_set_u64(p,8,3616445520116986160) in
+  let w2=buf_set_u64(p,16,2319969728739683637) in
+  let w3=buf_set_u64(p,24,3471489377445743153) in
+  let w4=buf_set_u64(p,32,3605749565542640947) in
+  let w5=buf_set_u64(p,40,3471487169782428208) in
+  let w6=buf_set_u64(p,48,3833179224323334196) in
+  let w7=buf_set_u64(p,56,3756060570260025389) in
+  let w8=buf_set_u64(p,64,3688497801314972170) in
+  let w9=buf_set_u64(p,72,3472849485946040365) in
+  let w10=buf_set_u64(p,80,3976728168842999090) in
+  let w11=buf_set_u64(p,88,3257565088051770912) in
+  let w12=buf_set_u64(p,96,736092489796891440) in
+  let w13=buf_set_u64(p,104,3256999926243143730) in
+  let w14=buf_set_u64(p,112,3616445520251205936) in
+  let w15=buf_set_u64(p,120,2319407878297890101) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 0.
+effect(mmap) fn reuse_01_check_0(p:int)->int =
+  (buf_u64(p,0)==3256999926243143730 && buf_u64(p,8)==3616445520116986160 && buf_u64(p,16)==2319969728739683637 && buf_u64(p,24)==3471489377445743153 && buf_u64(p,32)==3605749565542640947 && buf_u64(p,40)==3471487169782428208 && buf_u64(p,48)==3833179224323334196 && buf_u64(p,56)==3756060570260025389 && buf_u64(p,64)==3688497801314972170 && buf_u64(p,72)==3472849485946040365 && buf_u64(p,80)==3976728168842999090 && buf_u64(p,88)==3257565088051770912 && buf_u64(p,96)==736092489796891440 && buf_u64(p,104)==3256999926243143730 && buf_u64(p,112)==3616445520251205936 && buf_u64(p,120)==2319407878297890101) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 1.
+effect(mmap) fn reuse_01_write_1(p:int)->int =
+  let w0=buf_set_u64(p,128,3471489377445743161) in
+  let w1=buf_set_u64(p,136,734140753595411763) in
+  let w2=buf_set_u64(p,144,3256999926243143730) in
+  let w3=buf_set_u64(p,152,3472849469049942577) in
+  let w4=buf_set_u64(p,160,3688779267667998002) in
+  let w5=buf_set_u64(p,168,3833179224323272992) in
+  let w6=buf_set_u64(p,176,3539886692929581101) in
+  let w7=buf_set_u64(p,184,3471489377445743155) in
+  let w8=buf_set_u64(p,192,735266653569363251) in
+  let w9=buf_set_u64(p,200,3256999926243143730) in
+  let w10=buf_set_u64(p,208,3472849486229812785) in
+  let w11=buf_set_u64(p,216,3977009643819709746) in
+  let w12=buf_set_u64(p,224,3833179224323535136) in
+  let w13=buf_set_u64(p,232,3539891090976092205) in
+  let w14=buf_set_u64(p,240,3471489377445743159) in
+  let w15=buf_set_u64(p,248,736392553543314739) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 1.
+effect(mmap) fn reuse_01_check_1(p:int)->int =
+  (buf_u64(p,128)==3471489377445743161 && buf_u64(p,136)==734140753595411763 && buf_u64(p,144)==3256999926243143730 && buf_u64(p,152)==3472849469049942577 && buf_u64(p,160)==3688779267667998002 && buf_u64(p,168)==3833179224323272992 && buf_u64(p,176)==3539886692929581101 && buf_u64(p,184)==3471489377445743155 && buf_u64(p,192)==735266653569363251 && buf_u64(p,200)==3256999926243143730 && buf_u64(p,208)==3472849486229812785 && buf_u64(p,216)==3977009643819709746 && buf_u64(p,224)==3833179224323535136 && buf_u64(p,232)==3539891090976092205 && buf_u64(p,240)==3471489377445743159 && buf_u64(p,248)==736392553543314739) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 2.
+effect(mmap) fn reuse_01_write_2(p:int)->int =
+  let w0=buf_set_u64(p,256,3256999926243143730) in
+  let w1=buf_set_u64(p,264,3472849503409680434) in
+  let w2=buf_set_u64(p,272,3544945554568852786) in
+  let w3=buf_set_u64(p,280,3833179224323142176) in
+  let w4=buf_set_u64(p,288,3611942092239220781) in
+  let w5=buf_set_u64(p,296,3471489377445743153) in
+  let w6=buf_set_u64(p,304,734704803094080819) in
+  let w7=buf_set_u64(p,312,3256999926243143730) in
+  let w8=buf_set_u64(p,320,3472849477656654898) in
+  let w9=buf_set_u64(p,328,3833175930720564530) in
+  let w10=buf_set_u64(p,336,3833179224323404320) in
+  let w11=buf_set_u64(p,344,3611946490285731885) in
+  let w12=buf_set_u64(p,352,3471489377445743157) in
+  let w13=buf_set_u64(p,360,735830703068032307) in
+  let w14=buf_set_u64(p,368,3256999926243143730) in
+  let w15=buf_set_u64(p,376,3472849494836525106) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 2.
+effect(mmap) fn reuse_01_check_2(p:int)->int =
+  (buf_u64(p,256)==3256999926243143730 && buf_u64(p,264)==3472849503409680434 && buf_u64(p,272)==3544945554568852786 && buf_u64(p,280)==3833179224323142176 && buf_u64(p,288)==3611942092239220781 && buf_u64(p,296)==3471489377445743153 && buf_u64(p,304)==734704803094080819 && buf_u64(p,312)==3256999926243143730 && buf_u64(p,320)==3472849477656654898 && buf_u64(p,328)==3833175930720564530 && buf_u64(p,336)==3833179224323404320 && buf_u64(p,344)==3611946490285731885 && buf_u64(p,352)==3471489377445743157 && buf_u64(p,360)==735830703068032307 && buf_u64(p,368)==3256999926243143730 && buf_u64(p,376)==3472849494836525106) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 3.
+effect(mmap) fn reuse_01_write_3(p:int)->int =
+  let w0=buf_set_u64(p,384,4121406306872276274) in
+  let w1=buf_set_u64(p,392,3833179224323666464) in
+  let w2=buf_set_u64(p,400,3611939897510932525) in
+  let w3=buf_set_u64(p,408,3471489377445743161) in
+  let w4=buf_set_u64(p,416,734142952618798387) in
+  let w5=buf_set_u64(p,424,3257281401219854386) in
+  let w6=buf_set_u64(p,432,3472849469083496752) in
+  let w7=buf_set_u64(p,440,3616440202948326706) in
+  let w8=buf_set_u64(p,448,3833179224323273504) in
+  let w9=buf_set_u64(p,456,3684000777198907437) in
+  let w10=buf_set_u64(p,464,3471489377445743155) in
+  let w11=buf_set_u64(p,472,735268852575776052) in
+  let w12=buf_set_u64(p,480,3257281401219854386) in
+  let w13=buf_set_u64(p,488,3472849486263366960) in
+  let w14=buf_set_u64(p,496,3904670579100038450) in
+  let w15=buf_set_u64(p,504,3833179224323535648) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 3.
+effect(mmap) fn reuse_01_check_3(p:int)->int =
+  (buf_u64(p,384)==4121406306872276274 && buf_u64(p,392)==3833179224323666464 && buf_u64(p,400)==3611939897510932525 && buf_u64(p,408)==3471489377445743161 && buf_u64(p,416)==734142952618798387 && buf_u64(p,424)==3257281401219854386 && buf_u64(p,432)==3472849469083496752 && buf_u64(p,440)==3616440202948326706 && buf_u64(p,448)==3833179224323273504 && buf_u64(p,456)==3684000777198907437 && buf_u64(p,464)==3471489377445743155 && buf_u64(p,472)==735268852575776052 && buf_u64(p,480)==3257281401219854386 && buf_u64(p,488)==3472849486263366960 && buf_u64(p,496)==3904670579100038450 && buf_u64(p,504)==3833179224323535648) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 4.
+effect(mmap) fn reuse_01_write_4(p:int)->int =
+  let w0=buf_set_u64(p,512,3684005175245418541) in
+  let w1=buf_set_u64(p,520,3471489377445743159) in
+  let w2=buf_set_u64(p,528,736394752549727540) in
+  let w3=buf_set_u64(p,536,3257281401219854386) in
+  let w4=buf_set_u64(p,544,3472849503443237168) in
+  let w5=buf_set_u64(p,552,3472606489849181490) in
+  let w6=buf_set_u64(p,560,3833179224323142688) in
+  let w7=buf_set_u64(p,568,3756056176508547117) in
+  let w8=buf_set_u64(p,576,3471489377445743153) in
+  let w9=buf_set_u64(p,584,734707002100493620) in
+  let w10=buf_set_u64(p,592,3257281401219854386) in
+  let w11=buf_set_u64(p,600,3472849477690209073) in
+  let w12=buf_set_u64(p,608,3760836866000893234) in
+  let w13=buf_set_u64(p,616,3833179224323404832) in
+  let w14=buf_set_u64(p,624,3756060574555058221) in
+  let w15=buf_set_u64(p,632,3471489377445743157) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 4.
+effect(mmap) fn reuse_01_check_4(p:int)->int =
+  (buf_u64(p,512)==3684005175245418541 && buf_u64(p,520)==3471489377445743159 && buf_u64(p,528)==736394752549727540 && buf_u64(p,536)==3257281401219854386 && buf_u64(p,544)==3472849503443237168 && buf_u64(p,552)==3472606489849181490 && buf_u64(p,560)==3833179224323142688 && buf_u64(p,568)==3756056176508547117 && buf_u64(p,576)==3471489377445743153 && buf_u64(p,584)==734707002100493620 && buf_u64(p,592)==3257281401219854386 && buf_u64(p,600)==3472849477690209073 && buf_u64(p,608)==3760836866000893234 && buf_u64(p,616)==3833179224323404832 && buf_u64(p,624)==3756060574555058221 && buf_u64(p,632)==3471489377445743157) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 5.
+effect(mmap) fn reuse_01_write_5(p:int)->int =
+  let w0=buf_set_u64(p,640,735832902074445108) in
+  let w1=buf_set_u64(p,648,3257281401219854386) in
+  let w2=buf_set_u64(p,656,3472849494870079281) in
+  let w3=buf_set_u64(p,664,4049067242152604978) in
+  let w4=buf_set_u64(p,672,3833179224323666976) in
+  let w5=buf_set_u64(p,680,3756064972601569325) in
+  let w6=buf_set_u64(p,688,3471489377445743161) in
+  let w7=buf_set_u64(p,696,734145151625211188) in
+  let w8=buf_set_u64(p,704,3257281401219854386) in
+  let w9=buf_set_u64(p,712,3472849469117051186) in
+  let w10=buf_set_u64(p,720,3617003152901748018) in
+  let w11=buf_set_u64(p,728,3833179224323274016) in
+  let w12=buf_set_u64(p,736,3828115973864697901) in
+  let w13=buf_set_u64(p,744,3471489377445743155) in
+  let w14=buf_set_u64(p,752,735271051599162676) in
+  let w15=buf_set_u64(p,760,3257281401219854386) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 5.
+effect(mmap) fn reuse_01_check_5(p:int)->int =
+  (buf_u64(p,640)==735832902074445108 && buf_u64(p,648)==3257281401219854386 && buf_u64(p,656)==3472849494870079281 && buf_u64(p,664)==4049067242152604978 && buf_u64(p,672)==3833179224323666976 && buf_u64(p,680)==3756064972601569325 && buf_u64(p,688)==3471489377445743161 && buf_u64(p,696)==734145151625211188 && buf_u64(p,704)==3257281401219854386 && buf_u64(p,712)==3472849469117051186 && buf_u64(p,720)==3617003152901748018 && buf_u64(p,728)==3833179224323274016 && buf_u64(p,736)==3828115973864697901 && buf_u64(p,744)==3471489377445743155 && buf_u64(p,752)==735271051599162676 && buf_u64(p,760)==3257281401219854386) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 6.
+effect(mmap) fn reuse_01_write_6(p:int)->int =
+  let w0=buf_set_u64(p,768,3472849486296921394) in
+  let w1=buf_set_u64(p,776,3905233529053459762) in
+  let w2=buf_set_u64(p,784,3833179224323536160) in
+  let w3=buf_set_u64(p,792,3828120371911209005) in
+  let w4=buf_set_u64(p,800,3471489377445743159) in
+  let w5=buf_set_u64(p,808,736396951573114164) in
+  let w6=buf_set_u64(p,816,3257281401219854386) in
+  let w7=buf_set_u64(p,824,3472849503476791602) in
+  let w8=buf_set_u64(p,832,3473169439802602802) in
+  let w9=buf_set_u64(p,840,3833179224323143200) in
+  let w10=buf_set_u64(p,848,3900171360289501229) in
+  let w11=buf_set_u64(p,856,3471489377445743153) in
+  let w12=buf_set_u64(p,864,734709201123683637) in
+  let w13=buf_set_u64(p,872,3257562876196565042) in
+  let w14=buf_set_byte(p,880,48) in
+  let w15=buf_set_byte(p,881,51) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 6.
+effect(mmap) fn reuse_01_check_6(p:int)->int =
+  (buf_u64(p,768)==3472849486296921394 && buf_u64(p,776)==3905233529053459762 && buf_u64(p,784)==3833179224323536160 && buf_u64(p,792)==3828120371911209005 && buf_u64(p,800)==3471489377445743159 && buf_u64(p,808)==736396951573114164 && buf_u64(p,816)==3257281401219854386 && buf_u64(p,824)==3472849503476791602 && buf_u64(p,832)==3473169439802602802 && buf_u64(p,840)==3833179224323143200 && buf_u64(p,848)==3900171360289501229 && buf_u64(p,856)==3471489377445743153 && buf_u64(p,864)==734709201123683637 && buf_u64(p,872)==3257562876196565042 && buf_byte(p,880)==48 && buf_byte(p,881)==51) ? 1 : 0;
+
+/// Write exact input bytes for initial_long64, chunk 7.
+effect(mmap) fn reuse_01_write_7(p:int)->int =
+  let w0=buf_set_byte(p,882,32) in
+  let w1=buf_set_byte(p,883,54) in
+  let w2=buf_set_byte(p,884,51) in
+  let w3=buf_set_byte(p,885,10) in
+  p+((w0+w1+w2+w3)&0);
+
+/// Check input bytes remain unchanged for initial_long64, chunk 7.
+effect(mmap) fn reuse_01_check_7(p:int)->int =
+  (buf_byte(p,882)==32 && buf_byte(p,883)==54 && buf_byte(p,884)==51 && buf_byte(p,885)==10) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for initial_long64.
+effect(mmap) fn reuse_01(p:int)->int =
+  let q0=reuse_01_write_0(p) in
+  let q1=reuse_01_write_1(q0) in
+  let q2=reuse_01_write_2(q1) in
+  let q3=reuse_01_write_3(q2) in
+  let q4=reuse_01_write_4(q3) in
+  let q5=reuse_01_write_5(q4) in
+  let q6=reuse_01_write_6(q5) in
+  let q7=reuse_01_write_7(q6) in
+  let rc=rl_analyze(q7,886) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==64 &&
+   buf_u64(s,8)==2016 &&
+   buf_u64(s,16)==20250301 &&
+   buf_u64(s,24)==20250503 &&
+   buf_u64(s,32)==63 &&
+   buf_u64(s,40)==64 &&
+   buf_u64(s,48)==886 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_01_check_0(p)==1 &&
+   reuse_01_check_1(p)==1 &&
+   reuse_01_check_2(p)==1 &&
+   reuse_01_check_3(p)==1 &&
+   reuse_01_check_4(p)==1 &&
+   reuse_01_check_5(p)==1 &&
+   reuse_01_check_6(p)==1 &&
+   reuse_01_check_7(p)==1) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for empty_after_long.
+effect(mmap) fn reuse_02(p:int)->int =
+  let rc=rl_analyze(p,0) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0) ? 1 : 0;
+
+/// Write exact input bytes for single_previous_last_zero, chunk 0.
+effect(mmap) fn reuse_03_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257562876196565042) in
+  let w1=buf_set_byte(p,8,48) in
+  let w2=buf_set_byte(p,9,51) in
+  let w3=buf_set_byte(p,10,32) in
+  let w4=buf_set_byte(p,11,48) in
+  p+((w0+w1+w2+w3+w4)&0);
+
+/// Check input bytes remain unchanged for single_previous_last_zero, chunk 0.
+effect(mmap) fn reuse_03_check_0(p:int)->int =
+  (buf_u64(p,0)==3257562876196565042 && buf_byte(p,8)==48 && buf_byte(p,9)==51 && buf_byte(p,10)==32 && buf_byte(p,11)==48) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for single_previous_last_zero.
+effect(mmap) fn reuse_03(p:int)->int =
+  let q0=reuse_03_write_0(p) in
+  let rc=rl_analyze(q0,12) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==1 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==20250503 &&
+   buf_u64(s,24)==20250503 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==1 &&
+   buf_u64(s,48)==12 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_03_check_0(p)==1) ? 1 : 0;
+
+/// Write exact input bytes for perm_00_lf, chunk 0.
+effect(mmap) fn reuse_04_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257562876196565042) in
+  let w1=buf_set_u64(p,8,3616445520116986672) in
+  let w2=buf_set_u64(p,16,2319688253813304629) in
+  let w3=buf_set_u64(p,24,3471489377445743159) in
+  let w4=buf_set_u64(p,32,734423328117239093) in
+  let w5=buf_set_u64(p,40,3257844351173275698) in
+  let w6=buf_set_byte(p,48,48) in
+  let w7=buf_set_byte(p,49,49) in
+  let w8=buf_set_byte(p,50,32) in
+  let w9=buf_set_byte(p,51,48) in
+  let w10=buf_set_byte(p,52,10) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10)&0);
+
+/// Check input bytes remain unchanged for perm_00_lf, chunk 0.
+effect(mmap) fn reuse_04_check_0(p:int)->int =
+  (buf_u64(p,0)==3257562876196565042 && buf_u64(p,8)==3616445520116986672 && buf_u64(p,16)==2319688253813304629 && buf_u64(p,24)==3471489377445743159 && buf_u64(p,32)==734423328117239093 && buf_u64(p,40)==3257844351173275698 && buf_byte(p,48)==48 && buf_byte(p,49)==49 && buf_byte(p,50)==32 && buf_byte(p,51)==48 && buf_byte(p,52)==10) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for perm_00_lf.
+effect(mmap) fn reuse_04(p:int)->int =
+  let q0=reuse_04_write_0(p) in
+  let rc=rl_analyze(q0,53) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==4 &&
+   buf_u64(s,8)==28 &&
+   buf_u64(s,16)==20250503 &&
+   buf_u64(s,24)==20250601 &&
+   buf_u64(s,32)==21 &&
+   buf_u64(s,40)==2 &&
+   buf_u64(s,48)==53 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_04_check_0(p)==1) ? 1 : 0;
+
+/// Write exact input bytes for perm_07_crlf, chunk 0.
+effect(mmap) fn reuse_05_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257844351173275698) in
+  let w1=buf_set_u64(p,8,3472849314531782960) in
+  let w2=buf_set_u64(p,16,3688497801281221938) in
+  let w3=buf_set_u64(p,24,3833179224320847904) in
+  let w4=buf_set_u64(p,32,3467825796061999149) in
+  let w5=buf_set_u64(p,40,3471489377445743117) in
+  let w6=buf_set_u64(p,48,950596110231022901) in
+  let w7=buf_set_byte(p,56,10) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7)&0);
+
+/// Check input bytes remain unchanged for perm_07_crlf, chunk 0.
+effect(mmap) fn reuse_05_check_0(p:int)->int =
+  (buf_u64(p,0)==3257844351173275698 && buf_u64(p,8)==3472849314531782960 && buf_u64(p,16)==3688497801281221938 && buf_u64(p,24)==3833179224320847904 && buf_u64(p,32)==3467825796061999149 && buf_u64(p,40)==3471489377445743117 && buf_u64(p,48)==950596110231022901 && buf_byte(p,56)==10) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for perm_07_crlf.
+effect(mmap) fn reuse_05(p:int)->int =
+  let q0=reuse_05_write_0(p) in
+  let rc=rl_analyze(q0,57) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==4 &&
+   buf_u64(s,8)==28 &&
+   buf_u64(s,16)==20250503 &&
+   buf_u64(s,24)==20250601 &&
+   buf_u64(s,32)==21 &&
+   buf_u64(s,40)==2 &&
+   buf_u64(s,48)==57 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_05_check_0(p)==1) ? 1 : 0;
+
+/// Write exact input bytes for perm_13_mixed_final, chunk 0.
+effect(mmap) fn reuse_06_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257562876196565042) in
+  let w1=buf_set_u64(p,8,3472849469066720048) in
+  let w2=buf_set_u64(p,16,3688497801281221938) in
+  let w3=buf_set_u64(p,24,3833179224320847904) in
+  let w4=buf_set_u64(p,32,3467825796061999149) in
+  let w5=buf_set_u64(p,40,3904670583428755978) in
+  let w6=buf_set_byte(p,48,45) in
+  let w7=buf_set_byte(p,49,48) in
+  let w8=buf_set_byte(p,50,49) in
+  let w9=buf_set_byte(p,51,32) in
+  let w10=buf_set_byte(p,52,55) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10)&0);
+
+/// Check input bytes remain unchanged for perm_13_mixed_final, chunk 0.
+effect(mmap) fn reuse_06_check_0(p:int)->int =
+  (buf_u64(p,0)==3257562876196565042 && buf_u64(p,8)==3472849469066720048 && buf_u64(p,16)==3688497801281221938 && buf_u64(p,24)==3833179224320847904 && buf_u64(p,32)==3467825796061999149 && buf_u64(p,40)==3904670583428755978 && buf_byte(p,48)==45 && buf_byte(p,49)==48 && buf_byte(p,50)==49 && buf_byte(p,51)==32 && buf_byte(p,52)==55) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for perm_13_mixed_final.
+effect(mmap) fn reuse_06(p:int)->int =
+  let q0=reuse_06_write_0(p) in
+  let rc=rl_analyze(q0,53) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==4 &&
+   buf_u64(s,8)==28 &&
+   buf_u64(s,16)==20250503 &&
+   buf_u64(s,24)==20250601 &&
+   buf_u64(s,32)==21 &&
+   buf_u64(s,40)==2 &&
+   buf_u64(s,48)==53 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_06_check_0(p)==1) ? 1 : 0;
+
+/// Write exact input bytes for perm_23_lf, chunk 0.
+effect(mmap) fn reuse_07_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257844351173275698) in
+  let w1=buf_set_u64(p,8,3616445520116986160) in
+  let w2=buf_set_u64(p,16,2320251203749948725) in
+  let w3=buf_set_u64(p,24,3257565088051769650) in
+  let w4=buf_set_u64(p,32,736092459732121136) in
+  let w5=buf_set_u64(p,40,3257562876196565042) in
+  let w6=buf_set_byte(p,48,48) in
+  let w7=buf_set_byte(p,49,51) in
+  let w8=buf_set_byte(p,50,32) in
+  let w9=buf_set_byte(p,51,48) in
+  let w10=buf_set_byte(p,52,10) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10)&0);
+
+/// Check input bytes remain unchanged for perm_23_lf, chunk 0.
+effect(mmap) fn reuse_07_check_0(p:int)->int =
+  (buf_u64(p,0)==3257844351173275698 && buf_u64(p,8)==3616445520116986160 && buf_u64(p,16)==2320251203749948725 && buf_u64(p,24)==3257565088051769650 && buf_u64(p,32)==736092459732121136 && buf_u64(p,40)==3257562876196565042 && buf_byte(p,48)==48 && buf_byte(p,49)==51 && buf_byte(p,50)==32 && buf_byte(p,51)==48 && buf_byte(p,52)==10) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for perm_23_lf.
+effect(mmap) fn reuse_07(p:int)->int =
+  let q0=reuse_07_write_0(p) in
+  let rc=rl_analyze(q0,53) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==4 &&
+   buf_u64(s,8)==28 &&
+   buf_u64(s,16)==20250503 &&
+   buf_u64(s,24)==20250601 &&
+   buf_u64(s,32)==21 &&
+   buf_u64(s,40)==2 &&
+   buf_u64(s,48)==53 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_07_check_0(p)==1) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for empty_after_perms.
+effect(mmap) fn reuse_08(p:int)->int =
+  let rc=rl_analyze(p,0) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 0.
+effect(mmap) fn reuse_09_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257562876196565042) in
+  let w1=buf_set_u64(p,8,3472849477723763504) in
+  let w2=buf_set_u64(p,16,3616440207243294002) in
+  let w3=buf_set_u64(p,24,3616445519530964512) in
+  let w4=buf_set_u64(p,32,2319688253796527413) in
+  let w5=buf_set_u64(p,40,3257565088051769654) in
+  let w6=buf_set_u64(p,48,3473999553952035888) in
+  let w7=buf_set_u64(p,56,3471489377445743117) in
+  let w8=buf_set_u64(p,64,736678426566602036) in
+  let w9=buf_set_u64(p,72,3257281401219854386) in
+  let w10=buf_set_u64(p,80,3605708986724137010) in
+  let w11=buf_set_u64(p,88,3615603457369911856) in
+  let w12=buf_set_u64(p,96,3616445520235798583) in
+  let w13=buf_set_u64(p,104,2321097827686559029) in
+  let w14=buf_set_u64(p,112,3833179224320849461) in
+  let w15=buf_set_u64(p,120,3828118172887953453) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 0.
+effect(mmap) fn reuse_09_check_0(p:int)->int =
+  (buf_u64(p,0)==3257562876196565042 && buf_u64(p,8)==3472849477723763504 && buf_u64(p,16)==3616440207243294002 && buf_u64(p,24)==3616445519530964512 && buf_u64(p,32)==2319688253796527413 && buf_u64(p,40)==3257565088051769654 && buf_u64(p,48)==3473999553952035888 && buf_u64(p,56)==3471489377445743117 && buf_u64(p,64)==736678426566602036 && buf_u64(p,72)==3257281401219854386 && buf_u64(p,80)==3605708986724137010 && buf_u64(p,88)==3615603457369911856 && buf_u64(p,96)==3616445520235798583 && buf_u64(p,104)==2321097827686559029 && buf_u64(p,112)==3833179224320849461 && buf_u64(p,120)==3828118172887953453) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 1.
+effect(mmap) fn reuse_09_write_1(p:int)->int =
+  let w0=buf_set_u64(p,128,3471489377445743157) in
+  let w1=buf_set_u64(p,136,951443833712946484) in
+  let w2=buf_set_u64(p,144,3760555395352900106) in
+  let w3=buf_set_u64(p,152,3605750754930012717) in
+  let w4=buf_set_u64(p,160,3615603457369911856) in
+  let w5=buf_set_u64(p,168,3472849314449268786) in
+  let w6=buf_set_u64(p,176,3544945558863820082) in
+  let w7=buf_set_u64(p,184,3833179224323208480) in
+  let w8=buf_set_u64(p,192,3828112675329814573) in
+  let w9=buf_set_u64(p,200,3257565088051760432) in
+  let w10=buf_set_u64(p,208,4121954988961117232) in
+  let w11=buf_set_u64(p,216,3760555395352900106) in
+  let w12=buf_set_u64(p,224,724296911606526253) in
+  let w13=buf_set_u64(p,232,3257281401219854386) in
+  let w14=buf_set_u64(p,240,3472849494870079281) in
+  let w15=buf_set_u64(p,248,3904952054076749106) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 1.
+effect(mmap) fn reuse_09_check_1(p:int)->int =
+  (buf_u64(p,128)==3471489377445743157 && buf_u64(p,136)==951443833712946484 && buf_u64(p,144)==3760555395352900106 && buf_u64(p,152)==3605750754930012717 && buf_u64(p,160)==3615603457369911856 && buf_u64(p,168)==3472849314449268786 && buf_u64(p,176)==3544945558863820082 && buf_u64(p,184)==3833179224323208480 && buf_u64(p,192)==3828112675329814573 && buf_u64(p,200)==3257565088051760432 && buf_u64(p,208)==4121954988961117232 && buf_u64(p,216)==3760555395352900106 && buf_u64(p,224)==724296911606526253 && buf_u64(p,232)==3257281401219854386 && buf_u64(p,240)==3472849494870079281 && buf_u64(p,248)==3904952054076749106) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 2.
+effect(mmap) fn reuse_09_write_2(p:int)->int =
+  let w0=buf_set_u64(p,256,3616445519531226144) in
+  let w1=buf_set_u64(p,264,2320815253198220597) in
+  let w2=buf_set_u64(p,272,3257565088051770676) in
+  let w3=buf_set_u64(p,280,3761666997296641072) in
+  let w4=buf_set_u64(p,288,3471489377445743117) in
+  let w5=buf_set_u64(p,296,734988477093981492) in
+  let w6=buf_set_u64(p,304,3257281401219854386) in
+  let w7=buf_set_u64(p,312,3605708960937554481) in
+  let w8=buf_set_u64(p,320,3543545863331983920) in
+  let w9=buf_set_u64(p,328,3616445520135069745) in
+  let w10=buf_set_u64(p,336,2319407878314667317) in
+  let w11=buf_set_u64(p,344,3833179224320847924) in
+  let w12=buf_set_u64(p,352,3684007374268674093) in
+  let w13=buf_set_u64(p,360,3471489377445743161) in
+  let w14=buf_set_u64(p,368,952567534663511348) in
+  let w15=buf_set_u64(p,376,3760555395352900106) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 2.
+effect(mmap) fn reuse_09_check_2(p:int)->int =
+  (buf_u64(p,256)==3616445519531226144 && buf_u64(p,264)==2320815253198220597 && buf_u64(p,272)==3257565088051770676 && buf_u64(p,280)==3761666997296641072 && buf_u64(p,288)==3471489377445743117 && buf_u64(p,296)==734988477093981492 && buf_u64(p,304)==3257281401219854386 && buf_u64(p,312)==3605708960937554481 && buf_u64(p,320)==3543545863331983920 && buf_u64(p,328)==3616445520135069745 && buf_u64(p,336)==2319407878314667317 && buf_u64(p,344)==3833179224320847924 && buf_u64(p,352)==3684007374268674093 && buf_u64(p,360)==3471489377445743161 && buf_u64(p,368)==952567534663511348 && buf_u64(p,376)==3760555395352900106) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 3.
+effect(mmap) fn reuse_09_write_3(p:int)->int =
+  let w0=buf_set_u64(p,384,3605755144386850861) in
+  let w1=buf_set_u64(p,392,3471488269294055984) in
+  let w2=buf_set_u64(p,400,3472849314516246582) in
+  let w3=buf_set_u64(p,408,3832612985062110514) in
+  let w4=buf_set_u64(p,416,3833179224323470112) in
+  let w5=buf_set_u64(p,424,3684001876710535213) in
+  let w6=buf_set_u64(p,432,3257565088051760436) in
+  let w7=buf_set_u64(p,440,3689327923970257968) in
+  let w8=buf_set_u64(p,448,3760555395352900106) in
+  let w9=buf_set_u64(p,456,724290310241398829) in
+  let w10=buf_set_u64(p,464,3257281401219854386) in
+  let w11=buf_set_u64(p,472,3472849469083496752) in
+  let w12=buf_set_u64(p,480,3545227029545563442) in
+  let w13=buf_set_u64(p,488,3616445519530832672) in
+  let w14=buf_set_u64(p,496,2319410077321145653) in
+  let w15=buf_set_u64(p,504,3257565088051771698) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 3.
+effect(mmap) fn reuse_09_check_3(p:int)->int =
+  (buf_u64(p,384)==3605755144386850861 && buf_u64(p,392)==3471488269294055984 && buf_u64(p,400)==3472849314516246582 && buf_u64(p,408)==3832612985062110514 && buf_u64(p,416)==3833179224323470112 && buf_u64(p,424)==3684001876710535213 && buf_u64(p,432)==3257565088051760436 && buf_u64(p,440)==3689327923970257968 && buf_u64(p,448)==3760555395352900106 && buf_u64(p,456)==724290310241398829 && buf_u64(p,464)==3257281401219854386 && buf_u64(p,472)==3472849469083496752 && buf_u64(p,480)==3545227029545563442 && buf_u64(p,488)==3616445519530832672 && buf_u64(p,496)==2319410077321145653 && buf_u64(p,504)==3257565088051771698) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 4.
+effect(mmap) fn reuse_09_write_4(p:int)->int =
+  let w0=buf_set_u64(p,512,4049334444986544944) in
+  let w1=buf_set_u64(p,520,3471489377445743117) in
+  let w2=buf_set_u64(p,528,736112178061520179) in
+  let w3=buf_set_u64(p,536,3256999926243143730) in
+  let w4=buf_set_u64(p,544,3605708978083870514) in
+  let w5=buf_set_u64(p,552,3615602357858284080) in
+  let w6=buf_set_u64(p,560,3616445520202047542) in
+  let w7=buf_set_u64(p,568,2320816352693071157) in
+  let w8=buf_set_u64(p,576,3833179224320848946) in
+  let w9=buf_set_u64(p,584,3611944291262476333) in
+  let w10=buf_set_u64(p,592,3471489377445743155) in
+  let w11=buf_set_u64(p,600,950877585207864627) in
+  let w12=buf_set_u64(p,608,3688497801314972170) in
+  let w13=buf_set_u64(p,616,3605748543021789741) in
+  let w14=buf_set_u64(p,624,3615602357858284080) in
+  let w15=buf_set_u64(p,632,3472849314415517745) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 4.
+effect(mmap) fn reuse_09_check_4(p:int)->int =
+  (buf_u64(p,512)==4049334444986544944 && buf_u64(p,520)==3471489377445743117 && buf_u64(p,528)==736112178061520179 && buf_u64(p,536)==3256999926243143730 && buf_u64(p,544)==3605708978083870514 && buf_u64(p,552)==3615602357858284080 && buf_u64(p,560)==3616445520202047542 && buf_u64(p,568)==2320816352693071157 && buf_u64(p,576)==3833179224320848946 && buf_u64(p,584)==3611944291262476333 && buf_u64(p,592)==3471489377445743155 && buf_u64(p,600)==950877585207864627 && buf_u64(p,608)==3688497801314972170 && buf_u64(p,616)==3605748543021789741 && buf_u64(p,624)==3615602357858284080 && buf_u64(p,632)==3472849314415517745) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 5.
+effect(mmap) fn reuse_09_write_5(p:int)->int =
+  let w0=buf_set_u64(p,640,3472887960530924850) in
+  let w1=buf_set_u64(p,648,3833179224323731744) in
+  let w2=buf_set_u64(p,656,3539892190487719981) in
+  let w3=buf_set_u64(p,664,3257565088051760440) in
+  let w4=buf_set_u64(p,672,3976995371660161840) in
+  let w5=buf_set_u64(p,680,3688497801314972170) in
+  let w6=buf_set_u64(p,688,724294699698303277) in
+  let w7=buf_set_u64(p,696,3256999926243143730) in
+  let w8=buf_set_u64(p,704,3472849486229812785) in
+  let w9=buf_set_u64(p,712,3832894455743853874) in
+  let w10=buf_set_u64(p,720,3616445519531094304) in
+  let w11=buf_set_u64(p,728,2320533778204732725) in
+  let w12=buf_set_u64(p,736,3257565088051770161) in
+  let w13=buf_set_u64(p,744,3616707379995685680) in
+  let w14=buf_set_u64(p,752,3471489377445743117) in
+  let w15=buf_set_u64(p,760,734422228588899635) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 5.
+effect(mmap) fn reuse_09_check_5(p:int)->int =
+  (buf_u64(p,640)==3472887960530924850 && buf_u64(p,648)==3833179224323731744 && buf_u64(p,656)==3539892190487719981 && buf_u64(p,664)==3257565088051760440 && buf_u64(p,672)==3976995371660161840 && buf_u64(p,680)==3688497801314972170 && buf_u64(p,688)==724294699698303277 && buf_u64(p,696)==3256999926243143730 && buf_u64(p,704)==3472849486229812785 && buf_u64(p,712)==3832894455743853874 && buf_u64(p,720)==3616445519531094304 && buf_u64(p,728)==2320533778204732725 && buf_u64(p,736)==3257565088051770161 && buf_u64(p,744)==3616707379995685680 && buf_u64(p,752)==3471489377445743117 && buf_u64(p,760)==734422228588899635) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 6.
+effect(mmap) fn reuse_09_write_6(p:int)->int =
+  let w0=buf_set_u64(p,768,3256999926243143730) in
+  let w1=buf_set_u64(p,776,3605708952297287985) in
+  let w2=buf_set_u64(p,784,3543544763820356144) in
+  let w3=buf_set_u64(p,792,3833179224323727408) in
+  let w4=buf_set_u64(p,800,4044295344458248237) in
+  let w5=buf_set_u64(p,808,3471489377445743117) in
+  let w6=buf_set_u64(p,816,3605755063184665907) in
+  let w7=buf_set_u64(p,824,3471487169782428208) in
+  let w8=buf_set_u64(p,832,3616445519531221047) in
+  let w9=buf_set_u64(p,840,2321095628646526261) in
+  let w10=buf_set_u64(p,848,3471489377445743157) in
+  let w11=buf_set_u64(p,856,724292428012465459) in
+  let w12=buf_set_u64(p,864,3256999926243143730) in
+  let w13=buf_set_u64(p,872,3616445520167318576) in
+  let w14=buf_set_u64(p,880,2320251203716394293) in
+  let w15=buf_set_u64(p,888,3257565088051760434) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14+w15)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 6.
+effect(mmap) fn reuse_09_check_6(p:int)->int =
+  (buf_u64(p,768)==3256999926243143730 && buf_u64(p,776)==3605708952297287985 && buf_u64(p,784)==3543544763820356144 && buf_u64(p,792)==3833179224323727408 && buf_u64(p,800)==4044295344458248237 && buf_u64(p,808)==3471489377445743117 && buf_u64(p,816)==3605755063184665907 && buf_u64(p,824)==3471487169782428208 && buf_u64(p,832)==3616445519531221047 && buf_u64(p,840)==2321095628646526261 && buf_u64(p,848)==3471489377445743157 && buf_u64(p,856)==724292428012465459 && buf_u64(p,864)==3256999926243143730 && buf_u64(p,872)==3616445520167318576 && buf_u64(p,880)==2320251203716394293 && buf_u64(p,888)==3257565088051760434) ? 1 : 0;
+
+/// Write exact input bytes for long64_reversed, chunk 7.
+effect(mmap) fn reuse_09_write_7(p:int)->int =
+  let w0=buf_set_u64(p,896,734403614166823728) in
+  let w1=buf_set_u64(p,904,3256999926243143730) in
+  let w2=buf_set_byte(p,912,48) in
+  let w3=buf_set_byte(p,913,49) in
+  let w4=buf_set_byte(p,914,32) in
+  let w5=buf_set_byte(p,915,48) in
+  p+((w0+w1+w2+w3+w4+w5)&0);
+
+/// Check input bytes remain unchanged for long64_reversed, chunk 7.
+effect(mmap) fn reuse_09_check_7(p:int)->int =
+  (buf_u64(p,896)==734403614166823728 && buf_u64(p,904)==3256999926243143730 && buf_byte(p,912)==48 && buf_byte(p,913)==49 && buf_byte(p,914)==32 && buf_byte(p,915)==48) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for long64_reversed.
+effect(mmap) fn reuse_09(p:int)->int =
+  let q0=reuse_09_write_0(p) in
+  let q1=reuse_09_write_1(q0) in
+  let q2=reuse_09_write_2(q1) in
+  let q3=reuse_09_write_3(q2) in
+  let q4=reuse_09_write_4(q3) in
+  let q5=reuse_09_write_5(q4) in
+  let q6=reuse_09_write_6(q5) in
+  let q7=reuse_09_write_7(q6) in
+  let rc=rl_analyze(q7,916) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==64 &&
+   buf_u64(s,8)==2016 &&
+   buf_u64(s,16)==20250301 &&
+   buf_u64(s,24)==20250503 &&
+   buf_u64(s,32)==63 &&
+   buf_u64(s,40)==64 &&
+   buf_u64(s,48)==916 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_09_check_0(p)==1 &&
+   reuse_09_check_1(p)==1 &&
+   reuse_09_check_2(p)==1 &&
+   reuse_09_check_3(p)==1 &&
+   reuse_09_check_4(p)==1 &&
+   reuse_09_check_5(p)==1 &&
+   reuse_09_check_6(p)==1 &&
+   reuse_09_check_7(p)==1) ? 1 : 0;
+
+/// Write exact input bytes for small_new_day_after_long, chunk 0.
+effect(mmap) fn reuse_10_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,3257844351173275698) in
+  let w1=buf_set_u64(p,8,3472849314414342448) in
+  let w2=buf_set_u64(p,16,3544382617500333362) in
+  let w3=buf_set_byte(p,24,32) in
+  let w4=buf_set_byte(p,25,48) in
+  let w5=buf_set_byte(p,26,13) in
+  let w6=buf_set_byte(p,27,10) in
+  p+((w0+w1+w2+w3+w4+w5+w6)&0);
+
+/// Check input bytes remain unchanged for small_new_day_after_long, chunk 0.
+effect(mmap) fn reuse_10_check_0(p:int)->int =
+  (buf_u64(p,0)==3257844351173275698 && buf_u64(p,8)==3472849314414342448 && buf_u64(p,16)==3544382617500333362 && buf_byte(p,24)==32 && buf_byte(p,25)==48 && buf_byte(p,26)==13 && buf_byte(p,27)==10) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for small_new_day_after_long.
+effect(mmap) fn reuse_10(p:int)->int =
+  let q0=reuse_10_write_0(p) in
+  let rc=rl_analyze(q0,28) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==2 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==20250601 &&
+   buf_u64(s,24)==20250601 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==1 &&
+   buf_u64(s,48)==28 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   reuse_10_check_0(p)==1) ? 1 : 0;
+
+/// Reuse the same caller mapping; compare all nine reducer words for empty_final.
+effect(mmap) fn reuse_11(p:int)->int =
+  let rc=rl_analyze(p,0) in
+  let s=p+2176+(rc&0) in
+  (rc==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0) ? 1 : 0;
+
+/// One mapping reused without clearing leftover input or day-key storage; exit first mismatching case.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(8192) in
+  sys_exit(p<=0 ? 250 :
+    reuse_01(p)!=1 ? 1 :
+    reuse_02(p)!=1 ? 2 :
+    reuse_03(p)!=1 ? 3 :
+    reuse_04(p)!=1 ? 4 :
+    reuse_05(p)!=1 ? 5 :
+    reuse_06(p)!=1 ? 6 :
+    reuse_07(p)!=1 ? 7 :
+    reuse_08(p)!=1 ? 8 :
+    reuse_09(p)!=1 ? 9 :
+    reuse_10(p)!=1 ? 10 :
+    reuse_11(p)!=1 ? 11 : 0);
