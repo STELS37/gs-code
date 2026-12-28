@@ -1201,7 +1201,7 @@ examples/pure-gs/local_reading_log_io.gs:82	rl_write	(p:int,n:int)->int	write	Re
 examples/pure-gs/local_reading_log_io.gs:85	rl_run_analyze	(p:int,n:int,version:int)->int	buf,write	Analyze complete local reading input then write the requested canonical data schema.
 examples/pure-gs/local_reading_log_io.gs:90	rl_run_data	(p:int,n:int,mode:int)->int	buf,write	Inspect or explicitly migrate only a validated exact supplied data record.
 examples/pure-gs/local_reading_log_io.gs:97	rl_report	(rc:int)->int	write	Emit one exact normal error diagnostic if possible; return authoritative status.
-examples/pure-gs/local_reading_log_io.gs:109	rl_run	(mode:int)->int	mmap,read,write	Fixed mode 1/2=analyze v1/v2, 3/4=inspect v1/v2, 5=explicit migrate.
+examples/pure-gs/local_reading_log_io.gs:110	rl_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 examples/pure-gs/local_reading_log_migrate_v2.gs:4	main	()->int	mmap,read,write,exit	Run one explicit bounded local data transformation and return normal process status.
 examples/pure-gs/local_reading_log_parse.gs:5	rl_minutes_valid	(n:int)->int	-	Return 1 for a representable reading-minute count 0..1440, otherwise 0.
 examples/pure-gs/local_reading_log_parse.gs:8	rl_date_key	(y:int,m:int,d:int)->int	-	Check the declared year domain and Gregorian civil day; return YYYYMMDD or -1.

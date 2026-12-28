@@ -63,9 +63,13 @@ Keep original and migrated bytes separate. The legacy inspector accepts schema1
 but rejects schema2. These fixed entry artifacts are from one reviewed revision,
 not two historically released app versions or GS language compatibility profiles.
 
-Choose the entry by input format, not a file name. The v1 and v2 analyzers
-expect raw reading rows; they do not detect or migrate GSLP data. For example,
-feeding new.data to v2 gives "invalid reading row" (rc2), not a schema error.
+Choose the entry by input format.
+All five stdin-only entry artifacts accept no arguments.
+Use redirection or a pipe; a file name or an option does not select input.
+Any extra argument, including --help or --, rejects before reading stdin.
+The v1 and v2 analyzers expect raw reading rows; they do not detect or migrate
+GSLP data. For example, feeding new.data to v2 gives "invalid reading row"
+(rc2), not a schema error.
 Use inspect_v2 or migrate_v2 for existing GSLP data. For binary readers,
 "unknown schema" (rc9) means an unsupported data version for that reader;
 "wrong project" (rc10) means the GSLP kind is not reading_log, not a wrong
@@ -118,10 +122,11 @@ Normal exits, with exact LF diagnostic on writable stderr:
   8 internal error
   9 unknown schema (including v1 inspector receiving v2)
  10 wrong project (kind not reading_log)
-Invalid input/data/read/internal errors emit no success stdout. A returned short
-write may leave partial output, require rc0. Signal termination before read/write
-returns (e.g. broken pipe) is outside the normal table. A failed diagnostic stream
-may suppress text, not the normal status.
+ 11 unexpected argument; use stdin: any extra argument, before reading
+Invalid input/data/read/internal errors and unexpected arguments emit no success
+stdout. A returned short write may leave partial output; require rc0. Signal
+termination before read/write returns (e.g. broken pipe) is outside the normal
+table. A failed diagnostic stream may suppress text, not the normal status.
 
 Ordinary mapped gate gs-app-local-reading-log-reference:
   - tests/vectors/local_reading_log_cases.tsv exact inert POSIX printf %b octets
@@ -133,11 +138,15 @@ Ordinary mapped gate gs-app-local-reading-log-reference:
   - current tracked seed/stages verified, five entries and pure fixture DET2,
     exact ELF64 and runtime output, input hashes before/after, closed stdin,
     stdout and stderr normal-error controls for all five entries and both builds.
+  - Eight extra-argument rejections per entry and build (four singles, multiple
+    arguments, malformed input, closed stdin, closed stderr). Exact argument
+    policy/status lines have separate missing, duplicate and altered-line
+    documentation controls. Allocation failure is not simulated.
 The shared header/presence-only contract and cross-kind fixtures are described
 in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
 
 Normative expected local gate receipt (source-only, not a release claim):
-GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 target=x86_64-linux-elf64
+GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 argv_rejects=80 target=x86_64-linux-elf64
 
 Together with local_text_metrics, this is the second independent local native
 versioned-data example; the CSV summary is a separate byte-stream example.
