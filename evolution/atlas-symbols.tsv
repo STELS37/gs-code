@@ -26890,7 +26890,11 @@ tools/gs-cli/gs_main.gs:6309	gm_do_brief_status	(mem:int, argc:int, base:int, ro
 tools/gs-cli/gs_main.gs:6381	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
 tools/gs-cli/gs_main.gs:6442	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
 tools/gs-cli/gs_main.gs:6481	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
-tools/gs-cli/gs_main.gs:6550	main	(_argc0:int) -> int	mmap	Process entrypoint: print bare help before allocating any dispatch arena.
+tools/gs-cli/gs_main.gs:6550	gm_is_cli_version_flag	(p:int) -> int	buf	Recognize the bare native CLI version flag with a terminating NUL.
+tools/gs-cli/gs_main.gs:6554	gm_is_cli_build_info_flag	(p:int) -> int	buf	Recognize the bare native CLI structured build-info flag with a terminating NUL.
+tools/gs-cli/gs_main.gs:6558	gm_print_cli_version	() -> int	write, exit_group	Report the native CLI version honestly when there is no verified build receipt.
+tools/gs-cli/gs_main.gs:6563	gm_print_cli_build_info	() -> int	write, exit_group	Emit deterministic receipt-absent build metadata; do not infer release identity.
+tools/gs-cli/gs_main.gs:6568	main	(_argc0:int) -> int	mmap	Process entrypoint: print bare help/build info before allocating any dispatch arena.
 tools/gs-cli/gs_multicall_router.gs:8	mc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte (0..255) from buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:10	mc_sb	(b:int, o:int, v:int) -> int	buf	Writes the low 8 bits of v into buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:13	mc_u64	(b:int, o:int) -> int	buf	Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
