@@ -198,7 +198,8 @@ fn std_fmt_csv_needs_quote(ch:int) -> int =
 fn std_fmt_base64_padded_len(raw_len:int) -> int =
   raw_len <= 0 ? 0 : (((raw_len + 2) / 3) * 4);
 
-/// [cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+/// Length arithmetic only; this does not encode data or check buffer capacity.
+/// Return 2*raw_len ASCII hex characters for 1..4611686018427387903 input bytes; raw_len<=0 returns 0. Larger lengths have no promised result.
 fn std_fmt_hex_byte_len(raw_len:int) -> int =
   raw_len <= 0 ? 0 : (raw_len * 2);
 

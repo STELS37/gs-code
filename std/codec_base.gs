@@ -549,11 +549,13 @@ fn bcs_validate_dict_order(prev_lt_curr: bool) -> int =
 // Canonical GS Standard Library: std/hex (ABI v1)
 // Constant-time lower/upper hex encode/decode contracts with strict rejection.
 
-/// [codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Length arithmetic only; this does not encode data or check buffer capacity.
+/// Return 2*n ASCII hex characters for 1<=n<=4611686018427387903 input bytes; n<=0 returns 0. Larger n has no promised result.
 fn std_hex_enc_len(n:int) -> int = n > 0 ? n * 2 : 0;
-/// [codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Length arithmetic only; this does not validate hex digits or actual decoding.
+/// Return n/2 decoded bytes for even n>=0 ASCII hex characters (zero valid); return -1 for negative or odd n.
 fn std_hex_dec_len(n:int) -> int = (n >= 0 && (n % 2) == 0) ? (n / 2) : -1;
-/// [codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Length predicate only: return 1 for an even nonnegative ASCII hex character count (zero included), else 0; not an error status.
 fn std_hex_is_even(n:int) -> int = (n >= 0 && (n % 2) == 0) ? 1 : 0;
 
 /// [codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).

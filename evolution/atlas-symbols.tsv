@@ -17676,12 +17676,12 @@ std/cli_text_util.gs:184	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text u
 std/cli_text_util.gs:189	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
 std/cli_text_util.gs:194	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:198	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:202	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:206	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:211	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
-std/cli_text_util.gs:213	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
-std/cli_text_util.gs:215	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
-std/cli_text_util.gs:218	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+std/cli_text_util.gs:203	std_fmt_hex_byte_len	(raw_len:int) -> int	-	Return 2*raw_len ASCII hex characters for 1..4611686018427387903 input bytes; raw_len<=0 returns 0. Larger lengths have no promised result.
+std/cli_text_util.gs:207	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:212	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+std/cli_text_util.gs:214	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
+std/cli_text_util.gs:216	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
+std/cli_text_util.gs:219	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
 std/codec_base.gs:19	std_base32_enc_len	(n:int) -> int	-	The supported signed-int length domain is n<=5764607523034234875 (largest n whose padded count fits); this helper does not report overflow o
 std/codec_base.gs:22	std_base32_dec_max_len	(n:int) -> int	-	This is a capacity estimate for complete groups; it ignores padding and does not validate encoded length or alphabet.
 std/codec_base.gs:25	std_base32_val	(c:int) -> int	-	Return -1 for any other signed integer, including lowercase and padding; nonzero alphabet values are valid output.
@@ -17738,14 +17738,14 @@ std/codec_base.gs:526	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std
 std/codec_base.gs:534	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:538	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:544	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:553	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:555	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:557	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:560	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:566	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:570	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:575	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
-std/codec_base.gs:578	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
+std/codec_base.gs:554	std_hex_enc_len	(n:int) -> int	-	Return 2*n ASCII hex characters for 1<=n<=4611686018427387903 input bytes; n<=0 returns 0. Larger n has no promised result.
+std/codec_base.gs:557	std_hex_dec_len	(n:int) -> int	-	Return n/2 decoded bytes for even n>=0 ASCII hex characters (zero valid); return -1 for negative or odd n.
+std/codec_base.gs:559	std_hex_is_even	(n:int) -> int	-	Length predicate only: return 1 for an even nonnegative ASCII hex character count (zero included), else 0; not an error status.
+std/codec_base.gs:562	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:568	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:572	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:577	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
+std/codec_base.gs:580	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
 std/codec_bin_wire.gs:10	std_cbor_major	(b:int) -> int	-	[codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:12	std_cbor_ai	(b:int) -> int	-	[codec bin wire] std cbor ai. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:14	std_cbor_true	() -> int	-	[codec bin wire] std cbor true. Params: (none). Returns: int (negative/non-zero signals contract error).
