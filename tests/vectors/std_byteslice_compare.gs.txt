@@ -1,0 +1,147 @@
+import "std/slice.gs"
+
+/// Exact unsigned single-byte comparison and all three equality forms.
+effect(mmap) fn bc_pair(ok:int,i:int,mem:int)->int =
+  ok!=1 ? 0 :
+  let a=mem+16 in let b=mem+48 in let ah=mem+80 in let bh=mem+96 in let scr=mem+128 in
+  let av=i/256 in let bv=i%256 in let want=av-bv in let eq=av==bv ? 1 : 0 in
+  let x=buf_set_byte(a,3,av) in let y=buf_set_byte(b,5,bv) in
+  let cmp=bslice_cmp_n(a+(x&0)+(y&0),3,b,5,1) in
+  cmp==want && bslice_cmp_n(b,5,a,3,1)==-want && bslice_eq_n(a,3,b,5,1,scr)==eq &&
+  bslice_mem_eq_n(a+3,b+5,1,scr)==eq && bslice_cmp_hdr(ah,bh,scr)==eq &&
+  buf_byte(a,3)==av && buf_byte(b,5)==bv &&
+  buf_u64(ah,0)==a+3 && buf_u64(ah,8)==1 &&
+  buf_u64(bh,0)==b+5 && buf_u64(bh,8)==1 &&
+  buf_u64(scr,0)==123456789 ? 1 : 0;
+
+/// One-byte equality headers and scratch remain unchanged across all 256^2 pairs.
+effect(mmap) fn bc_pair_all(mem:int)->bool =
+  let a=mem+16 in let b=mem+48 in let ah=mem+80 in let bh=mem+96 in let scr=mem+128 in
+  let x=bslice_pack(ah,a+3,1) in let y=bslice_pack(bh,b+5,1) in
+  let z=buf_set_u64(scr,0,123456789) in
+  iterate(bc_pair,65536,1,mem+(x&0)+(y&0)+(z&0))==1;
+
+/// Independent mixed-byte test sequence containing every byte, including NUL.
+fn bc_pattern(i:int)->int = (i*37+11)%256;
+/// Write the same expected mixed-byte pattern to two backed ranges.
+effect(mmap) fn bc_fill(p:int,i:int,q:int)->int =
+  let x=buf_set_byte(p,i,bc_pattern(i)) in
+  let y=buf_set_byte(q+(x&0),i,bc_pattern(i)) in p+(y&0);
+
+/// Every mismatch position in 521 bytes; second opposite mismatch must not win.
+/// Both 8-byte and 64-word boundaries are included, and both input offsets unaligned.
+effect(mmap) fn bc_position(ok:int,i:int,mem:int)->int =
+  ok!=1 ? 0 :
+  let p=mem+515 in let q=mem+2053 in let ah=mem+320 in let bh=mem+336 in let scr=mem+360 in
+  let a=buf_set_byte(p,i,255) in let b=buf_set_byte(q,i,0) in
+  let c=i<520 ? buf_set_byte(p,i+1,0) : 0 in
+  let d=i<520 ? buf_set_byte(q,i+1,255) : 0 in
+  let cmp=bslice_cmp_n(p-3+(a&0)+(b&0)+(c&0)+(d&0),3,q-5,5,521) in
+  let good=cmp==255 && bslice_cmp_n(q-5,5,p-3,3,521)==-255 &&
+    bslice_eq_n(p-3,3,q-5,5,521,scr)==0 && bslice_mem_eq_n(p,q,521,scr)==0 &&
+    bslice_cmp_hdr(ah,bh,scr)==0 && buf_byte(p,i)==255 && buf_byte(q,i)==0 &&
+    (i==520 || (buf_byte(p,i+1)==0 && buf_byte(q,i+1)==255)) &&
+    buf_u64(ah,0)==p && buf_u64(ah,8)==521 && buf_u64(bh,0)==q && buf_u64(bh,8)==521 &&
+    buf_u64(scr,0)==987654321 in
+  let e=buf_set_byte(p,i,bc_pattern(i)) in let f=buf_set_byte(q,i,bc_pattern(i)) in
+  let g=i<520 ? buf_set_byte(p,i+1,bc_pattern(i+1)) : 0 in
+  let h=i<520 ? buf_set_byte(q,i+1,bc_pattern(i+1)) : 0 in
+  good ? 1+((e+f+g+h)&0) : 0;
+
+/// Recheck every restored expected byte independently, not just equality between regions.
+effect(mmap) fn bc_pattern_same(ok:int,i:int,p:int,q:int)->int =
+  ok==1 && buf_byte(p,i)==bc_pattern(i) && buf_byte(q,i)==bc_pattern(i) ? 1 : 0;
+
+/// Verify equal spans plus all mismatch positions, guard words and untouched source bytes.
+effect(mmap) fn bc_dense(mem:int)->bool =
+  let p=mem+515 in let q=mem+2053 in let ah=mem+320 in let bh=mem+336 in let scr=mem+360 in
+  let a=buf_set_u64(p-8,0,111111) in let b=buf_set_u64(p,521,222222) in
+  let c=buf_set_u64(q-8,0,333333) in let d=buf_set_u64(q,521,444444) in
+  let e=bslice_pack(ah,p,521) in let f=bslice_pack(bh,q,521) in let g=buf_set_u64(scr,0,987654321) in
+  let z=iterate(bc_fill,521,p+(a&0)+(b&0)+(c&0)+(d&0)+(e&0)+(f&0)+(g&0),q) in
+  bslice_cmp_n(z,0,q,0,521)==0 && bslice_eq_n(z,0,q,0,521,scr)==1 &&
+  bslice_mem_eq_n(z,q,521,scr)==1 && bslice_cmp_hdr(ah,bh,scr)==1 &&
+  iterate(bc_position,521,1,mem)==1 && iterate(bc_pattern_same,521,1,p,q)==1 &&
+  bslice_cmp_n(p,0,q,0,521)==0 &&
+  bslice_eq_n(p,0,q,0,521,scr)==1 && bslice_cmp_hdr(ah,bh,scr)==1 &&
+  buf_u64(p-8,0)==111111 && buf_u64(p,521)==222222 &&
+  buf_u64(q-8,0)==333333 && buf_u64(q,521)==444444 && buf_u64(scr,0)==987654321;
+
+/// Test valid backed empty spans and unequal header lengths separately.
+effect(mmap) fn bc_backed_shapes(mem:int)->bool =
+  let p=mem+16 in let q=mem+48 in let ah=mem+80 in let bh=mem+96 in let scr=mem+128 in
+  let a=bslice_pack(ah,p,1) in let b=bslice_pack(bh,q,2) in
+  bslice_cmp_hdr(ah+(a&0)+(b&0),bh,scr)==0 && bslice_cmp_hdr(bh,ah,scr)==0 &&
+  (let j=bslice_pack(ah,p,0) in let k=bslice_pack(bh,q,0) in
+   bslice_cmp_hdr(ah+(j&0)+(k&0),bh,scr)==1) &&
+  bslice_cmp_n(p,0,q,0,0)==0 && bslice_eq_n(p,0,q,0,0,scr)==1 &&
+  bslice_mem_eq_n(p,q,0,scr)==1 &&
+  buf_u64(ah,0)==p && buf_u64(ah,8)==0 && buf_u64(bh,0)==q && buf_u64(bh,8)==0 &&
+  buf_u64(scr,0)==123456789;
+
+/// Prefix lengths on both sides of word, chunk and second-chunk boundaries.
+fn bc_wide_len(i:int)->int =
+  i<130 ? i :
+  i<133 ? 255+(i-130) :
+  i<136 ? 511+(i-133) :
+  i<139 ? 1023+(i-136) : 1031+(i-139);
+
+/// Backed zero-length prefix compares equal even while the first bytes differ.
+effect(mmap) fn bc_wide_empty(p:int,q:int,scr:int)->bool =
+  let a=buf_set_byte(p,0,0) in let b=buf_set_byte(q,0,255) in
+  let same=bslice_cmp_n(p+(a&0)+(b&0),0,q,0,0)==0 &&
+    bslice_eq_n(p,0,q,0,0,scr)==1 && bslice_mem_eq_n(p,q,0,scr)==1 in
+  let c=buf_set_byte(p,0,bc_pattern(0)) in
+  let d=buf_set_byte(q,0,bc_pattern(0)) in
+  same && ((c+d)&0)==0;
+
+/// Change the last compared byte, and the next byte when present, in opposite order.
+effect(mmap) fn bc_wide_changed(p:int,q:int,n:int,off:int,boff:int,scr:int)->bool =
+  let a0=p+off in let b0=q+boff in let pos=n-1 in
+  let a=buf_set_byte(a0,pos,0) in let b=buf_set_byte(b0,pos,255) in
+  let c=n<1033 ? buf_set_byte(a0,n,255) : 0 in
+  let d=n<1033 ? buf_set_byte(b0,n,0) : 0 in
+  let good=bslice_cmp_n(p+(a&0)+(b&0)+(c&0)+(d&0),off,q,boff,n)==-255 &&
+    bslice_cmp_n(q,boff,p,off,n)==255 &&
+    bslice_cmp_n(p,off,q,boff,pos)==0 &&
+    bslice_eq_n(p,off,q,boff,n,scr)==0 &&
+    bslice_mem_eq_n(a0,b0,n,scr)==0 &&
+    buf_byte(a0,pos)==0 && buf_byte(b0,pos)==255 &&
+    (n==1033 || (buf_byte(a0,n)==255 && buf_byte(b0,n)==0 &&
+      bslice_cmp_n(p,off,q,boff,n+1)==-255)) in
+  let e=buf_set_byte(a0,pos,bc_pattern(pos)) in let f=buf_set_byte(b0,pos,bc_pattern(pos)) in
+  let g=n<1033 ? buf_set_byte(a0,n,bc_pattern(n)) : 0 in
+  let h=n<1033 ? buf_set_byte(b0,n,bc_pattern(n)) : 0 in
+  good && ((e+f+g+h)&0)==0;
+
+/// Exact prefix comparison and restored data at one length for an offset pair.
+effect(mmap) fn bc_wide_case(ok:int,i:int,mem:int,k:int)->int =
+  ok!=1 ? 0 :
+  let p=mem+4096 in let q=mem+6144 in let scr=mem+360 in
+  let off=k*13 in let boff=k*11+5 in let n=bc_wide_len(i) in
+  let a=p+off in let b=q+boff in
+  bslice_cmp_n(p,off,q,boff,n)!=0 ||
+  bslice_eq_n(p,off,q,boff,n,scr)!=1 ||
+  bslice_mem_eq_n(a,b,n,scr)!=1 ? 0 :
+  let good=n==0 ? bc_wide_empty(a,b,scr) : bc_wide_changed(p,q,n,off,boff,scr) in
+  good && iterate(bc_pattern_same,1033,1,a,b)==1 ? 1 : 0;
+
+/// Four distinct wider offset pairs, with full span data and guard words preserved.
+effect(mmap) fn bc_wide_offset(ok:int,k:int,mem:int)->int =
+  ok!=1 ? 0 :
+  let p=mem+4096+k*13 in let q=mem+6144+k*11+5 in let scr=mem+360 in
+  let a=buf_set_u64(p-8,0,111111) in let b=buf_set_u64(p,1033,222222) in
+  let c=buf_set_u64(q-8,0,333333) in let d=buf_set_u64(q,1033,444444) in
+  let z=iterate(bc_fill,1033,p+(a&0)+(b&0)+(c&0)+(d&0),q) in
+  iterate(bc_wide_case,142,1,mem+(z&0),k)==1 &&
+  buf_u64(p-8,0)==111111 && buf_u64(p,1033)==222222 &&
+  buf_u64(q-8,0)==333333 && buf_u64(q,1033)==444444 &&
+  buf_u64(scr,0)==987654321 ? 1 : 0;
+
+/// Raw byte equality and ordering only, with valid fully backed synthetic data.
+effect(mmap,exit) fn main()->int =
+  let mem=sys_mmap_rw(8192) in mem<=0 ? sys_exit(90) :
+  bc_pair_all(mem)==false ? sys_exit(1) :
+  bc_backed_shapes(mem)==false ? sys_exit(2) :
+  bc_dense(mem)==false ? sys_exit(3) :
+  iterate(bc_wide_offset,4,1,mem)!=1 ? sys_exit(4) : sys_exit(0);
