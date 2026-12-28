@@ -1,4 +1,4 @@
-import "std/slice.gs"
+import "tools/gs-typed-ir/gs_typed_ir_frontend.gs"
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
 // Revolution 2.0 Phase 6B-6F: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id/cp/dce)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
@@ -5295,6 +5295,15 @@ fn opt_tir_post(m:int) -> int =
   );
 
 
+/// Validate the exact lowered TIR with the same parser used by the backend.
+effect(mmap) fn validate_lowered_tir(m:int, vm:int, proof_only:int) -> int =
+  let n = w28_sttb_st_g(m, 16) in
+  (n <= 0 || n > 262144) ? 23 : (
+    let copied = sttb_copy_n(vm, 0, m + w28_sttb_o_out(), 0, n) in
+    (proof_only != 0) ? tir_frontend_prove_surface(vm + (copied & 0), n) :
+      tir_frontend_validate(vm + (copied & 0), n)
+  );
+
 effect(openat, read, close, mmap, write)
 /// Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
 fn compile_file_v4(m:int, path_p:int) -> int =
@@ -5302,8 +5311,20 @@ fn compile_file_v4(m:int, path_p:int) -> int =
   (rc1 != 0) ? rc1 : (
     let rc2 = expand_merged_to_src(m) in
     (rc2 != 0) ? rc2 : (
-      let rc3 = lower_buf(m, p2_g(m, 64)) in
-      (rc3 != 0) ? rc3 : opt_tir_post(m)
+      let n = p2_g(m, 64) in
+      let requested = buf_u64(m + o_opt_no(), 0) in
+      let a = w28_sttb_p64(m + o_opt_no(), 0, 1) in
+      let raw_rc = lower_buf(m, n + (a & 0)) in
+      let vm = (raw_rc == 0) ? sys_mmap_rw(2097152) : 0 in
+      let check_rc = (raw_rc != 0) ? raw_rc : (vm <= 0) ? 10 : validate_lowered_tir(m, vm, 1) in
+      let z = w28_sttb_p64(m + o_opt_no(), 0, requested) in
+      (check_rc != 0) ? check_rc : (requested != 0) ? 0 : (
+        // Preserve the established optimized lowering, but only after all
+        // raw typed expressions (including dead code) have been validated.
+        let opt_rc = lower_buf(m, n + (z & 0)) in
+        let post_rc = (opt_rc != 0) ? opt_rc : opt_tir_post(m) in
+        (post_rc != 0) ? post_rc : validate_lowered_tir(m, vm, 0)
+      )
     )
   );
 

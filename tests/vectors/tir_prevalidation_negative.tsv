@@ -1,0 +1,13 @@
+#id	exit	source
+unused-type	21	fn main()->i64{let x:i64=f32_from_i64(1);return 0;}
+unused-f32-as-int	21	fn main()->i64{let x:f32=1;return 0;}
+unused-unknown	22	fn main()->i64{let x:i64=missing;return 0;}
+dead-branch-unknown	22	fn main()->i64{if(0){let x:i64=missing;}return 0;}
+unreachable-type	21	fn main()->i64{return 0;let p:ptr=1;}
+unknown-self-assign	22	fn main()->i64{assign(missing,missing);return 0;}
+ptr-self-assign	21	fn main()->i64{let p:ptr=arena(0);assign(p,p);return 0;}
+f32-multiply-zero	21	fn main()->i64{let f:f32=f32_from_i64(1);let x:i64=f*0;return 0;}
+ptr-condition	21	fn main()->i64{let p:ptr=arena(0);if(p){return 1;}return 0;}
+ptr-select-condition	21	fn main()->i64{let a:ptr=arena(0);let b:ptr=arena(8);let p:ptr=arena(16);let r:ptr=select(p,a,b);return 0;}
+wrong-f32-operands	21	fn main()->i64{let f:f32=f32_add(1,2);return 0;}
+wrong-return	21	fn main()->i64{let p:ptr=arena(0);return p;}

@@ -1,0 +1,42 @@
+#id	exit	result	source
+literal-fold-shrink	0	14	fn main()->int{let dead:int=10+20+30;let x:int=2+3*4;return x;}
+constant-dead-valid-arm	0	7	fn main()->int{let x:int=7;if(0){let y:int=9;x=y;}return x;}
+unreachable-valid	0	5	fn main()->int{return 5;let dead:int=9+2;}
+scalar-value-binding	0	12	fn main()->int{let a:int=7;let b:int=a;a=5;return a+b;}
+scalar-helper-expression	0	15	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7)+1;}
+f32-roundtrip	0	7	fn main()->int{let f:f32=f32_from_i64(7);return f32_to_i64(f);}
+f32-dead-valid	0	11	fn main()->int{let f:f32=f32_from_i64(3);return 11;}
+f32-arithmetic	0	9	fn main()->int{let x:f32=f32_from_i64(4);let y:f32=f32_from_i64(5);let z:f32=f32_add(x,y);return f32_to_i64(z);}
+named-struct-pointer	0	17	struct X{a:i64} fn main()->int{let p:ptr=arena();set(p,X.a,17);return get(p,X.a);}
+ordinary-slice	0	13	fn main()->int{let a:slice<i64,4>=arena();a[1]=13;return a[1];}
+region-choice	0	15	fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);a[0]=7;b[0]=9;let c:slice<i64,1>=borrow_if(0,a,b);c[0]=15;return b[0];}
+nominal-owner	0	9	enum Kind{A=7,B=9} fn code(k:Kind)->int{return match k{A=>7,B=>9};} fn main()->int{return code(Kind.B);}
+borrowed-cfg	0	9	fn choose(a:slice<i64,1>,b:slice<i64,1>,n:int)->slice<i64,1>{if(n){return a;}else{return b;}} fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);a[0]=7;b[0]=9;return choose(a,b,0)[0];}
+unused-f32-as-i64	21	-	fn main()->int{let x:int=f32_from_i64(1);return 0;}
+unused-i64-as-f32	21	-	fn main()->int{let f:f32=1;return 0;}
+unused-i64-as-ptr	21	-	fn main()->int{let p:ptr=1;return 0;}
+unused-unknown-local	22	-	fn main()->int{let x:int=missing;return 0;}
+unused-ptr-add-zero	21	-	fn main()->int{let p:ptr=arena();let x:int=p+0;return 0;}
+unused-f32-add-zero	21	-	fn main()->int{let f:f32=f32_from_i64(2);let x:int=f+0;return 0;}
+zero-mul-f32-temp	21	-	fn main()->int{return f32_from_i64(1)*0;}
+zero-and-f32-temp	21	-	fn main()->int{return f32_from_i64(1)&0;}
+zero-plus-f32-temp	21	-	fn main()->int{return 0+f32_from_i64(1);}
+dead-branch-unknown	22	-	fn main()->int{if(0){let x:int=missing;}return 0;}
+dead-else-mismatch	21	-	fn main()->int{if(1){return 0;}else{let x:int=f32_from_i64(1);return 1;}}
+unreachable-unknown	22	-	fn main()->int{return 0;let x:int=missing;}
+unreachable-type-mismatch	21	-	fn main()->int{return 0;let x:ptr=1;}
+unknown-self-assign	22	-	fn main()->int{assign(missing,missing);return 0;}
+ptr-self-assign	21	-	fn main()->int{let p:ptr=arena();assign(p,p);return 0;}
+f32-self-assign	21	-	fn main()->int{let f:f32=f32_from_i64(1);assign(f,f);return 0;}
+wrong-assignment	21	-	fn main()->int{let x:int=0;assign(x,f32_from_i64(1));return 0;}
+wrong-if-condition	21	-	fn main()->int{if(f32_from_i64(1)){return 1;}return 0;}
+wrong-while-condition	21	-	fn main()->int{let p:ptr=arena();while_bounded(2,p){let x:int=1;}return 0;}
+wrong-struct-store-type	21	-	struct X{a:i64} fn main()->int{let p:X=arena();p.a=f32_from_i64(1);return 0;}
+wrong-slice-store-type	21	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=f32_from_i64(1);return 0;}
+wrong-return-f32	21	-	fn main()->int{return f32_from_i64(1);}
+wrong-return-ptr	21	-	fn main()->int{let p:ptr=arena();return p;}
+wrong-f32-operands	21	-	fn main()->int{let x:f32=f32_add(1,2);return 0;}
+wrong-f32-conversion	32	-	fn main()->int{let x:f32=f32_from_i64(f32_from_i64(1));return 0;}
+unknown-f32-conversion	22	-	fn main()->int{let x:f32=f32_from_i64(missing);return 0;}
+wrong-region-choice-condition	21	-	fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let p:ptr=arena(32);let c:slice<i64,1>=borrow_if(p,a,b);return 0;}
+wrong-cfg-choice-condition	21	-	fn choose(a:slice<i64,1>,b:slice<i64,1>,p:ptr)->slice<i64,1>{if(p){return a;}else{return b;}} fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let p:ptr=arena(32);let c:slice<i64,1>=choose(a,b,p);return 0;}
