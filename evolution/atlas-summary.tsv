@@ -1,13 +1,13 @@
 # key	value
-gs_files	788
+gs_files	796
 std_modules	90
 parts_dirs	0
 foreign_files	0
-symbols	41310
-documented_symbols	41310
+symbols	41498
+documented_symbols	41498
 code_debt_tags	0
-roadmap_done	261
-roadmap_open	230
+roadmap_done	264
+roadmap_open	231
 dangling_roadmap_refs	0
-callers	139716
+callers	140535
 unused_files	3

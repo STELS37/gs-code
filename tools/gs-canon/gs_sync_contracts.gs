@@ -7,12 +7,12 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // CLI:
 //   gs-sync-contracts.elf --selftest
 //   gs-sync-contracts.elf [--check] [passport.jsonl] [ci/checks.tsv]
-//   gs-sync-contracts.elf --fix     [passport.jsonl] [ci/checks.tsv]
+//   legacy --fix is disabled; use gs_sync_contracts_snapshot --propose ROOT (read-only)
 //
 // Exit codes:
-//   0 = PASS (or FIXED cleanly)
+//   0 = legacy bounded PASS or SELFTEST (not full modern snapshot)
 //   1 = PASSPORT_DRIFT / missing path (fail-closed)
-//   2 = I/O or mmap error
+//   2 = I/O, bounds, or mmap error; 201 = disabled fix
 //
 // Buffer layout inside sys_mmap_rw(4194304) (4 MiB):
 //   0       ..   4095 : SHA-256 ctx (hex64 at +240..+303)
@@ -24,7 +24,8 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   8192    .. 270335 : passport jsonl input (max 262144 B)
 //   270336  .. 532479 : passport jsonl output (max 262144 B)
 //   532480  ..1056767 : ci/checks.tsv input (max 524288 B)
-//   1056768 ..4194303 : source file buffer (max ~3 MiB)
+//   1056768 ..1122303 : source file stream chunk (64 KiB)
+//   4000000 ..4000399 : pre/post stable fstat and EOF probe
 
 /// gs_sync_contracts: sc u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
 effect(mmap) fn sc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -223,27 +224,24 @@ fn sc_read_step(acc:int, i:int, b:int) -> int =
   r > chunk ? (let _d = sc_set(b, 5256, 1) in acc + (_d & 0)) :
   acc + r;
 
-effect(mmap, fs_ro, read)
-/// gs_sync_contracts: sc read file (b, path, dst_off, cap) -> int =.
-fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
-  fd < 0 ? (0 - 1) :
-  let _0 = sc_set(b, 5248, fd) in
-  let _1 = sc_wr64(b, 5280, b + dst_off) in
-  let _2 = sc_set(b, 5252, cap) in
-  let _3 = sc_set(b, 5256, 0) in
-  let n = iterate(sc_read_step, 64, 0, b) in
-  let _c = sys_close(fd) in
-  n + ((_0 + _1 + _2 + _3 + _c) & 0);
+/// Compare stable metadata/source observation excluding access time.
+effect(mmap) fn sc_same_stat(a:int,b:int)->int =
+  buf_u64(a,0)==buf_u64(b,0)&&buf_u64(a,8)==buf_u64(b,8)&&(buf_u64(a,24)&4294967295)==(buf_u64(b,24)&4294967295)&&
+  buf_u64(a,48)==buf_u64(b,48)&&buf_u64(a,88)==buf_u64(b,88)&&buf_u64(a,96)==buf_u64(b,96)&&
+  buf_u64(a,104)==buf_u64(b,104)&&buf_u64(a,112)==buf_u64(b,112)?1:0;
 
-effect(mmap, fs_rw, write, read)
-/// gs_sync_contracts: sc write file all (path, buf, n, mode) -> int =.
-fn sc_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, mode) in
-  fd < 0 ? (0 - 1) :
-  let w = sys_write(fd, buf, n) in
-  let _c = sys_close(fd) in
-  (w == n ? 0 : (0 - 2)) + (_c & 0);
+/// Legacy bounded reader must consume the exact regular file or reject, never truncate.
+effect(mmap, fs_ro, read, fstat) fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path, 657408, 0) in fd < 0 ? (0 - 1) :
+  let stat=b+4000000 in let sr=sys_fstat(fd,stat) in let sz=buf_u64(stat,48) in
+  let ok=sr==0&&(buf_u64(stat,24)&61440)==32768&&sz>0&&sz<=cap?1:0 in
+  let _0 = sc_set(b, 5248, fd) in let _1 = sc_wr64(b, 5280, b + dst_off) in
+  let _2 = sc_set(b, 5252, sz) in let _3 = sc_set(b, 5256, 0) in
+  let n = ok==1?iterate(sc_read_step,64+((_0+_1+_2+_3)&0),0,b):0-1 in
+  let eof=n==sz?sys_read(fd,stat+128,1):0-1 in let sr2=eof==0?sys_fstat(fd,stat+256):0-1 in let cl=sys_close(fd) in
+  ok==1&&n==sz&&eof==0&&sr2==0&&cl==0&&sc_same_stat(stat,stat+256)==1?n:0-1;
+
+// No file-write action remains in the legacy CLI. Full snapshot/proposal is read-only.
 
 // Initialize literal patterns inside b+4672..5183
 /// gs_sync_contracts: sc init lits [effect(mmap)] (b) -> int =.
@@ -404,24 +402,20 @@ fn sc_stream_hash_step(acc:int, i:int, b:int) -> int =
   let _u = s256_update(b, b + 1056768, r) in
   acc + r + ((_ic + _u) & 0);
 
-effect(mmap, fs_ro, read)
-/// gs_sync_contracts: sc stream hash file (b, path) -> int =.
-fn sc_stream_hash_file(b:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 655360, 0) in
-  fd < 0 ? (0 - 1) :
-  let _i0 = s256_init(b) in
-  let _0 = sc_set(b, 5248, fd) in
-  let _1 = sc_set(b, 5256, 0) in
-  let _2 = sc_set(b, 5268, 0) in
-  let tot = iterate(sc_stream_hash_step, 1024, 0, b) in
-  let _c = sys_close(fd) in
-  let _f0 = tot >= 0 ? s256_final_hex(b) : 0 in
-  tot + ((_i0 + _0 + _1 + _2 + _c + _f0) & 0);
+/// Legacy source stream now requires exact bounded stable size and EOF.
+effect(mmap, fs_ro, read, fstat) fn sc_stream_hash_file(b:int, path:int) -> int =
+  let fd=sys_openat(0-100,path,657408,0) in fd<0?0-1:
+  let stat=b+4000000 in let sr=sys_fstat(fd,stat) in let sz=buf_u64(stat,48) in
+  let ok=sr==0&&(buf_u64(stat,24)&61440)==32768&&sz>=0&&sz<=67108864?1:0 in
+  let _i0=s256_init(b) in let _0=sc_set(b,5248,fd) in let _1=sc_set(b,5256,0) in let _2=sc_set(b,5268,0) in
+  let tot=ok==1?iterate(sc_stream_hash_step,1024+((_i0+_0+_1+_2)&0),0,b):0-1 in
+  let eof=tot==sz?sys_read(fd,stat+128,1):0-1 in let sr2=eof==0?sys_fstat(fd,stat+256):0-1 in let cl=sys_close(fd) in
+  ok!=1||tot!=sz||eof!=0||sr2!=0||cl!=0||sc_same_stat(stat,stat+256)!=1?0-1:
+  tot+(s256_final_hex(b)&0);
 
 // Process a single line [ls, le) in b+8192..
-effect(mmap, fs_ro, read, write)
 /// gs_sync_contracts: sc process line (b, ls, le) -> int =.
-fn sc_process_line(b:int, ls:int, le:int) -> int =
+effect(mmap, fs_ro, read, fstat, write) fn sc_process_line(b:int, ls:int, le:int) -> int =
   let _ln = sc_inc(b, 5260) in
   let lnum = sc_get(b, 5260) in
   let line_len = le - ls in
@@ -476,9 +470,8 @@ fn sc_process_line(b:int, ls:int, le:int) -> int =
   );
 
 // Iterate across lines in passport buffer [8192, 8192 + pass_len)
-effect(mmap, fs_ro, read, write)
 /// gs_sync_contracts: sc walk step (pos, i, b) -> int =.
-fn sc_walk_step(pos:int, i:int, b:int) -> int =
+effect(mmap, fs_ro, read, fstat, write) fn sc_walk_step(pos:int, i:int, b:int) -> int =
   let end = 8192 + sc_get(b, 5240) in
   pos >= end ? pos :
   let nl = sc_find_byte(b, pos, end, 10) in
@@ -508,22 +501,6 @@ fn sc_selftest(b:int) -> int =
   ) : 1;
 
 effect(mmap, write)
-/// gs_sync_contracts: sc print fixed (b) -> int =.
-fn sc_print_fixed(b:int) -> int =
-  let _w1 = sys_write(1, "GS_SYNC_CONTRACTS_FIXED fixed=", 30) in
-  let _w2 = sc_write_u64(b, sc_get(b, 5244)) in
-  let _w3 = sys_write(1, " entries=", 9) in
-  let _w4 = sc_write_u64(b, sc_get(b, 5200)) in
-  let _w5 = sys_write(1, " imports=", 9) in
-  let _w6 = sc_write_u64(b, sc_get(b, 5216)) in
-  let _w7 = sys_write(1, " checks_refs=", 13) in
-  let _w8 = sc_write_u64(b, sc_get(b, 5220)) in
-  let _w9 = sys_write(1, " affected_checks=", 17) in
-  let _wa = sc_write_u64(b, sc_get(b, 5224)) in
-  let _wb = sys_write(1, "\n", 1) in
-  (_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa + _wb) & 0;
-
-effect(mmap, write)
 /// gs_sync_contracts: sc print summary (b, ok) -> int =.
 fn sc_print_summary(b:int, ok:int) -> int =
   let _w0 = ok == 1 ? sys_write(1, "GS_SYNC_CONTRACTS=PASS", 22) : sys_write(1, "GS_SYNC_CONTRACTS=FAIL", 22) in
@@ -544,23 +521,20 @@ fn sc_print_summary(b:int, ok:int) -> int =
   let _wf = sys_write(1, "\n", 1) in
   (ok == 1 ? 0 : 1) + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa + _wb + _wc + _wd + _we + _wf) & 0);
 
-effect(mmap, fs_ro, fs_rw, read, write)
-/// gs_sync_contracts: sc run mode (b, is_fix, pass_path, chk_path) -> int =.
-fn sc_run_mode(b:int, is_fix:int, pass_path:int, chk_path:int) -> int =
-  let _fm = sc_set(b, 5228, is_fix) in
-  let plen = sc_read_file(b, pass_path, 8192, 262144) in
-  plen <= 0 ? 2 :
-  let _pl = sc_set(b, 5240, plen) in
-  let clen = sc_read_file(b, chk_path, 532480, 524288) in
-  let _cl = sc_set(b, 5236, clen > 0 ? clen : 0) in
-  let _end = iterate(sc_walk_step, 1024, 8192, b) in
-  let z = (_fm + _pl + _cl + _end) & 0 in
-  let missing = sc_get(b, 5212) in
-  (is_fix == 1 && missing == 0 && sc_get(b, 5244) > 0) ? (
-    sc_write_file_all(pass_path, b + 270336, sc_get(b, 5232), 420) != 0 ? 2 : (sc_print_fixed(b) + z)
-  ) : (
-    sc_print_summary(b, (sc_get(b, 5208) == 0 && missing == 0) ? 1 : 0) + z
-  );
+/// Count all LF records before legacy processing; over1024 is unsupported.
+effect(mmap) fn sc_lf_count(a:int,i:int,p:int)->int=a+(buf_byte(p,i)==10?1:0);
+/// Diagnose legacy truncation/bound rejection and direct callers to exact snapshot.
+effect(write) fn sc_legacy_reject()->int=
+  let w=sys_write(2,"GS_SYNC_CONTRACTS_LEGACY_BOUND_OR_IO: use gs_sync_contracts_snapshot --check ROOT\n",82) in 2+(w&0);
+/// Legacy bounded read-only check; full modern inventory uses the snapshot CLI.
+effect(mmap, fs_ro, read, fstat, write) fn sc_run_mode(b:int,pass_path:int,chk_path:int)->int =
+  let fm=sc_set(b,5228,0) in let plen=sc_read_file(b+(fm&0),pass_path,8192,262144) in
+  plen<=0||buf_byte(b,8192+plen-1)!=10?sc_legacy_reject():
+  let lines=iterate(sc_lf_count,plen,0,b+8192) in lines<=0||lines>1024?sc_legacy_reject():
+  let clen=sc_read_file(b,chk_path,532480,524288) in clen<=0||buf_byte(b,532480+clen-1)!=10?sc_legacy_reject():
+  let w=sc_set(b,5240,plen)+sc_set(b,5236,clen) in let end=iterate(sc_walk_step,lines+(w&0),8192,b) in
+  end!=8192+plen?sc_legacy_reject():
+  sc_print_summary(b,sc_get(b,5208)==0&&sc_get(b,5212)==0?1:0);
 
 /// gs_sync_contracts: sc is selftest [effect(mmap)] (a) -> int =.
 effect(mmap) fn sc_is_selftest(a:int) -> int =
@@ -575,22 +549,24 @@ effect(mmap) fn sc_is_fix(a:int) -> int =
 effect(mmap) fn sc_is_check(a:int) -> int =
   (buf_u64(a, 0) == 30227109702217005) ? 1 : 0;
 
-effect(mmap, fs_ro, fs_rw, read, write)
+/// Refuse historical mutating action; proposal mode never applies anything.
+effect(write) fn sc_fix_disabled()->int=
+  let w=sys_write(2,"GS_SYNC_CONTRACTS_FIX_DISABLED: use gs_sync_contracts_snapshot --propose ROOT (read-only)\n",90) in 201+(w&0);
+
 /// gs_sync_contracts: sc run (b) -> int =.
-fn sc_run(b:int) -> int =
+effect(mmap, fs_ro, read, fstat, write) fn sc_run(b:int) -> int =
   let _li = sc_init_lits(b) in
   let argc = cli_argc() in
   let arg1 = argc >= 2 ? cli_argv_ptr(1) : 0 in
   (argc >= 2 && sc_is_selftest(arg1) == 1) ? (sc_selftest(b) + (_li & 0)) :
-  let is_fix = (argc >= 2 && sc_is_fix(arg1) == 1) ? 1 : 0 in
+  (argc>=2&&sc_is_fix(arg1)==1)?sc_fix_disabled():
   let is_chk = (argc >= 2 && sc_is_check(arg1) == 1) ? 1 : 0 in
-  let p_idx = (is_fix == 1 || is_chk == 1) ? 2 : 1 in
+  let p_idx = (is_chk == 1) ? 2 : 1 in
   let pass_path = argc > p_idx ? cli_argv_ptr(p_idx) : (b + 4752) in
   let chk_path = argc > (p_idx + 1) ? cli_argv_ptr(p_idx + 1) : (b + 4800) in
-  sc_run_mode(b, is_fix, pass_path, chk_path) + (_li & 0);
+  sc_run_mode(b, pass_path, chk_path) + (_li & 0);
 
-effect(mmap, fs_ro, fs_rw, read, write, exit_group)
 /// gs_sync_contracts: main (unused) -> int =.
-fn main(unused:int) -> int =
+effect(mmap, fs_ro, read, fstat, write, exit_group) fn main(unused:int) -> int =
   let b = sys_mmap_rw(4194304) in
   sys_exit(b <= 0 ? 2 : sc_run(b));
