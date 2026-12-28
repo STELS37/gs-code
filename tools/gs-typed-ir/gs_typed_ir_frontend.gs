@@ -1,5 +1,5 @@
 import "std/slice.gs"
-// Canonical shared TIR parser and type validation. No optimization or backend emission.
+// Canonical shared TIR parser, type validation and scalar semantics. No optimization passes or backend emission.
 // === Arena Layout (2 MiB) ===
 // 0..262143       : src_buf (256 KiB)
 // 262144..266239  : structs[64] * 32B (name_hash, f_start, f_cnt, total_sz)
@@ -58,6 +58,14 @@ fn o_lastdef() -> int = 490496;
 fn w28_tirc_o_out() -> int = 524288;
 /// Return arena offset for the compiler state structure.
 fn w28_tirc_o_st() -> int = 1048576;
+
+/// Evaluate the TIR signed i64 arithmetic right shift with a masked count.
+/// Native GS right shift is logical; explicitly restore the sign bits.
+fn tir_i64_sar(v:int, count:int) -> int =
+  let sh = count & 63 in
+  sh == 0 ? v :
+  v >= 0 ? (v >> sh) :
+  ((v >> sh) | ((0 - 1) << (64 - sh)));
 
 // Types
 /// Return the void type identifier.

@@ -1,0 +1,53 @@
+GS dependency path closure: Linux physical-identity pilot
+=========================================================
+
+The legacy all-deps resolver queued raw import spellings and tried all
+unresolved imports relative to the original requested source. Actual installed
+guard evidence: nested driver's ../shared_sha256_pure.gs fails when imported
+by an LSP probe in another folder; the driver itself passes. Same-basename
+imports in two different parent directories alias in that raw worklist.
+Symbol inference can mask a dropped explicit path, so inferred output alone
+is not proof of complete explicit source closure.
+
+This separate read-only Linux pilot reuses existing public resolver
+primitives but has its own closure_main entry and no atlas/cache/inference.
+It is NOT a replacement of gs_dep_resolver main, does not change installed
+tool or precommit guard, and preserves the existing public cross-target
+source/passport contract.
+
+Recognize D22 authored column-one imports with matched single/double quotes
+or bare token, optional .gs, whitespace, semicolon/comment, CRLF and final
+LF-less line. Preserve native priority: path as supplied from working
+directory/absolute, std source-cluster fallback and manifest alias, then
+actual importing module's directory. Neither ./ nor ../ gets a new priority
+override. Resolve opened regular file physical identity using Linux procfs;
+canonical working-directory-relative keys when inside it, absolute otherwise.
+Deduplicate resolved paths, not raw tokens. Distinct left/leaf.gs and
+right/leaf.gs remain distinct; duplicate aliases collapse; root is not an
+extra dependency through a cycle. Empty and import-only modules remain
+members independent of symbols or atlas.
+
+Fail closed (no partial stdout) on missing/unreadable/nonregular path,
+malformed recognized import, unresolved physical identity, unrepresentable
+path, overlong token, root plus more than 63 distinct dependencies, or
+source line bound beyond 16384, source file bound 1 MiB, or incomplete bounded std manifest. Read exact bounded regular-file bytes and
+EOF, no source/cache writes or compiler invocation. This is passive local
+source closure, not actual compiler-consumed bytes or occurrence-edge
+receipt and no cross-target physical identity claim.
+
+Native proof: independent exact path sets and actual D22 compiler status
+for 23 inert fixtures (15 positive, 8 negative), including nested ../,
+same basename different parents, cwd-first, std alias/fallback/direct,
+single/bare/CRLF/no final LF, absolute, physical duplicates, cycle, empty,
+63/64 bound, 100 repeated imports, long path, line bound and malformed/missing.
+The inferred-only fixture explicitly has no authored dependency; its actual
+compiler success uses separately supplied --dep, not pilot inference.
+Exact current D22 driver explicit graph includes the resolved shared_sha
+nested member; no actual compiled fixture ELF execution.
+
+OPEN: provide portable target-specific physical path identity or explicitly
+restricted lexical source identity with no false physical alias claim;
+replay current AArch64/WASM/native public resolver contracts and normal atlas
+inference; integrate corrected parent-relative closure into public all-deps
+only after that proof and canonical installed tool release. Historical
+public source/passport and installed tool remain unchanged by this pilot.

@@ -1,0 +1,41 @@
+Surface and Typed IR signed shift compatibility profiles v1
+
+Canonical operator descriptor ABI v2 in src/selfhost/syntax.gs records
+two distinct compatibility profiles. Profile 0 is native source GS:
+signed 64-bit words with a logical, zero-fill right shift. Profile 1 is
+Typed IR i64: signed 64-bit words with arithmetic, sign-fill right shift.
+In both profiles shift counts are masked to the low six bits, including
+negative or greater-than-63 counts; left shift wraps in the 64-bit word.
+The native direct source profile has not changed.
+
+Surface lowers its integer shifts to Typed IR and therefore has the
+profile-1 arithmetic right-shift semantics in both raw and optimized
+lowering. In particular, -17 >> 1 is -9 and -17 >> 63 is -1 in Surface
+and TIR; direct native GS yields 9223372036854775799 and 1 respectively.
+The difference is the explicit established profile, not an inference
+from the native host's operator syntax.
+
+The former Surface optimizer evaluated constant right shifts using the
+host language's logical >> in two paths: the early literal operand
+fold and the later textual IR constant fold. That made valid negative
+integer expressions change result when optimization was enabled.
+Both paths now call the same canonical pure tir_i64_sar evaluator
+shared with the Typed IR optimizer. Its count mask, zero-count handling
+and sign restoration are the exact previous Typed IR folding semantics.
+No new folding eligibility is introduced for counts outside existing
+Surface folding rules; such cases retain normal lowering and masked
+Typed IR execution. Native source >>, the versioned operator descriptors,
+left-shift and unrelated integer semantics are unchanged.
+
+The gs-surface-shift-semantics executable gate covers 80 Surface
+fixtures, 960 exact arithmetic results in raw/optimized Surface and
+Typed IR modes across x86_64, AArch64 and Wasm32, 80 prior raw IR byte
+hashes, 64 previously correct optimized IR byte hashes, 16 formerly
+wrong optimized values corrected, 160 deterministic bridge IR
+comparisons, and six negative typed/invalid sources rejected in both
+Surface modes. It independently executes a native scalar ABI consumer
+for 72 logical shift input pairs using a separate 64-bit word oracle.
+The existing Typed IR signed-shift and operator-descriptor receipts
+remain applicable. The shared helper extraction itself produced an
+identical native Typed IR compiler artifact on the tested stage stack;
+the bridge is the only changed executable semantics.

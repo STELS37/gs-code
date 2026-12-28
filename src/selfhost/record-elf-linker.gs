@@ -58,9 +58,14 @@ fn el_mark(s:ints,lbl:int) -> ints = ints_set(s,6+lbl,ints_get(s, 4, 0));
 
 
 // Constant ELF and non-policy wrapper byte runs use packed LE words, preserving exact emissions.
+/// Write one exact sparse immutable ELF header byte.
+fn el_header_step(s:ints,i:int,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let j=4*i,a=el_hex_digit(text_get(t,j,-1)),b=el_hex_digit(text_get(t,j+1,-1)),
+ c=el_hex_digit(text_get(t,j+2,-1)),d=el_hex_digit(text_get(t,j+3,-1)) in
+ a<0||b<0||c<0||d<0?ints_set(s,0,0):ints_set(s,16*a+b,16*c+d);
 /// Updates state for record-elf-linker el header.
 fn el_header(s:ints) -> ints =
- ints_set(ints_set(ints_set(el_w32_at(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(el_w32_at(s,0,1179403647),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64),116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),120,1685382481),188,6),232,16),4,176);
+ iterate(el_header_step,28,s,"04b0407f4145424c43464402450146015002523e540158b05a4060407440763878028001840592409a40b110b851b9e5ba74bb64bc06e810");
 /// Computes updated state for record-elf-linker el exit.
 fn el_exit(s:ints,code:int) -> ints =
  el_b1(el_u64(el_b5(s,191,code,0,0,0),1082287778126904504),11);
@@ -195,11 +200,7 @@ fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
 
 /// Computes updated state for record-elf-linker el map.
 fn el_map(s:ints) -> ints =
- let s1=el_b3(el_u32(el_u64(s,-683059613493559503),12453237),0,2,0),
-     s2=el_b2(el_u64(s1,2502384011213538234),0,0),
-     s3=el_b1(el_u32(el_u64(s2,-1060681472),-1194774203),9),
-     s4=el_rel(el_b2(el_u64(s3,-4574170659961176064),15,136),2) in
- el_b3(s4,73,137,197);
+ el_b3(el_rel(el_fixed(s,"31ff4c89e64885f67505be00000200ba0300000041ba2200000049c7c0ffffffff4531c9b8090000000f054885c00f88"),2),73,137,197);
 
 /// Updates state for record-elf-linker el copy byte.
 fn el_copy_byte(s:ints,i:int,g:ints,base:int,sbase:int,off:int) -> ints =
@@ -215,11 +216,20 @@ fn el_patch_one(s:ints,i:int) -> ints =
  el_w32_at(s,pos,target-pos-4);
 
 
+/// Decode one immutable hexadecimal digit of a fixed wrapper recipe.
+fn el_hex_digit(c:int) -> int = c>=48&&c<=57?c-48:c>=97&&c<=102?c-87:-1;
+/// Append one fixed literal byte at the canonical current ELF cursor.
+fn el_fixed_step(s:ints,i:int,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let a=el_hex_digit(text_get(t,2*i,-1)),b=el_hex_digit(text_get(t,2*i+1,-1)) in
+ a<0||b<0?ints_set(s,0,0):el_b1(s,16*a+b);
+/// Copy an immutable bounded wrapper byte sequence without modifying its instructions.
+fn el_fixed(s:ints,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let n=text_len(t) in n<2||n>2048||n%2!=0?ints_set(s,0,0):iterate(el_fixed_step,n/2,s,t);
 /// Trim compiler inventory results only under an explicit GSIP receipt.
 /// Validate success, typed/raw magic, raw total, positive words and actual owner extent.
 /// The unmarked legacy region/S3/S4/S5 output paths retain their original semantics.
 fn el_trim_z(s:ints) -> ints =
- el_b3(el_u32(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(s,8358751277160235336),72057598240704534),-9223370960943968908),-9151314439553347840),5283644853163392190),-9130993866960007344),-9139927898252115718),100056657650512062),48401079714215168),158896874358016),327998062537295872),-8977667471919284091),-8861880603130920642),-8994966322376248128),-395956078203827074),4605788736280592384),4503601859038536),72203848634613227),4572782566308511744),-9135426456971425813),67181259970838718),9008017464128512),4116418702292807424),5195030813034419334),5188146908178482317),537557299421958201),7649623187848179179),1082288157097615107),281479179487243),69830518258537846),-9131038441175773835),16777466),0,119,235);
+ el_fixed(s,"4881fa0000400074164881fa00000001740d4881fa000080000f85c200000081befc1f0000475349500f94c174314881fa00008000742881bef0ab000079630100751c8b86f4ab000085c00f8490000000488d0480488d048500ac0000eb68833e0175308b460485c0742984c9752b837e0c01740b4881fa00008000740ceb3f488d048500001000eb3d488d048500010000eb3384c9753feb4783f809723881be00200000adee0000741481be00200000efef000075203986142000007518488d0485002000004839d0760684c97507eb2d4889c2eb286a035f6a3c580f050f0b4881fa00000100761548837c16f800750d4883ea084881fa0000010077eb");
 
 /// Computes updated state for record-elf-linker el emit mid3.
 fn el_emit_mid3(s:ints,resSca:int) -> ints =
@@ -265,7 +275,7 @@ fn el_92002_go(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:in
 
 /// Computes updated state for record-elf-linker el emit cli entry.
 fn el_emit_cli_entry(s:ints) -> ints =
- el_b2(el_b5(el_b3(el_rel(el_b1(el_b2(el_b2(el_b3(el_b3(el_b5(el_b3(el_u32(el_b3(el_b2(s,49,192),72,129,236),256),72,137,231),185,32,0,0,0),243,72,171),72,137,226),49,255),49,246),232),3),72,137,199),184,231,0,0,0),15,5);
+ el_fixed(el_rel(el_fixed(s,"31c04881ec000100004889e7b920000000f348ab4889e231ff31f6e8"),3),"4889c7b8e70000000f05");
 
 /// Computes record-elf-linker el capacity.
 fn el_cap(ceil:int,a:int,b:int) -> int = ceil==1?(a & b):(a | b);

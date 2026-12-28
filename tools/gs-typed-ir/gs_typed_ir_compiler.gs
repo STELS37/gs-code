@@ -154,13 +154,6 @@ effect(mmap) fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
   let oc = m + o_optc() in
   (w28_tirc_g64(oc + k * 16, 0) == 4) ? st : (let _0 = w28_tirc_p64(oc + k * 16, 0, 0) in st + (_0 & 0));
 
-/// Fold a signed arithmetic right shift with the same masked count as the backends.
-fn fold_sar_i64(v:int, count:int) -> int =
-  let sh = count & 63 in
-  sh == 0 ? v :
-  v >= 0 ? (v >> sh) :
-  ((v >> sh) | ((0 - 1) << (64 - sh)));
-
 /// Run constant folding and algebraic strength reduction on IR.
 effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
@@ -203,7 +196,7 @@ effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
         (op == op_or()) ? (va | vb) :
         (op == op_xor()) ? (va ^ vb) :
         (op == op_shl()) ? (va << (vb & 63)) :
-        (op == op_sar()) ? fold_sar_i64(va, vb) :
+        (op == op_sar()) ? tir_i64_sar(va, vb) :
         (op == op_div()) ? (va / vb) :
         (op == op_rem()) ? (va % vb) :
         (op == op_eq()) ? ((va == vb) ? 1 : 0) :

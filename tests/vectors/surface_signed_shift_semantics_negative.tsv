@@ -1,0 +1,7 @@
+#id	expected_rc	source
+shift-f32	21	fn main()->int{let a:f32=f32_from_bits(0);return a >> 1;}
+shift-bool	21	fn main()->int{let a:bool=1==1;return a >> 1;}
+shift-undefined	22	fn main()->int{return 1 >> missing;}
+shift-missing-rhs	32	fn main()->int{return 1 >> ;}
+shift-empty-undefined	22	fn main()->int{for i in 0..0{let x:int=1 >> missing;}return 7;}
+shift-empty-f32	21	fn main()->int{let a:f32=f32_from_bits(0);for i in 0..0{let x:int=a >> 1;}return 7;}

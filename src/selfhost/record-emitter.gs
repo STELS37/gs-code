@@ -433,15 +433,15 @@ fn rs_region_pair(s:ints,o:int,x:int,load:bool) -> ints
   ensures ints_len(result)==ints_len(s)
   = let at=-8*(x+1),op=load?139:137 in
     rs_put_i32(rs_s3(rs_put_i32(rs_s3(s,o,72,op,189),o+3,at),o+7,72,op,181),o+10,at-8);
+/// Copy an immutable fixed helper recipe through the bounded literal decoder.
+fn rs_fixed_bytes(s:ints,o:int,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let m=text_len(t),n=m/2 in m<2||m>256||(m%2)!=0?rs_bad(s):iterate(rs_cli_copy,n,s,o,0,t);
 /// Computes updated state for register-state write opcode continue.
 fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = op==28 ? (let o__98099=262144+p,
-        s1=rs_w4(rs_w4(rs_w4(s,o__98099,1480677697,1465276505,1293388620,74830469),o__98099+16,139955532,924618060,2010790221,-752267977),o__98099+32,2010724684,-886486737,2010724685,-745976537),
-        s2=rs_w4(rs_w4(s1,o__98099+48,1222084940,-1991719287,-1527513910,1288079692),o__98099+64,-1527527031,1610254665,394873950,1103757644) in
-    rs_s3(rs_w3(s2,o__98099+80,199971411,-1070506401,442),o__98099+92,0,201,195)) :
-    op==29 ? (let o__97067=262144+p in rs_b2(rs_put_i32(rs_w4(rs_w4(s,o__97067,1480677697,1465276505,1976121676,-964081647),o__97067+16,-54032052,-1810913549,-1061810240,-1070529813),o__97067+32,131+240*256+x*65536+95*16777216),o__97067+36,94,80)) :
-    op==24 ? (let o24=262144+p in rs_s3(rs_w3(rs_w4(rs_w4(s,o24,1480677697,-2058528679,1157856704,961134641),o24+16,1224965832,961136777,1224965833,961399177),o24+32,1292074696,21807497,-1054257728),o24+44,80,65,81)) :
+  = op==28 ? rs_fixed_bytes(s,262144+p,"41594158595856574c8b174d85d275044c8d57084c8d1c374d39da77374d29d34c39d9772f4929cb4d39d977274d89d34c89d74889c64889cafcf3a44c89c64c89c9f3a44989fa5f5e4c89174c01ca415352eb0b5f5e31c0ba01000000c9c3") :
+    op==29 ? (let o=262144+p in rs_b2(rs_put_i32(rs_fixed_bytes(s,o,"41594158595856574c39c975114889c64c89c7fcf3a60f94c00fb6c0eb0231c0"),o+32,131+240*256+x*65536+95*16777216),o+36,94,80)) :
+    op==24 ? rs_fixed_bytes(s,262144+p,"4159415859584d85c07d034531c04939c87e034989c84939c97e034989c94d39c87e034d89c14c01c04d29c1504151") :
     op==25 ? rs_s3(s,262144+p,88,90,80) :
     op==31 ? (let o31=262144+p in ints_set(rs_put_i32(rs_w4(s,o31,1096440152,-914012072,961022584,1090876369),o31+16,134526479),o31+20,80)) :
     op==23 ? rs_b2(rs_put_i32(s,262144+p,-768518055),262144+p+4,201,195) :
@@ -545,18 +545,15 @@ fn rs_publish(s:ints,entry:int,g:ints) -> ints
     rs_publish_go(s,entry,g,pfrom,ints_len(g)-pfrom,ints_get(s,11,0));
 
 /// Computes updated state for register-state emit stub prolog.
-fn rs_emit_stub_prolog(s:ints,p:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let o=262144+p in
-    rs_b1w(rs_s3(rs_w4(rs_w4(rs_w4(rs_w4(s,o,1213553217,-1047927415,1141434817,1288222223),o+16,13436045,1275068416,-1070480343,1239451977),o+32,-2092367735,-906032960,-1991969419,-393655863),o+48,-1958163969,-2092316156,-1991702296,1976141056),o+64,239,65,82),o+67,233,-538);
-
+fn rs_emit_stub_prolog(s:ints,p:int) -> ints ensures ints_len(result)==ints_len(s) =
+ rs_fixed_bytes(s,262144+p,"415a554889e589c1c1e908440fb6c84c8d04cd000000004c29c431c04989e04989004983c008ffc975f54489c94989e8ffc9488b04ca4983e80849890085c975ef4152e9e6fdffff");
 
 /// Computes updated state for register-state after span continue.
 fn rs_after_span_go(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rbase>1835008 ? rs_bad(s) :
     let y0=ints_get(s,13,0),y1=ints_get(s,14,0) in
-    rs_publish(iterate(rs_write,count,rs_b2(rs_put_i32(rs_w4(rs_b2(rs_w3(rs_w4(rs_s3(rs_w4(rs_emit_stub_prolog((iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,(rs_b2(s,11,rbase,code_end)),code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,(y0>=0?(ints_get(s,16+(y0),0) & 2097151):-1)),code_end+70,(y1>=0?(ints_get(s,16+(y1),0) & 2097151):-1)),code_end+98,code_end+42),code_end+293,code_end+70)),code_end+488),262144+code_end+560,71339340,2012232009,117738248,-121609400),262144+code_end+576,195,249,195),262144+code_end+579,608996168,1149978632,-1924394972,961086528),262144+code_end+595,-1995999248,-1023932660,-1023868912),262144+code_end+607,16,0),262144+code_end+609,608996168,1149978632,256380964,21545391),262144+code_end+625,-1038605244),262144+code_end+629,16,0),g),entry,g);
+    rs_publish(iterate(rs_write,count,rs_fixed_bytes(rs_emit_stub_prolog((iterate(rs_emit_tramp,15,iterate(rs_emit_tramp,15,rs_emit_stub_load_trap(rs_emit_stub_load_trap(rs_put_i32(iterate(rs_emit_pin_ls,4,rs_b2(rs_put_i32(iterate(rs_emit_pin_ls,4,(rs_b2(s,11,rbase,code_end)),code_end,0),262144+code_end+16,609520968),262144+code_end+20,8,195),code_end+22,1),262144+code_end+38,-1009613496),code_end+42,(y0>=0?(ints_get(s,16+(y0),0) & 2097151):-1)),code_end+70,(y1>=0?(ints_get(s,16+(y1),0) & 2097151):-1)),code_end+98,code_end+42),code_end+293,code_end+70)),code_end+488),262144+code_end+560,"4c8d40044939f077088b04074863c0f8c3f9c3488b4c2408488b4424104c8d40044939f07707890c07f8c21000f9c21000488b4c2408488b442410480fafc14801442418c21000"),g),entry,g);
 
 /// Computes updated state for register-state after span.
 fn rs_after_span(s:ints,count:int,entry:int,g:ints) -> ints

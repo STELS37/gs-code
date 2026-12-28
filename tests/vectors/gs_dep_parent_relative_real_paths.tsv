@@ -1,0 +1,17 @@
+# exact canonical D22 driver explicit transitive paths
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs
+selfhost-pure-gs/src-clusters/shared_sha256_pure.gs
+std/arena.gs
+std/binary.gs
+std/bits.gs
+std/codec_base.gs
+std/codec_config.gs
+std/codec_json.gs
+std/crypto_checksum.gs
+std/hash_io.gs
+std/hdr_status.gs
+std/kv_wal_core.gs
+std/math.gs
+std/sha256.gs
+std/slice.gs
+std/unicode_text.gs

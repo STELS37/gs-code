@@ -591,7 +591,7 @@ fn eval_fold_bin(lv:int, rv:int, op_kind:int) -> int =
   (op_kind == 5) ? (lv | rv) :
   (op_kind == 6) ? (lv ^ rv) :
   (op_kind == 7) ? (lv << (rv & 63)) :
-  (op_kind == 8) ? (lv >> (rv & 63)) :
+  (op_kind == 8) ? tir_i64_sar(lv,rv) :
   (op_kind == 9) ? ((lv == rv) ? 1 : 0) :
   (op_kind == 10) ? ((lv != rv) ? 1 : 0) :
   (op_kind == 11) ? ((lv < rv) ? 1 : 0) :
@@ -3984,7 +3984,7 @@ fn op_cf_eval(ok:int, a:int, b:int) -> int =
   (ok == 5) ? (a | b) :
   (ok == 6) ? (a ^ b) :
   (ok == 7 && b >= 0 && b < 64) ? (a << b) :
-  (ok == 8 && b >= 0 && b < 64) ? (a >> b) :
+  (ok == 8 && b >= 0 && b < 64) ? tir_i64_sar(a,b) :
   (ok == 9) ? ((a == b) ? 1 : 0) :
   (ok == 10) ? ((a != b) ? 1 : 0) :
   (ok == 11) ? ((a < b) ? 1 : 0) :
