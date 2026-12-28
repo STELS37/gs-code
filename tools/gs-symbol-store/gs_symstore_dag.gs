@@ -3808,16 +3808,105 @@ effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
   let ovf_ok = (buf_u64(b7, 3760) != 0 && buf_byte(b7, 36512768) == 0) ? 1 : 0 in
   (raw_diff == 1 && exec_same == 1 && code_diff == 1 && ovf_ok == 1) ? 0 : 1;
 
+
+// Pinned DAG manifest export. Reuse exact native content identity; do not read
+// HEAD/TREE_HEAD/REFS_INDEX, mutable refs or derived caches. No store mutation.
+// Narrow bounds: 4096 rows, 1 MiB manifest and per-object, 64 MiB total object
+// bytes, graphical ASCII keys <=159 bytes. Lexical sig SHA is not semantic ABI.
+/// Recognize the explicit read-only pinned manifest command without prefix aliases.
+effect(mmap) fn sde_is_export(b:int)->int=
+  let z=buf_set_u64(b,36600000,8390039475830484595)+buf_set_u64(b,36600008,8315164890018966829)+buf_set_u64(b,36600016,116) in
+  seq_at(b+(z&0),12672,36600000,24);
+/// Append the new command's usage without altering any legacy help bytes.
+effect(mmap,write) fn sde_help(b:int)->int=
+  let r=ssc_write_all(b,1,16894,299) in
+  let z=buf_set_u64(b,36600032,7526482966033408032)+buf_set_u64(b,36600040,7379550829145846895)+buf_set_u64(b,36600048,8031170737588171621)+buf_set_u64(b,36600056,2323420254750860658)+buf_set_u64(b,36600064,8027793262296068924)+buf_set_u64(b,36600072,3906083645759368564)+buf_set_u64(b,36600080,2622) in
+  let q=ssc_write_all(b+((r+z)&0),1,36600032,50) in q&0;
+/// Report malformed input distinctly from missing or mismatched pinned data.
+effect(mmap,write) fn sde_error(b:int,code:int)->int=
+  let z=buf_set_u64(b,36600096,6075153945012031059)+buf_set_u64(b,36600104,6000279359200513375)+buf_set_u64(b,36600112,5281668301935173460)+buf_set_u64(b,36600120,2628)+buf_set_u64(b,36600128,6075153945012031059)+buf_set_u64(b,36600136,6000279359200513375)+buf_set_u64(b,36600144,740076059668864852)+buf_set_u64(b,36600152,0) in
+  let w=ssc_write_all(b+(z&0),2,code==2?36600128:36600096,code==2?24:26) in code+(w&0);
+/// Read one bounded regular file exactly, using the existing native file ABI.
+/// Explicit nonblocking open avoids waiting on nonregular toy data.
+effect(mmap,openat,fstat,read,close) fn sde_read_exact(b:int,path:int,dst:int,cap:int)->int=
+  let fd=sys_openat(-100,b+path,657408,0) in
+  fd<0?-1:
+  let n=ssc_fstat_size(b,fd) in
+  let regular=(buf_u64(b,13736)&61440)==32768?1:0 in
+  n<0||n>cap||regular!=1?(let cl=sys_close(fd) in -1+(cl&0)):
+  let r=ssc_read_all(b,fd,dst,n) in
+  let extra=sys_read(fd,b+36600160,1) in
+  let cl=sys_close(fd) in
+  r==n&&extra==0&&cl==0?n:-1;
+/// Validate one printable graphical ASCII symbol-key byte.
+effect(mmap) fn sde_name_step(ok:int,i:int,b:int,a:int)->int=
+  let v=buf_byte(b,a+i) in ok==1&&v>=33&&v<=126?1:0;
+/// Compare exact symbol-key bytes, ignoring no prefix or trailing character.
+effect(mmap) fn sde_cmp_step(c:int,i:int,b:int,a:int,d:int)->int=
+  c!=0?c:buf_byte(b,a+i)<buf_byte(b,d+i)?-1:buf_byte(b,a+i)>buf_byte(b,d+i)?1:0;
+/// Require strict canonical order; duplicate symbol keys are invalid.
+effect(mmap) fn sde_name_lt(b:int,a:int,al:int,d:int,dl:int)->int=
+  let k=al<dl?al:dl in let c=iterate(sde_cmp_step,k,0,b,a,d) in
+  c<0||(c==0&&al<dl)?1:0;
+/// Read and hash the exact raw referenced object from its canonical digest key.
+effect(mmap,openat,fstat,read,close) fn sde_verify_object(b:int,body:int,sig:int,total:int)->int=
+  let b1=bslice_move_n(b,13184,b,body,64) in
+  let z=buf_set_byte(b1,13248,0) in
+  let b2=ssd_make_shard2(b1+(z&0),13704,13184) in
+  let b3=make_sha_file(b2,12672,13184,16697) in
+  let b4=build_path4(b3,8704,8192,16398,13704,12672) in
+  let n=sde_read_exact(b4,8704,2359296,1048576) in
+  n<0||total+n>67108864?-1:
+  let b5=sha256_hex_at(b4,2359296,n,14096) in
+  memeq_fast(b5,14096,body,64)!=1?-1:
+  let b6=ssd_compute_sig_sha(b5,2359296,n,14096) in
+  memeq_fast(b6,14096,sig,64)!=1?-1:total+n;
+/// Validate one row from the one already-hashed immutable manifest buffer.
+/// Local state: position, byte length, prior offset/length, error and total.
+effect(mmap,openat,fstat,read,close) fn sde_row(b:int,i:int)->int=
+  let pos=buf_u64(b,36600200) in let n=buf_u64(b,36600208) in
+  buf_u64(b,36600232)!=0||pos==n?b:
+  let lim=pos+160<n?pos+160:n in
+  let t=find_tab_or_nl(b,1310720,pos,lim) in
+  let l=t-pos in
+  let name=1310720+pos in let body=1310720+t+1 in let sig=body+65 in
+  l<1||l>159||t>=lim||t+130>=n||buf_byte(b,1310720+t)!=9||
+  buf_byte(b,body+64)!=9||buf_byte(b,sig+64)!=10||
+  iterate(sde_name_step,l,1,b,name)!=1||ssd_is_hex64_at(b,body,64)!=1||ssd_is_hex64_at(b,sig,64)!=1||
+  (i>0&&sde_name_lt(b,buf_u64(b,36600216),buf_u64(b,36600224),name,l)!=1)?
+    b+(buf_set_u64(b,36600232,1)&0):
+  let tot=sde_verify_object(b,body,sig,buf_u64(b,36600240)) in
+  tot<0?b+(buf_set_u64(b,36600232,1)&0):
+  b+((buf_set_u64(b,36600200,t+131)+buf_set_u64(b,36600216,name)+buf_set_u64(b,36600224,l)+buf_set_u64(b,36600240,tot))&0);
+/// Verify the explicit immutable snapshot digest and all rows before any output.
+effect(mmap,openat,fstat,read,close,write) fn sde_snapshot_manifest(b:int)->int=
+  cli_argc()!=4?sde_error(b,2):
+  let b1=copy_argv(copy_argv(b,2,8192),3,36600512) in
+  let pl=ssc_slen_at(b1,8192,512) in let dl=ssc_slen_at(b1,36600512,512) in
+  pl<1||pl>400||ssd_is_hex64_at(b1,36600512,dl)!=1?sde_error(b1,2):
+  let b2=make_sha_file(b1,12672,36600512,16709) in
+  let b3=build_path4(b2,10112,8192,16418,12672,0) in
+  let n=sde_read_exact(b3,10112,1310720,1048576) in
+  n<0?sde_error(b3,1):
+  let b4=sha256_hex_at(b3,1310720,n,14096) in
+  memeq_fast(b4,14096,36600512,64)!=1?sde_error(b4,1):
+  let z=buf_set_u64(b4,36600200,0)+buf_set_u64(b4,36600208,n)+buf_set_u64(b4,36600216,0)+buf_set_u64(b4,36600224,0)+buf_set_u64(b4,36600232,0)+buf_set_u64(b4,36600240,0) in
+  let b5=iterate(sde_row,4096,b4+(z&0)) in
+  buf_u64(b5,36600232)!=0||buf_u64(b5,36600200)!=n?sde_error(b5,1):
+  n==0?0:
+  let rc=ssc_write_all(b5,1,1310720,n) in
+  rc==0&&buf_u64(b5,1792)==0?0:1;
+
 /// Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
 fn ssd_dispatch_main(b:int) -> int =
   let b0 = init_pack_strs(init_occ_strs(init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))))) in
   let argc = cli_argc() in
   argc < 2 ?
-    (let rc = ssc_write_all(b0, 1, 16894, 299) in 0) :
+    sde_help(b0) :
   (let b1 = copy_argv(b0, 1, 12672) in
    (seq_at(b1, 12672, 16641, 16) != 0 ||
     seq_at(b1, 12672, 16648, 16) != 0) ?
-     (let rc = ssc_write_all(b1, 1, 16894, 299) in 0) :
+     sde_help(b1) :
    (seq_at(b1, 12672, 16600, 16) != 0 ?
      (argc < 3 ? 2 :
       (let b2 = copy_argv(b1, 2, 8192) in
@@ -3839,7 +3928,8 @@ fn ssd_dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 21316, 20) != 0 ? cmd_batch_commit_pack(b1) :
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
   (ssd_is_exec_sha_st(b1) != 0 ? cmd_exec_sha_selftest(b1) :
-   (let e = ssc_emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))))))))))))));
+  (sde_is_export(b1) != 0 ? sde_snapshot_manifest(b1) :
+   (let e = ssc_emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))))))));
 
 /// Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =

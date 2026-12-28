@@ -1,0 +1,7 @@
+#symbol	format	expected_bytes_escaped
+leaf	txt	IMPACT sample.gs :: leaf (L1-1)\n  EFF_DECLARED:   stdin\n  EFF_TRANSITIVE: stdin\n  CALLERS: mid top\n  CALLEES: (none)\n  LAWS: leaf_pos\n
+leaf	json	{"file":"sample.gs","symbol":"leaf","start":1,"end":1,"declared_effects":"stdin","transitive_effects":"stdin","callers":["mid","top"],"callees":[],"laws":["leaf_pos"]}\n
+mid	txt	IMPACT sample.gs :: mid (L2-2)\n  EFF_DECLARED:   stdin\n  EFF_TRANSITIVE: stdin\n  CALLERS: top\n  CALLEES: leaf\n  LAWS: (none)\n
+mid	json	{"file":"sample.gs","symbol":"mid","start":2,"end":2,"declared_effects":"stdin","transitive_effects":"stdin","callers":["top"],"callees":["leaf"],"laws":[]}\n
+top	txt	IMPACT sample.gs :: top (L3-4)\n  EFF_DECLARED:   stdin,stdout\n  EFF_TRANSITIVE: stdin,stdout\n  CALLERS: (none)\n  CALLEES: leaf mid\n  LAWS: (none)\n
+top	json	{"file":"sample.gs","symbol":"top","start":3,"end":4,"declared_effects":"stdin,stdout","transitive_effects":"stdin,stdout","callers":[],"callees":["leaf","mid"],"laws":[]}\n

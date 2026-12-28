@@ -23130,6 +23130,75 @@ tools/gs-canon/gs_impact.gs:667	run_list_domains	(st:int) -> int	write, fs_ro, b
 tools/gs-canon/gs_impact.gs:717	run_help	(st:int) -> int	write, fs_ro, buf	gs_impact: run help (st) -> int =.
 tools/gs-canon/gs_impact.gs:732	run_dry_run	(st:int) -> int	write, fs_ro, buf	gs_impact: run dry run (st) -> int =.
 tools/gs-canon/gs_impact.gs:745	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	gs_impact: main (argc_dummy) -> int =.
+tools/gs-canon/gs_legacy_impact_query.gs:11	liq_is_ws	(c:int) -> int	-	Historical impact query: is ws.
+tools/gs-canon/gs_legacy_impact_query.gs:15	liq_is_alpha	(c:int) -> int	-	Historical impact query: is alpha.
+tools/gs-canon/gs_legacy_impact_query.gs:19	liq_is_alnum	(c:int) -> int	-	Historical impact query: is alnum.
+tools/gs-canon/gs_legacy_impact_query.gs:23	liq_pow2	(e:int) -> int	-	Historical impact query: pow2.
+tools/gs-canon/gs_legacy_impact_query.gs:34	liq_or_u32_step	(acc:int, i:int, b:int) -> int	-	Historical impact query: or u32 step.
+tools/gs-canon/gs_legacy_impact_query.gs:41	liq_or_u32	(b:int, a:int, c:int) -> int	-	Historical impact query: or u32.
+tools/gs-canon/gs_legacy_impact_query.gs:48	liq_cstr_len	(p:int) -> int	-	Historical impact query: cstr len.
+tools/gs-canon/gs_legacy_impact_query.gs:51	liq_wr_cstr	(fd:int, p:int) -> int	write	Historical impact query: wr cstr.
+tools/gs-canon/gs_legacy_impact_query.gs:56	liq_skip_ws_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: skip ws step.
+tools/gs-canon/gs_legacy_impact_query.gs:64	liq_skip_ws	(b:int, p:int, e:int) -> int	-	Historical impact query: skip ws.
+tools/gs-canon/gs_legacy_impact_query.gs:69	liq_trim_end_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: trim end step.
+tools/gs-canon/gs_legacy_impact_query.gs:77	liq_trim_end_ws	(b:int, s:int, e:int) -> int	-	Historical impact query: trim end ws.
+tools/gs-canon/gs_legacy_impact_query.gs:82	liq_skip_ident_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: skip ident step.
+tools/gs-canon/gs_legacy_impact_query.gs:90	liq_skip_ident	(b:int, p:int, e:int) -> int	-	Historical impact query: skip ident.
+tools/gs-canon/gs_legacy_impact_query.gs:95	liq_find_ch_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: find ch step.
+tools/gs-canon/gs_legacy_impact_query.gs:105	liq_find_char	(b:int, p:int, e:int, ch:int) -> int	-	Historical impact query: find char.
+tools/gs-canon/gs_legacy_impact_query.gs:112	liq_strip_cmt_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: strip cmt step.
+tools/gs-canon/gs_legacy_impact_query.gs:121	liq_line_strip_comment	(b:int, s:int, e:int) -> int	-	Historical impact query: line strip comment.
+tools/gs-canon/gs_legacy_impact_query.gs:128	liq_eq_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: eq step.
+tools/gs-canon/gs_legacy_impact_query.gs:135	liq_copy_b_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: copy b step.
+tools/gs-canon/gs_legacy_impact_query.gs:142	liq_match_entry	(b:int, abs_s:int, len:int, ent:int) -> int	-	Historical impact query: match entry.
+tools/gs-canon/gs_legacy_impact_query.gs:149	liq_find_tbl_step	(acc:int, i:int, b:int) -> int	-	Historical impact query: find tbl step.
+tools/gs-canon/gs_legacy_impact_query.gs:157	liq_tbl_lookup_abs	(b:int, base:int, cnt:int, abs_s:int, len:int) -> int	-	Historical impact query: tbl lookup abs.
+tools/gs-canon/gs_legacy_impact_query.gs:166	liq_cmp_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: cmp step.
+tools/gs-canon/gs_legacy_impact_query.gs:175	liq_entry_lt	(b:int, ea:int, eb:int) -> int	-	Historical impact query: entry lt.
+tools/gs-canon/gs_legacy_impact_query.gs:186	liq_eff_add_abs	(b:int, abs_s:int, len:int) -> int	-	Historical impact query: eff add abs.
+tools/gs-canon/gs_legacy_impact_query.gs:202	liq_is_pure_abs	(b:int, abs_s:int, len:int) -> int	-	Historical impact query: is pure abs.
+tools/gs-canon/gs_legacy_impact_query.gs:208	liq_copy_eff_strip_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: copy eff strip step.
+tools/gs-canon/gs_legacy_impact_query.gs:217	liq_save_pending_eff	(b:int, s:int, e:int) -> int	-	Historical impact query: save pending eff.
+tools/gs-canon/gs_legacy_impact_query.gs:223	liq_add_eff_tokens_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: add eff tokens step.
+tools/gs-canon/gs_legacy_impact_query.gs:240	liq_find_ch_eff_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: find ch eff step.
+tools/gs-canon/gs_legacy_impact_query.gs:249	liq_apply_pending_eff	(b:int, fi:int) -> int	-	Historical impact query: apply pending eff.
+tools/gs-canon/gs_legacy_impact_query.gs:271	liq_is_kw_law	(b:int, p:int, e:int) -> int	-	Historical impact query: is kw law.
+tools/gs-canon/gs_legacy_impact_query.gs:276	liq_is_kw_effect	(b:int, p:int, e:int) -> int	-	Historical impact query: is kw effect.
+tools/gs-canon/gs_legacy_impact_query.gs:282	liq_is_kw_fn	(b:int, p:int, e:int) -> int	-	Historical impact query: is kw fn.
+tools/gs-canon/gs_legacy_impact_query.gs:287	liq_fn_add	(b:int, s:int, len:int, nr:int, e:int) -> int	-	Historical impact query: fn add.
+tools/gs-canon/gs_legacy_impact_query.gs:307	liq_law_add	(b:int, s:int, len:int, ls:int, le:int) -> int	-	Historical impact query: law add.
+tools/gs-canon/gs_legacy_impact_query.gs:320	liq_parse_fn_decl	(b:int, s:int, e:int, nr:int) -> int	-	Historical impact query: parse fn decl.
+tools/gs-canon/gs_legacy_impact_query.gs:327	liq_parse_line	(b:int, s0:int, e0:int, nr:int) -> int	-	Historical impact query: parse line.
+tools/gs-canon/gs_legacy_impact_query.gs:353	liq_lines_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: lines step.
+tools/gs-canon/gs_legacy_impact_query.gs:363	liq_add_edge	(b:int, u:int, v:int) -> int	-	Historical impact query: add edge.
+tools/gs-canon/gs_legacy_impact_query.gs:372	liq_find_eq_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: find eq step.
+tools/gs-canon/gs_legacy_impact_query.gs:381	liq_find_first_eq	(b:int, p:int, e:int) -> int	-	Historical impact query: find first eq.
+tools/gs-canon/gs_legacy_impact_query.gs:387	liq_scan_calls_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: scan calls step.
+tools/gs-canon/gs_legacy_impact_query.gs:407	liq_scan_fn_calls_step	(acc:int, fi:int, b:int) -> int	-	Historical impact query: scan fn calls step.
+tools/gs-canon/gs_legacy_impact_query.gs:419	liq_copy_eff_step	(acc:int, fi:int, b:int) -> int	-	Historical impact query: copy eff step.
+tools/gs-canon/gs_legacy_impact_query.gs:424	liq_prop_eff_step	(acc:int, i:int, b:int) -> int	-	Historical impact query: prop eff step.
+tools/gs-canon/gs_legacy_impact_query.gs:433	liq_prop_eff_pass	(acc:int, p:int, b:int) -> int	-	Historical impact query: prop eff pass.
+tools/gs-canon/gs_legacy_impact_query.gs:439	liq_has_u16_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: has u16 step.
+tools/gs-canon/gs_legacy_impact_query.gs:446	liq_add_unique_u16	(b:int, base:int, cnt_off:int, val:int) -> int	-	Historical impact query: add unique u16.
+tools/gs-canon/gs_legacy_impact_query.gs:456	liq_collect_cc_step	(acc:int, i:int, b:int) -> int	-	Historical impact query: collect cc step.
+tools/gs-canon/gs_legacy_impact_query.gs:466	liq_law_match_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: law match step.
+tools/gs-canon/gs_legacy_impact_query.gs:480	liq_collect_laws_step	(acc:int, li:int, b:int) -> int	-	Historical impact query: collect laws step.
+tools/gs-canon/gs_legacy_impact_query.gs:491	liq_sort_inner_step	(acc:int, j:int, b:int) -> int	-	Historical impact query: sort inner step.
+tools/gs-canon/gs_legacy_impact_query.gs:505	liq_sort_outer_step	(acc:int, i:int, b:int) -> int	-	Historical impact query: sort outer step.
+tools/gs-canon/gs_legacy_impact_query.gs:513	liq_sort_u16_by_tbl	(b:int, arr:int, cnt:int, tbl:int) -> int	-	Historical impact query: sort u16 by tbl.
+tools/gs-canon/gs_legacy_impact_query.gs:522	liq_collect_teff_step	(acc:int, ei:int, b:int) -> int	-	Historical impact query: collect teff step.
+tools/gs-canon/gs_legacy_impact_query.gs:528	liq_wr_entry	(b:int, ent:int) -> int	write	Historical impact query: wr entry.
+tools/gs-canon/gs_legacy_impact_query.gs:532	liq_wr_eff_list_step	(acc:int, i:int, b:int) -> int	write	Historical impact query: wr eff list step.
+tools/gs-canon/gs_legacy_impact_query.gs:539	liq_wr_list_txt_step	(acc:int, i:int, b:int) -> int	write	Historical impact query: wr list txt step.
+tools/gs-canon/gs_legacy_impact_query.gs:548	liq_wr_list_json_step	(acc:int, i:int, b:int) -> int	write	Historical impact query: wr list json step.
+tools/gs-canon/gs_legacy_impact_query.gs:558	liq_emit_not_found	(file_p:int, sym_p:int) -> int	write, exit_group	Historical impact query: emit not found.
+tools/gs-canon/gs_legacy_impact_query.gs:567	liq_emit_json	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group	Historical impact query: emit json.
+tools/gs-canon/gs_legacy_impact_query.gs:600	liq_emit_text	(b:int, file_p:int, sym_p:int, ti:int) -> int	write, exit_group	Historical impact query: emit text.
+tools/gs-canon/gs_legacy_impact_query.gs:633	liq_copy_sym_step	(acc:int, k:int, b:int) -> int	-	Historical impact query: copy sym step.
+tools/gs-canon/gs_legacy_impact_query.gs:641	liq_run_impact	(file_p:int, sym_p:int, is_json:int, b:int) -> int	openat, read, write, close, buf, exit_group	Historical impact query: run impact.
+tools/gs-canon/gs_legacy_impact_query.gs:679	liq_path_byte	(ok:int,i:int,p:int)->int	buf	Validate a printable path/symbol token before historical text or JSON emission.
+tools/gs-canon/gs_legacy_impact_query.gs:682	liq_safe_string	(p:int)->int	buf	Require a bounded nonempty path or symbol string.
+tools/gs-canon/gs_legacy_impact_query.gs:686	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Historical impact query: main.
 tools/gs-canon/gs_local_activate.gs:12	sget	(st:int, slot:int) -> int	buf	gs_local_activate: sget [effect(mmap)] (st, slot) -> int = rd_u64_le(st, slot * 8);.
 tools/gs-canon/gs_local_activate.gs:14	sset	(st:int, slot:int, val:int) -> int	buf	gs_local_activate: sset [effect(mmap)] (st, slot, val) -> int =.
 tools/gs-canon/gs_local_activate.gs:19	bp_set	(st:int, dst:int, pos:int) -> int	buf	gs_local_activate: bp set [effect(mmap)] (st, dst, pos) -> int =.
@@ -36577,8 +36646,18 @@ tools/gs-symbol-store/gs_symstore_dag.gs:3778	ssd_fill_nl_step	(b:int, i:int) ->
 tools/gs-symbol-store/gs_symstore_dag.gs:3782	ssd_exec_sha256_at	(b:int, src:int, slen:int, dst_hex:int) -> int	buf	Compute exec_sha and meta_sha (36512848); sets scalar 3760=1 and clears digests on >4096 lines or buffer overflow.
 tools/gs-symbol-store/gs_symstore_dag.gs:3792	ssd_is_exec_sha_st	(b:int) -> int	buf	Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
 tools/gs-symbol-store/gs_symstore_dag.gs:3796	cmd_exec_sha_selftest	(b:int) -> int	buf	Verify doc-only edits keep exec_sha unchanged, code edits change it, and >4096 lines fail closed (3760=1).
-tools/gs-symbol-store/gs_symstore_dag.gs:3812	ssd_dispatch_main	(b:int) -> int	-	Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
-tools/gs-symbol-store/gs_symstore_dag.gs:3845	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
+tools/gs-symbol-store/gs_symstore_dag.gs:3817	sde_is_export	(b:int)->int	buf	Recognize the explicit read-only pinned manifest command without prefix aliases.
+tools/gs-symbol-store/gs_symstore_dag.gs:3821	sde_help	(b:int)->int	buf,write	Append the new command's usage without altering any legacy help bytes.
+tools/gs-symbol-store/gs_symstore_dag.gs:3826	sde_error	(b:int,code:int)->int	buf,write	Report malformed input distinctly from missing or mismatched pinned data.
+tools/gs-symbol-store/gs_symstore_dag.gs:3831	sde_read_exact	(b:int,path:int,dst:int,cap:int)->int	buf,openat,fstat,read,close	Explicit nonblocking open avoids waiting on nonregular toy data.
+tools/gs-symbol-store/gs_symstore_dag.gs:3842	sde_name_step	(ok:int,i:int,b:int,a:int)->int	buf	Validate one printable graphical ASCII symbol-key byte.
+tools/gs-symbol-store/gs_symstore_dag.gs:3845	sde_cmp_step	(c:int,i:int,b:int,a:int,d:int)->int	buf	Compare exact symbol-key bytes, ignoring no prefix or trailing character.
+tools/gs-symbol-store/gs_symstore_dag.gs:3848	sde_name_lt	(b:int,a:int,al:int,d:int,dl:int)->int	buf	Require strict canonical order; duplicate symbol keys are invalid.
+tools/gs-symbol-store/gs_symstore_dag.gs:3852	sde_verify_object	(b:int,body:int,sig:int,total:int)->int	buf,openat,fstat,read,close	Read and hash the exact raw referenced object from its canonical digest key.
+tools/gs-symbol-store/gs_symstore_dag.gs:3866	sde_row	(b:int,i:int)->int	buf,openat,fstat,read,close	Local state: position, byte length, prior offset/length, error and total.
+tools/gs-symbol-store/gs_symstore_dag.gs:3882	sde_snapshot_manifest	(b:int)->int	buf,openat,fstat,read,close,write	Verify the explicit immutable snapshot digest and all rows before any output.
+tools/gs-symbol-store/gs_symstore_dag.gs:3901	ssd_dispatch_main	(b:int) -> int	-	Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
+tools/gs-symbol-store/gs_symstore_dag.gs:3935	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 tools/gs-symbol-store/gs_symstore_engine.gs:6	norm_hash	(x:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Perform norm hash (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 tools/gs-symbol-store/gs_symstore_engine.gs:11	mix_step	(acc:int, val:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Loop step helper accumulating mix state.
 tools/gs-symbol-store/gs_symstore_engine.gs:15	hash_symbol	(kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Compute digest state for hash symbol.

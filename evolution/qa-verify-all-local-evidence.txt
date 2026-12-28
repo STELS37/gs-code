@@ -1,0 +1,27 @@
+GS QA local verify-all equivalence: source evidence, not a release seal
+
+This ledger reports six selected historical script obligations at the pinned
+candidate revisions. An artifact digest and recorded receipt digest identify the
+actual local observation. Receipt bytes containing scratch paths are historical
+observations, not fixed golden expected outputs. A NATIVE_SCOPE_PASS proves the
+named historical gate, not all surrounding CLI commands. The impact oracle
+fixture and six expected outputs are from the archived historical wrapper and
+ELF at 44a70c6022e1c17ab9c6ba22fe36d767a94695e5. The candidate port introduces
+only the historical single-file query needed by that gate; gs_impact.gs remains
+unchanged.
+
+Current CI replay entries gs-qa-verify-all-bootstrap and
+gs-qa-verify-all-pillar5-impact create fresh temporary inputs, compile from the
+current seed where applicable, execute under env -i PATH="", and fail closed
+on missing prerequisite or bad result. Bootstrap validates seed/stage hashes,
+executes two full two-generation bootstrap runs, checks five ordered stage
+fixed-point records, and removes one stage in a private copy to prove nonzero
+failure. Impact compares all six exact expected outputs and independently
+rejects seven invalid input cases. Nothing here changes verify-all-contract.tsv
+or permits ordinary verify-all to pass.
+
+HOST_SHELL_SCOPE_PASS records observed behavioral equivalence only. The current
+map executable is a shell-backed wrapper; it cannot be promoted to a native
+direct execution recipe. PARTIAL and FAILED_SCOPE explicitly preserve
+unresolved obligations. No remote CI run, release readiness, or production
+activation is certified. The remaining ten obligations were not evaluated.

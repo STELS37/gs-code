@@ -1,0 +1,4 @@
+effect(stdin) fn leaf(x: int) -> int = x + 1;
+effect(stdin) fn mid(x: int) -> int = leaf(x) * 2;
+effect(stdin, stdout) fn top(x: int) -> int = mid(x) + leaf(x);
+law leaf_pos(x: int) = leaf(x) >= 1;
