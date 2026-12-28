@@ -113,6 +113,32 @@ effect(mmap) fn csvst_qa_stress()->int =
   let z=iterate(csvst_qa_dense_step,8192,ini+(can&0),p,c) in z!=0 ? z :
   std_csv_stream_finish(c,0)!=0 || std_csv_stream_offset(c)!=8192 ? 17 : 0;
 
+/// Check failed EOF preserves the latest feed's valid receipts, not an unfinished record.
+effect(mmap) fn csvst_qa_failed_eof(rc:int,k:int,p:int)->int =
+  rc!=0 ? rc :
+  let c=p+64 in let out=p+256 in let endout=p+640 in
+  let ini=std_csv_stream_init(c,16,2) in
+  let w=buf_set_u64(p,0,k==1 ? 854625 : 2230881) in
+  let can=buf_set_u64(endout,0,1234567) in let tail=buf_set_u64(out,24,7654321) in
+  let f=std_csv_stream_feed(c+(ini&0)+(w&0)+(can&0)+(tail&0),p,k==2 ? 2 : 3,out,3) in
+  f!=(k==2 ? 2 : 3) || std_csv_stream_last_rows(c)!=1 ||
+    buf_u64(out,0)!=1 || buf_u64(out,8)!=0 || buf_u64(out,16)!=2 ? 18 :
+  let g=k==2 ? std_csv_stream_feed(c,p+2,1,out,1) :
+    k==3 ? std_csv_stream_feed(c,0,0,0,0) : f in
+  let nr=k<2 ? 1 : 0 in let count=k<2 ? 3 : k==2 ? 1 : 0 in
+  g!=count || std_csv_stream_last_rows(c)!=nr || buf_u64(c,56)!=count ||
+    std_csv_stream_status(c)!=0 || std_csv_stream_offset(c)!=3 ||
+    std_csv_stream_pending_bytes(c)!=1 ? 19 :
+  let failed=std_csv_stream_finish(c,endout) in
+  failed!=-1 || std_csv_stream_status(c)!=-1 || std_csv_stream_offset(c)!=3 ||
+    std_csv_stream_pending_bytes(c)!=1 || std_csv_stream_last_rows(c)!=nr ||
+    buf_u64(c,56)!=count || buf_u64(endout,0)!=1234567 ||
+    buf_u64(out,0)!=1 || buf_u64(out,8)!=0 || buf_u64(out,16)!=2 ||
+    buf_u64(out,24)!=7654321 ? 20+k :
+  let again=std_csv_stream_finish(c,0) in let after=std_csv_stream_feed(c,p,1,out,1) in
+  again!=-1 || after!=-1 || std_csv_stream_last_rows(c)!=nr ||
+    buf_u64(c,56)!=count || std_csv_stream_status(c)!=-1 ? 24+k : 0;
+
 /// Verify chunk partition invariance, bounded backpressure, and exact error positions.
 effect(mmap,exit) fn main()->int =
   let p=sys_mmap_rw(4096) in
@@ -126,4 +152,5 @@ effect(mmap,exit) fn main()->int =
   let e=csvst_qa_bounds(p) in e!=0 ? sys_exit(e) :
   let f=csvst_qa_errors(p) in f!=0 ? sys_exit(f) :
   std_csv_stream_context_size()!=64 || std_csv_stream_row_size()!=24 ? sys_exit(13) :
-  sys_exit(csvst_qa_stress());
+  let z=csvst_qa_stress() in z!=0 ? sys_exit(z) :
+  sys_exit(iterate(csvst_qa_failed_eof,4,0,p));

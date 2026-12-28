@@ -18485,18 +18485,18 @@ std/csv_codec.gs:37	std_csv_err_unclosed_quote	() -> int	-	Restored Wave 7 (4e6e
 std/csv_codec.gs:40	std_csv_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
 std/csv_codec.gs:46	csvs_scan_octet	(state:int,i:int,p:int,limit:int)->int	buf	Scan one byte of a single CSV record; propagate the first structural or column error.
 std/csv_codec.gs:60	std_csv_record_columns	(p:int,n:int,max_record_len:int,max_cols:int)->int	buf	Reads no bytes unless the caller-supplied record budget and slice are valid.
-std/csv_codec.gs:77	std_csv_stream_context_size	()->int	-	Return required stream context size in bytes.
-std/csv_codec.gs:80	std_csv_stream_row_size	()->int	-	Return row receipt stride in bytes.
-std/csv_codec.gs:83	csvs_stream_store	(p:int,o:int,v:int)->int	buf	Store a stream context or receipt word, returning its address for sequencing.
-std/csv_codec.gs:87	std_csv_stream_init	(c:int,max_record_bytes:int,max_cols:int)->int	buf	Initialize a new stream. Zero-length streams contain zero records.
-std/csv_codec.gs:99	std_csv_stream_status	(c:int)->int	buf	Return status; negative means the first terminal parse error.
-std/csv_codec.gs:103	std_csv_stream_offset	(c:int)->int	buf	Return absolute successfully consumed bytes, excluding an offending byte.
-std/csv_codec.gs:107	std_csv_stream_pending_bytes	(c:int)->int	buf	Return current unfinished record's successfully consumed bytes.
-std/csv_codec.gs:111	std_csv_stream_last_rows	(c:int)->int	buf	Return complete receipt count from the last nonnegative feed or successful finish.
-std/csv_codec.gs:115	csvs_stream_emit	(c:int,out:int,state:int,n:int,end:int)->int	buf	Write a complete row from its shared grammar state, then reset pending state.
-std/csv_codec.gs:126	csvs_stream_step	(c:int,i:int,p:int,out:int)->int	buf	Consume one byte unless a previous step failed; reuse the single-record grammar.
-std/csv_codec.gs:142	std_csv_stream_feed	(c:int,p:int,n:int,out:int,row_capacity:int)->int	buf	Nonzero capacity is required for nonempty input; empty chunks do not mean EOF.
-std/csv_codec.gs:156	std_csv_stream_finish	(c:int,out:int)->int	buf	Repeated successful finish emits nothing; missing output for a record is -4.
+std/csv_codec.gs:79	std_csv_stream_context_size	()->int	-	Return required stream context size in bytes.
+std/csv_codec.gs:82	std_csv_stream_row_size	()->int	-	Return row receipt stride in bytes.
+std/csv_codec.gs:85	csvs_stream_store	(p:int,o:int,v:int)->int	buf	Store a stream context or receipt word, returning its address for sequencing.
+std/csv_codec.gs:89	std_csv_stream_init	(c:int,max_record_bytes:int,max_cols:int)->int	buf	Initialize a new stream. Zero-length streams contain zero records.
+std/csv_codec.gs:101	std_csv_stream_status	(c:int)->int	buf	Return status; negative means the first terminal parse error.
+std/csv_codec.gs:105	std_csv_stream_offset	(c:int)->int	buf	Return absolute successfully consumed bytes, excluding an offending byte.
+std/csv_codec.gs:109	std_csv_stream_pending_bytes	(c:int)->int	buf	Return current unfinished record's successfully consumed bytes.
+std/csv_codec.gs:113	std_csv_stream_last_rows	(c:int)->int	buf	Return complete receipt count from the last nonnegative feed or successful finish.
+std/csv_codec.gs:117	csvs_stream_emit	(c:int,out:int,state:int,n:int,end:int)->int	buf	Write a complete row from its shared grammar state, then reset pending state.
+std/csv_codec.gs:128	csvs_stream_step	(c:int,i:int,p:int,out:int)->int	buf	Consume one byte unless a previous step failed; reuse the single-record grammar.
+std/csv_codec.gs:144	std_csv_stream_feed	(c:int,p:int,n:int,out:int,row_capacity:int)->int	buf	Nonzero capacity is required for nonempty input; empty chunks do not mean EOF.
+std/csv_codec.gs:159	std_csv_stream_finish	(c:int,out:int)->int	buf	Failed EOF retains last receipt metadata; it writes no output or invalid row.
 std/csv_codec.gs:186	std_csv_fields_context_size	()->int	-	Size of persistent field decoder context.
 std/csv_codec.gs:188	std_csv_fields_output_size	()->int	-	Size of field output geometry.
 std/csv_codec.gs:190	std_csv_field_view_size	()->int	-	Size of one typed field descriptor.
@@ -18505,7 +18505,7 @@ std/csv_codec.gs:200	std_csv_fields_init	(c:int,max_record:int,max_cols:int,scra
 std/csv_codec.gs:210	std_csv_fields_status	(c:int)->int	buf	Return stream status, including first sticky parse error.
 std/csv_codec.gs:212	std_csv_fields_offset	(c:int)->int	buf	Return successfully consumed byte offset (offending byte excluded).
 std/csv_codec.gs:214	std_csv_fields_last_views	(c:int)->int	buf	Return descriptors produced by the last nonnegative feed or successful finish.
-std/csv_codec.gs:216	std_csv_fields_last_owned_bytes	(c:int)->int	buf	Return bytes written into the caller's output arena by the last completed operation.
+std/csv_codec.gs:216	std_csv_fields_last_owned_bytes	(c:int)->int	buf	Return owned arena bytes from the last nonnegative feed or successful finish.
 std/csv_codec.gs:220	csvf_materialize	(c:int)->int	buf	Convert a temporary same-chunk borrow into persistent caller scratch.
 std/csv_codec.gs:227	csvf_append	(c:int,addr:int,b:int,escaped:bool)->int	buf	Append one decoded byte, borrowing until an escape or a discontinuity forces ownership.
 std/csv_codec.gs:239	csvf_view_store	(c:int,v:int,ptr:int,n:int,raw_end:int,last:bool)->int	buf	Write typed descriptor metadata, excluding ownership-lifetime management.
@@ -18514,7 +18514,7 @@ std/csv_codec.gs:253	csvf_emit	(c:int,o:int,raw_end:int,last:bool)->int	buf	Emit
 std/csv_codec.gs:264	csvf_step	(c:int,i:int,p:int,o:int)->int	buf	Consume one byte under the canonical grammar and update decoded field ownership.
 std/csv_codec.gs:285	csvf_window	(c:int,n:int,o:int)->int	buf	Each byte completes at most one field, and owned bytes are at most pending+prefix.
 std/csv_codec.gs:297	std_csv_fields_feed	(c:int,p:int,n:int,o:int)->int	buf	Pending values are materialized before returning, so no input pointer is retained.
-std/csv_codec.gs:310	std_csv_fields_finish	(c:int,o:int)->int	buf	Output is owned unless empty; no previous input chunk is needed by finish.
+std/csv_codec.gs:311	std_csv_fields_finish	(c:int,o:int)->int	buf	Failed EOF retains last receipt metadata, not a new field; prior buffer lifetimes still apply.
 std/durable-queue.gs:6	std_dq_table_words	() -> int	-	[durable-queue] std dq table words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/durable-queue.gs:10	std_dq_slot_words	() -> int	-	Restored Wave 6 (dfaee1897): durable queue slot width in words.
 std/durable-queue.gs:13	std_dq_max_slots	() -> int	-	Restored Wave 7 (dfaee1897): durable queue maximum slot count.

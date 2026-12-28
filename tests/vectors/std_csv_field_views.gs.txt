@@ -142,6 +142,49 @@ effect(mmap) fn csvfv_qa_dense()->int =
     buf_u64(v,32)!=4096 || buf_u64(v,40)!=4096 || buf_u64(v,56)!=1 ||
     buf_u64(v,64)!=12345678 ? 14 : 0;
 
+/// Verify malformed EOF never replaces a prior valid borrowed or owned field-view receipt.
+effect(mmap) fn csvfv_qa_failed_eof(rc:int,k:int,p:int)->int =
+  rc!=0 ? rc :
+  let c=p+64 in let o=p+256 in let v=p+512 in let arena=p+1792 in
+  let scratch=p+2304 in let end_o=p+2560 in let end_v=p+2624 in let end_arena=p+2752 in
+  let init=std_csv_fields_init(c,64,8,scratch,64) in
+  let spec=std_csv_fields_output_init(o,v,16,arena,256) in
+  let end_spec=std_csv_fields_output_init(end_o,end_v,1,end_arena,64) in
+  let can=buf_set_u64(v,64,7654321) in let end_can=buf_set_u64(end_v,0,1234567) in
+  let arena_can=buf_set_u64(end_arena,0,2345678) in
+  let w=buf_set_u64(p,0,k==1 ? 939601277134987554 : k==2 ? 2230881 : 2452810751931474210) in
+  let n=k==2 ? 3 : 8 in let first=k==3 ? 7 : n in
+  let f=std_csv_fields_feed(c+(init&0)+(spec&0)+(end_spec&0)+(can&0)+(end_can&0)+(arena_can&0)+(w&0),p,first,o) in
+  let owned=k==2 ? 0 : 1 in let dlen=k==2 ? 1 : 3 in
+  let ptr=k==2 ? p : arena in
+  f!=first || std_csv_fields_last_views(c)!=1 ||
+    std_csv_fields_last_owned_bytes(c)!=(owned*dlen) ||
+    buf_u64(v,0)!=ptr || buf_u64(v,8)!=dlen || buf_u64(v,16)!=owned ||
+    buf_u64(v,24)!=0 || buf_u64(v,32)!=0 || buf_u64(v,40)!=0 ||
+    buf_u64(v,48)!=(k==2 ? 1 : 6) || buf_u64(v,56)!=1 ||
+    buf_byte(ptr,0)!=97 || (owned==1 && (buf_byte(ptr,1)!=34 || buf_byte(ptr,2)!=98)) ? 15 :
+  let g=k==3 ? std_csv_fields_feed(c,p+7,1,o) :
+    k==4 ? std_csv_fields_feed(c,0,0,0) : f in
+  let nr=k<3 ? 1 : 0 in let own=nr*owned*dlen in
+  let count=k<3 ? n : k==3 ? 1 : 0 in
+  g!=count || std_csv_fields_last_views(c)!=nr || std_csv_fields_last_owned_bytes(c)!=own ||
+    buf_u64(c,56)!=count || std_csv_fields_offset(c)!=n ||
+    std_csv_stream_pending_bytes(c)!=1 || std_csv_fields_status(c)!=0 ? 16 :
+  let failed=std_csv_fields_finish(c,end_o) in
+  failed!=-1 || std_csv_fields_status(c)!=-1 || std_csv_fields_offset(c)!=n ||
+    std_csv_stream_pending_bytes(c)!=1 || std_csv_fields_last_views(c)!=nr ||
+    std_csv_fields_last_owned_bytes(c)!=own || buf_u64(c,56)!=count ||
+    buf_u64(end_v,0)!=1234567 || buf_u64(end_arena,0)!=2345678 ||
+    buf_u64(v,0)!=ptr || buf_u64(v,8)!=dlen || buf_u64(v,16)!=owned ||
+    buf_u64(v,24)!=0 || buf_u64(v,32)!=0 || buf_u64(v,40)!=0 ||
+    buf_u64(v,48)!=(k==2 ? 1 : 6) || buf_u64(v,56)!=1 ||
+    buf_byte(ptr,0)!=97 || (owned==1 && (buf_byte(ptr,1)!=34 || buf_byte(ptr,2)!=98)) ||
+    buf_u64(v,64)!=7654321 ? 17+k :
+  let again=std_csv_fields_finish(c,0) in let after=std_csv_fields_feed(c,p,1,o) in
+  again!=-1 || after!=-1 || std_csv_fields_last_views(c)!=nr ||
+    std_csv_fields_last_owned_bytes(c)!=own || buf_u64(c,56)!=count ||
+    std_csv_fields_status(c)!=-1 ? 22+k : 0;
+
 /// Check descriptor geometry, all partitions and buffer ownership/error boundaries.
 effect(mmap,exit) fn main()->int =
   let p=sys_mmap_rw(4096) in
@@ -152,4 +195,6 @@ effect(mmap,exit) fn main()->int =
   let c=csvfv_qa_bounds(p) in c!=0 ? sys_exit(c) :
   std_csv_fields_context_size()!=128 || std_csv_fields_output_size()!=32 || std_csv_field_view_size()!=64 ? sys_exit(9) :
   let d=csvfv_qa_multi_owned(p) in d!=0 ? sys_exit(d) :
-  let e=csvfv_qa_large() in e!=0 ? sys_exit(e) : sys_exit(csvfv_qa_dense());
+  let e=csvfv_qa_large() in e!=0 ? sys_exit(e) :
+  let z=csvfv_qa_dense() in z!=0 ? sys_exit(z) :
+  sys_exit(iterate(csvfv_qa_failed_eof,5,0,p));

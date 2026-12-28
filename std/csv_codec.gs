@@ -67,7 +67,9 @@ effect(mmap) fn std_csv_record_columns(p:int,n:int,max_record_len:int,max_cols:i
 // readable non-overlapping input chunks and writable non-overlapping receipts.
 // Context offsets (i64): 0 phase/columns, 8 pending bytes, 16 record byte limit,
 // 24 column limit, 32 absolute successfully consumed bytes, 40 status,
-// 48 receipts written by last operation, 56 bytes consumed by last feed.
+// 48 receipts from the last nonnegative feed or successful finish; 56 bytes
+// consumed by that feed, or zero after successful finish. Failed finish does
+// not replace prior receipt metadata.
 // Each 24-byte receipt is (columns, zero-based start, byte length incl. EOL).
 // Status: 0 accepting, 1 finalized, -1 syntax, -2 column bound, -3 byte bound.
 // API errors -4 leave a valid context untouched. First parse error is sticky.
@@ -153,14 +155,12 @@ effect(mmap) fn std_csv_stream_feed(c:int,p:int,n:int,out:int,row_capacity:int)-
 /// Empty stream and a previously terminated final row emit nothing.
 /// A malformed pending record returns sticky -1 at the EOF offset.
 /// Repeated successful finish emits nothing; missing output for a record is -4.
+/// Failed EOF retains last receipt metadata; it writes no output or invalid row.
 effect(mmap) fn std_csv_stream_finish(c:int,out:int)->int =
   c==0 ? -4 :
   let status=buf_u64(c,40) in status<0 ? status :
   let state=buf_u64(c,0) in let n=buf_u64(c,8) in
-  (state&7)==2 || (state&7)==4 ?
-    let a=csvs_stream_store(c,48,0) in
-    let b=csvs_stream_store(a,56,0) in
-    (csvs_stream_store(b,40,-1)&0)-1 :
+  (state&7)==2 || (state&7)==4 ? (csvs_stream_store(c,40,-1)&0)-1 :
   n>0 && out==0 ? -4 :
   let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,56,0) in
   let d=n>0 ? csvs_stream_emit(b,out,state,n,buf_u64(b,32)) : b in
@@ -170,7 +170,7 @@ effect(mmap) fn std_csv_stream_finish(c:int,out:int)->int =
 // and decoding. Context 128 bytes: offsets 0..56 match stream parser;
 // +64 decoded length, +72 mode, +80 temporary borrowed pointer,
 // +88 raw field start, +96 row index, +104 field scratch ptr, +112 field
-// scratch capacity, +120 owned arena bytes written by the last operation.
+// scratch capacity, +120 owned arena bytes from the last nonnegative feed or successful finish.
 // Output spec 32 bytes: view pointer, view capacity, arena pointer, arena cap.
 // Each 64-byte view: decoded pointer/length, ownership (0 borrowed,1 owned),
 // row index, column index, raw start, raw length, 1 if last field of the row.
@@ -212,7 +212,7 @@ effect(mmap) fn std_csv_fields_status(c:int)->int = std_csv_stream_status(c);
 effect(mmap) fn std_csv_fields_offset(c:int)->int = std_csv_stream_offset(c);
 /// Return descriptors produced by the last nonnegative feed or successful finish.
 effect(mmap) fn std_csv_fields_last_views(c:int)->int = std_csv_stream_last_rows(c);
-/// Return bytes written into the caller's output arena by the last completed operation.
+/// Return owned arena bytes from the last nonnegative feed or successful finish.
 effect(mmap) fn std_csv_fields_last_owned_bytes(c:int)->int =
   c==0 ? -4 : buf_u64(c,120);
 
@@ -307,13 +307,12 @@ effect(mmap) fn std_csv_fields_feed(c:int,p:int,n:int,o:int)->int =
 /// At EOF, emit one pending field (even empty after a comma), or none for a terminated record.
 /// A previously finalized stream returns zero; malformed EOF returns sticky -1.
 /// Output is owned unless empty; no previous input chunk is needed by finish.
+/// Failed EOF retains last receipt metadata, not a new field; prior buffer lifetimes still apply.
 effect(mmap) fn std_csv_fields_finish(c:int,o:int)->int =
   c==0 ? -4 :
   let st=buf_u64(c,40) in st<0 ? st :
   let state=buf_u64(c,0) in let rec=buf_u64(c,8) in let n=buf_u64(c,64) in
-  ((state&7)==2 || (state&7)==4) ?
-    let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,120,0) in
-    let d=csvs_stream_store(b,56,0) in (csvs_stream_store(d,40,-1)&0)-1 :
+  ((state&7)==2 || (state&7)==4) ? (csvs_stream_store(c,40,-1)&0)-1 :
   rec>0 && (o==0 || buf_u64(o,8)<1 || buf_u64(o,0)==0 ||
     buf_u64(o,24)<n || (n>0 && buf_u64(o,16)==0)) ? -4 :
   let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,56,0) in
