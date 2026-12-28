@@ -7,13 +7,15 @@
 import "std/hdr_status.gs"
 import "std/math.gs"
 
-/// [csv codec] std csv is eol. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII LF (10) or CR (13), otherwise 0.
+/// This byte predicate alone does not determine a record boundary, quote context, or CRLF pairing.
 fn std_csv_is_eol(b:int) -> int = (b == 10 || b == 13) ? 1 : 0;
 /// [csv codec] std csv is delim. Params: (b, delim). Returns: int (negative/non-zero signals contract error).
 fn std_csv_is_delim(b:int, delim:int) -> int = b == delim ? 1 : 0;
 /// [csv codec] std csv is quote. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_csv_is_quote(b:int) -> int = b == 34 ? 1 : 0;
-/// [csv codec] std csv field len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if the caller-supplied field-length count is in 0..65536 inclusive; otherwise return 0.
+/// This checks only the count; it does not measure field bytes or Unicode scalars, inspect content, or validate quoting.
 fn std_csv_field_len_ok(n:int) -> int = (n >= 0 && n <= 65536) ? 1 : 0;
 // === end std/csv.gs ===
 

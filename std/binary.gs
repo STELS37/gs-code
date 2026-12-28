@@ -7,7 +7,9 @@ fn std_binary_block_bytes() -> int = 65536;
 /// [binary] std binary header bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_binary_header_bytes() -> int = 120;
 
-/// [binary] std binary blocks. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Return a count of 65536-byte blocks for payload byte count n: 0 if n <= 0, otherwise ceil(n/65536).
+/// For positive n, the documented arithmetic domain ends at 9223372036854710272 so the rounding addition fits signed i64.
+/// A nonzero block count is a valid result, not an error status; larger inputs are outside this documented domain.
 fn std_binary_blocks(n:int) -> int =
   let safe = std_max(0, n) in
   safe == 0 ? 0 : ((safe + 65535) / 65536);

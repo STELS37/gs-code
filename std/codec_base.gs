@@ -306,7 +306,8 @@ fn std_base64_enc_len(n:int, pad:int) -> int =
 fn std_base64_dec_max_len(enc_len:int) -> int =
   enc_len <= 0 ? 0 : ((enc_len / 4) * 3 + ((enc_len % 4) * 3) / 4);
 
-/// [codec base] std base64 sextet std. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return the sextet value 0..63 for an ASCII byte in the RFC 4648 standard alphabet A-Z, a-z, 0-9, +, /.
+/// Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
 fn std_base64_sextet_std(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 97 && c <= 122) ? (c - 71) :
@@ -320,7 +321,8 @@ fn std_base64_sextet_url(c:int) -> int =
   ((c >= 48 && c <= 57) ? (c + 4) :
   (c == 45 ? 62 : (c == 95 ? 63 : -1))));
 
-/// [codec base] std base64 canonical pad2 ok. Params: (s1). Returns: int (negative/non-zero signals contract error).
+/// For a decoded sextet s1 in 0..63, return 1 if its low four bits are zero (canonical final sextet before '=='); otherwise 0.
+/// For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
 fn std_base64_canonical_pad2_ok(s1:int) -> int =
   (s1 >= 0 && (s1 % 16) == 0) ? 1 : 0;
 

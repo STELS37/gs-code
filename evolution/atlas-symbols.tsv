@@ -17437,54 +17437,54 @@ std/arena_service_stack.gs:488	ass_wal_verify_cold_and_mid	(mem:int, w1:int, wal
 std/arena_service_stack.gs:505	main	(argc_dummy:int) -> int	mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group	[arena service stack] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 std/binary.gs:6	std_binary_block_bytes	() -> int	-	[binary] std binary block bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/binary.gs:8	std_binary_header_bytes	() -> int	-	[binary] std binary header bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/binary.gs:11	std_binary_blocks	(n:int) -> int	-	[binary] std binary blocks. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/binary.gs:16	std_binary_physical_bytes	(n:int) -> int	-	[binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/binary.gs:21	std_bin_get_u16_le	(b:int, o:int) -> int	buf	[binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
-std/binary.gs:28	std_bin_get_u32_le	(b:int, o:int) -> int	buf	[binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
-std/binary.gs:36	std_bin_put_u32_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:52	std_bin_bswap32	(x:int) -> int	-	[binary] std bin bswap32. Params: (x). Returns: int (byte-swapped unsigned 32-bit value, constant-time).
-std/binary.gs:57	std_bin_get_u32_be	(b:int, o:int) -> int	buf	[binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
-std/binary.gs:62	std_bin_put_u32_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:67	std_bin_get_u16_be	(b:int, o:int) -> int	buf	[binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
-std/binary.gs:73	std_bin_put_u16_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:88	std_bin_put_u16_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:94	std_bin_get_u64_le	(b:int, o:int) -> int	buf	[binary] std bin get u64 le. Params: (b, o). Returns: int (64-bit LE word).
-std/binary.gs:99	std_bin_put_u64_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:104	std_bin_get_u64_be	(b:int, o:int) -> int	buf	[binary] std bin get u64 be. Params: (b, o). Returns: int (64-bit BE word).
-std/binary.gs:110	std_bin_put_u64_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:114	std_bin_pack_u16_le	(b0:int, b1:int) -> int	-	[binary] std bin pack u16 le. Params: (b0, b1). Returns: int (unsigned 16-bit LE value).
-std/binary.gs:118	std_bin_pack_u32_le	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 le. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit LE value).
-std/binary.gs:122	std_bin_pack_u32_be	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
-std/binary.gs:127	std_bin_copy_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
-std/binary.gs:133	std_bin_copy_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
-std/binary.gs:138	std_bin_copy_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q4 s. Params: (dst, i, src). Returns: int (dst; copies 32 bytes at 32-byte chunk i).
-std/binary.gs:148	std_bin_copy_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
-std/binary.gs:162	std_bin_xor_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
-std/binary.gs:168	std_bin_xor_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
-std/binary.gs:173	std_bin_xor_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q4 s. Params: (dst, i, src). Returns: int (dst; XORs 32 bytes at 32-byte chunk i).
-std/binary.gs:183	std_bin_xor_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
-std/binary.gs:197	std_bin_swap32_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
-std/binary.gs:205	std_bin_swap32_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
-std/binary.gs:219	std_bin_swap32_u64	(dst:int, src:int, nw:int) -> int	buf	[binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
-std/binary.gs:233	std_bin_zero_q_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
-std/binary.gs:238	std_bin_zero_b_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
-std/binary.gs:243	std_bin_zero_q4_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q4 s. Params: (dst, i, u). Returns: int (dst; zeroes 32 bytes at 32-byte chunk i).
-std/binary.gs:253	std_bin_zero_u64	(dst:int, n:int) -> int	buf	[binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
-std/binary.gs:267	std_bin_eq_q_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
-std/binary.gs:276	std_bin_eq_b_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
-std/binary.gs:284	std_bin_eq_q4_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
-std/binary.gs:296	std_bin_eq_u64	(a:int, b:int, n:int, ctx:int) -> int	buf	[binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
-std/binary.gs:319	std_bin_fill_q_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
-std/binary.gs:324	std_bin_fill_b_s	(dst:int, i:int, b:int) -> int	buf	[binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
-std/binary.gs:329	std_bin_fill_q4_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q4 s. Params: (dst, i, w). Returns: int (dst; fills 32 bytes at 32-byte chunk i).
-std/binary.gs:339	std_bin_fill_u64	(dst:int, b:int, n:int) -> int	buf	[binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
-std/binary.gs:357	std_swar_has_zero	(w:int) -> int	-	[binary] std swar has zero. Params: (w). Returns: int (non-zero if any byte of w is 0x00).
-std/binary.gs:361	std_swar_eq_mask	(x:int) -> int	-	[binary] std swar eq mask. Params: (x). Returns: int (0x80 in each lane where byte==0, zero cross-lane carry).
-std/binary.gs:365	std_swar_has_byte	(w:int, rep:int) -> int	-	[binary] std swar has byte. Params: (w, rep). Returns: int (non-zero if any byte matches replicated byte rep).
-std/binary.gs:369	std_swar_has_crlf	(w:int) -> int	-	[binary] std swar has crlf. Params: (w). Returns: int (non-zero if any byte is CR 0x0D or LF 0x0A).
-std/binary.gs:373	std_swar_ascii_lower_u64	(w:int) -> int	-	[binary] std swar ascii lower u64. Params: (w). Returns: int (ASCII 'A'..'Z' lowercased to 'a'..'z', MSB>=128 safe).
-std/binary.gs:378	std_swar_all_json_ws	(w:int) -> int	-	[binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
-std/binary.gs:391	std_binary_tag_bytes	() -> int	-	Restored Wave 7 (dfaee1897): binary tag size in bytes.
+std/binary.gs:13	std_binary_blocks	(n:int) -> int	-	A nonzero block count is a valid result, not an error status; larger inputs are outside this documented domain.
+std/binary.gs:18	std_binary_physical_bytes	(n:int) -> int	-	[binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/binary.gs:23	std_bin_get_u16_le	(b:int, o:int) -> int	buf	[binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
+std/binary.gs:30	std_bin_get_u32_le	(b:int, o:int) -> int	buf	[binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
+std/binary.gs:38	std_bin_put_u32_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:54	std_bin_bswap32	(x:int) -> int	-	[binary] std bin bswap32. Params: (x). Returns: int (byte-swapped unsigned 32-bit value, constant-time).
+std/binary.gs:59	std_bin_get_u32_be	(b:int, o:int) -> int	buf	[binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
+std/binary.gs:64	std_bin_put_u32_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:69	std_bin_get_u16_be	(b:int, o:int) -> int	buf	[binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
+std/binary.gs:75	std_bin_put_u16_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:90	std_bin_put_u16_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:96	std_bin_get_u64_le	(b:int, o:int) -> int	buf	[binary] std bin get u64 le. Params: (b, o). Returns: int (64-bit LE word).
+std/binary.gs:101	std_bin_put_u64_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:106	std_bin_get_u64_be	(b:int, o:int) -> int	buf	[binary] std bin get u64 be. Params: (b, o). Returns: int (64-bit BE word).
+std/binary.gs:112	std_bin_put_u64_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:116	std_bin_pack_u16_le	(b0:int, b1:int) -> int	-	[binary] std bin pack u16 le. Params: (b0, b1). Returns: int (unsigned 16-bit LE value).
+std/binary.gs:120	std_bin_pack_u32_le	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 le. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit LE value).
+std/binary.gs:124	std_bin_pack_u32_be	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
+std/binary.gs:129	std_bin_copy_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
+std/binary.gs:135	std_bin_copy_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
+std/binary.gs:140	std_bin_copy_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q4 s. Params: (dst, i, src). Returns: int (dst; copies 32 bytes at 32-byte chunk i).
+std/binary.gs:150	std_bin_copy_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
+std/binary.gs:164	std_bin_xor_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
+std/binary.gs:170	std_bin_xor_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
+std/binary.gs:175	std_bin_xor_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q4 s. Params: (dst, i, src). Returns: int (dst; XORs 32 bytes at 32-byte chunk i).
+std/binary.gs:185	std_bin_xor_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
+std/binary.gs:199	std_bin_swap32_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
+std/binary.gs:207	std_bin_swap32_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
+std/binary.gs:221	std_bin_swap32_u64	(dst:int, src:int, nw:int) -> int	buf	[binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
+std/binary.gs:235	std_bin_zero_q_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
+std/binary.gs:240	std_bin_zero_b_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
+std/binary.gs:245	std_bin_zero_q4_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q4 s. Params: (dst, i, u). Returns: int (dst; zeroes 32 bytes at 32-byte chunk i).
+std/binary.gs:255	std_bin_zero_u64	(dst:int, n:int) -> int	buf	[binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
+std/binary.gs:269	std_bin_eq_q_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
+std/binary.gs:278	std_bin_eq_b_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
+std/binary.gs:286	std_bin_eq_q4_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
+std/binary.gs:298	std_bin_eq_u64	(a:int, b:int, n:int, ctx:int) -> int	buf	[binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
+std/binary.gs:321	std_bin_fill_q_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
+std/binary.gs:326	std_bin_fill_b_s	(dst:int, i:int, b:int) -> int	buf	[binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
+std/binary.gs:331	std_bin_fill_q4_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q4 s. Params: (dst, i, w). Returns: int (dst; fills 32 bytes at 32-byte chunk i).
+std/binary.gs:341	std_bin_fill_u64	(dst:int, b:int, n:int) -> int	buf	[binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
+std/binary.gs:359	std_swar_has_zero	(w:int) -> int	-	[binary] std swar has zero. Params: (w). Returns: int (non-zero if any byte of w is 0x00).
+std/binary.gs:363	std_swar_eq_mask	(x:int) -> int	-	[binary] std swar eq mask. Params: (x). Returns: int (0x80 in each lane where byte==0, zero cross-lane carry).
+std/binary.gs:367	std_swar_has_byte	(w:int, rep:int) -> int	-	[binary] std swar has byte. Params: (w, rep). Returns: int (non-zero if any byte matches replicated byte rep).
+std/binary.gs:371	std_swar_has_crlf	(w:int) -> int	-	[binary] std swar has crlf. Params: (w). Returns: int (non-zero if any byte is CR 0x0D or LF 0x0A).
+std/binary.gs:375	std_swar_ascii_lower_u64	(w:int) -> int	-	[binary] std swar ascii lower u64. Params: (w). Returns: int (ASCII 'A'..'Z' lowercased to 'a'..'z', MSB>=128 safe).
+std/binary.gs:380	std_swar_all_json_ws	(w:int) -> int	-	[binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
+std/binary.gs:393	std_binary_tag_bytes	() -> int	-	Restored Wave 7 (dfaee1897): binary tag size in bytes.
 std/binary_exec_hdrs.gs:10	shdr_is_pow2_or_zero	(v: int) -> bool	-	[binary exec hdrs] shdr is pow2 or zero. Params: (v). Returns: bool (negative/non-zero signals contract error).
 std/binary_exec_hdrs.gs:14	shdr_validate_entry	(sh_type: int, sh_offset: int, sh_size: int, sh_link: int, sh_addralign: int, sh_entsize: int, file_size: int, shnum: int) -> int	-	[binary exec hdrs] shdr validate entry. Params: (sh_type, sh_offset, sh_size, sh_link, sh_addralign, sh_entsize, file_size, shnum). Returns:
 std/binary_exec_hdrs.gs:27	macho64_validate	(magic: int, cpu: int, ftype: int, szcmds: int, avail: int) -> int	-	[binary exec hdrs] macho64 validate. Params: (magic, cpu, ftype, szcmds, avail). Returns: int (negative/non-zero signals contract error).
@@ -17609,40 +17609,40 @@ std/codec_base.gs:273	b58_len_ok	(n: int) -> int	-	[codec base] b58 len ok. Para
 std/codec_base.gs:283	std_b64_encoded_len	(in_bytes:int, unpadded:int) -> int	-	[codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:301	std_base64_enc_len	(n:int, pad:int) -> int	-	[codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:306	std_base64_dec_max_len	(enc_len:int) -> int	-	Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
-std/codec_base.gs:310	std_base64_sextet_std	(c:int) -> int	-	[codec base] std base64 sextet std. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:317	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:324	std_base64_canonical_pad2_ok	(s1:int) -> int	-	[codec base] std base64 canonical pad2 ok. Params: (s1). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:328	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:334	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:338	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:342	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:346	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:354	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:358	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:380	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:413	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:428	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:457	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:471	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:486	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:490	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:494	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:504	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:506	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:508	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:510	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:512	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:520	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:524	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:530	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:539	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:541	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:543	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:546	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:552	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:556	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:561	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
-std/codec_base.gs:564	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
+std/codec_base.gs:311	std_base64_sextet_std	(c:int) -> int	-	Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
+std/codec_base.gs:318	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:326	std_base64_canonical_pad2_ok	(s1:int) -> int	-	For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
+std/codec_base.gs:330	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:336	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:340	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:344	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:348	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:356	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:360	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:382	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:415	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:430	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:459	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:473	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:488	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:492	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:496	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:506	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:508	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:510	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:512	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:514	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:522	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:526	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:532	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:541	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:543	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:545	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:548	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:554	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:558	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:563	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
+std/codec_base.gs:566	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
 std/codec_bin_wire.gs:10	std_cbor_major	(b:int) -> int	-	[codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:12	std_cbor_ai	(b:int) -> int	-	[codec bin wire] std cbor ai. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:14	std_cbor_true	() -> int	-	[codec bin wire] std cbor true. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -18342,46 +18342,46 @@ std/crypto_checksum.gs:266	crc8_bit	(c: int) -> int	-	[crypto checksum] crc8 bit
 std/crypto_checksum.gs:270	crc8_step	(crc: int, byte_val: int) -> int	-	[crypto checksum] crc8 step. Params: (crc, byte_val). Returns: int (negative/non-zero signals contract error).
 std/crypto_checksum.gs:276	std_crc64_width_bits	() -> int	-	Restore public zero-arg constant getter removed during Phase 0.4i dedup (for tasks-v2-corpus.gsbundle).
 std/crypto_checksum.gs:279	blake2s_block_bytes	() -> int	-	Restored Wave 10 helper `blake2s_block_bytes` verbatim from 29d335895:std/blake2s.gs.
-std/csv_codec.gs:11	std_csv_is_eol	(b:int) -> int	-	[csv codec] std csv is eol. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/csv_codec.gs:13	std_csv_is_delim	(b:int, delim:int) -> int	-	[csv codec] std csv is delim. Params: (b, delim). Returns: int (negative/non-zero signals contract error).
-std/csv_codec.gs:15	std_csv_is_quote	(b:int) -> int	-	[csv codec] std csv is quote. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/csv_codec.gs:17	std_csv_field_len_ok	(n:int) -> int	-	[csv codec] std csv field len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/csv_codec.gs:25	csvs_validate_record	(rec_len: int, max_rec_len: int, col_count: int, expected_cols: int, in_quote_eof: bool) -> int	-	[csv codec] csvs validate record. Params: (rec_len, max_rec_len, col_count, expected_cols, in_quote_eof). Returns: int (negative/non-zero si
-std/csv_codec.gs:32	std_csv_err_overflow	() -> int	-	[csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
-std/csv_codec.gs:35	std_csv_err_unclosed_quote	() -> int	-	Restored Wave 7 (4e6e0510e): CSV unclosed quote error code.
-std/csv_codec.gs:38	std_csv_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
-std/csv_codec.gs:44	csvs_scan_octet	(state:int,i:int,p:int,limit:int)->int	buf	Scan one byte of a single CSV record; propagate the first structural or column error.
-std/csv_codec.gs:58	std_csv_record_columns	(p:int,n:int,max_record_len:int,max_cols:int)->int	buf	Reads no bytes unless the caller-supplied record budget and slice are valid.
-std/csv_codec.gs:75	std_csv_stream_context_size	()->int	-	Return required stream context size in bytes.
-std/csv_codec.gs:78	std_csv_stream_row_size	()->int	-	Return row receipt stride in bytes.
-std/csv_codec.gs:81	csvs_stream_store	(p:int,o:int,v:int)->int	buf	Store a stream context or receipt word, returning its address for sequencing.
-std/csv_codec.gs:85	std_csv_stream_init	(c:int,max_record_bytes:int,max_cols:int)->int	buf	Initialize a new stream. Zero-length streams contain zero records.
-std/csv_codec.gs:97	std_csv_stream_status	(c:int)->int	buf	Return status; negative means the first terminal parse error.
-std/csv_codec.gs:101	std_csv_stream_offset	(c:int)->int	buf	Return absolute successfully consumed bytes, excluding an offending byte.
-std/csv_codec.gs:105	std_csv_stream_pending_bytes	(c:int)->int	buf	Return current unfinished record's successfully consumed bytes.
-std/csv_codec.gs:109	std_csv_stream_last_rows	(c:int)->int	buf	Return complete receipt count from the last nonnegative feed or successful finish.
-std/csv_codec.gs:113	csvs_stream_emit	(c:int,out:int,state:int,n:int,end:int)->int	buf	Write a complete row from its shared grammar state, then reset pending state.
-std/csv_codec.gs:124	csvs_stream_step	(c:int,i:int,p:int,out:int)->int	buf	Consume one byte unless a previous step failed; reuse the single-record grammar.
-std/csv_codec.gs:140	std_csv_stream_feed	(c:int,p:int,n:int,out:int,row_capacity:int)->int	buf	Nonzero capacity is required for nonempty input; empty chunks do not mean EOF.
-std/csv_codec.gs:154	std_csv_stream_finish	(c:int,out:int)->int	buf	Repeated successful finish emits nothing; missing output for a record is -4.
-std/csv_codec.gs:184	std_csv_fields_context_size	()->int	-	Size of persistent field decoder context.
-std/csv_codec.gs:186	std_csv_fields_output_size	()->int	-	Size of field output geometry.
-std/csv_codec.gs:188	std_csv_field_view_size	()->int	-	Size of one typed field descriptor.
-std/csv_codec.gs:191	std_csv_fields_output_init	(o:int,views:int,vcap:int,arena:int,acap:int)->int	buf	Set output geometry with capacity arithmetic checked before any write.
-std/csv_codec.gs:198	std_csv_fields_init	(c:int,max_record:int,max_cols:int,scratch:int,field_cap:int)->int	buf	Initialize decoder with the record, column, and decoded-field byte budgets.
-std/csv_codec.gs:208	std_csv_fields_status	(c:int)->int	buf	Return stream status, including first sticky parse error.
-std/csv_codec.gs:210	std_csv_fields_offset	(c:int)->int	buf	Return successfully consumed byte offset (offending byte excluded).
-std/csv_codec.gs:212	std_csv_fields_last_views	(c:int)->int	buf	Return descriptors produced by the last nonnegative feed or successful finish.
-std/csv_codec.gs:214	std_csv_fields_last_owned_bytes	(c:int)->int	buf	Return bytes written into the caller's output arena by the last completed operation.
-std/csv_codec.gs:218	csvf_materialize	(c:int)->int	buf	Convert a temporary same-chunk borrow into persistent caller scratch.
-std/csv_codec.gs:225	csvf_append	(c:int,addr:int,b:int,escaped:bool)->int	buf	Append one decoded byte, borrowing until an escape or a discontinuity forces ownership.
-std/csv_codec.gs:237	csvf_view_store	(c:int,v:int,ptr:int,n:int,raw_end:int,last:bool)->int	buf	Write typed descriptor metadata, excluding ownership-lifetime management.
-std/csv_codec.gs:246	csvf_reset	(c:int)->int	buf	Clear pending field state after a complete field receipt.
-std/csv_codec.gs:251	csvf_emit	(c:int,o:int,raw_end:int,last:bool)->int	buf	Emit one typed view into the output geometry and copy only owned values.
-std/csv_codec.gs:262	csvf_step	(c:int,i:int,p:int,o:int)->int	buf	Consume one byte under the canonical grammar and update decoded field ownership.
-std/csv_codec.gs:283	csvf_window	(c:int,n:int,o:int)->int	buf	Each byte completes at most one field, and owned bytes are at most pending+prefix.
-std/csv_codec.gs:295	std_csv_fields_feed	(c:int,p:int,n:int,o:int)->int	buf	Pending values are materialized before returning, so no input pointer is retained.
-std/csv_codec.gs:308	std_csv_fields_finish	(c:int,o:int)->int	buf	Output is owned unless empty; no previous input chunk is needed by finish.
+std/csv_codec.gs:12	std_csv_is_eol	(b:int) -> int	-	This byte predicate alone does not determine a record boundary, quote context, or CRLF pairing.
+std/csv_codec.gs:14	std_csv_is_delim	(b:int, delim:int) -> int	-	[csv codec] std csv is delim. Params: (b, delim). Returns: int (negative/non-zero signals contract error).
+std/csv_codec.gs:16	std_csv_is_quote	(b:int) -> int	-	[csv codec] std csv is quote. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/csv_codec.gs:19	std_csv_field_len_ok	(n:int) -> int	-	This checks only the count; it does not measure field bytes or Unicode scalars, inspect content, or validate quoting.
+std/csv_codec.gs:27	csvs_validate_record	(rec_len: int, max_rec_len: int, col_count: int, expected_cols: int, in_quote_eof: bool) -> int	-	[csv codec] csvs validate record. Params: (rec_len, max_rec_len, col_count, expected_cols, in_quote_eof). Returns: int (negative/non-zero si
+std/csv_codec.gs:34	std_csv_err_overflow	() -> int	-	[csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+std/csv_codec.gs:37	std_csv_err_unclosed_quote	() -> int	-	Restored Wave 7 (4e6e0510e): CSV unclosed quote error code.
+std/csv_codec.gs:40	std_csv_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
+std/csv_codec.gs:46	csvs_scan_octet	(state:int,i:int,p:int,limit:int)->int	buf	Scan one byte of a single CSV record; propagate the first structural or column error.
+std/csv_codec.gs:60	std_csv_record_columns	(p:int,n:int,max_record_len:int,max_cols:int)->int	buf	Reads no bytes unless the caller-supplied record budget and slice are valid.
+std/csv_codec.gs:77	std_csv_stream_context_size	()->int	-	Return required stream context size in bytes.
+std/csv_codec.gs:80	std_csv_stream_row_size	()->int	-	Return row receipt stride in bytes.
+std/csv_codec.gs:83	csvs_stream_store	(p:int,o:int,v:int)->int	buf	Store a stream context or receipt word, returning its address for sequencing.
+std/csv_codec.gs:87	std_csv_stream_init	(c:int,max_record_bytes:int,max_cols:int)->int	buf	Initialize a new stream. Zero-length streams contain zero records.
+std/csv_codec.gs:99	std_csv_stream_status	(c:int)->int	buf	Return status; negative means the first terminal parse error.
+std/csv_codec.gs:103	std_csv_stream_offset	(c:int)->int	buf	Return absolute successfully consumed bytes, excluding an offending byte.
+std/csv_codec.gs:107	std_csv_stream_pending_bytes	(c:int)->int	buf	Return current unfinished record's successfully consumed bytes.
+std/csv_codec.gs:111	std_csv_stream_last_rows	(c:int)->int	buf	Return complete receipt count from the last nonnegative feed or successful finish.
+std/csv_codec.gs:115	csvs_stream_emit	(c:int,out:int,state:int,n:int,end:int)->int	buf	Write a complete row from its shared grammar state, then reset pending state.
+std/csv_codec.gs:126	csvs_stream_step	(c:int,i:int,p:int,out:int)->int	buf	Consume one byte unless a previous step failed; reuse the single-record grammar.
+std/csv_codec.gs:142	std_csv_stream_feed	(c:int,p:int,n:int,out:int,row_capacity:int)->int	buf	Nonzero capacity is required for nonempty input; empty chunks do not mean EOF.
+std/csv_codec.gs:156	std_csv_stream_finish	(c:int,out:int)->int	buf	Repeated successful finish emits nothing; missing output for a record is -4.
+std/csv_codec.gs:186	std_csv_fields_context_size	()->int	-	Size of persistent field decoder context.
+std/csv_codec.gs:188	std_csv_fields_output_size	()->int	-	Size of field output geometry.
+std/csv_codec.gs:190	std_csv_field_view_size	()->int	-	Size of one typed field descriptor.
+std/csv_codec.gs:193	std_csv_fields_output_init	(o:int,views:int,vcap:int,arena:int,acap:int)->int	buf	Set output geometry with capacity arithmetic checked before any write.
+std/csv_codec.gs:200	std_csv_fields_init	(c:int,max_record:int,max_cols:int,scratch:int,field_cap:int)->int	buf	Initialize decoder with the record, column, and decoded-field byte budgets.
+std/csv_codec.gs:210	std_csv_fields_status	(c:int)->int	buf	Return stream status, including first sticky parse error.
+std/csv_codec.gs:212	std_csv_fields_offset	(c:int)->int	buf	Return successfully consumed byte offset (offending byte excluded).
+std/csv_codec.gs:214	std_csv_fields_last_views	(c:int)->int	buf	Return descriptors produced by the last nonnegative feed or successful finish.
+std/csv_codec.gs:216	std_csv_fields_last_owned_bytes	(c:int)->int	buf	Return bytes written into the caller's output arena by the last completed operation.
+std/csv_codec.gs:220	csvf_materialize	(c:int)->int	buf	Convert a temporary same-chunk borrow into persistent caller scratch.
+std/csv_codec.gs:227	csvf_append	(c:int,addr:int,b:int,escaped:bool)->int	buf	Append one decoded byte, borrowing until an escape or a discontinuity forces ownership.
+std/csv_codec.gs:239	csvf_view_store	(c:int,v:int,ptr:int,n:int,raw_end:int,last:bool)->int	buf	Write typed descriptor metadata, excluding ownership-lifetime management.
+std/csv_codec.gs:248	csvf_reset	(c:int)->int	buf	Clear pending field state after a complete field receipt.
+std/csv_codec.gs:253	csvf_emit	(c:int,o:int,raw_end:int,last:bool)->int	buf	Emit one typed view into the output geometry and copy only owned values.
+std/csv_codec.gs:264	csvf_step	(c:int,i:int,p:int,o:int)->int	buf	Consume one byte under the canonical grammar and update decoded field ownership.
+std/csv_codec.gs:285	csvf_window	(c:int,n:int,o:int)->int	buf	Each byte completes at most one field, and owned bytes are at most pending+prefix.
+std/csv_codec.gs:297	std_csv_fields_feed	(c:int,p:int,n:int,o:int)->int	buf	Pending values are materialized before returning, so no input pointer is retained.
+std/csv_codec.gs:310	std_csv_fields_finish	(c:int,o:int)->int	buf	Output is owned unless empty; no previous input chunk is needed by finish.
 std/durable-queue.gs:6	std_dq_table_words	() -> int	-	[durable-queue] std dq table words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/durable-queue.gs:10	std_dq_slot_words	() -> int	-	Restored Wave 6 (dfaee1897): durable queue slot width in words.
 std/durable-queue.gs:13	std_dq_max_slots	() -> int	-	Restored Wave 7 (dfaee1897): durable queue maximum slot count.
