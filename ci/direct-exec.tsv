@@ -1,4 +1,5 @@
 #id	profile	expected_rc	argv
+gs-language-learn-native-smoke	default	0	.gs-cache/cas/language_learn_exec.elf
 aarch64-kernel-61-runner-gate	default	0	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	1
 aarch64-kernel-sigsys-harness-gate	default	52	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf
 aarch64-seccomp-pipeline-mode4-gate	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	0

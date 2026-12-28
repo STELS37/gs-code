@@ -1,4 +1,5 @@
 #target_elf	profile	expected_rc	argv
+.gs-cache/cas/language_learn_exec.elf	default	0	@GS_SEED@	--det-compile	examples/pure-gs/language_learn_exec.gs	.gs-cache/cas/language_learn_exec.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symbol_store.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_symbol_store.gs	.gs-cache/cas/gs_symbol_store.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_pkg_cli.elf	default	0	@GS_SEED@	--det-compile	integration/pkg-cli-gs/gs_pkg_cli.gs	.gs-cache/cas/gs_pkg_cli.elf	--dep	std/arena.gs	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	default	0	@GS_SEED@	--det-compile	tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0

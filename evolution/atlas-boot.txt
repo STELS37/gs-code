@@ -2,8 +2,8 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=695 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37986 (documented=37986, doc_cov=100.0%) | debt_tags=0 | callers=125219 | dangling_refs=0 | unused=0
+  gs_files=684 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=37739 (documented=37739, doc_cov=100.0%) | debt_tags=0 | callers=124973 | dangling_refs=0 | unused=3
   roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=26 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
@@ -28,4 +28,20 @@ GS-GOAL2-BARRIER-EPOCH	OPEN	std/stdlib_barrier_epoch_core.gs	gs-atlas check
 GS-GOAL5-PROOFS-11K	OPEN	std/proof_receipt.gs	gs-proof-receipt-selftest
 GS-P0-ATLAS-DAEMON-TRUTH	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
 GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
+GS-LEASE-MEM-FIX	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
+GS-ATLAS-CRITIC-LOOP	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas check
+GS-ATLAS-REAL-ACCEPT	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-e2e-pipeline-gate
+GS-ATLAS-FEDERATION	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas check
+GS-SWARM-CLUSTER-LOG	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-3node-chaos-contract
+GS-SWARM-ZERO-FRICTION	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+GS-MYVPN-P0	OPEN	ci/checks.tsv	gs-runner --run-tsv
+GS-MYVPN-P1	OPEN	src/selfhost/source-inventory-builder.gs	gs --bootstrap
+GS-MYVPN-P2	OPEN	std/manifest.tsv	gs-seed --det-compile
+GS-MYVPN-P3	OPEN	std/target_emit.gs	gs-atlas check
+GS-MYVPN-P4	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
+GS-MYVPN-P5	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
+GS-MYVPN-P6	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
+GS-MYVPN-P7	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
+GS-SPEC-LIVE-SEMANTICS	OPEN	tools/gs-spec-gen/gs_spec_gen.gs	gs-spec-drift-gate
+GS-LANGUAGE-LEARN-BY-EXEC	OPEN	examples/pure-gs	gs-atlas check
 Ext: gs-atlas sync
