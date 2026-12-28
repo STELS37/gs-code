@@ -20633,6 +20633,24 @@ std/unicode_text.gs:353	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume 
 std/unicode_text.gs:364	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
 std/unicode_text.gs:373	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
 std/unicode_text.gs:383	std_utf8_stream_finish	(c:int)->int	buf	Successful finish is idempotent; BOM and NUL are ordinary data.
+std/unicode_text.gs:405	std_utf_transcode_context_size	()->int	-	Size of native transcode context in bytes.
+std/unicode_text.gs:408	std_utf_transcode_init	(c:int,direction:int,endian:int)->int	buf	Initialize explicit direction/endian policy and all pending state.
+std/unicode_text.gs:417	std_utf_transcode_status	(c:int)->int	buf	Return active/finalized/first sticky parse status.
+std/unicode_text.gs:419	std_utf_transcode_offset	(c:int)->int	buf	Return absolute successfully consumed input byte count.
+std/unicode_text.gs:421	std_utf_transcode_last_bytes	(c:int)->int	buf	Return output byte count from last nonnegative feed.
+std/unicode_text.gs:424	utrans_accept	(c:int,i:int)->int	buf	Accept one input byte and update absolute and chunk-prefix offsets.
+std/unicode_text.gs:428	utrans_outb	(c:int,out:int,b:int)->int	buf	Write one output byte; the feed's conservative capacity bounds guarantee room.
+std/unicode_text.gs:432	utrans_out16	(c:int,out:int,u:int)->int	buf	Encode an explicit-endian UTF16 code unit as exactly two bytes.
+std/unicode_text.gs:438	utrans_emit16	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF16 using canonical pair helpers.
+std/unicode_text.gs:445	utrans_emit8_step	(c:int,i:int,out:int,cp:int)->int	buf	Emit one canonical UTF8 byte from a valid scalar.
+std/unicode_text.gs:449	utrans_emit8	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF8 using the canonical total-domain byte encoder.
+std/unicode_text.gs:454	utrans_from8	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF8 source byte through the shared native scalar decoder.
+std/unicode_text.gs:461	utrans_first16	(c:int,i:int,b:int)->int	buf	First byte of UTF16 unit; BE knows surrogate class before the second byte.
+std/unicode_text.gs:468	utrans_second16	(c:int,i:int,b:int,out:int)->int	buf	Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
+std/unicode_text.gs:479	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF16 source byte with explicit endian policy.
+std/unicode_text.gs:484	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
+std/unicode_text.gs:491	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
+std/unicode_text.gs:500	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -35713,6 +35731,16 @@ tools/gs-swarm-daemon/gsd_sock_status.gs:122	gs_write_all_step	(acc:int, i:int, 
 tools/gs-swarm-daemon/gsd_sock_status.gs:135	gs_write_all	(ctx:int, fd:int, buf:int, total:int) -> int	buf, write	Write total bytes from buffer to fd.
 tools/gs-swarm-daemon/gsd_sock_status.gs:149	gs_read_exact_step	(got:int, i:int, ctx:int) -> int	buf, read	Iteration step reading exact byte count from daemon socket.
 tools/gs-swarm-daemon/gsd_sock_status.gs:161	main	() -> int	mmap, net_tcp, fs_rw, read, write, close, exit_group	Entry point querying gsd socket status.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:10	ff_hex	(v:int)->int	-	Validate lowercase hexadecimal byte.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:12	ff_hex_step	(ok:int,i:int,b:int)->int	buf	Validate exact bytes within the bounded newline-delimited evidence field.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:14	ff_nz_step	(ok:int,i:int,b:int)->int	buf	Require at least one nonzero digit for concrete identity.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:16	ff_field	(p:int,off:int,n:int,z:int)->int	buf	Require canonical field spelling; permit all-zero only for absent ref.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:20	ff_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare one exact byte from independent claim and observation.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:22	ff_eq	(a:int,b:int,n:int)->int	buf	Compare exact identity fields.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:24	ff_shape	(p:int,n:int)->int	buf	Verify shape and all canonical identity fields before interpreting any status.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:52	ff_verify	(p:int,n:int)->int	buf	Distinguish candidate verification from actual local-ref confirmation.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:70	ff_read	(n:int,i:int,p:int)->int	read,buf	Read bounded inert evidence bytes; no paths or commands accepted.
+tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:74	main	()->int	read,mmap,exit	Standalone evidence verifier. Exit codes describe only the fixture observation.
 tools/gs-symbol-store/gs_land.gs:5	w28_land_bsb_p8	(p:int, o:int, v:int) -> int	buf	Add byte offset 8 to base pointer for slab slot access.
 tools/gs-symbol-store/gs_land.gs:17	w23_gs_land_d99c9f_sget	(st:int, idx:int) -> int	-	Read unsigned byte from memory buffer at offset.
 tools/gs-symbol-store/gs_land.gs:20	w28_land_sset	(st:int, idx:int, v:int) -> int	buf	Write unsigned byte to memory buffer at offset.

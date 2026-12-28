@@ -385,3 +385,122 @@ effect(mmap) fn std_utf8_stream_finish(c:int)->int =
   let st=buf_u64(c,0) in st<0 ? st :
   let a=utf8s_put(c,48,0) in let b=utf8s_put(a,56,0) in
   buf_u64(b,16)!=0 ? (utf8s_put(b,0,-2)&0)-2 : (utf8s_put(b,0,1)&0);
+
+// Native UTF8/UTF16 streaming transcode ABI v1.
+// Direction 1 UTF8 -> UTF16, 2 UTF16 -> UTF8; endian 0 LE, 1 BE.
+// BOM and NUL are data: no autodetection, insertion or stripping.
+// 176-byte caller-owned context, no retained input/output pointers.
+// Status 0 active,1 finalized,-1 first impossible input byte,
+// -2 incomplete sequence at EOF,-3 absolute offset overflow.
+// -4 rejected API arguments/backpressure without mutation.
+// Feed consumes at most min(n,output_cap/4) bytes; each byte can complete
+// at most one scalar and produce at most four bytes. A nonempty feed needs
+// capacity >=4, no partial output scalar. Last written/consumed counters
+// report valid prefix even when parse status becomes sticky negative.
+// For UTF16 BE, impossible surrogate high-byte prefixes are rejected
+// before their second byte; LE may only know on the second byte.
+// Input, output and context are non-overlapping caller-owned regions.
+
+/// Size of native transcode context in bytes.
+fn std_utf_transcode_context_size()->int = 176;
+
+/// Initialize explicit direction/endian policy and all pending state.
+effect(mmap) fn std_utf_transcode_init(c:int,direction:int,endian:int)->int =
+  c==0 || (direction!=1 && direction!=2) || (endian!=0 && endian!=1) ? -4 :
+  let a=utf8s_put(c,0,0) in let b=utf8s_put(a,8,0) in
+  let d=utf8s_put(b,16,direction) in let e=utf8s_put(d,24,endian) in
+  let f=utf8s_put(e,32,0) in let g=utf8s_put(f,40,0) in
+  let h=utf8s_put(g,48,0) in let j=utf8s_put(h,56,0) in
+  let k=utf8s_put(j,64,0) in std_utf8_stream_init(k+80)&0;
+
+/// Return active/finalized/first sticky parse status.
+effect(mmap) fn std_utf_transcode_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Return absolute successfully consumed input byte count.
+effect(mmap) fn std_utf_transcode_offset(c:int)->int = c==0 ? -4 : buf_u64(c,8);
+/// Return output byte count from last nonnegative feed.
+effect(mmap) fn std_utf_transcode_last_bytes(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+
+/// Accept one input byte and update absolute and chunk-prefix offsets.
+effect(mmap) fn utrans_accept(c:int,i:int)->int =
+  let a=utf8s_put(c,8,buf_u64(c,8)+1) in utf8s_put(a,40,i+1);
+
+/// Write one output byte; the feed's conservative capacity bounds guarantee room.
+effect(mmap) fn utrans_outb(c:int,out:int,b:int)->int =
+  let n=buf_u64(c,32) in let w=buf_set_byte(out,n,b) in utf8s_put(c+(w&0),32,n+1);
+
+/// Encode an explicit-endian UTF16 code unit as exactly two bytes.
+effect(mmap) fn utrans_out16(c:int,out:int,u:int)->int =
+  let be=buf_u64(c,24) in
+  let a=utrans_outb(c,out,be==1 ? u/256 : u%256) in
+  utrans_outb(a,out,be==1 ? u%256 : u/256);
+
+/// Emit one scalar as UTF16 using canonical pair helpers.
+effect(mmap) fn utrans_emit16(c:int,out:int,cp:int)->int =
+  let n=utf16_encode_units(cp) in
+  n<0 ? utf8s_put(c,0,-1) :
+  n==1 ? utrans_out16(c,out,cp) :
+  let a=utrans_out16(c,out,utf16_encode_hi(cp)) in utrans_out16(a,out,utf16_encode_lo(cp));
+
+/// Emit one canonical UTF8 byte from a valid scalar.
+effect(mmap) fn utrans_emit8_step(c:int,i:int,out:int,cp:int)->int =
+  utrans_outb(c,out,std_utf8_scalar_byte(cp,i));
+
+/// Emit one scalar as UTF8 using the canonical total-domain byte encoder.
+effect(mmap) fn utrans_emit8(c:int,out:int,cp:int)->int =
+  let n=std_utf8_scalar_len(cp) in n==0 ? utf8s_put(c,0,-1) :
+  iterate(utrans_emit8_step,n,c,out,cp);
+
+/// Consume one UTF8 source byte through the shared native scalar decoder.
+effect(mmap) fn utrans_from8(c:int,i:int,p:int,out:int)->int =
+  let got=std_utf8_stream_feed(c+80,p+i,1,c+144,1) in
+  got!=1 ? utf8s_put(c,0,std_utf8_stream_status(c+80)) :
+  let a=utrans_accept(c,i) in
+  std_utf8_stream_last_scalars(c+80)==0 ? a : utrans_emit16(a,out,buf_u64(c+144,0));
+
+/// First byte of UTF16 unit; BE knows surrogate class before the second byte.
+effect(mmap) fn utrans_first16(c:int,i:int,b:int)->int =
+  let high=buf_u64(c,64) in let lowclass=b>=220 && b<=223 in
+  buf_u64(c,24)==1 && ((high==0 && lowclass) || (high!=0 && lowclass==false)) ?
+    utf8s_put(c,0,-1) :
+  let a=utrans_accept(c,i) in let d=utf8s_put(a,48,1) in utf8s_put(d,56,b);
+
+/// Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
+effect(mmap) fn utrans_second16(c:int,i:int,b:int,out:int)->int =
+  let first=buf_u64(c,56) in let high=buf_u64(c,64) in
+  let unit=buf_u64(c,24)==1 ? first*256+b : first+b*256 in
+  (high!=0 && utf16_is_low_surrogate(unit)==0) ||
+    (high==0 && utf16_is_low_surrogate(unit)==1) ? utf8s_put(c,0,-1) :
+  let a=utrans_accept(c,i) in let d=utf8s_put(a,48,0) in
+  high!=0 ?
+    let e=utf8s_put(d,64,0) in utrans_emit8(e,out,utf16_decode_pair(high,unit)) :
+  utf16_is_high_surrogate(unit)==1 ? utf8s_put(d,64,unit) : utrans_emit8(d,out,unit);
+
+/// Consume one UTF16 source byte with explicit endian policy.
+effect(mmap) fn utrans_from16(c:int,i:int,p:int,out:int)->int =
+  let b=buf_byte(p,i)&255 in
+  buf_u64(c,48)==0 ? utrans_first16(c,i,b) : utrans_second16(c,i,b,out);
+
+/// Process one byte, avoiding all later reads after failure.
+effect(mmap) fn utrans_step(c:int,i:int,p:int,out:int)->int =
+  buf_u64(c,0)<0 ? c :
+  buf_u64(c,8)>=9223372036854775807 ? utf8s_put(c,0,-3) :
+  buf_u64(c,16)==1 ? utrans_from8(c,i,p,out) : utrans_from16(c,i,p,out);
+
+/// Feed bounded input and return consumed prefix; output byte count is queried separately.
+/// Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
+effect(mmap) fn std_utf_transcode_feed(c:int,p:int,n:int,out:int,cap:int)->int =
+  c==0 || n<0 || cap<0 || (n>0 && (p==0 || out==0 || cap<4)) ? -4 :
+  let st=buf_u64(c,0) in st==1 ? -4 : st<0 ? st :
+  let a=utf8s_put(c,32,0) in let b=utf8s_put(a,40,0) in
+  let maxn=cap/4 in let steps=n<maxn ? n : maxn in
+  let d=steps==0 ? b : iterate(utrans_step,steps,b,p,out) in buf_u64(d,40);
+
+/// Finish at EOF; incomplete pending bytes/pairs are distinct from malformed input.
+/// Success is idempotent and emits no additional bytes.
+effect(mmap) fn std_utf_transcode_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st :
+  let a=utf8s_put(c,32,0) in let b=utf8s_put(a,40,0) in
+  let err=buf_u64(b,16)==1 ? std_utf8_stream_finish(b+80) :
+    (buf_u64(b,48)!=0 || buf_u64(b,64)!=0 ? -2 : 0) in
+  err<0 ? (utf8s_put(b,0,err)&0)+err : utf8s_put(b,0,1)&0;

@@ -1,0 +1,135 @@
+
+/// Independent UTF8 width and byte packing via quotient/remainder arithmetic.
+fn trqa_w8(cp:int)->int = cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+
+/// Pack independent UTF8 byte oracle.
+fn trqa_e8(cp:int,n:int)->int =
+  n==1 ? cp :
+  n==2 ? 192+cp/64+256*(128+cp%64) :
+  n==3 ? 224+cp/4096+256*(128+(cp/64)%64)+65536*(128+cp%64) :
+  240+cp/262144+256*(128+(cp/4096)%64)+65536*(128+(cp/64)%64)+16777216*(128+cp%64);
+
+/// Pack explicit-endian UTF16 unit independently.
+fn trqa_unit(u:int,be:int)->int = be==0 ? u : (u%256)*256+u/256;
+
+/// Pack independent UTF16 scalar/pair oracle.
+fn trqa_e16(cp:int,be:int)->int =
+  cp<65536 ? trqa_unit(cp,be) :
+  trqa_unit(55296+(cp-65536)/1024,be)+65536*trqa_unit(56320+(cp-65536)%1024,be);
+
+/// Compare exact output bytes independently of transcode helpers.
+effect(mmap) fn trqa_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// One scalar, explicit endian/direction and independently varied chunk split.
+effect(mmap) fn trqa_run(p:int,cp:int,be:int,dir:int)->bool =
+  let n8=trqa_w8(cp) in let n16=cp<65536 ? 2 : 4 in
+  let w=buf_set_u64(p,0,trqa_e8(cp,n8)) in
+  let q=buf_set_u64(p+(w&0),16,trqa_e16(cp,be)) in
+  let src=dir==1 ? p : p+16 in let want=dir==1 ? p+16 : p in
+  let n=dir==1 ? n8 : n16 in let target=dir==1 ? n16 : n8 in
+  let cut=cp%(n+1) in let c=p+64 in let out=p+256 in
+  let init=std_utf_transcode_init(c+(q&0),dir,be) in
+  let a=std_utf_transcode_feed(c+(init&0),src,cut,out,cut*4) in
+  a!=cut || std_utf_transcode_status(c)!=0 || std_utf_transcode_offset(c)!=cut ? false :
+  let w0=std_utf_transcode_last_bytes(c) in
+  let b=std_utf_transcode_feed(c,src+cut,n-cut,out+w0,(n-cut)*4) in
+  b!=n-cut || std_utf_transcode_status(c)!=0 || std_utf_transcode_offset(c)!=n ? false :
+  let written=w0+std_utf_transcode_last_bytes(c) in
+  written!=target || iterate(trqa_equal,target,1,out,want)!=1 ? false :
+  std_utf_transcode_finish(c)==0 && std_utf_transcode_status(c)==1;
+
+/// Exhaust each valid Unicode scalar across both directions and byte orders.
+effect(mmap) fn trqa_scalar(acc:int,cp:int,p:int)->int =
+  acc<0 ? acc : cp>=55296 && cp<=57343 ? acc :
+  trqa_run(p,cp,0,1)==false || trqa_run(p,cp,1,1)==false ||
+    trqa_run(p,cp,0,2)==false || trqa_run(p,cp,1,2)==false ? -1 : acc+1;
+
+/// Check malformed or truncated byte stream under explicit endian and direction.
+effect(mmap) fn trqa_bad(p:int,dir:int,be:int,w:int,n:int,want:int)->int =
+  let wr=buf_set_u64(p,0,w) in let c=p+64 in let out=p+256 in
+  let a=std_utf_transcode_init(c+(wr&0),dir,be) in
+  let got=std_utf_transcode_feed(c+(a&0),p,n,out,n*4) in
+  let end=std_utf_transcode_finish(c) in
+  end!=want || std_utf_transcode_status(c)!=want || std_utf_transcode_offset(c)!=got ? -1 : got;
+
+/// Strict invalid-byte coordinates, incomplete EOF, endian and lifecycle behavior.
+effect(mmap) fn trqa_errors(p:int)->int =
+  trqa_bad(p,1,0,41197,2,-1)!=1 ? 2 :
+  trqa_bad(p,1,1,41197,2,-1)!=1 ? 3 :
+  trqa_bad(p,1,0,8577601,3,-2)!=3 ? 4 :
+  trqa_bad(p,2,0,56320,2,-1)!=1 ? 5 :
+  trqa_bad(p,2,1,220,1,-1)!=0 ? 6 :
+  trqa_bad(p,2,0,4315136,4,-1)!=3 ? 7 :
+  trqa_bad(p,2,1,1090519256,4,-1)!=2 ? 8 :
+  trqa_bad(p,2,0,65,1,-2)!=1 ? 9 :
+  trqa_bad(p,2,1,216,2,-2)!=2 ? 10 : 0;
+
+/// Check API rejection preserves initialized state and zero input never means EOF.
+effect(mmap) fn trqa_lifecycle(p:int)->int =
+  let c=p+64 in let out=p+256 in let a=std_utf_transcode_init(c,1,0) in
+  std_utf_transcode_init(c+(a&0),0,0)!=-4 || std_utf_transcode_init(c,1,2)!=-4 ||
+    std_utf_transcode_feed(c,0,0,0,0)!=0 || std_utf_transcode_status(c)!=0 ||
+    std_utf_transcode_feed(c,p,1,out,3)!=-4 || std_utf_transcode_offset(c)!=0 ||
+    std_utf_transcode_finish(c)!=0 || std_utf_transcode_finish(c)!=0 ||
+    std_utf_transcode_status(c)!=1 || std_utf_transcode_feed(c,p,1,out,4)!=-4 ? 11 : 0;
+
+/// Dense ASCII source with exact capacity and adjacent sentinel.
+effect(mmap) fn trqa_dense(rc:int,i:int,p:int,c:int)->int =
+  rc!=0 ? rc :
+  let out=c+192 in let can=buf_set_u64(out,0,-1) in
+  let got=std_utf_transcode_feed(c+(can&0),p+i,4096-i,out,4) in
+  got!=1 || std_utf_transcode_last_bytes(c)!=2 || std_utf_transcode_offset(c)!=i+1 ||
+    (buf_byte(out,0)&255)!=(i%128) || (buf_byte(out,1)&255)!=0 ||
+    (buf_byte(out,2)&255)!=255 || (buf_byte(out,3)&255)!=255 ? 12 : 0;
+
+/// Fill dense ASCII pattern independently.
+effect(mmap) fn trqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,i%128) in p+(w&0);
+
+/// Stress bounded one-byte prefix and output capacity across a large stream.
+effect(mmap) fn trqa_stress()->int =
+  let p=sys_mmap_rw(8192) in let c=p+4096 in
+  let fill=iterate(trqa_fill,4096,p) in let a=std_utf_transcode_init(c+(fill&0),1,0) in
+  let rc=iterate(trqa_dense,4096,a,p,c) in rc!=0 ? rc :
+  std_utf_transcode_finish(c)!=0 || std_utf_transcode_offset(c)!=4096 ? 13 : 0;
+
+
+/// Consume a selected multi-scalar chunk cut and track total emitted bytes.
+effect(mmap) fn trqa_cut(acc:int,i:int,p:int,mask:int,dir:int)->int =
+  acc<0 ? acc : (i!=13 && ((mask>>i)&1)==0) ? acc :
+  let prev=acc>>5 in let written=acc&31 in let n=i+1-prev in
+  let src=dir==1 ? p : p+16 in let c=p+64 in
+  let got=std_utf_transcode_feed(c,src+prev,n,p+256+written,n*4) in
+  got!=n || std_utf_transcode_status(c)!=0 || std_utf_transcode_offset(c)!=i+1 ? -1 :
+  ((i+1)<<5)+written+std_utf_transcode_last_bytes(c);
+
+/// True exhaustive chunk partitions for a BOM/NUL + mixed-width scalar stream.
+effect(mmap) fn trqa_partition(rc:int,mask:int,p:int,dir:int,be:int)->int =
+  rc!=0 ? rc :
+  let a=std_utf_transcode_init(p+64,dir,be) in
+  let b=iterate(trqa_cut,14,a,p,mask,dir) in
+  b!=462 ? 15 :
+  let want=dir==1 ? p+16 : p in
+  iterate(trqa_equal,14,1,p+256,want)!=1 ||
+    std_utf_transcode_finish(p+64)!=0 ? 16 : 0;
+
+/// Compare all 8192 partitions in each of the four explicit policies.
+effect(mmap) fn trqa_partitions(p:int)->int =
+  let a=buf_set_u64(p,0,-2113943866120881169) in let b=buf_set_u64(p+(a&0),8,143596324957314) in
+  let d=buf_set_u64(p+(b&0),16,65583948746522367) in let e=buf_set_u64(p+(d&0),24,244378677092524) in
+  let x=iterate(trqa_partition,8192,0,p+(e&0),1,0) in
+  let y=iterate(trqa_partition,8192,x,p,2,0) in y!=0 ? y :
+  let f=buf_set_u64(p,16,-1657253194616471554) in let g=buf_set_u64(p+(f&0),24,73522287782944) in
+  let z=iterate(trqa_partition,8192,0,p+(g&0),1,1) in
+  iterate(trqa_partition,8192,z,p,2,1);
+
+/// Full scalar roundtrip, malformed/truncated coordinates, and bounded output.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  let b=trqa_errors(p) in b!=0 ? sys_exit(b) :
+  let d=trqa_lifecycle(p) in d!=0 ? sys_exit(d) :
+  std_utf_transcode_context_size()!=176 ? sys_exit(14) :
+  let st=trqa_stress() in st!=0 ? sys_exit(st) :
+  let pt=trqa_partitions(p) in pt!=0 ? sys_exit(pt) :
+  let a=iterate(trqa_scalar,1114112,0,p) in sys_exit(a!=1112064 ? 1 : 0);
