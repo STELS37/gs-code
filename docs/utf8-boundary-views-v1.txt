@@ -1,0 +1,212 @@
+UTF-8 SCALAR AND BYTE BOUNDARY VIEWS — opt-in stdlib ABI v1
+
+Use these two whole-slice lookup functions when you need an exact location
+in UTF-8 text. They are part of std/unicode_text.gs. This guide describes
+the source APIs, not a Unicode data version, stable distribution release,
+general text segmentation, locale, normalization or cross-target promise.
+The executable example below is scoped to native x86-64 Linux.
+
+  std_utf8_view_workspace_size() -> int
+  std_utf8_view_scalar(w:int,p:int,n:int,index:int) -> int
+  std_utf8_view_byte(w:int,p:int,n:int,offset:int) -> int
+
+w: valid writable caller-owned scratch; size returned by workspace_size()
+is 144 bytes in ABI v1. p: valid readable UTF-8 input of exactly n bytes,
+disjoint from w; p=0 is allowed only for n=0. n, index and offset are
+nonnegative signed integers. The caller guarantees actual region size,
+lifetime and nonoverlap: these functions validate arguments and text, not
+arbitrary pointer addresses or actual allocated capacity. Do not retain a
+result as bound to different input bytes or after modifying/reusing input.
+There is no heap allocation or retained pointer inside these view functions.
+
+The scalar API takes a zero-based Unicode scalar index. The byte API takes
+a zero-based offset measured in UTF-8 bytes, not UTF-16 code units, a grapheme
+index, rendered width, or a line/column. NUL, BOM, combining marks, and valid
+noncharacters are ordinary data. No BOM stripping, Unicode normalization,
+case folding, implicit rounding of offsets, or grapheme/word segmentation.
+
+Read the return value FIRST. It is not a generic nonzero-means-error code.
+
+  RC  Meaning
+   0  Exact scalar or byte boundary (including EOF).
+   1  Valid entire text; query beyond end. No location.
+   2  Valid entire text; byte query inside a multibyte scalar.
+      Containing span is reported, but this is NOT an exact boundary.
+      Do not use this as a validated edit boundary or silently snap it.
+  -1  First impossible UTF-8 byte; malformed text, no matching location.
+  -2  Truncated UTF-8 sequence at EOF; no matching location.
+  -3  Decoder offset overflow; no matching location. Inherited decoder
+      condition, not expected for a fresh representable caller-sized slice.
+  -4  Invalid arguments; the entire scratch buffer remains unchanged.
+
+For rc other than -4, the first seven signed i64 result words in w are:
+
+  byte offset  name       meaning
+      +0       consumed   input bytes successfully consumed
+      +8       count      completed Unicode scalar count in consumed prefix
+     +16       index      matching/containing scalar index
+     +24       start      UTF-8 byte start of span (inclusive)
+     +32       end        UTF-8 byte end of span (exclusive)
+     +40       scalar     Unicode scalar value
+     +48       status     same signed status as function return
+
+Use buf_u64(w,byte_offset) as an int bit pattern; -1 is the signed sentinel.
+For rc 0 on EOF, index=count, start=end=n, scalar=-1, consumed=n.
+For a real NUL scalar, scalar=0 and its span has width=1. For rc 2, the
+reported span contains the queried byte, start < offset < end; the exact
+boundary check failed even though text validation succeeded. For rc 1,
+-1, -2 or -3, all FOUR match words (index/start/end/scalar) are -1. The
+consumed/count words remain useful: for -1, consumed is the first offending
+byte's offset (byte not consumed). For -2, consumed=n, count excludes the
+incomplete scalar. For rc -4, do not inspect the header as a new result:
+it may be uninitialized, or contain the complete previous successful call.
+In particular +48 may still be 0; the actual returned -4 is authoritative.
+Copy any needed old result before the next valid call overwrites scratch.
+
+Both lookups validate the ENTIRE input, including bytes after the requested
+location. For this reason, a query at scalar 0 can return a late parse error.
+Time is O(n) per query; every input byte is decoded once until failure or
+EOF (after a sticky failure, remaining loop steps do not read input).
+Space is fixed caller scratch 144B (56B result header + 64B decoder +
+24B internal receipt), plus the caller's existing n-byte input and fixed
+call frames. No hidden per-scalar table. Repeated random access with k calls
+is O(k*n); for sequential text processing use std_utf8_stream_* instead
+of a per-scalar view loop. A safe reusable index is a separate API/design.
+
+Do not mix result conventions:
+  - std_utf8_stream_feed returns consumed prefix or a negative call status;
+    read std_utf8_stream_status separately, and finish marks EOF.
+  - std_utf_transcode_exact_feed returns consumed input and may have
+    pending output even when decoder status is 0.
+  - the view functions return the location/error status table above.
+  - ByteSlice (std/slice.gs) is a byte-only ptr/len view. Its module uses
+    0/401/402/403 error codes; bslice_check_range specifically returns
+    0/401/402. A raw byte slice may cut a UTF-8 scalar. These lookup
+    functions do not change ByteSlice semantics.
+
+Example input: 'Aé 😀é' then CR LF. Bytes by hex:
+  41 C3 A9 20 F0 9F 98 80 65 CC 81 0D 0A
+  13 UTF-8 bytes, 8 scalars, 9 flat UTF-16 code units.
+  Scalar/byte boundaries: 0,1,3,4,8,9,11,12,13 (UTF-8 byte offsets).
+  Index 1 is U+00E9 at [1,3), index 3 is U+1F600 at [4,8).
+  Byte offset 5 is interior to index 3; byte offset 4 is its exact start.
+  Index 8 or byte offset 13 is EOF, not another scalar.
+  Decomposed 'e' followed by U+0301 is two scalars, not automatically
+  composed; do not treat 8 scalars as a grapheme count.
+
+The exact executable sample below checks 16 result cases, every public
+result field, no stale result on malformed input, all 18 scratch words
+unchanged on invalid arguments, and source/workspace canaries. It reports
+one line only on all checks passing. The decoder overflow code -3 is
+documented but not claimed exercised by this small sample.
+
+CONTRACT_ABI=GS_UTF8_BOUNDARY_VIEW_V1
+CONTRACT_WORKSPACE=144
+CONTRACT_WORD_OFFSETS=0,8,16,24,32,40,48
+CONTRACT_STATUS=0:EXACT_OR_EOF,1:BEYOND,2:INTERIOR,-1:MALFORMED,-2:TRUNCATED,-3:OFFSET_OVERFLOW,-4:INVALID_ARGUMENT
+CONTRACT_PARSE_OR_BEYOND_MATCH_FIELDS=-1
+CONTRACT_INVALID_ARGUMENT=SCRATCH_UNCHANGED_ACTUAL_RETURN_AUTHORITATIVE
+CONTRACT_INPUT=WHOLE_UTF8_VALIDATION
+CONTRACT_UNITS=SCALAR_INDEX_UTF8_BYTE_HALF_OPEN_NOT_UTF16_OR_GRAPHEME
+CONTRACT_EXAMPLE_CASES=16
+CONTRACT_EXAMPLE_STDOUT=UTF8_VIEW_EXAMPLES=PASS
+
+Copy the source between BEGIN_GS_EXAMPLE and END_GS_EXAMPLE to a new
+example.gs file (do not include the two marker lines), or extract it using
+the commands immediately following the example.
+
+BEGIN_GS_EXAMPLE
+/// Compare all seven public view-result words after a non-argument-error call.
+effect(mmap) fn vg_words(w:int,off:int,count:int,index:int,start:int,end:int,cp:int,rc:int)->bool =
+  buf_u64(w,0)==off && buf_u64(w,8)==count && buf_u64(w,16)==index &&
+  buf_u64(w,24)==start && buf_u64(w,32)==end && buf_u64(w,40)==cp &&
+  buf_u64(w,48)==rc;
+
+/// Save one of the 18 words in the caller-owned 144-byte scratch.
+effect(mmap) fn vg_copy_row(dst:int,i:int,w:int)->int =
+  let z=buf_set_u64(dst,i*8,buf_u64(w,i*8)) in dst+(z&0);
+
+/// Invalid arguments must preserve every word, not just the public header.
+effect(mmap) fn vg_same_row(ok:int,i:int,w:int,saved:int)->int =
+  ok==1 && buf_u64(w,i*8)==buf_u64(saved,i*8) ? 1 : 0;
+
+/// One exact source example; fixture owns valid disjoint memory.
+effect(mmap,write,exit) fn main()->int =
+  let base=sys_mmap_rw(4096) in base<=0 ? sys_exit(90) :
+  let p=base+16 in let w=base+64 in let saved=base+256 in
+  let a=buf_set_u64(p,0,-9180411986705792191) in
+  let b=buf_set_u64(p,8,43176283237) in
+  let c=buf_set_u64(p-8,0,1234567) in let d=buf_set_u64(p,16,7654321) in
+  let e=buf_set_u64(w-8,0,3456789) in let f=buf_set_u64(w,144,9876543) in
+  std_utf8_view_workspace_size()!=144 ? sys_exit(89) :
+  let r1=std_utf8_view_scalar(w+(a&0)+(b&0)+(c&0)+(d&0)+(e&0)+(f&0),p,13,1) in
+  r1!=0 || vg_words(w,13,8,1,1,3,233,0)==false ? sys_exit(1) :
+  let r2=std_utf8_view_scalar(w,p,13,3) in
+  r2!=0 || vg_words(w,13,8,3,4,8,128512,0)==false ? sys_exit(2) :
+  let r3=std_utf8_view_byte(w,p,13,5) in
+  r3!=2 || vg_words(w,13,8,3,4,8,128512,2)==false ? sys_exit(3) :
+  let r4=std_utf8_view_byte(w,p,13,4) in
+  r4!=0 || vg_words(w,13,8,3,4,8,128512,0)==false ? sys_exit(4) :
+  let r5=std_utf8_view_scalar(w,p,13,8) in
+  r5!=0 || vg_words(w,13,8,8,13,13,-1,0)==false ? sys_exit(5) :
+  let r6=std_utf8_view_byte(w,p,13,13) in
+  r6!=0 || vg_words(w,13,8,8,13,13,-1,0)==false ? sys_exit(6) :
+  let r7=std_utf8_view_scalar(w,p,13,9) in
+  r7!=1 || vg_words(w,13,8,-1,-1,-1,-1,1)==false ? sys_exit(7) :
+  let r8=std_utf8_view_byte(w,p,13,14) in
+  r8!=1 || vg_words(w,13,8,-1,-1,-1,-1,1)==false ? sys_exit(8) :
+  let r9=std_utf8_view_scalar(w,p,13,0) in
+  r9!=0 || vg_words(w,13,8,0,0,1,65,0)==false ? sys_exit(9) :
+  let s=iterate(vg_copy_row,18,saved,w) in
+  let bad=std_utf8_view_scalar(w+(s&0),p,13,-1) in
+  bad!=-4 || iterate(vg_same_row,18,1,w,saved)!=1 ||
+    buf_u64(w,48)!=0 ? sys_exit(10) :
+  buf_u64(p,0)!=-9180411986705792191 || buf_u64(p,8)!=43176283237 ? sys_exit(88) :
+  let m=buf_set_byte(p,13,192) in
+  let r11=std_utf8_view_scalar(w+(m&0),p,14,0) in
+  r11!=-1 || vg_words(w,13,8,-1,-1,-1,-1,-1)==false ? sys_exit(11) :
+  let t0=buf_set_byte(p,13,226) in let t1=buf_set_byte(p,14,130) in
+  let r12=std_utf8_view_byte(w+(t0&0)+(t1&0),p,15,0) in
+  r12!=-2 || vg_words(w,15,8,-1,-1,-1,-1,-2)==false ? sys_exit(12) :
+  let r13=std_utf8_view_scalar(w,0,0,0) in
+  r13!=0 || vg_words(w,0,0,0,0,0,-1,0)==false ? sys_exit(13) :
+  let k=buf_set_byte(p,0,0) in
+  let r14=std_utf8_view_scalar(w+(k&0),p,1,0) in
+  r14!=0 || vg_words(w,1,1,0,0,1,0,0)==false ? sys_exit(14) :
+  let r15=std_utf8_view_byte(w,p,1,1) in
+  r15!=0 || vg_words(w,1,1,1,1,1,-1,0)==false ? sys_exit(15) :
+  let s2=iterate(vg_copy_row,18,saved,w) in
+  let r16=std_utf8_view_byte(w+(s2&0),0,1,0) in
+  r16!=-4 || iterate(vg_same_row,18,1,w,saved)!=1 ? sys_exit(16) :
+  buf_u64(p-8,0)!=1234567 || buf_u64(p,16)!=7654321 ||
+    buf_u64(w-8,0)!=3456789 || buf_u64(w,144)!=9876543 ? sys_exit(87) :
+  let out=sys_write(1,"UTF8_VIEW_EXAMPLES=PASS\n",24) in
+  sys_exit(out==24 ? 0 : 91);
+END_GS_EXAMPLE
+
+Run from the root of a pinned source checkout containing the ABI:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  awk '/^BEGIN_GS_EXAMPLE$/{inside=1;next} /^END_GS_EXAMPLE$/{inside=0;exit} inside' docs/utf8-boundary-views-v1.txt >"$D/example.gs"
+  for copy in a b; do
+    "$S" --det-compile "$D/example.gs" "$D/$copy.elf" --cli --regions 0 --scalars 0 --dep std/unicode_text.gs
+    "$S" --check-elf64 "$D/$copy.elf"
+    chmod u+x "$D/$copy.elf"
+  done
+  cmp "$D/a.elf" "$D/b.elf"
+  env -i PATH="" "$D/a.elf"
+
+Expected stdout exactly one LF-terminated line, stderr empty, process rc0:
+
+  UTF8_VIEW_EXAMPLES=PASS
+
+Other example process exit codes locate failed checks; they are not the
+view function status values. All normative result-status values above
+describe the function return, not a shell process exit code. This example
+uses caller-owned mapped scratch (allocation is done by the example, not
+by the library), and does not change, process or persist external files.
+No release, installed toolchain or full Unicode text processing claim.
