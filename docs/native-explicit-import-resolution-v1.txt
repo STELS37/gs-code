@@ -1,0 +1,67 @@
+GS native authored explicit import resolution contract v1
+
+Scope
+-----
+The native seed builder resolves every authored explicit import, including
+imports whose declarations are never referenced. A missing explicit module
+is a compilation error, not an optional hint. This also applies to
+transitive explicit imports and the authored files visited on a hosted
+inference retry. Inference of undeclared standard-library dependencies
+from unresolved symbols is a separate compatibility mechanism and remains
+unchanged. Explicit --dep paths retain their existing contract.
+
+Syntax and resolution
+---------------------
+The native bundler recognizes a column-one import directive followed by
+space or tab. Its path is a nonempty, whitespace-free token, either
+double-quoted, single-quoted, or bare. Matched quotes are required when
+opening quotes are present. Optional whitespace, one semicolon, and an
+optional // line comment may follow the path; CRLF and final lines without
+a newline are valid. A legacy omitted .gs suffix is appended. The accepted
+path token is bounded to 500 bytes; an overlong, empty, unterminated,
+mismatched or otherwise malformed recognized directive fails closed.
+A keyword without its required delimiter and indented imports are not
+newly accepted by this bundler.
+
+Resolution retains the established priority: path as supplied relative to
+the compiler working directory (or absolute), installed std fallback and
+manifest aliases for std/ names, then relative to the importing module.
+Physical module paths are deduplicated, including aliases and repeated
+paths. Existing cycle handling and dependency/root emission order remain
+unchanged. The 64-module, 511-byte canonical path and 16384-line per-module
+bundle bounds are enforced rather than silently truncating an incomplete
+graph. The exact authored import lines read at emission are revalidated;
+a newly encountered member after bundle ordering causes failure rather
+than being silently dropped. This does not constitute an atomic source
+snapshot or a source-member graph export contract.
+
+Diagnostics and publication
+---------------------------
+An unresolved recognized import reports E_MISSING_DEP at the importing
+module and its one-based path-token line/column, even when unused.
+Malformed recognized syntax reports E_S1_PARSE at that token. A generic
+bundle capacity/read failure retains the existing bundle error category.
+An import error does not publish a new artifact, overwrite a previously
+successful output, or initiate hosted symbol inference to mask the error.
+Unresolved symbols in a successfully resolved module still report
+E_UNDEFINED_SYMBOL under the established rules. No entry ordinal or
+authored-entry ownership semantics are changed.
+
+Compatibility and evidence
+--------------------------
+A repository snapshot at ff43f4f0ca2c694dcb57da9d8b9380eac3032627 contained
+831 tracked GS import lines: 830 quoted and one bare std/slice; every
+observed path resolved under the existing priority and no malformed or
+indented directives were observed. Native fixtures preserve bare and
+single-quote syntax, optional suffixes, direct/relative paths, aliases,
+deduplication, cycles, comments and CRLF. The intentional change is failure
+of missing or malformed explicit directives, not a change to inferred
+standard-library symbols or valid imported declarations. The existing
+slice import resolution fixture distinguishes the two physically absent
+modules (E_MISSING_DEP) from a resolved module lacking a symbol
+(E_UNDEFINED_SYMBOL).
+
+The executable gs-seed-explicit-import-resolution CI receipt proves 20
+positive and 18 negative cases, exact import locations, stale artifact
+preservation, legacy syntax and alias/dedup/cycle handling, the 16384-line
+bound, hosted inference compatibility and deterministic artifacts.

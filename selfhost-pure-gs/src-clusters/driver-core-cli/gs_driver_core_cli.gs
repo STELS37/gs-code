@@ -896,6 +896,7 @@ effect(mmap, openat, close, readlink) fn bnd_resolved_path(m:int, path:int) -> i
 /// Appends a unique physical module path to the bundle dependency table.
 effect(mmap, openat, close, readlink) fn bnd_add_mod(m:int, path:int) -> int =
   let key = bnd_resolved_path(m, path) in
+  cstr_len(key) > 511 ? -1 :
   let cnt = rd_u64_le(m + 6320000, 0) in
   let found = cnt > 0 ? iterate(bnd_find_step, cnt, -1, m, key) : -1 in
   found >= 0 ? found : cnt >= 64 ? -1 :
@@ -1022,48 +1023,99 @@ effect(mmap, openat, read, close, readlink) fn bnd_try_std_manifest(m:int, imp:i
   let _tc = sys_close(tfd) in
   bnd_add_mod(m, dst) + 1 + (_tc & 0);
 
-/// Iterate step scanning source lines for import directives.
-effect(mmap, openat, read, close, fstat, readlink) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
-  pos >= sz ? sz :
-  let buf = gdcc18_o_fbuf(m) in
-  let nl = gdcc_find_nl0(buf, pos, sz) in
-  let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
-    buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
-    buf_byte(buf, pos + 4) == 114 && buf_byte(buf, pos + 5) == 116 &&
-    (buf_byte(buf, pos + 6) == 32 || buf_byte(buf, pos + 6) == 9)) ? 1 : 0 in
-  let _r = is_imp == 1 ?
-    (let imp = m + 6353920 in
-     let p0 = iterate(bnd_skip_ws_step, 32, (pos + 7) << 1, buf, nl) >> 1 in
-     let p1 = (p0 < nl && (buf_byte(buf, p0) == 34 || buf_byte(buf, p0) == 39)) ? p0 + 1 : p0 in
-     let ln = iterate(bnd_copy_imp_step, 500, 0, imp, buf, p1 | (nl << 32)) >> 1 in
-     let _ext = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ?
-       buf_set_byte(imp, ln, 0) : (buf_set_byte(imp + ln, 0, 46) + buf_set_byte(imp + ln, 1, 103) + buf_set_byte(imp + ln, 2, 115) + buf_set_byte(imp + ln, 3, 0)) in
-     let fd = sys_openat(-100, imp + (_ext & 0), 131072, 0) in
-     fd >= 0 ? (let _c = sys_close(fd) in bnd_add_mod(m, imp) + (_c & 0)) :
-     let r_std = (buf_byte(imp, 0) == 115 && buf_byte(imp, 1) == 116 && buf_byte(imp, 2) == 100 && buf_byte(imp, 3) == 47) ? (
-       let alt = gdcc18_o_tmp(m) + 1536 in
-       let _pw = wr_u64_le(alt, 0, 8391173024907027827) +
-             wr_u64_le(alt, 0 + 8, 8315665150698156077) +
-             wr_u64_le(alt, 0 + 16, 8461246846515442479) +
-             wr_u64_le(alt, 0 + 24, 52172886996083) in
-       let _cp = gdcc18_mem_copy(alt + 30 + (_pw & 0), imp + 4, (ln - 4) + 5) in
-       let fd2 = sys_openat(-100, alt + (_cp & 0), 131072, 0) in
-       fd2 >= 0 ? (let _c2 = sys_close(fd2) in bnd_add_mod(m, alt) + 1 + (_c2 & 0)) : bnd_try_std_manifest(m, imp, ln)
-     ) : 0 in
-     r_std > 0 ? r_std : (
-       let cidx = rd_u64_le(m + 6354440, 0) in
-       let cpath = m + 6320128 + cidx * 512 in
-       let clen = cstr_len(cpath) in
-       let dlen = clen > 0 ? iterate(v2_basename_step, clen, 0, cpath) : 0 in
-       dlen <= 0 ? 0 : (
-         let rel = gdcc18_o_tmp(m) + 1536 in
-         let _cp1 = gdcc18_mem_copy(rel, cpath, dlen) in
-         let _cp2 = cstr_cat_into(rel, dlen, imp, 511) in
-         let fd3 = sys_openat(-100, rel + ((_cp1 + _cp2) & 0), 131072, 0) in
-         fd3 >= 0 ? (let _c3 = sys_close(fd3) in bnd_add_mod(m, rel) + (_c3 & 0)) : 0
-       )
-     )) : 0 in
-  (nl < sz ? nl + 1 : sz) + (_r & 0);
+/// Temporary authored-import failure: kind, canonical module row, line, column.
+/// This is independent of the optional diagnostic source-map row buffer.
+fn o_bnd_import_error(m:int) -> int = m + 6489144;
+
+/// Record only the first authored import failure in this bundle generation.
+effect(mmap) fn bnd_import_fail(m:int,kind:int,line:int,col:int) -> int =
+  let e=o_bnd_import_error(m) in
+  rd_u64_le(e,0)!=0 ? 0 :
+  (wr_u64_le(e,0,kind)+wr_u64_le(e,8,rd_u64_le(m+6354440,0))+
+   wr_u64_le(e,16,line)+wr_u64_le(e,24,col))&0;
+
+/// Recognize the established column-one import directive, not comments.
+effect(mmap) fn bnd_is_authored_import(buf:int,pos:int,nl:int) -> int =
+  (pos+7<=nl&&buf_byte(buf,pos)==105&&buf_byte(buf,pos+1)==109&&
+   buf_byte(buf,pos+2)==112&&buf_byte(buf,pos+3)==111&&buf_byte(buf,pos+4)==114&&
+   buf_byte(buf,pos+5)==116&&(buf_byte(buf,pos+6)==32||buf_byte(buf,pos+6)==9))?1:0;
+
+/// Advance through import-specific ASCII whitespace including CRLF tail bytes.
+effect(mmap) fn bnd_import_ws_s(st:int,_i:int,buf:int,nl:int) -> int =
+  (st&1)!=0?st:
+  let p=st>>1 in p>=nl?((p<<1)|1):
+  let ch=buf_byte(buf,p) in
+  (ch==32||ch==9||ch==13)?((p+1)<<1):((p<<1)|1);
+
+/// Consume the exact remaining whitespace rather than a partial prefix.
+effect(mmap) fn bnd_import_ws(buf:int,p:int,nl:int) -> int =
+  p>=nl?p:(iterate(bnd_import_ws_s,nl-p,p<<1,buf,nl)>>1);
+
+/// Parse a nonempty authored import path with matched quotes or legacy bare
+/// syntax, optional semicolon/comment and complete bounded line consumption.
+effect(mmap) fn bnd_parse_authored_import(m:int,buf:int,p0:int,nl:int,sz:int) -> int =
+  p0>=nl||(nl<sz&&buf_byte(buf,nl)!=10)?-1:
+  let c=buf_byte(buf,p0) in let quote=(c==34||c==39)?c:0 in
+  let p1=p0+(quote!=0?1:0) in let imp=m+6353920 in
+  let ln=iterate(bnd_copy_imp_step,500,0,imp,buf,p1|(nl<<32))>>1 in
+  let end=p1+ln in
+  ln<=0||end>nl||(quote!=0&&(end>=nl||buf_byte(buf,end)!=quote))?-1:
+  let tail=bnd_import_ws(buf,end+(quote!=0?1:0),nl) in
+  let after=tail<nl&&buf_byte(buf,tail)==59?bnd_import_ws(buf,tail+1,nl):tail in
+  (after>=nl||(after+1<nl&&buf_byte(buf,after)==47&&buf_byte(buf,after+1)==47))?
+   ln+(buf_set_byte(imp,ln,0)&0):-1;
+
+/// Resolve one validated import with the established direct, standard alias,
+/// then module-relative priority. Return success even for module row zero.
+effect(mmap,openat,read,close,readlink) fn bnd_resolve_authored_import(m:int,imp:int,ln:int) -> int =
+  let ext=(ln>=3&&buf_byte(imp,ln-3)==46&&buf_byte(imp,ln-2)==103&&buf_byte(imp,ln-1)==115)?
+    buf_set_byte(imp,ln,0):(buf_set_byte(imp+ln,0,46)+buf_set_byte(imp+ln,1,103)+buf_set_byte(imp+ln,2,115)+buf_set_byte(imp+ln,3,0)) in
+  let plen=cstr_len(imp+(ext&0)) in
+  let fd=sys_openat(-100,imp,131072,0) in
+  fd>=0?(let c=sys_close(fd) in bnd_add_mod(m+(c&0),imp)>=0?1:0):
+  let r_std=(plen>4&&buf_byte(imp,0)==115&&buf_byte(imp,1)==116&&buf_byte(imp,2)==100&&buf_byte(imp,3)==47)?(
+    let alt=gdcc18_o_tmp(m)+1536 in
+    let alt_ok=plen+26<512?(
+      let pw=wr_u64_le(alt,0,8391173024907027827)+wr_u64_le(alt,8,8315665150698156077)+
+             wr_u64_le(alt,16,8461246846515442479)+wr_u64_le(alt,24,52172886996083) in
+      let cp=gdcc18_mem_copy(alt+30+(pw&0),imp+4,plen-3) in
+      let fd2=sys_openat(-100,alt+(cp&0),131072,0) in
+      fd2>=0?(let c2=sys_close(fd2) in bnd_add_mod(m+(c2&0),alt)>=0?1:0):0):0 in
+    alt_ok!=0?1:(bnd_try_std_manifest(m,imp,ln)>0?1:0)
+  ):0 in
+  r_std!=0?1:(
+    let cidx=rd_u64_le(m+6354440,0) in
+    let cpath=m+6320128+cidx*512 in let clen=cstr_len(cpath) in
+    let dlen=clen>0?iterate(v2_basename_step,clen,0,cpath):0 in
+    dlen<=0||dlen+plen>=512?0:(
+      let rel=gdcc18_o_tmp(m)+1536 in
+      let cp1=gdcc18_mem_copy(rel,cpath,dlen) in
+      let cp2=cstr_cat_into(rel,dlen,imp,511) in
+      let fd3=sys_openat(-100,rel+((cp1+cp2)&0),131072,0) in
+      fd3>=0?(let c3=sys_close(fd3) in bnd_add_mod(m+(c3&0),rel)>=0?1:0):0
+    )
+  );
+
+/// Scan one authored source line; unresolved imports are never optional.
+effect(mmap,openat,read,close,fstat,readlink) fn bnd_scan_imports_step(pos:int,i:int,m:int,sz:int) -> int =
+  pos>=sz||rd_u64_le(o_bnd_import_error(m),0)!=0?sz:
+  let buf=gdcc18_o_fbuf(m) in let nl=gdcc_find_nl0(buf,pos,sz) in
+  let resolved=bnd_is_authored_import(buf,pos,nl)!=0?(
+    let p0=bnd_import_ws(buf,pos+7,nl) in
+    let ln=bnd_parse_authored_import(m,buf,p0,nl,sz) in
+    ln<0?bnd_import_fail(m,2,i+1,p0-pos+1):
+    bnd_resolve_authored_import(m,m+6353920,ln)==0?bnd_import_fail(m,1,i+1,p0-pos+1):0
+  ):0 in
+  (nl<sz?nl+1:sz)+(resolved&0);
+
+/// Revalidate the import in the exact bytes used for emission. A newly
+/// discovered member after graph ordering fails closed instead of being
+/// silently stripped from the emitted source.
+effect(mmap,openat,read,close,fstat,readlink) fn bnd_verify_emitted_import(m:int,pos:int,i:int,sz:int) -> int =
+  let before=rd_u64_le(m+6320000,0) in
+  let checked=bnd_scan_imports_step(pos,i,m,sz) in
+  let after=rd_u64_le(m+6320000+(checked&0),0) in
+  before!=after?bnd_import_fail(m,3,0,0):0;
 
 // ---- compact pure-GS effect(...) lowering + auto-CLI flag helpers ----
 /// Copies a string literal slice into the bundle output buffer.
@@ -1304,14 +1356,11 @@ effect(mmap) fn bnd_find_gd_step(st:int, i:int, buf:int, pl:int) -> int =
    buf_byte(buf, p + 12) == 54 && buf_byte(buf, p + 13) == 52 && buf_byte(buf, p + 14) == 40) ? 1 : 0;
 
 /// Iterate step emitting non-import lines of a module into bundle.
-effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
-  pos >= sz ? sz :
+effect(mmap, openat, read, write, close, fstat, readlink) fn bnd_emit_lines_step(pos:int, i:int, m:int, out_fd:int, sz:int) -> int =
+  pos >= sz || rd_u64_le(o_bnd_import_error(m),0)!=0 ? sz :
   let buf = gdcc18_o_fbuf(m) in
   let nl = gdcc_find_nl0(buf, pos, sz) in
-  let is_imp = (pos + 7 <= sz && buf_byte(buf, pos) == 105 && buf_byte(buf, pos + 1) == 109 &&
-    buf_byte(buf, pos + 2) == 112 && buf_byte(buf, pos + 3) == 111 &&
-    buf_byte(buf, pos + 4) == 114 && buf_byte(buf, pos + 5) == 116 &&
-    (buf_byte(buf, pos + 6) == 32 || buf_byte(buf, pos + 6) == 9)) ? 1 : 0 in
+  let is_imp=bnd_is_authored_import(buf,pos,nl) in
   let is_eff = (is_imp == 0 && pos + 7 <= sz && buf_byte(buf, pos) == 101 && buf_byte(buf, pos + 1) == 102 &&
     buf_byte(buf, pos + 2) == 102 && buf_byte(buf, pos + 3) == 101 &&
     buf_byte(buf, pos + 4) == 99 && buf_byte(buf, pos + 5) == 116 &&
@@ -1323,7 +1372,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
   let _usk = has_sk == 1 ? wr_u64_le(m + 6489136, 0, 1) : 0 in
   let _ugd = (has_gd == 1 ? wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | 17408) : 0) + (_usk & 0) in
   let invalid=nl<sz&&buf_byte(buf,nl)!=10?sm_invalid(m):0 in
-  let _w = is_imp == 1 ? 0 :
+  let _w = is_imp == 1 ? bnd_verify_emitted_import(m,pos,i,sz) :
     is_eff == 1 ? bnd_emit_eff_line(m+(invalid&0), out_fd, buf, pos, nl, sz,i+1) :
     (let sm=sm_append(m+(invalid&0),nl-pos+(nl<sz?1:0),i+1,1) in
       gdcc_bbuf_put(m+(sm&0), out_fd, buf + pos, nl - pos + (nl < sz ? 1 : 0)) + (_ugd & 0)) in
@@ -1332,31 +1381,33 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
 
 /// Iterate step transitively scanning imports for all queued modules.
 effect(mmap, openat, read, close, fstat, readlink) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
-  i >= rd_u64_le(m + 6320000, 0) ? st :
-  let _ci = wr_u64_le(m + 6354440, 0, i) in
-  let sz = read_file_only(m, m + 6320128 + i * 512) in
-  sz <= 0 ? (st + (_ci & 0)) :
-  iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
+  i >= rd_u64_le(m + 6320000, 0) || rd_u64_le(o_bnd_import_error(m),0)!=0 ? st :
+  let ci=wr_u64_le(m+6354440,0,i) in
+  let sz=read_file_only(m+(ci&0),m+6320128+i*512) in
+  sz<0?st+(bnd_import_fail(m,3,0,0)&0):
+  sz==0?st:
+  let consumed=iterate(bnd_scan_imports_step,sz<16384?sz:16384,0,m,sz) in
+  consumed!=sz?st+(bnd_import_fail(m,3,0,0)&0):st+(consumed&0);
 
 /// Iterate step concatenating resolved module contents into bundle.
-effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
+effect(mmap, openat, read, write, close, fstat, readlink) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let base = lim & 65535 in
   let ntot = (lim >> 16) & 65535 in
   let idx = ((lim >> 32) & 1) != 0 ? base - i : base + i in
   acc < 0 || idx < 0 || idx >= ntot ? acc :
   (((lim >> 33) & 1) != 0 && idx == rd_u64_le(sm_meta(m),32)) ? acc :
   rd_u64_le(m + 6352896, idx * 8) == 1 ? acc :
-  let _mk = wr_u64_le(m + 6352896, idx * 8, 1)+wr_u64_le(sm_meta(m),16,idx) in
+  let _mk = wr_u64_le(m + 6352896, idx * 8, 1)+wr_u64_le(sm_meta(m),16,idx)+wr_u64_le(m+6354440,0,idx) in
   let sz = read_file_only(m + (_mk & 0), m + 6320128 + idx * 512) in
   sz < 0 ? -1 :
   let e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
-  e != sz ? -1 :
+  e != sz || rd_u64_le(o_bnd_import_error(m+(e&0)),0)!=0 ? -1 :
   let wn = gdcc_bbuf_put1(m + (e & 0), out_fd, 10) in
   wn < 0 ? -1 : acc + (sm_append(m,1,0,0) & 0);
 
 /// Emit all dependencies in canonical order, then the authored root exactly once.
 /// Store its actual merged byte floor for the inventory-stage ownership proof.
-effect(mmap, openat, read, write, close, fstat) fn bnd_emit_root_last(m:int, out_fd:int, ntot:int) -> int =
+effect(mmap, openat, read, write, close, fstat, readlink) fn bnd_emit_root_last(m:int, out_fd:int, ntot:int) -> int =
   let t = sm_meta(m) in let entry = rd_u64_le(t,32) in let initial = rd_u64_le(t,40) in
   entry < 0 || entry >= ntot || initial <= 0 || initial > ntot ? -1 :
   let e1 = ntot > initial ? iterate(bnd_emit_step, ntot-initial, 0, m, out_fd,
@@ -1384,7 +1435,7 @@ effect(mmap, openat, read, write, close, fstat, getpid, readlink) fn bnd_prepare
   let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
   let _dep_ign = (_lf & 0) in
-  let _zc = sm_reset(m)+wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) + wr_u64_le(gdcc_o_bpos(m), 0, 0) in
+  let _zc = sm_reset(m)+wr_u64_le(o_bnd_import_error(m),0,0)+wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) + wr_u64_le(gdcc_o_bpos(m), 0, 0) in
   let _sd = start_idx < argc ? iterate(bnd_seed_deps_step, argc - start_idx, 0, m, argc, start_idx) : 0 in
   let entry=bnd_add_mod(m+((_zc+_sd)&0),src) in
   entry < 0 ? -1 :
@@ -1392,6 +1443,7 @@ effect(mmap, openat, read, write, close, fstat, getpid, readlink) fn bnd_prepare
   let _as=wr_u64_le(sm_meta(m),32,entry)+wr_u64_le(sm_meta(m),40,initial) in
   let _sc = iterate(bnd_scan_all_step, 64, 0, m+(_as&0)) in
   let ntot = rd_u64_le(m + 6320000, 0) + ((_as + _sc) & 0) in
+  rd_u64_le(o_bnd_import_error(m+(_sc&0)),0)!=0 ? -1 :
   let bp = m + 6353408 in
   let _p0 = wr_u64_le(bp, 0, 6877954509372224559) + buf_set_byte(bp, 8, 98) + buf_set_byte(bp, 9, 110) + buf_set_byte(bp, 10, 100) + buf_set_byte(bp, 11, 95) in
   let p1 = gdcc18_sbuf_u64(bp, 12 + (_p0 & 0), sys_getpid(), gdcc18_o_tmp(m)) in
@@ -1609,7 +1661,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
     let added = (pst >> 16) & 65535 in
     let _sc = added > 0 ? iterate(bnd_scan_all_step, 64, 0, m) : 0 in
     let ntot = rd_u64_le(m + 6320000, 0) + (_sc & 0) in
-    (added == 0 || ntot <= n_before) ? -1 : (
+    (added == 0 || ntot <= n_before || rd_u64_le(o_bnd_import_error(m+(_sc&0)),0)!=0) ? -1 : (
       let _clm = iterate(v2_clear_emit_step, ntot, 0, m, ntot) in
       let bp = m + 6353408 in
       let out_fd = sys_openat(-100, bp, 131649, 420) in
@@ -3323,12 +3375,24 @@ effect(mmap) fn sm_format_loc(m:int,b:int,p:int,srcp:int,rec:int) -> int =
   let d=gdcc18_sbuf_u64(b,gdcc18_sbuf_byte(b,c,58),col,gdcc18_o_tmp(m)) in
   gdcc18_sbuf_byte(b,d,124);
 
+/// Render an authored import error at the exact module line and path token.
+effect(mmap) fn bnd_format_import_loc(m:int,b:int,p:int,srcp:int) -> int =
+  let e=o_bnd_import_error(m) in let idx=rd_u64_le(e,8) in
+  let path=idx==rd_u64_le(sm_meta(m),32)?srcp:m+6320128+idx*512 in
+  let a=gdcc18_sbuf_cstr(b,p,path) in
+  let c=gdcc18_sbuf_byte(b,a,58) in
+  let l=gdcc18_sbuf_u64(b,c,rd_u64_le(e,16),gdcc18_o_tmp(m)) in
+  let d=gdcc18_sbuf_byte(b,l,58) in
+  let v=gdcc18_sbuf_u64(b,d,rd_u64_le(e,24),gdcc18_o_tmp(m)) in
+  gdcc18_sbuf_byte(b,v,124);
+
 /// Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
 effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
+  let ik=rd_u64_le(o_bnd_import_error(m),0) in
   let p0 = lit_gserr_pfx(b) in
-  let p1 = p0 + (rc1 == 111 ? lit_dg_undef(b + p0) : rc1 == 112 ? lit_dg_arity(b + p0) : (rc1 == 113 || rc1 == 115 || rc1 == 116) ? lit_gserr_type(b + p0) : rc1 == 114 ? lit_gserr_dup(b + p0) : rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
+  let p1 = p0 + (ik==2?lit_gserr_s1(b+p0):ik!=0?lit_gserr_mdep(b+p0):rc1 == 111 ? lit_dg_undef(b + p0) : rc1 == 112 ? lit_dg_arity(b + p0) : (rc1 == 113 || rc1 == 115 || rc1 == 116) ? lit_gserr_type(b + p0) : rc1 == 114 ? lit_gserr_dup(b + p0) : rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
                  use_bnd < 0 ? lit_gserr_mdep(b + p0) :
                  stg == 1 ? lit_gserr_s1(b + p0) :
                  stg == 2 ? lit_gserr_s2(b + p0) :
@@ -3336,8 +3400,8 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
                  stg == 5 ? lit_gserr_s5(b + p0) : lit_gserr_s4(b + p0)) in
   let p2 = p1 + (buf_set_byte(b, p1, 124) & 0) + 1 in
   let rec=use_bnd==1&&rc1>=111&&rc1<=116?sm_lookup(m):0 in
-  let p4=sm_format_loc(m,b,p2,srcp,rec) in
-  let p5 = p4 + (rc1 == 111 ? lit_hint_name(b + p4) : rc1 == 112 ? lit_hint_arity(b + p4) : rc1 == 113 ? lit_hint_type(b + p4) : rc1 == 114 ? lit_hint_dup(b + p4) : rc1 == 115 ? lit_hint_int_bool(b + p4) : rc1 == 116 ? lit_hint_bool_int(b + p4) : rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
+  let p4=(ik==1||ik==2)?bnd_format_import_loc(m,b,p2,srcp):sm_format_loc(m,b,p2,srcp,rec) in
+  let p5 = p4 + (ik==2?lit_gserr_hs1(b+p4):ik!=0?lit_gserr_hmdep(b+p4):rc1 == 111 ? lit_hint_name(b + p4) : rc1 == 112 ? lit_hint_arity(b + p4) : rc1 == 113 ? lit_hint_type(b + p4) : rc1 == 114 ? lit_hint_dup(b + p4) : rc1 == 115 ? lit_hint_int_bool(b + p4) : rc1 == 116 ? lit_hint_bool_int(b + p4) : rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
                  use_bnd < 0 ? lit_gserr_hmdep(b + p4) :
                  stg == 1 ? lit_gserr_hs1(b + p4) :
                  stg == 2 ? lit_gserr_hs2(b + p4) :
