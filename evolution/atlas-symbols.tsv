@@ -34833,6 +34833,33 @@ tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:122	lmg_prepare	(c:int,b:int,tmp:in
 tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:132	lmg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one independently expected local compile-manifest fixture.
 tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:151	lmg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact complete ordered manifest fixture rows.
 tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:158	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local declared transitive manifest diagnostic receipt conformance.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:9	lat_suffix	(t:int,i:int)->int	-	Return exact known capture file suffix, never an arbitrary caller file.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:42	lat_cstr_step	(v:int,i:int,p:int)->int	-	Return bounded NUL-terminated fixture path length.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:44	lat_cstr	(p:int)->int	-	Bounded C-string length or invalid sentinel.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:47	lat_path	(dir:int,n:int,id:int,out:int,tmp:int)->int	-	Build one exact fixture capture path from independent canonical directory.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:52	lat_file	(c:int,i:int)->int	-	Locate one bounded captured byte record in caller context.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:54	lat_load_step	(ok:int,i:int,c:int,dir:int,n:int,kind:int)->int	openat,read,close,mmap	Read one exact capture file, or explicit missing failure artifact only.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:62	lat_pair_copy	(dst:int,slot:int,c:int,id:int)->int	-	Copy exact captured pointer/length pair into receipt input.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:65	lat_alloc	(ok:int,i:int,c:int)->int	mmap	Allocate bounded distinct fixture state; no live document.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:70	lat_token	(t:int,kind:int,i:int)->int	-	Return exact local benign source JSON token independently of captured raw files.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:76	lat_member	(ok:int,i:int,c:int,dir:int,n:int,kind:int)->int	mmap	Open exact declared source and capture its independent path association.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:90	lat_stage_step	(z:int,i:int,c:int,input:int)->int	-	Fill one exact seven-stage raw pre/post capture row.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:93	lat_prepare	(c:int,dir:int,exe:int,kind:int)->int	openat,read,close,mmap	Construct exact local manifest and capture input from independently provided paths.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:111	lat_shape	(r:int,kind:int)->int	-	Verify one exact receipt header, outcome, diagnostic POINT or no-location contract.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:118	lat_bind	(c:int,r:int)->int	mmap	Bind current capture through exact library.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:121	lat_verify	(c:int,r:int)->int	mmap	Verify exact stored receipt against unchanged capture inputs.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:124	lat_header_mut	(ok:int,i:int,c:int,kind:int)->int	mmap	Mutate one header field in scratch and require whole receipt remains invalid/zero.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:134	lat_raw_mut	(ok:int,i:int,c:int)->int	mmap	Mutate one raw capture byte and require fail-closed receipt without touching original file.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:142	lat_both_mut	(c:int)->int	mmap	Both sampled source reads changed equally cannot impersonate declared snapshot.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:148	lat_manifest_mut	(c:int)->int	mmap	Same changed stage manifest content on both samples still rejects raw digest mismatch.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:154	lat_stack_both	(ok:int,i:int,c:int)->int	mmap	Identically changed sampled seed/stage bytes still reject their declared digest.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:161	lat_argv_root	(c:int)->int	mmap	Mutate actual root argument identity without touching declared source files.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:168	lat_art_mut	(ok:int,i:int,c:int)->int	mmap	Mutate actual successful artifact magic/content; exact stdout digest must bind raw bytes.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:174	lat_unknown	(c:int)->int	mmap	Unknown exact failure stderr cannot create any selected module/point.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:181	lat_receipt_mut	(c:int)->int	mmap	Exact receipt and attempt ID tampering cannot verify.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:189	lat_stale	(c:int,kind:int)->int	mmap	Same URI/version/bytes reopened changes epoch and invalidates receipt.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:195	lat_case	(dir:int,exe:int,kind:int,emit:int)->int	openat,read,close,mmap,write	Run bounded exact result tests and all no-authority mutations for one local capture.
+tools/gs-lsp/gs_lsp_compiler_attempt_gate.gs:209	attempt_main	()->int	openat,read,close,mmap,write,exit_group	Test-only exact capture gate; optional receipt emission for independent local oracle.
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:7	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:13	ldg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
 tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:19	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
@@ -35239,6 +35266,32 @@ tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:142	ldm_project	(bar:int,cache:i
 tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:157	ldm_lit	(w:int,id:int)->int	-	Append exact manifest diagnostic JSON literal to shared checked writer.
 tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:167	ldm_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range.
 tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:171	ldm_render	(bar:int,cache:int,m:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	Input log pointer and length; nested diagnostic remains a zero-width point.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:33	ldat_receipt_bytes	()->int	-	Return fixed caller-owned compiler attempt receipt storage.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:35	ldat_work_bytes	()->int	-	Return bounded distinct work arena bytes.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:37	ldat_source_row	(input:int,i:int)->int	-	Locate one fixed source capture row.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:39	ldat_stage_row	(input:int,i:int)->int	-	Locate one fixed stage capture row.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:41	ldat_sha	(p:int,n:int,w:int,out:int)->int	buf	Hash exact bounded raw bytes using reusable caller arena.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:45	ldat_drop	(r:int,code:int)->int	-	Clear incomplete receipt entirely.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:47	ldat_pair	(a:int,n:int,b:int,m:int)->int	-	Require exact canonical locally captured before/after byte equality.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:51	ldat_find_step	(pos:int,i:int,b:int,hi:int,d:int)->int	-	Scan to the first literal byte within a checked half-open interval.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:53	ldat_find	(b:int,lo:int,hi:int,d:int)->int	-	Find one separator or end without unbounded scan.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:55	ldat_stage_name	(t:int,i:int)->int	-	Return known exact stage filename bytes at caller scratch.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:65	ldat_hex	(c:int)->int	-	Decode canonical lowercase hexadecimal stage digest byte.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:67	ldat_hex_step	(ok:int,i:int,p:int,out:int)->int	-	Decode one exact stage-manifest SHA byte, rejecting invalid characters.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:71	ldat_stage_step	(pos:int,i:int,input:int,r:int,w:int)->int	buf	Validate each exact before/after stage artifact against canonical manifest line.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:81	ldat_source_step	(ok:int,i:int,input:int,m:int,r:int,w:int)->int	buf	Validate exact declared member source bytes and path identity in both local reads.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:90	ldat_arg_literal	(t:int,i:int)->int	-	Emit exact fixed argv token and length for the local benign CLI capture contract.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:99	ldat_arg_step	(pos:int,i:int,input:int,m:int,w:int)->int	-	Match all nine actual NUL-terminated argv fields to the fixed command shape.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:105	ldat_env	(p:int,n:int,t:int)->int	-	Validate exact local no-cache environment and no extra variables in capture.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:108	ldat_failure_stdout	(p:int,n:int,t:int)->int	-	Require exact native normal FAILURE stdout from the fixed det-compile command.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:111	ldat_path_step	(ok:int,i:int,p:int,n:int)->int	-	Check normalized absolute lexical path segments; do not infer physical aliases.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:117	ldat_path	(p:int,n:int,w:int)->int	buf	Validate exact normalized absolute lexical path without filesystem lookups.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:121	ldat_path_alias	(v:int,i:int,m:int,p:int,n:int)->int	-	Reject capture output path aliasing any declared source path.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:124	ldat_stack	(input:int,m:int,r:int,w:int)->int	buf	Validate exact current seed and stage stack capture; no actual execution identity claim.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:131	ldat_outcome	(bar:int,cache:int,m:int,input:int,r:int,w:int)->int	mmap	Classify exact local outcome; unknown diagnostic failure cannot invent a location.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:146	ldat_digest	(r:int,w:int,out:int)->int	buf	Recompute exact receipt seal with the fixed seal field zero.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:149	ldat_bind	(bar:int,cache:int,m:int,input:int,r:int,w:int)->int	mmap	Build exact bounded caller-certified local compiler attempt receipt.
+tools/gs-lsp/lsp_compiler_attempt_receipt.gs:176	ldat_verify	(bar:int,cache:int,m:int,input:int,r:int,w:int)->int	mmap	Rebuild exact receipt against still-current declaration and same local capture.
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:19	ldp_get	(p:int,i:int)->int	-	Read one fixed local diagnostic receipt metadata word.
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:21	ldp_put	(p:int,i:int,v:int)->int	-	Store one fixed metadata word and preserve pointer for sequencing.
 tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:23	ldp_zero_step	(z:int,i:int,p:int)->int	-	Clear one fixed word in caller-owned unpublished staging.
