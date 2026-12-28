@@ -1,0 +1,56 @@
+#id	exit	result	source
+straight-tail	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{return 1;set(p,X.a,9);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+branch-true	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+branch-false	0	11	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+exhaustive-then-tail	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}else{return 2;}set(p,X.a,9);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+exhaustive-else-tail	0	5	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}else{return 2;}set(p,X.a,9);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+nested-then-return	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){if(n>1){return 1;}set(p,X.a,5);}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,2);return get(p,X.a)+r;}
+nested-then-skip	0	11	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){if(n>1){return 1;}set(p,X.a,5);}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+mixed-else-return	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){set(p,X.a,7);}else{return 1;}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+mixed-else-continue	0	11	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){set(p,X.a,7);}else{return 1;}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+nested-call-skipped	0	4	struct X{a:i64} fn side(p:ptr)->int{set(p,X.a,9);return 2;} fn f(p:ptr,n:int)->int{if(n){return 1;}return side(p);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+nested-call-executed	0	11	struct X{a:i64} fn side(p:ptr)->int{set(p,X.a,9);return 2;} fn f(p:ptr,n:int)->int{if(n){return 1;}return side(p);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+nested-callee-return-isolation	0	8	struct X{a:i64} fn inner(p:ptr,n:int)->int{if(n){return 1;}set(p,X.a,9);return 2;} fn f(p:ptr,n:int)->int{let x:int=inner(p,n);set(p,X.a,7);return x;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+repeat-call-flags	0	12	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}set(p,X.a,9);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let a:int=f(p,1);let b:int=f(p,0);return get(p,X.a)+a+b;}
+for-return	0	13	struct X{a:i64} fn f(p:ptr,n:int)->int{for i in 0..3{set(p,X.a,i+10);if(i==n){return i+1;}set(p,X.a,99);}set(p,X.a,77);return 5;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+for-fallthrough	0	82	struct X{a:i64} fn f(p:ptr,n:int)->int{for i in 0..3{set(p,X.a,i+10);if(i==n){return i+1;}set(p,X.a,99);}set(p,X.a,77);return 5;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,5);return get(p,X.a)+r;}
+while-return	0	13	struct X{a:i64} fn f(p:ptr,n:int)->int{let i:int=0;while_bounded(4,i<4){set(p,X.a,i+10);if(i==n){return i+1;}set(p,X.a,99);i=i+1;}set(p,X.a,77);return 5;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+while-fallthrough	0	82	struct X{a:i64} fn f(p:ptr,n:int)->int{let i:int=0;while_bounded(4,i<4){set(p,X.a,i+10);if(i==n){return i+1;}set(p,X.a,99);i=i+1;}set(p,X.a,77);return 5;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,5);return get(p,X.a)+r;}
+f32-early	0	4	struct X{a:i64} fn f(p:ptr,n:int)->f32{if(n){return f32_from_i64(1);}set(p,X.a,9);return f32_from_i64(2);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:f32=f(p,1);return get(p,X.a)+f32_to_i64(r);}
+f32-fallthrough	0	11	struct X{a:i64} fn f(p:ptr,n:int)->f32{if(n){return f32_from_i64(1);}set(p,X.a,9);return f32_from_i64(2);} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:f32=f(p,0);return get(p,X.a)+f32_to_i64(r);}
+guard-owned-slice-skip	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}let a:slice<i64,2>=arena(32);a[0]=9;set(p,X.a,a[0]);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+guard-owned-slice-active	0	11	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;}let a:slice<i64,2>=arena(32);a[0]=9;set(p,X.a,a[0]);return 2;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+multi-segment-guard	0	11	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n>2){return 1;}set(p,X.a,9);if(n>0){return 2;}set(p,X.a,77);return 5;} fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+match-return-in-branch	0	4	enum E{A=1,B=2} fn f(k:E,n:int)->int{if(n){return match k{A=>3,B=>4};}return 99;}fn main()->int{return f(E.B,1);}
+unused-unreachable-valid	0	7	fn f()->int{return 1;let x:int=2;}fn main()->int{return 7;}
+unreachable-invalid-type	21	-	fn f()->int{return 1;let x:int=f32_from_i64(1);}fn main()->int{return 7;}
+unreachable-unknown	22	-	fn f()->int{return 1;let x:int=missing;}fn main()->int{return 7;}
+branch-dead-invalid-type	21	-	fn f(n:int)->int{if(n){return 1;}let x:int=f32_from_i64(1);return 2;}fn main()->int{return f(1);}
+missing-int-return	36	-	fn f(x:int)->int{let y:int=x+1;}fn main()->int{return f(5);}
+missing-f32-return	36	-	fn f(x:f32)->f32{let y:f32=x;}fn main()->int{return 7;}
+one-path-missing	36	-	fn f(n:int)->int{if(n){return 1;}}fn main()->int{return 7;}
+else-path-missing	36	-	fn f(n:int)->int{if(n){return 1;}else{let x:int=2;}}fn main()->int{return 7;}
+zero-loop-missing	36	-	fn f()->int{for i in 0..0{return 1;}}fn main()->int{return 7;}
+authored-nested-slice-rejected	33	-	fn f(n:int)->int{if(n){let a:slice<i64,1>=arena();return a[0];}return 0;}fn main()->int{return 7;}
+unbounded-while-preserve	31	-	fn f()->int{while(1){let x:int=0;}return 0;}fn main()->int{return 7;}
+literal-true	0	1	fn f()->int{if(1){return 1;}}fn main()->int{return f();}
+literal-false-else	0	2	fn f()->int{if(0){let x:int=1;}else{return 2;}}fn main()->int{return f();}
+literal-negative	0	3	fn f()->int{if(-1){return 3;}}fn main()->int{return f();}
+literal-false-missing	36	-	fn f()->int{if(0){return 1;}}fn main()->int{return 7;}
+literal-range-return	0	1	fn f()->int{for i in 0..1{return i+1;}}fn main()->int{return f();}
+literal-range-negative	0	3	fn f()->int{for i in -2..0{return i+5;}}fn main()->int{return f();}
+literal-explicit-for-return	0	1	fn f()->int{for(i,0,1,2){return i+1;}}fn main()->int{return f();}
+literal-explicit-for-identity	0	11	fn f()->int{for(i,0,1,2){return i+1;}}fn main()->int{let i:int=10;return f()+i;}
+literal-while-return	0	7	fn f()->int{while_bounded(2,1){return 7;}}fn main()->int{return f();}
+literal-while-empty-missing	36	-	fn f()->int{while_bounded(2,0){return 7;}}fn main()->int{return 0;}
+guard-nested-condition-skip	0	4	struct X{a:i64} fn side(p:ptr)->int{set(p,X.a,9);return 1;}fn f(p:ptr,n:int)->int{if(n){return 1;}if(side(p)){return 2;}return 3;}fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+guard-nested-condition-active	0	11	struct X{a:i64} fn side(p:ptr)->int{set(p,X.a,9);return 1;}fn f(p:ptr,n:int)->int{if(n){return 1;}if(side(p)){return 2;}return 3;}fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,0);return get(p,X.a)+r;}
+guard-entire-later-if-else	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n==1){return 1;}if(n==2){return 2;}else{set(p,X.a,9);}return 3;}fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+guard-inside-authored-then	0	4	struct X{a:i64} fn f(p:ptr,n:int)->int{if(n){return 1;set(p,X.a,9);}else{return 2;}}fn main()->int{let p:ptr=arena();set(p,X.a,3);let r:int=f(p,1);return get(p,X.a)+r;}
+skip-valid-dynamic-oob	0	5	fn f(s:slice<i64,1>,n:int,idx:int)->int{if(n){return 5;}return s[idx];}fn main()->int{let s:slice<i64,1>=arena();s[0]=7;return f(s,1,99);}
+active-dynamic-index	0	7	fn f(s:slice<i64,1>,n:int,idx:int)->int{if(n){return 5;}return s[idx];}fn main()->int{let s:slice<i64,1>=arena();s[0]=7;return f(s,0,0);}
+loop-skip-later-oob	0	7	fn f(s:slice<i64,1>)->int{for i in 0..3{if(i==0){return s[0];}let x:int=s[i];}return 0;}fn main()->int{let s:slice<i64,1>=arena();s[0]=7;return f(s);}
+quoted-control-token	0	7	fn f()->int{let s:str="return 9; }";return 7;}fn main()->int{return f();}
+guard-nominal-call-result	0	4	enum E{A=1,B=2} fn e()->E{return E.B;} fn f(n:int)->int{if(n){return 1;}return match e(){A=>3,B=>4};}fn main()->int{return f(0);}
+guard-authored-nested-slice-reject	33	-	fn f(n:int)->int{if(n){return 1;}if(1){let a:slice<i64,1>=arena();}return 2;}fn main()->int{return 7;}
+guard-unknown-call-reject	32	-	fn f()->int{return 1;let x:int=absent(2);}fn main()->int{return 7;}

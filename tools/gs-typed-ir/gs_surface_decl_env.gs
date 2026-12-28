@@ -564,6 +564,391 @@ effect(mmap) fn p2_check_borrowed_slice(m:int, fi:int, width:int) -> int =
   let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
   (ok != 0) ? (d + z) & 0 : p2_err(m, 36);
 
+/// Predicate helper checking kw while.
+effect(mmap) fn is_kw_while(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 119 && w28_sttb_ub(p, 1) == 104 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 108 && w28_sttb_ub(p, 4) == 101) ? 1 : 0;
+
+// Scalar return control proof and compiler-owned continuation guards.
+// The CFG scanner reasons only about statement/block return paths. All
+// expressions, including unreachable source, still use the canonical raw
+// Surface -> typed IR checker. Plans are bounded source-offset events.
+// The old binding-table arena ranges were freed by the unified registry.
+// scalar frames: [2654208,2662400); function plans [2662400,2663424);
+// scanner state [2664000,2664128), call plans [2665000,2665384).
+// original plan events [3933000,3998536), expanded guard marks
+// [4000000,4065536), marker state + authored-depth stack [4066000,4066640).
+
+/// Locate the bounded scalar CFG stack.
+fn o_p2_sc_frames() -> int = 2654208;
+/// Locate one original-source plan range per helper.
+fn o_p2_sc_fn_plans() -> int = 2662400;
+/// Locate scanner state independent of nominal CFG and binding state.
+fn o_p2_sc_state() -> int = 2664000;
+/// Locate active call-frame plan cursors.
+fn o_p2_sc_calls() -> int = 2665000;
+/// Locate the bounded original-source continuation event table.
+fn o_p2_sc_plan_rows() -> int = 3933000;
+/// Locate expanded-source guard markers, separate from authored braces.
+fn o_p2_guard_marks() -> int = 4000000;
+/// Locate guard marker count and lowerer cursor state.
+fn o_p2_guard_state() -> int = 4066000;
+
+/// Read scalar scanner state.
+effect(mmap) fn p2_sc_g(m:int, o:int) -> int = buf_u64(m + o_p2_sc_state(), o);
+/// Write scalar scanner state.
+effect(mmap) fn p2_sc_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_p2_sc_state(), o, v);
+/// Locate a scalar lexical CFG frame.
+fn p2_sc_frame(m:int, d:int) -> int = m + o_p2_sc_frames() + d * 128;
+
+/// Append a bounded plan event: inactive loop placeholder, open, or close.
+effect(mmap) fn p2_sc_plan_add(m:int, pos:int, kind:int) -> int =
+  let n = p2_sc_g(m, 0) in
+  (n >= 4096) ? (let bad = p2_err(m, 23) in (0 - 1) + (bad & 0)) :
+  (pos < 0 || kind < 0 || kind > 2 ||
+   (n > 0 && pos < buf_u64(m + o_p2_sc_plan_rows() + (n - 1) * 16, 0))) ?
+    (let bad = p2_err(m, 32) in (0 - 1) + (bad & 0)) : (
+      let row = m + o_p2_sc_plan_rows() + n * 16 in
+      let w = w28_sttb_p64(row, 0, pos) + w28_sttb_p64(row, 8, kind) in
+      n + 1 + ((w + p2_sc_s(m, 0, n + 1)) & 0)
+    );
+
+/// Initialize a lexical sequence with independent may/must return state.
+effect(mmap) fn p2_sc_init_frame(m:int, d:int, kind:int, loop_event:int) -> int =
+  let f = p2_sc_frame(m, d) in
+  (w28_sttb_p64(f, 0, kind) + w28_sttb_p64(f, 8, 0) + w28_sttb_p64(f, 16, 0) +
+   w28_sttb_p64(f, 24, 0) + w28_sttb_p64(f, 32, 0) + w28_sttb_p64(f, 40, 0) +
+   w28_sttb_p64(f, 48, 0) + w28_sttb_p64(f, 56, 0) + w28_sttb_p64(f, 64, 0) +
+   w28_sttb_p64(f, 72, 0) + w28_sttb_p64(f, 80, 0) + w28_sttb_p64(f, 88, 0) +
+   w28_sttb_p64(f, 96, loop_event) + w28_sttb_p64(f, 104, 0) +
+   w28_sttb_p64(f, 112, 0) + w28_sttb_p64(f, 120, 0)) & 0;
+
+/// Compose a completed statement into its sequence and end any active continuation segment.
+effect(mmap) fn p2_sc_complete_stmt(m:int, f:int, may:int, must:int, end:int) -> int =
+  let guarded = buf_u64(f, 32) in
+  let close = (may != 0 && guarded != 0) ? p2_sc_plan_add(m, end, 2) : 0 in
+  let g = (may != 0) ? 0 : guarded in
+  (w28_sttb_p64(f, 8, ((buf_u64(f, 8) != 0 || may != 0) ? 1 : 0)) +
+   w28_sttb_p64(f, 16, ((buf_u64(f, 16) != 0 || must != 0) ? 1 : 0)) +
+   w28_sttb_p64(f, 24, may) + w28_sttb_p64(f, 32, g) + w28_sttb_p64(f, 40, 0) +
+   w28_sttb_p64(f, 48, 0) + w28_sttb_p64(f, 56, 0) + w28_sttb_p64(f, 64, 0) +
+   (close & 0)) & 0;
+
+/// Predicate helper checking kw in.
+effect(mmap) fn is_kw_in(p:int, l:int) -> int = (l == 2 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 110) ? 1 : 0;
+
+/// Read at most 18 decimal digits for a bounded, exact control literal fact.
+effect(mmap) fn p2_sc_literal_digit_s(done:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  (done != 0 || p >= p2_g(m, 96)) ? 1 : (
+    let c = w28_sttb_ub(p2_g(m, 136), p) in
+    (bslice_is_digit(c) == 0) ? 1 :
+    (p2_sc_g(m, 24) >= 18) ? (let bad = p2_sc_s(m, 40, 0) in 1 + (bad & 0)) : (
+      (p2_sc_s(m, 24, p2_sc_g(m, 24) + 1) +
+       p2_sc_s(m, 32, p2_sc_g(m, 32) * 10 + c - 48) + p2_s(m, 88, p + 1)) & 0
+    )
+  );
+
+/// Probe a single signed decimal literal without evaluating general expressions.
+effect(mmap) fn p2_sc_read_literal(m:int) -> int =
+  let c = p2_peek(m) in
+  let neg = (c == 45) ? 1 : 0 in
+  let a = (neg != 0) ? p2_s(m, 88, p2_g(m, 88) + 1) + p2_skip_ws(m) : 0 in
+  let init = p2_sc_s(m, 24, 0) + p2_sc_s(m, 32, 0) + p2_sc_s(m, 40, 1) + (a & 0) in
+  let d = iterate(p2_sc_literal_digit_s, 19, init & 0, m) in
+  let ok = (p2_sc_g(m, 24) > 0 && p2_sc_g(m, 40) != 0) ? 1 : 0 in
+  let z = p2_sc_s(m, 40, ok) in
+  (neg != 0 ? 0 - p2_sc_g(m, 32) : p2_sc_g(m, 32)) + ((d + z) & 0);
+
+/// Consume one delimiter during a literal fact probe, without setting source errors.
+effect(mmap) fn p2_sc_try_c(m:int, ch:int) -> int =
+  (p2_peek(m) == ch) ? 1 + (p2_s(m, 88, p2_g(m, 88) + 1) & 0) : 0;
+
+/// Test whether the bounded probe has consumed its entire authored header span.
+effect(mmap) fn p2_sc_probe_end(m:int) -> int =
+  let z = p2_skip_ws(m) in
+  (p2_g(m, 88) + (z & 0) == p2_g(m, 96)) ? 1 : 0;
+
+/// Return unknown/false/true for an exact parenthesized signed decimal condition.
+effect(mmap) fn p2_sc_probe_if(m:int) -> int =
+  let a = p2_sc_try_c(m, 40) in
+  let v = p2_sc_read_literal(m + (a & 0)) in
+  let ok = p2_sc_g(m, 40) in
+  let z = p2_sc_try_c(m, 41) in
+  (a != 0 && ok != 0 && z != 0 && p2_sc_probe_end(m) != 0) ? ((v == 0) ? 1 : 2) : 0;
+
+/// Probe a literal range-form for header; exact ascending bounds are nonempty.
+effect(mmap) fn p2_sc_probe_for_range(m:int) -> int =
+  let n = p2_read_id(m) in
+  let k = p2_read_id(m) in
+  let kw = is_kw_in(p2_g(m, 136) + p2_g(m, 104), k) in
+  let a = p2_sc_read_literal(m) in
+  let ao = p2_sc_g(m, 40) in
+  let d1 = p2_sc_try_c(m, 46) in let d2 = p2_sc_try_c(m, 46) in
+  let b = p2_sc_read_literal(m) in
+  let bo = p2_sc_g(m, 40) in
+  (n > 0 && kw != 0 && ao != 0 && d1 != 0 && d2 != 0 && bo != 0 &&
+   p2_sc_probe_end(m) != 0) ? ((a < b) ? 2 : 1) : 0;
+
+/// Probe a literal explicit bounded for header, without evaluating its body.
+effect(mmap) fn p2_sc_probe_for_call(m:int) -> int =
+  let o = p2_sc_try_c(m, 40) in let n = p2_read_id(m) in
+  let c0 = p2_sc_try_c(m, 44) in let a = p2_sc_read_literal(m) in let ao = p2_sc_g(m, 40) in
+  let c1 = p2_sc_try_c(m, 44) in let b = p2_sc_read_literal(m) in let bo = p2_sc_g(m, 40) in
+  let c2 = p2_sc_try_c(m, 44) in let limit = p2_sc_read_literal(m) in let lo = p2_sc_g(m, 40) in
+  let z = p2_sc_try_c(m, 41) in
+  (o != 0 && n > 0 && c0 != 0 && ao != 0 && c1 != 0 && bo != 0 &&
+   c2 != 0 && lo != 0 && limit > 0 && limit <= 1000000 && z != 0 &&
+   p2_sc_probe_end(m) != 0) ? ((a < b) ? 2 : 1) : 0;
+
+/// Probe whether a literal bounded while condition executes at least one iteration.
+effect(mmap) fn p2_sc_probe_while(m:int) -> int =
+  let o = p2_sc_try_c(m, 40) in let limit = p2_sc_read_literal(m) in
+  let lo = p2_sc_g(m, 40) in let c = p2_sc_try_c(m, 44) in let v = p2_sc_read_literal(m) in
+  let vo = p2_sc_g(m, 40) in let z = p2_sc_try_c(m, 41) in
+  (o != 0 && lo != 0 && limit > 0 && limit <= 1000000 && c != 0 && vo != 0 &&
+   z != 0 && p2_sc_probe_end(m) != 0) ? ((v == 0) ? 1 : 2) : 0;
+
+/// Read a narrow literal control fact and restore the original scanner cursor exactly.
+effect(mmap) fn p2_sc_header_fact(m:int, start:int, end:int, mode:int) -> int =
+  let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+  let a = p2_s(m, 88, start) + p2_s(m, 96, end) in
+  let fact = (mode == 2) ? p2_sc_probe_if(m + (a & 0)) :
+    (mode == 3) ? ((p2_peek(m + (a & 0)) == 40) ? p2_sc_probe_for_call(m) : p2_sc_probe_for_range(m)) :
+    (mode == 4) ? p2_sc_probe_while(m + (a & 0)) : 0 in
+  let z = p2_s(m, 88, p) + p2_s(m, 96, e) in
+  fact + (z & 0);
+
+
+/// Begin one authored statement; only a continuation after a returning statement needs a guard.
+effect(mmap) fn p2_sc_start_stmt(m:int, f:int, p:int) -> int =
+  let need = buf_u64(f, 24) in
+  let ev = (need != 0) ? p2_sc_plan_add(m, p, 1) : 0 in
+  let mark = (need != 0) ? w28_sttb_p64(f, 32, 1) + w28_sttb_p64(f, 24, 0) : 0 in
+  let n = p2_read_id(m + ((ev + mark) & 0)) in
+  let ip = p2_g(m, 136) + p2_g(m, 104) in
+  (n <= 0) ? (let bad = p2_err(m, 32) in 1) : (
+    let mode = (is_kw_if(ip, n) != 0) ? 2 :
+      (is_kw_for(ip, n) != 0) ? 3 : (is_kw_while_bounded(ip, n) != 0) ? 4 : 0 in
+    let header = (is_kw_return(ip, n) != 0) ? 1 :
+      (mode == 2) ? 2 : (mode >= 3) ? 3 : 0 in
+    (is_kw_while(ip, n) != 0) ? (let bad = p2_err(m, 31) in 1) :
+      (w28_sttb_p64(f, 40, 1) + w28_sttb_p64(f, 48, header) +
+       w28_sttb_p64(f, 56, 0) + w28_sttb_p64(f, 104, p2_g(m, 88)) +
+       w28_sttb_p64(f, 112, mode) + w28_sttb_p64(f, 120, 0)) & 0
+  );
+
+/// Resolve a completed then arm, preserving an adjacent authored else.
+effect(mmap) fn p2_sc_pending_then(m:int, f:int, p:int, c:int) -> int =
+  let n = (bslice_is_alpha_us(c) != 0) ? p2_read_id(m) : 0 in
+  let ip = p2_g(m, 136) + p2_g(m, 104) in
+  (n > 0 && is_kw_else(ip, n) != 0) ?
+    (w28_sttb_p64(f, 64, 0) + w28_sttb_p64(f, 48, 4) + w28_sttb_p64(f, 56, 0)) & 0 :
+    (p2_s(m, 88, p) + p2_sc_complete_stmt(m, f,
+      ((buf_u64(f, 120) == 1) ? 0 : buf_u64(f, 72)),
+      ((buf_u64(f, 120) == 2) ? buf_u64(f, 80) : 0), buf_u64(f, 88))) & 0;
+
+/// Enter a structured body, reserving a per-iteration guard only if its loop may return.
+effect(mmap) fn p2_sc_open_block(m:int, d:int, f:int, p:int) -> int =
+  (d >= 63) ? (let bad = p2_err(m, 23) in 1) : (
+    let h = buf_u64(f, 48) in
+    let kind = (h == 2) ? 1 : (h == 3) ? 3 : 2 in
+    let fact = (kind == 1 || kind == 3) ?
+      p2_sc_header_fact(m, buf_u64(f, 104), p, buf_u64(f, 112)) : 0 in
+    let fc = (kind == 1) ? w28_sttb_p64(f, 120, fact) : 0 in
+    let ev = (kind == 3) ? p2_sc_plan_add(m, p + 1, 0) : 0 in
+    // Keep the loop fact with its persistent placeholder, not a statement's header scratch.
+    let packed = (kind == 3) ? ev * 4 + fact : 0 in
+    let init = p2_sc_init_frame(m, d + 1, kind, packed) in
+    (fc + init + p2_sc_s(m, 8, d + 1) + p2_s(m, 88, p + 1)) & 0
+  );
+
+/// Finish a lexical sequence and propagate its return facts to its enclosing control statement.
+effect(mmap) fn p2_sc_close_block(m:int, d:int, f:int, p:int) -> int =
+  (d <= 0 || buf_u64(f, 40) != 0 || buf_u64(f, 64) != 0) ?
+    (let bad = p2_err(m, 32) in 1) : (
+      let kind = buf_u64(f, 0) in let may = buf_u64(f, 8) in let must = buf_u64(f, 16) in
+      let c0 = (buf_u64(f, 32) != 0) ? p2_sc_plan_add(m, p, 2) : 0 in
+      let c1 = (kind == 3 && may != 0) ? (
+        let row = buf_u64(f, 96) / 4 in
+        (row <= 0) ? p2_err(m, 32) : (
+          let enable = w28_sttb_p64(m + o_p2_sc_plan_rows() + (row - 1) * 16, 8, 1) in
+          p2_sc_plan_add(m + (enable & 0), p, 2) & 0
+        )
+      ) : 0 in
+      let parent = p2_sc_frame(m, d - 1) in
+      let r = (kind == 1) ? (
+        w28_sttb_p64(parent, 64, 1) + w28_sttb_p64(parent, 72, may) +
+        w28_sttb_p64(parent, 80, must) + w28_sttb_p64(parent, 88, p + 1)
+      ) : (kind == 2) ?
+        p2_sc_complete_stmt(m, parent,
+          (buf_u64(parent, 120) == 2) ? buf_u64(parent, 72) :
+          (buf_u64(parent, 120) == 1) ? may : ((buf_u64(parent, 72) != 0 || may != 0) ? 1 : 0),
+          (buf_u64(parent, 120) == 2) ? buf_u64(parent, 80) :
+          (buf_u64(parent, 120) == 1) ? must : ((buf_u64(parent, 80) != 0 && must != 0) ? 1 : 0), p + 1) :
+        p2_sc_complete_stmt(m, parent, ((buf_u64(f, 96) % 4 == 1) ? 0 : may),
+          ((buf_u64(f, 96) % 4 == 2) ? must : 0), p + 1) in
+      (c0 + c1 + r + p2_sc_s(m, 8, d - 1) + p2_s(m, 88, p + 1)) & 0
+    );
+
+/// Skip balanced expression braces without treating a match arm as a control block.
+effect(mmap) fn p2_sc_skip_expr_braces(m:int) -> int =
+  let a = p2_s(m, 88, p2_g(m, 88) + 1) + p2_s(m, 280, 1) in
+  let done = iterate(skip_braces_s, 16384, a & 0, m) in
+  let p = p2_g(m, 88) in
+  (done == 0 || p >= p2_g(m, 96) || w28_sttb_ub(p2_g(m, 136), p) != 125) ?
+    (let bad = p2_err(m, 32) in 1) : p2_s(m, 88, p + 1) & 0;
+
+/// Scan punctuation inside a source statement without type-checking its expression.
+effect(mmap) fn p2_sc_stmt_token(m:int, d:int, f:int, p:int, c:int) -> int =
+  let h = buf_u64(f, 48) in let pd = buf_u64(f, 56) in
+  (c == 34) ? p2_skip_string(m) :
+  (c == 59) ? (
+    (pd != 0 || h > 1) ? (let bad = p2_err(m, 32) in 1) : (
+      let r = (h == 1) ? 1 : 0 in
+      (p2_sc_complete_stmt(m, f, r, r, p + 1) + p2_s(m, 88, p + 1)) & 0
+    )
+  ) :
+  (c == 123) ? ((h >= 2 && pd == 0) ? p2_sc_open_block(m, d, f, p) : p2_sc_skip_expr_braces(m)) :
+  (c == 125) ? (let bad = p2_err(m, 32) in 1) :
+  (bslice_is_alpha_us(c) != 0) ? (p2_read_id(m) & 0) : (
+    let np = pd + ((c == 40 || c == 91) ? 1 : ((c == 41 || c == 93) ? (0 - 1) : 0)) in
+    (np < 0) ? (let bad = p2_err(m, 32) in 1) :
+      (w28_sttb_p64(f, 56, np) + p2_s(m, 88, p + 1)) & 0
+  );
+
+/// Scan one scalar helper CFG token, including unreachable statements.
+effect(mmap) fn p2_sc_scan_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    let d = p2_sc_g(m, 8) in let f = p2_sc_frame(m, d) in
+    (p >= e) ? (
+      (d != 0) ? (let bad = p2_err(m, 32) in 1) :
+      (buf_u64(f, 64) != 0) ? p2_sc_pending_then(m, f, p, 0) :
+      (buf_u64(f, 40) != 0) ? (let bad = p2_err(m, 32) in 1) : (
+        let z = (buf_u64(f, 32) != 0) ? p2_sc_plan_add(m, p, 2) : 0 in
+        1 + (z & 0)
+      )
+    ) : (
+      let b = p2_g(m, 136) in let c = w28_sttb_ub(b, p) in
+      (bslice_is_ws(c) != 0) ? p2_s(m, 88, p + 1) & 0 :
+      (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+        let q = p2_s(m, 88, p + 2) in iterate(p2_skip_line_s, 4096, q & 0, m) & 0
+      ) :
+      (buf_u64(f, 64) != 0) ? p2_sc_pending_then(m, f, p, c) :
+      (buf_u64(f, 40) == 0) ?
+        ((c == 125) ? p2_sc_close_block(m, d, f, p) : p2_sc_start_stmt(m, f, p)) :
+      p2_sc_stmt_token(m, d, f, p, c)
+    )
+  );
+
+/// Prove scalar/f32 helper return completeness and save its continuation plan.
+effect(mmap) fn p2_check_scalar_return(m:int, fi:int) -> int =
+  let fe = m + o_fns() + fi * 576 in
+  let saved_p = p2_g(m, 88) in let saved_e = p2_g(m, 96) in
+  let start = p2_sc_g(m, 0) in
+  let bo = buf_u64(fe, 24) in let be = bo + buf_u64(fe, 32) in
+  let a = p2_s(m, 88, bo) + p2_s(m, 96, be) + p2_sc_s(m, 8, 0) +
+          p2_sc_init_frame(m, 0, 0, 0) in
+  let done = iterate(p2_sc_scan_s, 65536, a & 0, m) in
+  let root = p2_sc_frame(m, 0) in
+  let complete = (done != 0 && p2_g(m, 88) == be && p2_sc_g(m, 8) == 0 &&
+                  buf_u64(root, 40) == 0 && buf_u64(root, 64) == 0) ? 1 : 0 in
+  let must = buf_u64(root, 16) in
+  let z = p2_s(m, 88, saved_p) + p2_s(m, 96, saved_e) in
+  (p2_g(m, 0) != 0) ? z & 0 :
+  (complete == 0) ? p2_err(m, 32) :
+  (must == 0) ? p2_err(m, 36) : (
+    let row = m + o_p2_sc_fn_plans() + fi * 16 in
+    (w28_sttb_p64(row, 0, start) + w28_sttb_p64(row, 8, p2_sc_g(m, 0)) + z) & 0
+  );
+
+/// Read expanded-source guard marker state.
+effect(mmap) fn p2_guard_g(m:int, o:int) -> int = buf_u64(m + o_p2_guard_state(), o);
+/// Write expanded-source guard marker state.
+effect(mmap) fn p2_guard_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_p2_guard_state(), o, v);
+
+/// Emit a compiler-owned guard and its exact expanded-source marker.
+effect(mmap) fn p2_guard_emit(m:int, cid:int, kind:int) -> int =
+  let n = p2_guard_g(m, 0) in
+  (n >= 4096) ? p2_err(m, 23) :
+  (cid <= 0 || (kind != 1 && kind != 2) || p2_g(m, 448) != 0) ?
+    p2_err(m, 32) : (
+      let row = m + o_p2_guard_marks() + n * 16 in
+      let mark = w28_sttb_p64(row, 0, p2_g(m, 64)) + w28_sttb_p64(row, 8, kind) +
+                 p2_guard_s(m, 0, n + 1) in
+      (kind == 1) ? (
+        src_b3(m + (mark & 0), 105, 102, 32) + src_b3(m, 40, 95, 100) + src_i64(m, cid) +
+        src_b4(m, 32, 61, 61, 32) + src_b(m, 48) + src_b4(m, 41, 32, 123, 10)
+      ) & 0 : (src_b2(m + (mark & 0), 125, 10) & 0)
+    );
+
+/// Start one call frame's original-source plan cursor.
+effect(mmap) fn p2_sc_call_init(m:int, sp:int, fi:int, rty:int) -> int =
+  let row = m + o_p2_sc_calls() + sp * 24 in
+  let plan = m + o_p2_sc_fn_plans() + fi * 16 in
+  let a = (rty == 1 || rty == 3) ? buf_u64(plan, 0) : 0 in
+  let b = (rty == 1 || rty == 3) ? buf_u64(plan, 8) : 0 in
+  (w28_sttb_p64(row, 0, a) + w28_sttb_p64(row, 8, b)) & 0;
+
+/// Emit one matching original-position event in order, never skip a stale plan row.
+effect(mmap) fn p2_sc_apply_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let sp = p2_g(m, 80) in let row = m + o_p2_sc_calls() + sp * 24 in
+    let n = buf_u64(row, 0) in let end = buf_u64(row, 8) in
+    (n >= end) ? 1 : (
+      let event = m + o_p2_sc_plan_rows() + n * 16 in
+      let pos = buf_u64(event, 0) in let p = p2_g(m, 88) in
+      (pos > p) ? 1 : (pos < p) ? (let bad = p2_err(m, 32) in 1) : (
+        let kind = buf_u64(event, 8) in
+        let emit = (kind == 0) ? 0 : p2_guard_emit(m, p2_g(m, 200), kind) in
+        (w28_sttb_p64(row, 0, n + 1) + emit) & 0
+      )
+    )
+  );
+
+/// Apply a call's exact source-offset plan before advancing its authored token cursor.
+effect(mmap) fn p2_sc_apply(m:int) -> int =
+  let sp = p2_g(m, 80) in
+  (sp <= 0) ? 0 : (
+    let row = m + o_p2_sc_calls() + sp * 24 in
+    let n = buf_u64(row, 0) in let end = buf_u64(row, 8) in
+    (n >= end || buf_u64(m + o_p2_sc_plan_rows() + n * 16, 0) > p2_g(m, 88)) ? 0 :
+      iterate(p2_sc_apply_s, end - n, 0, m) & 0
+  );
+
+/// Verify that a call frame consumed every source plan event.
+effect(mmap) fn p2_sc_call_done(m:int, sp:int) -> int =
+  let row = m + o_p2_sc_calls() + sp * 24 in
+  (sp <= 0 || buf_u64(row, 0) == buf_u64(row, 8)) ? 1 : 0;
+
+/// Start an independent lowerer consumption of the same expanded guard markers.
+effect(mmap) fn p2_guard_read_reset(m:int) -> int =
+  (p2_guard_s(m, 8, 0) + p2_guard_s(m, 16, 0)) & 0;
+
+/// Consume only the next compiler-authored brace marker at the exact source cursor.
+effect(mmap) fn p2_guard_mark_kind(m:int, pos:int, authored_depth:int) -> int =
+  let i = p2_guard_g(m, 8) in let n = p2_guard_g(m, 0) in
+  (i >= n) ? 0 : (
+    let row = m + o_p2_guard_marks() + i * 16 in
+    let p = buf_u64(row, 0) in
+    (p > pos) ? 0 : (p < pos) ? (0 - 1) : (
+      let kind = buf_u64(row, 8) in let prior = p2_guard_g(m, 16) in
+      let depth = prior + ((kind == 1) ? 1 : (0 - 1)) in
+      // A synthetic continuation must close in precisely its original
+      // authored lexical sequence, never across an authored region boundary.
+      (depth < 0 || depth > 64 || authored_depth < 0 || (kind != 1 && kind != 2) ||
+       (kind == 2 && buf_u64(m + o_p2_guard_state() + 128, depth * 8) != authored_depth)) ?
+        (0 - 1) : (
+          let a = (kind == 1) ? w28_sttb_p64(m + o_p2_guard_state() + 128, prior * 8, authored_depth) : 0 in
+          kind + ((p2_guard_s(m, 8, i + 1) + p2_guard_s(m, 16, depth) + a) & 0)
+        )
+    )
+  );
+
+/// Require every compiler-owned marker to be consumed with balanced guard braces.
+effect(mmap) fn p2_guard_read_complete(m:int) -> int =
+  (p2_guard_g(m, 8) == p2_guard_g(m, 0) && p2_guard_g(m, 16) == 0) ? 1 : 0;
+
+
 /// Validate every helper signature, including unused helpers.
 effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -574,7 +959,7 @@ effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
     // choice of caller-owned formal aliases, never a forged or fresh pointer.
     (ty == 2 && buf_u64(fe, 560) <= 0) ? (let bad = p2_err(m, 36) in 1) : (
       let c = (ty >= 4) ? p2_check_nominal_return(m, fe, ty) :
-              (ty == 2) ? p2_check_borrowed_slice(m, i, buf_u64(fe, 560)) : 0 in
+              (ty == 2) ? p2_check_borrowed_slice(m, i, buf_u64(fe, 560)) : p2_check_scalar_return(m, i) in
       let a = p2_s(m, 184, i) + w28_sttb_p64(fe, 16, ty) in
       iterate(p2_resolve_param_s, buf_u64(fe, 8), (a + c) & 0, m) & 0
     )
@@ -1226,7 +1611,7 @@ effect(mmap) fn p2_enter_call_frame(m:int, fi:int, caller_cid:int, new_cid:int) 
             w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
             w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) +
             w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 56, 0) in
-  (_r0 + _d0 + _lb + _sv + _ac) & 0;
+  (p2_sc_call_init(m + (_ac & 0), sp + 1, fi, rty) + _r0 + _d0 + _lb + _sv + _ac) & 0;
 
 /// Surface-to-TIR bridge internal helper: push call frame.
 effect(mmap) fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
@@ -1302,7 +1687,7 @@ effect(mmap) fn pop_call_frame(m:int, sp:int) -> int =
 /// Reset per-root expansion state without disturbing the declaration registry.
 effect(mmap) fn p2_reset_expansion(m:int, prefix:int) -> int =
   (p2_s(m, 64, prefix) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
-   p2_bind_reset(m) + p2_s(m, 448, 0) + p2_s(m, 248, 0) +
+   p2_bind_reset(m) + p2_guard_s(m, 0, 0) + p2_s(m, 448, 0) + p2_s(m, 248, 0) +
    w28_sttb_p64(m + o_cstk(), 40, 0) + w28_sttb_p64(m + o_cstk(), 48, 0) +
    w28_sttb_p64(m + o_cstk(), 56, 0)) & 0;
 
@@ -1314,7 +1699,8 @@ effect(mmap, write) fn p2_collect_declarations(m:int) -> int =
   let done = iterate(p2_collect_top_s, 256, a & 0, m) in
   (p2_g(m, 0) != 0) ? p2_g(m, 0) :
   (done == 0 || p2_g(m, 88) != mlen || p2_g(m, 256) == 0) ? 32 : (
-    let sig = iterate(p2_resolve_signature_s, p2_g(m, 40), 0, m) in
+    let init = p2_sc_s(m, 0, 0) in
+    let sig = iterate(p2_resolve_signature_s, p2_g(m, 40), init & 0, m) in
     p2_g(m, 0) + (sig & 0)
   );
 

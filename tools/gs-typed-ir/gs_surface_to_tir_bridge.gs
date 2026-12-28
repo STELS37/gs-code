@@ -241,16 +241,12 @@ fn is_f32_field(m:int, qh:int) -> int =
 
 
 
-/// Predicate helper checking kw in.
-effect(mmap) fn is_kw_in(p:int, l:int) -> int = (l == 2 && w28_sttb_ub(p, 0) == 105 && w28_sttb_ub(p, 1) == 110) ? 1 : 0;
 /// Predicate helper checking kw let.
 effect(mmap) fn is_kw_let(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 108 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
 /// Predicate helper checking kw get.
 effect(mmap) fn is_kw_get(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 103 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
 /// Predicate helper checking kw set.
 effect(mmap) fn is_kw_set(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
-/// Predicate helper checking kw while.
-effect(mmap) fn is_kw_while(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 119 && w28_sttb_ub(p, 1) == 104 && w28_sttb_ub(p, 2) == 105 && w28_sttb_ub(p, 3) == 108 && w28_sttb_ub(p, 4) == 101) ? 1 : 0;
 /// Predicate helper checking kw assign.
 effect(mmap) fn is_kw_assign(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 115 && w28_sttb_ub(p, 2) == 115 && w28_sttb_ub(p, 3) == 105 && w28_sttb_ub(p, 4) == 103 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw slice get.
@@ -2289,16 +2285,24 @@ fn stmt_close_brace(m:int) -> int =
     ) : (0 + ((_0 + _1 + _2) & 0))
   );
 
+/// Close a compiler-owned guard without changing authored lexical capability depth.
+effect(mmap) fn stmt_close_return_guard(m:int) -> int =
+  (w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) + out_b2(m, 125, 10)) & 0;
+
 /// Surface-to-TIR bridge helper: parse stmt s.
 effect(mmap) fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
+    let mark = p2_guard_mark_kind(m + (c & 0), w28_sttb_st_g(m, 8), w28_sttb_st_g(m, 176)) in
+    (mark < 0 || (mark == 1 && c != 105) || (mark == 2 && c != 125)) ? (let bad = fail_err(m, 32) in 1) :
+    (mark == 2) ? stmt_close_return_guard(m) :
     (c == 0) ? (let _e = fail_err(m, 32) in 1) :
     (c == 125) ? stmt_close_brace(m) :
     (bslice_is_alpha_us(c) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      (mark == 1 && is_kw_if(p1, l1) == 0) ? (let bad = fail_err(m, 32) in 1) :
       (is_kw_while(p1, l1) != 0) ? (let _e = fail_err(m, 31) in 1) :
       (is_kw_let(p1, l1) != 0) ? stmt_let(m) :
       (is_kw_return(p1, l1) != 0) ? (
@@ -2333,7 +2337,7 @@ effect(mmap) fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let _2 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 123) in
         let _3 = out_b4(m, 105, 102, 32, 40) + out_pool(m, eoff, elen) + out_b4(m, 41, 32, 123, 10) in
-        let _4 = w28_sttb_st_s(m, 176, w28_sttb_st_g(m, 176) + 1) in
+        let _4 = w28_sttb_st_s(m, 176, w28_sttb_st_g(m, 176) + ((mark == 1) ? 0 : 1)) in
         0 + ((_0 + _1 + _2 + _3 + _4) & 0)
       ) :
       (is_kw_for(p1, l1) != 0) ? stmt_for(m) :
@@ -2463,10 +2467,10 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: lower buf.
 fn lower_buf(m:int, slen:int) -> int =
   let _0 = w28_sttb_zero_mem(m, m + w28_sttb_o_st(), 512) in
-  let _1 = w28_sttb_st_s(m, 0, slen) in
+  let _1 = w28_sttb_st_s(m, 0, slen) + p2_guard_read_reset(m) in
   let _2 = iterate(w28_sttb_parse_top_s, 128, (_0 + _1) & 0, m) in
   let err = w28_sttb_st_g(m, 24) in
-  (err != 0) ? err : (w28_sttb_st_g(m, 192) == 0) ? 32 : 0;
+  (err != 0) ? err : (w28_sttb_st_g(m, 192) == 0 || p2_guard_read_complete(m) == 0) ? 32 : 0;
 
 // === Phase 6C: Transitive `import` Resolver (Pass 1) & User Function Call Expander (Pass 2) ===
 // New exit codes:
@@ -2884,7 +2888,10 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   ) :
   (prev_dot == 0 && next_dot == 0 && is_kw_for(ip, idl) != 0 && p2_g(m, 448) == 0) ? (
     let save_p = p2_g(m, 88) in
-    let _ln = p2_read_id(m) in
+    // Both range and explicit bounded-for syntax introduce the same local.
+    let form = p2_peek(m) in
+    let shift = (form == 40) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+    let _ln = p2_read_id(m + (shift & 0)) in
     let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
     let _reg = (cid > 0 && vlen > 0) ? p2_register_binding(m, cid, b + voff, vlen, 0, 1) : 0 in
     let _rs = p2_s(m, 88, save_p) in
@@ -2916,8 +2923,10 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
     let ms = buf_u64(cf, 56) in
     let p = p2_g(m, 88) in
     let e = p2_g(m, 96) in
-    (p >= e) ? (
-      (ms != 0) ? (let er = p2_err(m, 32) in 1) :
+    let plan = p2_sc_apply(m) in
+    (p2_g(m, 0) != 0) ? 1 :
+    (p >= e + (plan & 0)) ? (
+      (ms != 0 || p2_sc_call_done(m, sp) == 0) ? (let er = p2_err(m, 32) in 1) :
       (sp == 0) ? (let _fl = flush_lbuf(m, 0) in 1 + (_fl & 0)) : (pop_call_frame(m, sp) & 0)
     ) : (
       let b = p2_g(m, 136) in
