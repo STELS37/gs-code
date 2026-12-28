@@ -1,0 +1,111 @@
+import "std/arena.gs"
+
+/// Pack nonnegative cap, prefix and append length, a byte value and append kind into a test-only descriptor.
+fn sbqa_desc(cap:int,pre:int,n:int,b:int,k:int)->int =
+  cap | (pre<<10) | (n<<20) | (b<<30) | (k<<38);
+/// Decode the caller's capacity from the test descriptor.
+fn sbqa_cap(d:int)->int = d&1023;
+/// Decode the initial prefix length from the test descriptor.
+fn sbqa_pre(d:int)->int = (d>>10)&1023;
+/// Decode the subsequent append length from the test descriptor.
+fn sbqa_n(d:int)->int = (d>>20)&1023;
+/// Decode the append kind: 0 slice, 1 byte.
+fn sbqa_kind(d:int)->int = (d>>38)&1;
+/// Exact caller-owned test backing: small cases use 64 bytes, dense cases 576 bytes.
+fn sbqa_back(d:int)->int = sbqa_cap(d)<=32 && sbqa_n(d)<=32 ? 64 : 576;
+/// Nonzero distinct initial destination bytes; full finish must preserve the byte just beyond logical capacity.
+fn sbqa_init_byte(i:int)->int = 1+((19*i+73)%255);
+/// Deterministic disjoint prefix bytes, including ordinary embedded zero bytes.
+fn sbqa_prefix_byte(i:int)->int = i%17==7 ? 0 : (17*i+31)%256;
+/// Different deterministic disjoint append bytes, including ordinary embedded zero bytes.
+fn sbqa_slice_byte(i:int)->int = i%13==5 ? 0 : (23*i+193)%256;
+/// Reset the backing and both disjoint readable input spans in one valid mapped region.
+effect(mmap) fn sbqa_reset(p:int,i:int)->int =
+  let a=buf_set_byte(p+256,i,sbqa_init_byte(i)) in
+  let b=buf_set_byte(p+1024,i,sbqa_prefix_byte(i)) in
+  let c=buf_set_byte(p+2048,i,sbqa_slice_byte(i)) in p+((a+b+c)&0);
+/// Compare a complete StrBuf header and adjacent canaries with independent expected length, capacity and pointer.
+effect(mmap) fn sbqa_header(p:int,d:int,ln:int)->bool =
+  let h=p+64 in let q=p+256 in
+  sb_ptr(h)==q && sb_len(h)==ln && sb_cap(h)==sbqa_cap(d) &&
+  buf_u64(h,0)==q && buf_u64(h,8)==ln && buf_u64(h,16)==sbqa_cap(d) &&
+  buf_u64(p,56)==1234567890123456 && buf_u64(p,88)==2345678901234567;
+/// Compare one exact backing byte for each transition, including the reserved terminator and all untouched cells.
+effect(mmap) fn sbqa_snapshot(ok:int,i:int,p:int,d:int,stage:int)->int =
+  let cap=sbqa_cap(d),pre=sbqa_pre(d),n=sbqa_n(d) in
+  let fit=n<=cap-pre in let added=fit ? n : 0 in let ln=pre+added in
+  let value=stage==0 ? sbqa_init_byte(i) :
+    i<pre ? sbqa_prefix_byte(i) :
+    stage>=3 && i<ln ? (sbqa_kind(d)==1 ? ((d>>30)&255) : sbqa_slice_byte(i-pre)) :
+    stage==2 && i==pre && pre<cap ? 0 :
+    stage==3 && i==pre && pre<cap && added==0 ? 0 :
+    stage>=4 && i==ln && ln<cap ? 0 : sbqa_init_byte(i) in
+  ok==1 && (buf_byte(p+256,i)&255)==value ? 1 : 0;
+/// Compare both source spans byte-for-byte; sources are always disjoint from the destination and header.
+effect(mmap) fn sbqa_sources(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p+1024,i)&255)==sbqa_prefix_byte(i) &&
+  (buf_byte(p+2048,i)&255)==sbqa_slice_byte(i) ? 1 : 0;
+/// Verify exact header and all backing bytes for a single transition.
+effect(mmap) fn sbqa_state(p:int,d:int,stage:int,ln:int)->bool =
+  sbqa_header(p,d,ln) && iterate(sbqa_snapshot,sbqa_back(d),1,p,d,stage)==1;
+/// Valid transition sequence: init, slice prefix, finish, slice or byte append, finish, repeat finish, zero-length append.
+effect(mmap) fn sbqa_case(p:int,d:int)->int =
+  let cap=sbqa_cap(d),pre=sbqa_pre(d),n=sbqa_n(d) in
+  let fit=n<=cap-pre in let ln=pre+(fit ? n : 0) in
+  let p0=iterate(sbqa_reset,sbqa_back(d),p) in
+  let a=buf_set_u64(p0,56,1234567890123456),b=buf_set_u64(p0,88,2345678901234567) in
+  let h=p0+64+((a+b)&0),q=p0+256 in
+  sb_init(h,q,cap)!=h || sbqa_state(p0,d,0,0)==false ? 1 :
+  sb_push_slice(h,p0+1024,pre)!=0 || sbqa_state(p0,d,1,pre)==false ? 2 :
+  sb_finish_cstr(h)!=q || sbqa_state(p0,d,2,pre)==false ? 3 :
+  let rc=sbqa_kind(d)==1 ? sb_push_byte(h,(d>>30)&255) : sb_push_slice(h,p0+2048,n) in
+  rc!=(fit ? 0 : -1) || sbqa_state(p0,d,3,ln)==false ? 4 :
+  sb_finish_cstr(h)!=q || sbqa_state(p0,d,4,ln)==false ? 5 :
+  sb_finish_cstr(h)!=q || sbqa_state(p0,d,4,ln)==false ? 6 :
+  sb_push_slice(h,p0+2048,0)!=0 || sbqa_state(p0,d,4,ln)==false ? 7 :
+  iterate(sbqa_sources,sbqa_back(d),1,p0)!=1 ? 8 : 0;
+/// All 0..32 capacities, valid prefixes within capacity and every length 0..32 for the second slice append.
+effect(mmap) fn sbqa_small_slice(ok:int,i:int,p:int)->int =
+  let cap=i/1089,pre=(i/33)%33,n=i%33 in
+  ok!=0 ? ok : pre>cap ? 0 : sbqa_case(p,sbqa_desc(cap,pre,n,0,0));
+/// Eight byte values span embedded NUL, ASCII/control, high-bit and maximal bytes.
+fn sbqa_sample(i:int)->int =
+  i==0 ? 0 : i==1 ? 1 : i==2 ? 10 : i==3 ? 34 :
+  i==4 ? 65 : i==5 ? 127 : i==6 ? 128 : 255;
+/// All 0..32 capacities and valid prefixes with eight representative byte values.
+effect(mmap) fn sbqa_small_byte(ok:int,i:int,p:int)->int =
+  let cap=i/264,pre=(i/8)%33,b=sbqa_sample(i%8) in
+  ok!=0 ? ok : pre>cap ? 0 : sbqa_case(p,sbqa_desc(cap,pre,1,b,1));
+/// Eight representative empty, full, exact-fit and remaining-capacity states, each with a supplied byte value.
+fn sbqa_all_byte_spec(i:int,b:int)->int =
+  i==0 ? sbqa_desc(0,0,1,b,1) : i==1 ? sbqa_desc(1,0,1,b,1) :
+  i==2 ? sbqa_desc(2,0,1,b,1) : i==3 ? sbqa_desc(2,1,1,b,1) :
+  i==4 ? sbqa_desc(3,1,1,b,1) : i==5 ? sbqa_desc(8,8,1,b,1) :
+  i==6 ? sbqa_desc(32,31,1,b,1) : sbqa_desc(32,30,1,b,1);
+/// Exhaust all 256 byte values independently in those eight boundary-state categories.
+effect(mmap) fn sbqa_all_byte(ok:int,i:int,p:int)->int =
+  ok!=0 ? ok : sbqa_case(p,sbqa_all_byte_spec(i/256,i%256));
+/// Dense ordinary cases around 64/128/256/512-byte capacity boundaries, exact fit, insufficient room and embedded NUL.
+fn sbqa_dense_spec(i:int)->int =
+  i==0 ? sbqa_desc(64,0,64,0,0) : i==1 ? sbqa_desc(64,0,65,0,0) :
+  i==2 ? sbqa_desc(64,63,1,0,0) : i==3 ? sbqa_desc(64,63,2,0,0) :
+  i==4 ? sbqa_desc(128,64,63,0,0) : i==5 ? sbqa_desc(128,64,64,0,0) :
+  i==6 ? sbqa_desc(128,64,65,0,0) : i==7 ? sbqa_desc(256,127,129,0,0) :
+  i==8 ? sbqa_desc(256,255,0,0,0) : i==9 ? sbqa_desc(512,256,256,0,0) :
+  i==10 ? sbqa_desc(512,256,257,0,0) : i==11 ? sbqa_desc(512,0,512,0,0) :
+  i==12 ? sbqa_desc(512,512,0,0,0) : i==13 ? sbqa_desc(64,63,1,0,1) :
+  i==14 ? sbqa_desc(128,128,1,127,1) : sbqa_desc(512,510,1,255,1);
+/// Observe each dense valid-buffer state sequence.
+effect(mmap) fn sbqa_dense(ok:int,i:int,p:int)->int =
+  ok!=0 ? ok : sbqa_case(p,sbqa_dense_spec(i));
+/// Run the finite ordinary local append/finish matrix without any allocator or I/O operation beyond caller-owned scratch.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  let a=iterate(sbqa_small_slice,35937,0,p) in
+  a!=0 ? sys_exit(10+a) :
+  let b=iterate(sbqa_small_byte,8712,0,p) in
+  b!=0 ? sys_exit(20+b) :
+  let c=iterate(sbqa_all_byte,2048,0,p) in
+  c!=0 ? sys_exit(30+c) :
+  let d=iterate(sbqa_dense,16,0,p) in
+  sys_exit(d!=0 ? 40+d : 0);
