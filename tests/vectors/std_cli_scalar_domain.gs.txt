@@ -1,0 +1,61 @@
+// Pure ordinary scalar contracts only; no argv, token parsing or command execution.
+
+/// Independently packed table of allowed ordinary ASCII flag characters.
+fn cli_scalar_class_mask(g:int)->int =
+  g==1 ? 67051520 : g==2 ? 2147483648 : g==3 ? 134217726 : 0;
+
+/// One exact byte-class expectation from the packed oracle table.
+fn cli_scalar_char_case(ok:int,ch:int)->int =
+  let expected=(cli_scalar_class_mask(ch/32)>>(ch%32))&1 in
+  ok==1 && std_cli_is_flag_char(ch)==expected ? 1 : 0;
+
+/// Counts 0..128 and the two immediately adjacent values on either side.
+fn cli_scalar_argc_case(ok:int,i:int)->int =
+  let expected=i>=2 && i<=130 ? 1 : 0 in
+  ok==1 && std_cli_argc_ok(i-2)==expected ? 1 : 0;
+
+/// Lengths 0..4096 and the two immediately adjacent values on either side.
+fn cli_scalar_len_case(ok:int,i:int)->int =
+  let expected=i>=2 && i<=4098 ? 1 : 0 in
+  ok==1 && std_cli_arg_len_ok(i-2)==expected ? 1 : 0;
+
+/// Exhaust every 8-bit mask against all 62 valid duplicate-mask slots.
+fn cli_scalar_low_case(ok:int,i:int)->int =
+  let mask=i/62 in let slot=i%62 in
+  let expected=(mask>>slot)&1 in
+  ok==1 && std_cli_seen_before(mask,slot)==expected ? 1 : 0;
+
+/// Every ordered pair of set slots, with its complement in the 62-slot domain.
+fn cli_scalar_pair_case(ok:int,i:int)->int =
+  let left=i/3844 in let right=(i/62)%62 in let slot=i%62 in
+  let mask=(1<<left)|(1<<right) in
+  let complement=mask ^ 4611686018427387903 in
+  let expected=slot==left || slot==right ? 1 : 0 in
+  ok==1 && std_cli_seen_before(mask,slot)==expected &&
+    std_cli_seen_before(complement,slot)==1-expected ? 1 : 0;
+
+/// Eight mixed nonnegative masks; all values are smaller than 2^62.
+fn cli_scalar_mixed_mask(i:int)->int =
+  i==0 ? 0 :
+  i==1 ? 4611686018427387903 :
+  i==2 ? 1537228672809129301 :
+  i==3 ? 3074457345618258602 :
+  i==4 ? 81985529216486895 :
+  i==5 ? 4539908803882057983 :
+  i==6 ? 2305843009213693953 :
+  1152921506754330625;
+
+/// Compare all valid slots in each mixed mask against independent bit indexing.
+fn cli_scalar_mixed_case(ok:int,i:int)->int =
+  let mask=cli_scalar_mixed_mask(i/62) in let slot=i%62 in
+  let expected=(mask>>slot)&1 in
+  ok==1 && std_cli_seen_before(mask,slot)==expected ? 1 : 0;
+
+/// Report the first failing pure scalar cohort.
+effect(exit) fn main()->int =
+  sys_exit(iterate(cli_scalar_char_case,256,1)!=1 ? 1 :
+    iterate(cli_scalar_argc_case,133,1)!=1 ? 2 :
+    iterate(cli_scalar_len_case,4101,1)!=1 ? 3 :
+    iterate(cli_scalar_low_case,15872,1)!=1 ? 4 :
+    iterate(cli_scalar_pair_case,238328,1)!=1 ? 5 :
+    iterate(cli_scalar_mixed_case,496,1)!=1 ? 6 : 0);

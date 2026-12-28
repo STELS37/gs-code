@@ -1,0 +1,22 @@
+import "std/codec_base.gs"
+
+/// Search the literal ordered digit alphabet beginning with '!' by digit index 0..84.
+fn a85qa_find(best:int,i:int,b:int)->int =
+  b==33+i ? i : best;
+/// Check exact normal digit value and byte admission; z is admitted separately and has no ordinary digit value.
+fn a85qa_byte(ok:int,b:int)->int =
+  let digit=iterate(a85qa_find,85,-1,b) in
+  let allowed=digit>=0 || b==122 ? 1 : 0 in
+  ok==1 && b85_char_ok(b)==allowed && b85_digit(b)==digit ? 1 : 0;
+/// Every input length in the bounded 0..4096 scalar domain is accepted, not a complete-format validation.
+fn a85qa_length(ok:int,n:int)->int =
+  ok==1 && b85_len_ok(n)==1 ? 1 : 0;
+/// Check every supplied byte, explicit z shorthand distinction, length bound and finite length boundary controls.
+effect(exit) fn main()->int =
+  sys_exit(b85_max_in()!=4096 ? 1 :
+    b85_char_ok(122)!=1 || b85_digit(122)!=-1 ? 2 :
+    iterate(a85qa_byte,256,1)!=1 ? 3 :
+    iterate(a85qa_length,4097,1)!=1 ? 4 :
+    b85_len_ok(-9223372036854775807-1)!=0 || b85_len_ok(-1)!=0 ||
+      b85_len_ok(4097)!=0 || b85_len_ok(4294967296)!=0 ||
+      b85_len_ok(9223372036854775807)!=0 ? 5 : 0);

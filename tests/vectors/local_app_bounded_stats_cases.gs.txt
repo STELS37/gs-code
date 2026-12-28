@@ -1,0 +1,154 @@
+import "examples/pure-gs/local_app_bounded_stats.gs"
+
+/// 42 signed values around real app caps, word carries and the i64 endpoints.
+fn stats_value(i:int)->int =
+  i==0 ? (-9223372036854775807-1) :
+  i==1 ? -9223372036854775807 :
+  i==2 ? -4294967296 :
+  i==3 ? -92161 :
+  i==4 ? -4097 :
+  i==5 ? -65 :
+  i==6 ? -3 :
+  i==7 ? -2 :
+  i==8 ? -1 :
+  i==9 ? 0 :
+  i==10 ? 1 :
+  i==11 ? 2 :
+  i==12 ? 3 :
+  i==13 ? 31 :
+  i==14 ? 32 :
+  i==15 ? 33 :
+  i==16 ? 63 :
+  i==17 ? 64 :
+  i==18 ? 65 :
+  i==19 ? 2047 :
+  i==20 ? 2048 :
+  i==21 ? 2049 :
+  i==22 ? 4095 :
+  i==23 ? 4096 :
+  i==24 ? 4097 :
+  i==25 ? 46079 :
+  i==26 ? 46080 :
+  i==27 ? 46081 :
+  i==28 ? 92159 :
+  i==29 ? 92160 :
+  i==30 ? 92161 :
+  i==31 ? 2147483647 :
+  i==32 ? 2147483648 :
+  i==33 ? 4294967295 :
+  i==34 ? 4294967296 :
+  i==35 ? 4294967297 :
+  i==36 ? 4611686018427387903 :
+  i==37 ? 4611686018427387904 :
+  i==38 ? 4611686018427387905 :
+  i==39 ? 9223372036854775805 :
+  i==40 ? 9223372036854775806 :
+  9223372036854775807;
+
+/// Independent sum reference using two base-2^32 limbs, never a signed overflow.
+fn stats_limb_ref(a:int,b:int,limit:int)->int =
+  (a<0 || b<0 || limit<0) ? -1 :
+  let lo=(a & 4294967295)+(b & 4294967295) in
+  let hi=(a>>32)+(b>>32)+(lo>>32) in
+  let low=lo & 4294967295 in
+  let lim_hi=limit>>32 in let lim_lo=limit & 4294967295 in
+  hi>lim_hi || (hi==lim_hi && low>lim_lo) ? -1 :
+  (hi<<32)|low;
+
+/// Exhaustive small-domain reference: here the direct mathematical sum fits i64.
+fn stats_small_ref(a:int,b:int,limit:int)->int =
+  let sum=a+b in
+  (a<0 || b<0 || limit<0 || sum>limit) ? -1 : sum;
+
+/// A maximum must be one input and be at least both in signed order.
+fn stats_is_max(a:int,b:int,v:int)->bool =
+  (v==a || v==b) && v>=a && v>=b;
+
+/// All 42^3 ordered operand and limit combinations.
+fn stats_boundary_add(ok:int,i:int)->int =
+  let a=stats_value(i/1764) in let b=stats_value((i/42)%42) in
+  let limit=stats_value(i%42) in
+  ok==1 && lab_bounded_add(a,b,limit)==stats_limb_ref(a,b,limit) ? 1 : 0;
+
+/// All 42^2 signed maximum operand pairs.
+fn stats_boundary_max(ok:int,i:int)->int =
+  let a=stats_value(i/42) in let b=stats_value(i%42) in
+  ok==1 && stats_is_max(a,b,lab_max(a,b)) ? 1 : 0;
+
+/// All 21^3 small triples, cross-checking both independent reference formulas.
+fn stats_dense_add(ok:int,i:int)->int =
+  let a=i/441-3 in let b=(i/21)%21-3 in let limit=i%21-3 in
+  let expected=stats_small_ref(a,b,limit) in
+  ok==1 && stats_limb_ref(a,b,limit)==expected &&
+    lab_bounded_add(a,b,limit)==expected ? 1 : 0;
+
+/// All 21^2 signed small maximum pairs.
+fn stats_dense_max(ok:int,i:int)->int =
+  let a=i/21-3 in let b=i%21-3 in
+  ok==1 && stats_is_max(a,b,lab_max(a,b)) ? 1 : 0;
+
+/// 55 existing independently recorded scalar expectations; no branch-priority claim.
+fn stats_anchors()->bool =
+  lab_bounded_add(0,0,0)==0 &&
+  lab_bounded_add(4095,1,4096)==4096 &&
+  lab_bounded_add(4096,1,4096)==-1 &&
+  lab_bounded_add(-1,2,10)==-1 &&
+  lab_bounded_add(2,-1,10)==-1 &&
+  lab_bounded_add(0,0,-1)==-1 &&
+  lab_bounded_add(11,0,10)==-1 &&
+  lab_bounded_add(0,11,10)==-1 &&
+  lab_bounded_add(90720,1440,92160)==92160 &&
+  lab_bounded_add(92160,1,92160)==-1 &&
+  lab_bounded_add(9223372036854775806,1,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(9223372036854775807,1,9223372036854775807)==-1 &&
+  lab_bounded_add(0,9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(9223372036854775807,0,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add((-9223372036854775807-1),9223372036854775807,9223372036854775807)==-1 &&
+  lab_bounded_add(9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  lab_bounded_add(0,0,(-9223372036854775807-1))==-1 &&
+  lab_bounded_add(9223372036854775807,9223372036854775807,9223372036854775807)==-1 &&
+  lab_bounded_add(2,3,10)==5 &&
+  lab_bounded_add(1,0,0)==-1 &&
+  lab_bounded_add(1,1,1)==-1 &&
+  lab_max(7,7)==7 &&
+  lab_max(-7,-3)==-3 &&
+  lab_max((-9223372036854775807-1),9223372036854775807)==9223372036854775807 &&
+  lab_max((-9223372036854775807-1),(-9223372036854775807-1))==(-9223372036854775807-1) &&
+  lab_max(9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  lab_max(0,-1)==0 &&
+  lab_max(-5,3)==3 &&
+  lab_max(42,17)==42 &&
+  lab_bounded_add((-9223372036854775807-1),9223372036854775807,9223372036854775807)==-1 &&
+  lab_bounded_add(-2,-3,-4)==-1 &&
+  lab_bounded_add(0,(-9223372036854775807-1),0)==-1 &&
+  lab_bounded_add(0,-2,-3)==-1 &&
+  lab_bounded_add(0,0,(-9223372036854775807-1))==-1 &&
+  lab_bounded_add(9223372036854775807,0,9223372036854775806)==-1 &&
+  lab_bounded_add(8,9,7)==-1 &&
+  lab_bounded_add(0,9223372036854775807,9223372036854775806)==-1 &&
+  lab_bounded_add(4,4,7)==-1 &&
+  lab_bounded_add(9223372036854775807,9223372036854775807,9223372036854775807)==-1 &&
+  lab_bounded_add(9223372036854775805,3,9223372036854775807)==-1 &&
+  lab_bounded_add(4,3,7)==7 &&
+  lab_bounded_add(9223372036854775805,2,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(0,1,1)==1 &&
+  lab_bounded_add(0,0,9223372036854775807)==0 &&
+  lab_bounded_add(1,9223372036854775806,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(9223372036854775807,0,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(0,9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  lab_bounded_add(1,1,1)==-1 &&
+  lab_bounded_add(1,2,1)==-1 &&
+  lab_max((-9223372036854775807-1),9223372036854775807)==9223372036854775807 &&
+  lab_max(9223372036854775807,(-9223372036854775807-1))==9223372036854775807 &&
+  lab_max((-9223372036854775807-1),(-9223372036854775807-1))==(-9223372036854775807-1) &&
+  lab_max(-9,-8)==-8 &&
+  lab_max(5,5)==5 &&
+  lab_max(0,(-9223372036854775807-1))==0;
+
+/// Check the retained expectations and two finite independent domain cohorts.
+effect(exit) fn main()->int =
+  sys_exit(stats_anchors()==false ? 1 :
+    iterate(stats_boundary_add,74088,1)!=1 ? 2 :
+    iterate(stats_boundary_max,1764,1)!=1 ? 3 :
+    iterate(stats_dense_add,9261,1)!=1 ? 4 :
+    iterate(stats_dense_max,441,1)!=1 ? 5 : 0);
