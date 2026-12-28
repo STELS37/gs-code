@@ -1139,7 +1139,15 @@ examples/pure-gs/language_learn_exec.gs:13	learn_signed_case	(a:int, b:int) -> i
 examples/pure-gs/language_learn_exec.gs:17	learn_precedence	(a:int, b:int, c:int) -> int	-	Checks arithmetic precedence and branching.
 examples/pure-gs/language_learn_exec.gs:21	learn_square_step	(acc:int, i:int) -> int	-	Adds the square of an index to a running total.
 examples/pure-gs/language_learn_exec.gs:27	learn_score	() -> int	buf	Evaluates a record field using an exhaustive enumeration match.
-examples/pure-gs/language_learn_exec.gs:32	main	() -> int	mmap, exit	Reports the first failing educational example, or exits zero.
+examples/pure-gs/language_learn_exec.gs:32	learn_weighted_six	(a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	Computes a positional weighted score from six integers.
+examples/pure-gs/language_learn_exec.gs:36	learn_clamp	(value:int, low:int, high:int) -> int	-	Limits a value to its inclusive bounds.
+examples/pure-gs/language_learn_exec.gs:40	learn_capped_sum	(first:int, second:int) -> int	-	Combines bounded percentages through nested calls.
+examples/pure-gs/language_learn_exec.gs:44	learn_wrap_offset	(offset:int, period:int) -> int	-	Normalizes a signed cyclic offset for a positive period.
+examples/pure-gs/language_learn_exec.gs:48	learn_pack_nibbles	(high:int, low:int) -> int	-	Packs the low four bits of two values into one byte.
+examples/pure-gs/language_learn_exec.gs:52	learn_fold_product_step	(acc:int, i:int) -> int	-	Multiplies the sequence accumulator by one plus its zero-based index.
+examples/pure-gs/language_learn_exec.gs:55	learn_fold_product	(n:int) -> int	-	Returns n! for the bounded classroom domain 0..10.
+examples/pure-gs/language_learn_exec.gs:59	learn_pick_color	(kind:int, value:int) -> int	-	Scores all three enum alternatives, not just a single match arm.
+examples/pure-gs/language_learn_exec.gs:63	main	() -> int	mmap, exit	Reports the first failing educational example, or exits zero.
 examples/universal-game-exam/game_core.gs:27	w22_game_core_698884_g_abs	(x: int) -> int	-	Return the absolute value of signed integer x.
 examples/universal-game-exam/game_core.gs:31	w22_game_core_698884_g_clamp	(x: int, lo: int, hi: int) -> int	-	Clamp integer x into the inclusive range [lo, hi].
 examples/universal-game-exam/game_core.gs:35	w22_game_core_698884_g_next_seed	(seed: int) -> int	-	Advance the deterministic game PRNG seed by one step.

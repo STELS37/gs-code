@@ -1,5 +1,11 @@
 #id	profile	expected_rc	argv
 gs-language-learn-native-smoke	default	0	.gs-cache/cas/language_learn_exec.elf
+gs-language-learn-negative-missing-rhs	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/missing_rhs.gs.txt	.gs-cache/cas/language_learn_reject_missing_rhs.elf
+gs-language-learn-negative-undefined-function	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/undefined_function.gs.txt	.gs-cache/cas/language_learn_reject_undefined_function.elf
+gs-language-learn-negative-wrong-arity	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/wrong_arity.gs.txt	.gs-cache/cas/language_learn_reject_wrong_arity.elf
+gs-language-learn-negative-missing-colon	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/missing_colon.gs.txt	.gs-cache/cas/language_learn_reject_missing_colon.elf
+gs-language-learn-negative-bool-as-int	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/bool_as_int.gs.txt	.gs-cache/cas/language_learn_reject_bool_as_int.elf
+gs-language-learn-negative-missing-in	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/missing_in.gs.txt	.gs-cache/cas/language_learn_reject_missing_in.elf
 aarch64-kernel-61-runner-gate	default	0	.gs-cache/cas/aarch64_kernel_61_runner_gate.elf	1
 aarch64-kernel-sigsys-harness-gate	default	52	.gs-cache/cas/aarch64_kernel_sigsys_harness.elf
 aarch64-seccomp-pipeline-mode4-gate	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	0
