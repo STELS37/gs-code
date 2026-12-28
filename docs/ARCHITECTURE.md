@@ -143,6 +143,18 @@ The corrected stack rebuilds the native driver seed and launcher
 deterministically from their own source; the seed's exact source-derived
 ELF and passport are updated atomically with the projector.
 
+### Compact primitive record descriptors
+
+S3 shares a bounded arity descriptor for the 108 existing typed primitive
+record recipes. The tree emitter retains the same queued operands and arity
+guard, compacting 100 regular branches; seven immediate/text-special
+branches and the existing guard-pinned opcode 148 route remain explicit.
+The cached DAG emitter compacts 107 branches through the existing zero-
+through five-operand lowerers, retaining its explicit opcode 148 route.
+Unknown opcodes remain outside the descriptor domain. No S1 effect admission,
+S4 recipe, region geometry check, or label contract is changed by this
+structural compaction.
+
 ## Entry-Point Effect Contract
 
 The native raw region ABI preserves the owner base and physical byte extent

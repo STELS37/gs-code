@@ -241,8 +241,6 @@ fn is_f32_field(m:int, qh:int) -> int =
 
 
 
-/// Predicate helper checking kw let.
-effect(mmap) fn is_kw_let(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 108 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
 /// Predicate helper checking kw get.
 effect(mmap) fn is_kw_get(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 103 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
 /// Predicate helper checking kw set.
@@ -468,6 +466,11 @@ effect(mmap)
 fn w28_sttb_expect_c(m:int, ch:int) -> int =
   let c = w28_sttb_peek_c(m) in
   (c == ch) ? w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) : fail_err(m, 32);
+
+/// Recognize a single field/enum dot, not the authored range delimiter.
+effect(mmap) fn w28_sttb_peek_single_dot(m:int) -> int =
+  let c = w28_sttb_peek_c(m) in let p = w28_sttb_st_g(m, 8) in
+  (c == 46 && !(p + 1 < w28_sttb_st_g(m, 0) && w28_sttb_ub(m, p + 1) == 46)) ? 1 : 0;
 
 effect(mmap)
 /// Surface-to-TIR bridge helper: read id s.
@@ -918,7 +921,7 @@ fn parse_atom_only(m:int, allow_match:int) -> int =
         parse_const_enum_match(m) :
       (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_str_eq(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_str_eq_expr(m) :
-      (w28_sttb_peek_c(m) == 46) ? (
+      (w28_sttb_peek_single_dot(m) != 0) ? (
         let _0 = w28_sttb_expect_c(m, 46) in
         let _l2 = w28_sttb_read_id(m) in
         let s2 = w28_sttb_st_g(m, 88) in let l2 = w28_sttb_st_g(m, 96) in
@@ -1480,7 +1483,7 @@ fn parse_primary_atom(m:int) -> int =
       (is_kw_f32_to_i64(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 0) :
       (is_kw_f32_bits(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_f32_call1(m, p1, l1, 0) :
       ((is_kw_f32_add(p1, l1) != 0 || is_kw_f32_sub(p1, l1) != 0 || is_kw_f32_mul(p1, l1) != 0 || is_kw_f32_div(p1, l1) != 0) && w28_sttb_peek_c(m) == 40) ? parse_f32_call2(m, p1, l1) :
-      (w28_sttb_peek_c(m) == 46) ? (
+      (w28_sttb_peek_single_dot(m) != 0) ? (
         // Qualified enum: EnumName.Variant
         let _0 = w28_sttb_expect_c(m, 46) in
         let _l2 = w28_sttb_read_id(m) in
@@ -2796,7 +2799,16 @@ fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
 effect(mmap)
 /// Line buffer helper: hyg id.
 fn lbuf_hyg_id(m:int, sp:int, cid:int, ptr:int, len:int) -> int =
-  (cid > 0 && p2_binding_local(m, cid, ptr, len) != 0) ? (
+  let id = p2_lex_id(m, ptr, len) in
+  (p2_lex_alpha(m, id) != 0) ? (
+    let salt = p2_lex_g(m, 88) in
+    (lbuf_b(m, sp, 95) + lbuf_b(m, sp, 95) + lbuf_b(m, sp, 103) + lbuf_b(m, sp, 115) +
+     lbuf_b(m, sp, 108) + lbuf_b(m, sp, 101) + lbuf_b(m, sp, 120) +
+     lbuf_b(m, sp, 48 + salt / 100) + lbuf_b(m, sp, 48 + (salt / 10) % 10) +
+     lbuf_b(m, sp, 48 + salt % 10) + lbuf_b(m, sp, 95) + lbuf_i64(m, sp, cid) +
+     lbuf_b(m, sp, 95) + lbuf_i64(m, sp, id)) & 0
+  ) :
+  (cid > 0 && p2_binding_local(m, p2_lex_registry_key(m, cid, ptr, len), ptr, len) != 0) ? (
     lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) + lbuf_b(m, sp, 95) + lbuf_slice(m, sp, ptr, len)
   ) : lbuf_slice(m, sp, ptr, len);
 
@@ -2865,11 +2877,11 @@ effect(mmap)
 fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   let p = p2_g(m, 88) in
   let b = p2_g(m, 136) in
-  let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46) ? 1 : 0 in
+  let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46 && !(p > 1 && w28_sttb_ub(b, p - 2) == 46)) ? 1 : 0 in
   let idl = p2_read_id(m) in
   let ioff = p2_g(m, 104) in
   let ip = b + ioff in
-  let next_dot = (p2_g(m, 88) < p2_g(m, 96) && w28_sttb_ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
+  let next_dot = (p2_g(m, 88) < p2_g(m, 96) && w28_sttb_ub(b, p2_g(m, 88)) == 46 && !(p2_g(m, 88) + 1 < p2_g(m, 96) && w28_sttb_ub(b, p2_g(m, 88) + 1) == 46)) ? 1 : 0 in
   let next_c = (p2_g(m, 88) < p2_g(m, 96)) ? w28_sttb_ub(b, p2_g(m, 88)) : 0 in
   let fi = (prev_dot == 0 && next_dot == 0 && next_c == 40 && is_kw_borrow_if(ip, idl) == 0) ? find_fn(m, w28_sttb_hash_slice(m, ip, idl)) : (0 - 1) in
   (fi >= 0) ? (
@@ -2887,7 +2899,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let primitive = parse_type_code(tp, tl) in
     let nominal = (primitive == 0) ? p2_enum_type(m, tp, tl) : primitive in
     let vty = (nominal == 0) ? 1 : nominal in
-    let _reg = p2_register_binding(m, cid, b + voff, vlen, vty, (cid > 0) ? 1 : 0) in
+    let _reg = p2_lex_register(m, cid, b + voff, vlen, vty, (cid > 0) ? 1 : 0) in
     let _rs = p2_s(m, 88, save_p) in
     let _lb = lbuf_slice(m, sp, ip, idl) in
     0 + ((_ln + _cl + _lt + _reg + _rs + _lb) & 0)
@@ -2899,7 +2911,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let shift = (form == 40) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
     let _ln = p2_read_id(m + (shift & 0)) in
     let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
-    let _reg = (cid > 0 && vlen > 0) ? p2_register_binding(m, cid, b + voff, vlen, 0, 1) : 0 in
+    let _reg = (vlen > 0) ? p2_lex_register(m, cid, b + voff, vlen, 0, (cid > 0) ? 1 : 0) : 0 in
     let _rs = p2_s(m, 88, save_p) in
     let _lb = lbuf_slice(m, sp, ip, idl) in
     0 + ((_ln + _reg + _rs + _lb) & 0)
@@ -4274,8 +4286,10 @@ effect(openat, read, close, mmap, write) fn compile_file_v4(m:int, path_p:int) -
     let rc2 = p2_collect_declarations(m + (a & 0)) in
     (rc2 != 0) ? rc2 : (
       let prefix = p2_g(m, 64) in
-      let vm = sys_mmap_rw(2097152) in
-      let decl_rc = (vm <= 0) ? 10 : p2_prove_declarations(m, prefix, vm) in
+      let lm = sys_mmap_rw(4194304) in
+      let lex_rc = (lm <= 0) ? 10 : p2_lex_prepare(m, lm) in
+      let vm = (lex_rc == 0) ? sys_mmap_rw(2097152) : 0 in
+      let decl_rc = (lex_rc != 0) ? lex_rc : (vm <= 0) ? 10 : p2_prove_declarations(m, prefix, vm) in
       let main_rc = (decl_rc != 0) ? decl_rc : p2_expand_main(m, prefix) in
       let n = p2_g(m, 64) in
       let raw_rc = (main_rc != 0) ? main_rc : lower_buf(m, n) in

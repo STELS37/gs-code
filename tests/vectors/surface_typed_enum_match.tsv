@@ -27,9 +27,9 @@ match-int	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, Hig
 match-unknown	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { return match stage { Same=>1, Mid=>2, High=>3 }; }
 shadow-after	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: Level=Same; let stage: int=42; return match stage { Same=>1, Mid=>2, High=>3 }; }
 shadow-before	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: int=42; let stage: Level=Same; return match stage { Same=>1, Mid=>2, High=>3 }; }
-loop-shadow	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: Level=Same; for stage in 0..2 { } return match stage { Same=>1, Mid=>2, High=>3 }; }
+loop-shadow	0	1	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: Level=Same; for stage in 0..2 { } return match stage { Same=>1, Mid=>2, High=>3 }; }
 block-declaration	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { if (1) { let stage: Level=Same; } return 0; }
 nested-not-yet	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: Level=Same; return match stage { Same=>1, Mid=>match Other.Extra { Same=>2, Extra=>4 }, High=>3 }; }
 nonliteral-arm	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { let stage: Level=Same; return match stage { Same=>1+1, Mid=>2, High=>3 }; }
 aliased-unselected	32	-	enum E { A=9, B=9, C=10 } fn main()->int { let e: E=C; return match e { A=>1,B=>2,C=>3 }; }
-for-shadow-before	32	-	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { for stage in 0..2 { } let stage: Level=Same; return match stage { Same=>1, Mid=>2, High=>3 }; }
+for-shadow-before	0	1	enum Other { Same=91, Extra=5 } enum Level { Same=-4, Mid=40, High=44 } fn main() -> int { for stage in 0..2 { } let stage: Level=Same; return match stage { Same=>1, Mid=>2, High=>3 }; }

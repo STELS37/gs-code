@@ -1122,6 +1122,378 @@ effect(mmap) fn p2_binding_local(m:int, cid:int, ptr:int, len:int) -> int =
   let r = p2_binding_find(m, cid, ptr, len) in
   (r > 0) ? buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 40) : 0;
 
+/// Predicate helper checking kw let.
+effect(mmap) fn is_kw_let(p:int, l:int) -> int = (l == 3 && w28_sttb_ub(p, 0) == 108 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116) ? 1 : 0;
+
+// Original-source lexical identity workspace. The bridge allocates one
+// additional bounded 4 MiB arena for occurrence mapping before expansion.
+// Declaration metadata is immutable except activation links and alpha flag.
+// Direct declaration-environment library callers without a workspace retain
+// their existing formal-binder ABI. Original source bytes are never rewritten.
+// map[262144] u64 [0,2097152); 16384 rows*64 [2097152,3145728);
+// Exact names reuse the existing generation-scoped p2 binding registry;
+// 64 scopes*128 [3538944,3547136), independent of its typed phase.
+// state [3548160,3548672); salt bitmap [3548800,3549056).
+
+/// Locate the original-source lexical workspace pointer in the bridge arena.
+fn o_p2_lex_link() -> int = 4067000;
+/// Locate dense source-byte occurrence identity map in the lexical workspace.
+fn o_lex_map() -> int = 0;
+/// Locate immutable lexical declaration rows.
+fn o_lex_rows() -> int = 2097152;
+/// Locate lexical frame storage.
+fn o_lex_frames() -> int = 3538944;
+/// Locate lexical resolver control and query state.
+fn o_lex_state() -> int = 3548160;
+/// Locate the fresh-name salt bitmap.
+fn o_lex_salts() -> int = 3548800;
+
+/// Return optional lexical workspace; zero preserves direct library binder calls.
+effect(mmap) fn p2_lex_mem(m:int) -> int = buf_u64(m + o_p2_lex_link(), 0);
+/// Read one lexical resolver state word.
+effect(mmap) fn p2_lex_g(m:int, o:int) -> int = buf_u64(p2_lex_mem(m) + o_lex_state(), o);
+/// Write one lexical resolver state word.
+effect(mmap) fn p2_lex_s(m:int, o:int, v:int) -> int = w28_sttb_p64(p2_lex_mem(m) + o_lex_state(), o, v);
+/// Locate one declaration row by its nonzero source identity.
+effect(mmap) fn p2_lex_row(m:int, id:int) -> int = p2_lex_mem(m) + o_lex_rows() + (id - 1) * 64;
+/// Locate one lexical scope frame.
+effect(mmap) fn p2_lex_frame(m:int, d:int) -> int = p2_lex_mem(m) + o_lex_frames() + d * 128;
+
+/// Resolve an authored identifier occurrence by its exact original-source byte offset.
+effect(mmap) fn p2_lex_id(m:int, ptr:int, len:int) -> int =
+  let lm = p2_lex_mem(m) in let off = ptr - (m + o_merged()) in
+  (lm <= 0 || off < 0 || off >= p2_g(m, 24) || len <= 0 || len > p2_g(m, 24) - off) ?
+    0 : buf_u64(lm + o_lex_map(), off * 8);
+
+/// Annotate one exact source occurrence; conflicting annotations are invalid.
+effect(mmap) fn p2_lex_record(m:int, ptr:int, len:int, id:int) -> int =
+  let off = ptr - (m + o_merged()) in let lm = p2_lex_mem(m) in
+  (lm <= 0 || off < 0 || off >= p2_g(m, 24) || len <= 0 ||
+   len > p2_g(m, 24) - off || id <= 0 || id > p2_lex_g(m, 0)) ?
+    p2_err(m, 32) : (
+      let old = buf_u64(lm + o_lex_map(), off * 8) in
+      (old != 0 && old != id) ? p2_err(m, 32) :
+        w28_sttb_p64(lm + o_lex_map(), off * 8, id) & 0
+    );
+
+/// Return whether this exact declaration needs a fresh alpha name.
+effect(mmap) fn p2_lex_alpha(m:int, id:int) -> int =
+  (p2_lex_mem(m) > 0 && id > 0 && id <= p2_lex_g(m, 0)) ?
+    (buf_u64(p2_lex_row(m, id), 56) & 1) : 0;
+
+/// Locate the temporary lexical name row in the shared exact registry.
+fn p2_lex_name_row(m:int, id:int) -> int = m + o_p2_bind_rows() + (id - 1) * 48;
+
+/// Find or insert one exact authored spelling in the current lexical generation.
+effect(mmap) fn p2_lex_name_slot(m:int, ptr:int, len:int) -> int =
+  let found = p2_binding_find(m, 0, ptr, len) in
+  (found != 0) ? found : (
+    let add = p2_register_binding(m, 0, ptr, len, 0, 0) in
+    (p2_g(m, 0) != 0) ? 0 : p2_bind_count(m) + (add & 0)
+  );
+
+/// Allocate a declaration but do not activate it until its initializer/body boundary.
+/// Same-frame repeats deliberately retain the existing first binding policy.
+effect(mmap) fn p2_lex_declare(m:int, ptr:int, len:int, scope:int, flags:int) -> int =
+  let off = ptr - (m + o_merged()) in
+  (len <= 0 || len > 128 || off < 0 || len > p2_g(m, 24) - off || scope <= 0) ?
+    (let bad = p2_err(m, 32) in bad & 0) : (
+      let name = p2_lex_name_slot(m, ptr, len) in
+      (name <= 0 || p2_g(m, 0) != 0) ? 0 : (
+        let slot = p2_lex_name_row(m, name) in let top = buf_u64(slot, 32) in
+        (top > 0 && buf_u64(p2_lex_row(m, top), 24) == scope) ?
+          p2_lex_record(m, ptr, len, top) & 0 : (
+          let n = p2_lex_g(m, 0) in
+          (n >= 16384) ? p2_err(m, 23) : (
+            let id = n + 1 in let row = p2_lex_row(m, id) in
+            let w = w28_sttb_p64(row, 24, scope) + w28_sttb_p64(row, 32, top) +
+                    w28_sttb_p64(row, 40, 0) + w28_sttb_p64(row, 48, name) +
+                    w28_sttb_p64(row, 56, flags) in
+            let c = p2_lex_s(m, 0, id) in
+            id + (p2_lex_record(m + ((w + c) & 0), ptr, len, id) & 0)
+          )
+        )
+      )
+    );
+
+/// Activate a declaration only when its initializer has ended or its body begins.
+effect(mmap) fn p2_lex_activate(m:int, f:int, id:int) -> int =
+  (id <= 0) ? 0 : (
+    let row = p2_lex_row(m, id) in let slot = p2_lex_name_row(m, buf_u64(row, 48)) in
+    (buf_u64(row, 24) != buf_u64(f, 0) || buf_u64(slot, 32) != buf_u64(row, 32)) ?
+      p2_err(m, 32) : (
+        w28_sttb_p64(row, 40, buf_u64(f, 8)) + w28_sttb_p64(slot, 32, id) +
+        w28_sttb_p64(f, 8, id) + w28_sttb_p64(f, 16, buf_u64(f, 16) + 1)
+      ) & 0
+  );
+
+/// Restore one previous nearest declaration when leaving its authored scope.
+effect(mmap) fn p2_lex_restore_s(head:int, _i:int, m:int) -> int =
+  (head <= 0 || p2_g(m, 0) != 0) ? 0 : (
+    let row = p2_lex_row(m, head) in let slot = p2_lex_name_row(m, buf_u64(row, 48)) in
+    (buf_u64(slot, 32) != head) ? (let bad = p2_err(m, 32) in bad & 0) : (
+      let z = w28_sttb_p64(slot, 32, buf_u64(row, 32)) in
+      buf_u64(row, 40) + (z & 0)
+    )
+  );
+
+/// Close a lexical scope, removing all activated declarations in reverse order.
+effect(mmap) fn p2_lex_pop(m:int, f:int) -> int =
+  let rest = iterate(p2_lex_restore_s, buf_u64(f, 16), buf_u64(f, 8), m) in
+  (rest != 0) ? p2_err(m, 32) : 0;
+
+/// Create a fresh lexical scope identity without activating any declarations.
+effect(mmap) fn p2_lex_new_scope(m:int) -> int =
+  let n = p2_lex_g(m, 16) + 1 in n + (p2_lex_s(m, 16, n) & 0);
+
+/// Initialize one lexical frame's statement and activation state.
+effect(mmap) fn p2_lex_init_frame(m:int, d:int, scope:int) -> int =
+  let f = p2_lex_frame(m, d) in
+  (w28_sttb_p64(f, 0, scope) + w28_sttb_p64(f, 8, 0) + w28_sttb_p64(f, 16, 0) +
+   w28_sttb_p64(f, 24, 0) + w28_sttb_p64(f, 32, 0) + w28_sttb_p64(f, 40, 0) +
+   w28_sttb_p64(f, 48, 0) + w28_sttb_p64(f, 56, 0) + w28_sttb_p64(f, 64, 0) +
+   w28_sttb_p64(f, 72, 0)) & 0;
+
+/// Record a reference to the nearest active source declaration.
+/// A pending scalar self-initializer gets a fresh declaration name, leaving
+/// the unresolved RHS spelling to the canonical checker (including enum literals).
+effect(mmap) fn p2_lex_ref(m:int, f:int, ptr:int, len:int) -> int =
+  let found = p2_binding_find(m, 0, ptr, len) in
+  (found <= 0) ? 0 : (
+    let slot = p2_lex_name_row(m, found) in let top = buf_u64(slot, 32) in
+    (top > 0) ? p2_lex_record(m, ptr, len, top) : (
+      let pending = buf_u64(f, 48) in
+      (pending > 0 && buf_u64(p2_lex_row(m, pending), 48) == found &&
+       (buf_u64(p2_lex_row(m, pending), 56) & 2) != 0) ?
+        w28_sttb_p64(p2_lex_row(m, pending), 56, buf_u64(p2_lex_row(m, pending), 56) | 1) & 0 : 0
+    )
+  );
+
+/// Mark an authored occurrence of the generated-name prefix and three-digit salt.
+effect(mmap) fn p2_lex_salt_scan_s(acc:int, i:int, m:int) -> int =
+  let p = m + o_merged() + i in
+  (i + 11 > p2_g(m, 24) || w28_sttb_ub(p, 0) != 95 || w28_sttb_ub(p, 1) != 95 ||
+   w28_sttb_ub(p, 2) != 103 || w28_sttb_ub(p, 3) != 115 || w28_sttb_ub(p, 4) != 108 ||
+   w28_sttb_ub(p, 5) != 101 || w28_sttb_ub(p, 6) != 120 || w28_sttb_ub(p, 10) != 95) ? acc : (
+    let a = w28_sttb_ub(p, 7) - 48 in let b = w28_sttb_ub(p, 8) - 48 in let c = w28_sttb_ub(p, 9) - 48 in
+    let n = a * 100 + b * 10 + c in
+    (a < 0 || a > 9 || b < 0 || b > 9 || c < 0 || c > 9 || n > 255) ? acc :
+      acc + (w28_sttb_sb(p2_lex_mem(m) + o_lex_salts(), n, 1) & 0)
+  );
+
+/// Choose a prefix salt absent anywhere in the authored source.
+effect(mmap) fn p2_lex_salt_choose_s(found:int, i:int, m:int) -> int =
+  (found >= 0) ? found :
+  (w28_sttb_ub(p2_lex_mem(m) + o_lex_salts(), i) == 0) ? i : found;
+
+/// Select a collision-free compiler alpha namespace from a bounded salt domain.
+effect(mmap) fn p2_lex_choose_salt(m:int) -> int =
+  let scan = iterate(p2_lex_salt_scan_s, p2_g(m, 24), 0, m) in
+  let salt = iterate(p2_lex_salt_choose_s, 256, (0 - 1) + (scan & 0), m) in
+  (salt < 0) ? p2_err(m, 23) : p2_lex_s(m, 88, salt) & 0;
+
+/// Keep legacy non-scalar call keys separate from bounded scalar scope identities.
+/// Expansion call IDs are bounded by the 262144-byte expanded source workspace.
+/// Scalar keys start above 2^32 and pair a call with a nonzero exact identity.
+effect(mmap) fn p2_lex_registry_key(m:int, cid:int, ptr:int, len:int) -> int =
+  let id = p2_lex_id(m, ptr, len) in
+  (id > 0 && (buf_u64(p2_lex_row(m, id), 56) & 2) != 0) ?
+    4294967296 + cid * 16385 + id : cid;
+
+/// Register a formal/local under its resolved declaration identity without changing direct library ABI.
+effect(mmap) fn p2_lex_register(m:int, cid:int, ptr:int, len:int, ty:int, local:int) -> int =
+  (p2_lex_mem(m) > 0 && p2_lex_id(m, ptr, len) == 0) ? p2_err(m, 32) :
+    p2_register_binding(m, p2_lex_registry_key(m, cid, ptr, len), ptr, len, ty, local);
+
+/// Emit the fresh source alpha name without embedding an unbounded authored identifier.
+effect(mmap) fn p2_lex_emit_alpha_src(m:int, cid:int, id:int) -> int =
+  let s = p2_lex_g(m, 88) in
+  (src_b4(m, 95, 95, 103, 115) + src_b3(m, 108, 101, 120) +
+   src_b3(m, 48 + s / 100, 48 + (s / 10) % 10, 48 + s % 10) +
+   src_b(m, 95) + src_i64(m, cid) + src_b(m, 95) + src_i64(m, id)) & 0;
+
+
+/// Classify only scalar declaration types for the scoped alpha-renaming milestone.
+effect(mmap) fn p2_lex_scalar_flags(m:int, ptr:int, len:int) -> int =
+  let t = parse_type_code(ptr, len) in
+  let owner = (t == 0) ? p2_enum_type(m, ptr, len) : 0 in
+  (t == 1 || t == 3 || owner >= 4) ? 2 : 0;
+
+/// Recognize the existing contextual match token without changing expression typing.
+effect(mmap) fn p2_lex_is_match(p:int, n:int) -> int =
+  (n == 5 && w28_sttb_ub(p, 0) == 109 && w28_sttb_ub(p, 1) == 97 &&
+   w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 104) ? 1 : 0;
+
+/// Annotate variable occurrences only, not function names, type/field qualifiers or patterns.
+effect(mmap) fn p2_lex_ref_token(m:int, f:int, ptr:int, len:int) -> int =
+  let off = ptr - (m + o_merged()) in
+  let prev_dot = (off > 0 && w28_sttb_ub(ptr, 0 - 1) == 46 &&
+    !(off > 1 && w28_sttb_ub(ptr, 0 - 2) == 46)) ? 1 : 0 in
+  let saved = p2_g(m, 88) in let next = p2_peek(m) in
+  let dot = (next == 46 && !(p2_g(m, 88) + 1 < p2_g(m, 96) &&
+    w28_sttb_ub(p2_g(m, 136), p2_g(m, 88) + 1) == 46)) ? 1 : 0 in
+  let z = p2_s(m, 88, saved) in
+  (prev_dot != 0 || dot != 0 || next == 40 ||
+   (p2_lex_is_match(ptr, len) != 0 && bslice_is_alpha_us(next) != 0)) ? z & 0 :
+    p2_lex_ref(m + (z & 0), f, ptr, len);
+
+/// Collect a let declaration's name/type span while leaving its initializer inactive.
+effect(mmap) fn p2_lex_start_let(m:int, d:int, f:int) -> int =
+  let n = p2_read_id(m) in let name = p2_g(m, 136) + p2_g(m, 104) in
+  (n <= 0 || p2_peek(m) != 58) ? (let bad = p2_err(m, 32) in 1) : (
+    let a = p2_s(m, 88, p2_g(m, 88) + 1) in
+    let tn = p2_read_id(m + (a & 0)) in let tp = p2_g(m, 136) + p2_g(m, 104) in
+    (tn <= 0) ? (let bad = p2_err(m, 32) in 1) : (
+      let scalar = p2_lex_scalar_flags(m, tp, tn) in
+      let flags = scalar | ((d > 0 && scalar != 0) ? 1 : 0) in
+      let id = p2_lex_declare(m, name, n, buf_u64(f, 0), flags) in
+      (w28_sttb_p64(f, 24, 1) + w28_sttb_p64(f, 32, 0) + w28_sttb_p64(f, 40, 0) +
+       w28_sttb_p64(f, 48, id) + w28_sttb_p64(f, 56, 1)) & 0
+    )
+  );
+
+/// Reserve a loop-local declaration while its bounds still resolve in the outer scope.
+effect(mmap) fn p2_lex_start_for(m:int, f:int) -> int =
+  let explicit = (p2_peek(m) == 40) ? 1 : 0 in
+  let a = (explicit != 0) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+  let n = p2_read_id(m + (a & 0)) in let ptr = p2_g(m, 136) + p2_g(m, 104) in
+  let delimiter = (explicit != 0) ? 1 : (
+    let k = p2_read_id(m) in is_kw_in(p2_g(m, 136) + p2_g(m, 104), k)
+  ) in
+  (n <= 0 || delimiter == 0) ? (let bad = p2_err(m, 32) in 1) : (
+    let scope = p2_lex_new_scope(m) in
+    let id = p2_lex_declare(m, ptr, n, scope, 3) in
+    (w28_sttb_p64(f, 24, 1) + w28_sttb_p64(f, 32, 2) + w28_sttb_p64(f, 40, explicit) +
+     w28_sttb_p64(f, 64, id) + w28_sttb_p64(f, 72, scope)) & 0
+  );
+
+/// Start an authored statement, recording only genuine variable token occurrences.
+effect(mmap) fn p2_lex_start_stmt(m:int, d:int, f:int) -> int =
+  let n = p2_read_id(m) in let ptr = p2_g(m, 136) + p2_g(m, 104) in
+  (n <= 0) ? (let bad = p2_err(m, 32) in 1) :
+  (is_kw_let(ptr, n) != 0) ? p2_lex_start_let(m, d, f) :
+  (is_kw_for(ptr, n) != 0) ? p2_lex_start_for(m, f) : (
+    let control = (is_kw_if(ptr, n) != 0 || is_kw_else(ptr, n) != 0 ||
+                   is_kw_while_bounded(ptr, n) != 0 || is_kw_while(ptr, n) != 0) ? 1 : 0 in
+    let z = (control == 0 && is_kw_return(ptr, n) == 0) ? p2_lex_ref_token(m, f, ptr, n) : 0 in
+    (w28_sttb_p64(f, 24, 1) + w28_sttb_p64(f, 32, control) +
+     w28_sttb_p64(f, 40, 0) + z) & 0
+  );
+
+/// Enter an authored control block and activate its reserved loop variable, if any.
+effect(mmap) fn p2_lex_open_block(m:int, d:int, f:int, p:int) -> int =
+  (d >= 63) ? (let bad = p2_err(m, 23) in 1) : (
+    let is_loop = (buf_u64(f, 32) == 2) ? 1 : 0 in
+    let scope = (is_loop != 0) ? buf_u64(f, 72) : p2_lex_new_scope(m) in
+    let a = p2_lex_init_frame(m, d + 1, scope) in
+    let child = p2_lex_frame(m, d + 1) in
+    let v = (is_loop != 0) ? p2_lex_activate(m + (a & 0), child, buf_u64(f, 64)) : 0 in
+    (p2_lex_s(m, 24, d + 1) + p2_s(m, 88, p + 1) + a + v +
+     w28_sttb_p64(f, 64, 0) + w28_sttb_p64(f, 72, 0)) & 0
+  );
+
+/// Leave an authored scope and restore every previous active spelling.
+effect(mmap) fn p2_lex_close_block(m:int, d:int, f:int, p:int) -> int =
+  (d <= 0 || buf_u64(f, 24) != 0) ? (let bad = p2_err(m, 32) in 1) : (
+    let a = p2_lex_pop(m, f) in let parent = p2_lex_frame(m, d - 1) in
+    (p2_lex_s(m, 24, d - 1) + p2_s(m, 88, p + 1) + a +
+     w28_sttb_p64(parent, 24, 0) + w28_sttb_p64(parent, 32, 0) +
+     w28_sttb_p64(parent, 40, 0)) & 0
+  );
+
+/// Consume one statement token, delaying activation until a complete initializer.
+effect(mmap) fn p2_lex_stmt_token(m:int, d:int, f:int, p:int, c:int) -> int =
+  let h = buf_u64(f, 32) in let pd = buf_u64(f, 40) in
+  (buf_u64(f, 56) != 0) ? (
+    (c == 61) ? (w28_sttb_p64(f, 56, 0) + p2_s(m, 88, p + 1)) & 0 :
+    (c == 59 || c == 125) ? (let bad = p2_err(m, 32) in 1) :
+      p2_s(m, 88, p + 1) & 0
+  ) :
+  (c == 34) ? p2_skip_string(m) :
+  (c == 59) ? (
+    (pd != 0 || h != 0) ? (let bad = p2_err(m, 32) in 1) : (
+      let a = p2_lex_activate(m, f, buf_u64(f, 48)) in
+      (w28_sttb_p64(f, 24, 0) + w28_sttb_p64(f, 48, 0) + p2_s(m, 88, p + 1) + a) & 0
+    )
+  ) :
+  (c == 123) ? ((h != 0 && pd == 0) ? p2_lex_open_block(m, d, f, p) : p2_sc_skip_expr_braces(m)) :
+  (c == 125) ? (let bad = p2_err(m, 32) in 1) :
+  (bslice_is_alpha_us(c) != 0) ? (
+    let n = p2_read_id(m) in
+    p2_lex_ref_token(m, f, p2_g(m, 136) + p2_g(m, 104), n) & 0
+  ) : (
+    let np = pd + ((c == 40 || c == 91) ? 1 : ((c == 41 || c == 93) ? (0 - 1) : 0)) in
+    (np < 0) ? (let bad = p2_err(m, 32) in 1) :
+      (w28_sttb_p64(f, 40, np) + p2_s(m, 88, p + 1)) & 0
+  );
+
+/// Scan the exact authored body before any helper expansion or optimizer pass.
+effect(mmap) fn p2_lex_scan_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    let d = p2_lex_g(m, 24) in let f = p2_lex_frame(m, d) in
+    (p >= e) ? (
+      (d != 0 || buf_u64(f, 24) != 0) ? (let bad = p2_err(m, 32) in 1) :
+        1 + (p2_lex_pop(m, f) & 0)
+    ) : (
+      let b = p2_g(m, 136) in let c = w28_sttb_ub(b, p) in
+      (bslice_is_ws(c) != 0) ? p2_s(m, 88, p + 1) & 0 :
+      (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+        let q = p2_s(m, 88, p + 2) in iterate(p2_skip_line_s, 4096, q & 0, m) & 0
+      ) :
+      (buf_u64(f, 24) == 0) ?
+        ((c == 125) ? p2_lex_close_block(m, d, f, p) : p2_lex_start_stmt(m, d, f)) :
+      p2_lex_stmt_token(m, d, f, p, c)
+    )
+  );
+
+/// Bind each already-resolved formal in the function's root lexical scope.
+effect(mmap) fn p2_lex_formal_s(done:int, i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let fi = p2_lex_g(m, 96) in let fe = m + o_fns() + fi * 576 in
+    let ptr = m + o_merged() + buf_u64(fe, 296 + i * 8) in let len = buf_u64(fe, 424 + i * 8) in
+    let ty = buf_u64(fe, 168 + i * 8) in
+    let flags = (ty == 1 || ty == 3 || ty >= 4) ? 2 : 0 in let f = p2_lex_frame(m, 0) in
+    let id = p2_lex_declare(m, ptr, len, buf_u64(f, 0), flags) in
+    p2_lex_activate(m, f, id) & 0
+  );
+
+/// Scan one function in an isolated name generation and restore the shared source cursor.
+effect(mmap) fn p2_lex_scan_function(m:int, fi:int, bo:int, be:int, npar:int) -> int =
+  let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+  let scope = p2_lex_new_scope(m) in
+  let a = p2_bind_reset(m) + p2_lex_s(m, 24, 0) +
+          p2_lex_s(m, 96, fi) + p2_lex_init_frame(m, 0, scope) +
+          p2_s(m, 88, bo) + p2_s(m, 96, be) in
+  let params = iterate(p2_lex_formal_s, npar, a & 0, m) in
+  // The upstream constrained expression body is an implicit return; enter
+  // its token scan as an active statement rather than interpreting its
+  // first literal/identifier as a statement introducer. Its semicolon
+  // closes the authored expression, with no local declaration activation.
+  let expression = buf_u64(p2_expr_row(m, (fi < 0) ? 64 : fi), 0) in
+  let begin = (expression != 0) ? w28_sttb_p64(p2_lex_frame(m,0),24,1) : 0 in
+  let done = iterate(p2_lex_scan_s, 65536, ((params + begin) & 0), m) in
+  let complete = (done != 0 && p2_g(m, 88) == be && p2_lex_g(m, 24) == 0) ? 1 : 0 in
+  let z = p2_s(m, 88, p) + p2_s(m, 96, e) in
+  (p2_g(m, 0) != 0) ? z & 0 : (complete == 0) ? p2_err(m, 32) : z & 0;
+
+/// Resolve each declared helper independently, including unused declarations.
+effect(mmap) fn p2_lex_helper_s(done:int, i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let fe = m + o_fns() + i * 576 in let bo = buf_u64(fe, 24) in
+    p2_lex_scan_function(m, i, bo, bo + buf_u64(fe, 32), buf_u64(fe, 8)) & 0
+  );
+
+/// Prepare the bounded source identity map before any per-root expansion.
+effect(mmap) fn p2_lex_prepare(m:int, lm:int) -> int =
+  let a = w28_sttb_p64(m + o_p2_lex_link(), 0, lm) in
+  let salt = p2_lex_choose_salt(m + (a & 0)) in
+  let helpers = iterate(p2_lex_helper_s, p2_g(m, 40), salt & 0, m) in
+  let root = (p2_g(m, 0) != 0) ? 0 :
+    p2_lex_scan_function(m + (helpers & 0), 0 - 1, p2_g(m, 264), p2_g(m, 264) + p2_g(m, 272), 0) in
+  p2_g(m, 0) + (root & 0);
+
+
 /// Consume a string body without interpreting its code-like bytes during inlining.
 effect(mmap) fn p2_string_byte_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -1378,7 +1750,9 @@ effect(mmap, write) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
 
 /// TIR emitter helper: hyg id.
 effect(mmap) fn emit_hyg_id(m:int, cid:int, ptr:int, len:int) -> int =
-  (cid > 0 && p2_binding_local(m, cid, ptr, len) != 0) ? (
+  let id = p2_lex_id(m, ptr, len) in
+  (p2_lex_alpha(m, id) != 0) ? p2_lex_emit_alpha_src(m, cid, id) :
+  (cid > 0 && p2_binding_local(m, p2_lex_registry_key(m, cid, ptr, len), ptr, len) != 0) ? (
     src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) + src_slice(m, ptr, len)
   ) : src_slice(m, ptr, len);
 
@@ -1398,7 +1772,7 @@ effect(mmap) fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
     (is_kw_f32_to_i64(ip, idl) != 0 || is_kw_f32_bits(ip, idl) != 0) ? 1 : (
       let _w = p2_skip_ws(m) in
       (p2_g(m, 88) + (_w & 0) >= len) ? (
-        let vt = p2_binding_type(m, cid, ip, idl) in
+        let vt = p2_binding_type(m, p2_lex_registry_key(m, cid, ip, idl), ip, idl) in
         (vt > 0) ? vt : 1
       ) : 1
     )
@@ -1418,10 +1792,10 @@ effect(mmap) fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
       (q != 0) ? 1 : (src_slice(m, b + p, p2_g(m, 88) - p) & 0)
     ) :
     (bslice_is_alpha_us(c) != 0) ? (
-      let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46) ? 1 : 0 in
+      let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46 && !(p > 1 && w28_sttb_ub(b, p - 2) == 46)) ? 1 : 0 in
       let idl = p2_read_id(m) in
       let ioff = p2_g(m, 104) in
-      let next_dot = (p2_g(m, 88) < e && w28_sttb_ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
+      let next_dot = (p2_g(m, 88) < e && w28_sttb_ub(b, p2_g(m, 88)) == 46 && !(p2_g(m, 88) + 1 < e && w28_sttb_ub(b, p2_g(m, 88) + 1) == 46)) ? 1 : 0 in
       let _0 = (prev_dot != 0 || next_dot != 0) ? src_slice(m, b + ioff, idl) :
                emit_hyg_id(m, p2_g(m, 200), b + ioff, idl) in
       0 + (_0 & 0)
@@ -1481,7 +1855,7 @@ effect(mmap) fn p2_emit_param_decl(m:int, fi:int, i:int, cid:int) -> int =
   let pty = buf_u64(fe, 168 + i * 8) in
   let poff = buf_u64(fe, 296 + i * 8) in
   let plen = buf_u64(fe, 424 + i * 8) in
-  let _reg = p2_register_binding(m, cid, m + o_merged() + poff, plen, pty, 1) in
+  let _reg = p2_lex_register(m, cid, m + o_merged() + poff, plen, pty, 1) in
   let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, cid) +
            src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
   let pslen = buf_u64(m + o_fslen() + fi * 128, i * 8) in
@@ -1509,7 +1883,7 @@ effect(mmap) fn p2_expr_actual_step(done:int, _i:int, m:int) -> int =
       let c = w28_sttb_ub(b, p) in
       (bslice_is_alpha_us(c) != 0) ? (
         let n = p2_read_id(m) in let ptr = b + p2_g(m, 104) in
-        let t = p2_binding_type(m, p2_g(m, 200), ptr, n) in
+        let t = p2_binding_type(m, p2_lex_registry_key(m,p2_g(m,200),ptr,n), ptr,n) in
         (t == 1) ? p2_s(m, 280, 1) & 0 : (let bad = p2_err(m, 36) in 1)
       ) :
       (bslice_is_ws(c) != 0) ? p2_s(m, 88, p + 1) & 0 :

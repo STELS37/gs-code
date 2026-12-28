@@ -1,0 +1,3 @@
+fn hp3_seed(s:ints,m:int)->ints ensures ints_len(result)==ints_len(s)=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(tf_s5(s,0,1,m,2*m,1,1000),6,1),11,5*m),912003,7),912004,8),925000,777),100,123456);
+fn hp3_receipt(s:ints)->ints ensures ints_len(result)==ints_len(s)=let n=ints_len(s),jobs=ints_get(s,1,0),tail=ints_get(s,n-1,0) in ints_set(ints_set(ints_set(ints_set(s,90,jobs),91,tail),1,0),n-1,123456789);
+fn hp3_probe(s:ints,g:ints,k:int,n:int,m:int)->ints ensures ints_len(result)==ints_len(s)=hp3_receipt(@PROBE@);

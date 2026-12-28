@@ -1,0 +1,63 @@
+#id	exit	result	source
+if-shadow-restore	0	21	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;r=x;}return r*10+x;}
+initializer-outer	0	65	fn main()->int{let x:int=5;let r:int=0;if(1){let x:int=x+1;r=x;}return r*10+x;}
+sibling-scopes	0	23	fn main()->int{let r:int=0;if(1){let x:int=2;r=x*10;}if(1){let x:int=3;r=r+x;}return r;}
+else-shadow	0	31	fn main()->int{let x:int=1;let r:int=0;if(0){let x:int=2;r=x;}else{let x:int=3;r=x;}return r*10+x;}
+nested-nearest	0	321	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;if(1){let x:int=3;r=x*100;}r=r+x*10;}return r+x;}
+outer-assignment	0	7	fn main()->int{let x:int=1;if(1){x=7;}return x;}
+shadow-assignment-isolated	0	91	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;x=9;r=x;}return r*10+x;}
+empty-else-restore	0	5	fn main()->int{let x:int=5;if(1){let x:int=9;}else{}return x;}
+loop-range-restore	0	61	fn main()->int{let i:int=1;let r:int=0;for i in i..4{r=r+i;}return r*10+i;}
+loop-upper-bound-outer	0	63	fn main()->int{let i:int=3;let r:int=0;for i in 1..i{r=r+i;}return r*20+i;}
+loop-explicit-restore	0	61	fn main()->int{let i:int=1;let r:int=0;for(i,i,4,4){r=r+i;}return r*10+i;}
+nested-loop-scope	0	42	fn main()->int{let i:int=2;let r:int=0;for i in 0..2{for i in 0..2{r=r+i;}r=r+i*2;}return r*10+i;}
+while-local-restore	0	51	fn main()->int{let x:int=1;let r:int=0;let i:int=0;while_bounded(1,1){let x:int=5;r=x;i=i+1;}return r*10+x;}
+helper-param-shadow	0	63	fn f(x:int)->int{let r:int=0;if(1){let x:int=x*2;r=x;}return r*10+x;}fn main()->int{return f(3);}
+helper-local-shadow	0	21	fn f()->int{let x:int=1;let r:int=0;if(1){let x:int=2;r=x;}return r*10+x;}fn main()->int{return f();}
+helper-nested-argument	0	43	fn g(x:int)->int{return x*2;}fn f(x:int)->int{let r:int=0;if(1){let x:int=2;r=g(x);}return r*10+x;}fn main()->int{return f(3);}
+helper-outer-argument-init	0	73	fn g(x:int)->int{return x+4;}fn f(x:int)->int{let r:int=0;if(1){let x:int=g(x);r=x;}return r*10+x;}fn main()->int{return f(3);}
+helper-repeat-call	0	53	fn f(x:int)->int{let r:int=0;if(1){let x:int=x+1;r=x;}return r*10+x;}fn main()->int{return f(1)+f(2);}
+helper-loop-bound	0	63	fn f(i:int)->int{let r:int=0;for i in 1..i{r=r+i;}return r*20+i;}fn main()->int{return f(3);}
+helper-explicit-loop-bound	0	61	fn f(i:int)->int{let r:int=0;for(i,i,4,4){r=r+i;}return r*10+i;}fn main()->int{return f(1);}
+f32-shadow	0	31	fn main()->int{let x:f32=f32_from_i64(1);let r:int=0;if(1){let x:f32=f32_from_i64(3);r=f32_to_i64(x);}return r*10+f32_to_i64(x);}
+cross-scalar-type-shadow	0	31	fn takes(x:f32)->int{return f32_to_i64(x);}fn main()->int{let x:int=1;let r:int=0;if(1){let x:f32=f32_from_i64(3);r=takes(x);}return r*10+x;}
+f32-initializer-outer	0	31	fn main()->int{let x:f32=f32_from_i64(1);let two:f32=f32_from_i64(2);let r:int=0;if(1){let x:f32=f32_add(x,two);r=f32_to_i64(x);}return r*10+f32_to_i64(x);}
+enum-shadow-owner	0	21	enum E{A=1,B=2} fn main()->int{let e:E=A;let r:int=0;if(1){let e:int=2;r=e;}return r*10+match e{A=>1,B=>2};}
+enum-distinct-owner-shadow	0	15	enum E{A=1,B=2} enum F{A=1,B=2} fn score()->int{let e:F=B;let r:int=0;for e in 0..2 {r=r+e;}return r*10+match e{A=>3,B=>4};} fn main()->int{let e:E=A;return score()+match e{A=>1,B=>2};}
+enum-short-after-block	0	51	enum E{A=1,B=2} fn main()->int{let r:int=0;if(1){let A:int=5;r=A;}let e:E=A;return r*10+match e{A=>1,B=>2};}
+repeat-root-first-wins	0	1	fn main()->int{let x:int=1;let x:int=2;return x;}
+repeat-initializer-first-wins	0	1	fn main()->int{let x:int=1;let x:int=x+1;return x;}
+repeat-nested-first-wins	0	21	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;let x:int=3;r=x;}return r*10+x;}
+fresh-alpha-salt	0	27	fn main()->int{let __gslex000_0_3:int=7;let r:int=0;if(1){let x:int=2;r=x;}return r*10+__gslex000_0_3;}
+early-return-shadow	0	3	fn f(x:int)->int{if(x){let x:int=x+2;return x;}return x;}fn main()->int{return f(1);}
+early-continuation-shadow	0	21	fn f(x:int,n:int)->int{if(n){return 7;}let r:int=0;if(1){let x:int=x+1;r=x;}return r*10+x;}fn main()->int{return f(1,0);}
+exited-false	22	-	fn main()->int{if(0){let x:int=9;}return x;}
+exited-true	22	-	fn main()->int{if(1){let x:int=9;}return x;}
+else-sibling-use	22	-	fn main()->int{let r:int=0;if(0){let x:int=9;}else{r=x;}return r;}
+second-block-expired	22	-	fn main()->int{if(1){let x:int=9;}if(1){let y:int=x;}return 0;}
+loop-exited	22	-	fn main()->int{for i in 0..3{let x:int=i;}return i;}
+loop-explicit-exited	22	-	fn main()->int{for(i,0,3,3){let x:int=i;}return i;}
+loop-bound-self	22	-	fn main()->int{for i in 0..i{let x:int=i;}return 0;}
+loop-body-local-exit	22	-	fn main()->int{for i in 0..3{let x:int=i;}return x;}
+while-body-local-exit	22	-	fn main()->int{while_bounded(1,1){let x:int=7;}return x;}
+self-init-root	23	-	fn main()->int{let x:int=x+1;return x;}
+self-init-helper	23	-	fn f()->int{let x:int=x+1;return x;}fn main()->int{return f();}
+self-init-block	23	-	fn main()->int{if(1){let x:int=x+1;}return 0;}
+forward-use-root	22	-	fn main()->int{let y:int=x;let x:int=7;return y;}
+helper-exited	22	-	fn f()->int{if(1){let x:int=9;}return x;}fn main()->int{return f();}
+helper-loop-exited	22	-	fn f()->int{for i in 0..3{let x:int=i;}return i;}fn main()->int{return f();}
+expired-assignment	22	-	fn main()->int{if(1){let x:int=9;}x=8;return 0;}
+expired-f32	22	-	fn main()->int{if(1){let x:f32=f32_from_i64(9);}return f32_to_i64(x);}
+unreachable-expired	22	-	fn f()->int{if(1){let x:int=9;}return 1;let y:int=x;}fn main()->int{return 7;}
+contextual-match-name	0	21	fn f()->int{let match:int=1;let r:int=0;if(1){let match:int=2;r=match;}return r*10+match;}fn main()->int{return f();}
+contextual-in-bound	0	63	fn f()->int{let in:int=3;let r:int=0;for in in 1..in{r=r+in;}return r*20+in;}fn main()->int{return f();}
+i64-shadow	0	21	fn f()->int{let x:i64=1;let r:i64=0;if(1){let x:i64=2;r=x;}return r*10+x;}fn main()->int{return f();}
+enum-nested-still-unsupported	32	-	enum E{A=1,B=2} fn main()->int{if(1){let e:E=A;}return 0;}
+expired-slice-diagnostic	33	-	fn same(s:slice<i64,2>)->slice<i64,2>{return s;} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}return same(c)[0];}
+scalar-shadow-slice-restore	0	25	fn main()->int{let x:slice<i64,1>=arena();x[0]=5;let r:int=0;if(1){let x:int=2;r=x;}return r*10+x[0];}
+scalar-shadow-slice-call-restore	0	53	fn f(x:slice<i64,1>)->int{return x[0];}fn main()->int{let x:slice<i64,1>=arena();x[0]=3;let r:int=0;if(1){let x:int=5;r=x;}return r*10+f(x);}
+expr-helper-nested-shadow	0	41	fn twice(x:int)->int=x*2; fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;r=twice(x);}return r*10+x;}
+expr-helper-outer-init	0	73	fn plus(x:int)->int=x+4;fn main()->int{let x:int=3;let r:int=0;if(1){let x:int=plus(x);r=x;}return r*10+x;}
+expr-helper-early-return	0	8	fn twice(x:int)->int=x*2;fn f(x:int)->int{if(x){let x:int=x+1;return twice(x);}return x;}fn main()->int{return f(3);}
+expr-root-numeric	0	8	fn twice(x:int)->int=x*2;fn main()->int=twice(4);
+expr-helper-expired	36	-	fn twice(x:int)->int=x*2;fn main()->int{if(1){let x:int=2;}return twice(x);}

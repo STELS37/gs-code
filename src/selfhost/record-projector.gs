@@ -529,6 +529,22 @@ fn tf_op7_go(s:ints,g:ints,a:int,b:int,c:int) -> ints
      (let rl=tf_region(g,fnm,tf_n(g,a,6)),rr=tf_region(g,fnm,tf_n(g,a,7)) in
      rl<0 || rr<0 ? ints_set(s, 0, 0) : tf_op7_cat(s,g,fnm,rl,rr,b,c,l)) :
    ints_set(s, 0, 0);
+/// Descriptor low three bits are arity+1; bit 3 admits the regular tree
+/// job shape. Zero means unsupported; seven special tree rows and the\n/// existing guard-pinned opcode 148 route stay explicit.
+fn tf_effect_desc(k:int) -> int =
+  let i=k>=53&&k<=157?k-53:k>=173&&k<=175?k-68:-1 in
+  i<0?0:let w=i<15?917797246496713393:i<30?696574476607403588:i<45?845491304941931723:i<60?908526031732456397:i<75?922317348318981037:i<90?1066451223530097371:i<105?845475774610660077:3514 in (w>>(4*(i%15)))&15;
+/// Map the admitted typed primitive to its existing S4 record recipe.
+fn tf_effect_recipe(k:int) -> int = k+(k<64?255:k<=157?256:241);
+/// Schedule exactly the existing tree jobs and arity guard.
+fn tf_effect_tree(s:ints,g:ints,id:int,k:int,n:int,a:int,b:int,c:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let d=tf_effect_desc(k) in (d&8)==0||n!=(d&7)-1?ints_set(s,0,0):
+   let z=tf_put(s,tf_effect_recipe(k),0,0,0) in
+   n==0?z:n==1?tf_node(z,a):n==2?tf_node(tf_node(z,b),a):
+   n==3?tf_node(tf_node(tf_node(z,c),b),a):
+   n==4?tf_node(tf_node(tf_node(tf_node(z,ints_get(g,9+26*(id-1)+9,0)),c),b),a):
+   tf_node(tf_node(tf_node(tf_node(tf_node(z,ints_get(g,9+26*(id-1)+10,0)),ints_get(g,9+26*(id-1)+9,0)),c),b),a);
 /// Computes updated state for typed-record frontend expression continue.
 fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -559,114 +575,15 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
    // Tree replay of an effect sequence can duplicate the authored binding.
    op==38 && n==2 ? (ints_get(s,12,0)==1?ints_set(s,0,0):tf_node(tf_p0(tf_node(s,a),319),b)) :
   op==45 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,31,0,0,0),c),b),a) :
+op==148 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,404,0,0,0),d),c),b),a)) :
+  (tf_effect_desc(op)&8)!=0 ? tf_effect_tree(s,g,id,op,n,a,b,c) :
   op==53 && n==0 ? tf_t0(s,308) :
-  op==54 && n==2 ? tf_node(tf_node(tf_put(s,309,0,0,0),b),a) :
-  op==55 && n==1 ? tf_node(tf_put(s,310,0,0,0),a) :
-  op==56 && n==1 ? tf_node(tf_put(s,311,0,0,0),a) :
   op==57 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_put(s,312,0,0,0),c),319):tf_node(tf_put(s,312,0,0,0),c),b),a) :
   op==58 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_put(s,313,0,0,0),c),319):tf_node(tf_put(s,313,0,0,0),c),b),a) :
   op==59 && n==4 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_node(tf_put(s,314,0,0,0),ints_get(g,9+26*(id-1)+(9),0)),c),319):tf_node(tf_node(tf_put(s,314,0,0,0),ints_get(g,9+26*(id-1)+(9),0)),c),b),a) :
-  op==60 && n==1 ? tf_node(tf_put(s,315,0,0,0),a) :
-  op==61 && n==2 ? tf_node(tf_node(tf_put(s,316,0,0,0),b),a) :
-  op==62 && n==2 ? tf_node(tf_node(tf_put(s,317,0,0,0),b),a) :
-  op==63 && n==2 ? tf_node(tf_node(tf_put(s,318,0,0,0),b),a) :
-  op==64 && n==1 ? tf_node(tf_put(s,320,0,0,0),a) :
-  op==65 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,321,0,0,0),c),b),a) :
-  op==66 && n==2 ? tf_node(tf_node(tf_put(s,322,0,0,0),b),a) :
-  op==67 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,323,0,0,0),c),b),a) :
   op==68 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_put(s,324,0,0,0),c),319):tf_node(tf_put(s,324,0,0,0),c),b),a) :
   op==69 && n==3 ? tf_node(tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(tf_put(s,325,0,0,0),c),319):tf_node(tf_put(s,325,0,0,0),c),b),a) :
   op==70 && n==5 ? (let d=ints_get(g,9+26*(id-1)+(9),0),e=ints_get(g,9+26*(id-1)+(10),0),sd=tf_n(g,d,1)==5?tf_p0(tf_node(tf_node(tf_put(s,326,0,0,0),e),d),319):tf_node(tf_node(tf_put(s,326,0,0,0),e),d),sc=tf_node(sd,c) in tf_node(tf_n(g,b,1)==5?tf_p0(tf_node(sc,b),319):tf_node(sc,b),a)) :
- op==71 && n==2 ? tf_node(tf_node(tf_put(s,327,0,0,0),b),a) :
- op==72 && n==0 ? tf_put(s,328,0,0,0) :
- op==73 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,329,0,0,0),c),b),a) :
- op==74 && n==4 ? tf_node(tf_node(tf_node(tf_node(tf_put(s,330,0,0,0),ints_get(g,9+26*(id-1)+(9),0)),c),b),a) :
- op==75 && n==2 ? tf_node(tf_node(tf_put(s,331,0,0,0),b),a) :
- op==76 && n==2 ? tf_node(tf_node(tf_put(s,332,0,0,0),b),a) :
- op==77 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,333,0,0,0),c),b),a) :
- op==78 && n==1 ? tf_node(tf_put(s,334,0,0,0),a) :
- op==79 && n==2 ? tf_node(tf_node(tf_put(s,335,0,0,0),b),a) :
-op==80 && n==1 ? tf_node(tf_put(s,336,0,0,0),a) :
-op==81 && n==1 ? tf_node(tf_put(s,337,0,0,0),a) :
-op==82 && n==0 ? tf_put(s,338,0,0,0) :
-op==83 && n==2 ? tf_node(tf_node(tf_put(s,339,0,0,0),b),a) :
-op==84 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,340,0,0,0),c),b),a) :
-op==85 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,341,0,0,0),c),b),a) :
-op==86 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,342,0,0,0),c),b),a) :
-op==87 && n==5 ? (let d=ints_get(g,9+26*(id-1)+(9),0),e=ints_get(g,9+26*(id-1)+(10),0) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_put(s,343,0,0,0),e),d),c),b),a)) :
-op==88 && n==2 ? tf_node(tf_node(tf_put(s,344,0,0,0),b),a) :
-op==89 && n==2 ? tf_node(tf_node(tf_put(s,345,0,0,0),b),a) :
-op==90 && n==2 ? tf_node(tf_node(tf_put(s,346,0,0,0),b),a) :
-op==91 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,347,0,0,0),c),b),a) :
-op==92 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,348,0,0,0),d),c),b),a)) :
-op==93 && n==0 ? tf_put(s,349,0,0,0) :
-op==94 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,350,0,0,0),c),b),a) :
-op==95 && n==2 ? tf_node(tf_node(tf_put(s,351,0,0,0),b),a) :
-op==96 && n==2 ? tf_node(tf_node(tf_put(s,352,0,0,0),b),a) :
-op==97 && n==2 ? tf_node(tf_node(tf_put(s,353,0,0,0),b),a) :
-op==98 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,354,0,0,0),d),c),b),a)) :
-op==99 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,355,0,0,0),c),b),a) :
-op==100 && n==2 ? tf_node(tf_node(tf_put(s,356,0,0,0),b),a) :
-op==101 && n==2 ? tf_node(tf_node(tf_put(s,357,0,0,0),b),a) :
-op==102 && n==2 ? tf_node(tf_node(tf_put(s,358,0,0,0),b),a) :
-op==103 && n==0 ? tf_put(s,359,0,0,0) :
-op==104 && n==5 ? (let d=ints_get(g,9+26*(id-1)+(9),0),e=ints_get(g,9+26*(id-1)+(10),0) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_put(s,360,0,0,0),e),d),c),b),a)) :
-op==105 && n==2 ? tf_node(tf_node(tf_put(s,361,0,0,0),b),a) :
-op==106 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,362,0,0,0),c),b),a) :
-op==107 && n==0 ? tf_put(s,363,0,0,0) :
-op==108 && n==2 ? tf_node(tf_node(tf_put(s,364,0,0,0),b),a) :
-op==109 && n==2 ? tf_node(tf_node(tf_put(s,365,0,0,0),b),a) :
-op==110 && n==2 ? tf_node(tf_node(tf_put(s,366,0,0,0),b),a) :
-op==111 && n==0 ? tf_put(s,367,0,0,0) :
-op==112 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,368,0,0,0),c),b),a) :
-op==113 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,369,0,0,0),d),c),b),a)) :
-op==114 && n==1 ? tf_node(tf_put(s,370,0,0,0),a) :
-op==115 && n==2 ? tf_node(tf_node(tf_put(s,371,0,0,0),b),a) :
-op==116 && n==1 ? tf_node(tf_put(s,372,0,0,0),a) :
-op==117 && n==2 ? tf_node(tf_node(tf_put(s,373,0,0,0),b),a) :
-op==118 && n==2 ? tf_node(tf_node(tf_put(s,374,0,0,0),b),a) :
-op==119 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,375,0,0,0),c),b),a) :
-op==120 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,376,0,0,0),d),c),b),a)) :
-op==121 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,377,0,0,0),d),c),b),a)) :
-op==122 && n==2 ? tf_node(tf_node(tf_put(s,378,0,0,0),b),a) :
-op==123 && n==1 ? tf_node(tf_put(s,379,0,0,0),a) :
-op==124 && n==2 ? tf_node(tf_node(tf_put(s,380,0,0,0),b),a) :
-op==125 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,381,0,0,0),c),b),a) :
-op==126 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,382,0,0,0),c),b),a) :
-op==127 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,383,0,0,0),c),b),a) :
-op==128 && n==2 ? tf_node(tf_node(tf_put(s,384,0,0,0),b),a) :
-op==129 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,385,0,0,0),d),c),b),a)) :
-op==130 && n==1 ? tf_node(tf_put(s,386,0,0,0),a) :
-op==131 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,387,0,0,0),c),b),a) :
-op==132 && n==1 ? tf_node(tf_put(s,388,0,0,0),a) :
-op==133 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,389,0,0,0),c),b),a) :
-op==134 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,390,0,0,0),c),b),a) :
-op==135 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,391,0,0,0),c),b),a) :
-op==136 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,392,0,0,0),c),b),a) :
-op==137 && n==2 ? tf_node(tf_node(tf_put(s,393,0,0,0),b),a) :
-op==138 && n==2 ? tf_node(tf_node(tf_put(s,394,0,0,0),b),a) :
-op==139 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,395,0,0,0),c),b),a) :
-op==140 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,396,0,0,0),c),b),a) :
-op==141 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,397,0,0,0),c),b),a) :
-op==142 && n==5 ? (let d=ints_get(g,9+26*(id-1)+(9),0),e=ints_get(g,9+26*(id-1)+(10),0) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_put(s,398,0,0,0),e),d),c),b),a)) :
-op==143 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,399,0,0,0),d),c),b),a)) :
-op==144 && n==5 ? (let d=ints_get(g,9+26*(id-1)+(9),0),e=ints_get(g,9+26*(id-1)+(10),0) in tf_node(tf_node(tf_node(tf_node(tf_node(tf_put(s,400,0,0,0),e),d),c),b),a)) :
-op==145 && n==1 ? tf_node(tf_put(s,401,0,0,0),a) :
-op==146 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,402,0,0,0),d),c),b),a)) :
-op==148 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,404,0,0,0),d),c),b),a)) :
-op==149 && n==2 ? tf_node(tf_node(tf_put(s,405,0,0,0),b),a) :
-op==150 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,406,0,0,0),c),b),a) :
-op==151 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,407,0,0,0),c),b),a) :
-op==152 && n==2 ? tf_node(tf_node(tf_put(s,408,0,0,0),b),a) :
-op==153 && n==2 ? tf_node(tf_node(tf_put(s,409,0,0,0),b),a) :
-op==154 && n==2 ? tf_node(tf_node(tf_put(s,410,0,0,0),b),a) :
-op==155 && n==2 ? tf_node(tf_node(tf_put(s,411,0,0,0),b),a) :
-op==156 && n==2 ? tf_node(tf_node(tf_put(s,412,0,0,0),b),a) :
-op==157 && n==2 ? tf_node(tf_node(tf_put(s,413,0,0,0),b),a) :
-op==173 && n==1 ? tf_node(tf_put(s,414,0,0,0),a) :
-op==174 && n==2 ? tf_node(tf_node(tf_put(s,415,0,0,0),b),a) :
-op==175 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,416,0,0,0),d),c),b),a)) :
-  op==147 && n==4 ? (let d=ints_get(g,9+26*(id-1)+(9),0) in tf_node(tf_node(tf_node(tf_node(tf_put(s,403,0,0,0),d),c),b),a)) :
    (op==42 && ty==3 && ((ints_get(g,9+26*(id-1)+(3),0)>=0-1 && ints_get(g,9+26*(id-1)+(3),0)<=4) || ints_get(g, 4, 0)==-1) ? (let __lv1071_0=ints_get(g,9+26*(id-1)+(3),0) in
    b>0 && c>0 && tf_f(g,ints_get(s, 3, 0),3)==3 ? (__lv1071_0==0-1 ? tf_node(tf_node(tf_job(s,8,0,0,0,0),c),b) : ints_get(g,9+26*(id-1)+(12),0)==1 && __lv1071_0>=1 && __lv1071_0<=4 ? iterate(tf_concat_elem,__lv1071_0,s,g,id) : s) : s) :
    op==47 && ty==3 ? s :
@@ -852,6 +769,13 @@ fn tp_region_get(s:ints,g:ints,id:int,b:int,c:int) -> ints
    let q=tf_tok(tf_t0(tf_t1(tf_t1(ints_set(s,4,z),32,b),32,r),84),4,0,0,l),
        a=tf_tok(tf_t0(tf_tok(tf_safe_addr(q,b,r),40,0,-8192-f,0),172),5,0,0,z) in
    tf_label_now(tf_t1(tf_label_now(a,l),32,c),z);
+/// Emit one cached primitive through the existing arity-specific recipes.
+fn tp_effect_regular(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let d=tf_effect_desc(k),op=tf_effect_recipe(k),n=(d&7)-1 in
+   d==0?ints_set(s,0,0):n==0?tf_t0(s,op):n==1?tp_lower1(s,a,op):
+   n==2?tp_lower2(s,a,b,op):n==3?tp_lower3(s,a,b,c,op):
+   n==4?tp_lower4(s,g,id,np,a,b,c,op):tp_lower5(s,g,id,np,a,b,c,op);
 /// Emit a cached typed operation, preserving direct region and scalar operand paths.
 fn tp_op_go(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -867,114 +791,8 @@ ensures ints_len(result)==ints_len(s)
   (k==44 ? tf_t0(tf_ld2(s,a),25) :
   k==36 ? tf_t1(s,32,a) :
   k==45 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),31) :
-  k==53 ? tf_t0(s,308) :
-  k==54 ? tp_lower2(s,a,b,309) :
-  k==55 ? tp_lower1(s,a,310) :
-  k==56 ? tp_lower1(s,a,311) :
-  k==57 ? tp_lower3(s,a,b,c,312) :
-  k==58 ? tp_lower3(s,a,b,c,313) :
-  k==59 ? tp_lower4(s,g,id,np,a,b,c,314) :
-  k==60 ? tp_lower1(s,a,315) :
-  k==61 ? tp_lower2(s,a,b,316) :
-  k==62 ? tp_lower2(s,a,b,317) :
-  k==63 ? tp_lower2(s,a,b,318) :
-  k==64 ? tp_lower1(s,a,320) :
-  k==65 ? tp_lower3(s,a,b,c,321) :
-  k==66 ? tp_lower2(s,a,b,322) :
-  k==67 ? tp_lower3(s,a,b,c,323) :
-  k==68 ? tp_lower3(s,a,b,c,324) :
-  k==69 ? tp_lower3(s,a,b,c,325) :
-  k==70 ? tp_lower5(s,g,id,np,a,b,c,326) :
- k==71 ? tp_lower2(s,a,b,327) :
- k==72 ? tf_t0(s,328) :
- k==73 ? tp_lower3(s,a,b,c,329) :
- k==74 ? tp_lower4(s,g,id,np,a,b,c,330) :
- k==75 ? tp_lower2(s,a,b,331) :
- k==76 ? tp_lower2(s,a,b,332) :
- k==77 ? tp_lower3(s,a,b,c,333) :
- k==78 ? tp_lower1(s,a,334) :
- k==79 ? tp_lower2(s,a,b,335) :
-k==80 ? tp_lower1(s,a,336) :
-k==81 ? tp_lower1(s,a,337) :
-k==82 ? tf_t0(s,338) :
-k==83 ? tp_lower2(s,a,b,339) :
-k==84 ? tp_lower3(s,a,b,c,340) :
-k==85 ? tp_lower3(s,a,b,c,341) :
-k==86 ? tp_lower3(s,a,b,c,342) :
-k==87 ? tp_lower5(s,g,id,np,a,b,c,343) :
-k==88 ? tp_lower2(s,a,b,344) :
-k==89 ? tp_lower2(s,a,b,345) :
-k==90 ? tp_lower2(s,a,b,346) :
-k==91 ? tp_lower3(s,a,b,c,347) :
-k==92 ? tp_lower4(s,g,id,np,a,b,c,348) :
-k==93 ? tf_t0(s,349) :
-k==94 ? tp_lower3(s,a,b,c,350) :
-k==95 ? tp_lower2(s,a,b,351) :
-k==96 ? tp_lower2(s,a,b,352) :
-k==97 ? tp_lower2(s,a,b,353) :
-k==98 ? tp_lower4(s,g,id,np,a,b,c,354) :
-k==99 ? tp_lower3(s,a,b,c,355) :
-k==100 ? tp_lower2(s,a,b,356) :
-k==101 ? tp_lower2(s,a,b,357) :
-k==102 ? tp_lower2(s,a,b,358) :
-k==103 ? tf_t0(s,359) :
-k==104 ? tp_lower5(s,g,id,np,a,b,c,360) :
-k==105 ? tp_lower2(s,a,b,361) :
-k==106 ? tp_lower3(s,a,b,c,362) :
-k==107 ? tf_t0(s,363) :
-k==108 ? tp_lower2(s,a,b,364) :
-k==109 ? tp_lower2(s,a,b,365) :
-k==110 ? tp_lower2(s,a,b,366) :
-k==111 ? tf_t0(s,367) :
-k==112 ? tp_lower3(s,a,b,c,368) :
-k==113 ? tp_lower4(s,g,id,np,a,b,c,369) :
-k==114 ? tp_lower1(s,a,370) :
-k==115 ? tp_lower2(s,a,b,371) :
-k==116 ? tp_lower1(s,a,372) :
-k==117 ? tp_lower2(s,a,b,373) :
-k==118 ? tp_lower2(s,a,b,374) :
-k==119 ? tp_lower3(s,a,b,c,375) :
-k==120 ? tp_lower4(s,g,id,np,a,b,c,376) :
-k==121 ? tp_lower4(s,g,id,np,a,b,c,377) :
-k==122 ? tp_lower2(s,a,b,378) :
-k==123 ? tp_lower1(s,a,379) :
-k==124 ? tp_lower2(s,a,b,380) :
-k==125 ? tp_lower3(s,a,b,c,381) :
-k==126 ? tp_lower3(s,a,b,c,382) :
-k==127 ? tp_lower3(s,a,b,c,383) :
-k==128 ? tp_lower2(s,a,b,384) :
-k==129 ? tp_lower4(s,g,id,np,a,b,c,385) :
-k==130 ? tp_lower1(s,a,386) :
-k==131 ? tp_lower3(s,a,b,c,387) :
-k==132 ? tp_lower1(s,a,388) :
-k==133 ? tp_lower3(s,a,b,c,389) :
-k==134 ? tp_lower3(s,a,b,c,390) :
-k==135 ? tp_lower3(s,a,b,c,391) :
-k==136 ? tp_lower3(s,a,b,c,392) :
-k==137 ? tp_lower2(s,a,b,393) :
-k==138 ? tp_lower2(s,a,b,394) :
-k==139 ? tp_lower3(s,a,b,c,395) :
-k==140 ? tp_lower3(s,a,b,c,396) :
-k==141 ? tp_lower3(s,a,b,c,397) :
-k==142 ? tp_lower5(s,g,id,np,a,b,c,398) :
-k==143 ? tp_lower4(s,g,id,np,a,b,c,399) :
-k==144 ? tp_lower5(s,g,id,np,a,b,c,400) :
-k==145 ? tp_lower1(s,a,401) :
-k==146 ? tp_lower4(s,g,id,np,a,b,c,402) :
-k==147 ? tp_lower4(s,g,id,np,a,b,c,403) :
 k==148 ? tp_lower4(s,g,id,np,a,b,c,404) :
-k==149 ? tp_lower2(s,a,b,405) :
-k==150 ? tp_lower3(s,a,b,c,406) :
-k==151 ? tp_lower3(s,a,b,c,407) :
-k==152 ? tp_lower2(s,a,b,408) :
-k==153 ? tp_lower2(s,a,b,409) :
-k==154 ? tp_lower2(s,a,b,410) :
-k==155 ? tp_lower2(s,a,b,411) :
-k==156 ? tp_lower2(s,a,b,412) :
-k==157 ? tp_lower2(s,a,b,413) :
-k==173 ? tp_lower1(s,a,414) :
-k==174 ? tp_lower2(s,a,b,415) :
-k==175 ? tp_lower4(s,g,id,np,a,b,c,416) :
+  tf_effect_desc(k)!=0 ? tp_effect_regular(s,g,id,np,k,a,b,c) :
   k==159 ? (let lb=ints_get(s,980991,0),rs=ints_get(s,980992,0) in lb<=0 ? ints_set(s,0,0) : tf_tok(tf_t1(tf_t1(s,32,a),33,rs),12,0,0,lb)) :
   k==160 ? (let lc=ints_get(s,980990,0) in lc<=0 ? ints_set(s,0,0) : tf_tok(s,12,0,0,lc)) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?ints_get(g,9+26*(id-1)+(3),0):c) :
