@@ -78,7 +78,7 @@ fn rs_br_wl_add(s:ints,i:int) -> ints
 /// Computes updated state for register-state mark tgt.
 fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s) =
  let ib=4+5*i,op=ints_get(g,ib,0) in
- (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? s :
+ (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? (op==302||op==307||op>=417&&op<=418?rs_region_check(s,i,g,op):s) :
  let count=ints_get(g,1,0),ref=ints_get(g,ib+3,0),trap=ints_get(g,ib+2,0),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
  let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && ints_get(g,tb+2,0)>=0 && tref>=0 && tref<count,262144+tref,1),ints_get(g,tb+3,0)>=0 && trap>=0 && trap<count,262144+trap,1) in
  let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in
@@ -179,11 +179,11 @@ fn rs_xm(s:ints) -> int = ints_len(s)==4194304 ? 65536 : 10100;
 /// Computes updated state for register-state span check.
 fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>416)) ? 1 : 0,
+  = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>418)) ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=(nt==1 ? (op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5-(ref==1?17:0) : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n) : (op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==408 ? 17 : op==409 ? 13 : op>=410&&op<=412 ? 6 : op==413 ? 12 : op==414 ? 9 : op==415 ? 10 : op==416 ? 13 : n)),
+        el=(nt==1 ? (op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5-(ref==1?17:0) : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n) : (op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==408 ? 17 : op==409 ? 13 : op>=410&&op<=412 ? 6 : op==413 ? 12 : op==414 ? 9 : op==415 ? 10 : op==416 ? 13 : op>=417&&op<=418 ? 14 : n)),
         ne0=op==303 && (trap==ints_get(s,13,0) || trap==ints_get(s,14,0)) ? (x>=1 && x<=15 ? 16 : 23) : el
-    in op<0 || op>416 || h<0 || h+el>=1835008 ||
+    in op<0 || op>418 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
        (op==307 && (ref<0 || ref>1 || n!=101 || j!=-1 || t!=-1)) ||
        (f302==1 && (trap<0 || trap>rs_tm(s))) ||
@@ -414,6 +414,11 @@ fn rs_public_frame(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints
   = variant==1 ?
     iterate(rs_fill,24,iterate(rs_fill,60,s,g,at,262144+p),g,at+77,262144+p+60) :
     iterate(rs_fill,n,s,g,at,262144+p);
+/// Save/restore the global owner base and extent in two explicit frame slots.
+fn rs_region_pair(s:ints,o:int,x:int,load:bool) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=-8*(x+1),op=load?139:137 in
+    rs_put_i32(rs_s3(rs_put_i32(rs_s3(s,o,72,op,189),o+3,at),o+7,72,op,181),o+10,at-8);
 /// Computes updated state for register-state write opcode continue.
 fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -432,6 +437,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==405 && dr==1 ? rs_b2(rs_s4(s,262144+p,94,95,72,139),262144+p+4,4,55) :
     op==406 && dr==1 ? rs_s3(rs_s4(s,262144+p,88,94,95,72),262144+p+4,137,4,55) :
     op==410 && dr==1 ? ints_set(rs_s4(s,262144+p,89,88,72,211),262144+p+4,248) :
+    op>=417 && op<=418 ? rs_region_pair(s,262144+p,x,op==418) :
     op>=308 && op<=416 ? rs_emit_cli(s,262144+p,op) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
     op==307 ? (let variant=ints_get(g,4+5*i+3,0),m=n-(variant==1?17:0) in rs_b1w(rs_public_frame(s,g,ints_get(s,4,0),p,n,variant),262144+p+m,232,ints_get(s,12,0)+22-(p+m+5))) :
@@ -564,7 +570,7 @@ fn rs_emit_cli(s:ints,o:int,op:int) -> ints
 /// Computes updated state for register-state write continue.
 fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=416) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
+  = sk==0 && ((op>=22 && op<=29) || op==31 || (op>=308 && op<=418) || op==32 || op==33 || op==124 || op==125 || op==126 || op==167 || op==172 || op==302 || op==81 || op==83) ?
       rs_write_op_go(s,i,g,op,raw,0,(op==33?sk:0),dr,p,op>=32 && op<=33 ? -8*(x+1) : x,op==302 ? (x+y<4 ? 4 : x+y) : y,x,0,op==83||op==126||op==167?((raw >> 25) & 1):0) :
     let cnt=ints_get(g,1,0),base=4+5*cnt,tb=base+4*op,t2=ints_get(g,tb+2,0),t3=ints_get(g,tb+3,0),
         at=base+ints_get(g,tb,0)+sk,n=ints_get(g,tb+1,0),
@@ -669,9 +675,18 @@ fn rs_sh_pass(s:ints,count:int,g:ints) -> ints
 /// Updates state for register-state run passes.
 fn rs_run_passes(s:ints,count:int,entry:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let s0=iterate(rs_span,count,ints_set(rs_trap_best(iterate(rs_mark_tgt,count,rs_s4(ints_set(rs_b2(s,0,1,0),3,0),12,0,-1,-1,0),g),count),15,0),g)
+  = let s0=iterate(rs_span,count,ints_set(rs_trap_best(iterate(rs_mark_tgt,count,rs_s4(ints_set(rs_b2(rs_s3(s,262140,0,-1,0),0,1,0),3,0),12,0,-1,-1,0),g),count),15,0),g)
     in rs_after_span(rs_sh_pass(rs_sh_pass(rs_sh_pass(ints_set(s0,15,1),count,g),count,g),count,g),count,entry,g);
 
+/// Validate new geometry records against the exact current function frame.
+fn rs_region_check(s:ints,i:int,g:ints,op:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = ints_get(s,0,0)!=1?s:
+   let p=4+5*i,x=ints_get(g,p+1,0),y=ints_get(g,p+2,0),f=ints_get(g,p+4,-1) in
+   op==302||op==307?rs_s3(s,262140,x+y,f,0):
+   x<4||x>=rs_tm(s)||(y|ints_get(g,p+3,0))!=0||x+2!=ints_get(s,262140,0)||f!=ints_get(s,262141,-2)||
+   ints_get(s,262142,0)!=op-417?rs_bad(s):
+   op==417?ints_set(s,262142,1):s;
 /// Computes updated state for GS compiler lower record ops native.
 fn gs_lower_record_ops_native(s:ints,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)

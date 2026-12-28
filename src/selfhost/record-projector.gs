@@ -61,16 +61,25 @@ fn tf_find_fn(s:ints,g:ints,name:int) -> int =
 /// Computes typed-record frontend dynamic set.
 fn tf_dyn_s(old:int,i:int,g:ints) -> int =
  let op=tf_n(g,i+1,0) in old==1 || op==46 || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
+/// The aggregate declaration mask alone does not imply a reachable effect.
+fn tf_actual_effect(old:int,i:int,g:ints) -> int =
+  old==1?1:let op=tf_n(g,i+1,0) in op>=53&&op<=157||op>=173&&op<=175?1:0;
 /// Updates state for typed-record frontend label now.
 fn tf_label_now(s:ints,id:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = id<1 || id>53000 ? ints_set(s, 0, 0) : ints_set(s,(985000+id),ints_get(s, 2, 0));
 /// Computes updated state for typed-record frontend token.
-fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
+fn tf_tok_raw(s:ints,op:int,a:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = let i=ints_get(s, 2, 0),p=(11008+5*i),f=ints_get(s, 3, 0) in
    i<0 || i>=180000 || f<1 || f>(ints_len(s)==4194304?8192:ints_len(s)==2097152?4095:2048) ? ints_set(s, 0, 0) :
-   ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,p,op),p+1,a),p+2,b),p+3,c),p+4,f-1),2,i+1);
+   ints_set(tf_s5(s,p,op,a,b,c,f-1),2,i+1);
+/// Restore the raw region geometry after each effect recipe. The result and
+/// operand stack are unchanged; the pair lives in reserved frame slots.
+fn tf_tok(s:ints,op:int,a:int,b:int,c:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let z=tf_tok_raw(s,op,a,b,c),slot=ints_get(s,11,0) in
+   slot>0&&op>=308&&op<=416&&op!=319 ? tf_tok_raw(z,418,slot-1,0,0) : z;
 /// Updates state for typed-record frontend set 5 slots.
 fn tf_s5(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -534,7 +543,8 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
   op==36 && n==1 ? tf_node(s,a) :
    op==30 && ty==6 ? tf_p1(s,66,ints_get(g,9+26*(id-1)+(3),0)) :
    op==37 && n==3 ? tf_node(s,c) :
-   op==38 && n==2 ? tf_node(tf_p0(tf_node(s,a),319),b) :
+   // Tree replay of an effect sequence can duplicate the authored binding.
+   op==38 && n==2 ? (ints_get(s,12,0)==1?ints_set(s,0,0):tf_node(tf_p0(tf_node(s,a),319),b)) :
   op==45 && n==3 ? tf_node(tf_node(tf_node(tf_put(s,31,0,0,0),c),b),a) :
   op==53 && n==0 ? tf_t0(s,308) :
   op==54 && n==2 ? tf_node(tf_node(tf_put(s,309,0,0,0),b),a) :
@@ -736,7 +746,9 @@ fn tf_done(s:ints,own:bool,is5:bool,f:int) -> ints
 fn tp_mark_arg(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let x=ints_get(g,9+26*(id-1)+(6+j),0) in
-  ints_get(s, 5, 0)!=1 || x<lo || x>=id || tf_n(g,x,1)==3 ? ints_set(s,5,0) : ints_set(s,(ints_len(s)==4194304?1080000:914048)+(x-lo),1);
+  ints_get(s,5,0)!=1||x<lo||x>=id ? ints_set(s,5,0) :
+  tf_n(g,x,1)==3 ? (ints_get(s,12,0)==1&&tf_n(g,id,0)==3&&tf_region(g,ints_get(s,3,0),x)>=0?s:ints_set(s,5,0)) :
+  ints_set(s,tp_b1(s)+(x-lo),1);
 /// Updates state for typed-record projection mark set.
 fn tp_mark_set(s:ints,j:int,g:ints,id:int,lo:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -748,6 +760,9 @@ fn tp_mark_d(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 5, 0)!=1 || (ints_get(s, (ints_len(s)==4194304?1080000:914048)+(id-lo), 0)!=1 && k!=67 && k!=150 && k!=151 && (k!=3 || ints_get(s, 911999, 0)!=0)) ? s :
   ints_get(g,9+26*(id-1)+(1),0)==3 ? ints_set(s,5,0) :
+  (k==6||k==7)&&ints_get(s,12,0)==1 ? (let a=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8),rx=tf_region(g,ints_get(s,3,0),a) in
+    rx<0||a<lo||a>=id||(k==7&&(b<lo||b>=id||c<lo||c>=id||(tf_n(g,c,0)!=1&&tf_n(g,c,0)!=2&&(tf_n(g,c,0)!=12||tf_n(g,tf_n(g,c,6),0)!=2)))) ? ints_set(s,5,0) :
+    k==6?s:ints_set(ints_set(s,tp_b1(s)+(b-lo),1),tp_b1(s)+(c-lo),1)) :
   k==3 ? (let __lv1076_0=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)) in
   __lv1076_0<1 || __lv1076_0>=ints_get(s, 3, 0) || tf_f(g,__lv1076_0,3)==3 || tf_f(g,__lv1076_0,3)!=ints_get(g,9+26*(id-1)+(1),0) || arity!=tf_f(g,__lv1076_0,2) || arity<1 || arity>20 || tf_np(g,__lv1076_0)<1 || tf_np(g,__lv1076_0)>24 ?
     ints_set(s,5,0) : ints_set(iterate(tp_mark_arg,arity,s,g,id,lo),(ints_len(s)==4194304?1080000:914048)+(id-lo),1)) :
@@ -780,7 +795,9 @@ fn tp_bool_arm(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)==i
 fn tp_push_arg(s:ints,j:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),x=ints_get(g,9+26*(id-1)+(6+j),0) in
-  let slot=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+  let slot=np+ints_get(s,(ints_len(s)==4194304?1070000:912000)+(x-lo),0),ty=tf_n(g,x,1) in
+  ty==3?(let r=tf_region(g,ints_get(s,3,0),x) in r<0?ints_set(s,0,0):tf_ld2(s,r)):
+  ty==5?tf_ld2(s,slot):tf_t1(s,32,slot);
 
 
 /// Computes updated state for typed-record projection iter push capacity.
@@ -814,12 +831,23 @@ ensures ints_len(result)==ints_len(s)
 = tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),op);
 
 /// Computes updated state for typed-record projection opcode continue.
+/// Read through an admitted direct region param using cached DAG operands.
+fn tp_region_get(s:ints,g:ints,id:int,b:int,c:int) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let f=ints_get(s,3,0),r=tf_region(g,f,tf_n(g,id,6)),l=ints_get(s,4,0)+1,z=l+1 in
+   r<0?ints_set(s,0,0):
+   let q=tf_tok(tf_t0(tf_t1(tf_t1(ints_set(s,4,z),32,b),32,r),84),4,0,0,l),
+       a=tf_tok(tf_t0(tf_tok(tf_safe_addr(q,b,r),40,0,320+f,0),172),5,0,0,z) in
+   tf_label_now(tf_t1(tf_label_now(a,l),32,c),z);
+/// Emit a cached typed operation, preserving direct region and scalar operand paths.
 fn tp_op_go(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = k==5 ? (let __ia1078_4=ints_get(g,9+26*(id-1)+(1),0)==5 in let __lv1078_0=ints_get(s, 4, 0)+1,__lv1078_1=__lv1078_0+1 in
   tf_label_now(tp_cond_arm(tf_label_now(tf_tok(tp_cond_arm(tf_tok(tf_t1(ints_set(s,4,__lv1078_1),32,a),4,0,0,__lv1078_0),b,__ia1078_4),5,0,0,__lv1078_1),__lv1078_0),c,__ia1078_4),__lv1078_1)) :
   k>=19&&k<=20 ? (let l__97040=ints_get(s, 4, 0)+1,z=l__97040+1 in
   tf_label_now(tp_bool_arm(tf_label_now(tf_tok(tp_bool_arm(tf_tok(tf_t1(ints_set(s,4,z),32,a),4,0,0,l__97040),b,k==19,1),5,0,0,z),l__97040),b,k!=19,0),z)) :
+  k==6 ? (let r=tf_region(g,ints_get(s,3,0),tf_n(g,id,6)) in r<0?ints_set(s,0,0):tf_t1(s,32,r)) :
+  k==7 ? tp_region_get(s,g,id,b,c) :
   k==21 ? tp_lower1(s,a,69) :
   k==28 || (k>=13&&k<=14 && tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1)==5) ? (let __i165_0=tf_tk4(s,32,a,32,a+1,32,b,32,b+1) in k==28 ? tf_t0(__i165_0,28) : tf_t1(__i165_0,29,k==14?1:0)) :
   k==29 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),24) :
@@ -1121,8 +1149,16 @@ ensures ints_len(result)==ints_len(s)
 /// Public parameter normalization temporarily saves the complete incoming vector.
 /// Reserve those np slots even for a leaf body with fewer locals. All-scalar
 /// vectors use frame variant 1; region/storage vectors retain variant 0.
-fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)==ints_len(s) =
+fn tf_prologue_base(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)==ints_len(s) =
  pub ? (iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,(tf_gate_b(tf_tok(s,307,np,cnt<np?np:cnt,np==tf_f(g,f,2)?1:0),f,g,ints_get(g, 5, 0),ints_get(g, 6, 0),ints_get(g, 7, 0),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),ints_get(g, 8, 0))),np),g,f,np)) : tf_tok(s,302,np,cnt,0);
+
+/// Reserve a disjoint pair after every live frame slot (including public saves).
+fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = ints_get(s,12,0)!=1?tf_prologue_base(s,g,f,np,cnt,pub):
+   let slots=np+(pub&&cnt<np?np:cnt),slot=slots<4?4:slots,lim=ints_len(s)==4194304?8192:2048 in
+   slot+2>lim?ints_set(s,0,0):
+   tf_t1(ints_set(tf_prologue_base(s,g,f,np,slot+2-np,pub),11,slot+1),417,slot);
 
 /// Computes updated state for typed-record frontend tick blk.
 fn tf_tick_blk(s:ints,i:int,g:ints) -> ints
@@ -1147,7 +1183,7 @@ fn tf_function_go(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:b
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 ? s :
   root<1 || np<1 || np>24 || forced && (np!=1 || own || root>512) ? ints_set(tf_label_now(ints_set(s,3,f),f),0,0) :
-  tf_prep(tf_label_now(ints_set(s,3,f),f),g,f,root,np,pub,own,forced);
+  tf_prep(tf_label_now(ints_set(ints_set(s,3,f),11,0),f),g,f,root,np,pub,own,forced);
 
 /// Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
 fn tf_function(s:ints,i:int,g:ints) -> ints
@@ -1182,4 +1218,4 @@ fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
    n<1 || n>(ints_len(s)==4194304 ? 131072 : ints_len(s)==2097152 ? 65536 : 28500) || f<1 || f>(ints_len(s)==4194304 ? 8192 : ints_len(s)==2097152 ? 4095 : 2048) ||
    e!=f || entry_flags<0 || entry_flags>1 || ints_len(g)<9 ||
    ints_len(g)>(ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000) || 9+26*n+44*f>ints_len(g) ? s :
-   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,ints_len(s)==4194304 ? 16384 : 4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),ints_len(s)==4194304 ? 1048576 : 2064,0),g),g),e,f+(eff<<16));
+   tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,ints_len(s)==4194304 ? 16384 : 4096,ints_set(ints_set(ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),11,0),12,entry_flags==0&&eff>0&&tf_rr(g,e,tf_f(g,e,2))>0&&iterate(tf_actual_effect,n,0,g)==1?1:0),ints_len(s)==4194304 ? 1048576 : 2064,0),g),g),e,f+(eff<<16));

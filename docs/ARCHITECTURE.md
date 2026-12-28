@@ -129,4 +129,16 @@ identity; its extended evidence envelopes remain distinct from canonical GSIP.
 
 ## Entry-Point Effect Contract
 
+The native raw region ABI preserves the owner base and physical byte extent
+across actually reachable effect recipes (not unused effect declarations).
+S3 reserves two disjoint frame-tail slots, and S4 admits the internal save
+and restore records only for that function's declared frame, with one save
+before restore. Region descriptors retain their existing width and extent
+checks. Direct region lengths and indexed reads, including direct scalar
+helper calls receiving region parameters, use the cached value graph so a
+reused authored effect runs once; an unproven computed-region effect sequence
+fails closed instead of replaying and duplicating the effect. This does not
+widen writable owner/loan geometry or admit arbitrary region-result chains.
+
+
 Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).
