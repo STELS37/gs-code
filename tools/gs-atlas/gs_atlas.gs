@@ -4136,9 +4136,25 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
     let tmp = mem + 307200 in
     let uinit = ga_rm_init_strs(tmp) in
     let rfd = sys_openat(0 - 100, tmp + uinit, 131072, 0) in
-    rfd < 0 ? 0 : (
-      let bfd = sys_openat(0 - 100, tmp + 64, 131072, 0) in
-      bfd < 0 ? (let cl = sys_close(rfd) in 0 + (cl & 0)) : (
+    let bfd = sys_openat(0 - 100, tmp + 64, 131072, 0) in
+    rfd < 0 ? (
+      let cl = bfd >= 0 ? sys_close(bfd) : 0 in
+      let no_pair = (rfd == (0 - 2) && bfd == (0 - 2)) ? 1 : 0 in
+      let pfd = no_pair == 1 ? sys_openat(0 - 100, ga_og_p_reg(tmp + 512), 131072, 0) : (0 - 3) in
+      let pcl = pfd >= 0 ? sys_close(pfd) : 0 in
+      (no_pair == 1 && pfd == (0 - 2)) ? (
+        let w = sys_write(1, "ROADMAP_CONVERGENCE_GUARD=SKIP reason=no_atlas_metadata\n", 56) in
+        (cl + pcl + w) & 0
+      ) : (
+        let w = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Required evolution/atlas-roadmap.tsv is missing or unreadable.\n  WHY:  Atlas convergence requires the canonical roadmap and boot snapshot together.\n  FIX:  Restore the canonical roadmap before checking metadata.\n", 251) in
+        1 + ((cl + pcl + w) & 0)
+      )
+    ) : (
+      bfd < 0 ? (
+        let cl = sys_close(rfd) in
+        let w = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Required evolution/atlas-boot.txt is missing or unreadable.\n  WHY:  A readable roadmap requires its boot snapshot for convergence checks.\n  FIX:  Regenerate evolution/atlas-boot.txt from the canonical roadmap.\n", 249) in
+        1 + ((cl + w) & 0)
+      ) : (
         let rbuf = mem + 1048576 in let bbuf = mem + 5242880 in
         let st = mem + 262144 in let seen = mem + 266240 in
         let rlen = ga_og_read_all(rfd, rbuf, 4194304, tmp + 2560) in
