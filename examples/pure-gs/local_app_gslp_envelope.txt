@@ -1,0 +1,39 @@
+Fixture-local GSLP envelope compatibility
+
+Scope: the offline text metrics (kind 1) and reading log (kind 2)
+examples only. The shared helper checks supplied readable bytes, with
+expected kind and maximum supported version independently chosen as 1 or 2.
+It is not a general application persistence format, source identity,
+authenticity check, package contract, or migration of real user records.
+
+After each consumer's unchanged transport bound, header error precedence is:
+  fewer than 8 bytes or incorrect GSLP magic -> 5 (invalid data)
+  different kind -> 10 (wrong project)
+  version not 1 or 2, or higher than the mode supports -> 9 (unknown schema)
+  length not exactly 24 (v1) or 32 (v2), or invalid flags -> 5
+v1 flags must be 0; v2 flags must be 0 or 3 (both optional words present).
+
+Each consumer then checks its own necessary bounded base invariants.
+Unknown optional words (flags0) must both be zero placeholders. Known
+optional words (flags3) may contain numeric zero and still pass only the
+consumer's own known-field bounds. No feasibility or truth claim is implied.
+v1 inspector remains legacy-only. v2 inspector shows UNKNOWN for absent
+optional fields. v1 migration preserves the four base words exactly and
+writes v2 flags0 with zero placeholders. A valid v2 migration is bytewise
+idempotent. Encoders, input caps (4096 text / 2048 reading), entry modes and
+CLI statuses remain unchanged.
+
+The independent fixed matrix includes 64 described byte vectors (62 unique
+inputs), applied to two consumers and three data modes each. Exact expected
+rc/stdout/stderr were derived from the above contract and each consumer's
+published domain bounds, with 14 canonical golden envelopes included.
+There are 372 distinct consumer/mode/input combinations, 44 rows matching
+existing fixture keys and expected bytes, and 328 other distinct combinations
+(12 repeated descriptions). The gate checks every fixed expectation against
+one of two independently built, byte-identical executables per entry.
+It also verifies the fixture hash joins and comparison counts. Both complete
+existing native app gates remain prerequisites, with all prior cases,
+pure assertions and I/O checks intact.
+
+Normative expected local gate receipt (not a release claim):
+GS_APP_LOCAL_GSLP_COMPATIBILITY=PASS cases=384 unique=372 prior_overlaps=44 new=328 valid=46 reject=338 det=2/2 target=x86_64-linux-elf64

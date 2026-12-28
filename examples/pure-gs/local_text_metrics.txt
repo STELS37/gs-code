@@ -10,6 +10,7 @@ Canonical source modules:
   local_app_bounded_stats.gs      shared pure checked addition/max contract
   local_text_metrics_core.gs      UTF-8 stream adapter, receipt reduction
   local_text_metrics_data.gs      exact LE schema parser/encoder and guards
+  local_app_gslp_envelope.gs       shared header and optional presence checks
   local_text_metrics_io.gs        bounded local I/O and display
   local_text_metrics_v1.gs        analyze raw -> schema1 binary
   local_text_metrics_v2.gs        analyze raw -> schema2 binary
@@ -31,7 +32,7 @@ Build from the root of a pinned source checkout, using explicit dependencies:
   D=$(mktemp -d)
   for mode in v1 v2 inspect_v1 inspect_v2 migrate_v2; do
     for copy in a b; do
-      "$S" --det-compile "examples/pure-gs/local_text_metrics_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_text_metrics_io.gs --dep examples/pure-gs/local_text_metrics_core.gs --dep examples/pure-gs/local_text_metrics_data.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/unicode_text.gs --dep std/codec_base.gs --dep std/hdr_status.gs --dep std/math.gs
+      "$S" --det-compile "examples/pure-gs/local_text_metrics_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_text_metrics_io.gs --dep examples/pure-gs/local_text_metrics_core.gs --dep examples/pure-gs/local_text_metrics_data.gs --dep examples/pure-gs/local_app_gslp_envelope.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/unicode_text.gs --dep std/codec_base.gs --dep std/hdr_status.gs --dep std/math.gs
       "$S" --check-elf64 "$D/$mode.$copy.elf"
       chmod u+x "$D/$mode.$copy.elf"
     done
@@ -131,6 +132,9 @@ Fixed local ordinary gate gs-app-local-text-metrics-reference in ci/checks.tsv:
     compiles scalar checks twice, checks exact artifact bytes and ELF64,
     each fixture against both entry copies, both scalar executions, own
     closed stdin/stdout I/O error controls for all five entries.
+The shared header/presence-only contract and cross-kind fixtures are described
+in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
+
 Normative expected local gate receipt (not a release claim):
 GS_APP_LOCAL_TEXT_METRICS_REFERENCE=PASS cases=108 valid=69 reject=39 pure_assertions=41 det=2/2 transport_io=20 target=x86_64-linux-elf64
 

@@ -1,4 +1,5 @@
 // Fixture-local GSLP kind2 reading summary data schema; no production storage or authenticity claim.
+import "examples/pure-gs/local_app_gslp_envelope.gs"
 import "examples/pure-gs/local_reading_log_parse.gs"
 
 /// Read four unsigned little-endian bytes from a validated fixed-size envelope.
@@ -34,19 +35,15 @@ effect(mmap) fn rl_load(s:int,version:int,flags:int,entries:int,total:int,earlie
 
 /// Reject wrong magic/kind/version, nonexact length, flags and invalid bounded metrics in that order.
 effect(mmap) fn rl_parse_data(p:int,n:int,max_version:int)->int =
-  n<8 ? 5 :
-  (buf_byte(p,0)!=71 || buf_byte(p,1)!=83 || buf_byte(p,2)!=76 || buf_byte(p,3)!=80) ? 5 :
-  buf_byte(p,4)!=2 ? 10 :
+  let status=las_gslp_header_status(p,n,2,max_version) in status!=0 ? status :
   let version=buf_byte(p,5)&255 in
-  (version!=1 && version!=2) || version>max_version ? 9 :
-  n!=(version==1 ? 24 : 32) ? 5 :
   let flags=(buf_byte(p,6)&255)+((buf_byte(p,7)&255)<<8) in
-  (version==1 ? flags!=0 : flags!=0 && flags!=3) ? 5 :
   let entries=rl_u32(p,8) in let total=rl_u32(p,12) in
   let earliest=rl_u32(p,16) in let latest=rl_u32(p,20) in
   rl_base_ok(entries,total,earliest,latest)==false ? 5 :
   let maximum=version==2 ? rl_u32(p,24) : 0 in let distinct=version==2 ? rl_u32(p,28) : 0 in
-  (flags==0 ? maximum!=0 || distinct!=0 : rl_extra_ok(entries,total,earliest,latest,maximum,distinct)==false) ? 5 :
+  las_gslp_presence_ok(flags,maximum,distinct)==false ? 5 :
+  (flags==3 && rl_extra_ok(entries,total,earliest,latest,maximum,distinct)==false) ? 5 :
   rl_load(p+2176,version,flags,entries,total,earliest,latest,maximum,distinct);
 
 /// Encode selected version and canonical flags; unknown extras are zero placeholders.

@@ -1,4 +1,5 @@
 // Fixture-local GSLP envelope v1/v2. Exact little-endian bytes, never host casts.
+import "examples/pure-gs/local_app_gslp_envelope.gs"
 
 /// Read one exact unsigned 32-bit little-endian word from a validated region.
 effect(mmap) fn tm_u32(p:int,o:int)->int =
@@ -35,19 +36,15 @@ effect(mmap) fn tm_load_metrics(s:int,version:int,flags:int,bytes:int,scalars:in
 
 /// Validate an exact supplied envelope; max_version=1 for legacy inspector.
 effect(mmap) fn tm_parse_data(p:int,n:int,max_version:int)->int =
-  n<8 ? 5 :
-  (buf_byte(p,0)!=71 || buf_byte(p,1)!=83 || buf_byte(p,2)!=76 || buf_byte(p,3)!=80) ? 5 :
-  buf_byte(p,4)!=1 ? 10 :
+  let status=las_gslp_header_status(p,n,1,max_version) in status!=0 ? status :
   let v=buf_byte(p,5)&255 in
-  (v!=1 && v!=2) || v>max_version ? 9 :
-  n!=(v==1 ? 24 : 32) ? 5 :
   let flags=(buf_byte(p,6)&255)+((buf_byte(p,7)&255)<<8) in
-  (v==1 ? flags!=0 : flags!=0 && flags!=3) ? 5 :
   let bytes=tm_u32(p,8) in let scalars=tm_u32(p,12) in
   let tokens=tm_u32(p,16) in let lines=tm_u32(p,20) in
   tm_base_ok(bytes,scalars,tokens,lines)==false ? 5 :
   let separators=v==2 ? tm_u32(p,24) : 0 in let widest=v==2 ? tm_u32(p,28) : 0 in
-  (flags==0 ? separators!=0 || widest!=0 : tm_extra_ok(scalars,tokens,separators,widest)==false) ? 5 :
+  las_gslp_presence_ok(flags,separators,widest)==false ? 5 :
+  (flags==3 && tm_extra_ok(scalars,tokens,separators,widest)==false) ? 5 :
   tm_load_metrics(p+5760,v,flags,bytes,scalars,tokens,lines,separators,widest);
 
 /// Encode the selected schema; flags0 stores zero placeholders for UNKNOWN.

@@ -11,6 +11,7 @@ Source modules:
   local_reading_log_parse.gs        strict row grammar and civil date validation
   local_reading_log_core.gs         entry reducer and bounded distinct-day keys
   local_reading_log_data.gs         fixed little-endian v1/v2 envelope and guards
+  local_app_gslp_envelope.gs       shared header and optional presence checks
   local_reading_log_io.gs           bounded local I/O and exact display
   local_reading_log_v1.gs           raw input -> schema1
   local_reading_log_v2.gs           raw input -> schema2
@@ -34,7 +35,7 @@ native x86-64 ELF64 entry artifacts. The current example is not an install step:
   D=$(mktemp -d)
   for mode in v1 v2 inspect_v1 inspect_v2 migrate_v2; do
     for copy in a b; do
-      "$S" --det-compile "examples/pure-gs/local_reading_log_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_reading_log_io.gs --dep examples/pure-gs/local_reading_log_core.gs --dep examples/pure-gs/local_reading_log_parse.gs --dep examples/pure-gs/local_reading_log_data.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/time_core.gs --dep std/math.gs
+      "$S" --det-compile "examples/pure-gs/local_reading_log_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_reading_log_io.gs --dep examples/pure-gs/local_reading_log_core.gs --dep examples/pure-gs/local_reading_log_parse.gs --dep examples/pure-gs/local_reading_log_data.gs --dep examples/pure-gs/local_app_gslp_envelope.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/time_core.gs --dep std/math.gs
       "$S" --check-elf64 "$D/$mode.$copy.elf"
       chmod u+x "$D/$mode.$copy.elf"
     done
@@ -132,6 +133,9 @@ Ordinary mapped gate gs-app-local-reading-log-reference:
   - current tracked seed/stages verified, five entries and pure fixture DET2,
     exact ELF64 and runtime output, input hashes before/after, closed stdin,
     stdout and stderr normal-error controls for all five entries and both builds.
+The shared header/presence-only contract and cross-kind fixtures are described
+in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
+
 Normative expected local gate receipt (source-only, not a release claim):
 GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 target=x86_64-linux-elf64
 
