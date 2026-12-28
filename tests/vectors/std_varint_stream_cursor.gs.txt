@@ -1,0 +1,185 @@
+
+/// Select one-shot reference grammar for each cursor mode.
+effect(mmap) fn vcqa_prefix(mode:int,p:int,n:int)->int =
+  mode==0 ? std_uleb128_u63_prefix_len(p,n) :
+  mode==1 ? std_uleb128_u64_bits_prefix_len(p,n) :
+  mode==2 ? std_svarint_i32_v2_prefix_len(p,n) : std_svarint_i64_v2_prefix_len(p,n);
+
+/// Select one-shot reference output for each cursor mode.
+effect(mmap) fn vcqa_decode(mode:int,p:int,n:int,out:int)->int =
+  mode==0 ? std_uleb128_u63_decode_prefix(p,n,out) :
+  mode==1 ? std_uleb128_u64_bits_decode_prefix(p,n,out) :
+  mode==2 ? std_svarint_i32_v2_decode_prefix(p,n,out) : std_svarint_i64_v2_decode_prefix(p,n,out);
+
+/// Count only consecutive continuation octets before the earliest terminal.
+effect(mmap) fn vcqa_cont(acc:int,i:int,p:int)->int =
+  acc==i && (buf_byte(p,i)&128)!=0 ? acc+1 : acc;
+
+/// Store reference metadata disjoint from actual cursor and output areas.
+/// mode,n,status,accepted,value,base at offsets 256..303.
+effect(mmap) fn vcqa_reference(mode:int,p:int,n:int)->int =
+  let pr=vcqa_prefix(mode,p+128,n) in
+  let limit=mode==0 ? 9 : mode==2 ? 5 : 10 in
+  let accepted=pr>0 ? pr : pr==(-2) ? limit-1 :
+    pr==(-3) ? iterate(vcqa_cont,n,0,p+128) : n in
+  let got=pr>0 ? vcqa_decode(mode,p+128,n,p+96) : pr in
+  got!=pr ? -1 :
+  let a=buf_set_u64(p,256,mode) in let b=buf_set_u64(p+(a&0),264,n) in
+  let c=buf_set_u64(p+(b&0),272,pr) in let d=buf_set_u64(p+(c&0),280,accepted) in
+  let e=buf_set_u64(p+(d&0),288,pr>0 ? buf_u64(p,96) : 918273645) in
+  let f=buf_set_u64(p+(e&0),296,123456789) in f&0;
+
+/// Feed one partition segment: assert accepted delta, state, exact offset and sink atomicity.
+effect(mmap) fn vcqa_chunk(p:int,start:int,end:int)->bool =
+  let pr=buf_u64(p,272) in let accepted=buf_u64(p,280) in let want=buf_u64(p,288) in
+  let base=buf_u64(p,296) in let prev=start<accepted ? start : accepted in
+  let next=end<accepted ? end : accepted in
+  let status=pr>0 && end>=accepted ? pr : pr<(-1) && end>accepted ? pr : 0 in
+  let got=std_varint_cursor_feed(p,p+128+start,end-start,p+64) in
+  got!=next-prev || std_varint_cursor_status(p)!=status ||
+    std_varint_cursor_consumed(p)!=next || std_varint_cursor_next_offset(p)!=base+next ||
+    std_varint_cursor_error_offset(p)!=(status<0 ? base+accepted : -1) ||
+    buf_u64(p,64)!=(status>0 ? want : 918273645) || buf_u64(p,72)!=-1 ? false :
+  std_varint_cursor_feed(p,0,0,p+64)==0 &&
+    std_varint_cursor_status(p)==status && std_varint_cursor_consumed(p)==next &&
+    buf_u64(p,64)==(status>0 ? want : 918273645) && buf_u64(p,72)==-1;
+
+/// Apply a cut mask, including a guaranteed final boundary.
+effect(mmap) fn vcqa_cut(last:int,i:int,p:int,mask:int)->int =
+  last<0 ? last :
+  let n=buf_u64(p,264) in
+  i+1!=n && ((mask>>i)&1)==0 ? last :
+  vcqa_chunk(p,last,i+1) ? i+1 : -1;
+
+/// Reset, feed all selected chunks, finish, retry and copy result with canaries.
+effect(mmap) fn vcqa_partition(p:int,mask:int)->bool =
+  let mode=buf_u64(p,256) in let n=buf_u64(p,264) in let pr=buf_u64(p,272) in
+  let accepted=buf_u64(p,280) in let want=buf_u64(p,288) in let base=buf_u64(p,296) in
+  let a=buf_set_u64(p,48,-1) in let b=buf_set_u64(p+(a&0),64,918273645) in
+  let c=buf_set_u64(p+(b&0),72,-1) in let d=buf_set_u64(p+(c&0),80,777) in
+  let e=buf_set_u64(p+(d&0),88,-1) in
+  std_varint_cursor_init(p+(e&0),48,mode,base)!=0 ||
+    std_varint_cursor_copy_value(p,p+80)!=0 || buf_u64(p,80)!=777 ||
+    std_varint_cursor_feed(p,0,0,p+64)!=0 ? false :
+  let last=iterate(vcqa_cut,n,0,p,mask) in
+  last!=n || std_varint_cursor_finish(p)!=pr ||
+    std_varint_cursor_status(p)!=pr || std_varint_cursor_consumed(p)!=accepted ||
+    std_varint_cursor_next_offset(p)!=base+accepted ||
+    std_varint_cursor_error_offset(p)!=(pr<0 ? base+accepted : -1) ||
+    buf_u64(p,64)!=(pr>0 ? want : 918273645) || buf_u64(p,72)!=-1 || buf_u64(p,48)!=-1 ? false :
+  std_varint_cursor_feed(p,p+128,n,p+80)==0 &&
+    std_varint_cursor_finish(p)==pr && buf_u64(p,80)==777 &&
+    std_varint_cursor_copy_value(p,p+80)==pr &&
+    buf_u64(p,80)==(pr>0 ? want : 777) && buf_u64(p,88)==-1 &&
+    std_varint_cursor_consumed(p)==accepted && std_varint_cursor_status(p)==pr;
+
+/// Every partition mask for one reference string and mode.
+effect(mmap) fn vcqa_mask(ok:int,i:int,p:int)->int =
+  ok==1 && vcqa_partition(p,i) ? 1 : 0;
+
+/// Reference and exhaust partition masks for one mode.
+effect(mmap) fn vcqa_mode(ok:int,mode:int,p:int,n:int,masks:int)->int =
+  ok!=1 || vcqa_reference(mode,p,n)!=0 ? 0 :
+  iterate(vcqa_mask,masks,1,p);
+
+/// All four modes for every selected partition of this input.
+effect(mmap) fn vcqa_exhaust(p:int,n:int)->bool =
+  let masks=n<=1 ? 1 : 1<<(n-1) in
+  iterate(vcqa_mode,4,1,p,n,masks)==1;
+
+/// Exhaust every single-byte stream in every mode.
+effect(mmap) fn vcqa_one(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let w=buf_set_byte(p,128,i) in vcqa_exhaust(p+(w&0),1) ? 1 : 0;
+
+/// Exhaust all two-byte streams under both possible partitions, all four modes.
+effect(mmap) fn vcqa_pair(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let w=buf_set_u64(p,128,i) in vcqa_exhaust(p+(w&0),2) ? 1 : 0;
+
+/// Each canonical width followed by two trailing bytes, every chunk partition.
+effect(mmap) fn vcqa_power(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let bits=i==9 ? -9223372036854775807-1 : 1<<(7*i) in
+  let n=std_uleb128_u64_bits_encode(p+128,16,bits) in
+  let a=buf_set_byte(p,128+n,128) in let b=buf_set_byte(p+(a&0),129+n,255) in
+  vcqa_exhaust(p+(b&0),n+2) ? 1 : 0;
+
+/// Truncation plus redundant/overflow terminal after each possible continuation length.
+effect(mmap) fn vcqa_malformed(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let n=i/3+1 in let last=i%3==0 ? 128 : i%3==1 ? 0 : 255 in
+  let a=buf_set_u64(p,128,-1) in let b=buf_set_u64(p+(a&0),136,-1) in
+  let c=buf_set_byte(p+(b&0),127+n,last) in
+  vcqa_exhaust(p+(c&0),n) ? 1 : 0;
+
+/// A single-cut mask at any octet boundary, including no cut.
+effect(mmap) fn vcqa_split(ok:int,i:int,p:int)->int =
+  ok==1 && vcqa_partition(p,i==0 ? 0 : 1<<(i-1)) ? 1 : 0;
+
+/// Every single-cut position for a terminal stress string in a given mode.
+effect(mmap) fn vcqa_split_mode(ok:int,mode:int,p:int,n:int)->int =
+  ok!=1 || vcqa_reference(mode,p,n)!=0 ? 0 :
+  iterate(vcqa_split,n,1,p);
+
+/// Every possible fifth, ninth and tenth octet at every two-chunk cut.
+effect(mmap) fn vcqa_last_octet(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let lane=i/256 in let n=lane==0 ? 5 : lane==1 ? 9 : 10 in
+  let a=buf_set_u64(p,128,-1) in let b=buf_set_u64(p+(a&0),136,-1) in
+  let c=buf_set_byte(p+(b&0),127+n,i%256) in
+  iterate(vcqa_split_mode,4,1,p+(c&0),n)==1 ? 1 : 0;
+
+/// All six context words must remain untouched after invalid initialization.
+effect(mmap) fn vcqa_sentinel(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Invalid/reset geometry, no publication on partial prefix, explicit null handling.
+effect(mmap) fn vcqa_geometry(p:int)->bool =
+  let a=buf_set_u64(p,0,-1) in let b=buf_set_u64(p+(a&0),8,-1) in
+  let c=buf_set_u64(p+(b&0),16,-1) in let d=buf_set_u64(p+(c&0),24,-1) in
+  let e=buf_set_u64(p+(d&0),32,-1) in let f=buf_set_u64(p+(e&0),40,-1) in
+  let z=buf_set_u64(p+(f&0),64,918273645) in
+  std_varint_cursor_bytes()!=48 || std_varint_cursor_mode_u63()!=0 ||
+    std_varint_cursor_mode_u64_bits()!=1 || std_varint_cursor_mode_i32_v2()!=2 ||
+    std_varint_cursor_mode_i64_v2()!=3 ||
+    std_varint_cursor_init(p+(z&0),47,0,0)!=-4 ||
+    std_varint_cursor_init(p,48,-1,0)!=-4 || std_varint_cursor_init(p,48,4,0)!=-4 ||
+    std_varint_cursor_init(p,48,0,-1)!=-4 ||
+    std_varint_cursor_init(p,48,0,9223372036854775800)!=-4 ||
+    std_varint_cursor_init(0,48,0,0)!=-4 || iterate(vcqa_sentinel,6,1,p)!=1 ? false :
+  std_varint_cursor_init(p,48,0,9)!=0 ? false :
+  std_varint_cursor_feed(0,p+128,1,p+64)==-4 &&
+    std_varint_cursor_feed(p,0,1,p+64)==-4 &&
+    std_varint_cursor_feed(p,p+128,-1,p+64)==-4 &&
+    std_varint_cursor_feed(p,p+128,1,0)==-4 &&
+    std_varint_cursor_copy_value(0,p+64)==-4 && std_varint_cursor_copy_value(p,0)==-4 &&
+    std_varint_cursor_status(0)==-4 && std_varint_cursor_consumed(0)==-4 &&
+    std_varint_cursor_next_offset(0)==-4 && std_varint_cursor_error_offset(0)==-4 &&
+    std_varint_cursor_finish(0)==-4 && std_varint_cursor_status(p)==0 &&
+    std_varint_cursor_consumed(p)==0 && std_varint_cursor_next_offset(p)==9 &&
+    std_varint_cursor_error_offset(p)==-1 && buf_u64(p,64)==918273645;
+
+/// Largest representable offset after mode-specific maximum-width terminal.
+effect(mmap) fn vcqa_top(ok:int,mode:int,p:int)->int =
+  ok!=1 ? 0 :
+  let lim=mode==0 ? 9 : mode==2 ? 5 : 10 in let base=9223372036854775807-lim in
+  let bits=mode==0 ? 9223372036854775807 : mode==2 ? 4294967295 : -1 in
+  let n=std_uleb128_u64_bits_encode(p+128,16,bits) in
+  std_varint_cursor_init(p,48,mode,base+1)!=-4 ||
+    std_varint_cursor_init(p,48,mode,base)!=0 ||
+    std_varint_cursor_feed(p,p+128,n,p+64)!=lim ||
+    std_varint_cursor_status(p)!=lim || std_varint_cursor_next_offset(p)!=9223372036854775807 ||
+    std_varint_cursor_error_offset(p)!=-1 ? 0 :
+  let a=std_varint_cursor_init(p,48,mode,base) in let b=buf_set_byte(p+(a&0),127+lim,255) in
+  std_varint_cursor_feed(p,p+128+(b&0),lim,p+64)==lim-1 &&
+    std_varint_cursor_status(p)==-2 && std_varint_cursor_error_offset(p)==9223372036854775806 ? 1 : 0;
+
+/// Native proof across four modes, all cuts/single and pair inputs, lifecycle and exact offsets.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  vcqa_geometry(p)==false || iterate(vcqa_top,4,1,p)!=1 ? sys_exit(1) :
+  vcqa_exhaust(p,0)==false ? sys_exit(2) :
+  iterate(vcqa_one,256,1,p)!=1 || iterate(vcqa_pair,65536,1,p)!=1 ? sys_exit(3) :
+  iterate(vcqa_power,10,1,p)!=1 || iterate(vcqa_malformed,36,1,p)!=1 ? sys_exit(4) :
+  sys_exit(iterate(vcqa_last_octet,768,1,p)!=1 ? 5 : 0);

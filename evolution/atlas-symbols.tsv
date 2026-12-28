@@ -17980,6 +17980,27 @@ std/codec_varint.gs:331	uleb63_value_step	(acc:int,i:int,p:int)->int	buf	Accumul
 std/codec_varint.gs:335	uleb63_commit	(p:int,width:int,out:int)->int	buf	Decode validated canonical value into one output word, returning its consumed width.
 std/codec_varint.gs:340	std_uleb128_u63_decode_prefix	(p:int,n:int,out:int)->int	buf	Prefix decode: trailing bytes remain unread by the first-value grammar.
 std/codec_varint.gs:346	std_uleb128_u63_decode_exact	(p:int,n:int,out:int)->int	buf	Exact decode: reject trailing bytes before publishing the single value.
+std/codec_varint.gs:364	std_varint_cursor_bytes	()->int	-	Exact caller-owned storage size in bytes.
+std/codec_varint.gs:367	std_varint_cursor_mode_u63	()->int	-	Select nonnegative signed-i64 ULEB mode.
+std/codec_varint.gs:370	std_varint_cursor_mode_u64_bits	()->int	-	Select complete unsigned-u64 bit carrier ULEB mode.
+std/codec_varint.gs:373	std_varint_cursor_mode_i32_v2	()->int	-	Select canonical signed i32 ZigZag v2 wire mode.
+std/codec_varint.gs:376	std_varint_cursor_mode_i64_v2	()->int	-	Select canonical signed i64 ZigZag v2 wire mode.
+std/codec_varint.gs:379	varint_cursor_limit	(mode:int)->int	-	Reuse bounded one-shot width contracts; return zero for an unknown mode.
+std/codec_varint.gs:386	varint_cursor_put	(c:int,off:int,v:int)->int	buf	Internal state write with explicit effect order in the caller-owned record.
+std/codec_varint.gs:391	std_varint_cursor_init	(c:int,capacity:int,mode:int,base:int)->int	buf	Absolute next offset remains representable after every accepted terminal.
+std/codec_varint.gs:399	std_varint_cursor_status	(c:int)->int	buf	Sticky grammar/lifecycle status, separate from signed or unsigned carrier data.
+std/codec_varint.gs:403	std_varint_cursor_consumed	(c:int)->int	buf	Number of valid accepted bytes from the value start, including a valid terminal.
+std/codec_varint.gs:407	std_varint_cursor_next_offset	(c:int)->int	buf	Absolute offset of the next unaccepted byte (or end of a completed prefix).
+std/codec_varint.gs:411	std_varint_cursor_error_offset	(c:int)->int	buf	Earliest impossible absolute byte, or next expected byte at EOF; -1 before error.
+std/codec_varint.gs:415	varint_cursor_last_octet	(mode:int)->int	-	Last admissible octet under each one-shot lane contract.
+std/codec_varint.gs:419	varint_cursor_transition	(mode:int,index:int,b:int)->int	-	Canonical one-octet transition; positive width terminal, zero continuation, negative reject.
+std/codec_varint.gs:425	varint_cursor_fail	(c:int,status:int)->int	buf	Commit sticky earliest error without accepting the offending byte or publishing output.
+std/codec_varint.gs:430	varint_cursor_result	(mode:int,bits:int)->int	-	Convert retained carrier to its mode's exact output convention.
+std/codec_varint.gs:434	varint_cursor_accept	(c:int,out:int,b:int,status:int)->int	buf	Accept a valid octet once, update opaque state, and publish only a terminal result.
+std/codec_varint.gs:443	varint_cursor_step	(accepted:int,i:int,c:int,p:int,out:int)->int	buf	One bounded step reads exactly one input octet while the cursor is active.
+std/codec_varint.gs:452	std_varint_cursor_feed	(c:int,p:int,n:int,out:int)->int	buf	Runtime is bounded by remaining canonical lanes, not the declared chunk length.
+std/codec_varint.gs:460	std_varint_cursor_finish	(c:int)->int	buf	Finish at physical EOF: incomplete prefix becomes sticky truncation at next offset.
+std/codec_varint.gs:466	std_varint_cursor_copy_value	(c:int,out:int)->int	buf	Explicitly retrieve a completed value into a new sink; inactive/error never publishes.
 std/compute_pool_cpk1_wire.gs:14	cw_fnv_step	(h:int, b:int) -> int	-	[compute pool cpk1 wire] cw fnv step. Params: (h, b). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:17	cw_fnv_u32	(h:int, v:int) -> int	-	[compute pool cpk1 wire] cw fnv u32. Params: (h, v). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:25	cw_fnv_q_step	(h:int, i:int, ptr:int) -> int	buf	[compute pool cpk1 wire] cw fnv q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a 32-bit step).

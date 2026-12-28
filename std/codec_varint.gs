@@ -347,3 +347,124 @@ effect(mmap) fn std_uleb128_u63_decode_exact(p:int,n:int,out:int)->int =
   out==0 ? -4 :
   let width=std_uleb128_u63_prefix_len(p,n) in
   width<0 ? width : width!=n ? -5 : uleb63_commit(p,width,out);
+
+// Incremental canonical varint cursor, caller-owned 48-byte state.
+// Mode 0=u63, 1=u64 bit carrier, 2=signed i32 v2, 3=signed i64 v2.
+// Status 0=need more; 1..10=completed width; -1=EOF truncation;
+// -2=width overflow; -3=nonminimal terminal zero; -4=invalid API geometry.
+// feed returns bytes accepted from this chunk (including a valid terminal,
+// excluding the first impossible octet), or -4 for invalid API geometry.
+// Query status to distinguish a zero-byte retry, completion, or sticky error.
+// No trailing bytes are read; each inspected octet is read once. The sink is
+// one word, published only after canonical terminal, or explicit copy_value.
+// Caller supplies initialized writable context and readable chunk / writable
+// sink extents. Context, chunk and sink must be disjoint. No hidden heap.
+
+/// Exact caller-owned storage size in bytes.
+fn std_varint_cursor_bytes()->int = 48;
+
+/// Select nonnegative signed-i64 ULEB mode.
+fn std_varint_cursor_mode_u63()->int = 0;
+
+/// Select complete unsigned-u64 bit carrier ULEB mode.
+fn std_varint_cursor_mode_u64_bits()->int = 1;
+
+/// Select canonical signed i32 ZigZag v2 wire mode.
+fn std_varint_cursor_mode_i32_v2()->int = 2;
+
+/// Select canonical signed i64 ZigZag v2 wire mode.
+fn std_varint_cursor_mode_i64_v2()->int = 3;
+
+/// Reuse bounded one-shot width contracts; return zero for an unknown mode.
+fn varint_cursor_limit(mode:int)->int =
+  mode==0 ? std_uleb128_u63_max_bytes() :
+  mode==1 ? std_uleb128_u64_bits_max_bytes() :
+  mode==2 ? std_svarint_i32_v2_max_bytes() :
+  mode==3 ? std_svarint_i64_v2_max_bytes() : 0;
+
+/// Internal state write with explicit effect order in the caller-owned record.
+effect(mmap) fn varint_cursor_put(c:int,off:int,v:int)->int =
+  let w=buf_set_u64(c,off,v) in c+(w&0);
+
+/// Initialize/reset mode and absolute origin; reject insufficient storage or offset overflow.
+/// Absolute next offset remains representable after every accepted terminal.
+effect(mmap) fn std_varint_cursor_init(c:int,capacity:int,mode:int,base:int)->int =
+  let limit=varint_cursor_limit(mode) in
+  c==0 || capacity<48 || limit==0 || base<0 || base>9223372036854775807-limit ? -4 :
+  let a=varint_cursor_put(c,0,mode) in let b=varint_cursor_put(a,8,0) in
+  let d=varint_cursor_put(b,16,base) in let e=varint_cursor_put(d,24,0) in
+  let f=varint_cursor_put(e,32,0) in varint_cursor_put(f,40,-1)&0;
+
+/// Sticky grammar/lifecycle status, separate from signed or unsigned carrier data.
+effect(mmap) fn std_varint_cursor_status(c:int)->int =
+  c==0 ? -4 : buf_u64(c,8);
+
+/// Number of valid accepted bytes from the value start, including a valid terminal.
+effect(mmap) fn std_varint_cursor_consumed(c:int)->int =
+  c==0 ? -4 : buf_u64(c,24);
+
+/// Absolute offset of the next unaccepted byte (or end of a completed prefix).
+effect(mmap) fn std_varint_cursor_next_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,16)+buf_u64(c,24);
+
+/// Earliest impossible absolute byte, or next expected byte at EOF; -1 before error.
+effect(mmap) fn std_varint_cursor_error_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,40);
+
+/// Last admissible octet under each one-shot lane contract.
+fn varint_cursor_last_octet(mode:int)->int =
+  mode==0 ? 127 : mode==2 ? 15 : 1;
+
+/// Canonical one-octet transition; positive width terminal, zero continuation, negative reject.
+fn varint_cursor_transition(mode:int,index:int,b:int)->int =
+  index+1==varint_cursor_limit(mode) && b>varint_cursor_last_octet(mode) ? -2 :
+  std_varint_is_cont(b)==0 && index>0 && std_varint_payload7(b)==0 ? -3 :
+  std_varint_is_cont(b)==0 ? index+1 : 0;
+
+/// Commit sticky earliest error without accepting the offending byte or publishing output.
+effect(mmap) fn varint_cursor_fail(c:int,status:int)->int =
+  let a=varint_cursor_put(c,40,std_varint_cursor_next_offset(c)) in
+  varint_cursor_put(a,8,status);
+
+/// Convert retained carrier to its mode's exact output convention.
+fn varint_cursor_result(mode:int,bits:int)->int =
+  mode>=2 ? std_zigzag_i64_decode_bits_v2(bits) : bits;
+
+/// Accept a valid octet once, update opaque state, and publish only a terminal result.
+effect(mmap) fn varint_cursor_accept(c:int,out:int,b:int,status:int)->int =
+  let index=buf_u64(c,24) in let mode=buf_u64(c,0) in
+  let bits=buf_u64(c,32)|(std_varint_payload7(b)<<(7*index)) in
+  let a=varint_cursor_put(c,32,bits) in let d=varint_cursor_put(a,24,index+1) in
+  status==0 ? d :
+  let w=buf_set_u64(out,0,varint_cursor_result(mode,bits)) in
+  varint_cursor_put(d+(w&0),8,status);
+
+/// One bounded step reads exactly one input octet while the cursor is active.
+effect(mmap) fn varint_cursor_step(accepted:int,i:int,c:int,p:int,out:int)->int =
+  buf_u64(c,8)!=0 ? accepted :
+  let mode=buf_u64(c,0) in let index=buf_u64(c,24) in
+  let b=buf_byte(p,i)&255 in let status=varint_cursor_transition(mode,index,b) in
+  status<0 ? accepted+(varint_cursor_fail(c,status)&0) :
+  accepted+1+(varint_cursor_accept(c,out,b,status)&0);
+
+/// Feed an arbitrary chunk; sticky completion/error consumes nothing on later calls.
+/// Runtime is bounded by remaining canonical lanes, not the declared chunk length.
+effect(mmap) fn std_varint_cursor_feed(c:int,p:int,n:int,out:int)->int =
+  c==0 || out==0 || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,8)!=0 || n==0 ? 0 :
+  let remain=varint_cursor_limit(buf_u64(c,0))-buf_u64(c,24) in
+  let count=n<remain ? n : remain in
+  iterate(varint_cursor_step,count,0,c,p,out);
+
+/// Finish at physical EOF: incomplete prefix becomes sticky truncation at next offset.
+effect(mmap) fn std_varint_cursor_finish(c:int)->int =
+  c==0 ? -4 :
+  let status=buf_u64(c,8) in status!=0 ? status :
+  -1+(varint_cursor_fail(c,-1)&0);
+
+/// Explicitly retrieve a completed value into a new sink; inactive/error never publishes.
+effect(mmap) fn std_varint_cursor_copy_value(c:int,out:int)->int =
+  c==0 || out==0 ? -4 :
+  let status=buf_u64(c,8) in status<=0 ? status :
+  let w=buf_set_u64(out,0,varint_cursor_result(buf_u64(c,0),buf_u64(c,32))) in
+  status+(w&0);
