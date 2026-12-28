@@ -6546,10 +6546,30 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
     )
   );
 
-/// Process entrypoint: print bare help before allocating any dispatch arena.
+/// Recognize the bare native CLI version flag with a terminating NUL.
+effect(mmap) fn gm_is_cli_version_flag(p:int) -> int =
+  (buf_u64(p, 0) == 8028074745930329389 && (buf_u64(p, 8) & 65535) == 110) ? 1 : 0;
+
+/// Recognize the bare native CLI structured build-info flag with a terminating NUL.
+effect(mmap) fn gm_is_cli_build_info_flag(p:int) -> int =
+  (buf_u64(p, 0) == 3270858429574556973 && (buf_u64(p, 8) & 1099511627775) == 1868983913) ? 1 : 0;
+
+/// Report the native CLI version honestly when there is no verified build receipt.
+effect(write, exit_group) fn gm_print_cli_version() -> int =
+  let w = sys_write(1, "gs (native CLI) version UNKNOWN; use --build-info\n", 50) in
+  sys_exit(w == 50 ? 0 : 1);
+
+/// Emit deterministic receipt-absent build metadata; do not infer release identity.
+effect(write, exit_group) fn gm_print_cli_build_info() -> int =
+  let w = sys_write(1, "{\"schema\":\"gs-build-info/v1\",\"language\":{\"version\":\"UNKNOWN\",\"profile\":\"UNKNOWN\",\"abi\":\"UNKNOWN\"},\"cli\":{\"package_display_version\":\"UNKNOWN\",\"artifact_sha256\":null,\"host_target\":\"UNKNOWN\"},\"compiler\":{\"implementation_version\":\"UNKNOWN\",\"build_id\":\"UNKNOWN\",\"artifact_sha256\":null},\"provenance\":{\"status\":\"NO_VERIFIED_RECEIPT\",\"source_commit\":null,\"seed_sha256\":null,\"stage_manifest_sha256\":null,\"stage_verification\":\"UNKNOWN\"},\"targets\":{\"declared_emission\":null,\"verified_execution\":null,\"receipt_sha256\":null,\"status\":\"UNKNOWN\"},\"release\":{\"channel\":\"UNKNOWN\",\"published_state\":\"NOT_OBSERVED\"}}\n", 597) in
+  sys_exit(w == 597 ? 0 : 1);
+
+/// Process entrypoint: print bare help/build info before allocating any dispatch arena.
 effect(mmap) fn main(_argc0:int) -> int =
   let argc = cli_argc() in
-  (argc < 2 || (argc == 2 && ga_is_help_cmd(cli_argv_ptr(1)) == 1)) ? gm_print_help() : (
+  (argc < 2 || (argc == 2 && ga_is_help_cmd(cli_argv_ptr(1)) == 1)) ? gm_print_help() :
+  (argc == 2 && gm_is_cli_version_flag(cli_argv_ptr(1)) == 1) ? gm_print_cli_version() :
+  (argc == 2 && gm_is_cli_build_info_flag(cli_argv_ptr(1)) == 1) ? gm_print_cli_build_info() : (
     let mem = sys_mmap_rw(65536) in
     let def_root = (let _u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_u & 0)) in
     let diag_lead = (argc >= 3 && gm_is_diag_json_flag(cli_argv_ptr(1)) == 1) ? 1 : 0 in

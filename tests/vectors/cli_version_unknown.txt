@@ -1,0 +1,1 @@
+gs (native CLI) version UNKNOWN; use --build-info
