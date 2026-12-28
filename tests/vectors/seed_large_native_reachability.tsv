@@ -1,0 +1,16 @@
+#kind	reachable_functions
+branch	320
+branch	321
+branch	659
+branch	680
+branch	681
+branch	682
+branch	694
+branch	950
+branch	1200
+trap	320
+trap	321
+trap	322
+trap	323
+trap	694
+cli	694
