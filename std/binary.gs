@@ -2,9 +2,9 @@
 // Scalar contract facade matching src/selfhost/binary.gs (no duplicated engine).
 import "std/math.gs"
 
-/// [binary] std binary block bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return the constant payload block size of 65536 bytes, not a status.
 fn std_binary_block_bytes() -> int = 65536;
-/// [binary] std binary header bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return the constant binary header size of 120 bytes, not a status.
 fn std_binary_header_bytes() -> int = 120;
 
 /// Return a count of 65536-byte blocks for payload byte count n: 0 if n <= 0, otherwise ceil(n/65536).
@@ -14,7 +14,8 @@ fn std_binary_blocks(n:int) -> int =
   let safe = std_max(0, n) in
   safe == 0 ? 0 : ((safe + 65535) / 65536);
 
-/// [binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Compute physical byte geometry only; no allocation, capacity or storage validation is performed.
+/// Return 120+65552*ceil(n/65536) bytes for payload n in 1..9221120786662686720; n<=0 returns 120. Larger n has no promised result.
 fn std_binary_physical_bytes(n:int) -> int =
   std_binary_header_bytes() + std_binary_blocks(n) * (std_binary_block_bytes() + 16);
 

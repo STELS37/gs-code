@@ -137,15 +137,17 @@ import "std/unicode_text.gs"
 // 1. Scalar Contract Constants & Helpers (ABI v1, backward-compatible)
 // ============================================================================
 
-/// [JSON codec] std json ws. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 only for JSON ASCII whitespace SP/HTAB/LF/CR (32/9/10/13), otherwise 0 for every signed integer.
+/// This is a byte-value predicate, not a Unicode whitespace property or an error code.
 fn std_json_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
-/// [JSON codec] std json digit. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII digits 0-9 (48..57), otherwise 0 for every signed integer; these are predicate values.
 fn std_json_digit(c:int) -> int =
   (c >= 48 && c <= 57) ? 1 : 0;
 
-/// [JSON codec] std json hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return decoded hexadecimal nibble 0..15 for ASCII 0-9, A-F or a-f; return -1 for every other signed integer.
+/// Nonzero nibble values are valid data, not status codes.
 fn std_json_hex(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   ((c >= 65 && c <= 70) ? (c - 55) :

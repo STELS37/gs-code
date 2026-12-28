@@ -4,31 +4,40 @@
 // === begin std/char-class.gs ===
 // Canonical GS Standard Library: std/char-class (ABI v1)
 // Shared pure-integer ASCII character-class and byte predicates (zero-libc).
+// These 0/1 results are predicate values, not status codes or general Unicode properties.
+// The legacy control predicates explicitly include negative signed inputs; callers
+// requiring a byte-domain check must validate that domain separately.
 
-/// [unicode text] std cc is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if b < 32 and b is not HTAB (9), or b is DEL (127); otherwise return 0.
+/// The legacy comparison returns 1 for negative signed integers too. In the byte domain LF/CR are controls; this is not byte-domain validation.
 fn std_cc_is_ctrl(b:int) -> int =
   (b < 32 && b != 9) || b == 127 ? 1 : 0;
 
-/// [unicode text] std cc is key char. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII A-Z, a-z, 0-9, underscore or hyphen; return 0 for every other signed input.
+/// This is a key-character predicate, not an identifier start/continue or Unicode property check.
 fn std_cc_is_key_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 95 || b == 45) ? 1 : 0;
 
-/// [unicode text] std cc is digit. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII digits 0-9 (48..57); return 0 for every other signed integer, not a numeric digit value.
 fn std_cc_is_digit(c:int) -> int =
   c >= 48 && c <= 57 ? 1 : 0;
 
-/// [unicode text] std cc is hex lower. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII 0-9 or lowercase a-f; return 0 for uppercase A-F and every other signed integer.
+/// This is a predicate, not a decoded hexadecimal nibble.
 fn std_cc_is_hex_lower(c:int) -> int =
   (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ? 1 : 0;
 
-/// [unicode text] std cc is cont byte. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for a UTF-8 continuation-byte value 128..191 (0x80..0xBF), otherwise 0 for every signed integer.
+/// This checks the byte range only, not a complete UTF-8 sequence or Unicode scalar.
 fn std_cc_is_cont_byte(b:int) -> int =
   (b >= 128 && b <= 191) ? 1 : 0;
 
-/// [unicode text] std cc is ws. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII SP (32) or HTAB (9), otherwise 0 for every signed integer.
+/// LF, CR and non-ASCII whitespace are not included; this is not a Unicode whitespace property.
 fn std_cc_is_ws(b:int) -> int = (b == 32 || b == 9) ? 1 : 0;
 
-/// [unicode text] std cc is bad ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for the legacy control policy b < 32 except HTAB/LF/CR (9/10/13), or DEL (127); otherwise 0.
+/// NUL and negative signed inputs return 1. This is a predicate, not byte-domain validation or a Unicode control category.
 fn std_cc_is_bad_ctrl(b:int) -> int =
   (b == 0 || (b < 32 && b != 9 && b != 10 && b != 13) || b == 127) ? 1 : 0;
 // === end std/char-class.gs ===
@@ -255,7 +264,8 @@ fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
 // Zero heap, strict uppercase =XX hex, soft line break =\r\n / =\n.
 
 
-/// [unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII digits 0-9 or uppercase A-F; return 0 for lowercase a-f and all other signed inputs.
+/// This quoted-printable predicate classifies a byte value, not a decoded hexadecimal nibble.
 fn qp_is_upper_hex(c: int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70)) ? 1 : 0;
 // === end std/quoted_printable.gs ===

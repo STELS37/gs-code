@@ -44,9 +44,9 @@ fn arg_has_s(tbl:int, i:int, scr:int) -> int =
     k_cstr_eq(tbl, aoff, k_get_u64_le(scr, 28), 0, 128, scr + 40) == 1 ? k_put_u32_le(scr, 20, 1) : 0 in
   tbl + (_u & 0);
 
-effect(mmap)
-/// [cli text util] arg has. Params: (tbl, end, argc, flag, scr). Returns: int (negative/non-zero signals contract error).
-fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
+/// Compare flags within the legacy 128-byte bound; argv scan includes index 0 when argc>1 and does not stop at --.
+/// Return 1 for an exact flag token, else 0; attached flag=value does not match and argc<=1 returns 0.
+effect(mmap) fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 0) in
   let _1 = k_put_u32_le(scr, 24, end) in
   let _2 = k_put_u64_le(scr, 28, flag) in
@@ -92,9 +92,9 @@ fn arg_val_s(tbl:int, i:int, scr:int) -> int =
     0 in
   tbl + (_u & 0);
 
-effect(mmap)
-/// [cli text util] arg str. Params: (tbl, end, argc, flag, default_ptr, scr). Returns: int (negative/non-zero signals contract error).
-fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> int =
+/// Match flags within 128 bytes; scan indices >=1 for first attached flag=value (including empty) or next token after exact flag.
+/// Return a pointer into caller-owned argv bytes or default_ptr; does not classify the next token or stop at --.
+effect(mmap) fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 4294967295) in
   let _1 = k_put_u32_le(scr, 24, end) in
   let _2 = k_put_u32_le(scr, 28, argc) in
@@ -104,9 +104,9 @@ fn arg_str(tbl:int, end:int, argc:int, flag:int, default_ptr:int, scr:int) -> in
   let off = k_get_u32_le(scr, 20 + (_it & 0)) in
   off == 4294967295 ? default_ptr : (tbl + off);
 
-effect(mmap)
-/// [cli text util] arg i64. Params: (tbl, end, argc, flag, default_val, scr). Returns: int (negative/non-zero signals contract error).
-fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> int =
+/// Parse the legacy signed decimal prefix via k_parse_i64 with a 24-digit scan bound; absent or no digit uses default_val.
+/// Signed negative, zero and positive results are data, not status; no strict whole-token or range validation.
+effect(mmap) fn arg_i64(tbl:int, end:int, argc:int, flag:int, default_val:int, scr:int) -> int =
   let p = arg_str(tbl, end, argc, flag, 0, scr) in
   p == 0 ? default_val :
   let v = k_parse_i64(p, 0, 24, scr) in

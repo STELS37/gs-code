@@ -236,7 +236,7 @@ fn std_base32_decode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -
 // std/base32_crockford.gs — Douglas Crockford Base32 encoding contract (S1-native pure GS)
 // Normalizes O/o->0, I/i/L/l->1, rejects U/u, max input 4096 bytes.
 
-/// [codec base] b32c max in. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return the maximum input length of 4096 bytes for the Crockford Base32 length contract, not an error code.
 fn b32c_max_in() -> int = 4096;
 
 /// [codec base] b32c char val. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -256,7 +256,7 @@ fn b32c_char_val(c: int) -> int =
   ((c >= 86 && c <= 90) ? (c - 59) :
   ((c >= 118 && c <= 122) ? (c - 91) : -1)))))))))))));
 
-/// [codec base] b32c encoded len. Params: (in_len). Returns: int (negative/non-zero signals contract error).
+/// Return ceil(8*in_len/5) unpadded Crockford Base32 symbols for 0..4096 input bytes; otherwise -2. This only computes a count.
 fn b32c_encoded_len(in_len: int) -> int =
   (in_len < 0 || in_len > b32c_max_in()) ? -2 : (in_len * 8 + 4) / 5;
 // === end std/base32_crockford.gs ===
