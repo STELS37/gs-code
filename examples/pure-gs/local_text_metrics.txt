@@ -58,6 +58,15 @@ are explicit compatibility entry artifacts from one reviewed source revision,
 not historical independently released versions of an application or a GS
 language compatibility profile.
 
+Choose the entry by input format; file names do not select a parser. The v1
+and v2 analyzers always consume raw UTF-8 bytes, not GSLP summaries. In the
+example above, feeding new.data to v2 succeeds because its 32 serialized bytes
+are valid UTF-8, but it summarizes those bytes, not the original 10-byte text.
+Use inspect_v2 or migrate_v2 for existing GSLP data. For binary readers,
+"unknown schema" (rc9) means the chosen reader does not support that data
+version; "wrong project" (rc10) means the GSLP kind is not text_metrics,
+not a wrong source checkout or working directory.
+
 Metric semantics: valid UTF-8 scalars only, not bytes mistaken for characters,
 graphemes or Unicode word segmentation. Tokens are maximal runs of scalars
 excluding exactly ASCII space/tab/LF/CR. LF ends a logical line, plus one final

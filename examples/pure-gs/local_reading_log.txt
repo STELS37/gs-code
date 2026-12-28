@@ -62,6 +62,16 @@ Keep original and migrated bytes separate. The legacy inspector accepts schema1
 but rejects schema2. These fixed entry artifacts are from one reviewed revision,
 not two historically released app versions or GS language compatibility profiles.
 
+Choose the entry by input format, not a file name. The v1 and v2 analyzers
+expect raw reading rows; they do not detect or migrate GSLP data. For example,
+feeding new.data to v2 gives "invalid reading row" (rc2), not a schema error.
+Use inspect_v2 or migrate_v2 for existing GSLP data. For binary readers,
+"unknown schema" (rc9) means an unsupported data version for that reader;
+"wrong project" (rc10) means the GSLP kind is not reading_log, not a wrong
+source checkout or directory. "record or value limit" (rc4) can also mean an
+invalid civil date, such as 2024-02-30, even for one row; check the date,
+minute bound and record count instead of assuming the input is too long.
+
 Raw grammar: each row is exactly YYYY-MM-DD ASCII space canonical nonnegative
 minutes with 1..4 decimal digits, 0..1440. No leading zero except "0". Explicit
 Gregorian years 2000..2099, actual date validity from std_time_is_valid_date.
