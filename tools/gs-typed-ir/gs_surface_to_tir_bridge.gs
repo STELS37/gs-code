@@ -2805,7 +2805,13 @@ effect(mmap)
 fn parse_call_args_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let c = p2_peek(m) in
-    (c == 41) ? (let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in 1 + _0) : (
+    (c == 41) ? (
+      // A repeated argument scan reaching ')' after at least one argument
+      // can only follow a comma. Keep legacy block calls unchanged.
+      (p2_g(m, 240) > 0 && buf_u64(p2_expr_row(m, p2_g(m, 184)), 0) != 0) ?
+        (let bad = p2_err(m, 32) in 1) :
+        (let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in 1 + _0)
+    ) : (
       let ai = p2_g(m, 240) in
       (ai >= 16) ? (let _e = p2_err(m, 35) in 1) : (
         let a_start = p2_g(m, 88) in
@@ -2993,7 +2999,10 @@ effect(mmap) fn p2_expand_main(m:int, prefix:int) -> int =
   let reset = p2_reset_expansion(m, prefix) in
   let a = p2_root_header(m + (reset & 0)) in
   let p = p2_s(m, 88, p2_g(m, 264)) + p2_s(m, 96, p2_g(m, 264) + p2_g(m, 272)) in
-  let rc = p2_expand_complete(m + ((a + p) & 0)) in
+  // An expression root enters the same return line buffer as a block root's
+  // explicit return, so nested calls still emit their temporaries first.
+  let expression = (buf_u64(p2_expr_row(m, 64), 0) != 0) ? (lbuf_b(m, 0, 114) + lbuf_b(m, 0, 101) + lbuf_b(m, 0, 116) + lbuf_b(m, 0, 117) + lbuf_b(m, 0, 114) + lbuf_b(m, 0, 110) + lbuf_b(m, 0, 32)) : 0 in
+  let rc = p2_expand_complete(m + ((a + p + expression) & 0)) in
   (rc != 0) ? rc : (
     let tail = src_b2(m, 125, 10) in
     p2_g(m, 0) + (tail & 0)

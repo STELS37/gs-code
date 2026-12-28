@@ -147,6 +147,14 @@ fn o_mods() -> int = 2621440;
 /// Return arena offset pointer for fns.
 fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
 
+/// Expression-body registry, 65 rows of [kind, name offset, name length].
+/// Rows 0..63 belong to helpers, row 64 to main; [3037000,3038560)
+/// is between the existing function and enum registries.
+fn o_p2_expr_rows() -> int = 3037000;
+
+/// Return the declared body kind and exact name row.
+fn p2_expr_row(m:int, fi:int) -> int = m + o_p2_expr_rows() + fi * 24;
+
 /// Pass-2 enum declaration registry, 128 rows of [name hash, name offset, length].
 fn o_p2_enums() -> int = 3040000;
 
@@ -949,6 +957,25 @@ effect(mmap) fn p2_guard_read_complete(m:int) -> int =
   (p2_guard_g(m, 8) == p2_guard_g(m, 0) && p2_guard_g(m, 16) == 0) ? 1 : 0;
 
 
+/// A constrained scalar expression-body is one implicit terminal return.
+/// Its token/name/type checks and later ordinary body proof remain mandatory.
+/// Because it has no authored control-flow statement or continuation, publish
+/// an explicit empty event interval in the same scalar CFG plan registry.
+effect(mmap) fn p2_check_scalar_expr_return(m:int, fi:int, ty:int) -> int =
+  let fe = m + o_fns() + fi * 576 in
+  let bo = buf_u64(fe, 24) in let n = buf_u64(fe, 32) in
+  let sp = p2_g(m, 88) in let se = p2_g(m, 96) in
+  let a = p2_s(m, 88, bo) + p2_s(m, 96, bo + n) in
+  let first = p2_peek(m + (a & 0)) in
+  let valid = ty == 1 && n > 1 && p2_g(m, 88) < bo + n - 1 &&
+              first != 59 && w28_sttb_ub(m + o_merged(), bo + n - 1) == 59 in
+  let z = p2_s(m, 88, sp) + p2_s(m, 96, se) in
+  (valid && p2_g(m, 0) == 0) ? (
+    let row = m + o_p2_sc_fn_plans() + fi * 16 in
+    let at = p2_sc_g(m, 0) in
+    (w28_sttb_p64(row, 0, at) + w28_sttb_p64(row, 8, at) + z) & 0
+  ) : p2_err(m, 32);
+
 /// Validate every helper signature, including unused helpers.
 effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -958,7 +985,8 @@ effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
     // Plain pointer returns remain unsupported. A slice result is a proven
     // choice of caller-owned formal aliases, never a forged or fresh pointer.
     (ty == 2 && buf_u64(fe, 560) <= 0) ? (let bad = p2_err(m, 36) in 1) : (
-      let c = (ty >= 4) ? p2_check_nominal_return(m, fe, ty) :
+      let c = (buf_u64(p2_expr_row(m, i), 0) != 0) ? p2_check_scalar_expr_return(m, i, ty) :
+              (ty >= 4) ? p2_check_nominal_return(m, fe, ty) :
               (ty == 2) ? p2_check_borrowed_slice(m, i, buf_u64(fe, 560)) : p2_check_scalar_return(m, i) in
       let a = p2_s(m, 184, i) + w28_sttb_p64(fe, 16, ty) in
       iterate(p2_resolve_param_s, buf_u64(fe, 8), (a + c) & 0, m) & 0
@@ -1228,6 +1256,44 @@ effect(mmap, write) fn p2_duplicate_fn(m:int, prev:int, pos:int, len:int) -> int
   let _n = sys_write(2, "\n", 1) in
   1 + ((_e + _a + _b + _c + _d + _n) & 0);
 
+/// Check the first scalar expression-body profile: every formal is int/i64.
+effect(mmap) fn p2_expr_scalar_param_s(done:int, i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let fe = m + o_fns() + p2_g(m, 184) * 576 in
+    (buf_u64(fe, 168 + i * 8) == 1) ? 0 : (let bad = p2_err(m, 32) in 1)
+  );
+
+/// Consume a complete bounded line comment, never reinterpret its tail as source.
+effect(mmap) fn p2_expr_skip_comment(m:int) -> int =
+  let q = p2_s(m, 88, p2_g(m, 88) + 2) in
+  let done = iterate(p2_skip_line_s, 4096, q & 0, m) in
+  (done != 0) ? 0 : (let bad = p2_err(m, 32) in 1);
+
+/// Find the complete scalar expression-body span without consuming its semicolon.
+/// This is a conservative token boundary scan, not a second arithmetic parser.
+/// Only the current int literals, identifiers, calls, parentheses and +,-,*
+/// are admitted; all arithmetic parsing and typing still use ordinary lowering.
+effect(mmap) fn p2_expr_span_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    let b = p2_g(m, 136) in let depth = p2_g(m, 280) in
+    (p >= e) ? (let bad = p2_err(m, 32) in 1) : (
+      let c = w28_sttb_ub(b, p) in
+      (c == 59) ? ((depth == 0) ? 1 : (let bad = p2_err(m, 32) in 1)) :
+      (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+        p2_expr_skip_comment(m)
+      ) :
+      (c == 40) ? (p2_s(m, 280, depth + 1) + p2_s(m, 88, p + 1)) & 0 :
+      (c == 41) ? (
+        (depth <= 0) ? (let bad = p2_err(m, 32) in 1) :
+        (p2_s(m, 280, depth - 1) + p2_s(m, 88, p + 1)) & 0
+      ) :
+      (w28_sttb_is_id(c) != 0 || bslice_is_ws(c) != 0 ||
+       c == 43 || c == 45 || c == 42 || c == 44) ? p2_s(m, 88, p + 1) & 0 :
+      (let bad = p2_err(m, 32) in 1)
+    )
+  );
+
 /// Register an unambiguous top-level function in the flat imported namespace.
 effect(mmap, write) fn p2_reg_top_fn(m:int) -> int =
   let _ln = p2_read_id(m) in
@@ -1260,19 +1326,29 @@ effect(mmap, write) fn p2_reg_top_fn(m:int) -> int =
     let rty = p2_signature_type(m, p2_g(m, 104), p2_g(m, 112)) in
     let rsl = (is_kw_slice(b + p2_g(m, 104), p2_g(m, 112)) != 0) ? p2_slice_result_extent(m) : 0 in
     let rv = (is_main != 0 && rty != 1) ? p2_err(m, 32) : 0 in
-    let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
+    let opening = p2_peek(m) in
+    let expr = (opening == 61) ? 1 : 0 in
+    let _ob = (opening == 123 || expr != 0) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
     let boff = p2_g(m, 88) in
-    let _sb0 = p2_s(m, 280, 1) in
-    let _sb1 = iterate(skip_braces_s, 65536, _sb0 & 0, m) in
+    let _sb0 = p2_s(m, 280, 1 - expr) in
+    let _sb1 = (expr != 0) ? iterate(p2_expr_span_s, 4096, _sb0 & 0, m) :
+                             iterate(skip_braces_s, 65536, _sb0 & 0, m) in
     let bend = p2_g(m, 88) in
-    let _cb = (bend < p2_g(m, 96) && w28_sttb_ub(b, bend) == 125) ? p2_s(m, 88, bend + 1) : p2_err(m, 32) in
+    let ending = (expr != 0) ? 59 : 125 in
+    let _cb = (bend < p2_g(m, 96) && w28_sttb_ub(b, bend) == ending && (expr == 0 || (bend > boff && bend - boff < 4096))) ?
+               p2_s(m, 88, bend + 1) : p2_err(m, 32) in
+    let _es = (expr == 0) ? 0 : (rty != 1) ? p2_err(m, 32) :
+              (is_main != 0) ? 0 : iterate(p2_expr_scalar_param_s, n_par, 0, m) in
+    let er = p2_expr_row(m, (is_main != 0) ? 64 : fi) in
+    let _er = w28_sttb_p64(er, 0, expr) + w28_sttb_p64(er, 8, no) + w28_sttb_p64(er, 16, nl) in
+    let blen = bend - boff + expr in
     (is_main != 0) ? (
-      let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, bend - boff) in
-      (_ln + _0 + _pr + _a1 + _rt + rv + _ob + _sb1 + _cb + _m) & 0
+      let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, blen) in
+      (_ln + _0 + _pr + _a1 + _rt + rv + _ob + _sb1 + _cb + _es + _er + _m) & 0
     ) : (
-      let _f = w28_sttb_p64(fe, 8, n_par) + w28_sttb_p64(fe, 16, rty) + w28_sttb_p64(fe, 24, boff) + w28_sttb_p64(fe, 32, bend - boff) +
+      let _f = w28_sttb_p64(fe, 8, n_par) + w28_sttb_p64(fe, 16, rty) + w28_sttb_p64(fe, 24, boff) + w28_sttb_p64(fe, 32, blen) +
                w28_sttb_p64(fe, 560, rsl) + w28_sttb_p64(fe, 568, 0) + p2_s(m, 40, fi + 1) in
-      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _f) & 0
+      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _es + _er + _f) & 0
     )
   );
 
@@ -1421,6 +1497,42 @@ effect(mmap) fn p2_emit_param_decl(m:int, fi:int, i:int, cid:int) -> int =
            ) : src_b3(m, 105, 54, 52) in
   (_reg + _0 + _1) & 0;
 
+/// Admit only the first scalar expression-call argument profile.
+/// Each identifier must already have an exact declared int/i64 binding in the
+/// caller. Arithmetic parsing remains in ordinary typed lowering; do not
+/// silently erase comparison/boolean types or admit nested calls/intrinsics.
+effect(mmap) fn p2_expr_actual_step(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    let b = p2_g(m, 136) in
+    (p >= e) ? 1 : (
+      let c = w28_sttb_ub(b, p) in
+      (bslice_is_alpha_us(c) != 0) ? (
+        let n = p2_read_id(m) in let ptr = b + p2_g(m, 104) in
+        let t = p2_binding_type(m, p2_g(m, 200), ptr, n) in
+        (t == 1) ? p2_s(m, 280, 1) & 0 : (let bad = p2_err(m, 36) in 1)
+      ) :
+      (bslice_is_ws(c) != 0) ? p2_s(m, 88, p + 1) & 0 :
+      (c == 40 && p2_g(m, 280) != 0) ? (let bad = p2_err(m, 36) in 1) :
+      (bslice_is_digit(c) != 0 || c == 40 || c == 41 || c == 43 || c == 45 || c == 42) ?
+         (p2_s(m, 88, p + 1) + p2_s(m, 280, 0)) & 0 : (let bad = p2_err(m, 36) in 1)
+    )
+  );
+
+/// Validate the complete argument span without altering the caller's cursor.
+effect(mmap) fn p2_expr_actual(m:int, ptr:int, len:int) -> int =
+  (len <= 0 || len > 4096) ? p2_err(m, 32) : (
+    let sb = p2_g(m, 136) in let sp = p2_g(m, 88) in let se = p2_g(m, 96) in
+    // Reuse the now-idle argument scan scratch word as an after-identifier flag.
+    // Preserve it exactly; whitespace may not conceal a nested-call spelling.
+    let saved = p2_g(m, 280) in
+    let a = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) + p2_s(m, 280, 0) in
+    let done = iterate(p2_expr_actual_step, 4096, a & 0, m) in
+    let ok = p2_g(m, 88) == len in
+    let z = p2_s(m, 136, sb) + p2_s(m, 88, sp) + p2_s(m, 96, se) + p2_s(m, 280, saved) in
+    (ok && p2_g(m, 0) == 0) ? ((done + z) & 0) : p2_err(m, 36)
+  );
+
 /// TIR emitter helper: param bind s.
 effect(mmap) fn emit_param_bind_s(done:int, i:int, m:int) -> int =
   let fi = p2_g(m, 184) in
@@ -1431,14 +1543,18 @@ effect(mmap) fn emit_param_bind_s(done:int, i:int, m:int) -> int =
     let b = p2_g(m, 136) in
     let caller_cid = p2_g(m, 200) in
     let new_cid = p2_g(m, 72) - 1 in
-    let aty = infer_arg_type(m, caller_cid, b + ao, al) in
-    let pty = buf_u64(fe, 168 + i * 8) in
-    ((aty != pty && !(pty >= 4 && aty == 1)) ||
-     (buf_u64(fe, 16) == 2 && (buf_u64(fe, 568) & (1 << i)) != 0 &&
-      p2_borrow_arg_is_name(m, b + ao, al) == 0)) ? (let _e = p2_err(m, 36) in 1) : (
-      let _d = p2_emit_param_decl(m, fi, i, new_cid) in
-      let _2 = src_b3(m + (_d & 0), 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
-      0 + ((_d + _2) & 0)
+    let expr = buf_u64(p2_expr_row(m, fi), 0) in
+    let guarded = (expr != 0) ? p2_expr_actual(m, b + ao, al) : 0 in
+    (expr != 0 && p2_g(m, 0) != 0) ? 1 + (guarded & 0) : (
+      let aty = infer_arg_type(m + (guarded & 0), caller_cid, b + ao, al) in
+      let pty = buf_u64(fe, 168 + i * 8) in
+      ((aty != pty && !(pty >= 4 && aty == 1)) ||
+       (buf_u64(fe, 16) == 2 && (buf_u64(fe, 568) & (1 << i)) != 0 &&
+        p2_borrow_arg_is_name(m, b + ao, al) == 0)) ? (let _e = p2_err(m, 36) in 1) : (
+        let _d = p2_emit_param_decl(m, fi, i, new_cid) in
+        let _2 = src_b3(m + (_d & 0), 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
+        0 + ((_d + _2) & 0)
+      )
     )
   );
 
@@ -1608,7 +1724,7 @@ effect(mmap) fn p2_enter_call_frame(m:int, fi:int, caller_cid:int, new_cid:int) 
   let _ac = p2_s(m, 80, sp + 1) + p2_s(m, 200, new_cid) +
             p2_s(m, 88, buf_u64(fe, 24)) + p2_s(m, 96, buf_u64(fe, 24) + buf_u64(fe, 32)) +
             p2_s(m, 448, 0) + p2_s(m, 248, 0) +
-            w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
+            w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, buf_u64(p2_expr_row(m, fi), 0)) +
             w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) +
             w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 56, 0) in
   (p2_sc_call_init(m + (_ac & 0), sp + 1, fi, rty) + _r0 + _d0 + _lb + _sv + _ac) & 0;
@@ -1684,6 +1800,64 @@ effect(mmap) fn pop_call_frame(m:int, sp:int) -> int =
             p2_s(m, 448, buf_u64(cf, 24)) + p2_s(m, 248, buf_u64(cf, 32)) in
   (_fl + _done + _rs) & 0;
 
+/// Check a scalar expression identifier against an exact formal or expression helper.
+effect(mmap) fn p2_expr_name(m:int, fi:int) -> int =
+  let n = p2_read_id(m) in let ptr = p2_g(m, 136) + p2_g(m, 104) in
+  let next = (p2_g(m, 88) < p2_g(m, 96)) ? w28_sttb_ub(p2_g(m, 136), p2_g(m, 88)) : 0 in
+  (next == 40) ? (
+    // Lookup is shared with the existing declaration environment; verify the
+    // spelling as well as the hash before admitting the candidate.
+    let f = find_fn(m, w28_sttb_hash_slice(m, ptr, n)) in
+    (f < 0) ? p2_err(m, 32) : (
+      let row = p2_expr_row(m, f) in
+      (buf_u64(row, 0) == 0 || buf_u64(row, 16) != n) ? p2_err(m, 32) : (
+        let a = p2_s(m, 336, ptr) + p2_s(m, 344, m + o_merged() + buf_u64(row, 8)) in
+        (iterate(p2_enum_name_s, n, 1 + (a & 0), m) != 0) ? 0 : p2_err(m, 32)
+      )
+    )
+  ) :
+  (fi >= 64) ? p2_err(m, 32) : (
+    let fe = m + o_fns() + fi * 576 in
+    let a = p2_s(m, 424, ptr) + p2_s(m, 432, n) in
+    (iterate(p2_duplicate_param_s, buf_u64(fe, 8), a & 0, m) != 0) ? 0 : p2_err(m, 32)
+  );
+
+/// Validate all identifiers in an already-scanned expression span before lowering.
+/// Comments and the ordinary numeric/operators are consumed without re-parsing
+/// their arithmetic grammar. Unknown names, intrinsics and block-body calls
+/// are outside this first explicitly scalar profile.
+effect(mmap) fn p2_expr_validate_name_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    let b = p2_g(m, 136) in
+    (p >= e) ? 1 : (
+      let c = w28_sttb_ub(b, p) in
+      (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+        p2_expr_skip_comment(m)
+      ) :
+      (bslice_is_alpha_us(c) != 0) ? p2_expr_name(m, p2_g(m, 184)) & 0 :
+      p2_s(m, 88, p + 1) & 0
+    )
+  );
+
+/// Check a scalar expression's exact span against the collected declarations.
+effect(mmap) fn p2_expr_validate_body(m:int, fi:int, bo:int, blen:int) -> int =
+  (buf_u64(p2_expr_row(m, fi), 0) == 0) ? 0 : (
+    let sp = p2_g(m, 88) in let se = p2_g(m, 96) in
+    let a = p2_s(m, 184, fi) + p2_s(m, 88, bo) + p2_s(m, 96, bo + blen) in
+    let done = iterate(p2_expr_validate_name_s, 4096, a & 0, m) in
+    let ok = p2_g(m, 88) == bo + blen in
+    let z = p2_s(m, 88, sp) + p2_s(m, 96, se) in
+    (ok && p2_g(m, 0) == 0) ? ((z + done) & 0) : p2_err(m, 32)
+  );
+
+/// Check each declared helper's scalar expression profile before its body proof.
+effect(mmap) fn p2_expr_validate_decl_s(done:int, fi:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let fe = m + o_fns() + fi * 576 in
+    p2_expr_validate_body(m, fi, buf_u64(fe, 24), buf_u64(fe, 32)) & 0
+  );
+
 /// Reset per-root expansion state without disturbing the declaration registry.
 effect(mmap) fn p2_reset_expansion(m:int, prefix:int) -> int =
   (p2_s(m, 64, prefix) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
@@ -1701,7 +1875,10 @@ effect(mmap, write) fn p2_collect_declarations(m:int) -> int =
   (done == 0 || p2_g(m, 88) != mlen || p2_g(m, 256) == 0) ? 32 : (
     let init = p2_sc_s(m, 0, 0) in
     let sig = iterate(p2_resolve_signature_s, p2_g(m, 40), init & 0, m) in
-    p2_g(m, 0) + (sig & 0)
+    let ex = iterate(p2_expr_validate_decl_s, p2_g(m, 40), sig & 0, m) in
+    let mainex = (p2_g(m, 0) == 0) ?
+      p2_expr_validate_body(m, 64, p2_g(m, 264), p2_g(m, 272)) : 0 in
+    p2_g(m, 0) + ((sig + ex + mainex) & 0)
   );
 
 /// Emit one formal's type witness for a proof-only root; never execute it.
