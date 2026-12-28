@@ -210,19 +210,20 @@ fn grammar_name_kind(b:int, i:int) -> int =
   k==1684300127 ? 4 : k==1651864415 ? 5 :
   (k&16777215)==7431519 ? 6 : (k&16777215)==6647391 ? 7 :
   k==1702128735 ? 9 : k==1702127455 ? 11 :
-  (k&16777215)==7629919 ? 8 : (k&16777215)==7628639 ? 10 : 0;
+  (k&16777215)==7629919 ? 8 : (k&16777215)==7628639 ? 10 :
+  (k&16777215)==7499615 ? 12 : k==1684955487 ? 13 : 0;
 
 /// A canonical declaration or body line ends at LF, CRLF or EOF.
 fn grammar_line_end(b:int, i:int, n:int) -> int =
   (i==n || (i<n && (buf_byte(b,i)==10 ||
     (buf_byte(b,i)==13 && i+1<n && buf_byte(b,i+1)==10)))) ? 1 : 0;
 
-/// Recognize old tuple declarations (1..11) and native field declarations (17..27).
+/// Recognize old tuple declarations (1..13) and native field declarations (17..29).
 fn grammar_infix_name(b:int, i:int, n:int) -> int =
   n-i<21 || buf_u64(b,i)!=8676578781502140006 ? 0 :
   let kind = grammar_name_kind(b,i) in
   kind==0 ? 0 :
-  let p = i+(kind<=5 || kind==9 || kind==11 ? 12 : 11) in
+  let p = i+(kind<=5 || kind==9 || kind==11 || kind==13 ? 12 : 11) in
   (p+10<=n && buf_u64(b,p)==7955925668143835432 &&
     buf_byte(b,p+8)==116 && buf_byte(b,p+9)==115 &&
     grammar_line_end(b,p+10,n)==1) ? kind :
@@ -270,7 +271,7 @@ effect(mmap) fn grammar_infix_tuple(st:int, b:int, i:int, n:int, decl:int) -> in
   let u3 = grammar_uint(b,p3,n) in
   let c3 = p3+u3%4 in let p4 = c3+1 in
   let u4 = grammar_uint(b,p4,n) in let c4 = p4+u4%4 in
-  let rel = kind>=8 ? 1 : 0 in let p5 = c4+1 in
+  let rel = kind>=8 && kind<=11 ? 1 : 0 in let p5 = c4+1 in
   let u5 = rel==1 ? grammar_uint(b,p5,n) : 0 in
   let e = rel==1 ? p5+u5%4 : c4 in
   let slot = grammar_row(kind) in
@@ -330,7 +331,9 @@ fn grammar_rule_ok(st:int, kind:int, op1:int, op2:int, prec:int) -> int =
 fn grammar_infix_ok(st:int) -> int =
   let m = grammar_prec(st,1) in let a = grammar_prec(st,4) in let e = grammar_prec(st,6) in
   let r = grammar_prec(st,8) in
-  (k_get_u64_le(st,296)==0 && k_get_u64_le(st,288)==0 && e>0 && e<r && r<a && a<m &&
+  let o = grammar_prec(st,12) in let d = grammar_prec(st,13) in
+  (k_get_u64_le(st,296)==0 && k_get_u64_le(st,288)==0 && o>0 && o<d && d<e && e<r && r<a && a<m &&
+   grammar_rule_ok(st,12,124,124,o)==1 && grammar_rule_ok(st,13,38,38,d)==1 &&
    grammar_rule_ok(st,1,42,-1,m)==1 && grammar_rule_ok(st,2,47,-1,m)==1 &&
    grammar_rule_ok(st,3,37,-1,m)==1 && grammar_rule_ok(st,4,43,-1,a)==1 &&
    grammar_rule_ok(st,5,45,-1,a)==1 && grammar_rule_ok(st,6,61,61,e)==1 &&
@@ -342,8 +345,15 @@ fn grammar_infix_ok(st:int) -> int =
 
 /// Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
 fn grammar_op_byte(c:int) -> int =
-  (c==42 || c==47 || c==37 || c==43 || c==45 || c==61 || c==33 || c==60 || c==62) ? c : 63;
+  (c==42 || c==47 || c==37 || c==43 || c==45 || c==61 || c==33 || c==60 || c==62 || c==124 || c==38) ? c : 63;
 
+
+/// Append a source-derived two-unit operator and its precedence/binding as op:p/b.
+effect(mmap) fn emit_spec_rule(b:int, pos:int, st:int, kind:int) -> int =
+  let a = emit_b(b,pos,grammar_op_byte(grammar_first(st,kind))) in
+  let z = emit_b(b,a,grammar_op_byte(grammar_second(st,kind))) in
+  let pp = emit_u(b,emit_b(b,z,58),grammar_prec(st,kind)) in
+  emit_u(b,emit_b(b,pp,47),grammar_binding(st,kind));
 
 /// Write spec generation mode and section counts to stdout.
 effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int =
@@ -359,7 +369,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   let dl = k_get_u64_le(st, 208) in
   let db = k_get_u64_le(st, 216) in
   let de = k_get_u64_le(st, 264) in
-  let b = sys_mmap_rw(352) in
+  let b = sys_mmap_rw(384) in
   let p0 = emit_u(b, 0, tot) in
   let p1 = emit_u(b, 16, t0) - 16 in
   let p2 = emit_u(b, 32, t1) - 32 in
@@ -397,7 +407,9 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   let ro7 = emit_b(b,ro6,grammar_op_byte(grammar_first(st,11))) in
   let rl = emit_b(b,ro7,grammar_op_byte(grammar_second(st,11)))-304 in
   let rf = emit_u(b,320,grammar_chain(st,8))-320 in
-  let tot_bytes = nhead + efl + nmid + 29 + p0 + p1 + p2 + p3 + ntail + 33 + gp + gb + gl + 27 + ap + ab + al + 27 + ep + ed + el + 50 + rp + rb + rl + rf in
+  let op_end = emit_spec_rule(b,336,st,12) in
+  let ll = emit_spec_rule(b,emit_b(b,op_end,32),st,13)-336 in
+  let tot_bytes = nhead + efl + nmid + 29 + p0 + p1 + p2 + p3 + ntail + 33 + gp + gb + gl + 27 + ap + ab + al + 27 + ep + ed + el + 50 + rp + rb + rl + rf + 25 + ll in
   let tok_est = (tot_bytes + 3) / 4 in
   let ok = (tot > 0 && efc > 0 && efe == efc && dc > 0 && de == dc && tok_est < 2000 && grammar_infix_ok(st)==1) ? 1 : 0 in
   mode == 1 ? (
@@ -478,8 +490,10 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let wr5 = sys_write(1, b+320, rf) in
     let wr6 = sys_write(1, ",\"ordering_ops\":\"", 17) in
     let wr7 = sys_write(1, b+304, rl) in
+    let wl0 = sys_write(1, "\",\"logical_rules\":\"", 19) in
+    let wl1 = sys_write(1,b+336,ll) in
     let w18 = sys_write(1, "\",\"zero_libc\":1}\n", 17) in
-    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + wa0 + wa1 + wa2 + wa3 + wa4 + wa5 + we0 + we1 + we2 + we3 + we4 + we5 + wr0 + wr1 + wr2 + wr3 + wr4 + wr5 + wr6 + wr7 + w18) * 0 + (ok == 1 ? 0 : 1)
+    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + wa0 + wa1 + wa2 + wa3 + wa4 + wa5 + we0 + we1 + we2 + we3 + we4 + we5 + wr0 + wr1 + wr2 + wr3 + wr4 + wr5 + wr6 + wr7 + wl0 + wl1 + w18) * 0 + (ok == 1 ? 0 : 1)
   ) :
   mode == 5 ? (
     let w0 = sys_write(1, db, dl) in
@@ -518,6 +532,8 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let wr5 = sys_write(1, b+304, rl) in
     let wr6 = sys_write(1, " chain_flag=", 12) in
     let wr7 = sys_write(1, b+320, rf) in
+    let wl0 = sys_write(1, "\nLogical (op:prec/bind): ", 25) in
+    let wl1 = sys_write(1,b+336,ll) in
     let w2 = sys_write(1, "\nSyscalls(18): `gs-spec --syscalls`.\nABI/Arena(`--dep std/arena.gs`): `k_{get,put}_{u32,u64}_le`, `buf_byte`/`buf_set_byte`, `cli_argc()`/`cli_argv_ptr(i)`.\nBuild: `--det-compile <src> <out> --no-isolate --cli --regions 0 --scalars 0 [--dep f]`; ABI `--regions R --scalars S [--scalar-result|--region-result] [--geo N]`.\nCLI: `gs brief|status|doctor|build|run|test|check|verify|land|query|patch|graph|replay|spec|help`; `gs-spec [--llm|--check|--json|--errors|--syscalls]`; targets `x86_64|aarch64|wasm32`.\nTraps:\n- String lits NOT NUL-term for `sys_openat`; copy to `mmap`+`0`, `AT_FDCWD=0-100`.\n- Verify `env -i PATH=\"\"` 2-run SHA-256 parity (`DET=2/2`).\n- No hardcoded `/srv/projects/...`; no tracked `.elf`/`.wasm` or new `.py/.sh/.mjs/.c` (use `.gs-cache/cas/`); FF push, no `--no-verify`.\n- Tie unused effect bindings with `x*0` against DCE.\n- Never pass string lits to user fns (`E_S2_RESOLVE`); use direct `sys_write` or `mmap`+`(ptr,len)`.\n- Standalone `fn main` needs `effect(...)` + `--cli` (else 8B stdin filter exits `2` on EOF).\nKit: keep stream state in `st` (`k_{get,put}_u64_le`+`iterate`); `import \"std/kit\"` sets `--cli --regions 0 --scalars 0 --no-isolate --scalar-result`.\nstd/manifest.tsv: ", 1212) in
     let w3 = sys_write(1, "manifest_modules=", 17) in
     let w4 = sys_write(1, b, p0) in
@@ -528,7 +544,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w9 = sys_write(1, " t2=", 4) in
     let w10 = sys_write(1, b + 48, p3) in
     let w11 = sys_write(1, " | core_tier0: math,checksum,binary,utf8,base64,cli,path,arena.\nDiag: `GS_ERR|<code>|<file>:<line>:<col>|<hint>` | flags: `--isolate|--no-isolate|--sys-fs-dir|--effect-mask` | `E_*`: `gs-spec --errors`.\n", 203) in
-    (w0 + w1 + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + wa0 + wa1 + wa2 + wa3 + wa4 + wa5 + we0 + we1 + we2 + we3 + we4 + we5 + wr0 + wr1 + wr2 + wr3 + wr4 + wr5 + wr6 + wr7 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
+    (w0 + w1 + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + wa0 + wa1 + wa2 + wa3 + wa4 + wa5 + we0 + we1 + we2 + we3 + we4 + we5 + wr0 + wr1 + wr2 + wr3 + wr4 + wr5 + wr6 + wr7 + wl0 + wl1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
   );
 
 effect(openat, read, write, close, mmap, exit_group)

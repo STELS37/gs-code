@@ -2822,6 +2822,24 @@ fn is_loc(m:int, cid:int, h:int) -> int =
   let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
   iterate(is_loc_s, p2_g(m, 56), 0 + (_0 & 0), m);
 
+/// Consume a string body without interpreting its code-like bytes during inlining.
+effect(mmap) fn p2_string_byte_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+    (p >= e) ? (let bad = p2_err(m, 32) in 1) : (
+      let ch = w28_sttb_ub(p2_g(m, 136), p) in
+      (ch == 34) ? (1 + (p2_s(m, 88, p + 1) & 0)) :
+      (ch == 92 && p + 1 >= e) ? (let bad = p2_err(m, 32) in 1) :
+      (p2_s(m, 88, p + ((ch == 92) ? 2 : 1)) & 0)
+    )
+  );
+
+/// Advance over a quoted token; the ordinary string parser validates escapes.
+effect(mmap) fn p2_skip_string(m:int) -> int =
+  let a = p2_s(m, 88, p2_g(m, 88) + 1) in
+  let done = iterate(p2_string_byte_s, 257, a & 0, m) in
+  (done == 0) ? (let bad = p2_err(m, 33) in 1) : (p2_g(m, 0) != 0 ? 1 : 0);
+
 effect(mmap)
 /// Surface-to-TIR bridge internal helper: skip braces s.
 fn skip_braces_s(done:int, _i:int, m:int) -> int =
@@ -2831,6 +2849,7 @@ fn skip_braces_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p >= e) ? 1 : (
     let c = w28_sttb_ub(b, p) in
     let d = p2_g(m, 280) in
+    (c == 34) ? p2_skip_string(m) :
     (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
       let _0 = p2_s(m, 88, p + 2) in
       let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
@@ -2976,6 +2995,7 @@ fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p >= e) ? 1 : (
     let c = w28_sttb_ub(b, p) in
     let d = p2_g(m, 280) in
+    (c == 34) ? p2_skip_string(m) :
     (d == 0 && (c == 44 || c == 41)) ? 1 :
     (c == 40 || c == 91) ? (let _0 = p2_s(m, 280, d + 1) + p2_s(m, 88, p + 1) in 0 + _0) :
     (c == 41 || c == 93) ? (let _0 = p2_s(m, 280, d - 1) + p2_s(m, 88, p + 1) in 0 + _0) :
@@ -3015,6 +3035,10 @@ fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
   let b = p2_g(m, 136) in
   (done != 0 || p >= e) ? 1 : (
     let c = w28_sttb_ub(b, p) in
+    (c == 34) ? (
+      let q = p2_skip_string(m) in
+      (q != 0) ? 1 : (src_slice(m, b + p, p2_g(m, 88) - p) & 0)
+    ) :
     (bslice_is_alpha_us(c) != 0) ? (
       let prev_dot = (p > 0 && w28_sttb_ub(b, p - 1) == 46) ? 1 : 0 in
       let idl = p2_read_id(m) in
@@ -3209,9 +3233,8 @@ fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let _3 = p2_s(m, 448, 0) in
   (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-/// Recognize a literal-arm match at the start of an inlined return expression.
-fn p2_match_return_start(m:int, p:int, l:int) -> int =
+/// Recognize a literal-arm match token in an inlined return expression.
+effect(mmap) fn p2_match_return_start(m:int, p:int, l:int) -> int =
   (l != 5 || w28_sttb_ub(p, 0) != 109 || w28_sttb_ub(p, 1) != 97 ||
    w28_sttb_ub(p, 2) != 116 || w28_sttb_ub(p, 3) != 99 || w28_sttb_ub(p, 4) != 104) ? 0 : (
     let saved = p2_g(m, 88) in
@@ -3264,7 +3287,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   ) :
   // Call-frame slot 56: 0 outside match, 1 waiting for '{', >=2 brace depth + 1.
   (cid > 0 && buf_u64(m + o_cstk() + sp * 64, 40) != 0 &&
-   p2_g(m, 448) == 0 && prev_dot == 0 && next_dot == 0 &&
+   buf_u64(m + o_cstk() + sp * 64, 56) == 0 && prev_dot == 0 && next_dot == 0 &&
    p2_match_return_start(m, ip, idl) != 0) ? (
     (w28_sttb_p64(m + o_cstk() + sp * 64, 56, 1) + lbuf_slice(m, sp, ip, idl)) & 0
   ) :
@@ -3300,6 +3323,10 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
     ) : (
       let b = p2_g(m, 136) in
       let c = w28_sttb_ub(b, p) in
+      (c == 34) ? (
+        let q = p2_skip_string(m) in
+        (q != 0) ? 1 : (lbuf_slice(m, sp, b + p, p2_g(m, 88) - p) & 0)
+      ) :
       (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
         let _0 = p2_s(m, 88, p + 2) in
         let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in

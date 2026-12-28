@@ -220,8 +220,6 @@ effect(mmap) fn gm_p5c_is_cistats(p:int) -> int = (buf_u64(p, 0) == 831938156443
 effect(mmap) fn gm_p5c_is_compile(p:int) -> int = (buf_u64(p, 0) == 28548172761362275) ? 1 : 0;
 /// Return 1 if argument is -h or --help.
 effect(mmap) fn gm_p5c_is_help_flag(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780)) ? 1 : 0;
-/// Return 1 if argument is "help".
-effect(mmap) fn gm_p5c_is_help_word(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) ? 1 : 0;
 /// Return 1 if argument matches --selftest flag.
 effect(mmap) fn gm_p5c_is_selftest(p:int) -> int = (buf_u64(p, 0) == 7310580710873705773 && ((buf_u64(p, 8) & 16777215) == 29811)) ? 1 : 0;
 /// Return 1 if argument matches uses-py query flag.
@@ -700,7 +698,8 @@ effect(mmap) fn gm_cstr_len_step(acc:int, i:int, p:int) -> int =
 
 /// Return length in bytes of NUL-terminated string (max 4096).
 effect(mmap) fn gm_cstr_len(p:int) -> int =
-  iterate(gm_cstr_len_step, 4096, 0, p);
+  let prefix = iterate(gm_cstr_len_step, 32, 0, p) in
+  prefix < 32 ? prefix : 32 + iterate(gm_cstr_len_step, 4064, 0, p + 32);
 /// Write NUL-terminated string followed by closing quote and newline to stderr.
 effect(mmap, io, write) fn gm_e_cstr_qnl(p:int) -> int = gm_e_cstr(p) + gm_e_qnl();
 /// Write NUL-terminated string to stderr.
@@ -3212,7 +3211,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     gm_p5c_exec_vec(mem, bin + (_a & 0), av)
   ) : (
     let a0 = gm_arg(mem, base) in
-    (gm_p5c_is_help_flag(a0) == 1 || gm_eq2_h(a0) == 1 || gm_p5c_is_help_word(a0) == 1) ? (
+    ga_is_help_cmd(a0) == 1 ? (
       let _w = sys_write(1, "Usage: gs mcp [--selftest|--help]\n", 34) in
       sys_exit(0 + (_w & 0))
     ) :
@@ -3838,7 +3837,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     ga_exec_vec(mem, mem + 1024 + ((_j + _wc + _a) & 0), av)
   ) : (
     let sub = cli_argv_ptr(base) in
-    (gm_p5c_is_help_flag(sub) == 1 || gm_p5_is_h(sub) == 1 || gm_p5c_is_help_word(sub) == 1) ? (
+    ga_is_help_cmd(sub) == 1 ? (
       let _w = sys_write(1, "Usage: gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]\n", 96) in
       sys_exit(0 + (_w & 0))
     ) :
@@ -4687,7 +4686,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn ga_exec_seed(mem:int, root_ptr
 
 // === Phase 5J: full POSIX/git-pipe/multi-file/smoke/leaf native dispatch ===
 /// Return 1 if help flag should skip route execution.
-effect(mmap) fn ga_is_help_skip(p:int) -> int = ((buf_byte(p,0)==0) || (((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780)) || (((buf_u64(p, 0) & 16777215) == 26669)) || (((buf_u64(p, 0) & 4294967295) == 7239026)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
+effect(mmap) fn ga_is_help_skip(p:int) -> int = (buf_byte(p, 0) == 0 || ga_is_help_cmd(p) == 1 || (buf_u64(p, 0) & 4294967295) == 7239026 || (buf_u64(p, 0) & 4294967295) == 7824750) ? 1 : 0;
 
 /// Return 1 if dispatch target is ci-stats.
 effect(mmap) fn ga_is_ci_stats(p:int) -> int = ((buf_u64(p, 0) == 8319381564436605283 && buf_byte(p, 8)==0)) ? 1 : 0;

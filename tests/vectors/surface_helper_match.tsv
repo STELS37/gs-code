@@ -16,4 +16,16 @@ foreign-arm	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return mat
 nested-not-yet	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>match E.A { A=>3,B=>4 },B=>5 }; } fn main()->int { return helper(); }
 nonliteral	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>1+2,B=>4 }; } fn main()->int { return helper(); }
 unclosed	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3,B=>4; } fn main()->int { return helper(); }
-parenthesized-not-yet	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return (match stage { A=>3,B=>4 }); } fn main()->int { return helper(); }
+parenthesized	0	3	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return (match stage { A=>3,B=>4 }); } fn main()->int { return helper(); }
+right-operand	0	24	enum E { A=1,B=2 } fn helper()->int { return 20 + match E.B { A=>3,B=>4 }; } fn main()->int { return helper(); }
+nested-parens	0	12	enum E { A=1,B=2 } fn helper()->int { let e:E=B; return 3*((match e { B=>4,A=>9 })); } fn main()->int { return helper(); }
+two-matches	0	35	enum E { A=1,B=2 } fn helper()->int { let e:E=B; return match E.A { A=>3,B=>9 }*10 + match e { B=>5,A=>8 }; } fn main()->int { return helper(); }
+shadow-pattern-expression	0	8	enum E { A=1,B=2 } fn helper()->int { let A:int=8; let e:E=E.A; return A + (match e { A=>0,B=>19 }); } fn main()->int { return helper(); }
+quoted-unbalanced-brace	0	1	fn helper()->int { return str_eq("match stage {","match stage {"); } fn main()->int { return helper(); }
+quoted-comment-semicolon	0	1	fn helper()->int { return str_eq("//; match x","//; match x"); } fn main()->int { return helper(); }
+keep-quoted-identifiers	0	0	fn helper()->int { let stage:int=3; return str_eq("stage","_f1_stage"); } fn main()->int { return helper(); }
+quoted-escape	0	1	fn helper()->int { return str_eq("a\"match x","a\"match x"); } fn main()->int { return helper(); }
+parse-str-callback-arg	0	1	fn ident(i:int)->int { return i; } fn helper()->int { return ident(str_eq("a,)","a,)")); } fn main()->int { return helper(); }
+invalid-second-match	32	-	enum E { A=1,B=2 } fn helper()->int { return match E.A { A=>2,B=>1 } + match E.B { A=>9 }; } fn main()->int { return helper(); }
+nested-extra-arm	32	-	enum E { A=1,B=2 } fn helper()->int { return (match E.B { A=>1,B=>2,C=>3 }); } fn main()->int { return helper(); }
+typed-not-enum	32	-	enum E { A=1,B=2 } fn helper()->int { let e:int=9; return 12 + match e { A=>2, B=>1 }; } fn main()->int { return helper(); }

@@ -1,0 +1,12 @@
+/// Check logical precedence with runtime operands using nested conditionals as an independent oracle.
+fn logical_truth_case(acc:int,i:int) -> int =
+  let a=(i & 1)!=0 in let b=(i & 2)!=0 in let c=(i & 4)!=0 in
+  let rhs=a ? 1 : (b ? (c ? 1 : 0) : 0) in
+  let lhs=c ? (a ? 1 : (b ? 1 : 0)) : 0 in
+  let first=a || b && c ? 1 : 0 in
+  let second=(a || b) && c ? 1 : 0 in
+  let third=!a || b && c ? 1 : 0 in
+  let inv=a ? (b ? (c ? 1 : 0) : 0) : 1 in
+  (first==rhs && second==lhs && third==inv) ? acc : acc+1;
+/// Exercise all assignments of the three independent booleans.
+effect(exit) fn main() -> int = sys_exit(iterate(logical_truth_case,8,0));
