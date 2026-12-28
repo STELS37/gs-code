@@ -33811,6 +33811,23 @@ tools/gs-lsp/gs_lsp_action_resolve_gate.gs:203	lag_scenario_authority	(ctx:int)-
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:212	lag_scenario_lifecycle	(ctx:int)->int	mmap	Prove reopen epoch, new session and terminal framing each invalidate a prior ticket.
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:221	lag_uris	(a:int,b:int)->int	-	Populate two exact URI fixture strings differing only in one filename byte.
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:224	main	()->int	openat,read,close,mmap,write,exit_group	Run exact candidate receipt fixtures and independent stale/tamper lifecycle witnesses.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:8	lwg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:14	lwg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:20	lwg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:23	lwg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:25	lwg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:31	lwg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:35	lwg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:40	lwg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:45	lwg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:47	lwg_ticket_encode	(ctx:int,t:int,n:int,expected:int)->int	buf	Check exact typed ticket JSON bytes, exact-cap success and cap-minus-one refusal.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:52	lwg_action_encode	(ctx:int,t:int,n:int,expected:int)->int	mmap	Check complete disabled action bytes and no authoritative partial result.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:58	lwg_roundtrip	(ctx:int,t:int,canonical:int,n:int,alternate:int,m:int)->int	mmap	Decode exact canonical/alternate ticket and recompute candidate against current authority.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:65	lwg_precision_stale	(ctx:int,t:int,token:int,tn:int,uri:int,u:int,v:int)->int	mmap	Prove exact decimal-string fidelity for high epoch/generation and stale wire resolve.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:89	lwg_positive	(ctx:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one exact positive ticket/action fixture and prove source unchanged.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:111	lwg_negative	(ctx:int,b:int,lo:int,hi:int,id:int)->int	buf	Replay one exact negative ticket fixture and ensure no stale schema publication.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:120	lwg_rows_step	(pos:int,i:int,b:int,n:int,ctx:int,mode:int)->int	mmap	Replay bounded fixture rows of one declared positive/negative corpus.
+tools/gs-lsp/gs_lsp_action_wire_gate.gs:129	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local disabled result/ticket wire fixture gate.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:8	lpa_arg_step	(p:int,i:int,b:int)->int	-	Count a bounded CLI string without accepting a truncated argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:10	lpa_arg_len	(b:int,cap:int)->int	-	Return byte count through first NUL, or bound+1 for an overlong argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:12	lpa_mode	(p:int)->int	-	Compare an exact 7-byte command argument with its terminating NUL.
@@ -33940,6 +33957,41 @@ tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:75	lug_rows_step	(pos:int,i:int,b:int
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:85	lug_fill_step	(acc:int,i:int,b:int)->int	-	Fill the maximum-length ASCII witness without external source mutation.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:87	lug_bounds	()->int	mmap	Verify the inclusive 65536-byte bound and strict inverse endpoint.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:95	main	()->int	openat,read,close,mmap,write,exit_group	Run native exact map corpus and capacity witnesses with no source writes.
+tools/gs-lsp/lsp_action_wire.gs:11	law_get	(w:int,i:int)->int	-	Read checked writer metadata.
+tools/gs-lsp/lsp_action_wire.gs:13	law_put	(w:int,i:int,v:int)->int	-	Store checked writer metadata with pointer-safe sequencing.
+tools/gs-lsp/lsp_action_wire.gs:15	law_fail	(w:int)->int	-	Preserve writer error and suppress partial result publication.
+tools/gs-lsp/lsp_action_wire.gs:17	law_init	(w:int,out:int,cap:int)->int	-	Initialize one bounded caller-owned output writer.
+tools/gs-lsp/lsp_action_wire.gs:20	law_append	(w:int,src:int,n:int)->int	-	Append exact bytes only when the complete slice fits within capacity.
+tools/gs-lsp/lsp_action_wire.gs:25	law_byte	(w:int,x:int)->int	-	Append one exact byte with no overflow or truncation.
+tools/gs-lsp/lsp_action_wire.gs:30	law_lit	(w:int,id:int)->int	-	Copy one packed canonical ASCII JSON fragment into the checked writer.
+tools/gs-lsp/lsp_action_wire.gs:61	law_digit_step	(s:int,i:int,unused:int)->int	-	Convert one nonnegative magnitude digit into reverse decimal scratch.
+tools/gs-lsp/lsp_action_wire.gs:66	law_digit_out	(w:int,i:int,s:int,n:int)->int	-	Append one digit in exact forward decimal order.
+tools/gs-lsp/lsp_action_wire.gs:68	law_decimal	(w:int,v:int)->int	-	Serialize bounded signed int32 or nonnegative signed-i64 decimal without multiply overflow.
+tools/gs-lsp/lsp_action_wire.gs:76	law_identity_number	(w:int,v:int)->int	-	Serialize full positive i64 identity as exact canonical decimal JSON string.
+tools/gs-lsp/lsp_action_wire.gs:79	law_hex_nib	(x:int)->int	-	Map one nibble to canonical lowercase hex ASCII.
+tools/gs-lsp/lsp_action_wire.gs:81	law_hash_step	(w:int,i:int,p:int)->int	-	Append one exact SHA256 digest byte as two lowercase hex digits.
+tools/gs-lsp/lsp_action_wire.gs:84	law_hash	(w:int,p:int)->int	-	Serialize exact 32-byte digest as a lowercase 64-character JSON string.
+tools/gs-lsp/lsp_action_wire.gs:86	law_escape_step	(w:int,i:int,p:int)->int	-	Escape one validated UTF8 string byte canonically, including all JSON controls.
+tools/gs-lsp/lsp_action_wire.gs:92	law_string	(w:int,p:int,n:int)->int	-	Serialize exact UTF8 bytes with deterministic JSON escaping.
+tools/gs-lsp/lsp_action_wire.gs:96	law_ticket_body	(w:int,t:int)->int	-	Append exact canonical action ticket object; identity serialization is not authorization.
+tools/gs-lsp/lsp_action_wire.gs:115	law_finish	(w:int)->int	-	Return authoritative complete writer length or negative error.
+tools/gs-lsp/lsp_action_wire.gs:117	law_encode_ticket	(t:int,out:int,cap:int,w:int)->int	buf	Encode a typed ticket object for local round-trip, without conferring authority.
+tools/gs-lsp/lsp_action_wire.gs:123	law_edit_step	(w:int,i:int,preview:int)->int	-	Encode one exact standard TextEdit shape nested only in disabled preview data.
+tools/gs-lsp/lsp_action_wire.gs:131	law_encode_action	(bar:int,cache:int,t:int,preview:int,out:int,cap:int,w:int)->int	mmap	Encode a disabled LSP CodeAction object after exact snapshot/receipt validation.
+tools/gs-lsp/lsp_action_wire.gs:143	law_key_kind	(b:int,n:int)->int	-	Map exact decoded ticket field names to the versioned typed schema.
+tools/gs-lsp/lsp_action_wire.gs:165	law_schema	(b:int,n:int)->int	-	Check exact decoded schema identity.
+tools/gs-lsp/lsp_action_wire.gs:167	law_not_run	(b:int,n:int)->int	-	Require semantic validation to be explicitly not_run.
+tools/gs-lsp/lsp_action_wire.gs:169	law_key	(c:int)->int	buf	Decode one exact known field key using the shared strict JSON string transport.
+tools/gs-lsp/lsp_action_wire.gs:173	law_next_key	(c:int,seen:int)->int	buf	Parse one exact object key or consumed closing delimiter without trailing comma.
+tools/gs-lsp/lsp_action_wire.gs:180	law_i64_step	(v:int,i:int,b:int)->int	-	Parse one positive-i64 magnitude digit using exact overflow precheck.
+tools/gs-lsp/lsp_action_wire.gs:185	law_read_identity	(c:int)->int	buf	Require canonical positive decimal identity string, never JSON Number.
+tools/gs-lsp/lsp_action_wire.gs:190	law_read_nib	(x:int)->int	-	Decode one canonical lowercase hexadecimal hash digit.
+tools/gs-lsp/lsp_action_wire.gs:192	law_read_hash_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one exact pair of lowercase SHA256 hexadecimal characters.
+tools/gs-lsp/lsp_action_wire.gs:197	law_read_hash	(c:int,out:int)->int	buf	Require exactly 64 lowercase hexadecimal characters; no digest prefix.
+tools/gs-lsp/lsp_action_wire.gs:201	law_read_true	(c:int)->int	-	Require exact JSON true literal; false or string coercion is rejected.
+tools/gs-lsp/lsp_action_wire.gs:207	law_read_field	(c:int,t:int,k:int)->int	buf	Decode exactly one required typed ticket field into unpublished caller memory.
+tools/gs-lsp/lsp_action_wire.gs:224	law_decode_step	(mask:int,i:int,c:int,t:int)->int	buf	Replay one exact ticket object field with decoded duplicate-key rejection.
+tools/gs-lsp/lsp_action_wire.gs:230	law_decode_ticket	(c:int,body:int,n:int,t:int)->int	buf	Decode one exact versioned ticket JSON object; schema remains invalid on any failure.
 tools/gs-lsp/lsp_authoring_action_core.gs:13	lsa_get	(c:int,slot:int)->int	-	Read a context value by fixed slot number.
 tools/gs-lsp/lsp_authoring_action_core.gs:15	lsa_put	(c:int,slot:int,v:int)->int	-	Store a fixed context slot and return context pointer for sequencing.
 tools/gs-lsp/lsp_authoring_action_core.gs:17	lsa_fail	(c:int,status:int,reason:int)->int	-	Clear all publishable edits and diagnostics on any failure.
