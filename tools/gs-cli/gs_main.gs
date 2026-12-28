@@ -218,8 +218,33 @@ effect(mmap) fn gm_p5c_is_o32(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 
 effect(mmap) fn gm_p5c_is_cistats(p:int) -> int = (buf_u64(p, 0) == 8319381564436605283 && buf_byte(p, 8)==0) ? 1 : 0;
 /// Return 1 if argument matches compile route command.
 effect(mmap) fn gm_p5c_is_compile(p:int) -> int = (buf_u64(p, 0) == 28548172761362275) ? 1 : 0;
-/// Return 1 if argument is -h or --help.
-effect(mmap) fn gm_p5c_is_help_flag(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780)) ? 1 : 0;
+/// Canonical LE spelling for the literal help command word.
+fn gm_help_word_value() -> int = 1886152040;
+/// Canonical LE spelling for the long help option.
+fn gm_help_long_value() -> int = 123610860105005;
+/// Canonical LE spelling for the short help option.
+fn gm_help_short_value() -> int = 26669;
+/// Canonical comparison mask for literal help (four bytes plus NUL).
+fn gm_help_word_mask() -> int = 1099511627775;
+/// Canonical comparison mask for long help (six bytes plus NUL).
+fn gm_help_long_mask() -> int = 72057594037927935;
+/// Canonical comparison mask for short help (two bytes plus NUL).
+fn gm_help_short_mask() -> int = 16777215;
+/// Exact canonical literal help word, including its NUL terminator.
+fn gm_help_word_match(w:int) -> int = (w&gm_help_word_mask())==gm_help_word_value()?1:0;
+/// Exact canonical long help option, including its NUL terminator.
+fn gm_help_long_match(w:int) -> int = (w&gm_help_long_mask())==gm_help_long_value()?1:0;
+/// Exact canonical short help option, including its NUL terminator.
+fn gm_help_short_match(w:int) -> int = (w&gm_help_short_mask())==gm_help_short_value()?1:0;
+/// Match both allowed option spellings without admitting the literal command word.
+fn gm_help_opts_match(w:int) -> int =
+  gm_help_long_match(w)==1 || gm_help_short_match(w)==1 ? 1 : 0;
+/// Export the token role descriptor: field 0=compare mask, field 1=LE spelling; role 1 literal, 2 long, 4 short.
+fn gm_help_desc(role:int, field:int) -> int =
+  field==1 ? (role==1?gm_help_word_value():role==2?gm_help_long_value():role==4?gm_help_short_value():-1) :
+  field==0 ? (role==1?gm_help_word_mask():role==2?gm_help_long_mask():role==4?gm_help_short_mask():-1) : -1;
+/// Return 1 only for the long help option.
+effect(mmap) fn gm_p5c_is_help_flag(p:int) -> int = gm_help_long_match(buf_u64(p,0));
 /// Return 1 if argument matches --selftest flag.
 effect(mmap) fn gm_p5c_is_selftest(p:int) -> int = (buf_u64(p, 0) == 7310580710873705773 && ((buf_u64(p, 8) & 16777215) == 29811)) ? 1 : 0;
 /// Return 1 if argument matches uses-py query flag.
@@ -232,8 +257,6 @@ effect(mmap) fn gm_p5c_is_cmpv(p:int) -> int = (buf_u64(p, 0) == 327113990446811
 effect(mmap) fn gm_p5c_is_link(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1802398060) && buf_byte(p, 4)==0) ? 1 : 0;
 /// Return 1 if argument matches link-sec subcommand.
 effect(mmap) fn gm_p5c_is_linksec(p:int) -> int = (buf_u64(p, 0) == 7162257421315762540 && buf_byte(p, 8)==0) ? 1 : 0;
-/// Compare first bytes of string against packed u64 pair.
-effect(mmap) fn gm_eq2_h(p:int) -> int = gm_eq2(p, 45, 104);
 
 // ---- Phase 6C: synthetic in-process argv table (P6CA magic at mem+129016) ----
 /// Return pointer to CLI argument i or 0 if out of range.
@@ -1612,8 +1635,6 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 // Phase 5A: native new, proof-summary, office-math-gate (rt 16..18)
 // ================================================================
 
-/// Return 1 if argument is -h or --help in phase 5 route.
-effect(mmap) fn gm_p5_is_h(p:int) -> int = (((buf_u64(p, 0) & 16777215) == 26669)) ? 1 : 0;
 /// Return 1 if argument matches --raw flag.
 effect(mmap) fn gm_p5_is_raw(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1634872621) && ((buf_u64(p, 4) & 65535) == 119)) ? 1 : 0;
 /// Return 1 if argument matches --verify flag.
@@ -1821,7 +1842,7 @@ effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:in
   let nbase = has_root == 1 ? 4 : 2 in
   argc <= nbase ? (let _w = sys_write(2, u_msg, 60) in sys_exit(2 + (_w & 0))) : (
     let k_ptr = gm_arg(mem, nbase) in
-    (gm_p5_is_h(k_ptr) == 1 || gm_p5c_is_help_flag(k_ptr) == 1) ? (
+    (gm_help_option(k_ptr) == 1) ? (
       let _w = sys_write(1, u_msg, 60) in sys_exit(_w >= 0 ? 0 : 1)
     ) : argc <= nbase + 1 ? (
       let _w = sys_write(2, u_msg, 60) in sys_exit(2 + (_w & 0))
@@ -3966,7 +3987,7 @@ effect(mmap) fn ga_check_test_opts_step(acc:int, i:int, ctx:int) -> int =
     let base = buf_u64(ctx, 0) in
     let p = cli_argv_ptr(base + i) in
     ga_is_dash(p) == 0 ? 0 : (
-      (ga_is_json(p) == 1 || ga_is_tap(p) == 1 || gm_p5c_is_help_flag(p) == 1 || gm_p5_is_h(p) == 1 || ga_is_test_all_flag(ctx + 64, p) == 1) ? 0 : (i + 1)
+      (ga_is_json(p) == 1 || ga_is_tap(p) == 1 || gm_help_option(p) == 1 || ga_is_test_all_flag(ctx + 64, p) == 1) ? 0 : (i + 1)
     )
   );
 
@@ -4604,8 +4625,8 @@ effect(mmap, write, exit_group) fn ga_do_opt_guard(mem:int, argc:int, base:int) 
 fn ga_is_dispatch(p:int) -> int = ((buf_u64(p, 0) == 7521983764486121828 && buf_byte(p, 8)==0)) ? 1 : 0;
 /// Return 1 if dispatch target is help.
 fn ga_is_help_cmd(p:int) -> int =
-  let w = buf_u64(p, 0) in
-  ((w & 1099511627775) == 1886152040 || (w & 16777215) == 26669 || (w & 72057594037927935) == 123610860105005) ? 1 : 0;
+  let w=buf_u64(p,0) in
+  gm_help_word_match(w)==1 || gm_help_opts_match(w)==1 ? 1 : 0;
 /// Return 1 if dispatch target runs gs without explicit root.
 fn ga_is_gs_no_root(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952543859) && ((buf_u64(p, 4) & 16777215) == 29557)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
 /// Return 1 if dispatch target is doctor.
@@ -5106,7 +5127,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smk_a2(m
 
 /// Run full dx-smoke suite across core CLI commands.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
-  let _hw = buf_set_u64(mem+54400,0,123610860105005) + gm_w2(mem+54432, 3275090441139268909, 8825217081212496998) + buf_set_byte(mem+54432,16,0) + buf_set_u64(mem+54464,0,461229090915) + gm_w2(mem+54500, 7162245557609128751, 130238242517867) + gm_w2(mem+54700, 8083239443319369005, 121) + gm_w2(mem+54732, 8083243785765858605, 121) in
+  let _hw = buf_set_u64(mem+54400,0,gm_help_long_value()) + gm_w2(mem+54432, 3275090441139268909, 8825217081212496998) + buf_set_byte(mem+54432,16,0) + buf_set_u64(mem+54464,0,461229090915) + gm_w2(mem+54500, 7162245557609128751, 130238242517867) + gm_w2(mem+54700, 8083239443319369005, 121) + gm_w2(mem+54732, 8083243785765858605, 121) in
   let _cp = ga_build_rp(mem, root_ptr, mem+54600, mem+54500+(_hw&0)) in
   let _s1 = ga_smk_a0(mem,root_ptr,7824750) + ga_smk_a0(mem,root_ptr,125823019609956) + ga_smk_a0(mem,root_ptr,1953719668) + ga_smk_a0(mem,root_ptr,474315907427) + ga_smk2(mem,root_ptr,8319381564436605283,0,mem+54400,0,0) + ga_smk_a0(mem,root_ptr,127970185342313) + ga_smk_a0(mem,root_ptr,448562033255) + ga_smk_a0(mem,root_ptr,133480762729846) + ga_smk_a0(mem,root_ptr,28823076236845416) + ga_smk_a0(mem,root_ptr,1953393004) + ga_smk2(mem,root_ptr,8227360073151832436,1702131055,mem+54400,0,0) in
   let _s2 = ga_smk(mem,root_ptr,474315907427,mem+54464,0,0) + ga_smk2(mem,root_ptr,8319381564436605283,0,mem+54700,mem+54600,0) + ga_smk2(mem,root_ptr,8319381564436605283,0,mem+54732,mem+54600,0) in
@@ -5131,7 +5152,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_sm
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let hb = mem + 12368 in
-    let _hw = buf_set_u64(hb, 0, 1886152040) in
+    let _hw = buf_set_u64(hb, 0, gm_help_word_value()) in
     ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, base, 0)
   ) : (
     let cmd = cli_argv_ptr(base) in
@@ -5145,7 +5166,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ) :
     ga_is_help_cmd(cmd) == 1 ? (
       let hb = mem + 12368 in
-      let _hw = buf_set_u64(hb, 0, 1886152040) in
+      let _hw = buf_set_u64(hb, 0, gm_help_word_value()) in
       ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, argc, 0)
     ) :
     ga_is_gs_no_root(cmd) == 1 ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 0) :
@@ -5822,10 +5843,9 @@ effect(mmap) fn gm_is_brief(p:int) -> int =
   ((buf_u64(p, 0) & 1099511627775) == 439788073570 && buf_byte(p, 5) == 0) ? 1 :
   ((buf_u64(p, 0) & 72057594037927935) == 28821951189495085 && buf_byte(p, 7) == 0) ? 1 : 0;
 
-/// Return 1 if brief option is -h or --help.
-effect(mmap) fn gm_brief_is_help(p:int) -> int =
-  ((buf_u64(p, 0) & 281474976710655) == 123610860105005 && buf_byte(p, 6) == 0) ? 1 :
-  ((buf_u64(p, 0) & 65535) == 26669 && buf_byte(p, 2) == 0) ? 1 : 0;
+/// Return 1 only for canonical short or long help options in option contexts.
+effect(mmap) fn gm_help_option(p:int) -> int =
+  gm_help_opts_match(buf_u64(p,0));
 
 /// Emit fail-closed unknown-option error for gs brief.
 effect(io, write) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
@@ -6242,7 +6262,7 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
   ) : (
     let q = cli_argv_ptr(base) in
     let ql = gm_cstr_len(q) in
-    gm_brief_is_help(q) == 1 ? (
+    gm_help_option(q) == 1 ? (
       let _w = sys_write(1, "Usage: gs brief <symbol_or_file> | --swarm-ready | --swarm-free | --status [--json]\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 177) in
       sys_exit(0 + (_w & 0))
     ) :

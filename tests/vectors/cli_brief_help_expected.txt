@@ -1,0 +1,2 @@
+Usage: gs brief <symbol_or_file> | --swarm-ready | --swarm-free | --status [--json]
+Returns invariants, live RAM atlas matches/callers, protected zones, and one verify command.

@@ -1,0 +1,59 @@
+// Independent fixture: mutate every position of an 8-byte word for six benign tokens.
+// The oracle uses explicit byte comparisons rather than candidate packed masks.
+/// Build one of the independent, padded, benign source tokens.
+effect(mmap) fn qa_h_token(p:int,index:int) -> int =
+  let _z=buf_set_u64(p,0,0) in
+  index==0 ? buf_set_byte(p+(_z&0),0,104)+buf_set_byte(p,1,101)+buf_set_byte(p,2,108)+buf_set_byte(p,3,112) :
+  index==1 ? buf_set_byte(p+(_z&0),0,45)+buf_set_byte(p,1,45)+buf_set_byte(p,2,104)+buf_set_byte(p,3,101)+buf_set_byte(p,4,108)+buf_set_byte(p,5,112) :
+  index==2 ? buf_set_byte(p+(_z&0),0,45)+buf_set_byte(p,1,104) :
+  index==3 ? buf_set_byte(p+(_z&0),0,114)+buf_set_byte(p,1,117)+buf_set_byte(p,2,110) :
+  index==4 ? buf_set_byte(p+(_z&0),0,110)+buf_set_byte(p,1,101)+buf_set_byte(p,2,119) : _z;
+/// Byte-level oracle for long help option exactly.
+effect(mmap) fn qa_h_long(p:int) -> int =
+  buf_byte(p,0)==45&&buf_byte(p,1)==45&&buf_byte(p,2)==104&&buf_byte(p,3)==101&&buf_byte(p,4)==108&&buf_byte(p,5)==112&&buf_byte(p,6)==0 ? 1 : 0;
+/// Byte-level oracle for short help option exactly.
+effect(mmap) fn qa_h_short(p:int) -> int =
+  buf_byte(p,0)==45&&buf_byte(p,1)==104&&buf_byte(p,2)==0 ? 1 : 0;
+/// Byte-level oracle for the literal help word exactly.
+effect(mmap) fn qa_h_word(p:int) -> int =
+  buf_byte(p,0)==104&&buf_byte(p,1)==101&&buf_byte(p,2)==108&&buf_byte(p,3)==112&&buf_byte(p,4)==0 ? 1 : 0;
+/// Independent skip policy: empty, run, new; help roles handled by oracle above.
+effect(mmap) fn qa_h_other_skip(p:int) -> int =
+  buf_byte(p,0)==0 ||
+  (buf_byte(p,0)==114&&buf_byte(p,1)==117&&buf_byte(p,2)==110&&buf_byte(p,3)==0) ||
+  (buf_byte(p,0)==110&&buf_byte(p,1)==101&&buf_byte(p,2)==119&&buf_byte(p,3)==0) ? 1 : 0;
+/// Compare each actual predicate with independent byte oracle after mutation.
+effect(mmap) fn qa_h_case(fail:int,i:int,p:int) -> int =
+  fail!=0 ? fail :
+  let token=i/2048 in
+  let pos=(i%2048)/256 in
+  let byte=i%256 in
+  let a=qa_h_token(p,token) in
+  let b=buf_set_byte(p+(a&0),pos,byte) in
+  let q=p+(b&0) in
+  let l=qa_h_long(q) in
+  let h=qa_h_short(q) in
+  let w=qa_h_word(q) in
+  let opts=(l+h)>0?1:0 in
+  let all=(opts+w)>0?1:0 in
+  let skip=(all+qa_h_other_skip(q))>0?1:0 in
+  ga_is_help_cmd(q)!=all || gm_help_option(q)!=opts ||
+  gm_p5c_is_help_flag(q)!=l || ga_is_help_skip(q)!=skip ? 1 : 0;
+/// Validate exported rows using expected spellings, masks and illegal IDs.
+effect(mmap) fn qa_h_meta(p:int) -> int =
+  let a=qa_h_token(p,0) in
+  let v0=buf_u64(p+(a&0),0) in
+  let b=qa_h_token(p+(v0&0),1) in
+  let v1=buf_u64(p+(b&0),0) in
+  let c=qa_h_token(p+(v1&0),2) in
+  let v2=buf_u64(p+(c&0),0) in
+  gm_help_desc(1,0)!=((1<<40)-1) || gm_help_desc(1,1)!=v0 ||
+  gm_help_desc(2,0)!=((1<<56)-1) || gm_help_desc(2,1)!=v1 ||
+  gm_help_desc(4,0)!=((1<<24)-1) || gm_help_desc(4,1)!=v2 ||
+  gm_help_desc(0,0)!=-1 || gm_help_desc(2,2)!=-1 ? 1 : 0;
+/// Native gate entry point: no external dependencies or side effects beyond scratch memory.
+effect(mmap,exit) fn main() -> int =
+  let p=sys_mmap_rw(4096) in
+  p<=0?sys_exit(2):
+  qa_h_meta(p)!=0?sys_exit(3):
+  sys_exit(iterate(qa_h_case,12288,0,p)==0?0:1);

@@ -1,0 +1,1 @@
+Usage: gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]
