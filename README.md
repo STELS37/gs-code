@@ -2,7 +2,7 @@
 
 **GlobalSystem Code (GS Code)** is a developing systems programming language and native toolchain. It focuses on self-hosted compilation, deterministic builds, zero-libc executables, explicit effects and evidence-backed language evolution.
 
-[Report a language improvement](docs/developer-feedback.txt) · [Roadmap](evolution/atlas-roadmap.tsv) · [Platform matrix](ci/platform-capabilities.json) · [Releases](https://github.com/STELS37/gs-code/releases)
+[Discuss a language improvement](https://github.com/STELS37/gs-code/discussions/1) · [Feedback format](docs/developer-feedback.txt) · [Roadmap](evolution/atlas-roadmap.tsv) · [Platform matrix](ci/platform-capabilities.json) · [Releases](https://github.com/STELS37/gs-code/releases)
 
 ## Try GS Code
 
@@ -68,7 +68,7 @@ GS Code is its own language, not JavaScript. GitHub Linguist currently groups mu
 - [AGENTS.md](AGENTS.md) defines repository development and acceptance conventions.
 - [Living Atlas boot capsule](evolution/atlas-boot.txt), [roadmap](evolution/atlas-roadmap.tsv) and [summary](evolution/atlas-summary.tsv) track the current work and evidence without duplicating live counters here.
 - If the project's developer tools are already installed, `gs-atlas boot`, `gs-atlas roadmap` and `gs-spec` provide source-bound orientation.
-- Found a problem? Start with a minimal reproducible example, exact source revision, target, expected and observed behavior, then use the [developer feedback format](docs/developer-feedback.txt) for human review.
+- Have a question, counterexample or language improvement? Share it voluntarily in the [public GS Code discussion](https://github.com/STELS37/gs-code/discussions/1). A finished patch is not required. For a reproducible report, the [developer feedback format](docs/developer-feedback.txt) helps record a minimal example, exact source revision, target, expected and observed behavior. Keep credentials, private paths, device identifiers and customer data out of public posts. A discussion post or feedback receipt is a proposal for human consideration, not automatic intake or acceptance into Atlas.
 
 ## Origin and license
 
