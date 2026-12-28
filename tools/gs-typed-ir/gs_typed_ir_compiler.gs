@@ -1414,6 +1414,37 @@ effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
     rc + ((_a + _b + _c + _d + _e + _n) & 0)
   );
 
+// Reader context occupies parser scratch before parsing starts: [fd, m, pos, err].
+/// Read one bounded chunk, including a one-byte probe at the exact source limit.
+effect(read, mmap) fn tir_read_chunk_s(done:int, _i:int, ctx:int) -> int =
+  (done != 0) ? done : (
+    let fd = w28_tirc_g64(ctx, 0) in let m = w28_tirc_g64(ctx, 8) in
+    let pos = w28_tirc_g64(ctx, 16) in
+    (pos >= 262144) ? (
+      let n = sys_read(fd, ctx + 64, 1) in
+      let rc = (n < 0) ? 10 : (n != 0) ? 23 : 0 in
+      1 + (w28_tirc_p64(ctx, 24, rc) & 0)
+    ) : (
+      let n = sys_read(fd, m + pos, 262144 - pos) in
+      (n < 0) ? (1 + (w28_tirc_p64(ctx, 24, 10) & 0)) :
+      (n == 0) ? 1 : w28_tirc_p64(ctx, 16, pos + n) & 0
+    )
+  );
+
+/// Read the complete bounded TIR file, never silently validating a truncated prefix.
+/// Return -1 for I/O failure and -2 for resource/length overflow.
+effect(openat, read, close, mmap) fn tir_read_file_exact(m:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  (fd < 0) ? (0 - 1) : (
+    let ctx = m + w28_tirc_o_st() + 8192 in
+    let z = w28_tirc_p64(ctx, 0, fd) + w28_tirc_p64(ctx, 8, m) +
+            w28_tirc_p64(ctx, 16, 0) + w28_tirc_p64(ctx, 24, 0) in
+    let done = iterate(tir_read_chunk_s, 1024, z & 0, ctx) in
+    let close = sys_close(fd) in let rc = w28_tirc_g64(ctx, 24) in
+    (rc == 10) ? (0 - 1) : (done == 0 || rc == 23) ? (0 - 2) :
+      w28_tirc_g64(ctx, 16) + (close & 0)
+  );
+
 /// CLI entry point for gs_typed_ir_compiler.
 effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
@@ -1427,8 +1458,8 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
     sys_exit((rc4 == 0) ? w28_tirc_emit_ok(m) : rc4)
   ) :
   (w28_tirc_is_flag_check(a1) != 0 && argc >= 3) ? (
-    let n = bslice_read_file_262k(m, cli_argv_ptr(2)) in
-    (n <= 0) ? sys_exit(10) : (
+    let n = tir_read_file_exact(m, cli_argv_ptr(2)) in
+    (n == (0 - 2)) ? sys_exit(23) : (n <= 0) ? sys_exit(10) : (
       let rc = compile_buf(m, n, 0) in
       sys_exit((rc == 0) ? w28_tirc_emit_ok(m) : tir_diag_rc(m, rc, cli_argv_ptr(2)))
     )
@@ -1436,8 +1467,8 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (is_flag_no_opt(a1) != 0 && argc == 6 && is_flag_target(cli_argv_ptr(2)) != 0) ? (
     let tgt = parse_target_arg(cli_argv_ptr(3)) in
     (tgt == 0) ? sys_exit(2) : (
-      let n = bslice_read_file_262k(m, cli_argv_ptr(4)) in
-      (n <= 0) ? sys_exit(10) : (
+      let n = tir_read_file_exact(m, cli_argv_ptr(4)) in
+      (n == (0 - 2)) ? sys_exit(23) : (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf_opt(m, n, tgt, 0) in
         (rc != 0) ? sys_exit(tir_diag_rc(m, rc, cli_argv_ptr(4))) : (
           let mode = (tgt == 3) ? 420 : 493 in let wr = w28_tirc_write_file(m, cli_argv_ptr(5), w28_tirc_st_g(m, 88), mode) in
@@ -1449,8 +1480,8 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
   (is_flag_target(a1) != 0 && argc >= 5) ? (
     let tgt = parse_target_arg(cli_argv_ptr(2)) in
     (tgt == 0) ? sys_exit(2) : (
-      let n = bslice_read_file_262k(m, cli_argv_ptr(3)) in
-      (n <= 0) ? sys_exit(10) : (
+      let n = tir_read_file_exact(m, cli_argv_ptr(3)) in
+      (n == (0 - 2)) ? sys_exit(23) : (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf(m, n, tgt) in
         (rc != 0) ? sys_exit(tir_diag_rc(m, rc, cli_argv_ptr(3))) : (
           let mode = (tgt == 3) ? 420 : 493 in let wr = w28_tirc_write_file(m, cli_argv_ptr(4), w28_tirc_st_g(m, 88), mode) in

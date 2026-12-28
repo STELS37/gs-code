@@ -30,6 +30,7 @@ import "std/slice.gs"
 //   st+288 : symbol byte length; zero means no recorded symbol diagnostic
 //   st+296 : first local operand in a lexically bounded binary expression (diagnostic-only)
 //   st+304 : proof-only parser mode (extended symbols in idle output arena)
+//   st+312 : number of complete root function bodies observed by both parser modes
 
 /// Return arena offset for the struct descriptor table.
 fn o_structs() -> int = 262144;
@@ -303,22 +304,52 @@ fn w28_tirc_is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90
 fn w28_tirc_is_id(c:int) -> int = (w28_tirc_is_id0(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 // === Lexer helpers ===
-/// Skip characters until the next newline byte.
+/// Skip one comment byte without consuming newline, embedded NUL or EOF.
 effect(mmap) fn w28_tirc_skip_line_s(pos:int, _i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
-  (pos >= n || w28_tirc_ub(m, pos) == 10) ? pos : (pos + 1);
+  (pos >= n || w28_tirc_ub(m, pos) == 10 || w28_tirc_ub(m, pos) == 0) ? pos : (pos + 1);
 
-/// Advance past whitespace and line comments step.
+/// Advance one bounded long-comment chunk without recursive call depth.
+effect(mmap) fn tir_skip_line_chunk_s(pos:int, _i:int, m:int) -> int =
+  let n = w28_tirc_st_g(m, 0) in
+  (pos >= n || w28_tirc_ub(m, pos) == 10 || w28_tirc_ub(m, pos) == 0) ? pos :
+    iterate(w28_tirc_skip_line_s, 1024, pos, m);
+
+/// Skip a complete bounded line comment from its first body byte.
+effect(mmap) fn tir_skip_line_from(m:int, pos:int) -> int =
+  let q = iterate(w28_tirc_skip_line_s, 64, pos, m) in
+  let n = w28_tirc_st_g(m, 0) in
+  (q >= n || w28_tirc_ub(m, q) == 10 || w28_tirc_ub(m, q) == 0) ? q :
+    iterate(tir_skip_line_chunk_s, 256, q, m);
+
+/// Check whether a source position begins whitespace or a line comment.
+effect(mmap) fn tir_skip_start(m:int, pos:int) -> int =
+  let n = w28_tirc_st_g(m, 0) in
+  (pos >= n) ? 0 :
+  (bslice_is_ws(w28_tirc_ub(m, pos)) != 0 ||
+   (pos + 1 < n && w28_tirc_ub(m, pos) == 47 && w28_tirc_ub(m, pos + 1) == 47)) ? 1 : 0;
+
+/// Advance past one whitespace byte or a complete line comment.
 effect(mmap) fn w28_tirc_skip_ws_s(pos:int, _i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
   (pos >= n) ? pos :
   (bslice_is_ws(w28_tirc_ub(m, pos)) != 0) ? (pos + 1) :
-  ((pos + 1 < n && w28_tirc_ub(m, pos) == 47 && w28_tirc_ub(m, pos + 1) == 47) ? iterate(w28_tirc_skip_line_s, 1024, pos + 2, m) : pos);
+  ((pos + 1 < n && w28_tirc_ub(m, pos) == 47 && w28_tirc_ub(m, pos + 1) == 47) ? tir_skip_line_from(m, pos + 2) : pos);
+
+/// Advance one bounded long-trivia chunk without recursive call depth.
+effect(mmap) fn tir_skip_ws_chunk_s(pos:int, _i:int, m:int) -> int =
+  (tir_skip_start(m, pos) == 0) ? pos : iterate(w28_tirc_skip_ws_s, 4096, pos, m);
+
+/// Canonical cursorless trivia scan, shared by parser and diagnostic lookahead.
+effect(mmap) fn tir_skip_ws_from(m:int, pos:int) -> int =
+  (tir_skip_start(m, pos) == 0) ? pos : (
+    let q = iterate(w28_tirc_skip_ws_s, 16, pos, m) in
+    (tir_skip_start(m, q) == 0) ? q : iterate(tir_skip_ws_chunk_s, 64, q, m)
+  );
 
 /// Skip whitespace and line comments in the source cursor.
 effect(mmap) fn w28_tirc_skip_ws(m:int) -> int =
-  let p = iterate(w28_tirc_skip_ws_s, 4096, w28_tirc_st_g(m, 56), m) in
-  w28_tirc_st_s(m, 56, p);
+  w28_tirc_st_s(m, 56, tir_skip_ws_from(m, w28_tirc_st_g(m, 56)));
 
 /// Return the next non-whitespace byte without consuming it.
 effect(mmap) fn w28_tirc_peek_c(m:int) -> int =
@@ -397,10 +428,17 @@ effect(mmap) fn find_field(m:int, st_idx:int, fh:int) -> int =
   let _0 = w28_tirc_st_s(m, 112, st_idx) + w28_tirc_st_s(m, 104, fh) in
   iterate(find_field_s, 512, (0 - 1) + _0, m);
 
+/// Bound the type-only proof symbol table within 128 KiB of idle output arena.
+fn tir_proof_sym_cap() -> int = 4096;
+/// Bound the number of statements examined in each proof-only function body.
+fn tir_proof_stmt_cap() -> int = 8192;
+/// Bound virtual IR accounting without allocating or writing IR records.
+fn tir_proof_ir_cap() -> int = 32768;
+
 /// Locate the symbol table for backend parsing or type-only Surface proof.
 effect(mmap) fn tir_parse_syms(m:int) -> int =
-  // Proof-only parsing never emits backend bytes. Its 1024 * 32B symbol
-  // region fits in the existing 512 KiB output arena without touching IR.
+  // Proof-only parsing never needs backend bytes or stored IR records.
+  // The 4096 * 32B symbol region occupies only the idle output arena.
   m + ((w28_tirc_st_g(m, 304) != 0) ? w28_tirc_o_out() : o_syms());
 
 /// Scan one symbol table entry by name hash.
@@ -408,20 +446,50 @@ effect(mmap) fn find_sym_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_tirc_st_g(m, 24)) ? res :
   (w28_tirc_g64(tir_parse_syms(m) + i * 32, 0) == w28_tirc_st_g(m, 104)) ? i : res;
 
-/// Look up a symbol table index by name hash.
+/// Locate the zero-initialized proof-only bucket table after the symbol region.
+fn tir_proof_buckets(m:int) -> int =
+  m + w28_tirc_o_out() + tir_proof_sym_cap() * 32;
+
+/// Scan one bounded proof-only hash chain node; negative result is found index+1.
+effect(mmap) fn tir_proof_chain_s(cur:int, _i:int, m:int) -> int =
+  (cur <= 0) ? cur : (
+    let row = tir_parse_syms(m) + (cur - 1) * 32 in
+    (w28_tirc_g64(row, 0) == w28_tirc_st_g(m, 104)) ? (0 - cur) : w28_tirc_g64(row, 24)
+  );
+
+/// Look up symbols using a proof-only index with exact linear fallback.
 effect(mmap) fn find_sym(m:int, h:int) -> int =
   let _0 = w28_tirc_st_s(m, 104, h) in
-  iterate(find_sym_s, w28_tirc_st_g(m, 24), (0 - 1) + _0, m);
+  (w28_tirc_st_g(m, 304) == 0) ?
+    iterate(find_sym_s, w28_tirc_st_g(m, 24), (0 - 1) + _0, m) : (
+    let head = w28_tirc_g64(tir_proof_buckets(m), (h & 8191) * 8) in
+    let found = (head <= 0) ? 0 : (
+      let row = tir_parse_syms(m) + (head - 1) * 32 in
+      (w28_tirc_g64(row, 0) == h) ? (0 - head) :
+        iterate(tir_proof_chain_s, 15, w28_tirc_g64(row, 24) + (_0 & 0), m)
+    ) in
+    (found < 0) ? (0 - found - 1) : (found == 0) ? (0 - 1) :
+      iterate(find_sym_s, w28_tirc_st_g(m, 24), 0 - 1, m)
+  );
 
 /// Insert a new symbol entry into the symbol table.
 effect(mmap) fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
   let n = w28_tirc_st_g(m, 24) in
-  let cap = (w28_tirc_st_g(m, 304) != 0) ? 1024 : 255 in
+  let proof = w28_tirc_st_g(m, 304) in
+  let cap = (proof != 0) ? tir_proof_sym_cap() : 255 in
   (n >= cap) ? (let _0 = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
+    // Preserve the canonical first-definition lookup semantics, even for
+    // repeated names/hashes. Only the first row for a hash is indexed.
+    let saved = w28_tirc_st_g(m, 104) in
+    let prev = (proof != 0) ? find_sym(m, h) : (0 - 1) in
+    let restore = w28_tirc_st_s(m, 104, saved) in
+    let bucket = tir_proof_buckets(m) + (h & 8191) * 8 in
+    let link = (proof != 0 && prev < 0) ? w28_tirc_g64(bucket, 0) : 0 in
     let p = tir_parse_syms(m) + n * 32 in
-    let _0 = w28_tirc_p64(p, 0, h) + w28_tirc_p64(p, 8, ty) + w28_tirc_p64(p, 16, slot) + w28_tirc_p64(p, 24, 0) in
+    let _0 = w28_tirc_p64(p, 0, h) + w28_tirc_p64(p, 8, ty) + w28_tirc_p64(p, 16, slot) + w28_tirc_p64(p, 24, link) in
+    let index = (proof != 0 && prev < 0) ? w28_tirc_p64(bucket, 0, n + 1) : 0 in
     let _1 = w28_tirc_st_s(m, 24, n + 1) in
-    n + ((_0 + _1) & 0)
+    n + ((_0 + _1 + restore + index) & 0)
   );
 
 /// Allocate the next local variable stack slot.
@@ -429,9 +497,15 @@ effect(mmap) fn alloc_slot(m:int) -> int =
   let s = w28_tirc_st_g(m, 40) in let _0 = w28_tirc_st_s(m, 40, s + 1) in
   s + _0;
 
-/// Append one typed IR instruction record to the IR buffer.
+/// Account for a typed instruction; only backend parsing materializes IR records.
 effect(mmap) fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
   let n = w28_tirc_st_g(m, 32) in
+  (w28_tirc_st_g(m, 304) != 0) ? (
+    // The parser never consumes emitted records. Type-only proof retains
+    // slot/op accounting and every parser check, but writes no IR bytes.
+    (n >= tir_proof_ir_cap()) ? (let err = w28_tirc_st_s(m, 48, 23) in 0 - 1) :
+      n + (w28_tirc_st_s(m, 32, n + 1) & 0)
+  ) :
   (n >= 4095) ? (let _0 = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
     let p = m + o_ir() + n * 32 in
     let _0 = w28_tirc_p32(p, 0, op) + w28_tirc_p32(p, 4, ty) + w28_tirc_p32(p, 8, dst) + w28_tirc_p32(p, 12, a) +
@@ -450,13 +524,18 @@ effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
       let fty = parse_type(m) in
       (fh == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
         let sidx = w28_tirc_st_g(m, 8) - 1 in let sp = m + o_structs() + sidx * 32 in
-        let cur_sz = w28_tirc_g64(sp, 24) in let align = (fty == ty_f32()) ? 4 : 8 in
-        let fsz = (fty == ty_f32()) ? 4 : 8 in let off = ((cur_sz + align - 1) / align) * align in
-        let fi = w28_tirc_st_g(m, 16) in let fp = m + o_fields() + fi * 32 in
-        let _2 = w28_tirc_p64(fp, 0, sidx) + w28_tirc_p64(fp, 8, fh) + w28_tirc_p64(fp, 16, fty) + w28_tirc_p64(fp, 24, off) in
-        let _3 = w28_tirc_st_s(m, 16, fi + 1) + w28_tirc_p64(sp, 16, w28_tirc_g64(sp, 16) + 1) + w28_tirc_p64(sp, 24, off + fsz) in
-        let nc = w28_tirc_peek_c(m) in let _4 = (nc == 44) ? w28_tirc_expect_c(m, 44) : 0 in
-        0 + ((_2 + _3 + _4) & 0)
+        let fi = w28_tirc_st_g(m, 16) in let count = w28_tirc_g64(sp, 16) in
+        let nc = w28_tirc_peek_c(m) in
+        (fi >= 512 || count >= 64 || (nc != 44 && nc != 125)) ?
+          (let e = w28_tirc_st_s(m, 48, 23) in 1) : (
+          let cur_sz = w28_tirc_g64(sp, 24) in let align = (fty == ty_f32()) ? 4 : 8 in
+          let fsz = (fty == ty_f32()) ? 4 : 8 in let off = ((cur_sz + align - 1) / align) * align in
+          let fp = m + o_fields() + fi * 32 in
+          let _2 = w28_tirc_p64(fp, 0, sidx) + w28_tirc_p64(fp, 8, fh) + w28_tirc_p64(fp, 16, fty) + w28_tirc_p64(fp, 24, off) in
+          let _3 = w28_tirc_st_s(m, 16, fi + 1) + w28_tirc_p64(sp, 16, count + 1) + w28_tirc_p64(sp, 24, off + fsz) in
+          let _4 = (nc == 44) ? w28_tirc_expect_c(m, 44) : 0 in
+          0 + ((_2 + _3 + _4) & 0)
+        )
       )
     )
   );
@@ -464,11 +543,14 @@ effect(mmap) fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
 /// Parse a top-level struct declaration.
 effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   let sh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 123) in
-  (sh == 0 || w28_tirc_st_g(m, 48) != 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
-    let si = w28_tirc_st_g(m, 8) in let sp = m + o_structs() + si * 32 in
+  let si = w28_tirc_st_g(m, 8) in
+  (sh == 0 || w28_tirc_st_g(m, 48) != 0 || si >= 64) ?
+    (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
+    let sp = m + o_structs() + si * 32 in
     let _1 = w28_tirc_p64(sp, 0, sh) + w28_tirc_p64(sp, 8, w28_tirc_st_g(m, 16)) + w28_tirc_p64(sp, 16, 0) + w28_tirc_p64(sp, 24, 0) in
     let _2 = w28_tirc_st_s(m, 8, si + 1) in
-    iterate(parse_struct_fields_s, 64, 0 + ((_0 + _1 + _2) & 0), m) & 0
+    let done = iterate(parse_struct_fields_s, 65, 0 + ((_0 + _1 + _2) & 0), m) in
+    (done == 0 && w28_tirc_st_g(m, 48) == 0) ? w28_tirc_st_s(m, 48, 23) : 0
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
@@ -632,20 +714,20 @@ effect(mmap) fn diag_lhs_digit_end_s(p:int, _i:int, m:int) -> int =
 /// This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
 effect(mmap) fn diag_lhs_has_binary_tail(m:int, pos:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
-  let p = iterate(w28_tirc_skip_ws_s, 4096, pos, m) in
+  let p = tir_skip_ws_from(m, pos) in
   let oc = (p < n) ? w28_tirc_ub(m, p) : 0 in
   let c2 = (p + 1 < n) ? w28_tirc_ub(m, p + 1) : 0 in
   let bop = tir_expr_binop(oc, c2) in
   (bop == 0) ? 0 : (
     let adv = (bop == op_shl() || bop == op_sar() || bop == op_eq() || bop == op_ne()) ? 2 : 1 in
-    let r = iterate(w28_tirc_skip_ws_s, 4096, p + adv, m) in
+    let r = tir_skip_ws_from(m, p + adv) in
     let c = (r < n) ? w28_tirc_ub(m, r) : 0 in
     let is_id = w28_tirc_is_id0(c) in
     let first = (c == 45) ? r + 1 : r in
     let last = (is_id != 0) ? iterate(diag_lhs_id_end_s, 128, r, m) :
       iterate(diag_lhs_digit_end_s, 32, first, m) in
     (last <= first) ? 0 : (
-      let q = iterate(w28_tirc_skip_ws_s, 4096, last, m) in
+      let q = tir_skip_ws_from(m, last) in
       let close = (q < n) ? w28_tirc_ub(m, q) : 0 in
       (close == 59 || close == 41 || close == 44) ? 1 : 0
     )
@@ -762,7 +844,10 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
     let c = w28_tirc_peek_c(m) in
     (c == 125) ? (
       let _0 = w28_tirc_expect_c(m, 125) in let sp = w28_tirc_st_g(m, 144) in
-      (sp <= 0) ? (1 + (_0 & 0)) : (
+      (sp <= 0) ? (
+        let complete = w28_tirc_st_s(m, 312, w28_tirc_st_g(m, 312) + 1) in
+        1 + ((_0 + complete) & 0)
+      ) : (
         let pbase = m + w28_tirc_o_st() + 10240 + (sp - 1) * 40 in let kind = w28_tirc_g64(pbase, 0) in
         let cslot = w28_tirc_g64(pbase, 8) in
         (kind == 1) ? (
@@ -929,11 +1014,21 @@ effect(mmap) fn w28_tirc_parse_top_s(done:int, _i:int, m:int) -> int =
       (h == kw_struct()) ? (let _0 = w28_tirc_parse_struct(m) in 0 + _0) :
       (h == kw_fn()) ? (
         let _fn = w28_tirc_read_id(m) in
-        let _0 = w28_tirc_expect_c(m, 40) + w28_tirc_expect_c(m, 41) + w28_tirc_expect_c(m, 45) + w28_tirc_expect_c(m, 62) in
-        let rty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 123) in
-        (w28_tirc_st_g(m, 48) != 0) ? 1 :
-        (rty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) :
-        (let _2 = iterate(w28_tirc_parse_stmt_s, 1024, 0 + ((_fn + _0 + _1) & 0), m) in 0 + (_2 & 0))
+        // This backend has exactly one zero-argument root body. Preserve
+        // legacy nonempty names, but never concatenate multiple bodies.
+        (_fn == 0 || w28_tirc_st_g(m, 312) != 0) ? (let e = w28_tirc_st_s(m, 48, 23) in 1) : (
+          let _0 = w28_tirc_expect_c(m, 40) + w28_tirc_expect_c(m, 41) + w28_tirc_expect_c(m, 45) + w28_tirc_expect_c(m, 62) in
+          let rty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 123) in
+          (w28_tirc_st_g(m, 48) != 0) ? 1 :
+          (rty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
+            let proof = w28_tirc_st_g(m, 304) in
+            let cap = (proof != 0) ? tir_proof_stmt_cap() : 1024 in
+            let _2 = iterate(w28_tirc_parse_stmt_s, cap, 0 + ((_fn + _0 + _1) & 0), m) in
+            // Exhaustion of either scanner is not successful validation.
+            (w28_tirc_st_g(m, 48) == 0 && w28_tirc_st_g(m, 312) != 1) ?
+              (let e = w28_tirc_st_s(m, 48, 23) in 1) : 0 + (_2 & 0)
+          )
+        )
       ) :
       (let _e = w28_tirc_st_s(m, 48, 23) in 1)
     )
@@ -941,13 +1036,21 @@ effect(mmap) fn w28_tirc_parse_top_s(done:int, _i:int, m:int) -> int =
 
 /// Parse the canonical TIR source using one type checker and an explicit resource mode.
 effect(mmap) fn tir_frontend_parse(m:int, slen:int, proof_only:int) -> int =
-  let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
-  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) +
-           w28_tirc_st_s(m, 296, 0) + w28_tirc_st_s(m, 304, proof_only) in
-  let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _d) & 0, m) in
-  let err = w28_tirc_st_g(m, 48) in
-  (err != 0) ? err :
-  (w28_tirc_st_g(m, 64) == 0 || (proof_only == 0 && w28_tirc_st_g(m, 40) > 256)) ? 23 : 0;
+  (slen <= 0 || slen > 262144) ? 23 : (
+    let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
+    let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) +
+             w28_tirc_st_s(m, 296, 0) + w28_tirc_st_s(m, 304, proof_only) + w28_tirc_st_s(m, 312, 0) in
+    let _ix = (proof_only != 0) ? w28_tirc_zero_mem(tir_proof_buckets(m), 65536) : 0 in
+    let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _d + _ix) & 0, m) in
+    let err = w28_tirc_st_g(m, 48) in
+    (err != 0) ? err : (
+      let end = w28_tirc_peek_c(m) in
+      let complete = (end == 0 && w28_tirc_st_g(m, 56) == slen &&
+                       w28_tirc_st_g(m, 144) == 0 && w28_tirc_st_g(m, 312) == 1) ? 1 : 0 in
+      (complete == 0 || w28_tirc_st_g(m, 64) == 0 ||
+       (proof_only == 0 && w28_tirc_st_g(m, 40) > 256)) ? 23 : 0
+    )
+  );
 
 /// Validate canonical TIR for backend consumption under its existing slot/symbol budget.
 effect(mmap) fn tir_frontend_validate(m:int, slen:int) -> int =

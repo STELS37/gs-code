@@ -33731,6 +33731,35 @@ tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:229	csg_digest_same	(b:int)->int	-
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:231	csg_many_events	(acc:int,i:int,ctx:int)->int	-	Prepare a bounded list of exactly 64 full events for the batch boundary.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:233	csg_scenario_same_length	(ctx:int)->int	mmap	Prove same-length source change invalidates SHA-bound ticket and exactly 64 events succeed.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:244	main	()->int	openat,read,close,mmap,write,exit_group	Execute all exact fixture, cache-state and capacity witnesses; no live editor I/O.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:7	lsg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded fixture stream chunk.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:13	lsg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Advance through a bounded fixture field until exact delimiter.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:16	lsg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return exact delimiter or exclusive end.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:18	lsg_fields_step	(pos:int,i:int,b:int,hi:int,t:int)->int	-	Store one exact field start/end pair; require twenty-five columns.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:24	lsg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one hexadecimal witness byte.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:28	lsg_hex	(b:int,lo:int,hi:int,out:int,cap:int)->int	-	Decode bounded hex or exact empty fixture sentinel.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:35	lsg_num_step	(v:int,i:int,b:int)->int	-	Decode one exact signed fixture integer magnitude digit.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:38	lsg_num	(b:int,t:int,i:int)->int	-	Parse one numeric field without implicit coercion.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:43	lsg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode indexed fixture field into explicit bounded output.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:46	lsg_ctx	(c:int,i:int)->int	-	Fetch local probe context pointer.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:48	lsg_feed_step	(pos:int,i:int,ctx:int,input:int,n:int,chunk:int,mode:int)->int	mmap	Replay a fixed chunk partition retaining any unconsumed tail after a ready frame.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:60	lsg_operation	(ctx:int,b:int,t:int)->int	buf	Execute one inert fixture operation: reset, feed, verify only, finish or ready mutation.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:75	lsg_reader_check	(ctx:int,b:int,t:int)->int	-	Verify exact reader progression and barrier outcomes, independently of cache.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:84	lsg_snapshot	(ctx:int,b:int,t:int)->int	mmap	Verify raw preserved cache bytes and exact authority ticket (never trust raw state alone).
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:101	lsg_row	(ctx:int,b:int,lo:int,hi:int,id:int)->int	mmap	Check one exact fixture row through operation, reader metadata and snapshot authority.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:106	lsg_rows_step	(pos:int,i:int,b:int,n:int,ctx:int)->int	mmap	Replay all ordered fixture rows and save first failure index.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:116	lsg_partition_bytes	(b:int)->int	-	Construct two exact inert frames for all fixed chunk sizes and every two-way split.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:118	lsg_partition_step	(pos:int,i:int,r:int,input:int,n:int,chunk:int,split:int,s:int)->int	mmap	Replay one exact reader chunk and verify every ready frame before acknowledging.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:131	lsg_partition_replay	(r:int,out:int,input:int,chunk:int,split:int,s:int)->int	buf	Replay a chosen segmentation, proving exact prefix/tail and clean EOF.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:137	lsg_fixed_step	(ok:int,i:int,r:int,out:int,input:int,s:int)->int	buf	Exercise every fixed chunk length one through the complete stream length.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:140	lsg_split_step	(ok:int,i:int,r:int,out:int,input:int,s:int)->int	buf	Exercise every possible nonempty two-chunk split point.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:143	lsg_partitions	(r:int,out:int,input:int,s:int)->int	buf	Verify all 95 deterministic partition witnesses across headers, bodies and tails.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:148	lsg_fill_step	(acc:int,i:int,b:int,v:int)->int	-	Fill exact inert capacity witness bytes.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:150	lsg_header_limit	(b:int,h:int)->int	-	Build a header of exactly requested length, with valid decimal and OWS padding.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:156	lsg_max_body	(b:int)->int	-	Construct maximum declared body header and its inert one-MiB content.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:159	lsg_max_digest	(b:int)->int	-	Store independent complete-frame SHA256 for the exact one-MiB witness.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:161	lsg_bulk_step	(pos:int,i:int,r:int,input:int,n:int)->int	mmap	Consume maximum-size inert body chunks without retaining any external input pointer.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:165	lsg_capacity	(r:int,out:int,s:int)->int	mmap	Verify exact header/body capacity, overbound terminal behavior and invalid chunk API.
+tools/gs-lsp/gs_lsp_stream_trust_gate.gs:182	main	()->int	openat,read,close,mmap,write,exit_group	Run exact inert stream fixtures, partition replay and reader capacity witnesses.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:8	lug_read_step	(pos:int,i:int,s:int)->int	read,buf	Read an exact bounded fixture stream, without truncating on short read.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:16	lug_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Advance toward a delimiter within a bounded fixture field.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:19	lug_find	(b:int,lo:int,hi:int,d:int)->int	-	Find a field boundary or return its exclusive end.
@@ -33757,6 +33786,22 @@ tools/gs-lsp/lsp_authoring_action_core.gs:31	lsa_ticket_matches	(c:int,uri:int,u
 tools/gs-lsp/lsp_authoring_action_core.gs:35	lsa_project_step	(ok:int,i:int,c:int)->int	buf	Project one shared authoring edit; validate both byte ranges and replacement text.
 tools/gs-lsp/lsp_authoring_action_core.gs:46	lsa_manual	(c:int,a:int,error:int)->int	-	Project a manual diagnostic, never retaining a partial edit list.
 tools/gs-lsp/lsp_authoring_action_core.gs:51	lsa_prepare	(c:int)->int	buf	Execute authoring scan from a validated immutable snapshot identity.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:14	lsr_get	(r:int,i:int)->int	-	Read one reader-state word.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:16	lsr_put	(r:int,i:int,v:int)->int	-	Store one reader-state word and preserve pointer for sequencing.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:18	lsr_reset_step	(acc:int,i:int,r:int)->int	-	Initialize reader metadata without touching caller-owned input.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:20	lsr_init	(r:int,buf:int)->int	-	Establish a fresh reader with its bounded caller-owned frame buffer.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:23	lsr_fail	(r:int,reason:int)->int	-	Transition permanently to terminal framing/identity failure.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:25	lsr_header_end	(b:int,n:int)->int	-	Detect a complete CRLF-terminated header using only already received bytes.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:28	lsr_header_ready	(r:int,n:int)->int	-	Validate a complete header with the existing exact frame parser, expecting absent body.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:34	lsr_header_step	(consumed:int,i:int,r:int,input:int)->int	-	Consume one header byte; stop at bound, complete header or terminal error.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:42	lsr_body_ready	(r:int)->int	mmap	Bind the exact complete frame bytes before exposing a ready descriptor.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:46	lsr_body	(r:int,input:int,n:int,consumed:int)->int	mmap	Consume a bounded body prefix directly into its exact contiguous frame location.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:54	lsr_active_valid	(r:int)->int	-	Validate active reader metadata before any buffer write or digest access.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:61	lsr_feed	(r:int,input:int,n:int)->int	mmap	Feed a bounded input chunk without consuming any tail beyond the first ready frame.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:72	lsr_eq_step	(ok:int,i:int,a:int,b:int)->int	-	Compare exact frame digest bytes with no prefix shortcut.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:74	lsr_ready_valid	(r:int)->int	mmap	Revalidate ready frame receipt; changed caller-owned buffer is terminal.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:80	lsr_ack	(r:int)->int	mmap	Acknowledge one validated complete frame, retaining only stream counters.
+tools/gs-lsp/lsp_chunk_frame_reader.gs:86	lsr_finish	(r:int)->int	-	Finalize exact EOF; pending ready frame must be dispatched first (status34).
 tools/gs-lsp/lsp_document_event_dispatch.gs:5	lre_parse_single	(p:int,f:int,buf:int,n:int)->int	mmap	Parse exactly one local framed document event; a framing failure invalidates any old ready token.
 tools/gs-lsp/lsp_document_event_dispatch.gs:12	lre_parse_next	(p:int,f:int,buf:int,n:int,off:int)->int	mmap	Parse the next complete frame in a local byte stream, retaining the exact next offset.
 tools/gs-lsp/lsp_document_event_parser.gs:15	lrp_get	(c:int,i:int)->int	-	Read one fixed parser-context slot.
@@ -33850,6 +33895,23 @@ tools/gs-lsp/lsp_jsonrpc_frame.gs:65	lrf_header_step	(state:int,i:int,c:int,b:in
 tools/gs-lsp/lsp_jsonrpc_frame.gs:75	lrf_reset_step	(acc:int,i:int,c:int)->int	-	Clear only frame descriptor metadata before examining a new buffer.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:77	lrf_next	(c:int,b:int,n:int,off:int)->int	-	Parse next exact frame at a caller-supplied stream offset.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:88	lrf_single	(c:int,b:int,n:int)->int	-	Require exactly one complete frame, never silently ignore trailing bytes.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:14	lsb_get	(b:int,i:int)->int	-	Read one synchronization barrier slot.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:16	lsb_put	(b:int,i:int,v:int)->int	-	Store one barrier slot with pointer-safe sequencing.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:18	lsb_clear_step	(acc:int,i:int,b:int)->int	-	Reset bounded authority metadata for a new explicit session.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:21	lsb_init	(b:int,cache:int,session:int)->int	-	Bind a fresh barrier to exactly one initialized caller-owned cache session.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:26	lsb_terminal	(b:int,reason:int)->int	-	Make stream authority permanently terminal; no header search or recovery in same reader.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:28	lsb_uncertain	(b:int,reason:int)->int	-	Increment authority generation on complete but untrusted typed frame.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:32	lsb_valid	(b:int,cache:int)->int	-	Require the barrier and raw cache to refer to the same nonterminal session.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:35	lsb_authorized	(b:int,cache:int,uri:int,u:int)->int	-	Locate authoritative trusted document only when both generation and open epoch match.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:41	lsb_mark	(b:int,cache:int,uri:int,u:int)->int	-	Reattest exactly one successfully committed snapshot in the current generation.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:47	lsb_ticket_matches	(b:int,cache:int,uri:int,u:int,v:int,epoch:int,session:int,generation:int,digest:int)->int	-	Verify an authority ticket across session, generation, URI, version, epoch and SHA.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:51	lsb_sync_reader	(b:int,r:int)->int	-	Reflect a sticky reader terminal failure into the authority barrier.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:54	lsb_feed	(b:int,r:int,input:int,n:int)->int	mmap	Feed inert caller-owned bytes and propagate terminal framing error.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:58	lsb_finish	(b:int,r:int)->int	-	Finalize exact EOF; incomplete stream invalidates all authority.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:61	lsb_block_range	(p:int,cache:int)->int	-	Reject an unauthorized range-only update against exact URI; preserve committed text.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:67	lsb_outcome	(b:int,fr:int,pr:int,cr:int)->int	-	Store exact framed, typed and cache outcomes for one completed ready frame.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:69	lsb_ack	(b:int,r:int)->int	mmap	Acknowledge consumed complete frame and retain exact tail ownership.
+tools/gs-lsp/lsp_stream_sync_barrier.gs:72	lsb_dispatch	(b:int,r:int,p:int,f:int,cache:int,w:int)->int	mmap	Dispatch one validated ready frame locally; no live transport or automatic editor edit.
 tools/gs-lsp/lsp_utf16_snapshot.gs:9	lsm_clear_step	(acc:int,i:int,map:int)->int	-	Initialize one map entry to the invalid-boundary sentinel.
 tools/gs-lsp/lsp_utf16_snapshot.gs:11	lsm_scalar	(map:int,s:int)->int	-	Store one validated scalar receipt and update UTF16 coordinate state.
 tools/gs-lsp/lsp_utf16_snapshot.gs:19	lsm_feed_step	(ok:int,i:int,src:int,map:int,s:int)->int	buf	Feed one exact raw byte through the canonical stream decoder.
@@ -38176,7 +38238,9 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:1383	w28_tirc_enum_match3	(slot:int, n
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1388	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1397	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1401	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1418	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1419	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1436	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1449	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.
@@ -38212,168 +38276,178 @@ tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:516	write_out_file	(path:int, buf:int,
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:525	emit_pass_msg	(m:int) -> int	write	Writes the self-test pass summary line to stdout.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:534	w27_tf32_run_selftest	(base:int) -> int	write	Runs the 3-way x86-64, AArch64, and wasm32 f32 IR self-test.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:569	main	(unused:int) -> int	mmap, fs_rw, write, exit_group	Entry point for the 3-way typed f32 IR compiler and self-test tool.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:35	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:37	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:39	o_syms	() -> int	-	Return arena offset for the symbol table.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:41	o_ir	() -> int	-	Return arena offset for the emitted typed IR instruction buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:43	o_live	() -> int	-	Return arena offset for the liveness bitset/array.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:45	o_optc	() -> int	-	Return arena offset for optimization constant-value tracking.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:47	o_optcp	() -> int	-	Return arena offset for copy-propagation tracking.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:49	o_defc	() -> int	-	Return arena offset for IR definition counts.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:51	o_optcse	() -> int	-	Return arena offset for common subexpression tracking.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:53	o_ifstk	() -> int	-	Return arena offset for the structured if/else control stack.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:55	o_lastdef	() -> int	-	Return arena offset for the last-definition map.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:57	w28_tirc_o_out	() -> int	-	Return arena offset for the compiled binary output buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:59	w28_tirc_o_st	() -> int	-	Return arena offset for the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:63	ty_void	() -> int	-	Return the void type identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:65	ty_i64	() -> int	-	Return the 64-bit signed integer type identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:67	ty_f32	() -> int	-	Return the 32-bit IEEE 754 float type identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:69	ty_ptr	() -> int	-	Return the opaque pointer type identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:73	op_nop	() -> int	-	Return typed IR opcode for nop.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:75	op_const_i64	() -> int	-	Return typed IR opcode for const_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:77	op_arena	() -> int	-	Return typed IR opcode for arena.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:79	op_add	() -> int	-	Return typed IR opcode for add.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:81	op_sub	() -> int	-	Return typed IR opcode for sub.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:83	op_mul	() -> int	-	Return typed IR opcode for mul.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:85	op_and	() -> int	-	Return typed IR opcode for and.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:87	op_or	() -> int	-	Return typed IR opcode for or.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:89	op_xor	() -> int	-	Return typed IR opcode for xor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:91	op_shl	() -> int	-	Return typed IR opcode for shl.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:93	op_sar	() -> int	-	Return typed IR opcode for sar.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:95	op_eq	() -> int	-	Return typed IR opcode for eq.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:97	op_ne	() -> int	-	Return typed IR opcode for ne.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:99	op_lt	() -> int	-	Return typed IR opcode for lt.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:101	op_gt	() -> int	-	Return typed IR opcode for gt.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:103	op_select	() -> int	-	Return typed IR opcode for select.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:105	op_shl_imm	() -> int	-	Return typed IR opcode for shl_imm.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:107	op_and_imm	() -> int	-	Return typed IR opcode for and_imm.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:109	op_shr_imm	() -> int	-	Return typed IR opcode for shr_imm.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:111	op_div	() -> int	-	Return typed IR opcode for div.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:113	op_rem	() -> int	-	Return typed IR opcode for rem.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:115	op_f32_from_i64	() -> int	-	Return typed IR opcode for f32_from_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:117	op_f32_to_i64	() -> int	-	Return typed IR opcode for f32_to_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:119	op_f32_bits	() -> int	-	Return typed IR opcode for f32_bits.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:121	op_f32_from_bits	() -> int	-	Return typed IR opcode for f32_from_bits.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:123	op_f32_add	() -> int	-	Return typed IR opcode for f32_add.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:125	op_f32_sub	() -> int	-	Return typed IR opcode for f32_sub.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:127	op_f32_mul	() -> int	-	Return typed IR opcode for f32_mul.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:129	op_f32_div	() -> int	-	Return typed IR opcode for f32_div.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:131	op_load_i64	() -> int	-	Return typed IR opcode for load_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:133	op_store_i64	() -> int	-	Return typed IR opcode for store_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:135	op_load_f32	() -> int	-	Return typed IR opcode for load_f32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:137	op_store_f32	() -> int	-	Return typed IR opcode for store_f32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:139	op_load_i32	() -> int	-	Return typed IR opcode for load_i32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:141	op_store_i32	() -> int	-	Return typed IR opcode for store_i32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:143	op_slice_get_i64	() -> int	-	Return typed IR opcode for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:145	op_slice_set_i64	() -> int	-	Return typed IR opcode for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:147	op_mul_shr_u	() -> int	-	Return typed IR opcode for mul_shr_u.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:149	op_rem_magic	() -> int	-	Return typed IR opcode for rem_magic.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:151	op_v128_add_i32x4	() -> int	-	Return typed IR opcode for v128_add_i32x4.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:153	op_v128_add_f32x4	() -> int	-	Return typed IR opcode for v128_add_f32x4.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:155	op_ret	() -> int	-	Return typed IR opcode for ret.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:157	op_assign	() -> int	-	Return typed IR opcode for assign.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:159	op_if	() -> int	-	Return typed IR opcode for if.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:161	op_else	() -> int	-	Return typed IR opcode for else.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:163	op_end_if	() -> int	-	Return typed IR opcode for end_if.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:165	op_while_begin	() -> int	-	Return typed IR opcode for while_begin.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:167	op_while_end	() -> int	-	Return typed IR opcode for while_end.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:171	w28_tirc_ub	(p:int, o:int) -> int	buf	Load an unsigned byte from a buffer at the given offset.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:173	w28_tirc_sb	(p:int, o:int, v:int) -> int	buf	Load a sign-extended byte from a buffer at the given offset.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:176	w28_tirc_g32	(p:int, o:int) -> int	buf	Load a little-endian 32-bit integer from a buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:179	w28_tirc_g64	(p:int, o:int) -> int	buf	Load a little-endian 64-bit integer from a buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:182	w28_tirc_p16	(p:int, o:int, v:int) -> int	buf	Store a little-endian 16-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:185	w28_tirc_p32	(p:int, o:int, v:int) -> int	buf	Store a little-endian 32-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:188	w28_tirc_p64	(p:int, o:int, v:int) -> int	buf	Store a little-endian 64-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:191	w28_tirc_st_g	(m:int, off:int) -> int	buf	Read a 64-bit field from the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:193	w28_tirc_st_s	(m:int, off:int, v:int) -> int	buf	Write a 64-bit field in the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:196	zero_s	(p:int, i:int, _u:int) -> int	buf	Zero one step of bytes in a memory range.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:199	w28_tirc_zero_mem	(p:int, n:int) -> int	buf	Zero a bounded byte range in memory.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:202	copy_s	(st:int, i:int, ctx:int) -> int	buf	Copy one step of bytes between memory buffers.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:207	w28_tirc_copy_mem	(m:int, dst:int, src:int, n:int) -> int	buf	Copy a bounded byte range between memory buffers.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:215	w28_tirc_fnv_step	(h:int, c:int) -> int	-	Mix one byte into a running FNV-1a hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:217	fnv_init	() -> int	-	Return the FNV-1a 64-bit offset basis.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:221	h2	(a:int, b:int) -> int	-	Compute the FNV-1a hash of a 2-byte literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:223	h3	(a:int, b:int, c:int) -> int	-	Compute the FNV-1a hash of a 3-byte literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:225	h4	(a:int, b:int, c:int, d:int) -> int	-	Compute the FNV-1a hash of a 4-byte literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:227	h5	(a:int, b:int, c:int, d:int, e:int) -> int	-	Compute the FNV-1a hash of a 5-byte literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:229	h6	(a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	Compute the FNV-1a hash of a 6-byte literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:232	kw_struct	() -> int	-	Return FNV-1a keyword hash for struct.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:234	kw_fn	() -> int	-	Return FNV-1a keyword hash for fn.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:236	kw_let	() -> int	-	Return FNV-1a keyword hash for let.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:238	kw_return	() -> int	-	Return FNV-1a keyword hash for return.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:240	kw_assign	() -> int	-	Return FNV-1a keyword hash for assign.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:242	kw_if	() -> int	-	Return FNV-1a keyword hash for if.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:244	kw_else	() -> int	-	Return FNV-1a keyword hash for else.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:246	kw_while_bounded	() -> int	-	Return FNV-1a keyword hash for while_bounded.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:248	kw_for	() -> int	-	Return FNV-1a keyword hash for for.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:250	kw_slice_get	() -> int	-	Return FNV-1a keyword hash for slice_get.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:252	kw_slice_set	() -> int	-	Return FNV-1a keyword hash for slice_set.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:254	kw_i64	() -> int	-	Return FNV-1a keyword hash for i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:256	kw_int	() -> int	-	Return FNV-1a keyword hash for int.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:258	kw_f32	() -> int	-	Return FNV-1a keyword hash for f32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:260	kw_ptr	() -> int	-	Return FNV-1a keyword hash for ptr.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:262	kw_arena	() -> int	-	Return FNV-1a keyword hash for arena.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:264	kw_get	() -> int	-	Return FNV-1a keyword hash for get.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:266	kw_set	() -> int	-	Return FNV-1a keyword hash for set.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:268	kw_select	() -> int	-	Return FNV-1a keyword hash for select.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:270	kw_get_i32	() -> int	-	Return FNV-1a keyword hash for get_i32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:272	kw_set_i32	() -> int	-	Return FNV-1a keyword hash for set_i32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:274	kw_get_f32	() -> int	-	Return FNV-1a keyword hash for get_f32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:276	kw_set_f32	() -> int	-	Return FNV-1a keyword hash for set_f32.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:279	kw_f32_add	() -> int	-	Return FNV-1a keyword hash for f32_add.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:281	kw_f32_sub	() -> int	-	Return FNV-1a keyword hash for f32_sub.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:283	kw_f32_mul	() -> int	-	Return FNV-1a keyword hash for f32_mul.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:285	kw_f32_div	() -> int	-	Return FNV-1a keyword hash for f32_div.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:287	kw_f32_bits	() -> int	-	Return FNV-1a keyword hash for f32_bits.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:289	kw_f32_from_i64	() -> int	-	Return FNV-1a keyword hash for f32_from_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:291	kw_f32_to_i64	() -> int	-	Return FNV-1a keyword hash for f32_to_i64.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:293	kw_f32_from_bits	() -> int	-	Return FNV-1a keyword hash for f32_from_bits.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:295	kw_v128_add_i32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_i32x4.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:297	kw_v128_add_f32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_f32x4.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:301	w28_tirc_is_id0	(c:int) -> int	-	Check whether a byte can start an identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:303	w28_tirc_is_id	(c:int) -> int	-	Check whether a byte is valid inside an identifier.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:307	w28_tirc_skip_line_s	(pos:int, _i:int, m:int) -> int	buf	Skip characters until the next newline byte.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:312	w28_tirc_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	Advance past whitespace and line comments step.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:319	w28_tirc_skip_ws	(m:int) -> int	buf	Skip whitespace and line comments in the source cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:324	w28_tirc_peek_c	(m:int) -> int	buf	Return the next non-whitespace byte without consuming it.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:330	w28_tirc_expect_c	(m:int, ch:int) -> int	buf	Consume and verify an expected syntax delimiter byte.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:335	w28_tirc_read_id_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one identifier character into the hash/token state.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:344	w28_tirc_read_id	(m:int) -> int	buf	Read an identifier token and return its FNV-1a hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:353	w28_tirc_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one decimal digit into an integer literal.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:362	w28_tirc_read_int	(m:int) -> int	buf	Read a decimal integer literal from the source cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:371	parse_type	(m:int) -> int	buf	Parse a typed-IR type annotation into a type tag.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:379	find_struct_s	(res:int, i:int, m:int) -> int	buf	Scan one struct table entry by name hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:384	find_struct	(m:int, h:int) -> int	buf	Look up a struct descriptor index by name hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:389	find_field_s	(res:int, i:int, m:int) -> int	buf	Scan one struct field entry by owner and name hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:396	find_field	(m:int, st_idx:int, fh:int) -> int	buf	Look up a field descriptor index for a struct.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:401	tir_parse_syms	(m:int) -> int	buf	Locate the symbol table for backend parsing or type-only Surface proof.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:407	find_sym_s	(res:int, i:int, m:int) -> int	buf	Scan one symbol table entry by name hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:412	find_sym	(m:int, h:int) -> int	buf	Look up a symbol table index by name hash.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:417	add_sym	(m:int, h:int, ty:int, slot:int) -> int	buf	Insert a new symbol entry into the symbol table.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:428	alloc_slot	(m:int) -> int	buf	Allocate the next local variable stack slot.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:433	emit_ir	(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int	buf	Append one typed IR instruction record to the IR buffer.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:445	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:465	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:476	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token while preserving legacy rc22.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:484	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:507	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:520	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:532	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:545	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:559	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:573	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:597	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:607	tir_expr_binop	(oc:int, c2:int) -> int	-	Decode the exact existing binary operator grammar for an atomic expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:624	diag_lhs_id_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing identifier byte without changing the parser cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:628	diag_lhs_digit_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing decimal digit without changing the parser cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:633	diag_lhs_has_binary_tail	(m:int, pos:int) -> int	buf	This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:655	mark_undefined_expr_lhs	(m:int, prior:int) -> int	buf	Attribute only the first proven undefined left operand, without modifying parse state or rc.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:663	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:760	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:924	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:943	tir_frontend_parse	(m:int, slen:int, proof_only:int) -> int	buf	Parse the canonical TIR source using one type checker and an explicit resource mode.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:953	tir_frontend_validate	(m:int, slen:int) -> int	buf	Validate canonical TIR for backend consumption under its existing slot/symbol budget.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:957	tir_frontend_prove_surface	(m:int, slen:int) -> int	buf	Type-check raw Surface lowering without prematurely applying the backend slot budget.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:36	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:38	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:40	o_syms	() -> int	-	Return arena offset for the symbol table.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:42	o_ir	() -> int	-	Return arena offset for the emitted typed IR instruction buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:44	o_live	() -> int	-	Return arena offset for the liveness bitset/array.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:46	o_optc	() -> int	-	Return arena offset for optimization constant-value tracking.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:48	o_optcp	() -> int	-	Return arena offset for copy-propagation tracking.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:50	o_defc	() -> int	-	Return arena offset for IR definition counts.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:52	o_optcse	() -> int	-	Return arena offset for common subexpression tracking.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:54	o_ifstk	() -> int	-	Return arena offset for the structured if/else control stack.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:56	o_lastdef	() -> int	-	Return arena offset for the last-definition map.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:58	w28_tirc_o_out	() -> int	-	Return arena offset for the compiled binary output buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:60	w28_tirc_o_st	() -> int	-	Return arena offset for the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:64	ty_void	() -> int	-	Return the void type identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:66	ty_i64	() -> int	-	Return the 64-bit signed integer type identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:68	ty_f32	() -> int	-	Return the 32-bit IEEE 754 float type identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:70	ty_ptr	() -> int	-	Return the opaque pointer type identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:74	op_nop	() -> int	-	Return typed IR opcode for nop.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:76	op_const_i64	() -> int	-	Return typed IR opcode for const_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:78	op_arena	() -> int	-	Return typed IR opcode for arena.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:80	op_add	() -> int	-	Return typed IR opcode for add.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:82	op_sub	() -> int	-	Return typed IR opcode for sub.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:84	op_mul	() -> int	-	Return typed IR opcode for mul.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:86	op_and	() -> int	-	Return typed IR opcode for and.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:88	op_or	() -> int	-	Return typed IR opcode for or.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:90	op_xor	() -> int	-	Return typed IR opcode for xor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:92	op_shl	() -> int	-	Return typed IR opcode for shl.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:94	op_sar	() -> int	-	Return typed IR opcode for sar.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:96	op_eq	() -> int	-	Return typed IR opcode for eq.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:98	op_ne	() -> int	-	Return typed IR opcode for ne.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:100	op_lt	() -> int	-	Return typed IR opcode for lt.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:102	op_gt	() -> int	-	Return typed IR opcode for gt.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:104	op_select	() -> int	-	Return typed IR opcode for select.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:106	op_shl_imm	() -> int	-	Return typed IR opcode for shl_imm.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:108	op_and_imm	() -> int	-	Return typed IR opcode for and_imm.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:110	op_shr_imm	() -> int	-	Return typed IR opcode for shr_imm.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:112	op_div	() -> int	-	Return typed IR opcode for div.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:114	op_rem	() -> int	-	Return typed IR opcode for rem.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:116	op_f32_from_i64	() -> int	-	Return typed IR opcode for f32_from_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:118	op_f32_to_i64	() -> int	-	Return typed IR opcode for f32_to_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:120	op_f32_bits	() -> int	-	Return typed IR opcode for f32_bits.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:122	op_f32_from_bits	() -> int	-	Return typed IR opcode for f32_from_bits.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:124	op_f32_add	() -> int	-	Return typed IR opcode for f32_add.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:126	op_f32_sub	() -> int	-	Return typed IR opcode for f32_sub.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:128	op_f32_mul	() -> int	-	Return typed IR opcode for f32_mul.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:130	op_f32_div	() -> int	-	Return typed IR opcode for f32_div.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:132	op_load_i64	() -> int	-	Return typed IR opcode for load_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:134	op_store_i64	() -> int	-	Return typed IR opcode for store_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:136	op_load_f32	() -> int	-	Return typed IR opcode for load_f32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:138	op_store_f32	() -> int	-	Return typed IR opcode for store_f32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:140	op_load_i32	() -> int	-	Return typed IR opcode for load_i32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:142	op_store_i32	() -> int	-	Return typed IR opcode for store_i32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:144	op_slice_get_i64	() -> int	-	Return typed IR opcode for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:146	op_slice_set_i64	() -> int	-	Return typed IR opcode for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:148	op_mul_shr_u	() -> int	-	Return typed IR opcode for mul_shr_u.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:150	op_rem_magic	() -> int	-	Return typed IR opcode for rem_magic.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:152	op_v128_add_i32x4	() -> int	-	Return typed IR opcode for v128_add_i32x4.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:154	op_v128_add_f32x4	() -> int	-	Return typed IR opcode for v128_add_f32x4.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:156	op_ret	() -> int	-	Return typed IR opcode for ret.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:158	op_assign	() -> int	-	Return typed IR opcode for assign.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:160	op_if	() -> int	-	Return typed IR opcode for if.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:162	op_else	() -> int	-	Return typed IR opcode for else.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:164	op_end_if	() -> int	-	Return typed IR opcode for end_if.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:166	op_while_begin	() -> int	-	Return typed IR opcode for while_begin.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:168	op_while_end	() -> int	-	Return typed IR opcode for while_end.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:172	w28_tirc_ub	(p:int, o:int) -> int	buf	Load an unsigned byte from a buffer at the given offset.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:174	w28_tirc_sb	(p:int, o:int, v:int) -> int	buf	Load a sign-extended byte from a buffer at the given offset.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:177	w28_tirc_g32	(p:int, o:int) -> int	buf	Load a little-endian 32-bit integer from a buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:180	w28_tirc_g64	(p:int, o:int) -> int	buf	Load a little-endian 64-bit integer from a buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:183	w28_tirc_p16	(p:int, o:int, v:int) -> int	buf	Store a little-endian 16-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:186	w28_tirc_p32	(p:int, o:int, v:int) -> int	buf	Store a little-endian 32-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:189	w28_tirc_p64	(p:int, o:int, v:int) -> int	buf	Store a little-endian 64-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:192	w28_tirc_st_g	(m:int, off:int) -> int	buf	Read a 64-bit field from the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:194	w28_tirc_st_s	(m:int, off:int, v:int) -> int	buf	Write a 64-bit field in the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:197	zero_s	(p:int, i:int, _u:int) -> int	buf	Zero one step of bytes in a memory range.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:200	w28_tirc_zero_mem	(p:int, n:int) -> int	buf	Zero a bounded byte range in memory.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:203	copy_s	(st:int, i:int, ctx:int) -> int	buf	Copy one step of bytes between memory buffers.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:208	w28_tirc_copy_mem	(m:int, dst:int, src:int, n:int) -> int	buf	Copy a bounded byte range between memory buffers.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:216	w28_tirc_fnv_step	(h:int, c:int) -> int	-	Mix one byte into a running FNV-1a hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:218	fnv_init	() -> int	-	Return the FNV-1a 64-bit offset basis.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:222	h2	(a:int, b:int) -> int	-	Compute the FNV-1a hash of a 2-byte literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:224	h3	(a:int, b:int, c:int) -> int	-	Compute the FNV-1a hash of a 3-byte literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:226	h4	(a:int, b:int, c:int, d:int) -> int	-	Compute the FNV-1a hash of a 4-byte literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:228	h5	(a:int, b:int, c:int, d:int, e:int) -> int	-	Compute the FNV-1a hash of a 5-byte literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:230	h6	(a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	Compute the FNV-1a hash of a 6-byte literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:233	kw_struct	() -> int	-	Return FNV-1a keyword hash for struct.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:235	kw_fn	() -> int	-	Return FNV-1a keyword hash for fn.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:237	kw_let	() -> int	-	Return FNV-1a keyword hash for let.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:239	kw_return	() -> int	-	Return FNV-1a keyword hash for return.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:241	kw_assign	() -> int	-	Return FNV-1a keyword hash for assign.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:243	kw_if	() -> int	-	Return FNV-1a keyword hash for if.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:245	kw_else	() -> int	-	Return FNV-1a keyword hash for else.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:247	kw_while_bounded	() -> int	-	Return FNV-1a keyword hash for while_bounded.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:249	kw_for	() -> int	-	Return FNV-1a keyword hash for for.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:251	kw_slice_get	() -> int	-	Return FNV-1a keyword hash for slice_get.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:253	kw_slice_set	() -> int	-	Return FNV-1a keyword hash for slice_set.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:255	kw_i64	() -> int	-	Return FNV-1a keyword hash for i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:257	kw_int	() -> int	-	Return FNV-1a keyword hash for int.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:259	kw_f32	() -> int	-	Return FNV-1a keyword hash for f32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:261	kw_ptr	() -> int	-	Return FNV-1a keyword hash for ptr.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:263	kw_arena	() -> int	-	Return FNV-1a keyword hash for arena.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:265	kw_get	() -> int	-	Return FNV-1a keyword hash for get.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:267	kw_set	() -> int	-	Return FNV-1a keyword hash for set.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:269	kw_select	() -> int	-	Return FNV-1a keyword hash for select.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:271	kw_get_i32	() -> int	-	Return FNV-1a keyword hash for get_i32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:273	kw_set_i32	() -> int	-	Return FNV-1a keyword hash for set_i32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:275	kw_get_f32	() -> int	-	Return FNV-1a keyword hash for get_f32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:277	kw_set_f32	() -> int	-	Return FNV-1a keyword hash for set_f32.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:280	kw_f32_add	() -> int	-	Return FNV-1a keyword hash for f32_add.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:282	kw_f32_sub	() -> int	-	Return FNV-1a keyword hash for f32_sub.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:284	kw_f32_mul	() -> int	-	Return FNV-1a keyword hash for f32_mul.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:286	kw_f32_div	() -> int	-	Return FNV-1a keyword hash for f32_div.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:288	kw_f32_bits	() -> int	-	Return FNV-1a keyword hash for f32_bits.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:290	kw_f32_from_i64	() -> int	-	Return FNV-1a keyword hash for f32_from_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:292	kw_f32_to_i64	() -> int	-	Return FNV-1a keyword hash for f32_to_i64.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:294	kw_f32_from_bits	() -> int	-	Return FNV-1a keyword hash for f32_from_bits.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:296	kw_v128_add_i32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_i32x4.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:298	kw_v128_add_f32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_f32x4.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:302	w28_tirc_is_id0	(c:int) -> int	-	Check whether a byte can start an identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:304	w28_tirc_is_id	(c:int) -> int	-	Check whether a byte is valid inside an identifier.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:308	w28_tirc_skip_line_s	(pos:int, _i:int, m:int) -> int	buf	Skip one comment byte without consuming newline, embedded NUL or EOF.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:313	tir_skip_line_chunk_s	(pos:int, _i:int, m:int) -> int	buf	Advance one bounded long-comment chunk without recursive call depth.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:319	tir_skip_line_from	(m:int, pos:int) -> int	buf	Skip a complete bounded line comment from its first body byte.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:326	tir_skip_start	(m:int, pos:int) -> int	buf	Check whether a source position begins whitespace or a line comment.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:333	w28_tirc_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	Advance past one whitespace byte or a complete line comment.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:340	tir_skip_ws_chunk_s	(pos:int, _i:int, m:int) -> int	buf	Advance one bounded long-trivia chunk without recursive call depth.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:344	tir_skip_ws_from	(m:int, pos:int) -> int	buf	Canonical cursorless trivia scan, shared by parser and diagnostic lookahead.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:351	w28_tirc_skip_ws	(m:int) -> int	buf	Skip whitespace and line comments in the source cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:355	w28_tirc_peek_c	(m:int) -> int	buf	Return the next non-whitespace byte without consuming it.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:361	w28_tirc_expect_c	(m:int, ch:int) -> int	buf	Consume and verify an expected syntax delimiter byte.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:366	w28_tirc_read_id_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one identifier character into the hash/token state.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:375	w28_tirc_read_id	(m:int) -> int	buf	Read an identifier token and return its FNV-1a hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:384	w28_tirc_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one decimal digit into an integer literal.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:393	w28_tirc_read_int	(m:int) -> int	buf	Read a decimal integer literal from the source cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:402	parse_type	(m:int) -> int	buf	Parse a typed-IR type annotation into a type tag.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:410	find_struct_s	(res:int, i:int, m:int) -> int	buf	Scan one struct table entry by name hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:415	find_struct	(m:int, h:int) -> int	buf	Look up a struct descriptor index by name hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:420	find_field_s	(res:int, i:int, m:int) -> int	buf	Scan one struct field entry by owner and name hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:427	find_field	(m:int, st_idx:int, fh:int) -> int	buf	Look up a field descriptor index for a struct.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:432	tir_proof_sym_cap	() -> int	-	Bound the type-only proof symbol table within 128 KiB of idle output arena.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:434	tir_proof_stmt_cap	() -> int	-	Bound the number of statements examined in each proof-only function body.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:436	tir_proof_ir_cap	() -> int	-	Bound virtual IR accounting without allocating or writing IR records.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:439	tir_parse_syms	(m:int) -> int	buf	Locate the symbol table for backend parsing or type-only Surface proof.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:445	find_sym_s	(res:int, i:int, m:int) -> int	buf	Scan one symbol table entry by name hash.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:450	tir_proof_buckets	(m:int) -> int	-	Locate the zero-initialized proof-only bucket table after the symbol region.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:454	tir_proof_chain_s	(cur:int, _i:int, m:int) -> int	buf	Scan one bounded proof-only hash chain node; negative result is found index+1.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:461	find_sym	(m:int, h:int) -> int	buf	Look up symbols using a proof-only index with exact linear fallback.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:476	add_sym	(m:int, h:int, ty:int, slot:int) -> int	buf	Insert a new symbol entry into the symbol table.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:496	alloc_slot	(m:int) -> int	buf	Allocate the next local variable stack slot.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:501	emit_ir	(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int	buf	Account for a typed instruction; only backend parsing materializes IR records.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:519	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:544	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:558	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token while preserving legacy rc22.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:566	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:589	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:602	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:614	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:627	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:641	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:655	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:679	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:689	tir_expr_binop	(oc:int, c2:int) -> int	-	Decode the exact existing binary operator grammar for an atomic expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:706	diag_lhs_id_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing identifier byte without changing the parser cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:710	diag_lhs_digit_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing decimal digit without changing the parser cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:715	diag_lhs_has_binary_tail	(m:int, pos:int) -> int	buf	This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:737	mark_undefined_expr_lhs	(m:int, prior:int) -> int	buf	Attribute only the first proven undefined left operand, without modifying parse state or rc.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:745	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:842	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1009	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1038	tir_frontend_parse	(m:int, slen:int, proof_only:int) -> int	buf	Parse the canonical TIR source using one type checker and an explicit resource mode.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1056	tir_frontend_validate	(m:int, slen:int) -> int	buf	Validate canonical TIR for backend consumption under its existing slot/symbol budget.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1060	tir_frontend_prove_surface	(m:int, slen:int) -> int	buf	Type-check raw Surface lowering without prematurely applying the backend slot budget.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:7	peek32	(p:int, off:int) -> int	-	Reads a 32-bit little-endian integer from buffer p at offset off.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:9	peek64	(p:int, off:int) -> int	-	Reads a 64-bit little-endian integer from buffer p at offset off.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:11	poke32	(p:int, off:int, v:int) -> int	-	Writes a 32-bit little-endian integer v into buffer p at offset off.

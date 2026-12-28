@@ -1,0 +1,29 @@
+#id	exit	result	source
+scalar-main	0	14	fn main()->i64{let x:i64=2+12;return x;}
+legacy-root-name	0	7	fn entry()->i64{return 7;}
+empty-struct	0	9	struct X{} fn main()->i64{return 9;}
+struct-two-fields	0	17	struct X{a:i64,b:i64} fn main()->i64{let p:ptr=arena(0);set(p,X.b,17);return get(p,X.b);}
+struct-trailing-comma	0	11	struct X{a:i64,b:f32,} fn main()->i64{return 11;}
+struct-after-root	0	13	fn main()->i64{return 13;} struct X{a:i64}
+nested-control	0	7	fn main()->i64{let x:i64=0;if(1){if(0){assign(x,1);}else{assign(x,7);}}else{assign(x,2);}return x;}
+bounded-loop	0	3	fn main()->i64{let x:i64=0;for(i,0,3,4){assign(x,x+1);}return x;}
+f32-roundtrip	0	19	fn main()->i64{let x:f32=f32_from_i64(19);let y:i64=f32_to_i64(x);return y;}
+comment-eof	0	5	fn main()->i64{return 5;} // complete trailing comment
+missing-root-close	23	-	fn main()->i64{return 0;
+missing-root-after-control	23	-	fn main()->i64{if(1){return 0;}
+extra-root-close	23	-	fn main()->i64{return 0;}}
+trailing-token	23	-	fn main()->i64{return 0;} extra
+nameless-root	23	-	fn ()->i64{return 0;}
+multiple-roots	23	-	fn first()->i64{return 1;} fn second()->i64{return 2;}
+duplicate-root	23	-	fn main()->i64{return 1;} fn main()->i64{return 2;}
+no-root	23	-	struct X{a:i64}
+no-return	23	-	fn main()->i64{let x:i64=1;}
+root-parameters	23	-	fn main(x:i64)->i64{return x;}
+bad-arrow	23	-	fn main() i64{return 0;}
+missing-field-comma	23	-	struct X{a:i64 b:i64} fn main()->i64{return 0;}
+missing-struct-close	23	-	struct X{a:i64 fn main()->i64{return 0;}
+double-field-comma	23	-	struct X{a:i64,,b:i64} fn main()->i64{return 0;}
+unknown-field-type	23	-	struct X{a:unknown} fn main()->i64{return 0;}
+wrong-return-type	21	-	fn main()->i64{return f32_from_i64(1);}
+unknown-local	22	-	fn main()->i64{return missing;}
+undefined-expression-lhs-legacy	23	-	fn main()->i64{return missing+1;}

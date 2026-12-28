@@ -1,0 +1,58 @@
+import "tools/gs-typed-ir/gs_typed_ir_frontend.gs"
+
+/// Fill one native IR-arena word with a deterministic sentinel.
+effect(mmap) fn proof_fill_word(st:int, i:int, p:int) -> int =
+  st + w28_tirc_p64(p, i * 8, 1234605616436508552);
+
+/// Check that type-only parsing has not written an IR-arena word.
+effect(mmap) fn proof_check_word(ok:int, i:int, p:int) -> int =
+  (ok != 0 && w28_tirc_g64(p, i * 8) == 1234605616436508552) ? 1 : 0;
+
+/// Validate one input using the proof-only API and verify all IR records are untouched.
+effect(openat, read, close, mmap) fn proof_case(m:int, path:int, want:int, min_ir:int, min_syms:int) -> int =
+  let n = bslice_read_file_262k(m, path) in
+  let ir = m + o_ir() in
+  let fill = iterate(proof_fill_word, 16384, 0, ir) in
+  let rc = (n <= 0) ? 10 : tir_frontend_prove_surface(m + (fill & 0), n) in
+  let untouched = iterate(proof_check_word, 16384, 1, ir) in
+  (rc == want && untouched == 1 && w28_tirc_st_g(m, 32) >= min_ir &&
+   w28_tirc_st_g(m, 24) >= min_syms &&
+   (want != 0 || (w28_tirc_st_g(m, 56) == n && w28_tirc_st_g(m, 312) > 0))) ? 1 : 0;
+
+/// Reject invalid proof input lengths before accessing any parser/IR storage.
+effect(mmap) fn proof_length_bounds(m:int) -> int =
+  let ir = m + o_ir() in
+  let fill = iterate(proof_fill_word, 16384, 0, ir) in
+  let a = tir_frontend_prove_surface(m + (fill & 0), 0) in
+  let b = tir_frontend_prove_surface(m, 262145) in
+  (a == 23 && b == 23 && iterate(proof_check_word, 16384, 1, ir) == 1) ? 1 : 0;
+
+/// Confirm ordinary backend parsing still materializes real typed IR.
+effect(openat, read, close, mmap) fn backend_case(m:int, path:int) -> int =
+  let n = bslice_read_file_262k(m, path) in
+  let ir = m + o_ir() in
+  let fill = iterate(proof_fill_word, 16384, 0, ir) in
+  let rc = (n <= 0) ? 10 : tir_frontend_validate(m + (fill & 0), n) in
+  (rc == 0 && w28_tirc_st_g(m, 304) == 0 && w28_tirc_st_g(m, 32) > 0 &&
+   w28_tirc_g64(ir, 0) != 1234605616436508552) ? 1 : 0;
+
+/// Exercise actual shared parser APIs through a native executable.
+effect(openat, read, close, mmap, write, exit_group) fn main(argc_dummy:int) -> int =
+  let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
+  (argc != 8 || m <= 0) ? sys_exit(2) : (
+    let good = proof_case(m, cli_argv_ptr(1), 0, 4096, 1025) in
+    let count = w28_tirc_st_g(m, 32) in let syms = w28_tirc_st_g(m, 24) in
+    let bad1 = proof_case(m, cli_argv_ptr(3), 23, 0, 0) in
+    let bad2 = proof_case(m, cli_argv_ptr(4), 23, 0, 4096) in
+    let bad3 = proof_case(m, cli_argv_ptr(5), 23, 8192, 0) in
+    let bad4 = proof_case(m, cli_argv_ptr(6), 23, 0, 0) in
+    let late = proof_case(m, cli_argv_ptr(7), 22, 4096, 1025) in
+    let indexed = proof_case(m, cli_argv_ptr(2), 0, 1, 18) in
+    let bounds = proof_length_bounds(m) in
+    let back = backend_case(m, cli_argv_ptr(2)) in
+    (good == 1 && bad1 == 1 && bad2 == 1 && bad3 == 1 && bad4 == 1 && late == 1 && indexed == 1 && bounds == 1 && back == 1) ? (
+      let a = sys_write(1, "PROOF_IRLESS_OK virtual_ir=", 27) in
+      let b = sys_write_i64(1, count) + sys_write(1, " symbols=", 9) + sys_write_i64(1, syms) + sys_write(1, "\n", 1) in
+      sys_exit((a + b) & 0)
+    ) : sys_exit(1)
+  );
