@@ -1,0 +1,666 @@
+
+/// Check all seven public signed result words and the actual function return.
+effect(mmap) fn uview_state(w:int,off:int,count:int,index:int,start:int,end:int,cp:int,rc:int)->bool =
+  buf_u64(w,0)==off && buf_u64(w,8)==count && buf_u64(w,16)==index &&
+  buf_u64(w,24)==start && buf_u64(w,32)==end && buf_u64(w,40)==cp &&
+  buf_u64(w,48)==rc;
+
+/// Canaries surround the entire 144-byte workspace and the 32-byte input buffer.
+effect(mmap) fn uview_guards(w:int,p:int)->bool =
+  buf_u64(w-8,0)==123456789 && buf_u64(w,144)==987654321 &&
+  buf_u64(p-8,0)==345678912 && buf_u64(p,32)==765432198;
+
+/// Independent UTF-8 width and canonical little-endian bit-field encoding.
+fn uview_width(cp:int)->int =
+  cp>=55296 && cp<57344 ? 0 : cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+fn uview_packed(cp:int,n:int)->int =
+  n==1 ? cp :
+  n==2 ? (192|(cp>>6)) | ((128|(cp&63))<<8) :
+  n==3 ? (224|(cp>>12)) | ((128|((cp>>6)&63))<<8) | ((128|(cp&63))<<16) :
+  (240|(cp>>18)) | ((128|((cp>>12)&63))<<8) | ((128|((cp>>6)&63))<<16) | ((128|(cp&63))<<24);
+
+/// Every byte offset, including interior bytes, EOF and one past EOF.
+effect(mmap) fn uview_domain_byte(w:int,k:int,p:int,n:int,cp:int)->int =
+  w==0 ? 0 :
+  let rc=std_utf8_view_byte(w,p,n,k) in
+  let want=k==0 || k==n ? 0 : k>n ? 1 : 2 in
+  rc!=want ? 0 :
+  k>n ? (uview_state(w,n,1,-1,-1,-1,-1,1) ? w : 0) :
+  k==n ? (uview_state(w,n,1,1,n,n,-1,0) ? w : 0) :
+  uview_state(w,n,1,0,0,n,cp,want) ? w : 0;
+
+/// Exhaust every Unicode scalar, independently encode it, query three scalar
+/// indices and all byte offsets, and verify exact span, cp, count, input, canaries.
+effect(mmap) fn uview_domain(w:int,cp:int,p:int)->int =
+  w==0 ? 0 :
+  let n=uview_width(cp) in n==0 ? w :
+  let bits=uview_packed(cp,n) in let z=buf_set_u64(p,0,bits) in
+  let a=std_utf8_view_scalar(w+(z&0),p,n,0) in
+  a!=0 || uview_state(w,n,1,0,0,n,cp,0)==false ? 0 :
+  let b=std_utf8_view_scalar(w,p,n,1) in
+  b!=0 || uview_state(w,n,1,1,n,n,-1,0)==false ? 0 :
+  let c=std_utf8_view_scalar(w,p,n,2) in
+  c!=1 || uview_state(w,n,1,-1,-1,-1,-1,1)==false ? 0 :
+  iterate(uview_domain_byte,n+2,w,p,n,cp)!=w || uview_guards(w,p)==false ||
+    buf_u64(p,0)!=bits ? 0 : w;
+
+/// Fill every scratch word; invalid calls must not change any word.
+effect(mmap) fn uview_fill(w:int,i:int)->int =
+  let z=buf_set_u64(w,i*8,11111+i*13) in w+(z&0);
+effect(mmap) fn uview_unchanged(ok:int,i:int,w:int)->int =
+  ok==1 && buf_u64(w,i*8)==11111+i*13 ? 1 : 0;
+
+/// Negative argument checks, including min/max i64 and null pointers with input.
+effect(mmap) fn uview_invalid(w:int,p:int)->bool =
+  let a=iterate(uview_fill,18,w) in
+  std_utf8_view_scalar(a,p,-1,0)==-4 && std_utf8_view_scalar(a,p,0,-1)==-4 &&
+  std_utf8_view_scalar(a,p,-9223372036854775807-1,0)==-4 &&
+  std_utf8_view_byte(a,p,0,-9223372036854775807-1)==-4 &&
+  std_utf8_view_byte(a,0,1,0)==-4 && std_utf8_view_scalar(a,0,1,0)==-4 &&
+  std_utf8_view_byte(0,p,0,0)==-4 && std_utf8_view_scalar(0,p,0,0)==-4 &&
+  iterate(uview_unchanged,18,1,a)==1 && uview_guards(w,p);
+
+
+/// empty: exact independent UTF-8 byte/span fixture, 6 queries.
+effect(mmap) fn uview_fixture_0(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209750747225) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),0,0,0) in
+  r0!=0 || uview_state(w,0,0,0,0,0,-1,0)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,0,1) in
+  r1!=1 || uview_state(w,0,0,-1,-1,-1,-1,1)==false ? false :
+  let r2=std_utf8_view_scalar(w,0,0,9223372036854775807) in
+  r2!=1 || uview_state(w,0,0,-1,-1,-1,-1,1)==false ? false :
+  let r3=std_utf8_view_byte(w,p,0,0) in
+  r3!=0 || uview_state(w,0,0,0,0,0,-1,0)==false ? false :
+  let r4=std_utf8_view_byte(w,0,0,1) in
+  r4!=1 || uview_state(w,0,0,-1,-1,-1,-1,1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,0,9223372036854775807) in
+  r5!=1 || uview_state(w,0,0,-1,-1,-1,-1,1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209750747225 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// ascii_zero: exact independent UTF-8 byte/span fixture, 12 queries.
+effect(mmap) fn uview_fixture_1(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209755836351) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,3,0) in
+  r0!=0 || uview_state(w,3,3,0,0,1,65,0)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,3,1) in
+  r1!=0 || uview_state(w,3,3,1,1,2,0,0)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,3,2) in
+  r2!=0 || uview_state(w,3,3,2,2,3,90,0)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,3,3) in
+  r3!=0 || uview_state(w,3,3,3,3,3,-1,0)==false ? false :
+  let r4=std_utf8_view_scalar(w,p,3,4) in
+  r4!=1 || uview_state(w,3,3,-1,-1,-1,-1,1)==false ? false :
+  let r5=std_utf8_view_scalar(w,p,3,9223372036854775807) in
+  r5!=1 || uview_state(w,3,3,-1,-1,-1,-1,1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,3,0) in
+  r6!=0 || uview_state(w,3,3,0,0,1,65,0)==false ? false :
+  let r7=std_utf8_view_byte(w,p,3,1) in
+  r7!=0 || uview_state(w,3,3,1,1,2,0,0)==false ? false :
+  let r8=std_utf8_view_byte(w,p,3,2) in
+  r8!=0 || uview_state(w,3,3,2,2,3,90,0)==false ? false :
+  let r9=std_utf8_view_byte(w,p,3,3) in
+  r9!=0 || uview_state(w,3,3,3,3,3,-1,0)==false ? false :
+  let r10=std_utf8_view_byte(w,p,3,4) in
+  r10!=1 || uview_state(w,3,3,-1,-1,-1,-1,1)==false ? false :
+  let r11=std_utf8_view_byte(w,p,3,9223372036854775807) in
+  r11!=1 || uview_state(w,3,3,-1,-1,-1,-1,1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209755836351 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// mix: exact independent UTF-8 byte/span fixture, 33 queries.
+effect(mmap) fn uview_fixture_2(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-1104363898707771327) in
+  let z1=buf_set_u64(p,8,-4630844451059623777) in
+  let z2=buf_set_u64(p,16,-6365935209749233681) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,19,0) in
+  r0!=0 || uview_state(w,19,8,0,0,1,65,0)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,19,1) in
+  r1!=0 || uview_state(w,19,8,1,1,2,0,0)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,19,2) in
+  r2!=0 || uview_state(w,19,8,2,2,4,162,0)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,19,3) in
+  r3!=0 || uview_state(w,19,8,3,4,7,8364,0)==false ? false :
+  let r4=std_utf8_view_scalar(w,p,19,4) in
+  r4!=0 || uview_state(w,19,8,4,7,11,128512,0)==false ? false :
+  let r5=std_utf8_view_scalar(w,p,19,5) in
+  r5!=0 || uview_state(w,19,8,5,11,13,769,0)==false ? false :
+  let r6=std_utf8_view_scalar(w,p,19,6) in
+  r6!=0 || uview_state(w,19,8,6,13,16,65279,0)==false ? false :
+  let r7=std_utf8_view_scalar(w,p,19,7) in
+  r7!=0 || uview_state(w,19,8,7,16,19,65534,0)==false ? false :
+  let r8=std_utf8_view_scalar(w,p,19,8) in
+  r8!=0 || uview_state(w,19,8,8,19,19,-1,0)==false ? false :
+  let r9=std_utf8_view_scalar(w,p,19,9) in
+  r9!=1 || uview_state(w,19,8,-1,-1,-1,-1,1)==false ? false :
+  let r10=std_utf8_view_scalar(w,p,19,9223372036854775807) in
+  r10!=1 || uview_state(w,19,8,-1,-1,-1,-1,1)==false ? false :
+  let r11=std_utf8_view_byte(w,p,19,0) in
+  r11!=0 || uview_state(w,19,8,0,0,1,65,0)==false ? false :
+  let r12=std_utf8_view_byte(w,p,19,1) in
+  r12!=0 || uview_state(w,19,8,1,1,2,0,0)==false ? false :
+  let r13=std_utf8_view_byte(w,p,19,2) in
+  r13!=0 || uview_state(w,19,8,2,2,4,162,0)==false ? false :
+  let r14=std_utf8_view_byte(w,p,19,3) in
+  r14!=2 || uview_state(w,19,8,2,2,4,162,2)==false ? false :
+  let r15=std_utf8_view_byte(w,p,19,4) in
+  r15!=0 || uview_state(w,19,8,3,4,7,8364,0)==false ? false :
+  let r16=std_utf8_view_byte(w,p,19,5) in
+  r16!=2 || uview_state(w,19,8,3,4,7,8364,2)==false ? false :
+  let r17=std_utf8_view_byte(w,p,19,6) in
+  r17!=2 || uview_state(w,19,8,3,4,7,8364,2)==false ? false :
+  let r18=std_utf8_view_byte(w,p,19,7) in
+  r18!=0 || uview_state(w,19,8,4,7,11,128512,0)==false ? false :
+  let r19=std_utf8_view_byte(w,p,19,8) in
+  r19!=2 || uview_state(w,19,8,4,7,11,128512,2)==false ? false :
+  let r20=std_utf8_view_byte(w,p,19,9) in
+  r20!=2 || uview_state(w,19,8,4,7,11,128512,2)==false ? false :
+  let r21=std_utf8_view_byte(w,p,19,10) in
+  r21!=2 || uview_state(w,19,8,4,7,11,128512,2)==false ? false :
+  let r22=std_utf8_view_byte(w,p,19,11) in
+  r22!=0 || uview_state(w,19,8,5,11,13,769,0)==false ? false :
+  let r23=std_utf8_view_byte(w,p,19,12) in
+  r23!=2 || uview_state(w,19,8,5,11,13,769,2)==false ? false :
+  let r24=std_utf8_view_byte(w,p,19,13) in
+  r24!=0 || uview_state(w,19,8,6,13,16,65279,0)==false ? false :
+  let r25=std_utf8_view_byte(w,p,19,14) in
+  r25!=2 || uview_state(w,19,8,6,13,16,65279,2)==false ? false :
+  let r26=std_utf8_view_byte(w,p,19,15) in
+  r26!=2 || uview_state(w,19,8,6,13,16,65279,2)==false ? false :
+  let r27=std_utf8_view_byte(w,p,19,16) in
+  r27!=0 || uview_state(w,19,8,7,16,19,65534,0)==false ? false :
+  let r28=std_utf8_view_byte(w,p,19,17) in
+  r28!=2 || uview_state(w,19,8,7,16,19,65534,2)==false ? false :
+  let r29=std_utf8_view_byte(w,p,19,18) in
+  r29!=2 || uview_state(w,19,8,7,16,19,65534,2)==false ? false :
+  let r30=std_utf8_view_byte(w,p,19,19) in
+  r30!=0 || uview_state(w,19,8,8,19,19,-1,0)==false ? false :
+  let r31=std_utf8_view_byte(w,p,19,20) in
+  r31!=1 || uview_state(w,19,8,-1,-1,-1,-1,1)==false ? false :
+  let r32=std_utf8_view_byte(w,p,19,9223372036854775807) in
+  r32!=1 || uview_state(w,19,8,-1,-1,-1,-1,1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-1104363898707771327 && buf_u64(p,8)==-4630844451059623777 && buf_u64(p,16)==-6365935209749233681 && buf_u64(p,24)==-6365935209750747225;
+
+/// boundary: exact independent UTF-8 byte/span fixture, 40 queries.
+effect(mmap) fn uview_fixture_3(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-9178088925887937921) in
+  let z1=buf_set_u64(p,8,-4616329801781764115) in
+  let z2=buf_set_u64(p,16,-4643223858045718337) in
+  let z3=buf_set_u64(p,24,-6365935209750747201) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,25,0) in
+  r0!=0 || uview_state(w,25,9,0,0,1,127,0)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,25,1) in
+  r1!=0 || uview_state(w,25,9,1,1,3,128,0)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,25,2) in
+  r2!=0 || uview_state(w,25,9,2,3,5,2047,0)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,25,3) in
+  r3!=0 || uview_state(w,25,9,3,5,8,2048,0)==false ? false :
+  let r4=std_utf8_view_scalar(w,p,25,4) in
+  r4!=0 || uview_state(w,25,9,4,8,11,55295,0)==false ? false :
+  let r5=std_utf8_view_scalar(w,p,25,5) in
+  r5!=0 || uview_state(w,25,9,5,11,14,57344,0)==false ? false :
+  let r6=std_utf8_view_scalar(w,p,25,6) in
+  r6!=0 || uview_state(w,25,9,6,14,17,65535,0)==false ? false :
+  let r7=std_utf8_view_scalar(w,p,25,7) in
+  r7!=0 || uview_state(w,25,9,7,17,21,65536,0)==false ? false :
+  let r8=std_utf8_view_scalar(w,p,25,8) in
+  r8!=0 || uview_state(w,25,9,8,21,25,1114111,0)==false ? false :
+  let r9=std_utf8_view_scalar(w,p,25,9) in
+  r9!=0 || uview_state(w,25,9,9,25,25,-1,0)==false ? false :
+  let r10=std_utf8_view_scalar(w,p,25,10) in
+  r10!=1 || uview_state(w,25,9,-1,-1,-1,-1,1)==false ? false :
+  let r11=std_utf8_view_scalar(w,p,25,9223372036854775807) in
+  r11!=1 || uview_state(w,25,9,-1,-1,-1,-1,1)==false ? false :
+  let r12=std_utf8_view_byte(w,p,25,0) in
+  r12!=0 || uview_state(w,25,9,0,0,1,127,0)==false ? false :
+  let r13=std_utf8_view_byte(w,p,25,1) in
+  r13!=0 || uview_state(w,25,9,1,1,3,128,0)==false ? false :
+  let r14=std_utf8_view_byte(w,p,25,2) in
+  r14!=2 || uview_state(w,25,9,1,1,3,128,2)==false ? false :
+  let r15=std_utf8_view_byte(w,p,25,3) in
+  r15!=0 || uview_state(w,25,9,2,3,5,2047,0)==false ? false :
+  let r16=std_utf8_view_byte(w,p,25,4) in
+  r16!=2 || uview_state(w,25,9,2,3,5,2047,2)==false ? false :
+  let r17=std_utf8_view_byte(w,p,25,5) in
+  r17!=0 || uview_state(w,25,9,3,5,8,2048,0)==false ? false :
+  let r18=std_utf8_view_byte(w,p,25,6) in
+  r18!=2 || uview_state(w,25,9,3,5,8,2048,2)==false ? false :
+  let r19=std_utf8_view_byte(w,p,25,7) in
+  r19!=2 || uview_state(w,25,9,3,5,8,2048,2)==false ? false :
+  let r20=std_utf8_view_byte(w,p,25,8) in
+  r20!=0 || uview_state(w,25,9,4,8,11,55295,0)==false ? false :
+  let r21=std_utf8_view_byte(w,p,25,9) in
+  r21!=2 || uview_state(w,25,9,4,8,11,55295,2)==false ? false :
+  let r22=std_utf8_view_byte(w,p,25,10) in
+  r22!=2 || uview_state(w,25,9,4,8,11,55295,2)==false ? false :
+  let r23=std_utf8_view_byte(w,p,25,11) in
+  r23!=0 || uview_state(w,25,9,5,11,14,57344,0)==false ? false :
+  let r24=std_utf8_view_byte(w,p,25,12) in
+  r24!=2 || uview_state(w,25,9,5,11,14,57344,2)==false ? false :
+  let r25=std_utf8_view_byte(w,p,25,13) in
+  r25!=2 || uview_state(w,25,9,5,11,14,57344,2)==false ? false :
+  let r26=std_utf8_view_byte(w,p,25,14) in
+  r26!=0 || uview_state(w,25,9,6,14,17,65535,0)==false ? false :
+  let r27=std_utf8_view_byte(w,p,25,15) in
+  r27!=2 || uview_state(w,25,9,6,14,17,65535,2)==false ? false :
+  let r28=std_utf8_view_byte(w,p,25,16) in
+  r28!=2 || uview_state(w,25,9,6,14,17,65535,2)==false ? false :
+  let r29=std_utf8_view_byte(w,p,25,17) in
+  r29!=0 || uview_state(w,25,9,7,17,21,65536,0)==false ? false :
+  let r30=std_utf8_view_byte(w,p,25,18) in
+  r30!=2 || uview_state(w,25,9,7,17,21,65536,2)==false ? false :
+  let r31=std_utf8_view_byte(w,p,25,19) in
+  r31!=2 || uview_state(w,25,9,7,17,21,65536,2)==false ? false :
+  let r32=std_utf8_view_byte(w,p,25,20) in
+  r32!=2 || uview_state(w,25,9,7,17,21,65536,2)==false ? false :
+  let r33=std_utf8_view_byte(w,p,25,21) in
+  r33!=0 || uview_state(w,25,9,8,21,25,1114111,0)==false ? false :
+  let r34=std_utf8_view_byte(w,p,25,22) in
+  r34!=2 || uview_state(w,25,9,8,21,25,1114111,2)==false ? false :
+  let r35=std_utf8_view_byte(w,p,25,23) in
+  r35!=2 || uview_state(w,25,9,8,21,25,1114111,2)==false ? false :
+  let r36=std_utf8_view_byte(w,p,25,24) in
+  r36!=2 || uview_state(w,25,9,8,21,25,1114111,2)==false ? false :
+  let r37=std_utf8_view_byte(w,p,25,25) in
+  r37!=0 || uview_state(w,25,9,9,25,25,-1,0)==false ? false :
+  let r38=std_utf8_view_byte(w,p,25,26) in
+  r38!=1 || uview_state(w,25,9,-1,-1,-1,-1,1)==false ? false :
+  let r39=std_utf8_view_byte(w,p,25,9223372036854775807) in
+  r39!=1 || uview_state(w,25,9,-1,-1,-1,-1,1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-9178088925887937921 && buf_u64(p,8)==-4616329801781764115 && buf_u64(p,16)==-4643223858045718337 && buf_u64(p,24)==-6365935209750747201;
+
+/// combining: exact independent UTF-8 byte/span fixture, 25 queries.
+effect(mmap) fn uview_fixture_4(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-2113998433952871323) in
+  let z1=buf_set_u64(p,8,-6365913309841945216) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,14,0) in
+  r0!=0 || uview_state(w,14,5,0,0,1,101,0)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,14,1) in
+  r1!=0 || uview_state(w,14,5,1,1,3,769,0)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,14,2) in
+  r2!=0 || uview_state(w,14,5,2,3,7,128105,0)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,14,3) in
+  r3!=0 || uview_state(w,14,5,3,7,10,8205,0)==false ? false :
+  let r4=std_utf8_view_scalar(w,p,14,4) in
+  r4!=0 || uview_state(w,14,5,4,10,14,128187,0)==false ? false :
+  let r5=std_utf8_view_scalar(w,p,14,5) in
+  r5!=0 || uview_state(w,14,5,5,14,14,-1,0)==false ? false :
+  let r6=std_utf8_view_scalar(w,p,14,6) in
+  r6!=1 || uview_state(w,14,5,-1,-1,-1,-1,1)==false ? false :
+  let r7=std_utf8_view_scalar(w,p,14,9223372036854775807) in
+  r7!=1 || uview_state(w,14,5,-1,-1,-1,-1,1)==false ? false :
+  let r8=std_utf8_view_byte(w,p,14,0) in
+  r8!=0 || uview_state(w,14,5,0,0,1,101,0)==false ? false :
+  let r9=std_utf8_view_byte(w,p,14,1) in
+  r9!=0 || uview_state(w,14,5,1,1,3,769,0)==false ? false :
+  let r10=std_utf8_view_byte(w,p,14,2) in
+  r10!=2 || uview_state(w,14,5,1,1,3,769,2)==false ? false :
+  let r11=std_utf8_view_byte(w,p,14,3) in
+  r11!=0 || uview_state(w,14,5,2,3,7,128105,0)==false ? false :
+  let r12=std_utf8_view_byte(w,p,14,4) in
+  r12!=2 || uview_state(w,14,5,2,3,7,128105,2)==false ? false :
+  let r13=std_utf8_view_byte(w,p,14,5) in
+  r13!=2 || uview_state(w,14,5,2,3,7,128105,2)==false ? false :
+  let r14=std_utf8_view_byte(w,p,14,6) in
+  r14!=2 || uview_state(w,14,5,2,3,7,128105,2)==false ? false :
+  let r15=std_utf8_view_byte(w,p,14,7) in
+  r15!=0 || uview_state(w,14,5,3,7,10,8205,0)==false ? false :
+  let r16=std_utf8_view_byte(w,p,14,8) in
+  r16!=2 || uview_state(w,14,5,3,7,10,8205,2)==false ? false :
+  let r17=std_utf8_view_byte(w,p,14,9) in
+  r17!=2 || uview_state(w,14,5,3,7,10,8205,2)==false ? false :
+  let r18=std_utf8_view_byte(w,p,14,10) in
+  r18!=0 || uview_state(w,14,5,4,10,14,128187,0)==false ? false :
+  let r19=std_utf8_view_byte(w,p,14,11) in
+  r19!=2 || uview_state(w,14,5,4,10,14,128187,2)==false ? false :
+  let r20=std_utf8_view_byte(w,p,14,12) in
+  r20!=2 || uview_state(w,14,5,4,10,14,128187,2)==false ? false :
+  let r21=std_utf8_view_byte(w,p,14,13) in
+  r21!=2 || uview_state(w,14,5,4,10,14,128187,2)==false ? false :
+  let r22=std_utf8_view_byte(w,p,14,14) in
+  r22!=0 || uview_state(w,14,5,5,14,14,-1,0)==false ? false :
+  let r23=std_utf8_view_byte(w,p,14,15) in
+  r23!=1 || uview_state(w,14,5,-1,-1,-1,-1,1)==false ? false :
+  let r24=std_utf8_view_byte(w,p,14,9223372036854775807) in
+  r24!=1 || uview_state(w,14,5,-1,-1,-1,-1,1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-2113998433952871323 && buf_u64(p,8)==-6365913309841945216 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// bad_lead: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_5(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209755803583) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,3,0) in
+  r0!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,3,1) in
+  r1!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,3,3) in
+  r2!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,3,9223372036854775807) in
+  r3!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,3,0) in
+  r4!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,3,1) in
+  r5!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,3,3) in
+  r6!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,3,9223372036854775807) in
+  r7!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209755803583 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// overlong: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_6(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209753296831) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,3,0) in
+  r0!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,3,1) in
+  r1!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,3,3) in
+  r2!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,3,9223372036854775807) in
+  r3!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,3,0) in
+  r4!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,3,1) in
+  r5!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,3,3) in
+  r6!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,3,9223372036854775807) in
+  r7!=-1 || uview_state(w,1,1,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209753296831 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// overlong3: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_7(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209749176352) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,3,0) in
+  r0!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,3,1) in
+  r1!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,3,3) in
+  r2!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,3,9223372036854775807) in
+  r3!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,3,0) in
+  r4!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,3,1) in
+  r5!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,3,3) in
+  r6!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,3,9223372036854775807) in
+  r7!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209749176352 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// surrogate: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_8(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935210405499583) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,4,0) in
+  r0!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,4,1) in
+  r1!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,4,4) in
+  r2!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,4,9223372036854775807) in
+  r3!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,4,0) in
+  r4!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,4,1) in
+  r5!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,4,4) in
+  r6!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,4,9223372036854775807) in
+  r7!=-1 || uview_state(w,2,1,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935210405499583 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// too_high: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_9(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935210407620364) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,4,0) in
+  r0!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,4,1) in
+  r1!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,4,4) in
+  r2!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,4,9223372036854775807) in
+  r3!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,4,0) in
+  r4!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,4,1) in
+  r5!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,4,4) in
+  r6!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,4,9223372036854775807) in
+  r7!=-1 || uview_state(w,1,0,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935210407620364 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// bad_tail: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_10(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935211045002687) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,4,0) in
+  r0!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,4,1) in
+  r1!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,4,4) in
+  r2!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,4,9223372036854775807) in
+  r3!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,4,0) in
+  r4!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,4,1) in
+  r5!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,4,4) in
+  r6!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,4,9223372036854775807) in
+  r7!=-1 || uview_state(w,3,1,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935211045002687 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// bad_fourth: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_11(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6366020040030903614) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,6,0) in
+  r0!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,6,1) in
+  r1!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,6,6) in
+  r2!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,6,9223372036854775807) in
+  r3!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,6,0) in
+  r4!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,6,1) in
+  r5!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,6,6) in
+  r6!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,6,9223372036854775807) in
+  r7!=-1 || uview_state(w,5,1,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6366020040030903614 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// trunc2: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_12(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209750740415) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,2,0) in
+  r0!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,2,1) in
+  r1!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,2,2) in
+  r2!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,2,9223372036854775807) in
+  r3!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r4=std_utf8_view_byte(w,p,2,0) in
+  r4!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r5=std_utf8_view_byte(w,p,2,1) in
+  r5!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r6=std_utf8_view_byte(w,p,2,2) in
+  r6!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  let r7=std_utf8_view_byte(w,p,2,9223372036854775807) in
+  r7!=-2 || uview_state(w,2,1,-1,-1,-1,-1,-2)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209750740415 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// trunc3: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_13(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935209750756638) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,2,0) in
+  r0!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,2,1) in
+  r1!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,2,2) in
+  r2!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,2,9223372036854775807) in
+  r3!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r4=std_utf8_view_byte(w,p,2,0) in
+  r4!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r5=std_utf8_view_byte(w,p,2,1) in
+  r5!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r6=std_utf8_view_byte(w,p,2,2) in
+  r6!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  let r7=std_utf8_view_byte(w,p,2,9223372036854775807) in
+  r7!=-2 || uview_state(w,2,0,-1,-1,-1,-1,-2)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935209750756638 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// trunc4: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_14(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365935377635564862) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,5,0) in
+  r0!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,5,1) in
+  r1!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,5,5) in
+  r2!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,5,9223372036854775807) in
+  r3!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r4=std_utf8_view_byte(w,p,5,0) in
+  r4!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r5=std_utf8_view_byte(w,p,5,1) in
+  r5!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r6=std_utf8_view_byte(w,p,5,5) in
+  r6!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  let r7=std_utf8_view_byte(w,p,5,9223372036854775807) in
+  r7!=-2 || uview_state(w,5,1,-1,-1,-1,-1,-2)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365935377635564862 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// bad_after_match: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_15(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365934874825457599) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,5,0) in
+  r0!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,5,1) in
+  r1!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,5,5) in
+  r2!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,5,9223372036854775807) in
+  r3!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r4=std_utf8_view_byte(w,p,5,0) in
+  r4!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r5=std_utf8_view_byte(w,p,5,1) in
+  r5!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r6=std_utf8_view_byte(w,p,5,5) in
+  r6!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  let r7=std_utf8_view_byte(w,p,5,9223372036854775807) in
+  r7!=-1 || uview_state(w,4,3,-1,-1,-1,-1,-1)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365934874825457599 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// trunc_after_match: exact independent UTF-8 byte/span fixture, 8 queries.
+effect(mmap) fn uview_fixture_16(w:int,p:int)->bool =
+  let z0=buf_set_u64(p,0,-6365934899018351633) in
+  let z1=buf_set_u64(p,8,-6365935209750747225) in
+  let z2=buf_set_u64(p,16,-6365935209750747225) in
+  let z3=buf_set_u64(p,24,-6365935209750747225) in
+  let r0=std_utf8_view_scalar(w+(z0&0)+(z1&0)+(z2&0)+(z3&0),p,5,0) in
+  r0!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r1=std_utf8_view_scalar(w,p,5,1) in
+  r1!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r2=std_utf8_view_scalar(w,p,5,5) in
+  r2!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r3=std_utf8_view_scalar(w,p,5,9223372036854775807) in
+  r3!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r4=std_utf8_view_byte(w,p,5,0) in
+  r4!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r5=std_utf8_view_byte(w,p,5,1) in
+  r5!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r6=std_utf8_view_byte(w,p,5,5) in
+  r6!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  let r7=std_utf8_view_byte(w,p,5,9223372036854775807) in
+  r7!=-2 || uview_state(w,5,2,-1,-1,-1,-1,-2)==false ? false :
+  uview_guards(w,p) && buf_u64(p,0)==-6365934899018351633 && buf_u64(p,8)==-6365935209750747225 && buf_u64(p,16)==-6365935209750747225 && buf_u64(p,24)==-6365935209750747225;
+
+/// All pure UTF-8 view boundaries, malformed/EOF cases and caller-owned scratch.
+effect(mmap,exit) fn main()->int =
+  let base=sys_mmap_rw(4096) in let p=base+16 in let w=base+128 in
+  let a=buf_set_u64(w-8,0,123456789) in let b=buf_set_u64(w,144,987654321) in
+  let c=buf_set_u64(p-8,0,345678912) in let d=buf_set_u64(p,32,765432198) in
+  std_utf8_view_workspace_size()!=144 ? sys_exit(1) :
+  uview_invalid(w+(a&0)+(b&0)+(c&0)+(d&0),p)==false ? sys_exit(2) :
+
+  uview_fixture_0(w,p)==false ? sys_exit(10) :
+
+  uview_fixture_1(w,p)==false ? sys_exit(11) :
+
+  uview_fixture_2(w,p)==false ? sys_exit(12) :
+
+  uview_fixture_3(w,p)==false ? sys_exit(13) :
+
+  uview_fixture_4(w,p)==false ? sys_exit(14) :
+
+  uview_fixture_5(w,p)==false ? sys_exit(15) :
+
+  uview_fixture_6(w,p)==false ? sys_exit(16) :
+
+  uview_fixture_7(w,p)==false ? sys_exit(17) :
+
+  uview_fixture_8(w,p)==false ? sys_exit(18) :
+
+  uview_fixture_9(w,p)==false ? sys_exit(19) :
+
+  uview_fixture_10(w,p)==false ? sys_exit(20) :
+
+  uview_fixture_11(w,p)==false ? sys_exit(21) :
+
+  uview_fixture_12(w,p)==false ? sys_exit(22) :
+
+  uview_fixture_13(w,p)==false ? sys_exit(23) :
+
+  uview_fixture_14(w,p)==false ? sys_exit(24) :
+
+  uview_fixture_15(w,p)==false ? sys_exit(25) :
+
+  uview_fixture_16(w,p)==false ? sys_exit(26) :
+
+  iterate(uview_domain,1114112,w,p)!=w ? sys_exit(50) : sys_exit(0);

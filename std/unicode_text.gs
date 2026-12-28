@@ -35,25 +35,31 @@ fn std_cc_is_bad_ctrl(b:int) -> int =
 
 // === begin std/unicode-nfc.gs ===
 // Canonical GS Standard Library: std/unicode-nfc (ABI v1)
-// Scalar contract facade matching src/selfhost/unicode-nfc.gs (no duplicated engine).
+// Retained logical module identity: Hangul constants and a syllable-range predicate,
+// plus the legacy NFC status-code getters below. No normalization operation is exposed.
+// ABI v1 denotes the GS module interface, not a Unicode normalization data version.
 
-/// [unicode text] std nfc hangul sbase. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return 44032 (U+AC00), the first precomposed Hangul syllable code point. This is a constant, not a status code.
 fn std_nfc_hangul_sbase() -> int = 44032;
-/// [unicode text] std nfc hangul scount. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return 11172, the number of precomposed Hangul syllable code points U+AC00..U+D7A3 inclusive.
 fn std_nfc_hangul_scount() -> int = 11172;
 
-/// [unicode text] std nfc is hangul syllable. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if c is in the precomposed Hangul syllable range U+AC00..U+D7A3 inclusive; return 0 for every other signed integer.
+/// This is a scalar range predicate, not an NFC normalization check or a normalization operation.
 fn std_nfc_is_hangul_syllable(c:int) -> int =
   (std_unicode_is_bmp(c) != 0 && c >= std_nfc_hangul_sbase() && c < std_nfc_hangul_sbase() + std_nfc_hangul_scount()) ? 1 : 0;
 // === end std/unicode-nfc.gs ===
 
 // === begin std/unicode.gs ===
 // Canonical GS Standard Library: std/unicode (ABI v1)
-// Scalar contract facade matching src/selfhost/unicode.gs (no duplicated engine).
+// Retained logical module identity for scalar range predicates, not general Unicode properties.
+// The compiler's separate src/selfhost/unicode.gs declares Unicode 17.0 XID identifier classes;
+// these scalar predicates do not consult that identifier table.
 
-/// [unicode text] std unicode max scalar. Params: (none). Returns: int (negative/non-zero signals contract error).
+/// Return 1114111 (U+10FFFF), the largest Unicode scalar value. This is a constant, not a status code.
 fn std_unicode_max_scalar() -> int = 1114111;
-/// [unicode text] std unicode is ascii. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if c is in the ASCII scalar range U+0000..U+007F; otherwise return 0 for every other signed integer.
+/// This is a range predicate, not a printability or character assignment check.
 fn std_unicode_is_ascii(c:int) -> int = (c >= 0 && c < 128) ? 1 : 0;
 
 /// Return 1 if c is a Unicode scalar in the Basic Multilingual Plane (U+0000..U+FFFF excluding U+D800..U+DFFF); otherwise return 0.
@@ -254,13 +260,13 @@ fn qp_is_upper_hex(c: int) -> int =
   ((c >= 48 && c <= 57) || (c >= 65 && c <= 70)) ? 1 : 0;
 // === end std/quoted_printable.gs ===
 
-/// [nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+/// Return legacy NFC ABI success-code constant 1 (restored from dfaee189); this getter performs no normalization.
 fn std_nfc_status_ok() -> int = 1;
 
 /// Restored Wave 6 (29d335895): UTF-8 malformed status code.
 fn std_utf8_status_malformed() -> int = 2;
 
-/// Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+/// Return legacy NFC ABI out-of-memory code constant 3 (restored from dfaee1897); this getter performs no allocation or normalization.
 fn std_nfc_status_oom() -> int = 3;
 
 /// Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
@@ -622,3 +628,70 @@ effect(mmap) fn std_utf_transcode_exact_finish(c:int)->int =
   buf_u64(c,192)>0 ? -4 :
   let a=utf8s_put(c,176,0) in let b=utf8s_put(a,184,0) in
   let d=utf8s_put(b,208,0) in std_utf_transcode_finish(d);
+
+// Strict UTF-8 scalar/byte boundary views, opt-in ABI v1. A lookup validates
+// the entire supplied byte slice, including data after a requested location.
+// The caller supplies 144 writable bytes of scratch, disjoint from the input.
+// No allocation, retained pointers, normalization or grapheme semantics.
+// The first seven signed i64 result words (offsets in bytes) are:
+//   +0 consumed input bytes (error position, excluding first impossible byte)
+//   +8 number of complete scalars in the consumed prefix
+//   +16 scalar index, +24 byte start, +32 byte end (exclusive), +40 scalar value
+//   +48 status (same as return value).
+// Status 0 exact scalar/byte boundary; index==count or byte offset==input length
+// is the EOF boundary (empty span, scalar -1). Status 1 query beyond end,
+// 2 byte offset strictly within one scalar (containing span is still reported).
+// -1 malformed byte, -2 truncated sequence at EOF, -3 decoder offset overflow;
+// these and status 1 set all four match words to -1. Invalid arguments return
+// -4 without touching scratch. Byte offsets are never UTF-16 units. NUL, BOM,
+// combining marks and noncharacters are ordinary scalar data.
+
+/// Return required caller-owned scratch bytes for either UTF-8 boundary lookup.
+fn std_utf8_view_workspace_size()->int = 144;
+
+/// Set the four match words and status; general decoder state remains private.
+effect(mmap) fn utf8v_match(w:int,status:int,index:int,start:int,end:int,cp:int)->int =
+  let a=utf8s_put(w,16,index) in let b=utf8s_put(a,24,start) in
+  let d=utf8s_put(b,32,end) in let e=utf8s_put(d,40,cp) in
+  utf8s_put(e,48,status);
+
+/// Inspect exactly one accepted byte through the canonical strict decoder.
+effect(mmap) fn utf8v_step(w:int,i:int,p:int,mode:int,query:int)->int =
+  let c=w+56 in std_utf8_stream_status(c)!=0 ? w :
+  let n=std_utf8_stream_feed(c,p+i,1,w+120,1) in
+  n!=1 || std_utf8_stream_last_scalars(c)==0 ? w :
+  let index=buf_u64(w,8) in let a=utf8s_put(w,8,index+1) in
+  let cp=buf_u64(a,120) in let start=buf_u64(a,128) in
+  let end=start+buf_u64(a,136) in
+  mode==1 && query==index ? utf8v_match(a,0,index,start,end,cp) :
+  mode==2 && query>=start && query<end ?
+    utf8v_match(a,query==start ? 0 : 2,index,start,end,cp) : a;
+
+/// Common whole-slice lookup; only fully validated UTF-8 can publish a match.
+effect(mmap) fn utf8v_scan(w:int,p:int,n:int,mode:int,query:int)->int =
+  w==0 || n<0 || query<0 || (n>0 && p==0) ? -4 :
+  let a=utf8s_put(w,0,0) in let b=utf8s_put(a,8,0) in
+  let d=utf8v_match(b,1,-1,-1,-1,-1) in
+  let z=std_utf8_stream_init(d+56) in
+  let e=n==0 ? d+(z&0) : iterate(utf8v_step,n,d+(z&0),p,mode,query) in
+  let st=std_utf8_stream_finish(e+56) in
+  let f=utf8s_put(e+(st&0),0,std_utf8_stream_offset(e+56)) in
+  let count=buf_u64(f,8) in
+  st<0 ? (utf8v_match(f,st,-1,-1,-1,-1)&0)+st :
+  (mode==1 && query==count) || (mode==2 && query==n) ?
+    utf8v_match(f,0,count,n,n,-1)&0 : buf_u64(f,48);
+
+/// Look up zero-based scalar index in the complete n-byte UTF-8 slice p; grapheme and UTF-16 indices are not accepted.
+/// Caller supplies 144 writable disjoint scratch bytes w. Return 0 for an exact span or EOF, 1 beyond the scalar count,
+/// -1 for malformed UTF-8, -2 for truncated EOF, -3 for offset overflow, or -4 for invalid arguments (scratch untouched).
+/// Result words +0/+8 are consumed bytes/completed scalar count, +16/+24/+32/+40 are index/start/end-exclusive/scalar,
+/// and +48 is status. At EOF index equals count, start=end=n, scalar=-1; status 1 or parse error clears all four match words.
+effect(mmap) fn std_utf8_view_scalar(w:int,p:int,n:int,index:int)->int =
+  utf8v_scan(w,p,n,1,index);
+
+/// Look up zero-based UTF-8 byte offset in the complete n-byte UTF-8 slice p; UTF-16 code-unit offsets are not accepted.
+/// Return 0 for an exact boundary (including EOF), 2 for an interior byte with its containing span, 1 beyond n,
+/// -1 for malformed UTF-8, -2 for truncated EOF, -3 for offset overflow, or -4 for invalid arguments (scratch untouched).
+/// Same 144-byte disjoint scratch and seven result words as std_utf8_view_scalar; validate the entire input before reporting a match.
+effect(mmap) fn std_utf8_view_byte(w:int,p:int,n:int,offset:int)->int =
+  utf8v_scan(w,p,n,2,offset);
