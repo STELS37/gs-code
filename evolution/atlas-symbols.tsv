@@ -20214,6 +20214,27 @@ std/schema_core.gs:1930	fr2_body_feed	(c:int,p:int,n:int)->int	buf	Transfer exac
 std/schema_core.gs:1941	std_trow_wire_v2_framed_feed	(c:int,p:int,n:int)->int	buf	Once row ready, no next-frame bytes are inspected until acknowledgement.
 std/schema_core.gs:1953	std_trow_wire_v2_framed_ack	(c:int)->int	buf	The prior committed destination remains unchanged until another full row commits.
 std/schema_core.gs:1961	std_trow_wire_v2_framed_finish	(c:int)->int	buf	Partial length/body fails at next expected offset, never silently resynchronizes.
+std/schema_core.gs:1986	std_trow_wire_v2_framed_stream_encode_context_size	()->int	-	Exact persistent framed stream encoder context bytes.
+std/schema_core.gs:1988	std_trow_wire_v2_framed_stream_encode_scratch_size	()->int	-	Separate caller-owned preflight scratch, including temporary validated body cursor.
+std/schema_core.gs:1990	std_trow_wire_v2_framed_stream_encode_feed_quantum	()->int	-	Maximum total prefix/body output bytes per valid call.
+std/schema_core.gs:1994	std_trow_wire_v2_framed_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Rejected source or absolute extent leaves all persistent context bytes unchanged.
+std/schema_core.gs:2010	std_trow_wire_v2_framed_stream_encode_status	(c:int)->int	buf	Sticky framed encoding lifecycle.
+std/schema_core.gs:2012	std_trow_wire_v2_framed_stream_encode_total	(c:int)->int	buf	Exact measured prefix plus body length.
+std/schema_core.gs:2014	std_trow_wire_v2_framed_stream_encode_prefix_length	(c:int)->int	buf	Cached canonical positive-length prefix width.
+std/schema_core.gs:2016	std_trow_wire_v2_framed_stream_encode_body_length	(c:int)->int	buf	Exact canonical body length from the one complete validation.
+std/schema_core.gs:2018	std_trow_wire_v2_framed_stream_encode_prefix_written	(c:int)->int	buf	Number of length prefix bytes already emitted.
+std/schema_core.gs:2020	std_trow_wire_v2_framed_stream_encode_body_written	(c:int)->int	buf	Number of body bytes already emitted by the embedded prevalidated encoder.
+std/schema_core.gs:2023	std_trow_wire_v2_framed_stream_encode_written	(c:int)->int	buf	Total prefix/body bytes emitted.
+std/schema_core.gs:2025	std_trow_wire_v2_framed_stream_encode_last_written	(c:int)->int	buf	Bytes emitted by most recent valid feed.
+std/schema_core.gs:2027	std_trow_wire_v2_framed_stream_encode_remaining	(c:int)->int	buf	Exact remaining canonical bytes; retained after abandonment.
+std/schema_core.gs:2030	std_trow_wire_v2_framed_stream_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2033	std_trow_wire_v2_framed_stream_encode_body_offset	(c:int)->int	buf	Absolute body start, known even before the cached prefix is emitted.
+std/schema_core.gs:2036	std_trow_wire_v2_framed_stream_encode_error_offset	(c:int)->int	buf	Absolute first abandonment/invariant position; -1 before error.
+std/schema_core.gs:2039	fr2e_fail	(c:int,status:int)->int	buf	Record sticky framed encoding failure at exact next emitted position.
+std/schema_core.gs:2043	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit only the bounded unissued cached prefix bytes.
+std/schema_core.gs:2052	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
+std/schema_core.gs:2062	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
+std/schema_core.gs:2073	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).

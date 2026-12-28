@@ -1966,3 +1966,112 @@ effect(mmap) fn std_trow_wire_v2_framed_finish(c:int)->int =
       -1+(fr2_fail(c,-1,buf_u64(c,48))&0)) :
   let rc=std_trow_wire_v2_stream_finish(c+208) in
   rc+(fr2_fail(c,rc,std_trow_wire_v2_stream_error_offset(c+208))&0);
+
+// GSR2 framed streaming encoder: canonical cached positive u63 length prefix
+// followed by the existing prevalidated incremental GSR2 body encoder.
+// 200B persistent cursor; separate 464B caller scratch (352B body measure +
+// temporary112B body cursor) permits exactly one complete source validation
+// before any persistent mutation, including total/absolute bound checks.
+// Immutable mapped/disjoint source/spec/context/scratch/output extents.
+// Output is an ordered byte prefix, NOT transactional whole-row publication;
+// caller stages externally if atomic frame publication is required.
+// Feed arbitrary byte capacity, max4096 total prefix+body bytes per call.
+// No output pointer retained; prefix cached once, body fields never rescanned.
+// Status0 active,1 complete,-1 abandoned prefix,-5 internal invariant mismatch.
+// Invalid API geometry -4 leaves cursor/output unchanged; init source errors
+// preserve persistent cursor (scratch may change). Finish incomplete is sticky,
+// prior emitted bytes are not rolled back.
+
+/// Exact persistent framed stream encoder context bytes.
+fn std_trow_wire_v2_framed_stream_encode_context_size()->int = 200;
+/// Separate caller-owned preflight scratch, including temporary validated body cursor.
+fn std_trow_wire_v2_framed_stream_encode_scratch_size()->int = 464;
+/// Maximum total prefix/body output bytes per valid call.
+fn std_trow_wire_v2_framed_stream_encode_feed_quantum()->int = 4096;
+
+/// Initialize after exactly one body preflight, then cache prefix and copy validated body state.
+/// Rejected source or absolute extent leaves all persistent context bytes unchanged.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_init(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int =
+  c==0 || capacity<200 || scratch==0 || c==scratch || base<0 ? -4 :
+  let rc=std_trow_wire_v2_stream_encode_init(scratch+352,112,s,r,0,scratch) in
+  rc!=0 ? rc :
+  let body=std_trow_wire_v2_stream_encode_total(scratch+352) in
+  let width=std_uleb128_u63_len(body) in
+  body<=0 || width==0 || body>9223372036854775807-width ? -5 :
+  let total=body+width in base>9223372036854775807-total ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,base) in let d=trow_put(b,16,total) in
+  let e=trow_put(d,24,width) in let f=trow_put(e,32,body) in let g=trow_put(f,40,0) in
+  let h=trow_put(g,48,0) in let j=trow_put(h,56,0) in let k=trow_put(j,64,-1) in
+  let l=trow_put(k,72,0) in let m=trow_put(l,80,0) in
+  let pfx=std_uleb128_u63_encode(m+72,16,body) in
+  let cp=buf_copy(m+88+(pfx&0),scratch+352,112) in cp&0;
+
+/// Sticky framed encoding lifecycle.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Exact measured prefix plus body length.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_total(c:int)->int = c==0 ? -4 : buf_u64(c,16);
+/// Cached canonical positive-length prefix width.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_prefix_length(c:int)->int = c==0 ? -4 : buf_u64(c,24);
+/// Exact canonical body length from the one complete validation.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_body_length(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+/// Number of length prefix bytes already emitted.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_prefix_written(c:int)->int = c==0 ? -4 : buf_u64(c,40);
+/// Number of body bytes already emitted by the embedded prevalidated encoder.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_body_written(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_stream_encode_written(c+88);
+/// Total prefix/body bytes emitted.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_written(c:int)->int = c==0 ? -4 : buf_u64(c,48);
+/// Bytes emitted by most recent valid feed.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_last_written(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+/// Exact remaining canonical bytes; retained after abandonment.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_remaining(c:int)->int =
+  c==0 ? -4 : buf_u64(c,16)-buf_u64(c,48);
+/// Absolute next output coordinate.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_next_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,8)+buf_u64(c,48);
+/// Absolute body start, known even before the cached prefix is emitted.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_body_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,8)+buf_u64(c,24);
+/// Absolute first abandonment/invariant position; -1 before error.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,64);
+
+/// Record sticky framed encoding failure at exact next emitted position.
+effect(mmap) fn fr2e_fail(c:int,status:int)->int =
+  let a=trow_put(c,64,std_trow_wire_v2_framed_stream_encode_next_offset(c)) in trow_put(a,0,status);
+
+/// Emit only the bounded unissued cached prefix bytes.
+effect(mmap) fn fr2e_prefix(c:int,out:int,budget:int)->int =
+  let pos=buf_u64(c,40) in let remain=buf_u64(c,24)-pos in
+  let n=budget<remain ? budget : remain in
+  n==0 ? 0 :
+  let cp=buf_copy(out,c+72+pos,n) in
+  let a=trow_put(c+(cp&0),40,pos+n) in n+(trow_put(a,48,buf_u64(a,48)+n)&0);
+
+/// Emit body only after the complete prefix, within residual call budget.
+/// Check measured completion against the unchanged body encoder lifecycle.
+effect(mmap) fn fr2e_body(c:int,out:int,budget:int)->int =
+  let got=std_trow_wire_v2_stream_encode_feed(c+88,out,budget) in
+  got<0 ? fr2e_fail(c,-5)&0 :
+  let a=trow_put(c,48,buf_u64(c,48)+got) in
+  let status=std_trow_wire_v2_stream_encode_status(a+88) in
+  let end=buf_u64(a,48)==buf_u64(a,16) in
+  status<0 || got==0 || (status==1)!=end ? got+(fr2e_fail(a,-5)&0) :
+  status==1 ? got+(trow_put(a,0,1)&0) : got;
+
+/// Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_feed(c:int,out:int,capacity:int)->int =
+  c==0 || capacity<0 || (capacity>0 && out==0) ? -4 :
+  let a=trow_put(c,56,0) in
+  buf_u64(a,0)!=0 || capacity==0 ? 0 :
+  let remain=buf_u64(a,16)-buf_u64(a,48) in let n=capacity<remain ? capacity : remain in
+  let bound=n<4096 ? n : 4096 in
+  let prefix=fr2e_prefix(a,out,bound) in
+  let got=prefix==bound ? prefix : prefix+fr2e_body(a+(prefix&0),out+prefix,bound-prefix) in
+  got+(trow_put(a,56,got)&0);
+
+/// Explicitly abandon incomplete output; published prefix remains, no later emission.
+effect(mmap) fn std_trow_wire_v2_framed_stream_encode_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st!=0 ? st :
+  let rc=std_trow_wire_v2_stream_encode_finish(c+88) in
+  -1+(fr2e_fail(c+(rc&0),-1)&0);

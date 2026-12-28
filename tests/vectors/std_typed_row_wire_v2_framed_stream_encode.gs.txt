@@ -1,0 +1,385 @@
+
+/// Test-local ordered word store.
+effect(mmap) fn rsqa_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Fill exact bytes with sentinel.
+effect(mmap) fn rsqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Verify unchanged sentinel spans.
+effect(mmap) fn rsqa_canary(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Compare exact data independently.
+effect(mmap) fn rsqa_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Set one independent schema descriptor.
+effect(mmap) fn rsqa_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+i*24 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  p+(rsqa_put(b,16,maxn)&0);
+
+/// Set one source cell in independent typed geometry.
+effect(mmap) fn rsqa_cell(p:int,i:int,typ:int,nul:int,v:int,n:int)->int =
+  let q=p+128+i*32 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  let d=rsqa_put(b,16,v) in p+(rsqa_put(d,24,n)&0);
+
+/// Build canonical source row used for exact valid and malformed frame fixtures.
+effect(mmap) fn rsqa_source(p:int,kind:int)->int =
+  let a=rsqa_col(p,0,1,0,20) in let b=rsqa_col(a,1,2,1,5) in
+  let d=rsqa_col(b,2,3,1,130) in let e=rsqa_col(d,3,4,0,256) in
+  let rev=1 in
+  let row=kind==0 ? 0 : kind==1 ? 9223372036854775807 : kind==2 ? 127 : 128 in
+  let value=kind==0 ? 0 : kind==1 ? -9223372036854775807-1 : kind==2 ? 9223372036854775807 : -1 in
+  let f=rsqa_cell(e,0,1,0,value,0) in let g=rsqa_cell(f,1,2,kind==2 ? 1 : 0,kind==2 ? 0 : 1,0) in
+  let bytes=kind==3 ? 128 : 0 in let text=kind==3 ? 7 : 2 in
+  let h=rsqa_cell(g,2,3,kind<=1 ? 1 : 0,0,bytes) in
+  let j=rsqa_cell(h,3,4,0,bytes,text) in
+  let fill=iterate(rsqa_fill,bytes,j+256) in
+  let w=buf_set_u64(p+256+(fill&0),bytes,kind==3 ? 47783678022623216 : 43459) in
+  let m=rsqa_put(p+512+(w&0),0,row) in let n=rsqa_put(m,8,4) in
+  let o=rsqa_put(n,16,bytes+text) in let z=rsqa_put(o,24,1) in
+  let ss=std_trow_wire_schema_init(p+576+(z&0),p,4,rev) in
+  let rr=std_trow_wire_row_init(p+608+(ss&0),p+128,4,p+256,256,p+512) in
+  ss!=0 || rr!=0 ? -4 : std_trow_wire_v2_encode(p+1728,p+576,p+608,p+2496,512);
+
+
+/// Compare canonical framing prefix lanes independently of framed encoder.
+effect(mmap) fn frqa_prefix(ok:int,i:int,p:int,body:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==std_uleb128_u63_byte(body,i) ? 1 : 0;
+
+/// Build four independently typed rows with one fixed schema/revision; record exact frame geometry.
+effect(mmap) fn frqa_build(offset:int,i:int,p:int)->int =
+  offset<0 ? offset :
+  let body=rsqa_source(p,i) in let width=std_uleb128_u63_len(body) in let total=body+width in
+  let can=iterate(rsqa_fill,512,p+4608) in
+  std_trow_wire_v2_framed_measure(p+1728+(can&0),p+576,p+608)!=total ||
+    std_trow_wire_v2_framed_encode(p+1728,p+576,p+608,p+4608,total-1)!=-4 ||
+    iterate(rsqa_canary,512,1,p+4608)!=1 ? -1 :
+  let got=std_trow_wire_v2_framed_encode(p+1728,p+576,p+608,p+8000+offset,total) in
+  got!=total || iterate(frqa_prefix,width,1,p+8000+offset,body)!=1 ||
+    iterate(rsqa_equal,body,1,p+8000+offset+width,p+2496)!=1 ? -1 :
+  let copy=buf_copy(p+22000+i*512,p+128,416) in let q=p+25000+i*32 in
+  let a=rsqa_put(q+(copy&0),0,offset) in let b=rsqa_put(a,8,offset+width) in
+  let d=rsqa_put(b,16,body) in let e=rsqa_put(d,24,total) in offset+total+(e&0);
+
+/// Fixed stream geometry and initial destination snapshot.
+effect(mmap) fn frqa_setup(p:int,method:int,base:int,max_frame:int,cap:int)->bool =
+  let a=iterate(rsqa_fill,416,p+1216) in let b=buf_copy(p+28000,p+1216,416) in
+  let c=std_trow_wire_row_init(p+1152+(b&0)+(a&0),p+704,4,p+832,cap,p+1088) in
+  let d=std_trow_wire_row_init(p+1664+(c&0),p+1216,4,p+1344,cap,p+1600) in
+  let sp=std_trow_wire_v2_framed_spec_init(p+27000+(d&0),p+576,p+1152,p+1664,max_frame,base) in
+  let can=rsqa_put(p+27100+(sp&0),480,-1) in
+  let rc=std_trow_wire_v2_framed_init(p+27100+(can&0),480,p+27000,method) in
+  c==0 && d==0 && sp==0 && rc==0 &&
+    std_trow_wire_v2_framed_status(p+27100)==0 && std_trow_wire_v2_framed_consumed(p+27100)==0 &&
+    std_trow_wire_v2_framed_next_offset(p+27100)==base &&
+    std_trow_wire_v2_framed_frame_offset(p+27100)==base &&
+    std_trow_wire_v2_framed_body_offset(p+27100)==-1 &&
+    std_trow_wire_v2_framed_body_length(p+27100)==0 &&
+    std_trow_wire_v2_framed_published(p+27100)==0 &&
+    std_trow_wire_v2_framed_error_offset(p+27100)==-1 &&
+    buf_u64(p+27100,480)==-1 && iterate(rsqa_equal,416,1,p+1216,p+28000)==1;
+
+/// Compare whole destination against preceding committed snapshot.
+effect(mmap) fn frqa_unchanged(p:int)->bool = iterate(rsqa_equal,416,1,p+1216,p+28000)==1;
+
+/// Validate new row publication, including untouched previous tail, and snapshot it.
+effect(mmap) fn frqa_publish(p:int,index:int)->bool =
+  let q=p+22000+index*512 in let used=buf_u64(q+384,16) in
+  iterate(rsqa_equal,128,1,p+1216,q)==1 &&
+    iterate(rsqa_equal,used,1,p+1344,q+128)==1 &&
+    iterate(rsqa_equal,256-used,1,p+1344+used,p+28000+128+used)==1 &&
+    iterate(rsqa_equal,32,1,p+1600,q+384)==1 &&
+    (buf_copy(p+28000,p+1216,416)&0)==0;
+
+/// Ready publication blocks all subsequent inspection, finish preserves it, ack unblocks.
+effect(mmap) fn frqa_ack(p:int,pos:int,base:int,published:int)->bool =
+  let c=p+27100 in
+  std_trow_wire_v2_framed_feed(c,p+8000+pos,1)!=0 ||
+    std_trow_wire_v2_framed_finish(c)!=1 || frqa_unchanged(p)==false ||
+    std_trow_wire_v2_framed_ack(c)!=0 ? false :
+  std_trow_wire_v2_framed_status(c)==0 &&
+    std_trow_wire_v2_framed_published(c)==published &&
+    std_trow_wire_v2_framed_next_offset(c)==base+pos &&
+    std_trow_wire_v2_framed_frame_offset(c)==base+pos &&
+    std_trow_wire_v2_framed_body_offset(c)==-1 && std_trow_wire_v2_framed_body_length(c)==0 &&
+    std_trow_wire_v2_framed_body_consumed(c)==0 &&
+    std_trow_wire_v2_framed_ack(c)==-4 && frqa_unchanged(p);
+
+/// Process one offered suffix, stopping exactly at next row publication.
+effect(mmap) fn frqa_step(ok:int,i:int,p:int,end:int,base:int)->int =
+  ok!=1 ? 0 :
+  let c=p+27100 in let start=std_trow_wire_v2_framed_consumed(c) in
+  start>=end ? 1 :
+  let index=std_trow_wire_v2_framed_published(c) in let q=p+25000+index*32 in
+  let frame=buf_u64(q,0) in let body=buf_u64(q,8) in let length=buf_u64(q,16) in
+  let stop=frame+buf_u64(q,24) in let pos=end<stop ? end : stop in
+  let cp=buf_copy(p+3072,p+8000+start,end-start) in
+  let got=std_trow_wire_v2_framed_feed(c+(cp&0),p+3072,end-start) in
+  let poison=iterate(rsqa_fill,512,p+3072+(got&0)) in
+  got!=pos-start || std_trow_wire_v2_framed_consumed(c+(poison&0))!=pos ||
+    std_trow_wire_v2_framed_next_offset(c)!=base+pos ||
+    std_trow_wire_v2_framed_frame_offset(c)!=base+frame ||
+    std_trow_wire_v2_framed_body_offset(c)!=(pos>=body ? base+body : -1) ||
+    std_trow_wire_v2_framed_body_length(c)!=(pos>=body ? length : 0) ||
+    std_trow_wire_v2_framed_body_consumed(c)!=(pos>=body ? pos-body : 0) ||
+    std_trow_wire_v2_framed_error_offset(c)!=-1 || buf_u64(c,480)!=-1 ? 0 :
+  pos==stop ?
+    (std_trow_wire_v2_framed_status(c)==1 && std_trow_wire_v2_framed_published(c)==index+1 &&
+     frqa_publish(p,index) && frqa_ack(p,pos,base,index+1) ? 1 : 0) :
+  std_trow_wire_v2_framed_status(c)==0 && std_trow_wire_v2_framed_published(c)==index &&
+    frqa_unchanged(p) ? 1 : 0;
+
+/// Retry unconsumed suffixes after explicit acknowledgements; no resync or discarded input.
+effect(mmap) fn frqa_segment(p:int,end:int,base:int)->bool =
+  std_trow_wire_v2_framed_feed(p+27100,0,0)==0 && frqa_unchanged(p) &&
+    iterate(frqa_step,end+1,1,p,end,base)==1 && std_trow_wire_v2_framed_consumed(p+27100)==end;
+
+/// All two-way cuts under method 0 or 1, with exact absolute maximum coordinate.
+effect(mmap) fn frqa_cut(ok:int,i:int,p:int,total:int,method:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-total in
+  frqa_setup(p,method,base,512,256)==false ||
+    frqa_segment(p,i,base)==false || frqa_segment(p,total,base)==false ? 0 :
+  std_trow_wire_v2_framed_published(p+27100)==4 &&
+    std_trow_wire_v2_framed_finish(p+27100)==2 &&
+    std_trow_wire_v2_framed_status(p+27100)==2 &&
+    std_trow_wire_v2_framed_next_offset(p+27100)==9223372036854775807 &&
+    std_trow_wire_v2_framed_feed(p+27100,p+8000,1)==0 && frqa_unchanged(p) ? 1 : 0;
+
+/// Every byte as its own source chunk, alternating ack boundaries exactly.
+effect(mmap) fn frqa_byte(ok:int,i:int,p:int)->int =
+  ok==1 && frqa_segment(p,i+1,100) ? 1 : 0;
+
+/// Both underlying body decoders and every cut/one-byte partition.
+effect(mmap) fn frqa_methods(ok:int,method:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  iterate(frqa_cut,total+1,1,p,total,method)!=1 ||
+    frqa_setup(p,method,100,512,256)==false ||
+    iterate(frqa_byte,total,1,p)!=1 ? 0 :
+  std_trow_wire_v2_framed_finish(p+27100)==2 && std_trow_wire_v2_framed_published(p+27100)==4 ? 1 : 0;
+
+
+/// Initialize preflight and framed cursor, check exact prefix/body geometry.
+effect(mmap) fn frea_init(p:int,total:int,base:int)->bool =
+  let body=buf_u64(p,7000) in let width=total-body in
+  let a=rsqa_put(p+4000,200,-1) in let b=rsqa_put(p+4300+(a&0),464,-1) in
+  let rc=std_trow_wire_v2_framed_stream_encode_init(p+4000+(b&0),200,p+576,p+608,base,p+4300) in
+  rc==0 && std_trow_wire_v2_framed_stream_encode_status(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_total(p+4000)==total &&
+    std_trow_wire_v2_framed_stream_encode_prefix_length(p+4000)==width &&
+    std_trow_wire_v2_framed_stream_encode_body_length(p+4000)==body &&
+    std_trow_wire_v2_framed_stream_encode_prefix_written(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_body_written(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_written(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_last_written(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_remaining(p+4000)==total &&
+    std_trow_wire_v2_framed_stream_encode_next_offset(p+4000)==base &&
+    std_trow_wire_v2_framed_stream_encode_body_offset(p+4000)==base+width &&
+    std_trow_wire_v2_framed_stream_encode_error_offset(p+4000)==-1 &&
+    buf_u64(p+4000,200)==-1 && buf_u64(p+4300,464)==-1 &&
+    (iterate(rsqa_fill,464,p+4300)&0)==0;
+
+/// Exact emitted bytes and prefix/body counters under arbitrary tight capacity.
+effect(mmap) fn frea_feed(p:int,cap:int,total:int,base:int)->bool =
+  let c=p+4000 in let before=std_trow_wire_v2_framed_stream_encode_written(c) in
+  let width=total-buf_u64(p,7000) in let remain=total-before in let expected=cap<remain ? cap : remain in
+  let can=iterate(rsqa_fill,512,p+4800) in
+  let got=std_trow_wire_v2_framed_stream_encode_feed(c+(can&0),cap==0 ? 0 : p+4800,cap) in
+  let pos=before+got in
+  got!=expected || std_trow_wire_v2_framed_stream_encode_last_written(c)!=got ||
+    std_trow_wire_v2_framed_stream_encode_written(c)!=pos ||
+    std_trow_wire_v2_framed_stream_encode_prefix_written(c)!=(pos<width ? pos : width) ||
+    std_trow_wire_v2_framed_stream_encode_body_written(c)!=(pos<width ? 0 : pos-width) ||
+    std_trow_wire_v2_framed_stream_encode_remaining(c)!=total-pos ||
+    std_trow_wire_v2_framed_stream_encode_next_offset(c)!=base+pos ||
+    std_trow_wire_v2_framed_stream_encode_body_offset(c)!=base+width ||
+    std_trow_wire_v2_framed_stream_encode_status(c)!=(pos==total ? 1 : 0) ||
+    std_trow_wire_v2_framed_stream_encode_error_offset(c)!=-1 ||
+    buf_u64(c,200)!=-1 || buf_u64(p+4300,464)!=-1 ||
+    iterate(rsqa_equal,got,1,p+4800,p+5400+before)!=1 ||
+    iterate(rsqa_canary,512-got,1,p+4800+got)!=1 ? false :
+  let cp=buf_copy(p+6000+before,p+4800,got) in
+  (iterate(rsqa_fill,512,p+4800+(cp&0))&0)==0;
+
+/// Complete canonical concatenation and idempotent finalization.
+effect(mmap) fn frea_complete(p:int,total:int,base:int)->bool =
+  std_trow_wire_v2_framed_stream_encode_finish(p+4000)==1 &&
+    frea_feed(p,3,total,base) && iterate(rsqa_equal,total,1,p+6000,p+5400)==1;
+
+/// Every two-call output capacity split including inside cached length prefix.
+effect(mmap) fn frea_cut(ok:int,k:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-total in
+  frea_init(p,total,base) && frea_feed(p,0,total,base) &&
+    frea_feed(p,k,total,base) && frea_feed(p,0,total,base) &&
+    frea_feed(p,total-k,total,base) && frea_complete(p,total,base) ? 1 : 0;
+
+/// Every small cap or alternating cap schedule.
+effect(mmap) fn frea_cap_step(ok:int,i:int,p:int,total:int,policy:int)->int =
+  ok!=1 ? 0 :
+  std_trow_wire_v2_framed_stream_encode_status(p+4000)==1 ? 1 :
+  let cap=policy<=12 ? policy : 1+i%17 in
+  frea_feed(p,0,total,12345) && frea_feed(p,cap,total,12345) ? 1 : 0;
+
+/// Repeated output cap policy with exact canonical concatenation.
+effect(mmap) fn frea_policy(ok:int,i:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  frea_init(p,total,12345)==false ||
+    iterate(frea_cap_step,total,1,p,total,i+1)!=1 ? 0 :
+  frea_complete(p,total,12345) ? 1 : 0;
+
+/// Every proper frame prefix abandonment, including a partial length varint.
+effect(mmap) fn frea_abort(ok:int,k:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  frea_init(p,total,100)==false || frea_feed(p,k,total,100)==false ? 0 :
+  let c=p+4000 in let width=total-buf_u64(p,7000) in
+  std_trow_wire_v2_framed_stream_encode_finish(c)!=-1 ||
+    std_trow_wire_v2_framed_stream_encode_status(c)!=-1 ||
+    std_trow_wire_v2_framed_stream_encode_error_offset(c)!=100+k ||
+    std_trow_wire_v2_framed_stream_encode_written(c)!=k ||
+    std_trow_wire_v2_framed_stream_encode_prefix_written(c)!=(k<width ? k : width) ||
+    std_trow_wire_v2_framed_stream_encode_body_written(c)!=(k<width ? 0 : k-width) ||
+    std_trow_wire_v2_framed_stream_encode_remaining(c)!=total-k ||
+    std_trow_wire_v2_framed_stream_encode_last_written(c)!=k ||
+    iterate(rsqa_equal,k,1,p+6000,p+5400)!=1 ? 0 :
+  let can=iterate(rsqa_fill,512,p+4800) in
+  std_trow_wire_v2_framed_stream_encode_feed(c+(can&0),p+4800,512)==0 &&
+    std_trow_wire_v2_framed_stream_encode_last_written(c)==0 &&
+    std_trow_wire_v2_framed_stream_encode_finish(c)==-1 &&
+    iterate(rsqa_canary,512,1,p+4800)==1 &&
+    iterate(rsqa_equal,k,1,p+6000,p+5400)==1 ? 1 : 0;
+
+/// Create one independently typed source and exact one-shot framed reference bytes.
+effect(mmap) fn frea_prepare(p:int,kind:int)->int =
+  let body=rsqa_source(p,kind) in let a=rsqa_put(p,7000,body) in
+  std_trow_wire_v2_framed_encode(p+1728+(a&0),p+576,p+608,p+5400,512);
+
+/// Build four concatenated frames using only emitted streaming bytes for actual sequence.
+effect(mmap) fn frea_build(offset:int,i:int,p:int)->int =
+  offset<0 ? offset :
+  let total=frea_prepare(p,i) in let body=buf_u64(p,7000) in let width=total-body in
+  total<1 || iterate(frea_cut,total+1,1,p,total)!=1 ||
+    iterate(frea_policy,13,1,p,total)!=1 ||
+    iterate(frea_abort,total,1,p,total)!=1 ||
+    frea_policy(1,2,p,total)!=1 ? -1 :
+  let cp=buf_copy(p+8000+offset,p+6000,total) in
+  let row=buf_copy(p+22000+i*512+(cp&0),p+128,416) in let q=p+25000+i*32 in
+  let a=rsqa_put(q+(row&0),0,offset) in let b=rsqa_put(a,8,offset+width) in
+  let d=rsqa_put(b,16,body) in let e=rsqa_put(d,24,total) in offset+total+(e&0);
+
+/// All 25 persistent context words remain untouched on rejected init.
+effect(mmap) fn frea_ctx_fill(p:int,i:int)->int = rsqa_put(p,i*8,-1);
+/// Context sentinel check.
+effect(mmap) fn frea_ctx_canary(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Every invalid late source field rejects before persistent state/output writes.
+effect(mmap) fn frea_bad_source(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let total=frea_prepare(p,0) in total<1 ? 0 :
+  let a=iterate(frea_ctx_fill,25,p+4000) in let b=iterate(rsqa_fill,512,p+4800+(a&0)) in
+  let bad=i==0 ? buf_set_byte(p+256+(b&0),0,255) :
+    i==1 ? buf_set_u64(p+128+32+(b&0),16,2) :
+    i==2 ? buf_set_u64(p+128+96+(b&0),16,1) :
+    i==3 ? buf_set_u64(p+512+(b&0),24,0) : buf_set_u64(p+128+64+(b&0),16,1) in
+  std_trow_wire_v2_framed_stream_encode_init(p+4000+(bad&0),200,p+576,p+608,0,p+4300)==-3 &&
+    iterate(frea_ctx_canary,25,1,p+4000)==1 && iterate(rsqa_canary,512,1,p+4800)==1 ? 1 : 0;
+
+/// Invalid context/scratch/absolute/feeding geometry preserves initialized state exactly.
+effect(mmap) fn frea_geometry(p:int)->bool =
+  let total=frea_prepare(p,0) in total<1 ? false :
+  let a=iterate(frea_ctx_fill,25,p+4000) in
+  std_trow_wire_v2_framed_stream_encode_context_size()!=200 ||
+    std_trow_wire_v2_framed_stream_encode_scratch_size()!=464 ||
+    std_trow_wire_v2_framed_stream_encode_feed_quantum()!=4096 ||
+    std_trow_wire_v2_framed_stream_encode_init(p+4000+(a&0),199,p+576,p+608,0,p+4300)!=-4 ||
+    std_trow_wire_v2_framed_stream_encode_init(p+4000,200,p+576,p+608,0,0)!=-4 ||
+    std_trow_wire_v2_framed_stream_encode_init(p+4000,200,p+576,p+608,0,p+4000)!=-4 ||
+    std_trow_wire_v2_framed_stream_encode_init(p+4000,200,p+576,p+608,-1,p+4300)!=-4 ||
+    std_trow_wire_v2_framed_stream_encode_init(p+4000,200,p+576,p+608,9223372036854775807,p+4300)!=-4 ||
+    std_trow_wire_v2_framed_stream_encode_init(0,200,p+576,p+608,0,p+4300)!=-4 ||
+    iterate(frea_ctx_canary,25,1,p+4000)!=1 ? false :
+  frea_init(p,total,100)==false || frea_feed(p,3,total,100)==false ? false :
+  std_trow_wire_v2_framed_stream_encode_feed(p+4000,0,1)==-4 &&
+    std_trow_wire_v2_framed_stream_encode_feed(p+4000,p+4800,-1)==-4 &&
+    std_trow_wire_v2_framed_stream_encode_feed(0,p+4800,1)==-4 &&
+    std_trow_wire_v2_framed_stream_encode_finish(0)==-4 &&
+    std_trow_wire_v2_framed_stream_encode_written(p+4000)==3 &&
+    std_trow_wire_v2_framed_stream_encode_last_written(p+4000)==3 &&
+    std_trow_wire_v2_framed_stream_encode_next_offset(p+4000)==103 &&
+    std_trow_wire_v2_framed_stream_encode_status(p+4000)==0 &&
+    std_trow_wire_v2_framed_stream_encode_error_offset(p+4000)==-1 &&
+    iterate(rsqa_canary,512,1,p+4800)==1;
+
+/// 5000-byte body, total prefix+body quantum and exact large-frame concatenation.
+effect(mmap) fn frea_long(p:int)->bool =
+  let a=rsqa_col(p,0,3,0,6000) in
+  let b=std_trow_wire_schema_init(p+576+(a&0),p,1,1) in
+  let c=std_trow_wire_row_init(p+608+(b&0),p+30000,1,p+30100,6000,p+36200) in
+  let f=rsqa_put(p+30000+(c&0),0,3) in let g=rsqa_put(f,8,0) in
+  let h=rsqa_put(g,16,0) in let j=rsqa_put(h,24,5000) in
+  let m=rsqa_put(p+36200+(j&0),0,0) in let l=rsqa_put(m,8,1) in
+  let q=rsqa_put(l,16,5000) in let z=rsqa_put(q,24,1) in
+  let fill=iterate(rsqa_fill,5000,p+30100+(z&0)) in
+  let n=std_trow_wire_v2_framed_encode(p+1728+(fill&0),p+576,p+608,p+49200,6000) in
+  n<=4096 ? false :
+  let can=iterate(rsqa_fill,6000,p+56000) in
+  let rc=std_trow_wire_v2_framed_stream_encode_init(p+4000+(can&0),200,p+576,p+608,0,p+4300) in
+  rc!=0 || std_trow_wire_v2_framed_stream_encode_feed(p+4000,p+56000,6000)!=4096 ||
+    std_trow_wire_v2_framed_stream_encode_status(p+4000)!=0 ||
+    std_trow_wire_v2_framed_stream_encode_prefix_written(p+4000)!=2 ||
+    std_trow_wire_v2_framed_stream_encode_body_written(p+4000)!=4094 ||
+    iterate(rsqa_equal,4096,1,p+56000,p+49200)!=1 ||
+    iterate(rsqa_canary,1904,1,p+56000+4096)!=1 ? false :
+  std_trow_wire_v2_framed_stream_encode_feed(p+4000,p+56000+4096,1904)==n-4096 &&
+    std_trow_wire_v2_framed_stream_encode_status(p+4000)==1 &&
+    std_trow_wire_v2_framed_stream_encode_finish(p+4000)==1 &&
+    iterate(rsqa_equal,n,1,p+49200,p+56000)==1 &&
+    iterate(rsqa_canary,6000-n,1,p+56000+n)==1;
+
+
+/// Advance large frame with 4096-sized residual output chunks.
+effect(mmap) fn frea_long3_step(ok:int,i:int,p:int,total:int)->int =
+  ok!=1 ? 0 :
+  let c=p+4000 in let pos=std_trow_wire_v2_framed_stream_encode_written(c) in
+  pos==total ? 1 :
+  let got=std_trow_wire_v2_framed_stream_encode_feed(c,p+130000+pos,4096) in
+  got==(total-pos<4096 ? total-pos : 4096) ? 1 : 0;
+
+/// Actual three-byte cached length prefix, split at each prefix byte then bulk body.
+effect(mmap) fn frea_long3(p:int)->bool =
+  let a=rsqa_col(p,0,3,0,20000) in
+  let b=std_trow_wire_schema_init(p+576+(a&0),p,1,1) in
+  let c=std_trow_wire_row_init(p+608+(b&0),p+30000,1,p+70000,20000,p+36200) in
+  let f=rsqa_put(p+30000+(c&0),0,3) in let g=rsqa_put(f,8,0) in
+  let h=rsqa_put(g,16,0) in let j=rsqa_put(h,24,20000) in
+  let m=rsqa_put(p+36200+(j&0),0,0) in let l=rsqa_put(m,8,1) in
+  let q=rsqa_put(l,16,20000) in let z=rsqa_put(q,24,1) in
+  let fill=iterate(rsqa_fill,20000,p+70000+(z&0)) in
+  let total=std_trow_wire_v2_framed_encode(p+1728+(fill&0),p+576,p+608,p+100000,21000) in
+  total<16384 ? false :
+  let can=iterate(rsqa_fill,21000,p+130000) in
+  let rc=std_trow_wire_v2_framed_stream_encode_init(p+4000+(can&0),200,p+576,p+608,0,p+4300) in
+  rc!=0 || std_trow_wire_v2_framed_stream_encode_prefix_length(p+4000)!=3 ||
+    std_trow_wire_v2_framed_stream_encode_feed(p+4000,p+130000,1)!=1 ||
+    std_trow_wire_v2_framed_stream_encode_prefix_written(p+4000)!=1 ||
+    std_trow_wire_v2_framed_stream_encode_body_written(p+4000)!=0 ||
+    std_trow_wire_v2_framed_stream_encode_feed(p+4000,p+130001,1)!=1 ||
+    std_trow_wire_v2_framed_stream_encode_prefix_written(p+4000)!=2 ||
+    std_trow_wire_v2_framed_stream_encode_body_written(p+4000)!=0 ? false :
+  iterate(frea_long3_step,8,1,p,total)==1 &&
+    std_trow_wire_v2_framed_stream_encode_written(p+4000)==total &&
+    std_trow_wire_v2_framed_stream_encode_finish(p+4000)==1 &&
+    iterate(rsqa_equal,total,1,p+130000,p+100000)==1 &&
+    iterate(rsqa_canary,21000-total,1,p+130000+total)==1;
+
+/// Native framed streaming encoder and concatenated sequence cross-decoder proof.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(262144) in frea_geometry(p)==false ? sys_exit(1) :
+  let total=iterate(frea_build,4,0,p) in total<1 ? sys_exit(2) :
+  iterate(frqa_methods,2,1,p,total)!=1 ? sys_exit(3) :
+  iterate(frea_bad_source,5,1,p)!=1 ? sys_exit(4) :
+  sys_exit(frea_long(p)==false || frea_long3(p)==false ? 5 : 0);
