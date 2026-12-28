@@ -17630,7 +17630,7 @@ std/codec_config.gs:427	std_toml_err_ok	() -> int	-	Restored Wave 8 PQC-safe std
 std/codec_config.gs:430	dotenv_max_line	() -> int	-	Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
 std/codec_config.gs:433	ulid_rand_chars	() -> int	-	Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
 std/codec_config.gs:436	ulid_ts_chars	() -> int	-	Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
-std/codec_json.gs:11	std_jint_fits_i64	(digits:int) -> int	-	[JSON codec] std jint fits i64. Params: (digits). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:11	std_jint_fits_i64	(digits:int) -> int	-	Decimal digit-count prefilter only (19 digits can still overflow signed i64).
 std/codec_json.gs:25	std_jquery_valid_depth	(depth:int) -> int	-	[JSON codec] std jquery valid depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:32	std_jquery_node_is_kind	(tape:ints, node:int, kind:int) -> int	-	[JSON codec] std jquery node is kind. Params: (tape, node, kind). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:36	std_jquery_array_len	(tape:ints, arr_node:int) -> int	-	[JSON codec] std jquery array len. Params: (tape, arr_node). Returns: int (negative/non-zero signals contract error).
@@ -17777,54 +17777,57 @@ std/codec_json.gs:1076	j_find_key_swar_step	(st:int, _i:int, b:int, scr:int) -> 
 std/codec_json.gs:1109	j_find_key_swar_r8	(st:int, _i:int, b:int, scr:int) -> int	buf	[JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<50 | esc<<49 | in_str<<48 | depth<<32 | pos).
 std/codec_json.gs:1122	json_find_val_off	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json find val off. Params: (sl, key, scr). Returns: int (byte offset immediately after top-level "key": or -1 if missing, inval
 std/codec_json.gs:1140	j_skip_ws_at	(b:int, off:int, end:int, scr:int) -> int	buf	[JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1145	json_get_i64	(sl:int, key:int, scr:int) -> int	buf	[JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1159	j_copy_qstr_s	(src:int, i:int, scr:int) -> int	buf	[JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1172	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	[JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1191	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
-std/codec_json.gs:1193	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
-std/codec_json.gs:1195	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
-std/codec_json.gs:1198	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1203	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1218	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1230	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
-std/codec_json.gs:1234	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1244	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1251	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1263	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1267	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1271	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1275	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1284	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1303	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1307	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1311	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1315	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1319	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1324	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1328	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1332	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1338	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1343	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1347	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1352	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1359	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1367	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1376	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1400	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1404	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1410	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1419	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1426	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1434	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1442	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
-std/codec_json.gs:1445	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
-std/codec_json.gs:1448	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
-std/codec_json.gs:1450	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
-std/codec_json.gs:1453	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
-std/codec_json.gs:1455	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
-std/codec_json.gs:1458	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
-std/codec_json.gs:1460	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
-std/codec_json.gs:1462	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
+std/codec_json.gs:1144	std_jint_i64_digit_ok	(acc:int, digit:int, negative:int) -> int	-	Check a digit before extending a nonpositive accumulator; sign selects the i64 limit.
+std/codec_json.gs:1150	std_jint_i64_step	(buf:int, i:int, scr:int) -> int	buf	Extend one decimal-prefix digit; overflow clears success and stops scanning.
+std/codec_json.gs:1166	std_jint_parse_i64	(buf:int, off:int, maxn:int, scr:int) -> int	buf	Returns 0 with success=0 for overflow/no digits. A valid zero has success=1.
+std/codec_json.gs:1181	json_get_i64	(sl:int, key:int, scr:int) -> int	buf	Return a signed decimal prefix; scr+28 is 1 on success and 0 on missing/overflow/no digits.
+std/codec_json.gs:1195	j_copy_qstr_s	(src:int, i:int, scr:int) -> int	buf	[JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1208	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	[JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1227	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
+std/codec_json.gs:1229	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
+std/codec_json.gs:1231	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
+std/codec_json.gs:1234	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1239	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1254	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1266	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
+std/codec_json.gs:1270	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1280	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1287	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1299	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1303	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1307	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1311	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1320	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1339	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1343	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1347	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1351	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1355	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1360	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1364	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1368	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1374	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1379	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1383	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1388	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1395	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1403	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1412	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1436	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1440	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1446	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1455	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1462	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1470	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1478	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
+std/codec_json.gs:1481	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
+std/codec_json.gs:1484	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
+std/codec_json.gs:1486	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
+std/codec_json.gs:1489	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
+std/codec_json.gs:1491	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
+std/codec_json.gs:1494	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
+std/codec_json.gs:1496	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
+std/codec_json.gs:1498	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
 std/codec_varint.gs:14	ber_tag_class	(tag: int) -> int	-	[codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:17	ber_tag_constructed	(tag: int) -> int	-	[codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:21	ber_len_bytes_ok	(n: int) -> int	-	[codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).
@@ -20147,7 +20150,7 @@ std/stateful_cap_token.gs:13	scap_tag	(principal_id: int, cap_mask: int, exp_epo
 std/stateful_cap_token.gs:17	scap_verify	(principal_id: int, cap_mask: int, req_cap: int, exp_epoch: int, now_epoch: int, nonce: int, presented_tag: int) -> int	-	[stateful cap token] scap verify. Params: (principal_id, cap_mask, req_cap, exp_epoch, now_epoch, nonce, presented_tag). Returns: int (negat
 std/stdlib_barrier_epoch_core.gs:7	entry	(op: int, a: int, b: int, c: int, d: int, e: int) -> int requires op >	-	[stdlib barrier epoch core] entry. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:9	std_ordered_page_index	(i:int, start:int, stride:int) -> int	-	[storage pages] std ordered page index. Params: (i, start, stride). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:19	std_row_page_count	(rows:int) -> int	-	[storage pages] std row page count. Params: (rows). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:19	std_row_page_count	(rows:int) -> int	-	Return ceil(rows/128), treating nonpositive row counts as zero.
 std/storage_pages.gs:29	std_owner_can_release	(refcount:int) -> int	-	[storage pages] std owner can release. Params: (refcount). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:38	std_srot_next_segment	(cur:int, count:int) -> int	-	[storage pages] std srot next segment. Params: (cur, count). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:47	std_avl_reserved_words	() -> int	-	[storage pages] std avl reserved words. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -20692,6 +20695,9 @@ tests/std/compute_worker_daemon_e2e.gs:167	main	(argc_dummy:int) -> int	mmap, op
 tests/std/fenced_wrapper_eof_fix_spec.gs:7	fw_eof_guard_entry	(expected:int, got:int, probe_rc:int) -> int requires expected >	-	[fenced wrapper eof fix spec] fw eof guard entry. Params: (expected, got, probe_rc). Returns: int (negative/non-zero signals contract error)
 tests/std/frame_abi_eof_strict_contract.gs:6	entry	(op: int, a: int, b: int, c: int, d: int, e: int) -> int requires op >	-	[frame abi eof strict contract] entry. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 tests/std/gcra_admission_selftest.gs:5	main	() -> int	-	Entry point invoking gcra_selftest(). Returns: 0 on pass.
+tests/std/json_i64_range_gate.gs:5	jint_gate_value	(p:int, a:int, b:int, c:int, d:int, n:int) -> int	buf	Stage a bounded JSON object as little-endian byte words and call the public i64 getter.
+tests/std/json_i64_range_gate.gs:15	jint_gate_bounds	(p:int) -> int	buf	Sign consumes one byte of the supplied length; bytes outside a slice are ignored.
+tests/std/json_i64_range_gate.gs:27	main	() -> int	mmap, exit	Return the number of the first failed range/compatibility case, zero if all pass.
 tests/std/json_surrogate_compat_gate.gs:4	main	() -> int	exit	Check the legacy JSON predicate API and pair validator without importing Unicode explicitly.
 tests/std/phase24_http_kv_gate.gs:29	p24_p4	(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints	-	Store a 32-bit value at offset using four little-endian byte writes.
 tests/std/phase24_http_kv_gate.gs:33	rec	(s:ints, id:int, ok:int) -> ints	-	Record one gate check pass/fail outcome into the result summary counters.
@@ -26331,151 +26337,151 @@ tools/gs-cli/gs_main.gs:4591	ga_opt_guard_step	(bad:int, i:int, base:int) -> int
 tools/gs-cli/gs_main.gs:4595	ga_do_opt_guard	(mem:int, argc:int, base:int) -> int	mmap, write, exit_group	Execute fail-closed unknown-option guard check.
 tools/gs-cli/gs_main.gs:4611	ga_is_dispatch	(p:int) -> int	-	Return 1 if auxiliary arg matches "dispatch".
 tools/gs-cli/gs_main.gs:4613	ga_is_help_cmd	(p:int) -> int	-	Return 1 if dispatch target is help.
-tools/gs-cli/gs_main.gs:4615	ga_is_gs_no_root	(p:int) -> int	-	Return 1 if dispatch target runs gs without explicit root.
-tools/gs-cli/gs_main.gs:4617	ga_is_doctor_cmd	(p:int) -> int	-	Return 1 if dispatch target is doctor.
-tools/gs-cli/gs_main.gs:4619	ga_is_doctor_ok	(p:int) -> int	-	Return 1 if doctor invocation options are supported.
-tools/gs-cli/gs_main.gs:4621	ga_is_gs_root_a	(p:int) -> int	-	Return 1 if dispatch target matches root-scoped gs group A.
-tools/gs-cli/gs_main.gs:4623	ga_is_gs_root_b	(p:int) -> int	-	Return 1 if dispatch target matches root-scoped gs group B.
-tools/gs-cli/gs_main.gs:4625	ga_is_apps_cmd	(p:int) -> int	-	Return 1 if dispatch target is apps.
-tools/gs-cli/gs_main.gs:4627	ga_is_pins_cmd	(p:int) -> int	-	Return 1 if dispatch target is pins.
-tools/gs-cli/gs_main.gs:4629	ga_is_seed_a	(p:int) -> int	-	Return 1 if dispatch target matches seed passthrough group A.
-tools/gs-cli/gs_main.gs:4631	ga_is_seed_b	(p:int) -> int	-	Return 1 if dispatch target matches seed passthrough group B.
-tools/gs-cli/gs_main.gs:4634	ga_copy_av_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for dispatch forwarding.
-tools/gs-cli/gs_main.gs:4642	ga_exec_gs	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Execve gs binary with forwarded dispatch argv.
-tools/gs-cli/gs_main.gs:4664	ga_exec_seed	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int	buf, fs_rw, write, execve, exit_group	Execve gs-seed binary with forwarded dispatch argv.
-tools/gs-cli/gs_main.gs:4694	ga_is_help_skip	(p:int) -> int	buf	Return 1 if help flag should skip route execution.
-tools/gs-cli/gs_main.gs:4697	ga_is_ci_stats	(p:int) -> int	buf	Return 1 if dispatch target is ci-stats.
-tools/gs-cli/gs_main.gs:4700	ga_is_canon_sub_check	(p:int) -> int	buf	Return 1 if dispatch target is canon check.
-tools/gs-cli/gs_main.gs:4703	ga_is_replay_cmd	(p:int) -> int	buf	Return 1 if dispatch target is replay.
-tools/gs-cli/gs_main.gs:4706	ga_is_selftest_flag	(p:int) -> int	buf	Return 1 if argument matches "--selftest".
-tools/gs-cli/gs_main.gs:4709	ga_is_run_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run.
-tools/gs-cli/gs_main.gs:4712	ga_is_dx_smoke_cmd	(p:int) -> int	buf	Return 1 if dispatch target is dx-smoke.
-tools/gs-cli/gs_main.gs:4715	ga_is_run_sb_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run-sandboxed.
-tools/gs-cli/gs_main.gs:4718	ga_is_handoff_cmd	(p:int) -> int	buf	Return 1 if dispatch target is handoff.
-tools/gs-cli/gs_main.gs:4721	ga_is_evolve_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve.
-tools/gs-cli/gs_main.gs:4724	ga_is_evolve_apply_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve-apply.
-tools/gs-cli/gs_main.gs:4727	ga_is_apply_flag	(p:int) -> int	buf	Return 1 if argument matches "--apply".
-tools/gs-cli/gs_main.gs:4730	ga_is_impact_cmd	(p:int) -> int	buf	Return 1 if dispatch target is impact.
-tools/gs-cli/gs_main.gs:4733	ga_is_graph_cmd	(p:int) -> int	buf	Return 1 if dispatch target is graph.
-tools/gs-cli/gs_main.gs:4736	ga_is_impact_ok_opt	(p:int) -> int	buf	Return 1 if argument is a valid impact option.
-tools/gs-cli/gs_main.gs:4739	ga_is_json_flag	(p:int) -> int	buf	Return 1 if argument matches "--json".
-tools/gs-cli/gs_main.gs:4742	ga_is_tap_flag	(p:int) -> int	buf	Return 1 if argument matches "--tap".
-tools/gs-cli/gs_main.gs:4745	ga_is_unified_a	(p:int) -> int	buf	Return 1 if dispatch target matches unified group A.
-tools/gs-cli/gs_main.gs:4748	ga_is_unified_b	(p:int) -> int	buf	Return 1 if dispatch target matches unified group B.
-tools/gs-cli/gs_main.gs:4751	ga_is_sha_verify_cmd	(p:int) -> int	buf	Return 1 if dispatch target is sha-verify.
-tools/gs-cli/gs_main.gs:4754	ga_is_release_check_cmd	(p:int) -> int	buf	Return 1 if dispatch target is release-check.
-tools/gs-cli/gs_main.gs:4757	ga_is_audit_tree_cmd	(p:int) -> int	buf	Return 1 if dispatch target is audit-tree.
-tools/gs-cli/gs_main.gs:4761	ga_fork_exec_wait	(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int	buf, fs_rw, close, proc, execve, exit_group	Fork, execve target vector, and wait for exit status.
-tools/gs-cli/gs_main.gs:4782	ga_run_capture	(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Fork/exec child command and capture stdout into buffer.
-tools/gs-cli/gs_main.gs:4808	ga_build_rp	(mem:int, root_ptr:int, dst:int, suf:int) -> int	buf	Build root-relative path string into dispatch buffer.
-tools/gs-cli/gs_main.gs:4813	ga_ensure_cas	(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure dispatch CAS binary exists and is up to date.
-tools/gs-cli/gs_main.gs:4837	ga_exec_pass	(mem:int, bin:int, argc:int, base:int, extra1:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve target binary and forward exit code.
-tools/gs-cli/gs_main.gs:4851	ga_do_canon_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run canon check verification route.
-tools/gs-cli/gs_main.gs:4887	ga_p535_cas	(mem:int) -> int	buf	Write CAS path fragment for phase 535 route.
-tools/gs-cli/gs_main.gs:4891	ga_p536_tools	(mem:int) -> int	buf	Write tools/ path fragment for phase 536 route.
-tools/gs-cli/gs_main.gs:4895	ga_p536_scripts	(mem:int) -> int	buf	Write scripts/ path fragment for phase 536 route.
-tools/gs-cli/gs_main.gs:4899	ga_ensure_cas0	(mem:int, root_ptr:int, _ws:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure primary CAS helper binary at slot 0 exists.
-tools/gs-cli/gs_main.gs:4904	ga_do_ci_stats	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Run ci-stats dispatch route.
-tools/gs-cli/gs_main.gs:4910	ga_put_dec	(dst:int, pos:int, v:int) -> int	buf	Format non-negative decimal integer into buffer.
-tools/gs-cli/gs_main.gs:4931	ga_do_replay	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run replay dispatch route.
-tools/gs-cli/gs_main.gs:4972	ga_do_run_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run generic execution dispatch route.
-tools/gs-cli/gs_main.gs:4992	ga_p535_hand	(mem:int) -> int	buf	Write handoff path fragment for phase 535 route.
-tools/gs-cli/gs_main.gs:4996	ga_cas0_exec_pass	(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve CAS slot-0 binary and pass through exit code.
-tools/gs-cli/gs_main.gs:5001	ga_do_handoff	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run handoff dispatch route.
-tools/gs-cli/gs_main.gs:5014	ga_do_evolve_route	(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run evolve dispatch route.
-tools/gs-cli/gs_main.gs:5025	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
-tools/gs-cli/gs_main.gs:5037	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
-tools/gs-cli/gs_main.gs:5043	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
-tools/gs-cli/gs_main.gs:5048	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
-tools/gs-cli/gs_main.gs:5062	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
-tools/gs-cli/gs_main.gs:5069	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
-tools/gs-cli/gs_main.gs:5077	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
-tools/gs-cli/gs_main.gs:5091	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5096	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5101	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
-tools/gs-cli/gs_main.gs:5105	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
-tools/gs-cli/gs_main.gs:5109	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
-tools/gs-cli/gs_main.gs:5113	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
-tools/gs-cli/gs_main.gs:5136	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
-tools/gs-cli/gs_main.gs:5237	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
-tools/gs-cli/gs_main.gs:5245	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
-tools/gs-cli/gs_main.gs:5276	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
-tools/gs-cli/gs_main.gs:5279	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
-tools/gs-cli/gs_main.gs:5286	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
-tools/gs-cli/gs_main.gs:5290	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
-tools/gs-cli/gs_main.gs:5300	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
-tools/gs-cli/gs_main.gs:5306	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
-tools/gs-cli/gs_main.gs:5315	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
-tools/gs-cli/gs_main.gs:5319	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
-tools/gs-cli/gs_main.gs:5323	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
-tools/gs-cli/gs_main.gs:5330	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
-tools/gs-cli/gs_main.gs:5334	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
-tools/gs-cli/gs_main.gs:5339	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
-tools/gs-cli/gs_main.gs:5344	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
-tools/gs-cli/gs_main.gs:5349	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5354	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5359	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
-tools/gs-cli/gs_main.gs:5364	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
-tools/gs-cli/gs_main.gs:5382	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5397	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5402	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
-tools/gs-cli/gs_main.gs:5412	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
-tools/gs-cli/gs_main.gs:5459	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
-tools/gs-cli/gs_main.gs:5473	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
-tools/gs-cli/gs_main.gs:5484	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int, s_msec:int, s_mnsec:int) -> int	fs_ro, fs_rw, buf	Execute doctor check for root and optionally write cache.
-tools/gs-cli/gs_main.gs:5551	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
-tools/gs-cli/gs_main.gs:5555	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
-tools/gs-cli/gs_main.gs:5561	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
-tools/gs-cli/gs_main.gs:5581	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
-tools/gs-cli/gs_main.gs:5598	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
-tools/gs-cli/gs_main.gs:5614	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
-tools/gs-cli/gs_main.gs:5659	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
-tools/gs-cli/gs_main.gs:5664	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
-tools/gs-cli/gs_main.gs:5669	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
-tools/gs-cli/gs_main.gs:5674	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5679	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5684	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
-tools/gs-cli/gs_main.gs:5689	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
-tools/gs-cli/gs_main.gs:5695	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
-tools/gs-cli/gs_main.gs:5699	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
-tools/gs-cli/gs_main.gs:5707	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
-tools/gs-cli/gs_main.gs:5712	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
-tools/gs-cli/gs_main.gs:5716	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
-tools/gs-cli/gs_main.gs:5826	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
-tools/gs-cli/gs_main.gs:5831	gm_brief_is_help	(p:int) -> int	buf	Return 1 if brief option is -h or --help.
-tools/gs-cli/gs_main.gs:5836	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
-tools/gs-cli/gs_main.gs:5842	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
-tools/gs-cli/gs_main.gs:5849	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
-tools/gs-cli/gs_main.gs:5855	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
-tools/gs-cli/gs_main.gs:5873	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
-tools/gs-cli/gs_main.gs:5892	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
-tools/gs-cli/gs_main.gs:5896	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
-tools/gs-cli/gs_main.gs:5902	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
-tools/gs-cli/gs_main.gs:5907	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
-tools/gs-cli/gs_main.gs:5914	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
-tools/gs-cli/gs_main.gs:5920	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
-tools/gs-cli/gs_main.gs:5928	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
-tools/gs-cli/gs_main.gs:5933	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
-tools/gs-cli/gs_main.gs:5943	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
-tools/gs-cli/gs_main.gs:5956	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
-tools/gs-cli/gs_main.gs:5982	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:5988	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:6002	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
-tools/gs-cli/gs_main.gs:6010	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
-tools/gs-cli/gs_main.gs:6015	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
-tools/gs-cli/gs_main.gs:6047	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
-tools/gs-cli/gs_main.gs:6087	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
-tools/gs-cli/gs_main.gs:6091	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
-tools/gs-cli/gs_main.gs:6099	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
-tools/gs-cli/gs_main.gs:6124	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
-tools/gs-cli/gs_main.gs:6128	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
-tools/gs-cli/gs_main.gs:6141	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
-tools/gs-cli/gs_main.gs:6164	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
-tools/gs-cli/gs_main.gs:6171	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
-tools/gs-cli/gs_main.gs:6243	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
-tools/gs-cli/gs_main.gs:6304	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
-tools/gs-cli/gs_main.gs:6343	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
-tools/gs-cli/gs_main.gs:6412	main	(_argc0:int) -> int	mmap	Process entrypoint allocating arena and invoking gm_entry_main.
+tools/gs-cli/gs_main.gs:4617	ga_is_gs_no_root	(p:int) -> int	-	Return 1 if dispatch target runs gs without explicit root.
+tools/gs-cli/gs_main.gs:4619	ga_is_doctor_cmd	(p:int) -> int	-	Return 1 if dispatch target is doctor.
+tools/gs-cli/gs_main.gs:4621	ga_is_doctor_ok	(p:int) -> int	-	Return 1 if doctor invocation options are supported.
+tools/gs-cli/gs_main.gs:4623	ga_is_gs_root_a	(p:int) -> int	-	Return 1 if dispatch target matches root-scoped gs group A.
+tools/gs-cli/gs_main.gs:4625	ga_is_gs_root_b	(p:int) -> int	-	Return 1 if dispatch target matches root-scoped gs group B.
+tools/gs-cli/gs_main.gs:4627	ga_is_apps_cmd	(p:int) -> int	-	Return 1 if dispatch target is apps.
+tools/gs-cli/gs_main.gs:4629	ga_is_pins_cmd	(p:int) -> int	-	Return 1 if dispatch target is pins.
+tools/gs-cli/gs_main.gs:4631	ga_is_seed_a	(p:int) -> int	-	Return 1 if dispatch target matches seed passthrough group A.
+tools/gs-cli/gs_main.gs:4633	ga_is_seed_b	(p:int) -> int	-	Return 1 if dispatch target matches seed passthrough group B.
+tools/gs-cli/gs_main.gs:4636	ga_copy_av_step	(acc:int, i:int, ctx:int) -> int	buf	Copy one argv pointer for dispatch forwarding.
+tools/gs-cli/gs_main.gs:4644	ga_exec_gs	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int	mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Execve gs binary with forwarded dispatch argv.
+tools/gs-cli/gs_main.gs:4666	ga_exec_seed	(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int	buf, fs_rw, write, execve, exit_group	Execve gs-seed binary with forwarded dispatch argv.
+tools/gs-cli/gs_main.gs:4696	ga_is_help_skip	(p:int) -> int	buf	Return 1 if help flag should skip route execution.
+tools/gs-cli/gs_main.gs:4699	ga_is_ci_stats	(p:int) -> int	buf	Return 1 if dispatch target is ci-stats.
+tools/gs-cli/gs_main.gs:4702	ga_is_canon_sub_check	(p:int) -> int	buf	Return 1 if dispatch target is canon check.
+tools/gs-cli/gs_main.gs:4705	ga_is_replay_cmd	(p:int) -> int	buf	Return 1 if dispatch target is replay.
+tools/gs-cli/gs_main.gs:4708	ga_is_selftest_flag	(p:int) -> int	buf	Return 1 if argument matches "--selftest".
+tools/gs-cli/gs_main.gs:4711	ga_is_run_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run.
+tools/gs-cli/gs_main.gs:4714	ga_is_dx_smoke_cmd	(p:int) -> int	buf	Return 1 if dispatch target is dx-smoke.
+tools/gs-cli/gs_main.gs:4717	ga_is_run_sb_cmd	(p:int) -> int	buf	Return 1 if dispatch target is run-sandboxed.
+tools/gs-cli/gs_main.gs:4720	ga_is_handoff_cmd	(p:int) -> int	buf	Return 1 if dispatch target is handoff.
+tools/gs-cli/gs_main.gs:4723	ga_is_evolve_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve.
+tools/gs-cli/gs_main.gs:4726	ga_is_evolve_apply_cmd	(p:int) -> int	buf	Return 1 if dispatch target is evolve-apply.
+tools/gs-cli/gs_main.gs:4729	ga_is_apply_flag	(p:int) -> int	buf	Return 1 if argument matches "--apply".
+tools/gs-cli/gs_main.gs:4732	ga_is_impact_cmd	(p:int) -> int	buf	Return 1 if dispatch target is impact.
+tools/gs-cli/gs_main.gs:4735	ga_is_graph_cmd	(p:int) -> int	buf	Return 1 if dispatch target is graph.
+tools/gs-cli/gs_main.gs:4738	ga_is_impact_ok_opt	(p:int) -> int	buf	Return 1 if argument is a valid impact option.
+tools/gs-cli/gs_main.gs:4741	ga_is_json_flag	(p:int) -> int	buf	Return 1 if argument matches "--json".
+tools/gs-cli/gs_main.gs:4744	ga_is_tap_flag	(p:int) -> int	buf	Return 1 if argument matches "--tap".
+tools/gs-cli/gs_main.gs:4747	ga_is_unified_a	(p:int) -> int	buf	Return 1 if dispatch target matches unified group A.
+tools/gs-cli/gs_main.gs:4750	ga_is_unified_b	(p:int) -> int	buf	Return 1 if dispatch target matches unified group B.
+tools/gs-cli/gs_main.gs:4753	ga_is_sha_verify_cmd	(p:int) -> int	buf	Return 1 if dispatch target is sha-verify.
+tools/gs-cli/gs_main.gs:4756	ga_is_release_check_cmd	(p:int) -> int	buf	Return 1 if dispatch target is release-check.
+tools/gs-cli/gs_main.gs:4759	ga_is_audit_tree_cmd	(p:int) -> int	buf	Return 1 if dispatch target is audit-tree.
+tools/gs-cli/gs_main.gs:4763	ga_fork_exec_wait	(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int	buf, fs_rw, close, proc, execve, exit_group	Fork, execve target vector, and wait for exit status.
+tools/gs-cli/gs_main.gs:4784	ga_run_capture	(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Fork/exec child command and capture stdout into buffer.
+tools/gs-cli/gs_main.gs:4810	ga_build_rp	(mem:int, root_ptr:int, dst:int, suf:int) -> int	buf	Build root-relative path string into dispatch buffer.
+tools/gs-cli/gs_main.gs:4815	ga_ensure_cas	(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure dispatch CAS binary exists and is up to date.
+tools/gs-cli/gs_main.gs:4839	ga_exec_pass	(mem:int, bin:int, argc:int, base:int, extra1:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve target binary and forward exit code.
+tools/gs-cli/gs_main.gs:4853	ga_do_canon_check	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run canon check verification route.
+tools/gs-cli/gs_main.gs:4889	ga_p535_cas	(mem:int) -> int	buf	Write CAS path fragment for phase 535 route.
+tools/gs-cli/gs_main.gs:4893	ga_p536_tools	(mem:int) -> int	buf	Write tools/ path fragment for phase 536 route.
+tools/gs-cli/gs_main.gs:4897	ga_p536_scripts	(mem:int) -> int	buf	Write scripts/ path fragment for phase 536 route.
+tools/gs-cli/gs_main.gs:4901	ga_ensure_cas0	(mem:int, root_ptr:int, _ws:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure primary CAS helper binary at slot 0 exists.
+tools/gs-cli/gs_main.gs:4906	ga_do_ci_stats	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Run ci-stats dispatch route.
+tools/gs-cli/gs_main.gs:4912	ga_put_dec	(dst:int, pos:int, v:int) -> int	buf	Format non-negative decimal integer into buffer.
+tools/gs-cli/gs_main.gs:4933	ga_do_replay	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run replay dispatch route.
+tools/gs-cli/gs_main.gs:4974	ga_do_run_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run generic execution dispatch route.
+tools/gs-cli/gs_main.gs:4994	ga_p535_hand	(mem:int) -> int	buf	Write handoff path fragment for phase 535 route.
+tools/gs-cli/gs_main.gs:4998	ga_cas0_exec_pass	(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve CAS slot-0 binary and pass through exit code.
+tools/gs-cli/gs_main.gs:5003	ga_do_handoff	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run handoff dispatch route.
+tools/gs-cli/gs_main.gs:5016	ga_do_evolve_route	(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run evolve dispatch route.
+tools/gs-cli/gs_main.gs:5027	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
+tools/gs-cli/gs_main.gs:5039	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
+tools/gs-cli/gs_main.gs:5045	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
+tools/gs-cli/gs_main.gs:5050	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
+tools/gs-cli/gs_main.gs:5064	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
+tools/gs-cli/gs_main.gs:5071	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
+tools/gs-cli/gs_main.gs:5079	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
+tools/gs-cli/gs_main.gs:5093	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5098	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5103	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
+tools/gs-cli/gs_main.gs:5107	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
+tools/gs-cli/gs_main.gs:5111	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
+tools/gs-cli/gs_main.gs:5115	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
+tools/gs-cli/gs_main.gs:5138	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
+tools/gs-cli/gs_main.gs:5239	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
+tools/gs-cli/gs_main.gs:5247	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
+tools/gs-cli/gs_main.gs:5278	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
+tools/gs-cli/gs_main.gs:5281	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
+tools/gs-cli/gs_main.gs:5288	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
+tools/gs-cli/gs_main.gs:5292	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
+tools/gs-cli/gs_main.gs:5302	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
+tools/gs-cli/gs_main.gs:5308	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
+tools/gs-cli/gs_main.gs:5317	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
+tools/gs-cli/gs_main.gs:5321	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
+tools/gs-cli/gs_main.gs:5325	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
+tools/gs-cli/gs_main.gs:5332	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
+tools/gs-cli/gs_main.gs:5336	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
+tools/gs-cli/gs_main.gs:5341	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
+tools/gs-cli/gs_main.gs:5346	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
+tools/gs-cli/gs_main.gs:5351	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5356	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5361	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
+tools/gs-cli/gs_main.gs:5366	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
+tools/gs-cli/gs_main.gs:5384	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5399	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5404	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
+tools/gs-cli/gs_main.gs:5414	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
+tools/gs-cli/gs_main.gs:5461	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
+tools/gs-cli/gs_main.gs:5475	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
+tools/gs-cli/gs_main.gs:5486	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int, s_msec:int, s_mnsec:int) -> int	fs_ro, fs_rw, buf	Execute doctor check for root and optionally write cache.
+tools/gs-cli/gs_main.gs:5553	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
+tools/gs-cli/gs_main.gs:5557	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
+tools/gs-cli/gs_main.gs:5563	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
+tools/gs-cli/gs_main.gs:5583	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
+tools/gs-cli/gs_main.gs:5600	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
+tools/gs-cli/gs_main.gs:5616	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
+tools/gs-cli/gs_main.gs:5661	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
+tools/gs-cli/gs_main.gs:5666	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
+tools/gs-cli/gs_main.gs:5671	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
+tools/gs-cli/gs_main.gs:5676	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5681	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5686	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
+tools/gs-cli/gs_main.gs:5691	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
+tools/gs-cli/gs_main.gs:5697	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
+tools/gs-cli/gs_main.gs:5701	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
+tools/gs-cli/gs_main.gs:5709	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
+tools/gs-cli/gs_main.gs:5714	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
+tools/gs-cli/gs_main.gs:5718	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
+tools/gs-cli/gs_main.gs:5828	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
+tools/gs-cli/gs_main.gs:5833	gm_brief_is_help	(p:int) -> int	buf	Return 1 if brief option is -h or --help.
+tools/gs-cli/gs_main.gs:5838	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
+tools/gs-cli/gs_main.gs:5844	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
+tools/gs-cli/gs_main.gs:5851	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
+tools/gs-cli/gs_main.gs:5857	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
+tools/gs-cli/gs_main.gs:5875	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
+tools/gs-cli/gs_main.gs:5894	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
+tools/gs-cli/gs_main.gs:5898	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
+tools/gs-cli/gs_main.gs:5904	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
+tools/gs-cli/gs_main.gs:5909	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
+tools/gs-cli/gs_main.gs:5916	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
+tools/gs-cli/gs_main.gs:5922	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
+tools/gs-cli/gs_main.gs:5930	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
+tools/gs-cli/gs_main.gs:5935	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
+tools/gs-cli/gs_main.gs:5945	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
+tools/gs-cli/gs_main.gs:5958	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
+tools/gs-cli/gs_main.gs:5984	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:5990	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:6004	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
+tools/gs-cli/gs_main.gs:6012	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
+tools/gs-cli/gs_main.gs:6017	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
+tools/gs-cli/gs_main.gs:6049	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
+tools/gs-cli/gs_main.gs:6089	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
+tools/gs-cli/gs_main.gs:6093	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
+tools/gs-cli/gs_main.gs:6101	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
+tools/gs-cli/gs_main.gs:6126	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
+tools/gs-cli/gs_main.gs:6130	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
+tools/gs-cli/gs_main.gs:6143	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
+tools/gs-cli/gs_main.gs:6166	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
+tools/gs-cli/gs_main.gs:6173	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
+tools/gs-cli/gs_main.gs:6245	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
+tools/gs-cli/gs_main.gs:6306	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
+tools/gs-cli/gs_main.gs:6345	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
+tools/gs-cli/gs_main.gs:6414	main	(_argc0:int) -> int	mmap	Process entrypoint: print bare help before allocating any dispatch arena.
 tools/gs-cli/gs_multicall_router.gs:8	mc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte (0..255) from buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:10	mc_sb	(b:int, o:int, v:int) -> int	buf	Writes the low 8 bits of v into buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:13	mc_u64	(b:int, o:int) -> int	buf	Reads a little-endian 64-bit unsigned integer from buffer b at offset o.

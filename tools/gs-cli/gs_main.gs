@@ -247,7 +247,7 @@ effect(mmap) fn gm_arg(mem:int, i:int) -> int =
 effect(mmap) fn gm_route(mem:int, argc:int) -> int =
   argc < 2 ? 0 : (
     let p = gm_arg(mem, 1) in
-    (gm_eq4(p, 104, 101, 108, 112) == 1 || gm_eq2(p, 45, 104) == 1 || gm_eq6(p, 45, 45, 104, 101, 108, 112) == 1) ? 0 :
+    ga_is_help_cmd(p) == 1 ? 0 :
     gm_eq6(p, 115, 116, 97, 116, 117, 115) == 1 ? 1 :
     gm_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 2 :
     gm_eq5(p, 98, 117, 105, 108, 100) == 1 ? 3 :
@@ -4610,7 +4610,9 @@ effect(mmap, write, exit_group) fn ga_do_opt_guard(mem:int, argc:int, base:int) 
 /// Return 1 if auxiliary arg matches "dispatch".
 fn ga_is_dispatch(p:int) -> int = ((buf_u64(p, 0) == 7521983764486121828 && buf_byte(p, 8)==0)) ? 1 : 0;
 /// Return 1 if dispatch target is help.
-fn ga_is_help_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 16777215) == 26669)) || (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780))) ? 1 : 0;
+fn ga_is_help_cmd(p:int) -> int =
+  let w = buf_u64(p, 0) in
+  ((w & 1099511627775) == 1886152040 || (w & 16777215) == 26669 || (w & 72057594037927935) == 123610860105005) ? 1 : 0;
 /// Return 1 if dispatch target runs gs without explicit root.
 fn ga_is_gs_no_root(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952543859) && ((buf_u64(p, 4) & 16777215) == 29557)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
 /// Return 1 if dispatch target is doctor.
@@ -6408,12 +6410,12 @@ effect(mmap, fs_ro, read, write, close, exit_group) fn cp_do_check_file(mem:int,
     )
   );
 
-/// Process entrypoint allocating arena and invoking gm_entry_main.
+/// Process entrypoint: print bare help before allocating any dispatch arena.
 effect(mmap) fn main(_argc0:int) -> int =
   let argc = cli_argc() in
-  let mem = sys_mmap_rw(65536) in
-  let def_root = (let _u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_u & 0)) in
-  argc < 2 ? ga_do_dispatch(mem, argc, 1, def_root) : (
+  (argc < 2 || (argc == 2 && ga_is_help_cmd(cli_argv_ptr(1)) == 1)) ? gm_print_help() : (
+    let mem = sys_mmap_rw(65536) in
+    let def_root = (let _u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (_u & 0)) in
     let diag_lead = (argc >= 3 && gm_is_diag_json_flag(cli_argv_ptr(1)) == 1) ? 1 : 0 in
     let cmd_idx = diag_lead == 1 ? 2 : 1 in
     let cmd = cli_argv_ptr(cmd_idx) in

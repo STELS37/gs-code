@@ -7,7 +7,7 @@ import "std/binary.gs"
 // Canonical GS Standard Library: std/json-integer (ABI v1)
 // Scalar contract facade matching src/selfhost/json-integer.gs (no duplicated engine).
 
-/// [JSON codec] std jint fits i64. Params: (digits). Returns: int (negative/non-zero signals contract error).
+/// Decimal digit-count prefilter only (19 digits can still overflow signed i64).
 fn std_jint_fits_i64(digits:int) -> int =
   (digits > 0 && digits <= 19) ? 1 : 0;
 // === end std/json-integer.gs ===
@@ -1140,8 +1140,44 @@ effect(mmap)
 fn j_skip_ws_at(b:int, off:int, end:int, scr:int) -> int =
   off >= end ? off : std_json_skip_ws_u64(b + (scr & 0), end, off);
 
+/// Check a digit before extending a nonpositive accumulator; sign selects the i64 limit.
+fn std_jint_i64_digit_ok(acc:int, digit:int, negative:int) -> int =
+  (acc > 0 || digit < 0 || digit > 9 || negative < 0 || negative > 1) ? 0 :
+  (acc > (0 - 922337203685477580) ||
+   (acc == (0 - 922337203685477580) && digit <= 7 + negative)) ? 1 : 0;
+
+/// Extend one decimal-prefix digit; overflow clears success and stops scanning.
+effect(mmap) fn std_jint_i64_step(buf:int, i:int, scr:int) -> int =
+  let _u = k_get_u32_le(scr, 12) != 0 ? 0 :
+    let ch = kb(buf, i) in
+    (ch < 48 || ch > 57) ? k_put_u32_le(scr, 12, 1) :
+    let acc = k_get_u64_le(scr, 0) in
+    let digit = ch - 48 in
+    std_jint_i64_digit_ok(acc, digit, k_get_u32_le(scr, 16)) != 1 ?
+      let _bad = k_put_u32_le(scr, 8, 0) in
+      k_put_u32_le(scr, 12 + (_bad & 0), 1) :
+      let _a = k_put_u64_le(scr, 0, acc * 10 - digit) in
+      k_put_u32_le(scr, 8, 1 + (_a & 0)) in
+  buf + (_u & 0);
+
+/// Parse a bounded signed decimal prefix, preserving JSON getter semantics.
+/// Scratch (32 B): +0 nonpositive accumulator, +8 success, +12 done, +16 negative.
+/// Returns 0 with success=0 for overflow/no digits. A valid zero has success=1.
+effect(mmap) fn std_jint_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
+  let neg = maxn <= 0 ? 0 : (kb(buf, off) == 45 ? 1 : 0) in
+  let _a = k_put_u64_le(scr, 0, 0) in
+  let _ok = k_put_u32_le(scr, 8, 0) in
+  let _done = k_put_u32_le(scr, 12, 0) in
+  let _sign = k_put_u32_le(scr, 16, neg) in
+  let n = maxn - neg in
+  let _it = n > 0 ? iterate(std_jint_i64_step, n, buf + off + neg,
+    scr + ((_a + _ok + _done + _sign) & 0)) : 0 in
+  k_get_u32_le(scr, 8 + (_it & 0)) != 1 ? 0 :
+  let acc = k_get_u64_le(scr, 0) in
+  neg == 1 ? acc : (0 - acc);
+
 effect(mmap)
-/// [JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
+/// Return a signed decimal prefix; scr+28 is 1 on success and 0 on missing/overflow/no digits.
 fn json_get_i64(sl:int, key:int, scr:int) -> int =
   let _m = k_put_u32_le(scr, 28, 0) in
   let voff0 = json_find_val_off(sl, key, scr + (_m & 0)) in
@@ -1149,7 +1185,7 @@ fn json_get_i64(sl:int, key:int, scr:int) -> int =
   let b = slice_ptr(sl) in
   let len = slice_len(sl) in
   let voff = j_skip_ws_at(b, voff0, len, scr) in
-  let v = k_parse_i64(b, voff, len - voff, scr) in
+  let v = std_jint_parse_i64(b, voff, len - voff, scr) in
   let ok = k_get_u32_le(scr, 8) in
   let _h = k_put_u32_le(scr, 28, ok == 1 ? 1 : 0) in
   v + (_h & 0);

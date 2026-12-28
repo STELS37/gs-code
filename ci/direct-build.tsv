@@ -1,4 +1,5 @@
 #target_elf	profile	expected_rc	argv
+.gs-cache/cas/std_row_page_counts.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_row_page_counts.gs.txt	.gs-cache/cas/std_row_page_counts.elf	--cli	--regions	0	--scalars	0	--dep	std/storage_pages.gs	--dep	std/math.gs	--dep	std/hdr_status.gs	--dep	std/binary.gs
 .gs-cache/cas/std_gregorian_dates.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_gregorian_dates.gs.txt	.gs-cache/cas/std_gregorian_dates.elf	--cli	--regions	0	--scalars	0	--dep	std/time_core.gs	--dep	std/math.gs	--dep	src/stdlib/datetime.gs
 .gs-cache/cas/gs_spec_divrem_arithmetic.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/spec_divrem_arithmetic.gs.txt	.gs-cache/cas/gs_spec_divrem_arithmetic.elf	--cli	--regions	0	--scalars	0	--dep	src/selfhost/types.gs
 .gs-cache/cas/language_learn_exec.elf	default	0	@GS_SEED@	--det-compile	examples/pure-gs/language_learn_exec.gs	.gs-cache/cas/language_learn_exec.elf	--cli	--regions	0	--scalars	0
@@ -387,3 +388,4 @@
 .gs-cache/cas/gs_tunnel_resilience_audit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs	.gs-cache/cas/gs_tunnel_resilience_audit.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/utf16_surrogate_core_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/utf16_surrogate_core_gate.gs	.gs-cache/cas/utf16_surrogate_core_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/json_surrogate_compat_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/json_surrogate_compat_gate.gs	.gs-cache/cas/json_surrogate_compat_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/json_i64_range_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/json_i64_range_gate.gs	.gs-cache/cas/json_i64_range_gate.elf	--cli	--regions	0	--scalars	0

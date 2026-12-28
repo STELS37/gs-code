@@ -15,10 +15,10 @@ fn std_ordered_page_index(i:int, start:int, stride:int) -> int =
 // Scalar contract facade matching src/selfhost/row-page.gs (no duplicated engine).
 import "std/hdr_status.gs"
 
-/// [storage pages] std row page count. Params: (rows). Returns: int (negative/non-zero signals contract error).
+/// Return ceil(rows/128), treating nonpositive row counts as zero.
 fn std_row_page_count(rows:int) -> int =
   let safe = std_max(0, rows) in
-  safe == 0 ? 0 : ((safe + 127) / 128);
+  safe == 0 ? 0 : (1 + (safe - 1) / 128);
 // === end std/row-page.gs ===
 
 // === begin std/storage-ownership.gs ===
