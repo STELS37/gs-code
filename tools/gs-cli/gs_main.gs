@@ -5059,22 +5059,22 @@ effect(mmap,proc,execve,exit_group,openat,close,dup2) fn ga_gj_run(bin:int,av:in
   let w=sys_wait4(pid,st,0,0) in let status=buf_u64(st,0) in
   w!=pid||(status&127)!=0?1:((status>>8)&255);
 
-/// Emit a precise repository graph driver error without successful JSON.
-effect(write,exit_group) fn ga_gj_error()->int =
-  sys_exit(2+(sys_write(2,"GS_GRAPH=FAIL native_driver_or_args\n",36)&0));
+/// Emit precise readonly driver failure without successful evidence.
+effect(write,exit_group) fn ga_gj_error(mode:int)->int =
+  let w=mode==0?sys_write(2,"GS_GRAPH=FAIL native_driver_or_args\n",36):sys_write(2,"GS_VERIFY_ALL_PLAN=INVALID native_driver_or_args\n",49) in sys_exit(2+(w&0));
 
-/// Build fresh native graph parser in private scratch, preserving exact graph stdout/status.
-effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_repo_graph_json(argc:int,base:int,root:int)->int =
-  argc-base<1||argc-base>2?ga_gj_error():
-  let ch=sys_chdir(root) in ch!=0?ga_gj_error():
-  let ctx=sys_mmap_rw(65536) in ctx<=0?ga_gj_error():
+/// Build a fresh readonly graph or verify-all planner in private scratch.
+effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_readonly_driver(argc:int,base:int,root:int,mode:int)->int =
+  (mode==0&&(argc-base<1||argc-base>2))||(mode==1&&(argc-base<0||argc-base>1))?ga_gj_error(mode):
+  let ch=sys_chdir(root) in ch!=0?ga_gj_error(mode):
+  let ctx=sys_mmap_rw(65536) in ctx<=0?ga_gj_error(mode):
   let dir=ga_gj_lit(ctx+256,3275074807475827759,7810136105375855207,11625,0,0) in
   let n=gm_sb_append_dec(ctx+512,dir,18,sys_getpid()) in let z=buf_set_byte(dir,n,0) in
-  let mk=sys_mkdirat(0-100,dir+(z&0),448) in mk!=0?ga_gj_error():
+  let mk=sys_mkdirat(0-100,dir+(z&0),448) in mk!=0?ga_gj_error(mode):
   let out=ctx+1024 in let cp=ga_cat_cstr(ctx+1120,out,0,dir) in
   let tail=ga_gj_lit(ctx+1280,7290879678639925039,26220,0,0,0) in let plen=ga_cat_cstr(ctx+1120,out,cp,tail) in
   let seed=ga_gj_lit(ctx+1536,8391178552680263470,8299416575328412018,6860733171171091813,112615740027958,0) in
-  let src=ga_gj_lit(ctx+1600,8315667409749897076,7435282934684279597,7448794837223104371,32483071340077426,0) in
+  let src=mode==0?ga_gj_lit(ctx+1600,8315667409749897076,7435282934684279597,7448794837223104371,32483071340077426,0):ga_gj_lit(ctx+1600,8315667409749897076,7435282934684279597,8747795266263211891,7020109474307006815,1936141934) in
   let a_det=ga_gj_lit(ctx+1664,8026308938844876077,435610546285,0,0,0) in
   let a_cli=ga_gj_lit(ctx+1728,452790005037,0,0,0,0) in
   let a_reg=ga_gj_lit(ctx+1792,7957694959391485229,115,0,0,0) in
@@ -5093,13 +5093,13 @@ effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_repo_graph_j
     let end=buf_set_u64(av,8*(m+1),0) in ga_gj_run(out,av+(end&0),ctx+8192,0,nullp)
   ) in
   let clean=sys_unlinkat(0-100,out,0)+sys_unlinkat(0-100,dir,512) in
-  cm!=0||clean!=0?ga_gj_error():sys_exit(done);
+  cm!=0||clean!=0?ga_gj_error(mode):sys_exit(done);
 
 
 /// Run impact/graph dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
-  is_graph==1 && first>0 && ga_gj_json(first)==1 ? ga_do_repo_graph_json(argc,base,root_ptr) :
+  is_graph==1 && first>0 && ga_gj_json(first)==1 ? ga_do_readonly_driver(argc,base,root_ptr,0) :
   (first > 0 && buf_byte(first, 0) == 45 && ga_is_impact_ok_opt(first) == 0) ? (
     let _w = gm_err_unk_opt(cmd, gm_cstr_len(cmd), first, gm_cstr_len(first)) in
     sys_exit(2 + (_w & 0))
@@ -5265,6 +5265,10 @@ effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_local_affect
   result!=0||clean!=0 ? ga_qv_error() : sys_exit(0);
 
 
+/// Match exact verify-all command, not prefixes or proof-verification modes.
+effect(mmap) fn ga_va_is_all(p:int)->int =
+  buf_u64(p,0)==7002386476393719158&&(buf_u64(p,8)&16777215)==27756?1:0;
+
 /// Central dispatcher routing 34 CLI commands without shell.
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
@@ -5295,6 +5299,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
     ga_is_verify(cmd) == 1 && argc>abase && ga_qv_is_changed(cli_argv_ptr(abase))==1 ? ga_do_local_affected(mem,argc,abase+1,root_ptr) :
+    ga_va_is_all(cmd)==1?ga_do_readonly_driver(argc,abase,root_ptr,1):
     (ga_is_gs_root_a(cmd) == 1 || ga_is_gs_root_b(cmd) == 1) ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1) :
     ga_is_ci_stats(cmd) == 1 ? ga_do_ci_stats(mem, argc, abase, root_ptr) :
     ga_is_apps_cmd(cmd) == 1 ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 1) :

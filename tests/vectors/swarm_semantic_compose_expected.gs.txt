@@ -1,0 +1,16 @@
+/// Composed benign fixture.
+fn f0()->int = 10;
+/// Composed benign fixture.
+fn f1()->int = 11;
+/// Composed benign fixture.
+fn f2()->int = 12;
+/// Composed benign fixture.
+fn f3()->int = 13;
+/// Composed benign fixture.
+fn f4()->int = 14;
+/// Composed benign fixture.
+fn f5()->int = 15;
+/// Consumer checks all composed functions.
+fn composed_sum()->int=f0()+f1()+f2()+f3()+f4()+f5();
+/// Check the exact composed arithmetic values.
+effect(exit) fn main()->int = sys_exit(f0()==10&&f1()==11&&f2()==12&&f3()==13&&f4()==14&&f5()==15&&composed_sum()==75?0:1);

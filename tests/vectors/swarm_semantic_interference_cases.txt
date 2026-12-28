@@ -1,0 +1,32 @@
+# CASE base
+/// Base helper returns meters.
+fn distance_units(m:int)->int=m;
+/// Existing caller presents two meters.
+fn base_distance()->int=distance_units(2);
+/// Base behavior.
+effect(exit) fn main()->int=sys_exit(distance_units(2)==2&&base_distance()==2?0:1);
+# CASE A
+/// Branch A: helper now returns centimeters, unchanged signature.
+fn distance_units(m:int)->int=m*100;
+/// Existing callers convert back to meters.
+fn base_distance()->int=distance_units(2)/100;
+/// Branch A verifies the new conversion and existing caller.
+effect(exit) fn main()->int=sys_exit(distance_units(2)==200&&base_distance()==2?0:1);
+# CASE B
+/// Branch B retains helper semantics.
+fn distance_units(m:int)->int=m;
+/// Existing base caller unchanged.
+fn base_distance()->int=distance_units(2);
+/// New B caller expects meters from helper.
+fn display_distance()->int=distance_units(3);
+/// Branch B verifies its original behavioral expectation.
+effect(exit) fn main()->int=sys_exit(base_distance()==2&&display_distance()==3?0:1);
+# CASE merged
+/// Clean semantic union: branch A changes helper, same signature.
+fn distance_units(m:int)->int=m*100;
+/// Branch A updates base caller.
+fn base_distance()->int=distance_units(2)/100;
+/// Branch B independently adds its new caller.
+fn display_distance()->int=distance_units(3);
+/// Preserve both original behavioral assertions after composition.
+effect(exit) fn main()->int=sys_exit(distance_units(2)==200&&base_distance()==2&&display_distance()==3?0:1);

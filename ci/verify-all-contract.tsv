@@ -1,0 +1,18 @@
+#legacy_commit	44a70c6022e1c17ab9c6ba22fe36d767a94695e5	5f79187b36a3f06cf4ae7ba529b976a3380df6a191bd20bf9292ebc0ebe2228d
+#ordinal	obligation	legacy_recipe	historical_acceptance	coverage	catalog_ids	evidence_sha256
+1	bootstrap	scripts/gs bootstrap	S1-S5 fixed-point 5/5 and two-generation bootstrap	PARTIAL	-	-
+2	test	scripts/gs test	Original native runtime suite 1270/1270	PARTIAL	gs-self-test-seed-gate	-
+3	contracts	scripts/gs contracts	Complete ten zero-libc runtime contracts 10/10	PARTIAL	gs-contracts-policy-selftest	-
+4	bench	scripts/gs bench	Complete historical native benchmark suite	MISSING_ARTIFACT	-	-
+5	apps	scripts/gs apps	Historical six application runtime checks 6/6	SCOPE_UNRESOLVED	-	-
+6	verify-std-imports	scripts/verify-std-imports.sh	Full historical import-rule and module-integrity verification	PARTIAL	canon-path-import-sweep	-
+7	doctor	scripts/gs doctor	Historical root-mode repository diagnostics	SOURCE_MAPPED	doctor	-
+8	std-index-freshness	scripts/pure-gs/gs_check_std_semantic_index.elf	Semantic index freshness	UNMAPPED	-	-
+9	std-dedup	scripts/test-gs-std-dedup.sh	Complete historical standard-library dedup invariants	PARTIAL	test-gs-std-dedup	-
+10	record-views	scripts/gs record-lower selfhost-pure-gs/gates/record-views/schema_packet.gs /dev/null	Record lowering and view conformance	UNMAPPED	-	-
+11	effect-seccomp	selfhost-pure-gs/gates/effect-seccomp/build_and_test.sh	Historical effect-control verification	SCOPE_UNRESOLVED	test-effect-seccomp-bpf	-
+12	agent-loop-e2e	selfhost-pure-gs/gates/agent-loop-e2e/build_and_test.sh	Historical agent-loop integration verification	SCOPE_UNRESOLVED	-	-
+13	pillar5-map-selftest	scripts/gs-map.sh --selftest	Historical map selftest contract	PARTIAL	-	-
+14	pillar5-impact-selftest	scripts/gs-impact.sh --selftest	Historical impact selftest contract	PARTIAL	gs-impact-oracle-ci	-
+15	pillar5-cli-e2e	scripts/pure-gs/gs_test_pillar5_cli_e2e.elf	Historical pillar5 CLI end-to-end verification	SCOPE_UNRESOLVED	-	-
+16	zero-md-semantic	scripts/gs run selfhost-pure-gs/gates/pillar5-pure-gate/pillar5_pure_gate.elf 0 0 0 0 0 0 0 0	Historical zero-MD semantic verification	UNMAPPED	-	-
