@@ -19463,7 +19463,7 @@ std/math.gs:4	std_abs	(x:int) -> int	-	Return |x| for signed ints with a represe
 std/math.gs:6	std_min	(a:int, b:int) -> int	-	Return the lesser of two signed ints; negative and zero results are valid.
 std/math.gs:8	std_max	(a:int, b:int) -> int	-	Return the greater of two signed ints; negative and zero results are valid.
 std/math.gs:10	std_clamp	(x:int, lo:int, hi:int) -> int	-	For lo <= hi, return x clipped to the inclusive interval [lo, hi]; reversed bounds are outside this contract.
-std/math.gs:12	std_mix_hash	(h:int, v:int) -> int	-	[math] std mix hash. Params: (h, v). Returns: int (negative/non-zero signals contract error).
+std/math.gs:14	std_mix_hash	(h:int, v:int) -> int	-	The documented arithmetic domain requires |v| and each intermediate product and sum to fit a signed int.
 std/mmap_frame_abi.gs:11	mfi_u32	(x:int) -> int	-	[mmap frame abi] mfi u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:15	mfi_rotr32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotr32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:20	mfi_rotl32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotl32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
@@ -20648,16 +20648,16 @@ std/test.gs:58	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -
 std/test.gs:65	test_finish	(st:int, out:int) -> int	write,buf	[test] test finish. Params: (st, out). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:14	std_dt_is_leap_year	(year:int) -> int	-	[time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:23	std_time_days_in_month	(year:int, month:int) -> int	-	[time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:29	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	Return 1 for valid proleptic Gregorian dates in years 0000..9999; otherwise 0.
-std/time_core.gs:34	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	[time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:38	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	[time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:47	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:52	std_tz_meta_words	() -> int	-	[tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/time_core.gs:55	std_tz_status_err	() -> int	-	Restored Wave 7 (dfaee1897): timezone error status code.
-std/time_core.gs:58	std_dt_seconds_per_min	() -> int	-	Restored Wave 8 PQC-safe std helper `std_dt_seconds_per_min`.
-std/time_core.gs:60	std_tz_status_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_tz_status_ok`.
+std/time_core.gs:15	std_dt_is_leap_year	(year:int) -> int	-	This Gregorian leap-year predicate does not validate the civil year range; std_time_is_valid_date checks years 0000..9999.
+std/time_core.gs:25	std_time_days_in_month	(year:int, month:int) -> int	-	Return 0 for month values outside 1..12. This helper does not validate the year; std_time_is_valid_date checks the full civil date.
+std/time_core.gs:31	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	Return 1 for valid proleptic Gregorian dates in years 0000..9999; otherwise 0.
+std/time_core.gs:36	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	[time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:40	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	[time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:49	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:54	std_tz_meta_words	() -> int	-	[tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/time_core.gs:57	std_tz_status_err	() -> int	-	Restored Wave 7 (dfaee1897): timezone error status code.
+std/time_core.gs:60	std_dt_seconds_per_min	() -> int	-	Restored Wave 8 PQC-safe std helper `std_dt_seconds_per_min`.
+std/time_core.gs:62	std_tz_status_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_tz_status_ok`.
 std/unicode_text.gs:9	std_cc_is_ctrl	(b:int) -> int	-	[unicode text] std cc is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:13	std_cc_is_key_char	(b:int) -> int	-	[unicode text] std cc is key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:17	std_cc_is_digit	(c:int) -> int	-	[unicode text] std cc is digit. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -20687,69 +20687,69 @@ std/unicode_text.gs:137	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicod
 std/unicode_text.gs:156	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
 std/unicode_text.gs:164	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
 std/unicode_text.gs:193	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:210	std_utf8_valid_scalar	(c:int) -> int	-	[unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:214	std_utf8_workspace_words	(output_items:int) -> int	-	Return six header words plus nonnegative item count, or -1 if not representable.
-std/unicode_text.gs:218	std_utf8_scalar_len	(cp:int)->int	-	Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
-std/unicode_text.gs:223	std_utf8_scalar_byte	(cp:int,index:int)->int	-	Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
-std/unicode_text.gs:233	std_utf8_seq_len	(lead:int) -> int	-	[unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:240	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	Return one only for the exact canonical UTF-8 width of a valid scalar.
-std/unicode_text.gs:250	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:255	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/unicode_text.gs:258	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
-std/unicode_text.gs:261	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
-std/unicode_text.gs:264	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
-std/unicode_text.gs:268	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:271	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:274	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:288	std_utf8_stream_context_size	()->int	-	Return stream context bytes.
-std/unicode_text.gs:290	std_utf8_scalar_receipt_size	()->int	-	Return scalar receipt stride in bytes.
-std/unicode_text.gs:293	utf8s_put	(p:int,o:int,v:int)->int	buf	Store one context/receipt word and return pointer for effect sequencing.
-std/unicode_text.gs:297	std_utf8_stream_init	(c:int)->int	buf	Initialize an empty scalar stream context.
-std/unicode_text.gs:305	std_utf8_stream_status	(c:int)->int	buf	Return terminal status or active status.
-std/unicode_text.gs:309	std_utf8_stream_offset	(c:int)->int	buf	Return successfully consumed bytes from stream start.
-std/unicode_text.gs:313	std_utf8_stream_last_scalars	(c:int)->int	buf	Return receipt count produced by last nonnegative feed; finish preserves it.
-std/unicode_text.gs:317	std_utf8_first_tail_min	(lead:int)->int	-	Return minimum possible first continuation for a multibyte lead, else -1.
-std/unicode_text.gs:321	std_utf8_first_tail_max	(lead:int)->int	-	Return maximum possible first continuation for a multibyte lead, else -1.
-std/unicode_text.gs:326	std_utf8_first_tail_ok	(lead:int,b:int)->int	-	Non-multibyte leads and impossible prefixes are rejected immediately.
-std/unicode_text.gs:331	utf8s_emit	(c:int,out:int,cp:int,width:int)->int	buf	Write a complete scalar receipt and clear pending sequence state.
-std/unicode_text.gs:339	utf8s_accept	(c:int,i:int)->int	buf	Accept a byte and update both local and absolute consumed positions.
-std/unicode_text.gs:343	utf8s_lead	(c:int,i:int,b:int,out:int)->int	buf	Consume a leading ASCII byte or establish a pending multi-byte scalar.
-std/unicode_text.gs:353	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume one continuation, reusing the canonical scalar/overlong checks.
-std/unicode_text.gs:364	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
-std/unicode_text.gs:373	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
-std/unicode_text.gs:384	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
-std/unicode_text.gs:405	std_utf_transcode_context_size	()->int	-	Size of native transcode context in bytes.
-std/unicode_text.gs:408	std_utf_transcode_init	(c:int,direction:int,endian:int)->int	buf	Initialize explicit direction/endian policy and all pending state.
-std/unicode_text.gs:417	std_utf_transcode_status	(c:int)->int	buf	Return active/finalized/first sticky parse status.
-std/unicode_text.gs:419	std_utf_transcode_offset	(c:int)->int	buf	Return absolute successfully consumed input byte count.
-std/unicode_text.gs:421	std_utf_transcode_last_bytes	(c:int)->int	buf	Return output byte count from last nonnegative feed.
-std/unicode_text.gs:424	utrans_accept	(c:int,i:int)->int	buf	Accept one input byte and update absolute and chunk-prefix offsets.
-std/unicode_text.gs:428	utrans_outb	(c:int,out:int,b:int)->int	buf	Write one output byte; the feed's conservative capacity bounds guarantee room.
-std/unicode_text.gs:432	utrans_out16	(c:int,out:int,u:int)->int	buf	Encode an explicit-endian UTF16 code unit as exactly two bytes.
-std/unicode_text.gs:438	utrans_emit16	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF16 using canonical pair helpers.
-std/unicode_text.gs:445	utrans_emit8_step	(c:int,i:int,out:int,cp:int)->int	buf	Emit one canonical UTF8 byte from a valid scalar.
-std/unicode_text.gs:449	utrans_emit8	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF8 using the canonical total-domain byte encoder.
-std/unicode_text.gs:454	utrans_from8	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF8 source byte through the shared native scalar decoder.
-std/unicode_text.gs:461	utrans_first16	(c:int,i:int,b:int)->int	buf	First byte of UTF16 unit; BE knows surrogate class before the second byte.
-std/unicode_text.gs:468	utrans_second16	(c:int,i:int,b:int,out:int)->int	buf	Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
-std/unicode_text.gs:479	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF16 source byte with explicit endian policy.
-std/unicode_text.gs:484	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
-std/unicode_text.gs:491	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
-std/unicode_text.gs:500	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
-std/unicode_text.gs:527	std_utf_transcode_exact_context_size	()->int	-	Size of exact-capacity transcode context, including one scalar receipt.
-std/unicode_text.gs:530	std_utf_transcode_exact_init	(c:int,direction:int,endian:int)->int	buf	Initialize exact-capacity state without changing the conservative ABI.
-std/unicode_text.gs:537	std_utf_transcode_exact_status	(c:int)->int	buf	Return exact decoder status; pending backpressure is active status, not an error.
-std/unicode_text.gs:539	std_utf_transcode_exact_offset	(c:int)->int	buf	Return absolute consumed input byte offset, excluding the first offending byte.
-std/unicode_text.gs:541	std_utf_transcode_exact_last_bytes	(c:int)->int	buf	Return complete output bytes emitted in the last nonnegative exact feed.
-std/unicode_text.gs:544	std_utf_transcode_exact_pending_bytes	(c:int)->int	buf	Return bytes required to drain the single already-consumed pending scalar.
-std/unicode_text.gs:547	std_utf_transcode_exact_last_steps	(c:int)->int	buf	Return scheduled transition bound for last nonnegative feed (includes no-op tail).
-std/unicode_text.gs:551	utrans_exact_budget	(cap:int)->int	-	Safe saturated input window for an output byte budget.
-std/unicode_text.gs:555	utrans_exact_drain	(c:int,out:int,cap:int)->int	buf	Flush one cached scalar if its full encoding fits; never consume input while blocked.
-std/unicode_text.gs:562	utrans_exact_step	(c:int,i:int,p:int,out:int,cap:int)->int	buf	Write directly when four bytes fit; otherwise use the fixed scalar scratch.
-std/unicode_text.gs:576	utrans_exact_bulk	(c:int,p:int,n:int,out:int,cap:int)->int	buf	A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
-std/unicode_text.gs:585	utrans_exact_block	(c:int,i:int,p:int,out:int,cap:int,limit:int)->int	buf	Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
-std/unicode_text.gs:602	std_utf_transcode_exact_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	a pending scalar's exact byte requirement, has no input, or reports sticky failure.
-std/unicode_text.gs:616	std_utf_transcode_exact_finish	(c:int)->int	buf	Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
+std/unicode_text.gs:211	std_utf8_valid_scalar	(c:int) -> int	-	Return 0 for every other signed integer input; these are predicate values, not error codes.
+std/unicode_text.gs:215	std_utf8_workspace_words	(output_items:int) -> int	-	Return six header words plus nonnegative item count, or -1 if not representable.
+std/unicode_text.gs:219	std_utf8_scalar_len	(cp:int)->int	-	Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
+std/unicode_text.gs:224	std_utf8_scalar_byte	(cp:int,index:int)->int	-	Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
+std/unicode_text.gs:235	std_utf8_seq_len	(lead:int) -> int	-	Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scala
+std/unicode_text.gs:242	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	Return one only for the exact canonical UTF-8 width of a valid scalar.
+std/unicode_text.gs:252	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:257	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/unicode_text.gs:260	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
+std/unicode_text.gs:263	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+std/unicode_text.gs:266	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
+std/unicode_text.gs:270	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:273	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:276	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:290	std_utf8_stream_context_size	()->int	-	Return stream context bytes.
+std/unicode_text.gs:292	std_utf8_scalar_receipt_size	()->int	-	Return scalar receipt stride in bytes.
+std/unicode_text.gs:295	utf8s_put	(p:int,o:int,v:int)->int	buf	Store one context/receipt word and return pointer for effect sequencing.
+std/unicode_text.gs:299	std_utf8_stream_init	(c:int)->int	buf	Initialize an empty scalar stream context.
+std/unicode_text.gs:307	std_utf8_stream_status	(c:int)->int	buf	Return terminal status or active status.
+std/unicode_text.gs:311	std_utf8_stream_offset	(c:int)->int	buf	Return successfully consumed bytes from stream start.
+std/unicode_text.gs:315	std_utf8_stream_last_scalars	(c:int)->int	buf	Return receipt count produced by last nonnegative feed; finish preserves it.
+std/unicode_text.gs:319	std_utf8_first_tail_min	(lead:int)->int	-	Return minimum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:323	std_utf8_first_tail_max	(lead:int)->int	-	Return maximum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:328	std_utf8_first_tail_ok	(lead:int,b:int)->int	-	Non-multibyte leads and impossible prefixes are rejected immediately.
+std/unicode_text.gs:333	utf8s_emit	(c:int,out:int,cp:int,width:int)->int	buf	Write a complete scalar receipt and clear pending sequence state.
+std/unicode_text.gs:341	utf8s_accept	(c:int,i:int)->int	buf	Accept a byte and update both local and absolute consumed positions.
+std/unicode_text.gs:345	utf8s_lead	(c:int,i:int,b:int,out:int)->int	buf	Consume a leading ASCII byte or establish a pending multi-byte scalar.
+std/unicode_text.gs:355	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume one continuation, reusing the canonical scalar/overlong checks.
+std/unicode_text.gs:366	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
+std/unicode_text.gs:375	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
+std/unicode_text.gs:386	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
+std/unicode_text.gs:407	std_utf_transcode_context_size	()->int	-	Size of native transcode context in bytes.
+std/unicode_text.gs:410	std_utf_transcode_init	(c:int,direction:int,endian:int)->int	buf	Initialize explicit direction/endian policy and all pending state.
+std/unicode_text.gs:419	std_utf_transcode_status	(c:int)->int	buf	Return active/finalized/first sticky parse status.
+std/unicode_text.gs:421	std_utf_transcode_offset	(c:int)->int	buf	Return absolute successfully consumed input byte count.
+std/unicode_text.gs:423	std_utf_transcode_last_bytes	(c:int)->int	buf	Return output byte count from last nonnegative feed.
+std/unicode_text.gs:426	utrans_accept	(c:int,i:int)->int	buf	Accept one input byte and update absolute and chunk-prefix offsets.
+std/unicode_text.gs:430	utrans_outb	(c:int,out:int,b:int)->int	buf	Write one output byte; the feed's conservative capacity bounds guarantee room.
+std/unicode_text.gs:434	utrans_out16	(c:int,out:int,u:int)->int	buf	Encode an explicit-endian UTF16 code unit as exactly two bytes.
+std/unicode_text.gs:440	utrans_emit16	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF16 using canonical pair helpers.
+std/unicode_text.gs:447	utrans_emit8_step	(c:int,i:int,out:int,cp:int)->int	buf	Emit one canonical UTF8 byte from a valid scalar.
+std/unicode_text.gs:451	utrans_emit8	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF8 using the canonical total-domain byte encoder.
+std/unicode_text.gs:456	utrans_from8	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF8 source byte through the shared native scalar decoder.
+std/unicode_text.gs:463	utrans_first16	(c:int,i:int,b:int)->int	buf	First byte of UTF16 unit; BE knows surrogate class before the second byte.
+std/unicode_text.gs:470	utrans_second16	(c:int,i:int,b:int,out:int)->int	buf	Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
+std/unicode_text.gs:481	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF16 source byte with explicit endian policy.
+std/unicode_text.gs:486	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
+std/unicode_text.gs:493	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
+std/unicode_text.gs:502	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
+std/unicode_text.gs:529	std_utf_transcode_exact_context_size	()->int	-	Size of exact-capacity transcode context, including one scalar receipt.
+std/unicode_text.gs:532	std_utf_transcode_exact_init	(c:int,direction:int,endian:int)->int	buf	Initialize exact-capacity state without changing the conservative ABI.
+std/unicode_text.gs:539	std_utf_transcode_exact_status	(c:int)->int	buf	Return exact decoder status; pending backpressure is active status, not an error.
+std/unicode_text.gs:541	std_utf_transcode_exact_offset	(c:int)->int	buf	Return absolute consumed input byte offset, excluding the first offending byte.
+std/unicode_text.gs:543	std_utf_transcode_exact_last_bytes	(c:int)->int	buf	Return complete output bytes emitted in the last nonnegative exact feed.
+std/unicode_text.gs:546	std_utf_transcode_exact_pending_bytes	(c:int)->int	buf	Return bytes required to drain the single already-consumed pending scalar.
+std/unicode_text.gs:549	std_utf_transcode_exact_last_steps	(c:int)->int	buf	Return scheduled transition bound for last nonnegative feed (includes no-op tail).
+std/unicode_text.gs:553	utrans_exact_budget	(cap:int)->int	-	Safe saturated input window for an output byte budget.
+std/unicode_text.gs:557	utrans_exact_drain	(c:int,out:int,cap:int)->int	buf	Flush one cached scalar if its full encoding fits; never consume input while blocked.
+std/unicode_text.gs:564	utrans_exact_step	(c:int,i:int,p:int,out:int,cap:int)->int	buf	Write directly when four bytes fit; otherwise use the fixed scalar scratch.
+std/unicode_text.gs:578	utrans_exact_bulk	(c:int,p:int,n:int,out:int,cap:int)->int	buf	A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
+std/unicode_text.gs:587	utrans_exact_block	(c:int,i:int,p:int,out:int,cap:int,limit:int)->int	buf	Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
+std/unicode_text.gs:604	std_utf_transcode_exact_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	a pending scalar's exact byte requirement, has no input, or reports sticky failure.
+std/unicode_text.gs:618	std_utf_transcode_exact_finish	(c:int)->int	buf	Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

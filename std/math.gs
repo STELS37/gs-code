@@ -8,5 +8,7 @@ fn std_min(a:int, b:int) -> int = a < b ? a : b;
 fn std_max(a:int, b:int) -> int = a > b ? a : b;
 /// For lo <= hi, return x clipped to the inclusive interval [lo, hi]; reversed bounds are outside this contract.
 fn std_clamp(x:int, lo:int, hi:int) -> int = x < lo ? lo : (x > hi ? hi : x);
-/// [math] std mix hash. Params: (h, v). Returns: int (negative/non-zero signals contract error).
+/// Return the signed integer remainder of 131*h + |v| + 17 modulo 2147483647.
+/// Zero, positive, and negative remainders are valid results, not status codes.
+/// The documented arithmetic domain requires |v| and each intermediate product and sum to fit a signed int.
 fn std_mix_hash(h:int, v:int) -> int = ((h * 131 + std_abs(v) + 17) % 2147483647);

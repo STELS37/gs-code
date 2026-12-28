@@ -10,7 +10,8 @@ import "std/math.gs"
 fn std_dt_seconds_per_day() -> int = 86400;
 /// [time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dt_seconds_per_hour() -> int = 3600;
-/// [time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if the integer year is divisible by 4 but not by 100, or divisible by 400; otherwise return 0.
+/// This Gregorian leap-year predicate does not validate the civil year range; std_time_is_valid_date checks years 0000..9999.
 fn std_dt_is_leap_year(year:int) -> int =
   ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) ? 1 : 0;
 // === end std/datetime.gs ===
@@ -19,7 +20,8 @@ fn std_dt_is_leap_year(year:int) -> int =
 // Canonical GS Standard Library: std/time (ABI v1)
 // RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc).
 
-/// [time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
+/// Return the number of days (28, 29, 30, or 31) in a one-based Gregorian month; February uses the leap-year predicate.
+/// Return 0 for month values outside 1..12. This helper does not validate the year; std_time_is_valid_date checks the full civil date.
 fn std_time_days_in_month(year:int, month:int) -> int =
   month == 2 ? (std_dt_is_leap_year(year) == 1 ? 29 : 28) :
   ((month == 4 || month == 6 || month == 9 || month == 11) ? 30 :

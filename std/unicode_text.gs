@@ -206,7 +206,8 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import "std/hdr_status.gs"
 
-/// [unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for a Unicode scalar value in 0..0x10FFFF, excluding U+D800..U+DFFF.
+/// Return 0 for every other signed integer input; these are predicate values, not error codes.
 fn std_utf8_valid_scalar(c:int) -> int =
   (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;
 
@@ -229,7 +230,8 @@ fn std_utf8_scalar_byte(cp:int,index:int)->int =
   index==0 ? (width==2 ? 192 : width==3 ? 224 : 240)+cp/divisor :
     128+(cp/divisor)%64;
 
-/// [unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
+/// Return the expected UTF-8 sequence width in bytes from a leading byte: 1 for 00..7F, 2 for C2..DF, 3 for E0..EF, or 4 for F0..F4 (hex).
+/// Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scalar.
 fn std_utf8_seq_len(lead:int) -> int =
   (lead >= 0 && lead <= 127) ? 1 :
   ((lead >= 194 && lead <= 223) ? 2 :
