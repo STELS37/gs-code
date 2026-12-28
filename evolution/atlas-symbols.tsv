@@ -19869,6 +19869,41 @@ std/schema_core.gs:933	trow_shape	(c:int,v:int)->int	buf	Check receipt shape, or
 std/schema_core.gs:944	std_trow_push	(c:int,v:int)->int	buf	A receiving row may have staged bytes but has no publication permission.
 std/schema_core.gs:958	std_trow_commit	(c:int,cells:int,cell_cap:int,arena:int,arena_cap:int,meta:int)->int	buf	Metadata is written after all cell/text data, then staging is reset.
 std/schema_core.gs:974	std_trow_end_input	(c:int,parser_status:int,parser_offset:int)->int	buf	Ready rows must be committed before successful end-of-input.
+std/schema_core.gs:1006	std_trow_wire_context_size	()->int	-	Size of row wire scratch context (including shared UTF8 validation workspace).
+std/schema_core.gs:1008	std_trow_wire_schema_size	()->int	-	Size of opaque schema identity geometry.
+std/schema_core.gs:1010	std_trow_wire_row_size	()->int	-	Size of row input/output geometry.
+std/schema_core.gs:1013	rw_schema_ok	(s:int)->int	buf	Validate exact immutable schema descriptor geometry and type domain.
+std/schema_core.gs:1020	std_trow_wire_schema_init	(s:int,p:int,cols:int,revision:int)->int	buf	Initialize schema identity and exact column descriptors; revision is opaque nonzero i64.
+std/schema_core.gs:1026	std_trow_wire_row_init	(r:int,cells:int,cols:int,arena:int,cap:int,meta:int)->int	buf	Initialize row geometry for a published source or exclusive destination.
+std/schema_core.gs:1033	rw_row_ok	(r:int,cols:int)->int	buf	Validate row buffer geometry against expected schema count.
+std/schema_core.gs:1040	rw_init	(c:int,s:int,r:int,lim:int,mode:int)->int	buf	Initialize shared validation/emit scratch.
+std/schema_core.gs:1046	rw_err	(c:int,err:int)->int	buf	Record first sticky wire failure.
+std/schema_core.gs:1050	rw_range	(c:int,n:int)->bool	buf	Return whether the next span fits within exact input/output limit.
+std/schema_core.gs:1054	rw_add	(c:int,n:int)->int	buf	Increase measured/written size without overflowing i64.
+std/schema_core.gs:1059	rw_factor	(i:int)->int	-	Exact factor for one nonnegative ULEB128 lane (0..8).
+std/schema_core.gs:1065	rw_var_len	(v:int)->int	-	Canonical nonnegative ULEB128 width (i64 signed positive domain).
+std/schema_core.gs:1071	rw_outb	(c:int,out:int,b:int)->int	buf	Measure or write one wire byte.
+std/schema_core.gs:1076	rw_out64	(c:int,out:int,v:int)->int	buf	Measure or write exact little-endian scalar bits.
+std/schema_core.gs:1081	rw_var_out_step	(c:int,i:int,out:int,v:int,width:int)->int	buf	Write one canonical variable-length integer lane.
+std/schema_core.gs:1085	rw_outvar	(c:int,out:int,v:int)->int	buf	Measure or emit a canonical nonnegative variable-length integer.
+std/schema_core.gs:1091	rw_outspan	(c:int,out:int,p:int,n:int)->int	buf	Measure or copy a bounded byte span to output.
+std/schema_core.gs:1096	rw_inb	(c:int,p:int)->int	buf	Read a byte without touching outside the supplied slice.
+std/schema_core.gs:1103	rw_in64	(c:int,p:int)->int	buf	Read exact little-endian scalar bits after bounds validation.
+std/schema_core.gs:1109	rw_var_in_step	(c:int,i:int,p:int)->int	buf	Read one nonnegative ULEB128 lane; reject excess width and redundant final zero.
+std/schema_core.gs:1118	rw_invar	(c:int,p:int)->int	buf	Decode only minimal nonnegative ULEB128 in at most nine bytes.
+std/schema_core.gs:1125	rw_utf8	(c:int,p:int,n:int)->int	buf	Strict UTF8 validation via existing typed-row shared stream validation.
+std/schema_core.gs:1132	rw_source_ok	(s:int,r:int)->int	buf	Validate source publication metadata before reading individual cells.
+std/schema_core.gs:1138	rw_enc_text	(c:int,out:int,cell:int,maxn:int,typ:int)->int	buf	Validate contiguous text source and emit its canonical length and bytes.
+std/schema_core.gs:1148	rw_enc_col	(c:int,i:int,out:int)->int	buf	Measure/write one validated typed cell including its exact schema descriptor.
+std/schema_core.gs:1165	rw_enc_pass	(c:int,s:int,r:int,out:int,lim:int,mode:int)->int	buf	Common deterministic encoder pass, either sizing/validation or actual emission.
+std/schema_core.gs:1177	std_trow_wire_measure	(c:int,s:int,r:int)->int	buf	Validate source row and report exact canonical encoded size; no destination writes.
+std/schema_core.gs:1185	std_trow_wire_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode canonical row bytes only after full source validation and capacity check.
+std/schema_core.gs:1192	rw_dec_cell	(c:int,i:int,typ:int,nul:int,v:int,n:int)->int	buf	Write one decoded typed cell only during the validated commit pass.
+std/schema_core.gs:1199	rw_dec_text	(c:int,i:int,p:int,maxn:int,typ:int)->int	buf	Validate bounded text input; write canonical contiguous arena bytes only during commit.
+std/schema_core.gs:1211	rw_dec_col	(c:int,i:int,p:int)->int	buf	Decode one schema-bound field, rejecting unknown tag bits and mismatched descriptors.
+std/schema_core.gs:1226	rw_dec_header	(c:int,p:int,s:int)->int	buf	Parse header exactly and compare external schema identity before decoding fields.
+std/schema_core.gs:1237	rw_dec_pass	(c:int,s:int,r:int,p:int,n:int,mode:int)->int	buf	Parse entire row in validation or commit mode, requiring exact input exhaustion.
+std/schema_core.gs:1246	std_trow_wire_decode	(c:int,s:int,r:int,p:int,n:int)->int	buf	Rejected wire or destination geometry leaves all sink cells/arena/meta untouched.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -22145,6 +22180,26 @@ tools/gs-atlas/gs_atlas.gs:6644	ga_do_leases	(ac:int, mem:int) -> int	buf, fs_ro
 tools/gs-atlas/gs_atlas.gs:6652	ga_do_accept	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept <task_id> <req_epoch> <state> <src_rev> <receipt_sha> <passport_sha> <idem_key> [expected_root]
 tools/gs-atlas/gs_atlas.gs:6681	ga_do_accept_status	(ac:int, mem:int) -> int	buf, fs_ro, fs_rw, net_tcp, read, write, close	CLI: gs-atlas accept-status -> ATLAS_ACCEPT_LIST\n.
 tools/gs-atlas/gs_atlas.gs:6689	main	() -> int	mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group	CLI entry point for gs-atlas.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:10	gp_hash	(c:int,p:int,n:int) -> int	buf	Compute canonical existing native SHA256 of exact input bytes.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:14	gp_copy_step	(dst:int,i:int,src:int) -> int	buf	Copy one byte into the bounded output.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:17	gp_add	(dst:int,pos:int,src:int,n:int) -> int	buf	Append exact bytes without overwriting beyond the pilot projection cap.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:21	gp_byte	(dst:int,pos:int,v:int) -> int	buf	Append one exact delimiter or digit.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:24	gp_div	(i:int) -> int	-	Decimal byte-length digit divisor.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:26	gp_dec_step	(pos:int,i:int,dst:int,n:int,digits:int) -> int	buf	Append one decimal digit from most significant to least significant.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:29	gp_dec	(dst:int,pos:int,n:int) -> int	buf	Exact decimal source length without leading zero.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:33	gp_hex_step	(ok:int,i:int,p:int) -> int	buf	Validate one ASCII hex digit of the exported lexical exec identity.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:36	gp_path_step	(ok:int,i:int,p:int,n:int) -> int	buf	Strict bounded relative toy source pathname character rules.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:44	gp_path_ok	(p:int,n:int) -> int	buf	Require a canonical relative .gs source key for the bounded pilot.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:49	gp_cmp_step	(c:int,i:int,a:int,b:int) -> int	buf	Lexicographic comparison of exact path bytes.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:52	gp_path_lt	(a:int,al:int,b:int,bl:int) -> int	buf	Strict ascending path order; duplicates are invalid.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:56	gp_row	(st:int,i:int,b:int,out:int,c:int) -> int	buf	Materialize one verified tracked source row; no paths are opened.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:72	gp_project	(b:int,n:int,out:int,c:int,st:int) -> int	buf	Compute deterministic source-bound projection. Negative return means malformed input.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:85	gp_equal_step	(ok:int,i:int,a:int,b:int) -> int	buf	Compare every projection byte to the exact regenerated canonical output.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:88	gp_read_step	(n:int,i:int,p:int) -> int	read,buf	Bound stdin to inert fixture bytes; no directory/target reads.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:92	gp_nib	(v:int) -> int	-	Decode one strict lowercase hexadecimal corpus nibble.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:94	gp_hex_decode	(ok:int,i:int,src:int,dst:int,bytes:int) -> int	buf	Decode a canonical fixed-width ASCII corpus row into an inert buffer.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:101	gp_case_step	(pos:int,i:int,p:int,bytes:int) -> int	buf	Replay one independent exact projection case, with deterministic regeneration twice.
+tools/gs-atlas/gs_projection_snapshot_pilot.gs:113	main	() -> int	read,mmap,exit	Standalone native projection replay; fixed corpus is inert ASCII hex, no commands.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:24	pb	(b:int, off:int, v:int) -> int	-	Implements pb.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:29	wr64_ret	(b:int, v:int) -> int	buf	Implements wr64 ret.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:35	emit_i64	(b:int, v:int) -> int	write, buf	Emits i64.

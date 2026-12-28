@@ -983,3 +983,274 @@ effect(mmap) fn std_trow_end_input(c:int,parser_status:int,parser_offset:int)->i
     let a=trow_put(c,72,parser_offset) in let b=trow_put(a,88,buf_u64(a,16)) in
     (trow_fail(b,-1,-1)&0)-1 :
   trow_put(c,0,2)&0;
+
+// Canonical typed row wire ABI GSR1.
+// Header: bytes 47 53 52 31 ("GSR1"), schema revision i64 LE (nonzero),
+// row number i64 LE (nonnegative), canonical nonnegative ULEB128 column count.
+// Each column: one tag (type + 8*nullable + 16*isnull), canonical ULEB128
+// schema max bytes. Null has no payload; i64 payload LE8; bool payload 0/1;
+// bytes/UTF8 payload canonical ULEB128 length and exact bytes.
+// Exact schema descriptors are included and compared, not a hash-only match.
+// Scalar source lexical max is bound to schema identity but not wire width.
+// Text lengths obey max; UTF8 strict; typed cells retain contiguous arena offsets.
+// Schema spec (24 B) schema ptr, count, opaque revision; row spec (40 B)
+// cells ptr, cell cap, arena ptr, arena cap, publication meta ptr (32 B).
+// Context (352 B), scratch owned by caller. Buffers disjoint and stable.
+// Encoder measures+validates first; decoder validates entire wire including
+// canonical varints and no trailing bytes first. Only then writes output.
+// Logical atomicity requires caller-exclusive, immutable inputs; no crash/concurrency guarantee.
+// Return -1 malformed/truncated/noncanonical, -2 schema mismatch,
+// -3 invalid typed value, -4 API/capacity, -5 unrepresentable measure.
+
+/// Size of row wire scratch context (including shared UTF8 validation workspace).
+fn std_trow_wire_context_size()->int = 352;
+/// Size of opaque schema identity geometry.
+fn std_trow_wire_schema_size()->int = 24;
+/// Size of row input/output geometry.
+fn std_trow_wire_row_size()->int = 40;
+
+/// Validate exact immutable schema descriptor geometry and type domain.
+effect(mmap) fn rw_schema_ok(s:int)->int =
+  s==0 ? 0 :
+  let p=buf_u64(s,0) in let cols=buf_u64(s,8) in
+  p==0 || cols<1 || cols>288230376151711743 || buf_u64(s,16)==0 ? 0 :
+  iterate(trow_schema_check,cols,1,p);
+
+/// Initialize schema identity and exact column descriptors; revision is opaque nonzero i64.
+effect(mmap) fn std_trow_wire_schema_init(s:int,p:int,cols:int,revision:int)->int =
+  s==0 || p==0 || cols<1 || cols>288230376151711743 || revision==0 ? -4 :
+  iterate(trow_schema_check,cols,1,p)!=1 ? -4 :
+  let a=trow_put(s,0,p) in let b=trow_put(a,8,cols) in trow_put(b,16,revision)&0;
+
+/// Initialize row geometry for a published source or exclusive destination.
+effect(mmap) fn std_trow_wire_row_init(r:int,cells:int,cols:int,arena:int,cap:int,meta:int)->int =
+  r==0 || cols<0 || cols>288230376151711743 || (cols>0 && cells==0) ||
+    cap<0 || (cap>0 && arena==0) || meta==0 ? -4 :
+  let a=trow_put(r,0,cells) in let b=trow_put(a,8,cols) in
+  let d=trow_put(b,16,arena) in let e=trow_put(d,24,cap) in trow_put(e,32,meta)&0;
+
+/// Validate row buffer geometry against expected schema count.
+effect(mmap) fn rw_row_ok(r:int,cols:int)->int =
+  r==0 ? 0 :
+  let cap=buf_u64(r,24) in
+  buf_u64(r,0)==0 || buf_u64(r,8)<cols || cap<0 ||
+    (cap>0 && buf_u64(r,16)==0) || buf_u64(r,32)==0 ? 0 : 1;
+
+/// Initialize shared validation/emit scratch.
+effect(mmap) fn rw_init(c:int,s:int,r:int,lim:int,mode:int)->int =
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,0) in let d=trow_put(b,16,0) in
+  let e=trow_put(d,24,s) in let f=trow_put(e,32,r) in let g=trow_put(f,40,lim) in
+  let h=trow_put(g,48,mode) in trow_put(h,88,0);
+
+/// Record first sticky wire failure.
+effect(mmap) fn rw_err(c:int,err:int)->int =
+  buf_u64(c,0)<0 ? c : trow_put(c,0,err);
+
+/// Return whether the next span fits within exact input/output limit.
+effect(mmap) fn rw_range(c:int,n:int)->bool =
+  n>=0 && buf_u64(c,8)<=buf_u64(c,40) && n<=buf_u64(c,40)-buf_u64(c,8);
+
+/// Increase measured/written size without overflowing i64.
+effect(mmap) fn rw_add(c:int,n:int)->int =
+  buf_u64(c,0)<0 ? c :
+  rw_range(c,n)==false ? rw_err(c,-5) : trow_put(c,8,buf_u64(c,8)+n);
+
+/// Exact factor for one nonnegative ULEB128 lane (0..8).
+fn rw_factor(i:int)->int =
+  i==0 ? 1 : i==1 ? 128 : i==2 ? 16384 : i==3 ? 2097152 :
+  i==4 ? 268435456 : i==5 ? 34359738368 : i==6 ? 4398046511104 :
+  i==7 ? 562949953421312 : 72057594037927936;
+
+/// Canonical nonnegative ULEB128 width (i64 signed positive domain).
+fn rw_var_len(v:int)->int =
+  v<128 ? 1 : v<16384 ? 2 : v<2097152 ? 3 : v<268435456 ? 4 :
+  v<34359738368 ? 5 : v<4398046511104 ? 6 : v<562949953421312 ? 7 :
+  v<72057594037927936 ? 8 : 9;
+
+/// Measure or write one wire byte.
+effect(mmap) fn rw_outb(c:int,out:int,b:int)->int =
+  buf_u64(c,0)<0 ? c : rw_range(c,1)==false ? rw_err(c,-5) :
+  let w=buf_u64(c,48)==0 ? 0 : buf_set_byte(out,buf_u64(c,8),b) in rw_add(c+(w&0),1);
+
+/// Measure or write exact little-endian scalar bits.
+effect(mmap) fn rw_out64(c:int,out:int,v:int)->int =
+  buf_u64(c,0)<0 ? c : rw_range(c,8)==false ? rw_err(c,-5) :
+  let w=buf_u64(c,48)==0 ? 0 : buf_set_u64(out,buf_u64(c,8),v) in rw_add(c+(w&0),8);
+
+/// Write one canonical variable-length integer lane.
+effect(mmap) fn rw_var_out_step(c:int,i:int,out:int,v:int,width:int)->int =
+  let b=(v/rw_factor(i))%128+(i+1<width ? 128 : 0) in rw_outb(c,out,b);
+
+/// Measure or emit a canonical nonnegative variable-length integer.
+effect(mmap) fn rw_outvar(c:int,out:int,v:int)->int =
+  buf_u64(c,0)<0 ? c : v<0 ? rw_err(c,-3) :
+  let w=rw_var_len(v) in
+  buf_u64(c,48)==0 ? rw_add(c,w) : iterate(rw_var_out_step,w,c,out,v,w);
+
+/// Measure or copy a bounded byte span to output.
+effect(mmap) fn rw_outspan(c:int,out:int,p:int,n:int)->int =
+  buf_u64(c,0)<0 ? c : rw_range(c,n)==false ? rw_err(c,-5) :
+  let w=buf_u64(c,48)==0 || n==0 ? 0 : buf_copy(out+buf_u64(c,8),p,n) in rw_add(c+(w&0),n);
+
+/// Read a byte without touching outside the supplied slice.
+effect(mmap) fn rw_inb(c:int,p:int)->int =
+  buf_u64(c,0)<0 ? -1 :
+  rw_range(c,1)==false ? (rw_err(c,-1)&0)-1 :
+  let pos=buf_u64(c,8) in let b=buf_byte(p,pos)&255 in
+  let a=trow_put(c,8,pos+1) in b+(a&0);
+
+/// Read exact little-endian scalar bits after bounds validation.
+effect(mmap) fn rw_in64(c:int,p:int)->int =
+  buf_u64(c,0)<0 ? 0 :
+  rw_range(c,8)==false ? rw_err(c,-1)&0 :
+  let pos=buf_u64(c,8) in let v=buf_u64(p,pos) in let a=trow_put(c,8,pos+8) in v+(a&0);
+
+/// Read one nonnegative ULEB128 lane; reject excess width and redundant final zero.
+effect(mmap) fn rw_var_in_step(c:int,i:int,p:int)->int =
+  buf_u64(c,0)<0 || buf_u64(c,64)==1 ? c :
+  let b=rw_inb(c,p) in b<0 ? c :
+  let payload=b&127 in let cont=b>=128 in
+  (i==8 && cont) || (i>0 && cont==false && payload==0) ? rw_err(c,-1) :
+  let a=trow_put(c,56,buf_u64(c,56)+payload*rw_factor(i)) in
+  trow_put(a,64,cont ? 0 : 1);
+
+/// Decode only minimal nonnegative ULEB128 in at most nine bytes.
+effect(mmap) fn rw_invar(c:int,p:int)->int =
+  buf_u64(c,0)<0 ? -1 :
+  let a=trow_put(c,56,0) in let b=trow_put(a,64,0) in
+  let d=iterate(rw_var_in_step,9,b,p) in
+  buf_u64(d,0)<0 || buf_u64(d,64)==0 ? (rw_err(d,-1)&0)-1 : buf_u64(d,56);
+
+/// Strict UTF8 validation via existing typed-row shared stream validation.
+effect(mmap) fn rw_utf8(c:int,p:int,n:int)->int =
+  let a=trow_put(c+128,0,0) in let b=trow_utf8(a,p,n) in
+  buf_u64(b,0)<0 ? rw_err(c,-3) : c;
+
+
+
+/// Validate source publication metadata before reading individual cells.
+effect(mmap) fn rw_source_ok(s:int,r:int)->int =
+  let meta=buf_u64(r,32) in let n=buf_u64(meta,16) in
+  buf_u64(meta,24)==1 && buf_u64(meta,0)>=0 && buf_u64(meta,8)==buf_u64(s,8) &&
+    n>=0 && n<=buf_u64(r,24) ? 1 : 0;
+
+/// Validate contiguous text source and emit its canonical length and bytes.
+effect(mmap) fn rw_enc_text(c:int,out:int,cell:int,maxn:int,typ:int)->int =
+  let n=buf_u64(cell,24) in let used=buf_u64(c,16) in let off=buf_u64(cell,16) in
+  let r=buf_u64(c,32) in let bytes=buf_u64(buf_u64(r,32),16) in
+  n<0 || n>maxn || off!=used || n>bytes-used ? rw_err(c,-3) :
+  let p=buf_u64(r,16)+used in let a=typ==4 ? rw_utf8(c,p,n) : c in
+  buf_u64(a,0)<0 ? a :
+  let b=rw_outvar(a,out,n) in let d=rw_outspan(b,out,p,n) in
+  trow_put(d,16,used+n);
+
+/// Measure/write one validated typed cell including its exact schema descriptor.
+effect(mmap) fn rw_enc_col(c:int,i:int,out:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let s=buf_u64(c,24) in let r=buf_u64(c,32) in
+  let sc=buf_u64(s,0)+i*24 in let cell=buf_u64(r,0)+i*32 in
+  let typ=buf_u64(sc,0) in let nul=buf_u64(sc,8) in let isnull=buf_u64(cell,8) in
+  let v=buf_u64(cell,16) in let n=buf_u64(cell,24) in
+  buf_u64(cell,0)!=typ || (isnull!=0 && isnull!=1) ||
+    (isnull==1 && (nul!=1 || v!=0 || n!=0)) ||
+    (isnull==0 && typ<=2 && n!=0) ||
+    (isnull==0 && typ==2 && v!=0 && v!=1) ? rw_err(c,-3) :
+  let a=rw_outb(c,out,typ+8*nul+16*isnull) in
+  let b=rw_outvar(a,out,buf_u64(sc,16)) in
+  isnull==1 ? b :
+  typ==1 ? rw_out64(b,out,v) :
+  typ==2 ? rw_outb(b,out,v) : rw_enc_text(b,out,cell,buf_u64(sc,16),typ);
+
+/// Common deterministic encoder pass, either sizing/validation or actual emission.
+effect(mmap) fn rw_enc_pass(c:int,s:int,r:int,out:int,lim:int,mode:int)->int =
+  let a=rw_init(c,s,r,lim,mode) in
+  let b=rw_outb(a,out,71) in let d=rw_outb(b,out,83) in
+  let e=rw_outb(d,out,82) in let f=rw_outb(e,out,49) in
+  let g=rw_out64(f,out,buf_u64(s,16)) in
+  let h=rw_out64(g,out,buf_u64(buf_u64(r,32),0)) in
+  let cols=buf_u64(s,8) in let j=rw_outvar(h,out,cols) in
+  let k=iterate(rw_enc_col,cols,j,out) in
+  buf_u64(k,0)<0 ? k :
+  buf_u64(k,16)!=buf_u64(buf_u64(r,32),16) ? rw_err(k,-3) : k;
+
+/// Validate source row and report exact canonical encoded size; no destination writes.
+effect(mmap) fn std_trow_wire_measure(c:int,s:int,r:int)->int =
+  c==0 || rw_schema_ok(s)!=1 ? -4 :
+  rw_row_ok(r,buf_u64(s,8))!=1 ? -4 :
+  rw_source_ok(s,r)!=1 ? -3 :
+  let a=rw_enc_pass(c,s,r,0,9223372036854775807,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : buf_u64(a,8);
+
+/// Encode canonical row bytes only after full source validation and capacity check.
+effect(mmap) fn std_trow_wire_encode(c:int,s:int,r:int,out:int,cap:int)->int =
+  c==0 || out==0 || cap<0 ? -4 :
+  let n=std_trow_wire_measure(c,s,r) in n<0 ? n : n>cap ? -4 :
+  let d=rw_enc_pass(c,s,r,out,cap,1) in
+  buf_u64(d,0)<0 ? buf_u64(d,0) : buf_u64(d,8);
+
+/// Write one decoded typed cell only during the validated commit pass.
+effect(mmap) fn rw_dec_cell(c:int,i:int,typ:int,nul:int,v:int,n:int)->int =
+  buf_u64(c,0)<0 || buf_u64(c,48)==0 ? c :
+  let r=buf_u64(c,32) in let p=buf_u64(r,0)+i*32 in
+  let a=trow_put(p,0,typ) in let b=trow_put(a,8,nul) in
+  let d=trow_put(b,16,v) in let e=trow_put(d,24,n) in c+(e&0);
+
+/// Validate bounded text input; write canonical contiguous arena bytes only during commit.
+effect(mmap) fn rw_dec_text(c:int,i:int,p:int,maxn:int,typ:int)->int =
+  let n=rw_invar(c,p) in
+  buf_u64(c,0)<0 ? c : n>maxn ? rw_err(c,-3) :
+  rw_range(c,n)==false ? rw_err(c,-1) :
+  let pos=buf_u64(c,8) in let used=buf_u64(c,16) in
+  let a=typ==4 ? rw_utf8(c,p+pos,n) : c in buf_u64(a,0)<0 ? a :
+  let r=buf_u64(a,32) in
+  let cp=buf_u64(a,48)==0 || n==0 ? 0 : buf_copy(buf_u64(r,16)+used,p+pos,n) in
+  let b=rw_dec_cell(a+(cp&0),i,typ,0,used,n) in
+  let d=trow_put(b,16,used+n) in rw_add(d,n);
+
+/// Decode one schema-bound field, rejecting unknown tag bits and mismatched descriptors.
+effect(mmap) fn rw_dec_col(c:int,i:int,p:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let s=buf_u64(c,24) in let sc=buf_u64(s,0)+i*24 in
+  let typ=buf_u64(sc,0) in let nul=buf_u64(sc,8) in let base=typ+8*nul in
+  let tag=rw_inb(c,p) in buf_u64(c,0)<0 ? c :
+  tag!=base && tag!=base+16 ? rw_err(c,-2) :
+  tag==base+16 && nul==0 ? rw_err(c,-3) :
+  let maxn=rw_invar(c,p) in buf_u64(c,0)<0 ? c :
+  maxn!=buf_u64(sc,16) ? rw_err(c,-2) :
+  tag==base+16 ? rw_dec_cell(c,i,typ,1,0,0) :
+  typ==1 ? (let v=rw_in64(c,p) in rw_dec_cell(c,i,1,0,v,0)) :
+  typ==2 ? (let v=rw_inb(c,p) in v<0 ? c : v>1 ? rw_err(c,-3) : rw_dec_cell(c,i,2,0,v,0)) :
+  rw_dec_text(c,i,p,maxn,typ);
+
+/// Parse header exactly and compare external schema identity before decoding fields.
+effect(mmap) fn rw_dec_header(c:int,p:int,s:int)->int =
+  let a=rw_inb(c,p) in let b=rw_inb(c,p) in let d=rw_inb(c,p) in let e=rw_inb(c,p) in
+  a!=71 || b!=83 || d!=82 || e!=49 ? rw_err(c,-1) :
+  let revision=rw_in64(c,p) in buf_u64(c,0)<0 ? c :
+  revision!=buf_u64(s,16) ? rw_err(c,-2) :
+  let row=rw_in64(c,p) in buf_u64(c,0)<0 ? c :
+  row<0 ? rw_err(c,-1) :
+  let f=trow_put(c,88,row) in let cols=rw_invar(f,p) in
+  buf_u64(f,0)<0 ? f : cols!=buf_u64(s,8) ? rw_err(f,-2) : f;
+
+/// Parse entire row in validation or commit mode, requiring exact input exhaustion.
+effect(mmap) fn rw_dec_pass(c:int,s:int,r:int,p:int,n:int,mode:int)->int =
+  let a=rw_init(c,s,r,n,mode) in
+  let b=rw_dec_header(a,p,s) in
+  let d=iterate(rw_dec_col,buf_u64(s,8),b,p) in
+  buf_u64(d,0)<0 ? d :
+  buf_u64(d,8)!=n ? rw_err(d,-1) : d;
+
+/// Decode a canonical row only after complete format/schema validation and output bounds.
+/// Rejected wire or destination geometry leaves all sink cells/arena/meta untouched.
+effect(mmap) fn std_trow_wire_decode(c:int,s:int,r:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) || rw_schema_ok(s)!=1 ? -4 :
+  rw_row_ok(r,buf_u64(s,8))!=1 ? -4 :
+  let a=rw_dec_pass(c,s,r,p,n,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) :
+  buf_u64(a,16)>buf_u64(r,24) ? -4 :
+  let b=rw_dec_pass(a,s,r,p,n,1) in
+  buf_u64(b,0)<0 ? buf_u64(b,0) :
+  let m=buf_u64(r,32) in
+  let d=trow_put(m,0,buf_u64(b,88)) in let e=trow_put(d,8,buf_u64(s,8)) in
+  let f=trow_put(e,16,buf_u64(b,16)) in trow_put(f,24,1)&0;
