@@ -20432,6 +20432,34 @@ std/schema_core.gs:3264	std_trow_migration_receipts_feed_output	(c:int,out:int,c
 std/schema_core.gs:3273	std_trow_migration_receipts_ack	(c:int)->int	buf	Acknowledge outstanding outcome only; receipt bytes remain, failure never resumes.
 std/schema_core.gs:3277	std_trow_migration_receipts_finish	(c:int)->int	buf	Physical EOF produces only an actual terminal truncation receipt or clean EOF.
 std/schema_core.gs:3284	std_trow_migration_receipts_abort_output	(c:int)->int	buf	Explicit irreversible abandonment publishes terminal outcome, never a completed receipt.
+std/schema_core.gs:3317	std_trow_migration_outcome_wire_version	()->int	-	Explicit portable outcome receipt wire version.
+std/schema_core.gs:3320	std_trow_migration_outcome_wire_record_size	()->int	-	Exact pointer-free signed-lane record extent.
+std/schema_core.gs:3323	std_trow_migration_outcome_wire_header_size	()->int	-	Exact fixed GSO1 header extent, excluding embedded GSP1 identity.
+std/schema_core.gs:3326	std_trow_migration_outcome_wire_max_bytes	()->int	-	Exact attainable GSO1 upper bound.
+std/schema_core.gs:3329	std_trow_migration_outcome_wire_scratch_size	()->int	-	Exact caller-owned bounded scratch extent, including canonical plan bytes.
+std/schema_core.gs:3332	std_trow_migration_outcome_wire_spec_size	()->int	-	Exact independently supplied identity specification extent.
+std/schema_core.gs:3335	std_trow_migration_outcome_wire_spec_init	(spec:int,p:int,n:int,pair:int,stream:int)->int	buf	Initialize geometry and expected stream token; plan validated during each operation.
+std/schema_core.gs:3341	ow_identity	(r:int,spec:int)->bool	buf	Check both exact schema lanes, native extent and caller's expected stream token.
+std/schema_core.gs:3348	ow_span	(start:int,n:int)->bool	-	Exact nonnegative absolute coordinate span without signed overflow.
+std/schema_core.gs:3351	ow_source	(r:int)->bool	buf	Validated full source frame has known row and physical arena extent.
+std/schema_core.gs:3355	ow_submitted	(r:int)->bool	buf	Accepted output submission has an exact positive total and bounded arena.
+std/schema_core.gs:3359	ow_no_output	(r:int)->bool	buf	Absent output submission cannot claim emitted bytes or projected arena.
+std/schema_core.gs:3363	ow_no_source	(r:int)->bool	buf	Source not validated: no synthetic row number or source arena extent.
+std/schema_core.gs:3368	ow_terminal	(r:int,k:int,st:int,phase:int)->bool	buf	failure (actual emitted prefix remains recorded, even if all bytes left).
+std/schema_core.gs:3385	ow_outcome	(r:int)->bool	buf	Validate exact lane domain and all outcome/offset/count relationships.
+std/schema_core.gs:3398	ow_plan_measure	(c:int,spec:int)->int	buf	Verify the independently provided exact plan and obtain canonical GSP1 length.
+std/schema_core.gs:3405	std_trow_migration_outcome_wire_measure	(c:int,r:int,spec:int)->int	buf	Measure complete canonical pointer-free record and exact identity without destination writes.
+std/schema_core.gs:3411	ow_plan_bytes	(c:int,spec:int,n:int)->int	buf	Canonical plan emission into private bounded scratch after exact complete preflight.
+std/schema_core.gs:3416	ow_write_lane	(out:int,i:int,r:int)->int	buf	Emit one exact LE64 signed-lane field; version implied by magic.
+std/schema_core.gs:3420	std_trow_migration_outcome_wire_encode	(c:int,r:int,spec:int,out:int,cap:int)->int	buf	Atomic canonical GSO1 encode, strict complete record and capacity preflight.
+std/schema_core.gs:3431	ow_read_lane	(r:int,i:int,wire:int)->int	buf	Decode one exact LE64 field into private pointer-free staged record.
+std/schema_core.gs:3434	ow_equal	(ok:int,i:int,a:int,b:int)->int	buf	Exact byte-for-byte GSP1 compare, not a potentially colliding digest.
+std/schema_core.gs:3438	ow_decode	(c:int,wire:int,n:int,spec:int)->int	buf	Strict complete decode preflight; private record at c+416 only on valid result.
+std/schema_core.gs:3451	std_trow_migration_outcome_wire_decode	(c:int,wire:int,n:int,spec:int,out:int,cap:int)->int	buf	Strict bound decode; commit exact pointer-free record only after entire identity matches.
+std/schema_core.gs:3456	ow_receipt	(c:int)->int	buf	Verify actual outstanding native receipt refers to the owned identity snapshot.
+std/schema_core.gs:3462	std_trow_migration_outcome_wire_snapshot	(c:int,stream:int,out:int,cap:int)->int	buf	Capture current native outcome as exact pointer-free record, without ACK or mutation.
+std/schema_core.gs:3469	ow_ack_lane	(ok:int,i:int,r:int,original:int,stream:int)->int	buf	Compare every portable lane including expected stream, substituting no native address.
+std/schema_core.gs:3475	std_trow_migration_outcome_wire_ack	(scratch:int,c:int,stream:int,wire:int,n:int)->int	buf	no mutation until complete canonical identity and all outcome lanes match.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).

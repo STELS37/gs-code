@@ -3287,3 +3287,196 @@ effect(mmap) fn std_trow_migration_receipts_abort_output(c:int)->int =
   st<0 ? st : st!=1 ? -4 :
   let rc=std_trow_migration_abort_output(c+320) in
   rc+(mr2_publish(c,2,rc,std_trow_migration_error_phase(c+320))&0);
+
+// GSO1 portable outcome receipt, opt-in, existing in-process ABI unchanged.
+// Fixed canonical header196B: ASCII GSO1, exact LE64 GSP1 byte length,
+// then signed LE64 receipt lanes1..23 in original order, except lane17
+// is caller-assigned nonzero opaque stream identity, NEVER an address.
+// Version lane0 is implied by magic; exact GSP1 bytes follow without padding.
+// Lane18 retains exact canonical native plan extent. Full identity compares
+// embedded GSP1 bytes, not a digest, revision alone, or native addresses.
+// Pointer-free decoded lanes are exactly192B incl version1. Identity spec32B
+// [expected immutable native plan pointer, its exact extent, expected schema
+// pair pointer, expected stream identity]. Decode is deliberately bound to
+// this independently supplied identity, not a standalone trust assertion.
+// Caller assigns a DISTINCT nonzero stream token per logical stream; uses the
+// same token for export, independent decode/reencode and matching ACK. Never
+// derive the expected token from untrusted receipt bytes. No authentication,
+// delivery guarantee, crash durability, or rollback: even a complete receipt
+// describes producer-side logical emission ONLY; ACK releases one local slot.
+// Error -1 malformed outer framing, -2 exact identity/ACK mismatch (including
+// ANY altered embedded GSP1 byte), -3 invalid outcome lanes, -4 API/capacity/
+// unready, -5 unsupported wire bound. Expected plan validation keeps GSP1
+// errors. Valid changed outcome data may decode but cannot ACK a different
+// outstanding receipt. All rejection paths leave the declared destination
+// and outstanding receipt/context unchanged. Scratch74136B is private and may
+// change. All readable/writable extents must be valid, stable and disjoint;
+// no concurrent mutation or reuse during any call. No retained scratch pointers.
+
+/// Explicit portable outcome receipt wire version.
+fn std_trow_migration_outcome_wire_version()->int = 1;
+
+/// Exact pointer-free signed-lane record extent.
+fn std_trow_migration_outcome_wire_record_size()->int = 192;
+
+/// Exact fixed GSO1 header extent, excluding embedded GSP1 identity.
+fn std_trow_migration_outcome_wire_header_size()->int = 196;
+
+/// Exact attainable GSO1 upper bound.
+fn std_trow_migration_outcome_wire_max_bytes()->int = 73689;
+
+/// Exact caller-owned bounded scratch extent, including canonical plan bytes.
+fn std_trow_migration_outcome_wire_scratch_size()->int = 74136;
+
+/// Exact independently supplied identity specification extent.
+fn std_trow_migration_outcome_wire_spec_size()->int = 32;
+
+/// Initialize geometry and expected stream token; plan validated during each operation.
+effect(mmap) fn std_trow_migration_outcome_wire_spec_init(spec:int,p:int,n:int,pair:int,stream:int)->int =
+  spec==0 || p==0 || n<64 || n>86080 || pair==0 || stream==0 ? -4 :
+  let a=trow_put(spec,0,p) in let b=trow_put(a,8,n) in
+  let d=trow_put(b,16,pair) in trow_put(d,24,stream)&0;
+
+/// Check both exact schema lanes, native extent and caller's expected stream token.
+effect(mmap) fn ow_identity(r:int,spec:int)->bool =
+  let p=buf_u64(spec,0) in
+  buf_u64(r,104)==buf_u64(p,32) && buf_u64(r,112)==buf_u64(p,40) &&
+  buf_u64(r,120)==buf_u64(p,16) && buf_u64(r,128)==buf_u64(p,24) &&
+  buf_u64(r,136)==buf_u64(spec,24) && buf_u64(r,144)==buf_u64(spec,8);
+
+/// Exact nonnegative absolute coordinate span without signed overflow.
+fn ow_span(start:int,n:int)->bool = start>=0 && n>=0 && n<=9223372036854775807-start;
+
+/// Validated full source frame has known row and physical arena extent.
+effect(mmap) fn ow_source(r:int)->bool =
+  buf_u64(r,40)>=0 && buf_u64(r,56)>0 && buf_u64(r,176)>=0 && buf_u64(r,176)<=buf_u64(r,56);
+
+/// Accepted output submission has an exact positive total and bounded arena.
+effect(mmap) fn ow_submitted(r:int)->bool =
+  buf_u64(r,80)>0 && buf_u64(r,184)>=0 && buf_u64(r,184)<=buf_u64(r,80);
+
+/// Absent output submission cannot claim emitted bytes or projected arena.
+effect(mmap) fn ow_no_output(r:int)->bool =
+  buf_u64(r,72)==0 && buf_u64(r,80)==0 && buf_u64(r,184)==-1;
+
+/// Source not validated: no synthetic row number or source arena extent.
+effect(mmap) fn ow_no_source(r:int)->bool = buf_u64(r,40)==-1 && buf_u64(r,176)==-1;
+
+/// Validate phase-specific typed terminal outcome without inventing rollback.
+/// Phase3 admits exact submit rejection or defensive post-submit invariant
+/// failure (actual emitted prefix remains recorded, even if all bytes left).
+effect(mmap) fn ow_terminal(r:int,k:int,st:int,phase:int)->bool =
+  st>=0 || st< -5 || phase<1 || phase>4 ||
+    buf_u64(r,96)!=buf_u64(r,64)+buf_u64(r,72) ? false :
+  let v=buf_u64(r,152) in let p=buf_u64(r,160) in let d=buf_u64(r,168) in
+  phase==1 ?
+    ow_no_source(r) && ow_no_output(r) && v==k && p==k && d==k &&
+      buf_u64(r,88)==buf_u64(r,48)+buf_u64(r,56) :
+  phase==3 && ow_no_source(r) ?
+    st==-5 && ow_no_output(r) && v==k && p==k && d==k &&
+      buf_u64(r,88)==buf_u64(r,48)+buf_u64(r,56) :
+  k==9223372036854775807 || ow_source(r)==false || v!=k+1 || buf_u64(r,88)!=buf_u64(r,48) ? false :
+  phase==2 ? ow_no_output(r) && p==k && d==k :
+  phase==3 ? (ow_no_output(r) ? p==k && d==k :
+    ow_submitted(r) && p==k+1 && (d==k || (d==k+1 && buf_u64(r,72)==buf_u64(r,80)))) :
+  st==-1 && ow_submitted(r) && p==k+1 && d==k && buf_u64(r,72)<buf_u64(r,80);
+
+/// Validate exact lane domain and all outcome/offset/count relationships.
+effect(mmap) fn ow_outcome(r:int)->bool =
+  let k=buf_u64(r,32) in let kind=buf_u64(r,8) in
+  let st=buf_u64(r,16) in let ph=buf_u64(r,24) in
+  let total=buf_u64(r,80) in let emitted=buf_u64(r,72) in
+  buf_u64(r,0)!=1 || k<0 || ow_span(buf_u64(r,48),buf_u64(r,56))==false ||
+    ow_span(buf_u64(r,64),total)==false || emitted<0 || emitted>total ? false :
+  kind==1 ?
+    k<9223372036854775807 && st==0 && ph==0 && ow_source(r) && ow_submitted(r) &&
+      emitted==total && buf_u64(r,88)==-1 && buf_u64(r,96)==-1 &&
+      buf_u64(r,152)==k+1 && buf_u64(r,160)==k+1 && buf_u64(r,168)==k+1 :
+  kind==2 && ow_terminal(r,k,st,ph);
+
+/// Verify the independently provided exact plan and obtain canonical GSP1 length.
+effect(mmap) fn ow_plan_measure(c:int,spec:int)->int =
+  c==0 || spec==0 || c==spec ? -4 :
+  let p=buf_u64(spec,0) in let n=buf_u64(spec,8) in let pair=buf_u64(spec,16) in
+  p==0 || n<64 || n>86080 || pair==0 || buf_u64(spec,24)==0 ? -4 :
+  std_trow_projection_wire_measure(c,p,n,pair);
+
+/// Measure complete canonical pointer-free record and exact identity without destination writes.
+effect(mmap) fn std_trow_migration_outcome_wire_measure(c:int,r:int,spec:int)->int =
+  r==0 || r==c ? -4 :
+  let n=ow_plan_measure(c,spec) in
+  n<0 ? n : ow_identity(r,spec)==false ? -2 : ow_outcome(r)==false ? -3 : 196+n;
+
+/// Canonical plan emission into private bounded scratch after exact complete preflight.
+effect(mmap) fn ow_plan_bytes(c:int,spec:int,n:int)->int =
+  let a=gp1_enc_pass(c,buf_u64(spec,0),c+640,n,1) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : buf_u64(a,8);
+
+/// Emit one exact LE64 signed-lane field; version implied by magic.
+effect(mmap) fn ow_write_lane(out:int,i:int,r:int)->int =
+  trow_put(out,12+8*i,buf_u64(r,8+8*i));
+
+/// Atomic canonical GSO1 encode, strict complete record and capacity preflight.
+effect(mmap) fn std_trow_migration_outcome_wire_encode(c:int,r:int,spec:int,out:int,cap:int)->int =
+  c==0 || out==0 || out==c || cap<0 ? -4 :
+  let need=std_trow_migration_outcome_wire_measure(c,r,spec) in
+  need<0 ? need : cap<need ? -4 :
+  let n=need-196 in let got=ow_plan_bytes(c,spec,n) in got!=n ? -5 :
+  let a=buf_set_byte(out+(got&0),0,71) in let b=buf_set_byte(out+(a&0),1,83) in
+  let d=buf_set_byte(out+(b&0),2,79) in let e=buf_set_byte(out+(d&0),3,49) in
+  let f=trow_put(out+(e&0),4,n) in let g=iterate(ow_write_lane,23,f,r) in
+  need+(buf_copy(g+196,c+640,n)&0);
+
+/// Decode one exact LE64 field into private pointer-free staged record.
+effect(mmap) fn ow_read_lane(r:int,i:int,wire:int)->int = trow_put(r,8+8*i,buf_u64(wire,12+8*i));
+
+/// Exact byte-for-byte GSP1 compare, not a potentially colliding digest.
+effect(mmap) fn ow_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Strict complete decode preflight; private record at c+416 only on valid result.
+effect(mmap) fn ow_decode(c:int,wire:int,n:int,spec:int)->int =
+  c==0 || n<0 || (n>0 && wire==0) || wire==c ? -4 :
+  n>73689 ? -5 : n<196 ? -1 :
+  (buf_byte(wire,0)&255)!=71 || (buf_byte(wire,1)&255)!=83 ||
+  (buf_byte(wire,2)&255)!=79 || (buf_byte(wire,3)&255)!=49 ? -1 :
+  let len=buf_u64(wire,4) in len<1 || len>73493 || len!=n-196 ? -1 :
+  let expected=ow_plan_measure(c,spec) in expected<0 ? expected : expected!=len ? -2 :
+  let r=trow_put(c+416,0,1) in let a=iterate(ow_read_lane,23,r,wire) in
+  ow_identity(a,spec)==false ? -2 : ow_outcome(a)==false ? -3 :
+  let got=ow_plan_bytes(c,spec,len) in got!=len ? -5 :
+  iterate(ow_equal,len,1,c+640,wire+196)==1 ? 0 : -2;
+
+/// Strict bound decode; commit exact pointer-free record only after entire identity matches.
+effect(mmap) fn std_trow_migration_outcome_wire_decode(c:int,wire:int,n:int,spec:int,out:int,cap:int)->int =
+  out==0 || out==c || cap<192 ? -4 :
+  let rc=ow_decode(c,wire,n,spec) in rc<0 ? rc : 192+(buf_copy(out,c+416,192)&0);
+
+/// Verify actual outstanding native receipt refers to the owned identity snapshot.
+effect(mmap) fn ow_receipt(c:int)->int =
+  let r=std_trow_migration_receipts_receipt(c) in
+  r==0 || buf_u64(r,136)!=std_trow_migration_receipts_identity(c) ||
+    buf_u64(r,144)!=std_trow_migration_receipts_identity_length(c) ? 0 : r;
+
+/// Capture current native outcome as exact pointer-free record, without ACK or mutation.
+effect(mmap) fn std_trow_migration_outcome_wire_snapshot(c:int,stream:int,out:int,cap:int)->int =
+  c==0 || stream==0 || out==0 || cap<192 || out==c ? -4 :
+  let r=ow_receipt(c) in r==0 || r==out ? -4 :
+  ow_outcome(r)==false ? -3 :
+  let cp=buf_copy(out,r,192) in 192+(trow_put(out+(cp&0),136,stream)&0);
+
+/// Compare every portable lane including expected stream, substituting no native address.
+effect(mmap) fn ow_ack_lane(ok:int,i:int,r:int,original:int,stream:int)->int =
+  ok==1 && buf_u64(r,8*i)==(i==17 ? stream : buf_u64(original,8*i)) ? 1 : 0;
+
+/// Explicit exact cross-caller ACK, requiring independently supplied stream token.
+/// Reject stale/duplicate/changed receipt even if independently canonical;
+/// no mutation until complete canonical identity and all outcome lanes match.
+effect(mmap) fn std_trow_migration_outcome_wire_ack(scratch:int,c:int,stream:int,wire:int,n:int)->int =
+  scratch==0 || c==0 || scratch==c || stream==0 ? -4 :
+  let r=ow_receipt(c) in r==0 ? -4 :
+  let spec=scratch+608 in let init=std_trow_migration_outcome_wire_spec_init(spec,
+    std_trow_migration_receipts_identity(c),std_trow_migration_receipts_identity_length(c),
+    std_trow_migration_receipts_schema_pair(c),stream) in init!=0 ? init :
+  let rc=ow_decode(scratch+(init&0),wire,n,spec) in rc!=0 ? rc :
+  iterate(ow_ack_lane,24,1,scratch+416,r,stream)!=1 ? -2 : std_trow_migration_receipts_ack(c);
