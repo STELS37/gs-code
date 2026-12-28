@@ -2,8 +2,8 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=749 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=40020 (documented=40020, doc_cov=100.0%) | debt_tags=0 | callers=134094 | dangling_refs=0 | unused=3
+  gs_files=750 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=40050 (documented=40050, doc_cov=100.0%) | debt_tags=0 | callers=134165 | dangling_refs=0 | unused=3
   roadmap: DONE=173 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=157 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 

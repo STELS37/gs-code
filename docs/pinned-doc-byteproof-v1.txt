@@ -1,0 +1,79 @@
+Pinned supplied document byte proof v1 — passive data consistency only
+
+This bounded native checker consumes one explicitly supplied binary stdin packet.
+MATCH_SUPPLIED_DOC_BYTES is not a successful source lookup or parser result.
+It does not prove a repository path, revision, current source, symbol uniqueness,
+definition binding, physical line boundaries, complete header/body/doc extent,
+or documentation attachment. It opens no referenced path and executes no source.
+A coherent wrong association, comment token or mid-line snippet can match bytes.
+The existing five-column Atlas index remains a separate lossy summary.
+
+Machine-checked normative packet, scope and output rows (literal TSV):
+CONTRACT_SCHEMA	GSDOCB1	header_bytes=576	scalar_slots=24	hash_slots=6	u64=LE
+CONTRACT_SCOPE	scope=SUPPLIED_BYTE_CONSISTENCY_ONLY	binding=NOT_ASSERTED	current=NOT_ASSERTED	authority=NOT_VERIFIED	physical_ranges=DECLARED_ONLY
+CONTRACT_INPUT	stdin_only=1	args=0	referenced_path_open=0	source_lookup=0	legacy_overwrite=0
+CONTRACT_LIMIT	packet_bytes=262144	source_bytes=131072	raw_doc_bytes=8192	display_bytes=8192	line_count=64	revision_bytes=40	path_bytes=256	symbol_bytes=128	qualified_bytes=386
+CONTRACT_FIELDS	magic	packet_len	source_len	reference_revision_len	declared_revision_len	reference_path_len	declared_path_len	reference_symbol_len	declared_symbol_len	qualified_len	fn_lo	fn_hi	name_lo	name_hi	header_lo	header_hi	decl_lo	decl_hi	doc_lo	doc_hi	raw_doc_len	display_len	line_count	reserved_zero
+CONTRACT_HASHES	reference_source_sha256	declared_source_sha256	name_sha256	header_sha256	decl_sha256	doc_sha256	lower_hex_64_each
+CONTRACT_PAYLOAD	reference_revision	declared_revision	reference_path	declared_path	reference_symbol	declared_symbol	qualified_label	source_bytes	raw_doc_bytes	line_table	display_bytes
+CONTRACT_LINE_TABLE	raw_len	display_len	ending	NONE=0	LF=1	CRLF=2
+CONTRACT_WRITE_ERROR	10	NO_COMPLETE_SUCCESS_RECEIPT
+CONTRACT_FIXTURE	sha256=442adc5b2fb917f780dad822f121963221a9fb1e01eb623b3f79f354ad9a4da8	original_manifest_sha256=415f3582e73daf7fcf6bb797c35e9d42b6202576e521d064ea1e1f99cb6d6798	peer_source_sha256=1c47397275baee3716ba19fc89c47d6c985628d2973e1673bd6efb200217ef7d
+CONTRACT_COHORT	actual30=DESIGN_EVIDENCE_ONLY	synthetic_cases=23	synthetic_scope=BYTE_RELATIONS_ONLY	original_controls=42	peer_controls=38	hex_fixture_bytes_max=2048
+CONTRACT_RESULT	MATCH_SUPPLIED_DOC_BYTES	0	stdout	GS_PINNED_DOC_BYTEPROOF=MATCH relation=MATCH_SUPPLIED_DOC_BYTES scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	MALFORMED_ENVELOPE	1	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=MALFORMED_ENVELOPE scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	QUALIFIED_CONTEXT_MISSING	2	stderr	GS_PINNED_DOC_BYTEPROOF=HOLD relation=QUALIFIED_CONTEXT_MISSING scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	SUPPLIED_IDENTITY_MISMATCH	3	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=SUPPLIED_IDENTITY_MISMATCH scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	SOURCE_DIGEST_MISMATCH	4	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=SOURCE_DIGEST_MISMATCH scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	DECLARED_SPAN_MISMATCH	5	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=DECLARED_SPAN_MISMATCH scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	DOC_RANGE_NOT_DECLARED	6	stderr	GS_PINNED_DOC_BYTEPROOF=HOLD relation=DOC_RANGE_NOT_DECLARED scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	DOC_BYTES_OR_HASH_MISMATCH	7	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=DOC_BYTES_OR_HASH_MISMATCH scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	ORDERED_LINES_MISMATCH	8	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=ORDERED_LINES_MISMATCH scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	INVALID_UTF8_DOC	9	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=INVALID_UTF8_DOC scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+CONTRACT_RESULT	FIXTURE_IO_OR_LIMIT	10	stderr	GS_PINNED_DOC_BYTEPROOF=REJECT relation=FIXTURE_IO_OR_LIMIT scope=SUPPLIED_BYTE_CONSISTENCY_ONLY binding=NOT_ASSERTED current=NOT_ASSERTED authority=NOT_VERIFIED physical_ranges=DECLARED_ONLY
+
+Input and extent semantics:
+- Fixed 576-byte header. Slots0..23 are little-endian u64 interpreted as
+  bounded signed GS integers. Magic slot0 exact bytes "GSDOCB1\n"; slot1
+  equals the total packet byte count; slot23 is zero. Reject unbounded,
+  malformed or inconsistent lengths before using variable offsets.
+- Fn/name/header/declaration/doc are supplied zero-based half-open ranges
+  relative to the source_bytes field. Name token bytes match the supplied
+  symbol and the local supplied fn token plus horizontal gap and "(" relation;
+  this is NOT grammar-aware definition binding. Header/body/doc labels
+  describe caller-supplied extents, not a proven physical-line range.
+- Doc lo/hi both signed -1 and zero raw/display/line counts explicitly mean
+  no declared range; outcome DOC_RANGE_NOT_DECLARED is HOLD, not a parser
+  finding of detached, missing, ungrounded or ambiguous documentation.
+- Six 64-byte lowercase ASCII SHA-256 text fields begin at header byte192,
+  in the normative order. Recompute the full supplied source, name, header,
+  declaration, and raw doc hash with the existing buffer SHA implementation.
+  The reference and declared source digests must match the supplied source.
+  Supplied revision/path/symbol equality is data consistency, not Git or
+  source-authority authentication. Revision is exactly 40 lower-hex bytes;
+  ordinary path text is compared as provided, not resolved or normalized.
+  The qualified label exactly joins path bytes, "::", and symbol bytes.
+- Sequential payload begins at byte576 in the normative order. The ordered
+  line table stores three u64 fields per line. Each raw line must match the
+  declared raw doc bytes and display; remove exactly the /// prefix and at
+  most one optional ASCII space. Preserve all remaining display bytes and
+  raw UTF-8 bytes including tabs and CRLF. Nonfinal lines need LF or CRLF;
+  no hidden truncation. Invalid or incomplete UTF-8 in the supplied raw doc
+  is explicitly rejected; source bytes outside the selected doc are not
+  asserted to be complete UTF-8 or grammatically valid source.
+- Only a fully written exact success line with rc0 is MATCH. A write/input
+  failure is rc10. Missing/mismatched context and no declared range remain
+  explicit outcomes; no fallback to current source or a summary text.
+
+Evidence scope: the persistent gate uses only small synthetic packets from
+23 earlier expected attachment/refusal examples, 42 narrow byte controls and
+38 independently reviewed peer controls. A deterministic oversized repeated
+byte input is generated in temporary storage rather than tracked. This corpus
+contains no copied canonical stdlib files. Actual30 frozen pinned doc snapshots
+remain separate source-evidence; this is not a full source lookup gate.
+The synthetic semantic attachment refusals are not inferred by this checker.
+Unsupported full-document scan/binding must be handled by the actual parser and
+attachment producer in GS-ATLAS-PINNED-SOURCE-CONTEXT-LOOKUP, which remains OPEN.
+The full passive documentation view and measured lookup latency also remain
+separate. No source mutation, legacy Atlas index rewrite or current-source
+claim is made by this slice.

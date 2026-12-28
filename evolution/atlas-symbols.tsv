@@ -35147,6 +35147,36 @@ tools/gs-spec-gen/gs_developer_feedback_schema.gs:462	qf_read_step	(s:int,i:int,
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:469	qf_finish	(s:int,b:int,n:int) -> int	buf	Finish the lexer, grammar and cross-field checks.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:475	qf_report	(r:int) -> int	write	Report only shape and never claim execution, submission or approval.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:485	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Single local JSON receipt path; no other path is read or resolved.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:11	dvb_get	(p:int,i:int)->int	buf	Read one little-endian fixed header slot in the supplied fixture buffer.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:13	dvb_put	(p:int,i:int,v:int)->int	buf	Write one private fixture-state slot and return its base for sequencing.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:15	dvb_ub	(p:int,i:int)->int	buf	Read one explicitly bounded source byte.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:17	dvb_len	(n:int,cap:int)->int	-	Return 1 when a length fits its explicit nonnegative bound.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:19	dvb_span	(lo:int,hi:int,cap:int)->int	-	Return 1 for an ordered half-open range within the supplied byte count.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:21	dvb_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare one byte in two already length-checked spans.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:23	dvb_eq	(a:int,b:int,n:int)->int	buf	Compare two already bounded byte spans exactly.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:25	dvb_hex_char	(c:int)->int	-	Predicate for one lower-case hexadecimal ASCII byte.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:27	dvb_hex_step	(ok:int,i:int,p:int)->int	buf	Accumulate lower-case hex shape over a supplied bounded span.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:29	dvb_hex	(p:int,n:int)->int	buf	Check lower-case hexadecimal text in an already bounded span.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:31	dvb_name_start	(c:int)->int	-	Ordinary fixture identifier start byte (ASCII letter or underscore).
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:33	dvb_name_step	(ok:int,i:int,p:int)->int	buf	Accumulate an ordinary identifier over its explicitly supplied token bytes.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:36	dvb_name	(p:int,n:int)->int	buf	Verify identifier bytes only; this does not bind a declaration.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:38	dvb_path_step	(ok:int,i:int,p:int)->int	buf	Recognize a bounded ordinary path-text profile, without resolving any path.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:41	dvb_hash	(c:int,p:int,n:int,expected:int)->int	buf	Recompute SHA-256 using the existing canonical buffer-only digest helpers.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:45	dvb_envelope	(b:int,n:int)->int	buf	Validate fixed header and bounded lengths before using any variable pointer or sum.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:54	dvb_qualified	(qp:int,qn:int,p:int,pn:int,s:int,sn:int)->int	buf	Validate the explicit qualified label as exactly the supplied path, separator, and name.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:58	dvb_gap_step	(ok:int,i:int,p:int)->int	buf	Verify horizontal separator bytes in the supplied token/name reference.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:61	dvb_anchor	(b:int,p:int,sn:int,name:int,nn:int,c:int)->int	buf	Check a span declared as the function token/name and containing physical header/body.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:72	dvb_utf8_step	(st:int,i:int,p:int)->int	buf	Advance strict UTF-8 shape state using the existing lead/first-tail predicates.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:78	dvb_utf8	(p:int,n:int)->int	buf	Return 1 only when the exact supplied doc bytes are strict complete UTF-8.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:80	dvb_no_lf_step	(ok:int,i:int,p:int)->int	buf	Detect an interior LF, which cannot belong to a single display line.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:83	dvb_line_bad	(c:int)->int	buf	Record one sticky private line-metadata mismatch.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:85	dvb_line_step	(c:int,i:int)->int	buf	Validate one supplied raw line extent, ending and byte-exact display projection.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:99	dvb_lines	(c:int,raw:int,rn:int,table:int,count:int,disp:int,dn:int)->int	buf	Match the complete ordered line table and display bytes; no parser attachment claim.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:105	dvb_doc	(b:int,p:int,sn:int,raw:int,disp:int,c:int)->int	buf	Validate declared documentation range, bytes, digest and ordered display metadata.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:114	dvb_validate	(b:int,n:int,c:int)->int	buf	Pure supplied-byte validation aside from private buffer access: no name resolution or source lookup.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:131	dvb_read_step	(c:int,_i:int,b:int)->int	buf,read	Read at most the fixed bounded input packet plus one overlength sentinel byte from stdin.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:137	dvb_report	(why:int)->int	write	Emit one exact scoped supplied-byte relation; no partial success on output error.
+tools/gs-spec-gen/gs_pinned_doc_byteproof.gs:150	main	(dummy:int)->int	mmap,read,write,exit_group	Validate one explicit stdin packet without arguments; report a scoped byte relation only.
 tools/gs-spec-gen/gs_project_test_receipt.gs:11	pr_row	(t:int,r:int)->int	buf	One row occupies 288 bytes: 16 (ptr,len) cells, then raw row ptr/len.
 tools/gs-spec-gen/gs_project_test_receipt.gs:13	pr_cell	(t:int,r:int,c:int)->int	buf	Locate the fixed-width cell descriptor of a validated row.
 tools/gs-spec-gen/gs_project_test_receipt.gs:15	pr_ptr	(c:int)->int	buf	Read the absolute pointer stored in a validated cell.
