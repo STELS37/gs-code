@@ -1,0 +1,48 @@
+#id	exit	result	source
+unused-scalar	0	7	fn unused(x:int)->int{return x*2;}fn main()->int{return 7;}
+unused-f32	0	7	fn unused(x:f32)->f32{return f32_add(x,x);}fn main()->int{return 7;}
+unused-enum	0	7	enum K{A=7,B=9} fn unused(x:K)->K{return x;}fn main()->int{return 7;}
+unused-enum-cfg	0	7	enum K{A=7,B=9} fn unused(x:int)->K{if(x){return K.A;}else{return K.B;}}fn main()->int{return 7;}
+unused-pointer	0	7	struct X{a:i64} fn unused(p:ptr)->int{return get(p,X.a);}fn main()->int{return 7;}
+unused-slice	0	7	fn unused(s:slice<i64,256>)->int{return s[255];}fn main()->int{return 7;}
+unused-borrow	0	7	fn unused(x:slice<i64,4>)->slice<i64,4>{return x;}fn main()->int{return 7;}
+unused-borrow-cfg	0	7	fn choose(a:slice<i64,1>,b:slice<i64,1>,n:int)->slice<i64,1>{if(n){return a;}else{return b;}}fn main()->int{return 7;}
+unused-forward-call	0	7	fn outer(x:int)->int{return inner(x);}fn inner(y:int)->int{return y+1;}fn main()->int{return 7;}
+unused-call-chain	0	7	fn outer(x:int)->int{let y:int=inner(x);return y+1;}fn inner(x:int)->int{return twice(x);}fn twice(i:int)->int{return 2*i;}fn main()->int{return 7;}
+unused-loop	0	7	fn sum(n:int)->int{let s:int=0;for i in 0..4{s=s+i;}return s+n;}fn main()->int{return 7;}
+unused-owner-match	0	7	enum K{A=7,B=9} fn unused(k:K)->int{return match k{A=>7,B=>9};}fn main()->int{return 7;}
+unused-local-region	0	7	fn unused(n:int)->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let c:slice<i64,1>=borrow_if(n,a,b);c[0]=5;return c[0];}fn main()->int{return 7;}
+unused-unreachable-valid	0	7	fn unused()->int{return 1;let q:int=40;}fn main()->int{return 7;}
+used-and-unused	0	15	fn unused(x:int)->int{return x+99;}fn twice(x:int)->int{return x*2;}fn main()->int{return twice(7)+1;}
+mixed-formals	0	7	enum K{A=7,B=9} struct X{a:i64} fn unused(x:int,k:K,f:f32,p:ptr,s:slice<i64,4>)->int{return x+f32_to_i64(f)+get(p,X.a)+s[0];}fn main()->int{return 7;}
+sixteen-formals	0	7	fn unused(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,a6:int,a7:int,a8:int,a9:int,a10:int,a11:int,a12:int,a13:int,a14:int,a15:int)->int{return a0+a15;}fn main()->int{return 7;}
+trailing-comma	0	7	fn unused(x:int,)->int{return x;}fn main()->int{return 7;}
+unused-unknown-return	22	-	fn unused(x:int)->int{return missing;}fn main()->int{return 7;}
+unused-unknown-let	22	-	fn unused(x:int)->int{let y:int=missing;return x;}fn main()->int{return 7;}
+unused-f32-as-int	21	-	fn unused(x:int)->int{return f32_from_i64(x);}fn main()->int{return 7;}
+unused-int-as-f32	21	-	fn unused(x:f32)->f32{return 4;}fn main()->int{return 7;}
+unused-f32-dead	21	-	fn unused(x:f32)->int{let y:int=x;return 0;}fn main()->int{return 7;}
+unused-dead-arm	22	-	fn unused(x:int)->int{if(0){let q:int=missing;}return x;}fn main()->int{return 7;}
+unused-after-return	22	-	fn unused(x:int)->int{return x;let q:int=missing;}fn main()->int{return 7;}
+unused-wrong-if	21	-	fn unused(x:f32)->int{if(x){return 1;}return 0;}fn main()->int{return 7;}
+unused-wrong-local-store	21	-	struct X{a:i64} fn unused(p:ptr)->int{set(p,X.a,f32_from_i64(1));return 0;}fn main()->int{return 7;}
+unused-wrong-slice-store	21	-	fn unused(s:slice<i64,1>)->int{s[0]=f32_from_i64(1);return 0;}fn main()->int{return 7;}
+unused-bad-region-condition	21	-	fn choose(a:slice<i64,1>,b:slice<i64,1>,p:ptr)->slice<i64,1>{if(p){return a;}else{return b;}}fn main()->int{return 7;}
+unused-nominal-owner	36	-	enum A{X=1} enum B{X=1} fn unused(x:A)->A{return B.X;}fn main()->int{return 7;}
+unused-nominal-local-owner	32	-	enum A{X=1} enum B{X=1} fn unused(x:A,y:B)->A{return y;}fn main()->int{return 7;}
+unused-other-nominal-call	36	-	enum A{X=1} enum B{X=1} fn a(x:A)->int{return 1;}fn unused(y:B)->int{return a(y);}fn main()->int{return 7;}
+unused-wrong-call-arity	35	-	fn one(x:int)->int{return x;}fn unused()->int{return one();}fn main()->int{return 7;}
+unused-wrong-call-type	36	-	fn one(x:int)->int{return x;}fn unused(f:f32)->int{return one(f);}fn main()->int{return 7;}
+unused-unknown-function	32	-	fn unused(x:int)->int{return absent(x);}fn main()->int{return 7;}
+unused-unbounded-while	31	-	fn unused()->int{while(1){let x:int=0;}return 0;}fn main()->int{return 7;}
+unused-direct-recursion	37	-	fn unused(x:int)->int{return unused(x);}fn main()->int{return 7;}
+unused-mutual-recursion	37	-	fn first(x:int)->int{return second(x);}fn second(x:int)->int{return first(x);}fn main()->int{return 7;}
+unused-duplicate-param	32	-	fn unused(x:int,x:int)->int{return x;}fn main()->int{return 7;}
+unused-missing-comma	32	-	fn unused(x:int y:int)->int{return x;}fn main()->int{return 7;}
+unused-malformed-arrow	32	-	fn unused(x:int)-xint{return x;}fn main()->int{return 7;}
+unused-nameless-fn	32	-	fn ()->int{return 9;}fn main()->int{return 7;}
+unused-too-many-formals	35	-	fn unused(a0:int,a1:int,a2:int,a3:int,a4:int,a5:int,a6:int,a7:int,a8:int,a9:int,a10:int,a11:int,a12:int,a13:int,a14:int,a15:int,a16:int)->int{return a0;}fn main()->int{return 7;}
+ambient-main-local	22	-	fn helper()->int{return x;}fn main()->int{let x:int=9;return helper();}
+cross-declaration-capture	22	-	fn first()->int{let x:int=7;return x;}fn second()->int{return x;}fn main()->int{return 7;}
+unused-unknown-signature	32	-	fn unused(x:NeverDeclared)->int{return 1;}fn main()->int{return 7;}
+unused-borrow-extent	36	-	fn unused(s:slice<i64,2>)->slice<i64,4>{return s;}fn main()->int{return 7;}
