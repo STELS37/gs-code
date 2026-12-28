@@ -1,0 +1,231 @@
+
+/// Independent one-shot width and wire reference.
+fn seqa_len(mode:int,v:int)->int =
+  mode==0 ? std_uleb128_u63_len(v) : mode==1 ? std_uleb128_u64_bits_len(v) :
+  mode==2 ? std_svarint_i32_v2_len(v) : std_svarint_i64_v2_len(v);
+
+/// Independent one-shot canonical byte output for reference slots.
+effect(mmap) fn seqa_emit(mode:int,p:int,v:int)->int =
+  mode==0 ? std_uleb128_u63_encode(p,16,v) :
+  mode==1 ? std_uleb128_u64_bits_encode(p,16,v) :
+  mode==2 ? std_svarint_i32_v2_encode(p,16,v) : std_svarint_i64_v2_encode(p,16,v);
+
+/// Test-local memory updates.
+effect(mmap) fn seqa_put(p:int,off:int,v:int)->int =
+  let w=buf_set_u64(p,off,v) in p+(w&0);
+
+/// Plan per-value canonical wire slots and exact widths independently of sequence encoder.
+effect(mmap) fn seqa_plan_step(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let mode=buf_byte(p,512+i)&255 in let v=buf_u64(p,576+i*8) in
+  let width=seqa_len(mode,v) in
+  let got=width==0 ? 0 : seqa_emit(mode,p+704+i*16,v) in
+  got!=width ? 0 : 1+(seqa_put(p,864+i*8,width)&0);
+
+/// Store count/offered-length/base and precompute expected canonical values.
+effect(mmap) fn seqa_plan(p:int,count:int,n:int)->int =
+  let a=seqa_put(p,1024,count) in let b=seqa_put(a,1032,n) in
+  let c=seqa_put(b,1040,123456789) in
+  iterate(seqa_plan_step,count<n ? count : n,1,c);
+
+/// Reference state: completed,status,total bytes,call bytes,required,error at 960..1007.
+effect(mmap) fn seqa_reset(p:int)->int =
+  let a=seqa_put(p,960,0) in let b=seqa_put(a,968,buf_u64(a,1024)==0 ? 1 : 0) in
+  let c=seqa_put(b,976,0) in let d=seqa_put(c,984,0) in
+  let e=seqa_put(d,992,0) in seqa_put(e,1000,-1);
+
+/// Copy independently expected/actual committed bytes, without touching adjacent words.
+effect(mmap) fn seqa_copy(dst:int,i:int,src:int)->int =
+  let w=buf_set_byte(dst,i,buf_byte(src,i)&255) in dst+(w&0);
+
+/// Reference per-value acceptance and byte-capacity policy.
+effect(mmap) fn seqa_ref_step(accepted:int,i:int,p:int,cap:int)->int =
+  buf_u64(p,968)!=0 || buf_u64(p,992)!=0 || buf_u64(p,984)>=cap ? accepted :
+  let index=buf_u64(p,960) in let written=buf_u64(p,984) in
+  let width=buf_u64(p,864+index*8) in
+  width==0 ?
+    let a=seqa_put(p,1000,buf_u64(p,1040)+buf_u64(p,976)) in accepted+(seqa_put(a,968,-6)&0) :
+  width>cap-written ? accepted+(seqa_put(p,992,width)&0) :
+  let copy=iterate(seqa_copy,width,p+1408+written,p+704+index*16) in
+  let b=seqa_put(p+(copy&0),960,index+1) in
+  let c=seqa_put(b,984,written+width) in let d=seqa_put(c,976,buf_u64(c,976)+width) in
+  accepted+1+(seqa_put(d,968,index+1==buf_u64(d,1024) ? 1 : 0)&0);
+
+/// Fill both complete 128-byte sink regions with canaries.
+effect(mmap) fn seqa_fill(p:int,i:int)->int =
+  let a=seqa_put(p,96+i*8,-6510615555426900571) in
+  seqa_put(a,1408+i*8,-6510615555426900571);
+
+/// Compare every sink word, including unused capacity and adjacent bytes.
+effect(mmap) fn seqa_equal(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,96+i*8)==buf_u64(p,1408+i*8) ? 1 : 0;
+
+/// Replay a single call and compare references, full sink canaries and committed wire.
+effect(mmap) fn seqa_compare(p:int,end:int,cap:int)->bool =
+  let start=buf_u64(p,960) in let total=buf_u64(p,976) in
+  let a=iterate(seqa_fill,16,p) in let b=seqa_put(a,984,0) in let c=seqa_put(b,992,0) in
+  let count=end-start in
+  let remain=buf_u64(c,1024)-start in let attempts=count<remain ? count : remain in
+  let expected=iterate(seqa_ref_step,attempts,0,c,cap) in
+  let got=std_varint_sequence_encode_feed(p,p+576+start*8+(expected&0),count,cap==0 ? 0 : p+96,cap) in
+  got!=expected || std_varint_sequence_encode_status(p)!=buf_u64(p,968) ||
+    std_varint_sequence_encode_completed(p)!=buf_u64(p,960) ||
+    std_varint_sequence_encode_last_written(p)!=buf_u64(p,984) ||
+    std_varint_sequence_encode_required_bytes(p)!=buf_u64(p,992) ||
+    std_varint_sequence_encode_written(p)!=buf_u64(p,976) ||
+    std_varint_sequence_encode_next_offset(p)!=buf_u64(p,1040)+buf_u64(p,976) ||
+    std_varint_sequence_encode_error_offset(p)!=buf_u64(p,1000) ||
+    buf_u64(p,72)!=-1 || iterate(seqa_equal,16,1,p)!=1 ? false :
+  (iterate(seqa_copy,buf_u64(p,984),p+1152+total,p+96)&0)==0;
+
+/// Retry a blocked input with exactly the required width, otherwise vary byte capacities.
+effect(mmap) fn seqa_retry(ok:int,i:int,p:int,end:int,schedule:int)->int =
+  ok!=1 ? 0 :
+  buf_u64(p,968)!=0 || buf_u64(p,960)>=end ? 1 :
+  let required=buf_u64(p,992) in let cap=required>0 ? required : schedule<=10 ? schedule : 1+i%10 in
+  let before=buf_u64(p,960) in
+  seqa_compare(p,end,cap) &&
+    (buf_u64(p,968)!=0 || buf_u64(p,960)>before || buf_u64(p,992)>0) ? 1 : 0;
+
+/// Zero-cap retry then arbitrary positive capacity until the offered value chunk resolves.
+effect(mmap) fn seqa_segment(p:int,end:int,schedule:int)->bool =
+  seqa_compare(p,end,0)==false ? false :
+  iterate(seqa_retry,2*(end-buf_u64(p,960)+1),1,p,end,schedule)==1 &&
+    (buf_u64(p,968)!=0 || buf_u64(p,960)==end);
+
+/// Apply arbitrary value-chunk cut mask.
+effect(mmap) fn seqa_cut(last:int,i:int,p:int,mask:int,schedule:int)->int =
+  last<0 ? last :
+  i+1!=buf_u64(p,1032) && ((mask>>i)&1)==0 ? last :
+  seqa_segment(p,i+1,schedule) ? i+1 : -1;
+
+/// Compare each decoded committed word against its original typed input.
+effect(mmap) fn seqa_decoded(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,384+i*8)==buf_u64(p,576+i*8) ? 1 : 0;
+
+/// Cross-format proof: decode exactly the canonical prefix of committed values.
+effect(mmap) fn seqa_roundtrip(p:int)->bool =
+  let count=buf_u64(p,960) in let total=buf_u64(p,976) in
+  std_varint_sequence_init(p+256,112,p+512,count,0)!=0 ? false :
+  std_varint_sequence_feed(p+256,p+1152,total,p+384,count)==total &&
+    std_varint_sequence_status(p+256)==1 &&
+    std_varint_sequence_completed(p+256)==count &&
+    std_varint_sequence_last_written(p+256)==count &&
+    std_varint_sequence_finish(p+256)==1 && iterate(seqa_decoded,count,1,p)==1;
+
+/// Full schedule, finish, sticky retry, and canonical typed decode roundtrip.
+effect(mmap) fn seqa_run(p:int,mask:int,schedule:int)->bool =
+  let a=seqa_put(p,72,-1) in let b=seqa_reset(a) in
+  let count=buf_u64(b,1024) in let n=buf_u64(b,1032) in let base=buf_u64(b,1040) in
+  std_varint_sequence_encode_init(b,72,p+512,count,base)!=0 ||
+    seqa_compare(p,0,0)==false ? false :
+  iterate(seqa_cut,n,0,p,mask,schedule)!=n ? false :
+  let active=buf_u64(p,968)==0 in let final=active ? -1 : buf_u64(p,968) in
+  let error=active ? base+buf_u64(p,976) : buf_u64(p,1000) in
+  let written=buf_u64(p,984) in let required=buf_u64(p,992) in
+  std_varint_sequence_encode_finish(p)!=final || std_varint_sequence_encode_finish(p)!=final ||
+    std_varint_sequence_encode_status(p)!=final || std_varint_sequence_encode_error_offset(p)!=error ||
+    std_varint_sequence_encode_last_written(p)!=written ||
+    std_varint_sequence_encode_required_bytes(p)!=required ? false :
+  let c=seqa_put(p,968,final) in let d=seqa_put(c,1000,error) in
+  seqa_compare(d,n,3) && seqa_roundtrip(p);
+
+/// Eleven byte-capacity schedules (1..10 and alternating) per partition.
+effect(mmap) fn seqa_schedule(ok:int,i:int,p:int,mask:int)->int =
+  ok==1 && seqa_run(p,mask,i+1) ? 1 : 0;
+
+/// All partitions for a small typed input batch.
+effect(mmap) fn seqa_mask(ok:int,i:int,p:int)->int =
+  ok==1 && iterate(seqa_schedule,11,1,p,i)==1 ? 1 : 0;
+
+/// Exhaust all chunk partitions and output byte capacities.
+effect(mmap) fn seqa_exhaust(p:int,count:int,n:int)->bool =
+  seqa_plan(p,count,n)==1 && iterate(seqa_mask,n<=1 ? 1 : 1<<(n-1),1,p)==1;
+
+/// Standard mixed schema and full-width exact-domain values.
+effect(mmap) fn seqa_extrema(p:int)->bool =
+  let a=seqa_put(p,512,50462976) in
+  let b=seqa_put(a,576,9223372036854775807) in let c=seqa_put(b,584,-1) in
+  let d=seqa_put(c,592,-2147483648) in let e=seqa_put(d,600,-9223372036854775807-1) in
+  seqa_exhaust(e,4,4);
+
+/// Compact mixed sequence with trailing unconsumed values and missing prefix.
+effect(mmap) fn seqa_compact(p:int)->bool =
+  let a=seqa_put(p,512,50462976) in let b=seqa_put(a,576,1) in let c=seqa_put(b,584,128) in
+  let d=seqa_put(c,592,-1) in let e=seqa_put(d,600,-65) in
+  let f=seqa_put(e,608,17) in let g=seqa_put(f,616,19) in
+  seqa_exhaust(g,4,6) && seqa_exhaust(p,4,2) && seqa_exhaust(p,0,3);
+
+/// Invalid narrow values after canonical prefix must not mutate uncommitted sink.
+effect(mmap) fn seqa_invalid(p:int)->bool =
+  let a=seqa_put(p,512,50462976) in let b=seqa_put(a,576,-1) in
+  let c=seqa_put(b,584,0) in let d=seqa_put(c,592,2147483648) in let e=seqa_put(d,600,0) in
+  seqa_exhaust(e,4,4)==false ? false :
+  let f=seqa_put(p,576,0) in seqa_exhaust(f,4,4)==false ? false :
+  let g=seqa_put(p,592,-2147483649) in seqa_exhaust(g,4,4);
+
+/// Broad deterministic mode/value combinations and arbitrary capacity schedules.
+effect(mmap) fn seqa_random(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let a=seqa_put(p,512,(i*1664525+1013904223)&50529027) in
+  let b=seqa_put(a,576,(i*2654435761)<<32) in
+  let c=seqa_put(b,584,(i*1597334677)<<21) in
+  let d=seqa_put(c,592,(i*104729)%4294967296-2147483648) in
+  let e=seqa_put(d,600,0-i*65537) in
+  let count=i%5 in let n=(i/5)%5 in
+  seqa_plan(e,count,n)==1 && seqa_run(p,i*29,1+i%11) ? 1 : 0;
+
+/// Invalid initialization must preserve all nine context words.
+effect(mmap) fn seqa_fill_ctx(p:int,i:int)->int = seqa_put(p,i*8,-1);
+
+/// Verify context sentinels and published geometry.
+effect(mmap) fn seqa_ctx_canary(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Geometry, exact required width, zero cap, and absolute offset maximum.
+effect(mmap) fn seqa_geometry(p:int)->bool =
+  let a=iterate(seqa_fill_ctx,9,p) in let b=seqa_put(a,512,1024) in
+  std_varint_sequence_encode_bytes()!=72 ||
+    std_varint_sequence_encode_init(b,71,0,0,0)!=-4 ||
+    std_varint_sequence_encode_init(p,72,p+512,2,0)!=-4 ||
+    std_varint_sequence_encode_init(p,72,0,1,0)!=-4 ||
+    std_varint_sequence_encode_init(p,72,p+512,-1,0)!=-4 ||
+    std_varint_sequence_encode_init(p,72,p+512,0,-1)!=-4 ||
+    std_varint_sequence_encode_init(0,72,0,0,0)!=-4 ||
+    iterate(seqa_ctx_canary,9,1,p)!=1 ? false :
+  let c=seqa_put(p,512,50462976) in
+  std_varint_sequence_encode_init(c,72,p+512,4,9223372036854775774)!=-4 ||
+    iterate(seqa_ctx_canary,9,1,p)!=1 ||
+    std_varint_sequence_encode_value_len(-1,0)!=0 ||
+    std_varint_sequence_encode_value_len(4,0)!=0 ||
+    std_varint_sequence_encode_value_len(0,-1)!=0 ||
+    std_varint_sequence_encode_value_len(2,2147483648)!=0 ? false :
+  let d=seqa_put(p,576,9223372036854775807) in let e=seqa_put(d,584,-1) in
+  let f=seqa_put(e,592,-2147483648) in let g=seqa_put(f,600,-9223372036854775807-1) in
+  let h=iterate(seqa_fill,16,g) in
+  std_varint_sequence_encode_init(h,72,p+512,4,9223372036854775773)!=0 ? false :
+  std_varint_sequence_encode_feed(p,p+576,4,p+96,1)!=0 ||
+    std_varint_sequence_encode_required_bytes(p)!=9 || std_varint_sequence_encode_last_written(p)!=0 ||
+    std_varint_sequence_encode_completed(p)!=0 || iterate(seqa_equal,16,1,p)!=1 ? false :
+  std_varint_sequence_encode_feed(p,0,1,p+96,1)!=-4 ||
+    std_varint_sequence_encode_feed(p,p+576,-1,p+96,1)!=-4 ||
+    std_varint_sequence_encode_feed(p,p+576,1,0,1)!=-4 ||
+    std_varint_sequence_encode_feed(p,p+576,1,p+96,-1)!=-4 ||
+    std_varint_sequence_encode_feed(p,p+576,1152921504606846976,p+96,1)!=-4 ||
+    std_varint_sequence_encode_required_bytes(p)!=9 ? false :
+  std_varint_sequence_encode_feed(p,p+576,4,p+96,0)!=0 ||
+    std_varint_sequence_encode_required_bytes(p)!=0 || iterate(seqa_equal,16,1,p)!=1 ? false :
+  std_varint_sequence_encode_feed(p,p+576,4,p+96,34)==4 &&
+    std_varint_sequence_encode_status(p)==1 && std_varint_sequence_encode_completed(p)==4 &&
+    std_varint_sequence_encode_last_written(p)==34 && std_varint_sequence_encode_written(p)==34 &&
+    std_varint_sequence_encode_next_offset(p)==9223372036854775807 &&
+    std_varint_sequence_encode_error_offset(p)==-1 &&
+    std_varint_sequence_encode_finish(p)==1;
+
+/// Native symmetric typed encoder, exact byte capacity, invalid inputs, and decode oracle.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  seqa_geometry(p)==false ? sys_exit(1) :
+  seqa_extrema(p)==false || seqa_compact(p)==false ? sys_exit(2) :
+  seqa_invalid(p)==false ? sys_exit(3) :
+  sys_exit(iterate(seqa_random,8192,1,p)!=1 ? 4 : 0);

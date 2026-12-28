@@ -1,0 +1,18 @@
+import "tools/gs-canon/gs_dep_validator_core.gs"
+
+/// Match the exact raw explicit dependency switch.
+effect(mmap) fn dp_flag(p:int)->int =
+  bslice_cstr_len(p,16)==5&&buf_byte(p,0)==45&&buf_byte(p,1)==45&&buf_byte(p,2)==100&&buf_byte(p,3)==101&&buf_byte(p,4)==112?1:0;
+/// Parse paired --dep path arguments; preserve raw argv pointers in caller arena.
+effect(mmap) fn dp_parse_step(ok:int,i:int,p:int)->int =
+  ok==0?0:dp_flag(cli_argv_ptr(3+2*i))!=1?0:
+  let arg=cli_argv_ptr(4+2*i) in arg<=0?0:1+(buf_set_u64(p,i*8,arg)&0);
+/// Native driver fixture demonstrating non-exiting callable validation.
+effect(mmap,openat,read,close,fstat,write,exit_group) fn main(x:int)->int =
+  let ac=cli_argc() in ac<3||(ac-3)%2!=0||(ac-3)/2>64?sys_exit(2):
+  let m=sys_mmap_rw(4194304) in m<=0?sys_exit(1):
+  let p=m+2400000 in let n=(ac-3)/2 in
+  let parsed=iterate(dp_parse_step,n,1,p) in parsed!=1?sys_exit(2):
+  let rc=dv_validate(m,cli_argv_ptr(1),cli_argv_ptr(2),p,n) in
+  rc!=0?sys_exit(1):
+  let emitted=dv_emit(m) in sys_exit(emitted==1?0:1);

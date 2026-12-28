@@ -468,3 +468,200 @@ effect(mmap) fn std_varint_cursor_copy_value(c:int,out:int)->int =
   let status=buf_u64(c,8) in status<=0 ? status :
   let w=buf_set_u64(out,0,varint_cursor_result(buf_u64(c,0),buf_u64(c,32))) in
   status+(w&0);
+
+// Ordered mixed-mode varint sequence prefix, caller-owned 112-byte context.
+// Immutable schema is one mode octet per expected output (cursor mode 0..3).
+// Status: 0 active, 1 all values complete, -1 EOF truncation, -2 overflow,
+// -3 nonminimal wire. Invalid API geometry returns -4 without state changes.
+// feed returns accepted input bytes and last_written reports committed words
+// from that call. Each output is a full signed/u64-carrier 8-byte word.
+// Output capacity is in words. With zero slots, no input (even a partial
+// current value) is inspected or accepted. If active and accepted < n,
+// remaining input is backpressured; retry identical suffix with more slots.
+// Valid terminal values commit individually; a later malformed value never
+// rolls them back or publishes a partial result. Trailing input after the
+// final expected value is unconsumed. Schema, context, input and output
+// extents must be mapped, disjoint, and schema immutable until reset.
+
+/// Exact caller-owned sequence context size, including the one-value cursor.
+fn std_varint_sequence_bytes()->int = 112;
+
+/// Validate a mode schema and sum its worst-case widths without signed overflow.
+effect(mmap) fn varseq_schema_step(sum:int,i:int,modes:int)->int =
+  sum<0 ? sum :
+  let mode=buf_byte(modes,i)&255 in let limit=varint_cursor_limit(mode) in
+  limit==0 || sum>9223372036854775807-limit ? -1 : sum+limit;
+
+/// Initialize the sequence only after the full immutable schema is validated.
+effect(mmap) fn std_varint_sequence_init(c:int,cap:int,modes:int,count:int,base:int)->int =
+  c==0 || cap<112 || count<0 || base<0 || (count>0 && modes==0) ? -4 :
+  let sum=count==0 ? 0 : iterate(varseq_schema_step,count,0,modes) in
+  sum<0 || base>9223372036854775807-sum ? -4 :
+  let a=varint_cursor_put(c,0,modes) in let b=varint_cursor_put(a,8,count) in
+  let d=varint_cursor_put(b,16,0) in let e=varint_cursor_put(d,24,count==0 ? 1 : 0) in
+  let f=varint_cursor_put(e,32,0) in let g=varint_cursor_put(f,40,base) in
+  let h=varint_cursor_put(g,48,base) in let j=varint_cursor_put(h,56,-1) in
+  count==0 ? std_varint_cursor_init(j+64,48,0,0) :
+  std_varint_cursor_init(j+64,48,buf_byte(modes,0)&255,base);
+
+/// Sticky sequence lifecycle status: active, complete, or first wire/EOF error.
+effect(mmap) fn std_varint_sequence_status(c:int)->int = c==0 ? -4 : buf_u64(c,24);
+
+/// Total fully committed values; also index of current/failed value.
+effect(mmap) fn std_varint_sequence_completed(c:int)->int = c==0 ? -4 : buf_u64(c,16);
+
+/// Number of output words published during the most recent valid feed call.
+effect(mmap) fn std_varint_sequence_last_written(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+
+/// Total accepted wire bytes since sequence initialization.
+effect(mmap) fn std_varint_sequence_consumed(c:int)->int =
+  c==0 ? -4 : buf_u64(c,48)-buf_u64(c,40);
+
+/// Absolute offset of next unaccepted input byte.
+effect(mmap) fn std_varint_sequence_next_offset(c:int)->int = c==0 ? -4 : buf_u64(c,48);
+
+/// Absolute earliest wire/EOF error offset, or -1 before an error.
+effect(mmap) fn std_varint_sequence_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+
+/// Transfer the embedded cursor's sticky earliest error to the sequence.
+effect(mmap) fn varseq_fail(c:int,status:int)->int =
+  let a=varint_cursor_put(c,56,std_varint_cursor_error_offset(c+64)) in
+  varint_cursor_put(a,24,status);
+
+/// Complete a value and initialize the next immutable mode at the exact next offset.
+effect(mmap) fn varseq_advance(c:int)->int =
+  let done=buf_u64(c,16)+1 in let written=buf_u64(c,32)+1 in
+  let a=varint_cursor_put(c,16,done) in let b=varint_cursor_put(a,32,written) in
+  done==buf_u64(b,8) ? varint_cursor_put(b,24,1) :
+  let mode=buf_byte(buf_u64(b,0),done)&255 in
+  let rc=std_varint_cursor_init(b+64,48,mode,buf_u64(b,48)) in b+(rc&0);
+
+/// Each iteration reserves one output slot and feeds only the current unconsumed suffix.
+/// The embedded cursor reads each inspected octet once and performs atomic word publication.
+effect(mmap) fn varseq_step(used:int,i:int,c:int,p:int,n:int,out:int)->int =
+  buf_u64(c,24)!=0 || used>=n ? used :
+  let slot=buf_u64(c,32) in
+  let got=std_varint_cursor_feed(c+64,p+used,n-used,out+slot*8) in
+  let inner=c+64+(got&0) in let status=std_varint_cursor_status(inner) in
+  let a=varint_cursor_put(c,48,std_varint_cursor_next_offset(inner)) in
+  status<0 ? used+got+(varseq_fail(a,status)&0) :
+  status>0 ? used+got+(varseq_advance(a)&0) : used+got;
+
+/// Feed bounded chunks with exact output-word backpressure and no trailing inspection.
+/// Attempts are bounded by available input bytes, output slots, and remaining values.
+effect(mmap) fn std_varint_sequence_feed(c:int,p:int,n:int,out:int,capacity:int)->int =
+  c==0 || n<0 || capacity<0 || capacity>1152921504606846975 ||
+    (n>0 && p==0) || (capacity>0 && out==0) ? -4 :
+  let a=varint_cursor_put(c,32,0) in
+  buf_u64(a,24)!=0 || n==0 || capacity==0 ? 0 :
+  let remain=buf_u64(a,8)-buf_u64(a,16) in
+  let slots=capacity<remain ? capacity : remain in let attempts=slots<n ? slots : n in
+  iterate(varseq_step,attempts,0,a,p,n,out);
+
+/// Finish at EOF: if any schema value is missing or incomplete, fail at its next offset.
+/// Previously committed outputs remain visible; repeated finish is idempotent.
+effect(mmap) fn std_varint_sequence_finish(c:int)->int =
+  c==0 ? -4 :
+  let status=buf_u64(c,24) in status!=0 ? status :
+  let rc=std_varint_cursor_finish(c+64) in rc+(varseq_fail(c,rc)&0);
+
+// Ordered mixed-mode varint sequence encoder, caller-owned 72-byte context.
+// Schema is the same immutable mode-octet array as sequence decode (0..3).
+// Feed takes caller-owned 8-byte value words and an output byte capacity.
+// Returns accepted input words, last_written gives published wire bytes.
+// Every value is encoded whole or not at all; earlier committed values remain
+// visible. Zero capacity performs no value inspection. If a valid next value
+// is too wide for remaining capacity, required_bytes reports its full width;
+// retry the same unaccepted value suffix with fresh output capacity.
+// Status 0 active, 1 complete, -1 missing value at finish, -6 typed value
+// outside its mode domain. Invalid API geometry -4 never mutates state/sink.
+// Error offset is absolute next output position; completed is failed index.
+// Schema/context/value/output mapped extents must be disjoint; schema immutable.
+
+/// Exact caller-owned sequence encoder storage.
+fn std_varint_sequence_encode_bytes()->int = 72;
+
+/// Return canonical width of one value under mode; zero on invalid mode/range.
+fn std_varint_sequence_encode_value_len(mode:int,v:int)->int =
+  mode==0 ? std_uleb128_u63_len(v) :
+  mode==1 ? std_uleb128_u64_bits_len(v) :
+  mode==2 ? std_svarint_i32_v2_len(v) :
+  mode==3 ? std_svarint_i64_v2_len(v) : 0;
+
+/// Initialize only after the entire schema and cumulative absolute-width bound validate.
+effect(mmap) fn std_varint_sequence_encode_init(c:int,cap:int,modes:int,count:int,base:int)->int =
+  c==0 || cap<72 || count<0 || base<0 || (count>0 && modes==0) ? -4 :
+  let sum=count==0 ? 0 : iterate(varseq_schema_step,count,0,modes) in
+  sum<0 || base>9223372036854775807-sum ? -4 :
+  let a=varint_cursor_put(c,0,modes) in let b=varint_cursor_put(a,8,count) in
+  let d=varint_cursor_put(b,16,0) in let e=varint_cursor_put(d,24,count==0 ? 1 : 0) in
+  let f=varint_cursor_put(e,32,0) in let g=varint_cursor_put(f,40,base) in
+  let h=varint_cursor_put(g,48,base) in let j=varint_cursor_put(h,56,-1) in
+  varint_cursor_put(j,64,0)&0;
+
+/// Sticky encoding lifecycle status.
+effect(mmap) fn std_varint_sequence_encode_status(c:int)->int = c==0 ? -4 : buf_u64(c,24);
+
+/// Total accepted input value words; index of next or failed value.
+effect(mmap) fn std_varint_sequence_encode_completed(c:int)->int = c==0 ? -4 : buf_u64(c,16);
+
+/// Number of output bytes emitted on most recent valid feed.
+effect(mmap) fn std_varint_sequence_encode_last_written(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+
+/// Total canonical bytes published since initialization.
+effect(mmap) fn std_varint_sequence_encode_written(c:int)->int =
+  c==0 ? -4 : buf_u64(c,48)-buf_u64(c,40);
+
+/// Absolute next output byte.
+effect(mmap) fn std_varint_sequence_encode_next_offset(c:int)->int = c==0 ? -4 : buf_u64(c,48);
+
+/// First range/missing-value error's absolute output position; -1 before error.
+effect(mmap) fn std_varint_sequence_encode_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+
+/// Full canonical width of the first inspected value blocked by short capacity.
+/// Zero if none inspected (including zero capacity, exact exhaustion and completion).
+effect(mmap) fn std_varint_sequence_encode_required_bytes(c:int)->int = c==0 ? -4 : buf_u64(c,64);
+
+/// Encode a validated value using its canonical one-shot typed codec.
+effect(mmap) fn varseq_enc_emit(mode:int,p:int,cap:int,v:int)->int =
+  mode==0 ? std_uleb128_u63_encode(p,cap,v) :
+  mode==1 ? std_uleb128_u64_bits_encode(p,cap,v) :
+  mode==2 ? std_svarint_i32_v2_encode(p,cap,v) : std_svarint_i64_v2_encode(p,cap,v);
+
+/// Persist first error without modifying previously published output.
+effect(mmap) fn varseq_enc_fail(c:int,status:int)->int =
+  let a=varint_cursor_put(c,56,buf_u64(c,48)) in varint_cursor_put(a,24,status);
+
+/// Commit counters only after an entire value's canonical output has been written.
+effect(mmap) fn varseq_enc_advance(c:int,width:int)->int =
+  let done=buf_u64(c,16)+1 in let written=buf_u64(c,32)+width in
+  let a=varint_cursor_put(c,16,done) in let b=varint_cursor_put(a,32,written) in
+  let d=varint_cursor_put(b,48,buf_u64(b,48)+width) in
+  done==buf_u64(d,8) ? varint_cursor_put(d,24,1) : d;
+
+/// Inspect only when positive capacity remains; never accept a partial or invalid value.
+effect(mmap) fn varseq_enc_step(accepted:int,i:int,c:int,values:int,out:int,cap:int)->int =
+  buf_u64(c,24)!=0 || buf_u64(c,64)!=0 || buf_u64(c,32)>=cap ? accepted :
+  let written=buf_u64(c,32) in let index=buf_u64(c,16) in
+  let mode=buf_byte(buf_u64(c,0),index)&255 in let v=buf_u64(values,accepted*8) in
+  let width=std_varint_sequence_encode_value_len(mode,v) in
+  width==0 ? accepted+(varseq_enc_fail(c,-6)&0) :
+  width>cap-written ? accepted+(varint_cursor_put(c,64,width)&0) :
+  let got=varseq_enc_emit(mode,out+written,width,v) in
+  accepted+1+(varseq_enc_advance(c+(got&0),got)&0);
+
+/// Encode a bounded input batch into byte-capacity output, one whole value at a time.
+/// Valid feed resets last_written and required_bytes; invalid geometry does not.
+effect(mmap) fn std_varint_sequence_encode_feed(c:int,values:int,count:int,out:int,capacity:int)->int =
+  c==0 || count<0 || count>1152921504606846975 || capacity<0 ||
+    (count>0 && values==0) || (capacity>0 && out==0) ? -4 :
+  let a=varint_cursor_put(c,32,0) in let b=varint_cursor_put(a,64,0) in
+  buf_u64(b,24)!=0 || count==0 || capacity==0 ? 0 :
+  let remain=buf_u64(b,8)-buf_u64(b,16) in
+  let slots=count<remain ? count : remain in let attempts=slots<capacity ? slots : capacity in
+  iterate(varseq_enc_step,attempts,0,b,values,out,capacity);
+
+/// Finish at input EOF; missing schema values fail at next output position.
+effect(mmap) fn std_varint_sequence_encode_finish(c:int)->int =
+  c==0 ? -4 :
+  let status=buf_u64(c,24) in status!=0 ? status : -1+(varseq_enc_fail(c,-1)&0);

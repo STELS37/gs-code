@@ -18001,6 +18001,36 @@ std/codec_varint.gs:443	varint_cursor_step	(accepted:int,i:int,c:int,p:int,out:i
 std/codec_varint.gs:452	std_varint_cursor_feed	(c:int,p:int,n:int,out:int)->int	buf	Runtime is bounded by remaining canonical lanes, not the declared chunk length.
 std/codec_varint.gs:460	std_varint_cursor_finish	(c:int)->int	buf	Finish at physical EOF: incomplete prefix becomes sticky truncation at next offset.
 std/codec_varint.gs:466	std_varint_cursor_copy_value	(c:int,out:int)->int	buf	Explicitly retrieve a completed value into a new sink; inactive/error never publishes.
+std/codec_varint.gs:487	std_varint_sequence_bytes	()->int	-	Exact caller-owned sequence context size, including the one-value cursor.
+std/codec_varint.gs:490	varseq_schema_step	(sum:int,i:int,modes:int)->int	buf	Validate a mode schema and sum its worst-case widths without signed overflow.
+std/codec_varint.gs:496	std_varint_sequence_init	(c:int,cap:int,modes:int,count:int,base:int)->int	buf	Initialize the sequence only after the full immutable schema is validated.
+std/codec_varint.gs:508	std_varint_sequence_status	(c:int)->int	buf	Sticky sequence lifecycle status: active, complete, or first wire/EOF error.
+std/codec_varint.gs:511	std_varint_sequence_completed	(c:int)->int	buf	Total fully committed values; also index of current/failed value.
+std/codec_varint.gs:514	std_varint_sequence_last_written	(c:int)->int	buf	Number of output words published during the most recent valid feed call.
+std/codec_varint.gs:517	std_varint_sequence_consumed	(c:int)->int	buf	Total accepted wire bytes since sequence initialization.
+std/codec_varint.gs:521	std_varint_sequence_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted input byte.
+std/codec_varint.gs:524	std_varint_sequence_error_offset	(c:int)->int	buf	Absolute earliest wire/EOF error offset, or -1 before an error.
+std/codec_varint.gs:527	varseq_fail	(c:int,status:int)->int	buf	Transfer the embedded cursor's sticky earliest error to the sequence.
+std/codec_varint.gs:532	varseq_advance	(c:int)->int	buf	Complete a value and initialize the next immutable mode at the exact next offset.
+std/codec_varint.gs:541	varseq_step	(used:int,i:int,c:int,p:int,n:int,out:int)->int	buf	The embedded cursor reads each inspected octet once and performs atomic word publication.
+std/codec_varint.gs:552	std_varint_sequence_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	Attempts are bounded by available input bytes, output slots, and remaining values.
+std/codec_varint.gs:563	std_varint_sequence_finish	(c:int)->int	buf	Previously committed outputs remain visible; repeated finish is idempotent.
+std/codec_varint.gs:582	std_varint_sequence_encode_bytes	()->int	-	Exact caller-owned sequence encoder storage.
+std/codec_varint.gs:585	std_varint_sequence_encode_value_len	(mode:int,v:int)->int	-	Return canonical width of one value under mode; zero on invalid mode/range.
+std/codec_varint.gs:592	std_varint_sequence_encode_init	(c:int,cap:int,modes:int,count:int,base:int)->int	buf	Initialize only after the entire schema and cumulative absolute-width bound validate.
+std/codec_varint.gs:603	std_varint_sequence_encode_status	(c:int)->int	buf	Sticky encoding lifecycle status.
+std/codec_varint.gs:606	std_varint_sequence_encode_completed	(c:int)->int	buf	Total accepted input value words; index of next or failed value.
+std/codec_varint.gs:609	std_varint_sequence_encode_last_written	(c:int)->int	buf	Number of output bytes emitted on most recent valid feed.
+std/codec_varint.gs:612	std_varint_sequence_encode_written	(c:int)->int	buf	Total canonical bytes published since initialization.
+std/codec_varint.gs:616	std_varint_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output byte.
+std/codec_varint.gs:619	std_varint_sequence_encode_error_offset	(c:int)->int	buf	First range/missing-value error's absolute output position; -1 before error.
+std/codec_varint.gs:623	std_varint_sequence_encode_required_bytes	(c:int)->int	buf	Zero if none inspected (including zero capacity, exact exhaustion and completion).
+std/codec_varint.gs:626	varseq_enc_emit	(mode:int,p:int,cap:int,v:int)->int	buf	Encode a validated value using its canonical one-shot typed codec.
+std/codec_varint.gs:632	varseq_enc_fail	(c:int,status:int)->int	buf	Persist first error without modifying previously published output.
+std/codec_varint.gs:636	varseq_enc_advance	(c:int,width:int)->int	buf	Commit counters only after an entire value's canonical output has been written.
+std/codec_varint.gs:643	varseq_enc_step	(accepted:int,i:int,c:int,values:int,out:int,cap:int)->int	buf	Inspect only when positive capacity remains; never accept a partial or invalid value.
+std/codec_varint.gs:655	std_varint_sequence_encode_feed	(c:int,values:int,count:int,out:int,capacity:int)->int	buf	Valid feed resets last_written and required_bytes; invalid geometry does not.
+std/codec_varint.gs:665	std_varint_sequence_encode_finish	(c:int)->int	buf	Finish at input EOF; missing schema values fail at next output position.
 std/compute_pool_cpk1_wire.gs:14	cw_fnv_step	(h:int, b:int) -> int	-	[compute pool cpk1 wire] cw fnv step. Params: (h, b). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:17	cw_fnv_u32	(h:int, v:int) -> int	-	[compute pool cpk1 wire] cw fnv u32. Params: (h, v). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:25	cw_fnv_q_step	(h:int, i:int, ptr:int) -> int	buf	[compute pool cpk1 wire] cw fnv q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a 32-bit step).
@@ -19989,6 +20019,18 @@ std/schema_core.gs:1192	rw_dec_col	(c:int,i:int,p:int)->int	buf	Decode one schem
 std/schema_core.gs:1207	rw_dec_header	(c:int,p:int,s:int)->int	buf	Parse header exactly and compare external schema identity before decoding fields.
 std/schema_core.gs:1218	rw_dec_pass	(c:int,s:int,r:int,p:int,n:int,mode:int)->int	buf	Parse entire row in validation or commit mode, requiring exact input exhaustion.
 std/schema_core.gs:1227	std_trow_wire_decode	(c:int,s:int,r:int,p:int,n:int)->int	buf	Rejected wire or destination geometry leaves all sink cells/arena/meta untouched.
+std/schema_core.gs:1253	std_trow_wire_v2_version	()->int	-	Explicit wire version; applications choose the decoder before reading.
+std/schema_core.gs:1256	std_trow_wire_v2_context_size	()->int	-	Scratch size for GSR2; same caller-owned geometry as GSR1.
+std/schema_core.gs:1259	rw2_outsigned	(c:int,out:int,v:int)->int	buf	Measure or emit the exact canonical signed-i64 varint, retaining all signed endpoints.
+std/schema_core.gs:1270	rw2_insigned	(c:int,p:int)->int	buf	All negative codec statuses become the row-wire malformed class; negative data is valid.
+std/schema_core.gs:1278	rw2_enc_col	(c:int,i:int,out:int)->int	buf	Measure or emit one schema-bound GSR2 field using the existing typed cell contract.
+std/schema_core.gs:1295	rw2_enc_pass	(c:int,s:int,r:int,out:int,lim:int,mode:int)->int	buf	Common GSR2 sizing/emission pass, with versioned compact header.
+std/schema_core.gs:1307	std_trow_wire_v2_measure	(c:int,s:int,r:int)->int	buf	Validate an exactly schema-bound row and measure canonical version 2 bytes.
+std/schema_core.gs:1315	std_trow_wire_v2_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode GSR2 only after complete validation and exact capacity check.
+std/schema_core.gs:1322	rw2_dec_col	(c:int,i:int,p:int)->int	buf	Decode one exact schema-bound GSR2 cell in validation or publication pass.
+std/schema_core.gs:1337	rw2_dec_header	(c:int,p:int,s:int)->int	buf	Strict GSR2 header: reject every other magic, bind exact signed revision and schema.
+std/schema_core.gs:1347	rw2_dec_pass	(c:int,s:int,r:int,p:int,n:int,mode:int)->int	buf	Full GSR2 parse with exact exhaustion, using shared schema/arena validator.
+std/schema_core.gs:1355	std_trow_wire_v2_decode	(c:int,s:int,r:int,p:int,n:int)->int	buf	Decode only canonical GSR2, committing destination cells/arena/meta after full validation.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -23098,6 +23140,75 @@ tools/gs-canon/gs_dep_graph.gs:242	dg_dfs_step	(acc:int,i:int,m:int)->int	buf,wr
 tools/gs-canon/gs_dep_graph.gs:253	dg_emit_step	(acc:int,i:int,m:int)->int	buf,write	Emit a validated dependency path excluding the entry node (id zero).
 tools/gs-canon/gs_dep_graph.gs:260	dg_run	(m:int,root:int,entry:int)->int	buf,openat,read,close,fstat,write,exit_group	Validate root and entry, construct full graph, then emit order.
 tools/gs-canon/gs_dep_graph.gs:281	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Standalone strict dependency graph command; no shell and no output writes.
+tools/gs-canon/gs_dep_validator_core.gs:9	dv_node	(m:int,i:int)->int	-	Address of a node's 512-byte path and four metadata words.
+tools/gs-canon/gs_dep_validator_core.gs:11	dv_alias	(m:int,i:int)->int	-	Address of an alias table row: name ptr/len, physical path ptr/len.
+tools/gs-canon/gs_dep_validator_core.gs:13	dv_copy_step	(a:int,i:int,d:int,s:int)->int	buf	Copy one byte into a bounded destination.
+tools/gs-canon/gs_dep_validator_core.gs:15	dv_copy	(d:int,s:int,n:int)->int	buf	Copy exactly n bytes and terminate with NUL.
+tools/gs-canon/gs_dep_validator_core.gs:17	dv_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare exactly one byte pair.
+tools/gs-canon/gs_dep_validator_core.gs:19	dv_eq	(a:int,n:int,b:int,k:int)->int	buf	Compare two byte slices of equal length.
+tools/gs-canon/gs_dep_validator_core.gs:21	dv_ws	(c:int)->int	-	Recognize horizontal whitespace.
+tools/gs-canon/gs_dep_validator_core.gs:23	dv_left_step	(st:int,i:int,p:int,b:int)->int	buf	Skip leading horizontal whitespace.
+tools/gs-canon/gs_dep_validator_core.gs:26	dv_left	(p:int,a:int,b:int)->int	buf	Return the first non-whitespace offset.
+tools/gs-canon/gs_dep_validator_core.gs:28	dv_find_step	(st:int,i:int,p:int,a:int,c:int)->int	buf	Detect first requested delimiter in the range.
+tools/gs-canon/gs_dep_validator_core.gs:30	dv_find	(p:int,a:int,b:int,c:int)->int	buf	Return delimiter offset or -1 if absent.
+tools/gs-canon/gs_dep_validator_core.gs:32	dv_fail	(m:int,code:int,a:int,an:int,b:int,bn:int)->int	buf,write	Print an exact structured failure; no stdout is emitted before validation.
+tools/gs-canon/gs_dep_validator_core.gs:45	dv_chars_step	(ok:int,i:int,p:int)->int	buf	Limit path components to unambiguous source-path bytes.
+tools/gs-canon/gs_dep_validator_core.gs:48	dv_norm_component	(m:int,p:int,n:int)->int	buf	Append one normalized component or unwind one parent component.
+tools/gs-canon/gs_dep_validator_core.gs:59	dv_norm_step	(st:int,i:int,m:int,p:int,n:int)->int	buf	Split path at slashes and normalize each component.
+tools/gs-canon/gs_dep_validator_core.gs:63	dv_norm	(m:int,p:int,n:int)->int	buf	Normalize a root-relative path; reject traversal beyond the root.
+tools/gs-canon/gs_dep_validator_core.gs:70	dv_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each normalized path component relative to the preceding directory.
+tools/gs-canon/gs_dep_validator_core.gs:78	dv_open	(m:int,p:int,n:int)->int	buf,openat,close	Open one regular-file candidate using only directories below root.
+tools/gs-canon/gs_dep_validator_core.gs:83	dv_root	(m:int,i:int)->int	-	One explicitly authorized directory (canonical path, length, open descriptor).
+tools/gs-canon/gs_dep_validator_core.gs:85	dv_root_eq_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find exact already-registered directory path.
+tools/gs-canon/gs_dep_validator_core.gs:88	dv_dir_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each directory in an explicit canonical absolute root, closing prior descriptors.
+tools/gs-canon/gs_dep_validator_core.gs:95	dv_dir_open	(m:int,p:int,n:int)->int	buf,openat,close	Walk the explicitly named root from slash without following ancestor symlinks.
+tools/gs-canon/gs_dep_validator_core.gs:101	dv_register	(m:int,p:int,n:int)->int	buf,openat,close	Register an explicit directory root; never add a root from source imports.
+tools/gs-canon/gs_dep_validator_core.gs:109	dv_auth_step	(best:int,i:int,m:int,p:int,n:int)->int	buf	Select longest authorized root prefix, checking a complete component boundary.
+tools/gs-canon/gs_dep_validator_core.gs:114	dv_auth	(m:int,p:int,n:int)->int	buf	Return authority index, or -1 if no explicit root covers the path.
+tools/gs-canon/gs_dep_validator_core.gs:117	dv_open_abs	(m:int,p:int,n:int)->int	buf,openat,close	Open absolute canonical path within selected authorized root only.
+tools/gs-canon/gs_dep_validator_core.gs:122	dv_probe	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Return 1 for regular readable candidate, zero for absent, -1 otherwise.
+tools/gs-canon/gs_dep_validator_core.gs:127	dv_read_step	(acc:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read bounded regular-file bytes, allowing short nonzero reads.
+tools/gs-canon/gs_dep_validator_core.gs:130	dv_read	(m:int,path:int,len:int,out:int,cap:int)->int	buf,openat,read,close,fstat	Read an entire regular file without following leaf or ancestor symlinks.
+tools/gs-canon/gs_dep_validator_core.gs:141	dv_alias_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Search aliases by exact logical name (never prefix-match).
+tools/gs-canon/gs_dep_validator_core.gs:144	dv_alias_find	(m:int,p:int,n:int)->int	buf	Return alias index or -1 for absent.
+tools/gs-canon/gs_dep_validator_core.gs:147	dv_manifest_line	(m:int,a:int,b:int)->int	buf,write	Parse one manifest row, validating exact alias uniqueness.
+tools/gs-canon/gs_dep_validator_core.gs:157	dv_manifest_step	(a:int,i:int,m:int,n:int)->int	buf,write	Traverse full manifest by line without truncating long descriptions.
+tools/gs-canon/gs_dep_validator_core.gs:163	dv_join_root	(m:int,id:int,n:int)->int	buf	Join normalized relative path to a registered root.
+tools/gs-canon/gs_dep_validator_core.gs:170	dv_abs_key	(m:int,p:int,n:int)->int	buf	Normalize an explicit absolute path lexically, retaining leading slash.
+tools/gs-canon/gs_dep_validator_core.gs:176	dv_manifest	(m:int)->int	buf,openat,read,close,fstat,write	Load repository alias map through authority zero, refusing malformed manifest.
+tools/gs-canon/gs_dep_validator_core.gs:186	dv_node_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find the exact normalized path in the node table.
+tools/gs-canon/gs_dep_validator_core.gs:189	dv_intern	(m:int,p:int,n:int)->int	buf,write	Intern one normalized physical path, deduplicating aliases and repeated edges.
+tools/gs-canon/gs_dep_validator_core.gs:196	dv_try	(m:int,id:int,p:int,n:int)->int	buf,openat,close,fstat	Try a relative path under one authorized root, leaving canonical absolute key.
+tools/gs-canon/gs_dep_validator_core.gs:201	dv_try_absolute	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Try an absolute source import only inside already-authorized roots.
+tools/gs-canon/gs_dep_validator_core.gs:205	dv_std	(p:int,n:int)->int	buf	Test for the standard module prefix.
+tools/gs-canon/gs_dep_validator_core.gs:208	dv_gs	(p:int,n:int)->int	buf	Check for a source extension exactly.
+tools/gs-canon/gs_dep_validator_core.gs:210	dv_dir_step	(a:int,i:int,p:int)->int	buf	Return the prefix length through the last slash.
+tools/gs-canon/gs_dep_validator_core.gs:212	dv_ext	(p:int,n:int)->int	buf	Append the source extension if omitted.
+tools/gs-canon/gs_dep_validator_core.gs:216	dv_resolve_fail	(m:int,parent:int,t:int,n:int,r:int)->int	buf,write	Print precise resolution failure with importing file and original token.
+tools/gs-canon/gs_dep_validator_core.gs:219	dv_parent_try	(m:int,parent:int,p:int,n:int)->int	buf,openat,close,fstat	Resolve a relative token within its importing file's own authority and directory.
+tools/gs-canon/gs_dep_validator_core.gs:229	dv_resolve	(m:int,parent:int,t:int,n:int)->int	buf,openat,close,fstat,write	Resolve alias, authorized absolute path or relative source import, then intern.
+tools/gs-canon/gs_dep_validator_core.gs:244	dv_token_step	(st:int,i:int,p:int,b:int)->int	buf	Locate end of a bare source import token.
+tools/gs-canon/gs_dep_validator_core.gs:248	dv_import	(p:int,a:int,b:int)->int	buf	Recognize import as a complete first token, not an identifier prefix.
+tools/gs-canon/gs_dep_validator_core.gs:252	dv_rest	(p:int,a:int,b:int)->int	buf	Check optional semicolon, whitespace and line comment following import.
+tools/gs-canon/gs_dep_validator_core.gs:256	dv_edge	(m:int,node:int,child:int)->int	buf,write	Persist one import edge with exact child identity.
+tools/gs-canon/gs_dep_validator_core.gs:260	dv_source_line	(m:int,node:int,a:int,b:int)->int	buf,openat,close,fstat,write	Parse a single import line; errors include originating source path.
+tools/gs-canon/gs_dep_validator_core.gs:270	dv_comment_step	(st:int,i:int,p:int,b:int)->int	buf	Track block-comment and quoted-string state, skipping line comments.
+tools/gs-canon/gs_dep_validator_core.gs:279	dv_source_step	(a:int,i:int,m:int,n:int,node:int)->int	buf,openat,close,fstat,write	Process an entire source line while retaining multiline comment state.
+tools/gs-canon/gs_dep_validator_core.gs:291	dv_load_step	(a:int,i:int,m:int)->int	buf,openat,read,close,fstat,write	Load a newly discovered source and collect all outgoing edges.
+tools/gs-canon/gs_dep_validator_core.gs:302	dv_frame	(m:int,i:int)->int	-	Address of a DFS frame (node id and next outgoing edge).
+tools/gs-canon/gs_dep_validator_core.gs:304	dv_push	(m:int,node:int)->int	buf,write	Push a white node onto the explicit DFS stack.
+tools/gs-canon/gs_dep_validator_core.gs:310	dv_dfs_step	(acc:int,i:int,m:int)->int	buf,write	Advance depth-first postorder and reject every back-edge (actual cycle).
+tools/gs-canon/gs_dep_validator_core.gs:322	dv_dfs_root_step	(acc:int,i:int,m:int)->int	buf,write	Traverse every root in discovery order, including unused explicit dep roots.
+tools/gs-canon/gs_dep_validator_core.gs:329	dv_emit_step	(acc:int,i:int,m:int)->int	buf,write	Emit one validated absolute dependency path (excluding the entry).
+tools/gs-canon/gs_dep_validator_core.gs:335	dv_emit	(m:int)->int	buf,write	Emit only after a complete validated graph; return 1 on successful writes.
+tools/gs-canon/gs_dep_validator_core.gs:339	dv_authorize	(m:int,p:int,kind:int)->int	buf,openat,close,fstat,write	Authorize a raw CLI entry or explicit dep; no extension rewriting of raw paths.
+tools/gs-canon/gs_dep_validator_core.gs:355	dv_seed_step	(acc:int,i:int,m:int,deps:int)->int	buf,openat,close,fstat,write	Seed each explicitly passed dependency before entry, preserving CLI discovery order.
+tools/gs-canon/gs_dep_validator_core.gs:359	dv_close_step	(acc:int,i:int,m:int)->int	buf,close	Close one authority root; roots are never exposed to caller.
+tools/gs-canon/gs_dep_validator_core.gs:362	dv_validate_raw	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Build graph and exact validation receipt; all errors return to caller.
+tools/gs-canon/gs_dep_validator_core.gs:377	dv_validate	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Validate using fresh zeroed arena; release every opened directory descriptor.
+tools/gs-canon/gs_dep_validator_core.gs:382	dv_count	(m:int)->int	buf	Number of unique source modules in successful receipt (including entry).
+tools/gs-canon/gs_dep_validator_core.gs:384	dv_entry	(m:int)->int	buf	Return entry node index in discovery table.
+tools/gs-canon/gs_dep_validator_core.gs:386	dv_edges	(m:int)->int	buf	Number of actual source import edges (explicit dep roots are not fake edges).
 tools/gs-canon/gs_evolve_cli.gs:8	ub	(p:int, o:int) -> int	buf	gs_evolve_cli: ub [effect(mmap)] (p, o) -> int = buf_byte(p, o) & 255;.
 tools/gs-canon/gs_evolve_cli.gs:10	wr_b	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr b [effect(mmap)] (p, o, v) -> int = buf_set_byte(p, o, v & 255);.
 tools/gs-canon/gs_evolve_cli.gs:12	wr_p8	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr p8 [effect(mmap)] (p, o, v) -> int =.
@@ -33564,6 +33675,24 @@ tools/gs-lsp/gs_lsp_authoring_preview.gs:127	lpa_error	(reason:int)->int	write	E
 tools/gs-lsp/gs_lsp_authoring_preview.gs:134	lpa_status	(status:int)->int	write	Emit status strings matching the nonmutating adapter command outcomes.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:138	lpa_report	(c:int,sc:int)->int	write,buf	Emit bounded preview report; short writes are failure, never success.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:150	main	()->int	openat,read,close,mmap,write,exit_group	Validate exact command arguments and read current snapshot without changing it.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:8	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read the next bounded fixture stream chunk.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:14	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one exact fixture delimiter in a bounded field.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:17	ldg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return field boundary or exclusive slice end.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:19	ldg_fields_step	(pos:int,i:int,b:int,hi:int,t:int)->int	-	Save one field start/end pair; require exactly thirteen columns.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:25	ldg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one exact hexadecimal fixture byte.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:29	ldg_hex	(b:int,lo:int,hi:int,out:int,cap:int)->int	-	Decode a bounded hex fixture or explicit empty sentinel.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:36	ldg_num_step	(v:int,i:int,b:int)->int	-	Decode exact decimal expected fixture status or identity value.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:39	ldg_num	(b:int,t:int,i:int)->int	-	Parse a bounded signed decimal field with distinct invalid sentinel.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:44	ldg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode one indexed fixture field into an explicit caller-owned buffer.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:47	ldg_ctx	(c:int,i:int)->int	-	Fetch one local probe context pointer or saved metadata word.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:49	ldg_snapshot	(ctx:int,b:int,t:int,id:int)->int	mmap	Verify complete raw snapshot identity against independent expected SHA.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:70	ldg_save_stream	(ctx:int,id:int,frame:int,n:int)->int	-	Save first two exact frames for a separate concatenated-stream witness.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:77	ldg_event	(ctx:int,b:int,t:int,id:int)->int	mmap	Parse/apply one exact local frame and prove the ready token cannot be replayed.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:92	ldg_row	(ctx:int,b:int,lo:int,hi:int,id:int)->int	mmap	Parse one exact fixture row and verify event outcome plus committed snapshot.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:97	ldg_rows_step	(pos:int,i:int,b:int,n:int,ctx:int)->int	mmap	Replay all ordered rows; record first failing index and total count.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:105	ldg_stream_snapshot	(ctx:int,id:int)->int	-	Verify one initial snapshot after exact concatenated streamed frame replay.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:111	ldg_stream	(ctx:int)->int	mmap	Verify exact next-frame byte offsets and two independent opens from a local stream.
+tools/gs-lsp/gs_lsp_document_event_gate.gs:127	main	()->int	openat,read,close,mmap,write,exit_group	Execute local framed-event fixture replay and exact cache identity proof.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:7	csg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read the next bounded fixture stream chunk.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:13	csg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one bounded fixture field delimiter.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:16	csg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return next delimiter or exclusive end.
@@ -33628,6 +33757,44 @@ tools/gs-lsp/lsp_authoring_action_core.gs:31	lsa_ticket_matches	(c:int,uri:int,u
 tools/gs-lsp/lsp_authoring_action_core.gs:35	lsa_project_step	(ok:int,i:int,c:int)->int	buf	Project one shared authoring edit; validate both byte ranges and replacement text.
 tools/gs-lsp/lsp_authoring_action_core.gs:46	lsa_manual	(c:int,a:int,error:int)->int	-	Project a manual diagnostic, never retaining a partial edit list.
 tools/gs-lsp/lsp_authoring_action_core.gs:51	lsa_prepare	(c:int)->int	buf	Execute authoring scan from a validated immutable snapshot identity.
+tools/gs-lsp/lsp_document_event_dispatch.gs:5	lre_parse_single	(p:int,f:int,buf:int,n:int)->int	mmap	Parse exactly one local framed document event; a framing failure invalidates any old ready token.
+tools/gs-lsp/lsp_document_event_dispatch.gs:12	lre_parse_next	(p:int,f:int,buf:int,n:int,off:int)->int	mmap	Parse the next complete frame in a local byte stream, retaining the exact next offset.
+tools/gs-lsp/lsp_document_event_parser.gs:15	lrp_get	(c:int,i:int)->int	-	Read one fixed parser-context slot.
+tools/gs-lsp/lsp_document_event_parser.gs:17	lrp_put	(c:int,i:int,v:int)->int	-	Set one parser-context slot and return pointer for effect sequencing.
+tools/gs-lsp/lsp_document_event_parser.gs:19	lrp_bad	(c:int,e:int)->int	-	Preserve first parser error; return a failed value without partial publication.
+tools/gs-lsp/lsp_document_event_parser.gs:21	lrp_ws	(x:int)->int	-	Identify only RFC JSON structural whitespace.
+tools/gs-lsp/lsp_document_event_parser.gs:23	lrp_ws_step	(p:int,i:int,b:int,n:int)->int	-	Skip one bounded whitespace byte without scanning beyond body length.
+tools/gs-lsp/lsp_document_event_parser.gs:26	lrp_peek	(c:int)->int	-	Inspect next structural byte, with at most 4096 consecutive whitespace bytes.
+tools/gs-lsp/lsp_document_event_parser.gs:34	lrp_take	(c:int,want:int)->int	-	Consume one exact structural delimiter.
+tools/gs-lsp/lsp_document_event_parser.gs:38	lrp_quote_step	(s:int,i:int,b:int)->int	-	Scan escaped quote boundaries only; the shared transport validates all content.
+tools/gs-lsp/lsp_document_event_parser.gs:43	lrp_string_span	(c:int,cap:int)->int	-	Capture one exact complete JSON string-token span within its explicit bound.
+tools/gs-lsp/lsp_document_event_parser.gs:52	lrp_string	(c:int,dst:int,cap:int,token_cap:int)->int	buf	Decode and validate one typed string using the shared strict token transport.
+tools/gs-lsp/lsp_document_event_parser.gs:57	lrp_key_kind	(b:int,n:int)->int	-	Decode the exact field name to a typed schema identifier.
+tools/gs-lsp/lsp_document_event_parser.gs:75	lrp_method_kind	(b:int,n:int)->int	-	Decode the exact supported notification method; no request dispatch exists.
+tools/gs-lsp/lsp_document_event_parser.gs:80	lrp_key	(c:int)->int	buf	Read one fully decoded key; reject unknown and escaped duplicate spellings equally.
+tools/gs-lsp/lsp_document_event_parser.gs:84	lrp_next_key	(c:int,seen:int)->int	buf	Return the next key, -1 at a consumed close, or -2 on malformed separators.
+tools/gs-lsp/lsp_document_event_parser.gs:91	lrp_seen	(mask:int,key:int)->int	-	Check whether a field identifier is already present in the exact object.
+tools/gs-lsp/lsp_document_event_parser.gs:93	lrp_finish	(c:int,state:int)->int	-	Finish object state and reject insufficiently bounded or missing close.
+tools/gs-lsp/lsp_document_event_parser.gs:96	lrp_digits_step	(p:int,i:int,b:int,n:int)->int	-	Scan one contiguous ASCII decimal digit without overrun.
+tools/gs-lsp/lsp_document_event_parser.gs:99	lrp_digit_value	(a:int,i:int,b:int)->int	-	Accumulate a bounded nonnegative decimal magnitude.
+tools/gs-lsp/lsp_document_event_parser.gs:101	lrp_integer	(c:int,nonneg:int)->int	-	Parse exact JSON integer token in signed int32 or LSP uinteger domain.
+tools/gs-lsp/lsp_document_event_parser.gs:114	lrp_position_step	(mask:int,i:int,c:int,out:int)->int	buf	Parse one position object field with duplicate-key protection.
+tools/gs-lsp/lsp_document_event_parser.gs:121	lrp_position	(c:int,out:int)->int	buf	Require precisely line and character fields in a typed LSP position.
+tools/gs-lsp/lsp_document_event_parser.gs:125	lrp_range_step	(mask:int,i:int,c:int,row:int)->int	buf	Parse one range object field in arbitrary field order.
+tools/gs-lsp/lsp_document_event_parser.gs:131	lrp_range	(c:int,row:int)->int	buf	Require exact start and end positions; semantic range validity belongs to cache.
+tools/gs-lsp/lsp_document_event_parser.gs:135	lrp_text	(c:int,row:int)->int	buf	Validate full text token and preserve immutable borrowed token span for cache.
+tools/gs-lsp/lsp_document_event_parser.gs:139	lrp_event_step	(mask:int,i:int,c:int,row:int)->int	buf	Parse one change union field; deprecated rangeLength is typed metadata, not authority.
+tools/gs-lsp/lsp_document_event_parser.gs:146	lrp_event	(c:int,row:int)->int	buf	Require one exact full-text or range-text content change.
+tools/gs-lsp/lsp_document_event_parser.gs:152	lrp_changes_step	(count:int,i:int,c:int)->int	buf	Parse an ordered bounded array element; no trailing-comma acceptance.
+tools/gs-lsp/lsp_document_event_parser.gs:160	lrp_changes	(c:int)->int	buf	Require one through 64 complete ordered contentChanges events.
+tools/gs-lsp/lsp_document_event_parser.gs:166	lrp_doc_step	(mask:int,i:int,c:int)->int	buf	Parse one textDocument union field without assuming method key order.
+tools/gs-lsp/lsp_document_event_parser.gs:176	lrp_doc	(c:int)->int	buf	Capture typed textDocument fields; final method-specific shape is checked later.
+tools/gs-lsp/lsp_document_event_parser.gs:181	lrp_params_step	(mask:int,i:int,c:int)->int	buf	Parse one params union field; reject wrong, duplicate or extra fields.
+tools/gs-lsp/lsp_document_event_parser.gs:187	lrp_params	(c:int)->int	buf	Capture typed params fields before resolving the root method.
+tools/gs-lsp/lsp_document_event_parser.gs:192	lrp_root_step	(mask:int,i:int,c:int)->int	buf	Parse one JSON-RPC envelope field; only notifications are supported.
+tools/gs-lsp/lsp_document_event_parser.gs:202	lrp_reset_step	(acc:int,i:int,c:int)->int	-	Reset parser context slots, not the immutable input or any live cache.
+tools/gs-lsp/lsp_document_event_parser.gs:204	lrp_parse_body	(c:int,body:int,n:int)->int	mmap	Parse one exact complete typed document notification body fail closed.
+tools/gs-lsp/lsp_document_event_parser.gs:221	lrp_apply	(c:int,cache:int,work:int)->int	mmap	Apply only a previously successful complete typed event to exact in-memory cache.
 tools/gs-lsp/lsp_document_snapshot_cache.gs:17	lsc_cache_bytes	()->int	-	Return exact bytes required for the caller-owned cache.
 tools/gs-lsp/lsp_document_snapshot_cache.gs:19	lsc_work_bytes	()->int	-	Return exact bytes required for the caller-owned work buffer.
 tools/gs-lsp/lsp_document_snapshot_cache.gs:21	lsc_slot	(c:int,i:int)->int	-	Compute physical base of one fixed cache slot.
@@ -33665,6 +33832,24 @@ tools/gs-lsp/lsp_json_string_transport.gs:31	ldt_unicode	(s:int,src:int,hi:int,d
 tools/gs-lsp/lsp_json_string_transport.gs:39	ldt_escape	(s:int,src:int,hi:int,dst:int,cap:int,p:int)->int	-	Decode one JSON escape; reject unknown escapes and incomplete strings.
 tools/gs-lsp/lsp_json_string_transport.gs:46	ldt_step	(s:int,i:int,src:int,hi:int,dst:int,cap:int)->int	-	Decode the next raw or escaped content byte within the complete token.
 tools/gs-lsp/lsp_json_string_transport.gs:53	ldt_decode	(dst:int,cap:int,src:int,n:int,s:int)->int	buf	Decode one complete JSON string token without any silent truncation.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:7	lrf_get	(c:int,i:int)->int	-	Read frame context slot.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:9	lrf_put	(c:int,i:int,v:int)->int	-	Store frame context slot and sequence caller-owned state.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:11	lrf_fail	(c:int,e:int)->int	-	Preserve first framing failure.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:13	lrf_lower	(x:int)->int	-	Lowercase ASCII header bytes only; JSON body bytes are untouched.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:15	lrf_ows	(x:int)->int	-	Return ASCII optional header whitespace predicate.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:17	lrf_crlf_step	(p:int,i:int,b:int,hi:int)->int	-	Locate first exact CRLF within bounded header bytes.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:20	lrf_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one delimiter within a complete header line.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:23	lrf_left_step	(p:int,i:int,b:int,hi:int)->int	-	Skip leading optional horizontal header whitespace.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:26	lrf_right_step	(p:int,i:int,b:int,lo:int)->int	-	Trim trailing optional horizontal header whitespace.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:29	lrf_name	(b:int,lo:int,n:int)->int	-	Match one exact case-insensitive ASCII header name.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:42	lrf_length_step	(v:int,i:int,b:int)->int	-	Decode one bounded Content-Length digit without coercion.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:45	lrf_length	(b:int,lo:int,hi:int)->int	-	Require exact positive decimal Content-Length within 1MiB.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:48	lrf_type	(b:int,n:int)->int	-	Accept only the two documented UTF8 Content-Type spellings.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:52	lrf_header	(c:int,b:int,lo:int,hi:int)->int	-	Parse one complete recognized header line and reject duplicate fields.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:65	lrf_header_step	(state:int,i:int,c:int,b:int,n:int)->int	-	Process one bounded header line; blank CRLF terminates the header.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:75	lrf_reset_step	(acc:int,i:int,c:int)->int	-	Clear only frame descriptor metadata before examining a new buffer.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:77	lrf_next	(c:int,b:int,n:int,off:int)->int	-	Parse next exact frame at a caller-supplied stream offset.
+tools/gs-lsp/lsp_jsonrpc_frame.gs:88	lrf_single	(c:int,b:int,n:int)->int	-	Require exactly one complete frame, never silently ignore trailing bytes.
 tools/gs-lsp/lsp_utf16_snapshot.gs:9	lsm_clear_step	(acc:int,i:int,map:int)->int	-	Initialize one map entry to the invalid-boundary sentinel.
 tools/gs-lsp/lsp_utf16_snapshot.gs:11	lsm_scalar	(map:int,s:int)->int	-	Store one validated scalar receipt and update UTF16 coordinate state.
 tools/gs-lsp/lsp_utf16_snapshot.gs:19	lsm_feed_step	(ok:int,i:int,src:int,map:int,s:int)->int	buf	Feed one exact raw byte through the canonical stream decoder.
@@ -36326,6 +36511,64 @@ tools/gs-symbol-store/gs_semantic_compose_pilot.gs:239	scp_units_new_check	(p:in
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:242	scp_interference	(p:int) -> int	buf	Both orders of semantically interfering edits refuse automatic acceptance.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:256	scp_emit_step	(ok:int,i:int,p:int) -> int	buf,write	Emit canonical GS source from checked final semantic field values only.
 tools/gs-symbol-store/gs_semantic_compose_pilot.gs:264	main	() -> int	mmap,write,exit	Native selftest over all 720 schedules and actual canonical-source emission.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:13	sm_w	(p:int,i:int)->int	buf	Read one native compiler u32 word from exact stage output.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:15	sm_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Equal exact bytes.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:17	sm_eq	(a:int,b:int,n:int)->int	buf	Compare bounded exact byte slices.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:19	sm_copy_step	(d:int,i:int,s:int)->int	buf	Copy exact source bytes.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:21	sm_copy	(d:int,s:int,n:int)->int	buf	Copy a validated slice.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:23	sm_hash	(c:int,p:int,n:int)->int	buf	Native SHA256 hex digest from exact preimage.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:27	sm_hex_step	(ok:int,i:int,p:int)->int	buf	Require canonical SHA spelling.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:30	sm_cmp_step	(c:int,i:int,a:int,b:int)->int	buf	Compare name bytes in strict ascending order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:33	sm_lt	(a:int,al:int,b:int,bl:int)->int	buf	Compare exact bounded names.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:36	sm_name_step	(ok:int,i:int,p:int)->int	buf	A narrow unqualified GS identifier in the pinned manifest.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:40	sm_tab_step	(k:int,i:int,p:int,n:int)->int	buf	Find the first tab without crossing the row bound.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:43	sm_obj	(s:int,i:int)->int	-	Address one bounded canonical source object record.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:45	sm_bad	(s:int)->int	buf	Mark validation failure without emitting bytes.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:47	sm_raw_row	(s:int,i:int)->int	buf	Verify one exact GSR1 manifest row and its length-prefixed raw body.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:65	sm_raw	(s:int,r:int,n:int,ord:int)->int	buf	Verify exact GSR1 source/root bytes; concatenate objects only in pinned order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:76	sm_tok_step	(s:int,i:int)->int	buf	Validate stage token coordinates independently against exact source bytes.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:82	sm_tok	(s:int,i:int)->int	buf	Address one actual compiler token record.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:84	sm_kind	(s:int,i:int,k:int)->int	buf	Validate a token kind at an in-range compiler token index.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:86	sm_tok_eq	(s:int,i:int,p:int,n:int)->int	buf	Compare token spelling to one exact source span.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:90	sm_eff_step	(mask:int,i:int,s:int,first:int)->int	buf	Parse an actual compiler-recorded prefix effect list, not raw source search.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:95	sm_find_fn	(old:int,i:int,s:int,first:int,last:int)->int	buf	Find the first actual compiler fn token in a bounded declaration prefix.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:98	sm_param_step	(ok:int,i:int,s:int,d:int,fn0:int)->int	buf	Match each compiler parameter's source/type metadata to actual lexical tokens.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:106	sm_ws_step	(ok:int,i:int,p:int)->int	buf	Whitespace is the only permitted non-token gap within a v1 declaration.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:109	sm_gap_step	(ok:int,i:int,s:int,first:int)->int	buf	Validate one gap between actual compiler tokens.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:114	sm_cparam_step	(ok:int,i:int,s:int,d:int,t:int)->int	buf	Match one contract identifier to an actual compiler parameter.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:118	sm_contract_step	(ok:int,i:int,s:int,d:int,lo:int,hi:int)->int	buf	Reject contract calls or foreign names; only local scalar syntax is admitted.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:127	sm_clause_step	(ok:int,i:int,s:int,d:int,lo:int)->int	buf	Require simple local ensures clauses; unknown contract grammar needs a richer AST exporter.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:137	sm_decl_step	(s:int,i:int)->int	buf	Validate object-to-declaration identity and canonical field boundaries.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:164	sm_ir_step	(mask:int,i:int,p:int,n:int)->int	buf	Verify one canonical lowered row; dynamic/unsupported calls fail closed.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:171	sm_graph_step	(s:int,i:int)->int	buf	Validate exact S1 inventory record and collect direct semantic call edge mask.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:185	sm_closure_step	(mask:int,i:int,s:int)->int	buf	Expand actual direct edges for one included symbol.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:188	sm_closure_pass	(mask:int,i:int,s:int)->int	buf	Bounded fixed-point closure over at most eight exact symbols.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:190	sm_typed_op	(v:int)->int	-	Match canonical resolver opcode mapping for the admitted scalar subset.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:195	sm_const	(p:int,i:int)->int	buf	Reconstruct one actual constant's u32 word from compiler byte fields.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:198	sm_typed_arg	(ok:int,i:int,a:int,b:int,off:int,call:int)->int	buf	Check exact typed operand identities against local compiler row references.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:202	sm_typed_row	(ok:int,i:int,a:int,b:int,off:int)->int	buf	Verify one typed row's correspondence to the exact admitted lowered row.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:213	sm_typed_step	(mask:int,i:int,s:int,t:int,n:int)->int	buf	Verify typed compiler output symbol table, not an asserted text graph.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:223	sm_typed	(s:int,t:int,tn:int)->int	buf	Bind verified typed evidence shape to actual S1 reachable declaration set.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:238	sm_source_step	(ok:int,i:int,s:int,p:int)->int	buf	Match every byte admitted by the actual compiler wrapper to pinned GSR1 source.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:241	sm_metadata	(s:int,m:int,mn:int,t:int,tn:int)->int	buf	Verify Stage1 exact inventory and appended actual compiler metadata.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:261	sm_u	(dst:int,pos:int,v:int)->int	buf	Append one fixed-width integer to canonical field preimage.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:263	sm_b	(dst:int,pos:int,p:int,n:int)->int	buf	Append exact arbitrary bytes to canonical field preimage.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:265	sm_sig_step	(pos:int,i:int,s:int,d:int,out:int)->int	buf	Serialize one compiler parameter signature with exact type and name.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:269	sm_contract_hash_step	(pos:int,i:int,s:int,lo:int,out:int)->int	buf	Serialize one actual contract token from the compiler lexer, no raw scanner.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:273	sm_exec_step	(pos:int,i:int,s:int,r:int,out:int)->int	buf	Serialize actual local lowered rows; replace ordinal call target with stable key.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:280	sm_field	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Store one canonical field's full digest into exact output frame.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:289	sm_fields_step	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Emit selected field identity record in exact canonical closure order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:292	sm_readkey_step	(pos:int,i:int,s:int,out:int)->int	buf	Serialize each reached symbol key, pinned order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:296	sm_emit	(s:int,m:int,mn:int,t:int,tn:int)->int	buf,write	Build bounded projection frame; no bytes emitted before all validation.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:308	sm_read	(n:int,i:int,p:int)->int	read,buf	Read at most one inert framed compiler evidence stream.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:312	main	()->int	read,mmap,write,exit	Projection entry: no path, process, network, mutation or arbitrary parser.
+tools/gs-symbol-store/gs_semantic_projection_stage.gs:7	spm_token	(s:ints,i:int,base:int,src:ints)->ints	-	Copy one canonical compiler token's kind and exact original source span.
+tools/gs-symbol-store/gs_semantic_projection_stage.gs:11	spm_param	(s:ints,i:int,fi:int,base:int)->ints	-	Copy exact compiler parameter type and original identifier span.
+tools/gs-symbol-store/gs_semantic_projection_stage.gs:15	spm_source	(s:ints,i:int,base:int,src:ints)->ints	-	Copy the exact byte units admitted to the compiler, binding metadata to source.
+tools/gs-symbol-store/gs_semantic_projection_stage.gs:18	spm_decl	(s:ints,i:int,base:int)->ints	-	Copy actual declaration metadata and inferred effect state, not text guesses.
+tools/gs-symbol-store/gs_semantic_projection_stage.gs:25	gs_semantic_projection_stage	(s:ints,src:ints,n:int,ordinal:int)->ints	-	Export exact native compiler inventory and metadata for a bounded source module.
+tools/gs-symbol-store/gs_semantic_projection_typed.gs:4	spt_copy	(s:ints,i:int,base:int,g:ints)->ints	-	Retain every actual input inventory word in the evidence trailer.
+tools/gs-symbol-store/gs_semantic_projection_typed.gs:6	gs_semantic_projection_typed	(s:ints,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f:int,h:int)->ints	-	Bounded read-only wrapper around the existing native typed resolver.
 tools/gs-symbol-store/gs_snapshot_intent.gs:9	si_eq_step	(ok:int,i:int,a:int,b:int) -> int	buf	Compare exactly 64 bytes, including all digest digits.
 tools/gs-symbol-store/gs_snapshot_intent.gs:12	si_eq	(a:int,b:int) -> int	buf	Full SHA-256 hex identity equality.
 tools/gs-symbol-store/gs_snapshot_intent.gs:14	si_hex_step	(ok:int,i:int,p:int) -> int	buf	Require lowercase hexadecimal, no prefix or truncated digest.

@@ -1,0 +1,156 @@
+# Inert source fragments for the bounded native semantic projection gate.
+# CASE base SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE base SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE base SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE doc SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE doc SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE doc SYMBOL units
+/// Unit helper documentation.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE exec SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE exec SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE exec SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 20;
+# CASE signature SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE signature SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE signature SYMBOL units
+/// Unit helper.
+fn units(y:int)->int
+  ensures result>=0
+  = 10;
+# CASE effect SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE effect SYMBOL main
+/// Main calls consumer.
+effect(read) fn main()->int=consumer(2);
+# CASE effect SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE contract SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE contract SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE contract SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=1
+  = 10;
+# CASE edge SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=x+0;
+# CASE edge SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE edge SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE insert SYMBOL aaa
+/// Unrelated.
+fn aaa()->int=99;
+# CASE insert SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE insert SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE insert SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE unknown-call SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=absent(x);
+# CASE unknown-call SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE unknown-call SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE type-mismatch SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(true);
+# CASE type-mismatch SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE type-mismatch SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+# CASE contract-call SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE contract-call SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE contract-call SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result==consumer(x)
+  = 10;
+# CASE constructive SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE constructive SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE constructive SYMBOL units
+/// Unit helper.
+fn units(x:int)->int ensures result==x;
+# CASE dynamic SYMBOL main
+/// Dynamic fixture.
+fn main()->int=iterate(step,3,0);
+# CASE dynamic SYMBOL step
+/// Step.
+fn step(acc:int,i:int)->int=acc+i;
+# CASE multifunction SYMBOL consumer
+/// Consumer calls units.
+fn consumer(x:int)->int=units(x);
+# CASE multifunction SYMBOL main
+/// Main calls consumer.
+effect(write) fn main()->int=consumer(2);
+# CASE multifunction SYMBOL units
+/// Unit helper.
+fn units(x:int)->int
+  ensures result>=0
+  = 10;
+fn extra()->int=1;
+# CASE contract-type SYMBOL main
+fn main()->int=units(true);
+# CASE contract-type SYMBOL units
+fn units(x:bool)->int ensures result==x = 10;

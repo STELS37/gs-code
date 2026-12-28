@@ -1,0 +1,46 @@
+GS QA callable dependency validator cutover prototype (not seed integration)
+
+API: dv_validate(m,repo_root,entry,explicit_deps,dep_n) accepts a fresh
+zeroed 4 MiB caller-owned arena and a pointer array of raw explicit dependency
+argv paths. It returns 0 only after complete source closure and cycle
+validation, or -1 after a precise stderr diagnostic. It never calls sys_exit.
+It closes every registered directory descriptor. dv_count/dv_entry/dv_edges
+and dv_node expose validated absolute module identity/discovery data;
+dv_emit outputs dependency postorder only after successful validation.
+
+The repository directory and parents of explicit absolute entry/dependency
+paths form the scoped authority roots. Source imports cannot add authority.
+A raw --dep file path is not rewritten with a source extension. Direct
+repository paths and manifest aliases resolve inside repo; explicitly relative
+imports resolve from the importing file's directory, normalized without
+escaping its root. Absolute source imports must be beneath an already
+explicitly authorized root. Directory and file traversal does not follow
+symlinks. The bounded prototype restricts normalized paths to <=511 ASCII
+source-path bytes, up to 1024 graph nodes/8192 edges/64 raw dep args; real
+driver integration must additionally enforce its existing module cap.
+
+Local fixture receipts at candidate base 8319a847267c7aff746ad61618d773bc0cf3135f:
+- 7 positive / 11 fail-closed cases, byte-identical across two native builds.
+- Raw dependency path plus transitive relative import and duplicate explicit
+  arguments, raw no-extension file, external entry + repo alias, normalized
+  physical identity, authorized absolute import; invalid options/missing
+  unused imports/real cycles/root escapes/symlink roots rejected.
+- Same-process reentry: first call fails and returns, second call validates
+  and emits exact good closure, proving callable (non-terminating) error path.
+- Actual seed's raw --dep compilation retains value42 for two forms; without
+  explicit dependency its unresolved symbol fails. Graph validation does not
+  pretend to be compiler symbol resolution.
+- The existing seed still accepted unused missing imports and list-deps on a
+  local cycle at the initial pin; the prototype gate does not require those
+  defects to persist. It proves the independent validator, not production
+  driver cutover.
+
+No shared driver path or compiler stage modified. For final integration
+preserve current physical module identity, explicit-dep discovery order,
+bundle emission order and source-map generation reset. Audit current path
+grammar and symlink compatibility before making the scoped policy default.
+Avoid validating one file set then independently re-reading a different set:
+consume the validated module table or tie compiler reads to content identity.
+Native list-deps and compile preflight remain OPEN until actual driver wiring
+and end-to-end deterministic artifact/negative tests. No remote CI/release
+certification.

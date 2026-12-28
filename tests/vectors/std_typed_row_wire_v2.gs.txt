@@ -1,0 +1,223 @@
+
+/// Set exact typed schema descriptor independently of wire implementation.
+effect(mmap) fn rwqa_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+i*24 in let a=buf_set_u64(q,0,typ) in let b=buf_set_u64(q+(a&0),8,nul) in
+  let d=buf_set_u64(q+(b&0),16,maxn) in p+(d&0);
+
+/// Fill fixed output region with a sentinel.
+effect(mmap) fn rwqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Verify whole sentinel region remains unchanged.
+effect(mmap) fn rwqa_canary(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Compare exact bytes without relying on wire helpers.
+effect(mmap) fn rwqa_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Initialize CSV parser, typed staging, source/destination and exact wire schema.
+effect(mmap) fn rwqa_init(p:int)->int =
+  let sc=p+9536 in let a=rwqa_col(sc,0,1,0,20) in
+  let b=rwqa_col(a,1,2,1,5) in let d=rwqa_col(b,2,3,1,130) in
+  let e=rwqa_col(d,3,4,0,256) in
+  let st=std_trow_spec_init(p+9632+(e&0),sc,4,p+9696,p+9824,256) in
+  let tt=std_trow_init(p+9280+(st&0),p+9632,0) in
+  let cc=std_csv_fields_init(p+128+(tt&0),256,16,p+256,256) in
+  let oo=std_csv_fields_output_init(p+512+(cc&0),p+576,128,p+8768,512) in
+  let ws=std_trow_wire_schema_init(p+10528+(oo&0),sc,4,1311768467463790320) in
+  let sr=std_trow_wire_row_init(p+10560+(ws&0),p+10080,4,p+10208,256,p+10464) in
+  let dr=std_trow_wire_row_init(p+10624+(sr&0),p+11040,4,p+11168,256,p+11424) in
+  st+tt+cc+oo+ws+sr+dr;
+
+/// Independent GSR2 expected bytes, arithmetic ZigZag and exact schema.
+effect(mmap) fn rwqa_expected(p:int,row:int)->int =
+  row==0 ? (let w0=buf_set_u64(p,0,-6059879308244921529) in let w1=buf_set_u64(p+(w0&0),8,73183651594739347) in let w2=buf_set_u64(p+(w1&0),16,-236) in let w3=buf_set_u64(p+(w2&0),24,-9071655903253364737) in let w4=buf_set_u64(p+(w3&0),32,47783684463395841) in 39+(w4&0)) :
+  row==1 ? (let w0=buf_set_u64(p,0,-6059879308244921529) in let w1=buf_set_u64(p+(w0&0),8,73184751106367123) in let w2=buf_set_u64(p+(w1&0),16,-492) in let w3=buf_set_u64(p+(w2&0),24,108661457549393919) in let w4=buf_set_u64(p+(w3&0),32,131945732244480) in 38+(w4&0)) :
+  (let w0=buf_set_u64(p,0,-6059879308244921529) in let w1=buf_set_u64(p+(w0&0),8,73185850617994899) in let w2=buf_set_u64(p+(w1&0),16,108661435722760212) in let w3=buf_set_u64(p+(w2&0),24,2477546054279782657) in let w4=buf_set_u64(p+(w3&0),32,99) in 33+(w4&0));
+
+/// Every truncated prefix must reject before touching any destination byte.
+effect(mmap) fn rwqa_truncate(rc:int,n:int,p:int)->int =
+  rc!=0 ? rc :
+  let can=iterate(rwqa_fill,416,p+11040) in
+  let x=std_trow_wire_v2_decode(p+10688+(can&0),p+10528,p+10624,p+11520,n) in
+  x!=-1 || iterate(rwqa_canary,416,1,p+11040)!=1 ? 1 : 0;
+
+/// Reject a specified malformed wire while checking all sink bytes.
+effect(mmap) fn rwqa_reject(p:int,n:int,want:int)->int =
+  let can=iterate(rwqa_fill,416,p+11040) in
+  let x=std_trow_wire_v2_decode(p+10688+(can&0),p+10528,p+10624,p+12032,n) in
+  x!=want || iterate(rwqa_canary,416,1,p+11040)!=1 ? 1 : 0;
+
+/// Corrupt one wire octet without touching canonical source bytes.
+effect(mmap) fn rwqa_bad_byte(p:int,n:int,off:int,b:int,want:int)->int =
+  let copy=buf_copy(p+12032,p+11520,n) in
+  let w=buf_set_byte(p+12032+(copy&0),off,b) in rwqa_reject(p+(w&0),n,want);
+
+/// Reject noncanonical signed/unsigned lanes, type and exact-schema violations.
+effect(mmap) fn rwqa_malformed(p:int,n:int)->int =
+  rwqa_bad_byte(p,n,3,49,-1)!=0 ? 2 :
+  rwqa_bad_byte(p,n,4,0,-2)!=0 ? 3 :
+  rwqa_bad_byte(p,n,15,17,-3)!=0 ? 4 :
+  rwqa_bad_byte(p,n,16,21,-2)!=0 ? 5 :
+  rwqa_bad_byte(p,n,29,2,-3)!=0 ? 6 :
+  rwqa_bad_byte(p,n,37,255,-3)!=0 ? 7 :
+  rwqa_bad_byte(p,n,26,0,-1)!=0 || rwqa_bad_byte(p,n,26,2,-1)!=0 ? 8 :
+  let cp=buf_copy(p+12032,p+11520,n) in
+  let w=buf_set_byte(p+12032+(cp&0),n,0) in
+  rwqa_reject(p+(w&0),n+1,-1)!=0 ? 9 :
+  let a=buf_copy(p+12032,p+11520,14) in
+  let b=buf_set_byte(p+12032+(a&0),14,132) in
+  let d=buf_set_byte(p+12032+(b&0),15,0) in
+  let e=buf_copy(p+12032+16+(d&0),p+11520+15,n-15) in
+  rwqa_reject(p+(e&0),n+1,-1)!=0 ? 10 :
+  let can=iterate(rwqa_fill,416,p+11040) in
+  let off=buf_set_u64(p+10624+(can&0),24,0) in
+  let r=std_trow_wire_v2_decode(p+10688+(off&0),p+10528,p+10624,p+11520,n) in
+  let restore=buf_set_u64(p+10624+(r&0),24,256) in
+  r!=-4 || iterate(rwqa_canary,416,1,p+11040+(restore&0))!=1 ? 11 :
+  let oldrev=buf_u64(p+10528,16) in let wrev=buf_set_u64(p+10528,16,oldrev+1) in
+  let mismatch=std_trow_wire_v2_decode(p+10688+(wrev&0),p+10528,p+10624,p+11520,n) in
+  let back=buf_set_u64(p+10528+(mismatch&0),16,oldrev) in
+  mismatch!=-2 || iterate(rwqa_canary,416,1,p+11040+(back&0))!=1 ? 23 : 0;
+
+/// Strict opt-in version boundary: neither decoder accepts the other magic.
+effect(mmap) fn rwqa_versions(p:int,n:int)->int =
+  let can=iterate(rwqa_fill,416,p+11040) in
+  let legacy=std_trow_wire_decode(p+10688+(can&0),p+10528,p+10624,p+11520,n) in
+  legacy!=-1 || iterate(rwqa_canary,416,1,p+11040)!=1 ? 19 :
+  let old=std_trow_wire_encode(p+10688,p+10528,p+10560,p+12032,512) in
+  old<1 || (buf_byte(p+12032,3)&255)!=49 ? 20 :
+  let newer=std_trow_wire_v2_decode(p+10688,p+10528,p+10624,p+12032,old) in
+  newer!=-1 || iterate(rwqa_canary,416,1,p+11040)!=1 ? 21 : 0;
+
+/// Invalid typed source and insufficient encoded capacity must not write output.
+effect(mmap) fn rwqa_bad_source(p:int,n:int)->int =
+  let can=iterate(rwqa_fill,512,p+12032) in
+  let x=std_trow_wire_v2_encode(p+10688+(can&0),p+10528,p+10560,p+12032,n-1) in
+  x!=-4 || iterate(rwqa_canary,512,1,p+12032)!=1 ? 11 :
+  let current=buf_u64(p+10080+32,16) in let w=buf_set_u64(p+10080+32,16,2) in
+  let y=std_trow_wire_v2_encode(p+10688+(w&0),p+10528,p+10560,p+12032,512) in
+  let restore=buf_set_u64(p+10080+32+(y&0),16,current) in
+  y!=-3 || iterate(rwqa_canary,512,1,p+12032+(restore&0))!=1 ? 12 : 0;
+
+/// Compare decoded publication, exact typed cells, text arena and re-encoded bytes.
+effect(mmap) fn rwqa_roundtrip(p:int,n:int)->int =
+  let got=std_trow_wire_v2_decode(p+10688,p+10528,p+10624,p+11520,n) in
+  got!=0 ? 13 :
+  let used=buf_u64(p+10464,16) in
+  iterate(rwqa_equal,128,1,p+10080,p+11040)!=1 ||
+    iterate(rwqa_equal,used,1,p+10208,p+11168)!=1 ||
+    iterate(rwqa_equal,32,1,p+10464,p+11424)!=1 ? 14 :
+  let re=std_trow_wire_v2_encode(p+10688,p+10528,p+10624,p+12032,512) in
+  re!=n || iterate(rwqa_equal,n,1,p+11520,p+12032)!=1 ? 15 :
+  let old=std_trow_wire_encode(p+10688,p+10528,p+10560,p+12032,512) in
+  let migrated=std_trow_wire_encode(p+10688,p+10528,p+10624,p+12544,512) in
+  old<1 || migrated!=old || iterate(rwqa_equal,old,1,p+12032,p+12544)!=1 ? 22 : 0;
+
+/// Validate exact wire bytes and rejection atomicity for each committed row.
+effect(mmap) fn rwqa_wire(p:int,row:int)->int =
+  let expect=rwqa_expected(p+12544,row) in
+  let n=std_trow_wire_v2_measure(p+10688+(expect&0),p+10528,p+10560) in
+  n!=expect ? 16 :
+  let got=std_trow_wire_v2_encode(p+10688,p+10528,p+10560,p+11520,512) in
+  got!=expect || iterate(rwqa_equal,n,1,p+11520,p+12544)!=1 ? 17 :
+  let trunc=iterate(rwqa_truncate,n,0,p) in trunc!=0 ? 18 :
+  let bad=row==0 ? rwqa_malformed(p,n) : 0 in bad!=0 ? bad :
+  let src=row==0 ? rwqa_bad_source(p,n) : 0 in src!=0 ? src :
+  let ver=rwqa_versions(p,n) in ver!=0 ? ver : rwqa_roundtrip(p,n);
+
+/// Consume actual CSV receipt and wire-roundtrip each valid committed schema row.
+effect(mmap) fn rwqa_view(count:int,i:int,p:int)->int =
+  count<0 ? count :
+  let c=p+9280 in let v=p+576+i*64 in let got=std_trow_push(c,v) in
+  got<0 ? -30 : got==0 ? count :
+  std_trow_commit(c,p+10080,4,p+10208,256,p+10464)!=0 ? -31 :
+  let r=rwqa_wire(p,count) in r!=0 ? -r : count+1;
+
+/// Feed one reusable chunk, consume views, then overwrite its bytes.
+effect(mmap) fn rwqa_feed(p:int,start:int,n:int,count:int)->int =
+  count<0 ? count :
+  let chunk=p+13056 in let copy=n==0 ? 0 : buf_copy(chunk,p+start,n) in
+  let got=std_csv_fields_feed(p+128+(copy&0),chunk,n,p+512) in
+  got!=n || std_csv_fields_status(p+128)!=0 ? -32 :
+  let r=iterate(rwqa_view,std_csv_fields_last_views(p+128),count,p) in
+  let poison=iterate(rwqa_fill,128,chunk+(r&0)) in r+(poison&0);
+
+/// Every two-way partition of multi-row CSV conversion through GSR1 roundtrip.
+effect(mmap) fn rwqa_cut(rc:int,k:int,p:int)->int =
+  rc!=0 ? rc :
+  let a=rwqa_init(p) in a!=0 ? 40 :
+  let x=rwqa_feed(p,0,k,0) in let y=rwqa_feed(p,k,74-k,x) in
+  y<0 ? 40-y : y!=2 ? 41 :
+  let finish=std_csv_fields_finish(p+128,p+512) in finish!=1 ? 42 :
+  let z=iterate(rwqa_view,finish,y,p) in z<0 ? 40-z : z!=3 ? 43 :
+  std_trow_end_input(p+9280,std_csv_fields_status(p+128),std_csv_fields_offset(p+128))!=0 ? 44 : 0;
+
+
+/// Populate an independent one-column committed row and matching wire geometry.
+effect(mmap) fn rwqa_direct(p:int,typ:int,maxn:int,revision:int,value:int,n:int)->int =
+  let sc=rwqa_col(p+9536,0,typ,0,maxn) in
+  let a=std_trow_wire_schema_init(p+10528+(sc&0),p+9536,1,revision) in
+  let b=std_trow_wire_row_init(p+10560+(a&0),p+10080,1,p+10208,256,p+10464) in
+  let d=std_trow_wire_row_init(p+10624+(b&0),p+11040,1,p+11168,256,p+11424) in
+  let v=p+10080+(d&0) in let m=p+10464 in
+  let e=trow_put(v,0,typ) in let f=trow_put(e,8,0) in
+  let g=trow_put(f,16,value) in let h=trow_put(g,24,n) in
+  let j=trow_put(m+(h&0),0,9223372036854775807) in let k=trow_put(j,8,1) in
+  let l=trow_put(k,16,n) in let q=trow_put(l,24,1) in a+b+d+(q&0);
+
+/// Check full positive varint lanes before their terminal lane.
+effect(mmap) fn rwqa_max_lane(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==255 ? 1 : 0;
+
+/// Full signed revision/field and maximal nonnegative row/max descriptor.
+effect(mmap) fn rwqa_full_var(p:int)->int =
+  let a=rwqa_direct(p,1,9223372036854775807,-9223372036854775807-1,-9223372036854775807-1,0) in
+  a!=0 ? 46 :
+  let n=std_trow_wire_v2_encode(p+10688,p+10528,p+10560,p+11520,512) in
+  n!=44 || iterate(rwqa_max_lane,9,1,p+11520+4)!=1 ||
+    (buf_byte(p+11520,13)&255)!=1 ||
+    iterate(rwqa_max_lane,8,1,p+11520+14)!=1 || (buf_byte(p+11520,22)&255)!=127 ||
+    iterate(rwqa_max_lane,8,1,p+11520+25)!=1 || (buf_byte(p+11520,33)&255)!=127 ||
+    iterate(rwqa_max_lane,9,1,p+11520+34)!=1 || (buf_byte(p+11520,43)&255)!=1 ? 47 :
+  rwqa_bad_byte(p,n,13,2,-1)!=0 || rwqa_bad_byte(p,n,22,255,-1)!=0 ||
+    rwqa_bad_byte(p,n,33,255,-1)!=0 || rwqa_bad_byte(p,n,43,2,-1)!=0 ? 48 :
+  std_trow_wire_v2_decode(p+10688,p+10528,p+10624,p+11520,n)!=0 ||
+    iterate(rwqa_equal,32,1,p+10080,p+11040)!=1 ||
+    iterate(rwqa_equal,32,1,p+10464,p+11424)!=1 ? 49 :
+  std_trow_wire_v2_encode(p+10688,p+10528,p+10624,p+12032,512)!=n ||
+    iterate(rwqa_equal,n,1,p+11520,p+12032)!=1 ? 50 : 0;
+
+/// Two-byte payload length at 128 bytes and invalid in-memory text offset.
+effect(mmap) fn rwqa_long_bytes(p:int)->int =
+  let a=rwqa_direct(p,3,130,1,0,128) in a!=0 ? 51 :
+  let filled=iterate(rwqa_fill,128,p+10208) in
+  let n=std_trow_wire_v2_encode(p+10688+(filled&0),p+10528,p+10560,p+11520,512) in
+  n!=148 || (buf_byte(p+11520,18)&255)!=128 || (buf_byte(p+11520,19)&255)!=1 ? 52 :
+  let can=iterate(rwqa_fill,512,p+12032) in let w=buf_set_u64(p+10080+(can&0),16,1) in
+  let bad=std_trow_wire_v2_encode(p+10688+(w&0),p+10528,p+10560,p+12032,512) in
+  let restore=buf_set_u64(p+10080+(bad&0),16,0) in
+  bad!=-3 || iterate(rwqa_canary,512,1,p+12032+(restore&0))!=1 ? 53 :
+  std_trow_wire_v2_decode(p+10688,p+10528,p+10624,p+11520,n)!=0 ||
+    iterate(rwqa_equal,32,1,p+10080,p+11040)!=1 ||
+    iterate(rwqa_equal,128,1,p+10208,p+11168)!=1 ||
+    iterate(rwqa_equal,32,1,p+10464,p+11424)!=1 ? 54 : 0;
+
+/// End-to-end schema-bound canonical row encoding, rejection and roundtrip.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in
+  let w0=buf_set_u64(p,0,3618417120593983789) in
+  let w1=buf_set_u64(p+(w0&0),8,3978706198986109744) in
+  let w2=buf_set_u64(p+(w1&0),16,8462954383052650549) in
+  let w3=buf_set_u64(p+(w2&0),24,730332745144478821) in
+  let w4=buf_set_u64(p+(w3&0),32,3472898955697861177) in
+  let w5=buf_set_u64(p+(w4&0),40,3834594305099970099) in
+  let w6=buf_set_u64(p+(w5&0),48,3180141859992711224) in
+  let w7=buf_set_u64(p+(w6&0),56,8317129703302367864) in
+  let w8=buf_set_u64(p+(w7&0),64,2459636245410688101) in
+  let w9=buf_set_u64(p+(w8&0),72,8803) in
+  let r=iterate(rwqa_cut,75,0,p+(w9&0)) in r!=0 ? sys_exit(r) :
+  std_trow_wire_v2_version()!=2 || std_trow_wire_v2_context_size()!=352 || std_trow_wire_context_size()!=352 || std_trow_wire_schema_size()!=24 ||
+    std_trow_wire_row_size()!=40 ? sys_exit(45) :
+  let z=rwqa_full_var(p) in z!=0 ? sys_exit(z) : sys_exit(rwqa_long_bytes(p));

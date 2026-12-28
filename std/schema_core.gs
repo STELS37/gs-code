@@ -1235,3 +1235,131 @@ effect(mmap) fn std_trow_wire_decode(c:int,s:int,r:int,p:int,n:int)->int =
   let m=buf_u64(r,32) in
   let d=trow_put(m,0,buf_u64(b,88)) in let e=trow_put(d,8,buf_u64(s,8)) in
   let f=trow_put(e,16,buf_u64(b,16)) in trow_put(f,24,1)&0;
+
+// Canonical typed row wire ABI GSR2 (strict opt-in, no legacy reinterpretation).
+// Header: bytes 47 53 52 32 ("GSR2"), nonzero schema revision as canonical
+// signed-i64 ZigZag v2 varint, nonnegative row number as canonical u63,
+// canonical u63 column count. Field tag and exact schema max remain as GSR1.
+// Null: no payload; i64: canonical signed-i64 ZigZag v2 varint; bool: 0/1;
+// bytes/UTF8: canonical u63 length and exact bytes. No trailing data.
+// Existing schema/row geometry and 352-byte caller scratch are shared.
+// Measure/validate then emit; decode whole validation then commit. Old GSR1
+// entry points and bytes unchanged, no auto-detect/downgrade. Same error classes:
+// -1 malformed/truncated/noncanonical/version, -2 schema mismatch,
+// -3 invalid typed value, -4 API/capacity, -5 unrepresentable measure.
+// Caller-exclusive disjoint mapped buffers and stable immutable inputs required.
+
+/// Explicit wire version; applications choose the decoder before reading.
+fn std_trow_wire_v2_version()->int = 2;
+
+/// Scratch size for GSR2; same caller-owned geometry as GSR1.
+fn std_trow_wire_v2_context_size()->int = std_trow_wire_context_size();
+
+/// Measure or emit the exact canonical signed-i64 varint, retaining all signed endpoints.
+effect(mmap) fn rw2_outsigned(c:int,out:int,v:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let width=std_svarint_i64_v2_len(v) in
+  buf_u64(c,48)==0 ? rw_add(c,width) :
+  rw_range(c,width)==false ? rw_err(c,-5) :
+  let pos=buf_u64(c,8) in
+  let n=std_svarint_i64_v2_encode(out+pos,buf_u64(c,40)-pos,v) in
+  n!=width ? rw_err(c,-5) : rw_add(c,n);
+
+/// Decode a signed value through the shared exact canonical prefix API.
+/// All negative codec statuses become the row-wire malformed class; negative data is valid.
+effect(mmap) fn rw2_insigned(c:int,p:int)->int =
+  buf_u64(c,0)<0 ? 0 :
+  let pos=buf_u64(c,8) in
+  let n=std_svarint_i64_v2_decode_prefix(p+pos,buf_u64(c,40)-pos,c+56) in
+  n<0 ? rw_err(c,-1)&0 :
+  let a=trow_put(c,8,pos+n) in buf_u64(a,56);
+
+/// Measure or emit one schema-bound GSR2 field using the existing typed cell contract.
+effect(mmap) fn rw2_enc_col(c:int,i:int,out:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let s=buf_u64(c,24) in let r=buf_u64(c,32) in
+  let sc=buf_u64(s,0)+i*24 in let cell=buf_u64(r,0)+i*32 in
+  let typ=buf_u64(sc,0) in let nul=buf_u64(sc,8) in let isnull=buf_u64(cell,8) in
+  let v=buf_u64(cell,16) in let n=buf_u64(cell,24) in
+  buf_u64(cell,0)!=typ || (isnull!=0 && isnull!=1) ||
+    (isnull==1 && (nul!=1 || v!=0 || n!=0)) ||
+    (isnull==0 && typ<=2 && n!=0) ||
+    (isnull==0 && typ==2 && v!=0 && v!=1) ? rw_err(c,-3) :
+  let a=rw_outb(c,out,typ+8*nul+16*isnull) in
+  let b=rw_outvar(a,out,buf_u64(sc,16)) in
+  isnull==1 ? b :
+  typ==1 ? rw2_outsigned(b,out,v) :
+  typ==2 ? rw_outb(b,out,v) : rw_enc_text(b,out,cell,buf_u64(sc,16),typ);
+
+/// Common GSR2 sizing/emission pass, with versioned compact header.
+effect(mmap) fn rw2_enc_pass(c:int,s:int,r:int,out:int,lim:int,mode:int)->int =
+  let a=rw_init(c,s,r,lim,mode) in
+  let b=rw_outb(a,out,71) in let d=rw_outb(b,out,83) in
+  let e=rw_outb(d,out,82) in let f=rw_outb(e,out,50) in
+  let g=rw2_outsigned(f,out,buf_u64(s,16)) in
+  let h=rw_outvar(g,out,buf_u64(buf_u64(r,32),0)) in
+  let cols=buf_u64(s,8) in let j=rw_outvar(h,out,cols) in
+  let k=iterate(rw2_enc_col,cols,j,out) in
+  buf_u64(k,0)<0 ? k :
+  buf_u64(k,16)!=buf_u64(buf_u64(r,32),16) ? rw_err(k,-3) : k;
+
+/// Validate an exactly schema-bound row and measure canonical version 2 bytes.
+effect(mmap) fn std_trow_wire_v2_measure(c:int,s:int,r:int)->int =
+  c==0 || rw_schema_ok(s)!=1 ? -4 :
+  rw_row_ok(r,buf_u64(s,8))!=1 ? -4 :
+  rw_source_ok(s,r)!=1 ? -3 :
+  let a=rw2_enc_pass(c,s,r,0,9223372036854775807,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : buf_u64(a,8);
+
+/// Encode GSR2 only after complete validation and exact capacity check.
+effect(mmap) fn std_trow_wire_v2_encode(c:int,s:int,r:int,out:int,cap:int)->int =
+  c==0 || out==0 || cap<0 ? -4 :
+  let n=std_trow_wire_v2_measure(c,s,r) in n<0 ? n : n>cap ? -4 :
+  let d=rw2_enc_pass(c,s,r,out,cap,1) in
+  buf_u64(d,0)<0 ? buf_u64(d,0) : buf_u64(d,8);
+
+/// Decode one exact schema-bound GSR2 cell in validation or publication pass.
+effect(mmap) fn rw2_dec_col(c:int,i:int,p:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let s=buf_u64(c,24) in let sc=buf_u64(s,0)+i*24 in
+  let typ=buf_u64(sc,0) in let nul=buf_u64(sc,8) in let base=typ+8*nul in
+  let tag=rw_inb(c,p) in buf_u64(c,0)<0 ? c :
+  tag!=base && tag!=base+16 ? rw_err(c,-2) :
+  tag==base+16 && nul==0 ? rw_err(c,-3) :
+  let maxn=rw_invar(c,p) in buf_u64(c,0)<0 ? c :
+  maxn!=buf_u64(sc,16) ? rw_err(c,-2) :
+  tag==base+16 ? rw_dec_cell(c,i,typ,1,0,0) :
+  typ==1 ? (let v=rw2_insigned(c,p) in rw_dec_cell(c,i,1,0,v,0)) :
+  typ==2 ? (let v=rw_inb(c,p) in v<0 ? c : v>1 ? rw_err(c,-3) : rw_dec_cell(c,i,2,0,v,0)) :
+  rw_dec_text(c,i,p,maxn,typ);
+
+/// Strict GSR2 header: reject every other magic, bind exact signed revision and schema.
+effect(mmap) fn rw2_dec_header(c:int,p:int,s:int)->int =
+  let a=rw_inb(c,p) in let b=rw_inb(c,p) in let d=rw_inb(c,p) in let e=rw_inb(c,p) in
+  a!=71 || b!=83 || d!=82 || e!=50 ? rw_err(c,-1) :
+  let revision=rw2_insigned(c,p) in buf_u64(c,0)<0 ? c :
+  revision!=buf_u64(s,16) ? rw_err(c,-2) :
+  let row=rw_invar(c,p) in buf_u64(c,0)<0 ? c :
+  let f=trow_put(c,88,row) in let cols=rw_invar(f,p) in
+  buf_u64(f,0)<0 ? f : cols!=buf_u64(s,8) ? rw_err(f,-2) : f;
+
+/// Full GSR2 parse with exact exhaustion, using shared schema/arena validator.
+effect(mmap) fn rw2_dec_pass(c:int,s:int,r:int,p:int,n:int,mode:int)->int =
+  let a=rw_init(c,s,r,n,mode) in
+  let b=rw2_dec_header(a,p,s) in
+  let d=iterate(rw2_dec_col,buf_u64(s,8),b,p) in
+  buf_u64(d,0)<0 ? d :
+  buf_u64(d,8)!=n ? rw_err(d,-1) : d;
+
+/// Decode only canonical GSR2, committing destination cells/arena/meta after full validation.
+effect(mmap) fn std_trow_wire_v2_decode(c:int,s:int,r:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) || rw_schema_ok(s)!=1 ? -4 :
+  rw_row_ok(r,buf_u64(s,8))!=1 ? -4 :
+  let a=rw2_dec_pass(c,s,r,p,n,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) :
+  buf_u64(a,16)>buf_u64(r,24) ? -4 :
+  let b=rw2_dec_pass(a,s,r,p,n,1) in
+  buf_u64(b,0)<0 ? buf_u64(b,0) :
+  let m=buf_u64(r,32) in
+  let d=trow_put(m,0,buf_u64(b,88)) in let e=trow_put(d,8,buf_u64(s,8)) in
+  let f=trow_put(e,16,buf_u64(b,16)) in trow_put(f,24,1)&0;

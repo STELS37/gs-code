@@ -1,0 +1,263 @@
+
+/// Independent one-shot reference selector for sequence planning.
+effect(mmap) fn sqqa_prefix(mode:int,p:int,n:int)->int =
+  mode==0 ? std_uleb128_u63_prefix_len(p,n) :
+  mode==1 ? std_uleb128_u64_bits_prefix_len(p,n) :
+  mode==2 ? std_svarint_i32_v2_prefix_len(p,n) : std_svarint_i64_v2_prefix_len(p,n);
+
+/// Reference output selector for each completed schema value.
+effect(mmap) fn sqqa_decode(mode:int,p:int,n:int,out:int)->int =
+  mode==0 ? std_uleb128_u63_decode_prefix(p,n,out) :
+  mode==1 ? std_uleb128_u64_bits_decode_prefix(p,n,out) :
+  mode==2 ? std_svarint_i32_v2_decode_prefix(p,n,out) : std_svarint_i64_v2_decode_prefix(p,n,out);
+
+/// Test-local memory update with explicit effect ordering.
+effect(mmap) fn sqqa_put(p:int,off:int,v:int)->int =
+  let w=buf_set_u64(p,off,v) in p+(w&0);
+
+/// Count leading continuation bytes independently of cursor state.
+effect(mmap) fn sqqa_cont(acc:int,i:int,p:int)->int =
+  acc==i && (buf_byte(p,i)&128)!=0 ? acc+1 : acc;
+
+/// Clear reference event slots before planning from one-shot grammars.
+effect(mmap) fn sqqa_clear(p:int,i:int)->int = sqqa_put(p,512+i*8,0);
+
+/// Reference byte events: 0 continuation, 1 terminal, negative first impossible byte.
+/// Expected values in schema order are stored at 1088.
+effect(mmap) fn sqqa_plan_step(offset:int,index:int,p:int)->int =
+  offset<0 ? offset :
+  let n=buf_u64(p,1208) in let mode=buf_byte(p,320+index)&255 in
+  let pr=sqqa_prefix(mode,p+384+offset,n-offset) in
+  pr>0 ?
+    let a=sqqa_decode(mode,p+384+offset,n-offset,p+1088+index*8) in
+    a!=pr ? -2 : offset+pr+(sqqa_put(p,512+(offset+pr-1)*8,1)&0) :
+  pr==(-1) ? -1 :
+  let count=pr==(-2) ? (mode==0 ? 8 : mode==2 ? 4 : 9) :
+    iterate(sqqa_cont,n-offset,0,p+384+offset) in
+  -1+(sqqa_put(p,512+(offset+count)*8,pr)&0);
+
+/// Build an independent event plan and metadata without consulting sequence code.
+effect(mmap) fn sqqa_plan(p:int,n:int,count:int)->int =
+  let a=sqqa_put(p,1200,count) in let b=sqqa_put(a,1208,n) in
+  let c=sqqa_put(b,1216,1234567) in let d=iterate(sqqa_clear,n,c) in
+  iterate(sqqa_plan_step,count,0,d)&0;
+
+/// Reference state: accepted, completed, status, error offset, call written at 224..263.
+effect(mmap) fn sqqa_ref_reset(p:int)->int =
+  let a=sqqa_put(p,224,0) in let b=sqqa_put(a,232,0) in
+  let c=sqqa_put(b,240,buf_u64(b,1200)==0 ? 1 : 0) in
+  let d=sqqa_put(c,248,-1) in sqqa_put(d,256,0);
+
+/// Bytewise reference simulator, independent of production's whole-value dispatch.
+effect(mmap) fn sqqa_ref_byte(used:int,i:int,p:int,cap:int)->int =
+  buf_u64(p,240)!=0 || buf_u64(p,256)>=cap ? used :
+  let offset=buf_u64(p,224) in let ev=buf_u64(p,512+offset*8) in
+  ev<0 ?
+    let a=sqqa_put(p,248,buf_u64(p,1216)+offset) in used+(sqqa_put(a,240,ev)&0) :
+  let b=sqqa_put(p,224,offset+1) in
+  ev==0 ? used+1+(b&0) :
+  let done=buf_u64(b,232)+1 in let c=sqqa_put(b,232,done) in
+  let d=sqqa_put(c,256,buf_u64(c,256)+1) in
+  used+1+(sqqa_put(d,240,done==buf_u64(d,1200) ? 1 : 0)&0);
+
+/// Reset only per-call written count, then simulate at most declared bytes and capacity.
+effect(mmap) fn sqqa_ref_feed(p:int,n:int,cap:int)->int =
+  let a=sqqa_put(p,256,0) in iterate(sqqa_ref_byte,n,0,a,cap);
+
+/// Fill nine output canaries; every uncommitted slot must stay unchanged.
+effect(mmap) fn sqqa_fill(p:int,i:int)->int = sqqa_put(p,128+i*8,918273645);
+
+/// Compare each output word to precomputed schema value or untouched canary.
+effect(mmap) fn sqqa_output(ok:int,i:int,p:int,before:int)->int =
+  let want=i<buf_u64(p,256) ? buf_u64(p,1088+(before+i)*8) : 918273645 in
+  ok==1 && buf_u64(p,128+i*8)==want ? 1 : 0;
+
+/// Compare one feed call including state, exact capacity, offsets and every output canary.
+effect(mmap) fn sqqa_compare(p:int,end:int,cap:int)->bool =
+  let start=buf_u64(p,224) in let before=buf_u64(p,232) in
+  let a=iterate(sqqa_fill,9,p) in
+  let expected=sqqa_ref_feed(a,end-start,cap) in
+  let got=std_varint_sequence_feed(p,p+384+start+(expected&0),end-start,cap==0 ? 0 : p+128,cap) in
+  got==expected && std_varint_sequence_status(p)==buf_u64(p,240) &&
+    std_varint_sequence_completed(p)==buf_u64(p,232) &&
+    std_varint_sequence_last_written(p)==buf_u64(p,256) &&
+    std_varint_sequence_consumed(p)==buf_u64(p,224) &&
+    std_varint_sequence_next_offset(p)==buf_u64(p,1216)+buf_u64(p,224) &&
+    std_varint_sequence_error_offset(p)==buf_u64(p,248) &&
+    buf_u64(p,112)==-1 && iterate(sqqa_output,9,1,p,before)==1;
+
+/// Retry the same suffix with fixed/alternating output slots until the chunk is exhausted.
+effect(mmap) fn sqqa_retry(ok:int,i:int,p:int,end:int,schedule:int)->int =
+  ok!=1 ? 0 :
+  buf_u64(p,240)!=0 || buf_u64(p,224)>=end ? 1 :
+  let cap=schedule<=4 ? schedule : 1+i%4 in
+  let before=buf_u64(p,224) in
+  sqqa_compare(p,end,cap) && (buf_u64(p,240)!=0 || buf_u64(p,224)>before) ? 1 : 0;
+
+/// Exercise zero-slot backpressure before each chunk, including partially accepted values.
+effect(mmap) fn sqqa_segment(p:int,end:int,schedule:int)->bool =
+  sqqa_compare(p,end,0)==false ? false :
+  iterate(sqqa_retry,end-buf_u64(p,224)+1,1,p,end,schedule)==1 &&
+    (buf_u64(p,240)!=0 || buf_u64(p,224)==end);
+
+/// Consume a source partition with arbitrary cuts and per-chunk capacity schedules.
+effect(mmap) fn sqqa_cut(last:int,i:int,p:int,mask:int,schedule:int)->int =
+  last<0 ? last :
+  i+1!=buf_u64(p,1208) && ((mask>>i)&1)==0 ? last :
+  sqqa_segment(p,i+1,schedule) ? i+1 : -1;
+
+/// Full sequence test with context reset, exact finish and sticky retry.
+effect(mmap) fn sqqa_run(p:int,mask:int,schedule:int)->bool =
+  let a=sqqa_put(p,112,-1) in let b=sqqa_ref_reset(a) in
+  let n=buf_u64(b,1208) in let count=buf_u64(b,1200) in let base=buf_u64(b,1216) in
+  std_varint_sequence_init(b,112,p+320,count,base)!=0 ||
+    sqqa_compare(p,0,0)==false ? false :
+  iterate(sqqa_cut,n,0,p,mask,schedule)!=n ? false :
+  let active=buf_u64(p,240)==0 in let final=active ? -1 : buf_u64(p,240) in
+  let error=active ? base+buf_u64(p,224) : buf_u64(p,248) in
+  let written=buf_u64(p,256) in
+  std_varint_sequence_finish(p)!=final || std_varint_sequence_finish(p)!=final ||
+    std_varint_sequence_status(p)!=final || std_varint_sequence_error_offset(p)!=error ||
+    std_varint_sequence_last_written(p)!=written ||
+    std_varint_sequence_completed(p)!=buf_u64(p,232) ||
+    std_varint_sequence_consumed(p)!=buf_u64(p,224) ? false :
+  let c=sqqa_put(p,240,final) in let d=sqqa_put(c,248,error) in
+  sqqa_compare(d,n,1);
+
+/// Five fixed/alternating capacity schedules for one partition.
+effect(mmap) fn sqqa_schedule(ok:int,i:int,p:int,mask:int)->int =
+  ok==1 && sqqa_run(p,mask,i+1) ? 1 : 0;
+
+/// Every partition mask for a compact sequence.
+effect(mmap) fn sqqa_mask(ok:int,i:int,p:int)->int =
+  ok==1 && iterate(sqqa_schedule,5,1,p,i)==1 ? 1 : 0;
+
+/// Every cut partition including trailing/unconsumed bytes for compact sequences.
+effect(mmap) fn sqqa_exhaust(p:int,n:int,count:int)->bool =
+  let a=sqqa_plan(p,n,count) in
+  iterate(sqqa_mask,n<=1 ? 1 : 1<<(n-1),1,p+(a&0))==1;
+
+/// Build the canonical mixed mode schema 0,1,2,3.
+effect(mmap) fn sqqa_schema(p:int)->int = sqqa_put(p,320,50462976);
+
+/// Four valid compact values and trailing garbage, every partition and capacity schedule.
+effect(mmap) fn sqqa_compact(p:int)->bool =
+  let a=sqqa_schema(p) in
+  let b=sqqa_put(a,384,0) in
+  let n0=std_uleb128_u63_encode(b+384,16,1) in
+  let n1=std_uleb128_u64_bits_encode(p+384+n0,16,128) in
+  let n2=std_svarint_i32_v2_encode(p+384+n0+n1,16,-1) in
+  let n3=std_svarint_i64_v2_encode(p+384+n0+n1+n2,16,-65) in
+  let n=n0+n1+n2+n3 in let x=buf_set_byte(p,384+n,128) in
+  let y=buf_set_byte(p+(x&0),385+n,255) in
+  sqqa_exhaust(p+(y&0),n+2,4);
+
+/// Fail or truncate at each differing schema index after a valid prefix of zero values.
+effect(mmap) fn sqqa_malformed(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let index=i/3 in let kind=i%3 in let a=sqqa_schema(p) in
+  let b=sqqa_put(a,384,0) in let c=sqqa_put(b,392,0) in
+  let w=buf_set_byte(c,384+index,128) in
+  kind==0 ? (sqqa_exhaust(p+(w&0),index,4) ? 1 : 0) :
+  kind==1 ? (sqqa_exhaust(p+(w&0),index+1,4) ? 1 : 0) :
+  sqqa_exhaust(p+(w&0),index+2,4) ? 1 : 0;
+
+/// Every single cut on a larger mixed-width sequence, with every cap schedule.
+effect(mmap) fn sqqa_split(ok:int,i:int,p:int)->int =
+  ok==1 && iterate(sqqa_schedule,5,1,p,i==0 ? 0 : 1<<(i-1))==1 ? 1 : 0;
+
+/// Full-width carriers and signed extrema across mixed schema, plus exact overflow at later mode.
+effect(mmap) fn sqqa_wide(p:int)->bool =
+  let a=sqqa_schema(p) in
+  let n0=std_uleb128_u63_encode(a+384,16,9223372036854775807) in
+  let n1=std_uleb128_u64_bits_encode(p+384+n0,16,-1) in
+  let n2=std_svarint_i32_v2_encode(p+384+n0+n1,16,-2147483648) in
+  let n3=std_svarint_i64_v2_encode(p+384+n0+n1+n2,16,-9223372036854775807-1) in
+  let n=n0+n1+n2+n3 in let z=sqqa_plan(p,n,4) in
+  iterate(sqqa_split,n,1,p+(z&0))!=1 ? false :
+  let w=buf_set_byte(p,384+n0+n1+n2-1,16) in let q=sqqa_plan(p+(w&0),n,4) in
+  iterate(sqqa_split,n,1,p+(q&0))==1;
+
+/// Deterministic varied schema/data/cuts, including all terminal and continuation patterns.
+effect(mmap) fn sqqa_random(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let modeword=(i*1664525+1013904223)&50529027 in
+  let a=sqqa_put(p,320,modeword) in
+  let b=sqqa_put(a,384,(i*2654435761)<<17) in
+  let c=sqqa_put(b,392,(i*1597334677)<<11) in
+  let n=i%16 in let count=i%5 in let z=sqqa_plan(c,n,count) in
+  sqqa_run(p+(z&0),i*29,1+i%5) ? 1 : 0;
+
+/// Context all-word canary validation on rejected initialization.
+effect(mmap) fn sqqa_sentinel(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Fill fourteen context words for strict no-mutation initialization tests.
+effect(mmap) fn sqqa_fill_context(p:int,i:int)->int = sqqa_put(p,i*8,-1);
+
+/// Null/size/schema/mode/offset validation, empty schema and exact max offset.
+effect(mmap) fn sqqa_geometry(p:int)->bool =
+  let a=iterate(sqqa_fill_context,14,p) in let b=sqqa_put(a,320,4) in
+  std_varint_sequence_bytes()!=112 ||
+    std_varint_sequence_init(b,111,p+320,0,0)!=-4 ||
+    std_varint_sequence_init(p,112,p+320,1,0)!=-4 ||
+    std_varint_sequence_init(p,112,0,1,0)!=-4 ||
+    std_varint_sequence_init(p,112,p+320,-1,0)!=-4 ||
+    std_varint_sequence_init(p,112,p+320,0,-1)!=-4 ||
+    std_varint_sequence_init(0,112,p+320,0,0)!=-4 ||
+    iterate(sqqa_sentinel,14,1,p)!=1 ? false :
+  let invalid=sqqa_put(p,320,1024) in
+  std_varint_sequence_init(invalid,112,p+320,2,0)!=-4 ||
+    iterate(sqqa_sentinel,14,1,p)!=1 ? false :
+  let c=sqqa_schema(p) in
+  std_varint_sequence_init(c,112,p+320,4,9223372036854775774)!=-4 ||
+    iterate(sqqa_sentinel,14,1,p)!=1 ? false :
+  std_varint_sequence_init(p,112,0,0,9223372036854775807)!=0 ||
+    std_varint_sequence_status(p)!=1 || std_varint_sequence_next_offset(p)!=9223372036854775807 ||
+    std_varint_sequence_finish(p)!=1 || std_varint_sequence_feed(p,p+384,1,0,0)!=0 ? false :
+  std_varint_sequence_init(p,112,p+320,4,9223372036854775773)!=0 ? false :
+  std_varint_sequence_feed(p,0,1,p+128,1)==-4 &&
+    std_varint_sequence_feed(p,p+384,-1,p+128,1)==-4 &&
+    std_varint_sequence_feed(p,p+384,1,0,1)==-4 &&
+    std_varint_sequence_feed(p,p+384,1,p+128,-1)==-4 &&
+    std_varint_sequence_feed(p,p+384,1,p+128,1152921504606846976)==-4 &&
+    std_varint_sequence_feed(0,p+384,1,p+128,1)==-4 &&
+    std_varint_sequence_status(p)==0 && std_varint_sequence_completed(p)==0 &&
+    std_varint_sequence_consumed(p)==0 && std_varint_sequence_last_written(p)==0 &&
+    std_varint_sequence_next_offset(p)==9223372036854775773 && std_varint_sequence_error_offset(p)==-1;
+
+/// Exact maximum offset with all maximum-width values, invalid retries preserve state.
+effect(mmap) fn sqqa_top(p:int)->bool =
+  let a=sqqa_schema(p) in
+  let n0=std_uleb128_u63_encode(a+384,16,9223372036854775807) in
+  let n1=std_uleb128_u64_bits_encode(p+384+n0,16,-1) in
+  let n2=std_svarint_i32_v2_encode(p+384+n0+n1,16,-2147483648) in
+  let n3=std_svarint_i64_v2_encode(p+384+n0+n1+n2,16,-9223372036854775807-1) in
+  let n=n0+n1+n2+n3 in let z=iterate(sqqa_fill,9,p) in
+  std_varint_sequence_init(z,112,p+320,4,9223372036854775773)!=0 ? false :
+  std_varint_sequence_feed(p,p+384,1,p+128,1)!=1 ||
+    std_varint_sequence_status(p)!=0 || std_varint_sequence_completed(p)!=0 ||
+    std_varint_sequence_last_written(p)!=0 || buf_u64(p,128)!=918273645 ? false :
+  std_varint_sequence_feed(p,p+385,n-1,p+128,0)!=0 ||
+    std_varint_sequence_consumed(p)!=1 || buf_u64(p,128)!=918273645 ? false :
+  std_varint_sequence_feed(p,p+385,n-1,p+128,4)!=n-1 ||
+    std_varint_sequence_status(p)!=1 || std_varint_sequence_completed(p)!=4 ||
+    std_varint_sequence_last_written(p)!=4 || std_varint_sequence_consumed(p)!=34 ||
+    std_varint_sequence_next_offset(p)!=9223372036854775807 ||
+    buf_u64(p,128)!=9223372036854775807 || buf_u64(p,136)!=-1 ||
+    buf_u64(p,144)!=-2147483648 || buf_u64(p,152)!=(-9223372036854775807-1) ||
+    buf_u64(p,160)!=918273645 ? false :
+  std_varint_sequence_feed(p,0,1,p+128,4)==-4 &&
+    std_varint_sequence_status(p)==1 && std_varint_sequence_completed(p)==4 &&
+    std_varint_sequence_last_written(p)==4 && std_varint_sequence_consumed(p)==34 &&
+    std_varint_sequence_next_offset(p)==9223372036854775807 &&
+    std_varint_sequence_error_offset(p)==-1 && std_varint_sequence_finish(p)==1;
+
+/// Native mixed-mode sequence, exact capacity and arbitrary-cut proof.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  sqqa_geometry(p)==false || sqqa_top(p)==false ? sys_exit(1) :
+  sqqa_exhaust(p,3,0)==false || sqqa_compact(p)==false ? sys_exit(2) :
+  iterate(sqqa_malformed,12,1,p)!=1 ? sys_exit(3) :
+  sqqa_wide(p)==false ? sys_exit(4) :
+  sys_exit(iterate(sqqa_random,8192,1,p)!=1 ? 5 : 0);

@@ -1,0 +1,13 @@
+import "tools/gs-canon/gs_dep_validator_core.gs"
+
+/// Prove a negative callable validation returns to the caller, which can validate another graph.
+effect(mmap,openat,read,close,fstat,write,exit_group) fn main(x:int)->int =
+  cli_argc()!=4?sys_exit(2):
+  let a=sys_mmap_rw(4194304) in let b=sys_mmap_rw(4194304) in
+  a<=0||b<=0?sys_exit(1):
+  let first=dv_validate(a,cli_argv_ptr(1),cli_argv_ptr(2),0,0) in
+  first==0?sys_exit(1):
+  let second=dv_validate(b,cli_argv_ptr(1),cli_argv_ptr(3),0,0) in
+  second!=0?sys_exit(1):
+  let w=sys_write(1,"GS_DEP_VALIDATION_CALLABLE=PASS_FIRST_FAILED_SECOND_OK\n",55) in
+  let e=dv_emit(b) in sys_exit(w==55&&e==1?0:1);
