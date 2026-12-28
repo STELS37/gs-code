@@ -309,7 +309,7 @@ effect(mmap) fn std_utf8_stream_status(c:int)->int =
 effect(mmap) fn std_utf8_stream_offset(c:int)->int =
   c==0 ? -4 : buf_u64(c,8);
 
-/// Return receipt count produced by last nonnegative feed.
+/// Return receipt count produced by last nonnegative feed; finish preserves it.
 effect(mmap) fn std_utf8_stream_last_scalars(c:int)->int =
   c==0 ? -4 : buf_u64(c,48);
 
@@ -380,11 +380,11 @@ effect(mmap) fn std_utf8_stream_feed(c:int,p:int,n:int,out:int,capacity:int)->in
 
 /// Mark EOF. An incomplete sequence is sticky -2 at the consumed offset.
 /// Successful finish is idempotent; BOM and NUL are ordinary data.
+/// Finalization is not a feed: retain its last receipt count and consumed bytes.
 effect(mmap) fn std_utf8_stream_finish(c:int)->int =
   c==0 ? -4 :
   let st=buf_u64(c,0) in st<0 ? st :
-  let a=utf8s_put(c,48,0) in let b=utf8s_put(a,56,0) in
-  buf_u64(b,16)!=0 ? (utf8s_put(b,0,-2)&0)-2 : (utf8s_put(b,0,1)&0);
+  buf_u64(c,16)!=0 ? (utf8s_put(c,0,-2)&0)-2 : (utf8s_put(c,0,1)&0);
 
 // Native UTF8/UTF16 streaming transcode ABI v1.
 // Direction 1 UTF8 -> UTF16, 2 UTF16 -> UTF8; endian 0 LE, 1 BE.

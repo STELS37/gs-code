@@ -43,6 +43,8 @@ import "std/slice.gs"
 //   st+104 : tmp_hash
 //   st+112 : tmp_ty
 //   st+120 : tmp_val
+//   st+280 : undefined local symbol byte offset (diagnostic-only)
+//   st+288 : symbol byte length; zero means no recorded symbol diagnostic
 
 /// Return arena offset for the struct descriptor table.
 fn o_structs() -> int = 262144;
@@ -505,9 +507,18 @@ effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
+/// Record the first undefined local-symbol token while preserving legacy rc22.
+effect(mmap) fn mark_undefined_symbol(m:int, pos:int, len:int) -> int =
+  let prior = w28_tirc_st_g(m, 48) in
+  let _d = (prior == 0 && w28_tirc_st_g(m, 288) == 0 && len > 0) ?
+    (w28_tirc_st_s(m, 280, pos) + w28_tirc_st_s(m, 288, len)) : 0 in
+  let _e = w28_tirc_st_s(m, 48, 22) in
+  (_d + _e) & 0;
+
 /// Parse an atomic expression operand into a temp slot.
 effect(mmap) fn parse_atom(m:int) -> int =
   let c = w28_tirc_peek_c(m) in
+  let pos = w28_tirc_st_g(m, 56) in
   (bslice_is_digit(c) != 0 || c == 45) ? (
     let ok = w28_tirc_read_int(m) in
     (ok == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
@@ -519,7 +530,7 @@ effect(mmap) fn parse_atom(m:int) -> int =
     let h = w28_tirc_read_id(m) in
     (h == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0) : (
       let idx = find_sym(m, h) in
-      (idx < 0) ? (let _e = w28_tirc_st_s(m, 48, 22) in 0) : (
+      (idx < 0) ? (let _e = mark_undefined_symbol(m, pos, w28_tirc_st_g(m, 56) - pos) in 0 + (_e & 0)) : (
         let sp = m + o_syms() + idx * 32 in let _0 = w28_tirc_st_s(m, 112, w28_tirc_g64(sp, 8)) in
         w28_tirc_g64(sp, 16) + _0
       )
@@ -848,12 +859,16 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         )
       ) :
       (h == kw_assign()) ? (
-        let _0 = w28_tirc_expect_c(m, 40) in let dst_h = w28_tirc_read_id(m) in
+        let _0 = w28_tirc_expect_c(m, 40) in
+        let _ws = w28_tirc_skip_ws(m) in
+        let dst_pos = w28_tirc_st_g(m, 56) + (_ws & 0) in
+        let dst_h = w28_tirc_read_id(m) in
+        let dst_len = w28_tirc_st_g(m, 56) - dst_pos in
         let si = find_sym(m, dst_h) in let _1 = w28_tirc_expect_c(m, 44) in
         let vs = parse_expr(m) in let tvs = w28_tirc_st_g(m, 112) in let _2 = w28_tirc_expect_c(m, 41) in
         let _3 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
-        (si < 0) ? (let _e = w28_tirc_st_s(m, 48, 22) in 1) : (
+        (si < 0) ? (let _e = mark_undefined_symbol(m, dst_pos, dst_len) in 1 + (_e & 0)) : (
           let symp = m + o_syms() + si * 32 in let dst_ty = w28_tirc_g64(symp, 8) in
           let dst_slot = w28_tirc_g64(symp, 16) in
           (dst_ty != ty_i64() || tvs != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
@@ -2180,7 +2195,8 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
 /// Parse, optionally optimize, and emit target output from a source buffer.
 effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int =
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
-  let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1) & 0, m) in let err = w28_tirc_st_g(m, 48) in
+  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) in
+  let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _d) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
   // Shared backend/optimizer slot contract: 256 eight-byte local lanes.
   // Independent copies may increase slot count; never emit outside this bound.
@@ -2271,6 +2287,25 @@ effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
   (w28_tirc_enum_pack(slot, 3, 3, 99) != (0 - 1) || w28_tirc_enum_pack(slot, (0 - 1), 3, 99) != (0 - 1)) ? 64 :
   (w28_tirc_enum_pack(slot, 0, 3, 0) != 0 || w28_tirc_enum_match3(slot, 3) != 10) ? 65 : 0;
 
+/// Accumulate 1-based line and byte column up to a source token offset.
+effect(mmap) fn diag_line_col_s(acc:int, i:int, m:int) -> int =
+  w28_tirc_ub(m, i) == 10 ? ((((acc >> 32) + 1) << 32) | 1) : (acc + 1);
+
+/// Emit a plain stderr source location only for recorded undefined local symbols.
+effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
+  let pos = w28_tirc_st_g(m, 280) in
+  let len = w28_tirc_st_g(m, 288) in
+  (rc != 22 || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
+    let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
+    let _a = sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in
+    let _b = sys_write(2, path, bslice_cstr_len(path, 4096)) in
+    let _c = sys_write(2, " line=", 6) + sys_write_i64(2, lc >> 32) in
+    let _d = sys_write(2, " column=", 8) + sys_write_i64(2, lc & 4294967295) in
+    let _e = sys_write(2, " symbol=", 8) + sys_write(2, m + pos, len) in
+    let _n = sys_write(2, "\n", 1) in
+    rc + ((_a + _b + _c + _d + _e + _n) & 0)
+  );
+
 /// CLI entry point for gs_typed_ir_compiler.
 effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
@@ -2287,7 +2322,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
     let n = bslice_read_file_262k(m, cli_argv_ptr(2)) in
     (n <= 0) ? sys_exit(10) : (
       let rc = compile_buf(m, n, 0) in
-      sys_exit((rc == 0) ? w28_tirc_emit_ok(m) : rc)
+      sys_exit((rc == 0) ? w28_tirc_emit_ok(m) : tir_diag_rc(m, rc, cli_argv_ptr(2)))
     )
   ) :
   (is_flag_no_opt(a1) != 0 && argc == 6 && is_flag_target(cli_argv_ptr(2)) != 0) ? (
@@ -2296,7 +2331,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
       let n = bslice_read_file_262k(m, cli_argv_ptr(4)) in
       (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf_opt(m, n, tgt, 0) in
-        (rc != 0) ? sys_exit(rc) : (
+        (rc != 0) ? sys_exit(tir_diag_rc(m, rc, cli_argv_ptr(4))) : (
           let mode = (tgt == 3) ? 420 : 493 in let wr = w28_tirc_write_file(m, cli_argv_ptr(5), w28_tirc_st_g(m, 88), mode) in
           sys_exit((wr == 0) ? w28_tirc_emit_ok(m) : 10)
         )
@@ -2309,7 +2344,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
       let n = bslice_read_file_262k(m, cli_argv_ptr(3)) in
       (n <= 0) ? sys_exit(10) : (
         let rc = compile_buf(m, n, tgt) in
-        (rc != 0) ? sys_exit(rc) : (
+        (rc != 0) ? sys_exit(tir_diag_rc(m, rc, cli_argv_ptr(3))) : (
           let mode = (tgt == 3) ? 420 : 493 in let wr = w28_tirc_write_file(m, cli_argv_ptr(4), w28_tirc_st_g(m, 88), mode) in
           sys_exit((wr == 0) ? w28_tirc_emit_ok(m) : 10)
         )

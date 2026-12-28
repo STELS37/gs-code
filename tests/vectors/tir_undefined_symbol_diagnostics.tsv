@@ -1,0 +1,14 @@
+#id	expected_rc	line	byte_column	symbol	result	source_escaped
+first-line-return	22	1	27	missing	-	fn main() -> i64 { return missing; }
+multiline-rhs	22	3	14	absent	-	fn main() -> i64 {\n  let a: i64=3;\n  return a + absent;\n}
+shift-rhs	22	3	15	missing	-	fn main() -> i64 {\n  let a: i64=3;\n  return a << missing;\n}
+intrinsic-argument	22	2	21	unknown_f	-	fn main() -> i64 {\n  return f32_to_i64(unknown_f);\n}
+assign-destination	22	2	12	lost	-	fn main() -> i64 {\n  assign(  lost, 1);\n  return 0;\n}
+comment-tab-crlf	22	3	9	missing	-	// missing in comment\r\nfn main() -> i64 {\r\n\treturn missing;\r\n}
+unknown-intrinsic	23	-	-	-	-	fn main() -> i64 { return not_an_intrinsic(1); }
+type-mismatch	21	-	-	-	-	fn main() -> i64 { let a: i64=f32_from_i64(3); return a; }
+missing-operand	23	-	-	-	-	fn main() -> i64 { let a: i64=3; return a <<; }
+valid-arithmetic	0	-	-	-	9	fn main() -> i64 { let a: i64=7; return a+2; }
+valid-signed-shift	0	-	-	-	-9	fn main() -> i64 { let a: i64=-17; return a >> 1; }
+valid-comparison	0	-	-	-	1	fn main() -> i64 { let a: i64=-3; let b: i64=4; return a < b; }
+valid-comment-symbol	0	-	-	-	7	// missing is only a comment\nfn main() -> i64 { let missing: i64=7; return missing; }
