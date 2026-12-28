@@ -1,38 +1,77 @@
 # GS Code
 
-**GlobalSystem Code** is a self-hosted, deterministic, zero-libc systems language and agent-native execution platform. Every production binary compiles to a static Linux ELF64 executable (`PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0`) with reproducible bit-exact builds (`DET=2/2`).
+**GlobalSystem Code (GS Code)** is a developing systems programming language and native toolchain. It focuses on self-hosted compilation, deterministic builds, zero-libc executables, explicit effects and evidence-backed language evolution.
 
-Upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code) · License: [LICENSE](LICENSE) · Origin: [docs/ORIGIN.md](docs/ORIGIN.md)
+[Report a language improvement](docs/developer-feedback.txt) · [Roadmap](evolution/atlas-roadmap.tsv) · [Platform matrix](ci/platform-capabilities.json) · [Releases](https://github.com/STELS37/gs-code/releases)
 
-## Quick Start for Agents & Engineers
+## Try GS Code
 
-Do not read historical prose dumps. Enter through the live **Living Atlas**:
+A source checkout includes a pinned native compiler for **x86-64 Linux**. The first example needs no installed `gs`, package manager, language runtime or service.
 
-```bash
-gs-atlas boot          # compact <1K-token Boot Capsule (metrics, debt, roadmap)
-gs-atlas roadmap       # live code-bound roadmap (v10 10-col contract)
-gs-atlas debt          # live computed technical debt
-gs-atlas find <query>  # search all 37,900+ live GS functions, effects & /// docs
-gs-atlas check         # fail-closed verifier (enforced by .githooks/pre-commit)
-gs-spec                # compiler-extracted <2K-token language spec
-gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)
+```gs
+fn total_price(quantity:int, unit_price:int, fee:int) -> int =
+  quantity * unit_price + fee;
+
+effect(write, exit) fn main() -> int =
+  let n = sys_write(1, "Hello, GS!\n", 11) in
+  sys_exit(n == 11 && total_price(3, 7, 4) == 25 ? 0 : 1);
 ```
 
-## Canonical Sources (Single Source of Truth)
+From the repository root, copy the example to a temporary directory, verify the tracked compiler inputs, compile and run:
 
-- [AGENTS.md](AGENTS.md) — compact agent entry point & acceptance gate (`DET=2/2`, `zero_libc=1`, `INTERP=0`, `NEEDED=0`, branchless FF without `--no-verify`, `WHAT/WHY/FIX` errors)
-- [evolution/atlas-boot.txt](evolution/atlas-boot.txt) — auto-synced boot capsule, invariants #8/#9, and separate roadmap counters (`DONE | IN_PROGRESS | REVIEW | BLOCKED | OPEN`)
-- [evolution/atlas-summary.tsv](evolution/atlas-summary.tsv) — live codebase symbol/doc/debt summary
-- [evolution/atlas-roadmap.tsv](evolution/atlas-roadmap.tsv) — v10 10-column code-bound roadmap (`id`, `status`, `target_path`, `gate`, `title`, `metric_target`, `evidence_sha`, `verify_ref`, `depends_on`, `owner_lock`), enforced by `ROADMAP_CONVERGENCE_GUARD`
-- [docs/vision.json](docs/vision.json) — engineering constitution & long-term vision
-- [Developer feedback receipt](docs/developer-feedback.txt) — proposed manual format for reproducible language feedback and human Atlas review
+```sh
+set -eu
+S=./bootstrap/gs-seed.x86_64.elf
+sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+(cd bootstrap/stages && sha256sum -c SHA256SUMS)
+D=$(mktemp -d)
+cat > "$D/hello.gs" <<'GS'
+fn total_price(quantity:int, unit_price:int, fee:int) -> int =
+  quantity * unit_price + fee;
 
-## Build & Verify
-
-```bash
-gs --det-compile <src.gs> <out.elf>
-gs --check-elf64 <out.elf>
-gs --bootstrap bootstrap/stages
+effect(write, exit) fn main() -> int =
+  let n = sys_write(1, "Hello, GS!\n", 11) in
+  sys_exit(n == 11 && total_price(3, 7, 4) == 25 ? 0 : 1);
+GS
+"$S" --det-compile "$D/hello.gs" "$D/hello.elf" --cli --regions 0 --scalars 0
+"$S" --det-compile "$D/hello.gs" "$D/hello-again.elf" --cli --regions 0 --scalars 0
+cmp "$D/hello.elf" "$D/hello-again.elf"
+"$S" --check-elf64 "$D/hello.elf"
+chmod u+x "$D/hello.elf"
+"$D/hello.elf"
 ```
 
-Historical evolution logs and earlier README revisions remain preserved in Git history (`git log README.md`).
+Expected final output: `Hello, GS!`. The two independent output files must compare equal, and the ELF64 check must pass.
+
+The [executable learning example](examples/pure-gs/language_learn_exec.gs) covers typed functions, signed arithmetic, branching, iteration, records and enum matching. Read the corresponding [Surface language examples](examples/pure-gs/language_learn_surface.gs.txt) to explore more of the syntax.
+
+## What's implemented, what's still evolving
+
+| Area | Scope |
+| --- | --- |
+| Native compiler | Pinned x86-64 Linux seed, self-host compiler stages, deterministic executable builds and ELF64 checks |
+| Additional compiler targets | AArch64 Linux and WASM32 execution slices; see the platform matrix for the verified subset |
+| Other targets | Windows, macOS, Android and iOS are planned, not verified here |
+| Library and language | Typed examples, standard-library modules, compiler tools and reproducible positive/negative test fixtures |
+
+The [platform capability matrix](ci/platform-capabilities.json) is the authoritative declared scope; a planned emitter or capability must not be read as a verified runtime. The [CI catalog](ci/checks.tsv) describes tests, not their execution results.
+
+The local example is an onboarding check, not certification of every compiler stage, target or release. This README describes the development tree. A released snapshot must be identified by its own tag, source revision and checksums; this page does not designate a stable version. [Regression evidence](evolution/qa-regression-evidence.tsv) records scoped verification; [hosted verification review](docs/hosted-verification-contract-review.txt) documents outstanding aggregate verification obligations. Source commits, successful local tests, hosted CI and published release artifacts are distinct kinds of evidence.
+
+## About the GitHub language label
+
+GS Code is its own language, not JavaScript. GitHub Linguist currently groups much of this repository's `.gs` source with JavaScript because the extension is shared. Native GS language recognition requires upstream Linguist support; we do not relabel GS files as another language.
+
+## For developers
+
+- [Architecture](docs/ARCHITECTURE.md) and [engineering vision](docs/vision.json) explain the design.
+- [AGENTS.md](AGENTS.md) defines repository development and acceptance conventions.
+- [Living Atlas boot capsule](evolution/atlas-boot.txt), [roadmap](evolution/atlas-roadmap.tsv) and [summary](evolution/atlas-summary.tsv) track the current work and evidence without duplicating live counters here.
+- If the project's developer tools are already installed, `gs-atlas boot`, `gs-atlas roadmap` and `gs-spec` provide source-bound orientation.
+- Found a problem? Start with a minimal reproducible example, exact source revision, target, expected and observed behavior, then use the [developer feedback format](docs/developer-feedback.txt) for human review.
+
+## Origin and license
+
+Canonical upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See [project origin](docs/ORIGIN.md), [citation](CITATION.cff) and [notices](NOTICE).
+
+GS Code is source-available under the [PolyForm Perimeter License 1.0.1](LICENSE), which restricts competing products. See LICENSE for permitted use.
