@@ -1,0 +1,2 @@
+fn same(s:slice<i64,4>)->slice<i64,4>{return s;}
+fn main()->int{let a:slice<i64,4>=arena();let b:slice<i64,4>=same(a);let i:int=4;return b[i];}

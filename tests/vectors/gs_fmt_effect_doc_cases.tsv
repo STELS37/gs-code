@@ -1,0 +1,38 @@
+#id	check_rc	normalize_rc	compile_parity	before	want
+same-line	0	0	1	/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+effect-doc-fn	17	0	1	effect(write,exit)\n/// Write a deterministic result.\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+doc-effect-fn	17	0	1	/// Write a deterministic result.\neffect(write,exit)\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+doc-block-before	17	0	1	/// First paragraph.\n/// Write a deterministic result.\neffect(write,exit)\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// First paragraph.\n/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+doc-block-after	17	0	1	effect(write,exit)\n/// First paragraph.\n/// Write a deterministic result.\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// First paragraph.\n/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+pure-plus-effect	17	0	1	/// Return an incremented integer.\nfn plus(a:int)->int=a+1;\n\n/// Write a deterministic result.\neffect(exit)\nfn main()->int=sys_exit(plus(4)==5 ? 0 : 1);\n	/// Return an incremented integer.\nfn plus(a:int)->int=a+1;\n\n/// Write a deterministic result.\neffect(exit) fn main()->int=sys_exit(plus(4)==5 ? 0 : 1);\n
+mixed-functions	17	0	1	/// Set and read a benign memory cell.\neffect(mmap)\nfn touch(p:int)->int = let w=buf_set_u64(p,0,7) in buf_u64(p,0)+(w&0);\n\n/// Verify a local memory cell.\neffect(mmap,exit) fn main()->int=let p=sys_mmap_rw(8) in sys_exit(touch(p)==7 ? 0 : 1);\n	/// Set and read a benign memory cell.\neffect(mmap) fn touch(p:int)->int = let w=buf_set_u64(p,0,7) in buf_u64(p,0)+(w&0);\n\n/// Verify a local memory cell.\neffect(mmap,exit) fn main()->int=let p=sys_mmap_rw(8) in sys_exit(touch(p)==7 ? 0 : 1);\n
+comments-strings	17	0	1	// effect(mmap) fn fake() /// not an attachment\neffect(write,exit)\n/// Write a deterministic result.\nfn main()->int = let n=sys_write(1,"effect(mmap) fn /// text",24) in sys_exit(n==24 ? 0 : 1);\n	// effect(mmap) fn fake() /// not an attachment\n/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"effect(mmap) fn /// text",24) in sys_exit(n==24 ? 0 : 1);\n
+multiline-header	17	0	1	/// Increment the supplied integer.\nfn plus(\n  a:int\n) -> int\n  = a+1;\n\n/// Write a deterministic result.\neffect(exit)\nfn main()->int=sys_exit(plus(4)==5 ? 0 : 1);\n	/// Increment the supplied integer.\nfn plus(\n  a:int\n) -> int\n  = a+1;\n\n/// Write a deterministic result.\neffect(exit) fn main()->int=sys_exit(plus(4)==5 ? 0 : 1);\n
+crlf	17	0	1	effect(write,exit)\r\n/// Write a deterministic result.\r\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\r\n	/// Write a deterministic result.\r\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\r\n
+eof-no-lf	17	0	1	effect(write,exit)\n/// Write a deterministic result.\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);	/// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);
+indent-two	18	18	0	  effect(write,exit)\n  /// Write a deterministic result.\n  fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+only-ordinary	0	0	0	// A normal comment: fn and effect(fake).\n// No declaration.\n	// A normal comment: fn and effect(fake).\n// No declaration.\n
+blank	0	0	0	@EMPTY@	@EMPTY@
+negative-remaining-doc	0	0	1	/// A grounded description.\n/// Additional text about result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	/// A grounded description.\n/// Additional text about result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n
+missing-effect-doc	18	18	0	effect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+missing-pure-doc	18	18	0	fn plus(a:int)->int=a+1;\n/// Write a deterministic result.\neffect(exit) fn main()->int=sys_exit(plus(4)==5 ? 0 : 1);\n	@EMPTY@
+doc-gap	18	18	0	/// Write a deterministic result.\n\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+doc-eof	18	18	0	/// Write a deterministic result.\n	@EMPTY@
+effect-eof	18	18	0	/// Write a deterministic result.\neffect(write,exit)\n	@EMPTY@
+double-doc-block	18	18	0	/// First summary.\neffect(write,exit)\n/// Another summary.\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+double-effect	18	18	0	/// Write a deterministic result.\neffect(write,exit)\neffect(exit)\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+inline-effect-comment	18	18	0	/// Write a deterministic result.\neffect(write,exit) // comment\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+multiline-effect	18	18	0	/// Write a deterministic result.\neffect(\n write,\n exit)\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+pub-fn	18	18	0	/// Public helper.\npub fn helper()->int=7;\n/// Write a deterministic result.\neffect(exit) fn main()->int=sys_exit(helper()==7 ? 0 : 1);\n	@EMPTY@
+empty-doc	18	18	0	///\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+banner-doc	18	18	0	/// ---\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+ordinary-comment	18	18	0	// Write a deterministic result.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+annotation-between	18	18	0	/// Write a deterministic result.\n@tag\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+overindent	18	18	0	   /// Write a deterministic result.\n   effect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+tab-indent	18	18	0	\t/// Write a deterministic result.\n\teffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+fn-double-space	18	18	0	/// Write a deterministic result.\neffect(write,exit) fn  main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+effect-gap-name	18	18	0	/// Write a deterministic result.\neffect (write,exit)\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+short-doc-trailing	18	18	0	/// x   \neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+four-slash	18	18	0	//// Looks like a doc but is not canonical.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+missing-closing-effect	18	18	0	/// Write a deterministic result.\neffect(write,exit\nfn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@
+doc-ordinary-between	18	18	0	/// Write a deterministic result.\n// Another note.\neffect(write,exit) fn main()->int = let n=sys_write(1,"ok",2) in sys_exit(n==2 ? 0 : 1);\n	@EMPTY@

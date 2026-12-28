@@ -5,6 +5,8 @@ import "std/slice.gs"
 // Usage:
 //   gs_fmt --selftest
 //   gs_fmt check <file.gs|->
+//   gs_fmt docs-check <file.gs|->       # rc17 repairable, rc18 manual diagnosis
+//   gs_fmt docs-normalize <file.gs|->   # stdout-only, no source writes
 // Exit codes: 0 = OK, 11..16 = lint/balance/effect error, 201 = IO/usage error
 
 /// Reads an unsigned byte at offset off from buffer p masked to 0..255.
@@ -298,8 +300,207 @@ fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
   
   (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
+
+// Authoring-only doc/effect layout normalizer. No semantic source rewriting,
+// in-place writes, or synthesized documentation. Only adjacent complete
+// effect(...) and fn headers are joinable. Ambiguous attachments fail closed.
+
+/// Read a slot of the bounded documentation normalizer state.
+fn df_get(c:int,s:int)->int = buf_u64(c,s*8);
+/// Store one slot of the documentation normalizer state.
+fn df_set(c:int,s:int,v:int)->int = c+(buf_set_u64(c,s*8,v)&0);
+/// Recognize a horizontal whitespace byte, not a line boundary.
+fn df_ws(x:int)->bool = x==32 || x==9;
+/// Record the first diagnostic and the current source line.
+fn df_error(c:int,code:int)->int =
+  df_get(c,15)!=0 ? c : df_set(df_set(c,15,code),16,df_get(c,4));
+/// Advance a bounded horizontal whitespace scan.
+fn df_skip_step(p:int,i:int,c:int)->int =
+  p<df_get(c,17) && df_ws(bslice_ub(df_get(c,0),p)) ? p+1 : p;
+/// Skip at most 128 horizontal spaces on a declaration line.
+fn df_skip(c:int,p:int)->int = iterate(df_skip_step,128,p,c);
+/// Advance through an ASCII function identifier.
+fn df_ident_step(p:int,i:int,c:int)->int =
+  p<df_get(c,17) && gfw16_is_ident_char(bslice_ub(df_get(c,0),p))!=0 ? p+1 : p;
+/// Check whether a complete fn and its identifier/open parenthesis start here.
+fn df_fn_header(c:int,p:int)->bool =
+  let b=df_get(c,0),e=df_get(c,17) in
+  p+3>=e || bslice_ub(b,p)!=102 || bslice_ub(b,p+1)!=110 || bslice_ub(b,p+2)!=32 ? false :
+  let q=p+3 in
+  bslice_is_alpha_us(bslice_ub(b,q))==0 ? false :
+  let r=iterate(df_ident_step,256,q,c) in r<e && bslice_ub(b,r)==40;
+
+/// Scan one byte of a comma-separated non-empty effect identifier list.
+/// State packs byte offset*8 plus 0 expecting name,1 identifier,2 gap,3 closed.
+fn df_effect_step(a:int,i:int,c:int)->int =
+  a<0 || a%8==3 ? a :
+  let p=a/8,m=a%8,b=df_get(c,0) in
+  p>=df_get(c,17) ? -1 :
+  let x=bslice_ub(b,p) in
+  m==0 ? (df_ws(x) ? (p+1)*8 : bslice_is_alpha_us(x)!=0 ? (p+1)*8+1 : -1) :
+  m==1 && gfw16_is_ident_char(x)!=0 ? (p+1)*8+1 :
+  df_ws(x) ? (p+1)*8+2 :
+  x==44 ? (p+1)*8 :
+  x==41 ? p*8+3 : -1;
+
+/// Identify an exact effect keyword with its opening parenthesis.
+fn df_effect_prefix(c:int,p:int)->bool =
+  let b=df_get(c,0),e=df_get(c,17) in
+  p+6<e && bslice_ub(b,p)==101 && bslice_ub(b,p+1)==102 &&
+  bslice_ub(b,p+2)==102 && bslice_ub(b,p+3)==101 &&
+  bslice_ub(b,p+4)==99 && bslice_ub(b,p+5)==116 && bslice_ub(b,p+6)==40;
+/// Recognize a keyword-like effect prefix that cannot be safely rewritten.
+fn df_effect_word(c:int,p:int)->bool =
+  let b=df_get(c,0),e=df_get(c,17) in
+  p+5<e && bslice_ub(b,p)==101 && bslice_ub(b,p+1)==102 &&
+  bslice_ub(b,p+2)==102 && bslice_ub(b,p+3)==101 &&
+  bslice_ub(b,p+4)==99 && bslice_ub(b,p+5)==116 &&
+  (p+6==e || df_ws(bslice_ub(b,p+6)) || bslice_ub(b,p+6)==40);
+/// Recognize a keyword-like pub fn, which the current native seed rejects.
+fn df_pub_word(c:int,p:int)->bool =
+  let b=df_get(c,0),e=df_get(c,17) in
+  p+3<e && bslice_ub(b,p)==112 && bslice_ub(b,p+1)==117 &&
+  bslice_ub(b,p+2)==98 && df_ws(bslice_ub(b,p+3)) &&
+  df_fn_header(c,df_skip(c,p+3));
+
+/// Classify a line: 0 ordinary,1 fn,2 effect only,3 effect fn,4 doc,5 ambiguous.
+/// Effect close and function start offsets are recorded for the join operation.
+fn df_line_kind(c:int,p:int)->int =
+  let b=df_get(c,0),e=df_get(c,17) in
+  p>=e ? 0 :
+  p+2<e && bslice_ub(b,p)==47 && bslice_ub(b,p+1)==47 && bslice_ub(b,p+2)==47 ? 4 :
+  df_fn_header(c,p) ? 1 :
+  df_pub_word(c,p) ? 5 :
+  df_effect_prefix(c,p) ? (
+    let a=iterate(df_effect_step,1024,(p+7)*8,c) in
+    a<0 || a%8!=3 ? 5 :
+    let close=a/8 in let q=df_skip(c,close+1) in
+    let u=df_set(c,18,close+1) in
+    q==e ? 2+(u&0) :
+    df_fn_header(c,q) ? 3+(u&0) : 5+(u&0)
+  ) :
+  df_effect_word(c,p) ? 5 :
+  p+2<e && bslice_ub(b,p)==102 && bslice_ub(b,p+1)==110 && df_ws(bslice_ub(b,p+2)) ? 5 : 0;
+
+/// Trim trailing horizontal whitespace for grounded-doc validation.
+fn df_rtrim_step(p:int,i:int,c:int)->int =
+  p>df_get(c,19) && df_ws(bslice_ub(df_get(c,0),p-1)) ? p-1 : p;
+/// Check that the last doc line is grounded rather than empty or a banner.
+fn df_grounded(c:int,p:int)->int =
+  let q=df_skip(c,p+3),b=df_get(c,0) in
+  let a=df_set(c,19,q) in let e=iterate(df_rtrim_step,128,df_get(c,17),a) in
+  e-q>=3 && bslice_ub(b,q)!=45 && bslice_ub(b,q)!=61 &&
+  bslice_ub(b,p+3)!=47 && !df_ws(bslice_ub(b,e-1)) ? 1 : 0;
+/// Append an unchanged source span to the bounded output buffer.
+fn df_copy(c:int,lo:int,hi:int)->int =
+  let n=hi-lo,p=df_get(c,5) in
+  lo<0 || hi<lo || hi>df_get(c,2) || p+n>1044480 ? df_error(c,6) :
+  let w=n>0 ? buf_copy(df_get(c,1)+p,df_get(c,0)+lo,n) : 0 in
+  df_set(c,5,p+n)+(w&0);
+/// Append the single separator that joins effect(...) and fn.
+fn df_space(c:int)->int =
+  let p=df_get(c,5) in p>=1044480 ? df_error(c,6) :
+  let u=buf_set_byte(df_get(c,1),p,32) in df_set(c,5,p+1)+(u&0);
+/// Clear buffered documentation and effect annotation after one function.
+fn df_clear(c:int)->int = df_set(df_set(df_set(c,6,-1),9,-1),8,0);
+/// Keep the first line of a repair and count canonical joins.
+fn df_mark_repair(c:int)->int =
+  let n=df_get(c,13) in
+  let r=n==0 ? df_set(c,14,df_get(c,12)) : c in df_set(r,13,n+1);
+/// Buffer one contiguous doc line without rewriting its text.
+fn df_doc(c:int,ls:int,physical:int,p:int)->int =
+  let start=df_get(c,6),last=df_get(c,7) in
+  start>=0 && last!=ls ? df_error(c,3) :
+  let a=start<0 ? df_set(df_set(c,6,ls),11,df_get(c,4)) : c in
+  df_set(df_set(a,7,physical),8,df_grounded(c,p));
+/// Buffer one standalone effect annotation; repeated annotations are ambiguous.
+fn df_effect(c:int,ls:int)->int =
+  df_get(c,9)>=0 ? df_error(c,3) :
+  df_set(df_set(df_set(c,9,ls),10,df_get(c,18)),12,df_get(c,4));
+/// Attach exactly one grounded doc block; join a standalone effect if present.
+fn df_function(c:int,kind:int,ls:int,p:int,physical:int)->int =
+  df_get(c,6)<0 ? df_error(c,1) :
+  df_get(c,8)==0 ? df_error(c,5) :
+  kind==3 && df_get(c,9)>=0 ? df_error(c,3) :
+  let a=df_copy(c,df_get(c,6),df_get(c,7)) in
+  df_get(c,9)<0 ? df_clear(df_copy(a,ls,physical)) :
+  let d=df_copy(a,df_get(c,9),df_get(c,10)) in
+  df_clear(df_mark_repair(df_copy(df_space(d),p,physical)));
+/// Point detached attachment diagnostics at the pending block rather than a later line.
+fn df_detached(c:int)->int =
+  let line=df_get(c,6)>=0 ? df_get(c,11) : df_get(c,12) in
+  df_set(df_error(c,2),16,line);
+/// Process one complete physical line without altering ordinary source bytes.
+fn df_line(c:int,ls:int,logical:int,physical:int)->int =
+  let a=df_set(c,17,logical) in let p=df_skip(a,ls) in
+  let k=df_line_kind(a,p) in
+  p<logical && df_ws(bslice_ub(df_get(a,0),p)) ? df_error(a,4) :
+  k!=0 && p!=ls ? df_error(a,4) :
+  k==4 ? df_doc(a,ls,physical,p) :
+  k==2 ? df_effect(a,ls) :
+  k==1 || k==3 ? df_function(a,k,ls,p,physical) :
+  k==5 ? df_error(a,4) :
+  df_get(a,6)>=0 || df_get(a,9)>=0 ? df_detached(a) : df_copy(a,ls,physical);
+/// Process line boundaries; preserve CRLF and missing final LF exactly.
+fn df_scan_step(c:int,i:int)->int =
+  df_get(c,15)!=0 ? c :
+  let b=df_get(c,0),n=df_get(c,2),x=bslice_ub(b,i) in
+  x!=10 && i+1<n ? c :
+  let s=df_get(c,3),le0=x==10 ? i : i+1 in
+  let le=x==10 && le0>s && bslice_ub(b,le0-1)==13 ? le0-1 : le0 in
+  let u=df_line(c,s,le,i+1) in df_set(df_set(u,3,i+1),4,df_get(u,4)+1);
+
+/// Read up to capacity, distinguishing true EOF from error or truncation.
+effect(read,mmap) fn df_read_step(acc:int,i:int,st:int)->int =
+  w22_gs_fmt_16aa5b_sget(st,24)!=0 ? acc :
+  acc>=1044480 ? acc+(w22_gs_fmt_16aa5b_sset(st,24,2)&0) :
+  let fd=w22_gs_fmt_16aa5b_sget(st,23),rem=1044480-acc in
+  let want=rem>65536 ? 65536 : rem in
+  let got=sys_read(fd,st+4096+acc,want) in
+  got<0 || got>want ? acc+(w22_gs_fmt_16aa5b_sset(st,24,2)&0) :
+  got==0 ? acc+(w22_gs_fmt_16aa5b_sset(st,24,1)&0) : acc+got;
+
+/// Emit the source line and specific reason to stderr; never emit partial source on failure.
+effect(write,mmap) fn df_report(st:int,line:int,code:int)->int =
+  let s0=w22_gs_fmt_16aa5b_sset(st,25,0) in
+  let s1=w22_gs_fmt_16aa5b_ob_put_int(s0,line) in
+  let a=sys_write(2,"GS_FMT_DOCS line=",17) in
+  let b=sys_write(2,s1+1024,w22_gs_fmt_16aa5b_sget(s1,25)) in
+  let d=code==0 ? sys_write(2," WHAT: split effect/doc/function layout. WHY: canonical Atlas attachment. FIX: run docs-normalize.\n",99) :
+    code==1 ? sys_write(2," WHAT: missing /// documentation. WHY: new functions need grounded docs. FIX: add a summary above the declaration.\n",115) :
+    code==2 ? sys_write(2," WHAT: detached documentation or effect. WHY: attachment is ambiguous. FIX: place docs directly above the function/effect.\n",123) :
+    code==3 ? sys_write(2," WHAT: multiple doc/effect blocks. WHY: unsafe repair. FIX: choose one adjacent doc block and effect.\n",102) :
+    code==5 ? sys_write(2," WHAT: empty or banner-only documentation. WHY: Atlas needs a grounded summary. FIX: add a real final /// line.\n",112) :
+    sys_write(2," WHAT: unsupported declaration layout. WHY: no safe automatic repair. FIX: use /// above effect(...) fn.\n",105) in
+  (a+b+d)&0;
+
+/// Write the full normalized output in bounded chunks; report short writes as I/O failure.
+effect(write,mmap) fn df_write_step(pos:int,i:int,c:int)->int =
+  pos<0 || pos>=df_get(c,5) ? pos :
+  let rem=df_get(c,5)-pos,n=rem>65536 ? 65536 : rem in
+  let got=sys_write(1,df_get(c,1)+pos,n) in got<=0 || got>n ? -1 : pos+got;
+/// Execute authoring check or stdout-only normalization; no on-disk mutation.
+effect(write,mmap) fn df_run(st:int,n:int,mode:int)->int =
+  let lc=run_lint(st,n) in
+  lc!=0 ? (let w=sys_write(2,"GS_FMT_DOCS malformed source; run check first.\n",47) in 18+(w&0)) :
+  let c=sys_mmap_rw(4096),out=sys_mmap_rw(1044480) in
+  c<=0 || out<=0 ? 201 :
+  let a=df_set(df_set(df_set(df_set(df_set(df_set(c,0,st+4096),1,out),2,n),4,1),6,-1),9,-1) in
+  let r=iterate(df_scan_step,n,a) in
+  let q=df_get(r,15)==0 && (df_get(r,6)>=0 || df_get(r,9)>=0) ? df_detached(r) : r in
+  df_get(q,15)!=0 ? 18+(df_report(st,df_get(q,16),df_get(q,15))&0) :
+  mode==1 && df_get(q,13)>0 ? 17+(df_report(st,df_get(q,14),0)&0) :
+  mode==1 ? (let w=sys_write(1,"GS_FMT_DOCS=PASS\n",17) in w==17 ? 0 : 201) :
+  let done=iterate(df_write_step,256,0,q) in done==df_get(q,5) ? 0 : 201;
+
+
+/// Recognize exact docs-check and docs-normalize without changing legacy check mode.
+fn df_mode(p:int)->int =
+  buf_u64(p,0)==7307199442269204324 && (buf_u64(p,8)&16777215)==27491 ? 1 :
+  buf_u64(p,0)==8245930584227147620 && (buf_u64(p,8)&72057594037927935)==111576429125997 ? 2 : 0;
+
+/// Entry point for gs_fmt: handles --selftest, check, docs-check or docs-normalize.
 effect(openat, read, close, write, mmap, exit_group)
-/// Entry point for gs_fmt: handles --selftest or lints/reports on stdin or file.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -310,13 +511,16 @@ fn main(argc_dummy:int) -> int =
     sys_exit(rc)
   ) :
   argc < 3 ? sys_exit(201) :
+  let dm=df_mode(cli_argv_ptr(1)) in
+  dm!=0 && argc!=3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
   let is_stdin = (bslice_ub(path, 0) == 45 && bslice_ub(path, 1) == 0) ? 1 : 0 in
   let fd = is_stdin == 1 ? 0 : sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(201) :
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 23, fd), 24, 0) in
-  let total = iterate(w22_gs_fmt_16aa5b_read_all_step, 64 + (s0 & 0), 0, s0) in
+  let total = dm!=0 ? iterate(df_read_step,256,0,s0) : iterate(w22_gs_fmt_16aa5b_read_all_step, 64 + (s0 & 0), 0, s0) in
   let cl = is_stdin == 0 ? sys_close(fd) : 0 in
+  dm!=0 ? sys_exit(w22_gs_fmt_16aa5b_sget(s0,24)!=1 || cl!=0 ? 201 : df_run(s0,total,dm)) :
   let rc = run_lint(s0 + (cl & 0), total) in
   let em = w22_gs_fmt_16aa5b_emit_report(s0, rc) in
   sys_exit(em);

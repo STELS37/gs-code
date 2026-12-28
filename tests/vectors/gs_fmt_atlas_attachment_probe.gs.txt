@@ -1,0 +1,27 @@
+/// Local fixture-only Atlas symbol scan over read bytes, no service commands.
+effect(mmap) fn probe_symbol_step(pc:int,i:int,b:int)->int =
+  let n=buf_u64(pc,0),ctx=buf_u64(pc,8) in
+  let x=buf_byte(b,i) in
+  x!=10 && i+1<n ? pc :
+  let ls=buf_u64(pc,16),le0=x==10 ? i : i+1 in
+  let le=x==10 && le0>ls && buf_byte(b,le0-1)==13 ? le0-1 : le0 in
+  let z=ga_process_line(ctx,b,ls,le) in
+  let u=ga_put64(pc,16,i+1)+ga_put64(ctx,160,buf_u64(ctx,160)+1) in pc+((z+u)&0);
+
+/// Probe actual pinned Atlas attachment and coverage routines on an explicit local fixture.
+effect(mmap,fs_ro,fs_rw,openat,read,close,write,exit_group) fn main()->int =
+  let mem=sys_mmap_rw(134217728) in
+  let b=mem+1183744,ctx=mem+1024,d=mem+512,pc=mem+3000,sc=mem+1052672+16384 in
+  let fd=sys_openat(0-100,cli_argv_ptr(1),655360,0) in
+  fd<0 ? sys_exit(2) :
+  let n=sys_read(fd,b,32768) in let cl=sys_close(fd) in
+  n<0 || n==32768 || cl!=0 ? sys_exit(2) :
+  let u=ga_put64(ctx,144,mem)+ga_put64(ctx,96,cli_argv_ptr(1))+
+    ga_put64(ctx,104,1)+ga_put64(ctx,160,1)+ga_put64(ctx,272,-1)+
+    ga_put64(pc,0,n)+ga_put64(pc,8,ctx)+ga_put64(pc,16,0) in
+  let a=iterate(probe_symbol_step,n,pc+(u&0),b) in
+  let out=sys_write(1,mem+4591616,buf_u64(ctx,80)+(a&0)) in
+  let z=ga_put64(d,0,cli_argv_ptr(1))+ga_put64(d,8,1)+ga_put64(d,16,1)+
+    ga_put64(d,24,0)+ga_put64(d,32,n)+ga_put64(d,88,sc) in
+  let r=iterate(ga_doc_byte_step,n,d+((out+z)&0),b) in
+  let bad=buf_u64(r,64) in sys_exit(bad==0 ? 0 : 1);

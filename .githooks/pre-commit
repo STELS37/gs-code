@@ -518,7 +518,7 @@ for path in sys.argv[1:]:
 sys.exit(bad)
 GSB_PY
 fi
-# NEW_FN_DOC_GUARD: require a non-empty /// doc comment above newly added fn defs outside tools/gs-canon/*
+# NEW_FN_DOC_GUARD: require a non-empty /// doc comment above new fn / effect(...) fn defs outside tools/gs-canon/*
 # Allows attribute/annotation lines (#[...], @...) and multi-line /// blocks; rejects blank gaps, empty ///, and ignores pure renames (-M).
 if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
   _undoc="$(git diff --cached -M -U3 --no-color --diff-filter=AM -- '*.gs' ':!tools/gs-canon/*' | awk '
@@ -531,7 +531,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
       is_add = (substr($0, 1, 1) == "+")
       if (line ~ /^[[:space:]]*\/\/\/[[:space:]]*[^[:space:]]/) { has_doc = 1; next }
       if (line ~ /^[[:space:]]*(#\[|@)/) { next }
-      if (is_add && line ~ /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
+      if (is_add && line ~ /^[[:space:]]*(effect\([^)]*\)[[:space:]]*)?(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
         if (!has_doc) print file ": " line
       }
       has_doc = 0
@@ -542,7 +542,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
     echo "NEW_FN_DOC_GUARD_FAIL" >&2
     echo "  WHAT: New fn definition(s) missing non-empty /// doc comment directly above:" >&2
     echo "  WHY:  Every new function must be self-describing for atlas sync and agents without context (Invariants #8/#9)." >&2
-    echo "  FIX:  Add a concise /// summary line immediately above each listed fn (no blank gap), then git add and re-commit:" >&2
+    echo "  FIX:  Add a concise /// summary directly above fn or same-line effect(...) fn; use gs-fmt docs-normalize to inspect split layouts, then stage the verified result:" >&2
     printf '%s\n' "$_undoc" >&2
     exit 1
   fi
@@ -574,8 +574,8 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
   if [ -n "$_detached" ]; then
     echo "DETACHED_DOC_GUARD_FAIL" >&2
     echo "  WHAT: Detached or misplaced /// doc comment(s) detected in staged .gs diff:" >&2
-    echo "  WHY:  Deleting a fn without its /// comment or inserting /// between effect() and fn breaks S1 parsing and Atlas docs." >&2
-    echo "  FIX:  Remove the orphaned /// line (or move it above effect(...)), then git add and re-commit:" >&2
+    echo "  WHY:  Deleting a fn without its /// comment or splitting effect() from fn violates canonical authoring attachment." >&2
+    echo "  FIX:  Remove an orphaned /// line, or inspect gs-fmt docs-normalize output to join effect(...) fn without changing source semantics, then stage:" >&2
     printf '%s\n' "$_detached" >&2
     exit 1
   fi
