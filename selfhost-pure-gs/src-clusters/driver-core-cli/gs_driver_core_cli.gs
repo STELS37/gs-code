@@ -1458,7 +1458,8 @@ effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group) fn v2_ru
       sys_exit(127 + ((_d + _c + _ex) & 0))
     ) : (
       let _cw = sys_close(wfd) in
-      let n = iterate(v2_drain_err_step, 16, 0, rfd, obuf, 4096) in
+      let drained = iterate(v2_drain_err_step, 4096, 0, rfd, obuf, 4096) in
+      let n = drained < 0 ? (0 - drained - 1) : drained in
       let _cr = sys_close(rfd) in
       let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
       let w = sys_wait4(pid, gdcc18_o_wst(m) + ((_cw + _cr + _z) & 0), 0, 0) in
