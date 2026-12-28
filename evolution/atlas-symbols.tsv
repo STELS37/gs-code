@@ -1251,12 +1251,12 @@ examples/universal-game-exam/game_core.gs:80	w22_game_core_698884_g_set_err	(buf
 examples/universal-game-exam/game_core.gs:84	w22_game_core_698884_g_write_state	(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,	-	Serialize v2 game state fields into the output buffer.
 examples/universal-game-exam/game_core.gs:102	w22_game_core_698884_g_write_gfx	(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,	-	Emit graphics render descriptors for the current arena and player state.
 examples/universal-game-exam/game_core.gs:118	w22_game_core_698884_g_write_audio	(buf: ints, hit: int, combo: int) -> ints	-	Emit audio event fields derived from hit and combo counters.
-examples/universal-game-exam/game_core.gs:130	w22_game_core_698884_g_do_step	(buf: ints) -> ints	-	Execute one deterministic simulation tick over the state buffer.
-examples/universal-game-exam/game_core.gs:179	w22_game_core_698884_g_valid_v1	(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: int) -> int	-	Validate magic, version, tick, coordinates, and score for a v1 snapshot.
-examples/universal-game-exam/game_core.gs:188	w22_game_core_698884_g_do_migrate_v1_to_v2	(buf: ints) -> ints	-	Migrate a validated v1 game state buffer to the v2 layout.
-examples/universal-game-exam/game_core.gs:207	w22_game_core_698884_g_do_validate	(buf: ints) -> ints	-	Validate the incoming game state buffer and report any contract violation.
-examples/universal-game-exam/game_core.gs:229	w22_game_core_698884_g_do_selftest	(buf: ints) -> ints	-	Run the built-in deterministic game core self-test into buf.
-examples/universal-game-exam/game_core.gs:245	game_core	(buf: ints) -> ints	-	Dispatch the universal game exam command encoded in buf.
+examples/universal-game-exam/game_core.gs:130	w22_game_core_698884_g_do_step	(buf: ints) -> ints	-	Execute one deterministic tick; reject an out-of-bounds successor before publishing state or descriptors.
+examples/universal-game-exam/game_core.gs:181	w22_game_core_698884_g_valid_v1	(magic: int, v1ver: int, v1tick: int, v1x: int, v1y: int, v1score: int) -> int	-	Validate magic, version, tick, coordinates, and score for a v1 snapshot.
+examples/universal-game-exam/game_core.gs:190	w22_game_core_698884_g_do_migrate_v1_to_v2	(buf: ints) -> ints	-	Migrate a validated v1 game state buffer to the v2 layout.
+examples/universal-game-exam/game_core.gs:209	w22_game_core_698884_g_do_validate	(buf: ints) -> ints	-	Validate the incoming game state buffer and report any contract violation.
+examples/universal-game-exam/game_core.gs:231	w22_game_core_698884_g_do_selftest	(buf: ints) -> ints	-	Run the built-in deterministic game core self-test into buf.
+examples/universal-game-exam/game_core.gs:247	game_core	(buf: ints) -> ints	-	Dispatch the universal game exam command encoded in buf.
 examples/universal-game-exam/game_session.gs:23	w33_game_sessi_2_gs_get	(buf:int, idx:int) -> int	buf	Reads a game session state word by index.
 examples/universal-game-exam/game_session.gs:28	w33_game_sessi_2_gs_set	(buf:int, idx:int, v:int) -> int	buf	Writes a game session state word by index.
 examples/universal-game-exam/game_session.gs:32	g_abs	(x:int) -> int	-	Returns the absolute value of a signed integer.

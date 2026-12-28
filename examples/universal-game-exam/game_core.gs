@@ -126,7 +126,7 @@ fn w22_game_core_698884_g_write_audio(buf: ints, hit: int, combo: int) -> ints =
   let b3 = ints_set(b2, 42, vol) in
   ints_set(b3, 43, pitch);
 
-/// Execute one deterministic simulation tick over the state buffer.
+/// Execute one deterministic tick; reject an out-of-bounds successor before publishing state or descriptors.
 fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
   let dt = ints_get(buf, 16, 0) in
   let mx = ints_get(buf, 17, 99) in
@@ -165,6 +165,8 @@ fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
     let nscore = hit == 1 ? (score + 10 + ncombo * 2) : score in
     let ncols = hit == 1 ? (cols + 1) : cols in
     let ntick = tick + 1 in
+    w22_game_core_698884_g_valid_state(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) == 0 ?
+      w22_game_core_698884_g_set_err(buf, 4) :
     let nhash = w22_game_core_698884_g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) in
     let b_ok = ints_set(buf, 1, 0) in
     let b_st = w22_game_core_698884_g_write_state(b_ok, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols, nhash) in
