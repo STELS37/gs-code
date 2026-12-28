@@ -1,0 +1,13 @@
+# id	code_or_exit	detail	source
+undefined_function	E_UNDEFINED_SYMBOL	name=missing_fn	effect(write) fn main()->int=missing_fn();
+undefined_value	E_UNDEFINED_SYMBOL	name=absent_value	effect(write) fn main()->int=absent_value;
+wrong_arity	E_ARITY	got_hex=00000001|expected_hex=00000002	fn f(a:int,b:int)->int=a+b; effect(write) fn main()->int=f(4);
+zero_extra	E_ARITY	got_hex=00000001|expected_hex=00000000	fn z()->int=7; effect(write) fn main()->int=z(0);
+one_missing	E_ARITY	got_hex=00000000|expected_hex=00000001	fn f(a:int)->int=a; effect(write) fn main()->int=f();
+duplicate	E_DUP_SYMBOL	name=good	fn good(a:int)->int=a; fn good(a:int)->int=a+1; effect(write) fn main()->int=good(2);
+bool_as_int	E_TYPE_MISMATCH	expected_int_actual_bool	effect(write) fn main()->int=4+true;
+int_as_bool	E_TYPE_MISMATCH	expected_bool_actual_int	effect(write) fn main()->int=1?7:3;
+ambiguous	E_ARITY	got_hex=00000000|expected_hex=00000001	fn never()->int=missing(); fn f(x:int)->int=x; effect(write) fn main()->int=f();
+syntax	E_S1_PARSE	-	effect(write) fn main()->int=1+;
+valid_arity	EXIT_13	-	fn z()->int=7; fn f(x:int)->int=x+6; effect(write) fn main()->int=f(z());
+valid_typed	EXIT_17	-	effect(write) fn main()->int=(4+3==7)?17:9;

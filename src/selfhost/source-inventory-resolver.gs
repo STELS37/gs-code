@@ -1,5 +1,6 @@
 // S2 cap codes (s[0] != 1, fail-closed): -201 E_S2_CAP_EXCEEDED:literal_pool_cap(pl>131072), -202 E_S2_CAP_EXCEEDED:fn_table_cap(f>1024), -203 E_S2_CAP_EXCEEDED:ir_row_cap(n>33600).
 // Native source inventory (61423) to typed record graph (61101).
+// Semantic failure -211 in status 0: checked operand type mismatch; -213 int expected/bool actual; -214 bool expected/int actual.
 // Explicit physical region geometry is supplied separately from authored source.
 // Dual-mode 1M (1048576) / 2M (2097152) layout helpers.
 /// Computes source-inventory-resolver dc loc.
@@ -83,7 +84,8 @@ fn dc_td(s:ints,i:int) -> int = dc_typeof(s,ints_get(s, i, -1));
 fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints =
  let n=ints_get(s, dc_loc(s)+ix, -1),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
  wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op==38 ? 0 : op>=53&&op<=160||op==173||op==174||op==175 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
- ix<1||ix>=loc||n==0||ty==0||(wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(s):ints_set(s,out+6+k,n);
+ ix<1||ix>=loc||n==0||ty==0 ? dc_bad(s) :
+ (wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(ints_set(s,0,wanted==1&&ty==2 ? -213 : wanted==2&&ty==1 ? -214 : -211)) : ints_set(s,out+6+k,n);
 
 /// Computes updated state for source-inventory-resolver dc arg.
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = ints_get(s, 5, -1)!=1 ? s :

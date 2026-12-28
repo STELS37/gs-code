@@ -742,9 +742,9 @@ effect(mmap) fn v2_detect_err_stage(b:int, n:int, tmp:int) -> int =
 
 /// Iterate step draining child stderr pipe into buffer.
 effect(mmap, read, write, close) fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
-  acc >= cap ? acc : (
+  acc < 0 || acc >= cap ? acc : (
     let n = sys_read(rfd, ebuf + acc, cap - acc) in
-    n <= 0 ? acc : (acc + n)
+    n <= 0 ? (0 - acc - 1) : (acc + n)
   );
 
 /// Spawns child process capturing stderr pipe and returns exit status.
@@ -764,7 +764,8 @@ effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap) f
     ) : (
       let _cw = sys_close(wfd) in
       let ebuf = m + 7010096 in
-      let en = iterate(v2_drain_err_step, 8, 0, rfd, ebuf, 2048) in
+      let drained = iterate(v2_drain_err_step, 2048, 0, rfd, ebuf, 2048) in
+      let en = drained < 0 ? (0 - drained - 1) : drained in
       let _cr = sys_close(rfd) in
       let _rw = en > 0 ? gdcc18_write_all(2, ebuf, en) : 0 in
       let _stg = v2_detect_err_stage(ebuf, en, gdcc18_o_tmp(m)) in
@@ -831,12 +832,27 @@ effect(mmap) fn bnd_find_step(st:int, i:int, m:int, path:int) -> int =
   st >= 0 ? st : i >= rd_u64_le(m + 6320000, 0) ? -1 :
   gdcc18_cstr_eq(m + 6320128 + i * 512, path) == 1 ? i : -1;
 
-/// Appends a unique module path to the bundle dependency table.
-effect(mmap) fn bnd_add_mod(m:int, path:int) -> int =
+/// Resolves an opened module's physical path for stable import identity.
+effect(mmap, openat, close, readlink) fn bnd_resolved_path(m:int, path:int) -> int =
+  let fd = sys_openat(-100, path, 131072, 0) in
+  fd < 0 ? path :
+  let tmp = gdcc18_o_stat(m) in
+  let dst = tmp + 512 in
+  let _p = wr_u64_le(tmp, 0, 7310238724270485551) + wr_u64_le(tmp, 8, 52108257617516) in
+  let pn = gdcc18_sbuf_u64(tmp, 14 + (_p & 0), fd, tmp + 128) in
+  let _z = buf_set_byte(tmp, pn, 0) in
+  let n = sys_readlink(tmp + (_z & 0), dst, 511) in
+  let cl = sys_close(fd) in
+  (n <= 0 || n >= 511 || cl != 0) ? path :
+  dst + (buf_set_byte(dst, n, 0) & 0);
+
+/// Appends a unique physical module path to the bundle dependency table.
+effect(mmap, openat, close, readlink) fn bnd_add_mod(m:int, path:int) -> int =
+  let key = bnd_resolved_path(m, path) in
   let cnt = rd_u64_le(m + 6320000, 0) in
-  let found = cnt > 0 ? iterate(bnd_find_step, cnt, -1, m, path) : -1 in
+  let found = cnt > 0 ? iterate(bnd_find_step, cnt, -1, m, key) : -1 in
   found >= 0 ? found : cnt >= 64 ? -1 :
-  let _cp = cstr_cat_into(m + 6320128 + cnt * 512, 0, path, 511) in
+  let _cp = cstr_cat_into(m + 6320128 + cnt * 512, 0, key, 511) in
   let _em = wr_u64_le(m + 6352896, cnt * 8, 0) in
   let _wc = wr_u64_le(m + 6320000, 0, cnt + 1) in
   cnt + ((_cp + _em + _wc) & 0);
@@ -936,7 +952,7 @@ effect(mmap) fn bnd_mf_scan_step(st:int, i:int, m:int, msz:int) -> int =
   found == 1 ? ((pos << 1) | 1) : ((nl < msz ? nl + 1 : msz) << 1);
 
 /// Resolves a module import path via std/manifest.tsv lookup.
-effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
+effect(mmap, openat, read, close, readlink) fn bnd_try_std_manifest(m:int, imp:int, ln:int) -> int =
   let klen = (ln >= 3 && buf_byte(imp, ln - 3) == 46 && buf_byte(imp, ln - 2) == 103 && buf_byte(imp, ln - 1) == 115) ? (ln - 3) : ln in
   klen <= 0 || klen > 200 ? 0 :
   let mp = m + 6488592 in
@@ -960,7 +976,7 @@ effect(mmap, openat, read, close) fn bnd_try_std_manifest(m:int, imp:int, ln:int
   bnd_add_mod(m, dst) + 1 + (_tc & 0);
 
 /// Iterate step scanning source lines for import directives.
-effect(mmap, openat, read, close, fstat) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
+effect(mmap, openat, read, close, fstat, readlink) fn bnd_scan_imports_step(pos:int, i:int, m:int, sz:int) -> int =
   pos >= sz ? sz :
   let buf = gdcc18_o_fbuf(m) in
   let nl = gdcc_find_nl0(buf, pos, sz) in
@@ -1263,7 +1279,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
   (nl < sz ? nl + 1 : sz) + (_w & 0);
 
 /// Iterate step transitively scanning imports for all queued modules.
-effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
+effect(mmap, openat, read, close, fstat, readlink) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
   i >= rd_u64_le(m + 6320000, 0) ? st :
   let _ci = wr_u64_le(m + 6354440, 0, i) in
   let sz = read_file_only(m, m + 6320128 + i * 512) in
@@ -1286,14 +1302,14 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   acc + ((_mk + _e + _wn) & 0);
 
 /// Iterate step seeding explicit --dep CLI paths into module table.
-effect(mmap) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
+effect(mmap, openat, close, readlink) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
   let idx = start_idx + i in
   idx + 1 >= argc ? st :
   gdcc18_cstr_eq(cli_argv_ptr(idx), gdcc18_o_tmp(m) + 1024) == 1 ?
     bnd_add_mod(m, cli_argv_ptr(idx + 1)) + (st & 0) : st;
 
 /// Resolves transitive imports and writes single-file bundle to disk.
-effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
+effect(mmap, openat, read, write, close, fstat, getpid, readlink) fn bnd_prepare(m:int, src:int, start_idx:int, argc:int) -> int =
   let flg = gdcc18_o_tmp(m) + 1024 in
   let _lf = buf_set_byte(flg, 0, 45) + buf_set_byte(flg, 1, 45) + buf_set_byte(flg, 2, 100) + buf_set_byte(flg, 3, 101) + buf_set_byte(flg, 4, 112) + buf_set_byte(flg, 5, 0) in
   let _dep_ign = (_lf & 0) in
@@ -1457,7 +1473,7 @@ effect(mmap, fork, execve, wait4, pipe2, dup2, read, close, exit_group) fn v2_ru
 effect(mmap) fn v2_clear_emit_step(acc:int, i:int, m:int, ntot:int) -> int = i >= ntot ? acc : (acc + (wr_u64_le(m + 6352896, i * 8, 0) & 0));
 
 /// Iterate step parsing resolver stdout lines into --dep entries.
-effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
+effect(mmap, openat, close, readlink) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int) -> int =
   let pos = st & 65535 in
   let added = (st >> 16) & 65535 in
   pos >= olen ? st : (
@@ -1483,7 +1499,7 @@ effect(mmap) fn v2_parse_autodep_step(st:int, _i:int, m:int, obuf:int, olen:int)
   );
 
 /// Retries deterministic compile with auto-resolved dependencies.
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group) fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group, readlink) fn v2_retry_with_autodep(m:int, srcp:int, lbin:int, av:int) -> int =
   let obuf = m + 7014256 in
   let olen = v2_run_dep_resolver(m, srcp, obuf) in
   olen <= 0 ? -1 : (
@@ -3159,8 +3175,10 @@ effect(mmap, openat, read, close, fstat, write) fn dg_mod_p2_step(st:int, i:int,
 /// Scans registered modules on S1/S2 error path and emits structured diagnostics to stderr.
 effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
   let nmod = rd_u64_le(m + 6320000, 0) in
-  nmod <= 0 ? 0 :
+  nmod != 1 ? 0 :
   let bb = gdcc_o_bbuf(m) in
+  let sz = read_file_to_buf(m, m + 6320128, bb) in
+  (sz <= 0 || sz > 8192) ? 0 :
   let ctx = bb + 2621440 in
   let _z = wr_u64_le(ctx, 0, bb) + wr_u64_le(ctx, 8, bb + 524288) + wr_u64_le(ctx, 16, bb + 1572864) +
            wr_u64_le(ctx, 24, 0) + wr_u64_le(ctx, 32, bb + 2625536) + wr_u64_le(ctx, 40, gdcc18_o_tmp(m)) +
@@ -3170,12 +3188,36 @@ effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
   let r2 = iterate(dg_mod_p2_step, nmod > 64 ? 64 : nmod, 0, m, ctx) in
   r2 == -2 ? 1 : 0;
 
+/// Encodes the exact typed-operand diagnostic code.
+effect(mmap) fn lit_gserr_type(b:int) -> int = 15 + ((wr_u64_le(b,0,5575251075106365253) + wr_u64_le(b,8,20340227475067721)) & 0);
+
+/// Encodes the exact duplicate-symbol diagnostic code.
+effect(mmap) fn lit_gserr_dup(b:int) -> int = 12 + ((wr_u64_le(b,0,6436593091075137349) + wr_u64_le(b,8,1280262733)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_int_bool(b:int) -> int = 24 + ((wr_u64_le(b,0,7234316346693023845) + wr_u64_le(b,8,8386653993697175903) + wr_u64_le(b,16,7813586346809516405)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_bool_int(b:int) -> int = 24 + ((wr_u64_le(b,0,7234316346693023845) + wr_u64_le(b,8,7161109801826476639) + wr_u64_le(b,16,8389759014398948724)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_type(b:int) -> int = 19 + ((wr_u64_le(b,0,8101799169496541283) + wr_u64_le(b,8,8751724860840964709) + wr_u64_le(b,16,7562608)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_name(b:int) -> int = 21 + ((wr_u64_le(b,0,7306069410335516771) + wr_u64_le(b,8,8313473824022686819) + wr_u64_le(b,16,465725189497)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_arity(b:int) -> int = 20 + ((wr_u64_le(b,0,8241973707898447971) + wr_u64_le(b,8,7160569950039274855) + wr_u64_le(b,16,1953396079)) & 0);
+
+/// Writes exact semantic diagnostic detail.
+effect(mmap) fn lit_hint_dup(b:int) -> int = 28 + ((wr_u64_le(b,0,7232611085930292594) + wr_u64_le(b,8,7310575174727528565) + wr_u64_le(b,16,7021781887175976031) + wr_u64_le(b,24,1852795252)) & 0);
+
 /// Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
 effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
   let p0 = lit_gserr_pfx(b) in
-  let p1 = p0 + (rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
+  let p1 = p0 + (rc1 == 111 ? lit_dg_undef(b + p0) : rc1 == 112 ? lit_dg_arity(b + p0) : (rc1 == 113 || rc1 == 115 || rc1 == 116) ? lit_gserr_type(b + p0) : rc1 == 114 ? lit_gserr_dup(b + p0) : rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
                  use_bnd < 0 ? lit_gserr_mdep(b + p0) :
                  stg == 1 ? lit_gserr_s1(b + p0) :
                  stg == 2 ? lit_gserr_s2(b + p0) :
@@ -3184,7 +3226,7 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
   let p2 = p1 + (buf_set_byte(b, p1, 124) & 0) + 1 in
   let p3 = gdcc18_sbuf_cstr(b, p2, srcp) in
   let p4 = p3 + lit_gserr_loc0(b + p3) in
-  let p5 = p4 + (rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
+  let p5 = p4 + (rc1 == 111 ? lit_hint_name(b + p4) : rc1 == 112 ? lit_hint_arity(b + p4) : rc1 == 113 ? lit_hint_type(b + p4) : rc1 == 114 ? lit_hint_dup(b + p4) : rc1 == 115 ? lit_hint_int_bool(b + p4) : rc1 == 116 ? lit_hint_bool_int(b + p4) : rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
                  use_bnd < 0 ? lit_gserr_hmdep(b + p4) :
                  stg == 1 ? lit_gserr_hs1(b + p4) :
                  stg == 2 ? lit_gserr_hs2(b + p4) :
@@ -3194,10 +3236,13 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
   let p7 = sbuf_i64(b, p6, rc1, gdcc18_o_tmp(m)) in
   let p8 = p7 + lit_err_dc_rc2(b + p7) in
   let p9 = sbuf_i64(b, p8, rc2, gdcc18_o_tmp(m)) in
-  let p10 = p9 + (buf_set_byte(b, p9, 10) & 0) + 1 in
-  let _w = gdcc18_write_all(2, b, p10) in
-  let _s = (use_bnd >= 0 && (stg == 1 || stg == 2)) ? diag_s12_run(m) : 0 in
-  0 + ((_w + _s) & 0);
+  let cp = wr_u64_le(b, p9, 67505686012704) in
+  let p10 = gdcc18_sbuf_raw(b, p9 + 6 + (cp & 0), b + p0, p1 - p0) in
+  let p11 = p10 + (buf_set_byte(b, p10, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, b, p11) in
+  // Stage-origin detail is already forwarded from the launcher. Never rescan a different
+  // (possibly unreachable) declaration and misattribute its error to the failing compilation.
+  0 + (_w & 0);
 
 // ---- cmd_activate ----
 /// CLI subcommand atomically activating an artifact with receipt chaining.

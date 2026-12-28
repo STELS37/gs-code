@@ -16,8 +16,8 @@ import "gs_ob_common.gs"
 
 
 
-/// gs_canon: cstrlen (p) -> int =.
-fn cstrlen(p:int) -> int =
+/// gs_canon: canon_cstrlen (p) -> int =.
+fn canon_cstrlen(p:int) -> int =
   let r = iterate(cstrlen_step, 4096, 0, p) in
   r < 0 ? (0 - r - 1) : r;
 
@@ -29,7 +29,7 @@ fn parse_uint(p:int) -> int =
 
 // Output buffer at st + 1024 (slot 0 = len)
 /// gs_canon: ob put (st, b) -> int =.
-fn ob_put(st:int, b:int) -> int =
+fn canon_ob_put(st:int, b:int) -> int =
   let n = sget(st, 0) in
   n >= 3000 ? st :
   let u = wr_b(st, 1024 + n, b) in
@@ -42,17 +42,17 @@ fn ob_put(st:int, b:int) -> int =
 
 /// gs_canon: ob put hex8 (st, h) -> int =.
 fn ob_put_hex8(st:int, h:int) -> int =
-  let s0 = ob_put(st, bslice_hex_dig_lc((h >> 28) & 15)) in
-  let s1 = ob_put(s0, bslice_hex_dig_lc((h >> 24) & 15)) in
-  let s2 = ob_put(s1, bslice_hex_dig_lc((h >> 20) & 15)) in
-  let s3 = ob_put(s2, bslice_hex_dig_lc((h >> 16) & 15)) in
-  let s4 = ob_put(s3, bslice_hex_dig_lc((h >> 12) & 15)) in
-  let s5 = ob_put(s4, bslice_hex_dig_lc((h >> 8) & 15)) in
-  let s6 = ob_put(s5, bslice_hex_dig_lc((h >> 4) & 15)) in
-  ob_put(s6, bslice_hex_dig_lc(h & 15));
+  let s0 = canon_ob_put(st, bslice_hex_dig_lc((h >> 28) & 15)) in
+  let s1 = canon_ob_put(s0, bslice_hex_dig_lc((h >> 24) & 15)) in
+  let s2 = canon_ob_put(s1, bslice_hex_dig_lc((h >> 20) & 15)) in
+  let s3 = canon_ob_put(s2, bslice_hex_dig_lc((h >> 16) & 15)) in
+  let s4 = canon_ob_put(s3, bslice_hex_dig_lc((h >> 12) & 15)) in
+  let s5 = canon_ob_put(s4, bslice_hex_dig_lc((h >> 8) & 15)) in
+  let s6 = canon_ob_put(s5, bslice_hex_dig_lc((h >> 4) & 15)) in
+  canon_ob_put(s6, bslice_hex_dig_lc(h & 15));
 
 /// gs_canon: ob flush [effect(write)] (st) -> int =.
-effect(write) fn ob_flush(st:int) -> int =
+effect(write) fn canon_ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 0, 0);
@@ -268,7 +268,7 @@ fn copy_bytes_step(acc:int, i:int, st:int) -> int =
 
 /// gs_canon: build path prefix (st, root) -> int =.
 fn build_path_prefix(st:int, root:int) -> int =
-  let rlen = cstrlen(root) in
+  let rlen = canon_cstrlen(root) in
   let s0 = sset(sset(st, 30, root), 31, st + 600) in
   let u = iterate(copy_bytes_step, rlen, 0, s0) in
   let u2 = wr_b(st + 600, rlen + (u & 0), 47) in
@@ -483,7 +483,7 @@ fn cpy_cstr_step(acc:int, i:int, st:int) -> int =
 
 /// gs_canon: cpy cstr (st, dst, off, src) -> int =.
 fn cpy_cstr(st:int, dst:int, off:int, src:int) -> int =
-  let n = cstrlen(src) in
+  let n = canon_cstrlen(src) in
   let s0 = sset(sset(sset(st, 34, src), 35, dst), 36, off) in
   let r = iterate(cpy_cstr_step, n, 0, s0) in
   off + r;
@@ -815,10 +815,10 @@ effect(write, fs_ro, proc) fn run_selftest(st:int) -> int =
   let o0 = ob_put4(sset(s, 0, 0), 71, 83, 95, 67) in // GS_C
   let o1 = ob_put4(o0, 65, 78, 79, 78) in             // ANON
   let o2 = ob_put4(o1, 95, 84, 69, 83) in             // _TES
-  let o3 = ob_put(ob_put(o2, 84), 32) in              // "T "
-  let o4 = ob_put(ob_put_int(o3, pass), 47) in
-  let o5 = ob_put(ob_put_int(o4, pass + fail), 10) in
-  let fl = ob_flush(o5) in
+  let o3 = canon_ob_put(canon_ob_put(o2, 84), 32) in              // "T "
+  let o4 = canon_ob_put(ob_put_int(o3, pass), 47) in
+  let o5 = canon_ob_put(ob_put_int(o4, pass + fail), 10) in
+  let fl = canon_ob_flush(o5) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 // CLI dispatch helpers
@@ -873,8 +873,8 @@ effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, 
     let o = ob_put4(o, 67, 75, 95, 70) in
     let o = ob_put4(o, 65, 73, 76, 32) in
     let o = ob_put4(o, 109, 111, 100, 101) in
-    let o = ob_put(o, 10) in
-    let fl = ob_flush(o) in
+    let o = canon_ob_put(o, 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit(2 + (fl & 0))
   ) :
   let score = run_doctor(st, root) in
@@ -884,12 +884,12 @@ effect(openat, read, close, write, exit_group, proc) fn cmd_verify_lock(st:int, 
   let o = ob_put4(o, 69, 82, 73, 70) in
   let o = ob_put4(o, 89, 95, 76, 79) in
   let o = ob_put4(o, 67, 75, 95, ok == 1 ? 79 : 70) in
-  let o = ok == 1 ? ob_put(o, 75) : ob_put(ob_put(ob_put(o, 65), 73), 76) in
+  let o = ok == 1 ? canon_ob_put(o, 75) : canon_ob_put(canon_ob_put(canon_ob_put(o, 65), 73), 76) in
   let o = ob_put4(o, 32, 109, 61, mode == 2 ? 102 : 115) in
   let o = ob_put_int(ob_put4(o, 32, 100, 111, 61), score) in
-  let o = ob_put(ob_put(o, 47), 55) in
-  let o = ob_put(ob_put_int(ob_put4(o, 32, 99, 116, 61), cont_ok), 10) in
-  let fl = ob_flush(o) in
+  let o = canon_ob_put(canon_ob_put(o, 47), 55) in
+  let o = canon_ob_put(ob_put_int(ob_put4(o, 32, 99, 116, 61), cont_ok), 10) in
+  let fl = canon_ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
 /// gs_canon: is verify (p) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;.
@@ -903,8 +903,8 @@ effect(mkdir, openat, write, close, exit_group) fn cmd_new(st:int, argc:int) -> 
   let ok = run_new(st, dir, nm) in
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 78) in
   let o = ob_put4(o, 69, 87, 95, ok == 1 ? 79 : 70) in
-  let o = ok == 1 ? ob_put(ob_put(o, 75), 10) : ob_put4(o, 65, 73, 76, 10) in
-  let fl = ob_flush(o) in
+  let o = ok == 1 ? canon_ob_put(canon_ob_put(o, 75), 10) : ob_put4(o, 65, 73, 76, 10) in
+  let fl = canon_ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
 /// gs_canon: cmd build [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)] (st, argc) -> int =.
@@ -916,9 +916,9 @@ effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)
   let ok = n >= 64 ? 1 : 0 in
   let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 66) in
   let o = ob_put4(o, 85, 73, 76, 68) in
-  let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : ob_put(ob_put4(ob_put(o, 95), 70, 65, 73, 76), 10) in
-  let o = ok == 1 ? ob_put(ob_put4(ob_put_int(ob_put(ob_put(o, 98), 61), n), 32, 122, 61, 49), 10) : o in
-  let fl = ob_flush(o) in
+  let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : canon_ob_put(ob_put4(canon_ob_put(o, 95), 70, 65, 73, 76), 10) in
+  let o = ok == 1 ? canon_ob_put(ob_put4(ob_put_int(canon_ob_put(canon_ob_put(o, 98), 61), n), 32, 122, 61, 49), 10) : o in
+  let fl = canon_ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
 /// gs_canon: cmd verify [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)] (st, argc) -> int =.
@@ -930,10 +930,10 @@ effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, get
   let ok = n >= 64 ? 1 : 0 in
   let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 86) in
   let o = ob_put4(o, 69, 82, 73, 70) in
-  let o = ok == 1 ? ob_put4(o, 89, 95, 79, 75) : ob_put(ob_put4(ob_put(ob_put(o, 89), 95), 70, 65, 73, 76), 10) in
-  let o = ok == 1 ? ob_put4(ob_put_int(ob_put(ob_put(ob_put(o, 32), 98), 61), n), 32, 100, 61, 49) : o in
-  let o = ok == 1 ? ob_put(ob_put4(o, 32, 122, 61, 49), 10) : o in
-  let fl = ob_flush(o) in
+  let o = ok == 1 ? ob_put4(o, 89, 95, 79, 75) : canon_ob_put(ob_put4(canon_ob_put(canon_ob_put(o, 89), 95), 70, 65, 73, 76), 10) in
+  let o = ok == 1 ? ob_put4(ob_put_int(canon_ob_put(canon_ob_put(canon_ob_put(o, 32), 98), 61), n), 32, 100, 61, 49) : o in
+  let o = ok == 1 ? canon_ob_put(ob_put4(o, 32, 122, 61, 49), 10) : o in
+  let fl = canon_ob_flush(o) in
   sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
 
 /// gs_canon: main [effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group)] (argc_dummy) -> int =.
@@ -956,12 +956,12 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
     let ok = gs_cnt <= max_gs ? 1 : 0 in
     let o = ob_put4(sset(s0, 0, 0), 71, 83, 95, 67) in
     let o = ob_put4(o, 65, 78, 79, 78) in
-    let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : ob_put4(ob_put(o, 95), 70, 65, 73, 76) in
-    let o = ok == 1 ? o : ob_put(o, 32) in
-    let o = ob_put_int(ob_put(ob_put(ob_put(o, 116), 111), 61), sget(s0, 4)) in
+    let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : ob_put4(canon_ob_put(o, 95), 70, 65, 73, 76) in
+    let o = ok == 1 ? o : canon_ob_put(o, 32) in
+    let o = ob_put_int(canon_ob_put(canon_ob_put(canon_ob_put(o, 116), 111), 61), sget(s0, 4)) in
     let o = ob_put_int(ob_put4(o, 32, 103, 115, 61), gs_cnt) in
-    let o = ob_put(ob_put_int(ob_put4(o, 32, 109, 120, 61), max_gs), 10) in
-    let fl = ob_flush(o) in
+    let o = canon_ob_put(ob_put_int(ob_put4(o, 32, 109, 120, 61), max_gs), 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
   gcn_is_audit_tree(a1) == 1 ? (
@@ -981,8 +981,8 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
               sget(s1, 12) <= mx_sh && sget(s1, 13) <= mx_md) ? 1 : 0 in
     let o = ob_put4(sset(s1, 0, 0), 71, 83, 95, 67) in
     let o = ob_put4(o, 65, 78, 79, 78) in
-    let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : ob_put(ob_put4(ob_put(o, 95), 70, 65, 73, 76), 32) in
-    let o = ob_put_int(ob_put(ob_put(ob_put(o, 103), 115), 61), sget(s1, 6)) in
+    let o = ok == 1 ? ob_put4(o, 95, 79, 75, 32) : canon_ob_put(ob_put4(canon_ob_put(o, 95), 70, 65, 73, 76), 32) in
+    let o = ob_put_int(canon_ob_put(canon_ob_put(canon_ob_put(o, 103), 115), 61), sget(s1, 6)) in
     let o = ob_put_int(ob_put4(o, 32, 101, 102, 61), sget(s1, 7)) in
     let o = ob_put_int(ob_put4(o, 32, 101, 111, 61), sget(s1, 8)) in
     let o = ob_put_int(ob_put4(o, 32, 99, 99, 61), sget(s1, 9)) in
@@ -990,8 +990,8 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
     let o = ob_put_int(ob_put4(o, 32, 109, 106, 61), sget(s1, 11)) in
     let o = ob_put_int(ob_put4(o, 32, 115, 104, 61), sget(s1, 12)) in
     let o = ob_put_int(ob_put4(o, 32, 109, 100, 61), sget(s1, 13)) in
-    let o = ob_put(ob_put_int(ob_put4(o, 32, 106, 107, 61), sget(s1, 14)), 10) in
-    let fl = ob_flush(o) in
+    let o = canon_ob_put(ob_put_int(ob_put4(o, 32, 106, 107, 61), sget(s1, 14)), 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
   is_lint(a1) == 1 ? (
@@ -1003,11 +1003,11 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
     let ok = sget(s1, 28) == 0 ? 1 : 0 in
     let o = ob_put4(sset(s1, 0, 0), 71, 83, 95, 76) in // GS_L
     let o = ob_put4(o, 73, 78, 84, 95) in              // INT_
-    let o = ok == 1 ? ob_put(ob_put(o, 79), 75) : ob_put4(o, 70, 65, 73, 76) in
+    let o = ok == 1 ? canon_ob_put(canon_ob_put(o, 79), 75) : ob_put4(o, 70, 65, 73, 76) in
     let o = ob_put_int(ob_put4(o, 32, 111, 107, 61), sget(s1, 27)) in
     let o = ob_put_int(ob_put4(o, 32, 102, 108, 61), sget(s1, 28)) in
-    let o = ob_put(ob_put_hex8(ob_put(ob_put(ob_put(o, 32), 104), 61), sget(s1, 29)), 10) in
-    let fl = ob_flush(o) in
+    let o = canon_ob_put(ob_put_hex8(canon_ob_put(canon_ob_put(canon_ob_put(o, 32), 104), 61), sget(s1, 29)), 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
   is_doctor(a1) == 1 ? (
@@ -1016,10 +1016,10 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
     let ok = score == 7 ? 1 : 0 in
     let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 68) in // GS_D
     let o = ob_put4(o, 79, 67, 95, ok == 1 ? 79 : 70) in
-    let o = ok == 1 ? ob_put(o, 75) : ob_put(ob_put(ob_put(o, 65), 73), 76) in
-    let o = ob_put(ob_put_int(ob_put(o, 32), score), 47) in
-    let o = ob_put(ob_put(o, 55), 10) in
-    let fl = ob_flush(o) in
+    let o = ok == 1 ? canon_ob_put(o, 75) : canon_ob_put(canon_ob_put(canon_ob_put(o, 65), 73), 76) in
+    let o = canon_ob_put(ob_put_int(canon_ob_put(o, 32), score), 47) in
+    let o = canon_ob_put(canon_ob_put(o, 55), 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
   is_exec_det(a1) == 1 ? (
@@ -1031,10 +1031,10 @@ effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4,
     let ok = sget(s1, 28) == 0 ? 1 : 0 in
     let o = ob_put4(sset(s1, 0, 0), 71, 83, 95, 68) in // GS_D
     let o = ob_put4(o, 69, 84, 95, ok == 1 ? 79 : 70) in
-    let o = ok == 1 ? ob_put(o, 75) : ob_put(ob_put(ob_put(o, 65), 73), 76) in
+    let o = ok == 1 ? canon_ob_put(o, 75) : canon_ob_put(canon_ob_put(canon_ob_put(o, 65), 73), 76) in
     let o = ob_put_int(ob_put4(o, 32, 111, 107, 61), sget(s1, 27)) in
-    let o = ob_put(ob_put_int(ob_put4(o, 32, 102, 108, 61), sget(s1, 28)), 10) in
-    let fl = ob_flush(o) in
+    let o = canon_ob_put(ob_put_int(ob_put4(o, 32, 102, 108, 61), sget(s1, 28)), 10) in
+    let fl = canon_ob_flush(o) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) :
   is_new(a1) == 1 ? cmd_new(st, argc) :

@@ -1,0 +1,17 @@
+# id	expect	source
+zero	EXIT_9	fn z() -> int = 9; effect(write) fn main() -> int = z();
+unary	EXIT_4	fn f(x:int) -> int = x+1; effect(write) fn main() -> int = f(3);
+nested_valid	EXIT_11	fn z() -> int = 11; fn id(x:int) -> int = x; effect(write) fn main() -> int = id(z());
+two	EXIT_12	fn f(x:int, y:int) -> int = x-y; effect(write) fn main() -> int = f(14,2);
+forward	EXIT_5	fn start() -> int = later(); fn later() -> int = 5; effect(write) fn main() -> int = start();
+grouped	EXIT_8	fn f(x:int) -> int = x; effect(write) fn main() -> int = f((8));
+iter	EXIT_3	fn step(v:int,i:int) -> int = v+1; effect(write) fn main() -> int = iterate(step,3,0);
+zero_arg_nonzero	REJECT	fn z() -> int = 7; effect(write) fn main() -> int = z(123)-7;
+zero_arg_zero	REJECT	fn z() -> int = 7; effect(write) fn main() -> int = z(0)-7;
+zero_arg_nested	REJECT	fn z() -> int = 7; fn f(x:int) -> int = x; effect(write) fn main() -> int = f(z(3))-7;
+zero_arg_expr	REJECT	fn z() -> int = 7; effect(write) fn main() -> int = z((2+3)*4)-7;
+one_missing	REJECT	fn f(x:int) -> int = x; effect(write) fn main() -> int = f();
+one_extra	REJECT	fn f(x:int) -> int = x; effect(write) fn main() -> int = f(0,0);
+two_missing	REJECT	fn f(x:int,y:int) -> int = x+y; effect(write) fn main() -> int = f(0);
+zero_two	REJECT	fn z() -> int = 7; effect(write) fn main() -> int = z(0,2)-7;
+zero_forward	REJECT	fn start() -> int = later(5); fn later() -> int = 5; effect(write) fn main() -> int = start()-5;
