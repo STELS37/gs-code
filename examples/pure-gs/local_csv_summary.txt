@@ -1,0 +1,91 @@
+LOCAL CSV SUMMARY — bounded native GS application reference
+
+This example is an offline x86-64 Linux command-line program. It reads one
+bounded CSV byte stream from standard input, validates the complete stream
+through the standard library, and prints a dynamic summary. It uses no files
+other than input/output supplied by the caller, no installed GS executable,
+dependency manager, external runtime or service.
+
+Source:
+  local_csv_summary.gs          native entry point, bounded I/O, output, errors
+  local_csv_summary_core.gs     stream/receipt aggregation and invariant checks
+  std/csv_codec.gs               shared byte-stream grammar and row receipt ABI
+  std/hdr_status.gs, std/math.gs  transitive standard-library dependencies
+
+Run from the root of a pinned source checkout on x86-64 Linux:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for p in a b; do
+    "$S" --det-compile examples/pure-gs/local_csv_summary.gs "$D/$p.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_csv_summary_core.gs --dep std/csv_codec.gs --dep std/hdr_status.gs --dep std/math.gs
+    "$S" --check-elf64 "$D/$p.elf"
+    chmod u+x "$D/$p.elf"
+  done
+  cmp "$D/a.elf" "$D/b.elf"
+  printf 'a,b\n"c,d",e\n' | env -i PATH="" "$D/a.elf"
+
+Expected stdout (one LF-terminated line), exit status 0, stderr empty:
+
+  rows=2 fields=4 max_columns=2 bytes=12
+
+The two independent build artifacts must be byte-identical. The explicit
+dependency list and compiler pins establish the example's build inputs; this
+is not a demonstration of portable automatic dependency resolution or a
+stable version/package update mechanism.
+
+Input is a bounded comma-separated byte stream with LF or CRLF record ends,
+doubled quote escapes and newlines inside quoted fields. A final unterminated
+valid row is accepted; empty stream is zero rows (a blank line is one row
+with one empty field). Ragged rows and empty fields are allowed. This is a
+summary, not header interpretation, schema/type inference or UTF-8 validation;
+opaque field bytes, including NUL, are counted as bytes. The column limit
+applies to each record independently. Bytes in the summary include CR/LF and
+quotes. The summary counts completed records and fields, the widest record,
+and the exact number of bytes accepted.
+
+Bounds: at most 4096 input bytes, 256 bytes per record including its optional
+terminator, nine columns per record. Reads are at most 64 bytes, including a
+one-byte overflow check at the input boundary; the 4097-step outer iteration
+bounds work even with one-byte reads. The application uses one 4096-byte
+scratch mapping; its input, parser context, row receipts, counters and output
+do not overlap. This is a bounded educational program, not an unrestricted
+CSV utility, persistent-data or production performance claim.
+
+Normal exit codes (the exact diagnostic text plus LF is written to stderr
+when possible; signal termination before a syscall returns is outside this
+table):
+  0  success          one complete summary line on stdout, no diagnostic
+  2  invalid CSV      malformed byte grammar or incomplete record at EOF
+  3  input limit      more than 4096 bytes encountered
+  4  record limit     record exceeds 256 bytes
+  5  column limit     record exceeds nine fields
+  6  read error       a read failed, including unavailable stdin
+  7  write error      success-line write returned an error or short count
+  8  internal error   mapping, stream API or receipt-accounting failure
+
+No successful summary is emitted for malformed input, resource-limit rejection
+or read/internal failure. Parsing is fail-closed; an earlier error can stop
+reading before a later size limit is observed. A returned write error or short
+count can leave a partial line: consumers must require exit status 0, not just
+presence of output. For example, a broken pipe under default signal handling
+can terminate the process before the write returns. The example fails rather
+than retrying an errored read or short write. It reports errors to stderr but
+the exit status is authoritative if that stream cannot be written.
+
+The fixed ordinary gate gs-app-local-data-cli-reference in ci/checks.tsv
+builds two independent native artifacts, compares their bytes and executes the
+exact tests/vectors/local_csv_summary_cases.tsv inputs against each. The TSV
+records the byte count, POSIX printf %b octal bytes (\0NNN, '-' means empty),
+exit status and exact stdout/stderr line ('-' means no bytes; otherwise LF
+appended). It covers valid/invalid multi-record streams, empty rows, quoting,
+chunk-boundary cases, maximum record/column/input bounds and no partial
+success on rejected input. The gate separately verifies read/write error
+results on its own closed standard descriptors. Failure of an I/O diagnostic
+stream and allocation failure are not simulated by the fixture gate.
+
+Scope: this native developer-reference example does not certify other target
+backends, release artifacts, the full language, general runtime compatibility,
+production application readiness, distribution or upgrade safety.

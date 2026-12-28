@@ -193,15 +193,20 @@ fn std_json_diag_col(lc:int) -> int = lc % 1048576;
 //   [0] kind, [1] start, [2] end, [3] parent, [4] first_child,
 //   [5] next_sibling, [6] last_child, [7] child_count, [8] state, [9] subtree_end
 // ============================================================================
-/// [JSON codec] std json status. Params: (s). Returns: int (negative/non-zero signals contract error).
+/// Read JSON header status slot 0, or 3 if that slot is absent. Declared header codes: 1=ok/active, 2=malformed, 3=capacity/OOM, 4=partial.
+/// This raw accessor returns the stored value without validating the header; status 1 alone does not establish that parsing has finished.
 fn std_json_status(s:ints) -> int = ints_get(s, 0, 3);
-/// [JSON codec] std json err pos. Params: (s). Returns: int (negative/non-zero signals contract error).
+/// Read header slot 1: the zero-based input byte offset of a parse error; a successful complete parse stores the declared input length in bytes.
+/// Return 0 when the slot is absent. The initialized or in-progress state also stores the input length, so inspect status and parse stage.
 fn std_json_err_pos(s:ints) -> int = ints_get(s, 1, 0);
-/// [JSON codec] std json count. Params: (s). Returns: int (negative/non-zero signals contract error).
+/// Read the current JSON tape node count from header slot 2, or 0 if absent. Full parsing counts allocated tape nodes, including keys and containers.
+/// Verdict-only validation may reclaim nodes, and parse failure clears the count; this is not a byte length or a total count of all encountered nodes.
 fn std_json_count(s:ints) -> int = ints_get(s, 2, 0);
-/// [JSON codec] std json parent. Params: (s). Returns: int (negative/non-zero signals contract error).
+/// Read the current open-parent zero-based tape node index from header slot 3; -1 denotes no open parent or an absent slot.
+/// This is a raw header accessor, not a node-validity check. After a successful complete parse there is no open parent.
 fn std_json_parent(s:ints) -> int = ints_get(s, 3, -1);
-/// [JSON codec] std json root. Params: (s). Returns: int (negative/non-zero signals contract error).
+/// Read the root zero-based tape node index from header slot 4; -1 denotes no root or an absent slot. Index 0 is a valid root.
+/// Verdict-only validation and parse failure can clear the root. This raw header accessor does not validate a stored node index.
 fn std_json_root(s:ints) -> int = ints_get(s, 4, -1);
 /// [JSON codec] std json mode. Params: (s). Returns: int (negative/non-zero signals contract error).
 fn std_json_mode(s:ints) -> int = ints_get(s, 6, 0);

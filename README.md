@@ -45,6 +45,8 @@ Expected final output: `Hello, GS!`. The two independent output files must compa
 
 The [executable learning example](examples/pure-gs/language_learn_exec.gs) covers typed functions, signed arithmetic, branching, iteration, records and enum matching. Read the corresponding [Surface language examples](examples/pure-gs/language_learn_surface.gs.txt) to explore more of the syntax.
 
+For a small complete offline native application, try the [bounded CSV summary CLI](examples/pure-gs/local_csv_summary.txt): multiple source modules, actual stdin input, explicit error results and deterministic builds on x86-64 Linux.
+
 ## What's implemented, what's still evolving
 
 | Area | Scope |
