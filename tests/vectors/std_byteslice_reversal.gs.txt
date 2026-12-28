@@ -1,0 +1,75 @@
+import "std/slice.gs"
+
+/// Replace one byte lane in a mixed word using independent scalar bit indexing.
+fn reversal_word(c:int)->int =
+  let lane=c/256 in let b=c%256 in let shift=lane*8 in
+  (720588844871680095 & ((255<<shift)^-1)) | (b<<shift);
+
+/// Assemble the byte-reversed reference with eight independently placed bytes.
+fn reversal_word_ref(acc:int,i:int,w:int)->int =
+  acc | (((w>>(i*8))&255)<<((7-i)*8));
+
+/// Test all 256 byte values at each word lane and reverse each word twice.
+fn reversal_word_case(ok:int,c:int)->int =
+  let w=reversal_word(c) in let actual=bslice_bswap64(w) in
+  ok==1 && actual==iterate(reversal_word_ref,8,0,w) &&
+  bslice_bswap64(actual)==w ? 1 : 0;
+
+/// Sweep small byte lengths and additional long boundaries around powers of two.
+fn reversal_len(c:int)->int =
+  let k=(c/17)%136 in
+  k<130 ? k :
+  k<133 ? 255+(k-130) : 511+(k-133);
+
+/// Try every alignment lane and one span ending at the logical buffer boundary.
+fn reversal_start(c:int)->int =
+  let k=c%17 in
+  32+(k<16 ? k : 640-reversal_len(c));
+
+/// Independent original byte value, with marked guards outside the tested span.
+fn reversal_original(i:int,c:int)->int =
+  let start=reversal_start(c) in let n=reversal_len(c) in
+  let pat=c/2312 in
+  (i<start || i>=start+n) ? ((i*29+173)&255) :
+  pat==0 ? ((i*37+13)&255) :
+  pat==1 ? (i%9==0 ? 255 : (i%9==1 ? 0 : ((i*17+201)&255))) :
+  165;
+
+/// Fill the complete backing allocation with deterministic opaque bytes.
+effect(mmap) fn reversal_init(p:int,i:int,c:int)->int =
+  let w=buf_set_byte(p,i,reversal_original(i,c)) in p+(w&0);
+
+/// Exact scalar reference uses mirrored source indices only within the chosen span.
+fn reversal_source_index(i:int,c:int)->int =
+  let start=reversal_start(c) in let n=reversal_len(c) in
+  (i<start || i>=start+n) ? i : start+(n-1-(i-start));
+
+/// Check every byte after one reversal, including the full prefix and suffix.
+effect(mmap) fn reversal_once(ok:int,i:int,p:int,c:int)->int =
+  ok==1 && buf_byte(p,i)==reversal_original(reversal_source_index(i,c),c) ? 1 : 0;
+
+/// Check every byte after reversing again; the allocation must be restored.
+effect(mmap) fn reversal_restored(ok:int,i:int,p:int,c:int)->int =
+  ok==1 && buf_byte(p,i)==reversal_original(i,c) ? 1 : 0;
+
+/// Run the public helper on an owned span within the 704-byte test backing.
+effect(mmap) fn reversal_case(rc:int,c:int,p:int)->int =
+  rc!=0 ? rc :
+  let n=reversal_len(c) in let offset=reversal_start(c)-32 in
+  let initialized=iterate(reversal_init,704,p,c) in
+  let base=initialized+32 in
+  let once=bslice_reverse_n(base,offset,n) in
+  once!=base ? 1 :
+  iterate(reversal_once,704,1,p,c)!=1 ? 2 :
+  let twice=bslice_reverse_n(once,offset,n) in
+  twice!=base ? 3 :
+  iterate(reversal_restored,704,1,p,c)!=1 ? 4 :
+  0;
+
+/// 2048 word-lane cases and 6936 fully backed spans, each reversed twice.
+effect(exit,mmap) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  sys_exit(p<=0 ? 99 :
+    bslice_bswap64(0)!=0 || bslice_bswap64(-1)!=-1 ? 5 :
+    iterate(reversal_word_case,2048,1)!=1 ? 6 :
+    iterate(reversal_case,6936,0,p));
