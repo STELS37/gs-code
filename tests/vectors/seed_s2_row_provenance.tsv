@@ -1,0 +1,11 @@
+#id	rc1	line:bytecol	source_with_escaped_newlines
+plus	115	1:22	fn main(x:int)->int=x+true;
+condition	116	1:22	fn main(x:int)->int=x?1:2;
+call_int	115	1:44	fn take(a:int)->int=a; fn main(x:int)->int=take(true);
+call_bool	116	1:49	fn take(a:bool)->int=a?1:0; fn main(x:int)->int=take(x);
+call_region	113	1:59	fn take(r:ints)->int=ints_get(r,0,0); fn main(x:int)->int=take(x);
+branch	113	1:24	fn main(x:int)->int=x>0?x:true;
+unary	116	1:22	fn main(x:int)->bool=!x;
+precedence	115	1:27	fn main(x:int)->int=x+2*(x+true);
+multiline	115	3:3	fn take(x:int,y:int)->int=x+y;\nfn main(a:int)->int=\n  take(a,\n    false);
+extended	115	2:21	fn take(a:int,b:int,c:int,d:int,e:int,f:int,g:int,h:int,i:int)->int=i;\nfn main(x:int)->int=take(1,2,3,4,5,6,7,8,true);

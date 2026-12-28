@@ -294,10 +294,10 @@ effect(mmap) fn sm_hex_step(acc:int,i:int,p:int) -> int =
   acc<0 ? acc :
   let c=buf_byte(p,i),d=c>=48&&c<=57?c-48:c>=97&&c<=102?c-87:-1 in
   d<0 ? -1 : acc*16+d;
-/// Locate the launcher-owned S1 offset tag exactly at a line boundary.
-effect(mmap) fn sm_diag_step(acc:int,i:int,b:int,n:int) -> int =
+/// Locate the stage-matched launcher offset tag exactly at a line boundary.
+effect(mmap) fn sm_diag_step(acc:int,i:int,b:int,n:int,stage:int) -> int =
   acc!=0 ? acc : i+36>n||(i>0&&buf_byte(b,i-1)!=10) ? 0 :
-  rd_u64_le(b,i)!=5279449328641856327||rd_u64_le(b,i+8)!=7810489104209823553||
+  rd_u64_le(b,i)!=(stage==1?5279449328641856327:5279449332936823623)||rd_u64_le(b,i+8)!=7810489104209823553||
   rd_u64_le(b,i+16)!=7520841453659119461||buf_byte(b,i+24)!=101||buf_byte(b,i+25)!=120||
   buf_byte(b,i+26)!=61||(buf_byte(b,i+35)!=124&&buf_byte(b,i+35)!=10) ? 0 :
   let got=iterate(sm_hex_step,8,0,b+i+27) in got<0 ? 0 : got+1;
@@ -816,7 +816,7 @@ effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap) f
       let _rw = en > 0 ? gdcc18_write_all(2, ebuf, en) : 0 in
       let _stg = v2_detect_err_stage(ebuf, en, gdcc18_o_tmp(m)) in
       let _ss = wr_u64_le(gdcc18_o_wst(m) + 32, 0, _stg) in
-      let _sm = wr_u64_le(sm_meta(m),24,_stg==1&&en>=36?iterate(sm_diag_step,en,0,ebuf,en):0) in
+      let _sm = wr_u64_le(sm_meta(m),24,(_stg==1||_stg==2)&&en>=36?iterate(sm_diag_step,en,0,ebuf,en,_stg):0) in
       let _z = wr_u64_le(gdcc18_o_wst(m), 0, 0) in
       let w = sys_wait4(pid, gdcc18_o_wst(m) + ((_cw + _cr + _rw + _ss + _sm + _z) & 0), 0, 0) in
       w < 0 ? -1 : (
@@ -3289,7 +3289,7 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
                  stg == 3 ? lit_gserr_s3(b + p0) :
                  stg == 5 ? lit_gserr_s5(b + p0) : lit_gserr_s4(b + p0)) in
   let p2 = p1 + (buf_set_byte(b, p1, 124) & 0) + 1 in
-  let rec=use_bnd==1&&(rc1==111||rc1==112||rc1==114)?sm_lookup(m):0 in
+  let rec=use_bnd==1&&rc1>=111&&rc1<=116?sm_lookup(m):0 in
   let p4=sm_format_loc(m,b,p2,srcp,rec) in
   let p5 = p4 + (rc1 == 111 ? lit_hint_name(b + p4) : rc1 == 112 ? lit_hint_arity(b + p4) : rc1 == 113 ? lit_hint_type(b + p4) : rc1 == 114 ? lit_hint_dup(b + p4) : rc1 == 115 ? lit_hint_int_bool(b + p4) : rc1 == 116 ? lit_hint_bool_int(b + p4) : rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
                  use_bnd < 0 ? lit_gserr_hmdep(b + p4) :

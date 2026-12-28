@@ -27,6 +27,14 @@ fn dc_gcap(s:ints) -> int = ints_len(s)==4194304 ? 1920000 : ints_len(s)==209715
 fn dc_lncap(s:ints) -> int = ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000;
 /// Updates state for source-inventory-resolver dc bad.
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
+/// v1 producers keep plain operation tags; v2 adds bounded row provenance.
+fn dc_tag(g:ints,row:int) -> int =
+  let t=ints_get(g,row,-1) in (ints_get(g,1,-1)&255)==2?(t<0||(t>>8)>1048576||(t&255)==0&&t!=0?-1:t&255):t;
+/// Publish an invalid-only position word for the first checked row mismatch.
+fn dc_diag_row(s:ints,g:ints,row:int) -> ints =
+  let d=ints_get(s,0,0) in
+  d==-211||d==-213||d==-214 ?
+    (let pos=(ints_get(g,1,-1)&255)==2?ints_get(g,row,0)>>8:0 in ints_set(s,1,pos>0&&pos<=1048576?pos:0)) : s;
 /// Computes source-inventory-resolver dc type.
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 /// Computes source-inventory-resolver dc form.
@@ -67,7 +75,7 @@ fn dc_dep_owned_go(s:ints,t:int,q:int) -> ints =
 /// Computes updated state for source-inventory-resolver dc dep owned.
 fn dc_dep_owned(s:ints,j:int,g:ints,p:int) -> ints =
  ints_get(s, 7, -1)!=1 ? s :
- let row=p+15+11*j,t=ints_get(g, row, -1) in
+ let row=p+15+11*j,t=dc_tag(g,row) in
  t!=19&&t!=61&&t!=46 ? s :
  dc_dep_owned_go(s,t,dc_find(s,g,ints_get(g, row+1, -1)));
 /// Returns whether source-inventory-resolver dc byte.
@@ -166,8 +174,8 @@ fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
 
 /// Computes updated state for source-inventory-resolver dc row.
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = ints_get(s, 5, -1)!=1?s:
- let row=p+15+11*j,t=ints_get(g, row, -1) in
- dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=157 ? t-9 : t>=161&&t<=169 ? t-12 : t>=170&&t<=172 ? t-12 : t>=173&&t<=175 ? t : t==160 ? 38 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),ints_get(s, 4, -1)+1);
+ let row=p+15+11*j,t=dc_tag(g,row) in
+ dc_diag_row(dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=157 ? t-9 : t>=161&&t<=169 ? t-12 : t>=170&&t<=172 ? t-12 : t>=173&&t<=175 ? t : t==160 ? 38 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),ints_get(s, 4, -1)+1),g,row);
 /// Updates state for source-inventory-resolver dc signature.
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = ints_get(s, 5, -1)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
  id<1||id>20||ty==0?dc_bad(s):ints_set(ints_set(s, at+4+k, id), at+24+k, ty);
@@ -223,7 +231,7 @@ fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,l
 fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=ints_get(g, 2, -1),n=ints_get(g, 3, -1),pl=ints_get(g, 7, -1) in
  (ints_len(s)!=1048576&&ints_len(s)!=2097152&&ints_len(s)!=4194304)||ints_len(g)<34||ints_len(g)>dc_gcap(s)||
- ints_get(g, 0, -1)!=61423||(ints_get(g, 1, -1)&255)!=1||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
+ ints_get(g, 0, -1)!=61423||((ints_get(g, 1, -1)&255)!=1&&(ints_get(g, 1, -1)&255)!=2)||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
  pl>dc_plcap(s) ? ints_set(s,0,-201) : f>dc_qcap(s) ? ints_set(s,0,-202) : n>dc_ncap(s) ? ints_set(s,0,-203) :
  pl<0||f<1||n<1||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):

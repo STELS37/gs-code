@@ -11889,9 +11889,9 @@ selfhost-pure-gs/runtime/gs_launcher_p2.gs:895	cache_store	(m:int, elf_buf:int, 
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:905	run_bundler	(m:int, gd:int, src_path:int) -> int	mmap, fs_ro, fs_rw, proc, exit_group	Invoke the pure-GS bundler when input contains imports.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:923	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:931	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	emit_s1_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	emit_stage_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:958	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:990	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:993	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:8	gdb18_lit_cmd_bundle	(b:int) -> int	buf	Writes the 'bundle' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:11	lit_cmd_list_deps	(b:int) -> int	buf	Writes the 'list-deps' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:15	gdb18_lit_usage_ld	(b:int) -> int	buf	Implements gdb18 lit usage ld.
@@ -12387,7 +12387,7 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:271	sm_appen
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:282	sm_lookup_step	(hit:int,i:int,m:int,pos:int) -> int	buf	Find a matching half-open segment; bytes emitted only synthetically have no match.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:288	sm_lookup	(m:int) -> int	buf	Translate only a validated offset belonging to this exact map generation.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:293	sm_hex_step	(acc:int,i:int,p:int) -> int	buf	Parse one lowercase hexadecimal digit from a bounded child diagnostic field.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:298	sm_diag_step	(acc:int,i:int,b:int,n:int) -> int	buf	Locate the launcher-owned S1 offset tag exactly at a line boundary.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:298	sm_diag_step	(acc:int,i:int,b:int,n:int,stage:int) -> int	buf	Locate the stage-matched launcher offset tag exactly at a line boundary.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:306	gdcc_bbuf_flush	(m:int, out_fd:int) -> int	buf, write	Flush buffered bundle output fail-closed.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:313	gdcc_bbuf_put	(m:int, out_fd:int, src:int, n:int) -> int	buf, write	Append n bytes to 4 MiB bundle output buffer, flushing when needed.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:330	gdcc_bbuf_put1	(m:int, out_fd:int, b:int) -> int	buf, write	Append a single byte to 4 MiB bundle output buffer.
@@ -15266,220 +15266,221 @@ src/selfhost/source-arithmetic.gs:1239	frontend_selection_words	(n:int) -> int e
 src/selfhost/source-arithmetic.gs:1241	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
 src/selfhost/source-arithmetic.gs:1243	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
 src/selfhost/source-arithmetic.gs:1245	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
-src/selfhost/source-inventory-builder.gs:6	ib_g	(s:ints,i:int) -> int	-	Computes inventory-builder get.
-src/selfhost/source-inventory-builder.gs:8	ib_fail	(s:ints) -> ints	-	Updates state for inventory-builder mark error status.
-src/selfhost/source-inventory-builder.gs:10	ib_diag	(s:ints,code:int,pos:int,len:int,got:int,expected:int) -> ints	-	Records semantic error byte, identifier length, and actual/expected arity in invalid-only header slots.
-src/selfhost/source-inventory-builder.gs:13	ib_diag_tok_pos	(s:ints,ti:int) -> int	-	Returns original byte position of a scanned token.
-src/selfhost/source-inventory-builder.gs:15	ib_d1	(s:ints,o:int) -> int	-	Computes inventory-builder region-1 offset.
-src/selfhost/source-inventory-builder.gs:17	ib_fcap	(s:ints) -> int	-	Computes inventory-builder function capacity.
-src/selfhost/source-inventory-builder.gs:19	ib_fb	(s:ints,fi:int) -> int	-	Computes inventory-builder function slot base.
-src/selfhost/source-inventory-builder.gs:21	ib_q	(s:ints,qc:int) -> int	-	Computes inventory-builder q.
-src/selfhost/source-inventory-builder.gs:23	ib_fe	(s:ints,fi:int) -> int	-	Computes inventory-builder fe.
-src/selfhost/source-inventory-builder.gs:25	ib_lp	(s:ints) -> int	-	Computes inventory-builder lp.
-src/selfhost/source-inventory-builder.gs:27	ib_d2	(s:ints,o:int) -> int	-	Computes inventory-builder region-2 offset.
-src/selfhost/source-inventory-builder.gs:29	ib_d3	(s:ints,o:int) -> int	-	Computes inventory-builder region-3 offset.
-src/selfhost/source-inventory-builder.gs:31	ib_op_at	(s:ints,sp:int) -> int	-	Computes inventory-builder opcode at.
-src/selfhost/source-inventory-builder.gs:33	ib_eq_step	(ok:int,i:int,src:ints,a:int,b:int) -> int	-	Computes inventory-builder compare equal step.
-src/selfhost/source-inventory-builder.gs:36	ib_eq	(src:ints,a:int,al:int,b:int,bl:int) -> bool	-	Returns whether inventory-builder compare equal.
-src/selfhost/source-inventory-builder.gs:40	ib_p2	(src:ints,p:int) -> int	-	Computes inventory-builder p2.
-src/selfhost/source-inventory-builder.gs:42	ib_p3	(src:ints,p:int) -> int	-	Computes inventory-builder p3.
-src/selfhost/source-inventory-builder.gs:44	ib_kw_go	(src:ints,p:int,l:int,a:int,a2:int) -> int	-	Computes inventory-builder keyword continue.
-src/selfhost/source-inventory-builder.gs:61	ib_builtin	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder builtin.
-src/selfhost/source-inventory-builder.gs:187	ib_tok	(s:ints,k:int,p:int,l:int) -> ints	-	Updates state for inventory-builder token.
-src/selfhost/source-inventory-builder.gs:194	ib_tok0	(s:ints,k:int,p:int,l:int) -> ints	-	Updates state for inventory-builder tok0.
-src/selfhost/source-inventory-builder.gs:196	ib_adv	(s:ints,t:int,m:int) -> ints	-	Computes updated state for inventory-builder adv.
-src/selfhost/source-inventory-builder.gs:198	ib_tk	(s:ints,t:int,f:int) -> int	-	Computes inventory-builder tk.
-src/selfhost/source-inventory-builder.gs:200	ib_vt	(s:ints,v:int) -> int	-	Computes inventory-builder vt.
-src/selfhost/source-inventory-builder.gs:202	ib_c	(src:ints,p:int) -> int	-	Computes inventory-builder c.
-src/selfhost/source-inventory-builder.gs:204	ib_vpop	(s:ints,v:int) -> ints	-	Updates state for inventory-builder vpop.
-src/selfhost/source-inventory-builder.gs:206	ib_vp	(s:ints,v:int,k:int) -> ints	-	Updates state for inventory-builder vp.
-src/selfhost/source-inventory-builder.gs:208	ib_opop	(s:ints,o:int) -> ints	-	Updates state for inventory-builder opop.
-src/selfhost/source-inventory-builder.gs:210	ib_st	(s:ints,v:int) -> ints	-	Updates state for inventory-builder st.
-src/selfhost/source-inventory-builder.gs:212	ib_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for inventory-builder set 2 slots.
-src/selfhost/source-inventory-builder.gs:214	ib_lex_start	(s:ints,i:int,c:int) -> ints	-	Updates state for inventory-builder lex start.
-src/selfhost/source-inventory-builder.gs:222	ib_lex_flush_op	(s:ints,i:int,c:int,prev:int) -> ints	-	Computes updated state for inventory-builder lex flush opcode.
-src/selfhost/source-inventory-builder.gs:228	ib_lex_byte_go	(s:ints,src:ints,i:int,st:int,c:int) -> ints	-	Computes updated state for inventory-builder lex byte continue.
-src/selfhost/source-inventory-builder.gs:241	ib_lex_byte	(s:ints,i:int,src:ints) -> ints	-	Computes updated state for inventory-builder lex byte.
-src/selfhost/source-inventory-builder.gs:248	ib_lex_end_go	(s:ints,src:ints,n:int,st:int,p:int) -> ints	-	Computes updated state for inventory-builder lex end continue.
-src/selfhost/source-inventory-builder.gs:254	ib_type_code_src	(src:ints,tk:int,tp:int,tl:int) -> int	-	Computes inventory-builder type code source.
-src/selfhost/source-inventory-builder.gs:258	ib_pf_at	(s:ints,fi:int,k:int,m:int) -> int	-	Runs iteration for inventory-builder pf at.
-src/selfhost/source-inventory-builder.gs:260	ib_pdec_step	(acc:int,i:int,src:ints,p:int) -> int	-	Runs iteration for inventory-builder pdec step.
-src/selfhost/source-inventory-builder.gs:262	ib_pdec	(src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder pdec.
-src/selfhost/source-inventory-builder.gs:264	ib_is_stride	(src:ints,p:int,l:int) -> bool	-	Returns whether inventory-builder is stride.
-src/selfhost/source-inventory-builder.gs:266	ib_fld_bump	(s:ints,kd:int,sc:int) -> ints	-	Updates state for inventory-builder field bump.
-src/selfhost/source-inventory-builder.gs:269	ib_fld_commit	(s:ints,off:int,sh:int,w:int) -> ints	-	Updates state for inventory-builder field commit.
-src/selfhost/source-inventory-builder.gs:274	ib_find_fld_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find field step.
-src/selfhost/source-inventory-builder.gs:279	ib_find_fld	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find field.
-src/selfhost/source-inventory-builder.gs:283	ib_find_struct_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find struct step.
-src/selfhost/source-inventory-builder.gs:288	ib_find_struct	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find struct.
-src/selfhost/source-inventory-builder.gs:292	ib_find_sfld_step	(found:int,k:int,s:ints,src:ints,f0:int,p:int,l:int) -> int	-	Computes inventory-builder find sfld step.
-src/selfhost/source-inventory-builder.gs:297	ib_find_sfld	(s:ints,src:ints,si:int,p:int,l:int) -> int	-	Runs iteration for inventory-builder find sfld.
-src/selfhost/source-inventory-builder.gs:301	ib_emit_sget	(s:ints,base:int,off:int) -> ints	-	Computes updated state for inventory-builder emit sget.
-src/selfhost/source-inventory-builder.gs:304	ib_emit_sset	(s:ints,base:int,off:int,val:int) -> ints	-	Computes updated state for inventory-builder emit sset.
-src/selfhost/source-inventory-builder.gs:308	ib_struct_copy_step	(s:ints,k:int,si:int,rptr:int,base:int) -> ints	-	Computes updated state for inventory-builder struct copy step.
-src/selfhost/source-inventory-builder.gs:312	ib_emit_c64	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit c64.
-src/selfhost/source-inventory-builder.gs:316	ib_emit_rc	(s:ints,op:int,r:int,v:int) -> ints	-	Computes updated state for inventory-builder emit rc.
-src/selfhost/source-inventory-builder.gs:320	ib_emit_bf_get2	(s:ints,r:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf get2.
-src/selfhost/source-inventory-builder.gs:323	ib_emit_bf_get	(s:ints,sh:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf get.
-src/selfhost/source-inventory-builder.gs:326	ib_emit_fld_idx2	(s:ints,off:int) -> ints	-	Computes updated state for inventory-builder emit field idx2.
-src/selfhost/source-inventory-builder.gs:329	ib_emit_fld_idx	(s:ints,idx:int,off:int,st:int) -> ints	-	Computes updated state for inventory-builder emit field index.
-src/selfhost/source-inventory-builder.gs:334	ib_emit_fld_get_fin	(s:ints,base:int,r_idx:int,sh:int,w:int,kd:int) -> ints	-	Updates state for inventory-builder emit field get finalize.
-src/selfhost/source-inventory-builder.gs:338	ib_emit_fld_get2	(s:ints,base:int,sh:int,w:int,kd:int) -> ints	-	Computes updated state for inventory-builder emit field get2.
-src/selfhost/source-inventory-builder.gs:341	ib_emit_fld_get	(s:ints,base:int,idx:int,fi:int) -> ints	-	Computes updated state for inventory-builder emit field get.
-src/selfhost/source-inventory-builder.gs:346	ib_emit_bf_set_end	(s:ints,base:int,r_idx:int) -> ints	-	Updates state for inventory-builder emit bf set end.
-src/selfhost/source-inventory-builder.gs:350	ib_emit_bf_set_fin	(s:ints,base:int,r_idx:int,r_clr:int) -> ints	-	Updates state for inventory-builder emit bf set finalize.
-src/selfhost/source-inventory-builder.gs:354	ib_emit_bf_set_vs	(s:ints,base:int,r_idx:int,r_clr:int,sh:int) -> ints	-	Computes updated state for inventory-builder emit bf set vs.
-src/selfhost/source-inventory-builder.gs:358	ib_emit_bf_set_clr	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int) -> ints	-	Computes updated state for inventory-builder emit bf set clear.
-src/selfhost/source-inventory-builder.gs:361	ib_emit_bf_set_old	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set old.
-src/selfhost/source-inventory-builder.gs:364	ib_emit_bf_set_z	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set z.
-src/selfhost/source-inventory-builder.gs:367	ib_emit_bf_set	(s:ints,base:int,r_idx:int,val:int,sh:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf set.
-src/selfhost/source-inventory-builder.gs:371	ib_emit_fld_set2	(s:ints,base:int,val:int,sh:int,w:int,kd:int) -> ints	-	Computes updated state for inventory-builder emit field set 2 slots.
-src/selfhost/source-inventory-builder.gs:375	ib_emit_fld_set	(s:ints,base:int,idx:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder emit field set.
-src/selfhost/source-inventory-builder.gs:380	ib_scan_rec	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan record.
-src/selfhost/source-inventory-builder.gs:398	ib_scan_st9_go	(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints	-	Updates state for inventory-builder scan st9 continue.
-src/selfhost/source-inventory-builder.gs:411	ib_scan_lo	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints	-	Updates state for inventory-builder scan lo.
-src/selfhost/source-inventory-builder.gs:424	ib_b7	(v:int) -> int	-	Computes inventory-builder byte 7.
-src/selfhost/source-inventory-builder.gs:426	ib_fn_slot	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder function slot.
-src/selfhost/source-inventory-builder.gs:435	ib_ht_base	(s:ints) -> int	-	Computes inventory-builder ht base offset.
-src/selfhost/source-inventory-builder.gs:437	ib_ht_mask	(s:ints) -> int	-	Computes inventory-builder ht mask.
-src/selfhost/source-inventory-builder.gs:439	ib_ht_slot_ok	(s:ints,src:ints,c:int,tp:int,tl:int) -> int	-	Computes inventory-builder ht slot check ok status.
-src/selfhost/source-inventory-builder.gs:442	ib_ht_find	(s:ints,src:ints,tp:int,tl:int) -> int	-	Computes inventory-builder ht find.
-src/selfhost/source-inventory-builder.gs:461	ib_ht_put	(s:ints,b:int,mk:int,sl:int,val:int) -> ints	-	Updates state for inventory-builder ht write.
-src/selfhost/source-inventory-builder.gs:471	ib_fn_reg	(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder function register.
-src/selfhost/source-inventory-builder.gs:477	ib_eff_bit	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder eff bit.
-src/selfhost/source-inventory-builder.gs:497	ib_scan_eff	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan eff.
-src/selfhost/source-inventory-builder.gs:506	ib_find_var_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find variable step.
-src/selfhost/source-inventory-builder.gs:511	ib_find_var	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find variable.
-src/selfhost/source-inventory-builder.gs:515	ib_enum_add_var	(s:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder enum add variable.
-src/selfhost/source-inventory-builder.gs:520	ib_scan_enum	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder scan enum.
-src/selfhost/source-inventory-builder.gs:535	ib_scan_decl	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan declaration.
-src/selfhost/source-inventory-builder.gs:540	ib_scan_tok_go	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints	-	Computes updated state for inventory-builder scan token continue.
-src/selfhost/source-inventory-builder.gs:549	ib_scan_tok	(s:ints,ti:int,src:ints) -> ints	-	Computes updated state for inventory-builder scan token.
-src/selfhost/source-inventory-builder.gs:556	ib_find_fn_step	(found:int,fi:int,s:ints,src:ints) -> int	-	Computes inventory-builder find function step.
-src/selfhost/source-inventory-builder.gs:561	ib_find_fn_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find function continue.
-src/selfhost/source-inventory-builder.gs:566	ib_find_param_step	(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int	-	Computes inventory-builder find param step.
-src/selfhost/source-inventory-builder.gs:571	ib_find_param_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find param continue.
-src/selfhost/source-inventory-builder.gs:576	ib_find_env_step	(found:int,i:int,s:ints,src:ints,p:int,l:int,esp:int) -> int	-	Computes inventory-builder find env step.
-src/selfhost/source-inventory-builder.gs:581	ib_find_env_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find env continue.
-src/selfhost/source-inventory-builder.gs:586	ib_queue_fn_go	(s:ints,fi:int,fb:int,qc:int) -> ints	-	Updates state for inventory-builder queue function continue.
-src/selfhost/source-inventory-builder.gs:593	ib_queue_fn	(s:ints,fi:int) -> ints	-	Computes updated state for inventory-builder queue function.
-src/selfhost/source-inventory-builder.gs:596	ib_vpush	(s:ints,r:int) -> ints	-	Updates state for inventory-builder vpush.
-src/selfhost/source-inventory-builder.gs:601	ib_opush	(s:ints,tag:int,a1:int,a2:int,a3:int) -> ints	-	Updates state for inventory-builder opush.
-src/selfhost/source-inventory-builder.gs:607	ib_zero_at	(s:ints,k:int,base:int) -> ints	-	Updates state for inventory-builder zero at.
-src/selfhost/source-inventory-builder.gs:609	ib_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for inventory-builder set 2 slots.
-src/selfhost/source-inventory-builder.gs:611	ib_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for inventory-builder set 3 slots.
-src/selfhost/source-inventory-builder.gs:613	ib_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for inventory-builder set 4 slots.
-src/selfhost/source-inventory-builder.gs:615	ib_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for inventory-builder set 5 slots.
-src/selfhost/source-inventory-builder.gs:618	ib_row_alloc	(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints	-	Computes updated state for inventory-builder row allocate.
-src/selfhost/source-inventory-builder.gs:626	ib_rap	(s:ints,v:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rap.
-src/selfhost/source-inventory-builder.gs:628	ib_rapk	(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rapk.
-src/selfhost/source-inventory-builder.gs:630	ib_rap3w	(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints	-	Computes updated state for inventory-builder rap3w.
-src/selfhost/source-inventory-builder.gs:633	ib_dec_carry	(s:ints,k:int,base:int) -> ints	-	Computes updated state for inventory-builder decode carry.
-src/selfhost/source-inventory-builder.gs:638	ib_dec_digit	(s:ints,i:int,src:ints,start:int) -> ints	-	Updates state for inventory-builder decode digit.
-src/selfhost/source-inventory-builder.gs:643	ib_emit_int_go	(s:ints,src:ints,p:int,l:int,oc:int) -> ints	-	Updates state for inventory-builder emit integer continue.
-src/selfhost/source-inventory-builder.gs:651	ib_let_seq_step	(s:ints,k:int,esp:int) -> ints	-	Computes updated state for inventory-builder let binding seq step.
-src/selfhost/source-inventory-builder.gs:656	ib_reduce_go	(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints	-	Updates state for inventory-builder reduce continue.
-src/selfhost/source-inventory-builder.gs:668	ib_can_reduce	(s:ints,min_prec:int) -> int	-	Computes inventory-builder can reduce.
-src/selfhost/source-inventory-builder.gs:672	ib_reduce_step	(s:ints,k:int,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce step.
-src/selfhost/source-inventory-builder.gs:676	ib_reduce_deep	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce deep.
-src/selfhost/source-inventory-builder.gs:679	ib_reduce_tail	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce tail.
-src/selfhost/source-inventory-builder.gs:682	ib_reduce_rest	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce rest.
-src/selfhost/source-inventory-builder.gs:685	ib_reduce	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce.
-src/selfhost/source-inventory-builder.gs:690	ib_copy_arg	(s:ints,k:int,base:int,vbase:int) -> ints	-	Updates state for inventory-builder copy arg.
-src/selfhost/source-inventory-builder.gs:694	ib_emit_call_ext	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call ext.
-src/selfhost/source-inventory-builder.gs:703	ib_emit_call_go	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call continue.
-src/selfhost/source-inventory-builder.gs:709	ib_f255	(s:ints,k:int,b:int) -> ints	-	Updates state for inventory-builder f255.
-src/selfhost/source-inventory-builder.gs:711	ib_f255_go	(s:ints,n:int,oc:int) -> ints	-	Computes updated state for inventory-builder f255 continue.
-src/selfhost/source-inventory-builder.gs:713	ib_f255_n	(s:ints,n:int) -> ints	-	Computes updated state for inventory-builder f255 n.
-src/selfhost/source-inventory-builder.gs:716	ib_rap2	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Computes updated state for inventory-builder rap2.
-src/selfhost/source-inventory-builder.gs:719	ib_r3p	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Updates state for inventory-builder r3p.
-src/selfhost/source-inventory-builder.gs:722	ib_u12v	(s:ints,vsp:int,k:int,v:int) -> ints	-	Updates state for inventory-builder u12v.
-src/selfhost/source-inventory-builder.gs:725	ib_emit_ck27	(s:ints,a0:int,a1:int,a2:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck27.
-src/selfhost/source-inventory-builder.gs:730	ib_ck21_s	(s:ints,i:int,oc:int,vb:int) -> ints	-	Updates state for inventory-builder ck21 set.
-src/selfhost/source-inventory-builder.gs:732	ib_emit_ck21	(s:ints,vsp:int,vb:int,oc:int,argc:int) -> ints	-	Computes updated state for inventory-builder emit ck21.
-src/selfhost/source-inventory-builder.gs:739	ib_ck18_go	(s:ints,ck:int,vsp:int,a0:int,a1:int,rs:int) -> ints	-	Updates state for inventory-builder ck18 continue.
-src/selfhost/source-inventory-builder.gs:744	ib_emit_ck2568	(s:ints,ck:int,a0:int,a1:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck2568.
-src/selfhost/source-inventory-builder.gs:751	ib_find_fn_at_step	(found:int,fi:int,s:ints,src:ints,tp:int,tl:int) -> int	-	Computes inventory-builder find function at step.
-src/selfhost/source-inventory-builder.gs:756	ib_find_fn_at	(s:ints,src:ints,tp:int,tl:int) -> int	-	Runs iteration for inventory-builder find function at.
-src/selfhost/source-inventory-builder.gs:760	ib_eff_direct_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff direct token.
-src/selfhost/source-inventory-builder.gs:766	ib_eff_init_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff initialize function.
-src/selfhost/source-inventory-builder.gs:771	ib_eff_prop_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff prop token.
-src/selfhost/source-inventory-builder.gs:781	ib_eff_prop_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff prop function.
-src/selfhost/source-inventory-builder.gs:787	ib_eff_prop_pass	(s:ints,k:int,src:ints) -> ints	-	Updates state for inventory-builder eff prop pass.
-src/selfhost/source-inventory-builder.gs:791	ib_eff_prop_all	(s:ints,src:ints) -> ints	-	Updates state for inventory-builder eff prop all.
-src/selfhost/source-inventory-builder.gs:794	ib_arg_eff_step	(s:ints,k:int,vb:int,dst:int) -> ints	-	Updates state for inventory-builder arg eff step.
-src/selfhost/source-inventory-builder.gs:798	ib_emit_call_mark_eff	(s:ints,callee:int,argc:int,vb:int) -> ints	-	Updates state for inventory-builder emit call mark eff.
-src/selfhost/source-inventory-builder.gs:803	ib_emit_call_mid_b	(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints	-	Updates state for inventory-builder emit call mid byte.
-src/selfhost/source-inventory-builder.gs:818	ib_cli_row1	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 1-argument CLI row after its caller has checked arity and effects.
-src/selfhost/source-inventory-builder.gs:822	ib_cli_row2	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 2-argument CLI row after its caller has checked arity and effects.
-src/selfhost/source-inventory-builder.gs:826	ib_cli_row3	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 3-argument CLI row after its caller has checked arity and effects.
-src/selfhost/source-inventory-builder.gs:830	ib_cli_row4	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 4-argument CLI row after its caller has checked arity and effects.
-src/selfhost/source-inventory-builder.gs:834	ib_emit_cli	(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit cli.
-src/selfhost/source-inventory-builder.gs:946	ib_emit_str_len	(s:ints,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit string length.
-src/selfhost/source-inventory-builder.gs:954	ib_emit_call	(s:ints,ck:int,callee:int,argc:int) -> ints	-	Updates state for inventory-builder emit call.
-src/selfhost/source-inventory-builder.gs:966	ib_emit_u12	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit u12.
-src/selfhost/source-inventory-builder.gs:971	ib_ints_is_zero	(s:ints,r:int) -> bool	-	Returns whether inventory-builder ints is zero.
-src/selfhost/source-inventory-builder.gs:977	ib_ints_close	(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints	-	Updates state for inventory-builder ints close.
-src/selfhost/source-inventory-builder.gs:983	ib_isave_s1	(s0:ints,z:bool,base:int,nz:int,m:int,r:int) -> ints	-	Updates state for inventory-builder isave slot 1.
-src/selfhost/source-inventory-builder.gs:985	ib_ints_save_go	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int,z:bool,nnz:int,nm:int,vsp:int) -> ints	-	Updates state for inventory-builder ints save continue.
-src/selfhost/source-inventory-builder.gs:991	ib_ints_save	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int) -> ints	-	Computes updated state for inventory-builder ints save.
-src/selfhost/source-inventory-builder.gs:995	ib_vpop1	(s:ints) -> ints	-	Updates state for inventory-builder vpop1.
-src/selfhost/source-inventory-builder.gs:998	ib_ints_emit_step	(s:ints,j:int,base:int,idx:int) -> ints	-	Computes updated state for inventory-builder ints emit step.
-src/selfhost/source-inventory-builder.gs:1005	ib_ints_finish_bounds	(s:ints,idx:int,def:int,m:int,acc:int) -> ints	-	Computes updated state for inventory-builder ints finalize bounds.
-src/selfhost/source-inventory-builder.gs:1018	ib_ints_finish_go_after	(s:ints,idx:int,def:int,m:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue after.
-src/selfhost/source-inventory-builder.gs:1024	ib_ints_finish_go	(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue.
-src/selfhost/source-inventory-builder.gs:1028	ib_ints_finish_get	(s:ints,base:int,m:int,nz:int) -> ints	-	Updates state for inventory-builder ints finalize get.
-src/selfhost/source-inventory-builder.gs:1036	ib_parse_iter	(s:ints,src:ints,ti:int,ck:int) -> ints	-	Updates state for inventory-builder parse iter.
-src/selfhost/source-inventory-builder.gs:1043	ib_parse_ident_go	(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse identifier continue.
-src/selfhost/source-inventory-builder.gs:1066	ib_unesc_byte	(c:int) -> int	-	Computes inventory-builder unesc byte.
-src/selfhost/source-inventory-builder.gs:1070	ib_copy_lit_step	(s:ints,k:int,src:ints,sp:int,dp:int) -> ints	-	Updates state for inventory-builder copy literal step.
-src/selfhost/source-inventory-builder.gs:1077	ib_lit_hash	(s:ints,p:int,olen:int) -> int	-	Computes inventory-builder literal hash.
-src/selfhost/source-inventory-builder.gs:1081	ib_lit_eq_step	(acc:int,k:int,s:ints,pa:int,pb:int) -> int	-	Computes inventory-builder literal compare equal step.
-src/selfhost/source-inventory-builder.gs:1085	ib_emit_text_dedup	(s1:ints,lcur:int,olen:int) -> ints	-	Computes updated state for inventory-builder emit text dedup.
-src/selfhost/source-inventory-builder.gs:1094	ib_emit_text	(s:ints,src:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder emit text.
-src/selfhost/source-inventory-builder.gs:1102	ib_pfx_17_go	(s:ints,ti:int,osp:int,at:int,base:int) -> ints	-	Updates state for inventory-builder pfx 17 continue.
-src/selfhost/source-inventory-builder.gs:1109	ib_pfx_21_go	(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder pfx 21 continue.
-src/selfhost/source-inventory-builder.gs:1123	ib_pfx_21_b	(s:ints,ti:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder pfx 21 byte.
-src/selfhost/source-inventory-builder.gs:1127	ib_struct_pfx	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder struct pfx.
-src/selfhost/source-inventory-builder.gs:1137	ib_struct_delim_fin	(s:ints,ti:int,tk:int,osp:int,at:int,si:int,rp:int) -> ints	-	Computes updated state for inventory-builder struct delim finalize.
-src/selfhost/source-inventory-builder.gs:1141	ib_struct_delim_go	(s:ints,ti:int,tk:int,osp:int,at:int,tag:int,si:int,rp:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder struct delim continue.
-src/selfhost/source-inventory-builder.gs:1147	ib_struct_delim	(s:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,si:int,rp:int,fi:int) -> ints	-	Updates state for inventory-builder struct delim.
-src/selfhost/source-inventory-builder.gs:1151	ib_parse_pfx_go	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse pfx continue.
-src/selfhost/source-inventory-builder.gs:1174	ib_env_push	(s:ints,p:int,l:int,r:int) -> ints	-	Updates state for inventory-builder env push.
-src/selfhost/source-inventory-builder.gs:1179	ib_ep_vpop	(s:ints,vsp:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder ep vpop.
-src/selfhost/source-inventory-builder.gs:1183	ib_infix_dot	(s:ints,src:ints,ti:int) -> ints	-	Updates state for inventory-builder infix dot.
-src/selfhost/source-inventory-builder.gs:1192	ib_infix_lbr	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder infix lbr.
-src/selfhost/source-inventory-builder.gs:1196	ib_delim_rbr	(s:ints,src:ints,ti:int,osp:int,vsp:int,a1:int) -> ints	-	Updates state for inventory-builder delim rbr.
-src/selfhost/source-inventory-builder.gs:1204	ib_match_arm_fin	(sc:ints,md1:int,rc:int,ti:int) -> ints	-	Computes updated state for inventory-builder match arm finalize.
-src/selfhost/source-inventory-builder.gs:1207	ib_match_arm_push	(s:ints,md1:int,subj:int,tg:int,is_last:int,ti:int) -> ints	-	Computes updated state for inventory-builder match arm push.
-src/selfhost/source-inventory-builder.gs:1211	ib_match_open_v	(s:ints,ti:int,vi:int,subj:int,md:int) -> ints	-	Updates state for inventory-builder match open v.
-src/selfhost/source-inventory-builder.gs:1216	ib_while_open	(s:ints,ti:int,osp:int,vsp:int) -> ints	-	Computes updated state for inventory-builder while loop open.
-src/selfhost/source-inventory-builder.gs:1220	ib_match_open	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder match open.
-src/selfhost/source-inventory-builder.gs:1228	ib_match_comma_v	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int,vi:int) -> ints	-	Computes updated state for inventory-builder match comma v.
-src/selfhost/source-inventory-builder.gs:1235	ib_match_comma	(s:ints,src:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match comma.
-src/selfhost/source-inventory-builder.gs:1242	ib_match_close	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match close.
-src/selfhost/source-inventory-builder.gs:1249	ib_delim_hi	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder delim hi.
-src/selfhost/source-inventory-builder.gs:1272	ib_emit_break0	(s:ints,ti:int) -> ints	-	Computes updated state for inventory-builder emit break0.
-src/selfhost/source-inventory-builder.gs:1276	ib_close_while	(s:ints,ti:int,o1:int,v1:int,ca:int) -> ints	-	Computes updated state for inventory-builder close while loop.
-src/selfhost/source-inventory-builder.gs:1292	ib_close_loop	(s:ints,ti:int,osp:int) -> ints	-	Computes updated state for inventory-builder close loop.
-src/selfhost/source-inventory-builder.gs:1300	ib_parse_delim_b	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int) -> ints	-	Computes updated state for inventory-builder parse delim byte.
-src/selfhost/source-inventory-builder.gs:1303	ib_parse_delim_go	(s:ints,src:ints,ti:int,tk:int) -> ints	-	Computes updated state for inventory-builder parse delim continue.
-src/selfhost/source-inventory-builder.gs:1306	ib_parse_qmark	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder parse qmark.
-src/selfhost/source-inventory-builder.gs:1312	ib_in_blk_step	(st:int,k:int,s:ints) -> int	-	Computes inventory-builder input blk step.
-src/selfhost/source-inventory-builder.gs:1317	ib_in_block	(s:ints,o1:int) -> bool	-	Returns whether inventory-builder input block.
-src/selfhost/source-inventory-builder.gs:1320	ib_parse_infix	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder parse infix.
-src/selfhost/source-inventory-builder.gs:1330	ib_parse_step	(s:ints,k:int,src:ints) -> ints	-	Computes updated state for inventory-builder parse step.
-src/selfhost/source-inventory-builder.gs:1337	ib_write_ptypes	(s:ints,k:int,hdr:int) -> ints	-	Computes updated state for inventory-builder write ptypes.
-src/selfhost/source-inventory-builder.gs:1343	ib_compile_fn_done	(s:ints,hdr:int) -> ints	-	Updates state for inventory-builder compile function done.
-src/selfhost/source-inventory-builder.gs:1349	ib_cfn_s1	(s0:ints,hdr:int,ar:int,fi:int) -> ints	-	Updates state for inventory-builder cfn slot 1.
-src/selfhost/source-inventory-builder.gs:1352	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints	-	Computes updated state for inventory-builder compile function run.
-src/selfhost/source-inventory-builder.gs:1361	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
-src/selfhost/source-inventory-builder.gs:1368	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
-src/selfhost/source-inventory-builder.gs:1372	ib_finish	(s:ints) -> ints	-	Computes updated state for inventory-builder finalize.
-src/selfhost/source-inventory-builder.gs:1382	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
-src/selfhost/source-inventory-builder.gs:1388	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
-src/selfhost/source-inventory-builder.gs:1392	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
-src/selfhost/source-inventory-builder.gs:1396	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
+src/selfhost/source-inventory-builder.gs:7	ib_g	(s:ints,i:int) -> int	-	Computes inventory-builder get.
+src/selfhost/source-inventory-builder.gs:9	ib_fail	(s:ints) -> ints	-	Updates state for inventory-builder mark error status.
+src/selfhost/source-inventory-builder.gs:11	ib_diag	(s:ints,code:int,pos:int,len:int,got:int,expected:int) -> ints	-	Records semantic error byte, identifier length, and actual/expected arity in invalid-only header slots.
+src/selfhost/source-inventory-builder.gs:14	ib_diag_tok_pos	(s:ints,ti:int) -> int	-	Returns original byte position of a scanned token.
+src/selfhost/source-inventory-builder.gs:16	ib_d1	(s:ints,o:int) -> int	-	Computes inventory-builder region-1 offset.
+src/selfhost/source-inventory-builder.gs:18	ib_fcap	(s:ints) -> int	-	Computes inventory-builder function capacity.
+src/selfhost/source-inventory-builder.gs:20	ib_fb	(s:ints,fi:int) -> int	-	Computes inventory-builder function slot base.
+src/selfhost/source-inventory-builder.gs:22	ib_q	(s:ints,qc:int) -> int	-	Computes inventory-builder q.
+src/selfhost/source-inventory-builder.gs:24	ib_fe	(s:ints,fi:int) -> int	-	Computes inventory-builder fe.
+src/selfhost/source-inventory-builder.gs:26	ib_lp	(s:ints) -> int	-	Computes inventory-builder lp.
+src/selfhost/source-inventory-builder.gs:28	ib_d2	(s:ints,o:int) -> int	-	Computes inventory-builder region-2 offset.
+src/selfhost/source-inventory-builder.gs:30	ib_d3	(s:ints,o:int) -> int	-	Computes inventory-builder region-3 offset.
+src/selfhost/source-inventory-builder.gs:32	ib_op_at	(s:ints,sp:int) -> int	-	Computes inventory-builder opcode at.
+src/selfhost/source-inventory-builder.gs:36	ib_origin_slot	(s:ints,sp:int) -> int	-	Large mode uses the free tail immediately after its 4096*4 op stack.
+src/selfhost/source-inventory-builder.gs:40	ib_eq_step	(ok:int,i:int,src:ints,a:int,b:int) -> int	-	Computes inventory-builder compare equal step.
+src/selfhost/source-inventory-builder.gs:43	ib_eq	(src:ints,a:int,al:int,b:int,bl:int) -> bool	-	Returns whether inventory-builder compare equal.
+src/selfhost/source-inventory-builder.gs:47	ib_p2	(src:ints,p:int) -> int	-	Computes inventory-builder p2.
+src/selfhost/source-inventory-builder.gs:49	ib_p3	(src:ints,p:int) -> int	-	Computes inventory-builder p3.
+src/selfhost/source-inventory-builder.gs:51	ib_kw_go	(src:ints,p:int,l:int,a:int,a2:int) -> int	-	Computes inventory-builder keyword continue.
+src/selfhost/source-inventory-builder.gs:68	ib_builtin	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder builtin.
+src/selfhost/source-inventory-builder.gs:194	ib_tok	(s:ints,k:int,p:int,l:int) -> ints	-	Updates state for inventory-builder token.
+src/selfhost/source-inventory-builder.gs:201	ib_tok0	(s:ints,k:int,p:int,l:int) -> ints	-	Updates state for inventory-builder tok0.
+src/selfhost/source-inventory-builder.gs:203	ib_adv	(s:ints,t:int,m:int) -> ints	-	Computes updated state for inventory-builder adv.
+src/selfhost/source-inventory-builder.gs:205	ib_tk	(s:ints,t:int,f:int) -> int	-	Computes inventory-builder tk.
+src/selfhost/source-inventory-builder.gs:207	ib_vt	(s:ints,v:int) -> int	-	Computes inventory-builder vt.
+src/selfhost/source-inventory-builder.gs:209	ib_c	(src:ints,p:int) -> int	-	Computes inventory-builder c.
+src/selfhost/source-inventory-builder.gs:211	ib_vpop	(s:ints,v:int) -> ints	-	Updates state for inventory-builder vpop.
+src/selfhost/source-inventory-builder.gs:213	ib_vp	(s:ints,v:int,k:int) -> ints	-	Updates state for inventory-builder vp.
+src/selfhost/source-inventory-builder.gs:215	ib_opop	(s:ints,o:int) -> ints	-	Updates state for inventory-builder opop.
+src/selfhost/source-inventory-builder.gs:218	ib_st	(s:ints,v:int) -> ints	-	Updates state for inventory-builder st.
+src/selfhost/source-inventory-builder.gs:220	ib_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for inventory-builder set 2 slots.
+src/selfhost/source-inventory-builder.gs:222	ib_lex_start	(s:ints,i:int,c:int) -> ints	-	Updates state for inventory-builder lex start.
+src/selfhost/source-inventory-builder.gs:230	ib_lex_flush_op	(s:ints,i:int,c:int,prev:int) -> ints	-	Computes updated state for inventory-builder lex flush opcode.
+src/selfhost/source-inventory-builder.gs:236	ib_lex_byte_go	(s:ints,src:ints,i:int,st:int,c:int) -> ints	-	Computes updated state for inventory-builder lex byte continue.
+src/selfhost/source-inventory-builder.gs:249	ib_lex_byte	(s:ints,i:int,src:ints) -> ints	-	Computes updated state for inventory-builder lex byte.
+src/selfhost/source-inventory-builder.gs:256	ib_lex_end_go	(s:ints,src:ints,n:int,st:int,p:int) -> ints	-	Computes updated state for inventory-builder lex end continue.
+src/selfhost/source-inventory-builder.gs:262	ib_type_code_src	(src:ints,tk:int,tp:int,tl:int) -> int	-	Computes inventory-builder type code source.
+src/selfhost/source-inventory-builder.gs:266	ib_pf_at	(s:ints,fi:int,k:int,m:int) -> int	-	Runs iteration for inventory-builder pf at.
+src/selfhost/source-inventory-builder.gs:268	ib_pdec_step	(acc:int,i:int,src:ints,p:int) -> int	-	Runs iteration for inventory-builder pdec step.
+src/selfhost/source-inventory-builder.gs:270	ib_pdec	(src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder pdec.
+src/selfhost/source-inventory-builder.gs:272	ib_is_stride	(src:ints,p:int,l:int) -> bool	-	Returns whether inventory-builder is stride.
+src/selfhost/source-inventory-builder.gs:274	ib_fld_bump	(s:ints,kd:int,sc:int) -> ints	-	Updates state for inventory-builder field bump.
+src/selfhost/source-inventory-builder.gs:277	ib_fld_commit	(s:ints,off:int,sh:int,w:int) -> ints	-	Updates state for inventory-builder field commit.
+src/selfhost/source-inventory-builder.gs:282	ib_find_fld_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find field step.
+src/selfhost/source-inventory-builder.gs:287	ib_find_fld	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find field.
+src/selfhost/source-inventory-builder.gs:291	ib_find_struct_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find struct step.
+src/selfhost/source-inventory-builder.gs:296	ib_find_struct	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find struct.
+src/selfhost/source-inventory-builder.gs:300	ib_find_sfld_step	(found:int,k:int,s:ints,src:ints,f0:int,p:int,l:int) -> int	-	Computes inventory-builder find sfld step.
+src/selfhost/source-inventory-builder.gs:305	ib_find_sfld	(s:ints,src:ints,si:int,p:int,l:int) -> int	-	Runs iteration for inventory-builder find sfld.
+src/selfhost/source-inventory-builder.gs:309	ib_emit_sget	(s:ints,base:int,off:int) -> ints	-	Computes updated state for inventory-builder emit sget.
+src/selfhost/source-inventory-builder.gs:312	ib_emit_sset	(s:ints,base:int,off:int,val:int) -> ints	-	Computes updated state for inventory-builder emit sset.
+src/selfhost/source-inventory-builder.gs:316	ib_struct_copy_step	(s:ints,k:int,si:int,rptr:int,base:int) -> ints	-	Computes updated state for inventory-builder struct copy step.
+src/selfhost/source-inventory-builder.gs:320	ib_emit_c64	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit c64.
+src/selfhost/source-inventory-builder.gs:324	ib_emit_rc	(s:ints,op:int,r:int,v:int) -> ints	-	Computes updated state for inventory-builder emit rc.
+src/selfhost/source-inventory-builder.gs:328	ib_emit_bf_get2	(s:ints,r:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf get2.
+src/selfhost/source-inventory-builder.gs:331	ib_emit_bf_get	(s:ints,sh:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf get.
+src/selfhost/source-inventory-builder.gs:334	ib_emit_fld_idx2	(s:ints,off:int) -> ints	-	Computes updated state for inventory-builder emit field idx2.
+src/selfhost/source-inventory-builder.gs:337	ib_emit_fld_idx	(s:ints,idx:int,off:int,st:int) -> ints	-	Computes updated state for inventory-builder emit field index.
+src/selfhost/source-inventory-builder.gs:342	ib_emit_fld_get_fin	(s:ints,base:int,r_idx:int,sh:int,w:int,kd:int) -> ints	-	Updates state for inventory-builder emit field get finalize.
+src/selfhost/source-inventory-builder.gs:346	ib_emit_fld_get2	(s:ints,base:int,sh:int,w:int,kd:int) -> ints	-	Computes updated state for inventory-builder emit field get2.
+src/selfhost/source-inventory-builder.gs:349	ib_emit_fld_get	(s:ints,base:int,idx:int,fi:int) -> ints	-	Computes updated state for inventory-builder emit field get.
+src/selfhost/source-inventory-builder.gs:354	ib_emit_bf_set_end	(s:ints,base:int,r_idx:int) -> ints	-	Updates state for inventory-builder emit bf set end.
+src/selfhost/source-inventory-builder.gs:358	ib_emit_bf_set_fin	(s:ints,base:int,r_idx:int,r_clr:int) -> ints	-	Updates state for inventory-builder emit bf set finalize.
+src/selfhost/source-inventory-builder.gs:362	ib_emit_bf_set_vs	(s:ints,base:int,r_idx:int,r_clr:int,sh:int) -> ints	-	Computes updated state for inventory-builder emit bf set vs.
+src/selfhost/source-inventory-builder.gs:366	ib_emit_bf_set_clr	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int) -> ints	-	Computes updated state for inventory-builder emit bf set clear.
+src/selfhost/source-inventory-builder.gs:369	ib_emit_bf_set_old	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set old.
+src/selfhost/source-inventory-builder.gs:372	ib_emit_bf_set_z	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set z.
+src/selfhost/source-inventory-builder.gs:375	ib_emit_bf_set	(s:ints,base:int,r_idx:int,val:int,sh:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf set.
+src/selfhost/source-inventory-builder.gs:379	ib_emit_fld_set2	(s:ints,base:int,val:int,sh:int,w:int,kd:int) -> ints	-	Computes updated state for inventory-builder emit field set 2 slots.
+src/selfhost/source-inventory-builder.gs:383	ib_emit_fld_set	(s:ints,base:int,idx:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder emit field set.
+src/selfhost/source-inventory-builder.gs:388	ib_scan_rec	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan record.
+src/selfhost/source-inventory-builder.gs:406	ib_scan_st9_go	(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints	-	Updates state for inventory-builder scan st9 continue.
+src/selfhost/source-inventory-builder.gs:419	ib_scan_lo	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints	-	Updates state for inventory-builder scan lo.
+src/selfhost/source-inventory-builder.gs:432	ib_b7	(v:int) -> int	-	Computes inventory-builder byte 7.
+src/selfhost/source-inventory-builder.gs:434	ib_fn_slot	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder function slot.
+src/selfhost/source-inventory-builder.gs:443	ib_ht_base	(s:ints) -> int	-	Computes inventory-builder ht base offset.
+src/selfhost/source-inventory-builder.gs:445	ib_ht_mask	(s:ints) -> int	-	Computes inventory-builder ht mask.
+src/selfhost/source-inventory-builder.gs:447	ib_ht_slot_ok	(s:ints,src:ints,c:int,tp:int,tl:int) -> int	-	Computes inventory-builder ht slot check ok status.
+src/selfhost/source-inventory-builder.gs:450	ib_ht_find	(s:ints,src:ints,tp:int,tl:int) -> int	-	Computes inventory-builder ht find.
+src/selfhost/source-inventory-builder.gs:469	ib_ht_put	(s:ints,b:int,mk:int,sl:int,val:int) -> ints	-	Updates state for inventory-builder ht write.
+src/selfhost/source-inventory-builder.gs:479	ib_fn_reg	(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder function register.
+src/selfhost/source-inventory-builder.gs:485	ib_eff_bit	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder eff bit.
+src/selfhost/source-inventory-builder.gs:505	ib_scan_eff	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan eff.
+src/selfhost/source-inventory-builder.gs:514	ib_find_var_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find variable step.
+src/selfhost/source-inventory-builder.gs:519	ib_find_var	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find variable.
+src/selfhost/source-inventory-builder.gs:523	ib_enum_add_var	(s:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder enum add variable.
+src/selfhost/source-inventory-builder.gs:528	ib_scan_enum	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder scan enum.
+src/selfhost/source-inventory-builder.gs:543	ib_scan_decl	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan declaration.
+src/selfhost/source-inventory-builder.gs:548	ib_scan_tok_go	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints	-	Computes updated state for inventory-builder scan token continue.
+src/selfhost/source-inventory-builder.gs:557	ib_scan_tok	(s:ints,ti:int,src:ints) -> ints	-	Computes updated state for inventory-builder scan token.
+src/selfhost/source-inventory-builder.gs:564	ib_find_fn_step	(found:int,fi:int,s:ints,src:ints) -> int	-	Computes inventory-builder find function step.
+src/selfhost/source-inventory-builder.gs:569	ib_find_fn_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find function continue.
+src/selfhost/source-inventory-builder.gs:574	ib_find_param_step	(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int	-	Computes inventory-builder find param step.
+src/selfhost/source-inventory-builder.gs:579	ib_find_param_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find param continue.
+src/selfhost/source-inventory-builder.gs:584	ib_find_env_step	(found:int,i:int,s:ints,src:ints,p:int,l:int,esp:int) -> int	-	Computes inventory-builder find env step.
+src/selfhost/source-inventory-builder.gs:589	ib_find_env_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find env continue.
+src/selfhost/source-inventory-builder.gs:594	ib_queue_fn_go	(s:ints,fi:int,fb:int,qc:int) -> ints	-	Updates state for inventory-builder queue function continue.
+src/selfhost/source-inventory-builder.gs:601	ib_queue_fn	(s:ints,fi:int) -> ints	-	Computes updated state for inventory-builder queue function.
+src/selfhost/source-inventory-builder.gs:604	ib_vpush	(s:ints,r:int) -> ints	-	Updates state for inventory-builder vpush.
+src/selfhost/source-inventory-builder.gs:609	ib_opush	(s:ints,tag:int,a1:int,a2:int,a3:int) -> ints	-	Updates state for inventory-builder opush.
+src/selfhost/source-inventory-builder.gs:616	ib_zero_at	(s:ints,k:int,base:int) -> ints	-	Updates state for inventory-builder zero at.
+src/selfhost/source-inventory-builder.gs:618	ib_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for inventory-builder set 2 slots.
+src/selfhost/source-inventory-builder.gs:620	ib_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for inventory-builder set 3 slots.
+src/selfhost/source-inventory-builder.gs:622	ib_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for inventory-builder set 4 slots.
+src/selfhost/source-inventory-builder.gs:624	ib_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for inventory-builder set 5 slots.
+src/selfhost/source-inventory-builder.gs:627	ib_row_alloc	(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints	-	Computes updated state for inventory-builder row allocate.
+src/selfhost/source-inventory-builder.gs:635	ib_rap	(s:ints,v:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rap.
+src/selfhost/source-inventory-builder.gs:637	ib_rapk	(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rapk.
+src/selfhost/source-inventory-builder.gs:639	ib_rap3w	(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints	-	Computes updated state for inventory-builder rap3w.
+src/selfhost/source-inventory-builder.gs:642	ib_dec_carry	(s:ints,k:int,base:int) -> ints	-	Computes updated state for inventory-builder decode carry.
+src/selfhost/source-inventory-builder.gs:647	ib_dec_digit	(s:ints,i:int,src:ints,start:int) -> ints	-	Updates state for inventory-builder decode digit.
+src/selfhost/source-inventory-builder.gs:652	ib_emit_int_go	(s:ints,src:ints,p:int,l:int,oc:int) -> ints	-	Updates state for inventory-builder emit integer continue.
+src/selfhost/source-inventory-builder.gs:660	ib_let_seq_step	(s:ints,k:int,esp:int) -> ints	-	Computes updated state for inventory-builder let binding seq step.
+src/selfhost/source-inventory-builder.gs:665	ib_reduce_go	(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints	-	Updates state for inventory-builder reduce continue.
+src/selfhost/source-inventory-builder.gs:677	ib_can_reduce	(s:ints,min_prec:int) -> int	-	Computes inventory-builder can reduce.
+src/selfhost/source-inventory-builder.gs:681	ib_reduce_step	(s:ints,k:int,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce step.
+src/selfhost/source-inventory-builder.gs:685	ib_reduce_deep	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce deep.
+src/selfhost/source-inventory-builder.gs:688	ib_reduce_tail	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce tail.
+src/selfhost/source-inventory-builder.gs:691	ib_reduce_rest	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce rest.
+src/selfhost/source-inventory-builder.gs:694	ib_reduce	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce.
+src/selfhost/source-inventory-builder.gs:699	ib_copy_arg	(s:ints,k:int,base:int,vbase:int) -> ints	-	Updates state for inventory-builder copy arg.
+src/selfhost/source-inventory-builder.gs:703	ib_emit_call_ext	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call ext.
+src/selfhost/source-inventory-builder.gs:712	ib_emit_call_go	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call continue.
+src/selfhost/source-inventory-builder.gs:718	ib_f255	(s:ints,k:int,b:int) -> ints	-	Updates state for inventory-builder f255.
+src/selfhost/source-inventory-builder.gs:720	ib_f255_go	(s:ints,n:int,oc:int) -> ints	-	Computes updated state for inventory-builder f255 continue.
+src/selfhost/source-inventory-builder.gs:722	ib_f255_n	(s:ints,n:int) -> ints	-	Computes updated state for inventory-builder f255 n.
+src/selfhost/source-inventory-builder.gs:725	ib_rap2	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Computes updated state for inventory-builder rap2.
+src/selfhost/source-inventory-builder.gs:728	ib_r3p	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Updates state for inventory-builder r3p.
+src/selfhost/source-inventory-builder.gs:731	ib_u12v	(s:ints,vsp:int,k:int,v:int) -> ints	-	Updates state for inventory-builder u12v.
+src/selfhost/source-inventory-builder.gs:734	ib_emit_ck27	(s:ints,a0:int,a1:int,a2:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck27.
+src/selfhost/source-inventory-builder.gs:739	ib_ck21_s	(s:ints,i:int,oc:int,vb:int) -> ints	-	Updates state for inventory-builder ck21 set.
+src/selfhost/source-inventory-builder.gs:741	ib_emit_ck21	(s:ints,vsp:int,vb:int,oc:int,argc:int) -> ints	-	Computes updated state for inventory-builder emit ck21.
+src/selfhost/source-inventory-builder.gs:748	ib_ck18_go	(s:ints,ck:int,vsp:int,a0:int,a1:int,rs:int) -> ints	-	Updates state for inventory-builder ck18 continue.
+src/selfhost/source-inventory-builder.gs:753	ib_emit_ck2568	(s:ints,ck:int,a0:int,a1:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck2568.
+src/selfhost/source-inventory-builder.gs:760	ib_find_fn_at_step	(found:int,fi:int,s:ints,src:ints,tp:int,tl:int) -> int	-	Computes inventory-builder find function at step.
+src/selfhost/source-inventory-builder.gs:765	ib_find_fn_at	(s:ints,src:ints,tp:int,tl:int) -> int	-	Runs iteration for inventory-builder find function at.
+src/selfhost/source-inventory-builder.gs:769	ib_eff_direct_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff direct token.
+src/selfhost/source-inventory-builder.gs:775	ib_eff_init_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff initialize function.
+src/selfhost/source-inventory-builder.gs:780	ib_eff_prop_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff prop token.
+src/selfhost/source-inventory-builder.gs:790	ib_eff_prop_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff prop function.
+src/selfhost/source-inventory-builder.gs:796	ib_eff_prop_pass	(s:ints,k:int,src:ints) -> ints	-	Updates state for inventory-builder eff prop pass.
+src/selfhost/source-inventory-builder.gs:800	ib_eff_prop_all	(s:ints,src:ints) -> ints	-	Updates state for inventory-builder eff prop all.
+src/selfhost/source-inventory-builder.gs:803	ib_arg_eff_step	(s:ints,k:int,vb:int,dst:int) -> ints	-	Updates state for inventory-builder arg eff step.
+src/selfhost/source-inventory-builder.gs:807	ib_emit_call_mark_eff	(s:ints,callee:int,argc:int,vb:int) -> ints	-	Updates state for inventory-builder emit call mark eff.
+src/selfhost/source-inventory-builder.gs:812	ib_emit_call_mid_b	(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints	-	Updates state for inventory-builder emit call mid byte.
+src/selfhost/source-inventory-builder.gs:827	ib_cli_row1	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 1-argument CLI row after its caller has checked arity and effects.
+src/selfhost/source-inventory-builder.gs:831	ib_cli_row2	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 2-argument CLI row after its caller has checked arity and effects.
+src/selfhost/source-inventory-builder.gs:835	ib_cli_row3	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 3-argument CLI row after its caller has checked arity and effects.
+src/selfhost/source-inventory-builder.gs:839	ib_cli_row4	(s:ints,vsp:int,vb:int,op:int) -> ints	-	Emit an existing 4-argument CLI row after its caller has checked arity and effects.
+src/selfhost/source-inventory-builder.gs:843	ib_emit_cli	(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit cli.
+src/selfhost/source-inventory-builder.gs:955	ib_emit_str_len	(s:ints,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit string length.
+src/selfhost/source-inventory-builder.gs:963	ib_emit_call	(s:ints,ck:int,callee:int,argc:int) -> ints	-	Updates state for inventory-builder emit call.
+src/selfhost/source-inventory-builder.gs:975	ib_emit_u12	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit u12.
+src/selfhost/source-inventory-builder.gs:980	ib_ints_is_zero	(s:ints,r:int) -> bool	-	Returns whether inventory-builder ints is zero.
+src/selfhost/source-inventory-builder.gs:986	ib_ints_close	(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints	-	Updates state for inventory-builder ints close.
+src/selfhost/source-inventory-builder.gs:992	ib_isave_s1	(s0:ints,z:bool,base:int,nz:int,m:int,r:int) -> ints	-	Updates state for inventory-builder isave slot 1.
+src/selfhost/source-inventory-builder.gs:994	ib_ints_save_go	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int,z:bool,nnz:int,nm:int,vsp:int) -> ints	-	Updates state for inventory-builder ints save continue.
+src/selfhost/source-inventory-builder.gs:1000	ib_ints_save	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int) -> ints	-	Computes updated state for inventory-builder ints save.
+src/selfhost/source-inventory-builder.gs:1004	ib_vpop1	(s:ints) -> ints	-	Updates state for inventory-builder vpop1.
+src/selfhost/source-inventory-builder.gs:1007	ib_ints_emit_step	(s:ints,j:int,base:int,idx:int) -> ints	-	Computes updated state for inventory-builder ints emit step.
+src/selfhost/source-inventory-builder.gs:1014	ib_ints_finish_bounds	(s:ints,idx:int,def:int,m:int,acc:int) -> ints	-	Computes updated state for inventory-builder ints finalize bounds.
+src/selfhost/source-inventory-builder.gs:1027	ib_ints_finish_go_after	(s:ints,idx:int,def:int,m:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue after.
+src/selfhost/source-inventory-builder.gs:1033	ib_ints_finish_go	(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue.
+src/selfhost/source-inventory-builder.gs:1037	ib_ints_finish_get	(s:ints,base:int,m:int,nz:int) -> ints	-	Updates state for inventory-builder ints finalize get.
+src/selfhost/source-inventory-builder.gs:1045	ib_parse_iter	(s:ints,src:ints,ti:int,ck:int) -> ints	-	Updates state for inventory-builder parse iter.
+src/selfhost/source-inventory-builder.gs:1052	ib_parse_ident_go	(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse identifier continue.
+src/selfhost/source-inventory-builder.gs:1075	ib_unesc_byte	(c:int) -> int	-	Computes inventory-builder unesc byte.
+src/selfhost/source-inventory-builder.gs:1079	ib_copy_lit_step	(s:ints,k:int,src:ints,sp:int,dp:int) -> ints	-	Updates state for inventory-builder copy literal step.
+src/selfhost/source-inventory-builder.gs:1086	ib_lit_hash	(s:ints,p:int,olen:int) -> int	-	Computes inventory-builder literal hash.
+src/selfhost/source-inventory-builder.gs:1090	ib_lit_eq_step	(acc:int,k:int,s:ints,pa:int,pb:int) -> int	-	Computes inventory-builder literal compare equal step.
+src/selfhost/source-inventory-builder.gs:1094	ib_emit_text_dedup	(s1:ints,lcur:int,olen:int) -> ints	-	Computes updated state for inventory-builder emit text dedup.
+src/selfhost/source-inventory-builder.gs:1103	ib_emit_text	(s:ints,src:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder emit text.
+src/selfhost/source-inventory-builder.gs:1111	ib_pfx_17_go	(s:ints,ti:int,osp:int,at:int,base:int) -> ints	-	Updates state for inventory-builder pfx 17 continue.
+src/selfhost/source-inventory-builder.gs:1118	ib_pfx_21_go	(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder pfx 21 continue.
+src/selfhost/source-inventory-builder.gs:1132	ib_pfx_21_b	(s:ints,ti:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder pfx 21 byte.
+src/selfhost/source-inventory-builder.gs:1136	ib_struct_pfx	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder struct pfx.
+src/selfhost/source-inventory-builder.gs:1146	ib_struct_delim_fin	(s:ints,ti:int,tk:int,osp:int,at:int,si:int,rp:int) -> ints	-	Computes updated state for inventory-builder struct delim finalize.
+src/selfhost/source-inventory-builder.gs:1150	ib_struct_delim_go	(s:ints,ti:int,tk:int,osp:int,at:int,tag:int,si:int,rp:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder struct delim continue.
+src/selfhost/source-inventory-builder.gs:1156	ib_struct_delim	(s:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,si:int,rp:int,fi:int) -> ints	-	Updates state for inventory-builder struct delim.
+src/selfhost/source-inventory-builder.gs:1160	ib_parse_pfx_go	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse pfx continue.
+src/selfhost/source-inventory-builder.gs:1183	ib_env_push	(s:ints,p:int,l:int,r:int) -> ints	-	Updates state for inventory-builder env push.
+src/selfhost/source-inventory-builder.gs:1188	ib_ep_vpop	(s:ints,vsp:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder ep vpop.
+src/selfhost/source-inventory-builder.gs:1192	ib_infix_dot	(s:ints,src:ints,ti:int) -> ints	-	Updates state for inventory-builder infix dot.
+src/selfhost/source-inventory-builder.gs:1201	ib_infix_lbr	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder infix lbr.
+src/selfhost/source-inventory-builder.gs:1205	ib_delim_rbr	(s:ints,src:ints,ti:int,osp:int,vsp:int,a1:int) -> ints	-	Updates state for inventory-builder delim rbr.
+src/selfhost/source-inventory-builder.gs:1213	ib_match_arm_fin	(sc:ints,md1:int,rc:int,ti:int) -> ints	-	Computes updated state for inventory-builder match arm finalize.
+src/selfhost/source-inventory-builder.gs:1216	ib_match_arm_push	(s:ints,md1:int,subj:int,tg:int,is_last:int,ti:int) -> ints	-	Computes updated state for inventory-builder match arm push.
+src/selfhost/source-inventory-builder.gs:1220	ib_match_open_v	(s:ints,ti:int,vi:int,subj:int,md:int) -> ints	-	Updates state for inventory-builder match open v.
+src/selfhost/source-inventory-builder.gs:1225	ib_while_open	(s:ints,ti:int,osp:int,vsp:int) -> ints	-	Computes updated state for inventory-builder while loop open.
+src/selfhost/source-inventory-builder.gs:1229	ib_match_open	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder match open.
+src/selfhost/source-inventory-builder.gs:1237	ib_match_comma_v	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int,vi:int) -> ints	-	Computes updated state for inventory-builder match comma v.
+src/selfhost/source-inventory-builder.gs:1244	ib_match_comma	(s:ints,src:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match comma.
+src/selfhost/source-inventory-builder.gs:1251	ib_match_close	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match close.
+src/selfhost/source-inventory-builder.gs:1258	ib_delim_hi	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder delim hi.
+src/selfhost/source-inventory-builder.gs:1281	ib_emit_break0	(s:ints,ti:int) -> ints	-	Computes updated state for inventory-builder emit break0.
+src/selfhost/source-inventory-builder.gs:1285	ib_close_while	(s:ints,ti:int,o1:int,v1:int,ca:int) -> ints	-	Computes updated state for inventory-builder close while loop.
+src/selfhost/source-inventory-builder.gs:1301	ib_close_loop	(s:ints,ti:int,osp:int) -> ints	-	Computes updated state for inventory-builder close loop.
+src/selfhost/source-inventory-builder.gs:1309	ib_parse_delim_b	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int) -> ints	-	Computes updated state for inventory-builder parse delim byte.
+src/selfhost/source-inventory-builder.gs:1312	ib_parse_delim_go	(s:ints,src:ints,ti:int,tk:int) -> ints	-	Computes updated state for inventory-builder parse delim continue.
+src/selfhost/source-inventory-builder.gs:1315	ib_parse_qmark	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder parse qmark.
+src/selfhost/source-inventory-builder.gs:1321	ib_in_blk_step	(st:int,k:int,s:ints) -> int	-	Computes inventory-builder input blk step.
+src/selfhost/source-inventory-builder.gs:1326	ib_in_block	(s:ints,o1:int) -> bool	-	Returns whether inventory-builder input block.
+src/selfhost/source-inventory-builder.gs:1329	ib_parse_infix	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder parse infix.
+src/selfhost/source-inventory-builder.gs:1339	ib_parse_step	(s:ints,k:int,src:ints) -> ints	-	Computes updated state for inventory-builder parse step.
+src/selfhost/source-inventory-builder.gs:1347	ib_write_ptypes	(s:ints,k:int,hdr:int) -> ints	-	Computes updated state for inventory-builder write ptypes.
+src/selfhost/source-inventory-builder.gs:1353	ib_compile_fn_done	(s:ints,hdr:int) -> ints	-	Updates state for inventory-builder compile function done.
+src/selfhost/source-inventory-builder.gs:1359	ib_cfn_s1	(s0:ints,hdr:int,ar:int,fi:int) -> ints	-	Updates state for inventory-builder cfn slot 1.
+src/selfhost/source-inventory-builder.gs:1362	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints	-	Computes updated state for inventory-builder compile function run.
+src/selfhost/source-inventory-builder.gs:1371	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
+src/selfhost/source-inventory-builder.gs:1378	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
+src/selfhost/source-inventory-builder.gs:1382	ib_finish	(s:ints) -> ints	-	Computes updated state for inventory-builder finalize.
+src/selfhost/source-inventory-builder.gs:1392	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
+src/selfhost/source-inventory-builder.gs:1398	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
+src/selfhost/source-inventory-builder.gs:1402	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
+src/selfhost/source-inventory-builder.gs:1406	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
 src/selfhost/source-inventory-resolver.gs:7	dc_loc	(s:ints) -> int	-	Computes source-inventory-resolver dc loc.
 src/selfhost/source-inventory-resolver.gs:9	dc_fn	(s:ints) -> int	-	Computes source-inventory-resolver dc function.
 src/selfhost/source-inventory-resolver.gs:11	dc_q	(s:ints) -> int	-	Computes source-inventory-resolver dc q.
@@ -15492,55 +15493,57 @@ src/selfhost/source-inventory-resolver.gs:23	dc_plcap	(s:ints) -> int	-	Computes
 src/selfhost/source-inventory-resolver.gs:25	dc_gcap	(s:ints) -> int	-	Computes source-inventory-resolver dc gcap.
 src/selfhost/source-inventory-resolver.gs:27	dc_lncap	(s:ints) -> int	-	Computes source-inventory-resolver dc lncap.
 src/selfhost/source-inventory-resolver.gs:29	dc_bad	(s:ints) -> ints	-	Updates state for source-inventory-resolver dc bad.
-src/selfhost/source-inventory-resolver.gs:31	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
-src/selfhost/source-inventory-resolver.gs:33	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
-src/selfhost/source-inventory-resolver.gs:37	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
-src/selfhost/source-inventory-resolver.gs:39	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
-src/selfhost/source-inventory-resolver.gs:41	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
-src/selfhost/source-inventory-resolver.gs:43	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
-src/selfhost/source-inventory-resolver.gs:47	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
-src/selfhost/source-inventory-resolver.gs:50	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
-src/selfhost/source-inventory-resolver.gs:54	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
-src/selfhost/source-inventory-resolver.gs:64	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
-src/selfhost/source-inventory-resolver.gs:68	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
-src/selfhost/source-inventory-resolver.gs:74	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
-src/selfhost/source-inventory-resolver.gs:77	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
-src/selfhost/source-inventory-resolver.gs:80	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
-src/selfhost/source-inventory-resolver.gs:82	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
-src/selfhost/source-inventory-resolver.gs:84	dc_arg_go	(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
-src/selfhost/source-inventory-resolver.gs:91	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
-src/selfhost/source-inventory-resolver.gs:96	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
-src/selfhost/source-inventory-resolver.gs:99	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
-src/selfhost/source-inventory-resolver.gs:101	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
-src/selfhost/source-inventory-resolver.gs:103	dc_regular_go	(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
-src/selfhost/source-inventory-resolver.gs:107	dc_regular_prep	(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
-src/selfhost/source-inventory-resolver.gs:112	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
-src/selfhost/source-inventory-resolver.gs:114	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
-src/selfhost/source-inventory-resolver.gs:120	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
-src/selfhost/source-inventory-resolver.gs:124	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
-src/selfhost/source-inventory-resolver.gs:126	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
-src/selfhost/source-inventory-resolver.gs:128	dc_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for source-inventory-resolver dc set 5 slots.
-src/selfhost/source-inventory-resolver.gs:130	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
-src/selfhost/source-inventory-resolver.gs:132	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
-src/selfhost/source-inventory-resolver.gs:134	dc_row_43_go	(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,lb:int) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
-src/selfhost/source-inventory-resolver.gs:148	dc_row_mid	(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints	-	Updates state for source-inventory-resolver dc row mid.
-src/selfhost/source-inventory-resolver.gs:163	dc_row_go	(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints	-	Updates state for source-inventory-resolver dc row continue.
-src/selfhost/source-inventory-resolver.gs:168	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
-src/selfhost/source-inventory-resolver.gs:172	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
-src/selfhost/source-inventory-resolver.gs:175	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
-src/selfhost/source-inventory-resolver.gs:180	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
-src/selfhost/source-inventory-resolver.gs:183	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
-src/selfhost/source-inventory-resolver.gs:186	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
-src/selfhost/source-inventory-resolver.gs:188	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
-src/selfhost/source-inventory-resolver.gs:190	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
-src/selfhost/source-inventory-resolver.gs:192	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
-src/selfhost/source-inventory-resolver.gs:194	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
-src/selfhost/source-inventory-resolver.gs:196	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
-src/selfhost/source-inventory-resolver.gs:198	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
-src/selfhost/source-inventory-resolver.gs:203	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish continue.
-src/selfhost/source-inventory-resolver.gs:213	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
-src/selfhost/source-inventory-resolver.gs:219	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
-src/selfhost/source-inventory-resolver.gs:223	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
+src/selfhost/source-inventory-resolver.gs:31	dc_tag	(g:ints,row:int) -> int	-	v1 producers keep plain operation tags; v2 adds bounded row provenance.
+src/selfhost/source-inventory-resolver.gs:34	dc_diag_row	(s:ints,g:ints,row:int) -> ints	-	Publish an invalid-only position word for the first checked row mismatch.
+src/selfhost/source-inventory-resolver.gs:39	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
+src/selfhost/source-inventory-resolver.gs:41	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
+src/selfhost/source-inventory-resolver.gs:45	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
+src/selfhost/source-inventory-resolver.gs:47	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
+src/selfhost/source-inventory-resolver.gs:49	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
+src/selfhost/source-inventory-resolver.gs:51	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
+src/selfhost/source-inventory-resolver.gs:55	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
+src/selfhost/source-inventory-resolver.gs:58	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
+src/selfhost/source-inventory-resolver.gs:62	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
+src/selfhost/source-inventory-resolver.gs:72	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
+src/selfhost/source-inventory-resolver.gs:76	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
+src/selfhost/source-inventory-resolver.gs:82	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
+src/selfhost/source-inventory-resolver.gs:85	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
+src/selfhost/source-inventory-resolver.gs:88	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
+src/selfhost/source-inventory-resolver.gs:90	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
+src/selfhost/source-inventory-resolver.gs:92	dc_arg_go	(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
+src/selfhost/source-inventory-resolver.gs:99	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
+src/selfhost/source-inventory-resolver.gs:104	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
+src/selfhost/source-inventory-resolver.gs:107	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
+src/selfhost/source-inventory-resolver.gs:109	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
+src/selfhost/source-inventory-resolver.gs:111	dc_regular_go	(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
+src/selfhost/source-inventory-resolver.gs:115	dc_regular_prep	(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
+src/selfhost/source-inventory-resolver.gs:120	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
+src/selfhost/source-inventory-resolver.gs:122	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
+src/selfhost/source-inventory-resolver.gs:128	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
+src/selfhost/source-inventory-resolver.gs:132	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
+src/selfhost/source-inventory-resolver.gs:134	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
+src/selfhost/source-inventory-resolver.gs:136	dc_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for source-inventory-resolver dc set 5 slots.
+src/selfhost/source-inventory-resolver.gs:138	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
+src/selfhost/source-inventory-resolver.gs:140	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
+src/selfhost/source-inventory-resolver.gs:142	dc_row_43_go	(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,lb:int) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
+src/selfhost/source-inventory-resolver.gs:156	dc_row_mid	(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints	-	Updates state for source-inventory-resolver dc row mid.
+src/selfhost/source-inventory-resolver.gs:171	dc_row_go	(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints	-	Updates state for source-inventory-resolver dc row continue.
+src/selfhost/source-inventory-resolver.gs:176	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
+src/selfhost/source-inventory-resolver.gs:180	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
+src/selfhost/source-inventory-resolver.gs:183	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
+src/selfhost/source-inventory-resolver.gs:188	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
+src/selfhost/source-inventory-resolver.gs:191	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
+src/selfhost/source-inventory-resolver.gs:194	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
+src/selfhost/source-inventory-resolver.gs:196	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
+src/selfhost/source-inventory-resolver.gs:198	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
+src/selfhost/source-inventory-resolver.gs:200	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
+src/selfhost/source-inventory-resolver.gs:202	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
+src/selfhost/source-inventory-resolver.gs:204	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
+src/selfhost/source-inventory-resolver.gs:206	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
+src/selfhost/source-inventory-resolver.gs:211	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish continue.
+src/selfhost/source-inventory-resolver.gs:221	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
+src/selfhost/source-inventory-resolver.gs:227	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
+src/selfhost/source-inventory-resolver.gs:231	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
 src/selfhost/source-link.gs:10	sl_meta	(symbol:int) -> int ensures result	-	Source-link helper for meta.
 src/selfhost/source-link.gs:12	sl_queue	(n:int) -> int ensures result	-	Source-link helper for queue.
 src/selfhost/source-link.gs:14	sl_templates	(n:int) -> int ensures result	-	Source-link helper for templates.

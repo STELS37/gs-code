@@ -936,13 +936,13 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s2_cap(m:int, s1_out:int, s1
   (_wh2 < 0 || _g2 < 0 || _c2 < 0) ? (let _c = sys_close(s2_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps2(m), s2_fd, m, 200);
 
 /// Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
-effect(fs_rw, mmap) fn emit_s1_diag(m:int, b:int, n:int, code:int) -> int =
+effect(fs_rw, mmap) fn emit_stage_diag(m:int, b:int, n:int, code:int) -> int =
   let pos = rd_i32(b,4)-1 in
   let len = rd_i32(b,8) in
   let tmp = o_ctx(m) in
   (pos < 0 || pos >= n) ? 0 :
   let _f = iterate(fmt_pid_hex_step,8,tmp,pos) in
-  let w0 = sys_write(2,"GS_S1_DIAG|bundle_byte_hex=",27) in
+  let w0 = (code==111||code==112||code==114) ? sys_write(2,"GS_S1_DIAG|bundle_byte_hex=",27) : sys_write(2,"GS_S2_DIAG|bundle_byte_hex=",27) in
   let w1 = sys_write(2,tmp+(_f & 0),8) in
   let w2 = (code == 111 || code == 114) && len>0 && len<=255 && len<=n-pos ?
     (let w = sys_write(2,"|name=",6) in sys_write(2,rd64(m,144)+pos+(w & 0),len)) : 0 in
@@ -975,14 +975,17 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ?
     (let d = s1_out_len >= 8192 ? rd_i32(s1_out, 0) : 0 in
     let code = d == -111 ? 111 : d == -112 ? 112 : d == -114 ? 114 : 1 in
-    let detail = code != 1 ? emit_s1_diag(m,s1_out,src_len,code) : 0 in
+    let detail = code != 1 ? emit_stage_diag(m,s1_out,src_len,code) : 0 in
     die(S_ERR_S1(m),code,m+(detail&0))) :
   let s1_words = rd_i32(s1_out, 4) in let s2_cap = (s1_words > 200000 || src_len > 30000) ? 4194304 : 1048576 in
   let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in let s2_bad0 = (s2_out_len0 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
   let s2_out_len1 = (s2_bad0 == 1 && s2_cap < 2097152) ? run_s2_cap(m, s1_out, s1_words, 2097152) : s2_out_len0 in let s2_bad1 = (s2_out_len1 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
   let s2_out_len = (s2_bad1 == 1 && s2_cap < 4194304) ? run_s2_cap(m, s1_out, s1_words, 4194304) : s2_out_len1 in let s2_out = rd64(m, 200) in let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
   (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 3700000) ?
-    (let d = s2_out_len >= 8192 ? rd_i32(s2_out, 0) : 0 in die(S_ERR_S2(m), d == -211 ? 113 : d == -213 ? 115 : d == -214 ? 116 : 1, m)) :
+    (let d = s2_out_len >= 8192 ? rd_i32(s2_out, 0) : 0 in
+    let code=d==-211?113:d==-213?115:d==-214?116:1 in
+    let detail=code!=1?emit_stage_diag(m,s2_out,src_len,code):0 in
+    die(S_ERR_S2(m),code,m+(detail&0))) :
   let _w2 = wr64(wr64(m, 208, s2_out_len), 216, s2_words) in
   run_s3_s4(m7 + ((_sl + _h1 + _e1 + _um1 + _w2) & 0));
 

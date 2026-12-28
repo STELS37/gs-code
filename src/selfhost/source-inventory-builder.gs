@@ -1,4 +1,5 @@
-// Native GS source-to-inventory compiler (raw ASCII bytes -> 61423 inventory).
+// Native GS source-to-inventory compiler (raw ASCII bytes -> 61423 inventory v2).
+// Raw row tag low 8 bits are the operation; high bits hold authored byte+1 (0 unmapped).
 // Self-contained Stage 1 frontend enabling full 5-stage self-reproduction with zero Stage-0 seed.
 // Semantic failure codes in status word 0: -111 undefined symbol; -112 source arity; -114 duplicate symbol.
 // S1 cap codes (s[0] != 1, fail-closed): -101 E_S1_CAP_EXCEEDED:row_effect_cap(nr>=8192), -102 E_S1_CAP_EXCEEDED:inventory_out_buf(oc>375000), -103 E_S1_CAP_EXCEEDED:ir_row_cap(tr>33600), -104 E_S1_CAP_EXCEEDED:literal_pool_cap(pl>131072), -105 E_S1_CAP_EXCEEDED:oc_plus_pl_buf(oc+pl>380000).
@@ -29,6 +30,12 @@ fn ib_d2(s:ints,o:int) -> int = ints_len(s)==4194304 ? o+1650000 : ints_len(s)==
 fn ib_d3(s:ints,o:int) -> int = ints_len(s)==4194304 ? o+2610000 : ints_len(s)==2097152 ? o+960000 : o;
 /// Computes inventory-builder opcode at.
 fn ib_op_at(s:ints,sp:int) -> int = ints_len(s)==4194304 ? 4162000+4*sp : ib_d1(s,455000)+4*sp;
+/// Position+1 for each pending source operation. Small modes use 896 words
+/// inside the gap after the 1024*4 op stack and before env base 460000.
+/// Large mode uses the free tail immediately after its 4096*4 op stack.
+fn ib_origin_slot(s:ints,sp:int) -> int =
+  sp<0||sp>=(ints_len(s)==4194304?4096:896) ? -1 : (ints_len(s)==4194304?4178384:ib_d1(s,459096))+sp;
+
 /// Computes inventory-builder compare equal step.
 fn ib_eq_step(ok:int,i:int,src:ints,a:int,b:int) -> int =
   ok==1&&ints_get(src,a+i,-1)==ints_get(src,b+i,-2) ? 1 : 0;
@@ -205,7 +212,8 @@ fn ib_vpop(s:ints,v:int) -> ints = ints_set(s,14,v-1);
 /// Updates state for inventory-builder vp.
 fn ib_vp(s:ints,v:int,k:int) -> ints = ints_set(s,14,v-k);
 /// Updates state for inventory-builder opop.
-fn ib_opop(s:ints,o:int) -> ints = ints_set(s,15,o-1);
+fn ib_opop(s:ints,o:int) -> ints =
+  let p=ib_origin_slot(s,o-1) in ints_set(ints_set(s,15,o-1),2030,p<0?0:ints_get(s,p,0));
 /// Updates state for inventory-builder st.
 fn ib_st(s:ints,v:int) -> ints = ints_set(s,20,v);
 /// Updates state for inventory-builder set 2 slots.
@@ -601,7 +609,8 @@ fn ib_vpush(s:ints,r:int) -> ints =
 fn ib_opush(s:ints,tag:int,a1:int,a2:int,a3:int) -> ints =
   let sp=ints_get(s,15,-1),at=ib_op_at(s,sp) in
   sp>=(ints_len(s)==4194304?4096:1024) ? ints_set(s,0,0) :
-  ints_set(ib_s4(s,at,tag,a1,a2,a3),15,sp+1);
+  let p=ib_origin_slot(s,sp) in
+  ints_set(ib_s4(p<0?s:ints_set(s,p,ints_get(s,2030,0)),at,tag,a1,a2,a3),15,sp+1);
 
 /// Updates state for inventory-builder zero at.
 fn ib_zero_at(s:ints,k:int,base:int) -> ints = ints_set(s,base+k,0);
@@ -620,7 +629,7 @@ fn ib_row_alloc(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints =
       ef=(t>=62&&t<=156)||(t>=160&&t<=162)||(t>=170&&t<=175)||((t>=3&&t<=15||t>=47&&t<=53)&&((w1>0&&w1<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w1,-1)!=0)||(t!=6&&t!=15&&w2>0&&w2<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w2,-1)!=0)))||(t==16&&((w1>0&&w1<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w1,-1)!=0)||(w2>0&&w2<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w2,-1)!=0)||(w3>0&&w3<(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)&&ints_get(s,ib_d1(s,473300)+w3,-1)!=0))) ? 1 : 0 in
   ints_get(s,0,-1)!=1 ? ints_set(s,0,0) : nr>=(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192) ? ints_set(s,0,-101) : oc+11>(ints_len(s)==4194304?1200000:ints_len(s)==2097152?768000:375000) ? ints_set(s,0,-102) :
   ib_vpush(ints_set(ints_set(ib_set2(
-    ib_s4(ib_s2(ib_s5(s,oc,t,w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
+    ib_s4(ib_s2(ib_s5(s,oc,t+(ints_get(s,2030,0)<<8),w1,w2,w3,w4),oc+5,0,0),oc+7,0,0,0,0),
     17,nr+1,9,ints_get(s,9,-1)+1),8,oc+11),ib_d1(s,473300)+nr+1,ef),nr+1);
 /// Computes updated state for inventory-builder rap.
 fn ib_rap(s:ints,v:int,t:int,w1:int,w2:int) -> ints = (ib_row_alloc((ib_vp(s,v,2)),t,w1,w2,0,0));
@@ -683,7 +692,7 @@ fn ib_reduce_rest(s:ints,min_prec:int) -> ints =
   ib_can_reduce(s,min_prec)==1 ? ib_reduce_tail(iterate(ib_reduce_step,3,s,min_prec),min_prec) : s;
 /// Computes updated state for inventory-builder reduce.
 fn ib_reduce(s:ints,min_prec:int) -> ints =
-  ib_can_reduce(s,min_prec)==1 ? ib_reduce_rest(ib_reduce_step(s,0,min_prec),min_prec) : s;
+  ib_can_reduce(s,min_prec)==1 ? ints_set(ib_reduce_rest(ib_reduce_step(s,0,min_prec),min_prec),2030,ints_get(s,2030,0)) : s;
 
 // Call emission on ')'
 /// Updates state for inventory-builder copy arg.
@@ -1330,7 +1339,8 @@ fn ib_parse_infix(s:ints,src:ints,ti:int) -> ints =
 fn ib_parse_step(s:ints,k:int,src:ints) -> ints =
   let ti=ints_get(s,11,-1),ed=ints_get(s,12,-1) in
   ints_get(s,0,-1)!=1||ti>ed ? s :
-  ints_get(s,13,-1)==0 ? (let tb=ib_d2(s,520000)+3*ti in ib_parse_pfx_go(s,src,ti,ints_get(s,tb,-1),ints_get(s,tb+1,-1),ints_get(s,tb+2,-1))) : ib_parse_infix(s,src,ti);
+  let pos=ib_diag_tok_pos(s,ti),s1=ints_set(s,2030,pos<0||pos>=1048576?0:pos+1) in
+  ints_get(s,13,-1)==0 ? (let tb=ib_d2(s,520000)+3*ti in ib_parse_pfx_go(s1,src,ti,ints_get(s,tb,-1),ints_get(s,tb+1,-1),ints_get(s,tb+2,-1))) : ib_parse_infix(s1,src,ti);
 
 // Compile one queued function into 61423 format
 /// Computes updated state for inventory-builder write ptypes.
@@ -1376,7 +1386,7 @@ fn ib_finish(s:ints) -> ints =
       tfi=ints_get(s,21,-1),esym=ints_get(s,ib_fb(s,tfi)+7,-1) in
   tr>(ints_len(s)==4194304?131072:ints_len(s)==2097152?65536:33600) ? ints_set(s,0,-103) : pl>(ints_len(s)==4194304?400000:ints_len(s)==2097152?200000:131072) ? ints_set(s,0,-104) : oc+pl>(ints_len(s)==4194304?1600000:ints_len(s)==2097152?900000:380000) ? ints_set(s,0,-105) : qc<1||tr<1||pl<0||8+15*qc+11*tr!=ln ? ints_set(s,0,0) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
-  ints_set(ib_s4(ib_s4(s1,2048,61423,1+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot);
+  ints_set(ib_s4(ib_s4(s1,2048,61423,2+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot);
 
 /// Updates state for inventory-builder build after scan.
 fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
