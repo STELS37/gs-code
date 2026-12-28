@@ -5156,6 +5156,7 @@ integration/slteshka/slteshka_security_engine_v102.gs:5480	slt_v102_v22_b10_b9	(
 integration/slteshka/slteshka_security_engine_v102.gs:5484	slt_v102_strip_v22	(w:int) -> int	-	Strips v22 policy bits when evaluating v102 engine layer.
 integration/slteshka/slteshka_security_engine_v102.gs:5514	w22_slteshka_security_engine_v102_e32de7_slt_v102_post	(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int	-	Finalizes v102 security engine verdict and reason mask.
 integration/slteshka/slteshka_security_engine_v102.gs:5526	w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v102	(	-	Runs slteshka security policy engine v102 evaluation.
+integration/syntax-descriptor-native/descriptor_native_fields.gs:2	main	() -> int	exit	Validate all canonical rules through imported, executable scalar field views.
 pillar5/deterministic-replay/p5_deterministic_replay.gs:2	pack_res	(pos:int, line:int, found:int) -> int	-	Packs replay comparison position, line, and match flag into one u64.
 pillar5/deterministic-replay/p5_deterministic_replay.gs:6	res_pos	(st:int) -> int	-	Extracts the byte divergence offset from a packed replay result.
 pillar5/deterministic-replay/p5_deterministic_replay.gs:8	res_line	(st:int) -> int	-	Extracts the 1-based line number from a packed replay result.
@@ -15857,22 +15858,38 @@ src/selfhost/symbols.gs:113	frontend_symbol_base	(n:int) -> int	-	Returns the ba
 src/selfhost/symbols.gs:118	frontend_lookup_base	(n:int) -> int	-	Returns the base offset of the frontend lookup table for size n.
 src/selfhost/symbols.gs:123	frontend_module_total	(n:int) -> int	-	Returns the total word count allocated for a frontend module of size n.
 src/selfhost/symbols.gs:128	si_output_words	(n:int) -> int	-	Returns the output word count emitted by symbol indexing for size n.
-src/selfhost/syntax.gs:9	infix_or	() -> ints	-	Returns descriptor tuple for binary logical OR operator (||) and precedence.
-src/selfhost/syntax.gs:15	infix_and	() -> ints	-	Returns descriptor tuple for binary logical AND operator (&&) and precedence.
-src/selfhost/syntax.gs:21	infix_eq	() -> ints	-	Returns descriptor tuple for equality operator (==) and precedence.
-src/selfhost/syntax.gs:27	infix_ne	() -> ints	-	Returns descriptor tuple for inequality operator (!=) and precedence.
-src/selfhost/syntax.gs:33	infix_lt	() -> ints	-	Returns descriptor tuple for less-than operator (<) and precedence.
-src/selfhost/syntax.gs:40	infix_lte	() -> ints	-	Returns descriptor tuple for less-than-or-equal operator (<=) and precedence.
-src/selfhost/syntax.gs:47	infix_gt	() -> ints	-	Returns descriptor tuple for greater-than operator (>) and precedence.
-src/selfhost/syntax.gs:54	infix_gte	() -> ints	-	Returns descriptor tuple for greater-than-or-equal operator (>=) and precedence.
-src/selfhost/syntax.gs:61	infix_add	() -> ints	-	Returns descriptor tuple for addition operator (+) and precedence.
-src/selfhost/syntax.gs:67	infix_sub	() -> ints	-	Returns descriptor tuple for subtraction operator (-) and precedence.
-src/selfhost/syntax.gs:73	infix_mul	() -> ints	-	Returns descriptor tuple for multiplication operator (*) and precedence.
-src/selfhost/syntax.gs:78	infix_div	() -> ints	-	Returns descriptor tuple for division operator (/) and precedence.
-src/selfhost/syntax.gs:84	infix_rem	() -> ints	-	Returns descriptor tuple for remainder operator (%) and precedence.
-src/selfhost/syntax.gs:90	prefix_not	() -> ints	-	Returns descriptor tuple for unary logical NOT operator (!) and precedence.
-src/selfhost/syntax.gs:96	prefix_neg	() -> ints	-	Returns descriptor tuple for unary negation operator (-) and precedence.
-src/selfhost/syntax.gs:102	conditional_if	() -> ints	-	Returns descriptor tuple for ternary conditional operator (?:) markers.
+src/selfhost/syntax.gs:11	infix_or_field	(field:int) -> int	-	Native scalar view of the infix_or tuple; -2 means no such field.
+src/selfhost/syntax.gs:17	infix_or	() -> ints	-	Returns descriptor tuple for binary logical OR operator (||) and precedence.
+src/selfhost/syntax.gs:23	infix_and_field	(field:int) -> int	-	Native scalar view of the infix_and tuple; -2 means no such field.
+src/selfhost/syntax.gs:29	infix_and	() -> ints	-	Returns descriptor tuple for binary logical AND operator (&&) and precedence.
+src/selfhost/syntax.gs:35	infix_eq_field	(field:int) -> int	-	Native scalar view of the infix_eq tuple; -2 means no such field.
+src/selfhost/syntax.gs:41	infix_eq	() -> ints	-	Returns descriptor tuple for equality operator (==) and precedence.
+src/selfhost/syntax.gs:47	infix_ne_field	(field:int) -> int	-	Native scalar view of the infix_ne tuple; -2 means no such field.
+src/selfhost/syntax.gs:53	infix_ne	() -> ints	-	Returns descriptor tuple for inequality operator (!=) and precedence.
+src/selfhost/syntax.gs:59	infix_lt_field	(field:int) -> int	-	Native scalar view of the infix_lt tuple; -2 means no such field.
+src/selfhost/syntax.gs:65	infix_lt	() -> ints	-	Returns descriptor tuple for less-than operator (<) and precedence.
+src/selfhost/syntax.gs:72	infix_lte_field	(field:int) -> int	-	Native scalar view of the infix_lte tuple; -2 means no such field.
+src/selfhost/syntax.gs:78	infix_lte	() -> ints	-	Returns descriptor tuple for less-than-or-equal operator (<=) and precedence.
+src/selfhost/syntax.gs:85	infix_gt_field	(field:int) -> int	-	Native scalar view of the infix_gt tuple; -2 means no such field.
+src/selfhost/syntax.gs:91	infix_gt	() -> ints	-	Returns descriptor tuple for greater-than operator (>) and precedence.
+src/selfhost/syntax.gs:98	infix_gte_field	(field:int) -> int	-	Native scalar view of the infix_gte tuple; -2 means no such field.
+src/selfhost/syntax.gs:104	infix_gte	() -> ints	-	Returns descriptor tuple for greater-than-or-equal operator (>=) and precedence.
+src/selfhost/syntax.gs:111	infix_add_field	(field:int) -> int	-	Native scalar view of the infix_add tuple; -2 means no such field.
+src/selfhost/syntax.gs:117	infix_add	() -> ints	-	Returns descriptor tuple for addition operator (+) and precedence.
+src/selfhost/syntax.gs:123	infix_sub_field	(field:int) -> int	-	Native scalar view of the infix_sub tuple; -2 means no such field.
+src/selfhost/syntax.gs:129	infix_sub	() -> ints	-	Returns descriptor tuple for subtraction operator (-) and precedence.
+src/selfhost/syntax.gs:135	infix_mul_field	(field:int) -> int	-	Native scalar view of the infix_mul tuple; -2 means no such field.
+src/selfhost/syntax.gs:141	infix_mul	() -> ints	-	Returns descriptor tuple for multiplication operator (*) and precedence.
+src/selfhost/syntax.gs:146	infix_div_field	(field:int) -> int	-	Native scalar view of the infix_div tuple; -2 means no such field.
+src/selfhost/syntax.gs:152	infix_div	() -> ints	-	Returns descriptor tuple for division operator (/) and precedence.
+src/selfhost/syntax.gs:158	infix_rem_field	(field:int) -> int	-	Native scalar view of the infix_rem tuple; -2 means no such field.
+src/selfhost/syntax.gs:164	infix_rem	() -> ints	-	Returns descriptor tuple for remainder operator (%) and precedence.
+src/selfhost/syntax.gs:170	prefix_not_field	(field:int) -> int	-	Native scalar view of the prefix_not tuple; -2 means no such field.
+src/selfhost/syntax.gs:176	prefix_not	() -> ints	-	Returns descriptor tuple for unary logical NOT operator (!) and precedence.
+src/selfhost/syntax.gs:182	prefix_neg_field	(field:int) -> int	-	Native scalar view of the prefix_neg tuple; -2 means no such field.
+src/selfhost/syntax.gs:188	prefix_neg	() -> ints	-	Returns descriptor tuple for unary negation operator (-) and precedence.
+src/selfhost/syntax.gs:194	conditional_if_field	(field:int) -> int	-	Native scalar view of the conditional_if tuple; -2 means no such field.
+src/selfhost/syntax.gs:200	conditional_if	() -> ints	-	Returns descriptor tuple for ternary conditional operator (?:) markers.
 src/selfhost/type-graph.gs:16	tg_capacity	(n:int) -> int ensures result	-	Computes type-graph tg capacity.
 src/selfhost/type-graph.gs:19	tg_address	(id:int) -> int ensures result	-	Computes type-graph tg address.
 src/selfhost/type-graph.gs:22	tg_frame	(n:int,depth:int) -> int ensures result	-	Computes type-graph tg frame.
@@ -33461,15 +33478,24 @@ tools/gs-spec-gen/gs_spec_gen.gs:144	d_copy_step	(st:int, k:int, src:int) -> int
 tools/gs-spec-gen/gs_spec_gen.gs:150	d_commit	(st:int, src:int) -> int	buf	Deduplicate and commit staged diagnostic code into table.
 tools/gs-spec-gen/gs_spec_gen.gs:167	scan_diag_step	(st:int, i:int, src:int) -> int	buf	Iteration step scanning source bytes for diagnostic code literals.
 tools/gs-spec-gen/gs_spec_gen.gs:192	read_all_step	(st:int, k:int, ctx:int) -> int	read, buf	Iteration step reading input specification bytes from stdin.
-tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_infix_name	(b:int, i:int, n:int) -> int	-	Recognize mul/div/rem/add/sub in canonical syntax (1..5, zero means unrelated).
-tools/gs-spec-gen/gs_spec_gen.gs:220	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
-tools/gs-spec-gen/gs_spec_gen.gs:223	grammar_infix_tuple	(st:int, b:int, i:int, n:int, kind:int) -> int	buf	Read one canonical tuple. Five-slot arrays: seen@296, prec@336, bind@376, op@416; bad@456.
-tools/gs-spec-gen/gs_spec_gen.gs:249	grammar_infix_scan	(st:int, i:int, b:int) -> int	buf	Extract additive and multiplicative rules together directly from canonical syntax text.
-tools/gs-spec-gen/gs_spec_gen.gs:265	grammar_rule_ok	(st:int, slot:int, op:int, prec:int) -> int	-	Match one rule against its token, the family precedence, and left binding power.
-tools/gs-spec-gen/gs_spec_gen.gs:270	grammar_infix_ok	(st:int) -> int	-	Require positive additive precedence below multiplicative; both families associate left.
-tools/gs-spec-gen/gs_spec_gen.gs:278	grammar_op_byte	(c:int) -> int	-	Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
-tools/gs-spec-gen/gs_spec_gen.gs:282	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
-tools/gs-spec-gen/gs_spec_gen.gs:422	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
+tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_name_kind	(b:int, i:int) -> int	-	Match the eight-byte "fn infix" prefix and the exact short operator name.
+tools/gs-spec-gen/gs_spec_gen.gs:214	grammar_line_end	(b:int, i:int, n:int) -> int	-	A canonical declaration or body line ends at LF, CRLF or EOF.
+tools/gs-spec-gen/gs_spec_gen.gs:219	grammar_infix_name	(b:int, i:int, n:int) -> int	-	Recognize old tuple declarations (1..7) and native field declarations (17..23).
+tools/gs-spec-gen/gs_spec_gen.gs:233	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
+tools/gs-spec-gen/gs_spec_gen.gs:236	grammar_uint	(b:int, i:int, n:int) -> int	-	Read one to three decimal digits; pack value*4+length (zero means no digits).
+tools/gs-spec-gen/gs_spec_gen.gs:247	grammar_row	(kind:int) -> int	-	form=0 missing, 1 old tuple, 2 native scalar projection.
+tools/gs-spec-gen/gs_spec_gen.gs:249	grammar_first	(st:int,kind:int) -> int	-	Return the first token unit of an extracted grammar descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:251	grammar_second	(st:int,kind:int) -> int	-	Return the second token unit of an extracted grammar descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:253	grammar_prec	(st:int,kind:int) -> int	-	Return the binding precedence stored in an extracted descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:255	grammar_binding	(st:int,kind:int) -> int	-	Return the right-side binding power stored in an extracted descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:258	grammar_infix_tuple	(st:int, b:int, i:int, n:int, decl:int) -> int	buf	Extract an exact four-field literal in either canonical source representation.
+tools/gs-spec-gen/gs_spec_gen.gs:285	grammar_field_head	(b:int,i:int) -> int	-	A projected literal must directly follow the canonical '  = ints_get(' line.
+tools/gs-spec-gen/gs_spec_gen.gs:294	grammar_infix_scan	(st:int, i:int, b:int) -> int	buf	Extract source literals; legacy wrappers after a native field are not descriptors.
+tools/gs-spec-gen/gs_spec_gen.gs:314	grammar_rule_ok	(st:int, kind:int, op1:int, op2:int, prec:int) -> int	-	Match one infix rule against both token units, precedence and left binding power.
+tools/gs-spec-gen/gs_spec_gen.gs:320	grammar_infix_ok	(st:int) -> int	-	The covered families must have positive ordered precedence and left binding.
+tools/gs-spec-gen/gs_spec_gen.gs:329	grammar_op_byte	(c:int) -> int	-	Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
+tools/gs-spec-gen/gs_spec_gen.gs:334	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
+tools/gs-spec-gen/gs_spec_gen.gs:493	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:17	is_fenced	(st:int, buf:int, s:int, e:int) -> int	buf	Predicate checking whether fenced holds.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:21	check_line	(st:int, buf:int, s:int, e:int) -> int	write, buf	Perform check line (effect: write, mmap).
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:44	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point verifying zero-foreign-language invariants for spec generation.
