@@ -2899,7 +2899,10 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let shift = (form == 40) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
     let _ln = p2_read_id(m + (shift & 0)) in
     let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
-    let _reg = (cid > 0 && vlen > 0) ? p2_register_binding(m, cid, b + voff, vlen, 0, 1) : 0 in
+    let scalar = buf_u64(m + o_cstk() + sp * 64, 48) == 1 in
+    let _reg = (cid > 0 && vlen > 0) ? ((scalar) ?
+      p2_register_loop_binding(m, cid, b + voff, vlen, save_p) :
+      p2_register_binding(m, cid, b + voff, vlen, 0, 1)) : 0 in
     let _rs = p2_s(m, 88, save_p) in
     let _lb = lbuf_slice(m, sp, ip, idl) in
     0 + ((_ln + _reg + _rs + _lb) & 0)

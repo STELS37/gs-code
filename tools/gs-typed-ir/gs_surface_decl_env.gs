@@ -1007,7 +1007,9 @@ effect(mmap) fn find_fn(m:int, h:int) -> int =
 // Unified generation-scoped binding registry in the bridge's existing 4 MiB arena.
 // The declared 4096 rows occupy [3600000,3796608), then 8192 16-byte buckets
 // [3800000,3931072), then dedicated lookup state [3932000,3932128).
-// Each row is [call_id, hash, merged_name_off, name_len, first_type, local_flag].
+// Each row is [call_id, hash, merged_name_off, name_len, first_type, local_flags].
+// The low local bit retains legacy hygiene; upper bits hold an exclusive
+// authored end offset only for a newly introduced scalar helper loop iterator.
 // A bucket is [generation, row_plus_one]. Stale generations are empty; only
 // live rows are reachable. Distinct source spellings remain distinct even if
 // their hashes agree. Exhaustion is rc23, never a silent loss of type/hygiene.
@@ -1095,7 +1097,13 @@ effect(mmap) fn p2_register_binding(m:int, cid:int, ptr:int, len:int, ty:int, lo
     (found > 0) ? (
       let row = m + o_p2_bind_rows() + (found - 1) * 48 in
       let t = (buf_u64(row, 32) == 0 && ty > 0) ? w28_sttb_p64(row, 32, ty) : 0 in
-      let l = (local != 0) ? w28_sttb_p64(row, 40, 1) : 0 in
+      // An ordinary later declaration is not a use of the expired iterator.
+      // Same-spelling declarations while still inside the old scope retain its
+      // bound. Their identity/outer restoration remains a separate milestone.
+      let flags = buf_u64(row, 40) in
+      let end = flags / 2 in
+      let kept = (end > 0 && off < end) ? flags : (flags & 1) in
+      let l = (local != 0) ? w28_sttb_p64(row, 40, kept | 1) : 0 in
       (t + l) & 0
     ) : (
       let n = p2_bind_count(m) in
@@ -1112,15 +1120,24 @@ effect(mmap) fn p2_register_binding(m:int, cid:int, ptr:int, len:int, ty:int, lo
     )
   );
 
-/// Return the first declared type of an exact binding, or zero for absence.
-effect(mmap) fn p2_binding_type(m:int, cid:int, ptr:int, len:int) -> int =
+/// Return an exact binding usable at this original source token.
+effect(mmap) fn p2_binding_use(m:int, cid:int, ptr:int, len:int) -> int =
   let r = p2_binding_find(m, cid, ptr, len) in
+  (r <= 0) ? r : (
+    let end = buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 40) / 2 in
+    (end > 0 && ptr - (m + o_merged()) >= end) ?
+      (let bad = p2_err(m, 32) in bad & 0) : r
+  );
+
+/// Return the first declared type of an exact in-scope binding, or zero for absence.
+effect(mmap) fn p2_binding_type(m:int, cid:int, ptr:int, len:int) -> int =
+  let r = p2_binding_use(m, cid, ptr, len) in
   (r > 0) ? buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 32) : 0;
 
-/// Return whether an exact binding is a hygienically introduced local.
+/// Return whether an exact in-scope binding is a hygienically introduced local.
 effect(mmap) fn p2_binding_local(m:int, cid:int, ptr:int, len:int) -> int =
-  let r = p2_binding_find(m, cid, ptr, len) in
-  (r > 0) ? buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 40) : 0;
+  let r = p2_binding_use(m, cid, ptr, len) in
+  (r > 0) ? (buf_u64(m + o_p2_bind_rows() + (r - 1) * 48, 40) & 1) : 0;
 
 /// Consume a string body without interpreting its code-like bytes during inlining.
 effect(mmap) fn p2_string_byte_s(done:int, _i:int, m:int) -> int =
@@ -1158,6 +1175,59 @@ effect(mmap) fn skip_braces_s(done:int, _i:int, m:int) -> int =
     (c == 125) ? (
       (d == 1) ? 1 : (let _0 = p2_s(m, 280, d - 1) + p2_s(m, 88, p + 1) in 0 + _0)
     ) : (let _0 = p2_s(m, 88, p + 1) in 0 + _0)
+  );
+
+/// Locate a for header's authored opening brace using the CFG scanner's
+/// punctuation rule. This is a boundary scan only, not expression parsing.
+effect(mmap) fn p2_loop_header_s(done:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in let e = p2_g(m, 96) in
+  (done != 0 || p2_g(m, 0) != 0 || p >= e) ? 1 : (
+    let b = p2_g(m, 136) in let c = w28_sttb_ub(b, p) in
+    let d = p2_g(m, 280) in
+    (c == 34) ? p2_skip_string(m) :
+    (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
+      // Share the block scanner's bounded line consumption, not the stricter
+      // expression-body phase1 comment profile.
+      let q = p2_s(m, 88, p + 2) in
+      iterate(p2_skip_line_s, 4096, q & 0, m) & 0
+    ) :
+    (c == 123) ? ((d == 0) ? 1 :
+      (p2_sc_skip_expr_braces(m) + p2_s(m, 280, d)) & 0) :
+    (c == 125 || c == 59) ? (let bad = p2_err(m, 32) in 1) : (
+      let nd = d + ((c == 40 || c == 91) ? 1 : ((c == 41 || c == 93) ? -1 : 0)) in
+      (nd < 0) ? (let bad = p2_err(m, 32) in 1) :
+        (p2_s(m, 280, nd) + p2_s(m, 88, p + 1)) & 0
+    )
+  );
+
+/// Find the exclusive closing-brace offset of a source for body and restore scan state.
+effect(mmap) fn p2_loop_body_end(m:int, header:int) -> int =
+  let saved = p2_g(m, 88) in let depth = p2_g(m, 280) in
+  let a = p2_s(m, 88, header) + p2_s(m, 280, 0) in
+  let h = iterate(p2_loop_header_s, 65536, a & 0, m) in
+  let open = p2_g(m, 88) in let e = p2_g(m, 96) in
+  let b = p2_g(m, 136) in
+  let valid = (h != 0 && p2_g(m, 0) == 0 && open < e && w28_sttb_ub(b, open) == 123 && p2_g(m, 280) == 0) ? 1 : 0 in
+  let init = (valid != 0) ? p2_s(m, 280, 1) + p2_s(m, 88, open + 1) : 0 in
+  let done = (valid != 0) ? iterate(skip_braces_s, 65536, init & 0, m) : 0 in
+  let close = p2_g(m, 88) in
+  let ok = (done != 0 && p2_g(m, 0) == 0 && close < e && w28_sttb_ub(b, close) == 125 && p2_g(m, 280) == 1) ? 1 : 0 in
+  let z = p2_s(m, 88, saved) + p2_s(m, 280, depth) in
+  (ok != 0) ? close + 1 + (z & 0) : (let bad = p2_err(m, 32) in bad & 0);
+
+/// Register an integer-result helper loop iterator and bound a new spelling to its body.
+/// A prior live spelling is unchanged; shadow/restoration is deliberately not solved here.
+effect(mmap) fn p2_register_loop_binding(m:int, cid:int, ptr:int, len:int, header:int) -> int =
+  let prior = p2_binding_find(m, cid, ptr, len) in
+  let old_end = (prior > 0) ? buf_u64(m + o_p2_bind_rows() + (prior - 1) * 48, 40) / 2 : 0 in
+  let off = ptr - (m + o_merged()) in
+  let fresh = (prior == 0 || (old_end > 0 && off >= old_end)) ? 1 : 0 in
+  let reg = p2_register_binding(m, cid, ptr, len, 0, 1) in
+  (p2_g(m, 0) != 0 || fresh == 0) ? reg & 0 : (
+    let end = p2_loop_body_end(m + (reg & 0), header) in
+    let r = p2_binding_find(m, cid, ptr, len) in
+    (end <= off || r <= 0 || p2_g(m, 0) != 0) ? p2_err(m, 32) :
+      w28_sttb_p64(m + o_p2_bind_rows() + (r - 1) * 48, 40, end * 2 + 1) & 0
   );
 
 /// Pass-2 lowering helper: read int s.
