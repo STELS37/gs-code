@@ -718,7 +718,9 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_s3_s4(m:int) -> int =
   let pool_bytes = (s2_pl > 0 && (8192 + (s2_ln + s2_pl) * 4) <= s2_out_len) ? (s2_pl * 4) : 0 in let s3_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr3 = o_ctx(m) + 512 in let s3_cap = (s2_words > 1850000 || s2_f > 4095 || s2_n > 1000) ? 4194304 : (s2_words > 760000 || s2_f > 2048 || s2_n > 500) ? 2097152 : 1048576 in
-  let _h3 = wr64(wr64(hdr3, 0, s3_cap), 8, s2_words) in let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
+  // S3-only entry ABI marker: g[3] low16 entry, next14 effects, bit30 CLI, bit31 reserved.
+  let _abi3 = rd64(m,64)!=0 ? wr32(s2_out,8204,rd_i32(s2_out,8204)|1073741824) : s2_out in
+  let _h3 = wr64(wr64(hdr3, 0, s3_cap), 8, s2_words) in let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in let _c3 = write_seg(s3_fd, s2_out + 8192 + ((_wh3+_abi3) & 0), s2_words * 4, m) in
   let s3_out_len = (_wh3 < 0 || _c3 < 0) ? (let _c = sys_close(s3_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps3(m), s3_fd, m, 240) in let s3_out = rd64(m, 240) in
   (s3_out_len < 44032 || rd_i32(s3_out, 44016) != 91001 || rd_i32(s3_out, 44020) <= 0) ? die(S_ERR_S3(m), 1, m) :
   let ir_count = rd_i32(s3_out, 44020) in let ir_bytes = (ir_count * 5 + 4) * 4 in let atlas_buf = rd64(m, 160) in let atlas_len = rd64(m, 168) in

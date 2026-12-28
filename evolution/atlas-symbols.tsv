@@ -11860,38 +11860,38 @@ selfhost-pure-gs/runtime/gs_launcher_p2.gs:654	parse_arg_step	(m:int, _k:int) ->
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:679	write_all_step	(c:int, _i:int) -> int	fs_rw, buf, exit_group	Write remaining bytes in a loop to a file descriptor.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:689	run_s5_and_write	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 5 and write the final ELF64 output file.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:715	run_s3_s4	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute compiler Stages 3 and 4 in sequence.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:741	imp_line_match	(p:int, n:int, pos:int) -> int	buf	Check whether a line begins with an import statement.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:749	imp_scan_step	(acc:int, _i:int, p:int, n:int) -> int	buf	Scan one line while detecting import directives.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:759	src_has_import	(p:int, n:int) -> int	buf	Check whether a source buffer contains any import directive.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:764	hex_dig	(d:int) -> int	buf	Convert a 4-bit nibble to a lowercase hexadecimal ASCII byte.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:767	fmt_pid_hex_step	(dst:int, i:int, pid:int) -> int	buf	Format a PID nibble as lowercase hexadecimal.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:772	o_cpath	(m:int) -> int	-	Return arena offset for the warm cache file path buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:774	o_chdr	(m:int) -> int	-	Return arena offset for the warm cache entry header.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:776	o_tc_hdr	(m:int) -> int	-	Return arena offset for the toolchain fingerprint header.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:778	o_fp_st	(m:int) -> int	-	Return arena offset for the fstat scratch struct.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:780	o_fp_cur	(m:int) -> int	-	Return arena offset for the current fstat fingerprint buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:782	o_fp_old	(m:int) -> int	-	Return arena offset for the loaded sidecar fingerprint buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:784	o_fp_path	(m:int) -> int	-	Return arena offset for the fstat sidecar path buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:787	hash_mix_byte	(h:int, b:int, prime:int) -> int	buf	Mix a single byte into the 128-bit (h1, h2) hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:792	hash_u64_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix an aligned 8-byte word into the 128-bit hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:798	hash_tail_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix trailing sub-8-byte input into the 128-bit hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:804	hash_buf_pair	(hdr:int, src:int, len:int) -> int	buf	Compute a 128-bit (h1, h2) hash over a byte buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:809	hash_mix_i64	(h:int, v:int, prime:int) -> int	buf	Mix a 64-bit integer into a single hash accumulator.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:815	hash_mix_pair_i64	(hdr:int, v:int) -> int	buf	Mix a 64-bit integer into the 128-bit (h1, h2) hash pair.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:820	fstat_entry	(path:int, st:int, dst:int) -> int	fs_ro, fstat, buf	Collect (ino, size, mtime, ctime) metadata for a path via fstat.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:829	fp_init_path	(d:int) -> int	buf	Initialize the fstat sidecar cache file path.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:835	fp_eq_step	(ok:int, i:int, cur:int, old:int) -> int	buf	Compare one word pair of current vs cached fstat fingerprints.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:840	hash_file_pair	(m:int, path:int, hdr:int) -> int	fs_ro, mmap	Compute a 128-bit hash of a file's contents.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:847	toolchain_hash_pair	(m:int) -> int	fs_ro, fs_rw, fstat, mmap	Compute or load the cached 128-bit toolchain fingerprint.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:866	cache_build_path	(m:int, src:int, src_len:int) -> int	fs_ro, fs_rw, fstat, mmap	Format the warm ELF cache path from the composite 128-bit key.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:879	cache_try_hit	(m:int) -> int	fs_ro, fs_rw, mmap, exit_group	Attempt to serve a compiled ELF64 directly from the warm cache.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:893	cache_store	(m:int, elf_buf:int, elf_len:int) -> int	fs_rw, buf	Atomically store a freshly compiled ELF64 into the warm cache.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:903	run_bundler	(m:int, gd:int, src_path:int) -> int	mmap, fs_ro, fs_rw, proc, exit_group	Invoke the pure-GS bundler when input contains imports.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:921	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:929	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:937	emit_s1_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:956	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:988	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:743	imp_line_match	(p:int, n:int, pos:int) -> int	buf	Check whether a line begins with an import statement.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:751	imp_scan_step	(acc:int, _i:int, p:int, n:int) -> int	buf	Scan one line while detecting import directives.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:761	src_has_import	(p:int, n:int) -> int	buf	Check whether a source buffer contains any import directive.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:766	hex_dig	(d:int) -> int	buf	Convert a 4-bit nibble to a lowercase hexadecimal ASCII byte.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:769	fmt_pid_hex_step	(dst:int, i:int, pid:int) -> int	buf	Format a PID nibble as lowercase hexadecimal.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:774	o_cpath	(m:int) -> int	-	Return arena offset for the warm cache file path buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:776	o_chdr	(m:int) -> int	-	Return arena offset for the warm cache entry header.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:778	o_tc_hdr	(m:int) -> int	-	Return arena offset for the toolchain fingerprint header.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:780	o_fp_st	(m:int) -> int	-	Return arena offset for the fstat scratch struct.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:782	o_fp_cur	(m:int) -> int	-	Return arena offset for the current fstat fingerprint buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:784	o_fp_old	(m:int) -> int	-	Return arena offset for the loaded sidecar fingerprint buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:786	o_fp_path	(m:int) -> int	-	Return arena offset for the fstat sidecar path buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:789	hash_mix_byte	(h:int, b:int, prime:int) -> int	buf	Mix a single byte into the 128-bit (h1, h2) hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:794	hash_u64_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix an aligned 8-byte word into the 128-bit hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:800	hash_tail_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix trailing sub-8-byte input into the 128-bit hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:806	hash_buf_pair	(hdr:int, src:int, len:int) -> int	buf	Compute a 128-bit (h1, h2) hash over a byte buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:811	hash_mix_i64	(h:int, v:int, prime:int) -> int	buf	Mix a 64-bit integer into a single hash accumulator.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:817	hash_mix_pair_i64	(hdr:int, v:int) -> int	buf	Mix a 64-bit integer into the 128-bit (h1, h2) hash pair.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:822	fstat_entry	(path:int, st:int, dst:int) -> int	fs_ro, fstat, buf	Collect (ino, size, mtime, ctime) metadata for a path via fstat.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:831	fp_init_path	(d:int) -> int	buf	Initialize the fstat sidecar cache file path.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:837	fp_eq_step	(ok:int, i:int, cur:int, old:int) -> int	buf	Compare one word pair of current vs cached fstat fingerprints.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:842	hash_file_pair	(m:int, path:int, hdr:int) -> int	fs_ro, mmap	Compute a 128-bit hash of a file's contents.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:849	toolchain_hash_pair	(m:int) -> int	fs_ro, fs_rw, fstat, mmap	Compute or load the cached 128-bit toolchain fingerprint.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:868	cache_build_path	(m:int, src:int, src_len:int) -> int	fs_ro, fs_rw, fstat, mmap	Format the warm ELF cache path from the composite 128-bit key.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:881	cache_try_hit	(m:int) -> int	fs_ro, fs_rw, mmap, exit_group	Attempt to serve a compiled ELF64 directly from the warm cache.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:895	cache_store	(m:int, elf_buf:int, elf_len:int) -> int	fs_rw, buf	Atomically store a freshly compiled ELF64 into the warm cache.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:905	run_bundler	(m:int, gd:int, src_path:int) -> int	mmap, fs_ro, fs_rw, proc, exit_group	Invoke the pure-GS bundler when input contains imports.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:923	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:931	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	emit_s1_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:958	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:990	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:8	gdb18_lit_cmd_bundle	(b:int) -> int	buf	Writes the 'bundle' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:11	lit_cmd_list_deps	(b:int) -> int	buf	Writes the 'list-deps' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:15	gdb18_lit_usage_ld	(b:int) -> int	buf	Implements gdb18 lit usage ld.
@@ -14615,59 +14615,60 @@ src/selfhost/record-emitter.gs:163	rs_f66as_calc	(s:ints,i:int,g:ints,op:int,cou
 src/selfhost/record-emitter.gs:175	rs_tm	(s:ints) -> int	-	Computes register-state tm.
 src/selfhost/record-emitter.gs:177	rs_xm	(s:ints) -> int	-	Computes register-state xm.
 src/selfhost/record-emitter.gs:180	rs_span_chk	(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints	-	Computes updated state for register-state span check.
-src/selfhost/record-emitter.gs:199	rs_span	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state span.
-src/selfhost/record-emitter.gs:212	rs_byte	(x:int,i:int) -> int	-	Computes register-state byte.
-src/selfhost/record-emitter.gs:216	rs_piece_s	(s:ints,w:int) -> int	-	Computes register-state piece set.
-src/selfhost/record-emitter.gs:225	rs_fill	(s:ints,i:int,g:ints,at:int,dst:int) -> ints	-	Computes updated state for register-state fill.
-src/selfhost/record-emitter.gs:231	rs_emit_pin_ls	(s:ints,i:int,p:int,ld:int) -> ints	-	Computes updated state for register-state emit pin ls.
-src/selfhost/record-emitter.gs:235	rs_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for register-state set 3 slots.
-src/selfhost/record-emitter.gs:239	rs_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 4 slots.
-src/selfhost/record-emitter.gs:243	rs_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 2 slots.
-src/selfhost/record-emitter.gs:247	rs_b2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state byte 2.
-src/selfhost/record-emitter.gs:251	rs_b1w	(s:ints,o:int,a:int,v:int) -> ints	-	Updates state for register-state b1w.
-src/selfhost/record-emitter.gs:256	rs_w1b	(s:ints,o:int,v:int,b:int) -> ints	-	Updates state for register-state w1b.
-src/selfhost/record-emitter.gs:261	rs_w2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state w2.
-src/selfhost/record-emitter.gs:266	rs_w3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Computes updated state for register-state w3.
-src/selfhost/record-emitter.gs:270	rs_w4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for register-state w4.
-src/selfhost/record-emitter.gs:274	rs_emit_stub_load_trap	(s:ints,p:int,tgt:int) -> ints	-	Computes updated state for register-state emit stub load trap.
-src/selfhost/record-emitter.gs:280	rs_emit_tramp	(s:ints,k:int,base:int,lt_off:int) -> ints	-	Computes updated state for register-state emit tramp.
-src/selfhost/record-emitter.gs:285	rs_trap_best_wl_one	(s:ints,y:int,c:int) -> ints	-	Computes updated state for register-state trap best wl one.
-src/selfhost/record-emitter.gs:291	rs_trap_best0	(s:ints,i:int) -> ints	-	Computes updated state for register-state trap best0.
-src/selfhost/record-emitter.gs:296	rs_trap_best_wl	(s:ints,k:int) -> ints	-	Computes updated state for register-state trap best wl.
-src/selfhost/record-emitter.gs:301	rs_trap_best	(s:ints,count:int) -> ints	-	Computes updated state for register-state trap best.
-src/selfhost/record-emitter.gs:307	rs_emit_rodata_lea	(s:ints,p:int,x:int,rbase:int) -> ints	-	Computes updated state for register-state emit rodata lea.
-src/selfhost/record-emitter.gs:313	rs_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for register-state copy pool.
-src/selfhost/record-emitter.gs:318	rs_put_i32	(s:ints,b:int,x:int) -> ints	-	Computes updated state for register-state write i32.
-src/selfhost/record-emitter.gs:323	rs_dr_set	(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)	-	Updates state for register-state dr set.
-src/selfhost/record-emitter.gs:325	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:int,rcx:int) -> ints ensures ints_len(result)	-	Updates state for register-state emit 66 continue.
-src/selfhost/record-emitter.gs:330	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
-src/selfhost/record-emitter.gs:338	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
-src/selfhost/record-emitter.gs:343	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
-src/selfhost/record-emitter.gs:348	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
-src/selfhost/record-emitter.gs:356	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
-src/selfhost/record-emitter.gs:358	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
-src/selfhost/record-emitter.gs:364	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
-src/selfhost/record-emitter.gs:367	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
-src/selfhost/record-emitter.gs:374	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
-src/selfhost/record-emitter.gs:381	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
-src/selfhost/record-emitter.gs:409	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
-src/selfhost/record-emitter.gs:441	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
-src/selfhost/record-emitter.gs:445	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Computes updated state for register-state emit cli.
-src/selfhost/record-emitter.gs:556	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
-src/selfhost/record-emitter.gs:578	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
-src/selfhost/record-emitter.gs:587	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
-src/selfhost/record-emitter.gs:594	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
-src/selfhost/record-emitter.gs:600	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
-src/selfhost/record-emitter.gs:607	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
-src/selfhost/record-emitter.gs:614	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
-src/selfhost/record-emitter.gs:620	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
-src/selfhost/record-emitter.gs:625	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
-src/selfhost/record-emitter.gs:636	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
-src/selfhost/record-emitter.gs:645	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
-src/selfhost/record-emitter.gs:649	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
-src/selfhost/record-emitter.gs:653	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
-src/selfhost/record-emitter.gs:661	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
-src/selfhost/record-emitter.gs:667	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
+src/selfhost/record-emitter.gs:200	rs_span	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state span.
+src/selfhost/record-emitter.gs:213	rs_byte	(x:int,i:int) -> int	-	Computes register-state byte.
+src/selfhost/record-emitter.gs:217	rs_piece_s	(s:ints,w:int) -> int	-	Computes register-state piece set.
+src/selfhost/record-emitter.gs:226	rs_fill	(s:ints,i:int,g:ints,at:int,dst:int) -> ints	-	Computes updated state for register-state fill.
+src/selfhost/record-emitter.gs:232	rs_emit_pin_ls	(s:ints,i:int,p:int,ld:int) -> ints	-	Computes updated state for register-state emit pin ls.
+src/selfhost/record-emitter.gs:236	rs_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for register-state set 3 slots.
+src/selfhost/record-emitter.gs:240	rs_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 4 slots.
+src/selfhost/record-emitter.gs:244	rs_set2	(s:ints,a:int,b:int,c:int,d:int) -> ints	-	Updates state for register-state set 2 slots.
+src/selfhost/record-emitter.gs:248	rs_b2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state byte 2.
+src/selfhost/record-emitter.gs:252	rs_b1w	(s:ints,o:int,a:int,v:int) -> ints	-	Updates state for register-state b1w.
+src/selfhost/record-emitter.gs:257	rs_w1b	(s:ints,o:int,v:int,b:int) -> ints	-	Updates state for register-state w1b.
+src/selfhost/record-emitter.gs:262	rs_w2	(s:ints,o:int,a:int,b:int) -> ints	-	Computes updated state for register-state w2.
+src/selfhost/record-emitter.gs:267	rs_w3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Computes updated state for register-state w3.
+src/selfhost/record-emitter.gs:271	rs_w4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for register-state w4.
+src/selfhost/record-emitter.gs:275	rs_emit_stub_load_trap	(s:ints,p:int,tgt:int) -> ints	-	Computes updated state for register-state emit stub load trap.
+src/selfhost/record-emitter.gs:281	rs_emit_tramp	(s:ints,k:int,base:int,lt_off:int) -> ints	-	Computes updated state for register-state emit tramp.
+src/selfhost/record-emitter.gs:286	rs_trap_best_wl_one	(s:ints,y:int,c:int) -> ints	-	Computes updated state for register-state trap best wl one.
+src/selfhost/record-emitter.gs:292	rs_trap_best0	(s:ints,i:int) -> ints	-	Computes updated state for register-state trap best0.
+src/selfhost/record-emitter.gs:297	rs_trap_best_wl	(s:ints,k:int) -> ints	-	Computes updated state for register-state trap best wl.
+src/selfhost/record-emitter.gs:302	rs_trap_best	(s:ints,count:int) -> ints	-	Computes updated state for register-state trap best.
+src/selfhost/record-emitter.gs:308	rs_emit_rodata_lea	(s:ints,p:int,x:int,rbase:int) -> ints	-	Computes updated state for register-state emit rodata lea.
+src/selfhost/record-emitter.gs:314	rs_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for register-state copy pool.
+src/selfhost/record-emitter.gs:319	rs_put_i32	(s:ints,b:int,x:int) -> ints	-	Computes updated state for register-state write i32.
+src/selfhost/record-emitter.gs:324	rs_dr_set	(s:ints,o:int,dr:int,want:int,off:int,v:int) -> ints ensures ints_len(result)	-	Updates state for register-state dr set.
+src/selfhost/record-emitter.gs:326	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:int,rcx:int) -> ints ensures ints_len(result)	-	Updates state for register-state emit 66 continue.
+src/selfhost/record-emitter.gs:331	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
+src/selfhost/record-emitter.gs:339	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
+src/selfhost/record-emitter.gs:344	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
+src/selfhost/record-emitter.gs:349	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
+src/selfhost/record-emitter.gs:357	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
+src/selfhost/record-emitter.gs:359	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
+src/selfhost/record-emitter.gs:365	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
+src/selfhost/record-emitter.gs:368	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
+src/selfhost/record-emitter.gs:375	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
+src/selfhost/record-emitter.gs:382	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
+src/selfhost/record-emitter.gs:412	rs_public_frame	(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints	-	All-scalar vectors use the shared prefix and guard, not region metadata checks.
+src/selfhost/record-emitter.gs:418	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
+src/selfhost/record-emitter.gs:450	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
+src/selfhost/record-emitter.gs:454	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Computes updated state for register-state emit cli.
+src/selfhost/record-emitter.gs:565	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
+src/selfhost/record-emitter.gs:587	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
+src/selfhost/record-emitter.gs:596	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
+src/selfhost/record-emitter.gs:603	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
+src/selfhost/record-emitter.gs:609	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
+src/selfhost/record-emitter.gs:616	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
+src/selfhost/record-emitter.gs:623	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
+src/selfhost/record-emitter.gs:629	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
+src/selfhost/record-emitter.gs:634	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
+src/selfhost/record-emitter.gs:645	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
+src/selfhost/record-emitter.gs:654	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
+src/selfhost/record-emitter.gs:658	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
+src/selfhost/record-emitter.gs:662	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
+src/selfhost/record-emitter.gs:670	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
+src/selfhost/record-emitter.gs:676	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
 src/selfhost/record-projector.gs:5	tf_n	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend n.
 src/selfhost/record-projector.gs:7	tf_f	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend f.
 src/selfhost/record-projector.gs:9	tf_qt	(g:ints,f:int,p:int) -> int	-	Computes typed-record frontend qualifier tag.
@@ -14850,16 +14851,16 @@ src/selfhost/record-projector.gs:1104	tp_shbr_run	(s1:ints,g:ints,root:int,lo:in
 src/selfhost/record-projector.gs:1108	tp_shbr_root	(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints	-	Updates state for typed-record projection shbr root.
 src/selfhost/record-projector.gs:1112	tp_root	(s:ints,g:ints,root:int,np:int) -> ints	-	Computes updated state for typed-record projection root.
 src/selfhost/record-projector.gs:1118	tp_assign_if	(s:ints,span:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign conditional.
-src/selfhost/record-projector.gs:1122	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend prologue.
-src/selfhost/record-projector.gs:1126	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
-src/selfhost/record-projector.gs:1130	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
-src/selfhost/record-projector.gs:1135	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
-src/selfhost/record-projector.gs:1144	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
-src/selfhost/record-projector.gs:1151	tf_function	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend function.
-src/selfhost/record-projector.gs:1156	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend fix byte.
-src/selfhost/record-projector.gs:1163	tf_fix	(s:ints,i:int) -> ints	-	Computes updated state for typed-record frontend fix.
-src/selfhost/record-projector.gs:1170	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Computes updated state for typed-record frontend finalize.
-src/selfhost/record-projector.gs:1176	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
+src/selfhost/record-projector.gs:1124	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	vectors use frame variant 1; region/storage vectors retain variant 0.
+src/selfhost/record-projector.gs:1128	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
+src/selfhost/record-projector.gs:1132	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
+src/selfhost/record-projector.gs:1137	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
+src/selfhost/record-projector.gs:1146	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
+src/selfhost/record-projector.gs:1153	tf_function	(s:ints,i:int,g:ints) -> ints	-	Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
+src/selfhost/record-projector.gs:1158	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend fix byte.
+src/selfhost/record-projector.gs:1165	tf_fix	(s:ints,i:int) -> ints	-	Computes updated state for typed-record frontend fix.
+src/selfhost/record-projector.gs:1172	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Computes updated state for typed-record frontend finalize.
+src/selfhost/record-projector.gs:1178	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
 src/selfhost/riscv64-branch-loop-elf.gs:6	rbl_base	(off:int) -> int	-	Return base byte offset for RISC-V64 branch-loop ELF template.
 src/selfhost/riscv64-branch-loop-elf.gs:89	rbl_n_hi	(n:int) -> int	-	Return high byte of 16-bit instruction/value count.
 src/selfhost/riscv64-branch-loop-elf.gs:91	rbl_n_lo	(n:int) -> int	-	Return low byte of 16-bit instruction/value count.

@@ -181,10 +181,11 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
   ensures ints_len(result)==ints_len(s)
   = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>416)) ? 1 : 0,
         f302=op==302 || op==307 ? 1 : 0,
-        el=(nt==1 ? (op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5 : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n) : (op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==408 ? 17 : op==409 ? 13 : op>=410&&op<=412 ? 6 : op==413 ? 12 : op==414 ? 9 : op==415 ? 10 : op==416 ? 13 : n)),
+        el=(nt==1 ? (op==65 ? 2 : op==66 ? (trap==0 ? (x==0 ? 3 : 6) : (trap==-1 && x<0 ? 8 : 11)) : op==307 ? n+5-(ref==1?17:0) : op==302 ? 10 : op==303 ? (x<=15 ? 26 : 29) : rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? 1 : 2) : 4) : op>=32&&op<=33 && x>=4 && x<=15 ? 3 : n) : (op==28 ? 95 : op==24 ? 47 : op==31 ? 21 : op==25 ? 3 : op==23 ? 6 : op==22 ? 1 : op==29 ? 38 : op==27 ? 8 : op==308 ? 4 : op==309 ? 45 : op==310 ? 9 : op==311 ? 9 : op==312 ? 8 : op==313 ? 11 : op==314 ? 20 : op==315 ? 19 : op==316 ? 20 : op==317 ? 85 : op==318 ? 10 : op==319 ? 1 : op==320 ? 32 : op==321 ? 11 : op==322 ? 9 : op==323 ? 10 : op==324 ? 11 : op==325 ? 11 : op==326 ? 15 : op==327 ? 10 : op==328 ? 8 : op==329 ? 11 : op==330 ? 13 : op==331 ? 10 : op==332 ? 10 : op==333 ? 11 : op==334 ? 9 : op==335 ? 10 : op==336 ? 9 : op==337 ? 9 : op==338 ? 8 : op==339 ? 10 : op==340 ? 11 : op==341 ? 11 : op==342 ? 11 : op==343 ? 15 : op==344 ? 10 : op==345 ? 10 : op==346 ? 10 : op==347 ? 11 : op==348 ? 13 : op==349 ? 8 : op==350 ? 11 : op==351 ? 10 : op==352 ? 10 : op==353 ? 10 : op==354 ? 13 : op==355 ? 11 : op==356 ? 10 : op==357 ? 10 : op==358 ? 10 : op==359 ? 9 : op==360 ? 18 : op==361 ? 18 : op==362 ? 11 : op==363 ? 8 : op==364 ? 10 : op==365 ? 10 : op==366 ? 10 : op==367 ? 8 : op==368 ? 11 : op==369 ? 13 : op==370 ? 9 : op==371 ? 10 : op==372 ? 9 : op==373 ? 10 : op==374 ? 10 : op==375 ? 11 : op==376 ? 13 : op==377 ? 13 : op==378 ? 10 : op==379 ? 9 : op==380 ? 10 : op==381 ? 11 : op==382 ? 11 : op==383 ? 11 : op==384 ? 10 : op==385 ? 13 : op==386 ? 9 : op==387 ? 11 : op==388 ? 9 : op==389 ? 11 : op==390 ? 11 : op==391 ? 11 : op==392 ? 11 : op==393||op==394 ? 10 : op==395||op==396||op==397 ? 11 : op==398||op==400 ? 15 : op==399||op==402||op==403||op==404 ? 13 : op==401 ? 9 : op==405 ? 7 : op==406 ? 8 : op==407 ? 28 : op==408 ? 17 : op==409 ? 13 : op>=410&&op<=412 ? 6 : op==413 ? 12 : op==414 ? 9 : op==415 ? 10 : op==416 ? 13 : n)),
         ne0=op==303 && (trap==ints_get(s,13,0) || trap==ints_get(s,14,0)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>416 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
+       (op==307 && (ref<0 || ref>1 || n!=101 || j!=-1 || t!=-1)) ||
        (f302==1 && (trap<0 || trap>rs_tm(s))) ||
        (op>=32 && op<=34 && (x<0 || x>rs_tm(s))) ||
        ((op==40 || op==54) && (x<0 || x>rs_xm(s))) ||
@@ -405,6 +406,14 @@ fn rs_write_op_hi_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:in
     iterate(rs_fill,n,s,g,ints_get(s,4,0),262144+p)));
 
 
+/// The source-owned public frame recipe has a shared 60-byte frame prefix,
+/// a 17-byte region-descriptor width check, and a shared owner-extent guard.
+/// All-scalar vectors use the shared prefix and guard, not region metadata checks.
+fn rs_public_frame(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = variant==1 ?
+    iterate(rs_fill,24,iterate(rs_fill,60,s,g,at,262144+p),g,at+77,262144+p+60) :
+    iterate(rs_fill,n,s,g,at,262144+p);
 /// Computes updated state for register-state write opcode continue.
 fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -425,7 +434,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==410 && dr==1 ? ints_set(rs_s4(s,262144+p,89,88,72,211),262144+p+4,248) :
     op>=308 && op<=416 ? rs_emit_cli(s,262144+p,op) :
     rs_is_pin_op(op,x)==1 ? (op>=32&&op<=33 ? (x==0 ? ints_set(s,262144+p,op==32?83:91) : rs_b2(s,262144+p,65,(op==32?83:91)+x)) : rs_put_i32(s,262144+p,(x==0?72:76)+35584+(28+8*x)*65536+603979776)) :
-    op==307 ? rs_b1w(iterate(rs_fill,n,s,g,ints_get(s,4,0),262144+p),262144+p+n,232,ints_get(s,12,0)+22-(p+n+5)) :
+    op==307 ? (let variant=ints_get(g,4+5*i+3,0),m=n-(variant==1?17:0) in rs_b1w(rs_public_frame(s,g,ints_get(s,4,0),p,n,variant),262144+p+m,232,ints_get(s,12,0)+22-(p+m+5))) :
     op==302 ? rs_b1w(rs_b1w(s,262144+p,184,b*256+x),262144+p+5,232,ints_get(s,12,0)+488-(p+10)) :
     (op==65 ? (((raw >> 24) & 1)==1 ? s : rs_b2(s,262144+p,106,a)) :
     op==66 ? (f66as==1 ? s : rs_emit_66_go(s,262144+p,a,b,dr,dr==2?1:0)) :

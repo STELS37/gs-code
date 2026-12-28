@@ -1118,9 +1118,11 @@ ensures ints_len(result)==ints_len(s)
 fn tp_assign_if(s:ints,span:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 5, 0)==1 ? iterate(tp_assign,span,s,g) : s;
-/// Computes updated state for typed-record frontend prologue.
+/// Public parameter normalization temporarily saves the complete incoming vector.
+/// Reserve those np slots even for a leaf body with fewer locals. All-scalar
+/// vectors use frame variant 1; region/storage vectors retain variant 0.
 fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)==ints_len(s) =
- pub ? (iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,(tf_gate_b(tf_tok(s,307,np,cnt,0),f,g,ints_get(g, 5, 0),ints_get(g, 6, 0),ints_get(g, 7, 0),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),ints_get(g, 8, 0))),np),g,f,np)) : tf_tok(s,302,np,cnt,0);
+ pub ? (iterate(tf_public_param,tf_f(g,f,2),iterate(tf_public_save,np,(tf_gate_b(tf_tok(s,307,np,cnt<np?np:cnt,np==tf_f(g,f,2)?1:0),f,g,ints_get(g, 5, 0),ints_get(g, 6, 0),ints_get(g, 7, 0),tf_reg_sz(g,3),tf_reg_sz(g,4),tf_reg_sz(g,5),tf_reg_sz(g,6),tf_reg_sz(g,7),ints_get(g, 8, 0))),np),g,f,np)) : tf_tok(s,302,np,cnt,0);
 
 /// Computes updated state for typed-record frontend tick blk.
 fn tf_tick_blk(s:ints,i:int,g:ints) -> ints
@@ -1147,11 +1149,11 @@ ensures ints_len(result)==ints_len(s)
   root<1 || np<1 || np>24 || forced && (np!=1 || own || root>512) ? ints_set(tf_label_now(ints_set(s,3,f),f),0,0) :
   tf_prep(tf_label_now(ints_set(s,3,f),f),g,f,root,np,pub,own,forced);
 
-/// Computes updated state for typed-record frontend function.
+/// Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
 fn tf_function(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
-= let f=i+1 in
-  tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),(f==ints_get(g, 3, 0) || (f==(ints_get(g, 3, 0)&65535) && tf_f(g,f,3)==3)),tf_f(g,f,3)==3,f==ints_get(g, 4, 0));
+= let f=i+1,h=ints_get(g,3,0),entry=h&65535,eff=(h>>16)&16383,cli=(h>>30)&1 in
+  tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),f==entry&&(cli==0||eff==0||tf_f(g,f,3)==3),tf_f(g,f,3)==3,f==ints_get(g,4,0));
 /// Computes updated state for typed-record frontend fix byte.
 fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
@@ -1175,9 +1177,9 @@ fn tf_finish(s:ints,entry:int,n:int) -> ints
 /// Computes updated state for GS compiler lower owned layout source.
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
- = let n=ints_get(g, 1, 0),f=ints_get(g, 2, 0),e0=ints_get(g, 3, 0),e=e0&65535,eff=e0>>16 in
+ = let n=ints_get(g, 1, 0),f=ints_get(g, 2, 0),e0=ints_get(g, 3, 0),e=e0&65535,eff=(e0>>16)&16383,entry_flags=e0>>30 in
    (ints_len(s)!=1048576 && ints_len(s)!=2097152 && ints_len(s)!=4194304) || ints_get(g, 0, 0)!=61101 ||
    n<1 || n>(ints_len(s)==4194304 ? 131072 : ints_len(s)==2097152 ? 65536 : 28500) || f<1 || f>(ints_len(s)==4194304 ? 8192 : ints_len(s)==2097152 ? 4095 : 2048) ||
-   e!=f || eff<0 || eff>16383 || ints_len(g)<9 ||
+   e!=f || entry_flags<0 || entry_flags>1 || ints_len(g)<9 ||
    ints_len(g)>(ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000) || 9+26*n+44*f>ints_len(g) ? s :
    tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,ints_len(s)==4194304 ? 16384 : 4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),ints_len(s)==4194304 ? 1048576 : 2064,0),g),g),e,f+(eff<<16));
