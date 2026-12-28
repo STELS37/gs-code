@@ -60,6 +60,8 @@ fn o_str_slots() -> int = 3546112;
 fn o_str_data() -> int = 3548000;
 /// Return arena offset for match-local bindings (1024 * 16B, one per statement step).
 fn o_match_locals() -> int = 3564544;
+/// Return module spans in merged source (64 * 16B: [start,end), one per module).
+fn o_mod_spans() -> int = 3580928;
 
 /// Surface-to-TIR bridge helper: ub.
 effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -2713,10 +2715,31 @@ fn find_mod(m:int, h:int) -> int =
   let _0 = p2_s(m, 144, h) in
   iterate(find_mod_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m);
 
+effect(mmap)
+/// Hash one module path byte, skipping only a complete redundant "./" segment.
+fn module_key_step(h:int, i:int, ctx:int) -> int =
+  let p = buf_u64(ctx, 0) in let n = buf_u64(ctx, 8) in
+  let c = w28_sttb_ub(p, i) in
+  let boundary = i == 0 ? 1 : (w28_sttb_ub(p, i - 1) == 47 ? 1 : 0) in
+  let next = i + 1 < n ? w28_sttb_ub(p, i + 1) : 0 in
+  let dot_here = (c == 46 && boundary == 1 && next == 47) ? 1 : 0 in
+  let slash_of_dot = (c != 47 || i == 0) ? 0 : (
+    w28_sttb_ub(p, i - 1) != 46 ? 0 :
+    (i == 1 ? 1 : (w28_sttb_ub(p, i - 2) == 47 ? 1 : 0))
+  ) in
+  (dot_here != 0 || slash_of_dot != 0) ? h : fnv_byte(h, c);
+
+effect(mmap)
+/// Module identity ignores redundant "./" directory segments; path for open and diagnostics is unchanged.
+fn module_key(m:int, p:int, n:int) -> int =
+  let ctx = m + w28_sttb_o_st() + 4160 in
+  let _0 = w28_sttb_p64(ctx, 0, p) + w28_sttb_p64(ctx, 8, n) in
+  iterate(module_key_step, n, 1469598103934665603 + (_0 & 0), ctx);
+
 effect(openat, read, close, mmap)
 /// Surface-to-TIR bridge internal helper: load mod file.
 fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
-  let h = w28_sttb_hash_slice(m, path_p, path_l) in
+  let h = module_key(m, path_p, path_l) in
   let exist = find_mod(m, h) in
   (exist >= 0) ? exist : (
     let n = p2_g(m, 8) in
@@ -2888,10 +2911,14 @@ fn resolve_imports_step(done:int, _i:int, m:int) -> int =
         )
       )
     ) : (
-      let _1 = mrg_slice(m, m + o_mpool() + soff + p_after_ws, slen - p_after_ws) in
+      let start = p2_g(m, 24) in
+      let body_len = slen - p_after_ws in
+      let span = m + o_mod_spans() + mi * 16 in
+      let _ms = w28_sttb_p64(span, 0, start) + w28_sttb_p64(span, 8, start + body_len) in
+      let _1 = mrg_slice(m, m + o_mpool() + soff + p_after_ws + (_ms & 0), body_len) in
       let _2 = mrg_b(m, 10) in
       let _3 = w28_sttb_p64(md, 24, 2) + p2_s(m, 32, sp - 1) in
-      0 + ((_0 + _w + _1 + _2 + _3) & 0)
+      0 + ((_0 + _w + _ms + _1 + _2 + _3) & 0)
     )
   );
 
@@ -3381,20 +3408,54 @@ fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
     )
   );
 
-/// Pass-2 lowering helper: reg top fn.
-effect(mmap) fn p2_reg_top_fn(m:int) -> int =
+effect(mmap)
+/// Locate the module containing a merged-source byte offset for diagnostics.
+fn p2_find_module_span_s(found:int, i:int, m:int) -> int =
+  found >= 0 ? found : (
+    let span = m + o_mod_spans() + i * 16 in
+    let pos = p2_g(m, 144) in
+    (pos >= buf_u64(span, 0) && pos < buf_u64(span, 8)) ? i : found
+  );
+
+effect(mmap, write)
+/// Write the original module path corresponding to a merged declaration offset.
+fn p2_write_module_path(m:int, pos:int) -> int =
+  let _0 = p2_s(m, 144, pos) in
+  let i = iterate(p2_find_module_span_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m) in
+  i < 0 ? sys_write(2, "<unknown-module>", 16) : (
+    let md = m + o_mods() + i * 64 in
+    sys_write(2, m + o_mpool() + buf_u64(md, 8), buf_u64(md, 16))
+  );
+
+effect(mmap, write)
+/// Reject duplicate flat-namespace function definitions before call expansion.
+fn p2_duplicate_fn(m:int, prev:int, pos:int, len:int) -> int =
+  let _e = p2_err(m, 32) in
+  let _a = sys_write(2, "GS_SURFACE_TO_TIR=FAIL code=E_DUPLICATE_FUNCTION name=", 54) in
+  let _b = sys_write(2, p2_g(m, 136) + pos + (_a & 0), len) in
+  let _c = sys_write(2, " first=", 7) + p2_write_module_path(m, prev) in
+  let _d = sys_write(2, " second=", 8) + p2_write_module_path(m, pos) in
+  let _n = sys_write(2, "\n", 1) in
+  1 + ((_e + _a + _b + _c + _d + _n) & 0);
+
+/// Register an unambiguous top-level function in the flat imported namespace.
+effect(mmap, write) fn p2_reg_top_fn(m:int) -> int =
   let _ln = p2_read_id(m) in
   let no = p2_g(m, 104) in let nl = p2_g(m, 112) in
   let b = p2_g(m, 136) in
   let is_main = is_kw_main_fn(b + no, nl) in
+  let h = w28_sttb_hash_slice(m, b + no, nl) in
+  let prior = is_main == 0 ? find_fn(m, h) : (0 - 1) in
   let c0 = p2_peek(m) in
-  (c0 != 40 || is_kw_borrow_if(b + no, nl) != 0) ? (let _e = p2_err(m, 32) in 1) : (
+  (c0 != 40 || is_kw_borrow_if(b + no, nl) != 0) ? (let _e = p2_err(m, 32) in 1) :
+  (is_main != 0 && p2_g(m, 256) != 0) ? p2_duplicate_fn(m, p2_g(m, 264), no, nl) :
+  prior >= 0 ? p2_duplicate_fn(m, buf_u64(m + o_fns() + prior * 576, 24), no, nl) : (
     let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
     let fi = p2_g(m, 40) in
     let fe = m + o_fns() + fi * 576 in
     let _init = (is_main == 0) ? (
       (fi >= 64) ? p2_err(m, 32) : (
-        w28_sttb_p64(fe, 0, w28_sttb_hash_slice(m, b + no, nl)) + w28_sttb_p64(fe, 552, 1) +
+        w28_sttb_p64(fe, 0, h) + w28_sttb_p64(fe, 552, 1) +
         p2_s(m, 184, fi) + p2_s(m, 192, 0)
       )
     ) : p2_s(m, 192, 0) in
@@ -3424,7 +3485,7 @@ effect(mmap) fn p2_reg_top_fn(m:int) -> int =
   );
 
 /// Pass-2 lowering helper: collect top s.
-effect(mmap) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
+effect(mmap, write) fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let c = p2_peek(m) in
     (c == 0) ? 1 : (
@@ -3905,7 +3966,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
   );
 
 /// Macro/expression expansion helper: merged to src.
-effect(mmap) fn expand_merged_to_src(m:int) -> int =
+effect(mmap, write) fn expand_merged_to_src(m:int) -> int =
   let mlen = p2_g(m, 24) in
   let _0 = p2_s(m, 136, m + o_merged()) + p2_s(m, 88, 0) + p2_s(m, 96, mlen) +
            p2_s(m, 64, 0) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
@@ -5148,7 +5209,7 @@ fn opt_tir_post(m:int) -> int =
   );
 
 
-effect(openat, read, close, mmap)
+effect(openat, read, close, mmap, write)
 /// Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
 fn compile_file_v4(m:int, path_p:int) -> int =
   let rc1 = resolve_imports(m, path_p) in

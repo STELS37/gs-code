@@ -1,0 +1,19 @@
+#id	exit	result	duplicate_name	first_path	second_path	a.gs	b.gs	common.gs	main.gs
+unique-ab	0	3	-	-	-	fn helper_a()->int { return 1; } fn left()->int { return helper_a(); }	fn helper_b()->int { return 2; } fn right()->int { return helper_b(); }	-	import "a.gs"; import "b.gs"; fn main()->int { return left()+right(); }
+unique-ba	0	3	-	-	-	fn helper_a()->int { return 1; } fn left()->int { return helper_a(); }	fn helper_b()->int { return 2; } fn right()->int { return helper_b(); }	-	import "b.gs"; import "a.gs"; fn main()->int { return left()+right(); }
+duplicate-ab	32	-	helper	a.gs	b.gs	fn helper()->int { return 1; } fn left()->int { return helper(); }	fn helper()->int { return 2; } fn right()->int { return helper(); }	-	import "a.gs"; import "b.gs"; fn main()->int { return left()+right(); }
+duplicate-ba	32	-	helper	b.gs	a.gs	fn helper()->int { return 1; } fn left()->int { return helper(); }	fn helper()->int { return 2; } fn right()->int { return helper(); }	-	import "b.gs"; import "a.gs"; fn main()->int { return left()+right(); }
+duplicate-single-file	32	-	helper	main.gs	main.gs	-	-	-	fn helper()->int { return 1; } fn helper()->int { return 2; } fn main()->int { return helper(); }
+duplicate-main	32	-	main	a.gs	main.gs	fn main()->int { return 1; }	-	-	import "a.gs"; fn main()->int { return 2; }
+duplicate-unused	32	-	helper	a.gs	b.gs	fn helper()->int { return 1; } fn left()->int { return helper(); }	fn helper()->int { return 2; } fn right()->int { return helper(); }	-	import "a.gs"; import "b.gs"; fn main()->int { return 123; }
+repeat-exact-import	0	1	-	-	-	fn helper()->int { return 1; } fn left()->int { return helper(); }	-	-	import "a.gs"; import "a.gs"; fn main()->int { return left(); }
+diamond-shared-module	0	10	-	-	-	import "common.gs"; fn left()->int { return helper(); }	import "common.gs"; fn right()->int { return helper(); }	fn helper()->int { return 5; }	import "a.gs"; import "b.gs"; fn main()->int { return left()+right(); }
+different-prefix-names	0	3	-	-	-	fn helper()->int { return 1; }	fn helper_long()->int { return 2; }	-	import "a.gs"; import "b.gs"; fn main()->int { return helper()+helper_long(); }
+same-name-in-string	0	3	-	-	-	fn helper_a()->int { return 1; } fn left()->int { return helper_a(); }	fn right()->int { return str_eq("fn helper_a","fn helper_a")+1; }	-	import "a.gs"; import "b.gs"; fn main()->int { return left()+right(); }
+duplicate-different-signature	32	-	helper	a.gs	b.gs	fn helper()->int { return 1; }	fn helper(x:int)->int { return x; }	-	import "a.gs"; import "b.gs"; fn main()->int { return helper(); }
+repeat-dot-alias-ab	0	1	-	-	-	fn helper()->int { return 1; } fn left()->int { return helper(); }	-	-	import "a.gs"; import "./a.gs"; fn main()->int { return left(); }
+repeat-dot-alias-ba	0	1	-	-	-	fn helper()->int { return 1; } fn left()->int { return helper(); }	-	-	import "./a.gs"; import "a.gs"; fn main()->int { return left(); }
+repeat-multiple-dot-alias	0	1	-	-	-	fn helper()->int { return 1; } fn left()->int { return helper(); }	-	-	import "././a.gs"; import "a.gs"; fn main()->int { return left(); }
+diamond-dot-alias-ab	0	10	-	-	-	import "common.gs"; fn left()->int { return helper(); }	import "./common.gs"; fn right()->int { return helper(); }	fn helper()->int { return 5; }	import "a.gs"; import "b.gs"; fn main()->int { return left()+right(); }
+diamond-dot-alias-ba	0	10	-	-	-	import "common.gs"; fn left()->int { return helper(); }	import "./common.gs"; fn right()->int { return helper(); }	fn helper()->int { return 5; }	import "b.gs"; import "a.gs"; fn main()->int { return left()+right(); }
+duplicate-distinct-dot-path	32	-	helper	a.gs	./b.gs	fn helper()->int { return 1; } fn left()->int { return helper(); }	fn helper()->int { return 2; } fn right()->int { return helper(); }	-	import "a.gs"; import "./b.gs"; fn main()->int { return left()+right(); }
