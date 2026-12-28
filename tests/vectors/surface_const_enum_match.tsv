@@ -1,0 +1,18 @@
+#id	exit	result	source
+order-0-Same	0	-10	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Same { Same => -10, Mid => 0, High => 33 }; }
+order-0-Mid	0	0	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => -10, Mid => 0, High => 33 }; }
+order-0-High	0	33	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.High { Same => -10, Mid => 0, High => 33 }; }
+order-1-Same	0	-10	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Same { High => 33, Same => -10, Mid => 0, }; }
+order-1-Mid	0	0	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { High => 33, Same => -10, Mid => 0, }; }
+order-1-High	0	33	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.High { High => 33, Same => -10, Mid => 0, }; }
+other-owner	0	91	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Other.Same { Extra => 8, Same => 91 }; }
+used-twice	0	21	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Same { Same => 1, Mid => 2, High => 3 } + match Other.Extra { Same => 10, Extra => 20 }; }
+missing	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1, High => 3 }; }
+duplicate	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1, Mid => 2, Mid => 4, High => 3 }; }
+foreign-arm	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1, Mid => 2, Extra => 3 }; }
+foreign-scrutinee	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Other.High { Same => 1, Extra => 3 }; }
+empty	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid {}; }
+no-comma	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1 Mid => 2, High => 3 }; }
+nonliteral	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1, Mid => 1+1, High => 3 }; }
+nested-not-yet	32	-	enum Other { Same = 91, Extra = 5 } enum Level { Same = 4, Mid = 40, High = 44 } fn main() -> int { return match Level.Mid { Same => 1, Mid => match Other.Same { Same=>2, Extra=>0 }, High => 3 }; }
+aliased-tag	32	-	enum E { A=7, B=7 } fn main() -> int { return match E.A { A=>0, B=>1 }; }

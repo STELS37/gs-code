@@ -339,7 +339,7 @@ fn add_enum(m:int, qh:int, sh:int, val:int) -> int =
   let n = w28_sttb_st_g(m, 32) in
   (n >= 256) ? fail_err(m, 32) : (
     let e = m + o_enums() + n * 32 in
-    let _0 = w28_sttb_p64(e, 0, qh) + w28_sttb_p64(e, 8, sh) + w28_sttb_p64(e, 16, val) + w28_sttb_p64(e, 24, 1) in
+    let _0 = w28_sttb_p64(e, 0, qh) + w28_sttb_p64(e, 8, sh) + w28_sttb_p64(e, 16, val) + w28_sttb_p64(e, 24, w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 224), w28_sttb_st_g(m, 232))) in
     (w28_sttb_st_s(m, 32, n + 1) + _0) & 0
   );
 
@@ -1230,6 +1230,80 @@ fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
     (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0
   );
 
+// Constant enum match milestone: match Owner.Variant { Name => i64, ... }.
+// st+320: owner hash; +328: short name; +336: selected row; +344: result.
+// st+9000..9255: one seen byte per enum row. No recursive arm evaluation.
+effect(mmap)
+/// Find a short variant name within the currently selected enum owner.
+fn match_lookup_s(found:int, i:int, m:int) -> int =
+  let row = m + o_enums() + i * 32 in
+  (buf_u64(row, 24) == w28_sttb_st_g(m, 320) && buf_u64(row, 8) == w28_sttb_st_g(m, 328)) ? i : found;
+
+effect(mmap)
+/// Read a short variant name and look it up within the current enum.
+fn match_lookup_id(m:int) -> int =
+  let n = w28_sttb_read_id(m) in
+  (n == 0) ? (0 - 1) : (
+    let h = w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 88), n) in
+    let s = w28_sttb_st_s(m, 328, h) in
+    iterate(match_lookup_s, w28_sttb_st_g(m, 32), (0 - 1) + (s & 0), m)
+  );
+
+effect(mmap)
+/// Parse one literal match arm and reject repeated or unknown variants.
+fn match_arm_s(done:int, i:int, m:int) -> int =
+  (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 :
+  (w28_sttb_peek_c(m) == 125) ? 1 : (
+    let k = match_lookup_id(m) in
+    (k < 0) ? (let e = fail_err(m, 32) in 1) :
+    (w28_sttb_ub(m + w28_sttb_o_st() + 9000, k) != 0) ? (let e = fail_err(m, 32) in 1) : (
+      let a = w28_sttb_expect_c(m, 61) in
+      let b = w28_sttb_expect_c(m, 62) in
+      let ok = w28_sttb_read_int(m) in
+      (ok == 0) ? (let e = fail_err(m, 32) in 1) : (
+        let v = w28_sttb_st_g(m, 56) in
+        let s = (k == w28_sttb_st_g(m, 336)) ? w28_sttb_st_s(m, 344, v) : 0 in
+        let t = w28_sttb_sb(m + w28_sttb_o_st() + 9000, k, 1) in
+        let c = w28_sttb_peek_c(m) in
+        (c == 125) ? 1 : (w28_sttb_expect_c(m, 44) + ((a + b + s + t) & 0))
+      )
+    )
+  );
+
+effect(mmap)
+/// Require every variant of the selected enum to appear exactly once.
+fn match_validate_s(bad:int, i:int, m:int) -> int =
+  let row = m + o_enums() + i * 32 in
+  (bad != 0 || buf_u64(row, 24) != w28_sttb_st_g(m, 320)) ? bad :
+  (w28_sttb_ub(m + w28_sttb_o_st() + 9000, i) == 0) ? 1 : (
+    // Two members with the selected discriminant would make the result ambiguous.
+    let chosen = w28_sttb_st_g(m, 336) in
+    (i != chosen && buf_u64(row, 16) == buf_u64(m + o_enums() + chosen * 32, 16)) ? 1 : 0
+  );
+
+effect(mmap)
+/// Lower an exhaustive match of a qualified constant enum variant to an i64 literal.
+fn parse_const_enum_match(m:int) -> int =
+  let n = w28_sttb_read_id(m) in
+  let h = w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 88), n) in
+  let a = w28_sttb_st_s(m, 320, h) in
+  let b = w28_sttb_expect_c(m, 46) in
+  let k = match_lookup_id(m) in
+  (k < 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
+    let c = w28_sttb_st_s(m, 336, k) in
+    let cnt = w28_sttb_st_g(m, 32) in
+    let d = w28_sttb_zero_mem(m, m + w28_sttb_o_st() + 9000, cnt) in
+    let f = w28_sttb_expect_c(m, 123) in
+    let g = iterate(match_arm_s, cnt + 1, (a + b + c + d + f) & 0, m) in
+    let j = w28_sttb_expect_c(m, 125) in
+    let bad = iterate(match_validate_s, cnt, (g + j) & 0, m) in
+    (bad != 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
+      let v = w28_sttb_st_g(m, 344) in
+      let emit = pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v) in
+      emit & 0
+    )
+  );
+
 effect(mmap)
 /// Surface parser helper: primary atom without outer parentheses.
 fn parse_primary_atom(m:int) -> int =
@@ -1247,6 +1321,7 @@ fn parse_primary_atom(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      (l1 == 5 && w28_sttb_ub(p1, 0) == 109 && w28_sttb_ub(p1, 1) == 97 && w28_sttb_ub(p1, 2) == 116 && w28_sttb_ub(p1, 3) == 99 && w28_sttb_ub(p1, 4) == 104 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ? parse_const_enum_match(m) :
       (is_kw_arena(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? (
         let _0 = w28_sttb_expect_c(m, 40) in
         let aoff = (w28_sttb_peek_c(m) == 41) ? 0 : (
