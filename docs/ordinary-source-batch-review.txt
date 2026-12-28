@@ -5,6 +5,22 @@ approved test obligation. This is a source review and measurement plan, not a
 release or deployment mechanism. Current evidence does not establish production
 performance, service fault causes, leak freedom or remote data integrity.
 
+Ordinary source references (static contract, data only)
+----------------------------------------------------
+REF	ci/checks.tsv
+REF	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
+REF	tools/gs-typed-ir/gs_typed_ir_compiler.gs
+REF	std/slice.gs
+REF	examples/pure-gs/language_learn_exec.gs
+REF	examples/pure-gs/language_learn_surface.gs.txt
+REF	tests/vectors/surface_typed_enum_match.tsv
+
+These are the concrete ordinary inputs and coverage-reference files for the
+source review pilot, not commands, eligibility claims, or proof of a measured
+throughput result. A static metadata check verifies reference presence and
+summary/roadmap/boot count consistency only. It does not certify publication,
+snapshot identity, live state, task readiness, or execution of a referenced gate.
+
 P0 — One reviewed source candidate per compatible batch
 Record exact base commit, ordered source-patch hashes, final tree identity,
 source ownership (paths and contracts), read dependencies and affected test

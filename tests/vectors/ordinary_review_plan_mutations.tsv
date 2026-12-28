@@ -1,0 +1,7 @@
+#id	mutation	expected_failure
+doc-missing-section	doc_missing_section	DOC_SHAPE
+doc-missing-reference	doc_missing_reference	DOC_REFERENCES
+doc-duplicate-reference	doc_duplicate_reference	DOC_REFERENCES
+doc-unknown-reference	doc_unknown_reference	DOC_REFERENCES
+docs-prose-positive	doc_prose_append	PASS
+doc-file-replaced-by-directory	doc_fake_directory	SOURCE_REFERENCE
