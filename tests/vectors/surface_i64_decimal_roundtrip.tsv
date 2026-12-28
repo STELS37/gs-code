@@ -1,0 +1,32 @@
+#id	expected_rc	expected_i64	exact_min_spelling	source
+min-input	0	-9223372036854775808	always	fn main()->int { let a:int=-9223372036854775808; return a; }
+min-direct	0	-9223372036854775808	always	fn main()->int { return -9223372036854775808; }
+min-neighbor	0	-9223372036854775807	none	fn main()->int { let a:int=-9223372036854775807; return a; }
+max	0	9223372036854775807	none	fn main()->int { let a:int=9223372036854775807; return a; }
+max-neighbor	0	9223372036854775806	none	fn main()->int { let a:int=9223372036854775806; return a; }
+negative-one	0	-1	none	fn main()->int { return -1; }
+negative-ten	0	-10	none	fn main()->int { return -10; }
+negative-hundred	0	-100	none	fn main()->int { return -100; }
+zero	0	0	none	fn main()->int { return 0; }
+negative-zero	0	0	none	fn main()->int { return -0; }
+positive-small	0	123456789	none	fn main()->int { return 123456789; }
+leading-zero-max	0	9223372036854775807	none	fn main()->int { return 000009223372036854775807; }
+leading-zero-min	0	-9223372036854775808	always	fn main()->int { return -000009223372036854775808; }
+assign-min	0	-9223372036854775808	always	fn main()->int { let a:int=0; assign(a,-9223372036854775808); return a; }
+helper-min	0	-9223372036854775808	always	fn value()->int { return -9223372036854775808; } fn main()->int { return value(); }
+helper-arg-min	0	-9223372036854775808	always	fn value(a:int)->int { return a; } fn main()->int { return value(-9223372036854775808); }
+shift-fold-min	0	-9223372036854775808	opt	fn main()->int { let a:int=1; let b:int=63; return (a << b); }
+sub-fold-min	0	-9223372036854775808	none	fn main()->int { let a:int=-9223372036854775807; let b:int=1; return (a-b); }
+mul-fold-min	0	-9223372036854775808	none	fn main()->int { let a:int=-4611686018427387904; let b:int=2; return (a*b); }
+helper-fold-min	0	-9223372036854775808	opt	fn value(a:int,b:int)->int { return (a << b); } fn main()->int { return value(1,63); }
+min-div10	0	-922337203685477580	none	fn main()->int { let a:int=-9223372036854775808; let b:int=10; return (a/b); }
+min-rem10	0	-8	none	fn main()->int { let a:int=-9223372036854775808; let b:int=10; return (a%b); }
+enum-min	0	-9223372036854775808	always	enum E { A=-9223372036854775808, B=1 } fn main()->int { return E.A; }
+overflow-positive	32	-	none	fn main()->int { return 9223372036854775808; }
+overflow-negative	32	-	none	fn main()->int { return -9223372036854775809; }
+overflow-u64-max	32	-	none	fn main()->int { return 18446744073709551615; }
+overflow-neg-u64	32	-	none	fn main()->int { return -18446744073709551616; }
+overflow-many-digits	32	-	none	fn main()->int { return 99999999999999999999999999999; }
+overflow-assignment	32	-	none	fn main()->int { let a:int=0; assign(a,9223372036854775808); return a; }
+overflow-helper	32	-	none	fn value()->int { return -9223372036854775809; } fn main()->int { return value(); }
+overflow-enum	32	-	none	enum E { A=9223372036854775808,B=1 } fn main()->int { return E.A; }

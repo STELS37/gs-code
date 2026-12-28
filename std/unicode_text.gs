@@ -260,3 +260,111 @@ fn utf16_ok_code() -> int = 0;
 
 /// Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
 fn utf16_err_surr() -> int = -1;
+
+// Native UTF-8 scalar stream ABI v1.
+// 64-byte context of signed i64 words: status, consumed absolute byte offset,
+// remaining continuation bytes, partial scalar, sequence width, lead byte,
+// receipts emitted by last feed, successfully consumed bytes by last feed.
+// Each 24-byte receipt: Unicode scalar, absolute byte start, encoded width.
+// Status 0 active, 1 finalized, -1 malformed byte, -2 incomplete EOF,
+// -3 absolute byte offset overflow. API argument/capacity errors -4 leave
+// initialized context untouched. First parse failure sticky; offending byte
+// not consumed. No pointer retained and no allocation. Input, context and
+// output receipts are caller-owned non-overlapping, correctly sized buffers.
+
+/// Return stream context bytes.
+fn std_utf8_stream_context_size()->int = 64;
+/// Return scalar receipt stride in bytes.
+fn std_utf8_scalar_receipt_size()->int = 24;
+
+/// Store one context/receipt word and return pointer for effect sequencing.
+effect(mmap) fn utf8s_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Initialize an empty scalar stream context.
+effect(mmap) fn std_utf8_stream_init(c:int)->int =
+  c==0 ? -4 :
+  let a=utf8s_put(c,0,0) in let b=utf8s_put(a,8,0) in
+  let d=utf8s_put(b,16,0) in let e=utf8s_put(d,24,0) in
+  let f=utf8s_put(e,32,0) in let g=utf8s_put(f,40,0) in
+  let h=utf8s_put(g,48,0) in utf8s_put(h,56,0)&0;
+
+/// Return terminal status or active status.
+effect(mmap) fn std_utf8_stream_status(c:int)->int =
+  c==0 ? -4 : buf_u64(c,0);
+
+/// Return successfully consumed bytes from stream start.
+effect(mmap) fn std_utf8_stream_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,8);
+
+/// Return receipt count produced by last nonnegative feed.
+effect(mmap) fn std_utf8_stream_last_scalars(c:int)->int =
+  c==0 ? -4 : buf_u64(c,48);
+
+/// Check first continuation against the strict scalar range for a known multibyte lead.
+/// Reject impossible prefixes immediately instead of waiting for remaining bytes.
+fn std_utf8_first_tail_ok(lead:int,b:int)->int =
+  std_cc_is_cont_byte(b)==0 ? 0 :
+  lead==224 ? (b>=160 ? 1 : 0) :
+  lead==237 ? (b<=159 ? 1 : 0) :
+  lead==240 ? (b>=144 ? 1 : 0) :
+  lead==244 ? (b<=143 ? 1 : 0) : 1;
+
+/// Write a complete scalar receipt and clear pending sequence state.
+effect(mmap) fn utf8s_emit(c:int,out:int,cp:int,width:int)->int =
+  let count=buf_u64(c,48) in let row=out+count*24 in
+  let a=utf8s_put(row,0,cp) in let b=utf8s_put(a,8,buf_u64(c,8)-width) in
+  let d=utf8s_put(b,16,width) in let e=utf8s_put(c+(d&0),48,count+1) in
+  let f=utf8s_put(e,16,0) in let g=utf8s_put(f,24,0) in
+  let h=utf8s_put(g,32,0) in utf8s_put(h,40,0);
+
+/// Accept a byte and update both local and absolute consumed positions.
+effect(mmap) fn utf8s_accept(c:int,i:int)->int =
+  let a=utf8s_put(c,8,buf_u64(c,8)+1) in utf8s_put(a,56,i+1);
+
+/// Consume a leading ASCII byte or establish a pending multi-byte scalar.
+effect(mmap) fn utf8s_lead(c:int,i:int,b:int,out:int)->int =
+  let width=std_utf8_seq_len(b) in
+  width==0 ? utf8s_put(c,0,-1) :
+  let a=utf8s_accept(c,i) in
+  width==1 ? utf8s_emit(a,out,b,1) :
+  let base=width==2 ? 192 : width==3 ? 224 : 240 in
+  let d=utf8s_put(a,16,width-1) in let e=utf8s_put(d,24,b-base) in
+  let f=utf8s_put(e,32,width) in utf8s_put(f,40,b);
+
+/// Consume one continuation, reusing the canonical scalar/overlong checks.
+effect(mmap) fn utf8s_tail(c:int,i:int,b:int,out:int)->int =
+  let remaining=buf_u64(c,16) in let width=buf_u64(c,32) in let lead=buf_u64(c,40) in
+  std_cc_is_cont_byte(b)==0 || (remaining==width-1 && std_utf8_first_tail_ok(lead,b)==0) ?
+    utf8s_put(c,0,-1) :
+  let cp=buf_u64(c,24)*64+b-128 in
+  remaining==1 && std_utf8_not_overlong(width,cp)==0 ? utf8s_put(c,0,-1) :
+  let a=utf8s_accept(c,i) in
+  remaining==1 ? utf8s_emit(a,out,cp,width) :
+  let d=utf8s_put(a,16,remaining-1) in utf8s_put(d,24,cp);
+
+/// Incremental decoder transition; stop reading bytes after first failure.
+effect(mmap) fn utf8s_step(c:int,i:int,p:int,out:int)->int =
+  buf_u64(c,0)!=0 ? c :
+  buf_u64(c,8)>=9223372036854775807 ? utf8s_put(c,0,-3) :
+  let b=buf_byte(p,i)&255 in
+  buf_u64(c,16)==0 ? utf8s_lead(c,i,b,out) : utf8s_tail(c,i,b,out);
+
+/// Consume at most min(n,capacity) bytes; at most one receipt per byte.
+/// Returns consumed prefix. Read status for a parse failure. Empty input
+/// is not EOF; a rejected argument or prior error returns a negative code.
+effect(mmap) fn std_utf8_stream_feed(c:int,p:int,n:int,out:int,capacity:int)->int =
+  c==0 || n<0 || capacity<0 || capacity>384307168202282325 ||
+    (n>0 && (p==0 || out==0 || capacity==0)) ? -4 :
+  let st=buf_u64(c,0) in st==1 ? -4 : st<0 ? st :
+  let a=utf8s_put(c,48,0) in let b=utf8s_put(a,56,0) in
+  let steps=n<capacity ? n : capacity in
+  let d=steps==0 ? b : iterate(utf8s_step,steps,b,p,out) in buf_u64(d,56);
+
+/// Mark EOF. An incomplete sequence is sticky -2 at the consumed offset.
+/// Successful finish is idempotent; BOM and NUL are ordinary data.
+effect(mmap) fn std_utf8_stream_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st :
+  let a=utf8s_put(c,48,0) in let b=utf8s_put(a,56,0) in
+  buf_u64(b,16)!=0 ? (utf8s_put(b,0,-2)&0)-2 : (utf8s_put(b,0,1)&0);
