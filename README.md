@@ -49,6 +49,8 @@ For a small complete offline native application, try the [bounded CSV summary CL
 
 The [local text metrics reference](examples/pure-gs/local_text_metrics.txt) demonstrates explicit versioned data, native multi-module UTF-8 input, inspection and non-overwriting migration.
 
+The [local reading log reference](examples/pure-gs/local_reading_log.txt) demonstrates a second bounded native app with Gregorian records, explicit schema1/2 data and non-overwriting migration.
+
 ## What's implemented, what's still evolving
 
 | Area | Scope |

@@ -1,0 +1,132 @@
+LOCAL READING LOG — bounded offline native application and data-compatibility pilot
+
+This independent example uses synthetic reading-minute records only. It accepts a
+small local ASCII stdin stream, reports reading-entry metrics and explicit versioned
+binary summaries, inspects exact schemas, and writes migrated data to separate
+stdout. No actual personal reading data, services, clock, database, registry,
+device, installed GS runtime, automatic upgrade, deployment or stable-release claim.
+
+Source modules:
+  local_app_bounded_stats.gs       existing shared pure bounded-add/max contract
+  local_reading_log_parse.gs        strict row grammar and civil date validation
+  local_reading_log_core.gs         entry reducer and bounded distinct-day keys
+  local_reading_log_data.gs         fixed little-endian v1/v2 envelope and guards
+  local_reading_log_io.gs           bounded local I/O and exact display
+  local_reading_log_v1.gs           raw input -> schema1
+  local_reading_log_v2.gs           raw input -> schema2
+  local_reading_log_inspect_v1.gs   schema1 -> legacy base-only text
+  local_reading_log_inspect_v2.gs   schema1/2 -> text incl optional fields
+  local_reading_log_migrate_v2.gs   schema1/2 -> canonical schema2 binary
+The parser imports exact std/time_core.gs Gregorian helper and its std/math.gs
+source dependency. Both applications consume the same existing bounded_stats
+source, not duplicated helpers. That is one real shared source dependency, not a
+verified package lock, public API evolution or generic summary-wire library.
+Shared source expected SHA-256 for this exact fixture dependency:
+shared_library_sha256=9b31859e71ab6e1abccad55f6559962f6fa37f1798ee85280b4acee1dabebe19
+
+From the root of a pinned source checkout, use explicit dependencies and separate
+native x86-64 ELF64 entry artifacts. The current example is not an install step:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for mode in v1 v2 inspect_v1 inspect_v2 migrate_v2; do
+    for copy in a b; do
+      "$S" --det-compile "examples/pure-gs/local_reading_log_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_reading_log_io.gs --dep examples/pure-gs/local_reading_log_core.gs --dep examples/pure-gs/local_reading_log_parse.gs --dep examples/pure-gs/local_reading_log_data.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/time_core.gs --dep std/math.gs
+      "$S" --check-elf64 "$D/$mode.$copy.elf"
+      chmod u+x "$D/$mode.$copy.elf"
+    done
+    cmp "$D/$mode.a.elf" "$D/$mode.b.elf"
+  done
+  printf '2024-01-02 30\n2024-01-01 10\r\n2024-01-02 20' >"$D/input.txt"
+  env -i PATH="" "$D/v2.a.elf" <"$D/input.txt" >"$D/new.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/new.data"
+  env -i PATH="" "$D/v1.a.elf" <"$D/input.txt" >"$D/old.data"
+  env -i PATH="" "$D/inspect_v1.a.elf" <"$D/old.data"
+  cp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/migrate_v2.a.elf" <"$D/old.data" >"$D/migrated.data"
+  cmp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/migrated.data"
+  env -i PATH="" "$D/migrate_v2.a.elf" <"$D/migrated.data" >"$D/migrated.again"
+  cmp "$D/migrated.data" "$D/migrated.again"
+
+The three inspection stdout lines (LF terminated, normal status zero):
+
+  kind=reading_log schema=2 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102 max_minutes=30 distinct_days=2
+  kind=reading_log schema=1 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102
+  kind=reading_log schema=2 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102 max_minutes=UNKNOWN distinct_days=UNKNOWN
+
+Keep original and migrated bytes separate. The legacy inspector accepts schema1
+but rejects schema2. These fixed entry artifacts are from one reviewed revision,
+not two historically released app versions or GS language compatibility profiles.
+
+Raw grammar: each row is exactly YYYY-MM-DD ASCII space canonical nonnegative
+minutes with 1..4 decimal digits, 0..1440. No leading zero except "0". Explicit
+Gregorian years 2000..2099, actual date validity from std_time_is_valid_date.
+Rows separated by LF or CRLF; optional final unterminated row. Empty input has
+zero entries. Blank, non-ASCII, extra fields, bare CR and malformed spelling are
+rejected. Unordered dates and repeated days are valid; each row is an entry.
+Earliest/latest use validated YYYYMMDD keys, max_minutes is per-entry maximum,
+distinct_days counts each civil date once, including zero-minute entries. Neither
+max_minutes nor total_minutes is a daily aggregation limit. Raw at most 2048 bytes
+and at most 64 records. Fully capture bounded input before validation, so raw
+size rejection takes precedence; after 64 accepted entries, any remaining row
+rejects record limit before parsing that row. One 8192-byte scratch mapping uses
+nonoverlapping input, summary state, bounded 64 day keys, binary and display buffers.
+
+Fixture-local GSLP binary data format (not language/compiler version):
+  0..3 ASCII GSLP, byte4 kind2 reading_log, byte5 data schema version1 or2
+  6..7 flags u16 LE, schema1 exactly0; schema2 exactly0 UNKNOWN or3 known
+  8..11 entries, 12..15 total_minutes, 16..19 earliest_date_key,
+  20..23 latest_date_key, all u32 LE; exact schema1 24B
+  schema2 exact 32B; 24..27 max_minutes, 28..31 distinct_days, both u32 LE
+Flags3 means both extras known (including numeric zero). Flags0 means UNKNOWN;
+extra words must both be zero placeholders. New schema2 analysis emits flags3.
+Explicit migration v1->v2 preserves all four base fields and emits flags0;
+never reconstruct extras from old summary. Migration of valid v2 is byte-identical
+whether flags3 or flags0. Exact format checks: magic/header, kind, reader-supported
+version, exact length, flags then bounded metrics. Wrong project never accepted
+as reading_log. Data input >2048 bytes rejects before header parsing; valid exact
+records are 24/32B. Base count <=64, total <=count*1440, empty total/keys zero,
+nonempty valid keys earliest<=latest. Known extras: max<=1440 and <=total,
+total<=count*max, distinct 1..count for nonempty and 0 for empty; same earliest/latest
+requires distinct=1, different keys require distinct>=2. These bounded shape checks
+are not complete feasibility, authenticity or reconstruction of missing raw input.
+No production storage checksum or deployment claim.
+
+Normal exits, with exact LF diagnostic on writable stderr:
+  0 success: exactly the selected validated binary record or display line
+  2 invalid reading row (grammar, ASCII, leading zeros, blank row)
+  3 input limit (raw >2048 bytes)
+  4 record or value limit (row count, date domain/validity, minutes bound)
+  5 invalid data (header/length/flags/invariants or data transport size)
+  6 read error
+  7 returned write error or short count
+  8 internal error
+  9 unknown schema (including v1 inspector receiving v2)
+ 10 wrong project (kind not reading_log)
+Invalid input/data/read/internal errors emit no success stdout. A returned short
+write may leave partial output, require rc0. Signal termination before read/write
+returns (e.g. broken pipe) is outside the normal table. A failed diagnostic stream
+may suppress text, not the normal status.
+
+Ordinary mapped gate gs-app-local-reading-log-reference:
+  - tests/vectors/local_reading_log_cases.tsv exact inert POSIX printf %b octets
+    (\0NNN, '-' none), byte count, SHA, mode, rc/stdout/stderr oracle; 236 cases,
+    104 valid, 132 rejects, including the 70 original prospective reading cases
+    rederived independently from explicit date/grammar/data arithmetic.
+  - tests/vectors/local_reading_log_pure_cases.gs.txt 22 fixed scalar assertions
+    using checked-add, minutes and validated date keys with explicit sys_exit.
+  - current tracked seed/stages verified, five entries and pure fixture DET2,
+    exact ELF64 and runtime output, input hashes before/after, closed stdin,
+    stdout and stderr normal-error controls for all five entries and both builds.
+Normative expected local gate receipt (source-only, not a release claim):
+GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 target=x86_64-linux-elf64
+
+This is the second independent local native data example. Full lifecycle pilot,
+actual project/package lock, application test receipt integration, stable version
+identity, independent root replays for all milestones, source-edit/neighbor
+closure, performance baselines, portable pure core raw/opt target parity, hosted
+CI, published artifacts or automatic installation are separate unresolved scopes.
