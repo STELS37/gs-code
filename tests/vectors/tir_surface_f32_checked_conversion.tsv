@@ -1,0 +1,137 @@
+#lane	id	value_or_TRAP	old_raw_sha256	old_opt_pure_sha256	source
+tir	const-pzero	0	-	-	fn main()->i64{let f:f32=f32_from_bits(0);return f32_to_i64(f);}
+surface	surface-const-pzero	0	da488fac217de8c6b34c0c44142a0a5e39520e7ccde509efe5a8b16d17651559	-	fn main()->int{let f:f32=f32_from_bits(0);return f32_to_i64(f);}
+tir	roundtrip-pzero	0	-	-	fn main()->i64{let f:f32=f32_from_bits(0);return f32_bits(f);}
+tir	const-nzero	0	-	-	fn main()->i64{let f:f32=f32_from_bits(2147483648);return f32_to_i64(f);}
+tir	roundtrip-nzero	2147483648	-	-	fn main()->i64{let f:f32=f32_from_bits(2147483648);return f32_bits(f);}
+tir	const-minsub	0	-	-	fn main()->i64{let f:f32=f32_from_bits(1);return f32_to_i64(f);}
+tir	roundtrip-minsub	1	-	-	fn main()->i64{let f:f32=f32_from_bits(1);return f32_bits(f);}
+tir	const-nminsub	0	-	-	fn main()->i64{let f:f32=f32_from_bits(2147483649);return f32_to_i64(f);}
+surface	surface-const-nminsub	0	df16b8d0f4765d577c24b07ad334d4d7b423af1a06b2a3f74f34e0410c8c3833	-	fn main()->int{let f:f32=f32_from_bits(2147483649);return f32_to_i64(f);}
+tir	const-maxsub	0	-	-	fn main()->i64{let f:f32=f32_from_bits(8388607);return f32_to_i64(f);}
+tir	const-nmaxsub	0	-	-	fn main()->i64{let f:f32=f32_from_bits(2155872255);return f32_to_i64(f);}
+tir	const-minnorm	0	-	-	fn main()->i64{let f:f32=f32_from_bits(8388608);return f32_to_i64(f);}
+tir	const-nminnorm	0	-	-	fn main()->i64{let f:f32=f32_from_bits(2155872256);return f32_to_i64(f);}
+tir	const-below-one	0	-	-	fn main()->i64{let f:f32=f32_from_bits(1065353215);return f32_to_i64(f);}
+tir	const-neg-below-one	0	-	-	fn main()->i64{let f:f32=f32_from_bits(3212836863);return f32_to_i64(f);}
+tir	const-one-half	1	-	-	fn main()->i64{let f:f32=f32_from_bits(1069547520);return f32_to_i64(f);}
+surface	surface-const-one-half	1	32669d06df96ec6015d006a0fd09769f75192fcd994a8186e2181a12bc7d9015	-	fn main()->int{let f:f32=f32_from_bits(1069547520);return f32_to_i64(f);}
+tir	const-neg-one-half	-1	-	-	fn main()->i64{let f:f32=f32_from_bits(3217031168);return f32_to_i64(f);}
+surface	surface-const-neg-one-half	-1	9be88dd1a9980d9b763f2fecc01d5a7048e54350f0a9694ccd894303ee33fb84	-	fn main()->int{let f:f32=f32_from_bits(3217031168);return f32_to_i64(f);}
+tir	const-three-plus	3	-	-	fn main()->i64{let f:f32=f32_from_bits(1082130431);return f32_to_i64(f);}
+tir	const-negative-three-plus	-3	-	-	fn main()->i64{let f:f32=f32_from_bits(3229614079);return f32_to_i64(f);}
+tir	const-integer-2p31	2147483648	-	-	fn main()->i64{let f:f32=f32_from_bits(1325400064);return f32_to_i64(f);}
+tir	const-neg-2p31	-2147483648	-	-	fn main()->i64{let f:f32=f32_from_bits(3472883712);return f32_to_i64(f);}
+tir	const-plus-near2p63	9223371487098961920	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835519);return f32_to_i64(f);}
+surface	surface-const-plus-near2p63	9223371487098961920	cad732bd8a724912677dc9b1e1b797a403bf434f37f8bd15bae69c4392401520	-	fn main()->int{let f:f32=f32_from_bits(1593835519);return f32_to_i64(f);}
+tir	dynamic-plus-near2p63	9223371487098961920	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,1593835519);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-plus-near2p63	9223371487098961920	b56678b83b4177e211ceb460e3246e14f0f61f0a88e8003242130390a30821ec	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=1593835519;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	const-plus-near2p63-2	9223370937343148032	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835518);return f32_to_i64(f);}
+tir	const-plus2p63	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);return f32_to_i64(f);}
+surface	surface-const-plus2p63	TRAP	2c9ae900e4d9afdadee4c7256f4734b190fd2830e5fe4aa7c02341941a4e8e56	-	fn main()->int{let f:f32=f32_from_bits(1593835520);return f32_to_i64(f);}
+tir	dynamic-plus2p63	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,1593835520);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-plus2p63	TRAP	86ff24ed5492b4a3b1d0608d016b618c6ee814a1b4199960201abc1c708f788f	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=1593835520;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	const-plus-over2p63	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835521);return f32_to_i64(f);}
+tir	const-minus-near2p63	-9223371487098961920	-	-	fn main()->i64{let f:f32=f32_from_bits(3741319167);return f32_to_i64(f);}
+tir	const-minus2p63	-9223372036854775808	-	-	fn main()->i64{let f:f32=f32_from_bits(3741319168);return f32_to_i64(f);}
+surface	surface-const-minus2p63	-9223372036854775808	2c7b4dfbe1165a26da7d6e9c046ebfc0c898d13065bb08a8dc125136460f099f	-	fn main()->int{let f:f32=f32_from_bits(3741319168);return f32_to_i64(f);}
+tir	dynamic-minus2p63	-9223372036854775808	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,3741319168);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-minus2p63	-9223372036854775808	552a6f8281a62f307188a71b3dc3ab8d142dab4e10ea95e05a2df305c5ca4fb6	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=3741319168;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	const-minus-over2p63	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(3741319169);return f32_to_i64(f);}
+surface	surface-const-minus-over2p63	TRAP	dad534cff0a224792bf7535458c8b4ce888cec3d9d0e2ae7a5c8729a8050a5ba	-	fn main()->int{let f:f32=f32_from_bits(3741319169);return f32_to_i64(f);}
+tir	dynamic-minus-over2p63	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,3741319169);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-minus-over2p63	TRAP	1af9190cbe4519f4ef4507197a640e4d1911291d31187d5dc19ce2d0c6ea218b	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=3741319169;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	const-minus-over2p63-2	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(3741319170);return f32_to_i64(f);}
+tir	const-maxfinite	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2139095039);return f32_to_i64(f);}
+tir	const-nmaxfinite	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(4286578687);return f32_to_i64(f);}
+tir	const-pinf	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2139095040);return f32_to_i64(f);}
+surface	surface-const-pinf	TRAP	87c33576b6a19ef7e711f3e3355bafbd45a819dbe7ba3b87b101cd79c7b7e601	-	fn main()->int{let f:f32=f32_from_bits(2139095040);return f32_to_i64(f);}
+tir	dynamic-pinf	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,2139095040);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-pinf	TRAP	1481a97677c4bf059a4664df3b593cdde46852b48da3d42a96973f53f83016b5	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=2139095040;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	roundtrip-pinf	2139095040	-	-	fn main()->i64{let f:f32=f32_from_bits(2139095040);return f32_bits(f);}
+tir	const-ninf	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(4286578688);return f32_to_i64(f);}
+surface	surface-const-ninf	TRAP	63c4e04696727f9ced1c77d4c0278ce8a1d0c6e1cbcab012a8a4dc4fddc80d69	-	fn main()->int{let f:f32=f32_from_bits(4286578688);return f32_to_i64(f);}
+tir	dynamic-ninf	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,4286578688);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-ninf	TRAP	a227a26346dea6e11da5a8e50db35e512ed3f1eec7599383a02bbf564e3334fc	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=4286578688;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	roundtrip-ninf	4286578688	-	-	fn main()->i64{let f:f32=f32_from_bits(4286578688);return f32_bits(f);}
+tir	const-qnan	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);return f32_to_i64(f);}
+surface	surface-const-qnan	TRAP	c781e80d2bdf6aef5edc3f74992631519b2208a1d346fdd3c637b2e08e7e5a37	-	fn main()->int{let f:f32=f32_from_bits(2143289344);return f32_to_i64(f);}
+tir	dynamic-qnan	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,2143289344);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-qnan	TRAP	8c4d2e5a5b853f6a9f449c210fdf247c6d6f30311723c6cd2f4a6e7d81caa928	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=2143289344;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	roundtrip-qnan	2143289344	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);return f32_bits(f);}
+tir	const-nqnan	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(4290772992);return f32_to_i64(f);}
+surface	surface-const-nqnan	TRAP	5cbe1c8c7239d7e25168c970ba6f01f376acaeaff792a3a6e58bba720ebfb61a	-	fn main()->int{let f:f32=f32_from_bits(4290772992);return f32_to_i64(f);}
+tir	roundtrip-nqnan	4290772992	-	-	fn main()->i64{let f:f32=f32_from_bits(4290772992);return f32_bits(f);}
+tir	const-snan	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2139095041);return f32_to_i64(f);}
+surface	surface-const-snan	TRAP	3d09e5d2c1581329cd3caf400d3448732377d916bade484906baf9f23c3c9019	-	fn main()->int{let f:f32=f32_from_bits(2139095041);return f32_to_i64(f);}
+tir	roundtrip-snan	2139095041	-	-	fn main()->i64{let f:f32=f32_from_bits(2139095041);return f32_bits(f);}
+tir	const-nsnan	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(4286578689);return f32_to_i64(f);}
+tir	dynamic-nsnan	TRAP	-	-	fn main()->i64{let a:ptr=arena(0);slice_set(a,0,1,4286578689);let bits:i64=slice_get(a,0,1);let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+surface	surface-dynamic-nsnan	TRAP	157f24fad87f5a1fe772420663b317c7442bf280ee79fec539ccb759db41e4f2	-	fn main()->int{let a:slice<i64,1>=arena();a[0]=4286578689;let bits:int=a[0];let f:f32=f32_from_bits(bits);return f32_to_i64(f);}
+tir	roundtrip-nsnan	4286578689	-	-	fn main()->i64{let f:f32=f32_from_bits(4286578689);return f32_bits(f);}
+tir	const-nan-payload	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143363909);return f32_to_i64(f);}
+tir	const-negative-nan-payload	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(4292525278);return f32_to_i64(f);}
+surface	surface-const-negative-nan-payload	TRAP	15eae966a12bb7886c887addc4cac5de6cf02ecced4942dc2cdc6f86e4a7fd8a	-	fn main()->int{let f:f32=f32_from_bits(4292525278);return f32_to_i64(f);}
+tir	roundtrip-negative-nan-payload	4292525278	-	-	fn main()->i64{let f:f32=f32_from_bits(4292525278);return f32_bits(f);}
+tir	tir-nan-unused	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;let unused:i64=f32_to_i64(f);return r;}
+tir	tir-nan-loop0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;for(i,0,0,2){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-nan-loop-unused0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;for(i,0,0,2){let k:i64=f32_to_i64(f);}return r;}
+tir	tir-nan-branch0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;if(0){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-nan-while0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;while_bounded(1,0){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-nan-loop1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;for(i,0,1,2){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-nan-loop-unused1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;for(i,0,1,2){let k:i64=f32_to_i64(f);}return r;}
+tir	tir-nan-branch1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;if(1){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-nan-while1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(2143289344);let r:i64=7;while_bounded(1,1){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+surface	surface-nan-unused	TRAP	213c897a483e2c8ead008f23f2bd1b9404975d63650886be0a56ed86ecc8f954	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;let unused:int=f32_to_i64(f);return r;}
+surface	surface-nan-loop0	7	38ab291b8f2be9bc2a9966f716ea40ac3569b56387539879ad450677f507a643	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;for i in 0..0{let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-nan-loop-unused0	7	eaaf587f4a16cbb7dc34b3239e995e8c478ffa0bbde889d29d1c97a1b72508b5	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;for i in 0..0{let k:int=f32_to_i64(f);}return r;}
+surface	surface-nan-branch0	7	ef4dd02a5c5f842232fcc73cefa0af58e893836e414baa47f34828ac024cdb68	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;if(0){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-nan-while0	7	dc8d906f9f00776148788e52671f5a81f1deb8bdb7e8aea179e3b929d42af808	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;while_bounded(1,0){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-nan-loop1	TRAP	c1ba441fcecf80a5f58e6dc95e333e282ee95f6ad1c7cd961f5127a179ff7595	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;for i in 0..1{let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-nan-loop-unused1	TRAP	0f63e7eb8ce721271ce0baba1b0a42bbcf4f9bf93184e782f928d6ae57221b9b	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;for i in 0..1{let k:int=f32_to_i64(f);}return r;}
+surface	surface-nan-branch1	TRAP	4ca10c2afa4dee913ba51ae8679565db02a9e904e7c720180be390804289270e	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;if(1){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-nan-while1	TRAP	c9acf5c4f8d2e6d3766186e04f60330cd80afcef442236d8192705b304ebdaf8	-	fn main()->int{let f:f32=f32_from_bits(2143289344);let r:int=7;while_bounded(1,1){let k:int=f32_to_i64(f);r=k;}return r;}
+tir	tir-over-unused	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;let unused:i64=f32_to_i64(f);return r;}
+tir	tir-over-loop0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;for(i,0,0,2){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-over-loop-unused0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;for(i,0,0,2){let k:i64=f32_to_i64(f);}return r;}
+tir	tir-over-branch0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;if(0){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-over-while0	7	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;while_bounded(1,0){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-over-loop1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;for(i,0,1,2){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-over-loop-unused1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;for(i,0,1,2){let k:i64=f32_to_i64(f);}return r;}
+tir	tir-over-branch1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;if(1){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+tir	tir-over-while1	TRAP	-	-	fn main()->i64{let f:f32=f32_from_bits(1593835520);let r:i64=7;while_bounded(1,1){let k:i64=f32_to_i64(f);assign(r,k);}return r;}
+surface	surface-over-unused	TRAP	7f6a33ca96c4ad55b2f1916db5cff3ecdc41e6549359840a242037a0ac3e6c6e	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;let unused:int=f32_to_i64(f);return r;}
+surface	surface-over-loop0	7	ee2fc7ce744207eb214493043a8fd8a9ece3b8f922bc40acebc7b35276148354	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;for i in 0..0{let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-over-loop-unused0	7	079e8568d072c87b5dc55a4e0d5863069c5d77270922948931d084aded214658	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;for i in 0..0{let k:int=f32_to_i64(f);}return r;}
+surface	surface-over-branch0	7	a94fd9c8ed79308b946f34ea8c8b99e2825b3add0a391ba6c7defe51d4b6225d	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;if(0){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-over-while0	7	73eea1061189a99d0d36d829dd9a127e43b8ee844cb054810665f1f56d2d84e7	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;while_bounded(1,0){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-over-loop1	TRAP	5ddb7e47f373004179df91f3dde1250f7ebd270a032225f0e88f4aee40e2355f	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;for i in 0..1{let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-over-loop-unused1	TRAP	24ade636db8e5406b4f4b983e95598c46ee9ddce9bb55198e23e745799e7ab23	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;for i in 0..1{let k:int=f32_to_i64(f);}return r;}
+surface	surface-over-branch1	TRAP	0dbe1417c604783e1d0a0586cc587ee116932b2b3977c5f3eff2b2b992c24d9e	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;if(1){let k:int=f32_to_i64(f);r=k;}return r;}
+surface	surface-over-while1	TRAP	bf5d2af53e0cb838fa9d2ac2504a0de5217f829dddc38b7fc9f252391e4f2ce4	-	fn main()->int{let f:f32=f32_from_bits(1593835520);let r:int=7;while_bounded(1,1){let k:int=f32_to_i64(f);r=k;}return r;}
+tir	nan-class-invalid-div	1	-	-	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let f:f32=f32_div(a,b);let bits:i64=f32_bits(f);let exp:i64=bits & 2139095040;let mant:i64=bits & 8388607;let e:i64=exp==2139095040;let m:i64=mant!=0;return e & m;}
+tir	nan-convert-invalid-div	TRAP	-	-	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let f:f32=f32_div(a,b);return f32_to_i64(f);}
+surface	surface-nan-convert-invalid-div	TRAP	f53c127e913e74bd68af5aa86474b75eff0d5a424a65d49c5d80de04bfeeedcd	-	fn main()->int{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let f:f32=f32_div(a,b);return f32_to_i64(f);}
+tir	nan-class-inf-sub	1	-	-	fn main()->i64{let a:f32=f32_from_bits(2139095040);let b:f32=f32_from_bits(2139095040);let f:f32=f32_sub(a,b);let bits:i64=f32_bits(f);let exp:i64=bits & 2139095040;let mant:i64=bits & 8388607;let e:i64=exp==2139095040;let m:i64=mant!=0;return e & m;}
+tir	nan-convert-inf-sub	TRAP	-	-	fn main()->i64{let a:f32=f32_from_bits(2139095040);let b:f32=f32_from_bits(2139095040);let f:f32=f32_sub(a,b);return f32_to_i64(f);}
+surface	surface-nan-convert-inf-sub	TRAP	10941bf5df0f991cf13a68cafeea04e06c47c34962d9445be07f3dcc98b62f20	-	fn main()->int{let a:f32=f32_from_bits(2139095040);let b:f32=f32_from_bits(2139095040);let f:f32=f32_sub(a,b);return f32_to_i64(f);}
+tir	nan-class-nan-add	1	-	-	fn main()->i64{let a:f32=f32_from_bits(2143363909);let b:f32=f32_from_bits(1065353216);let f:f32=f32_add(a,b);let bits:i64=f32_bits(f);let exp:i64=bits & 2139095040;let mant:i64=bits & 8388607;let e:i64=exp==2139095040;let m:i64=mant!=0;return e & m;}
+tir	nan-convert-nan-add	TRAP	-	-	fn main()->i64{let a:f32=f32_from_bits(2143363909);let b:f32=f32_from_bits(1065353216);let f:f32=f32_add(a,b);return f32_to_i64(f);}
+surface	surface-nan-convert-nan-add	TRAP	a37ef45176a25460cfec606fbee7fd2f920967c00a61fd76faaa61ef7fbf61c7	-	fn main()->int{let a:f32=f32_from_bits(2143363909);let b:f32=f32_from_bits(1065353216);let f:f32=f32_add(a,b);return f32_to_i64(f);}
+tir	nan-class-snan-mul	1	-	-	fn main()->i64{let a:f32=f32_from_bits(4286578689);let b:f32=f32_from_bits(1065353216);let f:f32=f32_mul(a,b);let bits:i64=f32_bits(f);let exp:i64=bits & 2139095040;let mant:i64=bits & 8388607;let e:i64=exp==2139095040;let m:i64=mant!=0;return e & m;}
+tir	nan-convert-snan-mul	TRAP	-	-	fn main()->i64{let a:f32=f32_from_bits(4286578689);let b:f32=f32_from_bits(1065353216);let f:f32=f32_mul(a,b);return f32_to_i64(f);}
+surface	surface-nan-convert-snan-mul	TRAP	616cbef124e2fb590ffebd1dc6155aa4d5db60f63401552acd4a509cf8095dff	-	fn main()->int{let a:f32=f32_from_bits(4286578689);let b:f32=f32_from_bits(1065353216);let f:f32=f32_mul(a,b);return f32_to_i64(f);}
+tir	arith-posinf	2139095040	-	-	fn main()->i64{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(0);let f:f32=f32_div(a,b);return f32_bits(f);}
+surface	surface-arith-posinf	2139095040	7ff802d4c4c4ce900eef352539597c22bc407c1617f610a0196366500ff49658	7ff802d4c4c4ce900eef352539597c22bc407c1617f610a0196366500ff49658	fn main()->int{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(0);let f:f32=f32_div(a,b);return f32_bits(f);}
+tir	arith-neginf	4286578688	-	-	fn main()->i64{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(2147483648);let f:f32=f32_div(a,b);return f32_bits(f);}
+surface	surface-arith-neginf	4286578688	511e96aec7ea04685731f877ba47d5d41d080a80efc7603abe68b254b4c0b203	511e96aec7ea04685731f877ba47d5d41d080a80efc7603abe68b254b4c0b203	fn main()->int{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(2147483648);let f:f32=f32_div(a,b);return f32_bits(f);}
+tir	arith-negative-zero	2147483648	-	-	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(2147483648);let f:f32=f32_add(a,b);return f32_bits(f);}
+surface	surface-arith-negative-zero	2147483648	8e488fbf77ad4a1e8c8d7de1cef3d404d901ec2ad0244760730d9e53c5ee6312	8e488fbf77ad4a1e8c8d7de1cef3d404d901ec2ad0244760730d9e53c5ee6312	fn main()->int{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(2147483648);let f:f32=f32_add(a,b);return f32_bits(f);}
+tir	arith-subnormal	2	-	-	fn main()->i64{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1);let f:f32=f32_add(a,b);return f32_bits(f);}
+surface	surface-arith-subnormal	2	24829ca525b03d802927bba6b952bb68164771791843cbc9221abb94a3f33c5e	24829ca525b03d802927bba6b952bb68164771791843cbc9221abb94a3f33c5e	fn main()->int{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1);let f:f32=f32_add(a,b);return f32_bits(f);}
+tir	arith-underflow	0	-	-	fn main()->i64{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1073741824);let f:f32=f32_div(a,b);return f32_bits(f);}
+surface	surface-arith-underflow	0	e95695f6ebe615450e703e8d9e2221184b291d15db715fed49d81601af4b2b15	e95695f6ebe615450e703e8d9e2221184b291d15db715fed49d81601af4b2b15	fn main()->int{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1073741824);let f:f32=f32_div(a,b);return f32_bits(f);}
+tir	arith-overflow	2139095040	-	-	fn main()->i64{let a:f32=f32_from_bits(2139095039);let b:f32=f32_from_bits(1073741824);let f:f32=f32_mul(a,b);return f32_bits(f);}
+surface	surface-arith-overflow	2139095040	ea7c3f9ee8f994e8f4015024cf8198e5a52ef20022e8e79f7c6b8159ff73de18	ea7c3f9ee8f994e8f4015024cf8198e5a52ef20022e8e79f7c6b8159ff73de18	fn main()->int{let a:f32=f32_from_bits(2139095039);let b:f32=f32_from_bits(1073741824);let f:f32=f32_mul(a,b);return f32_bits(f);}
+tir	valid-unused	7	-	-	fn main()->i64{let f:f32=f32_from_bits(1069547520);let k:i64=f32_to_i64(f);return 7;}
+surface	surface-valid-unused	7	e20aedad70bad01b977322793b58d0a85ff6e200a22652e186ae5be33d6a6ba0	-	fn main()->int{let f:f32=f32_from_bits(1069547520);let k:int=f32_to_i64(f);return 7;}

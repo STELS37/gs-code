@@ -421,7 +421,7 @@ effect(mmap) fn opt_dce_s(st:int, k:int, m:int) -> int =
                    op == op_while_begin() || op == op_while_end() ||
                    op == op_store_i64() || op == op_store_f32() ||
                    op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() || op == op_div() || op == op_rem() ||
-                   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+                   op == op_f32_to_i64() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
     let needed = (is_root != 0 || (dst < 256 && w28_tirc_g32(lv, dst * 4) != 0)) ? 1 : 0 in
     (op == op_nop()) ? st :
     (needed == 0) ? (
@@ -804,6 +804,16 @@ effect(mmap) fn x_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
    eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
    x_ld_rcx(m, c) + eb4(m, 73, 137, 12, 4)) & 0;
 
+/// Emit checked f32-to-i64 bounds validation from the raw f32 bits.
+/// Valid encodings are below +2^63 or negative through exactly -2^63;
+/// all NaNs, infinities and out-of-range finite values trap before conversion.
+effect(mmap) fn x_checked_f32_i64_guard(m:int) -> int =
+  (eb4(m,102,15,126,192) + // movd eax,xmm0
+   eb(m,61) + ew32(m,1593835520) + eb2(m,114,26) + // cmp +2^63 bits; jb done
+   eb(m,61) + ew32(m,2147483648) + eb2(m,114,7) + // cmp sign boundary; jb trap
+   eb(m,61) + ew32(m,3741319168) + eb2(m,118,12) + // cmp -2^63 bits; jbe done
+   eb(m,184) + ew32(m,60) + eb(m,191) + ew32(m,98) + eb2(m,15,5)) & 0; // exit(98)
+
 /// Emit x86-64 machine code for one IR instruction.
 effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
@@ -841,7 +851,7 @@ effect(mmap) fn x86_emit_s(st:int, i:int, m:int) -> int =
                eb3(m, 72, 137, 141) + ew32(m, x_off(dst)) in st + _0
     ) :
     (op == op_f32_from_i64()) ? (let _0 = x_ld_rax(m, a) + eb5(m, 243, 72, 15, 42, 192) + x_st_xmm0(m, dst) in st + _0) :
-    (op == op_f32_to_i64())   ? (let _0 = x_ld_xmm0(m, a) + eb5(m, 243, 72, 15, 44, 192) + x_st_rax(m, dst) in st + _0) :
+    (op == op_f32_to_i64())   ? (let _0 = x_ld_xmm0(m, a) + x_checked_f32_i64_guard(m) + eb5(m, 243, 72, 15, 44, 192) + x_st_rax(m, dst) in st + _0) :
     (op == op_f32_bits())     ? (let _0 = x_ld_xmm0(m, a) + eb4(m, 102, 15, 126, 192) + x_st_rax(m, dst) in st + _0) :
     (op == op_f32_from_bits())? (let _0 = x_ld_rax(m, a) + eb4(m, 102, 15, 110, 192) + x_st_xmm0(m, dst) in st + _0) :
     (op == op_f32_add()) ? (let _0 = x_ld_xmm0(m, a) + x_ld_xmm1(m, b) + eb4(m, 243, 15, 88, 193) + x_st_xmm0(m, dst) in st + _0) :
@@ -996,6 +1006,16 @@ effect(mmap) fn a_checked_divrem_guard(m:int) -> int =
    ew32(m,1409286273) + // b.ne done
    ew32(m,3531606952) + ew32(m,3531607104) + ew32(m,3556769793)) & 0; // exit(98)
 
+/// Emit checked f32-to-i64 bounds validation without altering source s0.
+/// Use unsigned raw-bit comparisons to distinguish valid INT64_MIN from
+/// invalid conversion, including either sign of NaN and infinity.
+effect(mmap) fn a_checked_f32_i64_guard(m:int) -> int =
+  (ew32(m,505806848) + // fmov w0,s0
+   ew32(m,1386995713) + ew32(m,1795227679) + ew32(m,1409286467) + // cmp +2^63 bits; b.lo done
+   ew32(m,1387266049) + ew32(m,1795227679) + ew32(m,1409286275) + // cmp sign boundary; b.lo trap
+   ew32(m,1388044289) + ew32(m,1795227679) + ew32(m,1409286281) + // cmp -2^63 bits; b.ls done
+   ew32(m,3531606952) + ew32(m,3531607104) + ew32(m,3556769793)) & 0; // exit(98)
+
 /// Emit AArch64 code for slice_get_i64.
 effect(mmap) fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
   (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
@@ -1048,7 +1068,7 @@ effect(mmap) fn a64_emit_s(st:int, i:int, m:int) -> int =
                ew32(m, 4043309087) + ew32(m, 2592215072) + a_st_x0(m, dst) in st + _0
     ) :
     (op == op_f32_from_i64())  ? (let _0 = a_ld_x0(m, a) + ew32(m, 2653028352) + a_st_s0(m, dst) in st + _0) : // scvtf s0, x0
-    (op == op_f32_to_i64())    ? (let _0 = a_ld_s0(m, a) + ew32(m, 2654470144) + a_st_x0(m, dst) in st + _0) : // fcvtzs x0, s0
+    (op == op_f32_to_i64())    ? (let _0 = a_ld_s0(m, a) + a_checked_f32_i64_guard(m) + ew32(m, 2654470144) + a_st_x0(m, dst) in st + _0) : // fcvtzs x0, s0
     (op == op_f32_bits())      ? (let _0 = a_ld_s0(m, a) + ew32(m, 505806848) + a_st_x0(m, dst) in st + _0) :  // fmov w0, s0
     (op == op_f32_from_bits()) ? (let _0 = a_ld_x0(m, a) + ew32(m, 505872384) + a_st_s0(m, dst) in st + _0) :  // fmov s0, w0
     (op == op_f32_add()) ? (let _0 = a_ld_s0(m, a) + a_ld_s1(m, b) + ew32(m, 505489408) + a_st_s0(m, dst) in st + _0) : // fadd s0,s0,s1

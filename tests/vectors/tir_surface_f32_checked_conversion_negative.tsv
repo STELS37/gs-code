@@ -1,0 +1,9 @@
+#lane	id	expected_rc	source
+tir	tir-int-operand	21	fn main()->i64{return f32_to_i64(1);}
+tir	tir-undefined	22	fn main()->i64{return f32_to_i64(missing);}
+tir	tir-missing-arg	23	fn main()->i64{return f32_to_i64();}
+tir	tir-unexecuted-invalid	21	fn main()->i64{let x:i64=1;if(0){let v:i64=f32_to_i64(x);}return 7;}
+surface	surface-int-operand	21	fn main()->int{return f32_to_i64(1);}
+surface	surface-undefined	22	fn main()->int{return f32_to_i64(missing);}
+surface	surface-missing-arg	32	fn main()->int{return f32_to_i64();}
+surface	surface-unexecuted-invalid	21	fn main()->int{for i in 0..0{let v:int=f32_to_i64(1);}return 7;}

@@ -1,0 +1,52 @@
+Typed IR and Surface checked f32-to-i64 conversion profile v1
+
+The portable f32_to_i64 conversion has a checked result domain. For a
+finite binary32 input whose value after truncation toward zero is
+representable as a signed 64-bit integer, the result is that integer.
+The exact value -2^63 is valid. The value +2^63, all finite values below
+-2^63 or above the positive boundary, either infinity, and every
+signaling or quiet NaN are invalid and trap. A trap produces no integer
+result; the native TIR executable exits 98 and Wasm raises its arithmetic
+runtime exception. This profile applies to Typed IR and Surface's
+lowering to Typed IR, not a different native source-language profile.
+
+The earlier portable f32 conformance contract covered finite arithmetic
+and representable conversions; there was no common exceptional
+conversion value. Before this checked alignment x86_64 returned the
+hardware integer sentinel for NaN, infinity and range overflow, which
+was indistinguishable from a valid INT64_MIN result. AArch64 returned
+zero or saturated values, and Wasm32 already trapped with its checked
+i64.trunc_f32_s instruction. Native targets now validate the binary32
+encoding before conversion, distinguishing valid INT64_MIN and all
+invalid encodings without modifying the source floating-point register.
+Wasm uses its existing checked operation.
+
+An executed conversion must retain this exception even when its result
+is unused. Typed IR marks f32_to_i64 as an observable liveness root and
+the Surface textual optimizer preserves it in its authored control
+region. A dead conditional branch or a zero-iteration loop containing
+the conversion still must not trap; invalid authored operand types
+still fail source validation even in such regions.
+
+This conversion rule does not make floating-point arithmetic trapping:
+e.g. f32_div(1.0,+0.0) produces +infinity, and f32_div(0.0,0.0)
+produces a NaN. Existing finite rounding, signed zero and subnormal
+behavior remain unchanged. f32_from_bits and f32_bits are raw bitcasts;
+round-tripping them preserves all 32 input bits, including NaN payload
+and sign. NaN sign and payload produced by arithmetic remain
+platform-dependent, not canonicalized by this change. Portable numeric
+code may classify NaN from its exponent and nonzero significand, but
+must not depend on the sign or payload of an arithmetic NaN unless a
+future explicit canonical-NaN profile establishes that contract.
+
+The gs-f32-checked-conversion-parity receipt uses an independent
+binary32-field integer-conversion oracle. It covers 85 direct TIR
+fixtures, 51 Surface fixtures, 582 exact integer/bit results and 540
+active traps across raw and optimized lowering and all three targets,
+1122 deterministic target artifact comparisons, 102 deterministic
+Surface IR comparisons, 51 unchanged raw Surface IR byte hashes and
+six unchanged pure f32 optimized IR byte hashes. It covers finite and
+nonfinite bit patterns at both signed boundaries, direct and
+memory-loaded inputs, NaN arithmetic classification, bitcasts,
+unexecuted and unused conversions, and eight invalid source fixtures
+with exact diagnostic rejection at each applicable boundary.

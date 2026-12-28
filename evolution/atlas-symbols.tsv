@@ -25788,60 +25788,127 @@ tools/gs-canon/gs_ob_common.gs:62	cstrlen_step	(acc:int, i:int, p:int) -> int	-	
 tools/gs-canon/gs_ob_common.gs:66	cstrlen	(p:int) -> int	-	[gs_ob_common] cstrlen (p) -> int.
 tools/gs-canon/gs_ob_common.gs:71	parse_uint_step	(acc:int, i:int, p:int) -> int	-	[gs_ob_common] parse uint step (acc, i, p) -> int.
 tools/gs-canon/gs_ob_common.gs:77	ob_put	(st:int, b:int) -> int	-	[gs_ob_common] ob put (st, b) -> int.
-tools/gs-canon/gs_passport_integrity.gs:22	st_get	(b:int, off:int) -> int	buf	gs_passport_integrity: st get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
-tools/gs-canon/gs_passport_integrity.gs:27	st_set	(b:int, off:int, v:int) -> int	buf	gs_passport_integrity: st set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
-tools/gs-canon/gs_passport_integrity.gs:30	st_inc	(b:int, off:int) -> int	buf	gs_passport_integrity: st inc [effect(mmap)] (b, off) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);.
-tools/gs-canon/gs_passport_integrity.gs:33	eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: eq hex64 step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:37	match_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: match lit step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:44	match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	gs_passport_integrity: match lit [effect(mmap)] (b, pos, lim, s, ...) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:51	find_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: find lit step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:63	find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	gs_passport_integrity: find lit [effect(mmap)] (b, start, end, s, ...) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:73	find_nl_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: find nl step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:79	find_nl	(b:int, start:int, end:int) -> int	buf	gs_passport_integrity: find nl [effect(mmap)] (b, start, end) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:86	gpiw16_fmt_u64_step	(v:int, i:int, b:int) -> int	buf	gs_passport_integrity: gpiw16 fmt u64 step [effect(mmap)] (v, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:92	fmt_u64_len_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: fmt u64 len step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:96	write_u64	(b:int, v:int) -> int	write, buf	gs_passport_integrity: write u64 [effect(write, mmap)] (b, v) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:106	init_strs	(b:int) -> int	buf	gs_passport_integrity: init strs [effect(mmap)] (b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:137	path_is_mp	(b:int, plen:int) -> int	buf	gs_passport_integrity: path is mp [effect(mmap)] (b, plen) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:141	line_has_multi_parts	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: line has multi parts [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:149	copy_path_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy path step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:155	extract_path	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: extract path [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:171	path_safe	(b:int, plen:int) -> int	buf	gs_passport_integrity: path safe [effect(mmap)] (b, plen) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:176	parse_dec_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: parse dec step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:184	extract_source_bytes	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: extract source bytes [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:199	copy_hex_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy hex step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:208	extract_source_sha	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: extract source sha [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:219	last_slash_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: last slash step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:223	copy_dir_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy dir step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:228	set_dir_from_path	(b:int, is_dir:int) -> int	buf	gs_passport_integrity: set dir from path [effect(mmap)] (b, is_dir) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:242	copy_child_dir_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy child dir step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:247	copy_child_name_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy child name step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:262	ends_with_gs	(nptr:int, nlen:int) -> int	-	gs_passport_integrity: ends with gs (nptr, nlen) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:266	dent_step	(sum:int, iter:int, b:int) -> int	openat, close, buf	gs_passport_integrity: dent step [effect(openat, close, mmap)] (sum, iter, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:292	sum_dir_step	(sum:int, iter:int, b:int) -> int	openat, close, getdents64, buf	gs_passport_integrity: sum dir step [effect(openat, close, getdents64, mmap)] (sum, iter, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:303	sum_mp_dir	(b:int, is_dir:int) -> int	openat, close, getdents64, buf	gs_passport_integrity: sum mp dir [effect(openat, close, getdents64, mmap)] (b, is_dir) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:314	hash_chunk_step	(tot:int, iter:int, b:int) -> int	read, buf	gs_passport_integrity: hash chunk step [effect(read, mmap)] (tot, iter, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:323	hash_single_file	(b:int, path:int) -> int	openat, read, close, buf	gs_passport_integrity: hash single file [effect(openat, read, close, mmap)] (b, path) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:340	verify_one_line	(b:int, ls:int, le:int) -> int	openat, read, close, getdents64, write, buf	gs_passport_integrity: verify one line [effect(openat, read, close, getdents64, write, mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:394	field_val_nonempty	(b:int, p:int, le:int) -> int	buf	gs_passport_integrity: field value nonempty after colon [effect(mmap)] (b, p, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:401	find_qend_step	(pos:int, i:int, b:int) -> int	buf	gs_passport_integrity: find closing quote step [effect(mmap)] (pos, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:413	field_val_len	(b:int, p:int, le:int) -> int	buf	gs_passport_integrity: measure JSON string value length after colon [effect(mmap)] (b, p, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:426	line_desc_min	(b:int, ls:int, le:int, min_len:int) -> int	buf	gs_passport_integrity: line has description of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:433	line_ctx_min	(b:int, ls:int, le:int, min_len:int) -> int	buf	gs_passport_integrity: line has context of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:440	line_has_desc	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: line has description [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:444	line_has_ctx	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: line has context [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:448	ctx_h1_step	(h:int, i:int, b:int) -> int	buf	gs_passport_integrity: context hash h1 step [effect(mmap)] (h, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:454	ctx_h2_step	(h:int, i:int, b:int) -> int	buf	gs_passport_integrity: context hash h2 step [effect(mmap)] (h, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:460	ctx_seen_step	(found:int, i:int, b:int) -> int	buf	gs_passport_integrity: context seen linear scan step [effect(mmap)] (found, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:467	record_ctx_hash_dup	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: record context hash and return 1 if duplicate [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:489	scan_line_step	(acc:int, iter:int, b:int) -> int	openat, read, close, getdents64, write, buf	gs_passport_integrity: scan line step [effect(openat, read, close, getdents64, write, mmap)] (acc, iter, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:502	passport_passes	(n:int, m:int, d:int, desc_n:int, ctx_n:int, dup_ctx:int) -> int	-	gs_passport_integrity: passport passes (n, m, d, desc_n, ctx_n, dup_ctx) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:506	run_verify_passport	(b:int, path:int) -> int	openat, read, close, getdents64, write, buf	gs_passport_integrity: run verify passport [effect(openat, read, close, getdents64, write, mmap)] (b, path) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:565	copy_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:572	copy_lit	(b:int, off:int, s:int, len:int) -> int	buf	gs_passport_integrity: copy lit [effect(mmap)] (b, off, s, len) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:579	run_selftest	(b:int) -> int	write, buf	gs_passport_integrity: run selftest [effect(write, mmap)] (b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:627	is_selftest	(p:int) -> int	-	gs_passport_integrity: is selftest (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:634	main	(argc_dummy:int) -> int	openat, read, close, getdents64, write, mmap, exit_group	gs_passport_integrity: main [effect(openat, read, close, getdents64, write, mmap, exit_group)] (argc_dummy) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:23	st_get	(b:int, off:int) -> int	buf	gs_passport_integrity: st get [effect(mmap)] (b, off) -> int = s256_get_u32(b, off);.
+tools/gs-canon/gs_passport_integrity.gs:28	st_set	(b:int, off:int, v:int) -> int	buf	gs_passport_integrity: st set [effect(mmap)] (b, off, v) -> int = s256_set_u32(b, off, v);.
+tools/gs-canon/gs_passport_integrity.gs:31	st_inc	(b:int, off:int) -> int	buf	gs_passport_integrity: st inc [effect(mmap)] (b, off) -> int = s256_set_u32(b, off, s256_get_u32(b, off) + 1);.
+tools/gs-canon/gs_passport_integrity.gs:34	eq_hex64_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: eq hex64 step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:38	match_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: match lit step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:45	match_lit	(b:int, pos:int, lim:int, s:int, slen:int) -> int	buf	gs_passport_integrity: match lit [effect(mmap)] (b, pos, lim, s, ...) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:52	find_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: find lit step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:64	find_lit	(b:int, start:int, end:int, s:int, slen:int) -> int	buf	gs_passport_integrity: find lit [effect(mmap)] (b, start, end, s, ...) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:74	find_nl_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: find nl step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:80	find_nl	(b:int, start:int, end:int) -> int	buf	gs_passport_integrity: find nl [effect(mmap)] (b, start, end) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:87	gpiw16_fmt_u64_step	(v:int, i:int, b:int) -> int	buf	gs_passport_integrity: gpiw16 fmt u64 step [effect(mmap)] (v, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:93	fmt_u64_len_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: fmt u64 len step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:97	write_u64	(b:int, v:int) -> int	write, buf	gs_passport_integrity: write u64 [effect(write, mmap)] (b, v) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:107	init_strs	(b:int) -> int	buf	gs_passport_integrity: init strs [effect(mmap)] (b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:138	path_is_mp	(b:int, plen:int) -> int	buf	gs_passport_integrity: path is mp [effect(mmap)] (b, plen) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:142	copy_path_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy path step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:148	extract_path	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: extract path [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:164	path_safe	(b:int, plen:int) -> int	buf	gs_passport_integrity: path safe [effect(mmap)] (b, plen) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:169	parse_dec_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: parse dec step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:177	extract_source_bytes	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: extract source bytes [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:192	find_qend_step	(pos:int, i:int, b:int) -> int	buf	gs_passport_integrity: find closing quote step [effect(mmap)] (pos, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:204	field_val_len	(b:int, p:int, le:int) -> int	buf	gs_passport_integrity: measure JSON string value length after colon [effect(mmap)] (b, p, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:217	line_desc_min	(b:int, ls:int, le:int, min_len:int) -> int	buf	gs_passport_integrity: line has description of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:224	line_ctx_min	(b:int, ls:int, le:int, min_len:int) -> int	buf	gs_passport_integrity: line has context of at least min_len [effect(mmap)] (b, ls, le, min_len) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:231	line_has_desc	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: line has description [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:235	line_has_ctx	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: line has context [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:239	ctx_h1_step	(h:int, i:int, b:int) -> int	buf	gs_passport_integrity: context hash h1 step [effect(mmap)] (h, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:245	ctx_h2_step	(h:int, i:int, b:int) -> int	buf	gs_passport_integrity: context hash h2 step [effect(mmap)] (h, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:251	ctx_seen_step	(found:int, i:int, b:int) -> int	buf	gs_passport_integrity: context seen linear scan step [effect(mmap)] (found, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:258	record_ctx_hash_dup	(b:int, ls:int, le:int) -> int	buf	Legacy selftest-only context hash helper (not runtime verifier): duplicate=1 [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:280	passport_passes	(n:int, m:int, d:int, desc_n:int, ctx_n:int, dup_ctx:int) -> int	-	gs_passport_integrity: passport passes (n, m, d, desc_n, ctx_n, dup_ctx) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:284	copy_lit_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: copy lit step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:291	copy_lit	(b:int, off:int, s:int, len:int) -> int	buf	gs_passport_integrity: copy lit [effect(mmap)] (b, off, s, len) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:298	run_selftest	(b:int) -> int	write, buf	gs_passport_integrity: run selftest [effect(write, mmap)] (b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:346	is_selftest	(p:int) -> int	-	gs_passport_integrity: is selftest (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:353	main	(argc_dummy:int)->int	openat,read,close,fstat,getdents64,write,mmap,exit_group	Mandatory strict verifier; legacy selftest ABI remains exact.
+tools/gs-canon/gs_passport_integrity_core.gs:11	pi_g	(st:int,k:int)->int	buf	Caller-owned verifier scalar state, isolated from shared parser.
+tools/gs-canon/gs_passport_integrity_core.gs:13	pi_s	(st:int,k:int,v:int)->int	buf	Store isolated verifier scalar.
+tools/gs-canon/gs_passport_integrity_core.gs:15	pi_name	(st:int)->int	-	Rooted path scratch and stable file stat slots.
+tools/gs-canon/gs_passport_integrity_core.gs:17	pi_context	(st:int,i:int)->int	-	Fixed context table decoded bytes, bounded by full passport raw cap.
+tools/gs-canon/gs_passport_integrity_core.gs:19	pi_member	(st:int,pass:int,i:int)->int	-	Directory member records for two independent observations, name/len/size/SHA.
+tools/gs-canon/gs_passport_integrity_core.gs:21	pi_order	(st:int,pass:int,i:int)->int	-	Sorted directory member index array per observation.
+tools/gs-canon/gs_passport_integrity_core.gs:23	pi_walk	(a:int,i:int,st:int,p:int,n:int,dir:int)->int	buf,openat,close	Read one rooted canonical component without following symlinks.
+tools/gs-canon/gs_passport_integrity_core.gs:30	pi_open	(st:int,p:int,n:int,dir:int)->int	buf,openat,close	Exact source path rooted at caller's CWD descriptor; directory mode explicit.
+tools/gs-canon/gs_passport_integrity_core.gs:35	pi_read_passport	(st:int,path:int,dst:int)->int	buf,openat,read,fstat,close	Exact stable regular metadata read, 8MiB and complete EOF.
+tools/gs-canon/gs_passport_integrity_core.gs:43	pi_stream	(a:int,i:int,st:int,fd:int,n:int,dual:int)->int	buf,read	Stream a source chunk into aggregate and optionally member SHA contexts.
+tools/gs-canon/gs_passport_integrity_core.gs:48	pi_hash_fd	(st:int,fd:int,cap:int,dual:int,dst:int)->int	buf,read,fstat,close	Exact stable regular file observation, preserving original 256MiB source bound.
+tools/gs-canon/gs_passport_integrity_core.gs:57	pi_single	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close	Two independent stable observations of ordinary source content.
+tools/gs-canon/gs_passport_integrity_core.gs:62	pi_type	(st:int,p:int,n:int)->int	buf,openat,fstat,close	Determine ordinary regular file or directory without dereferencing symlink.
+tools/gs-canon/gs_passport_integrity_core.gs:67	pi_marker_step	(ok:int,i:int,p:int,n:int)->int	buf	Detect historical -parts/ path component marker.
+tools/gs-canon/gs_passport_integrity_core.gs:70	pi_slash	(a:int,i:int,p:int)->int	buf	Last slash offset for exact historical direct parent directory.
+tools/gs-canon/gs_passport_integrity_core.gs:72	pi_nul	(a:int,i:int,p:int)->int	buf	Find bounded terminating NUL inside one validated directory record.
+tools/gs-canon/gs_passport_integrity_core.gs:74	pi_gs_name	(p:int,n:int)->int	buf	Exactly .gs suffix, not an arbitrary generated path or command.
+tools/gs-canon/gs_passport_integrity_core.gs:76	pi_dent	(pos:int,i:int,st:int,n:int,pass:int)->int	buf	Collect one complete directory record, bounded and exact.
+tools/gs-canon/gs_passport_integrity_core.gs:86	pi_dir_read	(a:int,i:int,st:int,fd:int,pass:int)->int	buf,getdents64	Consume every directory chunk, distinguishing EOF from read failure.
+tools/gs-canon/gs_passport_integrity_core.gs:90	pi_cmp_byte	(a:int,i:int,p:int,q:int)->int	buf	Exact lexicographic name byte comparison.
+tools/gs-canon/gs_passport_integrity_core.gs:93	pi_cmp	(st:int,pass:int,a:int,b:int)->int	buf	Compare exact sorted directory names without locale/normalization.
+tools/gs-canon/gs_passport_integrity_core.gs:97	pi_swap	(st:int,pass:int,a:int,b:int)->int	buf	Swap two sorted order indices.
+tools/gs-canon/gs_passport_integrity_core.gs:101	pi_sift	(root:int,i:int,st:int,pass:int,n:int)->int	buf	Bounded max-heap sift.
+tools/gs-canon/gs_passport_integrity_core.gs:106	pi_sort_init	(a:int,i:int,st:int,pass:int)->int	buf	Initialize member index order.
+tools/gs-canon/gs_passport_integrity_core.gs:108	pi_heap_build	(a:int,i:int,st:int,pass:int,n:int)->int	buf	Heapify internal node.
+tools/gs-canon/gs_passport_integrity_core.gs:110	pi_heap_extract	(a:int,i:int,st:int,pass:int,n:int)->int	buf	Extract max into final sorted order.
+tools/gs-canon/gs_passport_integrity_core.gs:113	pi_sorted_unique	(ok:int,i:int,st:int,pass:int)->int	buf	Reject duplicate directory names if observed.
+tools/gs-canon/gs_passport_integrity_core.gs:116	pi_sort	(st:int,pass:int)->int	buf	Canonical sorted member index, exact uniqueness and nonempty directory.
+tools/gs-canon/gs_passport_integrity_core.gs:121	pi_find_name	(a:int,i:int,st:int,p:int,n:int,pass:int)->int	buf	Find an exact direct directory member role.
+tools/gs-canon/gs_passport_integrity_core.gs:124	pi_role_member	(st:int,p:int,n:int,dirp:int,dirn:int,pass:int)->int	buf	Check full declared part path against exact observed direct directory membership.
+tools/gs-canon/gs_passport_integrity_core.gs:129	pi_part_member	(ok:int,i:int,st:int,p:int,n:int,pass:int)->int	buf	Every explicit part is a real direct regular .gs member; list is not full authority.
+tools/gs-canon/gs_passport_integrity_core.gs:132	pi_part_primary	(st:int,p:int,n:int)->int	buf	For ordinary single declared part, exact same primary path only.
+tools/gs-canon/gs_passport_integrity_core.gs:135	pi_member_hash	(total:int,i:int,st:int,pass:int,fd:int)->int	buf,openat,read,fstat,close	Hash one sorted regular member into aggregate and its own digest.
+tools/gs-canon/gs_passport_integrity_core.gs:139	pi_measure_dir	(st:int,p:int,n:int,pass:int)->int	buf,openat,read,fstat,close,getdents64	Complete one stable sorted directory observation and aggregate digest.
+tools/gs-canon/gs_passport_integrity_core.gs:152	pi_member_same	(ok:int,i:int,st:int)->int	buf	Exact member-name/content equality across two independent sorted observations.
+tools/gs-canon/gs_passport_integrity_core.gs:156	pi_multipart	(st:int,p:int,n:int,kind:int)->int	buf,openat,read,fstat,close,getdents64	Historical aggregate of sorted direct regular .gs contents and exact role membership.
+tools/gs-canon/gs_passport_integrity_core.gs:164	pi_id	(st:int,p:int,n:int)->int	buf	Record a unique passport ID, not a duplicate source path role.
+tools/gs-canon/gs_passport_integrity_core.gs:169	pi_ctx	(st:int,p:int,n:int)->int	buf	Record decoded exact context bytes; no hash-only equality or silent capacity.
+tools/gs-canon/gs_passport_integrity_core.gs:178	pi_missing	(st:int,p:int,n:int)->int	buf,write	Emit precise role error, never claim verified count for missing identity.
+tools/gs-canon/gs_passport_integrity_core.gs:182	pi_drift	(st:int,p:int,n:int)->int	buf,write	Emit exact identity drift for ordinary or aggregate source.
+tools/gs-canon/gs_passport_integrity_core.gs:186	pi_role	(st:int)->int	buf,openat,read,fstat,close,getdents64,write	Verify one parsed source role; ordinary SHA mandatory, described legacy multipart separate.
+tools/gs-canon/gs_passport_integrity_core.gs:201	pi_add	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close,getdents64,write	Strict full record parse and complete source role validation.
+tools/gs-canon/gs_passport_integrity_core.gs:208	pi_line	(a:int,i:int,st:int,p:int)->int	buf,openat,read,fstat,close,getdents64,write	Complete LF JSONL scanner; each record must parse, no partial accepted prefix.
+tools/gs-canon/gs_passport_integrity_core.gs:211	pi_lf	(a:int,i:int,p:int)->int	buf	Count all records before source observation, exact 4096 cap.
+tools/gs-canon/gs_passport_integrity_core.gs:213	pi_num	(v:int)->int	write	Preserve existing standard PASS/FAIL summary metrics.
+tools/gs-canon/gs_passport_integrity_core.gs:215	pi_summary	(st:int)->int	buf,write	Emit pass only for complete ordinary/multipart inventory and metadata policy.
+tools/gs-canon/gs_passport_integrity_core.gs:227	pi_fail	()->int	write	Emit fail-closed structural/metadata diagnostic, never partial PASS.
+tools/gs-canon/gs_passport_integrity_core.gs:229	pi_verify	(st:int,path:int)->int	buf,openat,read,fstat,close,getdents64,write	Mandatory full passport verification rooted at caller's current directory.
+tools/gs-canon/gs_passport_json_core.gs:8	ss_lit	(st:int,k:int)->int	-	Fixed reviewed metadata/control literals.
+tools/gs-canon/gs_passport_json_core.gs:10	ss_literals	(st:int)->int	buf	Materialize exact top-level keys, supported schema and domain tokens.
+tools/gs-canon/gs_passport_json_core.gs:65	ss_is	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal comparison.
+tools/gs-canon/gs_passport_json_core.gs:67	ss_path	(p:int,n:int)->int	buf	Canonical repository-relative source path, no escape or symlink.
+tools/gs-canon/gs_passport_json_core.gs:69	ss_int_step	(a:int,i:int,p:int)->int	buf	Decimal integer overflow-safe accumulation.
+tools/gs-canon/gs_passport_json_core.gs:72	ss_int	(p:int,n:int)->int	buf	Exact canonical nonnegative i64 decimal identity field.
+tools/gs-canon/gs_passport_json_core.gs:74	sj_g	(st:int,k:int)->int	buf	JSON row parser state (reset completely for each record).
+tools/gs-canon/gs_passport_json_core.gs:76	sj_s	(st:int,k:int,v:int)->int	buf	Store parser state.
+tools/gs-canon/gs_passport_json_core.gs:78	sj_frame	(st:int,depth:int)->int	-	Bounded JSON container stack: kind, phase, unique object serial, current key.
+tools/gs-canon/gs_passport_json_core.gs:80	sj_key	(st:int,i:int)->int	-	Bounded raw canonical object key table, separate object serial for each frame.
+tools/gs-canon/gs_passport_json_core.gs:82	sj_hex	(c:int)->int	-	ASCII hexadecimal digit used in JSON unicode escape syntax.
+tools/gs-canon/gs_passport_json_core.gs:84	sj_str_step	(a:int,i:int,p:int,base:int)->int	buf	Strict JSON string lexical state: valid escapes and shortest-form raw UTF8.
+tools/gs-canon/gs_passport_json_core.gs:100	sj_string	(p:int,pos:int,n:int)->int	buf	Return exact end of a quoted JSON token; malformed/unfinished is negative.
+tools/gs-canon/gs_passport_json_core.gs:103	sj_plain_step	(ok:int,i:int,p:int)->int	buf	Reject escaped object keys and identity tokens rather than infer decoded aliases.
+tools/gs-canon/gs_passport_json_core.gs:105	sj_plain	(p:int,n:int)->int	buf	Exact unescaped token bytes, validated by string scanner.
+tools/gs-canon/gs_passport_json_core.gs:107	sj_delim	(c:int)->int	-	JSON token delimiter detection.
+tools/gs-canon/gs_passport_json_core.gs:109	sj_num_step	(a:int,i:int,p:int,base:int,n:int)->int	buf	RFC JSON number lexical states, including exponent and fraction.
+tools/gs-canon/gs_passport_json_core.gs:123	sj_number	(p:int,pos:int,n:int)->int	buf	Parse exactly one bounded number token.
+tools/gs-canon/gs_passport_json_core.gs:125	sj_push	(st:int,kind:int)->int	buf	Push bounded array or object, isolated object serial for duplicate-key checks.
+tools/gs-canon/gs_passport_json_core.gs:130	sj_pop	(st:int)->int	buf	Pop a complete container; root closure is explicit.
+tools/gs-canon/gs_passport_json_core.gs:133	sj_dup	(a:int,i:int,st:int,p:int,n:int,serial:int)->int	buf	Reject exact duplicate raw canonical key in the same JSON object.
+tools/gs-canon/gs_passport_json_core.gs:136	sj_code	(a:int,i:int,st:int,p:int,n:int)->int	buf	Map only reviewed exact top-level identity field names.
+tools/gs-canon/gs_passport_json_core.gs:139	sj_object_key	(st:int,p:int,pos:int,n:int)->int	buf	Parse key token, distinguish top-level identity vs opaque nested metadata.
+tools/gs-canon/gs_passport_json_core.gs:147	sj_part	(st:int,i:int)->int	-	Bounded explicit parts path table for integrity mode only.
+tools/gs-canon/gs_passport_json_core.gs:149	sj_part_dup	(a:int,i:int,st:int,p:int,n:int)->int	buf	Reject duplicate explicit source part role.
+tools/gs-canon/gs_passport_json_core.gs:152	sj_part_add	(st:int,p:int,n:int)->int	buf	Capture reviewed direct sibling explicit part path; membership checked by verifier.
+tools/gs-canon/gs_passport_json_core.gs:156	sj_capture	(st:int,code:int,p:int,n:int,kind:int)->int	buf	Capture exact top-level required identity fields and editable raw token spans.
+tools/gs-canon/gs_passport_json_core.gs:170	sj_value	(st:int,p:int,pos:int,n:int)->int	buf	Parse one JSON value and update parent phase only after exact token validity.
+tools/gs-canon/gs_passport_json_core.gs:184	sj_parse_step	(pos:int,i:int,st:int,p:int,n:int)->int	buf	Consume a single token from an exact bounded JSON object record.
+tools/gs-canon/gs_passport_json_core.gs:199	sj_reset_step	(a:int,i:int,st:int)->int	buf	Clear parser state between records without touching immutable row bytes.
+tools/gs-canon/gs_passport_json_core.gs:201	sj_row_mode	(st:int,p:int,n:int,mode:int)->int	buf	Shared complete JSON parser; integrity mode captures separately reviewed metadata roles.
+tools/gs-canon/gs_passport_json_core.gs:208	sj_row	(st:int,p:int,n:int)->int	buf	Snapshot compatibility: exact original required ordinary source identity fields.
+tools/gs-canon/gs_passport_json_core.gs:210	pj_hex_value	(c:int)->int	-	Decode one ASCII hex nibble; caller validates JSON syntax first.
+tools/gs-canon/gs_passport_json_core.gs:212	pj_hex4	(p:int)->int	buf	Decode a complete four-hex Unicode escape word.
+tools/gs-canon/gs_passport_json_core.gs:216	pj_utf8	(p:int,v:int)->int	buf	Emit one valid Unicode scalar as shortest UTF8 bytes.
+tools/gs-canon/gs_passport_json_core.gs:223	pj_decode_step	(pos:int,i:int,st:int,p:int,n:int,dst:int)->int	buf	Decode exact JSON string escape into canonical raw UTF8, no Unicode normalization.
+tools/gs-canon/gs_passport_json_core.gs:237	pj_decode	(st:int,p:int,n:int,dst:int,cap:int)->int	buf	Exact decoded metadata string bytes, bounded by original raw token length.
 tools/gs-canon/gs_pqc_fips202.gs:4	pk_e8	(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int	buf	[gs_pqc_fips202] pk e8 (b, o, v0, v1, ...) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:17	pk_set_abc	(b:int) -> int	buf	[gs_pqc_fips202] pk set abc (b) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:26	vec_sha3_256_empty	(b:int) -> int	buf	[gs_pqc_fips202] vec sha3 256 empty (b) -> int.
@@ -26488,75 +26555,47 @@ tools/gs-canon/gs_sync_contracts.gs:549	sc_is_check	(a:int) -> int	buf	gs_sync_c
 tools/gs-canon/gs_sync_contracts.gs:553	sc_fix_disabled	()->int	write	Refuse historical mutating action; proposal mode never applies anything.
 tools/gs-canon/gs_sync_contracts.gs:557	sc_run	(b:int) -> int	mmap, fs_ro, read, fstat, write	gs_sync_contracts: sc run (b) -> int =.
 tools/gs-canon/gs_sync_contracts.gs:570	main	(unused:int) -> int	mmap, fs_ro, read, fstat, write, exit_group	gs_sync_contracts: main (unused) -> int =.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:10	ss_g	(st:int,k:int)->int	buf	Isolated inventory state beyond canonical shared parser arena.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:12	ss_s	(st:int,k:int,v:int)->int	buf	Store inventory state.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:14	ss_lit	(st:int,k:int)->int	-	Fixed reviewed metadata/control literals.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:16	ss_literals	(st:int)->int	buf	Materialize exact top-level keys, supported schema and domain tokens.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:64	ss_is	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal comparison.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:66	ss_path	(p:int,n:int)->int	buf	Canonical repository-relative source path, no escape or symlink.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:68	ss_int_step	(a:int,i:int,p:int)->int	buf	Decimal integer overflow-safe accumulation.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:71	ss_int	(p:int,n:int)->int	buf	Exact canonical nonnegative i64 decimal identity field.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:73	sj_g	(st:int,k:int)->int	buf	JSON row parser state (reset completely for each record).
-tools/gs-canon/gs_sync_contracts_snapshot.gs:75	sj_s	(st:int,k:int,v:int)->int	buf	Store parser state.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:77	sj_frame	(st:int,depth:int)->int	-	Bounded JSON container stack: kind, phase, unique object serial, current key.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:79	sj_key	(st:int,i:int)->int	-	Bounded raw canonical object key table, separate object serial for each frame.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:81	sj_hex	(c:int)->int	-	ASCII hexadecimal digit used in JSON unicode escape syntax.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:83	sj_str_step	(a:int,i:int,p:int,base:int)->int	buf	Strict JSON string lexical state: valid escapes and shortest-form raw UTF8.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:99	sj_string	(p:int,pos:int,n:int)->int	buf	Return exact end of a quoted JSON token; malformed/unfinished is negative.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:102	sj_plain_step	(ok:int,i:int,p:int)->int	buf	Reject escaped object keys and identity tokens rather than infer decoded aliases.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:104	sj_plain	(p:int,n:int)->int	buf	Exact unescaped token bytes, validated by string scanner.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:106	sj_delim	(c:int)->int	-	JSON token delimiter detection.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:108	sj_num_step	(a:int,i:int,p:int,base:int,n:int)->int	buf	RFC JSON number lexical states, including exponent and fraction.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:122	sj_number	(p:int,pos:int,n:int)->int	buf	Parse exactly one bounded number token.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:124	sj_push	(st:int,kind:int)->int	buf	Push bounded array or object, isolated object serial for duplicate-key checks.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:129	sj_pop	(st:int)->int	buf	Pop a complete container; root closure is explicit.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:132	sj_dup	(a:int,i:int,st:int,p:int,n:int,serial:int)->int	buf	Reject exact duplicate raw canonical key in the same JSON object.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:135	sj_code	(a:int,i:int,st:int,p:int,n:int)->int	buf	Map only reviewed exact top-level identity field names.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:138	sj_object_key	(st:int,p:int,pos:int,n:int)->int	buf	Parse key token, distinguish top-level identity vs opaque nested metadata.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:146	sj_capture	(st:int,code:int,p:int,n:int,kind:int)->int	buf	Capture exact top-level required identity fields and editable raw token spans.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:157	sj_value	(st:int,p:int,pos:int,n:int)->int	buf	Parse one JSON value and update parent phase only after exact token validity.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:168	sj_parse_step	(pos:int,i:int,st:int,p:int,n:int)->int	buf	Consume a single token from an exact bounded JSON object record.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:183	sj_reset_step	(a:int,i:int,st:int)->int	buf	Clear parser state between records without touching immutable row bytes.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:185	sj_row	(st:int,p:int,n:int)->int	buf	Accept fully parsed JSON object with exactly one required identity role each.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:190	ss_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Rooted component traversal for stable source and metadata observation.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:196	ss_root	(st:int,p:int,n:int)->int	buf,openat,close	Open explicit absolute canonical root authority.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:202	ss_open	(st:int,p:int,n:int)->int	buf,openat,close	Open exact source path within root, no symlink traversal.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:205	ss_read	(st:int,k:int,p:int)->int	buf,openat,read,fstat,close	Stable complete regular metadata file with explicit 8MiB cap and exact EOF.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:213	ss_digest	(st:int,k:int)->int	-	Fixed digest slots for passport, catalog, root and snapshot.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:215	ss_extra	(st:int,i:int)->int	-	Record-specific proposal offsets; raw row and source role remain intact.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:217	ss_path_id	(st:int,p:int,n:int)->int	buf	Exact unique source path row shared by distinct passport role IDs.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:223	ss_add	(st:int,p:int,n:int)->int	buf	Store one exact fully parsed identity role, fail on duplicate IDs.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:235	ss_line	(a:int,i:int,st:int,p:int)->int	buf	Scan full LF-delimited JSONL; no blank/truncated record accepted.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:238	ss_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream bounded source hash, not whole-file allocation.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:242	ss_obs_result	(r:int,status:int,size:int,err:int)->int	buf	Store explicit source observation status/size/error with no fabricated digest.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:245	ss_observe	(st:int,p:int,n:int,r:int)->int	buf,openat,read,fstat,close	Observe one exact rooted regular source, stable pre/post, up to64MiB.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:254	ss_observe_step	(a:int,i:int,st:int)->int	buf,openat,read,fstat,close	Observe every unique path once before mapping the distinct passport roles.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:257	ss_reobserve	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Re-observe sources after inventory analysis; reject any changed observation.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:262	ss_cov_exact	(r:int,gate:int)->int	buf	Count one exact canonical gate reference, deduplicated per gate and source.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:267	ss_cov_prefix	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Count only prefix-only references for a gate not already exact.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:272	ss_cov_token	(st:int,p:int,n:int,gate:int)->int	buf	Observe exact source/input token, directory prefix distinguished explicitly.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:276	ss_cov_inputs	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Walk comma-separated canonical input declaration tokens.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:279	ss_cov_row	(a:int,i:int,st:int)->int	buf	Exact canonical source/input path coverage; never inspect command substrings.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:284	ss_status	(st:int,r:int)->int	buf	Classify distinct role from current exact shared source observation.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:288	ss_count_step	(a:int,i:int,st:int)->int	buf	Count exact inventory states and reference-aware role counts.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:293	ss_recheck_metadata	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Recheck global metadata identity after source observations and reference mapping.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:297	ss_recheck_root	(st:int)->int	buf,openat,close,fstat	Reopen current root path, not just held old descriptor.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:302	ss_word	(st:int,v:int)->int	buf	Hash exact little-endian word into snapshot domain.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:305	ss_hash_row	(a:int,i:int,st:int)->int	buf	Bind each exact raw passport row and current observed source role to snapshot.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:311	ss_key	(st:int)->int	buf	Snapshot key binds physical root, exact metadata and complete observed source roles.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:318	ss_w	(p:int,n:int)->int	write	Exact stdout byte slice.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:320	ss_tab	()->int	write	Output tab, no command text.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:322	ss_nl	()->int	write	Output one LF.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:324	ss_num	(v:int)->int	write	Exact decimal size/ordinal/status.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:326	ss_schema_out	(k:int)->int	write	Emit role schema class without inventing a modern schema for legacy rows.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:329	ss_status_out	(k:int)->int	write	Emit exact verified role status, not release proof.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:332	ss_proposal	(st:int,r:int,p:int,x:int)->int	buf,write	Read-only proposal location; role raw row hash and current source identity bound.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:339	ss_record	(ok:int,i:int,st:int)->int	buf,write	Emit complete exact role record, including duplicate path roles and explicit unknowns.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:354	ss_global_out	(st:int,k:int)->int	buf,write	Emit one exact global metadata identity and length.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:359	ss_summary	(st:int)->int	buf,write	Emit inventory cardinalities, proposal is never applied or release evidence.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:371	ss_emit	(st:int)->int	buf,write	Emit only after complete stable metadata and source observations.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:380	ss_run	(st:int)->int	buf,openat,read,fstat,close,write	Full read-only inventory, exact stale snapshot precondition and no mutations.
-tools/gs-canon/gs_sync_contracts_snapshot.gs:393	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Explicit read-only check/proposal/key modes; no --fix action exists.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:11	ss_g	(st:int,k:int)->int	buf	Isolated inventory state beyond canonical shared parser arena.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:13	ss_s	(st:int,k:int,v:int)->int	buf	Store inventory state.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:15	ss_walk	(a:int,i:int,st:int,p:int,n:int,mode:int)->int	buf,openat,close	Rooted component traversal for stable source and metadata observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:21	ss_root	(st:int,p:int,n:int)->int	buf,openat,close	Open explicit absolute canonical root authority.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:27	ss_open	(st:int,p:int,n:int)->int	buf,openat,close	Open exact source path within root, no symlink traversal.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:30	ss_read	(st:int,k:int,p:int)->int	buf,openat,read,fstat,close	Stable complete regular metadata file with explicit 8MiB cap and exact EOF.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:38	ss_digest	(st:int,k:int)->int	-	Fixed digest slots for passport, catalog, root and snapshot.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:40	ss_extra	(st:int,i:int)->int	-	Record-specific proposal offsets; raw row and source role remain intact.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:42	ss_path_id	(st:int,p:int,n:int)->int	buf	Exact unique source path row shared by distinct passport role IDs.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:48	ss_add	(st:int,p:int,n:int)->int	buf	Store one exact fully parsed identity role, fail on duplicate IDs.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:60	ss_line	(a:int,i:int,st:int,p:int)->int	buf	Scan full LF-delimited JSONL; no blank/truncated record accepted.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:63	ss_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream bounded source hash, not whole-file allocation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:67	ss_obs_result	(r:int,status:int,size:int,err:int)->int	buf	Store explicit source observation status/size/error with no fabricated digest.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:70	ss_observe	(st:int,p:int,n:int,r:int)->int	buf,openat,read,fstat,close	Observe one exact rooted regular source, stable pre/post, up to64MiB.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:79	ss_observe_step	(a:int,i:int,st:int)->int	buf,openat,read,fstat,close	Observe every unique path once before mapping the distinct passport roles.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:82	ss_reobserve	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Re-observe sources after inventory analysis; reject any changed observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:87	ss_cov_exact	(r:int,gate:int)->int	buf	Count one exact canonical gate reference, deduplicated per gate and source.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:92	ss_cov_prefix	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Count only prefix-only references for a gate not already exact.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:97	ss_cov_token	(st:int,p:int,n:int,gate:int)->int	buf	Observe exact source/input token, directory prefix distinguished explicitly.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:101	ss_cov_inputs	(a:int,i:int,st:int,p:int,n:int,gate:int)->int	buf	Walk comma-separated canonical input declaration tokens.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:104	ss_cov_row	(a:int,i:int,st:int)->int	buf	Exact canonical source/input path coverage; never inspect command substrings.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:109	ss_status	(st:int,r:int)->int	buf	Classify distinct role from current exact shared source observation.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:113	ss_count_step	(a:int,i:int,st:int)->int	buf	Count exact inventory states and reference-aware role counts.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:118	ss_recheck_metadata	(ok:int,i:int,st:int)->int	buf,openat,read,fstat,close	Recheck global metadata identity after source observations and reference mapping.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:122	ss_recheck_root	(st:int)->int	buf,openat,close,fstat	Reopen current root path, not just held old descriptor.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:127	ss_word	(st:int,v:int)->int	buf	Hash exact little-endian word into snapshot domain.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:130	ss_hash_row	(a:int,i:int,st:int)->int	buf	Bind each exact raw passport row and current observed source role to snapshot.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:136	ss_key	(st:int)->int	buf	Snapshot key binds physical root, exact metadata and complete observed source roles.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:143	ss_w	(p:int,n:int)->int	write	Exact stdout byte slice.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:145	ss_tab	()->int	write	Output tab, no command text.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:147	ss_nl	()->int	write	Output one LF.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:149	ss_num	(v:int)->int	write	Exact decimal size/ordinal/status.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:151	ss_schema_out	(k:int)->int	write	Emit role schema class without inventing a modern schema for legacy rows.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:154	ss_status_out	(k:int)->int	write	Emit exact verified role status, not release proof.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:157	ss_proposal	(st:int,r:int,p:int,x:int)->int	buf,write	Read-only proposal location; role raw row hash and current source identity bound.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:164	ss_record	(ok:int,i:int,st:int)->int	buf,write	Emit complete exact role record, including duplicate path roles and explicit unknowns.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:179	ss_global_out	(st:int,k:int)->int	buf,write	Emit one exact global metadata identity and length.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:184	ss_summary	(st:int)->int	buf,write	Emit inventory cardinalities, proposal is never applied or release evidence.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:196	ss_emit	(st:int)->int	buf,write	Emit only after complete stable metadata and source observations.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:205	ss_run	(st:int)->int	buf,openat,read,fstat,close,write	Full read-only inventory, exact stale snapshot precondition and no mutations.
+tools/gs-canon/gs_sync_contracts_snapshot.gs:218	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Explicit read-only check/proposal/key modes; no --fix action exists.
 tools/gs-canon/gs_target_router.gs:28	parse_uint	(p:int) -> int	-	gs_target_router: parse uint (p) -> int =.
 tools/gs-canon/gs_target_router.gs:41	target_sup_mask	(p:int) -> int	-	gs_target_router: target sup mask (p) -> int =.
 tools/gs-canon/gs_target_router.gs:52	cap_name_mask_ext	(ln:int, c0:int, c1:int, c2:int, c4:int) -> int	-	gs_target_router: cap name mask ext (ln, c0, c1, c2, ...) -> int =.
@@ -40347,78 +40386,78 @@ tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3073	op_split_s	(pos:int, _i:int, 
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3091	op_split_lines	(m:int, blen:int) -> int	buf	TIR optimizer pass helper: split lines.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3099	op_unreach_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unreach s.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3135	op_has_eff_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: has eff s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3154	op_line_has_effect	(m:int, lp:int, ll:int) -> int	buf	TIR optimizer pass helper: line has effect.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3162	op_skip_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip id s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3170	op_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip ws s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3178	op_parse_let	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: parse let.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3208	op_is_simple_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is simple s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3217	op_is_simple_atom	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is simple atom.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3226	op_find_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find id s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3240	op_line_uses_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line uses id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3247	op_any_use_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3262	op_dce_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: dce s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3283	op_is_tmp_off	(m:int, off:int, len:int) -> int	buf	TIR optimizer pass helper: is tmp off.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3289	op_cp_find_s	(k:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp find s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3302	op_is_signed_int_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is signed int s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3311	op_is_signed_int_lit	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is signed int lit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3326	op_let_ty_is_i64	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: let ty is i64.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3341	op_is_assign_self	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is assign self.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3366	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3381	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3395	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3423	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3444	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3455	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3489	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3517	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3535	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3544	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3563	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3584	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3595	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3608	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3626	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3635	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3649	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3691	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3706	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3720	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3732	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3750	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3776	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3809	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3826	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3834	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3845	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3876	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3892	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3909	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3945	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3955	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3975	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3999	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4086	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4123	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4135	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4145	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4155	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4164	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4174	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4221	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4242	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4247	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4255	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4265	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4288	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4294	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4324	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4329	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4334	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4341	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4351	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4361	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4372	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4394	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3158	op_line_has_effect	(m:int, lp:int, ll:int) -> int	buf	TIR optimizer pass helper: line has effect.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3166	op_skip_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip id s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3174	op_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip ws s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3182	op_parse_let	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: parse let.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3212	op_is_simple_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is simple s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3221	op_is_simple_atom	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is simple atom.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3230	op_find_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find id s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3244	op_line_uses_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line uses id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3251	op_any_use_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3266	op_dce_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: dce s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3287	op_is_tmp_off	(m:int, off:int, len:int) -> int	buf	TIR optimizer pass helper: is tmp off.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3293	op_cp_find_s	(k:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp find s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3306	op_is_signed_int_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is signed int s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3315	op_is_signed_int_lit	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is signed int lit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3330	op_let_ty_is_i64	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: let ty is i64.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3345	op_is_assign_self	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is assign self.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3370	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3385	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3399	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3427	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3448	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3459	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3493	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3521	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3539	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3548	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3567	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3588	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3599	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3612	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3630	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3639	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3653	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3695	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3710	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3724	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3736	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3754	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3780	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3813	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3830	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3838	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3849	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3880	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3896	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3913	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3949	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3959	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3979	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4003	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4090	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4127	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4139	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4149	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4159	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4168	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4178	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4225	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4246	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4251	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4259	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4269	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4292	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4298	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4328	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4333	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4338	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4345	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4355	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4365	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4376	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4398	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:22	eb	(m:int, v:int) -> int	buf	Append one raw byte to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:27	eb2	(m:int, a:int, b:int) -> int	buf	Append two raw bytes to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:29	eb3	(m:int, a:int, b:int, c:int) -> int	buf	Append three raw bytes to the output buffer.
@@ -40463,52 +40502,54 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:789	x_ld_xmm1	(m:int, v:int) -> int	bu
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:791	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:794	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:801	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:808	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:953	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:965	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:967	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:969	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:971	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:973	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:975	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:977	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:980	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:989	a_checked_divrem_guard	(m:int) -> int	buf	x0 is dividend, x1 divisor; preserve both on the successful path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1000	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1008	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1016	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1161	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1171	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1179	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1182	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1191	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1196	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1198	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1202	w_checked_rem_guard	(m:int,a:int,b:int) -> int	buf	rem_s does not trap for INT64_MIN/-1 without this explicit guard.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1208	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1214	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1220	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1296	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1328	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1338	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1342	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1346	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1350	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1354	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1358	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1365	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1373	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1384	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1394	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1399	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1401	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1403	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1408	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1417	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1421	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1439	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1456	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1469	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:810	x_checked_f32_i64_guard	(m:int) -> int	buf	all NaNs, infinities and out-of-range finite values trap before conversion.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:818	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:963	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:975	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:977	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:979	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:981	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:983	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:985	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:987	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:990	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:999	a_checked_divrem_guard	(m:int) -> int	buf	x0 is dividend, x1 divisor; preserve both on the successful path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1012	a_checked_f32_i64_guard	(m:int) -> int	buf	invalid conversion, including either sign of NaN and infinity.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1020	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1028	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1036	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1181	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1191	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1199	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1202	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1211	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1216	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1218	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1222	w_checked_rem_guard	(m:int,a:int,b:int) -> int	buf	rem_s does not trap for INT64_MIN/-1 without this explicit guard.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1228	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1234	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1240	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1316	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1348	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1358	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1362	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1366	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1370	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1374	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1378	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1385	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1393	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1404	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1414	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1419	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1421	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1423	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1428	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1437	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1441	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1459	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1476	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1489	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

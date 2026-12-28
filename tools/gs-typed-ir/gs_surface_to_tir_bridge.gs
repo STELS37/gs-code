@@ -3125,8 +3125,8 @@ fn op_unreach_s(idx:int, _i:int, m:int) -> int =
     (idx + 1) + (_0 & 0)
   );
 
-// Preserve memory operations, checked integer quotient/remainder and the
-// typed capability select until Typed IR validation. A checked arithmetic
+// Preserve memory operations, checked integer quotient/remainder, checked
+// f32_to_i64 and the typed capability select until Typed IR validation. A checked arithmetic
 // operation must execute in its authored control region even if unused;
 // a proven nontrapping arithmetic expression may be folded by later passes.
 // Removing an unused select here would hide an invalid condition type.
@@ -3140,6 +3140,10 @@ fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
     let ch = w28_sttb_ub(p,pos) in
     let hit =
       (ch == 47 || ch == 37) ? 1 :
+      (rem >= 11 && ch == 102 && w28_sttb_ub(p,pos+1)==51 && w28_sttb_ub(p,pos+2)==50 &&
+       w28_sttb_ub(p,pos+3)==95 && w28_sttb_ub(p,pos+4)==116 && w28_sttb_ub(p,pos+5)==111 &&
+       w28_sttb_ub(p,pos+6)==95 && w28_sttb_ub(p,pos+7)==105 && w28_sttb_ub(p,pos+8)==54 &&
+       w28_sttb_ub(p,pos+9)==52 && w28_sttb_ub(p,pos+10)==40) ? 1 :
       (rem >= 6 && w28_sttb_ub(p, pos) == 115 && w28_sttb_ub(p, pos+1) == 108 && w28_sttb_ub(p, pos+2) == 105 && w28_sttb_ub(p, pos+3) == 99 && w28_sttb_ub(p, pos+4) == 101 && w28_sttb_ub(p, pos+5) == 95) ? 1 :
       (rem >= 7 && w28_sttb_ub(p, pos) == 115 && w28_sttb_ub(p, pos+1) == 101 && w28_sttb_ub(p, pos+2) == 108 && w28_sttb_ub(p, pos+3) == 101 && w28_sttb_ub(p, pos+4) == 99 && w28_sttb_ub(p, pos+5) == 116 && w28_sttb_ub(p, pos+6) == 40) ? 1 :
       (rem >= 6 && w28_sttb_ub(p, pos) == 97 && w28_sttb_ub(p, pos+1) == 114 && w28_sttb_ub(p, pos+2) == 101 && w28_sttb_ub(p, pos+3) == 110 && w28_sttb_ub(p, pos+4) == 97 && w28_sttb_ub(p, pos+5) == 40) ? 1 :
