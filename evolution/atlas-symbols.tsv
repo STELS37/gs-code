@@ -34951,6 +34951,76 @@ tools/gs-spec-gen/gs_developer_feedback_schema.gs:462	qf_read_step	(s:int,i:int,
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:469	qf_finish	(s:int,b:int,n:int) -> int	buf	Finish the lexer, grammar and cross-field checks.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:475	qf_report	(r:int) -> int	write	Report only shape and never claim execution, submission or approval.
 tools/gs-spec-gen/gs_developer_feedback_schema.gs:485	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Single local JSON receipt path; no other path is read or resolved.
+tools/gs-spec-gen/gs_project_test_receipt.gs:11	pr_row	(t:int,r:int)->int	buf	One row occupies 288 bytes: 16 (ptr,len) cells, then raw row ptr/len.
+tools/gs-spec-gen/gs_project_test_receipt.gs:13	pr_cell	(t:int,r:int,c:int)->int	buf	Locate the fixed-width cell descriptor of a validated row.
+tools/gs-spec-gen/gs_project_test_receipt.gs:15	pr_ptr	(c:int)->int	buf	Read the absolute pointer stored in a validated cell.
+tools/gs-spec-gen/gs_project_test_receipt.gs:17	pr_len	(c:int)->int	buf	Read the byte length stored in a validated cell.
+tools/gs-spec-gen/gs_project_test_receipt.gs:19	pr_rows	(t:int)->int	buf	Read the number of complete parsed data rows.
+tools/gs-spec-gen/gs_project_test_receipt.gs:21	pr_bad	(t:int)->int	buf	Mark a malformed table and stop further scanning.
+tools/gs-spec-gen/gs_project_test_receipt.gs:23	pr_scan	(t:int,i:int,b:int,h:int)->int	buf	Scan one canonical ASCII byte and record complete nonempty TSV cells.
+tools/gs-spec-gen/gs_project_test_receipt.gs:37	pr_parse	(t:int,b:int,n:int,h:int,cols:int)->bool	buf	Validate bounded table framing and record row/cell descriptors.
+tools/gs-spec-gen/gs_project_test_receipt.gs:44	pr_byte_eq	(ok:int,i:int,a:int,b:int)->int	buf	Accumulate byte equality over exact supplied lengths.
+tools/gs-spec-gen/gs_project_test_receipt.gs:46	pr_bytes	(a:int,b:int,n:int)->bool	buf	Compare same-length byte ranges, not strings or paths.
+tools/gs-spec-gen/gs_project_test_receipt.gs:48	pr_eq	(a:int,b:int)->bool	buf	Compare complete validated cell values with exact length.
+tools/gs-spec-gen/gs_project_test_receipt.gs:50	pr_hex_step	(ok:int,i:int,p:int)->int	buf	Validate one lowercase hexadecimal byte.
+tools/gs-spec-gen/gs_project_test_receipt.gs:52	pr_hex	(p:int,n:int,w:int)->bool	buf	Require a fixed-width lowercase hexadecimal value.
+tools/gs-spec-gen/gs_project_test_receipt.gs:54	pr_hash	(c:int,w:int)->bool	buf	Require an exact digest spelling in a validated cell.
+tools/gs-spec-gen/gs_project_test_receipt.gs:56	pr_name_step	(st:int,i:int,p:int)->int	buf	Track nonempty lowercase alphanumeric identifier segments.
+tools/gs-spec-gen/gs_project_test_receipt.gs:58	pr_name_ptr	(p:int,n:int)->bool	buf	Require a lowercase name, bounded to 64 bytes with nonempty hyphen segments.
+tools/gs-spec-gen/gs_project_test_receipt.gs:60	pr_name	(c:int)->bool	buf	Validate an exact project or case identifier.
+tools/gs-spec-gen/gs_project_test_receipt.gs:62	pr_source	(c:int)->bool	buf	Validate inert cases/<canonical-name>.gs data spelling; never open this path.
+tools/gs-spec-gen/gs_project_test_receipt.gs:64	pr_rc_step	(v:int,i:int,p:int)->int	buf	Parse one decimal return-code digit without accepting signs.
+tools/gs-spec-gen/gs_project_test_receipt.gs:66	pr_rc	(c:int)->int	buf	Require canonical decimal local status 0 through 255.
+tools/gs-spec-gen/gs_project_test_receipt.gs:68	pr_diag_step	(ok:int,i:int,p:int)->int	buf	Check one uppercase diagnostic-token byte.
+tools/gs-spec-gen/gs_project_test_receipt.gs:70	pr_diagnostic	(c:int)->bool	buf	Validate the bounded E_ diagnostic code spelling, not its truth.
+tools/gs-spec-gen/gs_project_test_receipt.gs:72	pr_fixture	(c:int)->bool	buf	Match the exact FIXTURE_SOURCE_SHA256 token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:74	pr_x86	(c:int)->bool	buf	Match the exact x86_64-linux-elf64 token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:76	pr_entry	(c:int)->bool	buf	Match the exact CLI_EXPLICIT_EXIT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:78	pr_local	(c:int)->bool	buf	Match the exact LOCAL_SOURCE_ONLY token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:80	pr_required	(c:int)->bool	buf	Match the exact REQUIRED token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:82	pr_compile_reject	(c:int)->bool	buf	Match the exact COMPILE_REJECT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:84	pr_run_ok	(c:int)->bool	buf	Match the exact RUN_OK token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:86	pr_run_reject	(c:int)->bool	buf	Match the exact RUN_REJECT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:88	pr_na	(c:int)->bool	buf	Match the exact NOT_APPLICABLE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:90	pr_none	(c:int)->bool	buf	Match the exact NONE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:92	pr_absent	(c:int)->bool	buf	Match the exact ABSENT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:94	pr_present	(c:int)->bool	buf	Match the exact PRESENT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:96	pr_complete	(c:int)->bool	buf	Match the exact COMPLETE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:98	pr_compile	(c:int)->bool	buf	Match the exact COMPILE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:100	pr_run	(c:int)->bool	buf	Match the exact RUN token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:102	pr_det	(c:int)->bool	buf	Match the exact DET2 token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:104	pr_no	(c:int)->bool	buf	Match the exact NOT_OBSERVED token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:106	pr_notrun	(c:int)->bool	buf	Match the exact NOT_RUN token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:108	pr_unknown	(c:int)->bool	buf	Match the exact UNKNOWN token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:110	pr_timeout	(c:int)->bool	buf	Match the exact TIMEOUT token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:112	pr_unknown_scope	(c:int)->bool	buf	Match the exact SYNTHETIC_UNKNOWN_REFERENCE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:114	pr_timeout_scope	(c:int)->bool	buf	Match the exact SYNTHETIC_TIMEOUT_REFERENCE token.
+tools/gs-spec-gen/gs_project_test_receipt.gs:116	pr_header_p	(b:int,n:int)->bool	buf	Require the exact v1 project declaration column header.
+tools/gs-spec-gen/gs_project_test_receipt.gs:118	pr_header_c	(b:int,n:int)->bool	buf	Require the exact v1 case declaration column header.
+tools/gs-spec-gen/gs_project_test_receipt.gs:120	pr_header_o	(b:int,n:int)->bool	buf	Require the exact v1 observation receipt column header.
+tools/gs-spec-gen/gs_project_test_receipt.gs:123	pr_find_project_step	(v:int,i:int,t:int,id:int)->int	buf	Find a project identifier in column zero. Positive result is row+1.
+tools/gs-spec-gen/gs_project_test_receipt.gs:125	pr_find_project	(t:int,id:int)->int	buf	Validate the named bounded receipt field or relationship.
+tools/gs-spec-gen/gs_project_test_receipt.gs:127	pr_find_case_step	(v:int,i:int,t:int,p:int,c:int)->int	buf	Retain the first row matching a project and case identity.
+tools/gs-spec-gen/gs_project_test_receipt.gs:129	pr_find_case	(t:int,p:int,c:int)->int	buf	Find a case by exact project and case columns, or zero.
+tools/gs-spec-gen/gs_project_test_receipt.gs:132	pr_project_row	(ok:int,i:int,p:int,c:int)->int	buf	Validate one declared project identity and its case coverage.
+tools/gs-spec-gen/gs_project_test_receipt.gs:136	pr_same_source_step	(ok:int,i:int,c:int,j:int)->int	buf	Two declarations for the same project-local source path must bind identical source bytes.
+tools/gs-spec-gen/gs_project_test_receipt.gs:139	pr_case_row	(ok:int,i:int,p:int,c:int)->int	buf	Check required case identity, source/hash consistency and declared expectation shape.
+tools/gs-spec-gen/gs_project_test_receipt.gs:147	pr_domain	(d:int)->int	buf	Initialize domain separators for the explicit declaration digest and row identity.
+tools/gs-spec-gen/gs_project_test_receipt.gs:150	pr_reference	(h:int,d:int,p:int,pn:int,c:int,cn:int,ref:int)->bool	buf	Recompute SHA-256 over exact supplied project and case TSV bytes plus domain separators.
+tools/gs-spec-gen/gs_project_test_receipt.gs:153	pr_case_identity	(h:int,d:int,p:int,c:int,ref:int)->bool	buf	Bind one observation to exact project and case declaration row bytes.
+tools/gs-spec-gen/gs_project_test_receipt.gs:157	pr_read_step	(acc:int,i:int,fd:int,out:int,n:int)->int	read,buf	Repeatedly accept short nonzero reads until the declared regular-file length is complete.
+tools/gs-spec-gen/gs_project_test_receipt.gs:160	pr_read_file	(out:int,path:int,stat:int)->int	openat,read,close,fstat,buf	Read a bounded regular local TSV and require an actual EOF; -2 means cap exceeded.
+tools/gs-spec-gen/gs_project_test_receipt.gs:171	pr_reason	(s:int,why:int)->int	buf	6 identity,7 observation,8 I/O/usage. No actual evidence is fetched or run.
+tools/gs-spec-gen/gs_project_test_receipt.gs:173	pr_add	(s:int,k:int)->int	buf	Increment one recorded verdict counter, not a test execution counter.
+tools/gs-spec-gen/gs_project_test_receipt.gs:175	pr_no_step	(ok:int,k:int,o:int,i:int)->int	buf	Require each terminal evidence field to be explicitly NOT_OBSERVED.
+tools/gs-spec-gen/gs_project_test_receipt.gs:177	pr_observation	(s:int,i:int)->int	buf	Validate one observed row, case accounting, identity and recorded completeness.
+tools/gs-spec-gen/gs_project_test_receipt.gs:190	pr_complete_obs	(s:int,o:int,i:int,c:int,j:int)->int	buf	Classify a completed recorded compile or run against its declared expectation.
+tools/gs-spec-gen/gs_project_test_receipt.gs:201	pr_seen	(ok:int,i:int,s:int)->int	buf	Require one observation per declared case.
+tools/gs-spec-gen/gs_project_test_receipt.gs:203	pr_validate	(s:int,p:int,c:int,o:int)->int	buf	Validate declaration and complete case accounting before computing recorded aggregate.
+tools/gs-spec-gen/gs_project_test_receipt.gs:210	pr_error	(why:int)->int	write	Emit static consistency failure or reference hold, never a current-state claim.
+tools/gs-spec-gen/gs_project_test_receipt.gs:219	pr_report	(s:int,why:int)->int	write	Emit explicit recorded counts and fail if the result could not be completely written.
+tools/gs-spec-gen/gs_project_test_receipt.gs:229	pr_digits	(v:int)->int	-	Return decimal output width for bounded row counts.
+tools/gs-spec-gen/gs_project_test_receipt.gs:232	main	(x:int)->int	openat,read,close,fstat,mmap,write,exit_group	Read only three explicit local TSVs and compare to the caller-declared reference.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:8	qe_header	(b:int,n:int) -> int	-	Match the exact v1 column header including its LF terminator.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:47	qe_exact_kind	(b:int,p:int,n:int) -> int	-	Match the exact-test comparison kind.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:54	qe_public_kind	(b:int,p:int,n:int) -> int	-	Match the public-API comparison kind.

@@ -1,0 +1,33 @@
+case	table	operation	line	column	replacement	reference_mode	expected_rc	expected_stream	expected_line
+missing_case	O	delete	25	1	-	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=case_accounting
+duplicate_case	O	duplicate	2	1	-	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=case_accounting
+unknown_case	O	set	2	2	undeclared	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=case_accounting
+stale_case_declaration	O	set	2	3	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=case_identity_mismatch
+cross_project_receipt	O	set	2	1	calendar	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=case_identity_mismatch
+stale_project_source	P	set	2	3	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+stale_dependency_inventory	P	set	2	4	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+target_changed	P	set	2	8	other-target	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+seed_changed	P	set	2	6	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+stale_case_source	C	set	2	5	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+expected_changed	C	set	2	10	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=HOLD reason=declaration_reference_mismatch
+truncated_row	O	truncate	2	16	-	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=shape
+empty_digest	O	set	2	13	@EMPTY@	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=shape
+malformed_run_sha	O	set	2	13	bad	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+compile_reject_artifact_claim	O	set	4	10	PRESENT	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+run_after_failed_compile	O	set	2	6	1	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+compile_success_misclassified	O	set	4	6	0	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+not_run_claims_exit_zero	O	set	6	12	0	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+unknown_claims_artifact	O	set	7	10	PRESENT	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+arbitrary_pass_marker	O	set	7	4	PASS	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+unknown_relabelled_actual	O	set	7	16	LOCAL_SOURCE_ONLY	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+invalid_numeric_rc	O	set	2	12	999	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+wrong_evidence_scope	O	set	2	16	REMOTE_VERIFIED	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+unexpected_run_rc	O	set	2	12	7	OLD	1	stdout	GS_PROJECT_TEST_RECEIPT=HOLD_REQUIRED_INCOMPLETE_OR_MISMATCH recorded_only=1 current=NOT_ASSERTED match=11 mismatch=7 not_run=2 unknown=2 timeout=2
+wrong_reject_diagnostic	O	set	4	9	E_ARITY	OLD	1	stdout	GS_PROJECT_TEST_RECEIPT=HOLD_REQUIRED_INCOMPLETE_OR_MISMATCH recorded_only=1 current=NOT_ASSERTED match=11 mismatch=7 not_run=2 unknown=2 timeout=2
+wrong_numeric_stdout	O	set	2	13	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	OLD	1	stdout	GS_PROJECT_TEST_RECEIPT=HOLD_REQUIRED_INCOMPLETE_OR_MISMATCH recorded_only=1 current=NOT_ASSERTED match=11 mismatch=7 not_run=2 unknown=2 timeout=2
+invalid_target_new_reference	P	set	2	8	other-target	RECALC	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=declaration
+duplicate_declared_case	C	duplicate	2	1	-	RECALC	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=declaration
+noncanonical_source_path	C	set	2	4	cases/a--b.gs	RECALC	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=declaration
+bad_compile_expected_rc	C	set	4	8	0	RECALC	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=declaration
+timeout_has_false_exit	O	set	13	12	124	OLD	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=observation
+same_source_conflicting_sha	C	set	3	4	cases/positive.gs	RECALC	1	stderr	GS_PROJECT_TEST_RECEIPT=FAIL reason=declaration

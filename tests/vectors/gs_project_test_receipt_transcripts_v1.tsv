@@ -1,0 +1,61 @@
+project_id	case_id	phase	stream	sha256	bytes_escaped
+arithmetic	positive	compile	stdout	c105bd453d1d5d97385701175b03ff7b4a548c6c4c07484ce4540a0f15fac9dc	{"mode":"det-compile","status":"PASS","bytes":1149,"det":1,"zero_libc":1,"sha256":"b1015cd33c694855e6002dd32c57ff39070ff6f8a550d961b55869690c0162d1"}\n
+arithmetic	positive	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	positive	run	stdout	3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278	13
+arithmetic	positive	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	domain-reject	compile	stdout	7c0093409355d9ac7686d7a7d611e18fe01f5e53e4d806ab59098a6027fac36c	{"mode":"det-compile","status":"PASS","bytes":1085,"det":1,"zero_libc":1,"sha256":"211d54522249fb8e3dfd11f5a2198b6d03d1c3f855b2685e5b020058fb469c6e"}\n
+arithmetic	domain-reject	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	domain-reject	run	stdout	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	domain-reject	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	undefined-reject	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+arithmetic	undefined-reject	compile	stderr	31a3ec79653c6ddab41dad8cd64b8fbdc13213112cc947b1ba35bc35d3f0e366	GS_S1_DIAG|bundle_byte_hex=0000005e|name=missing_math_helper\nERR S1\nGS_ERR|E_UNDEFINED_SYMBOL|projects/arithmetic/cases/undefined-reject.gs:2:18|check_declared_symbol rc1=111 rc2=-1 code=E_UNDEFINED_SYMBOL\n
+arithmetic	wrong-oracle	compile	stdout	c105bd453d1d5d97385701175b03ff7b4a548c6c4c07484ce4540a0f15fac9dc	{"mode":"det-compile","status":"PASS","bytes":1149,"det":1,"zero_libc":1,"sha256":"b1015cd33c694855e6002dd32c57ff39070ff6f8a550d961b55869690c0162d1"}\n
+arithmetic	wrong-oracle	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	wrong-oracle	run	stdout	3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278	13
+arithmetic	wrong-oracle	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	zero-value	compile	stdout	67ca47e3ae20cf51660b2cb48d63f7d6a1b2499569a0f3fb437099cc8ed1fa5f	{"mode":"det-compile","status":"PASS","bytes":1149,"det":1,"zero_libc":1,"sha256":"a6a6ec23ea16b6cd36751b6e3a1ed4857c46ec1494530bbeb0850f9d8fed5c4e"}\n
+arithmetic	zero-value	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	zero-value	run	stdout	4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce	3
+arithmetic	zero-value	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	negative-value	compile	stdout	f1e08330b624cb9c8d59b93de074be558548c56f0ebe56fcd03bfaff85cb8ecd	{"mode":"det-compile","status":"PASS","bytes":1165,"det":1,"zero_libc":1,"sha256":"add611925ef915ea42ff09ce53e07b19514ec5db890c3c9c2db46436b3b03939"}\n
+arithmetic	negative-value	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	negative-value	run	stdout	615bdd17c2556f82f384392ea8557f8cc88b03501c759e23093ab0b2a9b5cd48	-3
+arithmetic	negative-value	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	unexpected-runtime-fail	compile	stdout	64bb1fca045946ffd405157db661cb66d72a4a26e432db02f544bdee0929c7fb	{"mode":"det-compile","status":"PASS","bytes":909,"det":1,"zero_libc":1,"sha256":"ccaf555da5c93c49dcdf18d41ef76254f20f13423abcf6b6272455c553cd5871"}\n
+arithmetic	unexpected-runtime-fail	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	unexpected-runtime-fail	run	stdout	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	unexpected-runtime-fail	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+arithmetic	unexpected-compile-fail	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+arithmetic	unexpected-compile-fail	compile	stderr	965f822d88c93fc5b4dc58d3b0e06bea5a9d5f15cacf31b6f4b6c9d9351fbf8b	GS_S1_DIAG|bundle_byte_hex=0000005e|name=arithmetic_missing_fixture\nERR S1\nGS_ERR|E_UNDEFINED_SYMBOL|projects/arithmetic/cases/unexpected-compile-fail.gs:2:18|check_declared_symbol rc1=111 rc2=-1 code=E_UNDEFINED_SYMBOL\n
+arithmetic	arity-reject	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+arithmetic	arity-reject	compile	stderr	462d89a9b048ca7bc2a1b32f0fe14f2eaa8516aba7974ba39d785ec6eb8e65fe	GS_S1_DIAG|bundle_byte_hex=00000068|got_hex=00000002|expected_hex=00000001\nERR S1\nGS_ERR|E_ARITY|projects/arithmetic/cases/arity-reject.gs:2:28|check_argument_count rc1=112 rc2=-1 code=E_ARITY\n
+calendar	positive	compile	stdout	87d8e1370f04a2df9057e9dfb109e7bd360c66a2853b7c9d58f2bb8dc72d6b66	{"mode":"det-compile","status":"PASS","bytes":1709,"det":1,"zero_libc":1,"sha256":"8680e6f183f5f5a23c0a7fd7133114169cf46de2aacb5bd719aad773372b7669"}\n
+calendar	positive	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	positive	run	stdout	6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b	1
+calendar	positive	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	domain-reject	compile	stdout	7b5f2782aa3568f6676666b448401d80957d155de218e82e8db26708c01428a7	{"mode":"det-compile","status":"PASS","bytes":1613,"det":1,"zero_libc":1,"sha256":"91444ea47fa0359de02cb0a67ecc765aace772868ae1f2d2f3dd996c713203c6"}\n
+calendar	domain-reject	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	domain-reject	run	stdout	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	domain-reject	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	arity-reject	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+calendar	arity-reject	compile	stderr	457cbf1628426ef2f0f25e80d57d1931777eb2738345bf41b4acec0d8ce30c83	GS_S1_DIAG|bundle_byte_hex=000000ae|got_hex=00000002|expected_hex=00000003\nERR S1\nGS_ERR|E_ARITY|projects/calendar/cases/arity-reject.gs:2:36|check_argument_count rc1=112 rc2=-1 code=E_ARITY\n
+calendar	wrong-oracle	compile	stdout	48d62be1c7dc7c00bcad28849eb7b9e7564a502a8bba74d482f9f8e66a2119a8	{"mode":"det-compile","status":"PASS","bytes":1709,"det":1,"zero_libc":1,"sha256":"56a0b378d8216c7b41b25683b4bb6d7edb24baf41b03342854eb88ba6af6dfa5"}\n
+calendar	wrong-oracle	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	wrong-oracle	run	stdout	5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9	0
+calendar	wrong-oracle	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	future-century	compile	stdout	893957061c098108ae7df2904d83a0ef4f1e28866a3f27adce9ad871198bf60e	{"mode":"det-compile","status":"PASS","bytes":1709,"det":1,"zero_libc":1,"sha256":"3323e6ec52f9eafbc81dbd641897f7e80186f5a444a38e88585ed9edb25b0ea9"}\n
+calendar	future-century	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	future-century	run	stdout	6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b	1
+calendar	future-century	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	ordinary-century	compile	stdout	7afc9296af117ee8d9833b25631924647604500d757631664549dc1c48141f3b	{"mode":"det-compile","status":"PASS","bytes":1709,"det":1,"zero_libc":1,"sha256":"185193c0abd9eee88955a29cf3ac0a6fdac1bb9e8e50b91a37c99f5f9d54edc4"}\n
+calendar	ordinary-century	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	ordinary-century	run	stdout	5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9	0
+calendar	ordinary-century	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	unexpected-runtime-fail	compile	stdout	9b0f0d75a6fbb175d2ab1a47ea00b347426bc3e20aaa10699d26cb8f1bcab59c	{"mode":"det-compile","status":"PASS","bytes":909,"det":1,"zero_libc":1,"sha256":"4d6d791a6e634cb06012d95c321cdcd6b5e643c05642730f36a0ee82b35717f3"}\n
+calendar	unexpected-runtime-fail	compile	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	unexpected-runtime-fail	run	stdout	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	unexpected-runtime-fail	run	stderr	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	@EMPTY@
+calendar	unexpected-compile-fail	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+calendar	unexpected-compile-fail	compile	stderr	54ba3ecfad99d658736ca1757ec68b71baf0c56746a29a7ee3b00ddc2d7b2ef5	GS_S1_DIAG|bundle_byte_hex=0000009c|name=calendar_missing_fixture\nERR S1\nGS_ERR|E_UNDEFINED_SYMBOL|projects/calendar/cases/unexpected-compile-fail.gs:2:18|check_declared_symbol rc1=111 rc2=-1 code=E_UNDEFINED_SYMBOL\n
+calendar	undefined-reject	compile	stdout	b1108ce1e18f93172901e805bfd2c6b8dd38feb70f371421568bf886731e2e82	{"mode":"det-compile","status":"FAIL","bytes":0,"det":0,"zero_libc":0,"sha256":""}\n
+calendar	undefined-reject	compile	stderr	a358a1924325a91fd41a204dd70635c4a08f428d8fdc2163df5efa92985e43de	GS_S1_DIAG|bundle_byte_hex=0000009c|name=absent_calendar_helper\nERR S1\nGS_ERR|E_UNDEFINED_SYMBOL|projects/calendar/cases/undefined-reject.gs:2:18|check_declared_symbol rc1=111 rc2=-1 code=E_UNDEFINED_SYMBOL\n

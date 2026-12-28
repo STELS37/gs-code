@@ -1,0 +1,27 @@
+project_id	source_path	source_sha256	source_escaped
+arithmetic	cases/arity-reject.gs	42b6954d92e5ad50189053f56ba19428bd825d5b90ef68eb76a47171058603d8	import "../lib.gs"\nfn main()->int = adjust(1,2);\n
+arithmetic	cases/domain-reject.gs	270ef51fbb4bf42a5dd376255457be8639650ae537c8ce2c86d93632da55a280	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(input_valid(0-1)==0?7:0);\n
+arithmetic	cases/negative-value.gs	d9ef6ddbda42b4aaf40c5c64fa7e55a3a309c5782cf2e47f9877be79213a9295	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,adjust(0-3)) in sys_exit(w<0?1:0);\n
+arithmetic	cases/not-run.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+arithmetic	cases/positive.gs	a08c64fa444ec60e63829500e80e21aba41d73c4335c343104ba033f70573ac6	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,adjust(5)) in sys_exit(w<0?1:0);\n
+arithmetic	cases/timeout-reference.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+arithmetic	cases/undefined-reject.gs	727d002f51f4ff74daca707d27117fd561b3f45c478b1166c89bda9782a5c8fc	import "../lib.gs"\nfn main()->int = missing_math_helper(5);\n
+arithmetic	cases/unexpected-compile-fail.gs	d29fa1c76f911dfd5854776f18077125dc8693456c303e36646f40552311f503	import "../lib.gs"\nfn main()->int = arithmetic_missing_fixture(0);\n
+arithmetic	cases/unexpected-runtime-fail.gs	41a6f03e48b40e2138827bb685912307040d3ff9c1758c1c1ec9083bc1cee4e8	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(9);\n
+arithmetic	cases/unobserved.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+arithmetic	cases/wrong-oracle.gs	a08c64fa444ec60e63829500e80e21aba41d73c4335c343104ba033f70573ac6	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,adjust(5)) in sys_exit(w<0?1:0);\n
+arithmetic	cases/zero-value.gs	72c38b20dc968d0b9d28e1b3687fbbe7849c697e4e410bf4fdac7a5fe143a1a2	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,adjust(0)) in sys_exit(w<0?1:0);\n
+arithmetic	lib.gs	f2f7978bd01c374df491396f7be88d74d38fdf11b9693fa17405c54f71082263	fn adjust(x:int)->int = x*2+3;\nfn input_valid(x:int)->int = x >= 0 ? 1 : 0;\n
+calendar	cases/arity-reject.gs	2dbfbf252b0e0affdba6491edb98f457def42897335083b38bce1dc1c7bf158e	import "../lib.gs"\nfn main()->int = feb29_valid(2000,2);\n
+calendar	cases/domain-reject.gs	ea624c3cbe495e341b9c88a9a0858ab1e9b1f200f9e507dd5576c912bfbe886f	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(feb29_valid(1900,2,29)==0?8:0);\n
+calendar	cases/future-century.gs	f4c4d955d0db536b7370806a3000b325c2cc167b3728a3c76e4e73aa9adb0a7d	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,feb29_valid(2400,2,29)) in sys_exit(w<0?1:0);\n
+calendar	cases/not-run.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+calendar	cases/ordinary-century.gs	cb5a36970783612101926297994168be03514e38aadeaac7b5418f7d515b149b	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,feb29_valid(2100,2,29)) in sys_exit(w<0?1:0);\n
+calendar	cases/positive.gs	a1c1ddc0409c4e0ac0b6e0df673a5a012fac8fb6c80b2f676e153e32eedb5d2f	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,feb29_valid(2000,2,29)) in sys_exit(w<0?1:0);\n
+calendar	cases/timeout-reference.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+calendar	cases/undefined-reject.gs	79b92b284c27ea42b28698cb46b26dff5f7ae49e448922758a1ab890bd6d90de	import "../lib.gs"\nfn main()->int = absent_calendar_helper(2000);\n
+calendar	cases/unexpected-compile-fail.gs	19b247b2ac347cfff06d9020c12eb7b3525fb1dc1b7ebff141df8b2386091cbc	import "../lib.gs"\nfn main()->int = calendar_missing_fixture(2000);\n
+calendar	cases/unexpected-runtime-fail.gs	617a3644888803c63fec58930354274ef8909559b34f602be6b6ee2607401d2d	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(10);\n
+calendar	cases/unobserved.gs	0dc7a5a1bb7f0cccc728c2abc30e74d73d52ff6fa4f9e5d71b69616c319c9df5	import "../lib.gs"\neffect(exit_group) fn main()->int = sys_exit(0);\n
+calendar	cases/wrong-oracle.gs	567b31def3342d0824fb0201fc8513c267d2a43581122067574d09992baa53b7	import "../lib.gs"\neffect(write,exit_group) fn main()->int = let w=sys_write_i64(1,feb29_valid(1900,2,29)) in sys_exit(w<0?1:0);\n
+calendar	lib.gs	fdd938c57fe15fe37a01b4c4ee2fd32bd2730b9adc8ee46c81a1918f98d1cca2	fn leap(y:int)->int = ((y%4==0 && y%100!=0) || y%400==0)?1:0;\nfn feb29_valid(y:int,m:int,d:int)->int = (m==2 && d==29 && leap(y)==1)?1:0;\n

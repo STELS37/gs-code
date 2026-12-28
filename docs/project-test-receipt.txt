@@ -1,0 +1,101 @@
+GS ordinary per-project recorded test receipt, bounded fixture profile v1
+
+Normative recorded fixture reference (explicit, never current):
+reference_sha256=1fc16cfc53fcfad0eedcaec31f9ea9a78ac25fab3ed47f871f39b449d86653d9
+subset_reference_sha256=a163125fd4fbb5731eec0b19d3bda07c0db454fcbc0ae78d13929cd2c26453f4
+fixture_counts=projects2_cases24_actual18_det36_source26_stream60_oracle20
+baseline_summary=GS_PROJECT_TEST_RECEIPT=HOLD_REQUIRED_INCOMPLETE_OR_MISMATCH recorded_only=1 current=NOT_ASSERTED match=12 mismatch=6 not_run=2 unknown=2 timeout=2
+subset_summary=GS_PROJECT_TEST_RECEIPT=RECORDED_REQUIRED_COMPLETE_MATCH recorded_only=1 current=NOT_ASSERTED match=12 mismatch=0 not_run=0 unknown=0 timeout=0
+scope=STATIC_RECORDED_CONSISTENCY_ONLY_NO_EXECUTION_OR_CURRENT_ASSERTION
+
+The validator reads exactly three explicitly supplied regular local TSV files
+(projects, cases, observations) and a caller-declared 64-lowercase-hex reference.
+Each table is bounded to 65536 bytes and 256 nonempty rows; exact header, ASCII
+non-space printable (33..126) nonempty cells, LF/tab framing, no quotes/escaping in these tables.
+Read the complete declared file length and require EOF and successful close.
+It does not interpret any receipt cell as a filename, command or executable;
+it does not run tests, inspect Git or other source files, verify artifact bytes,
+observe CI, deploy, publish, schedule, or assert current/remote state. A content
+hash is a supplied identity reference, not independently established truth.
+This fixture profile is specifically local native x86-64 ELF64, CLI explicit
+exit, all declared cases required; other targets and project modes are separate.
+
+Projects table: exact project ID, FIXTURE_SOURCE_SHA256 source inventory hash,
+local dependency inventory hash, toolchain Git revision, seed hash, stage
+manifest hash, target, entry ABI, LOCAL_SOURCE_ONLY. The fixture source tree is
+not a Git commit: its content inventory identifies it. Dependency inventory is
+not a package lock, resolver or implicit source edge. It describes the local
+explicit source fixture lib.gs; per-case dependency closure is this inventory.
+Project/case IDs are 1..64 ASCII characters, first lowercase letter, then
+nonempty lowercase alphanumeric segments separated by single hyphens. Case
+source path must be cases/<same bounded name grammar>.gs. No same-project path
+may claim conflicting source hashes; same-byte distinct tests are permitted.
+All project IDs are distinct and each has a declared case. Cases are distinct
+within each project and must name the exact declared project and dep inventory.
+The declaration reference is lowercase SHA-256 over exact concatenated bytes
+"GS_PROJECT_TEST_DECLARE_V1\n" + complete projects TSV (including header/LF)
++ "GS_PROJECT_TEST_CASES_V1\n" + complete cases TSV (including header/LF).
+Each observation binds SHA-256 over its project row without LF, one TAB, then
+its case row including LF. Reordering declarations changes explicit reference;
+observation order is not authority, one row per declared project/case required.
+
+Case expectations: COMPILE_REJECT requires compile rc1..255, diagnostic E_ code,
+ABSENT artifact, no run fields (NOT_APPLICABLE). RUN_OK and RUN_REJECT both
+require compile rc0 and PRESENT artifact; RUN_OK expects run rc0; RUN_REJECT
+expects explicit nonzero domain rc1..255. Both require exact run stdout and
+stderr SHA-256, not just status. Compiler negative matches exact declared rc
+and E_ diagnostic code plus recorded absence of artifact; complete compile
+stderr hash is independently recorded, not required to match a golden raw log.
+A completed unexpected compiler failure, runtime failure, or wrong stdout is a
+RECORDED_MISMATCH, not an expected negative. Complete compilation followed by
+run records distinct stage codes and stream hashes, artifact identity, DET2 and
+LOCAL_SOURCE_ONLY. Artifact hashes identify recorded compiled files; the static
+validator does not access them or prove compiler source-to-binary reproducibility.
+
+NOT_RUN = explicitly not attempted by this fixture; UNKNOWN = synthetic unknown
+reference boundary, not a factual statement whether any other runner tried it;
+TIMEOUT = synthetic timeout reference with attempted COMPILE/RUN phase, no
+actual timed-out execution. All have NOT_OBSERVED evidence fields, not fabricated
+zero codes, false artifact absence, or successful outputs. A production timeout
+record would need an explicitly observed deadline and actual reviewed evidence;
+this bounded fixture profile does not claim that broader contract. Missing,
+duplicate, unknown IDs, stale declarations, source/dep mismatch, malformed phase
+or evidence and unaccounted required tests cannot yield a recorded aggregate
+complete match. RC0 means all declared recorded outcomes match the explicit
+reference; RC1 means malformed/reference hold or recorded mismatch/incomplete;
+RC2 means usage/file I/O/aggregate stdout write failure. A malformed-data stderr
+write failure retains its RC1 classification. No successful report is allowed
+when its complete output could not be written. None of these status values is a
+certification that referenced evidence is genuine, current, released or remote.
+
+Historical fixture evidence: pinned local toolchain Git object
+6f1418b22e3881684de2f19f55c262f95a79c23b; seed SHA
+950267e1efaa04367834f4f1422b4ed2a687ac0c9dfd432c0229347152b2f6fe;
+stage manifest SHA 40bbb85c7c2392a715f87d5e4efa3b6a0f14e6fd36bf2cde93ad47d639331d5a;
+seven stage byte hashes verified in private source fixture tree. The 24 declared
+ordinary arithmetic/calendar cases include 18 actually compiled with two
+independent builds (36 recorded observations), zero-libc checks for produced
+ELF files, exact numeric decimal stdout or explicit negative phase/code, and
+absent failed compile artifacts. Graph checks independently confirmed one
+physical local library dependency for each case. The captured source bytes,
+source/dependency inventories, independent expected stdout, actual transcript
+bytes/digests, DET2 rows and per-case recorded verdicts are fixture data. The
+static gate consumes and cross-checks these bytes. It does not execute the
+application fixture sources, retest the historical artifacts or infer freshness.
+The separately declared positive subset has its own different reference: the
+full reference must reject using that subset alone. No automatic test scheduling.
+
+Legacy std/test.gs separate behavior: t_record logs PASS/FAIL label and updates
+caller-owned counts; assert_rc compares caller-supplied integers only; labels may
+repeat; test_finish emits actual KIT_PASS/KIT_FAIL p=<count> f=<count> LF and
+returns 0/1 (does not call exit). Zero assertions may yield KIT_PASS p=0 f=0.
+Use explicit sys_exit for process status and an independently captured exact
+stdout oracle for scalar values; bare native CLI main return is not a reliable
+process status oracle. Keep legacy output unchanged; separate receipt completeness
+must never infer all required cases ran from a KIT summary. The documented std/kit
+facade supplies explicit dependencies; isolated std/test alias has historically
+rejected unresolved arena helper. This fixture does not change library behavior.
+
+Remaining Atlas scope: local package lock, public project toolchain/profile
+contract, production evidence authenticity and CI/release observation are separate.
+This bounded passive validator plus static fixture does not finish those tasks.
