@@ -371,3 +371,4 @@ std-signed-decimal-digits	default	0	.gs-cache/cas/std_signed_decimal_digits.elf
 gs-slice-substring-native	default	0	.gs-cache/cas/slice_substring_gate.elf
 std-civil-epoch-roundtrip	default	0	.gs-cache/cas/std_civil_epoch_roundtrip.elf
 std-ascii-lower-lanes	default	0	.gs-cache/cas/std_ascii_lower_lanes.elf
+std-base64-length-counts	default	0	.gs-cache/cas/std_base64_length_counts.elf

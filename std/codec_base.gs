@@ -302,9 +302,9 @@ fn std_base64_enc_len(n:int, pad:int) -> int =
   let safe = std_max(0, n) in
   pad != 0 ? (((safe + 2) / 3) * 4) : ((safe * 4 + 2) / 3);
 
-/// [codec base] std base64 dec max len. Params: (enc_len). Returns: int (negative/non-zero signals contract error).
+/// Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
 fn std_base64_dec_max_len(enc_len:int) -> int =
-  enc_len <= 0 ? 0 : ((enc_len * 3) / 4);
+  enc_len <= 0 ? 0 : ((enc_len / 4) * 3 + ((enc_len % 4) * 3) / 4);
 
 /// [codec base] std base64 sextet std. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base64_sextet_std(c:int) -> int =

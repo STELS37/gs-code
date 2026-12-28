@@ -1,0 +1,24 @@
+#id	expected_i64	source
+from-int-negative	3243245568	fn main() -> i64 { let f: f32 = f32_from_i64(-13); return f32_bits(f); }
+tie-even-positive	1266679808	fn main() -> i64 { let f: f32 = f32_from_i64(16777217); return f32_bits(f); }
+tie-even-negative	3414163456	fn main() -> i64 { let f: f32 = f32_from_i64(-16777217); return f32_bits(f); }
+tie-odd-positive	1266679810	fn main() -> i64 { let f: f32 = f32_from_i64(16777219); return f32_bits(f); }
+tie-odd-negative	3414163458	fn main() -> i64 { let f: f32 = f32_from_i64(-16777219); return f32_bits(f); }
+roundtrip-negative-fraction	3228565504	fn main() -> i64 { let f: f32 = f32_from_bits(3228565504); return f32_bits(f); }
+roundtrip-positive-fraction	1081081856	fn main() -> i64 { let f: f32 = f32_from_bits(1081081856); return f32_bits(f); }
+negative-zero	2147483648	fn main() -> i64 { let f: f32 = f32_from_bits(2147483648); return f32_bits(f); }
+min-subnormal	1	fn main() -> i64 { let f: f32 = f32_from_bits(1); return f32_bits(f); }
+trunc-negative	-3	fn main() -> i64 { let f: f32 = f32_from_bits(3228565504); return f32_to_i64(f); }
+trunc-positive	3	fn main() -> i64 { let f: f32 = f32_from_bits(1081081856); return f32_to_i64(f); }
+trunc-negative-fraction-zero	0	fn main() -> i64 { let f: f32 = f32_from_bits(3208642560); return f32_to_i64(f); }
+trunc-positive-fraction-zero	0	fn main() -> i64 { let f: f32 = f32_from_bits(1061158912); return f32_to_i64(f); }
+trunc-valid-i64-min	-9223372036854775808	fn main() -> i64 { let f: f32 = f32_from_bits(3741319168); return f32_to_i64(f); }
+trunc-near-i64-max	9223371487098961920	fn main() -> i64 { let f: f32 = f32_from_bits(1593835519); return f32_to_i64(f); }
+div-negative	3227516928	fn main() -> i64 { let a: f32 = f32_from_bits(3235905536); let b: f32 = f32_from_bits(1073741824); let f: f32 = f32_div(a, b); return f32_bits(f); }
+div-one-tenth	1036831949	fn main() -> i64 { let a: f32 = f32_from_bits(1065353216); let b: f32 = f32_from_bits(1092616192); let f: f32 = f32_div(a, b); return f32_bits(f); }
+sub-negative	3226468352	fn main() -> i64 { let a: f32 = f32_from_bits(1074790400); let b: f32 = f32_from_bits(1085276160); let f: f32 = f32_sub(a, b); return f32_bits(f); }
+mul-negative	3235905536	fn main() -> i64 { let a: f32 = f32_from_bits(1080033280); let b: f32 = f32_from_bits(3221225472); let f: f32 = f32_mul(a, b); return f32_bits(f); }
+add-round-even	1266679808	fn main() -> i64 { let a: f32 = f32_from_bits(1266679808); let b: f32 = f32_from_bits(1065353216); let f: f32 = f32_add(a, b); return f32_bits(f); }
+div-normal-to-subnormal	4194304	fn main() -> i64 { let a: f32 = f32_from_bits(8388608); let b: f32 = f32_from_bits(1073741824); let f: f32 = f32_div(a, b); return f32_bits(f); }
+large-int-roundtrip-positive	9007199254740992	fn main() -> i64 { let f: f32 = f32_from_i64(9007199254740993); return f32_to_i64(f); }
+large-int-roundtrip-negative	-9007199254740992	fn main() -> i64 { let f: f32 = f32_from_i64(-9007199254740993); return f32_to_i64(f); }

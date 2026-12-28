@@ -1,0 +1,19 @@
+#id	exit	result	source
+original-qa	0	13	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3,B=>4 }; } fn main()->int { let stage:int=10; return helper()+stage; }
+constant-helper	0	4	enum E { A=1,B=2 } fn helper()->int { return match E.B { A=>3,B=>4 }; } fn main()->int { return helper(); }
+reordered	0	5	enum E { A=1,B=2 } fn helper()->int { let stage:E=E.B; return match stage { B=>5,A=>2 }; } fn main()->int { return helper(); }
+mutable	0	4	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; stage=B; return match stage { A=>3,B=>4 }; } fn main()->int { return helper(); }
+repeated	0	8	enum E { A=1,B=2 } fn helper()->int { let stage:E=B; return match stage { A=>3,B=>4 }; } fn main()->int { return helper()+helper(); }
+arithmetic-tail	0	14	enum E { A=1,B=2 } fn helper()->int { let stage:E=B; return match stage { A=>3,B=>4 } + 10; } fn main()->int { return helper(); }
+branch-return	0	103	enum E { A=1,B=2 } fn helper(flag:int)->int { let stage:E=B; if (flag) { return match stage { A=>3,B=>4 }; } return 99; } fn main()->int { return helper(1)+helper(0); }
+pattern-name	0	3	enum E { A=1,B=2 } fn helper()->int { let A:int=99; let stage:E=E.A; return match stage { A=>3,B=>4 }; } fn main()->int { return helper(); }
+local-result	0	4	enum E { A=1,B=2 } fn helper()->int { let stage:E=B; let result:int=match stage { A=>3,B=>4 }; return result; } fn main()->int { return helper(); }
+ordinary-helper	0	1	fn helper()->int { return str_eq("match stage", "match stage"); } fn main()->int { return helper(); }
+identifier-match	0	7	fn helper()->int { let match:int=7; return match; } fn main()->int { return helper(); }
+missing	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3 }; } fn main()->int { return helper(); }
+duplicate	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3,A=>4,B=>5 }; } fn main()->int { return helper(); }
+foreign-arm	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3,C=>4 }; } fn main()->int { return helper(); }
+nested-not-yet	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>match E.A { A=>3,B=>4 },B=>5 }; } fn main()->int { return helper(); }
+nonliteral	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>1+2,B=>4 }; } fn main()->int { return helper(); }
+unclosed	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return match stage { A=>3,B=>4; } fn main()->int { return helper(); }
+parenthesized-not-yet	32	-	enum E { A=1,B=2 } fn helper()->int { let stage:E=A; return (match stage { A=>3,B=>4 }); } fn main()->int { return helper(); }

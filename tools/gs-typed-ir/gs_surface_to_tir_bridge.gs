@@ -3166,7 +3166,8 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
                   p2_s(m, 88, buf_u64(fe, 24)) + p2_s(m, 96, buf_u64(fe, 24) + buf_u64(fe, 32)) +
                   p2_s(m, 448, 0) + p2_s(m, 248, 0) +
                   w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 40, 0) +
-                  w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) in
+                  w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 48, rty) +
+                  w28_sttb_p64(m + o_cstk() + (sp + 1) * 64, 56, 0) in
         (_chk + _r0 + _d0 + _lb + _sv + _ac) & 0
       )
     )
@@ -3207,6 +3208,17 @@ fn flush_callee_return(m:int, sp:int, cid:int) -> int =
            src_b4(m, 59, 32, 125, 10) in
   let _3 = p2_s(m, 448, 0) in
   (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap)
+/// Recognize a literal-arm match at the start of an inlined return expression.
+fn p2_match_return_start(m:int, p:int, l:int) -> int =
+  (l != 5 || w28_sttb_ub(p, 0) != 109 || w28_sttb_ub(p, 1) != 97 ||
+   w28_sttb_ub(p, 2) != 116 || w28_sttb_ub(p, 3) != 99 || w28_sttb_ub(p, 4) != 104) ? 0 : (
+    let saved = p2_g(m, 88) in
+    let c = p2_peek(m) in
+    let r = p2_s(m, 88, saved) in
+    bslice_is_alpha_us(c) + (r & 0)
+  );
 
 effect(mmap)
 /// Macro/expression expansion helper: id tok.
@@ -3250,7 +3262,15 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   (prev_dot == 0 && next_dot == 0 && cid > 0 && is_kw_return(ip, idl) != 0 && p2_g(m, 448) == 0) ? (
     w28_sttb_p64(m + o_cstk() + sp * 64, 40, 1) & 0
   ) :
-  (prev_dot != 0 || next_dot != 0) ? (lbuf_slice(m, sp, ip, idl) & 0) :
+  // Call-frame slot 56: 0 outside match, 1 waiting for '{', >=2 brace depth + 1.
+  (cid > 0 && buf_u64(m + o_cstk() + sp * 64, 40) != 0 &&
+   p2_g(m, 448) == 0 && prev_dot == 0 && next_dot == 0 &&
+   p2_match_return_start(m, ip, idl) != 0) ? (
+    (w28_sttb_p64(m + o_cstk() + sp * 64, 56, 1) + lbuf_slice(m, sp, ip, idl)) & 0
+  ) :
+  // Literal-arm pattern names are enum members, not hygienically renamed locals.
+  (buf_u64(m + o_cstk() + sp * 64, 56) >= 2 || prev_dot != 0 || next_dot != 0) ?
+    (lbuf_slice(m, sp, ip, idl) & 0) :
   (lbuf_hyg_id(m, sp, cid, ip, idl) & 0);
 
 effect(mmap)
@@ -3270,9 +3290,12 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
     let sp = p2_g(m, 80) in
     let cid = p2_g(m, 200) in
+    let cf = m + o_cstk() + sp * 64 in
+    let ms = buf_u64(cf, 56) in
     let p = p2_g(m, 88) in
     let e = p2_g(m, 96) in
     (p >= e) ? (
+      (ms != 0) ? (let er = p2_err(m, 32) in 1) :
       (sp == 0) ? (let _fl = flush_lbuf(m, 0) in 1 + (_fl & 0)) : (pop_call_frame(m, sp) & 0)
     ) : (
       let b = p2_g(m, 136) in
@@ -3286,6 +3309,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
         p2_s(m, 88, p + 1) & 0
       ) :
       (bslice_is_alpha_us(c) != 0) ? expand_id_tok(m, sp, cid) :
+      (c == 59 && ms != 0) ? (let er = p2_err(m, 32) in 1) :
       (c == 59) ? (
         let _0 = p2_s(m, 88, p + 1) in
         let is_ret = buf_u64(m + o_cstk() + sp * 64, 40) in
@@ -3300,8 +3324,15 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
       ) :
       (c == 123 || c == 125) ? (
         let _0 = p2_s(m, 88, p + 1) in
-        let _1 = lbuf_b(m, sp, c) + lbuf_b(m, sp, 10) + flush_lbuf(m, sp) in
-        0 + ((_0 + _1) & 0)
+        (ms != 0) ? (
+          // Unlike statement braces, match braces belong in the return expression.
+          let ns = (c == 123) ? ms + 1 : (ms == 2) ? 0 : (ms > 2) ? ms - 1 : (0 - 1) in
+          (ns < 0) ? (let er = p2_err(m, 32) in 1) :
+          (w28_sttb_p64(cf, 56, ns) + lbuf_b(m, sp, c) + _0) & 0
+        ) : (
+          let _1 = lbuf_b(m, sp, c) + lbuf_b(m, sp, 10) + flush_lbuf(m, sp) in
+          0 + ((_0 + _1) & 0)
+        )
       ) : (
         let _0 = p2_s(m, 88, p + 1) + lbuf_b(m, sp, c) in
         0 + (_0 & 0)
@@ -3323,7 +3354,8 @@ fn expand_merged_to_src(m:int) -> int =
              src_b4(m, 40, 41, 32, 45) + src_b3(m, 62, 32, 105) +
              src_b4(m, 110, 116, 32, 123) + src_b(m, 10) in
     let _p = p2_s(m, 88, p2_g(m, 264)) + p2_s(m, 96, p2_g(m, 264) + p2_g(m, 272)) +
-             p2_s(m, 448, 0) + w28_sttb_p64(m + o_cstk(), 40, 0) in
+             p2_s(m, 448, 0) + w28_sttb_p64(m + o_cstk(), 40, 0) +
+             w28_sttb_p64(m + o_cstk(), 56, 0) in
     let _2 = iterate(expand_body_step, 65536, (_1 + _h + _p) & 0, m) in
     (p2_g(m, 0) != 0) ? p2_g(m, 0) : (
       let _t = src_b2(m, 125, 10) in

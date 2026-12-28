@@ -1,0 +1,36 @@
+/// Independent count of encoded characters by bit groups and padding.
+fn len_small(ok:int,n:int)->int =
+  let unpadded=(n*8+5)/6 in
+  let padded=((unpadded+3)/4)*4 in
+  let base32chars=(n*8+4)/5 in
+  let base32padded=((base32chars+7)/8)*8 in
+  ok==1 &&
+  std_base64_dec_max_len(n)==(n*3)/4 &&
+  std_base64_enc_len(n,0)==unpadded &&
+  std_base64_enc_len(n,1)==padded &&
+  std_b64_encoded_len(n,1)==unpadded &&
+  std_b64_encoded_len(n,0)==padded &&
+  std_base32_enc_len(n)==base32padded ? 1 : 0;
+/// Count backward from the independently calculated full-range limit.
+fn len_near_max(ok:int,i:int)->int =
+  let n=9223372036854775807-i in
+  let expected=6917529027641081855-(3*i+2)/4 in
+  ok==1 && std_base64_dec_max_len(n)==expected ? 1 : 0;
+/// Decode capacity is an exact mathematical length for any representable input.
+effect(exit) fn main()->int =
+  sys_exit(std_base64_dec_max_len(9223372036854775807)!=6917529027641081855 ? 1 :
+    std_base64_dec_max_len(3074457345618258601)!=2305843009213693950 ? 2 :
+    std_base64_dec_max_len(3074457345618258602)!=2305843009213693951 ? 3 :
+    std_base64_dec_max_len(3074457345618258603)!=2305843009213693952 ? 4 :
+    std_base64_dec_max_len(4611686018427387904)!=3458764513820540928 ? 5 :
+    std_base64_dec_max_len(9007199254740993)!=6755399441055744 ? 6 :
+    std_base64_dec_max_len(0)!=0 ? 7 :
+    std_base64_dec_max_len(1)!=0 ? 8 :
+    std_base64_dec_max_len(2)!=1 ? 9 :
+    std_base64_dec_max_len(3)!=2 ? 10 :
+    std_base64_dec_max_len(4)!=3 ? 11 :
+    std_base64_dec_max_len(5)!=3 ? 12 :
+    std_base64_dec_max_len(-1)!=0 ? 13 :
+    std_base64_dec_max_len(-9223372036854775807-1)!=0 ? 14 :
+    iterate(len_small,65537,1)!=1 ? 15 :
+    iterate(len_near_max,4096,1)!=1 ? 16 : 0);
