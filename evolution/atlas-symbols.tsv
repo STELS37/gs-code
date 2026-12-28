@@ -18226,6 +18226,24 @@ std/csv_codec.gs:113	csvs_stream_emit	(c:int,out:int,state:int,n:int,end:int)->i
 std/csv_codec.gs:124	csvs_stream_step	(c:int,i:int,p:int,out:int)->int	buf	Consume one byte unless a previous step failed; reuse the single-record grammar.
 std/csv_codec.gs:140	std_csv_stream_feed	(c:int,p:int,n:int,out:int,row_capacity:int)->int	buf	Nonzero capacity is required for nonempty input; empty chunks do not mean EOF.
 std/csv_codec.gs:154	std_csv_stream_finish	(c:int,out:int)->int	buf	Repeated successful finish emits nothing; missing output for a record is -4.
+std/csv_codec.gs:184	std_csv_fields_context_size	()->int	-	Size of persistent field decoder context.
+std/csv_codec.gs:186	std_csv_fields_output_size	()->int	-	Size of field output geometry.
+std/csv_codec.gs:188	std_csv_field_view_size	()->int	-	Size of one typed field descriptor.
+std/csv_codec.gs:191	std_csv_fields_output_init	(o:int,views:int,vcap:int,arena:int,acap:int)->int	buf	Set output geometry with capacity arithmetic checked before any write.
+std/csv_codec.gs:198	std_csv_fields_init	(c:int,max_record:int,max_cols:int,scratch:int,field_cap:int)->int	buf	Initialize decoder with the record, column, and decoded-field byte budgets.
+std/csv_codec.gs:208	std_csv_fields_status	(c:int)->int	buf	Return stream status, including first sticky parse error.
+std/csv_codec.gs:210	std_csv_fields_offset	(c:int)->int	buf	Return successfully consumed byte offset (offending byte excluded).
+std/csv_codec.gs:212	std_csv_fields_last_views	(c:int)->int	buf	Return descriptors produced by the last nonnegative feed or successful finish.
+std/csv_codec.gs:214	std_csv_fields_last_owned_bytes	(c:int)->int	buf	Return bytes written into the caller's output arena by the last completed operation.
+std/csv_codec.gs:218	csvf_materialize	(c:int)->int	buf	Convert a temporary same-chunk borrow into persistent caller scratch.
+std/csv_codec.gs:225	csvf_append	(c:int,addr:int,b:int,escaped:bool)->int	buf	Append one decoded byte, borrowing until an escape or a discontinuity forces ownership.
+std/csv_codec.gs:237	csvf_view_store	(c:int,v:int,ptr:int,n:int,raw_end:int,last:bool)->int	buf	Write typed descriptor metadata, excluding ownership-lifetime management.
+std/csv_codec.gs:246	csvf_reset	(c:int)->int	buf	Clear pending field state after a complete field receipt.
+std/csv_codec.gs:251	csvf_emit	(c:int,o:int,raw_end:int,last:bool)->int	buf	Emit one typed view into the output geometry and copy only owned values.
+std/csv_codec.gs:262	csvf_step	(c:int,i:int,p:int,o:int)->int	buf	Consume one byte under the canonical grammar and update decoded field ownership.
+std/csv_codec.gs:283	csvf_window	(c:int,n:int,o:int)->int	buf	Each byte completes at most one field, and owned bytes are at most pending+prefix.
+std/csv_codec.gs:295	std_csv_fields_feed	(c:int,p:int,n:int,o:int)->int	buf	Pending values are materialized before returning, so no input pointer is retained.
+std/csv_codec.gs:308	std_csv_fields_finish	(c:int,o:int)->int	buf	Output is owned unless empty; no previous input chunk is needed by finish.
 std/durable-queue.gs:6	std_dq_table_words	() -> int	-	[durable-queue] std dq table words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/durable-queue.gs:10	std_dq_slot_words	() -> int	-	Restored Wave 6 (dfaee1897): durable queue slot width in words.
 std/durable-queue.gs:13	std_dq_max_slots	() -> int	-	Restored Wave 7 (dfaee1897): durable queue maximum slot count.

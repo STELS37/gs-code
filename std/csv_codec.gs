@@ -163,3 +163,160 @@ effect(mmap) fn std_csv_stream_finish(c:int,out:int)->int =
   let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,56,0) in
   let d=n>0 ? csvs_stream_emit(b,out,state,n,buf_u64(b,32)) : b in
   let e=csvs_stream_store(d,40,1) in buf_u64(e,48);
+
+// CSV field views ABI v1. The same csvs_scan_octet grammar drives framing
+// and decoding. Context 128 bytes: offsets 0..56 match stream parser;
+// +64 decoded length, +72 mode, +80 temporary borrowed pointer,
+// +88 raw field start, +96 row index, +104 field scratch ptr, +112 field
+// scratch capacity, +120 owned arena bytes written by the last operation.
+// Output spec 32 bytes: view pointer, view capacity, arena pointer, arena cap.
+// Each 64-byte view: decoded pointer/length, ownership (0 borrowed,1 owned),
+// row index, column index, raw start, raw length, 1 if last field of the row.
+// A borrowed pointer is valid only while the input chunk remains untouched;
+// owned view data resides in the caller's output arena until it is reused.
+// Empty fields have ptr=0, len=0, ownership=0. Scratch is never exposed.
+// Input, context, field scratch, output spec, descriptors, arena must not
+// overlap. Caller supplies readable/writable aligned buffers of stated sizes.
+// Status: 0 active,1 finalized; -1 syntax,-2 columns,-3 byte bound,-5 field
+// decoded-byte bound. -4 is API argument/backpressure error, no state change.
+
+/// Size of persistent field decoder context.
+fn std_csv_fields_context_size()->int = 128;
+/// Size of field output geometry.
+fn std_csv_fields_output_size()->int = 32;
+/// Size of one typed field descriptor.
+fn std_csv_field_view_size()->int = 64;
+
+/// Set output geometry with capacity arithmetic checked before any write.
+effect(mmap) fn std_csv_fields_output_init(o:int,views:int,vcap:int,arena:int,acap:int)->int =
+  o==0 || vcap<0 || vcap>144115188075855871 || acap<0 ||
+    (vcap>0 && views==0) || (acap>0 && arena==0) ? -4 :
+  let a=csvs_stream_store(o,0,views) in let b=csvs_stream_store(a,8,vcap) in
+  let d=csvs_stream_store(b,16,arena) in csvs_stream_store(d,24,acap)&0;
+
+/// Initialize decoder with the record, column, and decoded-field byte budgets.
+effect(mmap) fn std_csv_fields_init(c:int,max_record:int,max_cols:int,scratch:int,field_cap:int)->int =
+  c==0 || field_cap<0 || field_cap>1152921504606846974 ||
+    (field_cap>0 && scratch==0) ? -4 :
+  let rc=std_csv_stream_init(c,max_record,max_cols) in rc!=0 ? rc :
+  let a=csvs_stream_store(c+(rc&0),64,0) in let b=csvs_stream_store(a,72,0) in
+  let d=csvs_stream_store(b,80,0) in let e=csvs_stream_store(d,88,0) in
+  let f=csvs_stream_store(e,96,0) in let g=csvs_stream_store(f,104,scratch) in
+  let h=csvs_stream_store(g,112,field_cap) in csvs_stream_store(h,120,0)&0;
+
+/// Return stream status, including first sticky parse error.
+effect(mmap) fn std_csv_fields_status(c:int)->int = std_csv_stream_status(c);
+/// Return successfully consumed byte offset (offending byte excluded).
+effect(mmap) fn std_csv_fields_offset(c:int)->int = std_csv_stream_offset(c);
+/// Return descriptors produced by the last nonnegative feed or successful finish.
+effect(mmap) fn std_csv_fields_last_views(c:int)->int = std_csv_stream_last_rows(c);
+/// Return bytes written into the caller's output arena by the last completed operation.
+effect(mmap) fn std_csv_fields_last_owned_bytes(c:int)->int =
+  c==0 ? -4 : buf_u64(c,120);
+
+/// Convert a temporary same-chunk borrow into persistent caller scratch.
+effect(mmap) fn csvf_materialize(c:int)->int =
+  let n=buf_u64(c,64) in let mode=buf_u64(c,72) in
+  mode==1 || n==0 ? c :
+  let copied=buf_copy(buf_u64(c,104),buf_u64(c,80),n) in
+  let a=csvs_stream_store(c+(copied&0),72,1) in csvs_stream_store(a,80,0);
+
+/// Append one decoded byte, borrowing until an escape or a discontinuity forces ownership.
+effect(mmap) fn csvf_append(c:int,addr:int,b:int,escaped:bool)->int =
+  let len=buf_u64(c,64) in let mode=buf_u64(c,72) in
+  let origin=buf_u64(c,80) in
+  escaped==false && mode==0 && (len==0 || addr==origin+len) ?
+    let a=len==0 ? csvs_stream_store(c,80,addr) : c in csvs_stream_store(a,64,len+1) :
+  let a=csvf_materialize(c) in
+  let wr=buf_set_byte(buf_u64(a,104),len,b) in
+  let d=csvs_stream_store(a+(wr&0),72,1) in
+  let e=csvs_stream_store(d,80,0) in csvs_stream_store(e,64,len+1);
+
+
+/// Write typed descriptor metadata, excluding ownership-lifetime management.
+effect(mmap) fn csvf_view_store(c:int,v:int,ptr:int,n:int,raw_end:int,last:bool)->int =
+  let a=csvs_stream_store(v,0,ptr) in let b=csvs_stream_store(a,8,n) in
+  let d=csvs_stream_store(b,16,n==0 ? 0 : buf_u64(c,72)) in
+  let e=csvs_stream_store(d,24,buf_u64(c,96)) in
+  let f=csvs_stream_store(e,32,(buf_u64(c,0)>>3)-1) in
+  let start=buf_u64(c,88) in let g=csvs_stream_store(f,40,start) in
+  let h=csvs_stream_store(g,48,raw_end-start) in csvs_stream_store(h,56,last ? 1 : 0);
+
+/// Clear pending field state after a complete field receipt.
+effect(mmap) fn csvf_reset(c:int)->int =
+  let a=csvs_stream_store(c,64,0) in let b=csvs_stream_store(a,72,0) in
+  let d=csvs_stream_store(b,80,0) in csvs_stream_store(d,88,buf_u64(d,32));
+
+/// Emit one typed view into the output geometry and copy only owned values.
+effect(mmap) fn csvf_emit(c:int,o:int,raw_end:int,last:bool)->int =
+  let n=buf_u64(c,64) in let mode=n==0 ? 0 : buf_u64(c,72) in
+  let idx=buf_u64(c,48) in let used=buf_u64(c,120) in
+  let vd=buf_u64(o,0)+idx*64 in
+  let ptr=n==0 ? 0 : mode==1 ? buf_u64(o,16)+used : buf_u64(c,80) in
+  let cp=mode==1 ? buf_copy(ptr,buf_u64(c,104),n) : 0 in
+  let wr=csvf_view_store(c,vd+(cp&0),ptr,n,raw_end,last) in
+  let a=csvs_stream_store(c+(wr&0),48,idx+1) in
+  let b=csvs_stream_store(a,120,used+(mode==1 ? n : 0)) in csvf_reset(b);
+
+/// Consume one byte under the canonical grammar and update decoded field ownership.
+effect(mmap) fn csvf_step(c:int,i:int,p:int,o:int)->int =
+  buf_u64(c,40)!=0 ? c :
+  let rec=buf_u64(c,8) in let pos=buf_u64(c,32) in
+  rec>=buf_u64(c,16) || pos>=9223372036854775807 ? csvs_stream_store(c,40,-3) :
+  let state=buf_u64(c,0) in let phase=state&7 in
+  let next=csvs_scan_octet(state,i,p,buf_u64(c,24)) in
+  next<0 ? csvs_stream_store(c,40,next) :
+  let b=buf_byte(p,i)&255 in let np=next&7 in
+  let escaped=phase==3 && b==34 in
+  let data=(phase==2 && b!=34) || escaped || np==1 in
+  data && buf_u64(c,64)>=buf_u64(c,112) ? csvs_stream_store(c,40,-5) :
+  let a=data ? csvf_append(c,p+i,b,escaped) : c in
+  let d=csvs_stream_store(a,32,pos+1) in let e=csvs_stream_store(d,56,i+1) in
+  let last=np==5 in let end_field=last || (phase!=2 && b==44) in
+  let done=end_field ? csvf_emit(e,o,phase==4 ? pos-1 : pos,last) : e in
+  let f=csvs_stream_store(done,0,last ? 8 : next) in
+  let g=csvs_stream_store(f,8,last ? 0 : rec+1) in
+  last ? csvs_stream_store(g,96,buf_u64(g,96)+1) : g;
+
+/// Return conservative safe input prefix for a valid output spec, or -4.
+/// Each byte completes at most one field, and owned bytes are at most pending+prefix.
+effect(mmap) fn csvf_window(c:int,n:int,o:int)->int =
+  o==0 ? -4 :
+  let vc=buf_u64(o,8) in let ac=buf_u64(o,24) in
+  vc<1 || vc>144115188075855871 || ac<0 || buf_u64(o,0)==0 ||
+    (ac>0 && buf_u64(o,16)==0) ? -4 :
+  let steps=n<vc ? n : vc in
+  steps>ac || buf_u64(c,64)>ac-steps ? -4 : steps;
+
+/// Consume a bounded prefix of a chunk; view and owned arena capacities are explicit.
+/// Nonnegative result is bytes consumed; inspect status for first parse failure.
+/// Rejected capacity/argument calls return -4 without disturbing pending state.
+/// Pending values are materialized before returning, so no input pointer is retained.
+effect(mmap) fn std_csv_fields_feed(c:int,p:int,n:int,o:int)->int =
+  c==0 || n<0 || (n>0 && p==0) ? -4 :
+  let st=buf_u64(c,40) in st==1 ? -4 : st<0 ? st :
+  let steps=n==0 ? 0 : csvf_window(c,n,o) in steps<0 ? steps :
+  let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,56,0) in
+  let d=csvs_stream_store(b,120,0) in
+  let e=steps==0 ? d : iterate(csvf_step,steps,d,p,o) in
+  let f=buf_u64(e,40)==0 ? csvf_materialize(e) : csvs_stream_store(e,80,0) in
+  buf_u64(f,56);
+
+/// At EOF, emit one pending field (even empty after a comma), or none for a terminated record.
+/// A previously finalized stream returns zero; malformed EOF returns sticky -1.
+/// Output is owned unless empty; no previous input chunk is needed by finish.
+effect(mmap) fn std_csv_fields_finish(c:int,o:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,40) in st<0 ? st :
+  let state=buf_u64(c,0) in let rec=buf_u64(c,8) in let n=buf_u64(c,64) in
+  ((state&7)==2 || (state&7)==4) ?
+    let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,120,0) in
+    let d=csvs_stream_store(b,56,0) in (csvs_stream_store(d,40,-1)&0)-1 :
+  rec>0 && (o==0 || buf_u64(o,8)<1 || buf_u64(o,0)==0 ||
+    buf_u64(o,24)<n || (n>0 && buf_u64(o,16)==0)) ? -4 :
+  let a=csvs_stream_store(c,48,0) in let b=csvs_stream_store(a,56,0) in
+  let d=csvs_stream_store(b,120,0) in
+  let e=rec==0 ? d : csvf_emit(d,o,buf_u64(d,32),true) in
+  let f=csvs_stream_store(e,0,8) in let g=csvs_stream_store(f,8,0) in
+  let h=rec==0 ? g : csvs_stream_store(g,96,buf_u64(g,96)+1) in
+  let j=csvs_stream_store(h,40,1) in buf_u64(j,48);
