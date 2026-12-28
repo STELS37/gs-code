@@ -956,7 +956,7 @@ fn ib_emit_str_len(s:ints,argc:int,vsp:int,vb:int) -> ints =
   argc!=1||vsp<1 ? ints_set(s,0,0) :
   let r=ints_get(s,vb,-1), nr=ints_get(s,17,-1), oc=ints_get(s,8,-1),
       rp=oc-11*(nr-r+1) in
-  r<1||r>nr||ints_get(s,rp,-1)!=40 ? ints_set(s,0,0) :
+  r<1||r>nr||(ints_get(s,rp,-1)&255)!=40 ? ints_set(s,0,0) :
   let l=ints_get(s,rp+2,-1) in
   ib_s2(ints_set(ib_row_alloc(ints_set(s,14,vsp-1),2,0,0,0,0),oc+5,l>>16),oc+3,l&255,(l>>8)&255);
 /// Updates state for inventory-builder emit call.

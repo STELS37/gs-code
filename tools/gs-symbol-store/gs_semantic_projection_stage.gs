@@ -24,7 +24,8 @@ fn spm_decl(s:ints,i:int,base:int)->ints=
 /// Export exact native compiler inventory and metadata for a bounded source module.
 fn gs_semantic_projection_stage(s:ints,src:ints,n:int,ordinal:int)->ints=
   n<1||n>4096||ints_len(s)!=1048576||n!=ints_len(src)?ints_set(s,0,-301):
-  let b=gs_source_inventory_build(s,src,n,ordinal) in
+  // Extended metadata is not the canonical GSIP inventory frame.
+  let b=ints_set(gs_source_inventory_build(s,src,n,ordinal),2047,0) in
   let used=ints_get(b,1,-1),fc=ints_get(b,5,-1),tc=ints_get(b,2,-1),p=2048+used in
   ints_get(b,0,-1)!=1?b:
   used<8||used>8192||fc<1||fc>8||tc<1||tc>512||ordinal<0||ordinal>=fc?ints_set(b,0,-301):

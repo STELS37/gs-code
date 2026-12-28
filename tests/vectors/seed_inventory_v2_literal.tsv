@@ -1,0 +1,5 @@
+#id	exit	v1_elf_sha256	source
+literal	3	ea79480de391fe5cd157fb528ddb1a3f836f7788a17a9cce57fcd9be88b9cf23	effect(write) fn main()->int=str_len("abc");
+empty	0	a492d00d326d677541e24f0511aba6b2088cc99f799432d156fa9efaf853429a	effect(write) fn main()->int=str_len("");
+escaped	2	5f677906184d11d69bce7d7abf699acaf1193fbf30d747c6e93a05f31fc9cc3e	effect(write) fn main()->int=str_len("a\n");
+alias	5	beb5d27db8330d8c5e6af7a730b119ecc4ac82cfdeb04e88fc70a58716d734f4	effect(write) fn main()->int=let t="hello" in str_len(t);

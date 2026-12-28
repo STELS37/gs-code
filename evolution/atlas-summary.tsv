@@ -3,11 +3,11 @@ gs_files	736
 std_modules	90
 parts_dirs	0
 foreign_files	0
-symbols	39753
-documented_symbols	39753
+symbols	39754
+documented_symbols	39754
 code_debt_tags	0
 roadmap_done	167
 roadmap_open	153
 dangling_roadmap_refs	0
-callers	133016
+callers	133026
 unused_files	3

@@ -37068,29 +37068,30 @@ tools/gs-symbol-store/gs_semantic_projection_reader.gs:114	sm_cparam_step	(ok:in
 tools/gs-symbol-store/gs_semantic_projection_reader.gs:118	sm_contract_step	(ok:int,i:int,s:int,d:int,lo:int,hi:int)->int	buf	Reject contract calls or foreign names; only local scalar syntax is admitted.
 tools/gs-symbol-store/gs_semantic_projection_reader.gs:127	sm_clause_step	(ok:int,i:int,s:int,d:int,lo:int)->int	buf	Require simple local ensures clauses; unknown contract grammar needs a richer AST exporter.
 tools/gs-symbol-store/gs_semantic_projection_reader.gs:137	sm_decl_step	(s:int,i:int)->int	buf	Validate object-to-declaration identity and canonical field boundaries.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:164	sm_ir_step	(mask:int,i:int,p:int,n:int)->int	buf	Verify one canonical lowered row; dynamic/unsupported calls fail closed.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:171	sm_graph_step	(s:int,i:int)->int	buf	Validate exact S1 inventory record and collect direct semantic call edge mask.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:185	sm_closure_step	(mask:int,i:int,s:int)->int	buf	Expand actual direct edges for one included symbol.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:188	sm_closure_pass	(mask:int,i:int,s:int)->int	buf	Bounded fixed-point closure over at most eight exact symbols.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:190	sm_typed_op	(v:int)->int	-	Match canonical resolver opcode mapping for the admitted scalar subset.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:195	sm_const	(p:int,i:int)->int	buf	Reconstruct one actual constant's u32 word from compiler byte fields.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:198	sm_typed_arg	(ok:int,i:int,a:int,b:int,off:int,call:int)->int	buf	Check exact typed operand identities against local compiler row references.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:202	sm_typed_row	(ok:int,i:int,a:int,b:int,off:int)->int	buf	Verify one typed row's correspondence to the exact admitted lowered row.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:213	sm_typed_step	(mask:int,i:int,s:int,t:int,n:int)->int	buf	Verify typed compiler output symbol table, not an asserted text graph.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:223	sm_typed	(s:int,t:int,tn:int)->int	buf	Bind verified typed evidence shape to actual S1 reachable declaration set.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:238	sm_source_step	(ok:int,i:int,s:int,p:int)->int	buf	Match every byte admitted by the actual compiler wrapper to pinned GSR1 source.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:241	sm_metadata	(s:int,m:int,mn:int,t:int,tn:int)->int	buf	Verify Stage1 exact inventory and appended actual compiler metadata.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:261	sm_u	(dst:int,pos:int,v:int)->int	buf	Append one fixed-width integer to canonical field preimage.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:263	sm_b	(dst:int,pos:int,p:int,n:int)->int	buf	Append exact arbitrary bytes to canonical field preimage.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:265	sm_sig_step	(pos:int,i:int,s:int,d:int,out:int)->int	buf	Serialize one compiler parameter signature with exact type and name.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:269	sm_contract_hash_step	(pos:int,i:int,s:int,lo:int,out:int)->int	buf	Serialize one actual contract token from the compiler lexer, no raw scanner.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:273	sm_exec_step	(pos:int,i:int,s:int,r:int,out:int)->int	buf	Serialize actual local lowered rows; replace ordinal call target with stable key.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:280	sm_field	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Store one canonical field's full digest into exact output frame.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:289	sm_fields_step	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Emit selected field identity record in exact canonical closure order.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:292	sm_readkey_step	(pos:int,i:int,s:int,out:int)->int	buf	Serialize each reached symbol key, pinned order.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:296	sm_emit	(s:int,m:int,mn:int,t:int,tn:int)->int	buf,write	Build bounded projection frame; no bytes emitted before all validation.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:308	sm_read	(n:int,i:int,p:int)->int	read,buf	Read at most one inert framed compiler evidence stream.
-tools/gs-symbol-store/gs_semantic_projection_reader.gs:312	main	()->int	read,mmap,write,exit	Projection entry: no path, process, network, mutation or arbitrary parser.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:164	sm_ir_op	(p:int,ver:int)->int	buf	Decode the admitted v1 plain or v2 position-bearing raw operation tag.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:167	sm_ir_step	(mask:int,i:int,p:int,n:int,ver:int,srcn:int)->int	buf	Verify one canonical lowered row; dynamic/unsupported calls fail closed.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:174	sm_graph_step	(s:int,i:int)->int	buf	Validate exact S1 inventory record and collect direct semantic call edge mask.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:188	sm_closure_step	(mask:int,i:int,s:int)->int	buf	Expand actual direct edges for one included symbol.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:191	sm_closure_pass	(mask:int,i:int,s:int)->int	buf	Bounded fixed-point closure over at most eight exact symbols.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:193	sm_typed_op	(v:int)->int	-	Match canonical resolver opcode mapping for the admitted scalar subset.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:198	sm_const	(p:int,i:int)->int	buf	Reconstruct one actual constant's u32 word from compiler byte fields.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:201	sm_typed_arg	(ok:int,i:int,a:int,b:int,off:int,call:int)->int	buf	Check exact typed operand identities against local compiler row references.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:205	sm_typed_row	(ok:int,i:int,a:int,b:int,off:int,ver:int)->int	buf	Verify one typed row's correspondence to the exact admitted lowered row.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:216	sm_typed_step	(mask:int,i:int,s:int,t:int,n:int)->int	buf	Verify typed compiler output symbol table, not an asserted text graph.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:226	sm_typed	(s:int,t:int,tn:int)->int	buf	Bind verified typed evidence shape to actual S1 reachable declaration set.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:241	sm_source_step	(ok:int,i:int,s:int,p:int)->int	buf	Match every byte admitted by the actual compiler wrapper to pinned GSR1 source.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:244	sm_metadata	(s:int,m:int,mn:int,t:int,tn:int)->int	buf	Verify Stage1 exact inventory and appended actual compiler metadata.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:264	sm_u	(dst:int,pos:int,v:int)->int	buf	Append one fixed-width integer to canonical field preimage.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:266	sm_b	(dst:int,pos:int,p:int,n:int)->int	buf	Append exact arbitrary bytes to canonical field preimage.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:268	sm_sig_step	(pos:int,i:int,s:int,d:int,out:int)->int	buf	Serialize one compiler parameter signature with exact type and name.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:272	sm_contract_hash_step	(pos:int,i:int,s:int,lo:int,out:int)->int	buf	Serialize one actual contract token from the compiler lexer, no raw scanner.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:276	sm_exec_step	(pos:int,i:int,s:int,r:int,out:int)->int	buf	Serialize actual local lowered rows; replace ordinal call target with stable key.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:285	sm_field	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Store one canonical field's full digest into exact output frame.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:294	sm_fields_step	(s:int,i:int,o:int,d:int,r:int,out:int)->int	buf	Emit selected field identity record in exact canonical closure order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:297	sm_readkey_step	(pos:int,i:int,s:int,out:int)->int	buf	Serialize each reached symbol key, pinned order.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:301	sm_emit	(s:int,m:int,mn:int,t:int,tn:int)->int	buf,write	Build bounded projection frame; no bytes emitted before all validation.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:313	sm_read	(n:int,i:int,p:int)->int	read,buf	Read at most one inert framed compiler evidence stream.
+tools/gs-symbol-store/gs_semantic_projection_reader.gs:317	main	()->int	read,mmap,write,exit	Projection entry: no path, process, network, mutation or arbitrary parser.
 tools/gs-symbol-store/gs_semantic_projection_stage.gs:7	spm_token	(s:ints,i:int,base:int,src:ints)->ints	-	Copy one canonical compiler token's kind and exact original source span.
 tools/gs-symbol-store/gs_semantic_projection_stage.gs:11	spm_param	(s:ints,i:int,fi:int,base:int)->ints	-	Copy exact compiler parameter type and original identifier span.
 tools/gs-symbol-store/gs_semantic_projection_stage.gs:15	spm_source	(s:ints,i:int,base:int,src:ints)->ints	-	Copy the exact byte units admitted to the compiler, binding metadata to source.
