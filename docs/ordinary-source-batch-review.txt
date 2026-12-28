@@ -1,0 +1,51 @@
+Ordinary source integration: quality-preserving throughput pilot
+
+Purpose: reduce duplicate engineering and build work while preserving every
+approved test obligation. This is a source review and measurement plan, not a
+release or deployment mechanism. Current evidence does not establish production
+performance, service fault causes, leak freedom or remote data integrity.
+
+P0 — One reviewed source candidate per compatible batch
+Record exact base commit, ordered source-patch hashes, final tree identity,
+source ownership (paths and contracts), read dependencies and affected test
+obligations. Deduplicate equal effects by linking the retained patch and prior
+review evidence; do not delete or overwrite historical work. Review same-file
+or shared-contract changes together; order dependencies explicitly. Hold or
+split unresolved conflicts, ABI changes and high-fanout bootstrap changes.
+Scope and dependency uncertainty expands coverage, not permission to skip it.
+Test focused positive and negative cases per patch, then mandatory, affected
+and neighboring gate union on the exact immutable integrated candidate.
+An evidence-bearing candidate is distinct from a published artifact. Human
+review and existing release evidence requirements remain mandatory.
+
+P1 — Prove identical ordinary tool-build reuse
+A static review of 12 ordinary Surface/TIR/learning gates found equivalent
+visible compiler build flags for two tools. Subject to complete key equality,
+24 declared tool-build invocations could become four (two independent builds
+of each tool), 20 fewer or 83.3% of these invocations only. This is a
+conditional work model, not a measured total CI speedup. Exclude recipes with
+unproven inputs or an intentional fresh-build obligation.
+The full build identity includes transitive sources, dependency order, seed,
+manifest and stage bytes, exact recipe and flags, host/target/ABI, and relevant
+environment inputs. Unknown or changed input invalidates reuse. Compare full
+artifact bytes from two independent scratch builds; preserve both receipts.
+Compare fresh and shared-tool results for all 12 gates, preserving all positive,
+negative, mutation, target, optimization and neighboring behavior obligations.
+Record negative invalidation controls and reject stale or missing evidence.
+
+P2 — Measure actual throughput under controlled ordinary workload
+Compare at least ten matched batch cases with identical obligation inventories,
+all attempts and retry work recorded. Measure wall and CPU time, successful
+throughput, median and p95, and peak memory; other resource counters only when
+observed in the authorized controlled environment. Pilot workload of 12 ordinary
+jobs at 1/2/4/6 local verification slots with at least ten matched repetitions
+per level. Six engineers need not all perform resource-heavy builds at once.
+Require 100% obligations represented, exact expected behavior and artifact
+parity except intended reviewed changes, zero new failed jobs, bounded resource
+budget and no p95 regression. Target >=25% median wall improvement; it remains
+an objective until measured. A failed or incomplete pilot remains OPEN.
+
+Product service latency, resource pressure, recovery and persistence are separate
+acceptance domains. Source integration timing cannot establish their causes.
+Use existing product obligations and separately verified evidence; do not infer
+live system status, change infrastructure, or declare a release from this plan.
