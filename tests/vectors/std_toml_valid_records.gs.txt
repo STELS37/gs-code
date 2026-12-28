@@ -1,0 +1,4 @@
+/// Pure test adapter for caller-owned synthetic supported TOML subset bytes at cell512.
+/// Cell500 is supplied byte length; public result counts and recorded quads remain in their native locations.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  std_toml_parse_run(s,512,ints_get(s,500,-1));
