@@ -839,117 +839,223 @@ fn ib_cli_row3(s:ints,vsp:int,vb:int,op:int) -> ints =
 fn ib_cli_row4(s:ints,vsp:int,vb:int,op:int) -> ints =
   ib_row_alloc(ints_set(s,14,(vsp)-(4)),op,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,vb+3,-1));
 
+/// Compact primitive descriptors: opcode low8, arity next3, unchanged required effect mask.
+fn ib_cli_desc(ck:int) -> int =
+  ck==32?575 :
+  ck==38?325 :
+  ck==33?524608 :
+  ck==34?16705 :
+  ck==35?4930 :
+  ck==36?9027 :
+  ck==37?3140 :
+  ck==39?8774 :
+  ck==40?8775 :
+  ck==41?6728 :
+  ck==42?131401 :
+  ck==43?6986 :
+  ck==44?587 :
+  ck==45?844 :
+  ck==46?9037 :
+  ck==47?9038 :
+  ck==49?1049168 :
+  ck==51?4195154 :
+  ck==52?8389715 :
+  ck==53?361044 :
+  ck==54?15729237 :
+  ck==55?15729494 :
+  ck==56?15728983 :
+  ck==57?8792 :
+  ck==58?8537 :
+  ck==59?8538 :
+  ck==61?8796 :
+  ck==62?13149 :
+  ck==63?9054 :
+  ck==64?9055 :
+  ck==66?12897 :
+  ck==67?8802 :
+  ck==68?8803 :
+  ck==69?9060 :
+  ck==70?13413 :
+  ck==72?13159 :
+  ck==73?12904 :
+  ck==74?262761 :
+  ck==75?15729258 :
+  ck==76?9323 :
+  ck==77?17260 :
+  ck==78?8813 :
+  ck==79?8814 :
+  ck==80?131695 :
+  ck==83?131698 :
+  ck==84?131955 :
+  ck==86?8821 :
+  ck==87?8822 :
+  ck==88?15729271 :
+  ck==90?15729529 :
+  ck==91?15729786 :
+  ck==92?8571 :
+  ck==93?8828 :
+  ck==94?8573 :
+  ck==95?12926 :
+  ck==96?12927 :
+  ck==97?111488 :
+  ck==98?13441 :
+  ck==99?9346 :
+  ck==100?12931 :
+  ck==101?8580 :
+  ck==102?8837 :
+  ck==103?9094 :
+  ck==104?9095 :
+  ck==105?9096 :
+  ck==106?14985 :
+  ck==107?9354 :
+  ck==108?8587 :
+  ck==109?9100 :
+  ck==110?8589 :
+  ck==111?9102 :
+  ck==112?99215 :
+  ck==113?99216 :
+  ck==114?99217 :
+  ck==115?98962 :
+  ck==116?98963 :
+  ck==117?99220 :
+  ck==118?16352149 :
+  ck==119?99222 :
+  ck==121?99480 :
+  ck==123?98714 :
+  ck==124?99483 :
+  ck==125?99484 :
+  ck==127?525469 :
+  ck==128?673 :
+  ck==129?930 :
+  ck==130?931 :
+  ck==131?676 :
+  ck==132?677 :
+  ck==133?678 :
+  ck==134?679 :
+  ck==135?680 :
+  ck==136?681 :
+  ck==137?65965 :
+  ck==138?98990 :
+  ck==139?99503 : 0;
+/// Apply the exact shared arity and effect predicate before emitting a simple primitive row.
+fn ib_cli_checked(s:ints,d:int,argc:int,vsp:int,vb:int,eff:int) -> ints =
+  let n=(d>>8)&7,op=d&255,mask=d>>11 in
+  argc!=n||mask!=0&&(eff&mask)==0?ints_set(s,0,0):
+  n==1?ib_cli_row1(s,vsp,vb,op):n==2?ib_cli_row2(s,vsp,vb,op):
+  n==3?ib_cli_row3(s,vsp,vb,op):n==4?ib_cli_row4(s,vsp,vb,op):ints_set(s,0,0);
 /// Updates state for inventory-builder emit cli.
 fn ib_emit_cli(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints =
   let eff=ints_get(s,ib_d3(s,915010),-1) in
+  let d=ib_cli_desc(ck) in
+  d!=0?ib_cli_checked(s,d,argc,vsp,vb,eff):
   ck==31 ? (argc!=0 ? ints_set(s,0,0) : ib_row_alloc(s,62,0,0,0,0)) :
-  ck==32 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,63)) :
-  ck==38 ? (argc!=1 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,69)) :
-  ck==33 ? (argc!=1||(eff&256)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,64)) :
-  ck==34 ? (argc!=1||(eff&8)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,65)) :
-  ck==35 ? (argc!=3||(eff&2)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,66)) :
-  ck==36 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,67)) :
-  ck==37 ? (argc!=4||(eff&1)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,68)) :
-  ck==39 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,70)) :
-  ck==40 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,71)) :
-  ck==41 ? (argc!=2||(eff&3)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,72)) :
-  ck==42 ? (argc!=1||(eff&64)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,73)) :
-  ck==43 ? (argc!=3||(eff&3)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,74)) :
-  ck==44 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,75)) :
-  ck==45 ? (argc!=3 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,76)) :
-  ck==46 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,77)) :
-  ck==47 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,78)) :
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   ck==48 ? (argc!=5||(eff&4)==0 ? ints_set(s,0,0) : (let a0=ints_get(s,vb,-1),a1=ints_get(s,vb+1,-1),a2=ints_get(s,vb+2,-1),a3=ints_get(s,vb+3,-1),a4=ints_get(s,vb+4,-1),oc=ints_get(s,8,-1) in ints_set(ib_row_alloc(ints_set(s,14,(vsp)-(5)),79,a0,a1,a2,a3),oc+5,a4))) :
-  ck==49 ? (argc!=2||(eff&512)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,80)) :
+
   ck==50 ? (argc!=0||(eff&1024)==0 ? ints_set(s,0,0) : ib_row_alloc(ints_set(s,14,(vsp)-(0)),81,0,0,0,0)) :
-  ck==51 ? (argc!=3||(eff&2048)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,82)) :
-  ck==52 ? (argc!=4||(eff&4096)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,83)) :
-  ck==53 ? (argc!=2||(eff&176)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,84)) :
-  ck==54 ? (argc!=2||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,85)) :
-  ck==55 ? (argc!=3||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,86)) :
-  ck==56 ? (argc!=1||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,87)) :
-  ck==57 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,88)) :
-ck==58 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,89)) :
-ck==59 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,90)) :
+
+
+
+
+
+
+
+
+
 ck==60 ? (argc!=0||(eff&7680)==0 ? ints_set(s,0,0) : ib_row_alloc(s,91,0,0,0,0)) :
-ck==61 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,92)) :
-ck==62 ? (argc!=3||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,93)) :
-ck==63 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,94)) :
-ck==64 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,95)) :
+
+
+
+
 ck==65 ? (argc!=5||(eff&4)==0 ? ints_set(s,0,0) : (let a0=ints_get(s,vb,-1),a1=ints_get(s,vb+1,-1),a2=ints_get(s,vb+2,-1),a3=ints_get(s,vb+3,-1),a4=ints_get(s,vb+4,-1),oc=ints_get(s,8,-1) in ints_set(ib_row_alloc(ints_set(s,14,(vsp)-(5)),96,a0,a1,a2,a3),oc+5,a4))) :
-ck==66 ? (argc!=2||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,97)) :
-ck==67 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,98)) :
-ck==68 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,99)) :
-ck==69 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,100)) :
-ck==70 ? (argc!=4||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,101)) :
+
+
+
+
+
 ck==71 ? (argc!=0||(eff&7680)==0 ? ints_set(s,0,0) : ib_row_alloc(s,102,0,0,0,0)) :
-ck==72 ? (argc!=3||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,103)) :
-ck==73 ? (argc!=2||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,104)) :
-ck==74 ? (argc!=2||(eff&128)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,105)) :
-ck==75 ? (argc!=2||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,106)) :
-ck==76 ? (argc!=4||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,107)) :
-ck==77 ? (argc!=3||(eff&8)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,108)) :
-ck==78 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,109)) :
-ck==79 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,110)) :
-ck==80 ? (argc!=2||(eff&64)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,111)) :
+
+
+
+
+
+
+
+
+
 ck==81 ? (argc!=0 ? ints_set(s,0,0) : ib_row_alloc(s,112,0,0,0,0)) :
 ck==82 ? (argc!=5||(eff&64)==0 ? ints_set(s,0,0) : (let a0=ints_get(s,vb,-1),a1=ints_get(s,vb+1,-1),a2=ints_get(s,vb+2,-1),a3=ints_get(s,vb+3,-1),a4=ints_get(s,vb+4,-1),oc=ints_get(s,8,-1) in ints_set(ib_row_alloc(ints_set(s,14,(vsp)-(5)),113,a0,a1,a2,a3),oc+5,a4))) :
-ck==83 ? (argc!=2||(eff&64)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,114)) :
-ck==84 ? (argc!=3||(eff&64)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,115)) :
+
+
 ck==85 ? (argc!=0||(eff&7680)==0 ? ints_set(s,0,0) : ib_row_alloc(s,116,0,0,0,0)) :
-ck==86 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,117)) :
-ck==87 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,118)) :
-ck==88 ? (argc!=2||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,119)) :
+
+
+
 ck==89 ? (argc!=0||(eff&7680)==0 ? ints_set(s,0,0) : ib_row_alloc(s,120,0,0,0,0)) :
-ck==90 ? (argc!=3||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,121)) :
-ck==91 ? (argc!=4||(eff&7680)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,122)) :
-ck==92 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,123)) :
-ck==93 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,124)) :
-ck==94 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,125)) :
-ck==95 ? (argc!=2||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,126)) :
-ck==96 ? (argc!=2||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,127)) :
-ck==97 ? (argc!=3||(eff&54)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,128)) :
-ck==98 ? (argc!=4||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,129)) :
-ck==99 ? (argc!=4||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,130)) :
-ck==100 ? (argc!=2||(eff&6)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,131)) :
-ck==101 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,132)) :
-ck==102 ? (argc!=2||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,133)) :
-ck==103 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,134)) :
-ck==104 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,135)) :
-ck==105 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,136)) :
-ck==106 ? (argc!=2||(eff&7)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,137)) :
-ck==107 ? (argc!=4||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,138)) :
-ck==108 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,139)) :
-ck==109 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,140)) :
-ck==110 ? (argc!=1||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,141)) :
-ck==111 ? (argc!=3||(eff&4)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,142)) :
-ck==112 ? (argc!=3||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,143)) :
-ck==113 ? (argc!=3||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,144)) :
-ck==114 ? (argc!=3||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,145)) :
-ck==115 ? (argc!=2||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,146)) :
-ck==116 ? (argc!=2||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,147)) :
-ck==117 ? (argc!=3||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,148)) :
-ck==118 ? (argc!=3||(eff&7984)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,149)) :
-ck==119 ? (argc!=3||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,150)) :
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ck==120 ? (argc!=5||(eff&48)==0 ? ints_set(s,0,0) : (let a0=ints_get(s,vb,-1),a1=ints_get(s,vb+1,-1),a2=ints_get(s,vb+2,-1),a3=ints_get(s,vb+3,-1),a4=ints_get(s,vb+4,-1),oc=ints_get(s,8,-1) in ints_set(ib_row_alloc(ints_set(s,14,(vsp)-(5)),151,a0,a1,a2,a3),oc+5,a4))) :
-ck==121 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,152)) :
+
 ck==122 ? (argc!=5||(eff&48)==0 ? ints_set(s,0,0) : (let a0=ints_get(s,vb,-1),a1=ints_get(s,vb+1,-1),a2=ints_get(s,vb+2,-1),a3=ints_get(s,vb+3,-1),a4=ints_get(s,vb+4,-1),oc=ints_get(s,8,-1) in ints_set(ib_row_alloc(ints_set(s,14,(vsp)-(5)),153,a0,a1,a2,a3),oc+5,a4))) :
-ck==123 ? (argc!=1||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,154)) :
-ck==124 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,155)) :
-ck==125 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,156)) :
- ck==127 ? (argc!=4||(eff&256)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,157)) :
- ck==128 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,161)) :
- ck==129 ? (argc!=3 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,162)) :
- ck==130 ? (argc!=3 ? ints_set(s,0,0) : ib_cli_row3(s,vsp,vb,163)) :
- ck==131 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,164)) :
- ck==132 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,165)) :
- ck==133 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,166)) :
- ck==134 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,167)) :
- ck==135 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,168)) :
- ck==136 ? (argc!=2 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,169)) :
- ck==137 ? (argc!=1||(eff&32)==0 ? ints_set(s,0,0) : ib_cli_row1(s,vsp,vb,173)) :
- ck==138 ? (argc!=2||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row2(s,vsp,vb,174)) :
- ck==139 ? (argc!=4||(eff&48)==0 ? ints_set(s,0,0) : ib_cli_row4(s,vsp,vb,175)) :
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   ints_set(s,0,0);
 /// Updates state for inventory-builder emit string length.
 fn ib_emit_str_len(s:ints,argc:int,vsp:int,vb:int) -> ints =

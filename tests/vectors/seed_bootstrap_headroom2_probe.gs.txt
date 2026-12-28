@@ -1,0 +1,10 @@
+/// Initialize the bounded primitive probe value slots; no emitted row executes.
+fn hp_arg(s:ints,i:int,base:int)->ints=ints_set(s,base+i,i+1);
+/// Publish a test receipt including original status and emitted row, not a compiler success.
+fn hp_capture(s:ints)->ints=
+  let nr=ints_get(s,17,0),st=ints_get(s,0,0),oc=ints_get(s,8,0),sp=ints_get(s,14,0),tr=ints_get(s,9,0),ef=ints_get(s,ib_d1(s,473300)+nr,0) in
+  ints_set(ib_s4(ib_s2(ib_s4(s,2048,st,nr,oc,sp),2052,tr,ef),0,1,64,0,0),2047,0);
+/// Probe the exact existing primitive row emitter on an isolated zero-owned state.
+fn gs_builtin_probe(s:ints,ck:int,argc:int,eff:int)->ints ensures ints_len(result)==ints_len(s)=
+  let vb=ib_d2(s,488000),q=iterate(hp_arg,argc,ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,0,1),8,2056),9,argc),14,argc),17,argc),ib_d3(s,915010),eff),vb) in
+  hp_capture(ib_emit_cli(q,ck,argc,argc,vb));
