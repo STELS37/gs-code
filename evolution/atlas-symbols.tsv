@@ -23328,107 +23328,110 @@ tools/gs-canon/gs_canon.gs:899	cmd_new	(st:int, argc:int) -> int	mkdir, openat, 
 tools/gs-canon/gs_canon.gs:911	cmd_build	(st:int, argc:int) -> int	openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group	gs_canon: cmd build [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, exit_group)] (st, argc) -> int =.
 tools/gs-canon/gs_canon.gs:925	cmd_verify	(st:int, argc:int) -> int	openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group	gs_canon: cmd verify [effect(openat, read, close, write, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)] (st, argc) -> int =.
 tools/gs-canon/gs_canon.gs:940	main	(argc_dummy:int) -> int	openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group	gs_canon: main [effect(openat, read, getdents64, close, write, pipe2, dup2, fork, execve, wait4, mmap, mkdir, unlink, getpid, exit_group)] (
-tools/gs-canon/gs_catalog_gate.gs:25	read_loop_step	(acc:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: read loop step [effect(openat, read, close)] (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:33	read_file	(st:int, path:int) -> int	openat, read, close	gs_catalog_gate: read file [effect(openat, read, close)] (st, path) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:43	cstr_copy_step	(acc:int, i:int, ctx:int) -> int	-	gs_catalog_gate: cstr copy step (acc, i, ctx) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:53	set_root	(st:int, root_ptr:int) -> int	-	gs_catalog_gate: set root (st, root_ptr) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:61	gctg_set_root_dot	(st:int) -> int	-	gs_catalog_gate: gctg set root dot (st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:66	copy_in_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy in step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:74	copy_root_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy root step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:79	path_exists	(st:int, pstart:int, plen:int) -> int	openat, read, close	gs_catalog_gate: path exists [effect(openat, read, close)] (st, pstart, plen) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:98	eq_bytes_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: eq bytes step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:106	slice_eq	(st:int, a_start:int, a_len:int, b_start:int, b_len:int) -> int	-	gs_catalog_gate: slice eq (st, a_start, a_len, b_start, ...) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:112	eq_lit2	(b:int, s:int, c0:int, c1:int) -> int	-	gs_catalog_gate: eq lit2 (b, s, c0, c1) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:115	eq_lit3	(b:int, s:int, c0:int, c1:int, c2:int) -> int	-	gs_catalog_gate: eq lit3 (b, s, c0, c1, ...) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:118	eq_lit4	(b:int, s:int, c0:int, c1:int, c2:int, c3:int) -> int	-	gs_catalog_gate: eq lit4 (b, s, c0, c1, ...) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:122	is_builtin_tool	(b:int, s:int, len:int) -> int	-	gs_catalog_gate: is builtin tool (b, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:132	classify_key	(b:int, s:int, len:int) -> int	-	gs_catalog_gate: classify key (b, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:153	scan_str_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: scan str step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:167	read_json_str	(st:int, p:int) -> int	-	gs_catalog_gate: read json str (st, p) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:174	record_check_id	(st:int, s:int, len:int) -> int	-	gs_catalog_gate: record check id (st, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:184	record_dep	(st:int, from_idx:int, s:int, len:int) -> int	-	gs_catalog_gate: record dep (st, from_idx, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:194	record_src	(st:int, s:int, len:int) -> int	-	gs_catalog_gate: record src (st, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:203	on_str_token	(st:int, s:int, len:int) -> int	openat, read, close	gs_catalog_gate: on str token [effect(openat, read, close)] (st, s, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:231	scan_step	(pos:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: scan step [effect(openat, read, close)] (pos, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:285	dup_inner_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: dup inner step (acc, j, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:294	dup_outer_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: dup outer step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:301	find_id_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: find id step (acc, j, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:307	resolve_dep_step	(acc:int, e:int, st:int) -> int	-	gs_catalog_gate: resolve dep step (acc, e, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:317	init_node_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: init node step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:322	zero_deg_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: zero deg step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:327	edge_deg_step	(acc:int, e:int, st:int) -> int	-	gs_catalog_gate: edge deg step (acc, e, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:337	remove_zero_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: remove zero step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:342	kahn_round_step	(rem:int, r:int, st:int) -> int	-	gs_catalog_gate: kahn round step (rem, r, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:352	validate_buf	(st:int, base:int, len:int, skip_fs:int) -> int	-	gs_catalog_gate: validate buf (st, base, len, skip_fs) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:376	tj	(st:int, p:int, b:int) -> int	-	gs_catalog_gate: tj (st, p, b) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:379	tj4	(st:int, p:int, a:int, b:int, c:int, d:int) -> int	-	gs_catalog_gate: tj4 (st, p, a, b, ...) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:383	copy_base_entry	(st:int, p:int, id_ch:int, dep_ch:int, drop_status:int) -> int	-	gs_catalog_gate: copy base entry (st, p, id_ch, dep_ch, ...) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:439	tj_hdr	(st:int) -> int	-	gs_catalog_gate: tj hdr (st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:445	tj_end	(st:int, p:int) -> int	-	gs_catalog_gate: tj end (st, p) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:449	run_selftest	(st:int) -> int	write, fs_ro	gs_catalog_gate: run selftest [effect(write, fs_ro)] (st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:473	cstr_len_step	(acc:int, i:int, p:int) -> int	-	gs_catalog_gate: cstr len step (acc, i, p) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:477	d_name_is_test_script	(p:int, len:int) -> int	-	gs_catalog_gate: d name is test script (p, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:484	copy_dname_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy dname step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:489	eq_scr_src_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: eq scr src step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:497	match_src_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: match src step (acc, j, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:510	check_dirent_name	(st:int, name_ptr:int) -> int	-	gs_catalog_gate: check dirent name (st, name_ptr) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:522	walk_dirents_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: walk dirents step (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:534	getdents_loop_step	(acc:int, i:int, st:int) -> int	getdents64	gs_catalog_gate: getdents loop step [effect(getdents64)] (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:543	run_discovery	(st:int) -> int	openat, getdents64, close	gs_catalog_gate: run discovery [effect(openat, getdents64, close)] (st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:556	cgt_validate_tsv	(st:int,n:int)->int	buf	Preserve mandatory-catalog rc taxonomy for the shared canonical parser.
-tools/gs-canon/gs_catalog_gate.gs:563	cgt_copy_high_step	(a:int,i:int,st:int)->int	buf	Copy bounded canonical input only into the old legacy arena when required.
-tools/gs-canon/gs_catalog_gate.gs:566	cgt_tsv_kind	(st:int,path:int)->int	buf	A file named .tsv or beginning with # cannot fall through to legacy JSON.
-tools/gs-canon/gs_catalog_gate.gs:570	p13_prepare_catalog	(st:int,path:int)->int	openat,read,close,fstat,buf	Old reconcile/cache planners have smaller fixed tables; reject rather than truncate.
-tools/gs-canon/gs_catalog_gate.gs:577	run_check	(st:int, cat_path:int) -> int	openat, read, close, fstat, write, buf, getdents64	gs_catalog_gate: run check [effect(openat, read, close, write, mmap, getdents64)] (st, cat_path) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:593	run_default	(st:int) -> int	write, fs_ro	gs_catalog_gate: run default [effect(write, fs_ro)] (st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:601	c2_m32	(x:int) -> int	-	gs_catalog_gate: c2 m32 (x) -> int = x & 4294967295;.
-tools/gs-canon/gs_catalog_gate.gs:604	c2_bswap32	(x:int) -> int	-	gs_catalog_gate: c2 bswap32 (x) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:607	c2_hex_nib	(v:int) -> int	-	gs_catalog_gate: c2 hex nib (v) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);.
-tools/gs-canon/gs_catalog_gate.gs:610	c2_get_u32	(b:int, o:int) -> int	-	gs_catalog_gate: c2 get u32 (b, o) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:614	c2_set_u32	(b:int, o:int, v:int) -> int	-	gs_catalog_gate: c2 set u32 (b, o, v) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:629	c2_ld_w32	(b:int, base:int, idx:int) -> int	-	gs_catalog_gate: c2 ld w32 (b, base, idx) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:635	c2_kval	(i:int) -> int	-	gs_catalog_gate: c2 kval (i) -> int = sha256_k(i);.
-tools/gs-canon/gs_catalog_gate.gs:638	c2_init_k_step	(st:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 init k step (st, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:645	c2_init	(c:int) -> int	-	gs_catalog_gate: c2 init (c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:656	c2_exp_2x_s	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 exp 2x s (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:673	c2_rnd_8x_s	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 rnd 8x s (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:713	c2_compress_ptr	(c:int, src:int) -> int	-	gs_catalog_gate: c2 compress ptr (c, src) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:750	c2_compress	(c:int) -> int	-	gs_catalog_gate: c2 compress (c) -> int = c2_compress_ptr(c, c + 32);.
-tools/gs-canon/gs_catalog_gate.gs:753	c2_blk_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 blk step (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:759	c2_feed_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 feed step (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:772	c2_update	(c:int, src:int, n:int) -> int	-	gs_catalog_gate: c2 update (c, src, n) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:789	c2_zero_pad_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 zero pad step (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:795	c2_hex_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 hex step (acc, i, c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:802	c2_final_hex	(c:int) -> int	-	gs_catalog_gate: c2 final hex (c) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:826	p13_len_s	(acc:int, i:int, p:int) -> int	-	gs_catalog_gate: p13 len s (acc, i, p) -> int = acc != 0 ? acc : (ub(p, i) == 0 ? i + 1 : 0);.
-tools/gs-canon/gs_catalog_gate.gs:828	p13_cp_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 cp s (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:831	p13_eq_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 eq s (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:835	p13_r2_s	(acc:int, i:int, st:int) -> int	read	gs_catalog_gate: p13 r2 s [effect(read)] (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:844	p13_read2	(st:int, path:int) -> int	openat, read, close, fstat, buf	gs_catalog_gate: p13 read2 [effect(openat, read, close)] (st, path) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:854	p13_exists	(st:int, buf:int, off:int, len:int) -> int	openat, close	gs_catalog_gate: p13 exists [effect(openat, close)] (st, buf, off, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:862	p13_aget	(st:int, base:int, idx:int) -> int	-	gs_catalog_gate: p13 aget (st, base, idx) -> int = buf_u64(st, base + idx * 8);.
-tools/gs-canon/gs_catalog_gate.gs:864	p13_aset	(st:int, base:int, idx:int, v:int) -> int	-	gs_catalog_gate: p13 aset (st, base, idx, v) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:868	p13_rec_row_step	(acc:int,i:int,st:int)->int	openat,close,buf	Reconcile every validated source row directly from the scalable canonical table.
-tools/gs-canon/gs_catalog_gate.gs:874	p13_match_tsv_s	(acc:int,k:int,st:int)->int	buf	Retain legacy reconcile match metric, reading full scalable source table.
-tools/gs-canon/gs_catalog_gate.gs:880	p13_pp_find_step	(acc:int,i:int,p:int,a:int,b:int)->int	buf	Find the first compact path key on one JSONL passport line.
-tools/gs-canon/gs_catalog_gate.gs:884	p13_pp_end_step	(acc:int,i:int,p:int,a:int)->int	buf	Locate the closing unescaped bounded path quote; reject control/escape bytes.
-tools/gs-canon/gs_catalog_gate.gs:888	p13_pp_line	(st:int,a:int,b:int)->int	buf	Preflight the supported compact passport path record before reconciliation.
-tools/gs-canon/gs_catalog_gate.gs:893	p13_pp_validate_step	(a:int,i:int,st:int)->int	buf	Reject NUL, CR, blank or malformed passport path rows; require complete LF.
-tools/gs-canon/gs_catalog_gate.gs:898	p13_pp_valid	(st:int,n:int)->int	buf	Bounded compact JSONL path-record syntax, not a general JSON decoder.
-tools/gs-canon/gs_catalog_gate.gs:902	p13_rec_pp_s	(acc:int, i:int, st:int) -> int	openat, close	gs_catalog_gate: p13 rec pp s [effect(openat, close)] (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:927	p13_reconcile	(st:int, tsv_p:int, pp_p:int) -> int	openat, read, close, fstat, buf, write	gs_catalog_gate: p13 reconcile [effect(openat, read, close, write)] (st, tsv_p, pp_p) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:961	p13_hash_file	(st:int, off:int, len:int) -> int	openat, read, close	gs_catalog_gate: p13 hash file [effect(openat, read, close)] (st, off, len) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:969	p13_h_inp_s	(acc:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: p13 h inp s [effect(openat, read, close)] (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:977	p13_prep_s	(acc:int, rel:int, st:int) -> int	openat, read, close	gs_catalog_gate: p13 prep s [effect(openat, read, close)] (acc, rel, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:988	p13_ld_chg_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 ld chg s (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:994	p13_match_chg_s	(acc:int, k:int, st:int) -> int	-	gs_catalog_gate: p13 match chg s (acc, k, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:1001	p13_scan_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 scan s (acc, i, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:1030	p13_run1_s	(acc:int, idx:int, st:int) -> int	openat, read, close, write	gs_catalog_gate: p13 run1 s [effect(openat, read, close, write)] (acc, idx, st) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:1066	p13_cache_input_step	(a:int,i:int,p:int,n:int)->int	buf	Validate legacy cache token lengths without truncating path input.
-tools/gs-canon/gs_catalog_gate.gs:1069	p13_cache_row_bound	(ok:int,i:int,st:int)->int	buf	The legacy planner's command/path storage is explicitly bounded.
-tools/gs-canon/gs_catalog_gate.gs:1075	p13_cache_arg_bound	(ok:int,i:int)->int	buf	Reject empty or truncated raw changed-path arguments.
-tools/gs-canon/gs_catalog_gate.gs:1080	p13_run_cached	(st:int, argc:int) -> int	openat, read, close, fstat, buf, write	gs_catalog_gate: p13 run cached [effect(openat, read, close, write)] (st, argc) -> int =.
-tools/gs-canon/gs_catalog_gate.gs:1107	main	(argc_dummy:int) -> int	openat, read, close, fstat, write, mmap, getdents64, exit_group	gs_catalog_gate: main [effect(openat, read, close, write, mmap, getdents64, exit_group)] (argc_dummy) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:26	read_loop_step	(acc:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: read loop step [effect(openat, read, close)] (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:34	read_file	(st:int, path:int) -> int	openat, read, close	gs_catalog_gate: read file [effect(openat, read, close)] (st, path) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:44	cstr_copy_step	(acc:int, i:int, ctx:int) -> int	-	gs_catalog_gate: cstr copy step (acc, i, ctx) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:54	set_root	(st:int, root_ptr:int) -> int	-	gs_catalog_gate: set root (st, root_ptr) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:62	gctg_set_root_dot	(st:int) -> int	-	gs_catalog_gate: gctg set root dot (st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:67	copy_in_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy in step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:75	copy_root_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy root step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:80	path_exists	(st:int, pstart:int, plen:int) -> int	openat, read, close	gs_catalog_gate: path exists [effect(openat, read, close)] (st, pstart, plen) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:99	eq_bytes_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: eq bytes step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:107	slice_eq	(st:int, a_start:int, a_len:int, b_start:int, b_len:int) -> int	-	gs_catalog_gate: slice eq (st, a_start, a_len, b_start, ...) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:113	eq_lit2	(b:int, s:int, c0:int, c1:int) -> int	-	gs_catalog_gate: eq lit2 (b, s, c0, c1) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:116	eq_lit3	(b:int, s:int, c0:int, c1:int, c2:int) -> int	-	gs_catalog_gate: eq lit3 (b, s, c0, c1, ...) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:119	eq_lit4	(b:int, s:int, c0:int, c1:int, c2:int, c3:int) -> int	-	gs_catalog_gate: eq lit4 (b, s, c0, c1, ...) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:123	is_builtin_tool	(b:int, s:int, len:int) -> int	-	gs_catalog_gate: is builtin tool (b, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:133	classify_key	(b:int, s:int, len:int) -> int	-	gs_catalog_gate: classify key (b, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:154	scan_str_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: scan str step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:168	read_json_str	(st:int, p:int) -> int	-	gs_catalog_gate: read json str (st, p) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:175	record_check_id	(st:int, s:int, len:int) -> int	-	gs_catalog_gate: record check id (st, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:185	record_dep	(st:int, from_idx:int, s:int, len:int) -> int	-	gs_catalog_gate: record dep (st, from_idx, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:195	record_src	(st:int, s:int, len:int) -> int	-	gs_catalog_gate: record src (st, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:204	on_str_token	(st:int, s:int, len:int) -> int	openat, read, close	gs_catalog_gate: on str token [effect(openat, read, close)] (st, s, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:232	scan_step	(pos:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: scan step [effect(openat, read, close)] (pos, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:286	dup_inner_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: dup inner step (acc, j, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:295	dup_outer_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: dup outer step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:302	find_id_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: find id step (acc, j, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:308	resolve_dep_step	(acc:int, e:int, st:int) -> int	-	gs_catalog_gate: resolve dep step (acc, e, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:318	init_node_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: init node step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:323	zero_deg_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: zero deg step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:328	edge_deg_step	(acc:int, e:int, st:int) -> int	-	gs_catalog_gate: edge deg step (acc, e, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:338	remove_zero_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: remove zero step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:343	kahn_round_step	(rem:int, r:int, st:int) -> int	-	gs_catalog_gate: kahn round step (rem, r, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:353	validate_buf	(st:int, base:int, len:int, skip_fs:int) -> int	-	gs_catalog_gate: validate buf (st, base, len, skip_fs) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:377	tj	(st:int, p:int, b:int) -> int	-	gs_catalog_gate: tj (st, p, b) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:380	tj4	(st:int, p:int, a:int, b:int, c:int, d:int) -> int	-	gs_catalog_gate: tj4 (st, p, a, b, ...) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:384	copy_base_entry	(st:int, p:int, id_ch:int, dep_ch:int, drop_status:int) -> int	-	gs_catalog_gate: copy base entry (st, p, id_ch, dep_ch, ...) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:440	tj_hdr	(st:int) -> int	-	gs_catalog_gate: tj hdr (st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:446	tj_end	(st:int, p:int) -> int	-	gs_catalog_gate: tj end (st, p) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:450	run_selftest	(st:int) -> int	write, fs_ro	gs_catalog_gate: run selftest [effect(write, fs_ro)] (st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:474	cstr_len_step	(acc:int, i:int, p:int) -> int	-	gs_catalog_gate: cstr len step (acc, i, p) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:478	d_name_is_test_script	(p:int, len:int) -> int	-	gs_catalog_gate: d name is test script (p, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:485	copy_dname_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: copy dname step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:490	eq_scr_src_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: eq scr src step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:498	match_src_step	(acc:int, j:int, st:int) -> int	-	gs_catalog_gate: match src step (acc, j, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:511	check_dirent_name	(st:int, name_ptr:int) -> int	-	gs_catalog_gate: check dirent name (st, name_ptr) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:523	walk_dirents_step	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: walk dirents step (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:535	getdents_loop_step	(acc:int, i:int, st:int) -> int	getdents64	gs_catalog_gate: getdents loop step [effect(getdents64)] (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:544	run_discovery	(st:int) -> int	openat, getdents64, close	gs_catalog_gate: run discovery [effect(openat, getdents64, close)] (st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:557	cgt_validate_tsv	(st:int,n:int)->int	buf	Preserve mandatory-catalog rc taxonomy for the shared canonical parser.
+tools/gs-canon/gs_catalog_gate.gs:564	cgt_copy_high_step	(a:int,i:int,st:int)->int	buf	Copy bounded canonical input only into the old legacy arena when required.
+tools/gs-canon/gs_catalog_gate.gs:567	cgt_tsv_kind	(st:int,path:int)->int	buf	A file named .tsv or beginning with # cannot fall through to legacy JSON.
+tools/gs-canon/gs_catalog_gate.gs:571	p13_prepare_catalog	(st:int,path:int)->int	openat,read,close,fstat,buf	Old reconcile/cache planners have smaller fixed tables; reject rather than truncate.
+tools/gs-canon/gs_catalog_gate.gs:578	run_check	(st:int, cat_path:int) -> int	openat, read, close, fstat, write, buf, getdents64	gs_catalog_gate: run check [effect(openat, read, close, write, mmap, getdents64)] (st, cat_path) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:594	run_default	(st:int) -> int	write, fs_ro	gs_catalog_gate: run default [effect(write, fs_ro)] (st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:602	c2_m32	(x:int) -> int	-	gs_catalog_gate: c2 m32 (x) -> int = x & 4294967295;.
+tools/gs-canon/gs_catalog_gate.gs:605	c2_bswap32	(x:int) -> int	-	gs_catalog_gate: c2 bswap32 (x) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:608	c2_hex_nib	(v:int) -> int	-	gs_catalog_gate: c2 hex nib (v) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);.
+tools/gs-canon/gs_catalog_gate.gs:611	c2_get_u32	(b:int, o:int) -> int	-	gs_catalog_gate: c2 get u32 (b, o) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:615	c2_set_u32	(b:int, o:int, v:int) -> int	-	gs_catalog_gate: c2 set u32 (b, o, v) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:630	c2_ld_w32	(b:int, base:int, idx:int) -> int	-	gs_catalog_gate: c2 ld w32 (b, base, idx) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:636	c2_kval	(i:int) -> int	-	gs_catalog_gate: c2 kval (i) -> int = sha256_k(i);.
+tools/gs-canon/gs_catalog_gate.gs:639	c2_init_k_step	(st:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 init k step (st, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:646	c2_init	(c:int) -> int	-	gs_catalog_gate: c2 init (c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:657	c2_exp_2x_s	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 exp 2x s (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:674	c2_rnd_8x_s	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 rnd 8x s (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:714	c2_compress_ptr	(c:int, src:int) -> int	-	gs_catalog_gate: c2 compress ptr (c, src) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:751	c2_compress	(c:int) -> int	-	gs_catalog_gate: c2 compress (c) -> int = c2_compress_ptr(c, c + 32);.
+tools/gs-canon/gs_catalog_gate.gs:754	c2_blk_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 blk step (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:760	c2_feed_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 feed step (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:773	c2_update	(c:int, src:int, n:int) -> int	-	gs_catalog_gate: c2 update (c, src, n) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:790	c2_zero_pad_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 zero pad step (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:796	c2_hex_step	(acc:int, i:int, c:int) -> int	-	gs_catalog_gate: c2 hex step (acc, i, c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:803	c2_final_hex	(c:int) -> int	-	gs_catalog_gate: c2 final hex (c) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:827	p13_len_s	(acc:int, i:int, p:int) -> int	-	gs_catalog_gate: p13 len s (acc, i, p) -> int = acc != 0 ? acc : (ub(p, i) == 0 ? i + 1 : 0);.
+tools/gs-canon/gs_catalog_gate.gs:829	p13_cp_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 cp s (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:832	p13_eq_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 eq s (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:836	p13_r2_s	(acc:int, i:int, st:int) -> int	read	gs_catalog_gate: p13 r2 s [effect(read)] (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:845	p13_read2	(st:int, path:int) -> int	openat, read, close, fstat, buf	gs_catalog_gate: p13 read2 [effect(openat, read, close)] (st, path) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:855	p13_aget	(st:int, base:int, idx:int) -> int	-	gs_catalog_gate: p13 aget (st, base, idx) -> int = buf_u64(st, base + idx * 8);.
+tools/gs-canon/gs_catalog_gate.gs:857	p13_aset	(st:int, base:int, idx:int, v:int) -> int	-	gs_catalog_gate: p13 aset (st, base, idx, v) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:861	prc_root	(ps:int)->int	buf	Reconcile-only root descriptor; dedicated parser arena never aliases cache bytes.
+tools/gs-canon/gs_catalog_gate.gs:863	prc_walk	(a:int,i:int,ps:int,p:int,n:int,dir:int)->int	buf,openat,close	Walk rooted canonical path components without following symlinks.
+tools/gs-canon/gs_catalog_gate.gs:870	prc_exists	(ps:int,p:int,n:int)->int	buf,openat,close,fstat	Exact rooted regular-file/directory existence; trailing slash remains directory-only.
+tools/gs-canon/gs_catalog_gate.gs:877	prc_read	(ps:int,path:int,dst:int)->int	buf,openat,read,close,fstat	Full stable metadata read for reconciliation only, 8MiB with exact EOF.
+tools/gs-canon/gs_catalog_gate.gs:885	prc_tsv_step	(a:int,i:int,st:int,ps:int)->int	buf,openat,close,fstat	Reconcile all canonical source rows, retaining exact historical source-count metric.
+tools/gs-canon/gs_catalog_gate.gs:890	prc_match	(a:int,i:int,st:int,p:int,n:int)->int	buf	Exact byte equality to catalog source path, not input or command substring.
+tools/gs-canon/gs_catalog_gate.gs:893	prc_pp_row	(st:int,ps:int,p:int,n:int)->int	buf,openat,close,fstat	Strict path-only JSON row; preserve distinct passport roles, no identity claim.
+tools/gs-canon/gs_catalog_gate.gs:900	prc_pp_line	(a:int,i:int,st:int,ps:int,p:int)->int	buf,openat,close,fstat	Require every LF-delimited passport row and complete JSON syntax.
+tools/gs-canon/gs_catalog_gate.gs:903	prc_lf	(a:int,i:int,p:int)->int	buf	Exact full row count before any accepted receipt.
+tools/gs-canon/gs_catalog_gate.gs:905	prc_recheck	(ps:int,path:int,n:int,digest:int)->int	buf,openat,read,close,fstat	Recheck raw metadata identity after full existence observation.
+tools/gs-canon/gs_catalog_gate.gs:909	prc_run	(st:int,ps:int,tsv_p:int,pp_p:int)->int	buf,openat,read,close,fstat	Strict read-only reconciliation processing; no stdout before full validated inventory.
+tools/gs-canon/gs_catalog_gate.gs:922	prc_summary	(st:int)->int	buf,write	Preserve exact legacy reconciliation receipt and drift exit code.
+tools/gs-canon/gs_catalog_gate.gs:947	p13_reconcile	(st:int,tsv_p:int,pp_p:int)->int	openat,read,close,fstat,mmap,write	Strict scalable path-only reconciliation, never use legacy cached file buffer.
+tools/gs-canon/gs_catalog_gate.gs:956	p13_hash_file	(st:int, off:int, len:int) -> int	openat, read, close	gs_catalog_gate: p13 hash file [effect(openat, read, close)] (st, off, len) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:964	p13_h_inp_s	(acc:int, i:int, st:int) -> int	openat, read, close	gs_catalog_gate: p13 h inp s [effect(openat, read, close)] (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:972	p13_prep_s	(acc:int, rel:int, st:int) -> int	openat, read, close	gs_catalog_gate: p13 prep s [effect(openat, read, close)] (acc, rel, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:983	p13_ld_chg_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 ld chg s (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:989	p13_match_chg_s	(acc:int, k:int, st:int) -> int	-	gs_catalog_gate: p13 match chg s (acc, k, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:996	p13_scan_s	(acc:int, i:int, st:int) -> int	-	gs_catalog_gate: p13 scan s (acc, i, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:1025	p13_run1_s	(acc:int, idx:int, st:int) -> int	openat, read, close, write	gs_catalog_gate: p13 run1 s [effect(openat, read, close, write)] (acc, idx, st) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:1061	p13_cache_input_step	(a:int,i:int,p:int,n:int)->int	buf	Validate legacy cache token lengths without truncating path input.
+tools/gs-canon/gs_catalog_gate.gs:1064	p13_cache_row_bound	(ok:int,i:int,st:int)->int	buf	The legacy planner's command/path storage is explicitly bounded.
+tools/gs-canon/gs_catalog_gate.gs:1070	p13_cache_arg_bound	(ok:int,i:int)->int	buf	Reject empty or truncated raw changed-path arguments.
+tools/gs-canon/gs_catalog_gate.gs:1075	p13_run_cached	(st:int, argc:int) -> int	openat, read, close, fstat, buf, write	gs_catalog_gate: p13 run cached [effect(openat, read, close, write)] (st, argc) -> int =.
+tools/gs-canon/gs_catalog_gate.gs:1102	main	(argc_dummy:int) -> int	openat, read, close, fstat, write, mmap, getdents64, exit_group	gs_catalog_gate: main [effect(openat, read, close, write, mmap, getdents64, exit_group)] (argc_dummy) -> int =.
 tools/gs-canon/gs_ci_catalog.gs:33	gcic_aget	(st:int, base_off:int, idx:int) -> int	-	gs_ci_catalog: gcic aget (st, base_off, idx) -> int = bslice_get_u64_le(st, base_off + idx * 8);.
 tools/gs-canon/gs_ci_catalog.gs:35	gcic_aset	(st:int, base_off:int, idx:int, v:int) -> int	-	gs_ci_catalog: gcic aset (st, base_off, idx, v) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);.
 tools/gs-canon/gs_ci_catalog.gs:44	off_chk_off	() -> int	-	gs_ci_catalog: off chk off -> int = 2697152;      // 512 * 8.
@@ -25882,39 +25885,41 @@ tools/gs-canon/gs_passport_json_core.gs:8	ss_lit	(st:int,k:int)->int	-	Fixed rev
 tools/gs-canon/gs_passport_json_core.gs:10	ss_literals	(st:int)->int	buf	Materialize exact top-level keys, supported schema and domain tokens.
 tools/gs-canon/gs_passport_json_core.gs:65	ss_is	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal comparison.
 tools/gs-canon/gs_passport_json_core.gs:67	ss_path	(p:int,n:int)->int	buf	Canonical repository-relative source path, no escape or symlink.
-tools/gs-canon/gs_passport_json_core.gs:69	ss_int_step	(a:int,i:int,p:int)->int	buf	Decimal integer overflow-safe accumulation.
-tools/gs-canon/gs_passport_json_core.gs:72	ss_int	(p:int,n:int)->int	buf	Exact canonical nonnegative i64 decimal identity field.
-tools/gs-canon/gs_passport_json_core.gs:74	sj_g	(st:int,k:int)->int	buf	JSON row parser state (reset completely for each record).
-tools/gs-canon/gs_passport_json_core.gs:76	sj_s	(st:int,k:int,v:int)->int	buf	Store parser state.
-tools/gs-canon/gs_passport_json_core.gs:78	sj_frame	(st:int,depth:int)->int	-	Bounded JSON container stack: kind, phase, unique object serial, current key.
-tools/gs-canon/gs_passport_json_core.gs:80	sj_key	(st:int,i:int)->int	-	Bounded raw canonical object key table, separate object serial for each frame.
-tools/gs-canon/gs_passport_json_core.gs:82	sj_hex	(c:int)->int	-	ASCII hexadecimal digit used in JSON unicode escape syntax.
-tools/gs-canon/gs_passport_json_core.gs:84	sj_str_step	(a:int,i:int,p:int,base:int)->int	buf	Strict JSON string lexical state: valid escapes and shortest-form raw UTF8.
-tools/gs-canon/gs_passport_json_core.gs:100	sj_string	(p:int,pos:int,n:int)->int	buf	Return exact end of a quoted JSON token; malformed/unfinished is negative.
-tools/gs-canon/gs_passport_json_core.gs:103	sj_plain_step	(ok:int,i:int,p:int)->int	buf	Reject escaped object keys and identity tokens rather than infer decoded aliases.
-tools/gs-canon/gs_passport_json_core.gs:105	sj_plain	(p:int,n:int)->int	buf	Exact unescaped token bytes, validated by string scanner.
-tools/gs-canon/gs_passport_json_core.gs:107	sj_delim	(c:int)->int	-	JSON token delimiter detection.
-tools/gs-canon/gs_passport_json_core.gs:109	sj_num_step	(a:int,i:int,p:int,base:int,n:int)->int	buf	RFC JSON number lexical states, including exponent and fraction.
-tools/gs-canon/gs_passport_json_core.gs:123	sj_number	(p:int,pos:int,n:int)->int	buf	Parse exactly one bounded number token.
-tools/gs-canon/gs_passport_json_core.gs:125	sj_push	(st:int,kind:int)->int	buf	Push bounded array or object, isolated object serial for duplicate-key checks.
-tools/gs-canon/gs_passport_json_core.gs:130	sj_pop	(st:int)->int	buf	Pop a complete container; root closure is explicit.
-tools/gs-canon/gs_passport_json_core.gs:133	sj_dup	(a:int,i:int,st:int,p:int,n:int,serial:int)->int	buf	Reject exact duplicate raw canonical key in the same JSON object.
-tools/gs-canon/gs_passport_json_core.gs:136	sj_code	(a:int,i:int,st:int,p:int,n:int)->int	buf	Map only reviewed exact top-level identity field names.
-tools/gs-canon/gs_passport_json_core.gs:139	sj_object_key	(st:int,p:int,pos:int,n:int)->int	buf	Parse key token, distinguish top-level identity vs opaque nested metadata.
-tools/gs-canon/gs_passport_json_core.gs:147	sj_part	(st:int,i:int)->int	-	Bounded explicit parts path table for integrity mode only.
-tools/gs-canon/gs_passport_json_core.gs:149	sj_part_dup	(a:int,i:int,st:int,p:int,n:int)->int	buf	Reject duplicate explicit source part role.
-tools/gs-canon/gs_passport_json_core.gs:152	sj_part_add	(st:int,p:int,n:int)->int	buf	Capture reviewed direct sibling explicit part path; membership checked by verifier.
-tools/gs-canon/gs_passport_json_core.gs:156	sj_capture	(st:int,code:int,p:int,n:int,kind:int)->int	buf	Capture exact top-level required identity fields and editable raw token spans.
-tools/gs-canon/gs_passport_json_core.gs:170	sj_value	(st:int,p:int,pos:int,n:int)->int	buf	Parse one JSON value and update parent phase only after exact token validity.
-tools/gs-canon/gs_passport_json_core.gs:184	sj_parse_step	(pos:int,i:int,st:int,p:int,n:int)->int	buf	Consume a single token from an exact bounded JSON object record.
-tools/gs-canon/gs_passport_json_core.gs:199	sj_reset_step	(a:int,i:int,st:int)->int	buf	Clear parser state between records without touching immutable row bytes.
-tools/gs-canon/gs_passport_json_core.gs:201	sj_row_mode	(st:int,p:int,n:int,mode:int)->int	buf	Shared complete JSON parser; integrity mode captures separately reviewed metadata roles.
-tools/gs-canon/gs_passport_json_core.gs:208	sj_row	(st:int,p:int,n:int)->int	buf	Snapshot compatibility: exact original required ordinary source identity fields.
-tools/gs-canon/gs_passport_json_core.gs:210	pj_hex_value	(c:int)->int	-	Decode one ASCII hex nibble; caller validates JSON syntax first.
-tools/gs-canon/gs_passport_json_core.gs:212	pj_hex4	(p:int)->int	buf	Decode a complete four-hex Unicode escape word.
-tools/gs-canon/gs_passport_json_core.gs:216	pj_utf8	(p:int,v:int)->int	buf	Emit one valid Unicode scalar as shortest UTF8 bytes.
-tools/gs-canon/gs_passport_json_core.gs:223	pj_decode_step	(pos:int,i:int,st:int,p:int,n:int,dst:int)->int	buf	Decode exact JSON string escape into canonical raw UTF8, no Unicode normalization.
-tools/gs-canon/gs_passport_json_core.gs:237	pj_decode	(st:int,p:int,n:int,dst:int,cap:int)->int	buf	Exact decoded metadata string bytes, bounded by original raw token length.
+tools/gs-canon/gs_passport_json_core.gs:69	pj_reconcile_path	(p:int,n:int)->int	buf	Reconcile-only canonical path token, preserving legacy relative length and directory suffix.
+tools/gs-canon/gs_passport_json_core.gs:73	ss_int_step	(a:int,i:int,p:int)->int	buf	Decimal integer overflow-safe accumulation.
+tools/gs-canon/gs_passport_json_core.gs:76	ss_int	(p:int,n:int)->int	buf	Exact canonical nonnegative i64 decimal identity field.
+tools/gs-canon/gs_passport_json_core.gs:78	sj_g	(st:int,k:int)->int	buf	JSON row parser state (reset completely for each record).
+tools/gs-canon/gs_passport_json_core.gs:80	sj_s	(st:int,k:int,v:int)->int	buf	Store parser state.
+tools/gs-canon/gs_passport_json_core.gs:82	sj_frame	(st:int,depth:int)->int	-	Bounded JSON container stack: kind, phase, unique object serial, current key.
+tools/gs-canon/gs_passport_json_core.gs:84	sj_key	(st:int,i:int)->int	-	Bounded raw canonical object key table, separate object serial for each frame.
+tools/gs-canon/gs_passport_json_core.gs:86	sj_hex	(c:int)->int	-	ASCII hexadecimal digit used in JSON unicode escape syntax.
+tools/gs-canon/gs_passport_json_core.gs:88	sj_str_step	(a:int,i:int,p:int,base:int)->int	buf	Strict JSON string lexical state: valid escapes and shortest-form raw UTF8.
+tools/gs-canon/gs_passport_json_core.gs:104	sj_string	(p:int,pos:int,n:int)->int	buf	Return exact end of a quoted JSON token; malformed/unfinished is negative.
+tools/gs-canon/gs_passport_json_core.gs:107	sj_plain_step	(ok:int,i:int,p:int)->int	buf	Reject escaped object keys and identity tokens rather than infer decoded aliases.
+tools/gs-canon/gs_passport_json_core.gs:109	sj_plain	(p:int,n:int)->int	buf	Exact unescaped token bytes, validated by string scanner.
+tools/gs-canon/gs_passport_json_core.gs:111	sj_delim	(c:int)->int	-	JSON token delimiter detection.
+tools/gs-canon/gs_passport_json_core.gs:113	sj_num_step	(a:int,i:int,p:int,base:int,n:int)->int	buf	RFC JSON number lexical states, including exponent and fraction.
+tools/gs-canon/gs_passport_json_core.gs:127	sj_number	(p:int,pos:int,n:int)->int	buf	Parse exactly one bounded number token.
+tools/gs-canon/gs_passport_json_core.gs:129	sj_push	(st:int,kind:int)->int	buf	Push bounded array or object, isolated object serial for duplicate-key checks.
+tools/gs-canon/gs_passport_json_core.gs:134	sj_pop	(st:int)->int	buf	Pop a complete container; root closure is explicit.
+tools/gs-canon/gs_passport_json_core.gs:137	sj_dup	(a:int,i:int,st:int,p:int,n:int,serial:int)->int	buf	Reject exact duplicate raw canonical key in the same JSON object.
+tools/gs-canon/gs_passport_json_core.gs:140	sj_code	(a:int,i:int,st:int,p:int,n:int)->int	buf	Map only reviewed exact top-level identity field names.
+tools/gs-canon/gs_passport_json_core.gs:143	sj_object_key	(st:int,p:int,pos:int,n:int)->int	buf	Parse key token, distinguish top-level identity vs opaque nested metadata.
+tools/gs-canon/gs_passport_json_core.gs:151	sj_part	(st:int,i:int)->int	-	Bounded explicit parts path table for integrity mode only.
+tools/gs-canon/gs_passport_json_core.gs:153	sj_part_dup	(a:int,i:int,st:int,p:int,n:int)->int	buf	Reject duplicate explicit source part role.
+tools/gs-canon/gs_passport_json_core.gs:156	sj_part_add	(st:int,p:int,n:int)->int	buf	Capture reviewed direct sibling explicit part path; membership checked by verifier.
+tools/gs-canon/gs_passport_json_core.gs:160	sj_capture	(st:int,code:int,p:int,n:int,kind:int)->int	buf	Capture exact top-level required identity fields and editable raw token spans.
+tools/gs-canon/gs_passport_json_core.gs:174	sj_value	(st:int,p:int,pos:int,n:int)->int	buf	Parse one JSON value and update parent phase only after exact token validity.
+tools/gs-canon/gs_passport_json_core.gs:188	sj_parse_step	(pos:int,i:int,st:int,p:int,n:int)->int	buf	Consume a single token from an exact bounded JSON object record.
+tools/gs-canon/gs_passport_json_core.gs:203	sj_reset_step	(a:int,i:int,st:int)->int	buf	Clear parser state between records without touching immutable row bytes.
+tools/gs-canon/gs_passport_json_core.gs:205	sj_row_mode	(st:int,p:int,n:int,mode:int)->int	buf	Shared complete JSON parser; integrity mode captures separately reviewed metadata roles.
+tools/gs-canon/gs_passport_json_core.gs:212	sj_row	(st:int,p:int,n:int)->int	buf	Snapshot compatibility: exact original required ordinary source identity fields.
+tools/gs-canon/gs_passport_json_core.gs:214	pj_path_row	(st:int,p:int,n:int)->int	buf	Path-only reconcile mode validates complete JSON but does not claim source identity.
+tools/gs-canon/gs_passport_json_core.gs:216	pj_hex_value	(c:int)->int	-	Decode one ASCII hex nibble; caller validates JSON syntax first.
+tools/gs-canon/gs_passport_json_core.gs:218	pj_hex4	(p:int)->int	buf	Decode a complete four-hex Unicode escape word.
+tools/gs-canon/gs_passport_json_core.gs:222	pj_utf8	(p:int,v:int)->int	buf	Emit one valid Unicode scalar as shortest UTF8 bytes.
+tools/gs-canon/gs_passport_json_core.gs:229	pj_decode_step	(pos:int,i:int,st:int,p:int,n:int,dst:int)->int	buf	Decode exact JSON string escape into canonical raw UTF8, no Unicode normalization.
+tools/gs-canon/gs_passport_json_core.gs:243	pj_decode	(st:int,p:int,n:int,dst:int,cap:int)->int	buf	Exact decoded metadata string bytes, bounded by original raw token length.
 tools/gs-canon/gs_pqc_fips202.gs:4	pk_e8	(b:int, o:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int, v6:int, v7:int) -> int	buf	[gs_pqc_fips202] pk e8 (b, o, v0, v1, ...) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:17	pk_set_abc	(b:int) -> int	buf	[gs_pqc_fips202] pk set abc (b) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:26	vec_sha3_256_empty	(b:int) -> int	buf	[gs_pqc_fips202] vec sha3 256 empty (b) -> int.

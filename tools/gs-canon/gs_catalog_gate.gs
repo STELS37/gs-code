@@ -2,6 +2,7 @@ import "std/slice.gs"
 import std/slice
 import "gs_ob_common.gs"
 import "gs_ci_tsv_core.gs"
+import "tools/gs-canon/gs_passport_json_core.gs"
 import "../gs-symbol-store/gs_symstore_cas_common.gs"
 // tools/gs-canon/gs_catalog_gate.gs
 // Pure-GS Zero-Libc Mandatory CI Catalog Validator (DET=2/2, zero_libc=1)
@@ -850,91 +851,76 @@ effect(openat, read, close, fstat, mmap) fn p13_read2(st:int, path:int) -> int =
   let eof=good==1&&n==sz?sys_read(fd,stat+128,1):0-1 in
   let cl=sys_close(fd) in good==1&&n==sz&&eof==0&&cl==0?n:0-1;
 
-/// gs_catalog_gate: p13 exists [effect(openat, close)] (st, buf, off, len) -> int =.
-effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
-  len <= 0 || len >= 1020 ? 0 :
-  let r = iterate(p13_cp_s, len, 0, sset(sset(sset(st, 70, buf), 71, st + 1614000), 72, off)) in
-  let z = wr_b(st + 1614000, len, 0) in
-  let fd = sys_openat(0 - 100, st + 1614000 + ((r + z) & 0), 131072, 0) in
-  fd < 0 ? 0 : 1 + (sys_close(fd) & 0);
-
 /// gs_catalog_gate: p13 aget (st, base, idx) -> int = buf_u64(st, base + idx * 8);.
 fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
 /// gs_catalog_gate: p13 aset (st, base, idx, v) -> int =.
 fn p13_aset(st:int, base:int, idx:int, v:int) -> int =
   let u = buf_set_u64(st, base + idx * 8, v) in st + (u & 0);
 
-/// Reconcile every validated source row directly from the scalable canonical table.
-effect(openat,close,mmap) fn p13_rec_row_step(acc:int,i:int,st:int)->int =
-  let r=tv_row(st,i) in let so=buf_u64(r,16) in let sl=buf_u64(r,24) in
-  let u=sset(st,78,sget(st,78)+1) in
-  ((sl==1&&ub(tv_buf(st),so)==45)||(sl==2&&ub(tv_buf(st),so)==115&&ub(tv_buf(st),so+1)==104))?acc+(u&0):
-  p13_exists(u,tv_buf(st),so,sl)==1?acc+(u&0):acc+(sset(u,79,sget(u,79)+1)&0);
-/// Retain legacy reconcile match metric, reading full scalable source table.
-effect(mmap) fn p13_match_tsv_s(acc:int,k:int,st:int)->int =
-  acc!=0?1:
-  let r=tv_row(st,k) in let lb=buf_u64(r,24) in
-  lb!=sget(st,73)?0:
-  iterate(p13_eq_s,lb,1,sset(sset(sset(st,70,st+1048576),71,tv_buf(st)),73,buf_u64(r,16)));
-/// Find the first compact path key on one JSONL passport line.
-effect(mmap) fn p13_pp_find_step(acc:int,i:int,p:int,a:int,b:int)->int =
-  acc>=0?acc:
-  let k=a+i in k+8<=b&&buf_byte(p,k)==34&&buf_byte(p,k+1)==112&&buf_byte(p,k+2)==97&&buf_byte(p,k+3)==116&&buf_byte(p,k+4)==104&&buf_byte(p,k+5)==34&&buf_byte(p,k+6)==58&&buf_byte(p,k+7)==34?k+8:0-1;
-/// Locate the closing unescaped bounded path quote; reject control/escape bytes.
-effect(mmap) fn p13_pp_end_step(acc:int,i:int,p:int,a:int)->int =
-  acc>=0||acc==0-2?acc:
-  let c=buf_byte(p,a+i) in c==34?a+i:c<32||c==92?0-2:acc;
-/// Preflight the supported compact passport path record before reconciliation.
-effect(mmap) fn p13_pp_line(st:int,a:int,b:int)->int =
-  let p=st+1048576 in b-a<10||buf_byte(p,a)!=123||buf_byte(p,b-1)!=125?0:
-  let start=iterate(p13_pp_find_step,b-a,0-1,p,a,b) in start<0?0:
-  let end=iterate(p13_pp_end_step,b-start,0-1,p,start) in end>start&&end-start<1020?1:0;
-/// Reject NUL, CR, blank or malformed passport path rows; require complete LF.
-effect(mmap) fn p13_pp_validate_step(a:int,i:int,st:int)->int =
-  a<0?0-1:
-  let c=buf_byte(st+1048576,i) in c==0||c==13?0-1:
-  c==10?(p13_pp_line(st,a,i)==1?i+1:0-1):a;
-/// Bounded compact JSONL path-record syntax, not a general JSON decoder.
-effect(mmap) fn p13_pp_valid(st:int,n:int)->int =
-  n>0&&buf_byte(st+1048576,n-1)==10&&iterate(p13_pp_validate_step,n,0,st)==n?1:0;
-
-/// gs_catalog_gate: p13 rec pp s [effect(openat, close)] (acc, i, st) -> int =.
-effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
-  let b = st + 1048576 in
-  let c = ub(b, i) in
-  c == 10 ? (acc + (sset(sset(st, 82, 0), 83, 0) & 0)) :
-  sget(st, 83) != 0 ? (
-    i < sget(st, 84) ? acc :
-    c == 34 ? (
-      let off = sget(st, 84) in
-      let len = i - off in
-      let u1 = sset(st, 80, sget(st, 80) + 1) in
-      let u2 = p13_exists(u1, b, off, len) == 1 ? u1 : sset(u1, 81, sget(u1, 81) + 1) in
-      let u3 = sset(sset(u2, 72, off), 73, len) in
-      let m = iterate(p13_match_tsv_s, sget(u3, 78), 0, u3) in
-      let u4 = m != 0 ? sset(u3, 85, sget(u3, 85) + 1) : u3 in
-      acc + (sset(sset(u4, 83, 0), 82, 1) & 0)
-    ) : acc
-  ) :
-  sget(st, 82) != 0 ? acc :
-  (c == 34 && i + 8 < sget(st, 86) && ub(b, i + 1) == 112 && ub(b, i + 2) == 97
-   && ub(b, i + 3) == 116 && ub(b, i + 4) == 104 && ub(b, i + 5) == 34
-   && ub(b, i + 6) == 58 && ub(b, i + 7) == 34) ? (
-    acc + (sset(sset(st, 83, 1), 84, i + 8) & 0)
-  ) : acc;
-
-/// gs_catalog_gate: p13 reconcile [effect(openat, read, close, write)] (st, tsv_p, pp_p) -> int =.
-effect(openat, read, close, fstat, mmap, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
-  let n_tsv=tv_read_file(st,tsv_p) in n_tsv<=0?203:
-  let vrc=cgt_validate_tsv(st,n_tsv) in vrc!=0?vrc:
-  let n_pp = p13_read2(st, pp_p) in
-  n_pp <= 0 ? 203 : p13_pp_valid(st,n_pp)!=1?15:
-  let s0 = sset(sset(sset(sset(sset(st, 74, 0), 75, 1), 76, 0), 77, 0), 78, 0) in
-  let s1 = sset(sset(sset(sset(sset(s0, 79, 0), 80, 0), 81, 0), 82, 0), 83, 0) in
-  let s2 = sset(sset(s1, 85, 0), 86, n_pp) in
-  let r1 = iterate(p13_rec_row_step, tv_get(st,0), 0, s2) in
-  let r2 = iterate(p13_rec_pp_s, n_pp, 0, s2 + (r1 & 0)) in
-  let s3 = s2 + (r2 & 0) in
+/// Reconcile-only root descriptor; dedicated parser arena never aliases cache bytes.
+effect(mmap) fn prc_root(ps:int)->int=buf_u64(ps+14140000,0);
+/// Walk rooted canonical path components without following symlinks.
+effect(mmap,openat,close) fn prc_walk(a:int,i:int,ps:int,p:int,n:int,dir:int)->int=
+  a<0?a:(i==n||buf_byte(p,i)==47)?
+  (let name=ps+14141000 in let l=i-a in let cp=iterate(drc_copy,l,0,name,p+a) in let z=buf_set_byte(name,l,0) in
+   let prev=buf_u64(ps+14140000,8) in let fd=sys_openat(prev+((cp+z)&0),name,dir==1||i<n?720896:657408,0) in
+   let cl=prev==prc_root(ps)?0:sys_close(prev) in let w=buf_set_u64(ps+14140000,8,fd) in
+   cl!=0?(let cc=fd>=0?sys_close(fd):0 in 0-1+((w+cc)&0)):fd<0?fd+(w&0):i+1+(w&0)):a;
+/// Exact rooted regular-file/directory existence; trailing slash remains directory-only.
+effect(mmap,openat,close,fstat) fn prc_exists(ps:int,p:int,n:int)->int=
+  n==1&&buf_byte(p,0)==46?1:pj_reconcile_path(p,n)!=1?0:
+  let dir=buf_byte(p,n-1)==47?1:0 in let k=n-dir in
+  let w=buf_set_u64(ps+14140000,8,prc_root(ps)) in let a=iterate(prc_walk,k+1+(w&0),0,ps,p,k,dir) in a<0?0:
+  let fd=buf_u64(ps+14140000,8) in let stat=ps+14142000 in let sr=sys_fstat(fd,stat) in let mode=bslice_get_u32_le(stat,24)&61440 in let cl=sys_close(fd) in
+  sr==0&&cl==0&&(mode==16384||dir==0&&mode==32768)?1:0;
+/// Full stable metadata read for reconciliation only, 8MiB with exact EOF.
+effect(mmap,openat,read,close,fstat) fn prc_read(ps:int,path:int,dst:int)->int=
+  let fd=sys_openat(0-100,path,657408,0) in fd<0?0-1:
+  let stat=ps+14142000 in let sr=sys_fstat(fd,stat) in let n=buf_u64(stat,48) in
+  let ok=sr==0&&(bslice_get_u32_le(stat,24)&61440)==32768&&n>0&&n<=8388608?1:0 in
+  let got=ok==1?iterate(drc_read_step,144,0,fd,dst,n):0-1 in let eof=got==n?sys_read(fd,stat+128,1):0-1 in
+  let sr2=eof==0?sys_fstat(fd,stat+256):0-1 in let cl=sys_close(fd) in
+  ok==1&&got==n&&eof==0&&sr2==0&&cl==0&&drc_stat_same(stat,stat+256)==1?n:0-1;
+/// Reconcile all canonical source rows, retaining exact historical source-count metric.
+effect(mmap,openat,close,fstat) fn prc_tsv_step(a:int,i:int,st:int,ps:int)->int=
+  let r=tv_row(st,i) in let p=tv_buf(st)+buf_u64(r,16) in let n=buf_u64(r,24) in let u=sset(st,78,sget(st,78)+1) in
+  ((n==1&&buf_byte(p,0)==45)||(n==2&&buf_byte(p,0)==115&&buf_byte(p,1)==104))?a+(u&0):
+  prc_exists(ps+(u&0),p,n)==1?a:a+(sset(st,79,sget(st,79)+1)&0);
+/// Exact byte equality to catalog source path, not input or command substring.
+effect(mmap) fn prc_match(a:int,i:int,st:int,p:int,n:int)->int=
+  a==1?1:let r=tv_row(st,i) in drc_eq(p,n,tv_buf(st)+buf_u64(r,16),buf_u64(r,24));
+/// Strict path-only JSON row; preserve distinct passport roles, no identity claim.
+effect(mmap,openat,close,fstat) fn prc_pp_row(st:int,ps:int,p:int,n:int)->int=
+  sget(st,80)>=4096||pj_path_row(ps,p,n)!=1?0:
+  let q=sj_g(ps,12) in let k=sj_g(ps,13) in let w=sset(st,80,sget(st,80)+1) in
+  let ex=prc_exists(ps+(w&0),q,k) in let u=ex==1?0:sset(st,81,sget(st,81)+1) in
+  let m=iterate(prc_match,tv_get(st,0)+(u&0),0,st,q,k) in
+  1+((m==1?sset(st,85,sget(st,85)+1):0)&0);
+/// Require every LF-delimited passport row and complete JSON syntax.
+effect(mmap,openat,close,fstat) fn prc_pp_line(a:int,i:int,st:int,ps:int,p:int)->int=
+  a<0?a:buf_byte(p,i)==10?(prc_pp_row(st,ps,p+a,i-a)==1?i+1:0-1):a;
+/// Exact full row count before any accepted receipt.
+effect(mmap) fn prc_lf(a:int,i:int,p:int)->int=a+(buf_byte(p,i)==10?1:0);
+/// Recheck raw metadata identity after full existence observation.
+effect(mmap,openat,read,close,fstat) fn prc_recheck(ps:int,path:int,n:int,digest:int)->int=
+  let p=drc_input(ps,0) in let now=prc_read(ps,path,p) in now!=n?0:
+  let h=drc_sha(ps,p,now,ps+14143128) in drc_eq(ps+14143128+(h&0),64,digest,64);
+/// Strict read-only reconciliation processing; no stdout before full validated inventory.
+effect(mmap,openat,read,close,fstat) fn prc_run(st:int,ps:int,tsv_p:int,pp_p:int)->int=
+  let tn=prc_read(ps,tsv_p,tv_buf(st)) in tn<=0?203:
+  let vr=cgt_validate_tsv(st,tn) in vr!=0?vr:
+  let pp=drc_input(ps,0) in let pn=prc_read(ps,pp_p,pp) in pn<=0?203:
+  buf_byte(pp,pn-1)!=10?15:let rows=iterate(prc_lf,pn,0,pp) in rows<=0||rows>4096?15:
+  let h=drc_sha(ps,tv_buf(st),tn,ps+14143000)+drc_sha(ps,pp,pn,ps+14143064) in
+  let w=sset(sset(sset(sset(sset(st,78,0),79,0),80,0),81,0),85,0) in
+  let t=iterate(prc_tsv_step,tv_get(st,0)+((w+h)&0),0,st,ps) in
+  let end=iterate(prc_pp_line,pn+(t&0),0,st,ps,pp) in end!=pn||sget(st,80)!=rows?15:
+  prc_recheck(ps,tsv_p,tn,ps+14143000)!=1||prc_recheck(ps,pp_p,pn,ps+14143064)!=1?203:
+  let rs=ps+14144000 in let sr=sys_fstat(prc_root(ps),rs+256) in
+  sr!=0||buf_u64(rs,0)!=buf_u64(rs+256,0)||buf_u64(rs,8)!=buf_u64(rs+256,8)?203:0;
+/// Preserve exact legacy reconciliation receipt and drift exit code.
+effect(mmap,write) fn prc_summary(st:int)->int=
+  let s3=st in
   let drift = sget(s3, 79) + sget(s3, 81) in
   let rc = drift == 0 ? 0 : 12 in
   let o = sset(s3, 0, 0) in
@@ -956,6 +942,15 @@ effect(openat, read, close, fstat, mmap, write) fn p13_reconcile(st:int, tsv_p:i
   let o = ob_put4(o, 32, 100, 114, 105) in
   let o = ob_put_int(ob_put(ob_put(ob_put(o, 102), 116), 61), drift) in
   rc + (ob_flush(ob_put(o, 10)) & 0);
+
+/// Strict scalable path-only reconciliation, never use legacy cached file buffer.
+effect(openat,read,close,fstat,mmap,write) fn p13_reconcile(st:int,tsv_p:int,pp_p:int)->int=
+  let ps=sys_mmap_rw(33554432) in ps<=0?202:
+  let w=ss_literals(ps)+buf_set_byte(ps+14140600,0,46)+buf_set_byte(ps+14140600,1,0) in
+  let fd=sys_openat(0-100,ps+14140600+(w&0),720896,0) in fd<0?203:
+  let z=buf_set_u64(ps+14140000,0,fd) in let sr=sys_fstat(fd,ps+14144000+(z&0)) in
+  let rc=sr==0?prc_run(st,ps,tsv_p,pp_p):203 in let cl=sys_close(fd) in
+  rc!=0?rc:cl!=0?203:prc_summary(st);
 
 /// gs_catalog_gate: p13 hash file [effect(openat, read, close)] (st, off, len) -> int =.
 effect(openat, read, close) fn p13_hash_file(st:int, off:int, len:int) -> int =

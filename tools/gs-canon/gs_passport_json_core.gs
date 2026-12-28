@@ -65,6 +65,10 @@ effect(mmap) fn ss_literals(st:int)->int=(buf_set_u64(ss_lit(st,0),0,25705)+
 effect(mmap) fn ss_is(st:int,k:int,p:int,n:int)->int=let q=ss_lit(st,k) in drc_eq(p,n,q,buf_u64(q,120));
 /// Canonical repository-relative source path, no escape or symlink.
 effect(mmap) fn ss_path(p:int,n:int)->int=n>0&&n<=511&&buf_byte(p,0)!=47&&iterate(drc_path_step,n+1,0,p,n)>=0?1:0;
+/// Reconcile-only canonical path token, preserving legacy relative length and directory suffix.
+effect(mmap) fn pj_reconcile_path(p:int,n:int)->int=
+  n<=0||n>=1020||buf_byte(p,0)==47?0:
+  let k=buf_byte(p,n-1)==47?n-1:n in k>0&&iterate(drc_path_step,k+1,0,p,k)>=0?1:0;
 /// Decimal integer overflow-safe accumulation.
 effect(mmap) fn ss_int_step(a:int,i:int,p:int)->int=
   a<0?a:let c=buf_byte(p,i) in c<48||c>57||a>922337203685477580||(a==922337203685477580&&c>55)?0-1:a*10+c-48;
@@ -141,7 +145,7 @@ effect(mmap) fn sj_object_key(st:int,p:int,pos:int,n:int)->int=
   let kp=p+pos+1 in let kn=end-pos-2 in let d=sj_g(st,0) in let r=sj_frame(st,d) in
   let ix=sj_g(st,3) in let serial=buf_u64(r,16) in
   kn>4096||sj_plain(kp,kn)!=1||ix>=512||iterate(sj_dup,ix,0,st,kp,kn,serial)==1?0-1:
-  let k=sj_key(st,ix) in let code=d==1?iterate(sj_code,sj_g(st,31)==1?8:5,0,st,kp,kn):0 in
+  let k=sj_key(st,ix) in let code=d==1?(sj_g(st,31)==2?(ss_is(st,1,kp,kn)==1?2:0):iterate(sj_code,sj_g(st,31)==1?8:5,0,st,kp,kn)):0 in
   end+((buf_set_u64(k,0,kp)+buf_set_u64(k,8,kn)+buf_set_u64(k,16,serial)+sj_s(st,3,ix+1)+buf_set_u64(r,8,2)+buf_set_u64(r,24,code))&0);
 /// Bounded explicit parts path table for integrity mode only.
 fn sj_part(st:int,i:int)->int=st+14126000+i*16;
@@ -163,7 +167,7 @@ effect(mmap) fn sj_capture(st:int,code:int,p:int,n:int,kind:int)->int=
   kind!=1||n<2||sj_plain(p+1,n-2)!=1?0:
   let q=p+1 in let z=n-2 in
   code==1?drc_id_valid(q,z)!=1?0:1+((sj_s(st,10,q)+sj_s(st,11,z))&0):
-  code==2?ss_path(q,z)!=1?0:1+((sj_s(st,12,q)+sj_s(st,13,z))&0):
+  code==2?(sj_g(st,31)==2?pj_reconcile_path(q,z):ss_path(q,z))!=1?0:1+((sj_s(st,12,q)+sj_s(st,13,z))&0):
   code==4?drc_hex(q,z,64)!=1?0:1+(sj_s(st,17,q)&0):
   code==5?(let schema=ss_is(st,5,q,z)==1?1:ss_is(st,6,q,z)==1?2:0 in schema==0?0:1+(sj_s(st,18,schema)&0)):0;
 /// Parse one JSON value and update parent phase only after exact token validity.
@@ -199,13 +203,15 @@ effect(mmap) fn sj_parse_step(pos:int,i:int,st:int,p:int,n:int)->int=
 effect(mmap) fn sj_reset_step(a:int,i:int,st:int)->int=a+(sj_s(st,i,0)&0);
 /// Shared complete JSON parser; integrity mode captures separately reviewed metadata roles.
 effect(mmap) fn sj_row_mode(st:int,p:int,n:int,mode:int)->int=
-  n<=0||n>16384||mode<0||mode>1?0:
+  n<=0||n>16384||mode<0||mode>2?0:
   let reset=iterate(sj_reset_step,32,0,st) in let set=sj_s(st+(reset&0),31,mode) in
   let end=iterate(sj_parse_step,n+1+(set&0),0,st,p,n) in
-  end==n&&sj_g(st,0)==0&&sj_g(st,1)==2&&sj_g(st,10)>0&&sj_g(st,12)>0&&sj_g(st,15)>0&&
-  (mode==0?sj_g(st,17)>0:sj_g(st,19)>0&&sj_g(st,21)>0)?1:0;
+  end==n&&sj_g(st,0)==0&&sj_g(st,1)==2&&sj_g(st,12)>0&&
+  (mode==2?1:sj_g(st,10)>0&&sj_g(st,15)>0&&(mode==0?sj_g(st,17)>0:sj_g(st,19)>0&&sj_g(st,21)>0)?1:0)==1?1:0;
 /// Snapshot compatibility: exact original required ordinary source identity fields.
 effect(mmap) fn sj_row(st:int,p:int,n:int)->int=sj_row_mode(st,p,n,0);
+/// Path-only reconcile mode validates complete JSON but does not claim source identity.
+effect(mmap) fn pj_path_row(st:int,p:int,n:int)->int=sj_row_mode(st,p,n,2);
 /// Decode one ASCII hex nibble; caller validates JSON syntax first.
 fn pj_hex_value(c:int)->int=c>=48&&c<=57?c-48:c>=65&&c<=70?c-55:c>=97&&c<=102?c-87:0-1;
 /// Decode a complete four-hex Unicode escape word.
