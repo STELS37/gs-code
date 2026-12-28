@@ -12,11 +12,14 @@ CACHE_DIR="${GS_HOOK_CACHE_DIR:-/tmp/gs-hook-cache}"
 mkdir -p "$CACHE_DIR" 2>/dev/null || true
 
 gs_cached_bin() {
-  _src="$1"; _flags="$2"; _dep="${3:-}"
+  _src="$1"; _flags="$2"; _dep="${3:-}"; _key_extra="${4:-}"
   if [ -n "$_dep" ] && [ -f "$_dep" ]; then
     _key="$(cat "$_src" "$_dep" | sha256sum | cut -d' ' -f1)"
   else
     _key="$(sha256sum < "$_src" | cut -d' ' -f1)"
+  fi
+  if [ -n "$_key_extra" ]; then
+    _key="$(printf '%s\n%s\n' "$_key" "$_key_extra" | sha256sum | cut -d' ' -f1)"
   fi
   _tag="$(printf '%s|%s' "$_flags" "$_dep" | sha256sum | cut -c1-12)"
   _out="$CACHE_DIR/${_key}_${_tag}.elf"
@@ -36,6 +39,12 @@ gs_cached_bin() {
   chmod +x "$_tmp"
   mv -f "$_tmp" "$_out"
   printf '%s' "$_out"
+}
+
+# Key-only imported source identity: never duplicate imports via extra --dep.
+gs_catalog_key_inputs() {
+  _catalog_sums="$(sha256sum "$@")" || return 1
+  printf '%s\n' "$_catalog_sums" | sha256sum | cut -d' ' -f1
 }
 
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
@@ -116,23 +125,32 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.j
   RB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_target_router.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$RB" --selftest >/dev/null && env -i PATH="" "$RB" check-projects "$ROOT/gs.projects.jsonl" >/dev/null || { echo "PRE-COMMIT FAIL (GS_TARGET_ROUTER)" >&2; exit 1; }
   IB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_impact.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
-  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; echo "  WHAT: Failed to compile tools/gs-canon/gs_ci_catalog.gs" >&2; echo "  WHY:  Canonical CI catalog must validate cleanly (Invariant #2/#5)." >&2; echo "  FIX:  Run gs-seed --det-compile tools/gs-canon/gs_ci_catalog.gs /tmp/cc.elf --cli --regions 0 --scalars 0 to inspect." >&2; exit 1; }
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs|tools/gs-canon/gs_ci_tsv_core\.gs|tools/gs-canon/gs_ob_common\.gs|std/slice\.gs|std/manifest\.tsv|bootstrap/gs-seed\.x86_64\.elf)$' && [ -x "$SEED" ]; then
+  _CI_KEY="$(gs_catalog_key_inputs "$SEED" "$ROOT/tools/gs-canon/gs_ci_tsv_core.gs" "$ROOT/tools/gs-canon/gs_ob_common.gs" "$ROOT/std/slice.gs" "$ROOT/std/manifest.tsv")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG cache identity)" >&2; exit 1; }
+  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "" "$_CI_KEY")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; echo "  WHAT: Failed to compile tools/gs-canon/gs_ci_catalog.gs" >&2; echo "  WHY:  Canonical CI catalog must validate cleanly (Invariant #2/#5)." >&2; echo "  FIX:  Run gs-seed --det-compile tools/gs-canon/gs_ci_catalog.gs /tmp/cc.elf --cli --regions 0 --scalars 0 to inspect." >&2; exit 1; }
   env -i PATH="" "$CAT_BIN" check-tsv "$ROOT/ci/checks.tsv" >/dev/null || { echo "PRE-COMMIT FAIL (ci/checks.tsv)" >&2; exit 1; }
   if [ -n "$STAGED_ALL" ]; then
-    _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
-    env -i PATH="" "$CAT_BIN" --tsv-affected "$ROOT/ci/checks.tsv" $_aff_args >/dev/null || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG --tsv-affected)" >&2; exit 1; }
+    _aff_count="$(printf '%s\n' "$STAGED_ALL" | awk 'NF{n++}END{print n+0}')"
+    if [ "$_aff_count" -gt 256 ]; then
+      env -i PATH="" "$CAT_BIN" --tsv-affected "$ROOT/ci/checks.tsv" ci/checks.tsv >/dev/null || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG --tsv-affected all)" >&2; exit 1; }
+    else
+      _aff_args="$(printf '%s\n' "$STAGED_ALL" | tr '\n' ' ')"
+      env -i PATH="" "$CAT_BIN" --tsv-affected "$ROOT/ci/checks.tsv" $_aff_args >/dev/null || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG --tsv-affected)" >&2; exit 1; }
+    fi
   fi
 fi
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.projects\.jsonl|tools/gs-canon/gs_catalog_gate\.gs)$' && [ -x "$SEED" ]; then
-  CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|apps/pure-gs/gs\.projects\.jsonl|tools/gs-canon/gs_catalog_gate\.gs|tools/gs-canon/gs_ci_tsv_core\.gs|tools/gs-canon/gs_ob_common\.gs|tools/gs-symbol-store/gs_symstore_cas_common\.gs|std/slice\.gs|std/manifest\.tsv|bootstrap/gs-seed\.x86_64\.elf)$' && [ -x "$SEED" ]; then
+  _CG_KEY="$(gs_catalog_key_inputs "$SEED" "$ROOT/tools/gs-canon/gs_ci_tsv_core.gs" "$ROOT/tools/gs-canon/gs_ob_common.gs" "$ROOT/std/slice.gs" "$ROOT/std/manifest.tsv" "$ROOT/tools/gs-symbol-store/gs_symstore_cas_common.gs")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE cache identity)" >&2; exit 1; }
+  CG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_catalog_gate.gs" "--cli --regions 0 --scalars 0" "" "$_CG_KEY")" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE compile)" >&2; exit 1; }
   env -i PATH="" "$CG_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE selftest)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CG_BIN" ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE checks.tsv)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-reconcile ci/checks.tsv apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE reconcile)" >&2; exit 1; }
-  if [ -n "$STAGED_ALL" ] && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_catalog_gate\.gs)$'; then
+  if [ -n "$STAGED_ALL" ] && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_catalog_gate\.gs|tools/gs-canon/gs_ci_tsv_core\.gs|tools/gs-canon/gs_ob_common\.gs|tools/gs-symbol-store/gs_symstore_cas_common\.gs|std/slice\.gs|std/manifest\.tsv|bootstrap/gs-seed\.x86_64\.elf)$'; then
     _pc_cache="${XDG_CACHE_HOME:-/tmp}/gs-tsv-pass-cache"
     mkdir -p "$_pc_cache"
-    _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
+    _aff_count="$(printf '%s\n' "$STAGED_ALL" | awk 'NF{n++}END{print n+0}')"
+    [ "$_aff_count" -le 64 ] || { echo "PRE-COMMIT FAIL (legacy cached planner changed-path limit=64)" >&2; exit 1; }
+    _aff_args="$(printf '%s\n' "$STAGED_ALL" | tr '\n' ' ')"
     _plan="$(cd "$ROOT" && env -i PATH="" "$CG_BIN" --tsv-run-cached ci/checks.tsv "$_pc_cache" $_aff_args)" || { echo "PRE-COMMIT FAIL (GS_CATALOG_GATE tsv-run-cached)" >&2; exit 1; }
     _misses="$(printf '%s\n' "$_plan" | grep '^MISS	' | head -n 16 || true)"
     if [ -n "$_misses" ]; then
@@ -246,8 +264,9 @@ for _cat in "$ROOT/ci/checks.tsv"; do
   fi
 done
 # CI_CATALOG_TSV_GUARD: fast pure-GS zero-libc validation of canonical ci/checks.tsv
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
-  CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs|tools/gs-canon/gs_ci_tsv_core\.gs|tools/gs-canon/gs_ob_common\.gs|std/slice\.gs|std/manifest\.tsv|bootstrap/gs-seed\.x86_64\.elf)$' && [ -x "$SEED" ]; then
+  _CI_KEY="$(gs_catalog_key_inputs "$SEED" "$ROOT/tools/gs-canon/gs_ci_tsv_core.gs" "$ROOT/tools/gs-canon/gs_ob_common.gs" "$ROOT/std/slice.gs" "$ROOT/std/manifest.tsv")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG cache identity)" >&2; exit 1; }
+  CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "" "$_CI_KEY")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
   (cd "$ROOT" && env -i PATH="" "$CC_BIN" check-tsv ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check-tsv checks.tsv)" >&2; echo "  WHAT: ci/checks.tsv failed schema validation" >&2; echo "  WHY:  Malformed CI catalog breaks automated gates (Invariant #2/#4)." >&2; echo "  FIX:  Run env -i PATH="" $CC_BIN check-tsv ci/checks.tsv and fix reported rows." >&2; exit 1; }
   _tsv_rows="$(awk '!/^#/ && NF>0 {c++} END{print c+0}' "$ROOT/ci/checks.tsv")"
   if [ "${_tsv_rows:-0}" -lt 250 ]; then echo "PRE-COMMIT FAIL (TSV_ROW_RATCHET rows=$_tsv_rows min=250)" >&2; echo "  WHAT: ci/checks.tsv dropped below 250 rows (rows=$_tsv_rows)" >&2; echo "  WHY:  Silent mass deletion of gates is blocked (Invariant #3)." >&2; echo "  FIX:  Restore missing gate rows from origin/main (git show origin/main:ci/checks.tsv)." >&2; exit 1; fi

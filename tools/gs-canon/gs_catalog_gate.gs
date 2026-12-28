@@ -1,6 +1,7 @@
 import "std/slice.gs"
 import std/slice
 import "gs_ob_common.gs"
+import "gs_ci_tsv_core.gs"
 import "../gs-symbol-store/gs_symstore_cas_common.gs"
 // tools/gs-canon/gs_catalog_gate.gs
 // Pure-GS Zero-Libc Mandatory CI Catalog Validator (DET=2/2, zero_libc=1)
@@ -550,90 +551,35 @@ effect(openat, getdents64, close) fn run_discovery(st:int) -> int =
   let cl = sys_close(fd + (lp & 0)) in
   sget(s1 + (cl & 0), 49) > 0 ? 18 : 0;
 
-// Direct TSV validator for ci/checks.tsv (auto-detected when file starts with '#id\t').
-// Scalars: 60=skip, 61=at_sol, 62=tab_cnt, 63=row_cnt, 64=id_off, 65=id_len, 66=err.
-// Stores up to 512 unique id (off, len) pairs at st + 1200000 / 1204096 (inside 2 MiB mmap).
-/// gs_catalog_gate: cgt eq step (acc, i, st) -> int =.
-fn cgt_eq_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 :
-  (buf_byte(st + 65536, sget(st, 67) + i) & 255) == (buf_byte(st + 65536, sget(st, 68) + i) & 255) ? 1 : 0;
-
-/// gs_catalog_gate: cgt dup step (acc, k, st) -> int =.
-fn cgt_dup_step(acc:int, k:int, st:int) -> int =
-  acc != 0 ? 1 :
-  let l2 = buf_u64(st, 1204096 + k * 8) in
-  l2 != sget(st, 65) ? 0 :
-  let s0 = sset(sset(st, 67, sget(st, 64)), 68, buf_u64(st, 1200000 + k * 8)) in
-  iterate(cgt_eq_step, l2, 1, s0);
-
-/// gs_catalog_gate: cgt finish row (st, end_off) -> int =.
-fn cgt_finish_row(st:int, end_off:int) -> int =
-  sget(st, 66) != 0 ? 0 :
-  (sget(st, 60) != 0 || sget(st, 61) != 0) ? 0 : (
-    let tc = sget(st, 62) in
-    let id_len = tc == 0 ? (end_off - sget(st, 64)) : sget(st, 65) in
-    (tc != 7 || id_len <= 0) ? (let u = sset(st, 66, 11) in u & 0) : (
-      let cnt = sget(st, 63) in
-      cnt >= 512 ? (let u = sset(st, 66, 15) in u & 0) : (
-        let s1 = sset(st, 65, id_len) in
-        let dup = iterate(cgt_dup_step, cnt, 0, s1) in
-        dup != 0 ? (let u = sset(s1, 66, 12) in u & 0) : (
-          let _u1 = buf_set_u64(s1, 1200000 + cnt * 8, sget(s1, 64)) in
-          let _u2 = buf_set_u64(s1, 1204096 + cnt * 8, id_len) in
-          let u3 = sset(s1, 63, cnt + 1) in
-          u3 & 0
-        )
-      )
-    )
-  );
-
-/// gs_catalog_gate: cgt byte step (acc, i, st) -> int =.
-fn cgt_byte_step(acc:int, i:int, st:int) -> int =
-  sget(st, 66) != 0 ? acc :
-  let c = buf_byte(st + 65536, i) & 255 in
-  c == 10 ? (
-    let f = cgt_finish_row(st, i) in
-    let s1 = sset(sset(sset(st + (f & 0), 60, 0), 61, 1), 62, 0) in
-    acc + (s1 & 0)
-  ) : (
-    sget(st, 61) != 0 ? (
-      c == 35 ? (let s1 = sset(sset(st, 60, 1), 61, 0) in acc + (s1 & 0)) : (
-        let s1 = sset(sset(sset(sset(st, 61, 0), 62, 0), 64, i), 65, 0) in
-        c == 9 ? (let s2 = sset(s1, 62, 1) in acc + (s2 & 0)) : (acc + (s1 & 0))
-      )
-    ) : (
-      sget(st, 60) != 0 ? acc : (
-        c == 9 ? (
-          let tc = sget(st, 62) in
-          let s1 = tc == 0 ? sset(st, 65, i - sget(st, 64)) : st in
-          let s2 = sset(s1, 62, tc + 1) in
-          acc + (s2 & 0)
-        ) : acc
-      )
-    )
-  );
-
-/// gs_catalog_gate: validate tsv buf (st, n) -> int =.
-fn validate_tsv_buf(st:int, n:int) -> int =
-  (n < 4 || ub(st + 65536, 0) != 35 || ub(st + 65536, 1) != 105
-   || ub(st + 65536, 2) != 100 || ub(st + 65536, 3) != 9) ? 15 :
-  let s0 = sset(sset(sset(sset(sset(st, 60, 0), 61, 1), 62, 0), 63, 0), 66, 0) in
-  let r = iterate(cgt_byte_step, n, 0, s0) in
-  let f = cgt_finish_row(s0 + (r & 0), n) in
-  let s1 = s0 + (f & 0) in
-  let err = sget(s1, 66) in
-  err != 0 ? err : (
-    let cnt = sget(s1, 63) in
-    let s2 = sset(s1, 4, cnt) in
-    cnt <= 0 ? (15 + (s2 & 0)) : (0 + (s2 & 0))
-  );
+// Canonical TSV validation is shared with gs_ci_catalog, including exact DAG.
+/// Preserve mandatory-catalog rc taxonomy for the shared canonical parser.
+effect(mmap) fn cgt_validate_tsv(st:int,n:int)->int =
+  tv_header(st,n)!=1?15:
+  let rc=tv_validate(st,n) in
+  rc==0?0+(sset(sset(st,4,tv_get(st,0)),46,0)&0):
+  rc==11?12:rc==13?(tv_get(st,13)==3?14:13):
+  tv_get(st,0)==0?15:11;
+/// Copy bounded canonical input only into the old legacy arena when required.
+effect(mmap) fn cgt_copy_high_step(a:int,i:int,st:int)->int =
+  a+(buf_set_byte(st+65536,i,buf_byte(tv_buf(st),i))&0);
+/// A file named .tsv or beginning with # cannot fall through to legacy JSON.
+effect(mmap) fn cgt_tsv_kind(st:int,path:int)->int =
+  let n=bslice_cstr_len(path,1024) in
+  buf_byte(tv_buf(st),0)==35||(n>=4&&n<1024&&buf_byte(path,n-4)==46&&buf_byte(path,n-3)==116&&buf_byte(path,n-2)==115&&buf_byte(path,n-1)==118)?1:0;
+/// Old reconcile/cache planners have smaller fixed tables; reject rather than truncate.
+effect(openat,read,close,fstat,mmap) fn p13_prepare_catalog(st:int,path:int)->int =
+  let n=tv_read_file(st,path) in n<=0?0-203:
+  let rc=cgt_validate_tsv(st,n) in rc!=0?0-rc:
+  n>983000||tv_get(st,0)>512?0-15:
+  let w=iterate(cgt_copy_high_step,n,0,st) in n+(w&0);
 
 /// gs_catalog_gate: run check [effect(openat, read, close, write, mmap, getdents64)] (st, cat_path) -> int =.
-effect(openat, read, close, write, mmap, getdents64) fn run_check(st:int, cat_path:int) -> int =
-  let n = read_file(st, cat_path) in
+effect(openat, read, close, fstat, write, mmap, getdents64) fn run_check(st:int, cat_path:int) -> int =
+  let n = tv_read_file(st, cat_path) in
   n <= 0 ? (let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(st, 0, 0), 78, 79, 70, 73), 76, 69, 32, 33), 10)) in 2 + (fl & 0)) :
-  let is_tsv = (n >= 4 && ub(st + 65536, 0) == 35 && ub(st + 65536, 1) == 105 && ub(st + 65536, 2) == 100 && ub(st + 65536, 3) == 9) ? 1 : 0 in
-  let rc0 = is_tsv == 1 ? validate_tsv_buf(st, n) : validate_buf(st, st + 65536, n, 0) in
+  let is_tsv = cgt_tsv_kind(st,cat_path) in
+  let rc0 = is_tsv==1?cgt_validate_tsv(st,n):n>983000?15:
+    (let w=iterate(cgt_copy_high_step,n,0,st) in validate_buf(st+(w&0),st+65536,n,0)) in
   let rc = rc0 != 0 ? rc0 : run_discovery(st) in
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 67), 65, 84, 65, 76), 79, 71, 95, 71) in
   let o2 = ob_put4(o1, 65, 84, 69, 61) in
@@ -895,11 +841,14 @@ effect(read) fn p13_r2_s(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 /// gs_catalog_gate: p13 read2 [effect(openat, read, close)] (st, path) -> int =.
-effect(openat, read, close) fn p13_read2(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = iterate(p13_r2_s, 16, 0, sset(sset(st, 2, fd), 3, 0)) in
-  n + (sys_close(fd + (n & 0)) & 0);
+effect(openat, read, close, fstat, mmap) fn p13_read2(st:int, path:int) -> int =
+  let fd=sys_openat(0-100,path,657408,0) in fd<0?0-1:
+  let stat=st+13910016 in let r=sys_fstat(fd,stat) in
+  let sz=bslice_get_u64_le(stat,48) in
+  let good=r==0&&(bslice_get_u32_le(stat,24)&61440)==32768&&sz>=0&&sz<=524288?1:0 in
+  let n=good==1?iterate(tv_read_step,32,0,fd,st+1048576,sz):0-1 in
+  let eof=good==1&&n==sz?sys_read(fd,stat+128,1):0-1 in
+  let cl=sys_close(fd) in good==1&&n==sz&&eof==0&&cl==0?n:0-1;
 
 /// gs_catalog_gate: p13 exists [effect(openat, close)] (st, buf, off, len) -> int =.
 effect(openat, close) fn p13_exists(st:int, buf:int, off:int, len:int) -> int =
@@ -915,40 +864,39 @@ fn p13_aget(st:int, base:int, idx:int) -> int = buf_u64(st, base + idx * 8);
 fn p13_aset(st:int, base:int, idx:int, v:int) -> int =
   let u = buf_set_u64(st, base + idx * 8, v) in st + (u & 0);
 
-/// gs_catalog_gate: p13 rec col4 [effect(openat, close)] (st, end_off) -> int =.
-effect(openat, close) fn p13_rec_col4(st:int, end_off:int) -> int =
-  let so = sget(st, 77) in
-  let sl = end_off - so in
-  let cnt = sget(st, 78) in
-  cnt >= 512 || sl <= 0 ? st :
-  let u2 = sset(p13_aset(p13_aset(st, 1604696, cnt, so), 1608792, cnt, sl), 78, cnt + 1) in
-  ((sl == 1 && ub(st + 65536, so) == 45) || (sl == 2 && ub(st + 65536, so) == 115 && ub(st + 65536, so + 1) == 104)) ? u2 :
-  p13_exists(u2, st + 65536, so, sl) == 1 ? u2 : sset(u2, 79, sget(u2, 79) + 1);
-
-/// gs_catalog_gate: p13 rec tsv s [effect(openat, close)] (acc, i, st) -> int =.
-effect(openat, close) fn p13_rec_tsv_s(acc:int, i:int, st:int) -> int =
-  let c = ub(st + 65536, i) in
-  c == 10 ? (
-    let s1 = (sget(st, 74) == 0 && sget(st, 75) == 0 && sget(st, 76) == 4) ? p13_rec_col4(st, i) : st in
-    acc + (sset(sset(s1, 74, 0), 75, 1) & 0)
-  ) :
-  sget(st, 75) != 0 ? (
-    c == 35 ? (acc + (sset(sset(st, 74, 1), 75, 0) & 0)) :
-    (acc + (sset(sset(sset(st, 75, 0), 76, 0), 77, i) & 0))
-  ) :
-  sget(st, 74) != 0 ? acc :
-  c == 9 ? (
-    let col = sget(st, 76) in
-    let s1 = col == 4 ? p13_rec_col4(st, i) : st in
-    acc + (sset(sset(s1, 76, col + 1), 77, i + 1) & 0)
-  ) : acc;
-
-/// gs_catalog_gate: p13 match tsv s (acc, k, st) -> int =.
-fn p13_match_tsv_s(acc:int, k:int, st:int) -> int =
-  acc != 0 ? 1 :
-  let lb = p13_aget(st, 1608792, k) in
-  lb != sget(st, 73) ? 0 :
-  iterate(p13_eq_s, lb, 1, sset(sset(sset(st, 70, st + 1048576), 71, st + 65536), 73, p13_aget(st, 1604696, k)));
+/// Reconcile every validated source row directly from the scalable canonical table.
+effect(openat,close,mmap) fn p13_rec_row_step(acc:int,i:int,st:int)->int =
+  let r=tv_row(st,i) in let so=buf_u64(r,16) in let sl=buf_u64(r,24) in
+  let u=sset(st,78,sget(st,78)+1) in
+  ((sl==1&&ub(tv_buf(st),so)==45)||(sl==2&&ub(tv_buf(st),so)==115&&ub(tv_buf(st),so+1)==104))?acc+(u&0):
+  p13_exists(u,tv_buf(st),so,sl)==1?acc+(u&0):acc+(sset(u,79,sget(u,79)+1)&0);
+/// Retain legacy reconcile match metric, reading full scalable source table.
+effect(mmap) fn p13_match_tsv_s(acc:int,k:int,st:int)->int =
+  acc!=0?1:
+  let r=tv_row(st,k) in let lb=buf_u64(r,24) in
+  lb!=sget(st,73)?0:
+  iterate(p13_eq_s,lb,1,sset(sset(sset(st,70,st+1048576),71,tv_buf(st)),73,buf_u64(r,16)));
+/// Find the first compact path key on one JSONL passport line.
+effect(mmap) fn p13_pp_find_step(acc:int,i:int,p:int,a:int,b:int)->int =
+  acc>=0?acc:
+  let k=a+i in k+8<=b&&buf_byte(p,k)==34&&buf_byte(p,k+1)==112&&buf_byte(p,k+2)==97&&buf_byte(p,k+3)==116&&buf_byte(p,k+4)==104&&buf_byte(p,k+5)==34&&buf_byte(p,k+6)==58&&buf_byte(p,k+7)==34?k+8:0-1;
+/// Locate the closing unescaped bounded path quote; reject control/escape bytes.
+effect(mmap) fn p13_pp_end_step(acc:int,i:int,p:int,a:int)->int =
+  acc>=0||acc==0-2?acc:
+  let c=buf_byte(p,a+i) in c==34?a+i:c<32||c==92?0-2:acc;
+/// Preflight the supported compact passport path record before reconciliation.
+effect(mmap) fn p13_pp_line(st:int,a:int,b:int)->int =
+  let p=st+1048576 in b-a<10||buf_byte(p,a)!=123||buf_byte(p,b-1)!=125?0:
+  let start=iterate(p13_pp_find_step,b-a,0-1,p,a,b) in start<0?0:
+  let end=iterate(p13_pp_end_step,b-start,0-1,p,start) in end>start&&end-start<1020?1:0;
+/// Reject NUL, CR, blank or malformed passport path rows; require complete LF.
+effect(mmap) fn p13_pp_validate_step(a:int,i:int,st:int)->int =
+  a<0?0-1:
+  let c=buf_byte(st+1048576,i) in c==0||c==13?0-1:
+  c==10?(p13_pp_line(st,a,i)==1?i+1:0-1):a;
+/// Bounded compact JSONL path-record syntax, not a general JSON decoder.
+effect(mmap) fn p13_pp_valid(st:int,n:int)->int =
+  n>0&&buf_byte(st+1048576,n-1)==10&&iterate(p13_pp_validate_step,n,0,st)==n?1:0;
 
 /// gs_catalog_gate: p13 rec pp s [effect(openat, close)] (acc, i, st) -> int =.
 effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
@@ -976,17 +924,15 @@ effect(openat, close) fn p13_rec_pp_s(acc:int, i:int, st:int) -> int =
   ) : acc;
 
 /// gs_catalog_gate: p13 reconcile [effect(openat, read, close, write)] (st, tsv_p, pp_p) -> int =.
-effect(openat, read, close, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
-  let n_tsv = read_file(st, tsv_p) in
-  n_tsv <= 0 ? 203 :
-  let vrc = validate_tsv_buf(st, n_tsv) in
-  vrc != 0 ? vrc :
+effect(openat, read, close, fstat, mmap, write) fn p13_reconcile(st:int, tsv_p:int, pp_p:int) -> int =
+  let n_tsv=tv_read_file(st,tsv_p) in n_tsv<=0?203:
+  let vrc=cgt_validate_tsv(st,n_tsv) in vrc!=0?vrc:
   let n_pp = p13_read2(st, pp_p) in
-  n_pp <= 0 ? 203 :
+  n_pp <= 0 ? 203 : p13_pp_valid(st,n_pp)!=1?15:
   let s0 = sset(sset(sset(sset(sset(st, 74, 0), 75, 1), 76, 0), 77, 0), 78, 0) in
   let s1 = sset(sset(sset(sset(sset(s0, 79, 0), 80, 0), 81, 0), 82, 0), 83, 0) in
   let s2 = sset(sset(s1, 85, 0), 86, n_pp) in
-  let r1 = iterate(p13_rec_tsv_s, n_tsv, 0, s2) in
+  let r1 = iterate(p13_rec_row_step, tv_get(st,0), 0, s2) in
   let r2 = iterate(p13_rec_pp_s, n_pp, 0, s2 + (r1 & 0)) in
   let s3 = s2 + (r2 & 0) in
   let drift = sget(s3, 79) + sget(s3, 81) in
@@ -1116,13 +1062,28 @@ effect(openat, read, close, write) fn p13_run1_s(acc:int, idx:int, st:int) -> in
     acc + (sset(st, 82, sget(st, 82) + 1) & 0) + (o3 & 0)
   );
 
+/// Validate legacy cache token lengths without truncating path input.
+effect(mmap) fn p13_cache_input_step(a:int,i:int,p:int,n:int)->int =
+  a<0?0-1:(i==n||buf_byte(p,i)==44)?(i-a>=1020?0-1:i+1):a;
+/// The legacy planner's command/path storage is explicitly bounded.
+effect(mmap) fn p13_cache_row_bound(ok:int,i:int,st:int)->int =
+  ok==0?0:
+  let r=tv_row(st,i) in
+  buf_u64(r,88)>16380||buf_u64(r,24)>=1020||
+  iterate(p13_cache_input_step,buf_u64(r,40)+1,0,tv_buf(st)+buf_u64(r,32),buf_u64(r,40))<0?0:1;
+/// Reject empty or truncated raw changed-path arguments.
+effect(mmap) fn p13_cache_arg_bound(ok:int,i:int)->int =
+  ok==0?0:
+  let n=bslice_cstr_len(cli_argv_ptr(4+i),1024) in n>0&&n<1024?1:0;
+
 /// gs_catalog_gate: p13 run cached [effect(openat, read, close, write)] (st, argc) -> int =.
-effect(openat, read, close, write) fn p13_run_cached(st:int, argc:int) -> int =
-  let n = read_file(st, cli_argv_ptr(2)) in
-  n <= 0 ? 203 :
-  let vrc = validate_tsv_buf(st, n) in
-  vrc != 0 ? vrc :
+effect(openat, read, close, fstat, mmap, write) fn p13_run_cached(st:int, argc:int) -> int =
+  argc-4>64?201:
+  let n=p13_prepare_catalog(st,cli_argv_ptr(2)) in n<0?0-n:
+  iterate(p13_cache_row_bound,tv_get(st,0),1,st)!=1?15:
+  iterate(p13_cache_arg_bound,argc-4,1)!=1?201:
   let cdir = cli_argv_ptr(3) in
+  let cdl=bslice_cstr_len(cdir,1024) in cdl<=0||cdl>950?201:
   let dr = iterate(p13_len_s, 1024, 0, cdir) in
   let dlen = dr > 0 ? dr - 1 : 0 in
   let raw_chg = argc - 4 in
@@ -1143,9 +1104,9 @@ effect(openat, read, close, write) fn p13_run_cached(st:int, argc:int) -> int =
   ob_flush(ob_put(o, 10)) & 0;
 
 /// gs_catalog_gate: main [effect(openat, read, close, write, mmap, getdents64, exit_group)] (argc_dummy) -> int =.
-effect(openat, read, close, write, mmap, getdents64, exit_group) fn main(argc_dummy:int) -> int =
+effect(openat, read, close, fstat, write, mmap, getdents64, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
-  let st = sys_mmap_rw(2097152) in
+  let st = sys_mmap_rw(16777216) in
   st <= 0 ? sys_exit(202) :
   argc < 2 ? sys_exit(run_default(st)) :
   let a1 = cli_argv_ptr(1) in
