@@ -1,4 +1,5 @@
 #id	profile	expected_rc	argv
+gs-spec-divrem-arithmetic	default	0	.gs-cache/cas/gs_spec_divrem_arithmetic.elf
 gs-language-learn-native-smoke	default	0	.gs-cache/cas/language_learn_exec.elf
 gs-language-learn-surface-parse	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	examples/pure-gs/language_learn_surface.gs.txt
 gs-language-learn-surface-reject-semicolon	default	32	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	tests/vectors/language_surface_negative/missing_semicolon.gs.txt

@@ -15865,9 +15865,11 @@ src/selfhost/syntax.gs:54	infix_gte	() -> ints	-	Returns descriptor tuple for gr
 src/selfhost/syntax.gs:61	infix_add	() -> ints	-	Returns descriptor tuple for addition operator (+) and precedence.
 src/selfhost/syntax.gs:67	infix_sub	() -> ints	-	Returns descriptor tuple for subtraction operator (-) and precedence.
 src/selfhost/syntax.gs:73	infix_mul	() -> ints	-	Returns descriptor tuple for multiplication operator (*) and precedence.
-src/selfhost/syntax.gs:79	prefix_not	() -> ints	-	Returns descriptor tuple for unary logical NOT operator (!) and precedence.
-src/selfhost/syntax.gs:85	prefix_neg	() -> ints	-	Returns descriptor tuple for unary negation operator (-) and precedence.
-src/selfhost/syntax.gs:91	conditional_if	() -> ints	-	Returns descriptor tuple for ternary conditional operator (?:) markers.
+src/selfhost/syntax.gs:78	infix_div	() -> ints	-	Returns descriptor tuple for division operator (/) and precedence.
+src/selfhost/syntax.gs:84	infix_rem	() -> ints	-	Returns descriptor tuple for remainder operator (%) and precedence.
+src/selfhost/syntax.gs:90	prefix_not	() -> ints	-	Returns descriptor tuple for unary logical NOT operator (!) and precedence.
+src/selfhost/syntax.gs:96	prefix_neg	() -> ints	-	Returns descriptor tuple for unary negation operator (-) and precedence.
+src/selfhost/syntax.gs:102	conditional_if	() -> ints	-	Returns descriptor tuple for ternary conditional operator (?:) markers.
 src/selfhost/type-graph.gs:16	tg_capacity	(n:int) -> int ensures result	-	Computes type-graph tg capacity.
 src/selfhost/type-graph.gs:19	tg_address	(id:int) -> int ensures result	-	Computes type-graph tg address.
 src/selfhost/type-graph.gs:22	tg_frame	(n:int,depth:int) -> int ensures result	-	Computes type-graph tg frame.
@@ -33446,8 +33448,13 @@ tools/gs-spec-gen/gs_spec_gen.gs:144	d_copy_step	(st:int, k:int, src:int) -> int
 tools/gs-spec-gen/gs_spec_gen.gs:150	d_commit	(st:int, src:int) -> int	buf	Deduplicate and commit staged diagnostic code into table.
 tools/gs-spec-gen/gs_spec_gen.gs:167	scan_diag_step	(st:int, i:int, src:int) -> int	buf	Iteration step scanning source bytes for diagnostic code literals.
 tools/gs-spec-gen/gs_spec_gen.gs:192	read_all_step	(st:int, k:int, ctx:int) -> int	read, buf	Iteration step reading input specification bytes from stdin.
-tools/gs-spec-gen/gs_spec_gen.gs:207	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
-tools/gs-spec-gen/gs_spec_gen.gs:311	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
+tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_mul_name	(b:int, i:int, n:int) -> int	-	Identify one canonical multiplicative descriptor declaration.
+tools/gs-spec-gen/gs_spec_gen.gs:218	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
+tools/gs-spec-gen/gs_spec_gen.gs:221	grammar_mul_tuple	(st:int, b:int, i:int, n:int, kind:int) -> int	buf	Read one canonical descriptor tuple with a mandatory -1 sentinel.
+tools/gs-spec-gen/gs_spec_gen.gs:247	grammar_mul_scan	(st:int, i:int, b:int) -> int	buf	Extract the three multiplicative rules directly from canonical syntax text.
+tools/gs-spec-gen/gs_spec_gen.gs:263	grammar_mul_ok	(st:int) -> int	-	All three canonical rules must agree on positive precedence and left associativity.
+tools/gs-spec-gen/gs_spec_gen.gs:271	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
+tools/gs-spec-gen/gs_spec_gen.gs:394	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:17	is_fenced	(st:int, buf:int, s:int, e:int) -> int	buf	Predicate checking whether fenced holds.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:21	check_line	(st:int, buf:int, s:int, e:int) -> int	write, buf	Perform check line (effect: write, mmap).
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:44	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point verifying zero-foreign-language invariants for spec generation.

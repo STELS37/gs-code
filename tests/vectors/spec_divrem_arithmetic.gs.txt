@@ -1,0 +1,8 @@
+/// Verify canonical integer operand classification and multiplicative precedence.
+effect(exit) fn main() -> int =
+  sys_exit(type_arithmetic(1,1) != 1 ? 1 :
+    type_arithmetic(1,2) != 0 ? 2 :
+    type_arithmetic(2,1) != 0 ? 3 :
+    17 + 17 / 5 * 2 % 4 != 19 ? 4 :
+    20 / 5 / 2 != 2 ? 5 :
+    20 % 6 * 3 != 6 ? 6 : 0);

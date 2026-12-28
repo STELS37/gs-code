@@ -203,6 +203,70 @@ effect(read, mmap) fn read_all_step(st:int, k:int, ctx:int) -> int =
   let u = k_put_u64_le(st, 136, pos + n) in
   st + u * 0;
 
+/// Identify one canonical multiplicative descriptor declaration.
+fn grammar_mul_name(b:int, i:int, n:int) -> int =
+  n - i < 22 ? 0 :
+  (buf_u64(b, i) != 8676578781502140006 ||
+   buf_byte(b, i+16) != 62 || buf_byte(b, i+17) != 32 ||
+   buf_byte(b, i+18) != 105 || buf_byte(b, i+19) != 110 ||
+   buf_byte(b, i+20) != 116 || buf_byte(b, i+21) != 115) ? 0 :
+  (buf_u64(b, i+8) == 3251644184556563807 ? 1 :
+   buf_u64(b, i+8) == 3251644184723547231 ? 2 :
+   buf_u64(b, i+8) == 3251644184572293727 ? 3 : 0);
+
+/// Return whether a byte is an unsigned decimal digit.
+fn grammar_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+/// Read one canonical descriptor tuple with a mandatory -1 sentinel.
+effect(mmap) fn grammar_mul_tuple(st:int, b:int, i:int, n:int, kind:int) -> int =
+  let ok0 = (n - i >= 20 && buf_u64(b, i) == 8319395809451647008 &&
+    buf_byte(b, i+8)==40 && grammar_digit(buf_byte(b,i+9))==1 &&
+    grammar_digit(buf_byte(b,i+10))==1 && buf_byte(b,i+11)==44 &&
+    buf_byte(b,i+12)==45 && buf_byte(b,i+13)==49 && buf_byte(b,i+14)==44 &&
+    grammar_digit(buf_byte(b,i+15))==1) ? 1 : 0 in
+  ok0 == 0 ? (let bad = k_put_u64_le(st, 392, 1) in st + bad*0) : (
+    let op = (buf_byte(b,i+9)-48)*10 + buf_byte(b,i+10)-48 in
+    let p2 = grammar_digit(buf_byte(b,i+16)) in
+    let prec = p2==1 ? (buf_byte(b,i+15)-48)*10 + buf_byte(b,i+16)-48 : buf_byte(b,i+15)-48 in
+    let comma = i+16+p2 in let bp = comma+1 in
+    let ok1 = (bp+2<n && buf_byte(b,comma)==44 && grammar_digit(buf_byte(b,bp))==1) ? 1 : 0 in
+    ok1 == 0 ? (let bad = k_put_u64_le(st,392,1) in st+bad*0) : (
+      let b2 = grammar_digit(buf_byte(b,bp+1)) in
+      let binding = b2==1 ? (buf_byte(b,bp)-48)*10 + buf_byte(b,bp+1)-48 : buf_byte(b,bp)-48 in
+      let e = bp+1+b2 in let slot = (kind-1)*8 in
+      let ok2 = (e+1<n && buf_byte(b,e)==41 && buf_byte(b,e+1)==59 &&
+        (e+2==n || buf_byte(b,e+2)==10 || buf_byte(b,e+2)==13) &&
+        k_get_u64_le(st,296+slot)==0) ? 1 : 0 in
+      let u = ok2==1 ? k_put_u64_le(st,296+slot,1)+k_put_u64_le(st,320+slot,prec)+
+        k_put_u64_le(st,344+slot,binding)+k_put_u64_le(st,368+slot,op) : k_put_u64_le(st,392,1) in
+      let clear = k_put_u64_le(st,288,0) in st+(u+clear)*0
+    )
+  );
+
+/// Extract the three multiplicative rules directly from canonical syntax text.
+effect(mmap) fn grammar_mul_scan(st:int, i:int, b:int) -> int =
+  let n = k_get_u64_le(st,280) in
+  let start = i==0 ? 1 : (buf_byte(b,i-1)==10 ? 1 : 0) in
+  start==0 ? st : (
+    let kind = grammar_mul_name(b,i,n) in let pending = k_get_u64_le(st,288) in
+    kind>0 ? (
+      let bad = pending!=0 ? k_put_u64_le(st,392,1) : 0 in
+      let u = k_put_u64_le(st,288,kind) in st+(bad+u)*0
+    ) : pending==0 ? st :
+    (n-i>=9 && buf_u64(b,i)==8319395809451647008 && buf_byte(b,i+8)==40) ?
+      grammar_mul_tuple(st,b,i,n,pending) :
+    (n-i>=3 && buf_byte(b,i)==102 && buf_byte(b,i+1)==110 && buf_byte(b,i+2)==32) ?
+      (let u = k_put_u64_le(st,392,1)+k_put_u64_le(st,288,0) in st+u*0) : st
+  );
+
+/// All three canonical rules must agree on positive precedence and left associativity.
+fn grammar_mul_ok(st:int) -> int =
+  let p = k_get_u64_le(st,320) in let b = k_get_u64_le(st,344) in
+  (k_get_u64_le(st,392)==0 && k_get_u64_le(st,288)==0 &&
+   k_get_u64_le(st,296)==1 && k_get_u64_le(st,304)==1 && k_get_u64_le(st,312)==1 &&
+   k_get_u64_le(st,368)==42 && k_get_u64_le(st,376)==47 && k_get_u64_le(st,384)==37 &&
+   p>0 && b==p+1 && k_get_u64_le(st,328)==p && k_get_u64_le(st,336)==p &&
+   k_get_u64_le(st,352)==b && k_get_u64_le(st,360)==b) ? 1 : 0;
 /// Write spec generation mode and section counts to stdout.
 effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int =
   let tot = k_get_u64_le(st, 0) in
@@ -224,9 +288,16 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   let p3 = emit_u(b, 48, t2) - 48 in
   let p4 = emit_u(b, 64, efc) - 64 in
   let p7 = emit_u(b, 112, dc) - 112 in
-  let tot_bytes = nhead + efl + nmid + 29 + p0 + p1 + p2 + p3 + ntail in
+  let gp = emit_u(b,128,k_get_u64_le(st,320))-128 in
+  let gb = emit_u(b,144,k_get_u64_le(st,344))-144 in
+  let go = emit_b(b,160,k_get_u64_le(st,368)) in
+  let go2 = emit_b(b,go,32) in
+  let go3 = emit_b(b,go2,k_get_u64_le(st,376)) in
+  let go4 = emit_b(b,go3,32) in
+  let gl = emit_b(b,go4,k_get_u64_le(st,384))-160 in
+  let tot_bytes = nhead + efl + nmid + 29 + p0 + p1 + p2 + p3 + ntail + 33 + gp + gb + gl in
   let tok_est = (tot_bytes + 3) / 4 in
-  let ok = (tot > 0 && efc > 0 && efe == efc && dc > 0 && de == dc && tok_est < 2000) ? 1 : 0 in
+  let ok = (tot > 0 && efc > 0 && efe == efc && dc > 0 && de == dc && tok_est < 2000 && grammar_mul_ok(st)==1) ? 1 : 0 in
   mode == 1 ? (
     ok == 0 ? (
       let w = sys_write(2, "GS_SPEC=FAIL reason=completeness_or_budget\n", 43) in
@@ -279,8 +350,14 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w17 = sys_write(1, eb, efl) in
     let w17b = sys_write(1, "\",\"diag_list\":\"", 15) in
     let w17c = sys_write(1, db, dl) in
+    let wg0 = sys_write(1, "\",\"multiplicative_prec\":", 24) in
+    let wg1 = sys_write(1, b+128, gp) in
+    let wg2 = sys_write(1, ",\"multiplicative_bind\":", 23) in
+    let wg3 = sys_write(1, b+144, gb) in
+    let wg4 = sys_write(1, ",\"multiplicative_ops\":\"", 23) in
+    let wg5 = sys_write(1, b+160, gl) in
     let w18 = sys_write(1, "\",\"zero_libc\":1}\n", 17) in
-    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + w18) * 0 + (ok == 1 ? 0 : 1)
+    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + w18) * 0 + (ok == 1 ? 0 : 1)
   ) :
   mode == 5 ? (
     let w0 = sys_write(1, db, dl) in
@@ -293,6 +370,12 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
   ) : (
     let w0 = sys_write(1, "# GS Spec (<2K tok, live)\nPure-fn, zero-libc, DET=2/2 ELF64.\nSyntax: `fn f(a:int)->int=e;` | `let x=e1 in e2` | `c?t:f` | `int`(i64), `sys_mmap_rw(n)`, `(ptr,len)` | `iterate(step,n,acc,ctx)`.\nADTs: `record P{x:int,y:int}` | `enum S{A,B(int)}` | exhaustive `match s{A=>0,B(v)=>v}`.\nEffects: `effect(cap..) fn` (pure omits); `law` pre/post invariants; `effect-bpf` seccomp-BPF; `fs_ro` `0x20643`, `SOCK_STREAM`, `pipe2` `0x80800`.\nEF_*: ", 436) in
     let w1 = sys_write(1, eb, efl) in
+    let wg0 = sys_write(1, "\nMultiplicative: prec=", 22) in
+    let wg1 = sys_write(1, b+128, gp) in
+    let wg2 = sys_write(1, " bind=", 6) in
+    let wg3 = sys_write(1, b+144, gb) in
+    let wg4 = sys_write(1, " ops=", 5) in
+    let wg5 = sys_write(1, b+160, gl) in
     let w2 = sys_write(1, "\nSyscalls(18): `gs-spec --syscalls`.\nABI/Arena(`--dep std/arena.gs`): `k_{get,put}_{u32,u64}_le`, `buf_byte`/`buf_set_byte`, `cli_argc()`/`cli_argv_ptr(i)`.\nBuild: `--det-compile <src> <out> --no-isolate --cli --regions 0 --scalars 0 [--dep f]`; ABI `--regions R --scalars S [--scalar-result|--region-result] [--geo N]`.\nCLI: `gs brief|status|doctor|build|run|test|check|verify|land|query|patch|graph|replay|spec|help`; `gs-spec [--llm|--check|--json|--errors|--syscalls]`; targets `x86_64|aarch64|wasm32`.\nTraps:\n- String lits NOT NUL-term for `sys_openat`; copy to `mmap`+`0`, `AT_FDCWD=0-100`.\n- Verify `env -i PATH=\"\"` 2-run SHA-256 parity (`DET=2/2`).\n- No hardcoded `/srv/projects/...`; no tracked `.elf`/`.wasm` or new `.py/.sh/.mjs/.c` (use `.gs-cache/cas/`); FF push, no `--no-verify`.\n- Tie unused effect bindings with `x*0` against DCE.\n- Never pass string lits to user fns (`E_S2_RESOLVE`); use direct `sys_write` or `mmap`+`(ptr,len)`.\n- Standalone `fn main` needs `effect(...)` + `--cli` (else 8B stdin filter exits `2` on EOF).\nKit: keep stream state in `st` (`k_{get,put}_u64_le`+`iterate`); `import \"std/kit\"` sets `--cli --regions 0 --scalars 0 --no-isolate --scalar-result`.\nstd/manifest.tsv: ", 1212) in
     let w3 = sys_write(1, "manifest_modules=", 17) in
     let w4 = sys_write(1, b, p0) in
@@ -303,7 +386,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w9 = sys_write(1, " t2=", 4) in
     let w10 = sys_write(1, b + 48, p3) in
     let w11 = sys_write(1, " | core_tier0: math,checksum,binary,utf8,base64,cli,path,arena.\nDiag: `GS_ERR|<code>|<file>:<line>:<col>|<hint>` | flags: `--isolate|--no-isolate|--sys-fs-dir|--effect-mask` | `E_*`: `gs-spec --errors`.\n", 203) in
-    (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
+    (w0 + w1 + wg0 + wg1 + wg2 + wg3 + wg4 + wg5 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
   );
 
 effect(openat, read, write, close, mmap, exit_group)
@@ -348,5 +431,16 @@ fn main(x:int) -> int =
   let ud4 = k_put_u64_le(sr2, 232, dht) in
   let ud5 = k_put_u64_le(sr2, 264, 0) in
   let sr3 = iterate(scan_diag_step, nr2, sr2 + (ud0 + ud1 + ud2 + ud3 + ud4 + ud5) * 0, cbuf) in
-  let rc = wr_summary(sr3, mode, 436, 1212, 203) in
+  let sbuf = sys_mmap_rw(65536) in
+  let ps0 = k_put_u64_le(sr3, 1280, 7380385434744091251) in
+  let ps1 = k_put_u64_le(sr3, 1288, 7960520464008441704) in
+  let ps2 = k_put_u64_le(sr3, 1296, 126886998466932) in
+  let fd3 = sys_openat(0 - 100, sr3 + 1280 + (ps0+ps1+ps2)*0, 655360, 0) in
+  fd3 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_canonical_syntax\n", 45) in sys_exit(1+e*0)) :
+  let nr3 = sys_read(fd3,sbuf,65535) in
+  let cl3 = sys_close(fd3) in
+  nr3 <= 0 || nr3 == 65535 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=invalid_canonical_syntax\n", 45) in sys_exit(1+(e+cl3)*0)) :
+  let us = k_put_u64_le(sr3,280,nr3) in
+  let sr4 = iterate(grammar_mul_scan,nr3,sr3+(us+cl3)*0,sbuf) in
+  let rc = wr_summary(sr4, mode, 436, 1212, 203) in
   sys_exit(rc);
