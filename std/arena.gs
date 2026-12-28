@@ -421,12 +421,19 @@ fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
   let n = k_cstr_len(src, 0, 4096, scr) in
   sb_push_slice(sb, src, n);
 
-/// Arena bump-allocator memory: sb push i64. params: (sb:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
-fn sb_push_i64(sb:int, v:int, scr:int) -> int =
+/// Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
+fn sb_i64_fit_pow10_step(power:int, i:int) -> int = power * 10;
+
+/// Caller provides a valid StrBuf and disjoint caller-owned 32-byte scratch.
+/// Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
+effect(mmap) fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let ln = sb_len(sb) in
-  ln + 24 > sb_cap(sb) ? (0 - 1) :
+  let cap = sb_cap(sb) in
+  (ln < 0 || cap < ln) ? (0 - 1) :
+  let digits = cap - ln - (v < 0 ? 1 : 0) in
+  digits < 1 ? (0 - 1) :
+  let limit = digits >= 19 ? 0 : iterate(sb_i64_fit_pow10_step, digits, 1) in
+  (digits < 19 && (v < 0 ? v <= (0 - limit) : v >= limit)) ? (0 - 1) :
   let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
   k_put_u64_le(sb, 8, e);
 

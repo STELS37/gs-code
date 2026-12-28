@@ -270,4 +270,38 @@ effect(mmap) fn fmt_group_4(p:int,s:int)->int = fmt_case_65(p,s)!=1 ? 65: fmt_ca
 effect(mmap) fn fmt_group_5(p:int,s:int)->int = fmt_case_81(p,s)!=1 ? 81: fmt_case_82(p,s)!=1 ? 82: fmt_case_83(p,s)!=1 ? 83: fmt_case_84(p,s)!=1 ? 84: fmt_case_85(p,s)!=1 ? 85: fmt_case_86(p,s)!=1 ? 86: fmt_case_87(p,s)!=1 ? 87: fmt_case_88(p,s)!=1 ? 88: fmt_case_89(p,s)!=1 ? 89: fmt_case_90(p,s)!=1 ? 90: fmt_case_91(p,s)!=1 ? 91: fmt_case_92(p,s)!=1 ? 92: fmt_case_93(p,s)!=1 ? 93: fmt_case_94(p,s)!=1 ? 94: fmt_case_95(p,s)!=1 ? 95: fmt_case_96(p,s)!=1 ? 96: 0;
 effect(mmap) fn fmt_group_6(p:int,s:int)->int = fmt_case_97(p,s)!=1 ? 97: fmt_case_98(p,s)!=1 ? 98: fmt_case_99(p,s)!=1 ? 99: fmt_case_100(p,s)!=1 ? 100: fmt_case_101(p,s)!=1 ? 101: fmt_case_102(p,s)!=1 ? 102: fmt_case_103(p,s)!=1 ? 103: fmt_case_104(p,s)!=1 ? 104: fmt_case_105(p,s)!=1 ? 105: fmt_case_106(p,s)!=1 ? 106: fmt_case_107(p,s)!=1 ? 107: fmt_case_108(p,s)!=1 ? 108: fmt_case_109(p,s)!=1 ? 109: fmt_case_110(p,s)!=1 ? 110: fmt_case_111(p,s)!=1 ? 111: fmt_case_112(p,s)!=1 ? 112: 0;
 effect(mmap) fn fmt_group_7(p:int,s:int)->int = fmt_case_113(p,s)!=1 ? 113: fmt_case_114(p,s)!=1 ? 114: fmt_case_115(p,s)!=1 ? 115: fmt_case_116(p,s)!=1 ? 116: 0;
-effect(mmap,exit) fn main()->int = let p=sys_mmap_rw(4096) in let s=p+256 in let rdec0=dec_group_0(p,s) in rdec0!=0 ? sys_exit(rdec0): let rdec1=dec_group_1(p,s) in rdec1!=0 ? sys_exit(rdec1): let rdec2=dec_group_2(p,s) in rdec2!=0 ? sys_exit(rdec2): let rdec3=dec_group_3(p,s) in rdec3!=0 ? sys_exit(rdec3): let rdec4=dec_group_4(p,s) in rdec4!=0 ? sys_exit(rdec4): let rdec5=dec_group_5(p,s) in rdec5!=0 ? sys_exit(rdec5): let rdec6=dec_group_6(p,s) in rdec6!=0 ? sys_exit(rdec6): let rdec7=dec_group_7(p,s) in rdec7!=0 ? sys_exit(rdec7): let rfmt0=fmt_group_0(p,s) in rfmt0!=0 ? sys_exit(120+rfmt0): let rfmt1=fmt_group_1(p,s) in rfmt1!=0 ? sys_exit(120+rfmt1): let rfmt2=fmt_group_2(p,s) in rfmt2!=0 ? sys_exit(120+rfmt2): let rfmt3=fmt_group_3(p,s) in rfmt3!=0 ? sys_exit(120+rfmt3): let rfmt4=fmt_group_4(p,s) in rfmt4!=0 ? sys_exit(120+rfmt4): let rfmt5=fmt_group_5(p,s) in rfmt5!=0 ? sys_exit(120+rfmt5): let rfmt6=fmt_group_6(p,s) in rfmt6!=0 ? sys_exit(120+rfmt6): let rfmt7=fmt_group_7(p,s) in rfmt7!=0 ? sys_exit(120+rfmt7): sys_exit(deq_args(p,s)!=1?251:iterate(deq_dense,8193,1,p,s)!=1?252:0);
+/// Exact signed decimal append receipt: initial prefix, status, header, full backing canaries and unchanged scratch on rejection.
+effect(mmap) fn deq_sb_fit_one(p:int, v:int, prefix:int, free:int, want_rc:int, want_len:int, w0:int, w1:int, w2:int, w3:int)->int =
+  let sb=p+512 in let buf=p+576 in let src=p+672 in let scr=p+704 in
+  let a=k_memset(buf,0,90,64) in let b=k_memset(src,0,80,8) in
+  let c=k_memset(scr,0,81,32) in let h=sb_init(sb+((a+b+c)&0),buf,prefix+free) in
+  let pre=sb_push_slice(h,src,prefix) in
+  let rc=sb_push_i64(h+(pre&0),v,scr) in
+  (pre==0 && rc==want_rc && sb_len(h+(rc&0))==want_len && sb_ptr(h)==buf && sb_cap(h)==prefix+free &&
+   k_get_u64_le(buf,0)==w0 && k_get_u64_le(buf,8)==w1 && k_get_u64_le(buf,16)==w2 && k_get_u64_le(buf,24)==w3 &&
+   k_get_u64_le(buf,32)==6510615555426900570 && k_get_u64_le(buf,40)==6510615555426900570 &&
+   k_get_u64_le(buf,48)==6510615555426900570 && k_get_u64_le(buf,56)==6510615555426900570 &&
+   (rc==0 || (k_get_u64_le(scr,0)==5859553999884210513 && k_get_u64_le(scr,8)==5859553999884210513 &&
+    k_get_u64_le(scr,16)==5859553999884210513 && k_get_u64_le(scr,24)==5859553999884210513))) ? 1 : 0;
+
+/// Representative exact-fit, one-short, previous >=24 and MIN/MAX append receipts.
+effect(mmap) fn deq_sb_fit(p:int)->int =
+  deq_sb_fit_one(p,7,0,1,0,1,6510615555426900535,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,0,0,1,0,1,6510615555426900528,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 7),0,2,0,2,6510615555426891565,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,7,0,0,(0 - 1),0,6510615555426900570,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,10,0,1,(0 - 1),0,6510615555426900570,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,99,3,2,0,5,6510615413138673744,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,100,3,2,(0 - 1),3,6510615555426242640,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,100,3,3,0,6,6510569194861383760,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 9223372036854775807 - 1),2,20,0,22,3689347711035592784,3761974869176103479,6510577991070070583,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 9223372036854775807 - 1),2,19,(0 - 1),2,6510615555426898000,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,9223372036854775807,1,19,0,20,3618417120593983824,3978706198986109744,6510615554836936757,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,9223372036854775807,1,18,(0 - 1),1,6510615555426900560,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 17),4,24,0,7,6500718657823330384,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,0,7,25,0,8,3481370817832439888,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 1),1,1,(0 - 1),1,6510615555426900560,6510615555426900570,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,1000,7,5,0,11,3553428411870367824,6510615555424137264,6510615555426900570,6510615555426900570)!=1 ? 0 :
+  deq_sb_fit_one(p,(0 - 1000),5,5,0,10,3472606610647437392,6510615555426889776,6510615555426900570,6510615555426900570)!=1 ? 0 : 1;
+
+effect(mmap,exit) fn main()->int = let p=sys_mmap_rw(4096) in let s=p+256 in let rdec0=dec_group_0(p,s) in rdec0!=0 ? sys_exit(rdec0): let rdec1=dec_group_1(p,s) in rdec1!=0 ? sys_exit(rdec1): let rdec2=dec_group_2(p,s) in rdec2!=0 ? sys_exit(rdec2): let rdec3=dec_group_3(p,s) in rdec3!=0 ? sys_exit(rdec3): let rdec4=dec_group_4(p,s) in rdec4!=0 ? sys_exit(rdec4): let rdec5=dec_group_5(p,s) in rdec5!=0 ? sys_exit(rdec5): let rdec6=dec_group_6(p,s) in rdec6!=0 ? sys_exit(rdec6): let rdec7=dec_group_7(p,s) in rdec7!=0 ? sys_exit(rdec7): let rfmt0=fmt_group_0(p,s) in rfmt0!=0 ? sys_exit(120+rfmt0): let rfmt1=fmt_group_1(p,s) in rfmt1!=0 ? sys_exit(120+rfmt1): let rfmt2=fmt_group_2(p,s) in rfmt2!=0 ? sys_exit(120+rfmt2): let rfmt3=fmt_group_3(p,s) in rfmt3!=0 ? sys_exit(120+rfmt3): let rfmt4=fmt_group_4(p,s) in rfmt4!=0 ? sys_exit(120+rfmt4): let rfmt5=fmt_group_5(p,s) in rfmt5!=0 ? sys_exit(120+rfmt5): let rfmt6=fmt_group_6(p,s) in rfmt6!=0 ? sys_exit(120+rfmt6): let rfmt7=fmt_group_7(p,s) in rfmt7!=0 ? sys_exit(120+rfmt7): sys_exit(deq_args(p,s)!=1?251:iterate(deq_dense,8193,1,p,s)!=1?252:deq_sb_fit(p)!=1?253:0);

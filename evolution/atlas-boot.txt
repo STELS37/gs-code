@@ -3,7 +3,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=771 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=40527 (documented=40527, doc_cov=100.0%) | debt_tags=0 | callers=136197 | dangling_refs=0 | unused=3
+  symbols=40528 (documented=40528, doc_cov=100.0%) | debt_tags=0 | callers=136197 | dangling_refs=0 | unused=3
   roadmap: DONE=195 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=170 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
