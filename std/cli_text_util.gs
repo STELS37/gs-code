@@ -145,7 +145,8 @@ fn std_cli_seen_before(mask:int, bit:int) -> int =
 fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
   (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
 
-/// [cli text util] std diff edit distance from lcs. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
+/// Given line counts and 0 <= lcs_len <= min(a_lines,b_lines), return insertion-plus-deletion count (a_lines-lcs_len)+(b_lines-lcs_len).
+/// Return -1 for inconsistent counts. The caller must keep the sum representable as a signed int. This does not enforce the 256-line bounds checked by std_diff_bounds_ok.
 fn std_diff_edit_distance_from_lcs(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines >= lcs_len && b_lines >= lcs_len && lcs_len >= 0) ? ((a_lines - lcs_len) + (b_lines - lcs_len)) : -1;
 
@@ -159,7 +160,8 @@ fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
 // Deterministic integer/hex/base/padding/escaping/format primitives
 // compatible with zero-libc native ELF64 compilation.
 
-/// [cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Return the ASCII code for a lowercase hexadecimal digit '0'..'9' or 'a'..'f' for n in 0..15.
+/// Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
 fn std_fmt_hex_nibble(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (87 + n) : (0 - 1));
 
@@ -171,7 +173,9 @@ fn std_fmt_hex_nibble_upper(n:int) -> int =
 fn std_fmt_dec_digit_at(val:int, pow10:int) -> int =
   pow10 > 0 ? (48 + std_abs((val / pow10) % 10)) : (0 - 1);
 
-/// [cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
+/// For nonnegative content length and target width in the same caller-supplied units, return max(0, target_width - content_len) padding units.
+/// The implementation returns target_width - max(0, content_len) when target_width > content_len, otherwise 0.
+/// Negative arguments are not validated and can yield a negative result, not a separate error status.
 fn std_fmt_pad_width(content_len:int, target_width:int) -> int =
   target_width > content_len ? (target_width - std_max(0, content_len)) : 0;
 
@@ -179,7 +183,8 @@ fn std_fmt_pad_width(content_len:int, target_width:int) -> int =
 fn std_fmt_needs_json_escape(ch:int) -> int =
   ch == 34 || ch == 92 || (ch >= 0 && ch < 32) ? 1 : 0;
 
-/// [cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
+/// Return the JSON escape length in output bytes for one input byte, excluding surrounding quotes: 2 for quote, backslash, BS, TAB, LF, FF, or CR; 6 for other bytes 0..31; otherwise 1.
+/// Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode scalar.
 fn std_fmt_escape_len(ch:int) -> int =
   ch == 34 || ch == 92 || ch == 8 || ch == 9 || ch == 10 || ch == 12 || ch == 13 ? 2 :
   ((ch >= 0 && ch < 32) ? 6 : 1);

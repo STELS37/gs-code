@@ -17563,22 +17563,22 @@ std/cli_text_util.gs:128	std_cli_argc_ok	(argc:int) -> int	-	[cli text util] std
 std/cli_text_util.gs:132	std_cli_arg_len_ok	(len:int) -> int	-	[cli text util] std cli arg len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:136	std_cli_seen_before	(mask:int, bit:int) -> int	-	[cli text util] std cli seen before. Params: (mask, bit). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:145	std_diff_bounds_ok	(a_lines:int, b_lines:int) -> int	-	[cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:149	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff edit distance from lcs. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error
-std/cli_text_util.gs:153	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:163	std_fmt_hex_nibble	(n:int) -> int	-	[cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:167	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:171	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
-std/cli_text_util.gs:175	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	[cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:179	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:183	std_fmt_escape_len	(ch:int) -> int	-	[cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:188	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:192	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:196	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:200	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:205	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
-std/cli_text_util.gs:207	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
-std/cli_text_util.gs:209	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
-std/cli_text_util.gs:212	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+std/cli_text_util.gs:150	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	Return -1 for inconsistent counts. The caller must keep the sum representable as a signed int. This does not enforce the 256-line bounds che
+std/cli_text_util.gs:154	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:165	std_fmt_hex_nibble	(n:int) -> int	-	Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
+std/cli_text_util.gs:169	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:173	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
+std/cli_text_util.gs:179	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	Negative arguments are not validated and can yield a negative result, not a separate error status.
+std/cli_text_util.gs:183	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:188	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
+std/cli_text_util.gs:193	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:197	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:201	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:205	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:210	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+std/cli_text_util.gs:212	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
+std/cli_text_util.gs:214	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
+std/cli_text_util.gs:217	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
 std/codec_base.gs:18	std_base32_enc_len	(n:int) -> int	-	[codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:20	std_base32_dec_max_len	(n:int) -> int	-	[codec base] std base32 dec max len. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:22	std_base32_val	(c:int) -> int	-	[codec base] std base32 val. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -17698,26 +17698,26 @@ std/codec_config.gs:347	std_toml_parse_run	(s:ints, off:int, len:int) -> ints	-	
 std/codec_config.gs:355	std_toml_is_ctrl	(b:int) -> int	-	[codec config] std toml is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_config.gs:357	std_toml_is_bare_key_char	(b:int) -> int	-	[codec config] std toml is bare key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_config.gs:365	std_xml_is_name_char	(b:int) -> int	-	[codec config] std xml is name char. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:374	std_semver_cmp_core	(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int	-	[codec config] std semver cmp core. Params: (maj1, min1, pat1, maj2, min2, pat2). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:380	std_semver_is_ident_char	(b:int) -> int	-	[codec config] std semver is ident char. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:389	ulid_len	() -> int	-	[codec config] ulid len. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:391	ulid_first_char_ok	(c: int) -> int	-	[codec config] ulid first char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:395	ulid_len_ok	(n: int) -> int	-	[codec config] ulid len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:400	std_ini_err_ok	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 2, from 29d33589).
-std/codec_config.gs:402	std_ini_is_ctrl	(b:int) -> int	-	[codec config] Restored public control-char predicate (Wave 2, matches std_toml_is_ctrl).
-std/codec_config.gs:405	std_semver_err_overflow	() -> int	-	[semver] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
-std/codec_config.gs:407	std_netstring_max_payload	() -> int	-	[netstring] Restored public zero-arg const getter (Wave 4, from 29d33589).
-std/codec_config.gs:409	std_netstring_len_ok	(n:int) -> int	-	[netstring] Restored public length-check predicate (Wave 4, from 2907418e).
-std/codec_config.gs:411	std_xml_max_depth	() -> int	-	[xml] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
-std/codec_config.gs:414	std_xml_max_entity_refs	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
-std/codec_config.gs:417	std_semver_err_ok	() -> int	-	Restored Wave 6 (4e6e0510e): semver ok status code.
-std/codec_config.gs:419	std_semver_err_format	() -> int	-	Restored Wave 6 (4e6e0510e): semver format error code.
-std/codec_config.gs:422	std_semver_err_leading_zero	() -> int	-	Restored Wave 7 (4e6e0510e): semver leading zero error code.
-std/codec_config.gs:424	std_diff_max_lines	() -> int	-	Restored Wave 7 (29d335895): diff maximum line count.
-std/codec_config.gs:427	std_toml_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
-std/codec_config.gs:430	dotenv_max_line	() -> int	-	Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
-std/codec_config.gs:433	ulid_rand_chars	() -> int	-	Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
-std/codec_config.gs:436	ulid_ts_chars	() -> int	-	Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
+std/codec_config.gs:375	std_semver_cmp_core	(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int	-	This compares supplied components only; it does not validate nonnegative SemVer components, parse version strings, or compare prerelease/bui
+std/codec_config.gs:381	std_semver_is_ident_char	(b:int) -> int	-	[codec config] std semver is ident char. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:390	ulid_len	() -> int	-	[codec config] ulid len. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:392	ulid_first_char_ok	(c: int) -> int	-	[codec config] ulid first char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:396	ulid_len_ok	(n: int) -> int	-	[codec config] ulid len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:401	std_ini_err_ok	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 2, from 29d33589).
+std/codec_config.gs:403	std_ini_is_ctrl	(b:int) -> int	-	[codec config] Restored public control-char predicate (Wave 2, matches std_toml_is_ctrl).
+std/codec_config.gs:406	std_semver_err_overflow	() -> int	-	[semver] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+std/codec_config.gs:408	std_netstring_max_payload	() -> int	-	[netstring] Restored public zero-arg const getter (Wave 4, from 29d33589).
+std/codec_config.gs:410	std_netstring_len_ok	(n:int) -> int	-	[netstring] Restored public length-check predicate (Wave 4, from 2907418e).
+std/codec_config.gs:412	std_xml_max_depth	() -> int	-	[xml] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+std/codec_config.gs:415	std_xml_max_entity_refs	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
+std/codec_config.gs:418	std_semver_err_ok	() -> int	-	Restored Wave 6 (4e6e0510e): semver ok status code.
+std/codec_config.gs:420	std_semver_err_format	() -> int	-	Restored Wave 6 (4e6e0510e): semver format error code.
+std/codec_config.gs:423	std_semver_err_leading_zero	() -> int	-	Restored Wave 7 (4e6e0510e): semver leading zero error code.
+std/codec_config.gs:425	std_diff_max_lines	() -> int	-	Restored Wave 7 (29d335895): diff maximum line count.
+std/codec_config.gs:428	std_toml_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
+std/codec_config.gs:431	dotenv_max_line	() -> int	-	Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
+std/codec_config.gs:434	ulid_rand_chars	() -> int	-	Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
+std/codec_config.gs:437	ulid_ts_chars	() -> int	-	Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
 std/codec_json.gs:11	std_jint_fits_i64	(digits:int) -> int	-	Decimal digit-count prefilter only (19 digits can still overflow signed i64).
 std/codec_json.gs:25	std_jquery_valid_depth	(depth:int) -> int	-	[JSON codec] std jquery valid depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:32	std_jquery_node_is_kind	(tape:ints, node:int, kind:int) -> int	-	[JSON codec] std jquery node is kind. Params: (tape, node, kind). Returns: int (negative/non-zero signals contract error).
