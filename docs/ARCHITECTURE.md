@@ -165,6 +165,17 @@ validation, instruction recipe emission, branch planning, region frame
 checks and effect admission are unchanged. Full raw state parity is
 checked against the prior emitter in both supported owner capacities.
 
+### Compact immutable CLI byte tape
+
+The existing CLI emitter recipes share one deduplicated printable
+hexadecimal tape with bounded immutable base-32 offsets, lengths and
+nibble decoding. The 13 guard-pinned opcode routes 395 through 407
+remain explicit original recipes. The dispatch domain and historical
+fallback recipe are unchanged, including direct raw probe behavior
+at the edge of an owner buffer. No effect admission, checked-trap planning
+or recipe selection policy is moved into the data. Full raw state
+and both source-derived seed generations remain exactly identical.
+
 ### Extended iterate and fold capture frames
 
 The native tree lowerer reserves two frame words for each logical capture,
@@ -181,6 +192,24 @@ unchanged. Neither source call arity nor the 24-physical-word formal bound
 is enlarged. Existing region owner and effect geometry guards remain in
 force; this correction does not extend owner-result or fold-scratch
 semantics.
+
+### Exact checked-array trap relocation
+
+For S4's zero-offset checked-array helper calls, the planned span and
+emitted carry branch agree: the near branch uses a signed 32-bit
+displacement and may relax to a signed eight-bit displacement only
+within its exact target range. The optional load-result push is
+counted once. Store and load branches resolve to the published trap
+record, never to an operand or the middle of another instruction.
+
+The repaired emitter rebuilds all five shipped stages atomically
+under the unchanged 1 MiB stack ceiling. Four historical compiler gates keep
+all 59 original ELF identities and separately bind the 33 artifacts
+whose prior trap instructions were malformed; 26 retain their exact
+original bytes. Each changed identity has an old and new branch
+receipt; original fixture tables are unchanged. Frozen historical invalid owner-scratch records
+trap with ordinary status three, not silent success or a crash. This
+does not change S3 owner-fold or scratch-region semantics.
 
 ## Entry-Point Effect Contract
 

@@ -1,0 +1,109 @@
+#id	value_or_TRAP	source
+div-const-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;return a / b;}
+div-dynamic-overflow	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-loop-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,0,2){let k:i64=a / b;assign(r,k);}return r;}
+div-nested-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,2,2){for(j,0,0,2){let k:i64=a / b;assign(r,k);}}return r;}
+div-loop-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,1,2){let k:i64=a / b;assign(r,k);}return r;}
+div-nested-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,2,2){for(j,0,1,2){let k:i64=a / b;assign(r,k);}}return r;}
+div-branch-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;if(0){let k:i64=a / b;assign(r,k);}return r;}
+div-while-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;while_bounded(1,0){let k:i64=a / b;assign(r,k);}return r;}
+div-branch-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;if(1){let k:i64=a / b;assign(r,k);}return r;}
+div-while-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;while_bounded(1,1){let k:i64=a / b;assign(r,k);}return r;}
+div-unused-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let k:i64=a / b;return 7;}
+div-maybe-unused-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;if(1){let k:i64=a / b;}return 7;}
+div-const-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;return a / b;}
+div-dynamic-zero	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,0);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-loop-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,0,2){let k:i64=a / b;assign(r,k);}return r;}
+div-nested-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,2,2){for(j,0,0,2){let k:i64=a / b;assign(r,k);}}return r;}
+div-loop-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,1,2){let k:i64=a / b;assign(r,k);}return r;}
+div-nested-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,2,2){for(j,0,1,2){let k:i64=a / b;assign(r,k);}}return r;}
+div-branch-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;if(0){let k:i64=a / b;assign(r,k);}return r;}
+div-while-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;while_bounded(1,0){let k:i64=a / b;assign(r,k);}return r;}
+div-branch-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;if(1){let k:i64=a / b;assign(r,k);}return r;}
+div-while-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;while_bounded(1,1){let k:i64=a / b;assign(r,k);}return r;}
+div-unused-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let k:i64=a / b;return 7;}
+div-maybe-unused-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;if(1){let k:i64=a / b;}return 7;}
+div-const-poszero	TRAP	fn main()->i64{let a:i64=1;let b:i64=0;return a / b;}
+div-dynamic-poszero	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,1);slice_set(arr,1,2,0);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-min-one	-9223372036854775808	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=1;return a / b;}
+div-dynamic-min-one	-9223372036854775808	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-min-two	-4611686018427387904	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=2;return a / b;}
+div-dynamic-min-two	-4611686018427387904	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-min-neg-two	4611686018427387904	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-2;return a / b;}
+div-dynamic-min-neg-two	4611686018427387904	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-max-neg-one	-9223372036854775807	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-1;return a / b;}
+div-dynamic-max-neg-one	-9223372036854775807	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-neg-pos	-3	fn main()->i64{let a:i64=-17;let b:i64=5;return a / b;}
+div-dynamic-neg-pos	-3	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-17);slice_set(arr,1,2,5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-pos-neg	-3	fn main()->i64{let a:i64=17;let b:i64=-5;return a / b;}
+div-dynamic-pos-neg	-3	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,17);slice_set(arr,1,2,-5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-neg-neg	3	fn main()->i64{let a:i64=-17;let b:i64=-5;return a / b;}
+div-dynamic-neg-neg	3	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-17);slice_set(arr,1,2,-5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-magic-max	32768	fn main()->i64{let a:i64=2147483647;let b:i64=65535;return a / b;}
+div-dynamic-magic-max	32768	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,2147483647);slice_set(arr,1,2,65535);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-magic-three	715827882	fn main()->i64{let a:i64=2147483647;let b:i64=3;return a / b;}
+div-dynamic-magic-three	715827882	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,2147483647);slice_set(arr,1,2,3);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-zero-neg-one	0	fn main()->i64{let a:i64=0;let b:i64=-1;return a / b;}
+div-dynamic-zero-neg-one	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,0);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-max-min	0	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-9223372036854775808;return a / b;}
+div-dynamic-max-min	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,-9223372036854775808);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-min-min	1	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-9223372036854775808;return a / b;}
+div-dynamic-min-min	1	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-9223372036854775808);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+div-const-max-two	4611686018427387903	fn main()->i64{let a:i64=9223372036854775807;let b:i64=2;return a / b;}
+div-dynamic-max-two	4611686018427387903	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a / b;}
+rem-const-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;return a % b;}
+rem-dynamic-overflow	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-loop-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,0,2){let k:i64=a % b;assign(r,k);}return r;}
+rem-nested-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,2,2){for(j,0,0,2){let k:i64=a % b;assign(r,k);}}return r;}
+rem-loop-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,1,2){let k:i64=a % b;assign(r,k);}return r;}
+rem-nested-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;for(i,0,2,2){for(j,0,1,2){let k:i64=a % b;assign(r,k);}}return r;}
+rem-branch-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;if(0){let k:i64=a % b;assign(r,k);}return r;}
+rem-while-overflow0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;while_bounded(1,0){let k:i64=a % b;assign(r,k);}return r;}
+rem-branch-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;if(1){let k:i64=a % b;assign(r,k);}return r;}
+rem-while-overflow1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let r:i64=7;while_bounded(1,1){let k:i64=a % b;assign(r,k);}return r;}
+rem-unused-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;let k:i64=a % b;return 7;}
+rem-maybe-unused-overflow	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-1;if(1){let k:i64=a % b;}return 7;}
+rem-const-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;return a % b;}
+rem-dynamic-zero	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,0);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-loop-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,0,2){let k:i64=a % b;assign(r,k);}return r;}
+rem-nested-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,2,2){for(j,0,0,2){let k:i64=a % b;assign(r,k);}}return r;}
+rem-loop-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,1,2){let k:i64=a % b;assign(r,k);}return r;}
+rem-nested-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;for(i,0,2,2){for(j,0,1,2){let k:i64=a % b;assign(r,k);}}return r;}
+rem-branch-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;if(0){let k:i64=a % b;assign(r,k);}return r;}
+rem-while-zero0	7	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;while_bounded(1,0){let k:i64=a % b;assign(r,k);}return r;}
+rem-branch-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;if(1){let k:i64=a % b;assign(r,k);}return r;}
+rem-while-zero1	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let r:i64=7;while_bounded(1,1){let k:i64=a % b;assign(r,k);}return r;}
+rem-unused-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;let k:i64=a % b;return 7;}
+rem-maybe-unused-zero	TRAP	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=0;if(1){let k:i64=a % b;}return 7;}
+rem-const-poszero	TRAP	fn main()->i64{let a:i64=1;let b:i64=0;return a % b;}
+rem-dynamic-poszero	TRAP	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,1);slice_set(arr,1,2,0);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-min-one	0	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=1;return a % b;}
+rem-dynamic-min-one	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-min-two	0	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=2;return a % b;}
+rem-dynamic-min-two	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-min-neg-two	0	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-2;return a % b;}
+rem-dynamic-min-neg-two	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-max-neg-one	0	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-1;return a % b;}
+rem-dynamic-max-neg-one	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-neg-pos	-2	fn main()->i64{let a:i64=-17;let b:i64=5;return a % b;}
+rem-dynamic-neg-pos	-2	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-17);slice_set(arr,1,2,5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-pos-neg	2	fn main()->i64{let a:i64=17;let b:i64=-5;return a % b;}
+rem-dynamic-pos-neg	2	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,17);slice_set(arr,1,2,-5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-neg-neg	-2	fn main()->i64{let a:i64=-17;let b:i64=-5;return a % b;}
+rem-dynamic-neg-neg	-2	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-17);slice_set(arr,1,2,-5);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-magic-max	32767	fn main()->i64{let a:i64=2147483647;let b:i64=65535;return a % b;}
+rem-dynamic-magic-max	32767	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,2147483647);slice_set(arr,1,2,65535);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-magic-three	1	fn main()->i64{let a:i64=2147483647;let b:i64=3;return a % b;}
+rem-dynamic-magic-three	1	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,2147483647);slice_set(arr,1,2,3);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-zero-neg-one	0	fn main()->i64{let a:i64=0;let b:i64=-1;return a % b;}
+rem-dynamic-zero-neg-one	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,0);slice_set(arr,1,2,-1);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-max-min	9223372036854775807	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-9223372036854775808;return a % b;}
+rem-dynamic-max-min	9223372036854775807	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,-9223372036854775808);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-min-min	0	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-9223372036854775808;return a % b;}
+rem-dynamic-min-min	0	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,-9223372036854775808);slice_set(arr,1,2,-9223372036854775808);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+rem-const-max-two	1	fn main()->i64{let a:i64=9223372036854775807;let b:i64=2;return a % b;}
+rem-dynamic-max-two	1	fn main()->i64{let arr:ptr=arena(0);slice_set(arr,0,2,9223372036854775807);slice_set(arr,1,2,2);let a:i64=slice_get(arr,0,2);let b:i64=slice_get(arr,1,2);return a % b;}
+wrap-max-plus-one	-9223372036854775808	fn main()->i64{return 9223372036854775807 + 1;}
+wrap-min-minus-one	9223372036854775807	fn main()->i64{return -9223372036854775808 - 1;}
+wrap-min-neg-one	-9223372036854775808	fn main()->i64{return -9223372036854775808 * -1;}
+shift-negative-count	-1	fn main()->i64{return -17 >> -1;}

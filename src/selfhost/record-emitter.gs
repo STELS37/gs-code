@@ -81,7 +81,7 @@ fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s
  (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? (op==302||op==307||op>=417&&op<=418?rs_region_check(s,i,g,op):s) :
  let count=ints_get(g,1,0),ref=ints_get(g,ib+3,0),trap=ints_get(g,ib+2,0),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
  let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && ints_get(g,tb+2,0)>=0 && tref>=0 && tref<count,262144+tref,1),ints_get(g,tb+3,0)>=0 && trap>=0 && trap<count,262144+trap,1) in
- let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in
+ let s2=(op==4 || op==5 || op==12 || op==13 || op==303 || ((op==40||op==54)&&ints_get(g,ib+1,0)==0) ? rs_br_wl_add(s1,i) : s1) in
  op==303 && trap>=0 && trap<count ? rs_trap_wl_add(s2,trap) : s2;
 /// Computes register-state is 66 as pair.
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
@@ -122,7 +122,7 @@ fn rs_im_ok(s:ints,g:ints,i:int,count:int) -> int =
 /// Computes register-state compare unequal value.
 fn rs_ne_val(g:ints,i:int,op:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,f_prev:int,praw:int,p_81_4:int,mode:int,sum124:int) -> int
   = let x=op==66 || op==40 || op==54 ? ints_get(g,4+5*(i)+(1),0) : 0 in
-    mode==5 ? 2 : mode==1 ? 13 : mode==2 ? 6-f_drop : mode==3 ? 0 : mode==4 ? 5 : f_66_as==1 ? (op==5 ? 2 : 0) : p_66_as==1 ? (op==126 ? 6-f_drop : (sum124==1 ? 4 : 5)) : op==124 && f_drop==0 ? (f_prev==1 && ((praw >> 22) & 3)!=2 ? 4 : 5) : op==125 && f_drop==0 && f_prev==0 ? 5 : (op==66 && ints_get(g,4+5*(i)+(2),0)==0 && x>=0 && x<=127 ? (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2) : ne0-(f_rcx+f_drop))-f_prev-(7*f_81_4)-(3*p_81_4)-((op==40 || op==54) && f_prev==0 ? (x==0 ? (op==54 ? 15 : 6) : x>=1 && x<=127 ? 2 : 0) : op==40 && x==0 && f_prev==1 ? 16 : op==33 && f_prev==1 ? -2 : 0);
+    mode==5 ? 2 : mode==1 ? 13 : mode==2 ? 6-f_drop : mode==3 ? 0 : mode==4 ? 5 : f_66_as==1 ? (op==5 ? 2 : 0) : p_66_as==1 ? (op==126 ? 6-f_drop : (sum124==1 ? 4 : 5)) : op==124 && f_drop==0 ? (f_prev==1 && ((praw >> 22) & 3)!=2 ? 4 : 5) : op==125 && f_drop==0 && f_prev==0 ? 5 : (op==66 && ints_get(g,4+5*(i)+(2),0)==0 && x>=0 && x<=127 ? (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2) : ne0-(f_rcx+f_drop))-f_prev-(7*f_81_4)-(3*p_81_4)-((op==40 || op==54) && f_prev==0 ? (x==0 ? (op==54 ? 15 : 6) : x>=1 && x<=127 ? 2 : 0) : op==40 && x==0 && f_prev==1 ? 13 : op==33 && f_prev==1 ? -2 : 0);
 /// Computes updated state for register-state span end compare unequal continue.
 fn rs_span_end_ne_go(s:ints,g:ints,i:int,op:int,h:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,sk_out:int,fcode:int,fold124:int,sum124:int,dead:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -352,12 +352,19 @@ fn rs_emit_arr_tail(s:ints,o:int,t:int,is_st:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s2=rs_put_i32(rs_w1b(rs_put_i32(s,o,71339340),o+4,267401545,135),o+9,t) in
     is_st==1 ? rs_s3(s2,o+13,137,12,7) : rs_put_i32(s2,o+13,1342637195);
+/// Emit a helper call followed by an exactly relaxed carry-to-trap branch.
+fn rs_arr_stub_trap(s:ints,p:int,t:int,store:int,drop:int,sh:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let o=262144+p,j=t+(store==1?12:10)+(sh==1?4:0),
+      c=rs_b1w(s,o,232,ints_get(s,12,0)+(store==1?579:560)-(p+5)) in
+    sh==1&&(j< -128||j>127)?rs_bad(s):
+    let b=sh==1?rs_b2(c,o+5,114,j<0?256+j:j):rs_put_i32(rs_b2(c,o+5,15,130),o+7,j) in
+    store==1||drop==1?b:ints_set(b,o+(sh==1?7:11),80);
 /// Computes updated state for register-state emit 4054.
-fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints
+fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int,sk:int,dr:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let o=262144+p in
-    is54==0 && a==0 && sk==1 ? ints_set(rs_put_i32(rs_b2(rs_b1w(s,o,232,ints_get(s,12,0)+560-(p+5)),o+5,15,130),o+7,t+10),o+11,80) :
-    is54==1 && a==0 ? rs_put_i32(rs_b2(rs_b1w(s,o,232,ints_get(s,12,0)+579-(p+5)),o+5,15,130),o+7,t+4) :
+    a==0&&(is54==1||sk==1)?rs_arr_stub_trap(s,p,t,is54,dr,sh):
     let off=a==0?(is54==1?2:3):a>=1&&a<=127?7+is54:9+is54,dt=a==0?(is54==1?8:6):a>=1&&a<=127?2:0 in
     rs_emit_arr_tail((is54==0 ? (a==0 ? rs_put_i32(s,o,12618072) : a>=1 && a<=127 ? rs_w2(s,o,1220577624,49283+a*65536) : rs_put_i32(rs_w1b(s,o,1220577624,5),o+5,a)) : (a==0 ? rs_b2(s,o,89,88) : a>=1 && a<=127 ? rs_w2(s,o,-1064740775,12616520+a*16777216) : rs_put_i32(rs_b2(rs_put_i32(s,o,-1064740775),o+4,72,5),o+6,a))),o+off,t+dt,is54);
 /// Updates state for register-state 303 tail.
@@ -455,7 +462,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==33 && sk==1 ? (a>=-128 && a<=127 ? rs_s4(s,262144+p,72,137,69,a<0?256+a:a) : rs_put_i32(rs_s3(s,262144+p,72,137,133),262144+p+3,a)) :
     sk==1 && (op!=40 || a!=0) && (op!=124 || (i>0 && ((ints_get(s,16+(i-1),0) >> 22) & 3)==2)) ? iterate(rs_fill,n-1,s,g,ints_get(s,4,0),262144+p) :
     op>=32&&op<=33 ? (a>=-128 && a<=127 ? ints_set(rs_b2(s,262144+p,op==33?143:255,op==33?69:117),262144+p+2,a<0?256+a:a) : rs_put_i32(rs_b2(s,262144+p,op==33?143:255,(op==33?69:117)+64),262144+p+2,a)) :
-    op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0,sk) :
+    op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0,sk,dr,raw>=67108864?1:0) :
     (let __lv1029_0=262144+p,__lv1029_1=op==4 || op==5 || op==12 || op==13,__lv1029_2=__lv1029_1 ? ints_get(s,9,0) : 0,__lv1029_3=__lv1029_1 && raw>=67108864 ? 1 : 0,__lv1029_4=__lv1029_2<0 ? 256+__lv1029_2 : __lv1029_2 in
     rs_write_op_hi_go(s,i,g,op,raw,n,sk,dr,p,__lv1029_0,__lv1029_2,__lv1029_4,f66as,__lv1029_3,(op==4 || op==13) ? rs_p814(s,g,i,op) : 0)));
 
@@ -463,117 +470,36 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
 fn rs_write_op(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = rs_write_op_go(s,i,g,op,raw,n,sk,dr,ints_get(s,5,0),ints_get(s,6,0),ints_get(s,7,0),ints_get(s,8,0),ints_get(s,10,0),op==66||op==83||op==126||op==167||op==5||op==12?((raw >> 25) & 1):0);
-/// Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
-fn rs_emit_cli(s:ints,o:int,op:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = op==308 ? rs_put_i32(s,o,1342671689) :
-    op==310 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,231),o+6,15,5,80) :
-    op==311 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,3),o+6,15,5,80) :
-    op==312 ? rs_put_i32(rs_put_i32(s,o,828333658),o+4,1342508992) :
-    op==313 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,1),o+8,15,5,80) :
-    op==314 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1213880897),o+4,51841),o+8,1599995914),o+12,65976),o+16,1342508800) :
-    op==315 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1220555103),o+4,175701893),o+8,1933523785),o+12,1149978885),o+16,255,8,80) :
-    op==316 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1213620062),o+4,29025929),o+8,-1207959552),o+12,1),o+16,1348404495) :
-    op==317 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-2092409000),o+4,-1924392724),o+8,1293427788),o+12,826656905),o+16,-1065006894),o+20,-1304361351),o+24,-654882815),o+28,2745),o+32,1221734656),o+36,-1031736841),o+40,-922793680),o+44,1209043009),o+48,-311050107),o+52,1959953477),o+56,-922793721),o+60,755025473),o+64,1288079692),o+68,692898441),o+72,112834),o+76,84869120),o+80,415531848),o+84,80) :
-    op==318 ? rs_s3(rs_s3(rs_put_i32(s,o,95969118),o+4,0,0,0),o+7,15,5,80) :
-    op==319 ? ints_set(s,o,89) :
-    op==320 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-1157680802),o+4,3),o+8,2275905),o+12,-951517184),o+16,-64),o+20,-919517697),o+24,2488),o+28,1342508800) :
-    op==321 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,217),o+8,15,5,80) :
-    op==322 ? ints_set(rs_put_i32(rs_put_i32(s,o,-1070506146),o+4,923055631),o+8,80) :
-    op==323 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-2007015848),o+4,-1240516860),o+8,192,80) :
-    op==324 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,258),o+8,15,5,80) :
-    op==325 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,263),o+8,15,5,80) :
-    op==326 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,316),o+12,15,5,80) :
-    op==327 ? rs_b2(rs_put_i32(rs_put_i32(s,o,632840030),o+4,251658241),o+8,5,80) :
-    op==328 ? rs_put_i32(rs_put_i32(s,o,15032),o+4,1342508800) :
-    op==329 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,59),o+8,15,5,80) :
-    op==330 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,4044895),o+8,84869120),o+12,80) :
-    op==331 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-457679010),o+4,251658240),o+8,5,80) :
-    op==332 ? rs_b2(rs_put_i32(rs_put_i32(s,o,565731166),o+4,251658240),o+8,5,80) :
-    op==333 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
-    op==334 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,80),o+6,15,5,80) :
-    op==335 ? rs_b2(rs_put_i32(rs_put_i32(s,o,112746334),o+4,251658240),o+8,5,80) :
-    op==336 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,74),o+6,15,5,80) :
-    op==337 ? rs_s3(rs_put_i32(rs_b2(s,o,95,184),o+2,87),o+6,15,5,80) :
-    op==338 ? rs_put_i32(rs_put_i32(s,o,14776),o+4,1342508800) :
-    op==339 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1387814750),o+4,251658240),o+8,5,80) :
-    op==340 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,89),o+8,15,5,80) :
-    op==341 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,258),o+8,15,5,80) :
-    op==342 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,263),o+8,15,5,80) :
-    op==343 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,316),o+12,15,5,80) :
-    op==344 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1236819806),o+4,251658240),o+8,5,80) :
-    op==345 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1538809694),o+4,251658240),o+8,5,80) :
-    op==346 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1522032478),o+4,251658240),o+8,5,80) :
-    op==347 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,268),o+8,15,5,80) :
-    op==348 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,17545311),o+8,84869120),o+12,80) :
-    op==349 ? rs_put_i32(rs_put_i32(s,o,10168),o+4,1342508800) :
-    op==350 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,8),o+8,15,5,80) :
-    op==351 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1337483102),o+4,251658240),o+8,5,80) :
-    op==352 ? rs_b2(rs_put_i32(rs_put_i32(s,o,599285598),o+4,251658240),o+8,5,80) :
-    op==353 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1052270430),o+4,251658240),o+8,5,80) :
-    op==354 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18397279),o+8,84869120),o+12,80) :
-    op==355 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,318),o+8,15,5,80) :
-    op==356 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1303928670),o+4,251658240),o+8,5,80) :
-    op==357 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1069047646),o+4,251658241),o+8,5,80) :
-    op==358 ? rs_b2(rs_put_i32(rs_put_i32(s,o,196632414),o+4,251658240),o+8,5,80) :
-    op==359 ? ints_set(rs_put_i32(rs_put_i32(s,o,1225231177),o+4,281494669),o+8,80) :
-    op==360 ? rs_b2(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1480677697),o+4,1582979649),o+8,163118897),o+12,251658240),o+16,5,80) :
-    op==361 ? rs_b2(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-768516258),o+4,1171403077),o+8,-1648836559),o+12,251658240),o+16,5,80) :
-    op==362 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,317),o+8,15,5,80) :
-    op==363 ? rs_put_i32(rs_put_i32(s,o,27576),o+4,1342508800) :
-    op==364 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1454923614),o+4,251658240),o+8,5,80) :
-    op==365 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1488478046),o+4,251658240),o+8,5,80) :
-    op==366 ? rs_b2(rs_put_i32(rs_put_i32(s,o,632840030),o+4,251658241),o+8,5,80) :
-    op==367 ? rs_put_i32(rs_put_i32(s,o,14776),o+4,1342508800) :
-    op==368 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,59),o+8,15,5,80) :
-    op==369 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,4044895),o+8,84869120),o+12,80) :
-    op==370 ? ints_set(rs_put_i32(rs_put_i32(s,o,5748831),o+4,84869120),o+8,80) :
-    op==371 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1404591966),o+4,251658240),o+8,5,80) :
-    op==372 ? ints_set(rs_put_i32(rs_put_i32(s,o,5552223),o+4,84869120),o+8,80) :
-    op==373 ? rs_b2(rs_put_i32(rs_put_i32(s,o,364404574),o+4,251658240),o+8,5,80) :
-    op==374 ? rs_b2(rs_put_i32(rs_put_i32(s,o,79191902),o+4,251658240),o+8,5,80) :
-    op==375 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,72),o+8,15,5,80) :
-    op==376 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,1161311),o+8,84869120),o+12,80) :
-    op==377 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,1226847),o+8,84869120),o+12,80) :
-    op==378 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1967628450),o+4,251658240),o+8,5,80) :
-    op==379 ? ints_set(rs_put_i32(rs_put_i32(s,o,4962399),o+4,84869120),o+8,80) :
-    op==380 ? rs_b2(rs_put_i32(rs_put_i32(s,o,1287151454),o+4,251658240),o+8,5,80) :
-    op==381 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,92),o+8,15,5,80) :
-    op==382 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,93),o+8,15,5,80) :
-    op==383 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,94),o+8,15,5,80) :
-    op==384 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1984405666),o+4,251658240),o+8,5,80) :
-    op==385 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18724959),o+8,84869120),o+12,80) :
-    op==386 ? ints_set(rs_put_i32(rs_put_i32(s,o,6273119),o+4,84869120),o+8,80) :
-    op==387 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,266),o+8,15,5,80) :
-    op==388 ? ints_set(rs_put_i32(rs_put_i32(s,o,20101215),o+4,84869120),o+8,80) :
-    op==389 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,16),o+8,15,5,80) :
-    op==390 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,41),o+8,15,5,80) :
-    op==391 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,42),o+8,15,5,80) :
-    op==392 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,49),o+8,15,5,80) :
-    op==393 ? rs_b2(rs_put_i32(rs_put_i32(s,o,850943838),o+4,251658240),o+8,5,80) :
-    op==395 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,43),o+8,15,5,80) :
-    op==396 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
-    op==397 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,51),o+8,15,5,80) :
-    op==398 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,55),o+12,15,5,80) :
-    op==399 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18921567),o+8,84869120),o+12,80) :
-    op==400 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,54),o+12,15,5,80) :
-    op==401 ? ints_set(rs_put_i32(rs_put_i32(s,o,19118175),o+4,84869120),o+8,80) :
-    op==402 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15317087),o+8,84869120),o+12,80) :
-    op==403 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15251551),o+8,84869120),o+12,80) :
-    op==404 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,899167),o+8,84869120),o+12,80) :
-    op==405 ? rs_s3(rs_put_i32(s,o,-1958191266),o+4,4,55,80) :
-    op==406 ? rs_put_i32(rs_put_i32(s,o,1214209624),o+4,1345782921) :
-    op==407 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1465867865),o+4,-914011908),o+8,-1991765378),o+12,-373208886),o+16,-1521945853),o+20,-2083419832),o+24,-1527576607) :
-    op==408 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-2058856359),o+4,822375881),o+8,822537152),o+12,-235452206),o+16,80) :
-    op==409 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-768518055),o+4,1959363912),o+8,-235452413),o+12,82) :
-    op==410 ? rs_b2(rs_put_i32(s,o,-750233511),o+4,248,80) :
-    op==411 ? rs_b2(rs_put_i32(s,o,-146253735),o+4,225,82) :
-    op==412 ? rs_b2(rs_put_i32(s,o,-146253735),o+4,233,82) :
-    op==413 ? rs_put_i32(rs_put_i32(rs_put_i32(s,o,961042521),o+4,-1064169528),o+8,1354806799) :
-    op==414 ? ints_set(rs_put_i32(rs_put_i32(s,o,4896863),o+4,84869120),o+8,80) :
-    op==415 ? rs_b2(rs_put_i32(rs_put_i32(s,o,-1984405666),o+4,251658240),o+8,5,80) :
-    op==416 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,17545311),o+8,84869120),o+12,80) :
-    ints_set(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,-951558306),o+4,-64),o+8,-8042241),o+12,994647672),o+16,1209627455),o+20,343471749),o+24,16679240),o+28,1929379856),o+32,1418414347),o+36,-1070528257),o+40,839169551),o+44,80);
+/// Decode one immutable printable base-32 digit; no external recipe input is admitted.
+fn rs_cli_digit(c:int) -> int = c>=48&&c<=57?c-48:c>=97&&c<=118?c-87:-1;
+/// Read one bounded immutable printable digit, rejecting malformed data.
+fn rs_cli_digit_at(t:text,i:int) -> int = rs_cli_digit(text_get(t,i,-1));
+/// Bounded offsets into the unchanged literal recipe tape.
+fn rs_cli_start(op:int) -> int =
+ let t="00041h1q232b2m3a3t4h767g7h8h8s959f9qa5akaub6bhbuc8cictd6dgdpe2eaek9f9qa5evf9fjftg8glgth8hihsi6ijiuj8jijsk5knl9lklsm6ake2b6bhdpmgmqn3ndnno2ofosp6pfppq4qfqqr4rhrqs5sespt4tftq0400000000000000000000000000u4ulv2v8vevkdgqqg8",i=2*(op-308),a=rs_cli_digit_at(t,i),b=rs_cli_digit_at(t,i+1) in
+ a<0||b<0?-1:32*a+b;
+/// Copy one decoded literal byte into the existing owner slot.
+fn rs_cli_copy(s:ints,i:int,o:int,b:int,t:text) -> ints ensures ints_len(result)==ints_len(s) =
+ let j=2*(b+i),a=rs_cli_digit_at(t,j),c=rs_cli_digit_at(t,j+1) in
+ a<0||a>15||c<0||c>15?rs_bad(s):ints_set(s,o+i,16*a+c);
+/// Preserve guard-pinned op395..407 routes and copy all other frozen literal bytes.
+fn rs_emit_cli(s:ints,o:int,op:int) -> ints ensures ints_len(result)==ints_len(s) =
+ op==395 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,43),o+8,15,5,80) :
+ op==396 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,7),o+8,15,5,80) :
+ op==397 ? rs_s3(rs_put_i32(rs_put_i32(s,o,-1201709478),o+4,51),o+8,15,5,80) :
+ op==398 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,55),o+12,15,5,80) :
+ op==399 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,18921567),o+8,84869120),o+12,80) :
+ op==400 ? rs_s3(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1514231873),o+4,-1201709478),o+8,54),o+12,15,5,80) :
+ op==401 ? ints_set(rs_put_i32(rs_put_i32(s,o,19118175),o+4,84869120),o+8,80) :
+ op==402 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15317087),o+8,84869120),o+12,80) :
+ op==403 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,15251551),o+8,84869120),o+12,80) :
+ op==404 ? ints_set(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1582979649),o+4,899167),o+8,84869120),o+12,80) :
+ op==405 ? rs_s3(rs_put_i32(s,o,-1958191266),o+4,4,55,80) :
+ op==406 ? rs_put_i32(rs_put_i32(s,o,1214209624),o+4,1345782921) :
+ op==407 ? rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(rs_put_i32(s,o,1465867865),o+4,-914011908),o+8,-1991765378),o+12,-373208886),o+16,-1521945853),o+20,-2083419832),o+24,-1527576607) :
+ let k=op>=308&&op<=416&&op!=394?op:309,n=rs_cli_span(k),b=rs_cli_start(k),
+     t="498b07505e5f48c7c0ffffffff4885ff781e493b3f73194885f678144881fe00100000730b498b54ff0831c00fb60432505fb8e70000000f05505fb8030000000f05505a5e5f31c00f05505a5e5fb8010000000f0550415a5a4881ca00000a005e5fb8010100000f05505f31c04885ff780a493b3f7305498b44ff08505e5f564889e6ba01000000b8010000000f055f50585f4883ec184c8d4c24184d89c84531d24885c0790641b20148f7d8b90a00000031d248f7f180c23049ffc84188104885c075ed4584d2740749ffc841c6002d4c89c64c89ca4c29c2b8010000000f054883c418505e5fb8050000000f0550595e31ffba0300000041ba2200000049c7c0ffffffff4531c9b8090000000f05505a5e5fb8d90000000f05505e5f31c00fb6043750585e5f8804370fb6c0505a5e5fb8020100000f05505a5e5fb8070100000f05504158415a5a5e5fb83c0100000f05505e5fb8250100000f0550b83a0000000f05505a5e5fb83b0000000f0550415a5a5e5fb83d0000000f05505e5fb8e40000000f05505e5fb8210000000f05505a5e5fb8070000000f05505fb8500000000f05505e5fb8060000000f05505fb84a0000000f05505fb8570000000f0550b8390000000f05505e5fb8520000000f05505a5e5fb8590000000f05505e5fb8490000000f05505e5fb85b0000000f05505e5fb85a0000000f05505a5e5fb80c0100000f0550415a5a5e5fb80b0100000f0550b8270000000f05505a5e5fb8080000000f05505e5fb84f0000000f05505e5fb8230000000f05505e5fb83e0000000f0550415a5a5e5fb8180100000f05505a5e5fb83e0100000f05505e5fb84d0000000f05505e5fb83f0100000f05505e5fb80b0000000f0550498b07498d44c7105041594158415a5a5e31ffb8090000000f05505e5f31d24531d24531c0b89d0000000f05505a5e5fb83d0100000f0550b86b0000000f05505e5fb8560000000f05505e5fb8580000000f05505e5fb8530000000f05505fb8540000000f05505e5fb8150000000f05505e5fb8040000000f05505a5e5fb8480000000f0550415a5a5e5fb8110000000f0550415a5a5e5fb8120000000f05505e5fb88a0000000f05505fb84b0000000f05505e5fb84c0000000f05505a5e5fb85c0000000f05505a5e5fb85d0000000f05505a5e5fb85e0000000f05505e5fb8890000000f0550415a5a5e5fb81d0100000f05505fb85f0000000f05505a5e5fb80a0100000f05505fb8320100000f05505a5e5fb8100000000f05505a5e5fb8290000000f05505a5e5fb82a0000000f05505a5e5fb8310000000f05505e5fb8320000000f055059584885c9750431c0eb0631d248f7f150595831d24885c9740348f7f152595848d3f850595848f7e152595848f7e95259584839c80f92c00fb6c050" in
+ b<0||n<1||n>85||2*(b+n)>text_len(t)?rs_bad(s):iterate(rs_cli_copy,n,s,o,b,t);
 /// Computes updated state for register-state write continue.
 fn rs_write_go(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -647,9 +573,13 @@ fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
 fn rs_mark_short(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let op=ints_get(g,4+5*(i)+(0),0) in
-    (op>13 && op!=303) || (op!=4 && op!=5 && op!=12 && op!=13 && op!=303) ? s :
+    (op!=4 && op!=5 && op!=12 && op!=13 && op!=303 && op!=40 && op!=54) ? s :
     let raw=ints_get(s,16+(i),0),p=(raw & 2097151),count=ints_get(g,1,0) in
     raw>=67108864 ? s :
+    op==40||op==54 ? (let x=ints_get(g,4+5*i+1,0),y=ints_get(g,4+5*i+2,0),
+      sk=(raw>>21)&1 in
+      x!=0||y<0||y>=count||sk!=(op==40?1:0)?s:
+      rs_mark_sh(s,i,raw,(ints_get(s,16+y,0)&2097151),p,11,1)) :
     op==303 ? (let y=ints_get(g,4+5*(i)+(2),0),x=ints_get(g,4+5*(i)+(1),0) in y<0 || y>=count || y==ints_get(s,13,0) || y==ints_get(s,14,0) ? s : rs_mark_sh(s,i,raw,(ints_get(s,16+(y),0) & 2097151),p,x<=15?25:28,1)) :
     let p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,ref=ints_get(g,4+5*(i)+(3),0) in
     ref<0 || ref>=count || (op==13 && p814==0 && i32e==0) || (op==5 && (((raw >> 25) & 1)==1 || rs_is_and5(g,i,op,ref,count)==1)) ? s :
@@ -661,7 +591,7 @@ fn rs_reoff(s:ints,i:int,g:ints) -> ints
     raw<67108864 || raw>=134217728 ? (d==0 ? s : ints_set(s,16+i,raw-d)) :
       (let op=ints_get(g,4+5*(i)+(0),0) in
        op==5 || op==12 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+3) :
-       op==4 || op==13 || op==303 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
+       op==4 || op==13 || op==303 || op==40 || op==54 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
        (d==0 ? s : ints_set(s,16+i,raw-d)));
 /// Updates state for register-state reoff fix.
 fn rs_reoff_fix(s:ints) -> ints

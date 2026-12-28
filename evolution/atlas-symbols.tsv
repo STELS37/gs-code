@@ -14750,34 +14750,39 @@ src/selfhost/record-emitter.gs:333	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:in
 src/selfhost/record-emitter.gs:338	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
 src/selfhost/record-emitter.gs:346	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
 src/selfhost/record-emitter.gs:351	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
-src/selfhost/record-emitter.gs:356	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
-src/selfhost/record-emitter.gs:364	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
-src/selfhost/record-emitter.gs:366	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
-src/selfhost/record-emitter.gs:372	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
-src/selfhost/record-emitter.gs:375	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
-src/selfhost/record-emitter.gs:382	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
-src/selfhost/record-emitter.gs:389	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
-src/selfhost/record-emitter.gs:419	rs_public_frame	(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints	-	All-scalar vectors use the shared prefix and guard, not region metadata checks.
-src/selfhost/record-emitter.gs:425	rs_region_pair	(s:ints,o:int,x:int,load:bool) -> ints	-	Save/restore the global owner base and extent in two explicit frame slots.
-src/selfhost/record-emitter.gs:430	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
-src/selfhost/record-emitter.gs:463	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
-src/selfhost/record-emitter.gs:467	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
-src/selfhost/record-emitter.gs:578	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
-src/selfhost/record-emitter.gs:600	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
-src/selfhost/record-emitter.gs:609	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
-src/selfhost/record-emitter.gs:616	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
-src/selfhost/record-emitter.gs:622	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
-src/selfhost/record-emitter.gs:629	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
-src/selfhost/record-emitter.gs:636	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
-src/selfhost/record-emitter.gs:642	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
-src/selfhost/record-emitter.gs:647	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
-src/selfhost/record-emitter.gs:658	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
-src/selfhost/record-emitter.gs:667	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
-src/selfhost/record-emitter.gs:671	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
-src/selfhost/record-emitter.gs:675	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
-src/selfhost/record-emitter.gs:683	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
-src/selfhost/record-emitter.gs:689	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
-src/selfhost/record-emitter.gs:698	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
+src/selfhost/record-emitter.gs:356	rs_arr_stub_trap	(s:ints,p:int,t:int,store:int,drop:int,sh:int) -> ints	-	Emit a helper call followed by an exactly relaxed carry-to-trap branch.
+src/selfhost/record-emitter.gs:364	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int,dr:int,sh:int) -> ints	-	Computes updated state for register-state emit 4054.
+src/selfhost/record-emitter.gs:371	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
+src/selfhost/record-emitter.gs:373	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
+src/selfhost/record-emitter.gs:379	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
+src/selfhost/record-emitter.gs:382	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
+src/selfhost/record-emitter.gs:389	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
+src/selfhost/record-emitter.gs:396	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
+src/selfhost/record-emitter.gs:426	rs_public_frame	(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints	-	All-scalar vectors use the shared prefix and guard, not region metadata checks.
+src/selfhost/record-emitter.gs:432	rs_region_pair	(s:ints,o:int,x:int,load:bool) -> ints	-	Save/restore the global owner base and extent in two explicit frame slots.
+src/selfhost/record-emitter.gs:437	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
+src/selfhost/record-emitter.gs:470	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
+src/selfhost/record-emitter.gs:474	rs_cli_digit	(c:int) -> int	-	Decode one immutable printable base-32 digit; no external recipe input is admitted.
+src/selfhost/record-emitter.gs:476	rs_cli_digit_at	(t:text,i:int) -> int	-	Read one bounded immutable printable digit, rejecting malformed data.
+src/selfhost/record-emitter.gs:478	rs_cli_start	(op:int) -> int	-	Bounded offsets into the unchanged literal recipe tape.
+src/selfhost/record-emitter.gs:482	rs_cli_copy	(s:ints,i:int,o:int,b:int,t:text) -> ints ensures ints_len(result)	-	Copy one decoded literal byte into the existing owner slot.
+src/selfhost/record-emitter.gs:486	rs_emit_cli	(s:ints,o:int,op:int) -> ints ensures ints_len(result)	-	Preserve guard-pinned op395..407 routes and copy all other frozen literal bytes.
+src/selfhost/record-emitter.gs:504	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
+src/selfhost/record-emitter.gs:526	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
+src/selfhost/record-emitter.gs:535	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
+src/selfhost/record-emitter.gs:542	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
+src/selfhost/record-emitter.gs:548	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
+src/selfhost/record-emitter.gs:555	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
+src/selfhost/record-emitter.gs:562	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
+src/selfhost/record-emitter.gs:568	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
+src/selfhost/record-emitter.gs:573	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
+src/selfhost/record-emitter.gs:588	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
+src/selfhost/record-emitter.gs:597	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
+src/selfhost/record-emitter.gs:601	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
+src/selfhost/record-emitter.gs:605	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
+src/selfhost/record-emitter.gs:613	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
+src/selfhost/record-emitter.gs:619	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
+src/selfhost/record-emitter.gs:628	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
 src/selfhost/record-projector.gs:5	tf_n	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend n.
 src/selfhost/record-projector.gs:7	tf_f	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend f.
 src/selfhost/record-projector.gs:9	tf_qt	(g:ints,f:int,p:int) -> int	-	Computes typed-record frontend qualifier tag.
@@ -40234,40 +40239,42 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:973	a_ld_s0	(m:int, v:int) -> int	buf	
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:975	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:977	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:980	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:988	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:996	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1004	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1149	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1159	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1167	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1170	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1179	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1184	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1186	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1189	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1195	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1201	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1277	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1309	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1319	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1323	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1327	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1331	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1335	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1339	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1346	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1354	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1365	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1375	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1380	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1382	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1384	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1389	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1398	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1402	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1420	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1437	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1450	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:989	a_checked_divrem_guard	(m:int) -> int	buf	x0 is dividend, x1 divisor; preserve both on the successful path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1000	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1008	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1016	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1161	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1171	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1179	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1182	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1191	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1196	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1198	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1202	w_checked_rem_guard	(m:int,a:int,b:int) -> int	buf	rem_s does not trap for INT64_MIN/-1 without this explicit guard.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1208	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1214	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1220	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1296	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1328	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1338	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1342	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1346	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1350	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1354	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1358	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1365	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1373	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1384	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1394	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1399	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1401	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1403	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1408	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1417	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1421	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving the legacy exit category.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1439	tir_read_chunk_s	(done:int, _i:int, ctx:int) -> int	read, buf	Read one bounded chunk, including a one-byte probe at the exact source limit.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1456	tir_read_file_exact	(m:int, path:int) -> int	openat, read, close, buf	Return -1 for I/O failure and -2 for resource/length overflow.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1469	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

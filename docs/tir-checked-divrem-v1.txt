@@ -1,0 +1,43 @@
+Typed IR i64 checked quotient and remainder profile v1
+
+The Typed IR i64 / and % operators form a checked signed quotient/remainder
+pair. For each representable dividend and nonzero divisor other than the
+pair (INT64_MIN, -1), division truncates toward zero and remainder is
+dividend - quotient*divisor. The remainder has the dividend's sign unless
+zero. Divisor zero and the exceptional pair (INT64_MIN, -1) both trap for
+both operators; the pair is exceptional even though its mathematical
+remainder is zero.
+
+The existing x86_64 TIR emitter explicitly guards both exceptional cases
+for both operators and exits 98 before producing a result. AArch64 now
+uses the same checked conditions, and Wasm32 div_s uses its existing
+checked behavior while rem_s carries an explicit pair guard. A Wasm
+arithmetic trap is a runtime exception, not an integer return value.
+This contract applies to raw and optimized direct Typed IR, not the
+separate native GS expression profile. Operand typing, multiplicative
+precedence, finite arithmetic, wrapping +,-,* and masked signed shift
+semantics are unchanged.
+
+An executed exceptional operation traps whether its value is used or not.
+An unexecuted branch or zero-iteration loop containing that operation
+must not trap. Constant folding and loop-invariant arithmetic proofs may
+remove only operations proved nontrapping under their existing rules.
+Existing checked memory access semantics and finite f32 behavior are
+not changed by this integer backend change.
+
+Evidence before this alignment: INT64_MIN / -1 returned INT64_MIN on
+AArch64 while x86_64 and Wasm32 trapped; INT64_MIN % -1 returned zero on
+AArch64 and Wasm32 while x86_64 trapped. Zero divisors already trapped
+on all three. Existing canonical operator descriptors define integer
+operand typing/precedence and the signed-shift profile, but do not define
+different exceptional quotient/remainder results by backend. The explicit
+incumbent x86_64 checked guards supply the TIR compatibility behavior.
+
+The executable gs-tir-checked-divrem-parity gate covers 108 direct
+fixtures, 432 exact signed results, 216 executed traps, raw/optimized
+execution on all three targets, 648 deterministic artifact comparisons,
+and 6 invalid typed inputs rejected at check and all 36 emission
+boundaries. It includes constant and memory-loaded operands, signed
+limits, zero, active/empty/nested loops and conditional or unused
+operations. Surface textual control-region preservation is a distinct
+gate because Surface optimization runs before Typed IR compilation.
