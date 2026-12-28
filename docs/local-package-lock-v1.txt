@@ -1,0 +1,179 @@
+LOCAL PACKAGE LOCK V1 — passive native data contract pilot
+
+Scope: GS-APP-LOCAL-PACKAGE-LOCK-CONTRACT. This is a bounded x86-64 native
+validator for a *caller-supplied* local data model. It reads one finite
+transport on stdin; it never opens names in records, resolves source imports,
+executes source bytes, selects a version range, accesses a registry, fetches,
+installs or rewrites a lock. A PASS proves exact supplied bytes, descriptor
+metadata graph and canonical lock consistency only. It does not authenticate
+the caller, establish actual files/source closure, identify a running compiler
+or supported target/profile, or prove a package builds, is compatible or is
+safe to publish. The language/profile/toolchain pin, file-import graph cutover
+and app lifecycle gates are separate milestones. No new GS import syntax.
+
+The conceptual descriptor model is an exact JSON object:
+  schema: gs-local-project-descriptor/v1 (root) or
+          gs-local-package-descriptor/v1 (catalog entry)
+  id: lowercase ASCII ID [a-z][a-z0-9]*(?:-[a-z0-9]+)*, length 1..63
+  version: exact MAJOR.MINOR.PATCH, components 1..9 canonical decimal
+           digits, no leading zero except 0; no semantic compatibility or
+           implicit selection implied by a version
+  entry: a declared package-relative .gs source path
+  files: array of {path, size, sha256}
+  source_set_sha256: exact canonical source-set identity as defined below
+  requires: array of {id, version, source_set_sha256}
+Paths are lowercase ASCII [a-z0-9_][a-z0-9_.-]* segments separated by '/',
+length <=128, suffix .gs; case-sensitive, no absolute root or empty/dot
+segments. Digests are exactly 64 lowercase hex characters. File sizes are
+canonical nonnegative decimal integers. The source set represents exact bytes,
+not a semantic digest, timestamp or location. Declared file IDs and per-owner
+direct dependency IDs are unique. Each package (ID, version) occurs only once
+in the supplied catalog even if repeated records are identical. Separate
+versions in the catalog are allowed; exactly one selected version per package
+ID per project. Every reachable requirement identifies exactly one child
+ID/version/source-set digest. The same exact selected child is shared once
+through a diamond, distinct IDs remain distinct even if source bytes match.
+Reject conflicts, missing exact package versions, digest mismatch and cycles
+in the reachable metadata graph. Unreachable valid descriptors do not affect
+the lock; invalid or duplicate supplied descriptors still reject. A metadata
+requirement is not an implicit source import. Actual source membership and
+compiler source-import closure require independent verification with existing
+gs_dep_graph and compiler integration, not this validator.
+
+Native transport (not a JSON parser):
+One ASCII TAB-separated row at a time, LF terminated, exact fields. Binary
+payloads and the supplied lock are lowercase hex; '-' is the empty byte
+string only in a payload or present-lock hex field. Order: V, M, C; then one
+root U, zero or more catalog U, all local F/B/R rows attached to the preceding
+U; exactly one L last. Units, local file/payload/requirement entries may be
+permuted within the model order (root first, owner group intact).
+  V<TAB>gs-local-package-lock-input/v1
+  M<TAB>materialization-label
+  C<TAB>gs-local-lock-context-fixture/v1<TAB>profile<TAB>target<TAB>toolchain-receipt-sha256
+  U<TAB>P|L<TAB>descriptor-schema<TAB>id<TAB>version<TAB>entry<TAB>source-set-sha256
+  F<TAB>path<TAB>decimal-size<TAB>declared-file-sha256
+  B<TAB>path<TAB>source-payload-hex-or-dash
+  R<TAB>dependency-id<TAB>exact-version<TAB>dependency-source-set-sha256
+  L<TAB>M
+  OR
+  L<TAB>P<TAB>supplied-lock-hex-or-dash
+P is project, L a library package, final L/M is an explicitly absent lock;
+L/P is supplied lock bytes, even if empty. Unknown records, schemas, fields,
+noncanonical hex/tokens/decimals and incomplete transport reject. No implicit
+lock generation accepted. Materialization-label is an ID-shaped illustrative
+location label, validated then excluded from canonical bytes; it is not an
+on-disk path. Context profile follows ID grammar, target follows
+[a-z0-9_]+(?:-[a-z0-9_]+)* length1..63. Any grammar-valid labels are *supplied
+data*, not a closed registry or actual profile/target recognition. The receipt
+digest is supplied and unverified as a real receipt. Fixture context schema has
+no authority and is not the eventual real toolchain pin; v1 lock binds its exact
+canonical digest. SHA-256 comparison here is ordinary byte identity, not a
+signature or trust claim.
+
+Native pilot bounds: 131072 total input bytes, explicit one-byte overflow probe,
+65 owner units including project, <=64 file rows and <=64 payload rows per owner
+(4160 each total), <=32 requirements per owner (2080 total), file declaration
+size <=1048576 but hex payload bytes constrained by input transport and <=65536
+decode area. One 2097152-byte mapping, bounded row assembly cap524280. Input
+cap counts V/M/C/U/F/B/R/L rows and final LF. Read and parsing work bounded;
+file/source/descriptor/hash checks and finite graph reachability/leaf-removal
+cycles, no recursive dependency executor. Declared file and payload sets must
+match one-to-one, sizes and content hashes exact. Empty file payload valid,
+empty file set invalid. Existing pure GS std SHA256 buffer primitive computes
+every selected and supplied source/file hash, sorted descriptor digest,
+context digest and canonical lock comparison. No source path or content used
+as command. Capacity limits are native transport limits, not GS language or
+application platform capacity.
+
+Canonical identity streams: ASCII, TAB-separated, LF after each row incl final;
+sort keys by unsigned ASCII bytes. SHA256 is over exact normalized bytes.
+Source-set rows:
+  gs-local-source-set/v1
+  file<TAB>path<TAB>size<TAB>file-bytes-sha256
+  ... exact file records sorted by path.
+Descriptor hash rows:
+  gs-local-project-descriptor/v1 or gs-local-package-descriptor/v1
+  project|package<TAB>id<TAB>version<TAB>entry
+  source-set<TAB>source-set-sha256
+  requires<TAB>dep-id<TAB>version<TAB>dep-source-set-sha256
+  ... sorted direct requirements by ID.
+Distinct descriptor digest binds kind, ID/version/entry, source-set and direct
+metadata. A changed direct child graph with identical source bytes changes
+descriptor digest/lock; an exact version does not force any global history
+assertion outside the supplied model.
+Fixture context SHA rows:
+  gs-local-lock-context-fixture/v1
+  profile<TAB>profile
+  target<TAB>target
+  toolchain-receipt<TAB>provided-toolchain-receipt-sha256
+Canonical supplied lock bytes:
+  gs-local-package-lock/v1
+  project<TAB>id<TAB>version<TAB>entry<TAB>source-set-sha256<TAB>descriptor-sha256
+  context<TAB>context-sha256
+  package<TAB>id<TAB>version<TAB>entry<TAB>source-set-sha256<TAB>descriptor-sha256
+  ... exactly one per selected package, sorted ID
+  edge<TAB>owner-kind<TAB>owner-id<TAB>dep-id<TAB>dep-version<TAB>dep-source-set-sha256
+  ... all direct edges sorted lexicographically by entire tuple (package
+      owners first, sorted ID, then project owner; sorted dependency ID).
+Project and package IDs may be equal because owner kind distinguishes.
+Canonical lock does not contain absolute paths, times, commands or source
+bytes. Verify exact lock equality; no result lock is emitted or rewritten.
+Order and materialization label do not change derived canonical bytes;
+descriptor/source digest or context changes invalidate old lock. The supplied
+lock may only be explicitly updated by the caller outside this validator.
+
+Normal exit results:
+  0 stdout GS_LOCAL_PACKAGE_LOCK=PASS DATA_ONLY (one LF; stderr empty)
+  1 stderr GS_LOCAL_PACKAGE_LOCK_ERROR=<category> (one LF; stdout empty)
+  2 I/O failure (stdin read returns error: stderr ...=IO; returned failed
+    stdout write on shape PASS: exit2; no success claim). As with ordinary
+    native I/O, signal termination before a syscall returns is outside this
+    normal-exit table. Diagnostic stream failure may suppress stderr.
+Categories: FORMAT, DUPLICATE_FILE, ENTRY_MISSING, SOURCE_BYTES_MISMATCH,
+SOURCE_SET_MISMATCH, DUPLICATE_REQUIREMENT, DUPLICATE_PACKAGE_VERSION,
+MISSING_PACKAGE_VERSION, DEPENDENCY_SOURCE_MISMATCH, VERSION_CONFLICT,
+DEPENDENCY_CYCLE, LOCK_MISSING, LOCK_MISMATCH, BOUND, IO. Descriptor/data
+validation precedes graph checking; graph validation precedes lock compare.
+Multiple simultaneously malformed fields may differ in first reported category
+between model stages; fixtures assert one main condition and documented
+single-fault categories. No actual package semantic/ABI diagnosis by this tool.
+
+Fixed native gate gs-app-local-package-lock-reference:
+  - tests/vectors/local_package_lock_model_cases_v1.jsonl (54 original
+    inert data model cases, 16 positive/38 negative) is exact preserved
+    provenance. Each line hash, mapped transport length/SHA and expected
+    category recorded in local_package_lock_native_map_v1.tsv.
+  - local_package_lock_native_cases_v1.txt is explicit full V/M/C/U/F/B/R/L
+    projection of those cases, @case<TAB>id<TAB>category and @end wrappers
+    for gate splitting only (not native transport). Source payload/lock bytes
+    are exact hex, order retained, unknown descriptor field emitted as invalid
+    X row rather than silently discarded. Unknown schema and malformed
+    lexical fields are passed as data. Merely validating row data is not
+    proof of a JSON parser or future JSON-to-row projection.
+  - local_package_lock_native_controls_v1.txt and corresponding
+    local_package_lock_native_control_map_v1.tsv add 31 native-specific
+    positive/negative controls: exact/over input, units, files, requirements
+    limits, empty payload, max id/version/path, reachable-only cycle rule,
+    unselected duplicate, malformed context, record, version, path, hex,
+    repeated payload, absent/extra row etc. 7 positive/24 reject. Total 85
+    fixed cases, 23 positive/62 negative. Map hashes bind exact byte inputs
+    and original model line identities (without terminal LF). Input fixture
+    bytes never used as instructions. The gate checks map and case IDs/counts,
+    source model line hashes, case input bytes/hash, two independent native
+    builds and ELF64 checks, exact rc/stdout/stderr for every case on both,
+    truncated transport, raw CR header and closed own stdin/stdout controls. Data fixture
+    preparation and Python oracle are scratch provenance only, not project
+    build runtime or dependency. No actual decoded fixture package is built.
+  - Gate uses source inputs explicitly listed and verified tracked seed and
+    stage checksums. The only native program run is this fixed validator.
+The following is the normative expected fixed-fixture gate receipt, not a
+claim of actual release or project readiness. The gate derives the case counts
+from both maps and checks this exact documented line before running the native
+cases; it emits the line only after all count, identity and runtime checks.
+GS_APP_LOCAL_PACKAGE_LOCK_REFERENCE=PASS model=54 native_controls=31 valid=23 reject=62 det=2/2 transport_io=8 data_only=1
+
+This is a scoped native data-contract pilot, not production JSON/lock reader
+or toolchain/package manager. Real project pin/context authentication, actual
+two independently materialized on-disk source identity and compiler import
+closure/cutover, source compatibility/application builds and any distribution
+are separately unverified. No universal package or platform readiness claim.
