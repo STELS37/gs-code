@@ -20,6 +20,35 @@ hash is a supplied identity reference, not independently established truth.
 This fixture profile is specifically local native x86-64 ELF64, CLI explicit
 exit, all declared cases required; other targets and project modes are separate.
 
+Try the exact recorded fixture from a pinned x86-64 Linux source checkout.
+The native entry source is tools/gs-spec-gen/gs_project_test_receipt.gs.
+It takes three TSV file arguments in the order projects, cases, observations,
+then the explicit declaration reference (not a project directory or a build
+command). The tracked baseline deliberately includes required mismatch and
+unobserved cases:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for COPY in a b; do
+    "$S" --det-compile tools/gs-spec-gen/gs_project_test_receipt.gs "$D/receipt.$COPY.elf" --cli --regions 0 --scalars 0
+    "$S" --check-elf64 "$D/receipt.$COPY.elf"
+    chmod u+x "$D/receipt.$COPY.elf"
+  done
+  cmp "$D/receipt.a.elf" "$D/receipt.b.elf"
+  REF=1fc16cfc53fcfad0eedcaec31f9ea9a78ac25fab3ed47f871f39b449d86653d9
+  RC=0
+  env -i PATH="" "$D/receipt.a.elf" tests/vectors/gs_project_test_receipt_projects_v1.tsv tests/vectors/gs_project_test_receipt_cases_v1.tsv tests/vectors/gs_project_test_receipt_observed_v1.tsv "$REF" || RC=$?
+  test "$RC" -eq 1
+
+Expected validator stdout is the baseline_summary line above (without the
+key prefix), stderr empty, and normal exit 1. This HOLD is the expected
+recorded result, not a compiler or validator failure. It does not run the
+declared tests. Do not remove unobserved cases or substitute a new declaration
+reference to claim completeness for the original reference.
+
 Projects table: exact project ID, FIXTURE_SOURCE_SHA256 source inventory hash,
 local dependency inventory hash, toolchain Git revision, seed hash, stage
 manifest hash, target, entry ABI, LOCAL_SOURCE_ONLY. The fixture source tree is

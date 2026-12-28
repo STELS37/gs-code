@@ -11,6 +11,35 @@ or supported target/profile, or prove a package builds, is compatible or is
 safe to publish. The language/profile/toolchain pin, file-import graph cutover
 and app lifecycle gates are separate milestones. No new GS import syntax.
 
+Try one exact tracked fixture from the root of a pinned x86-64 Linux source
+checkout. The native entry source is tools/gs-canon/gs_local_package_lock.gs,
+not an installed package-manager command. Its stdin must be one V/M/C/U/F/B/R/L
+transport including an explicitly supplied lock; do not feed it JSONL or the
+entire @case-wrapper fixture file. Extract only the fixed p01-diamond case
+as data, without executing any of its source payloads:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for COPY in a b; do
+    "$S" --det-compile tools/gs-canon/gs_local_package_lock.gs "$D/lock.$COPY.elf" --cli --regions 0 --scalars 0 --dep std/slice.gs --dep std/sha256_fast_stream.gs --dep std/binary.gs --dep std/sha256.gs --dep std/bits.gs --dep std/math.gs
+    "$S" --check-elf64 "$D/lock.$COPY.elf"
+    chmod u+x "$D/lock.$COPY.elf"
+  done
+  cmp "$D/lock.a.elf" "$D/lock.b.elf"
+  awk -F '\t' '$1=="@case"{take=($2=="p01-diamond");if(take)count++;next} $0=="@end"{take=0;next} take{print} END{if(count!=1||take)exit 1}' tests/vectors/local_package_lock_native_cases_v1.txt >"$D/diamond.tsv"
+  printf '%s  %s\n' 4a42ae242ce2f34accd32df63d2e398fa0a23ba26d737621acfdbab40791fd8f "$D/diamond.tsv" | sha256sum -c -
+  env -i PATH="" "$D/lock.a.elf" <"$D/diamond.tsv"
+
+Expected validator stdout is one line, GS_LOCAL_PACKAGE_LOCK=PASS DATA_ONLY,
+normal exit zero and no stderr. The earlier lines are build/hash checks.
+This 4419-byte fixture already includes a supplied lock. The validator
+does not generate lock bytes; LOCK_MISSING or LOCK_MISMATCH requires the
+caller to prepare/review explicit lock data independently, not automatically
+install, resolve or update dependencies.
+
 The conceptual descriptor model is an exact JSON object:
   schema: gs-local-project-descriptor/v1 (root) or
           gs-local-package-descriptor/v1 (catalog entry)

@@ -53,6 +53,8 @@ The [local text metrics reference](examples/pure-gs/local_text_metrics.txt) demo
 
 The [local reading log reference](examples/pure-gs/local_reading_log.txt) demonstrates a second bounded native app with Gregorian records, explicit schema1/2 data and non-overwriting migration.
 
+To try project evidence formats, see the [local package-lock fixture](docs/local-package-lock-v1.txt) and [recorded test receipt fixture](docs/project-test-receipt.txt). These passive native validators consume explicitly supplied fixture bytes; neither installs dependencies nor executes project tests.
+
 ## What's implemented, what's still evolving
 
 | Area | Scope |
