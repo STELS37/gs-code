@@ -11890,8 +11890,9 @@ selfhost-pure-gs/runtime/gs_launcher_p2.gs:905	run_bundler	(m:int, gd:int, src_p
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:923	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:931	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	emit_stage_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:958	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:993	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:958	stage_pub_ok	(out:int,nbytes:int,magic:int) -> bool	buf	Require the exact compiler-owned publication frame before consuming its payload.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:966	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:1001	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:8	gdb18_lit_cmd_bundle	(b:int) -> int	buf	Writes the 'bundle' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:11	lit_cmd_list_deps	(b:int) -> int	buf	Writes the 'list-deps' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:15	gdb18_lit_usage_ld	(b:int) -> int	buf	Implements gdb18 lit usage ld.
@@ -14529,57 +14530,58 @@ src/selfhost/record-elf-linker.gs:40	el_b4	(s:ints,a:int,b:int,c:int,d:int) -> i
 src/selfhost/record-elf-linker.gs:42	el_b5	(s:ints,a:int,b:int,c:int,d:int,e:int) -> ints	-	Computes updated state for record-elf-linker el byte 5.
 src/selfhost/record-elf-linker.gs:45	el_w32_at	(s:ints,pos:int,v:int) -> ints	-	Updates state for record-elf-linker el w32 at.
 src/selfhost/record-elf-linker.gs:49	el_u32	(s:ints,v:int) -> ints	-	Updates state for record-elf-linker el u32.
-src/selfhost/record-elf-linker.gs:51	el_rel	(s:ints,lbl:int) -> ints	-	Updates state for record-elf-linker el rel.
-src/selfhost/record-elf-linker.gs:55	el_mark	(s:ints,lbl:int) -> ints	-	Updates state for record-elf-linker el mark.
-src/selfhost/record-elf-linker.gs:59	el_header	(s:ints) -> ints	-	Updates state for record-elf-linker el header.
-src/selfhost/record-elf-linker.gs:62	el_exit	(s:ints,code:int) -> ints	-	Computes updated state for record-elf-linker el exit.
-src/selfhost/record-elf-linker.gs:66	el_bpf	(s:ints,op:int,jt:int,jf:int,k:int) -> ints	-	Computes updated state for record-elf-linker el bpf.
-src/selfhost/record-elf-linker.gs:69	el_bpf_ret	(s:ints,hi:int) -> ints	-	Computes updated state for record-elf-linker el bpf return.
-src/selfhost/record-elf-linker.gs:71	el_bpf_check	(s:ints,off:int,val:int) -> ints	-	Computes updated state for record-elf-linker el bpf check.
-src/selfhost/record-elf-linker.gs:74	el_bpf_check_neg1	(s:ints,off:int) -> ints	-	Computes updated state for record-elf-linker el bpf check neg1.
-src/selfhost/record-elf-linker.gs:77	el_bpf_and_eq	(s:ints,off:int,mask:int,want:int) -> ints	-	Computes updated state for record-elf-linker el bpf and compare equal.
-src/selfhost/record-elf-linker.gs:80	el_bpf_any_fd	(s:ints,nr:int) -> ints	-	Computes updated state for record-elf-linker el bpf any fd.
-src/selfhost/record-elf-linker.gs:83	el_bpf_fixed_fd	(s:ints,nr:int,fd:int) -> ints	-	Computes updated state for record-elf-linker el bpf fixed fd.
-src/selfhost/record-elf-linker.gs:87	el_bpf_rw_mut	(s:ints,allow_fs_rw:int) -> ints	-	Computes updated state for record-elf-linker el bpf rw mut.
-src/selfhost/record-elf-linker.gs:90	el_bpf_fs_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf fs ext.
-src/selfhost/record-elf-linker.gs:93	el_bpf_time_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf time ext.
-src/selfhost/record-elf-linker.gs:96	el_bpf_proc_arg2	(s:ints,nr:int,a0:int,a1:int) -> ints	-	Computes updated state for record-elf-linker el bpf proc arg2.
-src/selfhost/record-elf-linker.gs:99	el_bpf_proc_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf proc ext.
-src/selfhost/record-elf-linker.gs:102	el_bpf_net_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf net ext.
-src/selfhost/record-elf-linker.gs:105	el_bpf_udp_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf udp ext.
-src/selfhost/record-elf-linker.gs:108	el_bpf_sock_tcp	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock tcp.
-src/selfhost/record-elf-linker.gs:111	el_bpf_sock_udp	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock udp.
-src/selfhost/record-elf-linker.gs:114	el_bpf_sock_both	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock both.
-src/selfhost/record-elf-linker.gs:117	el_bpf_net_all	(s:ints,m:int) -> ints	-	Computes updated state for record-elf-linker el bpf net all.
-src/selfhost/record-elf-linker.gs:122	el_sc_fd	(s:ints,nr:int,any_f:int) -> ints	-	Computes updated state for record-elf-linker el sc fd.
-src/selfhost/record-elf-linker.gs:125	el_sc_time	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc time.
-src/selfhost/record-elf-linker.gs:128	el_sc_fd3	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc fd3.
-src/selfhost/record-elf-linker.gs:131	el_sc_fs	(s:ints,rw:int,ro:int) -> ints	-	Computes updated state for record-elf-linker el sc fs.
-src/selfhost/record-elf-linker.gs:135	el_sc_mem	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc mem.
-src/selfhost/record-elf-linker.gs:138	el_sc_dir	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc dir.
-src/selfhost/record-elf-linker.gs:141	el_sc_proc	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc proc.
-src/selfhost/record-elf-linker.gs:144	el_seccomp_filter_caps	(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints	-	Computes updated state for record-elf-linker el seccomp filter caps.
-src/selfhost/record-elf-linker.gs:167	el_transfer	(s:ints,fd:int,dyn:int) -> ints	-	Computes updated state for record-elf-linker el transfer.
-src/selfhost/record-elf-linker.gs:177	el_region_one_b	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one byte.
-src/selfhost/record-elf-linker.gs:182	el_region_one	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one.
-src/selfhost/record-elf-linker.gs:186	el_scalar_one	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for record-elf-linker el scalar one.
-src/selfhost/record-elf-linker.gs:194	el_map	(s:ints) -> ints	-	Computes updated state for record-elf-linker el map.
-src/selfhost/record-elf-linker.gs:202	el_copy_byte	(s:ints,i:int,g:ints,base:int,sbase:int,off:int) -> ints	-	Updates state for record-elf-linker el copy byte.
-src/selfhost/record-elf-linker.gs:205	el_copy_seg_step	(s:ints,k:int,g:ints,base:int,sbase:int,nb:int) -> ints	-	Computes updated state for record-elf-linker el copy seg step.
-src/selfhost/record-elf-linker.gs:210	el_patch_one	(s:ints,i:int) -> ints	-	Computes updated state for record-elf-linker el patch one.
-src/selfhost/record-elf-linker.gs:216	el_trim_z	(s:ints) -> ints	-	Computes updated state for record-elf-linker el trim z.
-src/selfhost/record-elf-linker.gs:220	el_emit_mid3	(s:ints,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid3.
-src/selfhost/record-elf-linker.gs:225	el_b3_3	(s:ints,b:int) -> ints	-	Computes updated state for record-elf-linker el byte 3.
-src/selfhost/record-elf-linker.gs:227	el_emit_mid	(s:ints,hdr:int,zo:int,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid.
-src/selfhost/record-elf-linker.gs:233	el_emit_tail3	(s:ints,koff:int,tot:int) -> ints	-	Updates state for record-elf-linker el emit tail3.
-src/selfhost/record-elf-linker.gs:237	el_emit_tail	(s:ints,g:ints,nb:int,eoff:int) -> ints	-	Updates state for record-elf-linker el emit tail.
-src/selfhost/record-elf-linker.gs:245	el_patch_92002_one	(s:ints,i:int,g:ints,slen:int,klen:int) -> ints	-	Computes updated state for record-elf-linker el patch 92002 one.
-src/selfhost/record-elf-linker.gs:252	el_92002_fin	(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 finalize.
-src/selfhost/record-elf-linker.gs:257	el_92002_go	(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 continue.
-src/selfhost/record-elf-linker.gs:262	el_emit_cli_entry	(s:ints) -> ints	-	Computes updated state for record-elf-linker el emit cli entry.
-src/selfhost/record-elf-linker.gs:266	el_cap	(ceil:int,a:int,b:int) -> int	-	Computes record-elf-linker el capacity.
-src/selfhost/record-elf-linker.gs:269	el_link_go	(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints	-	Updates state for record-elf-linker el link continue.
-src/selfhost/record-elf-linker.gs:295	gs_link_record_elf	(s:ints,g:ints) -> ints	-	Computes updated state for record-elf-linker gs link record ELF.
+src/selfhost/record-elf-linker.gs:51	el_u64	(s:ints,v:int) -> ints	-	Emit eight packed recipe bytes in little-endian order.
+src/selfhost/record-elf-linker.gs:53	el_rel	(s:ints,lbl:int) -> ints	-	Updates state for record-elf-linker el rel.
+src/selfhost/record-elf-linker.gs:57	el_mark	(s:ints,lbl:int) -> ints	-	Updates state for record-elf-linker el mark.
+src/selfhost/record-elf-linker.gs:61	el_header	(s:ints) -> ints	-	Updates state for record-elf-linker el header.
+src/selfhost/record-elf-linker.gs:64	el_exit	(s:ints,code:int) -> ints	-	Computes updated state for record-elf-linker el exit.
+src/selfhost/record-elf-linker.gs:68	el_bpf	(s:ints,op:int,jt:int,jf:int,k:int) -> ints	-	Computes updated state for record-elf-linker el bpf.
+src/selfhost/record-elf-linker.gs:71	el_bpf_ret	(s:ints,hi:int) -> ints	-	Computes updated state for record-elf-linker el bpf return.
+src/selfhost/record-elf-linker.gs:73	el_bpf_check	(s:ints,off:int,val:int) -> ints	-	Computes updated state for record-elf-linker el bpf check.
+src/selfhost/record-elf-linker.gs:76	el_bpf_check_neg1	(s:ints,off:int) -> ints	-	Computes updated state for record-elf-linker el bpf check neg1.
+src/selfhost/record-elf-linker.gs:79	el_bpf_and_eq	(s:ints,off:int,mask:int,want:int) -> ints	-	Computes updated state for record-elf-linker el bpf and compare equal.
+src/selfhost/record-elf-linker.gs:82	el_bpf_any_fd	(s:ints,nr:int) -> ints	-	Computes updated state for record-elf-linker el bpf any fd.
+src/selfhost/record-elf-linker.gs:85	el_bpf_fixed_fd	(s:ints,nr:int,fd:int) -> ints	-	Computes updated state for record-elf-linker el bpf fixed fd.
+src/selfhost/record-elf-linker.gs:89	el_bpf_rw_mut	(s:ints,allow_fs_rw:int) -> ints	-	Computes updated state for record-elf-linker el bpf rw mut.
+src/selfhost/record-elf-linker.gs:92	el_bpf_fs_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf fs ext.
+src/selfhost/record-elf-linker.gs:95	el_bpf_time_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf time ext.
+src/selfhost/record-elf-linker.gs:98	el_bpf_proc_arg2	(s:ints,nr:int,a0:int,a1:int) -> ints	-	Computes updated state for record-elf-linker el bpf proc arg2.
+src/selfhost/record-elf-linker.gs:101	el_bpf_proc_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf proc ext.
+src/selfhost/record-elf-linker.gs:104	el_bpf_net_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf net ext.
+src/selfhost/record-elf-linker.gs:107	el_bpf_udp_ext	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf udp ext.
+src/selfhost/record-elf-linker.gs:110	el_bpf_sock_tcp	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock tcp.
+src/selfhost/record-elf-linker.gs:113	el_bpf_sock_udp	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock udp.
+src/selfhost/record-elf-linker.gs:116	el_bpf_sock_both	(s:ints) -> ints	-	Computes updated state for record-elf-linker el bpf sock both.
+src/selfhost/record-elf-linker.gs:119	el_bpf_net_all	(s:ints,m:int) -> ints	-	Computes updated state for record-elf-linker el bpf net all.
+src/selfhost/record-elf-linker.gs:124	el_sc_fd	(s:ints,nr:int,any_f:int) -> ints	-	Computes updated state for record-elf-linker el sc fd.
+src/selfhost/record-elf-linker.gs:127	el_sc_time	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc time.
+src/selfhost/record-elf-linker.gs:130	el_sc_fd3	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc fd3.
+src/selfhost/record-elf-linker.gs:133	el_sc_fs	(s:ints,rw:int,ro:int) -> ints	-	Computes updated state for record-elf-linker el sc fs.
+src/selfhost/record-elf-linker.gs:137	el_sc_mem	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc mem.
+src/selfhost/record-elf-linker.gs:140	el_sc_dir	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc dir.
+src/selfhost/record-elf-linker.gs:143	el_sc_proc	(s:ints,en:int) -> ints	-	Computes updated state for record-elf-linker el sc proc.
+src/selfhost/record-elf-linker.gs:146	el_seccomp_filter_caps	(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints	-	Computes updated state for record-elf-linker el seccomp filter caps.
+src/selfhost/record-elf-linker.gs:169	el_transfer	(s:ints,fd:int,dyn:int) -> ints	-	Computes updated state for record-elf-linker el transfer.
+src/selfhost/record-elf-linker.gs:179	el_region_one_b	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one byte.
+src/selfhost/record-elf-linker.gs:184	el_region_one	(s:ints,i:int,hdr:int) -> ints	-	Computes updated state for record-elf-linker el region one.
+src/selfhost/record-elf-linker.gs:188	el_scalar_one	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for record-elf-linker el scalar one.
+src/selfhost/record-elf-linker.gs:196	el_map	(s:ints) -> ints	-	Computes updated state for record-elf-linker el map.
+src/selfhost/record-elf-linker.gs:204	el_copy_byte	(s:ints,i:int,g:ints,base:int,sbase:int,off:int) -> ints	-	Updates state for record-elf-linker el copy byte.
+src/selfhost/record-elf-linker.gs:207	el_copy_seg_step	(s:ints,k:int,g:ints,base:int,sbase:int,nb:int) -> ints	-	Computes updated state for record-elf-linker el copy seg step.
+src/selfhost/record-elf-linker.gs:212	el_patch_one	(s:ints,i:int) -> ints	-	Computes updated state for record-elf-linker el patch one.
+src/selfhost/record-elf-linker.gs:220	el_trim_z	(s:ints) -> ints	-	The unmarked legacy region/S3/S4/S5 output paths retain their original semantics.
+src/selfhost/record-elf-linker.gs:224	el_emit_mid3	(s:ints,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid3.
+src/selfhost/record-elf-linker.gs:229	el_b3_3	(s:ints,b:int) -> ints	-	Computes updated state for record-elf-linker el byte 3.
+src/selfhost/record-elf-linker.gs:231	el_emit_mid	(s:ints,hdr:int,zo:int,resSca:int) -> ints	-	Computes updated state for record-elf-linker el emit mid.
+src/selfhost/record-elf-linker.gs:237	el_emit_tail3	(s:ints,koff:int,tot:int) -> ints	-	Updates state for record-elf-linker el emit tail3.
+src/selfhost/record-elf-linker.gs:241	el_emit_tail	(s:ints,g:ints,nb:int,eoff:int) -> ints	-	Updates state for record-elf-linker el emit tail.
+src/selfhost/record-elf-linker.gs:249	el_patch_92002_one	(s:ints,i:int,g:ints,slen:int,klen:int) -> ints	-	Computes updated state for record-elf-linker el patch 92002 one.
+src/selfhost/record-elf-linker.gs:256	el_92002_fin	(s:ints,slen:int,klen:int,ecnt:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 finalize.
+src/selfhost/record-elf-linker.gs:261	el_92002_go	(s:ints,g:ints,klen:int,ecnt:int,slen:int,glen:int,tlen:int,tot:int) -> ints	-	Updates state for record-elf-linker el 92002 continue.
+src/selfhost/record-elf-linker.gs:266	el_emit_cli_entry	(s:ints) -> ints	-	Computes updated state for record-elf-linker el emit cli entry.
+src/selfhost/record-elf-linker.gs:270	el_cap	(ceil:int,a:int,b:int) -> int	-	Computes record-elf-linker el capacity.
+src/selfhost/record-elf-linker.gs:273	el_link_go	(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints	-	Updates state for record-elf-linker el link continue.
+src/selfhost/record-elf-linker.gs:299	gs_link_record_elf	(s:ints,g:ints) -> ints	-	Computes updated state for record-elf-linker gs link record ELF.
 src/selfhost/record-emitter.gs:7	rs_bad	(s:ints) -> ints	-	Updates state for register-state bad.
 src/selfhost/record-emitter.gs:11	rs_get	(s:ints,i:int) -> int	-	Computes register-state get.
 src/selfhost/record-emitter.gs:13	rs_rw	(s:ints,i:int) -> int	-	Computes register-state rw.
@@ -15476,7 +15478,7 @@ src/selfhost/source-inventory-builder.gs:1359	ib_cfn_s1	(s0:ints,hdr:int,ar:int,
 src/selfhost/source-inventory-builder.gs:1362	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints	-	Computes updated state for inventory-builder compile function run.
 src/selfhost/source-inventory-builder.gs:1371	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
 src/selfhost/source-inventory-builder.gs:1378	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
-src/selfhost/source-inventory-builder.gs:1382	ib_finish	(s:ints) -> ints	-	Computes updated state for inventory-builder finalize.
+src/selfhost/source-inventory-builder.gs:1382	ib_finish	(s:ints) -> ints	-	Publish the successful inventory with an explicit GSIP receipt at word 2047.
 src/selfhost/source-inventory-builder.gs:1392	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
 src/selfhost/source-inventory-builder.gs:1398	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
 src/selfhost/source-inventory-builder.gs:1402	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
@@ -15540,7 +15542,7 @@ src/selfhost/source-inventory-resolver.gs:200	dc_region_count	(acc:int,k:int,g:i
 src/selfhost/source-inventory-resolver.gs:202	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
 src/selfhost/source-inventory-resolver.gs:204	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
 src/selfhost/source-inventory-resolver.gs:206	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
-src/selfhost/source-inventory-resolver.gs:211	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish continue.
+src/selfhost/source-inventory-resolver.gs:211	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Publish the successful typed inventory with a GSIP receipt at word 2047.
 src/selfhost/source-inventory-resolver.gs:221	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
 src/selfhost/source-inventory-resolver.gs:227	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
 src/selfhost/source-inventory-resolver.gs:231	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.

@@ -550,7 +550,7 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn read_stage_out(out_fd:int, out_l
     ) : (
       let need = 8192 + w * 4 in let p = sys_mmap_rw(page_align(need)) in
       (p < 0 && p >= -4095) ? -1 :
-      let _cp = wr64(p, 0, buf_u64(h, 0)) in let rd = read_fd_slice(out_fd, 8192, p + 8192 + (_cp & 0), w * 4, m) in
+      let _cp = wr64(p, 0, buf_u64(h, 0)) in let rd = read_fd_slice(out_fd, 8188, p + 8188 + (_cp & 0), 4 + w * 4, m) in
       (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
     )
   ) : (is_s3 == 1 && out_len >= 44032) ? (
@@ -954,6 +954,14 @@ effect(fs_rw, mmap) fn emit_stage_diag(m:int, b:int, n:int, code:int) -> int =
   let w4 = sys_write(2,"\n",1) in
   (w0+w1+w2+w3+w4)&0;
 
+/// Require the exact compiler-owned publication frame before consuming its payload.
+effect(mmap) fn stage_pub_ok(out:int,nbytes:int,magic:int) -> bool =
+  nbytes<8224 ? false :
+  let n=rd_i32(out,4) in
+  rd_i32(out,0)==1&&n>=9&&n<=(magic==61423?1920000:3700000)&&nbytes==8192+4*n&&
+  rd_i32(out,8188)==1346982727&&rd_i32(out,8192)==magic&&
+  (magic!=61423||rd_i32(out,8212)==n);
+
 /// Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
 effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> int =
   let m1 = m + (resolve_gen_dir(m) & 0) in let gd = rd64(m1, 96) in let m2 = m1 + (join_path(o_ps1(m1), gd, S_B_S1(m1), m1) & 0) in let m3 = m2 + (join_path(o_ps2(m2), gd, S_B_S2(m2), m2) & 0) in
@@ -969,19 +977,19 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
   (s1_in < 0 && s1_in >= -4095) ? die(S_ERR_MMAP(_sl), 1, _sl) :
   let s1_cap = (src_len > 12000) ? 4194304 : 1048576 in let _h1 = wr64(wr64(wr64(wr64(s1_in, 0, s1_cap), 8, src_len), 16, src_len), 24, rd64(_sl, 0)) in
   let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in let s1_out_len0 = run_s1_cap(_sl, s1_in + ((_h1 + _e1) & 0), s1_in_len, s1_cap) in
-  let s1_bad0 = (s1_out_len0 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in let s1_out_len1 = (s1_bad0 == 1 && s1_cap < 2097152) ? run_s1_cap(_sl, s1_in, s1_in_len, 2097152) : s1_out_len0 in
-  let s1_bad1 = (s1_out_len1 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in let s1_out_len = (s1_bad1 == 1 && s1_cap < 4194304) ? run_s1_cap(_sl, s1_in, s1_in_len, 4194304) : s1_out_len1 in
+  let s1_bad0 = stage_pub_ok(rd64(m,176),s1_out_len0,61423)?0:1 in let s1_out_len1 = (s1_bad0 == 1 && s1_cap < 2097152) ? run_s1_cap(_sl, s1_in, s1_in_len, 2097152) : s1_out_len0 in
+  let s1_bad1 = stage_pub_ok(rd64(m,176),s1_out_len1,61423)?0:1 in let s1_out_len = (s1_bad1 == 1 && s1_cap < 4194304) ? run_s1_cap(_sl, s1_in, s1_in_len, 4194304) : s1_out_len1 in
   let _um1 = sys_munmap(s1_in + (s1_out_len & 0), page_align(s1_in_len)) in let s1_out = rd64(m, 176) in
-  (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ?
+  !stage_pub_ok(s1_out,s1_out_len,61423) ?
     (let d = s1_out_len >= 8192 ? rd_i32(s1_out, 0) : 0 in
     let code = d == -111 ? 111 : d == -112 ? 112 : d == -114 ? 114 : 1 in
     let detail = code != 1 ? emit_stage_diag(m,s1_out,src_len,code) : 0 in
     die(S_ERR_S1(m),code,m+(detail&0))) :
   let s1_words = rd_i32(s1_out, 4) in let s2_cap = (s1_words > 200000 || src_len > 30000) ? 4194304 : 1048576 in
-  let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in let s2_bad0 = (s2_out_len0 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
-  let s2_out_len1 = (s2_bad0 == 1 && s2_cap < 2097152) ? run_s2_cap(m, s1_out, s1_words, 2097152) : s2_out_len0 in let s2_bad1 = (s2_out_len1 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
+  let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in let s2_bad0 = stage_pub_ok(rd64(m,200),s2_out_len0,61101)?0:1 in
+  let s2_out_len1 = (s2_bad0 == 1 && s2_cap < 2097152) ? run_s2_cap(m, s1_out, s1_words, 2097152) : s2_out_len0 in let s2_bad1 = stage_pub_ok(rd64(m,200),s2_out_len1,61101)?0:1 in
   let s2_out_len = (s2_bad1 == 1 && s2_cap < 4194304) ? run_s2_cap(m, s1_out, s1_words, 4194304) : s2_out_len1 in let s2_out = rd64(m, 200) in let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
-  (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 3700000) ?
+  !stage_pub_ok(s2_out,s2_out_len,61101) ?
     (let d = s2_out_len >= 8192 ? rd_i32(s2_out, 0) : 0 in
     let code=d==-211?113:d==-213?115:d==-214?116:1 in
     let detail=code!=1?emit_stage_diag(m,s2_out,src_len,code):0 in

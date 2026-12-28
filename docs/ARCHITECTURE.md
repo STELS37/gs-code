@@ -100,6 +100,18 @@ Verification requirements before landing on `origin/main`:
 3. Clean execution under `env -i PATH=""`
 4. No new `*_gate.gs` / `*_policy.gs` / `*_soak.gs` / `*_verify.gs` / `*_harness.gs` in `std/`
 
+## Native Inventory Publication Contract
+
+Successful S1 and S2 stage results use the same bounded frame at owner capacities 1M,
+2M, and 4M words. State word 0 is success, word 1 is the payload word count,
+word 2047 is the GSIP receipt (0x50495347), and word 2048 begins inventory
+magic 61423 (S1) or 61101 (S2). The exact transport length is
+8192 + 4 * payload words. S1 also repeats that count in its raw inventory header.
+The native wrapper validates a marked frame against its actual owner extent;
+the launcher verifies receipt, magic, and exact byte length before consuming it.
+Invalid stage statuses retain their unmarked diagnostic headers and never
+publish an ELF. Unmarked generic region results preserve the legacy ABI.
+
 ## Entry-Point Effect Contract
 
 Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).

@@ -47,6 +47,8 @@ fn el_w32_at(s:ints,pos:int,v:int) -> ints =
 
 /// Updates state for record-elf-linker el u32.
 fn el_u32(s:ints,v:int) -> ints = let p=ints_get(s, 4, 0) in ints_set(el_w32_at(s,p,v),4,p+4);
+/// Emit eight packed recipe bytes in little-endian order.
+fn el_u64(s:ints,v:int) -> ints = el_u32(el_u32(s,v),v>>32);
 /// Updates state for record-elf-linker el rel.
 fn el_rel(s:ints,lbl:int) -> ints =
  let p=ints_get(s, 4, 0),r=ints_get(s, 5, 0) in
@@ -212,9 +214,11 @@ fn el_patch_one(s:ints,i:int) -> ints =
  el_w32_at(s,pos,target-pos-4);
 
 
-/// Computes updated state for record-elf-linker el trim z.
+/// Trim compiler inventory results only under an explicit GSIP receipt.
+/// Validate success, typed/raw magic, raw total, positive words and actual owner extent.
+/// The unmarked legacy region/S3/S4/S5 output paths retain their original semantics.
 fn el_trim_z(s:ints) -> ints =
- el_b2(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(el_b5(s,72,129,250,0,0),64,0,116,56,72),129,250,0,0,0),1,116,47,72,129),250,0,0,128,0),117,110,131,62,1),117,105,139,70,4),133,192,116,98,131),126,12,1,116,10),72,141,4,133,0),1,0,0,235,72),72,141,4,133,0),0,16,0,235,62),129,190,240,171,0),0,121,99,1,0),117,24,139,134,244),171,0,0,133,192),116,50,72,141,4),128,72,141,4,133),0,172,0,0,235),26,131,62,1,117),31,139,70,4,133),192,116,24,131,126),12,1,116,192,72),141,4,133,0,32),0,0,72,57,208),119,35,72,137,194),235,30,72,129,250),0,0,1,0,118),21,72,131,124,22),248,0,117,13,72),131,234,8,72,129),250,0,0,1,0),119,235);
+ el_b3(el_u32(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(el_u64(s,8358751277160235336),72057598240704534),-9223370960943968908),-9151314439553347840),5283644853163392190),-9130993866960007344),-9139927898252115718),100056657650512062),48401079714215168),158896874358016),327998062537295872),-8977667471919284091),-8861880603130920642),-8994966322376248128),-395956078203827074),4605788736280592384),4503601859038536),72203848634613227),4572782566308511744),-9135426456971425813),67181259970838718),9008017464128512),4116418702292807424),5195030813034419334),5188146908178482317),537557299421958201),7649623187848179179),1082288157097615107),281479179487243),69830518258537846),-9131038441175773835),16777466),0,119,235);
 
 /// Computes updated state for record-elf-linker el emit mid3.
 fn el_emit_mid3(s:ints,resSca:int) -> ints =

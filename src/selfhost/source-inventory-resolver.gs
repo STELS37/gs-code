@@ -207,16 +207,16 @@ fn dc_pub_mode(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int =
  let rt=dc_type(ints_get(g, p+8, -1)),f0=dc_form(g,p,0),rop=ints_get(s, (2057+26*((ints_get(s, dc_loc(s)+ints_get(g, p+6, -1), -1))-1)), -1) in
  regions==0 ? (f0!=3&&rt==3&&(rop==42||rop>=4&&rop<=5||rop==31||rop==47) ? 1 : rt!=3&&(a>=1||rop==30) ? 2 : 0) :
  regions<=8&&regions==nreg ? (f0==3 ? 4 : rt!=3&&a>=2 ? 3 : 0) : 0;
-/// Computes updated state for source-inventory-resolver dc publish continue.
+/// Publish the successful typed inventory with a GSIP receipt at word 2047.
 fn dc_publish_go(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
   let pl=ints_get(g, 7, -1),psrc=8+15*f+11*ints_get(g, 3, -1),ext=regions>3?5:0,ln=9+26*n+44*f+ext,tot=ln+pl,eb=2057+26*n+44*f in
   ints_get(s, 5, -1)!=1||ints_get(s, 3, -1)!=f||ints_get(g, p, -1)!=ints_get(g, 4, -1)||mode==0||(mode>=3&&mode<=4&&a<1)||a>20||
   dc_type(ints_get(g, p+8, -1))==0||ln>dc_lncap(s)||
   owner<1||owner>4194304||loanA<0||loanA>4194304||
   (loanB<0||loanB>524288||(loanB>0&&loanA==0))||(loanC<0||loanC>524288||(loanC>0&&loanB==0))||(loanD<0||loanD>524288||(loanD>0&&loanC==0))||(loanE<0||loanE>524288||(loanE>0&&loanD==0))||(loanF<0||loanF>524288||(loanF>0&&loanE==0))||(loanG<0||loanG>524288||(loanG>0&&loanF==0)) ? dc_bad(s) :
-  let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f+((ints_get(g, 1, -1)>>8)<<16),(mode==1 ? 0-1 : mode==2 ? 0-2 :
+  let c0=iterate(dc_copy,44*f,s,2057+26*n) in ints_set(dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f+((ints_get(g, 1, -1)>>8)<<16),(mode==1 ? 0-1 : mode==2 ? 0-2 :
   mode==3 ? 0-1000-iterate(dc_reg_mask,a<8?a:8,0,g,p) :
-  regions>3 ? 0-regions : 0)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot);
+  regions>3 ? 0-regions : 0)),2053,owner,loanA,loanB,4*(owner+loanA+loanB+loanC+loanD+loanE+loanF+loanG)),0,1,tot),2047,1346982727);
 /// Computes updated state for source-inventory-resolver dc publish.
 fn dc_publish(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
   let f=ints_get(g, 2, -1),p=ints_get(s, dc_q(s)+ints_get(s, dc_qo(s)+f-1, -1), -1),a=ints_get(g, p+7, -1),regions=iterate(dc_region_count,a,0,g,p),
