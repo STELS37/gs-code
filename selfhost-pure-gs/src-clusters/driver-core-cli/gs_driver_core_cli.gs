@@ -261,7 +261,7 @@ fn gdcc_bbuf_cap() -> int = 4194304;
 fn sm_meta(m:int) -> int = gdcc_o_bpos(m)+8;
 /// Map records are 16 bytes: merged start+length, module+line+source-column.
 fn sm_rows(m:int) -> int = sm_meta(m)+56;
-/// Reset map for this exact emission generation, preserving the entry module ID.
+/// Reset map generation while preserving root module identity and initial module count.
 effect(mmap) fn sm_reset(m:int) -> int =
   let t=sm_meta(m) in
   (wr_u64_le(t,0,0)+wr_u64_le(t,8,0)+wr_u64_le(t,24,0))&0;
@@ -1342,17 +1342,35 @@ effect(mmap, openat, read, close, fstat, readlink) fn bnd_scan_all_step(st:int, 
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
   let base = lim & 65535 in
   let ntot = (lim >> 16) & 65535 in
-  let idx = (lim >> 32) != 0 ? base - i : base + i in
-  idx < 0 ? acc :
-  idx >= ntot ? acc :
+  let idx = ((lim >> 32) & 1) != 0 ? base - i : base + i in
+  acc < 0 || idx < 0 || idx >= ntot ? acc :
+  (((lim >> 33) & 1) != 0 && idx == rd_u64_le(sm_meta(m),32)) ? acc :
   rd_u64_le(m + 6352896, idx * 8) == 1 ? acc :
   let _mk = wr_u64_le(m + 6352896, idx * 8, 1)+wr_u64_le(sm_meta(m),16,idx) in
-  let sz = read_file_only(m, m + 6320128 + idx * 512) in
-  sz < 0 ? (acc & 0) - 1 :
-  let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
-  let _wn = gdcc_bbuf_put1(m, out_fd, 10) in
-  let _sm = _wn<0?sm_invalid(m):sm_append(m,1,0,0) in
-  acc + ((_mk + _e + _wn + _sm) & 0);
+  let sz = read_file_only(m + (_mk & 0), m + 6320128 + idx * 512) in
+  sz < 0 ? -1 :
+  let e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
+  e != sz ? -1 :
+  let wn = gdcc_bbuf_put1(m + (e & 0), out_fd, 10) in
+  wn < 0 ? -1 : acc + (sm_append(m,1,0,0) & 0);
+
+/// Emit all dependencies in canonical order, then the authored root exactly once.
+/// Store its actual merged byte floor for the inventory-stage ownership proof.
+effect(mmap, openat, read, write, close, fstat) fn bnd_emit_root_last(m:int, out_fd:int, ntot:int) -> int =
+  let t = sm_meta(m) in let entry = rd_u64_le(t,32) in let initial = rd_u64_le(t,40) in
+  entry < 0 || entry >= ntot || initial <= 0 || initial > ntot ? -1 :
+  let e1 = ntot > initial ? iterate(bnd_emit_step, ntot-initial, 0, m, out_fd,
+    (ntot-1) | (ntot << 16) | (1 << 32) | (1 << 33)) : 0 in
+  let e2 = e1 < 0 ? e1 : iterate(bnd_emit_step, ntot, e1, m+(e1&0), out_fd,
+    (ntot << 16) | (1 << 33)) in
+  e2 < 0 ? -1 :
+  let floor = rd_u64_le(t + (e2 & 0),0) in let mark = wr_u64_le(t,48,floor) in
+  let e3 = bnd_emit_step(0,0,m+(mark&0),out_fd,entry|(ntot<<16)) in
+  e3 < 0 ? -1 :
+  let fl = gdcc_bbuf_flush(m+(e3&0),out_fd) in
+  fl < 0 ? -1 :
+  let st=gdcc18_o_stat(m) in let fs=sys_fstat(out_fd,st+(fl&0)) in
+  fs<0||rd_u64_le(st+(fs&0),48)!=rd_u64_le(t,0)||rd_u64_le(t,0)<=floor ? -1 : 0;
 
 /// Iterate step seeding explicit --dep CLI paths into module table.
 effect(mmap, openat, close, readlink) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
@@ -1368,10 +1386,11 @@ effect(mmap, openat, read, write, close, fstat, getpid, readlink) fn bnd_prepare
   let _dep_ign = (_lf & 0) in
   let _zc = sm_reset(m)+wr_u64_le(m + 6320000, 0, 0) + wr_u64_le(m + 6354432, 0, 0) + wr_u64_le(m + 6489128, 0, 0) + wr_u64_le(m + 6489136, 0, 0) + wr_u64_le(gdcc_o_bpos(m), 0, 0) in
   let _sd = start_idx < argc ? iterate(bnd_seed_deps_step, argc - start_idx, 0, m, argc, start_idx) : 0 in
-  let n_cli = rd_u64_le(m + 6320000, 0) + ((_zc + _sd) & 0) in
-  let entry=bnd_add_mod(m,src) in
-  let _as=wr_u64_le(sm_meta(m),32,entry) in
-  let _sc = iterate(bnd_scan_all_step, 64, 0, m) in
+  let entry=bnd_add_mod(m+((_zc+_sd)&0),src) in
+  entry < 0 ? -1 :
+  let initial=rd_u64_le(m+6320000+(entry&0),0) in
+  let _as=wr_u64_le(sm_meta(m),32,entry)+wr_u64_le(sm_meta(m),40,initial) in
+  let _sc = iterate(bnd_scan_all_step, 64, 0, m+(_as&0)) in
   let ntot = rd_u64_le(m + 6320000, 0) + ((_as + _sc) & 0) in
   let bp = m + 6353408 in
   let _p0 = wr_u64_le(bp, 0, 6877954509372224559) + buf_set_byte(bp, 8, 98) + buf_set_byte(bp, 9, 110) + buf_set_byte(bp, 10, 100) + buf_set_byte(bp, 11, 95) in
@@ -1379,11 +1398,9 @@ effect(mmap, openat, read, write, close, fstat, getpid, readlink) fn bnd_prepare
   let _p2 = buf_set_byte(bp + p1, 0, 46) + buf_set_byte(bp + p1, 1, 103) + buf_set_byte(bp + p1, 2, 115) + buf_set_byte(bp + p1, 3, 0) in
   let out_fd = sys_openat(-100, bp + (_p2 & 0), 131649, 420) in
   out_fd < 0 ? -1 :
-  let _e1 = ntot > (n_cli + 1) ? iterate(bnd_emit_step, ntot - (n_cli + 1), 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
-  let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
-  let _fl = gdcc_bbuf_flush(m, out_fd) in
-  let _cl = sys_close(out_fd) in
-  (_fl < 0 || _e1 < 0 || _e2 < 0 ? -1 : 1) + (_cl & 0);
+  let emitted=bnd_emit_root_last(m,out_fd,ntot) in
+  let cl=sys_close(out_fd+(emitted&0)) in
+  emitted<0||cl!=0 ? -1 : 1;
 
 /// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
@@ -1461,6 +1478,35 @@ effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) ->
     next_idx + 2 + ((_ef0 + _we) & 0)
   ) : next_idx;
 
+
+/// Parse whether an explicit ordinal is a terminated negative decimal, excluding -0.
+effect(mmap) fn bnd_negative_ordinal_step(st:int,i:int,p:int) -> int =
+  (st&2)!=0 ? st :
+  let c=buf_byte(p,i+1) in c==0 ? st|2 :
+  c<48||c>57 ? 6 : st|(c!=48?1:0);
+
+/// Collect the last explicit ordinal policy without changing nonnegative selection.
+effect(mmap) fn bnd_ordinal_policy_step(st:int,i:int,av:int,n:int,flag:int) -> int =
+  let k=i+3 in k>=n ? st :
+  let p=rd_u64_le(av,k*8) in gdcc18_cstr_eq(p,flag)!=1 ? st :
+  k+1>=n ? 2 :
+  let v=rd_u64_le(av,(k+1)*8) in
+  (buf_byte(v,0)==45&&iterate(bnd_negative_ordinal_step,64,0,v)==3)?1:2;
+
+/// Encode the exact emitted root start in the reserved automatic ordinal range.
+effect(mmap) fn bnd_write_entry_ordinal(m:int) -> int =
+  let floor=rd_u64_le(sm_meta(m),48) in let buf=m+7021392 in
+  let n=sbuf_i64(buf,0,0-1000000000-floor,gdcc18_o_tmp(m)) in buf_set_byte(buf,n,0)&0;
+
+/// Default and negative-auto selection require a root-owned canonical entry receipt.
+effect(mmap) fn bnd_append_entry_guard(m:int,av:int,n:int,use_bnd:int) -> int =
+  use_bnd!=1 ? n :
+  let flag=m+7021376 in let f=lit_opt_ord(flag) in
+  let policy=iterate(bnd_ordinal_policy_step,n>3?n-3:0,0,av,n,flag+(f&0)) in
+  policy==2 ? n :
+  let v=bnd_write_entry_ordinal(m) in
+  let w=wr_u64_le(av,n*8,flag)+wr_u64_le(av,(n+1)*8,m+7021392)+wr_u64_le(m+7021416,0,1) in
+  n+2+((v+w)&0);
 
 // ---- Wave 3: automatic std/*.gs retry via gs_dep_resolver.elf on E_S1_PARSE ----
 /// Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
@@ -1569,18 +1615,17 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
       let out_fd = sys_openat(-100, bp, 131649, 420) in
       out_fd < 0 ? -1 : (
         let _zb = sm_reset(m)+wr_u64_le(gdcc_o_bpos(m), 0, 0) in
-        let _e1 = ntot > 1 ? iterate(bnd_emit_step, ntot - 1, 0, m, out_fd, (ntot - 1) | (ntot << 16) | (1 << 32)) : 0 in
-        let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
-        let _fl = gdcc_bbuf_flush(m, out_fd) in
-        let _cl = sys_close(out_fd) in
-        (_fl < 0 || _e1 < 0 || _e2 < 0) ? -1 : (
+        let emitted=bnd_emit_root_last(m+((_clm+_zb)&0),out_fd,ntot) in
+        let _cl=sys_close(out_fd+(emitted&0)) in
+        (emitted<0||_cl!=0) ? -1 : (
+          let guard=rd_u64_le(m+7021416,0)==1?bnd_write_entry_ordinal(m):0 in
           let mb = m + 7018800 in
           let mp0 = v2_lit_autodep_msg(mb) in
           let mp1 = gdcc18_sbuf_u64(mb, mp0, ntot - n_before, gdcc18_o_tmp(m)) in
           let mp2 = mp1 + v2_lit_autodep_suf(mb + mp1) in
           let _wm = gdcc18_write_all(2, mb, mp2) in
           let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
-          run_child_wait_err(m, lbin, av + ((_clm + _zb + _e1 + _e2 + _fl + _cl + _wm + _zs) & 0), o_ep(m))
+          run_child_wait_err(m, lbin, av + ((_clm + _zb + emitted + _cl + guard + _wm + _zs) & 0), o_ep(m))
         )
       )
     )
@@ -1651,7 +1696,8 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let av = o_av(m) in
   let _a = (wr_u64_le(av, 0, lbin + (_lb & 0)) + wr_u64_le(av, 8, src_eff) + wr_u64_le(av, 16, p1 + (_p1 & 0)) + _env + _lf_d) & 0 in
   let raw_next = argc > 4 ? ((iterate(copy_nodep_step, argc - 4, 4 | (3 << 16), m, 4, argc) >> 16) & 65535) : 3 in
-  let next_idx = bnd_append_auto_cli(m, av, raw_next, use_bnd) in
+  let auto_idx = bnd_append_auto_cli(m, av, raw_next, use_bnd) in
+  let next_idx = bnd_append_entry_guard(m,av,auto_idx,use_bnd) in
   let _an = wr_u64_le(av, next_idx * 8, 0) in
   let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
   let rc1_0 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in

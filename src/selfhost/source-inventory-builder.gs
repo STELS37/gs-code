@@ -1496,7 +1496,7 @@ fn ib_compile_fn(s:ints,q:int,src:ints) -> ints =
 fn ib_copy_pool_out(s:ints,k:int,oc:int) -> ints =
   ints_set(s,oc+k,ints_get(s,ib_lp(s)+k,-1));
 
-/// Publish the successful inventory with an explicit GSIP receipt at word 2047.
+/// Publish inventory GSIP plus canonical selected-entry byte+1 and GSEP receipt.
 fn ib_finish(s:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
   let qc=ints_get(s,6,-1),tr=ints_get(s,9,-1),oc=ints_get(s,8,-1),ln=oc-2048,
@@ -1504,13 +1504,20 @@ fn ib_finish(s:ints) -> ints =
       tfi=ints_get(s,21,-1),esym=ints_get(s,ib_fb(s,tfi)+7,-1) in
   tr>(ints_len(s)==4194304?131072:ints_len(s)==2097152?65536:33600) ? ints_set(s,0,-103) : pl>(ints_len(s)==4194304?400000:ints_len(s)==2097152?200000:131072) ? ints_set(s,0,-104) : oc+pl>(ints_len(s)==4194304?1600000:ints_len(s)==2097152?900000:380000) ? ints_set(s,0,-105) : qc<1||tr<1||pl<0||8+15*qc+11*tr!=ln ? ints_set(s,0,0) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
-  ints_set(ints_set(ib_s4(ib_s4(s1,2048,61423,3+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot),2047,1346982727);
+  ints_set(ints_set(ints_set(ints_set(ib_s4(ib_s4(s1,2048,61423,3+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot),
+    2045,ints_get(s,ib_fb(s,tfi),-1)+1),2046,1346720583),2047,1346982727);
+
+/// Preserve canonical source errors; only a successful root-owned entry may publish.
+fn ib_finish_entry(s:ints,ordinal:int) -> ints =
+  ints_get(s,0,-1)!=1?s:
+  (ordinal<=-1000000000&&ints_get(s,ib_fb(s,ints_get(s,21,-1)),-1)<(0-1000000000-ordinal))?ints_set(s,0,0):
+  ib_finish(s);
 
 /// Updates state for inventory-builder build after scan.
 fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
   let fc=ints_get(s,5,-1),tfi=ordinal<0 ? fc-1 : ordinal in
   ints_get(s,0,-1)!=1 ? s : ints_get(s,20,-1)!=0||fc<1||tfi<0||tfi>=fc ? ints_set(s,0,0) :
-  ib_finish(iterate(ib_compile_fn,ib_fcap(s),ib_queue_fn(ib_set2(ib_set2(ib_eff_prop_all(s,src),6,0,8,2056),9,0,21,tfi),tfi),src));
+  ib_finish_entry(iterate(ib_compile_fn,ib_fcap(s),ib_queue_fn(ib_set2(ib_set2(ib_eff_prop_all(s,src),6,0,8,2056),9,0,21,tfi),tfi),src),ordinal);
 
 /// Computes updated state for inventory-builder after lex.
 fn ib_after_lex(s:ints,src:ints,ordinal:int) -> ints =

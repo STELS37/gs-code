@@ -11982,7 +11982,7 @@ selfhost-pure-gs/runtime/gs_launcher_p2.gs:931	run_s2_cap	(m:int, s1_out:int, s1
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	emit_stage_diag	(m:int, b:int, n:int, code:int) -> int	fs_rw, buf	Emits stage-origin diagnostic coordinates explicitly relative to the effective merged source.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:958	stage_pub_ok	(out:int,nbytes:int,magic:int) -> bool	buf	Require the exact compiler-owned publication frame before consuming its payload.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:966	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:1001	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:1004	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:8	gdb18_lit_cmd_bundle	(b:int) -> int	buf	Writes the 'bundle' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:11	lit_cmd_list_deps	(b:int) -> int	buf	Writes the 'list-deps' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:15	gdb18_lit_usage_ld	(b:int) -> int	buf	Implements gdb18 lit usage ld.
@@ -12472,7 +12472,7 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:257	gdcc_o_b
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:259	gdcc_bbuf_cap	() -> int	-	Bundle 4 MiB output buffer capacity.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:261	sm_meta	(m:int) -> int	-	Map arena follows the bundle cursor; all records remain private to this compile.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:263	sm_rows	(m:int) -> int	-	Map records are 16 bytes: merged start+length, module+line+source-column.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:265	sm_reset	(m:int) -> int	buf	Reset map for this exact emission generation, preserving the entry module ID.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:265	sm_reset	(m:int) -> int	buf	Reset map generation while preserving root module identity and initial module count.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:269	sm_invalid	(m:int) -> int	buf	Mark the entire map unusable rather than returning partial coordinates.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:271	sm_append	(m:int,n:int,line:int,col:int) -> int	buf	Account for the exact number of bytes emitted; synthetic spans have line zero.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:282	sm_lookup_step	(hit:int,i:int,m:int,pos:int) -> int	buf	Find a matching half-open segment; bytes emitted only synthetically have no match.
@@ -12609,333 +12609,338 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1296	bnd_fin
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1307	bnd_emit_lines_step	(pos:int, i:int, m:int, out_fd:int, sz:int) -> int	buf, openat, read, write, close, fstat	Iterate step emitting non-import lines of a module into bundle.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1334	bnd_scan_all_step	(st:int, i:int, m:int) -> int	buf, openat, read, close, fstat, readlink	Iterate step transitively scanning imports for all queued modules.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1342	bnd_emit_step	(acc:int, i:int, m:int, out_fd:int, lim:int) -> int	buf, openat, read, write, close, fstat	Iterate step concatenating resolved module contents into bundle.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1358	bnd_seed_deps_step	(st:int, i:int, m:int, argc:int, start_idx:int) -> int	buf, openat, close, readlink	Iterate step seeding explicit --dep CLI paths into module table.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1365	bnd_prepare	(m:int, src:int, start_idx:int, argc:int) -> int	buf, openat, read, write, close, fstat, getpid, readlink	Resolves transitive imports and writes single-file bundle to disk.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1389	copy_nodep_step	(st:int, i:int, m:int, start_idx:int, argc:int) -> int	buf	Iterate step copying CLI args while stripping --dep flags.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1401	bnd_scan_flags_step	(st:int, i:int, av:int, n:int) -> int	buf	Iterate step scanning CLI args for bundle/mode/effect flags.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1422	bnd_append_auto_cli	(m:int, av:int, next_idx:int, use_bnd:int) -> int	buf	Appends automatic --cli flag when compiling a CLI target.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1467	v2_lit_dep_resolver_path	(b:int) -> int	buf	Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1479	v2_lit_autodep_msg	(b:int) -> int	buf	Writes literal "AUTO_DEP: resolved " into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1488	v2_lit_autodep_suf	(b:int) -> int	buf	Writes literal " std/*.gs\n" into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1496	v2_run_dep_resolver	(m:int, srcp:int, obuf:int) -> int	buf, fork, execve, wait4, pipe2, dup2, read, close, exit_group	Runs dependency resolver ELF to discover missing source imports.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1528	v2_clear_emit_step	(acc:int, i:int, m:int, ntot:int) -> int	buf	Iterate step zeroing emitted dependency table slots.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1531	v2_parse_autodep_step	(st:int, _i:int, m:int, obuf:int, olen:int) -> int	buf, openat, close, readlink	Iterate step parsing resolver stdout lines into --dep entries.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1557	v2_retry_with_autodep	(m:int, srcp:int, lbin:int, av:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group, readlink	Retries deterministic compile with auto-resolved dependencies.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1592	lit_proc_self_exe	(b:int) -> int	buf	Writes literal "/proc/self/exe" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1595	lit_slash_stages	(b:int) -> int	buf	Writes literal "/stages" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1598	lit_slash_stages_launcher	(b:int) -> int	buf	Writes literal "/stages/gs_launcher_p2.elf" (26 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1601	gdcc18_find_last_slash_step	(last:int, i:int, buf:int, n:int) -> int	buf	Iterate step finding the last '/' byte offset in a path string.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1604	resolve_self_stages_dir	(m:int, dst:int) -> int	buf, readlink	Resolves bootstrap stages directory relative to self executable.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1620	resolve_self_launcher_path	(m:int, dst:int) -> int	buf, readlink	Resolves bootstrap launcher ELF path relative to self executable.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1636	cmd_det_compile	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group	CLI subcommand performing deterministic two-pass compilation.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1680	lit_cmd_fp	(b:int) -> int	buf	Writes literal "--fixed-point" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1683	lit_cmd_ld	(b:int) -> int	buf	Writes literal "--list-deps" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1686	gdcc18_lit_usage_ld	(b:int) -> int	buf	Writes literal "Usage: gs_driver_core_cli --list-deps <src.gs>\n" into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1691	o_pids	(m:int) -> int	-	Returns arena offset for o_pids (m + 6311024).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1693	o_sarg	(m:int, idx:int) -> int	-	Returns arena offset for o_sarg (m + 6311552 + idx * 512).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1696	spawn_child_async	(path:int, av:int, ep:int) -> int	fork, execve, exit_group, buf	Spawns child process asynchronously via fork/execve without waiting.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1703	spawn_stage_step	(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int	buf, openat, read, write, close, fstat, fork, execve, unlinkat, exit_group	Iterate step spawning one bootstrap stage compilation child.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1732	wait_stage_step	(ok_acc:int, idx:int, m:int) -> int	buf, wait4	Iterate step waiting for one asynchronous stage build child.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1742	build_gen_seq	(m:int, in_gen:int, out_gen:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group	Builds a full S1-S5 bootstrap generation sequentially in gdir.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1755	ld_match_import	(fb:int, pos:int) -> int	buf	Checks if buffer slice at pos starts with an import statement.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1761	ld_find_nl_step	(st:int, idx:int, fb:int, sz:int) -> int	buf	Iterate step finding next newline offset during list-deps scan.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1767	ld_scan_step	(pos:int, _i:int, fb:int, sz:int) -> int	buf, write	Iterate step scanning source file and printing discovered imports.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1774	gdcc18_cmd_list_deps	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand printing transitive imports for a source file.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1783	verify_boot_step	(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int	buf, openat, read, write, close, fstat	Iterate step comparing SHA-256 digests of two bootstrap generations.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1806	cleanup_gen_step	(_s:int, idx:int, m:int, gdir:int) -> int	buf, unlinkat	Iterate step unlinking one temporary stage artifact file.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1812	cleanup_gen_dir	(m:int, gdir:int) -> int	buf, unlinkat	Removes temporary bootstrap generation files from gdir.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1819	fpj_lit_hdr1	(b:int) -> int	buf	Writes literal "{\"mode\":\"fixed-point\",\"status\":\"" (32 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1822	fpj_lit_hdr2	(b:int) -> int	buf	Writes literal "\",\"stages_ok\":" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1825	fpj_lit_hdr3	(b:int) -> int	buf	Writes literal ",\"stages_expected\":5,\"zero_libc\":" (33 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1828	fpj_lit_hdr_err	(b:int) -> int	buf	Writes literal ",\"error\":\"E_BOOTSTRAP_FAIL\"" (27 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1831	fpj_lit_hdr4	(b:int) -> int	buf	Writes literal ",\"stages\":[" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1834	fpj_lit_s1	(b:int) -> int	buf	Writes literal "{\"name\":\"" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1837	fpj_lit_s2	(b:int) -> int	buf	Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1840	fpj_lit_s3	(b:int) -> int	buf	Writes literal ",\"sha256\":\"" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1843	fpj_lit_s4	(b:int) -> int	buf	Writes literal "\",\"match\":" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1846	fpj_lit_s5	(b:int) -> int	buf	Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1849	fpj_sbuf_bool	(b:int, pos:int, v:int) -> int	buf	Appends JSON boolean literal 'true' or 'false' at b+pos without forward refs.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1855	verify_boot_json_step	(st:int, idx:int, m:int, gen1:int, gen2:int) -> int	buf, openat, read, close, fstat	Iterate step verifying one bootstrap stage and appending JSON entry into o_out+1024.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1886	fpj_emit_json	(m:int, ok:int, ok_cnt:int, z_all:int, has_err:int, arr_len:int) -> int	buf, write	Emits fixed-point bootstrap summary JSON line to stdout and returns 0 on PASS, 1 on FAIL.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1904	gdcc18_cmd_bootstrap	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group	CLI subcommand executing fixed-point S1-S5 self-bootstrap.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1940	lit_cmd_diag_json	(b:int) -> int	buf	Writes literal "--diag=json" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1943	lit_cmd_diag_json_dash	(b:int) -> int	buf	Writes literal "--diag-json" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1946	dcli_is_diag_json	(ptr:int, tmp:int) -> int	buf	Returns 1 if CLI argument equals '--json', else 0.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1951	dcli_i64_min	() -> int	-	Returns signed 64-bit minimum integer constant (INT64_MIN).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1953	dcli_idiv_safe	(a:int, b:int) -> int	-	Performs signed division guarding against division by zero and INT64_MIN/-1.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1956	dcli_mod_safe	(a:int, b:int) -> int	-	Performs signed modulo guarding against division by zero and INT64_MIN%-1.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1959	dcli_guard_frame	(arity:int) -> int	-	Computes 16-byte-aligned stack guard frame size for arity.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1961	dcli_arg_stack_offset	(arity:int, i:int) -> int	-	Computes stack byte offset for argument i given total arity.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1964	dcli_fn_sig_valid_multiline	(has_arrow:int, has_eq:int, param_count:int) -> int	-	Returns 1 if a multiline function signature header is valid.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1968	lit_cmd_help	(b:int) -> int	buf	Writes literal "--help" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1971	lit_cmd_h	(b:int) -> int	buf	Writes literal "-h" (3 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1974	lit_cmd_version	(b:int) -> int	buf	Writes literal "--version" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1977	lit_cmd_compile	(b:int) -> int	buf	Writes literal "--compile" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1980	lit_cmd_build	(b:int) -> int	buf	Writes literal "build" (6 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1983	lit_ver_str	(b:int) -> int	buf	Writes literal "gs multicall pure-gs v26 (zero-libc driver-core-cli)\n" (53 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1986	lit_seed_path	(b:int) -> int	buf	Writes literal "bootstrap/gs-seed.x86_64.elf" (29 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1989	lit_cmd_run	(b:int) -> int	buf	Writes literal "run" (4 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1992	lit_cmd_test	(b:int) -> int	buf	Writes literal "test" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1995	lit_rt_pre	(b:int) -> int	buf	Writes literal "/tmp/gs_rt_" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1998	lit_rt_suf	(b:int) -> int	buf	Writes literal ".elf" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2001	lit_doc_t1	(b:int) -> int	buf	Writes literal "GS_DOCTOR=" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2004	lit_doc_t2	(b:int) -> int	buf	Writes literal " mode=self-contained seed_ok=" (29 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2007	lit_doc_t3	(b:int) -> int	buf	Writes literal " seed_bytes=" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2010	lit_doc_t4	(b:int) -> int	buf	Writes literal " seed_sha256=" (13 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2013	lit_doc_t5	(b:int) -> int	buf	Writes literal " launcher=bootstrap/stages/gs_launcher_p2.elf launcher_ok=" (58 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2016	lit_doc_t6	(b:int) -> int	buf	Writes literal " gen_dir=bootstrap/stages stages_ok=" (36 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2019	lit_doc_t7	(b:int) -> int	buf	Writes literal "/5 supply_chain=" (16 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2022	lit_doc_t8	(b:int) -> int	buf	Writes literal " elf_ok=" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2025	lit_doc_t9	(b:int) -> int	buf	Writes literal "/7 total_bytes=" (15 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2028	lit_doc_t10	(b:int) -> int	buf	Writes literal " zero_libc=" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2031	lit_doc_j1	(b:int) -> int	buf	Writes literal "{\"status\":\"" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2034	lit_doc_j2	(b:int) -> int	buf	Writes literal "\",\"mode\":\"self-contained\",\"seed_ok\":" (36 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2037	lit_doc_j3	(b:int) -> int	buf	Writes literal ",\"seed_bytes\":" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2040	lit_doc_j4	(b:int) -> int	buf	Writes literal ",\"seed_sha256\":\"" (16 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2043	lit_doc_j5	(b:int) -> int	buf	Writes literal "\",\"launcher\":\"bootstrap/stages/gs_launcher_p2.elf\",\"launcher_ok\":" (65 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2046	lit_doc_j6	(b:int) -> int	buf	Writes literal ",\"gen_dir\":\"bootstrap/stages\",\"stages_ok\":" (42 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2049	lit_doc_j7	(b:int) -> int	buf	Writes literal ",\"stages_expected\":5,\"supply_chain\":\"" (37 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2052	lit_doc_j8	(b:int) -> int	buf	Writes literal "\",\"elf_ok\":" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2055	lit_doc_j9	(b:int) -> int	buf	Writes literal ",\"elf_expected\":7,\"total_bytes\":" (32 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2058	lit_doc_j10	(b:int) -> int	buf	Writes literal ",\"cap_bytes\":1048576,\"headroom_bytes\":" (38 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2061	lit_doc_j11	(b:int) -> int	buf	Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2064	gdccw16_lit_true	(b:int) -> int	buf	Writes literal "true" into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2068	gdccw16_lit_false	(b:int) -> int	buf	Writes literal "false" into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2073	sbuf_bool	(b:int, pos:int, v:int) -> int	buf, write	Appends JSON boolean literal 'true' or 'false' to buffer b at pos.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2076	cmd_doctor	(m:int, json_mode:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand checking toolchain health, stages, and ELF integrity.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2149	copy_rt_arg_step	(st:int, i:int, av:int, argc:int) -> int	buf	Iterate step forwarding runtime arguments to test execution child.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2153	cmd_run_test	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group	CLI subcommand compiling and executing a target in isolated mode.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2184	lit_cmd_activate	(b:int) -> int	buf	Writes literal "activate" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2187	lit_cmd_activate2	(b:int) -> int	buf	Writes literal "--activate" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2190	lit_cmd_rollback	(b:int) -> int	buf	Writes literal "rollback" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2193	lit_cmd_rollback2	(b:int) -> int	buf	Writes literal "--rollback" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2196	lit_cmd_vrec	(b:int) -> int	buf	Writes literal "verify-receipts" (15 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2199	lit_cmd_vrec2	(b:int) -> int	buf	Writes literal "--verify-receipts" (17 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2202	lit_flag_cas_dir	(b:int) -> int	buf	Writes literal "--cas-dir" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2205	lit_def_cas_dir	(b:int) -> int	buf	Writes literal ".gs-cache/cas" (13 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2208	lit_suf_current	(b:int) -> int	buf	Writes literal "/current" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2211	lit_suf_receipts	(b:int) -> int	buf	Writes literal "/receipts.jsonl" (15 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2214	lit_suf_cur_tmp	(b:int) -> int	buf	Writes literal "/.current.tmp." (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2217	lit_k_op	(b:int) -> int	buf	Writes literal "\"op\":\"" (6 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2220	lit_k_req_id	(b:int) -> int	buf	Writes literal "\"request_id\":\"" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2223	lit_k_prev	(b:int) -> int	buf	Writes literal "\"prev\":\"" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2226	lit_k_new	(b:int) -> int	buf	Writes literal "\"new\":\"" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2229	lit_k_cas_dir	(b:int) -> int	buf	Writes literal "\"cas_dir\":\"" (11 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2232	lit_k_prev_rec	(b:int) -> int	buf	Writes literal "\"prev_receipt_sha256\":\"" (23 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2235	lit_v_activate	(b:int) -> int	buf	Writes literal "activate" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2238	lit_v_none	(b:int) -> int	buf	Writes literal "none" (4 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2241	lit_err_dc_eff	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_EFFECT_VIOLATION rc1=" (46 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2244	lit_err_dc_s1	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S1_PARSE rc1=" (36 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2247	lit_err_dc_s2	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S2_RESOLVE rc1=" (38 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2250	lit_err_dc_s3	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S3_PROJECT rc1=" (38 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2253	lit_err_dc_s5	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S5_LINK rc1=" (35 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2256	lit_err_dc_hs1	(b:int) -> int	buf	Writes literal " hint=check_syntax_or_type_or_effect_annotation\n" (48 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2259	lit_err_dc_hs2	(b:int) -> int	buf	Writes literal " hint=check_import_or_symbol_resolution\n" (40 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2262	lit_err_dc_hs3	(b:int) -> int	buf	Writes literal " hint=check_record_projection_or_lower_limits\n" (46 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2265	lit_err_dc_hs5	(b:int) -> int	buf	Writes literal " hint=check_elf64_link_constraints\n" (35 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2268	lit_err_dc_s4	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_S4_EMIT rc1=" (37 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2271	lit_err_dc_rc2	(b:int) -> int	buf	Writes literal " rc2=" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2274	lit_err_dc_src	(b:int) -> int	buf	Writes literal " src=" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2277	lit_err_dc_heff	(b:int) -> int	buf	Writes literal " hint=check_effect_mask_or_syscalls\n" (36 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2280	lit_err_dc_hs4	(b:int) -> int	buf	Writes literal " hint=check_s4_emitter_constraints_or_opcode\n" (45 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2283	lit_err_dc_clinoeff	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_CLI_NO_EFFECT rc1=" (43 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2286	lit_err_dc_hclinoeff	(b:int) -> int	buf	Writes literal " hint=add_effect_or_drop_cli_flag\n" (34 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2289	lit_err_dc_mdep	(b:int) -> int	buf	Writes literal 'ERR[det-compile]: code=E_MISSING_DEP rc1=' (41 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2291	lit_err_dc_hmdep	(b:int) -> int	buf	Writes literal ' hint=check_dep_path_and_permissions\n' (37 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2293	lit_dg_dup	(b:int) -> int	buf	Writes literal 'E_DUP_SYMBOL duplicate_fn:' (26 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2295	lit_dg_undef	(b:int) -> int	buf	Writes literal 'E_UNDEFINED_SYMBOL' (18 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2297	lit_dg_arity	(b:int) -> int	buf	Writes literal 'E_ARITY' (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2299	lit_dg_got	(b:int) -> int	buf	Writes literal ' got=' (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2301	lit_dg_exp	(b:int) -> int	buf	Writes literal ':expected=' (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2303	lit_dg_eff	(b:int) -> int	buf	Writes literal 'E_EFFECT_VIOLATION' (18 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2305	lit_dg_str_lit_arg	(b:int) -> int	buf	Writes literal "E_S2_STR_LIT_ARG" (16 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2307	lit_gserr_pfx	(b:int) -> int	buf	Writes literal "GS_ERR|" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2309	lit_gserr_clinoeff	(b:int) -> int	buf	Writes literal "E_CLI_NO_EFFECT" (15 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2311	lit_gserr_mdep	(b:int) -> int	buf	Writes literal "E_MISSING_DEP" (13 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2313	lit_gserr_s1	(b:int) -> int	buf	Writes literal "E_S1_PARSE" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2315	lit_gserr_s2	(b:int) -> int	buf	Writes literal "E_S2_RESOLVE" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2317	lit_gserr_s3	(b:int) -> int	buf	Writes literal "E_S3_PROJECT" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2319	lit_gserr_s4	(b:int) -> int	buf	Writes literal "E_S4_EMIT" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2321	lit_gserr_s5	(b:int) -> int	buf	Writes literal "E_S5_LINK" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2323	lit_gserr_loc0	(b:int) -> int	buf	Writes literal ":0:0|" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2325	lit_gserr_rc1	(b:int) -> int	buf	Writes literal " rc1=" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2327	lit_gserr_hclinoeff	(b:int) -> int	buf	Writes literal "add_effect_or_drop_cli_flag" (27 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2329	lit_gserr_hmdep	(b:int) -> int	buf	Writes literal "check_dep_path_and_permissions" (30 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2331	lit_gserr_hs1	(b:int) -> int	buf	Writes literal "check_syntax_or_type_or_effect_annotation" (41 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2333	lit_gserr_hs2	(b:int) -> int	buf	Writes literal "check_import_or_symbol_resolution" (33 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2335	lit_gserr_hs3	(b:int) -> int	buf	Writes literal "check_record_projection_or_lower_limits" (39 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2337	lit_gserr_hs4	(b:int) -> int	buf	Writes literal "check_s4_emitter_constraints_or_opcode" (38 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2339	lit_gserr_hs5	(b:int) -> int	buf	Writes literal "check_elf64_link_constraints" (28 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2342	lit_ea_hex	(b:int) -> int	buf	Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2345	lit_ea_cas	(b:int) -> int	buf	Writes literal "ERR[activate]: CAS artifact missing or SHA-256 mismatch (fail-closed)\n" (70 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2348	lit_ea_sym	(b:int) -> int	buf	Writes literal "ERR[activate]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2351	lit_ea_rec	(b:int) -> int	buf	Writes literal "ERR[activate]: failed to append receipt\n" (40 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2354	lit_ea_use	(b:int) -> int	buf	Writes literal "usage: gs-seed activate <cas_sha256> <consumer_dir> <evidence_sha256>..." (110 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2357	lit_er_use	(b:int) -> int	buf	Writes literal "usage: gs-seed rollback <consumer_dir> [--json]\n" (48 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2360	lit_er_cur	(b:int) -> int	buf	Writes literal "ERR[rollback]: current symlink missing\n" (39 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2363	lit_er_prev	(b:int) -> int	buf	Writes literal "ERR[rollback]: no previous version in receipts\n" (47 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2366	lit_er_cas	(b:int) -> int	buf	Writes literal "ERR[rollback]: previous CAS artifact missing or SHA-256 mismatch\n" (65 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2369	lit_er_sym	(b:int) -> int	buf	Writes literal "ERR[rollback]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2372	lit_er_rec	(b:int) -> int	buf	Writes literal "ERR[rollback]: failed to append receipt\n" (40 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2375	lit_ev_use	(b:int) -> int	buf	Writes literal "usage: gs-seed verify-receipts <consumer_dir> [--json]\n" (55 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2378	lit_ev_miss	(b:int) -> int	buf	Writes literal "ERR[verify-receipts]: receipts.jsonl missing or empty\n" (54 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2381	lit_ev_brk	(b:int) -> int	buf	Writes literal "ERR[verify-receipts]: chain break at line " (42 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2384	lit_ga_ok	(b:int) -> int	buf	Writes literal "GS_ACTIVATE=OK request_id=" (26 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2387	lit_ga_idem	(b:int) -> int	buf	Writes literal "GS_ACTIVATE=IDEMPOTENT request_id=" (34 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2390	lit_ga_cons	(b:int) -> int	buf	Writes literal " consumer=" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2393	lit_ga_art	(b:int) -> int	buf	Writes literal " artifact=" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2396	lit_ga_act	(b:int) -> int	buf	Writes literal " active=" (8 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2399	lit_ga_prev	(b:int) -> int	buf	Writes literal " prev=" (6 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2402	lit_ga_new	(b:int) -> int	buf	Writes literal " new=" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2405	lit_ga_bytes	(b:int) -> int	buf	Writes literal " bytes=" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2408	lit_gr_ok	(b:int) -> int	buf	Writes literal "GS_ROLLBACK=OK consumer=" (24 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2411	lit_gv_ok	(b:int) -> int	buf	Writes literal "GS_VERIFY_RECEIPTS=PASS consumer=" (33 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2414	lit_gv_lines	(b:int) -> int	buf	Writes literal " lines=" (7 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2417	lit_gv_head	(b:int) -> int	buf	Writes literal " head=" (6 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2420	lit_ja_ok	(b:int) -> int	buf	Writes literal "{\"status\":\"OK\",\"consumer\":\"" (27 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2423	lit_ja_idem	(b:int) -> int	buf	Writes literal "{\"status\":\"IDEMPOTENT\",\"request_id\":\"" (37 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2426	lit_ja_art	(b:int) -> int	buf	Writes literal "\",\"artifact\":\"" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2429	lit_ja_act	(b:int) -> int	buf	Writes literal "\",\"active\":\"" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2432	lit_ja_cons	(b:int) -> int	buf	Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2435	lit_ja_rep	(b:int) -> int	buf	Writes literal "\",\"replayed\":true}\n" (19 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2438	lit_ja_prev	(b:int) -> int	buf	Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2441	lit_ja_new	(b:int) -> int	buf	Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2444	lit_ja_end	(b:int) -> int	buf	Writes literal "\"}\n" (3 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2447	lit_jv_ok	(b:int) -> int	buf	Writes literal "{\"status\":\"PASS\",\"consumer\":\"" (29 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2450	lit_jv_lines	(b:int) -> int	buf	Writes literal "\",\"lines\":" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2453	lit_jv_head	(b:int) -> int	buf	Writes literal ",\"head\":\"" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2456	lit_jv_fail	(b:int) -> int	buf	Writes literal "{\"status\":\"FAIL\",\"code\":\"RECEIPT_CHAIN_BREAK\",\"detail\":\"pr..." (98 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2459	lit_jv_line	(b:int) -> int	buf	Writes literal "\",\"line\":" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2462	lit_jv_fend	(b:int) -> int	buf	Writes literal "}\n" (2 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2465	lit_rl_p1	(b:int) -> int	buf	Writes literal "{\"op\":\"activate\",\"request_id\":\"" (31 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2468	lit_rl_p2	(b:int) -> int	buf	Writes literal "\",\"source\":\"cas\",\"cas_dir\":\"" (28 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2471	lit_rl_p3	(b:int) -> int	buf	Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2474	lit_rl_p4	(b:int) -> int	buf	Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2477	lit_rl_p5	(b:int) -> int	buf	Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2480	lit_rl_p6	(b:int) -> int	buf	Writes literal "\",\"evidence_sha256\":\"" (21 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2483	lit_rl_p7	(b:int) -> int	buf	Writes literal "\",\"prev_receipt_sha256\":\"" (25 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2486	lit_rl_p8	(b:int) -> int	buf	Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2489	lit_rr_p1	(b:int) -> int	buf	Writes literal "{\"op\":\"rollback\",\"source\":\"cas\",\"cas_dir\":\"" (43 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2493	o_v2_art	(m:int) -> int	-	Returns arena offset for o_v2_art (m + 7000000).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2495	o_v2_lnk	(m:int) -> int	-	Returns arena offset for o_v2_lnk (m + 7000512).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2497	o_v2_rec	(m:int) -> int	-	Returns arena offset for o_v2_rec (m + 7001024).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2499	o_v2_tmp	(m:int) -> int	-	Returns arena offset for o_v2_tmp (m + 7001536).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2501	o_v2_prev	(m:int) -> int	-	Returns arena offset for o_v2_prev (m + 7002048).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2503	o_v2_cas	(m:int) -> int	-	Returns arena offset for o_v2_cas (m + 7002560).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2505	o_v2_hex	(m:int) -> int	-	Returns arena offset for o_v2_hex (m + 7003072).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2507	o_v2_exp	(m:int) -> int	-	Returns arena offset for o_v2_exp (m + 7003200).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2509	o_v2_got	(m:int) -> int	-	Returns arena offset for o_v2_got (m + 7003328).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2511	o_v2_rbp	(m:int) -> int	-	Returns arena offset for o_v2_rbp (m + 7004608).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2513	o_v2_rbc	(m:int) -> int	-	Returns arena offset for o_v2_rbc (m + 7004864).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2515	o_v2_cur	(m:int) -> int	-	Returns arena offset for o_v2_cur (m + 7005376).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2517	o_v2_jb	(m:int) -> int	-	Returns arena offset for o_v2_jb (m + 7006000).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2519	o_v2_lit	(m:int) -> int	-	Returns arena offset for o_v2_lit (m + 7008192).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2521	o_v2_lit2	(m:int) -> int	-	Returns arena offset for o_v2_lit2 (m + 7008704).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2523	o_v2_lit3	(m:int) -> int	-	Returns arena offset for o_v2_lit3 (m + 7009216).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2525	o_v2_op	(m:int) -> int	-	Returns arena offset for o_v2_op (m + 7009728).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2527	o_v2_jscr	(m:int) -> int	-	Returns scratch arena offset for canonical JSON slice and key decoding.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2530	gdcc18_is_hex64_step	(ok:int, i:int, s:int) -> int	buf	Iterate step verifying each character is lowercase/uppercase hex.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2536	is_hex64	(s:int) -> int	buf	Returns 1 if C-string at s is a valid 64-character hex digest.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2542	v2_fill_zero64_step	(acc:int, i:int, dst:int) -> int	buf	Iterate step writing ASCII '0' into a 64-byte hash buffer.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2545	v2_fill_zero64	(dst:int) -> int	buf	Fills dst with 64 ASCII '0' characters (genesis receipt hash).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2551	v2_basename_step	(last:int, i:int, s:int) -> int	buf	Iterate step tracking index after last '/' in path string.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2557	v2_basename	(s:int) -> int	buf	Returns pointer to filename basename component of path s.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2563	v2_join2	(dst:int, dir:int, suf:int) -> int	buf	Concatenates dir and suf strings directly into dst buffer.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2570	v2_join_slash	(dst:int, dir:int, name:int) -> int	buf	Joins dir and name with '/' into dst buffer for v2 activation.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2578	v2_hash_buf_hex	(m:int, ptr:int, len:int, out_hex:int) -> int	buf	Computes SHA-256 hex digest of ptr[0..len] into out_hex.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2589	v2_strip_key_step	(pos:int, i:int, key:int, out:int) -> int	buf	Iterate step copying unquoted JSON key bytes from "\"key\":\"" format into out.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2595	v2_extract_json_str	(m:int, buf:int, blen:int, key:int, out:int, cap:int) -> int	buf	Extracts a top-level string value for key using canonical std/codec_json.gs.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2611	v2_read_file_raw	(m:int, path:int) -> int	buf, openat, read, close, fstat	Reads raw bytes of file at path into arena buffer and returns length.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2626	v2_append_file	(path:int, buf:int, len:int) -> int	buf, openat, write, close	Appends len bytes from buf to file at path creating if absent.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2634	v2_atomic_symlink	(m:int, cons_dir:int, target:int) -> int	buf, symlink, rename, unlinkat, getpid	Atomically replaces 'current' symlink via temp link and rename(2).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2651	v2_next_nl_step	(pos:int, _i:int, buf:int, len:int) -> int	buf	Iterate step finding the next newline byte inside buffer.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2656	v2_line_end	(buf:int, start:int, len:int) -> int	buf	Returns offset of newline or end-of-buffer starting at start.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2661	v2_last_line_step	(st:int, _i:int, buf:int, len:int) -> int	buf	Iterate step locating the final non-empty line in a JSONL buffer.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2671	v2_last_receipt_hash	(m:int, rec_path:int, out_hex:int) -> int	buf, openat, read, close, fstat	Reads receipt log and extracts SHA-256 hash of its last entry.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2683	v2_has_rid_step	(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int	buf	Iterate step scanning receipt log for an existing request_id.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2696	v2_has_request_id	(m:int, rec_path:int, rid:int) -> int	buf, openat, read, close, fstat	Returns 1 if request_id already appears in receipt log, else 0.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2703	v2_find_prev_step	(st:int, _i:int, m:int, fb:int, len:int) -> int	buf	Iterate step locating the previous valid receipt entry in log.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2724	v2_parse_act_flags_step	(st:int, i:int, argc:int) -> int	buf	Iterate step parsing activation CLI flags and values.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2739	v2_has_json_flag	(argc:int, start:int) -> int	buf	Returns 1 if '--json' flag appears in argv[start..argc].
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2748	dg_is_id_start	(c:int) -> int	-	Returns 1 if byte c is an ASCII identifier start character.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2752	dg_is_id_char	(c:int) -> int	-	Returns 1 if byte c is an ASCII identifier continuation character.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2756	dg_is_ws	(c:int) -> int	-	Returns 1 if byte c is horizontal whitespace (space, tab, CR).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2760	dg_eq_kw_fn	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "fn".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2764	dg_eq_kw_eff	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "effect".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2770	dg_is_sys_prefix	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice begins with ASCII "sys_".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2775	dg_is_kw_or_builtin	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice matches a GS keyword or builtin excluded from undefined checks.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2842	dg_slice_eq_step	(acc:int, i:int, a:int, b:int, n:int) -> int	buf	Iterate step comparing two byte slices of equal length n.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2846	dg_slice_eq	(a:int, b:int, n:int) -> int	buf	Returns 1 if two byte slices of length n are identical.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2850	dg_skip_id_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping identifier characters starting at st.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2854	dg_skip_ws_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping horizontal whitespace starting at pos.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2858	dg_skip_eol_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step counting bytes until end-of-line.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2862	dg_skip_str_step	(st:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping a double-quoted string literal after opening quote.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2874	dg_scan_parens_step	(st:int, i:int, buf:int, n:int) -> int	buf	Iterate step finding matching closing paren and counting top-level commas and non-ws chars.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2896	dg_count_parens	(buf:int, n:int, after_open:int) -> int	buf	Returns arg/param count from parenthesized list starting right after '('.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2903	dg_find_fn_step	(acc:int, i:int, ctx:int, name_p:int, name_l:int) -> int	buf	Iterate step searching fn_tbl for name slice; returns entry index or -1.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2913	dg_find_fn	(ctx:int, name_p:int, name_l:int) -> int	buf	Looks up function name in fn_tbl; returns index or -1.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2918	dg_fmt_loc	(out:int, pos:int, ctx:int, line:int, col:int) -> int	buf	Appends " <path>:<line>:<col>" into out buffer at pos and returns new pos.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2929	dg_emit_dup	(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int	buf, write	Emits "E_DUP_SYMBOL duplicate_fn:<name> <path>:<line>:<col>\n".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2939	dg_emit_undef	(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int	buf, write	Emits "E_UNDEFINED_SYMBOL <path>:<line>:<col> <name>\n".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2950	dg_emit_arity	(ctx:int, got:int, exp:int, line:int, col:int) -> int	buf, write	Emits "E_ARITY <path>:<line>:<col> got=<got>:expected=<exp>\n".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2964	dg_emit_eff	(ctx:int, fn_line:int) -> int	buf, write	Emits "E_EFFECT_VIOLATION <path>:<fn_line>:1\n".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2973	dg_eq_kw_let	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "let".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2977	dg_skip_wsnl_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping horizontal whitespace and newlines.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2981	dg_sv_add	(ctx:int, buf:int, off:int, n:int) -> int	buf	Records a local identifier bound to a string literal (let id = "...").
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2990	dg_sv_has_step	(acc:int, i:int, ctx:int, buf:int, key:int) -> int	buf	Iterate step checking whether sv_tbl[i] matches buf[off..off+n].
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3001	dg_sv_has	(ctx:int, buf:int, off:int, n:int) -> int	buf	Returns 1 if identifier slice buf[off..off+n] is bound to a string literal.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3008	dg_scan_str_arg_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf	Iterate step scanning call args for direct string literals or string-lit-bound ids.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3043	dg_emit_str_lit_arg	(ctx:int, line:int, col:int) -> int	buf, write	Emits "E_S2_STR_LIT_ARG <path>:<line>:<col>\n".
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3052	dg_has_str_lit_arg	(ctx:int, buf:int, n:int, after_open:int) -> int	buf	Returns 1 if any top-level argument starting after '(' is a string literal or string-lit-bound id.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3057	dg_reg_fn	(ctx:int, buf:int, n:int, name_p:int, name_l:int) -> int	buf, write	Registers a function declaration in fn_tbl; returns 1 if duplicate emitted.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3077	dg_p1_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf, write	Pass-1 iterate step registering top-level fn declarations and checking duplicates.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3131	dg_p2_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf, write	Pass-2 iterate step checking calls for effect violations, arity mismatches, and undefined symbols.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3206	dg_mod_p1_step	(st:int, i:int, m:int, ctx:int) -> int	buf, openat, read, close, fstat, write	Iterate step running pass 1 across one module file.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3218	dg_mod_p2_step	(st:int, i:int, m:int, ctx:int) -> int	buf, openat, read, close, fstat, write	Iterate step running pass 2 across one module file.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3231	diag_s12_run	(m:int) -> int	buf, openat, read, close, fstat, write	Scans registered modules on S1/S2 error path and emits structured diagnostics to stderr.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3247	lit_gserr_type	(b:int) -> int	buf	Encodes the exact typed-operand diagnostic code.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3250	lit_gserr_dup	(b:int) -> int	buf	Encodes the exact duplicate-symbol diagnostic code.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3253	lit_hint_int_bool	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3256	lit_hint_bool_int	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3259	lit_hint_type	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3262	lit_hint_name	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3265	lit_hint_arity	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3268	lit_hint_dup	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3271	sm_format_loc	(m:int,b:int,p:int,srcp:int,rec:int) -> int	buf	Print a mapped original source path and 1-based byte line/column, or explicit 0:0.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3281	v2_diag_dc_fail	(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int	buf, openat, read, close, fstat, write	Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3314	cmd_activate	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid	CLI subcommand atomically activating an artifact with receipt chaining.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3419	cmd_rollback	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid	CLI subcommand rolling back active symlink using receipt chain.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3489	v2_verify_step	(st:int, _i:int, m:int, fb:int, len:int) -> int	buf	Iterate step verifying hash chain links across receipt JSONL lines.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3507	cmd_verify_receipts	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand verifying integrity of a receipt JSONL hash chain.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3559	lit_cmd_supply_chain	(b:int) -> int	buf	Writes literal "supply-chain-verify" (20 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3562	lit_cmd_receipts_all	(b:int) -> int	buf	Writes literal "receipts-verify-all" (20 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3565	lit_scv_json_ok	(b:int) -> int	buf	Writes literal "{\"mode\":\"supply-chain-verify\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3568	lit_rva_json_ok	(b:int) -> int	buf	Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3571	lit_rva_fail	(b:int) -> int	buf	Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"FAIL\"}\n" (48 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3574	lit_stages_sums	(b:int) -> int	buf	Writes literal "bootstrap/stages/SHA256SUMS" (28 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3578	cmd_supply_chain_verify	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group	CLI subcommand verifying supply-chain artifact and receipt chain.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3585	cmd_receipts_verify_all	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand verifying all receipt chains across managed targets.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3597	gdcc18_lit_cmd_bundle	(b:int) -> int	buf	Writes literal "--bundle" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3600	lit_bnd_magic	(b:int) -> int	buf	Writes literal "GSBUNDLE\n" (9 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3603	lit_bnd_use	(b:int) -> int	buf	Writes literal "Usage: gs_driver_core_cli --bundle <bundle.gsbundle> <entry> <out>\n" (67 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3606	lit_bnd_miss	(b:int) -> int	buf	Writes literal "ERR[bundle]: entry_not_found\n" (29 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3609	lit_bnd_sha	(b:int) -> int	buf	Writes literal "ERR[bundle]: sha256_mismatch\n" (29 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3612	lit_bnd_io	(b:int) -> int	buf	Writes literal "ERR[bundle]: io_error\n" (22 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3615	bnd_find_tab_step	(found:int, i:int, buf:int, end:int) -> int	buf	Iterate step locating next tab delimiter inside bundle index line.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3621	bnd_find_tab	(buf:int, start:int, end:int) -> int	buf	Returns offset of next tab byte in buf[start..end], or -1.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3627	bnd_parse_u64_step	(acc:int, i:int, buf:int, len:int) -> int	buf	Iterate step parsing ASCII decimal digits into unsigned integer.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3633	bnd_parse_u64	(buf:int, start:int, end:int) -> int	buf	Parses unsigned decimal integer from buf[start..end].
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3640	bnd_line_end	(buf:int, start:int, len:int) -> int	buf	Returns offset of newline or end-of-buffer inside bundle index.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3643	bnd_scan_step	(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int	buf	Iterate step scanning bundle index entries for target filename.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3672	cmd_bundle_extract	(m:int, argc:int) -> int	mmap, openat, read, write, close, fstat	CLI subcommand extracting a single named file from a .gsbundle archive.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3712	lit_cmd_selftest	(b:int) -> int	buf	Writes literal "--selftest" (10 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3716	lit_st_j1	(b:int) -> int	buf	Writes selftest JSON 1 (basic top-level key) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3720	lit_st_j2	(b:int) -> int	buf	Writes selftest JSON 2 (escaped quote before key) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3724	lit_st_j3	(b:int) -> int	buf	Writes selftest JSON 3 (nested object key before top-level key) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3728	lit_st_pass	(b:int) -> int	buf	Writes selftest pass banner into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3732	lit_st_fail	(b:int) -> int	buf	Writes selftest fail banner into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3736	cmd_selftest	(m:int) -> int	buf, write	Verifies canonical v2_extract_json_str across basic, escaped, nested, and fail-closed cases.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3763	main	(argc_in:int) -> int	mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1359	bnd_emit_root_last	(m:int, out_fd:int, ntot:int) -> int	buf, openat, read, write, close, fstat	Store its actual merged byte floor for the inventory-stage ownership proof.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1376	bnd_seed_deps_step	(st:int, i:int, m:int, argc:int, start_idx:int) -> int	buf, openat, close, readlink	Iterate step seeding explicit --dep CLI paths into module table.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1383	bnd_prepare	(m:int, src:int, start_idx:int, argc:int) -> int	buf, openat, read, write, close, fstat, getpid, readlink	Resolves transitive imports and writes single-file bundle to disk.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1406	copy_nodep_step	(st:int, i:int, m:int, start_idx:int, argc:int) -> int	buf	Iterate step copying CLI args while stripping --dep flags.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1418	bnd_scan_flags_step	(st:int, i:int, av:int, n:int) -> int	buf	Iterate step scanning CLI args for bundle/mode/effect flags.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1439	bnd_append_auto_cli	(m:int, av:int, next_idx:int, use_bnd:int) -> int	buf	Appends automatic --cli flag when compiling a CLI target.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1483	bnd_negative_ordinal_step	(st:int,i:int,p:int) -> int	buf	Parse whether an explicit ordinal is a terminated negative decimal, excluding -0.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1489	bnd_ordinal_policy_step	(st:int,i:int,av:int,n:int,flag:int) -> int	buf	Collect the last explicit ordinal policy without changing nonnegative selection.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1497	bnd_write_entry_ordinal	(m:int) -> int	buf	Encode the exact emitted root start in the reserved automatic ordinal range.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1502	bnd_append_entry_guard	(m:int,av:int,n:int,use_bnd:int) -> int	buf	Default and negative-auto selection require a root-owned canonical entry receipt.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1513	v2_lit_dep_resolver_path	(b:int) -> int	buf	Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1525	v2_lit_autodep_msg	(b:int) -> int	buf	Writes literal "AUTO_DEP: resolved " into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1534	v2_lit_autodep_suf	(b:int) -> int	buf	Writes literal " std/*.gs\n" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1542	v2_run_dep_resolver	(m:int, srcp:int, obuf:int) -> int	buf, fork, execve, wait4, pipe2, dup2, read, close, exit_group	Runs dependency resolver ELF to discover missing source imports.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1574	v2_clear_emit_step	(acc:int, i:int, m:int, ntot:int) -> int	buf	Iterate step zeroing emitted dependency table slots.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1577	v2_parse_autodep_step	(st:int, _i:int, m:int, obuf:int, olen:int) -> int	buf, openat, close, readlink	Iterate step parsing resolver stdout lines into --dep entries.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1603	v2_retry_with_autodep	(m:int, srcp:int, lbin:int, av:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, exit_group, readlink	Retries deterministic compile with auto-resolved dependencies.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1637	lit_proc_self_exe	(b:int) -> int	buf	Writes literal "/proc/self/exe" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1640	lit_slash_stages	(b:int) -> int	buf	Writes literal "/stages" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1643	lit_slash_stages_launcher	(b:int) -> int	buf	Writes literal "/stages/gs_launcher_p2.elf" (26 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1646	gdcc18_find_last_slash_step	(last:int, i:int, buf:int, n:int) -> int	buf	Iterate step finding the last '/' byte offset in a path string.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1649	resolve_self_stages_dir	(m:int, dst:int) -> int	buf, readlink	Resolves bootstrap stages directory relative to self executable.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1665	resolve_self_launcher_path	(m:int, dst:int) -> int	buf, readlink	Resolves bootstrap launcher ELF path relative to self executable.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1681	cmd_det_compile	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, readlink, getpid, exit_group	CLI subcommand performing deterministic two-pass compilation.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1726	lit_cmd_fp	(b:int) -> int	buf	Writes literal "--fixed-point" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1729	lit_cmd_ld	(b:int) -> int	buf	Writes literal "--list-deps" (12 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1732	gdcc18_lit_usage_ld	(b:int) -> int	buf	Writes literal "Usage: gs_driver_core_cli --list-deps <src.gs>\n" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1737	o_pids	(m:int) -> int	-	Returns arena offset for o_pids (m + 6311024).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1739	o_sarg	(m:int, idx:int) -> int	-	Returns arena offset for o_sarg (m + 6311552 + idx * 512).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1742	spawn_child_async	(path:int, av:int, ep:int) -> int	fork, execve, exit_group, buf	Spawns child process asynchronously via fork/execve without waiting.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1749	spawn_stage_step	(ok_acc:int, idx:int, m:int, in_gen:int, out_gen:int) -> int	buf, openat, read, write, close, fstat, fork, execve, unlinkat, exit_group	Iterate step spawning one bootstrap stage compilation child.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1778	wait_stage_step	(ok_acc:int, idx:int, m:int) -> int	buf, wait4	Iterate step waiting for one asynchronous stage build child.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1788	build_gen_seq	(m:int, in_gen:int, out_gen:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, exit_group	Builds a full S1-S5 bootstrap generation sequentially in gdir.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1801	ld_match_import	(fb:int, pos:int) -> int	buf	Checks if buffer slice at pos starts with an import statement.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1807	ld_find_nl_step	(st:int, idx:int, fb:int, sz:int) -> int	buf	Iterate step finding next newline offset during list-deps scan.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1813	ld_scan_step	(pos:int, _i:int, fb:int, sz:int) -> int	buf, write	Iterate step scanning source file and printing discovered imports.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1820	gdcc18_cmd_list_deps	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand printing transitive imports for a source file.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1829	verify_boot_step	(ok_acc:int, idx:int, m:int, gen1:int, gen2:int) -> int	buf, openat, read, write, close, fstat	Iterate step comparing SHA-256 digests of two bootstrap generations.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1852	cleanup_gen_step	(_s:int, idx:int, m:int, gdir:int) -> int	buf, unlinkat	Iterate step unlinking one temporary stage artifact file.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1858	cleanup_gen_dir	(m:int, gdir:int) -> int	buf, unlinkat	Removes temporary bootstrap generation files from gdir.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1865	fpj_lit_hdr1	(b:int) -> int	buf	Writes literal "{\"mode\":\"fixed-point\",\"status\":\"" (32 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1868	fpj_lit_hdr2	(b:int) -> int	buf	Writes literal "\",\"stages_ok\":" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1871	fpj_lit_hdr3	(b:int) -> int	buf	Writes literal ",\"stages_expected\":5,\"zero_libc\":" (33 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1874	fpj_lit_hdr_err	(b:int) -> int	buf	Writes literal ",\"error\":\"E_BOOTSTRAP_FAIL\"" (27 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1877	fpj_lit_hdr4	(b:int) -> int	buf	Writes literal ",\"stages\":[" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1880	fpj_lit_s1	(b:int) -> int	buf	Writes literal "{\"name\":\"" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1883	fpj_lit_s2	(b:int) -> int	buf	Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1886	fpj_lit_s3	(b:int) -> int	buf	Writes literal ",\"sha256\":\"" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1889	fpj_lit_s4	(b:int) -> int	buf	Writes literal "\",\"match\":" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1892	fpj_lit_s5	(b:int) -> int	buf	Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1895	fpj_sbuf_bool	(b:int, pos:int, v:int) -> int	buf	Appends JSON boolean literal 'true' or 'false' at b+pos without forward refs.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1901	verify_boot_json_step	(st:int, idx:int, m:int, gen1:int, gen2:int) -> int	buf, openat, read, close, fstat	Iterate step verifying one bootstrap stage and appending JSON entry into o_out+1024.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1932	fpj_emit_json	(m:int, ok:int, ok_cnt:int, z_all:int, has_err:int, arr_len:int) -> int	buf, write	Emits fixed-point bootstrap summary JSON line to stdout and returns 0 on PASS, 1 on FAIL.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1950	gdcc18_cmd_bootstrap	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group	CLI subcommand executing fixed-point S1-S5 self-bootstrap.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1986	lit_cmd_diag_json	(b:int) -> int	buf	Writes literal "--diag=json" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1989	lit_cmd_diag_json_dash	(b:int) -> int	buf	Writes literal "--diag-json" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1992	dcli_is_diag_json	(ptr:int, tmp:int) -> int	buf	Returns 1 if CLI argument equals '--json', else 0.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1997	dcli_i64_min	() -> int	-	Returns signed 64-bit minimum integer constant (INT64_MIN).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1999	dcli_idiv_safe	(a:int, b:int) -> int	-	Performs signed division guarding against division by zero and INT64_MIN/-1.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2002	dcli_mod_safe	(a:int, b:int) -> int	-	Performs signed modulo guarding against division by zero and INT64_MIN%-1.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2005	dcli_guard_frame	(arity:int) -> int	-	Computes 16-byte-aligned stack guard frame size for arity.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2007	dcli_arg_stack_offset	(arity:int, i:int) -> int	-	Computes stack byte offset for argument i given total arity.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2010	dcli_fn_sig_valid_multiline	(has_arrow:int, has_eq:int, param_count:int) -> int	-	Returns 1 if a multiline function signature header is valid.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2014	lit_cmd_help	(b:int) -> int	buf	Writes literal "--help" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2017	lit_cmd_h	(b:int) -> int	buf	Writes literal "-h" (3 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2020	lit_cmd_version	(b:int) -> int	buf	Writes literal "--version" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2023	lit_cmd_compile	(b:int) -> int	buf	Writes literal "--compile" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2026	lit_cmd_build	(b:int) -> int	buf	Writes literal "build" (6 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2029	lit_ver_str	(b:int) -> int	buf	Writes literal "gs multicall pure-gs v26 (zero-libc driver-core-cli)\n" (53 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2032	lit_seed_path	(b:int) -> int	buf	Writes literal "bootstrap/gs-seed.x86_64.elf" (29 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2035	lit_cmd_run	(b:int) -> int	buf	Writes literal "run" (4 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2038	lit_cmd_test	(b:int) -> int	buf	Writes literal "test" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2041	lit_rt_pre	(b:int) -> int	buf	Writes literal "/tmp/gs_rt_" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2044	lit_rt_suf	(b:int) -> int	buf	Writes literal ".elf" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2047	lit_doc_t1	(b:int) -> int	buf	Writes literal "GS_DOCTOR=" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2050	lit_doc_t2	(b:int) -> int	buf	Writes literal " mode=self-contained seed_ok=" (29 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2053	lit_doc_t3	(b:int) -> int	buf	Writes literal " seed_bytes=" (12 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2056	lit_doc_t4	(b:int) -> int	buf	Writes literal " seed_sha256=" (13 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2059	lit_doc_t5	(b:int) -> int	buf	Writes literal " launcher=bootstrap/stages/gs_launcher_p2.elf launcher_ok=" (58 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2062	lit_doc_t6	(b:int) -> int	buf	Writes literal " gen_dir=bootstrap/stages stages_ok=" (36 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2065	lit_doc_t7	(b:int) -> int	buf	Writes literal "/5 supply_chain=" (16 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2068	lit_doc_t8	(b:int) -> int	buf	Writes literal " elf_ok=" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2071	lit_doc_t9	(b:int) -> int	buf	Writes literal "/7 total_bytes=" (15 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2074	lit_doc_t10	(b:int) -> int	buf	Writes literal " zero_libc=" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2077	lit_doc_j1	(b:int) -> int	buf	Writes literal "{\"status\":\"" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2080	lit_doc_j2	(b:int) -> int	buf	Writes literal "\",\"mode\":\"self-contained\",\"seed_ok\":" (36 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2083	lit_doc_j3	(b:int) -> int	buf	Writes literal ",\"seed_bytes\":" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2086	lit_doc_j4	(b:int) -> int	buf	Writes literal ",\"seed_sha256\":\"" (16 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2089	lit_doc_j5	(b:int) -> int	buf	Writes literal "\",\"launcher\":\"bootstrap/stages/gs_launcher_p2.elf\",\"launcher_ok\":" (65 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2092	lit_doc_j6	(b:int) -> int	buf	Writes literal ",\"gen_dir\":\"bootstrap/stages\",\"stages_ok\":" (42 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2095	lit_doc_j7	(b:int) -> int	buf	Writes literal ",\"stages_expected\":5,\"supply_chain\":\"" (37 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2098	lit_doc_j8	(b:int) -> int	buf	Writes literal "\",\"elf_ok\":" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2101	lit_doc_j9	(b:int) -> int	buf	Writes literal ",\"elf_expected\":7,\"total_bytes\":" (32 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2104	lit_doc_j10	(b:int) -> int	buf	Writes literal ",\"cap_bytes\":1048576,\"headroom_bytes\":" (38 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2107	lit_doc_j11	(b:int) -> int	buf	Writes literal ",\"zero_libc\":" (13 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2110	gdccw16_lit_true	(b:int) -> int	buf	Writes literal "true" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2114	gdccw16_lit_false	(b:int) -> int	buf	Writes literal "false" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2119	sbuf_bool	(b:int, pos:int, v:int) -> int	buf, write	Appends JSON boolean literal 'true' or 'false' to buffer b at pos.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2122	cmd_doctor	(m:int, json_mode:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand checking toolchain health, stages, and ELF integrity.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2195	copy_rt_arg_step	(st:int, i:int, av:int, argc:int) -> int	buf	Iterate step forwarding runtime arguments to test execution child.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2199	cmd_run_test	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, getpid, exit_group	CLI subcommand compiling and executing a target in isolated mode.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2230	lit_cmd_activate	(b:int) -> int	buf	Writes literal "activate" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2233	lit_cmd_activate2	(b:int) -> int	buf	Writes literal "--activate" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2236	lit_cmd_rollback	(b:int) -> int	buf	Writes literal "rollback" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2239	lit_cmd_rollback2	(b:int) -> int	buf	Writes literal "--rollback" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2242	lit_cmd_vrec	(b:int) -> int	buf	Writes literal "verify-receipts" (15 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2245	lit_cmd_vrec2	(b:int) -> int	buf	Writes literal "--verify-receipts" (17 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2248	lit_flag_cas_dir	(b:int) -> int	buf	Writes literal "--cas-dir" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2251	lit_def_cas_dir	(b:int) -> int	buf	Writes literal ".gs-cache/cas" (13 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2254	lit_suf_current	(b:int) -> int	buf	Writes literal "/current" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2257	lit_suf_receipts	(b:int) -> int	buf	Writes literal "/receipts.jsonl" (15 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2260	lit_suf_cur_tmp	(b:int) -> int	buf	Writes literal "/.current.tmp." (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2263	lit_k_op	(b:int) -> int	buf	Writes literal "\"op\":\"" (6 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2266	lit_k_req_id	(b:int) -> int	buf	Writes literal "\"request_id\":\"" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2269	lit_k_prev	(b:int) -> int	buf	Writes literal "\"prev\":\"" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2272	lit_k_new	(b:int) -> int	buf	Writes literal "\"new\":\"" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2275	lit_k_cas_dir	(b:int) -> int	buf	Writes literal "\"cas_dir\":\"" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2278	lit_k_prev_rec	(b:int) -> int	buf	Writes literal "\"prev_receipt_sha256\":\"" (23 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2281	lit_v_activate	(b:int) -> int	buf	Writes literal "activate" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2284	lit_v_none	(b:int) -> int	buf	Writes literal "none" (4 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2287	lit_err_dc_eff	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_EFFECT_VIOLATION rc1=" (46 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2290	lit_err_dc_s1	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S1_PARSE rc1=" (36 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2293	lit_err_dc_s2	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S2_RESOLVE rc1=" (38 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2296	lit_err_dc_s3	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S3_PROJECT rc1=" (38 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2299	lit_err_dc_s5	(b:int) -> int	buf	Writes literal "ERR det-compile code=E_S5_LINK rc1=" (35 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2302	lit_err_dc_hs1	(b:int) -> int	buf	Writes literal " hint=check_syntax_or_type_or_effect_annotation\n" (48 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2305	lit_err_dc_hs2	(b:int) -> int	buf	Writes literal " hint=check_import_or_symbol_resolution\n" (40 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2308	lit_err_dc_hs3	(b:int) -> int	buf	Writes literal " hint=check_record_projection_or_lower_limits\n" (46 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2311	lit_err_dc_hs5	(b:int) -> int	buf	Writes literal " hint=check_elf64_link_constraints\n" (35 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2314	lit_err_dc_s4	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_S4_EMIT rc1=" (37 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2317	lit_err_dc_rc2	(b:int) -> int	buf	Writes literal " rc2=" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2320	lit_err_dc_src	(b:int) -> int	buf	Writes literal " src=" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2323	lit_err_dc_heff	(b:int) -> int	buf	Writes literal " hint=check_effect_mask_or_syscalls\n" (36 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2326	lit_err_dc_hs4	(b:int) -> int	buf	Writes literal " hint=check_s4_emitter_constraints_or_opcode\n" (45 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2329	lit_err_dc_clinoeff	(b:int) -> int	buf	Writes literal "ERR[det-compile]: code=E_CLI_NO_EFFECT rc1=" (43 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2332	lit_err_dc_hclinoeff	(b:int) -> int	buf	Writes literal " hint=add_effect_or_drop_cli_flag\n" (34 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2335	lit_err_dc_mdep	(b:int) -> int	buf	Writes literal 'ERR[det-compile]: code=E_MISSING_DEP rc1=' (41 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2337	lit_err_dc_hmdep	(b:int) -> int	buf	Writes literal ' hint=check_dep_path_and_permissions\n' (37 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2339	lit_dg_dup	(b:int) -> int	buf	Writes literal 'E_DUP_SYMBOL duplicate_fn:' (26 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2341	lit_dg_undef	(b:int) -> int	buf	Writes literal 'E_UNDEFINED_SYMBOL' (18 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2343	lit_dg_arity	(b:int) -> int	buf	Writes literal 'E_ARITY' (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2345	lit_dg_got	(b:int) -> int	buf	Writes literal ' got=' (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2347	lit_dg_exp	(b:int) -> int	buf	Writes literal ':expected=' (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2349	lit_dg_eff	(b:int) -> int	buf	Writes literal 'E_EFFECT_VIOLATION' (18 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2351	lit_dg_str_lit_arg	(b:int) -> int	buf	Writes literal "E_S2_STR_LIT_ARG" (16 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2353	lit_gserr_pfx	(b:int) -> int	buf	Writes literal "GS_ERR|" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2355	lit_gserr_clinoeff	(b:int) -> int	buf	Writes literal "E_CLI_NO_EFFECT" (15 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2357	lit_gserr_mdep	(b:int) -> int	buf	Writes literal "E_MISSING_DEP" (13 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2359	lit_gserr_s1	(b:int) -> int	buf	Writes literal "E_S1_PARSE" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2361	lit_gserr_s2	(b:int) -> int	buf	Writes literal "E_S2_RESOLVE" (12 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2363	lit_gserr_s3	(b:int) -> int	buf	Writes literal "E_S3_PROJECT" (12 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2365	lit_gserr_s4	(b:int) -> int	buf	Writes literal "E_S4_EMIT" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2367	lit_gserr_s5	(b:int) -> int	buf	Writes literal "E_S5_LINK" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2369	lit_gserr_loc0	(b:int) -> int	buf	Writes literal ":0:0|" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2371	lit_gserr_rc1	(b:int) -> int	buf	Writes literal " rc1=" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2373	lit_gserr_hclinoeff	(b:int) -> int	buf	Writes literal "add_effect_or_drop_cli_flag" (27 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2375	lit_gserr_hmdep	(b:int) -> int	buf	Writes literal "check_dep_path_and_permissions" (30 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2377	lit_gserr_hs1	(b:int) -> int	buf	Writes literal "check_syntax_or_type_or_effect_annotation" (41 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2379	lit_gserr_hs2	(b:int) -> int	buf	Writes literal "check_import_or_symbol_resolution" (33 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2381	lit_gserr_hs3	(b:int) -> int	buf	Writes literal "check_record_projection_or_lower_limits" (39 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2383	lit_gserr_hs4	(b:int) -> int	buf	Writes literal "check_s4_emitter_constraints_or_opcode" (38 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2385	lit_gserr_hs5	(b:int) -> int	buf	Writes literal "check_elf64_link_constraints" (28 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2388	lit_ea_hex	(b:int) -> int	buf	Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2391	lit_ea_cas	(b:int) -> int	buf	Writes literal "ERR[activate]: CAS artifact missing or SHA-256 mismatch (fail-closed)\n" (70 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2394	lit_ea_sym	(b:int) -> int	buf	Writes literal "ERR[activate]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2397	lit_ea_rec	(b:int) -> int	buf	Writes literal "ERR[activate]: failed to append receipt\n" (40 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2400	lit_ea_use	(b:int) -> int	buf	Writes literal "usage: gs-seed activate <cas_sha256> <consumer_dir> <evidence_sha256>..." (110 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2403	lit_er_use	(b:int) -> int	buf	Writes literal "usage: gs-seed rollback <consumer_dir> [--json]\n" (48 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2406	lit_er_cur	(b:int) -> int	buf	Writes literal "ERR[rollback]: current symlink missing\n" (39 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2409	lit_er_prev	(b:int) -> int	buf	Writes literal "ERR[rollback]: no previous version in receipts\n" (47 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2412	lit_er_cas	(b:int) -> int	buf	Writes literal "ERR[rollback]: previous CAS artifact missing or SHA-256 mismatch\n" (65 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2415	lit_er_sym	(b:int) -> int	buf	Writes literal "ERR[rollback]: atomic symlink+rename failed\n" (44 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2418	lit_er_rec	(b:int) -> int	buf	Writes literal "ERR[rollback]: failed to append receipt\n" (40 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2421	lit_ev_use	(b:int) -> int	buf	Writes literal "usage: gs-seed verify-receipts <consumer_dir> [--json]\n" (55 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2424	lit_ev_miss	(b:int) -> int	buf	Writes literal "ERR[verify-receipts]: receipts.jsonl missing or empty\n" (54 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2427	lit_ev_brk	(b:int) -> int	buf	Writes literal "ERR[verify-receipts]: chain break at line " (42 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2430	lit_ga_ok	(b:int) -> int	buf	Writes literal "GS_ACTIVATE=OK request_id=" (26 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2433	lit_ga_idem	(b:int) -> int	buf	Writes literal "GS_ACTIVATE=IDEMPOTENT request_id=" (34 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2436	lit_ga_cons	(b:int) -> int	buf	Writes literal " consumer=" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2439	lit_ga_art	(b:int) -> int	buf	Writes literal " artifact=" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2442	lit_ga_act	(b:int) -> int	buf	Writes literal " active=" (8 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2445	lit_ga_prev	(b:int) -> int	buf	Writes literal " prev=" (6 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2448	lit_ga_new	(b:int) -> int	buf	Writes literal " new=" (5 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2451	lit_ga_bytes	(b:int) -> int	buf	Writes literal " bytes=" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2454	lit_gr_ok	(b:int) -> int	buf	Writes literal "GS_ROLLBACK=OK consumer=" (24 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2457	lit_gv_ok	(b:int) -> int	buf	Writes literal "GS_VERIFY_RECEIPTS=PASS consumer=" (33 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2460	lit_gv_lines	(b:int) -> int	buf	Writes literal " lines=" (7 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2463	lit_gv_head	(b:int) -> int	buf	Writes literal " head=" (6 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2466	lit_ja_ok	(b:int) -> int	buf	Writes literal "{\"status\":\"OK\",\"consumer\":\"" (27 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2469	lit_ja_idem	(b:int) -> int	buf	Writes literal "{\"status\":\"IDEMPOTENT\",\"request_id\":\"" (37 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2472	lit_ja_art	(b:int) -> int	buf	Writes literal "\",\"artifact\":\"" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2475	lit_ja_act	(b:int) -> int	buf	Writes literal "\",\"active\":\"" (12 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2478	lit_ja_cons	(b:int) -> int	buf	Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2481	lit_ja_rep	(b:int) -> int	buf	Writes literal "\",\"replayed\":true}\n" (19 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2484	lit_ja_prev	(b:int) -> int	buf	Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2487	lit_ja_new	(b:int) -> int	buf	Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2490	lit_ja_end	(b:int) -> int	buf	Writes literal "\"}\n" (3 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2493	lit_jv_ok	(b:int) -> int	buf	Writes literal "{\"status\":\"PASS\",\"consumer\":\"" (29 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2496	lit_jv_lines	(b:int) -> int	buf	Writes literal "\",\"lines\":" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2499	lit_jv_head	(b:int) -> int	buf	Writes literal ",\"head\":\"" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2502	lit_jv_fail	(b:int) -> int	buf	Writes literal "{\"status\":\"FAIL\",\"code\":\"RECEIPT_CHAIN_BREAK\",\"detail\":\"pr..." (98 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2505	lit_jv_line	(b:int) -> int	buf	Writes literal "\",\"line\":" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2508	lit_jv_fend	(b:int) -> int	buf	Writes literal "}\n" (2 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2511	lit_rl_p1	(b:int) -> int	buf	Writes literal "{\"op\":\"activate\",\"request_id\":\"" (31 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2514	lit_rl_p2	(b:int) -> int	buf	Writes literal "\",\"source\":\"cas\",\"cas_dir\":\"" (28 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2517	lit_rl_p3	(b:int) -> int	buf	Writes literal "\",\"consumer\":\"" (14 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2520	lit_rl_p4	(b:int) -> int	buf	Writes literal "\",\"prev\":\"" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2523	lit_rl_p5	(b:int) -> int	buf	Writes literal "\",\"new\":\"" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2526	lit_rl_p6	(b:int) -> int	buf	Writes literal "\",\"evidence_sha256\":\"" (21 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2529	lit_rl_p7	(b:int) -> int	buf	Writes literal "\",\"prev_receipt_sha256\":\"" (25 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2532	lit_rl_p8	(b:int) -> int	buf	Writes literal "\",\"bytes\":" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2535	lit_rr_p1	(b:int) -> int	buf	Writes literal "{\"op\":\"rollback\",\"source\":\"cas\",\"cas_dir\":\"" (43 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2539	o_v2_art	(m:int) -> int	-	Returns arena offset for o_v2_art (m + 7000000).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2541	o_v2_lnk	(m:int) -> int	-	Returns arena offset for o_v2_lnk (m + 7000512).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2543	o_v2_rec	(m:int) -> int	-	Returns arena offset for o_v2_rec (m + 7001024).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2545	o_v2_tmp	(m:int) -> int	-	Returns arena offset for o_v2_tmp (m + 7001536).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2547	o_v2_prev	(m:int) -> int	-	Returns arena offset for o_v2_prev (m + 7002048).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2549	o_v2_cas	(m:int) -> int	-	Returns arena offset for o_v2_cas (m + 7002560).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2551	o_v2_hex	(m:int) -> int	-	Returns arena offset for o_v2_hex (m + 7003072).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2553	o_v2_exp	(m:int) -> int	-	Returns arena offset for o_v2_exp (m + 7003200).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2555	o_v2_got	(m:int) -> int	-	Returns arena offset for o_v2_got (m + 7003328).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2557	o_v2_rbp	(m:int) -> int	-	Returns arena offset for o_v2_rbp (m + 7004608).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2559	o_v2_rbc	(m:int) -> int	-	Returns arena offset for o_v2_rbc (m + 7004864).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2561	o_v2_cur	(m:int) -> int	-	Returns arena offset for o_v2_cur (m + 7005376).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2563	o_v2_jb	(m:int) -> int	-	Returns arena offset for o_v2_jb (m + 7006000).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2565	o_v2_lit	(m:int) -> int	-	Returns arena offset for o_v2_lit (m + 7008192).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2567	o_v2_lit2	(m:int) -> int	-	Returns arena offset for o_v2_lit2 (m + 7008704).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2569	o_v2_lit3	(m:int) -> int	-	Returns arena offset for o_v2_lit3 (m + 7009216).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2571	o_v2_op	(m:int) -> int	-	Returns arena offset for o_v2_op (m + 7009728).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2573	o_v2_jscr	(m:int) -> int	-	Returns scratch arena offset for canonical JSON slice and key decoding.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2576	gdcc18_is_hex64_step	(ok:int, i:int, s:int) -> int	buf	Iterate step verifying each character is lowercase/uppercase hex.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2582	is_hex64	(s:int) -> int	buf	Returns 1 if C-string at s is a valid 64-character hex digest.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2588	v2_fill_zero64_step	(acc:int, i:int, dst:int) -> int	buf	Iterate step writing ASCII '0' into a 64-byte hash buffer.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2591	v2_fill_zero64	(dst:int) -> int	buf	Fills dst with 64 ASCII '0' characters (genesis receipt hash).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2597	v2_basename_step	(last:int, i:int, s:int) -> int	buf	Iterate step tracking index after last '/' in path string.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2603	v2_basename	(s:int) -> int	buf	Returns pointer to filename basename component of path s.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2609	v2_join2	(dst:int, dir:int, suf:int) -> int	buf	Concatenates dir and suf strings directly into dst buffer.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2616	v2_join_slash	(dst:int, dir:int, name:int) -> int	buf	Joins dir and name with '/' into dst buffer for v2 activation.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2624	v2_hash_buf_hex	(m:int, ptr:int, len:int, out_hex:int) -> int	buf	Computes SHA-256 hex digest of ptr[0..len] into out_hex.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2635	v2_strip_key_step	(pos:int, i:int, key:int, out:int) -> int	buf	Iterate step copying unquoted JSON key bytes from "\"key\":\"" format into out.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2641	v2_extract_json_str	(m:int, buf:int, blen:int, key:int, out:int, cap:int) -> int	buf	Extracts a top-level string value for key using canonical std/codec_json.gs.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2657	v2_read_file_raw	(m:int, path:int) -> int	buf, openat, read, close, fstat	Reads raw bytes of file at path into arena buffer and returns length.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2672	v2_append_file	(path:int, buf:int, len:int) -> int	buf, openat, write, close	Appends len bytes from buf to file at path creating if absent.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2680	v2_atomic_symlink	(m:int, cons_dir:int, target:int) -> int	buf, symlink, rename, unlinkat, getpid	Atomically replaces 'current' symlink via temp link and rename(2).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2697	v2_next_nl_step	(pos:int, _i:int, buf:int, len:int) -> int	buf	Iterate step finding the next newline byte inside buffer.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2702	v2_line_end	(buf:int, start:int, len:int) -> int	buf	Returns offset of newline or end-of-buffer starting at start.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2707	v2_last_line_step	(st:int, _i:int, buf:int, len:int) -> int	buf	Iterate step locating the final non-empty line in a JSONL buffer.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2717	v2_last_receipt_hash	(m:int, rec_path:int, out_hex:int) -> int	buf, openat, read, close, fstat	Reads receipt log and extracts SHA-256 hash of its last entry.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2729	v2_has_rid_step	(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int	buf	Iterate step scanning receipt log for an existing request_id.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2742	v2_has_request_id	(m:int, rec_path:int, rid:int) -> int	buf, openat, read, close, fstat	Returns 1 if request_id already appears in receipt log, else 0.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2749	v2_find_prev_step	(st:int, _i:int, m:int, fb:int, len:int) -> int	buf	Iterate step locating the previous valid receipt entry in log.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2770	v2_parse_act_flags_step	(st:int, i:int, argc:int) -> int	buf	Iterate step parsing activation CLI flags and values.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2785	v2_has_json_flag	(argc:int, start:int) -> int	buf	Returns 1 if '--json' flag appears in argv[start..argc].
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2794	dg_is_id_start	(c:int) -> int	-	Returns 1 if byte c is an ASCII identifier start character.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2798	dg_is_id_char	(c:int) -> int	-	Returns 1 if byte c is an ASCII identifier continuation character.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2802	dg_is_ws	(c:int) -> int	-	Returns 1 if byte c is horizontal whitespace (space, tab, CR).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2806	dg_eq_kw_fn	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "fn".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2810	dg_eq_kw_eff	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "effect".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2816	dg_is_sys_prefix	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice begins with ASCII "sys_".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2821	dg_is_kw_or_builtin	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice matches a GS keyword or builtin excluded from undefined checks.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2888	dg_slice_eq_step	(acc:int, i:int, a:int, b:int, n:int) -> int	buf	Iterate step comparing two byte slices of equal length n.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2892	dg_slice_eq	(a:int, b:int, n:int) -> int	buf	Returns 1 if two byte slices of length n are identical.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2896	dg_skip_id_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping identifier characters starting at st.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2900	dg_skip_ws_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping horizontal whitespace starting at pos.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2904	dg_skip_eol_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step counting bytes until end-of-line.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2908	dg_skip_str_step	(st:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping a double-quoted string literal after opening quote.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2920	dg_scan_parens_step	(st:int, i:int, buf:int, n:int) -> int	buf	Iterate step finding matching closing paren and counting top-level commas and non-ws chars.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2942	dg_count_parens	(buf:int, n:int, after_open:int) -> int	buf	Returns arg/param count from parenthesized list starting right after '('.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2949	dg_find_fn_step	(acc:int, i:int, ctx:int, name_p:int, name_l:int) -> int	buf	Iterate step searching fn_tbl for name slice; returns entry index or -1.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2959	dg_find_fn	(ctx:int, name_p:int, name_l:int) -> int	buf	Looks up function name in fn_tbl; returns index or -1.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2964	dg_fmt_loc	(out:int, pos:int, ctx:int, line:int, col:int) -> int	buf	Appends " <path>:<line>:<col>" into out buffer at pos and returns new pos.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2975	dg_emit_dup	(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int	buf, write	Emits "E_DUP_SYMBOL duplicate_fn:<name> <path>:<line>:<col>\n".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2985	dg_emit_undef	(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int	buf, write	Emits "E_UNDEFINED_SYMBOL <path>:<line>:<col> <name>\n".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:2996	dg_emit_arity	(ctx:int, got:int, exp:int, line:int, col:int) -> int	buf, write	Emits "E_ARITY <path>:<line>:<col> got=<got>:expected=<exp>\n".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3010	dg_emit_eff	(ctx:int, fn_line:int) -> int	buf, write	Emits "E_EFFECT_VIOLATION <path>:<fn_line>:1\n".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3019	dg_eq_kw_let	(buf:int, off:int, n:int) -> int	buf	Returns 1 if byte slice equals ASCII "let".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3023	dg_skip_wsnl_step	(pos:int, i:int, buf:int, n:int) -> int	buf	Iterate step skipping horizontal whitespace and newlines.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3027	dg_sv_add	(ctx:int, buf:int, off:int, n:int) -> int	buf	Records a local identifier bound to a string literal (let id = "...").
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3036	dg_sv_has_step	(acc:int, i:int, ctx:int, buf:int, key:int) -> int	buf	Iterate step checking whether sv_tbl[i] matches buf[off..off+n].
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3047	dg_sv_has	(ctx:int, buf:int, off:int, n:int) -> int	buf	Returns 1 if identifier slice buf[off..off+n] is bound to a string literal.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3054	dg_scan_str_arg_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf	Iterate step scanning call args for direct string literals or string-lit-bound ids.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3089	dg_emit_str_lit_arg	(ctx:int, line:int, col:int) -> int	buf, write	Emits "E_S2_STR_LIT_ARG <path>:<line>:<col>\n".
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3098	dg_has_str_lit_arg	(ctx:int, buf:int, n:int, after_open:int) -> int	buf	Returns 1 if any top-level argument starting after '(' is a string literal or string-lit-bound id.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3103	dg_reg_fn	(ctx:int, buf:int, n:int, name_p:int, name_l:int) -> int	buf, write	Registers a function declaration in fn_tbl; returns 1 if duplicate emitted.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3123	dg_p1_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf, write	Pass-1 iterate step registering top-level fn declarations and checking duplicates.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3177	dg_p2_step	(st:int, i:int, ctx:int, buf:int, n:int) -> int	buf, write	Pass-2 iterate step checking calls for effect violations, arity mismatches, and undefined symbols.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3252	dg_mod_p1_step	(st:int, i:int, m:int, ctx:int) -> int	buf, openat, read, close, fstat, write	Iterate step running pass 1 across one module file.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3264	dg_mod_p2_step	(st:int, i:int, m:int, ctx:int) -> int	buf, openat, read, close, fstat, write	Iterate step running pass 2 across one module file.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3277	diag_s12_run	(m:int) -> int	buf, openat, read, close, fstat, write	Scans registered modules on S1/S2 error path and emits structured diagnostics to stderr.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3293	lit_gserr_type	(b:int) -> int	buf	Encodes the exact typed-operand diagnostic code.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3296	lit_gserr_dup	(b:int) -> int	buf	Encodes the exact duplicate-symbol diagnostic code.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3299	lit_hint_int_bool	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3302	lit_hint_bool_int	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3305	lit_hint_type	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3308	lit_hint_name	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3311	lit_hint_arity	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3314	lit_hint_dup	(b:int) -> int	buf	Writes exact semantic diagnostic detail.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3317	sm_format_loc	(m:int,b:int,p:int,srcp:int,rec:int) -> int	buf	Print a mapped original source path and 1-based byte line/column, or explicit 0:0.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3327	v2_diag_dc_fail	(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int	buf, openat, read, close, fstat, write	Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3360	cmd_activate	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, mkdirat, symlink, readlink, rename, unlinkat, getpid	CLI subcommand atomically activating an artifact with receipt chaining.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3465	cmd_rollback	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, symlink, readlink, rename, unlinkat, getpid	CLI subcommand rolling back active symlink using receipt chain.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3535	v2_verify_step	(st:int, _i:int, m:int, fb:int, len:int) -> int	buf	Iterate step verifying hash chain links across receipt JSONL lines.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3553	cmd_verify_receipts	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand verifying integrity of a receipt JSONL hash chain.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3605	lit_cmd_supply_chain	(b:int) -> int	buf	Writes literal "supply-chain-verify" (20 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3608	lit_cmd_receipts_all	(b:int) -> int	buf	Writes literal "receipts-verify-all" (20 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3611	lit_scv_json_ok	(b:int) -> int	buf	Writes literal "{\"mode\":\"supply-chain-verify\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3614	lit_rva_json_ok	(b:int) -> int	buf	Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3617	lit_rva_fail	(b:int) -> int	buf	Writes literal "{\"mode\":\"receipts-verify-all\",\"status\":\"FAIL\"}\n" (48 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3620	lit_stages_sums	(b:int) -> int	buf	Writes literal "bootstrap/stages/SHA256SUMS" (28 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3624	cmd_supply_chain_verify	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, mkdirat, getpid, exit_group	CLI subcommand verifying supply-chain artifact and receipt chain.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3631	cmd_receipts_verify_all	(m:int, argc:int) -> int	buf, openat, read, write, close, fstat	CLI subcommand verifying all receipt chains across managed targets.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3643	gdcc18_lit_cmd_bundle	(b:int) -> int	buf	Writes literal "--bundle" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3646	lit_bnd_magic	(b:int) -> int	buf	Writes literal "GSBUNDLE\n" (9 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3649	lit_bnd_use	(b:int) -> int	buf	Writes literal "Usage: gs_driver_core_cli --bundle <bundle.gsbundle> <entry> <out>\n" (67 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3652	lit_bnd_miss	(b:int) -> int	buf	Writes literal "ERR[bundle]: entry_not_found\n" (29 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3655	lit_bnd_sha	(b:int) -> int	buf	Writes literal "ERR[bundle]: sha256_mismatch\n" (29 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3658	lit_bnd_io	(b:int) -> int	buf	Writes literal "ERR[bundle]: io_error\n" (22 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3661	bnd_find_tab_step	(found:int, i:int, buf:int, end:int) -> int	buf	Iterate step locating next tab delimiter inside bundle index line.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3667	bnd_find_tab	(buf:int, start:int, end:int) -> int	buf	Returns offset of next tab byte in buf[start..end], or -1.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3673	bnd_parse_u64_step	(acc:int, i:int, buf:int, len:int) -> int	buf	Iterate step parsing ASCII decimal digits into unsigned integer.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3679	bnd_parse_u64	(buf:int, start:int, end:int) -> int	buf	Parses unsigned decimal integer from buf[start..end].
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3686	bnd_line_end	(buf:int, start:int, len:int) -> int	buf	Returns offset of newline or end-of-buffer inside bundle index.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3689	bnd_scan_step	(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int	buf	Iterate step scanning bundle index entries for target filename.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3718	cmd_bundle_extract	(m:int, argc:int) -> int	mmap, openat, read, write, close, fstat	CLI subcommand extracting a single named file from a .gsbundle archive.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3758	lit_cmd_selftest	(b:int) -> int	buf	Writes literal "--selftest" (10 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3762	lit_st_j1	(b:int) -> int	buf	Writes selftest JSON 1 (basic top-level key) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3766	lit_st_j2	(b:int) -> int	buf	Writes selftest JSON 2 (escaped quote before key) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3770	lit_st_j3	(b:int) -> int	buf	Writes selftest JSON 3 (nested object key before top-level key) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3774	lit_st_pass	(b:int) -> int	buf	Writes selftest pass banner into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3778	lit_st_fail	(b:int) -> int	buf	Writes selftest fail banner into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3782	cmd_selftest	(m:int) -> int	buf, write	Verifies canonical v2_extract_json_str across basic, escaped, nested, and fail-closed cases.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3809	main	(argc_in:int) -> int	mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group	Entry point dispatching CLI flags and executing the module workflow.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:18	s256_m32	(x:int) -> int	-	Masks an integer value to 32 bits.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:20	s256_rotr32	(x:int, n:int) -> int	-	Rotates a 32-bit value right by the given bit count.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:22	sspw16_s256_bswap32	(x:int) -> int	-	Byte-swaps a 32-bit word between endianness orders.
@@ -15585,11 +15590,12 @@ src/selfhost/source-inventory-builder.gs:1477	ib_cfn_s1	(s0:ints,hdr:int,ar:int,
 src/selfhost/source-inventory-builder.gs:1480	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints	-	Computes updated state for inventory-builder compile function run.
 src/selfhost/source-inventory-builder.gs:1489	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
 src/selfhost/source-inventory-builder.gs:1496	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
-src/selfhost/source-inventory-builder.gs:1500	ib_finish	(s:ints) -> ints	-	Publish the successful inventory with an explicit GSIP receipt at word 2047.
-src/selfhost/source-inventory-builder.gs:1510	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
-src/selfhost/source-inventory-builder.gs:1516	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
-src/selfhost/source-inventory-builder.gs:1520	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
-src/selfhost/source-inventory-builder.gs:1524	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
+src/selfhost/source-inventory-builder.gs:1500	ib_finish	(s:ints) -> ints	-	Publish inventory GSIP plus canonical selected-entry byte+1 and GSEP receipt.
+src/selfhost/source-inventory-builder.gs:1511	ib_finish_entry	(s:ints,ordinal:int) -> ints	-	Preserve canonical source errors; only a successful root-owned entry may publish.
+src/selfhost/source-inventory-builder.gs:1517	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
+src/selfhost/source-inventory-builder.gs:1523	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
+src/selfhost/source-inventory-builder.gs:1527	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
+src/selfhost/source-inventory-builder.gs:1531	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
 src/selfhost/source-inventory-resolver.gs:7	dc_loc	(s:ints) -> int	-	Computes source-inventory-resolver dc loc.
 src/selfhost/source-inventory-resolver.gs:9	dc_fn	(s:ints) -> int	-	Computes source-inventory-resolver dc function.
 src/selfhost/source-inventory-resolver.gs:11	dc_q	(s:ints) -> int	-	Computes source-inventory-resolver dc q.
