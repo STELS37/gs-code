@@ -75,6 +75,7 @@ GS Code is its own language, not JavaScript. GitHub Linguist currently groups mu
 ## For developers
 
 - [Architecture](docs/ARCHITECTURE.md) and [engineering vision](docs/vision.json) explain the design.
+- The [standard library manifest](std/manifest.tsv) lists logical module IDs, physical source paths, declared module ABI versions and dependency references. Multiple IDs can share one source file: for example, `std/args` and `std/cli` both name `std/cli_text_util.gs`. Use the `source_path` and explicit dependencies for native build examples; read source contracts and [fixed test fixtures](tests/vectors/) for the tested result and units. The manifest is not an installed package registry or a guarantee of every target or API.
 - [AGENTS.md](AGENTS.md) defines repository development and acceptance conventions.
 - [Living Atlas boot capsule](evolution/atlas-boot.txt), [roadmap](evolution/atlas-roadmap.tsv) and [summary](evolution/atlas-summary.tsv) track the current work and evidence without duplicating live counters here.
 - If the project's developer tools are already installed, `gs-atlas boot`, `gs-atlas roadmap` and `gs-spec` provide source-bound orientation.

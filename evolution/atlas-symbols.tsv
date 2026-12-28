@@ -17635,11 +17635,11 @@ std/bindgen.gs:219	bwasm_hdr_offset	() -> int	-	Return byte offset of WASM bindg
 std/bindgen.gs:221	bwasm_req_offset	() -> int	-	Return byte offset of WASM bindgen request region (320).
 std/bindgen.gs:223	bwasm_auth_offset	() -> int	-	Return byte offset of WASM bindgen auth region (576).
 std/bindgen.gs:225	bwasm_total_bytes	() -> int	-	Return total byte size of WASM bindgen shared frame (640).
-std/bits.gs:5	std_bit_get	(x:int, shift:int) -> int	-	[bits] std bit get. Params: (x, shift). Returns: int (negative/non-zero signals contract error).
-std/bits.gs:7	std_bit_extract	(x:int, shift:int, mask:int) -> int	-	[bits] std bit extract. Params: (x, shift, mask). Returns: int (negative/non-zero signals contract error).
-std/bits.gs:9	std_bit_has_mask	(x:int, mask:int) -> int	-	[bits] std bit has mask. Params: (x, mask). Returns: int (negative/non-zero signals contract error).
-std/bits.gs:11	std_bit_set_if	(x:int, mask:int, cond:int) -> int	-	[bits] std bit set if. Params: (x, mask, cond). Returns: int (negative/non-zero signals contract error).
-std/bits.gs:13	std_bit_clear	(x:int, mask:int) -> int	-	[bits] std bit clear. Params: (x, mask). Returns: int (negative/non-zero signals contract error).
+std/bits.gs:5	std_bit_get	(x:int, shift:int) -> int	-	For zero-based bit index shift in 0..63 (least significant bit 0), return 1 if that bit of x is set or 0 otherwise. Both are values, not sta
+std/bits.gs:7	std_bit_extract	(x:int, shift:int, mask:int) -> int	-	For shift in 0..63, the native source profile zero-fills the 64-bit right shift of x, then ANDs mask. Return the signed bit-pattern value, n
+std/bits.gs:9	std_bit_has_mask	(x:int, mask:int) -> int	-	Return 1 when every bit selected by mask is set in x, including mask=0, or 0 otherwise. Both are predicate values, not status codes.
+std/bits.gs:11	std_bit_set_if	(x:int, mask:int, cond:int) -> int	-	Return x with all mask bits set when cond is nonzero (including negative), otherwise x unchanged. The signed bit-pattern result is not a sta
+std/bits.gs:13	std_bit_clear	(x:int, mask:int) -> int	-	Return x with every bit selected by mask cleared. Negative, zero and positive signed bit-pattern results are valid values, not error status.
 std/bits.gs:17	u32	(x:int) -> int	-	[bits] u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/bits.gs:19	u32_add	(a:int, b:int) -> int	-	[bits] u32 add. Params: (a, b). Returns: int (negative/non-zero signals contract error).
 std/bits.gs:21	u32_and	(a:int, b:int) -> int	-	[bits] u32 and. Params: (a, b). Returns: int (negative/non-zero signals contract error).

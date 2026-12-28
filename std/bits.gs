@@ -1,15 +1,15 @@
 // Canonical GS Standard Library: std/bits (ABI v1)
 // Safe pure scalar bit-field extraction and mask primitives
 // compatible with zero-libc native ELF64 compilation.
-/// [bits] std bit get. Params: (x, shift). Returns: int (negative/non-zero signals contract error).
+/// For zero-based bit index shift in 0..63 (least significant bit 0), return 1 if that bit of x is set or 0 otherwise. Both are values, not status codes.
 fn std_bit_get(x:int, shift:int) -> int = (x >> shift) & 1;
-/// [bits] std bit extract. Params: (x, shift, mask). Returns: int (negative/non-zero signals contract error).
+/// For shift in 0..63, the native source profile zero-fills the 64-bit right shift of x, then ANDs mask. Return the signed bit-pattern value, not a status code or TIR arithmetic shift.
 fn std_bit_extract(x:int, shift:int, mask:int) -> int = (x >> shift) & mask;
-/// [bits] std bit has mask. Params: (x, mask). Returns: int (negative/non-zero signals contract error).
+/// Return 1 when every bit selected by mask is set in x, including mask=0, or 0 otherwise. Both are predicate values, not status codes.
 fn std_bit_has_mask(x:int, mask:int) -> int = (x & mask) == mask ? 1 : 0;
-/// [bits] std bit set if. Params: (x, mask, cond). Returns: int (negative/non-zero signals contract error).
+/// Return x with all mask bits set when cond is nonzero (including negative), otherwise x unchanged. The signed bit-pattern result is not a status code.
 fn std_bit_set_if(x:int, mask:int, cond:int) -> int = cond != 0 ? (x | mask) : x;
-/// [bits] std bit clear. Params: (x, mask). Returns: int (negative/non-zero signals contract error).
+/// Return x with every bit selected by mask cleared. Negative, zero and positive signed bit-pattern results are valid values, not error status.
 fn std_bit_clear(x:int, mask:int) -> int = x & (0 - 1 - mask);
 
 // Modular 32-bit unsigned helpers (pure-GS, zero-libc) for std/sha256 and crypto modules
