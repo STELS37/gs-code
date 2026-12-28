@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
 // Pure-GS zero-libc replacement for scripts/gs-self-test.sh
 // Usage: gs_self_test.elf [--self-test | <repo-root>]
@@ -148,17 +149,6 @@ fn p_seed_sum(b:int, o:int) -> int =
   let w7 = bslice_put_u32_le(b, o + 28, 1634235182) in
   let w8 = bslice_put_u32_le(b, o + 32, 3552562) in
   35 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) * 0;
-/// Write sha256sum path.
-fn p_sha256bin(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o + 0, 1920169263) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1852400175) in
-  let w2 = bslice_put_u32_le(b, o + 8, 1634235183) in
-  let w3 = bslice_put_u32_le(b, o + 12, 1932932402) in
-  let w4 = buf_set_byte(b, o + 16, 117) in
-  let w5 = buf_set_byte(b, o + 17, 109) in
-  let w6 = buf_set_byte(b, o + 18, 0) in
-  18 + (w0 + w1 + w2 + w3 + w4 + w5 + w6) * 0;
-
 /// Write gate path.
 fn p_gate(b:int, o:int) -> int =
   let w0 = bslice_put_u32_le(b, o + 0, 762537774) in
@@ -291,16 +281,17 @@ fn verify_seed_fallback(b:int, rlen:int) -> int =
   ) : (
     let plen = read_file_to(b + 3072, b + 8192, 256) in
     let hex_ok = (plen >= 64 && w22_gs_self_test_cdc19a_is_hex64(b, 8192) == 1) ? 1 : 0 in
-    let uc = p_sha256bin(b, 3584 + hex_ok * 0) in
-    let ex_sum = w22_gs_self_test_cdc19a_file_exists(b + 3584 + uc * 0) in
-    (hex_ok == 0 || ex_sum == 0) ? (
-      let w = sys_write(1, "GS_NATIVE_SELF_TEST=FAIL (invalid pin or missing sha256sum)\n", 60) in
+    hex_ok == 0 ? (
+      let w = sys_write(1, "GS_NATIVE_SELF_TEST=FAIL (invalid pin)\n", 39) in
       0 + w * 0
     ) : (
+      // Separate arena: s256_file streams the complete file to EOF with
+      // O_NOFOLLOW, fails on read error, and writes the canonical lowercase hex digest.
+      let hb = sys_mmap_rw(262144) in
       let us2 = bslice_prep_root_1024(b, rlen, 2048) + p_seed(b, 2048 + rlen + 1) in
-      let av = bslice_set_argv1_160(b, 3584 + us2 * 0, 2048) in
-      let rc_ok = (run_child_ptr(b, b + 256, 0 + av * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && bslice_get_u32_le(b, 100) >= 64) ? 1 : 0 in
-      let match_ok = (rc_ok == 1 && bslice_eq_u32_at(b, 4096, 8192, 64) == 1) ? 1 : 0 in
+      let hashed = hb > 0 ? s256_file(hb, b + 2048 + us2 * 0) : (0 - 1) in
+      let cp = hashed >= 0 ? bslice_copy_n(b, 4096, hb, 1264, 64) : 0 in
+      let match_ok = (hashed >= 0 && bslice_eq_u32_at(b + cp * 0, 4096, 8192, 64) == 1) ? 1 : 0 in
       match_ok == 1 ? (
         let w0 = sys_write(1, "GS_NATIVE_SELF_TEST=SEED_PASS (seed=", 36) in
         let w1 = sys_write(1, b + 4096, 64) in

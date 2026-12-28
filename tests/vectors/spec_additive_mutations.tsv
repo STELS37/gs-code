@@ -1,6 +1,8 @@
 #case	add_tuple	sub_tuple	mul_prec	mul_bind	status	add_prec	add_bind
 canonical	43,-1,5,6	45,-1,5,6	6	7	PASS	5	6
-changed_pair	43,-1,4,5	45,-1,4,5	6	7	PASS	4	5
+# The former positive change at 4/5 now collides with ordering precedence 4.
+former_pair_ordering_collision	43,-1,4,5	45,-1,4,5	6	7	FAIL	4	5
+changed_pair	43,-1,7,8	45,-1,7,8	8	9	PASS	7	8
 double_digit	43,-1,10,11	45,-1,10,11	12	13	PASS	10	11
 formerly_valid_mul_shift	43,-1,5,6	45,-1,5,6	8	9	PASS	5	6
 one_sided	43,-1,5,6	45,-1,4,5	6	7	FAIL	5	6

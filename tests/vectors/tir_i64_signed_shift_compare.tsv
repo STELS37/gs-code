@@ -1,0 +1,46 @@
+#id	expected_rc	expected_i64	source
+sar-const-zero	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = 0; return a >> b; }
+sar-const-mask65	0	-9	fn main() -> i64 { let a: i64 = -17; let b: i64 = 65; return a >> b; }
+sar-const-mask-negative	0	-1	fn main() -> i64 { let a: i64 = -17; let b: i64 = -1; return a >> b; }
+sar-const-mask-negative64	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = -64; return a >> b; }
+compare-min-max	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 9223372036854775807; return a < b; }
+compare-max-min	0	1	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -9223372036854775808; return a > b; }
+compare-min-zero	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 0; return a < b; }
+compare-max-negative	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -1; return a < b; }
+compare-negative-positive	0	0	fn main() -> i64 { let a: i64 = -7; let b: i64 = 5; return a > b; }
+compare-negative-order	0	1	fn main() -> i64 { let a: i64 = -7; let b: i64 = -5; return a < b; }
+compare-min-equal	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = -9223372036854775808; return a == b; }
+compare-max-not-equal	0	1	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -9223372036854775808; return a != b; }
+compare-equal-not-equal	0	0	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; return a != b; }
+compare-equal-lt	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 9223372036854775807; return a < b; }
+compare-var-extreme	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -9223372036854775808); assign(b, 9223372036854775807); return a < b; }
+compare-var-negative	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 9223372036854775807); assign(b, -1); return a > b; }
+compare-var-eq-neg	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -17); return a == b; }
+compare-var-ne-neg	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -16); return a != b; }
+sar-negative-odd	0	-9	fn main() -> i64 { let a: i64 = -17; let b: i64 = 1; return a >> b; }
+sar-negative-odd-imm	0	-9	fn main() -> i64 { let a: i64 = 0; assign(a, -17); return a >> 1; }
+sar-min-one	0	-4611686018427387904	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 1; return a >> b; }
+sar-min-sixtythree	0	-1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 63; return a >> b; }
+sar-max-sixtythree	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 63; return a >> b; }
+sar-minusone-sixtythree	0	-1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -1); assign(b, 63); return a >> b; }
+sar-min-sixtythree-imm	0	-1	fn main() -> i64 { let a: i64 = 0; assign(a, -9223372036854775808); return a >> 63; }
+sar-zero-count	0	-17	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, 0); return a >> b; }
+sar-mask64	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = 64; return a >> b; }
+sar-mask65	0	-9	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, 65); return a >> b; }
+sar-mask-negative	0	-1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -1); return a >> b; }
+shl-one-sixtythree	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 1; let b: i64 = 63; return a << b; }
+shl-one-sixtythree-imm	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 0; assign(a, 1); return a << 63; }
+shl-max-wrap	0	-2	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 1; return a << b; }
+shl-negative	0	-14	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -7); assign(b, 1); return a << b; }
+shl-min-wrap	0	0	fn main() -> i64 { let a: i64 = 0; assign(a, -9223372036854775808); return a << 1; }
+shl-zero-count	0	9223372036854775807	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 9223372036854775807); assign(b, 0); return a << b; }
+shl-mask64	0	3	fn main() -> i64 { let a: i64 = 3; let b: i64 = 64; return a << b; }
+shl-mask65	0	6	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 3); assign(b, 65); return a << b; }
+shl-mask-negative	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 1); assign(b, -1); return a << b; }
+shl-mask-negative64	0	3	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 3); assign(b, -64); return a << b; }
+mask-positive31	0	2147483647	fn main() -> i64 { let a: i64 = 0; assign(a, -1); return a & 2147483647; }
+mask-positive32	0	4294967295	fn main() -> i64 { let a: i64 = 0; assign(a, -1); return a & 4294967295; }
+shift-then-signed-compare	0	1	fn main() -> i64 { let a: i64 = 1; let b: i64 = a << 63; return b < 0; }
+unknown-shift-operand	22	0	fn main() -> i64 { let a: i64 = 3; return a << missing; }
+unknown-comparison-operand	22	0	fn main() -> i64 { let a: i64 = 3; return a > missing; }
+missing-shift-operand	23	0	fn main() -> i64 { let a: i64 = 3; return a <<; }

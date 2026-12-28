@@ -7637,33 +7637,32 @@ scripts/pure-gs/gs_seal_native_runtime.gs:92	init_g_2	(p:int) -> int	buf	Runs pa
 scripts/pure-gs/gs_seal_native_runtime.gs:94	init_t_0	(p:int) -> int	buf	Invokes payload initializer groups init_g_0 through init_g_2 to populate the arena.
 scripts/pure-gs/gs_seal_native_runtime.gs:96	init_pool	(p:int) -> int	buf	Initializes the embedded gs-seal-native-runtime script payload pool in the arena.
 scripts/pure-gs/gs_seal_native_runtime.gs:99	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run native runtime sealer CLI.
-scripts/pure-gs/gs_self_test.gs:13	w22_gs_self_test_cdc19a_hex64_step	(acc:int, i:int, b:int) -> int	-	Check hex64 byte step.
-scripts/pure-gs/gs_self_test.gs:18	w22_gs_self_test_cdc19a_is_hex64	(b:int, off:int) -> int	-	Validate 64-char hex digest.
-scripts/pure-gs/gs_self_test.gs:24	w22_gs_self_test_cdc19a_file_exists	(path_ptr:int) -> int	openat, close	Check file existence.
-scripts/pure-gs/gs_self_test.gs:30	read_file_to	(path_ptr:int, dst_ptr:int, max_len:int) -> int	openat, read, close	Read file into buffer.
-scripts/pure-gs/gs_self_test.gs:40	write_all_step	(acc:int, k:int, b:int) -> int	write, buf	Write pipe chunk step.
-scripts/pure-gs/gs_self_test.gs:55	write_all_pipe	(b:int, in_ptr:int, in_len:int) -> int	write, buf	Write buffer to pipe.
-scripts/pure-gs/gs_self_test.gs:64	run_child_ptr	(b:int, in_ptr:int, in_len:int) -> int	proc, read, write, close, exit_group, buf	Fork and execve child.
-scripts/pure-gs/gs_self_test.gs:108	w22_gs_self_test_cdc19a_p03	(b:int, w0:int, w1:int, w2:int, w3:int) -> int	-	Set vector bytes 0..3.
-scripts/pure-gs/gs_self_test.gs:112	w22_gs_self_test_cdc19a_p47	(b:int, w4:int, w5:int, w6:int, w7:int) -> int	-	Set vector bytes 4..7.
-scripts/pure-gs/gs_self_test.gs:116	w22_gs_self_test_cdc19a_p8b	(b:int, w8:int, w9:int, w10:int, w11:int) -> int	-	Set vector bytes 8..11.
-scripts/pure-gs/gs_self_test.gs:120	w22_gs_self_test_cdc19a_pcf	(b:int, w12:int, w13:int, w14:int, w15:int) -> int	-	Set vector bytes 12..15.
-scripts/pure-gs/gs_self_test.gs:125	w22_gs_self_test_cdc19a_check_i64_vec	(b:int, n_bytes:int, exp:int) -> int	proc, read, write, close, exit_group, buf	Verify i64 test vector.
-scripts/pure-gs/gs_self_test.gs:129	p_seed	(b:int, o:int) -> int	-	Write seed ELF path.
-scripts/pure-gs/gs_self_test.gs:140	p_seed_sum	(b:int, o:int) -> int	-	Write seed sha256 path.
-scripts/pure-gs/gs_self_test.gs:152	p_sha256bin	(b:int, o:int) -> int	-	Write sha256sum path.
-scripts/pure-gs/gs_self_test.gs:163	p_gate	(b:int, o:int) -> int	-	Write gate path.
-scripts/pure-gs/gs_self_test.gs:175	p_guard	(b:int, o:int) -> int	-	Write guard path.
-scripts/pure-gs/gs_self_test.gs:187	p_policy	(b:int, o:int) -> int	-	Write policy path.
-scripts/pure-gs/gs_self_test.gs:198	p_abi	(b:int, o:int) -> int	-	Write ABI verifier path.
-scripts/pure-gs/gs_self_test.gs:211	p_cas	(b:int, o:int) -> int	-	Write CAS cache path.
-scripts/pure-gs/gs_self_test.gs:224	p_pack	(b:int, o:int) -> int	-	Write bundle pack path.
-scripts/pure-gs/gs_self_test.gs:235	p_env	(b:int, o:int) -> int	-	Write env prefix path.
-scripts/pure-gs/gs_self_test.gs:247	p_od	(b:int, o:int) -> int	-	Write outdir path.
-scripts/pure-gs/gs_self_test.gs:260	w22_gs_self_test_cdc19a_do_selftest	(b:int) -> int	write, buf, fs_ro, proc	Run internal self-test.
-scripts/pure-gs/gs_self_test.gs:273	w22_gs_self_test_cdc19a_is_selftest_arg	(b:int, ac:int) -> int	buf, fs_ro, fs_rw, proc	Check --selftest arg.
-scripts/pure-gs/gs_self_test.gs:283	verify_seed_fallback	(b:int, rlen:int) -> int	openat, read, write, close, buf, proc, exit_group	Verify seed sha256 fallback.
-scripts/pure-gs/gs_self_test.gs:318	main	(x:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run pure-GS self-test suite.
+scripts/pure-gs/gs_self_test.gs:14	w22_gs_self_test_cdc19a_hex64_step	(acc:int, i:int, b:int) -> int	-	Check hex64 byte step.
+scripts/pure-gs/gs_self_test.gs:19	w22_gs_self_test_cdc19a_is_hex64	(b:int, off:int) -> int	-	Validate 64-char hex digest.
+scripts/pure-gs/gs_self_test.gs:25	w22_gs_self_test_cdc19a_file_exists	(path_ptr:int) -> int	openat, close	Check file existence.
+scripts/pure-gs/gs_self_test.gs:31	read_file_to	(path_ptr:int, dst_ptr:int, max_len:int) -> int	openat, read, close	Read file into buffer.
+scripts/pure-gs/gs_self_test.gs:41	write_all_step	(acc:int, k:int, b:int) -> int	write, buf	Write pipe chunk step.
+scripts/pure-gs/gs_self_test.gs:56	write_all_pipe	(b:int, in_ptr:int, in_len:int) -> int	write, buf	Write buffer to pipe.
+scripts/pure-gs/gs_self_test.gs:65	run_child_ptr	(b:int, in_ptr:int, in_len:int) -> int	proc, read, write, close, exit_group, buf	Fork and execve child.
+scripts/pure-gs/gs_self_test.gs:109	w22_gs_self_test_cdc19a_p03	(b:int, w0:int, w1:int, w2:int, w3:int) -> int	-	Set vector bytes 0..3.
+scripts/pure-gs/gs_self_test.gs:113	w22_gs_self_test_cdc19a_p47	(b:int, w4:int, w5:int, w6:int, w7:int) -> int	-	Set vector bytes 4..7.
+scripts/pure-gs/gs_self_test.gs:117	w22_gs_self_test_cdc19a_p8b	(b:int, w8:int, w9:int, w10:int, w11:int) -> int	-	Set vector bytes 8..11.
+scripts/pure-gs/gs_self_test.gs:121	w22_gs_self_test_cdc19a_pcf	(b:int, w12:int, w13:int, w14:int, w15:int) -> int	-	Set vector bytes 12..15.
+scripts/pure-gs/gs_self_test.gs:126	w22_gs_self_test_cdc19a_check_i64_vec	(b:int, n_bytes:int, exp:int) -> int	proc, read, write, close, exit_group, buf	Verify i64 test vector.
+scripts/pure-gs/gs_self_test.gs:130	p_seed	(b:int, o:int) -> int	-	Write seed ELF path.
+scripts/pure-gs/gs_self_test.gs:141	p_seed_sum	(b:int, o:int) -> int	-	Write seed sha256 path.
+scripts/pure-gs/gs_self_test.gs:153	p_gate	(b:int, o:int) -> int	-	Write gate path.
+scripts/pure-gs/gs_self_test.gs:165	p_guard	(b:int, o:int) -> int	-	Write guard path.
+scripts/pure-gs/gs_self_test.gs:177	p_policy	(b:int, o:int) -> int	-	Write policy path.
+scripts/pure-gs/gs_self_test.gs:188	p_abi	(b:int, o:int) -> int	-	Write ABI verifier path.
+scripts/pure-gs/gs_self_test.gs:201	p_cas	(b:int, o:int) -> int	-	Write CAS cache path.
+scripts/pure-gs/gs_self_test.gs:214	p_pack	(b:int, o:int) -> int	-	Write bundle pack path.
+scripts/pure-gs/gs_self_test.gs:225	p_env	(b:int, o:int) -> int	-	Write env prefix path.
+scripts/pure-gs/gs_self_test.gs:237	p_od	(b:int, o:int) -> int	-	Write outdir path.
+scripts/pure-gs/gs_self_test.gs:250	w22_gs_self_test_cdc19a_do_selftest	(b:int) -> int	write, buf, fs_ro, proc	Run internal self-test.
+scripts/pure-gs/gs_self_test.gs:263	w22_gs_self_test_cdc19a_is_selftest_arg	(b:int, ac:int) -> int	buf, fs_ro, fs_rw, proc	Check --selftest arg.
+scripts/pure-gs/gs_self_test.gs:273	verify_seed_fallback	(b:int, rlen:int) -> int	openat, read, write, close, mmap, proc, exit_group	Verify seed sha256 fallback.
+scripts/pure-gs/gs_self_test.gs:309	main	(x:int) -> int	openat, read, write, close, mmap, proc, exit_group	Run pure-GS self-test suite.
 scripts/pure-gs/gs_selfhost_bootstrap.gs:11	copy_ptr_step	(acc:int, i:int, b:int) -> int	buf	Iteration step copying one byte from raw pointer to buffer offset.
 scripts/pure-gs/gs_selfhost_bootstrap.gs:19	copy_from_buf_step	(acc:int, i:int, b:int) -> int	buf	Iteration step copying one byte between offsets inside buffer.
 scripts/pure-gs/gs_selfhost_bootstrap.gs:25	copy_bytes	(b:int, dst_off:int, src_off:int, len:int) -> int	buf	Copy len bytes from src_off to dst_off within scratch buffer.
@@ -33523,23 +33522,24 @@ tools/gs-spec-gen/gs_spec_gen.gs:150	d_commit	(st:int, src:int) -> int	buf	Dedup
 tools/gs-spec-gen/gs_spec_gen.gs:167	scan_diag_step	(st:int, i:int, src:int) -> int	buf	Iteration step scanning source bytes for diagnostic code literals.
 tools/gs-spec-gen/gs_spec_gen.gs:192	read_all_step	(st:int, k:int, ctx:int) -> int	read, buf	Iteration step reading input specification bytes from stdin.
 tools/gs-spec-gen/gs_spec_gen.gs:207	grammar_name_kind	(b:int, i:int) -> int	-	Match the eight-byte "fn infix" prefix and the exact short operator name.
-tools/gs-spec-gen/gs_spec_gen.gs:214	grammar_line_end	(b:int, i:int, n:int) -> int	-	A canonical declaration or body line ends at LF, CRLF or EOF.
-tools/gs-spec-gen/gs_spec_gen.gs:219	grammar_infix_name	(b:int, i:int, n:int) -> int	-	Recognize old tuple declarations (1..7) and native field declarations (17..23).
-tools/gs-spec-gen/gs_spec_gen.gs:233	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
-tools/gs-spec-gen/gs_spec_gen.gs:236	grammar_uint	(b:int, i:int, n:int) -> int	-	Read one to three decimal digits; pack value*4+length (zero means no digits).
-tools/gs-spec-gen/gs_spec_gen.gs:247	grammar_row	(kind:int) -> int	-	form=0 missing, 1 old tuple, 2 native scalar projection.
-tools/gs-spec-gen/gs_spec_gen.gs:249	grammar_first	(st:int,kind:int) -> int	-	Return the first token unit of an extracted grammar descriptor.
-tools/gs-spec-gen/gs_spec_gen.gs:251	grammar_second	(st:int,kind:int) -> int	-	Return the second token unit of an extracted grammar descriptor.
-tools/gs-spec-gen/gs_spec_gen.gs:253	grammar_prec	(st:int,kind:int) -> int	-	Return the binding precedence stored in an extracted descriptor.
-tools/gs-spec-gen/gs_spec_gen.gs:255	grammar_binding	(st:int,kind:int) -> int	-	Return the right-side binding power stored in an extracted descriptor.
-tools/gs-spec-gen/gs_spec_gen.gs:258	grammar_infix_tuple	(st:int, b:int, i:int, n:int, decl:int) -> int	buf	Extract an exact four-field literal in either canonical source representation.
-tools/gs-spec-gen/gs_spec_gen.gs:285	grammar_field_head	(b:int,i:int) -> int	-	A projected literal must directly follow the canonical '  = ints_get(' line.
-tools/gs-spec-gen/gs_spec_gen.gs:294	grammar_infix_scan	(st:int, i:int, b:int) -> int	buf	Extract source literals; legacy wrappers after a native field are not descriptors.
-tools/gs-spec-gen/gs_spec_gen.gs:314	grammar_rule_ok	(st:int, kind:int, op1:int, op2:int, prec:int) -> int	-	Match one infix rule against both token units, precedence and left binding power.
-tools/gs-spec-gen/gs_spec_gen.gs:320	grammar_infix_ok	(st:int) -> int	-	The covered families must have positive ordered precedence and left binding.
-tools/gs-spec-gen/gs_spec_gen.gs:329	grammar_op_byte	(c:int) -> int	-	Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
-tools/gs-spec-gen/gs_spec_gen.gs:334	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
-tools/gs-spec-gen/gs_spec_gen.gs:493	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
+tools/gs-spec-gen/gs_spec_gen.gs:216	grammar_line_end	(b:int, i:int, n:int) -> int	-	A canonical declaration or body line ends at LF, CRLF or EOF.
+tools/gs-spec-gen/gs_spec_gen.gs:221	grammar_infix_name	(b:int, i:int, n:int) -> int	-	Recognize old tuple declarations (1..11) and native field declarations (17..27).
+tools/gs-spec-gen/gs_spec_gen.gs:235	grammar_digit	(c:int) -> int	-	Return whether a byte is an unsigned decimal digit.
+tools/gs-spec-gen/gs_spec_gen.gs:238	grammar_uint	(b:int, i:int, n:int) -> int	-	Read one to three decimal digits; pack value*4+length (zero means no digits).
+tools/gs-spec-gen/gs_spec_gen.gs:249	grammar_row	(kind:int) -> int	-	form=0 missing, 1 old tuple, 2 native scalar projection.
+tools/gs-spec-gen/gs_spec_gen.gs:251	grammar_first	(st:int,kind:int) -> int	-	Return the first token unit of an extracted grammar descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:253	grammar_second	(st:int,kind:int) -> int	-	Return the second token unit of an extracted grammar descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:255	grammar_prec	(st:int,kind:int) -> int	-	Return the binding precedence stored in an extracted descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:257	grammar_binding	(st:int,kind:int) -> int	-	Return the right-side binding power stored in an extracted descriptor.
+tools/gs-spec-gen/gs_spec_gen.gs:260	grammar_chain	(st:int,kind:int) -> int	-	Return the optional chain flag of an extracted ordered descriptor (zero for others).
+tools/gs-spec-gen/gs_spec_gen.gs:263	grammar_infix_tuple	(st:int, b:int, i:int, n:int, decl:int) -> int	buf	Extract an exact four- or five-field literal in either canonical source representation.
+tools/gs-spec-gen/gs_spec_gen.gs:294	grammar_field_head	(b:int,i:int) -> int	-	A projected literal must directly follow the canonical '  = ints_get(' line.
+tools/gs-spec-gen/gs_spec_gen.gs:303	grammar_infix_scan	(st:int, i:int, b:int) -> int	buf	Extract source literals; legacy wrappers after a native field are not descriptors.
+tools/gs-spec-gen/gs_spec_gen.gs:323	grammar_rule_ok	(st:int, kind:int, op1:int, op2:int, prec:int) -> int	-	Match one infix rule against both token units, precedence and left binding power.
+tools/gs-spec-gen/gs_spec_gen.gs:330	grammar_infix_ok	(st:int) -> int	-	The chain flag is a source descriptor property, not a native execution guarantee.
+tools/gs-spec-gen/gs_spec_gen.gs:344	grammar_op_byte	(c:int) -> int	-	Use a printable placeholder for malformed source, keeping FAIL-mode JSON parseable.
+tools/gs-spec-gen/gs_spec_gen.gs:349	wr_summary	(st:int, mode:int, nhead:int, nmid:int, ntail:int) -> int	write, mmap	Write spec generation mode and section counts to stdout.
+tools/gs-spec-gen/gs_spec_gen.gs:536	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point for generating GS compiler specification declarations.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:17	is_fenced	(st:int, buf:int, s:int, e:int) -> int	buf	Predicate checking whether fenced holds.
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:21	check_line	(st:int, buf:int, s:int, e:int) -> int	write, buf	Perform check line (effect: write, mmap).
 tools/gs-spec-gen/gs_zero_foreign_guard.gs:44	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point verifying zero-foreign-language invariants for spec generation.
@@ -36934,73 +36934,74 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:1006	magic_u31_pack	(d:int) -> int	-	P
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1009	pow2_log	(v:int) -> int	-	Return log2 of a power-of-two integer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1012	mask_bits	(v:int) -> int	-	Compute bitmask width for power-of-two remainder.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:1017	opt_fold_clear_s	(st:int, k:int, m:int) -> int	buf	Clear constant-folding table entries.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1022	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1220	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1236	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1269	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1305	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1425	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1472	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1475	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1478	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1485	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1502	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1519	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1530	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1538	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1579	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1594	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1618	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1632	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1635	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1637	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1639	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1641	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1643	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1645	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1647	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1650	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1657	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1664	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1809	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1821	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1823	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1825	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1827	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1829	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1831	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1833	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1836	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1844	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1852	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1860	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2005	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2015	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2023	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2026	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2035	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2040	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2042	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2045	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2051	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2057	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2133	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2165	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2178	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2182	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2186	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2190	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2194	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2198	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2205	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2213	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2224	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2234	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2239	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2241	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2243	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2248	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2257	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1022	fold_sar_i64	(v:int, count:int) -> int	-	Fold a signed arithmetic right shift with the same masked count as the backends.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1029	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1227	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1243	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1276	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1312	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1432	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1479	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1482	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1485	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1492	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1509	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1526	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1537	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1545	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1586	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1601	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1625	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1639	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1642	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1644	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1646	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1648	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1650	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1652	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1654	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1657	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1664	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1671	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1816	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1828	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1830	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1832	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1834	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1836	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1838	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1840	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1843	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1851	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1859	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1867	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2012	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2022	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2030	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2033	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2042	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2047	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2049	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2052	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2058	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2064	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2140	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2172	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2185	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2189	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2193	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2197	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2201	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2205	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2212	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2220	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2231	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2241	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2246	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2248	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2250	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2255	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2264	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

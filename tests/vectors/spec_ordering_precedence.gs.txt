@@ -1,0 +1,22 @@
+/// Signed ordering, arithmetic binding, and equality binding on variable operands.
+/// Chained-comparison execution is deliberately not asserted by this descriptor gate.
+fn lt_add(a:int,b:int,c:int) -> int = a+b<c ? 1 : 0;
+fn le_sub(a:int,b:int,c:int) -> int = a-b<=c ? 1 : 0;
+fn gt_mul(a:int,b:int,c:int) -> int = a*b>c ? 1 : 0;
+fn ge_div(a:int,b:int,c:int) -> int = a/b>=c ? 1 : 0;
+fn eq_order(a:int,b:int,c:int) -> int = a+b<c==(b<c) ? 1 : 0;
+effect(exit) fn main() -> int =
+  let z=cli_argc()-1 in
+  sys_exit(type_order(1,1)!=2 ? 1 :
+    type_order(1,2)!=0 ? 2 :
+    type_order(2,1)!=0 ? 3 :
+    lt_add(z-9,2,-6)!=1 ? 4 :
+    lt_add(z-9,3,-6)!=0 ? 5 :
+    le_sub(z+7,3,4)!=1 ? 6 :
+    le_sub(z+7,2,4)!=0 ? 7 :
+    gt_mul(z-2,3,-7)!=1 ? 8 :
+    gt_mul(z-2,3,-6)!=0 ? 9 :
+    ge_div(z+10,2,5)!=1 ? 10 :
+    ge_div(z+9,2,5)!=0 ? 11 :
+    eq_order(z+1,1,3)!=1 ? 12 :
+    eq_order(z+3,1,3)!=0 ? 13 : 0);
