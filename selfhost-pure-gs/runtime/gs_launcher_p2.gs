@@ -550,7 +550,7 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn read_stage_out(out_fd:int, out_l
     ) : (
       let need = 8192 + w * 4 in let p = sys_mmap_rw(page_align(need)) in
       (p < 0 && p >= -4095) ? -1 :
-      let _cp = wr64(p, 0, buf_u64(h, 0)) in let rd = read_fd_slice(out_fd, 8188, p + 8188 + (_cp & 0), 4 + w * 4, m) in
+      let _cp = wr64(p, 0, buf_u64(h, 0)) in let rd = read_fd_slice(out_fd, 8180, p + 8180 + (_cp & 0), 12 + w * 4, m) in
       (rd < 0) ? -1 : (let _wp = wr64(m, out_buf_off, p) in out_len + (_wp & 0))
     )
   ) : (is_s3 == 1 && out_len >= 44032) ? (
@@ -985,6 +985,9 @@ effect(fs_ro, fs_rw, fstat, mmap, proc, exit_group) fn run_pipeline(m:int) -> in
     let code = d == -111 ? 111 : d == -112 ? 112 : d == -114 ? 114 : 1 in
     let detail = code != 1 ? emit_stage_diag(m,s1_out,src_len,code) : 0 in
     die(S_ERR_S1(m),code,m+(detail&0))) :
+  let ordinal=rd64(m,0) in
+  let entry_byte=rd_i32(s1_out,8180)-1 in
+  (ordinal<=-1000000000&&(rd_i32(s1_out,8184)!=1346720583||entry_byte<(0-1000000000-ordinal)||entry_byte>=src_len))?die(S_ERR_S1(m),1,m):
   let s1_words = rd_i32(s1_out, 4) in let s2_cap = (s1_words > 200000 || src_len > 30000) ? 4194304 : 1048576 in
   let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in let s2_bad0 = stage_pub_ok(rd64(m,200),s2_out_len0,61101)?0:1 in
   let s2_out_len1 = (s2_bad0 == 1 && s2_cap < 2097152) ? run_s2_cap(m, s1_out, s1_words, 2097152) : s2_out_len0 in let s2_bad1 = stage_pub_ok(rd64(m,200),s2_out_len1,61101)?0:1 in

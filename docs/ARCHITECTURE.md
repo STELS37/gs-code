@@ -127,6 +127,34 @@ versions and malformed packed words fail closed. Static semantic projection
 binds exact raw evidence but excludes provenance bits from semantic exec
 identity; its extended evidence envelopes remain distinct from canonical GSIP.
 
+## Native Record Label Identity
+
+The native S3 projector keeps three disjoint label namespaces. Positive
+dynamic labels retain the original 53000 ceiling and start at 1001 (52,000
+allocations). Function labels are negative ordinals, and trap labels are
+negative ordinals offset by 8192. Physical slots for these negative labels
+are bounded by the actual 1M/2M/4M owner mode, disjoint from the legacy
+branch map and all frame/index scratch arrays. A label stores its record
+index plus one, so record zero is valid and zero means absent; duplicate
+definitions at different records, undefined targets and out-of-range
+references fail before publishing a 91001 record stream.
+
+The corrected stack rebuilds the native driver seed and launcher
+deterministically from their own source; the seed's exact source-derived
+ELF and passport are updated atomically with the projector.
+
+### Compact primitive record descriptors
+
+S3 shares a bounded arity descriptor for the 108 existing typed primitive
+record recipes. The tree emitter retains the same queued operands and arity
+guard, compacting 100 regular branches; seven immediate/text-special
+branches and the existing guard-pinned opcode 148 route remain explicit.
+The cached DAG emitter compacts 107 branches through the existing zero-
+through five-operand lowerers, retaining its explicit opcode 148 route.
+Unknown opcodes remain outside the descriptor domain. No S1 effect admission,
+S4 recipe, region geometry check, or label contract is changed by this
+structural compaction.
+
 ## Entry-Point Effect Contract
 
 The native raw region ABI preserves the owner base and physical byte extent
