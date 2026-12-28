@@ -1566,3 +1566,164 @@ effect(mmap) fn std_trow_wire_v2_stream_finish(c:int)->int =
   c==0 ? -4 :
   let st=buf_u64(c,0) in st!=0 ? st :
   -1+(rs2_fail(c,-1,std_trow_wire_v2_stream_next_offset(c))&0);
+
+// GSR2 bounded incremental encoder over a validated immutable typed row.
+// 112-byte caller-owned phase cursor; init uses separate 352-byte caller
+// measure scratch to validate the entire source before any wire emission.
+// Invalid source/geometry leaves cursor unchanged (measure scratch may change).
+// Schema/row/cell/arena/meta and cursor/scratch/output extents are disjoint;
+// source remains immutable through completion/reset. No output pointer retained.
+// feed emits canonical prefix bytes, arbitrary byte capacity incl 0/1, at most
+// 4096 per call. Varints and text spans may split at any byte; concatenate
+// exactly the returned bytes in order. This is NOT transactional whole-row
+// output: caller stages emitted bytes separately if atomic external publication
+// is required. Finish before complete abandons the partial frame (-1); no rollback.
+// Status 0 active,1 completed,-1 abandoned,-5 invariant mismatch. Invalid API
+// feed -4 does not mutate cursor/output; valid feed resets last_written.
+
+/// Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
+fn std_trow_wire_v2_stream_encode_context_size()->int = 112;
+/// Maximum emitted bytes per call; retry with successive output buffers.
+fn std_trow_wire_v2_stream_encode_feed_quantum()->int = 4096;
+
+/// Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
+effect(mmap) fn rs2e_segment(c:int,phase:int,kind:int,value:int,width:int)->int =
+  let a=trow_put(c,48,phase) in let b=trow_put(a,64,kind) in
+  let d=trow_put(b,72,value) in let e=trow_put(d,80,width) in trow_put(e,88,0);
+
+/// Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
+effect(mmap) fn rs2e_var(c:int,phase:int,bits:int)->int =
+  rs2e_segment(c,phase,2,bits,std_uleb128_u64_bits_len(bits));
+
+/// Full immutable-source preflight before initializing persistent emission state.
+effect(mmap) fn std_trow_wire_v2_stream_encode_init(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int =
+  c==0 || capacity<112 || scratch==0 || c==scratch || base<0 ? -4 :
+  let n=std_trow_wire_v2_measure(scratch,s,r) in
+  n<0 ? n : base>9223372036854775807-n ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,s) in let d=trow_put(b,16,r) in
+  let e=trow_put(d,24,base) in let f=trow_put(e,32,n) in let g=trow_put(f,40,0) in
+  let h=trow_put(g,56,0) in let j=trow_put(h,96,0) in let k=trow_put(j,104,-1) in
+  rs2e_segment(k,0,0,0,4)&0;
+
+/// Sticky lifecycle state.
+effect(mmap) fn std_trow_wire_v2_stream_encode_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+
+/// Exact total canonical wire bytes, measured before emission.
+effect(mmap) fn std_trow_wire_v2_stream_encode_total(c:int)->int = c==0 ? -4 : buf_u64(c,32);
+
+/// Total published prefix bytes.
+effect(mmap) fn std_trow_wire_v2_stream_encode_written(c:int)->int = c==0 ? -4 : buf_u64(c,40);
+
+/// Number of bytes produced on the most recent valid feed.
+effect(mmap) fn std_trow_wire_v2_stream_encode_last_written(c:int)->int = c==0 ? -4 : buf_u64(c,96);
+
+/// Remaining canonical bytes (also retained if caller abandons partial frame).
+effect(mmap) fn std_trow_wire_v2_stream_encode_remaining(c:int)->int =
+  c==0 ? -4 : buf_u64(c,32)-buf_u64(c,40);
+
+/// Absolute next output position.
+effect(mmap) fn std_trow_wire_v2_stream_encode_next_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,24)+buf_u64(c,40);
+
+/// Sticky abandonment/invariant coordinate, or -1.
+effect(mmap) fn std_trow_wire_v2_stream_encode_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,104);
+
+/// Current immutable schema descriptor and source cell geometry.
+effect(mmap) fn rs2e_col(c:int)->int =
+  buf_u64(buf_u64(c,8),0)+buf_u64(c,56)*24;
+
+/// Current immutable typed cell pointer.
+effect(mmap) fn rs2e_cell(c:int)->int =
+  buf_u64(buf_u64(c,16),0)+buf_u64(c,56)*32;
+
+/// Begin a field's canonical schema tag from prevalidated type/nullability.
+effect(mmap) fn rs2e_tag(c:int)->int =
+  let sc=rs2e_col(c) in let cell=rs2e_cell(c) in
+  rs2e_segment(c,4,1,buf_u64(sc,0)+8*buf_u64(sc,8)+16*buf_u64(cell,8),1);
+
+/// Move to the next field, or mark the complete canonical grammar.
+effect(mmap) fn rs2e_next_col(c:int)->int =
+  let index=buf_u64(c,56)+1 in let a=trow_put(c,56,index) in
+  index==buf_u64(buf_u64(a,8),8) ? trow_put(a,0,1) : rs2e_tag(a);
+
+/// Begin non-null payload, or skip payload for canonical null.
+effect(mmap) fn rs2e_payload(c:int)->int =
+  let cell=rs2e_cell(c) in let typ=buf_u64(cell,0) in let v=buf_u64(cell,16) in
+  buf_u64(cell,8)==1 ? rs2e_next_col(c) :
+  typ==1 ? rs2e_var(c,6,std_zigzag_i64_encode_bits_v2(v)) :
+  typ==2 ? rs2e_segment(c,6,1,v,1) : rs2e_var(c,6,buf_u64(cell,24));
+
+/// After scalar or text-length segment, emit a raw text span if nonempty.
+effect(mmap) fn rs2e_after_payload(c:int)->int =
+  let cell=rs2e_cell(c) in let typ=buf_u64(cell,0) in let n=buf_u64(cell,24) in
+  typ<=2 || n==0 ? rs2e_next_col(c) :
+  rs2e_segment(c,7,3,buf_u64(buf_u64(c,16),16)+buf_u64(cell,16),n);
+
+/// Advance from a complete segment without rescanning earlier fields.
+effect(mmap) fn rs2e_advance(c:int)->int =
+  let phase=buf_u64(c,48) in let s=buf_u64(c,8) in let r=buf_u64(c,16) in
+  phase==0 ? rs2e_var(c,1,std_zigzag_i64_encode_bits_v2(buf_u64(s,16))) :
+  phase==1 ? rs2e_var(c,2,buf_u64(buf_u64(r,32),0)) :
+  phase==2 ? rs2e_var(c,3,buf_u64(s,8)) :
+  phase==3 ? rs2e_tag(c) :
+  phase==4 ? rs2e_var(c,5,buf_u64(rs2e_col(c),16)) :
+  phase==5 ? rs2e_payload(c) :
+  phase==6 ? rs2e_after_payload(c) : rs2e_next_col(c);
+
+/// Exact next octet of the currently cached canonical segment.
+effect(mmap) fn rs2e_octet(c:int)->int =
+  let kind=buf_u64(c,64) in let value=buf_u64(c,72) in let pos=buf_u64(c,88) in
+  kind==0 ? (pos==0 ? 71 : pos==1 ? 83 : pos==2 ? 82 : 50) :
+  kind==1 ? value :
+  kind==2 ? std_uleb128_u64_bits_byte(value,pos) : buf_byte(value,pos)&255;
+
+/// Persist first emission error at the exact next output coordinate.
+effect(mmap) fn rs2e_fail(c:int,status:int)->int =
+  let a=trow_put(c,104,std_trow_wire_v2_stream_encode_next_offset(c)) in trow_put(a,0,status);
+
+/// Verify exact measured completion coincides with grammar completion.
+effect(mmap) fn rs2e_boundary(c:int)->int =
+  let done=buf_u64(c,0)==1 in let end=buf_u64(c,40)==buf_u64(c,32) in
+  done==end ? c : rs2e_fail(c,-5);
+
+/// Emit one byte, advance cached segment and whole-frame counters exactly once.
+effect(mmap) fn rs2e_step(written:int,i:int,c:int,out:int)->int =
+  buf_u64(c,0)!=0 ? written :
+  let b=rs2e_octet(c) in let w=buf_set_byte(out,i,b) in
+  let pos=buf_u64(c,88)+1 in let a=trow_put(c+(w&0),88,pos) in
+  let d=trow_put(a,40,buf_u64(a,40)+1) in
+  let e=pos==buf_u64(d,80) ? rs2e_advance(d) : d in
+  written+1+(rs2e_boundary(e)&0);
+
+/// Emit a bounded contiguous raw span in one copy; no per-byte phase dispatch.
+/// The immutable source range was completely validated during initialization.
+effect(mmap) fn rs2e_span(c:int,out:int,budget:int)->int =
+  let pos=buf_u64(c,88) in let remain=buf_u64(c,80)-pos in
+  let n=budget<remain ? budget : remain in
+  let cp=buf_copy(out,buf_u64(c,72)+pos,n) in
+  let a=trow_put(c+(cp&0),88,pos+n) in let d=trow_put(a,40,buf_u64(a,40)+n) in
+  let e=pos+n==buf_u64(d,80) ? rs2e_advance(d) : d in
+  n+(rs2e_boundary(e)&0);
+
+/// Emit a scalar lane or whole contiguous span within the remaining call budget.
+effect(mmap) fn rs2e_run_step(written:int,i:int,c:int,out:int,budget:int)->int =
+  buf_u64(c,0)!=0 || written>=budget ? written :
+  buf_u64(c,64)==3 ? written+rs2e_span(c,out+written,budget-written) :
+  rs2e_step(written,written,c,out);
+
+/// Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
+effect(mmap) fn std_trow_wire_v2_stream_encode_feed(c:int,out:int,capacity:int)->int =
+  c==0 || capacity<0 || (capacity>0 && out==0) ? -4 :
+  let a=trow_put(c,96,0) in
+  buf_u64(a,0)!=0 || capacity==0 ? 0 :
+  let remain=buf_u64(a,32)-buf_u64(a,40) in let n=capacity<remain ? capacity : remain in
+  let bound=n<4096 ? n : 4096 in
+  let prefix=buf_u64(a,64)==3 ? rs2e_span(a,out,bound) : 0 in
+  let got=prefix==bound ? prefix :
+    iterate(rs2e_run_step,bound-prefix,prefix,a+(prefix&0),out,bound) in
+  got+(trow_put(a,96,got)&0);
+
+/// Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
+effect(mmap) fn std_trow_wire_v2_stream_encode_finish(c:int)->int =
+  c==0 ? -4 :
+  let status=buf_u64(c,0) in status!=0 ? status : -1+(rs2e_fail(c,-1)&0);

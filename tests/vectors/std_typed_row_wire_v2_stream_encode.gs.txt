@@ -1,0 +1,240 @@
+
+/// Test-local ordered word store.
+effect(mmap) fn rsqa_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Fill exact bytes with sentinel.
+effect(mmap) fn rsqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Verify unchanged sentinel spans.
+effect(mmap) fn rsqa_canary(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Compare exact data independently.
+effect(mmap) fn rsqa_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Set one independent schema descriptor.
+effect(mmap) fn rsqa_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+i*24 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  p+(rsqa_put(b,16,maxn)&0);
+
+/// Set one source cell in independent typed geometry.
+effect(mmap) fn rsqa_cell(p:int,i:int,typ:int,nul:int,v:int,n:int)->int =
+  let q=p+128+i*32 in let a=rsqa_put(q,0,typ) in let b=rsqa_put(a,8,nul) in
+  let d=rsqa_put(b,16,v) in p+(rsqa_put(d,24,n)&0);
+
+/// Build canonical source row used for exact valid and malformed frame fixtures.
+effect(mmap) fn rsqa_source(p:int,kind:int)->int =
+  let a=rsqa_col(p,0,1,0,20) in let b=rsqa_col(a,1,2,1,5) in
+  let d=rsqa_col(b,2,3,1,130) in let e=rsqa_col(d,3,4,0,256) in
+  let rev=kind==0 ? 1 : kind==1 ? -9223372036854775807-1 : kind==2 ? 9223372036854775807 : -1 in
+  let row=kind==0 ? 0 : kind==1 ? 9223372036854775807 : kind==2 ? 127 : 128 in
+  let value=kind==0 ? 0 : kind==1 ? -9223372036854775807-1 : kind==2 ? 9223372036854775807 : -1 in
+  let f=rsqa_cell(e,0,1,0,value,0) in let g=rsqa_cell(f,1,2,kind==2 ? 1 : 0,kind==2 ? 0 : 1,0) in
+  let bytes=kind==3 ? 128 : 0 in let text=kind==3 ? 7 : 2 in
+  let h=rsqa_cell(g,2,3,kind<=1 ? 1 : 0,0,bytes) in
+  let j=rsqa_cell(h,3,4,0,bytes,text) in
+  let fill=iterate(rsqa_fill,bytes,j+256) in
+  let w=buf_set_u64(p+256+(fill&0),bytes,kind==3 ? 47783678022623216 : 43459) in
+  let m=rsqa_put(p+512+(w&0),0,row) in let n=rsqa_put(m,8,4) in
+  let o=rsqa_put(n,16,bytes+text) in let z=rsqa_put(o,24,1) in
+  let ss=std_trow_wire_schema_init(p+576+(z&0),p,4,rev) in
+  let rr=std_trow_wire_row_init(p+608+(ss&0),p+128,4,p+256,256,p+512) in
+  ss!=0 || rr!=0 ? -4 : std_trow_wire_v2_encode(p+1728,p+576,p+608,p+2496,512);
+
+/// Reset staging/destination geometry and confirm no destination publication at init.
+effect(mmap) fn rsqa_reset(p:int,n:int,base:int,stagecap:int,dstcap:int)->bool =
+  let a=iterate(rsqa_fill,416,p+1216) in let b=rsqa_put(p+1088+(a&0),24,1) in
+  let d=rsqa_put(p+2176+(b&0),272,-1) in
+  let st=std_trow_wire_row_init(p+1152+(d&0),p+704,4,p+832,stagecap,p+1088) in
+  let dt=std_trow_wire_row_init(p+1664+(st&0),p+1216,4,p+1344,dstcap,p+1600) in
+  let sp=std_trow_wire_v2_stream_spec_init(p+2112+(dt&0),p+576,p+1152,p+1664,n,base) in
+  let rc=std_trow_wire_v2_stream_init(p+2176+(sp&0),272,p+2112) in
+  st==0 && dt==0 && sp==0 && rc==0 &&
+    std_trow_wire_v2_stream_consumed(p+2176)==0 &&
+    std_trow_wire_v2_stream_next_offset(p+2176)==base &&
+    std_trow_wire_v2_stream_status(p+2176)==(n==0 ? -1 : 0) &&
+    std_trow_wire_v2_stream_error_offset(p+2176)==(n==0 ? base : -1) &&
+    buf_u64(p+1088,24)==0 && buf_u64(p+2176,272)==-1 &&
+    iterate(rsqa_canary,416,1,p+1216)==1;
+
+/// Compare exactly published row and untouched destination tail bytes.
+effect(mmap) fn rsqa_sink(p:int)->bool =
+  let used=buf_u64(p+512,16) in
+  iterate(rsqa_equal,128,1,p+128,p+1216)==1 &&
+    iterate(rsqa_equal,used,1,p+256,p+1344)==1 &&
+    iterate(rsqa_canary,256-used,1,p+1344+used)==1 &&
+    iterate(rsqa_equal,32,1,p+512,p+1600)==1 && buf_u64(p+1088,24)==0;
+
+
+/// Initialize immutable-source encoder with separate measure scratch and exact max offset.
+effect(mmap) fn reqa_init(p:int,n:int,base:int)->bool =
+  let a=rsqa_put(p+4000,112,-1) in
+  let rc=std_trow_wire_v2_stream_encode_init(p+4000+(a&0),112,p+576,p+608,base,p+4200) in
+  rc==0 && std_trow_wire_v2_stream_encode_status(p+4000)==0 &&
+    std_trow_wire_v2_stream_encode_total(p+4000)==n &&
+    std_trow_wire_v2_stream_encode_written(p+4000)==0 &&
+    std_trow_wire_v2_stream_encode_last_written(p+4000)==0 &&
+    std_trow_wire_v2_stream_encode_remaining(p+4000)==n &&
+    std_trow_wire_v2_stream_encode_next_offset(p+4000)==base &&
+    std_trow_wire_v2_stream_encode_error_offset(p+4000)==-1 && buf_u64(p+4000,112)==-1;
+
+/// Emit arbitrary tight capacity, compare canonical prefix/canaries, then reuse sink memory.
+effect(mmap) fn reqa_feed(p:int,cap:int,n:int,base:int)->bool =
+  let c=p+4000 in let before=std_trow_wire_v2_stream_encode_written(c) in
+  let remain=n-before in let expected=cap<remain ? cap : remain in
+  let can=iterate(rsqa_fill,512,p+4608) in
+  let got=std_trow_wire_v2_stream_encode_feed(c+(can&0),cap==0 ? 0 : p+4608,cap) in
+  got!=expected || std_trow_wire_v2_stream_encode_last_written(c)!=got ||
+    std_trow_wire_v2_stream_encode_written(c)!=before+got ||
+    std_trow_wire_v2_stream_encode_remaining(c)!=n-before-got ||
+    std_trow_wire_v2_stream_encode_next_offset(c)!=base+before+got ||
+    std_trow_wire_v2_stream_encode_status(c)!=(before+got==n ? 1 : 0) ||
+    std_trow_wire_v2_stream_encode_error_offset(c)!=-1 || buf_u64(c,112)!=-1 ||
+    iterate(rsqa_equal,got,1,p+4608,p+2496+before)!=1 ||
+    iterate(rsqa_canary,512-got,1,p+4608+got)!=1 ? false :
+  let copy=buf_copy(p+5200+before,p+4608,got) in
+  (iterate(rsqa_fill,512,p+4608+(copy&0))&0)==0;
+
+/// Decode actual accumulated stream bytes with unrelated arbitrary input chunk boundaries.
+effect(mmap) fn reqa_dec_step(pos:int,i:int,p:int,n:int)->int =
+  pos<0 || pos>=n ? pos :
+  let width=1+i%7 in let count=n-pos<width ? n-pos : width in
+  let got=std_trow_wire_v2_stream_feed(p+2176,p+5200+pos,count) in
+  got!=count ? -1 :
+  pos+got==n ? (rsqa_sink(p) ? n : -1) :
+  std_trow_wire_v2_stream_status(p+2176)==0 && iterate(rsqa_canary,416,1,p+1216)==1 ? pos+got : -1;
+
+/// Canonical concatenation, strict complete-frame decoder, and idempotent finish.
+effect(mmap) fn reqa_complete(p:int,n:int,base:int)->bool =
+  std_trow_wire_v2_stream_encode_finish(p+4000)!=1 ||
+    reqa_feed(p,3,n,base)==false || iterate(rsqa_equal,n,1,p+5200,p+2496)!=1 ||
+    rsqa_reset(p,n,base,256,256)==false ? false :
+  iterate(reqa_dec_step,n,0,p,n)==n &&
+    std_trow_wire_v2_stream_finish(p+2176)==1 && rsqa_sink(p);
+
+/// Every two-call byte capacity split, including zero/one/tight exact completion.
+effect(mmap) fn reqa_cut(ok:int,k:int,p:int,n:int)->int =
+  ok!=1 ? 0 :
+  let base=9223372036854775807-n in
+  reqa_init(p,n,base) && reqa_feed(p,0,n,base) &&
+    reqa_feed(p,k,n,base) && reqa_feed(p,0,n,base) &&
+    reqa_feed(p,n-k,n,base) && reqa_complete(p,n,base) ? 1 : 0;
+
+/// Repeated fixed or alternating capacities, no retained output pointer.
+effect(mmap) fn reqa_cap_step(ok:int,i:int,p:int,n:int,policy:int)->int =
+  ok!=1 ? 0 :
+  std_trow_wire_v2_stream_encode_status(p+4000)==1 ? 1 :
+  let cap=policy<=12 ? policy : 1+i%17 in
+  reqa_feed(p,0,n,1234567) && reqa_feed(p,cap,n,1234567) ? 1 : 0;
+
+/// Every small capacity and deterministic mixed-capacity schedule.
+effect(mmap) fn reqa_policy(ok:int,i:int,p:int,n:int)->int =
+  ok!=1 ? 0 :
+  reqa_init(p,n,1234567)==false ||
+    iterate(reqa_cap_step,n,1,p,n,i+1)!=1 ? 0 :
+  reqa_complete(p,n,1234567) ? 1 : 0;
+
+/// Every proper output prefix can be abandoned; published prefix is not rolled back.
+effect(mmap) fn reqa_abort(ok:int,k:int,p:int,n:int)->int =
+  ok!=1 ? 0 :
+  reqa_init(p,n,100)==false || reqa_feed(p,k,n,100)==false ? 0 :
+  std_trow_wire_v2_stream_encode_finish(p+4000)!=-1 ||
+    std_trow_wire_v2_stream_encode_status(p+4000)!=-1 ||
+    std_trow_wire_v2_stream_encode_error_offset(p+4000)!=100+k ||
+    std_trow_wire_v2_stream_encode_written(p+4000)!=k ||
+    std_trow_wire_v2_stream_encode_remaining(p+4000)!=n-k ||
+    std_trow_wire_v2_stream_encode_last_written(p+4000)!=k ||
+    iterate(rsqa_equal,k,1,p+5200,p+2496)!=1 ? 0 :
+  let can=iterate(rsqa_fill,512,p+4608) in
+  std_trow_wire_v2_stream_encode_feed(p+4000+(can&0),p+4608,512)==0 &&
+    std_trow_wire_v2_stream_encode_last_written(p+4000)==0 &&
+    std_trow_wire_v2_stream_encode_finish(p+4000)==-1 &&
+    iterate(rsqa_canary,512,1,p+4608)==1 &&
+    iterate(rsqa_equal,k,1,p+5200,p+2496)==1 ? 1 : 0;
+
+/// Four representative mixed typed rows, every split and abandonment position.
+effect(mmap) fn reqa_case(ok:int,kind:int,p:int)->int =
+  ok!=1 ? 0 :
+  let n=rsqa_source(p,kind) in n<1 ? 0 :
+  iterate(reqa_cut,n+1,1,p,n)!=1 || iterate(reqa_policy,13,1,p,n)!=1 ? 0 :
+  iterate(reqa_abort,n,1,p,n);
+
+/// All initialized-context words must survive rejected source/API preflight.
+effect(mmap) fn reqa_ctx_fill(p:int,i:int)->int = rsqa_put(p,i*8,-1);
+/// Compare untouched context word.
+effect(mmap) fn reqa_ctx_canary(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p,i*8)==(-1) ? 1 : 0;
+
+/// Invalid late source fields must reject before any persistent emission state is created.
+effect(mmap) fn reqa_bad_source(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  let n=rsqa_source(p,0) in n<1 ? 0 :
+  let a=iterate(reqa_ctx_fill,14,p+4000) in let b=iterate(rsqa_fill,512,p+4608+(a&0)) in
+  let bad=i==0 ? buf_set_byte(p+256+(b&0),0,255) :
+    i==1 ? buf_set_u64(p+128+32+(b&0),16,2) :
+    i==2 ? buf_set_u64(p+128+96+(b&0),16,1) :
+    i==3 ? buf_set_u64(p+512+(b&0),24,0) :
+    buf_set_u64(p+128+64+(b&0),16,1) in
+  let rc=std_trow_wire_v2_stream_encode_init(p+4000+(bad&0),112,p+576,p+608,0,p+4200) in
+  rc==-3 && iterate(reqa_ctx_canary,14,1,p+4000)==1 &&
+    iterate(rsqa_canary,512,1,p+4608)==1 ? 1 : 0;
+
+/// Null/short/alias/offset geometry and invalid feeds preserve state and output.
+effect(mmap) fn reqa_geometry(p:int)->bool =
+  let n=rsqa_source(p,0) in n<1 ? false :
+  let a=iterate(reqa_ctx_fill,14,p+4000) in
+  std_trow_wire_v2_stream_encode_context_size()!=112 ||
+    std_trow_wire_v2_stream_encode_feed_quantum()!=4096 ||
+    std_trow_wire_v2_stream_encode_init(p+4000+(a&0),111,p+576,p+608,0,p+4200)!=-4 ||
+    std_trow_wire_v2_stream_encode_init(p+4000,112,p+576,p+608,0,0)!=-4 ||
+    std_trow_wire_v2_stream_encode_init(p+4000,112,p+576,p+608,0,p+4000)!=-4 ||
+    std_trow_wire_v2_stream_encode_init(p+4000,112,p+576,p+608,-1,p+4200)!=-4 ||
+    std_trow_wire_v2_stream_encode_init(p+4000,112,p+576,p+608,9223372036854775807,p+4200)!=-4 ||
+    std_trow_wire_v2_stream_encode_init(0,112,p+576,p+608,0,p+4200)!=-4 ||
+    iterate(reqa_ctx_canary,14,1,p+4000)!=1 ? false :
+  reqa_init(p,n,100)==false || reqa_feed(p,3,n,100)==false ? false :
+  std_trow_wire_v2_stream_encode_feed(p+4000,0,1)==-4 &&
+    std_trow_wire_v2_stream_encode_feed(p+4000,p+4608,-1)==-4 &&
+    std_trow_wire_v2_stream_encode_feed(0,p+4608,1)==-4 &&
+    std_trow_wire_v2_stream_encode_finish(0)==-4 &&
+    std_trow_wire_v2_stream_encode_written(p+4000)==3 &&
+    std_trow_wire_v2_stream_encode_last_written(p+4000)==3 &&
+    std_trow_wire_v2_stream_encode_next_offset(p+4000)==103 &&
+    std_trow_wire_v2_stream_encode_status(p+4000)==0 &&
+    std_trow_wire_v2_stream_encode_error_offset(p+4000)==-1 &&
+    iterate(rsqa_canary,512,1,p+4608)==1;
+
+/// Large raw field exercises bounded 4096-byte work quantum and exact concatenation.
+effect(mmap) fn reqa_long(p:int)->bool =
+  let a=rsqa_col(p,0,3,0,6000) in
+  let b=std_trow_wire_schema_init(p+576+(a&0),p,1,1) in
+  let c=std_trow_wire_row_init(p+608+(b&0),p+30000,1,p+30100,6000,p+36200) in
+  let f=rsqa_put(p+30000+(c&0),0,3) in let g=rsqa_put(f,8,0) in
+  let h=rsqa_put(g,16,0) in let j=rsqa_put(h,24,5000) in
+  let m=rsqa_put(p+36200+(j&0),0,0) in let l=rsqa_put(m,8,1) in
+  let q=rsqa_put(l,16,5000) in let z=rsqa_put(q,24,1) in
+  let fill=iterate(rsqa_fill,5000,p+30100+(z&0)) in
+  let n=std_trow_wire_v2_encode(p+1728+(fill&0),p+576,p+608,p+49200,6000) in
+  n<=4096 ? false :
+  let can=iterate(rsqa_fill,6000,p+56000) in
+  let rc=std_trow_wire_v2_stream_encode_init(p+4000+(can&0),112,p+576,p+608,0,p+4200) in
+  rc!=0 || std_trow_wire_v2_stream_encode_feed(p+4000,p+56000,6000)!=4096 ||
+    std_trow_wire_v2_stream_encode_status(p+4000)!=0 ||
+    iterate(rsqa_equal,4096,1,p+56000,p+49200)!=1 ||
+    iterate(rsqa_canary,1904,1,p+56000+4096)!=1 ? false :
+  std_trow_wire_v2_stream_encode_feed(p+4000,p+56000+4096,1904)==n-4096 &&
+    std_trow_wire_v2_stream_encode_status(p+4000)==1 &&
+    std_trow_wire_v2_stream_encode_finish(p+4000)==1 &&
+    iterate(rsqa_equal,n,1,p+49200,p+56000)==1 &&
+    iterate(rsqa_canary,6000-n,1,p+56000+n)==1;
+
+/// Native GSR2 incremental encoder, exact capacities, preflight and cross decoder.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(65536) in
+  reqa_geometry(p)==false ? sys_exit(1) :
+  iterate(reqa_case,4,1,p)!=1 ? sys_exit(2) :
+  iterate(reqa_bad_source,5,1,p)!=1 ? sys_exit(3) :
+  sys_exit(reqa_long(p)==false ? 4 : 0);

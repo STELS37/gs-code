@@ -20079,6 +20079,33 @@ std/schema_core.gs:1544	rs2_boundary	(c:int)->int	buf	Check exact declared frame
 std/schema_core.gs:1551	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
 std/schema_core.gs:1558	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
 std/schema_core.gs:1565	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
+std/schema_core.gs:1585	std_trow_wire_v2_stream_encode_context_size	()->int	-	Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
+std/schema_core.gs:1587	std_trow_wire_v2_stream_encode_feed_quantum	()->int	-	Maximum emitted bytes per call; retry with successive output buffers.
+std/schema_core.gs:1590	rs2e_segment	(c:int,phase:int,kind:int,value:int,width:int)->int	buf	Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
+std/schema_core.gs:1595	rs2e_var	(c:int,phase:int,bits:int)->int	buf	Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
+std/schema_core.gs:1599	std_trow_wire_v2_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Full immutable-source preflight before initializing persistent emission state.
+std/schema_core.gs:1609	std_trow_wire_v2_stream_encode_status	(c:int)->int	buf	Sticky lifecycle state.
+std/schema_core.gs:1612	std_trow_wire_v2_stream_encode_total	(c:int)->int	buf	Exact total canonical wire bytes, measured before emission.
+std/schema_core.gs:1615	std_trow_wire_v2_stream_encode_written	(c:int)->int	buf	Total published prefix bytes.
+std/schema_core.gs:1618	std_trow_wire_v2_stream_encode_last_written	(c:int)->int	buf	Number of bytes produced on the most recent valid feed.
+std/schema_core.gs:1621	std_trow_wire_v2_stream_encode_remaining	(c:int)->int	buf	Remaining canonical bytes (also retained if caller abandons partial frame).
+std/schema_core.gs:1625	std_trow_wire_v2_stream_encode_next_offset	(c:int)->int	buf	Absolute next output position.
+std/schema_core.gs:1629	std_trow_wire_v2_stream_encode_error_offset	(c:int)->int	buf	Sticky abandonment/invariant coordinate, or -1.
+std/schema_core.gs:1632	rs2e_col	(c:int)->int	buf	Current immutable schema descriptor and source cell geometry.
+std/schema_core.gs:1636	rs2e_cell	(c:int)->int	buf	Current immutable typed cell pointer.
+std/schema_core.gs:1640	rs2e_tag	(c:int)->int	buf	Begin a field's canonical schema tag from prevalidated type/nullability.
+std/schema_core.gs:1645	rs2e_next_col	(c:int)->int	buf	Move to the next field, or mark the complete canonical grammar.
+std/schema_core.gs:1650	rs2e_payload	(c:int)->int	buf	Begin non-null payload, or skip payload for canonical null.
+std/schema_core.gs:1657	rs2e_after_payload	(c:int)->int	buf	After scalar or text-length segment, emit a raw text span if nonempty.
+std/schema_core.gs:1663	rs2e_advance	(c:int)->int	buf	Advance from a complete segment without rescanning earlier fields.
+std/schema_core.gs:1674	rs2e_octet	(c:int)->int	buf	Exact next octet of the currently cached canonical segment.
+std/schema_core.gs:1681	rs2e_fail	(c:int,status:int)->int	buf	Persist first emission error at the exact next output coordinate.
+std/schema_core.gs:1685	rs2e_boundary	(c:int)->int	buf	Verify exact measured completion coincides with grammar completion.
+std/schema_core.gs:1690	rs2e_step	(written:int,i:int,c:int,out:int)->int	buf	Emit one byte, advance cached segment and whole-frame counters exactly once.
+std/schema_core.gs:1700	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immutable source range was completely validated during initialization.
+std/schema_core.gs:1709	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
+std/schema_core.gs:1715	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
+std/schema_core.gs:1727	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
