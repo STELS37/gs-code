@@ -381,10 +381,9 @@ effect(mmap) fn k_parse_u64_bits_exact(buf:int,off:int,n:int,scr:int)->int =
   k_decimal_exact_parse(buf,off,n,scr,1);
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
-/// Arena bump-allocator memory: sb init. params: (sb:int, buf:int, cap:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb init. Params: (sb, buf, cap). Returns: int (negative/non-zero signals contract error).
-fn sb_init(sb:int, buf:int, cap:int) -> int =
+/// Initialize caller-owned StrBuf header: backing pointer, byte length zero, nonnegative byte capacity.
+/// Return the header pointer, not status; backing bytes are not initialized.
+effect(mmap) fn sb_init(sb:int, buf:int, cap:int) -> int =
   let _0 = k_put_u64_le(sb, 0, buf) in
   let _1 = k_put_u64_le(sb, 8, 0) in
   let _2 = k_put_u64_le(sb, 16, cap) in
@@ -431,10 +430,9 @@ fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
   k_put_u64_le(sb, 8, e);
 
-/// Arena bump-allocator memory: sb finish cstr. params: (sb:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
-fn sb_finish_cstr(sb:int) -> int =
+/// Return the backing pointer and write NUL at len only if len<cap; length is unchanged.
+/// Full buffer gets no terminator or separate error; reserve one byte and avoid embedded NUL for C strings.
+effect(mmap) fn sb_finish_cstr(sb:int) -> int =
   let ln = sb_len(sb) in
   let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
   sb_ptr(sb) + (_z & 0);

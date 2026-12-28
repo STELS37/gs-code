@@ -17480,39 +17480,39 @@ std/arena.gs:356	k_decimal_exact_consumed	(scr:int)->int	buf	The first nondigit 
 std/arena.gs:360	k_decimal_exact_parse	(buf:int,off:int,n:int,scr:int,word:int)->int	buf	Shared exact parser, word=0 signed, word=1 unsigned bits. Return value or zero on failure; inspect scratch status.
 std/arena.gs:375	k_parse_i64_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Return signed value or zero on failure; status 1 distinguishes valid zero. Caller owns readable input and disjoint 32-byte scratch.
 std/arena.gs:380	k_parse_u64_bits_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Negative words can be valid bit representations, not new unsigned arithmetic; zero on failure. Read status separately.
-std/arena.gs:387	sb_init	(sb:int, buf:int, cap:int) -> int	buf	[arena] sb init. Params: (sb, buf, cap). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:394	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
-std/arena.gs:396	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
-std/arena.gs:398	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
-std/arena.gs:403	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:412	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:421	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	[arena] sb push cstr. Params: (sb, src, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:428	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	[arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:437	sb_finish_cstr	(sb:int) -> int	buf	[arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:446	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:459	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:473	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:479	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:487	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:493	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:499	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:506	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:517	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:528	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:539	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
-std/arena.gs:553	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
-std/arena.gs:573	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
-std/arena.gs:584	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
-std/arena.gs:595	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
-std/arena.gs:613	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
-std/arena.gs:630	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
-std/arena.gs:641	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
-std/arena.gs:654	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:675	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:690	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
-std/arena.gs:707	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
-std/arena.gs:715	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
-std/arena.gs:725	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
+std/arena.gs:386	sb_init	(sb:int, buf:int, cap:int) -> int	buf	Return the header pointer, not status; backing bytes are not initialized.
+std/arena.gs:393	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
+std/arena.gs:395	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
+std/arena.gs:397	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
+std/arena.gs:402	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:411	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:420	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	[arena] sb push cstr. Params: (sb, src, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:427	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	[arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:435	sb_finish_cstr	(sb:int) -> int	buf	Full buffer gets no terminator or separate error; reserve one byte and avoid embedded NUL for C strings.
+std/arena.gs:444	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:457	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:471	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:477	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:485	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:491	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:497	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:504	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:515	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:526	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:537	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
+std/arena.gs:551	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
+std/arena.gs:571	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
+std/arena.gs:582	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
+std/arena.gs:593	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
+std/arena.gs:611	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
+std/arena.gs:628	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
+std/arena.gs:639	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
+std/arena.gs:652	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:673	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:688	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
+std/arena.gs:705	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
+std/arena.gs:713	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
+std/arena.gs:723	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
 std/arena_service_stack.gs:22	ass_crc_step	(acc:int, i:int, buf:int) -> int	buf	Pure-GS helper `ass_crc_step`.
 std/arena_service_stack.gs:28	ass_wal_slice_crc	(ptr:int, n:int, seed:int) -> int	buf	Pure-GS helper `ass_wal_slice_crc`.
 std/arena_service_stack.gs:34	ass_check_dns_guard	(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int	-	[arena service stack] ass check dns guard. Params: (label_len, name_len, cur_off, target_off, jumps). Returns: int (negative/non-zero signal
@@ -17979,52 +17979,52 @@ std/codec_json.gs:1157	std_jint_i64_step	(buf:int, i:int, scr:int) -> int	buf	Ex
 std/codec_json.gs:1173	std_jint_parse_i64	(buf:int, off:int, maxn:int, scr:int) -> int	buf	Returns 0 with success=0 for overflow/no digits. A valid zero has success=1.
 std/codec_json.gs:1188	json_get_i64	(sl:int, key:int, scr:int) -> int	buf	Return a signed decimal prefix; scr+28 is 1 on success and 0 on missing/overflow/no digits.
 std/codec_json.gs:1202	j_copy_qstr_s	(src:int, i:int, scr:int) -> int	buf	[JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1215	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	[JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1234	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
-std/codec_json.gs:1236	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
-std/codec_json.gs:1238	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
-std/codec_json.gs:1241	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1246	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1261	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1273	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
-std/codec_json.gs:1277	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
-std/codec_json.gs:1287	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1294	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1306	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1310	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1314	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1318	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1327	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1346	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1350	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1354	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1358	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1362	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1367	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1371	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1375	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1381	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1386	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1390	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1395	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1402	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1410	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1419	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1443	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1447	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1453	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1462	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1469	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1477	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1485	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
-std/codec_json.gs:1488	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
-std/codec_json.gs:1491	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
-std/codec_json.gs:1493	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
-std/codec_json.gs:1496	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
-std/codec_json.gs:1498	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
-std/codec_json.gs:1501	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
-std/codec_json.gs:1503	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
-std/codec_json.gs:1505	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
+std/codec_json.gs:1216	json_get_str	(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int	buf	Return copied byte count, incl 0, or -1 on failure; NUL only if spare capacity, failure may leave copied bytes.
+std/codec_json.gs:1235	jw_obj_open	(sb:int) -> int	buf	Perform jw obj open (effect: mmap).
+std/codec_json.gs:1237	jw_obj_close	(sb:int) -> int	buf	Perform jw obj close (effect: mmap).
+std/codec_json.gs:1239	jw_comma	(sb:int) -> int	buf	Perform jw comma (effect: mmap).
+std/codec_json.gs:1242	jw_push_two	(sb:int, a:int, b:int) -> int	buf	[JSON codec] jw push two. Params: (sb, a, b). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1247	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON codec] jw push ctrl escape. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1262	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1274	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
+std/codec_json.gs:1278	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	[JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
+std/codec_json.gs:1288	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1295	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1307	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1311	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1315	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1319	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1328	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1347	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1351	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1355	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1359	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1363	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1368	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1372	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1376	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1382	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1387	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1391	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1396	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1403	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1411	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1420	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1444	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1448	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1454	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1463	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1470	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1478	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1486	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
+std/codec_json.gs:1489	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
+std/codec_json.gs:1492	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
+std/codec_json.gs:1494	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
+std/codec_json.gs:1497	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
+std/codec_json.gs:1499	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
+std/codec_json.gs:1502	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
+std/codec_json.gs:1504	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
+std/codec_json.gs:1506	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
 std/codec_varint.gs:14	ber_tag_class	(tag: int) -> int	-	[codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:17	ber_tag_constructed	(tag: int) -> int	-	[codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:21	ber_len_bytes_ok	(n: int) -> int	-	[codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).
@@ -20427,219 +20427,219 @@ std/sha256_fast_stream.gs:156	s256f_arena_bytes	() -> int	-	[sha256 fast stream]
 std/sha256_fast_stream.gs:160	s256f_arena_init	(arena:int) -> int	buf	[sha256 fast stream] s256f arena init. Params: (arena). Returns: int (initialized arena pointer).
 std/sha256_fast_stream.gs:167	s256f_digest_buf_arena	(arena:int, data:int, len:int, out32:int) -> int	buf	[sha256 fast stream] s256f digest buf arena. Params: (arena, data, len, out32). Returns: int (0 on ok).
 std/sha256_fast_stream.gs:191	s256f_digest_buf	(data:int, len:int, out32:int) -> int	mmap	Compute SHA-256 digest of input buffer into out32.
-std/slice.gs:17	bslice_hdr_size	() -> int	pure	Return byte size of slice header descriptor.
-std/slice.gs:20	bslice_in_bounds	(off:int, len:int, cap:int) -> int	pure	Return 1 if [off, off+len) fits within buffer capacity.
-std/slice.gs:26	bslice_clamp_len	(off:int, want:int, cap:int) -> int	pure	Clamp requested slice length to remaining buffer capacity.
-std/slice.gs:32	bslice_check_range	(off:int, len:int, cap:int) -> int	pure	Validate slice offset and length against buffer capacity.
-std/slice.gs:38	bslice_u8	(buf:int, off:int) -> int	buf	Read unsigned byte from slice buffer at offset.
-std/slice.gs:40	bslice_set_u8	(buf:int, off:int, v:int) -> int	buf	Write unsigned byte into slice buffer at offset.
-std/slice.gs:44	bslice_get_u16_le	(buf:int, off:int) -> int	buf	[slice] bslice get u16 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:49	bslice_put_u16_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:56	bslice_get_u32_le	(buf:int, off:int) -> int	buf	[slice] bslice get u32 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:64	bslice_put_u32_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:71	bslice_get_u64_le	(buf:int, off:int) -> int	buf	[slice] bslice get u64 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:76	bslice_put_u64_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:83	bslice_put_u16_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:90	bslice_put_u32_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:98	bslice_pack	(hdr:int, ptr:int, len:int) -> int	buf	[slice] bslice pack. Params: (hdr, ptr, len). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:104	bslice_ptr	(hdr:int) -> int	buf	Return backing buffer pointer from slice header.
-std/slice.gs:106	bslice_len	(hdr:int) -> int	buf	Return byte length from slice header.
-std/slice.gs:110	bslice_sub	(out_hdr:int, ptr:int, total_len:int, off:int, sub_len:int) -> int	buf	[slice] bslice sub. Params: (out_hdr, ptr, total_len, off, sub_len). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:119	bslice_fill_s	(dst:int, i:int, val:int) -> int	buf	[slice] bslice fill s. Params: (dst, i, val). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:126	bslice_fill_u64_s	(dst:int, i:int, w:int) -> int	buf	[slice] bslice fill u64 s. Params: (dst, i, w). Returns: int (dst pointer for chaining).
-std/slice.gs:131	bslice_fill	(dst:int, off:int, n:int, val:int) -> int	buf	[slice] bslice fill. Params: (dst, off, n, val). Returns: int (0 on OK).
-std/slice.gs:144	bslice_fill_n	(dst:int, off:int, n:int, val:int) -> int	buf	[slice] bslice fill n. Params: (dst, off, n, val). Returns: int (0 on OK).
-std/slice.gs:149	bslice_copy_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy s. Params: (dst, i, src). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:154	bslice_copy_u64_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy u64 s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
-std/slice.gs:160	bslice_copy_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	[slice] bslice copy n. Params: (dst, doff, src, soff, n). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:173	bslice_eq_n	(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int	buf	[slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (1 equal, 0 unequal).
-std/slice.gs:181	bslice_fnv1a_s	(h:int, i:int, ptr:int) -> int	buf	[slice] bslice fnv1a s. Params: (h, i, ptr). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:186	bslice_fnv1a	(buf:int, off:int, n:int) -> int	buf	[slice] bslice fnv1a. Params: (buf, off, n). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:192	bslice_selftest	(seed:int) -> int	mmap	[slice] bslice selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:227	bslice_get_u16_be	(buf:int, off:int) -> int	buf	[slice] bslice get u16 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:232	bslice_get_u32_be	(buf:int, off:int) -> int	buf	[slice] bslice get u32 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:238	bslice_get_u64_be	(buf:int, off:int) -> int	buf	[slice] bslice get u64 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:243	bslice_put_u64_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:251	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	[slice] bslice find u8 s. Params: (acc, i, buf, off_needle). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:263	bslice_find_u8_u64_s	(acc:int, i:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 u64 s. Params: (acc, i, ptr, mask). Returns: int (word offset with found bit 32 or 0).
-std/slice.gs:273	bslice_find_u8_r8	(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 r8. Params: (acc, base, end_w, ptr, mask). Returns: int (word offset with bit 32 or 0).
-std/slice.gs:286	bslice_find_u8_r64	(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 r64. Params: (acc, base, end_w, ptr, mask). Returns: int.
-std/slice.gs:299	bslice_find_u8_chunk64	(acc:int, ci:int, nw:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 chunk64. Params: (acc, ci, nw, ptr, mask). Returns: int.
-std/slice.gs:304	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	[slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (relative index or -1).
-std/slice.gs:325	bslice_find_byte	(buf:int, off:int, n:int, needle:int) -> int	buf	[slice] bslice find byte. Params: (buf, off, n, needle). Returns: int (relative index or -1).
-std/slice.gs:333	bslice_split_first_u8	(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int	buf	[slice] bslice split first u8. Params: (out_left, out_right, buf, off, len, delim). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:346	bslice_trim_s	(acc:int, i:int, buf:int, off_ch:int) -> int	buf	[slice] bslice trim s. Params: (acc, i, buf, off_ch). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:356	bslice_trim_prefix_u8	(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int	buf	[slice] bslice trim prefix u8. Params: (out_hdr, buf, off, len, ch). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:365	bslice_selftest_ext	(mem:int) -> int	buf	[slice] bslice selftest ext. Params: (mem). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:392	bslice_read_u8	(buf:int, cap:int, off:int) -> int	buf	[slice] bslice read u8. Params: (buf, cap, off). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:400	bslice_write_u8	(buf:int, cap:int, off:int, v:int) -> int	buf	[slice] bslice write u8. Params: (buf, cap, off, v). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:408	bslice_cmp_hdr	(a_hdr:int, b_hdr:int, scr:int) -> int	buf	[slice] bslice cmp hdr. Params: (a_hdr, b_hdr, scr). Returns: int (negative/non-zero signals contract error).
-std/slice.gs:419	bslice_cstr_len_step	(acc:int, i:int, ptr:int) -> int	buf	[slice] bslice cstr len step. Params: (acc, i, ptr). Returns: int (first NUL index or -1).
-std/slice.gs:424	bslice_cstr_len_u64_s	(st:int, _i:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 step. Params: (st, _i, ptr, nw). Returns: int (packed found<<32 | widx).
-std/slice.gs:435	bslice_cstr_len_u64_r8	(st:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 r8. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
-std/slice.gs:448	bslice_cstr_len_u64_r64	(st:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 r64. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
-std/slice.gs:461	bslice_cstr_len_u64_chunk64	(st:int, _i:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 chunk64. Params: (st, _i, ptr, nw). Returns: int (packed stop<<32 | widx).
-std/slice.gs:466	bslice_cstr_len	(ptr:int, max_len:int) -> int	buf	[slice] bslice cstr len. Params: (ptr, max_len). Returns: int (length up to max_len, or 0 for invalid).
-std/slice.gs:484	bslice_put_u16_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
-std/slice.gs:490	bslice_put_u16_le_cur	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le cur. Params: (buf, off, v). Returns: int (off + 2 cursor).
-std/slice.gs:496	bslice_put_u32_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
-std/slice.gs:502	bslice_put_u64_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
-std/slice.gs:509	bslice_cmp_wdiff_s	(acc:int, i:int, wa:int, wb:int) -> int	buf	[slice] bslice cmp wdiff s. Params: (acc, i, wa, wb). Returns: int (ua - ub on first differing byte).
-std/slice.gs:515	bslice_cmp_u64_s	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp u64 s. Params: (acc, i, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
-std/slice.gs:522	bslice_cmp_s	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp s. Params: (acc, i, aptr, bptr). Returns: int (ua - ub on first differing byte).
-std/slice.gs:528	bslice_cmp_r8	(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp r8. Params: (acc, base, end_q, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
-std/slice.gs:541	bslice_cmp_r64	(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp r64. Params: (acc, base, end_q, aptr, bptr). Returns: int.
-std/slice.gs:554	bslice_cmp_chunk64	(acc:int, ci:int, nq:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp chunk64. Params: (acc, ci, nq, aptr, bptr). Returns: int.
-std/slice.gs:560	bslice_cmp_n	(a:int, aoff:int, b:int, boff:int, n:int) -> int	buf	Params: (a, aoff, b, boff, n). Returns: int (0 if equal, ua - ub on first differing byte).
-std/slice.gs:576	bslice_copy_rev_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy rev s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
-std/slice.gs:582	bslice_move_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	[slice] bslice move n. Params: (dst, doff, src, soff, n). Returns: int (dst pointer for chaining).
-std/slice.gs:591	bslice_cstr_eq_bstep	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cstr eq bstep. Params: (acc, i, aptr, bptr). Returns: int (-1 keep going, 0 mismatch, 1 match at NUL).
-std/slice.gs:599	bslice_cstr_eq_u64_s	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 step. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi: 0=go, 1=done, 2=nul, 3=mismatch).
-std/slice.gs:613	bslice_cstr_eq_u64_r8	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r8. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:626	bslice_cstr_eq_u64_r64	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r64. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:639	bslice_cstr_eq_u64_chunk64	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 chunk64. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:644	bslice_cstr_eq	(aptr:int, bptr:int, max_len:int) -> int	buf	[slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
-std/slice.gs:663	bslice_bswap64	(x:int) -> int	-	[slice] bslice bswap64. Params: (x). Returns: int (byte-reversed 64-bit word).
-std/slice.gs:672	bslice_rev_u64_s	(acc:int, i:int, ptr:int, n:int) -> int	buf	[slice] bslice rev u64 s. Params: (acc, i, ptr, n). Returns: int (acc).
-std/slice.gs:682	bslice_rev_u8_s	(acc:int, i:int, ptr:int, mlen:int) -> int	buf	[slice] bslice rev u8 s. Params: (acc, i, ptr, mlen). Returns: int (acc).
-std/slice.gs:692	bslice_reverse_n	(buf:int, off:int, n:int) -> int	buf	Params: (buf, off, n). Returns: int (buf pointer for chaining).
-std/slice.gs:705	bslice_cli_step_parse_nn	(b:int, i:int) -> int	buf	[slice] bslice cli step parse nn. Params: (b, i). Returns: int (state buffer pointer).
-std/slice.gs:721	bslice_cli_parse_nn	(b:int, arg_idx:int) -> int	buf	[slice] bslice cli parse nn. Parses non-negative decimal integer from argv[arg_idx]. Returns -1 on error.
-std/slice.gs:728	bslice_cli_step_cmp_str	(b:int, i:int) -> int	buf	[slice] bslice cli step cmp str. Params: (b, i). Returns: int (state buffer pointer).
-std/slice.gs:739	bslice_cli_eq_arg	(b:int, arg_idx:int, soff:int) -> int	buf	[slice] bslice cli eq arg. Matches argv[arg_idx] against NUL-terminated string at b+soff. Returns 1 if equal, 0 otherwise.
-std/slice.gs:749	bslice_eq_flag_root	(a:int) -> int	buf	[slice] bslice eq flag root. Matches NUL-terminated "--root". Returns 1 if equal, 0 otherwise.
-std/slice.gs:756	bslice_eq_flag_sha256	(a:int) -> int	buf	[slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
-std/slice.gs:761	bslice_eq_flag_check_elf64	(a:int) -> int	buf	[slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
-std/slice.gs:766	bslice_path_join_trim	(dst:int, dir:int, name:int) -> int	buf	[slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns len
-std/slice.gs:781	bslice_path_join_raw	(dst:int, a:int, b:int) -> int	buf	[slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
-std/slice.gs:794	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Returns first match offset, or -1 while scanning. The legacy 48-byte state layout is retained.
-std/slice.gs:811	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
-std/slice.gs:822	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
-std/slice.gs:838	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
-std/slice.gs:847	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
-std/slice.gs:858	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
-std/slice.gs:869	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
-std/slice.gs:882	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
-std/slice.gs:898	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
-std/slice.gs:902	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
-std/slice.gs:907	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
-std/slice.gs:913	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
-std/slice.gs:919	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
-std/slice.gs:925	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
-std/slice.gs:934	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
-std/slice.gs:938	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
-std/slice.gs:943	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
-std/slice.gs:952	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
-std/slice.gs:959	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
-std/slice.gs:964	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
-std/slice.gs:967	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
-std/slice.gs:971	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
-std/slice.gs:974	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
-std/slice.gs:1010	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
-std/slice.gs:1058	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
-std/slice.gs:1065	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
-std/slice.gs:1073	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
-std/slice.gs:1080	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
-std/slice.gs:1088	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
-std/slice.gs:1095	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
-std/slice.gs:1102	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
-std/slice.gs:1108	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
-std/slice.gs:1141	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
-std/slice.gs:1148	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
-std/slice.gs:1155	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
-std/slice.gs:1167	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
-std/slice.gs:1174	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
-std/slice.gs:1181	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
-std/slice.gs:1188	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
-std/slice.gs:1194	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
-std/slice.gs:1200	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
-std/slice.gs:1210	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
-std/slice.gs:1225	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
-std/slice.gs:1234	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
-std/slice.gs:1240	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
-std/slice.gs:1246	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
-std/slice.gs:1252	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
-std/slice.gs:1258	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
-std/slice.gs:1264	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
-std/slice.gs:1276	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
-std/slice.gs:1287	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
-std/slice.gs:1304	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
-std/slice.gs:1314	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
-std/slice.gs:1328	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
-std/slice.gs:1344	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
-std/slice.gs:1352	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
-std/slice.gs:1358	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
-std/slice.gs:1362	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
-std/slice.gs:1365	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
-std/slice.gs:1373	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
-std/slice.gs:1381	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
-std/slice.gs:1396	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
-std/slice.gs:1405	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
-std/slice.gs:1410	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
-std/slice.gs:1415	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
-std/slice.gs:1424	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
-std/slice.gs:1428	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
-std/slice.gs:1444	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
-std/slice.gs:1457	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
-std/slice.gs:1471	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
-std/slice.gs:1484	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
-std/slice.gs:1496	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
-std/slice.gs:1509	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
-std/slice.gs:1521	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
-std/slice.gs:1530	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
-std/slice.gs:1541	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
-std/slice.gs:1553	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
-std/slice.gs:1565	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
-std/slice.gs:1576	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
-std/slice.gs:1586	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
-std/slice.gs:1595	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
-std/slice.gs:1605	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
-std/slice.gs:1615	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
-std/slice.gs:1625	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
-std/slice.gs:1631	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
-std/slice.gs:1639	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
-std/slice.gs:1646	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
-std/slice.gs:1650	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
-std/slice.gs:1670	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
-std/slice.gs:1686	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
-std/slice.gs:1699	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
-std/slice.gs:1712	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
-std/slice.gs:1716	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
-std/slice.gs:1721	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
-std/slice.gs:1726	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
-std/slice.gs:1730	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
-std/slice.gs:1734	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
-std/slice.gs:1739	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
-std/slice.gs:1743	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
-std/slice.gs:1746	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
-std/slice.gs:1750	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
-std/slice.gs:1753	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
-std/slice.gs:1756	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	Returns 1 if first n bytes at a and b match (1 when n <= 0).
-std/slice.gs:1760	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
-std/slice.gs:1765	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
-std/slice.gs:1768	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
-std/slice.gs:1772	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
-std/slice.gs:1776	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
-std/slice.gs:1780	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
-std/slice.gs:1790	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
-std/slice.gs:1797	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
-std/slice.gs:1806	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
-std/slice.gs:1814	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
-std/slice.gs:1822	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
-std/slice.gs:1826	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
-std/slice.gs:1837	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
-std/slice.gs:1842	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
-std/slice.gs:1849	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1862	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1868	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
-std/slice.gs:1881	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
-std/slice.gs:1892	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
-std/slice.gs:1901	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
-std/slice.gs:1904	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
-std/slice.gs:1907	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
-std/slice.gs:1910	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
-std/slice.gs:1914	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
-std/slice.gs:1921	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
+std/slice.gs:18	bslice_hdr_size	() -> int	pure	Return byte size of slice header descriptor.
+std/slice.gs:21	bslice_in_bounds	(off:int, len:int, cap:int) -> int	pure	Return 1 if [off, off+len) fits within buffer capacity.
+std/slice.gs:27	bslice_clamp_len	(off:int, want:int, cap:int) -> int	pure	Clamp requested slice length to remaining buffer capacity.
+std/slice.gs:33	bslice_check_range	(off:int, len:int, cap:int) -> int	pure	Validate slice offset and length against buffer capacity.
+std/slice.gs:39	bslice_u8	(buf:int, off:int) -> int	buf	Read unsigned byte from slice buffer at offset.
+std/slice.gs:41	bslice_set_u8	(buf:int, off:int, v:int) -> int	buf	Write unsigned byte into slice buffer at offset.
+std/slice.gs:45	bslice_get_u16_le	(buf:int, off:int) -> int	buf	[slice] bslice get u16 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:50	bslice_put_u16_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:57	bslice_get_u32_le	(buf:int, off:int) -> int	buf	[slice] bslice get u32 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:65	bslice_put_u32_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:72	bslice_get_u64_le	(buf:int, off:int) -> int	buf	[slice] bslice get u64 le. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:77	bslice_put_u64_le	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 le. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:84	bslice_put_u16_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:91	bslice_put_u32_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:99	bslice_pack	(hdr:int, ptr:int, len:int) -> int	buf	[slice] bslice pack. Params: (hdr, ptr, len). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:105	bslice_ptr	(hdr:int) -> int	buf	Return backing buffer pointer from slice header.
+std/slice.gs:107	bslice_len	(hdr:int) -> int	buf	Return byte length from slice header.
+std/slice.gs:111	bslice_sub	(out_hdr:int, ptr:int, total_len:int, off:int, sub_len:int) -> int	buf	[slice] bslice sub. Params: (out_hdr, ptr, total_len, off, sub_len). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:120	bslice_fill_s	(dst:int, i:int, val:int) -> int	buf	[slice] bslice fill s. Params: (dst, i, val). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:127	bslice_fill_u64_s	(dst:int, i:int, w:int) -> int	buf	[slice] bslice fill u64 s. Params: (dst, i, w). Returns: int (dst pointer for chaining).
+std/slice.gs:132	bslice_fill	(dst:int, off:int, n:int, val:int) -> int	buf	[slice] bslice fill. Params: (dst, off, n, val). Returns: int (0 on OK).
+std/slice.gs:145	bslice_fill_n	(dst:int, off:int, n:int, val:int) -> int	buf	[slice] bslice fill n. Params: (dst, off, n, val). Returns: int (0 on OK).
+std/slice.gs:150	bslice_copy_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy s. Params: (dst, i, src). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:155	bslice_copy_u64_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy u64 s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
+std/slice.gs:161	bslice_copy_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	[slice] bslice copy n. Params: (dst, doff, src, soff, n). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:175	bslice_eq_n	(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int	buf	For n > 0 callers supply valid readable ranges; this helper does not validate offsets or capacity.
+std/slice.gs:183	bslice_fnv1a_s	(h:int, i:int, ptr:int) -> int	buf	[slice] bslice fnv1a s. Params: (h, i, ptr). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:188	bslice_fnv1a	(buf:int, off:int, n:int) -> int	buf	[slice] bslice fnv1a. Params: (buf, off, n). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:194	bslice_selftest	(seed:int) -> int	mmap	[slice] bslice selftest. Params: (seed). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:229	bslice_get_u16_be	(buf:int, off:int) -> int	buf	[slice] bslice get u16 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:234	bslice_get_u32_be	(buf:int, off:int) -> int	buf	[slice] bslice get u32 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:240	bslice_get_u64_be	(buf:int, off:int) -> int	buf	[slice] bslice get u64 be. Params: (buf, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:245	bslice_put_u64_be	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 be. Params: (buf, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:253	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	[slice] bslice find u8 s. Params: (acc, i, buf, off_needle). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:265	bslice_find_u8_u64_s	(acc:int, i:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 u64 s. Params: (acc, i, ptr, mask). Returns: int (word offset with found bit 32 or 0).
+std/slice.gs:275	bslice_find_u8_r8	(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 r8. Params: (acc, base, end_w, ptr, mask). Returns: int (word offset with bit 32 or 0).
+std/slice.gs:288	bslice_find_u8_r64	(acc:int, base:int, end_w:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 r64. Params: (acc, base, end_w, ptr, mask). Returns: int.
+std/slice.gs:301	bslice_find_u8_chunk64	(acc:int, ci:int, nw:int, ptr:int, mask:int) -> int	buf	[slice] bslice find u8 chunk64. Params: (acc, ci, nw, ptr, mask). Returns: int.
+std/slice.gs:308	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Internal match offsets are packed into 32 bits; this is not an arbitrary i64-length search contract.
+std/slice.gs:329	bslice_find_byte	(buf:int, off:int, n:int, needle:int) -> int	buf	Same caller-readable-range and packed 32-bit offset constraints; not a Unicode character search.
+std/slice.gs:340	bslice_split_first_u8	(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int	buf	Follow bslice_find_u8 packed-offset range and caller source lifetime constraints; this is not a Unicode character split.
+std/slice.gs:353	bslice_trim_s	(acc:int, i:int, buf:int, off_ch:int) -> int	buf	[slice] bslice trim s. Params: (acc, i, buf, off_ch). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:363	bslice_trim_prefix_u8	(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int	buf	[slice] bslice trim prefix u8. Params: (out_hdr, buf, off, len, ch). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:372	bslice_selftest_ext	(mem:int) -> int	buf	[slice] bslice selftest ext. Params: (mem). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:399	bslice_read_u8	(buf:int, cap:int, off:int) -> int	buf	[slice] bslice read u8. Params: (buf, cap, off). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:407	bslice_write_u8	(buf:int, cap:int, off:int, v:int) -> int	buf	[slice] bslice write u8. Params: (buf, cap, off, v). Returns: int (negative/non-zero signals contract error).
+std/slice.gs:417	bslice_cmp_hdr	(a_hdr:int, b_hdr:int, scr:int) -> int	buf	Callers supply valid readable headers and backing byte ranges; this does not validate Unicode.
+std/slice.gs:428	bslice_cstr_len_step	(acc:int, i:int, ptr:int) -> int	buf	[slice] bslice cstr len step. Params: (acc, i, ptr). Returns: int (first NUL index or -1).
+std/slice.gs:433	bslice_cstr_len_u64_s	(st:int, _i:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 step. Params: (st, _i, ptr, nw). Returns: int (packed found<<32 | widx).
+std/slice.gs:444	bslice_cstr_len_u64_r8	(st:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 r8. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
+std/slice.gs:457	bslice_cstr_len_u64_r64	(st:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 r64. Params: (st, ptr, nw). Returns: int (packed stop<<32 | widx).
+std/slice.gs:470	bslice_cstr_len_u64_chunk64	(st:int, _i:int, ptr:int, nw:int) -> int	buf	[slice] bslice cstr len u64 chunk64. Params: (st, _i, ptr, nw). Returns: int (packed stop<<32 | widx).
+std/slice.gs:475	bslice_cstr_len	(ptr:int, max_len:int) -> int	buf	[slice] bslice cstr len. Params: (ptr, max_len). Returns: int (length up to max_len, or 0 for invalid).
+std/slice.gs:493	bslice_put_u16_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
+std/slice.gs:499	bslice_put_u16_le_cur	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u16 le cur. Params: (buf, off, v). Returns: int (off + 2 cursor).
+std/slice.gs:505	bslice_put_u32_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u32 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
+std/slice.gs:511	bslice_put_u64_le_ret	(buf:int, off:int, v:int) -> int	buf	[slice] bslice put u64 le ret. Params: (buf, off, v). Returns: int (buf pointer for chaining).
+std/slice.gs:518	bslice_cmp_wdiff_s	(acc:int, i:int, wa:int, wb:int) -> int	buf	[slice] bslice cmp wdiff s. Params: (acc, i, wa, wb). Returns: int (ua - ub on first differing byte).
+std/slice.gs:524	bslice_cmp_u64_s	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp u64 s. Params: (acc, i, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
+std/slice.gs:531	bslice_cmp_s	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp s. Params: (acc, i, aptr, bptr). Returns: int (ua - ub on first differing byte).
+std/slice.gs:537	bslice_cmp_r8	(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp r8. Params: (acc, base, end_q, aptr, bptr). Returns: int (mismatch_off + 1 or 0).
+std/slice.gs:550	bslice_cmp_r64	(acc:int, base:int, end_q:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp r64. Params: (acc, base, end_q, aptr, bptr). Returns: int.
+std/slice.gs:563	bslice_cmp_chunk64	(acc:int, ci:int, nq:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp chunk64. Params: (acc, ci, nq, aptr, bptr). Returns: int.
+std/slice.gs:569	bslice_cmp_n	(a:int, aoff:int, b:int, boff:int, n:int) -> int	buf	This result is ordering data, not a normalized -1/0/1 or status. For n > 0 callers provide valid readable ranges.
+std/slice.gs:585	bslice_copy_rev_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy rev s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
+std/slice.gs:591	bslice_move_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	[slice] bslice move n. Params: (dst, doff, src, soff, n). Returns: int (dst pointer for chaining).
+std/slice.gs:600	bslice_cstr_eq_bstep	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cstr eq bstep. Params: (acc, i, aptr, bptr). Returns: int (-1 keep going, 0 mismatch, 1 match at NUL).
+std/slice.gs:608	bslice_cstr_eq_u64_s	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 step. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi: 0=go, 1=done, 2=nul, 3=mismatch).
+std/slice.gs:622	bslice_cstr_eq_u64_r8	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r8. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:635	bslice_cstr_eq_u64_r64	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r64. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:648	bslice_cstr_eq_u64_chunk64	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 chunk64. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:653	bslice_cstr_eq	(aptr:int, bptr:int, max_len:int) -> int	buf	[slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
+std/slice.gs:672	bslice_bswap64	(x:int) -> int	-	[slice] bslice bswap64. Params: (x). Returns: int (byte-reversed 64-bit word).
+std/slice.gs:681	bslice_rev_u64_s	(acc:int, i:int, ptr:int, n:int) -> int	buf	[slice] bslice rev u64 s. Params: (acc, i, ptr, n). Returns: int (acc).
+std/slice.gs:691	bslice_rev_u8_s	(acc:int, i:int, ptr:int, mlen:int) -> int	buf	[slice] bslice rev u8 s. Params: (acc, i, ptr, mlen). Returns: int (acc).
+std/slice.gs:701	bslice_reverse_n	(buf:int, off:int, n:int) -> int	buf	Params: (buf, off, n). Returns: int (buf pointer for chaining).
+std/slice.gs:714	bslice_cli_step_parse_nn	(b:int, i:int) -> int	buf	[slice] bslice cli step parse nn. Params: (b, i). Returns: int (state buffer pointer).
+std/slice.gs:730	bslice_cli_parse_nn	(b:int, arg_idx:int) -> int	buf	[slice] bslice cli parse nn. Parses non-negative decimal integer from argv[arg_idx]. Returns -1 on error.
+std/slice.gs:737	bslice_cli_step_cmp_str	(b:int, i:int) -> int	buf	[slice] bslice cli step cmp str. Params: (b, i). Returns: int (state buffer pointer).
+std/slice.gs:748	bslice_cli_eq_arg	(b:int, arg_idx:int, soff:int) -> int	buf	[slice] bslice cli eq arg. Matches argv[arg_idx] against NUL-terminated string at b+soff. Returns 1 if equal, 0 otherwise.
+std/slice.gs:758	bslice_eq_flag_root	(a:int) -> int	buf	[slice] bslice eq flag root. Matches NUL-terminated "--root". Returns 1 if equal, 0 otherwise.
+std/slice.gs:765	bslice_eq_flag_sha256	(a:int) -> int	buf	[slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
+std/slice.gs:770	bslice_eq_flag_check_elf64	(a:int) -> int	buf	[slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
+std/slice.gs:775	bslice_path_join_trim	(dst:int, dir:int, name:int) -> int	buf	[slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns len
+std/slice.gs:790	bslice_path_join_raw	(dst:int, a:int, b:int) -> int	buf	[slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
+std/slice.gs:803	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Returns first match offset, or -1 while scanning. The legacy 48-byte state layout is retained.
+std/slice.gs:820	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
+std/slice.gs:831	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
+std/slice.gs:847	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
+std/slice.gs:856	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
+std/slice.gs:867	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
+std/slice.gs:878	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
+std/slice.gs:891	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
+std/slice.gs:907	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
+std/slice.gs:911	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
+std/slice.gs:916	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
+std/slice.gs:922	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
+std/slice.gs:928	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
+std/slice.gs:934	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
+std/slice.gs:943	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
+std/slice.gs:947	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
+std/slice.gs:952	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
+std/slice.gs:961	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
+std/slice.gs:968	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
+std/slice.gs:973	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
+std/slice.gs:976	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
+std/slice.gs:980	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
+std/slice.gs:983	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
+std/slice.gs:1019	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
+std/slice.gs:1067	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
+std/slice.gs:1074	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
+std/slice.gs:1082	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
+std/slice.gs:1089	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
+std/slice.gs:1097	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
+std/slice.gs:1104	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
+std/slice.gs:1111	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
+std/slice.gs:1117	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
+std/slice.gs:1150	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
+std/slice.gs:1157	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
+std/slice.gs:1164	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
+std/slice.gs:1176	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
+std/slice.gs:1183	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
+std/slice.gs:1190	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
+std/slice.gs:1197	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
+std/slice.gs:1203	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
+std/slice.gs:1209	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
+std/slice.gs:1219	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
+std/slice.gs:1234	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
+std/slice.gs:1243	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
+std/slice.gs:1249	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
+std/slice.gs:1255	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
+std/slice.gs:1261	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
+std/slice.gs:1267	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
+std/slice.gs:1273	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
+std/slice.gs:1285	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
+std/slice.gs:1296	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
+std/slice.gs:1313	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
+std/slice.gs:1323	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
+std/slice.gs:1337	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
+std/slice.gs:1353	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
+std/slice.gs:1361	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
+std/slice.gs:1367	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
+std/slice.gs:1371	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
+std/slice.gs:1374	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
+std/slice.gs:1382	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
+std/slice.gs:1390	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
+std/slice.gs:1405	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
+std/slice.gs:1414	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
+std/slice.gs:1419	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
+std/slice.gs:1424	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
+std/slice.gs:1433	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
+std/slice.gs:1437	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
+std/slice.gs:1453	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
+std/slice.gs:1466	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
+std/slice.gs:1480	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
+std/slice.gs:1493	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
+std/slice.gs:1505	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
+std/slice.gs:1518	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
+std/slice.gs:1530	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
+std/slice.gs:1539	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
+std/slice.gs:1550	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
+std/slice.gs:1562	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
+std/slice.gs:1574	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
+std/slice.gs:1585	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
+std/slice.gs:1595	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
+std/slice.gs:1604	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
+std/slice.gs:1614	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
+std/slice.gs:1624	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
+std/slice.gs:1634	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
+std/slice.gs:1640	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
+std/slice.gs:1648	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
+std/slice.gs:1655	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
+std/slice.gs:1659	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
+std/slice.gs:1679	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
+std/slice.gs:1695	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
+std/slice.gs:1708	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
+std/slice.gs:1721	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
+std/slice.gs:1725	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
+std/slice.gs:1730	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
+std/slice.gs:1735	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
+std/slice.gs:1739	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
+std/slice.gs:1743	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
+std/slice.gs:1748	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
+std/slice.gs:1752	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
+std/slice.gs:1755	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
+std/slice.gs:1759	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
+std/slice.gs:1762	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
+std/slice.gs:1766	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	scr is an unused legacy argument. For n > 0 the caller supplies valid readable ranges.
+std/slice.gs:1770	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
+std/slice.gs:1775	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
+std/slice.gs:1778	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
+std/slice.gs:1782	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
+std/slice.gs:1786	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
+std/slice.gs:1790	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
+std/slice.gs:1800	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
+std/slice.gs:1807	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
+std/slice.gs:1816	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
+std/slice.gs:1824	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
+std/slice.gs:1832	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
+std/slice.gs:1836	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
+std/slice.gs:1847	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
+std/slice.gs:1852	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
+std/slice.gs:1859	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1872	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1878	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
+std/slice.gs:1891	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
+std/slice.gs:1902	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
+std/slice.gs:1911	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
+std/slice.gs:1914	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
+std/slice.gs:1917	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
+std/slice.gs:1920	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
+std/slice.gs:1924	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
+std/slice.gs:1931	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
 std/sqlite_ro_core.gs:13	std_sqlite_magic0	() -> int	-	[sqlite ro core] std sqlite magic0. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:15	std_sqlite_magic1	() -> int	-	[sqlite ro core] std sqlite magic1. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:17	std_sqlite_magic2	() -> int	-	[sqlite ro core] std sqlite magic2. Params: (none). Returns: int (negative/non-zero signals contract error).

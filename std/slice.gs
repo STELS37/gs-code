@@ -6,7 +6,8 @@
 //   off+0: u64 ptr (base pointer)
 //   off+8: u64 len (byte length)
 //
-// Fail-closed error codes:
+// Fail-closed error codes for checked APIs (raw byte helpers have separate result
+// contracts and require caller-provided valid regions):
 //   0   = OK
 //   401 = negative offset or length
 //   402 = out-of-bounds access (off + len > cap)
@@ -168,9 +169,10 @@ fn bslice_copy_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   let _t = rem > 0 ? iterate(bslice_copy_s, rem, dp + base, sp + base) : 0 in
   (_w + _t) & 0;
 
-effect(mmap)
-/// [slice] bslice eq n. Params: (a, aoff, b, boff, n, scr). Returns: int (1 equal, 0 unequal).
-fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
+/// Return 1 when the first n bytes at a+aoff and b+boff are equal, or n <= 0; otherwise return 0.
+/// Equality is raw byte equality, not a status code or Unicode equivalence. scr is an unused legacy argument.
+/// For n > 0 callers supply valid readable ranges; this helper does not validate offsets or capacity.
+effect(mmap) fn bslice_eq_n(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _sc = scr & 0 in
   n <= 0 ? 1 :
   ((bslice_cmp_n(a, aoff, b, boff, n) == 0 ? 1 : 0) + _sc);
@@ -299,9 +301,11 @@ effect(mmap)
 fn bslice_find_u8_chunk64(acc:int, ci:int, nw:int, ptr:int, mask:int) -> int =
   ((acc >> 32) & 1) != 0 ? acc : bslice_find_u8_r64(acc, ci << 6, nw, ptr, mask);
 
-effect(mmap)
-/// [slice] bslice find u8. Params: (buf, off, n, needle). Returns: int (relative index or -1).
-fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
+/// Return the zero-based relative index of the FIRST byte equal to (needle & 255) in buf+off, n bytes; -1 if absent.
+/// Return -1 without a byte read for off < 0 or n <= 0. NUL and non-ASCII bytes are ordinary byte data.
+/// For positive n callers supply a valid readable range; no capacity/pointer validation is performed.
+/// Internal match offsets are packed into 32 bits; this is not an arbitrary i64-length search contract.
+effect(mmap) fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   (off < 0 || n <= 0) ? (0 - 1) :
   let ptr = buf + off in
   let nd = needle & 255 in
@@ -320,17 +324,20 @@ fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
     ) : (0 - 1)
   );
 
-effect(mmap)
-/// [slice] bslice find byte. Params: (buf, off, n, needle). Returns: int (relative index or -1).
-fn bslice_find_byte(buf:int, off:int, n:int, needle:int) -> int =
+/// Alias of bslice_find_u8: relative FIRST byte index for (needle & 255), or -1 on miss, negative off, or nonpositive n.
+/// Same caller-readable-range and packed 32-bit offset constraints; not a Unicode character search.
+effect(mmap) fn bslice_find_byte(buf:int, off:int, n:int, needle:int) -> int =
   bslice_find_u8(buf, off, n, needle);
 
-// Zero-copy split on first occurrence of delim.
-// Writes [ptr+off, idx) to out_left and [ptr+off+idx+1, len-idx-1) to out_right.
-// Returns 1 if split, 0 if delim not found, 401 on invalid args.
-effect(mmap)
-/// [slice] bslice split first u8. Params: (out_left, out_right, buf, off, len, delim). Returns: int (negative/non-zero signals contract error).
-fn bslice_split_first_u8(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int =
+// Zero-copy byte split on first occurrence of (delim & 255).
+// On hit at relative idx, writes left {buf+off, idx} and
+// right {buf+off+idx+1, len-idx-1}; the delimiter is excluded from both.
+// On miss or rejected shape, neither output header is written.
+/// Return 1 on first-byte split, including empty left/right slices; return 0 on miss (including len=0), 401 for off<0 or len<0.
+/// Delimiter is masked to eight bits. Only rc1 writes both 16-byte ByteSlice headers, excluding the delimiter.
+/// Non-1 results leave both output headers unchanged. Caller supplies valid readable input and disjoint writable headers.
+/// Follow bslice_find_u8 packed-offset range and caller source lifetime constraints; this is not a Unicode character split.
+effect(mmap) fn bslice_split_first_u8(out_left:int, out_right:int, buf:int, off:int, len:int, delim:int) -> int =
   (off < 0 || len < 0) ? 401 : (
     let idx = bslice_find_u8(buf, off, len, delim) in
     idx < 0 ? 0 : (
@@ -403,9 +410,11 @@ fn bslice_write_u8(buf:int, cap:int, off:int, v:int) -> int =
   rc != 0 ? rc : (bslice_set_u8(buf, off, v & 255) & 0);
 
 // Compares two 16-byte ByteSlice headers {ptr, len}; returns 1 equal, 0 unequal, -401 invalid.
-effect(mmap)
-/// [slice] bslice cmp hdr. Params: (a_hdr, b_hdr, scr). Returns: int (negative/non-zero signals contract error).
-fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
+/// Compare two ByteSlice headers for equality, not ordering: return 1 for equal lengths and bytes, 0 otherwise.
+/// Return -401 if either header address or scr is nonpositive, or either header length is negative.
+/// Positive scr is a legacy requirement; its memory is not accessed. Equal empty headers match.
+/// Callers supply valid readable headers and backing byte ranges; this does not validate Unicode.
+effect(mmap) fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
   (a_hdr <= 0 || b_hdr <= 0 || scr <= 0) ? (0 - 401) :
   let alen = bslice_len(a_hdr) in
   let blen = bslice_len(b_hdr) in
@@ -554,10 +563,10 @@ effect(mmap)
 fn bslice_cmp_chunk64(acc:int, ci:int, nq:int, aptr:int, bptr:int) -> int =
   acc != 0 ? acc : bslice_cmp_r64(acc, ci << 6, nq, aptr, bptr);
 
-effect(mmap)
-/// [slice] bslice cmp n. Zero-copy lexicographical byte compare with hierarchical 8/64 early-exit.
-/// Params: (a, aoff, b, boff, n). Returns: int (0 if equal, ua - ub on first differing byte).
-fn bslice_cmp_n(a:int, aoff:int, b:int, boff:int, n:int) -> int =
+/// Compare the first n raw bytes at a+aoff and b+boff lexicographically, never Unicode collation.
+/// Return 0 for equal bytes or n <= 0 (no byte read); otherwise the exact unsigned first-byte difference a-b (-255..255).
+/// This result is ordering data, not a normalized -1/0/1 or status. For n > 0 callers provide valid readable ranges.
+effect(mmap) fn bslice_cmp_n(a:int, aoff:int, b:int, boff:int, n:int) -> int =
   n <= 0 ? 0 :
   (let aptr = a + aoff in
    let bptr = b + boff in
@@ -1752,7 +1761,8 @@ fn bslice_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Lowercases ASCII uppercase byte 'A'..'Z'.
 fn bslice_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
-/// Returns 1 if first n bytes at a and b match (1 when n <= 0).
+/// Return 1 for raw equality of the first n bytes at a and b, including n <= 0; otherwise 0.
+/// scr is an unused legacy argument. For n > 0 the caller supplies valid readable ranges.
 fn bslice_mem_eq_n(a:int, b:int, n:int, scr:int) -> int =
   (n <= 0) ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 

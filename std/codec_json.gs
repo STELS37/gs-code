@@ -1210,9 +1210,10 @@ fn j_copy_qstr_s(src:int, i:int, scr:int) -> int =
     k_put_u32_le(scr, 20, i + 1 + (_w & 0)) in
   src + (_u & 0);
 
-effect(mmap)
-/// [JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
-fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
+/// Legacy top-level literal key lookup requires key quote immediately followed by colon; no full JSON validation.
+/// Stop at first raw quote even after backslash; no escape decoding. Caller supplies valid buffers and nonnegative out_cap.
+/// Return copied byte count, incl 0, or -1 on failure; NUL only if spare capacity, failure may leave copied bytes.
+effect(mmap) fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
   let voff0 = json_find_val_off(sl, key, scr) in
   voff0 < 0 ? (0 - 1) :
   let b = slice_ptr(sl) in
