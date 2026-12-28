@@ -25566,6 +25566,81 @@ tools/gs-canon/gs_slhdsa_gate.gs:802	sl_emit_pass	(b:int) -> int	buf, write	SLH-
 tools/gs-canon/gs_slhdsa_gate.gs:817	sl_run_all	(b:int) -> int	buf, write	SLH-DSA gate helper `sl_run_all` (sl run all) (b:int) -> int (effect(mmap, write)); calls pk_init_rc, init_msg, slh_keygen, check_pk_root.
 tools/gs-canon/gs_slhdsa_gate.gs:854	sl_api_init	(b:int) -> int	buf	SLH-DSA gate helper `sl_api_init` (sl api init) (b:int) -> int (effect(mmap)); calls pk_init_rc.
 tools/gs-canon/gs_slhdsa_gate.gs:858	main	(argc_dummy:int) -> int	mmap, write, exit_group	SLH-DSA gate CLI entry point dispatching flags and returning 0 on pass (effect(mmap, write, exit_group)); calls sys_mmap_rw, sys_exit, sl_ru
+tools/gs-canon/gs_staged_identity.gs:12	ix_g	(st:int,k:int)->int	buf	Isolated scalar state.
+tools/gs-canon/gs_staged_identity.gs:14	ix_s	(st:int,k:int,v:int)->int	buf	Store scalar state.
+tools/gs-canon/gs_staged_identity.gs:16	ix_plan	(st:int)->int	-	Plan input buffer (8 MiB).
+tools/gs-canon/gs_staged_identity.gs:18	ix_index	(st:int)->int	-	Frozen raw Git index input (16 MiB).
+tools/gs-canon/gs_staged_identity.gs:20	ix_stage	(st:int)->int	-	NUL-delimited exact Git ls-files --stage input (16 MiB).
+tools/gs-canon/gs_staged_identity.gs:22	ix_blobs	(st:int)->int	-	Staged blob digest table input (8 MiB).
+tools/gs-canon/gs_staged_identity.gs:24	ix_ent	(st:int,i:int)->int	-	Parsed index entry table (path ptr/len, mode, raw OID ptr).
+tools/gs-canon/gs_staged_identity.gs:26	ix_req	(st:int,i:int)->int	-	Required identity table (path ptr/len, expected SHA ptr, index id, PATH seen).
+tools/gs-canon/gs_staged_identity.gs:28	ix_map	(st:int,i:int)->int	-	Index-id to required row mapping, zero absent.
+tools/gs-canon/gs_staged_identity.gs:30	ix_gate	(st:int,i:int)->int	-	Seen selected gate identifiers for exact plan cardinality.
+tools/gs-canon/gs_staged_identity.gs:32	ix_req_size	(st:int,i:int)->int	-	Observed regular-file byte count for each required path.
+tools/gs-canon/gs_staged_identity.gs:34	ix_field	(st:int,i:int)->int	-	Temporary plan/manifest fields, offset and length.
+tools/gs-canon/gs_staged_identity.gs:36	ix_litptr	(st:int,k:int)->int	-	Stable literal storage, final word stores exact length.
+tools/gs-canon/gs_staged_identity.gs:38	ix_literals	(st:int)->int	buf	Materialize exact control literals in the isolated scratch arena.
+tools/gs-canon/gs_staged_identity.gs:122	ix_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare a byte pair exactly.
+tools/gs-canon/gs_staged_identity.gs:124	ix_eq	(a:int,n:int,b:int,k:int)->int	buf	Exact bounded byte-slice equality.
+tools/gs-canon/gs_staged_identity.gs:126	ix_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Compare against an exact materialized literal.
+tools/gs-canon/gs_staged_identity.gs:129	ix_copy_step	(a:int,i:int,d:int,s:int)->int	buf	Copy bounded bytes without relying on NUL termination.
+tools/gs-canon/gs_staged_identity.gs:131	ix_copy	(d:int,s:int,n:int)->int	buf	Copy exact source slice.
+tools/gs-canon/gs_staged_identity.gs:133	ix_read_step	(a:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read one bounded regular-file chunk.
+tools/gs-canon/gs_staged_identity.gs:137	ix_read	(path:int,p:int,cap:int,stat:int)->int	openat,read,close,fstat,buf	Exact bounded input artifact read, symlink leaf rejected, actual EOF required.
+tools/gs-canon/gs_staged_identity.gs:146	ix_be16	(p:int,o:int)->int	buf	Big-endian Git index u16.
+tools/gs-canon/gs_staged_identity.gs:148	ix_be32	(p:int,o:int)->int	buf	Big-endian Git index u32.
+tools/gs-canon/gs_staged_identity.gs:150	ix_hex_step	(ok:int,i:int,p:int)->int	buf	Recognize strictly lowercase hexadecimal receipt bytes.
+tools/gs-canon/gs_staged_identity.gs:153	ix_hex	(p:int,n:int,want:int)->int	buf	Require an exact hex slice width.
+tools/gs-canon/gs_staged_identity.gs:155	ix_nib	(v:int)->int	-	Convert one nibble to lowercase hex ASCII.
+tools/gs-canon/gs_staged_identity.gs:157	ix_oid_step	(ok:int,i:int,raw:int,hex:int)->int	buf	Compare one raw Git OID byte to its exact hex pair.
+tools/gs-canon/gs_staged_identity.gs:160	ix_oid_emit_step	(a:int,i:int,raw:int,out:int)->int	buf	Convert raw OID bytes to exact hex in caller scratch.
+tools/gs-canon/gs_staged_identity.gs:163	ix_nonzero_step	(a:int,i:int,p:int)->int	buf	Reject null OID entries (including intent-to-add).
+tools/gs-canon/gs_staged_identity.gs:165	ix_nul_step	(a:int,i:int,p:int)->int	buf	Locate first NUL in a bounded index name.
+tools/gs-canon/gs_staged_identity.gs:167	ix_zero_step	(ok:int,i:int,p:int)->int	buf	Verify all entry padding bytes are zero.
+tools/gs-canon/gs_staged_identity.gs:169	ix_path_part	(a:int,i:int,p:int,n:int)->int	buf	Canonical relative Git path components; unrelated paths may contain UTF8/@.
+tools/gs-canon/gs_staged_identity.gs:174	ix_path_valid	(p:int,n:int)->int	buf	Require no absolute or traversal component; bounded path bytes.
+tools/gs-canon/gs_staged_identity.gs:177	ix_cmp_step	(a:int,i:int,p:int,q:int)->int	buf	Lexicographic unsigned-byte comparison for sorted Git index identities.
+tools/gs-canon/gs_staged_identity.gs:180	ix_cmp	(p:int,n:int,q:int,k:int)->int	buf	Compare two canonical Git path slices exactly.
+tools/gs-canon/gs_staged_identity.gs:183	ix_mode_eq	(st:int,mode:int,p:int,n:int)->int	buf	Exact mode text in the NUL Git stage manifest or staged blob table.
+tools/gs-canon/gs_staged_identity.gs:186	ix_stage_match	(st:int,mode:int,oid:int,path:int,n:int)->int	buf	Compare one complete raw index entry to its Git --stage -z record.
+tools/gs-canon/gs_staged_identity.gs:194	ix_entry_step	(ok:int,i:int,st:int)->int	buf	Parse one bounded ordinary Git index entry and cross-check Git stage manifest.
+tools/gs-canon/gs_staged_identity.gs:213	ix_extension_ok	(p:int)->int	buf	Recognize standard optional index extensions only; reject link/sdir/unknown.
+tools/gs-canon/gs_staged_identity.gs:217	ix_ext_step	(ok:int,i:int,st:int,end:int)->int	buf	Walk one length-delimited optional extension, never ignore invalid bounds.
+tools/gs-canon/gs_staged_identity.gs:223	ix_sha	(st:int,p:int,n:int,dst:int)->int	buf	Exact SHA256 of a bounded artifact into lowercase hex receipt field.
+tools/gs-canon/gs_staged_identity.gs:227	ix_index_parse	(st:int,checksum:int)->int	buf	Parse complete supported index and stage manifest; checksum width pinned.
+tools/gs-canon/gs_staged_identity.gs:241	ix_find_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Binary search sorted index names without lossy path normalization.
+tools/gs-canon/gs_staged_identity.gs:247	ix_find	(st:int,p:int,n:int)->int	buf	Lookup exact staged index path.
+tools/gs-canon/gs_staged_identity.gs:250	ix_mismatch	(p:int,n:int,kind:int)->int	write	Precise mismatch diagnostic with identity path, no contents.
+tools/gs-canon/gs_staged_identity.gs:254	ix_add_req	(st:int,p:int,n:int,sha:int,from_path:int)->int	buf,write	Add one required plan identity by exact staged index path; globals may dedup PATH.
+tools/gs-canon/gs_staged_identity.gs:266	ix_split_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Split a complete TSV line into exact non-empty field pointers.
+tools/gs-canon/gs_staged_identity.gs:271	ix_split	(st:int,p:int,n:int)->int	buf	Parse exact field count for plan and staged digest records.
+tools/gs-canon/gs_staged_identity.gs:274	ix_field_is	(st:int,i:int,k:int)->int	buf	Compare a parsed field to a fixed token.
+tools/gs-canon/gs_staged_identity.gs:277	ix_field_hex	(st:int,i:int,n:int)->int	buf	Check parsed digest field.
+tools/gs-canon/gs_staged_identity.gs:280	ix_gate_find	(a:int,i:int,st:int,p:int,n:int)->int	buf	Find duplicate gate ID in already observed plan rows.
+tools/gs-canon/gs_staged_identity.gs:283	ix_gate_add	(st:int,p:int,n:int)->int	buf	Store exact unique selected gate identity; execution still unresolved.
+tools/gs-canon/gs_staged_identity.gs:287	ix_dec_step	(a:int,i:int,p:int)->int	buf	Parse decimal selected count up to next space.
+tools/gs-canon/gs_staged_identity.gs:290	ix_space_step	(a:int,i:int,p:int)->int	buf	Find exact delimiter within bounded slice.
+tools/gs-canon/gs_staged_identity.gs:292	ix_summary	(st:int,p:int,n:int)->int	buf	Validate final plan summary cardinality and no release/execution claim.
+tools/gs-canon/gs_staged_identity.gs:298	ix_plan_line	(st:int,p:int,n:int,row:int)->int	buf,write	Parse one exact planner receipt line, retaining every required path hash.
+tools/gs-canon/gs_staged_identity.gs:316	ix_plan_step	(a:int,i:int,st:int)->int	buf,write	Parse LF-terminated plan receipt without accepting partial rows or controls.
+tools/gs-canon/gs_staged_identity.gs:322	ix_plan_parse	(st:int,n:int)->int	buf,write	Validate full observed plan receipt and required index paths.
+tools/gs-canon/gs_staged_identity.gs:328	ix_stat_same	(a:int,b:int)->int	buf	Compare two Linux stat snapshots without access-time (read may change atime).
+tools/gs-canon/gs_staged_identity.gs:334	ix_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk required worktree path components through a rooted descriptor, no symlinks.
+tools/gs-canon/gs_staged_identity.gs:340	ix_open	(st:int,p:int,n:int)->int	buf,openat,close	Open one canonical required path inside already authorized repository cwd.
+tools/gs-canon/gs_staged_identity.gs:344	ix_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	read,buf	Stream exact bounded worktree bytes into isolated SHA state.
+tools/gs-canon/gs_staged_identity.gs:350	ix_verify_one	(st:int,r:int)->int	buf,openat,read,close,fstat,write	Rehash current worktree bytes and Git executable mode; reject changed snapshot.
+tools/gs-canon/gs_staged_identity.gs:364	ix_verify_step	(rc:int,i:int,st:int)->int	buf,openat,read,close,fstat,write	Verify every required worktree path before either request or bind output.
+tools/gs-canon/gs_staged_identity.gs:367	ix_size_step	(a:int,i:int,p:int)->int	buf	Parse nonnegative declared staged blob size, capped consistently with plan.
+tools/gs-canon/gs_staged_identity.gs:370	ix_blob_line	(st:int,p:int,n:int,row:int)->int	buf,write	Validate one complete staged blob receipt row in exact request order.
+tools/gs-canon/gs_staged_identity.gs:383	ix_blob_step	(a:int,i:int,st:int)->int	buf,write	Parse LF-terminated staged blob table, rejecting omitted or extra rows.
+tools/gs-canon/gs_staged_identity.gs:388	ix_blob_parse	(st:int,n:int)->int	buf,write	Require one exact staged blob receipt per requested path.
+tools/gs-canon/gs_staged_identity.gs:393	ix_w	(p:int,n:int)->int	write	Exact safe stdout write of a memory slice.
+tools/gs-canon/gs_staged_identity.gs:395	ix_request_row	(ok:int,i:int,st:int)->int	buf,write	Emit one requested staged OID and expected content SHA (no command text).
+tools/gs-canon/gs_staged_identity.gs:404	ix_emit_request	(st:int)->int	buf,write	Emit bounded request only after exact index and observed worktree match.
+tools/gs-canon/gs_staged_identity.gs:409	ix_digest_line	(st:int,k:int)->int	write	Emit one digest field of the identity-only bound receipt.
+tools/gs-canon/gs_staged_identity.gs:414	ix_emit_bound	(st:int)->int	buf,write	Emit exact index/worktree/blob identity binding, explicitly not execution proof.
+tools/gs-canon/gs_staged_identity.gs:426	ix_run	(st:int,mode:int)->int	buf,openat,read,close,fstat,write	Read all explicit snapshot artifacts and cross-check exact raw index and plan.
+tools/gs-canon/gs_staged_identity.gs:445	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Native CLI accepts fixed request/bind modes and explicit object hash format.
 tools/gs-canon/gs_strip_surface.gs:7	st_get	(b:int, off:int) -> int	buf	[gs_strip_surface] st get (b, off) -> int [effect: mmap].
 tools/gs-canon/gs_strip_surface.gs:14	st_set	(b:int, off:int, v:int) -> int	buf	[gs_strip_surface] st set (b, off, v) -> int [effect: mmap].
 tools/gs-canon/gs_strip_surface.gs:32	match_pfx_import	(b:int, s:int, e:int) -> int	buf	[gs_strip_surface] match pfx import (b, s, e) -> int [effect: mmap].
@@ -33865,6 +33940,21 @@ tools/gs-lsp/gs_lsp.gs:3902	lsp_depth_guard	(d:int) -> int	pure	Return 1 if nest
 tools/gs-lsp/gs_lsp.gs:3905	lsp_check_trunc_cl	(cl:int, avail:int) -> int	buf	Returns 1 if Content-Length exceeds available buffered bytes, else 0.
 tools/gs-lsp/gs_lsp.gs:3908	lsp_open_imp_safe	(path:int) -> int	buf, openat, close	Opens an imported module file read-only with O_NOFOLLOW.
 tools/gs-lsp/gs_lsp.gs:3913	main	() -> int	mmap, openat, read, close, write, net_tcp, proc, exit_group	Entry point dispatching --diag, --self, --self-e2e, or stdio LSP server mode.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:7	lrrg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:13	lrrg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:19	lrrg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:22	lrrg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:24	lrrg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:30	lrrg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:34	lrrg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:39	lrrg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:44	lrrg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:46	lrrg_setup	(ctx:int,u:int,tn:int,v:int,session:int)->int	mmap	Bind one isolated exact local document cache and current generation.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:52	lrrg_scenario	(ctx:int,s:int,u:int,tn:int,v:int)->int	mmap	Exercise benign local identity transitions after request parse, not live updates.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:66	lrrg_check	(ctx:int,want:int,en:int,cap:int)->int	mmap	Invoke bounded router and check exact output or nonpublication status.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:74	lrrg_row	(ctx:int,b:int,lo:int,hi:int,id:int)->int	mmap	Check a complete corpus row including exact cache/barrier nonmutation.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:100	lrrg_rows_step	(pos:int,i:int,b:int,n:int,ctx:int)->int	mmap	Replay exact ordered fixture rows, fail closed on missing or incorrect rows.
+tools/gs-lsp/gs_lsp_action_request_router_gate.gs:107	main	()->int	openat,read,close,mmap,write,exit_group	Run complete local request/router fixture gate without live transport.
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:7	lag_read_step	(pos:int,i:int,s:int)->int	read,buf	Read a complete bounded fixture stream.
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:13	lag_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one exact delimiter in a bounded fixture field.
 tools/gs-lsp/gs_lsp_action_resolve_gate.gs:16	lag_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
@@ -34042,6 +34132,50 @@ tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:75	lug_rows_step	(pos:int,i:int,b:int
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:85	lug_fill_step	(acc:int,i:int,b:int)->int	-	Fill the maximum-length ASCII witness without external source mutation.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:87	lug_bounds	()->int	mmap	Verify the inclusive 65536-byte bound and strict inverse endpoint.
 tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:95	main	()->int	openat,read,close,mmap,write,exit_group	Run native exact map corpus and capacity witnesses with no source writes.
+tools/gs-lsp/lsp_action_request_router.gs:16	lrr_get	(r:int,i:int)->int	-	Read one caller-owned typed request slot.
+tools/gs-lsp/lsp_action_request_router.gs:18	lrr_put	(r:int,i:int,v:int)->int	-	Set typed request metadata with pointer-safe sequencing.
+tools/gs-lsp/lsp_action_request_router.gs:20	lrr_key_kind	(b:int,n:int)->int	-	Map exact decoded field names to the supported request union.
+tools/gs-lsp/lsp_action_request_router.gs:47	lrr_key	(c:int)->int	buf	Decode one exact key with shared strict JSON transport.
+tools/gs-lsp/lsp_action_request_router.gs:51	lrr_next	(c:int,m:int)->int	buf	Read the next bounded object key or consumed close, never a trailing comma.
+tools/gs-lsp/lsp_action_request_router.gs:57	lrr_invalid	(c:int,m:int,k:int,allowed:int)->int	-	Detect an unknown or duplicate object field before consuming its value.
+tools/gs-lsp/lsp_action_request_router.gs:60	lrr_id	(c:int,r:int)->int	buf	Decode typed LSP request id: signed int32 or complete UTF8 string, never null.
+tools/gs-lsp/lsp_action_request_router.gs:66	lrr_method	(c:int,r:int)->int	buf	Recognize precisely the two supported request methods.
+tools/gs-lsp/lsp_action_request_router.gs:71	lrr_uri	(c:int,out:int)->int	buf	Decode exact URI for lookup or discard into bounded scratch.
+tools/gs-lsp/lsp_action_request_router.gs:74	lrr_document_step	(m:int,i:int,c:int,r:int)->int	buf	Decode single URI field in request TextDocumentIdentifier.
+tools/gs-lsp/lsp_action_request_router.gs:80	lrr_document	(c:int,r:int)->int	buf	Require an exact URI-only request document object.
+tools/gs-lsp/lsp_action_request_router.gs:84	lrr_nonempty	(c:int)->int	buf	Decode a nonempty bounded string in non-authoritative presentation metadata.
+tools/gs-lsp/lsp_action_request_router.gs:87	lrr_kind	(c:int)->int	buf	Check exact quickfix kind, no executable action form accepted.
+tools/gs-lsp/lsp_action_request_router.gs:90	lrr_only_step	(count:int,i:int,c:int,r:int)->int	buf	Consume one bounded only-filter kind and retain only quickfix eligibility.
+tools/gs-lsp/lsp_action_request_router.gs:97	lrr_only	(c:int,r:int)->int	buf	Parse bounded optional codeAction kind filter without using client diagnostics as authority.
+tools/gs-lsp/lsp_action_request_router.gs:101	lrr_context_step	(m:int,i:int,c:int,r:int)->int	buf	Parse strict scoped context fields; nonempty diagnostics are unsupported here.
+tools/gs-lsp/lsp_action_request_router.gs:108	lrr_context	(c:int,r:int)->int	buf	Require context diagnostics; optional only and triggerKind are typed and bounded.
+tools/gs-lsp/lsp_action_request_router.gs:112	lrr_disabled_step	(m:int,i:int,c:int)->int	buf	Parse one disabled reason field, not an enabled CodeAction.
+tools/gs-lsp/lsp_action_request_router.gs:117	lrr_disabled	(c:int)->int	buf	Require one complete nonempty disabled reason.
+tools/gs-lsp/lsp_action_request_router.gs:121	lrr_pdoc_step	(m:int,i:int,c:int)->int	buf	Parse discarded versioned document fields from client preview.
+tools/gs-lsp/lsp_action_request_router.gs:126	lrr_pdoc	(c:int)->int	buf	Validate exact discarded preview document metadata shape.
+tools/gs-lsp/lsp_action_request_router.gs:130	lrr_pedit_step	(m:int,i:int,c:int)->int	buf	Parse discarded range and newText fields, never using either for recomputation.
+tools/gs-lsp/lsp_action_request_router.gs:135	lrr_pedit	(c:int)->int	buf	Require a complete typed inert TextEdit preview row.
+tools/gs-lsp/lsp_action_request_router.gs:139	lrr_pedits_step	(n:int,i:int,c:int)->int	buf	Consume a bounded discarded client preview edit array element.
+tools/gs-lsp/lsp_action_request_router.gs:145	lrr_pedits	(c:int)->int	buf	Validate an optional empty through 64-row discarded edit array.
+tools/gs-lsp/lsp_action_request_router.gs:149	lrr_pchange_step	(m:int,i:int,c:int)->int	buf	Parse a discarded document change, never a resource operation.
+tools/gs-lsp/lsp_action_request_router.gs:154	lrr_pchange	(c:int)->int	buf	Require one exact text-document change in client preview metadata.
+tools/gs-lsp/lsp_action_request_router.gs:158	lrr_changes	(c:int)->int	buf	Parse exactly one discarded documentChanges array entry.
+tools/gs-lsp/lsp_action_request_router.gs:161	lrr_preview_step	(m:int,i:int,c:int)->int	buf	Parse the only permitted client preview workspace edit field.
+tools/gs-lsp/lsp_action_request_router.gs:165	lrr_preview	(c:int)->int	buf	Validate bounded preview structure without storing any client edit bytes.
+tools/gs-lsp/lsp_action_request_router.gs:169	lrr_ticket	(c:int,r:int)->int	buf	Parse the existing ticket schema inline using the canonical wire decoder.
+tools/gs-lsp/lsp_action_request_router.gs:174	lrr_data_step	(m:int,i:int,c:int,r:int)->int	buf	Parse only exact versioned action data; client preview is optional and discarded.
+tools/gs-lsp/lsp_action_request_router.gs:181	lrr_data	(c:int,r:int)->int	buf	Require ticket, not_run and recompile flag; no client proof claim.
+tools/gs-lsp/lsp_action_request_router.gs:186	lrr_params_step	(m:int,i:int,c:int,r:int)->int	buf	Decode a bounded offer/resolve params union without reliance on method key order.
+tools/gs-lsp/lsp_action_request_router.gs:192	lrr_params	(c:int,r:int)->int	buf	Capture exact params shape; resolve method is checked after all envelope fields.
+tools/gs-lsp/lsp_action_request_router.gs:196	lrr_root_step	(m:int,i:int,c:int,r:int)->int	buf	Parse the four exact request envelope fields, not a response or notification.
+tools/gs-lsp/lsp_action_request_router.gs:202	lrr_reset	(r:int)->int	-	Clear prior ready request and embedded ticket before each parse attempt.
+tools/gs-lsp/lsp_action_request_router.gs:206	lrr_parse	(c:int,r:int,body:int,n:int)->int	mmap	Decode one exact local request body and bind its full immutable raw SHA.
+tools/gs-lsp/lsp_action_request_router.gs:229	lrr_header	(w:int,r:int)->int	-	Construct exact response envelope with original typed request id.
+tools/gs-lsp/lsp_action_request_router.gs:236	lrr_offer_current	(r:int,bar:int,cache:int,preview:int)->int	mmap	Verify exact offer snapshot identity again before empty result publication.
+tools/gs-lsp/lsp_action_request_router.gs:242	lrr_response	(r:int,bar:int,cache:int,preview:int,t:int,out:int,cap:int,w:int,show:int)->int	mmap	Serialize complete disabled response only after canonical action recomputation.
+tools/gs-lsp/lsp_action_request_router.gs:256	lrr_resolve_route	(r:int,bar:int,cache:int,preview:int,t:int,out:int,cap:int,w:int)->int	mmap	Resolve exact parsed ticket, never client preview text/range/URI metadata.
+tools/gs-lsp/lsp_action_request_router.gs:261	lrr_offer_route	(r:int,bar:int,cache:int,preview:int,t:int,out:int,cap:int,w:int)->int	mmap	Offer only from the exact trusted current document and validated UTF16 selection.
+tools/gs-lsp/lsp_action_request_router.gs:270	lrr_route	(r:int,bar:int,cache:int,preview:int,t:int,out:int,cap:int,w:int)->int	mmap	Consume one parse token, recheck immutable request and route solely in memory.
 tools/gs-lsp/lsp_action_wire.gs:11	law_get	(w:int,i:int)->int	-	Read checked writer metadata.
 tools/gs-lsp/lsp_action_wire.gs:13	law_put	(w:int,i:int,v:int)->int	-	Store checked writer metadata with pointer-safe sequencing.
 tools/gs-lsp/lsp_action_wire.gs:15	law_fail	(w:int)->int	-	Preserve writer error and suppress partial result publication.
