@@ -22942,6 +22942,56 @@ tools/gs-canon/gs_continuation_suite.gs:640	mk_c_0	(st:int) -> int	-	gs_continua
 tools/gs-canon/gs_continuation_suite.gs:643	mk_tmp_bin	(st:int, pid:int) -> int	-	gs_continuation_suite: mk tmp bin (st, pid) -> int =.
 tools/gs-canon/gs_continuation_suite.gs:652	build_cont_bin	(st:int, out_bin:int, out_p:int) -> int	openat, close, dup2, fork, execve, wait4, buf	gs_continuation_suite: build cont bin (st, out_bin, out_p) -> int =.
 tools/gs-canon/gs_continuation_suite.gs:662	main	(argc_dummy:int) -> int	openat, read, write, close, dup2, fork, execve, wait4, unlink, getpid, mmap, exit_group	gs_continuation_suite: main (argc_dummy) -> int =.
+tools/gs-canon/gs_dep_graph.gs:10	dg_node	(m:int,i:int)->int	-	Address of a node's 512-byte path and four metadata words.
+tools/gs-canon/gs_dep_graph.gs:12	dg_alias	(m:int,i:int)->int	-	Address of an alias table row: name ptr/len, physical path ptr/len.
+tools/gs-canon/gs_dep_graph.gs:14	dg_copy_step	(a:int,i:int,d:int,s:int)->int	buf	Copy one byte into a bounded destination.
+tools/gs-canon/gs_dep_graph.gs:16	dg_copy	(d:int,s:int,n:int)->int	buf	Copy exactly n bytes and terminate with NUL.
+tools/gs-canon/gs_dep_graph.gs:18	dg_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare exactly one byte pair.
+tools/gs-canon/gs_dep_graph.gs:20	dg_eq	(a:int,n:int,b:int,k:int)->int	buf	Compare two byte slices of equal length.
+tools/gs-canon/gs_dep_graph.gs:22	dg_ws	(c:int)->int	-	Recognize horizontal whitespace.
+tools/gs-canon/gs_dep_graph.gs:24	dg_left_step	(st:int,i:int,p:int,b:int)->int	buf	Skip leading horizontal whitespace.
+tools/gs-canon/gs_dep_graph.gs:27	dg_left	(p:int,a:int,b:int)->int	buf	Return the first non-whitespace offset.
+tools/gs-canon/gs_dep_graph.gs:29	dg_find_step	(st:int,i:int,p:int,a:int,c:int)->int	buf	Detect first requested delimiter in the range.
+tools/gs-canon/gs_dep_graph.gs:31	dg_find	(p:int,a:int,b:int,c:int)->int	buf	Return delimiter offset or -1 if absent.
+tools/gs-canon/gs_dep_graph.gs:33	dg_fail	(code:int,a:int,an:int,b:int,bn:int)->int	write,exit_group	Print an exact structured failure; no stdout is emitted before validation.
+tools/gs-canon/gs_dep_graph.gs:43	dg_chars_step	(ok:int,i:int,p:int)->int	buf	Limit path components to unambiguous source-path bytes.
+tools/gs-canon/gs_dep_graph.gs:46	dg_norm_component	(m:int,p:int,n:int)->int	buf	Append one normalized component or unwind one parent component.
+tools/gs-canon/gs_dep_graph.gs:57	dg_norm_step	(st:int,i:int,m:int,p:int,n:int)->int	buf	Split path at slashes and normalize each component.
+tools/gs-canon/gs_dep_graph.gs:61	dg_norm	(m:int,p:int,n:int)->int	buf	Normalize a root-relative path; reject traversal beyond the root.
+tools/gs-canon/gs_dep_graph.gs:68	dg_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each normalized path component relative to the preceding directory.
+tools/gs-canon/gs_dep_graph.gs:76	dg_open	(m:int,p:int,n:int)->int	buf,openat,close	Open one regular-file candidate using only directories below root.
+tools/gs-canon/gs_dep_graph.gs:81	dg_probe	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Return 1 for regular readable candidate, zero for absent, -1 otherwise.
+tools/gs-canon/gs_dep_graph.gs:86	dg_read_step	(acc:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read bounded regular-file bytes, allowing short nonzero reads.
+tools/gs-canon/gs_dep_graph.gs:89	dg_read	(m:int,path:int,len:int,out:int,cap:int)->int	buf,openat,read,close,fstat	Read an entire regular file without following leaf or ancestor symlinks.
+tools/gs-canon/gs_dep_graph.gs:100	dg_alias_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Search aliases by exact logical name (never prefix-match).
+tools/gs-canon/gs_dep_graph.gs:103	dg_alias_find	(m:int,p:int,n:int)->int	buf	Return alias index or -1 for absent.
+tools/gs-canon/gs_dep_graph.gs:106	dg_manifest_line	(m:int,a:int,b:int)->int	buf,write,exit_group	Parse one manifest row, validating exact alias uniqueness.
+tools/gs-canon/gs_dep_graph.gs:116	dg_manifest_step	(a:int,i:int,m:int,n:int)->int	buf,write,exit_group	Traverse full manifest by line without truncating long descriptions.
+tools/gs-canon/gs_dep_graph.gs:121	dg_manifest	(m:int)->int	buf,openat,read,close,fstat,write,exit_group	Load current repository alias map, refusing missing or malformed manifest.
+tools/gs-canon/gs_dep_graph.gs:128	dg_node_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find the exact normalized path in the node table.
+tools/gs-canon/gs_dep_graph.gs:131	dg_intern	(m:int,p:int,n:int)->int	buf,write,exit_group	Intern one normalized physical path, deduplicating aliases and repeated edges.
+tools/gs-canon/gs_dep_graph.gs:138	dg_try	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Try normalizing and probing one candidate. Positive result is its canonical length.
+tools/gs-canon/gs_dep_graph.gs:142	dg_std	(p:int,n:int)->int	buf	Test for the standard module prefix.
+tools/gs-canon/gs_dep_graph.gs:145	dg_gs	(p:int,n:int)->int	buf	Check for a source extension exactly.
+tools/gs-canon/gs_dep_graph.gs:147	dg_dir_step	(a:int,i:int,p:int)->int	buf	Return the prefix length through the last slash.
+tools/gs-canon/gs_dep_graph.gs:149	dg_ext	(p:int,n:int)->int	buf	Append the source extension if omitted.
+tools/gs-canon/gs_dep_graph.gs:153	dg_resolve_fail	(m:int,parent:int,t:int,n:int,r:int)->int	buf,write,exit_group	Print precise resolution failure with importing file and original token.
+tools/gs-canon/gs_dep_graph.gs:156	dg_parent_try	(m:int,parent:int,p:int,n:int)->int	buf,openat,close,fstat	Resolve an explicit relative import from its importing file's own directory.
+tools/gs-canon/gs_dep_graph.gs:163	dg_resolve	(m:int,parent:int,t:int,n:int)->int	buf,openat,close,fstat,write,exit_group	Resolve alias, root path or containing-directory relative path, then intern.
+tools/gs-canon/gs_dep_graph.gs:179	dg_token_step	(st:int,i:int,p:int,b:int)->int	buf	Locate end of a bare source import token.
+tools/gs-canon/gs_dep_graph.gs:183	dg_import	(p:int,a:int,b:int)->int	buf	Recognize import as a complete first token, not an identifier prefix.
+tools/gs-canon/gs_dep_graph.gs:187	dg_rest	(p:int,a:int,b:int)->int	buf	Check optional semicolon, whitespace and line comment following import.
+tools/gs-canon/gs_dep_graph.gs:191	dg_edge	(m:int,node:int,child:int)->int	buf,write,exit_group	Persist one import edge with exact child identity.
+tools/gs-canon/gs_dep_graph.gs:195	dg_source_line	(m:int,node:int,a:int,b:int)->int	buf,openat,close,fstat,write,exit_group	Parse a single import line; errors include originating source path.
+tools/gs-canon/gs_dep_graph.gs:205	dg_comment_step	(st:int,i:int,p:int,b:int)->int	buf	Track block-comment and quoted-string state, skipping line comments.
+tools/gs-canon/gs_dep_graph.gs:214	dg_source_step	(a:int,i:int,m:int,n:int,node:int)->int	buf,openat,close,fstat,write,exit_group	Process an entire source line while retaining multiline comment state.
+tools/gs-canon/gs_dep_graph.gs:224	dg_load_step	(a:int,i:int,m:int)->int	buf,openat,read,close,fstat,write,exit_group	Load a newly discovered source and collect all outgoing edges.
+tools/gs-canon/gs_dep_graph.gs:234	dg_frame	(m:int,i:int)->int	-	Address of a DFS frame (node id and next outgoing edge).
+tools/gs-canon/gs_dep_graph.gs:236	dg_push	(m:int,node:int)->int	buf,write,exit_group	Push a white node onto the explicit DFS stack.
+tools/gs-canon/gs_dep_graph.gs:242	dg_dfs_step	(acc:int,i:int,m:int)->int	buf,write,exit_group	Advance depth-first postorder and reject every back-edge (actual cycle).
+tools/gs-canon/gs_dep_graph.gs:253	dg_emit_step	(acc:int,i:int,m:int)->int	buf,write	Emit a validated dependency path excluding the entry node (id zero).
+tools/gs-canon/gs_dep_graph.gs:260	dg_run	(m:int,root:int,entry:int)->int	buf,openat,read,close,fstat,write,exit_group	Validate root and entry, construct full graph, then emit order.
+tools/gs-canon/gs_dep_graph.gs:281	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Standalone strict dependency graph command; no shell and no output writes.
 tools/gs-canon/gs_evolve_cli.gs:8	ub	(p:int, o:int) -> int	buf	gs_evolve_cli: ub [effect(mmap)] (p, o) -> int = buf_byte(p, o) & 255;.
 tools/gs-canon/gs_evolve_cli.gs:10	wr_b	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr b [effect(mmap)] (p, o, v) -> int = buf_set_byte(p, o, v & 255);.
 tools/gs-canon/gs_evolve_cli.gs:12	wr_p8	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr p8 [effect(mmap)] (p, o, v) -> int =.
@@ -36711,17 +36761,23 @@ tools/gs-symbol-store/gs_symstore_dag.gs:3782	ssd_exec_sha256_at	(b:int, src:int
 tools/gs-symbol-store/gs_symstore_dag.gs:3792	ssd_is_exec_sha_st	(b:int) -> int	buf	Check whether CLI argv[1] equals --exec-sha-selftest with strict NUL termination.
 tools/gs-symbol-store/gs_symstore_dag.gs:3796	cmd_exec_sha_selftest	(b:int) -> int	buf	Verify doc-only edits keep exec_sha unchanged, code edits change it, and >4096 lines fail closed (3760=1).
 tools/gs-symbol-store/gs_symstore_dag.gs:3817	sde_is_export	(b:int)->int	buf	Recognize the explicit read-only pinned manifest command without prefix aliases.
-tools/gs-symbol-store/gs_symstore_dag.gs:3821	sde_help	(b:int)->int	buf,write	Append the new command's usage without altering any legacy help bytes.
-tools/gs-symbol-store/gs_symstore_dag.gs:3826	sde_error	(b:int,code:int)->int	buf,write	Report malformed input distinctly from missing or mismatched pinned data.
-tools/gs-symbol-store/gs_symstore_dag.gs:3831	sde_read_exact	(b:int,path:int,dst:int,cap:int)->int	buf,openat,fstat,read,close	Explicit nonblocking open avoids waiting on nonregular toy data.
-tools/gs-symbol-store/gs_symstore_dag.gs:3842	sde_name_step	(ok:int,i:int,b:int,a:int)->int	buf	Validate one printable graphical ASCII symbol-key byte.
-tools/gs-symbol-store/gs_symstore_dag.gs:3845	sde_cmp_step	(c:int,i:int,b:int,a:int,d:int)->int	buf	Compare exact symbol-key bytes, ignoring no prefix or trailing character.
-tools/gs-symbol-store/gs_symstore_dag.gs:3848	sde_name_lt	(b:int,a:int,al:int,d:int,dl:int)->int	buf	Require strict canonical order; duplicate symbol keys are invalid.
-tools/gs-symbol-store/gs_symstore_dag.gs:3852	sde_verify_object	(b:int,body:int,sig:int,total:int)->int	buf,openat,fstat,read,close	Read and hash the exact raw referenced object from its canonical digest key.
-tools/gs-symbol-store/gs_symstore_dag.gs:3866	sde_row	(b:int,i:int)->int	buf,openat,fstat,read,close	Local state: position, byte length, prior offset/length, error and total.
-tools/gs-symbol-store/gs_symstore_dag.gs:3882	sde_snapshot_manifest	(b:int)->int	buf,openat,fstat,read,close,write	Verify the explicit immutable snapshot digest and all rows before any output.
-tools/gs-symbol-store/gs_symstore_dag.gs:3901	ssd_dispatch_main	(b:int) -> int	-	Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
-tools/gs-symbol-store/gs_symstore_dag.gs:3935	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
+tools/gs-symbol-store/gs_symstore_dag.gs:3821	sde_is_source	(b:int)->int	buf	Recognize the exact raw-source frame export command.
+tools/gs-symbol-store/gs_symstore_dag.gs:3826	sde_help	(b:int)->int	buf,write	Append the new command's usage without altering any legacy help bytes.
+tools/gs-symbol-store/gs_symstore_dag.gs:3833	sde_error	(b:int,mode:int,code:int)->int	buf,write	Report malformed input distinctly from missing or mismatched pinned data.
+tools/gs-symbol-store/gs_symstore_dag.gs:3840	sde_read_exact	(b:int,path:int,dst:int,cap:int)->int	buf,openat,fstat,read,close	Explicit nonblocking open avoids waiting on nonregular toy data.
+tools/gs-symbol-store/gs_symstore_dag.gs:3851	sde_name_step	(ok:int,i:int,b:int,a:int)->int	buf	Validate one printable graphical ASCII symbol-key byte.
+tools/gs-symbol-store/gs_symstore_dag.gs:3854	sde_cmp_step	(c:int,i:int,b:int,a:int,d:int)->int	buf	Compare exact symbol-key bytes, ignoring no prefix or trailing character.
+tools/gs-symbol-store/gs_symstore_dag.gs:3857	sde_name_lt	(b:int,a:int,al:int,d:int,dl:int)->int	buf	Require strict canonical order; duplicate symbol keys are invalid.
+tools/gs-symbol-store/gs_symstore_dag.gs:3861	sde_verify_object	(b:int,body:int,sig:int,total:int)->int	buf,openat,fstat,read,close	Read and hash the exact raw referenced object from its canonical digest key.
+tools/gs-symbol-store/gs_symstore_dag.gs:3878	sde_frame_start	(b:int,n:int)->int	buf	Initialize the bounded frame with the already-hashed exact manifest.
+tools/gs-symbol-store/gs_symstore_dag.gs:3884	sde_frame_row	(b:int,n:int)->int	buf	Append the exact same raw bytes just verified, never reopen the object.
+tools/gs-symbol-store/gs_symstore_dag.gs:3891	sde_frame_emit	(b:int)->int	buf,write	Finalize the exact frame header and emit only fully verified evidence.
+tools/gs-symbol-store/gs_symstore_dag.gs:3899	sde_row	(b:int,i:int)->int	buf,openat,fstat,read,close	Local state: position, byte length, prior offset/length, error and total.
+tools/gs-symbol-store/gs_symstore_dag.gs:3918	sde_snapshot_read	(b:int,mode:int)->int	buf,openat,fstat,read,close,write	Verify the explicit immutable snapshot digest and all rows before any output.
+tools/gs-symbol-store/gs_symstore_dag.gs:3939	sde_snapshot_manifest	(b:int)->int	-	Export only verified canonical manifest bytes.
+tools/gs-symbol-store/gs_symstore_dag.gs:3941	sde_snapshot_source	(b:int)->int	-	Export the exact verified raw-object evidence frame.
+tools/gs-symbol-store/gs_symstore_dag.gs:3944	ssd_dispatch_main	(b:int) -> int	-	Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
+tools/gs-symbol-store/gs_symstore_dag.gs:3979	main	() -> int	mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group	Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 tools/gs-symbol-store/gs_symstore_engine.gs:6	norm_hash	(x:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Perform norm hash (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 tools/gs-symbol-store/gs_symstore_engine.gs:11	mix_step	(acc:int, val:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Loop step helper accumulating mix state.
 tools/gs-symbol-store/gs_symstore_engine.gs:15	hash_symbol	(kind:int, name_hash:int, arity:int, eff_mask:int, body_hash:int) -> int	buf, openat, read, write, close, rename, mkdir, exit_group	Compute digest state for hash symbol.

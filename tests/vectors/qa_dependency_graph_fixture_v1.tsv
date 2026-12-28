@@ -1,0 +1,21 @@
+#file_path	content_escaped
+std/manifest.tsv	# module_id\tsource_path\tcategory\nstd/old-a\tstd/shared.gs\tcore\nstd/old-b\tstd/shared.gs\tcore\n
+main.gs	import "./a.gs";\nimport "./sub/../b.gs" // duplicate closure\nimport std/old-a\nimport "std/old-b";\n // import ./missing.gs\n/*\nimport "./missing.gs"\n*/\nfn main(x:int)->int=x;\n
+a.gs	import "./c.gs"\nfn a(x:int)->int=x;\n
+b.gs	import "./c.gs"\nfn b(x:int)->int=x;\n
+c.gs	fn c(x:int)->int=x;\n
+std/shared.gs	import "../c.gs"\nfn std_a(x:int)->int=x;\n
+sub/q.gs	import "../c.gs"\nfn q(x:int)->int=x;\n
+loop_a.gs	import "./loop_b.gs"\n
+loop_b.gs	import "./loop_a.gs"\n
+self.gs	import "./self.gs"\n
+missing_std.gs	import std/nonexistent_qa_module\nfn x(a:int)->int=a;\n
+missing_entry.gs	import "./missing_local.gs"\nfn x(a:int)->int=a;\n
+escape.gs	import "../outside.gs"\n
+syntax.gs	import "./broken.gs\n
+links.gs	import "./link.gs"\n
+linkdir.gs	import "./symdir/q.gs"\n
+larger.gs	import "./large.gs"\n
+empty.gs	@EMPTY@
+valid-empty.gs	import "./empty.gs"\n
+unclosed.gs	/* unclosed\nimport "./c.gs"\n

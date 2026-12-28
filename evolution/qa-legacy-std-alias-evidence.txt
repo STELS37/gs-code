@@ -1,0 +1,31 @@
+GS QA scoped legacy standard module alias compatibility (PQC policy retained)
+
+Historical source: 44a70c6022e1c17ab9c6ba22fe36d767a94695e5,
+scripts/verify-std-imports.sh, exact extracted consumer SHA256
+09ea18a7c592d272449cd913f9d3d42761142c00cd2d599572c4255fb78bba9e.
+The original script's all-module consumer used 58 direct names and 72 logical
+manifest dependency IDs; 29 of those identities disappeared from the current
+manifest after domain consolidation. DNS's scalar API body is still present
+in std/net_dns.gs; the missing manifest alias caused undefined-symbol failure.
+
+The proposed change restores 28 permitted logical aliases to existing
+physical providers. It adds no standard-library function or protocol, and
+does not change the PQC-only scanner. The archived classic asymmetric ID and
+one old TLS dependency remain retired on purpose. The 29-ID scratch candidate
+was rejected by the real scanner (PQC_FAIL3, rc1); the 28-ID candidate passes
+the unchanged scanner on manifest, crypto provider and TLS provider. The
+historical dependency column in the test map records the archived name as
+provenance only, not an active module or runtime entitlement.
+
+Verified at candidate base 87822e03e9a9e40adc9c8880e7210384d9b25356: 28 independent native alias representative
+probes passed, and 71 permitted terms of a literal-input projection matched the
+pinned historical per-term oracle byte for byte across two deterministic
+native builds. DNS negative/zero/64/100 bounds passed, and removing its alias
+in a private copy caused the expected undefined-symbol failure. No new source
+function, classic crypto engine, protocol or runtime support is introduced.
+
+The exact unchanged historical consumer still fails at the retired classic
+scalar function (E_UNDEFINED_SYMBOL), by policy. Consequently the original
+verify-std-imports and verify-all obligations remain OPEN, even if the separate
+scalar entry ABI regression is repaired. Local source verification only;
+remote CI/release status not observed.

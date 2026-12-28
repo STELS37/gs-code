@@ -3817,15 +3817,24 @@ effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
 effect(mmap) fn sde_is_export(b:int)->int=
   let z=buf_set_u64(b,36600000,8390039475830484595)+buf_set_u64(b,36600008,8315164890018966829)+buf_set_u64(b,36600016,116) in
   seq_at(b+(z&0),12672,36600000,24);
+/// Recognize the exact raw-source frame export command.
+effect(mmap) fn sde_is_source(b:int)->int=
+  let z=buf_set_u64(b,36601024,8390039475830484595)+buf_set_u64(b,36601032,3271130047602193197)+buf_set_u64(b,36601040,435626799718) in
+  seq_at(b+(z&0),12672,36601024,24);
+
 /// Append the new command's usage without altering any legacy help bytes.
 effect(mmap,write) fn sde_help(b:int)->int=
   let r=ssc_write_all(b,1,16894,299) in
   let z=buf_set_u64(b,36600032,7526482966033408032)+buf_set_u64(b,36600040,7379550829145846895)+buf_set_u64(b,36600048,8031170737588171621)+buf_set_u64(b,36600056,2323420254750860658)+buf_set_u64(b,36600064,8027793262296068924)+buf_set_u64(b,36600072,3906083645759368564)+buf_set_u64(b,36600080,2622) in
-  let q=ssc_write_all(b+((r+z)&0),1,36600032,50) in q&0;
+  let q=ssc_write_all(b+((r+z)&0),1,36600032,50) in
+  let s=buf_set_u64(b,36601056,7526482966033408032)+buf_set_u64(b,36601064,7165919078634058863)+buf_set_u64(b,36601072,2334392247160024421)+buf_set_u64(b,36601080,7232611068750885692)+buf_set_u64(b,36601088,7020675571193377385)+buf_set_u64(b,36601096,7526409380374803312)+buf_set_u64(b,36601104,11262313706081) in
+  let u=ssc_write_all(b+((q+s)&0),1,36601056,54) in u&0;
 /// Report malformed input distinctly from missing or mismatched pinned data.
-effect(mmap,write) fn sde_error(b:int,code:int)->int=
-  let z=buf_set_u64(b,36600096,6075153945012031059)+buf_set_u64(b,36600104,6000279359200513375)+buf_set_u64(b,36600112,5281668301935173460)+buf_set_u64(b,36600120,2628)+buf_set_u64(b,36600128,6075153945012031059)+buf_set_u64(b,36600136,6000279359200513375)+buf_set_u64(b,36600144,740076059668864852)+buf_set_u64(b,36600152,0) in
-  let w=ssc_write_all(b+(z&0),2,code==2?36600128:36600096,code==2?24:26) in code+(w&0);
+effect(mmap,write) fn sde_error(b:int,mode:int,code:int)->int=
+  let z=buf_set_u64(b,36600096,6075153945012031059)+buf_set_u64(b,36600104,6000279359200513375)+buf_set_u64(b,36600112,5281668301935173460)+buf_set_u64(b,36600120,2628)+buf_set_u64(b,36600128,6075153945012031059)+buf_set_u64(b,36600136,6000279359200513375)+buf_set_u64(b,36600144,740076059668864852)+buf_set_u64(b,36600152,0)+buf_set_u64(b,36601120,6075153945012031059)+buf_set_u64(b,36601128,6864967227893830495)+buf_set_u64(b,36601136,5641144759511765574)+buf_set_u64(b,36601144,11288403788118)+buf_set_u64(b,36601152,6075153945012031059)+buf_set_u64(b,36601160,6864967227893830495)+buf_set_u64(b,36601168,6004810429421933126)+buf_set_u64(b,36601176,172312385) in
+  let off=mode==1?(code==2?36601152:36601120):(code==2?36600128:36600096) in
+  let n=mode==1?(code==2?28:30):(code==2?24:26) in
+  let w=ssc_write_all(b+(z&0),2,off,n) in code+(w&0);
 /// Read one bounded regular file exactly, using the existing native file ABI.
 /// Explicit nonblocking open avoids waiting on nonregular toy data.
 effect(mmap,openat,fstat,read,close) fn sde_read_exact(b:int,path:int,dst:int,cap:int)->int=
@@ -3861,6 +3870,30 @@ effect(mmap,openat,fstat,read,close) fn sde_verify_object(b:int,body:int,sig:int
   memeq_fast(b5,14096,body,64)!=1?-1:
   let b6=ssd_compute_sig_sha(b5,2359296,n,14096) in
   memeq_fast(b6,14096,sig,64)!=1?-1:total+n;
+// GSR1 raw-source evidence: header u64 magic,total,count; root64; u64 manifest
+// length; exact manifest bytes; then each canonical row's u64 raw_length and
+// exact body bytes. All integers unsigned little endian. Frame cap 8MiB.
+// 16..24MiB is command-local scratch; no output until every object verifies.
+/// Initialize the bounded frame with the already-hashed exact manifest.
+effect(mmap) fn sde_frame_start(b:int,n:int)->int=
+  let z=buf_set_u64(b,16777216,827478855)+buf_set_u64(b,16777224,0)+buf_set_u64(b,16777232,0)+buf_set_u64(b,16777304,n) in
+  let b1=bslice_move_n(b+(z&0),16777240,b,36600512,64) in
+  let b2=n==0?b1:bslice_move_n(b1,16777312,b1,1310720,n) in
+  b2+((buf_set_u64(b2,36600256,96+n)+buf_set_u64(b2,36600264,0))&0);
+/// Append the exact same raw bytes just verified, never reopen the object.
+effect(mmap) fn sde_frame_row(b:int,n:int)->int=
+  let pos=buf_u64(b,36600256) in
+  pos<96||n<0||pos+8+n>8388608?-1:
+  let z=buf_set_u64(b,16777216+pos,n) in
+  let b1=n==0?b+(z&0):bslice_move_n(b+(z&0),16777216+pos+8,b,2359296,n) in
+  let w=buf_set_u64(b1,36600256,pos+8+n)+buf_set_u64(b1,36600264,buf_u64(b1,36600264)+1) in w&0;
+/// Finalize the exact frame header and emit only fully verified evidence.
+effect(mmap,write) fn sde_frame_emit(b:int)->int=
+  let n=buf_u64(b,36600256) in let cnt=buf_u64(b,36600264) in
+  let z=buf_set_u64(b,16777224,n)+buf_set_u64(b,16777232,cnt) in
+  let rc=ssc_write_all(b+(z&0),1,16777216,n) in
+  rc==0&&buf_u64(b,1792)==0?0:1;
+
 /// Validate one row from the one already-hashed immutable manifest buffer.
 /// Local state: position, byte length, prior offset/length, error and total.
 effect(mmap,openat,fstat,read,close) fn sde_row(b:int,i:int)->int=
@@ -3875,27 +3908,37 @@ effect(mmap,openat,fstat,read,close) fn sde_row(b:int,i:int)->int=
   iterate(sde_name_step,l,1,b,name)!=1||ssd_is_hex64_at(b,body,64)!=1||ssd_is_hex64_at(b,sig,64)!=1||
   (i>0&&sde_name_lt(b,buf_u64(b,36600216),buf_u64(b,36600224),name,l)!=1)?
     b+(buf_set_u64(b,36600232,1)&0):
-  let tot=sde_verify_object(b,body,sig,buf_u64(b,36600240)) in
+  let old=buf_u64(b,36600240) in
+  let tot=sde_verify_object(b,body,sig,old) in
   tot<0?b+(buf_set_u64(b,36600232,1)&0):
+  let fr=buf_u64(b,36600248)==1?sde_frame_row(b,tot-old):0 in
+  fr<0?b+(buf_set_u64(b,36600232,1)&0):
   b+((buf_set_u64(b,36600200,t+131)+buf_set_u64(b,36600216,name)+buf_set_u64(b,36600224,l)+buf_set_u64(b,36600240,tot))&0);
 /// Verify the explicit immutable snapshot digest and all rows before any output.
-effect(mmap,openat,fstat,read,close,write) fn sde_snapshot_manifest(b:int)->int=
-  cli_argc()!=4?sde_error(b,2):
+effect(mmap,openat,fstat,read,close,write) fn sde_snapshot_read(b:int,mode:int)->int=
+  cli_argc()!=4?sde_error(b,mode,2):
   let b1=copy_argv(copy_argv(b,2,8192),3,36600512) in
   let pl=ssc_slen_at(b1,8192,512) in let dl=ssc_slen_at(b1,36600512,512) in
-  pl<1||pl>400||ssd_is_hex64_at(b1,36600512,dl)!=1?sde_error(b1,2):
+  pl<1||pl>400||ssd_is_hex64_at(b1,36600512,dl)!=1?sde_error(b1,mode,2):
   let b2=make_sha_file(b1,12672,36600512,16709) in
   let b3=build_path4(b2,10112,8192,16418,12672,0) in
   let n=sde_read_exact(b3,10112,1310720,1048576) in
-  n<0?sde_error(b3,1):
+  n<0?sde_error(b3,mode,1):
   let b4=sha256_hex_at(b3,1310720,n,14096) in
-  memeq_fast(b4,14096,36600512,64)!=1?sde_error(b4,1):
-  let z=buf_set_u64(b4,36600200,0)+buf_set_u64(b4,36600208,n)+buf_set_u64(b4,36600216,0)+buf_set_u64(b4,36600224,0)+buf_set_u64(b4,36600232,0)+buf_set_u64(b4,36600240,0) in
-  let b5=iterate(sde_row,4096,b4+(z&0)) in
-  buf_u64(b5,36600232)!=0||buf_u64(b5,36600200)!=n?sde_error(b5,1):
+  memeq_fast(b4,14096,36600512,64)!=1?sde_error(b4,mode,1):
+  let z=buf_set_u64(b4,36600200,0)+buf_set_u64(b4,36600208,n)+buf_set_u64(b4,36600216,0)+buf_set_u64(b4,36600224,0)+buf_set_u64(b4,36600232,0)+buf_set_u64(b4,36600240,0)+buf_set_u64(b4,36600248,mode) in
+  let b_frame=mode==1?sde_frame_start(b4+(z&0),n):b4+(z&0) in
+  let b5=iterate(sde_row,4096,b_frame) in
+  buf_u64(b5,36600232)!=0||buf_u64(b5,36600200)!=n?sde_error(b5,mode,1):
+  mode==1?sde_frame_emit(b5):
   n==0?0:
   let rc=ssc_write_all(b5,1,1310720,n) in
   rc==0&&buf_u64(b5,1792)==0?0:1;
+
+/// Export only verified canonical manifest bytes.
+fn sde_snapshot_manifest(b:int)->int=sde_snapshot_read(b,0);
+/// Export the exact verified raw-object evidence frame.
+fn sde_snapshot_source(b:int)->int=sde_snapshot_read(b,1);
 
 /// Dispatch parsed symbol-store DAG subcommands (init, lease, commit, batch, pack, gc, serve).
 fn ssd_dispatch_main(b:int) -> int =
@@ -3929,7 +3972,8 @@ fn ssd_dispatch_main(b:int) -> int =
   (seq_at(b1, 12672, 21340, 20) != 0 ? cmd_materialize_pack(b1) :
   (ssd_is_exec_sha_st(b1) != 0 ? cmd_exec_sha_selftest(b1) :
   (sde_is_export(b1) != 0 ? sde_snapshot_manifest(b1) :
-   (let e = ssc_emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))))))))))));
+  (sde_is_source(b1) != 0 ? sde_snapshot_source(b1) :
+   (let e = ssc_emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2)))))))))))))))))))));
 
 /// Symbol-store DAG CLI entrypoint initializing arena storage and dispatching store commands.
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group) fn main() -> int =

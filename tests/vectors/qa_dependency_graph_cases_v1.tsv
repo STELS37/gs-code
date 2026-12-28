@@ -1,0 +1,17 @@
+#entry	rc	expect_escaped
+main.gs	0	c.gs\na.gs\nb.gs\nstd/shared.gs\n
+@ABS_MAIN@	0	c.gs\na.gs\nb.gs\nstd/shared.gs\n
+c.gs	0	@EMPTY@
+sub/q.gs	0	c.gs\n
+valid-empty.gs	0	empty.gs\n
+loop_a.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_CYCLE|loop_b.gs|loop_a.gs\n
+self.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_CYCLE|self.gs|self.gs\n
+missing_std.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_MISSING|missing_std.gs|std/nonexistent_qa_module\n
+missing_entry.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_MISSING|missing_entry.gs|./missing_local.gs\n
+escape.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_ESCAPE|escape.gs|../outside.gs\n
+syntax.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_SYNTAX|syntax.gs|import "./broken.gs\n
+links.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_UNREADABLE|links.gs|./link.gs\n
+linkdir.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_UNREADABLE|linkdir.gs|./symdir/q.gs\n
+larger.gs	1	GS_DEP_GRAPH_ERROR|BOUND_EXCEEDED|large.gs|\n
+nul.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_SYNTAX|nul.gs|\n
+unclosed.gs	1	GS_DEP_GRAPH_ERROR|IMPORT_SYNTAX|unclosed.gs|\n

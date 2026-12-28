@@ -1,0 +1,22 @@
+GS QA strict local source dependency graph (source verification only)
+
+The native helper emits deterministic dependency postorder, excludes the entry,
+and emits no stdout until the entire graph has been verified. It resolves std
+manifest aliases to source identity and parses actual import directives. The
+manifest deps column is descriptive metadata, not an implicit source edge in
+this contract. This tool is not yet wired into seed --list-deps or --det-compile.
+
+Historical compatibility oracle: 44a70c6022e1c17ab9c6ba22fe36d767a94695e5,
+scripts/pure-gs/gs_build_deps.elf SHA256
+cbf5bdc774edba692646af4588c44f330ee2bc07a11ea8fcf9ae9951b8911f04.
+On a local diamond graph with one standard alias, native helper output exactly
+matches historical resolver postorder after omitting the entry. The gate
+tests five positive and twelve negative cases including real cycle/self-cycle,
+missing unused imports, alias dedup, normalized relative and rooted inputs,
+invalid syntax, bounded regular-file checks and no symlink following. It also
+checks all current unique physical manifest source paths, not hardcoded count.
+
+Observed at candidate base fda9869d9d7ecca220a6ce66c653066616c72480: both compiled ELFs byte-identical, zero-libc,
+91/91 physical manifest source closures pass. These are local execution results,
+not a remote CI or release seal. Legacy all-module consumer remains a separate
+obligation; the original verify-all contract stays unresolved.

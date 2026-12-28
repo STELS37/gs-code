@@ -143,3 +143,31 @@ std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0
 std/gmc_oracle	std/gmc_oracle.gs	verify	1	-	Consolidated GMC oracle module	tier2
 std/sha256_fast_stream	std/sha256_fast_stream.gs	crypto	1	-	Reusable zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers	tier1
 std/http_wal_mmap	std/http_wal_mmap.gs	net	1	-	Separated effect(mmap) HTTP header scan and WAL GSW1 chain helpers	tier1
+std/aes-gcm	std/crypto_aead_hash.gs	crypto	1	std/sha256	Legacy ABI-v1 consumer module identity retained after consolidation in std/crypto_aead_hash.gs	tier1
+std/base32	std/codec_base.gs	encoding	1	std/binary	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_base.gs	tier1
+std/base64-url	std/codec_base.gs	encoding	1	std/binary	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_base.gs	tier1
+std/crc32c	std/crypto_checksum.gs	crypto	1	std/bits	Legacy ABI-v1 consumer module identity retained after consolidation in std/crypto_checksum.gs	tier1
+std/csv	std/csv_codec.gs	data	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/csv_codec.gs	tier1
+std/datetime	std/time_core.gs	time	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/time_core.gs	tier1
+std/dns	std/net_dns.gs	net	1	std/binary	Legacy ABI-v1 consumer module identity retained after consolidation in std/net_dns.gs	tier1
+std/hex	std/codec_base.gs	encoding	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_base.gs	tier1
+std/hmac	std/crypto_aead_hash.gs	crypto	1	std/sha256	Legacy ABI-v1 consumer module identity retained after consolidation in std/crypto_aead_hash.gs	tier1
+std/ini	std/codec_config.gs	data	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_config.gs	tier1
+std/pbkdf2	std/crypto_aead_hash.gs	crypto	1	std/sha256,std/hmac	Legacy ABI-v1 consumer module identity retained after consolidation in std/crypto_aead_hash.gs	tier1
+std/png	std/png_raster.gs	image	1	std/binary	Legacy ABI-v1 consumer module identity retained after consolidation in std/png_raster.gs	tier1
+std/png-decode	std/png_raster.gs	image	1	std/compression	Legacy ABI-v1 consumer module identity retained after consolidation in std/png_raster.gs	tier1
+std/postgres	std/http_core.gs	data	1	std/binary	Legacy ABI-v1 consumer module identity retained after consolidation in std/http_core.gs	tier1
+std/regex	std/regex_core.gs	core	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/regex_core.gs	tier1
+std/semver	std/codec_config.gs	core	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_config.gs	tier1
+std/service-kit	std/service_core.gs	service	1	-	Legacy ABI-v1 consumer module identity retained after consolidation in std/service_core.gs	tier1
+std/sqlite-ro	std/sqlite_ro_core.gs	data	1	std/bits,std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/sqlite_ro_core.gs	tier1
+std/time	std/time_core.gs	time	1	std/datetime	Legacy ABI-v1 consumer module identity retained after consolidation in std/time_core.gs	tier1
+std/tls13	std/net_tls.gs	crypto	1	std/sha256,std/aes-gcm,std/sha256-protocol	Legacy ABI-v1 scalar record geometry alias to existing net_tls provider; retired classic dependency not restored	tier1
+std/toml_lite	std/codec_config.gs	data	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_config.gs	tier1
+std/unicode	std/unicode_text.gs	encoding	1	std/utf8	Legacy ABI-v1 consumer module identity retained after consolidation in std/unicode_text.gs	tier1
+std/unicode-nfc	std/unicode_text.gs	encoding	1	std/unicode	Legacy ABI-v1 consumer module identity retained after consolidation in std/unicode_text.gs	tier1
+std/url	std/url_uri.gs	net	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/url_uri.gs	tier1
+std/uuid	std/codec_varint.gs	data	1	std/hex	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_varint.gs	tier1
+std/varint	std/codec_varint.gs	encoding	1	std/bits	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_varint.gs	tier1
+std/websocket	std/http_core.gs	net	1	std/http	Legacy ABI-v1 consumer module identity retained after consolidation in std/http_core.gs	tier1
+std/xml_tok	std/codec_config.gs	data	1	std/math	Legacy ABI-v1 consumer module identity retained after consolidation in std/codec_config.gs	tier1

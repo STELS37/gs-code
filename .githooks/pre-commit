@@ -340,9 +340,12 @@ _gs_has_slice_import() {
     shift
     _q="$*"
     [ -n "$_cur" ] || continue
+    [ -f "$_cur" ] || continue
+    # Normalize directory aliases before comparing visited paths; ./../ cycles must terminate.
+    _physical_dir="$(CDPATH= cd -P "$(dirname "$_cur")" && pwd -P)" || continue
+    _cur="$_physical_dir/$(basename "$_cur")"
     case "$_seen" in *" $_cur "*) continue ;; esac
     _seen="$_seen$_cur "
-    [ -f "$_cur" ] || continue
     if [ "$_cur" -ef "$ROOT/std/slice.gs" ]; then
       return 0
     fi

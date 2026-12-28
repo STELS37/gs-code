@@ -1,0 +1,16 @@
+#path	guard_rc	compile_rc	exec_rc	escaped_source
+tools/shared/bridge.gs	-	-	-	import "std/slice.gs"\n/// Root marker with canonical slice.\nfn bridge_marker()->int = 1;\n
+tools/client/tools/shared/bridge.gs	-	-	-	/// Conflicting local shadow without slice.\nfn bridge_marker()->int = 2;\n
+tools/client/local.gs	-	-	-	import "std/slice.gs"\n/// Source-relative helper.\nfn rel_marker()->int = 3;\n
+tools/client/fake/slice.gs	-	-	-	/// A file named slice but not canonical slice.\nfn fake_marker()->int = 0;\n
+tools/client/cycle/a.gs	-	-	-	import "./../cycle/a.gs"\n/// Harmless alias cycle with no canonical slice.\nfn cycle_marker()->int = 0;\n
+tools/client/root.gs	0	0	0	import "tools/shared/bridge.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 && bridge_marker()==1 ? 0 : 1);\n
+tools/client/relative.gs	0	0	0	import "../shared/bridge.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/relative-explicit.gs	0	0	0	import "./local.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 && rel_marker()==3 ? 0 : 1);\n
+tools/client/relative-fallback.gs	0	0	0	import "local.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 && rel_marker()==3 ? 0 : 1);\n
+tools/client/direct.gs	0	0	0	import "std/slice.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/path-to-canonical.gs	0	0	0	import "../../std/slice.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/missing.gs	1	1	-	import "tools/shared/absent.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/missing-direct.gs	1	1	-	import "missing/std/slice.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/fake-direct.gs	1	1	-	import "fake/slice.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
+tools/client/cycle-probe.gs	1	-	-	import "./cycle/a.gs"\n/// Benign transitive slice witness.\neffect(mmap,exit_group) fn main()->int = let b=sys_mmap_rw(4096) in let z=buf_set_byte(b,0,17) in sys_exit(bslice_ub(b,0+(z&0))==17 ? 0 : 1);\n
