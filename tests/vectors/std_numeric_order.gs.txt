@@ -1,0 +1,54 @@
+/// Independent sorted fixtures span signed i64 extrema and precision boundaries.
+fn numeric_rank(i:int)->int =
+  i==0 ? -9223372036854775807-1 :
+  i==1 ? -9223372036854775807 :
+  i==2 ? -9007199254740993 :
+  i==3 ? -9007199254740992 :
+  i==4 ? -2147483649 :
+  i==5 ? -2147483648 :
+  i==6 ? -2147483647 :
+  i==7 ? -2 :
+  i==8 ? -1 :
+  i==9 ? 0 :
+  i==10 ? 1 :
+  i==11 ? 2 :
+  i==12 ? 2147483647 :
+  i==13 ? 2147483648 :
+  i==14 ? 2147483649 :
+  i==15 ? 9007199254740992 :
+  i==16 ? 9007199254740993 : 9223372036854775807;
+/// Compare min/max to the rank order, not to an equivalent numeric expression.
+fn numeric_pair(ok:int,i:int)->int =
+  let a=i/18 in let b=i%18 in
+  ok==1 &&
+  std_min(numeric_rank(a),numeric_rank(b))==numeric_rank(a<=b?a:b) &&
+  std_max(numeric_rank(a),numeric_rank(b))==numeric_rank(a>=b?a:b) ? 1 : 0;
+/// Compare clamp over every valid sorted interval and candidate rank.
+fn numeric_clamp(ok:int,i:int)->int =
+  let x=i/324 in let lo=(i/18)%18 in let hi=i%18 in
+  ok!=1 ? 0 : lo>hi ? 1 :
+  let expected=numeric_rank(x<lo?lo:x>hi?hi:x) in
+  let actual=std_clamp(numeric_rank(x),numeric_rank(lo),numeric_rank(hi)) in
+  actual==expected && std_clamp(actual,numeric_rank(lo),numeric_rank(hi))==actual ? 1 : 0;
+/// The fixtures excluding INT64_MIN have a representable mirrored magnitude.
+fn numeric_abs_rank(ok:int,i:int)->int =
+  let k=i+1 in let mirror=k<9?18-k:k in
+  ok==1 && std_abs(numeric_rank(k))==numeric_rank(mirror) ? 1 : 0;
+/// Check magnitudes around zero with a nonnegative reference value.
+fn numeric_abs_small(ok:int,i:int)->int =
+  ok==1 && std_abs(i)==i && std_abs(-i)==i ? 1 : 0;
+/// Check magnitudes near the signed limit without overflowing the oracle.
+fn numeric_abs_large(ok:int,i:int)->int =
+  let n=9223372036854775807-i in
+  ok==1 && std_abs(n)==n && std_abs(-n)==n ? 1 : 0;
+/// Ordinary numeric functions must preserve signed integer ordering exactly.
+effect(exit) fn main()->int =
+  sys_exit(std_min(-9223372036854775807-1,9223372036854775807)!=-9223372036854775807-1 ? 1 :
+    std_max(-9223372036854775807-1,9223372036854775807)!=9223372036854775807 ? 2 :
+    std_clamp(9007199254740993,0,9007199254740992)!=9007199254740992 ? 3 :
+    std_clamp(-5,-10,-10)!=-10 ? 4 :
+    iterate(numeric_pair,324,1)!=1 ? 5 :
+    iterate(numeric_clamp,5832,1)!=1 ? 6 :
+    iterate(numeric_abs_rank,17,1)!=1 ? 7 :
+    iterate(numeric_abs_small,4097,1)!=1 ? 8 :
+    iterate(numeric_abs_large,1024,1)!=1 ? 9 : 0);

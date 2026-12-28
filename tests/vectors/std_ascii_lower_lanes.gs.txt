@@ -1,0 +1,32 @@
+/// Replace one byte of an integer word without changing the others.
+fn ascii_lane(w:int,i:int,b:int)->int =
+  let shift=i*8 in let mask=255<<shift in
+  (w & (mask ^ -1)) | (b<<shift);
+/// Independent scalar oracle for one byte, preserving all non-ASCII bytes.
+fn ascii_lower_byte(b:int)->int = b>=65 && b<=90 ? b+32 : b;
+/// Assemble the independent reference word one byte at a time.
+fn ascii_lower_ref(acc:int,i:int,w:int)->int =
+  let shift=i*8 in let b=(w>>shift)&255 in
+  acc | (ascii_lower_byte(b)<<shift);
+/// Verify the eight-lane implementation and idempotence.
+fn ascii_check_word(w:int)->bool =
+  let expected=iterate(ascii_lower_ref,8,0,w) in
+  let actual=std_swar_ascii_lower_u64(w) in
+  actual==expected && std_swar_ascii_lower_u64(actual)==actual;
+/// Exhaust every possible byte in each of the eight lanes.
+fn ascii_single(ok:int,i:int)->int =
+  let lane=i/256 in let b=i%256 in
+  ok==1 && ascii_check_word(ascii_lane(-36028404124196543,lane,b)) ? 1 : 0;
+/// Exhaust every adjacent byte pair separately to catch inter-lane bleed.
+fn ascii_pair(ok:int,i:int)->int =
+  let lane=i/65536 in let a=(i/256)%256 in let b=i%256 in
+  let w=ascii_lane(ascii_lane(-36028404124196543,lane,a),lane+1,b) in
+  ok==1 && ascii_check_word(w) ? 1 : 0;
+/// Check exact known mixed words, full byte range and every adjacent lane.
+effect(exit) fn main()->int =
+  sys_exit(std_swar_ascii_lower_u64(5208208757389214273)!=7523094288207667809 ? 1 :
+    std_swar_ascii_lower_u64(-2683729344373046976)!=-2683729344370941632 ? 2 :
+    std_swar_ascii_lower_u64(-1)!=-1 ? 3 :
+    std_swar_ascii_lower_u64(0)!=0 ? 4 :
+    iterate(ascii_single,2048,1)!=1 ? 5 :
+    iterate(ascii_pair,458752,1)!=1 ? 6 : 0);

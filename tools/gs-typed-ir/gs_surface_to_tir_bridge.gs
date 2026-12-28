@@ -3732,10 +3732,13 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
         let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && (op_is_simple_atom(m, rhs_o, rhs_l) != 0 || op_is_signed_int_lit(m, rhs_o, rhs_l) != 0)) ? 1 : 0 in
         let is_c64_cand = (is_tmp == 0 && op_let_ty_is_i64(m, lo, ll) != 0 && op_is_signed_int_lit(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
         let _sv = op_s(m, 40, idx) in
-        let c64_ok = (is_c64_cand != 0 && iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
+        // A temporary-looking name is not proof of immutability. Both
+        // copy aliases and i64 constants require the same mutation/redeclaration guard.
+        let cp_ok = ((is_tmp != 0 || is_c64_cand != 0) &&
+                     iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
         let _q = op_s(m, 168, id_o) + op_s(m, 176, id_l) in
         let dup = (cnt > 0 && iterate(op_cp_find_s, cnt, _q & 0, m) >= 0) ? 1 : 0 in
-        ((is_tmp != 0 || c64_ok != 0) && dup == 0 && cnt < 250) ? (
+        (cp_ok != 0 && dup == 0 && cnt < 250) ? (
           let ce = m + o_opt_cp() + cnt * 32 in
           let _0 = w28_sttb_p64(ce, 0, id_o) + w28_sttb_p64(ce, 8, id_l) + w28_sttb_p64(ce, 16, rhs_o) + w28_sttb_p64(ce, 24, rhs_l) in
           let _1 = op_s(m, 64, cnt + 1) in
