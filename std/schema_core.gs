@@ -1363,3 +1363,206 @@ effect(mmap) fn std_trow_wire_v2_decode(c:int,s:int,r:int,p:int,n:int)->int =
   let m=buf_u64(r,32) in
   let d=trow_put(m,0,buf_u64(b,88)) in let e=trow_put(d,8,buf_u64(s,8)) in
   let f=trow_put(e,16,buf_u64(b,16)) in trow_put(f,24,1)&0;
+
+// GSR2 exact-frame incremental row cursor. Caller declares one frame length
+// and absolute base, allowing trailing bytes from the next frame to remain
+// unconsumed. Schema/staging/destination geometry is immutable and disjoint.
+// 40-byte spec: schema, staging row spec, destination row spec, frame bytes,
+// absolute base. 272-byte cursor: header/state plus 48-byte varint cursor,
+// one word sink, 64-byte UTF8 scalar context and one 24-byte receipt.
+// Stage cells/arena are scratch, stage publication flag is cleared at init.
+// Destination cells/arena/meta are written only when complete canonical row
+// grammar exactly reaches declared frame end; EOF or any error publishes none.
+// Feed returns accepted bytes, excludes the offending byte, and processes at
+// most 4096 per call. Sticky status 0 active, 1 committed, -1 malformed/frame,
+// -2 schema mismatch, -3 invalid typed value/UTF8, -4 insufficient staging or
+// output capacity. Invalid API geometry returns -4 without state mutation.
+// Errors known from canonical terminal (mismatch/length/capacity) reject that
+// terminal. EOF, incomplete UTF8 at field end, and early grammar completion
+// report the next expected/first trailing absolute offset. Capacity is checked
+// as soon as text length is known, before copying any bytes of that field;
+// this earliest-failure policy can precede a later malformed-wire error.
+
+/// Exact caller-owned stream specification and context sizes.
+fn std_trow_wire_v2_stream_spec_size()->int = 40;
+/// Caller-owned cursor plus embedded bounded varint/Unicode state.
+fn std_trow_wire_v2_stream_context_size()->int = 272;
+/// Maximum inspected bytes per feed; caller retries any unaccepted suffix.
+fn std_trow_wire_v2_stream_feed_quantum()->int = 4096;
+
+/// Validate schema and both disjoint row geometries before parsing or staging.
+effect(mmap) fn rs2_spec_ok(s:int,stage:int,dst:int,n:int,base:int)->bool =
+  n>=0 && base>=0 && base<=9223372036854775807-n &&
+    stage!=dst && rw_schema_ok(s)==1 &&
+    rw_row_ok(stage,buf_u64(s,8))==1 && rw_row_ok(dst,buf_u64(s,8))==1;
+
+/// Initialize exact frame specification; no writes on invalid geometry.
+effect(mmap) fn std_trow_wire_v2_stream_spec_init(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int =
+  spec==0 || rs2_spec_ok(s,stage,dst,n,base)==false ? -4 :
+  let a=trow_put(spec,0,s) in let b=trow_put(a,8,stage) in let d=trow_put(b,16,dst) in
+  let e=trow_put(d,24,n) in trow_put(e,32,base)&0;
+
+/// Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
+effect(mmap) fn std_trow_wire_v2_stream_init(c:int,capacity:int,spec:int)->int =
+  c==0 || capacity<272 || spec==0 ? -4 :
+  let s=buf_u64(spec,0) in let stage=buf_u64(spec,8) in let dst=buf_u64(spec,16) in
+  let n=buf_u64(spec,24) in let base=buf_u64(spec,32) in
+  rs2_spec_ok(s,stage,dst,n,base)==false ? -4 :
+  let a=trow_put(c,0,n==0 ? -1 : 0) in let b=trow_put(a,8,0) in
+  let d=trow_put(b,16,s) in let e=trow_put(d,24,stage) in let f=trow_put(e,32,dst) in
+  let g=trow_put(f,40,n) in let h=trow_put(g,48,base) in let j=trow_put(h,56,0) in
+  let k=trow_put(j,64,n==0 ? base : -1) in let l=trow_put(k,72,0) in let m=trow_put(l,80,0) in
+  let q=trow_put(m,88,0) in let r=trow_put(q,96,0) in let u=trow_put(r,104,0) in
+  let v=trow_put(u,112,0) in let z=trow_put(v,120,0) in
+  let si=std_varint_cursor_init(z+128,48,0,0) in
+  let ui=std_utf8_stream_init(z+184+(si&0)) in
+  trow_put(buf_u64(stage,32)+(ui&0),24,0)&0;
+
+/// Sticky frame status; committed rows are never republished on retry.
+effect(mmap) fn std_trow_wire_v2_stream_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+
+/// Number of bytes accepted from this frame (excluding rejected octet).
+effect(mmap) fn std_trow_wire_v2_stream_consumed(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+
+/// Absolute offset of next unaccepted or expected input.
+effect(mmap) fn std_trow_wire_v2_stream_next_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,48)+buf_u64(c,56);
+
+/// First sticky error offset, or -1 before error.
+effect(mmap) fn std_trow_wire_v2_stream_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,64);
+
+/// Current schema descriptor; only used while a field is active.
+effect(mmap) fn rs2_col(c:int)->int =
+  buf_u64(buf_u64(c,16),0)+buf_u64(c,72)*24;
+
+/// Set sticky error at explicit absolute coordinate.
+effect(mmap) fn rs2_fail(c:int,err:int,off:int)->int =
+  let a=trow_put(c,64,off) in trow_put(a,0,err);
+
+/// Reject this octet, without advancing outer accepted position.
+effect(mmap) fn rs2_reject(c:int,err:int)->int =
+  rs2_fail(c,err,std_trow_wire_v2_stream_next_offset(c))&0;
+
+/// Begin a new bounded canonical varint phase. Inner offsets are relative;
+/// the outer frame owns absolute offsets even near INT64_MAX.
+effect(mmap) fn rs2_var_begin(c:int,phase:int,mode:int)->int =
+  let a=trow_put(c,8,phase) in let rc=std_varint_cursor_init(a+128,48,mode,0) in a+(rc&0);
+
+/// Advance field index or mark grammar complete (not yet published).
+effect(mmap) fn rs2_next_col(c:int)->int =
+  let i=buf_u64(c,72)+1 in let a=trow_put(c,72,i) in
+  trow_put(a,8,i==buf_u64(buf_u64(a,16),8) ? 13 : 7);
+
+/// Write one complete cell into unpublished caller staging only.
+effect(mmap) fn rs2_stage_cell(c:int,typ:int,isnull:int,v:int,n:int)->int =
+  let stage=buf_u64(c,24) in let cell=buf_u64(stage,0)+buf_u64(c,72)*32 in
+  let a=trow_put(cell,0,typ) in let b=trow_put(a,8,isnull) in
+  let d=trow_put(b,16,v) in let e=trow_put(d,24,n) in c+(e&0);
+
+/// Validate a field tag exactly against immutable type/nullability.
+effect(mmap) fn rs2_tag(c:int,b:int)->int =
+  let sc=rs2_col(c) in let typ=buf_u64(sc,0) in let nul=buf_u64(sc,8) in let tag=typ+8*nul in
+  b!=tag && b!=tag+16 ? rs2_reject(c,-2) :
+  b==tag+16 && nul==0 ? rs2_reject(c,-3) :
+  let a=trow_put(c,96,b==tag+16 ? 1 : 0) in 1+(rs2_var_begin(a,8,0)&0);
+
+/// Validate exact max descriptor and choose the field payload grammar.
+effect(mmap) fn rs2_max(c:int,v:int)->int =
+  let sc=rs2_col(c) in let typ=buf_u64(sc,0) in
+  v!=buf_u64(sc,16) ? rs2_reject(c,-2) :
+  buf_u64(c,96)==1 ? 1+(rs2_next_col(rs2_stage_cell(c,typ,1,0,0))&0) :
+  typ==1 ? 1+(rs2_var_begin(c,9,3)&0) :
+  typ==2 ? 1+(trow_put(c,8,10)&0) : 1+(rs2_var_begin(c,11,0)&0);
+
+/// Validate text length against schema, exact remaining frame, and both arenas.
+effect(mmap) fn rs2_text_len(c:int,n:int)->int =
+  let sc=rs2_col(c) in let typ=buf_u64(sc,0) in let used=buf_u64(c,88) in
+  let stage=buf_u64(c,24) in let dst=buf_u64(c,32) in
+  n>buf_u64(sc,16) ? rs2_reject(c,-3) :
+  n>buf_u64(c,40)-buf_u64(c,56)-1 ? rs2_reject(c,-1) :
+  n>buf_u64(stage,24)-used || n>buf_u64(dst,24)-used ? rs2_reject(c,-4) :
+  n==0 ? 1+(rs2_next_col(rs2_stage_cell(c,typ,0,used,0))&0) :
+  let a=trow_put(c,104,n) in let b=trow_put(a,112,used) in
+  let ui=typ==4 ? std_utf8_stream_init(b+184) : 0 in
+  1+(trow_put(b+(ui&0),8,12)&0);
+
+/// Handle a completed canonical varint according to its schema-bound phase.
+effect(mmap) fn rs2_var_done(c:int,phase:int,v:int)->int =
+  phase==4 ? (v!=buf_u64(buf_u64(c,16),16) ? rs2_reject(c,-2) : 1+(rs2_var_begin(c,5,0)&0)) :
+  phase==5 ? 1+(rs2_var_begin(trow_put(c,80,v),6,0)&0) :
+  phase==6 ? (v!=buf_u64(buf_u64(c,16),8) ? rs2_reject(c,-2) : 1+(trow_put(c,8,7)&0)) :
+  phase==8 ? rs2_max(c,v) :
+  phase==9 ? 1+(rs2_next_col(rs2_stage_cell(c,1,0,v,0))&0) :
+  rs2_text_len(c,v);
+
+/// Consume exactly one canonical varint octet without reparsing prior chunks.
+effect(mmap) fn rs2_var_octet(c:int,p:int,phase:int)->int =
+  let got=std_varint_cursor_feed(c+128,p,1,c+176) in
+  let st=std_varint_cursor_status(c+128+(got&0)) in
+  got!=1 || st<0 ? rs2_reject(c,-1) :
+  st==0 ? 1 : rs2_var_done(c,phase,buf_u64(c,176));
+
+/// Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
+effect(mmap) fn rs2_text_octet(c:int,p:int)->int =
+  let typ=buf_u64(rs2_col(c),0) in
+  let got=typ==4 ? std_utf8_stream_feed(c+184,p,1,c+248,1) : 1 in
+  got!=1 ? rs2_reject(c,-3) :
+  let used=buf_u64(c,88) in let left=buf_u64(c,104)-1 in
+  let w=buf_set_byte(buf_u64(buf_u64(c,24),16),used,buf_byte(p,0)&255) in
+  let a=trow_put(c+(w&0),88,used+1) in let b=trow_put(a,104,left) in
+  left>0 ? 1 :
+  let fin=typ==4 ? std_utf8_stream_finish(b+184) : 0 in
+  fin!=0 ? 1+(rs2_fail(b,-3,std_trow_wire_v2_stream_next_offset(b)+1)&0) :
+  let start=buf_u64(b,112) in
+  1+(rs2_next_col(rs2_stage_cell(b,typ,0,start,used+1-start))&0);
+
+/// Handle magic, tag, scalar and variable-length payload phases explicitly.
+effect(mmap) fn rs2_octet(c:int,p:int)->int =
+  let phase=buf_u64(c,8) in
+  phase<4 ?
+    let b=buf_byte(p,0)&255 in let want=phase==0 ? 71 : phase==1 ? 83 : phase==2 ? 82 : 50 in
+    b!=want ? rs2_reject(c,-1) :
+    phase==3 ? 1+(rs2_var_begin(c,4,3)&0) : 1+(trow_put(c,8,phase+1)&0) :
+  phase==7 ? rs2_tag(c,buf_byte(p,0)&255) :
+  phase==10 ?
+    let b=buf_byte(p,0)&255 in
+    b>1 ? rs2_reject(c,-3) : 1+(rs2_next_col(rs2_stage_cell(c,2,0,b,0))&0) :
+  phase==12 ? rs2_text_octet(c,p) :
+  rs2_var_octet(c,p,phase);
+
+/// Publish complete validated staging to exclusive destination, then mark status committed.
+effect(mmap) fn rs2_commit(c:int)->int =
+  let s=buf_u64(c,16) in let stage=buf_u64(c,24) in let dst=buf_u64(c,32) in
+  let cols=buf_u64(s,8) in let used=buf_u64(c,88) in
+  let a=buf_copy(buf_u64(dst,0),buf_u64(stage,0),cols*32) in
+  let b=used==0 ? 0 : buf_copy(buf_u64(dst,16)+(a&0),buf_u64(stage,16),used) in
+  let meta=buf_u64(dst,32)+(b&0)+(a&0) in let d=trow_put(meta,0,buf_u64(c,80)) in
+  let e=trow_put(d,8,cols) in let f=trow_put(e,16,used) in let g=trow_put(f,24,1) in
+  trow_put(c+(g&0),0,1);
+
+/// Check exact declared frame end after each accepted octet.
+effect(mmap) fn rs2_boundary(c:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let done=buf_u64(c,8)==13 in let end=buf_u64(c,56)==buf_u64(c,40) in
+  done && end ? rs2_commit(c) :
+  done || end ? rs2_fail(c,-1,std_trow_wire_v2_stream_next_offset(c)) : c;
+
+/// One bounded accepted-byte step. A boundary EOF error may follow acceptance.
+effect(mmap) fn rs2_step(accepted:int,i:int,c:int,p:int)->int =
+  buf_u64(c,0)!=0 ? accepted :
+  let got=rs2_octet(c,p+i) in
+  got==0 ? accepted :
+  let a=trow_put(c,56,buf_u64(c,56)+1) in accepted+1+(rs2_boundary(a)&0);
+
+/// Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
+effect(mmap) fn std_trow_wire_v2_stream_feed(c:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 ? 0 :
+  let remain=buf_u64(c,40)-buf_u64(c,56) in let count=n<remain ? n : remain in
+  let bound=count<4096 ? count : 4096 in iterate(rs2_step,bound,0,c,p);
+
+/// Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
+effect(mmap) fn std_trow_wire_v2_stream_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st!=0 ? st :
+  -1+(rs2_fail(c,-1,std_trow_wire_v2_stream_next_offset(c))&0);

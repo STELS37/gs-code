@@ -20048,6 +20048,34 @@ std/schema_core.gs:1322	rw2_dec_col	(c:int,i:int,p:int)->int	buf	Decode one exac
 std/schema_core.gs:1337	rw2_dec_header	(c:int,p:int,s:int)->int	buf	Strict GSR2 header: reject every other magic, bind exact signed revision and schema.
 std/schema_core.gs:1347	rw2_dec_pass	(c:int,s:int,r:int,p:int,n:int,mode:int)->int	buf	Full GSR2 parse with exact exhaustion, using shared schema/arena validator.
 std/schema_core.gs:1355	std_trow_wire_v2_decode	(c:int,s:int,r:int,p:int,n:int)->int	buf	Decode only canonical GSR2, committing destination cells/arena/meta after full validation.
+std/schema_core.gs:1387	std_trow_wire_v2_stream_spec_size	()->int	-	Exact caller-owned stream specification and context sizes.
+std/schema_core.gs:1389	std_trow_wire_v2_stream_context_size	()->int	-	Caller-owned cursor plus embedded bounded varint/Unicode state.
+std/schema_core.gs:1391	std_trow_wire_v2_stream_feed_quantum	()->int	-	Maximum inspected bytes per feed; caller retries any unaccepted suffix.
+std/schema_core.gs:1394	rs2_spec_ok	(s:int,stage:int,dst:int,n:int,base:int)->bool	buf	Validate schema and both disjoint row geometries before parsing or staging.
+std/schema_core.gs:1400	std_trow_wire_v2_stream_spec_init	(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int	buf	Initialize exact frame specification; no writes on invalid geometry.
+std/schema_core.gs:1406	std_trow_wire_v2_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
+std/schema_core.gs:1422	std_trow_wire_v2_stream_status	(c:int)->int	buf	Sticky frame status; committed rows are never republished on retry.
+std/schema_core.gs:1425	std_trow_wire_v2_stream_consumed	(c:int)->int	buf	Number of bytes accepted from this frame (excluding rejected octet).
+std/schema_core.gs:1428	std_trow_wire_v2_stream_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted or expected input.
+std/schema_core.gs:1432	std_trow_wire_v2_stream_error_offset	(c:int)->int	buf	First sticky error offset, or -1 before error.
+std/schema_core.gs:1435	rs2_col	(c:int)->int	buf	Current schema descriptor; only used while a field is active.
+std/schema_core.gs:1439	rs2_fail	(c:int,err:int,off:int)->int	buf	Set sticky error at explicit absolute coordinate.
+std/schema_core.gs:1443	rs2_reject	(c:int,err:int)->int	buf	Reject this octet, without advancing outer accepted position.
+std/schema_core.gs:1448	rs2_var_begin	(c:int,phase:int,mode:int)->int	buf	the outer frame owns absolute offsets even near INT64_MAX.
+std/schema_core.gs:1452	rs2_next_col	(c:int)->int	buf	Advance field index or mark grammar complete (not yet published).
+std/schema_core.gs:1457	rs2_stage_cell	(c:int,typ:int,isnull:int,v:int,n:int)->int	buf	Write one complete cell into unpublished caller staging only.
+std/schema_core.gs:1463	rs2_tag	(c:int,b:int)->int	buf	Validate a field tag exactly against immutable type/nullability.
+std/schema_core.gs:1470	rs2_max	(c:int,v:int)->int	buf	Validate exact max descriptor and choose the field payload grammar.
+std/schema_core.gs:1478	rs2_text_len	(c:int,n:int)->int	buf	Validate text length against schema, exact remaining frame, and both arenas.
+std/schema_core.gs:1490	rs2_var_done	(c:int,phase:int,v:int)->int	buf	Handle a completed canonical varint according to its schema-bound phase.
+std/schema_core.gs:1499	rs2_var_octet	(c:int,p:int,phase:int)->int	buf	Consume exactly one canonical varint octet without reparsing prior chunks.
+std/schema_core.gs:1506	rs2_text_octet	(c:int,p:int)->int	buf	Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
+std/schema_core.gs:1520	rs2_octet	(c:int,p:int)->int	buf	Handle magic, tag, scalar and variable-length payload phases explicitly.
+std/schema_core.gs:1534	rs2_commit	(c:int)->int	buf	Publish complete validated staging to exclusive destination, then mark status committed.
+std/schema_core.gs:1544	rs2_boundary	(c:int)->int	buf	Check exact declared frame end after each accepted octet.
+std/schema_core.gs:1551	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
+std/schema_core.gs:1558	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
+std/schema_core.gs:1565	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -33664,6 +33692,37 @@ tools/gs-lsp/gs_lsp.gs:3902	lsp_depth_guard	(d:int) -> int	pure	Return 1 if nest
 tools/gs-lsp/gs_lsp.gs:3905	lsp_check_trunc_cl	(cl:int, avail:int) -> int	buf	Returns 1 if Content-Length exceeds available buffered bytes, else 0.
 tools/gs-lsp/gs_lsp.gs:3908	lsp_open_imp_safe	(path:int) -> int	buf, openat, close	Opens an imported module file read-only with O_NOFOLLOW.
 tools/gs-lsp/gs_lsp.gs:3913	main	() -> int	mmap, openat, read, close, write, net_tcp, proc, exit_group	Entry point dispatching --diag, --self, --self-e2e, or stdio LSP server mode.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:7	lag_read_step	(pos:int,i:int,s:int)->int	read,buf	Read a complete bounded fixture stream.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:13	lag_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one exact delimiter in a bounded fixture field.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:16	lag_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:18	lag_fields_step	(pos:int,i:int,b:int,hi:int,t:int)->int	-	Record exact field spans for a fifteen-column fixture row.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:24	lag_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete hexadecimal fixture byte.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:28	lag_hex	(b:int,lo:int,hi:int,out:int,cap:int)->int	-	Decode bounded hex or explicit empty sentinel.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:35	lag_num_step	(v:int,i:int,b:int)->int	-	Parse exact expected decimal fixture integer.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:38	lag_num	(b:int,t:int,i:int)->int	-	Decode one bounded signed fixture field with invalid sentinel.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:43	lag_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode indexed fixture field into bounded caller-owned memory.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:46	lag_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:48	lag_raw_check	(ctx:int,uri:int,n:int,digest:int)->int	mmap	Verify exact raw cache source remains unchanged after preview/resolve.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:53	lag_open	(ctx:int,uri:int,v:int,token:int,n:int)->int	mmap	Open one exact fixture source into a fresh isolated authoritative cache session.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:57	lag_edits_step	(ok:int,i:int,ctx:int,t:int)->int	mmap	Verify that every projected edit row is bounded and receipt-authorized.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:60	lag_candidate_check	(ctx:int,t:int,b:int,fields:int,id:int)->int	mmap	Verify exact candidate ticket and receipt against independent fixture bytes/digests.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:77	lag_row	(ctx:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one exact fixture with no candidate authority on any nonpreview outcome.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:98	lag_rows_step	(pos:int,i:int,b:int,n:int,ctx:int)->int	mmap	Replay all exact fixture rows and store the first failed row index.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:108	lag_offer_ticket	(ctx:int,uri:int,v:int,t:int)->int	mmap	Offer one exact current authoritative source using the selected inert range.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:111	lag_resolve_ok	(ctx:int,t:int)->int	mmap	Resolve an immutable ticket and require exact current ready candidate receipt.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:116	lag_stale	(ctx:int,t:int)->int	mmap	Require stale rejection and no leftover candidate or ticket publication.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:121	lag_tamper	(t:int,i:int)->int	-	Mutate one exact ticket field on an isolated copy for negative conformance.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:135	lag_tamper_step	(ok:int,i:int,ctx:int,t:int)->int	mmap	Reject all metadata/hash/URI/selection mutations by recomputing against authority.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:143	lag_work_tamper	(ctx:int,t:int)->int	mmap	Reject mutations of reconstructed candidate bytes or projected edit rows before export.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:163	lag_event	(ctx:int,kind:int,token:int,n:int,col:int)->int	-	Write one full or range event against exact in-memory cache fixture.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:168	lag_full	(ctx:int,uri:int,v:int,token:int,n:int)->int	mmap	Commit exact newer full fixture snapshot and reattest only that document.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:173	lag_disrupt	(ctx:int,terminal:int)->int	mmap	Feed one exact inert complete typed fault or terminal framing fault.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:183	lag_scenario_start	(ctx:int)->int	mmap	Initialize a clean inert action scenario with two distinct authoritative documents.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:192	lag_scenario_versions	(ctx:int)->int	mmap	Prove version and same-byte-length source change invalidate only the addressed ticket.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:203	lag_scenario_authority	(ctx:int)->int	mmap	Prove generation uncertainty, per-document full recovery and known invalid range rejection.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:212	lag_scenario_lifecycle	(ctx:int)->int	mmap	Prove reopen epoch, new session and terminal framing each invalidate a prior ticket.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:221	lag_uris	(a:int,b:int)->int	-	Populate two exact URI fixture strings differing only in one filename byte.
+tools/gs-lsp/gs_lsp_action_resolve_gate.gs:224	main	()->int	openat,read,close,mmap,write,exit_group	Run exact candidate receipt fixtures and independent stale/tamper lifecycle witnesses.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:8	lpa_arg_step	(p:int,i:int,b:int)->int	-	Count a bounded CLI string without accepting a truncated argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:10	lpa_arg_len	(b:int,cap:int)->int	-	Return byte count through first NUL, or bound+1 for an overlong argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:12	lpa_mode	(p:int)->int	-	Compare an exact 7-byte command argument with its terminating NUL.
@@ -33912,6 +33971,28 @@ tools/gs-lsp/lsp_jsonrpc_frame.gs:65	lrf_header_step	(state:int,i:int,c:int,b:in
 tools/gs-lsp/lsp_jsonrpc_frame.gs:75	lrf_reset_step	(acc:int,i:int,c:int)->int	-	Clear only frame descriptor metadata before examining a new buffer.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:77	lrf_next	(c:int,b:int,n:int,off:int)->int	-	Parse next exact frame at a caller-supplied stream offset.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:88	lrf_single	(c:int,b:int,n:int)->int	-	Require exactly one complete frame, never silently ignore trailing bytes.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:17	lar_work_bytes	()->int	-	Return caller-owned preview work size.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:19	lar_ticket_bytes	()->int	-	Return caller-owned ticket size.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:21	lar_get	(p:int,i:int)->int	-	Read one exact ticket/work state field.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:23	lar_put	(p:int,i:int,v:int)->int	-	Store one ticket/work state field with pointer-safe sequencing.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:25	lar_drop	(w:int,t:int)->int	-	Invalidate unpublished work and ticket schema without touching cached source.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:29	lar_prepare	(w:int,slot:int)->int	mmap	Prepare shared authoring projection from exact authorized cache slot.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:38	lar_selection	(w:int,sel:int)->int	-	Convert exact requested UTF16 range to strict raw boundaries.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:46	lar_overlap_step	(hit:int,i:int,w:int)->int	-	Select an action only if the requested range intersects at least one canonical edit.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:52	lar_reconstruct_step	(ok:int,i:int,w:int)->int	-	Reconstruct one ordered exact raw edit and preserve all unchanged source bytes.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:66	lar_reconstruct	(w:int)->int	buf	Prove exact edit reconstruction equals normalized source and is idempotent.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:80	lar_receipt_header	(rep:int,t:int)->int	-	Write canonical receipt header from exact source/candidate and selection identity.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:87	lar_receipt_step	(pos:int,i:int,w:int,t:int)->int	-	Encode one length-prefixed canonical edit receipt row with bounded byte ranges.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:100	lar_receipt_digest	(w:int,t:int,out:int)->int	mmap	Recompute complete canonical edit receipt digest from bounded preview state.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:106	lar_fill_ticket	(bar:int,slot:int,sel:int,w:int,t:int)->int	mmap	Fill one disabled candidate ticket; schema becomes authoritative only at end.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:118	lar_offer	(bar:int,cache:int,uri:int,u:int,v:int,sel:int,w:int,t:int)->int	mmap	Offer only a bounded disabled candidate from exact authorized requested snapshot.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:130	lar_ticket_shape	(t:int)->int	-	Validate exact bounded ticket schema before any identity lookup or projection.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:141	lar_ticket_equal	(a:int,b:int)->int	-	Compare every canonical ticket field, complete digests and exact URI bytes.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:145	lar_current	(bar:int,cache:int,t:int)->int	-	Verify ticket authority against current barrier/cache before recomputing candidate.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:151	lar_resolve	(bar:int,cache:int,t:int,w:int,out:int)->int	mmap	Resolve ticket by exact active snapshot and deterministic candidate/receipt recomputation.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:159	lar_preview_valid	(bar:int,cache:int,t:int,w:int)->int	mmap	Revalidate current authority, exact candidate and edit receipt before preview export.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:171	lar_preview_candidate	(bar:int,cache:int,t:int,w:int)->int	mmap	Return exact candidate pointer only after current authority and receipt validation.
+tools/gs-lsp/lsp_snapshot_action_resolve.gs:174	lar_preview_edit	(bar:int,cache:int,t:int,w:int,i:int)->int	mmap	Return one bounded projected UTF16 preview row only after full validation.
 tools/gs-lsp/lsp_stream_sync_barrier.gs:14	lsb_get	(b:int,i:int)->int	-	Read one synchronization barrier slot.
 tools/gs-lsp/lsp_stream_sync_barrier.gs:16	lsb_put	(b:int,i:int,v:int)->int	-	Store one barrier slot with pointer-safe sequencing.
 tools/gs-lsp/lsp_stream_sync_barrier.gs:18	lsb_clear_step	(acc:int,i:int,b:int)->int	-	Reset bounded authority metadata for a new explicit session.
