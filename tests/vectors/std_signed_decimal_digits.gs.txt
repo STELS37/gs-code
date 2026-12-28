@@ -1,0 +1,81 @@
+/// Verify decimal digits 0..9 of the signed integer minimum.
+fn digits_min_0()->int =
+  std_fmt_dec_digit_at(-9223372036854775807-1,1)!=56 ? 1 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,10)!=48 ? 2 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100)!=56 ? 3 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000)!=53 ? 4 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,10000)!=55 ? 5 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100000)!=55 ? 6 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000000)!=52 ? 7 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,10000000)!=53 ? 8 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100000000)!=56 ? 9 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000000000)!=54 ? 10 :
+  0;
+
+/// Verify decimal digits 10..18 of the signed integer minimum.
+fn digits_min_10()->int =
+  std_fmt_dec_digit_at(-9223372036854775807-1,10000000000)!=51 ? 11 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100000000000)!=48 ? 12 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000000000000)!=50 ? 13 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,10000000000000)!=55 ? 14 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100000000000000)!=51 ? 15 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000000000000000)!=51 ? 16 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,10000000000000000)!=50 ? 17 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,100000000000000000)!=50 ? 18 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,1000000000000000000)!=57 ? 19 :
+  0;
+
+/// Verify decimal digits 0..9 of the signed integer maximum.
+fn digits_max_0()->int =
+  std_fmt_dec_digit_at(9223372036854775807,1)!=55 ? 20 :
+  std_fmt_dec_digit_at(9223372036854775807,10)!=48 ? 21 :
+  std_fmt_dec_digit_at(9223372036854775807,100)!=56 ? 22 :
+  std_fmt_dec_digit_at(9223372036854775807,1000)!=53 ? 23 :
+  std_fmt_dec_digit_at(9223372036854775807,10000)!=55 ? 24 :
+  std_fmt_dec_digit_at(9223372036854775807,100000)!=55 ? 25 :
+  std_fmt_dec_digit_at(9223372036854775807,1000000)!=52 ? 26 :
+  std_fmt_dec_digit_at(9223372036854775807,10000000)!=53 ? 27 :
+  std_fmt_dec_digit_at(9223372036854775807,100000000)!=56 ? 28 :
+  std_fmt_dec_digit_at(9223372036854775807,1000000000)!=54 ? 29 :
+  0;
+
+/// Verify decimal digits 10..18 of the signed integer maximum.
+fn digits_max_10()->int =
+  std_fmt_dec_digit_at(9223372036854775807,10000000000)!=51 ? 30 :
+  std_fmt_dec_digit_at(9223372036854775807,100000000000)!=48 ? 31 :
+  std_fmt_dec_digit_at(9223372036854775807,1000000000000)!=50 ? 32 :
+  std_fmt_dec_digit_at(9223372036854775807,10000000000000)!=55 ? 33 :
+  std_fmt_dec_digit_at(9223372036854775807,100000000000000)!=51 ? 34 :
+  std_fmt_dec_digit_at(9223372036854775807,1000000000000000)!=51 ? 35 :
+  std_fmt_dec_digit_at(9223372036854775807,10000000000000000)!=50 ? 36 :
+  std_fmt_dec_digit_at(9223372036854775807,100000000000000000)!=50 ? 37 :
+  std_fmt_dec_digit_at(9223372036854775807,1000000000000000000)!=57 ? 38 :
+  0;
+
+/// Check normal values and keep invalid-scale return behavior unchanged.
+fn digits_small()->int =
+  std_fmt_dec_digit_at(0,100)!=48 ? 39 :
+  std_fmt_dec_digit_at(12345,100)!=51 ? 40 :
+  std_fmt_dec_digit_at(-12345,100)!=51 ? 41 :
+  std_fmt_dec_digit_at(-9,100)!=48 ? 42 :
+  std_fmt_dec_digit_at(12345,0)!=-1 ? 43 :
+  std_fmt_dec_digit_at(12345,-1)!=-1 ? 44 :
+  std_fmt_dec_digit_at(-9223372036854775807-1,9223372036854775807)!=49 ? 45 : 0;
+
+/// Compare ordinary signed values to a bounded independent magnitude oracle.
+fn digits_range(ok:int,i:int)->int =
+  let v=i-2048 in let mag=v<0 ? -v : v in
+  ok!=1 ? 0 :
+  std_fmt_dec_digit_at(v,1)!=48+mag%10 ? 0 :
+  std_fmt_dec_digit_at(v,10)!=48+(mag/10)%10 ? 0 :
+  std_fmt_dec_digit_at(v,100)!=48+(mag/100)%10 ? 0 :
+  std_fmt_dec_digit_at(v,7)!=48+(mag/7)%10 ? 0 : 1;
+
+/// Decimal digits must remain ASCII 0..9 over the entire signed-i64 range.
+effect(exit) fn main()->int =
+  let r0=digits_min_0() in r0!=0 ? sys_exit(r0) :
+  let r1=digits_min_10() in r1!=0 ? sys_exit(r1) :
+  let r2=digits_max_0() in r2!=0 ? sys_exit(r2) :
+  let r3=digits_max_10() in r3!=0 ? sys_exit(r3) :
+  let result=digits_small() in
+  sys_exit(result != 0 ? result : iterate(digits_range,4097,1)!=1 ? 46 : 0);

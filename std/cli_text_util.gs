@@ -167,9 +167,9 @@ fn std_fmt_hex_nibble(n:int) -> int =
 fn std_fmt_hex_nibble_upper(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (55 + n) : (0 - 1));
 
-/// [cli text util] std fmt dec digit at. Params: (val, pow10). Returns: int (negative/non-zero signals contract error).
+/// Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
 fn std_fmt_dec_digit_at(val:int, pow10:int) -> int =
-  pow10 > 0 ? (48 + ((std_abs(val) / pow10) % 10)) : (0 - 1);
+  pow10 > 0 ? (48 + std_abs((val / pow10) % 10)) : (0 - 1);
 
 /// [cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
 fn std_fmt_pad_width(content_len:int, target_width:int) -> int =

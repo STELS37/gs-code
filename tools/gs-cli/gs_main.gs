@@ -694,17 +694,15 @@ effect(mmap) fn gm_is_f_strict(p:int) -> int = (buf_u64(p, 0) == 838666287139488
 /// Return 1 if argument matches --nested flag.
 effect(mmap) fn gm_is_f_nested(p:int) -> int = (buf_u64(p, 0) == 3276209765400784173 && buf_u64(p, 8) == 8299400075221886318 && ((buf_u64(p, 16) & 4294967295) == 1868784485) && ((buf_u64(p, 20) & 16777215) == 28781)) ? 1 : 0;
 
-/// Advance NUL-terminated string length scan by one byte.
+/// Advance bounded NUL-terminated string length; once NUL is seen acc stays below i.
 effect(mmap) fn gm_cstr_len_step(acc:int, i:int, p:int) -> int =
-  let done = (acc >> 32) & 1 in
-  let len = acc & 65535 in
-  done == 1 ? acc : (buf_byte(p, i) == 0 ? (len | (1 << 32)) : (len + 1));
+  acc != i ? acc : (buf_byte(p, i) == 0 ? acc : acc + 1);
 
-/// Return length in bytes of NUL-terminated string.
+/// Return length in bytes of NUL-terminated string (max 4096).
 effect(mmap) fn gm_cstr_len(p:int) -> int =
-  iterate(gm_cstr_len_step, 4096, 0, p) & 65535;
+  iterate(gm_cstr_len_step, 4096, 0, p);
 /// Write NUL-terminated string followed by closing quote and newline to stderr.
-effect(mmap, io, write) fn gm_e_cstr_qnl(p:int) -> int = sys_write(2, p, gm_cstr_len(p)) + gm_e_qnl();
+effect(mmap, io, write) fn gm_e_cstr_qnl(p:int) -> int = gm_e_cstr(p) + gm_e_qnl();
 /// Write NUL-terminated string to stderr.
 effect(mmap, io, write) fn gm_e_cstr(p:int) -> int = sys_write(2, p, gm_cstr_len(p));
 /// Write NUL-terminated string to stdout.
@@ -3416,13 +3414,9 @@ effect(mmap) fn gm_write_symstore_occ_path(dst:int) -> int =
   let u1 = buf_set_u64(dst, 40, 102) in
   41 + ((u0 + u1) & 0);
 
-/// Find NUL-terminated string length up to cap bytes.
-effect(mmap) fn gm_sym_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc != i ? acc : (buf_byte(p, i) == 0 ? acc : acc + 1);
-
 /// Return NUL-terminated string length at p (max 256).
 effect(mmap) fn gm_sym_cstr_len(p:int) -> int =
-  iterate(gm_sym_cstr_len_step, 256, 0, p);
+  iterate(gm_cstr_len_step, 256, 0, p);
 
 /// Copy n bytes from src to dst at offset pos (step helper).
 effect(mmap) fn gm_sym_tab_step(pos:int, i:int, ctx:int) -> int =

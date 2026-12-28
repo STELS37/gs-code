@@ -1,0 +1,1 @@
+{"schema":1,"severity":"error","code":"E_UNKNOWN_COMMAND","exit_code":2,"what":"unknown command","arg":"zz-qa-local-print-unknown","why":"fail-closed CLI routing (Invariant #4, rc=2)","fix":"gs help | gs brief <symbol_or_file>"}

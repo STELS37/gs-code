@@ -1,0 +1,33 @@
+/// Independent Gregorian month-length oracle.
+fn civil_length(y:int,m:int)->int =
+  m==2 ? (y % 400 == 0 || (y % 4 == 0 && y % 100 != 0) ? 29 : 28) :
+  m==1 || m==3 || m==5 || m==7 || m==8 || m==10 || m==12 ? 31 : 30;
+/// POSIX day zero is Thursday; Euclidean remainder works before the epoch.
+fn civil_weekday(day:int)->int = ((day+4)%7+7)%7;
+/// Compare a chronological reference day with civil conversion and weekday.
+fn civil_check(y:int,m:int,d:int,serial:int)->bool =
+  std_time_is_valid_date(y,m,d)==1 && dt_days(y,m,d)==serial &&
+  dt_year(serial)==y && dt_month(y,serial)==m &&
+  dt_day_of_month(y,m,serial)==d &&
+  dt_weekday(serial)==civil_weekday(serial) &&
+  dt_iso_weekday(serial)==((civil_weekday(serial)+6)%7)+1;
+/// Accumulate ordinary month boundaries without using library epoch math.
+fn civil_month_step(serial:int,i:int,y:int)->int =
+  serial < -719528 ? serial :
+  let m=i+1 in let count=civil_length(y,m) in
+  civil_check(y,m,1,serial) && civil_check(y,m,count,serial+count-1) &&
+  std_time_is_valid_date(y,m,0)==0 && std_time_is_valid_date(y,m,count+1)==0
+    ? serial+count : -9007199254740991;
+/// Verify all 12 months of one year using the chronological accumulator.
+fn civil_year_step(serial:int,y:int)->int =
+  serial < -719528 ? serial : iterate(civil_month_step,12,serial,y);
+/// Known epoch examples, representable endpoints, invalid adjacent years.
+effect(exit) fn main()->int =
+  sys_exit(!civil_check(0,1,1,-719528) ? 1 :
+    !civil_check(1969,12,31,-1) ? 2 :
+    !civil_check(1970,1,1,0) ? 3 :
+    !civil_check(2000,2,29,11016) ? 4 :
+    !civil_check(9999,12,31,2932896) ? 5 :
+    std_time_is_valid_date(-1,12,31)!=0 ? 6 :
+    std_time_is_valid_date(10000,1,1)!=0 ? 7 :
+    iterate(civil_year_step,10000,-719528)!=2932897 ? 8 : 0);

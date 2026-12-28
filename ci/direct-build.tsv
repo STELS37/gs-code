@@ -389,3 +389,6 @@
 .gs-cache/cas/utf16_surrogate_core_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/utf16_surrogate_core_gate.gs	.gs-cache/cas/utf16_surrogate_core_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/json_surrogate_compat_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/json_surrogate_compat_gate.gs	.gs-cache/cas/json_surrogate_compat_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/json_i64_range_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/json_i64_range_gate.gs	.gs-cache/cas/json_i64_range_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/std_signed_decimal_digits.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_signed_decimal_digits.gs.txt	.gs-cache/cas/std_signed_decimal_digits.elf	--cli	--regions	0	--scalars	0	--dep	std/cli_text_util.gs	--dep	std/math.gs	--dep	std/hdr_status.gs
+.gs-cache/cas/slice_substring_gate.elf	default	0	@GS_SEED@	--det-compile	tests/std/slice_substring_gate.gs	.gs-cache/cas/slice_substring_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/std_civil_epoch_roundtrip.elf	default	0	@GS_SEED@	--det-compile	tests/vectors/std_civil_epoch_roundtrip.gs.txt	.gs-cache/cas/std_civil_epoch_roundtrip.elf	--cli	--regions	0	--scalars	0	--dep	std/time_core.gs	--dep	std/math.gs	--dep	src/stdlib/datetime.gs

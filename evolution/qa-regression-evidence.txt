@@ -1,0 +1,130 @@
+GS QA REGRESSION EVIDENCE v1
+Audit on 2026-12-28 (UTC); independent pinned-source test replay, not an assertion
+that all project checks passed. The auditor did not create the four reviewed
+implementation changes. Canonical verification snapshot:
+  d32860302346097227095b6c61e7e6f9d3e3b025
+The seed was the same in all four historical snapshots and in the verified
+snapshot (Git blob 45574a8862925f38d3900802c4ca63cc41442138;
+SHA-256 c4631267daa82b544e122e21bc4089bbef5150176abd6a293fb8fe67dd621362).
+Tests used isolated copies of the pinned Git content, not mutable main files.
+Source changes and CI gate declarations were also read in the pinned snapshot.
+
+Interpretation of qa-regression-evidence.tsv
+-------------------------------------------
+One row per audited Atlas milestone. base_commit is the actual tested old
+snapshot; change_commit is the commit introducing the fix; verified_commit is
+the later integrated commit independently replayed. test_path and test_sha256
+identify complete tracked source at verified_commit, even when only a defined
+subset was used for the old/new comparison. comparison_sha256 identifies the
+exact comparison fixture, reproduced as described below. gate_row_sha256 is
+over the complete gate row, including its terminating LF, from
+verified_commit:ci/checks.tsv. Baseline expected/observed distinguish a genuine
+runtime assertion or unsupported operation from an incidental compile failure.
+
+For the first three records both old and new builds compiled successfully
+and emitted native executables. They were run once per snapshot with empty
+environment and empty PATH. Their compile reports had zero_libc=1; this
+independent replay does not claim that two separate builds were compared.
+The declared CI gates include stricter DET2 checks. For enum match the
+baseline/new comparison covers the first positive bridge input; the full
+candidate gate and its adjacent regression were replayed separately.
+
+Reproduction identity / observed ELF SHA-256
+-------------------------------------------
+Reproduce into an isolated scratch directory. Use the same tracked seed
+with --det-compile and --cli --regions 0 --scalars 0, and the snapshots
+named in the corresponding ledger row. Keep the candidate test source
+identical for old and new runs. No release or service action is needed.
+
+1. Gregorian: extract std/ and src/stdlib/datetime.gs from each snapshot.
+   Use the complete tracked fixture with explicit dependencies:
+   std/time_core.gs, std/math.gs, src/stdlib/datetime.gs.
+   Old executable: 8b8d618e8e59aa7b10c25107b24fddb052a4986c204a2b99c77e79e87241a8b5
+   New executable: 652115ab852f59f0fff65a5ea008d3d88aa139111beda9c3f7d76d32c96ed7b2
+   Old exit 1 checks year 0000 leap day. New exit 0 also covers year/month/day
+   boundaries and all 4800 months of the 400-year Gregorian cycle.
+
+2. Row counts: extract std/ from each snapshot. Use the complete tracked
+   fixture with explicit dependencies std/storage_pages.gs, std/math.gs,
+   std/hdr_status.gs and std/binary.gs.
+   Old executable: 0c313f28b9c1a383da7e61fbadba2ac86a4f6e9135042da24fa7996c3a056d62
+   New executable: 57098e4b5df7cca7f87891b42b95070568400820707ee18cde7fcfba20e2e595
+   Old exit 8 checks the largest signed positive integer. New exit 0 also
+   checks ordinary, negative and zero values and 4352 independent quotient/
+   remainder oracle inputs through the upper boundary.
+
+3. JSON range: extract std/ from each snapshot. Use the tracked full test from
+   verified_commit. To reproduce the public-only 16-case comparison fixture:
+   remove exactly the bytes from the line starting "/// Sign consumes one byte"
+   up to (but excluding) the line starting "/// Return the number"; replace the
+   single trailing expression "jint_gate_bounds(p));" with "0);". Preserve
+   all other bytes/LF exactly. This removes only calls to the candidate-only
+   helper; it prevents a spurious old-tree unresolved-symbol failure.
+   Both snapshots compile and run that exact comparison fixture. Baseline exit 3
+   identifies the positive-overflow behavior; candidate exits 0.
+   Old public executable: 9d21cd0fb866254accfd6028396be63e565dac3043bd0c8fb1e4f91447586e59
+   New public executable: 00d770ab02e936b23184ae1f070e032e68722282d3f099828c407a369f34334d
+   The unmodified 19-case test only ran on candidate (exit 0):
+   7e12c3fb19168258b7c2f3f14b2947777e9af40bff227507e3ff98e40d2827f9
+   Previously tracked JSON surrogate compatibility fixture also compiled and
+   exited 0 on the integrated candidate after both codec_json changes:
+   tests/std/json_surrogate_compat_gate.gs
+   fixture SHA-256 2f1cc40b255ec97b17aec9edee91f946aeb5ccb70df9eeee940071f3eeca0bbd
+   executable SHA-256 03907b781d3eb0995a5c9f0049e816cf1e2c2b75d74cdaf4c0eaf7f5f10c86c0
+   gate-row SHA-256 0227618de567bec9e69142d5e7195faf08105d0fd7eaa1356db35e9a4ff784e2
+
+4. Constant enum match: extract std/ and the two compiler tools
+   tools/gs-typed-ir/gs_surface_to_tir_bridge.gs and
+   tools/gs-typed-ir/gs_typed_ir_compiler.gs from each snapshot.
+   For comparison, extract field 4 of physical TSV line 2 from the tracked
+   fixture at verified_commit, followed by LF. Build each bridge with explicit
+   --dep std/slice.gs. Invoke each bridge on that same source with an unused
+   output path. Old exit 32/no TIR, new exit 0/TIR present.
+   Old bridge: c71a56ba1825e287d3141da9b0ccdde61030c71ca8f387d1a077acbff47db32e
+   New bridge: 99c9d8ee6514351791de7992ee9bdf1f76bf03a0ef57eafe2a9c4b8584ab5d8c
+   Candidate full independent gate used its pinned CI row; all outputs validated
+   on x86_64, AArch64 (QEMU), WASM (Node), in raw and optimized modes. Eight
+   positive rows, 48 executions, nine negatives exiting 32 with no TIR:
+   GS_SURFACE_CONST_ENUM_MATCH=PASS_POS8_MODES2_TARGETS3_NEG9.
+   Also independently ran the existing language-learning conformance gate:
+   GS_LANGUAGE_LEARN_CONFORMANCE=PASS_CASES12_TARGETS3_DET2_NEG2.
+   Its gate-row SHA-256 c5a781ea536b3167c90741ff51a6e6bd3e9adfa8b52f5b0c627b835ccbe88b86
+   and input fixtures at verified_commit:
+   examples/pure-gs/language_learn_surface.gs.txt
+     SHA-256 2137fc703967a0871575e4f5bff4ecb8d6bc77ee571a62ad56c54d85e3ff1589
+   tests/vectors/language_surface_negative/missing_semicolon.gs.txt
+     SHA-256 0b0e440aaaba52c51be79aa615485aa2f04279c4963d831e50d711119c7f2e6a
+   tests/vectors/language_surface_negative/missing_delimiter.gs.txt
+     SHA-256 20f0efadb45ebd4abe8fde808002acaea95f43ca32adf98bbf5556778daff70d
+
+Publication and limitations
+---------------------------
+MAIN_EQ_ORIGIN_MAIN_AT_AUDIT means only that the local refs main and
+refs/remotes/origin/main both resolved to verified_commit when inspected on
+2026-12-28. It does NOT mean the remote ref was fetched independently, that
+remote CI succeeded, or that a release package is published. Remote CI and
+release artifact are NOT_OBSERVED for all four records. The ELF hashes above
+are local audit build identities, not release artifact hashes. The audit
+did not run or assert the full project CI suite. Retesting uses the immutable
+verified_commit; later main changes need fresh evidence.
+
+Proposed minimal schema gate (format/identity only; not implemented)
+-------------------------------------------------------------------
+A small read-only validator, e.g. qa-regression-evidence-schema, should:
+- require the exact 18-column header and nonempty fields, LF/tab delimiters,
+  unique Atlas IDs for this ledger, and one row per audited milestone;
+- require full 40-hex commit IDs and 64-hex SHA-256 fields; verify commit
+  existence, base ancestor of change and change ancestor of verified_commit;
+- resolve test_path at verified_commit, compute its SHA-256, require the named
+  gate row to occur exactly once and match gate_row_sha256 (with LF);
+- allow only EXACT_TRACKED_TEST, PUBLIC_API_SUBSET, TSV_FIRST_POSITIVE.
+  Require the exact-test fixture hash equal its tracked test hash; require
+  the two subset recipes to reconstruct and hash to comparison_sha256;
+- require explicit baseline and candidate observations and legal publication
+  states; never fill unobserved values with PASS. For this ledger, require
+  MAIN_EQ_ORIGIN_MAIN_AT_AUDIT and NOT_OBSERVED/NOT_OBSERVED.
+Acceptance examples: valid 4-row ledger passes; deleted field, duplicate ID,
+bad/mismatched hash, wrong lineage, missing gate, wrong subset recipe, and
+blank/invalid publication state each fail. The schema gate validates format
+and source identity only; it cannot establish that an execution happened.
+Independent test receipts and reruns remain the evidence of behavior.

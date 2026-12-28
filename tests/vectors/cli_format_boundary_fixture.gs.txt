@@ -1,0 +1,28 @@
+
+/// Fill the complete maximum-length window with nonzero bytes.
+effect(mmap) fn qa_fill(p:int, i:int) -> int =
+  let w = buf_set_byte(p, i, 1 + (i % 255)) in p + (w & 0);
+
+/// Check both public caps for every possible first NUL in the 4 KiB window.
+effect(mmap) fn qa_len_case(acc:int, i:int, p:int) -> int =
+  acc != 0 ? acc :
+  let w0 = i > 0 ? buf_set_byte(p, i - 1, 1 + ((i - 1) % 255)) : 0 in
+  let w1 = buf_set_byte(p + (w0 & 0), i, 0) in
+  let a = gm_cstr_len(p + (w1 & 0)) in
+  let b = gm_sym_cstr_len(p + (a & 0)) in
+  a != (i < 4096 ? i : 4096) ? 1 : b != (i < 256 ? i : 256) ? 2 : 0;
+
+/// Verify shortest-NUL behavior and actual quoted diagnostic bytes including UTF-8.
+effect(mmap, io, write, exit) fn main() -> int =
+  let p = sys_mmap_rw(8192) in
+  let q = iterate(qa_fill, 4098, p) in
+  let a = iterate(qa_len_case, 4098, 0, q) in
+  a != 0 ? sys_exit(a) :
+  let w0 = buf_set_byte(p, 0, 208) in
+  let w1 = buf_set_byte(p + (w0 & 0), 1, 150) in
+  let w2 = buf_set_byte(p + (w1 & 0), 2, 0) in
+  let w3 = buf_set_byte(p + (w2 & 0), 3, 88) in
+  let w4 = buf_set_byte(p + (w3 & 0), 4, 0) in
+  let o = gm_o_cstr(p + (w4 & 0)) in
+  let e = gm_e_cstr_qnl(p + (o & 0)) in
+  sys_exit(o != 2 || e != 4 ? 3 : 0);

@@ -58,6 +58,8 @@ fn o_str_vars() -> int = 3544000;
 fn o_str_slots() -> int = 3546112;
 /// Return arena offset for packed str backing data bytes (16 KiB).
 fn o_str_data() -> int = 3548000;
+/// Return arena offset for match-local bindings (1024 * 16B, one per statement step).
+fn o_match_locals() -> int = 3564544;
 
 /// Surface-to-TIR bridge helper: ub.
 effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -370,6 +372,59 @@ effect(mmap)
 fn find_enum_short(m:int, h:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, h) in
   iterate(find_enum_short_s, w28_sttb_st_g(m, 32), (0 - 1) + (_0 & 0), m);
+
+// Typed match locals: st+384 count, +392 lookup hash, +408 any-typed flag.
+// The dedicated 1024-row table covers the existing function-body statement limit.
+// Each entry is [local name hash, enum row + 1]; ordinary locals use 0.
+effect(mmap)
+/// Find an enum declaration owner by its type name hash.
+fn find_enum_owner_s(found:int, i:int, m:int) -> int =
+  (found >= 0) ? found :
+  (buf_u64(m + o_enums() + i * 32, 24) == w28_sttb_st_g(m, 80)) ? i : found;
+
+effect(mmap)
+/// Return a row belonging to the named enum, or -1.
+fn find_enum_owner(m:int, h:int) -> int =
+  let s = w28_sttb_st_s(m, 80, h) in
+  iterate(find_enum_owner_s, w28_sttb_st_g(m, 32), (0 - 1) + (s & 0), m);
+
+effect(mmap)
+/// Look up a local name in the match-only type table.
+fn find_match_local_s(found:int, i:int, m:int) -> int =
+  (found >= 0) ? found :
+  (buf_u64(m + o_match_locals() + i * 16, 0) == w28_sttb_st_g(m, 392)) ? i : found;
+
+effect(mmap)
+/// Find a previously declared local or loop variable by name.
+fn find_match_local(m:int, h:int) -> int =
+  let s = w28_sttb_st_s(m, 392, h) in
+  iterate(find_match_local_s, w28_sttb_st_g(m, 384), (0 - 1) + (s & 0), m);
+
+effect(mmap)
+/// Return enum row + 1 for a match-only typed local, or zero otherwise.
+fn match_local_kind(m:int, p:int, l:int) -> int =
+  (w28_sttb_st_g(m, 408) == 0) ? 0 : (
+    let i = find_match_local(m, w28_sttb_hash_slice(m, p, l)) in
+    (i < 0) ? 0 : buf_u64(m + o_match_locals() + i * 16, 8)
+  );
+
+effect(mmap)
+/// Record local names and reject any redeclaration involving an enum local.
+fn record_match_local(m:int, p:int, l:int, kind:int) -> int =
+  (w28_sttb_st_g(m, 32) == 0) ? 0 : (
+  let h = w28_sttb_hash_slice(m, p, l) in
+  let i = find_match_local(m, h) in
+  (i >= 0) ? (
+    (kind != 0 || buf_u64(m + o_match_locals() + i * 16, 8) != 0) ? fail_err(m, 32) : 0
+  ) : (
+    let n = w28_sttb_st_g(m, 384) in
+    (n >= 1024) ? fail_err(m, 32) : (
+      let e = m + o_match_locals() + n * 16 in
+      let a = w28_sttb_p64(e, 0, h) + w28_sttb_p64(e, 8, kind) in
+      let b = (kind > 0) ? w28_sttb_st_s(m, 408, 1) : 0 in
+      (a + b + w28_sttb_st_s(m, 384, n + 1)) & 0
+    )
+  ));
 
 effect(mmap)
 /// Table append helper: slice.
@@ -892,6 +947,7 @@ fn parse_atom_only(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_str_eq(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_str_eq_expr(m) :
       (w28_sttb_peek_c(m) == 46) ? (
         let _0 = w28_sttb_expect_c(m, 46) in
@@ -1230,8 +1286,9 @@ fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
     (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0
   );
 
-// Constant enum match milestone: match Owner.Variant { Name => i64, ... }.
+// Literal-arm enum match: qualified variant or a function-body typed local.
 // st+320: owner hash; +328: short name; +336: selected row; +344: result.
+// st+352/+400 accumulator pool span, +360/+368 scrutinee pool span, +376 alias-check row.
 // st+9000..9255: one seen byte per enum row. No recursive arm evaluation.
 effect(mmap)
 /// Find a short variant name within the currently selected enum owner.
@@ -1249,6 +1306,69 @@ fn match_lookup_id(m:int) -> int =
     iterate(match_lookup_s, w28_sttb_st_g(m, 32), (0 - 1) + (s & 0), m)
   );
 
+// Enum locals accept only literal variants of their own enum, not i64 values
+// or general expressions, and may be declared only at function-body scope.
+// Exhaustiveness and distinct tags guarantee exactly one equal tag. Literal-arm
+// lowering sums tag-equality times result, so no unselected expression executes.
+effect(mmap)
+/// Parse a qualified or contextual short enum literal for a typed local.
+fn parse_match_local_rhs(m:int, kind:int) -> int =
+  let owner = buf_u64(m + o_enums() + (kind - 1) * 32, 24) in
+  let n = w28_sttb_read_id(m) in
+  let h = w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 88), n) in
+  let a = w28_sttb_st_s(m, 320, owner) in
+  let k = (n == 0) ? (0 - 1) :
+    (w28_sttb_peek_c(m) == 46) ? (
+      (h != owner) ? (0 - 1) : (
+        let b = w28_sttb_expect_c(m, 46) in match_lookup_id(m) + (b & 0)
+      )
+    ) : (
+      let b = w28_sttb_st_s(m, 328, h) in
+      iterate(match_lookup_s, w28_sttb_st_g(m, 32), (0 - 1) + (b & 0), m)
+    ) in
+  (k < 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
+    let v = buf_u64(m + o_enums() + k * 32, 16) in
+    (a + pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v)) & 0
+  );
+
+effect(mmap)
+/// Emit a typed local initialized by a literal variant of the same enum.
+fn stmt_match_local_let(m:int, vs:int, vl:int, kind:int) -> int =
+  (w28_sttb_st_g(m, 176) != 0) ? (let e = fail_err(m, 32) in 1) : (
+    let a = w28_sttb_expect_c(m, 61) in
+    let b = parse_match_local_rhs(m, kind) in
+    let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
+    let c = w28_sttb_expect_c(m, 59) in
+    let d = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
+            out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) +
+            out_pool(m, eoff, elen) + out_b2(m, 59, 10) in
+    (a + b + c + d) & 0
+  );
+
+effect(mmap)
+/// Add one literal-arm contribution using existing equality, multiply and add TIR.
+fn emit_match_local_arm(m:int, k:int, v:int) -> int =
+  let tag = buf_u64(m + o_enums() + k * 32, 16) in
+  let a = pool_fmt_i64(m, tag) in
+  let b = emit_bin_tmp_raw(m, w28_sttb_st_g(m, 360), w28_sttb_st_g(m, 368), 9,
+                           w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152)) in
+  let co = w28_sttb_st_g(m, 144) in let cl = w28_sttb_st_g(m, 152) in
+  let c = pool_fmt_i64(m, v) in
+  let d = emit_bin_tmp_raw(m, co, cl, 3, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152)) in
+  let to = w28_sttb_st_g(m, 144) in let tl = w28_sttb_st_g(m, 152) in
+  let e = emit_bin_tmp_raw(m, w28_sttb_st_g(m, 352), w28_sttb_st_g(m, 400), 1, to, tl) in
+  let f = w28_sttb_st_s(m, 352, w28_sttb_st_g(m, 144)) +
+          w28_sttb_st_s(m, 400, w28_sttb_st_g(m, 152)) in
+  (a + b + c + d + e + f) & 0;
+
+effect(mmap)
+/// Reject earlier variants with the same tag for runtime local matches.
+fn match_alias_s(bad:int, i:int, m:int) -> int =
+  let row = m + o_enums() + i * 32 in
+  let other = m + o_enums() + w28_sttb_st_g(m, 376) * 32 in
+  (bad != 0 || (buf_u64(row, 24) == buf_u64(other, 24) &&
+    buf_u64(row, 16) == buf_u64(other, 16))) ? 1 : 0;
+
 effect(mmap)
 /// Parse one literal match arm and reject repeated or unknown variants.
 fn match_arm_s(done:int, i:int, m:int) -> int =
@@ -1262,7 +1382,9 @@ fn match_arm_s(done:int, i:int, m:int) -> int =
       let ok = w28_sttb_read_int(m) in
       (ok == 0) ? (let e = fail_err(m, 32) in 1) : (
         let v = w28_sttb_st_g(m, 56) in
-        let s = (k == w28_sttb_st_g(m, 336)) ? w28_sttb_st_s(m, 344, v) : 0 in
+        let chosen = w28_sttb_st_g(m, 336) in
+        let s = (chosen < 0) ? emit_match_local_arm(m, k, v) :
+                (k == chosen) ? w28_sttb_st_s(m, 344, v) : 0 in
         let t = w28_sttb_sb(m + w28_sttb_o_st() + 9000, k, 1) in
         let c = w28_sttb_peek_c(m) in
         (c == 125) ? 1 : (w28_sttb_expect_c(m, 44) + ((a + b + s + t) & 0))
@@ -1278,29 +1400,51 @@ fn match_validate_s(bad:int, i:int, m:int) -> int =
   (w28_sttb_ub(m + w28_sttb_o_st() + 9000, i) == 0) ? 1 : (
     // Two members with the selected discriminant would make the result ambiguous.
     let chosen = w28_sttb_st_g(m, 336) in
-    (i != chosen && buf_u64(row, 16) == buf_u64(m + o_enums() + chosen * 32, 16)) ? 1 : 0
+    (chosen < 0) ? (
+      let s = w28_sttb_st_s(m, 376, i) in
+      iterate(match_alias_s, i, s & 0, m)
+    ) : (i != chosen && buf_u64(row, 16) == buf_u64(m + o_enums() + chosen * 32, 16)) ? 1 : 0
   );
 
 effect(mmap)
-/// Lower an exhaustive match of a qualified constant enum variant to an i64 literal.
+/// Check all literal arms and return either the selected constant or local result.
+fn parse_enum_match_arms(m:int, chosen:int) -> int =
+  let a = w28_sttb_st_s(m, 336, chosen) in
+  let cnt = w28_sttb_st_g(m, 32) in
+  let b = w28_sttb_zero_mem(m, m + w28_sttb_o_st() + 9000, cnt) in
+  let c = w28_sttb_expect_c(m, 123) in
+  let d = iterate(match_arm_s, cnt + 1, (a + b + c) & 0, m) in
+  let e = w28_sttb_expect_c(m, 125) in
+  let bad = iterate(match_validate_s, cnt, (d + e) & 0, m) in
+  (bad != 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) :
+  (chosen >= 0) ? (
+    let v = w28_sttb_st_g(m, 344) in
+    (pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v)) & 0
+  ) : pool_copy_slice(m, w28_sttb_st_g(m, 352), w28_sttb_st_g(m, 400));
+
+effect(mmap)
+/// Lower an exhaustive literal-arm match of a qualified constant or typed local.
 fn parse_const_enum_match(m:int) -> int =
   let n = w28_sttb_read_id(m) in
-  let h = w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 88), n) in
-  let a = w28_sttb_st_s(m, 320, h) in
-  let b = w28_sttb_expect_c(m, 46) in
-  let k = match_lookup_id(m) in
-  (k < 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
-    let c = w28_sttb_st_s(m, 336, k) in
-    let cnt = w28_sttb_st_g(m, 32) in
-    let d = w28_sttb_zero_mem(m, m + w28_sttb_o_st() + 9000, cnt) in
-    let f = w28_sttb_expect_c(m, 123) in
-    let g = iterate(match_arm_s, cnt + 1, (a + b + c + d + f) & 0, m) in
-    let j = w28_sttb_expect_c(m, 125) in
-    let bad = iterate(match_validate_s, cnt, (g + j) & 0, m) in
-    (bad != 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
-      let v = w28_sttb_st_g(m, 344) in
-      let emit = pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v) in
-      emit & 0
+  let p = m + w28_sttb_st_g(m, 88) in
+  let h = w28_sttb_hash_slice(m, p, n) in
+  (w28_sttb_peek_c(m) == 46) ? (
+    let a = w28_sttb_st_s(m, 320, h) in
+    let b = w28_sttb_expect_c(m, 46) in
+    let k = match_lookup_id(m) in
+    (k < 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) :
+      parse_enum_match_arms(m, k) + ((a + b) & 0)
+  ) : (
+    let kind = match_local_kind(m, p, n) in
+    (kind <= 0) ? (let e = fail_err(m, 32) in 1) : (
+      let a = w28_sttb_st_s(m, 320, buf_u64(m + o_enums() + (kind - 1) * 32, 24)) in
+      let b = pool_copy(m, p, n) in
+      let c = w28_sttb_st_s(m, 360, w28_sttb_st_g(m, 144)) +
+              w28_sttb_st_s(m, 368, w28_sttb_st_g(m, 152)) in
+      let d = pool_fmt_i64(m, 0) in
+      let e = w28_sttb_st_s(m, 352, w28_sttb_st_g(m, 144)) +
+              w28_sttb_st_s(m, 400, w28_sttb_st_g(m, 152)) in
+      parse_enum_match_arms(m, 0 - 1) + ((a + b + c + d + e) & 0)
     )
   );
 
@@ -1322,6 +1466,7 @@ fn parse_primary_atom(m:int) -> int =
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
       (l1 == 5 && w28_sttb_ub(p1, 0) == 109 && w28_sttb_ub(p1, 1) == 97 && w28_sttb_ub(p1, 2) == 116 && w28_sttb_ub(p1, 3) == 99 && w28_sttb_ub(p1, 4) == 104 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ? parse_const_enum_match(m) :
+      (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_arena(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? (
         let _0 = w28_sttb_expect_c(m, 40) in
         let aoff = (w28_sttb_peek_c(m) == 41) ? 0 : (
@@ -1824,6 +1969,14 @@ fn stmt_let(m:int) -> int =
   let _lt = w28_sttb_read_id(m) in
   let ts = w28_sttb_st_g(m, 88) in let tl = w28_sttb_st_g(m, 96) in
   let is_sl = is_kw_slice(m + ts, tl) in
+  let is_builtin = (is_sl != 0 || is_kw_str(m + ts, tl) != 0 ||
+                    is_kw_int(m + ts, tl) != 0 || is_kw_i64(m + ts, tl) != 0 ||
+                    is_kw_f32(m + ts, tl) != 0 || is_kw_ptr(m + ts, tl) != 0) ? 1 : 0 in
+  let kind = (is_builtin != 0) ? 0 :
+             find_enum_owner(m, w28_sttb_hash_slice(m, m + ts, tl)) + 1 in
+  let reg = record_match_local(m, m + vs, vl, kind) in
+  (w28_sttb_st_g(m, 24) != 0) ? 1 :
+  (kind > 0) ? stmt_match_local_let(m, vs, vl, kind) + (reg & 0) :
   (is_sl != 0) ? (
     let _1 = w28_sttb_expect_c(m, 60) in
     let _le = w28_sttb_read_id(m) in
@@ -1947,6 +2100,7 @@ fn stmt_for(m:int) -> int =
   (w28_sttb_peek_c(m) == 40) ? (
     let _0 = w28_sttb_expect_c(m, 40) in
     let _lv = w28_sttb_read_id(m) in let vs = w28_sttb_st_g(m, 88) in let vl = w28_sttb_st_g(m, 96) in
+    let reg = record_match_local(m, m + vs, vl, 0) in
     let _1 = w28_sttb_expect_c(m, 44) in
     let _2 = parse_expr_cmp(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
     let _3 = w28_sttb_expect_c(m, 44) in
@@ -1960,10 +2114,11 @@ fn stmt_for(m:int) -> int =
                out_pool(m, boff, blen) + out_b2(m, 44, 32) +
                w28_sttb_out_i64(m, max_it) + out_b4(m, 41, 32, 123, 10) in
       let _8 = w28_sttb_st_s(m, 176, w28_sttb_st_g(m, 176) + 1) in
-      0 + ((_0 + _lv + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0)
+      0 + ((_0 + _lv + reg + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0)
     )
   ) : (
     let _lv = w28_sttb_read_id(m) in let vs = w28_sttb_st_g(m, 88) in let vl = w28_sttb_st_g(m, 96) in
+    let reg = record_match_local(m, m + vs, vl, 0) in
     let _lin = w28_sttb_read_id(m) in
     (is_kw_in(m + w28_sttb_st_g(m, 88), w28_sttb_st_g(m, 96)) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _0 = parse_expr_cmp(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
@@ -1975,7 +2130,7 @@ fn stmt_for(m:int) -> int =
                out_pool(m, boff, blen) + out_b2(m, 44, 32) +
                w28_sttb_out_i64(m, 1024) + out_b4(m, 41, 32, 123, 10) in
       let _5 = w28_sttb_st_s(m, 176, w28_sttb_st_g(m, 176) + 1) in
-      0 + ((_lv + _lin + _0 + _1 + _2 + _3 + _4 + _5) & 0)
+      0 + ((_lv + reg + _lin + _0 + _1 + _2 + _3 + _4 + _5) & 0)
     )
   );
 
@@ -2092,8 +2247,9 @@ fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
       (is_kw_assign(p1, l1) != 0) ? (
         let _0 = w28_sttb_expect_c(m, 40) in
         let _lv = w28_sttb_read_id(m) in let vs = w28_sttb_st_g(m, 88) in let vl = w28_sttb_st_g(m, 96) in
+        let kind = match_local_kind(m, m + vs, vl) in
         let _1 = w28_sttb_expect_c(m, 44) in
-        let _2 = parse_expr_cmp(m) in
+        let _2 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_expr_cmp(m) in
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let _3 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 59) in
         let _4 = out_b6(m, 97, 115, 115, 105, 103, 110) + out_b(m, 40) +
@@ -2117,8 +2273,9 @@ fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
       (w28_sttb_peek_c(m) == 46) ? stmt_field_set(m, p1, l1) :
       (w28_sttb_peek_c(m) == 91) ? stmt_index_set(m, p1, l1) :
       (w28_sttb_peek_c(m) == 61) ? (
+        let kind = match_local_kind(m, p1, l1) in
         let _0 = w28_sttb_expect_c(m, 61) in
-        let _1 = parse_expr_cmp(m) in
+        let _1 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_expr_cmp(m) in
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let _2 = w28_sttb_expect_c(m, 59) in
         let _3 = out_b6(m, 97, 115, 115, 105, 103, 110) + out_b(m, 40) +
@@ -2223,7 +2380,7 @@ fn w28_sttb_parse_top_s(done:int, _i:int, m:int) -> int =
         let _0 = w28_sttb_expect_c(m, 40) + w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 45) + w28_sttb_expect_c(m, 62) in
         let _lt = w28_sttb_read_id(m) in
         let _1 = w28_sttb_expect_c(m, 123) in
-        let _2 = w28_sttb_st_s(m, 176, 0) + w28_sttb_st_s(m, 192, 1) in
+        let _2 = w28_sttb_st_s(m, 176, 0) + w28_sttb_st_s(m, 192, 1) + w28_sttb_st_s(m, 384, 0) + w28_sttb_st_s(m, 408, 0) in
         let _3 = out_b3(m, 102, 110, 32) + out_slice(m, m + ns, nl) +
                  out_b6(m, 40, 41, 32, 45, 62, 32) + out_b6(m, 105, 54, 52, 32, 123, 10) in
         let _4 = iterate(w28_sttb_parse_stmt_s, 1024, (_ln + _0 + _lt + _1 + _2 + _3) & 0, m) in

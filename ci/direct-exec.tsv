@@ -366,3 +366,6 @@ gs-atlas-index-bounds-selftest	default	0	.gs-cache/cas/gs_runner.elf	--atlas-ind
 gs-utf16-surrogate-core-native	default	0	.gs-cache/cas/utf16_surrogate_core_gate.elf
 gs-json-surrogate-compat-native	default	0	.gs-cache/cas/json_surrogate_compat_gate.elf
 gs-json-i64-range-native	default	0	.gs-cache/cas/json_i64_range_gate.elf
+std-signed-decimal-digits	default	0	.gs-cache/cas/std_signed_decimal_digits.elf
+gs-slice-substring-native	default	0	.gs-cache/cas/slice_substring_gate.elf
+std-civil-epoch-roundtrip	default	0	.gs-cache/cas/std_civil_epoch_roundtrip.elf

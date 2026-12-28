@@ -1,0 +1,4 @@
+gs (pure-GS zero-libc multicall CLI)
+Usage: gs <cmd> [args...]
+Commands: brief <sym|file> | status [sock] [key] | doctor | new | build | compile | run | run-sandboxed | test | check | graph | replay | sym | help
+Note: without --cli, pure fn main builds as an 8-byte stdin filter (exits 2 on EOF); add effect(...) for standalone executables.
