@@ -12941,6 +12941,10 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3774	lit_st_
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3778	lit_st_fail	(b:int) -> int	buf	Writes selftest fail banner into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3782	cmd_selftest	(m:int) -> int	buf, write	Verifies canonical v2_extract_json_str across basic, escaped, nested, and fail-closed cases.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:3809	main	(argc_in:int) -> int	mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+selfhost-pure-gs/src-clusters/driver-observation-gates/gs_lsp_inventory_observation_driver_probe.gs:8	ip_num	(t:int,n:int)->int	buf,write	Write one bounded decimal scalar from caller-owned scratch.
+selfhost-pure-gs/src-clusters/driver-observation-gates/gs_lsp_inventory_observation_driver_probe.gs:11	ip_module	(acc:int,i:int,m:int,t:int)->int	buf,write	Emit exact driver module registration identity and emitted marker.
+selfhost-pure-gs/src-clusters/driver-observation-gates/gs_lsp_inventory_observation_driver_probe.gs:18	ip_map	(acc:int,i:int,m:int,t:int)->int	buf,write	Emit exact half-open private source-map row, no inferred edge.
+selfhost-pure-gs/src-clusters/driver-observation-gates/gs_lsp_inventory_observation_driver_probe.gs:27	inventory_probe	()->int	mmap,openat,read,write,close,fstat,getpid,readlink,unlinkat,exit_group	Observe exact current private bundler source table and merged bytes only.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:18	s256_m32	(x:int) -> int	-	Masks an integer value to 32 bits.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:20	s256_rotr32	(x:int, n:int) -> int	-	Rotates a 32-bit value right by the given bit count.
 selfhost-pure-gs/src-clusters/shared_sha256_pure.gs:22	sspw16_s256_bswap32	(x:int) -> int	-	Byte-swaps a 32-bit word between endianness orders.
@@ -34954,6 +34958,27 @@ tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:229	csg_digest_same	(b:int)->int	-
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:231	csg_many_events	(acc:int,i:int,ctx:int)->int	-	Prepare a bounded list of exactly 64 full events for the batch boundary.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:233	csg_scenario_same_length	(ctx:int)->int	mmap	Prove same-length source change invalidates SHA-bound ticket and exactly 64 events succeed.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:244	main	()->int	openat,read,close,mmap,write,exit_group	Execute all exact fixture, cache-state and capacity witnesses; no live editor I/O.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:8	lig_alloc	(ok:int,i:int,c:int)->int	mmap	Allocate distinct bounded native fixture arena.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:13	lig_suffix_step	(ok:int,i:int,p:int)->int	-	Validate one portable basename fixture, never an imported filesystem path.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:16	lig_member	(ok:int,i:int,c:int,b:int,f:int)->int	mmap	Decode exact fixture member and build independently supplied physical path prefix.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:32	lig_skip	(pos:int,i:int,b:int,n:int)->int	-	Advance one complete LF-terminated observation line.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:34	lig_bad	(b:int,n:int,mode:int,f:int)->int	-	Apply explicit local malformed fixture witness, never modify real source.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:46	lig_stale	(c:int)->int	mmap	Reopen same local source bytes and version, changing open epoch only.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:52	lig_out	(out:int,status:int)->int	-	Assert the exact output never grants actual inventory equality.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:60	lig_pair	(id:int,m:int,out:int,o:int)->int	-	Capture first declaration identity, then require rewired source+edge difference with same observation.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:67	lig_row	(b:int,lo:int,hi:int,id:int,o:int)->int	mmap	Replay one exact declaration and compare only passive local observation paths.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:89	lig_rows	(pos:int,i:int,b:int,n:int,o:int)->int	mmap	Replay complete immutable fixture corpus.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:96	lig_read	(o:int,slot:int,path:int,rs:int)->int	openat,read,close,mmap	Read one exact local fixture file into a caller-owned bounded buffer.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:101	lig_cstr_step	(v:int,i:int,p:int)->int	-	Bounded C-string length for caller-supplied fixture root and mode.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:103	lig_cstr	(p:int)->int	-	Return bounded terminated length, or invalid sentinel.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:106	lig_mode	(p:int,k:int)->int	-	Check exact fixture packer mode flag.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:110	lig_expand	(z:int,i:int,b:int,o:int)->int	-	Expand one exact emitted source byte to native S1 little-endian word.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:112	lig_stage_shape	(b:int,n:int,magic:int)->int	-	Validate exact GSIP raw stage geometry and payload magic, never member identity.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:117	lig_pack1	(path:int)->int	openat,read,close,mmap,write	Generate exact local native S1 input only from the previously observed merged bytes.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:125	lig_pack2	(path:int)->int	openat,read,close,mmap,write	Generate exact native S2 input from a valid directly produced S1 artifact.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:132	lig_entry_step	(v:int,i:int,b:int,n:int,t:int,w:int,entry:int)->int	-	Locate exact selected authored byte within the private root map span.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:138	lig_stage_receipts	(o:int)->int	mmap	Bind direct local S1 selected root receipt and S2 header to exact observed source.
+tools/gs-lsp/gs_lsp_inventory_observation_gate.gs:147	observation_main	()->int	openat,read,close,mmap,write,exit_group	Run local exact passive-observation corpus against actual S1/S2 artifacts and graph cases.
 tools/gs-lsp/gs_lsp_lifecycle_fixture_pack.gs:7	lifecycle_pack	()->int	openat,read,close,mmap,write,exit_group	Pack the independent lifecycle TSV into an enlarged first-owner region ABI.
 tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:7	lmxg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
 tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:13	lmxg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
@@ -35370,6 +35395,27 @@ tools/gs-lsp/lsp_document_snapshot_cache.gs:91	lsc_event_step	(w:int,i:int,event
 tools/gs-lsp/lsp_document_snapshot_cache.gs:113	lsc_change	(c:int,uri:int,u:int,v:int,events:int,count:int,w:int)->int	mmap	Apply a complete ordered didChange batch against exact URI and newer version.
 tools/gs-lsp/lsp_document_snapshot_cache.gs:129	lsc_close	(c:int,uri:int,u:int)->int	-	Close exact URI; all old tickets lose authority, even if later reopened.
 tools/gs-lsp/lsp_document_snapshot_cache.gs:132	lsc_ticket_matches	(c:int,uri:int,u:int,v:int,epoch:int,session:int,digest:int)->int	-	Validate trusted ticket URI/version/open-epoch/server-session/full raw SHA256.
+tools/gs-lsp/lsp_inventory_observation.gs:22	lio_work_bytes	()->int	-	Return required distinct caller-owned work arena bytes.
+tools/gs-lsp/lsp_inventory_observation.gs:24	lio_out_bytes	()->int	-	Return exact bounded local comparison receipt bytes.
+tools/gs-lsp/lsp_inventory_observation.gs:26	lio_find_step	(pos:int,i:int,b:int,hi:int,d:int)->int	-	Find first delimiter within checked half-open bounds.
+tools/gs-lsp/lsp_inventory_observation.gs:28	lio_find	(b:int,lo:int,hi:int,d:int)->int	-	Find delimiter or end, never read after the supplied buffer.
+tools/gs-lsp/lsp_inventory_observation.gs:30	lio_field_step	(pos:int,i:int,b:int,hi:int,f:int,c:int)->int	-	Capture exact field spans for one row and known field count.
+tools/gs-lsp/lsp_inventory_observation.gs:35	lio_num_step	(v:int,i:int,b:int)->int	-	Parse bounded nonnegative canonical decimal; reject leading zero and overflow.
+tools/gs-lsp/lsp_inventory_observation.gs:38	lio_num	(b:int,f:int,i:int)->int	-	Decode one strict bounded numeric field, not an arbitrary native value.
+tools/gs-lsp/lsp_inventory_observation.gs:43	lio_tag_step	(ok:int,i:int,b:int,word:int)->int	-	Validate exact known ASCII tag using length-limited bytes.
+tools/gs-lsp/lsp_inventory_observation.gs:46	lio_tag	(b:int,f:int,len:int,word:int)->int	-	Compare one tag field to the exact expected literal.
+tools/gs-lsp/lsp_inventory_observation.gs:49	lio_path_step	(ok:int,i:int,p:int,n:int)->int	-	Require normalized absolute path segments; no implicit alias conversion.
+tools/gs-lsp/lsp_inventory_observation.gs:55	lio_path	(p:int,n:int,w:int)->int	buf	Validate bounded normalized absolute UTF8 path; no filesystem authority claimed.
+tools/gs-lsp/lsp_inventory_observation.gs:59	lio_member	(t:int,i:int)->int	-	Locate one transient parsed observation member without storing raw pointers.
+tools/gs-lsp/lsp_inventory_observation.gs:61	lio_dup_step	(v:int,i:int,t:int,p:int,n:int)->int	-	Reject duplicate physical path strings in bounded registration table.
+tools/gs-lsp/lsp_inventory_observation.gs:64	lio_module_step	(pos:int,i:int,b:int,n:int,t:int,w:int)->int	buf	Verify one exact emitted module row, consecutive registration IDs only.
+tools/gs-lsp/lsp_inventory_observation.gs:72	lio_map_step	(pos:int,i:int,b:int,n:int,t:int,w:int)->int	-	Validate one private source map interval and its bounded authored module.
+tools/gs-lsp/lsp_inventory_observation.gs:82	lio_parse	(b:int,n:int,t:int,w:int)->int	buf	Parse only the explicit test-only observation format, rejecting S1/S2/raw alternate schemas.
+tools/gs-lsp/lsp_inventory_observation.gs:99	lio_declared_step	(ok:int,i:int,m:int,w:int)->int	buf	Verify all declared paths are already normalized absolute identities.
+tools/gs-lsp/lsp_inventory_observation.gs:102	lio_match_step	(v:int,i:int,m:int,r:int)->int	-	Match observed path exactly to one declared manifest member.
+tools/gs-lsp/lsp_inventory_observation.gs:106	lio_set_step	(ok:int,i:int,t:int,m:int)->int	-	Require each observed member path occurs in the exact declared path set.
+tools/gs-lsp/lsp_inventory_observation.gs:109	lio_status	(out:int,status:int)->int	-	Set explicit result status while leaving actual equality false.
+tools/gs-lsp/lsp_inventory_observation.gs:111	lio_compare	(bar:int,cache:int,m:int,b:int,n:int,w:int,out:int)->int	mmap	Compare only test-observed path/root set; unavailable actual proof always remains false.
 tools/gs-lsp/lsp_json_string_transport.gs:9	ldt_put	(s:int,slot:int,v:int)->int	-	Store a decoder state slot and return the state pointer.
 tools/gs-lsp/lsp_json_string_transport.gs:11	ldt_hex	(x:int)->int	-	Decode a hexadecimal JSON escape digit (both ASCII cases).
 tools/gs-lsp/lsp_json_string_transport.gs:13	ldt_hex_step	(v:int,i:int,b:int)->int	-	Accumulate exactly four escape digits without accepting invalid characters.
