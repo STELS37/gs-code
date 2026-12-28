@@ -1811,3 +1811,158 @@ effect(mmap) fn std_trow_wire_v2_stream_feed_bulk(c:int,p:int,n:int)->int =
   let prefix=buf_u64(c,8)==12 ? rs2b_span(c,p,bound) : 0 in
   prefix==bound || buf_u64(c,0)!=0 ? prefix :
   iterate(rs2b_step,bound-prefix,prefix,c+(prefix&0),p,bound);
+
+// Canonical framed GSR2 row sequence: positive minimal u63 body length,
+// followed by exactly that many canonical GSR2 bytes, repeated in arrival order.
+// Standalone GSR2 unchanged; no resynchronization, unknown version or skipping.
+// One-shot framed encoder validates full source/capacity before writing prefix.
+// Incremental decoder uses caller-owned stage and one publication slot;
+// ready status1 is backpressure until explicit ack. Acknowledgement does not
+// erase prior destination; no next-row partial writes. Prior committed row
+// remains unchanged on any later malformed/truncated/capacity failure.
+// Status 0 active,1 row ready,2 clean EOF,-1 malformed/truncated/zero length,
+// -2 schema mismatch,-3 typed invalid,-4 configured frame/arena capacity,
+// -5 absolute coordinate overflow. Invalid API geometry returns -4 without mutation.
+// Feed returns accepted bytes (excludes rejected octet), at most4096 per call,
+// never reads another frame while row is ready. Finish ready returns1; ack then
+// finish at clean boundary returns2. Errors sticky until explicit reinit.
+// Spec40B: schema,stage,dst,max positive frame length,absolute base.
+// Context480B includes length cursor48B, embedded body spec40B/cursor272B.
+// Method0 bytewise GSR2, method1 bulk GSR2, same exact framing semantics.
+
+/// Measure canonical positive-length prefix plus validated GSR2 body.
+effect(mmap) fn std_trow_wire_v2_framed_measure(c:int,s:int,r:int)->int =
+  let body=std_trow_wire_v2_measure(c,s,r) in
+  body<0 ? body :
+  let width=std_uleb128_u63_len(body) in
+  body==0 || width==0 || body>9223372036854775807-width ? -5 : body+width;
+
+/// Encode a complete framed row only after full immutable-source preflight and capacity check.
+effect(mmap) fn std_trow_wire_v2_framed_encode(c:int,s:int,r:int,out:int,cap:int)->int =
+  c==0 || out==0 || cap<0 ? -4 :
+  let body=std_trow_wire_v2_measure(c,s,r) in body<0 ? body :
+  let width=std_uleb128_u63_len(body) in
+  body==0 || width==0 || body>9223372036854775807-width ? -5 :
+  let total=body+width in total>cap ? -4 :
+  let h=std_uleb128_u63_encode(out,width,body) in
+  h!=width ? -5 :
+  let b=rw2_enc_pass(c,s,r,out+width,body,1) in
+  buf_u64(b,0)<0 ? buf_u64(b,0) : buf_u64(b,8)!=body ? -5 : total;
+
+/// Caller-owned framing spec and incremental decoder sizes.
+fn std_trow_wire_v2_framed_spec_size()->int = 40;
+/// Context including bounded length/body cursors, no hidden heap.
+fn std_trow_wire_v2_framed_context_size()->int = 480;
+/// Maximum accepted/inspected bytes per feed.
+fn std_trow_wire_v2_framed_feed_quantum()->int = 4096;
+
+/// Validate and store fixed schema/staging/destination geometry and frame limit.
+effect(mmap) fn std_trow_wire_v2_framed_spec_init(spec:int,s:int,stage:int,dst:int,max_frame:int,base:int)->int =
+  spec==0 || max_frame<=0 || rs2_spec_ok(s,stage,dst,0,base)==false ? -4 :
+  let a=trow_put(spec,0,s) in let b=trow_put(a,8,stage) in let d=trow_put(b,16,dst) in
+  let e=trow_put(d,24,max_frame) in trow_put(e,32,base)&0;
+
+/// Initialize/reset stream, retaining only immutable row geometry, not input buffers.
+effect(mmap) fn std_trow_wire_v2_framed_init(c:int,capacity:int,spec:int,method:int)->int =
+  c==0 || capacity<480 || spec==0 || (method!=0 && method!=1) ? -4 :
+  let s=buf_u64(spec,0) in let stage=buf_u64(spec,8) in let dst=buf_u64(spec,16) in
+  let max_frame=buf_u64(spec,24) in let base=buf_u64(spec,32) in
+  max_frame<=0 || rs2_spec_ok(s,stage,dst,0,base)==false ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,s) in let d=trow_put(b,16,stage) in
+  let e=trow_put(d,24,dst) in let f=trow_put(e,32,max_frame) in let g=trow_put(f,40,base) in
+  let h=trow_put(g,48,base) in let j=trow_put(h,56,-1) in let k=trow_put(j,64,0) in
+  let l=trow_put(k,72,0) in let m=trow_put(l,80,base) in let q=trow_put(m,88,-1) in
+  let r=trow_put(q,96,0) in let z=trow_put(r,104,method) in
+  std_varint_cursor_init(z+112,48,0,0);
+
+/// Sticky sequence status, including row-ready publication backpressure.
+effect(mmap) fn std_trow_wire_v2_framed_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Total accepted prefix/body bytes in this sequence.
+effect(mmap) fn std_trow_wire_v2_framed_consumed(c:int)->int =
+  c==0 ? -4 : buf_u64(c,48)-buf_u64(c,40);
+/// Absolute next unaccepted byte.
+effect(mmap) fn std_trow_wire_v2_framed_next_offset(c:int)->int = c==0 ? -4 : buf_u64(c,48);
+/// Earliest sticky error absolute offset, or -1.
+effect(mmap) fn std_trow_wire_v2_framed_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,56);
+/// Number of whole rows published so far (ack does not alter it).
+effect(mmap) fn std_trow_wire_v2_framed_published(c:int)->int = c==0 ? -4 : buf_u64(c,64);
+/// Absolute start of current/ready frame length prefix.
+effect(mmap) fn std_trow_wire_v2_framed_frame_offset(c:int)->int = c==0 ? -4 : buf_u64(c,80);
+/// Absolute body start once a valid positive length was accepted; otherwise -1.
+effect(mmap) fn std_trow_wire_v2_framed_body_offset(c:int)->int = c==0 ? -4 : buf_u64(c,88);
+/// Declared body length of active/ready frame, zero before valid length.
+effect(mmap) fn std_trow_wire_v2_framed_body_length(c:int)->int = c==0 ? -4 : buf_u64(c,96);
+/// Body accepted bytes, including exact prior frame while outstanding.
+effect(mmap) fn std_trow_wire_v2_framed_body_consumed(c:int)->int =
+  c==0 ? -4 : buf_u64(c,72)==0 ? 0 : std_trow_wire_v2_stream_consumed(c+208);
+
+/// Persist first sequence error at exact absolute coordinate.
+effect(mmap) fn fr2_fail(c:int,err:int,off:int)->int =
+  let a=trow_put(c,56,off) in trow_put(a,0,err);
+
+/// Initialize the exact body cursor after a canonical length terminal,
+/// before changing accepted outer offset; all stage/dst geometry remains fixed.
+effect(mmap) fn fr2_body_begin(c:int,length:int)->int =
+  let next=buf_u64(c,48) in
+  length<=0 ? fr2_fail(c,-1,next)&0 :
+  length>buf_u64(c,32) ? fr2_fail(c,-4,next)&0 :
+  length>9223372036854775807-next-1 ? fr2_fail(c,-5,next)&0 :
+  let base=next+1 in
+  let sp=std_trow_wire_v2_stream_spec_init(c+168,buf_u64(c,8),buf_u64(c,16),buf_u64(c,24),length,base) in
+  sp!=0 ? fr2_fail(c,-4,next)&0 :
+  let rc=std_trow_wire_v2_stream_init(c+208,272,c+168) in
+  rc!=0 ? fr2_fail(c,-4,next)&0 :
+  let a=trow_put(c,48,base) in let b=trow_put(a,72,1) in
+  let d=trow_put(b,88,base) in let e=trow_put(d,96,length) in 1+(e&0);
+
+/// Accept one length-prefix lane; structural/semantic rejected terminal is not accepted.
+effect(mmap) fn fr2_length_step(accepted:int,i:int,c:int,p:int)->int =
+  buf_u64(c,0)!=0 || buf_u64(c,72)!=0 ? accepted :
+  let next=buf_u64(c,48) in
+  next==9223372036854775807 ? accepted+(fr2_fail(c,-5,next)&0) :
+  let got=std_varint_cursor_feed(c+112,p+i,1,c+160) in
+  let status=std_varint_cursor_status(c+112+(got&0)) in
+  got!=1 || status<0 ? accepted+(fr2_fail(c,-1,next)&0) :
+  status==0 ? accepted+1+(trow_put(c,48,next+1)&0) :
+  accepted+fr2_body_begin(c,buf_u64(c,160));
+
+/// Transfer exact body cursor result into sequence position/publication state.
+effect(mmap) fn fr2_body_feed(c:int,p:int,n:int)->int =
+  let got=buf_u64(c,104)==0 ? std_trow_wire_v2_stream_feed(c+208,p,n) :
+    std_trow_wire_v2_stream_feed_bulk(c+208,p,n) in
+  let status=std_trow_wire_v2_stream_status(c+208+(got&0)) in
+  let a=trow_put(c,48,buf_u64(c,48)+got) in
+  status<0 ? got+(fr2_fail(a,status,std_trow_wire_v2_stream_error_offset(a+208))&0) :
+  status==1 ?
+    let b=trow_put(a,64,buf_u64(a,64)+1) in got+(trow_put(b,0,1)&0) : got;
+
+/// Consume at most one complete framed row and at most4096 total prefix+body bytes.
+/// Once row ready, no next-frame bytes are inspected until acknowledgement.
+effect(mmap) fn std_trow_wire_v2_framed_feed(c:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 ? 0 :
+  let bound=n<4096 ? n : 4096 in
+  let remaining=9-std_varint_cursor_consumed(c+112) in
+  let prefix=buf_u64(c,72)==0 ?
+    iterate(fr2_length_step,bound<remaining ? bound : remaining,0,c,p) : 0 in
+  buf_u64(c,0)!=0 || buf_u64(c,72)==0 || prefix==bound ? prefix :
+  prefix+fr2_body_feed(c,p+prefix,bound-prefix);
+
+/// Explicitly acknowledge a published row, enabling the next length prefix.
+/// The prior committed destination remains unchanged until another full row commits.
+effect(mmap) fn std_trow_wire_v2_framed_ack(c:int)->int =
+  c==0 || buf_u64(c,0)!=1 ? -4 :
+  let a=trow_put(c,72,0) in let b=trow_put(a,80,buf_u64(a,48)) in
+  let d=trow_put(b,88,-1) in let e=trow_put(d,96,0) in let f=trow_put(e,0,0) in
+  std_varint_cursor_init(f+112,48,0,0);
+
+/// Physical EOF: ready row is preserved; clean boundary after ack becomes status2.
+/// Partial length/body fails at next expected offset, never silently resynchronizes.
+effect(mmap) fn std_trow_wire_v2_framed_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st!=0 ? st :
+  buf_u64(c,72)==0 ?
+    (std_varint_cursor_consumed(c+112)==0 ? 2+(trow_put(c,0,2)&0) :
+      -1+(fr2_fail(c,-1,buf_u64(c,48))&0)) :
+  let rc=std_trow_wire_v2_stream_finish(c+208) in
+  rc+(fr2_fail(c,rc,std_trow_wire_v2_stream_error_offset(c+208))&0);
