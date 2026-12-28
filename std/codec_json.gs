@@ -1274,12 +1274,16 @@ effect(mmap) fn jw_push_escaped_byte(sb:int, c:int) -> int =
 effect(mmap) fn jw_push_qstr_step(st:int, i:int, sb:int, s:int) -> int =
   st < 0 ? (0 - 1) : jw_push_escaped_byte(sb, kb(s, i));
 
-/// [JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative on StrBuf overflow).
+/// Append a complete readable NUL-terminated byte string of length 0..4096 as an escaped quoted fragment.
+/// Return 0 or -1; reject overlong input before builder writes. Capacity failure may leave a partial fragment.
+/// Caller provides valid disjoint buffers and scan scratch. This does not validate UTF-8.
 effect(mmap) fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
+  sb_len(sb) >= sb_cap(sb) ? (0 - 1) :
+  let n = k_cstr_len(s, 0, 4096, scr) in
+  n == 4096 && kb(s, 4096) != 0 ? (0 - 1) :
   let _0 = sb_push_byte(sb, 34) in
   _0 < 0 ? (0 - 1) :
-  let n = k_cstr_len(s, 0, 4096, scr + (_0 & 0)) in
-  let _1 = iterate(jw_push_qstr_step, n, 0, sb, s) in
+  let _1 = iterate(jw_push_qstr_step, n, 0, sb + (_0 & 0), s) in
   _1 < 0 ? (0 - 1) :
   sb_push_byte(sb + (_1 & 0), 34);
 

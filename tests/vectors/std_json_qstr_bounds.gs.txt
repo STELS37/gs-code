@@ -1,0 +1,31 @@
+/// Fixed benign source lengths, patterns and valid builder capacities for a bounded local probe.
+fn jq_len(i:int)->int = i==0?0: i==1?1: i==2?9: i==3?4095: i==4?4096: i==5?4097: i==6?8192: i==7?0: i==8?1: i==9?9: i==10?4095: i==11?4096: i==12?4097: i==13?8192: i==14?0: i==15?0: i==16?0: i==17?1: i==18?1: i==19?1: i==20?1: i==21?1: i==22?1: i==23?1: i==24?1: i==25?9: i==26?9: i==27?9: i==28?9: i==29?9: i==30?4097: i==31?4097:4097;
+fn jq_pat(i:int)->int = i==0?0: i==1?0: i==2?0: i==3?0: i==4?0: i==5?0: i==6?0: i==7?1: i==8?1: i==9?1: i==10?1: i==11?1: i==12?1: i==13?1: i==14?0: i==15?0: i==16?0: i==17?0: i==18?0: i==19?0: i==20?0: i==21?1: i==22?1: i==23?1: i==24?1: i==25?1: i==26?1: i==27?1: i==28?1: i==29?1: i==30?0: i==31?0:0;
+fn jq_cap(i:int)->int = i==0?32768: i==1?32768: i==2?32768: i==3?32768: i==4?32768: i==5?32768: i==6?32768: i==7?32768: i==8?32768: i==9?32768: i==10?32768: i==11?32768: i==12?32768: i==13?32768: i==14?1: i==15?2: i==16?3: i==17?1: i==18?2: i==19?3: i==20?4: i==21?2: i==22?3: i==23?4: i==24?5: i==25?4: i==26?8: i==27?12: i==28?16: i==29?24: i==30?1: i==31?3:10;
+fn jq_byte(i:int,pat:int)->int =
+  pat==0 ? 97 : let k=i%9 in k==0?34:k==1?92:k==2?9:k==3?10:k==4?13:k==5?8:k==6?12:k==7?1:65;
+effect(mmap) fn jq_fill_source(p:int,i:int,pat:int)->int = let w=ksb(p,i,jq_byte(i,pat)) in p+(w&0);
+effect(mmap) fn jq_fill_back(p:int,i:int)->int = let w=ksb(p,i,170) in p+(w&0);
+fn jq_check_source(ok:int,i:int,p:int,pat:int)->int = ok!=1 ? 0 : kb(p,i)==jq_byte(i,pat) ? 1:0;
+fn jq_check_tail(ok:int,i:int,p:int,n:int)->int = ok!=1 ? 0 : kb(p,n+i)==170 ? 1:0;
+/// Observe exact local output and guards without interpreting status as a value.
+effect(mmap,write) fn jq_case(rc:int,i:int,p:int)->int =
+  rc!=0 ? rc :
+  let n=jq_len(i) in let pat=jq_pat(i) in let cap=jq_cap(i) in
+  let src=p+64 in let sb=p+12288 in let back=p+16384 in let scr=p+60000 in let msg=p+60128 in
+  let a=iterate(jq_fill_source,n,src,pat) in let nul=ksb(a,n,0) in let sn=ksb(src,n+1,91) in
+  let sl=ksb(p,63,90) in let h=iterate(jq_fill_back,cap,back) in
+  let bl=ksb(p,16383,92) in let br=ksb(h,cap,93) in let sc=k_put_u64_le(scr,32,9876543) in
+  let init=sb_init(sb+((nul+sn+sl+bl+br+sc)&0),back,cap) in let prefix=sb_push_byte(init,80) in
+  prefix<0 ? 60 :
+  let got=jw_push_qstr(sb+(prefix&0),src,scr) in let len=sb_len(sb) in
+  len<1||len>cap ? 61 :
+  let tail=iterate(jq_check_tail,cap-len,1,back,len) in
+  let source_ok=iterate(jq_check_source,n,1,src,pat) in
+  let guards=kb(src,n)==0&&kb(src,n+1)==91&&kb(p,63)==90&&kb(p,16383)==92&&kb(back,cap)==93&&k_get_u64_le(scr,32)==9876543&&sb_ptr(sb)==back&&sb_cap(sb)==cap ? 1:0 in
+  let w0=k_put_u64_le(msg,0,i) in let w1=k_put_u64_le(msg,8,got) in let w2=k_put_u64_le(msg,16,len) in
+  let w3=k_put_u64_le(msg,24,cap) in let w4=k_put_u64_le(msg,32,tail) in let w5=k_put_u64_le(msg,40,source_ok) in let w6=k_put_u64_le(msg,48,guards) in
+  let header=sys_write(1,msg+((w0+w1+w2+w3+w4+w5+w6)&0),56) in let out=sys_write(1,back,len) in
+  header!=56||out!=len ? 62 : 0;
+effect(mmap,write,exit) fn main()->int =
+  let p=sys_mmap_rw(65536) in sys_exit(iterate(jq_case,33,0,p));

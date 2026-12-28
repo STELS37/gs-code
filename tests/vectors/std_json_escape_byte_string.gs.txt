@@ -1,0 +1,22 @@
+import "std/codec_json.gs"
+import "std/cli_text_util.gs"
+
+/// Sum scalar escape widths for the supplied bounded byte sequence.
+fn jsonesc_width(acc:int,i:int,raw:ints)->int =
+  acc+std_fmt_escape_len(ints_get(raw,16+i,0));
+/// Count the supplied JSON escape-required bytes using the public predicate.
+fn jsonesc_count(acc:int,i:int,raw:ints)->int =
+  acc+std_fmt_needs_json_escape(ints_get(raw,16+i,0));
+/// Verify the two independently supplied copies of the input region remain equal.
+fn jsonesc_mirror(ok:int,i:int,raw:ints)->int =
+  ok==1 && ints_get(raw,i,-1)==ints_get(raw,256+i,-2) ? 1 : 0;
+/// Mode 0 exercises one byte without surrounding quotes; mode 1 exercises a complete valid UTF-8 string.
+fn main(out:ints,raw:ints)->ints ensures ints_len(result)==ints_len(out) =
+  let n=ints_get(raw,0,0),mode=ints_get(raw,1,0) in
+  let a=std_json_ser_init(out) in
+  let b=mode==0 ? std_json_ser_escaped_byte(a,ints_get(raw,16,0)) :
+    std_json_ser_raw_string(a,raw,16,n) in
+  let width=iterate(jsonesc_width,n,0,raw) in
+  let count=iterate(jsonesc_count,n,0,raw) in
+  let mirror=iterate(jsonesc_mirror,256,1,raw) in
+  ints_set(ints_set(ints_set(b,509,width),510,count),511,mirror);
