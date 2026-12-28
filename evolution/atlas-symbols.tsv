@@ -16624,51 +16624,51 @@ src/stdlib/datetime.gs:116	dt_parsed_fields	(s:ints,y:int,m:int,d:int,h:int,minu
 src/stdlib/datetime.gs:125	dt_parse_finish	(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,offset:int,spelling:int)->ints	-	Parse finish (s, y, m, ...) -> ints.
 src/stdlib/datetime.gs:128	dt_parse_fields	(s:ints,input:ints,z:int,offset:int,spelling:int)->ints	-	Parse fields (s, input, z, ...) -> ints.
 src/stdlib/datetime.gs:135	dt_parse_offset	(s:ints,input:ints,z:int)->ints	-	Parse offset (s, input, z) -> ints.
-src/stdlib/datetime.gs:144	dt_parse	(s:ints,input:ints)->ints	-	Parse (s, input) -> ints.
-src/stdlib/datetime.gs:156	dt_resolve_leap	(s:ints,adjustment:int)->ints	-	Resolve leap year (s, adjustment) -> ints.
-src/stdlib/datetime.gs:162	dt_unix_millis_floor	(s:ints)->int	-	Unix millis floor (s) -> int.
-src/stdlib/datetime.gs:166	dt_millis_exact	(s:ints)->bool	-	Millis exact (s) -> bool.
-src/stdlib/datetime.gs:169	dt_civil	(s:ints,millis:int,offset:int)->ints	-	Civil (s, millis, offset) -> ints.
-src/stdlib/datetime.gs:181	dt_put2	(s:ints,i:int,n:int)->ints	-	Put2 (s, i, n) -> ints.
-src/stdlib/datetime.gs:184	dt_put3	(s:ints,i:int,n:int)->ints	-	Put3 (s, i, n) -> ints.
-src/stdlib/datetime.gs:187	dt_put4	(s:ints,i:int,n:int)->ints	-	Put4 (s, i, n) -> ints.
-src/stdlib/datetime.gs:190	dt_render_utc	(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,millis:int)->ints	-	Render UTC (s, y, m, ...) -> ints.
-src/stdlib/datetime.gs:199	dt_format_civil	(s:ints)->ints	-	Format civil (s) -> ints.
-src/stdlib/datetime.gs:204	dt_format_utc	(s:ints,millis:int)->ints	-	Format UTC (s, millis) -> ints.
-src/stdlib/datetime.gs:211	dt_format_timespec_finish	(s:ints,nanoseconds:int)->ints	-	Format timespec finish (s, nanoseconds) -> ints.
-src/stdlib/datetime.gs:217	dt_format_timespec	(s:ints,seconds:int,nanoseconds:int)->ints	-	Format timespec (s, seconds, nanoseconds) -> ints.
-src/stdlib/datetime.gs:226	dt_due	(now:int,deadline:int,enabled:bool)->bool	-	Due (now, deadline, enabled) -> bool.
-src/stdlib/datetime.gs:228	dt_lease_expired	(now:int,acquired:int,ttl:int)->bool	-	Lease expired (now, acquired, ttl) -> bool.
-src/stdlib/datetime.gs:230	dt_retry_next	(delay:int,cap:int)->int	-	Retry next (delay, cap) -> int.
-src/stdlib/datetime.gs:232	dt_retry_step	(delay:int,i:int,cap:int)->int	-	Retry step (delay, i, cap) -> int.
-src/stdlib/datetime.gs:234	dt_retry_owned_step	(s:ints,i:int,cap:int)->ints	-	Retry owned step (s, i, cap) -> ints.
-src/stdlib/datetime.gs:240	dt_retry_into	(s:ints,attempt:int,initial:int,cap:int)->ints	-	Retry into (s, attempt, initial, cap) -> ints.
-src/stdlib/datetime.gs:246	dt_retry_delay	(attempt:int,initial:int,cap:int)->int	-	Retry delay (attempt, initial, cap) -> int.
-src/stdlib/datetime.gs:251	dt_next_daily	(now:int,offset:int,h:int,m:int,s:int)->int	-	Next daily (now, offset, h, ...) -> int.
-src/stdlib/datetime.gs:263	dt_http_word3	(input:ints,i:int)->int	-	Http word3 (input, i) -> int.
-src/stdlib/datetime.gs:267	dt_http_word4	(input:ints,i:int)->int	-	Http word4 (input, i) -> int.
-src/stdlib/datetime.gs:271	dt_http_month_code	(n:int)->int	-	Http month code (n) -> int.
-src/stdlib/datetime.gs:273	dt_http_week_code	(n:int)->int	-	Http week code (n) -> int.
-src/stdlib/datetime.gs:275	dt_http_month	(input:ints,i:int)->int	-	Http month (input, i) -> int.
-src/stdlib/datetime.gs:278	dt_http_week	(input:ints)->int	-	Http week (input) -> int.
-src/stdlib/datetime.gs:281	dt_http_week_long	(input:ints,n:int)->int	-	Http week long (input, n) -> int.
-src/stdlib/datetime.gs:290	dt_http_time_syntax	(input:ints,i:int)->bool	-	Http time syntax (input, i) -> bool.
-src/stdlib/datetime.gs:293	dt_http_fields	(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,w:int)->ints	-	Http fields (s, y, m, ...) -> ints.
-src/stdlib/datetime.gs:298	dt_http_parse_imf	(s:ints,input:ints)->ints	-	Http parse imf (s, input) -> ints.
-src/stdlib/datetime.gs:306	dt_http_parse_asctime	(s:ints,input:ints)->ints	-	Http parse asctime (s, input) -> ints.
-src/stdlib/datetime.gs:316	dt_http_after_anniversary	(day:int,y:int,now:int,m:int,d:int,h:int,minute:int,second:int)->bool	-	Http after anniversary (day, y, now, ...) -> bool.
-src/stdlib/datetime.gs:320	dt_http_obsolete_year	(now:int,yy:int,m:int,d:int,h:int,minute:int,second:int)->int	-	Http obsolete year (now, yy, m, ...) -> int.
-src/stdlib/datetime.gs:325	dt_http_parse_obsolete_fields	(s:ints,input:ints,now:int,c:int,w:int)->ints	-	Http parse obsolete fields (s, input, now, ...) -> ints.
-src/stdlib/datetime.gs:333	dt_http_parse_obsolete	(s:ints,input:ints,now:int,c:int)->ints	-	Http parse obsolete (s, input, now, c) -> ints.
-src/stdlib/datetime.gs:341	dt_http_parse	(s:ints,input:ints,now:int)->ints	-	Http parse (s, input, now) -> ints.
-src/stdlib/datetime.gs:351	dt_http_put_word3	(s:ints,i:int,c:int)->ints	-	Http put word3 (s, i, c) -> ints.
-src/stdlib/datetime.gs:354	dt_http_render	(s:ints,w:int,y:int,m:int,d:int,h:int,minute:int,second:int)->ints	-	Http render (s, w, y, ...) -> ints.
-src/stdlib/datetime.gs:363	dt_http_format_civil	(s:ints)->ints	-	Http format civil (s) -> ints.
-src/stdlib/datetime.gs:369	dt_http_format	(s:ints,millis:int)->ints	-	Http format (s, millis) -> ints.
-src/stdlib/datetime.gs:377	dt_http_delta_step	(s:ints,i:int,input:ints,cap:int)->ints	-	Http delta step (s, i, input, cap) -> ints.
-src/stdlib/datetime.gs:384	dt_http_retry_delta	(s:ints,input:ints,cap:int)->ints	-	Http retry delta (s, input, cap) -> ints.
-src/stdlib/datetime.gs:387	dt_http_retry_date	(s:ints,now:int,cap:int)->ints	-	Http retry date (s, now, cap) -> ints.
-src/stdlib/datetime.gs:392	dt_http_retry_after	(s:ints,input:ints,now:int,cap:int)->ints	-	Http retry after (s, input, now, cap) -> ints.
+src/stdlib/datetime.gs:146	dt_parse	(s:ints,input:ints)->ints	-	Status 1 complete, 2 syntax, 3 range, 4 insufficient capacity, 5 leap label needs day data.
+src/stdlib/datetime.gs:158	dt_resolve_leap	(s:ints,adjustment:int)->ints	-	Resolve leap year (s, adjustment) -> ints.
+src/stdlib/datetime.gs:165	dt_unix_millis_floor	(s:ints)->int	-	Return -9007199254740991 for non-complete status or a leap marker; not a valid epoch result.
+src/stdlib/datetime.gs:169	dt_millis_exact	(s:ints)->bool	-	True for a complete non-leap state whose nanoseconds are a multiple of 1000000 and subnanosecond tail is zero.
+src/stdlib/datetime.gs:174	dt_civil	(s:ints,millis:int,offset:int)->ints	-	Require at least 16 state cells; status 1 complete, 3 out of range, 4 insufficient capacity.
+src/stdlib/datetime.gs:186	dt_put2	(s:ints,i:int,n:int)->ints	-	Put2 (s, i, n) -> ints.
+src/stdlib/datetime.gs:189	dt_put3	(s:ints,i:int,n:int)->ints	-	Put3 (s, i, n) -> ints.
+src/stdlib/datetime.gs:192	dt_put4	(s:ints,i:int,n:int)->ints	-	Put4 (s, i, n) -> ints.
+src/stdlib/datetime.gs:195	dt_render_utc	(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,millis:int)->ints	-	Render UTC (s, y, m, ...) -> ints.
+src/stdlib/datetime.gs:205	dt_format_civil	(s:ints)->ints	-	Pass non-complete states through unchanged. Complete state produces 24 ASCII cells at offset 8.
+src/stdlib/datetime.gs:211	dt_format_utc	(s:ints,millis:int)->ints	-	32+ cells; status 1: 24 ASCII cells at offset 8; 3 range, 4 capacity.
+src/stdlib/datetime.gs:218	dt_format_timespec_finish	(s:ints,nanoseconds:int)->ints	-	Format timespec finish (s, nanoseconds) -> ints.
+src/stdlib/datetime.gs:225	dt_format_timespec	(s:ints,seconds:int,nanoseconds:int)->ints	-	No normalization. Require 38+ cells; status 1: 30 ASCII cells at offset 8; 3 range, 4 capacity.
+src/stdlib/datetime.gs:234	dt_due	(now:int,deadline:int,enabled:bool)->bool	-	Due (now, deadline, enabled) -> bool.
+src/stdlib/datetime.gs:236	dt_lease_expired	(now:int,acquired:int,ttl:int)->bool	-	Lease expired (now, acquired, ttl) -> bool.
+src/stdlib/datetime.gs:238	dt_retry_next	(delay:int,cap:int)->int	-	Retry next (delay, cap) -> int.
+src/stdlib/datetime.gs:240	dt_retry_step	(delay:int,i:int,cap:int)->int	-	Retry step (delay, i, cap) -> int.
+src/stdlib/datetime.gs:242	dt_retry_owned_step	(s:ints,i:int,cap:int)->ints	-	Retry owned step (s, i, cap) -> ints.
+src/stdlib/datetime.gs:248	dt_retry_into	(s:ints,attempt:int,initial:int,cap:int)->ints	-	Retry into (s, attempt, initial, cap) -> ints.
+src/stdlib/datetime.gs:254	dt_retry_delay	(attempt:int,initial:int,cap:int)->int	-	Retry delay (attempt, initial, cap) -> int.
+src/stdlib/datetime.gs:259	dt_next_daily	(now:int,offset:int,h:int,m:int,s:int)->int	-	Next daily (now, offset, h, ...) -> int.
+src/stdlib/datetime.gs:271	dt_http_word3	(input:ints,i:int)->int	-	Http word3 (input, i) -> int.
+src/stdlib/datetime.gs:275	dt_http_word4	(input:ints,i:int)->int	-	Http word4 (input, i) -> int.
+src/stdlib/datetime.gs:279	dt_http_month_code	(n:int)->int	-	Http month code (n) -> int.
+src/stdlib/datetime.gs:281	dt_http_week_code	(n:int)->int	-	Http week code (n) -> int.
+src/stdlib/datetime.gs:283	dt_http_month	(input:ints,i:int)->int	-	Http month (input, i) -> int.
+src/stdlib/datetime.gs:286	dt_http_week	(input:ints)->int	-	Http week (input) -> int.
+src/stdlib/datetime.gs:289	dt_http_week_long	(input:ints,n:int)->int	-	Http week long (input, n) -> int.
+src/stdlib/datetime.gs:298	dt_http_time_syntax	(input:ints,i:int)->bool	-	Http time syntax (input, i) -> bool.
+src/stdlib/datetime.gs:301	dt_http_fields	(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,w:int)->ints	-	Http fields (s, y, m, ...) -> ints.
+src/stdlib/datetime.gs:306	dt_http_parse_imf	(s:ints,input:ints)->ints	-	Http parse imf (s, input) -> ints.
+src/stdlib/datetime.gs:314	dt_http_parse_asctime	(s:ints,input:ints)->ints	-	Http parse asctime (s, input) -> ints.
+src/stdlib/datetime.gs:324	dt_http_after_anniversary	(day:int,y:int,now:int,m:int,d:int,h:int,minute:int,second:int)->bool	-	Http after anniversary (day, y, now, ...) -> bool.
+src/stdlib/datetime.gs:328	dt_http_obsolete_year	(now:int,yy:int,m:int,d:int,h:int,minute:int,second:int)->int	-	Http obsolete year (now, yy, m, ...) -> int.
+src/stdlib/datetime.gs:333	dt_http_parse_obsolete_fields	(s:ints,input:ints,now:int,c:int,w:int)->ints	-	Http parse obsolete fields (s, input, now, ...) -> ints.
+src/stdlib/datetime.gs:341	dt_http_parse_obsolete	(s:ints,input:ints,now:int,c:int)->ints	-	Http parse obsolete (s, input, now, c) -> ints.
+src/stdlib/datetime.gs:349	dt_http_parse	(s:ints,input:ints,now:int)->ints	-	Http parse (s, input, now) -> ints.
+src/stdlib/datetime.gs:359	dt_http_put_word3	(s:ints,i:int,c:int)->ints	-	Http put word3 (s, i, c) -> ints.
+src/stdlib/datetime.gs:362	dt_http_render	(s:ints,w:int,y:int,m:int,d:int,h:int,minute:int,second:int)->ints	-	Http render (s, w, y, ...) -> ints.
+src/stdlib/datetime.gs:371	dt_http_format_civil	(s:ints)->ints	-	Http format civil (s) -> ints.
+src/stdlib/datetime.gs:377	dt_http_format	(s:ints,millis:int)->ints	-	Http format (s, millis) -> ints.
+src/stdlib/datetime.gs:385	dt_http_delta_step	(s:ints,i:int,input:ints,cap:int)->ints	-	Http delta step (s, i, input, cap) -> ints.
+src/stdlib/datetime.gs:392	dt_http_retry_delta	(s:ints,input:ints,cap:int)->ints	-	Http retry delta (s, input, cap) -> ints.
+src/stdlib/datetime.gs:395	dt_http_retry_date	(s:ints,now:int,cap:int)->ints	-	Http retry date (s, now, cap) -> ints.
+src/stdlib/datetime.gs:400	dt_http_retry_after	(s:ints,input:ints,now:int,cap:int)->ints	-	Http retry after (s, input, now, cap) -> ints.
 src/stdlib/dns.gs:16	dns_zero	(s:ints,i:int)->ints	-	Zero (s, i) -> ints.
 src/stdlib/dns.gs:18	dns_fail	(s:ints,status:int)->ints	-	Fail (s, status) -> ints.
 src/stdlib/dns.gs:20	dns_start	(s:ints)->int	-	Start (s) -> int.
@@ -20928,18 +20928,18 @@ std/test.gs:49	assert_rc	(st:int, out:int, rc:int, exp_rc:int, name:int) -> int	
 std/test.gs:55	assert_str_eq	(st:int, out:int, a:int, b:int, n:int, name:int) -> int	write,buf	Record and emit the result using the same state, label, and output-buffer contract as assert_eq.
 std/test.gs:61	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -> int	write,buf	[test] assert sha256. Params: (st, out, ctx, exp_hex, name). Returns: int (negative/non-zero signals contract error).
 std/test.gs:69	test_finish	(st:int, out:int) -> int	write,buf	Caller provides initialized 64-byte state; a writable 35-byte output buffer suffices for two maximum unsigned 32-bit counters.
-std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	Return the nominal day length in seconds: 86400. No leap-second or clock adjustment.
+std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	Return the nominal hour length in seconds: 3600.
 std/time_core.gs:15	std_dt_is_leap_year	(year:int) -> int	-	This Gregorian leap-year predicate does not validate the civil year range; std_time_is_valid_date checks years 0000..9999.
 std/time_core.gs:25	std_time_days_in_month	(year:int, month:int) -> int	-	Return 0 for month values outside 1..12. This helper does not validate the year; std_time_is_valid_date checks the full civil date.
 std/time_core.gs:31	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	Return 1 for valid proleptic Gregorian dates in years 0000..9999; otherwise 0.
-std/time_core.gs:36	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	[time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:40	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	[time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:49	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:54	std_tz_meta_words	() -> int	-	[tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/time_core.gs:57	std_tz_status_err	() -> int	-	Restored Wave 7 (dfaee1897): timezone error status code.
-std/time_core.gs:60	std_dt_seconds_per_min	() -> int	-	Restored Wave 8 PQC-safe std helper `std_dt_seconds_per_min`.
-std/time_core.gs:62	std_tz_status_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_tz_status_ok`.
+std/time_core.gs:37	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	Ordinary clock fields only; leap-second label 60 is not accepted by this predicate.
+std/time_core.gs:42	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	Both signs are accepted with zero hours and minutes; checks numeric fields only.
+std/time_core.gs:51	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:56	std_tz_meta_words	() -> int	-	[tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/time_core.gs:59	std_tz_status_err	() -> int	-	Restored Wave 7 (dfaee1897): timezone error status code.
+std/time_core.gs:62	std_dt_seconds_per_min	() -> int	-	Return the nominal minute length in seconds: 60.
+std/time_core.gs:64	std_tz_status_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_tz_status_ok`.
 std/unicode_text.gs:9	std_cc_is_ctrl	(b:int) -> int	-	[unicode text] std cc is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:13	std_cc_is_key_char	(b:int) -> int	-	[unicode text] std cc is key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:17	std_cc_is_digit	(c:int) -> int	-	[unicode text] std cc is digit. Params: (c). Returns: int (negative/non-zero signals contract error).

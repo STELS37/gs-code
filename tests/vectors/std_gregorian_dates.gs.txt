@@ -9,6 +9,27 @@ fn gc_month(total:int,index:int,year:int) -> int =
 /// The Gregorian weekday and leap-day pattern repeats every 400 years.
 fn gc_year(total:int,i:int) -> int =
   total<0 ? -1 : iterate(gc_month,12,total,i);
+/// Fixed reference masks for years modulo 400, calculated independently.
+fn edge_mask(i:int)->int = i==0?286331153:i==1?286331153:i==2?286331153:i==3?286331137:i==4?286331153:i==5?286331153:i==6?286330897:i==7?286331153:i==8?286331153:i==9?286327057:i==10?286331153:i==11?286331153:4369;
+/// Leap-year pattern residue without using the library remainder operation.
+fn edge_leap(r:int)->int = u32_and(u32_shr(edge_mask(u32_shr(r,5)),u32_and(r,31)),1);
+/// Starting year of a fixed signed cohort; each cohort contains 400 representable values.
+fn edge_start(k:int)->int = k==0?-400:k==1?10000:k==2?-4294967396:k==3?4294967196:k==4?(-9223372036854775807-1):9223372036854775408;
+/// Independently calculated nonnegative residue of the selected cohort start.
+fn edge_residue(k:int)->int = k==0?0:k==1?0:k==2?204:k==3?396:k==4?192:208;
+/// Compare every year in one 400-year signed scalar cohort outside the supported civil range.
+fn edge_year(rc:int,i:int,y0:int,r0:int)->int =
+  rc!=0 ? rc :
+  let y=y0+i in let n=r0+i in let m=n>=400 ? n-400 : n in let want=edge_leap(m) in
+  std_dt_is_leap_year(y)!=want ? 1 :
+  std_time_days_in_month(y,2)!=28+want ? 2 :
+  std_time_days_in_month(y,0)!=0 || std_time_days_in_month(y,13)!=0 ? 3 :
+  std_time_days_in_month(y,6)!=30 || std_time_days_in_month(y,1)!=31 ? 4 :
+  std_time_is_valid_date(y,2,28)!=0 || std_time_is_valid_date(y,12,31)!=0 ? 5 : 0;
+/// Traverse one independently fixed 400-year cohort; propagate a bounded failure code.
+fn edge_cohort(rc:int,k:int)->int =
+  rc!=0 ? rc : let n=iterate(edge_year,400,0,edge_start(k),edge_residue(k)) in n!=0 ? 8*k+n : 0;
+
 /// Check both ends of the four-digit Gregorian year range and century crossings.
 effect(exit) fn main() -> int =
   sys_exit(std_time_is_valid_date(0,2,29) != 1 ? 1 :
@@ -25,4 +46,5 @@ effect(exit) fn main() -> int =
     std_time_is_valid_date(2024,0,1) != 0 ? 12 :
     std_time_is_valid_date(2024,13,1) != 0 ? 13 :
     std_time_is_valid_date(2024,1,0) != 0 ? 14 :
-    iterate(gc_year,400,0) != 146097 ? 15 : 0);
+    iterate(gc_year,400,0) != 146097 ? 15 :
+    let n=iterate(edge_cohort,6,0) in n==0 ? 0 : 32+n);

@@ -140,7 +140,9 @@ fn dt_parse_offset(s:ints,input:ints,z:int)->ints =
   h<0 || m<0 ? dt_fail(s,2) : h>23 || m>59 ? dt_fail(s,3) :
   let offset=(60*h+m)*(c==45?-1:1) in
   dt_parse_fields(s,input,z,offset,c==45 && offset==0?2:0);
-/// Parse (s, input) -> ints.
+/// Parse supplied ASCII civil timestamp cells into a caller-provided 16-cell-or-larger state.
+/// Years 0000..9999; T/t separator; optional fractional digits; Z/z or signed HH:MM offset.
+/// Status 1 complete, 2 syntax, 3 range, 4 insufficient capacity, 5 leap label needs day data.
 fn dt_parse(s:ints,input:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<16 ? dt_fail(s,4) :
@@ -158,14 +160,17 @@ fn dt_resolve_leap(s:ints,adjustment:int)->ints =
   adjustment< -1 || adjustment>1 ? dt_fail(s,3) :
   (ints_get(s,9,0)==1 && adjustment!=1) ||
   (adjustment== -1 && ints_get(s,2,0)==86399) ? dt_fail(s,3) : ints_set(s,0,1);
-/// Unix millis floor (s) -> int.
+/// Return Unix epoch milliseconds rounded down for a complete non-leap state from this API.
+/// Return -9007199254740991 for non-complete status or a leap marker; not a valid epoch result.
 fn dt_unix_millis_floor(s:ints)->int =
   dt_status(s)!=1 || ints_get(s,9,0)!=0 ? -9007199254740991 :
   ints_get(s,1,0)*86400000+ints_get(s,2,0)*1000+dt_quot(ints_get(s,3,0),1000000);
-/// Millis exact (s) -> bool.
+/// True for a complete non-leap state whose nanoseconds are a multiple of 1000000 and subnanosecond tail is zero.
 fn dt_millis_exact(s:ints)->bool =
   dt_status(s)==1 && ints_get(s,9,0)==0 && ints_get(s,8,0)==0 && dt_mod(ints_get(s,3,0),1000000)==0;
-/// Civil (s, millis, offset) -> ints.
+/// Convert signed Unix epoch milliseconds to local civil fields with offset minutes -1439..1439.
+/// The local sum millis+offset*60000 must be in -62167219200000..253402300799999 inclusive (years 0000..9999).
+/// Require at least 16 state cells; status 1 complete, 3 out of range, 4 insufficient capacity.
 fn dt_civil(s:ints,millis:int,offset:int)->ints =
   ints_len(s)<16 ? dt_fail(s,4) :
   offset< -1439 || offset>1439 || millis< -62167305600000 || millis>253402387199999 ? dt_fail(s,3) :
@@ -195,12 +200,14 @@ fn dt_render_utc(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,millis:int
   ints_set(ints_set(ints_set(ints_set(v,31,90),0,1),1,8),2,24);
 // Text result: status, start cell, ASCII byte count, reserved cells 3..7;
 // payload starts at cell 8. The standard Linux outputSlice emits the bytes.
-/// Format civil (s) -> ints.
+/// Internal renderer of an already-normalized UTC state (at least 32 cells); does not apply offsets.
+/// Pass non-complete states through unchanged. Complete state produces 24 ASCII cells at offset 8.
 fn dt_format_civil(s:ints)->ints =
   dt_status(s)!=1 ? s :
   dt_render_utc(iterate(dt_zero,8,s),ints_get(s,10,0),ints_get(s,11,0),ints_get(s,12,0),
     ints_get(s,13,0),ints_get(s,14,0),ints_get(s,15,0),dt_quot(ints_get(s,3,0),1000000));
-/// Format UTC (s, millis) -> ints.
+/// Render UTC Unix milliseconds in -62167219200000..253402300799999 inclusive.
+/// 32+ cells; status 1: 24 ASCII cells at offset 8; 3 range, 4 capacity.
 fn dt_format_utc(s:ints,millis:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<32 ? dt_fail(s,4) : dt_format_civil(dt_civil(s,millis,0));
@@ -213,7 +220,8 @@ fn dt_format_timespec_finish(s:ints,nanoseconds:int)->ints =
   let millis=dt_quot(nanoseconds,1000000) in let micros=dt_quot(nanoseconds,1000) in
   let a=dt_put3(s,28,millis) in let b=dt_put3(a,31,micros-1000*millis) in
   ints_set(ints_set(dt_put3(b,34,nanoseconds-1000*micros),37,90),2,30);
-/// Format timespec (s, seconds, nanoseconds) -> ints.
+/// Render UTC Unix seconds -62167219200..253402300799 and nanoseconds 0..999999999 inclusive.
+/// No normalization. Require 38+ cells; status 1: 30 ASCII cells at offset 8; 3 range, 4 capacity.
 fn dt_format_timespec(s:ints,seconds:int,nanoseconds:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<38 ? dt_fail(s,4) :
