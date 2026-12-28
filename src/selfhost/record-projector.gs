@@ -788,6 +788,31 @@ fn tp_iter_push_cap(s:ints,i:int,g:ints,id:int,np:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = let lo=ints_get(s, 6, 0),x=ints_get(g,9+26*(id-1)+(8+i),0) in
   let slot=np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(x-lo), 0) in tf_n(g,x,1)==5 ? tf_ld2(s,slot) : tf_t1(s,32,slot);
+/// Emit existing 1-operand lowered record in the same order.
+fn tp_lower1(s:ints,a:int,op:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_t1(s,32,a),op);
+
+/// Emit existing 2-operand lowered record in the same order.
+fn tp_lower2(s:ints,a:int,b:int,op:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_t1(tf_t1(s,32,a),32,b),op);
+
+/// Emit existing 3-operand lowered record in the same order.
+fn tp_lower3(s:ints,a:int,b:int,c:int,op:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),op);
+
+/// Emit existing 4-operand lowered record in the same order.
+fn tp_lower4(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),op);
+
+/// Emit existing 5-operand lowered record in the same order.
+fn tp_lower5(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints
+ensures ints_len(result)==ints_len(s)
+= tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),op);
+
 /// Computes updated state for typed-record projection opcode continue.
 fn tp_op_go(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints
 ensures ints_len(result)==ints_len(s)
@@ -795,120 +820,120 @@ ensures ints_len(result)==ints_len(s)
   tf_label_now(tp_cond_arm(tf_label_now(tf_tok(tp_cond_arm(tf_tok(tf_t1(ints_set(s,4,__lv1078_1),32,a),4,0,0,__lv1078_0),b,__ia1078_4),5,0,0,__lv1078_1),__lv1078_0),c,__ia1078_4),__lv1078_1)) :
   k>=19&&k<=20 ? (let l__97040=ints_get(s, 4, 0)+1,z=l__97040+1 in
   tf_label_now(tp_bool_arm(tf_label_now(tf_tok(tp_bool_arm(tf_tok(tf_t1(ints_set(s,4,z),32,a),4,0,0,l__97040),b,k==19,1),5,0,0,z),l__97040),b,k!=19,0),z)) :
-  k==21 ? tf_t0(tf_t1(s,32,a),69) :
+  k==21 ? tp_lower1(s,a,69) :
   k==28 || (k>=13&&k<=14 && tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1)==5) ? (let __i165_0=tf_tk4(s,32,a,32,a+1,32,b,32,b+1) in k==28 ? tf_t0(__i165_0,28) : tf_t1(__i165_0,29,k==14?1:0)) :
   k==29 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),24) :
   (k==44 ? tf_t0(tf_ld2(s,a),25) :
   k==36 ? tf_t1(s,32,a) :
   k==45 ? tf_t0(tf_t1(tf_t1(tf_ld2(s,a),32,b),32,c),31) :
   k==53 ? tf_t0(s,308) :
-  k==54 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),309) :
-  k==55 ? tf_t0(tf_t1(s,32,a),310) :
-  k==56 ? tf_t0(tf_t1(s,32,a),311) :
-  k==57 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),312) :
-  k==58 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),313) :
-  k==59 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),314) :
-  k==60 ? tf_t0(tf_t1(s,32,a),315) :
-  k==61 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),316) :
-  k==62 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),317) :
-  k==63 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),318) :
-  k==64 ? tf_t0(tf_t1(s,32,a),320) :
-  k==65 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),321) :
-  k==66 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),322) :
-  k==67 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),323) :
-  k==68 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),324) :
-  k==69 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),325) :
-  k==70 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),326) :
- k==71 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),327) :
+  k==54 ? tp_lower2(s,a,b,309) :
+  k==55 ? tp_lower1(s,a,310) :
+  k==56 ? tp_lower1(s,a,311) :
+  k==57 ? tp_lower3(s,a,b,c,312) :
+  k==58 ? tp_lower3(s,a,b,c,313) :
+  k==59 ? tp_lower4(s,g,id,np,a,b,c,314) :
+  k==60 ? tp_lower1(s,a,315) :
+  k==61 ? tp_lower2(s,a,b,316) :
+  k==62 ? tp_lower2(s,a,b,317) :
+  k==63 ? tp_lower2(s,a,b,318) :
+  k==64 ? tp_lower1(s,a,320) :
+  k==65 ? tp_lower3(s,a,b,c,321) :
+  k==66 ? tp_lower2(s,a,b,322) :
+  k==67 ? tp_lower3(s,a,b,c,323) :
+  k==68 ? tp_lower3(s,a,b,c,324) :
+  k==69 ? tp_lower3(s,a,b,c,325) :
+  k==70 ? tp_lower5(s,g,id,np,a,b,c,326) :
+ k==71 ? tp_lower2(s,a,b,327) :
  k==72 ? tf_t0(s,328) :
- k==73 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),329) :
- k==74 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),330) :
- k==75 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),331) :
- k==76 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),332) :
- k==77 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),333) :
- k==78 ? tf_t0(tf_t1(s,32,a),334) :
- k==79 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),335) :
-k==80 ? tf_t0(tf_t1(s,32,a),336) :
-k==81 ? tf_t0(tf_t1(s,32,a),337) :
+ k==73 ? tp_lower3(s,a,b,c,329) :
+ k==74 ? tp_lower4(s,g,id,np,a,b,c,330) :
+ k==75 ? tp_lower2(s,a,b,331) :
+ k==76 ? tp_lower2(s,a,b,332) :
+ k==77 ? tp_lower3(s,a,b,c,333) :
+ k==78 ? tp_lower1(s,a,334) :
+ k==79 ? tp_lower2(s,a,b,335) :
+k==80 ? tp_lower1(s,a,336) :
+k==81 ? tp_lower1(s,a,337) :
 k==82 ? tf_t0(s,338) :
-k==83 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),339) :
-k==84 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),340) :
-k==85 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),341) :
-k==86 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),342) :
-k==87 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),343) :
-k==88 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),344) :
-k==89 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),345) :
-k==90 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),346) :
-k==91 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),347) :
-k==92 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),348) :
+k==83 ? tp_lower2(s,a,b,339) :
+k==84 ? tp_lower3(s,a,b,c,340) :
+k==85 ? tp_lower3(s,a,b,c,341) :
+k==86 ? tp_lower3(s,a,b,c,342) :
+k==87 ? tp_lower5(s,g,id,np,a,b,c,343) :
+k==88 ? tp_lower2(s,a,b,344) :
+k==89 ? tp_lower2(s,a,b,345) :
+k==90 ? tp_lower2(s,a,b,346) :
+k==91 ? tp_lower3(s,a,b,c,347) :
+k==92 ? tp_lower4(s,g,id,np,a,b,c,348) :
 k==93 ? tf_t0(s,349) :
-k==94 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),350) :
-k==95 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),351) :
-k==96 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),352) :
-k==97 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),353) :
-k==98 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),354) :
-k==99 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),355) :
-k==100 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),356) :
-k==101 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),357) :
-k==102 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),358) :
+k==94 ? tp_lower3(s,a,b,c,350) :
+k==95 ? tp_lower2(s,a,b,351) :
+k==96 ? tp_lower2(s,a,b,352) :
+k==97 ? tp_lower2(s,a,b,353) :
+k==98 ? tp_lower4(s,g,id,np,a,b,c,354) :
+k==99 ? tp_lower3(s,a,b,c,355) :
+k==100 ? tp_lower2(s,a,b,356) :
+k==101 ? tp_lower2(s,a,b,357) :
+k==102 ? tp_lower2(s,a,b,358) :
 k==103 ? tf_t0(s,359) :
-k==104 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),360) :
-k==105 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),361) :
-k==106 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),362) :
+k==104 ? tp_lower5(s,g,id,np,a,b,c,360) :
+k==105 ? tp_lower2(s,a,b,361) :
+k==106 ? tp_lower3(s,a,b,c,362) :
 k==107 ? tf_t0(s,363) :
-k==108 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),364) :
-k==109 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),365) :
-k==110 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),366) :
+k==108 ? tp_lower2(s,a,b,364) :
+k==109 ? tp_lower2(s,a,b,365) :
+k==110 ? tp_lower2(s,a,b,366) :
 k==111 ? tf_t0(s,367) :
-k==112 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),368) :
-k==113 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),369) :
-k==114 ? tf_t0(tf_t1(s,32,a),370) :
-k==115 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),371) :
-k==116 ? tf_t0(tf_t1(s,32,a),372) :
-k==117 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),373) :
-k==118 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),374) :
-k==119 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),375) :
-k==120 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),376) :
-k==121 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),377) :
-k==122 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),378) :
-k==123 ? tf_t0(tf_t1(s,32,a),379) :
-k==124 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),380) :
-k==125 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),381) :
-k==126 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),382) :
-k==127 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),383) :
-k==128 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),384) :
-k==129 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),385) :
-k==130 ? tf_t0(tf_t1(s,32,a),386) :
-k==131 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),387) :
-k==132 ? tf_t0(tf_t1(s,32,a),388) :
-k==133 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),389) :
-k==134 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),390) :
-k==135 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),391) :
-k==136 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),392) :
-k==137 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),393) :
-k==138 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),394) :
-k==139 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),395) :
-k==140 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),396) :
-k==141 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),397) :
-k==142 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),398) :
-k==143 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),399) :
-k==144 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(10),0)-ints_get(s, 6, 0)), 0)),400) :
-k==145 ? tf_t0(tf_t1(s,32,a),401) :
-k==146 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),402) :
-k==147 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),403) :
-k==148 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),404) :
-k==149 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),405) :
-k==150 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),406) :
-k==151 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),407) :
-k==152 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),408) :
-k==153 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),409) :
-k==154 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),410) :
-k==155 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),411) :
-k==156 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),412) :
-k==157 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),413) :
-k==173 ? tf_t0(tf_t1(s,32,a),414) :
-k==174 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),415) :
-k==175 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, (ints_len(s)==4194304?1070000:912000)+(ints_get(g,9+26*(id-1)+(9),0)-ints_get(s, 6, 0)), 0)),416) :
+k==112 ? tp_lower3(s,a,b,c,368) :
+k==113 ? tp_lower4(s,g,id,np,a,b,c,369) :
+k==114 ? tp_lower1(s,a,370) :
+k==115 ? tp_lower2(s,a,b,371) :
+k==116 ? tp_lower1(s,a,372) :
+k==117 ? tp_lower2(s,a,b,373) :
+k==118 ? tp_lower2(s,a,b,374) :
+k==119 ? tp_lower3(s,a,b,c,375) :
+k==120 ? tp_lower4(s,g,id,np,a,b,c,376) :
+k==121 ? tp_lower4(s,g,id,np,a,b,c,377) :
+k==122 ? tp_lower2(s,a,b,378) :
+k==123 ? tp_lower1(s,a,379) :
+k==124 ? tp_lower2(s,a,b,380) :
+k==125 ? tp_lower3(s,a,b,c,381) :
+k==126 ? tp_lower3(s,a,b,c,382) :
+k==127 ? tp_lower3(s,a,b,c,383) :
+k==128 ? tp_lower2(s,a,b,384) :
+k==129 ? tp_lower4(s,g,id,np,a,b,c,385) :
+k==130 ? tp_lower1(s,a,386) :
+k==131 ? tp_lower3(s,a,b,c,387) :
+k==132 ? tp_lower1(s,a,388) :
+k==133 ? tp_lower3(s,a,b,c,389) :
+k==134 ? tp_lower3(s,a,b,c,390) :
+k==135 ? tp_lower3(s,a,b,c,391) :
+k==136 ? tp_lower3(s,a,b,c,392) :
+k==137 ? tp_lower2(s,a,b,393) :
+k==138 ? tp_lower2(s,a,b,394) :
+k==139 ? tp_lower3(s,a,b,c,395) :
+k==140 ? tp_lower3(s,a,b,c,396) :
+k==141 ? tp_lower3(s,a,b,c,397) :
+k==142 ? tp_lower5(s,g,id,np,a,b,c,398) :
+k==143 ? tp_lower4(s,g,id,np,a,b,c,399) :
+k==144 ? tp_lower5(s,g,id,np,a,b,c,400) :
+k==145 ? tp_lower1(s,a,401) :
+k==146 ? tp_lower4(s,g,id,np,a,b,c,402) :
+k==147 ? tp_lower4(s,g,id,np,a,b,c,403) :
+k==148 ? tp_lower4(s,g,id,np,a,b,c,404) :
+k==149 ? tp_lower2(s,a,b,405) :
+k==150 ? tp_lower3(s,a,b,c,406) :
+k==151 ? tp_lower3(s,a,b,c,407) :
+k==152 ? tp_lower2(s,a,b,408) :
+k==153 ? tp_lower2(s,a,b,409) :
+k==154 ? tp_lower2(s,a,b,410) :
+k==155 ? tp_lower2(s,a,b,411) :
+k==156 ? tp_lower2(s,a,b,412) :
+k==157 ? tp_lower2(s,a,b,413) :
+k==173 ? tp_lower1(s,a,414) :
+k==174 ? tp_lower2(s,a,b,415) :
+k==175 ? tp_lower4(s,g,id,np,a,b,c,416) :
   k==159 ? (let lb=ints_get(s,980991,0),rs=ints_get(s,980992,0) in lb<=0 ? ints_set(s,0,0) : tf_tok(tf_t1(tf_t1(s,32,a),33,rs),12,0,0,lb)) :
   k==160 ? (let lc=ints_get(s,980990,0) in lc<=0 ? ints_set(s,0,0) : tf_tok(s,12,0,0,lc)) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?ints_get(g,9+26*(id-1)+(3),0):c) :
