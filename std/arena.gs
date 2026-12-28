@@ -323,6 +323,63 @@ fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
   k_get_u32_le(scr, 8 + (_it & 0)) == 1 ?
     (neg == 1 ? (0 - k_get_u64_le(scr, 0)) : k_get_u64_le(scr, 0)) : 0;
 
+// Exact decimal text contract (opt-in; k_parse_i64 retains legacy prefix semantics).
+// Caller owns a valid disjoint 32-byte scratch and a valid input span.
+// Scratch: +0 final value/word or zero on error, +8 u32 status
+// (1 success, 0 syntax, 2 range, 3 argument), +12 internal mode,
+// +16 consumed prefix bytes including a recognized minus sign.
+// First non-digit or overflowing digit is not consumed. Status distinguishes
+// valid zero from failure. Neither API accepts plus, whitespace or trailing bytes.
+
+/// Check an exact decimal extension before multiplication; mode 2 is a u64 word.
+fn k_dec_exact_digit_ok(acc:int,d:int,mode:int)->int =
+  d<0||d>9||mode<0||mode>2 ? 0 :
+  mode==2 ? (acc>=0&&(acc<1844674407370955161||(acc==1844674407370955161&&d<=5)) ? 1:0) :
+  (acc<=0&&(acc > -922337203685477580||(acc == -922337203685477580&&d<=7+mode)) ? 1:0);
+
+/// Exact decimal transition: sticky syntax/range failure, no partial result publication.
+effect(mmap) fn k_dec_exact_step(buf:int,i:int,scr:int)->int =
+  let u=k_get_u32_le(scr,8)!=1 ? 0 :
+    let ch=kb(buf,i) in
+    ch<48||ch>57 ? k_put_u32_le(scr,8,0) :
+    let acc=k_get_u64_le(scr,0) in let mode=k_get_u32_le(scr,12) in let digit=ch-48 in
+    k_dec_exact_digit_ok(acc,digit,mode)!=1 ? k_put_u32_le(scr,8,2) :
+    let value=mode==2 ? acc*10+digit : acc*10-digit in
+    let a=k_put_u64_le(scr,0,value) in
+    k_put_u64_le(scr,16+(a&0),k_get_u64_le(scr,16)+1) in
+  buf+(u&0);
+
+/// Read exact decimal parse status; a null scratch cannot publish a valid result.
+effect(mmap) fn k_decimal_exact_status(scr:int)->int =
+  scr==0 ? 3 : k_get_u32_le(scr,8);
+
+/// Read the consumed prefix byte count from an exact decimal parse.
+effect(mmap) fn k_decimal_exact_consumed(scr:int)->int =
+  scr==0 ? 0 : k_get_u64_le(scr,16);
+
+/// Shared exact parser for signed decimal or unsigned 64-bit word text.
+effect(mmap) fn k_decimal_exact_parse(buf:int,off:int,n:int,scr:int,word:int)->int =
+  scr==0 ? 0 :
+  let bad=off<0||n<0||(n>0&&buf==0)||off>9223372036854775807-n||(word!=0&&word!=1) in
+  let neg=bad||word==1||n==0 ? 0 : kb(buf,off)==45 ? 1:0 in
+  let mode=word==1 ? 2:neg in
+  let status=bad ? 3:n<=neg ? 0:1 in
+  let a=k_put_u64_le(scr,0,0) in let b=k_put_u32_le(scr,8,status) in
+  let c=k_put_u32_le(scr,12,mode) in let d=k_put_u64_le(scr,16,neg) in
+  let it=status!=1 ? 0 : iterate(k_dec_exact_step,n-neg,buf+off+neg,scr+((a+b+c+d)&0)) in
+  k_decimal_exact_status(scr+(it&0))!=1 ? k_put_u64_le(scr,0,0)&0 :
+  let acc=k_get_u64_le(scr,0) in let value=mode==0 ? 0-acc:acc in
+  let w=k_put_u64_le(scr,0,value) in value+(w&0);
+
+/// Parse a complete signed decimal i64 span, allowing only an optional leading minus.
+effect(mmap) fn k_parse_i64_exact(buf:int,off:int,n:int,scr:int)->int =
+  k_decimal_exact_parse(buf,off,n,scr,0);
+
+/// Parse complete unsigned 0..2^64-1 decimal text into its exact existing i64 bit word.
+/// Negative returned words are bit representations, not new unsigned arithmetic.
+effect(mmap) fn k_parse_u64_bits_exact(buf:int,off:int,n:int,scr:int)->int =
+  k_decimal_exact_parse(buf,off,n,scr,1);
+
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
 /// Arena bump-allocator memory: sb init. params: (sb:int, buf:int, cap:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
