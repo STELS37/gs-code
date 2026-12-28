@@ -1,0 +1,25 @@
+/// Native test-only adapter; cells 59..62 carry mode and independent scalar operands.
+/// Result cells 0..15 remain the production civil/parse ABI; 16,17 check millis/exactness.
+fn epochqa_parse(s:ints,input:ints)->ints =
+  let expected=ints_get(s,60,0)*1000000000+ints_get(s,61,0) in
+  let a=dt_parse(s,input) in
+  let actual=dt_unix_millis_floor(a) in let ex=dt_millis_exact(a) in
+  ints_set(ints_set(a,16,actual==expected?1:0),17,ex?1:0);
+fn epochqa_civil(s:ints)->ints =
+  let ms=ints_get(s,60,0)*1000000000+ints_get(s,61,0) in
+  let offset=ints_get(s,62,0) in
+  let a=dt_civil(s,ms,offset) in
+  let actual=dt_unix_millis_floor(a) in let ex=dt_millis_exact(a) in
+  ints_set(ints_set(a,16,actual==ms?1:0),17,ex?1:0);
+fn epochqa_utc(s:ints)->ints =
+  let ms=ints_get(s,60,0)*1000000000+ints_get(s,61,0) in
+  dt_format_utc(s,ms);
+fn epochqa_timespec(s:ints)->ints =
+  let sec=ints_get(s,60,0)*1000000000+ints_get(s,61,0) in
+  let nano=ints_get(s,62,0) in
+  dt_format_timespec(s,sec,nano);
+fn main(s:ints,input:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let mode=ints_get(s,59,-1) in
+  mode==0 ? epochqa_parse(s,input) :
+  mode==1 ? epochqa_civil(s) :
+  mode==2 ? epochqa_utc(s) : epochqa_timespec(s);
