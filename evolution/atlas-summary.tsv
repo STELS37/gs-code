@@ -6,8 +6,8 @@ foreign_files	1
 symbols	38590
 documented_symbols	38590
 code_debt_tags	0
-roadmap_done	120
-roadmap_open	93
+roadmap_done	121
+roadmap_open	100
 dangling_roadmap_refs	0
 callers	128649
 unused_files	3
