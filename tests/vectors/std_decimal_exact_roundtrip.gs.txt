@@ -5,9 +5,10 @@ effect(mmap) fn deq_parse(p:int,s:int,n:int,word:int,want:int,status:int,count:i
  let r=word==1 ? k_parse_u64_bits_exact(p+(canary&0),5,n,s) : k_parse_i64_exact(p+(canary&0),5,n,s) in
  r==want && k_decimal_exact_status(s)==status && k_decimal_exact_consumed(s)==count && k_get_u64_le(s,0)==want && k_get_u64_le(s,24)==1234567 ? 1:0;
 effect(mmap) fn deq_fmt(p:int,s:int,v:int,n:int)->int =
- let a=ksb(p,6,111) in let b=ksb(p,7+n,112) in let end=k_put_i64(p+((a+b)&0),7,v,s) in
- end!=7+n||kb(p,6)!=111||kb(p,7+n)!=112||iterate(deq_byte,n,1,p+7,p+128)!=1 ? 0:
- let r=k_parse_i64_exact(p,7,n,s) in r==v&&k_decimal_exact_status(s)==1&&k_decimal_exact_consumed(s)==n ? 1:0;
+ let a=ksb(p,6,111) in let b=ksb(p,7+n,112) in let c=k_put_u64_le(s,32,9876543) in
+ let end=k_put_i64(p+((a+b+c)&0),7,v,s) in
+ end!=7+n||kb(p,6)!=111||kb(p,7+n)!=112||k_get_u64_le(s,32)!=9876543||iterate(deq_byte,n,1,p+7,p+128)!=1 ? 0:
+ let r=k_parse_i64_exact(p,7,n,s) in r==v&&k_decimal_exact_status(s)==1&&k_decimal_exact_consumed(s)==n&&k_get_u64_le(s,32)==9876543 ? 1:0;
 effect(mmap) fn dec_case_1(p:int,s:int)->int = let _w0=k_put_u64_le(p,5,48) in deq_parse(p,s,1,0,0,1,1);
 effect(mmap) fn dec_case_2(p:int,s:int)->int = let _w0=k_put_u64_le(p,5,12333) in deq_parse(p,s,2,0,0,1,2);
 effect(mmap) fn dec_case_3(p:int,s:int)->int = let _w0=k_put_u64_le(p,5,49) in deq_parse(p,s,1,0,1,1,1);
@@ -241,6 +242,7 @@ effect(mmap) fn fmt_case_112(p:int,s:int)->int = let _w0=k_put_u64_le(p,128,3472
 effect(mmap) fn fmt_case_113(p:int,s:int)->int = let _w0=k_put_u64_le(p,128,3472328296227680305) in let _w1=k_put_u64_le(p,136,3472328296227680304) in let _w2=k_put_u64_le(p,144,3223600) in deq_fmt(p,s,1000000000000000001,19);
 effect(mmap) fn fmt_case_114(p:int,s:int)->int = let _w0=k_put_u64_le(p,128,3472898955697861177) in let _w1=k_put_u64_le(p,136,3834594305099970099) in let _w2=k_put_u64_le(p,144,3551288) in deq_fmt(p,s,9223372036854775806,19);
 effect(mmap) fn fmt_case_115(p:int,s:int)->int = let _w0=k_put_u64_le(p,128,3472898955697861177) in let _w1=k_put_u64_le(p,136,3834594305099970099) in let _w2=k_put_u64_le(p,144,3616824) in deq_fmt(p,s,9223372036854775807,19);
+effect(mmap) fn fmt_case_116(p:int,s:int)->int = let _w0=k_put_u64_le(p,128,3618417120593983789) in let _w1=k_put_u64_le(p,136,3978706198986109744) in let _w2=k_put_u64_le(p,144,942684213) in deq_fmt(p,s,(-9223372036854775807-1),20);
 effect(mmap) fn deq_dense(ok:int,i:int,p:int,s:int)->int =
  ok!=1 ? 0 : let v=i-4096 in let a=ksb(p,6,111) in let end=k_put_i64(p+(a&0),7,v,s) in
  let n=end-7 in let r=k_parse_i64_exact(p,7,n,s) in
@@ -267,5 +269,5 @@ effect(mmap) fn fmt_group_3(p:int,s:int)->int = fmt_case_49(p,s)!=1 ? 49: fmt_ca
 effect(mmap) fn fmt_group_4(p:int,s:int)->int = fmt_case_65(p,s)!=1 ? 65: fmt_case_66(p,s)!=1 ? 66: fmt_case_67(p,s)!=1 ? 67: fmt_case_68(p,s)!=1 ? 68: fmt_case_69(p,s)!=1 ? 69: fmt_case_70(p,s)!=1 ? 70: fmt_case_71(p,s)!=1 ? 71: fmt_case_72(p,s)!=1 ? 72: fmt_case_73(p,s)!=1 ? 73: fmt_case_74(p,s)!=1 ? 74: fmt_case_75(p,s)!=1 ? 75: fmt_case_76(p,s)!=1 ? 76: fmt_case_77(p,s)!=1 ? 77: fmt_case_78(p,s)!=1 ? 78: fmt_case_79(p,s)!=1 ? 79: fmt_case_80(p,s)!=1 ? 80: 0;
 effect(mmap) fn fmt_group_5(p:int,s:int)->int = fmt_case_81(p,s)!=1 ? 81: fmt_case_82(p,s)!=1 ? 82: fmt_case_83(p,s)!=1 ? 83: fmt_case_84(p,s)!=1 ? 84: fmt_case_85(p,s)!=1 ? 85: fmt_case_86(p,s)!=1 ? 86: fmt_case_87(p,s)!=1 ? 87: fmt_case_88(p,s)!=1 ? 88: fmt_case_89(p,s)!=1 ? 89: fmt_case_90(p,s)!=1 ? 90: fmt_case_91(p,s)!=1 ? 91: fmt_case_92(p,s)!=1 ? 92: fmt_case_93(p,s)!=1 ? 93: fmt_case_94(p,s)!=1 ? 94: fmt_case_95(p,s)!=1 ? 95: fmt_case_96(p,s)!=1 ? 96: 0;
 effect(mmap) fn fmt_group_6(p:int,s:int)->int = fmt_case_97(p,s)!=1 ? 97: fmt_case_98(p,s)!=1 ? 98: fmt_case_99(p,s)!=1 ? 99: fmt_case_100(p,s)!=1 ? 100: fmt_case_101(p,s)!=1 ? 101: fmt_case_102(p,s)!=1 ? 102: fmt_case_103(p,s)!=1 ? 103: fmt_case_104(p,s)!=1 ? 104: fmt_case_105(p,s)!=1 ? 105: fmt_case_106(p,s)!=1 ? 106: fmt_case_107(p,s)!=1 ? 107: fmt_case_108(p,s)!=1 ? 108: fmt_case_109(p,s)!=1 ? 109: fmt_case_110(p,s)!=1 ? 110: fmt_case_111(p,s)!=1 ? 111: fmt_case_112(p,s)!=1 ? 112: 0;
-effect(mmap) fn fmt_group_7(p:int,s:int)->int = fmt_case_113(p,s)!=1 ? 113: fmt_case_114(p,s)!=1 ? 114: fmt_case_115(p,s)!=1 ? 115: 0;
+effect(mmap) fn fmt_group_7(p:int,s:int)->int = fmt_case_113(p,s)!=1 ? 113: fmt_case_114(p,s)!=1 ? 114: fmt_case_115(p,s)!=1 ? 115: fmt_case_116(p,s)!=1 ? 116: 0;
 effect(mmap,exit) fn main()->int = let p=sys_mmap_rw(4096) in let s=p+256 in let rdec0=dec_group_0(p,s) in rdec0!=0 ? sys_exit(rdec0): let rdec1=dec_group_1(p,s) in rdec1!=0 ? sys_exit(rdec1): let rdec2=dec_group_2(p,s) in rdec2!=0 ? sys_exit(rdec2): let rdec3=dec_group_3(p,s) in rdec3!=0 ? sys_exit(rdec3): let rdec4=dec_group_4(p,s) in rdec4!=0 ? sys_exit(rdec4): let rdec5=dec_group_5(p,s) in rdec5!=0 ? sys_exit(rdec5): let rdec6=dec_group_6(p,s) in rdec6!=0 ? sys_exit(rdec6): let rdec7=dec_group_7(p,s) in rdec7!=0 ? sys_exit(rdec7): let rfmt0=fmt_group_0(p,s) in rfmt0!=0 ? sys_exit(120+rfmt0): let rfmt1=fmt_group_1(p,s) in rfmt1!=0 ? sys_exit(120+rfmt1): let rfmt2=fmt_group_2(p,s) in rfmt2!=0 ? sys_exit(120+rfmt2): let rfmt3=fmt_group_3(p,s) in rfmt3!=0 ? sys_exit(120+rfmt3): let rfmt4=fmt_group_4(p,s) in rfmt4!=0 ? sys_exit(120+rfmt4): let rfmt5=fmt_group_5(p,s) in rfmt5!=0 ? sys_exit(120+rfmt5): let rfmt6=fmt_group_6(p,s) in rfmt6!=0 ? sys_exit(120+rfmt6): let rfmt7=fmt_group_7(p,s) in rfmt7!=0 ? sys_exit(120+rfmt7): sys_exit(deq_args(p,s)!=1?251:iterate(deq_dense,8193,1,p,s)!=1?252:0);

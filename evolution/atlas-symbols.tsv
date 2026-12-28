@@ -17468,18 +17468,18 @@ std/arena.gs:224	k_cstr_eq_s	(a:int, i:int, scr:int) -> int	buf	[arena] k cstr e
 std/arena.gs:236	k_cstr_eq	(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int	buf	[arena] k cstr eq. Params: (a, aoff, b, boff, maxn, scr). Returns: int (negative/non-zero signals contract error).
 std/arena.gs:245	k_put_cstr_s	(dst:int, i:int, scr:int) -> int	buf	[arena] k put cstr s. Params: (dst, i, scr). Returns: int (negative/non-zero signals contract error).
 std/arena.gs:257	k_put_cstr	(dst:int, off:int, src:int, soff:int, scr:int) -> int	buf	[arena] k put cstr. Params: (dst, off, src, soff, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:267	k_put_dec_rev_s	(scr:int, i:int, unused:int) -> int	buf	[arena] k put dec rev s. Params: (scr, i, unused). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:280	k_put_dec_copy_s	(dst:int, i:int, scr:int) -> int	buf	[arena] k put dec copy s. Params: (dst, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:288	k_put_i64	(buf:int, off:int, v:int, scr:int) -> int	buf	[arena] k put i64. Params: (buf, off, v, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:303	k_parse_i64_s	(buf:int, i:int, scr:int) -> int	buf	[arena] k parse i64 s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:316	k_parse_i64	(buf:int, off:int, maxn:int, scr:int) -> int	buf	[arena] k parse i64. Params: (buf, off, maxn, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:335	k_dec_exact_digit_ok	(acc:int,d:int,mode:int)->int	-	Check an exact decimal extension before multiplication; mode 2 is a u64 word.
-std/arena.gs:341	k_dec_exact_step	(buf:int,i:int,scr:int)->int	buf	Exact decimal transition: sticky syntax/range failure, no partial result publication.
-std/arena.gs:353	k_decimal_exact_status	(scr:int)->int	buf	Read exact decimal parse status; a null scratch cannot publish a valid result.
-std/arena.gs:357	k_decimal_exact_consumed	(scr:int)->int	buf	Read the consumed prefix byte count from an exact decimal parse.
-std/arena.gs:361	k_decimal_exact_parse	(buf:int,off:int,n:int,scr:int,word:int)->int	buf	Shared exact parser for signed decimal or unsigned 64-bit word text.
-std/arena.gs:375	k_parse_i64_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Parse a complete signed decimal i64 span, allowing only an optional leading minus.
-std/arena.gs:380	k_parse_u64_bits_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Negative returned words are bit representations, not new unsigned arithmetic.
+std/arena.gs:266	k_put_dec_rev_s	(scr:int, i:int, unused:int) -> int	buf	Write the magnitude of the signed remainder (-9..9), update quotient/count, and return the same scratch address.
+std/arena.gs:279	k_put_dec_copy_s	(dst:int, i:int, scr:int) -> int	buf	[arena] k put dec copy s. Params: (dst, i, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:286	k_put_i64	(buf:int, off:int, v:int, scr:int) -> int	buf	Caller provides enough output space (1..20 bytes) and disjoint 32-byte scratch; return end offset, not a status.
+std/arena.gs:300	k_parse_i64_s	(buf:int, i:int, scr:int) -> int	buf	Return the same buffer address; scratch+8 records digit presence, +12 records stopping on a nondigit.
+std/arena.gs:314	k_parse_i64	(buf:int, off:int, maxn:int, scr:int) -> int	buf	Scratch+8 is 1 if any digit, else 0; +12 flags a nondigit. Neither is whole-span or range validation.
+std/arena.gs:333	k_dec_exact_digit_ok	(acc:int,d:int,mode:int)->int	-	Check an exact decimal extension before multiplication; mode 2 is a u64 word.
+std/arena.gs:339	k_dec_exact_step	(buf:int,i:int,scr:int)->int	buf	Exact decimal transition: sticky syntax/range failure, no partial result publication.
+std/arena.gs:351	k_decimal_exact_status	(scr:int)->int	buf	Read initialized exact parse scratch status: 1 success, 0 syntax, 2 range, 3 argument (also null scratch).
+std/arena.gs:356	k_decimal_exact_consumed	(scr:int)->int	buf	The first nondigit or overflowing digit is not consumed.
+std/arena.gs:360	k_decimal_exact_parse	(buf:int,off:int,n:int,scr:int,word:int)->int	buf	Shared exact parser, word=0 signed, word=1 unsigned bits. Return value or zero on failure; inspect scratch status.
+std/arena.gs:375	k_parse_i64_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Return signed value or zero on failure; status 1 distinguishes valid zero. Caller owns readable input and disjoint 32-byte scratch.
+std/arena.gs:380	k_parse_u64_bits_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Negative words can be valid bit representations, not new unsigned arithmetic; zero on failure. Read status separately.
 std/arena.gs:387	sb_init	(sb:int, buf:int, cap:int) -> int	buf	[arena] sb init. Params: (sb, buf, cap). Returns: int (negative/non-zero signals contract error).
 std/arena.gs:394	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
 std/arena.gs:396	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
