@@ -1,0 +1,40 @@
+GS QA affected planning migration: read-only receipt, never execution evidence
+
+The native planner validates the canonical TSV catalog and both direct recipe
+registries as bounded local inputs. It selects direct exact-path/prefix hits,
+then all transitive downstream dependents, then all recursive prerequisites.
+Prerequisite-first output follows the already validated Kahn order; unrelated
+siblings of a prerequisite are not selected. No command text is emitted or
+evaluated, and no cache hit is certified. A registry entry without independent
+execution evidence is explicitly unresolved; the exact v1 marker only
+distinguishes a declaration, never a completed gate.
+
+The receipt includes exact SHA-256 of observed catalog, seed, build/exec
+registries, ordered changed-path identities, raw catalog row bytes, and a
+length-delimited composite key over each ordered source/input path and content
+digest plus the already computed prerequisite keys. Missing/nonregular,
+symlinked, escaping, unsupported or oversize paths stay unresolved and
+propagate through prerequisites. These are observed worktree bytes, not a
+verified immutable staged-tree or release receipt. Bounds: 4096 catalog IDs,
+32768 edges, 256 changed paths, 8192 unique observed paths, 16 MiB per source
+file, 32 MiB caller arena. No hidden partial selection is emitted.
+
+Verified original source pin 54b2485d6cf4265293277d046ec486f2263a07e8:
+independent SHA/composite-key oracle exact on small diamond and 4096 chain
+(with sentinels); prerequisite content mutation invalidates all dependents;
+missing/symlink prerequisites propagate unresolved identities; malformed
+registry/cycle reject before stdout. Global 1024/4096 selections complete.
+At 522 prepatch real rows, passport path selected 5 direct + 1 prerequisite,
+including behavioral pure-gs-apps-6of6-parity, with 22 observed path hashes
+independently verified. The planner's own declared input adds one more real
+obligation after integration, not an omission.
+
+The hook no longer evaluates legacy MISS command strings or writes cache
+pass markers. It uses --require-no-obligations: rc0 only when complete
+selection is empty; rc13 with full receipt when execution evidence remains.
+Actual full migration hook passed at 523 rows. In a separate staged
+passport-only context fixture, genuine full hook returned rc1 at the affected
+plan (7 selected unresolved gates, executed=0 release_ready=0), not a catalog
+capacity error. No metadata-only PASS is claimed where behavioral obligations
+exist. Legacy supported fixture-only plan entrypoint remains unchanged;
+actual certified direct execution/evidence coverage is separate OPEN work.

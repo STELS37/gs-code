@@ -22685,6 +22685,64 @@ tools/gs-canon/gs_aarch64_backend_parity.gs:394	mp_path_c4_wasm	(p:int) -> int	b
 tools/gs-canon/gs_aarch64_backend_parity.gs:404	mp_write_file	(path:int, buf:int, n:int) -> int	openat,write,fsync,close	gs_aarch64_backend_parity: mp write file [effect(openat,write,fsync,close)] (path, buf, n) -> int =.
 tools/gs-canon/gs_aarch64_backend_parity.gs:414	mp_print_ok	(out:int) -> int	buf,write	gs_aarch64_backend_parity: mp print ok [effect(mmap,write)] (out) -> int =.
 tools/gs-canon/gs_aarch64_backend_parity.gs:423	main	(argc:int) -> int	mmap,openat,write,fsync,close,exit_group	gs_aarch64_backend_parity: main [effect(mmap,openat,write,fsync,close,exit_group)] (argc) -> int =.
+tools/gs-canon/gs_affected_plan.gs:10	pr_g	(st:int,k:int)->int	buf	Planner scalar metadata above shared catalog arena.
+tools/gs-canon/gs_affected_plan.gs:12	pr_s	(st:int,k:int,v:int)->int	buf	Set one planner scalar.
+tools/gs-canon/gs_affected_plan.gs:14	pr_flag	(st:int,i:int)->int	-	Selection flag per exact catalog row.
+tools/gs-canon/gs_affected_plan.gs:16	pr_queue	(st:int,i:int)->int	-	Work queue independent of canonical topological queue.
+tools/gs-canon/gs_affected_plan.gs:18	pr_receipt	(st:int,i:int)->int	-	Per-row receipt: recipe state, identity state, raw row SHA, composite key SHA.
+tools/gs-canon/gs_affected_plan.gs:20	pr_change	(st:int,i:int)->int	-	Changed path pointer/length.
+tools/gs-canon/gs_affected_plan.gs:22	pr_reg	(st:int,kind:int,i:int)->int	-	Registry row identity and raw argv field bounds.
+tools/gs-canon/gs_affected_plan.gs:24	pr_path	(st:int,i:int)->int	-	Bounded unique path record, status and exact SHA hex.
+tools/gs-canon/gs_affected_plan.gs:26	pr_phcell	(st:int,i:int)->int	-	Open-addressed path identity index.
+tools/gs-canon/gs_affected_plan.gs:28	pr_cp_step	(a:int,i:int,d:int,s:int)->int	buf	Copy a byte between authorized buffers.
+tools/gs-canon/gs_affected_plan.gs:30	pr_cp	(d:int,s:int,n:int)->int	buf	Copy a bounded byte slice, optionally retaining its exact length.
+tools/gs-canon/gs_affected_plan.gs:32	pr_eq	(a:int,n:int,b:int,k:int)->int	buf	Exact byte equality, never hash-only equality.
+tools/gs-canon/gs_affected_plan.gs:34	pr_lit	(p:int,a:int,b:int,c:int,d:int)->int	buf	Materialize a short fixed literal in caller-owned scratch.
+tools/gs-canon/gs_affected_plan.gs:37	pr_literals	(st:int)->int	buf	Fixed repo-relative control paths and domain separator.
+tools/gs-canon/gs_affected_plan.gs:48	pr_path_part	(a:int,i:int,p:int,n:int)->int	buf	Validate source path characters; reject ambiguous/escaping path components.
+tools/gs-canon/gs_affected_plan.gs:54	pr_path_valid	(p:int,n:int)->int	buf	Accept only bounded canonical root-relative regular-file path candidates.
+tools/gs-canon/gs_affected_plan.gs:57	pr_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk one path component without following leaf or ancestor symlinks.
+tools/gs-canon/gs_affected_plan.gs:64	pr_open	(st:int,p:int,n:int)->int	buf,openat,close	Open a validated local path through the already authorized cwd directory.
+tools/gs-canon/gs_affected_plan.gs:68	pr_read	(st:int,p:int,n:int,out:int,cap:int)->int	buf,openat,read,close,fstat	Read a complete bounded regular file through root-confined open.
+tools/gs-canon/gs_affected_plan.gs:76	pr_sha	(st:int,p:int,n:int,dst:int)->int	buf	Hash exact memory bytes into a 64-character lowercase receipt digest.
+tools/gs-canon/gs_affected_plan.gs:80	pr_hash_chunk	(a:int,i:int,st:int,fd:int,n:int)->int	read,buf	Stream bounded file chunks directly into SHA state, preserving read errors.
+tools/gs-canon/gs_affected_plan.gs:86	pr_file_hash	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,close,fstat	Exact file content identity, 16 MiB maximum; missing/nonregular/oversize unresolved.
+tools/gs-canon/gs_affected_plan.gs:96	pr_phash	(a:int,i:int,p:int)->int	buf	Path cache bucket hash; exact equality always required.
+tools/gs-canon/gs_affected_plan.gs:98	pr_pprobe_one	(a:int,i:int,st:int,start:int)->int	buf	Probe one path cell.
+tools/gs-canon/gs_affected_plan.gs:102	pr_pprobe_block	(a:int,i:int,st:int)->int	buf	Probe path hash in bounded blocks.
+tools/gs-canon/gs_affected_plan.gs:105	pr_observe	(st:int,p:int,n:int)->int	buf,openat,read,close,fstat	Return existing or new exact observed path/digest record.
+tools/gs-canon/gs_affected_plan.gs:113	pr_match_one	(a:int,i:int,st:int,p:int,n:int)->int	buf	Match direct selection path exactly or explicitly declared directory prefix.
+tools/gs-canon/gs_affected_plan.gs:117	pr_match	(st:int,p:int,n:int)->int	buf	Compare one source/input token against all changed paths.
+tools/gs-canon/gs_affected_plan.gs:120	pr_inputs_match	(a:int,i:int,st:int,p:int,n:int)->int	buf	Match comma-separated exact input tokens.
+tools/gs-canon/gs_affected_plan.gs:123	pr_select	(st:int,id:int,reason:int)->int	buf	Add a newly selected catalog row once, preserving reason and bounded queue.
+tools/gs-canon/gs_affected_plan.gs:128	pr_direct_step	(a:int,i:int,st:int)->int	buf	Seed direct affected rows.
+tools/gs-canon/gs_affected_plan.gs:134	pr_down_edge	(head:int,i:int,st:int)->int	buf	Follow reverse dependency edges for affected downstream closure.
+tools/gs-canon/gs_affected_plan.gs:137	pr_down_step	(a:int,i:int,st:int)->int	buf	Process a selected row's downstream dependents.
+tools/gs-canon/gs_affected_plan.gs:142	pr_pre_part	(a:int,i:int,st:int,off:int,n:int)->int	buf	Resolve exact prerequisite IDs through the canonical index.
+tools/gs-canon/gs_affected_plan.gs:148	pr_pre_step	(a:int,i:int,st:int)->int	buf	Add all recursive prerequisites after downstream closure, not unrelated siblings.
+tools/gs-canon/gs_affected_plan.gs:153	pr_load_change	(ok:int,i:int,st:int)->int	buf	Parse one raw changed path exactly, stripping only leading ./.
+tools/gs-canon/gs_affected_plan.gs:160	pr_reg_find_step	(a:int,i:int,st:int,kind:int,p:int,n:int)->int	buf	Find one exact registry key by byte equality.
+tools/gs-canon/gs_affected_plan.gs:163	pr_reg_find	(st:int,kind:int,p:int,n:int)->int	buf	Return exact registry row index, or -1 if absent.
+tools/gs-canon/gs_affected_plan.gs:166	pr_reg_header	(p:int,n:int,kind:int)->int	buf	Require complete direct-exec/build header bytes.
+tools/gs-canon/gs_affected_plan.gs:171	pr_reg_field	(st:int,p:int,pos:int,c:int,kind:int)->int	buf	Parse registry fields in a bounded line; retain key and target identities.
+tools/gs-canon/gs_affected_plan.gs:183	pr_reg_scan	(a:int,i:int,st:int,p:int,kind:int)->int	buf	Validate all registry bytes, including no duplicate key or partial last row.
+tools/gs-canon/gs_affected_plan.gs:189	pr_registry	(st:int,p:int,n:int,kind:int)->int	buf	Read-only direct registry shape validation; registration is not execution evidence.
+tools/gs-canon/gs_affected_plan.gs:194	pr_recipe	(st:int,row:int)->int	buf	Classify explicit recipe declaration separately from uncertified registration.
+tools/gs-canon/gs_affected_plan.gs:203	pr_key_token	(st:int,c:int,p:int,n:int)->int	buf,openat,read,close,fstat	Update a SHA context with a length-delimited observed path/content identity.
+tools/gs-canon/gs_affected_plan.gs:212	pr_key_part	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,read,close,fstat	Composite key includes each ordered input; any unresolved content stays explicit.
+tools/gs-canon/gs_affected_plan.gs:216	pr_change_key_step	(a:int,i:int,st:int)->int	buf,openat,read,close,fstat	Hash changed-path identity list in raw caller order.
+tools/gs-canon/gs_affected_plan.gs:219	pr_dep_key_part	(a:int,i:int,st:int,off:int,n:int)->int	buf	Include already computed prerequisite keys in order; unresolved identity propagates.
+tools/gs-canon/gs_affected_plan.gs:228	pr_make_receipt	(a:int,i:int,st:int)->int	buf,openat,read,close,fstat	Build each selected gate's exact raw row SHA and composite observed-input key.
+tools/gs-canon/gs_affected_plan.gs:244	pr_count	(a:int,i:int,st:int)->int	buf	Count selected reason and unresolved identity for final receipt.
+tools/gs-canon/gs_affected_plan.gs:250	pr_write	(p:int,n:int)->int	write	Write exact memory slice to stdout.
+tools/gs-canon/gs_affected_plan.gs:252	pr_digest_line	(st:int,k:int)->int	write	Emit one global digest with an explicit field name.
+tools/gs-canon/gs_affected_plan.gs:257	pr_emit_path	(ok:int,i:int,st:int)->int	buf,write	Emit one uniquely observed path identity (never file contents).
+tools/gs-canon/gs_affected_plan.gs:264	pr_emit_gate	(ok:int,i:int,st:int)->int	buf,write	Emit selected IDs and identity digests in canonical prerequisite-first order.
+tools/gs-canon/gs_affected_plan.gs:276	pr_summary	(st:int)->int	buf,write	Emit exact cardinalities; every selected gate still needs execution evidence.
+tools/gs-canon/gs_affected_plan.gs:286	pr_emit	(st:int)->int	buf,write	Emit the complete validated read-only receipt, never catalog commands.
+tools/gs-canon/gs_affected_plan.gs:292	pr_mode	(p:int)->int	buf	Accept exact --plan or --require-no-obligations, no execution mode exists.
+tools/gs-canon/gs_affected_plan.gs:297	pr_inner	(st:int,mode:int,argc:int)->int	buf,openat,read,close,fstat,write	Load and validate catalog/registries, exact identities, and full affected closure.
+tools/gs-canon/gs_affected_plan.gs:327	main	(x:int)->int	mmap,openat,read,close,fstat,write,exit_group	Read-only planner CLI, root authority is caller's current repository directory.
 tools/gs-canon/gs_canon.gs:20	canon_cstrlen	(p:int) -> int	-	gs_canon: canon_cstrlen (p) -> int =.
 tools/gs-canon/gs_canon.gs:26	parse_uint	(p:int) -> int	-	gs_canon: parse uint (p) -> int =.
 tools/gs-canon/gs_canon.gs:32	canon_ob_put	(st:int, b:int) -> int	-	gs_canon: ob put (st, b) -> int =.
