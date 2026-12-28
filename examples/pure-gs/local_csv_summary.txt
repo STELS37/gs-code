@@ -84,7 +84,16 @@ appended). It covers valid/invalid multi-record streams, empty rows, quoting,
 chunk-boundary cases, maximum record/column/input bounds and no partial
 success on rejected input. The gate separately verifies read/write error
 results on its own closed standard descriptors. Failure of an I/O diagnostic
-stream and allocation failure are not simulated by the fixture gate.
+stream and allocation failure are not simulated by the fixture gate. The
+gate also checks this normative expected receipt, exact README link, and
+the documented sample command/output as data (not as shell instructions).
+Missing, changed or repeated receipt, wrong or duplicate link, and altered
+sample data are rejected by separate scratch-only documentation controls. Both built
+artifacts separately execute the fixed documented sample in addition to the
+50 vector cases.
+
+Normative expected local gate receipt (not a release claim):
+GS_APP_LOCAL_DATA_CLI_REFERENCE=PASS cases=50 valid=32 reject=18 det=2/2 io_errors=4 target=x86_64-linux-elf64
 
 Scope: this native developer-reference example does not certify other target
 backends, release artifacts, the full language, general runtime compatibility,

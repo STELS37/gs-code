@@ -47,6 +47,8 @@ The [executable learning example](examples/pure-gs/language_learn_exec.gs) cover
 
 For a small complete offline native application, try the [bounded CSV summary CLI](examples/pure-gs/local_csv_summary.txt): multiple source modules, actual stdin input, explicit error results and deterministic builds on x86-64 Linux.
 
+The [local text metrics reference](examples/pure-gs/local_text_metrics.txt) demonstrates explicit versioned data, native multi-module UTF-8 input, inspection and non-overwriting migration.
+
 ## What's implemented, what's still evolving
 
 | Area | Scope |

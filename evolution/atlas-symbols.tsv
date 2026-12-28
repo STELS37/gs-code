@@ -1151,6 +1151,8 @@ examples/pure-gs/language_learn_exec.gs:52	learn_fold_product_step	(acc:int, i:i
 examples/pure-gs/language_learn_exec.gs:55	learn_fold_product	(n:int) -> int	-	Returns n! for the bounded classroom domain 0..10.
 examples/pure-gs/language_learn_exec.gs:59	learn_pick_color	(kind:int, value:int) -> int	-	Scores all three enum alternatives, not just a single match arm.
 examples/pure-gs/language_learn_exec.gs:63	main	() -> int	mmap, exit	Reports the first failing educational example, or exits zero.
+examples/pure-gs/local_app_bounded_stats.gs:5	lab_bounded_add	(a:int,b:int,limit:int)->int	-	The subtraction guard avoids signed overflow even at the i64 limit.
+examples/pure-gs/local_app_bounded_stats.gs:9	lab_max	(a:int,b:int)->int	-	Return the larger value of two signed integers.
 examples/pure-gs/local_csv_summary.gs:5	csv_summary_read_step	(status:int,i:int,p:int)->int	read,buf	Read one bounded chunk. Status 0=continue, 1=ready, 2..8=error.
 examples/pure-gs/local_csv_summary.gs:16	csv_summary_text	(out:int,off:int,txt:int,n:int)->int	buf	Stores eight bytes in the reserved output area; the next fragment overwrites padding.
 examples/pure-gs/local_csv_summary.gs:20	csv_summary_decimal	(out:int,off:int,n:int)->int	buf	Append a nonnegative decimal integer <=9999 without leading zeros.
@@ -1163,6 +1165,34 @@ examples/pure-gs/local_csv_summary_core.gs:20	csv_summary_row	(status:int,i:int,
 examples/pure-gs/local_csv_summary_core.gs:36	csv_summary_feed	(p:int,n:int)->int	buf	Feed a complete input chunk, then aggregate only fully validated row receipts.
 examples/pure-gs/local_csv_summary_core.gs:50	csv_summary_finish	(p:int)->int	buf	Finish at actual EOF, recheck receipt accounting, then return internal ready=1.
 examples/pure-gs/local_csv_summary_core.gs:62	csv_summary_start	(p:int)->int	buf	Initialize the canonical CSV stream and the independent summary counters.
+examples/pure-gs/local_text_metrics_core.gs:8	tm_ascii_separator	(cp:int)->int	-	Classify a valid scalar using only ASCII space, tab, LF, CR; invalid=-1.
+examples/pure-gs/local_text_metrics_core.gs:13	tm_line_count	(scalars:int,lf:int,last:int)->int	-	Count LF boundaries plus a final nonempty unterminated segment.
+examples/pure-gs/local_text_metrics_core.gs:20	tm_init	(s:int,n:int)->int	buf	Initialize summary bytes, scalars, tokens, LF, separators, max token and state.
+examples/pure-gs/local_text_metrics_core.gs:29	tm_receipt	(status:int,i:int,out:int,s:int)->int	buf	Aggregate a complete scalar receipt after checking contiguous byte coverage.
+examples/pure-gs/local_text_metrics_core.gs:53	tm_chunk	(status:int,i:int,p:int,n:int)->int	buf	Process one <=64-byte chunk; parser failure rejects without a summary.
+examples/pure-gs/local_text_metrics_core.gs:66	tm_analyze	(p:int,n:int)->int	buf	Validate all bytes and terminal decoder state before publishing any result.
+examples/pure-gs/local_text_metrics_data.gs:4	tm_u32	(p:int,o:int)->int	buf	Read one exact unsigned 32-bit little-endian word from a validated region.
+examples/pure-gs/local_text_metrics_data.gs:9	tm_put32	(p:int,o:int,v:int)->int	buf	Store precisely four little-endian bytes.
+examples/pure-gs/local_text_metrics_data.gs:15	tm_base_ok	(bytes:int,scalars:int,tokens:int,lines:int)->bool	-	Check necessary bounded base invariants, not complete feasibility or truth of missing raw data.
+examples/pure-gs/local_text_metrics_data.gs:22	tm_extra_ok	(scalars:int,tokens:int,separators:int,widest:int)->bool	-	Known v2 fields constrain separator and maximum run totals.
+examples/pure-gs/local_text_metrics_data.gs:29	tm_load_metrics	(s:int,version:int,flags:int,bytes:int,scalars:int,tokens:int,lines:int,separators:int,widest:int)->int	buf	Copy validated data metrics into the common summary state.
+examples/pure-gs/local_text_metrics_data.gs:37	tm_parse_data	(p:int,n:int,max_version:int)->int	buf	Validate an exact supplied envelope; max_version=1 for legacy inspector.
+examples/pure-gs/local_text_metrics_data.gs:54	tm_encode	(p:int,version:int,flags:int)->int	buf	Encode the selected schema; flags0 stores zero placeholders for UNKNOWN.
+examples/pure-gs/local_text_metrics_inspect_v1.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
+examples/pure-gs/local_text_metrics_inspect_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
+examples/pure-gs/local_text_metrics_io.gs:7	tm_read_step	(n:int,i:int,p:int)->int	read	Negative -n-1 means EOF after n bytes; -5000 read failure; -5001 size.
+examples/pure-gs/local_text_metrics_io.gs:15	tm_label	(out:int,off:int,word:int,n:int)->int	buf	Next fragment overwrites padding inside the reserved display buffer.
+examples/pure-gs/local_text_metrics_io.gs:19	tm_decimal	(out:int,off:int,n:int)->int	buf	Append one bounded decimal counter without leading zeros.
+examples/pure-gs/local_text_metrics_io.gs:26	tm_display	(p:int,modern:bool)->int	buf	Render ASCII display. Legacy inspector emits base only; v2 adds extras.
+examples/pure-gs/local_text_metrics_io.gs:42	tm_display_extras	(out:int,off:int,s:int)->int	buf	Render optional metric labels, distinguishing UNKNOWN from numeric zero.
+examples/pure-gs/local_text_metrics_io.gs:50	tm_write	(p:int,n:int)->int	write	Return normal I/O status; do not claim success on short/error return.
+examples/pure-gs/local_text_metrics_io.gs:54	tm_run_analyze	(p:int,n:int,version:int)->int	buf,write	Analyze raw bytes, then emit the specified exact summary schema.
+examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data	(p:int,n:int,mode:int)->int	buf,write	Inspect or explicitly migrate only a validated supplied summary.
+examples/pure-gs/local_text_metrics_io.gs:68	tm_report	(rc:int)->int	write	Report errors on stderr when possible; return authoritative normal code.
+examples/pure-gs/local_text_metrics_io.gs:80	tm_run	(mode:int)->int	mmap,read,write	Fixed mode 1/2=analyze v1/v2, 3/4=inspect v1/v2, 5=migrate.
+examples/pure-gs/local_text_metrics_migrate_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
+examples/pure-gs/local_text_metrics_v1.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
+examples/pure-gs/local_text_metrics_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/universal-game-exam/game_core.gs:27	w22_game_core_698884_g_abs	(x: int) -> int	-	Return the absolute value of signed integer x.
 examples/universal-game-exam/game_core.gs:31	w22_game_core_698884_g_clamp	(x: int, lo: int, hi: int) -> int	-	Clamp integer x into the inclusive range [lo, hi].
 examples/universal-game-exam/game_core.gs:35	w22_game_core_698884_g_next_seed	(seed: int) -> int	-	Advance the deterministic game PRNG seed by one step.

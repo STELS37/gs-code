@@ -1,0 +1,49 @@
+// Fixed ordinary scalar tests for the reusable stats and text helper contracts.
+// Native-only, not a claim of full portable raw/opt target parity.
+import "examples/pure-gs/local_text_metrics_core.gs"
+
+/// Report first failing scalar fixture index; all expected values fixed independently.
+effect(exit) fn main()->int =
+  sys_exit(
+    lab_bounded_add(0,0,4096)!=0 ? 1 :
+    lab_bounded_add(4095,1,4096)!=4096 ? 2 :
+    lab_bounded_add(4096,1,4096)!=-1 ? 3 :
+    lab_bounded_add(-1,2,10)!=-1 ? 4 :
+    lab_bounded_add(2,-1,10)!=-1 ? 5 :
+    lab_bounded_add(0,0,-1)!=-1 ? 6 :
+    lab_bounded_add(11,0,10)!=-1 ? 7 :
+    lab_bounded_add(0,11,10)!=-1 ? 8 :
+    lab_bounded_add(90720,1440,92160)!=92160 ? 9 :
+    lab_bounded_add(92160,1,92160)!=-1 ? 10 :
+    lab_bounded_add(9223372036854775806,1,9223372036854775807)!=9223372036854775807 ? 11 :
+    lab_bounded_add(9223372036854775807,1,9223372036854775807)!=-1 ? 12 :
+    tm_ascii_separator(9)!=1 ? 13 :
+    tm_ascii_separator(10)!=1 ? 14 :
+    tm_ascii_separator(13)!=1 ? 15 :
+    tm_ascii_separator(32)!=1 ? 16 :
+    tm_ascii_separator(0)!=0 ? 17 :
+    tm_ascii_separator(97)!=0 ? 18 :
+    tm_ascii_separator(12)!=0 ? 19 :
+    tm_ascii_separator(160)!=0 ? 20 :
+    tm_ascii_separator(769)!=0 ? 21 :
+    tm_ascii_separator(65279)!=0 ? 22 :
+    tm_ascii_separator(128512)!=0 ? 23 :
+    tm_ascii_separator(1114111)!=0 ? 24 :
+    tm_ascii_separator(55296)!=-1 ? 25 :
+    tm_ascii_separator(57343)!=-1 ? 26 :
+    tm_ascii_separator(1114112)!=-1 ? 27 :
+    tm_ascii_separator(-1)!=-1 ? 28 :
+    tm_line_count(0,0,0)!=0 ? 29 :
+    tm_line_count(1,0,0)!=1 ? 30 :
+    tm_line_count(1,1,1)!=1 ? 31 :
+    tm_line_count(6,2,1)!=2 ? 32 :
+    tm_line_count(6,2,0)!=3 ? 33 :
+    tm_line_count(4096,4096,1)!=4096 ? 34 :
+    tm_line_count(-1,0,0)!=-1 ? 35 :
+    tm_line_count(1,2,1)!=-1 ? 36 :
+    tm_line_count(0,0,1)!=-1 ? 37 :
+    tm_line_count(1,0,1)!=-1 ? 38 :
+    tm_line_count(1,1,0)!=-1 ? 39 :
+    tm_line_count(2,1,2)!=-1 ? 40 :
+    tm_line_count(4097,0,0)!=-1 ? 41 :
+    0);
