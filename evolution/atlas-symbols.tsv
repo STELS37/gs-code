@@ -34879,6 +34879,29 @@ tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:55	lab_unlocated	(a:int,p:int,b:i
 tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:64	lab_unknown	(c:int,a2:int,p:int,b:int,w:int)->int	mmap	Test synthetic alternate valid unlocated and unsupported logs; no actual compiler claim.
 tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:81	lab_case	(dir:int,exe:int,kind:int,emit:int)->int	openat,read,close,mmap,write	Actual failure/success capture binding, local deterministic receipt only.
 tools/gs-lsp/gs_lsp_attempt_bound_plan_gate.gs:99	attempt_bound_main	()->int	openat,read,close,mmap,write,exit_group	Run both exact local attempt-bound plan cases or emit independent oracle bytes.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:9	ltx_ptr	(t:int,i:int)->int	-	Access one fixed transaction probe buffer.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:11	ltx_alloc	(ok:int,i:int,t:int)->int	mmap	Allocate bounded distinct fixture arenas.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:17	ltx_save	(t:int,s:int)->int	buf	Snapshot exact input state hash before nonmutating operation.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:19	ltx_same	(t:int,s:int)->int	buf	Compare current input state to previously captured exact bytes.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:22	ltx_ctx_save	(t:int,c:int)->int	mmap	Capture exact cache, barrier and declared manifest bytes for local nonmutation check.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:26	ltx_ctx_same	(t:int,c:int)->int	mmap	Check local source authority was not mutated by synthetic transaction operations.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:31	ltx_zero	(s:int)->int	-	Require whole rejected output state zero.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:33	ltx_build	(c:int,a:int,p:int,b:int,w:int)->int	mmap	Build exact current local attempt and plan receipt for chosen fixture context.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:36	ltx_offer	(c:int,a:int,p:int,b:int,id:int,s:int,out:int,w:int)->int	mmap	Offer exact attempt-derived transaction into distinct output snapshot.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:39	ltx_receive	(c:int,a:int,p:int,b:int,ack:int,s:int,out:int,w:int)->int	mmap	Receive exact synthetic wrapper acknowledgment into distinct output snapshot.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:42	ltx_active	(c:int,a:int,p:int,b:int,s:int,w:int)->int	mmap	Query wholly acknowledged exact current local transaction; no editor authority.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:45	ltx_alt	(c:int,id:int,a:int,p:int,b:int,w:int)->int	mmap	Rebuild a synthetic alternate attempt ID over identical capture/manifest.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:49	ltx_set_id	(c:int,id:int)->int	-	Rebind exact alternate capture ID only for testing its own validation.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:51	ltx_failure	(t:int)->int	mmap	Initial actual failure + same-plan alternate attempt cannot reuse local ACK.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:78	ltx_success	(t:int)->int	mmap	Actual successful declared clear uses both local synthetic ACKs atomically.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:100	ltx_rebind	(c:int,cid:int,aid:int,a:int,p:int,b:int,w:int)->int	mmap	Bind new synthetic local compile/attempt IDs to exact captured bytes, not an actual new invocation.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:104	ltx_nogroups	(t:int)->int	mmap	Unlocated synthetic failure creates no groups and retains prior committed bytes.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:118	ltx_reopen	(c:int)->int	mmap	Close and reopen exact same local snapshot bytes/version; epoch invalidates attempt.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:124	ltx_reseal	(s:int,w:int)->int	buf	Recompute outer integrity seal in a synthetic mutated state, not authority.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:127	ltx_invariant_mut	(s:int,tmp:int,w:int)->int	mmap	Even resealed outer state must reject mismatched actual embedded plan/batch identity.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:136	ltx_abort_stale	(t:int)->int	mmap	Explicit abort and stale exact pending ACK preserve prior committed bytes.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:158	ltx_emit_step	(ok:int,i:int,t:int)->int	write	Emit exact actual-case state snapshots and ACK wrappers for independent local oracle.
+tools/gs-lsp/gs_lsp_attempt_local_transaction_gate.gs:163	transaction_main	()->int	openat,read,close,mmap,write,exit_group	Replay exact actual capture and synthetic immutable transaction state corpus.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:8	lpa_arg_step	(p:int,i:int,b:int)->int	-	Count a bounded CLI string without accepting a truncated argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:10	lpa_arg_len	(b:int,cap:int)->int	-	Return byte count through first NUL, or bound+1 for an overlong argument.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:12	lpa_mode	(p:int)->int	-	Compare an exact 7-byte command argument with its terminating NUL.
@@ -35315,6 +35338,29 @@ tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:29	ldab_input	(a:int,input:int
 tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:40	ldab_digest	(b:int,w:int,out:int)->int	buf	Seal exact local binding with seal bytes zeroed.
 tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:44	ldab_bind	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,w:int)->int	mmap	Bind exact current attempt to one canonical local plan without committing.
 tools/gs-lsp/lsp_attempt_bound_diagnostic_plan.gs:63	ldab_verify	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,w:int)->int	mmap	Rebuild both exact local plan and attempt binding, refusing stale/replayed mismatches.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:32	ldtx_state_bytes	()->int	-	Return fixed immutable state bytes.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:34	ldtx_work_bytes	()->int	-	Return required caller-owned work arena.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:36	ldtx_ack_bytes	()->int	-	Return fixed synthetic wrapper acknowledgment bytes.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:38	ldtx_planner	(s:int)->int	-	Locate embedded local planner state.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:40	ldtx_ackstate	(s:int)->int	-	Locate embedded local ACK state.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:42	ldtx_pending	(s:int)->int	-	Locate current offered transaction receipt.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:44	ldtx_committed	(s:int)->int	-	Locate last wholly acknowledged transaction receipt.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:46	ldtx_drop	(out:int,code:int)->int	-	Clear distinct output state without changing caller's input.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:48	ldtx_digest	(p:int,n:int,off:int,w:int,out:int)->int	buf	Hash exact fixed receipt with selected seal zeroed.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:52	ldtx_receipt_shape	(t:int,w:int)->int	buf	Validate immutable transaction receipt shape and integrity, not authentication.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:63	ldtx_pending_shape	(s:int,w:int)->int	mmap	Verify that embedded exact planner and ACK identities match current transaction.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:79	ldtx_committed_shape	(s:int,w:int)->int	buf	Verify retained wholly acknowledged receipt independent of current pending phase.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:90	ldtx_state_shape	(s:int,w:int)->int	mmap	Validate complete immutable local state and all embedded sealed state.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:106	ldtx_finish	(out:int,w:int,rc:int)->int	mmap	Seal a staged complete snapshot, dropping all output on invalid internal shape.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:111	ldtx_init	(out:int,session:int,w:int)->int	mmap	Initialize fresh isolated session snapshot; no external mutation.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:118	ldtx_receipt	(a:int,p:int,b:int,planner:int,batch:int,txid:int,t:int,w:int)->int	buf	Build immutable attempt-bound transaction receipt from exact staged local planner/ACK.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:130	ldtx_match	(t:int,a:int,p:int,b:int,w:int)->int	buf	Match supplied exact attempt and plan binding to retained transaction identity.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:137	ldtx_phase	(out:int,w:int,rc:int)->int	mmap	Derive new immutable phase header after exact local ACK state transition.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:146	ldtx_offer	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,txid:int,s:int,out:int,w:int)->int	mmap	Stage exact attempt-bound planner commit plus synthetic ACK offer; no caller state mutation.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:163	ldtx_ack_make	(s:int,ord:int,out:int,w:int)->int	mmap	Build exact synthetic ACK wrapper from current retained transaction and ordinal.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:176	ldtx_abort	(s:int,txid:int,out:int,w:int)->int	mmap	Stage explicit local abort without changing the input snapshot or retained committed receipt.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:183	ldtx_receive	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,ack:int,s:int,out:int,w:int)->int	mmap	Stage exact synthetic ACK; valid stale pending receipt becomes explicit aborted snapshot.
+tools/gs-lsp/lsp_attempt_local_diagnostic_transaction.gs:198	ldtx_active	(bar:int,cache:int,m:int,input:int,a:int,p:int,b:int,s:int,w:int)->int	mmap	Return wholly acknowledged current local transaction receipt, never transport/editor authority.
 tools/gs-lsp/lsp_authoring_action_core.gs:13	lsa_get	(c:int,slot:int)->int	-	Read a context value by fixed slot number.
 tools/gs-lsp/lsp_authoring_action_core.gs:15	lsa_put	(c:int,slot:int,v:int)->int	-	Store a fixed context slot and return context pointer for sequencing.
 tools/gs-lsp/lsp_authoring_action_core.gs:17	lsa_fail	(c:int,status:int,reason:int)->int	-	Clear all publishable edits and diagnostics on any failure.
