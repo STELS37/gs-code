@@ -16100,46 +16100,46 @@ src/selfhost/types.gs:61	type_ints_len	(a:int) -> int	-	Computes the result type
 src/selfhost/types.gs:66	type_ints_get	(a:int,b:int,c:int) -> int	-	Computes the result type id of ints array element access.
 src/selfhost/types.gs:71	type_ints_concat	(a:int,b:int) -> int	-	Computes the result type id of ints array concatenation.
 src/selfhost/types.gs:76	type_ints_set	(a:int,b:int,c:int) -> int	-	Computes the result type id of ints array element update.
-src/selfhost/unicode.gs:6	unicode_xid_part_0	(c:int)->int	-	Checks XID identifier class partition 0 for code point c.
-src/selfhost/unicode.gs:11	unicode_xid_part_1	(c:int)->int	-	Checks XID identifier class partition 1 for code point c.
-src/selfhost/unicode.gs:16	unicode_xid_part_2	(c:int)->int	-	Checks XID identifier class partition 2 for code point c.
-src/selfhost/unicode.gs:21	unicode_xid_part_3	(c:int)->int	-	Checks XID identifier class partition 3 for code point c.
-src/selfhost/unicode.gs:26	unicode_xid_part_4	(c:int)->int	-	Checks XID identifier class partition 4 for code point c.
-src/selfhost/unicode.gs:31	unicode_xid_part_5	(c:int)->int	-	Checks XID identifier class partition 5 for code point c.
-src/selfhost/unicode.gs:36	unicode_xid_part_6	(c:int)->int	-	Checks XID identifier class partition 6 for code point c.
-src/selfhost/unicode.gs:41	unicode_xid_part_7	(c:int)->int	-	Checks XID identifier class partition 7 for code point c.
-src/selfhost/unicode.gs:46	unicode_xid_part_8	(c:int)->int	-	Checks XID identifier class partition 8 for code point c.
-src/selfhost/unicode.gs:51	unicode_xid_part_9	(c:int)->int	-	Checks XID identifier class partition 9 for code point c.
-src/selfhost/unicode.gs:56	unicode_xid_part_10	(c:int)->int	-	Checks XID identifier class partition 10 for code point c.
-src/selfhost/unicode.gs:61	unicode_xid_part_11	(c:int)->int	-	Checks XID identifier class partition 11 for code point c.
-src/selfhost/unicode.gs:66	unicode_xid_part_12	(c:int)->int	-	Checks XID identifier class partition 12 for code point c.
-src/selfhost/unicode.gs:71	unicode_xid_part_13	(c:int)->int	-	Checks XID identifier class partition 13 for code point c.
-src/selfhost/unicode.gs:76	unicode_xid_part_14	(c:int)->int	-	Checks XID identifier class partition 14 for code point c.
-src/selfhost/unicode.gs:81	unicode_xid_part_15	(c:int)->int	-	Checks XID identifier class partition 15 for code point c.
-src/selfhost/unicode.gs:86	unicode_xid_part_16	(c:int)->int	-	Checks XID identifier class partition 16 for code point c.
-src/selfhost/unicode.gs:91	unicode_xid_part_17	(c:int)->int	-	Checks XID identifier class partition 17 for code point c.
-src/selfhost/unicode.gs:96	unicode_xid_part_18	(c:int)->int	-	Checks XID identifier class partition 18 for code point c.
-src/selfhost/unicode.gs:101	unicode_xid_part_19	(c:int)->int	-	Checks XID identifier class partition 19 for code point c.
-src/selfhost/unicode.gs:106	unicode_xid_part_20	(c:int)->int	-	Checks XID identifier class partition 20 for code point c.
-src/selfhost/unicode.gs:111	unicode_xid_part_21	(c:int)->int	-	Checks XID identifier class partition 21 for code point c.
-src/selfhost/unicode.gs:116	unicode_xid_part_22	(c:int)->int	-	Checks XID identifier class partition 22 for code point c.
-src/selfhost/unicode.gs:121	unicode_xid_part_23	(c:int)->int	-	Checks XID identifier class partition 23 for code point c.
-src/selfhost/unicode.gs:126	unicode_xid_part_24	(c:int)->int	-	Checks XID identifier class partition 24 for code point c.
-src/selfhost/unicode.gs:131	unicode_xid_part_25	(c:int)->int	-	Checks XID identifier class partition 25 for code point c.
-src/selfhost/unicode.gs:136	unicode_xid_part_26	(c:int)->int	-	Checks XID identifier class partition 26 for code point c.
-src/selfhost/unicode.gs:141	unicode_xid_part_27	(c:int)->int	-	Checks XID identifier class partition 27 for code point c.
-src/selfhost/unicode.gs:146	unicode_xid_part_28	(c:int)->int	-	Checks XID identifier class partition 28 for code point c.
-src/selfhost/unicode.gs:151	unicode_xid_part_29	(c:int)->int	-	Checks XID identifier class partition 29 for code point c.
-src/selfhost/unicode.gs:156	unicode_xid_class	(c:int)->int	-	Returns the combined XID identifier character class for code point c.
-src/selfhost/unicode.gs:163	unicode_identifier_step	(ok:bool,i:int,s:ints)->bool	-	Validates one code point position in an identifier sequence.
-src/selfhost/unicode.gs:166	unicode_identifier_valid	(s:ints)->bool	-	Returns true if code point sequence s forms a valid Unicode identifier.
-src/selfhost/unicode.gs:172	unicode_key_digit	(n:int)->text	-	Formats a single hexadecimal nibble n as a lowercase text digit.
-src/selfhost/unicode.gs:175	unicode_key_hex_step	(s:text,i:int,c:int)->text	-	Appends one hex digit of code point c at index i.
-src/selfhost/unicode.gs:179	unicode_key_hex_into_step	(s:text,i:int,c:int)->text	-	Appends one hex digit of code point c into accumulator s at index i.
-src/selfhost/unicode.gs:183	unicode_key_hex_into	(s:text,c:int)->text	-	Appends the fixed-width hexadecimal encoding of code point c into s.
-src/selfhost/unicode.gs:186	unicode_key_hex	(c:int)->text	-	Returns the fixed-width hexadecimal key string for code point c.
-src/selfhost/unicode.gs:189	unicode_identifier_key_step	(s:text,i:int,points:ints)->text	-	Appends the hex-encoded identifier key for code point index i.
-src/selfhost/unicode.gs:192	unicode_identifier_key	(points:ints)->text	-	Builds the canonical hexadecimal key text for identifier code points.
+src/selfhost/unicode.gs:8	unicode_xid_part_0	(c:int)->int	-	Checks XID identifier class partition 0 for code point c.
+src/selfhost/unicode.gs:13	unicode_xid_part_1	(c:int)->int	-	Checks XID identifier class partition 1 for code point c.
+src/selfhost/unicode.gs:18	unicode_xid_part_2	(c:int)->int	-	Checks XID identifier class partition 2 for code point c.
+src/selfhost/unicode.gs:23	unicode_xid_part_3	(c:int)->int	-	Checks XID identifier class partition 3 for code point c.
+src/selfhost/unicode.gs:28	unicode_xid_part_4	(c:int)->int	-	Checks XID identifier class partition 4 for code point c.
+src/selfhost/unicode.gs:33	unicode_xid_part_5	(c:int)->int	-	Checks XID identifier class partition 5 for code point c.
+src/selfhost/unicode.gs:38	unicode_xid_part_6	(c:int)->int	-	Checks XID identifier class partition 6 for code point c.
+src/selfhost/unicode.gs:43	unicode_xid_part_7	(c:int)->int	-	Checks XID identifier class partition 7 for code point c.
+src/selfhost/unicode.gs:48	unicode_xid_part_8	(c:int)->int	-	Checks XID identifier class partition 8 for code point c.
+src/selfhost/unicode.gs:53	unicode_xid_part_9	(c:int)->int	-	Checks XID identifier class partition 9 for code point c.
+src/selfhost/unicode.gs:58	unicode_xid_part_10	(c:int)->int	-	Checks XID identifier class partition 10 for code point c.
+src/selfhost/unicode.gs:63	unicode_xid_part_11	(c:int)->int	-	Checks XID identifier class partition 11 for code point c.
+src/selfhost/unicode.gs:68	unicode_xid_part_12	(c:int)->int	-	Checks XID identifier class partition 12 for code point c.
+src/selfhost/unicode.gs:73	unicode_xid_part_13	(c:int)->int	-	Checks XID identifier class partition 13 for code point c.
+src/selfhost/unicode.gs:78	unicode_xid_part_14	(c:int)->int	-	Checks XID identifier class partition 14 for code point c.
+src/selfhost/unicode.gs:83	unicode_xid_part_15	(c:int)->int	-	Checks XID identifier class partition 15 for code point c.
+src/selfhost/unicode.gs:88	unicode_xid_part_16	(c:int)->int	-	Checks XID identifier class partition 16 for code point c.
+src/selfhost/unicode.gs:93	unicode_xid_part_17	(c:int)->int	-	Checks XID identifier class partition 17 for code point c.
+src/selfhost/unicode.gs:98	unicode_xid_part_18	(c:int)->int	-	Checks XID identifier class partition 18 for code point c.
+src/selfhost/unicode.gs:103	unicode_xid_part_19	(c:int)->int	-	Checks XID identifier class partition 19 for code point c.
+src/selfhost/unicode.gs:108	unicode_xid_part_20	(c:int)->int	-	Checks XID identifier class partition 20 for code point c.
+src/selfhost/unicode.gs:113	unicode_xid_part_21	(c:int)->int	-	Checks XID identifier class partition 21 for code point c.
+src/selfhost/unicode.gs:118	unicode_xid_part_22	(c:int)->int	-	Checks XID identifier class partition 22 for code point c.
+src/selfhost/unicode.gs:123	unicode_xid_part_23	(c:int)->int	-	Checks XID identifier class partition 23 for code point c.
+src/selfhost/unicode.gs:128	unicode_xid_part_24	(c:int)->int	-	Checks XID identifier class partition 24 for code point c.
+src/selfhost/unicode.gs:133	unicode_xid_part_25	(c:int)->int	-	Checks XID identifier class partition 25 for code point c.
+src/selfhost/unicode.gs:138	unicode_xid_part_26	(c:int)->int	-	Checks XID identifier class partition 26 for code point c.
+src/selfhost/unicode.gs:143	unicode_xid_part_27	(c:int)->int	-	Checks XID identifier class partition 27 for code point c.
+src/selfhost/unicode.gs:148	unicode_xid_part_28	(c:int)->int	-	Checks XID identifier class partition 28 for code point c.
+src/selfhost/unicode.gs:153	unicode_xid_part_29	(c:int)->int	-	Checks XID identifier class partition 29 for code point c.
+src/selfhost/unicode.gs:158	unicode_xid_class	(c:int)->int	-	Returns the combined XID identifier character class for code point c.
+src/selfhost/unicode.gs:166	unicode_identifier_step	(ok:bool,i:int,s:ints)->bool	-	Return the accumulated XID predicate: class 2 at position 0, class greater than 0 thereafter.
+src/selfhost/unicode.gs:170	unicode_identifier_valid	(s:ints)->bool	-	This is not a guarantee of current native S1 identifier admission or normalization.
+src/selfhost/unicode.gs:176	unicode_key_digit	(n:int)->text	-	Formats a single hexadecimal nibble n as a lowercase text digit.
+src/selfhost/unicode.gs:179	unicode_key_hex_step	(s:text,i:int,c:int)->text	-	Append a lowercase hex digit at position i for a valid scalar c; with empty s, omit a leading zero before the final digit.
+src/selfhost/unicode.gs:183	unicode_key_hex_into_step	(s:text,i:int,c:int)->text	-	Conditionally append one lowercase hex digit of valid scalar c to s, omitting leading zero positions.
+src/selfhost/unicode.gs:187	unicode_key_hex_into	(s:text,c:int)->text	-	Append the lowercase hexadecimal digits of valid scalar c to s, without leading zeros (zero emits "0").
+src/selfhost/unicode.gs:190	unicode_key_hex	(c:int)->text	-	Return the lowercase hexadecimal digits of valid scalar c, without leading zeros (zero emits "0").
+src/selfhost/unicode.gs:193	unicode_identifier_key_step	(s:text,i:int,points:ints)->text	-	Appends the hex-encoded identifier key for code point index i.
+src/selfhost/unicode.gs:197	unicode_identifier_key	(points:ints)->text	-	This operation does not perform XID validation, Unicode normalization, or case folding.
 src/selfhost/unified-type-graph-6stage.gs:21	tg_valid_prim	(t:int) -> bool	-	Returns whether unified-type-graph-6stage tg valid prim.
 src/selfhost/unified-type-graph-6stage.gs:23	tg_valid_struct	(t:int) -> bool	-	Returns whether unified-type-graph-6stage tg valid struct.
 src/selfhost/unified-type-graph-6stage.gs:25	tg6_valid	(t:int) -> bool	-	Returns whether unified-type-graph-6stage tg6 valid.

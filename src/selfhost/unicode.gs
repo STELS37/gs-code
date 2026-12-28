@@ -1,7 +1,9 @@
-// Unicode 17.0 identifier classes, derived from XID_Start/XID_Continue.
+// Retained source-declared Unicode 17.0 identifier classes, derived from XID_Start/XID_Continue.
+// This separate scalar classification contract is not active native S1 identifier admission;
+// source-inventory-builder.gs currently uses ASCII identifier byte predicates.
 // 0 outside identifier; 1 continuation only; 2 start (GS also permits underscore).
 // Adjacent identical classes are coalesced; this is one balanced decision tree.
-// Source data are pinned; bootstrap never queries the host Unicode database.
+// This checked-in table is static; its classification logic does not query a host Unicode database.
 /// Checks XID identifier class partition 0 for code point c.
 fn unicode_xid_part_0(c:int)->int
   ensures result>=0 && result<=2
@@ -157,37 +159,40 @@ fn unicode_xid_class(c:int)->int
   ensures result>=0 && result<=2
   = c<0 || c>1114111 ? 0 : (c<43868 ? (c<3748 ? (c<2571 ? (c<1471 ? unicode_xid_part_0(c) : (c<2140 ? unicode_xid_part_1(c) : unicode_xid_part_2(c))) : (c<3056 ? (c<2820 ? unicode_xid_part_3(c) : unicode_xid_part_4(c)) : (c<3341 ? unicode_xid_part_5(c) : unicode_xid_part_6(c)))) : (c<8026 ? (c<5910 ? (c<4239 ? unicode_xid_part_7(c) : unicode_xid_part_8(c)) : (c<6823 ? unicode_xid_part_9(c) : unicode_xid_part_10(c))) : (c<12592 ? (c<8512 ? unicode_xid_part_11(c) : unicode_xid_part_12(c)) : (c<43312 ? unicode_xid_part_13(c) : unicode_xid_part_14(c))))) : (c<71472 ? (c<67830 ? (c<65146 ? unicode_xid_part_15(c) : (c<66512 ? unicode_xid_part_16(c) : unicode_xid_part_17(c))) : (c<70107 ? (c<69291 ? unicode_xid_part_18(c) : unicode_xid_part_19(c)) : (c<70542 ? unicode_xid_part_20(c) : unicode_xid_part_21(c)))) : (c<119214 ? (c<73534 ? (c<72688 ? unicode_xid_part_22(c) : unicode_xid_part_23(c)) : (c<94031 ? unicode_xid_part_24(c) : unicode_xid_part_25(c))) : (c<124662 ? (c<120832 ? unicode_xid_part_26(c) : unicode_xid_part_27(c)) : (c<126563 ? unicode_xid_part_28(c) : unicode_xid_part_29(c))))));
 
-// Identifier admission is a predicate over Unicode scalars. The host
-// supplies scalar coordinates; the pinned GS XID table owns every rule.
-/// Validates one code point position in an identifier sequence.
+// Retained XID scalar-sequence admission contract: caller supplies code points.
+// These predicates do not decode UTF-8 or normalize text and are not the current
+// native S1 lexer's identifier admission policy.
+/// Return the accumulated XID predicate: class 2 at position 0, class greater than 0 thereafter.
 fn unicode_identifier_step(ok:bool,i:int,s:ints)->bool
   ensures result==(ok && (i==0?unicode_xid_class(ints_get(s,i,0))==2:unicode_xid_class(ints_get(s,i,0))>0));
-/// Returns true if code point sequence s forms a valid Unicode identifier.
+/// Return true for a nonempty supplied scalar sequence satisfying this retained XID table predicate.
+/// This is not a guarantee of current native S1 identifier admission or normalization.
 fn unicode_identifier_valid(s:ints)->bool
   ensures result==(ints_len(s)>0 && iterate(unicode_identifier_step,ints_len(s),true,s));
 
-// Canonical portable spelling of a newly authored Unicode identifier.
-// Preserve the historical hexadecimal ABI without host number formatting.
+// Historical hexadecimal key spelling for an exact supplied scalar sequence.
+// "Canonical" key spelling does not mean Unicode canonical equivalence or NFC normalization.
 /// Formats a single hexadecimal nibble n as a lowercase text digit.
 fn unicode_key_digit(n:int)->text
   ensures result==(n==0?"0":n==1?"1":n==2?"2":n==3?"3":n==4?"4":n==5?"5":n==6?"6":n==7?"7":n==8?"8":n==9?"9":n==10?"a":n==11?"b":n==12?"c":n==13?"d":n==14?"e":n==15?"f":"");
-/// Appends one hex digit of code point c at index i.
+/// Append a lowercase hex digit at position i for a valid scalar c; with empty s, omit a leading zero before the final digit.
 fn unicode_key_hex_step(s:text,i:int,c:int)->text
   ensures result==let shifted=u32_shr(c,(5-i)*4),n=shifted-u32_shr(shifted,4)*16 in
     s=="" && n==0 && i<5?s:text_concat(s,(n==0?"0":n==1?"1":n==2?"2":n==3?"3":n==4?"4":n==5?"5":n==6?"6":n==7?"7":n==8?"8":n==9?"9":n==10?"a":n==11?"b":n==12?"c":n==13?"d":n==14?"e":n==15?"f":""));
-/// Appends one hex digit of code point c into accumulator s at index i.
+/// Conditionally append one lowercase hex digit of valid scalar c to s, omitting leading zero positions.
 fn unicode_key_hex_into_step(s:text,i:int,c:int)->text
   ensures result==let masked=c-u32_shr(c,24)*16777216,shifted=u32_shr(masked,(5-i)*4),n=shifted-u32_shr(shifted,4)*16 in
     shifted==0 && i<5?s:text_concat(s,(n==0?"0":n==1?"1":n==2?"2":n==3?"3":n==4?"4":n==5?"5":n==6?"6":n==7?"7":n==8?"8":n==9?"9":n==10?"a":n==11?"b":n==12?"c":n==13?"d":n==14?"e":n==15?"f":""));
-/// Appends the fixed-width hexadecimal encoding of code point c into s.
+/// Append the lowercase hexadecimal digits of valid scalar c to s, without leading zeros (zero emits "0").
 fn unicode_key_hex_into(s:text,c:int)->text
   ensures result==iterate(unicode_key_hex_into_step,6,s,c);
-/// Returns the fixed-width hexadecimal key string for code point c.
+/// Return the lowercase hexadecimal digits of valid scalar c, without leading zeros (zero emits "0").
 fn unicode_key_hex(c:int)->text
   ensures result==iterate(unicode_key_hex_step,6,"",c);
 /// Appends the hex-encoded identifier key for code point index i.
 fn unicode_identifier_key_step(s:text,i:int,points:ints)->text
   ensures result==unicode_key_hex_into(i==0?s:text_concat(s,"_"),ints_get(points,i,0));
-/// Builds the canonical hexadecimal key text for identifier code points.
+/// Build the retained key spelling: prefix gs_unicode_, then lowercase hex of each supplied scalar separated by underscores.
+/// This operation does not perform XID validation, Unicode normalization, or case folding.
 fn unicode_identifier_key(points:ints)->text
   ensures result==iterate(unicode_identifier_key_step,ints_len(points),"gs_unicode_",points);

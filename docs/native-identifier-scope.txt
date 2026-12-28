@@ -1,0 +1,103 @@
+NATIVE GS IDENTIFIERS AND UTF-8 LITERALS — tested scope
+
+The pinned native S1 source-inventory lexer uses ASCII identifier bytes:
+  start:        A-Z, a-z or underscore
+  continuation: A-Z, a-z, underscore or 0-9
+ASCII case is significant in the tested native definitions and calls.
+The retained src/selfhost/unicode.gs source-declared Unicode 17.0 XID
+classification contract does not by itself enable non-ASCII identifiers
+in the native lexer. It is not evidence that a Unicode 17.0 source
+identifier profile is active. The current native source tests below
+accept ordinary ASCII identifiers and reject these three benign
+non-ASCII function-name spellings with E_S1_PARSE. That generic parse
+status is not a precise Unicode-profile diagnostic.
+
+Unicode text values are a different scope from source identifier grammar.
+The text literal sample writes precomposed U+00E9 (hex C3 A9), followed by
+U+0065 U+0301 (hex 65 CC 81), preserving both spellings exactly. The
+resulting bytes are C3 A9 65 CC 81, not two copies of a normalized value.
+This is evidence of those exact native text bytes, not a general claim
+about every text operation, normalization form, Unicode data version,
+identifier equivalence, grapheme or word segmentation.
+
+The retained legacy hexadecimal identifier key contracts spell supplied
+scalar sequences as lowercase hex components, not NFC-equivalent strings.
+They are separate from tested native ASCII identifier admission. No
+non-ASCII identifier policy, normalization policy or profile selector is
+implemented by this guide. A future explicit source semantic profile
+needs its own actual admission/equivalence evidence and version identity;
+do not infer it from table comments. Other front-ends, targets and
+releases are outside these native x86-64 Linux example results.
+
+Exact native examples:
+  ascii: ordinary identifier accepts; process exits 0.
+  case: two ASCII case-distinct names accept and resolve separately.
+  precomposed: function name ends with U+00E9; native rejects.
+  decomposed: function name ends with U+0065 U+0301; native rejects.
+  cyrillic: benign Cyrillic name; native rejects.
+  text_bytes: both composed/decomposed text literals, exact raw stdout.
+
+The machine rows below pin each example's exact UTF-8 source bytes:
+CASE, name, expected compile status (ACCEPT or REJECT), SHA256 of source,
+and expected stdout hex (a dash means empty/not executed for rejects).
+CASE	ascii	ACCEPT	5d683d2b8de90289f82111bd950938a17b18fbff2d2d7fb2ef03acf9180c7073	-
+CASE	case	ACCEPT	e3655820920f42dd67bf6fadfb3a2612fca98ec48ed81c236fc04eae55882548	-
+CASE	precomposed	REJECT	9cf501eee8611259ebdd6db028da8d6188a9b3a0cc7d2e6723e48e96414005ac	-
+CASE	decomposed	REJECT	18f070b5777dde938e2b902025e7d5dd6f86615b9409f4869768ddae65874cae	-
+CASE	cyrillic	REJECT	49f8d495536f392cb5b2dcf1cada785df700220bb7740eee1987b4521c9d3f3e	-
+CASE	text_bytes	ACCEPT	7d382c6f94bfca7335348e1f86875ee747f28d0d2aa332df21e1502ae112eb9d	c3a965cc81
+
+Each source block uses its exact original UTF-8 source bytes and LF endings.
+Extract only the lines between its named BEGIN_GS and END_GS markers.
+
+BEGIN_GS ascii
+fn cafe()->int = 7;
+effect(exit) fn main()->int = sys_exit(cafe()==7 ? 0 : 1);
+END_GS ascii
+
+BEGIN_GS case
+fn cafe()->int = 7;
+fn Cafe()->int = 8;
+effect(exit) fn main()->int = sys_exit(cafe()==7 && Cafe()==8 ? 0 : 1);
+END_GS case
+
+BEGIN_GS precomposed
+fn café()->int = 7;
+effect(exit) fn main()->int = sys_exit(café()==7 ? 0 : 1);
+END_GS precomposed
+
+BEGIN_GS decomposed
+fn café()->int = 7;
+effect(exit) fn main()->int = sys_exit(café()==7 ? 0 : 1);
+END_GS decomposed
+
+BEGIN_GS cyrillic
+fn тест()->int = 7;
+effect(exit) fn main()->int = sys_exit(тест()==7 ? 0 : 1);
+END_GS cyrillic
+
+BEGIN_GS text_bytes
+effect(write,exit) fn main()->int = let a=sys_write(1,"é",2) in let b=sys_write(1,"é",3) in sys_exit(a==2 && b==3 ? 0 : 1);
+END_GS text_bytes
+
+From the root of a pinned source checkout, extract one named case and
+run it using the native compiler (replace name=ascii as needed):
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  name=ascii
+  awk -v want="$name" '$0=="BEGIN_GS " want {inside=1; next} $0=="END_GS " want {exit} inside' docs/native-identifier-scope.txt >"$D/example.gs"
+  "$S" --det-compile "$D/example.gs" "$D/example.elf" --cli --regions 0 --scalars 0
+
+For ACCEPT cases, expect compiler success, then execute the ELF after
+checking it. For REJECT cases, expect rc1/E_S1_PARSE and no output ELF;
+do not attempt to run those. Exact text_bytes stdout is five bytes
+(no newline). Compare via a byte display such as od, not visual glyph
+appearance. Compile results and source identity apply to a pinned seed
+and stage manifest, not an installed compiler or whole language release.
+
+Only ordinary local source examples; no source files are modified by
+native execution. No new syntax, normalization or profile policy asserted.
