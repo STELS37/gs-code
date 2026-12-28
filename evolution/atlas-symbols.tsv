@@ -14876,102 +14876,106 @@ src/selfhost/record-projector.gs:428	tf_fe_addr	(d:ints,use_scr:bool,q:int,sr:in
 src/selfhost/record-projector.gs:430	tf_fe_end	(el0:ints,use_scr:bool,elem:int,z:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend fe end.
 src/selfhost/record-projector.gs:433	tf_fold_end	(h0:ints,use_scr:bool,dep:int,q:int,lpz:int,zpz:int,trap:int) -> ints	-	Computes updated state for typed-record frontend fold end.
 src/selfhost/record-projector.gs:437	tf_fb_scr	(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend function slot base scr.
-src/selfhost/record-projector.gs:439	tf_fold_tail_go	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend fold tail continue.
-src/selfhost/record-projector.gs:445	tf_fold_tail_b	(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints	-	Updates state for typed-record frontend fold tail byte.
-src/selfhost/record-projector.gs:451	tf_prepend_tail2	(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend prepend tail2.
-src/selfhost/record-projector.gs:458	tf_ce_idx	(j:ints,k:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend ce index.
-src/selfhost/record-projector.gs:460	tf_concat_elem	(s:ints,i:int,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend concat elem.
-src/selfhost/record-projector.gs:465	tf_bin	(s:ints,op:int,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend binary.
-src/selfhost/record-projector.gs:473	tf_op7_end	(z0:ints,r:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend op7 end.
-src/selfhost/record-projector.gs:480	tf_46_end	(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend 46 end.
-src/selfhost/record-projector.gs:482	tf_op4_46_go	(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints	-	Computes updated state for typed-record frontend op4 46 continue.
-src/selfhost/record-projector.gs:489	tf_base_reg_s	(cur:int,i:int,g:ints) -> int	-	Computes typed-record frontend base offset register set.
-src/selfhost/record-projector.gs:492	tf_base_reg	(g:ints,fnm:int,id:int) -> int	-	Runs iteration for typed-record frontend base offset register.
-src/selfhost/record-projector.gs:495	tf_reg_len	(s:ints,g:ints,fnm:int,x:int) -> ints	-	Computes updated state for typed-record frontend register length.
-src/selfhost/record-projector.gs:503	tf_op6_47	(s:ints,g:ints,fnm:int,a:int) -> ints	-	Computes updated state for typed-record frontend op6 47.
-src/selfhost/record-projector.gs:507	tf_op7_cat	(s:ints,g:ints,fnm:int,rl:int,rr:int,b:int,c:int,l:int) -> ints	-	Computes updated state for typed-record frontend op7 cat.
-src/selfhost/record-projector.gs:520	tf_op7_go	(s:ints,g:ints,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend op7 continue.
-src/selfhost/record-projector.gs:534	tf_effect_desc	(k:int) -> int	-	job shape. Zero means unsupported; seven special tree rows and the\n/// existing guard-pinned opcode 148 route stay explicit.
-src/selfhost/record-projector.gs:538	tf_effect_recipe	(k:int) -> int	-	Map the admitted typed primitive to its existing S4 record recipe.
-src/selfhost/record-projector.gs:540	tf_effect_tree	(s:ints,g:ints,id:int,k:int,n:int,a:int,b:int,c:int) -> ints	-	Schedule exactly the existing tree jobs and arity guard.
-src/selfhost/record-projector.gs:549	tf_expr_go	(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints	-	Computes updated state for typed-record frontend expression continue.
-src/selfhost/record-projector.gs:596	tf_dispatch_b	(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for typed-record frontend dispatch byte.
-src/selfhost/record-projector.gs:610	tf_dispatch	(s:ints,g:ints,p:int) -> ints	-	Computes updated state for typed-record frontend dispatch.
-src/selfhost/record-projector.gs:614	tf_tick	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick.
-src/selfhost/record-projector.gs:619	tf_extent_eq	(s:ints,slot:int,exact:int,trap:int) -> ints	-	Computes updated state for typed-record frontend extent compare equal.
-src/selfhost/record-projector.gs:623	tf_reg_sz	(g:ints,r:int) -> int	-	Computes typed-record frontend register sz.
-src/selfhost/record-projector.gs:627	tf_reg_off_s	(a:int,k:int,g:ints) -> int	-	Computes typed-record frontend register offset set.
-src/selfhost/record-projector.gs:629	tf_gate_loan_go	(s:ints,g:ints,i:int,f:int,region:int,t:int) -> ints	-	Updates state for typed-record frontend gate loan continue.
-src/selfhost/record-projector.gs:636	tf_gate_loan	(s:ints,i:int,g:ints,f:int) -> ints	-	Computes updated state for typed-record frontend gate loan.
-src/selfhost/record-projector.gs:640	tf_gate_b	(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints	-	Updates state for typed-record frontend gate byte.
-src/selfhost/record-projector.gs:647	tf_public_save	(s:ints,i:int,np:int) -> ints	-	Computes updated state for typed-record frontend public save.
-src/selfhost/record-projector.gs:651	tf_pp_hi	(a:ints,hi:bool,np:int,incoming:int,p:int) -> ints	-	Computes updated state for typed-record frontend pp hi.
-src/selfhost/record-projector.gs:655	tf_pp_emit	(s:ints,g:ints,f:int,i:int,np:int,p:int,r:int,total:int) -> ints	-	Computes updated state for typed-record frontend pp emit.
-src/selfhost/record-projector.gs:661	tf_public_param	(s:ints,i:int,g:ints,f:int,np:int) -> ints	-	Computes updated state for typed-record frontend public param.
-src/selfhost/record-projector.gs:667	tf_done	(s:ints,own:bool,is5:bool,f:int) -> ints	-	Updates state for typed-record frontend done.
-src/selfhost/record-projector.gs:676	tp_mark_arg	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Computes updated state for typed-record projection mark arg.
-src/selfhost/record-projector.gs:683	tp_mark_set	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Updates state for typed-record projection mark set.
-src/selfhost/record-projector.gs:689	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Computes updated state for typed-record projection mark d.
-src/selfhost/record-projector.gs:709	tp_mark	(s:ints,i:int,g:ints,n:int) -> ints	-	Computes updated state for typed-record projection mark.
-src/selfhost/record-projector.gs:714	tp_assign	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign.
-src/selfhost/record-projector.gs:720	tp_cond_arm	(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection cond arm.
-src/selfhost/record-projector.gs:722	tp_bool_arm	(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection boolean arm.
-src/selfhost/record-projector.gs:725	tp_push_arg	(s:ints,j:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection push arg.
-src/selfhost/record-projector.gs:734	tp_iter_push_cap	(s:ints,i:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection iter push capacity.
-src/selfhost/record-projector.gs:739	tp_lower1	(s:ints,a:int,op:int) -> ints	-	Emit existing 1-operand lowered record in the same order.
-src/selfhost/record-projector.gs:744	tp_lower2	(s:ints,a:int,b:int,op:int) -> ints	-	Emit existing 2-operand lowered record in the same order.
-src/selfhost/record-projector.gs:749	tp_lower3	(s:ints,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 3-operand lowered record in the same order.
-src/selfhost/record-projector.gs:754	tp_lower4	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 4-operand lowered record in the same order.
-src/selfhost/record-projector.gs:759	tp_lower5	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 5-operand lowered record in the same order.
-src/selfhost/record-projector.gs:765	tp_region_get	(s:ints,g:ints,id:int,b:int,c:int) -> ints	-	Read through an admitted direct region param using cached DAG operands.
-src/selfhost/record-projector.gs:773	tp_effect_regular	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit one cached primitive through the existing arity-specific recipes.
-src/selfhost/record-projector.gs:780	tp_op_go	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit a cached typed operation, preserving direct region and scalar operand paths.
-src/selfhost/record-projector.gs:813	tp_op	(s:ints,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection opcode.
-src/selfhost/record-projector.gs:820	tp_row_st	(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection row st.
-src/selfhost/record-projector.gs:822	tp_row	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection row.
-src/selfhost/record-projector.gs:828	tp_is_br	(k:int) -> int	-	Computes typed-record projection is br.
-src/selfhost/record-projector.gs:830	tp_has_br_s	(a:int,i:int,g:ints,lo:int,s:ints) -> int	-	Computes typed-record projection has br set.
-src/selfhost/record-projector.gs:832	tp_any_br_s	(a:int,i:int,g:ints,lo:int) -> int	-	Computes typed-record projection any br set.
-src/selfhost/record-projector.gs:834	tp_le_copy	(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints	-	Computes updated state for typed-record projection le copy.
-src/selfhost/record-projector.gs:840	tp_ld_root	(s:ints,g:ints,root:int,slot:int) -> ints	-	Computes updated state for typed-record projection ld root.
-src/selfhost/record-projector.gs:844	tp_sh_lca_step	(a:int,i:int,s:ints) -> int	-	Computes typed-record projection sh lca step.
-src/selfhost/record-projector.gs:850	tp_sh_lca_done	(s:ints,res:int) -> bool	-	Returns whether typed-record projection sh lca done.
-src/selfhost/record-projector.gs:853	tp_sh_lca_more	(s:ints,res:int) -> int	-	Runs iteration for typed-record projection sh lca more.
-src/selfhost/record-projector.gs:856	tp_sh_lca	(s:ints,b1:int,b2:int) -> int	-	Runs iteration for typed-record projection sh lca.
-src/selfhost/record-projector.gs:862	tp_sh_merge	(s:ints,x:int,lo:int,id:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge.
-src/selfhost/record-projector.gs:868	tp_sh_merge_j	(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge j.
-src/selfhost/record-projector.gs:872	tp_sh_dom_one	(s:ints,i:int,g:ints,lo:int,root:int) -> ints	-	Computes updated state for typed-record projection sh dom one.
-src/selfhost/record-projector.gs:880	tp_sh_link_one	(s:ints,i:int,span:int) -> ints	-	Computes updated state for typed-record projection sh link one.
-src/selfhost/record-projector.gs:888	tp_sh_push	(s:ints,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh push.
-src/selfhost/record-projector.gs:894	tp_sh_push_opt	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh push opt.
-src/selfhost/record-projector.gs:898	tp_sh_br_push	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh br push.
-src/selfhost/record-projector.gs:902	tp_sh_arm_end	(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints	-	Computes updated state for typed-record projection sh arm end.
-src/selfhost/record-projector.gs:909	tp_loop_set	(s:ints,lc:int,lb:int,rs:int) -> ints	-	Updates state for typed-record projection loop set.
-src/selfhost/record-projector.gs:913	tp_loop_enter2	(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop enter2.
-src/selfhost/record-projector.gs:921	tp_loop_enter	(s:ints,arg:int,rs:int) -> ints	-	Computes updated state for typed-record projection loop enter.
-src/selfhost/record-projector.gs:926	tp_loop_exit2	(s:ints,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop exit2.
-src/selfhost/record-projector.gs:930	tp_loop_exit	(s:ints,arg:int) -> ints	-	Computes updated state for typed-record projection loop exit.
-src/selfhost/record-projector.gs:935	tp_sh_exec	(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh exec.
-src/selfhost/record-projector.gs:948	tp_sh_step	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection sh step.
-src/selfhost/record-projector.gs:955	tp_shbr_end	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr end.
-src/selfhost/record-projector.gs:959	tp_shbr_more	(s:ints,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection shbr more.
-src/selfhost/record-projector.gs:963	tp_shbr_run	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr run.
-src/selfhost/record-projector.gs:967	tp_shbr_root	(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints	-	Updates state for typed-record projection shbr root.
-src/selfhost/record-projector.gs:971	tp_root	(s:ints,g:ints,root:int,np:int) -> ints	-	Computes updated state for typed-record projection root.
-src/selfhost/record-projector.gs:977	tp_assign_if	(s:ints,span:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign conditional.
-src/selfhost/record-projector.gs:983	tf_prologue_base	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	vectors use frame variant 1; region/storage vectors retain variant 0.
-src/selfhost/record-projector.gs:987	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints	-	Reserve a disjoint pair after every live frame slot (including public saves).
-src/selfhost/record-projector.gs:995	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
-src/selfhost/record-projector.gs:999	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
-src/selfhost/record-projector.gs:1004	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
-src/selfhost/record-projector.gs:1013	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
-src/selfhost/record-projector.gs:1020	tf_function	(s:ints,i:int,g:ints) -> ints	-	Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
-src/selfhost/record-projector.gs:1025	tf_fix_ref	(s:ints,p:int,id:int) -> ints	-	Resolve one recorded label only if it names an emitted record.
-src/selfhost/record-projector.gs:1030	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Resolve the admitted branch, call, and trap reference fields.
-src/selfhost/record-projector.gs:1036	tf_fix	(s:ints,i:int) -> ints	-	Resolve one final record without publishing an unresolved label.
-src/selfhost/record-projector.gs:1041	tf_finish_publish	(s:ints,count:int,start:int,n:int) -> ints	-	Publish only from the single completed fix pass, never replay its writes.
-src/selfhost/record-projector.gs:1045	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Publish only after all label and entry references have resolved.
-src/selfhost/record-projector.gs:1051	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
+src/selfhost/record-projector.gs:439	tf_loop_acc	(k:int,count:int,floor:int) -> int	-	Capture pairs occupy a strip before the loop-local accumulator.
+src/selfhost/record-projector.gs:441	tf_fold_tail_go	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend fold tail continue.
+src/selfhost/record-projector.gs:447	tf_fold_tail_b	(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints	-	Updates state for typed-record frontend fold tail byte.
+src/selfhost/record-projector.gs:453	tf_prepend_tail2	(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend prepend tail2.
+src/selfhost/record-projector.gs:460	tf_ce_idx	(j:ints,k:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend ce index.
+src/selfhost/record-projector.gs:462	tf_concat_elem	(s:ints,i:int,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend concat elem.
+src/selfhost/record-projector.gs:467	tf_bin	(s:ints,op:int,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend binary.
+src/selfhost/record-projector.gs:475	tf_op7_end	(z0:ints,r:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend op7 end.
+src/selfhost/record-projector.gs:482	tf_46_end	(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend 46 end.
+src/selfhost/record-projector.gs:484	tf_op4_46_go	(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints	-	Computes updated state for typed-record frontend op4 46 continue.
+src/selfhost/record-projector.gs:491	tf_base_reg_s	(cur:int,i:int,g:ints) -> int	-	Computes typed-record frontend base offset register set.
+src/selfhost/record-projector.gs:494	tf_base_reg	(g:ints,fnm:int,id:int) -> int	-	Runs iteration for typed-record frontend base offset register.
+src/selfhost/record-projector.gs:497	tf_reg_len	(s:ints,g:ints,fnm:int,x:int) -> ints	-	Computes updated state for typed-record frontend register length.
+src/selfhost/record-projector.gs:505	tf_op6_47	(s:ints,g:ints,fnm:int,a:int) -> ints	-	Computes updated state for typed-record frontend op6 47.
+src/selfhost/record-projector.gs:509	tf_op7_cat	(s:ints,g:ints,fnm:int,rl:int,rr:int,b:int,c:int,l:int) -> ints	-	Computes updated state for typed-record frontend op7 cat.
+src/selfhost/record-projector.gs:522	tf_op7_go	(s:ints,g:ints,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend op7 continue.
+src/selfhost/record-projector.gs:536	tf_effect_desc	(k:int) -> int	-	job shape. Zero means unsupported; seven special tree rows and the\n/// existing guard-pinned opcode 148 route stay explicit.
+src/selfhost/record-projector.gs:540	tf_effect_recipe	(k:int) -> int	-	Map the admitted typed primitive to its existing S4 record recipe.
+src/selfhost/record-projector.gs:542	tf_effect_tree	(s:ints,g:ints,id:int,k:int,n:int,a:int,b:int,c:int) -> ints	-	Schedule exactly the existing tree jobs and arity guard.
+src/selfhost/record-projector.gs:551	tf_expr_go	(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints	-	Computes updated state for typed-record frontend expression continue.
+src/selfhost/record-projector.gs:598	tf_dispatch_b	(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for typed-record frontend dispatch byte.
+src/selfhost/record-projector.gs:612	tf_dispatch	(s:ints,g:ints,p:int) -> ints	-	Computes updated state for typed-record frontend dispatch.
+src/selfhost/record-projector.gs:616	tf_tick	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick.
+src/selfhost/record-projector.gs:621	tf_extent_eq	(s:ints,slot:int,exact:int,trap:int) -> ints	-	Computes updated state for typed-record frontend extent compare equal.
+src/selfhost/record-projector.gs:625	tf_reg_sz	(g:ints,r:int) -> int	-	Computes typed-record frontend register sz.
+src/selfhost/record-projector.gs:629	tf_reg_off_s	(a:int,k:int,g:ints) -> int	-	Computes typed-record frontend register offset set.
+src/selfhost/record-projector.gs:631	tf_gate_loan_go	(s:ints,g:ints,i:int,f:int,region:int,t:int) -> ints	-	Updates state for typed-record frontend gate loan continue.
+src/selfhost/record-projector.gs:638	tf_gate_loan	(s:ints,i:int,g:ints,f:int) -> ints	-	Computes updated state for typed-record frontend gate loan.
+src/selfhost/record-projector.gs:642	tf_gate_b	(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints	-	Updates state for typed-record frontend gate byte.
+src/selfhost/record-projector.gs:649	tf_public_save	(s:ints,i:int,np:int) -> ints	-	Computes updated state for typed-record frontend public save.
+src/selfhost/record-projector.gs:653	tf_pp_hi	(a:ints,hi:bool,np:int,incoming:int,p:int) -> ints	-	Computes updated state for typed-record frontend pp hi.
+src/selfhost/record-projector.gs:657	tf_pp_emit	(s:ints,g:ints,f:int,i:int,np:int,p:int,r:int,total:int) -> ints	-	Computes updated state for typed-record frontend pp emit.
+src/selfhost/record-projector.gs:663	tf_public_param	(s:ints,i:int,g:ints,f:int,np:int) -> ints	-	Computes updated state for typed-record frontend public param.
+src/selfhost/record-projector.gs:669	tf_done	(s:ints,own:bool,is5:bool,f:int) -> ints	-	Updates state for typed-record frontend done.
+src/selfhost/record-projector.gs:678	tp_mark_arg	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Computes updated state for typed-record projection mark arg.
+src/selfhost/record-projector.gs:685	tp_mark_set	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Updates state for typed-record projection mark set.
+src/selfhost/record-projector.gs:691	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Computes updated state for typed-record projection mark d.
+src/selfhost/record-projector.gs:711	tp_mark	(s:ints,i:int,g:ints,n:int) -> ints	-	Computes updated state for typed-record projection mark.
+src/selfhost/record-projector.gs:716	tp_assign	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign.
+src/selfhost/record-projector.gs:722	tp_cond_arm	(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection cond arm.
+src/selfhost/record-projector.gs:724	tp_bool_arm	(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection boolean arm.
+src/selfhost/record-projector.gs:727	tp_push_arg	(s:ints,j:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection push arg.
+src/selfhost/record-projector.gs:736	tp_iter_push_cap	(s:ints,i:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection iter push capacity.
+src/selfhost/record-projector.gs:741	tp_lower1	(s:ints,a:int,op:int) -> ints	-	Emit existing 1-operand lowered record in the same order.
+src/selfhost/record-projector.gs:746	tp_lower2	(s:ints,a:int,b:int,op:int) -> ints	-	Emit existing 2-operand lowered record in the same order.
+src/selfhost/record-projector.gs:751	tp_lower3	(s:ints,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 3-operand lowered record in the same order.
+src/selfhost/record-projector.gs:756	tp_lower4	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 4-operand lowered record in the same order.
+src/selfhost/record-projector.gs:761	tp_lower5	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 5-operand lowered record in the same order.
+src/selfhost/record-projector.gs:767	tp_region_get	(s:ints,g:ints,id:int,b:int,c:int) -> ints	-	Read through an admitted direct region param using cached DAG operands.
+src/selfhost/record-projector.gs:775	tp_effect_regular	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit one cached primitive through the existing arity-specific recipes.
+src/selfhost/record-projector.gs:782	tp_op_go	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit a cached typed operation, preserving direct region and scalar operand paths.
+src/selfhost/record-projector.gs:815	tp_op	(s:ints,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection opcode.
+src/selfhost/record-projector.gs:822	tp_row_st	(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection row st.
+src/selfhost/record-projector.gs:824	tp_row	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection row.
+src/selfhost/record-projector.gs:830	tp_is_br	(k:int) -> int	-	Computes typed-record projection is br.
+src/selfhost/record-projector.gs:832	tp_has_br_s	(a:int,i:int,g:ints,lo:int,s:ints) -> int	-	Computes typed-record projection has br set.
+src/selfhost/record-projector.gs:834	tp_any_br_s	(a:int,i:int,g:ints,lo:int) -> int	-	Computes typed-record projection any br set.
+src/selfhost/record-projector.gs:836	tp_le_copy	(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints	-	Computes updated state for typed-record projection le copy.
+src/selfhost/record-projector.gs:842	tp_ld_root	(s:ints,g:ints,root:int,slot:int) -> ints	-	Computes updated state for typed-record projection ld root.
+src/selfhost/record-projector.gs:846	tp_sh_lca_step	(a:int,i:int,s:ints) -> int	-	Computes typed-record projection sh lca step.
+src/selfhost/record-projector.gs:852	tp_sh_lca_done	(s:ints,res:int) -> bool	-	Returns whether typed-record projection sh lca done.
+src/selfhost/record-projector.gs:855	tp_sh_lca_more	(s:ints,res:int) -> int	-	Runs iteration for typed-record projection sh lca more.
+src/selfhost/record-projector.gs:858	tp_sh_lca	(s:ints,b1:int,b2:int) -> int	-	Runs iteration for typed-record projection sh lca.
+src/selfhost/record-projector.gs:864	tp_sh_merge	(s:ints,x:int,lo:int,id:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge.
+src/selfhost/record-projector.gs:870	tp_sh_merge_j	(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge j.
+src/selfhost/record-projector.gs:874	tp_sh_dom_one	(s:ints,i:int,g:ints,lo:int,root:int) -> ints	-	Computes updated state for typed-record projection sh dom one.
+src/selfhost/record-projector.gs:882	tp_sh_link_one	(s:ints,i:int,span:int) -> ints	-	Computes updated state for typed-record projection sh link one.
+src/selfhost/record-projector.gs:890	tp_sh_push	(s:ints,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh push.
+src/selfhost/record-projector.gs:896	tp_sh_push_opt	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh push opt.
+src/selfhost/record-projector.gs:900	tp_sh_br_push	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh br push.
+src/selfhost/record-projector.gs:904	tp_sh_arm_end	(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints	-	Computes updated state for typed-record projection sh arm end.
+src/selfhost/record-projector.gs:911	tp_loop_set	(s:ints,lc:int,lb:int,rs:int) -> ints	-	Updates state for typed-record projection loop set.
+src/selfhost/record-projector.gs:915	tp_loop_enter2	(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop enter2.
+src/selfhost/record-projector.gs:923	tp_loop_enter	(s:ints,arg:int,rs:int) -> ints	-	Computes updated state for typed-record projection loop enter.
+src/selfhost/record-projector.gs:928	tp_loop_exit2	(s:ints,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop exit2.
+src/selfhost/record-projector.gs:932	tp_loop_exit	(s:ints,arg:int) -> ints	-	Computes updated state for typed-record projection loop exit.
+src/selfhost/record-projector.gs:937	tp_sh_exec	(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh exec.
+src/selfhost/record-projector.gs:950	tp_sh_step	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection sh step.
+src/selfhost/record-projector.gs:957	tp_shbr_end	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr end.
+src/selfhost/record-projector.gs:961	tp_shbr_more	(s:ints,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection shbr more.
+src/selfhost/record-projector.gs:965	tp_shbr_run	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr run.
+src/selfhost/record-projector.gs:969	tp_shbr_root	(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints	-	Updates state for typed-record projection shbr root.
+src/selfhost/record-projector.gs:973	tp_root	(s:ints,g:ints,root:int,np:int) -> ints	-	Computes updated state for typed-record projection root.
+src/selfhost/record-projector.gs:979	tp_assign_if	(s:ints,span:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign conditional.
+src/selfhost/record-projector.gs:985	tf_prologue_base	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	vectors use frame variant 1; region/storage vectors retain variant 0.
+src/selfhost/record-projector.gs:989	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints	-	Reserve a disjoint pair after every live frame slot (including public saves).
+src/selfhost/record-projector.gs:997	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
+src/selfhost/record-projector.gs:1001	tf_tree_need_s	(old:int,i:int,g:ints,lo:int) -> int	-	Compute the maximum tree-only local extent over this function's typed rows.
+src/selfhost/record-projector.gs:1007	tf_tree_need	(g:ints,f:int,root:int) -> int	-	Retain the legacy twenty local slots unless a valid loop needs more.
+src/selfhost/record-projector.gs:1012	tf_tree_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool) -> ints	-	Use the same mode-specific frame cap as DAG projection.
+src/selfhost/record-projector.gs:1018	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
+src/selfhost/record-projector.gs:1023	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
+src/selfhost/record-projector.gs:1032	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
+src/selfhost/record-projector.gs:1039	tf_function	(s:ints,i:int,g:ints) -> ints	-	Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
+src/selfhost/record-projector.gs:1044	tf_fix_ref	(s:ints,p:int,id:int) -> ints	-	Resolve one recorded label only if it names an emitted record.
+src/selfhost/record-projector.gs:1049	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Resolve the admitted branch, call, and trap reference fields.
+src/selfhost/record-projector.gs:1055	tf_fix	(s:ints,i:int) -> ints	-	Resolve one final record without publishing an unresolved label.
+src/selfhost/record-projector.gs:1060	tf_finish_publish	(s:ints,count:int,start:int,n:int) -> ints	-	Publish only from the single completed fix pass, never replay its writes.
+src/selfhost/record-projector.gs:1064	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Publish only after all label and entry references have resolved.
+src/selfhost/record-projector.gs:1070	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
 src/selfhost/riscv64-branch-loop-elf.gs:6	rbl_base	(off:int) -> int	-	Return base byte offset for RISC-V64 branch-loop ELF template.
 src/selfhost/riscv64-branch-loop-elf.gs:89	rbl_n_hi	(n:int) -> int	-	Return high byte of 16-bit instruction/value count.
 src/selfhost/riscv64-branch-loop-elf.gs:91	rbl_n_lo	(n:int) -> int	-	Return low byte of 16-bit instruction/value count.
@@ -20196,167 +20200,237 @@ std/schema_core.gs:1713	gp1_dec_pass	(c:int,s:int,d:int,wire:int,n:int,out:int)-
 std/schema_core.gs:1723	std_trow_projection_wire_decode_measure	(c:int,wire:int,n:int,schemas:int)->int	buf	Validate entire exact portable GSP1 input and measure reconstructed native plan.
 std/schema_core.gs:1733	gp1_plan_header	(p:int,s:int,d:int,size:int,defaults:int)->int	buf	Publish already checked exact native v1 plan header and owned schema descriptors.
 std/schema_core.gs:1743	std_trow_projection_wire_decode	(c:int,wire:int,n:int,schemas:int,out:int,cap:int)->int	buf	Atomically reconstruct exact owned native plan from strict GSP1 input.
-std/schema_core.gs:1773	std_trow_wire_v2_stream_spec_size	()->int	-	Exact caller-owned stream specification and context sizes.
-std/schema_core.gs:1775	std_trow_wire_v2_stream_context_size	()->int	-	Caller-owned cursor plus embedded bounded varint/Unicode state.
-std/schema_core.gs:1777	std_trow_wire_v2_stream_feed_quantum	()->int	-	Maximum inspected bytes per feed; caller retries any unaccepted suffix.
-std/schema_core.gs:1780	rs2_spec_ok	(s:int,stage:int,dst:int,n:int,base:int)->bool	buf	Validate schema and both disjoint row geometries before parsing or staging.
-std/schema_core.gs:1786	std_trow_wire_v2_stream_spec_init	(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int	buf	Initialize exact frame specification; no writes on invalid geometry.
-std/schema_core.gs:1792	std_trow_wire_v2_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
-std/schema_core.gs:1808	std_trow_wire_v2_stream_status	(c:int)->int	buf	Sticky frame status; committed rows are never republished on retry.
-std/schema_core.gs:1811	std_trow_wire_v2_stream_consumed	(c:int)->int	buf	Number of bytes accepted from this frame (excluding rejected octet).
-std/schema_core.gs:1814	std_trow_wire_v2_stream_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted or expected input.
-std/schema_core.gs:1818	std_trow_wire_v2_stream_error_offset	(c:int)->int	buf	First sticky error offset, or -1 before error.
-std/schema_core.gs:1821	rs2_col	(c:int)->int	buf	Current schema descriptor; only used while a field is active.
-std/schema_core.gs:1825	rs2_fail	(c:int,err:int,off:int)->int	buf	Set sticky error at explicit absolute coordinate.
-std/schema_core.gs:1829	rs2_reject	(c:int,err:int)->int	buf	Reject this octet, without advancing outer accepted position.
-std/schema_core.gs:1834	rs2_var_begin	(c:int,phase:int,mode:int)->int	buf	the outer frame owns absolute offsets even near INT64_MAX.
-std/schema_core.gs:1838	rs2_next_col	(c:int)->int	buf	Advance field index or mark grammar complete (not yet published).
-std/schema_core.gs:1843	rs2_stage_cell	(c:int,typ:int,isnull:int,v:int,n:int)->int	buf	Write one complete cell into unpublished caller staging only.
-std/schema_core.gs:1849	rs2_tag	(c:int,b:int)->int	buf	Validate a field tag exactly against immutable type/nullability.
-std/schema_core.gs:1856	rs2_max	(c:int,v:int)->int	buf	Validate exact max descriptor and choose the field payload grammar.
-std/schema_core.gs:1864	rs2_text_len	(c:int,n:int)->int	buf	Validate text length against schema, exact remaining frame, and both arenas.
-std/schema_core.gs:1876	rs2_var_done	(c:int,phase:int,v:int)->int	buf	Handle a completed canonical varint according to its schema-bound phase.
-std/schema_core.gs:1885	rs2_var_octet	(c:int,p:int,phase:int)->int	buf	Consume exactly one canonical varint octet without reparsing prior chunks.
-std/schema_core.gs:1892	rs2_text_octet	(c:int,p:int)->int	buf	Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
-std/schema_core.gs:1906	rs2_octet	(c:int,p:int)->int	buf	Handle magic, tag, scalar and variable-length payload phases explicitly.
-std/schema_core.gs:1920	rs2_commit	(c:int)->int	buf	Publish complete validated staging to exclusive destination, then mark status committed.
-std/schema_core.gs:1930	rs2_boundary	(c:int)->int	buf	Check exact declared frame end after each accepted octet.
-std/schema_core.gs:1937	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
-std/schema_core.gs:1944	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
-std/schema_core.gs:1951	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
-std/schema_core.gs:1971	std_trow_wire_v2_stream_encode_context_size	()->int	-	Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
-std/schema_core.gs:1973	std_trow_wire_v2_stream_encode_feed_quantum	()->int	-	Maximum emitted bytes per call; retry with successive output buffers.
-std/schema_core.gs:1976	rs2e_segment	(c:int,phase:int,kind:int,value:int,width:int)->int	buf	Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
-std/schema_core.gs:1981	rs2e_var	(c:int,phase:int,bits:int)->int	buf	Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
-std/schema_core.gs:1985	std_trow_wire_v2_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Full immutable-source preflight before initializing persistent emission state.
-std/schema_core.gs:1995	std_trow_wire_v2_stream_encode_status	(c:int)->int	buf	Sticky lifecycle state.
-std/schema_core.gs:1998	std_trow_wire_v2_stream_encode_total	(c:int)->int	buf	Exact total canonical wire bytes, measured before emission.
-std/schema_core.gs:2001	std_trow_wire_v2_stream_encode_written	(c:int)->int	buf	Total published prefix bytes.
-std/schema_core.gs:2004	std_trow_wire_v2_stream_encode_last_written	(c:int)->int	buf	Number of bytes produced on the most recent valid feed.
-std/schema_core.gs:2007	std_trow_wire_v2_stream_encode_remaining	(c:int)->int	buf	Remaining canonical bytes (also retained if caller abandons partial frame).
-std/schema_core.gs:2011	std_trow_wire_v2_stream_encode_next_offset	(c:int)->int	buf	Absolute next output position.
-std/schema_core.gs:2015	std_trow_wire_v2_stream_encode_error_offset	(c:int)->int	buf	Sticky abandonment/invariant coordinate, or -1.
-std/schema_core.gs:2018	rs2e_col	(c:int)->int	buf	Current immutable schema descriptor and source cell geometry.
-std/schema_core.gs:2022	rs2e_cell	(c:int)->int	buf	Current immutable typed cell pointer.
-std/schema_core.gs:2026	rs2e_tag	(c:int)->int	buf	Begin a field's canonical schema tag from prevalidated type/nullability.
-std/schema_core.gs:2031	rs2e_next_col	(c:int)->int	buf	Move to the next field, or mark the complete canonical grammar.
-std/schema_core.gs:2036	rs2e_payload	(c:int)->int	buf	Begin non-null payload, or skip payload for canonical null.
-std/schema_core.gs:2043	rs2e_after_payload	(c:int)->int	buf	After scalar or text-length segment, emit a raw text span if nonempty.
-std/schema_core.gs:2049	rs2e_advance	(c:int)->int	buf	Advance from a complete segment without rescanning earlier fields.
-std/schema_core.gs:2060	rs2e_octet	(c:int)->int	buf	Exact next octet of the currently cached canonical segment.
-std/schema_core.gs:2067	rs2e_fail	(c:int,status:int)->int	buf	Persist first emission error at the exact next output coordinate.
-std/schema_core.gs:2071	rs2e_boundary	(c:int)->int	buf	Verify exact measured completion coincides with grammar completion.
-std/schema_core.gs:2076	rs2e_step	(written:int,i:int,c:int,out:int)->int	buf	Emit one byte, advance cached segment and whole-frame counters exactly once.
-std/schema_core.gs:2086	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immutable source range was completely validated during initialization.
-std/schema_core.gs:2095	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
-std/schema_core.gs:2101	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
-std/schema_core.gs:2113	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
-std/schema_core.gs:2128	rs2u_pack	(rem:int,width:int,lead:int,cp:int)->int	-	Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
-std/schema_core.gs:2132	rs2u_step	(state:int,i:int,p:int)->int	buf	Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
-std/schema_core.gs:2147	rs2u_ascii_word	(words:int,i:int,p:int)->int	buf	Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
-std/schema_core.gs:2154	rs2u_validate	(u:int,p:int,n:int)->int	buf	pending state remains compatible with the public bytewise scalar feed.
-std/schema_core.gs:2169	rs2b_span	(c:int,p:int,budget:int)->int	buf	Outer absolute position advances before a field-boundary EOF or rejected-byte error.
-std/schema_core.gs:2185	rs2b_step	(accepted:int,i:int,c:int,p:int,budget:int)->int	buf	Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
-std/schema_core.gs:2192	std_trow_wire_v2_stream_feed_bulk	(c:int,p:int,n:int)->int	buf	Starting within a text span avoids per-byte outer scheduling entirely.
-std/schema_core.gs:2220	std_trow_wire_v2_framed_measure	(c:int,s:int,r:int)->int	buf	Measure canonical positive-length prefix plus validated GSR2 body.
-std/schema_core.gs:2227	std_trow_wire_v2_framed_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode a complete framed row only after full immutable-source preflight and capacity check.
-std/schema_core.gs:2239	std_trow_wire_v2_framed_spec_size	()->int	-	Caller-owned framing spec and incremental decoder sizes.
-std/schema_core.gs:2241	std_trow_wire_v2_framed_context_size	()->int	-	Context including bounded length/body cursors, no hidden heap.
-std/schema_core.gs:2243	std_trow_wire_v2_framed_feed_quantum	()->int	-	Maximum accepted/inspected bytes per feed.
-std/schema_core.gs:2246	std_trow_wire_v2_framed_spec_init	(spec:int,s:int,stage:int,dst:int,max_frame:int,base:int)->int	buf	Validate and store fixed schema/staging/destination geometry and frame limit.
-std/schema_core.gs:2252	std_trow_wire_v2_framed_init	(c:int,capacity:int,spec:int,method:int)->int	buf	Initialize/reset stream, retaining only immutable row geometry, not input buffers.
-std/schema_core.gs:2265	std_trow_wire_v2_framed_status	(c:int)->int	buf	Sticky sequence status, including row-ready publication backpressure.
-std/schema_core.gs:2267	std_trow_wire_v2_framed_consumed	(c:int)->int	buf	Total accepted prefix/body bytes in this sequence.
-std/schema_core.gs:2270	std_trow_wire_v2_framed_next_offset	(c:int)->int	buf	Absolute next unaccepted byte.
-std/schema_core.gs:2272	std_trow_wire_v2_framed_error_offset	(c:int)->int	buf	Earliest sticky error absolute offset, or -1.
-std/schema_core.gs:2274	std_trow_wire_v2_framed_published	(c:int)->int	buf	Number of whole rows published so far (ack does not alter it).
-std/schema_core.gs:2276	std_trow_wire_v2_framed_frame_offset	(c:int)->int	buf	Absolute start of current/ready frame length prefix.
-std/schema_core.gs:2278	std_trow_wire_v2_framed_body_offset	(c:int)->int	buf	Absolute body start once a valid positive length was accepted; otherwise -1.
-std/schema_core.gs:2280	std_trow_wire_v2_framed_body_length	(c:int)->int	buf	Declared body length of active/ready frame, zero before valid length.
-std/schema_core.gs:2282	std_trow_wire_v2_framed_body_consumed	(c:int)->int	buf	Body accepted bytes, including exact prior frame while outstanding.
-std/schema_core.gs:2286	fr2_fail	(c:int,err:int,off:int)->int	buf	Persist first sequence error at exact absolute coordinate.
-std/schema_core.gs:2291	fr2_body_begin	(c:int,length:int)->int	buf	before changing accepted outer offset; all stage/dst geometry remains fixed.
-std/schema_core.gs:2305	fr2_length_step	(accepted:int,i:int,c:int,p:int)->int	buf	Accept one length-prefix lane; structural/semantic rejected terminal is not accepted.
-std/schema_core.gs:2316	fr2_body_feed	(c:int,p:int,n:int)->int	buf	Transfer exact body cursor result into sequence position/publication state.
-std/schema_core.gs:2327	std_trow_wire_v2_framed_feed	(c:int,p:int,n:int)->int	buf	Once row ready, no next-frame bytes are inspected until acknowledgement.
-std/schema_core.gs:2339	std_trow_wire_v2_framed_ack	(c:int)->int	buf	The prior committed destination remains unchanged until another full row commits.
-std/schema_core.gs:2347	std_trow_wire_v2_framed_finish	(c:int)->int	buf	Partial length/body fails at next expected offset, never silently resynchronizes.
-std/schema_core.gs:2372	std_trow_wire_v2_framed_stream_encode_context_size	()->int	-	Exact persistent framed stream encoder context bytes.
-std/schema_core.gs:2374	std_trow_wire_v2_framed_stream_encode_scratch_size	()->int	-	Separate caller-owned preflight scratch, including temporary validated body cursor.
-std/schema_core.gs:2376	std_trow_wire_v2_framed_stream_encode_feed_quantum	()->int	-	Maximum total prefix/body output bytes per valid call.
-std/schema_core.gs:2380	std_trow_wire_v2_framed_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Rejected source or absolute extent leaves all persistent context bytes unchanged.
-std/schema_core.gs:2396	std_trow_wire_v2_framed_stream_encode_status	(c:int)->int	buf	Sticky framed encoding lifecycle.
-std/schema_core.gs:2398	std_trow_wire_v2_framed_stream_encode_total	(c:int)->int	buf	Exact measured prefix plus body length.
-std/schema_core.gs:2400	std_trow_wire_v2_framed_stream_encode_prefix_length	(c:int)->int	buf	Cached canonical positive-length prefix width.
-std/schema_core.gs:2402	std_trow_wire_v2_framed_stream_encode_body_length	(c:int)->int	buf	Exact canonical body length from the one complete validation.
-std/schema_core.gs:2404	std_trow_wire_v2_framed_stream_encode_prefix_written	(c:int)->int	buf	Number of length prefix bytes already emitted.
-std/schema_core.gs:2406	std_trow_wire_v2_framed_stream_encode_body_written	(c:int)->int	buf	Number of body bytes already emitted by the embedded prevalidated encoder.
-std/schema_core.gs:2409	std_trow_wire_v2_framed_stream_encode_written	(c:int)->int	buf	Total prefix/body bytes emitted.
-std/schema_core.gs:2411	std_trow_wire_v2_framed_stream_encode_last_written	(c:int)->int	buf	Bytes emitted by most recent valid feed.
-std/schema_core.gs:2413	std_trow_wire_v2_framed_stream_encode_remaining	(c:int)->int	buf	Exact remaining canonical bytes; retained after abandonment.
-std/schema_core.gs:2416	std_trow_wire_v2_framed_stream_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
-std/schema_core.gs:2419	std_trow_wire_v2_framed_stream_encode_body_offset	(c:int)->int	buf	Absolute body start, known even before the cached prefix is emitted.
-std/schema_core.gs:2422	std_trow_wire_v2_framed_stream_encode_error_offset	(c:int)->int	buf	Absolute first abandonment/invariant position; -1 before error.
-std/schema_core.gs:2425	fr2e_fail	(c:int,status:int)->int	buf	Record sticky framed encoding failure at exact next emitted position.
-std/schema_core.gs:2429	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit only the bounded unissued cached prefix bytes.
-std/schema_core.gs:2438	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
-std/schema_core.gs:2448	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
-std/schema_core.gs:2459	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
-std/schema_core.gs:2483	std_trow_wire_v2_framed_sequence_encode_context_size	()->int	-	Exact persistent sequence encoder storage.
-std/schema_core.gs:2485	std_trow_wire_v2_framed_sequence_encode_scratch_size	()->int	-	Separate caller-owned submit/preflight scratch.
-std/schema_core.gs:2487	std_trow_wire_v2_framed_sequence_encode_feed_quantum	()->int	-	Maximum emitted prefix/body bytes per feed.
-std/schema_core.gs:2490	fr2se_clear	(c:int,i:int)->int	buf	Clear the inactive embedded cursor, including prior source pointer words.
-std/schema_core.gs:2493	std_trow_wire_v2_framed_sequence_encode_init	(c:int,capacity:int,s:int,max_frame:int,base:int)->int	buf	Initialize empty sequence at arbitrary representable absolute coordinate.
-std/schema_core.gs:2503	std_trow_wire_v2_framed_sequence_encode_submit	(c:int,row:int,scratch:int)->int	buf	paths leave cumulative offsets, counts, last_written and embedded bytes intact.
-std/schema_core.gs:2513	std_trow_wire_v2_framed_sequence_encode_status	(c:int)->int	buf	Sticky sequence lifecycle status.
-std/schema_core.gs:2515	std_trow_wire_v2_framed_sequence_encode_written	(c:int)->int	buf	Cumulative emitted bytes across all complete and current frames.
-std/schema_core.gs:2518	std_trow_wire_v2_framed_sequence_encode_completed	(c:int)->int	buf	Number of completely emitted frames (including outstanding ack).
-std/schema_core.gs:2520	std_trow_wire_v2_framed_sequence_encode_last_written	(c:int)->int	buf	Output bytes from most recent valid feed; submit/ack/finish preserve it.
-std/schema_core.gs:2522	std_trow_wire_v2_framed_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
-std/schema_core.gs:2524	std_trow_wire_v2_framed_sequence_encode_frame_offset	(c:int)->int	buf	Current/ready frame start; idle/EOF equals next coordinate.
-std/schema_core.gs:2526	std_trow_wire_v2_framed_sequence_encode_error_offset	(c:int)->int	buf	Absolute abandonment/invariant coordinate, or -1.
-std/schema_core.gs:2529	fr2se_has_frame	(c:int)->bool	buf	Whether current/ready/abandoned frame state is exposed through frame queries.
-std/schema_core.gs:2533	std_trow_wire_v2_framed_sequence_encode_frame_total	(c:int)->int	buf	Current/ready/abandoned exact frame length, zero at idle/EOF.
-std/schema_core.gs:2536	std_trow_wire_v2_framed_sequence_encode_frame_written	(c:int)->int	buf	Current/ready/abandoned frame emitted bytes.
-std/schema_core.gs:2539	std_trow_wire_v2_framed_sequence_encode_prefix_length	(c:int)->int	buf	Canonical cached prefix length of current frame.
-std/schema_core.gs:2542	std_trow_wire_v2_framed_sequence_encode_prefix_written	(c:int)->int	buf	Current frame prefix emitted count.
-std/schema_core.gs:2545	std_trow_wire_v2_framed_sequence_encode_body_length	(c:int)->int	buf	Current exact GSR2 body length.
-std/schema_core.gs:2548	std_trow_wire_v2_framed_sequence_encode_body_written	(c:int)->int	buf	Current GSR2 body emitted count.
-std/schema_core.gs:2551	std_trow_wire_v2_framed_sequence_encode_body_offset	(c:int)->int	buf	Absolute current body start, or -1 when no active/outstanding frame.
-std/schema_core.gs:2555	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky sequence failure at exact next emitted byte.
-std/schema_core.gs:2560	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
-std/schema_core.gs:2575	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
-std/schema_core.gs:2581	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
-std/schema_core.gs:2623	std_trow_migration_context_size	()->int	-	Exact persistent dual-stream cursor bytes.
-std/schema_core.gs:2626	std_trow_migration_scratch_size	()->int	-	Reusable projection and output submission scratch bytes.
-std/schema_core.gs:2629	std_trow_migration_spec_size	()->int	-	Immutable pipeline specification bytes.
-std/schema_core.gs:2632	std_trow_migration_output_spec_size	()->int	-	Output-side fixed private row and absolute coordinate specification bytes.
-std/schema_core.gs:2635	std_trow_migration_feed_quantum	()->int	-	Maximum accepted or emitted bytes per directional call.
-std/schema_core.gs:2638	std_trow_migration_output_spec_init	(spec:int,s:int,r:int,max_frame:int,base:int)->int	buf	Initialize exact destination geometry without retaining temporary input spec bytes.
-std/schema_core.gs:2645	std_trow_migration_spec_init	(spec:int,plan:int,n:int,inspec:int,outspec:int)->int	buf	Bind caller-owned immutable plan extent and the input/output specifications.
-std/schema_core.gs:2651	std_trow_migration_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Preflight every immutable input before writing the context; initialize both cursors.
-std/schema_core.gs:2673	std_trow_migration_status	(c:int)->int	buf	Sticky migration status (input/output/clean EOF or failure).
-std/schema_core.gs:2675	std_trow_migration_error_phase	(c:int)->int	buf	Failure phase distinguishing exact input errors, projection, output and abandonment.
-std/schema_core.gs:2677	std_trow_migration_error_input_offset	(c:int)->int	buf	Earliest exact input error, or frame start for a complete-row rejection/abandon.
-std/schema_core.gs:2679	std_trow_migration_error_output_offset	(c:int)->int	buf	Exact output position on error; -1 until sticky failure.
-std/schema_core.gs:2681	std_trow_migration_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes (including a rejected complete row).
-std/schema_core.gs:2684	std_trow_migration_written	(c:int)->int	buf	Exact cumulative bytes emitted, including any explicitly abandoned prefix.
-std/schema_core.gs:2687	std_trow_migration_next_input_offset	(c:int)->int	buf	Absolute coordinate of next unaccepted input byte.
-std/schema_core.gs:2690	std_trow_migration_next_output_offset	(c:int)->int	buf	Absolute coordinate of next output byte.
-std/schema_core.gs:2693	std_trow_migration_input_frame_offset	(c:int)->int	buf	Current input frame start; after completion/ack equals next input coordinate.
-std/schema_core.gs:2696	std_trow_migration_output_frame_offset	(c:int)->int	buf	Current output frame start; idle equals next output coordinate.
-std/schema_core.gs:2699	std_trow_migration_validated	(c:int)->int	buf	Number of canonical complete input frames validated, including rejected projection.
-std/schema_core.gs:2702	std_trow_migration_projected	(c:int)->int	buf	Number of rows accepted by the output encoder after successful projection.
-std/schema_core.gs:2704	std_trow_migration_completed	(c:int)->int	buf	Number of entire output frames emitted; the logical publication count.
-std/schema_core.gs:2707	std_trow_migration_output_frame_total	(c:int)->int	buf	Exact total bytes of outstanding or abandoned output frame.
-std/schema_core.gs:2710	std_trow_migration_output_frame_written	(c:int)->int	buf	Bytes emitted of outstanding or abandoned output frame.
-std/schema_core.gs:2714	mg2_fail	(c:int,err:int,phase:int,input_offset:int)->int	buf	Record first terminal error and both coordinate domains without resynchronization.
-std/schema_core.gs:2719	mg2_project	(c:int,scratch:int)->int	buf	Transform complete validated source row; on rejection submit nothing and stop.
-std/schema_core.gs:2729	std_trow_migration_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Accept input only in input phase. Return actual accepted bytes even on row rejection.
-std/schema_core.gs:2738	mg2_ack	(c:int)->int	buf	Release both internal row slots only when the entire output frame is emitted.
-std/schema_core.gs:2746	std_trow_migration_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary tight output capacity for only the current immutable projected row.
-std/schema_core.gs:2755	std_trow_migration_finish	(c:int)->int	buf	Report physical input EOF; pending output is not discarded or marked complete.
-std/schema_core.gs:2766	std_trow_migration_abort_output	(c:int)->int	buf	Explicitly abandon current output frame/prefix, never resume or silently skip it.
+std/schema_core.gs:1781	std_trow_projection_stream_buffers_size	()->int	-	Caller-owned private staging and destination geometry bytes.
+std/schema_core.gs:1784	std_trow_projection_stream_spec_size	()->int	-	Exact declared frame and immutable schema specification bytes.
+std/schema_core.gs:1787	std_trow_projection_stream_context_size	()->int	-	Persistent incremental plan parser including bounded varint/Unicode cursors.
+std/schema_core.gs:1790	std_trow_projection_stream_seal_scratch_size	()->int	-	Separate caller-owned exact plan validation scratch for explicit seal.
+std/schema_core.gs:1793	std_trow_projection_stream_feed_quantum	()->int	-	Maximum input octets inspected/accepted per call.
+std/schema_core.gs:1796	std_trow_projection_stream_buffers_init	(b:int,stage:int,scap:int,dst:int,dcap:int)->int	buf	Initialize caller-owned disjoint plan staging and destination geometry.
+std/schema_core.gs:1802	gps1_geometry	(s:int,d:int,stage:int,scap:int,dst:int,dcap:int)->bool	buf	Validate complete schema/plan base geometry and both independent capacities.
+std/schema_core.gs:1808	gps1_frame_ok	(n:int,base:int)->bool	-	Validate exact declared frame extent and non-overflowing absolute coordinate.
+std/schema_core.gs:1812	std_trow_projection_stream_spec_init	(spec:int,schemas:int,buffers:int,n:int,base:int)->int	buf	Snapshot immutable expected schemas, buffers and exact frame declaration.
+std/schema_core.gs:1824	std_trow_projection_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize new exact-frame parser only after complete argument preflight.
+std/schema_core.gs:1846	std_trow_projection_stream_status	(c:int)->int	buf	Sticky incremental plan lifecycle: active, exact ready, committed or failure.
+std/schema_core.gs:1849	std_trow_projection_stream_consumed	(c:int)->int	buf	Number of physically accepted bytes, excluding first rejected octet.
+std/schema_core.gs:1852	std_trow_projection_stream_next_offset	(c:int)->int	buf	Exact absolute next unaccepted or expected input byte.
+std/schema_core.gs:1856	std_trow_projection_stream_error_offset	(c:int)->int	buf	First sticky exact error coordinate, or -1 before error.
+std/schema_core.gs:1859	std_trow_projection_stream_plan_size	(c:int)->int	buf	Exact reconstructed plan extent exposed only at READY or COMMITTED.
+std/schema_core.gs:1863	std_trow_projection_stream_default_bytes	(c:int)->int	buf	Physically staged default bytes, not a publication claim.
+std/schema_core.gs:1866	gps1_fail	(c:int,err:int,off:int)->int	buf	Persist first sticky failure at exact coordinate.
+std/schema_core.gs:1870	gps1_reject	(c:int,err:int)->int	buf	Reject current octet without advancing the accepted position.
+std/schema_core.gs:1874	gps1_var_begin	(c:int,phase:int,mode:int)->int	buf	Start one independent canonical bounded varint phase.
+std/schema_core.gs:1878	gps1_col	(c:int,s:int)->int	buf	Current exact expected descriptor for source/destination grammar.
+std/schema_core.gs:1882	gps1_tag	(c:int,b:int,s:int,phase:int)->int	buf	Validate exact schema tag before accepting it, including reserved tag domain.
+std/schema_core.gs:1889	gps1_max	(c:int,v:int,s:int,phase:int)->int	buf	Validate exact schema descriptor maximum and advance its ordered list.
+std/schema_core.gs:1897	gps1_rule_store	(c:int,kind:int,idx:int,v:int,n:int)->int	buf	Store one complete canonical mapping rule in unpublished caller staging.
+std/schema_core.gs:1903	gps1_rule_next	(c:int)->int	buf	Advance destination rule index or mark grammar complete, not yet sealed.
+std/schema_core.gs:1908	gps1_kind	(c:int,kind:int)->int	buf	Exact kind and destination-typed payload grammar.
+std/schema_core.gs:1919	gps1_copy	(c:int,idx:int)->int	buf	Validate copy index and exact source/destination type, no implicit conversion.
+std/schema_core.gs:1926	gps1_text_len	(c:int,n:int)->int	buf	Validate declared constant extent against schema, aggregate, frame and both plan caps.
+std/schema_core.gs:1939	gps1_schema_var	(c:int,phase:int,v:int,s:int)->int	buf	Strict exact schema revision/count terminal policy.
+std/schema_core.gs:1948	gps1_var_done	(c:int,phase:int,v:int)->int	buf	Complete one canonical varint according to the explicit grammar phase.
+std/schema_core.gs:1958	gps1_var_octet	(c:int,p:int,phase:int)->int	buf	Incremental canonical varint consumes one octet, never reparses prior chunks.
+std/schema_core.gs:1965	gps1_text_octet	(c:int,p:int)->int	buf	Accept one default byte into private staging with strict cross-cut UTF8.
+std/schema_core.gs:1979	gps1_octet	(c:int,p:int)->int	buf	One explicit grammar octet, including strict magic/tag/bool/kind phases.
+std/schema_core.gs:1994	gps1_ready	(c:int)->int	buf	Finalize exact stage plan metadata at complete declared frame; no destination writes.
+std/schema_core.gs:2000	gps1_boundary	(c:int)->int	buf	Enforce exact frame exhaustion after every accepted octet.
+std/schema_core.gs:2007	gps1_step	(accepted:int,i:int,c:int,p:int)->int	buf	Bounded single accepted-octet progression with possible post-accept boundary error.
+std/schema_core.gs:2014	std_trow_projection_stream_feed	(c:int,p:int,n:int)->int	buf	Consume at most declared remaining frame and 4096 bytes, never accept trailing input.
+std/schema_core.gs:2021	std_trow_projection_stream_finish	(c:int)->int	buf	Report physical EOF without implicitly sealing an exact READY plan.
+std/schema_core.gs:2027	std_trow_projection_stream_seal	(c:int,scratch:int)->int	buf	Explicit exact plan seal; whole staged identity/rules revalidated before one atomic copy.
+std/schema_core.gs:2056	std_trow_wire_v2_stream_spec_size	()->int	-	Exact caller-owned stream specification and context sizes.
+std/schema_core.gs:2058	std_trow_wire_v2_stream_context_size	()->int	-	Caller-owned cursor plus embedded bounded varint/Unicode state.
+std/schema_core.gs:2060	std_trow_wire_v2_stream_feed_quantum	()->int	-	Maximum inspected bytes per feed; caller retries any unaccepted suffix.
+std/schema_core.gs:2063	rs2_spec_ok	(s:int,stage:int,dst:int,n:int,base:int)->bool	buf	Validate schema and both disjoint row geometries before parsing or staging.
+std/schema_core.gs:2069	std_trow_wire_v2_stream_spec_init	(spec:int,s:int,stage:int,dst:int,n:int,base:int)->int	buf	Initialize exact frame specification; no writes on invalid geometry.
+std/schema_core.gs:2075	std_trow_wire_v2_stream_init	(c:int,capacity:int,spec:int)->int	buf	Initialize/reset the frame cursor, retaining only stable geometry, not input chunks.
+std/schema_core.gs:2091	std_trow_wire_v2_stream_status	(c:int)->int	buf	Sticky frame status; committed rows are never republished on retry.
+std/schema_core.gs:2094	std_trow_wire_v2_stream_consumed	(c:int)->int	buf	Number of bytes accepted from this frame (excluding rejected octet).
+std/schema_core.gs:2097	std_trow_wire_v2_stream_next_offset	(c:int)->int	buf	Absolute offset of next unaccepted or expected input.
+std/schema_core.gs:2101	std_trow_wire_v2_stream_error_offset	(c:int)->int	buf	First sticky error offset, or -1 before error.
+std/schema_core.gs:2104	rs2_col	(c:int)->int	buf	Current schema descriptor; only used while a field is active.
+std/schema_core.gs:2108	rs2_fail	(c:int,err:int,off:int)->int	buf	Set sticky error at explicit absolute coordinate.
+std/schema_core.gs:2112	rs2_reject	(c:int,err:int)->int	buf	Reject this octet, without advancing outer accepted position.
+std/schema_core.gs:2117	rs2_var_begin	(c:int,phase:int,mode:int)->int	buf	the outer frame owns absolute offsets even near INT64_MAX.
+std/schema_core.gs:2121	rs2_next_col	(c:int)->int	buf	Advance field index or mark grammar complete (not yet published).
+std/schema_core.gs:2126	rs2_stage_cell	(c:int,typ:int,isnull:int,v:int,n:int)->int	buf	Write one complete cell into unpublished caller staging only.
+std/schema_core.gs:2132	rs2_tag	(c:int,b:int)->int	buf	Validate a field tag exactly against immutable type/nullability.
+std/schema_core.gs:2139	rs2_max	(c:int,v:int)->int	buf	Validate exact max descriptor and choose the field payload grammar.
+std/schema_core.gs:2147	rs2_text_len	(c:int,n:int)->int	buf	Validate text length against schema, exact remaining frame, and both arenas.
+std/schema_core.gs:2159	rs2_var_done	(c:int,phase:int,v:int)->int	buf	Handle a completed canonical varint according to its schema-bound phase.
+std/schema_core.gs:2168	rs2_var_octet	(c:int,p:int,phase:int)->int	buf	Consume exactly one canonical varint octet without reparsing prior chunks.
+std/schema_core.gs:2175	rs2_text_octet	(c:int,p:int)->int	buf	Accept one text byte into unpublished arena; UTF8 validates across arbitrary cuts.
+std/schema_core.gs:2189	rs2_octet	(c:int,p:int)->int	buf	Handle magic, tag, scalar and variable-length payload phases explicitly.
+std/schema_core.gs:2203	rs2_commit	(c:int)->int	buf	Publish complete validated staging to exclusive destination, then mark status committed.
+std/schema_core.gs:2213	rs2_boundary	(c:int)->int	buf	Check exact declared frame end after each accepted octet.
+std/schema_core.gs:2220	rs2_step	(accepted:int,i:int,c:int,p:int)->int	buf	One bounded accepted-byte step. A boundary EOF error may follow acceptance.
+std/schema_core.gs:2227	std_trow_wire_v2_stream_feed	(c:int,p:int,n:int)->int	buf	Consume up to the exact frame remainder and bounded work quantum; no hidden input retention.
+std/schema_core.gs:2234	std_trow_wire_v2_stream_finish	(c:int)->int	buf	Finish at physical EOF; uncommitted partial frame fails at next expected absolute byte.
+std/schema_core.gs:2254	std_trow_wire_v2_stream_encode_context_size	()->int	-	Exact persistent phase cursor storage (separate measure scratch is 352 bytes).
+std/schema_core.gs:2256	std_trow_wire_v2_stream_encode_feed_quantum	()->int	-	Maximum emitted bytes per call; retry with successive output buffers.
+std/schema_core.gs:2259	rs2e_segment	(c:int,phase:int,kind:int,value:int,width:int)->int	buf	Start one nonempty canonical segment: kind 0 magic,1 byte,2 varint,3 raw span.
+std/schema_core.gs:2264	rs2e_var	(c:int,phase:int,bits:int)->int	buf	Cache a canonical unsigned-carrier varint, including signed ZigZag carrier bits.
+std/schema_core.gs:2268	std_trow_wire_v2_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Full immutable-source preflight before initializing persistent emission state.
+std/schema_core.gs:2278	std_trow_wire_v2_stream_encode_status	(c:int)->int	buf	Sticky lifecycle state.
+std/schema_core.gs:2281	std_trow_wire_v2_stream_encode_total	(c:int)->int	buf	Exact total canonical wire bytes, measured before emission.
+std/schema_core.gs:2284	std_trow_wire_v2_stream_encode_written	(c:int)->int	buf	Total published prefix bytes.
+std/schema_core.gs:2287	std_trow_wire_v2_stream_encode_last_written	(c:int)->int	buf	Number of bytes produced on the most recent valid feed.
+std/schema_core.gs:2290	std_trow_wire_v2_stream_encode_remaining	(c:int)->int	buf	Remaining canonical bytes (also retained if caller abandons partial frame).
+std/schema_core.gs:2294	std_trow_wire_v2_stream_encode_next_offset	(c:int)->int	buf	Absolute next output position.
+std/schema_core.gs:2298	std_trow_wire_v2_stream_encode_error_offset	(c:int)->int	buf	Sticky abandonment/invariant coordinate, or -1.
+std/schema_core.gs:2301	rs2e_col	(c:int)->int	buf	Current immutable schema descriptor and source cell geometry.
+std/schema_core.gs:2305	rs2e_cell	(c:int)->int	buf	Current immutable typed cell pointer.
+std/schema_core.gs:2309	rs2e_tag	(c:int)->int	buf	Begin a field's canonical schema tag from prevalidated type/nullability.
+std/schema_core.gs:2314	rs2e_next_col	(c:int)->int	buf	Move to the next field, or mark the complete canonical grammar.
+std/schema_core.gs:2319	rs2e_payload	(c:int)->int	buf	Begin non-null payload, or skip payload for canonical null.
+std/schema_core.gs:2326	rs2e_after_payload	(c:int)->int	buf	After scalar or text-length segment, emit a raw text span if nonempty.
+std/schema_core.gs:2332	rs2e_advance	(c:int)->int	buf	Advance from a complete segment without rescanning earlier fields.
+std/schema_core.gs:2343	rs2e_octet	(c:int)->int	buf	Exact next octet of the currently cached canonical segment.
+std/schema_core.gs:2350	rs2e_fail	(c:int,status:int)->int	buf	Persist first emission error at the exact next output coordinate.
+std/schema_core.gs:2354	rs2e_boundary	(c:int)->int	buf	Verify exact measured completion coincides with grammar completion.
+std/schema_core.gs:2359	rs2e_step	(written:int,i:int,c:int,out:int)->int	buf	Emit one byte, advance cached segment and whole-frame counters exactly once.
+std/schema_core.gs:2369	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immutable source range was completely validated during initialization.
+std/schema_core.gs:2378	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
+std/schema_core.gs:2384	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
+std/schema_core.gs:2396	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
+std/schema_core.gs:2411	rs2u_pack	(rem:int,width:int,lead:int,cp:int)->int	-	Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
+std/schema_core.gs:2415	rs2u_step	(state:int,i:int,p:int)->int	buf	Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
+std/schema_core.gs:2430	rs2u_ascii_word	(words:int,i:int,p:int)->int	buf	Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
+std/schema_core.gs:2437	rs2u_validate	(u:int,p:int,n:int)->int	buf	pending state remains compatible with the public bytewise scalar feed.
+std/schema_core.gs:2452	rs2b_span	(c:int,p:int,budget:int)->int	buf	Outer absolute position advances before a field-boundary EOF or rejected-byte error.
+std/schema_core.gs:2468	rs2b_step	(accepted:int,i:int,c:int,p:int,budget:int)->int	buf	Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
+std/schema_core.gs:2475	std_trow_wire_v2_stream_feed_bulk	(c:int,p:int,n:int)->int	buf	Starting within a text span avoids per-byte outer scheduling entirely.
+std/schema_core.gs:2503	std_trow_wire_v2_framed_measure	(c:int,s:int,r:int)->int	buf	Measure canonical positive-length prefix plus validated GSR2 body.
+std/schema_core.gs:2510	std_trow_wire_v2_framed_encode	(c:int,s:int,r:int,out:int,cap:int)->int	buf	Encode a complete framed row only after full immutable-source preflight and capacity check.
+std/schema_core.gs:2522	std_trow_wire_v2_framed_spec_size	()->int	-	Caller-owned framing spec and incremental decoder sizes.
+std/schema_core.gs:2524	std_trow_wire_v2_framed_context_size	()->int	-	Context including bounded length/body cursors, no hidden heap.
+std/schema_core.gs:2526	std_trow_wire_v2_framed_feed_quantum	()->int	-	Maximum accepted/inspected bytes per feed.
+std/schema_core.gs:2529	std_trow_wire_v2_framed_spec_init	(spec:int,s:int,stage:int,dst:int,max_frame:int,base:int)->int	buf	Validate and store fixed schema/staging/destination geometry and frame limit.
+std/schema_core.gs:2535	std_trow_wire_v2_framed_init	(c:int,capacity:int,spec:int,method:int)->int	buf	Initialize/reset stream, retaining only immutable row geometry, not input buffers.
+std/schema_core.gs:2548	std_trow_wire_v2_framed_status	(c:int)->int	buf	Sticky sequence status, including row-ready publication backpressure.
+std/schema_core.gs:2550	std_trow_wire_v2_framed_consumed	(c:int)->int	buf	Total accepted prefix/body bytes in this sequence.
+std/schema_core.gs:2553	std_trow_wire_v2_framed_next_offset	(c:int)->int	buf	Absolute next unaccepted byte.
+std/schema_core.gs:2555	std_trow_wire_v2_framed_error_offset	(c:int)->int	buf	Earliest sticky error absolute offset, or -1.
+std/schema_core.gs:2557	std_trow_wire_v2_framed_published	(c:int)->int	buf	Number of whole rows published so far (ack does not alter it).
+std/schema_core.gs:2559	std_trow_wire_v2_framed_frame_offset	(c:int)->int	buf	Absolute start of current/ready frame length prefix.
+std/schema_core.gs:2561	std_trow_wire_v2_framed_body_offset	(c:int)->int	buf	Absolute body start once a valid positive length was accepted; otherwise -1.
+std/schema_core.gs:2563	std_trow_wire_v2_framed_body_length	(c:int)->int	buf	Declared body length of active/ready frame, zero before valid length.
+std/schema_core.gs:2565	std_trow_wire_v2_framed_body_consumed	(c:int)->int	buf	Body accepted bytes, including exact prior frame while outstanding.
+std/schema_core.gs:2569	fr2_fail	(c:int,err:int,off:int)->int	buf	Persist first sequence error at exact absolute coordinate.
+std/schema_core.gs:2574	fr2_body_begin	(c:int,length:int)->int	buf	before changing accepted outer offset; all stage/dst geometry remains fixed.
+std/schema_core.gs:2588	fr2_length_step	(accepted:int,i:int,c:int,p:int)->int	buf	Accept one length-prefix lane; structural/semantic rejected terminal is not accepted.
+std/schema_core.gs:2599	fr2_body_feed	(c:int,p:int,n:int)->int	buf	Transfer exact body cursor result into sequence position/publication state.
+std/schema_core.gs:2610	std_trow_wire_v2_framed_feed	(c:int,p:int,n:int)->int	buf	Once row ready, no next-frame bytes are inspected until acknowledgement.
+std/schema_core.gs:2622	std_trow_wire_v2_framed_ack	(c:int)->int	buf	The prior committed destination remains unchanged until another full row commits.
+std/schema_core.gs:2630	std_trow_wire_v2_framed_finish	(c:int)->int	buf	Partial length/body fails at next expected offset, never silently resynchronizes.
+std/schema_core.gs:2655	std_trow_wire_v2_framed_stream_encode_context_size	()->int	-	Exact persistent framed stream encoder context bytes.
+std/schema_core.gs:2657	std_trow_wire_v2_framed_stream_encode_scratch_size	()->int	-	Separate caller-owned preflight scratch, including temporary validated body cursor.
+std/schema_core.gs:2659	std_trow_wire_v2_framed_stream_encode_feed_quantum	()->int	-	Maximum total prefix/body output bytes per valid call.
+std/schema_core.gs:2663	std_trow_wire_v2_framed_stream_encode_init	(c:int,capacity:int,s:int,r:int,base:int,scratch:int)->int	buf	Rejected source or absolute extent leaves all persistent context bytes unchanged.
+std/schema_core.gs:2679	std_trow_wire_v2_framed_stream_encode_status	(c:int)->int	buf	Sticky framed encoding lifecycle.
+std/schema_core.gs:2681	std_trow_wire_v2_framed_stream_encode_total	(c:int)->int	buf	Exact measured prefix plus body length.
+std/schema_core.gs:2683	std_trow_wire_v2_framed_stream_encode_prefix_length	(c:int)->int	buf	Cached canonical positive-length prefix width.
+std/schema_core.gs:2685	std_trow_wire_v2_framed_stream_encode_body_length	(c:int)->int	buf	Exact canonical body length from the one complete validation.
+std/schema_core.gs:2687	std_trow_wire_v2_framed_stream_encode_prefix_written	(c:int)->int	buf	Number of length prefix bytes already emitted.
+std/schema_core.gs:2689	std_trow_wire_v2_framed_stream_encode_body_written	(c:int)->int	buf	Number of body bytes already emitted by the embedded prevalidated encoder.
+std/schema_core.gs:2692	std_trow_wire_v2_framed_stream_encode_written	(c:int)->int	buf	Total prefix/body bytes emitted.
+std/schema_core.gs:2694	std_trow_wire_v2_framed_stream_encode_last_written	(c:int)->int	buf	Bytes emitted by most recent valid feed.
+std/schema_core.gs:2696	std_trow_wire_v2_framed_stream_encode_remaining	(c:int)->int	buf	Exact remaining canonical bytes; retained after abandonment.
+std/schema_core.gs:2699	std_trow_wire_v2_framed_stream_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2702	std_trow_wire_v2_framed_stream_encode_body_offset	(c:int)->int	buf	Absolute body start, known even before the cached prefix is emitted.
+std/schema_core.gs:2705	std_trow_wire_v2_framed_stream_encode_error_offset	(c:int)->int	buf	Absolute first abandonment/invariant position; -1 before error.
+std/schema_core.gs:2708	fr2e_fail	(c:int,status:int)->int	buf	Record sticky framed encoding failure at exact next emitted position.
+std/schema_core.gs:2712	fr2e_prefix	(c:int,out:int,budget:int)->int	buf	Emit only the bounded unissued cached prefix bytes.
+std/schema_core.gs:2721	fr2e_body	(c:int,out:int,budget:int)->int	buf	Check measured completion against the unchanged body encoder lifecycle.
+std/schema_core.gs:2731	std_trow_wire_v2_framed_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary capacity, with a single 4096-byte total prefix+body quantum.
+std/schema_core.gs:2742	std_trow_wire_v2_framed_stream_encode_finish	(c:int)->int	buf	Explicitly abandon incomplete output; published prefix remains, no later emission.
+std/schema_core.gs:2766	std_trow_wire_v2_framed_sequence_encode_context_size	()->int	-	Exact persistent sequence encoder storage.
+std/schema_core.gs:2768	std_trow_wire_v2_framed_sequence_encode_scratch_size	()->int	-	Separate caller-owned submit/preflight scratch.
+std/schema_core.gs:2770	std_trow_wire_v2_framed_sequence_encode_feed_quantum	()->int	-	Maximum emitted prefix/body bytes per feed.
+std/schema_core.gs:2773	fr2se_clear	(c:int,i:int)->int	buf	Clear the inactive embedded cursor, including prior source pointer words.
+std/schema_core.gs:2776	std_trow_wire_v2_framed_sequence_encode_init	(c:int,capacity:int,s:int,max_frame:int,base:int)->int	buf	Initialize empty sequence at arbitrary representable absolute coordinate.
+std/schema_core.gs:2786	std_trow_wire_v2_framed_sequence_encode_submit	(c:int,row:int,scratch:int)->int	buf	paths leave cumulative offsets, counts, last_written and embedded bytes intact.
+std/schema_core.gs:2796	std_trow_wire_v2_framed_sequence_encode_status	(c:int)->int	buf	Sticky sequence lifecycle status.
+std/schema_core.gs:2798	std_trow_wire_v2_framed_sequence_encode_written	(c:int)->int	buf	Cumulative emitted bytes across all complete and current frames.
+std/schema_core.gs:2801	std_trow_wire_v2_framed_sequence_encode_completed	(c:int)->int	buf	Number of completely emitted frames (including outstanding ack).
+std/schema_core.gs:2803	std_trow_wire_v2_framed_sequence_encode_last_written	(c:int)->int	buf	Output bytes from most recent valid feed; submit/ack/finish preserve it.
+std/schema_core.gs:2805	std_trow_wire_v2_framed_sequence_encode_next_offset	(c:int)->int	buf	Absolute next output coordinate.
+std/schema_core.gs:2807	std_trow_wire_v2_framed_sequence_encode_frame_offset	(c:int)->int	buf	Current/ready frame start; idle/EOF equals next coordinate.
+std/schema_core.gs:2809	std_trow_wire_v2_framed_sequence_encode_error_offset	(c:int)->int	buf	Absolute abandonment/invariant coordinate, or -1.
+std/schema_core.gs:2812	fr2se_has_frame	(c:int)->bool	buf	Whether current/ready/abandoned frame state is exposed through frame queries.
+std/schema_core.gs:2816	std_trow_wire_v2_framed_sequence_encode_frame_total	(c:int)->int	buf	Current/ready/abandoned exact frame length, zero at idle/EOF.
+std/schema_core.gs:2819	std_trow_wire_v2_framed_sequence_encode_frame_written	(c:int)->int	buf	Current/ready/abandoned frame emitted bytes.
+std/schema_core.gs:2822	std_trow_wire_v2_framed_sequence_encode_prefix_length	(c:int)->int	buf	Canonical cached prefix length of current frame.
+std/schema_core.gs:2825	std_trow_wire_v2_framed_sequence_encode_prefix_written	(c:int)->int	buf	Current frame prefix emitted count.
+std/schema_core.gs:2828	std_trow_wire_v2_framed_sequence_encode_body_length	(c:int)->int	buf	Current exact GSR2 body length.
+std/schema_core.gs:2831	std_trow_wire_v2_framed_sequence_encode_body_written	(c:int)->int	buf	Current GSR2 body emitted count.
+std/schema_core.gs:2834	std_trow_wire_v2_framed_sequence_encode_body_offset	(c:int)->int	buf	Absolute current body start, or -1 when no active/outstanding frame.
+std/schema_core.gs:2838	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky sequence failure at exact next emitted byte.
+std/schema_core.gs:2843	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
+std/schema_core.gs:2858	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
+std/schema_core.gs:2864	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
+std/schema_core.gs:2906	std_trow_migration_context_size	()->int	-	Exact persistent dual-stream cursor bytes.
+std/schema_core.gs:2909	std_trow_migration_scratch_size	()->int	-	Reusable projection and output submission scratch bytes.
+std/schema_core.gs:2912	std_trow_migration_spec_size	()->int	-	Immutable pipeline specification bytes.
+std/schema_core.gs:2915	std_trow_migration_output_spec_size	()->int	-	Output-side fixed private row and absolute coordinate specification bytes.
+std/schema_core.gs:2918	std_trow_migration_feed_quantum	()->int	-	Maximum accepted or emitted bytes per directional call.
+std/schema_core.gs:2921	std_trow_migration_output_spec_init	(spec:int,s:int,r:int,max_frame:int,base:int)->int	buf	Initialize exact destination geometry without retaining temporary input spec bytes.
+std/schema_core.gs:2928	std_trow_migration_spec_init	(spec:int,plan:int,n:int,inspec:int,outspec:int)->int	buf	Bind caller-owned immutable plan extent and the input/output specifications.
+std/schema_core.gs:2934	std_trow_migration_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Preflight every immutable input before writing the context; initialize both cursors.
+std/schema_core.gs:2956	std_trow_migration_status	(c:int)->int	buf	Sticky migration status (input/output/clean EOF or failure).
+std/schema_core.gs:2958	std_trow_migration_error_phase	(c:int)->int	buf	Failure phase distinguishing exact input errors, projection, output and abandonment.
+std/schema_core.gs:2960	std_trow_migration_error_input_offset	(c:int)->int	buf	Earliest exact input error, or frame start for a complete-row rejection/abandon.
+std/schema_core.gs:2962	std_trow_migration_error_output_offset	(c:int)->int	buf	Exact output position on error; -1 until sticky failure.
+std/schema_core.gs:2964	std_trow_migration_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes (including a rejected complete row).
+std/schema_core.gs:2967	std_trow_migration_written	(c:int)->int	buf	Exact cumulative bytes emitted, including any explicitly abandoned prefix.
+std/schema_core.gs:2970	std_trow_migration_next_input_offset	(c:int)->int	buf	Absolute coordinate of next unaccepted input byte.
+std/schema_core.gs:2973	std_trow_migration_next_output_offset	(c:int)->int	buf	Absolute coordinate of next output byte.
+std/schema_core.gs:2976	std_trow_migration_input_frame_offset	(c:int)->int	buf	Current input frame start; after completion/ack equals next input coordinate.
+std/schema_core.gs:2979	std_trow_migration_output_frame_offset	(c:int)->int	buf	Current output frame start; idle equals next output coordinate.
+std/schema_core.gs:2982	std_trow_migration_validated	(c:int)->int	buf	Number of canonical complete input frames validated, including rejected projection.
+std/schema_core.gs:2985	std_trow_migration_projected	(c:int)->int	buf	Number of rows accepted by the output encoder after successful projection.
+std/schema_core.gs:2987	std_trow_migration_completed	(c:int)->int	buf	Number of entire output frames emitted; the logical publication count.
+std/schema_core.gs:2990	std_trow_migration_output_frame_total	(c:int)->int	buf	Exact total bytes of outstanding or abandoned output frame.
+std/schema_core.gs:2993	std_trow_migration_output_frame_written	(c:int)->int	buf	Bytes emitted of outstanding or abandoned output frame.
+std/schema_core.gs:2997	mg2_fail	(c:int,err:int,phase:int,input_offset:int)->int	buf	Record first terminal error and both coordinate domains without resynchronization.
+std/schema_core.gs:3002	mg2_project	(c:int,scratch:int)->int	buf	Transform complete validated source row; on rejection submit nothing and stop.
+std/schema_core.gs:3012	std_trow_migration_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Accept input only in input phase. Return actual accepted bytes even on row rejection.
+std/schema_core.gs:3021	mg2_ack	(c:int)->int	buf	Release both internal row slots only when the entire output frame is emitted.
+std/schema_core.gs:3029	std_trow_migration_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary tight output capacity for only the current immutable projected row.
+std/schema_core.gs:3038	std_trow_migration_finish	(c:int)->int	buf	Report physical input EOF; pending output is not discarded or marked complete.
+std/schema_core.gs:3049	std_trow_migration_abort_output	(c:int)->int	buf	Explicitly abandon current output frame/prefix, never resume or silently skip it.
+std/schema_core.gs:3099	std_trow_migration_receipts_context_size	()->int	-	Exact persistent receipt wrapper bytes.
+std/schema_core.gs:3102	std_trow_migration_receipts_scratch_size	()->int	-	Caller-owned init/preflight scratch; reusable for every input feed.
+std/schema_core.gs:3105	std_trow_migration_receipts_spec_size	()->int	-	Exact wrapper specification geometry.
+std/schema_core.gs:3108	std_trow_migration_receipt_size	()->int	-	Exact outcome receipt byte size.
+std/schema_core.gs:3111	std_trow_migration_receipt_field_count	()->int	-	Number of exact signed-lane fields in version-one outcome receipt.
+std/schema_core.gs:3114	std_trow_migration_receipt_version	()->int	-	Explicit receipt ABI version.
+std/schema_core.gs:3117	std_trow_migration_receipts_spec_init	(spec:int,base:int,identity:int,icap:int,receipt:int,rcap:int)->int	buf	Initialize caller-owned receipt/identity geometry without mutating on rejection.
+std/schema_core.gs:3124	mr2_init_commit	(c:int,spec:int,method:int,scratch:int)->int	buf	Commit only prevalidated geometry and exact owned plan; no original schema pointer retained.
+std/schema_core.gs:3144	std_trow_migration_receipts_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Prevalidate exact plan/schemas and all base pipeline geometry in scratch first.
+std/schema_core.gs:3157	std_trow_migration_receipts_status	(c:int)->int	buf	Receipt-aware lifecycle; completed receipt blocks next input until explicit ACK.
+std/schema_core.gs:3163	std_trow_migration_receipts_ready	(c:int)->int	buf	Whether one immutable complete or terminal outcome receipt awaits ACK.
+std/schema_core.gs:3166	std_trow_migration_receipts_receipt	(c:int)->int	buf	Outstanding published receipt pointer, zero when no receipt currently owns the slot.
+std/schema_core.gs:3170	std_trow_migration_receipts_identity	(c:int)->int	buf	Exact caller-owned immutable native plan identity snapshot pointer.
+std/schema_core.gs:3173	std_trow_migration_receipts_identity_length	(c:int)->int	buf	Actual snapshot extent, not its configured capacity.
+std/schema_core.gs:3176	std_trow_migration_receipts_schema_pair	(c:int)->int	buf	Exact private source/destination schema pair for canonical GSP1 identity export.
+std/schema_core.gs:3179	std_trow_migration_receipt_get	(r:int,i:int)->int	buf	Read one exact receipt lane; invalid field index returns -4 without access.
+std/schema_core.gs:3183	std_trow_migration_receipts_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes.
+std/schema_core.gs:3187	std_trow_migration_receipts_written	(c:int)->int	buf	Cumulative physically emitted output bytes, including abandoned partial prefix.
+std/schema_core.gs:3191	std_trow_migration_receipts_next_input_offset	(c:int)->int	buf	Exact next absolute input coordinate.
+std/schema_core.gs:3195	std_trow_migration_receipts_next_output_offset	(c:int)->int	buf	Exact next absolute output coordinate.
+std/schema_core.gs:3199	std_trow_migration_receipts_validated	(c:int)->int	buf	Cumulative completely validated source frames, including complete rejected projections.
+std/schema_core.gs:3203	std_trow_migration_receipts_projected	(c:int)->int	buf	Cumulative accepted output submissions.
+std/schema_core.gs:3207	std_trow_migration_receipts_completed	(c:int)->int	buf	Cumulative complete emitted frames, irrespective of receipt ACK.
+std/schema_core.gs:3211	std_trow_migration_receipts_output_frame_total	(c:int)->int	buf	Current submitted output exact frame length, zero before submit or after completion.
+std/schema_core.gs:3215	mr2_stage	(c:int,known:int)->int	buf	Stage exact row and frame identity BEFORE output may auto-ack the base row.
+std/schema_core.gs:3237	mr2_publish	(c:int,kind:int,st:int,phase:int)->int	buf	Publish whole receipt only after complete emission or terminal outcome, readiness last.
+std/schema_core.gs:3249	mr2_input_failure	(c:int,st:int)->int	buf	Stage input-side terminal outcome; complete row is known only after exact validation.
+std/schema_core.gs:3255	std_trow_migration_receipts_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Source bytes accepted only with no outstanding receipt or pending output.
+std/schema_core.gs:3264	std_trow_migration_receipts_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit only current projected frame; no receipt for any proper output prefix.
+std/schema_core.gs:3273	std_trow_migration_receipts_ack	(c:int)->int	buf	Acknowledge outstanding outcome only; receipt bytes remain, failure never resumes.
+std/schema_core.gs:3277	std_trow_migration_receipts_finish	(c:int)->int	buf	Physical EOF produces only an actual terminal truncation receipt or clean EOF.
+std/schema_core.gs:3284	std_trow_migration_receipts_abort_output	(c:int)->int	buf	Explicit irreversible abandonment publishes terminal outcome, never a completed receipt.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -26292,6 +26366,61 @@ tools/gs-canon/gs_tree_head_verify.gs:178	run_selftest	(ws:int) -> int	fs_ro, fs
 tools/gs-canon/gs_tree_head_verify.gs:204	run_seal	(ws:int, path:int) -> int	openat, read, close, write	[gs_tree_head_verify] run seal (ws, path) -> int.
 tools/gs-canon/gs_tree_head_verify.gs:215	run_verify	(ws:int, root_path:int, leaf_path:int) -> int	openat, read, close, write	[gs_tree_head_verify] run verify (ws, root_path, leaf_path) -> int.
 tools/gs-canon/gs_tree_head_verify.gs:236	main	() -> int	openat, read, close, write, mmap	[gs_tree_head_verify] main -> int.
+tools/gs-canon/gs_typed_input_coverage.gs:9	tc_lit	(st:int,k:int)->int	-	Fixed reviewed base input and schema literal storage.
+tools/gs-canon/gs_typed_input_coverage.gs:11	tc_literals	(st:int)->int	buf	Materialize fixed target gate ID, input base and exact typed tokens.
+tools/gs-canon/gs_typed_input_coverage.gs:163	tc_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match exact fixed literal.
+tools/gs-canon/gs_typed_input_coverage.gs:166	tc_field_is	(st:int,i:int,k:int)->int	buf	Match one parsed registry field.
+tools/gs-canon/gs_typed_input_coverage.gs:168	tc_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_typed_input_coverage.gs:170	tc_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_typed_input_coverage.gs:172	tc_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_typed_input_coverage.gs:174	tc_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_typed_input_coverage.gs:176	tc_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_typed_input_coverage.gs:179	tc_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_typed_input_coverage.gs:182	tc_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_typed_input_coverage.gs:188	tc_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_typed_input_coverage.gs:191	tc_digit	(ok:int,i:int,p:int)->int	buf	Canonical decimal syntax only, not a compiler execution guarantee.
+tools/gs-canon/gs_typed_input_coverage.gs:193	tc_decimal	(p:int,n:int)->int	buf	Bounded exact nonnegative decimal token.
+tools/gs-canon/gs_typed_input_coverage.gs:196	tc_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Parse one comma-separated geometry integer token.
+tools/gs-canon/gs_typed_input_coverage.gs:199	tc_geo	(p:int,n:int)->int	buf	Recognize canonical geometry list shape, without deriving runtime semantics.
+tools/gs-canon/gs_typed_input_coverage.gs:202	tc_read	(st:int,k:int,p:int)->int	buf,openat,read,fstat,close	Snapshot exact fixed metadata file, no path expansion.
+tools/gs-canon/gs_typed_input_coverage.gs:210	tc_add	(st:int,p:int,n:int,flag:int)->int	buf	Expected path map rows carry base/typed membership and declared coverage.
+tools/gs-canon/gs_typed_input_coverage.gs:221	tc_base_step	(rc:int,i:int,st:int)->int	buf	Insert fixed base inputs exactly in documented canonical order.
+tools/gs-canon/gs_typed_input_coverage.gs:224	tc_seen	(st:int,i:int)->int	-	Temporary per-row typed source/dependency token identity.
+tools/gs-canon/gs_typed_input_coverage.gs:226	tc_dup	(a:int,i:int,st:int,p:int,n:int)->int	buf	Reject duplicate declared typed input tokens, even generated dependencies.
+tools/gs-canon/gs_typed_input_coverage.gs:229	tc_typed_input	(st:int,p:int,n:int)->int	buf,write	Extract one typed declared path, excluding exact registered producer keys.
+tools/gs-canon/gs_typed_input_coverage.gs:236	tc_flag	(a:int,i:int,st:int,p:int,n:int)->int	buf	Match exact supported compiler metadata flag.
+tools/gs-canon/gs_typed_input_coverage.gs:239	tc_flags	(a:int,i:int,st:int,nf:int)->int	buf,write	Parse compiler options as static grammar only; unknown or duplicate flags reject.
+tools/gs-canon/gs_typed_input_coverage.gs:248	tc_typed	(rc:int,i:int,st:int)->int	buf,write	Extract typed source/bundle/explicit-dep path set from exact registry rows.
+tools/gs-canon/gs_typed_input_coverage.gs:261	tc_arr	(st:int,i:int)->int	-	Sort index for typed paths not already present in fixed base.
+tools/gs-canon/gs_typed_input_coverage.gs:263	tc_cmp_byte	(a:int,i:int,p:int,q:int)->int	buf	Exact lexicographic byte comparison step.
+tools/gs-canon/gs_typed_input_coverage.gs:266	tc_cmp	(st:int,a:int,b:int)->int	buf	Compare two expected path IDs lexicographically, no normalization.
+tools/gs-canon/gs_typed_input_coverage.gs:270	tc_swap	(st:int,a:int,b:int)->int	buf	Swap two sort index cells.
+tools/gs-canon/gs_typed_input_coverage.gs:274	tc_sift	(root:int,i:int,st:int,n:int)->int	buf	Bounded max-heap sift step for O(n log n) canonical ordering.
+tools/gs-canon/gs_typed_input_coverage.gs:279	tc_arr_init	(a:int,i:int,st:int)->int	buf	Initialize one typed-only sort index.
+tools/gs-canon/gs_typed_input_coverage.gs:281	tc_heap_build	(a:int,i:int,st:int,n:int)->int	buf	Heapify one internal node.
+tools/gs-canon/gs_typed_input_coverage.gs:283	tc_heap_extract	(a:int,i:int,st:int,n:int)->int	buf	Extract one max element into final sorted position.
+tools/gs-canon/gs_typed_input_coverage.gs:286	tc_order	(st:int,i:int)->int	buf	Exact canonical path order: fixed base then sorted typed-only paths.
+tools/gs-canon/gs_typed_input_coverage.gs:288	tc_proposed	(st:int)->int	-	Proposed comma-separated field scratch buffer (8 MiB).
+tools/gs-canon/gs_typed_input_coverage.gs:290	tc_field_step	(a:int,i:int,st:int)->int	buf	Materialize one proposed path and separator, never modify catalog bytes.
+tools/gs-canon/gs_typed_input_coverage.gs:296	tc_build_field	(st:int)->int	buf	Construct exact sorted replacement field.
+tools/gs-canon/gs_typed_input_coverage.gs:301	tc_decl_row	(st:int,i:int)->int	-	Independent current-declared token table (8192 rows) and exact hash map.
+tools/gs-canon/gs_typed_input_coverage.gs:303	tc_decl_map	(st:int,i:int)->int	-	Current declared token map, separate from typed expected maps.
+tools/gs-canon/gs_typed_input_coverage.gs:305	tc_decl_hash	(a:int,i:int,p:int)->int	buf	Exact current token hash with 16384 slots.
+tools/gs-canon/gs_typed_input_coverage.gs:307	tc_decl_one	(a:int,i:int,st:int,p:int,n:int)->int	buf	Probe one current token slot; compare full bytes on collision.
+tools/gs-canon/gs_typed_input_coverage.gs:311	tc_decl_block	(a:int,i:int,st:int,p:int,n:int)->int	buf	Probe bounded 64-cell blocks.
+tools/gs-canon/gs_typed_input_coverage.gs:314	tc_decl_probe	(st:int,p:int,n:int)->int	buf	Lookup exact current token.
+tools/gs-canon/gs_typed_input_coverage.gs:317	tc_printable	(a:int,i:int,p:int)->int	buf	Reject unsafe control/non-ASCII declared tokens before diagnostics.
+tools/gs-canon/gs_typed_input_coverage.gs:319	tc_decl	(st:int,p:int,n:int)->int	buf	Record one declared token, count duplicate/extra/invalid exactly.
+tools/gs-canon/gs_typed_input_coverage.gs:329	tc_decl_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Parse exact comma-separated currently declared field.
+tools/gs-canon/gs_typed_input_coverage.gs:332	tc_missing	(a:int,i:int,st:int)->int	buf	Count missing expected path identities after exact declared comparison.
+tools/gs-canon/gs_typed_input_coverage.gs:334	tc_row_len	(r:int)->int	buf	Derive raw catalog row length exactly from shared validated metadata.
+tools/gs-canon/gs_typed_input_coverage.gs:336	tc_target	(st:int)->int	buf	Find exact target gate and verify source identity before any proposal.
+tools/gs-canon/gs_typed_input_coverage.gs:341	tc_digest	(st:int,k:int)->int	write	Emit one digest field.
+tools/gs-canon/gs_typed_input_coverage.gs:345	tc_emit_missing	(ok:int,i:int,st:int)->int	buf,write	Emit exact missing path in canonical proposal order.
+tools/gs-canon/gs_typed_input_coverage.gs:349	tc_emit_decl	(ok:int,i:int,st:int)->int	buf,write	Emit extra/invalid current token and duplicate count, never command text.
+tools/gs-canon/gs_typed_input_coverage.gs:356	tc_emit	(st:int,mode:int)->int	buf,write	Emit exact read-only proposal and SHA preconditions, check mode fails drift.
+tools/gs-canon/gs_typed_input_coverage.gs:371	tc_run	(st:int,mode:int)->int	buf,openat,read,fstat,close,write	Validate exact metadata, derive typed coverage, and bind replacement preconditions.
+tools/gs-canon/gs_typed_input_coverage.gs:387	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Only read-only check and proposal modes exist.
 tools/gs-canon/gs_unregistered_exec_lineage.gs:9	ue_lit	(st:int,k:int)->int	-	Fixed literal storage for reviewed source-role contracts.
 tools/gs-canon/gs_unregistered_exec_lineage.gs:11	ue_literals	(st:int)->int	buf	Materialize exact paths, source authority pin, and role tokens.
 tools/gs-canon/gs_unregistered_exec_lineage.gs:85	ue_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed literal match.

@@ -1,0 +1,383 @@
+
+/// Test-local ordered u64 lane store.
+effect(mmap) fn rq_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Exact sentinel fill.
+effect(mmap) fn rq_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Exact untouched span check.
+effect(mmap) fn rq_can(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Independent byte equality.
+effect(mmap) fn rq_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Independent schema descriptor.
+effect(mmap) fn rq_col(p:int,i:int,t:int,nul:int,maxn:int)->int =
+  let q=p+24*i in let a=rq_put(q,0,t) in let b=rq_put(a,8,nul) in p+(rq_put(b,16,maxn)&0);
+
+/// Independent rule/cell descriptor.
+effect(mmap) fn rq_lanes(p:int,i:int,k:int,a:int,v:int,n:int)->int =
+  let q=p+32*i in let b=rq_put(q,0,k) in let d=rq_put(b,8,a) in
+  let e=rq_put(d,16,v) in p+(rq_put(e,24,n)&0);
+
+/// Independent canonical GSR2 source frames (33,32,27,27 bytes) and output (44,39).
+effect(mmap) fn rq_bytes(p:int)->int =
+  let i0=rq_put(p,0,288231691792893728) in let i1=rq_put(i0,8,-60415) in
+  let i2=rq_put(i1,16,435447398232227839) in let i3=rq_put(i2,24,-4394941473053802493) in
+  let i4=rq_put(i3,32,9151651246959435689) in let i5=rq_put(i4,40,-32243452) in
+  let i6=rq_put(i5,48,73475972627693567) in let i7=rq_put(i6,56,7088950621419603467) in
+  let i8=rq_put(i7,64,-9223035232712189341) in let i9=rq_put(i8,72,1418374630409217) in
+  let i10=rq_put(i9,80,290487095716349451) in let i11=rq_put(i10,88,5932163312856031841) in
+  let i12=rq_put(i11,96,-65230) in let i13=rq_put(i12,104,744241833025994751) in
+  let i14=rq_put(i13,112,8813375324421) in
+  let o0=rq_put(i14+512,0,432350178403632939) in let o1=rq_put(o0,8,-72055765405138172) in
+  let o2=rq_put(o1,16,-1) in let o3=rq_put(o2,24,1874059295478582017) in
+  let o4=rq_put(o3,32,363664570432226048) in let o5=rq_put(o4,40,5932163362744893443) in
+  let o6=rq_put(o5,48,6990434362432881714) in let o7=rq_put(o6,56,-8589843614) in
+  let o8=rq_put(o7,64,363386393956712447) in let o9=rq_put(o8,72,-72055386374399488) in
+  p+(rq_put(o9,80,1291)&0);
+
+/// Fixed exact schemas, projection/narrowing/default rules and three private row slots.
+effect(mmap) fn rq_setup(p:int)->bool =
+  let x=rq_bytes(p) in
+  let a=rq_col(x+1024,0,1,0,20) in let b=rq_col(a,1,2,1,5) in
+  let d=rq_col(b,2,3,1,6) in let e=rq_col(d,3,4,0,8) in
+  let f=rq_col(p+1152+(e&0),0,4,0,3) in let g=rq_col(f,1,1,0,0) in
+  let h=rq_col(g,2,3,1,5) in let j=rq_col(h,3,2,1,0) in
+  let k=rq_col(j,4,3,0,2) in let l=rq_col(k,5,3,1,5) in
+  let m=rq_lanes(p+1344+(l&0),0,0,3,0,0) in let n=rq_lanes(m,1,0,0,0,0) in
+  let o=rq_lanes(n,2,0,2,0,0) in let q=rq_lanes(o,3,1,0,0,0) in
+  let r=rq_lanes(q,4,2,0,0,2) in let z=rq_lanes(r,5,0,2,0,0) in
+  let w=rq_put(p+1600+(z&0),0,65280) in
+  let ss=std_trow_wire_schema_init(p+1632+(w&0),p+1024,4,-1) in
+  let ds=std_trow_wire_schema_init(p+1664+(ss&0),p+1152,6,2) in
+  let spec=std_trow_projection_rule_spec_init(p+1696+(ds&0),p+1344,6,p+1600,2) in
+  let plan=std_trow_projection_plan_init(p+1760+(spec&0),512,p+1632,p+1664,p+1696,p+12000) in
+  let stage=std_trow_wire_row_init(p+2304+(plan&0),p+2368,4,p+2496,64,p+2560) in
+  let src=std_trow_wire_row_init(p+2600+(stage&0),p+2656,4,p+2784,64,p+2848) in
+  let dst=std_trow_wire_row_init(p+2880+(src&0),p+2944,6,p+3136,64,p+3200) in
+  ss==0 && ds==0 && spec==0 && plan==498 && stage==0 && src==0 && dst==0;
+
+
+
+/// Copy exact identity snapshot, compare independent native plan and canonical GSP1, then destroy originals.
+effect(mmap) fn rq_identity(p:int)->bool =
+  let c=p+3904 in let id=p+14000 in let plan=p+1760 in
+  let pair=std_trow_projection_wire_schema_pair_init(p+1690,p+1632,p+1664) in
+  let n=std_trow_projection_wire_encode(p+12000+(pair&0),plan,498,p+1690,p+18000,512) in
+  n<=0 || std_trow_migration_receipts_identity(c)!=id ||
+    std_trow_migration_receipts_identity_length(c)!=498 ||
+    iterate(rq_eq,498,1,id,plan)!=1 ||
+    iterate(rq_can,14,1,id+498)!=1 ? false :
+  let cp=buf_copy(p+17000,id,498) in
+  let p1=iterate(rq_fill,498,plan+(cp&0)) in
+  let p2=iterate(rq_fill,96,p+1024+(p1&0)) in
+  let p3=iterate(rq_fill,144,p+1152+(p2&0)) in
+  let p4=iterate(rq_fill,48,p+1632+(p3&0)) in
+  let p5=iterate(rq_fill,190,p+3700+(p4&0)) in
+  std_trow_projection_wire_encode(p+12000+(p5&0),id,498,
+    std_trow_migration_receipts_schema_pair(c),p+19000,512)==n &&
+    iterate(rq_eq,n,1,p+19000,p+18000)==1 && iterate(rq_eq,498,1,id,p+17000)==1;
+
+/// Fixed original pipeline spec and wrapper preflight geometry.
+effect(mmap) fn rq_specs(p:int,imax:int,omax:int,icap:int,rcap:int)->bool =
+  let a=std_trow_wire_v2_framed_spec_init(p+3700,p+1632,p+2304,p+2600,imax,1000) in
+  let b=std_trow_migration_output_spec_init(p+3760+(a&0),p+1664,p+2880,omax,3000) in
+  let d=std_trow_migration_spec_init(p+3800+(b&0),p+1760,498,p+3700,p+3760) in
+  let e=std_trow_migration_receipts_spec_init(p+3850+(d&0),p+3800,p+14000,icap,p+14600,rcap) in
+  a==0 && b==0 && d==0 && e==0;
+
+/// Fresh invalid contexts/identity/receipt remain wholly unchanged.
+effect(mmap) fn rq_bad_init(p:int)->bool =
+  rq_setup(p)==false || rq_specs(p,256,256,497,200)==false ? false :
+  let ss=iterate(rq_fill,40,p+15500) in
+  std_trow_migration_receipts_spec_init(ss,p+3800,p+14000,512,p+14600,191)!=-4 ||
+    std_trow_migration_receipts_spec_init(ss,p+3800,p+14000,512,p+14000,200)!=-4 ||
+    iterate(rq_can,40,1,ss)!=1 ? false :
+  let c=iterate(rq_fill,1176,p+3904) in let id=iterate(rq_fill,512,p+14000+(c&0)) in
+  let r=iterate(rq_fill,200,p+14600+(id&0)) in
+  std_trow_migration_receipts_init(c+(r&0),1168,p+3850,0,p+12000)!=-4 ||
+    std_trow_migration_receipts_init(c,1167,p+3850,0,p+12000)!=-4 ||
+    iterate(rq_can,1176,1,c)!=1 || iterate(rq_can,512,1,id)!=1 || iterate(rq_can,200,1,r)!=1 ? false :
+  let full=rq_put(p+3850,16,512) in let short=rq_put(full,32,191) in
+  std_trow_migration_receipts_init(c+(short&0),1168,p+3850,0,p+12000)!=-4 ||
+    iterate(rq_can,1176,1,c)!=1 || iterate(rq_can,512,1,id)!=1 || iterate(rq_can,200,1,r)!=1 ? false :
+  let fix=rq_put(p+3850,32,200) in
+  std_trow_migration_receipts_init(c+(fix&0),1167,p+3850,0,p+12000)!=-4 ||
+    std_trow_migration_receipts_init(c,1168,p+3850,2,p+12000)!=-4 ||
+    std_trow_migration_receipts_init(c,1168,p+3850,0,c)!=-4 ||
+    iterate(rq_can,1176,1,c)!=1 || iterate(rq_can,512,1,id)!=1 || iterate(rq_can,200,1,r)!=1 ? false :
+  let alias=rq_put(p+3850,8,p+1760) in
+  std_trow_migration_receipts_init(c+(alias&0),1168,p+3850,0,p+12000)!=-4 ||
+    iterate(rq_can,1176,1,c)!=1 || iterate(rq_can,512,1,id)!=1 || iterate(rq_can,200,1,r)!=1 ? false :
+  let fix2=rq_put(p+3850,8,p+14000) in let bad=rq_put(p+1152+(fix2&0),16,4) in
+  std_trow_migration_receipts_init(c+(bad&0),1168,p+3850,0,p+12000)==-2 &&
+    iterate(rq_can,1176,1,c)==1 && iterate(rq_can,512,1,id)==1 && iterate(rq_can,200,1,r)==1;
+
+/// Fresh bounded wrapper retains owned identity and leaves external slot untouched.
+effect(mmap) fn rq_init(p:int,method:int,imax:int,omax:int,dstcap:int)->bool =
+  rq_setup(p)==false ? false :
+  let cap=rq_put(p+2880,24,dstcap) in
+  rq_specs(p+(cap&0),imax,omax,512,200)==false ? false :
+  let a=iterate(rq_fill,1176,p+3904) in let b=iterate(rq_fill,512,p+14000+(a&0)) in
+  let d=iterate(rq_fill,200,p+14600+(b&0)) in
+  let rc=std_trow_migration_receipts_init(p+3904+(d&0),1168,p+3850,method,p+12000) in
+  rc!=0 || iterate(rq_can,8,1,p+5072)!=1 || iterate(rq_can,200,1,p+14600)!=1 ? false :
+  let cp=buf_copy(p+14800,p+14600,200) in let c=p+3904+(cp&0) in
+  std_trow_migration_receipts_status(c)==0 && std_trow_migration_receipts_ready(c)==0 &&
+    std_trow_migration_receipts_receipt(c)==0 && std_trow_migration_receipts_ack(c)==-4 &&
+    std_trow_migration_receipts_consumed(c)==0 && std_trow_migration_receipts_written(c)==0 &&
+    std_trow_migration_receipts_next_input_offset(c)==1000 &&
+    std_trow_migration_receipts_next_output_offset(c)==3000 &&
+    std_trow_migration_receipts_validated(c)==0 && std_trow_migration_receipts_projected(c)==0 &&
+    std_trow_migration_receipts_completed(c)==0 && rq_identity(p);
+
+/// Independent complete/terminal receipt lane values, including exact coordinates.
+effect(mmap) fn rq_expected(p:int,index:int,phase:int,status:int,detail:int)->int =
+  let q=p+20000 in let start=index==0 ? 1000 : index==1 ? 1033 : 1065 in
+  let outstart=index==0 ? 3000 : index==1 ? 3044 : 3083 in
+  let inlen=phase==1 ? detail : index==0 ? 33 : index==1 ? 32 : 27 in
+  let total=phase==0 || phase==4 ? (index==0 ? 44 : 39) : 0 in
+  let emit=phase==0 ? total : phase==4 ? detail : 0 in
+  let a=rq_put(q,0,1) in let b=rq_put(a,8,phase==0 ? 1 : 2) in
+  let d=rq_put(b,16,status) in let e=rq_put(d,24,phase) in let f=rq_put(e,32,index) in
+  let g=rq_put(f,40,phase==1 ? -1 : index==0 ? 0 : index==1 ? 127 : 128) in
+  let h=rq_put(g,48,start) in let j=rq_put(h,56,inlen) in let k=rq_put(j,64,outstart) in
+  let l=rq_put(k,72,emit) in let m=rq_put(l,80,total) in
+  let n=rq_put(m,88,phase==0 ? -1 : phase==1 ? start+detail : start) in
+  let o=rq_put(n,96,phase==0 ? -1 : outstart+emit) in
+  let r=rq_put(o,104,-1) in let s=rq_put(r,112,2) in
+  let t=rq_put(s,120,4) in let u=rq_put(t,128,6) in
+  let v=rq_put(u,136,p+14000) in let w=rq_put(v,144,498) in
+  let x=rq_put(w,152,index+(phase==1 ? 0 : 1)) in
+  let y=rq_put(x,160,index+(phase==0 || phase==4 ? 1 : 0)) in
+  let z=rq_put(y,168,index+(phase==0 ? 1 : 0)) in
+  let aa=rq_put(z,176,phase==1 ? -1 : index==0 ? 5 : index==1 ? 3 : 6) in
+  rq_put(aa,184,phase==0 || phase==4 ? (index==0 ? 10 : 5) : -1);
+
+/// Read exact public receipt lanes and verify bounded getter.
+effect(mmap) fn rq_lane(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && std_trow_migration_receipt_get(a,i)==buf_u64(b,8*i) ? 1 : 0;
+
+/// Verify full receipt, pure blocked calls, then explicit ACK releases only receipt ownership.
+effect(mmap) fn rq_check_ack(p:int,index:int,phase:int,status:int,detail:int)->bool =
+  let c=p+3904 in let q=rq_expected(p,index,phase,status,detail) in
+  let st=phase==0 ? 3 : status in
+  std_trow_migration_receipts_status(c+(q&0))!=st ||
+    std_trow_migration_receipts_ready(c)!=1 ||
+    std_trow_migration_receipts_receipt(c)!=p+14600 ||
+    iterate(rq_lane,24,1,p+14600,q)!=1 ||
+    iterate(rq_can,8,1,p+14792)!=1 ||
+    std_trow_migration_receipt_get(p+14600,-1)!=-4 ||
+    std_trow_migration_receipt_get(p+14600,24)!=-4 ||
+    iterate(rq_eq,498,1,p+14000,p+17000)!=1 ? false :
+  let snap=buf_copy(p+15100,c,1168) in let cp=buf_copy(p+14800,p+14600,200) in
+  let can=iterate(rq_fill,512,p+6000+(snap&0)+(cp&0)) in
+  std_trow_migration_receipts_feed_input(c+(can&0),p,119,p+12000)!=0 ||
+    std_trow_migration_receipts_feed_input(c,0,1,p+12000)!=-4 ||
+    std_trow_migration_receipts_feed_input(c,p,1,c)!=-4 ||
+    std_trow_migration_receipts_feed_output(c,0,1)!=-4 ||
+    std_trow_migration_receipts_feed_output(c,p+6000,512)!=0 ||
+    std_trow_migration_receipts_finish(c)!=st ||
+    std_trow_migration_receipts_abort_output(c)!=(phase==0 ? -4 : status) ||
+    iterate(rq_eq,1168,1,c,p+15100)!=1 ||
+    iterate(rq_eq,200,1,p+14600,p+14800)!=1 || iterate(rq_can,512,1,p+6000)!=1 ? false :
+  std_trow_migration_receipts_ack(c)==0 && std_trow_migration_receipts_ack(c)==-4 &&
+    std_trow_migration_receipts_ready(c)==0 && std_trow_migration_receipts_receipt(c)==0 &&
+    std_trow_migration_receipts_status(c)==(phase==0 ? 0 : status) &&
+    iterate(rq_eq,200,1,p+14600,p+14800)==1;
+
+/// No valid receipt prior to complete output or terminal outcome; slot bytes preserved.
+effect(mmap) fn rq_unready(p:int)->bool =
+  let c=p+3904 in
+  std_trow_migration_receipts_ready(c)==0 && std_trow_migration_receipts_receipt(c)==0 &&
+    std_trow_migration_receipts_ack(c)==-4 &&
+    iterate(rq_eq,200,1,p+14600,p+14800)==1;
+
+/// Exact partial input accepts no following frame and produces no receipt.
+effect(mmap) fn rq_in(pos:int,i:int,p:int,end:int,width:int)->int =
+  pos<0 ? pos : pos>=end ? pos :
+  let c=p+3904 in let offer=119-pos<width ? 119-pos : width in
+  let expect=end-pos<offer ? end-pos : offer in
+  let got=std_trow_migration_receipts_feed_input(c,p+pos,offer,p+12000) in
+  got!=expect || std_trow_migration_receipts_consumed(c)!=pos+got ||
+    std_trow_migration_receipts_status(c)!=(pos+got==end ? 1 : 0) ||
+    rq_unready(p)==false ? -1 : pos+got;
+
+/// Exact partial output no receipt; final emission stages and publishes one complete receipt.
+effect(mmap) fn rq_out(pos:int,i:int,p:int,end:int,width:int)->int =
+  pos<0 ? pos : pos>=end ? pos :
+  let c=p+3904 in let expect=end-pos<width ? end-pos : width in
+  let can=iterate(rq_fill,512,p+6000) in
+  let got=std_trow_migration_receipts_feed_output(c+(can&0),p+6000,width) in
+  got!=expect || std_trow_migration_receipts_written(c)!=pos+got ||
+    iterate(rq_eq,got,1,p+6000,p+512+pos)!=1 ||
+    iterate(rq_can,512-got,1,p+6000+got)!=1 ? -1 :
+  pos+got==end ? (std_trow_migration_receipts_status(c)==3 && std_trow_migration_receipts_ready(c)==1 ? end : -1) :
+  std_trow_migration_receipts_status(c)==1 && rq_unready(p) ? pos+got : -1;
+
+/// One complete frame under arbitrary independent input/output capacities and explicit ACK.
+effect(mmap) fn rq_frame(p:int,index:int,incap:int,outcap:int)->bool =
+  let start=index==0 ? 0 : 33 in let end=index==0 ? 33 : 65 in
+  let os=index==0 ? 0 : 44 in let oe=index==0 ? 44 : 83 in
+  let c=p+3904 in
+  iterate(rq_in,end-start,start,p,end,incap)!=end ? false :
+  let snap=buf_copy(p+15100,c,1168) in
+  std_trow_migration_receipts_feed_input(c+(snap&0),p,119,p+12000)!=0 ||
+    std_trow_migration_receipts_feed_output(c,0,0)!=0 ||
+    std_trow_migration_receipts_finish(c)!=1 || iterate(rq_eq,1168,1,c,p+15100)!=1 ? false :
+  iterate(rq_out,oe-os,os,p,oe,outcap)==oe && rq_check_ack(p,index,0,0,0);
+
+/// Six independent capacities, including oversized offers.
+fn rq_width(i:int)->int = i==0 ? 1 : i==1 ? 2 : i==2 ? 3 : i==3 ? 7 : i==4 ? 64 : 512;
+
+/// Both input methods and capacity pairs; late incompatible source row terminal receipt.
+effect(mmap) fn rq_policy(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 :
+  rq_init(p,i/36,256,256,64)==false ? 0 :
+  rq_frame(p,0,rq_width(i%6),rq_width((i%36)/6))==false ||
+    rq_frame(p,1,rq_width(i%6),rq_width((i%36)/6))==false ? 0 :
+  let c=p+3904 in
+  std_trow_migration_receipts_feed_input(c,p+65,54,p+12000)==27 &&
+    rq_check_ack(p,2,2,-3,0) &&
+    std_trow_migration_receipts_consumed(c)==92 && std_trow_migration_receipts_written(c)==83 &&
+    std_trow_migration_receipts_feed_input(c,p+92,27,p+12000)==0 &&
+    std_trow_migration_receipts_finish(c)==-3 && rq_unready(p) ? 1 : 0;
+
+/// Every proper first-frame prefix produces exact unknown-row truncation receipt at physical EOF.
+effect(mmap) fn rq_trunc(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : rq_init(p,i%2,256,256,64)==false ? 0 :
+  let c=p+3904 in let n=i+1 in
+  std_trow_migration_receipts_feed_input(c,p,n,p+12000)==n &&
+    rq_unready(p) && std_trow_migration_receipts_finish(c)==-1 &&
+    rq_check_ack(p,0,1,-1,n) && std_trow_migration_receipts_finish(c)==-1 &&
+    rq_unready(p) ? 1 : 0;
+
+/// Every proper second-frame output prefix yields terminal abandon receipt, prior completed count retained.
+effect(mmap) fn rq_abort(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : rq_init(p,i%2,256,256,64)==false ? 0 :
+  rq_frame(p,0,512,512)==false ? 0 :
+  let c=p+3904 in
+  std_trow_migration_receipts_feed_input(c,p+33,86,p+12000)!=32 ||
+    rq_unready(p)==false ? 0 :
+  let got=std_trow_migration_receipts_feed_output(c,p+6000,i) in
+  got!=i || iterate(rq_eq,i,1,p+6000,p+512+44)!=1 || rq_unready(p)==false ? 0 :
+  std_trow_migration_receipts_abort_output(c)==-1 && rq_check_ack(p,1,4,-1,i) &&
+    std_trow_migration_receipts_completed(c)==1 &&
+    std_trow_migration_receipts_written(c)==44+i && rq_unready(p) ? 1 : 0;
+
+/// Distinguish typed projection, submit capacity, malformed bytes and clean EOF outcomes.
+effect(mmap) fn rq_errors(p:int)->bool =
+  let c=p+3904 in
+  rq_init(p,0,31,256,64)==false ? false :
+  std_trow_migration_receipts_feed_input(c,p,119,p+12000)!=0 ||
+    rq_check_ack(p,0,1,-4,0)==false ? false :
+  rq_init(p,1,256,42,64)==false ? false :
+  std_trow_migration_receipts_feed_input(c,p,119,p+12000)!=33 ||
+    rq_check_ack(p,0,3,-4,0)==false ? false :
+  rq_init(p,0,256,256,6)==false ? false :
+  std_trow_migration_receipts_feed_input(c,p,119,p+12000)!=33 ||
+    rq_check_ack(p,0,2,-4,0)==false ? false :
+  rq_init(p,1,256,256,64)==false ? false :
+  let bad=buf_set_byte(p,1,0) in let got=std_trow_migration_receipts_feed_input(c+(bad&0),p,119,p+12000) in
+  let restore=buf_set_byte(p+(got&0),1,71) in
+  got!=1 || rq_check_ack(p+(restore&0),0,1,-1,1)==false ? false :
+  rq_init(p,0,256,256,64)==false ? false :
+  std_trow_migration_receipts_finish(c)!=2 || rq_unready(p)==false ? false :
+  rq_init(p,1,256,256,64)==false ? false :
+  rq_frame(p,0,3,2) && rq_frame(p,1,7,3) &&
+    std_trow_migration_receipts_finish(c)==2 && rq_unready(p) &&
+    std_trow_migration_receipts_completed(c)==2;
+
+
+/// Invalid and zero-capacity calls leave entire state, identity and prior receipt unchanged.
+effect(mmap) fn rq_invalid_api(p:int)->bool =
+  rq_init(p,0,256,256,64)==false ? false :
+  let c=p+3904 in let cp=buf_copy(p+15100,c,1168) in
+  std_trow_migration_receipts_feed_input(c+(cp&0),p,-1,p+12000)==-4 &&
+    std_trow_migration_receipts_feed_input(c,0,1,p+12000)==-4 &&
+    std_trow_migration_receipts_feed_input(c,p,1,0)==-4 &&
+    std_trow_migration_receipts_feed_input(c,p,1,c)==-4 &&
+    std_trow_migration_receipts_feed_output(c,p+6000,-1)==-4 &&
+    std_trow_migration_receipts_feed_output(c,0,1)==-4 &&
+    std_trow_migration_receipts_feed_input(c,0,0,p+12000)==0 &&
+    std_trow_migration_receipts_feed_output(c,0,0)==0 &&
+    std_trow_migration_receipt_get(0,0)==-4 &&
+    iterate(rq_eq,1168,1,c,p+15100)==1 &&
+    iterate(rq_eq,498,1,p+14000,p+17000)==1 && rq_unready(p);
+
+/// Independent 5000-byte opaque payload.
+effect(mmap) fn rq_pattern(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(i*17+3)&255) in p+(w&0);
+
+/// Exact native large-row receipt remains absent through both 4096-byte quanta.
+effect(mmap) fn rq_big(method:int)->bool =
+  let p=sys_mmap_rw(65536) in
+  let a=rq_col(p,0,3,0,5000) in let b=rq_col(a+32,0,3,0,5000) in
+  let ss=std_trow_wire_schema_init(p+64+(b&0),p,1,1) in
+  let ds=std_trow_wire_schema_init(p+96+(ss&0),p+32,1,-2) in
+  let k=rq_lanes(p+192+(ds&0),0,3,0,0,5000) in
+  let f=iterate(rq_pattern,5000,p+256+(k&0)) in
+  let m=rq_put(p+5280+(f&0),0,42) in let n=rq_put(m,8,1) in
+  let o=rq_put(n,16,5000) in let z=rq_put(o,24,1) in
+  let sr=std_trow_wire_row_init(p+128+(z&0),p+192,1,p+256,5000,p+5280) in
+  let ilen=std_trow_wire_v2_framed_encode(p+45000+(sr&0),p+64,p+128,p+6000,6000) in
+  let olen=std_trow_wire_v2_framed_encode(p+45000+(ilen&0),p+96,p+128,p+12000,6000) in
+  ilen<=4096 || olen!=ilen ? false :
+  let stage=std_trow_wire_row_init(p+18000,p+18064,1,p+18100,5000,p+23104) in
+  let src=std_trow_wire_row_init(p+23200+(stage&0),p+23264,1,p+23300,5000,p+28304) in
+  let dst=std_trow_wire_row_init(p+28400+(src&0),p+28464,1,p+28500,5000,p+33504) in
+  let rule=rq_lanes(p+33600+(dst&0),0,0,0,0,0) in
+  let rs=std_trow_projection_rule_spec_init(p+33664+(rule&0),p+33600,1,0,0) in
+  let plan=std_trow_projection_plan_init(p+33700+(rs&0),200,p+64,p+96,p+33664,p+35400) in
+  let ins=std_trow_wire_v2_framed_spec_init(p+34000+(plan&0),p+64,p+18000,p+23200,6000,127) in
+  let outs=std_trow_migration_output_spec_init(p+34064+(ins&0),p+96,p+28400,6000,128) in
+  let spec=std_trow_migration_spec_init(p+34110+(outs&0),p+33700,plan,p+34000,p+34064) in
+  let rec=std_trow_migration_receipts_spec_init(p+46400+(spec&0),p+34110,p+46000,144,p+46200,200) in
+  let can=iterate(rq_fill,200,p+46200+(rec&0)) in
+  let c=p+34200 in let init=std_trow_migration_receipts_init(c+(can&0),1168,p+46400,method,p+35400) in
+  ss!=0 || ds!=0 || sr!=0 || stage!=0 || src!=0 || dst!=0 || rs!=0 ||
+    plan!=144 || ins!=0 || outs!=0 || spec!=0 || rec!=0 || init!=0 ? false :
+  std_trow_migration_receipts_feed_input(c,p+6000,ilen,p+35400)!=4096 ||
+    std_trow_migration_receipts_ready(c)!=0 || iterate(rq_can,200,1,p+46200)!=1 ||
+    std_trow_migration_receipts_feed_input(c,p+10096,ilen-4096,p+35400)!=ilen-4096 ||
+    std_trow_migration_receipts_status(c)!=1 || iterate(rq_can,200,1,p+46200)!=1 ? false :
+  let out=iterate(rq_fill,6000,p+38000) in
+  std_trow_migration_receipts_feed_output(c+(out&0),p+38000,6000)!=4096 ||
+    std_trow_migration_receipts_status(c)!=1 || std_trow_migration_receipts_ready(c)!=0 ||
+    iterate(rq_can,200,1,p+46200)!=1 ||
+    std_trow_migration_receipts_feed_input(c,p+6000,ilen,p+35400)!=0 ? false :
+  std_trow_migration_receipts_feed_output(c,p+42096,1904)!=olen-4096 ||
+    std_trow_migration_receipts_status(c)!=3 || std_trow_migration_receipts_ready(c)!=1 ||
+    iterate(rq_eq,olen,1,p+38000,p+12000)!=1 || iterate(rq_can,6000-olen,1,p+38000+olen)!=1 ? false :
+  let r=p+46200 in
+  buf_u64(r,0)==1 && buf_u64(r,8)==1 && buf_u64(r,16)==0 && buf_u64(r,24)==0 &&
+    buf_u64(r,32)==0 && buf_u64(r,40)==42 && buf_u64(r,48)==127 &&
+    buf_u64(r,56)==ilen && buf_u64(r,64)==128 && buf_u64(r,72)==olen && buf_u64(r,80)==olen &&
+    buf_u64(r,88)==-1 && buf_u64(r,96)==-1 && buf_u64(r,104)==1 && buf_u64(r,112)==-2 &&
+    buf_u64(r,120)==1 && buf_u64(r,128)==1 && buf_u64(r,136)==p+46000 && buf_u64(r,144)==144 &&
+    buf_u64(r,152)==1 && buf_u64(r,160)==1 && buf_u64(r,168)==1 &&
+    buf_u64(r,176)==5000 && buf_u64(r,184)==5000 && iterate(rq_can,8,1,r+192)==1 &&
+    std_trow_migration_receipts_ack(c)==0 && std_trow_migration_receipts_finish(c)==2;
+
+/// Full native outcome receipt contract and ownership proof.
+effect(mmap) fn rq_all()->int =
+  let p=sys_mmap_rw(32768) in
+  std_trow_migration_receipts_context_size()!=1168 || std_trow_migration_receipts_scratch_size()!=1616 ||
+    std_trow_migration_receipts_spec_size()!=40 || std_trow_migration_receipt_size()!=192 ||
+    std_trow_migration_receipt_field_count()!=24 || std_trow_migration_receipt_version()!=1 ? 1 :
+  rq_bad_init(p)==false ? 2 :
+  iterate(rq_policy,72,1,p)!=1 ? 3 :
+  iterate(rq_trunc,32,1,p)!=1 ? 4 :
+  iterate(rq_abort,39,1,p)!=1 ? 5 :
+  rq_errors(p)==false ? 6 : rq_invalid_api(p)==false ? 7 : rq_big(0)==false || rq_big(1)==false ? 8 : 0;
+
+/// Exact native test execution witness to exclude wrong entrypoint false PASS.
+effect(mmap,io,write,exit) fn main()->int =
+  let rc=rq_all() in rc!=0 ? sys_exit(rc) :
+  let p=sys_mmap_rw(64) in let w0=rq_put(p,0,4706902940711867207) in let w1=rq_put(w0,8,4847371143223396692) in let w2=rq_put(w1,16,4705803472150219077) in let w3=rq_put(w2,24,741773834236348756) in
+  let n=sys_write(1,w3,32) in sys_exit(n==32 ? 0 : 77);

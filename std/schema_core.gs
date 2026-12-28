@@ -1750,6 +1750,289 @@ effect(mmap) fn std_trow_projection_wire_decode(c:int,wire:int,n:int,schemas:int
   let a=gp1_dec_pass(c,s,d,wire,n,p) in
   buf_u64(a,0)<0 ? buf_u64(a,0) : size;
 
+
+// Strict exact-frame incremental GSP1 plan cursor (opt-in, one-shot unchanged).
+// No retained input chunk or full wire buffer. Caller supplies immutable exact
+// source/destination schema specs, private native-plan staging and disjoint
+// unpublished destination plan extent. Only private stage touched by init/feed;
+// grammar/declared frame exact completion enters READY, NOT publication.
+// Explicit seal revalidates full staged canonical plan/schema identity and then
+// copies exactly its owned native plan bytes to destination. Staging/schema/
+// geometry must remain immutable to caller through seal; seal is not a cryptographic
+// authentication of caller-mutated private staging or crash/concurrent durability.
+// Status0 active,1 exact READY (finish does not seal),2 committed,negative sticky.
+// Valid feed returns accepted bytes, excludes first rejected octet; max4096.
+// Semantic terminal mismatch/type/capacity rejects that varint terminal.
+// Declared length insufficiency known at text length rejects its terminal.
+// Grammar done before declared end or premature declared end fails at next
+// absolute byte without accepting trailing data; incomplete UTF8 at exact
+// field end accepts prior prefix and errors at next expected byte.
+// -1 malformed/truncated/noncanonical/frame, -2 schema mismatch, -3 typed,
+// -4 API/insufficient staging or destination capacity, -5 unsupported bound.
+// Capacity checked at text length before field data; this earliest-error
+// policy may precede later malformed input. No resync, no implicit next frame.
+// Buffers32B [stage,stagecap,dst,dstcap]; spec64B copies exact schemas, buffers,
+// declared bytes0..73493, absolute base; retained only stable geometry.
+// Context288B incl varint48+value and UTF8 scalar cursor; separate seal416B scratch.
+// Init rejection leaves context/stage/dst unchanged; empty declared frame is
+// sticky malformed without touching either plan. No dst mutation on any reject.
+
+/// Caller-owned private staging and destination geometry bytes.
+fn std_trow_projection_stream_buffers_size()->int = 32;
+
+/// Exact declared frame and immutable schema specification bytes.
+fn std_trow_projection_stream_spec_size()->int = 64;
+
+/// Persistent incremental plan parser including bounded varint/Unicode cursors.
+fn std_trow_projection_stream_context_size()->int = 288;
+
+/// Separate caller-owned exact plan validation scratch for explicit seal.
+fn std_trow_projection_stream_seal_scratch_size()->int = 416;
+
+/// Maximum input octets inspected/accepted per call.
+fn std_trow_projection_stream_feed_quantum()->int = 4096;
+
+/// Initialize caller-owned disjoint plan staging and destination geometry.
+effect(mmap) fn std_trow_projection_stream_buffers_init(b:int,stage:int,scap:int,dst:int,dcap:int)->int =
+  b==0 || stage==0 || dst==0 || stage==dst || scap<0 || dcap<0 ? -4 :
+  let a=trow_put(b,0,stage) in let d=trow_put(a,8,scap) in
+  let e=trow_put(d,16,dst) in trow_put(e,24,dcap)&0;
+
+/// Validate complete schema/plan base geometry and both independent capacities.
+effect(mmap) fn gps1_geometry(s:int,d:int,stage:int,scap:int,dst:int,dcap:int)->bool =
+  stage==0 || dst==0 || stage==dst || rp_schema_bounded(s)!=1 || rp_schema_bounded(d)!=1 ? false :
+  let n=std_trow_projection_plan_bytes(buf_u64(s,8),buf_u64(d,8),0) in
+  n>0 && scap>=n && dcap>=n;
+
+/// Validate exact declared frame extent and non-overflowing absolute coordinate.
+fn gps1_frame_ok(n:int,base:int)->bool =
+  n>=0 && n<=73493 && base>=0 && base<=9223372036854775807-n;
+
+/// Snapshot immutable expected schemas, buffers and exact frame declaration.
+effect(mmap) fn std_trow_projection_stream_spec_init(spec:int,schemas:int,buffers:int,n:int,base:int)->int =
+  spec==0 || schemas==0 || buffers==0 || gps1_frame_ok(n,base)==false ? -4 :
+  let s=buf_u64(schemas,0) in let d=buf_u64(schemas,8) in
+  let stage=buf_u64(buffers,0) in let scap=buf_u64(buffers,8) in
+  let dst=buf_u64(buffers,16) in let dcap=buf_u64(buffers,24) in
+  gps1_geometry(s,d,stage,scap,dst,dcap)==false ? -4 :
+  let a=trow_put(spec,0,s) in let b=trow_put(a,8,d) in
+  let e=trow_put(b,16,stage) in let f=trow_put(e,24,scap) in
+  let g=trow_put(f,32,dst) in let h=trow_put(g,40,dcap) in
+  let i=trow_put(h,48,n) in trow_put(i,56,base)&0;
+
+/// Initialize new exact-frame parser only after complete argument preflight.
+effect(mmap) fn std_trow_projection_stream_init(c:int,capacity:int,spec:int)->int =
+  c==0 || capacity<288 || spec==0 || c==spec ? -4 :
+  let s=buf_u64(spec,0) in let d=buf_u64(spec,8) in
+  let stage=buf_u64(spec,16) in let scap=buf_u64(spec,24) in
+  let dst=buf_u64(spec,32) in let dcap=buf_u64(spec,40) in
+  let n=buf_u64(spec,48) in let base=buf_u64(spec,56) in
+  c==stage || c==dst || gps1_frame_ok(n,base)==false ||
+    gps1_geometry(s,d,stage,scap,dst,dcap)==false ? -4 :
+  let min=std_trow_projection_plan_bytes(buf_u64(s,8),buf_u64(d,8),0) in
+  let a=trow_put(c,0,n==0 ? -1 : 0) in let b=trow_put(a,8,0) in
+  let e=trow_put(b,16,s) in let f=trow_put(e,24,d) in
+  let g=trow_put(f,32,stage) in let h=trow_put(g,40,scap) in
+  let i=trow_put(h,48,dst) in let j=trow_put(i,56,dcap) in
+  let k=trow_put(j,64,n) in let l=trow_put(k,72,base) in
+  let m=trow_put(l,80,0) in let o=trow_put(m,88,n==0 ? base : -1) in
+  let q=trow_put(o,96,0) in let r=trow_put(q,104,0) in
+  let u=trow_put(r,112,0) in let v=trow_put(u,120,0) in
+  let w=trow_put(v,128,min) in let z=trow_put(w,136,0) in
+  n==0 ? z&0 :
+  let st=gp1_plan_header(stage+(z&0),s,d,min,0) in st&0;
+
+/// Sticky incremental plan lifecycle: active, exact ready, committed or failure.
+effect(mmap) fn std_trow_projection_stream_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+
+/// Number of physically accepted bytes, excluding first rejected octet.
+effect(mmap) fn std_trow_projection_stream_consumed(c:int)->int = c==0 ? -4 : buf_u64(c,80);
+
+/// Exact absolute next unaccepted or expected input byte.
+effect(mmap) fn std_trow_projection_stream_next_offset(c:int)->int =
+  c==0 ? -4 : buf_u64(c,72)+buf_u64(c,80);
+
+/// First sticky exact error coordinate, or -1 before error.
+effect(mmap) fn std_trow_projection_stream_error_offset(c:int)->int = c==0 ? -4 : buf_u64(c,88);
+
+/// Exact reconstructed plan extent exposed only at READY or COMMITTED.
+effect(mmap) fn std_trow_projection_stream_plan_size(c:int)->int =
+  c==0 ? -4 : buf_u64(c,0)==1 || buf_u64(c,0)==2 ? buf_u64(c,136) : 0;
+
+/// Physically staged default bytes, not a publication claim.
+effect(mmap) fn std_trow_projection_stream_default_bytes(c:int)->int = c==0 ? -4 : buf_u64(c,104);
+
+/// Persist first sticky failure at exact coordinate.
+effect(mmap) fn gps1_fail(c:int,err:int,off:int)->int =
+  let a=trow_put(c,88,off) in trow_put(a,0,err);
+
+/// Reject current octet without advancing the accepted position.
+effect(mmap) fn gps1_reject(c:int,err:int)->int =
+  gps1_fail(c,err,std_trow_projection_stream_next_offset(c))&0;
+
+/// Start one independent canonical bounded varint phase.
+effect(mmap) fn gps1_var_begin(c:int,phase:int,mode:int)->int =
+  let a=trow_put(c,8,phase) in let rc=std_varint_cursor_init(a+144,48,mode,0) in a+(rc&0);
+
+/// Current exact expected descriptor for source/destination grammar.
+effect(mmap) fn gps1_col(c:int,s:int)->int =
+  buf_u64(s,0)+24*buf_u64(c,96);
+
+/// Validate exact schema tag before accepting it, including reserved tag domain.
+effect(mmap) fn gps1_tag(c:int,b:int,s:int,phase:int)->int =
+  let sc=gps1_col(c,s) in
+  ((b>=1 && b<=4) || (b>=9 && b<=12))==false ? gps1_reject(c,-1) :
+  b!=buf_u64(sc,0)+8*buf_u64(sc,8) ? gps1_reject(c,-2) :
+  1+(gps1_var_begin(c,phase,0)&0);
+
+/// Validate exact schema descriptor maximum and advance its ordered list.
+effect(mmap) fn gps1_max(c:int,v:int,s:int,phase:int)->int =
+  v!=buf_u64(gps1_col(c,s),16) ? gps1_reject(c,-2) :
+  let i=buf_u64(c,96)+1 in let a=trow_put(c,96,i) in
+  i!=buf_u64(s,8) ? 1+(trow_put(a,8,phase-1)&0) :
+  phase==7 ? 1+(gps1_var_begin(a,8,3)&0) :
+  let b=trow_put(a,96,0) in 1+(trow_put(b,8,12)&0);
+
+/// Store one complete canonical mapping rule in unpublished caller staging.
+effect(mmap) fn gps1_rule_store(c:int,kind:int,idx:int,v:int,n:int)->int =
+  let p=rp_rules(buf_u64(c,32))+32*buf_u64(c,96) in
+  let a=trow_put(p,0,kind) in let b=trow_put(a,8,idx) in
+  let d=trow_put(b,16,v) in c+(trow_put(d,24,n)&0);
+
+/// Advance destination rule index or mark grammar complete, not yet sealed.
+effect(mmap) fn gps1_rule_next(c:int)->int =
+  let i=buf_u64(c,96)+1 in let a=trow_put(c,96,i) in
+  trow_put(a,8,i==buf_u64(buf_u64(c,24),8) ? 18 : 12);
+
+/// Exact kind and destination-typed payload grammar.
+effect(mmap) fn gps1_kind(c:int,kind:int)->int =
+  let ds=gps1_col(c,buf_u64(c,24)) in let typ=buf_u64(ds,0) in
+  kind==0 ? 1+(gps1_var_begin(c,13,0)&0) :
+  kind==1 ?
+    (buf_u64(ds,8)!=1 ? gps1_reject(c,-3) :
+      1+(gps1_rule_next(gps1_rule_store(c,1,0,0,0))&0)) :
+  kind!=2 ? gps1_reject(c,-1) :
+  typ==1 ? 1+(gps1_var_begin(c,14,3)&0) :
+  typ==2 ? 1+(trow_put(c,8,15)&0) : 1+(gps1_var_begin(c,16,0)&0);
+
+/// Validate copy index and exact source/destination type, no implicit conversion.
+effect(mmap) fn gps1_copy(c:int,idx:int)->int =
+  let s=buf_u64(c,16) in let ds=gps1_col(c,buf_u64(c,24)) in
+  idx>=buf_u64(s,8) ? gps1_reject(c,-3) :
+  buf_u64(buf_u64(s,0)+24*idx,0)!=buf_u64(ds,0) ? gps1_reject(c,-3) :
+  1+(gps1_rule_next(gps1_rule_store(c,0,idx,0,0))&0);
+
+/// Validate declared constant extent against schema, aggregate, frame and both plan caps.
+effect(mmap) fn gps1_text_len(c:int,n:int)->int =
+  let ds=gps1_col(c,buf_u64(c,24)) in let typ=buf_u64(ds,0) in
+  let used=buf_u64(c,104) in let min=buf_u64(c,128) in
+  n>buf_u64(ds,16) ? gps1_reject(c,-3) :
+  n>65536-used ? gps1_reject(c,-5) :
+  n>buf_u64(c,64)-buf_u64(c,80)-1 ? gps1_reject(c,-1) :
+  n>buf_u64(c,40)-min-used || n>buf_u64(c,56)-min-used ? gps1_reject(c,-4) :
+  n==0 ? 1+(gps1_rule_next(gps1_rule_store(c,2,0,used,0))&0) :
+  let a=trow_put(c,112,n) in let b=trow_put(a,120,used) in
+  let ui=typ==4 ? std_utf8_stream_init(b+200) : 0 in
+  1+(trow_put(b+(ui&0),8,17)&0);
+
+/// Strict exact schema revision/count terminal policy.
+effect(mmap) fn gps1_schema_var(c:int,phase:int,v:int,s:int)->int =
+  phase==4 || phase==8 ?
+    (v==0 ? gps1_reject(c,-1) : v!=buf_u64(s,16) ? gps1_reject(c,-2) :
+      1+(gps1_var_begin(c,phase+1,0)&0)) :
+  v==0 ? gps1_reject(c,-1) : v>256 ? gps1_reject(c,-5) :
+  v!=buf_u64(s,8) ? gps1_reject(c,-2) :
+  let a=trow_put(c,96,0) in 1+(trow_put(a,8,phase+1)&0);
+
+/// Complete one canonical varint according to the explicit grammar phase.
+effect(mmap) fn gps1_var_done(c:int,phase:int,v:int)->int =
+  phase==4 || phase==5 ? gps1_schema_var(c,phase,v,buf_u64(c,16)) :
+  phase==8 || phase==9 ? gps1_schema_var(c,phase,v,buf_u64(c,24)) :
+  phase==7 ? gps1_max(c,v,buf_u64(c,16),7) :
+  phase==11 ? gps1_max(c,v,buf_u64(c,24),11) :
+  phase==13 ? gps1_copy(c,v) :
+  phase==14 ? 1+(gps1_rule_next(gps1_rule_store(c,2,0,v,0))&0) :
+  gps1_text_len(c,v);
+
+/// Incremental canonical varint consumes one octet, never reparses prior chunks.
+effect(mmap) fn gps1_var_octet(c:int,p:int,phase:int)->int =
+  let got=std_varint_cursor_feed(c+144,p,1,c+192) in
+  let st=std_varint_cursor_status(c+144+(got&0)) in
+  got!=1 || st<0 ? gps1_reject(c,-1) :
+  st==0 ? 1 : gps1_var_done(c,phase,buf_u64(c,192));
+
+/// Accept one default byte into private staging with strict cross-cut UTF8.
+effect(mmap) fn gps1_text_octet(c:int,p:int)->int =
+  let typ=buf_u64(gps1_col(c,buf_u64(c,24)),0) in
+  let got=typ==4 ? std_utf8_stream_feed(c+200,p,1,c+264,1) : 1 in
+  got!=1 ? gps1_reject(c,-3) :
+  let used=buf_u64(c,104) in let left=buf_u64(c,112)-1 in
+  let w=buf_set_byte(buf_u64(c,32)+buf_u64(c,128),used,buf_byte(p,0)&255) in
+  let a=trow_put(c+(w&0),104,used+1) in let b=trow_put(a,112,left) in
+  left>0 ? 1 :
+  let fin=typ==4 ? std_utf8_stream_finish(b+200) : 0 in
+  fin!=0 ? 1+(gps1_fail(b,-3,std_trow_projection_stream_next_offset(b)+1)&0) :
+  let start=buf_u64(b,120) in
+  1+(gps1_rule_next(gps1_rule_store(b,2,0,start,used+1-start))&0);
+
+/// One explicit grammar octet, including strict magic/tag/bool/kind phases.
+effect(mmap) fn gps1_octet(c:int,p:int)->int =
+  let phase=buf_u64(c,8) in
+  phase<4 ?
+    let b=buf_byte(p,0)&255 in let want=phase==0 ? 71 : phase==1 ? 83 : phase==2 ? 80 : 49 in
+    b!=want ? gps1_reject(c,-1) :
+    phase==3 ? 1+(gps1_var_begin(c,4,3)&0) : 1+(trow_put(c,8,phase+1)&0) :
+  phase==6 ? gps1_tag(c,buf_byte(p,0)&255,buf_u64(c,16),7) :
+  phase==10 ? gps1_tag(c,buf_byte(p,0)&255,buf_u64(c,24),11) :
+  phase==12 ? gps1_kind(c,buf_byte(p,0)&255) :
+  phase==15 ?
+    let b=buf_byte(p,0)&255 in
+    b>1 ? gps1_reject(c,-3) : 1+(gps1_rule_next(gps1_rule_store(c,2,0,b,0))&0) :
+  phase==17 ? gps1_text_octet(c,p) : gps1_var_octet(c,p,phase);
+
+/// Finalize exact stage plan metadata at complete declared frame; no destination writes.
+effect(mmap) fn gps1_ready(c:int)->int =
+  let size=buf_u64(c,128)+buf_u64(c,104) in let stage=buf_u64(c,32) in
+  let a=trow_put(stage,8,size) in let b=trow_put(a,48,buf_u64(c,104)) in
+  let d=trow_put(c+(b&0),136,size) in trow_put(d,0,1);
+
+/// Enforce exact frame exhaustion after every accepted octet.
+effect(mmap) fn gps1_boundary(c:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let done=buf_u64(c,8)==18 in let end=buf_u64(c,80)==buf_u64(c,64) in
+  done && end ? gps1_ready(c) :
+  done || end ? gps1_fail(c,-1,std_trow_projection_stream_next_offset(c)) : c;
+
+/// Bounded single accepted-octet progression with possible post-accept boundary error.
+effect(mmap) fn gps1_step(accepted:int,i:int,c:int,p:int)->int =
+  buf_u64(c,0)!=0 ? accepted :
+  let got=gps1_octet(c,p+i) in
+  got==0 ? accepted :
+  let a=trow_put(c,80,buf_u64(c,80)+1) in accepted+1+(gps1_boundary(a)&0);
+
+/// Consume at most declared remaining frame and 4096 bytes, never accept trailing input.
+effect(mmap) fn std_trow_projection_stream_feed(c:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 ? 0 :
+  let remain=buf_u64(c,64)-buf_u64(c,80) in let count=n<remain ? n : remain in
+  let bound=count<4096 ? count : 4096 in iterate(gps1_step,bound,0,c,p);
+
+/// Report physical EOF without implicitly sealing an exact READY plan.
+effect(mmap) fn std_trow_projection_stream_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st!=0 ? st :
+  -1+(gps1_fail(c,-1,std_trow_projection_stream_next_offset(c))&0);
+
+/// Explicit exact plan seal; whole staged identity/rules revalidated before one atomic copy.
+effect(mmap) fn std_trow_projection_stream_seal(c:int,scratch:int)->int =
+  c==0 || scratch==0 || c==scratch ? -4 :
+  let st=buf_u64(c,0) in st==0 ? -4 : st!=1 ? st :
+  let stage=buf_u64(c,32) in let dst=buf_u64(c,48) in let size=buf_u64(c,136) in
+  scratch==stage || scratch==dst ? -4 :
+  let rc=rp_plan_check(scratch,stage,size,buf_u64(c,16),buf_u64(c,24)) in
+  rc<0 ? rc+(gps1_fail(c,rc,std_trow_projection_stream_next_offset(c))&0) :
+  let cp=buf_copy(dst,stage,size) in 2+(trow_put(c+(cp&0),0,2)&0);
+
 // GSR2 exact-frame incremental row cursor. Caller declares one frame length
 // and absolute base, allowing trailing bytes from the next frame to remain
 // unconsumed. Schema/staging/destination geometry is immutable and disjoint.
@@ -2769,3 +3052,238 @@ effect(mmap) fn std_trow_migration_abort_output(c:int)->int =
   let rc=std_trow_wire_v2_framed_sequence_encode_finish(c+576) in
   rc!=-1 ? -5+(mg2_fail(c,-5,3,std_trow_migration_input_frame_offset(c))&0) :
   -1+(mg2_fail(c,-1,4,std_trow_migration_input_frame_offset(c))&0);
+
+// Opt-in GSR2 framed schema migration outcome receipts v1.
+// The legacy migration pipeline is unchanged. This wrapper owns a PRIVATE
+// immutable exact native plan snapshot in caller-provided identity memory;
+// both private schema specs point into that snapshot. Original plan/schema
+// descriptors/specs need survive only init. Row geometry and wrapper/context,
+// identity and receipt extents remain valid, caller-exclusive and disjoint.
+// No hash-only binding: each receipt names exact owned plan pointer+length,
+// both schema revisions/counts; callers may export the snapshot as GSP1 using
+// the returned schema pair. Receipt is in-process ABI, NOT portable pointer
+// wire or authentication. To persist, copy complete identity bytes separately.
+// One caller receipt slot192B; private staging192B. Publish only at complete
+// output frame or terminal failure; previous slot bytes remain unchanged
+// during partial input/output, invalid/noop calls and ACK. Receipt readiness
+// gates both directions until explicit ACK. Completed receipt never means
+// rollback/crash durability; transport output prefix is irreversible.
+// Status0 input,1 output pending,2 clean EOF,3 completed receipt awaiting ACK;
+// negative sticky underlying failure, independently receipt-ready until ACK.
+// Terminal outcome receipt (kind2) is NOT a completed frame. ACK releases
+// receipt only, never resumes a terminal failure or advances input implicitly.
+// Clean EOF has no synthetic receipt. Failure phases preserve base pipeline.
+// Init is an explicit new stream: use fresh storage or release prior receipts
+// and all old identity references before reusing context/identity/slot extents.
+// No implicit reset, reuse or rollback is performed by feed/finish/ACK.
+// Receipt 24 signed i64 lanes (192B), offsets in order:
+// 0 version=1; 1 kind (1 complete,2 terminal); 2 status (0/negative);
+// 3 phase (0/1 input/2 projection/3 output/4 abandon); 4 zero-based ordinal;
+// 5 source row number (-1 unless complete validated source); 6 input frame start;
+// 7 accepted input bytes (excludes rejected byte, includes valid prefix);
+// 8 output frame start; 9 actual emitted bytes (partial allowed on failure);
+// 10 expected output frame bytes (0 unless submitted); 11 error input offset;
+// 12 error output offset; 13 source revision; 14 destination revision;
+// 15 source count; 16 destination count; 17 owned identity pointer;
+// 18 owned identity exact length; 19 cumulative validated; 20 projected;
+// 21 completed; 22 source arena used (-1 unknown); 23 projected arena used
+// (-1 unless output submission accepted). Success offsets11/12=-1.
+// Persistent1168B: 128B header,192B receipt staging,848B embedded pipeline.
+// Scratch1616B:664+848 preflight pipeline+104 private temporary specs.
+// Init keeps receipt slot untouched, rejects without context/identity writes;
+// after successful init only the owned snapshot and private schemas are used.
+// Spec40B [base migration spec, identity buffer, identity cap, receipt slot,
+// receipt cap]. Retained pointers limited to fixed caller-owned geometry.
+
+/// Exact persistent receipt wrapper bytes.
+fn std_trow_migration_receipts_context_size()->int = 1168;
+
+/// Caller-owned init/preflight scratch; reusable for every input feed.
+fn std_trow_migration_receipts_scratch_size()->int = 1616;
+
+/// Exact wrapper specification geometry.
+fn std_trow_migration_receipts_spec_size()->int = 40;
+
+/// Exact outcome receipt byte size.
+fn std_trow_migration_receipt_size()->int = 192;
+
+/// Number of exact signed-lane fields in version-one outcome receipt.
+fn std_trow_migration_receipt_field_count()->int = 24;
+
+/// Explicit receipt ABI version.
+fn std_trow_migration_receipt_version()->int = 1;
+
+/// Initialize caller-owned receipt/identity geometry without mutating on rejection.
+effect(mmap) fn std_trow_migration_receipts_spec_init(spec:int,base:int,identity:int,icap:int,receipt:int,rcap:int)->int =
+  spec==0 || base==0 || identity==0 || receipt==0 || icap<0 || rcap<192 ||
+    identity==receipt ? -4 :
+  let a=trow_put(spec,0,base) in let b=trow_put(a,8,identity) in
+  let d=trow_put(b,16,icap) in let e=trow_put(d,24,receipt) in trow_put(e,32,rcap)&0;
+
+/// Commit only prevalidated geometry and exact owned plan; no original schema pointer retained.
+effect(mmap) fn mr2_init_commit(c:int,spec:int,method:int,scratch:int)->int =
+  let base=buf_u64(spec,0) in let id=buf_u64(spec,8) in let receipt=buf_u64(spec,24) in
+  let plan=buf_u64(base,0) in let n=buf_u64(base,8) in
+  let ins=buf_u64(base,16) in let outs=buf_u64(base,24) in
+  let src=buf_u64(ins,16) in let dst=buf_u64(outs,8) in
+  let cp=buf_copy(id,plan,n) in
+  let s=std_trow_wire_schema_init(c+64+(cp&0),id+64,buf_u64(id,16),buf_u64(id,32)) in
+  let d=std_trow_wire_schema_init(c+88+(s&0),rp_dst(id),buf_u64(id,24),buf_u64(id,40)) in
+  let i=std_trow_wire_v2_framed_spec_init(scratch+1512+(d&0),c+64,buf_u64(ins,8),src,
+    buf_u64(ins,24),buf_u64(ins,32)) in
+  let o=std_trow_migration_output_spec_init(scratch+1552+(i&0),c+88,dst,buf_u64(outs,16),buf_u64(outs,24)) in
+  let m=std_trow_migration_spec_init(scratch+1584+(o&0),id,n,scratch+1512,scratch+1552) in
+  let rc=std_trow_migration_init(c+320+(m&0),848,scratch+1584,method,scratch) in
+  let a=trow_put(c+(rc&0),0,0) in let b=trow_put(a,8,receipt) in
+  let e=trow_put(b,16,id) in let f=trow_put(e,24,n) in
+  let g=trow_put(f,32,c+64) in let h=trow_put(g,40,c+88) in
+  let j=trow_put(h,48,src) in let k=trow_put(j,56,dst) in
+  let l=trow_put(k,112,0) in let z=trow_put(l,120,0) in s+d+i+o+m+rc+(z&0);
+
+/// Prevalidate exact plan/schemas and all base pipeline geometry in scratch first.
+effect(mmap) fn std_trow_migration_receipts_init(c:int,capacity:int,spec:int,method:int,scratch:int)->int =
+  c==0 || capacity<1168 || spec==0 || scratch==0 || c==scratch ||
+    (method!=0 && method!=1) ? -4 :
+  let base=buf_u64(spec,0) in let id=buf_u64(spec,8) in let icap=buf_u64(spec,16) in
+  let receipt=buf_u64(spec,24) in let rcap=buf_u64(spec,32) in
+  base==0 || id==0 || receipt==0 || icap<0 || rcap<192 ||
+    id==receipt || id==c || receipt==c || id==scratch || receipt==scratch ? -4 :
+  let plan=buf_u64(base,0) in let n=buf_u64(base,8) in
+  plan==0 || id==plan || n<64 || n>86080 || n>icap ? -4 :
+  let rc=std_trow_migration_init(scratch+664,848,base,method,scratch) in
+  rc!=0 ? rc : mr2_init_commit(c,spec,method,scratch);
+
+/// Receipt-aware lifecycle; completed receipt blocks next input until explicit ACK.
+effect(mmap) fn std_trow_migration_receipts_status(c:int)->int =
+  c==0 ? -4 :
+  let st=std_trow_migration_status(c+320) in
+  st==0 && buf_u64(c,0)==1 ? 3 : st;
+
+/// Whether one immutable complete or terminal outcome receipt awaits ACK.
+effect(mmap) fn std_trow_migration_receipts_ready(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+
+/// Outstanding published receipt pointer, zero when no receipt currently owns the slot.
+effect(mmap) fn std_trow_migration_receipts_receipt(c:int)->int =
+  c==0 ? 0 : buf_u64(c,0)==1 ? buf_u64(c,8) : 0;
+
+/// Exact caller-owned immutable native plan identity snapshot pointer.
+effect(mmap) fn std_trow_migration_receipts_identity(c:int)->int = c==0 ? 0 : buf_u64(c,16);
+
+/// Actual snapshot extent, not its configured capacity.
+effect(mmap) fn std_trow_migration_receipts_identity_length(c:int)->int = c==0 ? -4 : buf_u64(c,24);
+
+/// Exact private source/destination schema pair for canonical GSP1 identity export.
+effect(mmap) fn std_trow_migration_receipts_schema_pair(c:int)->int = c==0 ? 0 : c+32;
+
+/// Read one exact receipt lane; invalid field index returns -4 without access.
+effect(mmap) fn std_trow_migration_receipt_get(r:int,i:int)->int =
+  r==0 || i<0 || i>=24 ? -4 : buf_u64(r,8*i);
+
+/// Cumulative physically accepted source bytes.
+effect(mmap) fn std_trow_migration_receipts_consumed(c:int)->int =
+  c==0 ? -4 : std_trow_migration_consumed(c+320);
+
+/// Cumulative physically emitted output bytes, including abandoned partial prefix.
+effect(mmap) fn std_trow_migration_receipts_written(c:int)->int =
+  c==0 ? -4 : std_trow_migration_written(c+320);
+
+/// Exact next absolute input coordinate.
+effect(mmap) fn std_trow_migration_receipts_next_input_offset(c:int)->int =
+  c==0 ? -4 : std_trow_migration_next_input_offset(c+320);
+
+/// Exact next absolute output coordinate.
+effect(mmap) fn std_trow_migration_receipts_next_output_offset(c:int)->int =
+  c==0 ? -4 : std_trow_migration_next_output_offset(c+320);
+
+/// Cumulative completely validated source frames, including complete rejected projections.
+effect(mmap) fn std_trow_migration_receipts_validated(c:int)->int =
+  c==0 ? -4 : std_trow_migration_validated(c+320);
+
+/// Cumulative accepted output submissions.
+effect(mmap) fn std_trow_migration_receipts_projected(c:int)->int =
+  c==0 ? -4 : std_trow_migration_projected(c+320);
+
+/// Cumulative complete emitted frames, irrespective of receipt ACK.
+effect(mmap) fn std_trow_migration_receipts_completed(c:int)->int =
+  c==0 ? -4 : std_trow_migration_completed(c+320);
+
+/// Current submitted output exact frame length, zero before submit or after completion.
+effect(mmap) fn std_trow_migration_receipts_output_frame_total(c:int)->int =
+  c==0 ? -4 : std_trow_migration_output_frame_total(c+320);
+
+/// Stage exact row and frame identity BEFORE output may auto-ack the base row.
+effect(mmap) fn mr2_stage(c:int,known:int)->int =
+  let inner=c+320 in let p=c+128 in let id=buf_u64(c,16) in
+  let start=std_trow_migration_input_frame_offset(inner) in
+  let accepted=std_trow_migration_next_input_offset(inner)-start in
+  let outstart=std_trow_migration_output_frame_offset(inner) in
+  let total=std_trow_migration_output_frame_total(inner) in
+  let sm=buf_u64(buf_u64(c,48),32) in let dm=buf_u64(buf_u64(c,56),32) in
+  let a=trow_put(p,0,1) in let b=trow_put(a,8,0) in
+  let d=trow_put(b,16,0) in let e=trow_put(d,24,0) in
+  let f=trow_put(e,32,std_trow_migration_completed(inner)) in
+  let g=trow_put(f,40,known==1 ? buf_u64(sm,0) : -1) in
+  let h=trow_put(g,48,start) in let j=trow_put(h,56,accepted) in
+  let k=trow_put(j,64,outstart) in let l=trow_put(k,72,0) in
+  let m=trow_put(l,80,total) in let n=trow_put(m,88,-1) in let o=trow_put(n,96,-1) in
+  let q=trow_put(o,104,buf_u64(id,32)) in let r=trow_put(q,112,buf_u64(id,40)) in
+  let u=trow_put(r,120,buf_u64(id,16)) in let v=trow_put(u,128,buf_u64(id,24)) in
+  let w=trow_put(v,136,id) in let x=trow_put(w,144,buf_u64(c,24)) in
+  let y=trow_put(x,152,0) in let z=trow_put(y,160,0) in let aa=trow_put(z,168,0) in
+  let ab=trow_put(aa,176,known==1 ? buf_u64(sm,16) : -1) in
+  let ac=trow_put(ab,184,total>0 ? buf_u64(dm,16) : -1) in c+(ac&0);
+
+/// Publish whole receipt only after complete emission or terminal outcome, readiness last.
+effect(mmap) fn mr2_publish(c:int,kind:int,st:int,phase:int)->int =
+  let p=c+128 in let inner=c+320 in
+  let a=trow_put(p,8,kind) in let b=trow_put(a,16,st) in let d=trow_put(b,24,phase) in
+  let e=trow_put(d,72,std_trow_migration_next_output_offset(inner)-buf_u64(p,64)) in
+  let f=trow_put(e,88,std_trow_migration_error_input_offset(inner)) in
+  let g=trow_put(f,96,std_trow_migration_error_output_offset(inner)) in
+  let h=trow_put(g,152,std_trow_migration_validated(inner)) in
+  let j=trow_put(h,160,std_trow_migration_projected(inner)) in
+  let k=trow_put(j,168,std_trow_migration_completed(inner)) in
+  let cp=buf_copy(buf_u64(c,8),k,192) in trow_put(c+(cp&0),0,1);
+
+/// Stage input-side terminal outcome; complete row is known only after exact validation.
+effect(mmap) fn mr2_input_failure(c:int,st:int)->int =
+  let inner=c+320 in let phase=std_trow_migration_error_phase(inner) in
+  let known=phase!=1 && std_trow_migration_validated(inner)>std_trow_migration_completed(inner) ? 1 : 0 in
+  let a=mr2_stage(c,known) in mr2_publish(a,2,st,phase);
+
+/// Source bytes accepted only with no outstanding receipt or pending output.
+effect(mmap) fn std_trow_migration_receipts_feed_input(c:int,p:int,n:int,scratch:int)->int =
+  c==0 || scratch==0 || c==scratch || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 || std_trow_migration_status(c+320)!=0 ? 0 :
+  let got=std_trow_migration_feed_input(c+320,p,n,scratch) in
+  let st=std_trow_migration_status(c+320+(got&0)) in
+  st<0 ? got+(mr2_input_failure(c,st)&0) :
+  st==1 ? got+(mr2_stage(c,1)&0) : got;
+
+/// Emit only current projected frame; no receipt for any proper output prefix.
+effect(mmap) fn std_trow_migration_receipts_feed_output(c:int,out:int,capacity:int)->int =
+  c==0 || capacity<0 || (capacity>0 && out==0) ? -4 :
+  buf_u64(c,0)!=0 || capacity==0 || std_trow_migration_status(c+320)!=1 ? 0 :
+  let got=std_trow_migration_feed_output(c+320,out,capacity) in
+  let st=std_trow_migration_status(c+320+(got&0)) in
+  st<0 ? got+(mr2_publish(c,2,st,std_trow_migration_error_phase(c+320))&0) :
+  st==0 ? got+(mr2_publish(c,1,0,0)&0) : got;
+
+/// Acknowledge outstanding outcome only; receipt bytes remain, failure never resumes.
+effect(mmap) fn std_trow_migration_receipts_ack(c:int)->int =
+  c==0 || buf_u64(c,0)!=1 ? -4 : trow_put(c,0,0)&0;
+
+/// Physical EOF produces only an actual terminal truncation receipt or clean EOF.
+effect(mmap) fn std_trow_migration_receipts_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=std_trow_migration_receipts_status(c) in st!=0 ? st :
+  let rc=std_trow_migration_finish(c+320) in
+  rc<0 ? rc+(mr2_input_failure(c,rc)&0) : rc;
+
+/// Explicit irreversible abandonment publishes terminal outcome, never a completed receipt.
+effect(mmap) fn std_trow_migration_receipts_abort_output(c:int)->int =
+  c==0 ? -4 :
+  let st=std_trow_migration_receipts_status(c) in
+  st<0 ? st : st!=1 ? -4 :
+  let rc=std_trow_migration_abort_output(c+320) in
+  rc+(mr2_publish(c,2,rc,std_trow_migration_error_phase(c+320))&0);
