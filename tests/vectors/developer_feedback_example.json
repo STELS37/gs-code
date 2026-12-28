@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "proposal_id": "GS-DEV-FEEDBACK-EXAMPLE-1",
+  "example_only": true,
+  "status": "PROPOSED",
+  "submission": {
+    "status": "NOT_SUBMITTED",
+    "review_ref": null
+  },
+  "scope": {
+    "base_commit": "42c3c7c6e7d2b3a752c3301f68b69e0e45a58405",
+    "source_ref": "src/selfhost/source-inventory-builder.gs",
+    "source_sha256": "f2c7803b762440ec90ccf459127578e111ec2eeb62a61e65773f54d2765e0436",
+    "seed_sha256": "c4631267daa82b544e122e21bc4089bbef5150176abd6a293fb8fe67dd621362",
+    "stage_manifest_sha256": "131c8f601933894dd80c6840cfa6ace5585de31545472d4ef9c5cd525f886665",
+    "stage_bytes_check": "NOT_RUN"
+  },
+  "target": {
+    "target_id": "x86_64-linux-elf64",
+    "abi": "Linux x86_64",
+    "intended_runtime": "Native Linux x86_64"
+  },
+  "runtime": {
+    "kind": "NOT_RUN",
+    "host_os": null,
+    "host_arch": null,
+    "version": null,
+    "description": "Example fixture has not been compiled or run; no actual host/runtime observations."
+  },
+  "problem": {
+    "title": "Source zero-argument function called with an explicit argument",
+    "summary": "Require source-level arity to distinguish an explicit extra argument from any internal ABI normalization. This illustrates a proposed negative test, not a current observed failure."
+  },
+  "reproducer": {
+    "path": "tests/vectors/developer_feedback_example.gs.txt",
+    "path_scope": "REPOSITORY_ROOT",
+    "sha256": "176caa222d6bc66a574a4dcc540e205effb98def55e72493209dd424052b54c6",
+    "tool": "bootstrap/gs-seed.x86_64.elf",
+    "operation": "--det-compile",
+    "compiler_flags": [
+      "--cli",
+      "--regions",
+      "0",
+      "--scalars",
+      "0"
+    ],
+    "dependencies": [],
+    "input": "none",
+    "manual_steps": [
+      "Copy the exact fixture bytes to an authorized isolated scratch directory and use the pinned tracked seed and source snapshot.",
+      "Before any reproduction, verify the actual compiler stage bytes against the pinned bootstrap/stages/SHA256SUMS manifest and record the result.",
+      "Manually invoke the stated operation and flags for the fixture and choose an unused scratch output path. Record the actual compiler result; do not infer an observation from this example."
+    ]
+  },
+  "expected": {
+    "phase": "compile",
+    "outcome": "REJECT_WRONG_ARITY",
+    "exit_code": 1,
+    "description": "Compilation rejects the explicit argument to a source zero-argument function."
+  },
+  "observed": {
+    "state": "NOT_RUN",
+    "phase": null,
+    "outcome": null,
+    "exit_code": null,
+    "diagnostic": null,
+    "output_sha256": null,
+    "notes": "Illustrative fixture only; no observation on this snapshot."
+  },
+  "proposed_change": "Enforce source-declared arity before ABI normalization while preserving legitimate zero- and one-argument calls.",
+  "test": {
+    "planned_verify_ref": "gs-compiler-zero-arity-strictness",
+    "controls": [
+      "Valid zero-argument call compiles and returns expected scalar.",
+      "Valid one-argument call compiles and returns expected scalar.",
+      "Invalid explicit extra argument and missing argument are rejected."
+    ],
+    "compatibility": [
+      "gs-language-learn-negative-wrong-arity",
+      "Existing ordinary scalar calls and deterministic compiler bootstrap."
+    ]
+  },
+  "impact": {
+    "metric": "invalid_explicit_argument_accepted",
+    "unit": "count of successful builds in the defined invalid-call fixture set",
+    "baseline": null,
+    "target": 0,
+    "measurement": "Manually run the identified negative and positive controls on the declared snapshot and record compiler exit outcomes."
+  },
+  "duplicate_of": "GS-COMPILER-ZERO-ARITY-STRICTNESS",
+  "review": {
+    "decision": "NOT_REVIEWED",
+    "rationale": "Example only; existing milestone linked so a second roadmap row is not proposed."
+  },
+  "publication": {
+    "remote_ci": "NOT_OBSERVED",
+    "release_artifact": "NOT_OBSERVED"
+  }
+}

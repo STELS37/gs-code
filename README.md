@@ -25,6 +25,7 @@ gsd-ctl status         # resident zero-libc daemon (/run/gsd/gsd.sock)
 - [evolution/atlas-summary.tsv](evolution/atlas-summary.tsv) — live codebase symbol/doc/debt summary
 - [evolution/atlas-roadmap.tsv](evolution/atlas-roadmap.tsv) — v10 10-column code-bound roadmap (`id`, `status`, `target_path`, `gate`, `title`, `metric_target`, `evidence_sha`, `verify_ref`, `depends_on`, `owner_lock`), enforced by `ROADMAP_CONVERGENCE_GUARD`
 - [docs/vision.json](docs/vision.json) — engineering constitution & long-term vision
+- [Developer feedback receipt](docs/developer-feedback.txt) — proposed manual format for reproducible language feedback and human Atlas review
 
 ## Build & Verify
 

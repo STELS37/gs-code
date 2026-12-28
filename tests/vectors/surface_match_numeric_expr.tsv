@@ -1,0 +1,48 @@
+#id	exit	result	source
+paren-plain	0	8	enum E { A=1,B=2 } fn main()->int { let e:E=B; return (match e { A=>3,B=>4 })*2; }
+paren-nested	0	10	enum E { A=1,B=2 } fn main()->int { let e:E=B; return (1+(match e { A=>3,B=>4 }))*2; }
+two-matches	0	7	enum E { A=1,B=2 } fn main()->int { let a:E=A; let b:E=B; return (match a { A=>3,B=>4 })+(match b { A=>3,B=>4 }); }
+f32-direct	0	4	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); return f32_to_i64(f); }
+f32-parenthesized	0	9	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(2*(match e { A=>3,B=>4 })+1); return f32_to_i64(f); }
+f32-const	0	5	enum E { A=1,B=2 } fn main()->int { let f:f32=f32_from_i64((match E.B { A=>3,B=>4 })+1); return f32_to_i64(f); }
+f32-ordinary	0	5	fn main()->int { let f:f32=f32_from_i64(2+3); return f32_to_i64(f); }
+f32-bits	0	2	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_bits(match e { A=>1065353216,B=>1073741824 }); return f32_to_i64(f); }
+f32-two-matches	0	7	enum E { A=1,B=2 } fn main()->int { let a:E=A; let b:E=B; let f:f32=f32_from_i64((match a { A=>3,B=>4 })+(match b { A=>3,B=>4 })); return f32_to_i64(f); }
+f32-mutated	0	8	enum E { A=1,B=2 } fn main()->int { let e:E=A; let c:int=0; for i in 0..3 { c=c+1; } if (c==3) { e=B; } let f:f32=f32_from_i64((match e { A=>3,B=>4 })*2); return f32_to_i64(f); }
+f32-negative	0	-9	enum E { A=1,B=2 } fn main()->int { let e:E=A; let f:f32=f32_from_i64(match e { A=>-9,B=>4 }); return f32_to_i64(f); }
+ordinary-match-id	0	7	fn main()->int { let match:int=6; let f:f32=f32_from_i64(match+1); return f32_to_i64(f); }
+f32-bit-paren	0	2	enum E { A=1,B=2 } fn main()->int { let f:f32=f32_from_bits((match E.B { A=>1065353216,B=>1073741824 })); return f32_to_i64(f); }
+missing	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>3 }); return f32_to_i64(f); }
+duplicate	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>3,B=>4,B=>5 }); return f32_to_i64(f); }
+foreign-arm	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>3,C=>4 }); return f32_to_i64(f); }
+nested-not-yet	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>match E.A { A=>3,B=>4 },B=>5 }); return f32_to_i64(f); }
+nonliteral-arm	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>1+2,B=>4 }); return f32_to_i64(f); }
+untyped-scrutinee	32	-	enum E { A=1,B=2 } fn main()->int { let e:int=2; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); return f32_to_i64(f); }
+wrong-f32-input	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); return f32_to_i64(match e { A=>3,B=>4 }); }
+f32-add-i64-match	32	-	enum E { A=1,B=2 } fn main()->int { let e:E=B; let f:f32=f32_from_i64(1); let g:f32=f32_add(match e { A=>3,B=>4 }, f); return f32_to_i64(g); }
+qa-f32-match-tie-even	0	1266679808	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>1,B=>16777217 }); return f32_bits(f); }
+qa-f32-match-tie-odd-negative	0	3414163458	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>1,B=>-16777219 }); return f32_bits(f); }
+qa-f32-match-negative-zero	0	2147483648	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_bits(match e { A=>0,B=>2147483648 }); return f32_bits(f); }
+qa-f32-match-min-subnormal	0	1	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_bits(match e { A=>0,B=>1 }); return f32_bits(f); }
+qa-f32-match-max-i64-round	0	1593835520	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>1,B=>9223372036854775807 }); return f32_bits(f); }
+qa-f32-match-followed-arithmetic	0	8	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); let g:f32=f32_add(f,f); return f32_to_i64(g); }
+qa-f32-plain-precedence	0	16	fn main()->int { let f:f32=f32_from_i64((1+3)*4); return f32_to_i64(f); }
+qa-legacy-index	0	7	fn main()->int { let a:slice<i64,4>=arena(); a[0]=3; a[1]=7; return a[(1+0)]; }
+qa-legacy-slice-get	0	7	fn main()->int { let a:slice<i64,4>=arena(); a[0]=3; a[1]=7; return slice_get(a,(1+0),4); }
+qa-legacy-get	0	9	struct R { x:i64 } fn main()->int { let p:ptr=arena(); set(p,R.x,9); return get(p,R.x); }
+qa-slice-index-direct-match	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let a:slice<i64,4>=arena(); return a[(match e { A=>0,B=>1 })]; }
+qa-slice-index-mode-reset	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); let a:slice<i64,4>=arena(); return a[(match e { A=>0,B=>1 })]; }
+qa-slice-get-index	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let a:slice<i64,4>=arena(); return slice_get(a,(match e { A=>0,B=>1 }),4); }
+qa-slice-get-index-reset	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); let a:slice<i64,4>=arena(); return slice_get(a,(match e { A=>0,B=>1 }),4); }
+qa-slice-get-pointer	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; return slice_get(match e { A=>0,B=>1 },0,4); }
+qa-get-pointer	32	-	struct R { x:i64 } enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; return get(match e { A=>0,B=>1 },R.x); }
+qa-f32-bits-input-match	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(3); return f32_bits(match e { A=>3,B=>4 }); }
+qa-mode-reset-f32-add-rhs	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); let g:f32=f32_add(f,(match e { A=>3,B=>4 })); return f32_to_i64(g); }
+qa-invalid-enum-direct-convert	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(e); return f32_to_i64(f); }
+qa-invalid-effect-arm	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>arena(),B=>4 }); return f32_to_i64(f); }
+qa-invalid-function-arm	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_bits(match e { A=>str_eq("a","a"),B=>0 }); return f32_bits(f); }
+qa-invalid-alias-runtime	32	-	enum Q { A=1,B=1 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); return f32_to_i64(f); }
+qa-invalid-unclosed	32	-	enum Q { A=1,B=2 } fn main()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4); return f32_to_i64(f); }
+qa-helper-convert-result	0	4	enum Q { A=1,B=2 } fn score()->int { let e:Q=B; return match e { A=>3,B=>4 }; } fn main()->int { let f:f32=f32_from_i64(score()); return f32_to_i64(f); }
+qa-ordinary-bits-parenthesized	0	2147483648	fn main()->int { let f:f32=f32_from_bits((1<<31)); return f32_bits(f); }
+qa-helper-local-conversion	0	4	enum Q { A=1,B=2 } fn helper()->int { let e:Q=Q.B; let f:f32=f32_from_i64(match e { A=>3,B=>4 }); return f32_to_i64(f); } fn main()->int { return helper(); }

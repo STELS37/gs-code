@@ -1,0 +1,2 @@
+fn data() -> int = 7;
+effect(exit) fn main() -> int = sys_exit(data(13)==7 ? 0 : 1);

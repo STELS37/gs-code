@@ -46,7 +46,7 @@ fn o_pexpr_st() -> int = 3525120;
 fn o_spexpr_val() -> int = 3530000;
 /// Return arena offset for simple-arg parenthesized-expression operator stack (64 * 8B).
 fn o_spexpr_op() -> int = 3532096;
-/// Return arena offset for simple-arg parenthesized-expression state.
+/// Return arena offset for simple-arg expression state (slot 40 permits pure match atoms).
 fn o_spexpr_st() -> int = 3532672;
 /// Return arena offset for struct field registry (256 * 16B: [struct_hash, field_hash]).
 fn o_sfields() -> int = 3536000;
@@ -330,6 +330,10 @@ effect(mmap) fn is_kw_slice_get(p:int, l:int) -> int =
 /// Predicate helper checking kw slice set.
 effect(mmap) fn is_kw_slice_set(p:int, l:int) -> int =
   (l == 9 && buf_u64(p, 0) == 7310291509216636019 && w28_sttb_ub(p, 8) == 116) ? 1 : 0;
+/// Predicate helper checking the contextual match keyword.
+effect(mmap) fn is_kw_match(p:int, l:int) -> int =
+  (l == 5 && w28_sttb_ub(p, 0) == 109 && w28_sttb_ub(p, 1) == 97 &&
+   w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 99 && w28_sttb_ub(p, 4) == 104) ? 1 : 0;
 /// Predicate helper checking kw while bounded.
 effect(mmap) fn is_kw_while_bounded(p:int, l:int) -> int =
   (l == 13 && buf_u64(p, 0) == 8026082375142828151 && w28_sttb_ub(p, 8) == 117 && w28_sttb_ub(p, 9) == 110 && w28_sttb_ub(p, 10) == 100 && w28_sttb_ub(p, 11) == 101 && w28_sttb_ub(p, 12) == 100) ? 1 : 0;
@@ -933,7 +937,7 @@ fn emit_struct_field_read(m:int, p1:int, l1:int, s2:int, l2:int) -> int =
 
 effect(mmap)
 /// Surface parser helper: atom only.
-fn parse_atom_only(m:int) -> int =
+fn parse_atom_only(m:int, allow_match:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
     let c = w28_sttb_peek_c(m) in
     (bslice_is_digit(c) != 0 || (c == 45 && bslice_is_digit(peek_c_at(m, 1)) != 0)) ? (
@@ -947,6 +951,8 @@ fn parse_atom_only(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      (allow_match != 0 && is_kw_match(p1, l1) != 0 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ?
+        parse_const_enum_match(m) :
       (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_str_eq(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? parse_str_eq_expr(m) :
       (w28_sttb_peek_c(m) == 46) ? (
@@ -1069,7 +1075,7 @@ fn spexpr_step(done:int, _i:int, m:int) -> int =
           _0 & 0
         )
       ) : (
-        let _0 = parse_atom_only(m) in
+        let _0 = parse_atom_only(m, buf_u64(m + o_spexpr_st(), 40)) in
         (w28_sttb_st_g(m, 24) != 0) ? 1 : (
           let _1 = spexpr_push_val(m, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152),
                                    w28_sttb_st_g(m, 160), w28_sttb_st_g(m, 168)) +
@@ -1159,7 +1165,7 @@ fn parse_simple_term_tail(done:int, _i:int, m:int) -> int =
     (okind == 0) ? 1 : (
       let loff = w28_sttb_st_g(m, 144) in let llen = w28_sttb_st_g(m, 152) in
       let _1 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) in
-      let _2 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
+      let _2 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m, buf_u64(m + o_spexpr_st(), 40)) in
       (w28_sttb_st_g(m, 24) != 0) ? 1 : (
         let roff = w28_sttb_st_g(m, 144) in let rlen = w28_sttb_st_g(m, 152) in
         let _3 = emit_bin_tmp(m, loff, llen, okind, roff, rlen) in
@@ -1171,7 +1177,7 @@ fn parse_simple_term_tail(done:int, _i:int, m:int) -> int =
 effect(mmap)
 /// Surface parser helper: multiplicative term for simple arg (* / % with bounded chain).
 fn parse_simple_term(m:int) -> int =
-  let _0 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
+  let _0 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m, buf_u64(m + o_spexpr_st(), 40)) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_term_tail, 32, _0 & 0, m) & 0);
 
 effect(mmap)
@@ -1194,18 +1200,19 @@ fn parse_simple_arg_tail(done:int, _i:int, m:int) -> int =
 
 effect(mmap)
 /// Surface parser helper: simple arg (supports parenthesized subexpressions and bounded multi-op + - * / %).
-fn parse_simple_arg(m:int) -> int =
+fn parse_simple_arg(m:int, allow_match:int) -> int =
+  let mode = w28_sttb_p64(m + o_spexpr_st(), 40, allow_match) in
   let _0 = parse_simple_term(m) in
-  (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_arg_tail, 32, _0 & 0, m) & 0);
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_arg_tail, 32, (mode + _0) & 0, m) & 0);
 
 effect(mmap)
 /// Surface parser helper: slice get expr.
 fn parse_slice_get_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_atom_only(m) in
+  let _1 = parse_atom_only(m, 0) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 44) in
-  let _3 = parse_simple_arg(m) in
+  let _3 = parse_simple_arg(m, 0) in
   let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
   let inum = w28_sttb_st_g(m, 160) in let ival = w28_sttb_st_g(m, 168) in
   let _4 = w28_sttb_expect_c(m, 44) in
@@ -1229,7 +1236,7 @@ effect(mmap)
 /// Surface parser helper: get field expr.
 fn parse_get_field_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_atom_only(m) in
+  let _1 = parse_atom_only(m, 0) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 44) in
   let _3 = w28_sttb_read_id(m) in
@@ -1256,7 +1263,8 @@ effect(mmap)
 /// Surface parser helper: f32 call1.
 fn parse_f32_call1(m:int, p1:int, l1:int, ret_f32:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_simple_arg(m) in
+  let allow_match = (is_kw_f32_from_i64(p1, l1) != 0 || is_kw_f32_from_bits(p1, l1) != 0) ? 1 : 0 in
+  let _1 = parse_simple_arg(m, allow_match) in
   let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 41) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1271,10 +1279,10 @@ effect(mmap)
 /// Surface parser helper: f32 call2.
 fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_simple_arg(m) in
+  let _1 = parse_simple_arg(m, 0) in
   let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 44) in
-  let _3 = parse_simple_arg(m) in
+  let _3 = parse_simple_arg(m, 0) in
   let boff = w28_sttb_st_g(m, 144) in let blen = w28_sttb_st_g(m, 152) in
   let _4 = w28_sttb_expect_c(m, 41) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1465,7 +1473,7 @@ fn parse_primary_atom(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
-      (l1 == 5 && w28_sttb_ub(p1, 0) == 109 && w28_sttb_ub(p1, 1) == 97 && w28_sttb_ub(p1, 2) == 116 && w28_sttb_ub(p1, 3) == 99 && w28_sttb_ub(p1, 4) == 104 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ? parse_const_enum_match(m) :
+      (is_kw_match(p1, l1) != 0 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ? parse_const_enum_match(m) :
       (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_arena(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? (
         let _0 = w28_sttb_expect_c(m, 40) in
@@ -1516,7 +1524,7 @@ fn parse_primary_atom(m:int) -> int =
         (si < 0) ? (let _e = fail_err(m, 32) in 1) : (
           let slen = buf_u64(m + o_slices() + si * 64, 8) in
           let _0 = w28_sttb_expect_c(m, 91) in
-          let _1 = parse_simple_arg(m) in
+          let _1 = parse_simple_arg(m, 0) in
           let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
           let inum = w28_sttb_st_g(m, 160) in let ival = w28_sttb_st_g(m, 168) in
           let _2 = w28_sttb_expect_c(m, 93) in

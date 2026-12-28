@@ -1,0 +1,43 @@
+# Developer feedback receipt v1 (manual review)
+
+A feedback receipt describes one language or toolchain problem with enough evidence for another person to understand and reproduce it. This is a **proposed documentation format**, not an intake service, a running cross-device channel, an instruction to execute a command, or an approval to change code.
+
+## Make a receipt
+
+Write one UTF-8 JSON object (LF line endings; no duplicate keys). Keep the object and the smallest useful local fixture together. Use a repository-relative tracked source reference at the base commit. A reproducer fixture may be new and need not exist at that commit; record whether its path is relative to the repository root or the receipt bundle. Copy its exact hashed bytes into an authorized scratch directory for manual replay. Hash the exact bytes with lowercase SHA-256; a commit identity is the full 40-character lowercase Git object ID. Avoid personal or device identifiers, credentials, private paths, and customer data.
+
+| Required field | Meaning |
+| --- | --- |
+| `schema_version`, `proposal_id`, `example_only` | Version 1; a stable receipt ID using `GS-` plus nonempty uppercase-alphanumeric hyphen-separated segments; boolean identifying an illustrative example. A receipt ID is not a new Atlas row. |
+| `status`, `review` | Review lifecycle below; decision and short rationale. |
+| `submission` | Separate manual submission state: `NOT_SUBMITTED` or `SUBMITTED_FOR_REVIEW`. The latter records a manual action, not an automated queue. `review_ref` is null until a sanitized human review reference is available. |
+| `scope` | `base_commit`, existing tracked `source_ref` affected by the problem, `source_sha256` at that snapshot, `seed_sha256`, exact `stage_manifest_sha256` for `bootstrap/stages/SHA256SUMS`, and `stage_bytes_check` (`NOT_RUN`, `VERIFIED`, or `MISMATCH`). The same seed can load different stages: before reproduction manually verify actual stage bytes against the pinned manifest; record mismatches as evidence, not equivalent builds. For a planned new file use a relevant existing source anchor. |
+| `target` | `target_id` from the declared [platform matrix](../ci/platform-capabilities.json), target `abi`, and `intended_runtime`. A planned target is not a claim of execution support. Use one target/runtime per receipt; a result on another target gets a separate receipt with shared repro hash and related/duplicate hint, not a merged observation. |
+| `runtime` | Actual `kind`, sanitized build/run `host_os`, `host_arch`, runtime/emulator `version` if recorded, and `description`. Use null for unknown or unobserved values; for `NOT_RUN`, host and version fields are null. This does not identify a physical device. |
+| `problem` | Short title and concrete symptom or blocked use case; explain why it matters. |
+| `reproducer` | Minimal fixture `path`, `path_scope` (`REPOSITORY_ROOT` or `RECEIPT_BUNDLE`), exact byte `sha256`, tool path, operation, flags and explicit dependency path/hash pairs (empty list if none), input description and manual reproduction steps. Tool and flags are inert data; manually choose an unused scratch output path. No credentials, remote actions, or automatically executable instruction field. |
+| `expected`, `observed` | Identify phase and expected outcome, then report actual observation state, outcome, exit code, diagnostic, output hash (if applicable) and notes. Do not copy expected values into unobserved evidence. A reported or reproduced observation must state whether stage bytes were checked; an unverified stack or mismatch limits what the result can establish. |
+| `proposed_change`, `test` | Small proposed change, planned verification reference, positive/negative controls and existing compatibility checks. A planned gate identifier is not proof the gate exists or passed. |
+| `impact` | Metric, unit, baseline (null when unmeasured), measurable target and measurement method. |
+| `duplicate_of` | Existing Atlas ID if the issue appears related, otherwise null. Null means no candidate link was recorded, not proof of uniqueness; this is a review hint, not semantic deduplication. |
+| `publication` | `remote_ci` and `release_artifact`: `NOT_OBSERVED` for proposal receipts. Completion evidence belongs in the separate QA evidence ledger. |
+
+Use `runtime.kind` of `NATIVE`, `EMULATED`, `VM`, `OTHER`, or `NOT_RUN`. For `expected.phase` / `observed.phase`, distinguish compile, link, run, or measurement. Observation state is `NOT_RUN`, `REPORTED`, or `INDEPENDENTLY_REPRODUCED`: for `NOT_RUN`, actual phase, outcome, exit code, diagnostic, and output hash are null. Report failures and negative results as they occurred. When recorded, an output hash is 64 lowercase hex; otherwise use null with an explanation. A format or hash comparison alone does not establish that a test ran.
+
+## Manual review and Atlas relationship
+
+- `PROPOSED`: the author supplies problem, scope, reproducible fixture and a proposed test; actual observation may be `NOT_RUN` or `REPORTED`. Review decision is `NOT_REVIEWED`.
+- `NEEDS_EVIDENCE`: a person has identified a missing or stale reproduction, incomplete identity, or an unresolved measurement. Review decision is `REQUEST_EVIDENCE`; record what is missing.
+- `REVIEWED`: a person records a decision of `DUPLICATE`, `DEFERRED`, `DECLINED`, or `CONSIDER_FOR_ROADMAP` with reasons. Review does not authorize or automatically accept a modification. `submission.status` is independent of the review decision and publication fields: an example or draft may be `NOT_SUBMITTED` regardless of its descriptive state.
+
+A reviewer can manually group identical reports by base commit, target/runtime, reproducer byte hash and observed failure class; semantic duplicates still require judgment. Recheck imported claims against the reported snapshot and declared assumptions before using them as evidence. Share the receipt and fixture through an already authorized human review channel; this document defines no automatic submission, dispatch, synchronization, or publication mechanism.
+
+If useful and approved by the project reviewer, relate the receipt to an existing [Atlas roadmap row](../evolution/atlas-roadmap.tsv) rather than creating duplicate work. A separate new roadmap row, if manually accepted for consideration, uses its existing ten-column format with its own ID, `OPEN` status, target path, gate, title, metric target, dependencies and verification reference; evidence hash remains `-` until evidence exists. Proposal status is separate from Atlas status. Never mark `DONE` because a receipt exists.
+
+The [QA evidence ledger](../evolution/qa-regression-evidence.txt) is for independently reviewed execution receipts with pinned identities; its static schema check validates format, not actual execution, CI or release. A proposal receipt is not a substitute for that evidence.
+
+## Example and proposed evaluation
+
+See [example feedback receipt](../tests/vectors/developer_feedback_example.json) and [minimal source fixture](../tests/vectors/developer_feedback_example.gs.txt). The example is marked `example_only`, `NOT_RUN`, `NOT_SUBMITTED`, and `PROPOSED`, with a link to the existing zero-arity milestone. It is not a report of current behavior or a submitted Atlas task.
+
+For a human-reviewed pilot, exclude illustrative examples. Record number of real receipts reviewed, completeness (complete pinned receipts / all reviewed), and reproduction rate (independently reproduced / all real reports with a reproduction claim, including failures within the review timebox). Keep unrun, missing-evidence, rejected and duplicate-linked counts separately. Compare median elapsed triage/reproduction times against matched prior manual reports using the same fixed timebox; report denominators and unreproduced counts alongside timing to avoid success-only sampling. Aim to cover compile diagnostics, ordinary execution, and measured compatibility/performance across at least two declared targets where evidence exists; report actual coverage and gaps rather than assume support. A proposed initial target is ten real reports with reproduction claims, complete metadata for all, and at least eight independent reproductions within the timebox; these are evaluation goals, not measured current results.
