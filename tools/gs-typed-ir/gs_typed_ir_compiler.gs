@@ -773,11 +773,20 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
       (h == kw_let()) ? (
         let vh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 58) in
         let vty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 61) in
+        let before_slot = w28_tirc_st_g(m, 40) in
         let s = parse_expr(m) in let ety = w28_tirc_st_g(m, 112) in
         let _2 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
         (vty != ety) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
-          let _3 = add_sym(m, vh, vty, s) in
+          // An i64 let owns its value. A fresh expression slot can be adopted;
+          // an existing identifier slot must be copied so later writes cannot
+          // mutate either binding through the other.
+          let d = (vty == ty_i64() && s < before_slot) ? (
+            let slot = alloc_slot(m) in
+            let cp = emit_ir(m, op_assign(), ty_i64(), slot, s, 0, 0, 0) in
+            slot + (cp & 0)
+          ) : s in
+          let _3 = add_sym(m, vh, vty, d) in
           0 + ((_0 + _1 + _2 + _3) & 0)
         )
       ) :
@@ -2173,7 +2182,9 @@ effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int 
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
-  (w28_tirc_st_g(m, 64) == 0) ? 23 : (
+  // Shared backend/optimizer slot contract: 256 eight-byte local lanes.
+  // Independent copies may increase slot count; never emit outside this bound.
+  (w28_tirc_st_g(m, 64) == 0 || w28_tirc_st_g(m, 40) > 256) ? 23 : (
     let _3 = (do_opt != 0) ? run_optimize(m) : 0 in
     (target == 0) ? 0 :
     (target == 1) ? emit_x86_64(m + _3) :

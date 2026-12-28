@@ -1,0 +1,39 @@
+#id	exit	result	source
+enum-qualified	0	4	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn main()->int { return score(E.B); }
+enum-short	0	4	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn main()->int { return score(B); }
+enum-local	0	4	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn main()->int { let e:E=B; return score(e); }
+enum-forward-declaration	0	4	fn score(x:E)->int { return match x { A=>3,B=>4 }; } enum E { A=1,B=2 } fn main()->int { return score(E.B); }
+enum-copy	0	4	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn main()->int { let e:E=B; let e2:E=e; return score(e2); }
+enum-assignment	0	4	enum E{A=1,B=2} fn score(x:E)->int{let t:E=A; t=x;return match t{A=>3,B=>4};} fn main()->int{let e:E=B;return score(e);}
+enum-nested	0	5	enum E { A=1,B=2 } fn score(x:E)->int { return match x { A=>3,B=>4 }; } fn nest(z:E)->int{return score(z)+1;} fn main()->int { let e:E=B; return nest(e); }
+multiple-owners	0	14	enum E{A=1,B=2} enum F{A=1,B=2} fn score(x:E,y:F)->int{return match x{A=>3,B=>4}+match y{A=>10,B=>20};} fn main()->int{let e:E=B;let z:F=A;return score(e,z);}
+same-param-enum-name	0	3	enum E{A=1,B=2} fn score(E:E)->int{return match E{A=>3,B=>4};} fn main()->int{return score(A);}
+mutated-argument	0	23	enum E{A=-4,B=7} fn score(x:E)->int{return match x{A=>11,B=>23};} fn main()->int{let e:E=A;let i:int=0;for j in 0..3 { i=i+1; } if(i==3){e=B;} return score(e);}
+two-call-frames	0	17	enum E{A=1,B=2} fn score(x:E)->int{let y:E=A; y=x;return match y{A=>3,B=>14};} fn main()->int{return score(E.A)+score(E.B);}
+enum-inferred-context	0	27	enum E{A=4,B=6} enum F{A=40,B=60} fn score(x:E,y:F)->int{return match x{A=>2,B=>7}+match y{A=>20,B=>29};} fn main()->int{return score(B,A);}
+helper-mutates-value	0	12	enum E{A,B} fn score(x:E)->int{x=B;return match x{A=>2,B=>5};} fn main()->int{let v:E=A;return score(v)+match v{A=>7,B=>100};}
+qualified-legacy-int	0	2	enum E{A=1,B=2} fn score(x:int)->int{return x;} fn main()->int{return score(E.B);}
+mixed-scalar-enum	0	13	enum E{A=1,B=2} fn score(x:int,y:E,z:i64)->int{return x+z+match y{A=>4,B=>6};} fn main()->int{return score(3,E.B,4);}
+unused-valid-signature	0	1	fn score(x:E)->int{return 42;} enum E{A=1} fn main()->int{return 1;}
+f32-scalar-helper	0	3	fn plus1(x:f32)->f32 { let one:f32=f32_from_i64(1); let result:f32=f32_add(x,one); return result; } fn main()->int{let a:f32=f32_from_i64(2);let b:f32=plus1(a);return f32_to_i64(b);}
+slice-scalar-helper	0	7	fn head(s:slice<i64,4>)->int{return s[0];} fn main()->int{let s:slice<i64,4>=arena();s[0]=7;return head(s);}
+unknown-param	32	-	fn score(x:Missing)->int{return x;} fn main()->int{return score(7);}
+unknown-result	32	-	fn score(x:int)->Missing{return x;} fn main()->int{return score(7);}
+unknown-main	32	-	fn main()->Missing{return 7;}
+unknown-unused	32	-	fn broken(x:Missing)->int{return 0;} fn main()->int{return 1;}
+unknown-slice-element	32	-	fn broken(x:slice<Missing,4>)->int{return 0;} fn main()->int{return 1;}
+bare-slice	32	-	fn broken(x:slice)->int{return 0;} fn main()->int{return 1;}
+unknown-enum-literal	32	-	enum E{A,B} fn score(x:E)->int{return 0;} fn main()->int{return score(E.C);}
+wrong-owner-variable	36	-	enum E{A=1,B=2} enum F{A=1,B=2} fn score(x:E)->int{return match x{A=>3,B=>4};} fn main()->int{let e:F=B;return score(e);}
+wrong-owner-qualified	32	-	enum E{A=1,B=2} enum F{A=1,B=2} fn score(x:E)->int{return match x{A=>3,B=>4};} fn main()->int{return score(F.B);}
+enum-int-token	32	-	enum E{A=1,B=2} fn score(x:E)->int{return match x{A=>3,B=>4};} fn main()->int{return score(2);}
+enum-int-var	32	-	enum E{A=1,B=2} fn score(x:E)->int{return match x{A=>3,B=>4};} fn main()->int{let B:int=2;return score(B);}
+enum-scalar-leak	36	-	enum E{A=1,B=2} fn score(x:int)->int{return x;} fn main()->int{let e:E=B;return score(e);}
+enum-wrong-copy	32	-	enum E{A=1,B=2} enum F{A=1,B=2} fn main()->int{let x:E=B;let y:F=x;return 0;}
+enum-wrong-assign	32	-	enum E{A=1,B=2} enum F{A=1,B=2} fn main()->int{let x:E=B;let y:F=A;y=x;return 0;}
+enum-duplicate-owner	32	-	enum E{A=1,B=2} enum E{C=3,D=4} fn score(x:E)->int{return 1;} fn main()->int{return score(E.B);}
+enum-return-unsupported	36	-	enum E{A=1,B=2} fn score()->E{return E.B;} fn main()->int{return score();}
+pointer-return-unsupported	36	-	fn score()->ptr{return arena();} fn main()->int{return score();}
+slice-return-unsupported	36	-	fn score()->slice{return 9;} fn main()->int{return score();}
+enum-block-local-reject	32	-	enum E{A=1,B=2} fn score(x:E)->int{return match x{A=>3,B=>4};} fn main()->int{let e:E=B;if(1){return score(e);}return 0;}
+enum-self-reference	32	-	enum E{A=1,B=2} fn main()->int{let x:E=x;return 0;}

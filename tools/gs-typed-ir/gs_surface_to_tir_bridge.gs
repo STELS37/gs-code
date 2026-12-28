@@ -1314,16 +1314,31 @@ fn match_lookup_id(m:int) -> int =
     iterate(match_lookup_s, w28_sttb_st_g(m, 32), (0 - 1) + (s & 0), m)
   );
 
-// Enum locals accept only literal variants of their own enum, not i64 values
+// Enum locals accept literal variants and same-owner typed locals, not i64 values
 // or general expressions, and may be declared only at function-body scope.
 // Exhaustiveness and distinct tags guarantee exactly one equal tag. Literal-arm
 // lowering sums tag-equality times result, so no unselected expression executes.
-effect(mmap)
-/// Parse a qualified or contextual short enum literal for a typed local.
-fn parse_match_local_rhs(m:int, kind:int) -> int =
+/// Parse a same-owner typed local or qualified/contextual enum literal.
+effect(mmap) fn parse_match_local_rhs(m:int, kind:int) -> int =
   let owner = buf_u64(m + o_enums() + (kind - 1) * 32, 24) in
   let n = w28_sttb_read_id(m) in
-  let h = w28_sttb_hash_slice(m, m + w28_sttb_st_g(m, 88), n) in
+  let p = m + w28_sttb_st_g(m, 88) in
+  let h = w28_sttb_hash_slice(m, p, n) in
+  let q = w28_sttb_peek_c(m) in
+  let local = (q == 46) ? (0 - 1) : find_match_local(m, h) in
+  (local >= 0) ? (
+    let lk = buf_u64(m + o_match_locals() + local * 16, 8) in
+    (lk <= 0 || buf_u64(m + o_enums() + (lk - 1) * 32, 24) != owner) ?
+      (let bad = fail_err(m, 32) in 1) :
+      (
+        // TIR bare-name let can alias its source slot. Materialize a value copy
+        // before emitting a new enum binding or assignment.
+        let a = pool_copy(m, p, n) in
+        let o = w28_sttb_st_g(m, 144) in let l = w28_sttb_st_g(m, 152) in
+        let z = pool_fmt_i64(m, 0) in
+        emit_bin_tmp_raw(m, o, l, 1, w28_sttb_st_g(m, 144), w28_sttb_st_g(m, 152)) + ((a + z) & 0)
+      )
+  ) : (
   let a = w28_sttb_st_s(m, 320, owner) in
   let k = (n == 0) ? (0 - 1) :
     (w28_sttb_peek_c(m) == 46) ? (
@@ -1337,20 +1352,20 @@ fn parse_match_local_rhs(m:int, kind:int) -> int =
   (k < 0 || w28_sttb_st_g(m, 24) != 0) ? (let e = fail_err(m, 32) in 1) : (
     let v = buf_u64(m + o_enums() + k * 32, 16) in
     (a + pool_fmt_i64(m, v) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, v)) & 0
-  );
+  ));
 
-effect(mmap)
-/// Emit a typed local initialized by a literal variant of the same enum.
-fn stmt_match_local_let(m:int, vs:int, vl:int, kind:int) -> int =
+/// Emit a typed local initialized by a value of the same enum.
+effect(mmap) fn stmt_match_local_let(m:int, vs:int, vl:int, kind:int) -> int =
   (w28_sttb_st_g(m, 176) != 0) ? (let e = fail_err(m, 32) in 1) : (
     let a = w28_sttb_expect_c(m, 61) in
     let b = parse_match_local_rhs(m, kind) in
     let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
     let c = w28_sttb_expect_c(m, 59) in
+    let reg = record_match_local(m, m + vs, vl, kind) in
     let d = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
             out_b6(m, 58, 32, 105, 54, 52, 32) + out_b2(m, 61, 32) +
             out_pool(m, eoff, elen) + out_b2(m, 59, 10) in
-    (a + b + c + d) & 0
+    (a + b + c + reg + d) & 0
   );
 
 effect(mmap)
@@ -1982,7 +1997,7 @@ fn stmt_let(m:int) -> int =
                     is_kw_f32(m + ts, tl) != 0 || is_kw_ptr(m + ts, tl) != 0) ? 1 : 0 in
   let kind = (is_builtin != 0) ? 0 :
              find_enum_owner(m, w28_sttb_hash_slice(m, m + ts, tl)) + 1 in
-  let reg = record_match_local(m, m + vs, vl, kind) in
+  let reg = (kind == 0) ? record_match_local(m, m + vs, vl, kind) : 0 in
   (w28_sttb_st_g(m, 24) != 0) ? 1 :
   (kind > 0) ? stmt_match_local_let(m, vs, vl, kind) + (reg & 0) :
   (is_sl != 0) ? (
@@ -2425,6 +2440,8 @@ fn o_mods() -> int = 2621440;
 fn o_istk() -> int = 2625536;
 /// Return arena offset pointer for fns.
 fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
+/// Pass-2 enum declaration registry, 128 rows of [name hash, name offset, length].
+fn o_p2_enums() -> int = 3040000;
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
@@ -2760,13 +2777,84 @@ fn resolve_imports(m:int, root_path:int) -> int =
   );
 
 // === Pass 2: Function Registry, Type Tracking & Call-Frame Expansion ===
-// Type codes: 1=int/i64, 2=ptr/slice, 3=f32
+// Type codes: 1=int/i64, 2=ptr/slice, 3=f32, 4..131=nominal enum declaration.
+// Deferred signature references encode a merged source span as offset*65536+len+256.
+// The declaration registry is complete before deferred references are resolved.
 
 effect(mmap)
 /// Surface parser helper: type code.
 fn parse_type_code(p:int, l:int) -> int =
   (is_kw_ptr(p, l) != 0 || is_kw_slice(p, l) != 0) ? 2 :
-  (is_kw_f32(p, l) != 0) ? 3 : 1;
+  (is_kw_f32(p, l) != 0) ? 3 :
+  (is_kw_int(p, l) != 0 || is_kw_i64(p, l) != 0) ? 1 : 0;
+
+/// Locate a declared enum type by its canonical source-name hash.
+effect(mmap) fn p2_enum_type_s(found:int, i:int, m:int) -> int =
+  (found != 0 || buf_u64(m + o_p2_enums() + i * 24, 0) != p2_g(m, 328)) ? found : 4 + i;
+
+/// Obtain the declaration candidate for an enum hash.
+effect(mmap) fn p2_enum_hash(m:int, h:int) -> int =
+  let s = p2_s(m, 328, h) in
+  iterate(p2_enum_type_s, p2_g(m, 320), s & 0, m);
+
+/// Compare exact enum type name bytes after the hash lookup.
+effect(mmap) fn p2_enum_name_s(eq:int, i:int, m:int) -> int =
+  (eq != 0 && w28_sttb_ub(p2_g(m, 336), i) == w28_sttb_ub(p2_g(m, 344), i)) ? 1 : 0;
+
+/// Resolve a name only when both its hash and original spelling match.
+effect(mmap) fn p2_enum_type(m:int, ptr:int, len:int) -> int =
+  let idx = p2_enum_hash(m, w28_sttb_hash_slice(m, ptr, len)) in
+  (idx == 0) ? 0 : (
+    let row = m + o_p2_enums() + (idx - 4) * 24 in
+    (buf_u64(row, 16) != len) ? 0 : (
+      let a = p2_s(m, 336, ptr) + p2_s(m, 344, m + o_merged() + buf_u64(row, 8)) in
+      (iterate(p2_enum_name_s, len, 1 + (a & 0), m) != 0) ? idx : 0
+    )
+  );
+
+/// Register an enum before resolving possibly forward-referencing signatures.
+effect(mmap) fn p2_add_enum_type(m:int, off:int, len:int) -> int =
+  let ptr = m + o_merged() + off in
+  let n = p2_g(m, 320) in
+  (len == 0 || n >= 128 || p2_enum_hash(m, w28_sttb_hash_slice(m, ptr, len)) != 0 || parse_type_code(ptr, len) != 0 || is_kw_str(ptr, len) != 0) ? p2_err(m, 32) : (
+    let row = m + o_p2_enums() + n * 24 in
+    (w28_sttb_p64(row, 0, w28_sttb_hash_slice(m, ptr, len)) +
+     w28_sttb_p64(row, 8, off) + w28_sttb_p64(row, 16, len) + p2_s(m, 320, n + 1)) & 0
+  );
+
+/// Preserve a signature token until all declarations have been collected.
+effect(mmap) fn p2_signature_type(m:int, off:int, len:int) -> int =
+  let ty = parse_type_code(m + o_merged() + off, len) in
+  (ty != 0) ? ty : (len <= 0 || len >= 65536) ? p2_err(m, 32) : 256 + off * 65536 + len;
+
+/// Convert a recorded signature reference to a builtin or nominal type.
+effect(mmap) fn p2_resolve_type(m:int, ref:int) -> int =
+  (ref < 256) ? ref : (
+    let raw = ref - 256 in
+    p2_enum_type(m, m + o_merged() + raw / 65536, raw % 65536)
+  );
+
+/// Resolve one nominal parameter type; unknown declarations are errors.
+effect(mmap) fn p2_resolve_param_s(done:int, i:int, m:int) -> int =
+  let fe = m + o_fns() + p2_g(m, 184) * 576 in
+  (done != 0 || p2_g(m, 0) != 0 || i >= buf_u64(fe, 8)) ? 1 : (
+    let ty = p2_resolve_type(m, buf_u64(fe, 168 + i * 8)) in
+    (ty == 0) ? (let bad = p2_err(m, 32) in 1) : w28_sttb_p64(fe, 168 + i * 8, ty) & 0
+  );
+
+/// Validate every helper signature, including unused helpers.
+effect(mmap) fn p2_resolve_signature_s(done:int, i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let fe = m + o_fns() + i * 576 in
+    let ty = p2_resolve_type(m, buf_u64(fe, 16)) in
+    (ty == 0) ? (let bad = p2_err(m, 32) in 1) :
+    // Non-scalar results need a typed, definitely-initialized return slot.
+    // Do not silently erase ptr/slice/enum identity to the present i64 return ABI.
+    (ty == 2 || ty >= 4) ? (let bad = p2_err(m, 36) in 1) : (
+      let a = p2_s(m, 184, i) + w28_sttb_p64(fe, 16, ty) in
+      iterate(p2_resolve_param_s, buf_u64(fe, 8), a & 0, m) & 0
+    )
+  );
 
 effect(mmap)
 /// Search helper: fn s.
@@ -2893,16 +2981,20 @@ fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
           let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
           let _lt = p2_read_id(m) in
           let to = p2_g(m, 104) in let tl = p2_g(m, 112) in
-          let pty = parse_type_code(p2_g(m, 136) + to, tl) in
-          let _sl = (is_kw_slice(p2_g(m, 136) + to, tl) != 0 && p2_peek(m) == 60) ? (
+          let pty = p2_signature_type(m, to, tl) in
+          let is_sl = is_kw_slice(p2_g(m, 136) + to, tl) in
+          let _sl = (is_sl != 0 && p2_peek(m) != 60) ? p2_err(m, 32) :
+            (is_sl != 0) ? (
             let _a = p2_s(m, 88, p2_g(m, 88) + 1) in
             let _b = p2_read_id(m) in
-            let _c = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+            let ep = p2_g(m, 136) + p2_g(m, 104) in let el = p2_g(m, 112) in
+            let _v = (is_kw_int(ep, el) == 0 && is_kw_i64(ep, el) == 0) ? p2_err(m, 32) : 0 in
+            let _c = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
             let _sw = p2_skip_ws(m) in
             let _ns = p2_g(m, 88) in
             let _nr = iterate(p2_read_int_s, 16, p2_s(m, 480, 0) & 0, m) in
             let slen = p2_g(m, 480) in
-            let _e = (p2_peek(m) == 62) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+            let _e = (p2_peek(m) == 62) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
             (slen <= 0 || slen > 256) ? (let _er = p2_err(m, 33) in 1) :
             (w28_sttb_p64(m + o_fslen() + p2_g(m, 184) * 128, p2_g(m, 192) * 8, slen) + ((_a + _b + _c + _sw + _ns + _nr + _e) & 0)) & 0
           ) : (w28_sttb_p64(m + o_fslen() + p2_g(m, 184) * 128, p2_g(m, 192) * 8, 0) & 0) in
@@ -2946,7 +3038,8 @@ fn p2_reg_top_fn(m:int) -> int =
     let n_par = p2_g(m, 192) in
     let _a1 = (p2_peek(m) == 45) ? p2_s(m, 88, p2_g(m, 88) + 2) : p2_err(m, 32) in
     let _rt = p2_read_id(m) in
-    let rty = parse_type_code(b + p2_g(m, 104), p2_g(m, 112)) in
+    let rty = p2_signature_type(m, p2_g(m, 104), p2_g(m, 112)) in
+    let rv = (is_main != 0 && rty != 1) ? p2_err(m, 32) : 0 in
     let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
     let boff = p2_g(m, 88) in
     let _sb0 = p2_s(m, 280, 1) in
@@ -2955,7 +3048,7 @@ fn p2_reg_top_fn(m:int) -> int =
     let _cb = (bend < p2_g(m, 96) && w28_sttb_ub(b, bend) == 125) ? p2_s(m, 88, bend + 1) : p2_err(m, 32) in
     (is_main != 0) ? (
       let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, bend - boff) in
-      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _m) & 0
+      (_ln + _0 + _pr + _a1 + _rt + rv + _ob + _sb1 + _cb + _m) & 0
     ) : (
       let _f = w28_sttb_p64(fe, 8, n_par) + w28_sttb_p64(fe, 16, rty) + w28_sttb_p64(fe, 24, boff) + w28_sttb_p64(fe, 32, bend - boff) +
                p2_s(m, 40, fi + 1) in
@@ -2974,13 +3067,14 @@ fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
       let p1 = p2_g(m, 136) + p2_g(m, 104) in
       (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
         let _nm = p2_read_id(m) in
+        let _enum = (is_kw_enum(p1, idl) != 0) ? p2_add_enum_type(m, p2_g(m, 104), p2_g(m, 112)) : 0 in
         let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
         let _sb0 = p2_s(m, 280, 1) in
         let _sb1 = iterate(skip_braces_s, 16384, _sb0 & 0, m) in
         let eend = p2_g(m, 88) in
         let _cb = (eend < p2_g(m, 96) && w28_sttb_ub(p2_g(m, 136), eend) == 125) ? p2_s(m, 88, eend + 1) : p2_err(m, 32) in
         let _cp = src_slice(m, p2_g(m, 136) + s0, p2_g(m, 88) - s0) + src_b(m, 10) in
-        0 + ((_nm + _ob + _sb1 + _cb + _cp) & 0)
+        0 + ((_nm + _enum + _ob + _sb1 + _cb + _cp) & 0)
       ) :
       (w28_sttb_is_kw_fn(p1, idl) != 0) ? (p2_reg_top_fn(m) & 0) : (let _e = p2_err(m, 32) in 1)
     )
@@ -3144,7 +3238,7 @@ fn emit_param_bind_s(done:int, i:int, m:int) -> int =
     let new_cid = p2_g(m, 72) - 1 in
     let aty = infer_arg_type(m, caller_cid, b + ao, al) in
     let pty = buf_u64(fe, 168 + i * 8) in
-    (aty != pty) ? (let _e = p2_err(m, 36) in 1) : (
+    (aty != pty && !(pty >= 4 && aty == 1)) ? (let _e = p2_err(m, 36) in 1) : (
       let poff = buf_u64(fe, 296 + i * 8) in
       let plen = buf_u64(fe, 424 + i * 8) in
       let ph = buf_u64(fe, 40 + i * 8) in
@@ -3157,7 +3251,11 @@ fn emit_param_bind_s(done:int, i:int, m:int) -> int =
                  src_b4(m, 54, 52, 44, 32) + src_i64(m, pslen) + src_b(m, 62)
                ) :
                (pty == 2) ? src_b3(m, 112, 116, 114) :
-               (pty == 3) ? src_b3(m, 102, 51, 50) : src_b3(m, 105, 54, 52) in
+               (pty == 3) ? src_b3(m, 102, 51, 50) :
+               (pty >= 4) ? (
+                 let row = m + o_p2_enums() + (pty - 4) * 24 in
+                 src_slice(m, m + o_merged() + buf_u64(row, 8), buf_u64(row, 16))
+               ) : src_b3(m, 105, 54, 52) in
       let _2 = src_b3(m, 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
       0 + ((_reg + _0 + _1 + _2) & 0)
     )
@@ -3274,7 +3372,10 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
     let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
     let _cl = (p2_peek(m) == 58) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
     let _lt = p2_read_id(m) in
-    let vty = parse_type_code(b + p2_g(m, 104), p2_g(m, 112)) in
+    let tp = b + p2_g(m, 104) in let tl = p2_g(m, 112) in
+    let primitive = parse_type_code(tp, tl) in
+    let nominal = (primitive == 0) ? p2_enum_type(m, tp, tl) : primitive in
+    let vty = (nominal == 0) ? 1 : nominal in
     let vh = w28_sttb_hash_slice(m, b + voff, vlen) in
     let _reg = add_vty(m, cid, vh, vty) + ((cid > 0) ? add_loc(m, cid, vh) : 0) in
     let _rs = p2_s(m, 88, save_p) in
@@ -3381,8 +3482,9 @@ fn expand_merged_to_src(m:int) -> int =
   let mlen = p2_g(m, 24) in
   let _0 = p2_s(m, 136, m + o_merged()) + p2_s(m, 88, 0) + p2_s(m, 96, mlen) +
            p2_s(m, 64, 0) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
-           p2_s(m, 40, 0) + p2_s(m, 48, 0) + p2_s(m, 56, 0) + p2_s(m, 256, 0) in
+           p2_s(m, 40, 0) + p2_s(m, 48, 0) + p2_s(m, 56, 0) + p2_s(m, 256, 0) + p2_s(m, 320, 0) in
   let _1 = iterate(p2_collect_top_s, 256, _0 & 0, m) in
+  let _sig = iterate(p2_resolve_signature_s, p2_g(m, 40), _1 & 0, m) in
   (p2_g(m, 0) != 0) ? p2_g(m, 0) :
   (p2_g(m, 256) == 0) ? 32 : (
     let _h = src_b3(m, 102, 110, 32) + src_b4(m, 109, 97, 105, 110) +
@@ -3391,7 +3493,7 @@ fn expand_merged_to_src(m:int) -> int =
     let _p = p2_s(m, 88, p2_g(m, 264)) + p2_s(m, 96, p2_g(m, 264) + p2_g(m, 272)) +
              p2_s(m, 448, 0) + w28_sttb_p64(m + o_cstk(), 40, 0) +
              w28_sttb_p64(m + o_cstk(), 56, 0) in
-    let _2 = iterate(expand_body_step, 65536, (_1 + _h + _p) & 0, m) in
+    let _2 = iterate(expand_body_step, 65536, (_1 + _sig + _h + _p) & 0, m) in
     (p2_g(m, 0) != 0) ? p2_g(m, 0) : (
       let _t = src_b2(m, 125, 10) in
       0 + ((_2 + _t) & 0)
@@ -3784,6 +3886,37 @@ fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
     )
   );
 
+/// Count prior definitions of an immutable copy source, rejecting all writes.
+effect(mmap) fn op_cp_source_defs_s(count:int, j:int, m:int) -> int =
+  (count < 0) ? count : (
+    let le = m + o_opt_ln() + j * 32 in
+    (buf_u64(le, 16) != 0) ? count : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
+      let bp = m + o_opt_buf() in
+      let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+      let mut = op_line_mutates_id(m, lo, ll) in
+      // A loop-bound identifier has an implicit mutation; do not propagate it.
+      let header = (ll >= 3 && ((w28_sttb_ub(bp, lo) == 102 && w28_sttb_ub(bp, lo+1) == 110 && w28_sttb_ub(bp, lo+2) == 32) ||
+                    (w28_sttb_ub(bp, lo) == 102 && w28_sttb_ub(bp, lo+1) == 111 && w28_sttb_ub(bp, lo+2) == 114))) ? 1 : 0 in
+      let header_use = (header != 0 && op_line_uses_id(m, lo, ll) != 0) ? 1 : 0 in
+      let def = (ll > 4 + id_l && w28_sttb_ub(bp, lo) == 108 && w28_sttb_ub(bp, lo+1) == 101 &&
+                 w28_sttb_ub(bp, lo+2) == 116 && w28_sttb_ub(bp, lo+3) == 32 &&
+                 op_match_bytes(m, bp + lo + 4, bp + id_o, id_l) != 0 &&
+                 op_is_id_c(w28_sttb_ub(bp, lo + 4 + id_l)) == 0) ? 1 : 0 in
+      (mut != 0 || header_use != 0 || (def != 0 && (count != 0 || j >= op_g(m, 40)))) ? (0 - 1) : count + def
+    )
+  );
+
+/// Substitution is valid only for a literal or a uniquely defined, unwritten source.
+effect(mmap) fn op_cp_source_stable(m:int, off:int, len:int, n:int) -> int =
+  (op_is_signed_int_lit(m, off, len) != 0) ? 1 : (
+    let old_o = op_g(m, 112) in let old_l = op_g(m, 120) in
+    let reg = op_s(m, 112, off) + op_s(m, 120, len) in
+    let ok = iterate(op_cp_source_defs_s, n, reg & 0, m) in
+    let restore = op_s(m, 112, old_o) + op_s(m, 120, old_l) in
+    (ok == 1 ? 1 : 0) + (restore & 0)
+  );
+
 effect(mmap)
 /// TIR optimizer pass helper: cp collect s.
 fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
@@ -3799,10 +3932,11 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
         let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && (op_is_simple_atom(m, rhs_o, rhs_l) != 0 || op_is_signed_int_lit(m, rhs_o, rhs_l) != 0)) ? 1 : 0 in
         let is_c64_cand = (is_tmp == 0 && op_let_ty_is_i64(m, lo, ll) != 0 && op_is_signed_int_lit(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
         let _sv = op_s(m, 40, idx) in
-        // A temporary-looking name is not proof of immutability. Both
-        // copy aliases and i64 constants require the same mutation/redeclaration guard.
+        // A temporary-looking name is not proof of immutability.
+        // Both the copied destination and original source must stay stable.
         let cp_ok = ((is_tmp != 0 || is_c64_cand != 0) &&
-                     iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
+                     iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0 &&
+                     op_cp_source_stable(m, rhs_o, rhs_l, n) != 0) ? 1 : 0 in
         let _q = op_s(m, 168, id_o) + op_s(m, 176, id_l) in
         let dup = (cnt > 0 && iterate(op_cp_find_s, cnt, _q & 0, m) >= 0) ? 1 : 0 in
         (cp_ok != 0 && dup == 0 && cnt < 250) ? (
