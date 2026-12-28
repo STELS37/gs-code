@@ -753,13 +753,48 @@ if [ -n "$_vgc_files" ]; then
   fi
 fi
 
+# CANONICAL_SINGLE_PROJECT_GUARD: block duplicate/shadow files, backup junk, nested .git, and roadmap ID duplicates
+_csp_bad="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(\.bak(\.|$)|\.mcpbackup\.|\.orig$|\.rej$|-copy|_dup|^--dep$|(atlas-(roadmap|boot|symbols|debt|summary|unused)\.(tsv|txt)$))' | grep -vE '^evolution/atlas-(roadmap|boot|symbols|debt|summary|unused)\.(tsv|txt)$' || true)"
+if [ -n "$_csp_bad" ]; then
+  echo "CANONICAL_SINGLE_PROJECT_GUARD_FAIL" >&2
+  echo "  WHAT: Duplicate, backup, or shadow Atlas file staged: $_csp_bad" >&2
+  echo "  WHY:  Single canonical project and single Living Atlas allow zero duplicate/backup copies (Invariant #2/#3)." >&2
+  echo "  FIX:  Remove the duplicate/backup file and edit only the canonical path in /opt/gs-code-live." >&2
+  exit 1
+fi
+if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ]; then
+  _csp_dups="$(awk -F'\t' 'NR>1 && $1!="" {c[$1]++} END{for(k in c) if(c[k]>1) print k}' "$ROOT/evolution/atlas-roadmap.tsv")"
+  if [ -n "$_csp_dups" ]; then
+    echo "CANONICAL_SINGLE_PROJECT_GUARD_FAIL" >&2
+    echo "  WHAT: Duplicate roadmap task ID(s) in evolution/atlas-roadmap.tsv: $_csp_dups" >&2
+    echo "  WHY:  Every roadmap task ID must be globally unique in the canonical Atlas." >&2
+    echo "  FIX:  Deduplicate evolution/atlas-roadmap.tsv and update evolution/atlas-boot.txt counters." >&2
+    exit 1
+  fi
+fi
+_csp_nested="$(find "$ROOT" -mindepth 2 -maxdepth 3 -name .git 2>/dev/null || true)"
+if [ -n "$_csp_nested" ]; then
+  echo "CANONICAL_SINGLE_PROJECT_GUARD_FAIL" >&2
+  echo "  WHAT: Nested shadow git repository detected: $_csp_nested" >&2
+  echo "  WHY:  Swarm must operate in a single canonical repository without nested clones." >&2
+  echo "  FIX:  Archive and remove the nested .git directory." >&2
+  exit 1
+fi
+if [ "$ROOT" = "/opt/gs-code-live" ] && [ -d /var/lib/gsd ] && [ -w /var/lib/gsd ]; then
+  for _af_name in atlas-boot.txt atlas-roadmap.tsv atlas-debt.tsv atlas-summary.tsv atlas-symbols.tsv atlas-unused.tsv; do
+    if [ -f "$ROOT/evolution/$_af_name" ]; then
+      ln -f "$ROOT/evolution/$_af_name" "/var/lib/gsd/$_af_name" 2>/dev/null || true
+    fi
+  done
+fi
+
 # GUARD_SENTINEL_CHECK: prevent silent rollback of mandatory pre-commit guards or atlas invariants
 _hf="$ROOT/.githooks/pre-commit"
 _af="$ROOT/evolution/atlas-boot.txt"
 if [ -f "$_hf" ]; then
   for _s in "GS_UNIFIED_PRECOMMIT_FACADE:" "CI_CATALOG_TSV_GUARD:" "PASSPORT_INTEGRITY_GUARD:" \
     "LAUNCHER_P2_FRESHNESS_GUARD:" "SELFHOST_BOOTSTRAP_SMOKE:" "COMMON_IMPORT_DUP_GUARD:" "SLICE_IMPORT_MISSING_GUARD:" \
-    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "VERIFY_GRAPH_COMPLETENESS_GUARD:" "GUARD_SENTINEL_CHECK:"; do
+    "CLI_FLAG_NULL_TERM_GUARD:" "BUF_SET_U64_PTR_RET_GUARD:" "GSBUNDLE_INTEGRITY_GUARD:" "NEW_FN_DOC_GUARD:" "ROADMAP_CONVERGENCE_GUARD:" "VERIFY_GRAPH_COMPLETENESS_GUARD:" "CANONICAL_SINGLE_PROJECT_GUARD:" "GUARD_SENTINEL_CHECK:"; do
     if ! grep -qF "# $_s" "$_hf"; then
       echo "GUARD_SENTINEL_CHECK_FAIL" >&2
       echo "  WHAT: Mandatory guard sentinel $_s missing from .githooks/pre-commit" >&2
