@@ -150,7 +150,8 @@ fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
 fn std_diff_edit_distance_from_lcs(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines >= lcs_len && b_lines >= lcs_len && lcs_len >= 0) ? ((a_lines - lcs_len) + (b_lines - lcs_len)) : -1;
 
-/// [cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
+/// Return 1 exactly when both line counts and their supplied longest-common-subsequence line count are equal and nonnegative; otherwise return 0.
+/// This checks only the supplied counts, not the actual text or std_diff_bounds_ok line limit.
 fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines == b_lines && lcs_len == a_lines && a_lines >= 0) ? 1 : 0;
 // === end std/diff.gs ===

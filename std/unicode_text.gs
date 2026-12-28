@@ -56,7 +56,8 @@ fn std_unicode_max_scalar() -> int = 1114111;
 /// [unicode text] std unicode is ascii. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_unicode_is_ascii(c:int) -> int = (c >= 0 && c < 128) ? 1 : 0;
 
-/// [unicode text] std unicode is bmp. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if c is a Unicode scalar in the Basic Multilingual Plane (U+0000..U+FFFF excluding U+D800..U+DFFF); otherwise return 0.
+/// This is a scalar predicate, not an assigned-character or UTF-16 sequence validity check.
 fn std_unicode_is_bmp(c:int) -> int =
   (std_utf8_valid_scalar(c) != 0 && c <= 65535) ? 1 : 0;
 // === end std/unicode.gs ===

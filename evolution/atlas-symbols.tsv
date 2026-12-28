@@ -17581,85 +17581,85 @@ std/cli_text_util.gs:132	std_cli_arg_len_ok	(len:int) -> int	-	[cli text util] s
 std/cli_text_util.gs:136	std_cli_seen_before	(mask:int, bit:int) -> int	-	[cli text util] std cli seen before. Params: (mask, bit). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:145	std_diff_bounds_ok	(a_lines:int, b_lines:int) -> int	-	[cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:150	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	Return -1 for inconsistent counts. The caller must keep the sum representable as a signed int. This does not enforce the 256-line bounds che
-std/cli_text_util.gs:154	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:165	std_fmt_hex_nibble	(n:int) -> int	-	Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
-std/cli_text_util.gs:169	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:173	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
-std/cli_text_util.gs:179	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	Negative arguments are not validated and can yield a negative result, not a separate error status.
-std/cli_text_util.gs:183	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:188	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
-std/cli_text_util.gs:193	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:197	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:201	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:205	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:210	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
-std/cli_text_util.gs:212	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
-std/cli_text_util.gs:214	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
-std/cli_text_util.gs:217	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
-std/codec_base.gs:18	std_base32_enc_len	(n:int) -> int	-	[codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:20	std_base32_dec_max_len	(n:int) -> int	-	[codec base] std base32 dec max len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:22	std_base32_val	(c:int) -> int	-	[codec base] std base32 val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:26	std_base32_pad_count_valid	(p:int) -> int	-	[codec base] std base32 pad count valid. Params: (p). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:30	std_base32_chr	(v:int) -> int	-	[codec base] std base32 chr. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:35	std_base32_is_lower	(c:int) -> int	-	[codec base] std base32 is lower. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:39	std_base32_err_ok	() -> int	-	[codec base] std base32 err ok. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:41	std_base32_err_len	() -> int	-	[codec base] std base32 err len. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:43	std_base32_err_char	() -> int	-	[codec base] std base32 err char. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:45	std_base32_err_padding	() -> int	-	[codec base] std base32 err padding. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:47	std_base32_err_noncanonical	() -> int	-	[codec base] std base32 err noncanonical. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:49	std_base32_err_lowercase	() -> int	-	[codec base] std base32 err lowercase. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:52	std_base32_fail	(s:ints, err:int, pos:int) -> ints	-	[codec base] std base32 fail. Params: (s, err, pos). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:68	std_base32_set_ok	(s:ints, out_len:int, pad_cnt:int) -> ints	-	[codec base] std base32 set ok. Params: (s, out_len, pad_cnt). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:84	std_base32_enc_group	(s:ints, g:int, in_off:int, in_len:int, out_off:int) -> ints	-	[codec base] std base32 enc group. Params: (s, g, in_off, in_len, out_off). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:114	std_base32_encode	(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 encode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:130	std_base32_dec_char_err	(c:int) -> int	-	[codec base] std base32 dec char err. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:135	std_base32_block_pad	(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	-	[codec base] std base32 block pad. Params: (c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:146	std_base32_pad_to_out_n	(p:int) -> int	-	[codec base] std base32 pad to out n. Params: (p). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:154	std_base32_dec_group	(s:ints, g:int, groups:int, in_off:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 dec group. Params: (s, g, groups, in_off, out_off, out_cap). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:215	std_base32_decode	(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 decode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:237	b32c_max_in	() -> int	-	[codec base] b32c max in. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:240	b32c_char_val	(c: int) -> int	-	[codec base] b32c char val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:257	b32c_encoded_len	(in_len: int) -> int	-	[codec base] b32c encoded len. Params: (in_len). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:266	b58_max_in	() -> int	-	[codec base] b58 max in. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:269	b58_forbidden_char	(c: int) -> int	-	[codec base] b58 forbidden char. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:273	b58_len_ok	(n: int) -> int	-	[codec base] b58 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:283	std_b64_encoded_len	(in_bytes:int, unpadded:int) -> int	-	[codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:301	std_base64_enc_len	(n:int, pad:int) -> int	-	[codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:306	std_base64_dec_max_len	(enc_len:int) -> int	-	Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
-std/codec_base.gs:311	std_base64_sextet_std	(c:int) -> int	-	Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
-std/codec_base.gs:318	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:326	std_base64_canonical_pad2_ok	(s1:int) -> int	-	For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
-std/codec_base.gs:330	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:336	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:340	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:344	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:348	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:356	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:360	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:382	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:415	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:430	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:459	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:473	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
-std/codec_base.gs:488	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:492	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:496	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:506	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:508	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:510	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:512	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:514	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:522	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:526	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:532	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:541	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:543	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:545	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:548	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:554	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:558	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_base.gs:563	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
-std/codec_base.gs:566	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
+std/cli_text_util.gs:155	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	This checks only the supplied counts, not the actual text or std_diff_bounds_ok line limit.
+std/cli_text_util.gs:166	std_fmt_hex_nibble	(n:int) -> int	-	Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
+std/cli_text_util.gs:170	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:174	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
+std/cli_text_util.gs:180	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	Negative arguments are not validated and can yield a negative result, not a separate error status.
+std/cli_text_util.gs:184	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:189	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
+std/cli_text_util.gs:194	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:198	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:202	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:206	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:211	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+std/cli_text_util.gs:213	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
+std/cli_text_util.gs:215	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
+std/cli_text_util.gs:218	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+std/codec_base.gs:19	std_base32_enc_len	(n:int) -> int	-	The supported signed-int length domain is n<=5764607523034234875 (largest n whose padded count fits); this helper does not report overflow o
+std/codec_base.gs:22	std_base32_dec_max_len	(n:int) -> int	-	This is a capacity estimate for complete groups; it ignores padding and does not validate encoded length or alphabet.
+std/codec_base.gs:25	std_base32_val	(c:int) -> int	-	Return -1 for any other signed integer, including lowercase and padding; nonzero alphabet values are valid output.
+std/codec_base.gs:29	std_base32_pad_count_valid	(p:int) -> int	-	[codec base] std base32 pad count valid. Params: (p). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:33	std_base32_chr	(v:int) -> int	-	[codec base] std base32 chr. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:38	std_base32_is_lower	(c:int) -> int	-	[codec base] std base32 is lower. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:42	std_base32_err_ok	() -> int	-	[codec base] std base32 err ok. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:44	std_base32_err_len	() -> int	-	[codec base] std base32 err len. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:46	std_base32_err_char	() -> int	-	[codec base] std base32 err char. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:48	std_base32_err_padding	() -> int	-	[codec base] std base32 err padding. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:50	std_base32_err_noncanonical	() -> int	-	[codec base] std base32 err noncanonical. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:52	std_base32_err_lowercase	() -> int	-	[codec base] std base32 err lowercase. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:55	std_base32_fail	(s:ints, err:int, pos:int) -> ints	-	[codec base] std base32 fail. Params: (s, err, pos). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:71	std_base32_set_ok	(s:ints, out_len:int, pad_cnt:int) -> ints	-	[codec base] std base32 set ok. Params: (s, out_len, pad_cnt). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:87	std_base32_enc_group	(s:ints, g:int, in_off:int, in_len:int, out_off:int) -> ints	-	[codec base] std base32 enc group. Params: (s, g, in_off, in_len, out_off). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:117	std_base32_encode	(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 encode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:133	std_base32_dec_char_err	(c:int) -> int	-	[codec base] std base32 dec char err. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:138	std_base32_block_pad	(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	-	[codec base] std base32 block pad. Params: (c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:149	std_base32_pad_to_out_n	(p:int) -> int	-	[codec base] std base32 pad to out n. Params: (p). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:157	std_base32_dec_group	(s:ints, g:int, groups:int, in_off:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 dec group. Params: (s, g, groups, in_off, out_off, out_cap). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:218	std_base32_decode	(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -> ints	-	[codec base] std base32 decode. Params: (s, in_off, in_len, out_off, out_cap). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:240	b32c_max_in	() -> int	-	[codec base] b32c max in. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:243	b32c_char_val	(c: int) -> int	-	[codec base] b32c char val. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:260	b32c_encoded_len	(in_len: int) -> int	-	[codec base] b32c encoded len. Params: (in_len). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:269	b58_max_in	() -> int	-	[codec base] b58 max in. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:272	b58_forbidden_char	(c: int) -> int	-	[codec base] b58 forbidden char. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:276	b58_len_ok	(n: int) -> int	-	[codec base] b58 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:286	std_b64_encoded_len	(in_bytes:int, unpadded:int) -> int	-	[codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:304	std_base64_enc_len	(n:int, pad:int) -> int	-	[codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:309	std_base64_dec_max_len	(enc_len:int) -> int	-	Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
+std/codec_base.gs:314	std_base64_sextet_std	(c:int) -> int	-	Return -1 for other signed integer inputs, including padding '=' and URL-safe '-' or '_'; positive sextets are valid values.
+std/codec_base.gs:321	std_base64_sextet_url	(c:int) -> int	-	[codec base] std base64 sextet url. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:329	std_base64_canonical_pad2_ok	(s1:int) -> int	-	For arbitrary signed integers this is exactly the nonnegative-multiple-of-16 predicate, not an upper-bound or alphabet check.
+std/codec_base.gs:333	std_base64_canonical_pad1_ok	(s2:int) -> int	-	[codec base] std base64 canonical pad1 ok. Params: (s2). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:339	std_base64_fail	(s:ints, err:int) -> ints	-	[codec base] std base64 fail. Params: (s, err). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:343	std_base64_ok	(s:ints, out_len:int) -> ints	-	[codec base] std base64 ok. Params: (s, out_len). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:347	std_base64_byte_ok	(b:int) -> int	-	[codec base] std base64 byte ok. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:351	std_base64_enc_char	(v:int, url:int) -> int	-	[codec base] std base64 enc char. Params: (v, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:359	std_base64_dec_char	(c:int, url:int) -> int	-	[codec base] std base64 dec char. Params: (c, url). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:363	std_base64_encode_triple	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 encode triple. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:385	std_base64_encode_bytes	(s:ints, in_len:int, url:int, no_pad:int) -> ints	-	[codec base] std base64 encode bytes. Params: (s, in_len, url, no_pad). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:418	std_base64_decode_quad	(s:ints, k:int, url:int) -> ints	-	[codec base] std base64 decode quad. Params: (s, k, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:433	std_base64_decode_eff	(s:ints, eff_len:int, url:int) -> ints	-	[codec base] std base64 decode eff. Params: (s, eff_len, url). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:462	std_base64_decode_bytes	(s:ints, in_len:int, url:int, allow_unpadded:int) -> ints	-	[codec base] std base64 decode bytes. Params: (s, in_len, url, allow_unpadded). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:476	std_base64_run	(s:ints, mode:int, in_len:int, flags:int) -> ints	-	[codec base] std base64 run. Params: (s, mode, in_len, flags). Returns: ints (fail-closed on invalid input).
+std/codec_base.gs:491	b85_char_ok	(c: int) -> int	-	[codec base] b85 char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:495	b85_digit	(c: int) -> int	-	[codec base] b85 digit. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:499	b85_len_ok	(n: int) -> int	-	[codec base] b85 len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:509	std_bencode_is_int_tag	(c:int) -> int	-	[codec base] std bencode is int tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:511	std_bencode_is_list_tag	(c:int) -> int	-	[codec base] std bencode is list tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:513	std_bencode_is_dict_tag	(c:int) -> int	-	[codec base] std bencode is dict tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:515	std_bencode_is_end_tag	(c:int) -> int	-	[codec base] std bencode is end tag. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:517	std_bencode_depth_ok	(depth:int) -> int	-	[codec base] std bencode depth ok. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:525	bcs_validate_depth	(depth: int) -> int	-	[codec base] bcs validate depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:529	bcs_validate_int_repr	(is_neg: bool, first_digit: int, digit_count: int) -> int	-	[codec base] bcs validate int repr. Params: (is_neg, first_digit, digit_count). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:535	bcs_validate_dict_order	(prev_lt_curr: bool) -> int	-	[codec base] bcs validate dict order. Params: (prev_lt_curr). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:544	std_hex_enc_len	(n:int) -> int	-	[codec base] std hex enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:546	std_hex_dec_len	(n:int) -> int	-	[codec base] std hex dec len. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:548	std_hex_is_even	(n:int) -> int	-	[codec base] std hex is even. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:551	std_hex_nibble_val	(c:int) -> int	-	[codec base] std hex nibble val. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:557	std_hex_encode_nibble_lo	(v:int) -> int	-	[codec base] std hex encode nibble lo. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:561	std_hex_encode_nibble_up	(v:int) -> int	-	[codec base] std hex encode nibble up. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_base.gs:566	std_b64_max_in_bytes	() -> int	-	Restored Wave 7 (dfaee1897): base64url maximum input bytes.
+std/codec_base.gs:569	b85_max_in	() -> int	-	Restored Wave 10 helper `b85_max_in` verbatim from 29d335895:std/base85.gs.
 std/codec_bin_wire.gs:10	std_cbor_major	(b:int) -> int	-	[codec bin wire] std cbor major. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:12	std_cbor_ai	(b:int) -> int	-	[codec bin wire] std cbor ai. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_bin_wire.gs:14	std_cbor_true	() -> int	-	[codec bin wire] std cbor true. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -20757,86 +20757,86 @@ std/unicode_text.gs:43	std_nfc_hangul_scount	() -> int	-	[unicode text] std nfc 
 std/unicode_text.gs:46	std_nfc_is_hangul_syllable	(c:int) -> int	-	[unicode text] std nfc is hangul syllable. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:55	std_unicode_max_scalar	() -> int	-	[unicode text] std unicode max scalar. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:57	std_unicode_is_ascii	(c:int) -> int	-	[unicode text] std unicode is ascii. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:60	std_unicode_is_bmp	(c:int) -> int	-	[unicode text] std unicode is bmp. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:86	utf16_high_start	() -> int	-	[unicode text] utf16 high start. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:88	utf16_high_end	() -> int	-	[unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:90	utf16_low_start	() -> int	-	[unicode text] utf16 low start. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:92	utf16_low_end	() -> int	-	[unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:95	utf16_is_high_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
-std/unicode_text.gs:99	utf16_is_low_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
-std/unicode_text.gs:103	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:109	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:113	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:117	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:124	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:130	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:137	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:156	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:164	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:193	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:211	std_utf8_valid_scalar	(c:int) -> int	-	Return 0 for every other signed integer input; these are predicate values, not error codes.
-std/unicode_text.gs:215	std_utf8_workspace_words	(output_items:int) -> int	-	Return six header words plus nonnegative item count, or -1 if not representable.
-std/unicode_text.gs:219	std_utf8_scalar_len	(cp:int)->int	-	Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
-std/unicode_text.gs:224	std_utf8_scalar_byte	(cp:int,index:int)->int	-	Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
-std/unicode_text.gs:235	std_utf8_seq_len	(lead:int) -> int	-	Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scala
-std/unicode_text.gs:242	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	Return one only for the exact canonical UTF-8 width of a valid scalar.
-std/unicode_text.gs:252	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:257	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/unicode_text.gs:260	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
-std/unicode_text.gs:263	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
-std/unicode_text.gs:266	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
-std/unicode_text.gs:270	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:273	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:276	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:290	std_utf8_stream_context_size	()->int	-	Return stream context bytes.
-std/unicode_text.gs:292	std_utf8_scalar_receipt_size	()->int	-	Return scalar receipt stride in bytes.
-std/unicode_text.gs:295	utf8s_put	(p:int,o:int,v:int)->int	buf	Store one context/receipt word and return pointer for effect sequencing.
-std/unicode_text.gs:299	std_utf8_stream_init	(c:int)->int	buf	Initialize an empty scalar stream context.
-std/unicode_text.gs:307	std_utf8_stream_status	(c:int)->int	buf	Return terminal status or active status.
-std/unicode_text.gs:311	std_utf8_stream_offset	(c:int)->int	buf	Return successfully consumed bytes from stream start.
-std/unicode_text.gs:315	std_utf8_stream_last_scalars	(c:int)->int	buf	Return receipt count produced by last nonnegative feed; finish preserves it.
-std/unicode_text.gs:319	std_utf8_first_tail_min	(lead:int)->int	-	Return minimum possible first continuation for a multibyte lead, else -1.
-std/unicode_text.gs:323	std_utf8_first_tail_max	(lead:int)->int	-	Return maximum possible first continuation for a multibyte lead, else -1.
-std/unicode_text.gs:328	std_utf8_first_tail_ok	(lead:int,b:int)->int	-	Non-multibyte leads and impossible prefixes are rejected immediately.
-std/unicode_text.gs:333	utf8s_emit	(c:int,out:int,cp:int,width:int)->int	buf	Write a complete scalar receipt and clear pending sequence state.
-std/unicode_text.gs:341	utf8s_accept	(c:int,i:int)->int	buf	Accept a byte and update both local and absolute consumed positions.
-std/unicode_text.gs:345	utf8s_lead	(c:int,i:int,b:int,out:int)->int	buf	Consume a leading ASCII byte or establish a pending multi-byte scalar.
-std/unicode_text.gs:355	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume one continuation, reusing the canonical scalar/overlong checks.
-std/unicode_text.gs:366	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
-std/unicode_text.gs:375	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
-std/unicode_text.gs:386	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
-std/unicode_text.gs:407	std_utf_transcode_context_size	()->int	-	Size of native transcode context in bytes.
-std/unicode_text.gs:410	std_utf_transcode_init	(c:int,direction:int,endian:int)->int	buf	Initialize explicit direction/endian policy and all pending state.
-std/unicode_text.gs:419	std_utf_transcode_status	(c:int)->int	buf	Return active/finalized/first sticky parse status.
-std/unicode_text.gs:421	std_utf_transcode_offset	(c:int)->int	buf	Return absolute successfully consumed input byte count.
-std/unicode_text.gs:423	std_utf_transcode_last_bytes	(c:int)->int	buf	Return output byte count from last nonnegative feed.
-std/unicode_text.gs:426	utrans_accept	(c:int,i:int)->int	buf	Accept one input byte and update absolute and chunk-prefix offsets.
-std/unicode_text.gs:430	utrans_outb	(c:int,out:int,b:int)->int	buf	Write one output byte; the feed's conservative capacity bounds guarantee room.
-std/unicode_text.gs:434	utrans_out16	(c:int,out:int,u:int)->int	buf	Encode an explicit-endian UTF16 code unit as exactly two bytes.
-std/unicode_text.gs:440	utrans_emit16	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF16 using canonical pair helpers.
-std/unicode_text.gs:447	utrans_emit8_step	(c:int,i:int,out:int,cp:int)->int	buf	Emit one canonical UTF8 byte from a valid scalar.
-std/unicode_text.gs:451	utrans_emit8	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF8 using the canonical total-domain byte encoder.
-std/unicode_text.gs:456	utrans_from8	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF8 source byte through the shared native scalar decoder.
-std/unicode_text.gs:463	utrans_first16	(c:int,i:int,b:int)->int	buf	First byte of UTF16 unit; BE knows surrogate class before the second byte.
-std/unicode_text.gs:470	utrans_second16	(c:int,i:int,b:int,out:int)->int	buf	Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
-std/unicode_text.gs:481	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF16 source byte with explicit endian policy.
-std/unicode_text.gs:486	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
-std/unicode_text.gs:493	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
-std/unicode_text.gs:502	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
-std/unicode_text.gs:529	std_utf_transcode_exact_context_size	()->int	-	Size of exact-capacity transcode context, including one scalar receipt.
-std/unicode_text.gs:532	std_utf_transcode_exact_init	(c:int,direction:int,endian:int)->int	buf	Initialize exact-capacity state without changing the conservative ABI.
-std/unicode_text.gs:539	std_utf_transcode_exact_status	(c:int)->int	buf	Return exact decoder status; pending backpressure is active status, not an error.
-std/unicode_text.gs:541	std_utf_transcode_exact_offset	(c:int)->int	buf	Return absolute consumed input byte offset, excluding the first offending byte.
-std/unicode_text.gs:543	std_utf_transcode_exact_last_bytes	(c:int)->int	buf	Return complete output bytes emitted in the last nonnegative exact feed.
-std/unicode_text.gs:546	std_utf_transcode_exact_pending_bytes	(c:int)->int	buf	Return bytes required to drain the single already-consumed pending scalar.
-std/unicode_text.gs:549	std_utf_transcode_exact_last_steps	(c:int)->int	buf	Return scheduled transition bound for last nonnegative feed (includes no-op tail).
-std/unicode_text.gs:553	utrans_exact_budget	(cap:int)->int	-	Safe saturated input window for an output byte budget.
-std/unicode_text.gs:557	utrans_exact_drain	(c:int,out:int,cap:int)->int	buf	Flush one cached scalar if its full encoding fits; never consume input while blocked.
-std/unicode_text.gs:564	utrans_exact_step	(c:int,i:int,p:int,out:int,cap:int)->int	buf	Write directly when four bytes fit; otherwise use the fixed scalar scratch.
-std/unicode_text.gs:578	utrans_exact_bulk	(c:int,p:int,n:int,out:int,cap:int)->int	buf	A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
-std/unicode_text.gs:587	utrans_exact_block	(c:int,i:int,p:int,out:int,cap:int,limit:int)->int	buf	Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
-std/unicode_text.gs:604	std_utf_transcode_exact_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	a pending scalar's exact byte requirement, has no input, or reports sticky failure.
-std/unicode_text.gs:618	std_utf_transcode_exact_finish	(c:int)->int	buf	Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
+std/unicode_text.gs:61	std_unicode_is_bmp	(c:int) -> int	-	This is a scalar predicate, not an assigned-character or UTF-16 sequence validity check.
+std/unicode_text.gs:87	utf16_high_start	() -> int	-	[unicode text] utf16 high start. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:89	utf16_high_end	() -> int	-	[unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:91	utf16_low_start	() -> int	-	[unicode text] utf16 low start. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:93	utf16_low_end	() -> int	-	[unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:96	utf16_is_high_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
+std/unicode_text.gs:100	utf16_is_low_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
+std/unicode_text.gs:104	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:110	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:114	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:118	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:125	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:131	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:138	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:157	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:165	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:194	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:212	std_utf8_valid_scalar	(c:int) -> int	-	Return 0 for every other signed integer input; these are predicate values, not error codes.
+std/unicode_text.gs:216	std_utf8_workspace_words	(output_items:int) -> int	-	Return six header words plus nonnegative item count, or -1 if not representable.
+std/unicode_text.gs:220	std_utf8_scalar_len	(cp:int)->int	-	Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
+std/unicode_text.gs:225	std_utf8_scalar_byte	(cp:int,index:int)->int	-	Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
+std/unicode_text.gs:236	std_utf8_seq_len	(lead:int) -> int	-	Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scala
+std/unicode_text.gs:243	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	Return one only for the exact canonical UTF-8 width of a valid scalar.
+std/unicode_text.gs:253	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:258	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/unicode_text.gs:261	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
+std/unicode_text.gs:264	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+std/unicode_text.gs:267	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
+std/unicode_text.gs:271	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:274	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:277	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:291	std_utf8_stream_context_size	()->int	-	Return stream context bytes.
+std/unicode_text.gs:293	std_utf8_scalar_receipt_size	()->int	-	Return scalar receipt stride in bytes.
+std/unicode_text.gs:296	utf8s_put	(p:int,o:int,v:int)->int	buf	Store one context/receipt word and return pointer for effect sequencing.
+std/unicode_text.gs:300	std_utf8_stream_init	(c:int)->int	buf	Initialize an empty scalar stream context.
+std/unicode_text.gs:308	std_utf8_stream_status	(c:int)->int	buf	Return terminal status or active status.
+std/unicode_text.gs:312	std_utf8_stream_offset	(c:int)->int	buf	Return successfully consumed bytes from stream start.
+std/unicode_text.gs:316	std_utf8_stream_last_scalars	(c:int)->int	buf	Return receipt count produced by last nonnegative feed; finish preserves it.
+std/unicode_text.gs:320	std_utf8_first_tail_min	(lead:int)->int	-	Return minimum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:324	std_utf8_first_tail_max	(lead:int)->int	-	Return maximum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:329	std_utf8_first_tail_ok	(lead:int,b:int)->int	-	Non-multibyte leads and impossible prefixes are rejected immediately.
+std/unicode_text.gs:334	utf8s_emit	(c:int,out:int,cp:int,width:int)->int	buf	Write a complete scalar receipt and clear pending sequence state.
+std/unicode_text.gs:342	utf8s_accept	(c:int,i:int)->int	buf	Accept a byte and update both local and absolute consumed positions.
+std/unicode_text.gs:346	utf8s_lead	(c:int,i:int,b:int,out:int)->int	buf	Consume a leading ASCII byte or establish a pending multi-byte scalar.
+std/unicode_text.gs:356	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume one continuation, reusing the canonical scalar/overlong checks.
+std/unicode_text.gs:367	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
+std/unicode_text.gs:376	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
+std/unicode_text.gs:387	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
+std/unicode_text.gs:408	std_utf_transcode_context_size	()->int	-	Size of native transcode context in bytes.
+std/unicode_text.gs:411	std_utf_transcode_init	(c:int,direction:int,endian:int)->int	buf	Initialize explicit direction/endian policy and all pending state.
+std/unicode_text.gs:420	std_utf_transcode_status	(c:int)->int	buf	Return active/finalized/first sticky parse status.
+std/unicode_text.gs:422	std_utf_transcode_offset	(c:int)->int	buf	Return absolute successfully consumed input byte count.
+std/unicode_text.gs:424	std_utf_transcode_last_bytes	(c:int)->int	buf	Return output byte count from last nonnegative feed.
+std/unicode_text.gs:427	utrans_accept	(c:int,i:int)->int	buf	Accept one input byte and update absolute and chunk-prefix offsets.
+std/unicode_text.gs:431	utrans_outb	(c:int,out:int,b:int)->int	buf	Write one output byte; the feed's conservative capacity bounds guarantee room.
+std/unicode_text.gs:435	utrans_out16	(c:int,out:int,u:int)->int	buf	Encode an explicit-endian UTF16 code unit as exactly two bytes.
+std/unicode_text.gs:441	utrans_emit16	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF16 using canonical pair helpers.
+std/unicode_text.gs:448	utrans_emit8_step	(c:int,i:int,out:int,cp:int)->int	buf	Emit one canonical UTF8 byte from a valid scalar.
+std/unicode_text.gs:452	utrans_emit8	(c:int,out:int,cp:int)->int	buf	Emit one scalar as UTF8 using the canonical total-domain byte encoder.
+std/unicode_text.gs:457	utrans_from8	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF8 source byte through the shared native scalar decoder.
+std/unicode_text.gs:464	utrans_first16	(c:int,i:int,b:int)->int	buf	First byte of UTF16 unit; BE knows surrogate class before the second byte.
+std/unicode_text.gs:471	utrans_second16	(c:int,i:int,b:int,out:int)->int	buf	Finish a UTF16 code unit, rejecting unpaired surrogates before consumption.
+std/unicode_text.gs:482	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consume one UTF16 source byte with explicit endian policy.
+std/unicode_text.gs:487	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
+std/unicode_text.gs:494	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
+std/unicode_text.gs:503	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
+std/unicode_text.gs:530	std_utf_transcode_exact_context_size	()->int	-	Size of exact-capacity transcode context, including one scalar receipt.
+std/unicode_text.gs:533	std_utf_transcode_exact_init	(c:int,direction:int,endian:int)->int	buf	Initialize exact-capacity state without changing the conservative ABI.
+std/unicode_text.gs:540	std_utf_transcode_exact_status	(c:int)->int	buf	Return exact decoder status; pending backpressure is active status, not an error.
+std/unicode_text.gs:542	std_utf_transcode_exact_offset	(c:int)->int	buf	Return absolute consumed input byte offset, excluding the first offending byte.
+std/unicode_text.gs:544	std_utf_transcode_exact_last_bytes	(c:int)->int	buf	Return complete output bytes emitted in the last nonnegative exact feed.
+std/unicode_text.gs:547	std_utf_transcode_exact_pending_bytes	(c:int)->int	buf	Return bytes required to drain the single already-consumed pending scalar.
+std/unicode_text.gs:550	std_utf_transcode_exact_last_steps	(c:int)->int	buf	Return scheduled transition bound for last nonnegative feed (includes no-op tail).
+std/unicode_text.gs:554	utrans_exact_budget	(cap:int)->int	-	Safe saturated input window for an output byte budget.
+std/unicode_text.gs:558	utrans_exact_drain	(c:int,out:int,cap:int)->int	buf	Flush one cached scalar if its full encoding fits; never consume input while blocked.
+std/unicode_text.gs:565	utrans_exact_step	(c:int,i:int,p:int,out:int,cap:int)->int	buf	Write directly when four bytes fit; otherwise use the fixed scalar scratch.
+std/unicode_text.gs:579	utrans_exact_bulk	(c:int,p:int,n:int,out:int,cap:int)->int	buf	A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
+std/unicode_text.gs:588	utrans_exact_block	(c:int,i:int,p:int,out:int,cap:int,limit:int)->int	buf	Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
+std/unicode_text.gs:605	std_utf_transcode_exact_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	a pending scalar's exact byte requirement, has no input, or reports sticky failure.
+std/unicode_text.gs:619	std_utf_transcode_exact_finish	(c:int)->int	buf	Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

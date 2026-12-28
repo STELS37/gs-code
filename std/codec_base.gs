@@ -14,11 +14,14 @@
 //   s[2035] : b32_pad_count ('=' count seen during decode)
 //   s[2036] : b32_last_bad_pos (index where error occurred, or -1)
 
-/// [codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// For positive input byte count n, return the padded Base32 ASCII character count 8*ceil(n/5); return 0 for n<=0.
+/// The supported signed-int length domain is n<=5764607523034234875 (largest n whose padded count fits); this helper does not report overflow or reserve output storage.
 fn std_base32_enc_len(n:int) -> int = n > 0 ? (((n + 4) / 5) * 8) : 0;
-/// [codec base] std base32 dec max len. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Return maximum decoded bytes from complete eight-character Base32 groups: 5*floor(n/8) for positive n, otherwise 0.
+/// This is a capacity estimate for complete groups; it ignores padding and does not validate encoded length or alphabet.
 fn std_base32_dec_max_len(n:int) -> int = n > 0 ? ((n / 8) * 5) : 0;
-/// [codec base] std base32 val. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Map the ASCII Base32 alphabet A-Z and 2-7 to values 0..31, respectively.
+/// Return -1 for any other signed integer, including lowercase and padding; nonzero alphabet values are valid output.
 fn std_base32_val(c:int) -> int =
   (c >= 65 && c <= 90) ? (c - 65) :
   ((c >= 50 && c <= 55) ? (c - 24) : -1);
