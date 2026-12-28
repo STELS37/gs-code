@@ -20714,6 +20714,20 @@ std/unicode_text.gs:479	utrans_from16	(c:int,i:int,p:int,out:int)->int	buf	Consu
 std/unicode_text.gs:484	utrans_step	(c:int,i:int,p:int,out:int)->int	buf	Process one byte, avoiding all later reads after failure.
 std/unicode_text.gs:491	std_utf_transcode_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	Zero bytes are not EOF; nonempty feed requires at least four output bytes of capacity.
 std/unicode_text.gs:500	std_utf_transcode_finish	(c:int)->int	buf	Success is idempotent and emits no additional bytes.
+std/unicode_text.gs:527	std_utf_transcode_exact_context_size	()->int	-	Size of exact-capacity transcode context, including one scalar receipt.
+std/unicode_text.gs:530	std_utf_transcode_exact_init	(c:int,direction:int,endian:int)->int	buf	Initialize exact-capacity state without changing the conservative ABI.
+std/unicode_text.gs:537	std_utf_transcode_exact_status	(c:int)->int	buf	Return exact decoder status; pending backpressure is active status, not an error.
+std/unicode_text.gs:539	std_utf_transcode_exact_offset	(c:int)->int	buf	Return absolute consumed input byte offset, excluding the first offending byte.
+std/unicode_text.gs:541	std_utf_transcode_exact_last_bytes	(c:int)->int	buf	Return complete output bytes emitted in the last nonnegative exact feed.
+std/unicode_text.gs:544	std_utf_transcode_exact_pending_bytes	(c:int)->int	buf	Return bytes required to drain the single already-consumed pending scalar.
+std/unicode_text.gs:547	std_utf_transcode_exact_last_steps	(c:int)->int	buf	Return scheduled transition bound for last nonnegative feed (includes no-op tail).
+std/unicode_text.gs:551	utrans_exact_budget	(cap:int)->int	-	Safe saturated input window for an output byte budget.
+std/unicode_text.gs:555	utrans_exact_drain	(c:int,out:int,cap:int)->int	buf	Flush one cached scalar if its full encoding fits; never consume input while blocked.
+std/unicode_text.gs:562	utrans_exact_step	(c:int,i:int,p:int,out:int,cap:int)->int	buf	Write directly when four bytes fit; otherwise use the fixed scalar scratch.
+std/unicode_text.gs:576	utrans_exact_bulk	(c:int,p:int,n:int,out:int,cap:int)->int	buf	A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
+std/unicode_text.gs:585	utrans_exact_block	(c:int,i:int,p:int,out:int,cap:int,limit:int)->int	buf	Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
+std/unicode_text.gs:602	std_utf_transcode_exact_feed	(c:int,p:int,n:int,out:int,cap:int)->int	buf	a pending scalar's exact byte requirement, has no input, or reports sticky failure.
+std/unicode_text.gs:616	std_utf_transcode_exact_finish	(c:int)->int	buf	Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -33471,6 +33485,145 @@ tools/gs-lsp/gs_lsp.gs:3902	lsp_depth_guard	(d:int) -> int	pure	Return 1 if nest
 tools/gs-lsp/gs_lsp.gs:3905	lsp_check_trunc_cl	(cl:int, avail:int) -> int	buf	Returns 1 if Content-Length exceeds available buffered bytes, else 0.
 tools/gs-lsp/gs_lsp.gs:3908	lsp_open_imp_safe	(path:int) -> int	buf, openat, close	Opens an imported module file read-only with O_NOFOLLOW.
 tools/gs-lsp/gs_lsp.gs:3913	main	() -> int	mmap, openat, read, close, write, net_tcp, proc, exit_group	Entry point dispatching --diag, --self, --self-e2e, or stdio LSP server mode.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:8	lpa_arg_step	(p:int,i:int,b:int)->int	-	Count a bounded CLI string without accepting a truncated argument.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:10	lpa_arg_len	(b:int,cap:int)->int	-	Return byte count through first NUL, or bound+1 for an overlong argument.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:12	lpa_mode	(p:int)->int	-	Compare an exact 7-byte command argument with its terminating NUL.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:17	lpa_version_step	(v:int,i:int,b:int)->int	-	Decode one bounded decimal version digit; reject non-digits without coercion.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:20	lpa_version	(b:int)->int	-	Parse a signed LSP integer version, with a distinct invalid sentinel.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:26	lpa_nibble	(b:int)->int	-	Convert a single canonical lowercase hexadecimal character to its value.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:28	lpa_ticket_step	(ok:int,i:int,p:int,out:int)->int	-	Decode one pair of exact SHA-256 ticket hex digits.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:33	lpa_ticket	(p:int,out:int)->int	-	Reject malformed, truncated, or noncanonical ticket digest strings.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:36	lpa_read_step	(pos:int,i:int,s:int)->int	read,buf	Consume a bounded read-only source stream, with explicit EOF/read status.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:45	lpa_hex_nib	(x:int)->int	-	Convert a nibble into a canonical lowercase hexadecimal output byte.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:47	lpa_hex_step	(acc:int,i:int,src:int,dst:int)->int	-	Encode one exact digest byte into output ASCII.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:51	lpa_hash	(sc:int,digest:int)->int	write,buf	Emit the full 32-byte SHA-256 digest as 64 lowercase hex digits.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:55	lpa_num_rev	(s:int,i:int,b:int)->int	-	Emit one reverse decimal digit of a bounded positive magnitude.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:59	lpa_num_fwd	(acc:int,i:int,b:int,n:int)->int	-	Reverse a small decimal scratch field into forward output order.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:62	lpa_num	(sc:int,v:int)->int	write,buf	Emit a signed, bounded LSP integer as exact JSON decimal.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:67	lpa_esc_step	(pos:int,i:int,src:int,dst:int)->int	-	Escape one validated raw UTF8 byte into a JSON string buffer.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:75	lpa_string	(sc:int,src:int,n:int)->int	write,buf	Emit exact JSON text; all callers validate UTF8 before projecting.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:80	lpa_phrase	(sc:int,reason:int,field:int)->int	write,buf	Emit diagnostic phrase from the shared native authoring contract.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:83	lpa_range	(sc:int,r:int)->int	write,buf	Emit one exact UTF16 LSP Range object.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:90	lpa_diag_step	(err:int,i:int,c:int,sc:int)->int	write,buf	Emit one standard LSP diagnostic, using shared machine code and severity.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:101	lpa_edit_step	(err:int,i:int,c:int,sc:int)->int	write,buf	Emit one standard LSP TextEdit inside the non-executable preview envelope.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:107	lpa_document	(c:int,sc:int)->int	write,buf	Emit an exact VersionedTextDocumentIdentifier.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:112	lpa_snapshot	(c:int,sc:int)->int	write,buf	Emit snapshot identity bound to URI, signed version and complete raw digest.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:119	lpa_action	(c:int,sc:int)->int	write,buf	Emit a disabled CodeAction; its WorkspaceEdit shape is data only, never executable.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:127	lpa_error	(reason:int)->int	write	Emit a stable adapter error code without including unverified text.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:134	lpa_status	(status:int)->int	write	Emit status strings matching the nonmutating adapter command outcomes.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:138	lpa_report	(c:int,sc:int)->int	write,buf	Emit bounded preview report; short writes are failure, never success.
+tools/gs-lsp/gs_lsp_authoring_preview.gs:150	main	()->int	openat,read,close,mmap,write,exit_group	Validate exact command arguments and read current snapshot without changing it.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:7	csg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read the next bounded fixture stream chunk.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:13	csg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one bounded fixture field delimiter.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:16	csg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return next delimiter or exclusive end.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:18	csg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one exact hexadecimal fixture byte.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:22	csg_hex	(b:int,lo:int,hi:int,out:int)->int	-	Decode a bounded fixture field or explicit empty sentinel.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:29	csg_id_step	(acc:int,i:int,b:int)->int	-	Decode numeric fixture ID, rejecting malformed or extra characters.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:32	csg_fixture_row	(bank:int,b:int,lo:int,hi:int,id:int,tmp:int)->int	mmap	Load and independently check exact decoded UTF8 and digest for one row.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:47	csg_fixtures_step	(pos:int,i:int,b:int,n:int,bank:int,tmp:int)->int	mmap	Replay the sequence of fixture rows and keep exact count/failure state.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:56	csg_ctx	(ctx:int,i:int)->int	-	Retrieve one test context pointer by slot.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:58	csg_row	(ctx:int,id:int)->int	-	Retrieve one fixture bank entry.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:60	csg_uri	(ctx:int,u:int)->int	-	Retrieve exact test URI bytes (all have length 12).
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:62	csg_uri_step	(acc:int,i:int,b:int)->int	-	Populate a complete deterministic URI, differing only in its filename letter.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:65	csg_open	(ctx:int,u:int,v:int,id:int)->int	mmap	Open one snapshot from the validated fixture bank.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:68	csg_snapshot	(ctx:int,u:int,v:int,epoch:int,id:int)->int	-	Verify an exact trusted snapshot, version, observed version, epoch, text and digest.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:75	csg_preserved	(ctx:int,u:int,v:int,obs:int,epoch:int,id:int)->int	-	Verify failure preserved prior committed bytes/digest while withholding trust.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:82	csg_ticket	(ctx:int,u:int,v:int,epoch:int,id:int)->int	-	Check an offered identity ticket against the fixture's independent digest.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:85	csg_event	(ctx:int,i:int,kind:int,id:int,sl:int,sc:int,el:int,ec:int)->int	-	Write one complete typed change event referencing validated fixture bytes.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:90	csg_change	(ctx:int,u:int,v:int,count:int)->int	mmap	Submit a complete bounded change batch targeting one exact URI.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:93	csg_full	(ctx:int,u:int,v:int,id:int)->int	mmap	Submit one full replacement event as a complete batch.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:96	csg_scenario_atomic	(ctx:int)->int	mmap	Prove independent URI updates, ordered incremental/full equivalence and tickets.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:107	csg_scenario_recover	(ctx:int)->int	mmap	Prove malformed/newer update invalidation and atomic all-or-none recovery.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:122	csg_scenario_epoch	(ctx:int)->int	mmap	Prove duplicate open rejection, epoch after reopen and deterministic LRU eviction.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:134	csg_scenario_crlf	(ctx:int)->int	mmap	Prove CRLF spanning edits and full-plus-range ordered recovery from untrusted state.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:145	csg_fill_step	(acc:int,i:int,b:int,v:int)->int	-	Fill one ASCII source token content byte.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:147	csg_ascii_token	(b:int,n:int,v:int)->int	-	Build an exact quoted ASCII token of the requested decoded size.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:151	csg_escape_step	(acc:int,i:int,b:int)->int	-	Emit one six-byte JSON escape for ASCII x without source normalization.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:155	csg_max_escaped	(b:int)->int	-	Build exactly 393218 encoded bytes representing 65536 raw bytes.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:159	csg_large_event	(ctx:int,i:int,kind:int,token:int,tn:int,sl:int,sc:int,el:int,ec:int)->int	-	Write a typed event referencing a large prebuilt token.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:164	csg_digest_x	(b:int)->int	-	Store independently computed SHA for exactly 65536 ASCII x bytes.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:166	csg_digest_yz	(b:int)->int	-	Store independently computed SHA for 5000 y plus 8192 z bytes.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:168	csg_large_check	(ctx:int,state:int,v:int,observed:int,n:int,digest:int)->int	mmap	Check a trusted or preserved large snapshot against exact stored digest.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:176	csg_scenario_large	(ctx:int)->int	mmap	Prove lossless max-token transport, >4KiB increment, overflow and bounded batches.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:202	csg_scenario_identity	(ctx:int)->int	mmap	Prove malformed transport/newer invalidation and exact version/URI rejection.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:219	csg_scenario_session	(ctx:int)->int	mmap	Prove session identity prevents old tickets matching after cache reset/restart.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:229	csg_digest_same	(b:int)->int	-	Store independently computed digest for the same-byte-length replacement witness.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:231	csg_many_events	(acc:int,i:int,ctx:int)->int	-	Prepare a bounded list of exactly 64 full events for the batch boundary.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:233	csg_scenario_same_length	(ctx:int)->int	mmap	Prove same-length source change invalidates SHA-bound ticket and exactly 64 events succeed.
+tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:244	main	()->int	openat,read,close,mmap,write,exit_group	Execute all exact fixture, cache-state and capacity witnesses; no live editor I/O.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:8	lug_read_step	(pos:int,i:int,s:int)->int	read,buf	Read an exact bounded fixture stream, without truncating on short read.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:16	lug_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Advance toward a delimiter within a bounded fixture field.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:19	lug_find	(b:int,lo:int,hi:int,d:int)->int	-	Find a field boundary or return its exclusive end.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:22	lug_nibble	(x:int)->int	-	Decode one canonical lowercase hexadecimal digit.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:24	lug_decode_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one exact source byte, rejecting an invalid hex pair.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:29	lug_decode	(b:int,lo:int,hi:int,out:int)->int	-	Decode bounded source hex or the explicit empty sentinel.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:36	lug_decimal_step	(v:int,i:int,b:int)->int	-	Decode one nonnegative bounded decimal character for a packed coordinate.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:39	lug_value	(b:int,lo:int,hi:int)->int	-	Parse a packed coordinate or the explicit invalid-boundary value -1.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:43	lug_expect_step	(ok:int,i:int,m:int,n:int,b:int,hi:int,s:int)->int	-	Verify a single fixture map entry, inverse and any UTF16 surrogate gap.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:54	lug_invalid_step	(ok:int,i:int,m:int,n:int)->int	-	Ensure a rejected source publishes no valid coordinate from its prefix.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:57	lug_invalid_word	(b:int,lo:int,hi:int)->int	-	Recognize an explicit malformed-UTF8 witness, not an arbitrary parse error.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:61	lug_row	(mem:int,b:int,lo:int,hi:int)->int	buf	Replay one exact three-column fixture; return 1 valid, 2 malformed, 0 failure.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:75	lug_rows_step	(pos:int,i:int,b:int,n:int,mem:int)->int	buf	Replay all bounded rows and accumulate independent valid/malformed counts.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:85	lug_fill_step	(acc:int,i:int,b:int)->int	-	Fill the maximum-length ASCII witness without external source mutation.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:87	lug_bounds	()->int	mmap	Verify the inclusive 65536-byte bound and strict inverse endpoint.
+tools/gs-lsp/gs_lsp_utf16_snapshot_gate.gs:95	main	()->int	openat,read,close,mmap,write,exit_group	Run native exact map corpus and capacity witnesses with no source writes.
+tools/gs-lsp/lsp_authoring_action_core.gs:13	lsa_get	(c:int,slot:int)->int	-	Read a context value by fixed slot number.
+tools/gs-lsp/lsp_authoring_action_core.gs:15	lsa_put	(c:int,slot:int,v:int)->int	-	Store a fixed context slot and return context pointer for sequencing.
+tools/gs-lsp/lsp_authoring_action_core.gs:17	lsa_fail	(c:int,status:int,reason:int)->int	-	Clear all publishable edits and diagnostics on any failure.
+tools/gs-lsp/lsp_authoring_action_core.gs:20	lsa_equal_step	(ok:int,i:int,a:int,b:int)->int	-	Compare raw bytes exactly; no URI normalization or hash prefix matching.
+tools/gs-lsp/lsp_authoring_action_core.gs:22	lsa_equal	(a:int,b:int,n:int)->int	-	Return one for exact same-length byte identity.
+tools/gs-lsp/lsp_authoring_action_core.gs:24	lsa_identity	(c:int)->int	mmap	Establish exact raw snapshot identity before creating any code action.
+tools/gs-lsp/lsp_authoring_action_core.gs:31	lsa_ticket_matches	(c:int,uri:int,u:int,v:int,digest:int)->int	-	Compare offered ticket against the exact current URI, revision and full digest.
+tools/gs-lsp/lsp_authoring_action_core.gs:35	lsa_project_step	(ok:int,i:int,c:int)->int	buf	Project one shared authoring edit; validate both byte ranges and replacement text.
+tools/gs-lsp/lsp_authoring_action_core.gs:46	lsa_manual	(c:int,a:int,error:int)->int	-	Project a manual diagnostic, never retaining a partial edit list.
+tools/gs-lsp/lsp_authoring_action_core.gs:51	lsa_prepare	(c:int)->int	buf	Execute authoring scan from a validated immutable snapshot identity.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:17	lsc_cache_bytes	()->int	-	Return exact bytes required for the caller-owned cache.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:19	lsc_work_bytes	()->int	-	Return exact bytes required for the caller-owned work buffer.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:21	lsc_slot	(c:int,i:int)->int	-	Compute physical base of one fixed cache slot.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:23	lsc_get	(p:int,i:int)->int	-	Read one slot/work metadata value.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:25	lsc_put	(p:int,i:int,v:int)->int	-	Store one metadata value with pointer-safe sequencing.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:27	lsc_clear_step	(acc:int,i:int,c:int)->int	-	Clear each slot's authoritative occupancy during initialization.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:29	lsc_init	(c:int,session:int)->int	-	Initialize a cache with a caller-supplied unique positive server-session identity.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:32	lsc_equal_step	(ok:int,i:int,a:int,b:int)->int	-	Compare bytes exactly without normalization or URI prefix matching.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:34	lsc_equal	(a:int,b:int,n:int)->int	-	Return one for exact byte equality.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:36	lsc_find_step	(found:int,i:int,c:int,uri:int,u:int)->int	-	Find matching URI in occupied slots; no active-buffer fallback.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:40	lsc_find	(c:int,uri:int,u:int)->int	-	Locate a cached document by exact URI bytes.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:43	lsc_trusted	(c:int,uri:int,u:int)->int	-	Return trusted snapshot slot only; untrusted or evicted documents are invisible.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:46	lsc_pick_step	(best:int,i:int,c:int)->int	-	Pick first unused slot, otherwise least-recently committed slot.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:51	lsc_uri_byte_step	(ok:int,i:int,b:int)->int	-	Reject raw control bytes in identity URI without normalizing any other byte.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:54	lsc_identity_valid	(uri:int,u:int,v:int,w:int)->int	buf	Validate opaque URI bytes and explicit signed LSP integer revision.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:58	lsc_decode_error	(k:int,tn:int)->int	-	Map transport failure to cache error without using partial output.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:60	lsc_commit	(c:int,s:int,src:int,n:int,v:int,digest:int)->int	-	Commit a validated staged source and exact digest as one trusted snapshot.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:67	lsc_duplicate_open	(s:int,v:int,token:int,tn:int,w:int)->int	buf	Reject duplicate opens; ambiguous different bytes invalidate trust, exact replay does not.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:73	lsc_open	(c:int,uri:int,u:int,v:int,token:int,tn:int,w:int)->int	mmap	Open an exact full snapshot; allocate new epoch only after complete valid decode.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:84	lsc_reject_newer	(s:int,v:int,reason:int)->int	-	Mark a newer invalid event as observed but preserve prior committed bytes/hash.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:86	lsc_stage_fail	(w:int,reason:int)->int	-	Record one staging failure without exposing intermediate bytes.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:88	lsc_stage_done	(w:int,dst:int,n:int)->int	-	Swap between the two disjoint staging buffers after one validated change.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:91	lsc_event_step	(w:int,i:int,events:int)->int	buf	Apply one full or strict UTF16 range event to staging, never the live slot.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:113	lsc_change	(c:int,uri:int,u:int,v:int,events:int,count:int,w:int)->int	mmap	Apply a complete ordered didChange batch against exact URI and newer version.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:129	lsc_close	(c:int,uri:int,u:int)->int	-	Close exact URI; all old tickets lose authority, even if later reopened.
+tools/gs-lsp/lsp_document_snapshot_cache.gs:132	lsc_ticket_matches	(c:int,uri:int,u:int,v:int,epoch:int,session:int,digest:int)->int	-	Validate trusted ticket URI/version/open-epoch/server-session/full raw SHA256.
+tools/gs-lsp/lsp_json_string_transport.gs:9	ldt_put	(s:int,slot:int,v:int)->int	-	Store a decoder state slot and return the state pointer.
+tools/gs-lsp/lsp_json_string_transport.gs:11	ldt_hex	(x:int)->int	-	Decode a hexadecimal JSON escape digit (both ASCII cases).
+tools/gs-lsp/lsp_json_string_transport.gs:13	ldt_hex_step	(v:int,i:int,b:int)->int	-	Accumulate exactly four escape digits without accepting invalid characters.
+tools/gs-lsp/lsp_json_string_transport.gs:16	ldt_hex4	(src:int,pos:int,hi:int)->int	-	Decode one complete UTF16 code unit from a bounded JSON token.
+tools/gs-lsp/lsp_json_string_transport.gs:19	ldt_byte	(s:int,dst:int,cap:int,v:int,next:int)->int	-	Append one staging byte with exact capacity accounting.
+tools/gs-lsp/lsp_json_string_transport.gs:23	ldt_scalar_step	(acc:int,i:int,dst:int,cp:int)->int	-	Emit one canonical UTF8 byte of a validated Unicode scalar.
+tools/gs-lsp/lsp_json_string_transport.gs:26	ldt_scalar	(s:int,dst:int,cap:int,cp:int,next:int)->int	-	Append one Unicode scalar using the canonical scalar encoder.
+tools/gs-lsp/lsp_json_string_transport.gs:31	ldt_unicode	(s:int,src:int,hi:int,dst:int,cap:int,p:int)->int	-	Decode escaped UTF16 units, including an adjacent required surrogate pair.
+tools/gs-lsp/lsp_json_string_transport.gs:39	ldt_escape	(s:int,src:int,hi:int,dst:int,cap:int,p:int)->int	-	Decode one JSON escape; reject unknown escapes and incomplete strings.
+tools/gs-lsp/lsp_json_string_transport.gs:46	ldt_step	(s:int,i:int,src:int,hi:int,dst:int,cap:int)->int	-	Decode the next raw or escaped content byte within the complete token.
+tools/gs-lsp/lsp_json_string_transport.gs:53	ldt_decode	(dst:int,cap:int,src:int,n:int,s:int)->int	buf	Decode one complete JSON string token without any silent truncation.
+tools/gs-lsp/lsp_utf16_snapshot.gs:9	lsm_clear_step	(acc:int,i:int,map:int)->int	-	Initialize one map entry to the invalid-boundary sentinel.
+tools/gs-lsp/lsp_utf16_snapshot.gs:11	lsm_scalar	(map:int,s:int)->int	-	Store one validated scalar receipt and update UTF16 coordinate state.
+tools/gs-lsp/lsp_utf16_snapshot.gs:19	lsm_feed_step	(ok:int,i:int,src:int,map:int,s:int)->int	buf	Feed one exact raw byte through the canonical stream decoder.
+tools/gs-lsp/lsp_utf16_snapshot.gs:25	lsm_build	(map:int,src:int,n:int,s:int)->int	buf	Build every valid source boundary, rejecting incomplete or malformed UTF8.
+tools/gs-lsp/lsp_utf16_snapshot.gs:36	lsm_at	(map:int,n:int,byte:int)->int	-	Return packed coordinate for a strict scalar/line-break boundary.
+tools/gs-lsp/lsp_utf16_snapshot.gs:39	lsm_inverse_step	(found:int,i:int,map:int,wanted:int)->int	-	Locate one exact packed coordinate with no clamping or surrogate splitting.
+tools/gs-lsp/lsp_utf16_snapshot.gs:42	lsm_offset	(map:int,n:int,line:int,ch:int)->int	-	Inverse LSP mapping; rejects stale/out-of-line/mid-surrogate positions.
+tools/gs-lsp/lsp_utf16_snapshot.gs:46	lsm_range	(map:int,n:int,lo:int,hi:int,out:int)->int	-	Resolve a half-open byte span to four exact LSP UTF16 fields.
+tools/gs-lsp/lsp_utf16_snapshot.gs:52	lsm_validate_step	(ok:int,i:int,src:int,s:int)->int	buf	Validate raw UTF8 chunks without constructing a coordinate map.
+tools/gs-lsp/lsp_utf16_snapshot.gs:55	lsm_validate_utf8	(src:int,n:int,s:int)->int	buf	Require complete scalar sequences for URI and replacement text.
 tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:15	mfsg_ub	(b:int, o:int) -> int	buf	Perform mfsg ub (effect: mmap).
 tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:17	mfsg_sb	(b:int, o:int, v:int) -> int	buf	Perform mfsg sb (effect: mmap).
 tools/gs-mcp-fs-index-guard/de3_mcp_fleet_sync_guard.gs:23	mfsg_is_release_env	(b:int, n:int) -> int	buf	Perform mfsg is release env (effect: mmap).

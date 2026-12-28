@@ -504,3 +504,118 @@ effect(mmap) fn std_utf_transcode_finish(c:int)->int =
   let err=buf_u64(b,16)==1 ? std_utf8_stream_finish(b+80) :
     (buf_u64(b,48)!=0 || buf_u64(b,64)!=0 ? -2 : 0) in
   err<0 ? (utf8s_put(b,0,err)&0)+err : utf8s_put(b,0,1)&0;
+
+// Exact atomic-scalar output backpressure v1, separate ABI from the conservative
+// 176-byte transcode context. First 176 bytes preserve the strict shared decoder;
+// +176 last output bytes, +184 last consumed input prefix, +192 pending byte count,
+// +200 one complete scalar's encoded bytes (<=4), +208 scheduled transition bound.
+// A pending scalar is consumed once and cached until the entire encoding fits;
+// no partial scalar output, no input replay, no retained caller pointer.
+// Empty input can drain pending output. Capacity 0 is valid and may stage
+// one complete scalar; insufficient pending capacity returns 0 with pending_bytes>0.
+// Finish returns retryable -4 while any output remains pending.
+// Output-window proof: each completed scalar consumes <=4 input bytes and emits
+// >=1 output byte. A call can complete at most available_output_bytes+1 scalars
+// before pending backpressure, so min(n,4*(remaining+1)) iterations suffice,
+// with saturated checked arithmetic. At most 64-byte blocks use the conservative
+// bulk transition wherever safe, then the exact scalar scratch slow path.
+// No-op tail steps are bounded by useful work;
+// terminal failures never cause a subsequent scan. Existing malformed/EOF offsets
+// and explicit endian/BOM policy are unchanged.
+
+/// Size of exact-capacity transcode context, including one scalar receipt.
+fn std_utf_transcode_exact_context_size()->int = 216;
+
+/// Initialize exact-capacity state without changing the conservative ABI.
+effect(mmap) fn std_utf_transcode_exact_init(c:int,direction:int,endian:int)->int =
+  c==0 ? -4 :
+  let r=std_utf_transcode_init(c,direction,endian) in r!=0 ? r :
+  let a=utf8s_put(c+(r&0),176,0) in let b=utf8s_put(a,184,0) in
+  let d=utf8s_put(b,192,0) in utf8s_put(d,208,0)&0;
+
+/// Return exact decoder status; pending backpressure is active status, not an error.
+effect(mmap) fn std_utf_transcode_exact_status(c:int)->int = std_utf_transcode_status(c);
+/// Return absolute consumed input byte offset, excluding the first offending byte.
+effect(mmap) fn std_utf_transcode_exact_offset(c:int)->int = std_utf_transcode_offset(c);
+/// Return complete output bytes emitted in the last nonnegative exact feed.
+effect(mmap) fn std_utf_transcode_exact_last_bytes(c:int)->int =
+  c==0 ? -4 : buf_u64(c,176);
+/// Return bytes required to drain the single already-consumed pending scalar.
+effect(mmap) fn std_utf_transcode_exact_pending_bytes(c:int)->int =
+  c==0 ? -4 : buf_u64(c,192);
+/// Return scheduled transition bound for last nonnegative feed (includes no-op tail).
+effect(mmap) fn std_utf_transcode_exact_last_steps(c:int)->int =
+  c==0 ? -4 : buf_u64(c,208);
+
+/// Safe saturated input window for an output byte budget.
+fn utrans_exact_budget(cap:int)->int =
+  cap>=2305843009213693951 ? 9223372036854775807 : 4*(cap+1);
+
+/// Flush one cached scalar if its full encoding fits; never consume input while blocked.
+effect(mmap) fn utrans_exact_drain(c:int,out:int,cap:int)->int =
+  let n=buf_u64(c,192) in n==0 || n>cap ? c :
+  let w=buf_copy(out,c+200,n) in
+  let a=utf8s_put(c+(w&0),176,n) in utf8s_put(a,192,0);
+
+/// Accept one input byte exactly once using the shared strict decoder transition.
+/// Write directly when four bytes fit; otherwise use the fixed scalar scratch.
+effect(mmap) fn utrans_exact_step(c:int,i:int,p:int,out:int,cap:int)->int =
+  buf_u64(c,0)<0 || buf_u64(c,192)>0 ? c :
+  let written=buf_u64(c,176) in let rem=cap-written in
+  let dest=rem>=4 ? out+written : c+200 in
+  let a=utf8s_put(c,32,0) in let b=utrans_step(a,i,p,dest) in
+  buf_u64(b,0)<0 ? b :
+  let d=utf8s_put(b,184,buf_u64(b,184)+1) in let n=buf_u64(d,32) in
+  n==0 ? d :
+  n>rem ? utf8s_put(d,192,n) :
+  let copied=rem>=4 ? 0 : buf_copy(out+written,c+200,n) in
+  utf8s_put(d+(copied&0),176,written+n);
+
+
+/// A safe bulk prefix uses the established conservative parser without per-byte wrapper overhead.
+effect(mmap) fn utrans_exact_bulk(c:int,p:int,n:int,out:int,cap:int)->int =
+  let scheduled=utf8s_put(c,208,buf_u64(c,208)+n) in
+  let got=std_utf_transcode_feed(scheduled,p,n,out,cap) in
+  got<0 ? scheduled :
+  let a=utf8s_put(scheduled,184,buf_u64(scheduled,184)+got) in
+  utf8s_put(a,176,buf_u64(a,176)+std_utf_transcode_last_bytes(a));
+
+/// Bound no-op work to one 64-byte block after backpressure or terminal error.
+/// Reuse conservative bulk processing for the guaranteed-fit prefix, then exact tail.
+effect(mmap) fn utrans_exact_block(c:int,i:int,p:int,out:int,cap:int,limit:int)->int =
+  let pos=buf_u64(c,184) in
+  buf_u64(c,0)<0 || buf_u64(c,192)>0 || pos>=limit ? c :
+  let block=limit-pos<64 ? limit-pos : 64 in
+  let written=buf_u64(c,176) in let room=cap-written in
+  let safe=room/4<block ? room/4 : block in
+  let a=safe==0 ? c : utrans_exact_bulk(c,p+pos,safe,out+written,room) in
+  buf_u64(a,0)<0 ? a :
+  let start=buf_u64(a,184) in let left=block-(start-pos) in
+  left<=0 ? a :
+  let b=utf8s_put(a,208,buf_u64(a,208)+left) in
+  iterate(utrans_exact_step,left,b,p+start,out,cap);
+
+/// Exact-capacity feed. Return accepted input prefix; query emitted and pending bytes.
+/// Positive capacity needs a writable output, nonempty input needs a readable source.
+/// Capacity <=3 is supported; a zero-consumed call either drains output, reports
+/// a pending scalar's exact byte requirement, has no input, or reports sticky failure.
+effect(mmap) fn std_utf_transcode_exact_feed(c:int,p:int,n:int,out:int,cap:int)->int =
+  c==0 || n<0 || cap<0 || (n>0 && p==0) || (cap>0 && out==0) ? -4 :
+  let st=buf_u64(c,0) in st==1 ? -4 : st<0 ? st :
+  let a=utf8s_put(c,176,0) in let b=utf8s_put(a,184,0) in
+  let d=utf8s_put(b,208,0) in let e=utrans_exact_drain(d,out,cap) in
+  buf_u64(e,192)>0 ? 0 :
+  let budget=utrans_exact_budget(cap-buf_u64(e,176)) in
+  let steps=n<budget ? n : budget in
+  let blocks=steps/64+(steps%64==0 ? 0 : 1) in
+  let g=blocks==0 ? e : iterate(utrans_exact_block,blocks,e,p,out,cap,steps) in
+  buf_u64(g,184);
+
+/// Finish only after pending scalar output has been drained.
+/// Retryable -4 preserves pending bytes and active state; parser EOF errors remain sticky.
+effect(mmap) fn std_utf_transcode_exact_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st :
+  buf_u64(c,192)>0 ? -4 :
+  let a=utf8s_put(c,176,0) in let b=utf8s_put(a,184,0) in
+  let d=utf8s_put(b,208,0) in std_utf_transcode_finish(d);

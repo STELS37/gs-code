@@ -1,0 +1,176 @@
+
+/// Independent UTF8 width and packing from scalar arithmetic.
+fn trxe_w8(cp:int)->int = cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+/// Independent exact UTF8 byte packing.
+fn trxe_e8(cp:int,n:int)->int =
+  n==1 ? cp :
+  n==2 ? 192+cp/64+256*(128+cp%64) :
+  n==3 ? 224+cp/4096+256*(128+(cp/64)%64)+65536*(128+cp%64) :
+  240+cp/262144+256*(128+(cp/4096)%64)+65536*(128+(cp/64)%64)+16777216*(128+cp%64);
+/// Independent endian unit packing.
+fn trxe_unit(u:int,be:int)->int = be==0 ? u : (u%256)*256+u/256;
+/// Independent exact UTF16 scalar/pair packing.
+fn trxe_e16(cp:int,be:int)->int =
+  cp<65536 ? trxe_unit(cp,be) :
+  trxe_unit(55296+(cp-65536)/1024,be)+65536*trxe_unit(56320+(cp-65536)%1024,be);
+
+/// Compare exact bytes.
+effect(mmap) fn trxe_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Verify blocked drain leaves complete scalar pending and emits no partial bytes.
+effect(mmap) fn trxe_drain(c:int,out:int,n:int)->bool =
+  std_utf_transcode_exact_finish(c)!=-4 ? false :
+  let a=std_utf_transcode_exact_feed(c,0,0,out,n-1) in
+  a!=0 || std_utf_transcode_exact_last_bytes(c)!=0 ||
+    std_utf_transcode_exact_pending_bytes(c)!=n ||
+    std_utf_transcode_exact_last_steps(c)!=0 || buf_u64(out,0)!=-1 ? false :
+  std_utf_transcode_exact_feed(c,0,0,out,n)==0 &&
+    std_utf_transcode_exact_last_bytes(c)==n && std_utf_transcode_exact_pending_bytes(c)==0;
+
+/// One scalar, varied input cut and exact output capacity 0..4.
+effect(mmap) fn trxe_run(p:int,cp:int,be:int,dir:int)->bool =
+  let n8=trxe_w8(cp) in let n16=cp<65536 ? 2 : 4 in
+  let w=buf_set_u64(p,0,trxe_e8(cp,n8)) in
+  let q=buf_set_u64(p+(w&0),16,trxe_e16(cp,be)) in
+  let src=dir==1 ? p : p+16 in let want=dir==1 ? p+16 : p in
+  let n=dir==1 ? n8 : n16 in let target=dir==1 ? n16 : n8 in
+  let cut=cp%(n+1) in let cap=cp%5 in let c=p+64 in let out=p+320 in
+  let init=std_utf_transcode_exact_init(c+(q&0),dir,be) in
+  let can=buf_set_u64(out+(init&0),0,-1) in
+  let a=std_utf_transcode_exact_feed(c+(can&0),src,cut,0,0) in
+  a!=cut || std_utf_transcode_exact_last_bytes(c)!=0 ||
+    std_utf_transcode_exact_offset(c)!=cut || buf_u64(out,0)!=-1 ? false :
+  let b=std_utf_transcode_exact_feed(c,src+cut,n-cut,out,cap) in
+  b!=n-cut || std_utf_transcode_exact_status(c)!=0 || std_utf_transcode_exact_offset(c)!=n ? false :
+  let pending=std_utf_transcode_exact_pending_bytes(c) in
+  pending!=(cap<target ? target : 0) ? false :
+  pending>0 ?
+    (pending==target && std_utf_transcode_exact_last_bytes(c)==0 &&
+      trxe_drain(c,out,target) && iterate(trxe_eq,target,1,out,want)==1 &&
+      (buf_byte(out,target)&255)==255 && std_utf_transcode_exact_finish(c)==0) :
+    (std_utf_transcode_exact_last_bytes(c)==target &&
+      iterate(trxe_eq,target,1,out,want)==1 &&
+      (buf_byte(out,target)&255)==255 && std_utf_transcode_exact_finish(c)==0);
+
+/// Exhaust all valid scalars for both directions and endian policies.
+effect(mmap) fn trxe_scalar(acc:int,cp:int,p:int)->int =
+  acc<0 ? acc : cp>=55296 && cp<=57343 ? acc :
+  trxe_run(p,cp,0,1)==false || trxe_run(p,cp,1,1)==false ||
+    trxe_run(p,cp,0,2)==false || trxe_run(p,cp,1,2)==false ? -1 : acc+1;
+
+/// Drive one chunk with exact capacity, draining pending scalars without input replay.
+effect(mmap) fn trxe_driver(acc:int,i:int,p:int,src:int,end:int,cap:int)->int =
+  acc<0 ? acc :
+  let off=acc>>5 in let written=acc&31 in let c=p+64 in
+  let pending=std_utf_transcode_exact_pending_bytes(c) in
+  off==end && pending==0 ? acc :
+  let budget=pending>cap ? pending : cap in
+  let got=std_utf_transcode_exact_feed(c,src+off,end-off,p+320+written,budget) in
+  let outn=std_utf_transcode_exact_last_bytes(c) in
+  got<0 || got>end-off || outn>budget || std_utf_transcode_exact_status(c)!=0 ||
+    std_utf_transcode_exact_offset(c)!=off+got ||
+    std_utf_transcode_exact_last_steps(c)>4*(budget+1) ||
+    (got==0 && outn==0) ? -1 : ((off+got)<<5)+written+outn;
+
+/// Consume all parts selected by one partition mask.
+effect(mmap) fn trxe_cut(acc:int,i:int,p:int,mask:int,dir:int,cap:int)->int =
+  acc<0 ? acc : (i!=13 && ((mask>>i)&1)==0) ? acc :
+  let prev=acc>>5 in let n=i+1-prev in let src=dir==1 ? p : p+16 in
+  let result=iterate(trxe_driver,2*n+4,acc,p,src,i+1,cap) in
+  result<0 || (result>>5)!=i+1 || std_utf_transcode_exact_pending_bytes(p+64)!=0 ? -1 : result;
+
+/// All masks crossed with all five output capacities including 0..3.
+effect(mmap) fn trxe_partition(rc:int,k:int,p:int,dir:int,be:int)->int =
+  rc!=0 ? rc :
+  let a=std_utf_transcode_exact_init(p+64,dir,be) in
+  let b=iterate(trxe_cut,14,a,p,k/5,dir,k%5) in
+  b!=462 ? 2 :
+  let want=dir==1 ? p+16 : p in
+  iterate(trxe_eq,14,1,p+320,want)!=1 ||
+    std_utf_transcode_exact_finish(p+64)!=0 ? 3 : 0;
+
+/// Exhaust 8192 input partitions crossed with capacities 0..4 and all policies.
+effect(mmap) fn trxe_parts(p:int)->int =
+  let a=buf_set_u64(p,0,-2113943866120881169) in let b=buf_set_u64(p+(a&0),8,143596324957314) in
+  let d=buf_set_u64(p+(b&0),16,65583948746522367) in let e=buf_set_u64(p+(d&0),24,244378677092524) in
+  let x=iterate(trxe_partition,40960,0,p+(e&0),1,0) in
+  let y=iterate(trxe_partition,40960,x,p,2,0) in y!=0 ? y :
+  let f=buf_set_u64(p,16,-1657253194616471554) in let g=buf_set_u64(p+(f&0),24,73522287782944) in
+  let z=iterate(trxe_partition,40960,0,p+(g&0),1,1) in
+  iterate(trxe_partition,40960,z,p,2,1);
+
+/// Confirm a consumed scalar survives input destruction and zero-capacity calls.
+effect(mmap) fn trxe_pending(p:int)->int =
+  let c=p+64 in let out=p+320 in let w=buf_set_u64(p,0,2191106032) in
+  let a=std_utf_transcode_exact_init(c+(w&0),1,0) in let can=buf_set_u64(out+(a&0),0,-1) in
+  let n=std_utf_transcode_exact_feed(c+(can&0),p,4,out,3) in
+  n!=4 || std_utf_transcode_exact_pending_bytes(c)!=4 || buf_u64(out,0)!=-1 ||
+    std_utf_transcode_exact_feed(c,p,4,0,1)!=-4 ||
+    std_utf_transcode_exact_feed(c,p,-1,out,4)!=-4 ||
+    std_utf_transcode_exact_pending_bytes(c)!=4 || std_utf_transcode_exact_offset(c)!=4 ? 4 :
+  let kill=buf_set_u64(p,0,-1) in
+  trxe_drain(c+(kill&0),out,4)==false ||
+    (buf_u64(out,0)&4294967295)!=3728922685 ||
+    std_utf_transcode_exact_offset(c)!=4 || std_utf_transcode_exact_finish(c)!=0 ? 5 : 0;
+
+/// Large input with zero capacity must schedule bounded work and never repeat scan.
+effect(mmap) fn trxe_zero_bound()->int =
+  let p=sys_mmap_rw(8192) in let c=p+4096 in let out=c+256 in
+  let w=buf_set_u64(p,0,4702111234474983745) in let a=std_utf_transcode_exact_init(c+(w&0),1,0) in
+  let x=std_utf_transcode_exact_feed(c+(a&0),p,4096,0,0) in
+  x!=1 || std_utf_transcode_exact_pending_bytes(c)!=2 ||
+    std_utf_transcode_exact_last_steps(c)!=4 ? 6 :
+  let y=std_utf_transcode_exact_feed(c,p+1,4095,0,0) in
+  y!=0 || std_utf_transcode_exact_offset(c)!=1 || std_utf_transcode_exact_last_steps(c)!=0 ? 7 :
+  let z=std_utf_transcode_exact_feed(c,p+1,4095,out,2) in
+  z!=1 || std_utf_transcode_exact_last_bytes(c)!=2 ||
+    std_utf_transcode_exact_pending_bytes(c)!=2 || std_utf_transcode_exact_offset(c)!=2 ||
+    std_utf_transcode_exact_last_steps(c)!=4 ||
+    (buf_byte(out,0)&255)!=65 || (buf_byte(out,1)&255)!=0 ? 8 : 0;
+
+/// Malformed and truncated source keeps prior valid output and exact accepted offset.
+effect(mmap) fn trxe_errors(p:int)->int =
+  let c=p+64 in let out=p+320 in let a=std_utf_transcode_exact_init(c,1,0) in
+  let w=buf_set_u64(p+(a&0),0,8577601) in
+  let n=std_utf_transcode_exact_feed(c+(w&0),p,3,out,16) in
+  n!=3 || std_utf_transcode_exact_last_bytes(c)!=2 ||
+    std_utf_transcode_exact_finish(c)!=-2 || std_utf_transcode_exact_offset(c)!=3 ? 9 :
+  let b=std_utf_transcode_exact_init(c,2,1) in let q=buf_set_byte(p+(b&0),0,220) in
+  let z=std_utf_transcode_exact_feed(c+(q&0),p,1,0,0) in
+  z!=0 || std_utf_transcode_exact_status(c)!=-1 || std_utf_transcode_exact_offset(c)!=0 ||
+    std_utf_transcode_exact_feed(c,p,1,out,4)!=-1 ? 10 : 0;
+
+
+/// Exact fit (1, 2, 3, or 4 bytes) emits immediately, not a spurious pending output.
+effect(mmap) fn trxe_fit_one(p:int,cp:int,dir:int,cap:int)->bool =
+  let n8=trxe_w8(cp) in let n16=cp<65536 ? 2 : 4 in
+  let a=buf_set_u64(p,0,trxe_e8(cp,n8)) in let b=buf_set_u64(p+(a&0),16,trxe_e16(cp,0)) in
+  let src=dir==1 ? p : p+16 in let want=dir==1 ? p+16 : p in
+  let n=dir==1 ? n8 : n16 in let c=p+64 in let out=p+320 in
+  let ini=std_utf_transcode_exact_init(c+(b&0),dir,0) in
+  let can=buf_set_u64(out+(ini&0),0,-1) in
+  std_utf_transcode_exact_feed(c+(can&0),src,n,out,cap)==n &&
+    std_utf_transcode_exact_pending_bytes(c)==0 && std_utf_transcode_exact_last_bytes(c)==cap &&
+    iterate(trxe_eq,cap,1,out,want)==1 && (buf_byte(out,cap)&255)==255 &&
+    std_utf_transcode_exact_finish(c)==0;
+
+/// Immediate exact-fit output for all small capacities in both directions.
+effect(mmap) fn trxe_fit(p:int)->int =
+  trxe_fit_one(p,65,2,1)==false || trxe_fit_one(p,233,2,2)==false ||
+    trxe_fit_one(p,8364,2,3)==false || trxe_fit_one(p,65,1,2)==false ||
+    trxe_fit_one(p,128578,1,4)==false ? 13 : 0;
+
+/// Exact backpressure, all capacities, all scalar values and strict errors.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  let a=trxe_pending(p) in a!=0 ? sys_exit(a) :
+  let b=trxe_zero_bound() in b!=0 ? sys_exit(b) :
+  let c=trxe_errors(p) in c!=0 ? sys_exit(c) :
+  let fit=trxe_fit(p) in fit!=0 ? sys_exit(fit) :
+  std_utf_transcode_exact_context_size()!=216 || utrans_exact_budget(0)!=4 ||
+    utrans_exact_budget(1)!=8 || utrans_exact_budget(2305843009213693950)!=9223372036854775804 ||
+    utrans_exact_budget(2305843009213693951)!=9223372036854775807 ||
+    utrans_exact_budget(9223372036854775807)!=9223372036854775807 ? sys_exit(11) :
+  let d=trxe_parts(p) in d!=0 ? sys_exit(d) :
+  let e=iterate(trxe_scalar,1114112,0,p) in sys_exit(e!=1112064 ? 12 : 0);
