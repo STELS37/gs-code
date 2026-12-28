@@ -31663,63 +31663,26 @@ tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:345	mb_fill_argv	(argv:int, abuf
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:363	mb_exec_chromium	(mem:int, cfg:int, bin:int) -> int	buf, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Invokes execve to launch Chromium with the prepared argv.
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:385	mb_run_exec	(mem:int, cfg:int) -> int	buf, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Checks port state and runs or skips Chromium exec.
 tools/gs-fleet-watchdog/mexc_browser_wrapper.gs:414	main	() -> int	mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group	Entry point for mexc_browser_wrapper CLI.
-tools/gs-fmt/gs_fmt.gs:15	w22_gs_fmt_16aa5b_sget	(st:int, slot:int) -> int	-	Loads the 64-bit formatter state slot at index slot from st.
-tools/gs-fmt/gs_fmt.gs:17	w22_gs_fmt_16aa5b_sset	(st:int, slot:int, v:int) -> int	-	Stores value v into the 64-bit formatter state slot at index slot in st.
-tools/gs-fmt/gs_fmt.gs:28	reset_step	(acc:int, i:int, st:int) -> int	-	Zeroes a single formatter state slot at index i during state reset.
-tools/gs-fmt/gs_fmt.gs:32	reset_state	(st:int) -> int	-	Resets all formatter state slots to defaults with line counter initialized to 1.
-tools/gs-fmt/gs_fmt.gs:38	w22_gs_fmt_16aa5b_fnv_step	(h:int, b:int) -> int	-	Folds one byte b into the 62-bit FNV-1a running hash h.
-tools/gs-fmt/gs_fmt.gs:44	gfw16_is_ident_char	(c:int) -> int	-	Returns 1 if byte c can continue a GS identifier (alphanumeric or underscore).
-tools/gs-fmt/gs_fmt.gs:48	flush_ident	(st:int) -> int	-	Finalizes the current identifier token hash and updates formatter stats.
-tools/gs-fmt/gs_fmt.gs:61	push_ident_char	(st:int, c:int) -> int	-	Appends byte c to the current identifier prefix buffer and running hash.
-tools/gs-fmt/gs_fmt.gs:68	w27_fmt_set_err	(st:int, code:int) -> int	-	Records the first non-zero formatter error code in state slot 1.
-tools/gs-fmt/gs_fmt.gs:72	lint_byte	(st:int, c:int) -> int	-	Processes one source byte through the lexer/brace/lint state machine.
-tools/gs-fmt/gs_fmt.gs:126	lint_step	(acc:int, idx:int, st:int) -> int	-	Feeds source byte at index idx into lint_byte during iterate.
-tools/gs-fmt/gs_fmt.gs:131	run_lint	(st:int, n:int) -> int	-	Resets state and lints the first n bytes of the source buffer at st+4096.
-tools/gs-fmt/gs_fmt.gs:146	w22_gs_fmt_16aa5b_ob_put	(st:int, c:int) -> int	-	Appends a single byte c to the output buffer at st+1024.
-tools/gs-fmt/gs_fmt.gs:152	w22_gs_fmt_16aa5b_ob_put4	(st:int, a:int, b:int, c:int, d:int) -> int	-	Appends four consecutive bytes a, b, c, d to the output buffer.
-tools/gs-fmt/gs_fmt.gs:156	w22_gs_fmt_16aa5b_rev_digit_step	(acc:int, i:int, st:int) -> int	-	Extracts the next base-10 digit in reverse order into the scratch buffer.
-tools/gs-fmt/gs_fmt.gs:165	w22_gs_fmt_16aa5b_emit_rev_step	(acc:int, i:int, st:int) -> int	-	Emits one reversed decimal digit into the output buffer during iterate.
-tools/gs-fmt/gs_fmt.gs:171	w22_gs_fmt_16aa5b_ob_put_int	(st:int, v:int) -> int	-	Formats signed integer v in decimal ASCII into the output buffer.
-tools/gs-fmt/gs_fmt.gs:181	hex_nib_step	(acc:int, i:int, st:int) -> int	-	Emits one uppercase/lowercase hexadecimal nibble of acc into the output buffer.
-tools/gs-fmt/gs_fmt.gs:188	ob_put_hex16	(st:int, v:int) -> int	-	Appends 64-bit value v as 16 hexadecimal digits to the output buffer.
-tools/gs-fmt/gs_fmt.gs:193	w22_gs_fmt_16aa5b_ob_flush	(st:int) -> int	write, buf	Writes the pending output buffer contents to stdout and resets length.
-tools/gs-fmt/gs_fmt.gs:200	w22_gs_fmt_16aa5b_emit_report	(st:int, rc:int) -> int	write, buf	Formats and flushes the formatter summary report with exit code rc.
-tools/gs-fmt/gs_fmt.gs:217	buf_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	Writes four consecutive bytes a, b, c, d to buf starting at offset off.
-tools/gs-fmt/gs_fmt.gs:224	w22_gs_fmt_16aa5b_st_check	(st:int, cond:int) -> int	-	Increments the selftest pass counter slot when cond equals 1.
-tools/gs-fmt/gs_fmt.gs:229	w27_fmt_run_selftest	(st:int) -> int	write, buf	Runs the built-in formatter/linter selftest suite and reports pass count.
-tools/gs-fmt/gs_fmt.gs:289	w22_gs_fmt_16aa5b_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	Reads one chunk from stdin into the source buffer until EOF or capacity.
-tools/gs-fmt/gs_fmt.gs:299	w22_gs_fmt_16aa5b_is_selftest_arg	(p:int) -> int	-	Returns 1 if the NUL-terminated argument at p equals '--selftest'.
-tools/gs-fmt/gs_fmt.gs:309	df_get	(c:int,s:int)->int	-	Read a slot of the bounded documentation normalizer state.
-tools/gs-fmt/gs_fmt.gs:311	df_set	(c:int,s:int,v:int)->int	-	Store one slot of the documentation normalizer state.
-tools/gs-fmt/gs_fmt.gs:313	df_ws	(x:int)->bool	-	Recognize a horizontal whitespace byte, not a line boundary.
-tools/gs-fmt/gs_fmt.gs:315	df_error	(c:int,code:int)->int	-	Record the first diagnostic and the current source line.
-tools/gs-fmt/gs_fmt.gs:318	df_skip_step	(p:int,i:int,c:int)->int	-	Advance a bounded horizontal whitespace scan.
-tools/gs-fmt/gs_fmt.gs:321	df_skip	(c:int,p:int)->int	-	Skip at most 128 horizontal spaces on a declaration line.
-tools/gs-fmt/gs_fmt.gs:323	df_ident_step	(p:int,i:int,c:int)->int	-	Advance through an ASCII function identifier.
-tools/gs-fmt/gs_fmt.gs:326	df_fn_header	(c:int,p:int)->bool	-	Check whether a complete fn and its identifier/open parenthesis start here.
-tools/gs-fmt/gs_fmt.gs:335	df_effect_step	(a:int,i:int,c:int)->int	-	State packs byte offset*8 plus 0 expecting name,1 identifier,2 gap,3 closed.
-tools/gs-fmt/gs_fmt.gs:347	df_effect_prefix	(c:int,p:int)->bool	-	Identify an exact effect keyword with its opening parenthesis.
-tools/gs-fmt/gs_fmt.gs:353	df_effect_word	(c:int,p:int)->bool	-	Recognize a keyword-like effect prefix that cannot be safely rewritten.
-tools/gs-fmt/gs_fmt.gs:360	df_pub_word	(c:int,p:int)->bool	-	Recognize a keyword-like pub fn, which the current native seed rejects.
-tools/gs-fmt/gs_fmt.gs:368	df_line_kind	(c:int,p:int)->int	-	Effect close and function start offsets are recorded for the join operation.
-tools/gs-fmt/gs_fmt.gs:386	df_rtrim_step	(p:int,i:int,c:int)->int	-	Trim trailing horizontal whitespace for grounded-doc validation.
-tools/gs-fmt/gs_fmt.gs:389	df_grounded	(c:int,p:int)->int	-	Check that the last doc line is grounded rather than empty or a banner.
-tools/gs-fmt/gs_fmt.gs:395	df_copy	(c:int,lo:int,hi:int)->int	-	Append an unchanged source span to the bounded output buffer.
-tools/gs-fmt/gs_fmt.gs:401	df_space	(c:int)->int	-	Append the single separator that joins effect(...) and fn.
-tools/gs-fmt/gs_fmt.gs:405	df_clear	(c:int)->int	-	Clear buffered documentation and effect annotation after one function.
-tools/gs-fmt/gs_fmt.gs:407	df_mark_repair	(c:int)->int	-	Keep the first line of a repair and count canonical joins.
-tools/gs-fmt/gs_fmt.gs:411	df_doc	(c:int,ls:int,physical:int,p:int)->int	-	Buffer one contiguous doc line without rewriting its text.
-tools/gs-fmt/gs_fmt.gs:417	df_effect	(c:int,ls:int)->int	-	Buffer one standalone effect annotation; repeated annotations are ambiguous.
-tools/gs-fmt/gs_fmt.gs:421	df_function	(c:int,kind:int,ls:int,p:int,physical:int)->int	-	Attach exactly one grounded doc block; join a standalone effect if present.
-tools/gs-fmt/gs_fmt.gs:430	df_detached	(c:int)->int	-	Point detached attachment diagnostics at the pending block rather than a later line.
-tools/gs-fmt/gs_fmt.gs:434	df_line	(c:int,ls:int,logical:int,physical:int)->int	-	Process one complete physical line without altering ordinary source bytes.
-tools/gs-fmt/gs_fmt.gs:445	df_scan_step	(c:int,i:int)->int	-	Process line boundaries; preserve CRLF and missing final LF exactly.
-tools/gs-fmt/gs_fmt.gs:454	df_read_step	(acc:int,i:int,st:int)->int	read,buf	Read up to capacity, distinguishing true EOF from error or truncation.
-tools/gs-fmt/gs_fmt.gs:464	df_report	(st:int,line:int,code:int)->int	write,buf	Emit the source line and specific reason to stderr; never emit partial source on failure.
-tools/gs-fmt/gs_fmt.gs:478	df_write_step	(pos:int,i:int,c:int)->int	write,buf	Write the full normalized output in bounded chunks; report short writes as I/O failure.
-tools/gs-fmt/gs_fmt.gs:483	df_run	(st:int,n:int,mode:int)->int	write,mmap	Execute authoring check or stdout-only normalization; no on-disk mutation.
-tools/gs-fmt/gs_fmt.gs:498	df_mode	(p:int)->int	-	Recognize exact docs-check and docs-normalize without changing legacy check mode.
-tools/gs-fmt/gs_fmt.gs:504	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	Entry point for gs_fmt: handles --selftest, check, docs-check or docs-normalize.
+tools/gs-fmt/gs_fmt.gs:14	w22_gs_fmt_16aa5b_ob_put	(st:int, c:int) -> int	-	Appends a single byte c to the output buffer at st+1024.
+tools/gs-fmt/gs_fmt.gs:20	w22_gs_fmt_16aa5b_ob_put4	(st:int, a:int, b:int, c:int, d:int) -> int	-	Appends four consecutive bytes a, b, c, d to the output buffer.
+tools/gs-fmt/gs_fmt.gs:24	w22_gs_fmt_16aa5b_rev_digit_step	(acc:int, i:int, st:int) -> int	-	Extracts the next base-10 digit in reverse order into the scratch buffer.
+tools/gs-fmt/gs_fmt.gs:33	w22_gs_fmt_16aa5b_emit_rev_step	(acc:int, i:int, st:int) -> int	-	Emits one reversed decimal digit into the output buffer during iterate.
+tools/gs-fmt/gs_fmt.gs:39	w22_gs_fmt_16aa5b_ob_put_int	(st:int, v:int) -> int	-	Formats signed integer v in decimal ASCII into the output buffer.
+tools/gs-fmt/gs_fmt.gs:49	hex_nib_step	(acc:int, i:int, st:int) -> int	-	Emits one uppercase/lowercase hexadecimal nibble of acc into the output buffer.
+tools/gs-fmt/gs_fmt.gs:56	ob_put_hex16	(st:int, v:int) -> int	-	Appends 64-bit value v as 16 hexadecimal digits to the output buffer.
+tools/gs-fmt/gs_fmt.gs:61	w22_gs_fmt_16aa5b_ob_flush	(st:int) -> int	write, buf	Writes the pending output buffer contents to stdout and resets length.
+tools/gs-fmt/gs_fmt.gs:68	w22_gs_fmt_16aa5b_emit_report	(st:int, rc:int) -> int	write, buf	Formats and flushes the formatter summary report with exit code rc.
+tools/gs-fmt/gs_fmt.gs:85	buf_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	Writes four consecutive bytes a, b, c, d to buf starting at offset off.
+tools/gs-fmt/gs_fmt.gs:92	w22_gs_fmt_16aa5b_st_check	(st:int, cond:int) -> int	-	Increments the selftest pass counter slot when cond equals 1.
+tools/gs-fmt/gs_fmt.gs:97	w27_fmt_run_selftest	(st:int) -> int	write, buf	Runs the built-in formatter/linter selftest suite and reports pass count.
+tools/gs-fmt/gs_fmt.gs:157	w22_gs_fmt_16aa5b_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	Reads one chunk from stdin into the source buffer until EOF or capacity.
+tools/gs-fmt/gs_fmt.gs:167	w22_gs_fmt_16aa5b_is_selftest_arg	(p:int) -> int	-	Returns 1 if the NUL-terminated argument at p equals '--selftest'.
+tools/gs-fmt/gs_fmt.gs:173	df_read_step	(acc:int,i:int,st:int)->int	read,buf	Read up to capacity, distinguishing true EOF from error or truncation.
+tools/gs-fmt/gs_fmt.gs:183	df_report	(st:int,line:int,code:int)->int	write,buf	Emit human diagnostic text from the same authoring contract used for JSON/LSP.
+tools/gs-fmt/gs_fmt.gs:194	df_write_step	(pos:int,i:int,c:int)->int	write,buf	Write the full normalized output in bounded chunks; report short writes as I/O failure.
+tools/gs-fmt/gs_fmt.gs:199	df_run	(st:int,n:int,mode:int)->int	write,mmap	Execute authoring check or stdout-only normalization; no on-disk mutation.
+tools/gs-fmt/gs_fmt.gs:210	df_mode	(p:int)->int	-	Recognize exact docs-check and docs-normalize without changing legacy check mode.
+tools/gs-fmt/gs_fmt.gs:215	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	Entry point for gs_fmt: handles --selftest, check, docs-check or docs-normalize.
 tools/gs-fuzz/gs_fuzz.gs:14	w34_rob_sset	(st:int, slot:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-fuzz/gs_fuzz.gs:22	rng_next	(st:int) -> int	-	Advances the deterministic pseudo-random generator state.
 tools/gs-fuzz/gs_fuzz.gs:31	magic_byte	(idx:int) -> int	-	Returns a boundary or magic byte value for mutation fuzzing.
@@ -33438,6 +33401,50 @@ tools/gs-mcp-runtime/mcp_afunix_server.gs:146	m_set_client_to	(cfd:int, tv:int) 
 tools/gs-mcp-runtime/mcp_afunix_server.gs:154	m_loop_step	(done:int, iter:int, sctx:int) -> int	buf, net_tcp, fs_rw, read, write, close	Runs one epoll wait and accept/dispatch iteration.
 tools/gs-mcp-runtime/mcp_afunix_server.gs:172	m_run_selftest	(mem:int) -> int	buf, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group	Runs the loopback AF_UNIX MCP server self-test.
 tools/gs-mcp-runtime/mcp_afunix_server.gs:203	main	() -> int	mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group	Entry point for the zero-libc MCP AF_UNIX runtime server.
+tools/gs-native-authoring/authoring_doc_contract.gs:5	w22_gs_fmt_16aa5b_sget	(st:int, slot:int) -> int	-	Loads the 64-bit formatter state slot at index slot from st.
+tools/gs-native-authoring/authoring_doc_contract.gs:7	w22_gs_fmt_16aa5b_sset	(st:int, slot:int, v:int) -> int	-	Stores value v into the 64-bit formatter state slot at index slot in st.
+tools/gs-native-authoring/authoring_doc_contract.gs:18	reset_step	(acc:int, i:int, st:int) -> int	-	Zeroes a single formatter state slot at index i during state reset.
+tools/gs-native-authoring/authoring_doc_contract.gs:22	reset_state	(st:int) -> int	-	Resets all formatter state slots to defaults with line counter initialized to 1.
+tools/gs-native-authoring/authoring_doc_contract.gs:28	w22_gs_fmt_16aa5b_fnv_step	(h:int, b:int) -> int	-	Folds one byte b into the 62-bit FNV-1a running hash h.
+tools/gs-native-authoring/authoring_doc_contract.gs:34	gfw16_is_ident_char	(c:int) -> int	-	Returns 1 if byte c can continue a GS identifier (alphanumeric or underscore).
+tools/gs-native-authoring/authoring_doc_contract.gs:38	flush_ident	(st:int) -> int	-	Finalizes the current identifier token hash and updates formatter stats.
+tools/gs-native-authoring/authoring_doc_contract.gs:51	push_ident_char	(st:int, c:int) -> int	-	Appends byte c to the current identifier prefix buffer and running hash.
+tools/gs-native-authoring/authoring_doc_contract.gs:58	w27_fmt_set_err	(st:int, code:int) -> int	-	Records the first non-zero formatter error code in state slot 1.
+tools/gs-native-authoring/authoring_doc_contract.gs:62	lint_byte	(st:int, c:int) -> int	-	Processes one source byte through the lexer/brace/lint state machine.
+tools/gs-native-authoring/authoring_doc_contract.gs:116	lint_step	(acc:int, idx:int, st:int) -> int	-	Feeds source byte at index idx into lint_byte during iterate.
+tools/gs-native-authoring/authoring_doc_contract.gs:121	run_lint_ptr	(st:int,src:int,n:int) -> int	-	Reset structural lint state and scan an explicit immutable source buffer.
+tools/gs-native-authoring/authoring_doc_contract.gs:135	run_lint	(st:int,n:int)->int	-	Preserve the traditional formatter source-buffer layout for existing callers.
+tools/gs-native-authoring/authoring_doc_contract.gs:142	df_get	(c:int,s:int)->int	-	Read a slot of the bounded documentation normalizer state.
+tools/gs-native-authoring/authoring_doc_contract.gs:144	df_set	(c:int,s:int,v:int)->int	-	Store one slot of the documentation normalizer state.
+tools/gs-native-authoring/authoring_doc_contract.gs:146	df_ws	(x:int)->bool	-	Recognize a horizontal whitespace byte, not a line boundary.
+tools/gs-native-authoring/authoring_doc_contract.gs:148	df_error	(c:int,code:int)->int	-	Record the first diagnostic and the current source line.
+tools/gs-native-authoring/authoring_doc_contract.gs:151	df_skip_step	(p:int,i:int,c:int)->int	-	Advance a bounded horizontal whitespace scan.
+tools/gs-native-authoring/authoring_doc_contract.gs:154	df_skip	(c:int,p:int)->int	-	Skip at most 128 horizontal spaces on a declaration line.
+tools/gs-native-authoring/authoring_doc_contract.gs:156	df_ident_step	(p:int,i:int,c:int)->int	-	Advance through an ASCII function identifier.
+tools/gs-native-authoring/authoring_doc_contract.gs:159	df_fn_header	(c:int,p:int)->bool	-	Check whether a complete fn and its identifier/open parenthesis start here.
+tools/gs-native-authoring/authoring_doc_contract.gs:168	df_effect_step	(a:int,i:int,c:int)->int	-	State packs byte offset*8 plus 0 expecting name,1 identifier,2 gap,3 closed.
+tools/gs-native-authoring/authoring_doc_contract.gs:180	df_effect_prefix	(c:int,p:int)->bool	-	Identify an exact effect keyword with its opening parenthesis.
+tools/gs-native-authoring/authoring_doc_contract.gs:186	df_effect_word	(c:int,p:int)->bool	-	Recognize a keyword-like effect prefix that cannot be safely rewritten.
+tools/gs-native-authoring/authoring_doc_contract.gs:193	df_pub_word	(c:int,p:int)->bool	-	Recognize a keyword-like pub fn, which the current native seed rejects.
+tools/gs-native-authoring/authoring_doc_contract.gs:201	df_line_kind	(c:int,p:int)->int	-	Effect close and function start offsets are recorded for the join operation.
+tools/gs-native-authoring/authoring_doc_contract.gs:219	df_rtrim_step	(p:int,i:int,c:int)->int	-	Trim trailing horizontal whitespace for grounded-doc validation.
+tools/gs-native-authoring/authoring_doc_contract.gs:222	df_grounded	(c:int,p:int)->int	-	Check that the last doc line is grounded rather than empty or a banner.
+tools/gs-native-authoring/authoring_doc_contract.gs:228	df_copy	(c:int,lo:int,hi:int)->int	-	Append an unchanged source span to the bounded output buffer.
+tools/gs-native-authoring/authoring_doc_contract.gs:234	df_space	(c:int)->int	-	Append the single separator that joins effect(...) and fn.
+tools/gs-native-authoring/authoring_doc_contract.gs:238	df_clear	(c:int)->int	-	Clear buffered documentation and effect annotation after one function.
+tools/gs-native-authoring/authoring_doc_contract.gs:240	df_mark_repair	(c:int,lo:int,hi:int,ol:int,oh:int)->int	-	Record one ordered disjoint edit and its exact replacement span in the preview buffer.
+tools/gs-native-authoring/authoring_doc_contract.gs:253	df_doc	(c:int,ls:int,physical:int,p:int)->int	-	Buffer one contiguous doc line without rewriting its text.
+tools/gs-native-authoring/authoring_doc_contract.gs:259	df_effect	(c:int,ls:int,physical:int)->int	-	Buffer one standalone effect annotation; repeated annotations are ambiguous.
+tools/gs-native-authoring/authoring_doc_contract.gs:263	df_function	(c:int,kind:int,ls:int,p:int,physical:int)->int	-	Attach exactly one grounded doc block; join a standalone effect if present.
+tools/gs-native-authoring/authoring_doc_contract.gs:275	df_detached	(c:int)->int	-	Point detached attachment diagnostics at the pending block rather than a later line.
+tools/gs-native-authoring/authoring_doc_contract.gs:283	df_line	(c:int,ls:int,logical:int,physical:int)->int	-	Process one complete physical line without altering ordinary source bytes.
+tools/gs-native-authoring/authoring_doc_contract.gs:294	df_scan_step	(c:int,i:int)->int	-	Process line boundaries; preserve CRLF and missing final LF exactly.
+tools/gs-native-authoring/authoring_doc_contract.gs:304	ac_doc_reset_step	(acc:int,i:int,c:int)->int	-	Reset all reusable normalizer metadata slots before inspecting a new snapshot.
+tools/gs-native-authoring/authoring_doc_contract.gs:306	ac_doc_scan	(c:int,src:int,n:int,out:int,preview:int)->int	-	Shared nonmutating authoring scan: ctx needs 8192 bytes, output >= n, preview mode=1.
+tools/gs-native-authoring/authoring_doc_contract.gs:317	ac_doc_diag_id	(reason:int)->int	-	Stable numeric diagnostic ID for LSP/CLI projections (unknown returns 0).
+tools/gs-native-authoring/authoring_doc_contract.gs:319	ac_doc_diag_severity	(reason:int)->int	-	LSP-compatible severity: split layout is a warning, manual diagnostics are errors.
+tools/gs-native-authoring/authoring_doc_contract.gs:321	ac_doc_diag_exit	(reason:int)->int	-	Stable command outcome for an authoring reason; input and output failures are I/O class.
+tools/gs-native-authoring/authoring_doc_contract.gs:323	ac_doc_diag_phrase	(reason:int,part:int,b:int)->int	buf	Copy one authoritative ASCII phrase (0 code, 1 WHAT, 2 WHY, 3 FIX) to caller buffer.
 tools/gs-native-authoring/authoring_kernel.gs:17	classify_authoring_input	(xs:ints) -> int	-	Classify native authoring input vector xs into its handling category.
 tools/gs-native-authoring/gs_autofix.gs:12	w34_fio_cstrlen	(p:int) -> int	-	Return NUL-terminated length capped at 4096 bytes via std/slice.gs.
 tools/gs-native-authoring/gs_autofix.gs:15	w22_gs_autofix_283134_cstreq	(a:int, b:int) -> int	-	Compare two NUL-terminated strings up to 4096 bytes via std/slice.gs.
@@ -33594,6 +33601,41 @@ tools/gs-native-authoring/gs_diag_oracle_gate.gs:127	dg_check_one_hash	(acc:int,
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:134	dg_fill_table	(tbl:int) -> int	buf	Populates the diagnostic oracle reference hash table buffer.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:180	dg_emit	(out:int, pass:int) -> int	write, buf	Writes the diagnostic oracle gate PASS or FAIL result line.
 tools/gs-native-authoring/gs_diag_oracle_gate.gs:201	main	(x:int) -> int	read, write, mmap, exit_group	CLI entry point executing the diagnostic oracle verification gate.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:7	ag_read_step	(pos:int,i:int,s:int)->int	read,buf	Read an exact bounded fixture stream and reject truncation or read failure.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:15	ag_find_step	(p:int,i:int,b:int,hi:int,delim:int)->int	-	Find a delimiter within one bounded source slice.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:18	ag_find	(b:int,lo:int,hi:int,delim:int)->int	-	Return the next delimiter or the exclusive end of the slice.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:21	ag_decode_step	(k:int,i:int,b:int,hi:int,s:int)->int	-	Decode one escaped fixture byte, preserving all unrecognized escapes literally.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:29	ag_decode	(b:int,lo:int,hi:int,out:int,s:int)->int	-	Decode a fixture field, including the explicit empty sentinel.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:36	ag_equal_step	(ok:int,i:int,a:int,b:int)->int	-	Compare two exact byte buffers without interpreting text encoding.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:39	ag_equal	(a:int,b:int,n:int)->int	-	Return one for identical buffers of the supplied length.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:41	ag_edit_step	(ok:int,i:int,c:int,src:int,out:int,s:int)->int	-	Reconstruct one edit using original-source byte offsets and normalized buffer spans.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:50	ag_apply	(c:int,src:int,out:int,s:int)->int	-	Prove that the complete edit list recreates exactly the canonical output.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:59	ag_case	(mem:int,n:int,want:int,rc:int)->int	-	Check one decoded fixture, including exact reconstruction and idempotence.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:68	ag_row	(mem:int,b:int,lo:int,hi:int)->int	-	Parse and validate exactly one six-column canonicalizer TSV row.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:79	ag_rows_step	(pos:int,i:int,b:int,n:int,mem:int)->int	-	Iterate bounded fixture rows; keep positive, negative, and failure counters.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:87	ag_diag_step	(ok:int,i:int,unused:int)->int	-	Validate the known diagnostic ID/exit/severity contract and unknown sentinel.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:92	ag_split_template	(b:int)->int	-	Build a small split declaration fixture without interpreting external text.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:95	ag_repeat_step	(acc:int,i:int,b:int,t:int,n:int)->int	-	Repeat the bounded split fixture exactly once per iteration.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:98	ag_fill_step	(acc:int,i:int,b:int,v:int)->int	-	Fill deterministic fixture bytes for explicit capacity testing.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:100	ag_bounds	(c:int)->int	mmap	Check 64 accepted edits, overflow, aggregate replacement cap, and input byte cap.
+tools/gs-native-authoring/gs_doc_contract_gate.gs:122	main	()->int	openat,read,close,mmap,write,exit_group	Execute the native corpus gate and print only a verified pass marker.
+tools/gs-native-authoring/gs_doc_preview.gs:10	ap_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded chunk and distinguish complete EOF from truncation/error.
+tools/gs-native-authoring/gs_doc_preview.gs:20	ap_num_rev	(s:int,i:int,b:int)->int	buf	Write one reverse decimal digit into scratch, with count packed in the low byte.
+tools/gs-native-authoring/gs_doc_preview.gs:26	ap_num_fwd	(acc:int,i:int,s:int)->int	buf	Reverse a bounded decimal scratch field into ascending byte order.
+tools/gs-native-authoring/gs_doc_preview.gs:30	ap_num	(sc:int,v:int)->int	write,buf	Emit a nonnegative bounded decimal metadata value.
+tools/gs-native-authoring/gs_doc_preview.gs:37	ap_hex_nib	(n:int)->int	-	Convert a nibble to lowercase hex ASCII.
+tools/gs-native-authoring/gs_doc_preview.gs:39	ap_hex_step	(acc:int,i:int,s:int)->int	buf	Encode each raw source/replacement byte to two exact hexadecimal characters.
+tools/gs-native-authoring/gs_doc_preview.gs:44	ap_hex	(sc:int,src:int,n:int)->int	write,buf	Emit raw bytes as bounded ASCII hex; no JSON string escaping ambiguity.
+tools/gs-native-authoring/gs_doc_preview.gs:51	ap_phrase	(sc:int,reason:int,field:int)->int	write,buf	Emit a canonical static phrase from the shared diagnostic contract.
+tools/gs-native-authoring/gs_doc_preview.gs:56	ap_diag	(sc:int,reason:int,line:int,lo:int,hi:int)->int	write,buf	Emit one diagnostic with precise raw-byte span and versioned machine identity.
+tools/gs-native-authoring/gs_doc_preview.gs:69	ap_diag_step	(err:int,i:int,c:int,sc:int)->int	write,buf	Emit one repair warning using the recorded exact source range.
+tools/gs-native-authoring/gs_doc_preview.gs:75	ap_edit_step	(err:int,i:int,c:int,sc:int)->int	write,buf	Emit one disjoint edit anchored to the original source byte coordinates.
+tools/gs-native-authoring/gs_doc_preview.gs:85	ap_report	(c:int,src:int,n:int,sc:int)->int	write,mmap	Emit a deterministic report bound to complete source SHA-256.
+tools/gs-native-authoring/gs_doc_preview.gs:105	ap_input_error	(sc:int)->int	write,buf	Fail closed when the source was not read completely; never claim a source digest.
+tools/gs-native-authoring/gs_doc_preview.gs:110	ap_catalog_step	(err:int,i:int,sc:int)->int	write,buf	Emit one stable canonical catalog item from the same source contract.
+tools/gs-native-authoring/gs_doc_preview.gs:113	ap_catalog	(sc:int)->int	write,buf	Emit the machine-readable authoring diagnostic catalog for spec/LSP adapters.
+tools/gs-native-authoring/gs_doc_preview.gs:118	ap_mode	(p:int)->int	-	Recognize exact bounded CLI modes; no mutation mode exists.
+tools/gs-native-authoring/gs_doc_preview.gs:128	main	()->int	openat,read,close,write,mmap,exit_group	Read-only authoring preview CLI with explicit input/output bounds.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:52	m32	(x:int) -> int	-	Masks integer x to an unsigned 32-bit value.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:56	eq_step	(b:int, i:int) -> int	buf	Compares byte i of two staged strings during intern lookup.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:65	grdw16_cp_step	(b:int, i:int) -> int	buf	Copies byte i of a string into the deduplicated rodata buffer.

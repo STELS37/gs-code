@@ -343,14 +343,15 @@ _gs_has_slice_import() {
     case "$_seen" in *" $_cur "*) continue ;; esac
     _seen="$_seen$_cur "
     [ -f "$_cur" ] || continue
-    if grep -qE '^[[:space:]]*import[[:space:]]+"([^"]*std/)?slice\.gs"' "$_cur"; then
+    if [ "$_cur" -ef "$ROOT/std/slice.gs" ]; then
       return 0
     fi
     _cdir="$(dirname "$_cur")"
     for _imp in $(awk '/^[[:space:]]*import[[:space:]]+"[^"]+\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_cur"); do
       case "$_imp" in
         std/*) _nxt="$ROOT/$_imp" ;;
-        *) _nxt="$_cdir/$_imp" ;;
+        ./*|../*) _nxt="$_cdir/$_imp" ;;
+        *) if [ -f "$ROOT/$_imp" ]; then _nxt="$ROOT/$_imp"; else _nxt="$_cdir/$_imp"; fi ;;
       esac
       case "$_seen" in *" $_nxt "*) ;; *) _q="${_q:+$_q }$_nxt" ;; esac
     done
