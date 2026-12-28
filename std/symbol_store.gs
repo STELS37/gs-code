@@ -236,6 +236,3 @@ fn symstore_selftest(seed:int) -> int =
   let t13 = (symstore_shard_lock_first(12, 3) == 3 && symstore_shard_lock_second(12, 3) == 12 && symstore_check_lock_order(3, 12) == 0 && symstore_check_lock_order(12, 3) == 312 && symstore_check_lock_order(5, 5) == 312 && symstore_check_lock_order(64, 1) == 311) ? 0 : 4096 in
   let t14 = (symstore_validate_txlog_record(7, 2, 1, h1, h2, h3) == 0 && symstore_validate_txlog_record(64, 2, 1, h1, h2, h3) == 311 && symstore_validate_txlog_record(7, 2, 2, h1, h2, h3) == 313 && symstore_replay_step_ok(1, 2, h1, h1) == 0 && symstore_replay_step_ok(2, 2, h1, h1) == 313 && symstore_replay_step_ok(1, 2, h1, h3) == 304 && symstore_valid_hash(symstore_txlog_hash(7, 2, h1, h3)) == 1) ? 0 : 8192 in
   t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8 | t9 | t10 | t11 | t12 | t13 | t14;
-
-/// CAS symbol store: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn main(x:int) -> int = symstore_selftest(x);

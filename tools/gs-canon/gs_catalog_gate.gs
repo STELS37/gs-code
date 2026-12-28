@@ -468,12 +468,6 @@ effect(write, fs_ro) fn run_selftest(st:int) -> int =
   let fl = ob_flush(ob_put(o3, 10)) in
   (ok == 1 ? 0 : 1) + (fl & 0);
 
-/// gs_catalog_gate: is selftest (a1) -> int =.
-fn is_selftest(a1:int) -> int =
-  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 108 && ub(a1, 5) == 102 && ub(a1, 6) == 45 && ub(a1, 7) == 116 && ub(a1, 8) == 101 && ub(a1, 9) == 115 && ub(a1, 10) == 116 && ub(a1, 11) == 0) ? 1 :
-  (ub(a1, 0) == 45 && ub(a1, 1) == 45 && ub(a1, 2) == 115 && ub(a1, 3) == 101 && ub(a1, 4) == 108 && ub(a1, 5) == 102 && ub(a1, 6) == 116 && ub(a1, 7) == 101 && ub(a1, 8) == 115 && ub(a1, 9) == 116 && ub(a1, 10) == 0) ? 1 : 0;
-
-
 /// gs_catalog_gate: cstr len step (acc, i, p) -> int =.
 fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);

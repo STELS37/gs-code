@@ -1,0 +1,11 @@
+/// Exercise the named reusable pure selftest with ordinary signed arguments.
+effect(exit) fn main() -> int =
+  sys_exit(symstore_selftest(0) != 0 ? 1 :
+    symstore_selftest(1) != 0 ? 2 :
+    symstore_selftest(-1) != 0 ? 3 :
+    symstore_selftest(42) != 0 ? 4 :
+    symstore_selftest(-42) != 0 ? 5 :
+    symstore_selftest(2147483647) != 0 ? 6 :
+    symstore_selftest(-2147483648) != 0 ? 7 :
+    symstore_selftest(9223372036854775807) != 0 ? 8 :
+    symstore_selftest((0 - 9223372036854775807)-1) != 0 ? 9 : 0);

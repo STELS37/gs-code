@@ -1,0 +1,2 @@
+/// Standalone scalar entrypoint for the reusable symbol-store selftest.
+fn main(seed:int) -> int = symstore_selftest(seed);

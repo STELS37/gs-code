@@ -69,12 +69,7 @@ fn off_stk_ekey() -> int = 2816448;     // 64 * 8 (1=expect key, 0=expect value)
 fn off_path_scr() -> int = 2816960;     // 1024 B null-terminated path scratch
 
 // Output buffer helpers (st + 1024, up to 60000 B)
-/// gs_ci_catalog: ob put (st, b) -> int =.
-fn ob_put(st:int, b:int) -> int =
-  let n = sget(st, 0) in
-  n >= 60000 ? st :
-  let u = wr_b(st, 1024 + n, b) in
-  sset(st + (u & 0), 0, n + 1);
+// Shared ob_put is provided by gs_ob_common.gs.
 
 /// gs_ci_catalog: ob put2 (st, a, b) -> int = ob_put(ob_put(st, a), b);.
 fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
@@ -568,7 +563,7 @@ effect(openat, close, write, mem) fn run_selftest(st:int) -> int =
   (passed == 6 ? 0 : 1) + (fl & 0);
 
 /// gs_ci_catalog: is selftest (p) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;.
-fn is_selftest(p:int) -> int = (buf_u64(p, 0) == 7310580710873705773 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
+fn catalog_is_selftest(p:int) -> int = (buf_u64(p, 0) == 7310580710873705773 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
 /// gs_ci_catalog: is check graph (p) -> int =.
 fn is_check_graph(p:int) -> int =
   (buf_u64(p, 0) == 8243607582177323107 && ub(p, 8) == 97 && ub(p, 9) == 112 && ub(p, 10) == 104 && ub(p, 11) == 0) ? 1 : 0;
@@ -1533,7 +1528,7 @@ effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) f
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(gcic_run_help(st)) :
-  is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
+  catalog_is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   is_check_tsv(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
     let n = read_file(st, cli_argv_ptr(2)) in
