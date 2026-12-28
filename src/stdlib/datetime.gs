@@ -154,7 +154,9 @@ fn dt_parse(s:ints,input:ints)->ints
   z<19 ? dt_fail(a,2) : dt_parse_offset(a,input,z);
 // A caller supplies the actual UTC day's announced adjustment (-1,0,+1).
 // This keeps changing leap tables outside the calendar's immutable semantics.
-/// Resolve leap year (s, adjustment) -> ints.
+/// Resolve a parsed state against a caller-supplied UTC-day adjustment of -1, 0, or +1 seconds.
+/// Status 1 if consistent; 3 for invalid adjustment, unconfirmed leap label, or negative adjustment's removed final second.
+/// Prior parse failures pass through. Resolved leap marker persists; no historical table or clock verification.
 fn dt_resolve_leap(s:ints,adjustment:int)->ints =
   (dt_status(s)!=1 && dt_status(s)!=5) ? s :
   adjustment< -1 || adjustment>1 ? dt_fail(s,3) :

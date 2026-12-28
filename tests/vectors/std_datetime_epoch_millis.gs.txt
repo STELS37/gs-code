@@ -27,8 +27,18 @@ fn epochqa_literal_extreme(s:ints)->ints =
   let k=ints_get(s,60,-1) in
 k==0?dt_civil(s,epochqa_edge_min(),0):k==1?dt_civil(s,epochqa_edge_max(),0):k==2?dt_civil(s,epochqa_edge_min()+1,1439):k==3?dt_civil(s,epochqa_edge_max()-1,-1439):k==4?dt_civil(s,0,epochqa_edge_min()):k==5?dt_civil(s,0,epochqa_edge_max()):k==6?dt_format_utc(s,epochqa_edge_min()):k==7?dt_format_utc(s,epochqa_edge_max()):k==8?dt_format_utc(s,epochqa_edge_min()+1):k==9?dt_format_utc(s,epochqa_edge_max()-1):k==10?dt_format_timespec(s,epochqa_edge_min(),0):k==11?dt_format_timespec(s,epochqa_edge_max(),0):k==12?dt_format_timespec(s,epochqa_edge_min()+1,999999999):k==13?dt_format_timespec(s,epochqa_edge_max()-1,999999999):k==14?dt_format_timespec(s,0,epochqa_edge_min()):k==15?dt_format_timespec(s,0,epochqa_edge_max()):k==16?dt_civil(s,0,0):k==17?dt_format_utc(s,0):dt_format_timespec(s,0,0);
 
+/// Mode5 observes parse; mode6 applies only a supplied hypothetical UTC-day adjustment.
+/// Store the original parse status/marker in cells 18/19, alongside the exact epoch sentinel comparison.
+fn epochqa_leap(s:ints,input:ints,resolve:bool)->ints =
+  let want=ints_get(s,60,0)*1000000000+ints_get(s,61,0) in let adjustment=ints_get(s,62,0) in
+  let a=dt_parse(s,input) in let pre=dt_status(a) in let marker=ints_get(a,9,0) in
+  let b=resolve ? dt_resolve_leap(a,adjustment) : a in
+  let actual=dt_unix_millis_floor(b) in let exact=dt_millis_exact(b) in
+  ints_set(ints_set(ints_set(ints_set(b,16,actual==want?1:0),17,exact?1:0),18,pre),19,marker);
+
 fn main(s:ints,input:ints)->ints ensures ints_len(result)==ints_len(s) =
   let mode=ints_get(s,59,-1) in
+  mode==5 || mode==6 ? epochqa_leap(s,input,mode==6) :
   mode==4 ? epochqa_literal_extreme(s) :
   mode==0 ? epochqa_parse(s,input) :
   mode==1 ? epochqa_civil(s) :
