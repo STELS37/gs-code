@@ -1,0 +1,331 @@
+// Pure ASCII byte classes and adjacent word-flag transitions; no regex engine, pattern, Unicode or matcher claim.
+// Independent Python byte-class oracle SHA256 39d5dff571ece69e1e1a1ac111c58fb5b834ba7cd4df8489d7949e69c9a910c9; all 256 byte values.
+/// Read one independent packed 32-bit expected word-class table segment.
+fn regex_word_oracle_mask(group:int)->int =
+  group==0 ? 0 :
+  group==1 ? 67043328 :
+  group==2 ? 2281701374 :
+  group==3 ? 134217726 :
+  group==4 ? 0 :
+  group==5 ? 0 :
+  group==6 ? 0 :
+  group==7 ? 0 :
+  0;
+
+/// Read the precomputed independent word flag for one ordinary byte.
+fn regex_expected_word(ch:int)->int = (regex_word_oracle_mask(ch/32) >> (ch%32)) & 1;
+
+/// Verify all four ASCII byte classes, the independently packed word table, and both start/end nonword transitions.
+fn regex_class_case(ch:int,digit:int,alpha:int,word:int,space:int)->int =
+  std_regex_is_digit(ch)==digit && std_regex_is_alpha(ch)==alpha && std_regex_is_word(ch)==word &&
+  std_regex_is_space(ch)==space && regex_expected_word(ch)==word &&
+  std_regex_is_word_boundary(0,std_regex_is_word(ch))==word && std_regex_is_word_boundary(std_regex_is_word(ch),0)==word ? 1 : 0;
+
+/// Independent ordinary byte classes 0..31.
+fn regex_class_group_0()->int =
+  regex_class_case(0,0,0,0,0)!=1 ? 0 :
+  regex_class_case(1,0,0,0,0)!=1 ? 0 :
+  regex_class_case(2,0,0,0,0)!=1 ? 0 :
+  regex_class_case(3,0,0,0,0)!=1 ? 0 :
+  regex_class_case(4,0,0,0,0)!=1 ? 0 :
+  regex_class_case(5,0,0,0,0)!=1 ? 0 :
+  regex_class_case(6,0,0,0,0)!=1 ? 0 :
+  regex_class_case(7,0,0,0,0)!=1 ? 0 :
+  regex_class_case(8,0,0,0,0)!=1 ? 0 :
+  regex_class_case(9,0,0,0,1)!=1 ? 0 :
+  regex_class_case(10,0,0,0,1)!=1 ? 0 :
+  regex_class_case(11,0,0,0,1)!=1 ? 0 :
+  regex_class_case(12,0,0,0,1)!=1 ? 0 :
+  regex_class_case(13,0,0,0,1)!=1 ? 0 :
+  regex_class_case(14,0,0,0,0)!=1 ? 0 :
+  regex_class_case(15,0,0,0,0)!=1 ? 0 :
+  regex_class_case(16,0,0,0,0)!=1 ? 0 :
+  regex_class_case(17,0,0,0,0)!=1 ? 0 :
+  regex_class_case(18,0,0,0,0)!=1 ? 0 :
+  regex_class_case(19,0,0,0,0)!=1 ? 0 :
+  regex_class_case(20,0,0,0,0)!=1 ? 0 :
+  regex_class_case(21,0,0,0,0)!=1 ? 0 :
+  regex_class_case(22,0,0,0,0)!=1 ? 0 :
+  regex_class_case(23,0,0,0,0)!=1 ? 0 :
+  regex_class_case(24,0,0,0,0)!=1 ? 0 :
+  regex_class_case(25,0,0,0,0)!=1 ? 0 :
+  regex_class_case(26,0,0,0,0)!=1 ? 0 :
+  regex_class_case(27,0,0,0,0)!=1 ? 0 :
+  regex_class_case(28,0,0,0,0)!=1 ? 0 :
+  regex_class_case(29,0,0,0,0)!=1 ? 0 :
+  regex_class_case(30,0,0,0,0)!=1 ? 0 :
+  regex_class_case(31,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 32..63.
+fn regex_class_group_1()->int =
+  regex_class_case(32,0,0,0,1)!=1 ? 0 :
+  regex_class_case(33,0,0,0,0)!=1 ? 0 :
+  regex_class_case(34,0,0,0,0)!=1 ? 0 :
+  regex_class_case(35,0,0,0,0)!=1 ? 0 :
+  regex_class_case(36,0,0,0,0)!=1 ? 0 :
+  regex_class_case(37,0,0,0,0)!=1 ? 0 :
+  regex_class_case(38,0,0,0,0)!=1 ? 0 :
+  regex_class_case(39,0,0,0,0)!=1 ? 0 :
+  regex_class_case(40,0,0,0,0)!=1 ? 0 :
+  regex_class_case(41,0,0,0,0)!=1 ? 0 :
+  regex_class_case(42,0,0,0,0)!=1 ? 0 :
+  regex_class_case(43,0,0,0,0)!=1 ? 0 :
+  regex_class_case(44,0,0,0,0)!=1 ? 0 :
+  regex_class_case(45,0,0,0,0)!=1 ? 0 :
+  regex_class_case(46,0,0,0,0)!=1 ? 0 :
+  regex_class_case(47,0,0,0,0)!=1 ? 0 :
+  regex_class_case(48,1,0,1,0)!=1 ? 0 :
+  regex_class_case(49,1,0,1,0)!=1 ? 0 :
+  regex_class_case(50,1,0,1,0)!=1 ? 0 :
+  regex_class_case(51,1,0,1,0)!=1 ? 0 :
+  regex_class_case(52,1,0,1,0)!=1 ? 0 :
+  regex_class_case(53,1,0,1,0)!=1 ? 0 :
+  regex_class_case(54,1,0,1,0)!=1 ? 0 :
+  regex_class_case(55,1,0,1,0)!=1 ? 0 :
+  regex_class_case(56,1,0,1,0)!=1 ? 0 :
+  regex_class_case(57,1,0,1,0)!=1 ? 0 :
+  regex_class_case(58,0,0,0,0)!=1 ? 0 :
+  regex_class_case(59,0,0,0,0)!=1 ? 0 :
+  regex_class_case(60,0,0,0,0)!=1 ? 0 :
+  regex_class_case(61,0,0,0,0)!=1 ? 0 :
+  regex_class_case(62,0,0,0,0)!=1 ? 0 :
+  regex_class_case(63,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 64..95.
+fn regex_class_group_2()->int =
+  regex_class_case(64,0,0,0,0)!=1 ? 0 :
+  regex_class_case(65,0,1,1,0)!=1 ? 0 :
+  regex_class_case(66,0,1,1,0)!=1 ? 0 :
+  regex_class_case(67,0,1,1,0)!=1 ? 0 :
+  regex_class_case(68,0,1,1,0)!=1 ? 0 :
+  regex_class_case(69,0,1,1,0)!=1 ? 0 :
+  regex_class_case(70,0,1,1,0)!=1 ? 0 :
+  regex_class_case(71,0,1,1,0)!=1 ? 0 :
+  regex_class_case(72,0,1,1,0)!=1 ? 0 :
+  regex_class_case(73,0,1,1,0)!=1 ? 0 :
+  regex_class_case(74,0,1,1,0)!=1 ? 0 :
+  regex_class_case(75,0,1,1,0)!=1 ? 0 :
+  regex_class_case(76,0,1,1,0)!=1 ? 0 :
+  regex_class_case(77,0,1,1,0)!=1 ? 0 :
+  regex_class_case(78,0,1,1,0)!=1 ? 0 :
+  regex_class_case(79,0,1,1,0)!=1 ? 0 :
+  regex_class_case(80,0,1,1,0)!=1 ? 0 :
+  regex_class_case(81,0,1,1,0)!=1 ? 0 :
+  regex_class_case(82,0,1,1,0)!=1 ? 0 :
+  regex_class_case(83,0,1,1,0)!=1 ? 0 :
+  regex_class_case(84,0,1,1,0)!=1 ? 0 :
+  regex_class_case(85,0,1,1,0)!=1 ? 0 :
+  regex_class_case(86,0,1,1,0)!=1 ? 0 :
+  regex_class_case(87,0,1,1,0)!=1 ? 0 :
+  regex_class_case(88,0,1,1,0)!=1 ? 0 :
+  regex_class_case(89,0,1,1,0)!=1 ? 0 :
+  regex_class_case(90,0,1,1,0)!=1 ? 0 :
+  regex_class_case(91,0,0,0,0)!=1 ? 0 :
+  regex_class_case(92,0,0,0,0)!=1 ? 0 :
+  regex_class_case(93,0,0,0,0)!=1 ? 0 :
+  regex_class_case(94,0,0,0,0)!=1 ? 0 :
+  regex_class_case(95,0,0,1,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 96..127.
+fn regex_class_group_3()->int =
+  regex_class_case(96,0,0,0,0)!=1 ? 0 :
+  regex_class_case(97,0,1,1,0)!=1 ? 0 :
+  regex_class_case(98,0,1,1,0)!=1 ? 0 :
+  regex_class_case(99,0,1,1,0)!=1 ? 0 :
+  regex_class_case(100,0,1,1,0)!=1 ? 0 :
+  regex_class_case(101,0,1,1,0)!=1 ? 0 :
+  regex_class_case(102,0,1,1,0)!=1 ? 0 :
+  regex_class_case(103,0,1,1,0)!=1 ? 0 :
+  regex_class_case(104,0,1,1,0)!=1 ? 0 :
+  regex_class_case(105,0,1,1,0)!=1 ? 0 :
+  regex_class_case(106,0,1,1,0)!=1 ? 0 :
+  regex_class_case(107,0,1,1,0)!=1 ? 0 :
+  regex_class_case(108,0,1,1,0)!=1 ? 0 :
+  regex_class_case(109,0,1,1,0)!=1 ? 0 :
+  regex_class_case(110,0,1,1,0)!=1 ? 0 :
+  regex_class_case(111,0,1,1,0)!=1 ? 0 :
+  regex_class_case(112,0,1,1,0)!=1 ? 0 :
+  regex_class_case(113,0,1,1,0)!=1 ? 0 :
+  regex_class_case(114,0,1,1,0)!=1 ? 0 :
+  regex_class_case(115,0,1,1,0)!=1 ? 0 :
+  regex_class_case(116,0,1,1,0)!=1 ? 0 :
+  regex_class_case(117,0,1,1,0)!=1 ? 0 :
+  regex_class_case(118,0,1,1,0)!=1 ? 0 :
+  regex_class_case(119,0,1,1,0)!=1 ? 0 :
+  regex_class_case(120,0,1,1,0)!=1 ? 0 :
+  regex_class_case(121,0,1,1,0)!=1 ? 0 :
+  regex_class_case(122,0,1,1,0)!=1 ? 0 :
+  regex_class_case(123,0,0,0,0)!=1 ? 0 :
+  regex_class_case(124,0,0,0,0)!=1 ? 0 :
+  regex_class_case(125,0,0,0,0)!=1 ? 0 :
+  regex_class_case(126,0,0,0,0)!=1 ? 0 :
+  regex_class_case(127,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 128..159.
+fn regex_class_group_4()->int =
+  regex_class_case(128,0,0,0,0)!=1 ? 0 :
+  regex_class_case(129,0,0,0,0)!=1 ? 0 :
+  regex_class_case(130,0,0,0,0)!=1 ? 0 :
+  regex_class_case(131,0,0,0,0)!=1 ? 0 :
+  regex_class_case(132,0,0,0,0)!=1 ? 0 :
+  regex_class_case(133,0,0,0,0)!=1 ? 0 :
+  regex_class_case(134,0,0,0,0)!=1 ? 0 :
+  regex_class_case(135,0,0,0,0)!=1 ? 0 :
+  regex_class_case(136,0,0,0,0)!=1 ? 0 :
+  regex_class_case(137,0,0,0,0)!=1 ? 0 :
+  regex_class_case(138,0,0,0,0)!=1 ? 0 :
+  regex_class_case(139,0,0,0,0)!=1 ? 0 :
+  regex_class_case(140,0,0,0,0)!=1 ? 0 :
+  regex_class_case(141,0,0,0,0)!=1 ? 0 :
+  regex_class_case(142,0,0,0,0)!=1 ? 0 :
+  regex_class_case(143,0,0,0,0)!=1 ? 0 :
+  regex_class_case(144,0,0,0,0)!=1 ? 0 :
+  regex_class_case(145,0,0,0,0)!=1 ? 0 :
+  regex_class_case(146,0,0,0,0)!=1 ? 0 :
+  regex_class_case(147,0,0,0,0)!=1 ? 0 :
+  regex_class_case(148,0,0,0,0)!=1 ? 0 :
+  regex_class_case(149,0,0,0,0)!=1 ? 0 :
+  regex_class_case(150,0,0,0,0)!=1 ? 0 :
+  regex_class_case(151,0,0,0,0)!=1 ? 0 :
+  regex_class_case(152,0,0,0,0)!=1 ? 0 :
+  regex_class_case(153,0,0,0,0)!=1 ? 0 :
+  regex_class_case(154,0,0,0,0)!=1 ? 0 :
+  regex_class_case(155,0,0,0,0)!=1 ? 0 :
+  regex_class_case(156,0,0,0,0)!=1 ? 0 :
+  regex_class_case(157,0,0,0,0)!=1 ? 0 :
+  regex_class_case(158,0,0,0,0)!=1 ? 0 :
+  regex_class_case(159,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 160..191.
+fn regex_class_group_5()->int =
+  regex_class_case(160,0,0,0,0)!=1 ? 0 :
+  regex_class_case(161,0,0,0,0)!=1 ? 0 :
+  regex_class_case(162,0,0,0,0)!=1 ? 0 :
+  regex_class_case(163,0,0,0,0)!=1 ? 0 :
+  regex_class_case(164,0,0,0,0)!=1 ? 0 :
+  regex_class_case(165,0,0,0,0)!=1 ? 0 :
+  regex_class_case(166,0,0,0,0)!=1 ? 0 :
+  regex_class_case(167,0,0,0,0)!=1 ? 0 :
+  regex_class_case(168,0,0,0,0)!=1 ? 0 :
+  regex_class_case(169,0,0,0,0)!=1 ? 0 :
+  regex_class_case(170,0,0,0,0)!=1 ? 0 :
+  regex_class_case(171,0,0,0,0)!=1 ? 0 :
+  regex_class_case(172,0,0,0,0)!=1 ? 0 :
+  regex_class_case(173,0,0,0,0)!=1 ? 0 :
+  regex_class_case(174,0,0,0,0)!=1 ? 0 :
+  regex_class_case(175,0,0,0,0)!=1 ? 0 :
+  regex_class_case(176,0,0,0,0)!=1 ? 0 :
+  regex_class_case(177,0,0,0,0)!=1 ? 0 :
+  regex_class_case(178,0,0,0,0)!=1 ? 0 :
+  regex_class_case(179,0,0,0,0)!=1 ? 0 :
+  regex_class_case(180,0,0,0,0)!=1 ? 0 :
+  regex_class_case(181,0,0,0,0)!=1 ? 0 :
+  regex_class_case(182,0,0,0,0)!=1 ? 0 :
+  regex_class_case(183,0,0,0,0)!=1 ? 0 :
+  regex_class_case(184,0,0,0,0)!=1 ? 0 :
+  regex_class_case(185,0,0,0,0)!=1 ? 0 :
+  regex_class_case(186,0,0,0,0)!=1 ? 0 :
+  regex_class_case(187,0,0,0,0)!=1 ? 0 :
+  regex_class_case(188,0,0,0,0)!=1 ? 0 :
+  regex_class_case(189,0,0,0,0)!=1 ? 0 :
+  regex_class_case(190,0,0,0,0)!=1 ? 0 :
+  regex_class_case(191,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 192..223.
+fn regex_class_group_6()->int =
+  regex_class_case(192,0,0,0,0)!=1 ? 0 :
+  regex_class_case(193,0,0,0,0)!=1 ? 0 :
+  regex_class_case(194,0,0,0,0)!=1 ? 0 :
+  regex_class_case(195,0,0,0,0)!=1 ? 0 :
+  regex_class_case(196,0,0,0,0)!=1 ? 0 :
+  regex_class_case(197,0,0,0,0)!=1 ? 0 :
+  regex_class_case(198,0,0,0,0)!=1 ? 0 :
+  regex_class_case(199,0,0,0,0)!=1 ? 0 :
+  regex_class_case(200,0,0,0,0)!=1 ? 0 :
+  regex_class_case(201,0,0,0,0)!=1 ? 0 :
+  regex_class_case(202,0,0,0,0)!=1 ? 0 :
+  regex_class_case(203,0,0,0,0)!=1 ? 0 :
+  regex_class_case(204,0,0,0,0)!=1 ? 0 :
+  regex_class_case(205,0,0,0,0)!=1 ? 0 :
+  regex_class_case(206,0,0,0,0)!=1 ? 0 :
+  regex_class_case(207,0,0,0,0)!=1 ? 0 :
+  regex_class_case(208,0,0,0,0)!=1 ? 0 :
+  regex_class_case(209,0,0,0,0)!=1 ? 0 :
+  regex_class_case(210,0,0,0,0)!=1 ? 0 :
+  regex_class_case(211,0,0,0,0)!=1 ? 0 :
+  regex_class_case(212,0,0,0,0)!=1 ? 0 :
+  regex_class_case(213,0,0,0,0)!=1 ? 0 :
+  regex_class_case(214,0,0,0,0)!=1 ? 0 :
+  regex_class_case(215,0,0,0,0)!=1 ? 0 :
+  regex_class_case(216,0,0,0,0)!=1 ? 0 :
+  regex_class_case(217,0,0,0,0)!=1 ? 0 :
+  regex_class_case(218,0,0,0,0)!=1 ? 0 :
+  regex_class_case(219,0,0,0,0)!=1 ? 0 :
+  regex_class_case(220,0,0,0,0)!=1 ? 0 :
+  regex_class_case(221,0,0,0,0)!=1 ? 0 :
+  regex_class_case(222,0,0,0,0)!=1 ? 0 :
+  regex_class_case(223,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Independent ordinary byte classes 224..255.
+fn regex_class_group_7()->int =
+  regex_class_case(224,0,0,0,0)!=1 ? 0 :
+  regex_class_case(225,0,0,0,0)!=1 ? 0 :
+  regex_class_case(226,0,0,0,0)!=1 ? 0 :
+  regex_class_case(227,0,0,0,0)!=1 ? 0 :
+  regex_class_case(228,0,0,0,0)!=1 ? 0 :
+  regex_class_case(229,0,0,0,0)!=1 ? 0 :
+  regex_class_case(230,0,0,0,0)!=1 ? 0 :
+  regex_class_case(231,0,0,0,0)!=1 ? 0 :
+  regex_class_case(232,0,0,0,0)!=1 ? 0 :
+  regex_class_case(233,0,0,0,0)!=1 ? 0 :
+  regex_class_case(234,0,0,0,0)!=1 ? 0 :
+  regex_class_case(235,0,0,0,0)!=1 ? 0 :
+  regex_class_case(236,0,0,0,0)!=1 ? 0 :
+  regex_class_case(237,0,0,0,0)!=1 ? 0 :
+  regex_class_case(238,0,0,0,0)!=1 ? 0 :
+  regex_class_case(239,0,0,0,0)!=1 ? 0 :
+  regex_class_case(240,0,0,0,0)!=1 ? 0 :
+  regex_class_case(241,0,0,0,0)!=1 ? 0 :
+  regex_class_case(242,0,0,0,0)!=1 ? 0 :
+  regex_class_case(243,0,0,0,0)!=1 ? 0 :
+  regex_class_case(244,0,0,0,0)!=1 ? 0 :
+  regex_class_case(245,0,0,0,0)!=1 ? 0 :
+  regex_class_case(246,0,0,0,0)!=1 ? 0 :
+  regex_class_case(247,0,0,0,0)!=1 ? 0 :
+  regex_class_case(248,0,0,0,0)!=1 ? 0 :
+  regex_class_case(249,0,0,0,0)!=1 ? 0 :
+  regex_class_case(250,0,0,0,0)!=1 ? 0 :
+  regex_class_case(251,0,0,0,0)!=1 ? 0 :
+  regex_class_case(252,0,0,0,0)!=1 ? 0 :
+  regex_class_case(253,0,0,0,0)!=1 ? 0 :
+  regex_class_case(254,0,0,0,0)!=1 ? 0 :
+  regex_class_case(255,0,0,0,0)!=1 ? 0 :
+  1;
+
+/// Verify the boundary between two ordinary raw byte values using only their ASCII word flags.
+fn regex_boundary_pair(ok:int,b:int,a:int)->int =
+  ok!=1 ? 0 : let x=regex_expected_word(a),y=regex_expected_word(b) in
+  std_regex_is_word_boundary(std_regex_is_word(a),std_regex_is_word(b))==(x!=y ? 1 : 0) ? 1 : 0;
+
+/// Exhaust every possible next byte for this previous byte.
+fn regex_boundary_row(ok:int,a:int)->int = ok!=1 ? 0 : iterate(regex_boundary_pair,256,1,a);
+
+/// Exit zero if all independently supplied byte classes and all 65536 ordered word-boundary pairs match.
+effect(exit) fn main()->int =
+  sys_exit(
+    regex_class_group_0()!=1 ? 1 :
+    regex_class_group_1()!=1 ? 2 :
+    regex_class_group_2()!=1 ? 3 :
+    regex_class_group_3()!=1 ? 4 :
+    regex_class_group_4()!=1 ? 5 :
+    regex_class_group_5()!=1 ? 6 :
+    regex_class_group_6()!=1 ? 7 :
+    regex_class_group_7()!=1 ? 8 :
+    iterate(regex_boundary_row,256,1)!=1 ? 9 : 0);
