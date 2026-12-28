@@ -1,0 +1,37 @@
+enum LearnColor { RED = 0, GREEN = 1, BLUE = 2, }
+struct LearnRecord { value: i64, tag: i64, }
+fn price(q: int, p: int, fee: int) -> int { return q * p + fee; }
+fn mult(a: int, b: int) -> int { return a * b; }
+fn plus(a: int, b: int) -> int { return a + b; }
+fn weighted6(a: int, b: int, c: int, d: int, e: int, f: int) -> int { return a + b*2 + c*3 + d*4 + e*5 + f*6; }
+fn clamp(v: int, low: int, high: int) -> int { let r: int = v; if(v < low) { r = low; } else { if(v > high) { r = high; } } return r; }
+fn main() -> int {
+  let passed: int = 0;
+  let r1: int = price(3,7,4);
+  if(r1 == 25) { passed = passed + 1; }
+  let m1: int = mult(2,3); let m2: int = mult(4,9); let r2: int = plus(m1,m2);
+  if(r2 == 42) { passed = passed + 1; }
+  let n: int = 0 - 17; let r3: int = 100 + n/5*10 + n%5;
+  if(r3 == 68) { passed = passed + 1; }
+  let r4: int = 7 + 2*5; let r4b: int = (7+2)*5;
+  if(r4 == 17) { if(r4b == 45) { passed = passed + 1; } }
+  let r5: int = 0; for i in 0..5 { r5 = r5 + i*i; }
+  if(r5 == 30) { passed = passed + 1; }
+  let rec: ptr = arena(); set(rec, LearnRecord.value, 42); set(rec, LearnRecord.tag, LearnColor.GREEN);
+  let rv: int = get(rec, LearnRecord.value); let rt: int = get(rec, LearnRecord.tag);
+  if(rv == 42) { if(rt == LearnColor.GREEN) { passed = passed + 1; } }
+  let r7: int = weighted6(1,2,3,4,5,6);
+  if(r7 == 91) { passed = passed + 1; }
+  let c1: int = clamp(80,0,100); let c2: int = clamp(30,0,100); let csum: int = c1+c2; let r8: int = clamp(csum,0,100);
+  if(r8 == 100) { passed = passed + 1; }
+  let off: int = 0-29; let r9: int = ((off%12)+12)%12;
+  if(r9 == 7) { passed = passed + 1; }
+  let r10: int = ((26&15)<<4)|(22&15);
+  if(r10 == 166) { passed = passed + 1; }
+  let r11: int = 1; for j in 0..5 { r11 = r11 * (j+1); }
+  if(r11 == 120) { passed = passed + 1; }
+  let a: slice<i64,4> = arena(); a[0] = 3; a[1] = 1; a[2] = 4; a[3] = 2;
+  let r12: int = 0; for k in 0..4 { r12 = r12 + a[k]; }
+  if(r12 == 10) { passed = passed + 1; }
+  return passed;
+}

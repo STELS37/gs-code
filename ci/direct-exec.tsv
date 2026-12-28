@@ -1,5 +1,8 @@
 #id	profile	expected_rc	argv
 gs-language-learn-native-smoke	default	0	.gs-cache/cas/language_learn_exec.elf
+gs-language-learn-surface-parse	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	examples/pure-gs/language_learn_surface.gs.txt
+gs-language-learn-surface-reject-semicolon	default	32	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	tests/vectors/language_surface_negative/missing_semicolon.gs.txt
+gs-language-learn-surface-reject-delimiter	default	32	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--check	tests/vectors/language_surface_negative/missing_delimiter.gs.txt
 gs-language-learn-negative-missing-rhs	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/missing_rhs.gs.txt	.gs-cache/cas/language_learn_reject_missing_rhs.elf
 gs-language-learn-negative-undefined-function	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/undefined_function.gs.txt	.gs-cache/cas/language_learn_reject_undefined_function.elf
 gs-language-learn-negative-wrong-arity	default	1	@GS_SEED@	--det-compile	tests/vectors/language_learn_negative/wrong_arity.gs.txt	.gs-cache/cas/language_learn_reject_wrong_arity.elf
