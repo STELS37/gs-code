@@ -586,12 +586,13 @@ fn bslice_copy_rev_s(dst:int, i:int, src:int) -> int =
   let j = 0 - 1 - i in
   let _w = bslice_set_u8(dst, j, bslice_u8(src, j)) in dst + (_w & 0);
 
-effect(mmap)
-/// [slice] bslice move n. Params: (dst, doff, src, soff, n). Returns: int (dst pointer for chaining).
-fn bslice_move_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
+/// Move n raw bytes between valid caller-owned ranges with memmove semantics, including aliased unequal base pointers.
+/// Return the original dst base pointer; n <= 0 returns dst without touching memory.
+effect(mmap) fn bslice_move_n(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   n <= 0 ? dst :
-  (doff > soff && doff < soff + n) ?
-    (let _z = iterate(bslice_copy_rev_s, n, dst + doff + n, src + soff + n) in dst + (_z & 0)) :
+  let dp = dst + doff in let sp = src + soff in
+  (dp > sp && dp - sp < n) ?
+    (let _z = iterate(bslice_copy_rev_s, n, dp + n, sp + n) in dst + (_z & 0)) :
     (let _z = bslice_copy_n(dst, doff, src, soff, n) in dst + (_z & 0));
 
 // ---- Zero-copy 64-bit fast-path bounded C-string equality ----
