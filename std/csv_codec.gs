@@ -10,9 +10,9 @@ import "std/math.gs"
 /// Return 1 for ASCII LF (10) or CR (13), otherwise 0.
 /// This byte predicate alone does not determine a record boundary, quote context, or CRLF pairing.
 fn std_csv_is_eol(b:int) -> int = (b == 10 || b == 13) ? 1 : 0;
-/// [csv codec] std csv is delim. Params: (b, delim). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if b equals delim as signed integers, else 0. This equality alone performs no byte-range or CSV-context validation.
 fn std_csv_is_delim(b:int, delim:int) -> int = b == delim ? 1 : 0;
-/// [csv codec] std csv is quote. Params: (b). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for ASCII double quote (34), else 0. This byte predicate does not classify escaped quotes or any field context.
 fn std_csv_is_quote(b:int) -> int = b == 34 ? 1 : 0;
 /// Return 1 if the caller-supplied field-length count is in 0..65536 inclusive; otherwise return 0.
 /// This checks only the count; it does not measure field bytes or Unicode scalars, inspect content, or validate quoting.

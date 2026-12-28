@@ -141,7 +141,7 @@ fn std_cli_seen_before(mask:int, bit:int) -> int =
 // Canonical GS Standard Library: std/diff (ABI v1)
 // Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing.
 
-/// [cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
+/// Return 1 iff both supplied line counts are in 0..256 inclusive, else 0. Checks counts only, not text or LCS consistency.
 fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
   (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
 
@@ -166,7 +166,8 @@ fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
 fn std_fmt_hex_nibble(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (87 + n) : (0 - 1));
 
-/// [cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Return the ASCII code for an uppercase hexadecimal digit '0'..'9' or 'A'..'F' for n in 0..15.
+/// Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
 fn std_fmt_hex_nibble_upper(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (55 + n) : (0 - 1));
 

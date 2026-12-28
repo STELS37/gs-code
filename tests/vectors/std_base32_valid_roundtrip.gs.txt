@@ -1,0 +1,7 @@
+/// Valid RFC4648 fixture only: caller supplies a canonical payload and independent padded encoding in disjoint fixed cells.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let n=ints_get(s,2040,0),m=ints_get(s,2041,0) in
+  let enc=std_base32_encode(s,16,n,512,m) in
+  let a=ints_get(enc,2032,0),b=ints_get(enc,2033,0),c=ints_get(enc,2034,0),d=ints_get(enc,2035,0),e=ints_get(enc,2036,0) in
+  let s0=ints_set(ints_set(ints_set(ints_set(ints_set(enc,2043,a),2044,b),2045,c),2046,d),2047,e) in
+  std_base32_decode(s0,1024,m,1536,n);

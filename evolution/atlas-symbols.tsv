@@ -17671,23 +17671,23 @@ std/cli_text_util.gs:124	std_cli_is_flag_char	(c:int) -> int	-	[cli text util] s
 std/cli_text_util.gs:128	std_cli_argc_ok	(argc:int) -> int	-	[cli text util] std cli argc ok. Params: (argc). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:132	std_cli_arg_len_ok	(len:int) -> int	-	[cli text util] std cli arg len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:136	std_cli_seen_before	(mask:int, bit:int) -> int	-	[cli text util] std cli seen before. Params: (mask, bit). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:145	std_diff_bounds_ok	(a_lines:int, b_lines:int) -> int	-	[cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:145	std_diff_bounds_ok	(a_lines:int, b_lines:int) -> int	-	Return 1 iff both supplied line counts are in 0..256 inclusive, else 0. Checks counts only, not text or LCS consistency.
 std/cli_text_util.gs:150	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	Return -1 for inconsistent counts. The caller must keep the sum representable as a signed int. This does not enforce the 256-line bounds che
 std/cli_text_util.gs:155	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	This checks only the supplied counts, not the actual text or std_diff_bounds_ok line limit.
 std/cli_text_util.gs:166	std_fmt_hex_nibble	(n:int) -> int	-	Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
-std/cli_text_util.gs:170	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:174	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
-std/cli_text_util.gs:180	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	Negative arguments are not validated and can yield a negative result, not a separate error status.
-std/cli_text_util.gs:184	std_fmt_needs_json_escape	(ch:int) -> int	-	Return 1 when ch is a JSON escape-required byte (0..31, 34, 92), else 0; a predicate, not byte validation or an error code.
-std/cli_text_util.gs:189	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
-std/cli_text_util.gs:194	std_fmt_csv_needs_quote	(ch:int) -> int	-	Return 1 if ch is a CSV quote-triggering byte (10, 13, 34, 44), else 0; a predicate, not field validation or an error code.
-std/cli_text_util.gs:198	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:203	std_fmt_hex_byte_len	(raw_len:int) -> int	-	Return 2*raw_len ASCII hex characters for 1..4611686018427387903 input bytes; raw_len<=0 returns 0. Larger lengths have no promised result.
-std/cli_text_util.gs:207	std_fmt_base_valid	(base:int) -> int	-	Return 1 for an explicit integer radix 2..36 inclusive, otherwise 0; a predicate, not digit validation or an error code.
-std/cli_text_util.gs:212	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
-std/cli_text_util.gs:214	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
-std/cli_text_util.gs:216	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
-std/cli_text_util.gs:219	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+std/cli_text_util.gs:171	std_fmt_hex_nibble_upper	(n:int) -> int	-	Return -1 for every other signed integer input; nonzero ASCII codes are valid output.
+std/cli_text_util.gs:175	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
+std/cli_text_util.gs:181	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	Negative arguments are not validated and can yield a negative result, not a separate error status.
+std/cli_text_util.gs:185	std_fmt_needs_json_escape	(ch:int) -> int	-	Return 1 when ch is a JSON escape-required byte (0..31, 34, 92), else 0; a predicate, not byte validation or an error code.
+std/cli_text_util.gs:190	std_fmt_escape_len	(ch:int) -> int	-	Other signed integer inputs also take the default path; this helper does not validate byte range or compute the UTF-8 width of a Unicode sca
+std/cli_text_util.gs:195	std_fmt_csv_needs_quote	(ch:int) -> int	-	Return 1 if ch is a CSV quote-triggering byte (10, 13, 34, 44), else 0; a predicate, not field validation or an error code.
+std/cli_text_util.gs:199	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:204	std_fmt_hex_byte_len	(raw_len:int) -> int	-	Return 2*raw_len ASCII hex characters for 1..4611686018427387903 input bytes; raw_len<=0 returns 0. Larger lengths have no promised result.
+std/cli_text_util.gs:208	std_fmt_base_valid	(base:int) -> int	-	Return 1 for an explicit integer radix 2..36 inclusive, otherwise 0; a predicate, not digit validation or an error code.
+std/cli_text_util.gs:213	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+std/cli_text_util.gs:215	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
+std/cli_text_util.gs:217	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
+std/cli_text_util.gs:220	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
 std/codec_base.gs:19	std_base32_enc_len	(n:int) -> int	-	The supported signed-int length domain is n<=5764607523034234875 (largest n whose padded count fits); this helper does not report overflow o
 std/codec_base.gs:22	std_base32_dec_max_len	(n:int) -> int	-	This is a capacity estimate for complete groups; it ignores padding and does not validate encoded length or alphabet.
 std/codec_base.gs:25	std_base32_val	(c:int) -> int	-	Return -1 for any other signed integer, including lowercase and padding; nonzero alphabet values are valid output.
@@ -18482,8 +18482,8 @@ std/crypto_checksum.gs:270	crc8_step	(crc: int, byte_val: int) -> int	-	[crypto 
 std/crypto_checksum.gs:276	std_crc64_width_bits	() -> int	-	Restore public zero-arg constant getter removed during Phase 0.4i dedup (for tasks-v2-corpus.gsbundle).
 std/crypto_checksum.gs:279	blake2s_block_bytes	() -> int	-	Restored Wave 10 helper `blake2s_block_bytes` verbatim from 29d335895:std/blake2s.gs.
 std/csv_codec.gs:12	std_csv_is_eol	(b:int) -> int	-	This byte predicate alone does not determine a record boundary, quote context, or CRLF pairing.
-std/csv_codec.gs:14	std_csv_is_delim	(b:int, delim:int) -> int	-	[csv codec] std csv is delim. Params: (b, delim). Returns: int (negative/non-zero signals contract error).
-std/csv_codec.gs:16	std_csv_is_quote	(b:int) -> int	-	[csv codec] std csv is quote. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/csv_codec.gs:14	std_csv_is_delim	(b:int, delim:int) -> int	-	Return 1 if b equals delim as signed integers, else 0. This equality alone performs no byte-range or CSV-context validation.
+std/csv_codec.gs:16	std_csv_is_quote	(b:int) -> int	-	Return 1 for ASCII double quote (34), else 0. This byte predicate does not classify escaped quotes or any field context.
 std/csv_codec.gs:19	std_csv_field_len_ok	(n:int) -> int	-	This checks only the count; it does not measure field bytes or Unicode scalars, inspect content, or validate quoting.
 std/csv_codec.gs:27	csvs_validate_record	(rec_len: int, max_rec_len: int, col_count: int, expected_cols: int, in_quote_eof: bool) -> int	-	[csv codec] csvs validate record. Params: (rec_len, max_rec_len, col_count, expected_cols, in_quote_eof). Returns: int (negative/non-zero si
 std/csv_codec.gs:34	std_csv_err_overflow	() -> int	-	[csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
