@@ -57,12 +57,13 @@ fn el_rel(s:ints,lbl:int) -> ints =
 fn el_mark(s:ints,lbl:int) -> ints = ints_set(s,6+lbl,ints_get(s, 4, 0));
 
 
+// Constant ELF and non-policy wrapper byte runs use packed LE words, preserving exact emissions.
 /// Updates state for record-elf-linker el header.
 fn el_header(s:ints) -> ints =
- ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,64,127),65,69),66,76),67,70),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64),116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),184,81),185,229),186,116),187,100),188,6),232,16),4,176);
+ ints_set(ints_set(ints_set(el_w32_at(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(el_w32_at(s,0,1179403647),68,2),69,1),70,1),80,2),82,62),84,1),88,176),90,64),96,64),116,64),118,56),120,2),128,1),132,5),146,64),154,64),177,16),120,1685382481),188,6),232,16),4,176);
 /// Computes updated state for record-elf-linker el exit.
 fn el_exit(s:ints,code:int) -> ints =
- el_b4(el_b5(el_b5(s,191,code,0,0,0),184,60,0,0,0),15,5,15,11);
+ el_b1(el_u64(el_b5(s,191,code,0,0,0),1082287778126904504),11);
 
 /// Computes updated state for record-elf-linker el bpf.
 fn el_bpf(s:ints,op:int,jt:int,jf:int,k:int) -> ints =
@@ -167,37 +168,37 @@ fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,
 
 /// Computes updated state for record-elf-linker el transfer.
 fn el_transfer(s:ints,fd:int,dyn:int) -> ints =
- let s1=dyn==1?el_u32(el_b5(s,72,133,210,15,132),43):s,
+ let s1=dyn==1?el_b1(el_u64(s,47846201132360),0):s,
      s2=el_u32(el_b1(s1,191),fd),
-     s3=el_b4(el_b2(el_u32(el_b1(s2,184),fd),15,5),72,131,248,252),
-     s4=el_u32(el_b2(s3,15,132),-17),
+     s3=el_b2(el_u32(el_u32(el_b1(s2,184),fd),-2092432113),248,252),
+     s4=el_b2(el_u32(s3,-1080305),255,255),
      s5=el_rel(el_b5(s4,72,133,192,15,142),0),
-     s6=el_b5(el_b3(s5,72,1,198),72,41,194,15,133) in
+     s6=el_u64(s5,-8858648459444092600) in
  el_u32(s6,-38);
 
 /// Computes updated state for record-elf-linker el region one byte.
 fn el_region_one_b(s:ints,i:int,hdr:int) -> ints =
- let s5=el_rel(el_b5(el_b4(el_b3(el_u32(el_b4(s,76,137,164,36),hdr+i*16+8),72,193,224),2,73,1,196),73,57,204,15,135),1) in
+ let s5=el_rel(el_u32(el_u64(el_u32(el_u32(s,614762828),hdr+i*16+8),5315374873296552264),-2029007815),1) in
  i==0?el_b3(s5,77,137,230):s5;
 
 /// Computes updated state for record-elf-linker el region one.
 fn el_region_one(s:ints,i:int,hdr:int) -> ints =
- el_region_one_b(el_u32(el_b4(el_rel(el_b5(el_u32(el_b4(s,72,139,132,36),i*8),72,57,200,15,135),1),72,137,132,36),hdr+i*16),i,hdr);
+ el_region_one_b(el_u32(el_u32(el_rel(el_b5(el_u32(el_u32(s,612666184),i*8),72,57,200,15,135),1),612665672),hdr+i*16),i,hdr);
 
 /// Computes updated state for record-elf-linker el scalar one.
 fn el_scalar_one(s:ints,i:int,g:ints) -> ints =
  let reg=ints_get(g, 3, 0),sca=ints_get(g, 4, 0),bmask=ints_get(g, 5, 0),hdr=(reg+sca)*8,
-     s1=el_u32(el_b4(s,72,139,132,36),(reg+i)*8),
+     s1=el_u32(el_u32(s,612666184),(reg+i)*8),
      isb=(bmask>>i)&1,
-     s2=isb==1?el_rel(el_b4(el_b2(s1,72,131),248,1,15,135),1):s1 in
- el_u32(el_b4(s2,72,137,132,36),hdr+reg*16+i*8);
+     s2=isb==1?el_rel(el_b2(el_u32(s1,33063752),15,135),1):s1 in
+ el_u32(el_u32(s2,612665672),hdr+reg*16+i*8);
 
 /// Computes updated state for record-elf-linker el map.
 fn el_map(s:ints) -> ints =
- let s1=el_b5(el_b5(el_b5(s,49,255,76,137,230),72,133,246,117,5),190,0,0,2,0),
-     s2=el_b5(el_b5(s1,186,3,0,0,0),65,186,34,0,0),
-     s3=el_b5(el_b5(el_b3(s2,0,73,199),192,255,255,255,255),69,49,201,184,9),
-     s4=el_rel(el_b5(el_b5(s3,0,0,0,15,5),72,133,192,15,136),2) in
+ let s1=el_b3(el_u32(el_u64(s,-683059613493559503),12453237),0,2,0),
+     s2=el_b2(el_u64(s1,2502384011213538234),0,0),
+     s3=el_b1(el_u32(el_u64(s2,-1060681472),-1194774203),9),
+     s4=el_rel(el_b2(el_u64(s3,-4574170659961176064),15,136),2) in
  el_b3(s4,73,137,197);
 
 /// Updates state for record-elf-linker el copy byte.
@@ -222,7 +223,7 @@ fn el_trim_z(s:ints) -> ints =
 
 /// Computes updated state for record-elf-linker el emit mid3.
 fn el_emit_mid3(s:ints,resSca:int) -> ints =
- el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_b4(el_b4(s,72,137,4,36),72,137,230,186),8):el_trim_z(el_b3(el_b3(s,76,137,238),76,137,242)),1,resSca==1?0:1),0),0),2),1),3),2),4);
+ el_exit(el_mark(el_exit(el_mark(el_exit(el_mark(el_exit(el_transfer(resSca==1?el_u32(el_u64(s,-4979141395076576952),8):el_trim_z(el_b2(el_u32(s,1290701132),137,242)),1,resSca==1?0:1),0),0),2),1),3),2),4);
 
 
 /// Computes updated state for record-elf-linker el byte 3.
@@ -231,8 +232,8 @@ fn el_b3_3(s:ints,b:int) -> ints = el_b3(el_b3(el_b3(s,77,b,244),77,b,244),77,b,
 fn el_emit_mid(s:ints,hdr:int,zo:int,resSca:int) -> ints =
  let s8=el_map(zo==0&&resSca==0?el_b3_3(s,1):s),
      s9=zo==0&&resSca==0?el_b3_3(s8,41):s8 in
- (el_emit_mid3(el_rel(el_b5(el_b4(el_b3(el_rel(el_b1(el_u32(el_b5(el_b5(el_b5(el_b5(el_b4(el_b3(el_transfer((zo==1?el_b4(el_b4(el_b4(s9,76,137,238,76),1,246,76,137),226,76,41,242):
-                    el_b3(el_b3(s9,76,137,238),76,137,226)),0,1),83,65,84),65,85,65,86),76,137,239,76,137),230,72,133,246,117),5,190,0,0,2),0,72,141,148,36),hdr+32),232),3),65,94,65),93,65,92,91),72,133,210,15,133),1),resSca));
+ (el_emit_mid3(el_rel(el_u32(el_u64(el_rel(el_b1(el_u32(el_b3(el_u64(el_u64(el_u64(el_transfer((zo==1?el_u32(el_u64(s9,-8553191106837313204),-232174366):
+                    el_b2(el_u32(s9,1290701132),137,226)),0,1),5500655829303705939),-683059613493563511),5188148969766520181),141,148,36),hdr+32),232),3),5213862429418675777),-2062560635),1),resSca));
 /// Updates state for record-elf-linker el emit tail3.
 fn el_emit_tail3(s:ints,koff:int,tot:int) -> ints =
  ints_set(ints_set(ints_set(ints_set(el_w32_at(el_w32_at(iterate(el_patch_one,ints_get(s, 5, 0),ints_set(s,4,tot)),96,tot),104,tot),3,koff),2,koff-176),1,tot),0,1);
