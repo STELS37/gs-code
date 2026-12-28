@@ -1,0 +1,4 @@
+/// Valid RFC4648 fixture only: supplied fixed 2048-cell region contains one independently specified encode or decode operation.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let op=ints_get(s,2043,0),n=ints_get(s,2044,0),url=ints_get(s,2045,0),f=ints_get(s,2046,0) in
+  op==0 ? std_base64_encode_bytes(s,n,url,f) : std_base64_decode_bytes(s,n,url,f);

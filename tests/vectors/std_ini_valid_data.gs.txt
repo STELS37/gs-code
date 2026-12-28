@@ -1,0 +1,6 @@
+/// Test-only bounded INI-shaped caller data: input at cell512 in a 1024-cell region.
+/// Cell60 is byte length, cell61 is a selected valid key byte or -1 for no separate predicate check.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let n=ints_get(s,60,-1) in let k=ints_get(s,61,-1) in
+  let a=std_ini_parse_run(s,512,n) in
+  ints_set(a,8,k<0 ? 1 : std_ini_is_key_char(k));
