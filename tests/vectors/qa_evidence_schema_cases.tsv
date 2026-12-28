@@ -1,0 +1,50 @@
+#case	mode	row	col	value	expected_rc	reason
+canonical	copy	-	-	-	0	PASS
+single_row	first	-	-	-	0	PASS
+multi_chunk_unique	many	-	-	-	0	PASS
+subset_hash_shape_only	set	4	8	0000000000000000000000000000000000000000000000000000000000000000	0	PASS
+bad_header	set	1	1	bad_header	1	header
+header_only	header	-	-	-	1	shape
+blank_row	blank	-	-	-	1	shape
+missing_column	missing	-	-	-	1	shape
+extra_column	extra	-	-	-	1	shape
+empty_field	empty	2	14	-	1	shape
+space_field	set	2	14	 	1	shape
+no_final_lf	no_lf	-	-	-	1	delimiter
+body_crlf	crlf	-	-	-	1	delimiter
+bad_atlas_id	set	2	1	gs-invalid	1	atlas_id
+duplicate_id	duplicate	-	-	-	1	duplicate_id
+short_base_sha	set	2	2	000000000000000000000000000000000000000	1	hash
+invalid_change_sha	set	2	3	g000000000000000000000000000000000000000	1	hash
+long_verify_sha	set	2	4	00000000000000000000000000000000000000000	1	hash
+short_test_sha	set	2	6	000000000000000000000000000000000000000000000000000000000000000	1	hash
+uppercase_gate_sha	set	2	10	A000000000000000000000000000000000000000000000000000000000000000	1	hash
+bad_comparison_sha	set	2	8	z000000000000000000000000000000000000000000000000000000000000000	1	hash
+unknown_comparison_kind	set	2	7	UNKNOWN_KIND	1	comparison
+exact_hash_mismatch	set	2	8	0000000000000000000000000000000000000000000000000000000000000000	1	comparison
+false_tracking_ref	set	2	16	REMOTE_GREEN	1	publication_state
+false_remote_ci	set	2	17	PASS	1	publication_state
+false_release	set	2	18	PUBLISHED	1	publication_state
+expected_fail_missing	set	2	11	compile_rc=0;runtime_rc=0 (wrong baseline)	1	observation
+baseline_mismatch	set	2	12	compile_rc=0;runtime_rc=2	1	observation
+candidate_failure	set	2	13	compile_rc=0;runtime_rc=1	1	observation
+public_full_failure	set	4	13	public_subset:compile_rc=0;runtime_rc=0;full_19_case_test:compile_rc=0;runtime_rc=1	1	observation
+bridge_wrong_output	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_absent;GS_SURFACE_CONST_ENUM_MATCH=PASS	1	observation
+bridge_fail_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_SURFACE_CONST_ENUM_MATCH=FAIL	1	observation
+oversize	huge	-	-	-	1	limit
+bad_id_hyphen_only	set	2	1	GS--	1	atlas_id
+bad_id_empty_segment	set	2	1	GS-A--B	1	atlas_id
+bad_id_trailing_separator	set	2	1	GS-A-	1	atlas_id
+bridge_valid_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS	0	PASS
+bridge_valid_detail	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS_POS1_DET2	0	PASS
+bridge_empty_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_=PASS	1	observation
+bridge_space_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_BAD MARKER=PASS	1	observation
+bridge_lower_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_bad=PASS	1	observation
+bridge_empty_name_segment	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A__B=PASS	1	observation
+bridge_extra_equals	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS_=FAIL	1	observation
+bridge_empty_detail	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS_	1	observation
+bridge_empty_detail_segment	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS_POS1__DET2	1	observation
+bridge_trailing_detail_separator	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_A=PASS_POS1_	1	observation
+bad_id_original_combined	set	2	1	GS-A--B-	1	atlas_id
+bridge_original_space_marker	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_ORDINARY BAD=PASS	1	observation
+bridge_original_extra_equals	set	5	13	bridge_compile_rc=0;bridge_rc=0;tir_present;GS_ORDINARY=PASS_=FAIL	1	observation

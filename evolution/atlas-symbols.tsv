@@ -33452,6 +33452,39 @@ tools/gs-spec-gen/gs_compiler_decl.gs:14	EF_MEM	() -> int	-	Return the compiler 
 tools/gs-spec-gen/gs_compiler_decl.gs:16	EF_PROC	() -> int	-	Return the compiler effect bitmask flag for process operations (256).
 tools/gs-spec-gen/gs_compiler_decl.gs:18	EF_NET_UDP	() -> int	-	Return the compiler effect bitmask flag for UDP networking (512).
 tools/gs-spec-gen/gs_compiler_decl.gs:22	gs_diag_code_count	() -> int	-	Return the total count of declared compiler diagnostic codes.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:8	qe_header	(b:int,n:int) -> int	-	Match the exact v1 column header including its LF terminator.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:47	qe_exact_kind	(b:int,p:int,n:int) -> int	-	Match the exact-test comparison kind.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:54	qe_public_kind	(b:int,p:int,n:int) -> int	-	Match the public-API comparison kind.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:60	qe_tsv_kind	(b:int,p:int,n:int) -> int	-	Match the TSV first-positive comparison kind.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:67	qe_tracking	(b:int,p:int,n:int) -> int	-	Match the only v1 local tracking-ref observation.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:74	qe_unobserved	(b:int,p:int,n:int) -> int	-	Match the explicit v1 unobserved state.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:79	qe_runtime_prefix	(b:int,p:int,n:int) -> int	-	Match the standard native build/run observation prefix.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:85	qe_bridge_prefix	(b:int,p:int,n:int) -> int	-	Match the bridge build/run observation prefix.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:94	qe_absent_prefix	(b:int,p:int,n:int) -> int	-	Match a no-output bridge failure detail.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:101	qe_native_pass	(b:int,p:int,n:int) -> int	-	Match successful native build/run observation.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:108	qe_public_pass	(b:int,p:int,n:int) -> int	-	Match successful public subset and prefix of full-test observation.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:118	qe_full_pass	(b:int,p:int,n:int) -> int	-	Match successful full candidate test suffix.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:126	qe_bridge_pass	(b:int,p:int,n:int) -> int	-	Match successful bridge observation with gate evidence suffix.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:135	qe_kind	(b:int,p:int,n:int) -> int	-	Return the comparison-kind tag (zero for unrecognized values).
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:139	qe_digit	(c:int) -> int	-	Test an ASCII digit.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:142	qe_hex_step	(ok:int,i:int,b:int) -> int	-	Compare a single hash character with canonical lowercase hexadecimal.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:147	qe_hash	(b:int,p:int,n:int,want:int) -> int	-	Require exactly the requested number of lowercase hexadecimal characters.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:151	qe_segment_step	(st:int,i:int,b:int,sep:int) -> int	-	Validate one canonical uppercase alphanumeric segment character.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:158	qe_segments	(b:int,p:int,n:int,sep:int) -> int	-	Match one or more nonempty uppercase alphanumeric segments.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:162	qe_id	(b:int,p:int,n:int) -> int	-	A receipt identifier is GS- followed by nonempty hyphen-separated segments.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:168	qe_uint	(b:int,p:int,n:int) -> int	-	Return packed value*4+length for one to three decimal digits; zero for no digits.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:178	qe_baseline	(b:int,p:int,n:int,kind:int,expected:int) -> int	-	Expected strings add a parenthesized explanation; observed strings end at the evidence.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:192	qe_marker_eq	(acc:int,i:int,b:int) -> int	-	Locate the first equals sign of the explicit gate receipt marker.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:196	qe_gate_pass	(b:int,p:int,n:int) -> int	-	Match one canonical GS_ marker and exactly one PASS observation.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:206	qe_candidate	(b:int,p:int,n:int,kind:int) -> int	-	Validate the explicit successful read/run observation for all v1 comparison kinds.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:221	qe_read_step	(st:int,i:int,b:int) -> int	read,buf	Read bounded chunks through actual EOF; reject truncation or read errors.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:233	qe_bad	(st:int,why:int) -> int	buf	Record the first malformed-field reason and stop processing this input.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:237	qe_seen_step	(st:int,i:int,b:int) -> int	buf	Compare a pending identifier with one already validated identifier, byte for byte.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:245	qe_add_id	(st:int,b:int,p:int,n:int) -> int	buf	Require a canonical unique identifier; remember its slice for later rows.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:255	qe_field	(st:int,b:int,p:int,n:int,col:int) -> int	buf	Validate one completed field in its schema column, retaining only needed comparison state.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:286	qe_scan	(st:int,k:int,b:int) -> int	buf	Scan the body one byte at a time; tabs split fields and LF completes rows.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:300	qe_report	(why:int) -> int	write	Report a specific static format error; a PASS never claims real test or release execution.
+tools/gs-spec-gen/gs_qa_evidence_schema.gs:320	main	(x:int) -> int	openat,read,close,mmap,write,exit_group	Validate the single explicitly supplied input path as a bounded static QA receipt.
 tools/gs-spec-gen/gs_repo_invariant_gate.gs:19	is_elf_ext	(buf:int, s:int, e:int) -> int	-	Check whether slice buf[s..e) ends with the .elf extension.
 tools/gs-spec-gen/gs_repo_invariant_gate.gs:24	is_s256_name	(buf:int, s:int, e:int) -> int	-	Check whether slice buf[s..e) matches the SHA256SUMS filename.
 tools/gs-spec-gen/gs_repo_invariant_gate.gs:30	bak_step	(st:int, k:int, buf:int) -> int	buf	Iterative step helper for bak.

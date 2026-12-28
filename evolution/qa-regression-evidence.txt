@@ -108,23 +108,41 @@ are local audit build identities, not release artifact hashes. The audit
 did not run or assert the full project CI suite. Retesting uses the immutable
 verified_commit; later main changes need fresh evidence.
 
-Proposed minimal schema gate (format/identity only; not implemented)
--------------------------------------------------------------------
-A small read-only validator, e.g. qa-regression-evidence-schema, should:
-- require the exact 18-column header and nonempty fields, LF/tab delimiters,
-  unique Atlas IDs for this ledger, and one row per audited milestone;
-- require full 40-hex commit IDs and 64-hex SHA-256 fields; verify commit
-  existence, base ancestor of change and change ancestor of verified_commit;
-- resolve test_path at verified_commit, compute its SHA-256, require the named
-  gate row to occur exactly once and match gate_row_sha256 (with LF);
-- allow only EXACT_TRACKED_TEST, PUBLIC_API_SUBSET, TSV_FIRST_POSITIVE.
-  Require the exact-test fixture hash equal its tracked test hash; require
-  the two subset recipes to reconstruct and hash to comparison_sha256;
-- require explicit baseline and candidate observations and legal publication
-  states; never fill unobserved values with PASS. For this ledger, require
-  MAIN_EQ_ORIGIN_MAIN_AT_AUDIT and NOT_OBSERVED/NOT_OBSERVED.
-Acceptance examples: valid 4-row ledger passes; deleted field, duplicate ID,
-bad/mismatched hash, wrong lineage, missing gate, wrong subset recipe, and
-blank/invalid publication state each fail. The schema gate validates format
-and source identity only; it cannot establish that an execution happened.
+Static v1 schema gate (format only)
+-----------------------------------
+gs-qa-evidence-schema compiles and exercises
+tools/gs-spec-gen/gs_qa_evidence_schema.gs on the ledger and the 49 cases in
+tests/vectors/qa_evidence_schema_cases.tsv. A standalone invocation accepts
+one local TSV path, returns 0 (valid shape), 1 (malformed) or 2 (I/O/usage),
+and prints format_only=1 on PASS. It never invokes Git or any other process.
+
+The static schema requires the exact 18-column header and nonempty fields,
+canonical LF/tab delimiters, uppercase GS- Atlas IDs with nonempty alphanumeric segments and exact bytewise ID
+uniqueness. It bounds input to 65536 bytes, 256 rows and 128-byte IDs. Commit
+IDs must be 40 lowercase hex and SHA-256 fields 64 lowercase hex. Comparison
+kinds are EXACT_TRACKED_TEST, PUBLIC_API_SUBSET and TSV_FIRST_POSITIVE; exact
+tracked comparisons must have equal test/comparison hashes. Explicit native
+or bridge baseline failures use nonzero exit codes and matching expectations;
+candidate observations must use the corresponding successful v1 form. GS_
+marker stems and PASS detail suffixes use nonempty uppercase alphanumeric
+segments separated by underscores; an extra equals sign is not a marker. This
+ledger requires MAIN_EQ_ORIGIN_MAIN_AT_AUDIT and NOT_OBSERVED/NOT_OBSERVED
+publication states. Changes to v1 observation/status vocabulary need review.
+
+The gate checks six valid shapes and 43 malformed mutations, including a
+multi-chunk input, duplicate IDs, wrong hashes/kinds/status, baseline mismatch,
+candidate failure, malformed fields, delimiters and input limit. It separately
+checks I/O/usage failures. Both deterministic builds must be byte-identical,
+zero-libc, and produce identical status and diagnostics for every mutation.
+A well-shaped altered subset hash is intentionally accepted: static format
+validation is not a claim of source identity or test truth.
+
+Independent identity audit (separate manual evidence)
+----------------------------------------------------
+A source identity audit must still verify Git commit existence and ancestry,
+resolve test_path at verified_commit, hash the exact tracked file and gate row,
+and reconstruct/hash the two subset comparison fixtures. The original four
+records were checked against those criteria. The static validator performs
+none of those Git operations, and a schema PASS cannot establish that an
+execution happened, remote CI succeeded, or an artifact was released.
 Independent test receipts and reruns remain the evidence of behavior.
