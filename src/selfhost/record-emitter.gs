@@ -81,7 +81,7 @@ fn rs_mark_tgt(s:ints,i:int,g:ints) -> ints ensures ints_len(result)==ints_len(s
  (op>13 ? (op!=40 && op!=54 && op!=303) : (op!=4 && op!=5 && op!=0 && op!=12 && op!=13)) ? (op==302||op==307||op>=417&&op<=418?rs_region_check(s,i,g,op):s) :
  let count=ints_get(g,1,0),ref=ints_get(g,ib+3,0),trap=ints_get(g,ib+2,0),tb=(4+5*count)+4*op,tref=(op>=4 && op<=5 ? rs_tref(g,i,op,ref,count) : ref) in
  let s1=rs_set_if(rs_set_if(s,(op!=5 || rs_is_and5(g,i,op,ref,count)==0) && ints_get(g,tb+2,0)>=0 && tref>=0 && tref<count,262144+tref,1),ints_get(g,tb+3,0)>=0 && trap>=0 && trap<count,262144+trap,1) in
- let s2=(op==4 || op==5 || op==12 || op==13 || op==303 ? rs_br_wl_add(s1,i) : s1) in
+ let s2=(op==4 || op==5 || op==12 || op==13 || op==303 || ((op==40||op==54)&&ints_get(g,ib+1,0)==0) ? rs_br_wl_add(s1,i) : s1) in
  op==303 && trap>=0 && trap<count ? rs_trap_wl_add(s2,trap) : s2;
 /// Computes register-state is 66 as pair.
 fn rs_is_66_as_pair(s:ints,g:ints,i:int,count:int) -> int =
@@ -122,7 +122,7 @@ fn rs_im_ok(s:ints,g:ints,i:int,count:int) -> int =
 /// Computes register-state compare unequal value.
 fn rs_ne_val(g:ints,i:int,op:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,f_prev:int,praw:int,p_81_4:int,mode:int,sum124:int) -> int
   = let x=op==66 || op==40 || op==54 ? ints_get(g,4+5*(i)+(1),0) : 0 in
-    mode==5 ? 2 : mode==1 ? 13 : mode==2 ? 6-f_drop : mode==3 ? 0 : mode==4 ? 5 : f_66_as==1 ? (op==5 ? 2 : 0) : p_66_as==1 ? (op==126 ? 6-f_drop : (sum124==1 ? 4 : 5)) : op==124 && f_drop==0 ? (f_prev==1 && ((praw >> 22) & 3)!=2 ? 4 : 5) : op==125 && f_drop==0 && f_prev==0 ? 5 : (op==66 && ints_get(g,4+5*(i)+(2),0)==0 && x>=0 && x<=127 ? (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2) : ne0-(f_rcx+f_drop))-f_prev-(7*f_81_4)-(3*p_81_4)-((op==40 || op==54) && f_prev==0 ? (x==0 ? (op==54 ? 15 : 6) : x>=1 && x<=127 ? 2 : 0) : op==40 && x==0 && f_prev==1 ? 16 : op==33 && f_prev==1 ? -2 : 0);
+    mode==5 ? 2 : mode==1 ? 13 : mode==2 ? 6-f_drop : mode==3 ? 0 : mode==4 ? 5 : f_66_as==1 ? (op==5 ? 2 : 0) : p_66_as==1 ? (op==126 ? 6-f_drop : (sum124==1 ? 4 : 5)) : op==124 && f_drop==0 ? (f_prev==1 && ((praw >> 22) & 3)!=2 ? 4 : 5) : op==125 && f_drop==0 && f_prev==0 ? 5 : (op==66 && ints_get(g,4+5*(i)+(2),0)==0 && x>=0 && x<=127 ? (x==0 ? 2 : f_rcx==1 ? 3 : f_drop==1 ? 5 : 2) : ne0-(f_rcx+f_drop))-f_prev-(7*f_81_4)-(3*p_81_4)-((op==40 || op==54) && f_prev==0 ? (x==0 ? (op==54 ? 15 : 6) : x>=1 && x<=127 ? 2 : 0) : op==40 && x==0 && f_prev==1 ? 13 : op==33 && f_prev==1 ? -2 : 0);
 /// Computes updated state for register-state span end compare unequal continue.
 fn rs_span_end_ne_go(s:ints,g:ints,i:int,op:int,h:int,ne0:int,f_66_as:int,f_rcx:int,f_81_4:int,f_drop:int,p_66_as:int,sk_out:int,fcode:int,fold124:int,sum124:int,dead:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -352,12 +352,19 @@ fn rs_emit_arr_tail(s:ints,o:int,t:int,is_st:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let s2=rs_put_i32(rs_w1b(rs_put_i32(s,o,71339340),o+4,267401545,135),o+9,t) in
     is_st==1 ? rs_s3(s2,o+13,137,12,7) : rs_put_i32(s2,o+13,1342637195);
+/// Emit a helper call followed by an exactly relaxed carry-to-trap branch.
+fn rs_arr_stub_trap(s:ints,p:int,t:int,store:int,drop:int,sh:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let o=262144+p,j=t+(store==1?12:10)+(sh==1?4:0),
+      c=rs_b1w(s,o,232,ints_get(s,12,0)+(store==1?579:560)-(p+5)) in
+    sh==1&&(j< -128||j>127)?rs_bad(s):
+    let b=sh==1?rs_b2(c,o+5,114,j<0?256+j:j):rs_put_i32(rs_b2(c,o+5,15,130),o+7,j) in
+    store==1||drop==1?b:ints_set(b,o+(sh==1?7:11),80);
 /// Computes updated state for register-state emit 4054.
-fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints
+fn rs_emit_4054(s:ints,p:int,a:int,t:int,is54:int,sk:int,dr:int,sh:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let o=262144+p in
-    is54==0 && a==0 && sk==1 ? ints_set(rs_put_i32(rs_b2(rs_b1w(s,o,232,ints_get(s,12,0)+560-(p+5)),o+5,15,130),o+7,t+10),o+11,80) :
-    is54==1 && a==0 ? rs_put_i32(rs_b2(rs_b1w(s,o,232,ints_get(s,12,0)+579-(p+5)),o+5,15,130),o+7,t+4) :
+    a==0&&(is54==1||sk==1)?rs_arr_stub_trap(s,p,t,is54,dr,sh):
     let off=a==0?(is54==1?2:3):a>=1&&a<=127?7+is54:9+is54,dt=a==0?(is54==1?8:6):a>=1&&a<=127?2:0 in
     rs_emit_arr_tail((is54==0 ? (a==0 ? rs_put_i32(s,o,12618072) : a>=1 && a<=127 ? rs_w2(s,o,1220577624,49283+a*65536) : rs_put_i32(rs_w1b(s,o,1220577624,5),o+5,a)) : (a==0 ? rs_b2(s,o,89,88) : a>=1 && a<=127 ? rs_w2(s,o,-1064740775,12616520+a*16777216) : rs_put_i32(rs_b2(rs_put_i32(s,o,-1064740775),o+4,72,5),o+6,a))),o+off,t+dt,is54);
 /// Updates state for register-state 303 tail.
@@ -455,7 +462,7 @@ fn rs_write_op_go(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a
     op==33 && sk==1 ? (a>=-128 && a<=127 ? rs_s4(s,262144+p,72,137,69,a<0?256+a:a) : rs_put_i32(rs_s3(s,262144+p,72,137,133),262144+p+3,a)) :
     sk==1 && (op!=40 || a!=0) && (op!=124 || (i>0 && ((ints_get(s,16+(i-1),0) >> 22) & 3)==2)) ? iterate(rs_fill,n-1,s,g,ints_get(s,4,0),262144+p) :
     op>=32&&op<=33 ? (a>=-128 && a<=127 ? ints_set(rs_b2(s,262144+p,op==33?143:255,op==33?69:117),262144+p+2,a<0?256+a:a) : rs_put_i32(rs_b2(s,262144+p,op==33?143:255,(op==33?69:117)+64),262144+p+2,a)) :
-    op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0,sk) :
+    op==40 || op==54 ? rs_emit_4054(s,p,a,t,op==54?1:0,sk,dr,raw>=67108864?1:0) :
     (let __lv1029_0=262144+p,__lv1029_1=op==4 || op==5 || op==12 || op==13,__lv1029_2=__lv1029_1 ? ints_get(s,9,0) : 0,__lv1029_3=__lv1029_1 && raw>=67108864 ? 1 : 0,__lv1029_4=__lv1029_2<0 ? 256+__lv1029_2 : __lv1029_2 in
     rs_write_op_hi_go(s,i,g,op,raw,n,sk,dr,p,__lv1029_0,__lv1029_2,__lv1029_4,f66as,__lv1029_3,(op==4 || op==13) ? rs_p814(s,g,i,op) : 0)));
 
@@ -647,9 +654,13 @@ fn rs_mark_sh(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints
 fn rs_mark_short(s:ints,i:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let op=ints_get(g,4+5*(i)+(0),0) in
-    (op>13 && op!=303) || (op!=4 && op!=5 && op!=12 && op!=13 && op!=303) ? s :
+    (op!=4 && op!=5 && op!=12 && op!=13 && op!=303 && op!=40 && op!=54) ? s :
     let raw=ints_get(s,16+(i),0),p=(raw & 2097151),count=ints_get(g,1,0) in
     raw>=67108864 ? s :
+    op==40||op==54 ? (let x=ints_get(g,4+5*i+1,0),y=ints_get(g,4+5*i+2,0),
+      sk=(raw>>21)&1 in
+      x!=0||y<0||y>=count||sk!=(op==40?1:0)?s:
+      rs_mark_sh(s,i,raw,(ints_get(s,16+y,0)&2097151),p,11,1)) :
     op==303 ? (let y=ints_get(g,4+5*(i)+(2),0),x=ints_get(g,4+5*(i)+(1),0) in y<0 || y>=count || y==ints_get(s,13,0) || y==ints_get(s,14,0) ? s : rs_mark_sh(s,i,raw,(ints_get(s,16+(y),0) & 2097151),p,x<=15?25:28,1)) :
     let p814=(op==4 || op==13) ? rs_p814(s,g,i,op) : 0,i32e=op==13 ? rs_is_i32e(s,g,i,op) : 0,ref=ints_get(g,4+5*(i)+(3),0) in
     ref<0 || ref>=count || (op==13 && p814==0 && i32e==0) || (op==5 && (((raw >> 25) & 1)==1 || rs_is_and5(g,i,op,ref,count)==1)) ? s :
@@ -661,7 +672,7 @@ fn rs_reoff(s:ints,i:int,g:ints) -> ints
     raw<67108864 || raw>=134217728 ? (d==0 ? s : ints_set(s,16+i,raw-d)) :
       (let op=ints_get(g,4+5*(i)+(0),0) in
        op==5 || op==12 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+3) :
-       op==4 || op==13 || op==303 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
+       op==4 || op==13 || op==303 || op==40 || op==54 ? rs_set2(s,16+i,(raw-d)+67108864,1,d+4) :
        (d==0 ? s : ints_set(s,16+i,raw-d)));
 /// Updates state for register-state reoff fix.
 fn rs_reoff_fix(s:ints) -> ints

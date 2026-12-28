@@ -182,6 +182,24 @@ is enlarged. Existing region owner and effect geometry guards remain in
 force; this correction does not extend owner-result or fold-scratch
 semantics.
 
+### Exact checked-array trap relocation
+
+For S4's zero-offset checked-array helper calls, the planned span and
+emitted carry branch agree: the near branch uses a signed 32-bit
+displacement and may relax to a signed eight-bit displacement only
+within its exact target range. The optional load-result push is
+counted once. Store and load branches resolve to the published trap
+record, never to an operand or the middle of another instruction.
+
+The repaired emitter rebuilds all five shipped stages atomically
+under the unchanged 1 MiB stack ceiling. Four historical compiler gates keep
+all 59 original ELF identities and separately bind the 33 artifacts
+whose prior trap instructions were malformed; 26 retain their exact
+original bytes. Each changed identity has an old and new branch
+receipt; original fixture tables are unchanged. Frozen historical invalid owner-scratch records
+trap with ordinary status three, not silent success or a crash. This
+does not change S3 owner-fold or scratch-region semantics.
+
 ## Entry-Point Effect Contract
 
 The native raw region ABI preserves the owner base and physical byte extent

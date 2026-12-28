@@ -14745,34 +14745,35 @@ src/selfhost/record-emitter.gs:333	rs_emit_66_go	(s:ints,o:int,a:int,b:int,dr:in
 src/selfhost/record-emitter.gs:338	rs_emit_as_imm	(s:ints,p:int,sub:int,imm:int,dr:int,sk:int) -> ints	-	Computes updated state for register-state emit as immediate.
 src/selfhost/record-emitter.gs:346	rs_emit_8183	(s:ints,p:int,m:int) -> ints	-	Computes updated state for register-state emit 8183.
 src/selfhost/record-emitter.gs:351	rs_emit_arr_tail	(s:ints,o:int,t:int,is_st:int) -> ints	-	Computes updated state for register-state emit arr tail.
-src/selfhost/record-emitter.gs:356	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int) -> ints	-	Computes updated state for register-state emit 4054.
-src/selfhost/record-emitter.gs:364	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
-src/selfhost/record-emitter.gs:366	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
-src/selfhost/record-emitter.gs:372	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
-src/selfhost/record-emitter.gs:375	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
-src/selfhost/record-emitter.gs:382	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
-src/selfhost/record-emitter.gs:389	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
-src/selfhost/record-emitter.gs:419	rs_public_frame	(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints	-	All-scalar vectors use the shared prefix and guard, not region metadata checks.
-src/selfhost/record-emitter.gs:425	rs_region_pair	(s:ints,o:int,x:int,load:bool) -> ints	-	Save/restore the global owner base and extent in two explicit frame slots.
-src/selfhost/record-emitter.gs:430	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
-src/selfhost/record-emitter.gs:463	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
-src/selfhost/record-emitter.gs:467	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
-src/selfhost/record-emitter.gs:578	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
-src/selfhost/record-emitter.gs:600	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
-src/selfhost/record-emitter.gs:609	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
-src/selfhost/record-emitter.gs:616	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
-src/selfhost/record-emitter.gs:622	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
-src/selfhost/record-emitter.gs:629	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
-src/selfhost/record-emitter.gs:636	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
-src/selfhost/record-emitter.gs:642	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
-src/selfhost/record-emitter.gs:647	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
-src/selfhost/record-emitter.gs:658	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
-src/selfhost/record-emitter.gs:667	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
-src/selfhost/record-emitter.gs:671	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
-src/selfhost/record-emitter.gs:675	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
-src/selfhost/record-emitter.gs:683	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
-src/selfhost/record-emitter.gs:689	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
-src/selfhost/record-emitter.gs:698	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
+src/selfhost/record-emitter.gs:356	rs_arr_stub_trap	(s:ints,p:int,t:int,store:int,drop:int,sh:int) -> ints	-	Emit a helper call followed by an exactly relaxed carry-to-trap branch.
+src/selfhost/record-emitter.gs:364	rs_emit_4054	(s:ints,p:int,a:int,t:int,is54:int,sk:int,dr:int,sh:int) -> ints	-	Computes updated state for register-state emit 4054.
+src/selfhost/record-emitter.gs:371	rs_303_tail	(s3:ints,o:int,p:int,t:int,k:int,is_t0:int,is_t1:int,stub_save:int,sh:int) -> ints ensures ints_len(result)	-	Updates state for register-state 303 tail.
+src/selfhost/record-emitter.gs:373	rs_emit_303_go	(s2:ints,o:int,p:int,x:int,a:int,t:int,is_t0:int,is_t1:int,sp:int,stub_save:int,sh:int) -> ints	-	Updates state for register-state emit 303 continue.
+src/selfhost/record-emitter.gs:379	rs_jcc_inv	(pop:int) -> int	-	Computes register-state jcc inverse.
+src/selfhost/record-emitter.gs:382	rs_jcc_dir	(pop:int) -> int	-	Computes register-state jcc dir.
+src/selfhost/record-emitter.gs:389	rs_emit_4	(s:ints,o:int,j:int,jb:int,p814:int,sh:int,jcc:int) -> ints	-	Computes updated state for register-state emit 4.
+src/selfhost/record-emitter.gs:396	rs_write_op_hi_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,o:int,j:int,jb:int,f66as:int,sh:int,p814:int) -> ints	-	Computes updated state for register-state write opcode hi continue.
+src/selfhost/record-emitter.gs:426	rs_public_frame	(s:ints,g:ints,at:int,p:int,n:int,variant:int) -> ints	-	All-scalar vectors use the shared prefix and guard, not region metadata checks.
+src/selfhost/record-emitter.gs:432	rs_region_pair	(s:ints,o:int,x:int,load:bool) -> ints	-	Save/restore the global owner base and extent in two explicit frame slots.
+src/selfhost/record-emitter.gs:437	rs_write_op_go	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int,p:int,a:int,b:int,x:int,t:int,f66as:int) -> ints	-	Computes updated state for register-state write opcode continue.
+src/selfhost/record-emitter.gs:470	rs_write_op	(s:ints,i:int,g:ints,op:int,raw:int,n:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write opcode.
+src/selfhost/record-emitter.gs:474	rs_emit_cli	(s:ints,o:int,op:int) -> ints	-	Emit CLI recipes using packed literal little-endian words; byte and offset semantics are unchanged.
+src/selfhost/record-emitter.gs:585	rs_write_go	(s:ints,i:int,g:ints,op:int,x:int,y:int,ref:int,raw:int,p:int,sk:int,dr:int) -> ints	-	Computes updated state for register-state write continue.
+src/selfhost/record-emitter.gs:607	rs_write	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state write.
+src/selfhost/record-emitter.gs:616	rs_publish_go	(s:ints,entry:int,g:ints,pfrom:int,plen:int,rbase:int) -> ints	-	Computes updated state for register-state publish continue.
+src/selfhost/record-emitter.gs:623	rs_publish	(s:ints,entry:int,g:ints) -> ints	-	Computes updated state for register-state publish.
+src/selfhost/record-emitter.gs:629	rs_emit_stub_prolog	(s:ints,p:int) -> ints	-	Computes updated state for register-state emit stub prolog.
+src/selfhost/record-emitter.gs:636	rs_after_span_go	(s:ints,count:int,entry:int,g:ints,code_end:int,rbase:int) -> ints	-	Computes updated state for register-state after span continue.
+src/selfhost/record-emitter.gs:643	rs_after_span	(s:ints,count:int,entry:int,g:ints) -> ints	-	Computes updated state for register-state after span.
+src/selfhost/record-emitter.gs:649	rs_mark_sh	(s:ints,i:int,raw:int,jt:int,p:int,end_off:int,ok:int) -> ints	-	Computes updated state for register-state mark sh.
+src/selfhost/record-emitter.gs:654	rs_mark_short	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state mark short.
+src/selfhost/record-emitter.gs:669	rs_reoff	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for register-state reoff.
+src/selfhost/record-emitter.gs:678	rs_reoff_fix	(s:ints) -> ints	-	Updates state for register-state reoff fix.
+src/selfhost/record-emitter.gs:682	rs_mark_short_wl	(s:ints,k:int,g:ints) -> ints	-	Computes updated state for register-state mark short wl.
+src/selfhost/record-emitter.gs:686	rs_sh_pass	(s:ints,count:int,g:ints) -> ints	-	Computes updated state for register-state sh pass.
+src/selfhost/record-emitter.gs:694	rs_run_passes	(s:ints,count:int,entry:int,g:ints) -> ints	-	Updates state for register-state run passes.
+src/selfhost/record-emitter.gs:700	rs_region_check	(s:ints,i:int,g:ints,op:int) -> ints	-	Validate new geometry records against the exact current function frame.
+src/selfhost/record-emitter.gs:709	gs_lower_record_ops_native	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower record ops native.
 src/selfhost/record-projector.gs:5	tf_n	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend n.
 src/selfhost/record-projector.gs:7	tf_f	(g:ints,id:int,k:int) -> int	-	Computes typed-record frontend f.
 src/selfhost/record-projector.gs:9	tf_qt	(g:ints,f:int,p:int) -> int	-	Computes typed-record frontend qualifier tag.
