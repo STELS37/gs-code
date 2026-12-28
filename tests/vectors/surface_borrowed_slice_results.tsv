@@ -36,7 +36,7 @@ raw-ptr-parameter-erasure	33	-	fn same(s:slice<i64,4>)->slice<i64,4>{return s;} 
 wrong-element	33	-	fn main()->int{let a:slice<f32,4>=arena();return 0;}
 result-wrong-element	32	-	fn same(s:slice<i64,4>)->slice<f32,4>{return s;} fn main()->int{return 0;}
 bound-wider-than-portable	33	-	fn main()->int{let a:slice<i64,257>=arena();return 0;}
-branch-declaration-deferred	33	-	fn same(s:slice<i64,4>)->slice<i64,4>{return s;} fn main()->int{let a:slice<i64,4>=arena();if(1){let b:slice<i64,4>=same(a);}return 0;}
+nested-owned-storage-deferred	33	-	fn main()->int{if(1){let b:slice<i64,4>=arena();}return 0;}
 branch-return-deferred	36	-	fn choose(s:slice<i64,4>,n:int)->slice<i64,4>{if(n){return s;}else{return s;}} fn main()->int{return 0;}
 missing-direct-return	36	-	fn same(s:slice<i64,4>)->slice<i64,4>{s[0]=7;} fn main()->int{return 0;}
 after-terminal-return	36	-	fn same(s:slice<i64,4>)->slice<i64,4>{return s;s[0]=7;} fn main()->int{return 0;}

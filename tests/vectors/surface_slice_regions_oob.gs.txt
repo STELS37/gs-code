@@ -1,0 +1,3 @@
+fn main()->int{
+let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);a[0]=7;b[0]=9;let choose:int=0;let c:slice<i64,1>=borrow_if(choose,a,b);let idx:int=1;return c[idx];
+}

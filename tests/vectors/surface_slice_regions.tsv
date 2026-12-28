@@ -1,0 +1,56 @@
+#id	exit	result	source
+choice-true	0	7	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,b);return c[0];}
+choice-false	0	9	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);return c[0];}
+choice-negative	0	7	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(-5,a,b);return c[0];}
+choice-condition-once	0	7	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let n:int=2;let c:slice<i64,2>=borrow_if(n-1,a,b);n=0;return c[0];}
+choice-expr-compare	0	9	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let n:int=5;let c:slice<i64,2>=borrow_if(n==4,a,b);return c[0];}
+choice-write-true	0	24	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,b);c[0]=15;return a[0]+b[0];}
+choice-write-false	0	22	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);c[0]=15;return a[0]+b[0];}
+choice-late-mutation	0	31	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);b[0]=31;return c[0];}
+choice-alias-chain	0	24	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,b);let d:slice<i64,2>=c;d[0]=15;return a[0]+b[0];}
+choice-union-chain	0	9	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);let d:slice<i64,2>=borrow_if(1,c,a);return d[0];}
+choice-same-exact-origin	0	13	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,a);c[0]=13;return a[0];}
+lexical-then-alias	0	15	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;c[0]=15;}return a[0];}
+lexical-else-alias	0	15	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(0){let c:slice<i64,2>=a;c[0]=18;}else{let d:slice<i64,2>=b;d[0]=15;}return b[0];}
+lexical-outer-survives	0	15	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=b;if(1){let d:slice<i64,2>=c;d[0]=15;}return c[0];}
+lexical-nested-choice	0	22	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=b;if(1){let d:slice<i64,2>=borrow_if(0,a,c);d[0]=15;}}return a[0]+b[0];}
+lexical-loop-choice	0	30	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;for i in 0..2{let c:slice<i64,2>=borrow_if(i,a,b);c[0]=15;}return a[0]+b[0];}
+legacy-get-selected	0	9	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);return slice_get(c,0,2);}
+legacy-set-selected	0	22	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);slice_set(c,0,2,15);return a[0]+b[0];}
+choice-cross-helper	0	22	fn same(s:slice<i64,2>)->slice<i64,2>{return s;} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);let d:slice<i64,2>=same(c);d[0]=15;return a[0]+b[0];}
+lexical-cross-helper	0	15	fn same(s:slice<i64,2>)->slice<i64,2>{return s;} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let d:slice<i64,2>=same(b);d[0]=15;}return b[0];}
+choice-in-helper	0	37	fn choose(a:slice<i64,2>,b:slice<i64,2>,n:int)->int{let c:slice<i64,2>=borrow_if(n,a,b);c[0]=15;return c[0];} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;return choose(a,b,0)+a[0]+b[0];}
+region-mask-word-boundary	0	7	fn main()->int{let a:slice<i64,1>=arena(504);let b:slice<i64,1>=arena(512);a[0]=7;b[0]=9;let c:slice<i64,1>=borrow_if(1,a,b);return c[0];}
+region-mask-fourth-word	0	42	fn main()->int{let a:slice<i64,1>=arena(1024);let b:slice<i64,1>=arena(2040);a[0]=7;b[0]=42;let c:slice<i64,1>=borrow_if(0,a,b);let d:slice<i64,1>=c;return d[0];}
+region-mask-four-way-union	0	33	fn main()->int{let a:slice<i64,1>=arena(0);let b:slice<i64,1>=arena(512);let c:slice<i64,1>=arena(1024);let d:slice<i64,1>=arena(2040);a[0]=11;b[0]=22;c[0]=33;d[0]=44;let ab:slice<i64,1>=borrow_if(0,a,b);let cd:slice<i64,1>=borrow_if(1,c,d);let r:slice<i64,1>=borrow_if(0,ab,cd);return r[0];}
+choice-full-width	0	21	fn main()->int{let a:slice<i64,256>=arena();let b:slice<i64,256>=a;a[255]=21;let c:slice<i64,256>=borrow_if(0,a,b);return c[255];}
+choice-overlap-explicit	0	17	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(8);a[1]=7;let c:slice<i64,2>=borrow_if(0,a,b);c[0]=17;return a[1];}
+choice-mismatch-true	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let d:slice<i64,1>=arena(64);let c:slice<i64,2>=borrow_if(0,d,b);return 0;}
+choice-mismatch-false	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let d:slice<i64,1>=arena(64);let c:slice<i64,2>=borrow_if(1,a,d);return 0;}
+choice-mismatch-result	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,1>=borrow_if(1,a,b);return 0;}
+choice-unknown-name	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,missing);return 0;}
+choice-raw-pointer	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let p:ptr=arena(64);let c:slice<i64,2>=borrow_if(1,a,p);return 0;}
+choice-fresh-arena	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,arena(64));return 0;}
+choice-integer	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,7);return 0;}
+choice-slice-condition	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(a,a,b);return 0;}
+choice-erasure	32	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let p:ptr=borrow_if(0,a,b);return 0;}
+choice-missing-operand	32	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a);return 0;}
+choice-extra-operand	32	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(1,a,b,a);return 0;}
+expired-index-read	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}return c[0];}
+expired-index-write	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}c[0]=15;return 0;}
+expired-legacy-get	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}return slice_get(c,0,2);}
+expired-legacy-set	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}slice_set(c,0,2,15);return 0;}
+expired-alias-init	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}let d:slice<i64,2>=c;return 0;}
+expired-choice	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}let d:slice<i64,2>=borrow_if(0,a,c);return 0;}
+expired-sibling	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}else{let d:slice<i64,2>=c;}return 0;}
+expired-nested	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){if(1){let c:slice<i64,2>=a;}return c[0];}return 0;}
+expired-loop	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;for i in 0..1{let c:slice<i64,2>=a;}return c[0];}
+expired-helper-arg	33	-	fn same(s:slice<i64,2>)->slice<i64,2>{return s;} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}return same(c)[0];}
+expired-erasure	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}let p:ptr=c;return 0;}
+nested-arena	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=arena(64);}return 0;}
+shadow-outer	32	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let a:slice<i64,2>=b;}return 0;}
+shadow-expired	32	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;if(1){let c:slice<i64,2>=a;}let c:slice<i64,2>=b;return 0;}
+descriptor-rebind	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);c=a;return 0;}
+width-erasure-after-choice	33	-	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=borrow_if(0,a,b);return slice_get(c,0,3);}
+helper-local-return	36	-	fn choose(a:slice<i64,2>,b:slice<i64,2>,n:int)->slice<i64,2>{let c:slice<i64,2>=borrow_if(n,a,b);return c;} fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=9;let c:slice<i64,2>=choose(a,b,0);return 0;}
+reserved-intrinsic-name	32	-	fn borrow_if()->int{return 1;} fn main()->int{return 0;}

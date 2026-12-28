@@ -1,0 +1,3 @@
+#id	src
+ptr-condition	fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let p:ptr=arena(32);let c:slice<i64,1>=borrow_if(p,a,b);return 0;}
+f32-condition	fn main()->int{let a:slice<i64,1>=arena();let b:slice<i64,1>=arena(16);let f:f32=f32_from_i64(1);let c:slice<i64,1>=borrow_if(f,a,b);return 0;}

@@ -22,7 +22,7 @@ import "std/slice.gs"
 // 0..262143       : src_buf (256 KiB)
 // 262144..786431  : out_buf (512 KiB)
 // 786432..794623  : enums[256] * 32B (qual_hash, short_hash, val, used)
-// 794624..802815  : slices[128] * 64B (name_hash, slice_len, used, ...)
+// 794624..802815  : slices[128] * 64B (name_hash, extent, live, lexical depth, region mask[4])
 // 802816..819199  : state (16 KiB)
 // 819200..884735  : expr_pool (64 KiB)
 
@@ -318,6 +318,12 @@ effect(mmap) fn is_kw_slice(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) 
 effect(mmap) fn is_kw_arena(p:int, l:int) -> int = (l == 5 && w28_sttb_ub(p, 0) == 97 && w28_sttb_ub(p, 1) == 114 && w28_sttb_ub(p, 2) == 101 && w28_sttb_ub(p, 3) == 110 && w28_sttb_ub(p, 4) == 97) ? 1 : 0;
 /// Predicate helper checking kw struct.
 effect(mmap) fn is_kw_struct(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 115 && w28_sttb_ub(p, 1) == 116 && w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 99 && w28_sttb_ub(p, 5) == 116) ? 1 : 0;
+/// Recognize the contextual bounded capability choice intrinsic.
+effect(mmap) fn is_kw_borrow_if(p:int, l:int) -> int =
+  (l == 9 && w28_sttb_ub(p, 0) == 98 && w28_sttb_ub(p, 1) == 111 &&
+   w28_sttb_ub(p, 2) == 114 && w28_sttb_ub(p, 3) == 114 && w28_sttb_ub(p, 4) == 111 &&
+   w28_sttb_ub(p, 5) == 119 && w28_sttb_ub(p, 6) == 95 && w28_sttb_ub(p, 7) == 105 &&
+   w28_sttb_ub(p, 8) == 102) ? 1 : 0;
 /// Predicate helper checking kw return.
 effect(mmap) fn is_kw_return(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0) == 114 && w28_sttb_ub(p, 1) == 101 && w28_sttb_ub(p, 2) == 116 && w28_sttb_ub(p, 3) == 117 && w28_sttb_ub(p, 4) == 114 && w28_sttb_ub(p, 5) == 110) ? 1 : 0;
 /// Predicate helper checking kw assign.
@@ -426,15 +432,44 @@ effect(mmap) fn record_match_local(m:int, p:int, l:int, kind:int) -> int =
     )
   );
 
-/// Table append helper: slice.
-effect(mmap) fn add_slice(m:int, h:int, slen:int, origin:int) -> int =
+// Region provenance is a 256-bit set of possible aligned arena bases.
+// Every bit denotes a checked origin i*8 with the binding's exact extent.
+// st+416..447 is the proof for the current slice initializer. Arena storage
+// belongs to the program, not the view; these are shared mutable borrows.
+/// Record a singleton arena region after checking alignment and extent.
+effect(mmap) fn slice_region_single(m:int, off:int) -> int =
+  let i = off / 8 in let bit = 1 << (i % 64) in
+  (w28_sttb_st_s(m, 416, (i < 64) ? bit : 0) +
+   w28_sttb_st_s(m, 424, (i >= 64 && i < 128) ? bit : 0) +
+   w28_sttb_st_s(m, 432, (i >= 128 && i < 192) ? bit : 0) +
+   w28_sttb_st_s(m, 440, (i >= 192) ? bit : 0)) & 0;
+
+/// Copy or union region provenance of already live equal-extent capabilities.
+effect(mmap) fn slice_region_union(m:int, a:int, b:int) -> int =
+  (w28_sttb_st_s(m, 416, buf_u64(a, 32) | buf_u64(b, 32)) +
+   w28_sttb_st_s(m, 424, buf_u64(a, 40) | buf_u64(b, 40)) +
+   w28_sttb_st_s(m, 432, buf_u64(a, 48) | buf_u64(b, 48)) +
+   w28_sttb_st_s(m, 440, buf_u64(a, 56) | buf_u64(b, 56))) & 0;
+
+/// Append an immutable lexical slice descriptor with nonempty provenance.
+effect(mmap) fn add_slice(m:int, h:int, slen:int) -> int =
   let n = w28_sttb_st_g(m, 40) in
-  (n >= 128) ? fail_err(m, 32) : (
+  let a = w28_sttb_st_g(m, 416) in let b = w28_sttb_st_g(m, 424) in
+  let c = w28_sttb_st_g(m, 432) in let d = w28_sttb_st_g(m, 440) in
+  (n >= 128 || (a | b | c | d) == 0) ? fail_err(m, 32) : (
     let e = m + o_slices() + n * 64 in
-    let _0 = w28_sttb_p64(e, 0, h) + w28_sttb_p64(e, 8, slen) +
-              w28_sttb_p64(e, 16, 1) + w28_sttb_p64(e, 24, origin) in
-    (w28_sttb_st_s(m, 40, n + 1) + _0) & 0
+    let z = w28_sttb_p64(e, 0, h) + w28_sttb_p64(e, 8, slen) +
+            w28_sttb_p64(e, 16, 1) + w28_sttb_p64(e, 24, w28_sttb_st_g(m, 176)) +
+            w28_sttb_p64(e, 32, a) + w28_sttb_p64(e, 40, b) +
+            w28_sttb_p64(e, 48, c) + w28_sttb_p64(e, 56, d) in
+    (w28_sttb_st_s(m, 40, n + 1) + z) & 0
   );
+
+/// Expire every descriptor introduced in a closing lexical block.
+effect(mmap) fn slice_expire_s(st:int, i:int, m:int) -> int =
+  let row = m + o_slices() + i * 64 in
+  (buf_u64(row, 24) >= w28_sttb_st_g(m, 176)) ?
+    (st + w28_sttb_p64(row, 16, 0)) & 0 : st;
 
 effect(mmap)
 /// Search helper: slice s.
@@ -448,7 +483,10 @@ effect(mmap)
 /// Search helper: slice.
 fn find_slice(m:int, h:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, h) in
-  iterate(find_slice_s, w28_sttb_st_g(m, 40), (0 - 1) + (_0 & 0), m);
+  let i = iterate(find_slice_s, w28_sttb_st_g(m, 40), (0 - 1) + (_0 & 0), m) in
+  // Keep expired rows as tombstones: never fall through to an untyped pointer.
+  (i >= 0 && buf_u64(m + o_slices() + i * 64, 16) == 0) ?
+    (let bad = fail_err(m, 33) in i + (bad & 0)) : i;
 
 /// Resolve an emitted pool identifier to its recorded slice descriptor.
 effect(mmap) fn slice_pool_index(m:int, off:int, len:int) -> int =
@@ -959,6 +997,8 @@ fn parse_atom_only(m:int, allow_match:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      let live = find_slice(m, w28_sttb_hash_slice(m, p1, l1)) in
+      (w28_sttb_st_g(m, 24) != 0) ? 1 + (live & 0) :
       (allow_match != 0 && is_kw_match(p1, l1) != 0 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ?
         parse_const_enum_match(m) :
       (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
@@ -1495,6 +1535,8 @@ fn parse_primary_atom(m:int) -> int =
       let _l = w28_sttb_read_id(m) in
       let s1 = w28_sttb_st_g(m, 88) in let l1 = w28_sttb_st_g(m, 96) in
       let p1 = m + s1 in
+      let live = find_slice(m, w28_sttb_hash_slice(m, p1, l1)) in
+      (w28_sttb_st_g(m, 24) != 0) ? 1 + (live & 0) :
       (is_kw_match(p1, l1) != 0 && bslice_is_alpha_us(w28_sttb_peek_c(m)) != 0) ? parse_const_enum_match(m) :
       (match_local_kind(m, p1, l1) > 0) ? (let e = fail_err(m, 32) in 1) :
       (is_kw_arena(p1, l1) != 0 && w28_sttb_peek_c(m) == 40) ? (
@@ -1989,34 +2031,74 @@ fn parse_expr_cmp(m:int) -> int =
     )
   );
 
-// Borrowed slice views share the program arena; they have no independent
-// allocation lifetime. Every slice binding carries an exact portable extent and
-// a statically known origin (offset+1). The portable arena lane is 2048 bytes.
-/// Parse a literal portable arena allocation or a previously bounded slice alias.
+// Only the root body may create arena-backed capabilities. Nested lexical
+// scopes may borrow live capabilities; a closed scope's name cannot escape.
+/// Require one live, same-extent region descriptor by identifier.
+effect(mmap) fn slice_choice_operand(m:int, p:int, n:int, width:int) -> int =
+  let i = find_slice(m, w28_sttb_hash_slice(m, p, n)) in
+  (n <= 0 || i < 0 || w28_sttb_st_g(m, 24) != 0) ? (
+    let bad = fail_err(m, 33) in 0
+  ) : (
+    let row = m + o_slices() + i * 64 in
+    (buf_u64(row, 8) != width) ? (let bad = fail_err(m, 33) in 0) : row
+  );
+
+/// Emit the existing same-type TIR select into the expression pool.
+effect(mmap) fn slice_choice_pool(m:int, co:int, cl:int, ap:int, al:int, bp:int, bl:int) -> int =
+  let pcur = w28_sttb_st_g(m, 136) in let len = 10 + cl + al + bl in
+  (pcur + len >= 65000) ? fail_err(m, 10) : (
+    let dst = m + o_pool() + pcur in
+    let a = w28_sttb_sb(dst, 0, 115) + w28_sttb_sb(dst, 1, 101) +
+            w28_sttb_sb(dst, 2, 108) + w28_sttb_sb(dst, 3, 101) +
+            w28_sttb_sb(dst, 4, 99) + w28_sttb_sb(dst, 5, 116) + w28_sttb_sb(dst, 6, 40) in
+    let b = sttb_copy_n(dst, 7, m + o_pool(), co, cl) + w28_sttb_sb(dst, 7 + cl, 44) in
+    let c = sttb_copy_n(dst, 8 + cl, ap, 0, al) + w28_sttb_sb(dst, 8 + cl + al, 44) in
+    let d = sttb_copy_n(dst, 9 + cl + al, bp, 0, bl) + w28_sttb_sb(dst, len - 1, 41) in
+    (a + b + c + d + w28_sttb_st_s(m, 136, pcur + len) +
+     w28_sttb_st_s(m, 144, pcur) + w28_sttb_st_s(m, 152, len) + w28_sttb_st_s(m, 160, 0)) & 0
+  );
+
+/// Choose a live shared borrow without accepting a new address or widening its extent.
+effect(mmap) fn parse_slice_choice(m:int, width:int) -> int =
+  let a = w28_sttb_expect_c(m, 40) + parse_expr_cmp(m) in
+  let co = w28_sttb_st_g(m, 144) in let cl = w28_sttb_st_g(m, 152) in
+  let guard = (slice_pool_index(m, co, cl) >= 0) ? fail_err(m, 33) : 0 in
+  let b = w28_sttb_expect_c(m, 44) + w28_sttb_read_id(m) in
+  let ap = m + w28_sttb_st_g(m, 88) in let al = w28_sttb_st_g(m, 96) in
+  let ar = slice_choice_operand(m, ap, al, width) in
+  let c = w28_sttb_expect_c(m, 44) + w28_sttb_read_id(m) in
+  let bp = m + w28_sttb_st_g(m, 88) in let bl = w28_sttb_st_g(m, 96) in
+  let br = slice_choice_operand(m, bp, bl, width) in
+  let d = w28_sttb_expect_c(m, 41) in
+  (ar == 0 || br == 0 || w28_sttb_st_g(m, 24) != 0 || w28_sttb_peek_c(m) != 59) ?
+    fail_err(m, 33) : (
+      let z = slice_region_union(m, ar, br) in
+      (a + b + c + d + guard + z + slice_choice_pool(m, co, cl, ap, al, bp, bl)) & 0
+    );
+
+/// Parse a proven arena origin, a live alias or a branch choice of live capabilities.
 effect(mmap) fn parse_bounded_slice_rhs(m:int, width:int) -> int =
   let start = w28_sttb_st_g(m, 8) in
-  let n = w28_sttb_read_id(m) in let ptr = m + w28_sttb_st_g(m, 88) in
-  (n <= 0) ? (let bad = fail_err(m, 33) in 0) :
+  let a = w28_sttb_read_id(m) in
+  let ptr = m + w28_sttb_st_g(m, 88) in let n = w28_sttb_st_g(m, 96) in
+  (is_kw_borrow_if(ptr, n) != 0 && w28_sttb_peek_c(m) == 40) ? parse_slice_choice(m, width) :
   (is_kw_arena(ptr, n) != 0 && w28_sttb_peek_c(m) == 40) ? (
-    let a = w28_sttb_expect_c(m, 40) in
+    let b = w28_sttb_expect_c(m, 40) in
     let off = (w28_sttb_peek_c(m) == 41) ? 0 : (
       let ok = w28_sttb_read_int(m) in
       (ok == 0) ? (let bad = fail_err(m, 33) in (0 - 1)) : w28_sttb_st_g(m, 56)
     ) in
-    let b = w28_sttb_expect_c(m, 41) in
-    (off < 0 || off % 8 != 0 || off > 2048 - width * 8 || w28_sttb_peek_c(m) != 59 || w28_sttb_st_g(m, 24) != 0) ?
-      (let bad = fail_err(m, 33) in 0) : (
+    let c = w28_sttb_expect_c(m, 41) in
+    (w28_sttb_st_g(m, 176) != 0 || off < 0 || off % 8 != 0 ||
+     off > 2048 - width * 8 || w28_sttb_peek_c(m) != 59 || w28_sttb_st_g(m, 24) != 0) ?
+      fail_err(m, 33) : (
       let z = w28_sttb_st_s(m, 8, start) in
-      let c = parse_primary_atom(m) in
-      1 + off + ((a + b + z + c) & 0)
+      (a + b + c + z + parse_primary_atom(m) + slice_region_single(m, off)) & 0
     )
   ) : (
-    let i = find_slice(m, w28_sttb_hash_slice(m, ptr, n)) in
-    (i < 0 || w28_sttb_peek_c(m) != 59) ? (let bad = fail_err(m, 33) in 0) : (
-      let row = m + o_slices() + i * 64 in
-      let origin = buf_u64(row, 24) in
-      (buf_u64(row, 8) != width || origin <= 0) ? (let bad = fail_err(m, 33) in 0) :
-      origin + ((pool_copy(m, ptr, n) + w28_sttb_st_s(m, 160, 0)) & 0)
+    let row = slice_choice_operand(m, ptr, n, width) in
+    (row == 0 || w28_sttb_peek_c(m) != 59) ? fail_err(m, 33) : (
+      (slice_region_union(m, row, row) + pool_copy(m, ptr, n) + w28_sttb_st_s(m, 160, 0)) & 0
     )
   );
 
@@ -2046,13 +2128,13 @@ effect(mmap) fn stmt_let(m:int) -> int =
     let ok = w28_sttb_read_int(m) in
     let slen = w28_sttb_st_g(m, 56) in
     let _3 = w28_sttb_expect_c(m, 62) + w28_sttb_expect_c(m, 61) in
-    (ok == 0 || elem_ok == 0 || slen <= 0 || slen > 256 || w28_sttb_st_g(m, 176) != 0) ?
+    (ok == 0 || elem_ok == 0 || slen <= 0 || slen > 256) ?
       (let _e = fail_err(m, 33) in 1) : (
       let origin = parse_bounded_slice_rhs(m, slen) in
       let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
       let _6 = w28_sttb_expect_c(m, 59) in
       let vh = w28_sttb_hash_slice(m, m + vs, vl) in
-      let _7 = add_slice(m, vh, slen, origin) in
+      let _7 = add_slice(m, vh, slen) in
       let _8 = out_b4(m, 108, 101, 116, 32) + out_slice(m, m + vs, vl) +
                out_b6(m, 58, 32, 112, 116, 114, 32) + out_b2(m, 61, 32) +
                out_pool(m, eoff, elen) + out_b2(m, 59, 10) in
@@ -2271,7 +2353,8 @@ fn stmt_close_brace(m:int) -> int =
   let _1 = out_b2(m, 125, 10) in
   let d = w28_sttb_st_g(m, 176) in
   (d <= 0) ? (1 + ((_0 + _1) & 0)) : (
-    let _2 = w28_sttb_st_s(m, 176, d - 1) in
+    let expired = iterate(slice_expire_s, w28_sttb_st_g(m, 40), 0, m) in
+    let _2 = w28_sttb_st_s(m, 176, d - 1) + (expired & 0) in
     let save_p = w28_sttb_st_g(m, 8) in
     let nc = w28_sttb_peek_c(m) in
     (bslice_is_alpha_us(nc) != 0) ? (
@@ -3305,7 +3388,7 @@ effect(mmap) fn p2_reg_top_fn(m:int) -> int =
   let b = p2_g(m, 136) in
   let is_main = is_kw_main_fn(b + no, nl) in
   let c0 = p2_peek(m) in
-  (c0 != 40) ? (let _e = p2_err(m, 32) in 1) : (
+  (c0 != 40 || is_kw_borrow_if(b + no, nl) != 0) ? (let _e = p2_err(m, 32) in 1) : (
     let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
     let fi = p2_g(m, 40) in
     let fe = m + o_fns() + fi * 576 in
@@ -3705,7 +3788,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   let ip = b + ioff in
   let next_dot = (p2_g(m, 88) < p2_g(m, 96) && w28_sttb_ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
   let next_c = (p2_g(m, 88) < p2_g(m, 96)) ? w28_sttb_ub(b, p2_g(m, 88)) : 0 in
-  let fi = (prev_dot == 0 && next_dot == 0 && next_c == 40) ? find_fn(m, w28_sttb_hash_slice(m, ip, idl)) : (0 - 1) in
+  let fi = (prev_dot == 0 && next_dot == 0 && next_c == 40 && is_kw_borrow_if(ip, idl) == 0) ? find_fn(m, w28_sttb_hash_slice(m, ip, idl)) : (0 - 1) in
   (fi >= 0) ? (
     let _0 = p2_s(m, 88, p2_g(m, 88) + 1) + p2_s(m, 240, 0) + p2_s(m, 184, fi) in
     let _1 = iterate(parse_call_args_s, 20, _0 & 0, m) in
@@ -3951,7 +4034,9 @@ fn op_unreach_s(idx:int, _i:int, m:int) -> int =
     (idx + 1) + (_0 & 0)
   );
 
-// Check whether line [lp..lp+ll) contains substring matching effectful op or `slice_`/`arena(`/`get(`/`set(`
+// Preserve memory operations and the typed capability select until Typed IR
+// validation. Removing an unused select here would hide an invalid condition
+// type from the typed parser; the typed optimizer may remove it after checking.
 effect(mmap)
 /// TIR optimizer pass helper: has eff s.
 fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
@@ -3961,6 +4046,7 @@ fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
     let rem = len - pos in
     let hit =
       (rem >= 6 && w28_sttb_ub(p, pos) == 115 && w28_sttb_ub(p, pos+1) == 108 && w28_sttb_ub(p, pos+2) == 105 && w28_sttb_ub(p, pos+3) == 99 && w28_sttb_ub(p, pos+4) == 101 && w28_sttb_ub(p, pos+5) == 95) ? 1 :
+      (rem >= 7 && w28_sttb_ub(p, pos) == 115 && w28_sttb_ub(p, pos+1) == 101 && w28_sttb_ub(p, pos+2) == 108 && w28_sttb_ub(p, pos+3) == 101 && w28_sttb_ub(p, pos+4) == 99 && w28_sttb_ub(p, pos+5) == 116 && w28_sttb_ub(p, pos+6) == 40) ? 1 :
       (rem >= 6 && w28_sttb_ub(p, pos) == 97 && w28_sttb_ub(p, pos+1) == 114 && w28_sttb_ub(p, pos+2) == 101 && w28_sttb_ub(p, pos+3) == 110 && w28_sttb_ub(p, pos+4) == 97 && w28_sttb_ub(p, pos+5) == 40) ? 1 :
       (rem >= 4 && w28_sttb_ub(p, pos) == 103 && w28_sttb_ub(p, pos+1) == 101 && w28_sttb_ub(p, pos+2) == 116 && w28_sttb_ub(p, pos+3) == 40) ? 1 :
       (rem >= 4 && w28_sttb_ub(p, pos) == 115 && w28_sttb_ub(p, pos+1) == 101 && w28_sttb_ub(p, pos+2) == 116 && w28_sttb_ub(p, pos+3) == 40) ? 1 :
