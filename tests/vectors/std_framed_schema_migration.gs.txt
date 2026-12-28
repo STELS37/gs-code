@@ -1,0 +1,304 @@
+
+/// Test-local ordered u64 lane store.
+effect(mmap) fn mq_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Exact sentinel fill.
+effect(mmap) fn mq_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Exact untouched span check.
+effect(mmap) fn mq_can(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Independent byte equality.
+effect(mmap) fn mq_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Independent schema descriptor.
+effect(mmap) fn mq_col(p:int,i:int,t:int,nul:int,maxn:int)->int =
+  let q=p+24*i in let a=mq_put(q,0,t) in let b=mq_put(a,8,nul) in p+(mq_put(b,16,maxn)&0);
+
+/// Independent rule/cell descriptor.
+effect(mmap) fn mq_lanes(p:int,i:int,k:int,a:int,v:int,n:int)->int =
+  let q=p+32*i in let b=mq_put(q,0,k) in let d=mq_put(b,8,a) in
+  let e=mq_put(d,16,v) in p+(mq_put(e,24,n)&0);
+
+/// Independent canonical GSR2 source frames (33,32,27,27 bytes) and output (44,39).
+effect(mmap) fn mq_bytes(p:int)->int =
+  let i0=mq_put(p,0,288231691792893728) in let i1=mq_put(i0,8,-60415) in
+  let i2=mq_put(i1,16,435447398232227839) in let i3=mq_put(i2,24,-4394941473053802493) in
+  let i4=mq_put(i3,32,9151651246959435689) in let i5=mq_put(i4,40,-32243452) in
+  let i6=mq_put(i5,48,73475972627693567) in let i7=mq_put(i6,56,7088950621419603467) in
+  let i8=mq_put(i7,64,-9223035232712189341) in let i9=mq_put(i8,72,1418374630409217) in
+  let i10=mq_put(i9,80,290487095716349451) in let i11=mq_put(i10,88,5932163312856031841) in
+  let i12=mq_put(i11,96,-65230) in let i13=mq_put(i12,104,744241833025994751) in
+  let i14=mq_put(i13,112,8813375324421) in
+  let o0=mq_put(i14+512,0,432350178403632939) in let o1=mq_put(o0,8,-72055765405138172) in
+  let o2=mq_put(o1,16,-1) in let o3=mq_put(o2,24,1874059295478582017) in
+  let o4=mq_put(o3,32,363664570432226048) in let o5=mq_put(o4,40,5932163362744893443) in
+  let o6=mq_put(o5,48,6990434362432881714) in let o7=mq_put(o6,56,-8589843614) in
+  let o8=mq_put(o7,64,363386393956712447) in let o9=mq_put(o8,72,-72055386374399488) in
+  p+(mq_put(o9,80,1291)&0);
+
+/// Fixed exact schemas, projection/narrowing/default rules and three private row slots.
+effect(mmap) fn mq_setup(p:int)->bool =
+  let x=mq_bytes(p) in
+  let a=mq_col(x+1024,0,1,0,20) in let b=mq_col(a,1,2,1,5) in
+  let d=mq_col(b,2,3,1,6) in let e=mq_col(d,3,4,0,8) in
+  let f=mq_col(p+1152+(e&0),0,4,0,3) in let g=mq_col(f,1,1,0,0) in
+  let h=mq_col(g,2,3,1,5) in let j=mq_col(h,3,2,1,0) in
+  let k=mq_col(j,4,3,0,2) in let l=mq_col(k,5,3,1,5) in
+  let m=mq_lanes(p+1344+(l&0),0,0,3,0,0) in let n=mq_lanes(m,1,0,0,0,0) in
+  let o=mq_lanes(n,2,0,2,0,0) in let q=mq_lanes(o,3,1,0,0,0) in
+  let r=mq_lanes(q,4,2,0,0,2) in let z=mq_lanes(r,5,0,2,0,0) in
+  let w=mq_put(p+1600+(z&0),0,65280) in
+  let ss=std_trow_wire_schema_init(p+1632+(w&0),p+1024,4,-1) in
+  let ds=std_trow_wire_schema_init(p+1664+(ss&0),p+1152,6,2) in
+  let spec=std_trow_projection_rule_spec_init(p+1696+(ds&0),p+1344,6,p+1600,2) in
+  let plan=std_trow_projection_plan_init(p+1760+(spec&0),512,p+1632,p+1664,p+1696,p+4800) in
+  let stage=std_trow_wire_row_init(p+2304+(plan&0),p+2368,4,p+2496,64,p+2560) in
+  let src=std_trow_wire_row_init(p+2600+(stage&0),p+2656,4,p+2784,64,p+2848) in
+  let dst=std_trow_wire_row_init(p+2880+(src&0),p+2944,6,p+3136,64,p+3200) in
+  ss==0 && ds==0 && spec==0 && plan==498 && stage==0 && src==0 && dst==0;
+
+/// Exact initial state at independent input and output coordinates.
+effect(mmap) fn mq_init(p:int,method:int,ibase:int,obase:int,imax:int,omax:int)->bool =
+  let a=iterate(mq_fill,288,p+2944) in
+  let b=std_trow_wire_v2_framed_spec_init(p+3700+(a&0),p+1632,p+2304,p+2600,imax,ibase) in
+  let d=std_trow_migration_output_spec_init(p+3760+(b&0),p+1664,p+2880,omax,obase) in
+  let e=std_trow_migration_spec_init(p+3800+(d&0),p+1760,498,p+3700,p+3760) in
+  let can=mq_put(p+3904+(e&0),848,-1) in
+  let rc=std_trow_migration_init(can,848,p+3800,method,p+4800) in
+  b==0 && d==0 && e==0 && rc==0 && buf_u64(can,848)==-1 &&
+    std_trow_migration_status(can)==0 && std_trow_migration_error_phase(can)==0 &&
+    std_trow_migration_error_input_offset(can)==-1 && std_trow_migration_error_output_offset(can)==-1 &&
+    std_trow_migration_consumed(can)==0 && std_trow_migration_written(can)==0 &&
+    std_trow_migration_validated(can)==0 && std_trow_migration_projected(can)==0 && std_trow_migration_completed(can)==0 &&
+    std_trow_migration_next_input_offset(can)==ibase && std_trow_migration_next_output_offset(can)==obase &&
+    std_trow_migration_input_frame_offset(can)==ibase && std_trow_migration_output_frame_offset(can)==obase &&
+    std_trow_migration_output_frame_total(can)==0 && std_trow_migration_output_frame_written(can)==0;
+
+/// Full state and output canary unchanged for blocked, zero or invalid calls.
+effect(mmap) fn mq_blocked(p:int)->bool =
+  let c=p+3904 in let st=std_trow_migration_status(c) in
+  let cp=buf_copy(p+7000,c,848) in let can=iterate(mq_fill,512,p+6000+(cp&0)) in
+  std_trow_migration_feed_input(c+(can&0),0,0,p+4800)!=0 ||
+    std_trow_migration_feed_output(c,0,0)!=0 ||
+    std_trow_migration_feed_input(c,p,-1,p+4800)!=-4 ||
+    std_trow_migration_feed_input(c,0,1,p+4800)!=-4 ||
+    std_trow_migration_feed_input(c,p,1,0)!=-4 ||
+    std_trow_migration_feed_input(c,p,1,c)!=-4 ||
+    std_trow_migration_feed_output(c,p+6000,-1)!=-4 ||
+    std_trow_migration_feed_output(c,0,1)!=-4 ? false :
+  (st!=0 && std_trow_migration_feed_input(c,p,119,p+4800)!=0) ||
+    (st!=1 && std_trow_migration_feed_output(c,p+6000,512)!=0) ||
+    (st==1 && std_trow_migration_finish(c)!=1) ||
+    ((st==0 || st==2) && std_trow_migration_abort_output(c)!=-4) ? false :
+  iterate(mq_eq,848,1,c,p+7000)==1 && iterate(mq_can,512,1,p+6000)==1;
+
+/// Fixed input/output capacity policy selections.
+fn mq_width(i:int)->int = i==0 ? 1 : i==1 ? 2 : i==2 ? 3 : i==3 ? 7 : i==4 ? 64 : 512;
+
+/// Consume only the current independent frame, never inspect following bytes.
+effect(mmap) fn mq_input(p:int,limit:int,cap:int)->bool =
+  let c=p+3904 in let pos=std_trow_migration_consumed(c) in
+  let end=pos<33 ? 33 : pos<65 ? 65 : 92 in
+  let width=limit-pos<cap ? limit-pos : cap in let expect=width<end-pos ? width : end-pos in
+  let got=std_trow_migration_feed_input(c,p+pos,width,p+4800) in
+  got!=expect || std_trow_migration_consumed(c)!=pos+got ||
+    std_trow_migration_next_input_offset(c)!=1000+pos+got ? false :
+  pos+got<end ? std_trow_migration_status(c)==0 :
+  end==92 ? std_trow_migration_status(c)==-3 && std_trow_migration_error_phase(c)==2 &&
+    std_trow_migration_error_input_offset(c)==1065 && std_trow_migration_error_output_offset(c)==3083 &&
+    std_trow_migration_validated(c)==3 && std_trow_migration_projected(c)==2 && std_trow_migration_completed(c)==2 &&
+    iterate(mq_eq,288,1,p+2944,p+3400)==1 :
+  std_trow_migration_status(c)==1 && std_trow_migration_validated(c)==(end==33 ? 1 : 2) &&
+    std_trow_migration_projected(c)==(end==33 ? 1 : 2) &&
+    std_trow_migration_output_frame_total(c)==(end==33 ? 44 : 39) &&
+    std_trow_migration_output_frame_written(c)==0;
+
+/// Emit exact canonical bytes and preserve all unused output capacity.
+effect(mmap) fn mq_output(p:int,cap:int)->bool =
+  let c=p+3904 in let pos=std_trow_migration_written(c) in let end=pos<44 ? 44 : 83 in
+  let expect=cap<end-pos ? cap : end-pos in let can=iterate(mq_fill,512,p+6000) in
+  let got=std_trow_migration_feed_output(c+(can&0),p+6000,cap) in
+  got!=expect || std_trow_migration_written(c)!=pos+got ||
+    std_trow_migration_next_output_offset(c)!=3000+pos+got ||
+    iterate(mq_eq,got,1,p+6000,p+512+pos)!=1 || iterate(mq_can,512-got,1,p+6000+got)!=1 ? false :
+  let cp=buf_copy(p+5600+pos,p+6000,got) in
+  pos+got<end ? std_trow_migration_status(c+(cp&0))==1 :
+  let snap=buf_copy(p+3400+(cp&0),p+2944,288) in
+  std_trow_migration_status(c+(snap&0))==0 &&
+    std_trow_migration_completed(c)==(end==44 ? 1 : 2) &&
+    std_trow_migration_input_frame_offset(c)==1000+std_trow_migration_consumed(c) &&
+    std_trow_migration_output_frame_offset(c)==3000+end &&
+    std_trow_migration_output_frame_total(c)==0 && std_trow_migration_output_frame_written(c)==0;
+
+/// Drive bounded input/output schedules, checking pure backpressure every step.
+effect(mmap) fn mq_step(ok:int,i:int,p:int,limit:int,policy:int)->int =
+  ok!=1 ? 0 :
+  let c=p+3904 in let st=std_trow_migration_status(c) in
+  mq_blocked(p)==false ? 0 :
+  st==1 ? (mq_output(p,mq_width(policy/6)) ? 1 : 0) :
+  st<0 || std_trow_migration_consumed(c)==limit ? 1 :
+  mq_input(p,limit,mq_width(policy%6)) ? 1 : 0;
+
+/// One complete or rejected sequence under independent input/output capacity choices.
+effect(mmap) fn mq_run(p:int,method:int,policy:int,limit:int)->bool =
+  mq_init(p,method,1000,3000,256,256)==false ? false :
+  iterate(mq_step,240,1,p,limit,policy)!=1 ? false :
+  let c=p+3904 in
+  std_trow_migration_written(c)!=83 || std_trow_migration_completed(c)!=2 ||
+    iterate(mq_eq,83,1,p+5600,p+512)!=1 ? false :
+  limit==65 ?
+    std_trow_migration_consumed(c)==65 && std_trow_migration_finish(c)==2 &&
+      std_trow_migration_status(c)==2 && std_trow_migration_finish(c)==2 && mq_blocked(p) :
+    std_trow_migration_consumed(c)==92 && std_trow_migration_finish(c)==-3 &&
+      std_trow_migration_status(c)==-3 && std_trow_migration_error_phase(c)==2 &&
+      std_trow_migration_error_input_offset(c)==1065 && std_trow_migration_error_output_offset(c)==3083 && mq_blocked(p);
+
+/// Both decoder methods and each independent capacity pair, clean and late-rejection paths.
+effect(mmap) fn mq_policies(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : mq_run(p,i/36,i%36,65) && mq_run(p,i/36,i%36,119) ? 1 : 0;
+
+/// At every proper first-frame prefix, EOF reports exact next input byte.
+effect(mmap) fn mq_trunc(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : mq_init(p,i%2,1000,3000,256,256)==false ? 0 :
+  let c=p+3904 in let n=i+1 in
+  std_trow_migration_feed_input(c,p,n,p+4800)==n &&
+    std_trow_migration_finish(c)==-1 && std_trow_migration_error_phase(c)==1 &&
+    std_trow_migration_error_input_offset(c)==1000+n && std_trow_migration_error_output_offset(c)==3000 &&
+    std_trow_migration_validated(c)==0 && std_trow_migration_completed(c)==0 &&
+    iterate(mq_can,288,1,p+2944)==1 && mq_blocked(p) ? 1 : 0;
+
+/// Every proper second output frame prefix, including zero, explicitly abandoned.
+effect(mmap) fn mq_abort(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : mq_init(p,i%2,1000,3000,256,256)==false ? 0 :
+  let c=p+3904 in
+  std_trow_migration_feed_input(c,p,119,p+4800)!=33 || mq_output(p,512)==false ||
+    std_trow_migration_feed_input(c,p+33,86,p+4800)!=32 || mq_blocked(p)==false ? 0 :
+  let got=std_trow_migration_feed_output(c,p+6000,i) in
+  got!=i || iterate(mq_eq,i,1,p+6000,p+512+44)!=1 ? 0 :
+  std_trow_migration_abort_output(c)==-1 && std_trow_migration_abort_output(c)==-1 &&
+    std_trow_migration_status(c)==-1 && std_trow_migration_error_phase(c)==4 &&
+    std_trow_migration_error_input_offset(c)==1033 && std_trow_migration_error_output_offset(c)==3044+i &&
+    std_trow_migration_consumed(c)==65 && std_trow_migration_written(c)==44+i &&
+    std_trow_migration_validated(c)==2 && std_trow_migration_projected(c)==2 && std_trow_migration_completed(c)==1 &&
+    std_trow_migration_output_frame_total(c)==39 && std_trow_migration_output_frame_written(c)==i &&
+    std_trow_migration_finish(c)==-1 && mq_blocked(p) ? 1 : 0;
+
+/// Reject configured bounds and malformed input at their exact independent coordinates.
+effect(mmap) fn mq_errors(p:int)->bool =
+  let c=p+3904 in
+  mq_init(p,1,1000,3000,31,256)==false ? false :
+  std_trow_migration_feed_input(c,p,119,p+4800)!=0 || std_trow_migration_status(c)!=-4 ||
+    std_trow_migration_error_phase(c)!=1 || std_trow_migration_error_input_offset(c)!=1000 || mq_blocked(p)==false ? false :
+  mq_init(p,0,1000,3000,256,42)==false ? false :
+  std_trow_migration_feed_input(c,p,119,p+4800)!=33 || std_trow_migration_status(c)!=-4 ||
+    std_trow_migration_error_phase(c)!=3 || std_trow_migration_error_input_offset(c)!=1000 ||
+    std_trow_migration_error_output_offset(c)!=3000 || std_trow_migration_projected(c)!=0 ||
+    std_trow_migration_validated(c)!=1 || std_trow_migration_written(c)!=0 || mq_blocked(p)==false ? false :
+  mq_init(p,1,1000,9223372036854775764,256,256)==false ? false :
+  std_trow_migration_feed_input(c,p,119,p+4800)!=33 || std_trow_migration_status(c)!=-4 ||
+    std_trow_migration_error_phase(c)!=3 || std_trow_migration_error_output_offset(c)!=9223372036854775764 ||
+    mq_blocked(p)==false ? false :
+  let short=mq_put(p+2880,24,6) in
+  mq_init(p+(short&0),0,1000,3000,256,256)==false ? false :
+  std_trow_migration_feed_input(c,p,119,p+4800)!=33 || std_trow_migration_status(c)!=-4 ||
+    std_trow_migration_error_phase(c)!=2 || std_trow_migration_error_input_offset(c)!=1000 ||
+    std_trow_migration_error_output_offset(c)!=3000 || iterate(mq_can,288,1,p+2944)!=1 ||
+    std_trow_migration_projected(c)!=0 || mq_blocked(p)==false ? false :
+  let full=mq_put(p+2880,24,64) in
+  mq_init(p+(full&0),1,1000,3000,256,256)==false ? false :
+  let bad=buf_set_byte(p,1,0) in let got=std_trow_migration_feed_input(c+(bad&0),p,119,p+4800) in
+  let good=buf_set_byte(p+(got&0),1,71) in
+  got==1 && std_trow_migration_status(c+(good&0))==-1 &&
+    std_trow_migration_error_phase(c)==1 && std_trow_migration_error_input_offset(c)==1001 &&
+    std_trow_migration_error_output_offset(c)==3000 && iterate(mq_can,288,1,p+2944)==1 &&
+    mq_blocked(p);
+
+
+/// Independent opaque bulk source bytes.
+effect(mmap) fn mq_pattern(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(i*17+3)&255) in p+(w&0);
+
+/// Exact large framed row, two-byte length and combined 4096-byte directional quanta.
+effect(mmap) fn mq_big(method:int)->bool =
+  let p=sys_mmap_rw(65536) in
+  let a=mq_col(p,0,3,0,5000) in let b=mq_col(a+32,0,3,0,5000) in
+  let ss=std_trow_wire_schema_init(p+64+(b&0),p,1,1) in
+  let ds=std_trow_wire_schema_init(p+96+(ss&0),p+32,1,-2) in
+  let k=mq_lanes(p+192+(ds&0),0,3,0,0,5000) in
+  let f=iterate(mq_pattern,5000,p+256+(k&0)) in
+  let m=mq_put(p+5280+(f&0),0,42) in let n=mq_put(m,8,1) in
+  let o=mq_put(n,16,5000) in let z=mq_put(o,24,1) in
+  let sr=std_trow_wire_row_init(p+128+(z&0),p+192,1,p+256,5000,p+5280) in
+  let ilen=std_trow_wire_v2_framed_encode(p+43000+(sr&0),p+64,p+128,p+6000,6000) in
+  let olen=std_trow_wire_v2_framed_encode(p+43000+(ilen&0),p+96,p+128,p+12000,6000) in
+  ilen<=4096 || olen!=ilen ? false :
+  let stage=std_trow_wire_row_init(p+18000,p+18064,1,p+18100,5000,p+23104) in
+  let src=std_trow_wire_row_init(p+23200+(stage&0),p+23264,1,p+23300,5000,p+28304) in
+  let dst=std_trow_wire_row_init(p+28400+(src&0),p+28464,1,p+28500,5000,p+33504) in
+  let rule=mq_lanes(p+33600+(dst&0),0,0,0,0,0) in
+  let rs=std_trow_projection_rule_spec_init(p+33664+(rule&0),p+33600,1,0,0) in
+  let plan=std_trow_projection_plan_init(p+33700+(rs&0),200,p+64,p+96,p+33664,p+35100) in
+  let ins=std_trow_wire_v2_framed_spec_init(p+34000+(plan&0),p+64,p+18000,p+23200,6000,127) in
+  let outs=std_trow_migration_output_spec_init(p+34064+(ins&0),p+96,p+28400,6000,128) in
+  let spec=std_trow_migration_spec_init(p+34110+(outs&0),p+33700,plan,p+34000,p+34064) in
+  let c=p+34200 in let init=std_trow_migration_init(c+(spec&0),848,p+34110,method,p+35100) in
+  ss!=0 || ds!=0 || sr!=0 || stage!=0 || src!=0 || dst!=0 || rs!=0 || plan!=144 ||
+    ins!=0 || outs!=0 || spec!=0 || init!=0 ? false :
+  let can=iterate(mq_fill,6000,p+36000) in
+  std_trow_migration_feed_input(c+(can&0),p+6000,ilen,p+35100)!=4096 ||
+    std_trow_migration_status(c)!=0 || std_trow_migration_consumed(c)!=4096 ||
+    std_trow_migration_feed_output(c,p+36000,6000)!=0 || iterate(mq_can,6000,1,p+36000)!=1 ? false :
+  std_trow_migration_feed_input(c,p+10096,ilen-4096,p+35100)!=ilen-4096 ||
+    std_trow_migration_status(c)!=1 || std_trow_migration_output_frame_total(c)!=olen ||
+    std_trow_migration_feed_output(c,p+36000,6000)!=4096 ||
+    std_trow_migration_status(c)!=1 || std_trow_migration_written(c)!=4096 ||
+    std_trow_migration_feed_input(c,p+6000,ilen,p+35100)!=0 ? false :
+  std_trow_migration_feed_output(c,p+40096,1904)==olen-4096 &&
+    std_trow_migration_status(c)==0 && std_trow_migration_completed(c)==1 &&
+    std_trow_migration_validated(c)==1 && std_trow_migration_projected(c)==1 &&
+    std_trow_migration_next_input_offset(c)==127+ilen && std_trow_migration_next_output_offset(c)==128+olen &&
+    iterate(mq_eq,olen,1,p+36000,p+12000)==1 && iterate(mq_can,6000-olen,1,p+36000+olen)==1 &&
+    std_trow_migration_finish(c)==2;
+
+/// Init identity/plan rejection never modifies any context bytes.
+effect(mmap) fn mq_init_atomic(p:int)->bool =
+  let c=p+3904 in let cp=buf_copy(p+7000,c,848) in
+  let bad=mq_put(p+1152+(cp&0),16,4) in
+  std_trow_migration_init(c+(bad&0),848,p+3800,0,p+4800)!=-2 ||
+    iterate(mq_eq,848,1,c,p+7000)!=1 ? false :
+  let fix=mq_put(p+1152,16,3) in let res=mq_put(p+1760+(fix&0),56,1) in
+  let rc=std_trow_migration_init(c+(res&0),848,p+3800,0,p+4800) in
+  let restore=mq_put(p+1760+(rc&0),56,0) in
+  rc==-2 && iterate(mq_eq,848,1,c+(restore&0),p+7000)==1;
+
+/// Fresh entirely canaried context rejects invalid initial geometry atomically.
+effect(mmap) fn mq_new_init(p:int)->bool =
+  let c=iterate(mq_fill,856,p+10000) in
+  std_trow_migration_init(c,848,p+3800,2,p+4800)==-4 &&
+    std_trow_migration_init(c,847,p+3800,0,p+4800)==-4 &&
+    std_trow_migration_init(c,848,p+3800,0,c)==-4 &&
+    iterate(mq_can,856,1,c)==1;
+
+/// Native dual schema migration exact state, byte and rejection contracts.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(16384) in
+  mq_setup(p)==false ? 1 :
+  std_trow_migration_context_size()!=848 || std_trow_migration_scratch_size()!=664 ||
+    std_trow_migration_feed_quantum()!=4096 || std_trow_migration_spec_size()!=32 ||
+    std_trow_migration_output_spec_size()!=32 ? 2 :
+  mq_init(p,0,1000,3000,256,256)==false ? 3 :
+  let c=p+3904 in let snap=buf_copy(p+7000,c,848) in
+  std_trow_migration_init(c+(snap&0),847,p+3800,0,p+4800)!=-4 ||
+    std_trow_migration_init(c,848,p+3800,2,p+4800)!=-4 ||
+    std_trow_migration_init(c,848,p+3800,0,c)!=-4 ||
+    iterate(mq_eq,848,1,c,p+7000)!=1 ? 4 :
+  mq_init_atomic(p)==false || mq_new_init(p)==false ? 9 :
+  iterate(mq_policies,72,1,p)!=1 ? 5 :
+  iterate(mq_trunc,32,1,p)!=1 ? 6 :
+  iterate(mq_abort,39,1,p)!=1 ? 7 :
+  mq_errors(p)==false ? 8 : mq_big(0)==false || mq_big(1)==false ? 10 : 0;

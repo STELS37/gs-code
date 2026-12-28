@@ -2390,3 +2390,187 @@ effect(mmap) fn std_trow_wire_v2_framed_sequence_encode_finish(c:int)->int =
   st!=1 ? st :
   let rc=std_trow_wire_v2_framed_stream_encode_finish(c+72) in
   -1+(fr2se_fail(c+(rc&0),-1)&0);
+
+// Explicit dual-schema GSR2 framed migration pipeline v1.
+// One current source frame, one projected immutable output row, no queue.
+// Input decoder stage, source publication slot and projected row slot are
+// caller-owned PRIVATE working memory, not externally published row sinks.
+// Pipeline publishes only complete output frames (completed counter); emitted
+// byte prefixes are externally irreversible. No next input is inspected until
+// the entire current output frame has been emitted. No resync or silent skip.
+// Persistent848 B: 96B header, embedded decoder480B, encoder272B. Separate
+// reusable scratch664B; source/dst schemas, plan and row geometry immutable.
+// All valid mapped extents disjoint, caller-exclusive. Input chunks/output
+// buffers need survive only their call. No crash or concurrent atomicity.
+// Output spec32B [destination schema, private projected row slot, max body
+// bytes, absolute output base]. Pipeline spec32B [plan,exact plan length,
+// existing framed input spec,output spec]. Init validates both exact schemas,
+// plan and all row geometry, retains no spec/scratch pointers.
+// Status 0 input,1 output pending,2 clean EOF; negative sticky underlying
+// errors. Failure phase: 1 input framing/body,2 typed projection,3 output
+// submit/invariant,4 caller abandonment. Invalid API -4, no state mutation.
+// Input failure coordinate exact rejected octet/EOF; projection, output
+// rejection or abandon identifies the complete input frame START, NOT a
+// fabricated field-byte offset. Output error coordinate exact next emitted
+// byte (including zero bytes of a rejected projected/submitted row).
+// Input accepted count includes a fully decoded but rejected projection;
+// no byte of the following frame is accepted. Projected count includes only
+// successful output submissions; completed count only entirely emitted frames.
+// feed_input/output each <=4096 bytes, stop at current frame boundary;
+// valid zero-capacity and blocked direction are pure no-ops. On output
+// completion both embedded rows are acknowledged; next input only next call.
+// finish at physical input EOF (while input phase); while output pending,
+// returns1 without mutation, caller drains then finishes. Separate abort_output
+// abandons active frame irreversibly, preserving earlier completed bytes and
+// reporting exact partial prefix; no further emission.
+
+/// Exact persistent dual-stream cursor bytes.
+fn std_trow_migration_context_size()->int = 848;
+
+/// Reusable projection and output submission scratch bytes.
+fn std_trow_migration_scratch_size()->int = 664;
+
+/// Immutable pipeline specification bytes.
+fn std_trow_migration_spec_size()->int = 32;
+
+/// Output-side fixed private row and absolute coordinate specification bytes.
+fn std_trow_migration_output_spec_size()->int = 32;
+
+/// Maximum accepted or emitted bytes per directional call.
+fn std_trow_migration_feed_quantum()->int = 4096;
+
+/// Initialize exact destination geometry without retaining temporary input spec bytes.
+effect(mmap) fn std_trow_migration_output_spec_init(spec:int,s:int,r:int,max_frame:int,base:int)->int =
+  spec==0 || max_frame<=0 || base<0 || rp_schema_bounded(s)!=1 ? -4 :
+  rw_row_ok(r,buf_u64(s,8))!=1 ? -4 :
+  let a=trow_put(spec,0,s) in let b=trow_put(a,8,r) in
+  let d=trow_put(b,16,max_frame) in trow_put(d,24,base)&0;
+
+/// Bind caller-owned immutable plan extent and the input/output specifications.
+effect(mmap) fn std_trow_migration_spec_init(spec:int,plan:int,n:int,inspec:int,outspec:int)->int =
+  spec==0 || plan==0 || n<64 || inspec==0 || outspec==0 ? -4 :
+  let a=trow_put(spec,0,plan) in let b=trow_put(a,8,n) in
+  let d=trow_put(b,16,inspec) in trow_put(d,24,outspec)&0;
+
+/// Preflight every immutable input before writing the context; initialize both cursors.
+effect(mmap) fn std_trow_migration_init(c:int,capacity:int,spec:int,method:int,scratch:int)->int =
+  c==0 || capacity<848 || spec==0 || scratch==0 || c==scratch || (method!=0 && method!=1) ? -4 :
+  let plan=buf_u64(spec,0) in let n=buf_u64(spec,8) in
+  let inspec=buf_u64(spec,16) in let outspec=buf_u64(spec,24) in
+  plan==0 || n<64 || inspec==0 || outspec==0 ? -4 :
+  let s=buf_u64(inspec,0) in let d=buf_u64(outspec,0) in
+  let stage=buf_u64(inspec,8) in let src=buf_u64(inspec,16) in let dst=buf_u64(outspec,8) in
+  let imax=buf_u64(inspec,24) in let ibase=buf_u64(inspec,32) in
+  let omax=buf_u64(outspec,16) in let obase=buf_u64(outspec,24) in
+  let rc=rp_plan_check(scratch,plan,n,s,d) in rc<0 ? rc :
+  imax<=0 || omax<=0 || obase<0 || stage==dst || src==dst ||
+    rs2_spec_ok(s,stage,src,0,ibase)==false || rw_row_ok(dst,buf_u64(d,8))!=1 ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,0) in
+  let e=trow_put(b,16,-1) in let f=trow_put(e,24,-1) in
+  let g=trow_put(f,32,plan) in let h=trow_put(g,40,n) in
+  let j=trow_put(h,48,s) in let k=trow_put(j,56,d) in
+  let l=trow_put(k,64,src) in let m=trow_put(l,72,dst) in
+  let q=trow_put(m,80,0) in let z=trow_put(q,88,0) in
+  let irc=std_trow_wire_v2_framed_init(z+96,480,inspec,method) in
+  let orc=std_trow_wire_v2_framed_sequence_encode_init(z+576+(irc&0),272,d,omax,obase) in irc+orc;
+
+/// Sticky migration status (input/output/clean EOF or failure).
+effect(mmap) fn std_trow_migration_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Failure phase distinguishing exact input errors, projection, output and abandonment.
+effect(mmap) fn std_trow_migration_error_phase(c:int)->int = c==0 ? -4 : buf_u64(c,8);
+/// Earliest exact input error, or frame start for a complete-row rejection/abandon.
+effect(mmap) fn std_trow_migration_error_input_offset(c:int)->int = c==0 ? -4 : buf_u64(c,16);
+/// Exact output position on error; -1 until sticky failure.
+effect(mmap) fn std_trow_migration_error_output_offset(c:int)->int = c==0 ? -4 : buf_u64(c,24);
+/// Cumulative physically accepted source bytes (including a rejected complete row).
+effect(mmap) fn std_trow_migration_consumed(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_consumed(c+96);
+/// Exact cumulative bytes emitted, including any explicitly abandoned prefix.
+effect(mmap) fn std_trow_migration_written(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_written(c+576);
+/// Absolute coordinate of next unaccepted input byte.
+effect(mmap) fn std_trow_migration_next_input_offset(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_next_offset(c+96);
+/// Absolute coordinate of next output byte.
+effect(mmap) fn std_trow_migration_next_output_offset(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_next_offset(c+576);
+/// Current input frame start; after completion/ack equals next input coordinate.
+effect(mmap) fn std_trow_migration_input_frame_offset(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_frame_offset(c+96);
+/// Current output frame start; idle equals next output coordinate.
+effect(mmap) fn std_trow_migration_output_frame_offset(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_frame_offset(c+576);
+/// Number of canonical complete input frames validated, including rejected projection.
+effect(mmap) fn std_trow_migration_validated(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_published(c+96);
+/// Number of rows accepted by the output encoder after successful projection.
+effect(mmap) fn std_trow_migration_projected(c:int)->int = c==0 ? -4 : buf_u64(c,80);
+/// Number of entire output frames emitted; the logical publication count.
+effect(mmap) fn std_trow_migration_completed(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_completed(c+576);
+/// Exact total bytes of outstanding or abandoned output frame.
+effect(mmap) fn std_trow_migration_output_frame_total(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_frame_total(c+576);
+/// Bytes emitted of outstanding or abandoned output frame.
+effect(mmap) fn std_trow_migration_output_frame_written(c:int)->int =
+  c==0 ? -4 : std_trow_wire_v2_framed_sequence_encode_frame_written(c+576);
+
+/// Record first terminal error and both coordinate domains without resynchronization.
+effect(mmap) fn mg2_fail(c:int,err:int,phase:int,input_offset:int)->int =
+  let a=trow_put(c,8,phase) in let b=trow_put(a,16,input_offset) in
+  let d=trow_put(b,24,std_trow_migration_next_output_offset(b)) in trow_put(d,0,err);
+
+/// Transform complete validated source row; on rejection submit nothing and stop.
+effect(mmap) fn mg2_project(c:int,scratch:int)->int =
+  let frame=std_trow_migration_input_frame_offset(c) in
+  let rc=std_trow_projection_apply(scratch,buf_u64(c,32),buf_u64(c,40),
+    buf_u64(c,48),buf_u64(c,56),c+64) in
+  rc!=0 ? mg2_fail(c,rc,2,frame) :
+  let sub=std_trow_wire_v2_framed_sequence_encode_submit(c+576,buf_u64(c,72),scratch) in
+  sub!=0 ? mg2_fail(c,sub,3,frame) :
+  let a=trow_put(c,80,buf_u64(c,80)+1) in trow_put(a,0,1);
+
+/// Accept input only in input phase. Return actual accepted bytes even on row rejection.
+effect(mmap) fn std_trow_migration_feed_input(c:int,p:int,n:int,scratch:int)->int =
+  c==0 || scratch==0 || c==scratch || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 ? 0 :
+  let got=std_trow_wire_v2_framed_feed(c+96,p,n) in
+  let st=std_trow_wire_v2_framed_status(c+96+(got&0)) in
+  st<0 ? got+(mg2_fail(c,st,1,std_trow_wire_v2_framed_error_offset(c+96))&0) :
+  st==1 ? got+(mg2_project(c,scratch)&0) : got;
+
+/// Release both internal row slots only when the entire output frame is emitted.
+effect(mmap) fn mg2_ack(c:int)->int =
+  let frame=std_trow_migration_input_frame_offset(c) in
+  let irc=std_trow_wire_v2_framed_ack(c+96+(frame&0)) in
+  let orc=std_trow_wire_v2_framed_sequence_encode_ack(c+576+(irc&0)) in
+  irc!=0 || orc!=0 ? mg2_fail(c,-5,3,frame) :
+  trow_put(c,0,0);
+
+/// Emit arbitrary tight output capacity for only the current immutable projected row.
+effect(mmap) fn std_trow_migration_feed_output(c:int,out:int,capacity:int)->int =
+  c==0 || capacity<0 || (capacity>0 && out==0) ? -4 :
+  buf_u64(c,0)!=1 || capacity==0 ? 0 :
+  let got=std_trow_wire_v2_framed_sequence_encode_feed(c+576,out,capacity) in
+  let st=std_trow_wire_v2_framed_sequence_encode_status(c+576+(got&0)) in
+  st<0 ? got+(mg2_fail(c,st,3,std_trow_migration_input_frame_offset(c))&0) :
+  st==2 ? got+(mg2_ack(c)&0) : got;
+
+/// Report physical input EOF; pending output is not discarded or marked complete.
+effect(mmap) fn std_trow_migration_finish(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st!=0 ? st :
+  let rc=std_trow_wire_v2_framed_finish(c+96) in
+  rc<0 ? rc+(mg2_fail(c,rc,1,std_trow_wire_v2_framed_error_offset(c+96))&0) :
+  rc!=2 ? -5+(mg2_fail(c,-5,3,std_trow_migration_next_input_offset(c))&0) :
+  let out=std_trow_wire_v2_framed_sequence_encode_finish(c+576) in
+  out!=3 ? -5+(mg2_fail(c,-5,3,std_trow_migration_next_input_offset(c))&0) :
+  2+(trow_put(c,0,2)&0);
+
+/// Explicitly abandon current output frame/prefix, never resume or silently skip it.
+effect(mmap) fn std_trow_migration_abort_output(c:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st : st!=1 ? -4 :
+  let rc=std_trow_wire_v2_framed_sequence_encode_finish(c+576) in
+  rc!=-1 ? -5+(mg2_fail(c,-5,3,std_trow_migration_input_frame_offset(c))&0) :
+  -1+(mg2_fail(c,-1,4,std_trow_migration_input_frame_offset(c))&0);

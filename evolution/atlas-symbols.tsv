@@ -20307,6 +20307,36 @@ std/schema_core.gs:2360	fr2se_fail	(c:int,status:int)->int	buf	Mark sticky seque
 std/schema_core.gs:2365	std_trow_wire_v2_framed_sequence_encode_feed	(c:int,out:int,capacity:int)->int	buf	Geometry rejection never resets previous last_written or any persistent bytes.
 std/schema_core.gs:2380	std_trow_wire_v2_framed_sequence_encode_ack	(c:int)->int	buf	Previous emitted bytes and cumulative counters are retained.
 std/schema_core.gs:2386	std_trow_wire_v2_framed_sequence_encode_finish	(c:int)->int	buf	its partial frame permanently, retaining all previously emitted bytes.
+std/schema_core.gs:2428	std_trow_migration_context_size	()->int	-	Exact persistent dual-stream cursor bytes.
+std/schema_core.gs:2431	std_trow_migration_scratch_size	()->int	-	Reusable projection and output submission scratch bytes.
+std/schema_core.gs:2434	std_trow_migration_spec_size	()->int	-	Immutable pipeline specification bytes.
+std/schema_core.gs:2437	std_trow_migration_output_spec_size	()->int	-	Output-side fixed private row and absolute coordinate specification bytes.
+std/schema_core.gs:2440	std_trow_migration_feed_quantum	()->int	-	Maximum accepted or emitted bytes per directional call.
+std/schema_core.gs:2443	std_trow_migration_output_spec_init	(spec:int,s:int,r:int,max_frame:int,base:int)->int	buf	Initialize exact destination geometry without retaining temporary input spec bytes.
+std/schema_core.gs:2450	std_trow_migration_spec_init	(spec:int,plan:int,n:int,inspec:int,outspec:int)->int	buf	Bind caller-owned immutable plan extent and the input/output specifications.
+std/schema_core.gs:2456	std_trow_migration_init	(c:int,capacity:int,spec:int,method:int,scratch:int)->int	buf	Preflight every immutable input before writing the context; initialize both cursors.
+std/schema_core.gs:2478	std_trow_migration_status	(c:int)->int	buf	Sticky migration status (input/output/clean EOF or failure).
+std/schema_core.gs:2480	std_trow_migration_error_phase	(c:int)->int	buf	Failure phase distinguishing exact input errors, projection, output and abandonment.
+std/schema_core.gs:2482	std_trow_migration_error_input_offset	(c:int)->int	buf	Earliest exact input error, or frame start for a complete-row rejection/abandon.
+std/schema_core.gs:2484	std_trow_migration_error_output_offset	(c:int)->int	buf	Exact output position on error; -1 until sticky failure.
+std/schema_core.gs:2486	std_trow_migration_consumed	(c:int)->int	buf	Cumulative physically accepted source bytes (including a rejected complete row).
+std/schema_core.gs:2489	std_trow_migration_written	(c:int)->int	buf	Exact cumulative bytes emitted, including any explicitly abandoned prefix.
+std/schema_core.gs:2492	std_trow_migration_next_input_offset	(c:int)->int	buf	Absolute coordinate of next unaccepted input byte.
+std/schema_core.gs:2495	std_trow_migration_next_output_offset	(c:int)->int	buf	Absolute coordinate of next output byte.
+std/schema_core.gs:2498	std_trow_migration_input_frame_offset	(c:int)->int	buf	Current input frame start; after completion/ack equals next input coordinate.
+std/schema_core.gs:2501	std_trow_migration_output_frame_offset	(c:int)->int	buf	Current output frame start; idle equals next output coordinate.
+std/schema_core.gs:2504	std_trow_migration_validated	(c:int)->int	buf	Number of canonical complete input frames validated, including rejected projection.
+std/schema_core.gs:2507	std_trow_migration_projected	(c:int)->int	buf	Number of rows accepted by the output encoder after successful projection.
+std/schema_core.gs:2509	std_trow_migration_completed	(c:int)->int	buf	Number of entire output frames emitted; the logical publication count.
+std/schema_core.gs:2512	std_trow_migration_output_frame_total	(c:int)->int	buf	Exact total bytes of outstanding or abandoned output frame.
+std/schema_core.gs:2515	std_trow_migration_output_frame_written	(c:int)->int	buf	Bytes emitted of outstanding or abandoned output frame.
+std/schema_core.gs:2519	mg2_fail	(c:int,err:int,phase:int,input_offset:int)->int	buf	Record first terminal error and both coordinate domains without resynchronization.
+std/schema_core.gs:2524	mg2_project	(c:int,scratch:int)->int	buf	Transform complete validated source row; on rejection submit nothing and stop.
+std/schema_core.gs:2534	std_trow_migration_feed_input	(c:int,p:int,n:int,scratch:int)->int	buf	Accept input only in input phase. Return actual accepted bytes even on row rejection.
+std/schema_core.gs:2543	mg2_ack	(c:int)->int	buf	Release both internal row slots only when the entire output frame is emitted.
+std/schema_core.gs:2551	std_trow_migration_feed_output	(c:int,out:int,capacity:int)->int	buf	Emit arbitrary tight output capacity for only the current immutable projected row.
+std/schema_core.gs:2560	std_trow_migration_finish	(c:int)->int	buf	Report physical input EOF; pending output is not discarded or marked complete.
+std/schema_core.gs:2571	std_trow_migration_abort_output	(c:int)->int	buf	Explicitly abandon current output frame/prefix, never resume or silently skip it.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -23641,6 +23671,65 @@ tools/gs-canon/gs_direct_build_lineage.gs:276	ba_emit_exec	(ok:int,i:int,st:int)
 tools/gs-canon/gs_direct_build_lineage.gs:289	ba_emit	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Emit full static audit; exact missing declared inputs remain nonzero result.
 tools/gs-canon/gs_direct_build_lineage.gs:309	ba_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Load, validate, resolve typed graph, and emit explicit plan-only receipt.
 tools/gs-canon/gs_direct_build_lineage.gs:321	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Only readonly audit and strict identity modes exist.
+tools/gs-canon/gs_direct_generator_contracts.gs:8	oc_lit	(st:int,k:int)->int	-	Contract literal storage.
+tools/gs-canon/gs_direct_generator_contracts.gs:10	oc_literals	(st:int)->int	buf	Materialize reviewed contract source paths, exact SHA pins and shapes.
+tools/gs-canon/gs_direct_generator_contracts.gs:148	oc_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Exact fixed contract literal match.
+tools/gs-canon/gs_direct_generator_contracts.gs:151	oc_field_is	(st:int,i:int,k:int)->int	buf	Exact parsed field match.
+tools/gs-canon/gs_direct_generator_contracts.gs:153	oc_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_direct_generator_contracts.gs:155	oc_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_direct_generator_contracts.gs:157	oc_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_direct_generator_contracts.gs:159	oc_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_direct_generator_contracts.gs:161	oc_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_direct_generator_contracts.gs:164	oc_in	(st:int,i:int)->int	-	Ordered declared input record: path, role, producer/path identity, cache flag.
+tools/gs-canon/gs_direct_generator_contracts.gs:166	oc_plan_key	(st:int,i:int)->int	-	Typed plan identity, never generated artifact bytes.
+tools/gs-canon/gs_direct_generator_contracts.gs:168	oc_edge	(st:int,i:int)->int	-	Reverse typed producer edge: consumer and next link.
+tools/gs-canon/gs_direct_generator_contracts.gs:170	oc_queue	(st:int,i:int)->int	-	Bounded Kahn queue.
+tools/gs-canon/gs_direct_generator_contracts.gs:172	oc_path	(p:int,n:int)->int	buf	Canonical bounded repository relative path grammar.
+tools/gs-canon/gs_direct_generator_contracts.gs:175	oc_open_step	(a:int,i:int,st:int,p:int,n:int)->int	buf,openat,close	Walk rooted path components without following symlinks; preserve errno.
+tools/gs-canon/gs_direct_generator_contracts.gs:181	oc_open	(st:int,p:int,n:int)->int	buf,openat,close	Observe only declared canonical input paths inside the repository root.
+tools/gs-canon/gs_direct_generator_contracts.gs:184	oc_hash_step	(a:int,i:int,st:int,fd:int,n:int)->int	buf,read	Stream a file into SHA context without retaining file data.
+tools/gs-canon/gs_direct_generator_contracts.gs:188	oc_file	(st:int,p:int,n:int,dst:int)->int	buf,openat,read,fstat,close	Exact observed file SHA and size; 1 observed, 2 ENOENT, 3 unavailable.
+tools/gs-canon/gs_direct_generator_contracts.gs:197	oc_observe	(st:int,p:int,n:int)->int	buf,openat,read,fstat,close	Memoize exact file observations; registered artifact inputs never enter this table.
+tools/gs-canon/gs_direct_generator_contracts.gs:203	oc_dup_input	(a:int,i:int,st:int,b:int,p:int,n:int)->int	buf	Reject duplicate declared input paths in one typed recipe.
+tools/gs-canon/gs_direct_generator_contracts.gs:206	oc_digit	(ok:int,i:int,p:int)->int	buf	Canonical decimal syntax only, not a compiler execution guarantee.
+tools/gs-canon/gs_direct_generator_contracts.gs:208	oc_decimal	(p:int,n:int)->int	buf	Bounded exact nonnegative decimal token.
+tools/gs-canon/gs_direct_generator_contracts.gs:211	oc_geo_step	(a:int,i:int,p:int,n:int)->int	buf	Parse one comma-separated geometry integer token.
+tools/gs-canon/gs_direct_generator_contracts.gs:214	oc_geo	(p:int,n:int)->int	buf	Recognize canonical geometry list shape, without deriving runtime semantics.
+tools/gs-canon/gs_direct_generator_contracts.gs:216	oc_enqueue	(st:int,id:int)->int	buf	Enqueue exact producer-free or newly unblocked row.
+tools/gs-canon/gs_direct_generator_contracts.gs:219	oc_seed_q	(a:int,i:int,st:int)->int	buf	Start Kahn with zero typed producer indegree.
+tools/gs-canon/gs_direct_generator_contracts.gs:222	oc_edge_step	(head:int,i:int,st:int)->int	buf	Consume exact reverse typed producer edge.
+tools/gs-canon/gs_direct_generator_contracts.gs:227	oc_read_build	(st:int)->int	buf,openat,read,fstat,close	Read exact build registry snapshot at fixed rooted path.
+tools/gs-canon/gs_direct_generator_contracts.gs:235	oc_pin_step	(a:int,i:int,st:int)->int	buf,openat,read,fstat,close	Source pin status: 1 match, 2 observed drift, 3 missing, 4 unavailable.
+tools/gs-canon/gs_direct_generator_contracts.gs:240	oc_cat_grounded	(st:int)->int	buf	Determine reviewed builtin cat source authority as a whole.
+tools/gs-canon/gs_direct_generator_contracts.gs:242	oc_tool_shape	(st:int,id:int)->int	buf	Exact registered strip-tool build shape (not arbitrary executable matching).
+tools/gs-canon/gs_direct_generator_contracts.gs:247	oc_tool_key	(st:int,id:int)->int	buf	Bind reviewed strip tool's static compile plan key, no binary invocation.
+tools/gs-canon/gs_direct_generator_contracts.gs:255	oc_tool	(st:int)->int	buf	Resolve exact known tool contract only if source pin and registry shape match.
+tools/gs-canon/gs_direct_generator_contracts.gs:259	oc_classify	(a:int,i:int,st:int)->int	buf	Baseline compile/bundle shape versus reviewed or unresolved opaque producer kind.
+tools/gs-canon/gs_direct_generator_contracts.gs:268	oc_add	(st:int,b:int,p:int,n:int,role:int,graph:int)->int	buf,openat,read,fstat,close	Add one ordered declared path; only reviewed generator graph edges are semantic.
+tools/gs-canon/gs_direct_generator_contracts.gs:278	oc_cat_arg	(rc:int,i:int,st:int,b:int)->int	buf,openat,read,fstat,close	Add ordered builtin cat inputs; repeated input tokens remain semantically ordered.
+tools/gs-canon/gs_direct_generator_contracts.gs:281	oc_gen_inputs	(rc:int,i:int,st:int)->int	buf,openat,read,fstat,close	Validate only reviewed source-pinned generator shapes and declared inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:290	oc_input_state	(st:int,r:int)->int	buf	Resolve static declared input state, without reading registered output caches.
+tools/gs-canon/gs_direct_generator_contracts.gs:296	oc_state_step	(a:int,i:int,st:int,b:int)->int	buf	Accumulate exact unresolved input categories and hard declared input errors.
+tools/gs-canon/gs_direct_generator_contracts.gs:301	oc_key_step	(a:int,i:int,st:int,b:int)->int	buf	Add ordered exact file or producer plan identity to current SHA context.
+tools/gs-canon/gs_direct_generator_contracts.gs:307	oc_impl_step	(a:int,i:int,st:int,start:int)->int	buf	Bind reviewed implementation source authority digest with distinct tag.
+tools/gs-canon/gs_direct_generator_contracts.gs:310	oc_make_key	(st:int,id:int,gen:int)->int	buf	Compute generator or downstream candidate key, explicitly not output artifact SHA.
+tools/gs-canon/gs_direct_generator_contracts.gs:318	oc_make_gen	(st:int,id:int)->int	buf	Process one reviewed generator plan, preserve source drift/opaque unresolved.
+tools/gs-canon/gs_direct_generator_contracts.gs:324	oc_topo	(a:int,i:int,st:int)->int	buf	Kahn traversal of reviewed generator edges; baseline and unknown rows remain opaque inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:329	oc_opaque_token	(st:int,p:int,n:int)->int	buf	Identify whether a declared token selects an originally opaque producer.
+tools/gs-canon/gs_direct_generator_contracts.gs:332	oc_has_dep	(a:int,i:int,st:int,nf:int)->int	buf	Scan exact explicit dependency tokens for originally opaque inputs.
+tools/gs-canon/gs_direct_generator_contracts.gs:335	oc_flag	(a:int,i:int,st:int,p:int,n:int)->int	buf	Recognize supported typed compiler flag syntax for downstream candidates.
+tools/gs-canon/gs_direct_generator_contracts.gs:338	oc_candidate_flags	(a:int,i:int,st:int,b:int,nf:int)->int	buf,openat,read,fstat,close	Parse ordered explicit deps of a downstream candidate, no command execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:347	oc_candidate	(rc:int,i:int,st:int)->int	buf,openat,read,fstat,close	Bind static candidate key for formerly blocked compile row only.
+tools/gs-canon/gs_direct_generator_contracts.gs:357	oc_plan_digest	(st:int,id:int)->int	buf,write	Output exact identity or explicit dash for unresolved plan.
+tools/gs-canon/gs_direct_generator_contracts.gs:360	oc_emit_pin	(ok:int,i:int,st:int)->int	buf,write	Emit exact source pin state and expected/observed hashes.
+tools/gs-canon/gs_direct_generator_contracts.gs:367	oc_emit_tool	(st:int)->int	buf,write	Publish exact known strip tool row and plan identity, not binary evidence.
+tools/gs-canon/gs_direct_generator_contracts.gs:375	oc_status	(q:int)->int	write	Emit exact static unresolved status category.
+tools/gs-canon/gs_direct_generator_contracts.gs:379	oc_emit_input	(ok:int,i:int,st:int,b:int)->int	buf,write	Emit declared input identity only, generated output cache never read.
+tools/gs-canon/gs_direct_generator_contracts.gs:389	oc_emit_row	(ok:int,i:int,st:int)->int	buf,write	Emit only originally opaque outputs and selected downstream candidate rows.
+tools/gs-canon/gs_direct_generator_contracts.gs:398	oc_unresolved	(a:int,i:int,st:int)->int	buf	Count exact unresolved originally opaque producer rows.
+tools/gs-canon/gs_direct_generator_contracts.gs:401	oc_emit	(st:int,strict:int)->int	buf,write	Emit source authority and static candidate classification; no proof or execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:415	oc_run	(st:int,strict:int)->int	buf,openat,read,fstat,close,write	Load pinned metadata and reviewed source authority; classify without execution.
+tools/gs-canon/gs_direct_generator_contracts.gs:428	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Native read-only contract classification CLI, no capture or generator execution mode.
 tools/gs-canon/gs_direct_registry_audit.gs:8	dr_lit	(st:int,k:int)->int	-	Control literal storage with explicit byte count.
 tools/gs-canon/gs_direct_registry_audit.gs:10	dr_literals	(st:int)->int	buf	Materialize fixed audit paths and registry schema tokens.
 tools/gs-canon/gs_direct_registry_audit.gs:34	dr_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match against exact fixed literal.
@@ -34388,6 +34477,43 @@ tools/gs-lsp/gs_lsp_authoring_preview.gs:127	lpa_error	(reason:int)->int	write	E
 tools/gs-lsp/gs_lsp_authoring_preview.gs:134	lpa_status	(status:int)->int	write	Emit status strings matching the nonmutating adapter command outcomes.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:138	lpa_report	(c:int,sc:int)->int	write,buf	Emit bounded preview report; short writes are failure, never success.
 tools/gs-lsp/gs_lsp_authoring_preview.gs:150	main	()->int	openat,read,close,mmap,write,exit_group	Validate exact command arguments and read current snapshot without changing it.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:7	lmg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:13	lmg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:19	lmg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:22	lmg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:24	lmg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:30	lmg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:34	lmg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:39	lmg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:44	lmg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:46	lmg_module_step	(ok:int,i:int,b:int,tmp:int,c:int,scenario:int)->int	mmap	Decode one module row and open its exact local snapshot once.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:59	lmg_setup	(c:int,b:int,tmp:int,session:int,cid:int,count:int,root:int,scenario:int)->int	buf	Build complete caller-declared graph input and exact module snapshots.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:67	lmg_change	(c:int,row:int,kind:int)->int	mmap	Mutate one inert member snapshot without changing other module identities.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:78	lmg_reseal	(m:int,w:int)->int	mmap	Re-seal an inert mutated manifest for canonical padding failure fixtures.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:81	lmg_scenario	(c:int,s:int,session:int,cid:int)->int	mmap	Apply local manifest/receipt drift, including non-target staleness.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:107	lmg_drop_step	(ok:int,i:int,m:int)->int	-	Require no ready individual source ticket after failed complete manifest bind.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:109	lmg_range	(out:int,status:int,selected:int,off:int,line:int,col:int)->int	-	Verify exact mapped point or explicit invalid module/range sentinels.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:114	lmg_render	(c:int,n:int,en:int)->int	mmap	Verify exact manifest diagnostic JSON and strict writer capacity.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:122	lmg_prepare	(c:int,b:int,tmp:int,bind:int,n:int,session:int,cid:int,scenario:int)->int	mmap	Bind and verify one exact complete declared transitive manifest and association.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:132	lmg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one independently expected local compile-manifest fixture.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:151	lmg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact complete ordered manifest fixture rows.
+tools/gs-lsp/gs_lsp_compile_manifest_gate.gs:158	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local declared transitive manifest diagnostic receipt conformance.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:7	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:13	ldg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:19	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:22	ldg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:24	ldg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:30	ldg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:34	ldg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:39	ldg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:44	ldg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:46	ldg_setup	(c:int,u:int,p:int,tn:int,v:int,session:int,cid:int)->int	mmap	Bind an isolated local exact source snapshot and compiler input receipt.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:55	ldg_scenario	(c:int,s:int,u:int,tn:int,v:int,session:int,cid:int)->int	mmap	Apply only inert local snapshot or receipt drift scenarios for conformance.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:81	ldg_range	(out:int,status:int,off:int,line:int,col:int)->int	-	Verify exact UTF16 point or explicit invalid range sentinels.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:86	ldg_render	(c:int,n:int,en:int)->int	mmap	Render exact local receipt JSON, verify exact-capacity and no partial publication.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:94	ldg_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one exact compiler-captured or synthetic receipt fixture.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:114	ldg_rows_step	(pos:int,i:int,b:int,n:int,c:int)->int	mmap	Replay exact ordered receipt rows and refuse incomplete corpora.
+tools/gs-lsp/gs_lsp_compiler_diagnostic_receipt_gate.gs:121	main	()->int	openat,read,close,mmap,write,exit_group	Run exact local compiler diagnostic receipt native gate, no actual compile or editor.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:8	ldg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read the next bounded fixture stream chunk.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:14	ldg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find one exact fixture delimiter in a bounded field.
 tools/gs-lsp/gs_lsp_document_event_gate.gs:17	ldg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return field boundary or exclusive slice end.
@@ -34676,6 +34802,67 @@ tools/gs-lsp/lsp_chunk_frame_reader.gs:72	lsr_eq_step	(ok:int,i:int,a:int,b:int)
 tools/gs-lsp/lsp_chunk_frame_reader.gs:74	lsr_ready_valid	(r:int)->int	mmap	Revalidate ready frame receipt; changed caller-owned buffer is terminal.
 tools/gs-lsp/lsp_chunk_frame_reader.gs:80	lsr_ack	(r:int)->int	mmap	Acknowledge one validated complete frame, retaining only stream counters.
 tools/gs-lsp/lsp_chunk_frame_reader.gs:86	lsr_finish	(r:int)->int	-	Finalize exact EOF; pending ready frame must be dispatched first (status34).
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:19	ldm_manifest_bytes	()->int	-	Return fixed manifest and local work sizes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:21	ldm_work_bytes	()->int	-	Return required caller scratch extending the existing diagnostic work region.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:23	ldm_ticket	(m:int,i:int)->int	-	Return an exact fixed member source ticket pointer.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:25	ldm_cmp_step	(rc:int,i:int,a:int,b:int)->int	-	Compare one unsigned opaque path byte lexicographically.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:28	ldm_path_less	(a:int,b:int)->int	-	Require strictly increasing exact compiler path bytes, no normalization guess.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:33	ldm_uri_unique_step	(ok:int,i:int,m:int,t:int)->int	-	Reject any prior module with the exact same opaque URI.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:37	ldm_ticket_step	(ok:int,i:int,m:int,w:int)->int	mmap	Verify exact per-source ticket shape/compile identity and canonical ordering.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:44	ldm_edge_step	(ok:int,i:int,m:int,count:int)->int	-	Ensure each adjacency mask refers solely to declared module indices.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:48	ldm_expand_step	(mask:int,i:int,m:int)->int	-	Expand one reachable declared module by its exact adjacency mask.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:51	ldm_expand_round	(mask:int,i:int,m:int,count:int)->int	-	Expand bounded reachability once over the entire declared graph.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:54	ldm_graph	(m:int,count:int,root:int)->int	-	Require complete reachability within the provided declared graph, cycles bounded.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:59	ldm_digest	(m:int,w:int,out:int)->int	mmap	Recompute complete manifest seal over all fixed ticket bytes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:64	ldm_zero_byte_step	(ok:int,i:int,p:int)->int	-	Verify canonical zero padding and unused source ticket bytes.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:66	ldm_drop_step	(z:int,i:int,m:int)->int	-	Clear individual source publication flag when the whole manifest bind fails.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:68	ldm_drop	(m:int,status:int)->int	-	Fail closed without any independently ready partial member ticket.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:71	ldm_shape	(m:int,w:int)->int	mmap	Validate the exact declared compile manifest before receipt association.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:83	ldm_current_step	(ok:int,i:int,m:int,bar:int,cache:int,w:int)->int	mmap	Revalidate one current exact source in the complete declared graph.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:86	ldm_current	(bar:int,cache:int,m:int,w:int)->int	mmap	Require every declared transitive snapshot current, not just diagnostic target.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:90	ldm_bind_step	(rc:int,i:int,m:int,bar:int,cache:int,input:int,w:int)->int	mmap	Bind one exact source ticket and adjacency row from caller-declared inputs.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:102	ldm_bind	(bar:int,cache:int,input:int,m:int,w:int)->int	mmap	URI ptr/len, opaque compiler path ptr/len, adjacency mask.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:118	ldm_assoc_step	(acc:int,i:int,m:int,log:int,n:int,w:int,r:int)->int	mmap	Associate one exact typed stderr receipt only to its declared source module.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:126	ldm_receipt	(m:int,log:int,n:int,r:int,w:int)->int	mmap	Create exact manifest-bound diagnostic receipt for one complete local stderr.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:139	ldm_no_range	(out:int,status:int)->int	-	Explicitly suppress any range and selected module on failed manifest projection.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:142	ldm_project	(bar:int,cache:int,m:int,r:int,log:int,n:int,w:int,out:int)->int	mmap	Revalidate all declared source identities and exact raw receipt, then project point.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:157	ldm_lit	(w:int,id:int)->int	-	Append exact manifest diagnostic JSON literal to shared checked writer.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:167	ldm_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range.
+tools/gs-lsp/lsp_compile_diagnostic_manifest.gs:171	ldm_render	(bar:int,cache:int,m:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	Input log pointer and length; nested diagnostic remains a zero-width point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:19	ldp_get	(p:int,i:int)->int	-	Read one fixed local diagnostic receipt metadata word.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:21	ldp_put	(p:int,i:int,v:int)->int	-	Store one fixed metadata word and preserve pointer for sequencing.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:23	ldp_zero_step	(z:int,i:int,p:int)->int	-	Clear one fixed word in caller-owned unpublished staging.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:25	ldp_work_bytes	()->int	-	Return required caller-owned diagnostic projection scratch size.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:27	ldp_nonzero_step	(ok:int,i:int,p:int)->int	-	Verify one nonzero compiler identity digest byte exists.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:29	ldp_text_valid	(p:int,n:int,s:int)->int	buf	Require exact nonempty opaque UTF8 path/URI with no control/NUL bytes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:32	ldp_ticket_digest	(t:int,w:int,out:int)->int	mmap	Recompute complete ticket identity seal with the seal slot zeroed.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:37	ldp_ticket_valid	(t:int,w:int)->int	mmap	Validate exact typed source and compiler receipt identity before any lookup.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:47	ldp_current	(bar:int,cache:int,t:int,w:int)->int	mmap	Check current exact authoritative source including recomputed raw bytes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:56	ldp_bind	(bar:int,cache:int,input:int,t:int,w:int)->int	mmap	Input slots: URI pointer/len, path pointer/len, compiler SHA pointer, compile id.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:73	ldp_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Scan bounded raw bytes until an exact delimiter.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:76	ldp_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter position or exclusive end.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:79	ldp_decimal_step	(v:int,i:int,b:int)->int	-	Parse one canonical nonnegative decimal mapping-coordinate digit.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:82	ldp_decimal	(b:int,lo:int,hi:int,cap:int)->int	-	Decode exact emitted source-map line or column, never clamp or coerce.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:86	ldp_code_step	(ok:int,i:int,b:int)->int	-	Validate a bounded compiler diagnostic code byte.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:89	ldp_code_kind	(b:int,n:int)->int	-	Recognize only code kinds with actual mapped seed source diagnostics.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:96	ldp_is_error	(b:int,n:int)->int	-	Recognize structured compiler error line prefix at exact LF boundary.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:98	ldp_tag_stage	(b:int,n:int)->int	-	Recognize only actual S1/S2 child diagnostic tag line prefixes.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:102	ldp_tag_prefix	(b:int,n:int,stage:int)->int	-	Validate the complete canonical bundle offset prefix.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:106	ldp_hex_step	(v:int,i:int,b:int)->int	-	Parse one exact lowercase bundle byte hexadecimal digit.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:110	ldp_tag	(r:int,b:int,n:int,stage:int)->int	-	Capture one exact child stage tag, refusing ambiguous/malformed duplicates.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:117	ldp_error_line	(r:int,t:int,b:int,n:int)->int	-	Capture exact diagnostic location from the bound path, not a guessed filename.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:134	ldp_log_step	(pos:int,i:int,log:int,n:int,t:int,r:int)->int	-	Scan one complete inert stderr line and exact diagnostic prefixes only.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:140	ldp_stage_matches	(stage:int,code:int)->int	-	Require actual witnessed stage/code pairs for a positive mapped point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:143	ldp_receipt	(t:int,log:int,n:int,r:int,w:int)->int	mmap	Create exact typed diagnostic receipt from complete caller-owned compiler stderr.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:155	ldp_line_step	(found:int,i:int,src:int,s:int,target:int)->int	-	Locate exact one-based LF source line start (compiler source-map convention).
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:159	ldp_no_nul_step	(ok:int,i:int,src:int)->int	-	Reject raw NUL source snapshots which invalidate the current compiler source map.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:161	ldp_offset	(src:int,n:int,line:int,col:int,s:int)->int	-	Map compiler raw-byte POINT to an actual existing raw byte, no EOF inflation.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:167	ldp_no_range	(out:int,status:int)->int	-	Mark no authoritative range; invalid coordinates are explicit negative sentinels.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:172	ldp_project	(bar:int,cache:int,t:int,r:int,log:int,n:int,w:int,out:int)->int	mmap	Recompute exact typed receipt then project only current strict UTF16 point.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:190	ldp_lit	(w:int,id:int)->int	-	Append fixed canonical diagnostic receipt JSON literals to shared checked writer.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:209	ldp_render_mapped	(w:int,t:int,r:int,p:int)->int	-	Render exact mapped POINT range and identity, never infer a token extent.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:224	ldp_render_unknown	(w:int,status:int)->int	-	Render explicit no-location status with null range, never a fabricated 0:0.
+tools/gs-lsp/lsp_compiler_diagnostic_receipt.gs:228	ldp_render	(bar:int,cache:int,t:int,r:int,input:int,w:int,out:int,cap:int)->int	mmap	input slots log pointer and length; no publication on capacity/changed authority.
 tools/gs-lsp/lsp_document_event_dispatch.gs:5	lre_parse_single	(p:int,f:int,buf:int,n:int)->int	mmap	Parse exactly one local framed document event; a framing failure invalidates any old ready token.
 tools/gs-lsp/lsp_document_event_dispatch.gs:12	lre_parse_next	(p:int,f:int,buf:int,n:int,off:int)->int	mmap	Parse the next complete frame in a local byte stream, retaining the exact next offset.
 tools/gs-lsp/lsp_document_event_parser.gs:15	lrp_get	(c:int,i:int)->int	-	Read one fixed parser-context slot.
