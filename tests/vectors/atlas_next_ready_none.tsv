@@ -1,0 +1,3 @@
+# id	status	target_path	gate	title	metric_target	evidence_sha	verify_ref	depends_on	owner_lock
+GS-EXAMPLE-LOCKED	OPEN	std/demo.gs	locked-gate	Locked	value=1	-	locked-test	-	fixture-owner
+GS-EXAMPLE-WAITING	OPEN	std/demo.gs	waiting-gate	Waiting	value=1	-	waiting-test	GS-EXAMPLE-MISSING-DEPENDENCY	-

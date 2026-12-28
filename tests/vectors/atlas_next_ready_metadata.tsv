@@ -1,0 +1,4 @@
+# id	status	target_path	gate	title	metric_target	evidence_sha	verify_ref	depends_on	owner_lock
+GS-EXAMPLE-FIRST	OPEN	std/demo.gs	first-demo-gate	First	value=1	-	first-test	-	-
+GS-EXAMPLE-LONG-DEPENDENCY-001	DONE	std/demo.gs	dependency-gate	Dependency	value=1	-	dependency-test	-	-
+GS-EXAMPLE-LATER	OPEN	std/demo.gs	later-demo-gate	Later	value=1	-	later-test	GS-EXAMPLE-LONG-DEPENDENCY-001	-
