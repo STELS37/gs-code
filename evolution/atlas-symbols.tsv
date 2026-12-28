@@ -23450,6 +23450,64 @@ tools/gs-canon/gs_dep_validator_core.gs:377	dv_validate	(m:int,root:int,entry:in
 tools/gs-canon/gs_dep_validator_core.gs:382	dv_count	(m:int)->int	buf	Number of unique source modules in successful receipt (including entry).
 tools/gs-canon/gs_dep_validator_core.gs:384	dv_entry	(m:int)->int	buf	Return entry node index in discovery table.
 tools/gs-canon/gs_dep_validator_core.gs:386	dv_edges	(m:int)->int	buf	Number of actual source import edges (explicit dep roots are not fake edges).
+tools/gs-canon/gs_direct_registry_audit.gs:7	dr_g	(st:int,k:int)->int	buf	Isolated scalar state beyond the shared catalog arena.
+tools/gs-canon/gs_direct_registry_audit.gs:9	dr_s	(st:int,k:int,v:int)->int	buf	Store isolated scalar state.
+tools/gs-canon/gs_direct_registry_audit.gs:11	dr_lit	(st:int,k:int)->int	-	Control literal storage with explicit byte count.
+tools/gs-canon/gs_direct_registry_audit.gs:13	dr_literals	(st:int)->int	buf	Materialize fixed audit paths and registry schema tokens.
+tools/gs-canon/gs_direct_registry_audit.gs:64	dr_input	(st:int,k:int)->int	-	Fixed input arenas: 8 MiB build/exec, 2 MiB alias ledger.
+tools/gs-canon/gs_direct_registry_audit.gs:66	dr_row	(st:int,k:int,i:int)->int	-	Registry rows: key, raw location, relation metadata, exact SHA256.
+tools/gs-canon/gs_direct_registry_audit.gs:68	dr_map	(st:int,k:int,i:int)->int	-	Independent exact key maps, 8192 slots each.
+tools/gs-canon/gs_direct_registry_audit.gs:70	dr_field	(st:int,i:int)->int	-	Temporary TSV field pointer and byte count.
+tools/gs-canon/gs_direct_registry_audit.gs:72	dr_eq	(p:int,n:int,q:int,k:int)->int	buf	Exact byte slice equivalence.
+tools/gs-canon/gs_direct_registry_audit.gs:74	dr_lit_eq	(st:int,k:int,p:int,n:int)->int	buf	Match against exact fixed literal.
+tools/gs-canon/gs_direct_registry_audit.gs:76	dr_fp	(st:int,i:int)->int	buf	Return parsed field pointer.
+tools/gs-canon/gs_direct_registry_audit.gs:78	dr_fl	(st:int,i:int)->int	buf	Return parsed field byte count.
+tools/gs-canon/gs_direct_registry_audit.gs:80	dr_field_is	(st:int,i:int,k:int)->int	buf	Match parsed field to literal.
+tools/gs-canon/gs_direct_registry_audit.gs:82	dr_read_step	(a:int,i:int,fd:int,p:int,n:int)->int	buf,read	Read bounded regular file chunks.
+tools/gs-canon/gs_direct_registry_audit.gs:86	dr_stat_same	(a:int,b:int)->int	buf	Compare stable metadata excluding read atime.
+tools/gs-canon/gs_direct_registry_audit.gs:91	dr_read	(st:int,k:int,p:int,cap:int)->int	buf,openat,read,fstat,close	Snapshot one fixed metadata file without opening recipe paths.
+tools/gs-canon/gs_direct_registry_audit.gs:99	dr_copy	(a:int,i:int,p:int,q:int)->int	buf	Copy exact digest bytes.
+tools/gs-canon/gs_direct_registry_audit.gs:101	dr_sha	(st:int,p:int,n:int,dst:int)->int	buf	Compute SHA256 of exact bytes, row includes LF.
+tools/gs-canon/gs_direct_registry_audit.gs:105	dr_hex_step	(ok:int,i:int,p:int)->int	buf	Lowercase hexadecimal digit check.
+tools/gs-canon/gs_direct_registry_audit.gs:107	dr_hex	(p:int,n:int,k:int)->int	buf	Exact width hexadecimal field.
+tools/gs-canon/gs_direct_registry_audit.gs:109	dr_id_valid	(p:int,n:int)->int	buf	Canonical catalog/exec ID.
+tools/gs-canon/gs_direct_registry_audit.gs:111	dr_path_step	(a:int,i:int,p:int,n:int)->int	buf	Validate CAS path component grammar without dereferencing path.
+tools/gs-canon/gs_direct_registry_audit.gs:116	dr_cas	(st:int,p:int,n:int)->int	buf	Exact lexical CAS token; no command interpretation.
+tools/gs-canon/gs_direct_registry_audit.gs:119	dr_rc_step	(a:int,i:int,p:int)->int	buf	Bounded canonical exit-code decimal digit.
+tools/gs-canon/gs_direct_registry_audit.gs:121	dr_rc_valid	(p:int,n:int)->int	buf	Exit code in [0,255], no alternate spelling.
+tools/gs-canon/gs_direct_registry_audit.gs:124	dr_split_step	(a:int,i:int,st:int,p:int,n:int)->int	buf	Split exact nonempty bounded TSV cells.
+tools/gs-canon/gs_direct_registry_audit.gs:129	dr_split	(st:int,p:int,n:int)->int	buf	Store row slices without interpreting argv.
+tools/gs-canon/gs_direct_registry_audit.gs:132	dr_probe_one	(a:int,i:int,st:int,k:int,p:int,n:int)->int	buf	Exact map probe slot.
+tools/gs-canon/gs_direct_registry_audit.gs:136	dr_probe_block	(a:int,i:int,st:int,k:int,p:int,n:int)->int	buf	Probe 64-slot blocks to preserve average constant lookup cost.
+tools/gs-canon/gs_direct_registry_audit.gs:139	dr_probe	(st:int,k:int,p:int,n:int)->int	buf	Resolve exact matching or empty hash slot.
+tools/gs-canon/gs_direct_registry_audit.gs:142	dr_find	(st:int,k:int,p:int,n:int)->int	buf	Find exact registry row or negative absence.
+tools/gs-canon/gs_direct_registry_audit.gs:145	dr_catalog	(st:int,p:int,n:int)->int	buf	Find exact catalog row through shared validated index.
+tools/gs-canon/gs_direct_registry_audit.gs:148	dr_catalog_len	(r:int)->int	buf	Derive exact catalog raw row length including LF from validated offsets.
+tools/gs-canon/gs_direct_registry_audit.gs:150	dr_error	(p:int,n:int,k:int)->int	write	Report alias ledger errors without exposing argv.
+tools/gs-canon/gs_direct_registry_audit.gs:154	dr_ref_count	(a:int,i:int,st:int,r:int)->int	buf	Count exact registered build references among argv cells.
+tools/gs-canon/gs_direct_registry_audit.gs:159	dr_build_row	(st:int,r:int,nf:int)->int	buf	Record standard compile source identity; unsupported recipe shape stays opaque.
+tools/gs-canon/gs_direct_registry_audit.gs:163	dr_exec_row	(st:int,r:int,nf:int)->int	buf	Record exact catalog membership and build token references.
+tools/gs-canon/gs_direct_registry_audit.gs:168	dr_ledger_row	(st:int,r:int)->int	buf,write	Bind recorded historical alias ID to exact current noncatalog exec row.
+tools/gs-canon/gs_direct_registry_audit.gs:174	dr_store	(st:int,p:int,n:int,k:int)->int	buf,write	Validate and store exact typed registry row, duplicate key is rc11.
+tools/gs-canon/gs_direct_registry_audit.gs:186	dr_line_step	(a:int,i:int,st:int,p:int,k:int)->int	buf,write	Scan printable ASCII and exact LF/TSV records only.
+tools/gs-canon/gs_direct_registry_audit.gs:189	dr_parse	(st:int,k:int,n:int)->int	buf,write	Parse exact registry header and all records.
+tools/gs-canon/gs_direct_registry_audit.gs:194	dr_check_alias	(rc:int,i:int,st:int)->int	buf,write	Fail closed for unknown noncatalog alias rather than silently dropping it.
+tools/gs-canon/gs_direct_registry_audit.gs:197	dr_w	(p:int,n:int)->int	write	Exact stdout slice write.
+tools/gs-canon/gs_direct_registry_audit.gs:199	dr_tab	()->int	write	Write tab separator.
+tools/gs-canon/gs_direct_registry_audit.gs:201	dr_nl	()->int	write	Write LF terminator.
+tools/gs-canon/gs_direct_registry_audit.gs:203	dr_num	(n:int)->int	write	Write nonnegative count.
+tools/gs-canon/gs_direct_registry_audit.gs:205	dr_key	(r:int)->int	buf,write	Emit exact registry key only (not argument payload).
+tools/gs-canon/gs_direct_registry_audit.gs:207	dr_global	(st:int,k:int)->int	buf,write	Emit full file SHA256.
+tools/gs-canon/gs_direct_registry_audit.gs:211	dr_relation	(st:int,e:int,b:int)->int	buf,write	Classify exact build source field relation, not semantic equivalence.
+tools/gs-canon/gs_direct_registry_audit.gs:216	dr_emit_ref	(ok:int,i:int,st:int,e:int)->int	buf,write	Emit exact build token links; absent CAS tokens expose ordinal only.
+tools/gs-canon/gs_direct_registry_audit.gs:224	dr_catalog_digest	(st:int,e:int)->int	buf,write	Emit exact current catalog row SHA or dash for noncatalog row.
+tools/gs-canon/gs_direct_registry_audit.gs:228	dr_alias_digest	(st:int,e:int)->int	buf,write	Emit recorded introduction commit and historical row SHA.
+tools/gs-canon/gs_direct_registry_audit.gs:232	dr_emit_exec	(ok:int,i:int,st:int)->int	buf,write	Emit static exec identity and exact build references.
+tools/gs-canon/gs_direct_registry_audit.gs:241	dr_emit_build	(ok:int,i:int,st:int)->int	buf,write	Emit build target row SHA and count of exact exec cell references.
+tools/gs-canon/gs_direct_registry_audit.gs:246	dr_referenced	(a:int,i:int,st:int)->int	buf	Count build rows referenced by exact exec cells.
+tools/gs-canon/gs_direct_registry_audit.gs:248	dr_emit	(st:int)->int	buf,write	Emit complete read-only schema and identity audit, never release evidence.
+tools/gs-canon/gs_direct_registry_audit.gs:261	dr_run	(st:int)->int	buf,openat,read,fstat,close,write	Validate all fixed metadata before emitting identities.
+tools/gs-canon/gs_direct_registry_audit.gs:271	main	(x:int)->int	mmap,openat,read,fstat,close,write,exit_group	Read-only audit CLI, no execution or mutation mode.
 tools/gs-canon/gs_evolve_cli.gs:8	ub	(p:int, o:int) -> int	buf	gs_evolve_cli: ub [effect(mmap)] (p, o) -> int = buf_byte(p, o) & 255;.
 tools/gs-canon/gs_evolve_cli.gs:10	wr_b	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr b [effect(mmap)] (p, o, v) -> int = buf_set_byte(p, o, v & 255);.
 tools/gs-canon/gs_evolve_cli.gs:12	wr_p8	(p:int, o:int, v:int) -> int	buf	gs_evolve_cli: wr p8 [effect(mmap)] (p, o, v) -> int =.
@@ -34188,6 +34246,28 @@ tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:229	csg_digest_same	(b:int)->int	-
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:231	csg_many_events	(acc:int,i:int,ctx:int)->int	-	Prepare a bounded list of exactly 64 full events for the batch boundary.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:233	csg_scenario_same_length	(ctx:int)->int	mmap	Prove same-length source change invalidates SHA-bound ticket and exactly 64 events succeed.
 tools/gs-lsp/gs_lsp_document_snapshot_gate.gs:244	main	()->int	openat,read,close,mmap,write,exit_group	Execute all exact fixture, cache-state and capacity witnesses; no live editor I/O.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:7	lmxg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded local fixture stream chunk.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:13	lmxg_read	(path:int,b:int,s:int)->int	openat,read,close,buf	Read an exact complete bounded fixture file into caller memory.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:19	lmxg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Find exact fixture delimiter within one bounded field.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:22	lmxg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return delimiter or exclusive end of fixture field.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:24	lmxg_fields_step	(pos:int,i:int,b:int,hi:int,t:int,count:int)->int	-	Record exact field spans for the declared fixture column count.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:30	lmxg_hex_step	(ok:int,i:int,b:int,out:int)->int	-	Decode one complete local hexadecimal byte.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:34	lmxg_field_hex	(b:int,t:int,i:int,out:int,cap:int)->int	-	Decode bounded exact fixture hex bytes.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:39	lmxg_num	(b:int,t:int,i:int)->int	-	Parse exact signed decimal fixture value using overflow-proof positive magnitude.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:44	lmxg_ctx	(c:int,i:int)->int	-	Read one local probe context pointer.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:46	lmxg_assemble_step	(off:int,i:int,b:int,n:int,c:int)->int	-	Assemble exact concatenated fixture frames once, with retained tail bytes.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:57	lmxg_init	(c:int)->int	-	Initialize a distinct inert replay session, reader and synchronization barrier.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:62	lmxg_feed_step	(pos:int,i:int,c:int,mode:int)->int	mmap	Feed a bounded prefix under one deterministic chunk schedule.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:69	lmxg_snapshot	(c:int,b:int,tmp:int)->int	mmap	Check exact committed slot identity, authority and body bytes against fixture.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:81	lmxg_replay_row	(c:int,b:int,lo:int,hi:int,id:int,mode:int)->int	mmap	Replay one exact ordered frame with verified boundary, response and nonmutation.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:106	lmxg_replay_step	(off:int,i:int,b:int,n:int,c:int,mode:int)->int	mmap	Iterate the exact ordered corpus once under one chunk partition schedule.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:113	lmxg_replay	(c:int,b:int,n:int,mode:int)->int	buf	Reset ordered replay counters and verify exact stream finish.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:122	lmxg_profile_step	(ok:int,i:int,c:int)->int	-	Validate the complete explicit profile flag matrix for both typed methods.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:127	lmxg_profiles	(c:int)->int	-	Prove no default profile, wrong session or non-UTF16 encoding can authorize preview.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:136	lmxg_terminal_cases	(c:int)->int	mmap	Exercise sticky terminal framing and ready-frame identity failures without resync.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:158	lmxg_error_row	(c:int,b:int,lo:int,hi:int,id:int)->int	mmap	Replay one independent exact typed error response golden or refusal.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:172	lmxg_errors_step	(off:int,i:int,b:int,n:int,c:int)->int	mmap	Iterate exact ordered error response fixtures.
+tools/gs-lsp/gs_lsp_local_dispatch_gate.gs:179	main	()->int	openat,read,close,mmap,write,exit_group	Run inert local ordered dispatch, typed error and profile fixture gate.
 tools/gs-lsp/gs_lsp_stream_trust_gate.gs:7	lsg_read_step	(pos:int,i:int,s:int)->int	read,buf	Read one bounded fixture stream chunk.
 tools/gs-lsp/gs_lsp_stream_trust_gate.gs:13	lsg_find_step	(p:int,i:int,b:int,hi:int,d:int)->int	-	Advance through a bounded fixture field until exact delimiter.
 tools/gs-lsp/gs_lsp_stream_trust_gate.gs:16	lsg_find	(b:int,lo:int,hi:int,d:int)->int	-	Return exact delimiter or exclusive end.
@@ -34431,6 +34511,34 @@ tools/gs-lsp/lsp_jsonrpc_frame.gs:65	lrf_header_step	(state:int,i:int,c:int,b:in
 tools/gs-lsp/lsp_jsonrpc_frame.gs:75	lrf_reset_step	(acc:int,i:int,c:int)->int	-	Clear only frame descriptor metadata before examining a new buffer.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:77	lrf_next	(c:int,b:int,n:int,off:int)->int	-	Parse next exact frame at a caller-supplied stream offset.
 tools/gs-lsp/lsp_jsonrpc_frame.gs:88	lrf_single	(c:int,b:int,n:int)->int	-	Require exactly one complete frame, never silently ignore trailing bytes.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:19	lmx_get	(x:int,i:int)->int	-	Read one caller-owned local dispatcher context slot.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:21	lmx_put	(x:int,i:int,v:int)->int	-	Store one dispatcher context slot with pointer-safe sequencing.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:23	lmx_profile	(p:int,session:int,encoding:int,flags:int)->int	-	Set an explicit local versioned capability profile without inferred defaults.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:28	lmx_policy	(p:int,bar:int,cache:int,method:int)->int	-	Determine local capability policy using exact active session and explicit flags.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:34	lmx_error_code	(kind:int)->int	-	Return exact reserved JSON-RPC/LSP error code for local typed outcomes.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:38	lmx_error_prefix	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:41	lmx_error_middle	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:44	lmx_error_message	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:47	lmx_msg_content	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:50	lmx_msg_params	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:53	lmx_msg_request	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:56	lmx_msg_internal	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:59	lmx_msg_profile	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:62	lmx_msg_init	(w:int)->int	-	Append one fixed canonical JSON error envelope literal.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:65	lmx_error_text	(w:int,kind:int)->int	-	Select only fixed safe message text for a known typed error code.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:70	lmx_error_id	(w:int,r:int)->int	buf	Canonically echo only a typed reliable request ID, otherwise explicit null.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:76	lmx_encode_error	(r:int,kind:int,out:int,cap:int,w:int)->int	buf	Serialize one complete typed local error response, never result or arbitrary message.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:83	lmx_consume	(r:int)->int	-	Invalidate an unpublished request token without routing or exporting an action.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:87	lmx_reset	(x:int)->int	-	Reset only published local dispatcher outcome, never live reader or cache.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:90	lmx_ptr_step	(ok:int,i:int,x:int)->int	-	Check exact local context pointer contract before any dispatch.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:92	lmx_record_ack	(x:int,reader:int)->int	-	Record reader acknowledgement exactly once at a consumed response boundary.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:94	lmx_terminal	(x:int,bar:int,reader:int,reason:int)->int	-	Mark terminal transport outcome and suppress all response publication.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:98	lmx_publish	(x:int,bar:int,reader:int,cache:int,out:int,cap:int,n:int,status:int)->int	mmap	Publish complete staged response only after exact frame acknowledgement.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:109	lmx_route_error	(rc:int)->int	-	Map exact router failure to a bounded typed response class.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:112	lmx_request_error	(x:int,bar:int,reader:int,cache:int,out:int,cap:int,kind:int)->int	mmap	Serialize typed request error and consume its single-use ready record.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:118	lmx_request	(x:int,bar:int,reader:int,cache:int,profile:int,out:int,cap:int)->int	mmap	Route one well-typed request without changing document authority generation.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:126	lmx_document	(x:int,bar:int,reader:int,cache:int)->int	mmap	Dispatch nonrequest frames through existing exact document authority barrier.
+tools/gs-lsp/lsp_local_dispatch_profile.gs:132	lmx_dispatch	(x:int,bar:int,reader:int,cache:int,profile:int,out:int,cap:int)->int	mmap	Dispatch one exact complete inert frame in local reader order; no live I/O.
 tools/gs-lsp/lsp_snapshot_action_resolve.gs:17	lar_work_bytes	()->int	-	Return caller-owned preview work size.
 tools/gs-lsp/lsp_snapshot_action_resolve.gs:19	lar_ticket_bytes	()->int	-	Return caller-owned ticket size.
 tools/gs-lsp/lsp_snapshot_action_resolve.gs:21	lar_get	(p:int,i:int)->int	-	Read one exact ticket/work state field.
