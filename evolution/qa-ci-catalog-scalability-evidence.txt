@@ -1,0 +1,37 @@
+GS QA canonical CI catalog scalability (local source evidence)
+
+The old validator accepted only 512 IDs and checked TSV row shape/ID duplicate
+but not dependency existence or cycles. It silently accepted malformed header,
+empty command and missing final LF. The old affected scanner packed offsets into
+20 bits: a valid 1,392,698-byte synthetic catalog silently lost qa-1000.
+The new canonical TSV parser/graph validator uses a fixed 16 MiB arena, a
+separate exact 8 MiB regular-file input region, 4096 rows, 8192 hash slots,
+32768 reverse dependency edges, and a linear Kahn queue. ID hash collisions
+always require exact byte equality; duplicate IDs return 11, malformed
+schema/bounds return 10, unresolved/duplicate/self/cyclic dependencies return
+13, file/read bounds return 203. No semantic output before complete validation.
+Direct affected selection preserves original row order, matches exact paths or
+explicit trailing-slash prefixes as before, and rejects >256 changed paths
+instead of truncating. Output IDs are streamed without the old 60KiB ceiling.
+
+Observed source pin e216901f1e41e6ff1415f244877713c548915e76, initial reproducer 1889b6dc19638381004b52f60364ede602b6c981:
+511/512/513/1024/4096 rows and 32768 edges pass; 4097 rows/32769 edges reject.
+29 extended malformed/bounds/collision fixtures passed, including 48 distinct
+IDs sharing one bucket. Exact 8MiB input passes, +1 byte rejects. Affected
+above-1MiB row restored and 1024 long IDs produced exactly 123904 bytes;
+7 direct-selection queries against pinned actual catalog matched old bytes.
+Legacy JSON selftest 6/6 remains unchanged; its legacy schema/capacity not
+claimed to scale. Mandatory catalog guard's exact extracted source-cache
+function and CI_CATALOG_TSV_GUARD block accepted 513 actual+synthetic rows,
+rejected unknown dependency with normal PRE-COMMIT FAIL. Full hook/release
+coordinator verification remains separate.
+
+Median native process wall time (7 runs, local scratch; old shape-only vs
+new full DAG): 511 ~91.59ms vs 10.58ms, 512 ~96.73ms vs 10.67ms; new 1024
+~20.00ms, 4096 ~82.54ms, 32768 edges ~143.37ms, exact 8MiB ~1116.06ms.
+Estimated peak child RSS from local wait statistics <=12492 KiB.
+Benchmarks are observations, not CI wall-clock assertions. The new gate
+validates the current actual catalog first, including its own row.
+Legacy gs_catalog_gate reconcile/cached planners remain a separate scope; no
+claim of their enlarged limits or command execution. Remote CI/release not
+observed.

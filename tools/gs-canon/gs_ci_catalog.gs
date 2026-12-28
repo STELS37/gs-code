@@ -1193,306 +1193,241 @@ effect(write, mem) fn gcic_run_help(st:int) -> int =
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in (fl & 0);
 
-// Pure-GS zero-libc --tsv-affected <checks.tsv> <file1> [file2 ...]
-/// gs_ci_catalog: is tsv affected (p) -> int =.
+// Canonical TSV catalog: bounded exact rows, hash-indexed IDs, reverse adjacency,
+// and direct affected output. Legacy JSON commands retain original arena/layout.
+// Arena [0,4MiB) remains reserved for existing CLI/JSON commands.
+// [4MiB,12MiB) input (8MiB); then metadata, row/hash/edge/queue/seen tables.
+// Maximum 4096 IDs, 32768 dependency edges, 256 changed paths; total arena 16MiB.
+/// Exact switch recognizer for canonical direct affected selection.
 fn is_tsv_affected(p:int) -> int =
   buf_u64(p, 0) == 7377227651375967533 && buf_u64(p, 7) == 28259048229267046 ? 1 : 0;
-
-/// gs_ci_catalog: tsv cstr len step (acc, i, p) -> int =.
-fn tsv_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (ub(p, i) == 0 ? i : acc);
-/// gs_ci_catalog: tsv cstr len (p) -> int =.
-fn tsv_cstr_len(p:int) -> int =
-  let r = iterate(tsv_cstr_len_step, 512, 0 - 1, p) in r < 0 ? 512 : r;
-
-/// gs_ci_catalog: tsv is global checks (p, len) -> int =.
+/// Base of bounded canonical TSV input.
+fn tv_buf(st:int)->int = st+4194304;
+/// Read isolated canonical TSV scalar state.
+effect(mmap) fn tv_get(st:int,k:int)->int = buf_u64(st+12582912,k*8);
+/// Write isolated canonical TSV scalar state.
+effect(mmap) fn tv_set(st:int,k:int,v:int)->int = buf_set_u64(st+12582912,k*8,v);
+/// First error wins; 10/schema, 11/duplicate ID, 13/dependency.
+effect(mmap) fn tv_mark(st:int,rc:int)->int = tv_get(st,1)!=0?tv_get(st,1):rc+(tv_set(st,1,rc)&0);
+/// Metadata row: ID, source, input list, dependency list, indegree and reverse edges.
+fn tv_row(st:int,i:int)->int = st+12591104+i*96;
+/// Open-addressed 8192-slot index (zero empty, row index plus one).
+fn tv_hash_cell(st:int,i:int)->int = st+12984320+i*8;
+/// Edge record: dependent row, next reverse edge (plus one), prerequisite row.
+fn tv_edge(st:int,i:int)->int = st+13049856+i*24;
+/// Return one in-progress row field's offset/length record.
+fn tv_field(st:int,c:int)->int = st+12583168+c*16;
+/// Return a changed-path pointer/length record.
+fn tv_chg(st:int,i:int)->int = st+13901824+i*16;
+/// Read bounded file chunks without treating read errors as end-of-file.
+effect(read,mmap) fn tv_read_step(acc:int,i:int,fd:int,p:int,n:int)->int =
+  acc<0||acc>=n?acc:
+  let rem=n-acc in let chunk=rem>65536?65536:rem in
+  let got=sys_read(fd,p+acc,chunk) in got<=0||got>chunk?0-1:acc+got;
+/// Require regular, non-symlink input, exact size and actual EOF; never truncate.
+effect(openat,read,close,fstat,mmap) fn tv_read_file(st:int,path:int)->int =
+  let fd=sys_openat(0-100,path,657408,0) in fd<0?0-1:
+  let stat=st+13910016 in let r=sys_fstat(fd,stat) in
+  let sz=bslice_get_u64_le(stat,48) in
+  let regular=(bslice_get_u32_le(stat,24)&61440)==32768?1:0 in
+  let ok=r==0&&regular==1&&sz>=0&&sz<=8388608?1:0 in
+  let got=ok==1?iterate(tv_read_step,256,0,fd,tv_buf(st),sz):0-1 in
+  let eof=ok==1&&got==sz?sys_read(fd,stat+128,1):0-1 in
+  let cl=sys_close(fd) in ok==1&&got==sz&&eof==0&&cl==0?got:0-1;
+/// Require the complete canonical 58-byte header, including final LF.
+effect(mmap) fn tv_header(st:int,n:int)->int =
+  let p=tv_buf(st) in n>=59&&buf_u64(p,0)==7310575173116389667&&
+  buf_u64(p,8)==8029764244665954151&&buf_u64(p,16)==8319683848551205228&&
+  buf_u64(p,24)==677056662236787465&&buf_u64(p,32)==7208419622606892649&&
+  buf_u64(p,40)==8025259936183578725&&buf_u64(p,48)==7953758733700630894&&
+  bslice_get_u16_le(p,56)==2660?1:0;
+/// ASCII alphanumeric used by exact catalog IDs.
+fn tv_alnum(c:int)->int = (c>=65&&c<=90)||(c>=97&&c<=122)||(c>=48&&c<=57)?1:0;
+/// Validate remaining ID characters (no comma, whitespace or ambiguity).
+effect(mmap) fn tv_id_char_step(ok:int,i:int,p:int)->int =
+  let c=buf_byte(p,i) in ok==1&&(tv_alnum(c)==1||c==45||c==46||c==95)?1:0;
+/// IDs are 1..128 ASCII characters, with alphanumeric first byte.
+effect(mmap) fn tv_id_valid(st:int,off:int,n:int)->int =
+  let p=tv_buf(st)+off in n>0&&n<=128&&tv_alnum(buf_byte(p,0))==1?
+  iterate(tv_id_char_step,n,1,p):0;
+/// A small deterministic hash; equality below always verifies collisions.
+effect(mmap) fn tv_hash_step(a:int,i:int,p:int)->int = ((a*131)+buf_byte(p,i))&8191;
+/// Exact byte equality inside canonical input.
+effect(mmap) fn tv_eq_step(ok:int,i:int,a:int,b:int)->int =
+  ok==1&&buf_byte(a,i)==buf_byte(b,i)?1:0;
+/// Test token and row ID exact bytes and length.
+effect(mmap) fn tv_id_eq(st:int,off:int,n:int,row:int)->int =
+  n==buf_u64(row,8)?iterate(tv_eq_step,n,1,tv_buf(st)+off,tv_buf(st)+buf_u64(row,0)):0;
+/// Probe one hash slot, stopping on empty or exact ID match.
+effect(mmap) fn tv_probe_one(acc:int,i:int,st:int,start:int)->int =
+  acc>=0?acc:
+  let cell=(start+i)&8191 in let val=buf_u64(tv_hash_cell(st,cell),0) in
+  val==0?cell:tv_id_eq(st,tv_get(st,8),tv_get(st,9),tv_row(st,val-1))==1?cell:0-1;
+/// Probe in fixed 64-slot blocks; typical lookups use only the first block.
+effect(mmap) fn tv_probe_block(acc:int,i:int,st:int)->int =
+  acc>=0?acc:iterate(tv_probe_one,64,0-1,st,(tv_get(st,10)+i*64)&8191);
+/// Return matching or empty slot; all 8192 slots are reachable.
+effect(mmap) fn tv_probe(st:int,off:int,n:int)->int =
+  let h=iterate(tv_hash_step,n,0,tv_buf(st)+off) in
+  let w=tv_set(st,8,off)+tv_set(st,9,n)+tv_set(st,10,h) in
+  iterate(tv_probe_block,128+(w&0),0-1,st);
+/// Clear reusable hash and per-prerequisite duplicate markers.
+effect(mmap) fn tv_clear_step(acc:int,i:int,st:int)->int =
+  let a=buf_set_u64(tv_hash_cell(st,i),0,0) in
+  let b=i<4096?buf_set_u64(st+13869056,i*8,0):0 in acc+((a+b)&0);
+/// Reject empty or mixed sentinel tokens in input path lists.
+effect(mmap) fn tv_input_part_step(start:int,i:int,st:int,off:int,n:int)->int =
+  start<0?start:(i==n||buf_byte(tv_buf(st),off+i)==44)?
+  (i<=start||(i-start==1&&buf_byte(tv_buf(st),off+start)==45)?0-1:i+1):start;
+/// Validate input list shape, accepting only a standalone dash sentinel.
+effect(mmap) fn tv_inputs_valid(st:int,off:int,n:int)->int =
+  n==1&&buf_byte(tv_buf(st),off)==45?1:
+  iterate(tv_input_part_step,n+1,0,st,off,n)>=0?1:0;
+/// Store a complete row and index exact ID, never overwriting another row.
+effect(mmap) fn tv_finish_row(st:int)->int =
+  let cnt=tv_get(st,0) in let id=tv_field(st,0) in
+  let off=buf_u64(id,0) in let len=buf_u64(id,8) in
+  let inp=tv_field(st,5) in let io=buf_u64(inp,0) in let il=buf_u64(inp,8) in
+  cnt>=4096||tv_id_valid(st,off,len)!=1||tv_inputs_valid(st,io,il)!=1?tv_mark(st,10):
+  let h=tv_probe(st,off,len) in h<0?tv_mark(st,10):
+  buf_u64(tv_hash_cell(st,h),0)!=0?tv_mark(st,11):
+  let row=tv_row(st,cnt) in let src=tv_field(st,4) in let dep=tv_field(st,6) in
+  let w=buf_set_u64(row,0,off)+buf_set_u64(row,8,len)+
+    buf_set_u64(row,16,buf_u64(src,0))+buf_set_u64(row,24,buf_u64(src,8))+
+    buf_set_u64(row,32,io)+buf_set_u64(row,40,il)+
+    buf_set_u64(row,48,buf_u64(dep,0))+buf_set_u64(row,56,buf_u64(dep,8))+
+    buf_set_u64(row,64,0)+buf_set_u64(row,72,0)+buf_set_u64(row,80,0)+
+    buf_set_u64(tv_hash_cell(st,h),0,cnt+1)+tv_set(st,0,cnt+1) in w&0;
+/// Reset exact row state at a newline.
+effect(mmap) fn tv_new_row(st:int,pos:int)->int =
+  (tv_set(st,4,pos)+tv_set(st,5,0)+tv_set(st,6,pos)+tv_set(st,7,0))&0;
+/// Finalize one field; exactly seven tabs, no empty cells.
+effect(mmap) fn tv_delimiter(st:int,pos:int,c:int)->int =
+  let col=tv_get(st,5) in let start=tv_get(st,4) in
+  col>=8||pos<=start||(c==9&&col>=7)||(c==10&&col!=7)?tv_mark(st,10):
+  let f=tv_field(st,col) in let w=buf_set_u64(f,0,start)+buf_set_u64(f,8,pos-start) in
+  c==9?(tv_set(st,4,pos+1)+tv_set(st,5,col+1)+w)&0:
+  let r=tv_finish_row(st+(w&0)) in r!=0?r:tv_new_row(st,pos+1);
+/// Scan canonical rows, allowing explicit comment lines but not duplicate headers.
+effect(mmap) fn tv_parse_step(acc:int,i:int,st:int)->int =
+  tv_get(st,1)!=0?acc:
+  let pos=i+58 in let c=buf_byte(tv_buf(st),pos) in
+  c==0||c==13?acc+(tv_mark(st,10)&0):
+  let row=tv_get(st,6) in let skip=tv_get(st,7) in
+  skip==1?
+    (c!=10?acc:
+     let p=tv_buf(st)+row in
+     pos-row>=4&&buf_byte(p,0)==35&&buf_byte(p,1)==105&&buf_byte(p,2)==100&&buf_byte(p,3)==9?
+       acc+(tv_mark(st,10)&0):acc+(tv_new_row(st,pos+1)&0)):
+  pos==row&&c==35?acc+(tv_set(st,7,1)&0):
+  c==9||c==10?acc+(tv_delimiter(st,pos,c)&0):acc;
+/// Resolve one exact dependency and build reverse adjacency with duplicate detection.
+effect(mmap) fn tv_add_dep(st:int,from:int,off:int,n:int)->int =
+  tv_id_valid(st,off,n)!=1?tv_mark(st,10):
+  let h=tv_probe(st,off,n) in
+  h<0?tv_mark(st,13):
+  let value=buf_u64(tv_hash_cell(st,h),0) in value==0?tv_mark(st,13):
+  let to=value-1 in
+  to==from||buf_u64(st+13869056,to*8)==from+1?tv_mark(st,13):
+  let cnt=tv_get(st,2) in cnt>=32768?tv_mark(st,10):
+  let er=tv_edge(st,cnt) in let fr=tv_row(st,from) in let tr=tv_row(st,to) in
+  let w=buf_set_u64(er,0,from)+buf_set_u64(er,8,buf_u64(tr,72))+buf_set_u64(er,16,to)+
+    buf_set_u64(tr,72,cnt+1)+buf_set_u64(tr,80,buf_u64(tr,80)+1)+
+    buf_set_u64(fr,64,buf_u64(fr,64)+1)+buf_set_u64(st+13869056,to*8,from+1)+
+    tv_set(st,2,cnt+1) in w&0;
+/// Split dependency list into exact non-empty ID tokens.
+effect(mmap) fn tv_dep_part_step(start:int,i:int,st:int,from:int,off:int,n:int)->int =
+  tv_get(st,1)!=0?start:
+  (i==n||buf_byte(tv_buf(st),off+i)==44)?
+    (let r=tv_add_dep(st,from,off+start,i-start) in i+1+(r&0)):start;
+/// Resolve an entire row's dependency list after all IDs have been indexed.
+effect(mmap) fn tv_dep_row_step(acc:int,i:int,st:int)->int =
+  tv_get(st,1)!=0?acc:
+  let row=tv_row(st,i) in let off=buf_u64(row,48) in let n=buf_u64(row,56) in
+  n==1&&buf_byte(tv_buf(st),off)==45?acc:
+  acc+(iterate(tv_dep_part_step,n+1,0,st,i,off,n)&0);
+/// Enqueue one newly unblocked row, once per successful indegree transition.
+effect(mmap) fn tv_enqueue(st:int,id:int)->int =
+  let end=tv_get(st,3) in end>=tv_get(st,0)?tv_mark(st,10):
+  (buf_set_u64(st+13836288,end*8,id)+tv_set(st,3,end+1))&0;
+/// Seed Kahn queue with initial indegree-zero rows.
+effect(mmap) fn tv_queue_seed_step(acc:int,i:int,st:int)->int =
+  tv_get(st,1)!=0?acc:buf_u64(tv_row(st,i),64)==0?acc+(tv_enqueue(st,i)&0):acc;
+/// Process one reverse edge and enqueue exactly the zero transition.
+effect(mmap) fn tv_adj_step(head:int,i:int,st:int)->int =
+  tv_get(st,1)!=0?head:
+  head<=0?0+(tv_mark(st,10)&0):
+  let er=tv_edge(st,head-1) in let id=buf_u64(er,0) in let row=tv_row(st,id) in
+  let old=buf_u64(row,64) in old<=0?0+(tv_mark(st,10)&0):
+  let w=buf_set_u64(row,64,old-1) in
+  let q=old==1?tv_enqueue(st+(w&0),id):0 in buf_u64(er,8)+((w+q)&0);
+/// Consume one Kahn queue element or report a real cycle when queue is exhausted.
+effect(mmap) fn tv_kahn_step(acc:int,i:int,st:int)->int =
+  tv_get(st,1)!=0?acc:
+  i>=tv_get(st,3)?acc+(tv_mark(st,13)&0):
+  let id=buf_u64(st+13836288,i*8) in let row=tv_row(st,id) in
+  let end=iterate(tv_adj_step,buf_u64(row,80),buf_u64(row,72),st) in
+  end!=0?acc+(tv_mark(st,10)&0):acc;
+/// Parse and validate canonical TSV completely before exposing any selection.
+effect(mmap) fn gcic_validate_tsv_buf(st:int,n:int)->int =
+  tv_header(st,n)!=1||n>8388608||buf_byte(tv_buf(st),n-1)!=10?10:
+  let reset=tv_set(st,0,0)+tv_set(st,1,0)+tv_set(st,2,0)+tv_set(st,3,0)+tv_new_row(st,58) in
+  let z=iterate(tv_clear_step,8192,0,st+(reset&0)) in
+  let p=iterate(tv_parse_step,n-58,0,st+(z&0)) in
+  let count=tv_get(st,0) in let old=sset(st,115,count) in
+  tv_get(st,1)!=0?tv_get(st,1):
+  count<=0||tv_get(st,6)!=n?10:
+  let d=iterate(tv_dep_row_step,count,0,st+(old&0)+(p&0)) in
+  tv_get(st,1)!=0?tv_get(st,1):
+  let q=iterate(tv_queue_seed_step,count,0,st+(d&0)) in
+  let k=iterate(tv_kahn_step,count,0,st+(q&0)) in
+  tv_get(st+(k&0),1);
+/// Recognize global catalog and seed paths; these select every valid row.
 fn tsv_is_global_checks(p:int, len:int) -> int =
   len == 13 && buf_u64(p, 0) == 7738140083767699811 && buf_u64(p, 5) == 8535293461650957157 ? 1 : 0;
-
-/// gs_ci_catalog: tsv is global seed (p, len) -> int =.
+/// Recognize exact bootstrap seed change.
 fn tsv_is_global_seed(p:int, len:int) -> int =
   len == 28 && buf_u64(p, 0) == 7021802808247545698 && buf_u64(p, 8) == 7306372609525362544 && buf_u64(p, 16) == 3762299225194901092 && buf_u64(p, 20) == 7380385138472279862 ? 1 : 0;
-
-/// gs_ci_catalog: tsv load chg step (acc, i, st) -> int =.
-fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
-  let raw_p = cli_argv_ptr(3 + i) in
-  let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
-  let len = tsv_cstr_len(p) in
-  let s1 = gcic_aset(st, 2822152, i, p) in
-  let s2 = gcic_aset(s1, 2822664, i, len) in
-  let g = (tsv_is_global_checks(p, len) == 1 || tsv_is_global_seed(p, len) == 1) ? 1 : 0 in
-  let s3 = g == 1 ? sset(s2, 116, 1) : s2 in
-  acc + (s3 & 0);
-
-/// gs_ci_catalog: tsv tok eq step (acc, i, st) -> int =.
-fn tsv_tok_eq_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 :
-  ub(st + 65536, sget(st, 122) + i) == ub(sget(st, 125), i) ? 1 : 0;
-
-/// gs_ci_catalog: tsv tok matches one (st, off, len, cp, ...) -> int =.
-fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
-  len == 0 ? 0 :
-  (len == 1 && ub(st + 65536, off) == 45) ? 0 :
-  let is_dir = ub(st + 65536, off + len - 1) == 47 ? 1 : 0 in
-  (is_dir == 0 && len != clen) ? 0 :
-  (is_dir == 1 && clen < len) ? 0 :
-  let s0 = sset(sset(st, 122, off), 125, cp) in
-  iterate(tsv_tok_eq_step, len, 1, s0);
-
-/// gs_ci_catalog: tsv tok match step (acc, k, st) -> int =.
-fn tsv_tok_match_step(acc:int, k:int, st:int) -> int =
-  acc != 0 ? 1 :
-  let cp = gcic_aget(st, 2822152, k) in
-  let clen = gcic_aget(st, 2822664, k) in
-  tsv_tok_matches_one(st, sget(st, 126), sget(st, 127), cp, clen);
-
-/// gs_ci_catalog: tsv tok matches any (st, off, len) -> int =.
-fn tsv_tok_matches_any(st:int, off:int, len:int) -> int =
-  len == 0 ? 0 :
-  let s0 = sset(sset(st, 126, off), 127, len) in
-  iterate(tsv_tok_match_step, sget(s0, 115), 0, s0);
-
-/// gs_ci_catalog: tsv emit id step (acc, i, st) -> int =.
-fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
-  let u = ob_put(st, ub(st + 65536, sget(st, 120) + i)) in
-  acc + (u & 0);
-
-// Register-packed single-pass O(N) state machine over ci/checks.tsv bytes.
-// Zero sget/sset on non-delimiter bytes!
-// Bit layout of `state` (59 bits, fits in positive 63-bit int):
-//   bit  0     : skip (comment line '#')
-//   bit  1     : at_sol (at start of line)
-//   bits 2..5  : col (0..7, saturated at 6)
-//   bit  6     : hit (1 if matched)
-//   bits 7..26 : tok_off (0..1048575)
-//   bits 27..46: id_off (0..1048575)
-//   bits 47..58: id_len (0..4095)
-/// gs_ci_catalog: tsv pack (skip, at_sol, col, hit, ...) -> int =.
-fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int =
-  let cc = col > 6 ? 6 : col in
-  let il = id_len > 4095 ? 4095 : id_len in
-  (skip & 1)
-  | ((at_sol & 1) << 1)
-  | ((cc & 15) << 2)
-  | ((hit & 1) << 6)
-  | ((tok_off & 1048575) << 7)
-  | ((id_off & 1048575) << 27)
-  | ((il & 4095) << 47);
-
-/// gs_ci_catalog: tsv finish line (st, state, end_off) -> int =.
-fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
-  let skip = state & 1 in
-  let at_sol = (state >> 1) & 1 in
-  (skip != 0 || at_sol != 0) ? 0 : (
-    let col = (state >> 2) & 15 in
-    let hit0 = (state >> 6) & 1 in
-    let tok_off = (state >> 7) & 1048575 in
-    let id_off = (state >> 27) & 1048575 in
-    let id_len = col == 0 ? (end_off - id_off) : ((state >> 47) & 4095) in
-    let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
-      tsv_tok_matches_any(st, tok_off, end_off - tok_off)
-    ) : hit0 in
-    (hit != 0 && id_len > 0) ? (
-      let s1 = sset(st, 120, id_off) in
-      let r_e = iterate(tsv_emit_id_step, id_len, 0, s1) in
-      let u_nl = ob_put(s1 + (r_e & 0), 10) in
-      u_nl & 0
-    ) : 0
-  );
-
-/// gs_ci_catalog: tsv byte one (state, i, c, st) -> int =.
-fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
-  let skip = state & 1 in
-  c == 10 ? (
-    let em = tsv_finish_line(st, state, i) in
-    2 + (em & 0)
-  ) : (
-    skip != 0 ? state : (
-      let at_sol = (state >> 1) & 1 in
-      at_sol != 0 ? (
-        c == 35 ? 1 : (
-          let g = sget(st, 116) in
-          c == 9 ? tsv_pack(0, 0, 1, g, i + 1, i, 0) : tsv_pack(0, 0, 0, g, i, i, 0)
-        )
-      ) : (
-        let col = (state >> 2) & 15 in
-        col >= 6 ? state : (
-          c == 9 ? (
-            let hit0 = (state >> 6) & 1 in
-            let tok_off = (state >> 7) & 1048575 in
-            let id_off = (state >> 27) & 1048575 in
-            let id_len = col == 0 ? (i - id_off) : ((state >> 47) & 4095) in
-            let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
-              tsv_tok_matches_any(st, tok_off, i - tok_off)
-            ) : hit0 in
-            tsv_pack(0, 0, col + 1, hit, i + 1, id_off, id_len)
-          ) : (
-            (c == 44 && col == 5) ? (
-              let hit0 = (state >> 6) & 1 in
-              let tok_off = (state >> 7) & 1048575 in
-              let id_off = (state >> 27) & 1048575 in
-              let id_len = (state >> 47) & 4095 in
-              let hit = hit0 == 0 ? tsv_tok_matches_any(st, tok_off, i - tok_off) : 1 in
-              tsv_pack(0, 0, 5, hit, i + 1, id_off, id_len)
-            ) : state
-          )
-        )
-      )
-    )
-  );
-
-/// gs_ci_catalog: tsv byte step (state, i, st) -> int =.
-fn tsv_byte_step(state:int, i:int, st:int) -> int =
-  let base = sget(st, 118) in
-  let pos = base + i in
-  tsv_byte_one(state, pos, buf_byte(st + 65536, pos) & 255, st);
-
-/// gs_ci_catalog: tsv step8 (state, base, w, st) -> int =.
-fn tsv_step8(state:int, base:int, w:int, st:int) -> int =
-  let s0 = tsv_byte_one(state, base, w & 255, st) in
-  let s1 = tsv_byte_one(s0, base + 1, (w >> 8) & 255, st) in
-  let s2 = tsv_byte_one(s1, base + 2, (w >> 16) & 255, st) in
-  let s3 = tsv_byte_one(s2, base + 3, (w >> 24) & 255, st) in
-  let s4 = tsv_byte_one(s3, base + 4, (w >> 32) & 255, st) in
-  let s5 = tsv_byte_one(s4, base + 5, (w >> 40) & 255, st) in
-  let s6 = tsv_byte_one(s5, base + 6, (w >> 48) & 255, st) in
-  tsv_byte_one(s6, base + 7, (w >> 56) & 255, st);
-
-// 8-byte SWAR scanner for delimiters '\n' (0x0a), '\t' (0x09), ',' (0x2c).
-// 0x0101010101010101 = 72340172838076673
-// 0x8080808080808080 = 72340172838076673 << 7
-/// gs_ci_catalog: tsv swar has (w, rep) -> int =.
-fn tsv_swar_has(w:int, rep:int) -> int =
-  let lo = 72340172838076673 in
-  let hi = lo << 7 in
-  let x = w ^ rep in
-  (x - lo) & (x ^ (0 - 1)) & hi;
-
-/// gs_ci_catalog: tsv swar step (state, q, st) -> int =.
-fn tsv_swar_step(state:int, q:int, st:int) -> int =
-  let off = q << 3 in
-  let w = buf_u64(st + 65536, off) in
-  let skip = state & 1 in
-  let at_sol = (state >> 1) & 1 in
-  let col = (state >> 2) & 15 in
-  let m_nl = tsv_swar_has(w, 723401728380766730) in
-  (skip != 0 || col >= 6) ? (
-    m_nl == 0 ? state : tsv_step8(state, off, w, st)
-  ) : (
-    let m_tb = tsv_swar_has(w, 651061555542690057) in
-    let m_cm = col == 5 ? tsv_swar_has(w, 3182967604875373612) : 0 in
-    (at_sol == 0 && m_nl == 0 && m_tb == 0 && m_cm == 0) ? state : tsv_step8(state, off, w, st)
-  );
-
-/// gs_ci_catalog: run tsv affected [effect(openat, read, close, write, mem)] (st, argc) -> int =.
-effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) -> int =
-  let tsv_p = cli_argv_ptr(2) in
-  let n = read_file(st, tsv_p) in
-  n <= 0 ? 203 :
-  let raw_chg = argc - 3 in
-  raw_chg <= 0 ? 0 :
-  let n_chg = raw_chg > 64 ? 64 : raw_chg in
-  let s0 = sset(sset(sset(sset(st, 0, 0), 115, n_chg), 116, 0), 117, n) in
-  let r_chg = iterate(tsv_load_chg_step, n_chg, 0, s0) in
-  let nq = n >> 3 in
-  let tail_off = nq << 3 in
-  let tail_len = n - tail_off in
-  let mid_st = iterate(tsv_swar_step, nq, 2, s0 + (r_chg & 0)) in
-  let s1 = sset(s0, 118, tail_off) in
-  let final_st = iterate(tsv_byte_step, tail_len, mid_st, s1) in
-  let em_last = tsv_finish_line(s1, final_st, n) in
-  let fl = ob_flush(s1 + (em_last & 0)) in
-  fl & 0;
-
-// Compact pure-GS zero-libc validator for ci/checks.tsv (no JSON needed).
-// Validates: '#id\t' header, 8 tab-separated cols per data row, non-empty unique id.
-// Scalars: 113=skip, 114=at_sol, 115=row_cnt, 116=dep_cnt, 117=col, 118=id_off,
-//          119=id_len, 120=err, 121=seen_hdr, 122=tab_cnt.
-// Uses off_chk_off() (600000) and off_chk_len() (604096) for up to 512 unique IDs.
-/// gs_ci_catalog: tv eq id step (acc, i, st) -> int =.
-fn tv_eq_id_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 :
-  (buf_byte(st + 65536, sget(st, 123) + i) & 255) == (buf_byte(st + 65536, sget(st, 124) + i) & 255) ? 1 : 0;
-
-/// gs_ci_catalog: tv find dup step (acc, k, st) -> int =.
-fn tv_find_dup_step(acc:int, k:int, st:int) -> int =
-  acc != 0 ? 1 :
-  let l2 = gcic_aget(st, off_chk_len(), k) in
-  l2 != sget(st, 119) ? 0 :
-  let s0 = sset(sset(st, 123, sget(st, 118)), 124, gcic_aget(st, off_chk_off(), k)) in
-  iterate(tv_eq_id_step, l2, 1, s0);
-
-/// gs_ci_catalog: tv finish row (st, end_off) -> int =.
-fn tv_finish_row(st:int, end_off:int) -> int =
-  sget(st, 120) != 0 ? 0 :
-  let at_sol = sget(st, 114) in
-  let skip = sget(st, 113) in
-  (at_sol != 0 || skip != 0) ? 0 : (
-    let tc = sget(st, 122) in
-    let id_len = tc == 0 ? (end_off - sget(st, 118)) : sget(st, 119) in
-    (tc != 7 || id_len <= 0) ? (let u = sset(st, 120, 10) in u & 0) : (
-      let cnt = sget(st, 115) in
-      cnt >= 512 ? (let u = sset(st, 120, 10) in u & 0) : (
-        let s1 = sset(st, 119, id_len) in
-        let dup = iterate(tv_find_dup_step, cnt, 0, s1) in
-        dup != 0 ? (let u = sset(s1, 120, 11) in u & 0) : (
-          let u1 = gcic_aset(s1, off_chk_off(), cnt, sget(s1, 118)) in
-          let u2 = gcic_aset(u1, off_chk_len(), cnt, id_len) in
-          let u3 = sset(u2, 115, cnt + 1) in
-          u3 & 0
-        )
-      )
-    )
-  );
-
-/// gs_ci_catalog: tv byte step (acc, i, st) -> int =.
-fn tv_byte_step(acc:int, i:int, st:int) -> int =
-  sget(st, 120) != 0 ? acc :
-  let c = buf_byte(st + 65536, i) & 255 in
-  c == 10 ? (
-    let f = tv_finish_row(st, i) in
-    let s1 = sset(sset(sset(sset(st + (f & 0), 113, 0), 114, 1), 117, 0), 122, 0) in
-    acc + (s1 & 0)
-  ) : (
-    sget(st, 114) != 0 ? (
-      c == 35 ? (
-        let s1 = sset(sset(st, 113, 1), 114, 0) in
-        acc + (s1 & 0)
-      ) : (
-        let s1 = sset(sset(sset(sset(sset(st, 114, 0), 117, 0), 118, i), 119, 0), 122, 0) in
-        c == 9 ? (let s2 = sset(sset(s1, 117, 1), 122, 1) in acc + (s2 & 0)) : (acc + (s1 & 0))
-      )
-    ) : (
-      sget(st, 113) != 0 ? acc : (
-        c == 9 ? (
-          let col = sget(st, 117) in
-          let s1 = col == 0 ? sset(st, 119, i - sget(st, 118)) : st in
-          let s2 = sset(sset(s1, 117, col + 1), 122, sget(s1, 122) + 1) in
-          acc + (s2 & 0)
-        ) : (
-          (c == 44 && sget(st, 117) == 6) ? (
-            let s1 = sset(st, 116, sget(st, 116) + 1) in
-            acc + (s1 & 0)
-          ) : acc
-        )
-      )
-    )
-  );
-
-/// gs_ci_catalog: gcic validate tsv buf (st, n) -> int =.
-fn gcic_validate_tsv_buf(st:int, n:int) -> int =
-  (n < 4 || (buf_byte(st + 65536, 0) & 255) != 35 || (buf_byte(st + 65536, 1) & 255) != 105
-   || (buf_byte(st + 65536, 2) & 255) != 100 || (buf_byte(st + 65536, 3) & 255) != 9) ? 10 :
-  let s0 = sset(sset(sset(sset(sset(st, 0, 0), 113, 0), 114, 1), 115, 0), 116, 0) in
-  let s1 = sset(sset(sset(sset(s0, 117, 0), 119, 0), 120, 0), 122, 0) in
-  let r = iterate(tv_byte_step, n, 0, s1) in
-  let f = tv_finish_row(s1 + (r & 0), n) in
-  let s2 = s1 + (f & 0) in
-  let err = sget(s2, 120) in
-  err != 0 ? err : (
-    let cnt = sget(s2, 115) in
-    cnt <= 0 ? 10 : 0
-  );
+/// Read one raw changed path; never silently truncate arguments.
+effect(mmap) fn tv_load_chg_step(ok:int,i:int,st:int)->int =
+  ok==0?0:
+  let raw=cli_argv_ptr(3+i) in let p=buf_byte(raw,0)==46&&buf_byte(raw,1)==47?raw+2:raw in
+  let len=bslice_cstr_len(p,1024) in len<=0||len>=1024?0:
+  let row=tv_chg(st,i) in let w=buf_set_u64(row,0,p)+buf_set_u64(row,8,len) in
+  let g=tsv_is_global_checks(p,len)==1||tsv_is_global_seed(p,len)==1?tv_set(st,12,1):0 in
+  1+((w+g)&0);
+/// Match source/input token using exact path or explicit trailing-slash prefix.
+effect(mmap) fn tv_match_one(acc:int,i:int,st:int,off:int,n:int)->int =
+  acc!=0?1:
+  let a=tv_buf(st)+off in let row=tv_chg(st,i) in let p=buf_u64(row,0) in let len=buf_u64(row,8) in
+  let dir=buf_byte(a,n-1)==47?1:0 in
+  (dir==1&&len<n)||(dir==0&&len!=n)?0:iterate(tv_eq_step,n,1,a,p);
+/// Match one non-sentinel path against every bounded changed path.
+effect(mmap) fn tv_matches(st:int,off:int,n:int)->int =
+  n<=0||(n==1&&buf_byte(tv_buf(st),off)==45)?0:
+  iterate(tv_match_one,tv_get(st,11),0,st,off,n);
+/// Split inputs and stop matching once a token hits (negative accumulator).
+effect(mmap) fn tv_match_part_step(start:int,i:int,st:int,off:int,n:int)->int =
+  start<0?start:(i==n||buf_byte(tv_buf(st),off+i)==44)?
+  (tv_matches(st,off+start,i-start)==1?0-1:i+1):start;
+/// Emit one matched ID directly; no 60KiB stdout-buffer truncation.
+effect(mmap,write) fn tv_emit_affected_step(ok:int,i:int,st:int)->int =
+  ok==0?0:
+  let row=tv_row(st,i) in
+  let hit=tv_get(st,12)!=0||tv_matches(st,buf_u64(row,16),buf_u64(row,24))==1?1:
+    iterate(tv_match_part_step,buf_u64(row,40)+1,0,st,buf_u64(row,32),buf_u64(row,40))<0?1:0 in
+  hit==0?ok:
+  let n=buf_u64(row,8) in let a=sys_write(1,tv_buf(st)+buf_u64(row,0),n) in
+  let b=sys_write(1,"\n",1) in a==n&&b==1?1:0;
+/// Direct affected selection retains catalog order after full graph validation.
+effect(openat,read,close,fstat,write,mmap) fn run_tsv_affected(st:int,argc:int)->int =
+  let raw=argc-3 in raw>256?201:
+  let n=tv_read_file(st,cli_argv_ptr(2)) in n<=0?203:
+  let rc=gcic_validate_tsv_buf(st,n) in rc!=0?rc:
+  raw<=0?0:
+  let w=tv_set(st,11,raw)+tv_set(st,12,0) in
+  let ready=iterate(tv_load_chg_step,raw,1,st+(w&0)) in ready!=1?201:
+  let out=iterate(tv_emit_affected_step,tv_get(st,0),1,st) in out==1?0:203;
 
 /// gs_ci_catalog: emit tsv result [effect(write, mem)] (st, rc) -> int =.
 effect(write, mem) fn emit_tsv_result(st:int, rc:int) -> int =
@@ -1521,17 +1456,17 @@ fn is_check_tsv(p:int) -> int =
   buf_u64(p, 0) == 8319324350912489571 && buf_u64(p, 2) == 33340990067270501 ? 1 : 0;
 
 /// gs_ci_catalog: main [effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)] (argc_dummy) -> int =.
-effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) fn main(argc_dummy:int) -> int =
+effect(openat, read, close, fstat, write, mmap, fork, execve, wait4, exit_group, mem) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
-  let st = sys_mmap_rw(4194304) in
+  let st = sys_mmap_rw(16777216) in
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(gcic_run_help(st)) :
   catalog_is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   is_check_tsv(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
-    let n = read_file(st, cli_argv_ptr(2)) in
+    let n = tv_read_file(st, cli_argv_ptr(2)) in
     n <= 0 ? (let fl = emit_tsv_result(st, 203) in sys_exit(203 + (fl & 0))) :
     let rc = gcic_validate_tsv_buf(st, n) in
     let fl = emit_tsv_result(st, rc) in

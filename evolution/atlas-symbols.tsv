@@ -22852,33 +22852,54 @@ tools/gs-canon/gs_ci_catalog.gs:1103	is_list_zero_py	(p:int) -> int	-	gs_ci_cata
 tools/gs-canon/gs_ci_catalog.gs:1107	is_list_uses_py	(p:int) -> int	-	gs_ci_catalog: is list uses py (p) -> int =.
 tools/gs-canon/gs_ci_catalog.gs:1111	is_help	(p:int) -> int	-	gs_ci_catalog: is help (p) -> int =.
 tools/gs-canon/gs_ci_catalog.gs:1116	gcic_run_help	(st:int) -> int	write, mem	gs_ci_catalog: gcic run help [effect(write, mem)] (st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1198	is_tsv_affected	(p:int) -> int	-	gs_ci_catalog: is tsv affected (p) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1202	tsv_cstr_len_step	(acc:int, i:int, p:int) -> int	-	gs_ci_catalog: tsv cstr len step (acc, i, p) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1205	tsv_cstr_len	(p:int) -> int	-	gs_ci_catalog: tsv cstr len (p) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1209	tsv_is_global_checks	(p:int, len:int) -> int	-	gs_ci_catalog: tsv is global checks (p, len) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1213	tsv_is_global_seed	(p:int, len:int) -> int	-	gs_ci_catalog: tsv is global seed (p, len) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1217	tsv_load_chg_step	(acc:int, i:int, st:int) -> int	-	gs_ci_catalog: tsv load chg step (acc, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1228	tsv_tok_eq_step	(acc:int, i:int, st:int) -> int	-	gs_ci_catalog: tsv tok eq step (acc, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1233	tsv_tok_matches_one	(st:int, off:int, len:int, cp:int, clen:int) -> int	-	gs_ci_catalog: tsv tok matches one (st, off, len, cp, ...) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1243	tsv_tok_match_step	(acc:int, k:int, st:int) -> int	-	gs_ci_catalog: tsv tok match step (acc, k, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1250	tsv_tok_matches_any	(st:int, off:int, len:int) -> int	-	gs_ci_catalog: tsv tok matches any (st, off, len) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1256	tsv_emit_id_step	(acc:int, i:int, st:int) -> int	-	gs_ci_catalog: tsv emit id step (acc, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1271	tsv_pack	(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int	-	gs_ci_catalog: tsv pack (skip, at_sol, col, hit, ...) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1283	tsv_finish_line	(st:int, state:int, end_off:int) -> int	-	gs_ci_catalog: tsv finish line (st, state, end_off) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1304	tsv_byte_one	(state:int, i:int, c:int, st:int) -> int	-	gs_ci_catalog: tsv byte one (state, i, c, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1345	tsv_byte_step	(state:int, i:int, st:int) -> int	-	gs_ci_catalog: tsv byte step (state, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1351	tsv_step8	(state:int, base:int, w:int, st:int) -> int	-	gs_ci_catalog: tsv step8 (state, base, w, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1365	tsv_swar_has	(w:int, rep:int) -> int	-	gs_ci_catalog: tsv swar has (w, rep) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1372	tsv_swar_step	(state:int, q:int, st:int) -> int	-	gs_ci_catalog: tsv swar step (state, q, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1388	run_tsv_affected	(st:int, argc:int) -> int	openat, read, close, write, mem	gs_ci_catalog: run tsv affected [effect(openat, read, close, write, mem)] (st, argc) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1413	tv_eq_id_step	(acc:int, i:int, st:int) -> int	-	gs_ci_catalog: tv eq id step (acc, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1418	tv_find_dup_step	(acc:int, k:int, st:int) -> int	-	gs_ci_catalog: tv find dup step (acc, k, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1426	tv_finish_row	(st:int, end_off:int) -> int	-	gs_ci_catalog: tv finish row (st, end_off) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1449	tv_byte_step	(acc:int, i:int, st:int) -> int	-	gs_ci_catalog: tv byte step (acc, i, st) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1483	gcic_validate_tsv_buf	(st:int, n:int) -> int	-	gs_ci_catalog: gcic validate tsv buf (st, n) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1498	emit_tsv_result	(st:int, rc:int) -> int	write, mem	gs_ci_catalog: emit tsv result [effect(write, mem)] (st, rc) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1520	is_check_tsv	(p:int) -> int	-	gs_ci_catalog: is check tsv (p) -> int =.
-tools/gs-canon/gs_ci_catalog.gs:1524	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem	gs_ci_catalog: main [effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)] (argc_dummy) -> int =.
+tools/gs-canon/gs_ci_catalog.gs:1202	is_tsv_affected	(p:int) -> int	-	Exact switch recognizer for canonical direct affected selection.
+tools/gs-canon/gs_ci_catalog.gs:1205	tv_buf	(st:int)->int	-	Base of bounded canonical TSV input.
+tools/gs-canon/gs_ci_catalog.gs:1207	tv_get	(st:int,k:int)->int	buf	Read isolated canonical TSV scalar state.
+tools/gs-canon/gs_ci_catalog.gs:1209	tv_set	(st:int,k:int,v:int)->int	buf	Write isolated canonical TSV scalar state.
+tools/gs-canon/gs_ci_catalog.gs:1211	tv_mark	(st:int,rc:int)->int	buf	First error wins; 10/schema, 11/duplicate ID, 13/dependency.
+tools/gs-canon/gs_ci_catalog.gs:1213	tv_row	(st:int,i:int)->int	-	Metadata row: ID, source, input list, dependency list, indegree and reverse edges.
+tools/gs-canon/gs_ci_catalog.gs:1215	tv_hash_cell	(st:int,i:int)->int	-	Open-addressed 8192-slot index (zero empty, row index plus one).
+tools/gs-canon/gs_ci_catalog.gs:1217	tv_edge	(st:int,i:int)->int	-	Edge record: dependent row, next reverse edge (plus one), prerequisite row.
+tools/gs-canon/gs_ci_catalog.gs:1219	tv_field	(st:int,c:int)->int	-	Return one in-progress row field's offset/length record.
+tools/gs-canon/gs_ci_catalog.gs:1221	tv_chg	(st:int,i:int)->int	-	Return a changed-path pointer/length record.
+tools/gs-canon/gs_ci_catalog.gs:1223	tv_read_step	(acc:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read bounded file chunks without treating read errors as end-of-file.
+tools/gs-canon/gs_ci_catalog.gs:1228	tv_read_file	(st:int,path:int)->int	openat,read,close,fstat,buf	Require regular, non-symlink input, exact size and actual EOF; never truncate.
+tools/gs-canon/gs_ci_catalog.gs:1238	tv_header	(st:int,n:int)->int	buf	Require the complete canonical 58-byte header, including final LF.
+tools/gs-canon/gs_ci_catalog.gs:1245	tv_alnum	(c:int)->int	-	ASCII alphanumeric used by exact catalog IDs.
+tools/gs-canon/gs_ci_catalog.gs:1247	tv_id_char_step	(ok:int,i:int,p:int)->int	buf	Validate remaining ID characters (no comma, whitespace or ambiguity).
+tools/gs-canon/gs_ci_catalog.gs:1250	tv_id_valid	(st:int,off:int,n:int)->int	buf	IDs are 1..128 ASCII characters, with alphanumeric first byte.
+tools/gs-canon/gs_ci_catalog.gs:1254	tv_hash_step	(a:int,i:int,p:int)->int	buf	A small deterministic hash; equality below always verifies collisions.
+tools/gs-canon/gs_ci_catalog.gs:1256	tv_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Exact byte equality inside canonical input.
+tools/gs-canon/gs_ci_catalog.gs:1259	tv_id_eq	(st:int,off:int,n:int,row:int)->int	buf	Test token and row ID exact bytes and length.
+tools/gs-canon/gs_ci_catalog.gs:1262	tv_probe_one	(acc:int,i:int,st:int,start:int)->int	buf	Probe one hash slot, stopping on empty or exact ID match.
+tools/gs-canon/gs_ci_catalog.gs:1267	tv_probe_block	(acc:int,i:int,st:int)->int	buf	Probe in fixed 64-slot blocks; typical lookups use only the first block.
+tools/gs-canon/gs_ci_catalog.gs:1270	tv_probe	(st:int,off:int,n:int)->int	buf	Return matching or empty slot; all 8192 slots are reachable.
+tools/gs-canon/gs_ci_catalog.gs:1275	tv_clear_step	(acc:int,i:int,st:int)->int	buf	Clear reusable hash and per-prerequisite duplicate markers.
+tools/gs-canon/gs_ci_catalog.gs:1279	tv_input_part_step	(start:int,i:int,st:int,off:int,n:int)->int	buf	Reject empty or mixed sentinel tokens in input path lists.
+tools/gs-canon/gs_ci_catalog.gs:1283	tv_inputs_valid	(st:int,off:int,n:int)->int	buf	Validate input list shape, accepting only a standalone dash sentinel.
+tools/gs-canon/gs_ci_catalog.gs:1287	tv_finish_row	(st:int)->int	buf	Store a complete row and index exact ID, never overwriting another row.
+tools/gs-canon/gs_ci_catalog.gs:1302	tv_new_row	(st:int,pos:int)->int	buf	Reset exact row state at a newline.
+tools/gs-canon/gs_ci_catalog.gs:1305	tv_delimiter	(st:int,pos:int,c:int)->int	buf	Finalize one field; exactly seven tabs, no empty cells.
+tools/gs-canon/gs_ci_catalog.gs:1312	tv_parse_step	(acc:int,i:int,st:int)->int	buf	Scan canonical rows, allowing explicit comment lines but not duplicate headers.
+tools/gs-canon/gs_ci_catalog.gs:1325	tv_add_dep	(st:int,from:int,off:int,n:int)->int	buf	Resolve one exact dependency and build reverse adjacency with duplicate detection.
+tools/gs-canon/gs_ci_catalog.gs:1339	tv_dep_part_step	(start:int,i:int,st:int,from:int,off:int,n:int)->int	buf	Split dependency list into exact non-empty ID tokens.
+tools/gs-canon/gs_ci_catalog.gs:1344	tv_dep_row_step	(acc:int,i:int,st:int)->int	buf	Resolve an entire row's dependency list after all IDs have been indexed.
+tools/gs-canon/gs_ci_catalog.gs:1350	tv_enqueue	(st:int,id:int)->int	buf	Enqueue one newly unblocked row, once per successful indegree transition.
+tools/gs-canon/gs_ci_catalog.gs:1354	tv_queue_seed_step	(acc:int,i:int,st:int)->int	buf	Seed Kahn queue with initial indegree-zero rows.
+tools/gs-canon/gs_ci_catalog.gs:1357	tv_adj_step	(head:int,i:int,st:int)->int	buf	Process one reverse edge and enqueue exactly the zero transition.
+tools/gs-canon/gs_ci_catalog.gs:1365	tv_kahn_step	(acc:int,i:int,st:int)->int	buf	Consume one Kahn queue element or report a real cycle when queue is exhausted.
+tools/gs-canon/gs_ci_catalog.gs:1372	gcic_validate_tsv_buf	(st:int,n:int)->int	buf	Parse and validate canonical TSV completely before exposing any selection.
+tools/gs-canon/gs_ci_catalog.gs:1386	tsv_is_global_checks	(p:int, len:int) -> int	-	Recognize global catalog and seed paths; these select every valid row.
+tools/gs-canon/gs_ci_catalog.gs:1389	tsv_is_global_seed	(p:int, len:int) -> int	-	Recognize exact bootstrap seed change.
+tools/gs-canon/gs_ci_catalog.gs:1392	tv_load_chg_step	(ok:int,i:int,st:int)->int	buf	Read one raw changed path; never silently truncate arguments.
+tools/gs-canon/gs_ci_catalog.gs:1400	tv_match_one	(acc:int,i:int,st:int,off:int,n:int)->int	buf	Match source/input token using exact path or explicit trailing-slash prefix.
+tools/gs-canon/gs_ci_catalog.gs:1406	tv_matches	(st:int,off:int,n:int)->int	buf	Match one non-sentinel path against every bounded changed path.
+tools/gs-canon/gs_ci_catalog.gs:1410	tv_match_part_step	(start:int,i:int,st:int,off:int,n:int)->int	buf	Split inputs and stop matching once a token hits (negative accumulator).
+tools/gs-canon/gs_ci_catalog.gs:1414	tv_emit_affected_step	(ok:int,i:int,st:int)->int	buf,write	Emit one matched ID directly; no 60KiB stdout-buffer truncation.
+tools/gs-canon/gs_ci_catalog.gs:1423	run_tsv_affected	(st:int,argc:int)->int	openat,read,close,fstat,write,buf	Direct affected selection retains catalog order after full graph validation.
+tools/gs-canon/gs_ci_catalog.gs:1433	emit_tsv_result	(st:int, rc:int) -> int	write, mem	gs_ci_catalog: emit tsv result [effect(write, mem)] (st, rc) -> int =.
+tools/gs-canon/gs_ci_catalog.gs:1455	is_check_tsv	(p:int) -> int	-	gs_ci_catalog: is check tsv (p) -> int =.
+tools/gs-canon/gs_ci_catalog.gs:1459	main	(argc_dummy:int) -> int	openat, read, close, fstat, write, mmap, fork, execve, wait4, exit_group, mem	gs_ci_catalog: main [effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)] (argc_dummy) -> int =.
 tools/gs-canon/gs_continuation.gs:28	wb_put	(st:int, b:int) -> int	-	gs_continuation: wb put (st, b) -> int =.
 tools/gs-canon/gs_continuation.gs:35	wb_put4	(st:int, a:int, b:int, c:int, d:int) -> int	-	gs_continuation: wb put4 (st, a, b, c, ...) -> int =.
 tools/gs-canon/gs_continuation.gs:39	wb_emit_rev_step	(acc:int, i:int, st:int) -> int	-	gs_continuation: wb emit rev step (acc, i, st) -> int =.
