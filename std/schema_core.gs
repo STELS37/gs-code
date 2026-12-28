@@ -1364,6 +1364,197 @@ effect(mmap) fn std_trow_wire_v2_decode(c:int,s:int,r:int,p:int,n:int)->int =
   let d=trow_put(m,0,buf_u64(b,88)) in let e=trow_put(d,8,buf_u64(s,8)) in
   let f=trow_put(e,16,buf_u64(b,16)) in trow_put(f,24,1)&0;
 
+
+// Typed schema projection/migration v1 (explicit, never implicit wire coercion).
+// Immutable caller-owned plan: 64 B header [version=1, exact length, source
+// count, destination count, source revision, destination revision, defaults
+// length, reserved=0], then exact source and destination 24 B descriptors,
+// destination-order 32 B rules, followed by contiguous owned default bytes.
+// Bounded to 1..256 columns per schema and <=65536 default bytes.
+// Rule [kind,source-index,value,length]: copy=0 (exact type, zero value/len),
+// explicit null=1 (other lanes zero, destination nullable), constant=2
+// (source-index=0, exact i64/bool or text offset/length; no null fallback).
+// Reorder/repeat/drop via copy indices; destination max/nullability checked
+// against each actual value, including narrowing. Default text bytes canonical
+// contiguous in rule order; strict UTF8. No implicit type conversions, no
+// pointer retention, no schema hash-only comparison. Same revision with altered
+// descriptor is rejected. Row numbers preserved; text independently repacked.
+// Caller owns disjoint valid mapped extents; inputs/plan stable and immutable
+// throughout call. Logical transaction in exclusive memory, not crash atomic.
+// Plan init/apply reject without modifying plan/destination, respectively.
+// -2 exact schema/plan identity mismatch, -3 typed/rule failure,
+// -4 argument/capacity/extent, -5 unsupported bound/geometry.
+// Rule spec (32 B): [rules ptr, destination count, defaults ptr, defaults len].
+// Row pair (16 B): [published source row spec ptr, destination row spec ptr].
+// Scratch (416 B) may change on success or failure; retained nowhere.
+
+/// Exact bytes of bounded v1 plan, or -5 for unsupported domain.
+fn std_trow_projection_plan_bytes(src_cols:int,dst_cols:int,default_bytes:int)->int =
+  src_cols<1 || src_cols>256 || dst_cols<1 || dst_cols>256 ||
+    default_bytes<0 || default_bytes>65536 ? -5 :
+  64+24*src_cols+56*dst_cols+default_bytes;
+
+/// Caller-owned validation and projection scratch bytes.
+fn std_trow_projection_context_size()->int = 416;
+
+/// Explicit rule spec geometry.
+fn std_trow_projection_rule_spec_size()->int = 32;
+
+/// Exact pair of source and destination row spec pointers.
+fn std_trow_projection_row_pair_size()->int = 16;
+
+/// Initialize rule spec without modifying it on invalid geometry.
+effect(mmap) fn std_trow_projection_rule_spec_init(s:int,rules:int,cols:int,defaults:int,n:int)->int =
+  s==0 || rules==0 || cols<1 || cols>256 || n<0 || n>65536 ||
+    (n>0 && defaults==0) ? -4 :
+  let a=trow_put(s,0,rules) in let b=trow_put(a,8,cols) in
+  let d=trow_put(b,16,defaults) in trow_put(d,24,n)&0;
+
+/// Initialize row-pair geometry for logical whole-row publication.
+effect(mmap) fn std_trow_projection_row_pair_init(p:int,src:int,dst:int)->int =
+  p==0 || src==0 || dst==0 ? -4 :
+  let a=trow_put(p,0,src) in trow_put(a,8,dst)&0;
+
+/// Source/destination schema count bound before descriptor iteration.
+effect(mmap) fn rp_schema_bounded(s:int)->int =
+  s==0 ? 0 : buf_u64(s,8)<1 || buf_u64(s,8)>256 ? 0 : rw_schema_ok(s);
+
+/// Exact stored destination descriptor start.
+effect(mmap) fn rp_dst(p:int)->int = p+64+24*buf_u64(p,16);
+
+/// Exact stored destination-ordered rules start.
+effect(mmap) fn rp_rules(p:int)->int = rp_dst(p)+24*buf_u64(p,24);
+
+/// Exact stored owned default bytes start.
+effect(mmap) fn rp_defaults(p:int)->int = rp_rules(p)+32*buf_u64(p,24);
+
+/// Record first invalid rule or typed-value status in caller scratch.
+effect(mmap) fn rp_err(c:int,err:int)->int =
+  buf_u64(c,0)<0 ? c : trow_put(c,0,err);
+
+/// Validate exact default span geometry and strict UTF8 before plan mutation.
+effect(mmap) fn rp_rule_text(c:int,typ:int,maxn:int,v:int,n:int)->int =
+  let used=buf_u64(c,8) in let total=buf_u64(c,48) in
+  v!=used || n<0 || n>maxn || n>total-used ? rp_err(c,-3) :
+  let w=trow_put(c+64,0,0) in
+  let z=typ==4 ? rw_utf8(w,buf_u64(c,40)+used,n) : w in
+  buf_u64(z,0)<0 ? rp_err(c,-3) : trow_put(c,8,used+n);
+
+/// Validate one explicit rule, including unused lanes and exact default bytes.
+effect(mmap) fn rp_rule(c:int,i:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let rule=buf_u64(c,32)+32*i in let ds=buf_u64(c,24)+24*i in
+  let kind=buf_u64(rule,0) in let idx=buf_u64(rule,8) in
+  let v=buf_u64(rule,16) in let n=buf_u64(rule,24) in let typ=buf_u64(ds,0) in
+  kind==0 ?
+    (idx<0 || idx>=buf_u64(c,56) || v!=0 || n!=0 ? rp_err(c,-3) :
+    buf_u64(buf_u64(c,16)+24*idx,0)!=typ ? rp_err(c,-3) : c) :
+  kind==1 ?
+    (idx!=0 || v!=0 || n!=0 || buf_u64(ds,8)!=1 ? rp_err(c,-3) : c) :
+  kind!=2 || idx!=0 ? rp_err(c,-3) :
+  typ<=2 ?
+    (n!=0 || (typ==2 && v!=0 && v!=1) ? rp_err(c,-3) : c) :
+  rp_rule_text(c,typ,buf_u64(ds,16),v,n);
+
+/// Validate the entire mapping with no pointer retention or default gaps.
+effect(mmap) fn rp_validate_rules(c:int,s:int,d:int,rules:int,defaults:int,n:int)->int =
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,0) in
+  let e=trow_put(b,16,buf_u64(s,0)) in let f=trow_put(e,24,buf_u64(d,0)) in
+  let g=trow_put(f,32,rules) in let h=trow_put(g,40,defaults) in
+  let j=trow_put(h,48,n) in let k=trow_put(j,56,buf_u64(s,8)) in
+  let z=iterate(rp_rule,buf_u64(d,8),k) in
+  buf_u64(z,0)<0 ? buf_u64(z,0) : buf_u64(z,8)==n ? 0 : -3;
+
+/// Snapshot exact schema identities, checked mapping and owned constants.
+/// Returns exact plan length; failed preflight leaves all plan bytes unchanged.
+effect(mmap) fn std_trow_projection_plan_init(p:int,cap:int,s:int,d:int,spec:int,c:int)->int =
+  p==0 || c==0 || spec==0 || cap<0 ? -4 :
+  rp_schema_bounded(s)!=1 || rp_schema_bounded(d)!=1 ? -4 :
+  let ns=buf_u64(s,8) in let nd=buf_u64(d,8) in let rules=buf_u64(spec,0) in
+  let defaults=buf_u64(spec,16) in let n=buf_u64(spec,24) in
+  let size=std_trow_projection_plan_bytes(ns,nd,n) in
+  size<0 ? size :
+  size>cap || rules==0 || buf_u64(spec,8)!=nd || (n>0 && defaults==0) ? -4 :
+  let rc=rp_validate_rules(c,s,d,rules,defaults,n) in rc<0 ? rc :
+  let a=trow_put(p,0,1) in let b=trow_put(a,8,size) in
+  let e=trow_put(b,16,ns) in let f=trow_put(e,24,nd) in
+  let g=trow_put(f,32,buf_u64(s,16)) in let h=trow_put(g,40,buf_u64(d,16)) in
+  let j=trow_put(h,48,n) in let k=trow_put(j,56,0) in
+  let cp1=buf_copy(k+64,buf_u64(s,0),24*ns) in
+  let cp2=buf_copy(rp_dst(k)+(cp1&0),buf_u64(d,0),24*nd) in
+  let cp3=buf_copy(rp_rules(k)+(cp2&0),rules,32*nd) in
+  let cp4=n==0 ? cp3&0 : buf_copy(rp_defaults(k)+(cp3&0),defaults,n) in
+  size+(cp4&0);
+
+/// Compare exact descriptor lane values (not pointer identity or a digest).
+effect(mmap) fn rp_equal_word(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && buf_u64(a,8*i)==buf_u64(b,8*i) ? 1 : 0;
+
+/// Verify plan header, exact extent, full schema descriptor identity and rules.
+effect(mmap) fn rp_plan_check(c:int,p:int,n:int,s:int,d:int)->int =
+  n<64 ? -4 :
+  buf_u64(p,0)!=1 || buf_u64(p,56)!=0 ? -2 :
+  let ns=buf_u64(p,16) in let nd=buf_u64(p,24) in let bytes=buf_u64(p,48) in
+  let size=std_trow_projection_plan_bytes(ns,nd,bytes) in
+  size<0 || size!=n || buf_u64(p,8)!=n ? -4 :
+  rp_schema_bounded(s)!=1 || rp_schema_bounded(d)!=1 ? -4 :
+  ns!=buf_u64(s,8) || nd!=buf_u64(d,8) ||
+    buf_u64(p,32)!=buf_u64(s,16) || buf_u64(p,40)!=buf_u64(d,16) ? -2 :
+  iterate(rp_equal_word,3*ns,1,p+64,buf_u64(s,0))!=1 ||
+    iterate(rp_equal_word,3*nd,1,rp_dst(p),buf_u64(d,0))!=1 ? -2 :
+  rp_validate_rules(c,s,d,rp_rules(p),rp_defaults(p),bytes);
+
+/// Preflight or publish one canonical destination cell and its independent arena span.
+effect(mmap) fn rp_emit(c:int,i:int,nul:int,v:int,n:int,span:int)->int =
+  let p=buf_u64(c,16) in let ds=rp_dst(p)+24*i in let typ=buf_u64(ds,0) in
+  let dst=buf_u64(c,32) in let used=buf_u64(c,8) in
+  let text=nul==0 && typ>=3 in
+  nul==1 && buf_u64(ds,8)!=1 ? rp_err(c,-3) :
+  text && n>buf_u64(ds,16) ? rp_err(c,-3) :
+  text && n>buf_u64(dst,24)-used ? rp_err(c,-4) :
+  let off=text ? used : v in let len=text ? n : 0 in
+  let w=buf_u64(c,40)==0 || len==0 ? 0 : buf_copy(buf_u64(dst,16)+used,span,len) in
+  let a=buf_u64(c,40)==0 ? c+(w&0) :
+    let cell=buf_u64(dst,0)+32*i+(w&0) in
+    let b=trow_put(cell,0,typ) in let d=trow_put(b,8,nul) in
+    let e=trow_put(d,16,off) in c+(trow_put(e,24,len)&0) in
+  trow_put(a,8,used+len);
+
+/// Apply one explicit copy, null, or typed default rule.
+effect(mmap) fn rp_apply_rule(c:int,i:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let p=buf_u64(c,16) in let rule=rp_rules(p)+32*i in
+  let kind=buf_u64(rule,0) in let r=buf_u64(c,24) in
+  kind==1 ? rp_emit(c,i,1,0,0,0) :
+  kind==2 ?
+    let v=buf_u64(rule,16) in let n=buf_u64(rule,24) in
+    let typ=buf_u64(rp_dst(p)+24*i,0) in
+    rp_emit(c,i,0,v,n,typ>=3 ? rp_defaults(p)+v : 0) :
+  let cell=buf_u64(r,0)+32*buf_u64(rule,8) in
+  let nul=buf_u64(cell,8) in let v=buf_u64(cell,16) in let n=buf_u64(cell,24) in
+  rp_emit(c,i,nul,v,n,nul==0 && buf_u64(cell,0)>=3 ? buf_u64(r,16)+v : 0);
+
+/// Execute the same checked mapping in preflight or commit mode.
+effect(mmap) fn rp_pass(c:int,p:int,sr:int,dr:int,mode:int)->int =
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,0) in
+  let d=trow_put(b,16,p) in let e=trow_put(d,24,sr) in
+  let f=trow_put(e,32,dr) in let g=trow_put(f,40,mode) in
+  iterate(rp_apply_rule,buf_u64(p,24),g);
+
+/// Atomic complete row projection: exact plan/schema/source preflight then publication.
+/// Returns zero on success; no destination bytes touched on rejection.
+effect(mmap) fn std_trow_projection_apply(c:int,p:int,n:int,s:int,d:int,pair:int)->int =
+  c==0 || p==0 || pair==0 ? -4 :
+  let rc=rp_plan_check(c,p,n,s,d) in rc<0 ? rc :
+  let sr=buf_u64(pair,0) in let dr=buf_u64(pair,8) in
+  rw_row_ok(dr,buf_u64(d,8))!=1 ? -4 :
+  let source=std_trow_wire_v2_measure(c+64,s,sr) in source<0 ? source :
+  let a=rp_pass(c,p,sr,dr,0) in buf_u64(a,0)<0 ? buf_u64(a,0) :
+  let b=rp_pass(a,p,sr,dr,1) in
+  let m=buf_u64(dr,32) in let e=trow_put(m,0,buf_u64(buf_u64(sr,32),0)) in
+  let f=trow_put(e,8,buf_u64(d,8)) in let g=trow_put(f,16,buf_u64(b,8)) in
+  trow_put(g,24,1)&0;
+
 // GSR2 exact-frame incremental row cursor. Caller declares one frame length
 // and absolute base, allowing trailing bytes from the next frame to remain
 // unconsumed. Schema/staging/destination geometry is immutable and disjoint.

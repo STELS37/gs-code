@@ -1,0 +1,218 @@
+
+/// Test-local ordered lane store.
+effect(mmap) fn pq_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Fill independent canary.
+effect(mmap) fn pq_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Check exact canary bytes.
+effect(mmap) fn pq_can(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Check exact bytes independently.
+effect(mmap) fn pq_eq(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1 : 0;
+
+/// Build independent schema descriptor.
+effect(mmap) fn pq_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+24*i in let a=pq_put(q,0,typ) in let b=pq_put(a,8,nul) in
+  p+(pq_put(b,16,maxn)&0);
+
+/// Build independent cell or rule.
+effect(mmap) fn pq_lanes(p:int,i:int,k:int,a:int,v:int,n:int)->int =
+  let q=p+32*i in let b=pq_put(q,0,k) in let d=pq_put(b,8,a) in
+  let e=pq_put(d,16,v) in p+(pq_put(e,24,n)&0);
+
+/// Build fixed source/schema/mapping and independent expected destination.
+effect(mmap) fn pq_setup(p:int)->int =
+  let a=pq_col(p,0,1,0,20) in let b=pq_col(a,1,2,1,5) in
+  let d=pq_col(b,2,3,0,9) in let e=pq_col(d,3,4,1,8) in
+  let f=pq_lanes(e+128,0,1,0,-9223372036854775807-1,0) in
+  let g=pq_lanes(f,1,2,1,0,0) in let h=pq_lanes(g,2,3,0,0,3) in
+  let j=pq_lanes(h,3,4,0,3,2) in
+  let k=pq_put(p+256+(j&0),0,729121160960) in
+  let l=pq_put(p+320+(k&0),0,9223372036854775807) in
+  let m=pq_put(l,8,4) in let y=pq_put(m,16,5) in let z=pq_put(y,24,1) in
+  let s=std_trow_wire_schema_init(p+352+(z&0),p,4,-1) in
+  let r=std_trow_wire_row_init(p+384+(s&0),p+128,4,p+256,64,p+320) in
+  let aa=pq_col(p+448+(r&0),0,4,0,2) in let ab=pq_col(aa,1,1,0,0) in
+  let ac=pq_col(ab,2,3,0,3) in let ad=pq_col(ac,3,2,1,0) in
+  let ae=pq_col(ad,4,1,1,0) in let af=pq_col(ae,5,3,1,3) in
+  let ag=pq_col(af,6,4,1,4) in let ah=pq_col(ag,7,2,0,5) in
+  let ai=pq_col(ah,8,2,1,5) in let aj=pq_col(ai,9,3,0,1) in
+  let ds=std_trow_wire_schema_init(p+704+(aj&0),p+448,10,-9223372036854775807-1) in
+  let ba=pq_lanes(p+768+(ds&0),0,0,3,0,0) in
+  let bb=pq_lanes(ba,1,2,0,9223372036854775807,0) in
+  let bc=pq_lanes(bb,2,0,2,0,0) in let bd=pq_lanes(bc,3,1,0,0,0) in
+  let be=pq_lanes(bd,4,0,0,0,0) in let bf=pq_lanes(be,5,0,2,0,0) in
+  let bg=pq_lanes(bf,6,2,0,0,4) in let bh=pq_lanes(bg,7,2,0,1,0) in
+  let bi=pq_lanes(bh,8,0,1,0,0) in let bj=pq_lanes(bi,9,2,0,4,1) in
+  let da=pq_put(p+1100+(bj&0),0,1093079179248) in
+  let sp=std_trow_projection_rule_spec_init(p+1120+(da&0),p+768,10,p+1100,5) in
+  let dr=std_trow_wire_row_init(p+1160+(sp&0),p+1200,10,p+1520,64,p+1584) in
+  let pair=std_trow_projection_row_pair_init(p+1616+(dr&0),p+384,p+1160) in
+  let ea=pq_lanes(p+1640+(pair&0),0,4,0,0,2) in
+  let eb=pq_lanes(ea,1,1,0,9223372036854775807,0) in
+  let ec=pq_lanes(eb,2,3,0,2,3) in let ed=pq_lanes(ec,3,2,1,0,0) in
+  let ee=pq_lanes(ed,4,1,0,-9223372036854775807-1,0) in
+  let ef=pq_lanes(ee,5,3,0,5,3) in let eg=pq_lanes(ef,6,4,0,8,4) in
+  let eh=pq_lanes(eg,7,2,0,1,0) in let ei=pq_lanes(eh,8,2,1,0,0) in
+  let ej=pq_lanes(ei,9,3,0,12,1) in
+  let ea1=pq_put(p+1960+(ej&0),0,143833721672346051) in
+  let ea2=pq_put(ea1,8,1093079179248) in
+  let em=pq_put(p+2024+(ea2&0),0,9223372036854775807) in
+  let en=pq_put(em,8,10) in let eo=pq_put(en,16,13) in let ep=pq_put(eo,24,1) in
+  let er=std_trow_wire_row_init(p+2056+(ep&0),p+1640,10,p+1960,64,p+2024) in
+  s+r+ds+sp+dr+pair+er;
+
+/// Check rejected application leaves entire destination unchanged.
+effect(mmap) fn pq_reject(p:int,n:int,rc:int)->bool =
+  let can=iterate(pq_fill,416,p+1200) in
+  std_trow_projection_apply(p+3200+(can&0),p+2304,n,p+352,p+704,p+1616)==rc &&
+  iterate(pq_can,416,1,p+1200)==1;
+
+/// Exact publication and untouched arena tail.
+effect(mmap) fn pq_ready(p:int)->bool =
+  iterate(pq_eq,320,1,p+1200,p+1640)==1 &&
+    iterate(pq_eq,13,1,p+1520,p+1960)==1 &&
+    iterate(pq_can,51,1,p+1533)==1 &&
+    iterate(pq_eq,32,1,p+1584,p+2024)==1;
+
+/// Cross-check both wire versions against independently assembled expected cells.
+effect(mmap) fn pq_wire(p:int)->bool =
+  let c=p+3200 in let s=p+704 in
+  let a=std_trow_wire_encode(c,s,p+1160,p+4000,512) in
+  let b=std_trow_wire_encode(c,s,p+2056,p+4512,512) in
+  let d=std_trow_wire_v2_encode(c,s,p+1160,p+5024,512) in
+  let e=std_trow_wire_v2_encode(c,s,p+2056,p+5536,512) in
+  a>0 && a==b && d>0 && d==e && iterate(pq_eq,a,1,p+4000,p+4512)==1 &&
+    iterate(pq_eq,d,1,p+5024,p+5536)==1;
+
+
+/// Exact zero-default plan, including null and empty bytes with no arena pointer.
+effect(mmap) fn pq_empty()->bool =
+  let p=sys_mmap_rw(8192) in
+  let a=pq_col(p,0,1,0,20) in let b=pq_lanes(p+128+(a&0),0,1,0,-1,0) in
+  let c=pq_put(p+192+(b&0),0,7) in let d=pq_put(c,8,1) in
+  let e=pq_put(d,16,0) in let f=pq_put(e,24,1) in
+  let s=std_trow_wire_schema_init(p+224+(f&0),p,1,1) in
+  let sr=std_trow_wire_row_init(p+256+(s&0),p+128,1,0,0,p+192) in
+  let g=pq_col(p+320+(sr&0),0,1,1,0) in let h=pq_col(g,1,3,0,0) in
+  let j=pq_col(h,2,4,1,0) in
+  let ds=std_trow_wire_schema_init(p+416+(j&0),p+320,3,-1) in
+  let k=pq_lanes(p+448+(ds&0),0,0,0,0,0) in let l=pq_lanes(k,1,2,0,0,0) in
+  let m=pq_lanes(l,2,1,0,0,0) in
+  let spec=std_trow_projection_rule_spec_init(p+560+(m&0),p+448,3,0,0) in
+  let dr=std_trow_wire_row_init(p+608+(spec&0),p+672,3,0,0,p+768) in
+  let pair=std_trow_projection_row_pair_init(p+800+(dr&0),p+256,p+608) in
+  let can=iterate(pq_fill,512,p+1024+(pair&0)) in
+  let n=std_trow_projection_plan_bytes(1,3,0) in
+  let init=std_trow_projection_plan_init(p+1024+(can&0),n,p+224,p+416,p+560,p+1600) in
+  init!=n || n!=256 || iterate(pq_eq,24,1,p+1088,p)!=1 ||
+    iterate(pq_eq,72,1,p+1112,p+320)!=1 ||
+    iterate(pq_eq,96,1,p+1184,p+448)!=1 ||
+    iterate(pq_can,256,1,p+1280)!=1 ? false :
+  std_trow_projection_apply(p+1600,p+1024,n,p+224,p+416,p+800)==0 &&
+    buf_u64(p+672,0)==1 && buf_u64(p+672,16)==-1 &&
+    buf_u64(p+704,0)==3 && buf_u64(p+704,8)==0 && buf_u64(p+704,16)==0 && buf_u64(p+704,24)==0 &&
+    buf_u64(p+736,0)==4 && buf_u64(p+736,8)==1 && buf_u64(p+736,16)==0 && buf_u64(p+736,24)==0 &&
+    buf_u64(p+768,0)==7 && buf_u64(p+768,8)==3 && buf_u64(p+768,16)==0 && buf_u64(p+768,24)==1;
+
+/// Build each column of the maximum supported plan independently.
+effect(mmap) fn pq_big_col(p:int,i:int)->int =
+  let a=pq_col(p,i,1,0,i) in let b=pq_col(a+8192,i,3,0,256) in
+  let c=pq_lanes(p+16384+(b&0),i,2,0,256*i,256) in
+  let d=pq_lanes(p+184320+(c&0),i,1,0,i,0) in p+(d&0);
+
+/// Fill independent immutable constant pattern.
+effect(mmap) fn pq_pattern(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(17*i+3)&255) in p+(w&0);
+
+/// Verify all maximum-domain bytes without reading the original default buffer.
+effect(mmap) fn pq_check_pattern(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==((17*i+3)&255) ? 1 : 0;
+
+/// Verify each destination cell's exact independent repacked geometry.
+effect(mmap) fn pq_big_cell(ok:int,i:int,p:int)->int =
+  ok==1 && buf_u64(p+32*i,0)==3 && buf_u64(p+32*i,8)==0 &&
+    buf_u64(p+32*i,16)==256*i && buf_u64(p+32*i,24)==256 ? 1 : 0;
+
+/// Exercise all 256 source/destination columns and 65536 owned default bytes at the exact bound.
+effect(mmap) fn pq_big()->bool =
+  let p=sys_mmap_rw(303104) in let a=iterate(pq_big_col,256,p) in
+  let b=iterate(pq_pattern,65536,a+24576) in
+  let ss=std_trow_wire_schema_init(p+182000+(b&0),p,256,1) in
+  let ds=std_trow_wire_schema_init(p+182032+(ss&0),p+8192,256,2) in
+  let spec=std_trow_projection_rule_spec_init(p+182064+(ds&0),p+16384,256,p+24576,65536) in
+  let m=pq_put(p+192512+(spec&0),0,7) in let e=pq_put(m,8,256) in
+  let f=pq_put(e,16,0) in let g=pq_put(f,24,1) in
+  let sr=std_trow_wire_row_init(p+192560+(g&0),p+184320,256,0,0,p+192512) in
+  let dr=std_trow_wire_row_init(p+270400+(sr&0),p+196608,256,p+204800,65536,p+270336) in
+  let pair=std_trow_projection_row_pair_init(p+270448+(dr&0),p+192560,p+270400) in
+  let can=pq_put(p+94208+(pair&0),86080,-1) in
+  let n=std_trow_projection_plan_init(can,86080,p+182000,p+182032,p+182064,p+181000) in
+  n!=86080 || buf_u64(p+94208,86080)!=-1 ? false :
+  let x=buf_set_byte(p+24576,0,255) in let y=buf_set_byte(p+90111+(x&0),0,255) in
+  std_trow_projection_apply(p+181000+(y&0),p+94208,n,p+182000,p+182032,p+270448)==0 &&
+    iterate(pq_big_cell,256,1,p+196608)==1 &&
+    iterate(pq_check_pattern,65536,1,p+204800)==1 &&
+    buf_u64(p+270336,0)==7 && buf_u64(p+270336,8)==256 &&
+    buf_u64(p+270336,16)==65536 && buf_u64(p+270336,24)==1;
+
+/// Native migration contract: exact plan, ownership, row transaction, compatibility.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in let rc=pq_setup(p) in
+  rc!=0 ? 1 :
+  let n=std_trow_projection_plan_bytes(4,10,5) in
+  n!=725 || std_trow_projection_plan_bytes(0,1,0)!=-5 ||
+    std_trow_projection_plan_bytes(1,257,0)!=-5 ||
+    std_trow_projection_plan_bytes(257,1,0)!=-5 || std_trow_projection_plan_bytes(1,1,-1)!=-5 ||
+    std_trow_projection_plan_bytes(1,1,65537)!=-5 ||
+    std_trow_projection_plan_bytes(256,256,65536)!=86080 ||
+    std_trow_projection_context_size()!=416 ? 2 :
+  let can=iterate(pq_fill,768,p+2304) in
+  std_trow_projection_plan_init(p+2304+(can&0),n-1,p+352,p+704,p+1120,p+3200)!=-4 ||
+    iterate(pq_can,768,1,p+2304)!=1 ? 3 :
+  let init=std_trow_projection_plan_init(p+2304,n,p+352,p+704,p+1120,p+3200) in
+  init!=n || iterate(pq_can,768-n,1,p+2304+n)!=1 ? 4 :
+  let copy=buf_copy(p+8000,p+2304,n) in
+  let a=iterate(pq_fill,320,p+768+(copy&0)) in let b=iterate(pq_fill,5,p+1100+(a&0)) in
+  let c=iterate(pq_fill,416,p+1200+(b&0)) in
+  std_trow_projection_apply(p+3200+(c&0),p+2304,n,p+352,p+704,p+1616)!=0 ? 5 :
+  pq_ready(p)==false || pq_wire(p)==false || iterate(pq_eq,n,1,p+2304,p+8000)!=1 ? 6 :
+  pq_reject(p,n-1,-4)==false || pq_reject(p,n+1,-4)==false ? 7 :
+  let cp=buf_copy(p+9000,p+448,240) in
+  let rr=std_trow_wire_schema_init(p+704+(cp&0),p+9000,10,-9223372036854775807-1) in
+  let cf=iterate(pq_fill,416,p+1200+(rr&0)) in
+  std_trow_projection_apply(p+3200+(cf&0),p+2304,n,p+352,p+704,p+1616)!=0 ||
+    pq_ready(p)==false ? 8 :
+  let mut=pq_put(p+9000,16,3) in
+  pq_reject(p+(mut&0),n,-2)==false ? 9 :
+  let fix=pq_put(p+9000,16,2) in let rev=pq_put(p+704+(fix&0),16,1) in
+  pq_reject(p+(rev&0),n,-2)==false ? 10 :
+  let revr=pq_put(p+704,16,-9223372036854775807-1) in
+  let short=pq_put(p+1160+(revr&0),24,12) in
+  pq_reject(p+(short&0),n,-4)==false ? 11 :
+  let full=pq_put(p+1160,24,64) in let bad=pq_put(p+128+(full&0),56,1) in
+  pq_reject(p+(bad&0),n,-3)==false ? 12 :
+  let fix2=pq_put(p+128,56,0) in let version=pq_put(p+2304+(fix2&0),0,2) in
+  pq_reject(p+(version&0),n,-2)==false ? 13 :
+  let ver=pq_put(p+2304,0,1) in
+  let idx=pq_put(p+2304+64+96+240+(ver&0),8,4) in
+  pq_reject(p+(idx&0),n,-3)==false ? 14 :
+  let restored=buf_copy(p+2304,p+8000,n) in
+  let cp2=buf_copy(p+768,p+2304+64+96+240+(restored&0),320) in
+  let cp3=buf_copy(p+1100,p+2304+64+96+240+320+(cp2&0),5) in
+  let narrow=pq_put(p+9000+(cp3&0),16,1) in
+  let init2=std_trow_projection_plan_init(p+2304+(narrow&0),n,p+352,p+704,p+1120,p+3200) in
+  init2!=n || pq_reject(p,n,-3)==false ? 15 :
+  let dstfix=pq_put(p+9000,16,2) in let nn=pq_put(p+9000+(dstfix&0),8*24+8,0) in
+  let init3=std_trow_projection_plan_init(p+2304+(nn&0),n,p+352,p+704,p+1120,p+3200) in
+  init3!=n || pq_reject(p,n,-3)==false ? 16 :
+  let good=pq_put(p+9000,8*24+8,1) in
+  let invalid=pq_put(p+1100+(good&0),0,255) in
+  let snap=buf_copy(p+8000,p+2304+(invalid&0),n) in
+  std_trow_projection_plan_init(p+2304+(snap&0),n,p+352,p+704,p+1120,p+3200)!=-3 ||
+    iterate(pq_eq,n,1,p+2304,p+8000)!=1 ? 17 : pq_empty()==false ? 18 : pq_big()==false ? 19 : 0;
