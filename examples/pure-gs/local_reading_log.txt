@@ -125,8 +125,10 @@ Ordinary mapped gate gs-app-local-reading-log-reference:
 Normative expected local gate receipt (source-only, not a release claim):
 GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 target=x86_64-linux-elf64
 
-This is the second independent local native data example. Full lifecycle pilot,
-actual project/package lock, application test receipt integration, stable version
-identity, independent root replays for all milestones, source-edit/neighbor
-closure, performance baselines, portable pure core raw/opt target parity, hosted
-CI, published artifacts or automatic installation are separate unresolved scopes.
+Together with local_text_metrics, this is the second independent local native
+versioned-data example; the CSV summary is a separate byte-stream example.
+Full lifecycle pilot, actual project/package lock, application test receipt
+integration, stable version identity, independent root replays for all
+milestones, source-edit/neighbor closure, performance baselines, portable pure
+core raw/opt target parity, hosted CI, published artifacts or automatic
+installation are separate unresolved scopes.
