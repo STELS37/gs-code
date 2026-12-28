@@ -1,0 +1,23 @@
+#id	exit	result	baseline_raw_sha256	source
+range-literal	0	3	6d4f3117f3200f0600de2c57072630527748ddfaefd0fcfc39b2e9f4f4aba4d9	fn main()->int{let r:int=0;for i in 0..3{let i:int=9;r=r+i;}return r;}
+explicit-literal	0	3	cd5f87588cd10207a6038bcf7bcf997db6c161a042b8f07d88612ad2048403b6	fn main()->int{let r:int=0;for(i,0,3,3){let i:int=9;r=r+i;}return r;}
+initializer-uses-iv	0	3	4b906c095e244c40d843f7da9d397917178ee63524f7675853b6631497addd61	fn main()->int{let r:int=0;for i in 0..3{let i:int=i+10;r=r+i;}return r;}
+multiple-repeats	0	3	b28b35d017ebe16444bb8ca5566a6a56dd1bd83630bfb33eb9278e50135824df	fn main()->int{let r:int=0;for i in 0..3{let i:int=9;let i:int=11;r=r+i;}return r;}
+folded-repeat	0	3	e2abbc1520ee5c314840a8c67371deda95060974e46b54b3bf923a245b3db8ad	fn main()->int{let r:int=0;for i in 0..3{let i:int=2+7;r=r+i;}return r;}
+nested-distinct-loop	0	36	3f2f90a383ada4c52750d61cd7d22010810fb41684f7cd012dab2221744f4e26	fn main()->int{let r:int=0;for i in 0..2{let i:int=9;for j in 0..3{let j:int=8;r=r+i*10+j;}}return r;}
+nested-same-spelling-loop	0	16	c03952e4d43dd3d4bc0e7d72b9d3ee6542f2dc68e84796ebddda5f90ebe4a24d	fn main()->int{let r:int=0;for i in 0..2{let i:int=9;for i in 0..3{let i:int=8;r=r+i;}r=r+i*10;}return r;}
+f32-repeat-keeps-int	0	3	f0203a3d0c1c38ca59badef841e17274e380f9909252e02ccec2b80b267b6057	fn main()->int{let r:int=0;for i in 0..3{let i:f32=f32_from_i64(9);r=r+i;}return r;}
+effect-per-iteration	0	36	6e3902599c85849a8f78920890a40f6587e3f5c2cb2b3c68adaf9b52a4c2cc95	fn add(s:slice<i64,1>,n:int)->int{s[0]=s[0]+n+1;return 99;}fn main()->int{let s:slice<i64,1>=arena();s[0]=0;let r:int=0;for i in 0..3{let i:int=add(s,i);r=r+i;}return r*10+s[0];}
+effect-explicit-loop	0	36	b54e6e3a226fa0fa18e1f7597bd4216b2056170c997f5576a97b7302bc151102	fn add(s:slice<i64,1>,n:int)->int{s[0]=s[0]+n+1;return 99;}fn main()->int{let s:slice<i64,1>=arena();s[0]=0;let r:int=0;for(i,0,3,3){let i:int=add(s,i);r=r+i;}return r*10+s[0];}
+zero-loop-effect	0	7	0d0024ccce08810367f77f8bba8f4bda06855958dac8f4459f4fa609f7f8393b	fn add(s:slice<i64,1>,n:int)->int{s[0]=s[0]+n+1;return 99;}fn main()->int{let s:slice<i64,1>=arena();s[0]=7;for i in 0..0{let i:int=add(s,i);}return s[0];}
+early-return-repeat	0	12	4639911a9bdc447396f081733023ecbbffce4e47c7f105c4c6fe15b7698799bc	fn f(s:slice<i64,1>)->int{for i in 0..3{let i:int=9;s[0]=s[0]+1;if(i==1){return i;}}return 8;}fn main()->int{let s:slice<i64,1>=arena();s[0]=0;let v:int=f(s);return v*10+s[0];}
+stable-bound-constant	0	3	6b56cebed16e5888d0ef1b39f3440b28d44a959670871c8ace00a572703aa476	fn main()->int{let n:int=3;let r:int=0;for i in 0..n{let i:int=9;r=r+i;}return r;}
+exact-prefix-separation	0	12	f1e86228d25cb4b179634ebb92e5ac171dd80b7f15b56fef634e6aea681ab2dd	fn main()->int{let index_extra:int=3;let r:int=0;for index in 0..3{let index:int=9;r=r+index+index_extra;}return r;}
+fresh-salt-repeat	0	35	a07d7f734bc5558b06ab78631c84b712dfff2047135cd2770e29723d80b35380	fn main()->int{let __gslex000_0_2:int=5;let r:int=0;for i in 0..3{let i:int=9;r=r+i;}return r*10+__gslex000_0_2;}
+helper-formal-loop-repeat	0	3	8a702f92e022fed7d02df4fe1253f67e2210bf09da7791af0e04bd3c5aee4229	fn f(n:int)->int{let r:int=0;for i in 0..n{let i:int=9;r=r+i;}return r;}fn main()->int{return f(3);}
+outer-restored-repeat	0	35	cf1853752ba5ef0c425ee2c7fb127209c7b22e8eb78e3732fe4d9fda77f6f6df	fn main()->int{let i:int=5;let r:int=0;for i in 0..3{let i:int=9;r=r+i;}return r*10+i;}
+nested-block-shadow-control	0	30	b6094569dc3a5a65bbf9c1718480fa1aea243146919e342d9e6cbcd61defa7c5	fn main()->int{let r:int=0;for i in 0..3{if(1){let i:int=9;r=r+i;}r=r+i;}return r;}
+repeat-invalid-initializer	21	-	-	fn main()->int{let r:int=0;for i in 0..3{let i:int=f32_from_i64(9);r=r+i;}return r;}
+expired-loop-repeat	22	-	-	fn main()->int{for i in 0..3{let i:int=9;}return i;}
+repeat-nominal-loop	32	-	-	enum E{A=1,B=2}fn main()->int{for i in 0..3{let i:E=A;}return 0;}
+active-oob-initializer	0	TRAP	d9032ea180245ebca93bbd62ae2f8c3a13ddbc2cb3cb395e63bdf3d86c3836a4	fn bad(s:slice<i64,1>,idx:int)->int{return s[idx];}fn main()->int{let s:slice<i64,1>=arena();s[0]=7;for i in 0..1{let i:int=bad(s,99);}return 0;}

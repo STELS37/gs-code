@@ -155,6 +155,33 @@ Unknown opcodes remain outside the descriptor domain. No S1 effect admission,
 S4 recipe, region geometry check, or label contract is changed by this
 structural compaction.
 
+### Compact S4 CLI span descriptors
+
+The 111 existing CLI and geometry record span lengths are immutable,
+including the four larger length encodings (28, 32, 45 and 85 bytes).
+S4 reads a bounded five-bit descriptor from ten packed 60-bit words;
+out-of-domain opcodes remain outside this table. The existing span
+validation, instruction recipe emission, branch planning, region frame
+checks and effect admission are unchanged. Full raw state parity is
+checked against the prior emitter in both supported owner capacities.
+
+### Extended iterate and fold capture frames
+
+The native tree lowerer reserves two frame words for each logical capture,
+including borrowed-region descriptors and two-word text values. The
+accumulator starts after that strip, retaining the historical minimum
+of six captures for iterate and four for fold. Fold element, scratch
+offset, depth and base follow its accumulator in disjoint slots.
+
+Before emitting a tree prologue, S3 computes the largest required local
+extent over the function's bounded postorder typed rows (minimum twenty
+locals), rejects invalid arity or frame geometry and preserves the 1M/2M/4M
+frame limits. The existing DAG iterate route for up to six captures is
+unchanged. Neither source call arity nor the 24-physical-word formal bound
+is enlarged. Existing region owner and effect geometry guards remain in
+force; this correction does not extend owner-result or fold-scratch
+semantics.
+
 ## Entry-Point Effect Contract
 
 The native raw region ABI preserves the owner base and physical byte extent

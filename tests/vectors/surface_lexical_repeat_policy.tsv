@@ -1,0 +1,41 @@
+#lane	id	exit	result	source
+native	native-repeat	0	2	fn main()->int=let x=1 in let x=2 in x;
+native	native-initializer-outer	0	6	fn main()->int=let x=5 in let x=x+1 in x;
+native	native-formal-shadow	0	8	fn f(x:int)->int=let x=x+1 in x;fn main()->int=f(7);
+native	native-nested-restore	0	21	fn main()->int=let x=1 in let r=(let x=2 in x) in r*10+x;
+native	native-legacy-duplicate-formal	0	1	fn f(x:int,x:int)->int=x;fn main()->int=f(1,2);
+native	native-unbound-initializer	1	-	fn main()->int=let x=x+1 in x;
+native	native-expired-inner	1	-	fn main()->int=let r=(let x=2 in x) in x+r;
+surface	surface-repeat-root	0	1	fn main()->int{let x:int=1;let x:int=2;return x;}
+surface	surface-repeat-initializer	0	5	fn main()->int{let x:int=5;let x:int=x+1;return x;}
+surface	surface-repeat-formal	0	7	fn f(x:int)->int{let x:int=x+1;return x;}fn main()->int{return f(7);}
+surface	surface-repeat-assignment	0	7	fn main()->int{let x:int=1;let x:int=2;x=7;return x;}
+surface	surface-repeat-effect	0	19	fn bump(s:slice<i64,1>)->int{s[0]=9;return 2;}fn main()->int{let s:slice<i64,1>=arena();s[0]=3;let x:int=1;let x:int=bump(s);return x*10+s[0];}
+surface	surface-repeat-formal-effect	0	19	fn bump(s:slice<i64,1>)->int{s[0]=9;return 2;}fn f(x:int,s:slice<i64,1>)->int{let x:int=bump(s);return x*10+s[0];}fn main()->int{let s:slice<i64,1>=arena();s[0]=3;return f(1,s);}
+surface	surface-repeat-cross-int-first	0	1	fn main()->int{let x:int=1;let x:f32=f32_from_i64(2);return x;}
+surface	surface-repeat-cross-f32-first	0	3	fn main()->int{let x:f32=f32_from_i64(3);let x:int=9;return f32_to_i64(x);}
+surface	surface-block-shadow	0	21	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;r=x;}return r*10+x;}
+surface	surface-block-initializer	0	65	fn main()->int{let x:int=5;let r:int=0;if(1){let x:int=x+1;r=x;}return r*10+x;}
+surface	surface-repeat-nested-first	0	21	fn main()->int{let x:int=1;let r:int=0;if(1){let x:int=2;let x:int=3;r=x;}return r*10+x;}
+surface	surface-loop-restore	0	61	fn main()->int{let i:int=1;let r:int=0;for i in i..4{r=r+i;}return r*10+i;}
+surface	surface-expression-helper-repeat	0	2	fn twice(x:int)->int=x*2;fn main()->int{let x:int=1;let x:int=2;return twice(x);}
+surface	migration-discard-effect	0	19	fn bump(s:slice<i64,1>)->int{s[0]=9;return 2;}fn main()->int{let s:slice<i64,1>=arena();s[0]=3;let x:int=1;let discarded:int=bump(s);return x*10+s[0];}
+surface	migration-discard-initializer	0	5	fn main()->int{let x:int=5;let discarded:int=x+1;return x;}
+surface	migration-explicit-assignment	0	6	fn main()->int{let x:int=5;x=x+1;return x;}
+surface	migration-fresh-shadow	0	6	fn main()->int{let x:int=5;let x_next:int=x+1;return x_next;}
+surface	surface-repeat-invalid-initializer	21	-	fn main()->int{let x:int=1;let x:int=f32_from_i64(2);return x;}
+surface	surface-repeat-nominal	32	-	enum E{A=1,B=2} fn main()->int{let e:E=A;let e:E=B;return match e{A=>1,B=>2};}
+surface	surface-repeat-slice	32	-	fn main()->int{let s:slice<i64,1>=arena();let s:slice<i64,1>=arena(8);return 0;}
+surface	surface-duplicate-formal	32	-	fn f(x:int,x:int)->int{return x;}fn main()->int{return f(1,2);}
+surface	surface-self-initializer	23	-	fn main()->int{let x:int=x+1;return x;}
+surface	surface-forward-use	22	-	fn main()->int{let y:int=x;let x:int=7;return y;}
+surface	surface-exited-use	22	-	fn main()->int{if(1){let x:int=9;}return x;}
+tir	tir-repeat	0	1	fn main()->i64{let x:i64=1;let x:i64=2;return x;}
+tir	tir-initializer	0	5	fn main()->i64{let x:i64=5;let x:i64=x+1;return x;}
+tir	tir-assignment	0	7	fn main()->i64{let x:i64=1;let x:i64=2;assign(x,7);return x;}
+tir	tir-cross-type	0	1	fn main()->i64{let x:i64=1;let t:f32=f32_from_i64(2);let x:f32=t;return x;}
+tir	tir-inner-duplicate	0	1	fn main()->i64{let x:i64=1;if(1){let x:i64=2;}return x;}
+tir	tir-flat-storage-false	0	0	fn main()->i64{if(0){let x:i64=9;}return x;}
+tir	tir-flat-storage-true	0	9	fn main()->i64{if(1){let x:i64=9;}return x;}
+tir	tir-invalid-initializer	21	-	fn main()->i64{let x:i64=1;let x:i64=f32_from_i64(2);return x;}
+tir	tir-self-initializer	23	-	fn main()->i64{let x:i64=x+1;return x;}

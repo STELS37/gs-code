@@ -435,10 +435,12 @@ ensures ints_len(result)==ints_len(h0)
 = use_scr ? (tf_label_now(tf_tok(tf_t1(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_label_now(tf_tok4(tf_tok4(tf_tok4(tf_tk4(tf_tk4(h0,32,0,66,4,126,0,66,4),124,0,167,0,32,dep,167,0),54,0,trap,0,32,dep,0,0,66,0,0,0,81,0,0,0),4,0,0,zpz,32,0,0,0,66,4,0,0,126,0,0,0),167,0,0,0,40,0,trap,0,172,0,0,0,33,q,0,0),lpz),32,q,0,0,32,0,0,0,89,0,0,0,13,0,0,zpz),32,q,66,4,126,0,32,1),124,0,167,0,66,0,167,0),54,0,trap,0,32,q,0,0,66,1,0,0,124,0,0,0),33,q),12,0,0,lpz),zpz)) : h0;
 /// Computes updated state for typed-record frontend function slot base scr.
 fn tf_fb_scr(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)==ints_len(b0) = use_scr ? (tf_st3(tf_ld4(tf_label_now(tf_tok(tf_tk4(tf_tok4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_label_now(tf_t1(tf_t0((tf_label_now(tf_t1(tf_t0(tf_t1(tf_tok4(tf_tk4(tf_tok4(tf_tok4(tf_tk4(tf_t0(tf_tk4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(tf_tk4(tf_tok4(tf_tk4(b0,32,0,66,4,126,0,66,4),124,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),33,dep,32,0,66,4,126,0),66,4,124,0,167,0,32,dep),66,1,0,0,124,0,0,0,167,0,0,0,54,0,trap,0),32,0,66,4,126,0,66,8),124,0,32,dep,32,0,66,4),126,0,126,0,124,0,33,soff),66),33,base,32,dep,66,0,81,0),13,0,0,lk,32,0,0,0,66,12,0,0,126,0,0,0),66,8,0,0,124,0,0,0,167,0,0,0,40,0,trap,0),172,0,33,base,32,0,66,4),126,0,0,0,167,0,0,0,40,0,trap,0,172,0,0,0),32,base),125),33,k),lk)),66),33,q),lcp),32,q,0,0,32,k,0,0,89,0,0,0,13,0,0,zcp),32,base,32,q,124,0,66,4),126,0,32,1,124,0,167,0),40,0,trap,0,172,0,0,0,33,elem,0,0,32,q,0,0),66,4,126,0,32,soff,124,0),167,0,0,0,32,elem,0,0,167,0,0,0,54,0,trap,0),32,q,66,1,124,0,33,q),12,0,0,lcp),zcp)),base,trap)) : b0;
+/// Capture pairs occupy a strip before the loop-local accumulator.
+fn tf_loop_acc(k:int,count:int,floor:int) -> int = k+2+2*(count<floor?floor:count);
 /// Computes updated state for typed-record frontend fold tail continue.
 fn tf_fold_tail_go(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= let q__99115=k+1,acc=k+10,elem=k+11,soff=k+12,dep=k+13,base=k+14,lcp=z+1,zcp=lcp+1,lk=zcp+1,lpz=z+4,zpz=lpz+1,trap=-8192-fnm in
+= let q__99115=k+1,acc=tf_loop_acc(k,count,4),elem=acc+1,soff=acc+2,dep=acc+3,base=acc+4,lcp=z+1,zcp=lcp+1,lk=zcp+1,lpz=z+4,zpz=lpz+1,trap=-8192-fnm in
   tf_iter_done(tf_fold_end(tf_loop_inc(tf_iter_pop(tf_tok(iterate(tf_load_capture,count,tf_t1(tf_t1(tf_iter_load((tf_fe_end(tf_t1(tf_t0(tf_tok(tf_fe_addr((tf_loop_hdr(tf_label_now(tf_t1(tf_t0((tf_fb_scr(tf_count_gate(tf_mv(tf_iter_save(iterate(tf_spill_capture,count,(ints_set(s,4,use_scr ? z+5 : z)),g,node,count,k),owned,false,acc),sr,k),k,trap),use_scr,dep,soff,base,q__99115,k,lk,elem,lcp,zcp,trap)),66),33,q__99115),l),q__99115,k,z)),use_scr,q__99115,sr,soff,trap),40,0,trap,0),172),33,elem),use_scr,elem,z)),owned,false,acc),32,elem),32,q__99115),g,node,k,fnm),303,np,trap,0-f),owned,false,acc),q__99115,l,z),use_scr,dep,q__99115,lpz,zpz,trap),owned,false,acc);
 
 /// Updates state for typed-record frontend fold tail byte.
@@ -601,7 +603,7 @@ fn tf_dispatch_b(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints
      __lv1066_3=tf_safe_addr(__lv1066_2,__lv1066_0,b),
      __lv1066_4=tf_tok(tf_t0(tf_tok(__lv1066_3,40,0,__lv1066_1,0),172),5,0,0,c)
    in tf_label_now(__lv1066_4,a)) : k==5 ? (let k__97022=tf_np(g,ints_get(s, 3, 0)) in tf_store_tail_b(s,k__97022,k__97022+1,ints_get(s, 4, 0)+1,-8192-ints_get(s, 3, 0))) : k==6 ? (let __lv1069_0=ints_get(s, 3, 0),__lv1069_1=tf_n(g,b,5)-2,__lv1069_2=tf_np(g,a),__lv1069_3=tf_f(g,a,3)==3,__lv1069_4=tf_f(g,a,3)==5,
-      __lv1069_5=tf_np(g,__lv1069_0)+2,__lv1069_6=__lv1069_5+1,__lv1069_7=__lv1069_5+14,__lv1069_8=ints_get(s, 4, 0)+1,__lv1069_9=__lv1069_8+1,__lv1069_10=-8192-__lv1069_0 in
+      __lv1069_5=tf_np(g,__lv1069_0)+2,__lv1069_6=__lv1069_5+1,__lv1069_7=tf_loop_acc(__lv1069_5,__lv1069_1,6),__lv1069_8=ints_get(s, 4, 0)+1,__lv1069_9=__lv1069_8+1,__lv1069_10=-8192-__lv1069_0 in
   tf_iter_tail2(tf_label_now(tf_t1(tf_t0(tf_iter_z(tf_count_gate(tf_t1(tf_iter_save(iterate(tf_spill_capture,__lv1069_1,ints_set(s,4,__lv1069_9),g,b,__lv1069_1,__lv1069_5),__lv1069_3,__lv1069_4,__lv1069_7),33,__lv1069_5),__lv1069_5,__lv1069_10),g,__lv1069_0,b,__lv1069_3,__lv1069_10),66),33,__lv1069_6),__lv1069_8),g,a,b,__lv1069_0,__lv1069_1,__lv1069_2,__lv1069_3,__lv1069_4,__lv1069_5,__lv1069_6,__lv1069_7,__lv1069_8,__lv1069_9,__lv1069_10)) : k==7 ? (let fnm__97032=ints_get(s, 3, 0),owned=tf_f(g,a,3)==3,r=tf_region(g,fnm__97032,tf_n(g,b,6)) in
   tf_fold_tail_b(s,g,a,b,fnm__97032,owned,r>=0 ? r : (owned ? 0 : 0-1))) : k==8 ? (let fnm__98038=ints_get(s, 3, 0),k=tf_np(g,fnm__98038)+2,val=k+13,len=k+14,idx=k+15,tmp=k+16,
      l=ints_get(s, 4, 0)+1,z=l+1,trap=-8192-fnm__98038 in
@@ -995,11 +997,28 @@ fn tf_prologue(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints
 fn tf_tick_blk(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 0, 0)!=1 || ints_get(s, 1, 0)==0 ? s : iterate(tf_tick,64,s,g);
+/// Compute the maximum tree-only local extent over this function's typed rows.
+fn tf_tree_need_s(old:int,i:int,g:ints,lo:int) -> int =
+ let id=lo+i,op=tf_n(g,id,0),n=tf_n(g,id,5),
+     req=op==4?2+2*n:op==46?5+2*n:20 in
+ old<0||((op==4||op==46)&&(n<2||n>(op==46?19:20)))?-1:
+ req>old?req:old;
+/// Retain the legacy twenty local slots unless a valid loop needs more.
+fn tf_tree_need(g:ints,f:int,root:int) -> int =
+ let pr=f>1?tf_f(g,f-1,1):0 in
+ pr<0||pr>=root||root>ints_get(g,1,0)?-1:
+ iterate(tf_tree_need_s,root-pr,20,g,pr+1);
+/// Use the same mode-specific frame cap as DAG projection.
+fn tf_tree_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool) -> ints
+ ensures ints_len(result)==ints_len(s)
+ = let cnt=tf_tree_need(g,f,root),lim=ints_len(s)==4194304?8192:2048 in
+   cnt<20||np+cnt>lim?ints_set(s,0,0):
+   iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,cnt,pub),root),g);
 /// Updates state for typed-record frontend body.
 fn tf_body(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)==ints_len(s) =
  let ok=ints_get(s, 5, 0)==1,cnt=ints_get(s, 7, 0) in
  ((forced && !ok) || (!own && ok && np+cnt>(ints_len(s)==4194304?8192:2048)) ? ints_set(s, 0, 0) :
- tf_done((forced || (!own && ok && np+cnt<=(ints_len(s)==4194304?8192:2048))) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : iterate(tf_tick_blk,8192,tf_node(tf_prologue(s,g,f,np,20,pub),root),g),own,tf_f(g,f,3)==5,f));
+ tf_done((forced || (!own && ok && np+cnt<=(ints_len(s)==4194304?8192:2048))) ? tp_root(tf_prologue(s,g,f,np,cnt,pub),g,root,np) : tf_tree_body(s,g,f,root,np,pub),own,tf_f(g,f,3)==5,f));
 /// Computes updated state for typed-record frontend prep.
 fn tf_prep(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints
 ensures ints_len(result)==ints_len(s)

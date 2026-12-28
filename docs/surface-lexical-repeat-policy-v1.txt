@@ -1,0 +1,208 @@
+GS Surface scalar lexical repeat policy v1
+==========================================
+
+Scope and status
+
+This contract documents current ordinary scalar Surface declarations
+(int/i64/f32) after exact original-source lexical identity resolution.
+It preserves the existing same-frame first-binding behavior. It does not
+introduce a compiler option, language version, new syntax, or implicit
+semantic migration. Constrained int/i64 expression-bodied helpers use
+the same caller identity rules. Region ownership and the existing
+nominal declaration restrictions remain separate contracts.
+
+The versioned shadowing profile described below is a proposal and is not
+implemented or enabled by this document. Direct typed IR and native
+expression let-in are not aliases for Surface statement semantics.
+
+Current Surface v1 rules
+
+1. A lexical frame is the authored function body or a nested control
+   block, including the body of a range or explicit bounded for loop.
+   A formal belongs to its function's outer frame. The loop variable
+   belongs to the loop body; its bounds are resolved before activation.
+   The original-source frame is authoritative, not compiler-generated
+   continuation guards or the number of helper expansions.
+
+2. An ordinary scalar declaration in a new nested frame has a fresh
+   identity. The initializer is resolved in the environment before that
+   declaration is activated. On normal block exit, previous outer
+   identities are restored. The new name is not available outside its
+   frame. Assignment resolves the nearest currently active binding.
+
+   Examples (result):
+     let x:int=1; if(1){let x:int=2; ...}   outer x remains 1.
+     nested let x:int=x+1                  reads the outer x first.
+     for i in i..4 {...}                    lower bound sees outer i.
+     if(1){let x:int=9;} return x;          rejects exited x (rc22).
+
+3. If an ordinary scalar spelling is declared again in the same authored
+   frame, v1 retains the first binding identity. This includes a local
+   repeating a scalar formal, or another scalar declaration in the
+   same nested block. The repeat does not replace the existing visible
+   value or its declared type. Its initializer is still evaluated in
+   program order when that statement is reached, and must be independently
+   type-correct even when its resulting value is not selected by name.
+   This is not an assignment shorthand. A repeat with a different
+   ordinary scalar type does not retype the original binding.
+
+   Current conformance examples (result):
+     let x:int=1; let x:int=2; return x;    1
+     let x:int=5; let x:int=x+1; return x;  5
+     fn f(x:int)->int{let x:int=x+1;return x;}  f(7) is 7
+     let x:int=1; let x:int=2; x=7; return x;  7
+     let x:int=1; let x:f32=f32_from_i64(2); return x;  1
+
+   If the second initializer calls a helper that writes 9 to a borrowed
+   slice, the write remains observable even though x still denotes the
+   first value 1. The executable fixture returns 19, not 13 or 29.
+   A repeated int initialized by a f32 expression is rejected (rc21).
+
+4. An initializer with no preceding visible declaration cannot bind its
+   own name prematurely. The checked source witnesses are self-initializer
+   x+1 (rc23), forward use (rc22), and exited scalar use (rc22).
+   These are the existing canonical diagnostic categories, not new
+   general-purpose error codes. The established fresh integer-result helper
+   loop iterator expiry remains rc32 on later ordinary uses, while an
+   expired iterator in a later loop bound remains canonical rc22. A
+   restored outer name or subsequently activated declaration is not expired.
+   Uncalled/unemitted and unreachable
+   authored declarations still undergo canonical raw source proof.
+   Runtime effects after a taken scalar helper return are not executed.
+
+5. Do not generalize the scalar repeat rule to every type or signature.
+   Repeated nominal enum or bounded slice storage in the same frame is
+   currently rejected (rc32); duplicate Surface formal names also reject
+   rc32. Authored nested enum declarations still have the separate
+   unsupported restriction. This policy makes no new pointer, struct,
+   string, region escape, or duplicate-member lifetime guarantee.
+
+Native expression and direct typed IR comparison
+
+Native GS expression let-in introduces an expression binder:
+  let x=1 in let x=2 in x                      -> 2
+  let x=5 in let x=x+1 in x                    -> 6
+  fn f(x:int)->int=let x=x+1 in x; f(7)        -> 8
+  let x=1 in let r=(let x=2 in x) in r*10+x    -> 21
+The inner initializer sees the prior binding; the inner expression
+binder does not leak to its enclosing expression. Unbound self-initializer
+and expired expression-inner uses reject as E_UNDEFINED_SYMBOL.
+
+The native frontend currently accepts duplicate formal spellings in one
+signature and the first parameter is observed (f(1,2) returns 1). This
+is a recorded legacy observation, not a recommendation to introduce
+duplicate parameters and not a change to Surface's rejection rule.
+Native formal identity has its own contract review.
+
+Direct typed IR is a lower-level flat-name contract, not source Surface
+lexical syntax. For currently accepted ordinary scalar repeats, the
+first binding is observed: duplicate value 1, initializer 5, assignment
+7, and an int followed by a f32 repeat retains the first int value 1.
+A duplicate spelling in a direct TIR control block also retains the
+first binding. Direct TIR currently accepts a unique name introduced
+inside if(0) and used later (observed 0), or inside if(1) (observed 9).
+These are flat-storage observations only, not a source-level definite
+initialization guarantee or endorsement of uninitialized reads.
+Keep direct TIR lifetime/definite-init/versioning under the distinct
+GS-TIR-LOCAL-LEXICAL-SCOPE-CONTRACT goal. Surface alpha-renaming must not
+silently change direct TIR grammar or storage behavior.
+
+Historical implementation defect and resolved policy proof
+
+On the pinned proof stack, this legacy Surface loop-body repeat:
+
+  fn main()->int{let r:int=0;for i in 0..3{let i:int=9;r=r+i;}return r;}
+
+produces raw runtime 3 (iteration binder remains visible), but the
+Surface optimized path rejects rc23. The policy target remains first
+loop binding with a validated reachable initializer; optimization must
+not change acceptance or value. This independent optimizer-parity
+defect is not locked into the policy conformance gate. The separate
+gs-surface-repeat-loop-opt-parity gate proves the scoped repair: exact
+induction destination identity, 216 runtime cases and 12 active traps,
+19 old raw TIR byte receipts, unchanged bound constant propagation. Do not infer an intentionally different
+same-frame rule for loops from this discrepancy.
+
+Compatibility-preserving migration
+
+Do not automatically replace a repeated declaration with assignment:
+v1 repeat x=2 returns the original 1; assignment to x returns 2.
+Do not discard a later initializer merely because its result is ignored:
+it can write a slice, trap, or fail source validation.
+
+For a caller who intends to preserve existing v1 behavior, give the
+later declaration a fresh, intentionally unused authored name and keep
+the original references and assignments unchanged. This retains the
+initializer's type-checking, evaluation order and effects. Example:
+
+  let x:int=1;
+  let discarded:int=bump(s);
+  return x*10+s[0];
+
+The conformance fixture proves the original repeated declaration and the
+fresh-discard version both return 19, and the pure outer-initializer
+pair both return 5. Choose the unused name to avoid all actual authored
+names and compiler-owned alpha names; do not rely on a fixed prefix.
+
+For an author who intentionally wants an update of the existing slot,
+write an explicit assignment with compatible type. For an author who
+intentionally wants a new typed value, use a fresh name and update only
+the intended subsequent references. The corresponding fixtures return
+6 instead of the legacy 5. These are explicit edits, not invisible
+compatibility rewrites.
+
+Proposed explicit future profile: surface-lexical/v2
+
+Under a separately selected, documented version/profile, every ordinary
+scalar let creates a new declaration identity, including a repeated
+same-frame spelling. Evaluate and validate the initializer against the
+pre-declaration environment; activate the new typed binding only after
+that initializer completes. Later reads and assignments resolve that
+nearest binding, while outer-scope restoration and loop-bound rules stay
+the same. A repeated local can shadow a scalar formal, but duplicate
+formal spellings in a single Surface signature remain errors.
+
+No existing unversioned source changes behavior under this proposal.
+A future implementation must define explicit module/profile selection,
+import/caller-callee profile boundaries, diagnostics for ambiguous
+migration, and inclusion of the profile in compiler, cache, manifest,
+and proof identity. It must preserve v1 source/runtime and reject parity,
+validate every initializer, retain effect order, and verify both
+profiles in raw Surface x raw/optimized TIR and all three targets.
+Non-scalar ownership and direct TIR are separate versioned decisions.
+
+Evidence
+
+The gate gs-surface-lexical-repeat-policy consumes the independently
+authored tests/vectors/surface_lexical_repeat_policy.tsv. It verifies the
+native direct compiler (external DET2), Surface check/raw/opt across
+both TIR modes and x86_64/aarch64/wasm32, and direct TIR raw/opt on the
+three targets. Migration cases are executed, not merely compared as
+source text. The known loop optimizer defect is recorded above as debt,
+not disguised as a conformance PASS. The gate adds no compiler source
+changes and does not implement surface-lexical/v2.
+
+Proof candidate uses the exact rebased block-lexical + expression-body
+Surface source and the atomic entry-identity bootstrap receipt. Record
+the actual seed/stage and source hashes with any release replay.
+
+Executed proof receipt (isolated pinned candidate):
+  seed sha256 2fe942d79a79e67db04e950ca6f38357be2a1bf2f44126e51a61e609999e389a
+  stage manifest sha256 9d84c3118a58e8b78d97102a4cba7a41d78e60fb94c6c3d8c4857155947d75e4
+  Surface bridge source sha256 4e4d8b7b411dc742c6d61ca864c76f009978d2476b7307feca11361f2b6525c3
+  declaration environment sha256 87374825c4fe512860368c7488afa19bce810cb86a0208a795328ebd0a956039
+  native 5 accepted/2 rejected (10 executions, external DET2)
+  Surface 17 accepted/7 rejected (204 executions, four mode pairs)
+  direct TIR 7 accepted/2 rejected (42 executions, two modes)
+  four explicit migration fixtures; no source semantic changes.
+
+Follow-up exact compatibility proof after the upstream helper-iterator
+expiry milestone and scoped induction-binder optimizer repair:
+  Surface bridge source sha256 ac3479e3266d092798bc5c05e3b76ed57b4c8564d466132eac5ebc5c718b04c4
+  declaration environment sha256 fcc450a5b9a97883dbc82f9b72e912ceb3dcf3c74d6c3403bbdcc516db9b5ee5
+  upstream helper iterator gate 40 cases, 24 valid, 16 rejected,
+  exact rc in 3 source modes, DET2, 240 bridge attempts, 144 target runs
+  expanded lexical gate 45 valid, 24 rejected, 540 target executions
+  repeat-loop optimizer gate 216 values, 12 active traps,
+  19 exact historical raw TIR byte receipts
+  original native/Surface/direct-TIR repeat policy gate unchanged.

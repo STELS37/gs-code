@@ -1,0 +1,56 @@
+import "tools/gs-typed-ir/gs_surface_decl_env.gs"
+/// Populate a benign authored lexical-identity fixture.
+effect(mmap) fn fill_lex(m:int)->int = (buf_set_u64(m + o_merged(), 0, 7814703437733441327) +
+ buf_set_u64(m + o_merged(), 8, 8223677580150077541) +
+ buf_set_u64(m + o_merged(), 16, 3270850788777620325) +
+ buf_set_u64(m + o_merged(), 24, 7142841403094430320) +
+ buf_set_u64(m + o_merged(), 32, 7957695010997824623) +
+ buf_set_u64(m + o_merged(), 40, 7310034288272565792) +
+ buf_set_u64(m + o_merged(), 48, 7593470432781929006) +
+ buf_set_u64(m + o_merged(), 56, 8389758871604373614) +
+ buf_set_u64(m + o_merged(), 64, 7582505003418741883) +
+ buf_set_u64(m + o_merged(), 72, 8387228882599507054) +
+ buf_set_u64(m + o_merged(), 80, 3476062504960553504) +
+ buf_set_u64(m + o_merged(), 88, 7816886869339564347) +
+ buf_set_u64(m + o_merged(), 96, 8389758855682225253) +
+ buf_set_u64(m + o_merged(), 104, 8664206856684271677) +
+ buf_set_u64(m + o_merged(), 112, 7813304588716829755) +
+ buf_set_u64(m + o_merged(), 120, 4267228217211435641) +
+ buf_set_u64(m + o_merged(), 128, 7582488510744325245) +
+ buf_set_u64(m + o_merged(), 136, 8245921847187436654) +
+ buf_set_u64(m + o_merged(), 144, 3328195783209019680) +
+ buf_set_u64(m + o_merged(), 152, 9023921991001532718) +
+ buf_set_u64(m + o_merged(), 160, 7955954504341677420) +
+ buf_set_u64(m + o_merged(), 168, 8387228882666339700) +
+ buf_set_u64(m + o_merged(), 176, 8808324463767222816) +
+ buf_set_u64(m + o_merged(), 184, 8247626271655932203) +
+ buf_set_u64(m + o_merged(), 192, 3132301271536640110) +
+ buf_set_byte(m + o_merged(), 200, 111) +
+ buf_set_byte(m + o_merged(), 201, 110) +
+ buf_set_byte(m + o_merged(), 202, 108) +
+ buf_set_byte(m + o_merged(), 203, 121) +
+ buf_set_byte(m + o_merged(), 204, 59) +
+ buf_set_byte(m + o_merged(), 205, 125) +
+ buf_set_byte(m + o_merged(), 206, 10)) & 0;
+/// Verify the exact source occurrence identity contract before expansion.
+effect(mmap,write,exit_group) fn main()->int =
+ let m=sys_mmap_rw(4194304) in let lm=sys_mmap_rw(4194304) in
+ let init=fill_lex(m)+p2_s(m,24,207) in
+ let c=p2_collect_declarations(m+(init&0)) in
+ let r=(c!=0)?c:p2_lex_prepare(m,lm) in
+ let xo=p2_lex_id(m,m + o_merged() + 69,1) in let xi=p2_lex_id(m,m + o_merged() + 99,1) in
+ let ro=p2_lex_id(m,m + o_merged() + 81,1) in let io=p2_lex_id(m,m + o_merged() + 133,1) in let il=p2_lex_id(m,m + o_merged() + 145,1) in
+ let z=p2_lex_id(m,m + o_merged() + 177,1) in let ol=p2_lex_id(m,m + o_merged() + 117,4) in
+ (r!=0 || xo<=0 || xi<=0 || xo==xi || ro<=0 || io<=0 || il<=0 || io==il || z<=0 || ol<=0 ||
+ p2_lex_alpha(m,xo)!=0 || p2_lex_alpha(m,xi)!=1 ||
+ p2_lex_registry_key(m,0,m + o_merged() + 69,1) <= 4294967296 ||
+ p2_lex_registry_key(m,0,m + o_merged() + 69,1) == p2_lex_registry_key(m,0,m + o_merged() + 99,1) ||
+ p2_lex_registry_key(m,0,m + o_merged() + 69,1) == p2_lex_registry_key(m,1,m + o_merged() + 69,1) ||
+ p2_lex_registry_key(m,7,m + o_merged() + 183,1) != 7 ||
+  p2_lex_id(m,m + o_merged() + 105,1)!=xo || p2_lex_id(m,m + o_merged() + 111,1)!=xi ||
+ p2_lex_id(m,m + o_merged() + 164,1)!=xo || p2_lex_id(m,m + o_merged() + 198,1)!=xo ||
+ p2_lex_id(m,m + o_merged() + 109,1)!=ro || p2_lex_id(m,m + o_merged() + 155,1)!=ro || p2_lex_id(m,m + o_merged() + 194,1)!=ro ||
+ p2_lex_id(m,m + o_merged() + 153,1)!=io || p2_lex_id(m,m + o_merged() + 157,1)!=il || p2_lex_id(m,m + o_merged() + 196,1)!=io ||
+ p2_lex_alpha(m,il)!=1 || p2_lex_alpha(m,z)!=1 || p2_lex_id(m,m + o_merged() + 183,1)!=0 ||
+ p2_lex_id(m,m + o_merged() + 200,4)!=0 || p2_lex_g(m,88)!=1) ? sys_exit(1) :
+ let w=sys_write(1,"LEXICAL_IDENTITY_OK\n",20) in sys_exit((w==20)?0:2);
