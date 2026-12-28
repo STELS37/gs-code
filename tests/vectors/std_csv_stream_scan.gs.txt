@@ -1,0 +1,129 @@
+
+/// Verify a receipt against independently fixed offsets, lengths and columns.
+effect(mmap) fn csvst_qa_receipt(k:int,i:int,out:int)->int =
+  k<0 || k>2 ? -1 :
+  let r=out+i*24 in
+  let cols=k==1 ? 1 : 2 in let start=k==0 ? 0 : k==1 ? 10 : 12 in
+  let n=k==0 ? 10 : k==1 ? 2 : 1 in
+  buf_u64(r,0)==cols && buf_u64(r,8)==start && buf_u64(r,16)==n ? k+1 : -1;
+
+/// Feed a chunk at each chosen partition cut; the accumulator carries previous cut and checked rows.
+effect(mmap) fn csvst_qa_cut(acc:int,i:int,p:int,mask:int)->int =
+  acc<0 ? acc : (i!=12 && ((mask>>i)&1)==0) ? acc :
+  let prev=acc>>3 in let k=acc&7 in let n=i+1-prev in
+  let c=p+64 in let out=p+256 in
+  let got=std_csv_stream_feed(c,p+prev,n,out,n) in
+  got!=n || std_csv_stream_status(c)!=0 || std_csv_stream_offset(c)!=i+1 ? -1 :
+  let nr=std_csv_stream_last_rows(c) in
+  let a=iterate(csvst_qa_receipt,nr,k,out) in a<0 ? -2 : ((i+1)<<3)+a;
+
+/// Verify all 4096 possible chunk cuts of a multi-row stream including doubled quote and CRLF cuts.
+effect(mmap) fn csvst_qa_partition(rc:int,mask:int,p:int)->int =
+  rc!=0 ? rc :
+  let c=p+64 in let out=p+256 in let ini=std_csv_stream_init(c,64,5) in
+  let a=iterate(csvst_qa_cut,13,ini,p,mask) in
+  a!=106 || std_csv_stream_pending_bytes(c)!=1 ? 1 :
+  let got=std_csv_stream_finish(c,out) in
+  got!=1 || std_csv_stream_status(c)!=1 || std_csv_stream_offset(c)!=13 ||
+    std_csv_stream_pending_bytes(c)!=0 || csvst_qa_receipt(2,0,out)!=3 ? 2 :
+  let again=std_csv_stream_finish(c,0) in
+  again!=0 || std_csv_stream_last_rows(c)!=0 || std_csv_stream_feed(c,p,1,out,1)!=-4 ? 3 : 0;
+
+/// Verify conservative capacity backpressure, one output slot with remaining chunk repeatedly.
+effect(mmap) fn csvst_qa_one_slot(acc:int,i:int,p:int)->int =
+  acc<0 ? acc :
+  let c=p+64 in let out=p+256 in
+  let got=std_csv_stream_feed(c,p+i,13-i,out,1) in
+  got!=1 || std_csv_stream_offset(c)!=i+1 ? -1 :
+  let nr=std_csv_stream_last_rows(c) in iterate(csvst_qa_receipt,nr,acc,out);
+
+/// Test empty stream, exact-at-limit record and error offsets under chunk splitting.
+effect(mmap) fn csvst_qa_bounds(p:int)->int =
+  let c=p+64 in let out=p+256 in
+  let a=std_csv_stream_init(c,2,2) in
+  let z=std_csv_stream_feed(c,0,0,0,0) in
+  a!=0 || z!=0 || std_csv_stream_finish(c,0)!=0 ? 5 :
+  let b=std_csv_stream_init(c,2,2) in
+  let w=buf_set_u64(p,0,6644849) in
+  let n=std_csv_stream_feed(c+(b&0)+(w&0),p,3,out,3) in
+  n!=2 || std_csv_stream_status(c)!=-3 || std_csv_stream_offset(c)!=2 ||
+    std_csv_stream_pending_bytes(c)!=2 || std_csv_stream_finish(c,out)!=-3 ? 6 :
+  let d=std_csv_stream_init(c,2,2) in
+  let t=buf_set_u64(p,0,2673) in
+  let g=std_csv_stream_feed(c+(d&0)+(t&0),p,2,out,2) in
+  g!=2 || std_csv_stream_last_rows(c)!=1 || buf_u64(out,0)!=1 ||
+    buf_u64(out,8)!=0 || buf_u64(out,16)!=2 ||
+    std_csv_stream_finish(c,0)!=0 ? 7 :
+  let e=std_csv_stream_init(c,16,2) in
+  let q=buf_set_u64(p,0,11308) in
+  let x=std_csv_stream_feed(c+(e&0)+(q&0),p,2,out,2) in
+  x!=1 || std_csv_stream_status(c)!=-2 || std_csv_stream_offset(c)!=1 ||
+    std_csv_stream_feed(c,p,1,out,1)!=-2 ? 8 : 0;
+
+/// Test valid preceding receipts, sticky errors, EOF failures, and rejected calls without loss.
+effect(mmap) fn csvst_qa_errors(p:int)->int =
+  let c=p+64 in let out=p+256 in
+  let a=std_csv_stream_init(c,16,8) in
+  let w=buf_set_u64(p,0,577833585) in
+  let n=std_csv_stream_feed(c+(a&0)+(w&0),p,4,out,4) in
+  n!=3 || std_csv_stream_last_rows(c)!=1 || std_csv_stream_status(c)!=-1 ||
+    std_csv_stream_offset(c)!=3 || buf_u64(out,0)!=1 || buf_u64(out,16)!=2 ? 9 :
+  let b=std_csv_stream_init(c,16,8) in let t=buf_set_byte(p,0,34) in
+  let f=std_csv_stream_feed(c+(b&0)+(t&0),p,1,out,1) in
+  f!=1 || std_csv_stream_finish(c,out)!=-1 || std_csv_stream_offset(c)!=1 ||
+    std_csv_stream_last_rows(c)!=0 ? 10 :
+  let d=std_csv_stream_init(c,16,8) in let u=buf_set_byte(p,0,13) in
+  let k=std_csv_stream_feed(c+(d&0)+(u&0),p,1,out,1) in
+  k!=1 || std_csv_stream_finish(c,out)!=-1 || std_csv_stream_offset(c)!=1 ? 11 :
+  let e=std_csv_stream_init(c,16,8) in let v=buf_set_byte(p,0,98) in
+  let m=std_csv_stream_feed(c+(e&0)+(v&0),p,1,out,1) in
+  m!=1 || std_csv_stream_feed(c,p,1,out,0)!=-4 ||
+    std_csv_stream_feed(c,0,1,out,1)!=-4 ||
+    std_csv_stream_finish(c,0)!=-4 || std_csv_stream_status(c)!=0 ||
+    std_csv_stream_offset(c)!=1 ||
+    std_csv_stream_finish(c,out)!=1 || buf_u64(out,0)!=1 || buf_u64(out,16)!=1 ? 12 : 0;
+
+
+/// Initialize an arbitrary byte buffer for bounded stress scenarios.
+effect(mmap) fn csvst_qa_fill(p:int,i:int,v:int)->int =
+  let w=buf_set_byte(p,i,v) in p+(w&0);
+
+/// A long unterminated row crossing many small capacity-limited pushes.
+effect(mmap) fn csvst_qa_long_step(rc:int,i:int,p:int,c:int)->int =
+  rc!=0 ? rc :
+  let n=std_csv_stream_feed(c,p+i*128,65536-i*128,c+64,128) in
+  n!=128 || std_csv_stream_last_rows(c)!=0 || std_csv_stream_pending_bytes(c)!=(i+1)*128 ? 14 : 0;
+
+/// Consume the largest possible receipt density, checking the output canary per call.
+effect(mmap) fn csvst_qa_dense_step(rc:int,i:int,p:int,c:int)->int =
+  rc!=0 ? rc :
+  let out=c+64 in let n=std_csv_stream_feed(c,p+i,8192-i,out,1) in
+  n!=1 || std_csv_stream_last_rows(c)!=1 || buf_u64(out,0)!=1 ||
+    buf_u64(out,8)!=i || buf_u64(out,16)!=1 || buf_u64(out,24)!=12345678 ? 15 : 0;
+
+/// Verify linear bounded processing of a large row and a densely terminated stream.
+effect(mmap) fn csvst_qa_stress()->int =
+  let p=sys_mmap_rw(131072) in let c=p+65536 in let out=c+64 in
+  let filled=iterate(csvst_qa_fill,65536,p,120) in let init=std_csv_stream_init(c+(filled&0),65536,4) in
+  let a=iterate(csvst_qa_long_step,512,init,p,c) in a!=0 ? a :
+  std_csv_stream_finish(c,out)!=1 || buf_u64(out,0)!=1 || buf_u64(out,8)!=0 ||
+    buf_u64(out,16)!=65536 ? 16 :
+  let x=iterate(csvst_qa_fill,8192,p,10) in let ini=std_csv_stream_init(c+(x&0),1,1) in
+  let can=buf_set_u64(out,24,12345678) in
+  let z=iterate(csvst_qa_dense_step,8192,ini+(can&0),p,c) in z!=0 ? z :
+  std_csv_stream_finish(c,0)!=0 || std_csv_stream_offset(c)!=8192 ? 17 : 0;
+
+/// Verify chunk partition invariance, bounded backpressure, and exact error positions.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in
+  let w=buf_set_u64(p,0,3180115338400522530) in
+  let v=buf_set_u64(p+(w&0),8,189154200077) in
+  let a=iterate(csvst_qa_partition,4096,0,p+(v&0)) in
+  a!=0 ? sys_exit(a) :
+  let c=p+64 in let out=p+256 in let d=std_csv_stream_init(c,64,5) in
+  let b=iterate(csvst_qa_one_slot,13,d,p) in
+  b!=2 || std_csv_stream_finish(c,out)!=1 || csvst_qa_receipt(2,0,out)!=3 ? sys_exit(4) :
+  let e=csvst_qa_bounds(p) in e!=0 ? sys_exit(e) :
+  let f=csvst_qa_errors(p) in f!=0 ? sys_exit(f) :
+  std_csv_stream_context_size()!=64 || std_csv_stream_row_size()!=24 ? sys_exit(13) :
+  sys_exit(csvst_qa_stress());
