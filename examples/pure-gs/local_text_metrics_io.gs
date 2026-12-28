@@ -74,10 +74,12 @@ effect(write) fn tm_report(rc:int)->int =
     rc==7 ? sys_write(2,"write error\n",12) :
     rc==9 ? sys_write(2,"unknown schema\n",15) :
     rc==10 ? sys_write(2,"wrong project\n",14) :
+    rc==11 ? sys_write(2,"unexpected argument; use stdin\n",31) :
     sys_write(2,"internal error\n",15) in rc+(n&0);
 
-/// Fixed mode 1/2=analyze v1/v2, 3/4=inspect v1/v2, 5=migrate.
+/// Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 effect(mmap,read,write) fn tm_run(mode:int)->int =
+  cli_argc()>1 ? 11 :
   let p=sys_mmap_rw(8192) in p<=0 ? 8 :
   let n=iterate(tm_read_step,4097,0,p) in
   n==-5000 ? 6 : n==-5001 ? (mode<=2 ? 3 : 5) : n>=0 ? 8 :

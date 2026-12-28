@@ -1237,7 +1237,7 @@ examples/pure-gs/local_text_metrics_io.gs:50	tm_write	(p:int,n:int)->int	write	R
 examples/pure-gs/local_text_metrics_io.gs:54	tm_run_analyze	(p:int,n:int,version:int)->int	buf,write	Analyze raw bytes, then emit the specified exact summary schema.
 examples/pure-gs/local_text_metrics_io.gs:59	tm_run_data	(p:int,n:int,mode:int)->int	buf,write	Inspect or explicitly migrate only a validated supplied summary.
 examples/pure-gs/local_text_metrics_io.gs:68	tm_report	(rc:int)->int	write	Report errors on stderr when possible; return authoritative normal code.
-examples/pure-gs/local_text_metrics_io.gs:80	tm_run	(mode:int)->int	mmap,read,write	Fixed mode 1/2=analyze v1/v2, 3/4=inspect v1/v2, 5=migrate.
+examples/pure-gs/local_text_metrics_io.gs:81	tm_run	(mode:int)->int	mmap,read,write	Fixed stdin-only mode: 1/2 analyze, 3/4 inspect, 5 migrate; extra arguments reject before reading.
 examples/pure-gs/local_text_metrics_migrate_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_v1.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.

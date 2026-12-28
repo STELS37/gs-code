@@ -59,7 +59,10 @@ are explicit compatibility entry artifacts from one reviewed source revision,
 not historical independently released versions of an application or a GS
 language compatibility profile.
 
-Choose the entry by input format; file names do not select a parser. The v1
+Choose the entry by input format.
+All five stdin-only entry artifacts accept no arguments.
+Use redirection or a pipe; a file name or an option does not select input.
+Any extra argument, including --help or --, rejects before reading stdin. The v1
 and v2 analyzers always consume raw UTF-8 bytes, not GSLP summaries. In the
 example above, feeding new.data to v2 succeeds because its 32 serialized bytes
 are valid UTF-8, but it summarizes those bytes, not the original 10-byte text.
@@ -113,8 +116,9 @@ Normal exits (diagnostics LF terminated where stderr writable):
   8 internal error
   9 unknown schema (including v1 inspector receiving v2)
  10 wrong project (kind not text_metrics)
-Malformed input, invalid data and read/internal failures produce no success
-stdout. A returned short write may leave partial output; require rc0.
+ 11 unexpected argument; use stdin: any extra argument, before reading
+Malformed input, invalid data, read/internal failures and unexpected arguments
+produce no success stdout. A returned short write may leave partial output; require rc0.
 Signal termination before read/write returns (e.g. broken pipe) is outside
 this normal table. A failed diagnostic stream may suppress error text.
 
@@ -132,11 +136,16 @@ Fixed local ordinary gate gs-app-local-text-metrics-reference in ci/checks.tsv:
     compiles scalar checks twice, checks exact artifact bytes and ELF64,
     each fixture against both entry copies, both scalar executions, own
     closed stdin/stdout I/O error controls for all five entries.
+  - Eight extra-argument rejections per entry and build (four singles, multiple
+    arguments, malformed input, closed stdin, closed stderr). The diagnostic
+    stream failure control covers only argument rejection; allocation failure
+    is not simulated. Exact argument policy/status lines have separate missing,
+    duplicate and altered-line documentation controls.
 The shared header/presence-only contract and cross-kind fixtures are described
 in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
 
 Normative expected local gate receipt (not a release claim):
-GS_APP_LOCAL_TEXT_METRICS_REFERENCE=PASS cases=108 valid=69 reject=39 pure_assertions=41 det=2/2 transport_io=20 target=x86_64-linux-elf64
+GS_APP_LOCAL_TEXT_METRICS_REFERENCE=PASS cases=108 valid=69 reject=39 pure_assertions=41 det=2/2 transport_io=20 argv_rejects=80 target=x86_64-linux-elf64
 
 Guide and mapped fixtures describe a small source-only proof; no full app
 lifecycle, stable toolchain, actual on-disk project lock, cross-platform/raw-opt
