@@ -1,0 +1,30 @@
+import "std/codec_bin_wire.gs"
+
+/// Independent CBOR byte decomposition by arithmetic quotient and remainder; not a validity or parser check.
+fn prefixqa_cbor(ok:int,b:int)->int =
+  let m=b/32 in let ai=b%32 in
+  ok==1 && std_cbor_major(b)==m && std_cbor_ai(b)==ai ? 1 : 0;
+/// Literal MessagePack high-nibble group table: 1 pos, 2 neg, 3 map, 4 array, 5 str, 0 other.
+fn prefixqa_msgclass(b:int)->int =
+  b==193 ? 6 : (2450051943827050769 >> ((b/16)*4))&15;
+/// Compare every fixed-prefix predicate with the independent class; class 6 is the reserved never-used byte.
+fn prefixqa_msgpack(ok:int,b:int)->int =
+  let c=prefixqa_msgclass(b) in
+  ok==1 &&
+  std_msgpack_is_pos_fixint(b)==(c==1 ? 1 : 0) &&
+  std_msgpack_is_neg_fixint(b)==(c==2 ? 1 : 0) &&
+  std_msgpack_is_fixmap(b)==(c==3 ? 1 : 0) &&
+  std_msgpack_is_fixarray(b)==(c==4 ? 1 : 0) &&
+  std_msgpack_is_fixstr(b)==(c==5 ? 1 : 0) &&
+  std_msgpack_is_never_used(b)==(c==6 ? 1 : 0) ? 1 : 0;
+/// Exact simple-value constants and their CBOR major/additional-info decomposition.
+fn prefixqa_constants()->bool =
+  std_cbor_false()==244 && std_cbor_true()==245 && std_cbor_null()==246 &&
+  std_cbor_major(std_cbor_false())==7 && std_cbor_ai(std_cbor_false())==20 &&
+  std_cbor_major(std_cbor_true())==7 && std_cbor_ai(std_cbor_true())==21 &&
+  std_cbor_major(std_cbor_null())==7 && std_cbor_ai(std_cbor_null())==22;
+/// Exhaust the complete byte domain for local first-byte classifiers only, not complete data-item validity.
+effect(exit) fn main()->int =
+  sys_exit(prefixqa_constants()==false ? 1 :
+    iterate(prefixqa_cbor,256,1)!=1 ? 2 :
+    iterate(prefixqa_msgpack,256,1)!=1 ? 3 : 0);
