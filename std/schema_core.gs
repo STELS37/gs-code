@@ -1555,6 +1555,201 @@ effect(mmap) fn std_trow_projection_apply(c:int,p:int,n:int,s:int,d:int,pair:int
   let f=trow_put(e,8,buf_u64(d,8)) in let g=trow_put(f,16,buf_u64(b,8)) in
   trow_put(g,24,1)&0;
 
+
+// Canonical typed schema projection plan interchange GSP1 (explicit opt-in).
+// Magic "GSP1"; source schema then destination schema: canonical signed-i64
+// ZigZag v2 nonzero revision, canonical u63 count 1..256, count descriptors
+// [one tag type+8*nullable, canonical u63 max]. Exact identities compared
+// against both supplied immutable schemas, not just a revision or digest.
+// Then exactly destination-count ordered rules: kind byte COPY=0 plus u63
+// source index, NULL=1 with no payload, CONSTANT=2 with destination-typed
+// payload (canonical signed-i64, bool byte 0/1, or u63 length + exact bytes).
+// Text/opaque constants retain empty vs null, strict UTF8 and schema maximum,
+// combined owned default bytes <=65536. Offsets reconstructed contiguously;
+// no pointers, padding, trailing bytes, implicit coercion or version fallback.
+// Exact full-domain maximum GSP1 bytes 73493: 256+256 descriptors each 10B,
+// both revisions 10B/counts 2B, 255 11B i64 constants and one 4B +65536B text.
+// Caller-owned scratch416B and schema pair16B [source spec,destination spec].
+// Immutable, valid mapped disjoint extents throughout each call. Encoding
+// validates entire in-memory plan then measures before writing; decoding
+// validates whole exact wire and measures plan before writing header/rules/
+// owned defaults. No sink modification on rejection; no crash/concurrent
+// atomicity or authentication claim. Decode returns exact native plan bytes;
+// encode returns exact wire bytes. Separate measure APIs, no autodetection.
+// -1 malformed/truncated/noncanonical/version/unknown kind or invalid schema
+// tag/zero revision/count; -2 exact well-formed schema identity mismatch;
+// -3 invalid typed rule/value; -4 API/geometry/capacity; -5 unsupported bound.
+// Validation is ordered by grammar; an earlier mismatch can precede later
+// malformed input. In-memory plan validation errors retain existing classes.
+
+/// Explicit portable plan wire version.
+fn std_trow_projection_wire_version()->int = 1;
+
+/// Exact attainable upper bound over the complete supported GSP1 domain.
+fn std_trow_projection_wire_max_bytes()->int = 73493;
+
+/// Caller-owned validation/codec context, retaining no pointers across calls.
+fn std_trow_projection_wire_context_size()->int = 416;
+
+/// Exact pair of immutable expected source/destination schema specifications.
+fn std_trow_projection_wire_schema_pair_size()->int = 16;
+
+/// Initialize the exact schema pair only after both bounded schemas validate.
+effect(mmap) fn std_trow_projection_wire_schema_pair_init(p:int,s:int,d:int)->int =
+  p==0 || rp_schema_bounded(s)!=1 || rp_schema_bounded(d)!=1 ? -4 :
+  let a=trow_put(p,0,s) in trow_put(a,8,d)&0;
+
+/// Measure or emit one exact schema descriptor from validated owned plan.
+effect(mmap) fn gp1_enc_col(c:int,i:int,out:int,cols:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let sc=cols+24*i in
+  let a=rw_outb(c,out,buf_u64(sc,0)+8*buf_u64(sc,8)) in
+  rw_outvar(a,out,buf_u64(sc,16));
+
+/// Measure or emit one exact schema identity and ordered descriptor list.
+effect(mmap) fn gp1_enc_schema(c:int,out:int,cols:int,count:int,revision:int)->int =
+  let a=rw2_outsigned(c,out,revision) in let b=rw_outvar(a,out,count) in
+  iterate(gp1_enc_col,count,b,out,cols);
+
+/// Measure or emit one prevalidated typed mapping rule, no redundant lanes.
+effect(mmap) fn gp1_enc_rule(c:int,i:int,out:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let p=buf_u64(c,24) in let r=rp_rules(p)+32*i in
+  let kind=buf_u64(r,0) in let a=rw_outb(c,out,kind) in
+  kind==0 ? rw_outvar(a,out,buf_u64(r,8)) :
+  kind==1 ? a :
+  let typ=buf_u64(rp_dst(p)+24*i,0) in let v=buf_u64(r,16) in
+  typ==1 ? rw2_outsigned(a,out,v) :
+  typ==2 ? rw_outb(a,out,v) :
+  let n=buf_u64(r,24) in let b=rw_outvar(a,out,n) in
+  rw_outspan(b,out,rp_defaults(p)+v,n);
+
+/// Shared deterministic measure/emission pass over an exactly validated plan.
+effect(mmap) fn gp1_enc_pass(c:int,p:int,out:int,cap:int,mode:int)->int =
+  let a=rw_init(c,p,0,cap,mode) in
+  let b=rw_outb(a,out,71) in let d=rw_outb(b,out,83) in
+  let e=rw_outb(d,out,80) in let f=rw_outb(e,out,49) in
+  let g=gp1_enc_schema(f,out,p+64,buf_u64(p,16),buf_u64(p,32)) in
+  let h=gp1_enc_schema(g,out,rp_dst(p),buf_u64(p,24),buf_u64(p,40)) in
+  iterate(gp1_enc_rule,buf_u64(p,24),h,out);
+
+/// Validate complete exact native plan and measure its canonical portable GSP1 bytes.
+effect(mmap) fn std_trow_projection_wire_measure(c:int,p:int,n:int,schemas:int)->int =
+  c==0 || p==0 || schemas==0 ? -4 :
+  let rc=rp_plan_check(c,p,n,buf_u64(schemas,0),buf_u64(schemas,8)) in
+  rc<0 ? rc :
+  let a=gp1_enc_pass(c,p,0,73493,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : buf_u64(a,8);
+
+/// Atomically encode canonical GSP1 bytes after full exact plan and capacity preflight.
+effect(mmap) fn std_trow_projection_wire_encode(c:int,p:int,n:int,schemas:int,out:int,cap:int)->int =
+  c==0 || out==0 || cap<0 ? -4 :
+  let need=std_trow_projection_wire_measure(c,p,n,schemas) in
+  need<0 ? need : need>cap ? -4 :
+  let a=gp1_enc_pass(c,p,out,need,1) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : buf_u64(a,8);
+
+/// Strictly compare one well-formed wire schema descriptor with its expected identity.
+effect(mmap) fn gp1_dec_col(c:int,i:int,wire:int,cols:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let sc=cols+24*i in let tag=rw_inb(c,wire) in
+  buf_u64(c,0)<0 ? c :
+  ((tag>=1 && tag<=4) || (tag>=9 && tag<=12))==false ? rw_err(c,-1) :
+  tag!=buf_u64(sc,0)+8*buf_u64(sc,8) ? rw_err(c,-2) :
+  let mx=rw_invar(c,wire) in buf_u64(c,0)<0 ? c :
+  mx!=buf_u64(sc,16) ? rw_err(c,-2) : c;
+
+/// Strict signed revision/count and exact ordered schema identity.
+effect(mmap) fn gp1_dec_schema(c:int,wire:int,s:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let rev=rw2_insigned(c,wire) in buf_u64(c,0)<0 ? c :
+  rev==0 ? rw_err(c,-1) : rev!=buf_u64(s,16) ? rw_err(c,-2) :
+  let cols=rw_invar(c,wire) in buf_u64(c,0)<0 ? c :
+  cols==0 ? rw_err(c,-1) : cols>256 ? rw_err(c,-5) :
+  cols!=buf_u64(s,8) ? rw_err(c,-2) :
+  iterate(gp1_dec_col,cols,c,wire,buf_u64(s,0));
+
+/// Commit one canonical rule only during the fully validated second pass.
+effect(mmap) fn gp1_dec_store(c:int,i:int,kind:int,idx:int,v:int,n:int)->int =
+  buf_u64(c,0)<0 || buf_u64(c,48)==0 ? c :
+  let p=rp_rules(buf_u64(c,64))+32*i in
+  let a=trow_put(p,0,kind) in let b=trow_put(a,8,idx) in
+  let d=trow_put(b,16,v) in c+(trow_put(d,24,n)&0);
+
+/// Read exact default bytes and preserve contiguous canonical stored offsets.
+effect(mmap) fn gp1_dec_text(c:int,i:int,wire:int,typ:int,maxn:int)->int =
+  let n=rw_invar(c,wire) in buf_u64(c,0)<0 ? c :
+  n>maxn ? rw_err(c,-3) :
+  let used=buf_u64(c,16) in n>65536-used ? rw_err(c,-5) :
+  rw_range(c,n)==false ? rw_err(c,-1) :
+  let pos=buf_u64(c,8) in
+  let a=typ==4 ? rw_utf8(c,wire+pos,n) : c in
+  buf_u64(a,0)<0 ? a :
+  let cp=buf_u64(a,48)==0 || n==0 ? 0 :
+    buf_copy(rp_defaults(buf_u64(a,64))+used,wire+pos,n) in
+  let b=gp1_dec_store(a+(cp&0),i,2,0,used,n) in
+  let d=trow_put(b,16,used+n) in rw_add(d,n);
+
+/// Decode exact typed COPY, NULL or CONSTANT rule without implicit conversion.
+effect(mmap) fn gp1_dec_rule(c:int,i:int,wire:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let s=buf_u64(c,24) in let d=buf_u64(c,32) in
+  let ds=buf_u64(d,0)+24*i in let typ=buf_u64(ds,0) in
+  let kind=rw_inb(c,wire) in buf_u64(c,0)<0 ? c :
+  kind==0 ?
+    let idx=rw_invar(c,wire) in buf_u64(c,0)<0 ? c :
+    idx>=buf_u64(s,8) ? rw_err(c,-3) :
+    buf_u64(buf_u64(s,0)+24*idx,0)!=typ ? rw_err(c,-3) :
+    gp1_dec_store(c,i,0,idx,0,0) :
+  kind==1 ?
+    (buf_u64(ds,8)!=1 ? rw_err(c,-3) : gp1_dec_store(c,i,1,0,0,0)) :
+  kind!=2 ? rw_err(c,-1) :
+  typ==1 ? (let v=rw2_insigned(c,wire) in gp1_dec_store(c,i,2,0,v,0)) :
+  typ==2 ? (let v=rw_inb(c,wire) in v<0 ? c : v>1 ? rw_err(c,-3) :
+    gp1_dec_store(c,i,2,0,v,0)) :
+  gp1_dec_text(c,i,wire,typ,buf_u64(ds,16));
+
+/// Full strict GSP1 grammar pass with exact exhaustion and owned default measure.
+effect(mmap) fn gp1_dec_pass(c:int,s:int,d:int,wire:int,n:int,out:int)->int =
+  let a=rw_init(c,s,d,n,out==0 ? 0 : 1) in let b=trow_put(a,64,out) in
+  let h=rw_inb(b,wire) in let j=rw_inb(b,wire) in
+  let k=rw_inb(b,wire) in let l=rw_inb(b,wire) in
+  h!=71 || j!=83 || k!=80 || l!=49 ? rw_err(b,-1) :
+  let e=gp1_dec_schema(b,wire,s) in let f=gp1_dec_schema(e,wire,d) in
+  let g=iterate(gp1_dec_rule,buf_u64(d,8),f,wire) in
+  buf_u64(g,0)<0 ? g : buf_u64(g,8)!=n ? rw_err(g,-1) : g;
+
+/// Validate entire exact portable GSP1 input and measure reconstructed native plan.
+effect(mmap) fn std_trow_projection_wire_decode_measure(c:int,wire:int,n:int,schemas:int)->int =
+  c==0 || schemas==0 || n<0 || (n>0 && wire==0) ? -4 :
+  n>73493 ? -5 :
+  let s=buf_u64(schemas,0) in let d=buf_u64(schemas,8) in
+  rp_schema_bounded(s)!=1 || rp_schema_bounded(d)!=1 ? -4 :
+  let a=gp1_dec_pass(c,s,d,wire,n,0) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) :
+  std_trow_projection_plan_bytes(buf_u64(s,8),buf_u64(d,8),buf_u64(a,16));
+
+/// Publish already checked exact native v1 plan header and owned schema descriptors.
+effect(mmap) fn gp1_plan_header(p:int,s:int,d:int,size:int,defaults:int)->int =
+  let ns=buf_u64(s,8) in let nd=buf_u64(d,8) in
+  let a=trow_put(p,0,1) in let b=trow_put(a,8,size) in
+  let e=trow_put(b,16,ns) in let f=trow_put(e,24,nd) in
+  let g=trow_put(f,32,buf_u64(s,16)) in let h=trow_put(g,40,buf_u64(d,16)) in
+  let j=trow_put(h,48,defaults) in let k=trow_put(j,56,0) in
+  let cp=buf_copy(k+64,buf_u64(s,0),24*ns) in
+  p+(buf_copy(rp_dst(k)+(cp&0),buf_u64(d,0),24*nd)&0);
+
+/// Atomically reconstruct exact owned native plan from strict GSP1 input.
+effect(mmap) fn std_trow_projection_wire_decode(c:int,wire:int,n:int,schemas:int,out:int,cap:int)->int =
+  c==0 || out==0 || cap<0 ? -4 :
+  let size=std_trow_projection_wire_decode_measure(c,wire,n,schemas) in
+  size<0 ? size : size>cap ? -4 :
+  let s=buf_u64(schemas,0) in let d=buf_u64(schemas,8) in
+  let bytes=size-64-24*buf_u64(s,8)-56*buf_u64(d,8) in
+  let p=gp1_plan_header(out,s,d,size,bytes) in
+  let a=gp1_dec_pass(c,s,d,wire,n,p) in
+  buf_u64(a,0)<0 ? buf_u64(a,0) : size;
+
 // GSR2 exact-frame incremental row cursor. Caller declares one frame length
 // and absolute base, allowing trailing bytes from the next frame to remain
 // unconsumed. Schema/staging/destination geometry is immutable and disjoint.
