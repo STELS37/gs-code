@@ -18213,6 +18213,8 @@ std/csv_codec.gs:25	csvs_validate_record	(rec_len: int, max_rec_len: int, col_co
 std/csv_codec.gs:32	std_csv_err_overflow	() -> int	-	[csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
 std/csv_codec.gs:35	std_csv_err_unclosed_quote	() -> int	-	Restored Wave 7 (4e6e0510e): CSV unclosed quote error code.
 std/csv_codec.gs:38	std_csv_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
+std/csv_codec.gs:44	csvs_scan_octet	(state:int,i:int,p:int,limit:int)->int	buf	Scan one byte of a single CSV record; propagate the first structural or column error.
+std/csv_codec.gs:58	std_csv_record_columns	(p:int,n:int,max_record_len:int,max_cols:int)->int	buf	Reads no bytes unless the caller-supplied record budget and slice are valid.
 std/durable-queue.gs:6	std_dq_table_words	() -> int	-	[durable-queue] std dq table words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/durable-queue.gs:10	std_dq_slot_words	() -> int	-	Restored Wave 6 (dfaee1897): durable queue slot width in words.
 std/durable-queue.gs:13	std_dq_max_slots	() -> int	-	Restored Wave 7 (dfaee1897): durable queue maximum slot count.

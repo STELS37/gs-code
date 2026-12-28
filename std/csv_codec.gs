@@ -36,3 +36,27 @@ fn std_csv_err_unclosed_quote() -> int = 1;
 
 /// Restored Wave 8 PQC-safe std helper `std_csv_err_ok`.
 fn std_csv_err_ok() -> int = 0;
+
+// Bounded single-record CSV dialect: comma separator, doubled quotes, optional
+// final LF/CRLF. All other bytes are opaque (including CR/LF inside quotes).
+// Empty input is one empty field. Phase occupies 3 bits, count the upper bits.
+/// Scan one byte of a single CSV record; propagate the first structural or column error.
+effect(mmap) fn csvs_scan_octet(state:int,i:int,p:int,limit:int)->int =
+  state<0 ? state :
+  let b=buf_byte(p,i)&255 in let phase=state&7 in let cols=state>>3 in
+  phase==5 ? -1 :
+  phase==4 ? (b==10 ? (cols<<3)+5 : -1) :
+  phase==2 ? (cols<<3)+(b==34 ? 3 : 2) :
+  b==44 ? (cols>=limit ? -2 : (cols+1)<<3) :
+  b==13 ? (cols<<3)+4 : b==10 ? (cols<<3)+5 :
+  b==34 ? (phase==0 || phase==3 ? (cols<<3)+2 : -1) :
+  phase==3 ? -1 : (cols<<3)+1;
+
+/// Count fields in one readable byte slice, including trailing empty fields.
+/// Returns -1 for syntax, -2 for the column limit, -3 for invalid byte bounds.
+/// Reads no bytes unless the caller-supplied record budget and slice are valid.
+effect(mmap) fn std_csv_record_columns(p:int,n:int,max_record_len:int,max_cols:int)->int =
+  n<0 || n>max_record_len || n>1152921504606846974 || (p==0 && n>0) ? -3 :
+  max_cols<1 ? -2 :
+  let state=iterate(csvs_scan_octet,n,8,p,max_cols) in
+  state<0 ? state : ((state&7)==2 || (state&7)==4) ? -1 : state>>3;
