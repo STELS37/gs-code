@@ -1,0 +1,36 @@
+Surface checked integer arithmetic control-region contract v1
+
+Surface lowering targets the Typed IR checked i64 quotient/remainder
+profile (docs/tir-checked-divrem-v1.txt). Every executed / or % can have
+an observable arithmetic trap independently of whether the result is
+used. Removing an unused expression is therefore not valid merely
+because it has no memory side effect. Likewise, invariant operands are
+not evidence that a for loop executes at least once.
+
+The Surface textual TIR optimizer classifies / and % as potentially
+trapping until later arithmetic rules prove the exact operation safe.
+The same classification is used by its unused-let removal and loop
+invariant motion passes. No checked quotient/remainder expression is
+removed merely for lacking a use or moved out of its authored loop by
+the textual pass. Existing constant folding of safe arithmetic, dead
+control-region folding, Typed IR nontrapping arithmetic proofs and
+unrelated pure optimization remain available. This is not a change to
+the native expression syntax or a new exception-recovery mechanism.
+
+Before this correction a zero-iteration Surface loop containing 5/0
+or INT64_MIN/-1 returned 7 in raw mode but trapped after the textual
+optimizer hoisted the operation. An executed unused 5/0 returned 7 in
+optimized mode but trapped in raw mode because the textual DCE removed
+it. Equivalent defects affected %. Both are observable changes in
+ordinary evaluation and share the same missing checked-operation
+classification.
+
+The gs-surface-checked-divrem-control executable receipt exercises 94
+fixtures via raw and optimized Surface lowering, raw and optimized Typed
+IR, and x86_64/AArch64/Wasm32 execution. It verifies 648 exact values,
+480 active traps, 94 prior raw lowered IR byte hashes, four unrelated
+pure optimized IR byte hashes, 188 deterministic bridge IR comparisons,
+and six invalid authored expressions rejected in both Surface modes.
+The witnesses include empty/reversed/nested loops, conditional and
+while regions, unused values, helper-expanded arithmetic, dynamic
+operands, signed integer limits and unexecuted invalid typed source.

@@ -1,0 +1,95 @@
+#id	value_or_TRAP	old_raw_sha256	old_opt_pure_sha256	source
+div-straight-overflow	TRAP	4cb291b36582dfe69f1b30d4d11a0ac92912a07b253fc13bc6ac31a408308151	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;return a / b;}
+div-unused-overflow	TRAP	075bf6b11b03516d428e55999f705c99faa43b933af0237e1c9f943e12dd437e	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;let unused:int=a / b;return r;}
+div-loop-overflow0	7	242e8444d0fdbb9591e0420e8db98a508fd34a7d5aea7031c5ee656b7d1bee7a	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=a / b;r=k;}return r;}
+div-loop-unused-overflow0	7	6fcf79b3bf30bfb2c3bbb9561c74f25ebc085cbb9b9c6f2ab450183865f1e2de	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=a / b;}return r;}
+div-nested-overflow0	7	3ccfa06443d2bc5f2af67bf769cbb3cfaa7d84a4c3bc0ff7902bb88aef059eac	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..2{for j in 0..0{let k:int=a / b;r=k;}}return r;}
+div-branch-overflow0	7	b11cee0d576f09c7d1219d32c7381b96f2af08e06f850eecc3f7031769ac1ca0	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;if(0){let k:int=a / b;r=k;}return r;}
+div-while-overflow0	7	05e5ad9d9982f994624e90091509e6f4fff4defebe8f34ae389131b758f9f00e	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;while_bounded(2,0){let k:int=a / b;r=k;}return r;}
+div-helper-overflow0	7	abfa18e522e3f8b7738753ad116ce19c4af434c7fc76de247d62921a1aa30f1b	-	fn calc(a:int,b:int)->int{return a / b;}fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=calc(a,b);r=k;}return r;}
+div-conditional-loop-overflow0	7	056ce74a7b3d745916a37e49cf15eefc16201bd9d80fb09eb3d84e95b5ca0ba1	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{if(0){let k:int=a / b;r=k;}}return r;}
+div-loop-overflow1	TRAP	6f9ae026042d934e8496fae51b1982bf5af59e3efb3701b3e234daa7a2414e6b	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=a / b;r=k;}return r;}
+div-loop-unused-overflow1	TRAP	0b195e225752c52975d8f5c1924e223d7cdf4a2a084f614ccdf2fd35dcbe2057	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=a / b;}return r;}
+div-nested-overflow1	TRAP	d81233f326b7a9e054d68ba16dc4705245dcc4907b12ac3e46224f2e180ff9fc	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..2{for j in 0..1{let k:int=a / b;r=k;}}return r;}
+div-branch-overflow1	TRAP	21e60bcb614bef56a77d044e9899b1c36d73210b65af385e8443f976537ed803	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;if(1){let k:int=a / b;r=k;}return r;}
+div-while-overflow1	TRAP	a3eed25c4aa39a9552dc42bf99de4cf5527938ea7840349611b4f9b505698804	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;while_bounded(2,1){let k:int=a / b;r=k;}return r;}
+div-helper-overflow1	TRAP	32d89ae730f244328a14188c40f54a4983c37ae45cf8baa0ef785610d6b35fd8	-	fn calc(a:int,b:int)->int{return a / b;}fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=calc(a,b);r=k;}return r;}
+div-conditional-loop-overflow1	TRAP	8cbf27898eab8b12b5a08ffa981d9d48e7bcd29a360001eacdbd87f780b5d369	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{if(1){let k:int=a / b;r=k;}}return r;}
+div-reverse-overflow	7	e24abdb549578bab5c266f7618ff06ea3aad959731e387d7abaa3e5dd8a5a929	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 2..1{let k:int=a / b;r=k;}return r;}
+div-dynamic-overflow	TRAP	3c47bcf374682c46df5eedea9ea96d659cc689cb932366e712005ff60fa329ee	-	fn main()->int{let s:slice<i64,2>=arena();s[0]=-9223372036854775808;s[1]=-1;let a:int=s[0];let b:int=s[1];return a / b;}
+div-straight-zero	TRAP	e601a324f61a64c90133f06e7d165a7ceaac140841ca581ea69cf70eb13e5ec6	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;return a / b;}
+div-unused-zero	TRAP	337f6dedbf598336cff2984babc64f3b03ebaecd3c2cac630b9c629c7f68cebc	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;let unused:int=a / b;return r;}
+div-loop-zero0	7	80519900dc5273a53de4b17aa6c1b4a4390d926b24caf09a731a70a408fdbb40	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=a / b;r=k;}return r;}
+div-loop-unused-zero0	7	badd14f87033230db6973d45e24f68f81450d54e217a2bf9c1db2c80bae1b7df	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=a / b;}return r;}
+div-nested-zero0	7	b34e48d188bd97e47ac1ef0045dda1362a718ffe5530f9525b87ebc08ea4c2e7	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..2{for j in 0..0{let k:int=a / b;r=k;}}return r;}
+div-branch-zero0	7	c3b05d31a53cebb9c29a7f7426e2f300797ff919afacf92181297107c645c31d	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;if(0){let k:int=a / b;r=k;}return r;}
+div-while-zero0	7	be91434110464962574836ff6b4df24f31e62783c6ac3cc05fd556102e1dc9a6	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;while_bounded(2,0){let k:int=a / b;r=k;}return r;}
+div-helper-zero0	7	328203891bbaf84ad08383d755119b1df02f4f5eae897148f91f66c90239f972	-	fn calc(a:int,b:int)->int{return a / b;}fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=calc(a,b);r=k;}return r;}
+div-conditional-loop-zero0	7	ddd0af0c743b31de070a4360390d8776c2caba206cad166e4fa125fcc13e5988	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{if(0){let k:int=a / b;r=k;}}return r;}
+div-loop-zero1	TRAP	293eae3a9fd974672997f44dc1b7bb862aef5f665e91537f7623782300722db3	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=a / b;r=k;}return r;}
+div-loop-unused-zero1	TRAP	68fc584a6da2aa41c2161c31395898b31a2162e1660f74e8be2b0a253b4763da	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=a / b;}return r;}
+div-nested-zero1	TRAP	d55152928ed575ed4026969d893e4f0b5312dbc7000eee8ecb5a2d0d054b53f0	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..2{for j in 0..1{let k:int=a / b;r=k;}}return r;}
+div-branch-zero1	TRAP	2219b5db464069fbade3c8560eedb636e97f191e6cdc1943670124790a74ca8a	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;if(1){let k:int=a / b;r=k;}return r;}
+div-while-zero1	TRAP	9d09518ccb0d940cc4befae2e30b30ee65d746983fb513c4d06f7eedbb63747b	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;while_bounded(2,1){let k:int=a / b;r=k;}return r;}
+div-helper-zero1	TRAP	965c1e28074849914ef9ad07798493ad71bc72440d50b65b4a8f276092888ad0	-	fn calc(a:int,b:int)->int{return a / b;}fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=calc(a,b);r=k;}return r;}
+div-conditional-loop-zero1	TRAP	fa45fd788e54029522bc2b699d150143aea3ac1b9426c5772f3f444bc63dcd0d	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{if(1){let k:int=a / b;r=k;}}return r;}
+div-reverse-zero	7	76e6d2b0e330f9c32e329ed5e2bb63b309247cfc6b95cbfd7bd145c7353b878d	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 2..1{let k:int=a / b;r=k;}return r;}
+div-dynamic-zero	TRAP	25a6ea4f6e0612dcc94b076a41371dc6ad4acde1c61a89fa06a73d72f5450256	-	fn main()->int{let s:slice<i64,2>=arena();s[0]=5;s[1]=0;let a:int=s[0];let b:int=s[1];return a / b;}
+div-valid-neg-pos	-3	58c1f458f21943354118376a8f8ad4ae77110d2ae634a8e10319bfdcfcea0b95	-	fn main()->int{let a:int=-17;let b:int=5;return a / b;}
+div-valid-pos-neg	-3	4fec9cccc64e70b0fa45398f2e2e6c7bfd0be8eb8d85715d7ef44ed1398a2d6c	-	fn main()->int{let a:int=17;let b:int=-5;return a / b;}
+div-valid-neg-neg	3	fbb41a03c0a01096c3abe1c8f9c46a3c000ff17d804f352299efd17ea5a9bc38	-	fn main()->int{let a:int=-17;let b:int=-5;return a / b;}
+div-valid-min-two	-4611686018427387904	a1c3618f94fcab087241a0207a8df6ce43760520a285ccec045eb802b34cb03f	-	fn main()->int{let a:int=-9223372036854775808;let b:int=2;return a / b;}
+div-valid-min-neg-two	4611686018427387904	a398c3952ffe6b1311398d00f4ba89873613dc9c65340eec9391648d6bab640f	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-2;return a / b;}
+div-valid-min-one	-9223372036854775808	154c615a0e48bd12335685ea63df86183fc947083e90aa30d1227e4898170dd1	-	fn main()->int{let a:int=-9223372036854775808;let b:int=1;return a / b;}
+div-valid-max-neg-one	-9223372036854775807	6447c3513079563e0c4aa2e954c7b18f8749825ba7056e3e5bb9eea73f47f7b2	-	fn main()->int{let a:int=9223372036854775807;let b:int=-1;return a / b;}
+div-valid-magic-max	32768	b82deea3c24abeb924dedf01f53aa1fda95ef29ed5cdd3f5951567c6393a838c	-	fn main()->int{let a:int=2147483647;let b:int=65535;return a / b;}
+div-nontrap-unused	7	0b84abce9d903d153b66a057ec736ebf35f905fc59d101e62a7e4ab33a537403	-	fn main()->int{let a:int=12;let b:int=3;let unused:int=a / b;return 7;}
+rem-straight-overflow	TRAP	1e0ad081fc763679a904a8cb2d789c0089222727c8f15abf17f39f991bf79782	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;return a % b;}
+rem-unused-overflow	TRAP	19bb94249ee4ebcb36b4eb76cde51be2afec28c2964164838a30c4a31382009f	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;let unused:int=a % b;return r;}
+rem-loop-overflow0	7	fcc6944575e90722127a0ed26a36ffb5a196af851ccd398da1b386c5865cdebc	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=a % b;r=k;}return r;}
+rem-loop-unused-overflow0	7	3da21d2713da397d7a9a2be3934c9e064b7c6d7a4883fa8af3bbb123e1d35e50	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=a % b;}return r;}
+rem-nested-overflow0	7	2251b9cff7bbf71eeb41280dec8c1faadaac80605f9b11298251de0c191e113b	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..2{for j in 0..0{let k:int=a % b;r=k;}}return r;}
+rem-branch-overflow0	7	309e2d483edd2f6d0a4f37a1034eae9bd99b36f85b9ad6126ba681f0182a93db	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;if(0){let k:int=a % b;r=k;}return r;}
+rem-while-overflow0	7	6972e2c367d82e676fd4f8e2e5ed44b182d41f2630e970947fcac31500497f00	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;while_bounded(2,0){let k:int=a % b;r=k;}return r;}
+rem-helper-overflow0	7	322a772b2c5a4a9ecaac36474766a6426069d36827fb77dffcccde36f50e857d	-	fn calc(a:int,b:int)->int{return a % b;}fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..0{let k:int=calc(a,b);r=k;}return r;}
+rem-conditional-loop-overflow0	7	2fe5b8e46d48030669517ed0f34b73a1620b55c0b16c7fe862382ba944d77028	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{if(0){let k:int=a % b;r=k;}}return r;}
+rem-loop-overflow1	TRAP	9920381189cb01ef49f29f75827f4ff5719d486b57a6d7f6803750be961ad4af	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=a % b;r=k;}return r;}
+rem-loop-unused-overflow1	TRAP	0cc21b6ec7cb8dd7afe037d53f7b6d9a727a13859758f01f9ef1160079588365	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=a % b;}return r;}
+rem-nested-overflow1	TRAP	47ff48847d397bb65b4a99a7a123f6853dda741c599ad3536ea0b834959c0b4c	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..2{for j in 0..1{let k:int=a % b;r=k;}}return r;}
+rem-branch-overflow1	TRAP	293515b1317601541cfd97aab2624371afa4bf9e01f235dfcfda27d8c23f0a72	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;if(1){let k:int=a % b;r=k;}return r;}
+rem-while-overflow1	TRAP	b28f697f68c95d25ef8785694426213b5d787d52bd4e019c85c8faf41c0fca52	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;while_bounded(2,1){let k:int=a % b;r=k;}return r;}
+rem-helper-overflow1	TRAP	5a08887a69c145a6faa5e6d2ced5c3faeb9a415d0b302e35fec0abbacda2e957	-	fn calc(a:int,b:int)->int{return a % b;}fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{let k:int=calc(a,b);r=k;}return r;}
+rem-conditional-loop-overflow1	TRAP	41ee0805666b0c080c773c86cbe38141305f535ac92053bd0fcb814415747242	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 0..1{if(1){let k:int=a % b;r=k;}}return r;}
+rem-reverse-overflow	7	0de423bcc385c8a20819af650fef6ef5cc6fdd1c88d787ae7b09b5854f0f8d7c	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-1;let r:int=7;for i in 2..1{let k:int=a % b;r=k;}return r;}
+rem-dynamic-overflow	TRAP	15f7b38bf71cd3e35642ce0b31afa13413560e2668b7a6dbe8b9a438d716b11c	-	fn main()->int{let s:slice<i64,2>=arena();s[0]=-9223372036854775808;s[1]=-1;let a:int=s[0];let b:int=s[1];return a % b;}
+rem-straight-zero	TRAP	c301832746c254041f4c23ab4ca9e586016eb891224c29f6ce16185008e4fa1d	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;return a % b;}
+rem-unused-zero	TRAP	b35c7f513463dbf6a4c36695683947cac63ab9a609b838bf8d64214aba67df6a	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;let unused:int=a % b;return r;}
+rem-loop-zero0	7	9f5e9b3bcee74819a73b6825084e83fb7826df1fa4ee0ac6c110a8174d655091	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=a % b;r=k;}return r;}
+rem-loop-unused-zero0	7	3d307f091d3b9520ea564be5f06530b60a8b897b5d80aa9f5ffcd42d0b9ac4d3	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=a % b;}return r;}
+rem-nested-zero0	7	19da82c0f52dadda62dc9b329342a196558414cf395a9e9bfeb664e77069ca2b	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..2{for j in 0..0{let k:int=a % b;r=k;}}return r;}
+rem-branch-zero0	7	6349c693a825fbb16860fc0ade5eb33ff21eddc73d8e2af02c4fc717887177a5	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;if(0){let k:int=a % b;r=k;}return r;}
+rem-while-zero0	7	bed533ae698bd8d26127591d6d52c443d4d8970a95fbeff9c0798000753a2462	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;while_bounded(2,0){let k:int=a % b;r=k;}return r;}
+rem-helper-zero0	7	3ba363a5bf5c5aa30e5ef8f1bfd0687beee646b7c98ab8cfccc5543ea6424edc	-	fn calc(a:int,b:int)->int{return a % b;}fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..0{let k:int=calc(a,b);r=k;}return r;}
+rem-conditional-loop-zero0	7	917f8d412fa743686b924f4aba786600a8a75971771a269f5108b79eaa45f8bf	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{if(0){let k:int=a % b;r=k;}}return r;}
+rem-loop-zero1	TRAP	37c7bf9cb8a82a3b13fb476d97818b6314e636a3f1c442bf806b8b20de2933e1	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=a % b;r=k;}return r;}
+rem-loop-unused-zero1	TRAP	4db0d2f100ce53ad74531dc3151cc2f412c87f8399d0b4bc8c068515fa4ed926	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=a % b;}return r;}
+rem-nested-zero1	TRAP	c8bf882cf956efbd95573bc21413ccccebf776eb4266cdd56183eccbc967b3fb	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..2{for j in 0..1{let k:int=a % b;r=k;}}return r;}
+rem-branch-zero1	TRAP	51a71d43b5e04a274f987e81e2d16b14e3ffc72d6addfef29d6efa7c8096fc13	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;if(1){let k:int=a % b;r=k;}return r;}
+rem-while-zero1	TRAP	e41df7fa053b15aebcb17533ae058db85d3e51720e05cefc90c625127bea945c	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;while_bounded(2,1){let k:int=a % b;r=k;}return r;}
+rem-helper-zero1	TRAP	e81212fc6b1acbc0d5220c19ecd69609a40415e4b47ef887711e61abe6dba0db	-	fn calc(a:int,b:int)->int{return a % b;}fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{let k:int=calc(a,b);r=k;}return r;}
+rem-conditional-loop-zero1	TRAP	b438d7302028f394c06fb64002bb1738825938877a77f51ebf649cfa4d5a2530	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 0..1{if(1){let k:int=a % b;r=k;}}return r;}
+rem-reverse-zero	7	b793a771591997dc616e80197584d2840357a4e632303fd5eb3a0abb6eada483	-	fn main()->int{let a:int=5;let b:int=0;let r:int=7;for i in 2..1{let k:int=a % b;r=k;}return r;}
+rem-dynamic-zero	TRAP	6623e04da1f3c5112908bed401b0cd1d14a121695dabe37ac00328cde6424601	-	fn main()->int{let s:slice<i64,2>=arena();s[0]=5;s[1]=0;let a:int=s[0];let b:int=s[1];return a % b;}
+rem-valid-neg-pos	-2	d99a3b012b2148014a564f55c474696e0474f5880e2e17252fce6532b442d4b9	-	fn main()->int{let a:int=-17;let b:int=5;return a % b;}
+rem-valid-pos-neg	2	440ab4285fa297914896e11d5940911ccac0393c016fe9a945a06e35a3357d6d	-	fn main()->int{let a:int=17;let b:int=-5;return a % b;}
+rem-valid-neg-neg	-2	75e9b7b0399e26fcfad6e8e62a419bc4077b346a7e34e1f3bdd6a115a3ce0a2f	-	fn main()->int{let a:int=-17;let b:int=-5;return a % b;}
+rem-valid-min-two	0	6c039e3464793c15fea538617aef9b587db36897b12b761c71141a7208de7510	-	fn main()->int{let a:int=-9223372036854775808;let b:int=2;return a % b;}
+rem-valid-min-neg-two	0	7aa7c435bef2b5782c69b00619c480c149c0f79029fb9d6c880397c3c0446e6b	-	fn main()->int{let a:int=-9223372036854775808;let b:int=-2;return a % b;}
+rem-valid-min-one	0	6ce53f7025a9986bd7266ad078f78c15366eb7b5789f5b30852500c425f4a357	-	fn main()->int{let a:int=-9223372036854775808;let b:int=1;return a % b;}
+rem-valid-max-neg-one	0	3b786118221a5004a9a359888bc376de83f3dd2dfafb0a65781aa22d92d91807	-	fn main()->int{let a:int=9223372036854775807;let b:int=-1;return a % b;}
+rem-valid-magic-max	32767	bc6b7623e02672c882f4c279d01b5cfe1a1c2c00b1284f0a16ccf3832894f6d4	-	fn main()->int{let a:int=2147483647;let b:int=65535;return a % b;}
+rem-nontrap-unused	7	87e8e9aa0e03e6a7813cb6738ca163003821e27cce353b792ac5e29c8ee4caa5	-	fn main()->int{let a:int=12;let b:int=3;let unused:int=a % b;return 7;}
+pure-licm	36	e18efc520988eaedec6a61a816edb60995a42a9bfe3e0761e030c683c5d23f3a	433ef667837d9b4c9f12e6b00a225ab380e96a14813830ff1a2eeb28a95cffa4	fn main()->int{let s:slice<i64,1>=arena();s[0]=4;let v:int=s[0];let r:int=0;for i in 0..3{let k:int=v*3;r=r+k;}return r;}
+pure-constant-fold	27	d020f1708fce03846fd897dc47d2acfaed9e851d0369108d94484b5c54dc9fae	9de0f38509fcd074f6d810ba2420f6cfcb2584346276e7266fa299782550083a	fn main()->int{let a:int=2+3;let b:int=a*5;return b+2;}
+pure-unused	7	9e743be72a065bdc5e7c79f6327550027b03649c2c2ecf8727c2b5c69c1f7060	c20c416976bf2ffcaed1a5dd09aa6059cd16dbe682fb302783a549dd5dc4d073	fn main()->int{let unused:int=3*2;return 7;}
+pure-effect-order	6	6d584e94342afac359fd9c5993f6c8a0a26880d1c9657ab448e8073866e68cf4	6d584e94342afac359fd9c5993f6c8a0a26880d1c9657ab448e8073866e68cf4	fn main()->int{let s:slice<i64,1>=arena();s[0]=1;let x:int=s[0];s[0]=5;let y:int=s[0];return x+y;}

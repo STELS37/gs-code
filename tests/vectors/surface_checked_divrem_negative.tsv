@@ -1,0 +1,7 @@
+#id	expected_rc	source
+div-f32-operand	21	fn main()->int{let a:f32=f32_from_bits(0);return a / 1;}
+rem-unused-f32-operand	21	fn main()->int{let a:f32=f32_from_bits(0);let x:int=a % 1;return 7;}
+rem-undefined	22	fn main()->int{return 1 % missing;}
+div-missing-rhs	32	fn main()->int{return 1 / ;}
+rem-empty-undefined	22	fn main()->int{for i in 0..0{let x:int=1 % missing;}return 7;}
+div-empty-f32	21	fn main()->int{let a:f32=f32_from_bits(0);for i in 0..0{let x:int=a / 1;}return 7;}
