@@ -160,14 +160,14 @@ effect(mmap) fn sm_decl_step(s:int,i:int)->int=
   (hi>lo&&((hi-lo)%4!=0||iterate(sm_clause_step,(hi-lo)/4,1,s,d,lo)!=1||iterate(sm_contract_step,hi-lo,1,s,d,lo,hi)!=1))?sm_bad(s):
   s+((buf_set_u64(o,32,b0)+buf_set_u64(o,40,b1)+buf_set_u64(o,48,first)+buf_set_u64(o,56,fn0)+
   buf_set_u64(o,64,ret)+buf_set_u64(o,72,lo)+buf_set_u64(o,80,hi-lo)+buf_set_u64(o,88,eff)+buf_set_u64(o,96,sm_w(d,7))+buf_set_u64(o,120,fp-start))&0);
-/// Decode the admitted v1 plain or v2 position-bearing raw operation tag.
+/// Decode admitted v1 plain or v2/v3 position-bearing raw operation tags.
 effect(mmap) fn sm_ir_op(p:int,ver:int)->int=
-  let t=sm_w(p,0) in ver==2?t&255:t;
+  let t=sm_w(p,0) in ver>=2?t&255:t;
 /// Verify one canonical lowered row; dynamic/unsupported calls fail closed.
 effect(mmap) fn sm_ir_step(mask:int,i:int,p:int,n:int,ver:int,srcn:int)->int=
   mask<0?mask:
   let r=p+44*i in let op=sm_ir_op(r,ver) in
-  op<1||op>19||(ver==2&&(sm_w(r,0)>>8)>srcn)?-1:
+  op<1||op>19||(ver>=2&&(sm_w(r,0)>>8)>srcn)?-1:
   op!=19?mask:
   let id=sm_w(r,1) in id<2||id>=n+2?-1:mask|(1<<(id-2));
 /// Validate exact S1 inventory record and collect direct semantic call edge mask.
@@ -197,12 +197,15 @@ fn sm_typed_op(v:int)->int=
 /// Reconstruct one actual constant's u32 word from compiler byte fields.
 effect(mmap) fn sm_const(p:int,i:int)->int=
   sm_w(p,i)+256*sm_w(p,i+1)+65536*sm_w(p,i+2)+16777216*sm_w(p,i+3);
-/// Check exact typed operand identities against local compiler row references.
-effect(mmap) fn sm_typed_arg(ok:int,i:int,a:int,b:int,off:int,call:int)->int=
-  ok!=1?0:let v=sm_w(a,(call==1?3:1)+i) in
+/// Check exact typed operands; a positive call value is its 1-based local row.
+effect(mmap) fn sm_typed_arg(ok:int,i:int,a:int,b:int,off:int,call:int,ver:int,srcn:int)->int=
+  ok!=1?0:let w=sm_w(a,(call>0?3:1)+i) in
+  let packed=call>0&&ver==3 in let v=packed?w&16383:w in
+  let d=packed?w>>14:0 in let c=sm_w(a,0)>>8 in
+  (packed&&(v>=call||w>2147483647||(d>0&&(c<1||c+d-1>srcn))))||
   v<1||sm_w(b,6+i)!=off+v?0:1;
 /// Verify one typed row's correspondence to the exact admitted lowered row.
-effect(mmap) fn sm_typed_row(ok:int,i:int,a:int,b:int,off:int,ver:int)->int=
+effect(mmap) fn sm_typed_row(ok:int,i:int,a:int,b:int,off:int,ver:int,srcn:int)->int=
   ok!=1?0:
   let x=a+44*i in let y=b+104*i in let op=sm_ir_op(x,ver) in let ty=sm_w(y,1) in
   sm_w(y,0)!=sm_typed_op(op)||ty<1||ty>2?0:
@@ -210,8 +213,8 @@ effect(mmap) fn sm_typed_row(ok:int,i:int,a:int,b:int,off:int,ver:int)->int=
   op==2?ty==1&&sm_w(y,3)==sm_const(x,3)&&sm_w(y,6)==sm_const(x,7)?1:0:
   op==17||op==18?ty==2&&sm_w(y,3)==op-17?1:0:
   op==19?(sm_w(y,4)!=sm_w(x,1)||sm_w(y,5)!=sm_w(x,2)||sm_w(x,2)>6?0:
-  iterate(sm_typed_arg,sm_w(x,2),1,x,y,off,1)):
-  iterate(sm_typed_arg,op==16?3:op==15?1:2,1,x,y,off,0);
+  iterate(sm_typed_arg,sm_w(x,2),1,x,y,off,i+1,ver,srcn)):
+  iterate(sm_typed_arg,op==16?3:op==15?1:2,1,x,y,off,0,ver,srcn);
 /// Verify typed compiler output symbol table, not an asserted text graph.
 effect(mmap) fn sm_typed_step(mask:int,i:int,s:int,t:int,n:int)->int=
   mask<0?mask:
@@ -220,7 +223,7 @@ effect(mmap) fn sm_typed_step(mask:int,i:int,s:int,t:int,n:int)->int=
   let d=buf_u64(s,120)+128*id in let ar=sm_w(d,2) in
   let r=buf_u64(sm_obj(s,id),104) in let nr=sm_w(r,5) in let off=buf_u64(s,208) in
   sm_w(q,2)!=(ar==0?1:ar)||sm_w(q,3)!=sm_w(d,3)||off+nr>n||sm_w(q,1)!=off+sm_w(r,6)||
-  iterate(sm_typed_row,nr,1,r+60,t+4*(9+26*off),off,sm_w(buf_u64(s,128),1)&255)!=1?-1:
+  iterate(sm_typed_row,nr,1,r+60,t+4*(9+26*off),off,sm_w(buf_u64(s,128),1)&255,buf_u64(s,48))!=1?-1:
   (mask|(1<<id))+(buf_set_u64(s,208,off+nr)&0);
 /// Bind verified typed evidence shape to actual S1 reachable declaration set.
 effect(mmap) fn sm_typed(s:int,t:int,tn:int)->int=
@@ -245,7 +248,7 @@ effect(mmap) fn sm_metadata(s:int,m:int,mn:int,t:int,tn:int)->int=
   mn<8240||mn>65536||sm_w(m,0)!=1||sm_w(m,2047)!=0?sm_bad(s):
   let sz=sm_w(m,1) in let g=m+8192 in let used=sm_w(g,5) in let nf=sm_w(g,2) in let nr=sm_w(g,3) in
   let cnt=buf_u64(s,56) in let ord=buf_u64(s,64) in
-  sm_w(g,0)!=61423||((sm_w(g,1)&255)!=1&&(sm_w(g,1)&255)!=2)||nf<1||nf>cnt||nr<1||nr>256||
+  sm_w(g,0)!=61423||((sm_w(g,1)&255)<1||(sm_w(g,1)&255)>3)||nf<1||nf>cnt||nr<1||nr>256||
   sm_w(g,4)!=ord+2||sm_w(g,7)!=0||used!=8+15*nf+11*nr||mn!=8192+4*sz||sz<=used+8?sm_bad(s):
   let p=g+4*used in let fc=sm_w(p,5) in let tc=sm_w(p,6) in
   sm_w(p,0)!=827608912||sm_w(p,1)!=1||sm_w(p,2)!=buf_u64(s,48)||sm_w(p,3)!=ord||sm_w(p,4)!=used||
@@ -272,14 +275,18 @@ effect(mmap) fn sm_sig_step(pos:int,i:int,s:int,d:int,out:int)->int=
 effect(mmap) fn sm_contract_hash_step(pos:int,i:int,s:int,lo:int,out:int)->int=
   let t=sm_tok(s,lo+i) in let n=sm_w(t,2) in
   sm_b(out,sm_u(out,sm_u(out,pos,sm_w(t,0)),n),s+16384+sm_w(t,1),n);
+/// Normalize one v3 call operand without changing adjacent canonical bytes.
+effect(mmap) fn sm_exec_arg_canon(out:int,i:int,p:int,pos:int)->int=
+  out+(buf_set_u64(out,pos+12+4*i,(sm_w(p,3+i)&16383)+(sm_w(p,4+i)<<32))&0);
 /// Serialize actual local lowered rows; replace ordinal call target with stable key.
 effect(mmap) fn sm_exec_step(pos:int,i:int,s:int,r:int,out:int)->int=
   let p=r+60+44*i in let ver=sm_w(buf_u64(s,128),1)&255 in let op=sm_ir_op(p,ver) in let x=sm_b(out,pos,p,44) in
   // The semantic exec identity excludes authored position metadata.
-  let c=ver==2?buf_set_u64(out+(x&0),pos,op+(sm_w(p,1)<<32)):0 in
+  let c=ver>=2?buf_set_u64(out+(x&0),pos,op+(sm_w(p,1)<<32)):0 in
   op!=19?sm_u(out,x+(c&0),0):
   let o=sm_obj(s,sm_w(p,1)-2) in let n=buf_u64(o,8) in
-  let z=buf_set_u64(out+(c&0),pos+4,sm_w(p,2)<<32) in
+  let c2=ver==3?iterate(sm_exec_arg_canon,sm_w(p,2),out+(c&0),p,pos):out+(c&0) in
+  let z=buf_set_u64(c2,pos+4,sm_w(p,2)<<32) in
   sm_b(out,sm_u(out,x+(z&0),n),buf_u64(o,0),n);
 /// Store one canonical field's full digest into exact output frame.
 effect(mmap) fn sm_field(s:int,i:int,o:int,d:int,r:int,out:int)->int=

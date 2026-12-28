@@ -1,0 +1,18 @@
+#id	rc1_or_result	line:bytecol_or_sha256	mode	source_with_escaped_newlines
+literal	115	1:49	raw	fn take(a:int)->int=a; fn main(x:int)->int=take(true);
+alias	115	1:63	raw	fn take(a:int)->int=a; fn main(x:int)->int=let b=true in take(b);
+repeat	116	1:67	raw	fn take(a:bool)->int=a?1:0; fn main(x:int)->int=let z=x+1 in take(x);
+expr	116	1:55	raw	fn take(a:bool)->int=a?1:0; fn main(x:int)->int=take(x+1);
+nested	116	1:79	raw	fn helper(a:int)->int=a; fn take(a:bool)->int=a?1:0; fn main(x:int)->int=take(helper(x));
+extended	115	2:42	raw	fn take(a:int,b:int,c:int,d:int,e:int,f:int,g:int,h:int,i:int)->int=i;\nfn main(x:int)->int=take(1,2,3,4,5,6,7,8,true);
+firstarg	116	1:64	raw	fn take(a:bool,b:bool)->int=a&&b?1:0; fn main(x:int)->int=take(x,2);
+iterate	116	1:86	raw	fn step(acc:int,i:int,v:bool)->int=acc+(v?1:0); fn main(x:int)->int=iterate(step,1,0,x);
+sequence	116	1:90	cli	fn take(a:bool)->int=a?1:0; effect(write) fn main()->int=take(let w=sys_write(1,"",0) in 7);
+fold	116	1:94	region	fn step(a:int,i:int,v:int,b:bool)->int=a+v+(b?1:0); fn main(r:ints,x:int)->int=fold(step,r,0,x);
+region-call	113	1:64	raw	fn take(r:ints)->int=ints_get(r,0,0); fn main(x:int)->int=take(x);
+prior-op	115	1:55	raw	fn take(a:bool)->int=a?1:0; fn main(x:int)->int=take(x+true);
+ok	9	492c07ba69759bef3aa0f4f5437da13b3ebe654d3f5113e8fd2882b3325ae0c2	raw	fn id(a:int)->int=a; fn main(x:int)->int=id(x)+2;
+zero	14	bf6d5a9e473ba194292c1025302abcec6c5966c5104812d7b1e4e4a09e2c586b	raw	fn z()->int=7; fn main(x:int)->int=x+z();
+extended-ok	8	12a594f7d0cdcab9f8f7a2a741adf5af70e869c91f256afeb43546b509fa537f	raw	fn f(a:int,b:int,c:int,d:int,e:int,f:int,g:int,h:int,i:int)->int=i+a; fn main(x:int)->int=f(1,2,3,4,5,6,7,8,x);
+iterate-ok	14	1c1ec7f637f1e987a0f2a9ad302a33cef5eb22056b9741936ae1a44f0e8caf8c	raw	fn step(a:int,i:int,x:int)->int=a+x; fn main(x:int)->int=iterate(step,2,0,x);
+fold-ok	232	aa9b8bf75513d818f1a63a650685fd532dbf444fd2fa1015d4d1f7e220b55e5a	region	fn step(a:int,i:int,v:int,b:int)->int=a+v+b; fn main(r:ints,x:int)->int=fold(step,r,0,x);

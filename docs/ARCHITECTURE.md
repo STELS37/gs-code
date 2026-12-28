@@ -112,6 +112,21 @@ the launcher verifies receipt, magic, and exact byte length before consuming it.
 Invalid stage statuses retain their unmarked diagnostic headers and never
 publish an ELF. Unmarked generic region results preserve the legacy ABI.
 
+Raw S1 inventory version 3 uses the v2 operation tag (low 8 bits opcode,
+remaining bits authored byte offset + 1; zero means unmapped). Authored
+direct, iterate, and fold call argument words use a 14-bit local row ref
+and a 17-bit relative occurrence delta + 1 from the call origin; an upper
+field of zero explicitly means unmapped. The resolver validates the
+nonnegative word, ref, and bounded absolute position before type lookup;
+on a first argument mismatch it reports that value-producing occurrence,
+including aliases and reused parameters, or an explicit unmapped coordinate.
+Non-call operands retain their original layout. V1 (plain rows; including
+the source-link producer) and v2 (row provenance only) are still admitted,
+with unchanged typed payloads and legacy diagnostic semantics. Unknown
+versions and malformed packed words fail closed. Static semantic projection
+binds exact raw evidence but excludes provenance bits from semantic exec
+identity; its extended evidence envelopes remain distinct from canonical GSIP.
+
 ## Entry-Point Effect Contract
 
 Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).

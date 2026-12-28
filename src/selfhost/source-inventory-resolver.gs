@@ -27,14 +27,14 @@ fn dc_gcap(s:ints) -> int = ints_len(s)==4194304 ? 1920000 : ints_len(s)==209715
 fn dc_lncap(s:ints) -> int = ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000;
 /// Updates state for source-inventory-resolver dc bad.
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
-/// v1 producers keep plain operation tags; v2 adds bounded row provenance.
+/// v1 plain tags; v2/v3 bounded row provenance.
 fn dc_tag(g:ints,row:int) -> int =
-  let t=ints_get(g,row,-1) in (ints_get(g,1,-1)&255)==2?(t<0||(t>>8)>1048576||(t&255)==0&&t!=0?-1:t&255):t;
+  let t=ints_get(g,row,-1) in (ints_get(g,1,-1)&255)>=2?(t<0||(t>>8)>1048576||(t&255)==0&&t!=0?-1:t&255):t;
 /// Publish an invalid-only position word for the first checked row mismatch.
 fn dc_diag_row(s:ints,g:ints,row:int) -> ints =
-  let d=ints_get(s,0,0) in
+  let d=ints_get(s,0,0),argpos=ints_get(s,1,0) in
   d==-211||d==-213||d==-214 ?
-    (let pos=(ints_get(g,1,-1)&255)==2?ints_get(g,row,0)>>8:0 in ints_set(s,1,pos>0&&pos<=1048576?pos:0)) : s;
+    (let pos=argpos!=0?argpos:((ints_get(g,1,-1)&255)>=2?ints_get(g,row,0)>>8:0) in ints_set(s,1,pos>0&&pos<=1048576?pos:0)) : s;
 /// Use the established semantic mismatch codes for inferred and declared types.
 fn dc_mismatch(s:ints,wanted:int,actual:int) -> ints =
   dc_bad(ints_set(s,0,wanted==1&&actual==2?-213:wanted==2&&actual==1?-214:-211));
@@ -53,7 +53,7 @@ fn dc_zero_id(s:ints,i:int) -> ints = ints_set(s,dc_qi(s)+i,0);
 /// Updates state for source-inventory-resolver dc initialize.
 fn dc_init(s:ints,g:ints,f:int) -> ints =
  let mx=ints_get(g, 6, -1)+2,id_lim=mx<65536 ? mx : 65536 in
- iterate(dc_zero_id,id_lim,iterate(dc_zero_flag,f,ints_set(dc_s5(s,2,8,0,0,1,0),7,0)));
+ iterate(dc_zero_id,id_lim,iterate(dc_zero_flag,f,ints_set(dc_s5(ints_set(s,1,0),2,8,0,0,1,0),7,0)));
 /// Computes source-inventory-resolver dc find step.
 fn dc_find_step(old:int,i:int,s:ints,g:ints,id:int) -> int =
  ints_get(g, ints_get(s, dc_q(s)+i, -1), -1)==id ? i+1 : old;
@@ -91,17 +91,25 @@ fn dc_i32(g:ints,p:int) -> int =
 fn dc_bytes(g:ints,p:int) -> bool = dc_byte(ints_get(g, p, -1))&&dc_byte(ints_get(g, p+1, -1))&&dc_byte(ints_get(g, p+2, -1))&&dc_byte(ints_get(g, p+3, -1));
 /// Computes source-inventory-resolver dc td.
 fn dc_td(s:ints,i:int) -> int = dc_typeof(s,ints_get(s, i, -1));
+/// Validate a packed v3 call reference before any type lookup.
+fn dc_call_ref(g:ints,row:int,w:int) -> int =
+  (ints_get(g,1,-1)&255)!=3?w:w<0?-1:
+  let d=w>>14,c=ints_get(g,row,0)>>8 in d>0&&(c<1||c+d-1>1048576)?-1:w&16383;
+/// Use call occurrence metadata only on the actual first mismatch.
+fn dc_call_mismatch(s:ints,g:ints,row:int,w:int,wanted:int,ty:int,call:bool) -> ints =
+  let z=dc_mismatch(s,wanted,ty) in
+  call&&(ints_get(g,1,-1)&255)==3?ints_set(z,1,(w>>14)==0?-1:(ints_get(g,row,0)>>8)+(w>>14)-1):z;
 /// Computes updated state for source-inventory-resolver dc arg continue.
-fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints =
+fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int,row:int,w:int) -> ints =
  let n=ints_get(s, dc_loc(s)+ix, -1),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
  wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op==38 ? 0 : op>=53&&op<=160||op==173||op==174||op==175 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
  ix<1||ix>=loc||n==0||ty==0 ? dc_bad(s) :
- (wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_mismatch(s,wanted,ty) : ints_set(s,out+6+k,n);
+ (wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_call_mismatch(s,g,row,w,wanted,ty,call) : ints_set(s,out+6+k,n);
 
 /// Computes updated state for source-inventory-resolver dc arg.
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = ints_get(s, 5, -1)!=1 ? s :
- let op=ints_get(s, 8, -1),call=op>=3&&op<=4||op==46 in
- dc_arg_go(s,g,k,loc,op,ints_get(s, 9, -1),ints_get(s, 10, -1),ints_get(g, row+(call?(k<8?3:4):1)+k, -1));
+ let op=ints_get(s,8,-1),call=op>=3&&op<=4||op==46,w=ints_get(g,row+(call?(k<8?3:4):1)+k,-1) in
+ dc_arg_go(s,g,k,loc,op,ints_get(s,9,-1),ints_get(s,10,-1),call?dc_call_ref(g,row,w):w,row,w);
 
 /// Updates state for source-inventory-resolver dc base offset.
 fn dc_base(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints =
@@ -191,7 +199,7 @@ fn dc_return_origin_step(loc:int,i:int,g:ints,p:int) -> int =
 /// Return a bounded raw row index, or -1 for legacy/untracked provenance.
 fn dc_return_row(g:ints,p:int,root:int) -> int =
   let nr=ints_get(g,p+5,0) in
-  (ints_get(g,1,-1)&255)!=2||nr<1||nr>8192||root<1||root>nr ? -1 :
+  (ints_get(g,1,-1)&255)<2||nr<1||nr>8192||root<1||root>nr ? -1 :
   let loc=iterate(dc_return_origin_step,nr,root,g,p) in loc<0?p+15+11*(-loc-1):-1;
 /// Computes updated state for source-inventory-resolver dc close.
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = ints_get(s, 5, -1)!=1?s:
@@ -246,7 +254,7 @@ fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,l
 fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=ints_get(g, 2, -1),n=ints_get(g, 3, -1),pl=ints_get(g, 7, -1) in
  (ints_len(s)!=1048576&&ints_len(s)!=2097152&&ints_len(s)!=4194304)||ints_len(g)<34||ints_len(g)>dc_gcap(s)||
- ints_get(g, 0, -1)!=61423||((ints_get(g, 1, -1)&255)!=1&&(ints_get(g, 1, -1)&255)!=2)||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
+ ints_get(g, 0, -1)!=61423||((ints_get(g,1,-1)&255)<1||(ints_get(g,1,-1)&255)>3)||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
  pl>dc_plcap(s) ? ints_set(s,0,-201) : f>dc_qcap(s) ? ints_set(s,0,-202) : n>dc_ncap(s) ? ints_set(s,0,-203) :
  pl<0||f<1||n<1||8+15*f+11*n+pl!=ints_len(g)?
  ints_set(s,0,0):

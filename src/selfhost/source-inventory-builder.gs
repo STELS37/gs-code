@@ -1,5 +1,6 @@
-// Native GS source-to-inventory compiler (raw ASCII bytes -> 61423 inventory v2).
-// Raw row tag low 8 bits are the operation; high bits hold authored byte+1 (0 unmapped).
+// Native GS source-to-inventory compiler (raw ASCII bytes -> 61423 inventory v3).
+// Raw row tag low 8 bits are the operation; high bits hold authored byte+1.
+// v3 direct/iterate/fold call words pack row ref low14 and bounded relative occurrence+1.
 // Self-contained Stage 1 frontend enabling full 5-stage self-reproduction with zero Stage-0 seed.
 // Semantic failure codes in status word 0: -111 undefined symbol; -112 source arity; -114 duplicate symbol.
 // S1 cap codes (s[0] != 1, fail-closed): -101 E_S1_CAP_EXCEEDED:row_effect_cap(nr>=8192), -102 E_S1_CAP_EXCEEDED:inventory_out_buf(oc>375000), -103 E_S1_CAP_EXCEEDED:ir_row_cap(tr>33600), -104 E_S1_CAP_EXCEEDED:literal_pool_cap(pl>131072), -105 E_S1_CAP_EXCEEDED:oc_plus_pl_buf(oc+pl>380000).
@@ -600,10 +601,14 @@ fn ib_queue_fn_go(s:ints,fi:int,fb:int,qc:int) -> ints =
 /// Computes updated state for inventory-builder queue function.
 fn ib_queue_fn(s:ints,fi:int) -> ints =
   ib_queue_fn_go(s,fi,ib_fb(s,fi),ints_get(s,6,-1));
+/// Track the first 8192 value occurrences separately from their reusable row refs.
+/// Small capacities use the gap ending at token base; large uses the tail after
+/// the pending-op origin slots. Slot 2031 is zero in legacy direct helper probes.
 /// Updates state for inventory-builder vpush.
 fn ib_vpush(s:ints,r:int) -> ints =
-  let sp=ints_get(s,14,-1) in
-  sp>=(ints_len(s)==4194304?32000:ints_len(s)==2097152?16384:8192) ? ints_set(s,0,0) : ib_set2(s,ib_d2(s,488000)+sp,r,14,sp+1);
+  let sp=ints_get(s,14,-1),vb=ib_d2(s,488000)+sp in
+  sp>=(ints_len(s)==4194304?32000:ints_len(s)==2097152?16384:8192) ? ints_set(s,0,0) :
+  ib_set2(sp>=0&&sp<8192&&ints_get(s,2031,0)>0?ints_set(s,vb+ints_get(s,2031,0),ints_get(s,2030,0)):s,vb,r,14,sp+1);
 
 /// Updates state for inventory-builder opush.
 fn ib_opush(s:ints,tag:int,a1:int,a2:int,a3:int) -> ints =
@@ -660,7 +665,9 @@ fn ib_emit_int_go(s:ints,src:ints,p:int,l:int,oc:int) -> ints =
 fn ib_let_seq_step(s:ints,k:int,esp:int) -> ints =
   let r=ints_get(s,ib_d1(s,460000)+3*(esp-1-k)+2,-1),vsp=ints_get(s,14,-1) in
   ints_get(s,0,-1)!=1||r<1||r>=(ints_len(s)==4194304?65536:ints_len(s)==2097152?32768:8192)||ints_get(s,ib_d1(s,473300)+r,-1)==0||vsp<1 ? s :
-  ib_row_alloc(ib_vpop(s,vsp),160,r,ib_vt(s,vsp),0,0);
+  let kpos=ib_d2(s,488000)+vsp-1+ints_get(s,2031,0),pos=vsp<=8192&&ints_get(s,2031,0)>0?ints_get(s,kpos,0):0,
+      z=ib_row_alloc(ib_vpop(s,vsp),160,r,ib_vt(s,vsp),0,0) in
+  vsp<=8192&&ints_get(s,2031,0)>0?ints_set(z,kpos,pos):z;
 /// Updates state for inventory-builder reduce continue.
 fn ib_reduce_go(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints =
   let b1=tag==1&&a2>=min_prec,b6=tag==6&&min_prec<=0,bf=(tag==12||tag==13)&&min_prec<=0,want=b1 ? 2 : tag==2||b6||bf ? 1 : 0 in
@@ -695,9 +702,14 @@ fn ib_reduce(s:ints,min_prec:int) -> ints =
   ib_can_reduce(s,min_prec)==1 ? ints_set(ib_reduce_rest(ib_reduce_step(s,0,min_prec),min_prec),2030,ints_get(s,2030,0)) : s;
 
 // Call emission on ')'
+/// v3 call word: low 14 bits are row ref, upper 17 bits are relative byte+1.
+fn ib_arg_pack(s:ints,vb:int) -> int =
+  let i=vb-ib_d2(s,488000),r=ints_get(s,vb,-1),c=ints_get(s,2030,0),
+      pos=i>=0&&i<8192&&ints_get(s,2031,0)>0?ints_get(s,vb+ints_get(s,2031,0),0):0,d=pos-c in
+  c>0&&pos>0&&d>=0&&d<131071&&r>0&&r<16384 ? r+((d+1)<<14) : r;
 /// Updates state for inventory-builder copy arg.
 fn ib_copy_arg(s:ints,k:int,base:int,vbase:int) -> ints =
-  ints_set(s,base+k,ints_get(s,vbase+k,-1));
+  ints_set(s,base+k,ib_arg_pack(s,vbase+k));
 
 /// Computes updated state for inventory-builder emit call ext.
 fn ib_emit_call_ext(s:ints,argc:int,oc:int,vb:int) -> ints =
@@ -822,7 +834,7 @@ fn ib_emit_call_mid_b(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,ne
   argc!=2 ? ints_set(s,0,0) : ib_ck18_go(s,ck,vsp,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1)) :
   ck>=25&&ck<=26||ck==28 ? (argc!=2 ? ints_set(s,0,0) : ib_emit_ck2568(s,ck,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,17,-1)+1,vsp)) :
   ck==27 ? (argc!=3 ? ints_set(s,0,0) : ib_emit_ck27(s,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,17,-1)+1,vsp)) :
-  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,ib_fb(s,callee)+7,-1),argc,ints_get(s,vb,-1),0),callee,argc,vb),argc,oc,vb)));
+  (ib_emit_call_go(ib_emit_call_mark_eff(ib_row_alloc(ints_set(s,14,(vsp)-(argc)),ck==5 ? 61 : ck==30 ? 46 : 19,ints_get(s,ib_fb(s,callee)+7,-1),argc,argc==0?ints_get(s,vb,-1):ib_arg_pack(s,vb),0),callee,argc,vb),argc,oc,vb)));
 /// Emit an existing 1-argument CLI row after its caller has checked arity and effects.
 fn ib_cli_row1(s:ints,vsp:int,vb:int,op:int) -> ints =
   ib_row_alloc(ints_set(s,14,(vsp)-(1)),op,ints_get(s,vb,-1),0,0,0);
@@ -1492,7 +1504,7 @@ fn ib_finish(s:ints) -> ints =
       tfi=ints_get(s,21,-1),esym=ints_get(s,ib_fb(s,tfi)+7,-1) in
   tr>(ints_len(s)==4194304?131072:ints_len(s)==2097152?65536:33600) ? ints_set(s,0,-103) : pl>(ints_len(s)==4194304?400000:ints_len(s)==2097152?200000:131072) ? ints_set(s,0,-104) : oc+pl>(ints_len(s)==4194304?1600000:ints_len(s)==2097152?900000:380000) ? ints_set(s,0,-105) : qc<1||tr<1||pl<0||8+15*qc+11*tr!=ln ? ints_set(s,0,0) :
   let s1=iterate(ib_copy_pool_out,pl,s,oc) in
-  ints_set(ints_set(ib_s4(ib_s4(s1,2048,61423,2+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot),2047,1346982727);
+  ints_set(ints_set(ib_s4(ib_s4(s1,2048,61423,3+(ints_get(s,ib_d3(s,915010),-1)<<8),qc,tr),2052,esym,tot,ints_get(s,5,-1)+2,pl),1,tot),2047,1346982727);
 
 /// Updates state for inventory-builder build after scan.
 fn ib_build_after_scan(s:ints,src:ints,ordinal:int) -> ints =
@@ -1511,4 +1523,4 @@ fn ib_lex_finish(s0:ints,src:ints,n:int,ordinal:int) -> ints =
 /// Updates state for GS compiler source inventory build.
 fn gs_source_inventory_build(s:ints,src:ints,n:int,ordinal:int) -> ints =
   (ints_len(s)!=1048576&&ints_len(s)!=2097152&&ints_len(s)!=4194304)||n<1||n>ints_len(src)||n>(ints_len(s)==4194304?1048576:524288) ? ints_set(s,0,0) :
-  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ib_set2(ib_set2(ints_set(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),20,0),29,0,ib_d3(s,915001),0),ib_d3(s,915010),0,ib_d3(s,917503),0),ib_d3(s,916700),0),src),src,n,ordinal);
+  ib_lex_finish(iterate(ib_lex_byte,n,ints_set(ints_set(ib_set2(ib_set2(ints_set(ib_set2(ib_set2(s,0,1,2,0),4,0,5,0),20,0),29,0,ib_d3(s,915001),0),ib_d3(s,915010),0,ib_d3(s,917503),0),ib_d3(s,916700),0),2031,ints_len(s)==4194304?2044480:23808),src),src,n,ordinal);
