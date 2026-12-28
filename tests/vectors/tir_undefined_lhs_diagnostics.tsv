@@ -1,0 +1,60 @@
+#id	expected_rc	diagnostic_kind	line	byte_column	symbol	result	source_escaped
+lhs-add	23	lhs	1	27	missing	-	fn main() -> i64 { return missing + 3; }
+valid-add	0	-	-	-	-	20	fn main() -> i64 { let a: i64=17; let b: i64=3; return a + b; }
+lhs-sub	23	lhs	1	27	missing	-	fn main() -> i64 { return missing - 3; }
+valid-sub	0	-	-	-	-	14	fn main() -> i64 { let a: i64=17; let b: i64=3; return a - b; }
+lhs-mul	23	lhs	1	27	missing	-	fn main() -> i64 { return missing * 3; }
+valid-mul	0	-	-	-	-	51	fn main() -> i64 { let a: i64=17; let b: i64=3; return a * b; }
+lhs-div	23	lhs	1	27	missing	-	fn main() -> i64 { return missing / 3; }
+valid-div	0	-	-	-	-	5	fn main() -> i64 { let a: i64=17; let b: i64=3; return a / b; }
+lhs-rem	23	lhs	1	27	missing	-	fn main() -> i64 { return missing % 3; }
+valid-rem	0	-	-	-	-	2	fn main() -> i64 { let a: i64=17; let b: i64=3; return a % b; }
+lhs-and	23	lhs	1	27	missing	-	fn main() -> i64 { return missing & 3; }
+valid-and	0	-	-	-	-	1	fn main() -> i64 { let a: i64=17; let b: i64=3; return a & b; }
+lhs-or	23	lhs	1	27	missing	-	fn main() -> i64 { return missing | 3; }
+valid-or	0	-	-	-	-	19	fn main() -> i64 { let a: i64=17; let b: i64=3; return a | b; }
+lhs-xor	23	lhs	1	27	missing	-	fn main() -> i64 { return missing ^ 3; }
+valid-xor	0	-	-	-	-	18	fn main() -> i64 { let a: i64=17; let b: i64=3; return a ^ b; }
+lhs-shl	23	lhs	1	27	missing	-	fn main() -> i64 { return missing << 3; }
+valid-shl	0	-	-	-	-	136	fn main() -> i64 { let a: i64=17; let b: i64=3; return a << b; }
+lhs-sar	23	lhs	1	27	missing	-	fn main() -> i64 { return missing >> 3; }
+valid-sar	0	-	-	-	-	2	fn main() -> i64 { let a: i64=17; let b: i64=3; return a >> b; }
+lhs-eq	23	lhs	1	27	missing	-	fn main() -> i64 { return missing == 3; }
+valid-eq	0	-	-	-	-	0	fn main() -> i64 { let a: i64=17; let b: i64=3; return a == b; }
+lhs-ne	23	lhs	1	27	missing	-	fn main() -> i64 { return missing != 3; }
+valid-ne	0	-	-	-	-	1	fn main() -> i64 { let a: i64=17; let b: i64=3; return a != b; }
+lhs-lt	23	lhs	1	27	missing	-	fn main() -> i64 { return missing < 3; }
+valid-lt	0	-	-	-	-	0	fn main() -> i64 { let a: i64=17; let b: i64=3; return a < b; }
+lhs-gt	23	lhs	1	27	missing	-	fn main() -> i64 { return missing > 3; }
+valid-gt	0	-	-	-	-	1	fn main() -> i64 { let a: i64=17; let b: i64=3; return a > b; }
+lhs-compact	23	lhs	1	27	missing	-	fn main() -> i64 { return missing+4; }
+lhs-let	23	lhs	2	13	missing	-	fn main()->i64 {\n  let x:i64=missing+4;\n  return x;\n}
+lhs-assign	23	lhs	3	13	missing	-	fn main()->i64 {\n  let x:i64=1;\n  assign(x, missing+4);\n  return x;\n}
+lhs-if	23	lhs	1	23	missing	-	fn main() -> i64 { if(missing+4){return 1;} return 0; }
+lhs-while	23	lhs	1	36	missing	-	fn main() -> i64 { while_bounded(3,missing+4){return 1;} return 0; }
+lhs-for-initial	23	lhs	1	26	missing	-	fn main() -> i64 { for(i,missing+4,3,3){ } return 0; }
+lhs-for-limit	23	lhs	1	28	missing	-	fn main() -> i64 { for(i,0,missing+4,3){ } return 0; }
+lhs-negative-rhs	23	lhs	1	27	missing	-	fn main() -> i64 { return missing * -4; }
+lhs-identifier-rhs	23	lhs	1	40	missing	-	fn main() -> i64 { let a:i64=4; return missing+a; }
+lhs-unknown-rhs	23	lhs	1	27	missing	-	fn main() -> i64 { return missing+other; }
+lhs-whitespace-comment	23	lhs	2	9	missing	-	fn main()->i64 {\n return missing // just a comment\n + 4;\n}
+lhs-crlf-comment	23	lhs	3	9	missing	-	// missing in comment\r\nfn main()->i64 {\r\n\treturn missing + 4;\r\n}
+missing-rhs-atom	23	-	-	-	-	-	fn main() -> i64 { return missing + ; }
+rhs-chain	23	-	-	-	-	-	fn main() -> i64 { return 1+missing+2; }
+lhs-chain	23	-	-	-	-	-	fn main() -> i64 { return missing+1+2; }
+lhs-rhs-call	23	-	-	-	-	-	fn main() -> i64 { return missing+f32_from_i64(3); }
+unsupported-le	23	-	-	-	-	-	fn main() -> i64 { return missing<=4; }
+unsupported-group	23	-	-	-	-	-	fn main() -> i64 { return (missing+1); }
+unknown-call	23	-	-	-	-	-	fn main() -> i64 { return not_an_intrinsic(1); }
+bad-negative-rhs	23	-	-	-	-	-	fn main() -> i64 { return missing + -; }
+bad-suffix	23	-	-	-	-	-	fn main() -> i64 { return missing * 4x; }
+bad-missing-delimiter	23	-	-	-	-	-	fn main()->i64 { return missing+4 }
+unknown-statement	23	-	-	-	-	-	fn main() -> i64 { missing+4; }
+rc22-alone	22	rc22	1	27	missing	-	fn main() -> i64 { return missing; }
+rc22-rhs	22	rc22	1	29	missing	-	fn main() -> i64 { return 3+missing; }
+rc22-assign-dst	22	rc22	1	27	missing	-	fn main() -> i64 { assign(missing,1); return 0; }
+rc22-intrinsic-arg	22	rc22	1	38	missing	-	fn main() -> i64 { return f32_to_i64(missing); }
+valid-signed-shift	0	-	-	-	-	-9	fn main() -> i64 { let a:i64=-17; return a>>1; }
+valid-neg-rhs	0	-	-	-	-	10	fn main() -> i64 { let a:i64=7; return a - -3; }
+valid-assignment	0	-	-	-	-	9	fn main() -> i64 { let a:i64=7; assign(a,a+2); return a; }
+type-mismatch	21	-	-	-	-	-	fn main() -> i64 { let a:i64=f32_from_i64(3); return a; }

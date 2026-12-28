@@ -107,3 +107,16 @@ artifacts on the tested pinned seed/host. Remaining nine gate bodies, actual
 changed-input invalidation and matched whole-integration measurements remain
 OPEN. Neither active contributor count nor a local test result proves
 publication, installed state or live release readiness.
+
+Shared visible editing concept (source collaboration only)
+A proposed interface presents one accepted file at an exact revision and
+separate attributed function-level change proposals, their intent, affected
+contract and evidence/conflict state. A reader can distinguish a proposal from
+accepted code. The review pilot compares at least ten paired disjoint ordinary
+same-file changes against both serial orders, checking exact composed output,
+behavior and two deterministic builds. At least eight dependency/overlap/stale
+negative controls must be held or reviewed, with zero false acceptances or lost
+changes. Record elapsed time, conflict/rework and review cost. Do not infer speed
+from concurrent editor count, or write concurrently to accepted mutable files.
+This is a proposed collaboration and acceptance model, not an implementation of
+an automated agent coordinator, merge service, or deployment system.
