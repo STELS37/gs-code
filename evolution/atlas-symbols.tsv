@@ -35447,6 +35447,20 @@ tools/gs-symbol-store/gs_land.gs:765	build_selftest_line	(st:int) -> int	buf	For
 tools/gs-symbol-store/gs_land.gs:777	w28_land_run_selftest	(st:int) -> int	openat, read, close, buf, write, getpid	Execute built-in end-to-end self-test for gs_land.
 tools/gs-symbol-store/gs_land.gs:806	w28_land_parse_args_step	(st:int, i:int) -> int	buf	Parse one CLI option argument for gs_land.
 tools/gs-symbol-store/gs_land.gs:820	main	() -> int	openat, read, close, mmap, write, getpid	Parse CLI arguments and run gs_land selftest or txlog landing.
+tools/gs-symbol-store/gs_snapshot_intent.gs:9	si_eq_step	(ok:int,i:int,a:int,b:int) -> int	buf	Compare exactly 64 bytes, including all digest digits.
+tools/gs-symbol-store/gs_snapshot_intent.gs:12	si_eq	(a:int,b:int) -> int	buf	Full SHA-256 hex identity equality.
+tools/gs-symbol-store/gs_snapshot_intent.gs:14	si_hex_step	(ok:int,i:int,p:int) -> int	buf	Require lowercase hexadecimal, no prefix or truncated digest.
+tools/gs-symbol-store/gs_snapshot_intent.gs:18	si_hex	(p:int) -> int	buf	Validate exactly 64 hexadecimal characters.
+tools/gs-symbol-store/gs_snapshot_intent.gs:20	si_hash_match	(c:int,p:int,n:int,want:int) -> int	buf	Reuse GS's canonical native SHA256 and compare its entire 64 byte result.
+tools/gs-symbol-store/gs_snapshot_intent.gs:26	si_pair_step	(mask:int,i:int,base:int,cand:int) -> int	buf	Validate base/candidate field rows, preserve key ordering and derive changed-field mask.
+tools/gs-symbol-store/gs_snapshot_intent.gs:35	si_foot_step	(mask:int,i:int,foot:int,base:int,cand:int,n:int) -> int	buf	Verify one footprint row against the exact ordered source snapshots; collect write bits.
+tools/gs-symbol-store/gs_snapshot_intent.gs:46	si_bind	(ctx:int,p:int) -> int	buf	Bind task/owner/epoch and exact source/gate/seed identities to coordinator context.
+tools/gs-symbol-store/gs_snapshot_intent.gs:55	si_validate	(ctx:int,p:int,len:int,c:int) -> int	buf	Validate one bounded envelope, returning only explicit status (0 valid; never accepted/published).
+tools/gs-symbol-store/gs_snapshot_intent.gs:79	si_pilot_read	(n:int,i:int,p:int) -> int	read,buf	Read bounded ASCII vector bytes; repeated EOF reads are harmless.
+tools/gs-symbol-store/gs_snapshot_intent.gs:83	si_pilot_nib	(v:int) -> int	-	Decode a canonical lowercase hexadecimal nibble; reject everything else.
+tools/gs-symbol-store/gs_snapshot_intent.gs:86	si_pilot_hex_step	(ok:int,i:int,src:int,dst:int,bytes:int) -> int	buf	Decode one inert hex byte from fixed 128-character lines with exact LF.
+tools/gs-symbol-store/gs_snapshot_intent.gs:94	si_pilot_case_step	(pos:int,i:int,b:int,n:int,c:int) -> int	buf	Validate one framed case without any file path, command or handler.
+tools/gs-symbol-store/gs_snapshot_intent.gs:101	main	() -> int	read,mmap,exit	Standalone native golden corpus gate: exact 52 cases, strict hex, bounds and EOF.
 tools/gs-symbol-store/gs_spec_bisect.gs:38	sb_wr_u64	(p:int, o:int, v:int) -> int	buf	Write little-endian 64-bit value into buffer at offset.
 tools/gs-symbol-store/gs_spec_bisect.gs:42	sb_copy_step	(acc:int, i:int, ctx:int) -> int	buf	Iteration step copying one byte from source to destination offset.
 tools/gs-symbol-store/gs_spec_bisect.gs:48	sb_copy_bytes	(b:int, dst:int, src:int, n:int) -> int	buf	Copy n bytes from src offset to dst offset within buffer.
