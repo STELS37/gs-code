@@ -786,3 +786,200 @@ fn out_str4(st:int, a:int, b:int, c:int, d:int) -> int =
 fn out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   out_ch(out_ch(out_str4(st, a, b, c, d), e), f);
 
+
+// Delimited typed-row ingestion ABI v1. Consumes validated 64-byte field
+// views: decoded ptr/len, ownership, row, column, raw start/len, row_end.
+// The caller stages every successful receipt, then commits only on READY.
+// Schema column (24 B): type tag, null policy, max decoded bytes.
+// Type 1 signed i64, 2 lowercase true/false, 3 opaque bytes, 4 strict UTF-8.
+// Null policy 0 required, 1 unquoted empty means null. Quoted empty is
+// never null; literal "NULL" has no magic. For i64, optional '-' then one
+// or more digits (leading zeroes allowed); no whitespace, '+', suffix,
+// fractional or exponent syntax. A nonnullable empty text is valid.
+// Typed cell (32 B): type, null flag, scalar value or arena offset, byte len.
+// Caller-owned schema immutable; staging and destination buffers disjoint from
+// each other, context, and input receipts. Commit is logical atomic publication
+// in caller-exclusive memory, not a concurrent/crash-atomic storage primitive.
+// Context 224 B; spec 40 B; publication metadata 32 B (row,ncols,bytes,valid).
+// 0 receiving, 1 ready, 2 closed. Sticky row errors: -1 parser/truncation,
+// -2 column/schema shape, -3 conversion syntax, -5 i64 overflow,
+// -6 byte budget, -7 UTF-8. -4 API/capacity reject (state untouched).
+// Error coords: raw field start, decoded byte index (-1 if not applicable),
+// column. Parser errors carry parser's absolute offset. Previously committed
+// rows are never rolled back; invalid pending rows never write sink memory.
+
+/// Size of a typed-row decoder context.
+fn std_trow_context_size()->int = 224;
+/// Size of caller staging geometry descriptor.
+fn std_trow_spec_size()->int = 40;
+/// Size of one canonical typed cell.
+fn std_trow_cell_size()->int = 32;
+/// Size of one schema column descriptor.
+fn std_trow_column_size()->int = 24;
+/// Size of the publication metadata descriptor.
+fn std_trow_publication_size()->int = 32;
+
+/// Write a context word and preserve the address for effect sequencing.
+effect(mmap) fn trow_put(p:int,o:int,v:int)->int =
+  let w=buf_set_u64(p,o,v) in p+(w&0);
+
+/// Set immutable schema and staging geometry; no allocation is hidden.
+effect(mmap) fn std_trow_spec_init(s:int,schema:int,ncols:int,cells:int,bytes:int,cap:int)->int =
+  s==0 || schema==0 || ncols<1 || ncols>288230376151711743 ||
+    cells==0 || cap<0 || (cap>0 && bytes==0) ? -4 :
+  let a=trow_put(s,0,schema) in let b=trow_put(a,8,ncols) in
+  let d=trow_put(b,16,cells) in let e=trow_put(d,24,bytes) in trow_put(e,32,cap)&0;
+
+/// Validate one schema descriptor without touching the decoder or sink.
+effect(mmap) fn trow_schema_check(ok:int,i:int,schema:int)->int =
+  ok==0 ? 0 :
+  let p=schema+i*24 in let typ=buf_u64(p,0) in let nul=buf_u64(p,8) in
+  typ>=1 && typ<=4 && (nul==0 || nul==1) && buf_u64(p,16)>=0 ? 1 : 0;
+
+/// Initialize immutable geometry and expected first row number.
+effect(mmap) fn std_trow_init(c:int,s:int,first_row:int)->int =
+  c==0 || s==0 || first_row<0 || first_row>=9223372036854775807 ? -4 :
+  let schema=buf_u64(s,0) in let ncols=buf_u64(s,8) in
+  schema==0 || ncols<1 || ncols>288230376151711743 || buf_u64(s,16)==0 ||
+    buf_u64(s,32)<0 || (buf_u64(s,32)>0 && buf_u64(s,24)==0) ? -4 :
+  iterate(trow_schema_check,ncols,1,schema)!=1 ? -4 :
+  let a=trow_put(c,0,0) in let b=trow_put(a,8,first_row) in
+  let d=trow_put(b,16,0) in let e=trow_put(d,24,0) in
+  let f=trow_put(e,32,schema) in let g=trow_put(f,40,ncols) in
+  let h=trow_put(g,48,buf_u64(s,16)) in let j=trow_put(h,56,buf_u64(s,24)) in
+  let k=trow_put(j,64,buf_u64(s,32)) in let l=trow_put(k,72,-1) in
+  let m=trow_put(l,80,-1) in trow_put(m,88,-1)&0;
+
+/// Return state including first sticky error.
+effect(mmap) fn std_trow_status(c:int)->int = c==0 ? -4 : buf_u64(c,0);
+/// Return raw source coordinate of a failed field or parser.
+effect(mmap) fn std_trow_error_raw(c:int)->int = c==0 ? -4 : buf_u64(c,72);
+/// Return decoded-byte error index, or -1 where not applicable.
+effect(mmap) fn std_trow_error_decoded(c:int)->int = c==0 ? -4 : buf_u64(c,80);
+/// Return failed column index.
+effect(mmap) fn std_trow_error_column(c:int)->int = c==0 ? -4 : buf_u64(c,88);
+
+/// Mark a sticky failure for the field whose source coords were staged.
+effect(mmap) fn trow_fail(c:int,err:int,decoded:int)->int =
+  let a=trow_put(c,0,err) in trow_put(a,80,decoded);
+
+/// Stage typed-cell metadata; text values use arena offsets, not stale input pointers.
+effect(mmap) fn trow_cell(c:int,typ:int,nul:int,value:int,n:int)->int =
+  let p=buf_u64(c,48)+buf_u64(c,16)*32 in
+  let a=trow_put(p,0,typ) in let b=trow_put(a,8,nul) in
+  let d=trow_put(b,16,value) in let e=trow_put(d,24,n) in c+(e&0);
+
+/// Parse one exact decimal digit using shared signed range guards.
+effect(mmap) fn trow_int_step(c:int,i:int,p:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let b=buf_byte(p,i)&255 in let neg=buf_u64(c,104) in
+  b<48 || b>57 ? trow_fail(c,-3,i+neg) :
+  let acc=buf_u64(c,96) in let digit=b-48 in
+  std_jint_i64_digit_ok(acc,digit,neg)==0 ? trow_fail(c,-5,i+neg) :
+  trow_put(c,96,acc*10-digit);
+
+/// Validate the complete signed decimal field, not a numeric prefix.
+effect(mmap) fn trow_i64(c:int,p:int,n:int)->int =
+  n==0 ? trow_fail(c,-3,0) :
+  let neg=(buf_byte(p,0)&255)==45 ? 1 : 0 in
+  n==neg ? trow_fail(c,-3,n) :
+  let a=trow_put(c,96,0) in let b=trow_put(a,104,neg) in
+  let d=iterate(trow_int_step,n-neg,b,p+neg) in
+  buf_u64(d,0)<0 ? d :
+  let acc=buf_u64(d,96) in trow_cell(d,1,0,neg==1 ? acc : 0-acc,0);
+
+/// Exact, lowercase boolean grammar, without reading beyond the field.
+effect(mmap) fn trow_bool(p:int,n:int)->int =
+  n==4 ? (((buf_byte(p,0)&255)==116 && (buf_byte(p,1)&255)==114 &&
+    (buf_byte(p,2)&255)==117 && (buf_byte(p,3)&255)==101) ? 1 : -1) :
+  n==5 ? (((buf_byte(p,0)&255)==102 && (buf_byte(p,1)&255)==97 &&
+    (buf_byte(p,2)&255)==108 && (buf_byte(p,3)&255)==115 &&
+    (buf_byte(p,4)&255)==101) ? 0 : -1) : -1;
+
+/// Validate one UTF-8 byte through the shared native streaming decoder.
+effect(mmap) fn trow_utf8_step(c:int,i:int,p:int)->int =
+  buf_u64(c,0)<0 ? c :
+  let got=std_utf8_stream_feed(c+128,p+i,1,c+192,1) in
+  got!=1 || std_utf8_stream_status(c+128)<0 ?
+    trow_fail(c,-7,std_utf8_stream_offset(c+128)) : c;
+
+/// Validate strict UTF-8 before staging bytes, reusing bounded scalar semantics.
+effect(mmap) fn trow_utf8(c:int,p:int,n:int)->int =
+  let a=std_utf8_stream_init(c+128) in
+  let d=n==0 ? c : iterate(trow_utf8_step,n,c+(a&0),p) in
+  buf_u64(d,0)<0 ? d :
+  std_utf8_stream_finish(d+128)!=0 ?
+    trow_fail(d,-7,std_utf8_stream_offset(d+128)) : d;
+
+/// Stage opaque or UTF-8 text in the caller's persistent row arena.
+effect(mmap) fn trow_text(c:int,p:int,n:int,typ:int)->int =
+  let used=buf_u64(c,24) in
+  n>buf_u64(c,64)-used ? trow_fail(c,-6,-1) :
+  let a=typ==4 ? trow_utf8(c,p,n) : c in
+  buf_u64(a,0)<0 ? a :
+  let copy=n==0 ? 0 : buf_copy(buf_u64(a,56)+used,p,n) in
+  let b=trow_cell(a+(copy&0),typ,0,used,n) in trow_put(b,24,used+n);
+
+/// Convert one valid view according to schema type and explicit null policy.
+effect(mmap) fn trow_convert(c:int,v:int,s:int)->int =
+  let n=buf_u64(v,8) in let p=buf_u64(v,0) in let typ=buf_u64(s,0) in
+  n>buf_u64(s,16) ? trow_fail(c,-6,-1) :
+  n==0 && buf_u64(v,48)==0 && buf_u64(s,8)==1 ? trow_cell(c,typ,1,0,0) :
+  typ==1 ? trow_i64(c,p,n) :
+  typ==2 ? (let b=trow_bool(p,n) in b<0 ? trow_fail(c,-3,-1) : trow_cell(c,2,0,b,0)) :
+  trow_text(c,p,n,typ);
+
+/// Check receipt shape, order, and schema cardinality before staging.
+effect(mmap) fn trow_shape(c:int,v:int)->int =
+  let n=buf_u64(v,8) in let raw=buf_u64(v,48) in let col=buf_u64(v,32) in
+  let last=buf_u64(v,56) in let total=buf_u64(c,40) in
+  n<0 || raw<n || (raw!=n && raw-n<2) || (n>0 && buf_u64(v,0)==0) ||
+    buf_u64(v,40)<0 || (buf_u64(v,16)!=0 && buf_u64(v,16)!=1) ||
+    buf_u64(v,24)!=buf_u64(c,8) || buf_u64(c,8)>=9223372036854775807 ||
+    col!=buf_u64(c,16) || col<0 || col>=total || (last!=0 && last!=1) ||
+    (last==1 && col+1!=total) || (last==0 && col+1>=total) ? 0 : 1;
+
+/// Accept one trusted field receipt. Return 1 only after exact validated row_end.
+/// A receiving row may have staged bytes but has no publication permission.
+effect(mmap) fn std_trow_push(c:int,v:int)->int =
+  c==0 || v==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st : st!=0 ? -4 :
+  let a=trow_put(c,72,buf_u64(v,40)) in let b=trow_put(a,88,buf_u64(v,32)) in
+  let d=trow_put(b,80,-1) in
+  trow_shape(d,v)==0 ? (trow_fail(d,-2,-1)&0)-2 :
+  let s=buf_u64(d,32)+buf_u64(d,16)*24 in let e=trow_convert(d,v,s) in
+  buf_u64(e,0)<0 ? buf_u64(e,0) :
+  let f=trow_put(e,16,buf_u64(e,16)+1) in
+  buf_u64(v,56)==0 ? 0 : (trow_put(f,0,1)&0)+1;
+
+/// Publish only a ready row into disjoint caller-owned sink buffers.
+/// Insufficient destination geometry leaves both ready state and sink untouched.
+/// Metadata is written after all cell/text data, then staging is reset.
+effect(mmap) fn std_trow_commit(c:int,cells:int,cell_cap:int,arena:int,arena_cap:int,meta:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st : st!=1 ? -4 :
+  let cols=buf_u64(c,40) in let n=buf_u64(c,24) in
+  cells==0 || cell_cap<cols || arena_cap<n || arena_cap<0 ||
+    (n>0 && arena==0) || meta==0 ? -4 :
+  let cp=buf_copy(cells,buf_u64(c,48),cols*32) in
+  let bp=n==0 ? 0 : buf_copy(arena,buf_u64(c,56),n) in
+  let a=trow_put(meta+(cp&0)+(bp&0),0,buf_u64(c,8)) in
+  let b=trow_put(a,8,cols) in let d=trow_put(b,16,n) in
+  let e=trow_put(d,24,1) in let f=trow_put(c+(e&0),8,buf_u64(c,8)+1) in
+  let g=trow_put(f,16,0) in let h=trow_put(g,24,0) in trow_put(h,0,0)&0;
+
+/// Finish ingestion only after parser EOF. Negative parser status aborts
+/// incomplete staging; no sink may be published from a failed or partial row.
+/// Ready rows must be committed before successful end-of-input.
+effect(mmap) fn std_trow_end_input(c:int,parser_status:int,parser_offset:int)->int =
+  c==0 ? -4 :
+  let st=buf_u64(c,0) in st<0 ? st :
+  st==2 ? (parser_status==1 ? 0 : -4) :
+  parser_status<0 ?
+    let a=trow_put(c,72,parser_offset) in let b=trow_put(a,88,buf_u64(a,16)) in
+    (trow_fail(b,-1,-1)&0)-1 :
+  parser_status!=1 || st==1 ? -4 :
+  buf_u64(c,16)!=0 ?
+    let a=trow_put(c,72,parser_offset) in let b=trow_put(a,88,buf_u64(a,16)) in
+    (trow_fail(b,-1,-1)&0)-1 :
+  trow_put(c,0,2)&0;

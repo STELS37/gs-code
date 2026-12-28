@@ -1,0 +1,158 @@
+
+/// Write one schema column independently of production conversion.
+effect(mmap) fn trowqa_col(p:int,i:int,typ:int,nul:int,maxn:int)->int =
+  let q=p+i*24 in let a=buf_set_u64(q,0,typ) in let b=buf_set_u64(q+(a&0),8,nul) in
+  let d=buf_set_u64(q+(b&0),16,maxn) in p+(d&0);
+
+/// Fill and check the complete caller-visible sink, including publication metadata.
+effect(mmap) fn trowqa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,165) in p+(w&0);
+
+/// Check every sink byte for a rejected row.
+effect(mmap) fn trowqa_canary(ok:int,i:int,p:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==165 ? 1 : 0;
+
+/// Initialize parser, staging and schema in disjoint caller-owned buffers.
+effect(mmap) fn trowqa_init(p:int)->int =
+  let sc=p+9536 in
+  let a=trowqa_col(sc,0,1,0,20) in let b=trowqa_col(a,1,2,0,5) in
+  let d=trowqa_col(b,2,3,1,8) in let e=trowqa_col(d,3,4,0,16) in
+  let s=std_trow_spec_init(p+9632+(e&0),sc,4,p+9696,p+9824,256) in
+  let tt=std_trow_init(p+9280+(s&0),p+9632,0) in
+  let cc=std_csv_fields_init(p+128+(tt&0),256,16,p+256,256) in
+  let oo=std_csv_fields_output_init(p+512+(cc&0),p+576,128,p+8768,512) in
+  let can=iterate(trowqa_fill,416,p+10080+(oo&0)) in
+  s+tt+cc+oo+(can&0);
+
+/// Verify committed metadata/cells and exact signed bounds, boolean, null, empty, UTF-8 bytes.
+effect(mmap) fn trowqa_verify(p:int,row:int)->bool =
+  let v=p+10080 in let a=p+10208 in let m=p+10464 in
+  let val=row==0 ? -9223372036854775807-1 : row==1 ? 9223372036854775807 : 0 in
+  let total=row==0 ? 5 : row==1 ? 0 : 1 in
+  buf_u64(m,0)==row && buf_u64(m,8)==4 && buf_u64(m,16)==total && buf_u64(m,24)==1 &&
+  buf_u64(v,0)==1 && buf_u64(v,8)==0 && buf_u64(v,16)==val && buf_u64(v,24)==0 &&
+  buf_u64(v+32,0)==2 && buf_u64(v+32,8)==0 && buf_u64(v+32,16)==(row==1 ? 0 : 1) &&
+  buf_u64(v+64,0)==3 && buf_u64(v+64,8)==(row==1 ? 1 : 0) &&
+  buf_u64(v+64,16)==0 && buf_u64(v+64,24)==(row==0 ? 3 : 0) &&
+  buf_u64(v+96,0)==4 && buf_u64(v+96,8)==0 &&
+  buf_u64(v+96,16)==(row==0 ? 3 : 0) && buf_u64(v+96,24)==(row==0 ? 2 : row==1 ? 0 : 1) &&
+  (row==0 ? ((buf_byte(a,0)&255)==97 && (buf_byte(a,1)&255)==98 && (buf_byte(a,2)&255)==99 &&
+    (buf_byte(a,3)&255)==195 && (buf_byte(a,4)&255)==169) :
+    row==2 ? (buf_byte(a,0)&255)==120 : true);
+
+/// Inspect sink before every commit; pending rows and rejected commits cannot alter it.
+effect(mmap) fn trowqa_unchanged(p:int,count:int)->bool =
+  count==0 ? iterate(trowqa_canary,416,1,p+10080)==1 : trowqa_verify(p,count-1);
+
+/// Consume one actual CSV receipt, commit only a ready typed row, validate output.
+effect(mmap) fn trowqa_view(count:int,i:int,p:int)->int =
+  count<0 ? count :
+  let c=p+9280 in let v=p+576+i*64 in
+  let got=std_trow_push(c,v) in got<0 ? -51 :
+  let reject=std_trow_commit(c,p+10080,3,p+10208,256,p+10464) in
+  reject!=-4 || trowqa_unchanged(p,count)==false ? -52 :
+  got==0 ? count :
+  let ar=buf_u64(c,24)>0 ? std_trow_commit(c,p+10080,4,p+10208,0,p+10464) : -4 in
+  ar!=-4 || trowqa_unchanged(p,count)==false ? -55 :
+  got!=1 || std_trow_commit(c,p+10080,4,p+10208,256,p+10464)!=0 ||
+    trowqa_verify(p,count)==false ? -53 : count+1;
+
+/// Supply one chunk via reusable memory and consume typed field receipts before overwrite.
+effect(mmap) fn trowqa_feed(p:int,start:int,n:int,count:int)->int =
+  count<0 ? count :
+  let chunk=p+10528 in let copy=n==0 ? 0 : buf_copy(chunk,p+start,n) in
+  let got=std_csv_fields_feed(p+128+(copy&0),chunk,n,p+512) in
+  got!=n || std_csv_fields_status(p+128)!=0 ? -54 :
+  let result=iterate(trowqa_view,std_csv_fields_last_views(p+128),count,p) in
+  let poison=iterate(trowqa_fill,128,chunk+(result&0)) in result+(poison&0);
+
+/// Every two-way cut of three real typed CSV rows with exact i64 boundaries/UTF-8.
+effect(mmap) fn trowqa_cut(rc:int,k:int,p:int)->int =
+  rc!=0 ? rc :
+  let a=trowqa_init(p) in a!=0 ? 1 :
+  let x=trowqa_feed(p,0,k,0) in let y=trowqa_feed(p,k,77-k,x) in
+  y!=2 ? 2 :
+  let fin=std_csv_fields_finish(p+128,p+512) in fin!=1 ? 3 :
+  let z=iterate(trowqa_view,fin,y,p) in z!=3 ? 4 :
+  std_trow_end_input(p+9280,std_csv_fields_status(p+128),std_csv_fields_offset(p+128))!=0 ||
+    std_trow_status(p+9280)!=2 || trowqa_verify(p,2)==false ||
+    std_trow_end_input(p+9280,-1,77)!=-4 || std_trow_status(p+9280)!=2 ||
+    std_trow_end_input(p+9280,1,77)!=0 ? 5 : 0;
+
+/// Construct independent malformed CSV/conversion examples.
+effect(mmap) fn trowqa_bad_bytes(p:int,k:int)->int =
+  k==0 ? (let w0=buf_set_u64(p,0,3472898955697861177) in let w1=buf_set_u64(p+(w0&0),8,3834594305099970099) in let w2=buf_set_u64(p+(w1&0),16,7310875413389520952) in let w3=buf_set_u64(p+(w2&0),24,2946881808392492) in 31+(w3&0)) :
+  k==1 ? (let w0=buf_set_u64(p,0,7310875413393715761) in let w1=buf_set_u64(p+(w0&0),8,44965847340) in 13+(w1&0)) :
+  k==2 ? (let w0=buf_set_u64(p,0,8659407738632416305) in let w1=buf_set_u64(p+(w0&0),8,10) in 9+(w1&0)) :
+  k==3 ? (let w0=buf_set_u64(p,0,7002083075760073777) in let w1=buf_set_u64(p+(w0&0),8,44613526060) in 13+(w1&0)) :
+  k==4 ? (let w0=buf_set_u64(p,0,7002083075757976625) in let w1=buf_set_u64(p+(w0&0),8,686124) in 11+(w1&0)) :
+  k==5 ? (let w0=buf_set_u64(p,0,7002083075760073777) in let w1=buf_set_u64(p+(w0&0),8,11143845061164) in 14+(w1&0)) :
+  (let w0=buf_set_u64(p,0,7002083075760073777) in let w1=buf_set_u64(p+(w0&0),8,7310589544492720994) in let w2=buf_set_u64(p+(w1&0),16,7234316338253622642) in 24+(w2&0));
+
+/// Stage valid field prefix but never commit in a deliberately invalid row.
+effect(mmap) fn trowqa_bad_view(acc:int,i:int,p:int)->int =
+  acc<0 ? acc : std_trow_push(p+9280,p+576+i*64);
+
+/// Reject overflow, suffix syntax, shape mismatch, strict boolean/UTF8 and truncated row.
+effect(mmap) fn trowqa_bad_case(rc:int,k:int,p:int)->int =
+  rc!=0 ? rc :
+  let n=trowqa_bad_bytes(p,k) in let a=trowqa_init(p+(n&0)) in a!=0 ? 6 :
+  let got=std_csv_fields_feed(p+128,p,n,p+512) in got!=n ? 7 :
+  let x=iterate(trowqa_bad_view,std_csv_fields_last_views(p+128),0,p) in
+  let end=k==6 ? std_csv_fields_finish(p+128,p+512) : 0 in
+  let st=k==6 ? std_trow_end_input(p+9280,end,std_csv_fields_offset(p+128)) : x in
+  let want=k==0 ? -5 : k==1 || k==4 ? -3 : k==2 || k==3 ? -2 : k==5 ? -7 : -1 in
+  let raw=k==0 || k==1 ? 0 : k==2 ? 7 : k==3 || k==5 ? 9 : k==4 ? 2 : 24 in
+  let dec=k==0 ? 18 : k==1 ? 2 : k==5 ? 1 : -1 in
+  st!=want || std_trow_status(p+9280)!=want || std_trow_error_raw(p+9280)!=raw ||
+    std_trow_error_decoded(p+9280)!=dec ? 8+k :
+  std_trow_commit(p+9280,p+10080,4,p+10208,256,p+10464)!=want ||
+    trowqa_unchanged(p,0)==false ? 16+k : 0;
+
+
+/// A later truncated row must not overwrite the previous committed row.
+effect(mmap) fn trowqa_prior_bad(p:int)->int =
+  let a=trowqa_init(p) in a!=0 ? 31 :
+  let x=trowqa_feed(p,0,36,0) in x!=1 || trowqa_verify(p,0)==false ? 32 :
+  let n=trowqa_bad_bytes(p,6) in let y=trowqa_feed(p+(n&0),0,n,1) in
+  y!=1 || trowqa_verify(p,0)==false ? 33 :
+  let fin=std_csv_fields_finish(p+128,p+512) in
+  fin!=-1 || std_trow_end_input(p+9280,fin,std_csv_fields_offset(p+128))!=-1 ||
+    std_trow_commit(p+9280,p+10080,4,p+10208,256,p+10464)!=-1 ||
+    trowqa_verify(p,0)==false ? 34 : 0;
+
+
+/// Invalid schema/token order and missing tail receipts must fail without publication.
+effect(mmap) fn trowqa_contracts(p:int)->int =
+  let a=trowqa_init(p) in a!=0 ? 35 :
+  let sc=p+9536 in let c=p+9280 in let w=buf_set_u64(sc,0,9) in
+  std_trow_init(c+(w&0),p+9632,0)!=-4 || std_trow_status(c)!=0 ||
+    trowqa_unchanged(p,0)==false ? 36 :
+  let b=trowqa_init(p) in let n=trowqa_bad_bytes(p+(b&0),6) in
+  let got=std_csv_fields_feed(p+128,p,n,p+512) in
+  got!=n || std_csv_fields_last_views(p+128)<1 ? 37 :
+  std_trow_push(c,p+576+64)!=-2 || std_trow_status(c)!=-2 ||
+    trowqa_unchanged(p,0)==false ? 38 :
+  let init=std_trow_init(c,p+9632,0) in
+  std_trow_push(c+(init&0),p+576)!=0 ||
+    std_trow_end_input(c,1,n)!=-1 || trowqa_unchanged(p,0)==false ? 39 : 0;
+
+/// Native end-to-end typed row ingestion with actual parser and all two-way cuts.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in
+  let w0=buf_set_u64(p,0,3618417120593983789) in
+  let w1=buf_set_u64(p+(w0&0),8,3978706198986109744) in
+  let w2=buf_set_u64(p+(w1&0),16,8462954383052650549) in
+  let w3=buf_set_u64(p+(w2&0),24,-4385894281741521819) in
+  let w4=buf_set_u64(p+(w3&0),32,3689066265333015209) in
+  let w5=buf_set_u64(p+(w4&0),40,3834874676185806643) in
+  let w6=buf_set_u64(p+(w5&0),48,3186068279357028148) in
+  let w7=buf_set_u64(p+(w6&0),56,2462391910504620390) in
+  let w8=buf_set_u64(p+(w7&0),64,7310875413388986914) in
+  let w9=buf_set_u64(p+(w8&0),72,516136509996) in
+  let x=iterate(trowqa_cut,78,0,p+(w9&0)) in x!=0 ? sys_exit(x) :
+  let z=trowqa_prior_bad(p) in z!=0 ? sys_exit(z) :
+  let y=iterate(trowqa_bad_case,7,0,p) in y!=0 ? sys_exit(y) :
+  let contracts=trowqa_contracts(p) in contracts!=0 ? sys_exit(contracts) :
+  sys_exit(std_trow_context_size()!=224 || std_trow_spec_size()!=40 ||
+    std_trow_cell_size()!=32 || std_trow_column_size()!=24 || std_trow_publication_size()!=32 ? 30 : 0);

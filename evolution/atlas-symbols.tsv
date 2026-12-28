@@ -19794,6 +19794,32 @@ std/schema_core.gs:766	rev_dig_step	(acc:int, i:int, st:int) -> int	-	[schema co
 std/schema_core.gs:773	out_uint	(st:int, v:int) -> int	-	[schema core] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
 std/schema_core.gs:782	out_str4	(st:int, a:int, b:int, c:int, d:int) -> int	-	[schema core] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 std/schema_core.gs:786	out_str6	(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	[schema core] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
+std/schema_core.gs:812	std_trow_context_size	()->int	-	Size of a typed-row decoder context.
+std/schema_core.gs:814	std_trow_spec_size	()->int	-	Size of caller staging geometry descriptor.
+std/schema_core.gs:816	std_trow_cell_size	()->int	-	Size of one canonical typed cell.
+std/schema_core.gs:818	std_trow_column_size	()->int	-	Size of one schema column descriptor.
+std/schema_core.gs:820	std_trow_publication_size	()->int	-	Size of the publication metadata descriptor.
+std/schema_core.gs:823	trow_put	(p:int,o:int,v:int)->int	buf	Write a context word and preserve the address for effect sequencing.
+std/schema_core.gs:827	std_trow_spec_init	(s:int,schema:int,ncols:int,cells:int,bytes:int,cap:int)->int	buf	Set immutable schema and staging geometry; no allocation is hidden.
+std/schema_core.gs:834	trow_schema_check	(ok:int,i:int,schema:int)->int	buf	Validate one schema descriptor without touching the decoder or sink.
+std/schema_core.gs:840	std_trow_init	(c:int,s:int,first_row:int)->int	buf	Initialize immutable geometry and expected first row number.
+std/schema_core.gs:854	std_trow_status	(c:int)->int	buf	Return state including first sticky error.
+std/schema_core.gs:856	std_trow_error_raw	(c:int)->int	buf	Return raw source coordinate of a failed field or parser.
+std/schema_core.gs:858	std_trow_error_decoded	(c:int)->int	buf	Return decoded-byte error index, or -1 where not applicable.
+std/schema_core.gs:860	std_trow_error_column	(c:int)->int	buf	Return failed column index.
+std/schema_core.gs:863	trow_fail	(c:int,err:int,decoded:int)->int	buf	Mark a sticky failure for the field whose source coords were staged.
+std/schema_core.gs:867	trow_cell	(c:int,typ:int,nul:int,value:int,n:int)->int	buf	Stage typed-cell metadata; text values use arena offsets, not stale input pointers.
+std/schema_core.gs:873	trow_int_step	(c:int,i:int,p:int)->int	buf	Parse one exact decimal digit using shared signed range guards.
+std/schema_core.gs:882	trow_i64	(c:int,p:int,n:int)->int	buf	Validate the complete signed decimal field, not a numeric prefix.
+std/schema_core.gs:892	trow_bool	(p:int,n:int)->int	buf	Exact, lowercase boolean grammar, without reading beyond the field.
+std/schema_core.gs:900	trow_utf8_step	(c:int,i:int,p:int)->int	buf	Validate one UTF-8 byte through the shared native streaming decoder.
+std/schema_core.gs:907	trow_utf8	(c:int,p:int,n:int)->int	buf	Validate strict UTF-8 before staging bytes, reusing bounded scalar semantics.
+std/schema_core.gs:915	trow_text	(c:int,p:int,n:int,typ:int)->int	buf	Stage opaque or UTF-8 text in the caller's persistent row arena.
+std/schema_core.gs:924	trow_convert	(c:int,v:int,s:int)->int	buf	Convert one valid view according to schema type and explicit null policy.
+std/schema_core.gs:933	trow_shape	(c:int,v:int)->int	buf	Check receipt shape, order, and schema cardinality before staging.
+std/schema_core.gs:944	std_trow_push	(c:int,v:int)->int	buf	A receiving row may have staged bytes but has no publication permission.
+std/schema_core.gs:958	std_trow_commit	(c:int,cells:int,cell_cap:int,arena:int,arena_cap:int,meta:int)->int	buf	Metadata is written after all cell/text data, then staging is reset.
+std/schema_core.gs:974	std_trow_end_input	(c:int,parser_status:int,parser_offset:int)->int	buf	Ready rows must be committed before successful end-of-input.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -24589,6 +24615,110 @@ tools/gs-canon/gs_projects_paths_check.gs:61	find_quote_step	(b:int, i:int) -> i
 tools/gs-canon/gs_projects_paths_check.gs:73	check_val_exists	(b:int, vlen:int) -> int	buf, openat, close	[gs_projects_paths_check] check val exists (b, vlen) -> int [effect: mmap, openat, close].
 tools/gs-canon/gs_projects_paths_check.gs:79	scan_key_step	(b:int, i:int) -> int	buf, openat, close	[gs_projects_paths_check] scan key step (b, i) -> int [effect: mmap, openat, close].
 tools/gs-canon/gs_projects_paths_check.gs:114	main	(argc_dummy:int) -> int	openat, read, close, mmap, exit	[gs_projects_paths_check] main (argc_dummy) -> int [effect: openat, read, close, mmap, exit].
+tools/gs-canon/gs_repo_graph.gs:13	gg_g	(c:int,o:int)->int	buf	Load a metadata field.
+tools/gs-canon/gs_repo_graph.gs:15	gg_s	(c:int,o:int,v:int)->int	buf	Set a metadata field preserving explicit dependency.
+tools/gs-canon/gs_repo_graph.gs:17	gg_bad	(c:int,code:int)->int	buf	Return context with a fail-closed error code.
+tools/gs-canon/gs_repo_graph.gs:19	gg_copy_step	(d:int,i:int,s:int)->int	buf	Copy bytes to a bounded materialization buffer.
+tools/gs-canon/gs_repo_graph.gs:21	gg_copy	(d:int,s:int,n:int)->int	buf	Copy exactly n bytes without allocation.
+tools/gs-canon/gs_repo_graph.gs:23	gg_eq_step	(ok:int,i:int,a:int,b:int)->int	buf	Compare scoped byte slices exactly.
+tools/gs-canon/gs_repo_graph.gs:25	gg_eq	(a:int,b:int,n:int)->int	buf	Byte equality of two same-length slices.
+tools/gs-canon/gs_repo_graph.gs:27	gg_eqk_step	(ok:int,i:int,p:int,l:int,h:int)->int	buf	Compare packed literal bytes.
+tools/gs-canon/gs_repo_graph.gs:30	gg_eqk	(p:int,n:int,l:int,h:int,k:int)->int	buf	Test exact token against a packed literal.
+tools/gs-canon/gs_repo_graph.gs:33	gg_cmp_step	(r:int,i:int,a:int,b:int)->int	buf	Return lexicographic first difference.
+tools/gs-canon/gs_repo_graph.gs:36	gg_cmp	(a:int,n:int,b:int,m:int)->int	buf	Exact lexicographic order.
+tools/gs-canon/gs_repo_graph.gs:39	gg_const	(c:int,a:int,b:int,d:int,e:int,f:int)->int	buf	Materialize a short C string into the scratch literal slot.
+tools/gs-canon/gs_repo_graph.gs:42	gg_pathbyte	(x:int)->int	-	Check safe ASCII repository path byte.
+tools/gs-canon/gs_repo_graph.gs:44	gg_pathstep	(ok:int,i:int,p:int)->int	buf	Validate a name without interpreting metacharacters.
+tools/gs-canon/gs_repo_graph.gs:46	gg_gs	(p:int,n:int)->int	buf	Check the .gs suffix.
+tools/gs-canon/gs_repo_graph.gs:48	gg_dir	(c:int,i:int)->int	-	Return occupied directory path slot.
+tools/gs-canon/gs_repo_graph.gs:50	gg_file_raw	(c:int,i:int)->int	-	Return unsorted file path slot.
+tools/gs-canon/gs_repo_graph.gs:52	gg_path	(c:int,i:int)->int	buf	Sorted file path table.
+tools/gs-canon/gs_repo_graph.gs:54	gg_file	(c:int,i:int)->int	-	Metadata for sorted file.
+tools/gs-canon/gs_repo_graph.gs:56	gg_sym	(c:int,i:int)->int	-	Return symbol metadata record (one-based IDs).
+tools/gs-canon/gs_repo_graph.gs:58	gg_def	(c:int,i:int)->int	-	Return definition metadata record.
+tools/gs-canon/gs_repo_graph.gs:60	gg_ht	(c:int)->int	-	Hash table for symbol lookup.
+tools/gs-canon/gs_repo_graph.gs:62	gg_order	(c:int)->int	-	Sorted symbol order table (one-based IDs).
+tools/gs-canon/gs_repo_graph.gs:64	gg_root	(c:int,p:int)->int	buf,openat,close	Queue a valid root only when it exists as a no-follow directory.
+tools/gs-canon/gs_repo_graph.gs:69	gg_skip	(p:int,n:int)->int	buf	Recognize the historical skip-directory set.
+tools/gs-canon/gs_repo_graph.gs:72	gg_join	(d:int,p:int,n:int,q:int,m:int)->int	buf	Build child path in a fixed slot.
+tools/gs-canon/gs_repo_graph.gs:76	gg_dent	(off:int,i:int,c:int,buf:int,sz:int)->int	buf	Process one directory record, maintaining bounded BFS queues.
+tools/gs-canon/gs_repo_graph.gs:92	gg_dents	(state:int,i:int,c:int,fd:int,b:int)->int	buf,fs_ro	Read one getdents batch; any truncation/invalid record fails closed.
+tools/gs-canon/gs_repo_graph.gs:97	gg_walk	(c:int,i:int,b:int)->int	buf,fs_ro,close	Scan one queued directory and close its descriptor.
+tools/gs-canon/gs_repo_graph.gs:104	gg_fill	(a:int,i:int)->int	buf	Fill order vector with identity IDs.
+tools/gs-canon/gs_repo_graph.gs:106	gg_fcmp	(c:int,a:int,b:int)->int	buf	Compare raw file paths, by ID.
+tools/gs-canon/gs_repo_graph.gs:109	gg_scmp	(c:int,a:int,b:int)->int	buf	Compare known symbols, by ID.
+tools/gs-canon/gs_repo_graph.gs:112	gg_sort_pick	(best:int,i:int,c:int,ord:int,start:int,mode:int)->int	buf	Find next least item of an order vector.
+tools/gs-canon/gs_repo_graph.gs:117	gg_sort_step	(c:int,i:int,ord:int,n:int,mode:int)->int	buf	Selection-sort bounded ID vectors for canonical ordering.
+tools/gs-canon/gs_repo_graph.gs:121	gg_ws	(x:int)->int	-	White space used by the lexical declaration grammar.
+tools/gs-canon/gs_repo_graph.gs:123	gg_skipstep	(pos:int,i:int,p:int)->int	buf	Skip initial white space only.
+tools/gs-canon/gs_repo_graph.gs:125	gg_space	(p:int,n:int)->int	buf	Return first non-space byte offset.
+tools/gs-canon/gs_repo_graph.gs:127	gg_alpha	(x:int)->int	-	Identifier beginning class.
+tools/gs-canon/gs_repo_graph.gs:129	gg_word	(x:int)->int	-	Identifier continuation class.
+tools/gs-canon/gs_repo_graph.gs:131	gg_word_step	(pos:int,i:int,p:int)->int	buf	Measure token through contiguous identifier bytes.
+tools/gs-canon/gs_repo_graph.gs:133	gg_wordlen	(p:int,n:int)->int	buf	Measure identifier, with explicit byte bound.
+tools/gs-canon/gs_repo_graph.gs:135	gg_kind	(p:int,n:int)->int	buf	Length and kind of a recognized lexical declaration token.
+tools/gs-canon/gs_repo_graph.gs:138	gg_hashstep	(h:int,i:int,p:int)->int	buf	Hash one byte of a symbol key.
+tools/gs-canon/gs_repo_graph.gs:140	gg_hash	(p:int,n:int)->int	buf	Stable hash used only to accelerate exact lookup.
+tools/gs-canon/gs_repo_graph.gs:142	gg_probe	(r:int,i:int,c:int,p:int,n:int,h:int)->int	buf	Probe exact symbol entry; negative result is vacant slot plus one.
+tools/gs-canon/gs_repo_graph.gs:148	gg_lookup	(c:int,p:int,n:int)->int	buf	Resolve a bounded symbol hash table entry.
+tools/gs-canon/gs_repo_graph.gs:150	gg_intern	(c:int,p:int,n:int)->int	buf	Intern a declaration name, preserving exact byte identity.
+tools/gs-canon/gs_repo_graph.gs:155	gg_arity_step	(state:int,i:int,p:int)->int	buf	Count comma-separated parameter segments with nonempty content.
+tools/gs-canon/gs_repo_graph.gs:159	gg_arity	(p:int,n:int)->int	buf	Find the optional arity exactly as the legacy first closing-parenthesis rule.
+tools/gs-canon/gs_repo_graph.gs:164	gg_adddef	(c:int,id:int,fi:int,line:int,kind:int,arity:int)->int	buf	Add one source definition and link its symbol's sorted definition list.
+tools/gs-canon/gs_repo_graph.gs:170	gg_decl	(c:int,p:int,n:int,fi:int,line:int)->int	buf	Parse one source declaration line, not comments or effect-prefixed syntax outside legacy grammar.
+tools/gs-canon/gs_repo_graph.gs:182	gg_readstep	(n:int,i:int,fd:int,p:int,c:int)->int	buf,read	Read one bounded file into the source arena, including a verified EOF.
+tools/gs-canon/gs_repo_graph.gs:187	gg_load	(c:int,i:int)->int	buf,openat,read,close,fstat	Read a complete local file into immutable logical graph input.
+tools/gs-canon/gs_repo_graph.gs:202	gg_decl_line	(pos:int,i:int,c:int,fi:int)->int	buf	Parse one line and advance definition scan cursor.
+tools/gs-canon/gs_repo_graph.gs:208	gg_defs	(c:int,fi:int)->int	buf	Parse definitions in sorted source order.
+tools/gs-canon/gs_repo_graph.gs:214	gg_bit	(bits:int,idx:int)->int	buf	Mark one unique directed graph edge, returning whether it was newly inserted.
+tools/gs-canon/gs_repo_graph.gs:218	gg_has	(bits:int,idx:int)->int	buf	Query the exact edge bit.
+tools/gs-canon/gs_repo_graph.gs:220	gg_fedge	(c:int,from:int,to:int)->int	buf	Mark a file dependency excluding self loops.
+tools/gs-canon/gs_repo_graph.gs:223	gg_sedge	(c:int,from:int,to:int)->int	buf	Add a unique symbol dependency and update both degree counts.
+tools/gs-canon/gs_repo_graph.gs:228	gg_targetdef	(next:int,i:int,c:int,fi:int)->int	buf	Traverse target symbol's definition list to resolve file dep edges.
+tools/gs-canon/gs_repo_graph.gs:232	gg_keyword	(p:int,n:int)->int	buf	Lexically ignore historical reserved words when resolving references.
+tools/gs-canon/gs_repo_graph.gs:235	gg_ref	(c:int,p:int,n:int,fi:int,owner:int)->int	buf	Resolve one identifier's symbol and cross-file edges.
+tools/gs-canon/gs_repo_graph.gs:241	gg_quote_step	(state:int,i:int,p:int)->int	buf	Locate first closing unescaped quote on one lexical line.
+tools/gs-canon/gs_repo_graph.gs:245	gg_quote	(p:int,n:int)->int	buf	Skip matched double quoted string; unmatched quotes stay ordinary punctuation.
+tools/gs-canon/gs_repo_graph.gs:248	gg_refs_step	(pos:int,i:int,c:int,p:int,n:int)->int	buf	Process the next word/comment/string boundary within one line.
+tools/gs-canon/gs_repo_graph.gs:257	gg_path_find_step	(found:int,i:int,c:int,p:int,n:int)->int	buf	Find a given full corpus path, exact bytewise; return file index plus one.
+tools/gs-canon/gs_repo_graph.gs:261	gg_path_find	(c:int,p:int,n:int)->int	buf	Resolve path by exact name in the already enumerated corpus.
+tools/gs-canon/gs_repo_graph.gs:264	gg_norm_step	(state:int,i:int,c:int,p:int,n:int)->int	buf	Normalize path components lexically within the enumerated repository corpus.
+tools/gs-canon/gs_repo_graph.gs:277	gg_norm_slash	(last:int,i:int,p:int)->int	buf	Find previous separator while normalizing parent components.
+tools/gs-canon/gs_repo_graph.gs:279	gg_path_norm	(c:int,p:int,n:int)->int	buf	Resolve only normalized names still contained in the already enumerated local corpus.
+tools/gs-canon/gs_repo_graph.gs:283	gg_slash	(last:int,i:int,p:int)->int	buf	Find last slash in path for parent-directory-relative import resolution.
+tools/gs-canon/gs_repo_graph.gs:285	gg_imp_path	(ok:int,i:int,p:int)->int	buf	Check that an import token is within the restricted local lexical path grammar.
+tools/gs-canon/gs_repo_graph.gs:289	gg_resolve	(c:int,p:int,n:int,fi:int)->int	buf	Resolve a relative import against parent file, then repo root, then std for suffix-free names.
+tools/gs-canon/gs_repo_graph.gs:305	gg_bare_step	(pos:int,i:int,p:int)->int	buf	Find bare unquoted import token through historical allowed bytes.
+tools/gs-canon/gs_repo_graph.gs:308	gg_trim_step	(pos:int,i:int,p:int,n:int)->int	buf	Ignore trailing whitespace within an import token.
+tools/gs-canon/gs_repo_graph.gs:311	gg_import	(c:int,p:int,n:int,fi:int)->int	buf	Resolve the first lexical import/use/include declaration on one line.
+tools/gs-canon/gs_repo_graph.gs:322	gg_ref_line	(pos:int,i:int,c:int,fi:int)->int	buf	Scan one complete line, tracking owner definitions and lexical imports.
+tools/gs-canon/gs_repo_graph.gs:332	gg_refs	(c:int,fi:int)->int	buf	Scan file references from the first recognized definition, or whole file when absent.
+tools/gs-canon/gs_repo_graph.gs:337	gg_emit	(c:int,p:int,n:int)->int	buf	Append bytes to the bounded canonical JSON buffer.
+tools/gs-canon/gs_repo_graph.gs:342	gg_lit	(c:int,a:int,b:int,d:int,n:int)->int	buf	Emit a packed literal into canonical JSON.
+tools/gs-canon/gs_repo_graph.gs:345	gg_byte	(c:int,x:int)->int	buf	Emit one raw ASCII byte into canonical JSON.
+tools/gs-canon/gs_repo_graph.gs:348	gg_string	(c:int,p:int,n:int)->int	buf	Emit a quoted token with safe lexical bytes.
+tools/gs-canon/gs_repo_graph.gs:351	gg_comma	(c:int,n:int)->int	buf	Emit commas only between collection items.
+tools/gs-canon/gs_repo_graph.gs:353	gg_num_step	(left:int,i:int,p:int)->int	buf	Materialize reversed decimal digits in a private buffer.
+tools/gs-canon/gs_repo_graph.gs:356	gg_num_rev	(c:int,i:int,p:int,n:int)->int	buf	Emit one reversed decimal byte.
+tools/gs-canon/gs_repo_graph.gs:358	gg_number	(c:int,n:int)->int	buf	Emit a nonnegative integer or null sentinel.
+tools/gs-canon/gs_repo_graph.gs:364	gg_file_str	(c:int,fi:int)->int	buf	Emit sorted file path from table.
+tools/gs-canon/gs_repo_graph.gs:367	gg_files_step	(c:int,fi:int)->int	buf	Emit one file path in an array.
+tools/gs-canon/gs_repo_graph.gs:369	gg_fdst_step	(n:int,i:int,c:int,from:int)->int	buf	Emit one target file dependency sorted by path.
+tools/gs-canon/gs_repo_graph.gs:373	gg_fsrc_step	(n:int,i:int,c:int)->int	buf	Emit one nonempty file dependency array.
+tools/gs-canon/gs_repo_graph.gs:378	gg_sym_str	(c:int,id:int)->int	buf	Emit symbol by exact declaration spelling.
+tools/gs-canon/gs_repo_graph.gs:381	gg_sdst_step	(n:int,i:int,c:int,from:int)->int	buf	Emit one sorted symbol callee.
+tools/gs-canon/gs_repo_graph.gs:386	gg_ssrc_step	(n:int,i:int,c:int)->int	buf	Emit nonempty sorted symbol callee array.
+tools/gs-canon/gs_repo_graph.gs:391	gg_kind_str	(c:int,k:int)->int	buf	Emit the exact historical declaration kind.
+tools/gs-canon/gs_repo_graph.gs:394	gg_def_json	(c:int,d:int)->int	buf	Emit one sorted declaration object's canonical JSON keys.
+tools/gs-canon/gs_repo_graph.gs:402	gg_defs_json	(next:int,i:int,c:int)->int	buf	Traverse each symbol's file/line-sorted declaration list.
+tools/gs-canon/gs_repo_graph.gs:405	gg_symbols_step	(c:int,i:int)->int	buf	Emit each sorted symbol and its declaration array.
+tools/gs-canon/gs_repo_graph.gs:410	gg_canonical	(c:int)->int	buf	Emit the exact legacy canonical digest object (keys and arrays sorted).
+tools/gs-canon/gs_repo_graph.gs:416	gg_hub_pick	(best:int,i:int,c:int)->int	buf	Choose next unselected hub by descending caller/callee counts then lexical name.
+tools/gs-canon/gs_repo_graph.gs:423	gg_hubs_step	(c:int,i:int)->int	buf	Emit one ranked hub object with exact caller and callee counts.
+tools/gs-canon/gs_repo_graph.gs:429	gg_summary	(c:int,digest:int)->int	buf	Emit legacy graph summary, explicitly identifying no-cache read-only operation.
+tools/gs-canon/gs_repo_graph.gs:439	gg_fill_syms	(a:int,i:int)->int	buf	Populate symbol order starting at one.
+tools/gs-canon/gs_repo_graph.gs:441	gg_error	(code:int)->int	write,exit_group	Report bounded failures without emitting misleading successful JSON.
+tools/gs-canon/gs_repo_graph.gs:444	main	(x:int)->int	mmap,fs_ro,read,write,close,exit_group	Read-only graph driver: exact JSON flag, optional no-cache, default historical corpus.
 tools/gs-canon/gs_schema_gate.gs:19	s256_reset_h	(c:int) -> int	buf	gs_schema_gate: s256 reset h (c) -> int =.
 tools/gs-canon/gs_schema_gate.gs:27	s256_block_step	(acc:int, i:int, c:int) -> int	-	gs_schema_gate: s256 block step (acc, i, c) -> int =.
 tools/gs-canon/gs_schema_gate.gs:32	s256_tail_copy_step	(acc:int, i:int, c:int) -> int	-	gs_schema_gate: s256 tail copy step (acc, i, c) -> int =.
@@ -26516,104 +26646,109 @@ tools/gs-cli/gs_main.gs:5008	ga_p535_hand	(mem:int) -> int	buf	Write handoff pat
 tools/gs-cli/gs_main.gs:5012	ga_cas0_exec_pass	(mem:int, root_ptr:int, _ws:int, argc:int, base:int, extra:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Execve CAS slot-0 binary and pass through exit code.
 tools/gs-cli/gs_main.gs:5017	ga_do_handoff	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run handoff dispatch route.
 tools/gs-cli/gs_main.gs:5030	ga_do_evolve_route	(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run evolve dispatch route.
-tools/gs-cli/gs_main.gs:5041	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
-tools/gs-cli/gs_main.gs:5053	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
-tools/gs-cli/gs_main.gs:5059	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
-tools/gs-cli/gs_main.gs:5064	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
-tools/gs-cli/gs_main.gs:5078	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
-tools/gs-cli/gs_main.gs:5085	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
-tools/gs-cli/gs_main.gs:5093	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
-tools/gs-cli/gs_main.gs:5107	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5112	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
-tools/gs-cli/gs_main.gs:5117	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
-tools/gs-cli/gs_main.gs:5121	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
-tools/gs-cli/gs_main.gs:5125	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
-tools/gs-cli/gs_main.gs:5129	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
-tools/gs-cli/gs_main.gs:5152	ga_qv_is_changed	(p:int) -> int	buf	Match the explicit local affected-verification option without prefix aliases.
-tools/gs-cli/gs_main.gs:5157	ga_qv_lit	(p:int,a:int,b:int,c:int,d:int,e:int)->int	buf	Build a short, NUL-padded private string for a native verifier invocation.
-tools/gs-cli/gs_main.gs:5161	ga_qv_run	(bin:int,av:int,st:int)->int	buf,proc,execve,exit_group	Wait for a child, rejecting both abnormal termination and wait errors.
-tools/gs-cli/gs_main.gs:5169	ga_qv_error	()->int	write,exit_group	Emit one explicit failure marker for the local verifier driver.
-tools/gs-cli/gs_main.gs:5173	ga_do_local_affected	(mem:int,argc:int,base:int,root:int)->int	mmap,fs_rw,read,write,close,proc,execve,exit_group	Run local affected verification from fresh native source, never a cached driver.
-tools/gs-cli/gs_main.gs:5209	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
-tools/gs-cli/gs_main.gs:5311	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
-tools/gs-cli/gs_main.gs:5319	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
-tools/gs-cli/gs_main.gs:5350	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
-tools/gs-cli/gs_main.gs:5353	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
-tools/gs-cli/gs_main.gs:5360	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
-tools/gs-cli/gs_main.gs:5364	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
-tools/gs-cli/gs_main.gs:5374	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
-tools/gs-cli/gs_main.gs:5380	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
-tools/gs-cli/gs_main.gs:5389	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
-tools/gs-cli/gs_main.gs:5393	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
-tools/gs-cli/gs_main.gs:5397	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
-tools/gs-cli/gs_main.gs:5404	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
-tools/gs-cli/gs_main.gs:5408	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
-tools/gs-cli/gs_main.gs:5413	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
-tools/gs-cli/gs_main.gs:5418	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
-tools/gs-cli/gs_main.gs:5423	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5428	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
-tools/gs-cli/gs_main.gs:5433	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
-tools/gs-cli/gs_main.gs:5438	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
-tools/gs-cli/gs_main.gs:5456	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5471	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
-tools/gs-cli/gs_main.gs:5476	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
-tools/gs-cli/gs_main.gs:5486	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
-tools/gs-cli/gs_main.gs:5533	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
-tools/gs-cli/gs_main.gs:5547	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
-tools/gs-cli/gs_main.gs:5558	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int, s_msec:int, s_mnsec:int) -> int	fs_ro, fs_rw, buf	Execute doctor check for root and optionally write cache.
-tools/gs-cli/gs_main.gs:5625	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
-tools/gs-cli/gs_main.gs:5629	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
-tools/gs-cli/gs_main.gs:5635	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
-tools/gs-cli/gs_main.gs:5655	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
-tools/gs-cli/gs_main.gs:5672	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
-tools/gs-cli/gs_main.gs:5688	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
-tools/gs-cli/gs_main.gs:5733	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
-tools/gs-cli/gs_main.gs:5738	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
-tools/gs-cli/gs_main.gs:5743	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
-tools/gs-cli/gs_main.gs:5748	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5753	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
-tools/gs-cli/gs_main.gs:5758	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
-tools/gs-cli/gs_main.gs:5763	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
-tools/gs-cli/gs_main.gs:5769	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
-tools/gs-cli/gs_main.gs:5773	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
-tools/gs-cli/gs_main.gs:5781	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
-tools/gs-cli/gs_main.gs:5786	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
-tools/gs-cli/gs_main.gs:5790	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
-tools/gs-cli/gs_main.gs:5900	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
-tools/gs-cli/gs_main.gs:5905	gm_help_option	(p:int) -> int	buf	Return 1 only for canonical short or long help options in option contexts.
-tools/gs-cli/gs_main.gs:5909	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
-tools/gs-cli/gs_main.gs:5915	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
-tools/gs-cli/gs_main.gs:5922	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
-tools/gs-cli/gs_main.gs:5928	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
-tools/gs-cli/gs_main.gs:5946	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
-tools/gs-cli/gs_main.gs:5965	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
-tools/gs-cli/gs_main.gs:5969	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
-tools/gs-cli/gs_main.gs:5975	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
-tools/gs-cli/gs_main.gs:5980	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
-tools/gs-cli/gs_main.gs:5987	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
-tools/gs-cli/gs_main.gs:5993	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
-tools/gs-cli/gs_main.gs:6001	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
-tools/gs-cli/gs_main.gs:6006	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
-tools/gs-cli/gs_main.gs:6016	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
-tools/gs-cli/gs_main.gs:6029	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
-tools/gs-cli/gs_main.gs:6055	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:6061	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
-tools/gs-cli/gs_main.gs:6075	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
-tools/gs-cli/gs_main.gs:6083	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
-tools/gs-cli/gs_main.gs:6088	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
-tools/gs-cli/gs_main.gs:6120	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
-tools/gs-cli/gs_main.gs:6160	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
-tools/gs-cli/gs_main.gs:6164	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
-tools/gs-cli/gs_main.gs:6172	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
-tools/gs-cli/gs_main.gs:6197	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
-tools/gs-cli/gs_main.gs:6201	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
-tools/gs-cli/gs_main.gs:6214	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
-tools/gs-cli/gs_main.gs:6237	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
-tools/gs-cli/gs_main.gs:6244	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
-tools/gs-cli/gs_main.gs:6316	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
-tools/gs-cli/gs_main.gs:6377	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
-tools/gs-cli/gs_main.gs:6416	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
-tools/gs-cli/gs_main.gs:6485	main	(_argc0:int) -> int	mmap	Process entrypoint: print bare help before allocating any dispatch arena.
+tools/gs-cli/gs_main.gs:5041	ga_gj_json	(p:int)->int	buf	Match the exact supported JSON graph mode.
+tools/gs-cli/gs_main.gs:5045	ga_gj_lit	(p:int,a:int,b:int,c:int,d:int,e:int)->int	buf	Build a bounded private string for the repository graph driver.
+tools/gs-cli/gs_main.gs:5049	ga_gj_run	(bin:int,av:int,st:int,quiet:int,devnull:int)->int	buf,proc,execve,exit_group,openat,close,dup2	Execute a child with an exact argv and fail on abnormal termination; suppress only build stdout.
+tools/gs-cli/gs_main.gs:5063	ga_gj_error	()->int	write,exit_group	Emit a precise repository graph driver error without successful JSON.
+tools/gs-cli/gs_main.gs:5067	ga_do_repo_graph_json	(argc:int,base:int,root:int)->int	mmap,fs_rw,read,write,close,proc,execve,exit_group	Build fresh native graph parser in private scratch, preserving exact graph stdout/status.
+tools/gs-cli/gs_main.gs:5100	ga_do_impact_graph	(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run impact/graph dispatch route.
+tools/gs-cli/gs_main.gs:5113	ga_ensure_unified	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Ensure unified CLI CAS binary exists.
+tools/gs-cli/gs_main.gs:5119	ga_do_unified_route	(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run unified CLI dispatch route.
+tools/gs-cli/gs_main.gs:5124	ga_do_release_check	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run release-check dispatch route.
+tools/gs-cli/gs_main.gs:5138	ga_do_run_sandboxed	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run run-sandboxed dispatch route.
+tools/gs-cli/gs_main.gs:5145	ga_do_test_route	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, proc, execve, exit_group	Run test dispatch route.
+tools/gs-cli/gs_main.gs:5153	ga_smoke_call	(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Invoke one smoke-test subprocess and check exit code.
+tools/gs-cli/gs_main.gs:5167	ga_smk	(mem:int, root_ptr:int, w0:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run single dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5172	ga_smk2	(mem:int, root_ptr:int, w0:int, w1:int, a1:int, a2:int, rc:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run two-argument dx-smoke check entry.
+tools/gs-cli/gs_main.gs:5177	ga_smk_tp	(mem:int, off:int, tail:int) -> int	buf	Write dx-smoke target path literal into buffer.
+tools/gs-cli/gs_main.gs:5181	ga_smk_a0	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg0 literal into buffer.
+tools/gs-cli/gs_main.gs:5185	ga_smk_a2	(mem:int, root_ptr:int, w0:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Write dx-smoke arg2 literal into buffer.
+tools/gs-cli/gs_main.gs:5189	ga_do_dx_smoke	(mem:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, proc, execve, exit_group	Run full dx-smoke suite across core CLI commands.
+tools/gs-cli/gs_main.gs:5212	ga_qv_is_changed	(p:int) -> int	buf	Match the explicit local affected-verification option without prefix aliases.
+tools/gs-cli/gs_main.gs:5217	ga_qv_lit	(p:int,a:int,b:int,c:int,d:int,e:int)->int	buf	Build a short, NUL-padded private string for a native verifier invocation.
+tools/gs-cli/gs_main.gs:5221	ga_qv_run	(bin:int,av:int,st:int)->int	buf,proc,execve,exit_group	Wait for a child, rejecting both abnormal termination and wait errors.
+tools/gs-cli/gs_main.gs:5229	ga_qv_error	()->int	write,exit_group	Emit one explicit failure marker for the local verifier driver.
+tools/gs-cli/gs_main.gs:5233	ga_do_local_affected	(mem:int,argc:int,base:int,root:int)->int	mmap,fs_rw,read,write,close,proc,execve,exit_group	Run local affected verification from fresh native source, never a cached driver.
+tools/gs-cli/gs_main.gs:5269	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
+tools/gs-cli/gs_main.gs:5371	bslice_find_u8_s	(acc:int, i:int, buf:int, off_needle:int) -> int	buf	Advance byte slice scan for target u8 value.
+tools/gs-cli/gs_main.gs:5379	bslice_find_u8	(buf:int, off:int, n:int, needle:int) -> int	buf	Return index of byte value in slice or -1 if absent.
+tools/gs-cli/gs_main.gs:5410	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Copy byte slice into unified destination buffer.
+tools/gs-cli/gs_main.gs:5413	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Append NUL-terminated C string into unified buffer.
+tools/gs-cli/gs_main.gs:5420	gu_lower	(ch:int) -> int	buf	Convert ASCII uppercase letter byte to lowercase.
+tools/gs-cli/gs_main.gs:5424	gu_emit_u64_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Extract one decimal digit of u64 into unified buffer.
+tools/gs-cli/gs_main.gs:5434	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Copy reversed decimal digit byte in unified buffer.
+tools/gs-cli/gs_main.gs:5440	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Emit decimal string representation of u64 value.
+tools/gs-cli/gs_main.gs:5449	gu_is_hex	(ch:int) -> int	buf	Return 1 if byte is an ASCII hexadecimal digit.
+tools/gs-cli/gs_main.gs:5453	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Validate one byte of a 64-character hex digest.
+tools/gs-cli/gs_main.gs:5457	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Compare one byte of two hex digest strings.
+tools/gs-cli/gs_main.gs:5464	gu_put_slash	(dst:int, off:int) -> int	buf	Write single '/' path separator byte to buffer.
+tools/gs-cli/gs_main.gs:5468	gu_put_str_seed	(dst:int, off:int) -> int	buf	Write gs-seed relative path literal into buffer.
+tools/gs-cli/gs_main.gs:5473	gu_put_str_stages	(dst:int, off:int) -> int	buf	Write bootstrap/stages/ path literal into buffer.
+tools/gs-cli/gs_main.gs:5478	gu_put_str_sums	(dst:int, off:int) -> int	buf	Write SHA256SUMS filename literal into buffer.
+tools/gs-cli/gs_main.gs:5483	gu_put_str_arena	(dst:int, off:int) -> int	buf	Write std/arena.gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5488	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Write scripts/gs path literal into buffer.
+tools/gs-cli/gs_main.gs:5493	gu_put_dot	(dst:int, off:int) -> int	buf	Write '.' path literal into buffer.
+tools/gs-cli/gs_main.gs:5498	gu_sha256_file_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Hash one chunk of file bytes into SHA-256 context.
+tools/gs-cli/gs_main.gs:5516	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Compute SHA-256 hex digest of file using O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5531	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Return 1 if path can be opened read-only with O_NOFOLLOW.
+tools/gs-cli/gs_main.gs:5536	gu_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Read small file read-only into unified scratch buffer.
+tools/gs-cli/gs_main.gs:5546	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Verify one SHA256SUMS manifest line against live file.
+tools/gs-cli/gs_main.gs:5593	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Verify all entries in SHA256SUMS manifest file.
+tools/gs-cli/gs_main.gs:5607	gu_doc_w_u64	(b:int, dst:int, p:int, v:int) -> int	buf	Write formatted u64 metric value for doctor output.
+tools/gs-cli/gs_main.gs:5618	gu_cmd_doctor_root_c	(b:int, root_ptr:int, cdir:int, cfile:int, s_ino:int, s_size:int, s_msec:int, s_mnsec:int) -> int	fs_ro, fs_rw, buf	Execute doctor check for root and optionally write cache.
+tools/gs-cli/gs_main.gs:5685	gu_cmd_doctor_root	(b:int, root_ptr:int) -> int	fs_ro, fs_rw, buf	Run doctor health checks against specified repository root.
+tools/gs-cli/gs_main.gs:5689	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Entry point for in-process doctor command.
+tools/gs-cli/gs_main.gs:5695	gu_at_flush_line	(vctx:int) -> int	buf	Flush one buffered audit-tree output line to stdout.
+tools/gs-cli/gs_main.gs:5715	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Process one byte during audit-tree directory scan.
+tools/gs-cli/gs_main.gs:5732	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Process one read chunk during audit-tree scan.
+tools/gs-cli/gs_main.gs:5748	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Run repository tree hygiene audit without spawning shell.
+tools/gs-cli/gs_main.gs:5793	gu_eq_selftest2	(p:int) -> int	buf	Return 1 if string matches "--selftest" flag.
+tools/gs-cli/gs_main.gs:5798	gu_eq_matrix	(p:int) -> int	buf	Return 1 if string matches "matrix" command.
+tools/gs-cli/gs_main.gs:5803	gu_eq_route_kw	(p:int) -> int	buf	Return 1 if string matches target-route keyword.
+tools/gs-cli/gs_main.gs:5808	gu_eq_t_x86	(p:int) -> int	buf	Return 1 if target matches x86_64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5813	gu_eq_t_arm	(p:int) -> int	buf	Return 1 if target matches aarch64 Linux ELF64.
+tools/gs-cli/gs_main.gs:5818	gu_eq_t_wasm	(p:int) -> int	buf	Return 1 if target matches wasm32-mvp.
+tools/gs-cli/gs_main.gs:5823	gu_tcr_tid	(p:int) -> int	buf	Map target triple string to numeric target ID.
+tools/gs-cli/gs_main.gs:5829	gu_tcr_caps	(tid:int) -> int	buf	Return capability bitmask for target platform ID.
+tools/gs-cli/gs_main.gs:5833	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Accumulate one decimal digit in unified u64 parser.
+tools/gs-cli/gs_main.gs:5841	gu_parse_u64	(p:int) -> int	buf	Parse decimal unsigned 64-bit integer from slice.
+tools/gs-cli/gs_main.gs:5846	gu_tcr_check	(tid:int, req:int) -> int	buf	Verify required capabilities are supported by target ID.
+tools/gs-cli/gs_main.gs:5850	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Run target platform capability routing check.
+tools/gs-cli/gs_main.gs:5960	gm_is_brief	(p:int) -> int	buf	Return 1 if argument matches "brief" subcommand.
+tools/gs-cli/gs_main.gs:5965	gm_help_option	(p:int) -> int	buf	Return 1 only for canonical short or long help options in option contexts.
+tools/gs-cli/gs_main.gs:5969	gm_err_unk_opt_brief	(a:int, al:int) -> int	io, write	Emit fail-closed unknown-option error for gs brief.
+tools/gs-cli/gs_main.gs:5975	gm_brief_has_canon_step	(found:int, i:int, ctx:int) -> int	buf	Scan one position for canonical brief marker.
+tools/gs-cli/gs_main.gs:5982	gm_brief_has_canon	(p:int, n:int, ctx:int) -> int	buf	Return 1 if brief payload contains canonical marker.
+tools/gs-cli/gs_main.gs:5988	gm_brief_try_sock	(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Attempt AF_UNIX query against /run/gsd/gsd.sock for brief.
+tools/gs-cli/gs_main.gs:6006	gm_brief_query_atlas	(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int	buf, net_tcp, read, write, close	Query resident atlas metadata for gs brief.
+tools/gs-cli/gs_main.gs:6025	gm_brief_is_err	(resp:int, n:int) -> int	buf	Return 1 if brief response indicates an error status.
+tools/gs-cli/gs_main.gs:6029	gm_brief_is_swarm	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-ready" CLI flag.
+tools/gs-cli/gs_main.gs:6035	gm_sr_eq_step	(ok:int, i:int, ctx:int) -> int	buf	Compare two byte slices [a..a+al) and [b..b+bl) for exact equality.
+tools/gs-cli/gs_main.gs:6040	gm_sr_eq	(a:int, al:int, b:int, bl:int, ctx:int) -> int	buf	Return 1 if byte slices [a..a+al) and [b..b+bl) are identical.
+tools/gs-cli/gs_main.gs:6047	gm_sr_is_empty	(p:int, l:int) -> int	buf	Return 1 if slice [p..p+l) is empty, "-", or "none".
+tools/gs-cli/gs_main.gs:6053	gm_sr_find_ch_step	(pos:int, _i:int, ctx:int) -> int	buf	Advance offset inside [pos..end) to next byte matching ch or end.
+tools/gs-cli/gs_main.gs:6061	gm_sr_find_ch	(buf:int, start:int, endp:int, ch:int, ctx:int) -> int	buf	Find byte ch in buf starting at start up to endp; returns endp if absent.
+tools/gs-cli/gs_main.gs:6066	gm_sr_col_step	(pos:int, idx:int, ctx:int) -> int	buf	Advance to start of TSV column target inside line [ls..le); returns le if missing.
+tools/gs-cli/gs_main.gs:6076	gm_sr_get_col	(buf:int, ls:int, le:int, col_idx:int, ctx:int, out:int) -> int	buf	Write column [start, len) into out[0..15] for 0-based col_idx; returns 1 if column exists.
+tools/gs-cli/gs_main.gs:6089	gm_sr_is_done_step	(pos:int, _i:int, ctx:int) -> int	buf	Check whether line contains a DONE row matching target id slice.
+tools/gs-cli/gs_main.gs:6115	gm_sr_is_done	(buf:int, n:int, dep_p:int, dep_l:int, dctx:int) -> int	buf	Return 1 if dependency id [dep_p..dep_p+dep_l) has status DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:6121	gm_sr_deps_step	(pos:int, _i:int, ctx:int) -> int	buf	Verify each comma-separated token in depends_on is DONE in roadmap TSV.
+tools/gs-cli/gs_main.gs:6135	gm_sr_deps_ok	(buf:int, n:int, ds:int, dl:int, ctx:int) -> int	buf	Return 1 if depends_on field [ds..ds+dl) is empty or all dependencies are DONE.
+tools/gs-cli/gs_main.gs:6143	gm_brief_is_swarm_free	(p:int) -> int	buf	Match exact NUL-terminated "--swarm-free" CLI flag.
+tools/gs-cli/gs_main.gs:6148	gm_sr_scan_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Emit one roadmap row matching ctx+24 mode (0=OPEN/SWARM_READY, 1=IN_PROGRESS/SWARM_FREE), unlocked, and all depends_on DONE.
+tools/gs-cli/gs_main.gs:6180	gm_do_brief_swarm	(mem:int, argc:int, base:int, root_ptr:int, mode:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --swarm-ready" (mode=0) and "gs brief --swarm-free" (mode=1) using a dedicated 64 KiB mmap buffer (fail-closed >= cap).
+tools/gs-cli/gs_main.gs:6220	gm_brief_is_status	(p:int) -> int	buf	Match exact NUL-terminated "--status" CLI flag.
+tools/gs-cli/gs_main.gs:6224	gm_st_kind	(p:int, l:int) -> int	buf	Return 1..5 if slice [p..p+l) matches DONE, IN_PROGRESS, REVIEW, BLOCKED, or OPEN, else 0.
+tools/gs-cli/gs_main.gs:6232	gm_st_scan_step	(pos:int, _i:int, ctx:int) -> int	buf	Scan one roadmap row and accumulate DONE/IN_PROGRESS/REVIEW/BLOCKED/OPEN/SWARM_READY (ctx+56) and SWARM_FREE (ctx+1024).
+tools/gs-cli/gs_main.gs:6257	gm_brief_is_json	(p:int) -> int	buf	Return 1 when ptr matches exact NUL-terminated "--json".
+tools/gs-cli/gs_main.gs:6261	gm_st_jbyte_step	(i:int, _k:int, ctx:int) -> int	buf, write	Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
+tools/gs-cli/gs_main.gs:6274	gm_st_doc_cov_step	(pos:int, _i:int, ctx:int) -> int	buf, write	Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
+tools/gs-cli/gs_main.gs:6297	gm_st_emit_sock	(pbuf:int, stbuf:int, is_ipc:int) -> int	buf, fs_rw, write, read	Probe one AF_UNIX socket path via lstat and emit "up" or "down".
+tools/gs-cli/gs_main.gs:6304	gm_do_brief_status	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, exit_group	Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_c
+tools/gs-cli/gs_main.gs:6376	gm_do_brief	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, net_tcp, read, write, close, exit_group	Entry point for gs brief status and atlas summary command.
+tools/gs-cli/gs_main.gs:6437	cp_scan_step	(acc:int, i:int, st:int) -> int	-	Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
+tools/gs-cli/gs_main.gs:6476	cp_do_check_file	(mem:int, argc:int, base:int, mode:int) -> int	mmap, fs_ro, read, write, close, exit_group	Read-only projection integrity check (mode=0: file via O_RDONLY|O_NOFOLLOW=131072, mode=1: built-in selftest 5/5).
+tools/gs-cli/gs_main.gs:6545	main	(_argc0:int) -> int	mmap	Process entrypoint: print bare help before allocating any dispatch arena.
 tools/gs-cli/gs_multicall_router.gs:8	mc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte (0..255) from buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:10	mc_sb	(b:int, o:int, v:int) -> int	buf	Writes the low 8 bits of v into buffer b at offset o.
 tools/gs-cli/gs_multicall_router.gs:13	mc_u64	(b:int, o:int) -> int	buf	Reads a little-endian 64-bit unsigned integer from buffer b at offset o.

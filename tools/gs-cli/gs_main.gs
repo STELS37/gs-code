@@ -5037,9 +5037,69 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_evolv
     ga_exec_gs(mem, root_ptr, mem+53800+(_nw&0), argc, base, 1)
   );
 
+/// Match the exact supported JSON graph mode.
+effect(mmap) fn ga_gj_json(p:int)->int =
+  (buf_u64(p,0)&72057594037927935)==121424956763437?1:0;
+
+/// Build a bounded private string for the repository graph driver.
+effect(mmap) fn ga_gj_lit(p:int,a:int,b:int,c:int,d:int,e:int)->int =
+  p+(gm_w5(p,a,b,c,d,e)&0);
+
+/// Execute a child with an exact argv and fail on abnormal termination; suppress only build stdout.
+effect(mmap,proc,execve,exit_group,openat,close,dup2) fn ga_gj_run(bin:int,av:int,st:int,quiet:int,devnull:int)->int =
+  let z=buf_set_u64(st,0,0)+buf_set_u64(st,8,0) in
+  let pid=sys_fork()+(z&0) in pid<0 ? 127 :
+  pid==0 ? (
+    let prep=quiet==0?0:(
+      let fd=sys_openat(0-100,devnull,131073,0) in
+      fd<0?1:
+      let du=sys_dup2(fd,1) in let cl=sys_close(fd) in du==1&&cl==0?0:1
+    ) in prep!=0?sys_exit(1):sys_exit(127+(sys_execve(bin,av,st+8)&0))
+  ) :
+  let w=sys_wait4(pid,st,0,0) in let status=buf_u64(st,0) in
+  w!=pid||(status&127)!=0?1:((status>>8)&255);
+
+/// Emit a precise repository graph driver error without successful JSON.
+effect(write,exit_group) fn ga_gj_error()->int =
+  sys_exit(2+(sys_write(2,"GS_GRAPH=FAIL native_driver_or_args\n",36)&0));
+
+/// Build fresh native graph parser in private scratch, preserving exact graph stdout/status.
+effect(mmap,fs_rw,read,write,close,proc,execve,exit_group) fn ga_do_repo_graph_json(argc:int,base:int,root:int)->int =
+  argc-base<1||argc-base>2?ga_gj_error():
+  let ch=sys_chdir(root) in ch!=0?ga_gj_error():
+  let ctx=sys_mmap_rw(65536) in ctx<=0?ga_gj_error():
+  let dir=ga_gj_lit(ctx+256,3275074807475827759,7810136105375855207,11625,0,0) in
+  let n=gm_sb_append_dec(ctx+512,dir,18,sys_getpid()) in let z=buf_set_byte(dir,n,0) in
+  let mk=sys_mkdirat(0-100,dir+(z&0),448) in mk!=0?ga_gj_error():
+  let out=ctx+1024 in let cp=ga_cat_cstr(ctx+1120,out,0,dir) in
+  let tail=ga_gj_lit(ctx+1280,7290879678639925039,26220,0,0,0) in let plen=ga_cat_cstr(ctx+1120,out,cp,tail) in
+  let seed=ga_gj_lit(ctx+1536,8391178552680263470,8299416575328412018,6860733171171091813,112615740027958,0) in
+  let src=ga_gj_lit(ctx+1600,8315667409749897076,7435282934684279597,7448794837223104371,32483071340077426,0) in
+  let a_det=ga_gj_lit(ctx+1664,8026308938844876077,435610546285,0,0,0) in
+  let a_cli=ga_gj_lit(ctx+1728,452790005037,0,0,0,0) in
+  let a_reg=ga_gj_lit(ctx+1792,7957694959391485229,115,0,0,0) in
+  let a_scl=ga_gj_lit(ctx+1856,8241987958600838445,115,0,0,0) in
+  let zero=ga_gj_lit(ctx+1920,48,0,0,0,0) in
+  let a_elf=ga_gj_lit(ctx+1984,3272818841408974125,224250981477,0,0,0) in
+  let nullp=ga_gj_lit(ctx+2048,7815273878500238383,108,0,0,0) in
+  let av=ctx+4096 in
+  let w=gm_w5(av,seed,a_det,src,out+(plen&0),a_cli)+gm_w5(av+40,a_reg,zero,a_scl,zero,0) in
+  let rc=ga_gj_run(seed,av+(w&0),ctx+8192,1,nullp) in
+  let ck=rc!=0?rc:(let a=gm_w4(av,seed,a_elf,out,0) in ga_gj_run(seed,av+(a&0),ctx+8192,1,nullp)) in
+  let cm=ck!=0?ck:sys_chmod(out,448) in
+  let done=cm!=0?2:(
+    let a=buf_set_u64(av,0,out)+gm_w3(ctx+8300,av,1,base) in
+    let m=iterate(ga_copy_av_step,argc-base,0+(a&0),ctx+8300) in
+    let end=buf_set_u64(av,8*(m+1),0) in ga_gj_run(out,av+(end&0),ctx+8192,0,nullp)
+  ) in
+  let clean=sys_unlinkat(0-100,out,0)+sys_unlinkat(0-100,dir,512) in
+  cm!=0||clean!=0?ga_gj_error():sys_exit(done);
+
+
 /// Run impact/graph dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
+  is_graph==1 && first>0 && ga_gj_json(first)==1 ? ga_do_repo_graph_json(argc,base,root_ptr) :
   (first > 0 && buf_byte(first, 0) == 45 && ga_is_impact_ok_opt(first) == 0) ? (
     let _w = gm_err_unk_opt(cmd, gm_cstr_len(cmd), first, gm_cstr_len(first)) in
     sys_exit(2 + (_w & 0))

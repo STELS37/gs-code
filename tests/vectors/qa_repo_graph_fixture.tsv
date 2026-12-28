@@ -1,0 +1,15 @@
+#kind	path_or_case	value
+source	std/a.gs	import "std/b.gs"
+source	std/a.gs	/// alpha doc points to unused, not an edge.
+source	std/a.gs	fn alpha(a:int)->int=beta(a)+beta(a);
+source	std/a.gs	fn repeated()->int=alpha(2);
+source	std/b.gs	fn beta(x:int)->int=x;
+source	std/b.gs	fn repeated()->int=beta(1);
+source	std/b.gs	fn unused()->int=0;
+source	examples/c.gs	import "../std/a.gs"
+source	examples/c.gs	pub fn caller(x:int,y:int)->int=alpha(x)+repeated();
+source	examples/c.gs	/// ignored "unused" and // beta
+source	std/naked.gs	use "b"
+source	std/naked.gs	beta(1);
+oracle	base	{"cache_status":"disabled","definition_count":6,"file_count":4,"file_edge_count":4,"graph_hash":"ab42fb689ff48114781a064aae7b4d00a05938de3768733970f1b859d42bc7af","ok":true,"sym_edge_count":5,"symbol_count":5,"top_hubs":[{"callees":1,"callers":2,"symbol":"alpha"},{"callees":0,"callers":2,"symbol":"beta"},{"callees":2,"callers":1,"symbol":"repeated"},{"callees":2,"callers":0,"symbol":"caller"},{"callees":0,"callers":0,"symbol":"unused"}]}
+oracle	mutated	{"cache_status":"disabled","definition_count":6,"file_count":4,"file_edge_count":4,"graph_hash":"212594f2bad6332a3a01f5e7317838730b4f5be26490ef81a65292556b8f72c7","ok":true,"sym_edge_count":6,"symbol_count":5,"top_hubs":[{"callees":0,"callers":3,"symbol":"beta"},{"callees":1,"callers":2,"symbol":"alpha"},{"callees":2,"callers":1,"symbol":"repeated"},{"callees":2,"callers":0,"symbol":"caller"},{"callees":1,"callers":0,"symbol":"unused"}]}
