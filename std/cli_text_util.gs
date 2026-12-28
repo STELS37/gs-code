@@ -180,7 +180,7 @@ fn std_fmt_dec_digit_at(val:int, pow10:int) -> int =
 fn std_fmt_pad_width(content_len:int, target_width:int) -> int =
   target_width > content_len ? (target_width - std_max(0, content_len)) : 0;
 
-/// [cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
+/// Return 1 when ch is a JSON escape-required byte (0..31, 34, 92), else 0; a predicate, not byte validation or an error code.
 fn std_fmt_needs_json_escape(ch:int) -> int =
   ch == 34 || ch == 92 || (ch >= 0 && ch < 32) ? 1 : 0;
 
@@ -190,7 +190,7 @@ fn std_fmt_escape_len(ch:int) -> int =
   ch == 34 || ch == 92 || ch == 8 || ch == 9 || ch == 10 || ch == 12 || ch == 13 ? 2 :
   ((ch >= 0 && ch < 32) ? 6 : 1);
 
-/// [cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if ch is a CSV quote-triggering byte (10, 13, 34, 44), else 0; a predicate, not field validation or an error code.
 fn std_fmt_csv_needs_quote(ch:int) -> int =
   ch == 44 || ch == 34 || ch == 10 || ch == 13 ? 1 : 0;
 
@@ -203,7 +203,7 @@ fn std_fmt_base64_padded_len(raw_len:int) -> int =
 fn std_fmt_hex_byte_len(raw_len:int) -> int =
   raw_len <= 0 ? 0 : (raw_len * 2);
 
-/// [cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for an explicit integer radix 2..36 inclusive, otherwise 0; a predicate, not digit validation or an error code.
 fn std_fmt_base_valid(base:int) -> int =
   base >= 2 && base <= 36 ? 1 : 0;
 // === end std/fmt.gs ===
