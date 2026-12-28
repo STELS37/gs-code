@@ -1,0 +1,18 @@
+#id	expected_rc	boot_fragment_escaped
+valid	0	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+absent_snapshot_hint	0	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n
+valid_crlf	0	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\r\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\r\n
+missing_path	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST |  | gs-atlas check\n
+missing_gate	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | \n
+mixed_row	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-SECOND | std/math.gs | gs-atlas check\n
+unknown_id	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: UNKNOWN | std/math.gs | gs-atlas check\n
+wrong_gate	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | wrong-gate\n
+duplicate_ready	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+duplicate_count	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+bad_indent_duplicate	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+wrong_count	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=20 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+wrong_schema	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v6\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+counter_suffix	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10 garbage\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+tuple_suffix	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check trailing\n
+malformed_ready_indent	1	  roadmap: DONE=0 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10\n NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n
+missing_counter	1	  NEXT_READY: GS-FIX-FIRST | std/math.gs | gs-atlas check\n

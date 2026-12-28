@@ -1,0 +1,3 @@
+# id	status	target_path	gate	title	metric_target	evidence_sha	verify_ref	depends_on	owner_lock
+GS-FIX-FIRST	OPEN	std/math.gs	gs-atlas check	Math fixture	fixture=1	-	std-contract-gate	-	-
+GS-FIX-SECOND	OPEN	std/time_core.gs	gs-atlas check	Calendar fixture	fixture=1	-	std-contract-gate	GS-FIX-FIRST	-

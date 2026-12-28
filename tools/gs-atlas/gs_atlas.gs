@@ -4044,6 +4044,89 @@ effect(mmap) fn ga_rm_build_counts(dst:int, lptr:int, cap:int, st:int, tmp:int) 
   let u10 = ga_rm_app_u(dst, lptr, cap, buf_u64(st, 64), tmp) in
   (u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
 
+/// Recognize the roadmap counter label after leading whitespace.
+fn ga_boot_count_prefix(p:int, n:int) -> int =
+  (n >= 8 && buf_u64(p, 0) == 4210972774054850418) ? 1 : 0;
+
+/// Recognize the displayed NEXT_READY label after leading whitespace.
+fn ga_boot_ready_prefix(p:int, n:int) -> int =
+  (n >= 11 && buf_u64(p, 0) == 4703255955248792910 &&
+   buf_byte(p, 8) == 68 && buf_byte(p, 9) == 89 && buf_byte(p, 10) == 58) ? 1 : 0;
+
+/// Require the complete v10 schema suffix, not a matching prefix alone.
+fn ga_boot_v10_suffix(p:int) -> int =
+  (buf_u64(p, 0) == 7882821499124481056 &&
+   buf_byte(p, 8) == 97 && buf_byte(p, 9) == 61 && buf_byte(p, 10) == 118 &&
+   buf_byte(p, 11) == 49 && buf_byte(p, 12) == 48) ? 1 : 0;
+
+/// Scan one whole boot line and count canonical metadata occurrences.
+effect(mmap) fn ga_boot_metadata_step(st:int, i:int, bbuf:int) -> int =
+  let pos = buf_u64(st, 0) in let n = buf_u64(st, 8) in
+  pos >= n ? st : (
+    let nl = ga_z_find_nl(bbuf, pos, n, st + 128) in
+    let eol = nl < 0 ? n : nl in
+    let le = eol > pos && buf_byte(bbuf, eol - 1) == 13 ? eol - 1 : eol in
+    let p = ga_og_skip_ws(bbuf, pos, le, st + 128) in let len = le - p in
+    let c = ga_boot_count_prefix(bbuf + p, len) in
+    let r = ga_boot_ready_prefix(bbuf + p, len) in
+    let indent = (p == pos + 2 && buf_byte(bbuf, pos) == 32 && buf_byte(bbuf, pos + 1) == 32) ? 1 : 0 in
+    let clen = buf_u64(st, 48) in let expected = buf_u64(st, 40) in
+    let cok = c == 0 ? 1 : (indent == 1 && len == clen + 13 ?
+      (ga_rm_slice_eq(bbuf + p, clen, expected, clen, st + 192) == 1 &&
+       ga_boot_v10_suffix(bbuf + p + clen) == 1 ? 1 : 0) : 0) in
+    let rok = r == 0 ? 1 : (indent == 1 && len > 12 && buf_byte(bbuf, p + 11) == 32 ? 1 : 0) in
+    let uc = ga_put64(st, 16, buf_u64(st, 16) + c) +
+             ga_put64(st, 24, buf_u64(st, 24) + r) in
+    let ue = (cok == 0 ? ga_put64(st, 32, 1) : 0) +
+             (rok == 0 ? ga_put64(st, 72, 1) : 0) in
+    let ur = r == 1 && rok == 1 ? (ga_put64(st, 56, bbuf + p + 12) + ga_put64(st, 64, len - 12)) : 0 in
+    let up = ga_put64(st, 0, nl < 0 ? n : nl + 1) in
+    st + ((uc + ue + ur + up) & 0)
+  );
+
+/// Require the exact three-byte display separator.
+fn ga_boot_tuple_sep(p:int) -> int =
+  (buf_byte(p, 0) == 32 && buf_byte(p, 1) == 124 && buf_byte(p, 2) == 32) ? 1 : 0;
+
+/// Compare the displayed tuple with one canonical row without selecting a task.
+effect(mmap) fn ga_boot_ready_row_step(st:int, i:int, rbuf:int) -> int =
+  let pos = buf_u64(st, 0) in let n = buf_u64(st, 8) in
+  pos >= n ? st : (
+    let sc = st + 128 in
+    let nl = ga_z_find_nl(rbuf, pos, n, sc) in let le = nl < 0 ? n : nl in
+    let skip = (le <= pos || buf_byte(rbuf, pos) == 35) ? 1 : 0 in
+    let t1 = skip == 1 ? (0 - 1) : ga_find_ch(rbuf, pos, le, 9, sc) in
+    let t2 = t1 < 0 ? (0 - 1) : ga_find_ch(rbuf, t1 + 1, le, 9, sc) in
+    let t3 = t2 < 0 ? (0 - 1) : ga_find_ch(rbuf, t2 + 1, le, 9, sc) in
+    let t4 = t3 < 0 ? (0 - 1) : ga_find_ch(rbuf, t3 + 1, le, 9, sc) in
+    let il = t1 - pos in let pl = t3 - t2 - 1 in let gl = t4 - t3 - 1 in
+    let p = buf_u64(st, 16) in let len = buf_u64(st, 24) in
+    let good = (il > 0 && t2 > t1 && pl > 0 && gl > 0 && len == il + pl + gl + 6) ? (
+      (ga_boot_tuple_sep(p + il) == 1 && ga_boot_tuple_sep(p + il + 3 + pl) == 1 &&
+       ga_rm_slice_eq(p, il, rbuf + pos, il, st + 192) == 1 &&
+       ga_rm_slice_eq(p + il + 3, pl, rbuf + t2 + 1, pl, st + 192) == 1 &&
+       ga_rm_slice_eq(p + il + 6 + pl, gl, rbuf + t3 + 1, gl, st + 192) == 1) ? 1 : 0
+    ) : 0 in
+    let u = ga_put64(st, 0, nl < 0 ? n : nl + 1) + ga_put64(st, 32, buf_u64(st, 32) + good) in
+    st + (u & 0)
+  );
+
+/// Validate unique exact counters and an optional displayed canonical tuple.
+effect(mmap) fn ga_boot_metadata_check(rbuf:int, rn:int, bbuf:int, bn:int, expected:int, clen:int, sc:int) -> int =
+  let u = ga_put64(sc, 0, 0) + ga_put64(sc, 8, bn) + ga_put64(sc, 16, 0) +
+          ga_put64(sc, 24, 0) + ga_put64(sc, 32, 0) + ga_put64(sc, 40, expected) +
+          ga_put64(sc, 48, clen) + ga_put64(sc, 56, 0) + ga_put64(sc, 64, 0) + ga_put64(sc, 72, 0) in
+  let sr = iterate(ga_boot_metadata_step, 4096, sc + (u & 0), bbuf) in
+  (buf_u64(sr, 0) != bn || buf_u64(sr, 16) != 1 || buf_u64(sr, 32) != 0) ? 1 : (
+    (buf_u64(sr, 24) > 1 || buf_u64(sr, 72) != 0) ? 2 :
+    buf_u64(sr, 24) == 0 ? 0 : (
+      let rs = sc + 512 in
+      let ur = ga_put64(rs, 0, 0) + ga_put64(rs, 8, rn) + ga_put64(rs, 16, buf_u64(sr, 56)) +
+               ga_put64(rs, 24, buf_u64(sr, 64)) + ga_put64(rs, 32, 0) in
+      let rr = iterate(ga_boot_ready_row_step, 4096, rs + (ur & 0), rbuf) in
+      (buf_u64(rr, 0) == rn && buf_u64(rr, 32) == 1) ? 0 : 2
+    )
+  );
 /// Fail-closed pure-GS ROADMAP_CONVERGENCE_GUARD verifying schema, IDs, targets, SHAs, and boot parity.
 effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_convergence_guard(ac:int, mem:int) -> int =
   ac != 2 ? (
@@ -4072,8 +4155,11 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
             let cbuf = tmp + 1280 in let clp = tmp + 2624 in
             let ub = ga_rm_build_counts(cbuf, clp, 240, sr, tmp) in
             let clen = buf_u64(clp, 0) in
-            let found = blen > 0 ? (ga_og_find(bbuf, blen, cbuf, clen, tmp + 2688) >= 0 ? 1 : 0) : 0 in
-            found == 0 ? (
+            let meta = ga_boot_metadata_check(rbuf, rlen, bbuf, blen, cbuf, clen, tmp + 4096) in
+            meta == 2 ? (
+              let w = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: NEXT_READY tuple is malformed, duplicated, or does not match one roadmap row.\n  WHY:  Displayed metadata must reproduce the canonical row.\n  FIX:  Regenerate the boot snapshot from the same roadmap.\n", 238) in
+              1 + (w & 0)
+            ) : meta == 1 ? (
               let w0 = sys_write(2, "ROADMAP_CONVERGENCE_GUARD_FAIL\n  WHAT: Boot counter drift in evolution/atlas-boot.txt (expected ", 96) in
               let w1 = sys_write(2, cbuf, clen) in
               let w2 = sys_write(2, ")\n  WHY:  Honest separate counters must match evolution/atlas-roadmap.tsv exactly (Invariant #2/#6).\n  FIX:  Update the snapshot line in evolution/atlas-boot.txt to match.\n", 172) in
