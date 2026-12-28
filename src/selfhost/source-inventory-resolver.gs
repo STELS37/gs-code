@@ -35,6 +35,9 @@ fn dc_diag_row(s:ints,g:ints,row:int) -> ints =
   let d=ints_get(s,0,0) in
   d==-211||d==-213||d==-214 ?
     (let pos=(ints_get(g,1,-1)&255)==2?ints_get(g,row,0)>>8:0 in ints_set(s,1,pos>0&&pos<=1048576?pos:0)) : s;
+/// Use the established semantic mismatch codes for inferred and declared types.
+fn dc_mismatch(s:ints,wanted:int,actual:int) -> ints =
+  dc_bad(ints_set(s,0,wanted==1&&actual==2?-213:wanted==2&&actual==1?-214:-211));
 /// Computes source-inventory-resolver dc type.
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 /// Computes source-inventory-resolver dc form.
@@ -93,7 +96,7 @@ fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> in
  let n=ints_get(s, dc_loc(s)+ix, -1),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
  wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op==38 ? 0 : op>=53&&op<=160||op==173||op==174||op==175 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
  ix<1||ix>=loc||n==0||ty==0 ? dc_bad(s) :
- (wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(ints_set(s,0,wanted==1&&ty==2 ? -213 : wanted==2&&ty==1 ? -214 : -211)) : ints_set(s,out+6+k,n);
+ (wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_mismatch(s,wanted,ty) : ints_set(s,out+6+k,n);
 
 /// Computes updated state for source-inventory-resolver dc arg.
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = ints_get(s, 5, -1)!=1 ? s :
@@ -179,10 +182,22 @@ fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = ints_get(s, 5, -1)!=1?s:
 /// Updates state for source-inventory-resolver dc signature.
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = ints_get(s, 5, -1)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
  id<1||id>20||ty==0?dc_bad(s):ints_set(ints_set(s, at+4+k, id), at+24+k, ty);
+/// Follow only synthetic effect-sequence rows to the value-producing authored row.
+fn dc_return_origin_step(loc:int,i:int,g:ints,p:int) -> int =
+  loc<=0 ? loc :
+  let row=p+15+11*(loc-1) in
+  dc_tag(g,row)==160 ?
+    (let next=ints_get(g,row+2,0) in next>0&&next<loc?next:0) : -loc;
+/// Return a bounded raw row index, or -1 for legacy/untracked provenance.
+fn dc_return_row(g:ints,p:int,root:int) -> int =
+  let nr=ints_get(g,p+5,0) in
+  (ints_get(g,1,-1)&255)!=2||nr<1||nr>8192||root<1||root>nr ? -1 :
+  let loc=iterate(dc_return_origin_step,nr,root,g,p) in loc<0?p+15+11*(-loc-1):-1;
 /// Computes updated state for source-inventory-resolver dc close.
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = ints_get(s, 5, -1)!=1?s:
- let n=ints_get(s, 3, -1),top=ints_get(s, dc_loc(s)+ints_get(g, p+6, -1), -1),rt=dc_type(ints_get(g, p+8, -1)),at=dc_fn(s)+44*n,a=ints_get(g, p+7, -1) in
- top<1||rt!=dc_typeof(s,top)?dc_bad(s):
+ let n=ints_get(s, 3, -1),root=ints_get(g,p+6,-1),top=ints_get(s,dc_loc(s)+root,-1),rt=dc_type(ints_get(g,p+8,-1)),actual=dc_typeof(s,top),at=dc_fn(s)+44*n,a=ints_get(g,p+7,-1) in
+ top<1||rt==0||actual==0?dc_bad(s):
+ rt!=actual?dc_diag_row(dc_mismatch(s,rt,actual),g,dc_return_row(g,p,root)):
  ints_set(iterate(dc_signature,a,ints_set(ints_set(dc_s4(s,at,ints_get(g, p, -1),top,a,rt), dc_qf(s)+q, 1), dc_qo(s)+n, q),g,p,at),3,n+1);
 /// Updates state for source-inventory-resolver dc ready.
 fn dc_ready(s:ints,q:int,p:int,g:ints,n:int) -> ints = ints_get(s, 7, -1)!=1?s:

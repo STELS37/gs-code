@@ -15509,55 +15509,58 @@ src/selfhost/source-inventory-resolver.gs:27	dc_lncap	(s:ints) -> int	-	Computes
 src/selfhost/source-inventory-resolver.gs:29	dc_bad	(s:ints) -> ints	-	Updates state for source-inventory-resolver dc bad.
 src/selfhost/source-inventory-resolver.gs:31	dc_tag	(g:ints,row:int) -> int	-	v1 producers keep plain operation tags; v2 adds bounded row provenance.
 src/selfhost/source-inventory-resolver.gs:34	dc_diag_row	(s:ints,g:ints,row:int) -> ints	-	Publish an invalid-only position word for the first checked row mismatch.
-src/selfhost/source-inventory-resolver.gs:39	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
-src/selfhost/source-inventory-resolver.gs:41	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
-src/selfhost/source-inventory-resolver.gs:45	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
-src/selfhost/source-inventory-resolver.gs:47	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
-src/selfhost/source-inventory-resolver.gs:49	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
-src/selfhost/source-inventory-resolver.gs:51	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
-src/selfhost/source-inventory-resolver.gs:55	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
-src/selfhost/source-inventory-resolver.gs:58	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
-src/selfhost/source-inventory-resolver.gs:62	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
-src/selfhost/source-inventory-resolver.gs:72	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
-src/selfhost/source-inventory-resolver.gs:76	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
-src/selfhost/source-inventory-resolver.gs:82	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
-src/selfhost/source-inventory-resolver.gs:85	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
-src/selfhost/source-inventory-resolver.gs:88	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
-src/selfhost/source-inventory-resolver.gs:90	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
-src/selfhost/source-inventory-resolver.gs:92	dc_arg_go	(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
-src/selfhost/source-inventory-resolver.gs:99	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
-src/selfhost/source-inventory-resolver.gs:104	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
-src/selfhost/source-inventory-resolver.gs:107	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
-src/selfhost/source-inventory-resolver.gs:109	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
-src/selfhost/source-inventory-resolver.gs:111	dc_regular_go	(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
-src/selfhost/source-inventory-resolver.gs:115	dc_regular_prep	(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
-src/selfhost/source-inventory-resolver.gs:120	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
-src/selfhost/source-inventory-resolver.gs:122	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
-src/selfhost/source-inventory-resolver.gs:128	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
-src/selfhost/source-inventory-resolver.gs:132	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
-src/selfhost/source-inventory-resolver.gs:134	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
-src/selfhost/source-inventory-resolver.gs:136	dc_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for source-inventory-resolver dc set 5 slots.
-src/selfhost/source-inventory-resolver.gs:138	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
-src/selfhost/source-inventory-resolver.gs:140	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
-src/selfhost/source-inventory-resolver.gs:142	dc_row_43_go	(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,lb:int) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
-src/selfhost/source-inventory-resolver.gs:156	dc_row_mid	(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints	-	Updates state for source-inventory-resolver dc row mid.
-src/selfhost/source-inventory-resolver.gs:171	dc_row_go	(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints	-	Updates state for source-inventory-resolver dc row continue.
-src/selfhost/source-inventory-resolver.gs:176	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
-src/selfhost/source-inventory-resolver.gs:180	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
-src/selfhost/source-inventory-resolver.gs:183	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
-src/selfhost/source-inventory-resolver.gs:188	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
-src/selfhost/source-inventory-resolver.gs:191	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
-src/selfhost/source-inventory-resolver.gs:194	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
-src/selfhost/source-inventory-resolver.gs:196	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
-src/selfhost/source-inventory-resolver.gs:198	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
-src/selfhost/source-inventory-resolver.gs:200	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
-src/selfhost/source-inventory-resolver.gs:202	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
-src/selfhost/source-inventory-resolver.gs:204	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
-src/selfhost/source-inventory-resolver.gs:206	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
-src/selfhost/source-inventory-resolver.gs:211	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Publish the successful typed inventory with a GSIP receipt at word 2047.
-src/selfhost/source-inventory-resolver.gs:221	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
-src/selfhost/source-inventory-resolver.gs:227	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
-src/selfhost/source-inventory-resolver.gs:231	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
+src/selfhost/source-inventory-resolver.gs:39	dc_mismatch	(s:ints,wanted:int,actual:int) -> ints	-	Use the established semantic mismatch codes for inferred and declared types.
+src/selfhost/source-inventory-resolver.gs:42	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
+src/selfhost/source-inventory-resolver.gs:44	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
+src/selfhost/source-inventory-resolver.gs:48	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
+src/selfhost/source-inventory-resolver.gs:50	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
+src/selfhost/source-inventory-resolver.gs:52	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
+src/selfhost/source-inventory-resolver.gs:54	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
+src/selfhost/source-inventory-resolver.gs:58	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
+src/selfhost/source-inventory-resolver.gs:61	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
+src/selfhost/source-inventory-resolver.gs:65	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
+src/selfhost/source-inventory-resolver.gs:75	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
+src/selfhost/source-inventory-resolver.gs:79	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
+src/selfhost/source-inventory-resolver.gs:85	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
+src/selfhost/source-inventory-resolver.gs:88	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
+src/selfhost/source-inventory-resolver.gs:91	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
+src/selfhost/source-inventory-resolver.gs:93	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
+src/selfhost/source-inventory-resolver.gs:95	dc_arg_go	(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
+src/selfhost/source-inventory-resolver.gs:102	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
+src/selfhost/source-inventory-resolver.gs:107	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
+src/selfhost/source-inventory-resolver.gs:110	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
+src/selfhost/source-inventory-resolver.gs:112	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
+src/selfhost/source-inventory-resolver.gs:114	dc_regular_go	(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
+src/selfhost/source-inventory-resolver.gs:118	dc_regular_prep	(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
+src/selfhost/source-inventory-resolver.gs:123	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
+src/selfhost/source-inventory-resolver.gs:125	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
+src/selfhost/source-inventory-resolver.gs:131	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
+src/selfhost/source-inventory-resolver.gs:135	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
+src/selfhost/source-inventory-resolver.gs:137	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
+src/selfhost/source-inventory-resolver.gs:139	dc_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for source-inventory-resolver dc set 5 slots.
+src/selfhost/source-inventory-resolver.gs:141	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
+src/selfhost/source-inventory-resolver.gs:143	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
+src/selfhost/source-inventory-resolver.gs:145	dc_row_43_go	(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,lb:int) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
+src/selfhost/source-inventory-resolver.gs:159	dc_row_mid	(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints	-	Updates state for source-inventory-resolver dc row mid.
+src/selfhost/source-inventory-resolver.gs:174	dc_row_go	(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints	-	Updates state for source-inventory-resolver dc row continue.
+src/selfhost/source-inventory-resolver.gs:179	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
+src/selfhost/source-inventory-resolver.gs:183	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
+src/selfhost/source-inventory-resolver.gs:186	dc_return_origin_step	(loc:int,i:int,g:ints,p:int) -> int	-	Follow only synthetic effect-sequence rows to the value-producing authored row.
+src/selfhost/source-inventory-resolver.gs:192	dc_return_row	(g:ints,p:int,root:int) -> int	-	Return a bounded raw row index, or -1 for legacy/untracked provenance.
+src/selfhost/source-inventory-resolver.gs:197	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
+src/selfhost/source-inventory-resolver.gs:203	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
+src/selfhost/source-inventory-resolver.gs:206	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
+src/selfhost/source-inventory-resolver.gs:209	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
+src/selfhost/source-inventory-resolver.gs:211	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
+src/selfhost/source-inventory-resolver.gs:213	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
+src/selfhost/source-inventory-resolver.gs:215	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
+src/selfhost/source-inventory-resolver.gs:217	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
+src/selfhost/source-inventory-resolver.gs:219	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
+src/selfhost/source-inventory-resolver.gs:221	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
+src/selfhost/source-inventory-resolver.gs:226	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Publish the successful typed inventory with a GSIP receipt at word 2047.
+src/selfhost/source-inventory-resolver.gs:236	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
+src/selfhost/source-inventory-resolver.gs:242	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
+src/selfhost/source-inventory-resolver.gs:246	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
 src/selfhost/source-link.gs:10	sl_meta	(symbol:int) -> int ensures result	-	Source-link helper for meta.
 src/selfhost/source-link.gs:12	sl_queue	(n:int) -> int ensures result	-	Source-link helper for queue.
 src/selfhost/source-link.gs:14	sl_templates	(n:int) -> int ensures result	-	Source-link helper for templates.

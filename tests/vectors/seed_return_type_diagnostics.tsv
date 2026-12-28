@@ -1,0 +1,14 @@
+#id	rc1	line:bytecol	mode	source
+int_to_bool	116	1:22	raw	fn main(a:int)->bool=a;
+bool_to_int	115	1:21	raw	fn main(a:int)->int=true;
+arith	116	1:23	raw	fn main(a:int)->bool=a+1;
+let_alias	116	1:29	raw	fn main(a:int)->bool=let x=a+1 in x;
+let_expr	116	1:36	raw	fn main(a:int)->bool=let x=a+1 in x+2;
+ternary	116	1:25	raw	fn main(a:int)->bool=a>0?1:2;
+text	113	1:21	raw	fn main(a:int)->int="abc";
+region	113	1:22	region	fn main(r:ints)->int=r;
+helper	116	1:25	raw	fn helper(a:int)->bool=a+1; fn main(a:int)->int=helper(a)?1:0;
+sequence	116	1:58	cli	effect(write) fn main()->bool=let w=sys_write(1,"",0) in 7;
+nested_seq	116	1:85	cli	effect(write) fn main()->bool=let w=sys_write(1,"",0) in let q=sys_write(1,"",0) in 9;
+unary	115	1:21	raw	fn main(a:int)->int=!(a==0);
+first_operand_error	115	1:23	raw	fn main(a:int)->bool=a+true;
