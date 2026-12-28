@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=690 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37828 (documented=37828, doc_cov=100.0%) | debt_tags=0 | callers=125441 | dangling_refs=0 | unused=3
-  roadmap: DONE=52 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=36 | schema=v10
+  roadmap: DONE=58 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=36 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
