@@ -1727,3 +1727,87 @@ effect(mmap) fn std_trow_wire_v2_stream_encode_feed(c:int,out:int,capacity:int)-
 effect(mmap) fn std_trow_wire_v2_stream_encode_finish(c:int)->int =
   c==0 ? -4 :
   let status=buf_u64(c,0) in status!=0 ? status : -1+(rs2e_fail(c,-1)&0);
+
+// GSR2 stream decoder bulk feed, opt-in exact ABI-compatible fast path.
+// Uses the SAME 272-byte context, init/status/finish and transactional staging.
+// Old bytewise feed remains unchanged; callers may mix both feed methods.
+// Opaque spans copy whole bounded chunks. UTF8 validates a leading ASCII
+// word prefix and packs pending scalar state in a loop accumulator for the
+// remainder, reusing canonical lead/tail/scalar predicates. No receipts are
+// needed for field validation. Only the accepted prefix is staged in bulk.
+// Earliest rejected byte, field-boundary incomplete scalar, frame length,
+// capacity and destination publication semantics remain exactly identical.
+
+/// Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
+fn rs2u_pack(rem:int,width:int,lead:int,cp:int)->int =
+  rem+4*width+32*lead+8192*cp;
+
+/// Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
+effect(mmap) fn rs2u_step(state:int,i:int,p:int)->int =
+  state<0 ? state :
+  let b=buf_byte(p,i)&255 in let rem=state&3 in
+  rem==0 ?
+    let width=std_utf8_seq_len(b) in
+    width==0 ? 0-i-1 : width==1 ? 0 :
+    let base=width==2 ? 192 : width==3 ? 224 : 240 in
+    rs2u_pack(width-1,width,b,b-base) :
+  let width=(state>>2)&7 in let lead=(state>>5)&255 in let cp=state>>13 in
+  std_cc_is_cont_byte(b)==0 || (rem==width-1 && std_utf8_first_tail_ok(lead,b)==0) ? 0-i-1 :
+  let next=cp*64+b-128 in
+  rem==1 ? (std_utf8_not_overlong(width,next)==0 ? 0-i-1 : 0) :
+  rs2u_pack(rem-1,width,lead,next);
+
+/// Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
+effect(mmap) fn rs2u_ascii_word(words:int,i:int,p:int)->int =
+  words!=i ? words :
+  (buf_u64(p,i*8)&(-9187201950435737472))==0 ? words+1 : words;
+
+/// Validate a bounded UTF8 chunk and update the same embedded scalar state.
+/// The exact accepted prefix is returned; invalid byte is excluded. Successful
+/// pending state remains compatible with the public bytewise scalar feed.
+effect(mmap) fn rs2u_validate(u:int,p:int,n:int)->int =
+  let rem=buf_u64(u,16) in
+  let state=rem==0 ? 0 : rs2u_pack(rem,buf_u64(u,32),buf_u64(u,40),buf_u64(u,24)) in
+  let prefix=rem==0 ? 8*iterate(rs2u_ascii_word,n/8,0,p) : 0 in
+  let result=iterate(rs2u_step,n-prefix,state,p+prefix) in
+  let accepted=result<0 ? prefix-result-1 : n in
+  let a=trow_put(u,8,buf_u64(u,8)+accepted) in let b=trow_put(a,48,0) in
+  let d=trow_put(b,56,accepted) in
+  result<0 ? accepted+(trow_put(d,0,-1)&0) :
+  let e=trow_put(d,16,result&3) in let f=trow_put(e,24,result>>13) in
+  let g=trow_put(f,32,(result>>2)&7) in let h=trow_put(g,40,(result>>5)&255) in
+  accepted+(h&0);
+
+/// Accept a bounded text span into unpublished staging, copying only validated bytes.
+/// Outer absolute position advances before a field-boundary EOF or rejected-byte error.
+effect(mmap) fn rs2b_span(c:int,p:int,budget:int)->int =
+  let typ=buf_u64(rs2_col(c),0) in let left=buf_u64(c,104) in
+  let used=buf_u64(c,88) in let take=budget<left ? budget : left in
+  let got=typ==4 ? rs2u_validate(c+184,p,take) : take in
+  let cp=got==0 ? 0 : buf_copy(buf_u64(buf_u64(c,24),16)+used,p,got) in
+  let a=trow_put(c+(cp&0),88,used+got) in let b=trow_put(a,104,left-got) in
+  let d=trow_put(b,56,buf_u64(b,56)+got) in
+  got<take ? got+(rs2_fail(d,-3,std_trow_wire_v2_stream_next_offset(d))&0) :
+  got<left ? got+(rs2_boundary(d)&0) :
+  let fin=typ==4 ? std_utf8_stream_finish(d+184) : 0 in
+  fin!=0 ? got+(rs2_fail(d,-3,std_trow_wire_v2_stream_next_offset(d))&0) :
+  let start=buf_u64(d,112) in
+  let next=rs2_next_col(rs2_stage_cell(d,typ,0,start,used+got-start)) in
+  got+(rs2_boundary(next)&0);
+
+/// Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
+effect(mmap) fn rs2b_step(accepted:int,i:int,c:int,p:int,budget:int)->int =
+  buf_u64(c,0)!=0 || accepted>=budget ? accepted :
+  buf_u64(c,8)==12 ? accepted+rs2b_span(c,p+accepted,budget-accepted) :
+  rs2_step(accepted,accepted,c,p);
+
+/// Bulk-compatible feed: same geometry, exact accepted delta, status, 4096-byte quantum.
+/// Starting within a text span avoids per-byte outer scheduling entirely.
+effect(mmap) fn std_trow_wire_v2_stream_feed_bulk(c:int,p:int,n:int)->int =
+  c==0 || n<0 || (n>0 && p==0) ? -4 :
+  buf_u64(c,0)!=0 || n==0 ? 0 :
+  let remain=buf_u64(c,40)-buf_u64(c,56) in let count=n<remain ? n : remain in
+  let bound=count<4096 ? count : 4096 in
+  let prefix=buf_u64(c,8)==12 ? rs2b_span(c,p,bound) : 0 in
+  prefix==bound || buf_u64(c,0)!=0 ? prefix :
+  iterate(rs2b_step,bound-prefix,prefix,c+(prefix&0),p,bound);

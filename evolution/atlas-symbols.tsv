@@ -20106,6 +20106,13 @@ std/schema_core.gs:1700	rs2e_span	(c:int,out:int,budget:int)->int	buf	The immuta
 std/schema_core.gs:1709	rs2e_run_step	(written:int,i:int,c:int,out:int,budget:int)->int	buf	Emit a scalar lane or whole contiguous span within the remaining call budget.
 std/schema_core.gs:1715	std_trow_wire_v2_stream_encode_feed	(c:int,out:int,capacity:int)->int	buf	Emit up to arbitrary byte capacity, exact remaining wire and bounded work quantum.
 std/schema_core.gs:1727	std_trow_wire_v2_stream_encode_finish	(c:int)->int	buf	Finish explicitly; abandoning an incomplete prefix is sticky and does not roll back bytes.
+std/schema_core.gs:1742	rs2u_pack	(rem:int,width:int,lead:int,cp:int)->int	-	Pack pending UTF8 scalar state (remaining,width,lead,partial scalar), no heap.
+std/schema_core.gs:1746	rs2u_step	(state:int,i:int,p:int)->int	buf	Validate one UTF8 octet in packed state; negative result encodes rejected index+1.
+std/schema_core.gs:1761	rs2u_ascii_word	(words:int,i:int,p:int)->int	buf	Count an initial sequence of complete eight-ASCII-byte words, with bounded reads.
+std/schema_core.gs:1768	rs2u_validate	(u:int,p:int,n:int)->int	buf	pending state remains compatible with the public bytewise scalar feed.
+std/schema_core.gs:1783	rs2b_span	(c:int,p:int,budget:int)->int	buf	Outer absolute position advances before a field-boundary EOF or rejected-byte error.
+std/schema_core.gs:1799	rs2b_step	(accepted:int,i:int,c:int,p:int,budget:int)->int	buf	Dispatch at current unconsumed offset; reuse immutable per-octet header/varint grammar.
+std/schema_core.gs:1806	std_trow_wire_v2_stream_feed_bulk	(c:int,p:int,n:int)->int	buf	Starting within a text span avoids per-byte outer scheduling entirely.
 std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
 std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
