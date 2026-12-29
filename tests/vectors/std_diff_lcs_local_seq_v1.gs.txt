@@ -1,7 +1,21 @@
 import "std/cli_text_util.gs"
 
-/// Synthetic 1024-cell caller-owned region. Metadata selects fully backed lanes
-/// and declared workspace. Receipt at cells 0/1 is reserved independently.
+/// Each synthetic 1024-cell block preserves the complete original input/workspace
+/// layout and metadata. Translate only the local offsets into the batch region;
+/// the unchanged LCS API uses the shared two-cell receipt at the batch start.
+fn lcs_batch_case(s:ints,i:int)->ints =
+  let base=2+i*1024 in
+  let a=base+ints_get(s,base+1016,0) in let n=ints_get(s,base+1017,0) in
+  let b=base+ints_get(s,base+1018,0) in let m=ints_get(s,base+1019,0) in
+  let w=base+ints_get(s,base+1020,0) in let cap=ints_get(s,base+1021,0) in
+  let local=std_diff_lcs_region_v1(s,a,n,b,m,w,cap) in
+  let st=ints_get(local,0,0) in let value=ints_get(local,1,0) in
+  ints_set(ints_set(local,base,st),base+1,value);
+/// At most 32 disjoint fully backed blocks. Count at 32770, immutable
+/// mirrored receipt guards at 32771/32772. Unused blocks are untouched.
 fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
-  std_diff_lcs_region_v1(s,ints_get(s,1016,0),ints_get(s,1017,0),
-    ints_get(s,1018,0),ints_get(s,1019,0),ints_get(s,1020,0),ints_get(s,1021,0));
+  let count=ints_get(s,32770,0) in
+  ints_len(s)!=32773 || count<0 || count>32 ? s :
+    let done=iterate(lcs_batch_case,count,s) in
+    let c0=ints_get(done,32771,0) in let c1=ints_get(done,32772,0) in
+    ints_set(ints_set(done,0,c0),1,c1);

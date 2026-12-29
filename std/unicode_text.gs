@@ -388,3 +388,70 @@ effect(mmap) fn std_utf8_stream_finish(c:int)->int =
   c==0 ? -4 :
   let st=buf_u64(c,0) in st<0 ? st :
   buf_u64(c,16)!=0 ? (utf8s_put(c,0,-2)&0)-2 : (utf8s_put(c,0,1)&0);
+
+// Strict UTF-8 scalar/byte boundary views, opt-in ABI v1. A lookup validates
+// the entire supplied byte slice, including data after a requested location.
+// The caller supplies 144 writable bytes of scratch, disjoint from the input.
+// No allocation, retained pointers, normalization or grapheme semantics.
+// The first seven signed i64 result words (offsets in bytes) are:
+//   +0 consumed input bytes (error position, excluding first impossible byte)
+//   +8 number of complete scalars in the consumed prefix
+//   +16 scalar index, +24 byte start, +32 byte end (exclusive), +40 scalar value
+//   +48 status (same as return value).
+// Status 0 exact scalar/byte boundary; index==count or byte offset==input length
+// is the EOF boundary (empty span, scalar -1). Status 1 query beyond end,
+// 2 byte offset strictly within one scalar (containing span is still reported).
+// -1 malformed byte, -2 truncated sequence at EOF, -3 decoder offset overflow;
+// these and status 1 set all four match words to -1. Invalid arguments return
+// -4 without touching scratch. Byte offsets are never UTF-16 units. NUL, BOM,
+// combining marks and noncharacters are ordinary scalar data.
+
+/// Return required caller-owned scratch bytes for either UTF-8 boundary lookup.
+fn std_utf8_view_workspace_size()->int = 144;
+
+/// Set the four match words and status; general decoder state remains private.
+effect(mmap) fn utf8v_match(w:int,status:int,index:int,start:int,end:int,cp:int)->int =
+  let a=utf8s_put(w,16,index) in let b=utf8s_put(a,24,start) in
+  let d=utf8s_put(b,32,end) in let e=utf8s_put(d,40,cp) in
+  utf8s_put(e,48,status);
+
+/// Inspect exactly one accepted byte through the canonical strict decoder.
+effect(mmap) fn utf8v_step(w:int,i:int,p:int,mode:int,query:int)->int =
+  let c=w+56 in std_utf8_stream_status(c)!=0 ? w :
+  let n=std_utf8_stream_feed(c,p+i,1,w+120,1) in
+  n!=1 || std_utf8_stream_last_scalars(c)==0 ? w :
+  let index=buf_u64(w,8) in let a=utf8s_put(w,8,index+1) in
+  let cp=buf_u64(a,120) in let start=buf_u64(a,128) in
+  let end=start+buf_u64(a,136) in
+  mode==1 && query==index ? utf8v_match(a,0,index,start,end,cp) :
+  mode==2 && query>=start && query<end ?
+    utf8v_match(a,query==start ? 0 : 2,index,start,end,cp) : a;
+
+/// Common whole-slice lookup; only fully validated UTF-8 can publish a match.
+effect(mmap) fn utf8v_scan(w:int,p:int,n:int,mode:int,query:int)->int =
+  w==0 || n<0 || query<0 || (n>0 && p==0) ? -4 :
+  let a=utf8s_put(w,0,0) in let b=utf8s_put(a,8,0) in
+  let d=utf8v_match(b,1,-1,-1,-1,-1) in
+  let z=std_utf8_stream_init(d+56) in
+  let e=n==0 ? d+(z&0) : iterate(utf8v_step,n,d+(z&0),p,mode,query) in
+  let st=std_utf8_stream_finish(e+56) in
+  let f=utf8s_put(e+(st&0),0,std_utf8_stream_offset(e+56)) in
+  let count=buf_u64(f,8) in
+  st<0 ? (utf8v_match(f,st,-1,-1,-1,-1)&0)+st :
+  (mode==1 && query==count) || (mode==2 && query==n) ?
+    utf8v_match(f,0,count,n,n,-1)&0 : buf_u64(f,48);
+
+/// Look up zero-based scalar index in the complete n-byte UTF-8 slice p; grapheme and UTF-16 indices are not accepted.
+/// Caller supplies 144 writable disjoint scratch bytes w. Return 0 for an exact span or EOF, 1 beyond the scalar count,
+/// -1 for malformed UTF-8, -2 for truncated EOF, -3 for offset overflow, or -4 for invalid arguments (scratch untouched).
+/// Result words +0/+8 are consumed bytes/completed scalar count, +16/+24/+32/+40 are index/start/end-exclusive/scalar,
+/// and +48 is status. At EOF index equals count, start=end=n, scalar=-1; status 1 or parse error clears all four match words.
+effect(mmap) fn std_utf8_view_scalar(w:int,p:int,n:int,index:int)->int =
+  utf8v_scan(w,p,n,1,index);
+
+/// Look up zero-based UTF-8 byte offset in the complete n-byte UTF-8 slice p; UTF-16 code-unit offsets are not accepted.
+/// Return 0 for an exact boundary (including EOF), 2 for an interior byte with its containing span, 1 beyond n,
+/// -1 for malformed UTF-8, -2 for truncated EOF, -3 for offset overflow, or -4 for invalid arguments (scratch untouched).
+/// Same 144-byte disjoint scratch and seven result words as std_utf8_view_scalar; validate the entire input before reporting a match.
+effect(mmap) fn std_utf8_view_byte(w:int,p:int,n:int,offset:int)->int =
+  utf8v_scan(w,p,n,2,offset);

@@ -20581,6 +20581,12 @@ std/unicode_text.gs:356	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume 
 std/unicode_text.gs:367	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
 std/unicode_text.gs:376	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
 std/unicode_text.gs:387	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
+std/unicode_text.gs:410	std_utf8_view_workspace_size	()->int	-	Return required caller-owned scratch bytes for either UTF-8 boundary lookup.
+std/unicode_text.gs:413	utf8v_match	(w:int,status:int,index:int,start:int,end:int,cp:int)->int	buf	Set the four match words and status; general decoder state remains private.
+std/unicode_text.gs:419	utf8v_step	(w:int,i:int,p:int,mode:int,query:int)->int	buf	Inspect exactly one accepted byte through the canonical strict decoder.
+std/unicode_text.gs:431	utf8v_scan	(w:int,p:int,n:int,mode:int,query:int)->int	buf	Common whole-slice lookup; only fully validated UTF-8 can publish a match.
+std/unicode_text.gs:449	std_utf8_view_scalar	(w:int,p:int,n:int,index:int)->int	buf	and +48 is status. At EOF index equals count, start=end=n, scalar=-1; status 1 or parse error clears all four match words.
+std/unicode_text.gs:456	std_utf8_view_byte	(w:int,p:int,n:int,offset:int)->int	buf	Same 144-byte disjoint scratch and seven result words as std_utf8_view_scalar; validate the entire input before reporting a match.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

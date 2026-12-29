@@ -1,6 +1,22 @@
 import "src/selfhost/row-page.gs"
 import "std/bits.gs"
 
-/// Pure synthetic four-word bitmap selector; no mutating row operations.
+/// Each synthetic 8-cell case preserves the original 4 bitmap words,
+/// scalar result cell and 3 canaries. Four disjoint scratch cells at the
+/// batch start receive the case's words for the unchanged scalar selector.
+fn bitmap_batch_case(s:ints,i:int)->ints =
+  let base=4+i*8 in
+  let v0=ints_get(s,base,0) in let v1=ints_get(s,base+1,0) in
+  let v2=ints_get(s,base+2,0) in let v3=ints_get(s,base+3,0) in
+  let local=ints_set(ints_set(ints_set(ints_set(s,0,v0),1,v1),2,v2),3,v3) in
+  let first=row_page_free_word(local) in ints_set(local,base+4,first);
+/// At most 128 fully backed disjoint cases; count at 1028, immutable
+/// mirrored scratch guards at 1029..1032. Restore scratch exactly at the end.
+/// No mutating row operations are called.
 fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
-  ints_set(s,4,row_page_free_word(s));
+  let count=ints_get(s,1028,0) in
+  ints_len(s)!=1033 || count<0 || count>128 ? s :
+    let done=iterate(bitmap_batch_case,count,s) in
+    let c0=ints_get(done,1029,0) in let c1=ints_get(done,1030,0) in
+    let c2=ints_get(done,1031,0) in let c3=ints_get(done,1032,0) in
+    ints_set(ints_set(ints_set(ints_set(done,0,c0),1,c1),2,c2),3,c3);
