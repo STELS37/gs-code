@@ -18035,43 +18035,43 @@ std/codec_json.gs:1247	jw_push_ctrl_escape	(sb:int, c:int) -> int	buf	[JSON code
 std/codec_json.gs:1262	jw_push_escaped_byte	(sb:int, c:int) -> int	buf	[JSON codec] jw push escaped byte. Params: (sb, c). Returns: int (negative on StrBuf overflow).
 std/codec_json.gs:1274	jw_push_qstr_step	(st:int, i:int, sb:int, s:int) -> int	buf	[JSON codec] jw push qstr step. Params: (st, i, sb, s). Returns: int (st=-1 on overflow).
 std/codec_json.gs:1280	jw_push_qstr	(sb:int, s:int, scr:int) -> int	buf	Caller provides valid disjoint buffers and scan scratch. This does not validate UTF-8.
-std/codec_json.gs:1292	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1299	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	[JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1311	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1315	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1319	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1323	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1332	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1351	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1355	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1359	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1363	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1367	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1372	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1376	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1380	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1386	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1391	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1395	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1400	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1407	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1415	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1424	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1448	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
-std/codec_json.gs:1452	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1458	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1467	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1474	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1482	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
-std/codec_json.gs:1490	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
-std/codec_json.gs:1493	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
-std/codec_json.gs:1496	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
-std/codec_json.gs:1498	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
-std/codec_json.gs:1501	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
-std/codec_json.gs:1503	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
-std/codec_json.gs:1506	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
-std/codec_json.gs:1508	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
-std/codec_json.gs:1510	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
+std/codec_json.gs:1292	jw_kv_str	(sb:int, key:int, val:int, scr:int) -> int	buf	Caller supplies valid disjoint storage; a failed write may retain the prefix already appended, without a later fragment.
+std/codec_json.gs:1300	jw_kv_i64	(sb:int, key:int, val:int, scr:int) -> int	buf	Caller supplies valid disjoint storage; a failed write may retain the prefix already appended, without a later fragment.
+std/codec_json.gs:1313	jpatch_op_requires_value	(op: int) -> int	-	[JSON codec] jpatch op requires value. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1317	jpatch_op_requires_from	(op: int) -> int	-	[JSON codec] jpatch op requires from. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1321	jpatch_op_valid	(op: int) -> int	-	[JSON codec] jpatch op valid. Params: (op). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1325	jpatch_count_ok	(n: int) -> int	-	[JSON codec] jpatch count ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1334	std_json_pointer_valid_escape	(next_ch:int) -> int	-	[JSON codec] std json pointer valid escape. Params: (next_ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1353	std_val_is_hex_any	(ch:int) -> int	-	[JSON codec] std val is hex any. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1357	std_val_is_sha256_len	(len:int) -> int	-	[JSON codec] std val is sha256 len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1361	std_val_is_hex32_prefix_len	(len:int) -> int	-	[JSON codec] std val is hex32 prefix len. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1365	std_val_is_u64_len_ok	(len:int) -> int	-	[JSON codec] std val is u64 len ok. Params: (len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1369	std_val_u64_step_ok	(acc:int, digit:int, max_div10:int, max_mod10:int) -> int	-	[JSON codec] std val u64 step ok. Params: (acc, digit, max_div10, max_mod10). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1374	std_val_is_pos_int_head	(ch:int, len:int) -> int	-	[JSON codec] std val is pos int head. Params: (ch, len). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1378	std_val_is_slug_char	(ch:int) -> int	-	[JSON codec] std val is slug char. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1382	std_val_eq_enum3	(v:int, a:int, b:int, c:int) -> int	-	[JSON codec] std val eq enum3. Params: (v, a, b, c). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1388	std_val_init	(s:ints) -> ints	-	[JSON codec] std val init. Params: (s). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1393	std_val_ok_end	(s:ints, len:int) -> ints	-	[JSON codec] std val ok end. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1397	std_val_hex_step	(s:ints, i:int, off:int) -> ints	-	[JSON codec] std val hex step. Params: (s, i, off). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1402	std_val_sha256_hex_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val sha256 hex run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1409	std_val_hex32_prefix_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val hex32 prefix run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1417	std_val_u64_max_digit	(i:int) -> int	-	[JSON codec] std val u64 max digit. Params: (i). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1426	std_val_u64_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val u64 step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1450	std_val_pack16_i32	(lo16:int, hi16:int) -> int	-	[JSON codec] std val pack16 i32. Params: (lo16, hi16). Returns: int (negative/non-zero signals contract error).
+std/codec_json.gs:1454	std_val_u64_pack	(s:ints, len:int) -> ints	-	[JSON codec] std val u64 pack. Params: (s, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1460	std_val_u64_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val u64 run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1469	std_val_pos_int_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val pos int run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1476	std_val_slug_step	(s:ints, i:int, off:int, len:int) -> ints	-	[JSON codec] std val slug step. Params: (s, i, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1484	std_val_slug_run	(s:ints, off:int, len:int) -> ints	-	[JSON codec] std val slug run. Params: (s, off, len). Returns: ints (fail-closed on invalid input).
+std/codec_json.gs:1492	std_val_is_dec_digit	(ch:int) -> int	-	[JSON codec] Restored public decimal-digit predicate (Wave 2, matches std_val_is_hex_any).
+std/codec_json.gs:1495	std_jint_status_ok	() -> int	-	[json int] Restored public zero-arg const getter (Wave 3, from dfaee189).
+std/codec_json.gs:1498	std_json_pointer_max_tokens	() -> int	-	Restored Wave 6 (29d335895): JSON Pointer maximum token count.
+std/codec_json.gs:1500	std_jint_status_overflow	() -> int	-	Restored Wave 6 (dfaee1897): JSON integer overflow status code.
+std/codec_json.gs:1503	std_jquery_status_found	() -> int	-	Restored Wave 7 (dfaee1897): JSON query found status code.
+std/codec_json.gs:1505	std_jquery_max_depth	() -> int	-	Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
+std/codec_json.gs:1508	std_jint_max_digits	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jint_max_digits`.
+std/codec_json.gs:1510	std_jquery_status_missing	() -> int	-	Restored Wave 8 PQC-safe std helper `std_jquery_status_missing`.
+std/codec_json.gs:1512	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQC-safe std helper `std_val_is_hex_lower`.
 std/codec_varint.gs:14	ber_tag_class	(tag: int) -> int	-	[codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:17	ber_tag_constructed	(tag: int) -> int	-	[codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:21	ber_len_bytes_ok	(n: int) -> int	-	[codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).

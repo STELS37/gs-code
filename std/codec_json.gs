@@ -1287,19 +1287,21 @@ effect(mmap) fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
   _1 < 0 ? (0 - 1) :
   sb_push_byte(sb + (_1 & 0), 34);
 
-effect(mmap)
-/// [JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-fn jw_kv_str(sb:int, key:int, val:int, scr:int) -> int =
+/// Append one quoted key, colon and quoted string value; return 0 on success or -1 at the first failed fragment.
+/// Caller supplies valid disjoint storage; a failed write may retain the prefix already appended, without a later fragment.
+effect(mmap) fn jw_kv_str(sb:int, key:int, val:int, scr:int) -> int =
   let _0 = jw_push_qstr(sb, key, scr) in
+  _0 < 0 ? (0 - 1) :
   let _1 = sb_push_byte(sb + (_0 & 0), 58) in
-  jw_push_qstr(sb + (_1 & 0), val, scr);
+  _1 < 0 ? (0 - 1) : jw_push_qstr(sb + (_1 & 0), val, scr);
 
-effect(mmap)
-/// [JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-fn jw_kv_i64(sb:int, key:int, val:int, scr:int) -> int =
+/// Append one quoted key, colon and signed decimal value; return 0 on success or -1 at the first failed fragment.
+/// Caller supplies valid disjoint storage; a failed write may retain the prefix already appended, without a later fragment.
+effect(mmap) fn jw_kv_i64(sb:int, key:int, val:int, scr:int) -> int =
   let _0 = jw_push_qstr(sb, key, scr) in
+  _0 < 0 ? (0 - 1) :
   let _1 = sb_push_byte(sb + (_0 & 0), 58) in
-  sb_push_i64(sb + (_1 & 0), val, scr);
+  _1 < 0 ? (0 - 1) : sb_push_i64(sb + (_1 & 0), val, scr);
 // === end std/json_io.gs ===
 
 // === begin std/json_patch.gs ===

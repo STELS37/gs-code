@@ -1,0 +1,48 @@
+/// All strings are synthetic, NUL-terminated, readable and disjoint from scratch and builder.
+fn kvq_kl(k:int)->int = k==0 ? 0 : k==1 ? 1 : k==2 ? 5 : k==3 ? 4095 : k==4 ? 4096 : k==5 ? 4097 : 8192;
+/// String cases: empty, three escaped bytes, or overlong; integer cases: 0 and -17.
+fn kvq_vn(v:int)->int = v==0 ? 0 : v==1 ? 3 : v==2 ? 4097 : 0;
+fn kvq_inbyte(v:int,i:int)->int = v!=1 ? 118 : i==0 ? 34 : i==1 ? 92 : 10;
+/// Literal escaped representation of quote, backslash, LF; quotes occupy offsets 0 and 7.
+fn kvq_vbyte(v:int,i:int)->int =
+  v==0 ? 34 : v==1 ? (i==0 || i==2 || i==7 ? 34 : i==6 ? 110 : 92) :
+  v==3 ? 48 : i==0 ? 45 : i==1 ? 49 : 55;
+fn kvq_width(v:int)->int = v==0 ? 2 : v==1 ? 8 : v==2 ? 0 : v==3 ? 1 : 3;
+/// Capacities at each publication boundary and a large successful destination; duplicate capacities OK.
+fn kvq_capacity(c:int,n:int,v:int)->int =
+  c==0 ? 1 : c==1 ? 2 : c==2 ? 3 : c==3 ? n+2 : c==4 ? n+3 :
+  c==5 ? n+4 : c==6 ? n+5 : c==7 ? n+6 : c==8 ? n+4+kvq_width(v)-1 :
+  c==9 ? n+4+kvq_width(v) : c==10 ? n+4+kvq_width(v)+1 : 8256;
+fn kvq_fill(p:int,i:int,b:int)->int = let w=buf_set_byte(p,i,b) in p+(w&0);
+fn kvq_fillval(p:int,i:int,v:int)->int = let w=buf_set_byte(p,i,kvq_inbyte(v,i)) in p+(w&0);
+fn kvq_min(a:int,b:int)->int = a<b ? a:b;
+/// Independent fragment rule. Only complete integer tokens are appended; quoted strings may stop mid-fragment.
+fn kvq_size(n:int,v:int,cap:int)->int =
+  n>4096 ? 1 : cap<=n+4 ? cap : v==2 ? n+4 :
+  v>=3 && cap<n+4+kvq_width(v) ? n+4 : kvq_min(cap,n+4+kvq_width(v));
+fn kvq_byte(i:int,n:int,v:int)->int =
+  i==0 ? 80 : i==1 || i==n+2 ? 34 : i<=n+1 ? 107 : i==n+3 ? 58 : kvq_vbyte(v,i-n-4);
+/// Exact expected output followed by unchanged sentinel bytes, independent of production helpers.
+fn kvq_verify(ok:int,i:int,p:int,n:int,v:int,len:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==(i<len ? kvq_byte(i,n,v) : 165) ? 1:0;
+fn kvq_scheck(ok:int,i:int,p:int,b:int)->int = ok==1 && (buf_byte(p,i)&255)==b ? 1:0;
+fn kvq_vcheck(ok:int,i:int,p:int,v:int)->int = ok==1 && (buf_byte(p,i)&255)==kvq_inbyte(v,i) ? 1:0;
+/// Prepared inputs are valid and owned for each wrapper call; never pass short or overlapping storage.
+effect(mmap) fn kvq_case(rc:int,i:int,p:int)->int =
+  rc!=0 ? rc :
+  let n=kvq_kl(i/60) in let v=(i/12)%5 in let cap=kvq_capacity(i%12,n,v) in let vn=kvq_vn(v) in
+  let key=p+64 in let val=p+8704 in let backing=p+13312 in let sb=p+24200 in let scr=p+24400 in
+  let ka=iterate(kvq_fill,n,key,107) in let kn=buf_set_byte(ka,n,0) in let kr=buf_set_byte(key,n+1,91) in
+  let va=iterate(kvq_fillval,vn,val,v) in let vz=buf_set_byte(va,vn,0) in let vr=buf_set_byte(val,vn+1,92) in
+  let a=iterate(kvq_fill,cap+1,backing,165) in let gl=buf_set_byte(p,13311,93) in let gs=buf_set_u64(scr,32,9876543) in
+  let h=sb_init(sb+((kn+kr+vz+vr+gl+gs+a)&0),backing,cap) in let prefix=sb_push_byte(h,80) in
+  let got=v<3 ? jw_kv_str(sb+(prefix&0),key,val,scr) : jw_kv_i64(sb+(prefix&0),key,v==3 ? 0 : 0-17,scr) in
+  let want=n>4096 || v==2 || cap<n+4+kvq_width(v) ? (0-1):0 in let len=kvq_size(n,v,cap) in
+  got!=want ? (i+1) : sb_len(sb)!=len ? (i+1) :
+  iterate(kvq_verify,cap+1,1,backing,n,v,len)!=1 || sb_ptr(sb)!=backing || sb_cap(sb)!=cap ? (i+1) :
+  iterate(kvq_scheck,n,1,key,107)!=1 || iterate(kvq_vcheck,vn,1,val,v)!=1 ? (i+1) :
+  (buf_byte(key,n)&255)!=0 || (buf_byte(key,n+1)&255)!=91 || (buf_byte(val,vn)&255)!=0 ||
+    (buf_byte(val,vn+1)&255)!=92 || (buf_byte(p,13311)&255)!=93 || buf_u64(scr,32)!=9876543 ? (i+1) : 0;
+/// 7 key lengths x 5 values x 12 capacities = 420 valid, caller-owned geometries.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in p<=0 ? sys_exit(251) : let rc=iterate(kvq_case,420,0,p) in sys_exit(rc==0 ? 0 : 1+((rc-1)%250));
