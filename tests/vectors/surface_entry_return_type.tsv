@@ -1,0 +1,36 @@
+#id	expected_bridge_rc	expected_i64	source_escaped
+bad-type-f32	32	-	fn main()->f32{return 7;}
+bad-type-ptr	32	-	fn main()->ptr{return 7;}
+bad-type-bool	32	-	fn main()->bool{return 7;}
+bad-type-void	32	-	fn main()->void{return 7;}
+bad-type-i32	32	-	fn main()->i32{return 7;}
+bad-type-u64	32	-	fn main()->u64{return 7;}
+bad-type-Widget	32	-	fn main()->Widget{return 7;}
+bad-type-Int	32	-	fn main()->Int{return 7;}
+bad-type-int64	32	-	fn main()->int64{return 7;}
+bad-type-_Foo	32	-	fn main()->_Foo{return 7;}
+bad-type-str	32	-	fn main()->str{return 7;}
+bad-type-slice	32	-	fn main()->slice{return 7;}
+bad-type-Float	32	-	fn main()->Float{return 7;}
+bad-enum-root	32	-	enum Level{A=0,B=1} fn main()->Level{return 7;}
+bad-record-root	32	-	struct R{x:i64} fn main()->R{return 7;}
+bad-comment-root	32	-	fn main() -> // declared root\n f32 { return 7; }
+bad-crlf-root	32	-	fn main()->\r\n\tptr {return 7;}
+bad-after-helper	32	-	fn twice(x:int)->int{return x*2;} fn main()->Widget{return twice(7);}
+bad-missing-type	32	-	fn main()-> {return 7;}
+existing-slice-syntax-reject	32	-	fn main()->slice<i64,1>{return 7;}
+existing-main-parameter-reject	32	-	fn main(x:int)->int{return x;}
+existing-body-brace-reject	32	-	fn main()->int{return 7;
+valid-int-literal	0	7	fn main()->int{return 7;}
+valid-i64-literal	0	-9	fn main()->i64{return -9;}
+valid-int-zero	0	0	fn main()->int{return 0;}
+valid-i64-local	0	31	fn main()->i64{let x:i64=31;return x;}
+valid-int-arithmetic	0	14	fn main()->int{return 2+3*4;}
+valid-i64-arithmetic	0	20	fn main()->i64{return (2+3)*4;}
+valid-int-comment	0	13	fn main() -> // return declaration\n int { return 13; }
+valid-i64-crlf	0	19	fn main()->\r\n\ti64 { return 19; }
+valid-int-helper	0	15	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7)+1;}
+valid-i64-helper	0	18	fn twice(x:i64)->i64{return x*2;} fn main()->i64{return twice(9);}
+valid-helper-f32	0	1073741824	fn helper()->f32{return f32_from_i64(2);} fn main()->int{let f:f32=helper();return f32_bits(f);}
+valid-f32-body	0	1065353216	fn main()->i64{let f:f32=f32_from_bits(1065353216);return f32_bits(f);}
+valid-struct-body	0	26	struct R{x:i64} fn main()->int{let p:ptr=arena(0);set(p,R.x,26);return get(p,R.x);}

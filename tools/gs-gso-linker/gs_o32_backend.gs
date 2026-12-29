@@ -602,26 +602,45 @@ fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
   );
 
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
-effect(mmap)
-/// Updates brace nesting depth for one source byte.
-fn match_brace_step(b:int, i:int) -> int =
+/// Updates brace depth, ignoring exact line comments outside existing quoted literals.
+effect(mmap) fn match_brace_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
-  let d = buf_u64(b, 224) in
+  // Existing temporary word encodes positive depth * 4 plus lexical mode:
+  // 0 ordinary, 1 line comment, 2 quoted bytes, 3 escaped quoted byte.
+  let state = buf_u64(b, 224) in
+  let d = state >> 2 in
+  let mode = state & 3 in
   (p >= lim || d == 0) ? b : (
-    (p + 8 <= lim &&
-     swar_has_byte(buf_u64(b, 2621440 + p), 8897841259083430779) == 0 &&
-     swar_has_byte(buf_u64(b, 2621440 + p), 9042521604759584125) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = buf_byte(b, 2621440 + p) in
-    let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
-    sq(b, buf_set_u64(b, 224, d2) + buf_set_u64(b, 64, d2 == 0 ? p : (p + 1)))
+    mode == 1 ? (
+      (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 64, p + 8) : (
+        let c = buf_byte(b, 2621440 + p) in
+        sq(b, buf_set_u64(b, 64, p + 1) + (c == 10 ? buf_set_u64(b, 224, d * 4) : 0))
+      )
+    ) : (
+      (p + 8 <= lim && mode != 3 &&
+       swar_has_byte(buf_u64(b, 2621440 + p), 8897841259083430779) == 0 &&
+       swar_has_byte(buf_u64(b, 2621440 + p), 9042521604759584125) == 0 &&
+       swar_has_byte(buf_u64(b, 2621440 + p), 2459565876494606882) == 0 &&
+       (mode == 0 ? swar_has_byte(buf_u64(b, 2621440 + p), 3399988123389603631) == 0 :
+                    swar_has_byte(buf_u64(b, 2621440 + p), 6655295901103053916) == 0)) ? b_wr64(b, 64, p + 8) : (
+        let c = buf_byte(b, 2621440 + p) in
+        (mode == 0 && c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? (
+          sq(b, buf_set_u64(b, 64, p + 2) + buf_set_u64(b, 224, d * 4 + 1))
+        ) : (
+          // Retain original raw brace behavior inside quoted bytes; quote
+          // state only prevents recognizing quoted // as an actual comment.
+          let d2 = c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d) in
+          let mode2 = mode == 3 ? 2 : (mode == 2 ? (c == 92 ? 3 : (c == 34 ? 0 : 2)) : (c == 34 ? 2 : 0)) in
+          sq(b, buf_set_u64(b, 224, d2 == 0 ? 0 : (d2 * 4 + mode2)) + buf_set_u64(b, 64, d2 == 0 ? p : (p + 1)))
+        )
+      )
     )
   );
 
-effect(mmap)
 /// Finds the matching closing brace '}' for an opening '{'.
-fn match_brace(b:int, pos:int, lim:int) -> int =
-  let b0 = sq(b, buf_set_u64(b, 64, pos + 1) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 1)) in
+effect(mmap) fn match_brace(b:int, pos:int, lim:int) -> int =
+  let b0 = sq(b, buf_set_u64(b, 64, pos + 1) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 4)) in
   let rem = lim - pos + 1 in
   let b1 = iterate(match_brace_step, rem > 32 ? 32 : rem, b0) in
   (buf_u64(b1, 224) == 0 || buf_u64(b1, 64) >= lim) ? buf_u64(b1, 64) : (
@@ -2828,9 +2847,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, and quoted import spacing changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, and block brace line-comment scanning changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 9;
+fn o32_cas_format_epoch() -> int = 10;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.

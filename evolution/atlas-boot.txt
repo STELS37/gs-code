@@ -3,8 +3,8 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=693 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37875 (documented=37875, doc_cov=100.0%) | debt_tags=0 | callers=125307 | dangling_refs=0 | unused=3
-  roadmap: DONE=87 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=21 | schema=v10
+  symbols=37875 (documented=37875, doc_cov=100.0%) | debt_tags=0 | callers=125322 | dangling_refs=0 | unused=3
+  roadmap: DONE=92 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=19 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -34,9 +34,7 @@ GS-SURFACE-I64-MIN-FORMAT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-
 GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-value-binding-scalar-pilot
 GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
 GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
-GS-TIR-I64-SIGNED-SHIFT-FOLD	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-i64-signed-shift-compare
-GS-TIR-UNDEFINED-EXPR-LHS-DIAGNOSTIC	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-undefined-lhs-diagnostics
-GS-STD-UTF16-STANDALONE-SURROGATE-DEPENDENCY	OPEN	std/unicode_text.gs	std-utf16-region-valid-roundtrip
-GS-O32-EFFECT-ANNOTATION-CLOSE-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-effect-opener-trivia-v1
-GS-O32-STATIC-IMPORT-WHITESPACE-CONSUMPTION	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-import-spacing-v1
+GS-O32-BLOCK-LINE-COMMENT-BRACE-BOUNDARY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-o32-block-comment-braces-v1
+GS-TIR-LICM-VECTOR-MEMORY-EFFECT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-licm-vector-memory-effect
+GS-SURFACE-ENTRY-RETURN-TYPE-CONTRACT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-entry-return-type
 Ext: gs-atlas sync

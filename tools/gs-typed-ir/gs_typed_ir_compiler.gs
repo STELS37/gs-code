@@ -1577,7 +1577,9 @@ effect(mmap) fn opt_dstore_s(st:int, i:int, m:int) -> int =
 effect(mmap) fn is_licm_pure(op:int) -> int = (op == op_const_i64() || (op >= op_add() && op <= op_shr_imm()) || op == op_mul_shr_u() || op == op_rem_magic()) ? 1 : 0;
 
 /// Check whether an IR opcode writes memory.
-effect(mmap) fn is_licm_memw(op:int) -> int = (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64()) ? 1 : 0;
+effect(mmap) fn is_licm_memw(op:int) -> int =
+  (op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_set_i64() ||
+   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0;
 
 /// Check whether an instruction overwrites a given destination slot.
 effect(mmap) fn licm_writes_dst(op:int) -> int =

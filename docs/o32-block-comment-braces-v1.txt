@@ -1,0 +1,40 @@
+O32 ordinary block body line-comment brace boundary (v1)
+
+The existing O32 compiler supports block function bodies with local scalar
+declarations, assignments, if/else, finite while statements, return and
+ordinary named direct calls. The current native source seed does not
+admit these O32 block forms; this proof does not assert native block
+grammar or execution parity.
+
+An ordinary // line comment previously contributed its inert braces to
+the initial body boundary scan. In a valid function, an inert close
+before return could silently truncate its body and emit zero instead of
+the requested scalar result. An inert open could absorb a following
+helper declaration and cause an unresolved call.
+
+The correction retains the original bounded brace scan, depth and
+matching rule, and encodes a local lexical mode in its existing temporary
+word. In ordinary mode exact // begins a line comment, whose braces do
+not affect nesting until LF. The scan still skips eligible eight-byte
+chunks. Quoted and escaped quoted byte tracking only prevents quoted //
+from beginning a comment; the prior raw brace behavior inside quoted
+bytes remains unchanged. No new scratch region or source-size bound,
+statement grammar, effect behavior, string/escape semantics or
+parenthesis/semicolon scanner changes are introduced. Cache record epoch
+10 separates previously truncated object records from corrected ones.
+
+The fixture proves 60 finite ordinary sources with five exact signed
+scalar inputs each. Ten comment-free references and 50 related sources
+must yield exactly the same section images/relocation records for each
+reference. Shapes include local assignments, if/else, finite while,
+following helper declarations, quoted // exclusion and expression
+neighbors. Included line comments cover LF/CRLF and text length through
+2048. Two compiler artifacts and two linked test images per value must
+be byte-identical; compiler artifacts must be zero-libc. Warm repetitions
+must preserve exact sections. This finite local x86_64 section-linking
+test is not a production linker, deployment or cross-target assertion.
+
+No new block-comment, quoted-brace, malformed input or general delimiter
+grammar is specified. The fixture establishes only its explicit
+ordinary supported cases; no claim is made for all comment lengths or
+unsupported block semantics.

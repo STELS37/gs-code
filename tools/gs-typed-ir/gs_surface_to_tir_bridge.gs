@@ -2688,7 +2688,11 @@ fn p2_reg_top_fn(m:int) -> int =
     let n_par = p2_g(m, 192) in
     let _a1 = (p2_peek(m) == 45) ? p2_s(m, 88, p2_g(m, 88) + 2) : p2_err(m, 32) in
     let _rt = p2_read_id(m) in
-    let rty = parse_type_code(b + p2_g(m, 104), p2_g(m, 112)) in
+    let rp = b + p2_g(m, 104) in let rl = p2_g(m, 112) in
+    let rty = parse_type_code(rp, rl) in
+    // Root lowering always emits i64: require the exact declared integer aliases.
+    // The existing helper signature fallback remains unchanged.
+    let root_ret_ok = (is_kw_int(rp, rl) != 0 || is_kw_i64(rp, rl) != 0) ? 1 : 0 in
     let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
     let boff = p2_g(m, 88) in
     let _sb0 = p2_s(m, 280, 1) in
@@ -2696,8 +2700,9 @@ fn p2_reg_top_fn(m:int) -> int =
     let bend = p2_g(m, 88) in
     let _cb = (bend < p2_g(m, 96) && w28_sttb_ub(b, bend) == 125) ? p2_s(m, 88, bend + 1) : p2_err(m, 32) in
     (is_main != 0) ? (
+      let _rv = (root_ret_ok == 0) ? p2_err(m, 32) : 0 in
       let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, bend - boff) in
-      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _m) & 0
+      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _rv + _m) & 0
     ) : (
       let _f = w28_sttb_p64(fe, 8, n_par) + w28_sttb_p64(fe, 16, rty) + w28_sttb_p64(fe, 24, boff) + w28_sttb_p64(fe, 32, bend - boff) +
                p2_s(m, 40, fi + 1) in
