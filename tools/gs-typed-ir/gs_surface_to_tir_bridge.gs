@@ -147,13 +147,13 @@ fn out_b6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   (out_b3(m, a, b, c) + out_b3(m, d, e, f)) & 0;
 
 // Format signed decimal i64 into expr_pool, return (off in st+144, len in st+152)
-effect(mmap)
-/// Surface-to-TIR bridge internal helper: fmt u64 step.
-fn fmt_u64_step(st:int, _i:int, m:int) -> int =
+/// Format one signed decimal digit; negate only the bounded remainder, never the full i64.
+effect(mmap) fn fmt_u64_step(st:int, _i:int, m:int) -> int =
   let v = buf_u64(m + w28_sttb_o_st(), 200) in
   let cnt = buf_u64(m + w28_sttb_o_st(), 208) in
   (v == 0 && cnt > 0) ? st : (
-    let d = v % 10 in
+    let rem = v % 10 in
+    let d = rem < 0 ? 0 - rem : rem in
     let _0 = w28_sttb_sb(m + w28_sttb_o_st() + 512, cnt, 48 + d) in
     let _1 = w28_sttb_p64(m + w28_sttb_o_st(), 200, v / 10) + w28_sttb_p64(m + w28_sttb_o_st(), 208, cnt + 1) in
     st + ((_0 + _1) & 0)
@@ -168,15 +168,13 @@ fn fmt_u64_rev_s(st:int, i:int, m:int) -> int =
     w28_sttb_sb(m + o_pool(), base + i, w28_sttb_ub(m + w28_sttb_o_st() + 512, cnt - 1 - i)) + st
   );
 
-effect(mmap)
-/// String/symbol pool helper: fmt i64.
-fn pool_fmt_i64(m:int, val:int) -> int =
+/// Format the full signed i64 domain, including INT64_MIN, into the string pool.
+effect(mmap) fn pool_fmt_i64(m:int, val:int) -> int =
   let pcur = w28_sttb_st_g(m, 136) in
   let is_neg = (val < 0) ? 1 : 0 in
-  let uv = (is_neg != 0) ? (0 - val) : val in
   let _0 = (is_neg != 0) ? w28_sttb_sb(m + o_pool(), pcur, 45) : 0 in
   let dbase = pcur + is_neg in
-  let _1 = w28_sttb_p64(m + w28_sttb_o_st(), 200, uv) + w28_sttb_p64(m + w28_sttb_o_st(), 208, 0) + w28_sttb_p64(m + w28_sttb_o_st(), 216, dbase) in
+  let _1 = w28_sttb_p64(m + w28_sttb_o_st(), 200, val) + w28_sttb_p64(m + w28_sttb_o_st(), 208, 0) + w28_sttb_p64(m + w28_sttb_o_st(), 216, dbase) in
   let _2 = iterate(fmt_u64_step, 24, (_0 + _1) & 0, m) in
   let cnt = buf_u64(m + w28_sttb_o_st(), 208) in
   let _3 = iterate(fmt_u64_rev_s, cnt, _2 & 0, m) in
@@ -471,28 +469,31 @@ fn w28_sttb_read_id(m:int) -> int =
     (e - s) + ((_1 + _2) & 0)
   );
 
-effect(mmap)
-/// Surface-to-TIR bridge helper: read int s.
-fn w28_sttb_read_int_s(st:int, _i:int, m:int) -> int =
+/// Accumulate decimal digits in the negative domain and reject out-of-range literals before overflow.
+effect(mmap) fn w28_sttb_read_int_s(st:int, _i:int, m:int) -> int =
   let p = w28_sttb_st_g(m, 8) in
   (st != 0 || p >= w28_sttb_st_g(m, 0) || bslice_is_digit(w28_sttb_ub(m, p)) == 0) ? 1 : (
     let d = w28_sttb_ub(m, p) - 48 in
-    let _0 = w28_sttb_st_s(m, 56, w28_sttb_st_g(m, 56) * 10 + d) + w28_sttb_st_s(m, 8, p + 1) + w28_sttb_st_s(m, 64, 1) in
-    0 + _0
+    let v = w28_sttb_st_g(m, 56) in
+    let last = w28_sttb_st_g(m, 72) != 0 ? 8 : 7 in
+    (v < -922337203685477580 || (v == -922337203685477580 && d > last)) ?
+      (let _e = w28_sttb_st_s(m, 64, -1) in 1 + (_e & 0)) :
+      (let _0 = w28_sttb_st_s(m, 56, v * 10 - d) + w28_sttb_st_s(m, 8, p + 1) + w28_sttb_st_s(m, 64, 1) in 0 + _0)
   );
 
-effect(mmap)
-/// Surface-to-TIR bridge helper: read int.
-fn w28_sttb_read_int(m:int) -> int =
+/// Read a complete in-range signed decimal literal without forming abs(INT64_MIN).
+effect(mmap) fn w28_sttb_read_int(m:int) -> int =
   let _0 = w28_sttb_skip_ws(m) in
   let p0 = w28_sttb_st_g(m, 8) in
   let neg = (p0 < w28_sttb_st_g(m, 0) && w28_sttb_ub(m, p0) == 45) ? 1 : 0 in
   let _1 = (neg != 0) ? w28_sttb_st_s(m, 8, p0 + 1) : 0 in
   let _2 = w28_sttb_st_s(m, 56, 0) + w28_sttb_st_s(m, 64, 0) + w28_sttb_st_s(m, 72, neg) in
   let _3 = iterate(w28_sttb_read_int_s, 24, (_0 + _1 + _2) & 0, m) in
-  let ok = w28_sttb_st_g(m, 64) in
+  let p1 = w28_sttb_st_g(m, 8) in
+  let ok = (w28_sttb_st_g(m, 64) == 1 &&
+    (p1 >= w28_sttb_st_g(m, 0) || bslice_is_digit(w28_sttb_ub(m, p1)) == 0)) ? 1 : 0 in
   let v = w28_sttb_st_g(m, 56) in
-  let _4 = (ok != 0 && neg != 0) ? w28_sttb_st_s(m, 56, 0 - v) : 0 in
+  let _4 = (ok != 0 && neg == 0) ? w28_sttb_st_s(m, 56, 0 - v) : 0 in
   ok + ((_3 + _4) & 0);
 
 // === Expression Parser (Precedence climbing -> flattened _tN SSA temporaries) ===

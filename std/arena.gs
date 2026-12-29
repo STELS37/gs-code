@@ -261,15 +261,14 @@ fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
   let _it = iterate(k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
   off + k_get_u32_le(scr, 4 + (_it & 0));
 
-/// Arena bump-allocator memory: k put dec rev s. params: (scr:int, i:int, unused:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] k put dec rev s. Params: (scr, i, unused). Returns: int (negative/non-zero signals contract error).
-fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
+/// Internal reversed magnitude digit step: signed working quotient at scratch+0, digit count at +8.
+/// Write the magnitude of the signed remainder (-9..9), update quotient/count, and return the same scratch address.
+effect(mmap) fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
   let v = k_get_u64_le(scr, 0) in
   let cnt = k_get_u32_le(scr, 8) in
   let _u = v == 0 && cnt > 0 ? 0 :
     let d = v % 10 in
-    let _w = ksb(scr, 12 + cnt, 48 + d) in
+    let _w = ksb(scr, 12 + cnt, 48 + (d < 0 ? 0 - d : d)) in
     let _v = k_put_u64_le(scr, 0, v / 10) in
     k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
   scr + (_u & 0);
@@ -282,14 +281,13 @@ fn k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
   let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
   dst + (_w & 0);
 
-/// Arena bump-allocator memory: k put i64. params: (buf:int, off:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] k put i64. Params: (buf, off, v, scr). Returns: int (negative/non-zero signals contract error).
-fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
+/// Format any signed i64 as ASCII decimal at buf+off, with optional minus and no NUL terminator.
+/// Caller provides enough output space (1..20 bytes) and disjoint 32-byte scratch; return end offset, not a status.
+effect(mmap) fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
   let neg = v < 0 ? 1 : 0 in
-  let av = v < 0 ? (0 - v) : v in
+  let work = v > 0 ? (0 - v) : v in
   let o0 = neg == 1 ? (let _m = ksb(buf, off, 45) in off + 1 + (_m & 0)) : off in
-  let _0 = k_put_u64_le(scr, 0, av) in
+  let _0 = k_put_u64_le(scr, 0, work) in
   let _1 = k_put_u32_le(scr, 8, 0) in
   let _r = iterate(k_put_dec_rev_s, 20, scr + ((_0 + _1) & 0), 0) in
   let cnt = k_get_u32_le(scr, 8 + (_r & 0)) in
@@ -363,12 +361,19 @@ effect(mmap) fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
   let n = k_cstr_len(src, 0, 4097, scr) in
   n > 4096 ? (0 - 1) : sb_push_slice(sb, src, n);
 
-/// Arena bump-allocator memory: sb push i64. params: (sb:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
-fn sb_push_i64(sb:int, v:int, scr:int) -> int =
+/// Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
+fn sb_i64_fit_pow10_step(power:int, i:int) -> int = power * 10;
+
+/// Caller provides a valid StrBuf and disjoint caller-owned 32-byte scratch.
+/// Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
+effect(mmap) fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let ln = sb_len(sb) in
-  ln + 24 > sb_cap(sb) ? (0 - 1) :
+  let cap = sb_cap(sb) in
+  (ln < 0 || cap < ln) ? (0 - 1) :
+  let digits = cap - ln - (v < 0 ? 1 : 0) in
+  digits < 1 ? (0 - 1) :
+  let limit = digits >= 19 ? 0 : iterate(sb_i64_fit_pow10_step, digits, 1) in
+  (digits < 19 && (v < 0 ? v <= (0 - limit) : v >= limit)) ? (0 - 1) :
   let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
   k_put_u64_le(sb, 8, e);
 
