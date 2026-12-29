@@ -13586,12 +13586,6 @@ src/selfhost/arena-ops.gs:16	arena_get_d3	(s:ints, i:int) -> int	-	Reads integer
 src/selfhost/arena-ops.gs:18	arena_copy_at	(s:ints, i:int, src:int, dst:int) -> ints	-	Copies arena element from src+i to dst+i.
 src/selfhost/arena-ops.gs:20	arena_packed_words	(n:int) -> int	-	Computes number of 32-bit words needed to store n packed bytes.
 src/selfhost/arena-ops.gs:22	arena_packed_byte	(input:ints, i:int) -> int	-	Extracts byte i from a slice of 32-bit packed little-endian words.
-src/selfhost/authoring-kernel-dispatch.gs:6	saved_bytes_int	(source_bytes:int, compact_bytes:int)->int	-	Return byte savings between source and compacted representations.
-src/selfhost/authoring-kernel-dispatch.gs:12	meets_half_compression_int	(source_bytes:int, compact_bytes:int)->int	-	Return 1 if compact_bytes is at most half of source_bytes.
-src/selfhost/authoring-kernel-dispatch.gs:18	pruned_guard_count_int	(synthesized:int, kept:int)->int	-	Return count of synthesized guards removed during pruning.
-src/selfhost/authoring-kernel-dispatch.gs:24	cache_reuse_int	(hash_match:int, solver_match:int, is_proven:int)->int	-	Return 1 if hash and solver match for a proven cache entry.
-src/selfhost/authoring-kernel-dispatch.gs:30	is_verifiable_sublanguage_int	(code:int)->int	-	Return 1 if sublanguage code is in the verifiable subset.
-src/selfhost/authoring-kernel-dispatch.gs:41	dispatch	(op:int, a:int, b:int, c:int)->int	-	  op == 4: is_verifiable_sublanguage_int(a)
 src/selfhost/binary.gs:5	binary_block_bytes	()->int ensures result	-	Returns fixed binary block size of 65536 bytes.
 src/selfhost/binary.gs:7	binary_tag_bytes	()->int ensures result	-	Returns fixed binary record tag size of 16 bytes.
 src/selfhost/binary.gs:9	binary_header_bytes	()->int ensures result	-	Returns fixed binary header size of 120 bytes.
@@ -13680,28 +13674,6 @@ src/selfhost/elf-clock.gs:46	clock_calendar_header	()->ints ensures result	-	fol
 src/selfhost/elf-clock.gs:48	clock_plan	(mode:int)->ints ensures result	-	Build ELF clock execution plan for given mode.
 src/selfhost/elf-clock.gs:53	clock_relocate_eof_probe	(s:ints,i:int)->ints	-	Execute one EOF-probe step for relocated clock buffer.
 src/selfhost/elf-clock.gs:56	clock_eof_probe	()->ints	-	Create default EOF-probe descriptor for clock module.
-src/selfhost/elf-command.gs:6	command_args	()->ints ensures result	-	Returns the x86_64 argc bounds check (2..3) instruction bytes.
-src/selfhost/elf-command.gs:8	command_three	()->ints ensures result	-	Returns the x86_64 argc == 3 check instruction bytes.
-src/selfhost/elf-command.gs:10	command_path	()->ints ensures result	-	Returns the x86_64 argv path pointer load bytes.
-src/selfhost/elf-command.gs:12	command_stdin	()->ints ensures result	-	Returns the x86_64 '-' stdin sentinel check bytes.
-src/selfhost/elf-command.gs:14	command_open	()->ints ensures result	-	Returns the x86_64 openat read-only O_CLOEXEC syscall stub bytes.
-src/selfhost/elf-command.gs:16	command_fd	()->ints ensures result	-	Returns the x86_64 stack-saved file descriptor load bytes.
-src/selfhost/elf-command.gs:18	command_read_view	()->ints ensures result	-	Returns the x86_64 read buffer and length register setup bytes.
-src/selfhost/elf-command.gs:20	command_read	()->ints ensures result	-	Returns the x86_64 read syscall and EINTR/EOF handling bytes.
-src/selfhost/elf-command.gs:22	command_count	()->ints ensures result	-	Returns the x86_64 remaining read byte-count subtraction bytes.
-src/selfhost/elf-command.gs:24	command_close	()->ints ensures result	-	Returns the x86_64 close syscall and error-check bytes.
-src/selfhost/elf-command.gs:26	command_copy	()->ints ensures result	-	Returns the x86_64 buffer-copy loop setup bytes.
-src/selfhost/elf-command.gs:28	command_unmap	()->ints ensures result	-	Returns the x86_64 munmap syscall and error-check bytes.
-src/selfhost/elf-command.gs:30	command_map_pointer	()->ints ensures result	-	Returns the x86_64 mmap result register move bytes.
-src/selfhost/elf-command.gs:32	command_name_scan	()->ints ensures result	-	Returns the x86_64 NUL-terminated argv length scan bytes.
-src/selfhost/elf-command.gs:34	command_name_copy	()->ints ensures result	-	Returns the x86_64 rep movsb filename copy bytes.
-src/selfhost/elf-command.gs:36	command_message	()->ints ensures result	-	Returns the x86_64 diagnostic message lea/mov bytes.
-src/selfhost/elf-command.gs:38	command_usage_text	()->ints ensures result	-	Returns the raw ASCII bytes for the gs-native usage message.
-src/selfhost/elf-command.gs:40	command_io_text	()->ints ensures result	-	Returns the raw ASCII bytes for the input I/O error message.
-src/selfhost/elf-command.gs:42	command_reject_text	()->ints ensures result	-	Returns the raw ASCII bytes for the source-reject error message.
-src/selfhost/elf-command.gs:44	command_allocation_text	()->ints ensures result	-	Returns the raw ASCII bytes for the memory allocation error message.
-src/selfhost/elf-command.gs:47	command_two	()->ints ensures result	-	Returns the x86_64 argc == 2 check instruction bytes.
-src/selfhost/elf-command.gs:49	command_help	()->ints ensures result	-	Returns the x86_64 '--help' flag detection bytes.
 src/selfhost/elf-http.gs:6	http_frame	()->ints ensures result	-	Returns the x86_64 HTTP handler stack frame prologue bytes.
 src/selfhost/elf-http.gs:9	http_slot	()->ints ensures result	-	Returns the x86_64 immediate-to-stack-slot store bytes.
 src/selfhost/elf-http.gs:11	http_state_word	()->ints ensures result	-	Returns the x86_64 state word immediate store bytes.
@@ -13730,174 +13702,6 @@ src/selfhost/elf-http.gs:114	http_keepalive_store	()->ints ensures result	-	Retu
 src/selfhost/elf-http.gs:117	http_keepalive_branch	()->ints ensures result	-	Returns the x86_64 keep-alive conditional branch bytes.
 src/selfhost/elf-http.gs:123	http_listen_socket6	()->ints ensures result	-	Returns the x86_64 IPv6 listening socket syscall stub bytes.
 src/selfhost/elf-http.gs:134	http_listen_bind6	()->ints ensures result	-	Returns the x86_64 IPv6 bind and listen syscall stub bytes.
-src/selfhost/elf-publication.gs:10	publish_frame	()->ints ensures result	-	Returns the x86_64 atomic-publication stack frame prologue bytes.
-src/selfhost/elf-publication.gs:12	publish_load_length	()->ints ensures result	-	Returns the x86_64 payload length load and sign-check bytes.
-src/selfhost/elf-publication.gs:16	publish_name_begin	()->ints ensures result	-	Returns the x86_64 target filename validation start bytes.
-src/selfhost/elf-publication.gs:18	publish_name_next	()->ints ensures result	-	Returns the x86_64 filename slash/NUL byte scan step bytes.
-src/selfhost/elf-publication.gs:20	publish_name_end	()->ints ensures result	-	Returns the x86_64 filename dot/dotdot rejection bytes.
-src/selfhost/elf-publication.gs:23	publish_random_begin	()->ints ensures result	-	Returns the x86_64 getrandom buffer setup bytes.
-src/selfhost/elf-publication.gs:25	publish_random_next	()->ints ensures result	-	Returns the x86_64 getrandom syscall retry loop bytes.
-src/selfhost/elf-publication.gs:28	publish_stage_begin	()->ints ensures result	-	Returns the x86_64 staging filename prefix initialization bytes.
-src/selfhost/elf-publication.gs:30	publish_stage_hex	()->ints ensures result	-	Returns the x86_64 random-to-hex staging suffix encoding bytes.
-src/selfhost/elf-publication.gs:37	publish_distinct	()->ints ensures result	-	Returns the x86_64 target-vs-stage filename inequality check bytes.
-src/selfhost/elf-publication.gs:40	publish_open	()->ints ensures result	-	Returns the x86_64 openat staging file creation syscall stub bytes.
-src/selfhost/elf-publication.gs:43	publish_chunk	()->ints ensures result	-	Returns the x86_64 chunked write loop header bytes.
-src/selfhost/elf-publication.gs:45	publish_chunk_out	()->ints ensures result	-	Returns the x86_64 chunked write buffer/count setup bytes.
-src/selfhost/elf-publication.gs:47	publish_chunk_done	()->ints ensures result	-	Returns the x86_64 chunked write remaining-bytes loop jump bytes.
-src/selfhost/elf-publication.gs:49	publish_fsync_file	()->ints ensures result	-	Returns the x86_64 staging file fsync syscall stub bytes.
-src/selfhost/elf-publication.gs:52	publish_close	()->ints ensures result	-	Returns the x86_64 close syscall stub bytes.
-src/selfhost/elf-publication.gs:54	publish_close_checked	()->ints ensures result	-	Returns the x86_64 close return-value error check bytes.
-src/selfhost/elf-publication.gs:57	publish_link	()->ints ensures result	-	Returns the x86_64 renameat atomic publish syscall stub bytes.
-src/selfhost/elf-publication.gs:60	publish_unlink	()->ints ensures result	-	Returns the x86_64 unlinkat staging cleanup syscall stub bytes.
-src/selfhost/elf-publication.gs:62	publish_unlink_checked	()->ints ensures result	-	Returns the x86_64 unlinkat return-value error check bytes.
-src/selfhost/elf-publication.gs:64	publish_fsync_dir	()->ints ensures result	-	Returns the x86_64 parent directory fsync syscall stub bytes.
-src/selfhost/elf-publication.gs:66	publish_jump	()->ints ensures result	-	Returns the x86_64 near relative jump opcode stub bytes.
-src/selfhost/elf-publication.gs:68	publish_plan	()->ints ensures result	-	Returns the ordered publication pipeline step index list.
-src/selfhost/elf-publication.gs:75	publish_effect_filter	()->ints ensures result	-	Returns the seccomp-BPF filter word list for atomic publication.
-src/selfhost/elf-record.gs:5	record_frame	() -> ints ensures result	-	Implements record frame.
-src/selfhost/elf-record.gs:7	record_header	() -> ints ensures result	-	Implements record header.
-src/selfhost/elf-record.gs:9	record_init	() -> ints ensures result	-	Implements record init.
-src/selfhost/elf-record.gs:11	record_load	() -> ints ensures result	-	Implements record load.
-src/selfhost/elf-record.gs:13	record_store	() -> ints ensures result	-	Implements record store.
-src/selfhost/elf-record.gs:15	record_region	() -> ints ensures result	-	Implements record region.
-src/selfhost/elf-record.gs:21	record_first	() -> ints ensures result	-	Implements record first.
-src/selfhost/elf-record.gs:23	record_bool	() -> ints ensures result	-	Implements record bool.
-src/selfhost/elf-record.gs:27	record_map	() -> ints ensures result	-	Implements record map.
-src/selfhost/elf-record.gs:31	record_payload	(output:bool) -> ints	-	Implements record payload.
-src/selfhost/elf-record.gs:34	record_empty	() -> ints ensures result	-	Implements record empty.
-src/selfhost/elf-record.gs:36	record_fd	() -> ints ensures result	-	Implements record fd.
-src/selfhost/elf-record.gs:38	record_io	() -> ints ensures result	-	Implements record io.
-src/selfhost/elf-record.gs:41	record_call	() -> ints ensures result	-	Implements record call.
-src/selfhost/elf-record.gs:44	record_admit	() -> ints ensures result	-	Implements record admit.
-src/selfhost/elf-record.gs:46	record_result	() -> ints ensures result	-	Implements record result.
-src/selfhost/elf-record.gs:49	record_plan	() -> ints ensures result	-	Implements record plan.
-src/selfhost/elf-record.gs:56	record_affine	() -> ints ensures result	-	Implements record affine.
-src/selfhost/elf-record.gs:59	record_immediate	() -> ints ensures result	-	Implements record immediate.
-src/selfhost/elf-record.gs:61	record_limit	() -> ints ensures result	-	Implements record limit.
-src/selfhost/elf-record.gs:63	record_low_bit	() -> ints ensures result	-	Implements record low bit.
-src/selfhost/elf-record.gs:65	record_slot_limit	() -> ints ensures result	-	Implements record slot limit.
-src/selfhost/elf-record.gs:67	record_total	() -> ints ensures result	-	Implements record total.
-src/selfhost/elf-record.gs:69	record_add_slot	() -> ints ensures result	-	Implements record add slot.
-src/selfhost/elf-record.gs:71	record_sub_slot	() -> ints ensures result	-	Implements record sub slot.
-src/selfhost/elf-record.gs:73	record_select_region	() -> ints ensures result	-	Implements record select region.
-src/selfhost/elf-record.gs:75	record_view	() -> ints ensures result	-	Implements record view.
-src/selfhost/elf-record.gs:78	record_view_fixed	() -> ints ensures result	-	Implements record view fixed.
-src/selfhost/elf-record.gs:81	record_embed	() -> ints ensures result	-	Implements record embed.
-src/selfhost/elf-record.gs:84	record_word	() -> ints ensures result	-	Implements record word.
-src/selfhost/elf-record.gs:86	record_not_one	() -> ints ensures result	-	Implements record not one.
-src/selfhost/elf-record.gs:88	record_positive	() -> ints ensures result	-	Implements record positive.
-src/selfhost/elf-record.gs:90	record_jump	() -> ints ensures result	-	Implements record jump.
-src/selfhost/elf-record.gs:92	record_frontend_plan	() -> ints ensures result	-	Implements record frontend plan.
-src/selfhost/elf-record.gs:100	record_slice_bounds	() -> ints ensures result	-	Implements record slice bounds.
-src/selfhost/elf-record.gs:110	record_slice_byte	() -> ints ensures result	-	Implements record slice byte.
-src/selfhost/elf-record.gs:114	record_slice_end	() -> ints ensures result	-	Implements record slice end.
-src/selfhost/elf-record.gs:119	record_read_tail	() -> ints ensures result	-	Implements record read tail.
-src/selfhost/elf-record.gs:125	record_safe64_begin	()->ints ensures result	-	Implements record safe64 begin.
-src/selfhost/elf-record.gs:130	record_safe64_next	()->ints ensures result	-	Implements record safe64 next.
-src/selfhost/elf-record.gs:136	record_extent	()->ints ensures result	-	Implements record extent.
-src/selfhost/elf-record.gs:142	record_resident_allocate	()->ints ensures result	-	Implements record resident allocate.
-src/selfhost/elf-record.gs:144	record_resident_capacity	()->ints ensures result	-	Implements record resident capacity.
-src/selfhost/elf-record.gs:146	record_resident_read	()->ints ensures result	-	Implements record resident read.
-src/selfhost/elf-record.gs:151	record_resident_advance	()->ints ensures result	-	Implements record resident advance.
-src/selfhost/elf-record.gs:155	record_resident_reply	()->ints ensures result	-	Implements record resident reply.
-src/selfhost/elf-record.gs:159	record_resident_payload	(scalar:bool)->ints	-	Implements record resident payload.
-src/selfhost/elf-record.gs:162	record_resident_no_payload	()->ints ensures result	-	Implements record resident no payload.
-src/selfhost/elf-record.gs:164	record_resident_wipe	()->ints ensures result	-	Implements record resident wipe.
-src/selfhost/elf-record.gs:171	record_span_bounds	()->ints ensures result	-	Implements record span bounds.
-src/selfhost/elf-record.gs:178	record_span_save	()->ints ensures result	-	Implements record span save.
-src/selfhost/elf-record.gs:180	record_span_payload	()->ints ensures result	-	Implements record span payload.
-src/selfhost/elf-record.gs:186	record_register_lane	(register:int,pointer:bool) -> ints	-	Implements record register lane.
-src/selfhost/elf-record.gs:191	record_register_call	() -> ints ensures result	-	Implements record register call.
-src/selfhost/elf-record.gs:197	record_file_stat	()->ints ensures result	-	Implements record file stat.
-src/selfhost/elf-record.gs:202	record_file_map	()->ints ensures result	-	Implements record file map.
-src/selfhost/elf-record.gs:206	record_file_offset	()->ints ensures result	-	Implements record file offset.
-src/selfhost/elf-record.gs:208	record_file_call	()->ints ensures result	-	Implements record file call.
-src/selfhost/elf-record.gs:214	record_file_effect_rules	(n:int,lo:int,hi:int)->ints ensures result	-	Implements record file effect rules.
-src/selfhost/elf-record.gs:233	record_stream_header	() -> ints ensures result	-	Implements record stream header.
-src/selfhost/elf-record.gs:237	record_stream_zero	() -> ints ensures result	-	Implements record stream zero.
-src/selfhost/elf-record.gs:239	record_stream_cursor	() -> ints ensures result	-	Implements record stream cursor.
-src/selfhost/elf-record.gs:242	record_stream_cell	(width:int) -> ints	-	Implements record stream cell.
-src/selfhost/elf-record.gs:247	record_stream_advance	(width:int) -> ints ensures result	-	Implements record stream advance.
-src/selfhost/elf-record.gs:251	record_stream_flush	() -> ints ensures result	-	Implements record stream flush.
-src/selfhost/elf-record.gs:254	record_stream_direct	(width:int) -> ints ensures result	-	Implements record stream direct.
-src/selfhost/elf-record.gs:261	record_stream_span_check	() -> ints ensures result	-	Implements record stream span check.
-src/selfhost/elf-record.gs:266	record_stream_span_total	() -> ints ensures result	-	Implements record stream span total.
-src/selfhost/elf-record.gs:270	record_stream_span_address	(width:int) -> ints ensures result	-	Implements record stream span address.
-src/selfhost/elf-record.gs:277	record_dynamic_file_boot	()->ints ensures result	-	Implements record dynamic file boot.
-src/selfhost/elf-record.gs:279	record_dynamic_file_geometry	()->ints ensures result	-	Implements record dynamic file geometry.
-src/selfhost/elf-record.gs:287	record_dynamic_file_stat	()->ints ensures result	-	Implements record dynamic file stat.
-src/selfhost/elf-record.gs:292	record_dynamic_file_allocate	()->ints ensures result	-	Implements record dynamic file allocate.
-src/selfhost/elf-record.gs:294	record_dynamic_file_map	()->ints ensures result	-	Implements record dynamic file map.
-src/selfhost/elf-record.gs:298	record_dynamic_file_count	()->ints ensures result	-	Implements record dynamic file count.
-src/selfhost/elf-record.gs:300	record_dynamic_file_call	()->ints ensures result	-	Implements record dynamic file call.
-src/selfhost/elf-record.gs:305	record_dynamic_file_effect_rules	()->ints ensures result	-	Implements record dynamic file effect rules.
-src/selfhost/elf-scalar-check.gs:5	efc_byte	(v:int,i:int)->int ensures result	-	Computes elf-scalar-check efc byte.
-src/selfhost/elf-scalar-check.gs:7	efc_at	(image:ints,start:int,i:int,packed:bool)->int	-	Computes elf-scalar-check efc at.
-src/selfhost/elf-scalar-check.gs:11	efc_header_template	()->ints ensures result	-	Computes updated state for elf-scalar-check efc header template.
-src/selfhost/elf-scalar-check.gs:24	efc_header_byte	(i:int,size:int)->int	-	Computes elf-scalar-check efc header byte.
-src/selfhost/elf-scalar-check.gs:43	efc_filter_count	(read:bool)->int ensures result	-	Computes elf-scalar-check efc filter count.
-src/selfhost/elf-scalar-check.gs:45	efc_effect_size	(read:bool)->int ensures result	-	Computes elf-scalar-check efc effect size.
-src/selfhost/elf-scalar-check.gs:47	efc_setup_byte	(i:int,count:int)->int	-	Computes elf-scalar-check efc setup byte.
-src/selfhost/elf-scalar-check.gs:54	efc_fd_word	(i:int,fd:int)->int	-	Computes elf-scalar-check efc fd word.
-src/selfhost/elf-scalar-check.gs:58	efc_filter_word	(i:int,read:bool)->int	-	Computes elf-scalar-check efc filter word.
-src/selfhost/elf-scalar-check.gs:64	efc_effect_byte	(i:int,read:bool)->int	-	Computes elf-scalar-check efc effect byte.
-src/selfhost/elf-scalar-check.gs:69	efc_args_size	(n:int)->int ensures result	-	Computes elf-scalar-check efc args size.
-src/selfhost/elf-scalar-check.gs:71	efc_read_size	(n:int)->int ensures result	-	Computes elf-scalar-check efc read size.
-src/selfhost/elf-scalar-check.gs:73	efc_guard_start	(n:int)->int ensures result	-	Computes elf-scalar-check efc guard start.
-src/selfhost/elf-scalar-check.gs:75	efc_result_start	(n:int,g:int)->int	-	Computes elf-scalar-check efc result start.
-src/selfhost/elf-scalar-check.gs:78	efc_failure_start	(n:int,g:int)->int ensures result	-	Computes elf-scalar-check efc failure start.
-src/selfhost/elf-scalar-check.gs:80	efc_wrapper_size	(n:int,g:int)->int ensures result	-	Computes elf-scalar-check efc wrapper size.
-src/selfhost/elf-scalar-check.gs:82	efc_transfer_byte	(i:int,count:int,fd:int,delta:int)->int	-	Computes elf-scalar-check efc transfer byte.
-src/selfhost/elf-scalar-check.gs:87	efc_args_byte	(i:int)->int	-	Computes elf-scalar-check efc args byte.
-src/selfhost/elf-scalar-check.gs:91	efc_guard_byte	(i:int,call:int,reject:int)->int	-	Computes elf-scalar-check efc guard byte.
-src/selfhost/elf-scalar-check.gs:96	efc_result_byte	(i:int,delta:int)->int	-	Computes elf-scalar-check efc result byte.
-src/selfhost/elf-scalar-check.gs:99	efc_exit_byte	(i:int,status:int)->int	-	Computes elf-scalar-check efc exit byte.
-src/selfhost/elf-scalar-check.gs:102	efc_wrapper_byte	(i:int,n:int,g:int)->int	-	Computes elf-scalar-check efc wrapper byte.
-src/selfhost/elf-scalar-check.gs:115	efc_prefix_size	(n:int,g:int,isolate:bool)->int	-	Computes elf-scalar-check efc prefix size.
-src/selfhost/elf-scalar-check.gs:118	efc_expected	(i:int,size:int,n:int,g:int,isolate:bool)->int	-	Computes elf-scalar-check efc expected.
-src/selfhost/elf-scalar-check.gs:123	efc_step	(ok:int,i:int,image:ints,start:int,packed:bool,size:int,n:int,g:int,isolate:bool)->int	-	Computes elf-scalar-check efc step.
-src/selfhost/elf-scalar-check.gs:126	efc_layout	(image:ints,start:int,packed:bool,size:int,n:int,g:int,c:int,isolate:bool)->bool	-	Returns whether elf-scalar-check efc layout.
-src/selfhost/elf-scalar-check.gs:138	efc_verify	(work:ints,image:ints,size:int,n:int,g:int,c:int,isolate:bool)->ints	-	Updates state for elf-scalar-check efc verify.
-src/selfhost/elf-scalar-link.gs:6	elink_header_words	()->int ensures result	-	Computes elf-scalar-link elink header word count.
-src/selfhost/elf-scalar-link.gs:8	elink_status	(s:ints)->int	-	Computes elf-scalar-link elink status.
-src/selfhost/elf-scalar-link.gs:10	elink_fail	(s:ints)->ints	-	Updates state for elf-scalar-link elink mark error status.
-src/selfhost/elf-scalar-link.gs:12	elink_init	(s:ints)->ints	-	Updates state for elf-scalar-link elink initialize.
-src/selfhost/elf-scalar-link.gs:18	elink_word_mode	(s:ints)->bool	-	Returns whether elf-scalar-link elink word mode.
-src/selfhost/elf-scalar-link.gs:20	elink_capacity	(s:ints)->int	-	Computes elf-scalar-link elink capacity.
-src/selfhost/elf-scalar-link.gs:22	elink_init_words	(s:ints)->ints	-	Updates state for elf-scalar-link elink initialize word count.
-src/selfhost/elf-scalar-link.gs:24	elink_byte	(s:ints,b:int)->ints	-	Computes updated state for elf-scalar-link elink byte.
-src/selfhost/elf-scalar-link.gs:36	elink_word_step	(s:ints,i:int,v:int)->ints	-	Computes updated state for elf-scalar-link elink word step.
-src/selfhost/elf-scalar-link.gs:39	elink_word	(s:ints,v:int,width:int)->ints	-	Computes updated state for elf-scalar-link elink word.
-src/selfhost/elf-scalar-link.gs:45	elink_fragment	(op:int,n:int)->ints	-	Computes updated state for elf-scalar-link elink fragment.
-src/selfhost/elf-scalar-link.gs:50	elink_fragment_len	(op:int,n:int)->int	-	Computes elf-scalar-link elink fragment length.
-src/selfhost/elf-scalar-link.gs:55	elink_fragment_at	(op:int,n:int,i:int)->int	-	Computes elf-scalar-link elink fragment at.
-src/selfhost/elf-scalar-link.gs:60	elink_fragment_width_step	(sum:int,i:int,op:int,n:int)->int	-	Computes elf-scalar-link elink fragment width step.
-src/selfhost/elf-scalar-link.gs:63	elink_fragment_width	(op:int,n:int)->int	-	Computes elf-scalar-link elink fragment width.
-src/selfhost/elf-scalar-link.gs:68	elink_before_step	(sum:int,i:int,n:int,guard:bool,target:int)->int	-	Computes elf-scalar-link elink before step.
-src/selfhost/elf-scalar-link.gs:72	elink_before	(n:int,guard:bool,target:int)->int	-	Runs iteration for elf-scalar-link elink before.
-src/selfhost/elf-scalar-link.gs:75	elink_header_width_step	(sum:int,i:int)->int	-	Computes elf-scalar-link elink header width step.
-src/selfhost/elf-scalar-link.gs:78	elink_header_width	()->int	-	Computes elf-scalar-link elink header width.
-src/selfhost/elf-scalar-link.gs:80	elink_header_step	(s:ints,i:int,size:int)->ints	-	Computes updated state for elf-scalar-link elink header step.
-src/selfhost/elf-scalar-link.gs:83	elink_emit_header	(s:ints,size:int)->ints	-	Computes updated state for elf-scalar-link elink emit header.
-src/selfhost/elf-scalar-link.gs:86	elink_setup_width_step	(sum:int,i:int)->int	-	Computes elf-scalar-link elink setup width step.
-src/selfhost/elf-scalar-link.gs:89	elink_setup_width	()->int	-	Computes elf-scalar-link elink setup width.
-src/selfhost/elf-scalar-link.gs:91	elink_effect_bytes	(read:bool)->int	-	Computes elf-scalar-link elink effect bytes.
-src/selfhost/elf-scalar-link.gs:94	elink_setup_target	(i:int,fail:int,filter:int,body:int)->int	-	Computes elf-scalar-link elink setup target.
-src/selfhost/elf-scalar-link.gs:97	elink_setup_step	(s:ints,i:int,read:bool,fail:int,filter:int,body:int)->ints	-	Computes updated state for elf-scalar-link elink setup step.
-src/selfhost/elf-scalar-link.gs:105	elink_exit_step	(s:ints,i:int)->ints	-	Computes updated state for elf-scalar-link elink exit step.
-src/selfhost/elf-scalar-link.gs:108	elink_filter_step	(s:ints,i:int,read:bool)->ints	-	Computes updated state for elf-scalar-link elink filter step.
-src/selfhost/elf-scalar-link.gs:112	elink_effect	(s:ints,read:bool)->ints	-	Computes updated state for elf-scalar-link elink effect.
-src/selfhost/elf-scalar-link.gs:120	elink_target	(s:ints,slot:int)->int	-	Computes elf-scalar-link elink target.
-src/selfhost/elf-scalar-link.gs:123	elink_fragment_step	(s:ints,i:int,op:int,n:int)->ints	-	Computes updated state for elf-scalar-link elink fragment step.
-src/selfhost/elf-scalar-link.gs:128	elink_wrapper_step	(s:ints,i:int,n:int,guard:bool)->ints	-	Computes updated state for elf-scalar-link elink wrapper step.
-src/selfhost/elf-scalar-link.gs:132	elink_copy_step	(s:ints,i:int,input:ints)->ints	-	Computes updated state for elf-scalar-link elink copy step.
-src/selfhost/elf-scalar-link.gs:135	elink_prefix	(s:ints,n:int,g:int,c:int,isolate:bool)->ints	-	Computes updated state for elf-scalar-link elink prefix.
-src/selfhost/elf-scalar-link.gs:144	elink_emit	(s:ints,n:int,g:int,isolate:bool)->ints	-	Computes updated state for elf-scalar-link elink emit.
-src/selfhost/elf-scalar-link.gs:150	elink_finish	(s:ints,n:int,g:int,c:int,isolate:bool)->ints	-	Computes updated state for elf-scalar-link elink finalize.
-src/selfhost/elf-scalar-link.gs:157	elink_scalar	(s:ints,code:ints,admission:ints,n:int,c:int,g:int,isolate:bool)->ints	-	Computes updated state for elf-scalar-link elink scalar.
-src/selfhost/elf-scalar-link.gs:164	elink_eof_probe_len	()->int	-	Computes elf-scalar-link elink eof probe length.
-src/selfhost/elf-scalar-link.gs:166	elink_eof_probe_at	(i:int)->int	-	Computes elf-scalar-link elink eof probe at.
-src/selfhost/elf-scalar-link.gs:168	elink_eof_probe_width	()->int	-	Computes elf-scalar-link elink eof probe width.
 src/selfhost/elf-stream.gs:7	stream_receive	()->ints ensures result	-	Template holes: -1 unsigned imm32, -2 relative branch target.
 src/selfhost/elf-stream.gs:16	stream_chunk	()->ints ensures result	-	word so all admitted packed words have deterministic zero tail padding.
 src/selfhost/elf-websocket.gs:8	wse_authorize	()->ints ensures result	-	Returns transition descriptor for WebSocket authorization state.
@@ -14490,27 +14294,6 @@ src/selfhost/mlkem-protocol.gs:190	kem_publish_code	(s:ints,code:int,words:int)-
 src/selfhost/mlkem-protocol.gs:196	kem_publish	(s:ints,words:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM publish.
 src/selfhost/mlkem-protocol.gs:198	kem_protocol	(s:ints,mode:int,k:int,budget:int)->ints	-	Updates state for mlkem-protocol ML-KEM protocol.
 src/selfhost/mlkem-protocol.gs:206	kem_workspace	()->ints	-	Computes updated state for mlkem-protocol ML-KEM workspace.
-src/selfhost/module-index.gs:15	dm_capacity	(n:int) -> int	-	Compute hash/slot table capacity for module-index entry count.
-src/selfhost/module-index.gs:20	dm_tag	(t:ints,u:ints,i:int) -> int	-	Classify token kind tag at index in module-index stream.
-src/selfhost/module-index.gs:38	dm_phase	(s:ints,phase:int,i:int) -> ints	-	Transition module-index parser state to new phase at token index.
-src/selfhost/module-index.gs:43	dm_owner	(s:ints,n:int,slot:int) -> int	-	Return owning declaration slot for token index.
-src/selfhost/module-index.gs:47	dm_header	(s:ints,n:int,end:int) -> ints	-	Record declaration header end index in module-index state.
-src/selfhost/module-index.gs:52	dm_open	(s:ints,t:ints,u:ints,n:int) -> ints	-	Open a new declaration entry at current token index.
-src/selfhost/module-index.gs:61	dm_type_start	(s:ints,phase:int,origin:int,start:int) -> ints	-	Begin type-expression scan phase from origin token.
-src/selfhost/module-index.gs:66	dm_param	(s:ints,t:ints,u:ints,n:int) -> ints	-	Advance module-index parameter list scan.
-src/selfhost/module-index.gs:74	dm_result	(s:ints,t:ints,u:ints,n:int) -> ints	-	Advance module-index return-type scan.
-src/selfhost/module-index.gs:81	dm_type_end	(s:ints,n:int,phase:int,tag:int,i:int) -> ints	-	Finalize type-expression scan phase and emit tag.
-src/selfhost/module-index.gs:89	dm_type_scan	(s:ints,t:ints,u:ints,n:int,phase:int) -> ints	-	Scan type annotation tokens for current phase.
-src/selfhost/module-index.gs:98	dm_clause_start	(s:ints,kind:int,i:int) -> ints	-	Begin contract/effect clause scan at token index.
-src/selfhost/module-index.gs:104	dm_close	(s:ints,n:int,i:int) -> ints	-	Close active declaration entry at token index.
-src/selfhost/module-index.gs:109	dm_clause	(s:ints,t:ints,u:ints,n:int) -> ints	-	Advance clause token scan in module-index state.
-src/selfhost/module-index.gs:118	dm_clause_end	(s:ints,n:int,i:int) -> ints	-	Finalize clause scan and update parser state.
-src/selfhost/module-index.gs:127	dm_binding	(t:ints,u:ints,i:int) -> bool	-	of "in" as a binder delimiter.
-src/selfhost/module-index.gs:133	dm_expect	(k:int) -> int	-	Return expected delimiter token kind for parser state.
-src/selfhost/module-index.gs:137	dm_binding_start	(s:ints,i:int,lets:int) -> ints	-	Begin let-binding expression scan tracking nesting depth.
-src/selfhost/module-index.gs:142	dm_expr_scan	(s:ints,t:ints,u:ints,n:int) -> ints	-	Advance expression body scan in module-index state.
-src/selfhost/module-index.gs:157	dm_step	(s:ints,index:int,t:ints,u:ints,n:int) -> ints	-	Execute one token step of module-index scanner.
-src/selfhost/module-index.gs:169	dm_index	(work:ints,tokens:ints,units:ints) -> ints	-	Build module declaration index from token and unit streams.
 src/selfhost/motion.gs:3	motion_linear	(t:int) -> int	-	exact polynomial weights and a rational affine combination.
 src/selfhost/motion.gs:9	motion_smooth	(t:int) -> int	-	Evaluate smoothstep interpolation curve for parameter t.
 src/selfhost/motion.gs:15	motion_mix	(a:int,b:int,w:int) -> int	-	Linearly interpolate between values a and b by weight w.
@@ -14618,12 +14401,6 @@ src/selfhost/primary-order.gs:21	primary_order_pack	(s:ints,base:int,head:int)->
 src/selfhost/primary-order.gs:24	primary_order_unpack_slot	(s:ints,i:int,base:int,start:int,n:int,before:int,after:int)->ints	-	Unpack one primary-order slot into output region.
 src/selfhost/primary-order.gs:30	primary_order_unpack_run	(s:ints,r:int,base:int)->ints	-	Unpack one contiguous run of primary-order entries.
 src/selfhost/primary-order.gs:37	primary_order_unpack	(s:ints,base:int,n:int)->ints	-	Unpack n primary-order entries from base offset.
-src/selfhost/primary-sort.gs:5	primary_sort_clear	(s:ints,i:int)->ints	-	equality is not part of this numeric ordering.
-src/selfhost/primary-sort.gs:8	primary_sort_count	(s:ints,i:int,src:int,shift:int)->ints	-	Accumulate radix histogram count for one shifted key.
-src/selfhost/primary-sort.gs:12	primary_sort_prefix	(s:ints,i:int)->ints	-	Compute prefix-sum offset for radix sort bucket index.
-src/selfhost/primary-sort.gs:17	primary_sort_scatter	(s:ints,i:int,src:int,dst:int,shift:int)->ints	-	Scatter one element into sorted destination bucket.
-src/selfhost/primary-sort.gs:25	primary_sort_pass	(s:ints,pass:int,n:int)->ints	-	Execute one radix sort pass over n elements.
-src/selfhost/primary-sort.gs:34	primary_sort	(s:ints,n:int,passes:int)->ints	-	Sort n primary-order elements across given radix passes.
 src/selfhost/raster-geometry.gs:8	rg_coord	(s:ints,i:int)->int	-	All mutable state has one owner; contour edges remain borrowed.
 src/selfhost/raster-geometry.gs:11	rg_before	(num:int,den:int,x:int)->bool	-	Return true if rational edge position precedes scanline x.
 src/selfhost/raster-geometry.gs:14	rg_clip_sample	(mask:int,i:int,sy:int,startX:int,left:int,right:int,top:int,bottom:int,enabled:int)->int	-	Accumulate clip mask bit for one horizontal sample.
@@ -15417,15 +15194,6 @@ src/selfhost/source-arithmetic.gs:1239	frontend_selection_words	(n:int) -> int e
 src/selfhost/source-arithmetic.gs:1241	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
 src/selfhost/source-arithmetic.gs:1243	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
 src/selfhost/source-arithmetic.gs:1245	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
-src/selfhost/source-dictionary.gs:6	source_dictionary_extent	(a:int,n:int)->int	-	then n pairs of atom coordinates. Zero is unassigned; row IDs are 1-based.
-src/selfhost/source-dictionary.gs:9	source_dictionary_key	(s:ints,a:int,i:int)->int	-	Return dictionary key word at entry index i.
-src/selfhost/source-dictionary.gs:12	source_dictionary_label	(s:ints,a:int,i:int)->int	-	Return dictionary label word at entry index i.
-src/selfhost/source-dictionary.gs:15	source_dictionary_forward	(s:ints,a:int,key:int)->int	-	Lookup label associated with dictionary key.
-src/selfhost/source-dictionary.gs:18	source_dictionary_reverse	(s:ints,a:int,label:int)->int	-	Lookup key associated with dictionary label.
-src/selfhost/source-dictionary.gs:21	source_dictionary_explicit	(s:ints,i:int,a:int)->ints	-	Apply explicit key-to-label dictionary mapping step.
-src/selfhost/source-dictionary.gs:27	source_dictionary_inverse	(s:ints,i:int,a:int)->ints	-	Apply inverse label-to-key dictionary mapping step.
-src/selfhost/source-dictionary.gs:35	source_dictionary_fallback	(s:ints,i:int,a:int,e:int)->ints	-	Resolve fallback dictionary entry at index i.
-src/selfhost/source-dictionary.gs:45	source_dictionary_resolve	(s:ints,a:int,e:int,n:int)->ints	-	Resolve full source dictionary mappings across n entries.
 src/selfhost/source-inventory-builder.gs:5	ib_g	(s:ints,i:int) -> int	-	Computes inventory-builder get.
 src/selfhost/source-inventory-builder.gs:7	ib_fail	(s:ints) -> ints	-	Updates state for inventory-builder mark error status.
 src/selfhost/source-inventory-builder.gs:9	ib_d1	(s:ints,o:int) -> int	-	Computes inventory-builder region-1 offset.
@@ -15944,12 +15712,6 @@ src/selfhost/source-view.gs:204	source_view_preference_step	(p:int,i:int,flags:i
 src/selfhost/source-view.gs:207	source_view_preference_finish	(p:int)->int	-	Normalizes the final preference selection result.
 src/selfhost/source-view.gs:210	source_view_preference	(flags:ints)->int	-	Selects the preferred view candidate index from feature flags.
 src/selfhost/source-view.gs:215	source_view_overlay_conflict	(owner:bool,same:bool,shadowed:bool)->bool	-	Returns true if an overlay binding conflicts with an existing owner.
-src/selfhost/state-directory.gs:4	state_chunk_stride	(n:int)->int	-	have one source in GS, independent of disk format and machine width.
-src/selfhost/state-directory.gs:16	state_ordinal_stride	(n:int)->int	-	Return word stride required for state directory ordinal table.
-src/selfhost/state-directory.gs:26	state_anchor_policy	(n:int)->int	-	0 continue, 1 examine the content fingerprint, 2 cut unconditionally.
-src/selfhost/state-directory.gs:34	state_rank_lo	(lo:int,mid:int,hi:int,skip:bool)->int	-	the first end greater than the requested ordinal.
-src/selfhost/state-directory.gs:40	state_rank_hi	(lo:int,mid:int,hi:int,skip:bool)->int	-	Update upper search bound for state directory rank lookup.
-src/selfhost/state-directory.gs:49	state_retention_floor	(floor:int,requested:int,head:int,oldest:int)->int	-	backwards. Exact coordinates are independent of host integer width.
 src/selfhost/storage-ownership.gs:11	owner_valid	(s:ints,p:int)->bool	-	Return true if node pointer is valid in ownership state.
 src/selfhost/storage-ownership.gs:14	owner_error	(s:ints)->ints	-	Record error status in ownership tracking state.
 src/selfhost/storage-ownership.gs:16	owner_decrement_at	(s:ints,p:int,c:int)->ints	-	Decrement reference count c of node p in ownership state.
@@ -16495,23 +16257,6 @@ src/selfhost/x86-crypto.gs:449	crypto_sha_range_setup	()->ints	-	Emit the x86-64
 src/selfhost/x86-crypto.gs:457	crypto_sha_range_finish	()->ints	-	Emit the x86-64 epilogue finalizing ranged SHA-256 state and restoring registers.
 src/selfhost/x86-crypto.gs:469	crypto_sha_range_identity	()->text ensures result	-	Return the pinned SHA-256 identity digest of the emitted ranged SHA-256 stub.
 src/selfhost/x86-crypto.gs:472	crypto_internal_return	()->ints ensures result	-	Emit a single x86-64 `ret` instruction (`0xC3`).
-src/selfhost/x86-vector.gs:5	xv_rex_inv	(r:int)->int	-	Returns inverted REX register extension bit (1 if r < 8, else 0).
-src/selfhost/x86-vector.gs:7	xv_vex3	(map:int,pp:int,l:int,w:int,r:int,v:int,x:int,b:int)->ints	-	Encodes a 3-byte x86_64 VEX prefix from map, pp, l, w, r, v, x, b.
-src/selfhost/x86-vector.gs:12	xv_evex512_mask	(map:int,pp:int,w:int,r:int,v:int,x:int,b:int,k:int,zero:bool)->ints	-	Encodes a 4-byte EVEX-512 masked prefix with opmask k and zeroing flag.
-src/selfhost/x86-vector.gs:17	xv_modrm	(r:int,b:int,mem:bool)->int	-	Encodes an x86_64 ModR/M byte for registers r, b and memory flag.
-src/selfhost/x86-vector.gs:20	xv_sib	(x:int,b:int)->int	-	Encodes an x86_64 SIB byte with index x and base b.
-src/selfhost/x86-vector.gs:23	xv_probe_avx	()->ints	-	Returns the x86_64 CPUID/XGETBV AVX feature probe instruction bytes.
-src/selfhost/x86-vector.gs:30	xv_probe_avx512	()->ints	-	Returns the x86_64 CPUID/XGETBV AVX-512 feature probe instruction bytes.
-src/selfhost/x86-vector.gs:35	xv_probe_restore	()->ints ensures result	-	Returns the x86_64 pop rdx/rbx register restore bytes after probing.
-src/selfhost/x86-vector.gs:37	xv_context_none	()->ints ensures result	-	Returns the x86_64 instruction bytes clearing vector width register r15.
-src/selfhost/x86-vector.gs:39	xv_context_avx2	()->ints ensures result	-	Returns the x86_64 instruction bytes setting vector width r15 to 8.
-src/selfhost/x86-vector.gs:41	xv_context_avx512	()->ints ensures result	-	Returns the x86_64 instruction bytes setting vector width r15 to 16.
-src/selfhost/x86-vector.gs:43	xv_vector_start	()->ints ensures result	-	Returns the x86_64 vector loop prologue bytes.
-src/selfhost/x86-vector.gs:45	xv_return_success	()->ints ensures result	-	Returns the x86_64 vzeroupper and success return instruction bytes.
-src/selfhost/x86-vector.gs:49	xv_remaining	(lanes:int)->ints	-	Returns the x86_64 remaining-lanes comparison bytes.
-src/selfhost/x86-vector.gs:53	xv_mask16_full	()->ints ensures result	-	Returns the x86_64 instruction bytes loading full 16-bit opmask k1.
-src/selfhost/x86-vector.gs:55	xv_mask16_tail	()->ints ensures result	-	Returns the x86_64 instruction bytes building tail 16-bit opmask k1.
-src/selfhost/x86-vector.gs:57	xv_mask16_clear	()->ints ensures result	-	Returns the x86_64 instruction bytes clearing opmask k1.
 src/stdlib/compression.gs:12	compression_workspace	()->int ensures result	-	Compression: compression workspace over zero arguments returning int.
 src/stdlib/compression.gs:14	df_byte	(b:ints,i:int)->int	-	Compression: df byte over (b, i) returning int.
 src/stdlib/compression.gs:17	df_put	(s:ints,i:int,c:int)->ints	-	Compression: df put over (s, i, c) returning ints.
@@ -19977,33 +19722,33 @@ std/schema_core.gs:766	rev_dig_step	(acc:int, i:int, st:int) -> int	-	[schema co
 std/schema_core.gs:773	out_uint	(st:int, v:int) -> int	-	[schema core] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
 std/schema_core.gs:782	out_str4	(st:int, a:int, b:int, c:int, d:int) -> int	-	[schema core] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 std/schema_core.gs:786	out_str6	(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	[schema core] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:80	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:132	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:145	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:150	se_json_pop	(st:int, expect_kind:int) -> int	-	[schema engine] json pop. Params: (st, expect_kind). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:156	se_json_finish_prim	(st:int) -> int	-	[schema engine] json finish prim. Params: (st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:163	se_json_step	(acc:int, i:int, st:int) -> int	-	[schema engine] json step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:256	se_parse_json	(st:int, nlen:int) -> int	-	[schema engine] parse json. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:270	se_yaml_step	(acc:int, i:int, st:int) -> int	-	[schema engine] yaml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:327	se_parse_yaml	(st:int, nlen:int) -> int	-	[schema engine] parse yaml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:338	se_toml_step	(acc:int, i:int, st:int) -> int	-	[schema engine] toml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:409	se_parse_toml	(st:int, nlen:int) -> int	-	[schema engine] parse toml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:420	se_env_step	(acc:int, i:int, st:int) -> int	-	[schema engine] env step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:454	se_validate_buffer	(st:int, fmt:int, nlen:int) -> int	-	[schema engine] validate buffer. Params: (st, fmt, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:469	se_rev_dig_step	(acc:int, i:int, st:int) -> int	-	[schema engine] rev dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:476	se_out_uint	(st:int, v:int) -> int	-	[schema engine] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:485	se_out_str4	(st:int, a:int, b:int, c:int, d:int) -> int	-	[schema engine] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:489	se_out_str6	(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	[schema engine] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:494	flush_out	(st:int) -> int	buf, fs_rw	[schema engine] flush out. Params: (st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:501	emit_result	(st:int, code:int, fmt:int, nlen:int) -> int	buf, fs_rw	[schema engine] emit result. Params: (st, code, fmt, nlen). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:521	put_b	(st:int, off:int, c:int) -> int	-	[schema engine] put b. Params: (st, off, c). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:524	check_vec	(st:int, fmt:int, nlen:int, want:int) -> int	-	[schema engine] check vec. Params: (st, fmt, nlen, want). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:530	put8	(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	-	[schema engine] put8. Params: (st, off, b0, b1, b2, b3). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:534	run_selftest	(st:int) -> int	-	[schema engine] run selftest. Params: (st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:580	emit_selftest	(st:int) -> int	buf, fs_rw	[schema engine] emit selftest. Params: (st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:595	parse_fmt_arg	(p:int) -> int	-	[schema engine] parse fmt arg. Params: (p). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:610	se_read_all_step	(acc:int, i:int, st:int) -> int	buf, fs_ro	[schema engine] se read all step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-std/schema_engine.gs:624	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	[schema engine] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:79	se_ini_step	(acc:int, i:int, st:int) -> int	-	[schema engine] ini step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:131	se_parse_ini	(st:int, nlen:int) -> int	-	[schema engine] parse ini. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:144	se_json_top	(st:int) -> int	-	[schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:149	se_json_pop	(st:int, expect_kind:int) -> int	-	[schema engine] json pop. Params: (st, expect_kind). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:155	se_json_finish_prim	(st:int) -> int	-	[schema engine] json finish prim. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:162	se_json_step	(acc:int, i:int, st:int) -> int	-	[schema engine] json step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:255	se_parse_json	(st:int, nlen:int) -> int	-	[schema engine] parse json. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:269	se_yaml_step	(acc:int, i:int, st:int) -> int	-	[schema engine] yaml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:326	se_parse_yaml	(st:int, nlen:int) -> int	-	[schema engine] parse yaml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:337	se_toml_step	(acc:int, i:int, st:int) -> int	-	[schema engine] toml step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:408	se_parse_toml	(st:int, nlen:int) -> int	-	[schema engine] parse toml. Params: (st, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:419	se_env_step	(acc:int, i:int, st:int) -> int	-	[schema engine] env step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:453	se_validate_buffer	(st:int, fmt:int, nlen:int) -> int	-	[schema engine] validate buffer. Params: (st, fmt, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:468	se_rev_dig_step	(acc:int, i:int, st:int) -> int	-	[schema engine] rev dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:475	se_out_uint	(st:int, v:int) -> int	-	[schema engine] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:484	se_out_str4	(st:int, a:int, b:int, c:int, d:int) -> int	-	[schema engine] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:488	se_out_str6	(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	[schema engine] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:493	flush_out	(st:int) -> int	buf, fs_rw	[schema engine] flush out. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:500	emit_result	(st:int, code:int, fmt:int, nlen:int) -> int	buf, fs_rw	[schema engine] emit result. Params: (st, code, fmt, nlen). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:520	put_b	(st:int, off:int, c:int) -> int	-	[schema engine] put b. Params: (st, off, c). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:523	check_vec	(st:int, fmt:int, nlen:int, want:int) -> int	-	[schema engine] check vec. Params: (st, fmt, nlen, want). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:529	put8	(st:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	-	[schema engine] put8. Params: (st, off, b0, b1, b2, b3). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:533	run_selftest	(st:int) -> int	-	[schema engine] run selftest. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:579	emit_selftest	(st:int) -> int	buf, fs_rw	[schema engine] emit selftest. Params: (st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:594	parse_fmt_arg	(p:int) -> int	-	[schema engine] parse fmt arg. Params: (p). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:609	se_read_all_step	(acc:int, i:int, st:int) -> int	buf, fs_ro	[schema engine] se read all step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+std/schema_engine.gs:623	main	(argc_dummy:int) -> int	openat, read, close, write, mmap, exit_group	[schema engine] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
 std/seccomp_bpf_insn.gs:6	scbpf_validate_filter_len	(n: int) -> int	-	[seccomp bpf insn] scbpf validate filter len. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/seccomp_bpf_insn.gs:10	scbpf_validate_ld_abs	(k: int) -> int	-	[seccomp bpf insn] scbpf validate ld abs. Params: (k). Returns: int (negative/non-zero signals contract error).
 std/seccomp_bpf_insn.gs:14	scbpf_validate_jmp	(pc: int, jt: int, jf: int, n_insns: int) -> int	-	[seccomp bpf insn] scbpf validate jmp. Params: (pc, jt, jf, n_insns). Returns: int (negative/non-zero signals contract error).
