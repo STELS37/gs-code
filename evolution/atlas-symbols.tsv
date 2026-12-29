@@ -20138,16 +20138,16 @@ std/storage_pages.gs:38	std_srot_next_segment	(cur:int, count:int) -> int	-	[sto
 std/storage_pages.gs:47	std_avl_reserved_words	() -> int	-	[storage pages] std avl reserved words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:49	std_avl_arena_words	(node_count:int) -> int	-	[storage pages] std avl arena words. Params: (node_count). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:59	std_storage_disjoint	(a:int, n:int, b:int, m:int) -> int	-	[storage pages] std storage disjoint. Params: (a, n, b, m). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:63	std_storage_fits	(offset:int, length:int, capacity:int) -> int	-	[storage pages] std storage fits. Params: (offset, length, capacity). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:67	std_storage_align	(n:int, remainder:int, alignment:int) -> int	-	[storage pages] std storage align. Params: (n, remainder, alignment). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:71	std_storage_remaining	(length:int, used:int) -> int	-	[storage pages] std storage remaining. Params: (length, used). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:75	std_storage_min_object_bytes	(payload_bytes:int) -> int	-	[storage pages] std storage min object bytes. Params: (payload_bytes). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:80	std_srot_header_bytes	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:82	std_srot_min_segments	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:84	std_avl_node_words	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:87	std_ordered_page_default_stride	() -> int	-	[ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/storage_pages.gs:90	std_owner_error_slot	() -> int	-	Restored Wave 7 (dfaee1897): storage ownership slot error code.
-std/storage_pages.gs:92	std_row_page_words	() -> int	-	Restored Wave 7 (dfaee1897): row page header size in words.
+std/storage_pages.gs:65	std_storage_fits	(offset:int, length:int, capacity:int) -> int	-	so invalid signed inputs cannot wrap a negative capacity into an apparent fit.
+std/storage_pages.gs:70	std_storage_align	(n:int, remainder:int, alignment:int) -> int	-	[storage pages] std storage align. Params: (n, remainder, alignment). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:74	std_storage_remaining	(length:int, used:int) -> int	-	[storage pages] std storage remaining. Params: (length, used). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:78	std_storage_min_object_bytes	(payload_bytes:int) -> int	-	[storage pages] std storage min object bytes. Params: (payload_bytes). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:83	std_srot_header_bytes	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:85	std_srot_min_segments	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:87	std_avl_node_words	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:90	std_ordered_page_default_stride	() -> int	-	[ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/storage_pages.gs:93	std_owner_error_slot	() -> int	-	Restored Wave 7 (dfaee1897): storage ownership slot error code.
+std/storage_pages.gs:95	std_row_page_words	() -> int	-	Restored Wave 7 (dfaee1897): row page header size in words.
 std/swarm_epoch.gs:6	swarm_magic	() -> int	-	[swarm epoch] swarm magic. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/swarm_epoch.gs:9	swarm_status_committed	() -> int	-	[swarm epoch] swarm status committed. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/swarm_epoch.gs:11	swarm_status_idempotent	() -> int	-	[swarm epoch] swarm status idempotent. Params: (none). Returns: int (negative/non-zero signals contract error).

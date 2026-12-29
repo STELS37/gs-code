@@ -59,9 +59,12 @@ import "std/binary.gs"
 fn std_storage_disjoint(a:int, n:int, b:int, m:int) -> int =
   (n > 0 && m > 0 && (a + n <= b || b + m <= a)) ? 1 : 0;
 
-/// [storage pages] std storage fits. Params: (offset, length, capacity). Returns: int (negative/non-zero signals contract error).
+/// Return 1 iff a nonnegative mathematical interval fits a nonnegative capacity; otherwise 0.
+/// Zero-length intervals at the end of capacity are valid. Check capacity and offset before subtraction
+/// so invalid signed inputs cannot wrap a negative capacity into an apparent fit.
 fn std_storage_fits(offset:int, length:int, capacity:int) -> int =
-  (offset >= 0 && length >= 0 && length <= capacity - offset) ? 1 : 0;
+  (offset >= 0 && length >= 0 && capacity >= 0 && offset <= capacity &&
+    length <= capacity - offset) ? 1 : 0;
 
 /// [storage pages] std storage align. Params: (n, remainder, alignment). Returns: int (negative/non-zero signals contract error).
 fn std_storage_align(n:int, remainder:int, alignment:int) -> int =
