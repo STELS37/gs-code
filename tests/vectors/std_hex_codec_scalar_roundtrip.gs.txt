@@ -1,0 +1,155 @@
+/// Codec-specific scalar oracle tables from independent Python hexadecimal formatting/decoding.
+fn hc_dec_word(i:int)->int = i==0 ? 0 : i==1 ? 0 : i==2 ? 0 : i==3 ? 0 : i==4 ? 71468255805440 : i==5 ? 353537037443 : i==6 ? 543618674720768 : i==7 ? 16 : i==8 ? 0 : i==9 ? 470968933810176 : i==10 ? 16878 : i==11 ? 0 : i==12 ? 0 : i==13 ? 0 : i==14 ? 0 : i==15 ? 0 : i==16 ? 0 : i==17 ? 0 : i==18 ? 0 : i==19 ? 0 : i==20 ? 0 : i==21 ? 0 : i==22 ? 0 : i==23 ? 0 : i==24 ? 0 : 0;
+fn hc_enc_word(i:int)->int = i==0 ? 3978425819141910832 : i==1 ? 7378413942531504440 : i==2 ? 3978425819141910832 : 5063528411713059128;
+
+fn hc_dec_expected(b:int)->int = ((hc_dec_word(b/10)>>(5*(b%10)))&31)-1;
+fn hc_enc_expected(n:int,upper:int)->int = (hc_enc_word(upper*2+n/8)>>(8*(n%8)))&255;
+/// Complete byte-domain nibble classifier; not a payload parser.
+fn hc_decode(ok:int,b:int)->int =
+  ok==1 && std_hex_nibble_val(b)==hc_dec_expected(b) ? 1:0;
+/// Both nibble encoders over a bounded signed input domain, exact rejection outside 0..15.
+fn hc_encode(ok:int,i:int)->int =
+  let n=i-256 in
+  let lo=n>=0 && n<16 ? hc_enc_expected(n,0):-1 in let up=n>=0 && n<16 ? hc_enc_expected(n,1):-1 in
+  ok==1 && std_hex_encode_nibble_lo(n)==lo && std_hex_encode_nibble_up(n)==up ? 1:0;
+/// Every unsigned byte composed from two scalar nibbles, lower and upper case; no payload storage.
+fn hc_round(ok:int,b:int)->int =
+  let a=b/16 in let c=b%16 in
+  let al=std_hex_encode_nibble_lo(a) in let cl=std_hex_encode_nibble_lo(c) in
+  let au=std_hex_encode_nibble_up(a) in let cu=std_hex_encode_nibble_up(c) in
+  ok==1 && al==hc_enc_expected(a,0) && cl==hc_enc_expected(c,0) &&
+  au==hc_enc_expected(a,1) && cu==hc_enc_expected(c,1) &&
+  std_hex_nibble_val(al)*16+std_hex_nibble_val(cl)==b &&
+  std_hex_nibble_val(au)*16+std_hex_nibble_val(cu)==b ? 1:0;
+/// Exact admitted encoding size and inverse size count for ordinary small values.
+fn hc_small_enc(ok:int,n:int)->int =
+  let size=std_hex_enc_len(n) in
+  ok==1 && size==n+n && std_hex_dec_len(size)==n && std_hex_is_even(size)==1 ? 1:0;
+/// Exact even/decoded count on a signed small lattice; independent bit parity.
+fn hc_small_dec(ok:int,i:int)->int =
+  let n=i-65536 in let even=n>=0 && (n&1)==0 in
+  ok==1 && std_hex_dec_len(n)==(even ? n>>1 : -1) && std_hex_is_even(n)==(even ? 1:0) ? 1:0;
+/// Independent literal oracle group 0 for hc_extreme_nibbles.
+fn hc_extreme_nibbles_0()->bool = std_hex_nibble_val((-9223372036854775807-1))==-1 && std_hex_encode_nibble_lo((-9223372036854775807-1))==-1 && std_hex_encode_nibble_up((-9223372036854775807-1))==-1 &&
+  std_hex_nibble_val(-9223372036854775807)==-1 && std_hex_encode_nibble_lo(-9223372036854775807)==-1 && std_hex_encode_nibble_up(-9223372036854775807)==-1 &&
+  std_hex_nibble_val(-4294967296)==-1 && std_hex_encode_nibble_lo(-4294967296)==-1 && std_hex_encode_nibble_up(-4294967296)==-1 &&
+  std_hex_nibble_val(-257)==-1 && std_hex_encode_nibble_lo(-257)==-1 && std_hex_encode_nibble_up(-257)==-1 &&
+  std_hex_nibble_val(-1)==-1 && std_hex_encode_nibble_lo(-1)==-1 && std_hex_encode_nibble_up(-1)==-1;
+/// Independent literal oracle group 1 for hc_extreme_nibbles.
+fn hc_extreme_nibbles_1()->bool = std_hex_nibble_val(256)==-1 && std_hex_encode_nibble_lo(256)==-1 && std_hex_encode_nibble_up(256)==-1 &&
+  std_hex_nibble_val(511)==-1 && std_hex_encode_nibble_lo(511)==-1 && std_hex_encode_nibble_up(511)==-1 &&
+  std_hex_nibble_val(4294967296)==-1 && std_hex_encode_nibble_lo(4294967296)==-1 && std_hex_encode_nibble_up(4294967296)==-1 &&
+  std_hex_nibble_val(9223372036854775806)==-1 && std_hex_encode_nibble_lo(9223372036854775806)==-1 && std_hex_encode_nibble_up(9223372036854775806)==-1 &&
+  std_hex_nibble_val(9223372036854775807)==-1 && std_hex_encode_nibble_lo(9223372036854775807)==-1 && std_hex_encode_nibble_up(9223372036854775807)==-1;
+/// Independent literal oracle group 0 for hc_wide_size.
+fn hc_wide_size_0()->bool = std_hex_dec_len((-9223372036854775807-1))==-1 && std_hex_is_even((-9223372036854775807-1))==0 && std_hex_enc_len((-9223372036854775807-1))==0 &&
+  std_hex_dec_len(-9223372036854775807)==-1 && std_hex_is_even(-9223372036854775807)==0 && std_hex_enc_len(-9223372036854775807)==0 &&
+  std_hex_dec_len(-8888981436945986851)==-1 && std_hex_is_even(-8888981436945986851)==0 && std_hex_enc_len(-8888981436945986851)==0 &&
+  std_hex_dec_len(-8315372545940499677)==-1 && std_hex_is_even(-8315372545940499677)==0 && std_hex_enc_len(-8315372545940499677)==0;
+/// Independent literal oracle group 1 for hc_wide_size.
+fn hc_wide_size_1()->bool = std_hex_dec_len(-6619935016006951304)==-1 && std_hex_is_even(-6619935016006951304)==0 && std_hex_enc_len(-6619935016006951304)==0 &&
+  std_hex_dec_len(-6355922492087802474)==-1 && std_hex_is_even(-6355922492087802474)==0 && std_hex_enc_len(-6355922492087802474)==0 &&
+  std_hex_dec_len(-5673637986762906352)==-1 && std_hex_is_even(-5673637986762906352)==0 && std_hex_enc_len(-5673637986762906352)==0 &&
+  std_hex_dec_len(-4111455474266995654)==-1 && std_hex_is_even(-4111455474266995654)==0 && std_hex_enc_len(-4111455474266995654)==0;
+/// Independent literal oracle group 2 for hc_wide_size.
+fn hc_wide_size_2()->bool = std_hex_dec_len(-3993668249069460388)==-1 && std_hex_is_even(-3993668249069460388)==0 && std_hex_enc_len(-3993668249069460388)==0 &&
+  std_hex_dec_len(-3752839438060944029)==-1 && std_hex_is_even(-3752839438060944029)==0 && std_hex_enc_len(-3752839438060944029)==0 &&
+  std_hex_dec_len(-3553601896529724757)==-1 && std_hex_is_even(-3553601896529724757)==0 && std_hex_enc_len(-3553601896529724757)==0 &&
+  std_hex_dec_len(-1528049504084049750)==-1 && std_hex_is_even(-1528049504084049750)==0 && std_hex_enc_len(-1528049504084049750)==0;
+/// Independent literal oracle group 3 for hc_wide_size.
+fn hc_wide_size_3()->bool = std_hex_dec_len(-1118188990726820769)==-1 && std_hex_is_even(-1118188990726820769)==0 && std_hex_enc_len(-1118188990726820769)==0 &&
+  std_hex_dec_len(-105875755142682616)==-1 && std_hex_is_even(-105875755142682616)==0 && std_hex_enc_len(-105875755142682616)==0 &&
+  std_hex_dec_len(-4294967296)==-1 && std_hex_is_even(-4294967296)==0 && std_hex_enc_len(-4294967296)==0 &&
+  std_hex_dec_len(-257)==-1 && std_hex_is_even(-257)==0 && std_hex_enc_len(-257)==0;
+/// Independent literal oracle group 4 for hc_wide_size.
+fn hc_wide_size_4()->bool = std_hex_dec_len(-2)==-1 && std_hex_is_even(-2)==0 && std_hex_enc_len(-2)==0 &&
+  std_hex_dec_len(-1)==-1 && std_hex_is_even(-1)==0 && std_hex_enc_len(-1)==0 &&
+  std_hex_dec_len(0)==0 && std_hex_is_even(0)==1 && std_hex_enc_len(0)==0 && std_hex_dec_len(0)==0 &&
+  std_hex_dec_len(1)==-1 && std_hex_is_even(1)==0 && std_hex_enc_len(1)==2 && std_hex_dec_len(2)==1;
+/// Independent literal oracle group 5 for hc_wide_size.
+fn hc_wide_size_5()->bool = std_hex_dec_len(2)==1 && std_hex_is_even(2)==1 && std_hex_enc_len(2)==4 && std_hex_dec_len(4)==2 &&
+  std_hex_dec_len(3)==-1 && std_hex_is_even(3)==0 && std_hex_enc_len(3)==6 && std_hex_dec_len(6)==3 &&
+  std_hex_dec_len(7)==-1 && std_hex_is_even(7)==0 && std_hex_enc_len(7)==14 && std_hex_dec_len(14)==7 &&
+  std_hex_dec_len(8)==4 && std_hex_is_even(8)==1 && std_hex_enc_len(8)==16 && std_hex_dec_len(16)==8;
+/// Independent literal oracle group 6 for hc_wide_size.
+fn hc_wide_size_6()->bool = std_hex_dec_len(15)==-1 && std_hex_is_even(15)==0 && std_hex_enc_len(15)==30 && std_hex_dec_len(30)==15 &&
+  std_hex_dec_len(16)==8 && std_hex_is_even(16)==1 && std_hex_enc_len(16)==32 && std_hex_dec_len(32)==16 &&
+  std_hex_dec_len(31)==-1 && std_hex_is_even(31)==0 && std_hex_enc_len(31)==62 && std_hex_dec_len(62)==31 &&
+  std_hex_dec_len(32)==16 && std_hex_is_even(32)==1 && std_hex_enc_len(32)==64 && std_hex_dec_len(64)==32;
+/// Independent literal oracle group 7 for hc_wide_size.
+fn hc_wide_size_7()->bool = std_hex_dec_len(63)==-1 && std_hex_is_even(63)==0 && std_hex_enc_len(63)==126 && std_hex_dec_len(126)==63 &&
+  std_hex_dec_len(64)==32 && std_hex_is_even(64)==1 && std_hex_enc_len(64)==128 && std_hex_dec_len(128)==64 &&
+  std_hex_dec_len(127)==-1 && std_hex_is_even(127)==0 && std_hex_enc_len(127)==254 && std_hex_dec_len(254)==127 &&
+  std_hex_dec_len(128)==64 && std_hex_is_even(128)==1 && std_hex_enc_len(128)==256 && std_hex_dec_len(256)==128;
+/// Independent literal oracle group 8 for hc_wide_size.
+fn hc_wide_size_8()->bool = std_hex_dec_len(255)==-1 && std_hex_is_even(255)==0 && std_hex_enc_len(255)==510 && std_hex_dec_len(510)==255 &&
+  std_hex_dec_len(256)==128 && std_hex_is_even(256)==1 && std_hex_enc_len(256)==512 && std_hex_dec_len(512)==256 &&
+  std_hex_dec_len(257)==-1 && std_hex_is_even(257)==0 && std_hex_enc_len(257)==514 && std_hex_dec_len(514)==257 &&
+  std_hex_dec_len(65535)==-1 && std_hex_is_even(65535)==0 && std_hex_enc_len(65535)==131070 && std_hex_dec_len(131070)==65535;
+/// Independent literal oracle group 9 for hc_wide_size.
+fn hc_wide_size_9()->bool = std_hex_dec_len(65536)==32768 && std_hex_is_even(65536)==1 && std_hex_enc_len(65536)==131072 && std_hex_dec_len(131072)==65536 &&
+  std_hex_dec_len(65537)==-1 && std_hex_is_even(65537)==0 && std_hex_enc_len(65537)==131074 && std_hex_dec_len(131074)==65537 &&
+  std_hex_dec_len(2147483647)==-1 && std_hex_is_even(2147483647)==0 && std_hex_enc_len(2147483647)==4294967294 && std_hex_dec_len(4294967294)==2147483647 &&
+  std_hex_dec_len(2147483648)==1073741824 && std_hex_is_even(2147483648)==1 && std_hex_enc_len(2147483648)==4294967296 && std_hex_dec_len(4294967296)==2147483648;
+/// Independent literal oracle group 10 for hc_wide_size.
+fn hc_wide_size_10()->bool = std_hex_dec_len(4294967295)==-1 && std_hex_is_even(4294967295)==0 && std_hex_enc_len(4294967295)==8589934590 && std_hex_dec_len(8589934590)==4294967295 &&
+  std_hex_dec_len(4294967296)==2147483648 && std_hex_is_even(4294967296)==1 && std_hex_enc_len(4294967296)==8589934592 && std_hex_dec_len(8589934592)==4294967296 &&
+  std_hex_dec_len(9007199254740991)==-1 && std_hex_is_even(9007199254740991)==0 && std_hex_enc_len(9007199254740991)==18014398509481982 && std_hex_dec_len(18014398509481982)==9007199254740991 &&
+  std_hex_dec_len(9007199254740992)==4503599627370496 && std_hex_is_even(9007199254740992)==1 && std_hex_enc_len(9007199254740992)==18014398509481984 && std_hex_dec_len(18014398509481984)==9007199254740992;
+/// Independent literal oracle group 11 for hc_wide_size.
+fn hc_wide_size_11()->bool = std_hex_dec_len(9007199254740993)==-1 && std_hex_is_even(9007199254740993)==0 && std_hex_enc_len(9007199254740993)==18014398509481986 && std_hex_dec_len(18014398509481986)==9007199254740993 &&
+  std_hex_dec_len(539928374367068300)==269964187183534150 && std_hex_is_even(539928374367068300)==1 && std_hex_enc_len(539928374367068300)==1079856748734136600 && std_hex_dec_len(1079856748734136600)==539928374367068300 &&
+  std_hex_dec_len(636390976960479351)==-1 && std_hex_is_even(636390976960479351)==0 && std_hex_enc_len(636390976960479351)==1272781953920958702 && std_hex_dec_len(1272781953920958702)==636390976960479351 &&
+  std_hex_dec_len(864835228770648788)==432417614385324394 && std_hex_is_even(864835228770648788)==1 && std_hex_enc_len(864835228770648788)==1729670457541297576 && std_hex_dec_len(1729670457541297576)==864835228770648788;
+/// Independent literal oracle group 12 for hc_wide_size.
+fn hc_wide_size_12()->bool = std_hex_dec_len(1223512111702898062)==611756055851449031 && std_hex_is_even(1223512111702898062)==1 && std_hex_enc_len(1223512111702898062)==2447024223405796124 && std_hex_dec_len(2447024223405796124)==1223512111702898062 &&
+  std_hex_dec_len(1232809920109569295)==-1 && std_hex_is_even(1232809920109569295)==0 && std_hex_enc_len(1232809920109569295)==2465619840219138590 && std_hex_dec_len(2465619840219138590)==1232809920109569295 &&
+  std_hex_dec_len(1416035265984662374)==708017632992331187 && std_hex_is_even(1416035265984662374)==1 && std_hex_enc_len(1416035265984662374)==2832070531969324748 && std_hex_dec_len(2832070531969324748)==1416035265984662374 &&
+  std_hex_dec_len(1924714107664154995)==-1 && std_hex_is_even(1924714107664154995)==0 && std_hex_enc_len(1924714107664154995)==3849428215328309990 && std_hex_dec_len(3849428215328309990)==1924714107664154995;
+/// Independent literal oracle group 13 for hc_wide_size.
+fn hc_wide_size_13()->bool = std_hex_dec_len(2300956357886948753)==-1 && std_hex_is_even(2300956357886948753)==0 && std_hex_enc_len(2300956357886948753)==4601912715773897506 && std_hex_dec_len(4601912715773897506)==2300956357886948753 &&
+  std_hex_dec_len(3367179391879371674)==1683589695939685837 && std_hex_is_even(3367179391879371674)==1 && std_hex_enc_len(3367179391879371674)==6734358783758743348 && std_hex_dec_len(6734358783758743348)==3367179391879371674 &&
+  std_hex_dec_len(3476491050649232557)==-1 && std_hex_is_even(3476491050649232557)==0 && std_hex_enc_len(3476491050649232557)==6952982101298465114 && std_hex_dec_len(6952982101298465114)==3476491050649232557 &&
+  std_hex_dec_len(3628875420395975026)==1814437710197987513 && std_hex_is_even(3628875420395975026)==1 && std_hex_enc_len(3628875420395975026)==7257750840791950052 && std_hex_dec_len(7257750840791950052)==3628875420395975026;
+/// Independent literal oracle group 14 for hc_wide_size.
+fn hc_wide_size_14()->bool = std_hex_dec_len(4326204835220419844)==2163102417610209922 && std_hex_is_even(4326204835220419844)==1 && std_hex_enc_len(4326204835220419844)==8652409670440839688 && std_hex_dec_len(8652409670440839688)==4326204835220419844 &&
+  std_hex_dec_len(4507257680081537551)==-1 && std_hex_is_even(4507257680081537551)==0 && std_hex_enc_len(4507257680081537551)==9014515360163075102 && std_hex_dec_len(9014515360163075102)==4507257680081537551 &&
+  std_hex_dec_len(4611686018427387901)==-1 && std_hex_is_even(4611686018427387901)==0 && std_hex_enc_len(4611686018427387901)==9223372036854775802 && std_hex_dec_len(9223372036854775802)==4611686018427387901 &&
+  std_hex_dec_len(4611686018427387902)==2305843009213693951 && std_hex_is_even(4611686018427387902)==1 && std_hex_enc_len(4611686018427387902)==9223372036854775804 && std_hex_dec_len(9223372036854775804)==4611686018427387902;
+/// Independent literal oracle group 15 for hc_wide_size.
+fn hc_wide_size_15()->bool = std_hex_dec_len(4611686018427387903)==-1 && std_hex_is_even(4611686018427387903)==0 && std_hex_enc_len(4611686018427387903)==9223372036854775806 && std_hex_dec_len(9223372036854775806)==4611686018427387903 &&
+  std_hex_dec_len(4611686018427387904)==2305843009213693952 && std_hex_is_even(4611686018427387904)==1 &&
+  std_hex_dec_len(4611686018427387905)==-1 && std_hex_is_even(4611686018427387905)==0 &&
+  std_hex_dec_len(4729083142111114034)==2364541571055557017 && std_hex_is_even(4729083142111114034)==1;
+/// Independent literal oracle group 16 for hc_wide_size.
+fn hc_wide_size_16()->bool = std_hex_dec_len(5010871360461696886)==2505435680230848443 && std_hex_is_even(5010871360461696886)==1 &&
+  std_hex_dec_len(5071180218079241171)==-1 && std_hex_is_even(5071180218079241171)==0 &&
+  std_hex_dec_len(5211050469174286348)==2605525234587143174 && std_hex_is_even(5211050469174286348)==1 &&
+  std_hex_dec_len(5415162722529695829)==-1 && std_hex_is_even(5415162722529695829)==0;
+/// Independent literal oracle group 17 for hc_wide_size.
+fn hc_wide_size_17()->bool = std_hex_dec_len(5520953247765052067)==-1 && std_hex_is_even(5520953247765052067)==0 &&
+  std_hex_dec_len(5879132133012095581)==-1 && std_hex_is_even(5879132133012095581)==0 &&
+  std_hex_dec_len(6438184328526233730)==3219092164263116865 && std_hex_is_even(6438184328526233730)==1 &&
+  std_hex_dec_len(6553307016108527323)==-1 && std_hex_is_even(6553307016108527323)==0;
+/// Independent literal oracle group 18 for hc_wide_size.
+fn hc_wide_size_18()->bool = std_hex_dec_len(6744504168018105455)==-1 && std_hex_is_even(6744504168018105455)==0 &&
+  std_hex_dec_len(6801346958439301158)==3400673479219650579 && std_hex_is_even(6801346958439301158)==1 &&
+  std_hex_dec_len(7410364811080970532)==3705182405540485266 && std_hex_is_even(7410364811080970532)==1 &&
+  std_hex_dec_len(8725359575144726229)==-1 && std_hex_is_even(8725359575144726229)==0;
+/// Independent literal oracle group 19 for hc_wide_size.
+fn hc_wide_size_19()->bool = std_hex_dec_len(8776182218372362678)==4388091109186181339 && std_hex_is_even(8776182218372362678)==1 &&
+  std_hex_dec_len(8855362024352622313)==-1 && std_hex_is_even(8855362024352622313)==0 &&
+  std_hex_dec_len(9223372036854775805)==-1 && std_hex_is_even(9223372036854775805)==0 &&
+  std_hex_dec_len(9223372036854775806)==4611686018427387903 && std_hex_is_even(9223372036854775806)==1;
+/// Independent literal oracle group 20 for hc_wide_size.
+fn hc_wide_size_20()->bool = std_hex_dec_len(9223372036854775807)==-1 && std_hex_is_even(9223372036854775807)==0;
+/// No encoding-size assertion or call is generated above the signed representable positive domain.
+/// The old unchecked helper has no promised overflow behavior. No buffer or full payload validation is claimed.
+effect(exit) fn main()->int =
+  sys_exit(iterate(hc_decode,256,1)!=1 ? 1 :
+    iterate(hc_encode,512,1)!=1 ? 2 :
+    iterate(hc_round,256,1)!=1 ? 3 :
+    iterate(hc_small_enc,65537,1)!=1 ? 4 :
+    iterate(hc_small_dec,131073,1)!=1 ? 5 :
+    (hc_extreme_nibbles_0() && hc_extreme_nibbles_1())==false ? 6 :
+    (hc_wide_size_0() && hc_wide_size_1() && hc_wide_size_2() && hc_wide_size_3() && hc_wide_size_4() && hc_wide_size_5() && hc_wide_size_6() && hc_wide_size_7() && hc_wide_size_8() && hc_wide_size_9() && hc_wide_size_10() && hc_wide_size_11() && hc_wide_size_12() && hc_wide_size_13() && hc_wide_size_14() && hc_wide_size_15() && hc_wide_size_16() && hc_wide_size_17() && hc_wide_size_18() && hc_wide_size_19() && hc_wide_size_20())==false ? 7 : 0);

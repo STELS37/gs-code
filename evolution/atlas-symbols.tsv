@@ -17458,7 +17458,7 @@ std/cli_text_util.gs:149	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:i
 std/cli_text_util.gs:153	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:163	std_fmt_hex_nibble	(n:int) -> int	-	[cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:167	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:171	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	[cli text util] std fmt dec digit at. Params: (val, pow10). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:171	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
 std/cli_text_util.gs:175	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	[cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:179	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:183	std_fmt_escape_len	(ch:int) -> int	-	[cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
