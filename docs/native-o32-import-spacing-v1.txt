@@ -1,0 +1,39 @@
+Native GS and O32 ordinary quoted static import spacing (v1)
+
+The current native seed accepts a column-zero import keyword followed
+by one through thirty-three ASCII spaces/tabs before the actual quoted
+local module path in the tested ordinary syntax. Its pinned route rejects
+the included greater-gap controls. The former O32 import scanner consumed
+one required whitespace byte plus at most sixteen additional bytes,
+leaving an otherwise valid path undiscovered for gap lengths 18..33.
+
+The correction retains the original cursor, and examines a second
+existing sixteen-byte whitespace window only for an unindented directive
+whose first window stopped in whitespace. It adopts the additional cursor
+only when the next byte is the actual quote and the existing bounded
+token scanner confirms a nonempty closed quoted token. Otherwise it
+retains the original cursor. The existing actual token copy, path
+resolution, duplicate handling, leading-indentation behavior and path
+bounds are unchanged. Cache record epoch 9 separates corrected import
+discovery from older emitted-object records.
+
+The finite fixture checks all gap lengths 1..33 with spaces, tabs and
+alternating whitespace, plus two ordinary local module diamonds using
+long gaps in the entry and both shared imports (including a repeated
+identical import). Each accepts two exact dynamic scalar values.
+Fifteen selected greater-gap controls must reject without a successful
+object manifest. The native observation is not a universal grammar
+or whitespace-limit rule.
+
+Two native artifacts per included accepted shape and two O32 emitters
+must be byte-identical and zero-libc. The exact O32 object graph checks
+the unique helper/shared section and expected direct relocation edges;
+native scalar results are not a claim about native graph internals.
+Warm repeated local compilation must retain identical section images.
+
+Only test-generated ordinary local source files are imported at compile
+time; the test application performs no dependency loading or filesystem
+operations at runtime. The finite section linker is not production
+linker/deployment proof. No alternate path spelling, unquoted or malformed
+path syntax reform, indented-import standardization, package/network
+resolution or non-x86-64 semantics are defined.

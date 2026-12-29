@@ -1,0 +1,33 @@
+Native GS and O32 ordinary effect annotation opener trivia (v1)
+
+The current native seed accepts an ordinary line comment between the
+keyword effect and its actual opening parenthesis, including inert ')'
+text in that line. The former O32 discovery scanned for the first ')'
+starting directly after the keyword and could silently miss the following
+valid function. The correction consumes only existing ordinary whitespace
+or exact // trivia before checking for the actual '('; when present,
+the existing closing scan starts inside the actual annotation. When no
+actual opening parenthesis follows, the previous fallback scan is retained.
+The annotation's interior parser and effect semantics are not changed.
+
+The emitted-object record epoch is 8 so earlier incomplete function
+discovery records cannot mask this correction.
+
+The fixture uses 27 common valid declaration forms including spaces,
+LF/CRLF, UTF-8 comment text, consecutive line comments, ordinary multiple
+declared effects and comments with up to 4096 ordinary characters. Each
+form checks a pure identity body and a pure local-helper-call body with
+two dynamic scalar inputs. The expected O32 function section identities
+and exact zero/one relocation graph are checked, together with the
+integer values. A warm same-epoch result retains identical sections.
+
+Nine neighboring noncommon/malformed forms are included only to verify
+unchanged non-discovery in O32 and native rejection: comments containing
+an inert closing parenthesis inside the annotation, or an absent actual
+opener. This does not define effect annotation interior syntax or general
+malformed-input behavior. The declared helper effects are not exercised.
+
+Two native artifacts per included common shape and two O32 emitters must
+be byte-identical and zero-libc. The finite local section linker is not
+the production linker or deployment proof. No operational effects,
+cross-target semantics or universal annotation grammar are asserted.

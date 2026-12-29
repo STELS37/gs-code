@@ -866,9 +866,54 @@ effect(mmap) fn scan_beq(b:int, pos:int, lim:int) -> int =
     )
   );
 
-effect(mmap)
+/// Whether the effect opener is preceded by existing ordinary whitespace or exact // trivia.
+effect(mmap) fn effect_open_trivia_at(b:int, pos:int, lim:int) -> int =
+  pos >= lim ? 0 : (
+    let c = buf_byte(b, 2621440 + pos) in
+    bslice_is_ws(c) == 1 ? 1 : (
+      (c == 47 && pos + 1 < lim) ? (buf_byte(b, 2621440 + pos + 1) == 47 ? 1 : 0) : 0
+    )
+  );
+
+/// Advances over the existing trivia preceding the actual effect annotation opener.
+effect(mmap) fn effect_open_trivia_step(b:int, _i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  p >= lim ? b : (
+    let c = buf_byte(b, 2621440 + p) in
+    bslice_is_ws(c) == 1 ? b_wr64(b, 64, p + 1) : (
+      (c == 47 && p + 1 < lim) ? (
+        buf_byte(b, 2621440 + p + 1) == 47 ? (
+          let nl = scan_until_char(b, p + 2, lim, 10) in
+          b_wr64(b, 64, nl < lim ? nl + 1 : lim)
+        ) : b
+      ) : b
+    )
+  );
+
+/// Finds the first nontrivia byte following effect without interpreting annotation contents.
+effect(mmap) fn effect_open_skip(b:int, pos:int, lim:int) -> int =
+  effect_open_trivia_at(b, pos, lim) == 0 ? pos : (
+    let rem = lim - pos in
+    let b1 = iterate(effect_open_trivia_step, rem < 8 ? rem : 8,
+      sq(b, buf_set_u64(b, 64, pos) + buf_set_u64(b, 56, lim))) in
+    let p1 = buf_u64(b1, 64) in
+    effect_open_trivia_at(b1, p1, lim) == 0 ? p1 : (
+      let r1 = lim - p1 in
+      let b2 = iterate(effect_open_trivia_step, r1 < 56 ? r1 : 56, b1) in
+      let p2 = buf_u64(b2, 64) in
+      effect_open_trivia_at(b2, p2, lim) == 0 ? p2 : (
+        let r2 = lim - p2 in
+        let b3 = iterate(effect_open_trivia_step, r2 < 256 ? r2 : 256, b2) in
+        let p3 = buf_u64(b3, 64) in
+        effect_open_trivia_at(b3, p3, lim) == 0 ? p3 :
+          buf_u64(iterate(effect_open_trivia_step, lim - p3, b3), 64)
+      )
+    )
+  );
+
 /// Parses one top-level function definition into the symbol table.
-fn parse_fns_step(b:int, i:int) -> int =
+effect(mmap) fn parse_fns_step(b:int, i:int) -> int =
   let p = buf_u64(b, 176) in
   let lim = buf_u64(b, 168) in
   (buf_u64(b,72) != 0 || p >= lim) ? b : (
@@ -878,7 +923,10 @@ fn parse_fns_step(b:int, i:int) -> int =
                  buf_byte(b, 2621440 + p1) == 101 && buf_byte(b, 2621440 + p1 + 1) == 102 &&
                  buf_byte(b, 2621440 + p1 + 2) == 102 && buf_byte(b, 2621440 + p1 + 3) == 101 &&
                  buf_byte(b, 2621440 + p1 + 4) == 99 && buf_byte(b, 2621440 + p1 + 5) == 116) ? (
-        let prp = scan_until_char(b, p1 + 6, lim, 41) in
+        let p_open = effect_open_skip(b, p1 + 6, lim) in
+        // New path only if an actual '(' follows existing trivia; retain fallback otherwise.
+        let p_close_start = p_open < lim ? (buf_byte(b, 2621440 + p_open) == 40 ? p_open + 1 : p1 + 6) : p1 + 6 in
+        let prp = scan_until_char(b, p_close_start, lim, 41) in
         prp < lim ? w22_gs_o32_backend_3631be_skip_ws(b, prp + 1, lim) : p1
       ) : p1 in
       let has_eff = p1e != p1 ? 1 : 0 in
@@ -2780,9 +2828,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, and header-comment body markers changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, and quoted import spacing changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 7;
+fn o32_cas_format_epoch() -> int = 9;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
@@ -2926,6 +2974,14 @@ fn imp_copy_tok_step(b:int, i:int) -> int =
     )
   );
 
+/// Confirms a nonempty closed quoted token with the existing bounded token scanner.
+effect(mmap) fn imp_gap_closed_quote(b:int, opener:int, lim:int) -> int =
+  let _s = buf_set_u64(b, 3801160, opener + 1) + buf_set_u64(b, 3801168, lim) +
+           buf_set_u64(b, 3801176, 0) + buf_set_u64(b, 3801152, 0) in
+  let bt = iterate(imp_copy_tok_step, 470, sq(b, _s)) in
+  let end = buf_u64(bt, 3801160) in
+  (buf_u64(bt, 3801176) > 0 && end < lim) ? (buf_byte(bt, 2621440 + end) == 34 ? 1 : 0) : 0;
+
 effect(mmap)
 /// Checks whether the current line starts with an import keyword.
 fn imp_match_kw(b:int, p:int, lim:int) -> int =
@@ -3030,9 +3086,8 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Scans one source line for automatic import directives.
-fn auto_imp_line_step(b:int, i:int) -> int =
+effect(mmap, openat, read, close) fn auto_imp_line_step(b:int, i:int) -> int =
   let p0 = buf_u64(b, 3801200) in
   let lim = buf_u64(b, 56) in
   p0 >= lim ? b : (
@@ -3041,7 +3096,16 @@ fn auto_imp_line_step(b:int, i:int) -> int =
     let is_imp = at_sol == 1 ? imp_match_kw(b, p1, lim) : 0 in
     let p_next = imp_skip_eol(b, p0, lim) in
     is_imp == 0 ? b_wr64(b, 3801200, p_next) : (
-      let p2 = imp_skip_ws(b, p1 + 7, lim) in
+      let p2_old = imp_skip_ws(b, p1 + 7, lim) in
+      // Only a column-zero quoted import may consume the second 16-space gap window.
+      // Keep the original cursor for indented, unquoted or beyond-bound spellings.
+      let p2_more = (p1 == p0 && p2_old < lim) ? (
+        let c = buf_byte(b, 2621440 + p2_old) in
+        (c == 32 || c == 9) ? imp_skip_ws(b, p2_old, lim) : p2_old
+      ) : p2_old in
+      let p2 = (p2_more > p2_old && p2_more < lim) ? (
+        buf_byte(b, 2621440 + p2_more) == 34 ? (imp_gap_closed_quote(b, p2_more, lim) == 1 ? p2_more : p2_old) : p2_old
+      ) : p2_old in
       let p3a = (p2 < lim && buf_byte(b, 2621440 + p2) == 34) ? (p2 + 1) : p2 in
       let p3 = (p3a + 2 < lim && buf_byte(b, 2621440 + p3a) == 46 && buf_byte(b, 2621440 + p3a + 1) == 47) ? (p3a + 2) : p3a in
       let _s = buf_set_u64(b, 3801160, p3) + buf_set_u64(b, 3801168, lim) + buf_set_u64(b, 3801176, 0) + buf_set_u64(b, 3801152, 0) in
