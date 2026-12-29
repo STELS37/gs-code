@@ -1,0 +1,34 @@
+Native GS and O32 exact representable decimal literal padding (v1)
+
+The current native seed accepts signed decimal spellings with leading
+zero padding. The former O32 decimal scanner bounded the complete token
+to twenty bytes, so valid extra leading zeros could leave significant
+digits unconsumed and alter the resulting value. This correction examines
+only decimal tokens starting with repeated zeros, consumes the full
+leading zero run, and scans at most nineteen significant digits. It uses
+the corrected token only when complete and mathematically representable
+as a nonnegative signed i64 magnitude, or as INT64_MIN magnitude directly
+under unary minus. All-zero tokens consume the whole zero run. Other
+tokens fall through the existing scanner; hexadecimal parsing and the
+out-of-domain branch are not redefined.
+
+The compiled-object cache record epoch is 6 so stale pre-correction
+objects cannot hide a valid padded-token correction.
+
+The fixture covers 144 direct signed decimal cases and 24 simple,
+exact-result context cases (7 plus a zero or small padded literal) so an
+accidentally split token cannot pass merely by returning its last suffix.
+It uses exact values around byte/word/32-bit immediates and signed 64-bit
+extrema, negative zero, and runs of up to 4096 leading zero bytes.
+Independent exact-integer parsing checks the supplied finite expectations.
+
+Two native artifacts per fixture and two O32 emitters must be
+byte-identical and zero-libc. Each expression is executed in local native
+and O32 x86-64 generated code, and warm repeated O32 compilation must
+retain identical section images. The finite section linker is not the
+production linker or deployment proof.
+
+No out-of-range literal spellings, wrapping/checked overflow policy,
+general unary-expression reform, hexadecimal syntax standardization,
+typed-IR decimal profiles, arbitrary input sizes or cross-target
+semantics are defined by this correction.

@@ -391,6 +391,31 @@ fn scan_ident_end(b:int, pos:int, lim:int) -> int =
     )
   );
 
+/// Advances over one ASCII zero in the leading decimal padding.
+effect(mmap) fn dec_skip_zero_step(b:int, _i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  p >= lim ? b : (buf_byte(b, 2621440 + p) == 48 ? b_wr64(b, 64, p + 1) : b);
+
+/// Skips the complete run of zero padding without consuming a nonzero digit or delimiter.
+effect(mmap) fn dec_skip_zeros(b:int, pos:int, lim:int) -> int =
+  let rem = lim - pos in
+  let b1 = iterate(dec_skip_zero_step, rem < 8 ? rem : 8,
+    sq(b, buf_set_u64(b, 64, pos) + buf_set_u64(b, 56, lim))) in
+  let p1 = buf_u64(b1, 64) in
+  p1 >= lim ? p1 : (buf_byte(b1, 2621440 + p1) != 48 ? p1 : (
+    let r1 = lim - p1 in
+    let b2 = iterate(dec_skip_zero_step, r1 < 56 ? r1 : 56, b1) in
+    let p2 = buf_u64(b2, 64) in
+    p2 >= lim ? p2 : (buf_byte(b2, 2621440 + p2) != 48 ? p2 : (
+      let r2 = lim - p2 in
+      let b3 = iterate(dec_skip_zero_step, r2 < 256 ? r2 : 256, b2) in
+      let p3 = buf_u64(b3, 64) in
+      p3 >= lim ? p3 : (buf_byte(b3, 2621440 + p3) != 48 ? p3 :
+        buf_u64(iterate(dec_skip_zero_step, lim - p3, b3), 64))
+    ))
+  ));
+
 effect(mmap)
 /// Advances one byte while scanning a decimal integer literal.
 fn scan_num_step(b:int, i:int) -> int =
@@ -400,6 +425,29 @@ fn scan_num_step(b:int, i:int) -> int =
     let v = buf_u64(b, 224) * 10 + (buf_byte(b, 2621440 + p) - 48) in
     sq(b, buf_set_u64(b, 64, p + 1) + buf_set_u64(b, 224, v))
   ) : b;
+
+/// Scans up to nineteen significant digits after all decimal zero padding.
+effect(mmap) fn dec_scan_padding(b:int, pos:int, lim:int) -> int =
+  let p = dec_skip_zeros(b, pos, lim) in
+  let rem = lim - p in
+  let b0 = sq(b, buf_set_u64(b, 64, p) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 0)) in
+  rem <= 0 ? b0 : iterate(scan_num_step, rem < 19 ? rem : 19, b0);
+
+/// Accepts the padded path only for a complete representable signed decimal token.
+effect(mmap) fn dec_padding_valid(b:int, lim:int) -> int =
+  let p = buf_u64(b, 64) in
+  let v = buf_u64(b, 224) in
+  let ended = p >= lim ? 1 : (bslice_is_digit(buf_byte(b, 2621440 + p)) == 0 ? 1 : 0) in
+  ended == 0 ? 0 : (v >= 0 ? 1 : (
+    v != -9223372036854775808 ? 0 : (
+      // The minimum signed magnitude is representable only under a direct unary minus.
+      let top = buf_u64(b, 144) in
+      top <= 0 ? 0 : (
+        let o = 212992 + (top - 1) * 8 in
+        (buf_byte(b, o) == 1 && bslice_get_u32_le(b, o + 4) == 126) ? 1 : 0
+      )
+    )
+  ));
 
 effect(mmap)
 /// Advances one byte while scanning a hexadecimal integer literal.
@@ -1912,8 +1960,11 @@ fn compile_expr_step(b:int, i:int) -> int =
       let c1 = (p1 + 1 < lim) ? buf_byte(b, 2621440 + p1 + 1) : 0 in
       (c >= 48 && c <= 57) ? (
         let is_hex = (c == 48 && (c1 == 120 || c1 == 88)) ? 1 : 0 in
+        let padded = (is_hex == 0 && c == 48 && c1 == 48) ? 1 : 0 in
+        let bp = padded == 1 ? dec_scan_padding(b, p1, lim) : b in
+        let pad_ok = padded == 1 ? dec_padding_valid(bp, lim) : 0 in
         let is_1dig = (is_hex == 0 && (p1 + 1 >= lim || c1 < 48 || c1 > 57)) ? 1 : 0 in
-        let b1 = is_1dig == 1 ? sq(b, buf_set_u64(b, 64, p1 + 1) + buf_set_u64(b, 224, c - 48)) : (
+        let b1 = pad_ok == 1 ? bp : (is_1dig == 1 ? sq(b, buf_set_u64(b, 64, p1 + 1) + buf_set_u64(b, 224, c - 48)) : (
           is_hex == 1 ? (
             let _h0 = iterate(scan_hex_step, 8, sq(b, buf_set_u64(b, 64, p1 + 2) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 0))) in
             let _hp = buf_u64(_h0, 64) in
@@ -1938,7 +1989,7 @@ fn compile_expr_step(b:int, i:int) -> int =
               )
             )
           )
-        ) in
+        )) in
         let pe = buf_u64(b1, 64) in
         let val = buf_u64(b1, 224) in
         let _np = buf_u64(b1, 128) in
@@ -2721,9 +2772,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, and fn line-comment trivia changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, and decimal padding changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 5;
+fn o32_cas_format_epoch() -> int = 6;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
