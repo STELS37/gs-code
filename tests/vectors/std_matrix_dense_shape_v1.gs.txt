@@ -1,0 +1,126 @@
+/// Add one row length to an independent small-geometry reference count.
+fn matrix_ref_sum(v:int,i:int,cols:int)->int = v+cols;
+/// All 9x9 shapes and capacities 0..65; count via repeated addition, independent of production division.
+fn matrix_small_shape(ok:int,i:int)->int =
+  let rows=i/594 in let cols=(i/66)%9 in let cap=i%66 in
+  let size=iterate(matrix_ref_sum,rows,0,cols) in
+  ok==1 && std_matrix_dense_count_v1(rows,cols,cap)==(size<=cap?size:-1) ? 1 : 0;
+/// For each 0..8 shape, test its exterior ring and interior at four capacities, including exact fit and short.
+fn matrix_small_index(ok:int,i:int)->int =
+  let row=i%11-1 in let col=(i/11)%11-1 in let tier=(i/121)%4 in
+  let cols=(i/484)%9 in let rows=i/4356 in
+  let size=iterate(matrix_ref_sum,rows,0,cols) in
+  let cap=tier==0 ? 0 : tier==1 ? size-1 : tier==2 ? size : size+1 in
+  let value=row<0 || row>=rows || col<0 || col>=cols || size>cap ? -1 : iterate(matrix_ref_sum,row,col,cols) in
+  ok==1 && std_matrix_dense_index_v1(rows,cols,cap,row,col)==value ? 1 : 0;
+/// Fixed count and midpoint oracle literals come from independent arbitrary-precision integer arithmetic.
+fn matrix_witness(r:int,c:int,cap:int,n:int,middle:int)->int =
+  std_matrix_dense_count_v1(r,c,cap)==n &&
+  std_matrix_dense_index_v1(r,c,cap,0,0)==(n>0?0:-1) &&
+  std_matrix_dense_index_v1(r,c,cap,r/2,c/2)==middle &&
+  std_matrix_dense_index_v1(r,c,cap,r,0)==-1 && std_matrix_dense_index_v1(r,c,cap,0,c)==-1 &&
+  std_matrix_dense_index_v1(r,c,cap,-1,0)==-1 && std_matrix_dense_index_v1(r,c,cap,0,-1)==-1 &&
+  (r<=0 || c<=0 ? 1==1 : std_matrix_dense_index_v1(r,c,cap,r-1,c-1)==(n>0?n-1:-1)) ? 1 : 0;
+/// Wide count and element-index witnesses, block 1.
+fn matrix_edges_0()->int =
+  matrix_witness(1,9223372036854775807,0,-1,-1)==1 &&
+  matrix_witness(1,9223372036854775807,9223372036854775807,9223372036854775807,4611686018427387903)==1 &&
+  matrix_witness(1,9223372036854775807,9223372036854775806,-1,-1)==1 &&
+  matrix_witness(9223372036854775807,1,0,-1,-1)==1 &&
+  matrix_witness(9223372036854775807,1,9223372036854775807,9223372036854775807,4611686018427387903)==1 &&
+  matrix_witness(9223372036854775807,1,9223372036854775806,-1,-1)==1 &&
+  matrix_witness(0,9223372036854775807,0,0,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 2.
+fn matrix_edges_1()->int =
+  matrix_witness(0,9223372036854775807,9223372036854775807,0,-1)==1 &&
+  matrix_witness(0,9223372036854775807,1,0,-1)==1 &&
+  matrix_witness(9223372036854775807,0,0,0,-1)==1 &&
+  matrix_witness(9223372036854775807,0,9223372036854775807,0,-1)==1 &&
+  matrix_witness(9223372036854775807,0,1,0,-1)==1 &&
+  matrix_witness(2,4611686018427387903,0,-1,-1)==1 &&
+  matrix_witness(2,4611686018427387903,9223372036854775807,9223372036854775806,6917529027641081854)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 3.
+fn matrix_edges_2()->int =
+  matrix_witness(2,4611686018427387903,9223372036854775806,9223372036854775806,6917529027641081854)==1 &&
+  matrix_witness(2,4611686018427387903,9223372036854775805,-1,-1)==1 &&
+  matrix_witness(4611686018427387903,2,0,-1,-1)==1 &&
+  matrix_witness(4611686018427387903,2,9223372036854775807,9223372036854775806,4611686018427387903)==1 &&
+  matrix_witness(4611686018427387903,2,9223372036854775806,9223372036854775806,4611686018427387903)==1 &&
+  matrix_witness(4611686018427387903,2,9223372036854775805,-1,-1)==1 &&
+  matrix_witness(3,3074457345618258602,0,-1,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 4.
+fn matrix_edges_3()->int =
+  matrix_witness(3,3074457345618258602,9223372036854775807,9223372036854775806,4611686018427387903)==1 &&
+  matrix_witness(3,3074457345618258602,9223372036854775806,9223372036854775806,4611686018427387903)==1 &&
+  matrix_witness(3,3074457345618258602,9223372036854775805,-1,-1)==1 &&
+  matrix_witness(3074457345618258602,3,0,-1,-1)==1 &&
+  matrix_witness(3074457345618258602,3,9223372036854775807,9223372036854775806,4611686018427387904)==1 &&
+  matrix_witness(3074457345618258602,3,9223372036854775806,9223372036854775806,4611686018427387904)==1 &&
+  matrix_witness(3074457345618258602,3,9223372036854775805,-1,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 5.
+fn matrix_edges_4()->int =
+  matrix_witness(3037000499,3037000499,0,-1,-1)==1 &&
+  matrix_witness(3037000499,3037000499,9223372036854775807,9223372030926249001,4611686015463124500)==1 &&
+  matrix_witness(3037000499,3037000499,9223372030926249001,9223372030926249001,4611686015463124500)==1 &&
+  matrix_witness(3037000499,3037000499,9223372030926249000,-1,-1)==1 &&
+  matrix_witness(3037000499,3037000499,9223372030926249002,9223372030926249001,4611686015463124500)==1 &&
+  matrix_witness(3037000499,3037000500,0,-1,-1)==1 &&
+  matrix_witness(3037000499,3037000500,9223372036854775807,9223372033963249500,4611686016981624750)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 6.
+fn matrix_edges_5()->int =
+  matrix_witness(3037000499,3037000500,9223372033963249500,9223372033963249500,4611686016981624750)==1 &&
+  matrix_witness(3037000499,3037000500,9223372033963249499,-1,-1)==1 &&
+  matrix_witness(3037000499,3037000500,9223372033963249501,9223372033963249500,4611686016981624750)==1 &&
+  matrix_witness(3037000500,3037000500,0,-1,-1)==1 &&
+  matrix_witness(3037000500,3037000500,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(4294967296,4294967296,0,-1,-1)==1 &&
+  matrix_witness(4294967296,4294967296,9223372036854775807,-1,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 7.
+fn matrix_edges_6()->int =
+  matrix_witness(4294967297,4294967297,0,-1,-1)==1 &&
+  matrix_witness(4294967297,4294967297,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(4611686018427387904,4,0,-1,-1)==1 &&
+  matrix_witness(4611686018427387904,4,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(4294967296,2147483648,0,-1,-1)==1 &&
+  matrix_witness(4294967296,2147483648,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(9007199254740993,3,0,-1,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 8.
+fn matrix_edges_7()->int =
+  matrix_witness(9007199254740993,3,9223372036854775807,27021597764222979,13510798882111489)==1 &&
+  matrix_witness(9007199254740993,3,27021597764222979,27021597764222979,13510798882111489)==1 &&
+  matrix_witness(9007199254740993,3,27021597764222978,-1,-1)==1 &&
+  matrix_witness(9007199254740993,3,27021597764222980,27021597764222979,13510798882111489)==1 &&
+  matrix_witness(0,0,0,0,-1)==1 &&
+  matrix_witness(0,0,9223372036854775807,0,-1)==1 &&
+  matrix_witness(0,0,1,0,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 9.
+fn matrix_edges_8()->int =
+  matrix_witness(-1,0,0,-1,-1)==1 &&
+  matrix_witness(-1,0,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(-1,0,1,-1,-1)==1 &&
+  matrix_witness(0,-1,0,-1,-1)==1 &&
+  matrix_witness(0,-1,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(0,-1,1,-1,-1)==1 &&
+  matrix_witness((-9223372036854775807-1),9223372036854775807,0,-1,-1)==1 ? 1 : 0;
+/// Wide count and element-index witnesses, block 10.
+fn matrix_edges_9()->int =
+  matrix_witness((-9223372036854775807-1),9223372036854775807,9223372036854775807,-1,-1)==1 &&
+  matrix_witness(9223372036854775807,(-9223372036854775807-1),0,-1,-1)==1 &&
+  matrix_witness(9223372036854775807,(-9223372036854775807-1),9223372036854775807,-1,-1)==1 &&
+  matrix_witness(0,0,-1,-1,-1)==1 &&
+  matrix_witness(3,5,-1,-1,-1)==1 &&
+  matrix_witness(0,1,(-9223372036854775807-1),-1,-1)==1 ? 1 : 0;
+/// Check 5346 small shapes, 39204 index queries and 69 arbitrary-precision boundary witnesses.
+effect(exit) fn main()->int =
+  sys_exit(iterate(matrix_small_shape,5346,1)!=1 ? 1 :
+    iterate(matrix_small_index,39204,1)!=1 ? 2 :
+    (matrix_edges_0()==1 &&
+     matrix_edges_1()==1 &&
+     matrix_edges_2()==1 &&
+     matrix_edges_3()==1 &&
+     matrix_edges_4()==1 &&
+     matrix_edges_5()==1 &&
+     matrix_edges_6()==1 &&
+     matrix_edges_7()==1 &&
+     matrix_edges_8()==1 &&
+     matrix_edges_9()==1) ? 0 : 3);

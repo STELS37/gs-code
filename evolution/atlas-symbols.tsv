@@ -1155,6 +1155,9 @@ examples/pure-gs/local_app_bounded_stats.gs:5	lab_bounded_add	(a:int,b:int,limit
 examples/pure-gs/local_app_bounded_stats.gs:9	lab_max	(a:int,b:int)->int	-	Return the larger value of two signed integers.
 examples/pure-gs/local_app_gslp_envelope.gs:3	las_gslp_header_status	(p:int,n:int,kind:int,max_version:int)->int	buf	Return 0 or existing status after checking readable supplied bytes; kind/max_version must be 1 or 2.
 examples/pure-gs/local_app_gslp_envelope.gs:14	las_gslp_presence_ok	(flags:int,a:int,b:int)->bool	-	Accept known pair flags3 or unknown flags0 with both u32 placeholders zero.
+examples/pure-gs/local_app_gslp_envelope.gs:18	las_gslp_u32	(p:int,o:int)->int	buf	Read the unsigned little-endian word at o from exactly four caller-supplied readable bytes.
+examples/pure-gs/local_app_gslp_envelope.gs:23	las_gslp_put32	(p:int,o:int,v:int)->int	buf	Store the low 32 bits of v in exactly four caller-supplied writable bytes; return zero.
+examples/pure-gs/local_app_gslp_envelope.gs:29	las_gslp_write_header	(out:int,kind:int,version:int,flags:int)->int	buf	Emit two little-endian words: the ASCII GSLP magic, then kind, schema, low flags and zero; return zero.
 examples/pure-gs/local_csv_summary.gs:5	csv_summary_read_step	(status:int,i:int,p:int)->int	read,buf	Read one bounded chunk. Status 0=continue, 1=ready, 2..8=error.
 examples/pure-gs/local_csv_summary.gs:16	csv_summary_text	(out:int,off:int,txt:int,n:int)->int	buf	Stores eight bytes in the reserved output area; the next fragment overwrites padding.
 examples/pure-gs/local_csv_summary.gs:20	csv_summary_decimal	(out:int,off:int,n:int)->int	buf	Append a nonnegative decimal integer <=9999 without leading zeros.
@@ -1173,12 +1176,12 @@ examples/pure-gs/local_reading_log_core.gs:17	rl_accept	(s:int,keys:int,key:int,
 examples/pure-gs/local_reading_log_core.gs:34	rl_row_step	(status:int,i:int,p:int,n:int)->int	buf	Advance the next bounded row, preserving first error and row cap precedence.
 examples/pure-gs/local_reading_log_core.gs:45	rl_analyze	(p:int,n:int)->int	buf	Analyze complete bounded input; never publish partial rows or summary.
 examples/pure-gs/local_reading_log_data.gs:6	rl_u32	(p:int,o:int)->int	buf	Read four unsigned little-endian bytes from a validated fixed-size envelope.
-examples/pure-gs/local_reading_log_data.gs:11	rl_put32	(p:int,o:int,v:int)->int	buf	Write exactly four unsigned little-endian bytes.
-examples/pure-gs/local_reading_log_data.gs:17	rl_base_ok	(entries:int,total:int,earliest:int,latest:int)->bool	-	Validate supported base counter/range bounds, not raw records' authenticity or full feasibility.
-examples/pure-gs/local_reading_log_data.gs:23	rl_extra_ok	(entries:int,total:int,earliest:int,latest:int,maximum:int,distinct:int)->bool	-	Check known optional maximum and distinct-day bounds; unknown extras are handled separately.
-examples/pure-gs/local_reading_log_data.gs:29	rl_load	(s:int,version:int,flags:int,entries:int,total:int,earliest:int,latest:int,maximum:int,distinct:int)->int	buf	Load the validated metrics and data-version/flag identity into the common state.
-examples/pure-gs/local_reading_log_data.gs:37	rl_parse_data	(p:int,n:int,max_version:int)->int	buf	Reject wrong magic/kind/version, nonexact length, flags and invalid bounded metrics in that order.
-examples/pure-gs/local_reading_log_data.gs:50	rl_encode	(p:int,version:int,flags:int)->int	buf	Encode selected version and canonical flags; unknown extras are zero placeholders.
+examples/pure-gs/local_reading_log_data.gs:10	rl_put32	(p:int,o:int,v:int)->int	buf	Write exactly four unsigned little-endian bytes.
+examples/pure-gs/local_reading_log_data.gs:14	rl_base_ok	(entries:int,total:int,earliest:int,latest:int)->bool	-	Validate supported base counter/range bounds, not raw records' authenticity or full feasibility.
+examples/pure-gs/local_reading_log_data.gs:20	rl_extra_ok	(entries:int,total:int,earliest:int,latest:int,maximum:int,distinct:int)->bool	-	Check known optional maximum and distinct-day bounds; unknown extras are handled separately.
+examples/pure-gs/local_reading_log_data.gs:26	rl_load	(s:int,version:int,flags:int,entries:int,total:int,earliest:int,latest:int,maximum:int,distinct:int)->int	buf	Load the validated metrics and data-version/flag identity into the common state.
+examples/pure-gs/local_reading_log_data.gs:34	rl_parse_data	(p:int,n:int,max_version:int)->int	buf	Reject wrong magic/kind/version, nonexact length, flags and invalid bounded metrics in that order.
+examples/pure-gs/local_reading_log_data.gs:47	rl_encode	(p:int,version:int,flags:int)->int	buf	Encode selected version and canonical flags; unknown extras are zero placeholders.
 examples/pure-gs/local_reading_log_inspect_v1.gs:4	main	()->int	mmap,read,write,exit	Run one explicit bounded local data transformation and return normal process status.
 examples/pure-gs/local_reading_log_inspect_v2.gs:4	main	()->int	mmap,read,write,exit	Run one explicit bounded local data transformation and return normal process status.
 examples/pure-gs/local_reading_log_io.gs:7	rl_read_step	(n:int,i:int,p:int)->int	read	Negative -n-1 means EOF after n bytes; -5000 read error; -5001 input too large.
@@ -1220,12 +1223,12 @@ examples/pure-gs/local_text_metrics_core.gs:29	tm_receipt	(status:int,i:int,out:
 examples/pure-gs/local_text_metrics_core.gs:53	tm_chunk	(status:int,i:int,p:int,n:int)->int	buf	Process one <=64-byte chunk; parser failure rejects without a summary.
 examples/pure-gs/local_text_metrics_core.gs:66	tm_analyze	(p:int,n:int)->int	buf	Validate all bytes and terminal decoder state before publishing any result.
 examples/pure-gs/local_text_metrics_data.gs:5	tm_u32	(p:int,o:int)->int	buf	Read one exact unsigned 32-bit little-endian word from a validated region.
-examples/pure-gs/local_text_metrics_data.gs:10	tm_put32	(p:int,o:int,v:int)->int	buf	Store precisely four little-endian bytes.
-examples/pure-gs/local_text_metrics_data.gs:16	tm_base_ok	(bytes:int,scalars:int,tokens:int,lines:int)->bool	-	Check necessary bounded base invariants, not complete feasibility or truth of missing raw data.
-examples/pure-gs/local_text_metrics_data.gs:23	tm_extra_ok	(scalars:int,tokens:int,separators:int,widest:int)->bool	-	Known v2 fields constrain separator and maximum run totals.
-examples/pure-gs/local_text_metrics_data.gs:30	tm_load_metrics	(s:int,version:int,flags:int,bytes:int,scalars:int,tokens:int,lines:int,separators:int,widest:int)->int	buf	Copy validated data metrics into the common summary state.
-examples/pure-gs/local_text_metrics_data.gs:38	tm_parse_data	(p:int,n:int,max_version:int)->int	buf	Validate an exact supplied envelope; max_version=1 for legacy inspector.
-examples/pure-gs/local_text_metrics_data.gs:51	tm_encode	(p:int,version:int,flags:int)->int	buf	Encode the selected schema; flags0 stores zero placeholders for UNKNOWN.
+examples/pure-gs/local_text_metrics_data.gs:9	tm_put32	(p:int,o:int,v:int)->int	buf	Store precisely four little-endian bytes.
+examples/pure-gs/local_text_metrics_data.gs:13	tm_base_ok	(bytes:int,scalars:int,tokens:int,lines:int)->bool	-	Check necessary bounded base invariants, not complete feasibility or truth of missing raw data.
+examples/pure-gs/local_text_metrics_data.gs:20	tm_extra_ok	(scalars:int,tokens:int,separators:int,widest:int)->bool	-	Known v2 fields constrain separator and maximum run totals.
+examples/pure-gs/local_text_metrics_data.gs:27	tm_load_metrics	(s:int,version:int,flags:int,bytes:int,scalars:int,tokens:int,lines:int,separators:int,widest:int)->int	buf	Copy validated data metrics into the common summary state.
+examples/pure-gs/local_text_metrics_data.gs:35	tm_parse_data	(p:int,n:int,max_version:int)->int	buf	Validate an exact supplied envelope; max_version=1 for legacy inspector.
+examples/pure-gs/local_text_metrics_data.gs:48	tm_encode	(p:int,version:int,flags:int)->int	buf	Encode the selected schema; flags0 stores zero placeholders for UNKNOWN.
 examples/pure-gs/local_text_metrics_inspect_v1.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_inspect_v2.gs:4	main	()->int	mmap,read,write,exit	Dispatch one fixed local data transformation; no installed runtime needed.
 examples/pure-gs/local_text_metrics_io.gs:7	tm_read_step	(n:int,i:int,p:int)->int	read	Negative -n-1 means EOF after n bytes; -5000 read failure; -5001 size.
@@ -19647,6 +19650,8 @@ std/math.gs:6	std_min	(a:int, b:int) -> int	-	Return the lesser of two signed in
 std/math.gs:8	std_max	(a:int, b:int) -> int	-	Return the greater of two signed ints; negative and zero results are valid.
 std/math.gs:10	std_clamp	(x:int, lo:int, hi:int) -> int	-	For lo <= hi, return x clipped to the inclusive interval [lo, hi]; reversed bounds are outside this contract.
 std/math.gs:14	std_mix_hash	(h:int, v:int) -> int	-	The documented arithmetic domain requires |v| and each intermediate product and sum to fit a signed int.
+std/math.gs:19	std_matrix_dense_count_v1	(rows:int, cols:int, capacity:int)->int	-	Return -1 if invalid or if the exact count exceeds capacity. Test the bound before multiplying.
+std/math.gs:26	std_matrix_dense_index_v1	(rows:int, cols:int, capacity:int, row:int, col:int)->int	-	Capacity is in elements. Empty matrices have no valid index; neither the success nor failure path accesses storage.
 std/mmap_frame_abi.gs:11	mfi_u32	(x:int) -> int	-	[mmap frame abi] mfi u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:15	mfi_rotr32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotr32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:20	mfi_rotl32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotl32. Params: (x, n). Returns: int (negative/non-zero signals contract error).

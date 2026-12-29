@@ -76,7 +76,7 @@ std/kv	std/kv_wal_core.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser co
 std/kv_contract	std/kv_wal_core.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
 std/kv_wal	std/kv_wal_core.gs	data	1	std/hdr_status	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
 std/kv_wal_engine	std/kv_wal_core.gs	data	1	std/crc8	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1
-std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)	tier0
+std/math	std/math.gs	core	1	-	Pure scalar integer helpers and checked dense matrix geometry (element units)	tier0
 std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
 std/net-address	std/net_core_proto.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
 std/net	std/net_core_proto.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1

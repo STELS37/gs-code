@@ -20,7 +20,11 @@ consumer's own known-field bounds. No feasibility or truth claim is implied.
 v1 inspector remains legacy-only. v2 inspector shows UNKNOWN for absent
 optional fields. v1 migration preserves the four base words exactly and
 writes v2 flags0 with zero placeholders. A valid v2 migration is bytewise
-idempotent. Encoders, input caps (4096 text / 2048 reading), entry modes and
+idempotent. Both encoders write the same eight-byte prefix through one shared
+helper; both applications call the shared little-endian word codec directly.
+The original per-application word accessors remain as forwarding entry points.
+The codec uses four byte operations at the supplied offset; the caller checks
+the bounds. The wire bytes, input caps (4096 text / 2048 reading), entry modes and
 CLI statuses remain unchanged.
 
 The independent fixed matrix includes 64 described byte vectors (62 unique
@@ -37,3 +41,11 @@ pure assertions and I/O checks intact.
 
 Normative expected local gate receipt (not a release claim):
 GS_APP_LOCAL_GSLP_COMPATIBILITY=PASS cases=384 unique=372 prior_overlaps=44 new=328 valid=46 reject=338 det=2/2 target=x86_64-linux-elf64
+
+The gs-app-local-gslp-codec-byte-windows gate checks little-endian word
+reads and writes in backed 32-byte buffers, with a different surrounding
+byte pattern at each offset. The header covers both kinds with v1, v2
+unknown and v2 known fields. This is native source coverage only, not a
+claim about timings or another architecture.
+
+GS_APP_LOCAL_GSLP_CODEC_BYTES=PASS word_windows=8192 low32_windows=64 header_windows=48 cells_examined_per_window=32 det=2/2 target=x86_64-linux-elf64

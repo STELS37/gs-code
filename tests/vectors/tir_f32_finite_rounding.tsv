@@ -1,0 +1,73 @@
+#id	expected_binary32_bits	source
+add-tie--62-0-False	545259520	fn main()->i64{let a:f32=f32_from_bits(545259520);let b:f32=f32_from_bits(343932928);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie--62-0-True	2692743168	fn main()->i64{let a:f32=f32_from_bits(2692743168);let b:f32=f32_from_bits(2491416576);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie--62-1-False	545259522	fn main()->i64{let a:f32=f32_from_bits(545259521);let b:f32=f32_from_bits(343932928);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie--62-1-True	2692743170	fn main()->i64{let a:f32=f32_from_bits(2692743169);let b:f32=f32_from_bits(2491416576);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-0-0-False	1065353216	fn main()->i64{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(864026624);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-0-0-True	3212836864	fn main()->i64{let a:f32=f32_from_bits(3212836864);let b:f32=f32_from_bits(3011510272);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-0-1-False	1065353218	fn main()->i64{let a:f32=f32_from_bits(1065353217);let b:f32=f32_from_bits(864026624);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-0-1-True	3212836866	fn main()->i64{let a:f32=f32_from_bits(3212836865);let b:f32=f32_from_bits(3011510272);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-24-0-False	1266679808	fn main()->i64{let a:f32=f32_from_bits(1266679808);let b:f32=f32_from_bits(1065353216);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-24-0-True	3414163456	fn main()->i64{let a:f32=f32_from_bits(3414163456);let b:f32=f32_from_bits(3212836864);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-24-1-False	1266679810	fn main()->i64{let a:f32=f32_from_bits(1266679809);let b:f32=f32_from_bits(1065353216);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-24-1-True	3414163458	fn main()->i64{let a:f32=f32_from_bits(3414163457);let b:f32=f32_from_bits(3212836864);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-64-0-False	1602224128	fn main()->i64{let a:f32=f32_from_bits(1602224128);let b:f32=f32_from_bits(1400897536);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-64-0-True	3749707776	fn main()->i64{let a:f32=f32_from_bits(3749707776);let b:f32=f32_from_bits(3548381184);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-64-1-False	1602224130	fn main()->i64{let a:f32=f32_from_bits(1602224129);let b:f32=f32_from_bits(1400897536);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-tie-64-1-True	3749707778	fn main()->i64{let a:f32=f32_from_bits(3749707777);let b:f32=f32_from_bits(3548381184);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-cancel--126	8388607	fn main()->i64{let a:f32=f32_from_bits(16777215);let b:f32=f32_from_bits(8388608);let r:f32=f32_sub(a,b);return f32_bits(r);}
+add-cancel--126	8388607	fn main()->i64{let a:f32=f32_from_bits(16777215);let b:f32=f32_from_bits(2155872256);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-cancel--20	897581054	fn main()->i64{let a:f32=f32_from_bits(905969663);let b:f32=f32_from_bits(897581056);let r:f32=f32_sub(a,b);return f32_bits(r);}
+add-cancel--20	897581054	fn main()->i64{let a:f32=f32_from_bits(905969663);let b:f32=f32_from_bits(3045064704);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-cancel-1	1073741822	fn main()->i64{let a:f32=f32_from_bits(1082130431);let b:f32=f32_from_bits(1073741824);let r:f32=f32_sub(a,b);return f32_bits(r);}
+add-cancel-1	1073741822	fn main()->i64{let a:f32=f32_from_bits(1082130431);let b:f32=f32_from_bits(3221225472);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-cancel-32	1333788670	fn main()->i64{let a:f32=f32_from_bits(1342177279);let b:f32=f32_from_bits(1333788672);let r:f32=f32_sub(a,b);return f32_bits(r);}
+add-cancel-32	1333788670	fn main()->i64{let a:f32=f32_from_bits(1342177279);let b:f32=f32_from_bits(3481272320);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-cancel-100	1904214014	fn main()->i64{let a:f32=f32_from_bits(1912602623);let b:f32=f32_from_bits(1904214016);let r:f32=f32_sub(a,b);return f32_bits(r);}
+add-cancel-100	1904214014	fn main()->i64{let a:f32=f32_from_bits(1912602623);let b:f32=f32_from_bits(4051697664);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-zero-0-0	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-zero-0-1	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(2147483648);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-zero-1-0	0	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(0);let r:f32=f32_add(a,b);return f32_bits(r);}
+add-zero-1-1	2147483648	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(2147483648);let r:f32=f32_add(a,b);return f32_bits(r);}
+sub-zero-0-0	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let r:f32=f32_sub(a,b);return f32_bits(r);}
+sub-zero-0-1	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(2147483648);let r:f32=f32_sub(a,b);return f32_bits(r);}
+sub-zero-1-0	2147483648	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(0);let r:f32=f32_sub(a,b);return f32_bits(r);}
+sub-zero-1-1	0	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(2147483648);let r:f32=f32_sub(a,b);return f32_bits(r);}
+mul-zero-0-0	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(0);let r:f32=f32_mul(a,b);return f32_bits(r);}
+mul-zero-0-1	2147483648	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(2147483648);let r:f32=f32_mul(a,b);return f32_bits(r);}
+mul-zero-1-0	2147483648	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(0);let r:f32=f32_mul(a,b);return f32_bits(r);}
+mul-zero-1-1	0	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(2147483648);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-0	8388608	fn main()->i64{let a:f32=f32_from_bits(8388607);let b:f32=f32_from_bits(1);let r:f32=f32_add(a,b);return f32_bits(r);}
+finite-boundary-1	2155872256	fn main()->i64{let a:f32=f32_from_bits(2155872255);let b:f32=f32_from_bits(2147483649);let r:f32=f32_add(a,b);return f32_bits(r);}
+finite-boundary-2	8388607	fn main()->i64{let a:f32=f32_from_bits(8388608);let b:f32=f32_from_bits(1);let r:f32=f32_sub(a,b);return f32_bits(r);}
+finite-boundary-3	1	fn main()->i64{let a:f32=f32_from_bits(8388608);let b:f32=f32_from_bits(8388607);let r:f32=f32_sub(a,b);return f32_bits(r);}
+finite-boundary-4	4194304	fn main()->i64{let a:f32=f32_from_bits(8388608);let b:f32=f32_from_bits(1056964608);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-5	0	fn main()->i64{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1056964608);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-6	2	fn main()->i64{let a:f32=f32_from_bits(3);let b:f32=f32_from_bits(1056964608);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-7	2147483650	fn main()->i64{let a:f32=f32_from_bits(2147483651);let b:f32=f32_from_bits(1056964608);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-8	16777214	fn main()->i64{let a:f32=f32_from_bits(8388607);let b:f32=f32_from_bits(1073741824);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-9	1069547522	fn main()->i64{let a:f32=f32_from_bits(1065353217);let b:f32=f32_from_bits(1069547520);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-10	1069547524	fn main()->i64{let a:f32=f32_from_bits(1065353219);let b:f32=f32_from_bits(1069547520);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-11	4194304	fn main()->i64{let a:f32=f32_from_bits(8388608);let b:f32=f32_from_bits(1073741824);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-12	0	fn main()->i64{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1073741824);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-13	2	fn main()->i64{let a:f32=f32_from_bits(3);let b:f32=f32_from_bits(1073741824);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-14	2147483650	fn main()->i64{let a:f32=f32_from_bits(2147483651);let b:f32=f32_from_bits(1073741824);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-15	1051372203	fn main()->i64{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(1077936128);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-16	3198855851	fn main()->i64{let a:f32=f32_from_bits(3212836864);let b:f32=f32_from_bits(1077936128);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-17	0	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(1065353216);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-18	2147483648	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(1065353216);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-19	2147483648	fn main()->i64{let a:f32=f32_from_bits(0);let b:f32=f32_from_bits(3212836864);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-20	0	fn main()->i64{let a:f32=f32_from_bits(2147483648);let b:f32=f32_from_bits(3212836864);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-21	1065353212	fn main()->i64{let a:f32=f32_from_bits(1065353217);let b:f32=f32_from_bits(1065353219);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-22	1065353213	fn main()->i64{let a:f32=f32_from_bits(1065353215);let b:f32=f32_from_bits(1065353217);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-23	2130706431	fn main()->i64{let a:f32=f32_from_bits(2139095039);let b:f32=f32_from_bits(1073741824);let r:f32=f32_div(a,b);return f32_bits(r);}
+finite-boundary-24	2130706431	fn main()->i64{let a:f32=f32_from_bits(2139095039);let b:f32=f32_from_bits(1056964608);let r:f32=f32_mul(a,b);return f32_bits(r);}
+finite-boundary-25	2139095039	fn main()->i64{let a:f32=f32_from_bits(2130706432);let b:f32=f32_from_bits(2130706430);let r:f32=f32_add(a,b);return f32_bits(r);}
+chain-0	0	fn main()->i64{let a:f32=f32_from_bits(1266679808);let b:f32=f32_from_bits(1065353216);let c:f32=f32_from_bits(1266679808);let mid:f32=f32_add(a,b);let r:f32=f32_sub(mid,c);return f32_bits(r);}
+chain-1	1082130432	fn main()->i64{let a:f32=f32_from_bits(1266679809);let b:f32=f32_from_bits(1065353216);let c:f32=f32_from_bits(1266679808);let mid:f32=f32_add(a,b);let r:f32=f32_sub(mid,c);return f32_bits(r);}
+chain-2	0	fn main()->i64{let a:f32=f32_from_bits(1);let b:f32=f32_from_bits(1056964608);let c:f32=f32_from_bits(1082130432);let mid:f32=f32_mul(a,b);let r:f32=f32_mul(mid,c);return f32_bits(r);}
+chain-3	4	fn main()->i64{let a:f32=f32_from_bits(3);let b:f32=f32_from_bits(1056964608);let c:f32=f32_from_bits(1073741824);let mid:f32=f32_mul(a,b);let r:f32=f32_mul(mid,c);return f32_bits(r);}
+chain-4	1065353218	fn main()->i64{let a:f32=f32_from_bits(1065353217);let b:f32=f32_from_bits(1069547520);let c:f32=f32_from_bits(1056964608);let mid:f32=f32_mul(a,b);let r:f32=f32_sub(mid,c);return f32_bits(r);}
+chain-5	1065353216	fn main()->i64{let a:f32=f32_from_bits(1065353216);let b:f32=f32_from_bits(1077936128);let c:f32=f32_from_bits(1077936128);let mid:f32=f32_div(a,b);let r:f32=f32_mul(mid,c);return f32_bits(r);}
+chain-6	2151677952	fn main()->i64{let a:f32=f32_from_bits(2155872255);let b:f32=f32_from_bits(2147483649);let c:f32=f32_from_bits(1056964608);let mid:f32=f32_add(a,b);let r:f32=f32_mul(mid,c);return f32_bits(r);}
+chain-7	0	fn main()->i64{let a:f32=f32_from_bits(3414163456);let b:f32=f32_from_bits(3212836864);let c:f32=f32_from_bits(3414163456);let mid:f32=f32_add(a,b);let r:f32=f32_sub(mid,c);return f32_bits(r);}

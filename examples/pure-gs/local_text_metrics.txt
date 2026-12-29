@@ -10,7 +10,7 @@ Canonical source modules:
   local_app_bounded_stats.gs      shared pure checked addition/max contract
   local_text_metrics_core.gs      UTF-8 stream adapter, receipt reduction
   local_text_metrics_data.gs      exact LE schema parser/encoder and guards
-  local_app_gslp_envelope.gs       shared header and optional presence checks
+  local_app_gslp_envelope.gs       shared header, word codec and optional presence checks
   local_text_metrics_io.gs        bounded local I/O and display
   local_text_metrics_v1.gs        analyze raw -> schema1 binary
   local_text_metrics_v2.gs        analyze raw -> schema2 binary
@@ -141,8 +141,8 @@ Fixed local ordinary gate gs-app-local-text-metrics-reference in ci/checks.tsv:
     stream failure control covers only argument rejection; allocation failure
     is not simulated. Exact argument policy/status lines have separate missing,
     duplicate and altered-line documentation controls.
-The shared header/presence-only contract and cross-kind fixtures are described
-in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
+The shared fixture-local envelope and word-codec contract and cross-kind fixtures
+are described in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
 
 Normative expected local gate receipt (not a release claim):
 GS_APP_LOCAL_TEXT_METRICS_REFERENCE=PASS cases=108 valid=69 reject=39 pure_assertions=41 det=2/2 transport_io=20 argv_rejects=80 target=x86_64-linux-elf64

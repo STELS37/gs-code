@@ -11,7 +11,7 @@ Source modules:
   local_reading_log_parse.gs        strict row grammar and civil date validation
   local_reading_log_core.gs         entry reducer and bounded distinct-day keys
   local_reading_log_data.gs         fixed little-endian v1/v2 envelope and guards
-  local_app_gslp_envelope.gs       shared header and optional presence checks
+  local_app_gslp_envelope.gs       shared header, word codec and optional presence checks
   local_reading_log_io.gs           bounded local I/O and exact display
   local_reading_log_v1.gs           raw input -> schema1
   local_reading_log_v2.gs           raw input -> schema2
@@ -142,8 +142,8 @@ Ordinary mapped gate gs-app-local-reading-log-reference:
     arguments, malformed input, closed stdin, closed stderr). Exact argument
     policy/status lines have separate missing, duplicate and altered-line
     documentation controls. Allocation failure is not simulated.
-The shared header/presence-only contract and cross-kind fixtures are described
-in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
+The shared fixture-local envelope and word-codec contract and cross-kind fixtures
+are described in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
 
 Normative expected local gate receipt (source-only, not a release claim):
 GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 argv_rejects=80 target=x86_64-linux-elf64
