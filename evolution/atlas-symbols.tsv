@@ -17526,40 +17526,45 @@ std/arena.gs:356	k_decimal_exact_consumed	(scr:int)->int	buf	The first nondigit 
 std/arena.gs:360	k_decimal_exact_parse	(buf:int,off:int,n:int,scr:int,word:int)->int	buf	Shared exact parser, word=0 signed, word=1 unsigned bits. Return value or zero on failure; inspect scratch status.
 std/arena.gs:375	k_parse_i64_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Return signed value or zero on failure; status 1 distinguishes valid zero. Caller owns readable input and disjoint 32-byte scratch.
 std/arena.gs:380	k_parse_u64_bits_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Negative words can be valid bit representations, not new unsigned arithmetic; zero on failure. Read status separately.
-std/arena.gs:386	sb_init	(sb:int, buf:int, cap:int) -> int	buf	Return the header pointer, not status; backing bytes are not initialized.
-std/arena.gs:393	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
-std/arena.gs:395	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
-std/arena.gs:397	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
-std/arena.gs:402	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:411	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:418	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
-std/arena.gs:423	sb_i64_fit_pow10_step	(power:int, i:int) -> int	-	Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
-std/arena.gs:427	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
-std/arena.gs:440	sb_finish_cstr	(sb:int) -> int	buf	Full buffer gets no terminator or separate error; reserve one byte and avoid embedded NUL for C strings.
-std/arena.gs:449	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:462	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:476	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:482	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:490	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:496	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:502	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:509	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:520	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:531	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:542	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
-std/arena.gs:556	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
-std/arena.gs:576	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
-std/arena.gs:587	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
-std/arena.gs:598	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
-std/arena.gs:616	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
-std/arena.gs:633	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
-std/arena.gs:644	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
-std/arena.gs:657	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:678	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:693	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
-std/arena.gs:710	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
-std/arena.gs:718	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
-std/arena.gs:728	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
+std/arena.gs:386	k_scaled_i64_step	(buf:int,i:int,scr:int,dot:int)->int	buf	At the point the digit accumulator stays unchanged; consumed counts the point.
+std/arena.gs:398	k_parse_i64_scaled_exact	(buf:int,off:int,n:int,scale:int,scr:int)->int	buf	Scale zero delegates to k_parse_i64_exact unchanged; negative zero returns zero.
+std/arena.gs:411	k_scaled_i64_digits	(v:int)->int	-	Count signed-magnitude decimal digits excluding sign; compare nonpositive magnitude without negating INT64_MIN.
+std/arena.gs:433	k_scaled_i64_copy	(dst:int,i:int,src:int,pad:int,whole:int,scale:int)->int	buf	Emit one digit from the unsigned ASCII magnitude, padding left with zero and inserting around the point.
+std/arena.gs:440	k_put_i64_scaled_exact	(buf:int,off:int,cap:int,v:int,scale:int,scr:int)->int	buf	Return end offset or -1 on invalid scale/length/capacity without changing destination or scratch. No rounding.
+std/arena.gs:457	sb_init	(sb:int, buf:int, cap:int) -> int	buf	Return the header pointer, not status; backing bytes are not initialized.
+std/arena.gs:464	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
+std/arena.gs:466	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
+std/arena.gs:468	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
+std/arena.gs:473	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:482	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:489	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
+std/arena.gs:494	sb_i64_fit_pow10_step	(power:int, i:int) -> int	-	Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
+std/arena.gs:498	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
+std/arena.gs:511	sb_finish_cstr	(sb:int) -> int	buf	Full buffer gets no terminator or separate error; reserve one byte and avoid embedded NUL for C strings.
+std/arena.gs:520	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:533	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:547	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:553	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:561	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:567	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:573	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:580	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:591	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:602	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:613	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
+std/arena.gs:627	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
+std/arena.gs:647	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
+std/arena.gs:658	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
+std/arena.gs:669	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
+std/arena.gs:687	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
+std/arena.gs:704	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
+std/arena.gs:715	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
+std/arena.gs:728	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:749	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:764	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
+std/arena.gs:781	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
+std/arena.gs:789	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
+std/arena.gs:799	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
 std/arena_service_stack.gs:22	ass_crc_step	(acc:int, i:int, buf:int) -> int	buf	Pure-GS helper `ass_crc_step`.
 std/arena_service_stack.gs:28	ass_wal_slice_crc	(ptr:int, n:int, seed:int) -> int	buf	Pure-GS helper `ass_wal_slice_crc`.
 std/arena_service_stack.gs:34	ass_check_dns_guard	(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int	-	[arena service stack] ass check dns guard. Params: (label_len, name_len, cur_off, target_off, jumps). Returns: int (negative/non-zero signal

@@ -380,6 +380,77 @@ effect(mmap) fn k_parse_i64_exact(buf:int,off:int,n:int,scr:int)->int =
 effect(mmap) fn k_parse_u64_bits_exact(buf:int,off:int,n:int,scr:int)->int =
   k_decimal_exact_parse(buf,off,n,scr,1);
 
+// Exact fixed-scale signed coefficient text (opt-in, independent of rounding).
+/// A scale 1..18 parse accepts its point only at the declared fractional boundary.
+/// At the point the digit accumulator stays unchanged; consumed counts the point.
+effect(mmap) fn k_scaled_i64_step(buf:int,i:int,scr:int,dot:int)->int =
+  i!=dot ? k_dec_exact_step(buf,i,scr) :
+  let u=k_get_u32_le(scr,8)!=1 ? 0 :
+    kb(buf,i)!=46 ? k_put_u32_le(scr,8,0) :
+    k_put_u64_le(scr,16,k_get_u64_le(scr,16)+1) in
+  buf+(u&0);
+
+/// Exact fixed scale 0..18: optional minus, >=1 ASCII integer digit, and (scale>0) point plus exactly scale digits.
+/// Return signed i64 coefficient (value times 10^scale), or 0 on failure; no rounding. Leading zeros allowed.
+/// Caller owns readable span and disjoint 32-byte scratch. Status: 1 success, 0 syntax, 2 overflow, 3 argument.
+/// Consumed prefix includes sign and point; short span returns syntax with consumed sign only; first failing byte not consumed.
+/// Scale zero delegates to k_parse_i64_exact unchanged; negative zero returns zero.
+effect(mmap) fn k_parse_i64_scaled_exact(buf:int,off:int,n:int,scale:int,scr:int)->int =
+  scale==0 ? k_parse_i64_exact(buf,off,n,scr) : scr==0 ? 0 :
+  let bad=scale<0||scale>18||off<0||n<0||(n>0&&buf==0)||off>9223372036854775807-n in
+  let neg=bad||n==0 ? 0 : kb(buf,off)==45 ? 1:0 in
+  let status=bad ? 3 : n<=neg+scale+1 ? 0 : 1 in
+  let a=k_put_u64_le(scr,0,0) in let b=k_put_u32_le(scr,8,status) in
+  let c=k_put_u32_le(scr,12,neg) in let d=k_put_u64_le(scr,16,neg) in
+  let it=status!=1 ? 0 : iterate(k_scaled_i64_step,n-neg,buf+off+neg,scr+((a+b+c+d)&0),n-neg-scale-1) in
+  k_decimal_exact_status(scr+(it&0))!=1 ? k_put_u64_le(scr,0,0)&0 :
+  let acc=k_get_u64_le(scr,0) in let value=neg==0 ? 0-acc:acc in
+  let w=k_put_u64_le(scr,0,value) in value+(w&0);
+
+/// Count signed-magnitude decimal digits excluding sign; compare nonpositive magnitude without negating INT64_MIN.
+fn k_scaled_i64_digits(v:int)->int =
+  let n=v>0 ? 0-v : v in
+  n<=-1000000000000000000 ? 19 :
+  n<=-100000000000000000 ? 18 :
+  n<=-10000000000000000 ? 17 :
+  n<=-1000000000000000 ? 16 :
+  n<=-100000000000000 ? 15 :
+  n<=-10000000000000 ? 14 :
+  n<=-1000000000000 ? 13 :
+  n<=-100000000000 ? 12 :
+  n<=-10000000000 ? 11 :
+  n<=-1000000000 ? 10 :
+  n<=-100000000 ? 9 :
+  n<=-10000000 ? 8 :
+  n<=-1000000 ? 7 :
+  n<=-100000 ? 6 :
+  n<=-10000 ? 5 :
+  n<=-1000 ? 4 :
+  n<=-100 ? 3 :
+  n<=-10 ? 2 : 1;
+
+/// Emit one digit from the unsigned ASCII magnitude, padding left with zero and inserting around the point.
+effect(mmap) fn k_scaled_i64_copy(dst:int,i:int,src:int,pad:int,whole:int,scale:int)->int =
+  let j=i+(scale>0&&i>=whole ? 1:0) in
+  let w=ksb(dst,j,i<pad ? 48 : kb(src,i-pad)) in dst+(w&0);
+
+/// Format signed coefficient at scale 0..18 with exactly scale fraction digits, canonical leading zero, optional minus; no NUL.
+/// cap is available bytes from off; caller supplies that writable span and disjoint 64-byte scratch.
+/// Return end offset or -1 on invalid scale/length/capacity without changing destination or scratch. No rounding.
+effect(mmap) fn k_put_i64_scaled_exact(buf:int,off:int,cap:int,v:int,scale:int,scr:int)->int =
+  scale<0||scale>18||off<0||cap<0 ? -1 :
+  let digits=k_scaled_i64_digits(v) in let neg=v<0 ? 1:0 in
+  let padded=digits>scale ? digits : scale+1 in
+  let count=padded+neg+(scale>0 ? 1:0) in
+  cap<count||off>9223372036854775807-count ? -1 :
+  scale==0 ? k_put_i64(buf,off,v,scr) :
+  let e=k_put_i64(scr+32,0,v,scr) in
+  let dst=buf+off+(e&0) in
+  let a=neg==1 ? ksb(dst,0,45) : 0 in
+  let b=ksb(dst,neg+padded-scale,46) in
+  let c=iterate(k_scaled_i64_copy,padded,dst+neg+((a+b)&0),scr+32+neg,padded-digits,padded-scale,scale) in
+  off+count+(c&0);
+
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
 /// Initialize caller-owned StrBuf header: backing pointer, byte length zero, nonnegative byte capacity.
 /// Return the header pointer, not status; backing bytes are not initialized.
