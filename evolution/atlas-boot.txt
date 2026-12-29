@@ -2,9 +2,9 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=691 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37805 (documented=37805, doc_cov=100.0%) | debt_tags=0 | callers=125105 | dangling_refs=0 | unused=3
-  roadmap: DONE=66 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=19 | schema=v10
+  gs_files=692 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=37817 (documented=37817, doc_cov=100.0%) | debt_tags=0 | callers=125122 | dangling_refs=0 | unused=3
+  roadmap: DONE=66 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=21 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -37,4 +37,6 @@ GS-TIR-CLI-EXACT-ARITY	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-cli
 GS-NATIVE-O32-LEXICAL-LET-SHADOWING-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-lexical-let-v1
 GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
 GS-TIR-UNDEFINED-LOCAL-DIAGNOSTIC	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-undefined-local-rc22
+GS-NATIVE-O32-TRIVIA-TOKEN-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-fn-trivia-v1
+GS-SLICE-OVERLAP-MOVE	OPEN	std/slice.gs	gs-slice-overlap-move
 Ext: gs-atlas sync

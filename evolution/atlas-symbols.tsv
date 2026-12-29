@@ -19972,154 +19972,154 @@ std/slice.gs:541	bslice_cmp_r64	(acc:int, base:int, end_q:int, aptr:int, bptr:in
 std/slice.gs:554	bslice_cmp_chunk64	(acc:int, ci:int, nq:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cmp chunk64. Params: (acc, ci, nq, aptr, bptr). Returns: int.
 std/slice.gs:560	bslice_cmp_n	(a:int, aoff:int, b:int, boff:int, n:int) -> int	buf	Params: (a, aoff, b, boff, n). Returns: int (0 if equal, ua - ub on first differing byte).
 std/slice.gs:576	bslice_copy_rev_s	(dst:int, i:int, src:int) -> int	buf	[slice] bslice copy rev s. Params: (dst, i, src). Returns: int (dst pointer for chaining).
-std/slice.gs:582	bslice_move_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	[slice] bslice move n. Params: (dst, doff, src, soff, n). Returns: int (dst pointer for chaining).
-std/slice.gs:591	bslice_cstr_eq_bstep	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cstr eq bstep. Params: (acc, i, aptr, bptr). Returns: int (-1 keep going, 0 mismatch, 1 match at NUL).
-std/slice.gs:599	bslice_cstr_eq_u64_s	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 step. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi: 0=go, 1=done, 2=nul, 3=mismatch).
-std/slice.gs:613	bslice_cstr_eq_u64_r8	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r8. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:626	bslice_cstr_eq_u64_r64	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r64. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:639	bslice_cstr_eq_u64_chunk64	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 chunk64. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
-std/slice.gs:644	bslice_cstr_eq	(aptr:int, bptr:int, max_len:int) -> int	buf	[slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
-std/slice.gs:663	bslice_bswap64	(x:int) -> int	-	[slice] bslice bswap64. Params: (x). Returns: int (byte-reversed 64-bit word).
-std/slice.gs:672	bslice_rev_u64_s	(acc:int, i:int, ptr:int, n:int) -> int	buf	[slice] bslice rev u64 s. Params: (acc, i, ptr, n). Returns: int (acc).
-std/slice.gs:682	bslice_rev_u8_s	(acc:int, i:int, ptr:int, mlen:int) -> int	buf	[slice] bslice rev u8 s. Params: (acc, i, ptr, mlen). Returns: int (acc).
-std/slice.gs:692	bslice_reverse_n	(buf:int, off:int, n:int) -> int	buf	Params: (buf, off, n). Returns: int (buf pointer for chaining).
-std/slice.gs:705	bslice_cli_step_parse_nn	(b:int, i:int) -> int	buf	[slice] bslice cli step parse nn. Params: (b, i). Returns: int (state buffer pointer).
-std/slice.gs:721	bslice_cli_parse_nn	(b:int, arg_idx:int) -> int	buf	[slice] bslice cli parse nn. Parses non-negative decimal integer from argv[arg_idx]. Returns -1 on error.
-std/slice.gs:728	bslice_cli_step_cmp_str	(b:int, i:int) -> int	buf	[slice] bslice cli step cmp str. Params: (b, i). Returns: int (state buffer pointer).
-std/slice.gs:739	bslice_cli_eq_arg	(b:int, arg_idx:int, soff:int) -> int	buf	[slice] bslice cli eq arg. Matches argv[arg_idx] against NUL-terminated string at b+soff. Returns 1 if equal, 0 otherwise.
-std/slice.gs:749	bslice_eq_flag_root	(a:int) -> int	buf	[slice] bslice eq flag root. Matches NUL-terminated "--root". Returns 1 if equal, 0 otherwise.
-std/slice.gs:756	bslice_eq_flag_sha256	(a:int) -> int	buf	[slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
-std/slice.gs:761	bslice_eq_flag_check_elf64	(a:int) -> int	buf	[slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
-std/slice.gs:766	bslice_path_join_trim	(dst:int, dir:int, name:int) -> int	buf	[slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns len
-std/slice.gs:781	bslice_path_join_raw	(dst:int, a:int, b:int) -> int	buf	[slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
-std/slice.gs:793	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	[slice] bslice find sub step. Stateful substring search step over state buffer [hay, hlen, ndl, nlen, off, pos]. Returns match offset or neg
-std/slice.gs:815	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
-std/slice.gs:826	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
-std/slice.gs:842	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
-std/slice.gs:851	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
-std/slice.gs:862	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
-std/slice.gs:873	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
-std/slice.gs:886	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
-std/slice.gs:902	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
-std/slice.gs:906	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
-std/slice.gs:911	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
-std/slice.gs:917	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
-std/slice.gs:923	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
-std/slice.gs:929	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
-std/slice.gs:937	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
-std/slice.gs:941	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
-std/slice.gs:946	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
-std/slice.gs:955	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
-std/slice.gs:962	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
-std/slice.gs:967	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
-std/slice.gs:970	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
-std/slice.gs:974	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
-std/slice.gs:977	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
-std/slice.gs:1013	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
-std/slice.gs:1061	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
-std/slice.gs:1068	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
-std/slice.gs:1076	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
-std/slice.gs:1083	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
-std/slice.gs:1091	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
-std/slice.gs:1098	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
-std/slice.gs:1105	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
-std/slice.gs:1111	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
-std/slice.gs:1144	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
-std/slice.gs:1151	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
-std/slice.gs:1158	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
-std/slice.gs:1170	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
-std/slice.gs:1177	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
-std/slice.gs:1184	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
-std/slice.gs:1191	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
-std/slice.gs:1197	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
-std/slice.gs:1203	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
-std/slice.gs:1213	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
-std/slice.gs:1228	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
-std/slice.gs:1237	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
-std/slice.gs:1243	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
-std/slice.gs:1249	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
-std/slice.gs:1255	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
-std/slice.gs:1261	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
-std/slice.gs:1267	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
-std/slice.gs:1279	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
-std/slice.gs:1290	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
-std/slice.gs:1307	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
-std/slice.gs:1317	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
-std/slice.gs:1331	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
-std/slice.gs:1347	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
-std/slice.gs:1355	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
-std/slice.gs:1361	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
-std/slice.gs:1365	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
-std/slice.gs:1368	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
-std/slice.gs:1376	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
-std/slice.gs:1384	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
-std/slice.gs:1399	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
-std/slice.gs:1408	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
-std/slice.gs:1413	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
-std/slice.gs:1418	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
-std/slice.gs:1427	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
-std/slice.gs:1431	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
-std/slice.gs:1447	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
-std/slice.gs:1460	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
-std/slice.gs:1474	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
-std/slice.gs:1487	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
-std/slice.gs:1499	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
-std/slice.gs:1512	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
-std/slice.gs:1524	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
-std/slice.gs:1533	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
-std/slice.gs:1544	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
-std/slice.gs:1556	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
-std/slice.gs:1568	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
-std/slice.gs:1579	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
-std/slice.gs:1589	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
-std/slice.gs:1598	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
-std/slice.gs:1608	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
-std/slice.gs:1618	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
-std/slice.gs:1628	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
-std/slice.gs:1634	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
-std/slice.gs:1642	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
-std/slice.gs:1649	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
-std/slice.gs:1653	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
-std/slice.gs:1673	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
-std/slice.gs:1689	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
-std/slice.gs:1702	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
-std/slice.gs:1715	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
-std/slice.gs:1719	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
-std/slice.gs:1724	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
-std/slice.gs:1729	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
-std/slice.gs:1733	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
-std/slice.gs:1737	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
-std/slice.gs:1742	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
-std/slice.gs:1746	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
-std/slice.gs:1749	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
-std/slice.gs:1753	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
-std/slice.gs:1756	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
-std/slice.gs:1759	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	Returns 1 if first n bytes at a and b match (1 when n <= 0).
-std/slice.gs:1763	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
-std/slice.gs:1768	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
-std/slice.gs:1771	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
-std/slice.gs:1775	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
-std/slice.gs:1779	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
-std/slice.gs:1783	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
-std/slice.gs:1793	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
-std/slice.gs:1800	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
-std/slice.gs:1809	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
-std/slice.gs:1817	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
-std/slice.gs:1825	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
-std/slice.gs:1829	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
-std/slice.gs:1840	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
-std/slice.gs:1845	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
-std/slice.gs:1852	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1865	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1871	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
-std/slice.gs:1884	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
-std/slice.gs:1895	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
-std/slice.gs:1904	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
-std/slice.gs:1907	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
-std/slice.gs:1910	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
-std/slice.gs:1913	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
-std/slice.gs:1917	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
-std/slice.gs:1924	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
+std/slice.gs:582	bslice_move_n	(dst:int, doff:int, src:int, soff:int, n:int) -> int	buf	Return the original dst base pointer; n <= 0 returns dst without touching memory.
+std/slice.gs:592	bslice_cstr_eq_bstep	(acc:int, i:int, aptr:int, bptr:int) -> int	buf	[slice] bslice cstr eq bstep. Params: (acc, i, aptr, bptr). Returns: int (-1 keep going, 0 mismatch, 1 match at NUL).
+std/slice.gs:600	bslice_cstr_eq_u64_s	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 step. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi: 0=go, 1=done, 2=nul, 3=mismatch).
+std/slice.gs:614	bslice_cstr_eq_u64_r8	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r8. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:627	bslice_cstr_eq_u64_r64	(st:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 r64. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:640	bslice_cstr_eq_u64_chunk64	(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int	buf	[slice] bslice cstr eq u64 chunk64. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+std/slice.gs:645	bslice_cstr_eq	(aptr:int, bptr:int, max_len:int) -> int	buf	[slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
+std/slice.gs:664	bslice_bswap64	(x:int) -> int	-	[slice] bslice bswap64. Params: (x). Returns: int (byte-reversed 64-bit word).
+std/slice.gs:673	bslice_rev_u64_s	(acc:int, i:int, ptr:int, n:int) -> int	buf	[slice] bslice rev u64 s. Params: (acc, i, ptr, n). Returns: int (acc).
+std/slice.gs:683	bslice_rev_u8_s	(acc:int, i:int, ptr:int, mlen:int) -> int	buf	[slice] bslice rev u8 s. Params: (acc, i, ptr, mlen). Returns: int (acc).
+std/slice.gs:693	bslice_reverse_n	(buf:int, off:int, n:int) -> int	buf	Params: (buf, off, n). Returns: int (buf pointer for chaining).
+std/slice.gs:706	bslice_cli_step_parse_nn	(b:int, i:int) -> int	buf	[slice] bslice cli step parse nn. Params: (b, i). Returns: int (state buffer pointer).
+std/slice.gs:722	bslice_cli_parse_nn	(b:int, arg_idx:int) -> int	buf	[slice] bslice cli parse nn. Parses non-negative decimal integer from argv[arg_idx]. Returns -1 on error.
+std/slice.gs:729	bslice_cli_step_cmp_str	(b:int, i:int) -> int	buf	[slice] bslice cli step cmp str. Params: (b, i). Returns: int (state buffer pointer).
+std/slice.gs:740	bslice_cli_eq_arg	(b:int, arg_idx:int, soff:int) -> int	buf	[slice] bslice cli eq arg. Matches argv[arg_idx] against NUL-terminated string at b+soff. Returns 1 if equal, 0 otherwise.
+std/slice.gs:750	bslice_eq_flag_root	(a:int) -> int	buf	[slice] bslice eq flag root. Matches NUL-terminated "--root". Returns 1 if equal, 0 otherwise.
+std/slice.gs:757	bslice_eq_flag_sha256	(a:int) -> int	buf	[slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
+std/slice.gs:762	bslice_eq_flag_check_elf64	(a:int) -> int	buf	[slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
+std/slice.gs:767	bslice_path_join_trim	(dst:int, dir:int, name:int) -> int	buf	[slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns len
+std/slice.gs:782	bslice_path_join_raw	(dst:int, a:int, b:int) -> int	buf	[slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
+std/slice.gs:794	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	[slice] bslice find sub step. Stateful substring search step over state buffer [hay, hlen, ndl, nlen, off, pos]. Returns match offset or neg
+std/slice.gs:816	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
+std/slice.gs:827	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
+std/slice.gs:843	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
+std/slice.gs:852	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
+std/slice.gs:863	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
+std/slice.gs:874	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
+std/slice.gs:887	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
+std/slice.gs:903	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
+std/slice.gs:907	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
+std/slice.gs:912	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
+std/slice.gs:918	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
+std/slice.gs:924	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
+std/slice.gs:930	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
+std/slice.gs:938	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
+std/slice.gs:942	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
+std/slice.gs:947	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
+std/slice.gs:956	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
+std/slice.gs:963	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
+std/slice.gs:968	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
+std/slice.gs:971	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
+std/slice.gs:975	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
+std/slice.gs:978	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
+std/slice.gs:1014	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
+std/slice.gs:1062	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
+std/slice.gs:1069	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
+std/slice.gs:1077	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
+std/slice.gs:1084	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
+std/slice.gs:1092	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
+std/slice.gs:1099	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
+std/slice.gs:1106	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
+std/slice.gs:1112	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
+std/slice.gs:1145	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
+std/slice.gs:1152	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
+std/slice.gs:1159	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
+std/slice.gs:1171	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
+std/slice.gs:1178	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
+std/slice.gs:1185	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
+std/slice.gs:1192	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
+std/slice.gs:1198	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
+std/slice.gs:1204	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
+std/slice.gs:1214	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
+std/slice.gs:1229	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
+std/slice.gs:1238	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
+std/slice.gs:1244	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
+std/slice.gs:1250	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
+std/slice.gs:1256	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
+std/slice.gs:1262	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
+std/slice.gs:1268	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
+std/slice.gs:1280	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
+std/slice.gs:1291	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
+std/slice.gs:1308	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
+std/slice.gs:1318	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
+std/slice.gs:1332	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
+std/slice.gs:1348	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
+std/slice.gs:1356	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
+std/slice.gs:1362	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
+std/slice.gs:1366	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
+std/slice.gs:1369	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
+std/slice.gs:1377	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
+std/slice.gs:1385	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
+std/slice.gs:1400	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
+std/slice.gs:1409	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
+std/slice.gs:1414	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
+std/slice.gs:1419	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
+std/slice.gs:1428	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
+std/slice.gs:1432	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
+std/slice.gs:1448	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
+std/slice.gs:1461	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
+std/slice.gs:1475	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
+std/slice.gs:1488	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
+std/slice.gs:1500	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
+std/slice.gs:1513	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
+std/slice.gs:1525	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
+std/slice.gs:1534	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
+std/slice.gs:1545	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
+std/slice.gs:1557	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
+std/slice.gs:1569	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
+std/slice.gs:1580	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
+std/slice.gs:1590	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
+std/slice.gs:1599	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
+std/slice.gs:1609	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
+std/slice.gs:1619	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
+std/slice.gs:1629	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
+std/slice.gs:1635	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
+std/slice.gs:1643	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
+std/slice.gs:1650	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
+std/slice.gs:1654	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
+std/slice.gs:1674	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
+std/slice.gs:1690	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
+std/slice.gs:1703	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
+std/slice.gs:1716	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
+std/slice.gs:1720	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
+std/slice.gs:1725	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
+std/slice.gs:1730	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
+std/slice.gs:1734	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
+std/slice.gs:1738	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
+std/slice.gs:1743	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
+std/slice.gs:1747	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
+std/slice.gs:1750	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
+std/slice.gs:1754	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
+std/slice.gs:1757	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
+std/slice.gs:1760	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	Returns 1 if first n bytes at a and b match (1 when n <= 0).
+std/slice.gs:1764	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
+std/slice.gs:1769	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
+std/slice.gs:1772	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
+std/slice.gs:1776	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
+std/slice.gs:1780	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
+std/slice.gs:1784	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
+std/slice.gs:1794	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
+std/slice.gs:1801	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
+std/slice.gs:1810	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
+std/slice.gs:1818	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
+std/slice.gs:1826	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
+std/slice.gs:1830	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
+std/slice.gs:1841	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
+std/slice.gs:1846	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
+std/slice.gs:1853	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1866	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1872	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
+std/slice.gs:1885	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
+std/slice.gs:1896	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
+std/slice.gs:1905	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
+std/slice.gs:1908	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
+std/slice.gs:1911	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
+std/slice.gs:1914	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
+std/slice.gs:1918	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
+std/slice.gs:1925	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
 std/sqlite_ro_core.gs:13	std_sqlite_magic0	() -> int	-	[sqlite ro core] std sqlite magic0. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:15	std_sqlite_magic1	() -> int	-	[sqlite ro core] std sqlite magic1. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:17	std_sqlite_magic2	() -> int	-	[sqlite ro core] std sqlite magic2. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -21150,6 +21150,18 @@ tests/std/phase24_http_kv_gate.gs:2716	run_v10_b	(s:ints) -> ints	-	Run phase24 
 tests/std/phase24_http_kv_gate.gs:2718	run_v10_c	(s:ints) -> ints	-	Run phase24 regression suite v10 batch C.
 tests/std/phase24_http_kv_gate.gs:2721	finish	(s:ints) -> ints	-	Write final phase24 gate summary header, counts, and magic word.
 tests/std/phase24_http_kv_gate.gs:2732	main	(s:ints) -> ints	-	Entry point executing all phase24 HTTP and KV contract suites.
+tests/std/slice_overlap_move_gate.gs:4	mv_pattern	(i:int)->int	-	Independent nonuniform byte pattern for a caller-owned synthetic buffer.
+tests/std/slice_overlap_move_gate.gs:6	mv_init	(p:int,i:int)->int	buf	Initialize one byte from the independent snapshot pattern and return the same base.
+tests/std/slice_overlap_move_gate.gs:10	mv_check	(ok:int,i:int,p:int,d:int,s:int,n:int)->int	buf	Expected post-memmove byte from the ORIGINAL snapshot, not incrementally copied data.
+tests/std/slice_overlap_move_gate.gs:17	mv_run	(p:int,size:int,d:int,s:int,n:int,mode:int)->bool	buf	The return must always be original dst base, not its effective dst+doff.
+tests/std/slice_overlap_move_gate.gs:28	mv_case	(ok:int,i:int,p:int)->int	buf	Every source/destination range stays inside the same valid 32B mapped buffer.
+tests/std/slice_overlap_move_gate.gs:35	mv_dense4	(p:int,d:int,s:int,n:int)->bool	buf	One dense layout through all four ways of representing its effective ranges.
+tests/std/slice_overlap_move_gate.gs:41	mv_dense	(p:int)->bool	buf	non-overlap, exact alias and effective ranges ending exactly at capacity.
+tests/std/slice_overlap_move_gate.gs:54	mv_init_other	(p:int,i:int)->int	buf	Prepare a different destination snapshot for independent nonalias byte regions.
+tests/std/slice_overlap_move_gate.gs:57	mv_check_other	(ok:int,i:int,p:int,d:int,s:int,n:int)->int	buf	Compare an independent destination byte against source snapshot or original destination pattern.
+tests/std/slice_overlap_move_gate.gs:64	mv_disjoint	(p:int,q:int)->bool	buf	distinct nonzero offsets and different effective absolute-address order.
+tests/std/slice_overlap_move_gate.gs:76	mv_nonpositive	(p:int)->bool	buf	Nonpositive counts preserve valid caller bytes and return original base.
+tests/std/slice_overlap_move_gate.gs:84	main	()->int	mmap,exit	Deterministic independent memmove snapshot oracle over valid caller buffers only.
 tests/std/verify_dns_tls_gate.gs:10	chk_dns_a	() -> int	-	Run DNS header and scratch-size unit assertions (batch A).
 tests/std/verify_dns_tls_gate.gs:26	chk_dns_b	() -> int	-	Run DNS question validation unit assertions (batch B).
 tests/std/verify_dns_tls_gate.gs:42	chk_dns_c	() -> int	-	Run DNS name-skipping and compression-pointer assertions (batch C).
@@ -31373,128 +31385,128 @@ tools/gs-gso-linker/gs_o32_backend.gs:777	scan_beq_step	(b:int, i:int) -> int	bu
 tools/gs-gso-linker/gs_o32_backend.gs:790	is_beq_at	(b:int, p:int, lim:int) -> int	buf	Checks whether position pos starts a function body '=' token.
 tools/gs-gso-linker/gs_o32_backend.gs:800	scan_beq	(b:int, pos:int, lim:int) -> int	buf	Finds the '=' delimiter introducing a function expression body.
 tools/gs-gso-linker/gs_o32_backend.gs:817	parse_fns_step	(b:int, i:int) -> int	buf	Parses one top-level function definition into the symbol table.
-tools/gs-gso-linker/gs_o32_backend.gs:885	sym_zero_step	(b:int, i:int) -> int	buf	Clears one slot in the symbol hash table.
-tools/gs-gso-linker/gs_o32_backend.gs:891	sym_hash_step	(acc:int, i:int, b:int) -> int	buf	Mixes one byte into the FNV-style symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:896	sym_hash_step4	(acc:int, i:int, b:int) -> int	buf	Mixes a 4-byte chunk into the symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:905	sym_hash_tail	(b:int, off:int, base:int, len:int, h:int) -> int	buf	Mixes trailing 0..3 bytes into the symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:922	sym_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a function name slice.
-tools/gs-gso-linker/gs_o32_backend.gs:976	sym_insert_step	(acc:int, probe:int, b:int) -> int	buf	Probes and inserts a symbol index into the hash table.
-tools/gs-gso-linker/gs_o32_backend.gs:987	assign_sym_step	(b:int, i:int) -> int	buf	Assigns a symbol table entry and hash slot for one function.
-tools/gs-gso-linker/gs_o32_backend.gs:1004	lookup_sym_step	(acc:int, probe:int, b:int) -> int	buf	Probes one slot in the symbol hash table during lookup.
-tools/gs-gso-linker/gs_o32_backend.gs:1017	lookup_sym	(b:int, off:int, len:int) -> int	buf	Looks up a function symbol index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1035	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
-tools/gs-gso-linker/gs_o32_backend.gs:1040	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
-tools/gs-gso-linker/gs_o32_backend.gs:1051	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1074	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
-tools/gs-gso-linker/gs_o32_backend.gs:1088	lex_reserve	(b:int, off:int, len:int) -> int	buf	Reserves a fresh expression-let slot without making its binder visible to its initializer.
-tools/gs-gso-linker/gs_o32_backend.gs:1097	lex_activate	(b:int, idx:int) -> int	buf	Makes an initialized lexical expression slot visible and invalidates name-cache entries.
-tools/gs-gso-linker/gs_o32_backend.gs:1108	lex_release	(b:int, idx:int) -> int	buf	Restores outer visibility when the lexical expression ends; slots unwind LIFO.
-tools/gs-gso-linker/gs_o32_backend.gs:1118	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1133	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
-tools/gs-gso-linker/gs_o32_backend.gs:1139	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
-tools/gs-gso-linker/gs_o32_backend.gs:1150	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
-tools/gs-gso-linker/gs_o32_backend.gs:1179	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1184	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1189	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
-tools/gs-gso-linker/gs_o32_backend.gs:1200	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
-tools/gs-gso-linker/gs_o32_backend.gs:1205	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
-tools/gs-gso-linker/gs_o32_backend.gs:1211	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1216	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
-tools/gs-gso-linker/gs_o32_backend.gs:1242	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
-tools/gs-gso-linker/gs_o32_backend.gs:1279	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
-tools/gs-gso-linker/gs_o32_backend.gs:1319	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
-tools/gs-gso-linker/gs_o32_backend.gs:1370	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
-tools/gs-gso-linker/gs_o32_backend.gs:1499	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1514	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
-tools/gs-gso-linker/gs_o32_backend.gs:1544	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1572	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1606	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
-tools/gs-gso-linker/gs_o32_backend.gs:1618	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
-tools/gs-gso-linker/gs_o32_backend.gs:1622	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
-tools/gs-gso-linker/gs_o32_backend.gs:1631	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
-tools/gs-gso-linker/gs_o32_backend.gs:1683	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1690	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
-tools/gs-gso-linker/gs_o32_backend.gs:1704	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1721	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
-tools/gs-gso-linker/gs_o32_backend.gs:1739	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
-tools/gs-gso-linker/gs_o32_backend.gs:1742	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1745	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1750	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
-tools/gs-gso-linker/gs_o32_backend.gs:1753	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1762	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
-tools/gs-gso-linker/gs_o32_backend.gs:1769	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1781	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1789	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
-tools/gs-gso-linker/gs_o32_backend.gs:1795	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
-tools/gs-gso-linker/gs_o32_backend.gs:1806	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
-tools/gs-gso-linker/gs_o32_backend.gs:1819	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
-tools/gs-gso-linker/gs_o32_backend.gs:1827	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
-tools/gs-gso-linker/gs_o32_backend.gs:1836	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1854	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
-tools/gs-gso-linker/gs_o32_backend.gs:1877	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
-tools/gs-gso-linker/gs_o32_backend.gs:1902	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
-tools/gs-gso-linker/gs_o32_backend.gs:2103	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
-tools/gs-gso-linker/gs_o32_backend.gs:2110	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2151	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:2157	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
-tools/gs-gso-linker/gs_o32_backend.gs:2293	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2308	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2318	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2324	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2332	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
-tools/gs-gso-linker/gs_o32_backend.gs:2342	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
-tools/gs-gso-linker/gs_o32_backend.gs:2357	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
-tools/gs-gso-linker/gs_o32_backend.gs:2363	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2368	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2373	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2378	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
-tools/gs-gso-linker/gs_o32_backend.gs:2392	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
-tools/gs-gso-linker/gs_o32_backend.gs:2410	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2423	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
-tools/gs-gso-linker/gs_o32_backend.gs:2433	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2455	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
-tools/gs-gso-linker/gs_o32_backend.gs:2464	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2489	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2551	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
-tools/gs-gso-linker/gs_o32_backend.gs:2559	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2570	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
-tools/gs-gso-linker/gs_o32_backend.gs:2585	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
-tools/gs-gso-linker/gs_o32_backend.gs:2591	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
-tools/gs-gso-linker/gs_o32_backend.gs:2614	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:2637	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2642	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2647	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2656	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2665	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
-tools/gs-gso-linker/gs_o32_backend.gs:2673	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2681	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
-tools/gs-gso-linker/gs_o32_backend.gs:2691	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
-tools/gs-gso-linker/gs_o32_backend.gs:2700	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2716	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
-tools/gs-gso-linker/gs_o32_backend.gs:2724	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
-tools/gs-gso-linker/gs_o32_backend.gs:2728	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
-tools/gs-gso-linker/gs_o32_backend.gs:2751	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2771	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
-tools/gs-gso-linker/gs_o32_backend.gs:2793	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:2800	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
-tools/gs-gso-linker/gs_o32_backend.gs:2806	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
-tools/gs-gso-linker/gs_o32_backend.gs:2814	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:2824	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
-tools/gs-gso-linker/gs_o32_backend.gs:2830	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
-tools/gs-gso-linker/gs_o32_backend.gs:2842	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
-tools/gs-gso-linker/gs_o32_backend.gs:2856	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
-tools/gs-gso-linker/gs_o32_backend.gs:2870	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
-tools/gs-gso-linker/gs_o32_backend.gs:2882	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
-tools/gs-gso-linker/gs_o32_backend.gs:2899	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
-tools/gs-gso-linker/gs_o32_backend.gs:2905	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
-tools/gs-gso-linker/gs_o32_backend.gs:2914	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2921	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
-tools/gs-gso-linker/gs_o32_backend.gs:2933	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2946	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
-tools/gs-gso-linker/gs_o32_backend.gs:2974	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:2998	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
-tools/gs-gso-linker/gs_o32_backend.gs:3008	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:3082	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
+tools/gs-gso-linker/gs_o32_backend.gs:887	sym_zero_step	(b:int, i:int) -> int	buf	Clears one slot in the symbol hash table.
+tools/gs-gso-linker/gs_o32_backend.gs:893	sym_hash_step	(acc:int, i:int, b:int) -> int	buf	Mixes one byte into the FNV-style symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:898	sym_hash_step4	(acc:int, i:int, b:int) -> int	buf	Mixes a 4-byte chunk into the symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:907	sym_hash_tail	(b:int, off:int, base:int, len:int, h:int) -> int	buf	Mixes trailing 0..3 bytes into the symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:924	sym_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a function name slice.
+tools/gs-gso-linker/gs_o32_backend.gs:978	sym_insert_step	(acc:int, probe:int, b:int) -> int	buf	Probes and inserts a symbol index into the hash table.
+tools/gs-gso-linker/gs_o32_backend.gs:989	assign_sym_step	(b:int, i:int) -> int	buf	Assigns a symbol table entry and hash slot for one function.
+tools/gs-gso-linker/gs_o32_backend.gs:1006	lookup_sym_step	(acc:int, probe:int, b:int) -> int	buf	Probes one slot in the symbol hash table during lookup.
+tools/gs-gso-linker/gs_o32_backend.gs:1019	lookup_sym	(b:int, off:int, len:int) -> int	buf	Looks up a function symbol index by name slice, or -1.
+tools/gs-gso-linker/gs_o32_backend.gs:1037	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
+tools/gs-gso-linker/gs_o32_backend.gs:1042	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
+tools/gs-gso-linker/gs_o32_backend.gs:1053	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
+tools/gs-gso-linker/gs_o32_backend.gs:1076	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
+tools/gs-gso-linker/gs_o32_backend.gs:1090	lex_reserve	(b:int, off:int, len:int) -> int	buf	Reserves a fresh expression-let slot without making its binder visible to its initializer.
+tools/gs-gso-linker/gs_o32_backend.gs:1099	lex_activate	(b:int, idx:int) -> int	buf	Makes an initialized lexical expression slot visible and invalidates name-cache entries.
+tools/gs-gso-linker/gs_o32_backend.gs:1110	lex_release	(b:int, idx:int) -> int	buf	Restores outer visibility when the lexical expression ends; slots unwind LIFO.
+tools/gs-gso-linker/gs_o32_backend.gs:1120	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:1135	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
+tools/gs-gso-linker/gs_o32_backend.gs:1141	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
+tools/gs-gso-linker/gs_o32_backend.gs:1152	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
+tools/gs-gso-linker/gs_o32_backend.gs:1181	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1186	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1191	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
+tools/gs-gso-linker/gs_o32_backend.gs:1202	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
+tools/gs-gso-linker/gs_o32_backend.gs:1207	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
+tools/gs-gso-linker/gs_o32_backend.gs:1213	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1218	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
+tools/gs-gso-linker/gs_o32_backend.gs:1244	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
+tools/gs-gso-linker/gs_o32_backend.gs:1281	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
+tools/gs-gso-linker/gs_o32_backend.gs:1321	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
+tools/gs-gso-linker/gs_o32_backend.gs:1372	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
+tools/gs-gso-linker/gs_o32_backend.gs:1501	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1516	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
+tools/gs-gso-linker/gs_o32_backend.gs:1546	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1574	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1608	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
+tools/gs-gso-linker/gs_o32_backend.gs:1620	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
+tools/gs-gso-linker/gs_o32_backend.gs:1624	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
+tools/gs-gso-linker/gs_o32_backend.gs:1633	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
+tools/gs-gso-linker/gs_o32_backend.gs:1685	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1692	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
+tools/gs-gso-linker/gs_o32_backend.gs:1706	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1723	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
+tools/gs-gso-linker/gs_o32_backend.gs:1741	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
+tools/gs-gso-linker/gs_o32_backend.gs:1744	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1747	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1752	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
+tools/gs-gso-linker/gs_o32_backend.gs:1755	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1764	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
+tools/gs-gso-linker/gs_o32_backend.gs:1771	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1783	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:1791	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
+tools/gs-gso-linker/gs_o32_backend.gs:1797	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
+tools/gs-gso-linker/gs_o32_backend.gs:1808	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
+tools/gs-gso-linker/gs_o32_backend.gs:1821	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:1829	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
+tools/gs-gso-linker/gs_o32_backend.gs:1838	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1856	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
+tools/gs-gso-linker/gs_o32_backend.gs:1879	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
+tools/gs-gso-linker/gs_o32_backend.gs:1904	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
+tools/gs-gso-linker/gs_o32_backend.gs:2105	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
+tools/gs-gso-linker/gs_o32_backend.gs:2112	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2153	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:2159	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
+tools/gs-gso-linker/gs_o32_backend.gs:2295	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2310	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2320	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2326	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2334	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
+tools/gs-gso-linker/gs_o32_backend.gs:2344	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
+tools/gs-gso-linker/gs_o32_backend.gs:2359	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
+tools/gs-gso-linker/gs_o32_backend.gs:2365	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2370	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2375	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2380	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
+tools/gs-gso-linker/gs_o32_backend.gs:2394	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
+tools/gs-gso-linker/gs_o32_backend.gs:2412	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2425	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
+tools/gs-gso-linker/gs_o32_backend.gs:2435	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2457	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
+tools/gs-gso-linker/gs_o32_backend.gs:2466	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2491	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2553	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
+tools/gs-gso-linker/gs_o32_backend.gs:2561	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2572	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
+tools/gs-gso-linker/gs_o32_backend.gs:2587	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
+tools/gs-gso-linker/gs_o32_backend.gs:2593	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
+tools/gs-gso-linker/gs_o32_backend.gs:2616	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:2639	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2644	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2649	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2658	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2667	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
+tools/gs-gso-linker/gs_o32_backend.gs:2675	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2683	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
+tools/gs-gso-linker/gs_o32_backend.gs:2693	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
+tools/gs-gso-linker/gs_o32_backend.gs:2702	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2718	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
+tools/gs-gso-linker/gs_o32_backend.gs:2726	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
+tools/gs-gso-linker/gs_o32_backend.gs:2730	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
+tools/gs-gso-linker/gs_o32_backend.gs:2753	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2773	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
+tools/gs-gso-linker/gs_o32_backend.gs:2795	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:2802	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
+tools/gs-gso-linker/gs_o32_backend.gs:2808	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
+tools/gs-gso-linker/gs_o32_backend.gs:2816	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:2826	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
+tools/gs-gso-linker/gs_o32_backend.gs:2832	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
+tools/gs-gso-linker/gs_o32_backend.gs:2844	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
+tools/gs-gso-linker/gs_o32_backend.gs:2858	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
+tools/gs-gso-linker/gs_o32_backend.gs:2872	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
+tools/gs-gso-linker/gs_o32_backend.gs:2884	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
+tools/gs-gso-linker/gs_o32_backend.gs:2901	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
+tools/gs-gso-linker/gs_o32_backend.gs:2907	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
+tools/gs-gso-linker/gs_o32_backend.gs:2916	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2923	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
+tools/gs-gso-linker/gs_o32_backend.gs:2935	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2948	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
+tools/gs-gso-linker/gs_o32_backend.gs:2976	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:3000	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
+tools/gs-gso-linker/gs_o32_backend.gs:3010	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:3084	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
 tools/gs-gso-linker/gs_relink_dgram.gs:43	memcpy_buf	(b:int, dst:int, src:int, n:int) -> int	buf	gs_relink_dgram: memcpy buf [effect(mmap)] (b, dst, src, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:48	zero_buf	(b:int, dst:int, n:int) -> int	buf	gs_relink_dgram: zero buf [effect(mmap)] (b, dst, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:87	parse_num_step	(b:int, _i:int) -> int	buf	gs_relink_dgram: parse num step [effect(mmap)] (b, _i) -> int.

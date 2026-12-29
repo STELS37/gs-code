@@ -1,0 +1,30 @@
+Native GS and O32 function-keyword line-comment trivia (v1)
+
+The native seed accepts an immediate line comment after the token fn,
+for example when a comment and newline separate fn from its following
+function name. The O32 top-level scanner formerly required a whitespace
+byte immediately after fn, even though its existing whitespace skipper
+already recognizes line comments. Thus it could silently omit an otherwise
+valid function. The correction accepts the same existing whitespace or
+exact adjacent // bytes with both bytes inside the source bounds. It does
+not accept an arbitrary slash, block comments, or keyword prefixes as a
+function boundary. Existing name scanning and code generation are unchanged.
+
+The compiled-object cache record epoch is 5, distinct from earlier ABI
+and lexical fixes, so older emitted sections cannot mask this discovery
+correction.
+
+The fixture checks 50 common valid scalar identity forms, including
+spaces, tabs, LF/CRLF, comments at every token gap, adjacent // comments,
+doc-comment/double-line and raw UTF-8 comment text, and ordinary effect
+annotations. Two native artifacts and two O32 emitters must be
+byte-identical and zero-libc. Each valid form checks two dynamic signed
+scalar inputs and exact emitted section function identities. The local
+O32 test linker is not the production linker or deployment proof.
+
+Seven malformed or noncommon neighboring tokens are tested only for
+non-expansion of existing O32 discovery (no additional function);
+native compilation rejects the corresponding source. This does not
+claim a general O32 malformed-input rejection: its preexisting partial
+scanner can successfully emit the one unrelated valid main. A separate
+block-comment and general grammar acceptance contract remains open.

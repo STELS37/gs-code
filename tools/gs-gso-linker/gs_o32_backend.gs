@@ -831,7 +831,9 @@ fn parse_fns_step(b:int, i:int) -> int =
       (p1e + 2 < lim &&
        buf_byte(b, 2621440 + p1e) == 102 &&
        buf_byte(b, 2621440 + p1e + 1) == 110 &&
-       bslice_is_ws(buf_byte(b, 2621440 + p1e + 2)) == 1) ? (
+       (bslice_is_ws(buf_byte(b, 2621440 + p1e + 2)) == 1 ||
+        (p1e + 3 < lim && buf_byte(b, 2621440 + p1e + 2) == 47 &&
+         buf_byte(b, 2621440 + p1e + 3) == 47))) ? (
         let p2 = w22_gs_o32_backend_3631be_skip_ws(b, p1e + 2, lim) in
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in
@@ -2719,9 +2721,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: block-frame stores, call ABI, and expression-let lexical visibility changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, and fn line-comment trivia changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 4;
+fn o32_cas_format_epoch() -> int = 5;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
