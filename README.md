@@ -62,4 +62,8 @@ For a small standalone native data utility, try the [literal byte-pattern search
 
 For a small standalone native data utility, try the [reversible byte-pair layout](examples/pure-gs/local_byte_pair_layout.txt) example with exact opaque input and inverse permutation checks.
 
+For a bounded multi-module offline application, try the [Reading Log source lifecycle](examples/pure-gs/local_reading_log.txt): exact pinned builds, explicit v1/v2 data migration, and an additive report edit without changing the original entrypoints.
+
+For a bounded multi-module offline application with explicit v1/v2 data formats and migration, try the [local text metrics reference](examples/pure-gs/local_text_metrics.txt).
+
 Historical evolution logs and earlier README revisions remain preserved in Git history (`git log README.md`).

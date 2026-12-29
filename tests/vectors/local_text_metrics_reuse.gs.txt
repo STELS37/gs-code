@@ -1,0 +1,386 @@
+import "examples/pure-gs/local_text_metrics_core.gs"
+
+/// Fill exactly n ordinary repeated/alternating input bytes; remaining bytes retain previous input.
+effect(mmap) fn tm_reuse_stage_step(p:int,i:int,a:int,b:int)->int =
+  let w=buf_set_byte(p,i,(i%2)==0 ? a : b) in p+(w&0);
+
+/// Exact repeated/alternating source-byte check; the analyzer must not modify input bytes.
+effect(mmap) fn tm_reuse_check_step(ok:int,i:int,p:int,a:int,b:int)->int =
+  ok==1 && buf_byte(p,i)==((i%2)==0 ? a : b) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for max_single_token.
+effect(mmap) fn tmr_01(p:int)->int =
+  let stage=iterate(tm_reuse_stage_step,4096,p,120,120) in
+  let r=tm_analyze(stage,4096) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   iterate(tm_reuse_check_step,4096,1,p+(r&0),120,120)==1 &&
+   buf_u64(s,0)==4096 &&
+   buf_u64(s,8)==4096 &&
+   buf_u64(s,16)==1 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==4096 &&
+   buf_u64(s,48)==4096 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==4096 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==4096) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for empty_after_max.
+effect(mmap) fn tmr_02(p:int)->int =
+  let r=tm_analyze(p,0) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==0) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for max_dense_lf.
+effect(mmap) fn tmr_03(p:int)->int =
+  let stage=iterate(tm_reuse_stage_step,4096,p,10,10) in
+  let r=tm_analyze(stage,4096) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   iterate(tm_reuse_check_step,4096,1,p+(r&0),10,10)==1 &&
+   buf_u64(s,0)==4096 &&
+   buf_u64(s,8)==4096 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==4096 &&
+   buf_u64(s,32)==4096 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==1 &&
+   buf_u64(s,64)==4096 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==4096) ? 1 : 0;
+
+/// Write exact source bytes for short_after_dense, group 0.
+effect(mmap) fn tmr_04_write_0(p:int)->int =
+  let w0=buf_set_byte(p,0,97) in
+  let w1=buf_set_byte(p,1,98) in
+  let w2=buf_set_byte(p,2,99) in
+  p+((w0+w1+w2)&0);
+
+/// Check source bytes remain unchanged for short_after_dense, group 0.
+effect(mmap) fn tmr_04_check_0(p:int)->int =
+  (buf_byte(p,0)==97 && buf_byte(p,1)==98 && buf_byte(p,2)==99) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for short_after_dense.
+effect(mmap) fn tmr_04(p:int)->int =
+  let q0=tmr_04_write_0(p) in
+  let r=tm_analyze(q0,3) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   tmr_04_check_0(p+(r&0))==1 &&
+   buf_u64(s,0)==3 &&
+   buf_u64(s,8)==3 &&
+   buf_u64(s,16)==1 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==3 &&
+   buf_u64(s,48)==3 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==3 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==3) ? 1 : 0;
+
+/// Write exact source bytes for valid_four_byte_across_chunk, group 0.
+effect(mmap) fn tmr_05_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,7016996765293437281) in
+  let w1=buf_set_u64(p,8,7016996765293437281) in
+  let w2=buf_set_u64(p,16,7016996765293437281) in
+  let w3=buf_set_u64(p,24,7016996765293437281) in
+  let w4=buf_set_u64(p,32,7016996765293437281) in
+  let w5=buf_set_u64(p,40,7016996765293437281) in
+  let w6=buf_set_u64(p,48,7016996765293437281) in
+  let w7=buf_set_u64(p,56,(0 - 1125511360992419487)) in
+  let w8=buf_set_byte(p,64,159) in
+  let w9=buf_set_byte(p,65,152) in
+  let w10=buf_set_byte(p,66,128) in
+  let w11=buf_set_byte(p,67,32) in
+  let w12=buf_set_byte(p,68,195) in
+  let w13=buf_set_byte(p,69,169) in
+  let w14=buf_set_byte(p,70,10) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11+w12+w13+w14)&0);
+
+/// Check source bytes remain unchanged for valid_four_byte_across_chunk, group 0.
+effect(mmap) fn tmr_05_check_0(p:int)->int =
+  (buf_u64(p,0)==7016996765293437281 && buf_u64(p,8)==7016996765293437281 && buf_u64(p,16)==7016996765293437281 && buf_u64(p,24)==7016996765293437281 && buf_u64(p,32)==7016996765293437281 && buf_u64(p,40)==7016996765293437281 && buf_u64(p,48)==7016996765293437281 && buf_u64(p,56)==(0 - 1125511360992419487) && buf_byte(p,64)==159 && buf_byte(p,65)==152 && buf_byte(p,66)==128 && buf_byte(p,67)==32 && buf_byte(p,68)==195 && buf_byte(p,69)==169 && buf_byte(p,70)==10) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for valid_four_byte_across_chunk.
+effect(mmap) fn tmr_05(p:int)->int =
+  let q0=tmr_05_write_0(p) in
+  let r=tm_analyze(q0,71) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   tmr_05_check_0(p+(r&0))==1 &&
+   buf_u64(s,0)==71 &&
+   buf_u64(s,8)==67 &&
+   buf_u64(s,16)==2 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==2 &&
+   buf_u64(s,40)==64 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==1 &&
+   buf_u64(s,64)==71 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==71) ? 1 : 0;
+
+/// Write exact source bytes for truncated_prior, group 0.
+effect(mmap) fn tmr_06_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,8031079711375979120) in
+  let w1=buf_set_u64(p,8,8680820268038251883) in
+  let w2=buf_set_u64(p,16,8680820740569200760) in
+  let w3=buf_set_u64(p,24,8680820740569200760) in
+  let w4=buf_set_u64(p,32,8680820740569200760) in
+  let w5=buf_set_u64(p,40,8680820740569200760) in
+  let w6=buf_set_u64(p,48,8680820740569200760) in
+  let w7=buf_set_u64(p,56,8680820740569200760) in
+  let w8=buf_set_byte(p,64,240) in
+  let w9=buf_set_byte(p,65,159) in
+  let w10=buf_set_byte(p,66,152) in
+  p+((w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10)&0);
+
+/// Check source bytes remain unchanged for truncated_prior, group 0.
+effect(mmap) fn tmr_06_check_0(p:int)->int =
+  (buf_u64(p,0)==8031079711375979120 && buf_u64(p,8)==8680820268038251883 && buf_u64(p,16)==8680820740569200760 && buf_u64(p,24)==8680820740569200760 && buf_u64(p,32)==8680820740569200760 && buf_u64(p,40)==8680820740569200760 && buf_u64(p,48)==8680820740569200760 && buf_u64(p,56)==8680820740569200760 && buf_byte(p,64)==240 && buf_byte(p,65)==159 && buf_byte(p,66)==152) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for truncated_prior.
+effect(mmap) fn tmr_06(p:int)->int =
+  let q0=tmr_06_write_0(p) in
+  let r=tm_analyze(q0,67) in
+  let s=p+5760+(r&0) in
+  (r==2 &&
+   tmr_06_check_0(p+(r&0))==1) ? 1 : 0;
+
+/// Write exact source bytes for valid_after_truncated, group 0.
+effect(mmap) fn tmr_07_write_0(p:int)->int =
+  let w0=buf_set_byte(p,0,122) in
+  p+((w0)&0);
+
+/// Check source bytes remain unchanged for valid_after_truncated, group 0.
+effect(mmap) fn tmr_07_check_0(p:int)->int =
+  (buf_byte(p,0)==122) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for valid_after_truncated.
+effect(mmap) fn tmr_07(p:int)->int =
+  let q0=tmr_07_write_0(p) in
+  let r=tm_analyze(q0,1) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   tmr_07_check_0(p+(r&0))==1 &&
+   buf_u64(s,0)==1 &&
+   buf_u64(s,8)==1 &&
+   buf_u64(s,16)==1 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==1 &&
+   buf_u64(s,48)==1 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==1 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==1) ? 1 : 0;
+
+/// Write exact source bytes for malformed_prior, group 0.
+effect(mmap) fn tmr_08_write_0(p:int)->int =
+  let w0=buf_set_byte(p,0,97) in
+  let w1=buf_set_byte(p,1,32) in
+  let w2=buf_set_byte(p,2,98) in
+  let w3=buf_set_byte(p,3,10) in
+  let w4=buf_set_byte(p,4,255) in
+  p+((w0+w1+w2+w3+w4)&0);
+
+/// Check source bytes remain unchanged for malformed_prior, group 0.
+effect(mmap) fn tmr_08_check_0(p:int)->int =
+  (buf_byte(p,0)==97 && buf_byte(p,1)==32 && buf_byte(p,2)==98 && buf_byte(p,3)==10 && buf_byte(p,4)==255) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for malformed_prior.
+effect(mmap) fn tmr_08(p:int)->int =
+  let q0=tmr_08_write_0(p) in
+  let r=tm_analyze(q0,5) in
+  let s=p+5760+(r&0) in
+  (r==2 &&
+   tmr_08_check_0(p+(r&0))==1) ? 1 : 0;
+
+/// Write exact source bytes for valid_after_malformed, group 0.
+effect(mmap) fn tmr_09_write_0(p:int)->int =
+  let w0=buf_set_u64(p,0,7451612542178583916) in
+  let w1=buf_set_byte(p,8,104) in
+  let w2=buf_set_byte(p,9,116) in
+  let w3=buf_set_byte(p,10,13) in
+  let w4=buf_set_byte(p,11,10) in
+  p+((w0+w1+w2+w3+w4)&0);
+
+/// Check source bytes remain unchanged for valid_after_malformed, group 0.
+effect(mmap) fn tmr_09_check_0(p:int)->int =
+  (buf_u64(p,0)==7451612542178583916 && buf_byte(p,8)==104 && buf_byte(p,9)==116 && buf_byte(p,10)==13 && buf_byte(p,11)==10) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for valid_after_malformed.
+effect(mmap) fn tmr_09(p:int)->int =
+  let q0=tmr_09_write_0(p) in
+  let r=tm_analyze(q0,12) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   tmr_09_check_0(p+(r&0))==1 &&
+   buf_u64(s,0)==12 &&
+   buf_u64(s,8)==12 &&
+   buf_u64(s,16)==2 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==3 &&
+   buf_u64(s,40)==5 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==1 &&
+   buf_u64(s,64)==12 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==12) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for max_alternating.
+effect(mmap) fn tmr_10(p:int)->int =
+  let stage=iterate(tm_reuse_stage_step,4096,p,97,32) in
+  let r=tm_analyze(stage,4096) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   iterate(tm_reuse_check_step,4096,1,p+(r&0),97,32)==1 &&
+   buf_u64(s,0)==4096 &&
+   buf_u64(s,8)==4096 &&
+   buf_u64(s,16)==2048 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==2048 &&
+   buf_u64(s,40)==1 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==4096 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==4096) ? 1 : 0;
+
+/// Write exact source bytes for truncated_short_prior, group 0.
+effect(mmap) fn tmr_11_write_0(p:int)->int =
+  let w0=buf_set_byte(p,0,226) in
+  let w1=buf_set_byte(p,1,130) in
+  p+((w0+w1)&0);
+
+/// Check source bytes remain unchanged for truncated_short_prior, group 0.
+effect(mmap) fn tmr_11_check_0(p:int)->int =
+  (buf_byte(p,0)==226 && buf_byte(p,1)==130) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for truncated_short_prior.
+effect(mmap) fn tmr_11(p:int)->int =
+  let q0=tmr_11_write_0(p) in
+  let r=tm_analyze(q0,2) in
+  let s=p+5760+(r&0) in
+  (r==2 &&
+   tmr_11_check_0(p+(r&0))==1) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for empty_after_truncated.
+effect(mmap) fn tmr_12(p:int)->int =
+  let r=tm_analyze(p,0) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==0) ? 1 : 0;
+
+/// Write exact source bytes for valid_after_empty_recovery, group 0.
+effect(mmap) fn tmr_13_write_0(p:int)->int =
+  let w0=buf_set_byte(p,0,101) in
+  let w1=buf_set_byte(p,1,110) in
+  let w2=buf_set_byte(p,2,100) in
+  p+((w0+w1+w2)&0);
+
+/// Check source bytes remain unchanged for valid_after_empty_recovery, group 0.
+effect(mmap) fn tmr_13_check_0(p:int)->int =
+  (buf_byte(p,0)==101 && buf_byte(p,1)==110 && buf_byte(p,2)==100) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for valid_after_empty_recovery.
+effect(mmap) fn tmr_13(p:int)->int =
+  let q0=tmr_13_write_0(p) in
+  let r=tm_analyze(q0,3) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   tmr_13_check_0(p+(r&0))==1 &&
+   buf_u64(s,0)==3 &&
+   buf_u64(s,8)==3 &&
+   buf_u64(s,16)==1 &&
+   buf_u64(s,24)==1 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==3 &&
+   buf_u64(s,48)==3 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==3 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==3) ? 1 : 0;
+
+/// Same caller mapping, compare ordinary app receipt for empty_final.
+effect(mmap) fn tmr_14(p:int)->int =
+  let r=tm_analyze(p,0) in
+  let s=p+5760+(r&0) in
+  (r==0 &&
+   buf_u64(s,0)==0 &&
+   buf_u64(s,8)==0 &&
+   buf_u64(s,16)==0 &&
+   buf_u64(s,24)==0 &&
+   buf_u64(s,32)==0 &&
+   buf_u64(s,40)==0 &&
+   buf_u64(s,48)==0 &&
+   buf_u64(s,56)==0 &&
+   buf_u64(s,64)==0 &&
+   buf_u64(s,72)==0 &&
+   buf_u64(s,80)==0 &&
+   std_utf8_stream_status(p+4160)==1 &&
+   std_utf8_stream_offset(p+4160)==0) ? 1 : 0;
+
+/// One caller mapping reused across full/empty, normal and error-recovery analyses; no clearing of remaining input.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(8192) in
+  sys_exit(p<=0 ? 250 :
+    tmr_01(p)!=1 ? 1 :
+    tmr_02(p)!=1 ? 2 :
+    tmr_03(p)!=1 ? 3 :
+    tmr_04(p)!=1 ? 4 :
+    tmr_05(p)!=1 ? 5 :
+    tmr_06(p)!=1 ? 6 :
+    tmr_07(p)!=1 ? 7 :
+    tmr_08(p)!=1 ? 8 :
+    tmr_09(p)!=1 ? 9 :
+    tmr_10(p)!=1 ? 10 :
+    tmr_11(p)!=1 ? 11 :
+    tmr_12(p)!=1 ? 12 :
+    tmr_13(p)!=1 ? 13 :
+    tmr_14(p)!=1 ? 14 : 0);

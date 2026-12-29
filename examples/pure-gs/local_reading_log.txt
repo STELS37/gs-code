@@ -1,0 +1,247 @@
+LOCAL READING LOG — bounded offline native application lifecycle slice
+
+This independent example uses synthetic reading-minute records only. It accepts a
+small local ASCII stdin stream, reports reading-entry metrics and explicit versioned
+binary summaries, inspects exact schemas, and writes migrated data to separate
+stdout. No actual personal reading data, services, clock, database, registry,
+device, installed GS runtime, automatic upgrade, deployment or stable-release claim.
+
+Source modules:
+  local_app_bounded_stats.gs       existing shared pure bounded-add/max contract
+  local_reading_log_parse.gs        strict row grammar and civil date validation
+  local_reading_log_core.gs         entry reducer and bounded distinct-day keys
+  local_reading_log_data.gs         fixed little-endian v1/v2 envelope and guards
+  local_app_gslp_envelope.gs       shared header, word codec and optional presence checks
+  local_reading_log_io.gs           bounded local I/O and exact display
+  local_reading_log_v1.gs           raw input -> schema1
+  local_reading_log_v2.gs           raw input -> schema2
+  local_reading_log_inspect_v1.gs   schema1 -> legacy base-only text
+  local_reading_log_inspect_v2.gs   schema1/2 -> text incl optional fields
+  local_reading_log_migrate_v2.gs   schema1/2 -> canonical schema2 binary
+The parser imports exact std/time_core.gs Gregorian helper and its std/math.gs
+source dependency. The Reading Log consumes these shared source identities, reconstructed from the
+separately pinned historical source tree. No second application is needed for
+this one-project check. A generic package resolver is not asserted.
+Shared source expected SHA-256 for this exact fixture dependency:
+shared_library_sha256=9b31859e71ab6e1abccad55f6559962f6fa37f1798ee85280b4acee1dabebe19
+
+From the root of a pinned source checkout, use explicit dependencies and separate
+native x86-64 ELF64 entry artifacts. The current example is not an install step:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for mode in v1 v2 inspect_v1 inspect_v2 migrate_v2; do
+    for copy in a b; do
+      "$S" --det-compile "examples/pure-gs/local_reading_log_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_reading_log_io.gs --dep examples/pure-gs/local_reading_log_core.gs --dep examples/pure-gs/local_reading_log_parse.gs --dep examples/pure-gs/local_reading_log_data.gs --dep examples/pure-gs/local_app_gslp_envelope.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/time_core.gs --dep std/math.gs
+      "$S" --check-elf64 "$D/$mode.$copy.elf"
+      chmod u+x "$D/$mode.$copy.elf"
+    done
+    cmp "$D/$mode.a.elf" "$D/$mode.b.elf"
+  done
+  printf '2024-01-02 30\n2024-01-01 10\r\n2024-01-02 20' >"$D/input.txt"
+  env -i PATH="" "$D/v2.a.elf" <"$D/input.txt" >"$D/new.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/new.data"
+  env -i PATH="" "$D/v1.a.elf" <"$D/input.txt" >"$D/old.data"
+  env -i PATH="" "$D/inspect_v1.a.elf" <"$D/old.data"
+  cp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/migrate_v2.a.elf" <"$D/old.data" >"$D/migrated.data"
+  cmp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/migrated.data"
+  env -i PATH="" "$D/migrate_v2.a.elf" <"$D/migrated.data" >"$D/migrated.again"
+  cmp "$D/migrated.data" "$D/migrated.again"
+
+The three inspection stdout lines (LF terminated, normal status zero):
+
+  kind=reading_log schema=2 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102 max_minutes=30 distinct_days=2
+  kind=reading_log schema=1 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102
+  kind=reading_log schema=2 entries=3 total_minutes=60 earliest_date_key=20240101 latest_date_key=20240102 max_minutes=UNKNOWN distinct_days=UNKNOWN
+
+Keep original and migrated bytes separate. The legacy inspector accepts schema1
+but rejects schema2. These fixed entry artifacts are from one reviewed revision,
+not two historically released app versions or GS language compatibility profiles.
+
+Choose the entry by input format.
+All five original stdin-only entry artifacts accept no arguments.
+Use redirection or a pipe; a file name or an option does not select input.
+Any extra argument, including --help or --, rejects before reading stdin.
+The v1 and v2 analyzers expect raw reading rows; they do not detect or migrate
+GSLP data. For example, feeding new.data to v2 gives "invalid reading row"
+(rc2), not a schema error.
+Use inspect_v2 or migrate_v2 for existing GSLP data. For binary readers,
+"unknown schema" (rc9) means an unsupported data version for that reader;
+"wrong project" (rc10) means the GSLP kind is not reading_log, not a wrong
+source checkout or directory. "record or value limit" (rc4) can also mean an
+invalid civil date, such as 2024-02-30, even for one row; check the date,
+minute bound and record count instead of assuming the input is too long.
+
+Raw grammar: each row is exactly YYYY-MM-DD ASCII space canonical nonnegative
+minutes with 1..4 decimal digits, 0..1440. No leading zero except "0". Explicit
+Gregorian years 2000..2099, actual date validity from std_time_is_valid_date.
+Rows separated by LF or CRLF; optional final unterminated row. Empty input has
+zero entries. Blank, non-ASCII, extra fields, bare CR and malformed spelling are
+rejected. Unordered dates and repeated days are valid; each row is an entry.
+Earliest/latest use validated YYYYMMDD keys, max_minutes is per-entry maximum,
+distinct_days counts each civil date once, including zero-minute entries. Neither
+max_minutes nor total_minutes is a daily aggregation limit. Raw at most 2048 bytes
+and at most 64 records. Fully capture bounded input before validation, so raw
+size rejection takes precedence; after 64 accepted entries, any remaining row
+rejects record limit before parsing that row. One 8192-byte scratch mapping uses
+nonoverlapping input, summary state, bounded 64 day keys, binary and display buffers.
+
+Fixture-local GSLP binary data format (not language/compiler version):
+  0..3 ASCII GSLP, byte4 kind2 reading_log, byte5 data schema version1 or2
+  6..7 flags u16 LE, schema1 exactly0; schema2 exactly0 UNKNOWN or3 known
+  8..11 entries, 12..15 total_minutes, 16..19 earliest_date_key,
+  20..23 latest_date_key, all u32 LE; exact schema1 24B
+  schema2 exact 32B; 24..27 max_minutes, 28..31 distinct_days, both u32 LE
+Flags3 means both extras known (including numeric zero). Flags0 means UNKNOWN;
+extra words must both be zero placeholders. New schema2 analysis emits flags3.
+Explicit migration v1->v2 preserves all four base fields and emits flags0;
+never reconstruct extras from old summary. Migration of valid v2 is byte-identical
+whether flags3 or flags0. Exact format checks: magic/header, kind, reader-supported
+version, exact length, flags then bounded metrics. Wrong project never accepted
+as reading_log. Data input >2048 bytes rejects before header parsing; valid exact
+records are 24/32B. Base count <=64, total <=count*1440, empty total/keys zero,
+nonempty valid keys earliest<=latest. Known extras: max<=1440 and <=total,
+total<=count*max, distinct 1..count for nonempty and 0 for empty; same earliest/latest
+requires distinct=1, different keys require distinct>=2. These bounded shape checks
+are not complete feasibility, authenticity or reconstruction of missing raw input.
+No production storage checksum or deployment claim.
+
+Normal exits, with exact LF diagnostic on writable stderr:
+  0 success: exactly the selected validated binary record or display line
+  2 invalid reading row (grammar, ASCII, leading zeros, blank row)
+  3 input limit (raw >2048 bytes)
+  4 record or value limit (row count, date domain/validity, minutes bound)
+  5 invalid data (header/length/flags/invariants or data transport size)
+  6 read error
+  7 returned write error or short count
+  8 internal error
+  9 unknown schema (including v1 inspector receiving v2)
+ 10 wrong project (kind not reading_log)
+ 11 unexpected argument; use stdin: any extra argument, before reading
+Invalid input/data/read/internal errors and unexpected arguments emit no success
+stdout. A returned short write may leave partial output; require rc0. Signal
+termination before read/write returns (e.g. broken pipe) is outside the normal
+table. A failed diagnostic stream may suppress text, not the normal status.
+
+Ordinary mapped gate gs-app-local-reading-log-reference:
+  - tests/vectors/local_reading_log_cases.tsv exact inert POSIX printf %b octets
+    (\0NNN, '-' none), byte count, SHA, mode, rc/stdout/stderr oracle; 236 cases,
+    104 valid, 132 rejects, including the 70 original prospective reading cases
+    rederived independently from explicit date/grammar/data arithmetic.
+  - tests/vectors/local_reading_log_pure_cases.gs.txt 22 fixed scalar assertions
+    using checked-add, minutes and validated date keys with explicit sys_exit.
+  - current tracked seed/stages verified, five entries and pure fixture DET2,
+    exact ELF64 and runtime output, input hashes before/after, closed stdin,
+    stdout and stderr normal-error controls for all five entries and both builds.
+  - Eight extra-argument rejections per entry and build (four singles, multiple
+    arguments, malformed input, closed stdin, closed stderr). Exact argument
+    policy/status lines have separate missing, duplicate and altered-line
+    documentation controls. Allocation failure is not simulated.
+The shared header/presence and little-endian word/header codec helper is
+local_app_gslp_envelope.gs. Domain
+guards and transport bounds stay local; a cross-project matrix is not claimed here.
+
+Normative expected local gate receipt (source-only, not a release claim):
+GS_APP_LOCAL_READING_LOG_REFERENCE=PASS cases=236 valid=104 reject=132 pure_assertions=22 det=2/2 transport_io=30 argv_rejects=80 target=x86_64-linux-elf64
+
+Actual DE3 source lifecycle slice: one independent project
+------------------------------------------------------------
+
+This source-only project reconstructs eleven original GS source modules
+byte-for-byte from historical source e14df3385d5c126f097417edbf82903f7e1882f4
+and uses the actual DE3 base a454759246303e98027861b2153c98abe309182d
+standard-library and bootstrap source bytes. The base commit and historical
+source commit are recorded provenance, not installed or released version
+identities; the test checks the actual declared input file bytes.
+
+The two project lock files contain exact ordered SHA-256/path pairs:
+  local_reading_log_lifecycle_a.sha256 — 25 inputs, including 11 app source
+    files, std/time_core.gs/std/math.gs, the checked seed, stage manifest and
+    all seven stage inputs, and two historical test fixtures.
+  local_reading_log_lifecycle_b.sha256 — same exact 25 input rows followed
+    by two additive app source files and one new test fixture (28 total).
+The lock verifier requires exact path membership/order, no duplicates or
+extras, and checks every declared byte identity. Each of two independent
+clean roots contains only these inputs, with no installed GS executable,
+private workspace dependency or hidden source files. The explicit checked
+source list and compiler dependency arguments are local fixture pinning, not
+a general package resolver, language profile or upgrade channel.
+Only the checked source closure, not any installed toolchain, is pinned.
+
+Actual seed SHA-256:
+  c4631267daa82b544e122e21bc4089bbef5150176abd6a293fb8fe67dd621362
+Actual stage manifest SHA-256:
+  131c8f601933894dd80c6840cfa6ace5585de31545472d4ef9c5cd525f886665
+Both bootstrap hashes and all seven stage bytes are checked. The project
+targets native x86_64-linux-elf64 with --cli --regions 0 --scalars 0.
+
+Project revision B adds the mean report without changing any revision A source.
+  local_reading_log_mean_core.gs  validates through the existing parser,
+    uses the existing bounded IO and writes a separate derived report
+  local_reading_log_mean.gs       opt-in report entrypoint
+This report accepts the same supported exact schema1 or schema2 input as
+inspect_v2, including migrated schema2 with UNKNOWN optional fields. It
+rejects malformed, unsupported-schema, wrong-kind, and unexpected-argument
+inputs under the same authoritative statuses, emits no success stdout on
+those normal rejects, and does not rewrite any input data. It reports only
+base fields and mean_minutes_floor=floor(total_minutes / entries), which is
+well-defined for every nonempty validated summary. Empty summaries use
+UNKNOWN; nonempty zero-minute summaries use numeric 0. No optional metric
+is fabricated, no format or old mode is redefined.
+
+For the three-row sample above, the new report of any original v1, new
+known v2, or migrated UNKNOWN v2 record has exact stdout:
+  reading_log_mean_v1 entries=3 total_minutes=60 mean_minutes_floor=20
+The new entry has no arguments and preserves the 2048-byte bounded binary
+input rule. A separate report binary is created, never replacing an old
+entrypoint's output contract.
+
+From a pinned repository root, run the real local lifecycle gate as the
+canonical inline CI recipe (no new tracked shell program):
+  recipe=$(awk -F '\t' '$1=="gs-app-local-reading-log-reference"{print $8}' ci/checks.tsv)
+  sh -c "$recipe" reading-lifecycle
+To obtain all actual build/case receipt records in stdout for independent
+analysis, run the same recipe with the sole optional argument:
+  sh -c "$recipe" reading-lifecycle --receipt-stdout
+No input file in the source checkout is edited by this test; the gate creates
+two new scratch roots, copies only the exact pinned revision A file set,
+builds the five old modes and the pure fixture independently in both roots,
+and runs all historical cases. It then applies precisely the additive three
+file edit in each root, checks revision B lock membership and exact byte
+identities, rebuilds all five old modes plus new report and pure fixture,
+and compares all old artifacts byte-for-byte before/after. Both revision A
+and B compare independent root artifacts for identical bytes.
+The gate then feeds actual revision A persisted bytes to revision B inspectors,
+migrator and report, compares exact schema bytes, protects the source data by
+hash, checks migration idempotence and the legacy inspector's explicit
+rejection of schema2. The staged new application feature uses actual inputs,
+not a simulated result.
+
+There are 236 original fixed cases (104 valid,132 rejects) executed in both
+roots and both source revisions, 93 new report cases (55 valid,38 rejects),
+22 original scalar assertions in four actual pure fixture executions, all
+original argument and returned-descriptor error controls in both revisions,
+the additional report controls, and an independent 14-case migration/data
+flow in each root. The test only uses synthetic bounded caller data.
+Its build receipt records each actual compile/ELF check result, artifact SHA
+and byte count, source/lock/seed SHA and actual compiler/check output stream
+digests. Its case receipt includes exact revision, root, entry, case ID,
+scenario, lock/artifact reference, observed input SHA and bytes where present,
+expected/actual status and observed stdout/stderr SHA. Closed stdin is an
+explicit distinct scenario, not fabricated input bytes. Receipt SHA digests
+refer to the actual verified run; no success or receipt is emitted on a
+failed assertion. These are local observations, not hosted CI or installer
+evidence.
+
+GS_APP_LOCAL_READING_LOG_LIFECYCLE_DE3_V1=PASS independent_roots=2 source_revision_a_modules=11 source_revision_b_modules=13 lock_a_inputs=25 lock_b_inputs=28 old_entries=5 new_entries=1 actual_builds=26 old_entry_artifact_parity=10 old_cases=236 old_case_executions=944 mean_cases=93 mean_valid=55 mean_reject=38 mean_executions=186 pure_executions=4 transport_controls=66 argv_controls=176 migration_chain_controls=28 det=2/2 zero_libc=1 target=x86_64-linux-elf64
+
+This is one real bounded multi-module offline local application lifecycle.
+A second actual project, a generic package lock/resolver, broadly versioned
+language/toolchain identity, independent old/new compiler cohort compatibility,
+portable pure-core targets beyond x86_64, stable release, and actual install
+or update channels remain separate unresolved readiness goals.

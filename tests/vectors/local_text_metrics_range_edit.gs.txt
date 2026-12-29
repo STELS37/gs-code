@@ -1,0 +1,31 @@
+// Private lifecycle test edit of local_text_metrics_v2.gs.
+// It is NOT the shipped reference's argument contract or an accepted new app.
+// Add an optional scalar range while keeping the original no-argument mode.
+import "examples/pure-gs/local_text_metrics_io.gs"
+import "examples/pure-gs/local_byte_window_core.gs"
+import "std/unicode_text.gs"
+
+/// Copy exactly one byte from the selected validated range into separate backing.
+effect(mmap) fn tm_range_copy(dst:int,i:int,src:int)->int =
+  let z=buf_set_byte(dst,i,buf_byte(src,i)) in dst+(z&0);
+
+/// Private edited entry: lo hi are scalar endpoints, not byte offsets.
+/// Original no-argument behavior and all other argument-count rejection remain.
+effect(mmap,read,write) fn tm_range_run()->int =
+  cli_argc()!=3 ? tm_run(2) :
+  let lo=bw_arg(cli_argv_ptr(1)) in let hi=bw_arg(cli_argv_ptr(2)) in
+  lo<0 || hi<lo ? 11 :
+  let p=sys_mmap_rw(16384) in p<=0 ? 8 :
+  let read=iterate(tm_read_step,4097,0,p) in
+  read==-5000 ? 6 : read==-5001 ? 3 : read>=0 ? 8 :
+  let n=0-read-1 in
+  let w=p+4224 in let out=p+4384 in
+  let rc=std_utf8_view_scalar_range(w,p,n,lo,hi,out) in
+  rc==-1 || rc==-2 ? 2 : rc==1 ? 5 : rc!=0 ? 8 :
+  let a=buf_u64(out,0) in let b=buf_u64(out,8) in
+  a<0 || b<a || b>n ? 8 :
+  let dst=iterate(tm_range_copy,b-a,p+8192,p+a) in
+  tm_run_analyze(dst,b-a,2);
+
+/// Only the private lifecycle project uses this additive entry edit.
+effect(mmap,read,write,exit) fn main()->int = sys_exit(tm_report(tm_range_run()));

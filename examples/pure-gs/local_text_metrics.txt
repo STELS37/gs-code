@@ -1,0 +1,152 @@
+LOCAL TEXT METRICS — bounded native application and data-compatibility pilot
+
+This is an offline x86-64 Linux example with several ordinary GS source
+modules and separate fixed entry artifacts, not a package manager, current
+stable version or general document analyzer. It accepts a bounded UTF-8 byte
+stream, reports byte/scalar/token/line metrics in a versioned binary summary,
+inspects both schemas, and explicitly migrates old data without overwriting it.
+
+Canonical source modules:
+  local_app_bounded_stats.gs      shared pure checked addition/max contract
+  local_text_metrics_core.gs      UTF-8 stream adapter, receipt reduction
+  local_text_metrics_data.gs      exact LE schema parser/encoder and guards
+  local_app_gslp_envelope.gs       shared header, word codec and optional presence checks
+  local_text_metrics_io.gs        bounded local I/O and display
+  local_text_metrics_v1.gs        analyze raw -> schema1 binary
+  local_text_metrics_v2.gs        analyze raw -> schema2 binary
+  local_text_metrics_inspect_v1.gs  schema1 -> legacy base-only text
+  local_text_metrics_inspect_v2.gs  schema1/2 -> text incl optional metrics
+  local_text_metrics_migrate_v2.gs  schema1/2 -> canonical schema2 binary
+std/unicode_text.gs and its codec_base/hdr_status/math dependencies are pinned
+source inputs. The same local_app_bounded_stats.gs source is also used by the
+independent local reading log example (local_reading_log.txt). That establishes
+a shared source dependency, not an actual project/package lock, application
+test-receipt integration or the complete application lifecycle.
+
+Build from the root of a pinned source checkout, using explicit dependencies:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for mode in v1 v2 inspect_v1 inspect_v2 migrate_v2; do
+    for copy in a b; do
+      "$S" --det-compile "examples/pure-gs/local_text_metrics_$mode.gs" "$D/$mode.$copy.elf" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_text_metrics_io.gs --dep examples/pure-gs/local_text_metrics_core.gs --dep examples/pure-gs/local_text_metrics_data.gs --dep examples/pure-gs/local_app_gslp_envelope.gs --dep examples/pure-gs/local_app_bounded_stats.gs --dep std/unicode_text.gs --dep std/codec_base.gs --dep std/hdr_status.gs --dep std/math.gs
+      "$S" --check-elf64 "$D/$mode.$copy.elf"
+      chmod u+x "$D/$mode.$copy.elf"
+    done
+    cmp "$D/$mode.a.elf" "$D/$mode.b.elf"
+  done
+  printf 'é ж 😀' | env -i PATH="" "$D/v2.a.elf" >"$D/new.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/new.data"
+  printf 'é ж 😀' | env -i PATH="" "$D/v1.a.elf" >"$D/old.data"
+  env -i PATH="" "$D/inspect_v1.a.elf" <"$D/old.data"
+  cp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/migrate_v2.a.elf" <"$D/old.data" >"$D/migrated.data"
+  cmp "$D/old.data" "$D/original.data"
+  env -i PATH="" "$D/inspect_v2.a.elf" <"$D/migrated.data"
+
+Expected three stdout lines (LF terminated), all relevant exits zero:
+
+  kind=text_metrics schema=2 bytes=10 scalars=5 tokens=3 lines=1 separators=2 max_token=1
+  kind=text_metrics schema=1 bytes=10 scalars=5 tokens=3 lines=1
+  kind=text_metrics schema=2 bytes=10 scalars=5 tokens=3 lines=1 separators=UNKNOWN max_token=UNKNOWN
+
+Keep old.data and migrated.data separate. A reader expecting only schema1
+rejects schema2; no automatic overwrite, update or data rollback claim. These
+are explicit compatibility entry artifacts from one reviewed source revision,
+not historical independently released versions of an application or a GS
+language compatibility profile.
+
+Choose the entry by input format.
+All five stdin-only entry artifacts accept no arguments.
+Use redirection or a pipe; a file name or an option does not select input.
+Any extra argument, including --help or --, rejects before reading stdin. The v1
+and v2 analyzers always consume raw UTF-8 bytes, not GSLP summaries. In the
+example above, feeding new.data to v2 succeeds because its 32 serialized bytes
+are valid UTF-8, but it summarizes those bytes, not the original 10-byte text.
+Use inspect_v2 or migrate_v2 for existing GSLP data. For binary readers,
+"unknown schema" (rc9) means the chosen reader does not support that data
+version; "wrong project" (rc10) means the GSLP kind is not text_metrics,
+not a wrong source checkout or working directory.
+
+Metric semantics: valid UTF-8 scalars only, not bytes mistaken for characters,
+graphemes or Unicode word segmentation. Tokens are maximal runs of scalars
+excluding exactly ASCII space/tab/LF/CR. LF ends a logical line, plus one final
+nonempty unterminated segment; empty input zero lines. CR alone separates
+tokens but is not a line ending. NUL, BOM, combining marks, non-ASCII whitespace
+are valid data under this defined contract; no normalization. Raw input at most
+4096 bytes; reads <=64 and one-byte overflow probe. Capture bounded stdin fully
+before UTF-8 validation, feed the std stream in <=64-byte chunks, check every
+scalar receipt's width and contiguous offset and total consumed bytes, and
+publish only after valid EOF. Uses one 8192-byte scratch mapping with disjoint
+input/parser context/receipt/counter/binary/display regions. The program does
+not need an installed GS executable, package registry, device or service.
+
+Binary fixture-local format GSLP (not GS language/compiler version):
+  0..3 ASCII GSLP
+  4    kind 1 = text_metrics
+  5    data schema 1 or 2
+  6..7 flags u16 LE, schema1 must be 0; schema2 must be 0 or 3
+  8..11 bytes count, 12..15 scalars, 16..19 tokens, 20..23 lines (u32 LE)
+  schema1 exact 24 bytes total
+  schema2 exact 32 bytes total; 24..27 separators, 28..31 max token (u32 LE)
+Flags3 means both extra metrics known (including numeric zero). Flags0 means
+UNKNOWN and both extra words must be zero placeholders. New schema2 analysis
+produces flags3. Explicit migration from schema1 preserves all four base
+values and emits flags0, not reconstructed historical metrics. Migrating a
+valid schema2 is idempotent byte-for-byte, whether flags0 or flags3. Validate
+magic/header, kind, reader-supported version, exact length, flags then
+bounded field invariants. Data fields must obey byte/scalar/token/line bounds
+and known extras must fit nonseparator counters. These are necessary bounded
+consistency checks, not a complete characterization of which metrics could
+arise together, proof that a supplied summary is truthful, or proof that
+missing raw data exists.
+No production storage checksum or deployment claim. Input data over 4096 bytes
+rejects as invalid data before header parsing; all exact records are 24/32B.
+
+Normal exits (diagnostics LF terminated where stderr writable):
+  0 success: exactly the selected validated binary record or display line
+  2 invalid UTF-8: malformed, incomplete or invalid code point
+  3 input limit: raw >4096 bytes
+  5 invalid data: header/length/flags/invariants or data transport size
+  6 read error
+  7 returned write error or short count
+  8 internal error
+  9 unknown schema (including v1 inspector receiving v2)
+ 10 wrong project (kind not text_metrics)
+ 11 unexpected argument; use stdin: any extra argument, before reading
+Malformed input, invalid data, read/internal failures and unexpected arguments
+produce no success stdout. A returned short write may leave partial output; require rc0.
+Signal termination before read/write returns (e.g. broken pipe) is outside
+this normal table. A failed diagnostic stream may suppress error text.
+
+Fixed local ordinary gate gs-app-local-text-metrics-reference in ci/checks.tsv:
+  - tests/vectors/local_text_metrics_cases.tsv: exact inert input/output bytes
+    in POSIX printf %b octal (\0NNN, '-' none), input byte count and SHA,
+    mode and expected normal exit. 108 cases: 69 valid, 39 expected rejects.
+    Raw schema1/2 analyzers, data inspectors, explicit upgrade, idempotent
+    migration, UNKNOWN extras, version/kind/length/flag/metric rejection,
+    empty/Unicode/CRLF/chunk/boundary/malformed raw bytes. Input hash checked
+    before and after runs (no source or old data overwrite).
+  - tests/vectors/local_text_metrics_pure_cases.gs.txt: 41 fixed native
+    scalar assertions for checked addition, separators and line count.
+  - Gate verifies tracked seed/stages, compiles each of five entries twice,
+    compiles scalar checks twice, checks exact artifact bytes and ELF64,
+    each fixture against both entry copies, both scalar executions, own
+    closed stdin/stdout I/O error controls for all five entries.
+  - Eight extra-argument rejections per entry and build (four singles, multiple
+    arguments, malformed input, closed stdin, closed stderr). The diagnostic
+    stream failure control covers only argument rejection; allocation failure
+    is not simulated. Exact argument policy/status lines have separate missing,
+    duplicate and altered-line documentation controls.
+The shared fixture-local envelope and word-codec contract and cross-kind fixtures
+are described in local_app_gslp_envelope.txt; domain guards and transport bounds stay local.
+
+Normative expected local gate receipt (not a release claim):
+GS_APP_LOCAL_TEXT_METRICS_REFERENCE=PASS cases=108 valid=69 reject=39 pure_assertions=41 det=2/2 transport_io=20 argv_rejects=80 target=x86_64-linux-elf64
+
+Guide and mapped fixtures describe a small source-only proof; no full app
+lifecycle, stable toolchain, actual on-disk project lock, cross-platform/raw-opt
+total parity, publication or automatic update/deployment inferred.
