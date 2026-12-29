@@ -1,0 +1,43 @@
+Native GS and O32 expression let lexical scope (v1)
+
+The bounded regression checks pure scalar let-expression binding. An
+initializer resolves the outer visible name, then a fresh slot becomes
+visible to the body. Closing the expression restores the surrounding
+binding, including parenthesized bodies, nested initializers, comma-let
+bindings, call arguments and conditional arms. A slot reserved for an
+initializer is not yet visible. A name from a closed expression is not
+available to a sibling expression.
+
+The O32 emitter tracks pending/active slots in the existing local slot
+table, resolves the nearest visible binder and invalidates name-cache
+entries when lexical visibility changes. A lexical-body operator marker
+unwinds the slot at its expression delimiter. Lexical slots are reused
+after LIFO release. This correction retains the existing source frame
+layout, maximum allocation and block-variable declaration rules. The
+private emitted-object key uses a new semantic epoch (4), so pre-fix
+objects are not reused under the corrected compiler.
+
+The test covers 27 ordinary expression forms at eight dynamic operand
+pairs, including name-hash collisions, and five O32 block-expression
+neighbors at the same pairs. The independent small scalar oracle checks
+216 native and O32 expression cases plus 40 O32 block cases. Five
+ordinary out-of-scope/self-initializer examples must reject without a
+successful object manifest. Two native artifacts per expression and two
+O32 emitters must be byte-identical and zero-libc; O32 emitted-section
+results use a finite local test linker, not the production linker or
+deployment evidence. Warm repeated compilation must retain the exact
+new section image.
+
+The bound regression additionally crosses the former 128-marker drain
+threshold. It checks long nested lets in parentheses and initializer,
+call-argument and block-expression delimiters, with 36 accepted O32
+values (30 corresponding native values) through the existing 1024
+simultaneously allocated parameter/local slot limit. The enclosing
+operator stack retains its existing 2048 entries. The one fixture that
+needs 1025 simultaneous slots is explicitly outside O32 support:
+native accepts it, while O32 rejects rc49 without a successful object
+manifest. No capacity expansion or universal depth claim is made.
+
+This is not a full grammar/type checker, general block scoping or
+mutation reform, unsupported depth claim, complete indirect-call ABI,
+typed-IR scope equivalence, or a full multi-target language contract.

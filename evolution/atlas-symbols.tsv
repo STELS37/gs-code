@@ -31382,113 +31382,119 @@ tools/gs-gso-linker/gs_o32_backend.gs:976	sym_insert_step	(acc:int, probe:int, b
 tools/gs-gso-linker/gs_o32_backend.gs:987	assign_sym_step	(b:int, i:int) -> int	buf	Assigns a symbol table entry and hash slot for one function.
 tools/gs-gso-linker/gs_o32_backend.gs:1004	lookup_sym_step	(acc:int, probe:int, b:int) -> int	buf	Probes one slot in the symbol hash table during lookup.
 tools/gs-gso-linker/gs_o32_backend.gs:1017	lookup_sym	(b:int, off:int, len:int) -> int	buf	Looks up a function symbol index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1034	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
-tools/gs-gso-linker/gs_o32_backend.gs:1039	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
-tools/gs-gso-linker/gs_o32_backend.gs:1049	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1072	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
-tools/gs-gso-linker/gs_o32_backend.gs:1087	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1102	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
-tools/gs-gso-linker/gs_o32_backend.gs:1108	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
-tools/gs-gso-linker/gs_o32_backend.gs:1119	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
-tools/gs-gso-linker/gs_o32_backend.gs:1148	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1153	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1158	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
-tools/gs-gso-linker/gs_o32_backend.gs:1169	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
-tools/gs-gso-linker/gs_o32_backend.gs:1174	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
-tools/gs-gso-linker/gs_o32_backend.gs:1180	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1185	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
-tools/gs-gso-linker/gs_o32_backend.gs:1211	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
-tools/gs-gso-linker/gs_o32_backend.gs:1248	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
-tools/gs-gso-linker/gs_o32_backend.gs:1288	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
-tools/gs-gso-linker/gs_o32_backend.gs:1339	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
-tools/gs-gso-linker/gs_o32_backend.gs:1468	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1483	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
-tools/gs-gso-linker/gs_o32_backend.gs:1513	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1541	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1575	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
-tools/gs-gso-linker/gs_o32_backend.gs:1587	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
-tools/gs-gso-linker/gs_o32_backend.gs:1591	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
-tools/gs-gso-linker/gs_o32_backend.gs:1600	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
-tools/gs-gso-linker/gs_o32_backend.gs:1651	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1658	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
-tools/gs-gso-linker/gs_o32_backend.gs:1672	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1689	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
-tools/gs-gso-linker/gs_o32_backend.gs:1707	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
-tools/gs-gso-linker/gs_o32_backend.gs:1710	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1713	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1718	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
-tools/gs-gso-linker/gs_o32_backend.gs:1721	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1730	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
-tools/gs-gso-linker/gs_o32_backend.gs:1737	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1749	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1757	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
-tools/gs-gso-linker/gs_o32_backend.gs:1763	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
-tools/gs-gso-linker/gs_o32_backend.gs:1775	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1793	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
-tools/gs-gso-linker/gs_o32_backend.gs:1816	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
-tools/gs-gso-linker/gs_o32_backend.gs:1841	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
-tools/gs-gso-linker/gs_o32_backend.gs:2057	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
-tools/gs-gso-linker/gs_o32_backend.gs:2064	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2105	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:2111	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
-tools/gs-gso-linker/gs_o32_backend.gs:2247	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2262	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2272	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2278	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2286	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
-tools/gs-gso-linker/gs_o32_backend.gs:2296	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
-tools/gs-gso-linker/gs_o32_backend.gs:2311	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
-tools/gs-gso-linker/gs_o32_backend.gs:2317	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2322	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2327	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2332	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
-tools/gs-gso-linker/gs_o32_backend.gs:2346	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
-tools/gs-gso-linker/gs_o32_backend.gs:2364	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2377	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
-tools/gs-gso-linker/gs_o32_backend.gs:2387	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2409	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
-tools/gs-gso-linker/gs_o32_backend.gs:2418	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2443	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2505	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
-tools/gs-gso-linker/gs_o32_backend.gs:2513	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2524	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
-tools/gs-gso-linker/gs_o32_backend.gs:2539	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
-tools/gs-gso-linker/gs_o32_backend.gs:2545	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
-tools/gs-gso-linker/gs_o32_backend.gs:2568	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:2591	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2596	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2601	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2610	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2619	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
-tools/gs-gso-linker/gs_o32_backend.gs:2627	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2635	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
-tools/gs-gso-linker/gs_o32_backend.gs:2645	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
-tools/gs-gso-linker/gs_o32_backend.gs:2654	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2670	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
-tools/gs-gso-linker/gs_o32_backend.gs:2678	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
-tools/gs-gso-linker/gs_o32_backend.gs:2682	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
-tools/gs-gso-linker/gs_o32_backend.gs:2705	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2725	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
-tools/gs-gso-linker/gs_o32_backend.gs:2747	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:2754	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
-tools/gs-gso-linker/gs_o32_backend.gs:2760	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
-tools/gs-gso-linker/gs_o32_backend.gs:2768	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:2778	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
-tools/gs-gso-linker/gs_o32_backend.gs:2784	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
-tools/gs-gso-linker/gs_o32_backend.gs:2796	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
-tools/gs-gso-linker/gs_o32_backend.gs:2810	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
-tools/gs-gso-linker/gs_o32_backend.gs:2824	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
-tools/gs-gso-linker/gs_o32_backend.gs:2836	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
-tools/gs-gso-linker/gs_o32_backend.gs:2853	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
-tools/gs-gso-linker/gs_o32_backend.gs:2859	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
-tools/gs-gso-linker/gs_o32_backend.gs:2868	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2875	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
-tools/gs-gso-linker/gs_o32_backend.gs:2887	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2900	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
-tools/gs-gso-linker/gs_o32_backend.gs:2928	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:2952	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
-tools/gs-gso-linker/gs_o32_backend.gs:2962	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:3036	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
+tools/gs-gso-linker/gs_o32_backend.gs:1035	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
+tools/gs-gso-linker/gs_o32_backend.gs:1040	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
+tools/gs-gso-linker/gs_o32_backend.gs:1051	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
+tools/gs-gso-linker/gs_o32_backend.gs:1074	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
+tools/gs-gso-linker/gs_o32_backend.gs:1088	lex_reserve	(b:int, off:int, len:int) -> int	buf	Reserves a fresh expression-let slot without making its binder visible to its initializer.
+tools/gs-gso-linker/gs_o32_backend.gs:1097	lex_activate	(b:int, idx:int) -> int	buf	Makes an initialized lexical expression slot visible and invalidates name-cache entries.
+tools/gs-gso-linker/gs_o32_backend.gs:1108	lex_release	(b:int, idx:int) -> int	buf	Restores outer visibility when the lexical expression ends; slots unwind LIFO.
+tools/gs-gso-linker/gs_o32_backend.gs:1118	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:1133	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
+tools/gs-gso-linker/gs_o32_backend.gs:1139	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
+tools/gs-gso-linker/gs_o32_backend.gs:1150	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
+tools/gs-gso-linker/gs_o32_backend.gs:1179	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1184	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1189	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
+tools/gs-gso-linker/gs_o32_backend.gs:1200	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
+tools/gs-gso-linker/gs_o32_backend.gs:1205	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
+tools/gs-gso-linker/gs_o32_backend.gs:1211	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1216	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
+tools/gs-gso-linker/gs_o32_backend.gs:1242	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
+tools/gs-gso-linker/gs_o32_backend.gs:1279	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
+tools/gs-gso-linker/gs_o32_backend.gs:1319	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
+tools/gs-gso-linker/gs_o32_backend.gs:1370	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
+tools/gs-gso-linker/gs_o32_backend.gs:1499	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1514	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
+tools/gs-gso-linker/gs_o32_backend.gs:1544	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1572	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1606	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
+tools/gs-gso-linker/gs_o32_backend.gs:1618	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
+tools/gs-gso-linker/gs_o32_backend.gs:1622	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
+tools/gs-gso-linker/gs_o32_backend.gs:1631	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
+tools/gs-gso-linker/gs_o32_backend.gs:1683	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1690	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
+tools/gs-gso-linker/gs_o32_backend.gs:1704	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1721	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
+tools/gs-gso-linker/gs_o32_backend.gs:1739	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
+tools/gs-gso-linker/gs_o32_backend.gs:1742	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1745	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1750	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
+tools/gs-gso-linker/gs_o32_backend.gs:1753	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1762	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
+tools/gs-gso-linker/gs_o32_backend.gs:1769	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1781	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:1789	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
+tools/gs-gso-linker/gs_o32_backend.gs:1795	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
+tools/gs-gso-linker/gs_o32_backend.gs:1806	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
+tools/gs-gso-linker/gs_o32_backend.gs:1819	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:1827	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
+tools/gs-gso-linker/gs_o32_backend.gs:1836	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1854	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
+tools/gs-gso-linker/gs_o32_backend.gs:1877	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
+tools/gs-gso-linker/gs_o32_backend.gs:1902	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
+tools/gs-gso-linker/gs_o32_backend.gs:2103	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
+tools/gs-gso-linker/gs_o32_backend.gs:2110	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2151	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:2157	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
+tools/gs-gso-linker/gs_o32_backend.gs:2293	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2308	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2318	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2324	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2332	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
+tools/gs-gso-linker/gs_o32_backend.gs:2342	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
+tools/gs-gso-linker/gs_o32_backend.gs:2357	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
+tools/gs-gso-linker/gs_o32_backend.gs:2363	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2368	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2373	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2378	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
+tools/gs-gso-linker/gs_o32_backend.gs:2392	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
+tools/gs-gso-linker/gs_o32_backend.gs:2410	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2423	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
+tools/gs-gso-linker/gs_o32_backend.gs:2433	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2455	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
+tools/gs-gso-linker/gs_o32_backend.gs:2464	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2489	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2551	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
+tools/gs-gso-linker/gs_o32_backend.gs:2559	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2570	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
+tools/gs-gso-linker/gs_o32_backend.gs:2585	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
+tools/gs-gso-linker/gs_o32_backend.gs:2591	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
+tools/gs-gso-linker/gs_o32_backend.gs:2614	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:2637	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2642	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2647	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2656	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2665	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
+tools/gs-gso-linker/gs_o32_backend.gs:2673	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2681	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
+tools/gs-gso-linker/gs_o32_backend.gs:2691	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
+tools/gs-gso-linker/gs_o32_backend.gs:2700	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2716	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
+tools/gs-gso-linker/gs_o32_backend.gs:2724	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
+tools/gs-gso-linker/gs_o32_backend.gs:2728	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
+tools/gs-gso-linker/gs_o32_backend.gs:2751	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2771	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
+tools/gs-gso-linker/gs_o32_backend.gs:2793	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:2800	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
+tools/gs-gso-linker/gs_o32_backend.gs:2806	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
+tools/gs-gso-linker/gs_o32_backend.gs:2814	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:2824	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
+tools/gs-gso-linker/gs_o32_backend.gs:2830	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
+tools/gs-gso-linker/gs_o32_backend.gs:2842	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
+tools/gs-gso-linker/gs_o32_backend.gs:2856	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
+tools/gs-gso-linker/gs_o32_backend.gs:2870	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
+tools/gs-gso-linker/gs_o32_backend.gs:2882	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
+tools/gs-gso-linker/gs_o32_backend.gs:2899	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
+tools/gs-gso-linker/gs_o32_backend.gs:2905	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
+tools/gs-gso-linker/gs_o32_backend.gs:2914	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2921	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
+tools/gs-gso-linker/gs_o32_backend.gs:2933	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2946	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
+tools/gs-gso-linker/gs_o32_backend.gs:2974	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:2998	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
+tools/gs-gso-linker/gs_o32_backend.gs:3008	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:3082	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
 tools/gs-gso-linker/gs_relink_dgram.gs:43	memcpy_buf	(b:int, dst:int, src:int, n:int) -> int	buf	gs_relink_dgram: memcpy buf [effect(mmap)] (b, dst, src, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:48	zero_buf	(b:int, dst:int, n:int) -> int	buf	gs_relink_dgram: zero buf [effect(mmap)] (b, dst, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:87	parse_num_step	(b:int, _i:int) -> int	buf	gs_relink_dgram: parse num step [effect(mmap)] (b, _i) -> int.

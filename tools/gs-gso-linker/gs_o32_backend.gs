@@ -1027,7 +1027,8 @@ fn lookup_sym(b:int, off:int, len:int) -> int =
     )
   );
 
-// Local/param variable table helpers (max 1024 slots at 3809280 + idx*16)
+// Local/param variable table helpers (max 1024 slots at 3809280 + idx*16).
+// +8 is compile-time visibility: 0=pending/inactive expression slot, 1=active.
 // O(1) bloom filter at 3825984, per-fn epoch at 3825992, 256-slot cache at 3826000
 effect(mmap)
 /// Computes the hash of a local variable name slice.
@@ -1038,10 +1039,11 @@ effect(mmap)
 /// Probes one slot in the local variable table during lookup.
 fn lookup_var_step(acc:int, i:int, b:int) -> int =
   acc >= 0 ? acc : (
-    let vo = 3809280 + i * 16 in
+    let vi = buf_u64(b, 184) - 1 - i in
+    let vo = 3809280 + vi * 16 in
     let qlen = buf_u64(b, 192) in
     let vlen = bslice_get_u32_le(b, vo + 4) in
-    (vlen == qlen && name_eq(b, buf_u64(b, 200), qlen, bslice_get_u32_le(b, vo), vlen) == 1) ? i : -1
+    (buf_u64(b, vo + 8) == 1 && vlen == qlen && name_eq(b, buf_u64(b, 200), qlen, bslice_get_u32_le(b, vo), vlen) == 1) ? vi : -1
   );
 
 effect(mmap)
@@ -1057,7 +1059,7 @@ fn lookup_var(b:int, off:int, len:int) -> int =
       let c_ok = (ce >> 16) == ep ? (
         let ci = (ce & 65535) - 1 in
         let cvo = 3809280 + ci * 16 in
-        (ci >= 0 && ci < nv && bslice_get_u32_le(b, cvo + 4) == len && name_eq(b, off, len, bslice_get_u32_le(b, cvo), len) == 1) ? ci : -1
+        (ci >= 0 && ci < nv && buf_u64(b, cvo + 8) == 1 && bslice_get_u32_le(b, cvo + 4) == len && name_eq(b, off, len, bslice_get_u32_le(b, cvo), len) == 1) ? ci : -1
       ) : -1 in
       c_ok >= 0 ? c_ok : (
         let _s = buf_set_u64(b, 200, off) + buf_set_u64(b, 192, len) in
@@ -1078,8 +1080,37 @@ fn add_var(b:int, off:int, len:int) -> int =
       let h = var_hash(b, off, len) in
       let ep = buf_u64(b, 3825992) in
       let bm = buf_u64(b, 3825984) | (1 << (h & 63)) in
-      sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) + buf_set_u64(b, 184, nv + 1) + buf_set_u64(b, 3825984, bm) + buf_set_u64(b, 3826000 + h * 8, (ep << 16) | (nv + 1)))
+      sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) + buf_set_u64(b, vo + 8, 1) + buf_set_u64(b, 184, nv + 1) + buf_set_u64(b, 3825984, bm) + buf_set_u64(b, 3826000 + h * 8, (ep << 16) | (nv + 1)))
     )
+  );
+
+/// Reserves a fresh expression-let slot without making its binder visible to its initializer.
+effect(mmap) fn lex_reserve(b:int, off:int, len:int) -> int =
+  let nv = buf_u64(b, 184) in
+  (nv >= 1024 || len <= 0) ? -1 : (
+    let vo = 3809280 + nv * 16 in
+    sq(nv, bslice_put_u32_le(b, vo, off) + bslice_put_u32_le(b, vo + 4, len) +
+           buf_set_u64(b, vo + 8, 0) + buf_set_u64(b, 184, nv + 1))
+  );
+
+/// Makes an initialized lexical expression slot visible and invalidates name-cache entries.
+effect(mmap) fn lex_activate(b:int, idx:int) -> int =
+  let nv = buf_u64(b, 184) in
+  let vo = 3809280 + idx * 16 in
+  (idx < 0 || idx >= nv || buf_u64(b, vo + 8) != 0) ? err(b, 49) : (
+    let h = var_hash(b, bslice_get_u32_le(b, vo), bslice_get_u32_le(b, vo + 4)) in
+    sq(b, buf_set_u64(b, vo + 8, 1) +
+          buf_set_u64(b, 3825984, buf_u64(b, 3825984) | (1 << (h & 63))) +
+          buf_set_u64(b, 3825992, buf_u64(b, 3825992) + 1))
+  );
+
+/// Restores outer visibility when the lexical expression ends; slots unwind LIFO.
+effect(mmap) fn lex_release(b:int, idx:int) -> int =
+  let nv = buf_u64(b, 184) in
+  let vo = 3809280 + idx * 16 in
+  (idx < 0 || idx != nv - 1 || buf_u64(b, vo + 8) != 1) ? err(b, 49) : (
+    sq(b, buf_set_u64(b, vo + 8, 0) + buf_set_u64(b, 184, idx) +
+          buf_set_u64(b, 3825992, buf_u64(b, 3825992) + 1))
   );
 
 effect(mmap)
@@ -1093,7 +1124,7 @@ fn init_param_var_step(b:int, i:int) -> int =
   let h = var_hash(b, po, pl) in
   let ep = buf_u64(b, 3825992) in
   let bm = buf_u64(b, 3825984) | (1 << (h & 63)) in
-  sq(b, bslice_put_u32_le(b, vo, po) + bslice_put_u32_le(b, vo + 4, pl) + buf_set_u64(b, 3825984, bm) + buf_set_u64(b, 3826000 + h * 8, (ep << 16) | (i + 1)));
+  sq(b, bslice_put_u32_le(b, vo, po) + bslice_put_u32_le(b, vo + 4, pl) + buf_set_u64(b, vo + 8, 1) + buf_set_u64(b, 3825984, bm) + buf_set_u64(b, 3826000 + h * 8, (ep << 16) | (i + 1)));
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
 // Supports + - * & | ^ == ('=') != ('!') < ('<') <= ('L') > ('>') >= ('G')
@@ -1645,7 +1676,8 @@ fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int 
     emit_u8(b4, 80)
   ))))))))))))))))))))))));
 
-// Operator stack helpers
+// Operator stack helpers: existing 2048 entries (212992..229375).
+// Lexical-body markers consume entries until their enclosing delimiter.
 effect(mmap)
 /// Pushes an operator and precedence entry onto the shunting-yard stack.
 fn op_push(b:int, kind:int, prec:int, val:int) -> int =
@@ -1697,7 +1729,7 @@ fn op_pop_lparen_step(b:int, i:int) -> int =
     let b1 = sq(b, _pd) in
     kind == 2 ? (b_wr64(b1, 224, 1)) : (
       kind == 1 ? (val == 126 ? emit_neg(b1) : (val == 78 ? emit_not(b1) : emit_binop(b1, val))) : (
-        kind == 4 ? close_tern(b1) : b1
+        kind == 4 ? close_tern(b1) : (kind == 6 ? lex_release(b1, val) : b1)
       )
     )
   );
@@ -1770,6 +1802,35 @@ fn op_pop_colon_step(b:int, i:int) -> int =
     ) : b
   );
 
+/// Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
+effect(mmap) fn lex_finish_step(b:int, _i:int) -> int =
+  let top = buf_u64(b, 144) in
+  (top <= 0 || buf_u64(b, 72) != 0) ? b : (
+    let o = 212992 + (top - 1) * 8 in
+    let kind = buf_byte(b, o) in
+    kind == 1 ? op_pop_prec_step(b_wr64(b, 224, 0), 0) : (
+      kind == 4 ? op_pop_colon_step(b, 0) : (
+        kind == 6 ? lex_release(b_wr64(b, 144, top - 1), bslice_get_u32_le(b, o + 4)) : b
+      )
+    )
+  );
+
+/// Whether the top expression marker can be completed without crossing the delimiter.
+effect(mmap) fn lex_finish_needed(b:int) -> int =
+  let top = buf_u64(b, 144) in
+  top <= 0 ? 0 : (
+    let kind = buf_byte(b, 212992 + (top - 1) * 8) in
+    (kind == 1 || kind == 4 || kind == 6) ? 1 : 0
+  );
+
+/// Completes the expression suffix before an in, comma or ternary colon.
+effect(mmap) fn lex_finish_delimiter(b:int) -> int =
+  lex_finish_needed(b) == 0 ? b : (
+    let b1 = lex_finish_step(b, 0) in
+    let top = buf_u64(b1, 144) in
+    lex_finish_needed(b1) == 0 ? b1 : iterate(lex_finish_step, top < 2048 ? top : 2048, b1)
+  );
+
 effect(mmap)
 /// Drains all remaining operators on the expression stack.
 fn op_pop_all_step(b:int, i:int) -> int =
@@ -1781,7 +1842,7 @@ fn op_pop_all_step(b:int, i:int) -> int =
     let _pd = buf_set_u64(b, 144, top - 1) in
     let b1 = sq(b, _pd) in
     kind == 1 ? (val == 126 ? emit_neg(b1) : (val == 78 ? emit_not(b1) : emit_binop(b1, val))) : (
-      kind == 4 ? close_tern(b1) : b1
+      kind == 4 ? close_tern(b1) : (kind == 6 ? lex_release(b1, val) : b1)
     )
   );
 
@@ -1893,7 +1954,7 @@ fn compile_expr_step(b:int, i:int) -> int =
           is_kw3(b, p1, idlen, 108, 101, 116) == 1 ? (
             let vn_s = p2 in
             let vn_e = scan_ident_end(b, vn_s, lim) in
-            let vidx = add_var(b, vn_s, vn_e - vn_s) in
+            let vidx = lex_reserve(b, vn_s, vn_e - vn_s) in
             let eq_p = scan_until_char(b, vn_e, lim, 61) in
             vidx < 0 ? (err(b, 49)) : (
               let b1 = op_push(b, 5, 0, vidx) in
@@ -1901,20 +1962,15 @@ fn compile_expr_step(b:int, i:int) -> int =
             )
           ) : (
           is_kw2(b, p1, idlen, 105, 110) == 1 ? (
-            let b1 = flush_op0(b) in
-            let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
-              let _c1 = op_pop_colon_step(b1, 0) in
-              let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
-            ) in
+            let b1c = lex_finish_delimiter(b) in
             let top = buf_u64(b1c, 144) in
             let o = 212992 + (top - 1) * 8 in
             (top > 0 && buf_byte(b1c, o) == 5) ? (
               let vidx = bslice_get_u32_le(b1c, o + 4) in
               let _pd = buf_set_u64(b1c, 144, top - 1) in
               let b2 = emit_store_var(sq(b1c, _pd), vidx) in
-              set_st(b2, e_id, 1)
+              let b3 = op_push(lex_activate(b2, vidx), 6, 0, vidx) in
+              set_st(b3, e_id, 1)
             ) : (err(b1c, 50))
           ) : (
           (p2 < lim && buf_byte(b, 2621440 + p2) == 40) ? (
@@ -1950,24 +2006,20 @@ fn compile_expr_step(b:int, i:int) -> int =
             set_st(b1, p1 + 1, 1)
           ) : (
             c == 44 ? (
-              let b1 = flush_op0(b) in
-              let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
-              let _c1 = op_pop_colon_step(b1, 0) in
-              let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
-            ) in
+              let b1c = lex_finish_delimiter(b) in
               let top = buf_u64(b1c, 144) in
               (top > 0 && buf_byte(b1c, 212992 + (top - 1) * 8) == 5) ? (
                 let vidx = bslice_get_u32_le(b1c, 212992 + (top - 1) * 8 + 4) in
                 let _pd = buf_set_u64(b1c, 144, top - 1) in
-                let b2 = emit_store_var(sq(b1c, _pd), vidx) in
+                let b2 = op_push(lex_activate(emit_store_var(sq(b1c, _pd), vidx), vidx), 6, 0, vidx) in
                 let vn_s = w22_gs_o32_backend_3631be_skip_ws(b2, p1 + 1, lim) in
                 let vn_e = scan_ident_end(b2, vn_s, lim) in
-                let nv = add_var(b2, vn_s, vn_e - vn_s) in
+                let nv = lex_reserve(b2, vn_s, vn_e - vn_s) in
                 let eq_p = scan_until_char(b2, vn_e, lim, 61) in
-                let b3 = op_push(b2, 5, 0, nv) in
-                set_st(b3, eq_p + 1, 1)
+                nv < 0 ? err(b2, 49) : (
+                  let b3 = op_push(b2, 5, 0, nv) in
+                  set_st(b3, eq_p + 1, 1)
+                )
               ) : (
                 let ct = buf_u64(b1c, 152) in
                 let _inc = ct > 0 ? buf_set_u64(b1c, 229376 + (ct - 1) * 16 + 8, buf_u64(b1c, 229376 + (ct - 1) * 16 + 8) + 1) : 0 in
@@ -1981,7 +2033,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                     let _l1 = op_pop_lparen_step(sq(b, buf_set_u64(b, 224, 0)), 0) in
                     let _tl2 = buf_u64(_l1, 144) in
                     (buf_u64(_l1, 224) != 0 || _tl2 <= 0) ? _l1 : (
-                      buf_byte(_l1, 212992 + (_tl2 - 1) * 8) == 2 ? sq(_l1, buf_set_u64(_l1, 144, _tl2 - 1)) : iterate(op_pop_lparen_step, _tl2 < 128 ? _tl2 : 128, _l1)
+                      buf_byte(_l1, 212992 + (_tl2 - 1) * 8) == 2 ? sq(_l1, buf_set_u64(_l1, 144, _tl2 - 1)) : iterate(op_pop_lparen_step, _tl2 < 2048 ? _tl2 : 2048, _l1)
                     )
                   )
                 ) in
@@ -2014,13 +2066,7 @@ fn compile_expr_step(b:int, i:int) -> int =
                   sq(b4, buf_set_u64(b4, 258048 + tt * 8, pj) + buf_set_u64(b4, 344, tt + 1) + buf_set_u64(b4, 176, p1 + 1) + buf_set_u64(b4, 232, 1))
                 ) : (
                 c == 58 ? (
-                  let b1 = flush_op0(b) in
-                  let _tc = buf_u64(b1, 144) in
-            let b1c = (_tc <= 0 || buf_byte(b1, 212992 + (_tc - 1) * 8) != 4) ? b1 : (
-              let _c1 = op_pop_colon_step(b1, 0) in
-              let _tc2 = buf_u64(_c1, 144) in
-              (_tc2 <= 0 || buf_byte(_c1, 212992 + (_tc2 - 1) * 8) != 4) ? _c1 : iterate(op_pop_colon_step, _tc2 < 64 ? _tc2 : 64, _c1)
-            ) in
+                  let b1c = lex_finish_delimiter(b) in
                   let top = buf_u64(b1c, 144) in
                   (top > 0 && buf_byte(b1c, 212992 + (top - 1) * 8) == 3) ? (
                     let _pd = buf_set_u64(b1c, 144, top - 1) in
@@ -2097,7 +2143,7 @@ fn compile_expr_range(b:int, start:int, end_p:int) -> int =
     )
   ) in
   let _ta = buf_u64(b2, 144) in
-  _ta <= 0 ? b2 : iterate(op_pop_all_step, _ta < 128 ? _ta : 128, b2);
+  _ta <= 0 ? b2 : iterate(op_pop_all_step, _ta < 2048 ? _ta : 2048, b2);
 
 // Patch rel32 at patch_off to target_off: *(patch_off) = target_off - (patch_off + 4)
 effect(mmap)
@@ -2673,9 +2719,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: block-frame stores and call ABI changed.
+/// Compiler cache record epoch: block-frame stores, call ABI, and expression-let lexical visibility changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 3;
+fn o32_cas_format_epoch() -> int = 4;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
