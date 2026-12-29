@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=692 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37821 (documented=37821, doc_cov=100.0%) | debt_tags=0 | callers=125143 | dangling_refs=0 | unused=3
-  roadmap: DONE=66 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=25 | schema=v10
+  roadmap: DONE=72 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=19 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -31,13 +31,10 @@ GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
 GS-STD-UNICODE-TOTAL-DOMAIN	OPEN	std/unicode_text.gs	std-unicode-total-domain
 GS-ABI-ROLE-SPECIFIC-CAPACITY-CONTRACT	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-atlas check
 GS-SURFACE-I64-MIN-FORMAT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-i64-decimal-native-pilot
-GS-SURFACE-OPT-MUTABLE-TMP	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-opt-mutable-tmp
 GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-value-binding-scalar-pilot
-GS-TIR-CLI-EXACT-ARITY	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-cli-exact-arity
-GS-NATIVE-O32-LEXICAL-LET-SHADOWING-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-lexical-let-v1
 GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
-GS-TIR-UNDEFINED-LOCAL-DIAGNOSTIC	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-undefined-local-rc22
-GS-NATIVE-O32-TRIVIA-TOKEN-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-fn-trivia-v1
-GS-SLICE-OVERLAP-MOVE	OPEN	std/slice.gs	gs-slice-overlap-move
 GS-NATIVE-O32-I64-DECIMAL-PADDING	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-decimal-padding-v1
+GS-STD-GREGORIAN-DATE-CYCLE	OPEN	std/time_core.gs	std-gregorian-date-cycle
+GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
+GS-SELFHOST-GRID-SKIP-SAFE-COMPARISON-V1	OPEN	src/selfhost/layout.gs	gs-selfhost-grid-skip-safe-comparison-v1
 Ext: gs-atlas sync
