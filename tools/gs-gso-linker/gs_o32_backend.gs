@@ -257,9 +257,39 @@ fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
     )
   );
 
-effect(mmap)
+/// True only while the existing whitespace grammar can advance.
+effect(mmap) fn skip_ws_comment_tail_pending(b:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  p >= lim ? 0 : (
+    buf_u64(b, 224) == 1 ? 1 : (
+      let c = buf_byte(b, 2621440 + p) in
+      bslice_is_ws(c) == 1 ? 1 : ((c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? 1 : 0)
+    )
+  );
+
+/// Advances inside a long exact line comment, reusing the ordinary trivia step otherwise.
+effect(mmap) fn skip_ws_comment_tail_step(b:int, i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  (p + 8 <= lim && buf_u64(b, 224) == 1 &&
+   swar_has_byte(buf_u64(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 64, p + 8) :
+    w22_gs_o32_backend_3631be_skip_ws_step(b, i);
+
+/// Runs one bounded continuation batch only while trivia remains.
+effect(mmap) fn skip_ws_comment_tail_batch(b:int, i:int) -> int =
+  skip_ws_comment_tail_pending(b) == 0 ? b : (
+    let rem = buf_u64(b, 56) - buf_u64(b, 64) in
+    iterate(skip_ws_comment_tail_step, rem > 256 ? 256 : rem, b)
+  );
+
+/// Continues only a comment still active after the original finite skip windows.
+effect(mmap) fn skip_ws_comment_tail(b:int, lim:int) -> int =
+  let rem = lim - buf_u64(b, 64) in
+  rem <= 0 ? lim : buf_u64(iterate(skip_ws_comment_tail_batch, (rem + 255) / 256, b), 64);
+
 /// Skips whitespace and comments byte-by-byte from pos.
-fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
+effect(mmap) fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
     let rem = lim - pos + 1 in
     let _s = buf_set_u64(b, 64, pos) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 0) in
     let n0 = rem > 8 ? 8 : rem in
@@ -279,7 +309,8 @@ fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
         let r3 = lim - p2 + 1 in
         let n3 = r3 > 2048 ? 2048 : r3 in
         let b3 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n3, b2) in
-        buf_u64(b3, 64)
+        let p3 = buf_u64(b3, 64) in
+        (p3 < lim && buf_u64(b3, 224) == 1) ? skip_ws_comment_tail(b3, lim) : p3
       ) : p2
       ) : p1
     ) : p0;
@@ -597,6 +628,61 @@ fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
         let p4 = buf_u64(b4, 64) in
         (p4 >= lim || buf_u64(b4, 224) == 9) ? p4 :
           buf_u64(iterate(scan_expr_semi_step, lim - p4 + 1, b4), 64)
+      )
+    )
+  );
+
+/// Finds a block statement delimiter outside exact line comments, retaining raw quoted semicolons.
+effect(mmap) fn scan_block_semi_step(b:int, i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  let st = buf_u64(b, 224) in
+  (p >= lim || st == 9) ? b : (
+    st == 1 ? (
+      (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), 723401728380766730) == 0) ? b_wr64(b, 64, p + 8) : (
+        let c = buf_byte(b, 2621440 + p) in
+        sq(b, buf_set_u64(b, 64, p + 1) + (c == 10 ? buf_set_u64(b, 224, 0) : 0))
+      )
+    ) : (
+      (p + 8 <= lim && st != 3 &&
+       swar_has_byte(buf_u64(b, 2621440 + p), 4268070197446523707) == 0 &&
+       swar_has_byte(buf_u64(b, 2621440 + p), 2459565876494606882) == 0 &&
+       (st == 0 ? swar_has_byte(buf_u64(b, 2621440 + p), 3399988123389603631) == 0 :
+                  swar_has_byte(buf_u64(b, 2621440 + p), 6655295901103053916) == 0)) ? b_wr64(b, 64, p + 8) : (
+        let c = buf_byte(b, 2621440 + p) in
+        // Preserve the old raw semicolon rule inside quoted and escaped bytes.
+        c == 59 ? b_wr64(b, 224, 9) : (
+          (st == 0 && c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? (
+            sq(b, buf_set_u64(b, 64, p + 2) + buf_set_u64(b, 224, 1))
+          ) : (
+            let st2 = st == 3 ? 2 : (st == 2 ? (c == 92 ? 3 : (c == 34 ? 0 : 2)) : (c == 34 ? 2 : 0)) in
+            sq(b, buf_set_u64(b, 64, p + 1) + buf_set_u64(b, 224, st2))
+          )
+        )
+      )
+    )
+  );
+
+/// Uses the existing bounded expression scan windows for block statement delimiters.
+effect(mmap) fn scan_block_semi(b:int, pos:int, lim:int) -> int =
+  let _s = buf_set_u64(b, 64, pos) + buf_set_u64(b, 56, lim) + buf_set_u64(b, 224, 0) in
+  let _rem = lim - pos + 1 in
+  let b1 = iterate(scan_block_semi_step, _rem > 32 ? 32 : _rem, sq(b, _s)) in
+  let p1 = buf_u64(b1, 64) in
+  (p1 >= lim || buf_u64(b1, 224) == 9) ? p1 : (
+    let _r2 = lim - p1 + 1 in
+    let b2 = iterate(scan_block_semi_step, _r2 > 128 ? 128 : _r2, b1) in
+    let p2 = buf_u64(b2, 64) in
+    (p2 >= lim || buf_u64(b2, 224) == 9) ? p2 : (
+      let _r3 = lim - p2 + 1 in
+      let b3 = iterate(scan_block_semi_step, _r3 > 512 ? 512 : _r3, b2) in
+      let p3 = buf_u64(b3, 64) in
+      (p3 >= lim || buf_u64(b3, 224) == 9) ? p3 : (
+        let _r4 = lim - p3 + 1 in
+        let b4 = iterate(scan_block_semi_step, _r4 > 2048 ? 2048 : _r4, b3) in
+        let p4 = buf_u64(b4, 64) in
+        (p4 >= lim || buf_u64(b4, 224) == 9) ? p4 :
+          buf_u64(iterate(scan_block_semi_step, lim - p4 + 1, b4), 64)
       )
     )
   );
@@ -2280,9 +2366,8 @@ fn patch_rel32(b:int, patch_off:int, target_off:int) -> int =
   sq(b, bslice_put_u32_le(b, 262144 + patch_off, target_off - (patch_off + 4)));
 
 // Statement compiler step inside block body [b[240]..b[248]? wait: scalar 240=stmt_pos, 248=block_end]
-effect(mmap)
 /// Compiles one statement (let, if, return, or expression) in a block.
-fn compile_stmt_step(b:int, i:int) -> int =
+effect(mmap) fn compile_stmt_step(b:int, i:int) -> int =
   let p = buf_u64(b, 240) in
   let blim = buf_u64(b, 248) in
   let err = buf_u64(b, 72) in
@@ -2345,7 +2430,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let ev = scan_ident_end(b, pv, blim) in
             let vidx = add_var(b, pv, ev - pv) in
             let peq = scan_until_char(b, ev, blim, 61) in
-            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            let psc = scan_block_semi(b, peq + 1, blim) in
             (vidx < 0 || peq >= blim || psc >= blim) ? (err(b, 51)) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
               let b2 = emit_store_block_var(b1,vidx) in
@@ -2354,7 +2439,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           ) : (
           // `return <expr>;`
           is_kw6(b, p1, idlen, 114, 101, 116, 117, 114, 110) == 1 ? (
-            let psc = scan_until_char(b, e_id, blim, 59) in
+            let psc = scan_block_semi(b, e_id, blim) in
             psc >= blim ? (err(b, 52)) : (
               let b1 = compile_expr_range(b, e_id, psc) in
               // pop rax; mov rsp, rbp; pop rbp; ret
@@ -2396,7 +2481,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
           // Call statement `<fn>(...);` OR Assignment `<var> = <expr>;`
           let peq = w22_gs_o32_backend_3631be_skip_ws(b, e_id, blim) in
           (peq < blim && buf_byte(b, 2621440 + peq) == 40) ? (
-            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            let psc = scan_block_semi(b, peq + 1, blim) in
             psc >= blim ? (err(b, 54)) : (
               let b1 = compile_expr_range(b, p1, psc) in
               let b2 = emit_u8(b1, 88) in
@@ -2404,7 +2489,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             )
           ) : (
             let vidx = lookup_var(b, p1, idlen) in
-            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            let psc = scan_block_semi(b, peq + 1, blim) in
             (vidx < 0 || peq >= blim || buf_byte(b, 2621440 + peq) != 61 || psc >= blim) ? (err(b, 53)) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
               let b2 = emit_store_block_var(b1,vidx) in
@@ -2847,9 +2932,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, and block brace line-comment scanning changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, block brace line-comment scanning, long line-comment continuation, and block statement semicolon trivia changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 10;
+fn o32_cas_format_epoch() -> int = 12;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.

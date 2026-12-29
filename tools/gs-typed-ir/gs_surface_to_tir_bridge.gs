@@ -2672,7 +2672,9 @@ fn p2_reg_top_fn(m:int) -> int =
   let b = p2_g(m, 136) in
   let is_main = is_kw_main_fn(b + no, nl) in
   let c0 = p2_peek(m) in
-  (c0 != 40) ? (let _e = p2_err(m, 32) in 1) : (
+  (c0 != 40) ? (let _e = p2_err(m, 32) in 1) :
+  // A root entry is singular; never overwrite its registered body span.
+  (is_main != 0 && p2_g(m, 256) != 0) ? (let _e = p2_err(m, 32) in 1) : (
     let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
     let fi = p2_g(m, 40) in
     let fe = m + o_fns() + fi * 576 in

@@ -1,0 +1,38 @@
+#id	expected_bridge_rc	expected_i64	source_escaped
+duplicate-int-different	32	-	fn main()->int{return 11;} fn main()->int{return 22;}
+duplicate-int-same	32	-	fn main()->int{return 11;} fn main()->int{return 11;}
+duplicate-int-i64	32	-	fn main()->int{return 11;} fn main()->i64{return 22;}
+duplicate-i64-int	32	-	fn main()->i64{return 11;} fn main()->int{return 22;}
+duplicate-i64-i64	32	-	fn main()->i64{return 11;} fn main()->i64{return 22;}
+duplicate-three	32	-	fn main()->int{return 11;} fn main()->i64{return 22;} fn main()->int{return 33;}
+duplicate-whitespace	32	-	fn main () -> int { return 11; }\r\n\tfn main() -> i64 { return 22; }
+duplicate-comment	32	-	fn main()->int{return 11;} // second entry begins below\nfn main()->int{return 22;}
+duplicate-intervening-helper	32	-	fn main()->int{return 11;} fn twice(x:int)->int{return x*2;} fn main()->int{return twice(11);}
+duplicate-helper-before	32	-	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(5);} fn main()->int{return twice(7);}
+duplicate-helper-after	32	-	fn main()->int{return 11;} fn main()->int{return twice(11);} fn twice(x:int)->int{return x*2;}
+duplicate-enum	32	-	enum Level{A=0,B=1} fn main()->int{return 11;} fn main()->int{return 22;}
+duplicate-struct	32	-	struct R{x:i64} fn main()->int{return 11;} fn main()->int{return 22;}
+duplicate-local	32	-	fn main()->int{let x:i64=11;return x;} fn main()->int{let x:i64=22;return x;}
+duplicate-arithmetic	32	-	fn main()->int{return 2+3*4;} fn main()->int{return (2+3)*4;}
+duplicate-negative	32	-	fn main()->int{return -11;} fn main()->int{return -22;}
+prior-unbounded-loop	31	-	fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}
+prior-no-main	32	-	fn helper()->int{return 7;}
+prior-param-main	32	-	fn main(x:int)->int{return x;}
+prior-body-brace	32	-	fn main()->int{return 7;
+prior-bad-main-open	32	-	fn main -> int{return 7;}
+prior-second-bad-open	32	-	fn main()->int{return 7;} fn main -> int{return 9;}
+prior-first-bad-open	32	-	fn main -> int{return 7;} fn main()->int{return 9;}
+prior-root-type	32	-	fn main()->Widget{return 7;}
+prior-bad-root-type-and-duplicate	32	-	fn main()->Widget{return 7;} fn main()->int{return 9;}
+valid-root-int	0	11	fn main()->int{return 11;}
+valid-root-i64	0	-22	fn main()->i64{return -22;}
+valid-helper-before	0	22	fn twice(x:int)->int{return x*2;} fn main()->i64{return twice(11);}
+valid-helper-after	0	22	fn main()->int{return twice(11);} fn twice(x:i64)->i64{return x*2;}
+valid-two-helpers	0	25	fn plus(x:int)->int{return x+3;} fn main()->int{let x:i64=plus(9);return twice(x)+1;} fn twice(x:int)->int{return x*2;}
+valid-comment-main	0	31	// fn main()->int{return 7;}\nfn main()->i64{return 31;}
+valid-identifier-mainly	0	27	fn mainly(x:int)->int{return x*3;} fn main()->int{return mainly(9);}
+valid-identifier-main-suffix	0	16	fn main1(x:int)->int{return x+9;} fn main()->i64{return main1(7);}
+valid-identifier-main-prefix	0	19	fn _main(x:int)->int{return x+8;} fn main()->int{return _main(11);}
+valid-local-main-name	0	37	fn main()->int{let main:i64=37;return main;}
+valid-enum-main	0	23	enum Level{A=0,B=1} fn main()->int{return 23;}
+valid-record-main	0	47	struct R{x:i64} fn main()->int{let p:ptr=arena(0);set(p,R.x,47);return get(p,R.x);}

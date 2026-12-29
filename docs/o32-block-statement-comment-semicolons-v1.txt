@@ -1,0 +1,39 @@
+O32 ordinary block statement line-comment semicolon boundary (v1)
+
+The existing O32 compiler supports block return, scalar local
+initializer, scalar assignment and ordinary direct-call statements.
+The former block statement scan used a raw search for the first
+semicolon. A semicolon inside an ordinary exact // line comment could
+end the expression too early, silently alter an accepted result,
+discard a direct call relocation or reject ordinary supported input.
+
+The correction routes only these four existing statement expression
+delimiter searches through a bounded scan that ignores semicolons in
+exact line comments until LF. The scan uses the same finite windows as
+the existing expression terminator search and skips eligible eight-byte
+chunks. Quoted and escaped quoted byte tracking only prevents quoted
+// from beginning a line comment. The prior raw quoted-semicolon rule
+is preserved. Assignment operator discovery, conditional delimiters,
+overall block braces, expression grammar, effects and source bounds
+are unchanged. Cache record epoch 12 separates corrected emitted
+statement objects from previously truncated records.
+
+The finite fixture checks 110 ordinary O32 sources with five exact
+signed scalar inputs each. Nine plain references and 101 comment
+variants must have exactly the same section images and relocation
+records for their references. The included sources exercise each
+statement route, comment positions, LF/CRLF, inert punctuation, lengths
+through 2048, quoted // exclusion, division slash and an expression
+neighbor. The ordinary pure helper call must retain its exact direct
+relocation edge even when its result is discarded. Two selected legacy
+raw-quoted-semicolon forms preserve the previous O32 rc53/no-successful-
+manifest observation; this does not define general string or malformed
+input policy. Two compiler artifacts and two linked test images per
+accepted value must be deterministic and warm repetitions preserve
+exact sections.
+
+This is a finite local x86_64 O32 statement test. The current native
+seed does not admit these O32 block forms; no native block grammar or
+parity is asserted. No new quoting, block comment, statement syntax,
+general delimiter, production linker, deployment or cross-target
+claim is made.

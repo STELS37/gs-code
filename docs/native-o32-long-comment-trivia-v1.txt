@@ -1,0 +1,39 @@
+Native/O32 ordinary long line-comment trivia continuation (v1)
+
+The current pinned native seed accepts the included ordinary scalar
+sources with exact // line comments extending past 2366 body bytes.
+The former O32 token skip implementation used fixed finite windows.
+When the final window ended while a comment was still active, it
+returned a cursor inside the comment. The next phase could reject a
+valid expression or silently omit a valid function declaration.
+
+The correction retains the original bytewise windows and enters a
+bounded continuation only if their final cursor is still inside an
+existing exact line-comment state and before the existing source limit.
+The continuation reuses the ordinary trivia step outside comment bytes,
+with an eight-byte LF-free fast path inside comment text. Batches run
+only while the existing whitespace grammar can advance and are bounded
+by the remaining source bytes. Once a real token is reached, the
+cursor stays there. The pure-whitespace-only path, exact // recognition,
+ordinary token delimiters, and existing source bounds are unchanged.
+Cache record epoch 11 separates previously incomplete object discovery
+from corrected records.
+
+The finite fixture covers 156 ordinary local sources, eight plain
+references and 148 related comment variants. It checks all included
+lengths around the previous boundary, LF/CRLF, inert punctuation,
+repeated comments, trailing ordinary whitespace, declaration and
+expression positions, a static helper call and a lone division slash.
+Included individual comment bodies extend to 65536 bytes. Each source
+has five exact signed scalar inputs; native and O32 values must match
+the oracle. For each shape, the O32 emitted code/relocation records also
+must match its plain reference exactly. Two native artifacts, two O32
+emitters and two local linked test images must be deterministic.
+Warm repetitions preserve exact sections. This fixture does not assert
+native graph internals.
+
+Only ordinary local x86_64 scalar source and a finite test section
+linker are exercised. No arbitrary-whitespace cap removal, block
+comments, parser-wide grammar change, malformed-input contract, runtime
+dependency loading, production linker, deployment or cross-target
+assertion is made.

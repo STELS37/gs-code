@@ -31426,172 +31426,178 @@ tools/gs-gso-linker/gs_o32_backend.gs:219	emit_b5	(b:int, v0:int, v1:int, v2:int
 tools/gs-gso-linker/gs_o32_backend.gs:226	emit_b6	(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int	buf	Emits a 6-byte x86_64 instruction sequence.
 tools/gs-gso-linker/gs_o32_backend.gs:238	is_ident_cont	(c:int) -> int	buf	Returns 1 if byte c can continue an identifier.
 tools/gs-gso-linker/gs_o32_backend.gs:244	w22_gs_o32_backend_3631be_skip_ws_step	(b:int, i:int) -> int	buf	Advances past one whitespace byte or comment token.
-tools/gs-gso-linker/gs_o32_backend.gs:262	skip_ws_slow	(b:int, pos:int, lim:int) -> int	buf	Skips whitespace and comments byte-by-byte from pos.
-tools/gs-gso-linker/gs_o32_backend.gs:289	w22_gs_o32_backend_3631be_skip_ws	(b:int, pos:int, lim:int) -> int	buf	Skips whitespace and comments using SWAR fast path.
-tools/gs-gso-linker/gs_o32_backend.gs:330	w22_gs_o32_backend_3631be_scan_ident_step	(b:int, i:int) -> int	buf	Advances one byte while scanning an identifier token.
-tools/gs-gso-linker/gs_o32_backend.gs:337	scan_ident_end	(b:int, pos:int, lim:int) -> int	buf	Returns the end offset of an identifier starting at pos.
-tools/gs-gso-linker/gs_o32_backend.gs:395	dec_skip_zero_step	(b:int, _i:int) -> int	buf	Advances over one ASCII zero in the leading decimal padding.
-tools/gs-gso-linker/gs_o32_backend.gs:401	dec_skip_zeros	(b:int, pos:int, lim:int) -> int	buf	Skips the complete run of zero padding without consuming a nonzero digit or delimiter.
-tools/gs-gso-linker/gs_o32_backend.gs:421	scan_num_step	(b:int, i:int) -> int	buf	Advances one byte while scanning a decimal integer literal.
-tools/gs-gso-linker/gs_o32_backend.gs:430	dec_scan_padding	(b:int, pos:int, lim:int) -> int	buf	Scans up to nineteen significant digits after all decimal zero padding.
-tools/gs-gso-linker/gs_o32_backend.gs:437	dec_padding_valid	(b:int, lim:int) -> int	buf	Accepts the padded path only for a complete representable signed decimal token.
-tools/gs-gso-linker/gs_o32_backend.gs:454	scan_hex_step	(b:int, i:int) -> int	buf	Advances one byte while scanning a hexadecimal integer literal.
-tools/gs-gso-linker/gs_o32_backend.gs:464	swar_has_byte	(w:int, pat:int) -> int	-	Checks if an 8-byte word contains the target byte value.
-tools/gs-gso-linker/gs_o32_backend.gs:470	scan_until_char_step	(b:int, i:int) -> int	buf	Advances one SWAR word while searching for a delimiter byte.
-tools/gs-gso-linker/gs_o32_backend.gs:482	scan_until_char_tail	(b:int, ch:int, lim:int) -> int	buf	Scans trailing bytes for a delimiter character.
-tools/gs-gso-linker/gs_o32_backend.gs:500	scan_until_char_slow	(b:int, pos:int, lim:int, ch:int) -> int	buf	Scans byte-by-byte for a delimiter character.
-tools/gs-gso-linker/gs_o32_backend.gs:514	scan_until_char	(b:int, pos:int, lim:int, ch:int) -> int	buf	Finds the next occurrence of target byte c starting at pos.
-tools/gs-gso-linker/gs_o32_backend.gs:544	scan_expr_semi_step	(b:int, i:int) -> int	buf	Advances one token while scanning an expression up to ';'.
-tools/gs-gso-linker/gs_o32_backend.gs:581	scan_expr_semi	(b:int, pos:int, lim:int) -> int	buf	Finds the top-level semicolon terminating an expression.
-tools/gs-gso-linker/gs_o32_backend.gs:606	match_brace_step	(b:int, i:int) -> int	buf	Updates brace depth, ignoring exact line comments outside existing quoted literals.
-tools/gs-gso-linker/gs_o32_backend.gs:642	match_brace	(b:int, pos:int, lim:int) -> int	buf	Finds the matching closing brace '}' for an opening '{'.
-tools/gs-gso-linker/gs_o32_backend.gs:664	match_paren_step	(b:int, i:int) -> int	buf	Updates parenthesis nesting depth for one source byte.
-tools/gs-gso-linker/gs_o32_backend.gs:680	match_paren	(b:int, pos:int, lim:int) -> int	buf	Finds the matching closing parenthesis ')' for an opening '('.
-tools/gs-gso-linker/gs_o32_backend.gs:701	w22_gs_o32_backend_3631be_eq_bytes_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two buffer slices.
-tools/gs-gso-linker/gs_o32_backend.gs:706	name_eq	(b:int, off1:int, len1:int, off2:int, len2:int) -> int	buf	Checks exact byte equality between a source slice and a keyword literal.
-tools/gs-gso-linker/gs_o32_backend.gs:745	is_kw2	(b:int, off:int, len:int, c0:int, c1:int) -> int	buf	Matches a 2-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:750	is_kw3	(b:int, off:int, len:int, c0:int, c1:int, c2:int) -> int	buf	Matches a 3-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:755	is_kw4	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Matches a 4-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:760	is_kw5	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int	buf	Matches a 5-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:765	is_kw6	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int	buf	Matches a 6-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:770	is_kw7	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int	buf	Matches a 7-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:775	is_kw8	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	Matches an 8-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:780	is_kw10	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int) -> int	buf	Matches a 10-byte keyword token at offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:787	o32_max_params	() -> int	-	Maximum ordinary named function parameters handled by the O32 save path.
-tools/gs-gso-linker/gs_o32_backend.gs:789	o32_frame_bytes	() -> int	-	Existing frame reservation: 1024 eight-byte locals, then 64 call scratch slots.
-tools/gs-gso-linker/gs_o32_backend.gs:791	o32_call_scratch_disp	(k:int) -> int	-	Extra call arguments use the reserved scratch region below all locals.
-tools/gs-gso-linker/gs_o32_backend.gs:795	parse_params_step	(b:int, i:int) -> int	buf	Parses one function parameter declaration into the parameter table.
-tools/gs-gso-linker/gs_o32_backend.gs:833	maybe_set_entry	(b:int, off:int, nlen:int, fn_idx:int) -> int	buf	Records the entry function index if the parsed function is named main.
-tools/gs-gso-linker/gs_o32_backend.gs:843	scan_beq_step	(b:int, i:int) -> int	buf	Advances to the first real function-body marker, skipping exact line-comment text.
-tools/gs-gso-linker/gs_o32_backend.gs:864	is_beq_at	(b:int, p:int, lim:int) -> int	buf	Checks whether position pos starts a real function-body marker.
-tools/gs-gso-linker/gs_o32_backend.gs:873	scan_beq	(b:int, pos:int, lim:int) -> int	buf	Finds the first actual '=' or '{' function-body delimiter.
-tools/gs-gso-linker/gs_o32_backend.gs:889	effect_open_trivia_at	(b:int, pos:int, lim:int) -> int	buf	Whether the effect opener is preceded by existing ordinary whitespace or exact // trivia.
-tools/gs-gso-linker/gs_o32_backend.gs:898	effect_open_trivia_step	(b:int, _i:int) -> int	buf	Advances over the existing trivia preceding the actual effect annotation opener.
-tools/gs-gso-linker/gs_o32_backend.gs:914	effect_open_skip	(b:int, pos:int, lim:int) -> int	buf	Finds the first nontrivia byte following effect without interpreting annotation contents.
-tools/gs-gso-linker/gs_o32_backend.gs:935	parse_fns_step	(b:int, i:int) -> int	buf	Parses one top-level function definition into the symbol table.
-tools/gs-gso-linker/gs_o32_backend.gs:1010	sym_zero_step	(b:int, i:int) -> int	buf	Clears one slot in the symbol hash table.
-tools/gs-gso-linker/gs_o32_backend.gs:1016	sym_hash_step	(acc:int, i:int, b:int) -> int	buf	Mixes one byte into the FNV-style symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:1021	sym_hash_step4	(acc:int, i:int, b:int) -> int	buf	Mixes a 4-byte chunk into the symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:1030	sym_hash_tail	(b:int, off:int, base:int, len:int, h:int) -> int	buf	Mixes trailing 0..3 bytes into the symbol hash.
-tools/gs-gso-linker/gs_o32_backend.gs:1047	sym_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a function name slice.
-tools/gs-gso-linker/gs_o32_backend.gs:1101	sym_insert_step	(acc:int, probe:int, b:int) -> int	buf	Probes and inserts a symbol index into the hash table.
-tools/gs-gso-linker/gs_o32_backend.gs:1112	assign_sym_step	(b:int, i:int) -> int	buf	Assigns a symbol table entry and hash slot for one function.
-tools/gs-gso-linker/gs_o32_backend.gs:1129	lookup_sym_step	(acc:int, probe:int, b:int) -> int	buf	Probes one slot in the symbol hash table during lookup.
-tools/gs-gso-linker/gs_o32_backend.gs:1142	lookup_sym	(b:int, off:int, len:int) -> int	buf	Looks up a function symbol index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1160	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
-tools/gs-gso-linker/gs_o32_backend.gs:1165	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
-tools/gs-gso-linker/gs_o32_backend.gs:1176	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
-tools/gs-gso-linker/gs_o32_backend.gs:1199	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
-tools/gs-gso-linker/gs_o32_backend.gs:1213	lex_reserve	(b:int, off:int, len:int) -> int	buf	Reserves a fresh expression-let slot without making its binder visible to its initializer.
-tools/gs-gso-linker/gs_o32_backend.gs:1222	lex_activate	(b:int, idx:int) -> int	buf	Makes an initialized lexical expression slot visible and invalidates name-cache entries.
-tools/gs-gso-linker/gs_o32_backend.gs:1233	lex_release	(b:int, idx:int) -> int	buf	Restores outer visibility when the lexical expression ends; slots unwind LIFO.
-tools/gs-gso-linker/gs_o32_backend.gs:1243	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1258	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
-tools/gs-gso-linker/gs_o32_backend.gs:1264	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
-tools/gs-gso-linker/gs_o32_backend.gs:1275	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
-tools/gs-gso-linker/gs_o32_backend.gs:1304	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1309	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1314	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
-tools/gs-gso-linker/gs_o32_backend.gs:1325	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
-tools/gs-gso-linker/gs_o32_backend.gs:1330	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
-tools/gs-gso-linker/gs_o32_backend.gs:1336	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1341	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
-tools/gs-gso-linker/gs_o32_backend.gs:1367	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
-tools/gs-gso-linker/gs_o32_backend.gs:1404	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
-tools/gs-gso-linker/gs_o32_backend.gs:1444	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
-tools/gs-gso-linker/gs_o32_backend.gs:1495	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
-tools/gs-gso-linker/gs_o32_backend.gs:1624	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
-tools/gs-gso-linker/gs_o32_backend.gs:1639	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
-tools/gs-gso-linker/gs_o32_backend.gs:1669	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1697	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
-tools/gs-gso-linker/gs_o32_backend.gs:1731	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
-tools/gs-gso-linker/gs_o32_backend.gs:1743	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
-tools/gs-gso-linker/gs_o32_backend.gs:1747	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
-tools/gs-gso-linker/gs_o32_backend.gs:1756	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
-tools/gs-gso-linker/gs_o32_backend.gs:1808	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1815	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
-tools/gs-gso-linker/gs_o32_backend.gs:1829	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1846	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
-tools/gs-gso-linker/gs_o32_backend.gs:1864	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
-tools/gs-gso-linker/gs_o32_backend.gs:1867	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1870	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1875	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
-tools/gs-gso-linker/gs_o32_backend.gs:1878	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1887	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
-tools/gs-gso-linker/gs_o32_backend.gs:1894	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1906	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:1914	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
-tools/gs-gso-linker/gs_o32_backend.gs:1920	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
-tools/gs-gso-linker/gs_o32_backend.gs:1931	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
-tools/gs-gso-linker/gs_o32_backend.gs:1944	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
-tools/gs-gso-linker/gs_o32_backend.gs:1952	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
-tools/gs-gso-linker/gs_o32_backend.gs:1961	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1979	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
-tools/gs-gso-linker/gs_o32_backend.gs:2002	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
-tools/gs-gso-linker/gs_o32_backend.gs:2027	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
-tools/gs-gso-linker/gs_o32_backend.gs:2231	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
-tools/gs-gso-linker/gs_o32_backend.gs:2238	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2279	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
-tools/gs-gso-linker/gs_o32_backend.gs:2285	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
-tools/gs-gso-linker/gs_o32_backend.gs:2421	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2436	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
-tools/gs-gso-linker/gs_o32_backend.gs:2446	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2452	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
-tools/gs-gso-linker/gs_o32_backend.gs:2460	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
-tools/gs-gso-linker/gs_o32_backend.gs:2470	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
-tools/gs-gso-linker/gs_o32_backend.gs:2485	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
-tools/gs-gso-linker/gs_o32_backend.gs:2491	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2496	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
-tools/gs-gso-linker/gs_o32_backend.gs:2501	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
-tools/gs-gso-linker/gs_o32_backend.gs:2506	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
-tools/gs-gso-linker/gs_o32_backend.gs:2520	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
-tools/gs-gso-linker/gs_o32_backend.gs:2538	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2551	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
-tools/gs-gso-linker/gs_o32_backend.gs:2561	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2583	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
-tools/gs-gso-linker/gs_o32_backend.gs:2592	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2617	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
-tools/gs-gso-linker/gs_o32_backend.gs:2679	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
-tools/gs-gso-linker/gs_o32_backend.gs:2687	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2698	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
-tools/gs-gso-linker/gs_o32_backend.gs:2713	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
-tools/gs-gso-linker/gs_o32_backend.gs:2719	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
-tools/gs-gso-linker/gs_o32_backend.gs:2742	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:2765	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2770	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
-tools/gs-gso-linker/gs_o32_backend.gs:2775	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2784	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2793	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
-tools/gs-gso-linker/gs_o32_backend.gs:2801	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2809	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
-tools/gs-gso-linker/gs_o32_backend.gs:2819	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
-tools/gs-gso-linker/gs_o32_backend.gs:2828	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
-tools/gs-gso-linker/gs_o32_backend.gs:2844	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
-tools/gs-gso-linker/gs_o32_backend.gs:2852	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
-tools/gs-gso-linker/gs_o32_backend.gs:2856	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
-tools/gs-gso-linker/gs_o32_backend.gs:2879	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
-tools/gs-gso-linker/gs_o32_backend.gs:2899	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
-tools/gs-gso-linker/gs_o32_backend.gs:2921	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:2928	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
-tools/gs-gso-linker/gs_o32_backend.gs:2934	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
-tools/gs-gso-linker/gs_o32_backend.gs:2942	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:2952	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
-tools/gs-gso-linker/gs_o32_backend.gs:2958	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
-tools/gs-gso-linker/gs_o32_backend.gs:2970	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
-tools/gs-gso-linker/gs_o32_backend.gs:2984	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
-tools/gs-gso-linker/gs_o32_backend.gs:2997	imp_gap_closed_quote	(b:int, opener:int, lim:int) -> int	buf	Confirms a nonempty closed quoted token with the existing bounded token scanner.
-tools/gs-gso-linker/gs_o32_backend.gs:3006	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
-tools/gs-gso-linker/gs_o32_backend.gs:3018	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
-tools/gs-gso-linker/gs_o32_backend.gs:3035	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
-tools/gs-gso-linker/gs_o32_backend.gs:3041	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
-tools/gs-gso-linker/gs_o32_backend.gs:3050	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
-tools/gs-gso-linker/gs_o32_backend.gs:3057	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
-tools/gs-gso-linker/gs_o32_backend.gs:3069	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
-tools/gs-gso-linker/gs_o32_backend.gs:3082	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
-tools/gs-gso-linker/gs_o32_backend.gs:3109	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
-tools/gs-gso-linker/gs_o32_backend.gs:3142	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
-tools/gs-gso-linker/gs_o32_backend.gs:3152	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
-tools/gs-gso-linker/gs_o32_backend.gs:3226	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
+tools/gs-gso-linker/gs_o32_backend.gs:261	skip_ws_comment_tail_pending	(b:int) -> int	buf	True only while the existing whitespace grammar can advance.
+tools/gs-gso-linker/gs_o32_backend.gs:272	skip_ws_comment_tail_step	(b:int, i:int) -> int	buf	Advances inside a long exact line comment, reusing the ordinary trivia step otherwise.
+tools/gs-gso-linker/gs_o32_backend.gs:280	skip_ws_comment_tail_batch	(b:int, i:int) -> int	buf	Runs one bounded continuation batch only while trivia remains.
+tools/gs-gso-linker/gs_o32_backend.gs:287	skip_ws_comment_tail	(b:int, lim:int) -> int	buf	Continues only a comment still active after the original finite skip windows.
+tools/gs-gso-linker/gs_o32_backend.gs:292	skip_ws_slow	(b:int, pos:int, lim:int) -> int	buf	Skips whitespace and comments byte-by-byte from pos.
+tools/gs-gso-linker/gs_o32_backend.gs:320	w22_gs_o32_backend_3631be_skip_ws	(b:int, pos:int, lim:int) -> int	buf	Skips whitespace and comments using SWAR fast path.
+tools/gs-gso-linker/gs_o32_backend.gs:361	w22_gs_o32_backend_3631be_scan_ident_step	(b:int, i:int) -> int	buf	Advances one byte while scanning an identifier token.
+tools/gs-gso-linker/gs_o32_backend.gs:368	scan_ident_end	(b:int, pos:int, lim:int) -> int	buf	Returns the end offset of an identifier starting at pos.
+tools/gs-gso-linker/gs_o32_backend.gs:426	dec_skip_zero_step	(b:int, _i:int) -> int	buf	Advances over one ASCII zero in the leading decimal padding.
+tools/gs-gso-linker/gs_o32_backend.gs:432	dec_skip_zeros	(b:int, pos:int, lim:int) -> int	buf	Skips the complete run of zero padding without consuming a nonzero digit or delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:452	scan_num_step	(b:int, i:int) -> int	buf	Advances one byte while scanning a decimal integer literal.
+tools/gs-gso-linker/gs_o32_backend.gs:461	dec_scan_padding	(b:int, pos:int, lim:int) -> int	buf	Scans up to nineteen significant digits after all decimal zero padding.
+tools/gs-gso-linker/gs_o32_backend.gs:468	dec_padding_valid	(b:int, lim:int) -> int	buf	Accepts the padded path only for a complete representable signed decimal token.
+tools/gs-gso-linker/gs_o32_backend.gs:485	scan_hex_step	(b:int, i:int) -> int	buf	Advances one byte while scanning a hexadecimal integer literal.
+tools/gs-gso-linker/gs_o32_backend.gs:495	swar_has_byte	(w:int, pat:int) -> int	-	Checks if an 8-byte word contains the target byte value.
+tools/gs-gso-linker/gs_o32_backend.gs:501	scan_until_char_step	(b:int, i:int) -> int	buf	Advances one SWAR word while searching for a delimiter byte.
+tools/gs-gso-linker/gs_o32_backend.gs:513	scan_until_char_tail	(b:int, ch:int, lim:int) -> int	buf	Scans trailing bytes for a delimiter character.
+tools/gs-gso-linker/gs_o32_backend.gs:531	scan_until_char_slow	(b:int, pos:int, lim:int, ch:int) -> int	buf	Scans byte-by-byte for a delimiter character.
+tools/gs-gso-linker/gs_o32_backend.gs:545	scan_until_char	(b:int, pos:int, lim:int, ch:int) -> int	buf	Finds the next occurrence of target byte c starting at pos.
+tools/gs-gso-linker/gs_o32_backend.gs:575	scan_expr_semi_step	(b:int, i:int) -> int	buf	Advances one token while scanning an expression up to ';'.
+tools/gs-gso-linker/gs_o32_backend.gs:612	scan_expr_semi	(b:int, pos:int, lim:int) -> int	buf	Finds the top-level semicolon terminating an expression.
+tools/gs-gso-linker/gs_o32_backend.gs:636	scan_block_semi_step	(b:int, i:int) -> int	buf	Finds a block statement delimiter outside exact line comments, retaining raw quoted semicolons.
+tools/gs-gso-linker/gs_o32_backend.gs:667	scan_block_semi	(b:int, pos:int, lim:int) -> int	buf	Uses the existing bounded expression scan windows for block statement delimiters.
+tools/gs-gso-linker/gs_o32_backend.gs:692	match_brace_step	(b:int, i:int) -> int	buf	Updates brace depth, ignoring exact line comments outside existing quoted literals.
+tools/gs-gso-linker/gs_o32_backend.gs:728	match_brace	(b:int, pos:int, lim:int) -> int	buf	Finds the matching closing brace '}' for an opening '{'.
+tools/gs-gso-linker/gs_o32_backend.gs:750	match_paren_step	(b:int, i:int) -> int	buf	Updates parenthesis nesting depth for one source byte.
+tools/gs-gso-linker/gs_o32_backend.gs:766	match_paren	(b:int, pos:int, lim:int) -> int	buf	Finds the matching closing parenthesis ')' for an opening '('.
+tools/gs-gso-linker/gs_o32_backend.gs:787	w22_gs_o32_backend_3631be_eq_bytes_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two buffer slices.
+tools/gs-gso-linker/gs_o32_backend.gs:792	name_eq	(b:int, off1:int, len1:int, off2:int, len2:int) -> int	buf	Checks exact byte equality between a source slice and a keyword literal.
+tools/gs-gso-linker/gs_o32_backend.gs:831	is_kw2	(b:int, off:int, len:int, c0:int, c1:int) -> int	buf	Matches a 2-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:836	is_kw3	(b:int, off:int, len:int, c0:int, c1:int, c2:int) -> int	buf	Matches a 3-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:841	is_kw4	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Matches a 4-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:846	is_kw5	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int	buf	Matches a 5-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:851	is_kw6	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int	buf	Matches a 6-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:856	is_kw7	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int	buf	Matches a 7-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:861	is_kw8	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	Matches an 8-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:866	is_kw10	(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int, c8:int, c9:int) -> int	buf	Matches a 10-byte keyword token at offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:873	o32_max_params	() -> int	-	Maximum ordinary named function parameters handled by the O32 save path.
+tools/gs-gso-linker/gs_o32_backend.gs:875	o32_frame_bytes	() -> int	-	Existing frame reservation: 1024 eight-byte locals, then 64 call scratch slots.
+tools/gs-gso-linker/gs_o32_backend.gs:877	o32_call_scratch_disp	(k:int) -> int	-	Extra call arguments use the reserved scratch region below all locals.
+tools/gs-gso-linker/gs_o32_backend.gs:881	parse_params_step	(b:int, i:int) -> int	buf	Parses one function parameter declaration into the parameter table.
+tools/gs-gso-linker/gs_o32_backend.gs:919	maybe_set_entry	(b:int, off:int, nlen:int, fn_idx:int) -> int	buf	Records the entry function index if the parsed function is named main.
+tools/gs-gso-linker/gs_o32_backend.gs:929	scan_beq_step	(b:int, i:int) -> int	buf	Advances to the first real function-body marker, skipping exact line-comment text.
+tools/gs-gso-linker/gs_o32_backend.gs:950	is_beq_at	(b:int, p:int, lim:int) -> int	buf	Checks whether position pos starts a real function-body marker.
+tools/gs-gso-linker/gs_o32_backend.gs:959	scan_beq	(b:int, pos:int, lim:int) -> int	buf	Finds the first actual '=' or '{' function-body delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:975	effect_open_trivia_at	(b:int, pos:int, lim:int) -> int	buf	Whether the effect opener is preceded by existing ordinary whitespace or exact // trivia.
+tools/gs-gso-linker/gs_o32_backend.gs:984	effect_open_trivia_step	(b:int, _i:int) -> int	buf	Advances over the existing trivia preceding the actual effect annotation opener.
+tools/gs-gso-linker/gs_o32_backend.gs:1000	effect_open_skip	(b:int, pos:int, lim:int) -> int	buf	Finds the first nontrivia byte following effect without interpreting annotation contents.
+tools/gs-gso-linker/gs_o32_backend.gs:1021	parse_fns_step	(b:int, i:int) -> int	buf	Parses one top-level function definition into the symbol table.
+tools/gs-gso-linker/gs_o32_backend.gs:1096	sym_zero_step	(b:int, i:int) -> int	buf	Clears one slot in the symbol hash table.
+tools/gs-gso-linker/gs_o32_backend.gs:1102	sym_hash_step	(acc:int, i:int, b:int) -> int	buf	Mixes one byte into the FNV-style symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:1107	sym_hash_step4	(acc:int, i:int, b:int) -> int	buf	Mixes a 4-byte chunk into the symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:1116	sym_hash_tail	(b:int, off:int, base:int, len:int, h:int) -> int	buf	Mixes trailing 0..3 bytes into the symbol hash.
+tools/gs-gso-linker/gs_o32_backend.gs:1133	sym_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a function name slice.
+tools/gs-gso-linker/gs_o32_backend.gs:1187	sym_insert_step	(acc:int, probe:int, b:int) -> int	buf	Probes and inserts a symbol index into the hash table.
+tools/gs-gso-linker/gs_o32_backend.gs:1198	assign_sym_step	(b:int, i:int) -> int	buf	Assigns a symbol table entry and hash slot for one function.
+tools/gs-gso-linker/gs_o32_backend.gs:1215	lookup_sym_step	(acc:int, probe:int, b:int) -> int	buf	Probes one slot in the symbol hash table during lookup.
+tools/gs-gso-linker/gs_o32_backend.gs:1228	lookup_sym	(b:int, off:int, len:int) -> int	buf	Looks up a function symbol index by name slice, or -1.
+tools/gs-gso-linker/gs_o32_backend.gs:1246	var_hash	(b:int, off:int, len:int) -> int	buf	Computes the hash of a local variable name slice.
+tools/gs-gso-linker/gs_o32_backend.gs:1251	lookup_var_step	(acc:int, i:int, b:int) -> int	buf	Probes one slot in the local variable table during lookup.
+tools/gs-gso-linker/gs_o32_backend.gs:1262	lookup_var	(b:int, off:int, len:int) -> int	buf	Looks up a local variable slot index by name slice, or -1.
+tools/gs-gso-linker/gs_o32_backend.gs:1285	add_var	(b:int, off:int, len:int) -> int	buf	Registers a new local variable or parameter slot in the current frame.
+tools/gs-gso-linker/gs_o32_backend.gs:1299	lex_reserve	(b:int, off:int, len:int) -> int	buf	Reserves a fresh expression-let slot without making its binder visible to its initializer.
+tools/gs-gso-linker/gs_o32_backend.gs:1308	lex_activate	(b:int, idx:int) -> int	buf	Makes an initialized lexical expression slot visible and invalidates name-cache entries.
+tools/gs-gso-linker/gs_o32_backend.gs:1319	lex_release	(b:int, idx:int) -> int	buf	Restores outer visibility when the lexical expression ends; slots unwind LIFO.
+tools/gs-gso-linker/gs_o32_backend.gs:1329	init_param_var_step	(b:int, i:int) -> int	buf	Binds one parsed function parameter to its frame variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:1344	emit_cmp	(b:int, setcc:int) -> int	buf	Emits an x86_64 comparison and setcc sequence for operator op.
+tools/gs-gso-linker/gs_o32_backend.gs:1350	emit_idiv_guard	(b:int) -> int	buf	Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
+tools/gs-gso-linker/gs_o32_backend.gs:1361	emit_binop	(b:int, ch:int) -> int	buf	Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
+tools/gs-gso-linker/gs_o32_backend.gs:1390	emit_neg	(b:int) -> int	buf	Emits x86_64 unary negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1395	emit_not	(b:int) -> int	buf	Emits x86_64 bitwise/logical negation on rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1400	pop_arg_reg	(b:int, reg_idx:int) -> int	buf	Pops one call argument from the operand stack into its ABI register.
+tools/gs-gso-linker/gs_o32_backend.gs:1411	emit_pop_args_step	(b:int, i:int) -> int	buf	Pops register arguments in reverse order before a call.
+tools/gs-gso-linker/gs_o32_backend.gs:1416	emit_save_stk_arg_step	(b:int, k:int) -> int	buf	Saves one extra stack-passed call argument into temporary space.
+tools/gs-gso-linker/gs_o32_backend.gs:1422	emit_push_stk_arg_step	(b:int, k:int) -> int	buf	Pushes one extra call argument onto the machine stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1427	const_compat_c	(h:int) -> int	-	Resolves constant compatibility intrinsics (part C).
+tools/gs-gso-linker/gs_o32_backend.gs:1453	const_compat_a	(h:int) -> int	-	Resolves constant compatibility intrinsics (part A).
+tools/gs-gso-linker/gs_o32_backend.gs:1490	const_compat_b	(h:int) -> int	-	Resolves constant compatibility intrinsics (part B).
+tools/gs-gso-linker/gs_o32_backend.gs:1530	lookup_builtin2	(h:int) -> int	buf	Dispatches secondary builtin function identifiers.
+tools/gs-gso-linker/gs_o32_backend.gs:1581	lookup_builtin	(b:int, p1:int, idlen:int) -> int	-	Maps a builtin function name slice to its numeric builtin opcode.
+tools/gs-gso-linker/gs_o32_backend.gs:1710	emit_fn_ptr	(b:int, target_sid:int) -> int	buf	Emits code loading a function address into rax.
+tools/gs-gso-linker/gs_o32_backend.gs:1725	emit_iterate	(b:int, nargs:int) -> int	buf	Emits the lowered loop code for the iterate builtin.
+tools/gs-gso-linker/gs_o32_backend.gs:1755	emit_ext_builtin2	(b:int, sid:int) -> int	buf	Emits x86_64 lowering for secondary extended builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1783	emit_ext_builtin	(b:int, sid:int, nargs:int) -> int	buf	Emits x86_64 lowering for extended runtime builtins.
+tools/gs-gso-linker/gs_o32_backend.gs:1817	emit_sys_nr	(b:int, nr:int, nargs:int) -> int	buf	Emits a direct Linux x86_64 syscall sequence for syscall number nr.
+tools/gs-gso-linker/gs_o32_backend.gs:1829	emit_mmap_rw	(b:int) -> int	buf	Emits inline x86_64 lowering for sys_mmap_rw.
+tools/gs-gso-linker/gs_o32_backend.gs:1833	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
+tools/gs-gso-linker/gs_o32_backend.gs:1842	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
+tools/gs-gso-linker/gs_o32_backend.gs:1894	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1901	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
+tools/gs-gso-linker/gs_o32_backend.gs:1915	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1932	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
+tools/gs-gso-linker/gs_o32_backend.gs:1950	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
+tools/gs-gso-linker/gs_o32_backend.gs:1953	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1956	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1961	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
+tools/gs-gso-linker/gs_o32_backend.gs:1964	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1973	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
+tools/gs-gso-linker/gs_o32_backend.gs:1980	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1992	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:2000	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
+tools/gs-gso-linker/gs_o32_backend.gs:2006	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
+tools/gs-gso-linker/gs_o32_backend.gs:2017	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
+tools/gs-gso-linker/gs_o32_backend.gs:2030	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:2038	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
+tools/gs-gso-linker/gs_o32_backend.gs:2047	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:2065	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
+tools/gs-gso-linker/gs_o32_backend.gs:2088	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
+tools/gs-gso-linker/gs_o32_backend.gs:2113	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
+tools/gs-gso-linker/gs_o32_backend.gs:2317	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
+tools/gs-gso-linker/gs_o32_backend.gs:2324	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2365	patch_rel32	(b:int, patch_off:int, target_off:int) -> int	buf	Patches a 32-bit PC-relative displacement at code offset pos.
+tools/gs-gso-linker/gs_o32_backend.gs:2370	compile_stmt_step	(b:int, i:int) -> int	buf	Compiles one statement (let, if, return, or expression) in a block.
+tools/gs-gso-linker/gs_o32_backend.gs:2506	build_sym_path	(b:int, sid:int) -> int	buf	Builds the output .sym symbol table file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2521	build_manifest_path	(b:int) -> int	buf	Builds the output manifest file path.
+tools/gs-gso-linker/gs_o32_backend.gs:2531	zero_stdin_slot_step	(b:int, i:int) -> int	buf	Zero-initializes one slot of the stdin parameter frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2537	copy_stdin_param_step	(b:int, i:int) -> int	buf	Copies one parsed stdin argument into the entry frame.
+tools/gs-gso-linker/gs_o32_backend.gs:2545	emit_stdin_empty_exit	(b:int, nparams:int) -> int	buf	Emits the fail-closed early exit path for empty stdin input.
+tools/gs-gso-linker/gs_o32_backend.gs:2555	emit_stdin_frame_abi	(b:int, nparams:int, fail_empty:int) -> int	buf	Emits the stdin frame ABI setup prologue for CLI binaries.
+tools/gs-gso-linker/gs_o32_backend.gs:2570	emit_q	(b:int, v:int) -> int	buf	Emits a little-endian 64-bit immediate value into output code.
+tools/gs-gso-linker/gs_o32_backend.gs:2576	emit_region_main_prologue	(b:int) -> int	buf	Emits the region-mode entry prologue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2581	emit_scalar_frame_epilogue	(b:int) -> int	buf	Emits the scalar-frame epilogue returning rax.
+tools/gs-gso-linker/gs_o32_backend.gs:2586	emit_region_main_epilogue	(b:int) -> int	buf	Emits the region-mode exit epilogue for main.
+tools/gs-gso-linker/gs_o32_backend.gs:2591	save_param_step	(b:int, i:int) -> int	buf	Emits code spilling one register parameter into its frame slot.
+tools/gs-gso-linker/gs_o32_backend.gs:2605	append_reloc_step	(b:int, i:int) -> int	buf	Appends one call-site relocation entry to the relocation table.
+tools/gs-gso-linker/gs_o32_backend.gs:2623	build_slab_path	(b:int, mid:int) -> int	buf	Builds the file path for a module .gso32 object slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2636	build_slabs_man_path	(b:int) -> int	buf	Builds the file path for the slabs manifest.
+tools/gs-gso-linker/gs_o32_backend.gs:2646	flush_mod_slab	(b:int, mid:int) -> int	buf, openat, write, close	Flushes accumulated code and relocations for the current module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2668	find_mod_step	(b:int, i:int) -> int	buf	Scans one entry in the loaded modules table for a matching id.
+tools/gs-gso-linker/gs_o32_backend.gs:2677	append_fn_to_slab	(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int	buf, openat, write, close	Records a compiled function entry in its module slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2702	emit_fn_step	(b:int, fn_idx:int) -> int	buf, openat, write, close	Compiles one function body and emits its x86_64 code into the slab.
+tools/gs-gso-linker/gs_o32_backend.gs:2764	emit_fn_ordered_step	(b:int, i:int) -> int	buf, openat, write, close	Emits one function in deterministic module/symbol order.
+tools/gs-gso-linker/gs_o32_backend.gs:2772	imp_is_top_dir	(b:int, off:int, plen:int) -> int	buf	Checks whether a module path refers to a top-level repo directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2783	imp_find_root_step	(b:int, j:int) -> int	buf	Walks upward one path component looking for the repository root.
+tools/gs-gso-linker/gs_o32_backend.gs:2798	imp_seed_root	(b:int, plen:int) -> int	buf	Initializes the repository root buffer for import resolution.
+tools/gs-gso-linker/gs_o32_backend.gs:2804	load_mod_step	(b:int, i:int) -> int	buf	Loads one imported .gs module file into the module table.
+tools/gs-gso-linker/gs_o32_backend.gs:2827	print_emit_summary	(b:int, nfns:int, nrel:int, nbytes:int, t0:int) -> int	buf, write, clock_gettime	Prints the compilation summary line after emitting object slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:2850	cas_mix_h	(h:int, w:int) -> int	buf	Mixes a 64-bit word into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2855	cas_mix_c	(c:int, w:int) -> int	buf	Mixes a single byte into the CAS source hash state.
+tools/gs-gso-linker/gs_o32_backend.gs:2860	cas_hash_q_step	(b:int, i:int) -> int	buf	Hashes one 8-byte chunk of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2869	cas_hash_b_step	(b:int, i:int) -> int	buf	Hashes one trailing byte of source data for the CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2878	cas_hash_range	(b:int, off:int, nbytes:int) -> int	buf	Hashes a byte range [pos, end) into the CAS source key.
+tools/gs-gso-linker/gs_o32_backend.gs:2886	cas_hash_mod_step	(b:int, i:int) -> int	buf	Includes one loaded module buffer in the composite CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2894	cas_compute_src_key	(b:int, n_mods:int, src_len:int) -> int	buf	Computes the composite content-addressed key across entry and deps.
+tools/gs-gso-linker/gs_o32_backend.gs:2904	cas_hex_step	(b:int, i:int) -> int	buf	Formats one nibble of the CAS key as lowercase hexadecimal.
+tools/gs-gso-linker/gs_o32_backend.gs:2913	build_cas_path	(b:int, h_src:int) -> int	buf	Builds the cache file path for a given CAS key.
+tools/gs-gso-linker/gs_o32_backend.gs:2929	cas_record_chk	(b:int, man_len:int) -> int	buf	Records a CAS cache lookup/store verification marker.
+tools/gs-gso-linker/gs_o32_backend.gs:2937	o32_cas_format_epoch	() -> int	-	Old records are misses, not executable output of the corrected backend.
+tools/gs-gso-linker/gs_o32_backend.gs:2941	cas_try_hit	(b:int, h_src:int, c_src:int) -> int	buf, openat, read, write, close	Attempts to reuse a cached object slab bundle on exact CAS key match.
+tools/gs-gso-linker/gs_o32_backend.gs:2964	cas_store	(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_len:int) -> int	buf, openat, write, close	Stores compiled object slab outputs into the CAS cache directory.
+tools/gs-gso-linker/gs_o32_backend.gs:2984	print_emit_summary_cas	(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:int) -> int	buf, write, clock_gettime	Prints the emit summary annotated with CAS hit/miss status.
+tools/gs-gso-linker/gs_o32_backend.gs:3006	imp_hash_buf	(b:int, off:int, n:int) -> int	buf	Computes a fast hash over a module path buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:3013	imp_seen_has_step	(b:int, i:int) -> int	buf	Checks one entry of the seen-imports table for a hash match.
+tools/gs-gso-linker/gs_o32_backend.gs:3019	imp_seen_has	(b:int, h:int) -> int	buf	Returns 1 if an import path hash has already been processed.
+tools/gs-gso-linker/gs_o32_backend.gs:3027	imp_skip_ws_step	(b:int, i:int) -> int	buf	Skips one whitespace byte while scanning import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:3037	imp_skip_ws	(b:int, p:int, lim:int) -> int	buf	Advances past spaces and tabs in a module directive line.
+tools/gs-gso-linker/gs_o32_backend.gs:3043	imp_skip_eol_step	(b:int, i:int) -> int	buf	Skips one byte until end-of-line in import scanning.
+tools/gs-gso-linker/gs_o32_backend.gs:3055	imp_skip_eol	(b:int, p:int, lim:int) -> int	buf	Advances to the next line offset after scanning a directive.
+tools/gs-gso-linker/gs_o32_backend.gs:3069	imp_copy_tok_step	(b:int, i:int) -> int	buf	Copies one character of an imported module path token.
+tools/gs-gso-linker/gs_o32_backend.gs:3082	imp_gap_closed_quote	(b:int, opener:int, lim:int) -> int	buf	Confirms a nonempty closed quoted token with the existing bounded token scanner.
+tools/gs-gso-linker/gs_o32_backend.gs:3091	imp_match_kw	(b:int, p:int, lim:int) -> int	buf	Checks whether the current line starts with an import keyword.
+tools/gs-gso-linker/gs_o32_backend.gs:3103	imp_is_std_slice	(b:int, plen:int) -> int	buf	Checks whether an import path targets std/slice.gs.
+tools/gs-gso-linker/gs_o32_backend.gs:3120	imp_dir_scan_step	(b:int, i:int) -> int	buf	Scans backward one byte looking for the last '/' in a path.
+tools/gs-gso-linker/gs_o32_backend.gs:3126	imp_save_entry_dir	(b:int) -> int	buf	Extracts and saves the directory prefix of the entry source file.
+tools/gs-gso-linker/gs_o32_backend.gs:3135	imp_build_sib_path	(b:int, dlen:int, flen:int) -> int	buf	Builds a sibling module path relative to the entry directory.
+tools/gs-gso-linker/gs_o32_backend.gs:3142	imp_append_loaded	(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> int	buf, openat, read, close	Appends a newly resolved module entry to the load queue.
+tools/gs-gso-linker/gs_o32_backend.gs:3154	auto_imp_try_sib	(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int	buf, openat, read, close	Attempts to resolve an import relative to the entry file directory.
+tools/gs-gso-linker/gs_o32_backend.gs:3167	auto_imp_try_load	(b:int, plen:int) -> int	buf, openat, read, close	Attempts to load an auto-discovered module from candidate paths.
+tools/gs-gso-linker/gs_o32_backend.gs:3194	auto_imp_line_step	(b:int, i:int) -> int	buf, openat, read, close	Scans one source line for automatic import directives.
+tools/gs-gso-linker/gs_o32_backend.gs:3227	auto_imp_resolve	(b:int) -> int	buf, openat, read, close	Recursively resolves automatic module imports for the entry file.
+tools/gs-gso-linker/gs_o32_backend.gs:3237	cmd_emit	(b:int, n_mods:int, is_lib:int) -> int	buf, openat, mkdir, read, write, close, clock_gettime, exit	Implements the emit subcommand compiling .gs sources into .gso32 slabs.
+tools/gs-gso-linker/gs_o32_backend.gs:3311	main	() -> int	mmap, openat, mkdir, read, write, close, clock_gettime, exit	Entry point for the pure-GS zero-libc GSO32 x86_64 backend CLI.
 tools/gs-gso-linker/gs_relink_dgram.gs:43	memcpy_buf	(b:int, dst:int, src:int, n:int) -> int	buf	gs_relink_dgram: memcpy buf [effect(mmap)] (b, dst, src, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:48	zero_buf	(b:int, dst:int, n:int) -> int	buf	gs_relink_dgram: zero buf [effect(mmap)] (b, dst, n) -> int.
 tools/gs-gso-linker/gs_relink_dgram.gs:87	parse_num_step	(b:int, _i:int) -> int	buf	gs_relink_dgram: parse num step [effect(mmap)] (b, _i) -> int.
@@ -36697,109 +36703,109 @@ tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2596	skip_braces_s	(done:int, _i:i
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2616	p2_read_int_s	(st:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: read int s.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2626	p2_parse_fn_params_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: parse fn params s.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2669	p2_reg_top_fn	(m:int) -> int	buf	Pass-2 lowering helper: reg top fn.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2715	p2_collect_top_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: collect top s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2738	emit_hyg_id	(m:int, cid:int, ptr:int, len:int) -> int	buf	TIR emitter helper: hyg id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2746	p2_read_arg_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: read arg s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2761	infer_arg_type	(m:int, cid:int, ptr:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: infer arg type.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2786	emit_rewritten_span_s	(done:int, _i:int, m:int) -> int	buf	TIR emitter helper: rewritten span s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2808	emit_rewritten_span	(m:int, cid:int, ptr:int, len:int) -> int	buf	TIR emitter helper: rewritten span.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2817	lbuf_b	(m:int, sp:int, ch:int) -> int	buf	Line buffer helper: b.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2824	lbuf_slice	(m:int, sp:int, ptr:int, len:int) -> int	buf	Line buffer helper: slice.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2832	lbuf_fmt_rev	(st:int, i:int, m:int) -> int	buf	Line buffer helper: fmt rev.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2841	lbuf_i64	(m:int, sp:int, val:int) -> int	buf	Line buffer helper: i64.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2848	lbuf_hyg_id	(m:int, sp:int, cid:int, ptr:int, len:int) -> int	buf	Line buffer helper: hyg id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2856	parse_call_args_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: call args s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2878	emit_param_bind_s	(done:int, i:int, m:int) -> int	buf	TIR emitter helper: param bind s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2910	push_call_frame	(m:int, fi:int, caller_cid:int) -> int	buf	Surface-to-TIR bridge internal helper: push call frame.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2951	flush_lbuf	(m:int, sp:int) -> int	buf	Surface-to-TIR bridge internal helper: flush lbuf.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2959	flush_callee_return	(m:int, sp:int, cid:int) -> int	buf	Surface-to-TIR bridge internal helper: flush callee return.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2987	expand_id_tok	(m:int, sp:int, cid:int) -> int	buf	Macro/expression expansion helper: id tok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3032	pop_call_frame	(m:int, sp:int) -> int	buf	Surface-to-TIR bridge internal helper: pop call frame.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3043	expand_body_step	(done:int, _i:int, m:int) -> int	buf	Macro/expression expansion helper: body step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3088	expand_merged_to_src	(m:int) -> int	buf	Macro/expression expansion helper: merged to src.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3115	o_opt_buf	() -> int	-	Return arena offset pointer for opt buf.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3117	o_opt_ln	()  -> int	-	Return arena offset pointer for opt ln.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3119	o_opt_st	()  -> int	-	Return arena offset pointer for opt st.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3121	o_opt_cp	()  -> int	-	Return arena offset pointer for opt cp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3124	op_g	(m:int, o:int) -> int	buf	TIR optimizer pass helper: g.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3126	op_s	(m:int, o:int, v:int) -> int	buf	TIR optimizer pass helper: s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3129	op_is_id_c	(c:int) -> int	-	TIR optimizer pass helper: is id c.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3134	op_eq_s	(idx:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: eq s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3142	op_match_bytes	(m:int, p1:int, p2:int, len:int) -> int	buf	TIR optimizer pass helper: match bytes.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3148	op_find_nl_s	(p:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find nl s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3157	op_split_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: split s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3175	op_split_lines	(m:int, blen:int) -> int	buf	TIR optimizer pass helper: split lines.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3183	op_unreach_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unreach s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3215	op_has_eff_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: has eff s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3231	op_line_has_effect	(m:int, lp:int, ll:int) -> int	buf	TIR optimizer pass helper: line has effect.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3239	op_skip_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip id s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3247	op_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip ws s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3255	op_parse_let	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: parse let.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3285	op_is_simple_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is simple s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3294	op_is_simple_atom	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is simple atom.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3303	op_find_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find id s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3317	op_line_uses_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line uses id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3324	op_any_use_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3339	op_dce_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: dce s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3360	op_is_tmp_off	(m:int, off:int, len:int) -> int	buf	TIR optimizer pass helper: is tmp off.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3366	op_cp_find_s	(k:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp find s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3379	op_is_signed_int_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is signed int s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3388	op_is_signed_int_lit	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is signed int lit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3403	op_let_ty_is_i64	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: let ty is i64.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3418	op_is_assign_self	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is assign self.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3443	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3458	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3472	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3495	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3516	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3527	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3561	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3589	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3607	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3616	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3635	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3656	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3667	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3680	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3698	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3707	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3721	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3763	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3778	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3792	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3804	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3822	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3848	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3881	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3898	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3906	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3917	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3948	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3964	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3981	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4017	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4027	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4047	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4071	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4158	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4192	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4204	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4214	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4224	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4233	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4243	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4290	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4311	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4316	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4325	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, buf	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4338	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4343	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4348	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4355	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4365	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4375	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4386	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4408	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2717	p2_collect_top_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: collect top s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2740	emit_hyg_id	(m:int, cid:int, ptr:int, len:int) -> int	buf	TIR emitter helper: hyg id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2748	p2_read_arg_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: read arg s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2763	infer_arg_type	(m:int, cid:int, ptr:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: infer arg type.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2788	emit_rewritten_span_s	(done:int, _i:int, m:int) -> int	buf	TIR emitter helper: rewritten span s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2810	emit_rewritten_span	(m:int, cid:int, ptr:int, len:int) -> int	buf	TIR emitter helper: rewritten span.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2819	lbuf_b	(m:int, sp:int, ch:int) -> int	buf	Line buffer helper: b.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2826	lbuf_slice	(m:int, sp:int, ptr:int, len:int) -> int	buf	Line buffer helper: slice.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2834	lbuf_fmt_rev	(st:int, i:int, m:int) -> int	buf	Line buffer helper: fmt rev.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2843	lbuf_i64	(m:int, sp:int, val:int) -> int	buf	Line buffer helper: i64.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2850	lbuf_hyg_id	(m:int, sp:int, cid:int, ptr:int, len:int) -> int	buf	Line buffer helper: hyg id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2858	parse_call_args_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: call args s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2880	emit_param_bind_s	(done:int, i:int, m:int) -> int	buf	TIR emitter helper: param bind s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2912	push_call_frame	(m:int, fi:int, caller_cid:int) -> int	buf	Surface-to-TIR bridge internal helper: push call frame.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2953	flush_lbuf	(m:int, sp:int) -> int	buf	Surface-to-TIR bridge internal helper: flush lbuf.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2961	flush_callee_return	(m:int, sp:int, cid:int) -> int	buf	Surface-to-TIR bridge internal helper: flush callee return.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2989	expand_id_tok	(m:int, sp:int, cid:int) -> int	buf	Macro/expression expansion helper: id tok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3034	pop_call_frame	(m:int, sp:int) -> int	buf	Surface-to-TIR bridge internal helper: pop call frame.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3045	expand_body_step	(done:int, _i:int, m:int) -> int	buf	Macro/expression expansion helper: body step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3090	expand_merged_to_src	(m:int) -> int	buf	Macro/expression expansion helper: merged to src.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3117	o_opt_buf	() -> int	-	Return arena offset pointer for opt buf.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3119	o_opt_ln	()  -> int	-	Return arena offset pointer for opt ln.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3121	o_opt_st	()  -> int	-	Return arena offset pointer for opt st.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3123	o_opt_cp	()  -> int	-	Return arena offset pointer for opt cp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3126	op_g	(m:int, o:int) -> int	buf	TIR optimizer pass helper: g.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3128	op_s	(m:int, o:int, v:int) -> int	buf	TIR optimizer pass helper: s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3131	op_is_id_c	(c:int) -> int	-	TIR optimizer pass helper: is id c.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3136	op_eq_s	(idx:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: eq s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3144	op_match_bytes	(m:int, p1:int, p2:int, len:int) -> int	buf	TIR optimizer pass helper: match bytes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3150	op_find_nl_s	(p:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find nl s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3159	op_split_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: split s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3177	op_split_lines	(m:int, blen:int) -> int	buf	TIR optimizer pass helper: split lines.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3185	op_unreach_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unreach s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3217	op_has_eff_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: has eff s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3233	op_line_has_effect	(m:int, lp:int, ll:int) -> int	buf	TIR optimizer pass helper: line has effect.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3241	op_skip_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip id s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3249	op_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip ws s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3257	op_parse_let	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: parse let.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3287	op_is_simple_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is simple s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3296	op_is_simple_atom	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is simple atom.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3305	op_find_id_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find id s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3319	op_line_uses_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line uses id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3326	op_any_use_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3341	op_dce_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: dce s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3362	op_is_tmp_off	(m:int, off:int, len:int) -> int	buf	TIR optimizer pass helper: is tmp off.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3368	op_cp_find_s	(k:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp find s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3381	op_is_signed_int_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: is signed int s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3390	op_is_signed_int_lit	(m:int, ro:int, rl:int) -> int	buf	TIR optimizer pass helper: is signed int lit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3405	op_let_ty_is_i64	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: let ty is i64.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3420	op_is_assign_self	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is assign self.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3445	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3460	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3474	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3497	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3518	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3529	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3563	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3591	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3609	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3618	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3637	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3658	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3669	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3682	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3700	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3709	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3723	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3765	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3780	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3794	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3806	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3824	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3850	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3883	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3900	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3908	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3919	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3950	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3966	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3983	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4019	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4029	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4049	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4073	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4160	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4194	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4206	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4216	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4226	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4235	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4245	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4292	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4313	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4318	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4327	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, buf	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4340	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4345	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4350	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4357	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4367	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4377	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4388	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4410	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:53	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:55	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:57	o_syms	() -> int	-	Return arena offset for the symbol table.
