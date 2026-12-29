@@ -1,0 +1,143 @@
+import "examples/pure-gs/local_byte_window_batch_core.gs"
+
+/// Independent opaque raw byte generator.
+fn bwt_value(i:int,seed:int)->int = (37*i+79*seed)%256;
+
+/// Populate one exact raw input byte.
+effect(mmap) fn bwt_fill_raw(p:int,i:int,seed:int)->int =
+  p+(buf_set_byte(p,i,bwt_value(i,seed))&0);
+
+/// Initialize the complete checked output prefix with a distinctive sentinel.
+effect(mmap) fn bwt_fill_out(p:int,i:int)->int =
+  p+(buf_set_byte(p+8192,i,167)&0);
+
+/// Install one caller-supplied offset/length descriptor.
+effect(mmap) fn bwt_set(p:int,i:int,off:int,len:int)->int =
+  let row=p+4160+i*16 in let a=buf_set_u64(row,0,off) in let b=buf_set_u64(row,8,len) in
+  p+((a+b)&0);
+
+/// Snapshot all descriptor words into a separate fixture region.
+effect(mmap) fn bwt_snapshot(p:int,i:int)->int =
+  let row=p+4160+i*16 in let q=p+24576+i*16 in
+  let a=buf_set_u64(q,0,buf_u64(row,0)) in let b=buf_set_u64(q,8,buf_u64(row,8)) in
+  p+((a+b)&0);
+
+/// Independent range/geometry oracle over snapshots, with output cap checked afterwards.
+effect(mmap) fn bwt_measure(total:int,i:int,p:int,n:int)->int =
+  total<0 ? total :
+  let row=p+24576+i*16 in let off=buf_u64(row,0) in let len=buf_u64(row,8) in
+  off<0 || off>4096 || len<0 || len>4096 ? -8 :
+  off>n || len>n-off ? -4 : total+len;
+
+/// Store one exact independent expected byte in the fixture reference region.
+effect(mmap) fn bwt_ref_byte(out:int,i:int,p:int,off:int)->int =
+  out+1+(buf_set_byte(p+16384,out,buf_byte(p,off+i))&0);
+
+/// Independently concatenate snapshot windows in the same requested order.
+effect(mmap) fn bwt_ref_window(out:int,i:int,p:int)->int =
+  let row=p+24576+i*16 in
+  iterate(bwt_ref_byte,buf_u64(row,8),out,p,buf_u64(row,0));
+
+/// Observe raw preservation of the known original generator.
+effect(mmap) fn bwt_raw_check(ok:int,i:int,p:int,seed:int)->int =
+  ok==1 && buf_byte(p,i)==bwt_value(i,seed) ? 1 : 0;
+
+/// Observe all sixteen descriptor words unchanged, including unused descriptors.
+effect(mmap) fn bwt_desc_check(ok:int,i:int,p:int)->int =
+  let row=p+4160+i*16 in let q=p+24576+i*16 in
+  ok==1 && buf_u64(row,0)==buf_u64(q,0) && buf_u64(row,8)==buf_u64(q,8) ? 1 : 0;
+
+/// Successful bytes match the reference, with sentinels in every unused checked byte.
+/// On a rejection, every checked output byte must retain the sentinel.
+effect(mmap) fn bwt_out_check(ok:int,i:int,p:int,want:int)->int =
+  ok==1 && buf_byte(p+8192,i)==(i<want ? buf_byte(p+16384,i) : 167) ? 1 : 0;
+
+/// Verify exact preparation, raw and descriptor preservation, and output atomicity.
+effect(mmap) fn bwt_check(p:int,n:int,count:int,seed:int,check:int)->bool =
+  let raw_n=n<0 ? 0 : n>4096 ? 4096 : n in
+  let a=buf_set_byte(p,raw_n,77) in let b=buf_set_u64(p,4104,7123456789) in
+  let c=buf_set_u64(p,4152,8123456789) in let d=buf_set_u64(p,4416,9123456789) in
+  let e=buf_set_u64(p,8184,6123456789) in let f=buf_set_byte(p+8192,check,201) in
+  let q=iterate(bwt_fill_raw,raw_n,p+((a+b+c+d+e+f)&0),seed) in
+  let s=iterate(bwt_snapshot,16,q) in let r=iterate(bwt_fill_out,check,s) in
+  let total=n<0 || n>4096 || count<1 || count>16 ? -8 : iterate(bwt_measure,count,0,r,n) in
+  let want=total>4096 ? -5 : total in
+  let ref=want>=0 ? iterate(bwt_ref_window,count,0,r) : 0 in
+  (want<0 || ref==want) && bwb_prepare(r,n,count)==want &&
+  iterate(bwt_raw_check,raw_n,1,r,seed)==1 &&
+  iterate(bwt_desc_check,16,1,r)==1 && iterate(bwt_out_check,check,1,r,want)==1 &&
+  buf_byte(r,raw_n)==77 && buf_u64(r,4104)==7123456789 &&
+  buf_u64(r,4152)==8123456789 && buf_u64(r,4416)==9123456789 &&
+  buf_u64(r,8184)==6123456789 && buf_byte(r+8192,check)==201;
+
+/// Cross every ordered pair of candidate windows for one small input length.
+effect(mmap) fn bwt_small_pair(ok:int,i:int,p:int,n:int)->int =
+  ok!=1 ? 0 :
+  let base=n+2 in let m=base*base in let a=i/m in let b=i%m in
+  let q=bwt_set(p,0,a/base,a%base) in let r=bwt_set(q,1,b/base,b%base) in
+  bwt_check(r,n,2,i%256,16) ? 1 : 0;
+
+/// All input lengths 0..5 with offsets and lengths 0..n+1, in both ordered slots.
+effect(mmap) fn bwt_small_pairs(ok:int,n:int,p:int)->int =
+  ok!=1 ? 0 : let b=n+2 in iterate(bwt_small_pair,b*b*b*b,1,p,n);
+
+/// Cross every single-window range for each small input size, including invalid boundaries.
+effect(mmap) fn bwt_single(ok:int,i:int,p:int,n:int)->int =
+  ok!=1 ? 0 : let b=n+2 in let q=bwt_set(p,0,i/b,i%b) in
+  bwt_check(q,n,1,i%256,16) ? 1 : 0;
+effect(mmap) fn bwt_singles(ok:int,n:int,p:int)->int =
+  ok!=1 ? 0 : let b=n+2 in iterate(bwt_single,b*b,1,p,n);
+
+/// Set one structured large plan descriptor (partition, overlap, repetition, limits).
+effect(mmap) fn bwt_large_desc(p:int,i:int,mode:int)->int =
+  let off=mode==1 ? (15-i)*256 : mode==2 ? 255 :
+    mode==3 ? (i/2)*512 : mode==6 && i==2 ? 4096 :
+    mode==7 && i==0 ? 4096 : mode==8 ? i*257 :
+    mode==9 ? (i*251)%3800 : mode==10 ? i*240 : mode==11 && i==0 ? 4096 : 0 in
+  let len=mode==0 ? 4096 : mode==1 || mode==2 || mode==10 ? 256 :
+    mode==3 ? (i%2==0 ? 512 : 0) :
+    mode==4 ? (i==0 ? 4096 : 1) : mode==5 ? 4096 :
+    mode==6 ? (i==0 ? 4096 : 1) : mode==7 ? (i==0 ? 1 : 4096) :
+    mode==8 ? 0 : mode==9 ? 255 : (i==0 ? 0 : 4096) in
+  bwt_set(p,i,off,len);
+
+/// Twelve large cases, including exact capacity, every rejected output byte,
+/// and range rejection precedence even after earlier windows exceed the output cap.
+effect(mmap) fn bwt_large(ok:int,mode:int,p:int)->int =
+  ok!=1 ? 0 :
+  let count=mode==0 ? 1 : mode==4 || mode==7 || mode==11 ? 2 : mode==6 ? 3 : 16 in
+  let q=iterate(bwt_large_desc,count,p,mode) in bwt_check(q,4096,count,mode,4096) ? 1 : 0;
+
+/// Zero-length descriptors for empty input, exercising all accepted plan sizes.
+effect(mmap) fn bwt_zero_desc(p:int,i:int)->int = bwt_set(p,i,0,0);
+effect(mmap) fn bwt_zero(ok:int,i:int,p:int)->int =
+  ok==1 && bwt_check(iterate(bwt_zero_desc,i+1,p),0,i+1,i,16) ? 1 : 0;
+
+/// Direct internal geometry and signed-boundary checks on fully backed synthetic scratch.
+effect(mmap) fn bwt_bad(p:int,n:int,count:int,off:int,len:int)->bool =
+  bwt_check(bwt_set(p,0,off,len),n,count,0,4096);
+effect(mmap) fn bwt_geometry(p:int)->bool =
+  bwt_bad(p,-1,1,0,0) && bwt_bad(p,4097,1,0,0) &&
+  bwt_bad(p,0,0,0,0) && bwt_bad(p,0,17,0,0) && bwt_bad(p,0,-1,0,0) &&
+  bwt_bad(p,4096,1,-1,1) && bwt_bad(p,4096,1,0,-1) &&
+  bwt_bad(p,4096,1,4097,0) && bwt_bad(p,4096,1,0,4097) &&
+  bwt_bad(p,4096,1,9223372036854775807,1) &&
+  bwt_bad(p,4096,1,0-9223372036854775807-1,0) &&
+  bwt_bad(p,4095,1,4096,0) && bwt_bad(p,4096,1,4096,0) &&
+  bwt_bad(p,4096,1,0,9223372036854775807);
+
+/// Independent exact argument count grammar, -2..36 plus signed endpoints.
+fn bwt_arg_count(ok:int,i:int)->int =
+  let n=i-2 in let want=n>=3 && n<=33 && n%2==1 ? (n-1)/2 : -1 in
+  ok==1 && bwb_pair_count(n)==want ? 1 : 0;
+
+/// Pure synthetic scratch contract only.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in p<=0 ? sys_exit(99) :
+  iterate(bwt_small_pairs,6,1,p)!=1 ? sys_exit(91) :
+  iterate(bwt_singles,6,1,p)!=1 ? sys_exit(92) :
+  iterate(bwt_large,12,1,p)!=1 ? sys_exit(93) :
+  iterate(bwt_zero,16,1,p)!=1 ? sys_exit(94) :
+  bwt_geometry(p)==false ? sys_exit(95) :
+  iterate(bwt_arg_count,39,1)!=1 || bwb_pair_count(9223372036854775807)!=-1 ||
+  bwb_pair_count(0-9223372036854775807-1)!=-1 ? sys_exit(96) : sys_exit(0);

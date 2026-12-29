@@ -83,3 +83,96 @@ backend, or complete application lifecycle readiness.
 
 Normative expected local gate result:
 GS_APP_LOCAL_BYTE_PATTERN_SEARCH=PASS inputs=106 cases=1081 exhaustive=882 extra=199 valid=1076 cap_reject=5 no_match=542 match_lines=26789 runs=2162 parser_single=256 parser_width=16 parser_controls=22 reuse=30 geometry=8 display_guard=6 dense_offsets=16354 argv_rejects=50 io_controls=10 doc_samples=4 det=2/2 target=x86_64-linux-elf64
+
+
+Bounded scalar prefix search (compatible core source revision 1.0.1)
+
+The same complete input and width validation remains. Single-byte patterns,
+inputs shorter than 32 bytes, and the original direct helper retain their
+existing path. For a larger input and width 2..16, precompute each proper
+literal-pattern border in a single scalar: one four-bit prefix length
+per pattern position, each at most 15. No table is allocated or stored
+in the scratch region, and no existing scratch bytes outside the exact
+display are changed. Only original opaque, fully backed input and pattern
+bytes are read.
+
+While consuming each raw byte in order, carry the display length and
+currently matched proper-prefix length in one scalar (display length in
+high bits, four-bit prefix in low bits). On a mismatch, a fallback
+strictly decreases the candidate border until it matches or reaches zero.
+On a full match, emit the same canonical start offset and LF, then retain
+the largest proper border so overlapping matches are not lost. The
+existing display bound and negative error state are preserved. No hash,
+normalization, substring skipping, extra I/O, allocation, pattern or
+input mutation, public API or scratch-layout change. This is native
+bounded literal matching, not general search, regex or Unicode behavior.
+The original normative application gate above remains required.
+
+The new public fixture exercises all 510 binary patterns of width 1..8
+against all 64 repeated six-bit raw motifs, all 16 widths and every short
+input length 0..40 for six structured kinds, all widths and six kinds at
+eight longer boundary lengths, and 64 constructed nested-border cases
+requiring deeper fallback and a later overlapping match. In total 37,408
+public cases per copy check complete independent reference display, raw
+and pattern preservation and immediate/fixed scratch sentinels. Both the
+original and corrected source pass this same public fixture.
+
+The separate internal fixture brute-forces proper borders and candidate
+suffixes for every binary pattern width 1..10 (2,046 patterns) and 24
+representative opaque/border patterns across each of 16 widths (384).
+It checks 21,698 exact table entries, unused nibbles, 173,584 transitions
+(including deeper fallback, opaque values and matching border bytes),
+preserved pattern and backing sentinels per copy. The benchmark fixture
+checks exact output and memory preservation on all 19 synthetic profiles.
+
+Normative expected local prefix gate result:
+GS_APP_LOCAL_BYTE_PATTERN_PREFIX=PASS public_cases=37408 binary_public=32640 short_public=3936 long_public=768 deep_public=64 table_patterns=2430 table_entries_per_copy=21698 transitions_per_copy=173584 smoke_runs=38 det=2/2 target=x86_64-linux-elf64
+
+Reproducing the optional paired timing fixture: copy
+tests/vectors/local_byte_pattern_search_prefix_bench.gs.txt to
+"$D/bench.gs", compile with the same pinned seed, stages, --cli --regions 0
+--scalars 0 and four declared source dependencies as the application.
+Run one profile character 1..9/a..j with argument s for smoke or b for
+repeated in-process preparation. The fixture independently produces the
+exact expected display and checks each returned length, final bytes, raw
+and pattern and sentinels. Compare like-for-like profiles and repetitions
+with alternated order. A separate actual CLI benchmark checks every
+synthetic input/output/exit status. No timing threshold is part of the gate.
+
+One isolated native x86-64 comparison against 0004b099449862d6 (nine
+randomized interleaved pairs after warmup per profile) measured median
+paired ratios, candidate divided by baseline. The core benchmark repeats
+in one process. The CLI benchmark uses 30 invocations per revision per
+paired batch, with exact output every time. Lower is better; mixed and
+near-one ratios should not be read as reliable gains.
+
+ profile bytes width workload             core CPU core wall CLI CPU CLI wall
+    1        0     1 empty                   1.111     1.166   0.976    1.052
+    2        8     2 small periodic          0.968     0.949   1.082    0.909
+    3       16    16 small exact             1.019     0.987   0.959    0.995
+    4       31     4 small structured        0.998     0.977   0.950    0.982
+    5       32     2 boundary periodic       1.027     0.996   0.984    1.032
+    6      128     4 medium structured       0.661     0.718   0.958    0.995
+    7     4096     1 single absent           1.036     1.079   0.943    0.889
+    8     4096     2 first mismatch          0.905     0.967   0.823    0.886
+    9     4096     2 dense                   1.095     1.025   0.976    0.966
+    a     4096     4 first mismatch          0.696     0.651   0.669    0.714
+    b     4096     4 late mismatch           0.708     0.763   0.790    0.825
+    c     4096     4 dense                   0.871     0.854   0.866    0.949
+    d     4096     8 structured              0.469     0.491   0.531    0.608
+    e     4096     8 late mismatch           0.411     0.431   0.496    0.522
+    f     4096    16 first mismatch          0.196     0.198   0.284    0.332
+    g     4096    16 late mismatch           0.231     0.239   0.341    0.420
+    h     4096    16 dense                   0.525     0.554   0.536    0.564
+    i     4096    16 structured              0.264     0.274   0.307    0.377
+    j     4096     1 single dense            1.010     1.029   0.942    0.967
+
+For these full-size width-16 literal workloads, actual CLI CPU ratios
+range from 0.284 to 0.536; width-8 profiles 0.496 to 0.531. Small and
+single-byte profiles are mixed/near one; the empty repeated core ratio
+was 1.111 (median 80.75 -> 87.42 ms over one million calls, about 6.7 ns
+per call), with actual empty CLI CPU ratio 0.976. Native deterministic
+CLI size changed from 9,272 to 12,360 bytes (+3,088 bytes, +33.3%).
+This is a bounded throughput tradeoff for longer literal searches,
+not a universal speed or compactness, other target, installed version,
+or complete application lifecycle claim.

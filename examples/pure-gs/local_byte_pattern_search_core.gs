@@ -54,8 +54,55 @@ effect(mmap) fn ps_step(off:int,i:int,p:int,width:int)->int =
   iterate(ps_match_byte,width,1,p+i,p+4160)!=1 ? off :
   off>20475 ? -8 : ps_emit(p+8192,off,i);
 
+/// Observe one packed prefix length (four bits per pattern position, positions 0..15).
+/// All prefix lengths are <16; the complete prefix table occupies one scalar, not scratch.
+fn ps_prefix_at(table:int,i:int)->int = (table>>(4*i))&15;
+
+/// Follow a strict shorter border on inequality; a negative result records a matched prefix.
+effect(mmap) fn ps_fallback(k:int,i:int,pattern:int,c:int,table:int)->int =
+  k<=0 ? k : buf_byte(pattern,k)==c ? 0-k-1 : ps_prefix_at(table,k-1);
+
+/// Advance the longest exact matched prefix by one opaque byte.
+/// The caller supplies k<width and a complete backed pattern; each fallback strictly decreases.
+effect(mmap) fn ps_advance(table:int,k:int,c:int,pattern:int)->int =
+  buf_byte(pattern,k)==c ? k+1 :
+  k==0 ? 0 :
+  let j=ps_prefix_at(table,k-1) in
+  buf_byte(pattern,j)==c ? j+1 :
+  j==0 ? 0 :
+  let q=ps_prefix_at(table,j-1) in
+  let z=iterate(ps_fallback,q,q,pattern,c,table) in
+  z<0 ? 0-z : buf_byte(pattern,0)==c ? 1 : 0;
+
+/// Build the exact proper-prefix table for one additional pattern position.
+/// Earlier nibbles are complete; the initial first-byte border is zero.
+effect(mmap) fn ps_prefix_build_step(table:int,i:int,pattern:int)->int =
+  let j=ps_prefix_at(table,i) in
+  let next=ps_advance(table,j,buf_byte(pattern,i+1),pattern) in
+  table|(next<<(4*(i+1)));
+
+/// Consume one raw byte while retaining all literal overlaps.
+/// Nonnegative state packs display length in high bits and prefix length in low four bits;
+/// a full match is emitted and falls back to its largest proper border before packing.
+effect(mmap) fn ps_prefix_step(state:int,i:int,p:int,width:int,table:int)->int =
+  state<0 ? state :
+  let off=state>>4 in let k=state&15 in
+  let next=ps_advance(table,k,buf_byte(p,i),p+4160) in
+  next!=width ? ((off<<4)|next) :
+  off>20475 ? -8 :
+  let end=ps_emit(p+8192,off,i+1-width) in
+  (end<<4)|ps_prefix_at(table,width-1);
+
+/// Prepare a validated larger search using scalar prefix and packed match-state values.
+effect(mmap) fn ps_prefix_prepare(p:int,n:int,width:int)->int =
+  let table=iterate(ps_prefix_build_step,width-1,0,p+4160) in
+  let state=iterate(ps_prefix_step,n,0,p,width,table) in
+  state<0 ? state : state>>4;
+
 /// Prepare sorted zero-based match offsets as LF-terminated decimal lines; no I/O.
 /// Return nonnegative display length or -8 for invalid caller geometry; zero matches is valid.
 effect(mmap) fn ps_prepare(p:int,n:int,width:int)->int =
   n<0 || n>4096 || width<1 || width>16 ? -8 :
-  n<width ? 0 : iterate(ps_step,n-width+1,0,p,width);
+  n<width ? 0 :
+  width==1 || n<32 ? iterate(ps_step,n-width+1,0,p,width) :
+  ps_prefix_prepare(p,n,width);

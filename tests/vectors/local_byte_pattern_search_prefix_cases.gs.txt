@@ -1,0 +1,114 @@
+import "examples/pure-gs/local_byte_pattern_search_core.gs"
+
+/// Independently choose width for a complete enumeration of nonempty binary patterns 1..8.
+fn psc_binary_width(i:int)->int = i<2 ? 1 : i<6 ? 2 : i<14 ? 3 : i<30 ? 4 :
+  i<62 ? 5 : i<126 ? 6 : i<254 ? 7 : 8;
+
+/// Generate opaque pattern bytes; binary enumeration plus six representative structured kinds.
+fn psc_pat(i:int,w:int,code:int,kind:int)->int =
+  kind==0 || kind==7 ? (((code>>i)&1)==1 ? 255 : 0) :
+  kind==1 ? 0 : kind==2 ? (i==w-1 ? 255 : 0) :
+  kind==3 ? (i==0 ? 255 : 0) :
+  kind==4 ? (i%2==0 ? 0 : 255) :
+  kind==5 ? (37*i+code)%256 :
+  i==w-1 ? 128 : i%5==4 ? 1 : i%2==0 ? 255 : 0;
+
+/// Independent raw generator. Repeated motifs exercise overlaps and border fallback.
+fn psc_raw(i:int,w:int,code:int,kind:int)->int =
+  kind==7 ?
+    let j=i%(2*w-2) in
+    j<w-1 ? psc_pat(j,w,code,kind) :
+    j==w-1 ? (code==219 || code==146 ? 255 : 0) :
+    psc_pat(j-w+2,w,code,kind) :
+  kind==0 ? (((code>>(i%6))&1)==1 ? 255 : 0) :
+  kind<=3 ? 0 :
+  kind==4 ? (i%11==0 ? 128 : i%2==0 ? 0 : 255) :
+  kind==5 ? (37*(i%w)+code)%256 :
+  i%17==0 ? 127 : psc_pat(i%w,w,code,kind);
+
+/// Fill raw and pattern separately; preserve scratch pointer.
+effect(mmap) fn psc_fill_raw(p:int,i:int,w:int,code:int,kind:int)->int =
+  p+(buf_set_byte(p,i,psc_raw(i,w,code,kind))&0);
+effect(mmap) fn psc_fill_pat(p:int,i:int,w:int,code:int,kind:int)->int =
+  p+(buf_set_byte(p+4160,i,psc_pat(i,w,code,kind))&0);
+
+/// Exact independent direct comparison at one supplied starting offset.
+effect(mmap) fn psc_equal(ok:int,j:int,p:int,start:int)->int =
+  ok==1 && buf_byte(p,start+j)==buf_byte(p+4160,j) ? 1 : 0;
+
+/// Write one reference byte and return the next expected display offset.
+effect(mmap) fn psc_wr(p:int,off:int,c:int)->int =
+  off+1+(buf_set_byte(p,off,c)&0);
+
+/// Independently format canonical decimal offset with explicit thresholds.
+effect(mmap) fn psc_emit(p:int,off:int,i:int)->int =
+  let a=i>=1000 ? psc_wr(p,off,48+i/1000) : off in
+  let b=i>=100 ? psc_wr(p,a,48+(i/100)%10) : a in
+  let c=i>=10 ? psc_wr(p,b,48+(i/10)%10) : b in
+  let d=psc_wr(p,c,48+i%10) in psc_wr(p,d,10);
+
+/// Compute complete reference output in a second independent fixture region.
+effect(mmap) fn psc_reference(off:int,i:int,p:int,w:int)->int =
+  iterate(psc_equal,w,1,p,i)==1 ? psc_emit(p+40960,off,i) : off;
+
+/// Observe all provided raw and pattern bytes unchanged.
+effect(mmap) fn psc_raw_check(ok:int,i:int,p:int,w:int,code:int,kind:int)->int =
+  ok==1 && buf_byte(p,i)==psc_raw(i,w,code,kind) ? 1 : 0;
+effect(mmap) fn psc_pat_check(ok:int,i:int,p:int,w:int,code:int,kind:int)->int =
+  ok==1 && buf_byte(p+4160,i)==psc_pat(i,w,code,kind) ? 1 : 0;
+
+/// Observe every emitted display byte against the reference.
+effect(mmap) fn psc_out_check(ok:int,i:int,p:int)->int =
+  ok==1 && buf_byte(p+8192,i)==buf_byte(p+40960,i) ? 1 : 0;
+
+/// Require complete output, unchanged raw and pattern, immediate range guards and fixed sentinels.
+effect(mmap) fn psc_case(p:int,n:int,w:int,pc:int,rc:int,kind:int)->bool =
+  let a=buf_set_byte(p,n,77) in let b=buf_set_u64(p,4104,7123456789) in
+  let c=buf_set_u64(p,4152,8123456789) in let d=buf_set_byte(p+4160,w,213) in
+  let e=buf_set_u64(p,8184,6123456789) in let f=buf_set_u64(p,32768,5123456789) in
+  let q=iterate(psc_fill_raw,n,p+((a+b+c+d+e+f)&0),w,rc,kind) in
+  let r=iterate(psc_fill_pat,w,q,w,pc,kind) in
+  let want=n<w ? 0 : iterate(psc_reference,n-w+1,0,r,w) in
+  let z=buf_set_byte(r+8192,want,201) in
+  ps_prepare(r+(z&0),n,w)==want &&
+  iterate(psc_raw_check,n,1,r,w,rc,kind)==1 &&
+  iterate(psc_pat_check,w,1,r,w,pc,kind)==1 &&
+  iterate(psc_out_check,want,1,r)==1 &&
+  buf_byte(r,n)==77 && buf_u64(r,4104)==7123456789 && buf_u64(r,4152)==8123456789 &&
+  buf_byte(r+4160,w)==213 && buf_u64(r,8184)==6123456789 &&
+  buf_u64(r,32768)==5123456789 && buf_byte(r+8192,want)==201;
+
+/// All 510 nonempty binary patterns of width 1..8 against all 64 repeated six-bit motifs.
+effect(mmap) fn psc_binary(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : let k=i/64 in let motif=i%64 in
+  let w=psc_binary_width(k) in let code=k-(1<<w)+2 in
+  psc_case(p,40+(code+motif)%8,w,code,motif,0) ? 1 : 0;
+
+/// All widths, all short input lengths through 40, six structured kinds.
+effect(mmap) fn psc_small(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : let w=i/246+1 in let kind=(i/41)%6+1 in let n=i%41 in
+  psc_case(p,n,w,i%256,i%256,kind) ? 1 : 0;
+
+/// Representative larger lengths include both exact capacity and neighboring lengths.
+fn psc_long_n(k:int)->int =
+  k==0 ? 63 : k==1 ? 64 : k==2 ? 65 : k==3 ? 127 :
+  k==4 ? 128 : k==5 ? 255 : k==6 ? 4095 : 4096;
+
+/// Cross all 16 widths, six kinds and eight larger lengths.
+effect(mmap) fn psc_long(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : let w=i/48+1 in let kind=(i/8)%6+1 in
+  psc_case(p,psc_long_n(i%8),w,i%256,i%256,kind) ? 1 : 0;
+
+/// Nested-border controls: a deeper fallback must retain two bytes and complete a later match.
+effect(mmap) fn psc_deep(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : let k=i%4 in let w=k<2 ? 9 : 10 in
+  let code=k==0 ? 219 : k==1 ? 292 : k==2 ? 146 : 877 in
+  psc_case(p,32+3*(i/4),w,code,code,7) ? 1 : 0;
+
+/// Exact synthetic behavior over the entire bounded profile collection.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(65536) in p<=0 ? sys_exit(99) :
+  iterate(psc_binary,32640,1,p)!=1 ? sys_exit(91) :
+  iterate(psc_small,3936,1,p)!=1 ? sys_exit(92) :
+  iterate(psc_long,768,1,p)!=1 ? sys_exit(93) :
+  iterate(psc_deep,64,1,p)!=1 ? sys_exit(94) : sys_exit(0);

@@ -1,0 +1,31 @@
+import "src/selfhost/integer-limbs.gs"
+
+/// Report an index scalar as a validity cell and two u16 words, never use it as an address.
+fn blow_index_receipt(s:ints,off:int,value:int)->ints =
+  value<0 ? ints_set(ints_set(ints_set(s,off,0),off+1,0),off+2,0) :
+    ints_set(ints_set(ints_set(s,off,1),off+1,value%65536),off+2,value/65536);
+/// Each fully backed 128-cell block is identical to the single-case fixture:
+/// sign/u16 limbs at 4 and 24, lengths 96/97, limit 98/99, receipts 100..125.
+fn blow_case(s:ints,i:int)->ints =
+  let base=i*128 in let a=base+4 in let b=base+24 in
+  let n=ints_get(s,base+96,0) in let m=ints_get(s,base+97,0) in
+  let limit=ints_get(s,base+98,0)+65536*ints_get(s,base+99,0) in
+  let sa=bi_sign(s,a,n) in let sb=bi_sign(s,b,m) in
+  let ma=bi_magnitude_order(s,a,n,b,m) in let ord=bi_order(s,a,n,b,m) in
+  let za=bi_nonzero(s,a,n)?1:0 in let zb=bi_nonzero(s,b,m)?1:0 in
+  let ua=bi_used(s,a,n) in let ub=bi_used(s,b,m) in
+  let ca=bi_count(s,a,n) in let cb=bi_count(s,b,m) in
+  let na=bi_negative(s,a,n)?1:0 in let nb=bi_negative(s,b,m)?1:0 in
+  let ia=bi_index(s,a,n) in let ib=bi_index(s,b,m) in
+  let cla=bi_clamped_index(s,a,n,limit) in let clb=bi_clamped_index(s,b,m,limit) in
+  let va=bi_input(s,a,n,65535,false)?1:0 in let vb=bi_input(s,b,m,65535,false)?1:0 in
+  let s0=ints_set(ints_set(ints_set(ints_set(s,base+100,sa),base+101,sb),base+102,ma),base+103,ord) in
+  let s1=ints_set(ints_set(ints_set(ints_set(s0,base+104,za),base+105,zb),base+106,ua),base+107,ub) in
+  let s2=ints_set(ints_set(ints_set(ints_set(s1,base+108,ca),base+109,cb),base+110,na),base+111,nb) in
+  let s3=blow_index_receipt(blow_index_receipt(s2,base+112,ia),base+115,ib) in
+  let s4=blow_index_receipt(blow_index_receipt(s3,base+118,cla),base+121,clb) in
+  ints_set(ints_set(s4,base+124,va),base+125,vb);
+/// Up to 64 disjoint blocks; count at cell 8192; unused blocks stay unchanged.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let count=ints_get(s,8192,0) in
+  ints_len(s)!=8193 || count<0 || count>64 ? s : iterate(blow_case,count,s);

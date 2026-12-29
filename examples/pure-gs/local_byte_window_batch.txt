@@ -1,0 +1,133 @@
+Bounded local ordered byte-window selection
+
+This separate native app selects one to sixteen (OFFSET LENGTH) windows
+from one complete bounded opaque stdin buffer, and concatenates the exact
+bytes in the requested order. It avoids starting and reading the complete
+input again for each window. Overlap, repeated windows, out-of-order
+windows and zero-length windows are valid. No interpretation of the bytes,
+filename argument, filesystem selection, network or persistent data is
+implemented. The existing single-window app and its source stay unchanged.
+
+  local_byte_window_batch_core.gs   ordered plan validation and concatenation
+  local_byte_window_batch.gs        local standalone native entry
+  local_byte_window_core.gs        existing canonical argument and range helpers
+  std/slice.gs                     existing half-open range predicate
+
+All arguments are canonical decimal values 0..4096, in complete pairs,
+at most 32 values. Invalid spelling, count or arity rejects before
+allocation or reading. The input is completely captured with the same
+bounded read contract as the single-window app, including the one-byte
+overflow probe; at most 4096 raw bytes are allowed. A range must fit the
+actual input, including a zero-length window whose offset may equal but
+not exceed its end. At most 4096 bytes of concatenated output are allowed.
+All ranges are checked in request order before the summed output bound.
+Thus an invalid range rejects even if earlier windows already exceed the
+output cap. No argument, input, range or output-cap rejection publishes
+any success bytes. For one window, the CLI validates and writes directly
+from the original raw input, just as the old single-window app does.
+
+The pure batch core has caller-owned input [0,4097) including overflow
+probe, 16 offset/length descriptors [4160,4416), and disjoint output
+[8192,12288). It first validates every descriptor with the existing
+bw_range helper; a total of at most 16*4096 cannot overflow. Only after
+the validated total fits does it copy exact ordered bytes. Invalid
+caller geometry returns -8; invalid range -4 or output cap -5. A
+nonnegative returned length is the only success indication. Raw and
+descriptors remain unchanged. The caller must supply fully backed
+scratch and stable input/plan; no claim about arbitrary pointers or
+concurrent mutation is made.
+
+Build in an exact pinned native x86-64 Linux source checkout:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for c in a b; do
+    "$S" --det-compile examples/pure-gs/local_byte_window_batch.gs "$D/batch.$c" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_byte_window_batch_core.gs --dep examples/pure-gs/local_byte_window_core.gs --dep std/slice.gs
+    "$S" --check-elf64 "$D/batch.$c"
+    chmod 700 "$D/batch.$c"
+  done
+  cmp "$D/batch.a" "$D/batch.b"
+  printf 'abcdef' >"$D/ascii"
+  printf 'cdabef' >"$D/ascii.want"
+  env -i PATH="" "$D/batch.a" 2 2 0 2 4 2 <"$D/ascii" >"$D/out"
+  cmp "$D/ascii.want" "$D/out"
+  printf '\000\377A\r\n\200\000Z' >"$D/opaque"
+  printf '\000\377\377A\r' >"$D/opaque.want"
+  env -i PATH="" "$D/batch.a" 0 2 1 3 8 0 <"$D/opaque" >"$D/out"
+  cmp "$D/opaque.want" "$D/out"
+
+Both commands exit 0 with empty stderr and no extra terminator. The
+first output is cdabef. The second exact byte output is 00 ff ff 41 0d.
+
+Normal statuses: 0 complete ordered selection; 3 input limit; 4 window
+outside input; 5 output limit; 6 read error; 7 returned output error
+or short count; 8 internal error; 9 invalid window arguments. Each
+nonzero status attempts precisely the indicated diagnostic plus LF.
+The prior single-window statuses retain identical meanings/diagnostics.
+Invalid arguments beat input errors; input capture errors/limit beat
+range checks; range checks beat the output sum limit. A valid zero
+output still attempts a zero-count write. A returned short output write
+can leave a partial prefix on otherwise valid input; require rc0.
+No atomic operating-system write or signal-termination claim is made.
+
+The mapped gate joins 26 unique fixed opaque inputs to 1,068 distinct
+plans, verifying each raw input by bytes/SHA and independently
+calculating the exact range/status/byte concatenation from the supplied
+synthetic data. Both deterministic batch copies execute all plans,
+including 351 successes (126,636 output bytes per copy), 661 range
+rejections, 26 output cap rejections and 30 input cap rejections.
+For all 246 single-window plans, both exact compiled old single-window
+copies must match the new result/status/diagnostic.
+
+The pure fixture exhausts 4,675 ordered two-window combinations for
+raw sizes 0..5 with offsets/lengths up to n+1, 139 single-window
+combinations, twelve large structured/cap/precedence plans, all sixteen
+empty plan sizes, fourteen direct geometry cases and 41 exact argument
+count controls. On every rejected pure plan the entire checked output
+remains unchanged (all 4,096 bytes in large/geometry cases), with raw
+and descriptors preserved. Both CLI copies check invalid arguments,
+normal synthetic closed descriptor controls, and both documented samples.
+
+Normative expected local gate result:
+GS_APP_LOCAL_BYTE_WINDOW_BATCH=PASS inputs=26 cases=1068 valid=351 range_reject=661 output_reject=26 input_reject=30 output_bytes_per_copy=126636 runs=2136 single_cases=246 old_single_runs=492 pure_pairs=4675 pure_single=139 large=12 empty=16 geometry=14 argc_controls=41 argv_rejects=42 io_controls=24 doc_samples=4 det=2/2 target=x86_64-linux-elf64
+
+The feature gap is concrete: the original single-window executable rejects
+the first three-window example as invalid arguments; three separate old
+invocations on the identical complete raw input produce the same cdabef
+when their exact outputs are concatenated. The new app returns that result
+in one valid invocation. This uses the existing argument/range contract,
+not a replacement for the old single-window app.
+
+One isolated native x86-64 comparison of old repeated invocations versus
+one batch invocation (nine randomized paired batches, ten identical
+synthetic plans per revision after warmup, exact expected output on
+every invocation) measured these paired CPU / elapsed ratios
+(batch divided by old repeated):
+
+ raw bytes   windows  output bytes    CPU ratio    wall ratio
+       128         1             8        1.000         0.894
+       128         2            16        0.498         0.467
+       128         4            32        0.276         0.240
+       128         8            64        0.125         0.116
+       128        16           128        0.069         0.047
+      4096         1           256        1.005         1.021
+      4096         2           512        0.582         0.456
+      4096         4          1024        0.314         0.472
+      4096         8          2048        0.165         0.108
+      4096        16          4096        0.103         0.074
+      4096        16           512        0.074         0.064
+      4096         1          4096        0.987         1.112
+
+For these synthetic multi-window plans, two windows use about half the
+process CPU and sixteen windows use about 7..10% of repeated old
+process CPU. The count-one direct path is near the old CPU cost; elapsed
+results vary. The comparison includes invocation and repeated input
+capture avoided by batching, not a pure byte-copy algorithm speed claim.
+The new deterministic standalone artifact is 10,362 bytes compared with
+6,173 bytes for the different, narrower single-window artifact. These
+are native bounded source/fixture observations only, not installed
+software, other architectures, external data processing, or full
+application lifecycle readiness.

@@ -1157,11 +1157,29 @@ examples/pure-gs/local_byte_pattern_search_core.gs:39	ps_pow	(i:int)->int	-	Posi
 examples/pure-gs/local_byte_pattern_search_core.gs:42	ps_digit	(off:int,i:int,out:int,idx:int,digits:int)->int	buf	Write one high-to-low decimal digit into the reserved display buffer.
 examples/pure-gs/local_byte_pattern_search_core.gs:46	ps_emit	(out:int,off:int,idx:int)->int	buf	Append the canonical decimal offset and one LF; return new display byte length.
 examples/pure-gs/local_byte_pattern_search_core.gs:52	ps_step	(off:int,i:int,p:int,width:int)->int	buf	Consider every consecutive starting byte; retaining all overlapping literal matches is intentional.
-examples/pure-gs/local_byte_pattern_search_core.gs:59	ps_prepare	(p:int,n:int,width:int)->int	buf	Return nonnegative display length or -8 for invalid caller geometry; zero matches is valid.
+examples/pure-gs/local_byte_pattern_search_core.gs:59	ps_prefix_at	(table:int,i:int)->int	-	All prefix lengths are <16; the complete prefix table occupies one scalar, not scratch.
+examples/pure-gs/local_byte_pattern_search_core.gs:62	ps_fallback	(k:int,i:int,pattern:int,c:int,table:int)->int	buf	Follow a strict shorter border on inequality; a negative result records a matched prefix.
+examples/pure-gs/local_byte_pattern_search_core.gs:67	ps_advance	(table:int,k:int,c:int,pattern:int)->int	buf	The caller supplies k<width and a complete backed pattern; each fallback strictly decreases.
+examples/pure-gs/local_byte_pattern_search_core.gs:79	ps_prefix_build_step	(table:int,i:int,pattern:int)->int	buf	Earlier nibbles are complete; the initial first-byte border is zero.
+examples/pure-gs/local_byte_pattern_search_core.gs:87	ps_prefix_step	(state:int,i:int,p:int,width:int,table:int)->int	buf	a full match is emitted and falls back to its largest proper border before packing.
+examples/pure-gs/local_byte_pattern_search_core.gs:97	ps_prefix_prepare	(p:int,n:int,width:int)->int	buf	Prepare a validated larger search using scalar prefix and packed match-state values.
+examples/pure-gs/local_byte_pattern_search_core.gs:104	ps_prepare	(p:int,n:int,width:int)->int	buf	Return nonnegative display length or -8 for invalid caller geometry; zero matches is valid.
 examples/pure-gs/local_byte_window.gs:5	bw_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
 examples/pure-gs/local_byte_window.gs:13	bw_run	()->int	mmap,read,write	After complete raw input and exact range validation, perform a sole output write.
 examples/pure-gs/local_byte_window.gs:24	bw_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
 examples/pure-gs/local_byte_window.gs:34	main	()->int	mmap,read,write,exit	Extract an explicitly bounded byte interval from stdin; no argument ever selects a file.
+examples/pure-gs/local_byte_window_batch.gs:5	bwb_arg_step	(ok:int,i:int)->int	buf	Validate each canonical decimal argv value before allocation or reading.
+examples/pure-gs/local_byte_window_batch.gs:9	bwb_argv_pair	(p:int,i:int)->int	buf	Materialize one previously validated offset/length pair in caller-owned scratch.
+examples/pure-gs/local_byte_window_batch.gs:17	bwb_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
+examples/pure-gs/local_byte_window_batch.gs:25	bwb_publish	(p:int,n:int,count:int)->int	buf,write	For a larger plan, validate and prepare its complete disjoint output before publishing.
+examples/pure-gs/local_byte_window_batch.gs:34	bwb_run	()->int	mmap,read,write	Validate the complete plan, capture the complete bounded raw input, then publish once.
+examples/pure-gs/local_byte_window_batch.gs:44	bwb_report	(rc:int)->int	write	Preserve the single-window normal diagnostics; add one precise bounded-output rejection.
+examples/pure-gs/local_byte_window_batch.gs:55	main	()->int	mmap,read,write,exit	Dispatch the exact bounded ordered selection with explicit process exit.
+examples/pure-gs/local_byte_window_batch_core.gs:8	bwb_pair_count	(argc:int)->int	-	Return the number of ordered offset/length pairs from an exact CLI argument count, or -1.
+examples/pure-gs/local_byte_window_batch_core.gs:13	bwb_measure	(total:int,i:int,p:int,n:int)->int	buf	Range errors retain the first rejection; at most 16*4096 bytes can be summed.
+examples/pure-gs/local_byte_window_batch_core.gs:19	bwb_copy_byte	(out:int,i:int,p:int,off:int)->int	buf	Append one opaque raw byte within an already validated window and disjoint output prefix.
+examples/pure-gs/local_byte_window_batch_core.gs:23	bwb_copy_window	(out:int,i:int,p:int)->int	buf	Append the already validated descriptor's exact raw bytes in original request order.
+examples/pure-gs/local_byte_window_batch_core.gs:31	bwb_prepare	(p:int,n:int,count:int)->int	buf	Return output length, -4 range, -5 output limit, or -8 invalid internal geometry.
 examples/pure-gs/local_byte_window_core.gs:6	bw_arg_step	(v:int,i:int,p:int)->int	buf	Negative accumulator is terminal: -1 invalid, -(value+2) completed.
 examples/pure-gs/local_byte_window_core.gs:16	bw_arg	(p:int)->int	buf	Return the requested value, or -1 for malformed spelling or value outside the app domain.
 examples/pure-gs/local_byte_window_core.gs:23	bw_range	(n:int,off:int,length:int)->int	-	The inherited byte-slice predicate uses subtraction, not potentially overflowing endpoint addition.
@@ -20171,6 +20189,9 @@ std/slice.gs:1907	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nib
 std/slice.gs:1910	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
 std/slice.gs:1914	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
 std/slice.gs:1921	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
+std/slice_edit.gs:8	bslice_edit_shape_check_v1	(buf:int,cap:int,len:int,off:int,count:int)->int	-	Operation-specific removal and insertion bounds are checked separately; no memory access.
+std/slice_edit.gs:17	bslice_edit_delete_v1	(buf:int,cap:int,len:int,off:int,count:int)->int	buf	Removed trailing storage is not cleared or otherwise interpreted.
+std/slice_edit.gs:28	bslice_edit_insert_fill_v1	(buf:int,cap:int,len:int,off:int,count:int,fill:int)->int	buf	All bytes outside [off,len+count) remain unchanged.
 std/sqlite_ro_core.gs:13	std_sqlite_magic0	() -> int	-	[sqlite ro core] std sqlite magic0. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:15	std_sqlite_magic1	() -> int	-	[sqlite ro core] std sqlite magic1. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:17	std_sqlite_magic2	() -> int	-	[sqlite ro core] std sqlite magic2. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -21222,6 +21243,28 @@ tests/std/phase24_http_kv_gate.gs:2716	run_v10_b	(s:ints) -> ints	-	Run phase24 
 tests/std/phase24_http_kv_gate.gs:2718	run_v10_c	(s:ints) -> ints	-	Run phase24 regression suite v10 batch C.
 tests/std/phase24_http_kv_gate.gs:2721	finish	(s:ints) -> ints	-	Write final phase24 gate summary header, counts, and magic word.
 tests/std/phase24_http_kv_gate.gs:2732	main	(s:ints) -> ints	-	Entry point executing all phase24 HTTP and KV contract suites.
+tests/std/slice_edit_checked_gate.gs:4	sde_value	(i:int,seed:int)->int	-	Independent opaque byte generator for the entire supplied capacity, including unused storage.
+tests/std/slice_edit_checked_gate.gs:7	sde_fill_value	(seed:int)->int	-	Representative arbitrary signed fill values; the intended byte is always the low eight bits.
+tests/std/slice_edit_checked_gate.gs:13	sde_fill_pair	(p:int,i:int,seed:int)->int	buf	Initialize actual and independent manual-composition buffers with identical opaque bytes.
+tests/std/slice_edit_checked_gate.gs:18	sde_want	(cap:int,len:int,off:int,count:int,mode:int)->int	-	Expected small/bounded operation result from independent scalar geometry.
+tests/std/slice_edit_checked_gate.gs:24	sde_expected	(i:int,geom:int,config:int,want:int)->int	-	Expected complete capacity byte after an edit, with no writes beyond the exact changed range.
+tests/std/slice_edit_checked_gate.gs:33	sde_check	(ok:int,i:int,p:int,geom:int,config:int,want:int)->int	buf	Observe all bytes against the independent mapping and the valid old raw-helper composition.
+tests/std/slice_edit_checked_gate.gs:39	sde_manual	(p:int,len:int,off:int,count:int,config:int,want:int)->int	buf	Compose only existing raw helpers after independent valid geometry; never call raw on a reject.
+tests/std/slice_edit_checked_gate.gs:47	sde_case	(p:int,cap:int,len:int,off:int,count:int,config:int)->bool	buf	Test one checked edit and exact old manual composition on two fully backed buffers.
+tests/std/slice_edit_checked_gate.gs:61	sde_small_case	(ok:int,i:int,p:int,cap:int)->int	buf	Every logical length, edit position and count in a small capacity.
+tests/std/slice_edit_checked_gate.gs:69	sde_small	(ok:int,cap:int,p:int)->int	buf	All capacities 0..8, logical lengths 0..cap, positions/counts 0..cap+1, both edit directions.
+tests/std/slice_edit_checked_gate.gs:73	sde_large_len	(k:int)->int	-	Large boundary cases exercise overlap direction, short tails, zero, full capacity and rejects.
+tests/std/slice_edit_checked_gate.gs:77	sde_large_off	(k:int)->int	-	Return the deterministic offset for one wide checked-edit fixture.
+tests/std/slice_edit_checked_gate.gs:81	sde_large_count	(k:int)->int	-	Return the deterministic edit length for one wide checked-edit fixture.
+tests/std/slice_edit_checked_gate.gs:87	sde_large	(ok:int,i:int,p:int)->int	buf	Sixteen large cases at all eight independent byte alignments, both edit directions.
+tests/std/slice_edit_checked_gate.gs:94	sde_raw_check	(ok:int,i:int,p:int,seed:int)->int	buf	Observe the original logical prefix after a successful insert-then-delete round trip.
+tests/std/slice_edit_checked_gate.gs:98	sde_round	(ok:int,i:int,p:int)->int	buf	Eight insertion/deletion round-trip positions and counts at every alignment.
+tests/std/slice_edit_checked_gate.gs:113	sde_reject	(p:int,cap:int,len:int,off:int,count:int,code:int)->bool	buf	code 0/1 selects delete/insert -401, code 2/3 selects delete/insert -402.
+tests/std/slice_edit_checked_gate.gs:122	sde_both_reject	(p:int,cap:int,len:int,off:int,count:int,code:int)->bool	buf	Check both operations for a common invalid-geometry/range case.
+tests/std/slice_edit_checked_gate.gs:126	sde_geometry	(p:int)->bool	buf	Eleven common signed geometry/bounds cases per operation and two operation-specific rejects.
+tests/std/slice_edit_checked_gate.gs:138	sde_shape	()->bool	-	Scalar geometry only; no dereference of hypothetical integer addresses.
+tests/std/slice_edit_checked_gate.gs:155	sde_example	(p:int)->bool	buf	Concrete local text example: abcXYZ -> abc__XYZ -> aXYZ, returned lengths and guards exact.
+tests/std/slice_edit_checked_gate.gs:166	main	()->int	mmap,exit	Exact native proof over caller-owned synthetic buffers.
 tests/std/slice_overlap_move_gate.gs:4	mv_pattern	(i:int)->int	-	Independent nonuniform byte pattern for a caller-owned synthetic buffer.
 tests/std/slice_overlap_move_gate.gs:6	mv_init	(p:int,i:int)->int	buf	Initialize one byte from the independent snapshot pattern and return the same base.
 tests/std/slice_overlap_move_gate.gs:10	mv_check	(ok:int,i:int,p:int,d:int,s:int,n:int)->int	buf	Expected post-memmove byte from the ORIGINAL snapshot, not incrementally copied data.

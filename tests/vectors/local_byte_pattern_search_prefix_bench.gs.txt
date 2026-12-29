@@ -1,0 +1,102 @@
+import "examples/pure-gs/local_byte_pattern_search_core.gs"
+
+/// Select representative synthetic small, common, absent, dense and late-mismatch profiles.
+fn psb_n(m:int)->int = m==1 ? 0 : m==2 ? 8 : m==3 ? 16 : m==4 ? 31 :
+  m==5 ? 32 : m==6 ? 128 : 4096;
+
+/// Exact bounded literal widths for each profile.
+fn psb_w(m:int)->int = m==1 || m==7 || m==19 ? 1 :
+  m==2 || m==5 || m==8 || m==9 ? 2 :
+  m==3 || (m>=15 && m<=18) ? 16 : m==13 || m==14 ? 8 : 4;
+
+/// Independent opaque pattern generator for every synthetic profile.
+fn psb_pat(i:int,m:int)->int =
+  m==2 || m==5 ? (i%2==0 ? 97 : 98) :
+  m==3 ? (37*i+17)%256 :
+  m==4 || m==6 ? (i==1 ? 98 : i==3 ? 99 : 97) :
+  m==7 ? 98 :
+  m==8 || m==10 || m==15 ? (i==0 ? 98 : 97) :
+  m==11 || m==14 || m==16 ? (i==psb_w(m)-1 ? 98 : 97) :
+  m==13 ? (i==3 ? 99 : i%2==0 ? 97 : 98) :
+  m==18 ? (i==15 ? 100 : i%5==4 ? 99 : i%2==0 ? 97 : 98) : 97;
+
+/// Independent synthetic raw bytes, including matches with repeated borders.
+fn psb_raw(i:int,m:int)->int =
+  m==2 || m==5 ? psb_pat(i%2,m) :
+  m==3 ? psb_pat(i,m) :
+  m==4 || m==6 ? (i%11==0 ? 98 : psb_pat(i%4,m)) :
+  m==13 || m==18 ? (i%37==0 ? 255 : psb_pat(i%psb_w(m),m)) : 97;
+
+/// Fixed preparation repetitions, identical across compared source revisions.
+fn psb_reps(m:int)->int = m==1 ? 1000000 : m<=3 ? 100000 :
+  m<=5 ? 32768 : m==6 ? 8192 : m==9 || m==12 || m==17 || m==19 ? 64 : 128;
+
+/// Fill raw bytes using the independent input generator.
+effect(mmap) fn psb_fill_raw(p:int,i:int,m:int)->int =
+  p+(buf_set_byte(p,i,psb_raw(i,m))&0);
+
+/// Fill pattern bytes, preserving the caller scratch pointer.
+effect(mmap) fn psb_fill_pat(p:int,i:int,m:int)->int =
+  p+(buf_set_byte(p+4160,i,psb_pat(i,m))&0);
+
+/// Independently check one candidate offset from the generators, not the application helpers.
+fn psb_equal(ok:int,j:int,i:int,m:int)->int =
+  ok==1 && psb_raw(i+j,m)==psb_pat(j,m) ? 1 : 0;
+
+/// Write one reference byte from the independent expected display generator.
+effect(mmap) fn psb_wr(p:int,off:int,c:int)->int =
+  off+1+(buf_set_byte(p,off,c)&0);
+
+/// Independently format one canonical decimal offset with explicit thresholds.
+effect(mmap) fn psb_emit(p:int,off:int,i:int)->int =
+  let a=i>=1000 ? psb_wr(p,off,48+i/1000) : off in
+  let b=i>=100 ? psb_wr(p,a,48+(i/100)%10) : a in
+  let c=i>=10 ? psb_wr(p,b,48+(i/10)%10) : b in
+  let d=psb_wr(p,c,48+i%10) in psb_wr(p,d,10);
+
+/// Compute independent full expected bytes in an entirely separate fixture region.
+effect(mmap) fn psb_reference(off:int,i:int,p:int,m:int)->int =
+  iterate(psb_equal,psb_w(m),1,i,m)==1 ? psb_emit(p,off,i) : off;
+
+/// Repeat only actual preparation and check its exact returned length.
+effect(mmap) fn psb_repeat(ok:int,i:int,p:int,m:int,want:int)->int =
+  ok==1 && ps_prepare(p,psb_n(m),psb_w(m))==want ? 1 : 0;
+
+/// Observe every raw byte unchanged.
+effect(mmap) fn psb_raw_check(ok:int,i:int,p:int,m:int)->int =
+  ok==1 && buf_byte(p,i)==psb_raw(i,m) ? 1 : 0;
+
+/// Observe every pattern byte unchanged.
+effect(mmap) fn psb_pat_check(ok:int,i:int,p:int,m:int)->int =
+  ok==1 && buf_byte(p+4160,i)==psb_pat(i,m) ? 1 : 0;
+
+/// Compare every actual display byte to the independent reference display.
+effect(mmap) fn psb_out_check(ok:int,i:int,p:int)->int =
+  ok==1 && buf_byte(p+8192,i)==buf_byte(p+40960,i) ? 1 : 0;
+
+/// Check actual complete result, preserved input/pattern and scratch boundary sentinels.
+effect(mmap) fn psb_run(p:int,m:int,reps:int)->int =
+  let n=psb_n(m) in let width=psb_w(m) in
+  let a=buf_set_byte(p,n,77) in let b=buf_set_u64(p,4104,7123456789) in
+  let c=buf_set_u64(p,4152,8123456789) in let d=buf_set_byte(p+4160,width,213) in
+  let e=buf_set_u64(p,8184,6123456789) in let f=buf_set_u64(p,32768,5123456789) in
+  let q=iterate(psb_fill_raw,n,p+((a+b+c+d+e+f)&0),m) in
+  let r=iterate(psb_fill_pat,width,q,m) in
+  let want=n<width ? 0 : iterate(psb_reference,n-width+1,0,r+40960,m) in
+  let z=buf_set_byte(r+8192,want,201) in
+  iterate(psb_repeat,reps,1,r+(z&0),m,want)!=1 ? 91 :
+  iterate(psb_raw_check,n,1,r,m)!=1 || iterate(psb_pat_check,width,1,r,m)!=1 ||
+  iterate(psb_out_check,want,1,r)!=1 ? 92 :
+  buf_byte(r,n)!=77 || buf_u64(r,4104)!=7123456789 || buf_u64(r,4152)!=8123456789 ||
+  buf_byte(r+4160,width)!=213 || buf_u64(r,8184)!=6123456789 ||
+  buf_u64(r,32768)!=5123456789 || buf_byte(r+8192,want)!=201 ? 93 : 0;
+
+/// Benchmark fixture only: one profile digit 1..9/a..j, then s (smoke) or b (timing).
+effect(mmap,exit) fn main()->int =
+  cli_argc()!=3 ? sys_exit(90) :
+  let a=cli_argv_ptr(1) in let b=cli_argv_ptr(2) in
+  let c=buf_byte(a,0) in let k=buf_byte(b,0) in
+  let m=c>=49 && c<=57 ? c-48 : c>=97 && c<=106 ? c-87 : 0 in
+  m==0 || buf_byte(a,1)!=0 || (k!=115 && k!=98) || buf_byte(b,1)!=0 ? sys_exit(90) :
+  let p=sys_mmap_rw(65536) in p<=0 ? sys_exit(99) :
+  sys_exit(psb_run(p,m,k==115 ? 1 : psb_reps(m)));

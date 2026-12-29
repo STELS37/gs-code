@@ -1,0 +1,84 @@
+Opt-in capacity-checked in-place byte-span editing
+
+std/slice_edit.gs extends ordinary local byte-buffer development with two
+small checked editing helpers while retaining the existing raw ByteSlice
+move/fill contract unchanged. No existing std/slice.gs source or caller is
+modified. There is no filesystem, network, textual decoding, persistent
+state or external-resource access.
+
+  import "std/slice_edit.gs"
+
+  bslice_edit_shape_check_v1(buf, cap, len, off, count)
+      Pure scalar base-geometry check. Return 0, -401 invalid geometry, or
+      -402 length/position outside the given capacity/logical length.
+      The operation-specific count bound is tested by the actual edit.
+  bslice_edit_delete_v1(buf, cap, len, off, count)
+      Delete count bytes at the zero-based logical position off.
+      Return the new logical length len-count, or -401/-402.
+  bslice_edit_insert_fill_v1(buf, cap, len, off, count, fill)
+      Insert count copies of the low eight bits of fill at off.
+      Return new logical length len+count, or -401/-402.
+
+The caller supplies a fully backed [buf,buf+cap) interval with positive
+signed base, nonnegative signed capacity and lengths, and a representable
+exclusive end. This is a declared caller memory contract, not arbitrary
+pointer validation or allocation. Null/negative base, negative capacity,
+length, position or count, and an unrepresentable capacity end return -401
+without touching memory. Initial length greater than capacity, position
+greater than the logical length, deletion beyond len-off, or insertion
+beyond cap-len return -402 before any writes. The subtraction-based checks
+precede arithmetic, so valid offsets and result lengths stay representable.
+Count zero is a valid no-op including at the actual logical end. Capacity
+and logical length zero are valid with a positive backed-empty base.
+
+For a valid deletion, use the existing overlap-safe raw move to copy the
+suffix left. Only its destination [off,len-count) is written; trailing
+storage is not cleared or otherwise interpreted. For valid insertion,
+move the suffix right before filling exactly [off,off+count) with the
+chosen byte. Bytes outside [off,len+count) remain unchanged. A failure
+leaves the entire original capacity unchanged. The logical length is
+communicated by the return value; no caller-owned header is mutated.
+An insert-then-delete round trip restores the original logical byte prefix,
+not necessarily unused trailing capacity. No secure-erasure, Unicode
+or general portability claim is made.
+
+Example on a fully backed capacity-16 buffer containing six logical bytes
+"abcXYZ": inserting two ASCII 95 bytes at offset 3 returns length 8 and
+produces "abc__XYZ". Deleting four bytes at offset 1 returns length 4
+and produces "aXYZ". The checked helper removes repetitive manual
+geometry, movement and length bookkeeping in ordinary buffer editing.
+
+The old overlap-safe move gate remains required independently:
+GS_SLICE_OVERLAP_MOVE=PASS_MATRIX17408_DENSE80_DISJOINT2_NONPOSITIVE3_DET2_VALID_CALLER_BUFFER_ONLY
+
+The new pure fixture crosses all capacities 0..8, logical lengths
+0..cap, positions/counts 0..cap+1, and both operations (5,280 edits per
+copy, 990 valid and 4,290 rejections). Sixteen larger bounded cases at
+all eight byte alignments and both edit directions add 256 edits
+(192 valid and 64 rejections). Every byte of the supplied capacity and
+immediate guards is compared against an independent positional model.
+For valid geometry, the same actual source's old raw move/fill manual
+composition must match the checked edit; no raw helper is called on
+rejected geometry. There are also 64 real insert-delete round trips,
+24 direct malformed/bounds rejections observing all 128 backed fixture
+bytes unchanged, 14 pure scalar geometry controls, two invalid-null
+no-access controls and the concrete two-edit example.
+
+The second pure fixture contains 128 independent fixed signed-i64
+metadata and exact 32-byte initial/expected word arrays, generated using a
+Python bytearray reference model (56 explicit and 72 seeded random cases).
+It compares actual status and all 32 bytes including storage outside
+declared capacity, and adjacent guards, with no runtime input/output.
+There are 60 valid cases, 52 range rejections and 16 invalid geometry
+rejections per copy. Both fixtures are compiled in deterministic pairs,
+checked zero-libc and executed only on local synthetic allocated memory.
+A separate author verification used three more independent 128-case
+literal bytearray fixtures; these are not part of the normative count.
+
+Normative expected local gate result:
+GS_STD_SLICE_EDIT_CHECKED=PASS small_edits=5280 small_valid=990 small_reject=4290 large_edits=256 large_valid=192 large_reject=64 manual_valid=1182 roundtrip=64 geometry_reject=24 scalar_shape=14 null_reject=2 example=1 fixed_oracle=128 fixed_valid=60 fixed_bounds=52 fixed_geometry=16 det=2/2 target=x86_64-linux-elf64
+
+This is opt-in ordinary native local buffer editing with supplied valid
+memory and exact failure status, not acceptance of unrelated slice users,
+operational integration, other architectures, installed software, or
+general memory safety beyond the declared caller contract.

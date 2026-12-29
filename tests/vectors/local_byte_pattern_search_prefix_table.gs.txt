@@ -1,0 +1,66 @@
+import "examples/pure-gs/local_byte_pattern_search_core.gs"
+
+/// Binary enumeration widths 1..10.
+fn pst_width(i:int)->int = i<2 ? 1 : i<6 ? 2 : i<14 ? 3 : i<30 ? 4 :
+  i<62 ? 5 : i<126 ? 6 : i<254 ? 7 : i<510 ? 8 : i<1022 ? 9 : 10;
+
+/// Independently generate all binary patterns and representative opaque/border patterns.
+fn pst_value(i:int,w:int,seed:int,kind:int)->int =
+  kind==0 ? (((seed>>i)&1)==1 ? 255 : 0) :
+  seed==0 ? 0 : seed==1 ? 255 : seed==2 ? (i%2==0 ? 0 : 255) :
+  seed==3 ? (i%3==0 ? 1 : 128) :
+  seed==4 ? (i==w-1 ? 255 : 0) :
+  seed==5 ? (i==0 ? 255 : 0) : (37*i+79*seed)%256;
+
+/// Fill one bounded pattern.
+effect(mmap) fn pst_fill(p:int,i:int,w:int,seed:int,kind:int)->int =
+  p+(buf_set_byte(p,i,pst_value(i,w,seed,kind))&0);
+
+/// Compare a length-len prefix with a suffix of the virtual sequence pattern[0:k] followed by c.
+effect(mmap) fn pst_match(ok:int,j:int,p:int,k:int,c:int,len:int)->int =
+  let at=k+1-len+j in
+  ok==1 && buf_byte(p,j)==(at==k ? c : buf_byte(p,at)) ? 1 : 0;
+
+/// Every candidate suffix length is tried in ascending order, independent of any prefix table.
+effect(mmap) fn pst_best(best:int,i:int,p:int,k:int,c:int)->int =
+  let len=i+1 in iterate(pst_match,len,1,p,k,c,len)==1 ? len : best;
+
+/// Independently calculate the longest proper border for each prefix ending at i.
+effect(mmap) fn pst_border(ok:int,i:int,p:int,table:int)->int =
+  ok==1 && ps_prefix_at(table,i)==iterate(pst_best,i,0,p,i,buf_byte(p,i)) ? 1 : 0;
+
+/// Check all possible next-length states for representative opaque values plus two guaranteed observations.
+effect(mmap) fn pst_transition(ok:int,i:int,p:int,table:int)->int =
+  ok!=1 ? 0 : let k=i/8 in let b=i%8 in
+  let c=b==0 ? 0 : b==1 ? 1 : b==2 ? 127 : b==3 ? 128 :
+    b==4 ? 254 : b==5 ? 255 : b==6 ? buf_byte(p,k) : buf_byte(p,0) in
+  ps_advance(table,k,c,p)==iterate(pst_best,k+1,0,p,k,c) ? 1 : 0;
+
+/// Observe pattern bytes unchanged.
+effect(mmap) fn pst_raw(ok:int,i:int,p:int,w:int,seed:int,kind:int)->int =
+  ok==1 && buf_byte(p,i)==pst_value(i,w,seed,kind) ? 1 : 0;
+
+/// Prove every table entry and every checked transition against a brute suffix oracle.
+effect(mmap) fn pst_case(p:int,w:int,seed:int,kind:int)->bool =
+  let a=buf_set_byte(p,w,213) in let b=buf_set_u64(p,24,7123456789) in
+  let q=iterate(pst_fill,w,p+((a+b)&0),w,seed,kind) in
+  let table=iterate(ps_prefix_build_step,w-1,0,q) in
+  (w==16 || (table>>(4*w))==0) &&
+  iterate(pst_border,w,1,q,table)==1 &&
+  iterate(pst_transition,8*w,1,q,table)==1 &&
+  iterate(pst_raw,w,1,q,w,seed,kind)==1 &&
+  buf_byte(q,w)==213 && buf_u64(q,24)==7123456789;
+
+/// Every binary pattern of width 1..10, including nested fallback-depth controls.
+effect(mmap) fn pst_binary(ok:int,i:int,p:int)->int =
+  ok!=1 ? 0 : let w=pst_width(i) in pst_case(p,w,i-(1<<w)+2,0) ? 1 : 0;
+
+/// 24 representative opaque/border patterns at each width 1..16.
+effect(mmap) fn pst_opaque(ok:int,i:int,p:int)->int =
+  ok==1 && pst_case(p,i/24+1,i%24,1) ? 1 : 0;
+
+/// Exact internal table and transition evidence; no other application behavior.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(99) :
+  iterate(pst_binary,2046,1,p)!=1 ? sys_exit(91) :
+  iterate(pst_opaque,384,1,p)!=1 ? sys_exit(92) : sys_exit(0);

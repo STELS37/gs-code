@@ -1,0 +1,73 @@
+#id	group	form	expected_i64	source
+literal-0-select	literal-0	select	22	fn main()->i64{let cond:i64=0;let yes:i64=-11;let no:i64=22;let result:i64=select(cond,yes,no);return result;}
+literal-0-branch	literal-0	branch	22	fn main()->i64{let cond:i64=0;let yes:i64=-11;let no:i64=22;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-0-literal	literal-0	literal	22	fn main()->i64{return 22;}
+literal-1-select	literal-1	select	-11	fn main()->i64{let cond:i64=1;let yes:i64=-11;let no:i64=22;let result:i64=select(cond,yes,no);return result;}
+literal-1-branch	literal-1	branch	-11	fn main()->i64{let cond:i64=1;let yes:i64=-11;let no:i64=22;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-1-literal	literal-1	literal	-11	fn main()->i64{return -11;}
+literal-2-select	literal-2	select	9223372036854775807	fn main()->i64{let cond:i64=-1;let yes:i64=9223372036854775807;let no:i64=-9223372036854775808;let result:i64=select(cond,yes,no);return result;}
+literal-2-branch	literal-2	branch	9223372036854775807	fn main()->i64{let cond:i64=-1;let yes:i64=9223372036854775807;let no:i64=-9223372036854775808;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-2-literal	literal-2	literal	9223372036854775807	fn main()->i64{return 9223372036854775807;}
+literal-3-select	literal-3	select	-99	fn main()->i64{let cond:i64=2;let yes:i64=-99;let no:i64=77;let result:i64=select(cond,yes,no);return result;}
+literal-3-branch	literal-3	branch	-99	fn main()->i64{let cond:i64=2;let yes:i64=-99;let no:i64=77;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-3-literal	literal-3	literal	-99	fn main()->i64{return -99;}
+literal-4-select	literal-4	select	88	fn main()->i64{let cond:i64=-2;let yes:i64=88;let no:i64=-77;let result:i64=select(cond,yes,no);return result;}
+literal-4-branch	literal-4	branch	88	fn main()->i64{let cond:i64=-2;let yes:i64=88;let no:i64=-77;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-4-literal	literal-4	literal	88	fn main()->i64{return 88;}
+literal-5-select	literal-5	select	4294967301	fn main()->i64{let cond:i64=4294967296;let yes:i64=4294967301;let no:i64=-4294967301;let result:i64=select(cond,yes,no);return result;}
+literal-5-branch	literal-5	branch	4294967301	fn main()->i64{let cond:i64=4294967296;let yes:i64=4294967301;let no:i64=-4294967301;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-5-literal	literal-5	literal	4294967301	fn main()->i64{return 4294967301;}
+literal-6-select	literal-6	select	-4294967313	fn main()->i64{let cond:i64=-4294967296;let yes:i64=-4294967313;let no:i64=9;let result:i64=select(cond,yes,no);return result;}
+literal-6-branch	literal-6	branch	-4294967313	fn main()->i64{let cond:i64=-4294967296;let yes:i64=-4294967313;let no:i64=9;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-6-literal	literal-6	literal	-4294967313	fn main()->i64{return -4294967313;}
+literal-7-select	literal-7	select	9223372036854775807	fn main()->i64{let cond:i64=-9223372036854775808;let yes:i64=9223372036854775807;let no:i64=-13;let result:i64=select(cond,yes,no);return result;}
+literal-7-branch	literal-7	branch	9223372036854775807	fn main()->i64{let cond:i64=-9223372036854775808;let yes:i64=9223372036854775807;let no:i64=-13;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+literal-7-literal	literal-7	literal	9223372036854775807	fn main()->i64{return 9223372036854775807;}
+add-zero-select	add-zero	select	79	fn main()->i64{let cond:i64=3 + -3;let yes:i64=5 * 7;let no:i64=88 - 9;let result:i64=select(cond,yes,no);return result;}
+add-zero-branch	add-zero	branch	79	fn main()->i64{let cond:i64=3 + -3;let yes:i64=5 * 7;let no:i64=88 - 9;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+add-zero-literal	add-zero	literal	79	fn main()->i64{return 79;}
+sub-negative-select	sub-negative	select	22	fn main()->i64{let cond:i64=2 - 9;let yes:i64=17 + 5;let no:i64=8 - 3;let result:i64=select(cond,yes,no);return result;}
+sub-negative-branch	sub-negative	branch	22	fn main()->i64{let cond:i64=2 - 9;let yes:i64=17 + 5;let no:i64=8 - 3;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+sub-negative-literal	sub-negative	literal	22	fn main()->i64{return 22;}
+mul-zero-select	mul-zero	select	21	fn main()->i64{let cond:i64=0 * 17;let yes:i64=31 - 2;let no:i64=3 * 7;let result:i64=select(cond,yes,no);return result;}
+mul-zero-branch	mul-zero	branch	21	fn main()->i64{let cond:i64=0 * 17;let yes:i64=31 - 2;let no:i64=3 * 7;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+mul-zero-literal	mul-zero	literal	21	fn main()->i64{return 21;}
+eq-true-select	eq-true	select	17	fn main()->i64{let cond:i64=7 == 7;let yes:i64=17;let no:i64=-19;let result:i64=select(cond,yes,no);return result;}
+eq-true-branch	eq-true	branch	17	fn main()->i64{let cond:i64=7 == 7;let yes:i64=17;let no:i64=-19;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+eq-true-literal	eq-true	literal	17	fn main()->i64{return 17;}
+eq-false-select	eq-false	select	-19	fn main()->i64{let cond:i64=7 == 9;let yes:i64=17;let no:i64=-19;let result:i64=select(cond,yes,no);return result;}
+eq-false-branch	eq-false	branch	-19	fn main()->i64{let cond:i64=7 == 9;let yes:i64=17;let no:i64=-19;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+eq-false-literal	eq-false	literal	-19	fn main()->i64{return -19;}
+ne-true-select	ne-true	select	-43	fn main()->i64{let cond:i64=7 != 9;let yes:i64=-43;let no:i64=17;let result:i64=select(cond,yes,no);return result;}
+ne-true-branch	ne-true	branch	-43	fn main()->i64{let cond:i64=7 != 9;let yes:i64=-43;let no:i64=17;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+ne-true-literal	ne-true	literal	-43	fn main()->i64{return -43;}
+lt-true-select	lt-true	select	4294967311	fn main()->i64{let cond:i64=-7 < 9;let yes:i64=4294967311;let no:i64=-9;let result:i64=select(cond,yes,no);return result;}
+lt-true-branch	lt-true	branch	4294967311	fn main()->i64{let cond:i64=-7 < 9;let yes:i64=4294967311;let no:i64=-9;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+lt-true-literal	lt-true	literal	4294967311	fn main()->i64{return 4294967311;}
+gt-false-select	gt-false	select	-4294967311	fn main()->i64{let cond:i64=-7 > 9;let yes:i64=13;let no:i64=-4294967311;let result:i64=select(cond,yes,no);return result;}
+gt-false-branch	gt-false	branch	-4294967311	fn main()->i64{let cond:i64=-7 > 9;let yes:i64=13;let no:i64=-4294967311;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+gt-false-literal	gt-false	literal	-4294967311	fn main()->i64{return -4294967311;}
+copy-cond-source-to-zero-select	copy-cond-source-to-zero	select	27	fn main()->i64{let origin:i64=1;let cond:i64=origin;assign(origin,0);let yes:i64=27;let no:i64=-39;let result:i64=select(cond,yes,no);return result;}
+copy-cond-source-to-zero-branch	copy-cond-source-to-zero	branch	27	fn main()->i64{let origin:i64=1;let cond:i64=origin;assign(origin,0);let yes:i64=27;let no:i64=-39;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+copy-cond-source-to-zero-literal	copy-cond-source-to-zero	literal	27	fn main()->i64{return 27;}
+copy-cond-source-to-nonzero-select	copy-cond-source-to-nonzero	select	-41	fn main()->i64{let origin:i64=0;let cond:i64=origin;assign(origin,-1);let yes:i64=37;let no:i64=-41;let result:i64=select(cond,yes,no);return result;}
+copy-cond-source-to-nonzero-branch	copy-cond-source-to-nonzero	branch	-41	fn main()->i64{let origin:i64=0;let cond:i64=origin;assign(origin,-1);let yes:i64=37;let no:i64=-41;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+copy-cond-source-to-nonzero-literal	copy-cond-source-to-nonzero	literal	-41	fn main()->i64{return -41;}
+copy-cond-destination-to-zero-select	copy-cond-destination-to-zero	select	19	fn main()->i64{let origin:i64=2;let cond:i64=origin;assign(cond,0);let yes:i64=-43;let no:i64=19;let result:i64=select(cond,yes,no);return result;}
+copy-cond-destination-to-zero-branch	copy-cond-destination-to-zero	branch	19	fn main()->i64{let origin:i64=2;let cond:i64=origin;assign(cond,0);let yes:i64=-43;let no:i64=19;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}return result;}
+copy-cond-destination-to-zero-literal	copy-cond-destination-to-zero	literal	19	fn main()->i64{return 19;}
+selected-value-after-source-write-select	selected-value-after-source-write	select	47	fn main()->i64{let origin:i64=-3;let cond:i64=origin;let yes:i64=47;let no:i64=-53;let result:i64=select(cond,yes,no);assign(yes,101);assign(no,103);assign(cond,0);return result;}
+selected-value-after-source-write-branch	selected-value-after-source-write	branch	47	fn main()->i64{let origin:i64=-3;let cond:i64=origin;let yes:i64=47;let no:i64=-53;let result:i64=0;if(cond){assign(result,yes);}else{assign(result,no);}assign(yes,101);assign(no,103);assign(cond,0);return result;}
+selected-value-after-source-write-literal	selected-value-after-source-write	literal	47	fn main()->i64{return 47;}
+nested-0-select	nested-0	select	13	fn main()->i64{let cond:i64=1;let yes:i64=13;let no:i64=17;let cond2:i64=1;let third:i64=19;let inner:i64=select(cond2,yes,no);let result:i64=select(cond,inner,third);return result;}
+nested-0-branch	nested-0	branch	13	fn main()->i64{let cond:i64=1;let yes:i64=13;let no:i64=17;let cond2:i64=1;let third:i64=19;let result:i64=0;if(cond){if(cond2){assign(result,yes);}else{assign(result,no);}}else{assign(result,third);}return result;}
+nested-0-literal	nested-0	literal	13	fn main()->i64{return 13;}
+nested-1-select	nested-1	select	-17	fn main()->i64{let cond:i64=1;let yes:i64=-13;let no:i64=-17;let cond2:i64=0;let third:i64=-19;let inner:i64=select(cond2,yes,no);let result:i64=select(cond,inner,third);return result;}
+nested-1-branch	nested-1	branch	-17	fn main()->i64{let cond:i64=1;let yes:i64=-13;let no:i64=-17;let cond2:i64=0;let third:i64=-19;let result:i64=0;if(cond){if(cond2){assign(result,yes);}else{assign(result,no);}}else{assign(result,third);}return result;}
+nested-1-literal	nested-1	literal	-17	fn main()->i64{return -17;}
+nested-2-select	nested-2	select	31	fn main()->i64{let cond:i64=0;let yes:i64=23;let no:i64=29;let cond2:i64=-1;let third:i64=31;let inner:i64=select(cond2,yes,no);let result:i64=select(cond,inner,third);return result;}
+nested-2-branch	nested-2	branch	31	fn main()->i64{let cond:i64=0;let yes:i64=23;let no:i64=29;let cond2:i64=-1;let third:i64=31;let result:i64=0;if(cond){if(cond2){assign(result,yes);}else{assign(result,no);}}else{assign(result,third);}return result;}
+nested-2-literal	nested-2	literal	31	fn main()->i64{return 31;}
+nested-3-select	nested-3	select	-43	fn main()->i64{let cond:i64=0;let yes:i64=-37;let no:i64=41;let cond2:i64=0;let third:i64=-43;let inner:i64=select(cond2,yes,no);let result:i64=select(cond,inner,third);return result;}
+nested-3-branch	nested-3	branch	-43	fn main()->i64{let cond:i64=0;let yes:i64=-37;let no:i64=41;let cond2:i64=0;let third:i64=-43;let result:i64=0;if(cond){if(cond2){assign(result,yes);}else{assign(result,no);}}else{assign(result,third);}return result;}
+nested-3-literal	nested-3	literal	-43	fn main()->i64{return -43;}

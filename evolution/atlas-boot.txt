@@ -2,9 +2,9 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=694 | std/*.gs=91 | *-parts/=0 | foreign=0
-  symbols=37941 (documented=37941, doc_cov=100.0%) | debt_tags=0 | callers=125479 | dangling_refs=0 | unused=3
-  roadmap: DONE=123 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=29 | schema=v10
+  gs_files=698 | std/*.gs=92 | *-parts/=0 | foreign=0
+  symbols=37984 (documented=37984, doc_cov=100.0%) | debt_tags=0 | callers=125558 | dangling_refs=0 | unused=3
+  roadmap: DONE=128 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=35 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -38,6 +38,6 @@ GS-SELFHOST-DIVREM-FRONTEND-PROJECTION-RECONCILIATION	OPEN	src/selfhost/lexical.
 GS-NATIVE-O32-ORDERED-RELATION-CHAIN-PARITY	OPEN	src/selfhost/syntax.gs	gs-ordered-relation-chain-contract-v1
 GS-TIR-STRUCT-DECLARATION-IDENTITY-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
 GS-TIR-UNKNOWN-CALL-DIAGNOSTIC-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
-GS-NATIVE-O32-SHIFT-ADDITIVE-BINDING-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-shift-additive-binding-v1
 GS-SPEC-OPERATOR-DESCRIPTOR-V2-ROLE-RECONCILIATION	OPEN	src/selfhost/syntax.gs	gs-operator-descriptor-v2-role-parity
+GS-TIR-SCALAR-TYPE-MISMATCH-DIAGNOSTIC-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
 Ext: gs-atlas sync

@@ -1,0 +1,89 @@
+#id	group	a	b	form	expected_i64	source
+pair-00-quotient	pair-00	7	3	quotient	2	fn main()->i64{let a:i64=7;let b:i64=3;return a / b;}
+pair-00-remainder	pair-00	7	3	remainder	1	fn main()->i64{let a:i64=7;let b:i64=3;return a % b;}
+pair-00-identity	pair-00	7	3	identity	7	fn main()->i64{let a:i64=7;let b:i64=3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-01-quotient	pair-01	7	-3	quotient	-2	fn main()->i64{let a:i64=7;let b:i64=-3;return a / b;}
+pair-01-remainder	pair-01	7	-3	remainder	1	fn main()->i64{let a:i64=7;let b:i64=-3;return a % b;}
+pair-01-identity	pair-01	7	-3	identity	7	fn main()->i64{let a:i64=7;let b:i64=-3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-02-quotient	pair-02	-7	3	quotient	-2	fn main()->i64{let a:i64=-7;let b:i64=3;return a / b;}
+pair-02-remainder	pair-02	-7	3	remainder	-1	fn main()->i64{let a:i64=-7;let b:i64=3;return a % b;}
+pair-02-identity	pair-02	-7	3	identity	-7	fn main()->i64{let a:i64=-7;let b:i64=3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-02-mutable-quotient	pair-02	-7	3	mutable-quotient	-2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-7);assign(b,3);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-02-mutable-remainder	pair-02	-7	3	mutable-remainder	-1	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-7);assign(b,3);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-03-quotient	pair-03	-7	-3	quotient	2	fn main()->i64{let a:i64=-7;let b:i64=-3;return a / b;}
+pair-03-remainder	pair-03	-7	-3	remainder	-1	fn main()->i64{let a:i64=-7;let b:i64=-3;return a % b;}
+pair-03-identity	pair-03	-7	-3	identity	-7	fn main()->i64{let a:i64=-7;let b:i64=-3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-03-mutable-quotient	pair-03	-7	-3	mutable-quotient	2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-7);assign(b,-3);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-03-mutable-remainder	pair-03	-7	-3	mutable-remainder	-1	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-7);assign(b,-3);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-04-quotient	pair-04	0	7	quotient	0	fn main()->i64{let a:i64=0;let b:i64=7;return a / b;}
+pair-04-remainder	pair-04	0	7	remainder	0	fn main()->i64{let a:i64=0;let b:i64=7;return a % b;}
+pair-04-identity	pair-04	0	7	identity	0	fn main()->i64{let a:i64=0;let b:i64=7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-05-quotient	pair-05	0	-7	quotient	0	fn main()->i64{let a:i64=0;let b:i64=-7;return a / b;}
+pair-05-remainder	pair-05	0	-7	remainder	0	fn main()->i64{let a:i64=0;let b:i64=-7;return a % b;}
+pair-05-identity	pair-05	0	-7	identity	0	fn main()->i64{let a:i64=0;let b:i64=-7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-06-quotient	pair-06	3	7	quotient	0	fn main()->i64{let a:i64=3;let b:i64=7;return a / b;}
+pair-06-remainder	pair-06	3	7	remainder	3	fn main()->i64{let a:i64=3;let b:i64=7;return a % b;}
+pair-06-identity	pair-06	3	7	identity	3	fn main()->i64{let a:i64=3;let b:i64=7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-07-quotient	pair-07	-3	7	quotient	0	fn main()->i64{let a:i64=-3;let b:i64=7;return a / b;}
+pair-07-remainder	pair-07	-3	7	remainder	-3	fn main()->i64{let a:i64=-3;let b:i64=7;return a % b;}
+pair-07-identity	pair-07	-3	7	identity	-3	fn main()->i64{let a:i64=-3;let b:i64=7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-08-quotient	pair-08	3	-7	quotient	0	fn main()->i64{let a:i64=3;let b:i64=-7;return a / b;}
+pair-08-remainder	pair-08	3	-7	remainder	3	fn main()->i64{let a:i64=3;let b:i64=-7;return a % b;}
+pair-08-identity	pair-08	3	-7	identity	3	fn main()->i64{let a:i64=3;let b:i64=-7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-09-quotient	pair-09	-3	-7	quotient	0	fn main()->i64{let a:i64=-3;let b:i64=-7;return a / b;}
+pair-09-remainder	pair-09	-3	-7	remainder	-3	fn main()->i64{let a:i64=-3;let b:i64=-7;return a % b;}
+pair-09-identity	pair-09	-3	-7	identity	-3	fn main()->i64{let a:i64=-3;let b:i64=-7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-10-quotient	pair-10	12	3	quotient	4	fn main()->i64{let a:i64=12;let b:i64=3;return a / b;}
+pair-10-remainder	pair-10	12	3	remainder	0	fn main()->i64{let a:i64=12;let b:i64=3;return a % b;}
+pair-10-identity	pair-10	12	3	identity	12	fn main()->i64{let a:i64=12;let b:i64=3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-11-quotient	pair-11	-12	-3	quotient	4	fn main()->i64{let a:i64=-12;let b:i64=-3;return a / b;}
+pair-11-remainder	pair-11	-12	-3	remainder	0	fn main()->i64{let a:i64=-12;let b:i64=-3;return a % b;}
+pair-11-identity	pair-11	-12	-3	identity	-12	fn main()->i64{let a:i64=-12;let b:i64=-3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-12-quotient	pair-12	4294967301	7	quotient	613566757	fn main()->i64{let a:i64=4294967301;let b:i64=7;return a / b;}
+pair-12-remainder	pair-12	4294967301	7	remainder	2	fn main()->i64{let a:i64=4294967301;let b:i64=7;return a % b;}
+pair-12-identity	pair-12	4294967301	7	identity	4294967301	fn main()->i64{let a:i64=4294967301;let b:i64=7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-13-quotient	pair-13	-4294967301	7	quotient	-613566757	fn main()->i64{let a:i64=-4294967301;let b:i64=7;return a / b;}
+pair-13-remainder	pair-13	-4294967301	7	remainder	-2	fn main()->i64{let a:i64=-4294967301;let b:i64=7;return a % b;}
+pair-13-identity	pair-13	-4294967301	7	identity	-4294967301	fn main()->i64{let a:i64=-4294967301;let b:i64=7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-13-mutable-quotient	pair-13	-4294967301	7	mutable-quotient	-613566757	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-4294967301);assign(b,7);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-13-mutable-remainder	pair-13	-4294967301	7	mutable-remainder	-2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-4294967301);assign(b,7);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-14-quotient	pair-14	4294967301	-7	quotient	-613566757	fn main()->i64{let a:i64=4294967301;let b:i64=-7;return a / b;}
+pair-14-remainder	pair-14	4294967301	-7	remainder	2	fn main()->i64{let a:i64=4294967301;let b:i64=-7;return a % b;}
+pair-14-identity	pair-14	4294967301	-7	identity	4294967301	fn main()->i64{let a:i64=4294967301;let b:i64=-7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-15-quotient	pair-15	-4294967301	-7	quotient	613566757	fn main()->i64{let a:i64=-4294967301;let b:i64=-7;return a / b;}
+pair-15-remainder	pair-15	-4294967301	-7	remainder	-2	fn main()->i64{let a:i64=-4294967301;let b:i64=-7;return a % b;}
+pair-15-identity	pair-15	-4294967301	-7	identity	-4294967301	fn main()->i64{let a:i64=-4294967301;let b:i64=-7;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-15-mutable-quotient	pair-15	-4294967301	-7	mutable-quotient	613566757	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-4294967301);assign(b,-7);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-15-mutable-remainder	pair-15	-4294967301	-7	mutable-remainder	-2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-4294967301);assign(b,-7);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-16-quotient	pair-16	1099511627783	4294967301	quotient	255	fn main()->i64{let a:i64=1099511627783;let b:i64=4294967301;return a / b;}
+pair-16-remainder	pair-16	1099511627783	4294967301	remainder	4294966028	fn main()->i64{let a:i64=1099511627783;let b:i64=4294967301;return a % b;}
+pair-16-identity	pair-16	1099511627783	4294967301	identity	1099511627783	fn main()->i64{let a:i64=1099511627783;let b:i64=4294967301;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-17-quotient	pair-17	-1099511627783	4294967301	quotient	-255	fn main()->i64{let a:i64=-1099511627783;let b:i64=4294967301;return a / b;}
+pair-17-remainder	pair-17	-1099511627783	4294967301	remainder	-4294966028	fn main()->i64{let a:i64=-1099511627783;let b:i64=4294967301;return a % b;}
+pair-17-identity	pair-17	-1099511627783	4294967301	identity	-1099511627783	fn main()->i64{let a:i64=-1099511627783;let b:i64=4294967301;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-17-mutable-quotient	pair-17	-1099511627783	4294967301	mutable-quotient	-255	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-1099511627783);assign(b,4294967301);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-17-mutable-remainder	pair-17	-1099511627783	4294967301	mutable-remainder	-4294966028	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-1099511627783);assign(b,4294967301);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-18-quotient	pair-18	1099511627783	-4294967301	quotient	-255	fn main()->i64{let a:i64=1099511627783;let b:i64=-4294967301;return a / b;}
+pair-18-remainder	pair-18	1099511627783	-4294967301	remainder	4294966028	fn main()->i64{let a:i64=1099511627783;let b:i64=-4294967301;return a % b;}
+pair-18-identity	pair-18	1099511627783	-4294967301	identity	1099511627783	fn main()->i64{let a:i64=1099511627783;let b:i64=-4294967301;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-19-quotient	pair-19	-1099511627783	-4294967301	quotient	255	fn main()->i64{let a:i64=-1099511627783;let b:i64=-4294967301;return a / b;}
+pair-19-remainder	pair-19	-1099511627783	-4294967301	remainder	-4294966028	fn main()->i64{let a:i64=-1099511627783;let b:i64=-4294967301;return a % b;}
+pair-19-identity	pair-19	-1099511627783	-4294967301	identity	-1099511627783	fn main()->i64{let a:i64=-1099511627783;let b:i64=-4294967301;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-19-mutable-quotient	pair-19	-1099511627783	-4294967301	mutable-quotient	255	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-1099511627783);assign(b,-4294967301);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-19-mutable-remainder	pair-19	-1099511627783	-4294967301	mutable-remainder	-4294966028	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-1099511627783);assign(b,-4294967301);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-20-quotient	pair-20	9223372036854775807	3	quotient	3074457345618258602	fn main()->i64{let a:i64=9223372036854775807;let b:i64=3;return a / b;}
+pair-20-remainder	pair-20	9223372036854775807	3	remainder	1	fn main()->i64{let a:i64=9223372036854775807;let b:i64=3;return a % b;}
+pair-20-identity	pair-20	9223372036854775807	3	identity	9223372036854775807	fn main()->i64{let a:i64=9223372036854775807;let b:i64=3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-21-quotient	pair-21	-9223372036854775808	3	quotient	-3074457345618258602	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=3;return a / b;}
+pair-21-remainder	pair-21	-9223372036854775808	3	remainder	-2	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=3;return a % b;}
+pair-21-identity	pair-21	-9223372036854775808	3	identity	-9223372036854775808	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-21-mutable-quotient	pair-21	-9223372036854775808	3	mutable-quotient	-3074457345618258602	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-9223372036854775808);assign(b,3);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-21-mutable-remainder	pair-21	-9223372036854775808	3	mutable-remainder	-2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-9223372036854775808);assign(b,3);}else{assign(a,7);assign(b,3);}return a % b;}
+pair-22-quotient	pair-22	9223372036854775807	-3	quotient	-3074457345618258602	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-3;return a / b;}
+pair-22-remainder	pair-22	9223372036854775807	-3	remainder	1	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-3;return a % b;}
+pair-22-identity	pair-22	9223372036854775807	-3	identity	9223372036854775807	fn main()->i64{let a:i64=9223372036854775807;let b:i64=-3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-23-quotient	pair-23	-9223372036854775808	-3	quotient	3074457345618258602	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-3;return a / b;}
+pair-23-remainder	pair-23	-9223372036854775808	-3	remainder	-2	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-3;return a % b;}
+pair-23-identity	pair-23	-9223372036854775808	-3	identity	-9223372036854775808	fn main()->i64{let a:i64=-9223372036854775808;let b:i64=-3;let q:i64=a / b;let r:i64=a % b;let p:i64=q*b;return p+r;}
+pair-23-mutable-quotient	pair-23	-9223372036854775808	-3	mutable-quotient	3074457345618258602	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-9223372036854775808);assign(b,-3);}else{assign(a,7);assign(b,3);}return a / b;}
+pair-23-mutable-remainder	pair-23	-9223372036854775808	-3	mutable-remainder	-2	fn main()->i64{let a:i64=11;let b:i64=2;let c:i64=1;if(c){assign(a,-9223372036854775808);assign(b,-3);}else{assign(a,7);assign(b,3);}return a % b;}
