@@ -1,0 +1,40 @@
+import "tools/gs-typed-ir/gs_surface_textual_optimizer.gs"
+import "tools/gs-typed-ir/gs_surface_lowering_core.gs"
+/// Load the complete bounded TIR fixture into an exclusive bridge arena.
+effect(mmap) fn load_fixture(m:int) -> int =
+  let p0 = buf_set_u64(m + w28_sttb_o_out(), 0, 2913381876118875750) in
+  let p8 = buf_set_u64(m + w28_sttb_o_out(), 8, 3762310125917642793) in
+  let p16 = buf_set_u64(m + w28_sttb_o_out(), 16, 6854606611811040032) in
+  let p24 = buf_set_u64(m + w28_sttb_o_out(), 24, 2320539533142798452) in
+  let p32 = buf_set_u64(m + w28_sttb_o_out(), 32, 4265225691692802109) in
+  let p40 = buf_set_u64(m + w28_sttb_o_out(), 40, 2336931105441411594) in
+  let p48 = buf_set_u64(m + w28_sttb_o_out(), 48, 45047495479) in
+  w28_sttb_st_s(m, 16, 53 + ((p0 + p8 + p16 + p24 + p32 + p40 + p48) & 0));
+
+/// Check shared decimal boundaries, disabled optimization, deterministic cleanup and write limits.
+effect(mmap, write, exit_group) fn main() -> int =
+  let m = sys_mmap_rw(4194304) in
+  (m <= 0) ? sys_exit(1) : (
+    let a = w28_sttb_out_i64(m, -9223372036854775807 - 1) in
+    let sep = out_b(m + (a & 0), 10) in
+    let b = w28_sttb_out_i64(m + (sep & 0), 9223372036854775807) in
+    let nl = out_b(m + (b & 0), 10) in
+    let n = w28_sttb_st_g(m + (nl & 0), 16) in
+    let w = sys_write(1, m + w28_sttb_o_out(), n) in
+    (n != 41 || w != n) ? sys_exit(2) : (
+      let f = load_fixture(m) in
+      let no = w28_sttb_p64(m + o_opt_no(), 0, 1) in
+      let disabled = opt_tir_post(m + ((f + no) & 0)) in
+      let raw = w28_sttb_st_g(m + (disabled & 0), 16) in
+      let wr = sys_write(1, m + w28_sttb_o_out(), raw) in
+      let yes = w28_sttb_p64(m + o_opt_no(), 0, 0) in
+      let rc = opt_tir_post(m + (yes & 0)) in
+      let opt = w28_sttb_st_g(m + (rc & 0), 16) in
+      let wo = sys_write(1, m + w28_sttb_o_out(), opt) in
+      let cap = w28_sttb_st_s(m, 16, 524000) in
+      let refused = out_b(m + (cap & 0), 88) in
+      (rc != 0 || disabled != 0 || wr != raw || wo != opt || raw <= opt ||
+        w28_sttb_st_g(m + (refused & 0), 24) != 10 || w28_sttb_st_g(m, 16) != 524000)
+        ? sys_exit(3) : sys_exit(0)
+    )
+  );

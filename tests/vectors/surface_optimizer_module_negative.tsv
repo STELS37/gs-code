@@ -1,0 +1,7 @@
+#case	rc	source
+unused-f32-as-i64	21	fn main()->int{let x:int=f32_from_i64(1);return 0;}
+unused-unknown-local	22	fn main()->int{let x:int=missing;return 0;}
+wrong-slice-store-type	21	fn main()->int{let a:slice<i64,1>=arena();a[0]=f32_from_i64(1);return 0;}
+unreachable-type-mismatch	21	fn main()->int{return 0;let x:ptr=1;}
+zero-mul-f32-temp	21	fn main()->int{return f32_from_i64(1)*0;}
+ptr-self-assign	21	fn main()->int{let p:ptr=arena();assign(p,p);return 0;}

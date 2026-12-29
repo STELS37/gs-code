@@ -1,0 +1,9 @@
+Surface textual optimizer module, compatibility contract v1
+The bridge validates every raw authored declaration and lowered main with the shared TIR parser. Only after successful validation and an optimized request does it invoke opt_tir_post. The lowering core supplies the existing caller-owned arena offsets, output cursor and capacity semantics, and signed-decimal formatting. Neither imported module is a standalone CLI. The textual optimizer owns its bounded split-line and rewrite tables; it neither parses source nor emits backend code. No new passes, flags or operators are enabled.
+
+Compatibility is observable: old raw and optimized TIR goldens, checked quotient/remainder and f32 conversion traps, signed right-shift, out-of-bounds traps, and durable value results on x86_64, AArch64 and WASM. The module harness also exercises raw disabling, pure-temp elimination, both decimal extrema, and the output capacity rejection without advancing the cursor. Recovering a release's source artifact is not implied by reproducing its executable.
+
+Public source files
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
+tools/gs-typed-ir/gs_surface_lowering_core.gs
+tools/gs-typed-ir/gs_surface_textual_optimizer.gs
