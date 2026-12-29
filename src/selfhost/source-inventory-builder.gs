@@ -851,104 +851,18 @@ fn ib_cli_row3(s:ints,vsp:int,vb:int,op:int) -> ints =
 fn ib_cli_row4(s:ints,vsp:int,vb:int,op:int) -> ints =
   ib_row_alloc(ints_set(s,14,(vsp)-(4)),op,ints_get(s,vb,-1),ints_get(s,vb+1,-1),ints_get(s,vb+2,-1),ints_get(s,vb+3,-1));
 
-/// Compact primitive descriptors: opcode low8, arity next3, unchanged required effect mask.
+/// Return the immutable simple primitive descriptor, or zero for any hole or out-of-range key.
+/// Arity zero is the hole sentinel. The two tables store 20 arities or 12 mask indices per word.
+/// Mask indices name four 13-bit masks per palette word; each packed shift stays below 63 bits.
 fn ib_cli_desc(ck:int) -> int =
-  ck==32?575 :
-  ck==38?325 :
-  ck==33?524608 :
-  ck==34?16705 :
-  ck==35?4930 :
-  ck==36?9027 :
-  ck==37?3140 :
-  ck==39?8774 :
-  ck==40?8775 :
-  ck==41?6728 :
-  ck==42?131401 :
-  ck==43?6986 :
-  ck==44?587 :
-  ck==45?844 :
-  ck==46?9037 :
-  ck==47?9038 :
-  ck==49?1049168 :
-  ck==51?4195154 :
-  ck==52?8389715 :
-  ck==53?361044 :
-  ck==54?15729237 :
-  ck==55?15729494 :
-  ck==56?15728983 :
-  ck==57?8792 :
-  ck==58?8537 :
-  ck==59?8538 :
-  ck==61?8796 :
-  ck==62?13149 :
-  ck==63?9054 :
-  ck==64?9055 :
-  ck==66?12897 :
-  ck==67?8802 :
-  ck==68?8803 :
-  ck==69?9060 :
-  ck==70?13413 :
-  ck==72?13159 :
-  ck==73?12904 :
-  ck==74?262761 :
-  ck==75?15729258 :
-  ck==76?9323 :
-  ck==77?17260 :
-  ck==78?8813 :
-  ck==79?8814 :
-  ck==80?131695 :
-  ck==83?131698 :
-  ck==84?131955 :
-  ck==86?8821 :
-  ck==87?8822 :
-  ck==88?15729271 :
-  ck==90?15729529 :
-  ck==91?15729786 :
-  ck==92?8571 :
-  ck==93?8828 :
-  ck==94?8573 :
-  ck==95?12926 :
-  ck==96?12927 :
-  ck==97?111488 :
-  ck==98?13441 :
-  ck==99?9346 :
-  ck==100?12931 :
-  ck==101?8580 :
-  ck==102?8837 :
-  ck==103?9094 :
-  ck==104?9095 :
-  ck==105?9096 :
-  ck==106?14985 :
-  ck==107?9354 :
-  ck==108?8587 :
-  ck==109?9100 :
-  ck==110?8589 :
-  ck==111?9102 :
-  ck==112?99215 :
-  ck==113?99216 :
-  ck==114?99217 :
-  ck==115?98962 :
-  ck==116?98963 :
-  ck==117?99220 :
-  ck==118?16352149 :
-  ck==119?99222 :
-  ck==121?99480 :
-  ck==123?98714 :
-  ck==124?99483 :
-  ck==125?99484 :
-  ck==127?525469 :
-  ck==128?673 :
-  ck==129?930 :
-  ck==130?931 :
-  ck==131?676 :
-  ck==132?677 :
-  ck==133?678 :
-  ck==134?679 :
-  ck==135?680 :
-  ck==136?681 :
-  ck==137?65965 :
-  ck==138?98990 :
-  ck==139?99503 : 0;
+  ck<32||ck>139?0:
+  let i=ck-32,aq=i/20,aw=aq==0?436969724967269962:aq==1?79455343689930388:aq==2?631146285999178899:aq==3?457548254256669777:aq==4?349735141598143707:8955026 in
+  let n=(aw>>(3*(i%20)))&7 in
+  n==0?0:
+  let mq=i/12,mw=mq==0?120581378671713728:mq==1?669261183458611200:mq==2?149749228598595730:mq==3?148870107887572100:mq==4?668804477619634187:mq==5?148765165898338436:mq==6?334718969158178948:mq==7?504730022758894889:334673747308969984 in
+  let ix=(mw>>(5*(i%12)))&31,pq=ix/4,pw=pq==0?1649401667584:pq==1?4398516322308:pq==2?35187996360736:pq==3?281492158021760:4389765847713792 in
+  let mask=(pw>>(13*(ix%4)))&8191,op=ck+(ck<127?31:ck==127?30:ck<137?33:36) in
+  op+(n<<8)+(mask<<11);
 /// Apply the exact shared arity and effect predicate before emitting a simple primitive row.
 fn ib_cli_checked(s:ints,d:int,argc:int,vsp:int,vb:int,eff:int) -> ints =
   let n=(d>>8)&7,op=d&255,mask=d>>11 in
