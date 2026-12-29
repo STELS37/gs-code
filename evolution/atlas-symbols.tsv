@@ -19381,6 +19381,9 @@ std/math.gs:217	std_i64_add_ok_v1	(a:int,b:int)->int	-	Return 1 iff a+b fits sig
 std/math.gs:222	std_i64_add_value_v1	(a:int,b:int)->int	-	Return exact a+b when representable, else zero. Inspect std_i64_add_ok_v1; zero may be valid.
 std/math.gs:226	std_i64_sub_ok_v1	(a:int,b:int)->int	-	Return 1 iff a-b fits signed i64, else 0. Thresholds stay representable without negating b.
 std/math.gs:231	std_i64_sub_value_v1	(a:int,b:int)->int	-	Return exact a-b when representable, else zero. Inspect std_i64_sub_ok_v1; zero may be valid.
+std/matrix_strided.gs:8	std_matrix_strided_extent_v1	(rows:int,cols:int,stride:int,capacity:int)->int	-	Return -1 for invalid geometry or insufficient capacity; guard capacity before multiply/add.
+std/matrix_strided.gs:18	std_matrix_strided_index_v1	(rows:int,cols:int,stride:int,capacity:int,row:int,col:int)->int	-	Source element storage is not accessed. Admissible coordinates have offsets strictly inside the validated extent.
+std/matrix_strided.gs:25	std_matrix_strided_transposed_index_v1	(rows:int,cols:int,stride:int,capacity:int,row:int,col:int)->int	-	No data is physically transposed and no storage is touched.
 std/mmap_frame_abi.gs:11	mfi_u32	(x:int) -> int	-	[mmap frame abi] mfi u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:15	mfi_rotr32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotr32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:20	mfi_rotl32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotl32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
@@ -20860,6 +20863,14 @@ tests/std/i64_sorted_bounds_gate.gs:112	sob_scalar	()->bool	-	Scalar geometry on
 tests/std/i64_sorted_bounds_gate.gs:127	sob_reject	(p:int,cap:int,count:int,want:int)->bool	buf	All public readers reject invalid supplied geometry before touching real backed local memory.
 tests/std/i64_sorted_bounds_gate.gs:134	sob_geometry	(p:int)->bool	buf	Five malformed/bounds geometries on actual mapped local memory, plus invalid mode.
 tests/std/i64_sorted_bounds_gate.gs:141	main	()->int	mmap,exit	Fully backed synthetic native signed-array evidence, no external IO.
+tests/std/matrix_strided_shape_gate.gs:2	ms_ref_step	(acc:int,i:int,stride:int)->int	-	Independent small-geometry row offset model: repeatedly add stride rather than multiply or divide.
+tests/std/matrix_strided_shape_gate.gs:5	ms_ref_extent	(rows:int,cols:int,stride:int)->int	-	Independent small-geometry footprint before applying capacity. Only bounded small integers here.
+tests/std/matrix_strided_shape_gate.gs:10	ms_ref_index	(rows:int,cols:int,stride:int,cap:int,row:int,col:int)->int	-	Independent bounded small coordinate model with repeated additions and direct capacity comparisons.
+tests/std/matrix_strided_shape_gate.gs:16	ms_small_shape	(acc:int,i:int)->int	-	Exhaustive 9*9*13*106 small source extents including empty, short and exact capacities.
+tests/std/matrix_strided_shape_gate.gs:25	ms_small_index	(acc:int,i:int)->int	-	All coordinate pairs -1..7 on 7*7*10 bounded physical shapes at zero, short, exact and extra capacity.
+tests/std/matrix_strided_shape_gate.gs:37	ms_example	()->int	-	Explicit padded example: 3x4 in stride 6, its transpose, exact minimum extent and dense neighbor.
+tests/std/matrix_strided_shape_gate.gs:50	ms_negative_controls	()->int	-	Ten exact signed boundary rejects: all four negative geometry lanes, including empty shapes, and both negative coordinates.
+tests/std/matrix_strided_shape_gate.gs:63	main	()->int	exit	Pure scalar mapped gate: all small shapes/coordinates, exact dense reduction and explicit padded example.
 tests/std/phase24_http_kv_gate.gs:29	p24_p4	(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints	-	Store a 32-bit value at offset using four little-endian byte writes.
 tests/std/phase24_http_kv_gate.gs:33	rec	(s:ints, id:int, ok:int) -> ints	-	Record one gate check pass/fail outcome into the result summary counters.
 tests/std/phase24_http_kv_gate.gs:42	c01	(s:ints) -> ints	-	Execute phase24 HTTP/KV contract check c01.

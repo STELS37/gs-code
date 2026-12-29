@@ -146,3 +146,4 @@ std/http_wal_mmap	std/http_wal_mmap.gs	net	1	-	Separated effect(mmap) HTTP heade
 std/text-hard-line-tokenizer	std/text_lines.gs	core	1	-	Strict caller-owned byte-span LF/CRLF record tokenization; bare CR rejection and capacity-atomic output	tier2
 std/slice_edit	std/slice_edit.gs	core	1	std/slice	Opt-in capacity-checked ordinary local byte-span delete and fill-insert	tier1
 std/i64_sorted	std/i64_sorted.gs	core	1	-	Opt-in exact signed-i64 sorted-array lower/upper bounds and explicit order admission	tier1
+std/matrix_strided	std/matrix_strided.gs	core	1	-	Opt-in exact scalar padded row-major and transposed matrix geometry	tier0

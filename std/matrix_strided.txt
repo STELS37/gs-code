@@ -1,0 +1,72 @@
+GS std/matrix_strided: checked scalar shape geometry, ABI v1
+==========================================================
+
+The opt-in module std/matrix_strided.gs describes ordinary rectangular local
+numeric data relative to a caller-declared source origin. All extents, strides
+and indices are measured in elements, not bytes. No pointer, byte geometry,
+storage, allocation, ownership, borrowed lifetime or actual transpose operation
+is part of this contract. The caller must separately establish that a real
+source extent and any chosen base address are valid before accessing data.
+
+Functions (all input/output scalars are native signed i64):
+  std_matrix_strided_extent_v1(rows, cols, stride, capacity)
+  std_matrix_strided_index_v1(rows, cols, stride, capacity, row, col)
+  std_matrix_strided_transposed_index_v1(rows, cols, stride, capacity, row, col)
+
+The source is physically row-major, with adjacent columns and a fixed
+nonnegative stride between row starts. Rows, cols, stride and capacity must
+all be nonnegative; negative values reject even when an axis is zero.
+Either zero axis is valid empty geometry of extent zero, independent of stride;
+no coordinate is valid. For a nonempty shape the stride must be >= cols.
+
+The minimum required source extent is (rows - 1) * stride + cols. Padding
+between rows is permitted; final-row padding is not required or included.
+If the exact extent exceeds the nonnegative capacity, reject with -1.
+This includes any mathematically unrepresentable signed i64 extent.
+The checked implementation verifies cols <= capacity before subtracting,
+then proves rows - 1 <= (capacity - cols) / stride before multiplication.
+A nonempty valid stride is positive; the single-row extent is just cols.
+
+For source coordinate (row,col), require 0 <= row < rows and 0 <= col < cols.
+The source index is row * stride + col, always strictly less than the admitted
+extent. Reject invalid coordinates and invalid geometry with -1, even if a
+particular coordinate could otherwise fit in an undersized source. Since the
+minimum full shape is admitted before index arithmetic, no signed intermediate
+overflows for an admitted coordinate. This is pure scalar arithmetic: no
+pointer arguments, memory reads/writes, external I/O or data movement.
+
+The transpose view retains the original physical rows, cols, stride and
+capacity. Its logical dimensions are cols x rows; logical coordinate (r,c)
+means physical coordinate (c,r). It returns the same relative source element
+index, without physically transposing any data. There is no separate extent
+for the transpose and no arbitrary two-stride, negative stride, overlapping
+broadcast or byte-address geometry. A view of a submatrix may be supplied by
+a caller choosing an origin and remaining capacity relative to that origin;
+these functions do not establish or certify the origin or lifetime.
+
+Example: rows=3, cols=4, stride=6. Only 16 elements of source extent are needed:
+the first row is indices 0..3, the second is 6..9, the third is 12..15.
+Capacity=15 rejects; capacity=16 admits. Physical coordinate (2,3) has index
+15; transposed coordinate (3,2) has index 15. Physical (1,1) has index 7;
+transposed (1,2) has index 13. Physical (0,4) and transposed (3,3) reject.
+When stride=cols, minimum extent and index agree exactly with
+std_matrix_dense_count_v1 and std_matrix_dense_index_v1. The existing
+std/math.gs dense API/source is unchanged; no implicit change of old callers.
+
+Contract evidence (only native x86_64 Linux ELF64):
+The mapped gate checks the complete 9 x 9 x 13 x 106 bounded shape grid,
+and all coordinate pairs -1..7 on 7 x 7 x 10 bounded physical shapes at
+four capacities: zero, short, exact and extra. Its reference uses repeated
+addition rather than production division/multiplication. Both orientations
+are checked per coordinate case; dense equalities are checked when stride=cols.
+Ten explicit negative scalar/coordinate controls include signed i64 minimum.
+A separate fixed fixture contains 256 arbitrary-precision reference literals
+for shape and both orientation indices, including positive-limit boundaries,
+valid/empty/invalid shape and invalid-coordinate cases. Each gate is
+compiled twice; both native copies pass zero-libc checks, match byte-for-byte,
+and must return zero with no input.
+GS_STD_MATRIX_STRIDED_SHAPE_V1=PASS small_shapes=111618 coordinate_pairs=158760 orientation_queries=317520 dense_shapes=8586 dense_indices=15876 negative_controls=10 examples=1 wide_cases=256 wide_valid=184 wide_empty=40 wide_reject=72 wide_normal_valid=72 wide_transpose_valid=72 det=2/2 target=x86_64-linux-elf64
+
+Broader borrowed views, lifetime and real source bounds remain unproven,
+as do other native/emission targets and integration or installed release.
+This is a shape-only prerequisite for GS-STD-MATRIX-STRIDED-BORROWED-VIEWS-V1.

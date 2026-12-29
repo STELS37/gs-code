@@ -1,0 +1,68 @@
+/// Compare all seven public view-result words after a non-argument-error call.
+effect(mmap) fn vg_words(w:int,off:int,count:int,index:int,start:int,end:int,cp:int,rc:int)->bool =
+  buf_u64(w,0)==off && buf_u64(w,8)==count && buf_u64(w,16)==index &&
+  buf_u64(w,24)==start && buf_u64(w,32)==end && buf_u64(w,40)==cp &&
+  buf_u64(w,48)==rc;
+
+/// Save one of the 18 words in the caller-owned 144-byte scratch.
+effect(mmap) fn vg_copy_row(dst:int,i:int,w:int)->int =
+  let z=buf_set_u64(dst,i*8,buf_u64(w,i*8)) in dst+(z&0);
+
+/// Invalid arguments must preserve every word, not just the public header.
+effect(mmap) fn vg_same_row(ok:int,i:int,w:int,saved:int)->int =
+  ok==1 && buf_u64(w,i*8)==buf_u64(saved,i*8) ? 1 : 0;
+
+/// One exact source example; fixture owns valid disjoint memory.
+effect(mmap,exit) fn main()->int =
+  let base=sys_mmap_rw(4096) in base<=0 ? sys_exit(90) :
+  let p=base+16 in let w=base+64 in let saved=base+256 in
+  let a=buf_set_u64(p,0,-9180411986705792191) in
+  let b=buf_set_u64(p,8,43176283237) in
+  let c=buf_set_u64(p-8,0,1234567) in let d=buf_set_u64(p,16,7654321) in
+  let e=buf_set_u64(w-8,0,3456789) in let f=buf_set_u64(w,144,9876543) in
+  std_utf8_view_workspace_size()!=144 ? sys_exit(89) :
+  let r1=std_utf8_view_scalar(w+(a&0)+(b&0)+(c&0)+(d&0)+(e&0)+(f&0),p,13,1) in
+  r1!=0 || vg_words(w,13,8,1,1,3,233,0)==false ? sys_exit(1) :
+  let r2=std_utf8_view_scalar(w,p,13,3) in
+  r2!=0 || vg_words(w,13,8,3,4,8,128512,0)==false ? sys_exit(2) :
+  let r3=std_utf8_view_byte(w,p,13,5) in
+  r3!=2 || vg_words(w,13,8,3,4,8,128512,2)==false ? sys_exit(3) :
+  let r4=std_utf8_view_byte(w,p,13,4) in
+  r4!=0 || vg_words(w,13,8,3,4,8,128512,0)==false ? sys_exit(4) :
+  let r5=std_utf8_view_scalar(w,p,13,8) in
+  r5!=0 || vg_words(w,13,8,8,13,13,-1,0)==false ? sys_exit(5) :
+  let r6=std_utf8_view_byte(w,p,13,13) in
+  r6!=0 || vg_words(w,13,8,8,13,13,-1,0)==false ? sys_exit(6) :
+  let r7=std_utf8_view_scalar(w,p,13,9) in
+  r7!=1 || vg_words(w,13,8,-1,-1,-1,-1,1)==false ? sys_exit(7) :
+  let r8=std_utf8_view_byte(w,p,13,14) in
+  r8!=1 || vg_words(w,13,8,-1,-1,-1,-1,1)==false ? sys_exit(8) :
+  let r9=std_utf8_view_scalar(w,p,13,0) in
+  r9!=0 || vg_words(w,13,8,0,0,1,65,0)==false ? sys_exit(9) :
+  let s=iterate(vg_copy_row,18,saved,w) in
+  let bad=std_utf8_view_scalar(w+(s&0),p,13,-1) in
+  bad!=-4 || iterate(vg_same_row,18,1,w,saved)!=1 ||
+    buf_u64(w,48)!=0 ? sys_exit(10) :
+  buf_u64(p,0)!=-9180411986705792191 || buf_u64(p,8)!=43176283237 ? sys_exit(88) :
+  let m=buf_set_byte(p,13,192) in
+  let r11=std_utf8_view_scalar(w+(m&0),p,14,0) in
+  r11!=-1 || vg_words(w,13,8,-1,-1,-1,-1,-1)==false ? sys_exit(11) :
+  buf_u64(p,0)!=-9180411986705792191 || buf_u64(p,8)!=211149408816229 ? sys_exit(86) :
+  let t0=buf_set_byte(p,13,226) in let t1=buf_set_byte(p,14,130) in
+  let r12=std_utf8_view_byte(w+(t0&0)+(t1&0),p,15,0) in
+  r12!=-2 || vg_words(w,15,8,-1,-1,-1,-1,-2)==false ? sys_exit(12) :
+  let r13=std_utf8_view_scalar(w,p,0,0) in
+  r13!=0 || vg_words(w,0,0,0,0,0,-1,0)==false ? sys_exit(13) :
+  buf_u64(p,0)!=-9180411986705792191 || buf_u64(p,8)!=36840279776545893 ? sys_exit(85) :
+  let k=buf_set_byte(p,0,0) in
+  let r14=std_utf8_view_scalar(w+(k&0),p,1,0) in
+  r14!=0 || vg_words(w,1,1,0,0,1,0,0)==false ? sys_exit(14) :
+  let r15=std_utf8_view_byte(w,p,1,1) in
+  r15!=0 || vg_words(w,1,1,1,1,1,-1,0)==false ? sys_exit(15) :
+  let s2=iterate(vg_copy_row,18,saved,w) in
+  let r16=std_utf8_view_byte(w+(s2&0),p,1,-1) in
+  r16!=-4 || iterate(vg_same_row,18,1,w,saved)!=1 ? sys_exit(16) :
+  buf_u64(p,0)!=-9180411986705792256 || buf_u64(p,8)!=36840279776545893 ? sys_exit(84) :
+  buf_u64(p-8,0)!=1234567 || buf_u64(p,16)!=7654321 ||
+    buf_u64(w-8,0)!=3456789 || buf_u64(w,144)!=9876543 ? sys_exit(87) :
+  sys_exit(0);

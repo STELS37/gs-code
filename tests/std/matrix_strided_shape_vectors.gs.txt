@@ -1,0 +1,963 @@
+// Fixed arbitrary-precision reference literals; generated from mathematical footprint and coordinate equations.
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_0()->int =
+  std_matrix_strided_extent_v1(1,0,9223372036854775807,0)==0 &&
+  std_matrix_strided_index_v1(1,0,9223372036854775807,0,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,0,9223372036854775807,0,0,0)==-1 &&
+  std_matrix_strided_extent_v1(2,31,31,62)==62 &&
+  std_matrix_strided_index_v1(2,31,31,62,9223372036854775807,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,31,31,62,9223372036854775807,0)==-1 &&
+  std_matrix_strided_extent_v1(14,17,19,265)==264 &&
+  std_matrix_strided_index_v1(14,17,19,265,13,8)==255 &&
+  std_matrix_strided_transposed_index_v1(14,17,19,265,13,8)==165 &&
+  std_matrix_strided_extent_v1(2,2147483648,2147483679,4294967326)==-1 &&
+  std_matrix_strided_index_v1(2,2147483648,2147483679,4294967326,1,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,2147483648,2147483679,4294967326,1,9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_1()->int =
+  std_matrix_strided_extent_v1(1,8855554469666393689,9192886305822770867,-1)==-1 &&
+  std_matrix_strided_index_v1(1,8855554469666393689,9192886305822770867,-1,0,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,8855554469666393689,9192886305822770867,-1,0,1)==-1 &&
+  std_matrix_strided_extent_v1(1,1,4102173168290184216,9223372036854775805)==1 &&
+  std_matrix_strided_index_v1(1,1,4102173168290184216,9223372036854775805,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,4102173168290184216,9223372036854775805,0,0)==0 &&
+  std_matrix_strided_extent_v1(4378199946895525616,0,3977517463415012425,0)==0 &&
+  std_matrix_strided_index_v1(4378199946895525616,0,3977517463415012425,0,2189099973447762808,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(4378199946895525616,0,3977517463415012425,0,2189099973447762808,0)==-1 &&
+  std_matrix_strided_extent_v1(1,1,9223372036854775807,2)==1 &&
+  std_matrix_strided_index_v1(1,1,9223372036854775807,2,1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,1,9223372036854775807,2,1,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_2()->int =
+  std_matrix_strided_extent_v1(4611686018427387903,3074457345618258602,9223372036854775805,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(4611686018427387903,3074457345618258602,9223372036854775805,9223372036854775807,3058521056962243773,4049284091322683954)==-1 &&
+  std_matrix_strided_transposed_index_v1(4611686018427387903,3074457345618258602,9223372036854775805,9223372036854775807,3058521056962243773,4049284091322683954)==-1 &&
+  std_matrix_strided_extent_v1(32973218811463900,8,125,9223372036854775807)==4121652351432987383 &&
+  std_matrix_strided_index_v1(32973218811463900,8,125,9223372036854775807,0,15853051697762277)==-1 &&
+  std_matrix_strided_transposed_index_v1(32973218811463900,8,125,9223372036854775807,0,15853051697762277)==1981631462220284625 &&
+  std_matrix_strided_extent_v1(2,2,7066731952742809098,9223372036854775807)==7066731952742809100 &&
+  std_matrix_strided_index_v1(2,2,7066731952742809098,9223372036854775807,0,1)==1 &&
+  std_matrix_strided_transposed_index_v1(2,2,7066731952742809098,9223372036854775807,0,1)==7066731952742809098 &&
+  std_matrix_strided_extent_v1(297528130221121799,31,31,9223372036854775769)==9223372036854775769 &&
+  std_matrix_strided_index_v1(297528130221121799,31,31,9223372036854775769,-1,15)==-1 &&
+  std_matrix_strided_transposed_index_v1(297528130221121799,31,31,9223372036854775769,-1,15)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_3()->int =
+  std_matrix_strided_extent_v1(0,2,2,2221544690634658883)==0 &&
+  std_matrix_strided_index_v1(0,2,2,2221544690634658883,0,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,2,2,2221544690634658883,0,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(214815690132087789,16,19,5696647789592438450)==4081498112509667988 &&
+  std_matrix_strided_index_v1(214815690132087789,16,19,5696647789592438450,9223372036854775807,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(214815690132087789,16,19,5696647789592438450,9223372036854775807,-1)==-1 &&
+  std_matrix_strided_extent_v1(1,30043757793887719,4316769500135201076,9223372036854775807)==30043757793887719 &&
+  std_matrix_strided_index_v1(1,30043757793887719,4316769500135201076,9223372036854775807,(-9223372036854775807-1),30043757793887718)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,30043757793887719,4316769500135201076,9223372036854775807,(-9223372036854775807-1),30043757793887718)==-1 &&
+  std_matrix_strided_extent_v1(4611686018427387904,1,2,9223372036854775806)==-1 &&
+  std_matrix_strided_index_v1(4611686018427387904,1,2,9223372036854775806,1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(4611686018427387904,1,2,9223372036854775806,1,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_4()->int =
+  std_matrix_strided_extent_v1(1,9223372036854775807,9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,9223372036854775806,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,9223372036854775806,0)==9223372036854775806 &&
+  std_matrix_strided_extent_v1(23830261468296404,3,305,7268229747830402918)==7268229747830402918 &&
+  std_matrix_strided_index_v1(23830261468296404,3,305,7268229747830402918,1,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(23830261468296404,3,305,7268229747830402918,1,-1)==-1 &&
+  std_matrix_strided_extent_v1(1,7145176013120947406,7579618771618505154,7145176013120947406)==7145176013120947406 &&
+  std_matrix_strided_index_v1(1,7145176013120947406,7579618771618505154,7145176013120947406,0,4219638278270073957)==4219638278270073957 &&
+  std_matrix_strided_transposed_index_v1(1,7145176013120947406,7579618771618505154,7145176013120947406,0,4219638278270073957)==-1 &&
+  std_matrix_strided_extent_v1(1,4294967295,9007199254740991,9223372036854775807)==4294967295 &&
+  std_matrix_strided_index_v1(1,4294967295,9007199254740991,9223372036854775807,0,3242954350)==3242954350 &&
+  std_matrix_strided_transposed_index_v1(1,4294967295,9007199254740991,9223372036854775807,0,3242954350)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_5()->int =
+  std_matrix_strided_extent_v1(27,2,5,132)==132 &&
+  std_matrix_strided_index_v1(27,2,5,132,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(27,2,5,132,0,0)==0 &&
+  std_matrix_strided_extent_v1(1,3256138792314904605,9058169412024798905,9223372036854775807)==3256138792314904605 &&
+  std_matrix_strided_index_v1(1,3256138792314904605,9058169412024798905,9223372036854775807,0,1628069396157452302)==1628069396157452302 &&
+  std_matrix_strided_transposed_index_v1(1,3256138792314904605,9058169412024798905,9223372036854775807,0,1628069396157452302)==-1 &&
+  std_matrix_strided_extent_v1(3659782565050032147,0,5861893372627608562,0)==0 &&
+  std_matrix_strided_index_v1(3659782565050032147,0,5861893372627608562,0,1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3659782565050032147,0,5861893372627608562,0,1,0)==-1 &&
+  std_matrix_strided_extent_v1(4,15,30,106)==105 &&
+  std_matrix_strided_index_v1(4,15,30,106,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(4,15,30,106,0,0)==0 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_6()->int =
+  std_matrix_strided_extent_v1(1,1,2,7546940389707252397)==1 &&
+  std_matrix_strided_index_v1(1,1,2,7546940389707252397,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,2,7546940389707252397,0,0)==0 &&
+  std_matrix_strided_extent_v1(276,207,141,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(276,207,141,9223372036854775807,1,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(276,207,141,9223372036854775807,1,-1)==-1 &&
+  std_matrix_strided_extent_v1(0,5,18,0)==0 &&
+  std_matrix_strided_index_v1(0,5,18,0,1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,5,18,0,1,1)==-1 &&
+  std_matrix_strided_extent_v1(56143798964245199,7,161,9039151633243476885)==9039151633243476885 &&
+  std_matrix_strided_index_v1(56143798964245199,7,161,9039151633243476885,(-9223372036854775807-1),1)==-1 &&
+  std_matrix_strided_transposed_index_v1(56143798964245199,7,161,9039151633243476885,(-9223372036854775807-1),1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_7()->int =
+  std_matrix_strided_extent_v1(1,2767775556977715166,5058598428168455707,9223372036854775807)==2767775556977715166 &&
+  std_matrix_strided_index_v1(1,2767775556977715166,5058598428168455707,9223372036854775807,1587726020356948796,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,2767775556977715166,5058598428168455707,9223372036854775807,1587726020356948796,0)==1587726020356948796 &&
+  std_matrix_strided_extent_v1(27,3,6,159)==159 &&
+  std_matrix_strided_index_v1(27,3,6,159,(-9223372036854775807-1),2)==-1 &&
+  std_matrix_strided_transposed_index_v1(27,3,6,159,(-9223372036854775807-1),2)==-1 &&
+  std_matrix_strided_extent_v1(16,13,21,328)==328 &&
+  std_matrix_strided_index_v1(16,13,21,328,4,0)==84 &&
+  std_matrix_strided_transposed_index_v1(16,13,21,328,4,0)==4 &&
+  std_matrix_strided_extent_v1(11,22,38,7700342332345153293)==402 &&
+  std_matrix_strided_index_v1(11,22,38,7700342332345153293,5,1)==191 &&
+  std_matrix_strided_transposed_index_v1(11,22,38,7700342332345153293,5,1)==43 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_8()->int =
+  std_matrix_strided_extent_v1(2147483648,2147483648,2147483647,0)==-1 &&
+  std_matrix_strided_index_v1(2147483648,2147483648,2147483647,0,2147483648,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(2147483648,2147483648,2147483647,0,2147483648,1)==-1 &&
+  std_matrix_strided_extent_v1(3807342806,961674938,961675071,3661426663281389093)==3661426663281389093 &&
+  std_matrix_strided_index_v1(3807342806,961674938,961675071,3661426663281389093,-1,480837469)==-1 &&
+  std_matrix_strided_transposed_index_v1(3807342806,961674938,961675071,3661426663281389093,-1,480837469)==-1 &&
+  std_matrix_strided_extent_v1(3,21,37,95)==95 &&
+  std_matrix_strided_index_v1(3,21,37,95,-1,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,21,37,95,-1,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(28,23,25,9223372036854775807)==698 &&
+  std_matrix_strided_index_v1(28,23,25,9223372036854775807,27,0)==675 &&
+  std_matrix_strided_transposed_index_v1(28,23,25,9223372036854775807,27,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_9()->int =
+  std_matrix_strided_extent_v1(2,1,2,3425304465321048868)==3 &&
+  std_matrix_strided_index_v1(2,1,2,3425304465321048868,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(2,1,2,3425304465321048868,0,0)==0 &&
+  std_matrix_strided_extent_v1(4611686018427387903,1,2,9223372036854775807)==9223372036854775805 &&
+  std_matrix_strided_index_v1(4611686018427387903,1,2,9223372036854775807,0,2942400059493686386)==-1 &&
+  std_matrix_strided_transposed_index_v1(4611686018427387903,1,2,9223372036854775807,0,2942400059493686386)==5884800118987372772 &&
+  std_matrix_strided_extent_v1(37972147143,64010691,64010982,0)==-1 &&
+  std_matrix_strided_index_v1(37972147143,64010691,64010982,0,47273175,36365703954)==-1 &&
+  std_matrix_strided_transposed_index_v1(37972147143,64010691,64010982,0,47273175,36365703954)==-1 &&
+  std_matrix_strided_extent_v1(1,1,9223372036854775807,0)==-1 &&
+  std_matrix_strided_index_v1(1,1,9223372036854775807,0,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,1,9223372036854775807,0,-1,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_10()->int =
+  std_matrix_strided_extent_v1(5899662651450866428,0,561727328411484962,2147483647)==0 &&
+  std_matrix_strided_index_v1(5899662651450866428,0,561727328411484962,2147483647,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(5899662651450866428,0,561727328411484962,2147483647,0,0)==-1 &&
+  std_matrix_strided_extent_v1(1,2147483648,3083200594422348273,2147483649)==2147483648 &&
+  std_matrix_strided_index_v1(1,2147483648,3083200594422348273,2147483649,0,1818898610)==1818898610 &&
+  std_matrix_strided_transposed_index_v1(1,2147483648,3083200594422348273,2147483649,0,1818898610)==-1 &&
+  std_matrix_strided_extent_v1(2955957550796859455,0,3073772590984189045,0)==0 &&
+  std_matrix_strided_index_v1(2955957550796859455,0,3073772590984189045,0,-1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(2955957550796859455,0,3073772590984189045,0,-1,1)==-1 &&
+  std_matrix_strided_extent_v1(1,9223372036854775807,9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_11()->int =
+  std_matrix_strided_extent_v1((-9223372036854775807-1),0,0,0)==-1 &&
+  std_matrix_strided_index_v1((-9223372036854775807-1),0,0,0,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1((-9223372036854775807-1),0,0,0,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(942,758,70,-1)==-1 &&
+  std_matrix_strided_index_v1(942,758,70,-1,1,757)==-1 &&
+  std_matrix_strided_transposed_index_v1(942,758,70,-1,1,757)==-1 &&
+  std_matrix_strided_extent_v1(1,1,1205792098736998995,1)==1 &&
+  std_matrix_strided_index_v1(1,1,1205792098736998995,1,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,1205792098736998995,1,0,0)==0 &&
+  std_matrix_strided_extent_v1(2457379485130184563,0,1209851589872611916,0)==0 &&
+  std_matrix_strided_index_v1(2457379485130184563,0,1209851589872611916,0,2457379485130184563,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2457379485130184563,0,1209851589872611916,0,2457379485130184563,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_12()->int =
+  std_matrix_strided_extent_v1(1,140233174258955311,8960670555825954644,3613994846919891815)==140233174258955311 &&
+  std_matrix_strided_index_v1(1,140233174258955311,8960670555825954644,3613994846919891815,0,140233174258955311)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,140233174258955311,8960670555825954644,3613994846919891815,0,140233174258955311)==-1 &&
+  std_matrix_strided_extent_v1(1,6469442107978735979,6469442107978735980,6469442107978735979)==6469442107978735979 &&
+  std_matrix_strided_index_v1(1,6469442107978735979,6469442107978735980,6469442107978735979,636072510764918690,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,6469442107978735979,6469442107978735980,6469442107978735979,636072510764918690,0)==636072510764918690 &&
+  std_matrix_strided_extent_v1(1,9223372036854775807,9223372036854775807,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,0,9223372036854775806)==9223372036854775806 &&
+  std_matrix_strided_transposed_index_v1(1,9223372036854775807,9223372036854775807,9223372036854775807,0,9223372036854775806)==-1 &&
+  std_matrix_strided_extent_v1(3,1,4611686018427387903,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(3,1,4611686018427387903,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,1,4611686018427387903,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_13()->int =
+  std_matrix_strided_extent_v1(3,9223372036854775805,-17,0)==-1 &&
+  std_matrix_strided_index_v1(3,9223372036854775805,-17,0,2,6533956142145399394)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,9223372036854775805,-17,0,2,6533956142145399394)==-1 &&
+  std_matrix_strided_extent_v1(3,1,4611686018427387903,9223372036854775806)==-1 &&
+  std_matrix_strided_index_v1(3,1,4611686018427387903,9223372036854775806,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,1,4611686018427387903,9223372036854775806,0,0)==-1 &&
+  std_matrix_strided_extent_v1(1,179770083523677623,8572744082891194389,9223372036854775807)==179770083523677623 &&
+  std_matrix_strided_index_v1(1,179770083523677623,8572744082891194389,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,179770083523677623,8572744082891194389,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_extent_v1(0,4553065451211657629,4553065451211657629,0)==0 &&
+  std_matrix_strided_index_v1(0,4553065451211657629,4553065451211657629,0,0,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,4553065451211657629,4553065451211657629,0,0,9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_14()->int =
+  std_matrix_strided_extent_v1(23,22,31,9223372036854775807)==704 &&
+  std_matrix_strided_index_v1(23,22,31,9223372036854775807,0,10)==10 &&
+  std_matrix_strided_transposed_index_v1(23,22,31,9223372036854775807,0,10)==310 &&
+  std_matrix_strided_extent_v1(10,10,27,253)==253 &&
+  std_matrix_strided_index_v1(10,10,27,253,10,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(10,10,27,253,10,1)==-1 &&
+  std_matrix_strided_extent_v1(6,2,19,98)==97 &&
+  std_matrix_strided_index_v1(6,2,19,98,9223372036854775807,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(6,2,19,98,9223372036854775807,-1)==-1 &&
+  std_matrix_strided_extent_v1(1,31,62,8962645882071664404)==31 &&
+  std_matrix_strided_index_v1(1,31,62,8962645882071664404,-1,30)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,31,62,8962645882071664404,-1,30)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_15()->int =
+  std_matrix_strided_extent_v1(12,28,33,390)==-1 &&
+  std_matrix_strided_index_v1(12,28,33,390,11,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(12,28,33,390,11,0)==-1 &&
+  std_matrix_strided_extent_v1(0,6134392133305569245,6134392133305569245,15)==0 &&
+  std_matrix_strided_index_v1(0,6134392133305569245,6134392133305569245,15,0,6134392133305569245)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,6134392133305569245,6134392133305569245,15,0,6134392133305569245)==-1 &&
+  std_matrix_strided_extent_v1(20,16,20,4058559827412233857)==396 &&
+  std_matrix_strided_index_v1(20,16,20,4058559827412233857,-1,16)==-1 &&
+  std_matrix_strided_transposed_index_v1(20,16,20,4058559827412233857,-1,16)==-1 &&
+  std_matrix_strided_extent_v1(1143488837002777910,0,7917414882008809224,0)==0 &&
+  std_matrix_strided_index_v1(1143488837002777910,0,7917414882008809224,0,-1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1143488837002777910,0,7917414882008809224,0,-1,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_16()->int =
+  std_matrix_strided_extent_v1(1,7976670488299147230,7976670488299147231,7976670488299147230)==7976670488299147230 &&
+  std_matrix_strided_index_v1(1,7976670488299147230,7976670488299147231,7976670488299147230,1,7976670488299147230)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,7976670488299147230,7976670488299147231,7976670488299147230,1,7976670488299147230)==-1 &&
+  std_matrix_strided_extent_v1(6,26,29,172)==171 &&
+  std_matrix_strided_index_v1(6,26,29,172,4,17)==133 &&
+  std_matrix_strided_transposed_index_v1(6,26,29,172,4,17)==-1 &&
+  std_matrix_strided_extent_v1(1,8099094801933458434,8727060666691016475,4350313712279733784)==-1 &&
+  std_matrix_strided_index_v1(1,8099094801933458434,8727060666691016475,4350313712279733784,7282969298213700791,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,8099094801933458434,8727060666691016475,4350313712279733784,7282969298213700791,0)==-1 &&
+  std_matrix_strided_extent_v1(0,31,1427587816193294801,1)==0 &&
+  std_matrix_strided_index_v1(0,31,1427587816193294801,1,0,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,31,1427587816193294801,1,0,-1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_17()->int =
+  std_matrix_strided_extent_v1(888,810,686,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(888,810,686,9223372036854775807,887,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(888,810,686,9223372036854775807,887,0)==-1 &&
+  std_matrix_strided_extent_v1(9007199254740992,2147483648,65536,8785587559226918774)==-1 &&
+  std_matrix_strided_index_v1(9007199254740992,2147483648,65536,8785587559226918774,2780933165557282,141157625)==-1 &&
+  std_matrix_strided_transposed_index_v1(9007199254740992,2147483648,65536,8785587559226918774,2780933165557282,141157625)==-1 &&
+  std_matrix_strided_extent_v1(727,375,103,5801024855709945668)==-1 &&
+  std_matrix_strided_index_v1(727,375,103,5801024855709945668,1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(727,375,103,5801024855709945668,1,1)==-1 &&
+  std_matrix_strided_extent_v1(12,31,857414181343712380,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(12,31,857414181343712380,9223372036854775807,11,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(12,31,857414181343712380,9223372036854775807,11,(-9223372036854775807-1))==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_18()->int =
+  std_matrix_strided_extent_v1(2,3,5416718893520246653,5416718893520246657)==5416718893520246656 &&
+  std_matrix_strided_index_v1(2,3,5416718893520246653,5416718893520246657,2,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,3,5416718893520246653,5416718893520246657,2,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(849,724,517,-1)==-1 &&
+  std_matrix_strided_index_v1(849,724,517,-1,188,494)==-1 &&
+  std_matrix_strided_transposed_index_v1(849,724,517,-1,188,494)==-1 &&
+  std_matrix_strided_extent_v1(207168033338740672,3,3,621504100016222015)==-1 &&
+  std_matrix_strided_index_v1(207168033338740672,3,3,621504100016222015,199288111654975084,2)==-1 &&
+  std_matrix_strided_transposed_index_v1(207168033338740672,3,3,621504100016222015,199288111654975084,2)==-1 &&
+  std_matrix_strided_extent_v1(10826987168,458940727,458941181,9223372036854775807)==4968950277553764954 &&
+  std_matrix_strided_index_v1(10826987168,458940727,458941181,9223372036854775807,-1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(10826987168,458940727,458941181,9223372036854775807,-1,(-9223372036854775807-1))==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_19()->int =
+  std_matrix_strided_extent_v1(4,1,3074457345618258602,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(4,1,3074457345618258602,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(4,1,3074457345618258602,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(16,22,32,6273496092517836157)==502 &&
+  std_matrix_strided_index_v1(16,22,32,6273496092517836157,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(16,22,32,6273496092517836157,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(10924714173365608,16,274,-1)==-1 &&
+  std_matrix_strided_index_v1(10924714173365608,16,274,-1,7559607738203157,9)==-1 &&
+  std_matrix_strided_transposed_index_v1(10924714173365608,16,274,-1,7559607738203157,9)==-1 &&
+  std_matrix_strided_extent_v1(2139204061683380122,0,8726476299446618628,0)==0 &&
+  std_matrix_strided_index_v1(2139204061683380122,0,8726476299446618628,0,2139204061683380122,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(2139204061683380122,0,8726476299446618628,0,2139204061683380122,9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_20()->int =
+  std_matrix_strided_extent_v1(0,31,31,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_index_v1(0,31,31,(-9223372036854775807-1),9223372036854775807,15)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,31,31,(-9223372036854775807-1),9223372036854775807,15)==-1 &&
+  std_matrix_strided_extent_v1(2,1,32,8859225281153409275)==33 &&
+  std_matrix_strided_index_v1(2,1,32,8859225281153409275,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(2,1,32,8859225281153409275,0,0)==0 &&
+  std_matrix_strided_extent_v1(9007199254740992,32,65536,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(9007199254740992,32,65536,9223372036854775807,-1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(9007199254740992,32,65536,9223372036854775807,-1,1)==-1 &&
+  std_matrix_strided_extent_v1(4294967234,2147483648,2147483679,9223372036854773855)==9223372036854773855 &&
+  std_matrix_strided_index_v1(4294967234,2147483648,2147483679,9223372036854773855,4294967234,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(4294967234,2147483648,2147483679,9223372036854773855,4294967234,-1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_21()->int =
+  std_matrix_strided_extent_v1(3652723468557461812,0,4200159847430540644,0)==0 &&
+  std_matrix_strided_index_v1(3652723468557461812,0,4200159847430540644,0,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3652723468557461812,0,4200159847430540644,0,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(2006059701,667729689,667730162,1339506569130401090)==1339506569130401089 &&
+  std_matrix_strided_index_v1(2006059701,667729689,667730162,1339506569130401090,9223372036854775807,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2006059701,667729689,667730162,1339506569130401090,9223372036854775807,0)==-1 &&
+  std_matrix_strided_extent_v1(3,9223372036854775805,7,-1)==-1 &&
+  std_matrix_strided_index_v1(3,9223372036854775805,7,-1,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(3,9223372036854775805,7,-1,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(15,-17,32,0)==-1 &&
+  std_matrix_strided_index_v1(15,-17,32,0,-1,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(15,-17,32,0,-1,9223372036854775807)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_22()->int =
+  std_matrix_strided_extent_v1(1,9079210464983781793,9157192330994050767,-1)==-1 &&
+  std_matrix_strided_index_v1(1,9079210464983781793,9157192330994050767,-1,4670891581442568040,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,9079210464983781793,9157192330994050767,-1,4670891581442568040,0)==-1 &&
+  std_matrix_strided_extent_v1(12,11,27,308)==308 &&
+  std_matrix_strided_index_v1(12,11,27,308,7,10)==199 &&
+  std_matrix_strided_transposed_index_v1(12,11,27,308,7,10)==277 &&
+  std_matrix_strided_extent_v1(1,1335609524645947991,3966510565703419371,9223372036854775807)==1335609524645947991 &&
+  std_matrix_strided_index_v1(1,1335609524645947991,3966510565703419371,9223372036854775807,-1,1335609524645947991)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,1335609524645947991,3966510565703419371,9223372036854775807,-1,1335609524645947991)==-1 &&
+  std_matrix_strided_extent_v1(1,3,3271147654090763016,9223372036854775807)==3 &&
+  std_matrix_strided_index_v1(1,3,3271147654090763016,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,3,3271147654090763016,9223372036854775807,0,0)==0 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_23()->int =
+  std_matrix_strided_extent_v1(1,2147483648,1331759162112700839,0)==-1 &&
+  std_matrix_strided_index_v1(1,2147483648,1331759162112700839,0,0,1867254642)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,2147483648,1331759162112700839,0,0,1867254642)==-1 &&
+  std_matrix_strided_extent_v1(2305843009213693952,3,4,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(2305843009213693952,3,4,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2305843009213693952,3,4,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(7,12,20,0)==-1 &&
+  std_matrix_strided_index_v1(7,12,20,0,0,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(7,12,20,0,0,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(4264406331366469707,0,1414325465014132178,0)==0 &&
+  std_matrix_strided_index_v1(4264406331366469707,0,1414325465014132178,0,4264406331366469706,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(4264406331366469707,0,1414325465014132178,0,4264406331366469706,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_24()->int =
+  std_matrix_strided_extent_v1(2,2,9223372036854775805,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(2,2,9223372036854775805,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,2,9223372036854775805,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(3,65536,5976857571706985886,1636621799986885147)==-1 &&
+  std_matrix_strided_index_v1(3,65536,5976857571706985886,1636621799986885147,2,32768)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,65536,5976857571706985886,1636621799986885147,2,32768)==-1 &&
+  std_matrix_strided_extent_v1(1,3570295500304395017,4931725724516827379,9223372036854775807)==3570295500304395017 &&
+  std_matrix_strided_index_v1(1,3570295500304395017,4931725724516827379,9223372036854775807,0,3220613186588945669)==3220613186588945669 &&
+  std_matrix_strided_transposed_index_v1(1,3570295500304395017,4931725724516827379,9223372036854775807,0,3220613186588945669)==-1 &&
+  std_matrix_strided_extent_v1(3403931792982597617,0,3501840073994319016,0)==0 &&
+  std_matrix_strided_index_v1(3403931792982597617,0,3501840073994319016,0,(-9223372036854775807-1),0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3403931792982597617,0,3501840073994319016,0,(-9223372036854775807-1),0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_25()->int =
+  std_matrix_strided_extent_v1(2,65536,65536,5257681422117060574)==131072 &&
+  std_matrix_strided_index_v1(2,65536,65536,5257681422117060574,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(2,65536,65536,5257681422117060574,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(11751386893899388,7,274,3219880008928432046)==3219880008928432045 &&
+  std_matrix_strided_index_v1(11751386893899388,7,274,3219880008928432046,4,11327216562411732)==-1 &&
+  std_matrix_strided_transposed_index_v1(11751386893899388,7,274,3219880008928432046,4,11327216562411732)==3103657338100814572 &&
+  std_matrix_strided_extent_v1(8700774556527522378,0,8676298497302462468,0)==0 &&
+  std_matrix_strided_index_v1(8700774556527522378,0,8676298497302462468,0,1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(8700774556527522378,0,8676298497302462468,0,1,0)==-1 &&
+  std_matrix_strided_extent_v1(1490640210048559,1,49,4961255716801896902)==73041370292379343 &&
+  std_matrix_strided_index_v1(1490640210048559,1,49,4961255716801896902,1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1490640210048559,1,49,4961255716801896902,1,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_26()->int =
+  std_matrix_strided_extent_v1(12,1,5,57)==56 &&
+  std_matrix_strided_index_v1(12,1,5,57,0,7)==-1 &&
+  std_matrix_strided_transposed_index_v1(12,1,5,57,0,7)==35 &&
+  std_matrix_strided_extent_v1(1847210835,2147483648,2147483649,3966855064418136914)==3966855064418136914 &&
+  std_matrix_strided_index_v1(1847210835,2147483648,2147483649,3966855064418136914,313195580,1007851207)==672582387996922627 &&
+  std_matrix_strided_transposed_index_v1(1847210835,2147483648,2147483649,3966855064418136914,313195580,1007851207)==2164343987970609923 &&
+  std_matrix_strided_extent_v1(19118489210141580,2,245,4684029856484686857)==4684029856484686857 &&
+  std_matrix_strided_index_v1(19118489210141580,2,245,4684029856484686857,9223372036854775807,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(19118489210141580,2,245,4684029856484686857,9223372036854775807,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(1,4493758839938113568,6492767124830967504,4493758839938113568)==4493758839938113568 &&
+  std_matrix_strided_index_v1(1,4493758839938113568,6492767124830967504,4493758839938113568,4410067162533093403,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,4493758839938113568,6492767124830967504,4493758839938113568,4410067162533093403,0)==4410067162533093403 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_27()->int =
+  std_matrix_strided_extent_v1(2,3,4,4135016716349674972)==7 &&
+  std_matrix_strided_index_v1(2,3,4,4135016716349674972,1,1)==5 &&
+  std_matrix_strided_transposed_index_v1(2,3,4,4135016716349674972,1,1)==5 &&
+  std_matrix_strided_extent_v1(22,17,22,9223372036854775807)==479 &&
+  std_matrix_strided_index_v1(22,17,22,9223372036854775807,12,4)==268 &&
+  std_matrix_strided_transposed_index_v1(22,17,22,9223372036854775807,12,4)==100 &&
+  std_matrix_strided_extent_v1(3,13,23,617616484727294142)==59 &&
+  std_matrix_strided_index_v1(3,13,23,617616484727294142,1,1)==24 &&
+  std_matrix_strided_transposed_index_v1(3,13,23,617616484727294142,1,1)==24 &&
+  std_matrix_strided_extent_v1(29,11,11,105794418281192879)==319 &&
+  std_matrix_strided_index_v1(29,11,11,105794418281192879,-1,5)==-1 &&
+  std_matrix_strided_transposed_index_v1(29,11,11,105794418281192879,-1,5)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_28()->int =
+  std_matrix_strided_extent_v1(1,8285371137493062132,9035369938711226905,9223372036854775807)==8285371137493062132 &&
+  std_matrix_strided_index_v1(1,8285371137493062132,9035369938711226905,9223372036854775807,0,1)==1 &&
+  std_matrix_strided_transposed_index_v1(1,8285371137493062132,9035369938711226905,9223372036854775807,0,1)==-1 &&
+  std_matrix_strided_extent_v1(643,636,196,8)==-1 &&
+  std_matrix_strided_index_v1(643,636,196,8,0,635)==-1 &&
+  std_matrix_strided_transposed_index_v1(643,636,196,8,0,635)==-1 &&
+  std_matrix_strided_extent_v1(1,2,4191518401567383212,2)==2 &&
+  std_matrix_strided_index_v1(1,2,4191518401567383212,2,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,2,4191518401567383212,2,0,0)==0 &&
+  std_matrix_strided_extent_v1(6197772740,630866502,630866822,3909969191962031960)==3909969191962031960 &&
+  std_matrix_strided_index_v1(6197772740,630866502,630866822,3909969191962031960,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(6197772740,630866502,630866822,3909969191962031960,0,0)==0 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_29()->int =
+  std_matrix_strided_extent_v1(21,3,9,184)==183 &&
+  std_matrix_strided_index_v1(21,3,9,184,1,14)==-1 &&
+  std_matrix_strided_transposed_index_v1(21,3,9,184,1,14)==127 &&
+  std_matrix_strided_extent_v1(2713506850116508485,0,4212351658420455099,0)==0 &&
+  std_matrix_strided_index_v1(2713506850116508485,0,4212351658420455099,0,0,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(2713506850116508485,0,4212351658420455099,0,0,-1)==-1 &&
+  std_matrix_strided_extent_v1(0,9223372036854775807,0,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(0,9223372036854775807,0,9223372036854775807,0,9223372036854775806)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,9223372036854775807,0,9223372036854775807,0,9223372036854775806)==-1 &&
+  std_matrix_strided_extent_v1(-1,0,0,1)==-1 &&
+  std_matrix_strided_index_v1(-1,0,0,1,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(-1,0,0,1,-1,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_30()->int =
+  std_matrix_strided_extent_v1(875,980,514,-1)==-1 &&
+  std_matrix_strided_index_v1(875,980,514,-1,875,490)==-1 &&
+  std_matrix_strided_transposed_index_v1(875,980,514,-1,875,490)==-1 &&
+  std_matrix_strided_extent_v1(2,3,6042507528726386290,6042507528726386294)==6042507528726386293 &&
+  std_matrix_strided_index_v1(2,3,6042507528726386290,6042507528726386294,1,0)==6042507528726386290 &&
+  std_matrix_strided_transposed_index_v1(2,3,6042507528726386290,6042507528726386294,1,0)==1 &&
+  std_matrix_strided_extent_v1(0,0,0,-1)==-1 &&
+  std_matrix_strided_index_v1(0,0,0,-1,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,0,0,-1,0,0)==-1 &&
+  std_matrix_strided_extent_v1(57008492860686935,7,35,1995297250124042698)==1995297250124042697 &&
+  std_matrix_strided_index_v1(57008492860686935,7,35,1995297250124042698,5,41825828797905071)==-1 &&
+  std_matrix_strided_transposed_index_v1(57008492860686935,7,35,1995297250124042698,5,41825828797905071)==1463904007926677490 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_31()->int =
+  std_matrix_strided_extent_v1(2,9223372036854775807,9223372036854775807,1)==-1 &&
+  std_matrix_strided_index_v1(2,9223372036854775807,9223372036854775807,1,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,9223372036854775807,9223372036854775807,1,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(23,0,3,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(23,0,3,9223372036854775807,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(23,0,3,9223372036854775807,0,0)==-1 &&
+  std_matrix_strided_extent_v1(1726277346335758,7,242,-1)==-1 &&
+  std_matrix_strided_index_v1(1726277346335758,7,242,-1,9223372036854775807,7)==-1 &&
+  std_matrix_strided_transposed_index_v1(1726277346335758,7,242,-1,9223372036854775807,7)==-1 &&
+  std_matrix_strided_extent_v1(9223372036854775807,0,0,0)==0 &&
+  std_matrix_strided_index_v1(9223372036854775807,0,0,0,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(9223372036854775807,0,0,0,0,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_32()->int =
+  std_matrix_strided_extent_v1(148764065110560899,31,62,0)==-1 &&
+  std_matrix_strided_index_v1(148764065110560899,31,62,0,85937578235539528,27)==-1 &&
+  std_matrix_strided_transposed_index_v1(148764065110560899,31,62,0,85937578235539528,27)==-1 &&
+  std_matrix_strided_extent_v1(1,7718844155973273751,8420777393098773505,7718844155973273752)==7718844155973273751 &&
+  std_matrix_strided_index_v1(1,7718844155973273751,8420777393098773505,7718844155973273752,1,7718844155973273751)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,7718844155973273751,8420777393098773505,7718844155973273752,1,7718844155973273751)==-1 &&
+  std_matrix_strided_extent_v1(0,4,5,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(0,4,5,9223372036854775807,-1,4)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,4,5,9223372036854775807,-1,4)==-1 &&
+  std_matrix_strided_extent_v1(2305843009213693951,3,4,1105719883816078773)==-1 &&
+  std_matrix_strided_index_v1(2305843009213693951,3,4,1105719883816078773,1655446961673093025,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(2305843009213693951,3,4,1105719883816078773,1655446961673093025,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_33()->int =
+  std_matrix_strided_extent_v1(0,2276968669935692607,2276968669935692638,1)==0 &&
+  std_matrix_strided_index_v1(0,2276968669935692607,2276968669935692638,1,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,2276968669935692607,2276968669935692638,1,0,0)==-1 &&
+  std_matrix_strided_extent_v1(11,11,13,0)==-1 &&
+  std_matrix_strided_index_v1(11,11,13,0,7,10)==-1 &&
+  std_matrix_strided_transposed_index_v1(11,11,13,0,7,10)==-1 &&
+  std_matrix_strided_extent_v1(8,2,1366313338363148045,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(8,2,1366313338363148045,9223372036854775807,7,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(8,2,1366313338363148045,9223372036854775807,7,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(4,1,3074457345618258602,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(4,1,3074457345618258602,9223372036854775807,0,3)==-1 &&
+  std_matrix_strided_transposed_index_v1(4,1,3074457345618258602,9223372036854775807,0,3)==9223372036854775806 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_34()->int =
+  std_matrix_strided_extent_v1(9223372036854775807,1,1,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(9223372036854775807,1,1,9223372036854775807,9223372036854775806,0)==9223372036854775806 &&
+  std_matrix_strided_transposed_index_v1(9223372036854775807,1,1,9223372036854775807,9223372036854775806,0)==-1 &&
+  std_matrix_strided_extent_v1(5936456763818873958,0,3825095719302452559,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(5936456763818873958,0,3825095719302452559,9223372036854775807,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(5936456763818873958,0,3825095719302452559,9223372036854775807,0,0)==-1 &&
+  std_matrix_strided_extent_v1(8433939148974147295,0,4296785267553129993,1)==0 &&
+  std_matrix_strided_index_v1(8433939148974147295,0,4296785267553129993,1,(-9223372036854775807-1),-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(8433939148974147295,0,4296785267553129993,1,(-9223372036854775807-1),-1)==-1 &&
+  std_matrix_strided_extent_v1(0,2,1035571886622445466,0)==0 &&
+  std_matrix_strided_index_v1(0,2,1035571886622445466,0,9223372036854775807,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,2,1035571886622445466,0,9223372036854775807,-1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_35()->int =
+  std_matrix_strided_extent_v1(10,3,1125938921421932367,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(10,3,1125938921421932367,9223372036854775807,4,2)==-1 &&
+  std_matrix_strided_transposed_index_v1(10,3,1125938921421932367,9223372036854775807,4,2)==-1 &&
+  std_matrix_strided_extent_v1(2305843009213693952,3,4,5343539170122651781)==-1 &&
+  std_matrix_strided_index_v1(2305843009213693952,3,4,5343539170122651781,123624103242934592,2)==-1 &&
+  std_matrix_strided_transposed_index_v1(2305843009213693952,3,4,5343539170122651781,123624103242934592,2)==-1 &&
+  std_matrix_strided_extent_v1(3,3,3464456679125929576,6928913358251859156)==6928913358251859155 &&
+  std_matrix_strided_index_v1(3,3,3464456679125929576,6928913358251859156,0,2)==2 &&
+  std_matrix_strided_transposed_index_v1(3,3,3464456679125929576,6928913358251859156,0,2)==6928913358251859152 &&
+  std_matrix_strided_extent_v1(3821965825148280976,0,2491022917306346646,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(3821965825148280976,0,2491022917306346646,9223372036854775807,(-9223372036854775807-1),0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3821965825148280976,0,2491022917306346646,9223372036854775807,(-9223372036854775807-1),0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_36()->int =
+  std_matrix_strided_extent_v1(0,5141856933272671494,5887024710378655764,0)==0 &&
+  std_matrix_strided_index_v1(0,5141856933272671494,5887024710378655764,0,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(0,5141856933272671494,5887024710378655764,0,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(0,31,8958694494797311609,0)==0 &&
+  std_matrix_strided_index_v1(0,31,8958694494797311609,0,9223372036854775807,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,31,8958694494797311609,0,9223372036854775807,0)==-1 &&
+  std_matrix_strided_extent_v1(12,25,35,5456709076829062480)==410 &&
+  std_matrix_strided_index_v1(12,25,35,5456709076829062480,11,0)==385 &&
+  std_matrix_strided_transposed_index_v1(12,25,35,5456709076829062480,11,0)==11 &&
+  std_matrix_strided_extent_v1(5,10,16,9223372036854775807)==74 &&
+  std_matrix_strided_index_v1(5,10,16,9223372036854775807,1,0)==16 &&
+  std_matrix_strided_transposed_index_v1(5,10,16,9223372036854775807,1,0)==1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_37()->int =
+  std_matrix_strided_extent_v1(0,0,0,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(0,0,0,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,0,0,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(164229167720853547,2,38,8232808600555887029)==6240708373392434750 &&
+  std_matrix_strided_index_v1(164229167720853547,2,38,8232808600555887029,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(164229167720853547,2,38,8232808600555887029,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(1,7671267789717791510,8595227428789683360,8354726646186474518)==7671267789717791510 &&
+  std_matrix_strided_index_v1(1,7671267789717791510,8595227428789683360,8354726646186474518,1245046221028432931,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,7671267789717791510,8595227428789683360,8354726646186474518,1245046221028432931,0)==1245046221028432931 &&
+  std_matrix_strided_extent_v1(3719610259,1023414679,1023414827,9223372036854775807)==3806704289721910045 &&
+  std_matrix_strided_index_v1(3719610259,1023414679,1023414827,9223372036854775807,3032467686,241334779)==3103472392492115101 &&
+  std_matrix_strided_transposed_index_v1(3719610259,1023414679,1023414827,9223372036854775807,3032467686,241334779)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_38()->int =
+  std_matrix_strided_extent_v1(2,1156868189433016588,1156868189433016589,9223372036854775807)==2313736378866033177 &&
+  std_matrix_strided_index_v1(2,1156868189433016588,1156868189433016589,9223372036854775807,697188337187238589,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,1156868189433016588,1156868189433016589,9223372036854775807,697188337187238589,0)==697188337187238589 &&
+  std_matrix_strided_extent_v1(7695148484850290327,0,7918495310761966594,1)==0 &&
+  std_matrix_strided_index_v1(7695148484850290327,0,7918495310761966594,1,7695148484850290327,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(7695148484850290327,0,7918495310761966594,1,7695148484850290327,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(2519773275414807338,3,3,9223372036854775807)==7559319826244422014 &&
+  std_matrix_strided_index_v1(2519773275414807338,3,3,9223372036854775807,0,2)==2 &&
+  std_matrix_strided_transposed_index_v1(2519773275414807338,3,3,9223372036854775807,0,2)==6 &&
+  std_matrix_strided_extent_v1(15,26,37,544)==544 &&
+  std_matrix_strided_index_v1(15,26,37,544,14,8)==526 &&
+  std_matrix_strided_transposed_index_v1(15,26,37,544,14,8)==310 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_39()->int =
+  std_matrix_strided_extent_v1((-9223372036854775807-1),0,0,1)==-1 &&
+  std_matrix_strided_index_v1((-9223372036854775807-1),0,0,1,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1((-9223372036854775807-1),0,0,1,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(1,8447618438424737374,8447618438424737374,9223372036854775807)==8447618438424737374 &&
+  std_matrix_strided_index_v1(1,8447618438424737374,8447618438424737374,9223372036854775807,7419724472754698628,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,8447618438424737374,8447618438424737374,9223372036854775807,7419724472754698628,0)==7419724472754698628 &&
+  std_matrix_strided_extent_v1(1,31,62,1154285969374888518)==31 &&
+  std_matrix_strided_index_v1(1,31,62,1154285969374888518,0,5)==5 &&
+  std_matrix_strided_transposed_index_v1(1,31,62,1154285969374888518,0,5)==-1 &&
+  std_matrix_strided_extent_v1(19,27,41,765)==765 &&
+  std_matrix_strided_index_v1(19,27,41,765,4,11)==175 &&
+  std_matrix_strided_transposed_index_v1(19,27,41,765,4,11)==455 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_40()->int =
+  std_matrix_strided_extent_v1(1,1,32,1422846653898730025)==1 &&
+  std_matrix_strided_index_v1(1,1,32,1422846653898730025,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,32,1422846653898730025,0,0)==0 &&
+  std_matrix_strided_extent_v1(9223372036854775805,4294967296,15,6800138657107545188)==-1 &&
+  std_matrix_strided_index_v1(9223372036854775805,4294967296,15,6800138657107545188,9223372036854775804,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(9223372036854775805,4294967296,15,6800138657107545188,9223372036854775804,0)==-1 &&
+  std_matrix_strided_extent_v1(0,4611686018427387903,9223372036854775807,0)==0 &&
+  std_matrix_strided_index_v1(0,4611686018427387903,9223372036854775807,0,1,4611686018427387903)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,4611686018427387903,9223372036854775807,0,1,4611686018427387903)==-1 &&
+  std_matrix_strided_extent_v1(297528130221121799,31,31,8216649343602264935)==-1 &&
+  std_matrix_strided_index_v1(297528130221121799,31,31,8216649343602264935,10434780520395007,27)==-1 &&
+  std_matrix_strided_transposed_index_v1(297528130221121799,31,31,8216649343602264935,10434780520395007,27)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_41()->int =
+  std_matrix_strided_extent_v1(28,15,18,9007199254740993)==501 &&
+  std_matrix_strided_index_v1(28,15,18,9007199254740993,9223372036854775807,14)==-1 &&
+  std_matrix_strided_transposed_index_v1(28,15,18,9007199254740993,9223372036854775807,14)==-1 &&
+  std_matrix_strided_extent_v1(4294967233,2147483648,2147483679,9223372036854775807)==9223372034707290176 &&
+  std_matrix_strided_index_v1(4294967233,2147483648,2147483679,9223372036854775807,973273897,1037261814)==2090089810041488877 &&
+  std_matrix_strided_transposed_index_v1(4294967233,2147483648,2147483679,9223372036854775807,973273897,1037261814)==2227502817388207603 &&
+  std_matrix_strided_extent_v1(13757306315358283,8,200,2751461263071656407)==-1 &&
+  std_matrix_strided_index_v1(13757306315358283,8,200,2751461263071656407,1,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(13757306315358283,8,200,2751461263071656407,1,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(8811786439473046,1,506,4458763938373360772)==4458763938373360771 &&
+  std_matrix_strided_index_v1(8811786439473046,1,506,4458763938373360772,1797680620848345,0)==909626394149262570 &&
+  std_matrix_strided_transposed_index_v1(8811786439473046,1,506,4458763938373360772,1797680620848345,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_42()->int =
+  std_matrix_strided_extent_v1(18,15,16,9223372036854775807)==287 &&
+  std_matrix_strided_index_v1(18,15,16,9223372036854775807,0,7)==7 &&
+  std_matrix_strided_transposed_index_v1(18,15,16,9223372036854775807,0,7)==112 &&
+  std_matrix_strided_extent_v1(2,2,33,36)==35 &&
+  std_matrix_strided_index_v1(2,2,33,36,1,1)==34 &&
+  std_matrix_strided_transposed_index_v1(2,2,33,36,1,1)==34 &&
+  std_matrix_strided_extent_v1(2,2,33,35)==35 &&
+  std_matrix_strided_index_v1(2,2,33,35,1,1)==34 &&
+  std_matrix_strided_transposed_index_v1(2,2,33,35,1,1)==34 &&
+  std_matrix_strided_extent_v1(62,68,31,0)==-1 &&
+  std_matrix_strided_index_v1(62,68,31,0,7,47)==-1 &&
+  std_matrix_strided_transposed_index_v1(62,68,31,0,7,47)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_43()->int =
+  std_matrix_strided_extent_v1(38619752942960314,8,206,9223372036854775807)==7955669106249824486 &&
+  std_matrix_strided_index_v1(38619752942960314,8,206,9223372036854775807,1,29268114773282361)==-1 &&
+  std_matrix_strided_transposed_index_v1(38619752942960314,8,206,9223372036854775807,1,29268114773282361)==6029231643296166367 &&
+  std_matrix_strided_extent_v1(279496122328932602,2,33,-1)==-1 &&
+  std_matrix_strided_index_v1(279496122328932602,2,33,-1,279496122328932601,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(279496122328932602,2,33,-1,279496122328932601,1)==-1 &&
+  std_matrix_strided_extent_v1(1,411540965149296250,4041487732809153956,411540965149296250)==411540965149296250 &&
+  std_matrix_strided_index_v1(1,411540965149296250,4041487732809153956,411540965149296250,(-9223372036854775807-1),-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,411540965149296250,4041487732809153956,411540965149296250,(-9223372036854775807-1),-1)==-1 &&
+  std_matrix_strided_extent_v1(2,3,7366771394851344405,9223372036854775807)==7366771394851344408 &&
+  std_matrix_strided_index_v1(2,3,7366771394851344405,9223372036854775807,1,0)==7366771394851344405 &&
+  std_matrix_strided_transposed_index_v1(2,3,7366771394851344405,9223372036854775807,1,0)==1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_44()->int =
+  std_matrix_strided_extent_v1(2,1,1659791619249233378,32)==-1 &&
+  std_matrix_strided_index_v1(2,1,1659791619249233378,32,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,1,1659791619249233378,32,0,0)==-1 &&
+  std_matrix_strided_extent_v1(68842251090,114288555,114288702,7867891519834185034)==7867891519834185033 &&
+  std_matrix_strided_index_v1(68842251090,114288555,114288702,7867891519834185034,34421125545,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(68842251090,114288555,114288702,7867891519834185034,34421125545,-1)==-1 &&
+  std_matrix_strided_extent_v1(1,31,6978360861750555032,9223372036854775807)==31 &&
+  std_matrix_strided_index_v1(1,31,6978360861750555032,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,31,6978360861750555032,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_extent_v1(56712598346068237,1,94,9223372036854775807)==5330984244530414185 &&
+  std_matrix_strided_index_v1(56712598346068237,1,94,9223372036854775807,56712598346068237,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(56712598346068237,1,94,9223372036854775807,56712598346068237,-1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_45()->int =
+  std_matrix_strided_extent_v1(0,2147483648,2147483679,0)==0 &&
+  std_matrix_strided_index_v1(0,2147483648,2147483679,0,0,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,2147483648,2147483679,0,0,-1)==-1 &&
+  std_matrix_strided_extent_v1(3037000499,9007199254740991,1,7903016547373243486)==-1 &&
+  std_matrix_strided_index_v1(3037000499,9007199254740991,1,7903016547373243486,3037000499,9007199254740991)==-1 &&
+  std_matrix_strided_transposed_index_v1(3037000499,9007199254740991,1,7903016547373243486,3037000499,9007199254740991)==-1 &&
+  std_matrix_strided_extent_v1(2,2786311446029946469,4563929533321584278,9223372036854775807)==7350240979351530747 &&
+  std_matrix_strided_index_v1(2,2786311446029946469,4563929533321584278,9223372036854775807,-1,2786311446029946469)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,2786311446029946469,4563929533321584278,9223372036854775807,-1,2786311446029946469)==-1 &&
+  std_matrix_strided_extent_v1(4128162222,897722693,897722896,3705945745091634709)==3705945745091634709 &&
+  std_matrix_strided_index_v1(4128162222,897722693,897722896,3705945745091634709,1634094986,261939762)==1466964483432939218 &&
+  std_matrix_strided_transposed_index_v1(4128162222,897722693,897722896,3705945745091634709,1634094986,261939762)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_46()->int =
+  std_matrix_strided_extent_v1(2,3,34,9223372036854775807)==37 &&
+  std_matrix_strided_index_v1(2,3,34,9223372036854775807,1,1)==35 &&
+  std_matrix_strided_transposed_index_v1(2,3,34,9223372036854775807,1,1)==35 &&
+  std_matrix_strided_extent_v1(1,6765752164036492426,8916481560126107765,9223372036854775807)==6765752164036492426 &&
+  std_matrix_strided_index_v1(1,6765752164036492426,8916481560126107765,9223372036854775807,2323159850984578512,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,6765752164036492426,8916481560126107765,9223372036854775807,2323159850984578512,0)==2323159850984578512 &&
+  std_matrix_strided_extent_v1(17,9,27,2934953495227874815)==441 &&
+  std_matrix_strided_index_v1(17,9,27,2934953495227874815,0,6)==6 &&
+  std_matrix_strided_transposed_index_v1(17,9,27,2934953495227874815,0,6)==162 &&
+  std_matrix_strided_extent_v1(3071990959019220520,0,3777128454015151004,8246984435198156690)==0 &&
+  std_matrix_strided_index_v1(3071990959019220520,0,3777128454015151004,8246984435198156690,1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3071990959019220520,0,3777128454015151004,8246984435198156690,1,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_47()->int =
+  std_matrix_strided_extent_v1(4,3,6,9223372036854775807)==21 &&
+  std_matrix_strided_index_v1(4,3,6,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(4,3,6,9223372036854775807,(-9223372036854775807-1),9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(8172338387940627577,0,2674896207122513147,9223372036854775807)==0 &&
+  std_matrix_strided_index_v1(8172338387940627577,0,2674896207122513147,9223372036854775807,4086169193970313788,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(8172338387940627577,0,2674896207122513147,9223372036854775807,4086169193970313788,0)==-1 &&
+  std_matrix_strided_extent_v1(4294967235,2147483648,2147483679,4788613672913099035)==-1 &&
+  std_matrix_strided_index_v1(4294967235,2147483648,2147483679,4788613672913099035,3430120201,755247877)==-1 &&
+  std_matrix_strided_transposed_index_v1(4294967235,2147483648,2147483679,4788613672913099035,3430120201,755247877)==-1 &&
+  std_matrix_strided_extent_v1(16588316981870060,16,297,4926730143615407539)==4926730143615407539 &&
+  std_matrix_strided_index_v1(16588316981870060,16,297,4926730143615407539,1,1)==298 &&
+  std_matrix_strided_transposed_index_v1(16588316981870060,16,297,4926730143615407539,1,1)==298 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_48()->int =
+  std_matrix_strided_extent_v1(1,2,6986723281982814010,3)==2 &&
+  std_matrix_strided_index_v1(1,2,6986723281982814010,3,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,2,6986723281982814010,3,0,0)==0 &&
+  std_matrix_strided_extent_v1(9,18,2,5601618459859678417)==-1 &&
+  std_matrix_strided_index_v1(9,18,2,5601618459859678417,12,6)==-1 &&
+  std_matrix_strided_transposed_index_v1(9,18,2,5601618459859678417,12,6)==-1 &&
+  std_matrix_strided_extent_v1(413235650863286088,0,7941644094189151248,805300282429785080)==0 &&
+  std_matrix_strided_index_v1(413235650863286088,0,7941644094189151248,805300282429785080,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(413235650863286088,0,7941644094189151248,805300282429785080,1,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(3074457345618258601,3,3,9223372036854775807)==9223372036854775803 &&
+  std_matrix_strided_index_v1(3074457345618258601,3,3,9223372036854775807,353799491407039415,0)==1061398474221118245 &&
+  std_matrix_strided_transposed_index_v1(3074457345618258601,3,3,9223372036854775807,353799491407039415,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_49()->int =
+  std_matrix_strided_extent_v1(17,8,21,9223372036854775807)==344 &&
+  std_matrix_strided_index_v1(17,8,21,9223372036854775807,4,6)==90 &&
+  std_matrix_strided_transposed_index_v1(17,8,21,9223372036854775807,4,6)==130 &&
+  std_matrix_strided_extent_v1(1,1,2,3862691402908754262)==1 &&
+  std_matrix_strided_index_v1(1,1,2,3862691402908754262,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,2,3862691402908754262,0,0)==0 &&
+  std_matrix_strided_extent_v1(2,4611686018427387903,4611686018427387904,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(2,4611686018427387903,4611686018427387904,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,4611686018427387903,4611686018427387904,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(1,2,8830556777299308897,7072104100651109171)==2 &&
+  std_matrix_strided_index_v1(1,2,8830556777299308897,7072104100651109171,0,2)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,2,8830556777299308897,7072104100651109171,0,2)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_50()->int =
+  std_matrix_strided_extent_v1(11,2,847834575393395917,8478345753933959173)==8478345753933959172 &&
+  std_matrix_strided_index_v1(11,2,847834575393395917,8478345753933959173,-1,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(11,2,847834575393395917,8478345753933959173,-1,1)==-1 &&
+  std_matrix_strided_extent_v1(4,1,3074457345618258602,9223372036854775807)==9223372036854775807 &&
+  std_matrix_strided_index_v1(4,1,3074457345618258602,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(4,1,3074457345618258602,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_extent_v1(5,3,1679612707646479956,6718450830585919828)==6718450830585919827 &&
+  std_matrix_strided_index_v1(5,3,1679612707646479956,6718450830585919828,0,2)==2 &&
+  std_matrix_strided_transposed_index_v1(5,3,1679612707646479956,6718450830585919828,0,2)==3359225415292959912 &&
+  std_matrix_strided_extent_v1(0,-1,0,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(0,-1,0,9223372036854775807,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,-1,0,9223372036854775807,0,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_51()->int =
+  std_matrix_strided_extent_v1(1,4196818693566585976,8813717130024035468,9223372036854775807)==4196818693566585976 &&
+  std_matrix_strided_index_v1(1,4196818693566585976,8813717130024035468,9223372036854775807,-1,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,4196818693566585976,8813717130024035468,9223372036854775807,-1,-1)==-1 &&
+  std_matrix_strided_extent_v1(3,9,27,6436563889208073051)==63 &&
+  std_matrix_strided_index_v1(3,9,27,6436563889208073051,3,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,9,27,6436563889208073051,3,1)==30 &&
+  std_matrix_strided_extent_v1(71271177314164901,7,32,2280677674053276808)==2280677674053276807 &&
+  std_matrix_strided_index_v1(71271177314164901,7,32,2280677674053276808,2,50569343457852918)==-1 &&
+  std_matrix_strided_transposed_index_v1(71271177314164901,7,32,2280677674053276808,2,50569343457852918)==1618218990651293378 &&
+  std_matrix_strided_extent_v1(2645357147689090178,0,4733190480977309452,0)==0 &&
+  std_matrix_strided_index_v1(2645357147689090178,0,4733190480977309452,0,1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(2645357147689090178,0,4733190480977309452,0,1,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_52()->int =
+  std_matrix_strided_extent_v1(1,8517733829537698488,9099969853931172668,8517733829537698489)==8517733829537698488 &&
+  std_matrix_strided_index_v1(1,8517733829537698488,9099969853931172668,8517733829537698489,0,3871007680738490017)==3871007680738490017 &&
+  std_matrix_strided_transposed_index_v1(1,8517733829537698488,9099969853931172668,8517733829537698489,0,3871007680738490017)==-1 &&
+  std_matrix_strided_extent_v1(1,3929478612850725343,4037489538480352201,0)==-1 &&
+  std_matrix_strided_index_v1(1,3929478612850725343,4037489538480352201,0,0,902185402876140792)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,3929478612850725343,4037489538480352201,0,0,902185402876140792)==-1 &&
+  std_matrix_strided_extent_v1(2,2147483648,2147483649,0)==-1 &&
+  std_matrix_strided_index_v1(2,2147483648,2147483649,0,1,1530905646)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,2147483648,2147483649,0,1,1530905646)==-1 &&
+  std_matrix_strided_extent_v1(2,7155453826783208843,7155453826783208874,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(2,7155453826783208843,7155453826783208874,9223372036854775807,1,2558681626376096773)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,7155453826783208843,7155453826783208874,9223372036854775807,1,2558681626376096773)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_53()->int =
+  std_matrix_strided_extent_v1(1,31,1431145297217241806,32)==31 &&
+  std_matrix_strided_index_v1(1,31,1431145297217241806,32,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,31,1431145297217241806,32,0,0)==0 &&
+  std_matrix_strided_extent_v1(946,567,133,126251)==-1 &&
+  std_matrix_strided_index_v1(946,567,133,126251,874,218)==-1 &&
+  std_matrix_strided_transposed_index_v1(946,567,133,126251,874,218)==-1 &&
+  std_matrix_strided_extent_v1(71647976389600112,1,32,2292735244467203552)==-1 &&
+  std_matrix_strided_index_v1(71647976389600112,1,32,2292735244467203552,0,46550660034263538)==-1 &&
+  std_matrix_strided_transposed_index_v1(71647976389600112,1,32,2292735244467203552,0,46550660034263538)==-1 &&
+  std_matrix_strided_extent_v1(1,1,1,1)==1 &&
+  std_matrix_strided_index_v1(1,1,1,1,0,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,1,1,1,0,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_54()->int =
+  std_matrix_strided_extent_v1(2,31,31,0)==-1 &&
+  std_matrix_strided_index_v1(2,31,31,0,0,11)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,31,31,0,0,11)==-1 &&
+  std_matrix_strided_extent_v1(1,8551502463558517486,8860109901643538581,9223372036854775807)==8551502463558517486 &&
+  std_matrix_strided_index_v1(1,8551502463558517486,8860109901643538581,9223372036854775807,6075739240710761832,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,8551502463558517486,8860109901643538581,9223372036854775807,6075739240710761832,0)==6075739240710761832 &&
+  std_matrix_strided_extent_v1(9141876409939584,1,495,4525228822920093586)==4525228822920093586 &&
+  std_matrix_strided_index_v1(9141876409939584,1,495,4525228822920093586,5049244939339353,0)==2499376244972979735 &&
+  std_matrix_strided_transposed_index_v1(9141876409939584,1,495,4525228822920093586,5049244939339353,0)==-1 &&
+  std_matrix_strided_extent_v1(22,10,15,326)==325 &&
+  std_matrix_strided_index_v1(22,10,15,326,(-9223372036854775807-1),0)==-1 &&
+  std_matrix_strided_transposed_index_v1(22,10,15,326,(-9223372036854775807-1),0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_55()->int =
+  std_matrix_strided_extent_v1(1,1,8126030774719765477,9223372036854775807)==1 &&
+  std_matrix_strided_index_v1(1,1,8126030774719765477,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_transposed_index_v1(1,1,8126030774719765477,9223372036854775807,0,0)==0 &&
+  std_matrix_strided_extent_v1(20,7,18,9007199254740991)==349 &&
+  std_matrix_strided_index_v1(20,7,18,9007199254740991,1,6)==24 &&
+  std_matrix_strided_transposed_index_v1(20,7,18,9007199254740991,1,6)==109 &&
+  std_matrix_strided_extent_v1(5,22,37,8098937125078143336)==170 &&
+  std_matrix_strided_index_v1(5,22,37,8098937125078143336,16,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(5,22,37,8098937125078143336,16,1)==53 &&
+  std_matrix_strided_extent_v1(3,4,6,16)==16 &&
+  std_matrix_strided_index_v1(3,4,6,16,1,2)==8 &&
+  std_matrix_strided_transposed_index_v1(3,4,6,16,1,2)==13 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_56()->int =
+  std_matrix_strided_extent_v1(2330752946464370492,3,3,8816351208346503725)==6992258839393111476 &&
+  std_matrix_strided_index_v1(2330752946464370492,3,3,8816351208346503725,119756077530544631,0)==359268232591633893 &&
+  std_matrix_strided_transposed_index_v1(2330752946464370492,3,3,8816351208346503725,119756077530544631,0)==-1 &&
+  std_matrix_strided_extent_v1(2,65536,8466842331100430591,2)==-1 &&
+  std_matrix_strided_index_v1(2,65536,8466842331100430591,2,0,56621)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,65536,8466842331100430591,2,0,56621)==-1 &&
+  std_matrix_strided_extent_v1(1,9159059725207325149,9210805148819972938,9159059725207325149)==9159059725207325149 &&
+  std_matrix_strided_index_v1(1,9159059725207325149,9210805148819972938,9159059725207325149,8039076698592152982,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,9159059725207325149,9210805148819972938,9159059725207325149,8039076698592152982,0)==8039076698592152982 &&
+  std_matrix_strided_extent_v1(32059133373329745,3,273,3646497322540252724)==-1 &&
+  std_matrix_strided_index_v1(32059133373329745,3,273,3646497322540252724,27788738349985752,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(32059133373329745,3,273,3646497322540252724,27788738349985752,0)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_57()->int =
+  std_matrix_strided_extent_v1(13,15,17,9223372036854775805)==219 &&
+  std_matrix_strided_index_v1(13,15,17,9223372036854775805,6,14)==116 &&
+  std_matrix_strided_transposed_index_v1(13,15,17,9223372036854775805,6,14)==-1 &&
+  std_matrix_strided_extent_v1(3,4,3,0)==-1 &&
+  std_matrix_strided_index_v1(3,4,3,0,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,4,3,0,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(1,2147483648,2147483649,8832193669732350400)==2147483648 &&
+  std_matrix_strided_index_v1(1,2147483648,2147483649,8832193669732350400,464154138,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(1,2147483648,2147483649,8832193669732350400,464154138,0)==464154138 &&
+  std_matrix_strided_extent_v1(288230376151711745,31,32,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(288230376151711745,31,32,9223372036854775807,30,31675900858482556)==-1 &&
+  std_matrix_strided_transposed_index_v1(288230376151711745,31,32,9223372036854775807,30,31675900858482556)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_58()->int =
+  std_matrix_strided_extent_v1(4,3,6,20)==-1 &&
+  std_matrix_strided_index_v1(4,3,6,20,2,3)==-1 &&
+  std_matrix_strided_transposed_index_v1(4,3,6,20,2,3)==-1 &&
+  std_matrix_strided_extent_v1(0,8039558526215263017,9066513067829751262,1)==0 &&
+  std_matrix_strided_index_v1(0,8039558526215263017,9066513067829751262,1,0,4019779263107631508)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,8039558526215263017,9066513067829751262,1,0,4019779263107631508)==-1 &&
+  std_matrix_strided_extent_v1(1,3,3,4)==3 &&
+  std_matrix_strided_index_v1(1,3,3,4,0,2)==2 &&
+  std_matrix_strided_transposed_index_v1(1,3,3,4,0,2)==-1 &&
+  std_matrix_strided_extent_v1(7,23,25,1351682650007202165)==173 &&
+  std_matrix_strided_index_v1(7,23,25,1351682650007202165,3,11)==86 &&
+  std_matrix_strided_transposed_index_v1(7,23,25,1351682650007202165,3,11)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_59()->int =
+  std_matrix_strided_extent_v1(2,3160500031320272154,3160500031320272154,6321000062640544307)==-1 &&
+  std_matrix_strided_index_v1(2,3160500031320272154,3160500031320272154,6321000062640544307,1,2134424432398386911)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,3160500031320272154,3160500031320272154,6321000062640544307,1,2134424432398386911)==-1 &&
+  std_matrix_strided_extent_v1(3,1,4611686018427387903,-1)==-1 &&
+  std_matrix_strided_index_v1(3,1,4611686018427387903,-1,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,1,4611686018427387903,-1,0,0)==-1 &&
+  std_matrix_strided_extent_v1(26,16,26,9223372036854775807)==666 &&
+  std_matrix_strided_index_v1(26,16,26,9223372036854775807,10,2)==262 &&
+  std_matrix_strided_transposed_index_v1(26,16,26,9223372036854775807,10,2)==62 &&
+  std_matrix_strided_extent_v1(16136159735848964,2,455,9223372036854775807)==7341952679811278167 &&
+  std_matrix_strided_index_v1(16136159735848964,2,455,9223372036854775807,(-9223372036854775807-1),1)==-1 &&
+  std_matrix_strided_transposed_index_v1(16136159735848964,2,455,9223372036854775807,(-9223372036854775807-1),1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_60()->int =
+  std_matrix_strided_extent_v1(0,4,17,5470975408843367567)==0 &&
+  std_matrix_strided_index_v1(0,4,17,5470975408843367567,0,9223372036854775807)==-1 &&
+  std_matrix_strided_transposed_index_v1(0,4,17,5470975408843367567,0,9223372036854775807)==-1 &&
+  std_matrix_strided_extent_v1(188842905901566136,2,33,9223372036854775807)==6231815894751682457 &&
+  std_matrix_strided_index_v1(188842905901566136,2,33,9223372036854775807,120911272968530828,1)==3990072007961517325 &&
+  std_matrix_strided_transposed_index_v1(188842905901566136,2,33,9223372036854775807,120911272968530828,1)==-1 &&
+  std_matrix_strided_extent_v1(42353455964521847,8,112,4743587068026446760)==4743587068026446760 &&
+  std_matrix_strided_index_v1(42353455964521847,8,112,4743587068026446760,1,12008084818476003)==-1 &&
+  std_matrix_strided_transposed_index_v1(42353455964521847,8,112,4743587068026446760,1,12008084818476003)==1344905499669312337 &&
+  std_matrix_strided_extent_v1(826,419,356,0)==-1 &&
+  std_matrix_strided_index_v1(826,419,356,0,76,284)==-1 &&
+  std_matrix_strided_transposed_index_v1(826,419,356,0,76,284)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_61()->int =
+  std_matrix_strided_extent_v1(1,7626770193502567756,8860411177415234098,7626770193502567756)==7626770193502567756 &&
+  std_matrix_strided_index_v1(1,7626770193502567756,8860411177415234098,7626770193502567756,0,3792473884394280632)==3792473884394280632 &&
+  std_matrix_strided_transposed_index_v1(1,7626770193502567756,8860411177415234098,7626770193502567756,0,3792473884394280632)==-1 &&
+  std_matrix_strided_extent_v1(3,4,3,9223372036854775807)==-1 &&
+  std_matrix_strided_index_v1(3,4,3,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,4,3,9223372036854775807,-1,0)==-1 &&
+  std_matrix_strided_extent_v1(19,3,522182353981236362,1329895563912594409)==-1 &&
+  std_matrix_strided_index_v1(19,3,522182353981236362,1329895563912594409,0,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(19,3,522182353981236362,1329895563912594409,0,0)==-1 &&
+  std_matrix_strided_extent_v1(3,2,5883866788022064696,3599097471085156484)==-1 &&
+  std_matrix_strided_index_v1(3,2,5883866788022064696,3599097471085156484,0,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,2,5883866788022064696,3599097471085156484,0,1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_62()->int =
+  std_matrix_strided_extent_v1(27,7,24,631)==631 &&
+  std_matrix_strided_index_v1(27,7,24,631,2,9)==-1 &&
+  std_matrix_strided_transposed_index_v1(27,7,24,631,2,9)==218 &&
+  std_matrix_strided_extent_v1(140737488355327,65536,65536,9223372036854710273)==9223372036854710272 &&
+  std_matrix_strided_index_v1(140737488355327,65536,65536,9223372036854710273,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_transposed_index_v1(140737488355327,65536,65536,9223372036854710273,0,(-9223372036854775807-1))==-1 &&
+  std_matrix_strided_extent_v1(3,4,6,9223372036854775807)==16 &&
+  std_matrix_strided_index_v1(3,4,6,9223372036854775807,3,4)==-1 &&
+  std_matrix_strided_transposed_index_v1(3,4,6,9223372036854775807,3,4)==-1 &&
+  std_matrix_strided_extent_v1(4294967293,2147483648,2147483649,0)==-1 &&
+  std_matrix_strided_index_v1(4294967293,2147483648,2147483649,0,-1,-1)==-1 &&
+  std_matrix_strided_transposed_index_v1(4294967293,2147483648,2147483649,0,-1,-1)==-1 ? 1 : 0;
+/// Compare four independent fixed shape and both orientation coordinate references.
+fn ms_wide_63()->int =
+  std_matrix_strided_extent_v1(2,31,8532316391392806783,8532316391392806813)==-1 &&
+  std_matrix_strided_index_v1(2,31,8532316391392806783,8532316391392806813,17,1)==-1 &&
+  std_matrix_strided_transposed_index_v1(2,31,8532316391392806783,8532316391392806813,17,1)==-1 &&
+  std_matrix_strided_extent_v1(6184017640213736292,0,804134455377056573,8)==0 &&
+  std_matrix_strided_index_v1(6184017640213736292,0,804134455377056573,8,6184017640213736291,0)==-1 &&
+  std_matrix_strided_transposed_index_v1(6184017640213736292,0,804134455377056573,8,6184017640213736291,0)==-1 &&
+  std_matrix_strided_extent_v1(4190725831,843771751,843772064,0)==-1 &&
+  std_matrix_strided_index_v1(4190725831,843771751,843772064,0,2095362915,421885875)==-1 &&
+  std_matrix_strided_transposed_index_v1(4190725831,843771751,843772064,0,2095362915,421885875)==-1 &&
+  std_matrix_strided_extent_v1(1,1316806243928975607,6862933863808362569,1316806243928975608)==1316806243928975607 &&
+  std_matrix_strided_index_v1(1,1316806243928975607,6862933863808362569,1316806243928975608,0,335417767374003953)==335417767374003953 &&
+  std_matrix_strided_transposed_index_v1(1,1316806243928975607,6862933863808362569,1316806243928975608,0,335417767374003953)==-1 ? 1 : 0;
+/// Check the 256 fixed independent mathematical witnesses; a failing block returns its one-based index.
+effect(exit) fn main()->int =
+  sys_exit(ms_wide_0()!=1?1:
+    ms_wide_1()!=1?2:
+    ms_wide_2()!=1?3:
+    ms_wide_3()!=1?4:
+    ms_wide_4()!=1?5:
+    ms_wide_5()!=1?6:
+    ms_wide_6()!=1?7:
+    ms_wide_7()!=1?8:
+    ms_wide_8()!=1?9:
+    ms_wide_9()!=1?10:
+    ms_wide_10()!=1?11:
+    ms_wide_11()!=1?12:
+    ms_wide_12()!=1?13:
+    ms_wide_13()!=1?14:
+    ms_wide_14()!=1?15:
+    ms_wide_15()!=1?16:
+    ms_wide_16()!=1?17:
+    ms_wide_17()!=1?18:
+    ms_wide_18()!=1?19:
+    ms_wide_19()!=1?20:
+    ms_wide_20()!=1?21:
+    ms_wide_21()!=1?22:
+    ms_wide_22()!=1?23:
+    ms_wide_23()!=1?24:
+    ms_wide_24()!=1?25:
+    ms_wide_25()!=1?26:
+    ms_wide_26()!=1?27:
+    ms_wide_27()!=1?28:
+    ms_wide_28()!=1?29:
+    ms_wide_29()!=1?30:
+    ms_wide_30()!=1?31:
+    ms_wide_31()!=1?32:
+    ms_wide_32()!=1?33:
+    ms_wide_33()!=1?34:
+    ms_wide_34()!=1?35:
+    ms_wide_35()!=1?36:
+    ms_wide_36()!=1?37:
+    ms_wide_37()!=1?38:
+    ms_wide_38()!=1?39:
+    ms_wide_39()!=1?40:
+    ms_wide_40()!=1?41:
+    ms_wide_41()!=1?42:
+    ms_wide_42()!=1?43:
+    ms_wide_43()!=1?44:
+    ms_wide_44()!=1?45:
+    ms_wide_45()!=1?46:
+    ms_wide_46()!=1?47:
+    ms_wide_47()!=1?48:
+    ms_wide_48()!=1?49:
+    ms_wide_49()!=1?50:
+    ms_wide_50()!=1?51:
+    ms_wide_51()!=1?52:
+    ms_wide_52()!=1?53:
+    ms_wide_53()!=1?54:
+    ms_wide_54()!=1?55:
+    ms_wide_55()!=1?56:
+    ms_wide_56()!=1?57:
+    ms_wide_57()!=1?58:
+    ms_wide_58()!=1?59:
+    ms_wide_59()!=1?60:
+    ms_wide_60()!=1?61:
+    ms_wide_61()!=1?62:
+    ms_wide_62()!=1?63:
+    ms_wide_63()!=1?64:0);

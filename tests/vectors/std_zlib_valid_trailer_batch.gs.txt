@@ -1,0 +1,36 @@
+import "src/stdlib/compression.gs"
+
+/// Copy exactly the original 2304-cell state into dedicated local scratch.
+fn trailer_batch_s_in(s:ints,j:int,base:int)->ints =
+  ints_set(s,j,ints_get(s,base+j,0));
+fn trailer_batch_s_out(s:ints,j:int,base:int)->ints =
+  ints_set(s,base+j,ints_get(s,j,0));
+
+/// Original b regions are concatenated read-only, with 2048-byte spacing.
+/// Record raw translated cursor/end before restoring their local coordinates.
+/// Only the exact expected translated pair is eligible for normalization.
+fn trailer_batch_case(s:ints,i:int,b:ints)->ints =
+  let base=2304+i*2304 in let shift=i*2048 in
+  let local=iterate(trailer_batch_s_in,2304,s,base) in
+  let n=ints_get(b,i*512+511,0) in
+  let moved=ints_set(local,3,ints_get(local,3,0)+shift) in
+  let result=df_trailer_aligned(moved,b,n+shift,1) in
+  let receipt=78337+2*i in
+  let saved=ints_set(ints_set(result,receipt,ints_get(result,3,0)),receipt+1,ints_get(result,22,0)) in
+  let rp=ints_get(saved,receipt,0) in let re=ints_get(saved,receipt+1,0) in
+  let projected=rp==n+shift && re==n+shift ?
+    ints_set(ints_set(saved,3,rp-shift),22,re-shift) : saved in
+  iterate(trailer_batch_s_out,2304,projected,base);
+
+/// Exact observation of every cell of the read-only concatenated region.
+fn trailer_batch_b_observe(s:ints,j:int,b:ints)->ints =
+  ints_set(s,78401+j,ints_get(b,j,0));
+
+/// 32 complete states, count, immutable scratch mirror, raw cursor/end
+/// receipts, and full b witness; all untouched cells are compared.
+fn main(s:ints,b:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let count=ints_get(s,76032,0) in
+  ints_len(s)!=94785 || ints_len(b)!=16384 || count<0 || count>32 ? s :
+    let done=iterate(trailer_batch_case,count,s,b) in
+    let restored=iterate(trailer_batch_s_in,2304,done,76033) in
+    iterate(trailer_batch_b_observe,16384,restored,b);
