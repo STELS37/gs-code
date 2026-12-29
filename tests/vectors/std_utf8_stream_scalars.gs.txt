@@ -1,0 +1,93 @@
+
+/// Independent arithmetic UTF-8 width, excluding surrogate values in the fixture caller.
+fn utf8qa_width(cp:int)->int = cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+
+/// Encode one scalar with quotient/remainder arithmetic independent of runtime decoder.
+fn utf8qa_encode(cp:int,n:int)->int =
+  n==1 ? cp :
+  n==2 ? 192+cp/64+256*(128+cp%64) :
+  n==3 ? 224+cp/4096+256*(128+(cp/64)%64)+65536*(128+cp%64) :
+  240+cp/262144+256*(128+(cp/4096)%64)+65536*(128+(cp/64)%64)+16777216*(128+cp%64);
+
+/// Check receipt pointer content, exact byte span and count.
+effect(mmap) fn utf8qa_one(out:int,cp:int,n:int)->bool =
+  buf_u64(out,0)==cp && buf_u64(out,8)==0 && buf_u64(out,16)==n;
+
+/// Exhaust the Unicode scalar domain using an independently encoded input and varying chunk cuts.
+effect(mmap) fn utf8qa_scalar(rc:int,cp:int,p:int)->int =
+  rc!=0 ? rc : cp>=55296 && cp<=57343 ? 0 :
+  let n=utf8qa_width(cp) in let cut=cp%(n+1) in
+  let raw=buf_set_u64(p,0,utf8qa_encode(cp,n)) in let c=p+64 in let out=p+128 in
+  let init=std_utf8_stream_init(c+(raw&0)) in
+  let a=std_utf8_stream_feed(c+(init&0),p,cut,out,cut) in
+  a!=cut || std_utf8_stream_status(c)!=0 || std_utf8_stream_offset(c)!=cut ? 1 :
+  let na=std_utf8_stream_last_scalars(c) in
+  na!=(cut==n ? 1 : 0) || (na==1 && utf8qa_one(out,cp,n)==false) ? 2 :
+  let b=std_utf8_stream_feed(c,p+cut,n-cut,out,n-cut) in
+  b!=n-cut || std_utf8_stream_status(c)!=0 || std_utf8_stream_offset(c)!=n ? 3 :
+  let nb=std_utf8_stream_last_scalars(c) in
+  nb!=(cut<n ? 1 : 0) || (nb==1 && utf8qa_one(out,cp,n)==false) ? 4 :
+  std_utf8_stream_finish(c)!=0 || std_utf8_stream_status(c)!=1 ? 5 :
+  let z=buf_set_u64(p,256,cp) in let q=buf_set_u64(p+(z&0),264,buf_u64(p,264)+1) in q&0;
+
+/// Check exact early malformed-prefix position across a chunk split.
+effect(mmap) fn utf8qa_bad(p:int,w:int,n:int,offset:int,cut:int)->bool =
+  let wr=buf_set_u64(p,0,w) in let c=p+64 in let out=p+128 in
+  let ini=std_utf8_stream_init(c+(wr&0)) in
+  let a=std_utf8_stream_feed(c+(ini&0),p,cut,out,cut) in
+  let status=std_utf8_stream_status(c) in
+  let b=status==0 ? std_utf8_stream_feed(c,p+cut,n-cut,out,n-cut) : 0 in
+  a+b==offset && std_utf8_stream_offset(c)==offset &&
+    std_utf8_stream_status(c)==-1 && std_utf8_stream_finish(c)==-1;
+
+/// Verify strict RFC scalar-prefix constraints, malformed tails and invalid leading bytes.
+effect(mmap) fn utf8qa_invalid(p:int)->int =
+  utf8qa_bad(p,192,1,0,1)==false ? 6 :
+  utf8qa_bad(p,128,1,0,0)==false ? 7 :
+  utf8qa_bad(p,32992,2,1,1)==false ? 8 :
+  utf8qa_bad(p,41197,2,1,1)==false ? 9 :
+  utf8qa_bad(p,36848,2,1,0)==false ? 10 :
+  utf8qa_bad(p,37108,2,1,1)==false ? 11 :
+  utf8qa_bad(p,10210,2,1,1)==false ? 12 :
+  utf8qa_bad(p,245,1,0,0)==false ? 13 : 0;
+
+/// Test finish semantics, empty chunks, repeat finish and rejected API calls.
+effect(mmap) fn utf8qa_lifecycle(p:int)->int =
+  let c=p+64 in let out=p+128 in let a=std_utf8_stream_init(c) in
+  std_utf8_stream_feed(c+(a&0),p,0,out,0)!=0 || std_utf8_stream_finish(c)!=0 ||
+    std_utf8_stream_finish(c)!=0 || std_utf8_stream_feed(c,p,1,out,1)!=-4 ? 14 :
+  let b=std_utf8_stream_init(c) in let w=buf_set_u64(p,0,33506) in
+  let g=std_utf8_stream_feed(c+(b&0)+(w&0),p,2,out,2) in
+  g!=2 || std_utf8_stream_status(c)!=0 || std_utf8_stream_last_scalars(c)!=0 ||
+    std_utf8_stream_feed(c,p,1,out,0)!=-4 || std_utf8_stream_offset(c)!=2 ||
+    std_utf8_stream_finish(c)!=-2 || std_utf8_stream_status(c)!=-2 ||
+    std_utf8_stream_offset(c)!=2 ? 15 : 0;
+
+/// Check one-byte output backpressure and an adjacent canary in dense ASCII.
+effect(mmap) fn utf8qa_dense(rc:int,i:int,p:int,c:int)->int =
+  rc!=0 ? rc :
+  let out=c+64 in let n=std_utf8_stream_feed(c,p+i,4096-i,out,1) in
+  n!=1 || std_utf8_stream_last_scalars(c)!=1 || buf_u64(out,0)!=(i%128) ||
+    buf_u64(out,8)!=i || buf_u64(out,16)!=1 || buf_u64(out,24)!=12345678 ? 16 : 0;
+
+/// Fill all ASCII byte values for streaming capacity stress.
+effect(mmap) fn utf8qa_fill(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,i%128) in p+(w&0);
+
+/// Stress dense ASCII receipts without writing beyond one output slot.
+effect(mmap) fn utf8qa_stress()->int =
+  let p=sys_mmap_rw(8192) in p<=0 ? 90 : let c=p+4096 in let out=c+64 in
+  let fill=iterate(utf8qa_fill,4096,p) in let a=std_utf8_stream_init(c+(fill&0)) in
+  let w=buf_set_u64(out,24,12345678) in
+  let rc=iterate(utf8qa_dense,4096,a+(w&0),p,c) in rc!=0 ? rc :
+  std_utf8_stream_finish(c)!=0 || std_utf8_stream_offset(c)!=4096 ? 17 : 0;
+
+/// Verify every scalar, strict malformed-prefix handling and bounded streaming.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(90) :
+  let a=iterate(utf8qa_scalar,1114112,0,p) in a!=0 ? sys_exit(a) :
+  buf_u64(p,256)!=1114111 || buf_u64(p,264)!=1112064 ? sys_exit(19) :
+  let b=utf8qa_invalid(p) in b!=0 ? sys_exit(b) :
+  let c=utf8qa_lifecycle(p) in c!=0 ? sys_exit(c) :
+  std_utf8_stream_context_size()!=64 || std_utf8_scalar_receipt_size()!=24 ? sys_exit(18) :
+  sys_exit(utf8qa_stress());

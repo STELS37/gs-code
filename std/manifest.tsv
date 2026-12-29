@@ -76,7 +76,7 @@ std/kv	std/kv_wal_core.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser co
 std/kv_contract	std/kv_wal_core.gs	storage	1	-	Embedded WAL/KV frame, CRC/length, op & recovery state-machine contract	tier1
 std/kv_wal	std/kv_wal_core.gs	data	1	std/hdr_status	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
 std/kv_wal_engine	std/kv_wal_core.gs	data	1	std/crc8	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1
-std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp, mix_hash)	tier0
+std/math	std/math.gs	core	1	-	Pure scalar integer helpers and opt-in exact wide arithmetic, checked add/sub, and dense shape/index arithmetic	tier0
 std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
 std/net-address	std/net_core_proto.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
 std/net	std/net_core_proto.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
@@ -138,7 +138,7 @@ std/wal	std/http_wal_mmap.gs	storage	1	-	Canonical GS Standard Library: std/wal 
 std/wal_frame	std/kv_wal_core.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
 std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
 std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
-std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives	tier0
+std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives and caller-owned scalar stream receipts	tier0
 std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0
 std/gmc_oracle	std/gmc_oracle.gs	verify	1	-	Consolidated GMC oracle module	tier2
 std/sha256_fast_stream	std/sha256_fast_stream.gs	crypto	1	-	Reusable zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers	tier1

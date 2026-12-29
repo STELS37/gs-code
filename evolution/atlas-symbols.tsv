@@ -19317,6 +19317,28 @@ std/math.gs:6	std_min	(a:int, b:int) -> int	-	[math] std min. Params: (a, b). Re
 std/math.gs:8	std_max	(a:int, b:int) -> int	-	[math] std max. Params: (a, b). Returns: int (negative/non-zero signals contract error).
 std/math.gs:10	std_clamp	(x:int, lo:int, hi:int) -> int	-	[math] std clamp. Params: (x, lo, hi). Returns: int (negative/non-zero signals contract error).
 std/math.gs:12	std_mix_hash	(h:int, v:int) -> int	-	[math] std mix hash. Params: (h, v). Returns: int (negative/non-zero signals contract error).
+std/math.gs:16	std_wide_floor16_v1	(x:int)->int	-	Convert bounded signed radix-65536 column sum to Euclidean carry. Negative sums round down.
+std/math.gs:20	std_wide_top16_v1	(x:int)->int	-	Decode the signed highest 16-bit limb of an i64, with the other limbs unsigned.
+std/math.gs:24	std_wide_pack16_v1	(a:int,b:int,c:int,d:int)->int	-	Pack four radix-65536 digits as the exact two's-complement 64-bit word.
+std/math.gs:31	std_wide_mul_select_v1	(a:int,b:int,mode:int)->int	-	Top operand limb is signed; Euclidean carries produce the signed 128-bit product without unsigned overflow.
+std/math.gs:47	std_i64_wide_mul_lo_v1	(a:int,b:int)->int	-	Exact signed product low word, even if the full product is not representable as i64.
+std/math.gs:50	std_i64_wide_mul_hi_v1	(a:int,b:int)->int	-	Exact signed product high word; pair with std_i64_wide_mul_lo_v1 for signed 128-bit representation.
+std/math.gs:53	std_i64_wide_mul_fits_v1	(a:int,b:int)->int	-	Determine if the exact signed product fits i64 by testing the high word against the low word's sign extension.
+std/math.gs:57	std_i64_floor_div_ok_v1	(a:int,b:int)->int	-	Return 1 when signed floor division is defined and quotient representable, otherwise 0.
+std/math.gs:61	std_i64_floor_quot_v1	(a:int,b:int)->int	-	Return floor(a/b), or zero on undefined or out-of-range quotient. Inspect std_i64_floor_div_ok_v1 separately.
+std/math.gs:67	std_i64_floor_rem_v1	(a:int,b:int)->int	-	Return the floor-division remainder with divisor's sign or zero, or zero on invalid quotient; inspect status separately.
+std/math.gs:76	std_i64_gcd_negative_v1	(a:int,b:int)->int	-	Return negative gcd of signed i64 magnitudes, or zero for gcd(0,0). INT64_MIN represents magnitude 2^63.
+std/math.gs:178	std_rational_negative_mag_v1	(n:int,g:int)->int	-	Divide a nonpositive magnitude by a negative common divisor, keeping the quotient nonpositive.
+std/math.gs:182	std_rational_select_v1	(n:int,d:int,mode:int)->int	-	Internal rational component selector: 0 status, 1 numerator, 2 denominator. Invalid result or mode returns zero.
+std/math.gs:193	std_i64_rational_ok_v1	(n:int,d:int)->int	-	Return 0 for zero denominator or unrepresentable result; reduce magnitudes before any sign flip.
+std/math.gs:196	std_i64_rational_num_v1	(n:int,d:int)->int	-	Return exact reduced numerator, or zero if invalid. Inspect std_i64_rational_ok_v1 separately.
+std/math.gs:199	std_i64_rational_den_v1	(n:int,d:int)->int	-	Return exact reduced strictly positive denominator, or zero if invalid.
+std/math.gs:204	std_matrix_dense_count_v1	(rows:int, cols:int, capacity:int)->int	-	Return -1 if invalid or if the exact count exceeds capacity. Test the bound before multiplying.
+std/math.gs:211	std_matrix_dense_index_v1	(rows:int, cols:int, capacity:int, row:int, col:int)->int	-	Capacity is in elements. Empty matrices have no valid index; neither the success nor failure path accesses storage.
+std/math.gs:217	std_i64_add_ok_v1	(a:int,b:int)->int	-	Return 1 iff a+b fits signed i64, else 0. Thresholds stay representable at either sign of b.
+std/math.gs:222	std_i64_add_value_v1	(a:int,b:int)->int	-	Return exact a+b when representable, else zero. Inspect std_i64_add_ok_v1; zero may be valid.
+std/math.gs:226	std_i64_sub_ok_v1	(a:int,b:int)->int	-	Return 1 iff a-b fits signed i64, else 0. Thresholds stay representable without negating b.
+std/math.gs:231	std_i64_sub_value_v1	(a:int,b:int)->int	-	Return exact a-b when representable, else zero. Inspect std_i64_sub_ok_v1; zero may be valid.
 std/mmap_frame_abi.gs:11	mfi_u32	(x:int) -> int	-	[mmap frame abi] mfi u32. Params: (x). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:15	mfi_rotr32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotr32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
 std/mmap_frame_abi.gs:20	mfi_rotl32	(x:int, n:int) -> int	-	[mmap frame abi] mfi rotl32. Params: (x, n). Returns: int (negative/non-zero signals contract error).
@@ -20501,6 +20523,20 @@ std/unicode_text.gs:281	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_
 std/unicode_text.gs:285	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
 std/unicode_text.gs:288	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
 std/unicode_text.gs:291	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:305	std_utf8_stream_context_size	()->int	-	Return stream context bytes.
+std/unicode_text.gs:307	std_utf8_scalar_receipt_size	()->int	-	Return scalar receipt stride in bytes.
+std/unicode_text.gs:310	utf8s_put	(p:int,o:int,v:int)->int	buf	Store one context/receipt word and return pointer for effect sequencing.
+std/unicode_text.gs:314	std_utf8_stream_init	(c:int)->int	buf	Initialize an empty scalar stream context.
+std/unicode_text.gs:322	std_utf8_stream_status	(c:int)->int	buf	Return terminal status or active status.
+std/unicode_text.gs:326	std_utf8_stream_offset	(c:int)->int	buf	Return successfully consumed bytes from stream start.
+std/unicode_text.gs:330	std_utf8_stream_last_scalars	(c:int)->int	buf	Return receipt count produced by last nonnegative feed; finish preserves it.
+std/unicode_text.gs:334	utf8s_emit	(c:int,out:int,cp:int,width:int)->int	buf	Write a complete scalar receipt and clear pending sequence state.
+std/unicode_text.gs:342	utf8s_accept	(c:int,i:int)->int	buf	Accept a byte and update both local and absolute consumed positions.
+std/unicode_text.gs:346	utf8s_lead	(c:int,i:int,b:int,out:int)->int	buf	Consume a leading ASCII byte or establish a pending multi-byte scalar.
+std/unicode_text.gs:356	utf8s_tail	(c:int,i:int,b:int,out:int)->int	buf	Consume one continuation, reusing the canonical scalar/overlong checks.
+std/unicode_text.gs:367	utf8s_step	(c:int,i:int,p:int,out:int)->int	buf	Incremental decoder transition; stop reading bytes after first failure.
+std/unicode_text.gs:376	std_utf8_stream_feed	(c:int,p:int,n:int,out:int,capacity:int)->int	buf	is not EOF; a rejected argument or prior error returns a negative code.
+std/unicode_text.gs:387	std_utf8_stream_finish	(c:int)->int	buf	Finalization is not a feed: retain its last receipt count and consumed bytes.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

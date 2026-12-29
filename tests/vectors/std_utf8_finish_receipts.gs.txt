@@ -1,0 +1,81 @@
+/// Compare the complete observable result of the last nonnegative feed with ABI counters.
+effect(mmap) fn utf8fr_state(c:int,status:int,offset:int,count:int,consumed:int)->bool =
+  std_utf8_stream_status(c)==status && std_utf8_stream_offset(c)==offset &&
+  std_utf8_stream_last_scalars(c)==count && buf_u64(c,56)==consumed;
+
+/// Verify exact scalar receipt fields, including NUL and non-ASCII data.
+effect(mmap) fn utf8fr_receipt(out:int,idx:int,cp:int,off:int,width:int)->bool =
+  buf_u64(out+idx*24,0)==cp && buf_u64(out+idx*24,8)==off &&
+  buf_u64(out+idx*24,16)==width;
+
+/// Successful finish and repeated finish preserve last feed's published receipts.
+effect(mmap) fn utf8fr_success(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,65+65536*194+16777216*162) in
+  let k=buf_set_u64(out,72,654321) in let init=std_utf8_stream_init(c+(w&0)+(k&0)) in
+  let a=std_utf8_stream_feed(c+(init&0),p,4,out,4) in
+  a!=4 || utf8fr_state(c,0,4,3,4)==false ? 1 :
+  utf8fr_receipt(out,0,65,0,1)==false || utf8fr_receipt(out,1,0,1,1)==false ||
+    utf8fr_receipt(out,2,162,2,2)==false || buf_u64(out,72)!=654321 ? 2 :
+  std_utf8_stream_finish(c)!=0 || utf8fr_state(c,1,4,3,4)==false ? 3 :
+  std_utf8_stream_finish(c)!=0 || utf8fr_state(c,1,4,3,4)==false ? 4 :
+  std_utf8_stream_feed(c,p,1,out,1)!=-4 || utf8fr_state(c,1,4,3,4)==false ? 5 :
+  utf8fr_receipt(out,0,65,0,1)==false || utf8fr_receipt(out,1,0,1,1)==false ||
+    utf8fr_receipt(out,2,162,2,2)==false || buf_u64(out,72)!=654321 ? 6 : 0;
+
+/// EOF with a pending scalar preserves already completed receipt count and feed progress.
+effect(mmap) fn utf8fr_incomplete(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,90+256*194) in let z=std_utf8_stream_init(c+(w&0)) in
+  let a=std_utf8_stream_feed(c+(z&0),p,2,out,2) in
+  a!=2 || utf8fr_state(c,0,2,1,2)==false || utf8fr_receipt(out,0,90,0,1)==false ? 7 :
+  std_utf8_stream_finish(c)!=-2 || utf8fr_state(c,-2,2,1,2)==false ? 8 :
+  std_utf8_stream_finish(c)!=-2 || utf8fr_state(c,-2,2,1,2)==false ? 9 :
+  std_utf8_stream_feed(c,p,1,out,1)!=-2 || utf8fr_state(c,-2,2,1,2)==false ? 10 :
+  utf8fr_receipt(out,0,90,0,1)==false ? 11 : 0;
+
+/// A malformed prefix already terminates inside feed and must retain its receipts.
+effect(mmap) fn utf8fr_malformed(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,90+256*226+65536*40) in
+  let z=std_utf8_stream_init(c+(w&0)) in
+  let a=std_utf8_stream_feed(c+(z&0),p,3,out,3) in
+  a!=2 || utf8fr_state(c,-1,2,1,2)==false || utf8fr_receipt(out,0,90,0,1)==false ? 12 :
+  std_utf8_stream_finish(c)!=-1 || utf8fr_state(c,-1,2,1,2)==false ? 13 :
+  std_utf8_stream_feed(c,p,1,out,1)!=-1 || utf8fr_state(c,-1,2,1,2)==false ? 14 : 0;
+
+/// A real empty nonnegative feed publishes zero counts; invalid calls do not.
+effect(mmap) fn utf8fr_empty_and_invalid(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,65) in let z=std_utf8_stream_init(c+(w&0)) in
+  let a=std_utf8_stream_feed(c+(z&0),p,1,out,1) in
+  a!=1 || utf8fr_state(c,0,1,1,1)==false ? 15 :
+  std_utf8_stream_feed(c,p,1,out,0)!=-4 || utf8fr_state(c,0,1,1,1)==false ? 16 :
+  std_utf8_stream_feed(c,p,-1,out,1)!=-4 || utf8fr_state(c,0,1,1,1)==false ? 17 :
+  std_utf8_stream_feed(c,p,0,out,0)!=0 || utf8fr_state(c,0,1,0,0)==false ? 18 :
+  std_utf8_stream_finish(c)!=0 || utf8fr_state(c,1,1,0,0)==false ? 19 : 0;
+
+/// A scalar spanning multiple chunks reports its complete encoded width and last chunk progress.
+effect(mmap) fn utf8fr_chunked(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,226+256*130+65536*172) in let z=std_utf8_stream_init(c+(w&0)) in
+  let a=std_utf8_stream_feed(c+(z&0),p,1,out,1) in
+  a!=1 || utf8fr_state(c,0,1,0,1)==false ? 20 :
+  let b=std_utf8_stream_feed(c,p+1,2,out,2) in
+  b!=2 || utf8fr_state(c,0,3,1,2)==false || utf8fr_receipt(out,0,8364,0,3)==false ? 21 :
+  std_utf8_stream_finish(c)!=0 || utf8fr_state(c,1,3,1,2)==false ||
+    utf8fr_receipt(out,0,8364,0,3)==false ? 22 : 0;
+
+/// Fixture-only seed of the documented absolute offset word exercises the integer boundary.
+effect(mmap) fn utf8fr_offset_limit(p:int,c:int,out:int)->int =
+  let w=buf_set_u64(p,0,65+256*66) in let z=std_utf8_stream_init(c+(w&0)) in
+  let k=buf_set_u64(c+(z&0),8,9223372036854775806) in
+  let a=std_utf8_stream_feed(c+(k&0),p,2,out,2) in
+  a!=1 || utf8fr_state(c,-3,9223372036854775807,1,1)==false ||
+    utf8fr_receipt(out,0,65,9223372036854775806,1)==false ? 23 :
+  std_utf8_stream_finish(c)!=-3 || utf8fr_state(c,-3,9223372036854775807,1,1)==false ? 24 : 0;
+
+/// Exercise all finish outcomes, exact last-feed metadata, and rejected calls.
+effect(mmap,exit) fn main()->int =
+ let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(90) : let c=p+64 in let out=p+128 in
+ let a=utf8fr_success(p,c,out) in a!=0 ? sys_exit(a) :
+ let b=utf8fr_incomplete(p,c,out) in b!=0 ? sys_exit(b) :
+ let d=utf8fr_malformed(p,c,out) in d!=0 ? sys_exit(d) :
+ let e=utf8fr_empty_and_invalid(p,c,out) in e!=0 ? sys_exit(e) :
+ let f=utf8fr_chunked(p,c,out) in f!=0 ? sys_exit(f) :
+ sys_exit(utf8fr_offset_limit(p,c,out));
