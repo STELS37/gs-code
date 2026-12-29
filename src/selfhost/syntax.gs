@@ -75,6 +75,18 @@ fn infix_mul() -> ints
   ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
   = ints(42,-1,6,7);
 
+/// Returns descriptor tuple for division operator (/) and precedence.
+fn infix_div() -> ints
+  ensures ints_len(result) == 4
+  ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
+  = ints(47,-1,6,7);
+
+/// Returns descriptor tuple for remainder operator (%) and precedence.
+fn infix_rem() -> ints
+  ensures ints_len(result) == 4
+  ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
+  = ints(37,-1,6,7);
+
 /// Returns descriptor tuple for unary logical NOT operator (!) and precedence.
 fn prefix_not() -> ints
   ensures ints_len(result) == 4

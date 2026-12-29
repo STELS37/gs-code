@@ -1,0 +1,17 @@
+#id	arity	first_unit	second_unit	precedence	operand_binding	chain
+infix_or	4	124	124	1	2	-
+infix_and	4	38	38	2	3	-
+infix_eq	4	61	61	3	4	-
+infix_ne	4	33	61	3	4	-
+infix_lt	5	60	-1	4	5	1
+infix_lte	5	60	61	4	5	1
+infix_gt	5	62	-1	4	5	1
+infix_gte	5	62	61	4	5	1
+infix_add	4	43	-1	5	6	-
+infix_sub	4	45	-1	5	6	-
+infix_mul	4	42	-1	6	7	-
+infix_div	4	47	-1	6	7	-
+infix_rem	4	37	-1	6	7	-
+prefix_not	4	33	-1	7	7	-
+prefix_neg	4	45	-1	7	7	-
+conditional_if	4	63	58	0	0	-

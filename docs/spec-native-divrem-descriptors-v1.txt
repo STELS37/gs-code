@@ -1,0 +1,38 @@
+Actual DE3 literal syntax division/remainder descriptor parity (v1)
+
+The current source syntax descriptor catalog defines ordered scalar
+expression rules using literal integer tuples. Multiplication has tuple
+[42,-1,6,7], but the ordinary division and remainder descriptors were
+absent even though the pinned native and O32 scalar routes already
+compile their representable nonexceptional integer operations.
+
+The correction adds only infix_div [47,-1,6,7] and infix_rem
+[37,-1,6,7], matching the canonical historical descriptor names and
+values. Their multiplicative binding power matches multiplication and
+preserves the existing next-operand binding convention. All preexisting
+descriptor bytes are unchanged. No lexer, parser, type checker,
+compiler, emitted code, effect, spec generator or runtime change is
+included.
+
+The static fixture verifies the 16 known literal descriptor tuples and
+their existing arity/binding contracts; seven deliberate in-memory
+metadata mutations must be rejected. This is a finite source literal
+projection, not executing the descriptor functions or a general GS
+source parser. A separate local arithmetic fixture exercises 18
+ordinary precedence/associativity shapes with 12 exact signed inputs
+each. Native and O32 routes must produce the independent expected i64
+values with valid nonzero divisors and representable intermediate
+results. Two native artifacts per shape, two O32 emitters and two local
+linked test images per value must be deterministic and compiler
+artifacts zero-libc. O32 sections must retain their exact observed
+ordinary scalar graph.
+
+Historical field-accessor projection is a separately pinned
+observation; this actual source retains its existing literal style.
+The current actual native seed did not directly compile the existing
+returned-ints syntax module before or after this correction. The actual
+selfhost standalone slash/remainder lexical and full frontend
+projection, and live spec generator binding to these descriptors,
+remain separate reconciliation work. This change does not establish
+their completion, a new exception profile, all-platform semantics or
+production linker/release proof.

@@ -1,0 +1,39 @@
+O32 ordinary block predicate line-comment parenthesis boundary (v1)
+
+The existing O32 compiler supports parenthesized predicates in ordinary
+block if/else statements and finite while loops. The former predicate
+boundary scan counted every raw parenthesis in source bytes. An inert
+opening or closing parenthesis inside an exact // line comment could
+select the wrong expression boundary. Valid source could silently select
+the wrong branch or loop result, lose a direct helper relocation, or
+reject with no successful object manifest.
+
+The correction retains the existing bounded parenthesis scan, original
+nesting depth and matching rule, and encodes a local lexical mode in its
+existing temporary word. Exact // outside quoted bytes begins a line
+comment; inert parentheses do not alter depth through LF. Eligible
+eight-byte chunks are still skipped. Quoted and escaped quoted byte
+tracking only prevents quoted // from starting a comment; the prior raw
+parenthesis counting behavior inside quoted bytes is unchanged. No new
+grammar, statement/control-flow semantics, source bound, or scratch
+region is introduced. Cache record epoch 13 separates corrected object
+discovery from older predicate boundary results.
+
+The fixture covers 130 ordinary supported O32 sources and seven exact
+scalar inputs each. Thirteen plain references and 117 related comment
+variants must have identical code sections and relocation records.
+Shapes include if/else with simple and nested predicates, finite while
+loops, a named helper predicate, division slash, quoted // exclusion,
+no-parenthesis neighboring forms, and an expression neighbor. Included
+line comments cover LF/CRLF, inert punctuation, and lengths through
+2048. Two compiler artifacts and two linked local test images per value
+must be deterministic; compiler artifacts must be zero-libc. Warm
+repetitions preserve exact sections. Selected raw-quoted-parenthesis
+legacy behavior is observed separately and is not specified as a
+correct string policy.
+
+Only ordinary local x86_64 O32 predicates and a finite test section
+linker are exercised. The native seed is not asserted to support these
+O32 block forms. No new quoted-parenthesis, block-comment, malformed
+input or general delimiter grammar, production linker, deployment or
+cross-target proof is claimed.

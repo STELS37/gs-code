@@ -1,0 +1,37 @@
+#id	expected_bridge_rc	expected_i64	root_source_escaped	a_source_escaped	b_source_escaped
+duplicate-root-dep	32	-	import "a.gs"; fn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+duplicate-root-dep-identical	32	-	import "a.gs"; fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+duplicate-root-dep-unused	32	-	import "a.gs"; fn twice(x:int)->int{return x*3;} fn main()->int{return 7;}	fn twice(x:int)->int{return x*2;}	-
+duplicate-root-dep-arity	32	-	import "a.gs"; fn twice(x:int,y:int)->int{return x+y;} fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+duplicate-root-dep-type	32	-	import "a.gs"; fn twice(x:i64)->i64{return x*3;} fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+duplicate-root-with-import	32	-	import "a.gs"; fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;} fn main()->int{return helper(7);}	fn helper(x:int)->int{return x+1;}	-
+duplicate-dep-with-import	32	-	import "a.gs"; fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;}	-
+duplicate-siblings	32	-	import "a.gs"; import "b.gs"; fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	fn twice(x:int)->int{return x*3;}
+duplicate-nested	32	-	import "a.gs"; fn main()->int{return twice(7);}	import "b.gs"; fn twice(x:int)->int{return x*3;}	fn twice(x:int)->int{return x*2;}
+duplicate-root-transitive	32	-	import "a.gs"; fn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}	import "b.gs"; fn helper(x:int)->int{return x+1;}	fn twice(x:int)->int{return x*2;}
+duplicate-comment	32	-	import "a.gs"; // root helper follows\nfn twice(x:int)->int{return x*3;} fn main()->int{return 7;}	// imported helper\nfn twice(x:int)->int{return x*2;}	-
+duplicate-crlf	32	-	import "a.gs";\r\n\tfn twice(x:int)->int{return x*3;} fn main()->int{return 7;}	fn twice(x:int)->int{return x*2;}\r\n	-
+duplicate-long	32	-	import "a.gs"; fn long_helper_name_abcdef0123456789(x:int)->int{return x+3;} fn main()->int{return 7;}	fn long_helper_name_abcdef0123456789(x:int)->int{return x+2;}	-
+duplicate-three	32	-	import "a.gs"; import "b.gs"; fn twice(x:int)->int{return x*4;} fn main()->int{return 7;}	fn twice(x:int)->int{return x*2;}	fn twice(x:int)->int{return x*3;}
+duplicate-shared-dep-and-root	32	-	import "a.gs"; import "b.gs"; fn twice(x:int)->int{return x*3;} fn main()->int{return 7;}	import "b.gs"; fn helper(x:int)->int{return x+1;}	fn twice(x:int)->int{return x*2;}
+duplicate-zeroarg	32	-	import "a.gs"; fn value()->int{return 22;} fn main()->int{return value();}	fn value()->int{return 11;}	-
+prior-duplicate-main	32	-	import "a.gs"; fn main()->int{return 11;}	fn main()->int{return 22;}	-
+prior-root-type	32	-	import "a.gs"; fn main()->Widget{return 7;}	fn helper(x:int)->int{return x+1;}	-
+prior-no-main	32	-	import "a.gs"; fn value()->int{return 7;}	fn helper(x:int)->int{return x+1;}	-
+prior-main-param	32	-	import "a.gs"; fn main(x:int)->int{return x;}	fn helper(x:int)->int{return x+1;}	-
+prior-unbounded-loop	31	-	import "a.gs"; fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}	fn helper(x:int)->int{return x+1;}	-
+prior-helper-brace	32	-	import "a.gs"; fn main()->int{return 7;}	fn helper(x:int)->int{return x+1;	-
+valid-import-single	0	14	import "a.gs"; fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+valid-root-dep-distinct-length	0	20	import "a.gs"; fn helper(x:int)->int{return x*2;} fn main()->int{let x:i64=imported(7);return helper(x);}	fn imported(x:int)->int{return x+3;}	-
+valid-root-dep-same-length	0	15	import "a.gs"; fn mul(x:int)->int{return x*2;} fn main()->int{let x:i64=add(4);return mul(x)+1;}	fn add(x:int)->int{return x+3;}	-
+valid-siblings	0	20	import "a.gs"; import "b.gs"; fn main()->int{let x:i64=add(7);return mul(x);}	fn add(x:int)->int{return x+3;}	fn mul(x:int)->int{return x*2;}
+valid-nested	0	20	import "a.gs"; fn main()->int{return helper(7);}	import "b.gs"; fn helper(x:int)->int{let y:i64=add(x);return y*2;}	fn add(x:int)->int{return x+3;}
+valid-repeated-import	0	14	import "a.gs"; import "a.gs"; fn main()->int{return twice(7);}	fn twice(x:int)->int{return x*2;}	-
+valid-diamond	0	20	import "a.gs"; import "b.gs"; fn main()->int{let x:i64=add(7);return helper(x);}	import "b.gs"; fn helper(x:int)->int{return x*2;}	fn add(x:int)->int{return x+3;}
+valid-prefix	0	21	import "a.gs"; fn step1(x:int)->int{return x*3;} fn main()->int{let x:i64=step(5);return step1(x);}	fn step(x:int)->int{return x+2;}	-
+valid-suffix	0	18	import "a.gs"; fn step(x:int)->int{return x*2;} fn main()->int{let x:i64=_step(7);return step(x);}	fn _step(x:int)->int{return x+2;}	-
+valid-case	0	18	import "a.gs"; fn step(x:int)->int{return x*2;} fn main()->int{let x:i64=Step(6);return step(x);}	fn Step(x:int)->int{return x+3;}	-
+valid-long-last-byte	0	30	import "a.gs"; fn long_helper_name_abcdef0123456788(x:int)->int{return x*3;} fn main()->int{let x:i64=long_helper_name_abcdef0123456789(8);return long_helper_name_abcdef0123456788(x);}	fn long_helper_name_abcdef0123456789(x:int)->int{return x+2;}	-
+valid-comment-duplicate-text	0	17	import "a.gs"; // fn value()->int{return 22;}\nfn main()->int{return value();}	fn value()->int{return 17;}	-
+valid-helper-param-name	0	23	import "a.gs"; fn main()->int{return value(21);}	fn value(value:int)->int{return value+2;}	-
+valid-local-helper-name	0	9	import "a.gs"; fn main()->int{let value:i64=9;return value;}	fn value()->int{return 22;}	-

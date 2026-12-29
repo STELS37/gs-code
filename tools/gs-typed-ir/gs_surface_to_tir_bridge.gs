@@ -2185,7 +2185,7 @@ fn o_mods() -> int = 2621440;
 /// Return arena offset pointer for istk.
 fn o_istk() -> int = 2625536;
 /// Return arena offset pointer for fns.
-fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params per fn
+fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params; name span at 560/568
 /// Return arena offset pointer for cstk.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
@@ -2664,6 +2664,17 @@ fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
     )
   );
 
+/// Compare a flat-namespace helper declaration against prior exact name bytes.
+effect(mmap) fn p2_duplicate_helper_s(seen:int, i:int, m:int) -> int =
+  (seen != 0) ? seen : (
+    let fe = m + o_fns() + i * 576 in
+    let n = p2_g(m, 112) in
+    (buf_u64(fe, 568) != n) ? 0 : (
+      let b = p2_g(m, 136) in
+      (bslice_cmp_n(b, buf_u64(fe, 560), b, p2_g(m, 104), n) == 0) ? 1 : 0
+    )
+  );
+
 effect(mmap)
 /// Pass-2 lowering helper: reg top fn.
 fn p2_reg_top_fn(m:int) -> int =
@@ -2674,13 +2685,17 @@ fn p2_reg_top_fn(m:int) -> int =
   let c0 = p2_peek(m) in
   (c0 != 40) ? (let _e = p2_err(m, 32) in 1) :
   // A root entry is singular; never overwrite its registered body span.
-  (is_main != 0 && p2_g(m, 256) != 0) ? (let _e = p2_err(m, 32) in 1) : (
+  (is_main != 0 && p2_g(m, 256) != 0) ? (let _e = p2_err(m, 32) in 1) :
+  // The helper declaration namespace is flat across merged local source modules.
+  (is_main == 0 && nl > 0 &&
+   iterate(p2_duplicate_helper_s, p2_g(m, 40), 0, m) != 0) ? (let _e = p2_err(m, 32) in 1) : (
     let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
     let fi = p2_g(m, 40) in
     let fe = m + o_fns() + fi * 576 in
     let _init = (is_main == 0) ? (
       (fi >= 64) ? p2_err(m, 32) : (
         w28_sttb_p64(fe, 0, w28_sttb_hash_slice(m, b + no, nl)) + w28_sttb_p64(fe, 552, 1) +
+        w28_sttb_p64(fe, 560, no) + w28_sttb_p64(fe, 568, nl) +
         p2_s(m, 184, fi) + p2_s(m, 192, 0)
       )
     ) : p2_s(m, 192, 0) in

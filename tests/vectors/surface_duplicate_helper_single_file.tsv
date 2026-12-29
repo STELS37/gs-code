@@ -1,0 +1,36 @@
+#id	expected_bridge_rc	expected_i64	source_escaped
+duplicate-helper-different	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}
+duplicate-helper-same	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7);}
+duplicate-helper-unused	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;} fn main()->int{return 17;}
+duplicate-helper-arity	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:int,y:int)->int{return x+y;} fn main()->int{return twice(7);}
+duplicate-helper-type	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:i64)->i64{return x*3;} fn main()->int{return twice(7);}
+duplicate-helper-main-between	32	-	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7);} fn twice(x:int)->int{return x*3;}
+duplicate-helper-main-before	32	-	fn main()->int{return twice(7);} fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;}
+duplicate-helper-third	32	-	fn twice(x:int)->int{return x*2;} fn plus(x:int)->int{return x+1;} fn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}
+duplicate-helper-comment	32	-	fn twice(x:int)->int{return x*2;} // second declaration\nfn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}
+duplicate-helper-crlf	32	-	fn twice(x:int)->int{return x*2;}\r\n\tfn twice(x:int)->int{return x*3;} fn main()->int{return twice(7);}
+duplicate-helper-three	32	-	fn twice(x:int)->int{return x*2;} fn twice(x:int)->int{return x*3;} fn twice(x:int)->int{return x*4;} fn main()->int{return 5;}
+duplicate-helper-digit	32	-	fn step1(x:int)->int{return x+2;} fn step1(x:int)->int{return x+3;} fn main()->int{return step1(7);}
+duplicate-helper-underscore	32	-	fn _step(x:int)->int{return x+2;} fn _step(x:int)->int{return x+3;} fn main()->int{return _step(7);}
+duplicate-helper-long	32	-	fn long_helper_name_abcdef0123456789(x:int)->int{return x+2;} fn long_helper_name_abcdef0123456789(x:int)->int{return x+3;} fn main()->int{return 7;}
+duplicate-helper-zeroarg	32	-	fn value()->int{return 11;} fn value()->int{return 22;} fn main()->int{return value();}
+duplicate-helper-enum	32	-	enum Level{A=0,B=1} fn value()->int{return 11;} fn value()->int{return 22;} fn main()->int{return 7;}
+prior-duplicate-main	32	-	fn main()->int{return 11;} fn main()->i64{return 22;}
+prior-root-type	32	-	fn main()->Widget{return 7;}
+prior-no-main	32	-	fn value()->int{return 7;}
+prior-bad-root-param	32	-	fn main(x:int)->int{return x;}
+prior-unbounded-loop	31	-	fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}
+prior-helper-brace	32	-	fn twice(x:int)->int{return x*2; fn main()->int{return 7;}
+valid-no-helper	0	11	fn main()->int{return 11;}
+valid-single-helper	0	14	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7);}
+valid-helper-after	0	14	fn main()->i64{return twice(7);} fn twice(x:i64)->i64{return x*2;}
+valid-two-distinct-same-length	0	15	fn add(x:int)->int{return x+3;} fn mul(x:int)->int{return x*2;} fn main()->int{let a:i64=add(4);return mul(a)+1;}
+valid-two-distinct-prefix	0	21	fn step(x:int)->int{return x+2;} fn step1(x:int)->int{return x*3;} fn main()->int{let a:i64=step(5);return step1(a);}
+valid-two-distinct-case	0	18	fn Step(x:int)->int{return x+3;} fn step(x:int)->int{return x*2;} fn main()->int{let a:i64=Step(6);return step(a);}
+valid-two-distinct-suffix	0	18	fn _step(x:int)->int{return x+2;} fn step(x:int)->int{return x*2;} fn main()->int{let a:i64=_step(7);return step(a);}
+valid-distinct-last-byte	0	30	fn long_helper_name_abcdef0123456789(x:int)->int{return x+2;} fn long_helper_name_abcdef0123456788(x:int)->int{return x*3;} fn main()->int{let a:i64=long_helper_name_abcdef0123456789(8);return long_helper_name_abcdef0123456788(a);}
+valid-unused-same-length	0	7	fn add(x:int)->int{return x+3;} fn mul(x:int)->int{return x*2;} fn main()->int{return 7;}
+valid-comment-duplicate-text	0	17	fn value()->int{return 17;} // fn value()->int{return 22;}\nfn main()->int{return value();}
+valid-helper-param-name	0	23	fn value(value:int)->int{return value+2;} fn main()->int{return value(21);}
+valid-helper-main-like	0	15	fn main1(x:int)->int{return x+4;} fn main()->int{return main1(11);}
+valid-root-local-helper-name	0	9	fn value()->int{return 22;} fn main()->int{let value:i64=9;return value;}
