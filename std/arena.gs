@@ -507,13 +507,19 @@ effect(mmap) fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
   k_put_u64_le(sb, 8, e);
 
-/// Arena bump-allocator memory: sb finish cstr. params: (sb:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
-fn sb_finish_cstr(sb:int) -> int =
+/// Legacy best-effort termination of a valid caller-owned StrBuf.
+/// Writes NUL if len<cap and always returns backing pointer, even when full; no NUL guarantee on exact fit.
+effect(mmap) fn sb_finish_cstr(sb:int) -> int =
   let ln = sb_len(sb) in
   let _z = ln < sb_cap(sb) ? ksb(sb_ptr(sb), ln, 0) : 0 in
   sb_ptr(sb) + (_z & 0);
+
+/// Checked terminator for valid caller-owned StrBuf (0<=len<=cap, fully backed); returns backing pointer only if len<cap.
+/// Writes NUL exactly at len, preserves prefix and metadata (including embedded NULs); full returns 0 without writes.
+effect(mmap) fn sb_finish_cstr_checked_v1(sb:int)->int =
+  let ln=sb_len(sb) in
+  ln>=sb_cap(sb) ? 0 :
+  let ptr=sb_ptr(sb) in let z=ksb(ptr,ln,0) in ptr+(z&0);
 
 // --- write_all_fd ---
 /// Arena bump-allocator memory: k write all s. params: (buf:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).

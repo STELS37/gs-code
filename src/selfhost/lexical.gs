@@ -9,7 +9,7 @@ fn lexical_class(c:int) -> int
     c >= 48 && c <= 57 ? 3 :
     c == 40 || c == 41 || c == 43 || c == 42 || c == 45 || c == 33 ||
     c == 60 || c == 62 || c == 44 || c == 58 || c == 59 || c == 61 ||
-    c == 63 ? 4 : 0;
+    c == 63 || c == 37 ? 4 : 0;
 
 /// Return true if two consecutive code points form a lexical pair.
 fn lexical_pair(a:int,b:int) -> bool
@@ -56,7 +56,7 @@ fn lexical_start(a:int,b:int) -> int
   ensures result >= 0 && result <= 7
   = lexical_prefix(a) == 8 ?
     (lexical_symbol(a) == 8 && lexical_symbol(b) == 8 ? 4 : lexical_pair(a,b) ? 7 :
-      lexical_symbol(a) == 4 ? 6 : 0) : lexical_prefix(a);
+      (lexical_symbol(a) == 4 || lexical_symbol(a) == 8) ? 6 : 0) : lexical_prefix(a);
 
 /// Return token byte width for given lexer mode.
 fn lexical_width(mode:int) -> int

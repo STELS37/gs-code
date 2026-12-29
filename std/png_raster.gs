@@ -42,3 +42,21 @@ fn std_png_ihdr_bytes() -> int = 13;
 fn std_png_dec_status_ok() -> int = 1;
 /// Restored Wave 7 (dfaee1897): PNG decode bad signature status code.
 fn std_png_dec_status_bad_sig() -> int = 2;
+
+// Opt-in checked scalar geometry. These helpers describe local byte counts only:
+// no PNG format validation, allocation, buffer access, parsing or decoding.
+
+/// Exact row byte count 1+width*bpp (one leading metadata byte), if it fits capacity.
+/// width>=0, bpp>0, capacity>=1; invalid or insufficient capacity returns -1.
+/// width zero still needs one byte. Guard the product before multiplication.
+fn std_png_row_stride_checked_v1(width:int,bpp:int,capacity:int)->int =
+  width<0 || bpp<=0 || capacity<1 ? -1 :
+  width>(capacity-1)/bpp ? -1 : 1+width*bpp;
+
+/// Exact ordinary RGBA byte count width*height*4 if it fits nonnegative capacity.
+/// Negative dimensions/capacity or insufficient capacity return -1.
+/// Either zero dimension returns 0 (valid empty size). Guard product before multiplication.
+fn std_raster_rgba_bytes_checked_v1(width:int,height:int,capacity:int)->int =
+  width<0 || height<0 || capacity<0 ? -1 :
+  width==0 || height==0 ? 0 :
+  width>(capacity/4)/height ? -1 : width*height*4;

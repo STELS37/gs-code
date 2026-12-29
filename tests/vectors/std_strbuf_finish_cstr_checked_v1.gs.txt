@@ -1,0 +1,56 @@
+/// Fully-backed source contents, including nonzero, embedded NUL and mixed byte patterns.
+effect(mmap) fn sfc_pattern_step(src:int,i:int,pattern:int)->int =
+  let c=pattern==0 ? 0 : pattern==1 ? 65 : pattern==2 ? 255 : pattern==3 ? 113 : (i*73+11)%256 in
+  let w=ksb(src,i,c) in src+(w&0);
+
+/// Verify one valid builder lifecycle, exact backing and metadata snapshots, and repeat termination.
+effect(mmap) fn sfc_case(p:int,cap:int,n:int,align:int,pattern:int,legacy:int)->int =
+  let sb=p+32 in let base=p+256 in let off=16+align in let dst=base+off in
+  let expected=p+8192 in let src=p+16384 in let header=p+24576 in let cmp=p+24704 in
+  let span=cap+64 in
+  let a=k_memset(p,0,165,128) in let b=k_memset(base,0,90,span) in
+  let c=k_memset(expected,0,90,span) in let d=k_memset(src,0,204,n+16) in
+  let f=iterate(sfc_pattern_step,n,src+((a+b+c+d)&0),pattern) in
+  let h=sb_init(sb+(f&0),dst,cap) in let pushed=sb_push_slice(h,src,n) in
+  let e=k_memcpy(expected,off,src,0,n) in
+  let g=k_memcpy(header,0,p,0,128) in
+  let initial=k_memeq(base+((pushed+e+g)&0),0,expected,0,span,cmp) in
+  let want=legacy!=0 || n<cap ? dst : 0 in
+  let r=legacy!=0 ? sb_finish_cstr(h+(initial&0)) : sb_finish_cstr_checked_v1(h+(initial&0)) in
+  let z=n<cap ? ksb(expected,off+n,0) : 0 in
+  let exact1=k_memeq(base+((r+z)&0),0,expected,0,span,cmp) in
+  let meta1=k_memeq(p,0,header,0,128,cmp+(exact1&0)) in
+  let r2=legacy!=0 ? sb_finish_cstr(h+((exact1+meta1)&0)) :
+    sb_finish_cstr_checked_v1(h+((exact1+meta1)&0)) in
+  let exact2=k_memeq(base+(r2&0),0,expected,0,span,cmp) in
+  let meta2=k_memeq(p,0,header,0,128,cmp+(exact2&0)) in
+  pushed==0 && initial==1 && r==want && r2==want && exact1==1 && exact2==1 &&
+    meta1==1 && meta2==1 && sb_len(h)==n && sb_cap(h)==cap && sb_ptr(h)==dst &&
+    kb(src,n)==204 && k_memeq(src,0,expected,off,n,cmp)==1 ? 1 : 0;
+
+/// Test all 2,080 admissible (capacity,length) pairs for capacities 0..63, each mode.
+effect(mmap) fn sfc_dense(acc:int,i:int,p:int)->int =
+  let cap=i/64 in let n=i%64 in
+  n>cap ? acc :
+  let align=(cap*3+n)%16 in let pattern=(cap+n)%5 in
+  let a=sfc_case(p,cap,n,align,pattern,0) in
+  let b=sfc_case(p+(a&0),cap,n,align,pattern,1) in acc+a+b;
+
+/// Valid capacity boundaries of larger local buffers.
+fn sfc_cap(i:int)->int =
+  i==0 ? 64 : i==1 ? 65 : i==2 ? 127 : i==3 ? 128 : i==4 ? 255 :
+  i==5 ? 256 : i==6 ? 1023 : i==7 ? 1024 : i==8 ? 4095 : 4096;
+
+/// Exact fit, almost full, empty, single byte, and five contents at each larger capacity.
+effect(mmap) fn sfc_boundary(acc:int,i:int,p:int)->int =
+  let k=i/20 in let cap=sfc_cap(k) in let slot=(i/5)%4 in
+  let n=slot==0 ? 0 : slot==1 ? 1 : slot==2 ? cap-1 : cap in
+  let align=(k*3+slot+i%5)%16 in let pattern=i%5 in
+  let a=sfc_case(p,cap,n,align,pattern,0) in
+  let b=sfc_case(p+(a&0),cap,n,align,pattern,1) in acc+a+b;
+
+/// Exact exhaustion must never advertise a checked C-string; successful termination is idempotent.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in p<=0 ? sys_exit(250) :
+  let a=iterate(sfc_dense,4096,0,p) in a!=4160 ? sys_exit(1) :
+  let b=iterate(sfc_boundary,200,0,p) in b==400 ? sys_exit(0) : sys_exit(2);

@@ -1,0 +1,71 @@
+/// Synthetic NUL-terminated argument table, never reads actual argv.
+fn ahq_flag_len(mode:int)->int = mode==2?127:6;
+fn ahq_flag_byte(i:int,mode:int)->int =
+  i>=ahq_flag_len(mode)?0:i<2?45:mode==2?97+i%26:i==2?105:i==3?116:i==4?101:109;
+fn ahq_argc(c:int,mode:int)->int =
+  mode==1?2+c/8:c==0?0:c<9?1:c<73?2:c<585?3:4;
+fn ahq_code(c:int)->int = c==0?0:c<9?c-1:c<73?c-9:c<585?c-73:c-585;
+fn ahq_kind(c:int,mode:int,i:int)->int =
+  mode!=1 ? (ahq_code(c)>>(3*i))&7 :
+  let k=c%8 in let n=ahq_argc(c,mode) in
+  k==0 ? (i==0?1:2+i%5) :
+  k==1 ? (i==0?4:2+i%5) :
+  k==2 ? (i==1?1:4) :
+  k==3 ? (i==n-1?1:4) :
+  k==4 ? (i==0||i==n/2?1:4) :
+  k==5 ? (i==1||i==n-1?1:4) :
+  k==6 ? (i==0?4:0) :
+  2+i%5;
+fn ahq_len(k:int,mode:int)->int =
+  let f=ahq_flag_len(mode) in
+  k==0?0:k==1?f:k==2?f-1:k==3?f+1:k==4?4:k==5?f+2:k==6?f:127;
+fn ahq_byte(i:int,k:int,mode:int)->int =
+  let f=ahq_flag_len(mode) in let n=ahq_len(k,mode) in
+  i>=n?0:
+  k==4 ? (i==0?119:i==1?111:i==2?114:100) :
+  k==6 && i==f-1 ? 88 :
+  k==7 && i==n-1 ? 88 :
+  i<f ? ahq_flag_byte(i,mode) :
+  k==5 && i==f ? 61 : 120;
+effect(mmap) fn ahq_put(p:int,i:int,k:int,mode:int)->int =
+  let w=buf_set_byte(p,i,ahq_byte(i,k,mode)) in p+(w&0);
+fn ahq_len_sum(total:int,i:int,c:int,mode:int)->int =
+  total+ahq_len(ahq_kind(c,mode,i),mode)+1;
+effect(mmap) fn ahq_build(off:int,i:int,tbl:int,c:int,mode:int)->int =
+  let k=ahq_kind(c,mode,i) in let n=ahq_len(k,mode)+1 in
+  let w=iterate(ahq_put,n,tbl+off,k,mode) in off+n+(w&0);
+effect(mmap) fn ahq_guard(p:int,i:int)->int =
+  let w=buf_set_byte(p,i,(165+i*11)&255) in p+(w&0);
+effect(mmap) fn ahq_flag_put(p:int,i:int,mode:int)->int =
+  let w=buf_set_byte(p,i,ahq_flag_byte(i,mode)) in p+(w&0);
+effect(mmap) fn ahq_equal(ok:int,i:int,a:int,b:int)->int =
+  ok==1 && (buf_byte(a,i)&255)==(buf_byte(b,i)&255) ? 1:0;
+effect(mmap) fn ahq_scratch_guard(ok:int,i:int,s:int)->int =
+  ok!=1?0:
+  (i>=36 && i<52 || i>=56 && i<76)?1:
+  (buf_byte(s,i)&255)==((165+i*11)&255)?1:0;
+fn ahq_expected(v:int,i:int,c:int,mode:int)->int =
+  v!=0?1:(i!=0 && ahq_kind(c,mode,i)==1)?1:0;
+effect(mmap) fn ahq_case(rc:int,c:int,p:int,mode:int)->int =
+  rc!=0?rc:
+  let argc=ahq_argc(c,mode) in
+  let size=iterate(ahq_len_sum,argc,0,c,mode) in
+  let t=p+64+c%8 in let ref=p+20064+c%8 in let f=p+40064+c%8 in let fref=p+40320+c%8 in let scr=p+41024+c%8 in
+  let ta=iterate(ahq_guard,size+144,t-16) in let tb=iterate(ahq_guard,size+144,ref-16) in
+  let fa=iterate(ahq_guard,160,f-16) in let fb=iterate(ahq_guard,160,fref-16) in
+  let h=iterate(ahq_guard,128,scr-16) in
+  let end=iterate(ahq_build,argc,0,ta+16,c,mode) in
+  let endref=iterate(ahq_build,argc,0,tb+16,c,mode) in
+  let fl=ahq_flag_len(mode)+1 in
+  let ff=iterate(ahq_flag_put,fl,fa+16,mode) in let rf=iterate(ahq_flag_put,fl,fb+16,mode) in
+  let want=iterate(ahq_expected,argc,0,c,mode) in
+  let got=arg_has(t,end,argc,ff,h+16) in
+  got!=want?1:endref!=end||end!=size?2:
+  iterate(ahq_equal,end+144,1,t-16,ref-16)!=1?3:
+  iterate(ahq_equal,160,1,f-16,rf-16)!=1?4:
+  iterate(ahq_scratch_guard,128,1,scr-16)!=1?5:0;
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(65536) in p<=0?sys_exit(99):
+  let a=iterate(ahq_case,4681,0,p,0) in a!=0?sys_exit(a):
+  let b=iterate(ahq_case,1016,0,p,1) in b!=0?sys_exit(10+b):
+  let c=iterate(ahq_case,585,0,p,2) in sys_exit(c==0?0:20+c);

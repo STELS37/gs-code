@@ -38,7 +38,7 @@ fn arg_off_at(tbl:int, end:int, idx:int, scr:int) -> int =
 effect(mmap)
 /// [cli text util] arg has s. Params: (tbl, i, scr). Returns: int (negative/non-zero signals contract error).
 fn arg_has_s(tbl:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 20) == 1 ? 0 :
+  let _u = i == 0 || k_get_u32_le(scr, 20) == 1 ? 0 :
     let aoff = arg_off_at(tbl, k_get_u32_le(scr, 24), i, scr + 40) in
     aoff < 0 ? 0 :
     k_cstr_eq(tbl, aoff, k_get_u64_le(scr, 28), 0, 128, scr + 40) == 1 ? k_put_u32_le(scr, 20, 1) : 0 in
@@ -46,6 +46,7 @@ fn arg_has_s(tbl:int, i:int, scr:int) -> int =
 
 effect(mmap)
 /// [cli text util] arg has. Params: (tbl, end, argc, flag, scr). Returns: int (negative/non-zero signals contract error).
+/// Match complete NUL-terminated option strings after the program-name slot (index 0).
 fn arg_has(tbl:int, end:int, argc:int, flag:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 20, 0) in
   let _1 = k_put_u32_le(scr, 24, end) in

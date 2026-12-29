@@ -1,0 +1,41 @@
+#id	expected_bridge_rc	expected_i64	source_escaped
+bad-empty-name-before	32	-	fn ()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-no-space	32	-	fn()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-after	32	-	fn main()->int{return 7;} fn ()->int{return 11;}
+bad-empty-name-i64	32	-	fn ()->i64{return 11;} fn main()->int{return 7;}
+bad-empty-name-f32	32	-	fn ()->f32{return f32_from_i64(2);} fn main()->int{return 7;}
+bad-empty-name-one-param	32	-	fn (x:int)->int{return x+1;} fn main()->int{return 7;}
+bad-empty-name-two-param	32	-	fn (x:int,y:i64)->i64{return x+y;} fn main()->int{return 7;}
+bad-empty-name-tab	32	-	fn\t()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-crlf	32	-	fn\r\n()->i64{return 11;} fn main()->int{return 7;}
+bad-empty-name-comment	32	-	fn // missing name\n()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-body-local	32	-	fn ()->int{let x:i64=11;return x;} fn main()->int{return 7;}
+bad-empty-name-between	32	-	fn helper(x:int)->int{return x*2;} fn ()->int{return 11;} fn main()->int{return helper(7);}
+bad-empty-name-two	32	-	fn ()->int{return 11;} fn ()->int{return 22;} fn main()->int{return 7;}
+bad-empty-name-enum-context	32	-	enum Level{A=0,B=1} fn ()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-record-context	32	-	struct R{x:i64} fn ()->int{return 11;} fn main()->int{return 7;}
+bad-empty-name-first-root-comment	32	-	// ordinary declarations\nfn main()->int{return 7;} fn ()->int{return 11;}
+prior-digit-leading-name	32	-	fn 1foo()->int{return 11;} fn main()->int{return 7;}
+prior-punctuation-name	32	-	fn ?()->int{return 11;} fn main()->int{return 7;}
+prior-bad-main-open	32	-	fn main ->int{return 7;}
+prior-no-main	32	-	fn helper()->int{return 11;}
+prior-bad-arrow	32	-	fn main()-xint{return 7;}
+prior-root-type	32	-	fn main()->Widget{return 7;}
+prior-main-param	32	-	fn main(x:int)->int{return x;}
+prior-duplicate-main	32	-	fn main()->int{return 7;} fn main()->int{return 9;}
+prior-duplicate-helper	32	-	fn foo()->int{return 7;} fn foo()->int{return 9;} fn main()->int{return foo();}
+prior-unbounded-loop	31	-	fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}
+valid-root-only	0	7	fn main()->int{return 7;}
+valid-single-letter	0	14	fn a(x:int)->int{return x*2;} fn main()->int{return a(7);}
+valid-upper-letter	0	15	fn A(x:int)->int{return x+8;} fn main()->i64{return A(7);}
+valid-underscore	0	17	fn _(x:int)->int{return x+8;} fn main()->int{return _(9);}
+valid-underscore-prefix	0	19	fn _x(x:int)->int{return x+8;} fn main()->int{return _x(11);}
+valid-name-digit	0	23	fn step1(x:int)->int{return x+2;} fn main()->int{return step1(21);}
+valid-main-like	0	31	fn main1()->int{return 31;} fn main()->i64{return main1();}
+valid-long	0	37	fn long_helper_name_abcdef0123456789(x:int)->int{return x+6;} fn main()->int{return long_helper_name_abcdef0123456789(31);}
+valid-two-distinct	0	15	fn add(x:int)->int{return x+3;} fn mul(x:int)->int{return x*2;} fn main()->int{let a:i64=add(4);return mul(a)+1;}
+valid-name-after-root	0	22	fn main()->int{return twice(11);} fn twice(x:int)->int{return x*2;}
+valid-name-comment	0	29	fn // helper name follows\nvalue()->int{return 29;} fn main()->int{return value();}
+valid-name-crlf	0	41	fn\r\nvalue()->i64{return 41;} fn main()->int{return value();}
+valid-local-main-name	0	43	fn main()->int{let main:i64=43;return main;}
+valid-helper-f32	0	1073741824	fn helper()->f32{return f32_from_i64(2);} fn main()->int{let f:f32=helper();return f32_bits(f);}

@@ -1,0 +1,43 @@
+#id	expected_bridge_rc	expected_i64	source_escaped
+bad-root-letter-int	32	-	fn main()-xint{return 7;}
+bad-root-letter-i64	32	-	fn main()-xi64{return 7;}
+bad-root-letter-space	32	-	fn main()-x int{return 7;}
+bad-root-double-minus	32	-	fn main()--int{return 7;}
+bad-root-question	32	-	fn main()-?int{return 7;}
+bad-root-colon	32	-	fn main()-:i64{return 7;}
+bad-root-less	32	-	fn main()-<int{return 7;}
+bad-root-zero	32	-	fn main()-0int{return 7;}
+bad-root-space	32	-	fn main()- int{return 7;}
+bad-root-tab	32	-	fn main()-\tint{return 7;}
+bad-root-newline	32	-	fn main()-\nint{return 7;}
+bad-root-crlf	32	-	fn main()-\r\ni64{return 7;}
+bad-root-comment-after-letter	32	-	fn main()-x // declaration\nint{return 7;}
+bad-helper-letter	32	-	fn twice(x:int)-xint{return x*2;} fn main()->int{return twice(7);}
+bad-helper-space	32	-	fn twice(x:i64)- i64{return x*2;} fn main()->int{return twice(7);}
+bad-helper-after-main	32	-	fn main()->int{return twice(7);} fn twice(x:int)-?int{return x*2;}
+bad-helper-unused	32	-	fn twice(x:int)--int{return x*2;} fn main()->int{return 7;}
+bad-helper-zeroarg	32	-	fn value()-xi64{return 9;} fn main()->int{return value();}
+prior-no-arrow	32	-	fn main() int{return 7;}
+prior-greater-only	32	-	fn main()>int{return 7;}
+prior-split-arrow	32	-	fn main()- >int{return 7;}
+prior-trailing-minus	32	-	fn main()-
+prior-main-param	32	-	fn main(x:int)->int{return x;}
+prior-root-type	32	-	fn main()->Widget{return 7;}
+prior-body-brace	32	-	fn main()->int{return 7;
+prior-duplicate-main	32	-	fn main()->int{return 7;} fn main()->int{return 9;}
+prior-duplicate-helper	32	-	fn value()->int{return 7;} fn value()->int{return 9;} fn main()->int{return value();}
+prior-unbounded-loop	31	-	fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}
+valid-root-int	0	7	fn main()->int{return 7;}
+valid-root-i64	0	-9	fn main()->i64{return -9;}
+valid-root-spaces	0	13	fn main() -> int { return 13; }
+valid-root-tab	0	17	fn main()\t->\ti64{return 17;}
+valid-root-crlf	0	19	fn main()\r\n->\r\nint{return 19;}
+valid-root-comment-before	0	23	fn main()// declaration\n->int{return 23;}
+valid-root-comment-after	0	29	fn main()->// declaration\ni64{return 29;}
+valid-helper-int	0	14	fn twice(x:int)->int{return x*2;} fn main()->int{return twice(7);}
+valid-helper-i64	0	15	fn plus(x:i64)->i64{return x+8;} fn main()->i64{return plus(7);}
+valid-helper-after	0	22	fn main()->int{return twice(11);} fn twice(x:int)->int{return x*2;}
+valid-helper-comment	0	19	fn plus(x:int) // signature\n-> // type\ni64{return x+8;} fn main()->int{return plus(11);}
+valid-helper-f32	0	1073741824	fn helper()->f32{return f32_from_i64(2);} fn main()->int{let f:f32=helper();return f32_bits(f);}
+valid-helper-zeroarg	0	31	fn value() -> int{return 31;} fn main()->i64{return value();}
+valid-root-arrow-comment-body	0	37	fn main()->int{// -> appears here\nreturn 37;}

@@ -2683,7 +2683,7 @@ fn p2_reg_top_fn(m:int) -> int =
   let b = p2_g(m, 136) in
   let is_main = is_kw_main_fn(b + no, nl) in
   let c0 = p2_peek(m) in
-  (c0 != 40) ? (let _e = p2_err(m, 32) in 1) :
+  (nl <= 0 || c0 != 40) ? (let _e = p2_err(m, 32) in 1) :
   // A root entry is singular; never overwrite its registered body span.
   (is_main != 0 && p2_g(m, 256) != 0) ? (let _e = p2_err(m, 32) in 1) :
   // The helper declaration namespace is flat across merged local source modules.
@@ -2703,7 +2703,11 @@ fn p2_reg_top_fn(m:int) -> int =
       (p2_peek(m) != 41) ? p2_err(m, 32) : p2_s(m, 88, p2_g(m, 88) + 1)
     ) : iterate(p2_parse_fn_params_s, 20, _init & 0, m) in
     let n_par = p2_g(m, 192) in
-    let _a1 = (p2_peek(m) == 45) ? p2_s(m, 88, p2_g(m, 88) + 2) : p2_err(m, 32) in
+    // A return declaration has the exact two-byte arrow token.
+    let ch = p2_peek(m) in
+    let pos = p2_g(m, 88) in
+    let _a1 = (ch == 45 && pos + 1 < p2_g(m, 96) && w28_sttb_ub(b, pos + 1) == 62) ?
+      p2_s(m, 88, pos + 2) : p2_err(m, 32) in
     let _rt = p2_read_id(m) in
     let rp = b + p2_g(m, 104) in let rl = p2_g(m, 112) in
     let rty = parse_type_code(rp, rl) in

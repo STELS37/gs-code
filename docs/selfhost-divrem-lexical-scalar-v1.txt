@@ -1,0 +1,43 @@
+Actual selfhost scalar division/remainder lexical token parity (v1)
+
+The current selfhost lexical policy marks slash as a deferred special
+symbol so it can distinguish a // line comment. Before this correction
+a single slash followed by anything other than slash fell through to
+invalid mode; percent was also classified invalid. Existing ordinary
+native and O32 nonexceptional integer division/remainder execution
+already establishes these operator spellings independently.
+
+The correction changes exactly two source lines. Percent becomes the
+existing single-punctuation base class. Slash keeps its existing
+special symbol and deferred prefix; a single slash now falls through
+to the existing single-punctuation mode, while exact // retains the
+existing line-comment precedence, width and ignored output. The direct
+base class of slash remains unchanged. No other character class, token
+pair, punctuation kind, quote/escape, comment, whitespace or trace rule
+is introduced.
+
+The native test compiles an exact contiguous scalar source prefix from
+the canonical lexical module, ending before the first array-returning
+trace function. A separate local harness exercises the exact functions
+against an independent finite oracle. It checks every UTF-16 code unit
+plus selected outside values for class, symbol and prefix; all code
+units against the seven relevant lookahead representatives for start;
+every ASCII/EOF pair for start and pair; finite transition and trace
+classes, explicit examples and sample scalar mark sequences. Two
+separate deterministic zero-libc artifacts must match. Two deliberate
+one-line mutations reproduce the missing percent and slash outcomes.
+The gate batches fixed records and verifies 711708 exact scalar
+comparisons; it does not claim that every row is a unique input.
+
+Separate exact actual old/new source executions established 710613
+unchanged comparisons and 1095 expected differences confined to
+percent/single-slash admission and corresponding token starts/marks.
+Historical archived source has the same prechange bytes; its separate
+native seed was independently exercised. These are bounded scalar
+source tests, not execution of the complete lexical vector module or
+the full selfhost frontend.
+
+No new comment syntax, operator semantics, generalized grammar, native
+driver, live spec projection, runtime service, deployment or cross-
+target proof is asserted. The broader frontend/spec projection
+reconciliation remains separate.
