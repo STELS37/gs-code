@@ -1,0 +1,23 @@
+Native/O32 signed division and remainder valid-domain readiness v1
+
+Ordinary native Linux x86_64 and O32 local test-link scope. Actual source pin
+a454759246303e98027861b2153c98abe309182d, O32 epoch15; exact compiler DET2
+cfc15e121813e95f0b9c53db085c0820d83de9e1b22cc1c595c084b9820aae63.
+This is a test-only gate for the valid signed-i64 role, not a change to arithmetic,
+exception/default profile, source graph, compiler ABI or installed artifacts.
+
+Fixture 151 unique cases: 139 direct,6 guarded true,6 guarded false with valid
+operands (no exceptional operands). The oracle uses arbitrary-precision
+truncate-towards-zero quotient/remainder, reconstruction a=q*b+r, abs(r)<abs(b),
+and remainder sign equal to dividend or zero. Excludes divisor zero and
+MIN/-1; all operands and expected results representable signed i64. Each row
+checks quotient and remainder (302 values per route). Conditional false path
+returns fixed 7 or9 on valid operands. Independent native/O32 artifacts,
+deterministic local link comparisons and exact stdout i64 values.
+Source-derived result gate PASS on exact current both routes302/302, linkDET302.
+The existing direct TIR valid divrem gate separately covers raw/opt on 3 targets.
+The older umbrella multiarch emit gate performs compilation and byte compare,
+not execution; no cross-architecture native-source execution is inferred.
+Keep GS-NATIVE-I64-DIVMOD umbrella OPEN for explicit exceptional policy and
+separate frontend/source graph/target contract evidence. No new exception policy,
+unsupported source behavior or deployment claims.

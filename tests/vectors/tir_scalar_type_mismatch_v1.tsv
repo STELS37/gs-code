@@ -1,0 +1,66 @@
+#id	rc	want	kind	line	column	context	expected	actual	token_bytes	token	source_escaped
+let-f-from-int-literal	21	-	type-core	1	30	let_initializer	f32	i64	1	7	fn main()->i64 { let f:f32 = 7; return 0; }
+let-i-from-f-call	21	-	type-core	1	30	let_initializer	i64	f32	13	f32_from_bits	fn main()->i64 { let i:i64 = f32_from_bits(1065353216); return 0; }
+let-f-from-int-expr	21	-	type-core	1	30	let_initializer	f32	i64	1	3	fn main()->i64 { let f:f32 = 3 + 4; return 0; }
+let-f-from-int-local	21	-	type-core	1	45	let_initializer	f32	i64	1	a	fn main()->i64 { let a:i64 = 7; let f:f32 = a; return 0; }
+let-i-from-f-local	21	-	type-core	1	69	let_initializer	i64	f32	1	f	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let i:i64 = f; return 0; }
+let-i-from-f-add	21	-	type-core	1	108	let_initializer	i64	f32	7	f32_add	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = f32_from_bits(1073741824); let i:i64 = f32_add(f,g); return 0; }
+return-f-local	21	-	type-core	1	64	return_value	i64	f32	1	f	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f; }
+return-f-call	21	-	type-core	1	25	return_value	i64	f32	13	f32_from_bits	fn main()->i64 { return f32_from_bits(1065353216); }
+return-f-select	21	-	type-core	1	103	return_value	i64	f32	6	select	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = f32_from_bits(1073741824); return select(1,f,g); }
+assign-i-from-f-local	21	-	type-core	1	81	assign_value	i64	f32	1	f	fn main()->i64 { let a:i64 = 7; let f:f32 = f32_from_bits(1065353216); assign(a,f); return a; }
+assign-i-from-f-call	21	-	type-core	1	42	assign_value	i64	f32	13	f32_from_bits	fn main()->i64 { let a:i64 = 7; assign(a,f32_from_bits(1065353216)); return a; }
+assign-f-from-int	21	-	type-core	1	64	assign_destination	i64	f32	1	f	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); assign(f,7); return 0; }
+if-f-local	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); if(f) { return 7; } return 0; }
+if-f-call	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { if(f32_from_bits(1065353216)) { return 7; } return 0; }
+while-f-local	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); while_bounded(2,f) { return 1; } return 0; }
+for-f-init	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); for(i,f,3,4) { return 1; } return 0; }
+for-f-limit	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1073741824); for(i,0,f,4) { return 1; } return 0; }
+binop-f-lhs	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let a:i64 = f + 7; return a; }
+binop-f-rhs	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let a:i64 = 7 + f; return a; }
+binop-f-both	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = f32_from_bits(1073741824); let a:i64 = f + g; return a; }
+select-f-condition	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return select(f,7,9); }
+select-i-v-f-branch	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return select(1,7,f); }
+select-f-v-i-branch	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = select(1,f,7); return 0; }
+let-comment-crlf	21	-	type-core	3	14	let_initializer	f32	i64	1	7	fn main()->i64 {\r\n // ordinary declaration\n let f:f32 = 7; return 0; }
+both-binary-operands-wrong	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let a:f32 = f32_from_bits(1065353216); let b:f32 = f32_from_bits(1073741824); return a + b; }
+assign-destination-and-value-wrong	21	-	type-core	1	103	assign_destination	i64	f32	1	a	fn main()->i64 { let a:f32 = f32_from_bits(1065353216); let b:f32 = f32_from_bits(1073741824); assign(a,b); return 0; }
+for-initializer-and-limit-wrong	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let a:f32 = f32_from_bits(1065353216); let b:f32 = f32_from_bits(1073741824); for(i,a,b,4) { return 1; } return 0; }
+select-condition-and-branch-wrong	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let cond:f32 = f32_from_bits(1065353216); let val:f32 = f32_from_bits(1073741824); return select(cond,7,val); }
+valid-let-int	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { let a:i64 = 7; return a; }
+valid-let-f32	0	1065353216	ok	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f32_bits(f); }
+valid-int-return	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { return 7; }
+valid-i-assign	0	9	ok	-	-	-	-	-	-	-	fn main()->i64 { let a:i64 = 7; assign(a,9); return a; }
+valid-int-if	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { if(1) { return 7; } return 0; }
+valid-int-while	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { while_bounded(2,1) { return 7; } return 0; }
+valid-int-for	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { for(i,0,3,4) { return 7; } return 0; }
+valid-select-f32	0	1065353216	ok	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = f32_from_bits(1073741824); let h:f32 = select(1,f,g); return f32_bits(h); }
+prior-bad-type-syntax	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:Widget = 7; return 0; }
+prior-missing-semicolon	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = 7 return 0; }
+prior-local-missing	22	-	local	1	30	-	-	-	-	missing	fn main()->i64 { let f:f32 = missing; return 0; }
+prior-unknown-call	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = unknown(7); return 0; }
+prior-missing-lhs	23	-	lhs	1	25	-	-	-	-	missing	fn main()->i64 { return missing + 7; }
+inner-binary-missing-semi	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f + 7 }
+if-missing-open	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); if(f) return 7; }\040
+while-invalid-cap	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); while_bounded(0,f) { return 7; } return 0; }
+for-invalid-cap	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); for(i,f,3,0) { return 7; } return 0; }
+malformed-select-delimiter	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return select(f,7); }
+unknown-rhs-after-wrong-type-lhs	22	-	local	1	68	-	-	-	-	missing	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f + missing; }
+unknown-select-branch-after-wrong-condition	22	-	local	1	75	-	-	-	-	missing	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return select(f,7,missing); }
+unknown-assign-destination	22	-	local	1	64	-	-	-	-	missing	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); assign(missing,f); return 0; }
+unknown-assign-rhs	22	-	local	1	42	-	-	-	-	missing	fn main()->i64 { let a:i64 = 7; assign(a,missing); return a; }
+unknown-init-nested	22	-	local	1	44	-	-	-	-	missing	fn main()->i64 { let a:i64 = f32_from_bits(missing); return 0; }
+unknown-root-return-type	23	-	silent	-	-	-	-	-	-	-	fn main()->Widget { return 7; }
+malformed-missing-let-name-and-type	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let :f32 = 7; return 0; }
+malformed-assign-delimiter	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); assign(f,7; return 0; }
+malformed-return-semicolon	23	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f }
+outside-let-ptr-type	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let p:ptr = arena(0); let a:i64 = p; return 0; }
+outside-return-ptr-type	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let p:ptr = arena(0); return p; }
+outside-assign-ptr-destination	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let p:ptr = arena(0); assign(p,7); return 0; }
+outside-intrinsic-argument-type	21	-	silent	-	-	-	-	-	-	-	fn main()->i64 { let a:i64 = f32_bits(7); return a; }
+negative-numeral-after-trivia	21	-	type-edge	3	3	let_initializer	f32	i64	3	-17	fn main()->i64 {\r\n let f:f32 = // ordinary\n\t -17; return 0; }
+max-identifier-return-token	21	-	type-edge	1	191	return_value	i64	f32	128	zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz	fn main()->i64 { let zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz:f32 = f32_from_bits(1065353216); return zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz; }
+valid-negative-i64	0	-17	ok	-	-	-	-	-	-	-	fn main()->i64 { let a:i64 = -17; return a; }
+valid-f32-convert	0	7	ok	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_i64(7); return f32_to_i64(f); }
+valid-f32-add	0	3	ok	-	-	-	-	-	-	-	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); let g:f32 = f32_from_bits(1073741824); let h:f32 = f32_add(f,g); return f32_to_i64(h); }
+valid-assign-expression	0	11	ok	-	-	-	-	-	-	-	fn main()->i64 { let a:i64 = 7; assign(a,9 + 2); return a; }

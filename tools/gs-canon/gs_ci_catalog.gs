@@ -23,9 +23,12 @@ import "std/slice.gs"
 //   11  RC_DUPLICATE
 //   12  RC_MISSING_PATH
 //   13  RC_DEPENDENCY (unknown depends_on or cycle)
+//   14  RC_CAPACITY (bounded catalog or selection limits)
 //   201 RC_USAGE
 //   202 RC_MMAP
-//   203 RC_IO
+//   203 RC_IO (missing or empty)
+//   204 RC_INCOMPLETE_READ
+//   205 RC_BYTE_CAP
 
 
 /// gs_ci_catalog: gcic aget (st, base_off, idx) -> int = bslice_get_u64_le(st, base_off + idx * 8);.
@@ -33,22 +36,23 @@ fn gcic_aget(st:int, base_off:int, idx:int) -> int = bslice_get_u64_le(st, base_
 /// gs_ci_catalog: gcic aset (st, base_off, idx, v) -> int = bslice_put_u64_le_ret(st, base_off + idx * 8, v);.
 fn gcic_aset(st:int, base_off:int, idx:int, v:int) -> int = (let _bsu0 = buf_set_u64(st, base_off + idx * 8, v) in st);
 
-// Memory map inside 1 MiB mmap buffer `st`:
-//   0..511        scalar slots 0..63
-//   512..767      int reverse-digit scratch buffer (do NOT use slots 64..95!)
-//   768..1023     scalar slots 96..127 (parser/path state uses 100..112)
-//   1024..61439   output buffer (up to 60000 B)
-//   65536..589823 input JSON buffer (up to 524288 B)
-/// gs_ci_catalog: off chk off -> int = 2697152;      // 512 * 8.
-fn off_chk_off() -> int = 2697152;      // 512 * 8
-/// gs_ci_catalog: off chk len -> int = 2701248;      // 512 * 8.
-fn off_chk_len() -> int = 2701248;      // 512 * 8
-/// gs_ci_catalog: off chk mand -> int = 2705344;     // 512 * 8.
-fn off_chk_mand() -> int = 2705344;     // 512 * 8
-/// gs_ci_catalog: off chk indeg -> int = 2709440;    // 512 * 8.
-fn off_chk_indeg() -> int = 2709440;    // 512 * 8
-/// gs_ci_catalog: off chk done -> int = 2713536;     // 512 * 8.
-fn off_chk_done() -> int = 2713536;     // 512 * 8
+// Memory map inside 4 MiB mmap buffer st.
+// Scalars and output scratch below 65536; 2 MiB input at 65536
+// plus one EOF probe byte at 2162688. Dedicated nonalias check tables
+// in the free gap [2228224,2269184), each 1024 * 8 bytes.
+// Edge/path/stack and existing command scratch remain at original offsets.
+/// Explicit bounded check table capacity; independent of edge/path limits.
+fn gcic_check_capacity() -> int = 1024;
+/// Check id offset table (1024 entries).
+fn off_chk_off() -> int = 2228224;
+/// Check id length table (1024 entries).
+fn off_chk_len() -> int = 2236416;
+/// Check mandatory flag table (1024 entries).
+fn off_chk_mand() -> int = 2244608;
+/// Check indegree table (1024 entries).
+fn off_chk_indeg() -> int = 2252800;
+/// Check completion table (1024 entries).
+fn off_chk_done() -> int = 2260992;
 /// gs_ci_catalog: off edge from -> int = 2717632;    // 2048 * 8.
 fn off_edge_from() -> int = 2717632;    // 2048 * 8
 /// gs_ci_catalog: off edge off -> int = 2734016;     // 2048 * 8.
@@ -79,24 +83,33 @@ fn ob_put(st:int, b:int) -> int =
 /// gs_ci_catalog: ob put2 (st, a, b) -> int = ob_put(ob_put(st, a), b);.
 fn ob_put2(st:int, a:int, b:int) -> int = ob_put(ob_put(st, a), b);
 
-// File reader into st + 65536 (up to 524288 B)
-/// gs_ci_catalog: read fd step [effect(read, mem)] (acc, i, st) -> int =.
+// Complete bounded reader. State slot 3: 0 reading, 1 observed EOF,
+// 2 input exceeds cap, 3 read error. The extra byte is a private EOF probe.
+/// Read one bounded chunk, requiring explicit EOF even at the exact byte cap.
 effect(read, mem) fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
-  acc >= 2097152 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  acc >= 2097152 ? (
+    let probe = sys_read(sget(st, 2), st + 2162688, 1) in
+    let u = sset(st, 3, probe == 0 ? 1 : (probe == 1 ? 2 : 3)) in acc + (u & 0)
+  ) :
   let rem = 2097152 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
+  n == 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  n < 0 || n > chunk ? (let u = sset(st, 3, 3) in acc + (u & 0)) : acc + n;
 
-/// gs_ci_catalog: read file [effect(openat, read, close, mem)] (st, path) -> int =.
+/// Return complete byte count; -1 open failure, -2 read/incomplete, -3 over cap.
 effect(openat, read, close, mem) fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
-  let n = iterate(read_fd_step, 64, 0, s0) in
-  let cl = sys_close(fd + (n & 0)) in
-  n + (cl & 0);
+  let n = iterate(read_fd_step, 2097153, 0, s0) in
+  let status = sget(s0 + (n & 0), 3) in
+  let cl = sys_close(fd) in
+  (status == 1 ? n : (status == 2 ? -3 : -2)) + (cl & 0);
+
+/// Distinguish missing/empty, incomplete/error, and over-cap input to all callers.
+fn gcic_read_fail_rc(n:int) -> int = n == -3 ? 205 : (n == -2 ? 204 : 203);
 
 // Slice equality inside input buffer (slot 5 = in_ptr)
 /// gs_ci_catalog: slice eq step (acc, i, st) -> int =.
@@ -253,7 +266,7 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
     let u2 = gcic_aset(u1, off_stk_ekey(), nd, 1) in
     let u3 = (nd == 3 && sget(u2, 106) == 1) ? (
       let ci = sget(u2, 8) in
-      ci >= 512 ? sset(u2, 25, 1) :
+      ci >= gcic_check_capacity() ? sset(u2, 25, 2) :
       sset(sset(sset(sset(sset(u2, 17, ci), 18, 0), 22, 0), 23, 0), 105, 0)
     ) : u2 in
     acc + (u3 & 0)
@@ -389,6 +402,7 @@ effect(openat, close, mem) fn gcic_validate_buf(st:int, in_len:int, check_paths:
   let s5 = sset(sset(sset(sset(s4, 107, 0), 108, 0), 109, 0), 110, 0) in
   let rp = iterate(scan_json_step, in_len, 0, s5) in
   let s6 = s5 + (rp & 0) in
+  sget(s6, 25) == 2 ? (let f = sset(s6, 41, 8) in 14 + (f & 0)) :
   (sget(s6, 25) != 0 || sget(s6, 103) != 0 || sget(s6, 11) == 0 || sget(s6, 12) == 0 || sget(s6, 8) == 0) ?
     (let f = sset(s6, 41, 1) in 10 + (f & 0)) :
   sget(s6, 9) != sget(s6, 8) ? (let f = sset(s6, 41, 5) in 10 + (f & 0)) :
@@ -450,6 +464,7 @@ effect(write, mem) fn emit_result(st:int, rc:int) -> int =
           ec == 5 ? ob_put4(o, 77, 65, 78, 68) :
           ec == 6 ? ob_put4(o, 80, 65, 84, 72) :
           ec == 7 ? ob_put4(o, 73, 78, 80, 84) :
+          ec == 8 ? ob_put4(o, 67, 65, 80, 65) :
           ob_put4(o, 73, 79, 69, 82) in
   let o = ob_put(o, 10) in
   ob_flush(o);
@@ -871,7 +886,7 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_cmd(st
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
-  n <= 0 ? (let fl = rc_emit_status(st1, target, 203, 3) in 203 + (fl & 0)) :
+  n <= 0 ? (let rc = gcic_read_fail_rc(n) in let fl = rc_emit_status(st1, target, rc, 3) in rc + (fl & 0)) :
   run_check_exec(st1, target, n);
 
 /// gs_ci_catalog: is run check (p) -> int =.
@@ -1036,7 +1051,7 @@ effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, m
   let st1 = rc_setup_const_strs(st) in
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
-  n <= 0 ? (let fl = rc_emit_status(st1, path, 203, 3) in 203 + (fl & 0)) :
+  n <= 0 ? (let rc = gcic_read_fail_rc(n) in let fl = rc_emit_status(st1, path, rc, 3) in rc + (fl & 0)) :
   (n >= 4 && (buf_byte(st1 + 65536, 0) & 255) == 35 && (buf_byte(st1 + 65536, 1) & 255) == 105
    && (buf_byte(st1 + 65536, 2) & 255) == 100 && (buf_byte(st1 + 65536, 3) & 255) == 9) ? (
     let rc = gcic_validate_tsv_buf(st1, n) in
@@ -1223,6 +1238,7 @@ fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
   let raw_p = cli_argv_ptr(3 + i) in
   let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
   let len = tsv_cstr_len(p) in
+  len >= 512 ? (let e = sset(st, 113, 1) in acc + (e & 0)) :
   let s1 = gcic_aset(st, 2822152, i, p) in
   let s2 = gcic_aset(s1, 2822664, i, len) in
   let g = (tsv_is_global_checks(p, len) == 1 || tsv_is_global_seed(p, len) == 1) ? 1 : 0 in
@@ -1264,14 +1280,14 @@ fn tsv_emit_id_step(acc:int, i:int, st:int) -> int =
 
 // Register-packed single-pass O(N) state machine over ci/checks.tsv bytes.
 // Zero sget/sset on non-delimiter bytes!
-// Bit layout of `state` (59 bits, fits in positive 63-bit int):
+// Bit layout of `state` (63 bits, fits in nonnegative signed i64):
 //   bit  0     : skip (comment line '#')
 //   bit  1     : at_sol (at start of line)
 //   bits 2..5  : col (0..7, saturated at 6)
 //   bit  6     : hit (1 if matched)
-//   bits 7..26 : tok_off (0..1048575)
-//   bits 27..46: id_off (0..1048575)
-//   bits 47..58: id_len (0..4095)
+//   bits 7..28 : tok_off (0..4194303)
+//   bits 29..50: id_off (0..4194303)
+//   bits 51..62: id_len (0..4095)
 /// gs_ci_catalog: tsv pack (skip, at_sol, col, hit, ...) -> int =.
 fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_len:int) -> int =
   let cc = col > 6 ? 6 : col in
@@ -1280,9 +1296,9 @@ fn tsv_pack(skip:int, at_sol:int, col:int, hit:int, tok_off:int, id_off:int, id_
   | ((at_sol & 1) << 1)
   | ((cc & 15) << 2)
   | ((hit & 1) << 6)
-  | ((tok_off & 1048575) << 7)
-  | ((id_off & 1048575) << 27)
-  | ((il & 4095) << 47);
+  | ((tok_off & 4194303) << 7)
+  | ((id_off & 4194303) << 29)
+  | ((il & 4095) << 51);
 
 /// gs_ci_catalog: tsv finish line (st, state, end_off) -> int =.
 fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
@@ -1291,13 +1307,15 @@ fn tsv_finish_line(st:int, state:int, end_off:int) -> int =
   (skip != 0 || at_sol != 0) ? 0 : (
     let col = (state >> 2) & 15 in
     let hit0 = (state >> 6) & 1 in
-    let tok_off = (state >> 7) & 1048575 in
-    let id_off = (state >> 27) & 1048575 in
-    let id_len = col == 0 ? (end_off - id_off) : ((state >> 47) & 4095) in
+    let tok_off = (state >> 7) & 4194303 in
+    let id_off = (state >> 29) & 4194303 in
+    let id_len = col == 0 ? (end_off - id_off) : ((state >> 51) & 4095) in
     let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
       tsv_tok_matches_any(st, tok_off, end_off - tok_off)
     ) : hit0 in
     (hit != 0 && id_len > 0) ? (
+      sget(st, 114) != 0 ? 0 :
+      sget(st, 0) + id_len + 1 > 60000 ? (let e = sset(st, 114, 1) in e & 0) :
       let s1 = sset(st, 120, id_off) in
       let r_e = iterate(tsv_emit_id_step, id_len, 0, s1) in
       let u_nl = ob_put(s1 + (r_e & 0), 10) in
@@ -1324,9 +1342,9 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
         col >= 6 ? state : (
           c == 9 ? (
             let hit0 = (state >> 6) & 1 in
-            let tok_off = (state >> 7) & 1048575 in
-            let id_off = (state >> 27) & 1048575 in
-            let id_len = col == 0 ? (i - id_off) : ((state >> 47) & 4095) in
+            let tok_off = (state >> 7) & 4194303 in
+            let id_off = (state >> 29) & 4194303 in
+            let id_len = col == 0 ? (i - id_off) : ((state >> 51) & 4095) in
             let hit = (hit0 == 0 && (col == 4 || col == 5)) ? (
               tsv_tok_matches_any(st, tok_off, i - tok_off)
             ) : hit0 in
@@ -1334,9 +1352,9 @@ fn tsv_byte_one(state:int, i:int, c:int, st:int) -> int =
           ) : (
             (c == 44 && col == 5) ? (
               let hit0 = (state >> 6) & 1 in
-              let tok_off = (state >> 7) & 1048575 in
-              let id_off = (state >> 27) & 1048575 in
-              let id_len = (state >> 47) & 4095 in
+              let tok_off = (state >> 7) & 4194303 in
+              let id_off = (state >> 29) & 4194303 in
+              let id_len = (state >> 51) & 4095 in
               let hit = hit0 == 0 ? tsv_tok_matches_any(st, tok_off, i - tok_off) : 1 in
               tsv_pack(0, 0, 5, hit, i + 1, id_off, id_len)
             ) : state
@@ -1393,12 +1411,16 @@ fn tsv_swar_step(state:int, q:int, st:int) -> int =
 effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) -> int =
   let tsv_p = cli_argv_ptr(2) in
   let n = read_file(st, tsv_p) in
-  n <= 0 ? 203 :
+  n <= 0 ? gcic_read_fail_rc(n) :
+  let valid = gcic_validate_tsv_buf(st, n) in
+  valid != 0 ? valid :
   let raw_chg = argc - 3 in
   raw_chg <= 0 ? 0 :
-  let n_chg = raw_chg > 64 ? 64 : raw_chg in
-  let s0 = sset(sset(sset(sset(st, 0, 0), 115, n_chg), 116, 0), 117, n) in
+  raw_chg > 64 ? 14 :
+  let n_chg = raw_chg in
+  let s0 = sset(sset(sset(sset(sset(sset(st, 0, 0), 113, 0), 114, 0), 115, n_chg), 116, 0), 117, n) in
   let r_chg = iterate(tsv_load_chg_step, n_chg, 0, s0) in
+  sget(s0 + (r_chg & 0), 113) != 0 ? 14 :
   let nq = n >> 3 in
   let tail_off = nq << 3 in
   let tail_len = n - tail_off in
@@ -1406,6 +1428,7 @@ effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) ->
   let s1 = sset(s0, 118, tail_off) in
   let final_st = iterate(tsv_byte_step, tail_len, mid_st, s1) in
   let em_last = tsv_finish_line(s1, final_st, n) in
+  sget(s1 + (em_last & 0), 114) != 0 ? 14 :
   let fl = ob_flush(s1 + (em_last & 0)) in
   fl & 0;
 
@@ -1413,7 +1436,7 @@ effect(openat, read, close, write, mem) fn run_tsv_affected(st:int, argc:int) ->
 // Validates: '#id\t' header, 8 tab-separated cols per data row, non-empty unique id.
 // Scalars: 113=skip, 114=at_sol, 115=row_cnt, 116=dep_cnt, 117=col, 118=id_off,
 //          119=id_len, 120=err, 121=seen_hdr, 122=tab_cnt.
-// Uses off_chk_off() (600000) and off_chk_len() (604096) for up to 512 unique IDs.
+// Uses dedicated off_chk_off/len tables for up to gcic_check_capacity() exact IDs.
 /// gs_ci_catalog: tv eq id step (acc, i, st) -> int =.
 fn tv_eq_id_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
@@ -1437,7 +1460,7 @@ fn tv_finish_row(st:int, end_off:int) -> int =
     let id_len = tc == 0 ? (end_off - sget(st, 118)) : sget(st, 119) in
     (tc != 7 || id_len <= 0) ? (let u = sset(st, 120, 10) in u & 0) : (
       let cnt = sget(st, 115) in
-      cnt >= 512 ? (let u = sset(st, 120, 10) in u & 0) : (
+      cnt >= gcic_check_capacity() || id_len > 4095 ? (let u = sset(st, 120, 14) in u & 0) : (
         let s1 = sset(st, 119, id_len) in
         let dup = iterate(tv_find_dup_step, cnt, 0, s1) in
         dup != 0 ? (let u = sset(s1, 120, 11) in u & 0) : (
@@ -1530,14 +1553,14 @@ effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) f
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
   let st = sys_mmap_rw(4194304) in
-  st < 0 ? sys_exit(202) :
+  st <= 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(gcic_run_help(st)) :
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
   is_check_tsv(a1) == 1 ? (
     argc < 3 ? sys_exit(201) :
     let n = read_file(st, cli_argv_ptr(2)) in
-    n <= 0 ? (let fl = emit_tsv_result(st, 203) in sys_exit(203 + (fl & 0))) :
+    n <= 0 ? (let rc = gcic_read_fail_rc(n) in let fl = emit_tsv_result(st, rc) in sys_exit(rc + (fl & 0))) :
     let rc = gcic_validate_tsv_buf(st, n) in
     let fl = emit_tsv_result(st, rc) in
     sys_exit(rc + (fl & 0))
@@ -1571,8 +1594,9 @@ effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem) f
     let n = read_file(st, path) in
     n <= 0 ? (
       let s0 = sset(st, 41, 5) in
-      let fl = emit_result(s0, 203) in
-      sys_exit(203 + (fl & 0))
+      let rc = gcic_read_fail_rc(n) in
+      let fl = emit_result(s0, rc) in
+      sys_exit(rc + (fl & 0))
     ) :
     let rc = gcic_validate_buf(st, n, chk_p) in
     let fl = emit_result(st, rc) in

@@ -1,0 +1,62 @@
+Native ordinary source bundle emit-cursor completeness v1
+
+Source-only correction, not an installed/compiler-seed release. Exact committed driver
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs SHA
+59b222005b2b39758e39c32d59d98f8c2899378623369b2b3c428a3bfca89fc3
+on actual ab50fa111a0bb9d23a2346a1db785635d2c02d57; later actual96dbcbb81 retains exact
+source bytes. Pinned shipped seed c4631267daa82b544e122e21bc4089bbef5150176abd6a293fb8fe67dd621362
+is unchanged. Source-built old driver DET2 zero-libc 428189B SHA2627e29e4438648385af4dae3f0dae7b284e54647b1f650d7f915145f864c3b7.
+Source candidate218212B SHA70c8bc250a4f216a490b9635b17a64822542e72dbb881db49b10a43070185cc5;
+source-built candidate DET2 zero-libc432045B SHA993258dddfad4a84de35681e4b15a3f58fd9d6f26b209914867ab8c5f13381a0.
+
+Root cause measured with benign scalar source alone: actual seed pre-bundles even a no-import
+file before invoking stage launcher. Actual source driver cmd_det_compile→bnd_prepare→
+bnd_emit_step uses iterate(bnd_emit_lines_step,16384,0,...) and discards returned cursor.
+Synthetic LF16383 case emitted exact first16384 raw physical lines + appended LF, omitting
+intended main; shipped compile returned PASS and deterministic zero-libc ELF, but exact
+ordinary test inputs yielded RC0/empty stdout. LF16384 similarly omitted unfinished calc
+and main and rejected; LF16382 retained both declarations and emitted exact values.
+Captured LF16383 prefix SHA2971d9e6bc2610fe0784b4e686cf52bc1a34d1d52df392078cccc7c6371bc882,
+LF16384 prefix SHA6406137c6da740dd962194606c7eff5a0e8b2020ead757c68d8b81966821b462;
+independent capture TSV efdd710f78df38a2323f2773eadc5cb436e265ba859f4f4993f986b968ac46e2.
+Source-built old driver reproduces pinned seed behavior and exact successful artifacts in
+the 90-fixture local matrix; driver binary itself is not claimed byte-identical to shipped seed.
+
+Narrow current source behavior: preserve original emission window and source byte limit.
+Validate any unprocessed ASCII whitespace-only suffix (space/tab/CR/LF) to exact source end;
+preserve existing emitted bytes for this semantically trailing trivia. If any remaining
+nontrivia exists, stop before bundle success and refuse executable output. No declaration,
+import, quote, line-comment, effect or broader grammar expansion. Nontrivia suffix includes
+ordinary comment bytes because suffix comments are not yet parsed/validated under this
+narrow contract; explicitly separate full source cursor continuation, not a general old
+comment compatibility claim. Existing 8192 import scan cursor is separate unresolved scope;
+do not infer full import/declaration/IO integrity from this guard.
+
+Error audit: prior bnd_emit_step accumulator starts0, success retains acc, read error -1;
+bnd_prepare returns1/-1, child wait returns -1 or nonnegative exit status. New -2 is scoped
+to incomplete nontrivia, first negative emission status preserved; existing flush/read
+-1 errors keep precedence. Both initial preparation and auto-dep retry emission paths
+propagate -2, det-compile recognizes -2 only for the precise diagnostic
+E_BUNDLE_INCOMPLETE_SOURCE / unprocessed_nontrivia_after_bundle_window; run/test shared
+source preparation reports that error and refuses execution. Existing missing-source and
+explicit missing-dependency controls retain E_MISSING_DEP; existing invalid syntax
+retains E_S1_PARSE. Retry propagation is statically audited, not claimed executed in
+external discovery or operational services. No broader I/O error semantics changed.
+
+Proof: source-route vs shipped baseline/candidate 90 synthetic files: 66 exact artifact
+preserved,13 existing rejects retained,6 false-green boundary cases now reject,4 explicitly
+unprocessed later declaration/comment cases now reject even though truncated old program
+happened to run,1 deliberate last-declaration-order legacy control preserved exact artifact
+and RC17/no output (not a named-main semantics change). Candidate ordinary gate builds
+driver independently twice, DET2 zero-libc, then 90 fixtures on each:66 exact,396 exact
+signed scalar results,66 byte-identical linked artifacts,23 reject with no executable
+(18 precise completeness,5 preexisting S1),1 explicit legacy status unchanged,24 trailing
+whitespace controls exact. 12 adjacent checks (6 old missing source/dep/S1 errors,2 exact
+static local dependency artifacts,4 normal/incomplete synthetic test-path controls).
+Actual candidate initial incomplete trace has only local driver execve, no launcher child,
+no output ELF; no live root changes or installed artifact activation.
+
+Keep installed seed mismatch and full input/import continuation OPEN until independently
+implemented and verified in explicitly named source/installed roles. This gate establishes
+source-built ordinary compiler behavior only, not service/installer/bootstrap activation,
+production deployment, all-project readiness or changes outside named source scope.

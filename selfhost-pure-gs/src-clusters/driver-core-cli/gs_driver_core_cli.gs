@@ -1270,8 +1270,15 @@ effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:i
   sz <= 0 ? (st + (_ci & 0)) :
   iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
 
+/// Validates an unprocessed suffix byte as existing ASCII source whitespace.
+effect(mmap) fn bnd_emit_trivia_suffix_step(pos:int, i:int, buf:int, sz:int) -> int =
+  pos < 0 || pos >= sz ? pos :
+  let c = buf_byte(buf, pos) in
+  (c == 32 || c == 9 || c == 13 || c == 10) ? pos + 1 : -1;
+
 /// Iterate step concatenating resolved module contents into bundle.
 effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int, m:int, out_fd:int, lim:int) -> int =
+  acc < 0 ? acc :
   let base = lim & 65535 in
   let ntot = (lim >> 16) & 65535 in
   let idx = (lim >> 32) != 0 ? base - i : base + i in
@@ -1282,8 +1289,11 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   let sz = read_file_only(m, m + 6320128 + idx * 512) in
   sz < 0 ? (acc & 0) - 1 :
   let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
+  let tail = (_e >= 0 && _e < sz) ?
+    iterate(bnd_emit_trivia_suffix_step, sz - _e, _e, gdcc18_o_fbuf(m), sz) : _e in
+  tail != sz ? (-2 + ((acc + _mk + _e + tail) & 0)) :
   let _wn = gdcc_bbuf_put1(m, out_fd, 10) in
-  acc + ((_mk + _e + _wn) & 0);
+  acc + ((_mk + _e + tail + _wn) & 0);
 
 /// Iterate step seeding explicit --dep CLI paths into module table.
 effect(mmap) fn bnd_seed_deps_step(st:int, i:int, m:int, argc:int, start_idx:int) -> int =
@@ -1313,7 +1323,8 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
   let _fl = gdcc_bbuf_flush(m, out_fd) in
   let _cl = sys_close(out_fd) in
-  (_fl < 0 || _e1 < 0 || _e2 < 0 ? -1 : 1) + (_cl & 0);
+  (_fl < 0 || _e1 == -1 || _e2 == -1 ? -1 :
+   (_e1 == -2 || _e2 == -2 ? -2 : (_e1 < 0 || _e2 < 0 ? -1 : 1))) + (_cl & 0);
 
 /// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
@@ -1502,7 +1513,9 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
         let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
         let _fl = gdcc_bbuf_flush(m, out_fd) in
         let _cl = sys_close(out_fd) in
-        (_fl < 0 || _e1 < 0 || _e2 < 0) ? -1 : (
+        (_fl < 0 || _e1 == -1 || _e2 == -1) ? -1 :
+        (_e1 == -2 || _e2 == -2) ? -2 :
+        (_e1 < 0 || _e2 < 0) ? -1 : (
           let mb = m + 7018800 in
           let mp0 = v2_lit_autodep_msg(mb) in
           let mp1 = gdcc18_sbuf_u64(mb, mp0, ntot - n_before, gdcc18_o_tmp(m)) in
@@ -1585,12 +1598,12 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let _zs = wr_u64_le(gdcc18_o_wst(m) + 32, 0, 0) in
   let rc1_0 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in
   let rc1 = (rc1_0 != 0 && use_bnd == 1 && rd_u64_le(m + 6489136, 0) == 0 && rd_u64_le(gdcc18_o_wst(m) + 32, 0) == 1) ?
-    (let r_ad = v2_retry_with_autodep(m, cli_argv_ptr(2), lbin, av) in r_ad >= 0 ? r_ad : rc1_0) : rc1_0 in
+    (let r_ad = v2_retry_with_autodep(m, cli_argv_ptr(2), lbin, av) in (r_ad == -2 || r_ad >= 0) ? r_ad : rc1_0) : rc1_0 in
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   (rc1 != 0 || rc2 != 0) ?
-    (let _dg_e = v2_diag_dc_fail(m, use_bnd, rc1, rc2, cli_argv_ptr(2)) in
+    (let _dg_e = v2_diag_dc_fail(m, rc1 == -2 ? -2 : use_bnd, rc1, rc2, cli_argv_ptr(2)) in
      emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
   let sz1 = read_file_and_hash(m, p1) in
   let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
@@ -2098,7 +2111,8 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, g
   let _a = (wr_u64_le(av, 0, lbin + (_lb & 0)) + wr_u64_le(av, 8, src_eff) + wr_u64_le(av, 16, outp + (_op2 & 0)) + _env + _lf_r) & 0 in
   let nidx = (iterate(copy_nodep_step, argc - 3, 3 | (3 << 16), m, 3, argc) >> 16) & 65535 in
   let _an = wr_u64_le(av, nidx * 8, 0) in
-  let crc = use_bnd < 0 ? 1 : run_child_wait(m, lbin, av + (_a + (_an & 0)), o_ep(m)) in
+  let crc = use_bnd == -2 ? (1 + (v2_diag_dc_fail(m, -2, -1, -1, cli_argv_ptr(2)) & 0)) :
+    use_bnd < 0 ? 1 : run_child_wait(m, lbin, av + (_a + (_an & 0)), o_ep(m)) in
   let _ubr = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   let crc = crc + (_ubr & 0) in
   crc != 0 ? (crc + (sys_unlinkat(-100, outp, 0) & 0)) :
@@ -3170,12 +3184,18 @@ effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
   let r2 = iterate(dg_mod_p2_step, nmod > 64 ? 64 : nmod, 0, m, ctx) in
   r2 == -2 ? 1 : 0;
 
+/// Ordinary compiler bundle completeness error; distinct from missing dependencies.
+effect(mmap) fn lit_gserr_bnd_incomplete(b:int) -> int = 26 + ((wr_u64_le(b, 0, 4993441190075588421) + wr_u64_le(b, 8, 5498980147846334815) + wr_u64_le(b, 16, 5932735303629755461) + wr_u64_le(b, 24, 17731)) & 0);
+/// Hint for an unprocessed nontrivia suffix beyond the current bundle window.
+effect(mmap) fn lit_gserr_hbnd_incomplete(b:int) -> int = 41 + ((wr_u64_le(b, 0, 8315161617321979509) + wr_u64_le(b, 8, 8389765675675313523) + wr_u64_le(b, 16, 7377282536595417458) + wr_u64_le(b, 24, 7236850716599543156) + wr_u64_le(b, 32, 8026661835134428524) + wr_u64_le(b, 40, 119)) & 0);
+
 /// Perform v2 diag dc fail (effect: mmap, openat, read, close, fstat, write).
 effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
   let p0 = lit_gserr_pfx(b) in
   let p1 = p0 + (rc1 == 52 ? lit_gserr_clinoeff(b + p0) :
+                 use_bnd == -2 ? lit_gserr_bnd_incomplete(b + p0) :
                  use_bnd < 0 ? lit_gserr_mdep(b + p0) :
                  stg == 1 ? lit_gserr_s1(b + p0) :
                  stg == 2 ? lit_gserr_s2(b + p0) :
@@ -3185,6 +3205,7 @@ effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bn
   let p3 = gdcc18_sbuf_cstr(b, p2, srcp) in
   let p4 = p3 + lit_gserr_loc0(b + p3) in
   let p5 = p4 + (rc1 == 52 ? lit_gserr_hclinoeff(b + p4) :
+                 use_bnd == -2 ? lit_gserr_hbnd_incomplete(b + p4) :
                  use_bnd < 0 ? lit_gserr_hmdep(b + p4) :
                  stg == 1 ? lit_gserr_hs1(b + p4) :
                  stg == 2 ? lit_gserr_hs2(b + p4) :

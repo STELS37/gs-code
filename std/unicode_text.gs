@@ -455,3 +455,87 @@ effect(mmap) fn std_utf8_view_scalar(w:int,p:int,n:int,index:int)->int =
 /// Same 144-byte disjoint scratch and seven result words as std_utf8_view_scalar; validate the entire input before reporting a match.
 effect(mmap) fn std_utf8_view_byte(w:int,p:int,n:int,offset:int)->int =
   utf8v_scan(w,p,n,2,offset);
+
+// Strict half-open UTF-8 scalar/byte range views, separate opt-in ABI v1.
+// 136 writable scratch bytes: +0 consumed, +8 complete scalar count, +16 status;
+// private +24/+32 candidate endpoints, +40 mode, +48 strict decoder (64B),
+// +112 one scalar receipt (24B). No allocation or retained pointers.
+// Caller also supplies a separate writable 16-byte output pair:
+// +0 start byte offset, +8 end-exclusive byte offset (NOT a ByteSlice header).
+// Input n bytes, scratch and output are valid caller-owned disjoint regions.
+// One complete strict scan; only rc0 writes both output words. On all errors
+// output bytes remain unchanged; rc-4 also leaves entire scratch unchanged.
+// 0 exact range (empty at any valid boundary incl EOF), 1 beyond valid text,
+// 2 byte endpoint inside a multibyte scalar (no output), -1 malformed byte,
+// -2 incomplete EOF, -3 decoder offset overflow, -4 invalid arguments,
+// -5 internal endpoint invariant failure. Invalid shape first, then parse
+// failure, beyond-domain, interior, exact. No grapheme or UTF16 index policy.
+// Normal call-return publication only; no concurrent memory atomicity claim.
+
+/// Return required caller-owned scratch bytes for either UTF-8 range lookup.
+fn std_utf8_view_range_workspace_size()->int = 136;
+/// Return output byte-pair size (relative byte offsets, not pointer/length).
+fn std_utf8_view_range_output_size()->int = 16;
+
+/// Recognize one requested endpoint on a complete strict scalar receipt.
+/// Return -1 unresolved, -2 interior in byte mode, or a nonnegative exact byte offset.
+fn utf8r_endpoint(mode:int,q:int,index:int,start:int,end:int)->int =
+  mode==1 ? (q==index ? start : -1) :
+  q==start ? start : q>start && q<end ? -2 : -1;
+
+/// Reduce one decoder byte transition; remember BOTH requested endpoints.
+effect(mmap) fn utf8r_step(w:int,i:int,p:int,lo:int,hi:int)->int =
+  let c=w+48 in std_utf8_stream_status(c)!=0 ? w :
+  let n=std_utf8_stream_feed(c,p+i,1,w+112,1) in
+  n!=1 || std_utf8_stream_last_scalars(c)==0 ? w :
+  let index=buf_u64(w,8) in let a=utf8s_put(w,8,index+1) in
+  let start=buf_u64(a,120) in let end=std_utf8_stream_offset(c) in
+  let mode=buf_u64(a,40) in
+  let l=utf8r_endpoint(mode,lo,index,start,end) in
+  let h=utf8r_endpoint(mode,hi,index,start,end) in
+  let b=l==-1 ? a : utf8s_put(a,24,l) in
+  h==-1 ? b : utf8s_put(b,32,h);
+
+/// Publish diagnostic status without changing the separate range result.
+effect(mmap) fn utf8r_status(w:int,st:int)->int =
+  (utf8s_put(w,16,st)&0)+st;
+
+/// Classify whole-text bounds and publish only a proven exact range.
+effect(mmap) fn utf8r_finish_range(w:int,n:int,count:int,mode:int,lo:int,hi:int,out:int)->int =
+  let domain=mode==1 ? count : n in
+  hi>domain ? utf8r_status(w,1) :
+  let a=lo==domain ? n : buf_u64(w,24) in
+  let b=hi==domain ? n : buf_u64(w,32) in
+  mode==2 && (a==-2 || b==-2) ? utf8r_status(w,2) :
+  a<0 || b<a || b>n ? utf8r_status(w,-5) :
+  let st=utf8r_status(w,0) in
+  let x=buf_set_u64(out+(st&0),0,a) in buf_set_u64(out+(x&0),8,b)&0;
+
+/// Common one-scan range reducer; no result store before strict EOF success.
+effect(mmap) fn utf8r_scan(w:int,p:int,n:int,lo:int,hi:int,out:int,mode:int)->int =
+  w==0 || out==0 || n<0 || lo<0 || hi<lo || (n>0 && p==0) ||
+    (mode!=1 && mode!=2) ? -4 :
+  let a=utf8s_put(w,0,0) in let b=utf8s_put(a,8,0) in
+  let d=utf8s_put(b,16,0) in let e=utf8s_put(d,24,-1) in
+  let f=utf8s_put(e,32,-1) in let g=utf8s_put(f,40,mode) in
+  let z=std_utf8_stream_init(g+48) in
+  let h=n==0 ? g+(z&0) : iterate(utf8r_step,n,g+(z&0),p,lo,hi) in
+  let st=std_utf8_stream_finish(h+48) in
+  let k=utf8s_put(h+(st&0),0,std_utf8_stream_offset(h+48)) in
+  st<0 ? utf8r_status(k,st) :
+  utf8r_finish_range(k,n,buf_u64(k,8),mode,lo,hi,out);
+
+/// Look up half-open range [lo,hi) of zero-based Unicode scalar boundary indices in complete n-byte UTF8 input p.
+/// w requires 136 disjoint writable bytes; out requires 16 disjoint writable bytes, relative byte start/end-exclusive.
+/// Return 0 only for fully validated exact range incl empty/EOF, 1 beyond count, -1/-2/-3 decoder failure,
+/// -4 invalid arguments, -5 internal invariant failure. Nonzero return preserves out; -4 also preserves w.
+/// w+0/+8/+16 are consumed bytes/completed scalar count/status except after -4. Use actual return before reading out.
+effect(mmap) fn std_utf8_view_scalar_range(w:int,p:int,n:int,lo:int,hi:int,out:int)->int =
+  utf8r_scan(w,p,n,lo,hi,out,1);
+
+/// Validate half-open UTF8 byte range [lo,hi) in complete n-byte input p, with NO rounding of endpoints.
+/// Same workspace/result/status contract as std_utf8_view_scalar_range; return 2 for an interior byte endpoint.
+/// Return 1 beyond n only after full valid EOF; parse failures take precedence over range bounds.
+/// No nonzero status publishes either result word, including interior endpoints. Only rc0 permits use of output.
+effect(mmap) fn std_utf8_view_byte_range(w:int,p:int,n:int,lo:int,hi:int,out:int)->int =
+  utf8r_scan(w,p,n,lo,hi,out,2);

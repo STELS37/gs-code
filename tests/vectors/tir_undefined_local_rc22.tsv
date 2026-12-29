@@ -20,7 +20,7 @@ long-case-token	22	local	3	17	_SomeOrdinaryMissingName0	fn main()->i64{\n let fi
 lhs-legacy	23	lhs	1	23	missing	fn main()->i64{return missing+1;}
 lhs-legacy-multiline	23	lhs	2	9	absent	fn main()->i64{\n\treturn absent + 4;\n}
 unknown-intrinsic	23	-	-	-	-	fn main()->i64{return not_an_intrinsic(1);}
-type-mismatch	21	-	-	-	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
+type-mismatch	21	type	1	26	f32_from_i64	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
 missing-operand	23	-	-	-	-	fn main()->i64{let a:i64=3;return a + ;}
 missing-delimiter	23	-	-	-	-	fn main()->i64{return missing + ;}
 unknown-struct-field	22	field	1	66	absent	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent);}

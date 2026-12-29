@@ -1,0 +1,104 @@
+"""Finite local catalog regression. All MISS commands are synthetic text and
+are captured, checked as bytes, and never executed. No production catalog,
+recipe, cache, service, discovery or aggregate runner is invoked."""
+import hashlib
+import pathlib
+import resource
+import shutil
+import signal
+import subprocess
+import tempfile
+
+ROOT=pathlib.Path.cwd()
+SOURCE="tools/gs-canon/gs_catalog_gate.gs"
+DEPS=("std/slice.gs","tools/gs-canon/gs_ob_common.gs","tools/gs-symbol-store/gs_symstore_cas_common.gs")
+ENV={"PATH":"","LC_ALL":"C"}
+OK=b"GS_CATALOG_SELFTEST=PASS 6/6\n"
+HEAD=b"#id\tphase\ttrigger\tstatus\tpath\tinputs\tdepends_on\tcommand\n"
+TARGET=b"ordinary synthetic target bytes\n"
+def sha(b):return hashlib.sha256(b).hexdigest()
+def row(i,c):return b"\t".join((f"row{i:04}".encode(),b"language",b"synthetic",b"active",b"aa.gs",b"-",b"-",c))
+def fixture(n,size=None,lf=True):
+    cmds=[b": # harmless synthetic label" for _ in range(n)]
+    rs=[row(i,c) for i,c in enumerate(cmds)]
+    b=HEAD+b"\n".join(rs)+(b"\n" if lf else b"")
+    if size is not None:
+        assert len(b)<=size
+        cmds[-1]+=b"x"*(size-len(b));rs[-1]=row(n-1,cmds[-1])
+        b=HEAD+b"\n".join(rs)+(b"\n" if lf else b"");assert len(b)==size
+    return b,rs,cmds
+def expect(rs,cmds,hit=False):
+    miss=b"" if hit else b"".join(b"MISS\t"+sha(r+TARGET).encode()+b"\t"+c+b"\n" for r,c in zip(rs,cmds))
+    return miss+f"GS_TSV_CACHE affected={len(rs)} hits={len(rs) if hit else 0} miss={0 if hit else len(rs)}\n".encode()
+def run(args,cwd,timeout=60,**kw):
+    return subprocess.run([str(x) for x in args],cwd=cwd,env=ENV,timeout=timeout,**kw)
+def verify_digest(tree,manifest,base):
+    for line in (tree/manifest).read_text().splitlines():
+        want,name=line.split(maxsplit=1);p=tree/base/name.lstrip("*")
+        assert p.is_file() and sha(p.read_bytes())==want,(p,want)
+with tempfile.TemporaryDirectory(prefix="gs_catalog_passive_v1.") as tmp:
+    D=pathlib.Path(tmp);tree=D/"tree";tree.mkdir()
+    shutil.copytree(ROOT/"bootstrap",tree/"bootstrap")
+    for p in (SOURCE,*DEPS):
+        f=ROOT/p;assert f.is_file() and f.stat().st_size>0
+        z=tree/p;z.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,z)
+    verify_digest(tree,"bootstrap/gs-seed.x86_64.elf.sha256","")
+    verify_digest(tree,"bootstrap/stages/SHA256SUMS","bootstrap/stages")
+    seed=tree/"bootstrap/gs-seed.x86_64.elf";bins=[]
+    for k in ("a","b"):
+        b=D/("catalog."+k)
+        z=run([seed,"--det-compile",SOURCE,b,"--dep","std/slice.gs","--cli","--regions","0","--scalars","0"],tree,capture_output=True)
+        assert z.returncode==0 and z.stderr==b"" and b.is_file() and b.stat().st_size>0
+        z=run([seed,"--check-elf64",b],tree,capture_output=True)
+        assert z.returncode==0 and z.stderr==b"" and z.stdout.startswith(b"ELF64_ZERO_LIBC=PASS ")
+        b.chmod(0o700)
+        z=run([b,"--self-test"],tree,capture_output=True)
+        assert (z.returncode,z.stdout,z.stderr)==(0,OK,b"")
+        bins.append(b)
+    assert bins[0].read_bytes()==bins[1].read_bytes()
+    Q=D/"fixtures";Q.mkdir();cache=Q/"empty-cache";cache.mkdir();(Q/"aa.gs").write_bytes(TARGET)
+    checks=0
+    def check(name,data,changed,rc,want):
+        global checks
+        p=Q/(name+".tsv")
+        if isinstance(data,bytes):p.write_bytes(data)
+        elif data=="directory":p.mkdir()
+        else:assert not p.exists()
+        for b in bins:
+            z=run([b,"--tsv-run-cached",p,cache,*changed],Q,capture_output=True)
+            assert (z.returncode,z.stdout,z.stderr)==(rc,want,b""),(name,z.returncode,z.stdout[:120],z.stderr)
+            checks+=1
+        return p
+    short,rs,cs=fixture(2,lf=False)
+    check("short-final-no-lf",short,["zz.gs","aa.gs"],0,expect(rs,cs))
+    for r in rs:(cache/(sha(r+TARGET)+".ok")).write_bytes(b"")
+    check("short-hit",short,["aa.gs"],0,expect(rs,cs,True))
+    for r in rs:(cache/(sha(r+TARGET)+".ok")).unlink()
+    cmd=b": #"+b"x"*(17844-3);r=[row(0,cmd)];p=check("long-command",HEAD+r[0]+b"\n",["aa.gs"],0,expect(r,[cmd]))
+    full514,rs514,cs514=fixture(514,923181)
+    check("rows514-923181",full514,["aa.gs"],0,expect(rs514,cs514))
+    cap,_,_=fixture(1024,2097152,lf=False)
+    check("exact-2MiB-1024",cap,[],0,expect([],[]))
+    all1024,rs1024,cs1024=fixture(1024)
+    check("all-1024-affected",all1024,["aa.gs"],0,expect(rs1024,cs1024))
+    check("rows1025",fixture(1025)[0],[],15,b"")
+    check("bytes-overflow",cap+b"x",[],205,b"")
+    check("empty",b"",[],203,b"")
+    check("missing",None,[],203,b"")
+    check("read-error","directory",[],204,b"")
+    check("duplicate",HEAD+row(0,b":")+b"\n"+row(0,b":")+b"\n",[],12,b"")
+    check("malformed",HEAD+b"bad\ttoo\tfew\n",[],11,b"")
+    check("changed65",short,["z%06d"%i for i in range(65)],206,b"")
+    whole=expect(r,[cmd])
+    for b in bins:
+        for limit in (32,1000,len(whole)-2):
+            def cap_output():
+                signal.signal(signal.SIGXFSZ,signal.SIG_IGN)
+                resource.setrlimit(resource.RLIMIT_FSIZE,(limit,limit))
+            output=Q/("partial-"+b.name+"-"+str(limit))
+            with output.open("wb") as fd:
+                z=run([b,"--tsv-run-cached",p,cache,"aa.gs"],Q,stdout=fd,stderr=subprocess.PIPE,preexec_fn=cap_output)
+            assert z.returncode==207 and z.stderr==b"" and output.read_bytes()==whole[:limit],(limit,z.returncode)
+            checks+=1
+    assert checks==34
+    print("GS_CATALOG_GATE_PASSIVE_PLAN_V1=PASS checks=34 DET=2/2 selftest=6/6 rows=1024 bytes=2097152 max_command_probe=17844 recipe_execution=0")

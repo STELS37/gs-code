@@ -35,7 +35,7 @@ prior-missing-equal	23	23	-	silent	fn main()->i64 { let a:i64 7; return 0; }
 prior-missing-semi	23	23	-	silent	fn main()->i64 { let a:i64 = 7 return 0; }
 prior-unknown-assignment-target	22	22	-	local-missing-25	fn main()->i64 { assign(missing,7); return 0; }
 prior-unknown-init	22	22	-	local-missing-30	fn main()->i64 { let a:i64 = missing; return 0; }
-prior-type-mismatch	21	21	-	silent	fn main()->i64 { let f:f32 = 7; return 0; }
+prior-type-mismatch	21	21	-	type-let-30	fn main()->i64 { let f:f32 = 7; return 0; }
 prior-unnamed-type-mismatch	21	21	-	silent	fn main()->i64 { let :f32 = 7; return 0; }
 prior-unnamed-undefined-init	22	22	-	local-missing-29	fn main()->i64 { let :i64 = missing; return 0; }
 prior-unnamed-unknown-type	23	23	-	silent	fn main()->i64 { let :Widget = 7; return 0; }

@@ -22,7 +22,7 @@ malformed-3	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0)
 malformed-4	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Missing.);}
 malformed-5	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,.x);}
 local-control	22	local	1	23	missing	-	fn main()->i64{return missing;}
-type-control	21	-	-	-	-	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
+type-control	21	type	1	26	f32_from_i64	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
 valid-0	0	-	-	-	-	16	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,7);set(p,R.y,9);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
 valid-1	0	-	-	-	-	-1	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,-4);set(p,R.y,3);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
 valid-2	0	-	-	-	-	579	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,123);set(p,R.y,456);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}

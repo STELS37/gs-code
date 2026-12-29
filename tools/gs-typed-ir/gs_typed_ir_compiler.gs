@@ -48,6 +48,11 @@ import "std/slice.gs"
 //   st+296 : first local operand in a bounded lexical binary tail (diagnostic-only)
 //   st+312 : number of complete root function bodies
 //   st+320 : undefined identifier category (0 local, 1 struct, 2 field; diagnostic-only)
+//   st+328 : scalar mismatch context (0 none; 1 let initializer, 2 return, 3 assign value, 4 destination)
+//   st+336 : scalar mismatch first token byte offset (diagnostic-only)
+//   st+344 : scalar mismatch token byte length (diagnostic-only)
+//   st+352 : scalar mismatch expected canonical type tag (diagnostic-only)
+//   st+360 : scalar mismatch actual canonical type tag (diagnostic-only)
 
 /// Return arena offset for the struct descriptor table.
 fn o_structs() -> int = 262144;
@@ -685,6 +690,22 @@ effect(mmap) fn diag_lhs_id_end_s(p:int, _i:int, m:int) -> int =
 effect(mmap) fn diag_lhs_digit_end_s(p:int, _i:int, m:int) -> int =
   (p < w28_tirc_st_g(m, 0) && bslice_is_digit(w28_tirc_ub(m, p)) != 0) ? p + 1 : p;
 
+/// Record a first scalar mismatch at its lexical token without moving the parser cursor.
+effect(mmap) fn mark_scalar_type_diag(m:int, role:int, want:int, got:int, rawpos:int) -> int =
+  let er = w28_tirc_st_s(m, 48, 21) in
+  (role < 1 || role > 4 || want == got || want < ty_i64() || want > ty_f32() ||
+   got < ty_i64() || got > ty_f32() || w28_tirc_st_g(m, 328) != 0) ? (er & 0) : (
+    let n = w28_tirc_st_g(m, 0) in let p = diag_lhs_skip_ws_from(m, rawpos) in
+    let c = (p >= 0 && p < n) ? w28_tirc_ub(m, p) : 0 in
+    let first = (c == 45) ? p + 1 : p in
+    let end = (w28_tirc_is_id0(c) != 0) ? iterate(diag_lhs_id_end_s, 128, p, m) :
+      (bslice_is_digit(c) != 0 || c == 45) ? iterate(diag_lhs_digit_end_s, 32, first, m) : p in
+    (p < 0 || end <= first || end > n || end - p > 128) ? (er & 0) :
+    (w28_tirc_st_s(m, 336, p) + w28_tirc_st_s(m, 344, end - p) +
+     w28_tirc_st_s(m, 352, want) + w28_tirc_st_s(m, 360, got) +
+     w28_tirc_st_s(m, 328, role) + er) & 0
+  );
+
 /// Recognize the bounded lexical suffix of the existing atom-binop-atom grammar.
 /// This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
 effect(mmap) fn diag_lhs_has_binary_tail(m:int, pos:int) -> int =
@@ -856,11 +877,11 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let name_len = w28_tirc_st_g(m, 56) - name_pos in
         let _0 = w28_tirc_expect_c(m, 58) in
         let vty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 61) in
-        let before_slot = w28_tirc_st_g(m, 40) in
+        let before_slot = w28_tirc_st_g(m, 40) in let init_pos = w28_tirc_st_g(m, 56) in
         let s = parse_expr(m) in let ety = w28_tirc_st_g(m, 112) in
         let _2 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
-        (vty != ety) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) :
+        (vty != ety) ? (let _e = (name_len > 0) ? mark_scalar_type_diag(m, 1, vty, ety, init_pos) : w28_tirc_st_s(m, 48, 21) in 1 + (_e & 0)) :
         (name_len <= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
           // An i64 let owns its value. A fresh expression slot can be adopted;
           // an existing identifier slot must be copied so later writes cannot
@@ -923,10 +944,10 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         )
       ) :
       (h == kw_return()) ? (
-        let s = parse_expr(m) in let rty = w28_tirc_st_g(m, 112) in
+        let value_pos = w28_tirc_st_g(m, 56) in let s = parse_expr(m) in let rty = w28_tirc_st_g(m, 112) in
         let _0 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
-        (rty != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
+        (rty != ty_i64()) ? (let _e = mark_scalar_type_diag(m, 2, ty_i64(), rty, value_pos) in 1 + (_e & 0)) : (
           let _1 = emit_ir(m, op_ret(), ty_i64(), 0, s, 0, 0, 0) in let _2 = w28_tirc_st_s(m, 64, 1) in
           0 + ((_0 + _1 + _2) & 0)
         )
@@ -938,13 +959,16 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let dst_h = w28_tirc_read_id(m) in
         let dst_len = w28_tirc_st_g(m, 56) - dst_pos in
         let si = find_sym(m, dst_h) in let _1 = w28_tirc_expect_c(m, 44) in
-        let vs = parse_expr(m) in let tvs = w28_tirc_st_g(m, 112) in let _2 = w28_tirc_expect_c(m, 41) in
+        let value_pos = w28_tirc_st_g(m, 56) in let vs = parse_expr(m) in let tvs = w28_tirc_st_g(m, 112) in let _2 = w28_tirc_expect_c(m, 41) in
         let _3 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
         (si < 0) ? (let _e = mark_undefined_symbol(m, dst_pos, dst_len) in 1 + (_e & 0)) : (
           let symp = m + o_syms() + si * 32 in let dst_ty = w28_tirc_g64(symp, 8) in
           let dst_slot = w28_tirc_g64(symp, 16) in
-          (dst_ty != ty_i64() || tvs != ty_i64()) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
+          (dst_ty != ty_i64() || tvs != ty_i64()) ? (
+            let _e = (dst_ty != ty_i64()) ? mark_scalar_type_diag(m, 4, ty_i64(), dst_ty, dst_pos) :
+              mark_scalar_type_diag(m, 3, ty_i64(), tvs, value_pos) in 1 + (_e & 0)
+          ) : (
             let _4 = emit_ir(m, op_assign(), ty_i64(), dst_slot, vs, 0, 0, 0) in let _5 = w28_tirc_st_s(m, 136, 1) in
             0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
           )
@@ -2279,7 +2303,8 @@ effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int 
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _root = w28_tirc_st_s(m, 312, 0) in
   let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) + w28_tirc_st_s(m, 296, 0) + w28_tirc_st_s(m, 320, 0) in
-  let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _root + _d) & 0, m) in let err = w28_tirc_st_g(m, 48) in
+  let _td = w28_tirc_st_s(m, 328, 0) + w28_tirc_st_s(m, 336, 0) + w28_tirc_st_s(m, 344, 0) + w28_tirc_st_s(m, 352, 0) + w28_tirc_st_s(m, 360, 0) in
+  let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _root + _d + _td) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
   let end = w28_tirc_peek_c(m) in
   // Shared backend/optimizer slot contract: 256 eight-byte local lanes.
@@ -2377,8 +2402,27 @@ effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
 effect(mmap) fn diag_line_col_s(acc:int, i:int, m:int) -> int =
   w28_tirc_ub(m, i) == 10 ? ((((acc >> 32) + 1) << 32) | 1) : (acc + 1);
 
+/// Emit a recorded scalar mismatch context and lexical token on final rc21 only.
+effect(mmap, write) fn tir_diag_scalar_type_rc(m:int, rc:int, path:int) -> int =
+  let role = w28_tirc_st_g(m, 328) in let pos = w28_tirc_st_g(m, 336) in let len = w28_tirc_st_g(m, 344) in
+  let want = w28_tirc_st_g(m, 352) in let got = w28_tirc_st_g(m, 360) in
+  (rc != 21 || role < 1 || role > 4 || len <= 0 || len > 128 || pos < 0 || pos + len > w28_tirc_st_g(m, 0) ||
+   want == got || want < ty_i64() || want > ty_f32() || got < ty_i64() || got > ty_f32()) ? rc : (
+    let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
+    let _a = sys_write(2, "GS_TYPED_IR=FAIL code=E_TYPE_MISMATCH file=", 43) + sys_write(2, path, bslice_cstr_len(path, 4096)) in
+    let _b = sys_write(2, " line=", 6) + sys_write_i64(2, lc >> 32) + sys_write(2, " column=", 8) + sys_write_i64(2, lc & 4294967295) in
+    let _c = sys_write(2, " context=", 9) +
+      ((role == 1) ? sys_write(2, "let_initializer", 15) : (role == 2) ? sys_write(2, "return_value", 12) :
+       (role == 3) ? sys_write(2, "assign_value", 12) : sys_write(2, "assign_destination", 18)) in
+    let _d = sys_write(2, " expected=", 10) + ((want == ty_i64()) ? sys_write(2, "i64", 3) : sys_write(2, "f32", 3)) +
+             sys_write(2, " actual=", 8) + ((got == ty_i64()) ? sys_write(2, "i64", 3) : sys_write(2, "f32", 3)) in
+    let _e = sys_write(2, " token_bytes=", 13) + sys_write_i64(2, len) + sys_write(2, " token=", 7) + sys_write(2, m + pos, len) + sys_write(2, "\n", 1) in
+    rc + ((_a + _b + _c + _d + _e) & 0)
+  );
+
 /// Emit a plain stderr source location for a recorded identifier, preserving legacy rc22 and attributed rc23.
 effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
+  (rc == 21) ? tir_diag_scalar_type_rc(m, rc, path) :
   let pos = w28_tirc_st_g(m, 280) in
   let len = w28_tirc_st_g(m, 288) in let kind = w28_tirc_st_g(m, 320) in
   let lhs = (rc == 23 && kind == 0 && w28_tirc_st_g(m, 296) != 0) ? 1 : 0 in

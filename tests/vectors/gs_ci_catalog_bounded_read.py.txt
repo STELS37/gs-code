@@ -1,0 +1,108 @@
+"""Independent synthetic local static catalog guard fixture. Never invokes a recipe or runner.
+Arguments: two independently built gs_ci_catalog ELF paths and a private empty scratch directory.
+Only check-tsv, --tsv-affected and check are used; every command field is opaque inert test data.
+"""
+import os
+import subprocess
+import pathlib
+import hashlib
+import json
+import threading
+import time
+import sys
+elfs = {'new-a': pathlib.Path(sys.argv[1]).resolve(), 'new-b': pathlib.Path(sys.argv[2]).resolve()}
+f = pathlib.Path(sys.argv[3]).resolve()
+f.mkdir()
+header = b'#id\tcategory\ttool\tstatus\tsource\tinputs\tdepends_on\tcommand'
+def sha(x):
+    return hashlib.sha256(x).hexdigest()
+observations=[]
+def run(tag,mode,path,args=(),want=None,out=None):
+ elf=elfs[tag];p=subprocess.run([str(elf),mode,str(path),*args],cwd=f,env={'PATH':''},stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+ if want is not None:assert p.returncode==want,(tag,mode,path.name,p.returncode,want,p.stdout[-300:],p.stderr[-300:])
+ if out is not None:assert p.stdout==out,(tag,mode,path.name,p.stdout[:400],out[:400])
+ assert not p.stderr,(tag,mode,path.name,p.stderr[-300:])
+ observations.append({'elf':tag,'mode':mode,'case':path.name,'rc':p.returncode,'stdout_bytes':len(p.stdout),'stdout_sha256':sha(p.stdout),'args_count':len(args)})
+ return p
+def ok(n):return f'GS_CI_TSV_OK checks={n}\n'.encode()
+def fail(n):return f'GS_CI_TSV_FAIL rc={n}\n'.encode()
+def row(i,pad=0,id0=None):
+ ident=id0 if id0 is not None else f'LOCAL{i:04d}'.encode()
+ return b'\t'.join([ident,b'stdlib',b'gs-seed',b'active',f'fixture/p{i:04d}.gs'.encode(),f'fixture/common.gs,fixture/d{i:04d}.gs'.encode(),b'-',b'opaque-never-executed'+b'x'*pad])
+def make(name,rows,final=True):
+ p=f/name;p.write_bytes(b'\n'.join([header]+rows)+(b'\n' if final else b''));return p
+for n in (1,511,512,513,514,1024,1025):
+ p=make(f'rows-{n}.tsv',[row(i) for i in range(n)],final=(n%2==0))
+ for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=(0 if n<=1024 else 14),out=ok(n) if n<=1024 else fail(14))
+print('ROW_CAP_BOUNDARY_PASS 511/512/513/514/1024/1025',flush=True)
+p=make('dup-after512.tsv',[row(i) for i in range(513)]+[row(513,id0=b'LOCAL0512')])
+for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=11,out=fail(11));run(tag,'--tsv-affected',p,['fixture/common.gs'],want=11,out=b'')
+p=make('malformed-tabs.tsv',[row(0).rsplit(b'\t',1)[0]])
+for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=10,out=fail(10));run(tag,'--tsv-affected',p,['fixture/common.gs'],want=10,out=b'')
+p=make('id4096.tsv',[row(0,id0=b'I'*4096)])
+for tag in ('new-a','new-b'):run(tag,'check-tsv',p,want=14,out=fail(14));run(tag,'--tsv-affected',p,['fixture/common.gs'],want=14,out=b'')
+# Exact byte cap case: one complete synthetic row with opaque command padding.
+small=header+b'\n'+row(0)+b'\n';cap=2097152
+p=f/'at-byte-cap.tsv';p.write_bytes(header+b'\n'+row(0,pad=cap-len(small))+b'\n');assert p.stat().st_size==cap
+over=f/'over-byte-cap.tsv';over.write_bytes(p.read_bytes()+b'x')
+for tag in ('new-a','new-b'):
+ run(tag,'check-tsv',p,want=0,out=ok(1))
+ run(tag,'--tsv-affected',p,['fixture/p0000.gs'],want=0,out=b'LOCAL0000\n')
+ run(tag,'check-tsv',over,want=205,out=fail(205))
+ run(tag,'--tsv-affected',over,['fixture/p0000.gs'],want=205,out=b'')
+# Local directory read error must not masquerade as EOF; missing file preserves RC203.
+directory=f/'read-error-dir';directory.mkdir(exist_ok=True);missing=f/'missing.tsv'
+for tag in ('new-a','new-b'):
+ run(tag,'check-tsv',directory,want=204,out=fail(204));run(tag,'--tsv-affected',directory,['fixture/p0000.gs'],want=204,out=b'')
+ run(tag,'check-tsv',missing,want=203,out=fail(203))
+print('BYTE_CAP_EXACT_EOF_AND_ERROR_PASS',flush=True)
+# Old affected semantics on valid small set; new offsets beyond 1 MiB.
+p=make('small-affected.tsv',[row(i) for i in range(514)])
+for tag in ('new-a','new-b'):
+ run(tag,'--tsv-affected',p,['fixture/common.gs'],want=0,out=b''.join(f'LOCAL{i:04d}\n'.encode() for i in range(514)))
+ run(tag,'--tsv-affected',p,['fixture/p0000.gs','fixture/d0513.gs'],want=0,out=b'LOCAL0000\nLOCAL0513\n')
+p=make('old-valid-affected.tsv',[row(i) for i in range(512)])
+expected=b''.join(f'LOCAL{i:04d}\n'.encode() for i in range(512))
+for tag in ('new-a','new-b'):run(tag,'--tsv-affected',p,['fixture/common.gs'],want=0,out=expected)
+large=make('affected-after-1MiB.tsv',[row(i,pad=2400) for i in range(514)])
+assert 1048576<large.stat().st_size<2097152
+assert large.read_bytes().find(b'LOCAL0513\t')>1048576
+expected=b'LOCAL0000\nLOCAL0513\n'
+for tag in ('new-a','new-b'):
+ run(tag,'check-tsv',large,want=0,out=ok(514))
+ run(tag,'--tsv-affected',large,['fixture/p0000.gs','fixture/d0513.gs'],want=0,out=expected)
+ run(tag,'--tsv-affected',large,['fixture/common.gs'],want=0,out=b''.join(f'LOCAL{i:04d}\n'.encode() for i in range(514)))
+print('AFFECTED_22BIT_OFFSET_PARITY_PASS',large.stat().st_size,flush=True)
+# No partial output when selected set or caller arg count exceeds explicit static bounds.
+p=make('output-cap.tsv',[row(i,id0=(b'O'*60+f'{i:04d}'.encode())) for i in range(1024)])
+for tag in ('new-a','new-b'):
+ run(tag,'--tsv-affected',p,['fixture/common.gs'],want=14,out=b'')
+ run(tag,'--tsv-affected',large,[f'fixture/x{i}.gs' for i in range(65)],want=14,out=b'')
+ run(tag,'--tsv-affected',large,['X'*512],want=14,out=b'')
+ run(tag,'--tsv-affected',large,[f'fixture/x{i}.gs' for i in range(63)]+['fixture/d0513.gs'],want=0,out=b'LOCAL0513\n')
+print('AFFECTED_EXPLICIT_CAPS_PASS',flush=True)
+# Synthetic JSON, only locally backed fixture paths, no recipes.
+(f/'fixture').mkdir(exist_ok=True);(f/'fixture'/'x.gs').write_text('// passive synthetic path only\n')
+for n in (511,512,513,514,1024,1025):
+ p=f/f'json-{n}.json'
+ p.write_text(json.dumps({'schema_version':'gs-ci-catalog/v1','checks':[{'id':f'J{i:04d}','source':'fixture/x.gs','inputs':['fixture/x.gs'],'mandatory':True,'depends_on':[]} for i in range(n)]},separators=(',',':')))
+ # Extended backed JSON slots must remain deterministic, including explicit overflow.
+ out0=None
+ for tag in ('new-a','new-b'):
+  q=run(tag,'check',p,want=0 if n<=1024 else 14)
+  if out0 is not None:assert q.stdout==out0
+  out0=q.stdout
+print('JSON_CHECK_TABLE_CAP_PASS_USING_EXISTING_CHECK_ROLE',flush=True)
+# Controlled short-read local FIFO fixture, no real catalog files or recipes.
+fifo=f/'short-reads.tsv';os.mkfifo(fifo);payload=header+b'\n'+b'\n'.join(row(i) for i in range(10))+b'\n'
+def writer():
+ try:
+  with fifo.open('wb',buffering=0) as w:
+   for i in range(0,len(payload),7):w.write(payload[i:i+7]);time.sleep(.001)
+ except BrokenPipeError:pass
+th=threading.Thread(target=writer,daemon=True);th.start()
+p=subprocess.run([str(elfs['new-a']),'check-tsv',str(fifo)],cwd=f,env={'PATH':''},stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
+th.join(timeout=3);assert p.returncode==0 and p.stdout==ok(10) and not p.stderr
+observations.append({'elf':'new-a','mode':'check-tsv','case':'short-read-fifo','rc':0,'chunks':(len(payload)+6)//7,'stdout_sha256':sha(p.stdout)})
+print('SHORT_READ_EOF_PASS',len(payload),(len(payload)+6)//7,flush=True)
+print('GS_CI_CATALOG_BOUNDED_READ_CAPACITY=PASS observations='+str(len(observations))+' DET2_SYNTHETIC_STATIC_ONLY_NO_RECIPE_EXECUTION',flush=True)
