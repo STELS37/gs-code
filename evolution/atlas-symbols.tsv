@@ -36647,54 +36647,56 @@ tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3413	op_is_assign_self	(m:int, lo:
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3438	op_rassign_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rassign s.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3453	op_line_mutates_id	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: line mutates id.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3467	op_any_mut_or_redecl_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any mut or redecl s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3491	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3521	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3549	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3567	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3576	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3595	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3616	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3627	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3640	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3658	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3667	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3681	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3723	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3738	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3752	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3764	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3782	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3808	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3841	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3858	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3866	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3877	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3908	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3924	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3941	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3977	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3987	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4007	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4031	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4118	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4152	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4164	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4174	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4184	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4193	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4203	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4250	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4271	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4276	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4285	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, buf	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4298	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4303	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4308	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4315	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4325	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4335	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4346	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4368	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3490	op_cp_source_defs_s	(count:int, j:int, m:int) -> int	buf	Count prior definitions of an immutable copy source, rejecting all writes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3511	op_cp_source_stable	(m:int, off:int, len:int, n:int) -> int	buf	Substitution is valid only for a literal or a uniquely defined, unwritten source.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3522	op_cp_collect_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: cp collect s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3556	op_emit_line_cp_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: emit line cp s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3584	op_rebuild_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: rebuild s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3602	op_skip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: skip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3611	op_is_d_init	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is d init.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3630	op_is_d_cmp	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d cmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3651	op_is_if_open	(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int	buf	TIR optimizer pass helper: is if open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3662	op_is_d_set1	(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int	buf	TIR optimizer pass helper: is d set1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3675	op_find_close_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: find close s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3693	op_find_close_brace	(m:int, start_idx:int) -> int	buf	TIR optimizer pass helper: find close brace.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3702	op_any_use_excl3_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: any use excl3 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3716	op_unwrap_guard_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: unwrap guard s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3758	op_is_for_open	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is for open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3773	op_line_assigns_id	(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int	buf	TIR optimizer pass helper: line assigns id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3787	op_licm_chk_mut_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk mut s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3799	op_licm_chk_def_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm chk def s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3817	op_licm_rhs_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm rhs s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3843	op_licm_body_s	(j:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3876	op_licm_s	(idx:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: licm s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3893	op_sr_rskip_dig_s	(pos:int, _i:int, m:int) -> int	buf	TIR optimizer pass helper: sr rskip dig s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3901	op_sr_log2_s	(st:int, i:int, _m:int) -> int	buf	TIR optimizer pass helper: sr log2 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3912	op_sr_match	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: sr match.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3943	op_is_let_slice_get	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: is let slice get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3959	op_rload_is_barrier	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload is barrier.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3976	op_rload_check_emit	(m:int, lo:int, ll:int) -> int	buf	TIR optimizer pass helper: rload check emit.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4012	op_cf_parse_u_s	(acc:int, i:int, m:int) -> int	buf	TIR optimizer pass helper: cf parse u s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4022	op_cf_parse_int	(m:int, off:int, len:int, val_slot:int) -> int	buf	TIR optimizer pass helper: cf parse int.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4042	op_cf_eval	(ok:int, a:int, b:int) -> int	buf	TIR optimizer pass helper: cf eval.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4066	op_cfold_match	(m:int, lo:int, ll:int) -> int	buf	Attempt constant folding on a matched TIR instruction pattern.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4153	op_emit_one_idx	(m:int, idx:int) -> int	buf	Emit one indexed TIR instruction into the output buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4187	op_emit_hoisted_s	(j:int, _i:int, m:int) -> int	buf	Emit one hoisted TIR instruction step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4199	op_mark_dead_s	(j:int, _i:int, m:int) -> int	buf	Mark one dead TIR instruction step for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4209	op_mark_dead_range	(m:int, lo_i:int, hi_i:int) -> int	buf	Mark a range of dead TIR instructions for elimination.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4219	op_is_else_open	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR line opens an else branch.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4228	op_is_const_if	(m:int, lo:int, ll:int) -> int	buf	Check whether a TIR conditional has a compile-time constant condition.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4238	op_bfold_s	(idx:int, _i:int, m:int) -> int	buf	Perform one boolean/branch constant-folding step on TIR.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4285	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4306	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4311	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4320	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, buf	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4333	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4338	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4343	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4350	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4360	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4370	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4381	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4403	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:48	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:50	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:52	o_syms	() -> int	-	Return arena offset for the symbol table.
@@ -36854,83 +36856,83 @@ tools/gs-typed-ir/gs_typed_ir_compiler.gs:597	parse_for_open	(m:int) -> int	buf	
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:621	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:632	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:742	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:893	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:913	opt_defcnt_s	(st:int, i:int, m:int) -> int	buf	Count IR definitions per virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:931	opt_cp_inval_src_s	(st:int, k:int, m:int) -> int	buf	Invalidate copy-propagation mappings referencing a modified slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:939	opt_copy_s	(st:int, i:int, m:int) -> int	buf	Run copy propagation across the typed IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:993	pow2_step	(st:int, k:int, m:int) -> int	-	Advance power-of-two exponent calculation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:996	magic_u31_s	(acc:int, sh:int, d:int) -> int	-	Compute magic multiplier step for strength-reduced modulo.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1006	magic_u31_pack	(d:int) -> int	-	Pack magic multiplier and shift for 31-bit division/modulo.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1009	pow2_log	(v:int) -> int	-	Return log2 of a power-of-two integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1012	mask_bits	(v:int) -> int	-	Compute bitmask width for power-of-two remainder.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1017	opt_fold_clear_s	(st:int, k:int, m:int) -> int	buf	Clear constant-folding table entries.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1022	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1220	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1236	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1269	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1305	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1425	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1472	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1475	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1478	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1485	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1502	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1519	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1530	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1538	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1579	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1594	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1618	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1632	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1635	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1637	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1639	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1641	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1643	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1645	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1647	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1650	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1657	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1664	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1809	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1821	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1823	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1825	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1827	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1829	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1831	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1833	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1836	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1844	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1852	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1860	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2005	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2015	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2023	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2026	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2035	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2040	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2042	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2045	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2051	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2057	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2133	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2165	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2178	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2182	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2186	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2190	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2194	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2198	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2205	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2213	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2224	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2234	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2239	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2241	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2243	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2248	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2257	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:902	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:922	opt_defcnt_s	(st:int, i:int, m:int) -> int	buf	Count IR definitions per virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:940	opt_cp_inval_src_s	(st:int, k:int, m:int) -> int	buf	Invalidate copy-propagation mappings referencing a modified slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:948	opt_copy_s	(st:int, i:int, m:int) -> int	buf	Run copy propagation across the typed IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1002	pow2_step	(st:int, k:int, m:int) -> int	-	Advance power-of-two exponent calculation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1005	magic_u31_s	(acc:int, sh:int, d:int) -> int	-	Compute magic multiplier step for strength-reduced modulo.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1015	magic_u31_pack	(d:int) -> int	-	Pack magic multiplier and shift for 31-bit division/modulo.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1018	pow2_log	(v:int) -> int	-	Return log2 of a power-of-two integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1021	mask_bits	(v:int) -> int	-	Compute bitmask width for power-of-two remainder.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1026	opt_fold_clear_s	(st:int, k:int, m:int) -> int	buf	Clear constant-folding table entries.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1031	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1229	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1245	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1278	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1314	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1434	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1481	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1484	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1487	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1494	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1511	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1528	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1539	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1547	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1588	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1603	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1627	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1641	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1644	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1646	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1648	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1650	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1652	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1654	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1656	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1659	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1666	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1673	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1818	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1830	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1832	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1834	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1836	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1838	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1840	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1842	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1845	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1853	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1861	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1869	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2014	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2024	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2032	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2035	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2044	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2049	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2051	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2054	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2060	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2066	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2142	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2174	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2189	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2193	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2197	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2201	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2205	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2209	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2216	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2224	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2235	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2245	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2250	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2252	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2254	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2259	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2268	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

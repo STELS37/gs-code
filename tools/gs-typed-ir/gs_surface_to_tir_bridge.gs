@@ -3486,6 +3486,37 @@ fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
     )
   );
 
+/// Count prior definitions of an immutable copy source, rejecting all writes.
+effect(mmap) fn op_cp_source_defs_s(count:int, j:int, m:int) -> int =
+  (count < 0) ? count : (
+    let le = m + o_opt_ln() + j * 32 in
+    (buf_u64(le, 16) != 0) ? count : (
+      let lo = buf_u64(le, 0) in let ll = buf_u64(le, 8) in
+      let bp = m + o_opt_buf() in
+      let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+      let mut = op_line_mutates_id(m, lo, ll) in
+      // A loop-bound identifier has an implicit mutation; do not propagate it.
+      let header = (ll >= 3 && ((w28_sttb_ub(bp, lo) == 102 && w28_sttb_ub(bp, lo+1) == 110 && w28_sttb_ub(bp, lo+2) == 32) ||
+                    (w28_sttb_ub(bp, lo) == 102 && w28_sttb_ub(bp, lo+1) == 111 && w28_sttb_ub(bp, lo+2) == 114))) ? 1 : 0 in
+      let header_use = (header != 0 && op_line_uses_id(m, lo, ll) != 0) ? 1 : 0 in
+      let def = (ll > 4 + id_l && w28_sttb_ub(bp, lo) == 108 && w28_sttb_ub(bp, lo+1) == 101 &&
+                 w28_sttb_ub(bp, lo+2) == 116 && w28_sttb_ub(bp, lo+3) == 32 &&
+                 op_match_bytes(m, bp + lo + 4, bp + id_o, id_l) != 0 &&
+                 op_is_id_c(w28_sttb_ub(bp, lo + 4 + id_l)) == 0) ? 1 : 0 in
+      (mut != 0 || header_use != 0 || (def != 0 && (count != 0 || j >= op_g(m, 40)))) ? (0 - 1) : count + def
+    )
+  );
+
+/// Substitution is valid only for a literal or a uniquely defined, unwritten source.
+effect(mmap) fn op_cp_source_stable(m:int, off:int, len:int, n:int) -> int =
+  (op_is_signed_int_lit(m, off, len) != 0) ? 1 : (
+    let old_o = op_g(m, 112) in let old_l = op_g(m, 120) in
+    let reg = op_s(m, 112, off) + op_s(m, 120, len) in
+    let ok = iterate(op_cp_source_defs_s, n, reg & 0, m) in
+    let restore = op_s(m, 112, old_o) + op_s(m, 120, old_l) in
+    (ok == 1 ? 1 : 0) + (restore & 0)
+  );
+
 effect(mmap)
 /// TIR optimizer pass helper: cp collect s.
 fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
@@ -3501,10 +3532,14 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
         let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && (op_is_simple_atom(m, rhs_o, rhs_l) != 0 || op_is_signed_int_lit(m, rhs_o, rhs_l) != 0)) ? 1 : 0 in
         let is_c64_cand = (is_tmp == 0 && op_let_ty_is_i64(m, lo, ll) != 0 && op_is_signed_int_lit(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
         let _sv = op_s(m, 40, idx) in
-        let c64_ok = (is_c64_cand != 0 && iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
+        // A temporary-looking name is not proof of immutability.
+        // Both the copied destination and original source must stay stable.
+        let cp_ok = ((is_tmp != 0 || is_c64_cand != 0) &&
+                     iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0 &&
+                     op_cp_source_stable(m, rhs_o, rhs_l, n) != 0) ? 1 : 0 in
         let _q = op_s(m, 168, id_o) + op_s(m, 176, id_l) in
         let dup = (cnt > 0 && iterate(op_cp_find_s, cnt, _q & 0, m) >= 0) ? 1 : 0 in
-        ((is_tmp != 0 || c64_ok != 0) && dup == 0 && cnt < 250) ? (
+        (cp_ok != 0 && dup == 0 && cnt < 250) ? (
           let ce = m + o_opt_cp() + cnt * 32 in
           let _0 = w28_sttb_p64(ce, 0, id_o) + w28_sttb_p64(ce, 8, id_l) + w28_sttb_p64(ce, 16, rhs_o) + w28_sttb_p64(ce, 24, rhs_l) in
           let _1 = op_s(m, 64, cnt + 1) in
