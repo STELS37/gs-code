@@ -58,9 +58,14 @@ ensures ints_len(result)==ints_len(s)
 /// Runs iteration for typed-record frontend find function.
 fn tf_find_fn(s:ints,g:ints,name:int) -> int =
   let b=ints_len(s)==4194304 ? 1048576 : 2064,c=ints_len(s)==4194304 ? 16384 : 4096 in name>=0 && name<c ? ints_get(s, b+name, 0) : iterate(tf_find,ints_get(g, 2, 0),0,g,name);
+/// Recognize a region-valued fold whose input and initial state are direct region parameters.
+fn tf_direct_owned_fold(g:ints,id:int) -> bool =
+ tf_n(g,id,0)==46 && tf_n(g,id,1)==3 &&
+ tf_n(g,tf_n(g,id,6),0)==1 && tf_n(g,tf_n(g,id,6),1)==3 &&
+ tf_n(g,tf_n(g,id,7),0)==1 && tf_n(g,tf_n(g,id,7),1)==3;
 /// Computes typed-record frontend dynamic set.
 fn tf_dyn_s(old:int,i:int,g:ints) -> int =
- let op=tf_n(g,i+1,0) in old==1 || op==46 || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
+ let op=tf_n(g,i+1,0) in old==1 || (op==46 && !tf_direct_owned_fold(g,i+1)) || (op==42 && tf_n(g,i+1,12)==1) ? 1 : 0;
 /// The aggregate declaration mask alone does not imply a reachable effect.
 fn tf_actual_effect(old:int,i:int,g:ints) -> int =
   old==1?1:let op=tf_n(g,i+1,0) in op>=53&&op<=157||op>=173&&op<=175?1:0;
@@ -446,8 +451,8 @@ ensures ints_len(result)==ints_len(s)
 /// Updates state for typed-record frontend fold tail byte.
 fn tf_fold_tail_b(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints
 ensures ints_len(result)==ints_len(s)
-= sr<0 ? ints_set(s, 0, 0) :
-  tf_fold_tail_go(s,g,f,node,fnm,tf_n(g,node,5)-2,tf_np(g,f),owned,sr,owned && sr==0 && tf_f(g,fnm,3)==3,tf_np(g,fnm)+2,ints_get(s, 4, 0)+1,ints_get(s, 4, 0)+2);
+= sr<0 || (tf_direct_owned_fold(g,node) && tf_region(g,fnm,tf_n(g,node,7))!=0) ? ints_set(s, 0, 0) :
+  tf_fold_tail_go(s,g,f,node,fnm,tf_n(g,node,5)-2,tf_np(g,f),owned,sr,owned && sr==0 && tf_f(g,fnm,3)==3 && !tf_direct_owned_fold(g,node),tf_np(g,fnm)+2,ints_get(s, 4, 0)+1,ints_get(s, 4, 0)+2);
 
 /// Computes updated state for typed-record frontend prepend tail2.
 fn tf_prepend_tail2(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints
@@ -480,12 +485,43 @@ fn tf_op7_end(z0:ints,r:int,a:int) -> ints ensures ints_len(result)==ints_len(z0
 
 /// Computes updated state for typed-record frontend 46 end.
 fn tf_46_end(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)==ints_len(z) = f46==1 && tf_f(g,fnm,3)==3 && tf_f(g,f,3)==3 ? tf_p0(tf_p1(tf_put4(tf_hdr_idx(tf_p0(tf_put(z,54,0,-8192-fnm,0),167),-8192-fnm),167,0,0,0,124,0,0,0,66,8,0,0,126,0,0,0),66,12),32) : z;
+/// Accept only pure scalar operation rows and direct reads from actual region parameters.
+fn tf_fixed_fold_scalar(g:ints,f:int,id:int,op:int,ty:int) -> bool =
+ (ty==1 || ty==2) && (
+ op==2 || op==5 || (op>=9&&op<=24) || (op>=32&&op<=34) ||
+ ((op==6||op==7) && tf_region(g,f,tf_n(g,id,6))>=0));
+/// Check every typed row, not just the root: reject an interior call, update or computed region.
+fn tf_fixed_fold_row(ok:bool,i:int,g:ints,f:int,lo:int,root:int,step:bool) -> bool =
+ !ok?false:
+ let id=lo+i,op=tf_n(g,id,0),ty=tf_n(g,id,1) in
+ id==root&&!step?op==46&&ty==3:
+ op==1?(let j=tf_farg(g,f,tf_n(g,id,2)) in j>=0 && (ty==1||ty==2||ty==3) && tf_f(g,f,24+j)==ty):
+ ty==3?step && id==root && op==8 && tf_region(g,f,tf_n(g,id,6))==0:
+ tf_fixed_fold_scalar(g,f,id,op,ty);
+/// Scope the row walk to a single declared function body.
+fn tf_fixed_fold_body(g:ints,f:int,step:bool) -> bool =
+ let lo=(f>1?tf_f(g,f-1,1):0)+1,root=tf_f(g,f,1) in
+ lo<1||root<lo||root>ints_get(g,1,0)?false:
+ iterate(tf_fixed_fold_row,root-lo+1,true,g,f,lo,root,step);
+/// A borrowed capture must be a non-owner direct parameter, never another name for the accumulator.
+fn tf_fixed_fold_cap(ok:bool,i:int,g:ints,f:int,node:int) -> bool =
+ let id=tf_n(g,node,8+i),ty=tf_n(g,id,1) in
+ ok && (ty==1 || ty==2 || (ty==3 && tf_region(g,f,id)>0));
+/// Admit a single public direct fold over a distinct source, with the original first owner returned.
+fn tf_fixed_fold_ok(s:ints,g:ints,id:int,f:int,caller:int,n:int) -> bool =
+ let body=tf_f(g,f,1),entry=ints_get(g,3,0) in
+ ints_get(s,8,0)==0 && entry==caller && tf_f(g,caller,1)==id && tf_f(g,caller,3)==3 &&
+ tf_region(g,caller,tf_n(g,id,6))>0 && tf_region(g,caller,tf_n(g,id,7))==0 &&
+ (tf_region(g,f,body)==0 || tf_n(g,body,0)==8) &&
+ iterate(tf_fixed_fold_cap,n-2,true,g,caller,id) &&
+ tf_fixed_fold_body(g,f,true) && tf_fixed_fold_body(g,caller,false);
 /// Computes updated state for typed-record frontend op4 46 continue.
 fn tf_op4_46_go(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = f<1 || f>=ints_get(s, 3, 0) || tf_f(g,f,3)!=ty || tf_f(g,f,24+(0))!=ty || tf_f(g,f,24+(1))!=1 || (f46==1 && tf_f(g,f,24+(2))!=1) || tf_n(g,b,1)!=ty ||
    tf_n(g,a,1)!=1+2*f46 || n<2 || n>20-f46 || tf_f(g,f,2)!=n+f46 || tf_np(g,f)>24 ? ints_set(s, 0, 0) :
-   tf_46_end(tf_node(tf_node((iterate(tf_stage_cap,n-2,tf_job(s,6+f46,f,id,0,0),g,id,n-2,f,2+f46)),b),a),g,f46,ints_get(s, 3, 0),f);
+   f46==1 && ty==3 && (tf_direct_owned_fold(g,id)?!tf_fixed_fold_ok(s,g,id,f,ints_get(s,3,0),n):tf_n(g,b,0)!=42) ? ints_set(s,0,0) :
+   tf_46_end(tf_node(tf_node((iterate(tf_stage_cap,n-2,tf_job(s,6+f46,f,id,0,0),g,id,n-2,f,2+f46)),b),a),g,tf_direct_owned_fold(g,id)?0:f46,ints_get(s, 3, 0),f);
 
 /// Computes typed-record frontend base offset register set.
 fn tf_base_reg_s(cur:int,i:int,g:ints) -> int =

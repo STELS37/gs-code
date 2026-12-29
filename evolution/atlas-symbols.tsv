@@ -14820,189 +14820,195 @@ src/selfhost/record-projector.gs:51	tp_pk	(s:ints) -> int	-	Computes typed-recor
 src/selfhost/record-projector.gs:53	tp_fill	(s:ints,i:int,b:int,v:int) -> ints ensures ints_len(result)	-	Updates state for typed-record projection fill.
 src/selfhost/record-projector.gs:55	tf_idx_fn_step	(s:ints,i:int,g:ints) -> ints	-	Updates state for typed-record frontend index function step.
 src/selfhost/record-projector.gs:59	tf_find_fn	(s:ints,g:ints,name:int) -> int	-	Runs iteration for typed-record frontend find function.
-src/selfhost/record-projector.gs:62	tf_dyn_s	(old:int,i:int,g:ints) -> int	-	Computes typed-record frontend dynamic set.
-src/selfhost/record-projector.gs:65	tf_actual_effect	(old:int,i:int,g:ints) -> int	-	The aggregate declaration mask alone does not imply a reachable effect.
-src/selfhost/record-projector.gs:71	tf_label_slot	(s:ints,id:int) -> int	-	use the free tail above all projection scratch arrays.
-src/selfhost/record-projector.gs:76	tf_label_now	(s:ints,id:int) -> ints	-	Define each label once; slot value is record index+1 (zero is absent).
-src/selfhost/record-projector.gs:82	tf_label_target	(s:ints,id:int) -> int	-	Resolve a defined label without confusing absent labels with record zero.
-src/selfhost/record-projector.gs:85	tf_tok_raw	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend token.
-src/selfhost/record-projector.gs:92	tf_tok	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	operand stack are unchanged; the pair lives in reserved frame slots.
-src/selfhost/record-projector.gs:97	tf_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for typed-record frontend set 5 slots.
-src/selfhost/record-projector.gs:101	tf_t0	(s:ints,op:int) -> ints	-	Computes updated state for typed-record frontend t0.
-src/selfhost/record-projector.gs:105	tf_t1	(s:ints,op:int,a:int) -> ints	-	Computes updated state for typed-record frontend t1.
-src/selfhost/record-projector.gs:109	tf_tok4	(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints	-	Computes updated state for typed-record frontend tok4.
-src/selfhost/record-projector.gs:113	tf_job	(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for typed-record frontend job.
-src/selfhost/record-projector.gs:118	tf_node	(s:ints,id:int) -> ints	-	Updates state for typed-record frontend node.
-src/selfhost/record-projector.gs:122	tf_put	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend write.
-src/selfhost/record-projector.gs:126	tf_p0	(s:ints,op:int) -> ints	-	Computes updated state for typed-record frontend p0.
-src/selfhost/record-projector.gs:130	tf_p1	(s:ints,op:int,a:int) -> ints	-	Computes updated state for typed-record frontend p1.
-src/selfhost/record-projector.gs:134	tf_tag	(s:ints,id:int) -> ints	-	Computes updated state for typed-record frontend tag.
-src/selfhost/record-projector.gs:138	tf_bv	(q:ints,op:int,b:int,c:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend bv.
-src/selfhost/record-projector.gs:140	tf_by	(w:ints,op:int,b:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend by.
-src/selfhost/record-projector.gs:143	tf_ld2	(s:ints,a:int) -> ints	-	Computes updated state for typed-record frontend ld2.
-src/selfhost/record-projector.gs:147	tf_st2	(s:ints,a:int) -> ints	-	Computes updated state for typed-record frontend st2.
-src/selfhost/record-projector.gs:151	tf_mv	(s:ints,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend mv.
-src/selfhost/record-projector.gs:155	tf_l66	(s:ints,a:int,v:int) -> ints	-	Computes updated state for typed-record frontend l66.
-src/selfhost/record-projector.gs:159	tf_var_go	(s:ints,t:int,i:int) -> ints	-	Updates state for typed-record frontend variable continue.
-src/selfhost/record-projector.gs:164	tf_var	(s:ints,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend variable.
-src/selfhost/record-projector.gs:168	tf_lit	(s:ints,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend literal.
-src/selfhost/record-projector.gs:173	tf_tk4	(s:ints,o0:int,a0:int,o1:int,a1:int,o2:int,a2:int,o3:int,a3:int) -> ints	-	Computes updated state for typed-record frontend tk4.
-src/selfhost/record-projector.gs:177	tf_safe_addr	(s:ints,k:int,r:int) -> ints	-	Computes updated state for typed-record frontend safe addr.
-src/selfhost/record-projector.gs:181	tf_store_tail_b	(s:ints,k:int,v:int,l:int,trap:int) -> ints	-	Updates state for typed-record frontend store tail byte.
-src/selfhost/record-projector.gs:186	tf_call_arg_go	(s:ints,g:ints,j:int,id:int,p:int,ty:int) -> ints	-	Updates state for typed-record frontend call arg continue.
-src/selfhost/record-projector.gs:193	tf_call_arg	(s:ints,i:int,g:ints,node:int,n:int,callee:int) -> ints	-	Computes updated state for typed-record frontend call arg.
-src/selfhost/record-projector.gs:198	tf_apply_go	(s:ints,g:ints,id:int,f:int,r:int,n:int,np:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend apply continue.
-src/selfhost/record-projector.gs:207	tf_count_gate	(s:ints,k:int,t:int) -> ints	-	Computes updated state for typed-record frontend count gate.
-src/selfhost/record-projector.gs:211	tf_spill_capture	(s:ints,i:int,g:ints,node:int,n:int,k:int) -> ints	-	Computes updated state for typed-record frontend spill capture.
-src/selfhost/record-projector.gs:216	tf_load_cap_go	(s:ints,i:int,k:int,ty:int,p:int) -> ints	-	Updates state for typed-record frontend load capacity continue.
-src/selfhost/record-projector.gs:222	tf_load_capture	(s:ints,i:int,g:ints,node:int,k:int,f:int) -> ints	-	Computes updated state for typed-record frontend load capture.
-src/selfhost/record-projector.gs:227	tf_stage_cap	(s:ints,i:int,g:ints,node:int,n:int,step:int,d:int) -> ints	-	Updates state for typed-record frontend stage capacity.
-src/selfhost/record-projector.gs:231	tf_iter_save	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter save.
-src/selfhost/record-projector.gs:235	tf_iter_pop	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter pop.
-src/selfhost/record-projector.gs:239	tf_iter_load	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter load.
-src/selfhost/record-projector.gs:243	tf_iter_done	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter done.
-src/selfhost/record-projector.gs:247	tf_ld4	(s:ints) -> ints	-	Computes updated state for typed-record frontend ld4.
-src/selfhost/record-projector.gs:251	tf_put4	(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints	-	Computes updated state for typed-record frontend put4.
-src/selfhost/record-projector.gs:255	tf_ld4_p	(s:ints) -> ints	-	Computes updated state for typed-record frontend ld4 p.
-src/selfhost/record-projector.gs:259	tf_st3	(s:ints,v:int,trap:int) -> ints	-	Computes updated state for typed-record frontend st3.
-src/selfhost/record-projector.gs:263	tf_hdr_idx	(s:ints,trap:int) -> ints	-	Computes updated state for typed-record frontend header index.
-src/selfhost/record-projector.gs:267	tf_loop_hdr	(c:ints,q:int,k:int,z:int) -> ints	-	Computes updated state for typed-record frontend loop header.
-src/selfhost/record-projector.gs:271	tf_loop_inc	(w:ints,q:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend loop inc.
-src/selfhost/record-projector.gs:275	tf_iter_z	(b0:ints,g:ints,fnm:int,node:int,owned:bool,trap:int) -> ints	-	Computes updated state for typed-record frontend iter z.
-src/selfhost/record-projector.gs:280	tf_il_op	(op:int) -> int	-	Computes typed-record frontend il opcode.
-src/selfhost/record-projector.gs:283	tf_il_slot	(j:int,k:int,q:int,acc:int) -> int	-	Computes typed-record frontend il slot.
-src/selfhost/record-projector.gs:286	tf_il_ok0	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok0.
-src/selfhost/record-projector.gs:290	tf_il_e0	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e0.
-src/selfhost/record-projector.gs:296	tf_il_ok1	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok1.
-src/selfhost/record-projector.gs:300	tf_il_e1	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e1.
-src/selfhost/record-projector.gs:306	tf_il_ok2	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok2.
-src/selfhost/record-projector.gs:310	tf_il_e2	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e2.
-src/selfhost/record-projector.gs:316	tf_il_ok3	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok3.
-src/selfhost/record-projector.gs:320	tf_il_e3	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e3.
-src/selfhost/record-projector.gs:326	tf_il_ok4	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok4.
-src/selfhost/record-projector.gs:330	tf_il_e4	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e4.
-src/selfhost/record-projector.gs:336	tf_il_ok5	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok5.
-src/selfhost/record-projector.gs:340	tf_il_e5	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e5.
-src/selfhost/record-projector.gs:346	tf_iter_can_inline	(g:ints,f:int,count:int,owned:bool,f5:bool) -> bool	-	Returns whether typed-record frontend iter can inline.
-src/selfhost/record-projector.gs:349	tf_ee_cmp_tok	(op:int) -> int	-	Computes typed-record frontend ee compare token.
-src/selfhost/record-projector.gs:352	tf_ee_flip_op	(op:int) -> int	-	Computes typed-record frontend ee flip opcode.
-src/selfhost/record-projector.gs:355	tf_ee_inv_op	(op:int) -> int	-	Computes typed-record frontend ee inv opcode.
-src/selfhost/record-projector.gs:358	tf_ee_is_var_nm	(g:ints,f:int,id:int,nm:int) -> bool	-	Returns whether typed-record frontend ee is variable nm.
-src/selfhost/record-projector.gs:361	tf_ee_is_acc	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee is acc.
-src/selfhost/record-projector.gs:364	tf_ee_is_noop	(g:ints,f:int,arm:int,cop:int,lit:int) -> bool	-	Returns whether typed-record frontend ee is noop.
-src/selfhost/record-projector.gs:367	tf_ee_ok0	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok0.
-src/selfhost/record-projector.gs:370	tf_ee_e0	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e0.
-src/selfhost/record-projector.gs:374	tf_ee_ok1	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok1.
-src/selfhost/record-projector.gs:378	tf_ee_e1	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e1.
-src/selfhost/record-projector.gs:383	tf_ee_ok2	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok2.
-src/selfhost/record-projector.gs:387	tf_ee_e2	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e2.
-src/selfhost/record-projector.gs:392	tf_ee_emit_body	(s:ints,g:ints,f:int,body:int,nm:int,rhs:int,acc:int,z:int) -> ints	-	Computes updated state for typed-record frontend ee emit body.
-src/selfhost/record-projector.gs:411	tf_iter_ee_guard	(s:ints,g:ints,f:int,owned:bool,f5:bool,acc:int,z:int) -> ints	-	Computes updated state for typed-record frontend iter ee guard.
-src/selfhost/record-projector.gs:419	tf_iter_tail2	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,f5:bool,k:int,q:int,acc:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend iter tail2.
-src/selfhost/record-projector.gs:428	tf_fe_addr	(d:ints,use_scr:bool,q:int,sr:int,soff:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend fe addr.
-src/selfhost/record-projector.gs:430	tf_fe_end	(el0:ints,use_scr:bool,elem:int,z:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend fe end.
-src/selfhost/record-projector.gs:433	tf_fold_end	(h0:ints,use_scr:bool,dep:int,q:int,lpz:int,zpz:int,trap:int) -> ints	-	Computes updated state for typed-record frontend fold end.
-src/selfhost/record-projector.gs:437	tf_fb_scr	(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend function slot base scr.
-src/selfhost/record-projector.gs:439	tf_loop_acc	(k:int,count:int,floor:int) -> int	-	Capture pairs occupy a strip before the loop-local accumulator.
-src/selfhost/record-projector.gs:441	tf_fold_tail_go	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend fold tail continue.
-src/selfhost/record-projector.gs:447	tf_fold_tail_b	(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints	-	Updates state for typed-record frontend fold tail byte.
-src/selfhost/record-projector.gs:453	tf_prepend_tail2	(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend prepend tail2.
-src/selfhost/record-projector.gs:460	tf_ce_idx	(j:ints,k:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend ce index.
-src/selfhost/record-projector.gs:462	tf_concat_elem	(s:ints,i:int,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend concat elem.
-src/selfhost/record-projector.gs:467	tf_bin	(s:ints,op:int,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend binary.
-src/selfhost/record-projector.gs:475	tf_op7_end	(z0:ints,r:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend op7 end.
-src/selfhost/record-projector.gs:482	tf_46_end	(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend 46 end.
-src/selfhost/record-projector.gs:484	tf_op4_46_go	(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints	-	Computes updated state for typed-record frontend op4 46 continue.
-src/selfhost/record-projector.gs:491	tf_base_reg_s	(cur:int,i:int,g:ints) -> int	-	Computes typed-record frontend base offset register set.
-src/selfhost/record-projector.gs:494	tf_base_reg	(g:ints,fnm:int,id:int) -> int	-	Runs iteration for typed-record frontend base offset register.
-src/selfhost/record-projector.gs:497	tf_reg_len	(s:ints,g:ints,fnm:int,x:int) -> ints	-	Computes updated state for typed-record frontend register length.
-src/selfhost/record-projector.gs:505	tf_op6_47	(s:ints,g:ints,fnm:int,a:int) -> ints	-	Computes updated state for typed-record frontend op6 47.
-src/selfhost/record-projector.gs:509	tf_op7_cat	(s:ints,g:ints,fnm:int,rl:int,rr:int,b:int,c:int,l:int) -> ints	-	Computes updated state for typed-record frontend op7 cat.
-src/selfhost/record-projector.gs:522	tf_op7_go	(s:ints,g:ints,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend op7 continue.
-src/selfhost/record-projector.gs:536	tf_effect_desc	(k:int) -> int	-	job shape. Zero means unsupported; seven special tree rows and the\n/// existing guard-pinned opcode 148 route stay explicit.
-src/selfhost/record-projector.gs:540	tf_effect_recipe	(k:int) -> int	-	Map the admitted typed primitive to its existing S4 record recipe.
-src/selfhost/record-projector.gs:542	tf_effect_tree	(s:ints,g:ints,id:int,k:int,n:int,a:int,b:int,c:int) -> ints	-	Schedule exactly the existing tree jobs and arity guard.
-src/selfhost/record-projector.gs:551	tf_expr_go	(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints	-	Computes updated state for typed-record frontend expression continue.
-src/selfhost/record-projector.gs:598	tf_dispatch_b	(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for typed-record frontend dispatch byte.
-src/selfhost/record-projector.gs:612	tf_dispatch	(s:ints,g:ints,p:int) -> ints	-	Computes updated state for typed-record frontend dispatch.
-src/selfhost/record-projector.gs:616	tf_tick	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick.
-src/selfhost/record-projector.gs:621	tf_extent_eq	(s:ints,slot:int,exact:int,trap:int) -> ints	-	Computes updated state for typed-record frontend extent compare equal.
-src/selfhost/record-projector.gs:625	tf_reg_sz	(g:ints,r:int) -> int	-	Computes typed-record frontend register sz.
-src/selfhost/record-projector.gs:629	tf_reg_off_s	(a:int,k:int,g:ints) -> int	-	Computes typed-record frontend register offset set.
-src/selfhost/record-projector.gs:631	tf_gate_loan_go	(s:ints,g:ints,i:int,f:int,region:int,t:int) -> ints	-	Updates state for typed-record frontend gate loan continue.
-src/selfhost/record-projector.gs:638	tf_gate_loan	(s:ints,i:int,g:ints,f:int) -> ints	-	Computes updated state for typed-record frontend gate loan.
-src/selfhost/record-projector.gs:642	tf_gate_b	(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints	-	Updates state for typed-record frontend gate byte.
-src/selfhost/record-projector.gs:649	tf_public_save	(s:ints,i:int,np:int) -> ints	-	Computes updated state for typed-record frontend public save.
-src/selfhost/record-projector.gs:653	tf_pp_hi	(a:ints,hi:bool,np:int,incoming:int,p:int) -> ints	-	Computes updated state for typed-record frontend pp hi.
-src/selfhost/record-projector.gs:657	tf_pp_emit	(s:ints,g:ints,f:int,i:int,np:int,p:int,r:int,total:int) -> ints	-	Computes updated state for typed-record frontend pp emit.
-src/selfhost/record-projector.gs:663	tf_public_param	(s:ints,i:int,g:ints,f:int,np:int) -> ints	-	Computes updated state for typed-record frontend public param.
-src/selfhost/record-projector.gs:669	tf_done	(s:ints,own:bool,is5:bool,f:int) -> ints	-	Updates state for typed-record frontend done.
-src/selfhost/record-projector.gs:678	tp_mark_arg	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Computes updated state for typed-record projection mark arg.
-src/selfhost/record-projector.gs:685	tp_mark_set	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Updates state for typed-record projection mark set.
-src/selfhost/record-projector.gs:691	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Computes updated state for typed-record projection mark d.
-src/selfhost/record-projector.gs:711	tp_mark	(s:ints,i:int,g:ints,n:int) -> ints	-	Computes updated state for typed-record projection mark.
-src/selfhost/record-projector.gs:716	tp_assign	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign.
-src/selfhost/record-projector.gs:722	tp_cond_arm	(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection cond arm.
-src/selfhost/record-projector.gs:724	tp_bool_arm	(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection boolean arm.
-src/selfhost/record-projector.gs:727	tp_push_arg	(s:ints,j:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection push arg.
-src/selfhost/record-projector.gs:736	tp_iter_push_cap	(s:ints,i:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection iter push capacity.
-src/selfhost/record-projector.gs:741	tp_lower1	(s:ints,a:int,op:int) -> ints	-	Emit existing 1-operand lowered record in the same order.
-src/selfhost/record-projector.gs:746	tp_lower2	(s:ints,a:int,b:int,op:int) -> ints	-	Emit existing 2-operand lowered record in the same order.
-src/selfhost/record-projector.gs:751	tp_lower3	(s:ints,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 3-operand lowered record in the same order.
-src/selfhost/record-projector.gs:756	tp_lower4	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 4-operand lowered record in the same order.
-src/selfhost/record-projector.gs:761	tp_lower5	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 5-operand lowered record in the same order.
-src/selfhost/record-projector.gs:767	tp_region_get	(s:ints,g:ints,id:int,b:int,c:int) -> ints	-	Read through an admitted direct region param using cached DAG operands.
-src/selfhost/record-projector.gs:775	tp_effect_regular	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit one cached primitive through the existing arity-specific recipes.
-src/selfhost/record-projector.gs:782	tp_op_go	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit a cached typed operation, preserving direct region and scalar operand paths.
-src/selfhost/record-projector.gs:815	tp_op	(s:ints,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection opcode.
-src/selfhost/record-projector.gs:822	tp_row_st	(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection row st.
-src/selfhost/record-projector.gs:824	tp_row	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection row.
-src/selfhost/record-projector.gs:830	tp_is_br	(k:int) -> int	-	Computes typed-record projection is br.
-src/selfhost/record-projector.gs:832	tp_has_br_s	(a:int,i:int,g:ints,lo:int,s:ints) -> int	-	Computes typed-record projection has br set.
-src/selfhost/record-projector.gs:834	tp_any_br_s	(a:int,i:int,g:ints,lo:int) -> int	-	Computes typed-record projection any br set.
-src/selfhost/record-projector.gs:836	tp_le_copy	(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints	-	Computes updated state for typed-record projection le copy.
-src/selfhost/record-projector.gs:842	tp_ld_root	(s:ints,g:ints,root:int,slot:int) -> ints	-	Computes updated state for typed-record projection ld root.
-src/selfhost/record-projector.gs:846	tp_sh_lca_step	(a:int,i:int,s:ints) -> int	-	Computes typed-record projection sh lca step.
-src/selfhost/record-projector.gs:852	tp_sh_lca_done	(s:ints,res:int) -> bool	-	Returns whether typed-record projection sh lca done.
-src/selfhost/record-projector.gs:855	tp_sh_lca_more	(s:ints,res:int) -> int	-	Runs iteration for typed-record projection sh lca more.
-src/selfhost/record-projector.gs:858	tp_sh_lca	(s:ints,b1:int,b2:int) -> int	-	Runs iteration for typed-record projection sh lca.
-src/selfhost/record-projector.gs:864	tp_sh_merge	(s:ints,x:int,lo:int,id:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge.
-src/selfhost/record-projector.gs:870	tp_sh_merge_j	(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge j.
-src/selfhost/record-projector.gs:874	tp_sh_dom_one	(s:ints,i:int,g:ints,lo:int,root:int) -> ints	-	Computes updated state for typed-record projection sh dom one.
-src/selfhost/record-projector.gs:882	tp_sh_link_one	(s:ints,i:int,span:int) -> ints	-	Computes updated state for typed-record projection sh link one.
-src/selfhost/record-projector.gs:890	tp_sh_push	(s:ints,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh push.
-src/selfhost/record-projector.gs:896	tp_sh_push_opt	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh push opt.
-src/selfhost/record-projector.gs:900	tp_sh_br_push	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh br push.
-src/selfhost/record-projector.gs:904	tp_sh_arm_end	(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints	-	Computes updated state for typed-record projection sh arm end.
-src/selfhost/record-projector.gs:911	tp_loop_set	(s:ints,lc:int,lb:int,rs:int) -> ints	-	Updates state for typed-record projection loop set.
-src/selfhost/record-projector.gs:915	tp_loop_enter2	(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop enter2.
-src/selfhost/record-projector.gs:923	tp_loop_enter	(s:ints,arg:int,rs:int) -> ints	-	Computes updated state for typed-record projection loop enter.
-src/selfhost/record-projector.gs:928	tp_loop_exit2	(s:ints,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop exit2.
-src/selfhost/record-projector.gs:932	tp_loop_exit	(s:ints,arg:int) -> ints	-	Computes updated state for typed-record projection loop exit.
-src/selfhost/record-projector.gs:937	tp_sh_exec	(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh exec.
-src/selfhost/record-projector.gs:950	tp_sh_step	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection sh step.
-src/selfhost/record-projector.gs:957	tp_shbr_end	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr end.
-src/selfhost/record-projector.gs:961	tp_shbr_more	(s:ints,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection shbr more.
-src/selfhost/record-projector.gs:965	tp_shbr_run	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr run.
-src/selfhost/record-projector.gs:969	tp_shbr_root	(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints	-	Updates state for typed-record projection shbr root.
-src/selfhost/record-projector.gs:973	tp_root	(s:ints,g:ints,root:int,np:int) -> ints	-	Computes updated state for typed-record projection root.
-src/selfhost/record-projector.gs:979	tp_assign_if	(s:ints,span:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign conditional.
-src/selfhost/record-projector.gs:985	tf_prologue_base	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	vectors use frame variant 1; region/storage vectors retain variant 0.
-src/selfhost/record-projector.gs:989	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints	-	Reserve a disjoint pair after every live frame slot (including public saves).
-src/selfhost/record-projector.gs:997	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
-src/selfhost/record-projector.gs:1001	tf_tree_need_s	(old:int,i:int,g:ints,lo:int) -> int	-	Compute the maximum tree-only local extent over this function's typed rows.
-src/selfhost/record-projector.gs:1007	tf_tree_need	(g:ints,f:int,root:int) -> int	-	Retain the legacy twenty local slots unless a valid loop needs more.
-src/selfhost/record-projector.gs:1012	tf_tree_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool) -> ints	-	Use the same mode-specific frame cap as DAG projection.
-src/selfhost/record-projector.gs:1018	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
-src/selfhost/record-projector.gs:1023	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
-src/selfhost/record-projector.gs:1032	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
-src/selfhost/record-projector.gs:1039	tf_function	(s:ints,i:int,g:ints) -> ints	-	Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
-src/selfhost/record-projector.gs:1044	tf_fix_ref	(s:ints,p:int,id:int) -> ints	-	Resolve one recorded label only if it names an emitted record.
-src/selfhost/record-projector.gs:1049	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Resolve the admitted branch, call, and trap reference fields.
-src/selfhost/record-projector.gs:1055	tf_fix	(s:ints,i:int) -> ints	-	Resolve one final record without publishing an unresolved label.
-src/selfhost/record-projector.gs:1060	tf_finish_publish	(s:ints,count:int,start:int,n:int) -> ints	-	Publish only from the single completed fix pass, never replay its writes.
-src/selfhost/record-projector.gs:1064	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Publish only after all label and entry references have resolved.
-src/selfhost/record-projector.gs:1070	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
+src/selfhost/record-projector.gs:62	tf_direct_owned_fold	(g:ints,id:int) -> bool	-	Recognize a region-valued fold whose input and initial state are direct region parameters.
+src/selfhost/record-projector.gs:67	tf_dyn_s	(old:int,i:int,g:ints) -> int	-	Computes typed-record frontend dynamic set.
+src/selfhost/record-projector.gs:70	tf_actual_effect	(old:int,i:int,g:ints) -> int	-	The aggregate declaration mask alone does not imply a reachable effect.
+src/selfhost/record-projector.gs:76	tf_label_slot	(s:ints,id:int) -> int	-	use the free tail above all projection scratch arrays.
+src/selfhost/record-projector.gs:81	tf_label_now	(s:ints,id:int) -> ints	-	Define each label once; slot value is record index+1 (zero is absent).
+src/selfhost/record-projector.gs:87	tf_label_target	(s:ints,id:int) -> int	-	Resolve a defined label without confusing absent labels with record zero.
+src/selfhost/record-projector.gs:90	tf_tok_raw	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend token.
+src/selfhost/record-projector.gs:97	tf_tok	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	operand stack are unchanged; the pair lives in reserved frame slots.
+src/selfhost/record-projector.gs:102	tf_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for typed-record frontend set 5 slots.
+src/selfhost/record-projector.gs:106	tf_t0	(s:ints,op:int) -> ints	-	Computes updated state for typed-record frontend t0.
+src/selfhost/record-projector.gs:110	tf_t1	(s:ints,op:int,a:int) -> ints	-	Computes updated state for typed-record frontend t1.
+src/selfhost/record-projector.gs:114	tf_tok4	(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints	-	Computes updated state for typed-record frontend tok4.
+src/selfhost/record-projector.gs:118	tf_job	(s:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for typed-record frontend job.
+src/selfhost/record-projector.gs:123	tf_node	(s:ints,id:int) -> ints	-	Updates state for typed-record frontend node.
+src/selfhost/record-projector.gs:127	tf_put	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend write.
+src/selfhost/record-projector.gs:131	tf_p0	(s:ints,op:int) -> ints	-	Computes updated state for typed-record frontend p0.
+src/selfhost/record-projector.gs:135	tf_p1	(s:ints,op:int,a:int) -> ints	-	Computes updated state for typed-record frontend p1.
+src/selfhost/record-projector.gs:139	tf_tag	(s:ints,id:int) -> ints	-	Computes updated state for typed-record frontend tag.
+src/selfhost/record-projector.gs:143	tf_bv	(q:ints,op:int,b:int,c:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend bv.
+src/selfhost/record-projector.gs:145	tf_by	(w:ints,op:int,b:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend by.
+src/selfhost/record-projector.gs:148	tf_ld2	(s:ints,a:int) -> ints	-	Computes updated state for typed-record frontend ld2.
+src/selfhost/record-projector.gs:152	tf_st2	(s:ints,a:int) -> ints	-	Computes updated state for typed-record frontend st2.
+src/selfhost/record-projector.gs:156	tf_mv	(s:ints,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend mv.
+src/selfhost/record-projector.gs:160	tf_l66	(s:ints,a:int,v:int) -> ints	-	Computes updated state for typed-record frontend l66.
+src/selfhost/record-projector.gs:164	tf_var_go	(s:ints,t:int,i:int) -> ints	-	Updates state for typed-record frontend variable continue.
+src/selfhost/record-projector.gs:169	tf_var	(s:ints,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend variable.
+src/selfhost/record-projector.gs:173	tf_lit	(s:ints,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend literal.
+src/selfhost/record-projector.gs:178	tf_tk4	(s:ints,o0:int,a0:int,o1:int,a1:int,o2:int,a2:int,o3:int,a3:int) -> ints	-	Computes updated state for typed-record frontend tk4.
+src/selfhost/record-projector.gs:182	tf_safe_addr	(s:ints,k:int,r:int) -> ints	-	Computes updated state for typed-record frontend safe addr.
+src/selfhost/record-projector.gs:186	tf_store_tail_b	(s:ints,k:int,v:int,l:int,trap:int) -> ints	-	Updates state for typed-record frontend store tail byte.
+src/selfhost/record-projector.gs:191	tf_call_arg_go	(s:ints,g:ints,j:int,id:int,p:int,ty:int) -> ints	-	Updates state for typed-record frontend call arg continue.
+src/selfhost/record-projector.gs:198	tf_call_arg	(s:ints,i:int,g:ints,node:int,n:int,callee:int) -> ints	-	Computes updated state for typed-record frontend call arg.
+src/selfhost/record-projector.gs:203	tf_apply_go	(s:ints,g:ints,id:int,f:int,r:int,n:int,np:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend apply continue.
+src/selfhost/record-projector.gs:212	tf_count_gate	(s:ints,k:int,t:int) -> ints	-	Computes updated state for typed-record frontend count gate.
+src/selfhost/record-projector.gs:216	tf_spill_capture	(s:ints,i:int,g:ints,node:int,n:int,k:int) -> ints	-	Computes updated state for typed-record frontend spill capture.
+src/selfhost/record-projector.gs:221	tf_load_cap_go	(s:ints,i:int,k:int,ty:int,p:int) -> ints	-	Updates state for typed-record frontend load capacity continue.
+src/selfhost/record-projector.gs:227	tf_load_capture	(s:ints,i:int,g:ints,node:int,k:int,f:int) -> ints	-	Computes updated state for typed-record frontend load capture.
+src/selfhost/record-projector.gs:232	tf_stage_cap	(s:ints,i:int,g:ints,node:int,n:int,step:int,d:int) -> ints	-	Updates state for typed-record frontend stage capacity.
+src/selfhost/record-projector.gs:236	tf_iter_save	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter save.
+src/selfhost/record-projector.gs:240	tf_iter_pop	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter pop.
+src/selfhost/record-projector.gs:244	tf_iter_load	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter load.
+src/selfhost/record-projector.gs:248	tf_iter_done	(s:ints,owned:bool,f5:bool,acc:int) -> ints	-	Computes updated state for typed-record frontend iter done.
+src/selfhost/record-projector.gs:252	tf_ld4	(s:ints) -> ints	-	Computes updated state for typed-record frontend ld4.
+src/selfhost/record-projector.gs:256	tf_put4	(s:ints,o0:int,a0:int,b0:int,c0:int,o1:int,a1:int,b1:int,c1:int,o2:int,a2:int,b2:int,c2:int,o3:int,a3:int,b3:int,c3:int) -> ints	-	Computes updated state for typed-record frontend put4.
+src/selfhost/record-projector.gs:260	tf_ld4_p	(s:ints) -> ints	-	Computes updated state for typed-record frontend ld4 p.
+src/selfhost/record-projector.gs:264	tf_st3	(s:ints,v:int,trap:int) -> ints	-	Computes updated state for typed-record frontend st3.
+src/selfhost/record-projector.gs:268	tf_hdr_idx	(s:ints,trap:int) -> ints	-	Computes updated state for typed-record frontend header index.
+src/selfhost/record-projector.gs:272	tf_loop_hdr	(c:ints,q:int,k:int,z:int) -> ints	-	Computes updated state for typed-record frontend loop header.
+src/selfhost/record-projector.gs:276	tf_loop_inc	(w:ints,q:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend loop inc.
+src/selfhost/record-projector.gs:280	tf_iter_z	(b0:ints,g:ints,fnm:int,node:int,owned:bool,trap:int) -> ints	-	Computes updated state for typed-record frontend iter z.
+src/selfhost/record-projector.gs:285	tf_il_op	(op:int) -> int	-	Computes typed-record frontend il opcode.
+src/selfhost/record-projector.gs:288	tf_il_slot	(j:int,k:int,q:int,acc:int) -> int	-	Computes typed-record frontend il slot.
+src/selfhost/record-projector.gs:291	tf_il_ok0	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok0.
+src/selfhost/record-projector.gs:295	tf_il_e0	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e0.
+src/selfhost/record-projector.gs:301	tf_il_ok1	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok1.
+src/selfhost/record-projector.gs:305	tf_il_e1	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e1.
+src/selfhost/record-projector.gs:311	tf_il_ok2	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok2.
+src/selfhost/record-projector.gs:315	tf_il_e2	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e2.
+src/selfhost/record-projector.gs:321	tf_il_ok3	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok3.
+src/selfhost/record-projector.gs:325	tf_il_e3	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e3.
+src/selfhost/record-projector.gs:331	tf_il_ok4	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok4.
+src/selfhost/record-projector.gs:335	tf_il_e4	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e4.
+src/selfhost/record-projector.gs:341	tf_il_ok5	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend il ok5.
+src/selfhost/record-projector.gs:345	tf_il_e5	(s:ints,g:ints,f:int,id:int,k:int,q:int,acc:int) -> ints	-	Computes updated state for typed-record frontend il e5.
+src/selfhost/record-projector.gs:351	tf_iter_can_inline	(g:ints,f:int,count:int,owned:bool,f5:bool) -> bool	-	Returns whether typed-record frontend iter can inline.
+src/selfhost/record-projector.gs:354	tf_ee_cmp_tok	(op:int) -> int	-	Computes typed-record frontend ee compare token.
+src/selfhost/record-projector.gs:357	tf_ee_flip_op	(op:int) -> int	-	Computes typed-record frontend ee flip opcode.
+src/selfhost/record-projector.gs:360	tf_ee_inv_op	(op:int) -> int	-	Computes typed-record frontend ee inv opcode.
+src/selfhost/record-projector.gs:363	tf_ee_is_var_nm	(g:ints,f:int,id:int,nm:int) -> bool	-	Returns whether typed-record frontend ee is variable nm.
+src/selfhost/record-projector.gs:366	tf_ee_is_acc	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee is acc.
+src/selfhost/record-projector.gs:369	tf_ee_is_noop	(g:ints,f:int,arm:int,cop:int,lit:int) -> bool	-	Returns whether typed-record frontend ee is noop.
+src/selfhost/record-projector.gs:372	tf_ee_ok0	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok0.
+src/selfhost/record-projector.gs:375	tf_ee_e0	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e0.
+src/selfhost/record-projector.gs:379	tf_ee_ok1	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok1.
+src/selfhost/record-projector.gs:383	tf_ee_e1	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e1.
+src/selfhost/record-projector.gs:388	tf_ee_ok2	(g:ints,f:int,id:int) -> bool	-	Returns whether typed-record frontend ee ok2.
+src/selfhost/record-projector.gs:392	tf_ee_e2	(s:ints,g:ints,f:int,id:int,acc:int) -> ints	-	Computes updated state for typed-record frontend ee e2.
+src/selfhost/record-projector.gs:397	tf_ee_emit_body	(s:ints,g:ints,f:int,body:int,nm:int,rhs:int,acc:int,z:int) -> ints	-	Computes updated state for typed-record frontend ee emit body.
+src/selfhost/record-projector.gs:416	tf_iter_ee_guard	(s:ints,g:ints,f:int,owned:bool,f5:bool,acc:int,z:int) -> ints	-	Computes updated state for typed-record frontend iter ee guard.
+src/selfhost/record-projector.gs:424	tf_iter_tail2	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,f5:bool,k:int,q:int,acc:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend iter tail2.
+src/selfhost/record-projector.gs:433	tf_fe_addr	(d:ints,use_scr:bool,q:int,sr:int,soff:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend fe addr.
+src/selfhost/record-projector.gs:435	tf_fe_end	(el0:ints,use_scr:bool,elem:int,z:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend fe end.
+src/selfhost/record-projector.gs:438	tf_fold_end	(h0:ints,use_scr:bool,dep:int,q:int,lpz:int,zpz:int,trap:int) -> ints	-	Computes updated state for typed-record frontend fold end.
+src/selfhost/record-projector.gs:442	tf_fb_scr	(b0:ints,use_scr:bool,dep:int,soff:int,base:int,q:int,k:int,lk:int,elem:int,lcp:int,zcp:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend function slot base scr.
+src/selfhost/record-projector.gs:444	tf_loop_acc	(k:int,count:int,floor:int) -> int	-	Capture pairs occupy a strip before the loop-local accumulator.
+src/selfhost/record-projector.gs:446	tf_fold_tail_go	(s:ints,g:ints,f:int,node:int,fnm:int,count:int,np:int,owned:bool,sr:int,use_scr:bool,k:int,l:int,z:int) -> ints	-	Computes updated state for typed-record frontend fold tail continue.
+src/selfhost/record-projector.gs:452	tf_fold_tail_b	(s:ints,g:ints,f:int,node:int,fnm:int,owned:bool,sr:int) -> ints	-	Updates state for typed-record frontend fold tail byte.
+src/selfhost/record-projector.gs:458	tf_prepend_tail2	(s:ints,k:int,val:int,len:int,idx:int,tmp:int,l:int,z:int,trap:int) -> ints	-	Computes updated state for typed-record frontend prepend tail2.
+src/selfhost/record-projector.gs:465	tf_ce_idx	(j:ints,k:int,trap:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend ce index.
+src/selfhost/record-projector.gs:467	tf_concat_elem	(s:ints,i:int,g:ints,id:int) -> ints	-	Computes updated state for typed-record frontend concat elem.
+src/selfhost/record-projector.gs:472	tf_bin	(s:ints,op:int,a:int,b:int) -> ints	-	Computes updated state for typed-record frontend binary.
+src/selfhost/record-projector.gs:480	tf_op7_end	(z0:ints,r:int,a:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend op7 end.
+src/selfhost/record-projector.gs:487	tf_46_end	(z:ints,g:ints,f46:int,fnm:int,f:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record frontend 46 end.
+src/selfhost/record-projector.gs:489	tf_fixed_fold_scalar	(g:ints,f:int,id:int,op:int,ty:int) -> bool	-	Accept only pure scalar operation rows and direct reads from actual region parameters.
+src/selfhost/record-projector.gs:494	tf_fixed_fold_row	(ok:bool,i:int,g:ints,f:int,lo:int,root:int,step:bool) -> bool	-	Check every typed row, not just the root: reject an interior call, update or computed region.
+src/selfhost/record-projector.gs:502	tf_fixed_fold_body	(g:ints,f:int,step:bool) -> bool	-	Scope the row walk to a single declared function body.
+src/selfhost/record-projector.gs:507	tf_fixed_fold_cap	(ok:bool,i:int,g:ints,f:int,node:int) -> bool	-	A borrowed capture must be a non-owner direct parameter, never another name for the accumulator.
+src/selfhost/record-projector.gs:511	tf_fixed_fold_ok	(s:ints,g:ints,id:int,f:int,caller:int,n:int) -> bool	-	Admit a single public direct fold over a distinct source, with the original first owner returned.
+src/selfhost/record-projector.gs:519	tf_op4_46_go	(s:ints,g:ints,id:int,f:int,ty:int,a:int,b:int,n:int,f46:int) -> ints	-	Computes updated state for typed-record frontend op4 46 continue.
+src/selfhost/record-projector.gs:527	tf_base_reg_s	(cur:int,i:int,g:ints) -> int	-	Computes typed-record frontend base offset register set.
+src/selfhost/record-projector.gs:530	tf_base_reg	(g:ints,fnm:int,id:int) -> int	-	Runs iteration for typed-record frontend base offset register.
+src/selfhost/record-projector.gs:533	tf_reg_len	(s:ints,g:ints,fnm:int,x:int) -> ints	-	Computes updated state for typed-record frontend register length.
+src/selfhost/record-projector.gs:541	tf_op6_47	(s:ints,g:ints,fnm:int,a:int) -> ints	-	Computes updated state for typed-record frontend op6 47.
+src/selfhost/record-projector.gs:545	tf_op7_cat	(s:ints,g:ints,fnm:int,rl:int,rr:int,b:int,c:int,l:int) -> ints	-	Computes updated state for typed-record frontend op7 cat.
+src/selfhost/record-projector.gs:558	tf_op7_go	(s:ints,g:ints,a:int,b:int,c:int) -> ints	-	Computes updated state for typed-record frontend op7 continue.
+src/selfhost/record-projector.gs:572	tf_effect_desc	(k:int) -> int	-	job shape. Zero means unsupported; seven special tree rows and the\n/// existing guard-pinned opcode 148 route stay explicit.
+src/selfhost/record-projector.gs:576	tf_effect_recipe	(k:int) -> int	-	Map the admitted typed primitive to its existing S4 record recipe.
+src/selfhost/record-projector.gs:578	tf_effect_tree	(s:ints,g:ints,id:int,k:int,n:int,a:int,b:int,c:int) -> ints	-	Schedule exactly the existing tree jobs and arity guard.
+src/selfhost/record-projector.gs:587	tf_expr_go	(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> ints	-	Computes updated state for typed-record frontend expression continue.
+src/selfhost/record-projector.gs:634	tf_dispatch_b	(s:ints,g:ints,k:int,a:int,b:int,c:int,d:int) -> ints	-	Computes updated state for typed-record frontend dispatch byte.
+src/selfhost/record-projector.gs:648	tf_dispatch	(s:ints,g:ints,p:int) -> ints	-	Computes updated state for typed-record frontend dispatch.
+src/selfhost/record-projector.gs:652	tf_tick	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick.
+src/selfhost/record-projector.gs:657	tf_extent_eq	(s:ints,slot:int,exact:int,trap:int) -> ints	-	Computes updated state for typed-record frontend extent compare equal.
+src/selfhost/record-projector.gs:661	tf_reg_sz	(g:ints,r:int) -> int	-	Computes typed-record frontend register sz.
+src/selfhost/record-projector.gs:665	tf_reg_off_s	(a:int,k:int,g:ints) -> int	-	Computes typed-record frontend register offset set.
+src/selfhost/record-projector.gs:667	tf_gate_loan_go	(s:ints,g:ints,i:int,f:int,region:int,t:int) -> ints	-	Updates state for typed-record frontend gate loan continue.
+src/selfhost/record-projector.gs:674	tf_gate_loan	(s:ints,i:int,g:ints,f:int) -> ints	-	Computes updated state for typed-record frontend gate loan.
+src/selfhost/record-projector.gs:678	tf_gate_b	(s:ints,f:int,g:ints,owner:int,a:int,b:int,c:int,d:int,e:int,f2:int,g2:int,extent:int) -> ints	-	Updates state for typed-record frontend gate byte.
+src/selfhost/record-projector.gs:685	tf_public_save	(s:ints,i:int,np:int) -> ints	-	Computes updated state for typed-record frontend public save.
+src/selfhost/record-projector.gs:689	tf_pp_hi	(a:ints,hi:bool,np:int,incoming:int,p:int) -> ints	-	Computes updated state for typed-record frontend pp hi.
+src/selfhost/record-projector.gs:693	tf_pp_emit	(s:ints,g:ints,f:int,i:int,np:int,p:int,r:int,total:int) -> ints	-	Computes updated state for typed-record frontend pp emit.
+src/selfhost/record-projector.gs:699	tf_public_param	(s:ints,i:int,g:ints,f:int,np:int) -> ints	-	Computes updated state for typed-record frontend public param.
+src/selfhost/record-projector.gs:705	tf_done	(s:ints,own:bool,is5:bool,f:int) -> ints	-	Updates state for typed-record frontend done.
+src/selfhost/record-projector.gs:714	tp_mark_arg	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Computes updated state for typed-record projection mark arg.
+src/selfhost/record-projector.gs:721	tp_mark_set	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Updates state for typed-record projection mark set.
+src/selfhost/record-projector.gs:727	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Computes updated state for typed-record projection mark d.
+src/selfhost/record-projector.gs:747	tp_mark	(s:ints,i:int,g:ints,n:int) -> ints	-	Computes updated state for typed-record projection mark.
+src/selfhost/record-projector.gs:752	tp_assign	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign.
+src/selfhost/record-projector.gs:758	tp_cond_arm	(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection cond arm.
+src/selfhost/record-projector.gs:760	tp_bool_arm	(s:ints,v:int,is_v:bool,k:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection boolean arm.
+src/selfhost/record-projector.gs:763	tp_push_arg	(s:ints,j:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection push arg.
+src/selfhost/record-projector.gs:772	tp_iter_push_cap	(s:ints,i:int,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection iter push capacity.
+src/selfhost/record-projector.gs:777	tp_lower1	(s:ints,a:int,op:int) -> ints	-	Emit existing 1-operand lowered record in the same order.
+src/selfhost/record-projector.gs:782	tp_lower2	(s:ints,a:int,b:int,op:int) -> ints	-	Emit existing 2-operand lowered record in the same order.
+src/selfhost/record-projector.gs:787	tp_lower3	(s:ints,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 3-operand lowered record in the same order.
+src/selfhost/record-projector.gs:792	tp_lower4	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 4-operand lowered record in the same order.
+src/selfhost/record-projector.gs:797	tp_lower5	(s:ints,g:ints,id:int,np:int,a:int,b:int,c:int,op:int) -> ints	-	Emit existing 5-operand lowered record in the same order.
+src/selfhost/record-projector.gs:803	tp_region_get	(s:ints,g:ints,id:int,b:int,c:int) -> ints	-	Read through an admitted direct region param using cached DAG operands.
+src/selfhost/record-projector.gs:811	tp_effect_regular	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit one cached primitive through the existing arity-specific recipes.
+src/selfhost/record-projector.gs:818	tp_op_go	(s:ints,g:ints,id:int,np:int,k:int,a:int,b:int,c:int) -> ints	-	Emit a cached typed operation, preserving direct region and scalar operand paths.
+src/selfhost/record-projector.gs:851	tp_op	(s:ints,g:ints,id:int,np:int) -> ints	-	Computes updated state for typed-record projection opcode.
+src/selfhost/record-projector.gs:858	tp_row_st	(v:ints,ty:int,slot:int) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection row st.
+src/selfhost/record-projector.gs:860	tp_row	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection row.
+src/selfhost/record-projector.gs:866	tp_is_br	(k:int) -> int	-	Computes typed-record projection is br.
+src/selfhost/record-projector.gs:868	tp_has_br_s	(a:int,i:int,g:ints,lo:int,s:ints) -> int	-	Computes typed-record projection has br set.
+src/selfhost/record-projector.gs:870	tp_any_br_s	(a:int,i:int,g:ints,lo:int) -> int	-	Computes typed-record projection any br set.
+src/selfhost/record-projector.gs:872	tp_le_copy	(s:ints,g:ints,lo:int,np:int,src:int,dst:int) -> ints	-	Computes updated state for typed-record projection le copy.
+src/selfhost/record-projector.gs:878	tp_ld_root	(s:ints,g:ints,root:int,slot:int) -> ints	-	Computes updated state for typed-record projection ld root.
+src/selfhost/record-projector.gs:882	tp_sh_lca_step	(a:int,i:int,s:ints) -> int	-	Computes typed-record projection sh lca step.
+src/selfhost/record-projector.gs:888	tp_sh_lca_done	(s:ints,res:int) -> bool	-	Returns whether typed-record projection sh lca done.
+src/selfhost/record-projector.gs:891	tp_sh_lca_more	(s:ints,res:int) -> int	-	Runs iteration for typed-record projection sh lca more.
+src/selfhost/record-projector.gs:894	tp_sh_lca	(s:ints,b1:int,b2:int) -> int	-	Runs iteration for typed-record projection sh lca.
+src/selfhost/record-projector.gs:900	tp_sh_merge	(s:ints,x:int,lo:int,id:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge.
+src/selfhost/record-projector.gs:906	tp_sh_merge_j	(s:ints,j:int,g:ints,id:int,lo:int,blk:int) -> ints	-	Computes updated state for typed-record projection sh merge j.
+src/selfhost/record-projector.gs:910	tp_sh_dom_one	(s:ints,i:int,g:ints,lo:int,root:int) -> ints	-	Computes updated state for typed-record projection sh dom one.
+src/selfhost/record-projector.gs:918	tp_sh_link_one	(s:ints,i:int,span:int) -> ints	-	Computes updated state for typed-record projection sh link one.
+src/selfhost/record-projector.gs:926	tp_sh_push	(s:ints,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh push.
+src/selfhost/record-projector.gs:932	tp_sh_push_opt	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh push opt.
+src/selfhost/record-projector.gs:936	tp_sh_br_push	(s:ints,idx:int) -> ints	-	Computes updated state for typed-record projection sh br push.
+src/selfhost/record-projector.gs:940	tp_sh_arm_end	(s:ints,g:ints,lo:int,np:int,idx:int,arm:int) -> ints	-	Computes updated state for typed-record projection sh arm end.
+src/selfhost/record-projector.gs:947	tp_loop_set	(s:ints,lc:int,lb:int,rs:int) -> ints	-	Updates state for typed-record projection loop set.
+src/selfhost/record-projector.gs:951	tp_loop_enter2	(s:ints,arg:int,rs:int,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop enter2.
+src/selfhost/record-projector.gs:959	tp_loop_enter	(s:ints,arg:int,rs:int) -> ints	-	Computes updated state for typed-record projection loop enter.
+src/selfhost/record-projector.gs:964	tp_loop_exit2	(s:ints,lc:int,lb:int,pc:int,pb:int,pr:int) -> ints	-	Computes updated state for typed-record projection loop exit2.
+src/selfhost/record-projector.gs:968	tp_loop_exit	(s:ints,arg:int) -> ints	-	Computes updated state for typed-record projection loop exit.
+src/selfhost/record-projector.gs:973	tp_sh_exec	(s:ints,g:ints,lo:int,np:int,kind:int,arg:int) -> ints	-	Computes updated state for typed-record projection sh exec.
+src/selfhost/record-projector.gs:986	tp_sh_step	(s:ints,i:int,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection sh step.
+src/selfhost/record-projector.gs:993	tp_shbr_end	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr end.
+src/selfhost/record-projector.gs:997	tp_shbr_more	(s:ints,g:ints,lo:int,np:int) -> ints	-	Computes updated state for typed-record projection shbr more.
+src/selfhost/record-projector.gs:1001	tp_shbr_run	(s1:ints,g:ints,root:int,lo:int,np:int) -> ints	-	Updates state for typed-record projection shbr run.
+src/selfhost/record-projector.gs:1005	tp_shbr_root	(s:ints,g:ints,root:int,lo:int,span:int,np:int) -> ints	-	Updates state for typed-record projection shbr root.
+src/selfhost/record-projector.gs:1009	tp_root	(s:ints,g:ints,root:int,np:int) -> ints	-	Computes updated state for typed-record projection root.
+src/selfhost/record-projector.gs:1015	tp_assign_if	(s:ints,span:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign conditional.
+src/selfhost/record-projector.gs:1021	tf_prologue_base	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints ensures ints_len(result)	-	vectors use frame variant 1; region/storage vectors retain variant 0.
+src/selfhost/record-projector.gs:1025	tf_prologue	(s:ints,g:ints,f:int,np:int,cnt:int,pub:bool) -> ints	-	Reserve a disjoint pair after every live frame slot (including public saves).
+src/selfhost/record-projector.gs:1033	tf_tick_blk	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record frontend tick blk.
+src/selfhost/record-projector.gs:1037	tf_tree_need_s	(old:int,i:int,g:ints,lo:int) -> int	-	Compute the maximum tree-only local extent over this function's typed rows.
+src/selfhost/record-projector.gs:1043	tf_tree_need	(g:ints,f:int,root:int) -> int	-	Retain the legacy twenty local slots unless a valid loop needs more.
+src/selfhost/record-projector.gs:1048	tf_tree_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool) -> ints	-	Use the same mode-specific frame cap as DAG projection.
+src/selfhost/record-projector.gs:1054	tf_body	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints ensures ints_len(result)	-	Updates state for typed-record frontend body.
+src/selfhost/record-projector.gs:1059	tf_prep	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend prep.
+src/selfhost/record-projector.gs:1068	tf_function_go	(s:ints,g:ints,f:int,root:int,np:int,pub:bool,own:bool,forced:bool) -> ints	-	Computes updated state for typed-record frontend function continue.
+src/selfhost/record-projector.gs:1075	tf_function	(s:ints,i:int,g:ints) -> ints	-	Select the public raw entry by its low-16 ordinal; bit30 preserves legacy CLI entry ABI.
+src/selfhost/record-projector.gs:1080	tf_fix_ref	(s:ints,p:int,id:int) -> ints	-	Resolve one recorded label only if it names an emitted record.
+src/selfhost/record-projector.gs:1085	tf_fix_b	(s:ints,p:int,op:int,b:int,c:int) -> ints	-	Resolve the admitted branch, call, and trap reference fields.
+src/selfhost/record-projector.gs:1091	tf_fix	(s:ints,i:int) -> ints	-	Resolve one final record without publishing an unresolved label.
+src/selfhost/record-projector.gs:1096	tf_finish_publish	(s:ints,count:int,start:int,n:int) -> ints	-	Publish only from the single completed fix pass, never replay its writes.
+src/selfhost/record-projector.gs:1100	tf_finish	(s:ints,entry:int,n:int) -> ints	-	Publish only after all label and entry references have resolved.
+src/selfhost/record-projector.gs:1106	gs_lower_owned_layout_source	(s:ints,g:ints) -> ints	-	Computes updated state for GS compiler lower owned layout source.
 src/selfhost/riscv64-branch-loop-elf.gs:6	rbl_base	(off:int) -> int	-	Return base byte offset for RISC-V64 branch-loop ELF template.
 src/selfhost/riscv64-branch-loop-elf.gs:89	rbl_n_hi	(n:int) -> int	-	Return high byte of 16-bit instruction/value count.
 src/selfhost/riscv64-branch-loop-elf.gs:91	rbl_n_lo	(n:int) -> int	-	Return low byte of 16-bit instruction/value count.

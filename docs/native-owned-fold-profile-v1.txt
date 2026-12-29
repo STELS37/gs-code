@@ -1,0 +1,31 @@
+Native region-valued fold: fixed first-owner profile v1
+
+The public entry returns its first region. For fold(step, input, initial, ...),
+the fixed profile requires initial to be that direct first region parameter,
+and input to be a distinct direct region parameter. The result has the initial
+region's original length and address. The loop bound is the actual input
+length, not capacity, a zero sentinel, or the owner's scratch header.
+Zero-valued elements are data. Other regions are borrowed for reads only.
+
+The fold is the entire public body. The step either returns the direct first
+owner unchanged or returns one ints_set of that owner. Its index and value may
+use direct scalar arguments, primitive pure scalar expressions, ints_len and
+ints_get on direct regions. Scalar captures are evaluated before the loop.
+A region capture must itself be a direct non-owner parameter. The typed rows
+of both the caller and the step are checked: a scalar result does not hide a
+nested region mutation or call. No captured alias of the owner, same-region
+input, borrowed return, nested write, or arbitrary helper is proved here.
+Unproved direct shapes fail at S3 instead of falling back to scratch lowering.
+This is not general ownership inference. Existing literal-initializer lowering
+is separate; two previously shipped programs are frozen byte-for-byte, not
+promoted to the new profile.
+
+The source oracle covers 35 accepted programs and 20 compile-time rejections.
+35 programs each receive eight input partitions: 245 exact region byte results
+plus 35 canonical all-regions-empty ABI rejections (rc 3, empty output). A
+zero-length owner with nonempty input and a nonempty owner with zero-length
+input are valid. The alternate compile profiles at three stage capacities
+compare the full published bytes, including ordinary fail-closed rejections.
+The 1 MiB bootstrap ceiling and the launcher/public calling convention do not
+change. Unsupported aliases, mixed dynamic geometry and general borrowing
+remain separate language design work.
