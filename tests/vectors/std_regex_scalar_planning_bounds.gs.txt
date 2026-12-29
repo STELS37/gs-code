@@ -1,0 +1,322 @@
+/// Independent division-based planning oracle. No regex is parsed, compiled, or executed.
+/// Product is admissible iff text length is strictly less than floor(2^24/states) after exact range checks.
+fn rbq_linear_ref(p:int,t:int,s:int)->int =
+  p<0 || t<0 || t>65536 || s<=0 || s>256 ? 0 : t<16777216/s ? 1:0;
+fn rbq_pike_ref(t:int,s:int,g:int)->int =
+  t<0 || t>65536 || s<=0 || s>2048 || g<0 || g>8 ? 0 : t<16777216/s ? 1:0;
+/// Every admitted state count gets probes on both sides of the input cap and product cutoff.
+fn rbq_input(s:int,k:int)->int =
+  let q=16777216/s in
+  k==0?-1:k==1?0:k==2?1:k==3?65535:k==4?65536:k==5?65537:
+  k==6?q-3:k==7?q-2:k==8?q-1:k==9?q:q+1;
+fn rbq_linear(ok:int,i:int)->int =
+  let k=i%11 in let s=(i/11)%256+1 in let u=i/2816 in
+  let p=u==0?-1:u==1?0:u==2?1:9223372036854775807 in
+  let t=rbq_input(s,k) in
+  ok==1 && std_regex_within_linear_budget(p,t,s)==rbq_linear_ref(p,t,s) ? 1:0;
+fn rbq_pike(ok:int,i:int)->int =
+  let k=i%11 in let s=(i/11)%2048+1 in let g=i/22528-1 in let t=rbq_input(s,k) in
+  ok==1 && std_regex_pike_within_budget(t,s,g)==rbq_pike_ref(t,s,g) ? 1:0;
+/// Exact finite repeat order, including unbounded -1; difference form independent of direct upper-bound predicate.
+fn rbq_repeat(ok:int,i:int)->int =
+  let lo=i%261-2 in let hi=i/261-2 in
+  let want=lo>=0 && lo<257 && (hi==-1 || (hi-lo)>=0 && (hi-lo)<=256-lo) ? 1:0 in
+  ok==1 && std_regex_repeat_bounds_valid(lo,hi)==want ? 1:0;
+/// Scalar step-cost cap, independently as intersection of nonnegative extents.
+fn rbq_step(ok:int,i:int)->int =
+  let active=i%129-64 in let limit=i/129-64 in
+  let want=active<=0 || limit<=0 ? 0 : active<limit?active:limit in
+  ok==1 && std_regex_step_cost(active,limit)==want ? 1:0;
+/// All small admitted op-count triples; repeated addition rather than product in the reference.
+fn rbq_ops(ok:int,i:int)->int =
+  let p=i%37-4 in let q=(i/37)%37-4 in let r=i/1369-4 in
+  let pp=p<0?0:p in let qq=q<0?0:q in let rr=r<0?0:r in
+  let base=pp+qq+qq+2 in
+  ok==1 && std_regex_nfa_op_count(p,q)==base && std_regex_nfa_op_count_bounded(p,q,r)==base+rr ? 1:0;
+fn rbq_states(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?1:i==4?255:i==5?256:i==6?257:i==7?2047:i==8?2048:i==9?2049:9223372036854775807;
+fn rbq_spans(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?1:i==4?65535:i==5?65536:i==6?65537:9223372036854775807;
+fn rbq_pats(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?1:9223372036854775807;
+fn rbq_groups(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?8:i==4?9:9223372036854775807;
+fn rbq_extreme(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-2:i==3?-1:i==4?0:i==5?1:i==6?255:i==7?256:i==8?257:i==9?9223372036854775806:9223372036854775807;
+
+/// Extreme signed scalar inputs; division oracle checks guards before division.
+fn rbq_linear_wide(ok:int,i:int)->int =
+  let s=rbq_states(i%11) in let t=rbq_spans((i/11)%8) in let p=rbq_pats(i/88) in
+  ok==1 && std_regex_within_linear_budget(p,t,s)==rbq_linear_ref(p,t,s) ? 1:0;
+fn rbq_pike_wide(ok:int,i:int)->int =
+  let s=rbq_states(i%11) in let t=rbq_spans((i/11)%8) in let g=rbq_groups(i/88) in
+  ok==1 && std_regex_pike_within_budget(t,s,g)==rbq_pike_ref(t,s,g) ? 1:0;
+fn rbq_repeat_wide(ok:int,i:int)->int =
+  let lo=rbq_extreme(i%11) in let hi=rbq_extreme(i/11) in
+  let want=lo<0 || lo>256 ? 0 : hi==-1 ? 1 : hi<lo || hi>256 ? 0:1 in
+  ok==1 && std_regex_repeat_bounds_valid(lo,hi)==want ? 1:0;
+fn rbq_step_wide(ok:int,i:int)->int =
+  let a=rbq_extreme(i%11) in let m=rbq_extreme(i/11) in
+  let want=a<=0 || m<=0 ? 0 : a<m?a:m in
+  ok==1 && std_regex_step_cost(a,m)==want ? 1:0;
+/// Arbitrary-precision independent admitted op-count witness group 0.
+fn rbq_ops_wide_0()->bool = std_regex_nfa_op_count((-9223372036854775807-1),(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),(-9223372036854775807-1),9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),-9223372036854775807)==2 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),-9223372036854775807,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),-1)==2 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),-1,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),0)==2 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),0,4611686018427387901)==4611686018427387903 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),0)==2 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),0,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),1)==4 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),1,0)==4 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),7)==16 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),7,7)==23;
+/// Arbitrary-precision independent admitted op-count witness group 1.
+fn rbq_ops_wide_1()->bool = std_regex_nfa_op_count((-9223372036854775807-1),256)==514 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),256,4611686018427387904)==4611686018427388418 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),65536)==131074 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),65536,2147483648)==2147614722 &&
+  std_regex_nfa_op_count((-9223372036854775807-1),4611686018427387902)==9223372036854775806 && std_regex_nfa_op_count_bounded((-9223372036854775807-1),4611686018427387902,1)==9223372036854775807 &&
+  std_regex_nfa_op_count(-9223372036854775807,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,(-9223372036854775807-1),4611686018427387903)==4611686018427387905 &&
+  std_regex_nfa_op_count(-9223372036854775807,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,(-9223372036854775807-1),4611686018427387904)==4611686018427387906 &&
+  std_regex_nfa_op_count(-9223372036854775807,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,(-9223372036854775807-1),9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-9223372036854775807,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,-9223372036854775807,9223372036854775805)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 2.
+fn rbq_ops_wide_2()->bool = std_regex_nfa_op_count(-9223372036854775807,-1)==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,-1,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-9223372036854775807,0)==2 && std_regex_nfa_op_count_bounded(-9223372036854775807,0,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-9223372036854775807,1)==4 && std_regex_nfa_op_count_bounded(-9223372036854775807,1,1)==5 &&
+  std_regex_nfa_op_count(-9223372036854775807,1)==4 && std_regex_nfa_op_count_bounded(-9223372036854775807,1,4611686018427387903)==4611686018427387907 &&
+  std_regex_nfa_op_count(-9223372036854775807,7)==16 && std_regex_nfa_op_count_bounded(-9223372036854775807,7,256)==272 &&
+  std_regex_nfa_op_count(-9223372036854775807,256)==514 && std_regex_nfa_op_count_bounded(-9223372036854775807,256,2)==516 &&
+  std_regex_nfa_op_count(-9223372036854775807,256)==514 && std_regex_nfa_op_count_bounded(-9223372036854775807,256,4611686018427387901)==4611686018427388415;
+/// Arbitrary-precision independent admitted op-count witness group 3.
+fn rbq_ops_wide_3()->bool = std_regex_nfa_op_count(-9223372036854775807,4611686018427387902)==9223372036854775806 && std_regex_nfa_op_count_bounded(-9223372036854775807,4611686018427387902,1)==9223372036854775807 &&
+  std_regex_nfa_op_count(-1,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(-1,(-9223372036854775807-1),9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-1,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(-1,-9223372036854775807,-1)==2 &&
+  std_regex_nfa_op_count(-1,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(-1,-9223372036854775807,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-1,-1)==2 && std_regex_nfa_op_count_bounded(-1,-1,256)==258 &&
+  std_regex_nfa_op_count(-1,-1)==2 && std_regex_nfa_op_count_bounded(-1,-1,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-1,0)==2 && std_regex_nfa_op_count_bounded(-1,0,4611686018427387901)==4611686018427387903;
+/// Arbitrary-precision independent admitted op-count witness group 4.
+fn rbq_ops_wide_4()->bool = std_regex_nfa_op_count(-1,0)==2 && std_regex_nfa_op_count_bounded(-1,0,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(-1,1)==4 && std_regex_nfa_op_count_bounded(-1,1,1)==5 &&
+  std_regex_nfa_op_count(-1,1)==4 && std_regex_nfa_op_count_bounded(-1,1,4611686018427387904)==4611686018427387908 &&
+  std_regex_nfa_op_count(-1,2)==6 && std_regex_nfa_op_count_bounded(-1,2,2)==8 &&
+  std_regex_nfa_op_count(-1,2)==6 && std_regex_nfa_op_count_bounded(-1,2,256)==262 &&
+  std_regex_nfa_op_count(-1,256)==514 && std_regex_nfa_op_count_bounded(-1,256,1)==515 &&
+  std_regex_nfa_op_count(-1,65536)==131074 && std_regex_nfa_op_count_bounded(-1,65536,4611686018427387903)==4611686018427518977;
+/// Arbitrary-precision independent admitted op-count witness group 5.
+fn rbq_ops_wide_5()->bool = std_regex_nfa_op_count(-1,4294967296)==8589934594 && std_regex_nfa_op_count_bounded(-1,4294967296,(-9223372036854775807-1))==8589934594 &&
+  std_regex_nfa_op_count(-1,4294967296)==8589934594 && std_regex_nfa_op_count_bounded(-1,4294967296,-9223372036854775807)==8589934594 &&
+  std_regex_nfa_op_count(-1,4294967296)==8589934594 && std_regex_nfa_op_count_bounded(-1,4294967296,4294967296)==12884901890 &&
+  std_regex_nfa_op_count(-1,4294967296)==8589934594 && std_regex_nfa_op_count_bounded(-1,4294967296,4611686018427387904)==4611686027017322498 &&
+  std_regex_nfa_op_count(-1,4611686018427387902)==9223372036854775806 && std_regex_nfa_op_count_bounded(-1,4611686018427387902,1)==9223372036854775807 &&
+  std_regex_nfa_op_count(0,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(0,(-9223372036854775807-1),4611686018427387902)==4611686018427387904 &&
+  std_regex_nfa_op_count(0,(-9223372036854775807-1))==2 && std_regex_nfa_op_count_bounded(0,(-9223372036854775807-1),9223372036854775805)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 6.
+fn rbq_ops_wide_6()->bool = std_regex_nfa_op_count(0,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(0,-9223372036854775807,1)==3 &&
+  std_regex_nfa_op_count(0,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(0,-9223372036854775807,256)==258 &&
+  std_regex_nfa_op_count(0,-9223372036854775807)==2 && std_regex_nfa_op_count_bounded(0,-9223372036854775807,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(0,-1)==2 && std_regex_nfa_op_count_bounded(0,-1,(-9223372036854775807-1))==2 &&
+  std_regex_nfa_op_count(0,-1)==2 && std_regex_nfa_op_count_bounded(0,-1,1)==3 &&
+  std_regex_nfa_op_count(0,-1)==2 && std_regex_nfa_op_count_bounded(0,-1,2147483648)==2147483650 &&
+  std_regex_nfa_op_count(0,-1)==2 && std_regex_nfa_op_count_bounded(0,-1,9223372036854775805)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 7.
+fn rbq_ops_wide_7()->bool = std_regex_nfa_op_count(0,0)==2 && std_regex_nfa_op_count_bounded(0,0,9223372036854775805)==9223372036854775807 &&
+  std_regex_nfa_op_count(0,1)==4 && std_regex_nfa_op_count_bounded(0,1,-1)==4 &&
+  std_regex_nfa_op_count(0,7)==16 && std_regex_nfa_op_count_bounded(0,7,2147483648)==2147483664 &&
+  std_regex_nfa_op_count(0,7)==16 && std_regex_nfa_op_count_bounded(0,7,4611686018427387904)==4611686018427387920 &&
+  std_regex_nfa_op_count(0,65536)==131074 && std_regex_nfa_op_count_bounded(0,65536,-9223372036854775807)==131074 &&
+  std_regex_nfa_op_count(0,2147483648)==4294967298 && std_regex_nfa_op_count_bounded(0,2147483648,-9223372036854775807)==4294967298 &&
+  std_regex_nfa_op_count(0,4294967296)==8589934594 && std_regex_nfa_op_count_bounded(0,4294967296,0)==8589934594;
+/// Arbitrary-precision independent admitted op-count witness group 8.
+fn rbq_ops_wide_8()->bool = std_regex_nfa_op_count(0,4611686018427387901)==9223372036854775804 && std_regex_nfa_op_count_bounded(0,4611686018427387901,1)==9223372036854775805 &&
+  std_regex_nfa_op_count(0,4611686018427387902)==9223372036854775806 && std_regex_nfa_op_count_bounded(0,4611686018427387902,1)==9223372036854775807 &&
+  std_regex_nfa_op_count(1,(-9223372036854775807-1))==3 && std_regex_nfa_op_count_bounded(1,(-9223372036854775807-1),65536)==65539 &&
+  std_regex_nfa_op_count(1,0)==3 && std_regex_nfa_op_count_bounded(1,0,(-9223372036854775807-1))==3 &&
+  std_regex_nfa_op_count(1,0)==3 && std_regex_nfa_op_count_bounded(1,0,4611686018427387902)==4611686018427387905 &&
+  std_regex_nfa_op_count(1,1)==5 && std_regex_nfa_op_count_bounded(1,1,4611686018427387901)==4611686018427387906 &&
+  std_regex_nfa_op_count(1,65536)==131075 && std_regex_nfa_op_count_bounded(1,65536,-1)==131075;
+/// Arbitrary-precision independent admitted op-count witness group 9.
+fn rbq_ops_wide_9()->bool = std_regex_nfa_op_count(1,65536)==131075 && std_regex_nfa_op_count_bounded(1,65536,7)==131082 &&
+  std_regex_nfa_op_count(1,65536)==131075 && std_regex_nfa_op_count_bounded(1,65536,4294967296)==4295098371 &&
+  std_regex_nfa_op_count(1,2147483648)==4294967299 && std_regex_nfa_op_count_bounded(1,2147483648,-1)==4294967299 &&
+  std_regex_nfa_op_count(1,4294967296)==8589934595 && std_regex_nfa_op_count_bounded(1,4294967296,2)==8589934597 &&
+  std_regex_nfa_op_count(1,4294967296)==8589934595 && std_regex_nfa_op_count_bounded(1,4294967296,65536)==8590000131 &&
+  std_regex_nfa_op_count(1,4611686018427387901)==9223372036854775805 && std_regex_nfa_op_count_bounded(1,4611686018427387901,1)==9223372036854775806 &&
+  std_regex_nfa_op_count(1,4611686018427387901)==9223372036854775805 && std_regex_nfa_op_count_bounded(1,4611686018427387901,2)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 10.
+fn rbq_ops_wide_10()->bool = std_regex_nfa_op_count(1,4611686018427387902)==9223372036854775807 && std_regex_nfa_op_count_bounded(1,4611686018427387902,(-9223372036854775807-1))==9223372036854775807 &&
+  std_regex_nfa_op_count(1,4611686018427387902)==9223372036854775807 && std_regex_nfa_op_count_bounded(1,4611686018427387902,-9223372036854775807)==9223372036854775807 &&
+  std_regex_nfa_op_count(1,4611686018427387902)==9223372036854775807 && std_regex_nfa_op_count_bounded(1,4611686018427387902,-1)==9223372036854775807 &&
+  std_regex_nfa_op_count(1,4611686018427387902)==9223372036854775807 && std_regex_nfa_op_count_bounded(1,4611686018427387902,0)==9223372036854775807 &&
+  std_regex_nfa_op_count(2,(-9223372036854775807-1))==4 && std_regex_nfa_op_count_bounded(2,(-9223372036854775807-1),-9223372036854775807)==4 &&
+  std_regex_nfa_op_count(2,(-9223372036854775807-1))==4 && std_regex_nfa_op_count_bounded(2,(-9223372036854775807-1),1)==5 &&
+  std_regex_nfa_op_count(2,-9223372036854775807)==4 && std_regex_nfa_op_count_bounded(2,-9223372036854775807,256)==260;
+/// Arbitrary-precision independent admitted op-count witness group 11.
+fn rbq_ops_wide_11()->bool = std_regex_nfa_op_count(2,0)==4 && std_regex_nfa_op_count_bounded(2,0,1)==5 &&
+  std_regex_nfa_op_count(2,1)==6 && std_regex_nfa_op_count_bounded(2,1,7)==13 &&
+  std_regex_nfa_op_count(2,256)==516 && std_regex_nfa_op_count_bounded(2,256,-9223372036854775807)==516 &&
+  std_regex_nfa_op_count(2,256)==516 && std_regex_nfa_op_count_bounded(2,256,0)==516 &&
+  std_regex_nfa_op_count(2,256)==516 && std_regex_nfa_op_count_bounded(2,256,2147483648)==2147484164 &&
+  std_regex_nfa_op_count(2,256)==516 && std_regex_nfa_op_count_bounded(2,256,4611686018427387901)==4611686018427388417 &&
+  std_regex_nfa_op_count(2,256)==516 && std_regex_nfa_op_count_bounded(2,256,4611686018427387903)==4611686018427388419;
+/// Arbitrary-precision independent admitted op-count witness group 12.
+fn rbq_ops_wide_12()->bool = std_regex_nfa_op_count(2,2147483648)==4294967300 && std_regex_nfa_op_count_bounded(2,2147483648,0)==4294967300 &&
+  std_regex_nfa_op_count(2,2147483648)==4294967300 && std_regex_nfa_op_count_bounded(2,2147483648,4611686018427387903)==4611686022722355203 &&
+  std_regex_nfa_op_count(2,4294967296)==8589934596 && std_regex_nfa_op_count_bounded(2,4294967296,(-9223372036854775807-1))==8589934596 &&
+  std_regex_nfa_op_count(2,4294967296)==8589934596 && std_regex_nfa_op_count_bounded(2,4294967296,-1)==8589934596 &&
+  std_regex_nfa_op_count(2,4611686018427387901)==9223372036854775806 && std_regex_nfa_op_count_bounded(2,4611686018427387901,1)==9223372036854775807 &&
+  std_regex_nfa_op_count(7,(-9223372036854775807-1))==9 && std_regex_nfa_op_count_bounded(7,(-9223372036854775807-1),-9223372036854775807)==9 &&
+  std_regex_nfa_op_count(7,(-9223372036854775807-1))==9 && std_regex_nfa_op_count_bounded(7,(-9223372036854775807-1),4611686018427387902)==4611686018427387911;
+/// Arbitrary-precision independent admitted op-count witness group 13.
+fn rbq_ops_wide_13()->bool = std_regex_nfa_op_count(7,-9223372036854775807)==9 && std_regex_nfa_op_count_bounded(7,-9223372036854775807,256)==265 &&
+  std_regex_nfa_op_count(7,-9223372036854775807)==9 && std_regex_nfa_op_count_bounded(7,-9223372036854775807,4294967296)==4294967305 &&
+  std_regex_nfa_op_count(7,-1)==9 && std_regex_nfa_op_count_bounded(7,-1,2)==11 &&
+  std_regex_nfa_op_count(7,-1)==9 && std_regex_nfa_op_count_bounded(7,-1,7)==16 &&
+  std_regex_nfa_op_count(7,-1)==9 && std_regex_nfa_op_count_bounded(7,-1,4294967296)==4294967305 &&
+  std_regex_nfa_op_count(7,1)==11 && std_regex_nfa_op_count_bounded(7,1,-1)==11 &&
+  std_regex_nfa_op_count(7,2)==13 && std_regex_nfa_op_count_bounded(7,2,0)==13;
+/// Arbitrary-precision independent admitted op-count witness group 14.
+fn rbq_ops_wide_14()->bool = std_regex_nfa_op_count(7,2)==13 && std_regex_nfa_op_count_bounded(7,2,256)==269 &&
+  std_regex_nfa_op_count(7,7)==23 && std_regex_nfa_op_count_bounded(7,7,-9223372036854775807)==23 &&
+  std_regex_nfa_op_count(7,7)==23 && std_regex_nfa_op_count_bounded(7,7,4611686018427387904)==4611686018427387927 &&
+  std_regex_nfa_op_count(7,256)==521 && std_regex_nfa_op_count_bounded(7,256,2)==523 &&
+  std_regex_nfa_op_count(7,256)==521 && std_regex_nfa_op_count_bounded(7,256,4611686018427387902)==4611686018427388423 &&
+  std_regex_nfa_op_count(7,2147483648)==4294967305 && std_regex_nfa_op_count_bounded(7,2147483648,-9223372036854775807)==4294967305 &&
+  std_regex_nfa_op_count(7,4294967296)==8589934601 && std_regex_nfa_op_count_bounded(7,4294967296,-1)==8589934601;
+/// Arbitrary-precision independent admitted op-count witness group 15.
+fn rbq_ops_wide_15()->bool = std_regex_nfa_op_count(7,4294967296)==8589934601 && std_regex_nfa_op_count_bounded(7,4294967296,4294967296)==12884901897 &&
+  std_regex_nfa_op_count(256,-9223372036854775807)==258 && std_regex_nfa_op_count_bounded(256,-9223372036854775807,4294967296)==4294967554 &&
+  std_regex_nfa_op_count(256,-1)==258 && std_regex_nfa_op_count_bounded(256,-1,4611686018427387902)==4611686018427388160 &&
+  std_regex_nfa_op_count(256,0)==258 && std_regex_nfa_op_count_bounded(256,0,4611686018427387904)==4611686018427388162 &&
+  std_regex_nfa_op_count(256,1)==260 && std_regex_nfa_op_count_bounded(256,1,-1)==260 &&
+  std_regex_nfa_op_count(256,1)==260 && std_regex_nfa_op_count_bounded(256,1,2147483648)==2147483908 &&
+  std_regex_nfa_op_count(256,256)==770 && std_regex_nfa_op_count_bounded(256,256,2147483648)==2147484418;
+/// Arbitrary-precision independent admitted op-count witness group 16.
+fn rbq_ops_wide_16()->bool = std_regex_nfa_op_count(256,4294967296)==8589934850 && std_regex_nfa_op_count_bounded(256,4294967296,7)==8589934857 &&
+  std_regex_nfa_op_count(256,4294967296)==8589934850 && std_regex_nfa_op_count_bounded(256,4294967296,4611686018427387902)==4611686027017322752 &&
+  std_regex_nfa_op_count(65536,(-9223372036854775807-1))==65538 && std_regex_nfa_op_count_bounded(65536,(-9223372036854775807-1),(-9223372036854775807-1))==65538 &&
+  std_regex_nfa_op_count(65536,(-9223372036854775807-1))==65538 && std_regex_nfa_op_count_bounded(65536,(-9223372036854775807-1),1)==65539 &&
+  std_regex_nfa_op_count(65536,-9223372036854775807)==65538 && std_regex_nfa_op_count_bounded(65536,-9223372036854775807,-1)==65538 &&
+  std_regex_nfa_op_count(65536,-9223372036854775807)==65538 && std_regex_nfa_op_count_bounded(65536,-9223372036854775807,65536)==131074 &&
+  std_regex_nfa_op_count(65536,-9223372036854775807)==65538 && std_regex_nfa_op_count_bounded(65536,-9223372036854775807,4611686018427387902)==4611686018427453440;
+/// Arbitrary-precision independent admitted op-count witness group 17.
+fn rbq_ops_wide_17()->bool = std_regex_nfa_op_count(65536,-1)==65538 && std_regex_nfa_op_count_bounded(65536,-1,-9223372036854775807)==65538 &&
+  std_regex_nfa_op_count(65536,0)==65538 && std_regex_nfa_op_count_bounded(65536,0,7)==65545 &&
+  std_regex_nfa_op_count(65536,2)==65542 && std_regex_nfa_op_count_bounded(65536,2,2147483648)==2147549190 &&
+  std_regex_nfa_op_count(65536,256)==66050 && std_regex_nfa_op_count_bounded(65536,256,2)==66052 &&
+  std_regex_nfa_op_count(65536,4294967296)==8590000130 && std_regex_nfa_op_count_bounded(65536,4294967296,256)==8590000386 &&
+  std_regex_nfa_op_count(2147483648,-9223372036854775807)==2147483650 && std_regex_nfa_op_count_bounded(2147483648,-9223372036854775807,4611686018427387903)==4611686020574871553 &&
+  std_regex_nfa_op_count(2147483648,0)==2147483650 && std_regex_nfa_op_count_bounded(2147483648,0,-1)==2147483650;
+/// Arbitrary-precision independent admitted op-count witness group 18.
+fn rbq_ops_wide_18()->bool = std_regex_nfa_op_count(2147483648,1)==2147483652 && std_regex_nfa_op_count_bounded(2147483648,1,4611686018427387901)==4611686020574871553 &&
+  std_regex_nfa_op_count(2147483648,256)==2147484162 && std_regex_nfa_op_count_bounded(2147483648,256,-9223372036854775807)==2147484162 &&
+  std_regex_nfa_op_count(2147483648,65536)==2147614722 && std_regex_nfa_op_count_bounded(2147483648,65536,7)==2147614729 &&
+  std_regex_nfa_op_count(2147483648,65536)==2147614722 && std_regex_nfa_op_count_bounded(2147483648,65536,65536)==2147680258 &&
+  std_regex_nfa_op_count(2147483648,65536)==2147614722 && std_regex_nfa_op_count_bounded(2147483648,65536,4611686018427387902)==4611686020575002624 &&
+  std_regex_nfa_op_count(2147483648,2147483648)==6442450946 && std_regex_nfa_op_count_bounded(2147483648,2147483648,4611686018427387903)==4611686024869838849 &&
+  std_regex_nfa_op_count(4294967296,(-9223372036854775807-1))==4294967298 && std_regex_nfa_op_count_bounded(4294967296,(-9223372036854775807-1),-1)==4294967298;
+/// Arbitrary-precision independent admitted op-count witness group 19.
+fn rbq_ops_wide_19()->bool = std_regex_nfa_op_count(4294967296,(-9223372036854775807-1))==4294967298 && std_regex_nfa_op_count_bounded(4294967296,(-9223372036854775807-1),4611686018427387902)==4611686022722355200 &&
+  std_regex_nfa_op_count(4294967296,-9223372036854775807)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,-9223372036854775807,(-9223372036854775807-1))==4294967298 &&
+  std_regex_nfa_op_count(4294967296,-9223372036854775807)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,-9223372036854775807,-1)==4294967298 &&
+  std_regex_nfa_op_count(4294967296,-9223372036854775807)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,-9223372036854775807,65536)==4295032834 &&
+  std_regex_nfa_op_count(4294967296,-1)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,-1,2147483648)==6442450946 &&
+  std_regex_nfa_op_count(4294967296,0)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,0,(-9223372036854775807-1))==4294967298 &&
+  std_regex_nfa_op_count(4294967296,0)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,0,7)==4294967305;
+/// Arbitrary-precision independent admitted op-count witness group 20.
+fn rbq_ops_wide_20()->bool = std_regex_nfa_op_count(4294967296,0)==4294967298 && std_regex_nfa_op_count_bounded(4294967296,0,4611686018427387903)==4611686022722355201 &&
+  std_regex_nfa_op_count(4294967296,1)==4294967300 && std_regex_nfa_op_count_bounded(4294967296,1,2147483648)==6442450948 &&
+  std_regex_nfa_op_count(4294967296,1)==4294967300 && std_regex_nfa_op_count_bounded(4294967296,1,4611686018427387902)==4611686022722355202 &&
+  std_regex_nfa_op_count(4294967296,2)==4294967302 && std_regex_nfa_op_count_bounded(4294967296,2,256)==4294967558 &&
+  std_regex_nfa_op_count(4294967296,7)==4294967312 && std_regex_nfa_op_count_bounded(4294967296,7,(-9223372036854775807-1))==4294967312 &&
+  std_regex_nfa_op_count(4294967296,7)==4294967312 && std_regex_nfa_op_count_bounded(4294967296,7,7)==4294967319 &&
+  std_regex_nfa_op_count(4294967296,65536)==4295098370 && std_regex_nfa_op_count_bounded(4294967296,65536,(-9223372036854775807-1))==4295098370;
+/// Arbitrary-precision independent admitted op-count witness group 21.
+fn rbq_ops_wide_21()->bool = std_regex_nfa_op_count(4294967296,2147483648)==8589934594 && std_regex_nfa_op_count_bounded(4294967296,2147483648,0)==8589934594 &&
+  std_regex_nfa_op_count(4294967296,2147483648)==8589934594 && std_regex_nfa_op_count_bounded(4294967296,2147483648,4294967296)==12884901890 &&
+  std_regex_nfa_op_count(4294967296,2147483648)==8589934594 && std_regex_nfa_op_count_bounded(4294967296,2147483648,4611686018427387901)==4611686027017322495 &&
+  std_regex_nfa_op_count(4611686018427387901,(-9223372036854775807-1))==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,(-9223372036854775807-1),0)==4611686018427387903 &&
+  std_regex_nfa_op_count(4611686018427387901,(-9223372036854775807-1))==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,(-9223372036854775807-1),256)==4611686018427388159 &&
+  std_regex_nfa_op_count(4611686018427387901,(-9223372036854775807-1))==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,(-9223372036854775807-1),4611686018427387904)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387901,-9223372036854775807)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-9223372036854775807,4611686018427387904)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 22.
+fn rbq_ops_wide_22()->bool = std_regex_nfa_op_count(4611686018427387901,-1)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-1,-1)==4611686018427387903 &&
+  std_regex_nfa_op_count(4611686018427387901,-1)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-1,1)==4611686018427387904 &&
+  std_regex_nfa_op_count(4611686018427387901,-1)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-1,2147483648)==4611686020574871551 &&
+  std_regex_nfa_op_count(4611686018427387901,-1)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-1,4611686018427387902)==9223372036854775805 &&
+  std_regex_nfa_op_count(4611686018427387901,-1)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,-1,4611686018427387904)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387901,0)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,0,(-9223372036854775807-1))==4611686018427387903 &&
+  std_regex_nfa_op_count(4611686018427387901,0)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,0,-1)==4611686018427387903;
+/// Arbitrary-precision independent admitted op-count witness group 23.
+fn rbq_ops_wide_23()->bool = std_regex_nfa_op_count(4611686018427387901,0)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,0,7)==4611686018427387910 &&
+  std_regex_nfa_op_count(4611686018427387901,0)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,0,2147483648)==4611686020574871551 &&
+  std_regex_nfa_op_count(4611686018427387901,0)==4611686018427387903 && std_regex_nfa_op_count_bounded(4611686018427387901,0,4611686018427387904)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387901,1)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387901,1,65536)==4611686018427453441 &&
+  std_regex_nfa_op_count(4611686018427387901,1)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387901,1,4611686018427387902)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387901,2)==4611686018427387907 && std_regex_nfa_op_count_bounded(4611686018427387901,2,256)==4611686018427388163 &&
+  std_regex_nfa_op_count(4611686018427387901,2)==4611686018427387907 && std_regex_nfa_op_count_bounded(4611686018427387901,2,2147483648)==4611686020574871555;
+/// Arbitrary-precision independent admitted op-count witness group 24.
+fn rbq_ops_wide_24()->bool = std_regex_nfa_op_count(4611686018427387901,65536)==4611686018427518975 && std_regex_nfa_op_count_bounded(4611686018427387901,65536,-1)==4611686018427518975 &&
+  std_regex_nfa_op_count(4611686018427387901,4294967296)==4611686027017322495 && std_regex_nfa_op_count_bounded(4611686018427387901,4294967296,65536)==4611686027017388031 &&
+  std_regex_nfa_op_count(4611686018427387902,(-9223372036854775807-1))==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,(-9223372036854775807-1),(-9223372036854775807-1))==4611686018427387904 &&
+  std_regex_nfa_op_count(4611686018427387902,(-9223372036854775807-1))==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,(-9223372036854775807-1),-9223372036854775807)==4611686018427387904 &&
+  std_regex_nfa_op_count(4611686018427387902,(-9223372036854775807-1))==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,(-9223372036854775807-1),4611686018427387903)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387902,-9223372036854775807)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,-9223372036854775807,4611686018427387903)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387902,-1)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,-1,-1)==4611686018427387904;
+/// Arbitrary-precision independent admitted op-count witness group 25.
+fn rbq_ops_wide_25()->bool = std_regex_nfa_op_count(4611686018427387902,-1)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,-1,1)==4611686018427387905 &&
+  std_regex_nfa_op_count(4611686018427387902,-1)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,-1,4611686018427387903)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387902,0)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,0,-9223372036854775807)==4611686018427387904 &&
+  std_regex_nfa_op_count(4611686018427387902,0)==4611686018427387904 && std_regex_nfa_op_count_bounded(4611686018427387902,0,4611686018427387903)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387902,1)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387902,1,0)==4611686018427387906 &&
+  std_regex_nfa_op_count(4611686018427387902,1)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387902,1,1)==4611686018427387907 &&
+  std_regex_nfa_op_count(4611686018427387902,1)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387902,1,4611686018427387901)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 26.
+fn rbq_ops_wide_26()->bool = std_regex_nfa_op_count(4611686018427387902,2)==4611686018427387908 && std_regex_nfa_op_count_bounded(4611686018427387902,2,0)==4611686018427387908 &&
+  std_regex_nfa_op_count(4611686018427387902,2)==4611686018427387908 && std_regex_nfa_op_count_bounded(4611686018427387902,2,65536)==4611686018427453444 &&
+  std_regex_nfa_op_count(4611686018427387902,7)==4611686018427387918 && std_regex_nfa_op_count_bounded(4611686018427387902,7,-1)==4611686018427387918 &&
+  std_regex_nfa_op_count(4611686018427387902,7)==4611686018427387918 && std_regex_nfa_op_count_bounded(4611686018427387902,7,0)==4611686018427387918 &&
+  std_regex_nfa_op_count(4611686018427387902,7)==4611686018427387918 && std_regex_nfa_op_count_bounded(4611686018427387902,7,256)==4611686018427388174 &&
+  std_regex_nfa_op_count(4611686018427387902,256)==4611686018427388416 && std_regex_nfa_op_count_bounded(4611686018427387902,256,(-9223372036854775807-1))==4611686018427388416 &&
+  std_regex_nfa_op_count(4611686018427387902,256)==4611686018427388416 && std_regex_nfa_op_count_bounded(4611686018427387902,256,-9223372036854775807)==4611686018427388416;
+/// Arbitrary-precision independent admitted op-count witness group 27.
+fn rbq_ops_wide_27()->bool = std_regex_nfa_op_count(4611686018427387902,256)==4611686018427388416 && std_regex_nfa_op_count_bounded(4611686018427387902,256,0)==4611686018427388416 &&
+  std_regex_nfa_op_count(4611686018427387902,65536)==4611686018427518976 && std_regex_nfa_op_count_bounded(4611686018427387902,65536,1)==4611686018427518977 &&
+  std_regex_nfa_op_count(4611686018427387902,2147483648)==4611686022722355200 && std_regex_nfa_op_count_bounded(4611686018427387902,2147483648,2147483648)==4611686024869838848 &&
+  std_regex_nfa_op_count(4611686018427387902,4294967296)==4611686027017322496 && std_regex_nfa_op_count_bounded(4611686018427387902,4294967296,65536)==4611686027017388032 &&
+  std_regex_nfa_op_count(4611686018427387903,(-9223372036854775807-1))==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,(-9223372036854775807-1),4611686018427387902)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387903,-9223372036854775807)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,-9223372036854775807,65536)==4611686018427453441 &&
+  std_regex_nfa_op_count(4611686018427387903,-9223372036854775807)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,-9223372036854775807,4611686018427387902)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 28.
+fn rbq_ops_wide_28()->bool = std_regex_nfa_op_count(4611686018427387903,-1)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,-1,0)==4611686018427387905 &&
+  std_regex_nfa_op_count(4611686018427387903,-1)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,-1,4611686018427387902)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387903,0)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,0,0)==4611686018427387905 &&
+  std_regex_nfa_op_count(4611686018427387903,0)==4611686018427387905 && std_regex_nfa_op_count_bounded(4611686018427387903,0,4611686018427387902)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387903,2)==4611686018427387909 && std_regex_nfa_op_count_bounded(4611686018427387903,2,4294967296)==4611686022722355205 &&
+  std_regex_nfa_op_count(4611686018427387903,7)==4611686018427387919 && std_regex_nfa_op_count_bounded(4611686018427387903,7,-1)==4611686018427387919 &&
+  std_regex_nfa_op_count(4611686018427387903,65536)==4611686018427518977 && std_regex_nfa_op_count_bounded(4611686018427387903,65536,2147483648)==4611686020575002625;
+/// Arbitrary-precision independent admitted op-count witness group 29.
+fn rbq_ops_wide_29()->bool = std_regex_nfa_op_count(4611686018427387903,2147483648)==4611686022722355201 && std_regex_nfa_op_count_bounded(4611686018427387903,2147483648,2147483648)==4611686024869838849 &&
+  std_regex_nfa_op_count(4611686018427387903,2147483648)==4611686022722355201 && std_regex_nfa_op_count_bounded(4611686018427387903,2147483648,4294967296)==4611686027017322497 &&
+  std_regex_nfa_op_count(4611686018427387904,(-9223372036854775807-1))==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,(-9223372036854775807-1),4611686018427387901)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387904,-9223372036854775807)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,-9223372036854775807,2)==4611686018427387908 &&
+  std_regex_nfa_op_count(4611686018427387904,-9223372036854775807)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,-9223372036854775807,7)==4611686018427387913 &&
+  std_regex_nfa_op_count(4611686018427387904,-9223372036854775807)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,-9223372036854775807,4611686018427387901)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387904,-1)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,-1,4611686018427387901)==9223372036854775807;
+/// Arbitrary-precision independent admitted op-count witness group 30.
+fn rbq_ops_wide_30()->bool = std_regex_nfa_op_count(4611686018427387904,0)==4611686018427387906 && std_regex_nfa_op_count_bounded(4611686018427387904,0,4611686018427387901)==9223372036854775807 &&
+  std_regex_nfa_op_count(4611686018427387904,2)==4611686018427387910 && std_regex_nfa_op_count_bounded(4611686018427387904,2,4294967296)==4611686022722355206 &&
+  std_regex_nfa_op_count(4611686018427387904,7)==4611686018427387920 && std_regex_nfa_op_count_bounded(4611686018427387904,7,2)==4611686018427387922 &&
+  std_regex_nfa_op_count(4611686018427387904,7)==4611686018427387920 && std_regex_nfa_op_count_bounded(4611686018427387904,7,2147483648)==4611686020574871568 &&
+  std_regex_nfa_op_count(4611686018427387904,256)==4611686018427388418 && std_regex_nfa_op_count_bounded(4611686018427387904,256,0)==4611686018427388418 &&
+  std_regex_nfa_op_count(4611686018427387904,65536)==4611686018427518978 && std_regex_nfa_op_count_bounded(4611686018427387904,65536,-1)==4611686018427518978 &&
+  std_regex_nfa_op_count(4611686018427387904,2147483648)==4611686022722355202 && std_regex_nfa_op_count_bounded(4611686018427387904,2147483648,7)==4611686022722355209;
+/// Arbitrary-precision independent admitted op-count witness group 31.
+fn rbq_ops_wide_31()->bool = std_regex_nfa_op_count(4611686018427387904,4294967296)==4611686027017322498 && std_regex_nfa_op_count_bounded(4611686018427387904,4294967296,4294967296)==4611686031312289794 &&
+  std_regex_nfa_op_count(9223372036854775805,(-9223372036854775807-1))==9223372036854775807 && std_regex_nfa_op_count_bounded(9223372036854775805,(-9223372036854775807-1),(-9223372036854775807-1))==9223372036854775807 &&
+  std_regex_nfa_op_count(9223372036854775805,(-9223372036854775807-1))==9223372036854775807 && std_regex_nfa_op_count_bounded(9223372036854775805,(-9223372036854775807-1),-9223372036854775807)==9223372036854775807 &&
+  std_regex_nfa_op_count(9223372036854775805,-9223372036854775807)==9223372036854775807 && std_regex_nfa_op_count_bounded(9223372036854775805,-9223372036854775807,0)==9223372036854775807 &&
+  std_regex_nfa_op_count(9223372036854775805,0)==9223372036854775807 && std_regex_nfa_op_count_bounded(9223372036854775805,0,0)==9223372036854775807;
+/// No out-of-domain signed op-count arithmetic is executed. These predicates do not prove a regex engine's behavior.
+effect(exit) fn main()->int =
+  sys_exit(iterate(rbq_linear,11264,1)!=1 ? 1 :
+    iterate(rbq_pike,247808,1)!=1 ? 2 :
+    iterate(rbq_repeat,68121,1)!=1 ? 3 :
+    iterate(rbq_step,16641,1)!=1 ? 4 :
+    iterate(rbq_ops,50653,1)!=1 ? 5 :
+    iterate(rbq_linear_wide,440,1)!=1 ? 6 :
+    iterate(rbq_pike_wide,528,1)!=1 ? 7 :
+    iterate(rbq_repeat_wide,121,1)!=1 ? 8 :
+    iterate(rbq_step_wide,121,1)!=1 ? 9 :
+    (rbq_ops_wide_0() && rbq_ops_wide_1() && rbq_ops_wide_2() && rbq_ops_wide_3() && rbq_ops_wide_4() && rbq_ops_wide_5() && rbq_ops_wide_6() && rbq_ops_wide_7() && rbq_ops_wide_8() && rbq_ops_wide_9() && rbq_ops_wide_10() && rbq_ops_wide_11() && rbq_ops_wide_12() && rbq_ops_wide_13() && rbq_ops_wide_14() && rbq_ops_wide_15() && rbq_ops_wide_16() && rbq_ops_wide_17() && rbq_ops_wide_18() && rbq_ops_wide_19() && rbq_ops_wide_20() && rbq_ops_wide_21() && rbq_ops_wide_22() && rbq_ops_wide_23() && rbq_ops_wide_24() && rbq_ops_wide_25() && rbq_ops_wide_26() && rbq_ops_wide_27() && rbq_ops_wide_28() && rbq_ops_wide_29() && rbq_ops_wide_30() && rbq_ops_wide_31())==false ? 10 : 0);

@@ -91,6 +91,14 @@ fn utf16_low_start() -> int = 56320;
 /// [unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn utf16_low_end() -> int = 57343;
 
+/// Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
+fn utf16_is_high_surrogate(cp:int) -> int =
+  (cp >= utf16_high_start() && cp <= utf16_high_end()) ? 1 : 0;
+
+/// Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
+fn utf16_is_low_surrogate(cp:int) -> int =
+  (cp >= utf16_low_start() && cp <= utf16_low_end()) ? 1 : 0;
+
 /// [unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
 fn utf16_encode_units(cp:int) -> int =
   (cp < 0 || cp > 1114111) ? -2 :
@@ -107,7 +115,7 @@ fn utf16_encode_lo(cp:int) -> int =
 
 /// [unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
 fn utf16_decode_pair(hi:int, lo:int) -> int =
-  (std_json_is_high_surrogate(hi) == 1 && std_json_is_low_surrogate(lo) == 1) ?
+  (utf16_is_high_surrogate(hi) == 1 && utf16_is_low_surrogate(lo) == 1) ?
     (65536 + (hi - 55296) * 1024 + (lo - 56320)) : -1;
 
 // ---- Byte-stream RFC 2781 UTF-16LE/BE engine ----
@@ -198,27 +206,56 @@ fn utf16_decode_byte_stream(s:ints, byte_len:int, big_endian:int) -> ints =
 // sequence-length, continuation-byte, overlong, and surrogate rejection primitives.
 import "std/hdr_status.gs"
 
-/// [unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for a Unicode scalar value in 0..0x10FFFF, excluding U+D800..U+DFFF.
+/// Return 0 for every other signed integer input; these are predicate values, not error codes.
 fn std_utf8_valid_scalar(c:int) -> int =
   (c >= 0 && c <= 1114111 && (c < 55296 || c > 57343)) ? 1 : 0;
 
-/// [unicode text] std utf8 workspace words. Params: (output_items). Returns: int (negative/non-zero signals contract error).
+/// Return six header words plus nonnegative item count, or -1 if not representable.
 fn std_utf8_workspace_words(output_items:int) -> int =
-  gs_c_6() + std_max(0, output_items);
+  output_items>9223372036854775801 ? -1 : gs_c_6() + std_max(0, output_items);
 
-/// [unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
+/// Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
+fn std_utf8_scalar_len(cp:int)->int =
+  std_utf8_valid_scalar(cp)==0 ? 0 :
+  cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+
+/// Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
+fn std_utf8_scalar_byte(cp:int,index:int)->int =
+  let width=std_utf8_scalar_len(cp) in
+  index<0 || index>=width ? -1 :
+  width==1 ? cp :
+  let remaining=width-index in
+  let divisor=remaining==4 ? 262144 : remaining==3 ? 4096 : remaining==2 ? 64 : 1 in
+  index==0 ? (width==2 ? 192 : width==3 ? 224 : 240)+cp/divisor :
+    128+(cp/divisor)%64;
+
+/// Return the expected UTF-8 sequence width in bytes from a leading byte: 1 for 00..7F, 2 for C2..DF, 3 for E0..EF, or 4 for F0..F4 (hex).
+/// Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scalar.
 fn std_utf8_seq_len(lead:int) -> int =
   (lead >= 0 && lead <= 127) ? 1 :
   ((lead >= 194 && lead <= 223) ? 2 :
   ((lead >= 224 && lead <= 239) ? 3 :
   ((lead >= 240 && lead <= 244) ? 4 : 0)));
 
-/// [unicode text] std utf8 not overlong. Params: (seq_len, cp). Returns: int (negative/non-zero signals contract error).
+/// Return one only for the exact canonical UTF-8 width of a valid scalar.
 fn std_utf8_not_overlong(seq_len:int, cp:int) -> int =
-  (seq_len == 1 && cp >= 0 && cp <= 127) ? 1 :
-  ((seq_len == 2 && cp >= 128 && cp <= 2047) ? 1 :
-  ((seq_len == 3 && cp >= 2048 && cp <= 65535 && (cp < 55296 || cp > 57343)) ? 1 :
-  ((seq_len == 4 && cp >= 65536 && cp <= 1114111) ? 1 : 0)));
+  seq_len>0 && std_utf8_scalar_len(cp)==seq_len ? 1 : 0;
+
+/// Return minimum possible first continuation for a multibyte lead, else -1.
+fn std_utf8_first_tail_min(lead:int)->int =
+  std_utf8_seq_len(lead)<2 ? -1 : lead==224 ? 160 : lead==240 ? 144 : 128;
+
+/// Return maximum possible first continuation for a multibyte lead, else -1.
+fn std_utf8_first_tail_max(lead:int)->int =
+  std_utf8_seq_len(lead)<2 ? -1 : lead==237 ? 159 : lead==244 ? 143 : 191;
+
+/// Total-domain first continuation predicate: arbitrary i64 lead/byte inputs.
+/// Non-multibyte leads and impossible prefixes are rejected immediately.
+fn std_utf8_first_tail_ok(lead:int,b:int)->int =
+  let low=std_utf8_first_tail_min(lead) in
+  low<0 ? 0 : b>=low && b<=std_utf8_first_tail_max(lead) ? 1 : 0;
+
 // === end std/utf8.gs ===
 
 // === begin std/quoted_printable.gs ===

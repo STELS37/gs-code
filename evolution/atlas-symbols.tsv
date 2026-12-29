@@ -17268,33 +17268,33 @@ std/arena.gs:339	sb_len	(sb:int) -> int	buf	Return current byte length of string
 std/arena.gs:341	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
 std/arena.gs:346	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
 std/arena.gs:355	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:364	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	[arena] sb push cstr. Params: (sb, src, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:371	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	[arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:380	sb_finish_cstr	(sb:int) -> int	buf	[arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:389	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:402	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:416	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:422	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:430	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:436	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:442	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:449	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:460	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:471	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:482	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
-std/arena.gs:496	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
-std/arena.gs:516	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
-std/arena.gs:527	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
-std/arena.gs:538	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
-std/arena.gs:556	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
-std/arena.gs:573	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
-std/arena.gs:584	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
-std/arena.gs:597	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:618	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:633	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
-std/arena.gs:650	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
-std/arena.gs:658	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
-std/arena.gs:668	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
+std/arena.gs:362	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
+std/arena.gs:369	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	[arena] sb push i64. Params: (sb, v, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:378	sb_finish_cstr	(sb:int) -> int	buf	[arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:387	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:400	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:414	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:420	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:428	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:434	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:440	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:447	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:458	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:469	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:480	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
+std/arena.gs:494	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
+std/arena.gs:514	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
+std/arena.gs:525	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
+std/arena.gs:536	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
+std/arena.gs:554	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
+std/arena.gs:571	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
+std/arena.gs:582	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
+std/arena.gs:595	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:616	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:631	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
+std/arena.gs:648	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
+std/arena.gs:656	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
+std/arena.gs:666	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
 std/arena_service_stack.gs:22	ass_crc_step	(acc:int, i:int, buf:int) -> int	buf	Pure-GS helper `ass_crc_step`.
 std/arena_service_stack.gs:28	ass_wal_slice_crc	(ptr:int, n:int, seed:int) -> int	buf	Pure-GS helper `ass_wal_slice_crc`.
 std/arena_service_stack.gs:34	ass_check_dns_guard	(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int	-	[arena service stack] ass check dns guard. Params: (label_len, name_len, cur_off, target_off, jumps). Returns: int (negative/non-zero signal
@@ -20415,28 +20415,35 @@ std/unicode_text.gs:86	utf16_high_start	() -> int	-	[unicode text] utf16 high st
 std/unicode_text.gs:88	utf16_high_end	() -> int	-	[unicode text] utf16 high end. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:90	utf16_low_start	() -> int	-	[unicode text] utf16 low start. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/unicode_text.gs:92	utf16_low_end	() -> int	-	[unicode text] utf16 low end. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:95	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:101	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:105	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:109	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:116	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:122	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:129	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:148	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:156	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:185	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
-std/unicode_text.gs:202	std_utf8_valid_scalar	(c:int) -> int	-	[unicode text] std utf8 valid scalar. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:206	std_utf8_workspace_words	(output_items:int) -> int	-	[unicode text] std utf8 workspace words. Params: (output_items). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:210	std_utf8_seq_len	(lead:int) -> int	-	[unicode text] std utf8 seq len. Params: (lead). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:217	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	[unicode text] std utf8 not overlong. Params: (seq_len, cp). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:230	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/unicode_text.gs:235	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/unicode_text.gs:238	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
-std/unicode_text.gs:241	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
-std/unicode_text.gs:244	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
-std/unicode_text.gs:248	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:251	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
-std/unicode_text.gs:254	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:95	utf16_is_high_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 high surrogate code units (U+D800..U+DBFF), otherwise 0.
+std/unicode_text.gs:99	utf16_is_low_surrogate	(cp:int) -> int	-	Return 1 for UTF-16 low surrogate code units (U+DC00..U+DFFF), otherwise 0.
+std/unicode_text.gs:103	utf16_encode_units	(cp:int) -> int	-	[unicode text] utf16 encode units. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:109	utf16_encode_hi	(cp:int) -> int	-	[unicode text] utf16 encode hi. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:113	utf16_encode_lo	(cp:int) -> int	-	[unicode text] utf16 encode lo. Params: (cp). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:117	utf16_decode_pair	(hi:int, lo:int) -> int	-	[unicode text] utf16 decode pair. Params: (hi, lo). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:124	utf16_write_unit	(s:ints, off:int, u:int, be:int) -> ints	-	[unicode text] utf16 write unit. Params: (s, off, u, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:130	utf16_read_unit	(s:ints, off:int, be:int) -> int	-	[unicode text] utf16 read unit. Params: (s, off, be). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:137	utf16_enc_step	(s:ints, i:int, be:int) -> ints	-	[unicode text] utf16 enc step. Params: (s, i, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:156	utf16_encode_cp_stream	(s:ints, cp_len:int, big_endian:int) -> ints	-	[unicode text] utf16 encode cp stream. Params: (s, cp_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:164	utf16_dec_step	(s:ints, k:int, total_units:int, be:int) -> ints	-	[unicode text] utf16 dec step. Params: (s, k, total_units, be). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:193	utf16_decode_byte_stream	(s:ints, byte_len:int, big_endian:int) -> ints	-	[unicode text] utf16 decode byte stream. Params: (s, byte_len, big_endian). Returns: ints (fail-closed on invalid input).
+std/unicode_text.gs:211	std_utf8_valid_scalar	(c:int) -> int	-	Return 0 for every other signed integer input; these are predicate values, not error codes.
+std/unicode_text.gs:215	std_utf8_workspace_words	(output_items:int) -> int	-	Return six header words plus nonnegative item count, or -1 if not representable.
+std/unicode_text.gs:219	std_utf8_scalar_len	(cp:int)->int	-	Return canonical UTF-8 encoded width of a Unicode scalar, or zero for any invalid i64.
+std/unicode_text.gs:224	std_utf8_scalar_byte	(cp:int,index:int)->int	-	Return the exact byte at a scalar's canonical UTF-8 index, or -1 for invalid inputs.
+std/unicode_text.gs:235	std_utf8_seq_len	(lead:int) -> int	-	Return 0 for all other signed integer inputs, including continuation bytes. This checks the lead only, not the remaining bytes or full scala
+std/unicode_text.gs:242	std_utf8_not_overlong	(seq_len:int, cp:int) -> int	-	Return one only for the exact canonical UTF-8 width of a valid scalar.
+std/unicode_text.gs:246	std_utf8_first_tail_min	(lead:int)->int	-	Return minimum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:250	std_utf8_first_tail_max	(lead:int)->int	-	Return maximum possible first continuation for a multibyte lead, else -1.
+std/unicode_text.gs:255	std_utf8_first_tail_ok	(lead:int,b:int)->int	-	Non-multibyte leads and impossible prefixes are rejected immediately.
+std/unicode_text.gs:267	qp_is_upper_hex	(c: int) -> int	-	[unicode text] qp is upper hex. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/unicode_text.gs:272	std_nfc_status_ok	() -> int	-	[nfc] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/unicode_text.gs:275	std_utf8_status_malformed	() -> int	-	Restored Wave 6 (29d335895): UTF-8 malformed status code.
+std/unicode_text.gs:278	std_nfc_status_oom	() -> int	-	Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+std/unicode_text.gs:281	qp_len_ok	(n: int) -> int	-	Restored Wave 10 helper `qp_len_ok` verbatim from 2907418e9:std/quoted_printable.gs.
+std/unicode_text.gs:285	utf16_max_cp	() -> int	-	Restored Wave 10 helper `utf16_max_cp` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:288	utf16_ok_code	() -> int	-	Restored Wave 10 helper `utf16_ok_code` verbatim from 4e6e0510e:std/utf16.gs.
+std/unicode_text.gs:291	utf16_err_surr	() -> int	-	Restored Wave 10 helper `utf16_err_surr` verbatim from 4e6e0510e:std/utf16.gs.
 std/url_uri.gs:9	std_uri_byte_safe	(b:int) -> int	-	[url uri] std uri byte safe. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:37	std_url_is_ctrl_or_crlf	(c:int) -> int	-	[url uri] std url is ctrl or crlf. Params: (c). Returns: int (negative/non-zero signals contract error).
 std/url_uri.gs:41	std_url_is_scheme_head	(c:int) -> int	-	[url uri] std url is scheme head. Params: (c). Returns: int (negative/non-zero signals contract error).

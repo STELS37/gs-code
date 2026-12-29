@@ -358,12 +358,10 @@ fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
   let _c = k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
   k_put_u64_le(sb, 8, ln + n + (_c & 0));
 
-/// Arena bump-allocator memory: sb push cstr. params: (sb:int, src:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
-/// [arena] sb push cstr. Params: (sb, src, scr). Returns: int (negative/non-zero signals contract error).
-fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
-  let n = k_cstr_len(src, 0, 4096, scr) in
-  sb_push_slice(sb, src, n);
+/// Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
+effect(mmap) fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
+  let n = k_cstr_len(src, 0, 4097, scr) in
+  n > 4096 ? (0 - 1) : sb_push_slice(sb, src, n);
 
 /// Arena bump-allocator memory: sb push i64. params: (sb:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)

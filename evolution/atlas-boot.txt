@@ -3,8 +3,8 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=683 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37737 (documented=37737, doc_cov=100.0%) | debt_tags=0 | callers=124970 | dangling_refs=0 | unused=3
-  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=17 | schema=v10
+  symbols=37744 (documented=37744, doc_cov=100.0%) | debt_tags=0 | callers=124981 | dangling_refs=0 | unused=3
+  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=20 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -35,4 +35,7 @@ GS-STD-BENCODE-SCALAR-LEXICAL-CONTRACT	OPEN	tests/vectors/std_bencode_scalar_lex
 GS-STD-ZIGZAG-V2-TYPED	OPEN	std/codec_varint.gs	std-zigzag-signed-v2
 GS-STD-HEX-CODEC-SCALAR-ROUNDTRIP	OPEN	tests/vectors/std_hex_codec_scalar_roundtrip.gs.txt	gs-std-hex-codec-scalar-roundtrip
 GS-STD-SIGNED-DECIMAL-DIGITS	OPEN	std/cli_text_util.gs	std-signed-decimal-digits
+GS-STD-REGEX-SCALAR-PLANNING-BOUNDS	OPEN	tests/vectors/std_regex_scalar_planning_bounds.gs.txt	gs-std-regex-scalar-planning-bounds
+GS-STD-UNICODE-TOTAL-DOMAIN	OPEN	std/unicode_text.gs	std-unicode-total-domain
+GS-STD-STRBUF-CSTR-BOUNDS	OPEN	std/arena.gs	std-strbuf-cstr-bounds
 Ext: gs-atlas sync

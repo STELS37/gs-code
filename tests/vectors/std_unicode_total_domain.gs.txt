@@ -1,0 +1,103 @@
+
+/// Independent width table for an arbitrary byte or integer.
+fn udom_lead_width(b:int)->int =
+  b<0 || b>255 ? 0 : b<128 ? 1 : b<194 ? 0 : b<224 ? 2 :
+    b<240 ? 3 : b<245 ? 4 : 0;
+
+/// Reference range partition for multibyte initial continuation.
+fn udom_min(b:int)->int =
+  (b>=194 && b<=223) || (b>=225 && b<=239) || (b>=241 && b<=244) ? 128 :
+    b==224 ? 160 : b==240 ? 144 : -1;
+
+/// Reference maximal bound partition for multibyte initial continuation.
+fn udom_max(b:int)->int =
+  b==237 ? 159 : b==244 ? 143 :
+  ((b>=194 && b<=236) || (b>=238 && b<=243)) ? 191 : -1;
+
+/// Exhaust the byte cross-product, checking lead length, continuation and exact predicate range.
+fn udom_pair(acc:int,i:int)->int =
+  acc<0 ? acc :
+  let a=i/256 in let b=i%256 in let low=udom_min(a) in let high=udom_max(a) in
+  let want=low>=0 && b>=low && b<=high ? 1 : 0 in
+  std_utf8_seq_len(a)!=udom_lead_width(a) ||
+    std_cc_is_cont_byte(b)!=(b>=128 && b<192 ? 1 : 0) ||
+    std_utf8_first_tail_min(a)!=low || std_utf8_first_tail_max(a)!=high ||
+    std_utf8_first_tail_ok(a,b)!=want ? -1 : acc+1;
+
+/// Independent scalar width table including invalid surrogate and out-of-range values.
+fn udom_width(cp:int)->int =
+  cp<0 || cp>=1114112 || (cp>=55296 && cp<57344) ? 0 :
+  cp<128 ? 1 : cp<2048 ? 2 : cp<65536 ? 3 : 4;
+
+/// Reference UTF-8 byte from bit-field shifts, independent of production arithmetic.
+fn udom_byte(cp:int,i:int,n:int)->int =
+  i<0 || i>=n ? -1 :
+  i==0 ? (n==1 ? cp : n==2 ? 192|(cp>>6) : n==3 ? 224|(cp>>12) : 240|(cp>>18)) :
+    128|((cp>>(6*(n-i-1)))&63);
+
+/// Check every canonical byte position and every nearby illegal index.
+fn udom_byte_case(ok:int,k:int,cp:int,n:int)->int =
+  ok==1 && std_utf8_scalar_byte(cp,k-1)==udom_byte(cp,k-1,n) ? 1 : 0;
+
+/// Check exact canonical width, including invalid sequence-length values.
+fn udom_width_case(ok:int,k:int,cp:int,n:int)->int =
+  ok==1 && std_utf8_not_overlong(k-1,cp)==(n>0 && k-1==n ? 1 : 0) ? 1 : 0;
+
+/// Exhaust every Unicode codepoint, including surrogate holes.
+fn udom_scalar(acc:int,cp:int)->int =
+  acc<0 ? acc :
+  let n=udom_width(cp) in
+  std_utf8_valid_scalar(cp)!=(n>0 ? 1 : 0) ||
+    std_utf8_scalar_len(cp)!=n ||
+    std_unicode_is_ascii(cp)!=(cp<128 ? 1 : 0) ||
+    std_unicode_is_bmp(cp)!=(n>0 && cp<65536 ? 1 : 0) ||
+    utf16_encode_units(cp)!=(n==0 ? -1 : cp<65536 ? 1 : 2) ||
+    iterate(udom_byte_case,7,1,cp,n)!=1 ||
+    iterate(udom_width_case,8,1,cp,n)!=1 ? -1 : acc+1;
+
+/// Exhaust all 1024×1024 surrogate pairs and inverse mappings.
+fn udom_surrogate(acc:int,i:int)->int =
+  acc<0 ? acc :
+  let hi=55296+i/1024 in let lo=56320+i%1024 in let cp=65536+i in
+  utf16_is_high_surrogate(hi)!=1 || utf16_is_low_surrogate(lo)!=1 ||
+    utf16_decode_pair(hi,lo)!=cp || utf16_encode_hi(cp)!=hi ||
+    utf16_encode_lo(cp)!=lo ? -1 : acc+1;
+
+/// Test arbitrary signed input outside byte/scalar domains.
+fn udom_extreme(b:int)->bool =
+  std_utf8_seq_len(b)==0 && std_cc_is_cont_byte(b)==0 &&
+  std_utf8_first_tail_min(b)==-1 && std_utf8_first_tail_max(b)==-1 &&
+  std_utf8_first_tail_ok(b,128)==0 && std_utf8_first_tail_ok(194,b)==0;
+
+/// Check scalar invalid domain and arbitrary signed width/index extremes.
+fn udom_scalar_invalid(cp:int)->bool =
+  std_utf8_valid_scalar(cp)==0 && std_utf8_scalar_len(cp)==0 &&
+  std_utf8_scalar_byte(cp,0)==-1 && std_utf8_scalar_byte(cp,-1)==-1 &&
+  std_utf8_not_overlong(0,cp)==0 && std_utf8_not_overlong(1,cp)==0 &&
+  std_unicode_is_bmp(cp)==0 && std_unicode_is_ascii(cp)==0;
+
+/// Verify workspace arithmetic stays representable and legacy negative clamp remains.
+fn udom_workspace()->bool =
+  std_utf8_workspace_words(-9223372036854775807-1)==6 &&
+  std_utf8_workspace_words(-1)==6 && std_utf8_workspace_words(0)==6 &&
+  std_utf8_workspace_words(1)==7 &&
+  std_utf8_workspace_words(9223372036854775801)==9223372036854775807 &&
+  std_utf8_workspace_words(9223372036854775802)==-1 &&
+  std_utf8_workspace_words(9223372036854775807)==-1;
+
+/// Full predicate/encoder domain and UTF16 legacy compatibility.
+effect(exit) fn main()->int =
+  sys_exit(iterate(udom_pair,65536,0)!=65536 ? 1 :
+    iterate(udom_scalar,1114112,0)!=1114112 ? 2 :
+    iterate(udom_surrogate,1048576,0)!=1048576 ? 3 :
+    udom_extreme(-9223372036854775807-1)==false || udom_extreme(-1)==false ||
+      udom_extreme(256)==false || udom_extreme(9223372036854775807)==false ? 4 :
+    udom_scalar_invalid(-9223372036854775807-1)==false || udom_scalar_invalid(-1)==false ||
+      udom_scalar_invalid(1114112)==false || udom_scalar_invalid(9223372036854775807)==false ? 5 :
+    std_utf8_scalar_byte(65,-9223372036854775807-1)!=-1 ||
+      std_utf8_scalar_byte(65,9223372036854775807)!=-1 ||
+      std_utf8_not_overlong(-9223372036854775807-1,65)!=0 ||
+      std_utf8_not_overlong(9223372036854775807,65)!=0 ? 6 :
+    utf16_decode_pair(55295,56320)!=-1 || utf16_decode_pair(55296,56319)!=-1 ||
+      utf16_decode_pair(56320,56320)!=-1 || utf16_decode_pair(56319,57344)!=-1 ? 7 :
+    udom_workspace()==false ? 8 : 0);

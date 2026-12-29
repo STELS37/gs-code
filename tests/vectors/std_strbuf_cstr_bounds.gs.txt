@@ -1,0 +1,51 @@
+import "std/arena.gs"
+
+/// One valid readable C-string append, with independent expected byte pattern and complete 8192-byte backing canaries.
+effect(mmap) fn scb_case(p:int,n:int,prefix:int,free:int,want_rc:int,want_copy:int)->int =
+  let sb=p in let dst=p+128 in let src=p+9216 in let expected=p+18432 in
+  let scr=p+27648 in let cmp=p+27712 in let pre_src=p+27840 in
+  let a=k_memset(dst,0,90,8192) in
+  let b=k_memset(expected,0,90,8192) in
+  let c=k_memset(src,0,66,8192) in
+  let d=k_memset(src,0,97,n) in
+  let e=n>0 ? ksb(src,n-1,88) : 0 in
+  let f=ksb(src,n,0) in
+  let g=k_memset(pre_src,0,80,8) in
+  let h=sb_init(sb+((a+b+c+d+e+f+g)&0),dst,prefix+free) in
+  let pre=sb_push_slice(h,pre_src,prefix) in
+  let r=sb_push_cstr(h+(pre&0),src,scr) in
+  let x=k_memset(expected+(r&0),0,80,prefix) in
+  let y=k_memset(expected,prefix,97,want_copy) in
+  let z=want_copy>0 && want_copy==n ? ksb(expected,prefix+want_copy-1,88) : 0 in
+  let eq=k_memeq(dst+((x+y+z)&0),0,expected,0,8192,cmp) in
+  (pre==0 && r==want_rc && sb_ptr(h)==dst && sb_len(h)==prefix+want_copy && sb_cap(h)==prefix+free &&
+   kb(src,n)==0 && kb(src,n+1)==66 && (n==0 || kb(src,n-1)==88) && eq==1) ? 1 : 0;
+
+/// Bounded C string append oracle group 0.
+effect(mmap) fn scb_group_0(p:int)->int =
+  scb_case(p,4097,0,4097,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4096,0,4096,0,4096)!=1 ? 1 :
+  scb_case(p,4096,3,4096,0,4096)!=1 ? 1 :
+  scb_case(p,4096,3,4095,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4095,7,4095,0,4095)!=1 ? 1 :
+  scb_case(p,4095,7,4094,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4097,3,4096,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4097,3,5000,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4098,0,4098,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,5000,7,6000,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,0,0,0,0,0)!=1 ? 1 :
+  scb_case(p,0,3,0,0,0)!=1 ? 1 : 0;
+/// Bounded C string append oracle group 1.
+effect(mmap) fn scb_group_1(p:int)->int =
+  scb_case(p,1,0,1,0,1)!=1 ? 1 :
+  scb_case(p,1,0,0,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,7,3,7,0,7)!=1 ? 1 :
+  scb_case(p,7,3,6,(0 - 1),0)!=1 ? 1 :
+  scb_case(p,4096,1,4097,0,4096)!=1 ? 1 :
+  scb_case(p,4097,1,4095,(0 - 1),0)!=1 ? 1 : 0;
+/// Return zero only when all valid C-string append receipts match.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(32768) in
+  sys_exit(p<=0 ? 250 :
+    scb_group_0(p)!=0 ? 1 :
+    scb_group_1(p)!=0 ? 2 : 0);
