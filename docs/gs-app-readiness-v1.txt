@@ -1,0 +1,58 @@
+GS CODE APPLICATION READINESS CONTRACT (v1; planned acceptance, not a release claim)
+
+PURPOSE
+  Readiness is the primary engineering objective. A completed isolated test
+  or a new library utility is not sufficient evidence that an application
+  development platform is ready. Counts of DONE rows are progress evidence,
+  not a readiness percentage.
+
+FIRST SUPPORTED PROFILE
+  Start with ordinary offline local applications on x86_64 Linux ELF64.
+  Other target profiles require their own executed application receipts.
+  Selected scalar TIR results on AArch64/WASM are not whole application
+  compatibility or installation proof.
+
+RELEASE-READINESS ACCEPTANCE (all required for the named profile)
+  R1 Language correctness and fail-closed compilation:
+     specify admitted syntax, types, scopes, ABI, integer operations and
+     unsupported cases. Valid programs execute the intended result in both
+     raw/optimized modes; missing or incomplete source/dependency and
+     malformed input report an accurate failure and emit no success artifact.
+  R2 Real application lifecycle:
+     two independent multi-module local applications exercised from clean
+     sources in two roots, deterministic build, normal and negative tests,
+     ordinary source edit and rebuild, unrelated edit preserves artifact,
+     exact local persisted data behavior and explicit non-destructive
+     migration between two schema versions. Record exact supported scope.
+  R3 Reproducible project and compatibility:
+     project toolchain/profile/dependency lock includes exact compiler,
+     stage, source and artifact identities; a documented old/new pair
+     demonstrates the same admitted project behavior and versioned data
+     migration, with incompatibility explicitly rejected. A display version
+     string alone is not a compatibility proof.
+  R4 Quality and acceptance:
+     prove every required input was actually exercised, no constant PASS
+     counters or missing-file fallback. Use independent repeatable targeted
+     and adjacent gates, exact artifact/output receipts, and preserve valid
+     behavior; unknown or unsupported evidence remains OPEN.
+  R5 Release and distribution:
+     canonical DE3 source acceptance precedes exact GitHub source archive.
+     A release/installation claim additionally requires a named artifact
+     manifest, exact source/toolchain provenance and a clean supported
+     install/build/rollback or explicit non-installable scope. Archive,
+     source acceptance, and running release are separate observations.
+
+ENGINEERING PRIORITY
+  Select critical readiness blockers before optional algorithm extensions,
+  benchmarks or fixture speedups. Fix proven failures before broad analysis.
+  If an optional change is already verified, preserve its evidence; do not
+  endlessly create successors or treat optimization as a release requirement.
+  Revisit an optimization only when a measured acceptance budget or actual
+  application use is blocked, with a stopping threshold and unchanged
+  semantics. Existing compiler optimization passes (Surface and TIR default
+  optimized, scoped --no-opt checks) are separate from an autonomous project
+  readiness/release system. More optimization passes alone do not satisfy R1-R5.
+  When the queue is empty for a readiness lane, test one missing acceptance
+  criterion or reconcile an existing Project task instead of generating
+  optional work. Do not broaden the supported profile merely on a green
+  narrow fixture.
