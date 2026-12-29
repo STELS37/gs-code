@@ -1,0 +1,5 @@
+#id	expected_i64	source
+constant	23	fn main()->i64{return 23;}
+scalar	16	fn main()->i64{let a:i64=7;let b:i64=9;return a+b;}
+branch	31	fn main()->i64{if(1){return 31;}return 29;}
+loop	3	fn main()->i64{let acc:i64=0;for(i,0,3,3){assign(acc,acc+i);}return acc;}

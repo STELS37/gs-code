@@ -2264,19 +2264,19 @@ effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
   (w28_tirc_enum_pack(slot, 3, 3, 99) != (0 - 1) || w28_tirc_enum_pack(slot, (0 - 1), 3, 99) != (0 - 1)) ? 64 :
   (w28_tirc_enum_pack(slot, 0, 3, 0) != 0 || w28_tirc_enum_match3(slot, 3) != 10) ? 65 : 0;
 
-/// CLI entry point for gs_typed_ir_compiler.
+/// CLI entry point for gs_typed_ir_compiler; exact documented arity before input or output.
 effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in let m = sys_mmap_rw(2097152) in
   (m <= 0) ? sys_exit(10) :
   (argc < 2) ? sys_exit(2) :
   let a1 = cli_argv_ptr(1) in
-  (bslice_is_selftest(a1) != 0) ? (
+  (bslice_is_selftest(a1) != 0 && argc == 2) ? (
     let slen = fill_selftest_src(m) in let rc1 = compile_buf(m, slen, 1) in
     let rc2 = (rc1 == 0) ? compile_buf(m, slen, 2) : rc1 in let rc3 = (rc2 == 0) ? compile_buf(m, slen, 3) : rc2 in
     let rc4 = (rc3 == 0) ? w28_tirc_enum_selftest(m) : rc3 in
     sys_exit((rc4 == 0) ? w28_tirc_emit_ok(m) : rc4)
   ) :
-  (w28_tirc_is_flag_check(a1) != 0 && argc >= 3) ? (
+  (w28_tirc_is_flag_check(a1) != 0 && argc == 3) ? (
     let n = bslice_read_file_262k(m, cli_argv_ptr(2)) in
     (n <= 0) ? sys_exit(10) : (
       let rc = compile_buf(m, n, 0) in
@@ -2296,7 +2296,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main(argc_dummy:int) -> 
       )
     )
   ) :
-  (is_flag_target(a1) != 0 && argc >= 5) ? (
+  (is_flag_target(a1) != 0 && argc == 5) ? (
     let tgt = parse_target_arg(cli_argv_ptr(2)) in
     (tgt == 0) ? sys_exit(2) : (
       let n = bslice_read_file_262k(m, cli_argv_ptr(3)) in
