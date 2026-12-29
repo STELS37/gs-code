@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=691 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37802 (documented=37802, doc_cov=100.0%) | debt_tags=0 | callers=125083 | dangling_refs=0 | unused=3
-  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=46 | schema=v10
+  roadmap: DONE=66 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=17 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -28,16 +28,11 @@ GS-GOAL2-BARRIER-EPOCH	OPEN	std/stdlib_barrier_epoch_core.gs	gs-atlas check
 GS-GOAL5-PROOFS-11K	OPEN	std/proof_receipt.gs	gs-proof-receipt-selftest
 GS-P0-ATLAS-DAEMON-TRUTH	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
 GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
-GS-STD-BYTESLICE-SPLIT-TRIM-VALID	OPEN	tests/vectors/std_byteslice_split_trim_valid.gs.txt	gs-std-byteslice-split-trim-valid
-GS-STD-BASE64-LENGTH-COUNTS	OPEN	std/codec_base.gs	std-base64-length-counts
-GS-STD-BASE64-ENCODED-LENGTH-COUNTS	OPEN	std/codec_base.gs	std-base64-length-counts
-GS-STD-BENCODE-SCALAR-LEXICAL-CONTRACT	OPEN	tests/vectors/std_bencode_scalar_lexical_contract.gs.txt	gs-std-bencode-scalar-lexical-contract
-GS-STD-ZIGZAG-V2-TYPED	OPEN	std/codec_varint.gs	std-zigzag-signed-v2
-GS-STD-HEX-CODEC-SCALAR-ROUNDTRIP	OPEN	tests/vectors/std_hex_codec_scalar_roundtrip.gs.txt	gs-std-hex-codec-scalar-roundtrip
-GS-STD-SIGNED-DECIMAL-DIGITS	OPEN	std/cli_text_util.gs	std-signed-decimal-digits
-GS-STD-REGEX-SCALAR-PLANNING-BOUNDS	OPEN	tests/vectors/std_regex_scalar_planning_bounds.gs.txt	gs-std-regex-scalar-planning-bounds
 GS-STD-UNICODE-TOTAL-DOMAIN	OPEN	std/unicode_text.gs	std-unicode-total-domain
-GS-STD-STRBUF-CSTR-BOUNDS	OPEN	std/arena.gs	std-strbuf-cstr-bounds
-GS-STD-STORAGE-FITS-NONNEGATIVE-CAPACITY	OPEN	std/storage_pages.gs	gs-std-storage-fits-nonnegative-capacity
-GS-APP-LOCAL-LF-RECORD-DEDUP-V1	OPEN	examples/pure-gs/local_lf_record_dedup.gs	gs-app-local-lf-record-dedup
+GS-ABI-ROLE-SPECIFIC-CAPACITY-CONTRACT	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-atlas check
+GS-SURFACE-I64-MIN-FORMAT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-i64-decimal-native-pilot
+GS-SURFACE-OPT-MUTABLE-TMP	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-opt-mutable-tmp
+GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-value-binding-scalar-pilot
+GS-TIR-CLI-EXACT-ARITY	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-cli-exact-arity
+GS-NATIVE-O32-LEXICAL-LET-SHADOWING-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-lexical-let-v1
 Ext: gs-atlas sync
