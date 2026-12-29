@@ -12,6 +12,11 @@ fn std_binary_blocks(n:int) -> int =
   let safe = std_max(0, n) in
   safe == 0 ? 0 : ((safe + 65535) / 65536);
 
+/// Exact ceil(max(n,0)/65536) for every signed i64; total scalar count only, not a byte-size or allocation check.
+/// Opt-in total-domain count; the legacy std_binary_blocks helper is unchanged.
+fn std_binary_blocks_total(n:int) -> int =
+  n <= 0 ? 0 : (1 + (n - 1) / 65536);
+
 /// [binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_binary_physical_bytes(n:int) -> int =
   std_binary_header_bytes() + std_binary_blocks(n) * (std_binary_block_bytes() + 16);

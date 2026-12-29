@@ -1,0 +1,17 @@
+/// Independent quotient/remainder oracle for ceil(rows/128).
+fn page_count_check(acc:int,i:int,start:int)->int =
+  let n=start+i in
+  let want=n / 128 + (n % 128 == 0 ? 0 : 1) in
+  acc==1 && std_row_page_count(n)==want ? 1 : 0;
+/// Cover ordinary page boundaries and the largest representable positive row counts.
+effect(exit) fn main()->int =
+  sys_exit(std_row_page_count(-9223372036854775807-1)!=0 ? 1 :
+    std_row_page_count(-1)!=0 ? 2 :
+    std_row_page_count(0)!=0 ? 3 :
+    std_row_page_count(1)!=1 ? 4 :
+    std_row_page_count(127)!=1 ? 5 :
+    std_row_page_count(128)!=1 ? 6 :
+    std_row_page_count(129)!=2 ? 7 :
+    std_row_page_count(9223372036854775807)!=72057594037927936 ? 8 :
+    iterate(page_count_check,4096,1,0)!=1 ? 9 :
+    iterate(page_count_check,256,1,9223372036854775552)!=1 ? 10 : 0);

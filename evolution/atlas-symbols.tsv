@@ -17312,40 +17312,45 @@ std/arena.gs:356	k_decimal_exact_consumed	(scr:int)->int	buf	The first nondigit 
 std/arena.gs:360	k_decimal_exact_parse	(buf:int,off:int,n:int,scr:int,word:int)->int	buf	Shared exact parser, word=0 signed, word=1 unsigned bits. Return value or zero on failure; inspect scratch status.
 std/arena.gs:375	k_parse_i64_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Return signed value or zero on failure; status 1 distinguishes valid zero. Caller owns readable input and disjoint 32-byte scratch.
 std/arena.gs:380	k_parse_u64_bits_exact	(buf:int,off:int,n:int,scr:int)->int	buf	Negative words can be valid bit representations, not new unsigned arithmetic; zero on failure. Read status separately.
-std/arena.gs:387	sb_init	(sb:int, buf:int, cap:int) -> int	buf	[arena] sb init. Params: (sb, buf, cap). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:394	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
-std/arena.gs:396	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
-std/arena.gs:398	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
-std/arena.gs:403	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:412	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:419	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
-std/arena.gs:424	sb_i64_fit_pow10_step	(power:int, i:int) -> int	-	Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
-std/arena.gs:428	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
-std/arena.gs:442	sb_finish_cstr	(sb:int) -> int	buf	[arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:451	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:464	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:478	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:484	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:492	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:498	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:504	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:511	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:522	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:533	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
-std/arena.gs:544	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
-std/arena.gs:558	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
-std/arena.gs:578	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
-std/arena.gs:589	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
-std/arena.gs:600	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
-std/arena.gs:618	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
-std/arena.gs:635	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
-std/arena.gs:646	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
-std/arena.gs:659	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:680	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
-std/arena.gs:695	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
-std/arena.gs:712	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
-std/arena.gs:720	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
-std/arena.gs:730	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
+std/arena.gs:386	k_scaled_i64_step	(buf:int,i:int,scr:int,dot:int)->int	buf	At the point the digit accumulator stays unchanged; consumed counts the point.
+std/arena.gs:398	k_parse_i64_scaled_exact	(buf:int,off:int,n:int,scale:int,scr:int)->int	buf	Scale zero delegates to k_parse_i64_exact unchanged; negative zero returns zero.
+std/arena.gs:411	k_scaled_i64_digits	(v:int)->int	-	Count signed-magnitude decimal digits excluding sign; compare nonpositive magnitude without negating INT64_MIN.
+std/arena.gs:433	k_scaled_i64_copy	(dst:int,i:int,src:int,pad:int,whole:int,scale:int)->int	buf	Emit one digit from the unsigned ASCII magnitude, padding left with zero and inserting around the point.
+std/arena.gs:440	k_put_i64_scaled_exact	(buf:int,off:int,cap:int,v:int,scale:int,scr:int)->int	buf	Return end offset or -1 on invalid scale/length/capacity without changing destination or scratch. No rounding.
+std/arena.gs:458	sb_init	(sb:int, buf:int, cap:int) -> int	buf	[arena] sb init. Params: (sb, buf, cap). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:465	sb_ptr	(sb:int) -> int	buf	Return backing buffer pointer of string builder.
+std/arena.gs:467	sb_len	(sb:int) -> int	buf	Return current byte length of string builder.
+std/arena.gs:469	sb_cap	(sb:int) -> int	buf	Return total byte capacity of string builder.
+std/arena.gs:474	sb_push_byte	(sb:int, c:int) -> int	buf	[arena] sb push byte. Params: (sb, c). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:483	sb_push_slice	(sb:int, ptr:int, n:int) -> int	buf	[arena] sb push slice. Params: (sb, ptr, n). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:490	sb_push_cstr	(sb:int, src:int, scr:int) -> int	buf	Append complete readable C string of length<=4096 (NUL excluded); return 0 or -1 with builder unchanged if too long or no room.
+std/arena.gs:495	sb_i64_fit_pow10_step	(power:int, i:int) -> int	-	Internal power-of-ten step; sb_push_i64 calls it at most 18 times starting at one.
+std/arena.gs:499	sb_push_i64	(sb:int, v:int, scr:int) -> int	buf	Append signed decimal ASCII when it fits, excluding NUL; return 0 or -1 without mutation on insufficient room.
+std/arena.gs:513	sb_finish_cstr	(sb:int) -> int	buf	[arena] sb finish cstr. Params: (sb). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:522	k_write_all_s	(buf:int, i:int, scr:int) -> int	write,buf	[arena] k write all s. Params: (buf, i, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:535	k_write_all_fd	(fd:int, buf:int, off:int, n:int, scr:int) -> int	write,buf	[arena] k write all fd. Params: (fd, buf, off, n, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:549	k_print_buf	(buf:int, len:int, scr:int) -> int	write,buf	[arena] k print buf. Params: (buf, len, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:555	k_p2	(b:int, o:int, c0:int, c1:int) -> int	buf	[arena] k p2. Params: (b, o, c0, c1). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:563	k_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	[arena] k p4. Params: (b, o, c0, c1, c2, c3). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:569	k_p8	(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	[arena] k p8. Params: (b, o, c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:575	k_pz	(b:int, o:int) -> int	buf	[arena] k pz. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:582	k_path_join	(dst:int, dir:int, suf:int, scr:int) -> int	buf	[arena] k path join. Params: (dst, dir, suf, scr). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:593	arena_remaining	(a:int) -> int	buf	[arena] arena remaining. Params: (a). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:604	arena_alloc_slice	(a:int, out_hdr:int, sz:int) -> int	buf	[arena] arena alloc slice. Params: (a, out_hdr, sz). Returns: int (negative/non-zero signals contract error).
+std/arena.gs:615	k_ctx_write_step	(acc:int, i:int, ctx:int) -> int	buf, write	Writes one chunk into fd during ctx write loop.
+std/arena.gs:629	k_ctx_read_step	(acc:int, i:int, ctx:int) -> int	buf, read	Reads one chunk from fd during ctx read loop.
+std/arena.gs:649	k_ctx_write_all	(fd:int, buf:int, len:int, ctx:int) -> int	buf, write	Writes full buffer len bytes to fd using ctx scratch.
+std/arena.gs:660	k_ctx_read_exact	(fd:int, buf:int, len:int, ctx:int) -> int	buf, read	Reads exact buffer len bytes from fd using ctx scratch.
+std/arena.gs:671	k_tcp_srv_open_lo	(addr_ptr:int, alen_ptr:int, fd_slot:int) -> int	buf, net_tcp	Opens and binds a loopback TCP server socket.
+std/arena.gs:689	k_tcp_rpc_send_24_20	(addr_ptr:int, cbuf:int, out_ptr:int, ioctx:int) -> int	buf, net_tcp, write, read, close	Sends a 24-byte TCP RPC request and reads a 20-byte response.
+std/arena.gs:706	k_copy_arg_step	(acc:int, i:int, st:int) -> int	buf	Copies one argument byte in the k_copy_arg loop.
+std/arena.gs:717	k_exec_pool_main	(argc:int, pool:int) -> int	openat, read, write, close, buf, proc, exit_group	Execute target tool from initialized 64 KiB CLI pool buffer.
+std/arena.gs:730	k_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Substring search step using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:751	k_read_all_8k_step	(acc:int, i:int, st:int) -> int	fs_ro, buf	Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
+std/arena.gs:766	k_scan_env_entry_step	(acc:int, k:int, b:int) -> int	buf	Scans one byte of /proc/self/environ buffer for matching KEY= entry.
+std/arena.gs:783	k_find_step	(acc:int, i:int, ctx:int) -> int	-	[arena] Shared byte-slice search iterate step (ctx@0=hay, 8=needle, 16=hlen, 20=nlen, 32=scratch).
+std/arena.gs:791	k_bytes_contains	(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int	-	[arena] Shared byte-slice substring containment check using k_find_step.
+std/arena.gs:801	k_cmp_buf_step	(acc:int, i:int, b:int) -> int	buf	[arena] Compares byte i at offsets k_get_u32_le(b,0) and k_get_u32_le(b,4).
 std/arena_service_stack.gs:22	ass_crc_step	(acc:int, i:int, buf:int) -> int	buf	Pure-GS helper `ass_crc_step`.
 std/arena_service_stack.gs:28	ass_wal_slice_crc	(ptr:int, n:int, seed:int) -> int	buf	Pure-GS helper `ass_wal_slice_crc`.
 std/arena_service_stack.gs:34	ass_check_dns_guard	(label_len:int, name_len:int, cur_off:int, target_off:int, jumps:int) -> int	-	[arena service stack] ass check dns guard. Params: (label_len, name_len, cur_off, target_off, jumps). Returns: int (negative/non-zero signal
@@ -17380,53 +17385,54 @@ std/arena_service_stack.gs:505	main	(argc_dummy:int) -> int	mmap, openat, net_tc
 std/binary.gs:6	std_binary_block_bytes	() -> int	-	[binary] std binary block bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/binary.gs:8	std_binary_header_bytes	() -> int	-	[binary] std binary header bytes. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/binary.gs:11	std_binary_blocks	(n:int) -> int	-	[binary] std binary blocks. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/binary.gs:16	std_binary_physical_bytes	(n:int) -> int	-	[binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/binary.gs:21	std_bin_get_u16_le	(b:int, o:int) -> int	buf	[binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
-std/binary.gs:28	std_bin_get_u32_le	(b:int, o:int) -> int	buf	[binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
-std/binary.gs:36	std_bin_put_u32_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:52	std_bin_bswap32	(x:int) -> int	-	[binary] std bin bswap32. Params: (x). Returns: int (byte-swapped unsigned 32-bit value, constant-time).
-std/binary.gs:57	std_bin_get_u32_be	(b:int, o:int) -> int	buf	[binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
-std/binary.gs:62	std_bin_put_u32_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:67	std_bin_get_u16_be	(b:int, o:int) -> int	buf	[binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
-std/binary.gs:73	std_bin_put_u16_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:88	std_bin_put_u16_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:94	std_bin_get_u64_le	(b:int, o:int) -> int	buf	[binary] std bin get u64 le. Params: (b, o). Returns: int (64-bit LE word).
-std/binary.gs:99	std_bin_put_u64_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 le. Params: (b, o, v). Returns: int (0).
-std/binary.gs:104	std_bin_get_u64_be	(b:int, o:int) -> int	buf	[binary] std bin get u64 be. Params: (b, o). Returns: int (64-bit BE word).
-std/binary.gs:110	std_bin_put_u64_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 be. Params: (b, o, v). Returns: int (0).
-std/binary.gs:114	std_bin_pack_u16_le	(b0:int, b1:int) -> int	-	[binary] std bin pack u16 le. Params: (b0, b1). Returns: int (unsigned 16-bit LE value).
-std/binary.gs:118	std_bin_pack_u32_le	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 le. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit LE value).
-std/binary.gs:122	std_bin_pack_u32_be	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
-std/binary.gs:127	std_bin_copy_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
-std/binary.gs:133	std_bin_copy_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
-std/binary.gs:138	std_bin_copy_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q4 s. Params: (dst, i, src). Returns: int (dst; copies 32 bytes at 32-byte chunk i).
-std/binary.gs:148	std_bin_copy_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
-std/binary.gs:162	std_bin_xor_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
-std/binary.gs:168	std_bin_xor_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
-std/binary.gs:173	std_bin_xor_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q4 s. Params: (dst, i, src). Returns: int (dst; XORs 32 bytes at 32-byte chunk i).
-std/binary.gs:183	std_bin_xor_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
-std/binary.gs:197	std_bin_swap32_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
-std/binary.gs:205	std_bin_swap32_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
-std/binary.gs:219	std_bin_swap32_u64	(dst:int, src:int, nw:int) -> int	buf	[binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
-std/binary.gs:233	std_bin_zero_q_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
-std/binary.gs:238	std_bin_zero_b_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
-std/binary.gs:243	std_bin_zero_q4_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q4 s. Params: (dst, i, u). Returns: int (dst; zeroes 32 bytes at 32-byte chunk i).
-std/binary.gs:253	std_bin_zero_u64	(dst:int, n:int) -> int	buf	[binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
-std/binary.gs:267	std_bin_eq_q_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
-std/binary.gs:276	std_bin_eq_b_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
-std/binary.gs:284	std_bin_eq_q4_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
-std/binary.gs:296	std_bin_eq_u64	(a:int, b:int, n:int, ctx:int) -> int	buf	[binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
-std/binary.gs:319	std_bin_fill_q_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
-std/binary.gs:324	std_bin_fill_b_s	(dst:int, i:int, b:int) -> int	buf	[binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
-std/binary.gs:329	std_bin_fill_q4_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q4 s. Params: (dst, i, w). Returns: int (dst; fills 32 bytes at 32-byte chunk i).
-std/binary.gs:339	std_bin_fill_u64	(dst:int, b:int, n:int) -> int	buf	[binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
-std/binary.gs:357	std_swar_has_zero	(w:int) -> int	-	[binary] std swar has zero. Params: (w). Returns: int (non-zero if any byte of w is 0x00).
-std/binary.gs:361	std_swar_eq_mask	(x:int) -> int	-	[binary] std swar eq mask. Params: (x). Returns: int (0x80 in each lane where byte==0, zero cross-lane carry).
-std/binary.gs:365	std_swar_has_byte	(w:int, rep:int) -> int	-	[binary] std swar has byte. Params: (w, rep). Returns: int (non-zero if any byte matches replicated byte rep).
-std/binary.gs:369	std_swar_has_crlf	(w:int) -> int	-	[binary] std swar has crlf. Params: (w). Returns: int (non-zero if any byte is CR 0x0D or LF 0x0A).
-std/binary.gs:373	std_swar_ascii_lower_u64	(w:int) -> int	-	[binary] std swar ascii lower u64. Params: (w). Returns: int (ASCII 'A'..'Z' lowercased to 'a'..'z', MSB>=128 safe).
-std/binary.gs:378	std_swar_all_json_ws	(w:int) -> int	-	[binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
-std/binary.gs:391	std_binary_tag_bytes	() -> int	-	Restored Wave 7 (dfaee1897): binary tag size in bytes.
+std/binary.gs:17	std_binary_blocks_total	(n:int) -> int	-	Opt-in total-domain count; the legacy std_binary_blocks helper is unchanged.
+std/binary.gs:21	std_binary_physical_bytes	(n:int) -> int	-	[binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/binary.gs:26	std_bin_get_u16_le	(b:int, o:int) -> int	buf	[binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
+std/binary.gs:33	std_bin_get_u32_le	(b:int, o:int) -> int	buf	[binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
+std/binary.gs:41	std_bin_put_u32_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:57	std_bin_bswap32	(x:int) -> int	-	[binary] std bin bswap32. Params: (x). Returns: int (byte-swapped unsigned 32-bit value, constant-time).
+std/binary.gs:62	std_bin_get_u32_be	(b:int, o:int) -> int	buf	[binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
+std/binary.gs:67	std_bin_put_u32_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:72	std_bin_get_u16_be	(b:int, o:int) -> int	buf	[binary] std bin get u16 be. Params: (b, o). Returns: int (unsigned 16-bit BE value).
+std/binary.gs:78	std_bin_put_u16_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:93	std_bin_put_u16_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u16 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:99	std_bin_get_u64_le	(b:int, o:int) -> int	buf	[binary] std bin get u64 le. Params: (b, o). Returns: int (64-bit LE word).
+std/binary.gs:104	std_bin_put_u64_le	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 le. Params: (b, o, v). Returns: int (0).
+std/binary.gs:109	std_bin_get_u64_be	(b:int, o:int) -> int	buf	[binary] std bin get u64 be. Params: (b, o). Returns: int (64-bit BE word).
+std/binary.gs:115	std_bin_put_u64_be	(b:int, o:int, v:int) -> int	buf	[binary] std bin put u64 be. Params: (b, o, v). Returns: int (0).
+std/binary.gs:119	std_bin_pack_u16_le	(b0:int, b1:int) -> int	-	[binary] std bin pack u16 le. Params: (b0, b1). Returns: int (unsigned 16-bit LE value).
+std/binary.gs:123	std_bin_pack_u32_le	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 le. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit LE value).
+std/binary.gs:127	std_bin_pack_u32_be	(b0:int, b1:int, b2:int, b3:int) -> int	-	[binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
+std/binary.gs:132	std_bin_copy_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
+std/binary.gs:138	std_bin_copy_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
+std/binary.gs:143	std_bin_copy_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin copy q4 s. Params: (dst, i, src). Returns: int (dst; copies 32 bytes at 32-byte chunk i).
+std/binary.gs:153	std_bin_copy_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
+std/binary.gs:167	std_bin_xor_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
+std/binary.gs:173	std_bin_xor_b_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
+std/binary.gs:178	std_bin_xor_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin xor q4 s. Params: (dst, i, src). Returns: int (dst; XORs 32 bytes at 32-byte chunk i).
+std/binary.gs:188	std_bin_xor_u64	(dst:int, src:int, n:int) -> int	buf	[binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
+std/binary.gs:202	std_bin_swap32_q_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
+std/binary.gs:210	std_bin_swap32_q4_s	(dst:int, i:int, src:int) -> int	buf	[binary] std bin swap32 q4 s. Params: (dst, i, src). Returns: int (dst; bswap32 8 u32 words at 32-byte chunk i).
+std/binary.gs:224	std_bin_swap32_u64	(dst:int, src:int, nw:int) -> int	buf	[binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
+std/binary.gs:238	std_bin_zero_q_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q s. Params: (dst, i, u). Returns: int (dst; zeroes 8-byte word at index i).
+std/binary.gs:243	std_bin_zero_b_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero b s. Params: (dst, i, u). Returns: int (dst; zeroes byte at index i).
+std/binary.gs:248	std_bin_zero_q4_s	(dst:int, i:int, u:int) -> int	buf	[binary] std bin zero q4 s. Params: (dst, i, u). Returns: int (dst; zeroes 32 bytes at 32-byte chunk i).
+std/binary.gs:258	std_bin_zero_u64	(dst:int, n:int) -> int	buf	[binary] std bin zero u64. Params: (dst, n). Returns: int (0; zeroes n bytes using u64 words + byte tail).
+std/binary.gs:272	std_bin_eq_q_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q s. Params: (ok, i, ctx). Returns: int (1 if u64 words equal so far, else 0).
+std/binary.gs:281	std_bin_eq_b_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq b s. Params: (ok, i, ctx). Returns: int (1 if bytes equal so far, else 0).
+std/binary.gs:289	std_bin_eq_q4_s	(ok:int, i:int, ctx:int) -> int	buf	[binary] std bin eq q4 s. Params: (ok, i, ctx). Returns: int (1 if 32-byte chunk i matches, else 0).
+std/binary.gs:301	std_bin_eq_u64	(a:int, b:int, n:int, ctx:int) -> int	buf	[binary] std bin eq u64. Params: (a, b, n, ctx). Returns: int (1 if a[0..n)==b[0..n), else 0; ctx needs 16 B scratch).
+std/binary.gs:324	std_bin_fill_q_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q s. Params: (dst, i, w). Returns: int (dst; stores replicated u64 pattern at index i).
+std/binary.gs:329	std_bin_fill_b_s	(dst:int, i:int, b:int) -> int	buf	[binary] std bin fill b s. Params: (dst, i, b). Returns: int (dst; stores byte b at index i).
+std/binary.gs:334	std_bin_fill_q4_s	(dst:int, i:int, w:int) -> int	buf	[binary] std bin fill q4 s. Params: (dst, i, w). Returns: int (dst; fills 32 bytes at 32-byte chunk i).
+std/binary.gs:344	std_bin_fill_u64	(dst:int, b:int, n:int) -> int	buf	[binary] std bin fill u64. Params: (dst, b, n). Returns: int (0; fills n bytes with byte b using u64 words + byte tail).
+std/binary.gs:362	std_swar_has_zero	(w:int) -> int	-	[binary] std swar has zero. Params: (w). Returns: int (non-zero if any byte of w is 0x00).
+std/binary.gs:366	std_swar_eq_mask	(x:int) -> int	-	[binary] std swar eq mask. Params: (x). Returns: int (0x80 in each lane where byte==0, zero cross-lane carry).
+std/binary.gs:370	std_swar_has_byte	(w:int, rep:int) -> int	-	[binary] std swar has byte. Params: (w, rep). Returns: int (non-zero if any byte matches replicated byte rep).
+std/binary.gs:374	std_swar_has_crlf	(w:int) -> int	-	[binary] std swar has crlf. Params: (w). Returns: int (non-zero if any byte is CR 0x0D or LF 0x0A).
+std/binary.gs:378	std_swar_ascii_lower_u64	(w:int) -> int	-	[binary] std swar ascii lower u64. Params: (w). Returns: int (ASCII 'A'..'Z' lowercased to 'a'..'z', MSB>=128 safe).
+std/binary.gs:383	std_swar_all_json_ws	(w:int) -> int	-	[binary] std swar all json ws. Params: (w). Returns: int (1 if all 8 bytes are in {' ','\t','\n','\r'}, else 0).
+std/binary.gs:396	std_binary_tag_bytes	() -> int	-	Restored Wave 7 (dfaee1897): binary tag size in bytes.
 std/binary_exec_hdrs.gs:10	shdr_is_pow2_or_zero	(v: int) -> bool	-	[binary exec hdrs] shdr is pow2 or zero. Params: (v). Returns: bool (negative/non-zero signals contract error).
 std/binary_exec_hdrs.gs:14	shdr_validate_entry	(sh_type: int, sh_offset: int, sh_size: int, sh_link: int, sh_addralign: int, sh_entsize: int, file_size: int, shnum: int) -> int	-	[binary exec hdrs] shdr validate entry. Params: (sh_type, sh_offset, sh_size, sh_link, sh_addralign, sh_entsize, file_size, shnum). Returns:
 std/binary_exec_hdrs.gs:27	macho64_validate	(magic: int, cpu: int, ftype: int, szcmds: int, avail: int) -> int	-	[binary exec hdrs] macho64 validate. Params: (magic, cpu, ftype, szcmds, avail). Returns: int (negative/non-zero signals contract error).
@@ -20183,7 +20189,7 @@ std/stateful_cap_token.gs:13	scap_tag	(principal_id: int, cap_mask: int, exp_epo
 std/stateful_cap_token.gs:17	scap_verify	(principal_id: int, cap_mask: int, req_cap: int, exp_epoch: int, now_epoch: int, nonce: int, presented_tag: int) -> int	-	[stateful cap token] scap verify. Params: (principal_id, cap_mask, req_cap, exp_epoch, now_epoch, nonce, presented_tag). Returns: int (negat
 std/stdlib_barrier_epoch_core.gs:7	entry	(op: int, a: int, b: int, c: int, d: int, e: int) -> int requires op >	-	[stdlib barrier epoch core] entry. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:9	std_ordered_page_index	(i:int, start:int, stride:int) -> int	-	[storage pages] std ordered page index. Params: (i, start, stride). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:19	std_row_page_count	(rows:int) -> int	-	[storage pages] std row page count. Params: (rows). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:19	std_row_page_count	(rows:int) -> int	-	Return ceil(rows/128) for positive signed i64 rows, else 0; exact across the entire signed input range.
 std/storage_pages.gs:29	std_owner_can_release	(refcount:int) -> int	-	[storage pages] std owner can release. Params: (refcount). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:38	std_srot_next_segment	(cur:int, count:int) -> int	-	[storage pages] std srot next segment. Params: (cur, count). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:47	std_avl_reserved_words	() -> int	-	[storage pages] std avl reserved words. Params: (none). Returns: int (negative/non-zero signals contract error).
