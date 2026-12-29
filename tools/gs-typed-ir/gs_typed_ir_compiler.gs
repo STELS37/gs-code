@@ -45,6 +45,7 @@ import "std/slice.gs"
 //   st+120 : tmp_val
 //   st+280 : undefined identifier byte offset (diagnostic-only)
 //   st+288 : identifier byte length; zero means no recorded diagnostic
+//   st+296 : first local operand in a bounded lexical binary tail (diagnostic-only)
 //   st+312 : number of complete root function bodies
 //   st+320 : undefined identifier category (0 local, 1 struct, 2 field; diagnostic-only)
 
@@ -655,6 +656,65 @@ effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   let _5 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in let _6 = w28_tirc_st_s(m, 144, sp - 1) in
   0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
 
+/// Decode the exact existing binary operator grammar for an atomic expression.
+fn tir_expr_binop(oc:int, c2:int) -> int =
+  (oc == 43) ? op_add() :
+  (oc == 45) ? op_sub() :
+  (oc == 42) ? op_mul() :
+  (oc == 47 && c2 != 47) ? op_div() :
+  (oc == 37) ? op_rem() :
+  (oc == 38) ? op_and() :
+  (oc == 124) ? op_or() :
+  (oc == 94) ? op_xor() :
+  (oc == 60 && c2 == 60) ? op_shl() :
+  (oc == 62 && c2 == 62) ? op_sar() :
+  (oc == 61 && c2 == 61) ? op_eq() :
+  (oc == 33 && c2 == 61) ? op_ne() :
+  (oc == 60) ? op_lt() :
+  (oc == 62) ? op_gt() : 0;
+
+/// Advance over existing trivia without changing the parser cursor.
+effect(mmap) fn diag_lhs_skip_ws_from(m:int, pos:int) -> int =
+  iterate(w28_tirc_skip_ws_s, 4096, pos, m);
+
+/// Advance over one existing identifier byte without changing the parser cursor.
+effect(mmap) fn diag_lhs_id_end_s(p:int, _i:int, m:int) -> int =
+  (p < w28_tirc_st_g(m, 0) && w28_tirc_is_id(w28_tirc_ub(m, p)) != 0) ? p + 1 : p;
+
+/// Advance over one existing decimal digit without changing the parser cursor.
+effect(mmap) fn diag_lhs_digit_end_s(p:int, _i:int, m:int) -> int =
+  (p < w28_tirc_st_g(m, 0) && bslice_is_digit(w28_tirc_ub(m, p)) != 0) ? p + 1 : p;
+
+/// Recognize the bounded lexical suffix of the existing atom-binop-atom grammar.
+/// This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
+effect(mmap) fn diag_lhs_has_binary_tail(m:int, pos:int) -> int =
+  let n = w28_tirc_st_g(m, 0) in
+  let p = diag_lhs_skip_ws_from(m, pos) in
+  let oc = (p < n) ? w28_tirc_ub(m, p) : 0 in
+  let c2 = (p + 1 < n) ? w28_tirc_ub(m, p + 1) : 0 in
+  let bop = tir_expr_binop(oc, c2) in
+  (bop == 0) ? 0 : (
+    let adv = (bop == op_shl() || bop == op_sar() || bop == op_eq() || bop == op_ne()) ? 2 : 1 in
+    let r = diag_lhs_skip_ws_from(m, p + adv) in
+    let c = (r < n) ? w28_tirc_ub(m, r) : 0 in
+    let is_id = w28_tirc_is_id0(c) in
+    let first = (c == 45) ? r + 1 : r in
+    let last = (is_id != 0) ? iterate(diag_lhs_id_end_s, 128, r, m) :
+      iterate(diag_lhs_digit_end_s, 32, first, m) in
+    (last <= first) ? 0 : (
+      let q = diag_lhs_skip_ws_from(m, last) in
+      let close = (q < n) ? w28_tirc_ub(m, q) : 0 in
+      (close == 59 || close == 41 || close == 44) ? 1 : 0
+    )
+  );
+
+/// Attribute only the first proven undefined left local operand, without changing parse state or rc.
+effect(mmap) fn mark_undefined_expr_lhs(m:int, prior:int) -> int =
+  let pos = w28_tirc_st_g(m, 56) in
+  let start = w28_tirc_st_g(m, 280) in let len = w28_tirc_st_g(m, 288) in
+  (prior == 0 && w28_tirc_st_g(m, 48) == 22 && w28_tirc_st_g(m, 320) == 0 && len > 0 && start + len == pos &&
+   diag_lhs_has_binary_tail(m, pos) != 0) ? w28_tirc_st_s(m, 296, 1) : 0;
+
 // Parse RHS expression: intrinsic call OR atom [binop atom]
 /// Parse a full expression and lower it into typed IR.
 effect(mmap) fn parse_expr(m:int) -> int =
@@ -731,26 +791,13 @@ effect(mmap) fn parse_expr(m:int) -> int =
     (let _e = w28_tirc_st_s(m, 48, 22) in 0)
   ) : (
     // Rewind and parse atom [binop atom]
+    let prior = w28_tirc_st_g(m, 48) in
     let _r = w28_tirc_st_s(m, 56, save_p) in let lhs = parse_atom(m + _r) in
     let tl = w28_tirc_st_g(m, 112) in
-    (w28_tirc_st_g(m, 48) != 0) ? 0 : (
+    (w28_tirc_st_g(m, 48) != 0) ? (let _d = mark_undefined_expr_lhs(m, prior) in 0 + (_d & 0)) : (
       let oc = w28_tirc_peek_c(m) in let p = w28_tirc_st_g(m, 56) in
       let n = w28_tirc_st_g(m, 0) in let c2 = (p + 1 < n) ? w28_tirc_ub(m, p + 1) : 0 in
-      let bop =
-        (oc == 43) ? op_add() :
-        (oc == 45) ? op_sub() :
-        (oc == 42) ? op_mul() :
-        (oc == 47 && c2 != 47) ? op_div() :
-        (oc == 37) ? op_rem() :
-        (oc == 38) ? op_and() :
-        (oc == 124) ? op_or() :
-        (oc == 94) ? op_xor() :
-        (oc == 60 && c2 == 60) ? op_shl() :
-        (oc == 62 && c2 == 62) ? op_sar() :
-        (oc == 61 && c2 == 61) ? op_eq() :
-        (oc == 33 && c2 == 61) ? op_ne() :
-        (oc == 60) ? op_lt() :
-        (oc == 62) ? op_gt() : 0 in
+      let bop = tir_expr_binop(oc, c2) in
       (bop == 0) ? lhs : (
         let adv = (bop == op_shl() || bop == op_sar() || bop == op_eq() || bop == op_ne()) ? 2 : 1 in
         let _0 = w28_tirc_st_s(m, 56, p + adv) in let rhs = parse_atom(m + _0) in
@@ -1068,6 +1115,14 @@ effect(mmap) fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
   let oc = m + o_optc() in
   (w28_tirc_g64(oc + k * 16, 0) == 4) ? st : (let _0 = w28_tirc_p64(oc + k * 16, 0, 0) in st + (_0 & 0));
 
+/// Evaluate the TIR signed i64 arithmetic right shift with a masked count.
+/// Native GS right shift is logical; explicitly restore the sign bits.
+fn tir_i64_sar(v:int, count:int) -> int =
+  let sh = count & 63 in
+  sh == 0 ? v :
+  v >= 0 ? (v >> sh) :
+  ((v >> sh) | ((0 - 1) << (64 - sh)));
+
 /// Run constant folding and algebraic strength reduction on IR.
 effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
   (i >= w28_tirc_st_g(m, 32)) ? st : (
@@ -1110,7 +1165,7 @@ effect(mmap) fn opt_fold_s(st:int, i:int, m:int) -> int =
         (op == op_or()) ? (va | vb) :
         (op == op_xor()) ? (va ^ vb) :
         (op == op_shl()) ? (va << (vb & 63)) :
-        (op == op_sar()) ? (va >> (vb & 63)) :
+        (op == op_sar()) ? tir_i64_sar(va, vb) :
         (op == op_div()) ? (va / vb) :
         (op == op_rem()) ? (va % vb) :
         (op == op_eq()) ? ((va == vb) ? 1 : 0) :
@@ -2215,7 +2270,7 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
 effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int =
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _root = w28_tirc_st_s(m, 312, 0) in
-  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) + w28_tirc_st_s(m, 320, 0) in
+  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) + w28_tirc_st_s(m, 296, 0) + w28_tirc_st_s(m, 320, 0) in
   let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _root + _d) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
   let end = w28_tirc_peek_c(m) in
@@ -2314,13 +2369,15 @@ effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
 effect(mmap) fn diag_line_col_s(acc:int, i:int, m:int) -> int =
   w28_tirc_ub(m, i) == 10 ? ((((acc >> 32) + 1) << 32) | 1) : (acc + 1);
 
-/// Emit a plain stderr source location for a recorded local, struct or field identifier, preserving legacy rc22.
+/// Emit a plain stderr source location for a recorded identifier, preserving legacy rc22 and attributed rc23.
 effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
   let pos = w28_tirc_st_g(m, 280) in
   let len = w28_tirc_st_g(m, 288) in let kind = w28_tirc_st_g(m, 320) in
-  (rc != 22 || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
+  let lhs = (rc == 23 && kind == 0 && w28_tirc_st_g(m, 296) != 0) ? 1 : 0 in
+  ((rc != 22 && lhs == 0) || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
     let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
-    let _a = (kind == 1) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_STRUCT file=", 46) :
+    let _a = (lhs != 0) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_EXPRESSION_LHS legacy_rc=23 file=", 67) :
+      (kind == 1) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_STRUCT file=", 46) :
       (kind == 2) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_FIELD file=", 45) :
       sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in
     let _b = sys_write(2, path, bslice_cstr_len(path, 4096)) in

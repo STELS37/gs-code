@@ -1,0 +1,107 @@
+#id	expected_rc	expected_i64	source
+sar-const-zero	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = 0; return a >> b; }
+sar-const-mask65	0	-9	fn main() -> i64 { let a: i64 = -17; let b: i64 = 65; return a >> b; }
+sar-const-mask-negative	0	-1	fn main() -> i64 { let a: i64 = -17; let b: i64 = -1; return a >> b; }
+sar-const-mask-negative64	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = -64; return a >> b; }
+compare-min-max	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 9223372036854775807; return a < b; }
+compare-max-min	0	1	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -9223372036854775808; return a > b; }
+compare-min-zero	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 0; return a < b; }
+compare-max-negative	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -1; return a < b; }
+compare-negative-positive	0	0	fn main() -> i64 { let a: i64 = -7; let b: i64 = 5; return a > b; }
+compare-negative-order	0	1	fn main() -> i64 { let a: i64 = -7; let b: i64 = -5; return a < b; }
+compare-min-equal	0	1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = -9223372036854775808; return a == b; }
+compare-max-not-equal	0	1	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = -9223372036854775808; return a != b; }
+compare-equal-not-equal	0	0	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; return a != b; }
+compare-equal-lt	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 9223372036854775807; return a < b; }
+compare-var-extreme	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -9223372036854775808); assign(b, 9223372036854775807); return a < b; }
+compare-var-negative	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 9223372036854775807); assign(b, -1); return a > b; }
+compare-var-eq-neg	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -17); return a == b; }
+compare-var-ne-neg	0	1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -16); return a != b; }
+sar-negative-odd	0	-9	fn main() -> i64 { let a: i64 = -17; let b: i64 = 1; return a >> b; }
+sar-negative-odd-imm	0	-9	fn main() -> i64 { let a: i64 = 0; assign(a, -17); return a >> 1; }
+sar-min-one	0	-4611686018427387904	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 1; return a >> b; }
+sar-min-sixtythree	0	-1	fn main() -> i64 { let a: i64 = -9223372036854775808; let b: i64 = 63; return a >> b; }
+sar-max-sixtythree	0	0	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 63; return a >> b; }
+sar-minusone-sixtythree	0	-1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -1); assign(b, 63); return a >> b; }
+sar-min-sixtythree-imm	0	-1	fn main() -> i64 { let a: i64 = 0; assign(a, -9223372036854775808); return a >> 63; }
+sar-zero-count	0	-17	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, 0); return a >> b; }
+sar-mask64	0	-17	fn main() -> i64 { let a: i64 = -17; let b: i64 = 64; return a >> b; }
+sar-mask65	0	-9	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, 65); return a >> b; }
+sar-mask-negative	0	-1	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -17); assign(b, -1); return a >> b; }
+shl-one-sixtythree	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 1; let b: i64 = 63; return a << b; }
+shl-one-sixtythree-imm	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 0; assign(a, 1); return a << 63; }
+shl-max-wrap	0	-2	fn main() -> i64 { let a: i64 = 9223372036854775807; let b: i64 = 1; return a << b; }
+shl-negative	0	-14	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, -7); assign(b, 1); return a << b; }
+shl-min-wrap	0	0	fn main() -> i64 { let a: i64 = 0; assign(a, -9223372036854775808); return a << 1; }
+shl-zero-count	0	9223372036854775807	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 9223372036854775807); assign(b, 0); return a << b; }
+shl-mask64	0	3	fn main() -> i64 { let a: i64 = 3; let b: i64 = 64; return a << b; }
+shl-mask65	0	6	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 3); assign(b, 65); return a << b; }
+shl-mask-negative	0	-9223372036854775808	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 1); assign(b, -1); return a << b; }
+shl-mask-negative64	0	3	fn main() -> i64 { let a: i64 = 0; let b: i64 = 0; assign(a, 3); assign(b, -64); return a << b; }
+mask-positive31	0	2147483647	fn main() -> i64 { let a: i64 = 0; assign(a, -1); return a & 2147483647; }
+mask-positive32	0	4294967295	fn main() -> i64 { let a: i64 = 0; assign(a, -1); return a & 4294967295; }
+shift-then-signed-compare	0	1	fn main() -> i64 { let a: i64 = 1; let b: i64 = a << 63; return b < 0; }
+unknown-shift-operand	22	0	fn main() -> i64 { let a: i64 = 3; return a << missing; }
+unknown-comparison-operand	22	0	fn main() -> i64 { let a: i64 = 3; return a > missing; }
+missing-shift-operand	23	0	fn main() -> i64 { let a: i64 = 3; return a <<; }
+sar-const-mask-exhaustive-02	0	-5	fn main()->i64{let a:i64=-17;let b:i64=2;return a>>b;}
+sar-const-mask-exhaustive-03	0	-3	fn main()->i64{let a:i64=-17;let b:i64=3;return a>>b;}
+sar-const-mask-exhaustive-04	0	-2	fn main()->i64{let a:i64=-17;let b:i64=4;return a>>b;}
+sar-const-mask-exhaustive-05	0	-1	fn main()->i64{let a:i64=-17;let b:i64=5;return a>>b;}
+sar-const-mask-exhaustive-06	0	-1	fn main()->i64{let a:i64=-17;let b:i64=6;return a>>b;}
+sar-const-mask-exhaustive-07	0	-1	fn main()->i64{let a:i64=-17;let b:i64=7;return a>>b;}
+sar-const-mask-exhaustive-08	0	-1	fn main()->i64{let a:i64=-17;let b:i64=8;return a>>b;}
+sar-const-mask-exhaustive-09	0	-1	fn main()->i64{let a:i64=-17;let b:i64=9;return a>>b;}
+sar-const-mask-exhaustive-10	0	-1	fn main()->i64{let a:i64=-17;let b:i64=10;return a>>b;}
+sar-const-mask-exhaustive-11	0	-1	fn main()->i64{let a:i64=-17;let b:i64=11;return a>>b;}
+sar-const-mask-exhaustive-12	0	-1	fn main()->i64{let a:i64=-17;let b:i64=12;return a>>b;}
+sar-const-mask-exhaustive-13	0	-1	fn main()->i64{let a:i64=-17;let b:i64=13;return a>>b;}
+sar-const-mask-exhaustive-14	0	-1	fn main()->i64{let a:i64=-17;let b:i64=14;return a>>b;}
+sar-const-mask-exhaustive-15	0	-1	fn main()->i64{let a:i64=-17;let b:i64=15;return a>>b;}
+sar-const-mask-exhaustive-16	0	-1	fn main()->i64{let a:i64=-17;let b:i64=16;return a>>b;}
+sar-const-mask-exhaustive-17	0	-1	fn main()->i64{let a:i64=-17;let b:i64=17;return a>>b;}
+sar-const-mask-exhaustive-18	0	-1	fn main()->i64{let a:i64=-17;let b:i64=18;return a>>b;}
+sar-const-mask-exhaustive-19	0	-1	fn main()->i64{let a:i64=-17;let b:i64=19;return a>>b;}
+sar-const-mask-exhaustive-20	0	-1	fn main()->i64{let a:i64=-17;let b:i64=20;return a>>b;}
+sar-const-mask-exhaustive-21	0	-1	fn main()->i64{let a:i64=-17;let b:i64=21;return a>>b;}
+sar-const-mask-exhaustive-22	0	-1	fn main()->i64{let a:i64=-17;let b:i64=22;return a>>b;}
+sar-const-mask-exhaustive-23	0	-1	fn main()->i64{let a:i64=-17;let b:i64=23;return a>>b;}
+sar-const-mask-exhaustive-24	0	-1	fn main()->i64{let a:i64=-17;let b:i64=24;return a>>b;}
+sar-const-mask-exhaustive-25	0	-1	fn main()->i64{let a:i64=-17;let b:i64=25;return a>>b;}
+sar-const-mask-exhaustive-26	0	-1	fn main()->i64{let a:i64=-17;let b:i64=26;return a>>b;}
+sar-const-mask-exhaustive-27	0	-1	fn main()->i64{let a:i64=-17;let b:i64=27;return a>>b;}
+sar-const-mask-exhaustive-28	0	-1	fn main()->i64{let a:i64=-17;let b:i64=28;return a>>b;}
+sar-const-mask-exhaustive-29	0	-1	fn main()->i64{let a:i64=-17;let b:i64=29;return a>>b;}
+sar-const-mask-exhaustive-30	0	-1	fn main()->i64{let a:i64=-17;let b:i64=30;return a>>b;}
+sar-const-mask-exhaustive-31	0	-1	fn main()->i64{let a:i64=-17;let b:i64=31;return a>>b;}
+sar-const-mask-exhaustive-32	0	-1	fn main()->i64{let a:i64=-17;let b:i64=32;return a>>b;}
+sar-const-mask-exhaustive-33	0	-1	fn main()->i64{let a:i64=-17;let b:i64=33;return a>>b;}
+sar-const-mask-exhaustive-34	0	-1	fn main()->i64{let a:i64=-17;let b:i64=34;return a>>b;}
+sar-const-mask-exhaustive-35	0	-1	fn main()->i64{let a:i64=-17;let b:i64=35;return a>>b;}
+sar-const-mask-exhaustive-36	0	-1	fn main()->i64{let a:i64=-17;let b:i64=36;return a>>b;}
+sar-const-mask-exhaustive-37	0	-1	fn main()->i64{let a:i64=-17;let b:i64=37;return a>>b;}
+sar-const-mask-exhaustive-38	0	-1	fn main()->i64{let a:i64=-17;let b:i64=38;return a>>b;}
+sar-const-mask-exhaustive-39	0	-1	fn main()->i64{let a:i64=-17;let b:i64=39;return a>>b;}
+sar-const-mask-exhaustive-40	0	-1	fn main()->i64{let a:i64=-17;let b:i64=40;return a>>b;}
+sar-const-mask-exhaustive-41	0	-1	fn main()->i64{let a:i64=-17;let b:i64=41;return a>>b;}
+sar-const-mask-exhaustive-42	0	-1	fn main()->i64{let a:i64=-17;let b:i64=42;return a>>b;}
+sar-const-mask-exhaustive-43	0	-1	fn main()->i64{let a:i64=-17;let b:i64=43;return a>>b;}
+sar-const-mask-exhaustive-44	0	-1	fn main()->i64{let a:i64=-17;let b:i64=44;return a>>b;}
+sar-const-mask-exhaustive-45	0	-1	fn main()->i64{let a:i64=-17;let b:i64=45;return a>>b;}
+sar-const-mask-exhaustive-46	0	-1	fn main()->i64{let a:i64=-17;let b:i64=46;return a>>b;}
+sar-const-mask-exhaustive-47	0	-1	fn main()->i64{let a:i64=-17;let b:i64=47;return a>>b;}
+sar-const-mask-exhaustive-48	0	-1	fn main()->i64{let a:i64=-17;let b:i64=48;return a>>b;}
+sar-const-mask-exhaustive-49	0	-1	fn main()->i64{let a:i64=-17;let b:i64=49;return a>>b;}
+sar-const-mask-exhaustive-50	0	-1	fn main()->i64{let a:i64=-17;let b:i64=50;return a>>b;}
+sar-const-mask-exhaustive-51	0	-1	fn main()->i64{let a:i64=-17;let b:i64=51;return a>>b;}
+sar-const-mask-exhaustive-52	0	-1	fn main()->i64{let a:i64=-17;let b:i64=52;return a>>b;}
+sar-const-mask-exhaustive-53	0	-1	fn main()->i64{let a:i64=-17;let b:i64=53;return a>>b;}
+sar-const-mask-exhaustive-54	0	-1	fn main()->i64{let a:i64=-17;let b:i64=54;return a>>b;}
+sar-const-mask-exhaustive-55	0	-1	fn main()->i64{let a:i64=-17;let b:i64=55;return a>>b;}
+sar-const-mask-exhaustive-56	0	-1	fn main()->i64{let a:i64=-17;let b:i64=56;return a>>b;}
+sar-const-mask-exhaustive-57	0	-1	fn main()->i64{let a:i64=-17;let b:i64=57;return a>>b;}
+sar-const-mask-exhaustive-58	0	-1	fn main()->i64{let a:i64=-17;let b:i64=58;return a>>b;}
+sar-const-mask-exhaustive-59	0	-1	fn main()->i64{let a:i64=-17;let b:i64=59;return a>>b;}
+sar-const-mask-exhaustive-60	0	-1	fn main()->i64{let a:i64=-17;let b:i64=60;return a>>b;}
+sar-const-mask-exhaustive-61	0	-1	fn main()->i64{let a:i64=-17;let b:i64=61;return a>>b;}
+sar-const-mask-exhaustive-62	0	-1	fn main()->i64{let a:i64=-17;let b:i64=62;return a>>b;}

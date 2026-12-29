@@ -167,12 +167,12 @@ fn utf16_dec_step(s:ints, k:int, total_units:int, be:int) -> ints =
   cur >= total_units ? s :
   let u0 = utf16_read_unit(s, cur * 2, be) in
   u0 < 0 ? std_base64_fail(s, -5) :
-  std_json_is_low_surrogate(u0) == 1 ? std_base64_fail(s, -1) :
-  std_json_is_high_surrogate(u0) == 1 ? (
+  utf16_is_low_surrogate(u0) == 1 ? std_base64_fail(s, -1) :
+  utf16_is_high_surrogate(u0) == 1 ? (
     cur + 1 >= total_units ? std_base64_fail(s, -3) :
     let u1 = utf16_read_unit(s, (cur + 1) * 2, be) in
     u1 < 0 ? std_base64_fail(s, -5) :
-    std_json_is_low_surrogate(u1) == 0 ? std_base64_fail(s, -1) :
+    utf16_is_low_surrogate(u1) == 0 ? std_base64_fail(s, -1) :
     let out_pos = ints_get(s, 2041, 0) in
     let cp = utf16_decode_pair(u0, u1) in
     ints_set(

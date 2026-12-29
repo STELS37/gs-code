@@ -1,0 +1,7 @@
+import "std/unicode_text.gs"
+
+/// Valid-input test adapter: caller region uses legacy UTF16 layout, mode/endian/count at 2044..2046.
+/// Return the complete production encode (mode0) or decode (mode1) result, including untouched cells.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  let mode=ints_get(s,2044,-1) in let endian=ints_get(s,2045,-1) in let count=ints_get(s,2046,-1) in
+  mode==0 ? utf16_encode_cp_stream(s,count,endian) : utf16_decode_byte_stream(s,count,endian);

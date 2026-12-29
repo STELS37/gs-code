@@ -3,8 +3,8 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=693 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37864 (documented=37864, doc_cov=100.0%) | debt_tags=0 | callers=125252 | dangling_refs=0 | unused=3
-  roadmap: DONE=85 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=18 | schema=v10
+  symbols=37871 (documented=37871, doc_cov=100.0%) | debt_tags=0 | callers=125279 | dangling_refs=0 | unused=3
+  roadmap: DONE=87 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=19 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -34,6 +34,7 @@ GS-SURFACE-I64-MIN-FORMAT	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-
 GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-value-binding-scalar-pilot
 GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
 GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
-GS-SLICE-SUBSTRING-COMPLETE	OPEN	std/slice.gs	gs-slice-substring-gate
-GS-TIR-UNDEFINED-MEMBER-DIAGNOSTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-undefined-member-diagnostics
+GS-TIR-I64-SIGNED-SHIFT-FOLD	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-i64-signed-shift-compare
+GS-TIR-UNDEFINED-EXPR-LHS-DIAGNOSTIC	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-undefined-lhs-diagnostics
+GS-STD-UTF16-STANDALONE-SURROGATE-DEPENDENCY	OPEN	std/unicode_text.gs	std-utf16-region-valid-roundtrip
 Ext: gs-atlas sync
