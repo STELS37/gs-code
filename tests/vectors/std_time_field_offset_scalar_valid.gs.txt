@@ -1,0 +1,48 @@
+/// Independent numeric field oracle masks generated from abstract time fields, no actual time read.
+fn tfq_hour(i:int)->int = (67108860>>i)&1;
+fn tfq_min(i:int)->int = (4611686018427387900>>i)&1;
+fn tfq_sec(i:int)->int = (4611686018427387900>>i)&1;
+fn tfq_sign(i:int)->int = (20>>i)&1;
+
+/// Every ordinary and near-boundary clock field triple. Leap-second label is outside this predicate.
+fn tfq_hms(ok:int,i:int)->int =
+  let h=i%28 in let m=(i/28)%64 in let s=i/1792 in
+  let want=tfq_hour(h)&tfq_min(m)&tfq_sec(s) in
+  ok==1 && std_time_is_valid_hms(h-2,m-2,s-2)==want ? 1:0;
+/// Every ordinary and near-boundary signed numeric offset field triple; not RFC3339 parsing or zone semantics.
+fn tfq_offset(ok:int,i:int)->int =
+  let sign=i%7 in let h=(i/7)%28 in let m=i/196 in
+  let want=tfq_sign(sign)&tfq_hour(h)&tfq_min(m) in
+  ok==1 && std_time_is_valid_offset(sign-3,h-2,m-2)==want ? 1:0;
+/// Full signed extreme lattice compressed into independent oracle bit words.
+fn tfq_value(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-4294967296:i==3?-3:i==4?-1:i==5?0:i==6?1:i==7?22:i==8?23:i==9?24:i==10?25:i==11?58:i==12?59:i==13?60:i==14?61:i==15?4294967296:i==16?9223372036854775806:9223372036854775807;
+fn tfq_hms_word(i:int)->int = i==26?33776997205278720:i==27?8646944270026015200:i==28?8444281513697280:i==31?540431955284459520:i==32?-9222844269260169728:i==33?135108504219156487:i==36?8646911284551352320:i==37?8444281513697280:i==38?2161736067506503800:i==41?(-9223372036854775807-1):i==42?135108504219156487:i==43?-2305711067315042432:i==44?1:i==47?2161736067506503800:i==48?2111070378424320:i==49?30:i==52?-2305711067315042432:i==53?33777126054789121:i==54?480:i==57?2111070378424320:i==58?540434016876625950:i==59?7680:i==62?33777126054789120:i==63?8646944270026015200:i==64?122880:0;
+fn tfq_offset_word(i:int)->int = i==26?5629499534213120:i==27?5497579110480:i==31?90071992547409920:i==32?87961265767680:i==36?1441151880758558720:i==37?1407380252282880:i==41?4611686018427387904:i==42?22518084036526081:i==47?360289344584417300:i==52?5764629513350676800:i==57?351845063070720:i==58?5:i==62?5629521009131520:i==63?80:0;
+
+fn tfq_hms_wide(ok:int,i:int)->int =
+  let a=tfq_value(i%18) in let b=tfq_value((i/18)%18) in let c=tfq_value(i/324) in
+  let want=(tfq_hms_word(i/64)>>(i%64))&1 in
+  ok==1 && std_time_is_valid_hms(a,b,c)==want ? 1:0;
+fn tfq_offset_wide(ok:int,i:int)->int =
+  let a=tfq_value(i%18) in let b=tfq_value((i/18)%18) in let c=tfq_value(i/324) in
+  let want=(tfq_offset_word(i/64)>>(i%64))&1 in
+  ok==1 && std_time_is_valid_offset(a,b,c)==want ? 1:0;
+/// Both zero signs are accepted numerically. No known/unknown offset or actual zone claim.
+fn tfq_named()->bool =
+  std_time_is_valid_hms(0,0,0)==1 &&
+  std_time_is_valid_hms(23,59,59)==1 &&
+  std_time_is_valid_hms(23,59,60)==0 &&
+  std_time_is_valid_hms(24,0,0)==0 &&
+  std_time_is_valid_offset(-1,0,0)==1 &&
+  std_time_is_valid_offset(1,0,0)==1 &&
+  std_time_is_valid_offset(-1,23,59)==1 &&
+  std_time_is_valid_offset(1,23,59)==1 &&
+  std_time_is_valid_offset(1,24,0)==0 &&
+  std_time_is_valid_offset(-1,0,60)==0 &&
+  std_time_is_valid_offset(0,0,0)==0;
+effect(exit) fn main()->int =
+  sys_exit(iterate(tfq_hms,114688,1)!=1 ? 1 :
+    iterate(tfq_offset,12544,1)!=1 ? 2 :
+    iterate(tfq_hms_wide,5832,1)!=1 ? 3 :
+    iterate(tfq_offset_wide,5832,1)!=1 ? 4 :
+    tfq_named()==false ? 5 : 0);

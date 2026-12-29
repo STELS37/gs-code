@@ -1,0 +1,53 @@
+/// Independent bit-alignment oracle for bounded local filter scalar geometry only.
+fn bmqa_params(ok:int,i:int)->int =
+  let bits=i%65539-1 in let hashes=i/65539 in
+  let want=bits>=8 && bits<=65536 && (bits&7)==0 && hashes>=1 && hashes<=16 ? 1:0 in
+  ok==1 && std_bloom_params_ok(bits,hashes)==want ? 1:0;
+/// Byte-size arithmetic for bounded bit counts; nonmultiples test rounding only, not filter admissibility.
+fn bmqa_size(ok:int,i:int)->int =
+  let n=i-1 in let want=n<=0?0:n/8+((n&7)==0?0:1) in
+  ok==1 && std_bloom_byte_size(n)==want ? 1:0;
+/// Arbitrary signed extreme parameter inputs, no memory/filter operation.
+fn bmqa_bits(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?1:i==4?7:i==5?8:i==6?9:i==7?65535:i==8?65536:i==9?65537:9223372036854775807;
+fn bmqa_hashes(i:int)->int = i==0?(-9223372036854775807-1):i==1?-1:i==2?0:i==3?1:i==4?15:i==5?16:i==6?17:9223372036854775807;
+
+fn bmqa_params_wide(ok:int,i:int)->int =
+  let bits=bmqa_bits(i%11) in let hashes=bmqa_hashes(i/11) in
+  let want=bits>=8 && bits<=65536 && (bits&7)==0 && hashes>=1 && hashes<=16 ? 1:0 in
+  ok==1 && std_bloom_params_ok(bits,hashes)==want ? 1:0;
+/// Signed scalar carrier witnesses. Every intermediate i*h2 and h1+i*h2 fits signed 64-bit exactly for i=0..15.
+fn bmqa_h1(i:int)->int = i==0?0:i==1?1:i==2?-1:i==3?1:i==4?-123456789:i==5?987654321:i==6?9223372036854775807:i==7?(-9223372036854775807-1):i==8?9223372036854775792:i==9?-9223372036854775793:i==10?0:0;
+fn bmqa_h2(i:int)->int = i==0?0:i==1?1:i==2?1:i==3?-1:i==4?987654:i==5?-1234567:i==6?0:i==7?0:i==8?1:i==9?-1:i==10?614891469123651720:-576460752303423488;
+
+/// Modular reduction precedes addition/multiplication in the independent oracle; bounded residues cannot overflow.
+fn bmqa_mod(a:int,m:int)->int =
+  let r=a%m in r<0?r+m:r;
+/// Every admitted bit count (including non-powers of two), every admitted probe ordinal and twelve signed carrier pairs.
+/// Legacy behavior outside representable arithmetic or this bounded positive bit domain is not asserted.
+fn bmqa_probe(ok:int,i:int)->int =
+  let m=(i%8192+1)*8 in let q=(i/8192)%16 in let w=i/131072 in
+  let h1=bmqa_h1(w) in let h2=bmqa_h2(w) in
+  let want=(bmqa_mod(h1,m) + q*bmqa_mod(h2,m))%m in
+  ok==1 && std_bloom_probe_index(h1,h2,q,m)==want ? 1:0;
+/// Explicit scalar boundaries, not a filter operation or hash algorithm.
+fn bmqa_named()->bool =
+  std_bloom_params_ok(8,1)==1 &&
+  std_bloom_params_ok(65536,16)==1 &&
+  std_bloom_params_ok(9,1)==0 &&
+  std_bloom_params_ok(8,0)==0 &&
+  std_bloom_byte_size((-9223372036854775807-1))==0 &&
+  std_bloom_byte_size(0)==0 &&
+  std_bloom_byte_size(1)==1 &&
+  std_bloom_byte_size(8)==1 &&
+  std_bloom_byte_size(9)==2 &&
+  std_bloom_byte_size(65536)==8192 &&
+  std_bloom_probe_index(-1,0,0,8)==7 &&
+  std_bloom_probe_index(0,0,0,0)==-1 &&
+  std_bloom_probe_index(0,0,0,-1)==-1 &&
+  std_bloom_probe_index(0,0,0,(-9223372036854775807-1))==-1;
+effect(exit) fn main()->int =
+  sys_exit(iterate(bmqa_params,1179702,1)!=1 ? 1 :
+    iterate(bmqa_size,65538,1)!=1 ? 2 :
+    iterate(bmqa_params_wide,88,1)!=1 ? 3 :
+    iterate(bmqa_probe,1572864,1)!=1 ? 4 :
+    bmqa_named()==false ? 5 : 0);

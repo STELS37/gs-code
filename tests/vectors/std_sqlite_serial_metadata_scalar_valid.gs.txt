@@ -1,0 +1,224 @@
+/// Independent exact local scalar serial-type metadata tables. No payload, varint, page, DB or query is used.
+fn smq_fixed_bytes(i:int)->int = i==0?0:i==1?1:i==2?2:i==3?3:i==4?4:i==5?6:i==6?8:i==7?8:i==8?0:i==9?0:i==10?-1:-1;
+fn smq_fixed_kind(i:int)->int = i==0?0:i==1?1:i==2?1:i==3?1:i==4?1:i==5?1:i==6?1:i==7?2:i==8?3:i==9?4:i==10?-1:-1;
+
+/// Every small signed serial code; paired types >=12 have common floor(type/2)-6 length and distinct parity kind.
+fn smq_type(ok:int,i:int)->int =
+  let t=i-16 in
+  let bytes=t<0?-1:t<12?smq_fixed_bytes(t):(t>>1)-6 in
+  let kind=t<0?-1:t<12?smq_fixed_kind(t):5+(t&1) in
+  ok==1 && std_sqlite_serial_type_bytes(t)==bytes && std_sqlite_serial_type_kind(t)==kind ? 1:0;
+/// Mathematically representable serial tags for an ordinary length, both BLOB and TEXT; scalar identity only.
+fn smq_length(ok:int,n:int)->int =
+  let a=n+n+12 in let b=n+n+13 in
+  ok==1 && std_sqlite_serial_type_bytes(a)==n && std_sqlite_serial_type_kind(a)==5 &&
+  std_sqlite_serial_type_bytes(b)==n && std_sqlite_serial_type_kind(b)==6 ? 1:0;
+/// Independent arbitrary-precision scalar oracle group 0.
+fn smq_wide_type_0()->bool = std_sqlite_serial_type_bytes((-9223372036854775807-1))==-1 && std_sqlite_serial_type_kind((-9223372036854775807-1))==-1 &&
+  std_sqlite_serial_type_bytes(-9223372036854775807)==-1 && std_sqlite_serial_type_kind(-9223372036854775807)==-1 &&
+  std_sqlite_serial_type_bytes(-9223372036854775806)==-1 && std_sqlite_serial_type_kind(-9223372036854775806)==-1 &&
+  std_sqlite_serial_type_bytes(-8780496440750279886)==-1 && std_sqlite_serial_type_kind(-8780496440750279886)==-1 &&
+  std_sqlite_serial_type_bytes(-8746295018093561151)==-1 && std_sqlite_serial_type_kind(-8746295018093561151)==-1 &&
+  std_sqlite_serial_type_bytes(-8676007058026882116)==-1 && std_sqlite_serial_type_kind(-8676007058026882116)==-1 &&
+  std_sqlite_serial_type_bytes(-8094862247865328414)==-1 && std_sqlite_serial_type_kind(-8094862247865328414)==-1 &&
+  std_sqlite_serial_type_bytes(-7830196941789687571)==-1 && std_sqlite_serial_type_kind(-7830196941789687571)==-1;
+/// Independent arbitrary-precision scalar oracle group 1.
+fn smq_wide_type_1()->bool = std_sqlite_serial_type_bytes(-7814821827486247691)==-1 && std_sqlite_serial_type_kind(-7814821827486247691)==-1 &&
+  std_sqlite_serial_type_bytes(-7734262161721008702)==-1 && std_sqlite_serial_type_kind(-7734262161721008702)==-1 &&
+  std_sqlite_serial_type_bytes(-7452475145012140902)==-1 && std_sqlite_serial_type_kind(-7452475145012140902)==-1 &&
+  std_sqlite_serial_type_bytes(-7142525334961761471)==-1 && std_sqlite_serial_type_kind(-7142525334961761471)==-1 &&
+  std_sqlite_serial_type_bytes(-6720050537098492742)==-1 && std_sqlite_serial_type_kind(-6720050537098492742)==-1 &&
+  std_sqlite_serial_type_bytes(-6603448393692502139)==-1 && std_sqlite_serial_type_kind(-6603448393692502139)==-1 &&
+  std_sqlite_serial_type_bytes(-6587819519967394859)==-1 && std_sqlite_serial_type_kind(-6587819519967394859)==-1 &&
+  std_sqlite_serial_type_bytes(-6230933350576364132)==-1 && std_sqlite_serial_type_kind(-6230933350576364132)==-1;
+/// Independent arbitrary-precision scalar oracle group 2.
+fn smq_wide_type_2()->bool = std_sqlite_serial_type_bytes(-5758802966734264552)==-1 && std_sqlite_serial_type_kind(-5758802966734264552)==-1 &&
+  std_sqlite_serial_type_bytes(-5315204816448214987)==-1 && std_sqlite_serial_type_kind(-5315204816448214987)==-1 &&
+  std_sqlite_serial_type_bytes(-4928902280766448454)==-1 && std_sqlite_serial_type_kind(-4928902280766448454)==-1 &&
+  std_sqlite_serial_type_bytes(-4465780552720183901)==-1 && std_sqlite_serial_type_kind(-4465780552720183901)==-1 &&
+  std_sqlite_serial_type_bytes(-4415835580448692735)==-1 && std_sqlite_serial_type_kind(-4415835580448692735)==-1 &&
+  std_sqlite_serial_type_bytes(-4401049715971949990)==-1 && std_sqlite_serial_type_kind(-4401049715971949990)==-1 &&
+  std_sqlite_serial_type_bytes(-4136835792748133645)==-1 && std_sqlite_serial_type_kind(-4136835792748133645)==-1 &&
+  std_sqlite_serial_type_bytes(-3319544079245587761)==-1 && std_sqlite_serial_type_kind(-3319544079245587761)==-1;
+/// Independent arbitrary-precision scalar oracle group 3.
+fn smq_wide_type_3()->bool = std_sqlite_serial_type_bytes(-3107667339106173406)==-1 && std_sqlite_serial_type_kind(-3107667339106173406)==-1 &&
+  std_sqlite_serial_type_bytes(-2806346496112696878)==-1 && std_sqlite_serial_type_kind(-2806346496112696878)==-1 &&
+  std_sqlite_serial_type_bytes(-2802219907958389477)==-1 && std_sqlite_serial_type_kind(-2802219907958389477)==-1 &&
+  std_sqlite_serial_type_bytes(-2373194465509147380)==-1 && std_sqlite_serial_type_kind(-2373194465509147380)==-1 &&
+  std_sqlite_serial_type_bytes(-2235289652115123328)==-1 && std_sqlite_serial_type_kind(-2235289652115123328)==-1 &&
+  std_sqlite_serial_type_bytes(-2228834732858220513)==-1 && std_sqlite_serial_type_kind(-2228834732858220513)==-1 &&
+  std_sqlite_serial_type_bytes(-2165196271595462977)==-1 && std_sqlite_serial_type_kind(-2165196271595462977)==-1 &&
+  std_sqlite_serial_type_bytes(-1902906767700189985)==-1 && std_sqlite_serial_type_kind(-1902906767700189985)==-1;
+/// Independent arbitrary-precision scalar oracle group 4.
+fn smq_wide_type_4()->bool = std_sqlite_serial_type_bytes(-1675576419426822193)==-1 && std_sqlite_serial_type_kind(-1675576419426822193)==-1 &&
+  std_sqlite_serial_type_bytes(-1540469807304635283)==-1 && std_sqlite_serial_type_kind(-1540469807304635283)==-1 &&
+  std_sqlite_serial_type_bytes(-1042855928736202274)==-1 && std_sqlite_serial_type_kind(-1042855928736202274)==-1 &&
+  std_sqlite_serial_type_bytes(-908463432718246424)==-1 && std_sqlite_serial_type_kind(-908463432718246424)==-1 &&
+  std_sqlite_serial_type_bytes(-831789898037900087)==-1 && std_sqlite_serial_type_kind(-831789898037900087)==-1 &&
+  std_sqlite_serial_type_bytes(-789580051908096989)==-1 && std_sqlite_serial_type_kind(-789580051908096989)==-1 &&
+  std_sqlite_serial_type_bytes(-4294967296)==-1 && std_sqlite_serial_type_kind(-4294967296)==-1 &&
+  std_sqlite_serial_type_bytes(-257)==-1 && std_sqlite_serial_type_kind(-257)==-1;
+/// Independent arbitrary-precision scalar oracle group 5.
+fn smq_wide_type_5()->bool = std_sqlite_serial_type_bytes(-3)==-1 && std_sqlite_serial_type_kind(-3)==-1 &&
+  std_sqlite_serial_type_bytes(-1)==-1 && std_sqlite_serial_type_kind(-1)==-1 &&
+  std_sqlite_serial_type_bytes(0)==0 && std_sqlite_serial_type_kind(0)==0 &&
+  std_sqlite_serial_type_bytes(1)==1 && std_sqlite_serial_type_kind(1)==1 &&
+  std_sqlite_serial_type_bytes(2)==2 && std_sqlite_serial_type_kind(2)==1 &&
+  std_sqlite_serial_type_bytes(3)==3 && std_sqlite_serial_type_kind(3)==1 &&
+  std_sqlite_serial_type_bytes(4)==4 && std_sqlite_serial_type_kind(4)==1 &&
+  std_sqlite_serial_type_bytes(5)==6 && std_sqlite_serial_type_kind(5)==1;
+/// Independent arbitrary-precision scalar oracle group 6.
+fn smq_wide_type_6()->bool = std_sqlite_serial_type_bytes(6)==8 && std_sqlite_serial_type_kind(6)==1 &&
+  std_sqlite_serial_type_bytes(7)==8 && std_sqlite_serial_type_kind(7)==2 &&
+  std_sqlite_serial_type_bytes(8)==0 && std_sqlite_serial_type_kind(8)==3 &&
+  std_sqlite_serial_type_bytes(9)==0 && std_sqlite_serial_type_kind(9)==4 &&
+  std_sqlite_serial_type_bytes(10)==-1 && std_sqlite_serial_type_kind(10)==-1 &&
+  std_sqlite_serial_type_bytes(11)==-1 && std_sqlite_serial_type_kind(11)==-1 &&
+  std_sqlite_serial_type_bytes(12)==0 && std_sqlite_serial_type_kind(12)==5 &&
+  std_sqlite_serial_type_bytes(13)==0 && std_sqlite_serial_type_kind(13)==6;
+/// Independent arbitrary-precision scalar oracle group 7.
+fn smq_wide_type_7()->bool = std_sqlite_serial_type_bytes(14)==1 && std_sqlite_serial_type_kind(14)==5 &&
+  std_sqlite_serial_type_bytes(15)==1 && std_sqlite_serial_type_kind(15)==6 &&
+  std_sqlite_serial_type_bytes(16)==2 && std_sqlite_serial_type_kind(16)==5 &&
+  std_sqlite_serial_type_bytes(17)==2 && std_sqlite_serial_type_kind(17)==6 &&
+  std_sqlite_serial_type_bytes(18)==3 && std_sqlite_serial_type_kind(18)==5 &&
+  std_sqlite_serial_type_bytes(19)==3 && std_sqlite_serial_type_kind(19)==6 &&
+  std_sqlite_serial_type_bytes(65535)==32761 && std_sqlite_serial_type_kind(65535)==6 &&
+  std_sqlite_serial_type_bytes(65536)==32762 && std_sqlite_serial_type_kind(65536)==5;
+/// Independent arbitrary-precision scalar oracle group 8.
+fn smq_wide_type_8()->bool = std_sqlite_serial_type_bytes(65537)==32762 && std_sqlite_serial_type_kind(65537)==6 &&
+  std_sqlite_serial_type_bytes(2147483647)==1073741817 && std_sqlite_serial_type_kind(2147483647)==6 &&
+  std_sqlite_serial_type_bytes(2147483648)==1073741818 && std_sqlite_serial_type_kind(2147483648)==5 &&
+  std_sqlite_serial_type_bytes(4294967295)==2147483641 && std_sqlite_serial_type_kind(4294967295)==6 &&
+  std_sqlite_serial_type_bytes(4294967296)==2147483642 && std_sqlite_serial_type_kind(4294967296)==5 &&
+  std_sqlite_serial_type_bytes(7866406391178338)==3933203195589163 && std_sqlite_serial_type_kind(7866406391178338)==5 &&
+  std_sqlite_serial_type_bytes(9007199254740991)==4503599627370489 && std_sqlite_serial_type_kind(9007199254740991)==6 &&
+  std_sqlite_serial_type_bytes(9007199254740992)==4503599627370490 && std_sqlite_serial_type_kind(9007199254740992)==5;
+/// Independent arbitrary-precision scalar oracle group 9.
+fn smq_wide_type_9()->bool = std_sqlite_serial_type_bytes(9007199254740993)==4503599627370490 && std_sqlite_serial_type_kind(9007199254740993)==6 &&
+  std_sqlite_serial_type_bytes(493195277047979901)==246597638523989944 && std_sqlite_serial_type_kind(493195277047979901)==6 &&
+  std_sqlite_serial_type_bytes(622005384183497455)==311002692091748721 && std_sqlite_serial_type_kind(622005384183497455)==6 &&
+  std_sqlite_serial_type_bytes(987606469832507958)==493803234916253973 && std_sqlite_serial_type_kind(987606469832507958)==5 &&
+  std_sqlite_serial_type_bytes(1280207925694320889)==640103962847160438 && std_sqlite_serial_type_kind(1280207925694320889)==6 &&
+  std_sqlite_serial_type_bytes(1472904674738608610)==736452337369304299 && std_sqlite_serial_type_kind(1472904674738608610)==5 &&
+  std_sqlite_serial_type_bytes(1505860148633604964)==752930074316802476 && std_sqlite_serial_type_kind(1505860148633604964)==5 &&
+  std_sqlite_serial_type_bytes(1648545020743603699)==824272510371801843 && std_sqlite_serial_type_kind(1648545020743603699)==6;
+/// Independent arbitrary-precision scalar oracle group 10.
+fn smq_wide_type_10()->bool = std_sqlite_serial_type_bytes(2397641687513503593)==1198820843756751790 && std_sqlite_serial_type_kind(2397641687513503593)==6 &&
+  std_sqlite_serial_type_bytes(3006413046920646312)==1503206523460323150 && std_sqlite_serial_type_kind(3006413046920646312)==5 &&
+  std_sqlite_serial_type_bytes(3426054558589203154)==1713027279294601571 && std_sqlite_serial_type_kind(3426054558589203154)==5 &&
+  std_sqlite_serial_type_bytes(3601344777022850953)==1800672388511425470 && std_sqlite_serial_type_kind(3601344777022850953)==6 &&
+  std_sqlite_serial_type_bytes(3666913879825824192)==1833456939912912090 && std_sqlite_serial_type_kind(3666913879825824192)==5 &&
+  std_sqlite_serial_type_bytes(4079662364445830224)==2039831182222915106 && std_sqlite_serial_type_kind(4079662364445830224)==5 &&
+  std_sqlite_serial_type_bytes(4529384640141472914)==2264692320070736451 && std_sqlite_serial_type_kind(4529384640141472914)==5 &&
+  std_sqlite_serial_type_bytes(5144121528878823707)==2572060764439411847 && std_sqlite_serial_type_kind(5144121528878823707)==6;
+/// Independent arbitrary-precision scalar oracle group 11.
+fn smq_wide_type_11()->bool = std_sqlite_serial_type_bytes(5172180433245650039)==2586090216622825013 && std_sqlite_serial_type_kind(5172180433245650039)==6 &&
+  std_sqlite_serial_type_bytes(5390704133657227483)==2695352066828613735 && std_sqlite_serial_type_kind(5390704133657227483)==6 &&
+  std_sqlite_serial_type_bytes(5677954263620099143)==2838977131810049565 && std_sqlite_serial_type_kind(5677954263620099143)==6 &&
+  std_sqlite_serial_type_bytes(5904651780687575883)==2952325890343787935 && std_sqlite_serial_type_kind(5904651780687575883)==6 &&
+  std_sqlite_serial_type_bytes(6820298913644776797)==3410149456822388392 && std_sqlite_serial_type_kind(6820298913644776797)==6 &&
+  std_sqlite_serial_type_bytes(7123458675992367066)==3561729337996183527 && std_sqlite_serial_type_kind(7123458675992367066)==5 &&
+  std_sqlite_serial_type_bytes(7330299141051468152)==3665149570525734070 && std_sqlite_serial_type_kind(7330299141051468152)==5 &&
+  std_sqlite_serial_type_bytes(7332930583707159606)==3666465291853579797 && std_sqlite_serial_type_kind(7332930583707159606)==5;
+/// Independent arbitrary-precision scalar oracle group 12.
+fn smq_wide_type_12()->bool = std_sqlite_serial_type_bytes(7857459566511273497)==3928729783255636742 && std_sqlite_serial_type_kind(7857459566511273497)==6 &&
+  std_sqlite_serial_type_bytes(7864263181406152658)==3932131590703076323 && std_sqlite_serial_type_kind(7864263181406152658)==5 &&
+  std_sqlite_serial_type_bytes(7973278885906560173)==3986639442953280080 && std_sqlite_serial_type_kind(7973278885906560173)==6 &&
+  std_sqlite_serial_type_bytes(8200059156866910469)==4100029578433455228 && std_sqlite_serial_type_kind(8200059156866910469)==6 &&
+  std_sqlite_serial_type_bytes(9047633753668582455)==4523816876834291221 && std_sqlite_serial_type_kind(9047633753668582455)==6 &&
+  std_sqlite_serial_type_bytes(9223372036854775804)==4611686018427387896 && std_sqlite_serial_type_kind(9223372036854775804)==5 &&
+  std_sqlite_serial_type_bytes(9223372036854775805)==4611686018427387896 && std_sqlite_serial_type_kind(9223372036854775805)==6 &&
+  std_sqlite_serial_type_bytes(9223372036854775806)==4611686018427387897 && std_sqlite_serial_type_kind(9223372036854775806)==5;
+/// Independent arbitrary-precision scalar oracle group 13.
+fn smq_wide_type_13()->bool = std_sqlite_serial_type_bytes(9223372036854775807)==4611686018427387897 && std_sqlite_serial_type_kind(9223372036854775807)==6;
+/// Independent arbitrary-precision scalar oracle group 0.
+fn smq_wide_len_0()->bool = std_sqlite_serial_type_bytes(12)==0 && std_sqlite_serial_type_kind(12)==5 && std_sqlite_serial_type_bytes(13)==0 && std_sqlite_serial_type_kind(13)==6 &&
+  std_sqlite_serial_type_bytes(14)==1 && std_sqlite_serial_type_kind(14)==5 && std_sqlite_serial_type_bytes(15)==1 && std_sqlite_serial_type_kind(15)==6 &&
+  std_sqlite_serial_type_bytes(16)==2 && std_sqlite_serial_type_kind(16)==5 && std_sqlite_serial_type_bytes(17)==2 && std_sqlite_serial_type_kind(17)==6 &&
+  std_sqlite_serial_type_bytes(18)==3 && std_sqlite_serial_type_kind(18)==5 && std_sqlite_serial_type_bytes(19)==3 && std_sqlite_serial_type_kind(19)==6 &&
+  std_sqlite_serial_type_bytes(26)==7 && std_sqlite_serial_type_kind(26)==5 && std_sqlite_serial_type_bytes(27)==7 && std_sqlite_serial_type_kind(27)==6;
+/// Independent arbitrary-precision scalar oracle group 1.
+fn smq_wide_len_1()->bool = std_sqlite_serial_type_bytes(28)==8 && std_sqlite_serial_type_kind(28)==5 && std_sqlite_serial_type_bytes(29)==8 && std_sqlite_serial_type_kind(29)==6 &&
+  std_sqlite_serial_type_bytes(266)==127 && std_sqlite_serial_type_kind(266)==5 && std_sqlite_serial_type_bytes(267)==127 && std_sqlite_serial_type_kind(267)==6 &&
+  std_sqlite_serial_type_bytes(268)==128 && std_sqlite_serial_type_kind(268)==5 && std_sqlite_serial_type_bytes(269)==128 && std_sqlite_serial_type_kind(269)==6 &&
+  std_sqlite_serial_type_bytes(522)==255 && std_sqlite_serial_type_kind(522)==5 && std_sqlite_serial_type_bytes(523)==255 && std_sqlite_serial_type_kind(523)==6 &&
+  std_sqlite_serial_type_bytes(524)==256 && std_sqlite_serial_type_kind(524)==5 && std_sqlite_serial_type_bytes(525)==256 && std_sqlite_serial_type_kind(525)==6;
+/// Independent arbitrary-precision scalar oracle group 2.
+fn smq_wide_len_2()->bool = std_sqlite_serial_type_bytes(131082)==65535 && std_sqlite_serial_type_kind(131082)==5 && std_sqlite_serial_type_bytes(131083)==65535 && std_sqlite_serial_type_kind(131083)==6 &&
+  std_sqlite_serial_type_bytes(131084)==65536 && std_sqlite_serial_type_kind(131084)==5 && std_sqlite_serial_type_bytes(131085)==65536 && std_sqlite_serial_type_kind(131085)==6 &&
+  std_sqlite_serial_type_bytes(4294967306)==2147483647 && std_sqlite_serial_type_kind(4294967306)==5 && std_sqlite_serial_type_bytes(4294967307)==2147483647 && std_sqlite_serial_type_kind(4294967307)==6 &&
+  std_sqlite_serial_type_bytes(4294967308)==2147483648 && std_sqlite_serial_type_kind(4294967308)==5 && std_sqlite_serial_type_bytes(4294967309)==2147483648 && std_sqlite_serial_type_kind(4294967309)==6 &&
+  std_sqlite_serial_type_bytes(8589934602)==4294967295 && std_sqlite_serial_type_kind(8589934602)==5 && std_sqlite_serial_type_bytes(8589934603)==4294967295 && std_sqlite_serial_type_kind(8589934603)==6;
+/// Independent arbitrary-precision scalar oracle group 3.
+fn smq_wide_len_3()->bool = std_sqlite_serial_type_bytes(8589934604)==4294967296 && std_sqlite_serial_type_kind(8589934604)==5 && std_sqlite_serial_type_bytes(8589934605)==4294967296 && std_sqlite_serial_type_kind(8589934605)==6 &&
+  std_sqlite_serial_type_bytes(18014398509481994)==9007199254740991 && std_sqlite_serial_type_kind(18014398509481994)==5 && std_sqlite_serial_type_bytes(18014398509481995)==9007199254740991 && std_sqlite_serial_type_kind(18014398509481995)==6 &&
+  std_sqlite_serial_type_bytes(18014398509481996)==9007199254740992 && std_sqlite_serial_type_kind(18014398509481996)==5 && std_sqlite_serial_type_bytes(18014398509481997)==9007199254740992 && std_sqlite_serial_type_kind(18014398509481997)==6 &&
+  std_sqlite_serial_type_bytes(598316989420180254)==299158494710090121 && std_sqlite_serial_type_kind(598316989420180254)==5 && std_sqlite_serial_type_bytes(598316989420180255)==299158494710090121 && std_sqlite_serial_type_kind(598316989420180255)==6 &&
+  std_sqlite_serial_type_bytes(659164501890071790)==329582250945035889 && std_sqlite_serial_type_kind(659164501890071790)==5 && std_sqlite_serial_type_bytes(659164501890071791)==329582250945035889 && std_sqlite_serial_type_kind(659164501890071791)==6;
+/// Independent arbitrary-precision scalar oracle group 4.
+fn smq_wide_len_4()->bool = std_sqlite_serial_type_bytes(772703555604776444)==386351777802388216 && std_sqlite_serial_type_kind(772703555604776444)==5 && std_sqlite_serial_type_bytes(772703555604776445)==386351777802388216 && std_sqlite_serial_type_kind(772703555604776445)==6 &&
+  std_sqlite_serial_type_bytes(962641443902934552)==481320721951467270 && std_sqlite_serial_type_kind(962641443902934552)==5 && std_sqlite_serial_type_bytes(962641443902934553)==481320721951467270 && std_sqlite_serial_type_kind(962641443902934553)==6 &&
+  std_sqlite_serial_type_bytes(2023513832888401420)==1011756916444200704 && std_sqlite_serial_type_kind(2023513832888401420)==5 && std_sqlite_serial_type_bytes(2023513832888401421)==1011756916444200704 && std_sqlite_serial_type_kind(2023513832888401421)==6 &&
+  std_sqlite_serial_type_bytes(2163609029780152844)==1081804514890076416 && std_sqlite_serial_type_kind(2163609029780152844)==5 && std_sqlite_serial_type_bytes(2163609029780152845)==1081804514890076416 && std_sqlite_serial_type_kind(2163609029780152845)==6 &&
+  std_sqlite_serial_type_bytes(2432228718096278728)==1216114359048139358 && std_sqlite_serial_type_kind(2432228718096278728)==5 && std_sqlite_serial_type_bytes(2432228718096278729)==1216114359048139358 && std_sqlite_serial_type_kind(2432228718096278729)==6;
+/// Independent arbitrary-precision scalar oracle group 5.
+fn smq_wide_len_5()->bool = std_sqlite_serial_type_bytes(2604818356989373054)==1302409178494686521 && std_sqlite_serial_type_kind(2604818356989373054)==5 && std_sqlite_serial_type_bytes(2604818356989373055)==1302409178494686521 && std_sqlite_serial_type_kind(2604818356989373055)==6 &&
+  std_sqlite_serial_type_bytes(2736514114693640566)==1368257057346820277 && std_sqlite_serial_type_kind(2736514114693640566)==5 && std_sqlite_serial_type_bytes(2736514114693640567)==1368257057346820277 && std_sqlite_serial_type_kind(2736514114693640567)==6 &&
+  std_sqlite_serial_type_bytes(3008239122258673054)==1504119561129336521 && std_sqlite_serial_type_kind(3008239122258673054)==5 && std_sqlite_serial_type_bytes(3008239122258673055)==1504119561129336521 && std_sqlite_serial_type_kind(3008239122258673055)==6 &&
+  std_sqlite_serial_type_bytes(3083144599382949540)==1541572299691474764 && std_sqlite_serial_type_kind(3083144599382949540)==5 && std_sqlite_serial_type_bytes(3083144599382949541)==1541572299691474764 && std_sqlite_serial_type_kind(3083144599382949541)==6 &&
+  std_sqlite_serial_type_bytes(3179771704897912108)==1589885852448956048 && std_sqlite_serial_type_kind(3179771704897912108)==5 && std_sqlite_serial_type_bytes(3179771704897912109)==1589885852448956048 && std_sqlite_serial_type_kind(3179771704897912109)==6;
+/// Independent arbitrary-precision scalar oracle group 6.
+fn smq_wide_len_6()->bool = std_sqlite_serial_type_bytes(3292216173084149350)==1646108086542074669 && std_sqlite_serial_type_kind(3292216173084149350)==5 && std_sqlite_serial_type_bytes(3292216173084149351)==1646108086542074669 && std_sqlite_serial_type_kind(3292216173084149351)==6 &&
+  std_sqlite_serial_type_bytes(3399479896362968606)==1699739948181484297 && std_sqlite_serial_type_kind(3399479896362968606)==5 && std_sqlite_serial_type_bytes(3399479896362968607)==1699739948181484297 && std_sqlite_serial_type_kind(3399479896362968607)==6 &&
+  std_sqlite_serial_type_bytes(3561901750419701322)==1780950875209850655 && std_sqlite_serial_type_kind(3561901750419701322)==5 && std_sqlite_serial_type_bytes(3561901750419701323)==1780950875209850655 && std_sqlite_serial_type_kind(3561901750419701323)==6 &&
+  std_sqlite_serial_type_bytes(3746350970188910456)==1873175485094455222 && std_sqlite_serial_type_kind(3746350970188910456)==5 && std_sqlite_serial_type_bytes(3746350970188910457)==1873175485094455222 && std_sqlite_serial_type_kind(3746350970188910457)==6 &&
+  std_sqlite_serial_type_bytes(3936085758069818872)==1968042879034909430 && std_sqlite_serial_type_kind(3936085758069818872)==5 && std_sqlite_serial_type_bytes(3936085758069818873)==1968042879034909430 && std_sqlite_serial_type_kind(3936085758069818873)==6;
+/// Independent arbitrary-precision scalar oracle group 7.
+fn smq_wide_len_7()->bool = std_sqlite_serial_type_bytes(4554952228511334186)==2277476114255667087 && std_sqlite_serial_type_kind(4554952228511334186)==5 && std_sqlite_serial_type_bytes(4554952228511334187)==2277476114255667087 && std_sqlite_serial_type_kind(4554952228511334187)==6 &&
+  std_sqlite_serial_type_bytes(4565385465232539138)==2282692732616269563 && std_sqlite_serial_type_kind(4565385465232539138)==5 && std_sqlite_serial_type_bytes(4565385465232539139)==2282692732616269563 && std_sqlite_serial_type_kind(4565385465232539139)==6 &&
+  std_sqlite_serial_type_bytes(4632958318828522286)==2316479159414261137 && std_sqlite_serial_type_kind(4632958318828522286)==5 && std_sqlite_serial_type_bytes(4632958318828522287)==2316479159414261137 && std_sqlite_serial_type_kind(4632958318828522287)==6 &&
+  std_sqlite_serial_type_bytes(4639616700218604674)==2319808350109302331 && std_sqlite_serial_type_kind(4639616700218604674)==5 && std_sqlite_serial_type_bytes(4639616700218604675)==2319808350109302331 && std_sqlite_serial_type_kind(4639616700218604675)==6 &&
+  std_sqlite_serial_type_bytes(4654088085711230872)==2327044042855615430 && std_sqlite_serial_type_kind(4654088085711230872)==5 && std_sqlite_serial_type_bytes(4654088085711230873)==2327044042855615430 && std_sqlite_serial_type_kind(4654088085711230873)==6;
+/// Independent arbitrary-precision scalar oracle group 8.
+fn smq_wide_len_8()->bool = std_sqlite_serial_type_bytes(4694468459786118578)==2347234229893059283 && std_sqlite_serial_type_kind(4694468459786118578)==5 && std_sqlite_serial_type_bytes(4694468459786118579)==2347234229893059283 && std_sqlite_serial_type_kind(4694468459786118579)==6 &&
+  std_sqlite_serial_type_bytes(4908782444130333274)==2454391222065166631 && std_sqlite_serial_type_kind(4908782444130333274)==5 && std_sqlite_serial_type_bytes(4908782444130333275)==2454391222065166631 && std_sqlite_serial_type_kind(4908782444130333275)==6 &&
+  std_sqlite_serial_type_bytes(5632665551574714912)==2816332775787357450 && std_sqlite_serial_type_kind(5632665551574714912)==5 && std_sqlite_serial_type_bytes(5632665551574714913)==2816332775787357450 && std_sqlite_serial_type_kind(5632665551574714913)==6 &&
+  std_sqlite_serial_type_bytes(5698627452629820194)==2849313726314910091 && std_sqlite_serial_type_kind(5698627452629820194)==5 && std_sqlite_serial_type_bytes(5698627452629820195)==2849313726314910091 && std_sqlite_serial_type_kind(5698627452629820195)==6 &&
+  std_sqlite_serial_type_bytes(5931987828333717328)==2965993914166858658 && std_sqlite_serial_type_kind(5931987828333717328)==5 && std_sqlite_serial_type_bytes(5931987828333717329)==2965993914166858658 && std_sqlite_serial_type_kind(5931987828333717329)==6;
+/// Independent arbitrary-precision scalar oracle group 9.
+fn smq_wide_len_9()->bool = std_sqlite_serial_type_bytes(6001117980196705692)==3000558990098352840 && std_sqlite_serial_type_kind(6001117980196705692)==5 && std_sqlite_serial_type_bytes(6001117980196705693)==3000558990098352840 && std_sqlite_serial_type_kind(6001117980196705693)==6 &&
+  std_sqlite_serial_type_bytes(6587849855976906720)==3293924927988453354 && std_sqlite_serial_type_kind(6587849855976906720)==5 && std_sqlite_serial_type_bytes(6587849855976906721)==3293924927988453354 && std_sqlite_serial_type_kind(6587849855976906721)==6 &&
+  std_sqlite_serial_type_bytes(6650251159977560682)==3325125579988780335 && std_sqlite_serial_type_kind(6650251159977560682)==5 && std_sqlite_serial_type_bytes(6650251159977560683)==3325125579988780335 && std_sqlite_serial_type_kind(6650251159977560683)==6 &&
+  std_sqlite_serial_type_bytes(6689423776213941958)==3344711888106970973 && std_sqlite_serial_type_kind(6689423776213941958)==5 && std_sqlite_serial_type_bytes(6689423776213941959)==3344711888106970973 && std_sqlite_serial_type_kind(6689423776213941959)==6 &&
+  std_sqlite_serial_type_bytes(7413381853552557032)==3706690926776278510 && std_sqlite_serial_type_kind(7413381853552557032)==5 && std_sqlite_serial_type_bytes(7413381853552557033)==3706690926776278510 && std_sqlite_serial_type_kind(7413381853552557033)==6;
+/// Independent arbitrary-precision scalar oracle group 10.
+fn smq_wide_len_10()->bool = std_sqlite_serial_type_bytes(7444772904338432046)==3722386452169216017 && std_sqlite_serial_type_kind(7444772904338432046)==5 && std_sqlite_serial_type_bytes(7444772904338432047)==3722386452169216017 && std_sqlite_serial_type_kind(7444772904338432047)==6 &&
+  std_sqlite_serial_type_bytes(7796353715646946536)==3898176857823473262 && std_sqlite_serial_type_kind(7796353715646946536)==5 && std_sqlite_serial_type_bytes(7796353715646946537)==3898176857823473262 && std_sqlite_serial_type_kind(7796353715646946537)==6 &&
+  std_sqlite_serial_type_bytes(8118579921974471244)==4059289960987235616 && std_sqlite_serial_type_kind(8118579921974471244)==5 && std_sqlite_serial_type_bytes(8118579921974471245)==4059289960987235616 && std_sqlite_serial_type_kind(8118579921974471245)==6 &&
+  std_sqlite_serial_type_bytes(8278344664403312684)==4139172332201656336 && std_sqlite_serial_type_kind(8278344664403312684)==5 && std_sqlite_serial_type_bytes(8278344664403312685)==4139172332201656336 && std_sqlite_serial_type_kind(8278344664403312685)==6 &&
+  std_sqlite_serial_type_bytes(8405708960357412630)==4202854480178706309 && std_sqlite_serial_type_kind(8405708960357412630)==5 && std_sqlite_serial_type_bytes(8405708960357412631)==4202854480178706309 && std_sqlite_serial_type_kind(8405708960357412631)==6;
+/// Independent arbitrary-precision scalar oracle group 11.
+fn smq_wide_len_11()->bool = std_sqlite_serial_type_bytes(8801673569339792388)==4400836784669896188 && std_sqlite_serial_type_kind(8801673569339792388)==5 && std_sqlite_serial_type_bytes(8801673569339792389)==4400836784669896188 && std_sqlite_serial_type_kind(8801673569339792389)==6 &&
+  std_sqlite_serial_type_bytes(9017785598937332214)==4508892799468666101 && std_sqlite_serial_type_kind(9017785598937332214)==5 && std_sqlite_serial_type_bytes(9017785598937332215)==4508892799468666101 && std_sqlite_serial_type_kind(9017785598937332215)==6 &&
+  std_sqlite_serial_type_bytes(9173008751676417750)==4586504375838208869 && std_sqlite_serial_type_kind(9173008751676417750)==5 && std_sqlite_serial_type_bytes(9173008751676417751)==4586504375838208869 && std_sqlite_serial_type_kind(9173008751676417751)==6 &&
+  std_sqlite_serial_type_bytes(9223372036854775800)==4611686018427387894 && std_sqlite_serial_type_kind(9223372036854775800)==5 && std_sqlite_serial_type_bytes(9223372036854775801)==4611686018427387894 && std_sqlite_serial_type_kind(9223372036854775801)==6 &&
+  std_sqlite_serial_type_bytes(9223372036854775802)==4611686018427387895 && std_sqlite_serial_type_kind(9223372036854775802)==5 && std_sqlite_serial_type_bytes(9223372036854775803)==4611686018427387895 && std_sqlite_serial_type_kind(9223372036854775803)==6;
+/// Independent arbitrary-precision scalar oracle group 12.
+fn smq_wide_len_12()->bool = std_sqlite_serial_type_bytes(9223372036854775804)==4611686018427387896 && std_sqlite_serial_type_kind(9223372036854775804)==5 && std_sqlite_serial_type_bytes(9223372036854775805)==4611686018427387896 && std_sqlite_serial_type_kind(9223372036854775805)==6 &&
+  std_sqlite_serial_type_bytes(9223372036854775806)==4611686018427387897 && std_sqlite_serial_type_kind(9223372036854775806)==5 && std_sqlite_serial_type_bytes(9223372036854775807)==4611686018427387897 && std_sqlite_serial_type_kind(9223372036854775807)==6;
+/// Zero-byte serial types retain different metadata kinds; reserved is never interpreted as an empty value.
+fn smq_named()->bool =
+  std_sqlite_serial_type_bytes(0)==0 && std_sqlite_serial_type_kind(0)==0 &&
+  std_sqlite_serial_type_bytes(8)==0 && std_sqlite_serial_type_kind(8)==3 &&
+  std_sqlite_serial_type_bytes(9)==0 && std_sqlite_serial_type_kind(9)==4 &&
+  std_sqlite_serial_type_bytes(10)==-1 && std_sqlite_serial_type_kind(10)==-1 &&
+  std_sqlite_serial_type_bytes(11)==-1 && std_sqlite_serial_type_kind(11)==-1 &&
+  std_sqlite_serial_type_bytes(12)==0 && std_sqlite_serial_type_kind(12)==5 &&
+  std_sqlite_serial_type_bytes(13)==0 && std_sqlite_serial_type_kind(13)==6;
+effect(exit) fn main()->int =
+  sys_exit(iterate(smq_type,65553,1)!=1 ? 1 :
+    iterate(smq_length,32769,1)!=1 ? 2 :
+    (smq_wide_type_0() && smq_wide_type_1() && smq_wide_type_2() && smq_wide_type_3() && smq_wide_type_4() && smq_wide_type_5() && smq_wide_type_6() && smq_wide_type_7() && smq_wide_type_8() && smq_wide_type_9() && smq_wide_type_10() && smq_wide_type_11() && smq_wide_type_12() && smq_wide_type_13())==false ? 3 :
+    (smq_wide_len_0() && smq_wide_len_1() && smq_wide_len_2() && smq_wide_len_3() && smq_wide_len_4() && smq_wide_len_5() && smq_wide_len_6() && smq_wide_len_7() && smq_wide_len_8() && smq_wide_len_9() && smq_wide_len_10() && smq_wide_len_11() && smq_wide_len_12())==false ? 4 :
+    smq_named()==false ? 5 : 0);

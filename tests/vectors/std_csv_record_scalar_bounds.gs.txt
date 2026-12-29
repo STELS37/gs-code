@@ -1,0 +1,43 @@
+/// Scalar record metadata only; does not parse a record or inspect any buffer.
+/// Index-ranked signed test values independently classify three input conditions.
+/// This table encodes magnitudes 0,3,1,3,2,3,1,3 in 2-bit slots, corresponding
+/// to the specified error precedence: length before quoted EOF before columns.
+fn crq_status(ri:int,mi:int,ci:int,ei:int,q:int)->int =
+  let flags=(ri<4 || ri>mi ? 1:0) + q*2 + (ci<5 || (ei>4 && ci!=ei) ? 4:0) in
+  0-((57052>>(flags*2))&3);
+
+/// Full lattice of compact signed counts and limits. Negative expected-count
+/// behavior is recorded as an existing scalar convention, not a new parser contract.
+fn crq_dense(ok:int,i:int)->int =
+  let q=i%2 in let ri=(i/2)%32 in let mi=(i/64)%32 in
+  let ci=(i/2048)%16 in let ei=i/32768 in
+  ok==1 && csvs_validate_record(ri-4,mi-4,ci-4,ei-4,q==1)==crq_status(ri,mi,ci,ei,q) ? 1:0;
+
+/// Sorted signed landmarks: exact extrema, adjacent field limits and wide counts.
+fn crq_wide_value(i:int)->int =
+  i==0?(-9223372036854775807-1):i==1?-9223372036854775807:
+  i==2?-65537:i==3?-1:i==4?0:i==5?1:i==6?2:
+  i==7?65535:i==8?65536:i==9?65537:i==10?2147483647:
+  i==11?2147483648:i==12?4294967296:i==13?9223372036854775805:
+  i==14?9223372036854775806:9223372036854775807;
+fn crq_wide(ok:int,i:int)->int =
+  let q=i%2 in let ri=(i/2)%16 in let mi=(i/32)%16 in
+  let ci=(i/512)%16 in let ei=i/8192 in
+  ok==1 && csvs_validate_record(crq_wide_value(ri),crq_wide_value(mi),crq_wide_value(ci),crq_wide_value(ei),q==1)==crq_status(ri,mi,ci,ei,q) ? 1:0;
+
+/// Inclusive field length predicate, tested separately from record-wide policy.
+fn crq_field(ok:int,i:int)->int =
+  ok==1 && std_csv_field_len_ok(i-16)==(i>=16 && i<=65552 ? 1:0) ? 1:0;
+fn crq_field_wide(ok:int,i:int)->int =
+  ok==1 && std_csv_field_len_ok(crq_wide_value(i))==(i>=4 && i<=8 ? 1:0) ? 1:0;
+/// Public numeric getters retain their own sign conventions.
+fn crq_codes()->bool =
+  gs_hdr_ok()==0 && gs_hdr_err1()==-1 && gs_hdr_err2()==-2 && gs_hdr_err3()==-3 &&
+  std_csv_err_ok()==0 && std_csv_err_unclosed_quote()==1 && std_csv_err_overflow()==3;
+
+effect(exit) fn main()->int =
+  sys_exit(crq_codes()==false ? 1 :
+    iterate(crq_dense,524288,1)!=1 ? 2 :
+    iterate(crq_wide,131072,1)!=1 ? 3 :
+    iterate(crq_field,65569,1)!=1 ? 4 :
+    iterate(crq_field_wide,16,1)!=1 ? 5 : 0);

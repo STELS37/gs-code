@@ -1,0 +1,51 @@
+/// Independent ASCII scalar lexical-profile oracle. No configuration, environment, XML or other document is parsed.
+fn dkq_mask(i:int)->int = i==0?0:i==1?576460745995190270:i==2?0:i==3?0:i==4?287948901175001088:i==5?576460745995190270:i==6?0:i==7?0:i==8?288054454291267584:i==9?576460745995190270:i==10?0:i==11?0:i==12?287984085547089920:i==13?576460745995190270:i==14?0:i==15?0:i==16?576284830442979328:i==17?576460745995190270:i==18?0:0;
+
+fn dkq_expected(profile:int,b:int)->int = (dkq_mask(profile*4+b/64)>>(b%64))&1;
+/// Complete byte domain across five intentionally distinct lexical predicates.
+fn dkq_byte(ok:int,b:int)->int =
+  ok==1 && dotenv_key_start_ok(b)==dkq_expected(0,b) &&
+    dotenv_key_char_ok(b)==dkq_expected(1,b) &&
+    std_ini_is_key_char(b)==dkq_expected(2,b) &&
+    tomlk_is_bare_char(b)==(dkq_expected(3,b)==1) &&
+    std_xml_is_name_char(b)==dkq_expected(4,b) ? 1:0;
+fn dkq_extreme(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-4294967296:i==3?-257:i==4?-1:i==5?256:i==6?511:i==7?4294967296:i==8?9223372036854775806:9223372036854775807;
+
+/// Outside-byte signed scalar inputs are rejected by each ASCII predicate; no wider-name semantics claimed.
+fn dkq_wide_byte(ok:int,i:int)->int =
+  let b=dkq_extreme(i) in ok==1 && dotenv_key_start_ok(b)==0 && dotenv_key_char_ok(b)==0 &&
+  std_ini_is_key_char(b)==0 && tomlk_is_bare_char(b)==false && std_xml_is_name_char(b)==0 ? 1:0;
+fn dkq_len_mask(i:int)->int = i==0?-8:i==1?-1:7;
+fn dkq_depth_valid(i:int)->int = (524280>>i)&1;
+
+/// Exact precedence of depth, key length and caller-provided bare-key flag; no key payload examined.
+fn dkq_key_case(ok:int,i:int)->int =
+  let k=i%133 in let d=(i/133)%21 in let bare=i/2793==1 in
+  let size=(dkq_len_mask(k/64)>>(k%64))&1 in
+  let want=dkq_depth_valid(d)==0 ? -3 : size==0 ? -1 : bare==false ? -2:0 in
+  ok==1 && tomlk_validate_key(k-2,d-2,bare)==want ? 1:0;
+fn dkq_v(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-4294967296:i==3?-3:i==4?-1:i==5?0:i==6?1:i==7?2:i==8?15:i==9?16:i==10?17:i==11?127:i==12?128:i==13?129:i==14?130:i==15?4294967296:i==16?9223372036854775806:9223372036854775807;
+fn dkq_wide_status(i:int)->int = i==0?-1:i==1?-1:i==2?-1:i==3?6149289968310157311:i==4?6244985619226470997:i==5?-732649859755:i==6?-1:i==7?-1:i==8?-1:i==9?-1:i==10?-1:i==11?-1:i==12?-1:i==13?6052843766111272959:i==14?1501199517898069:i==15?-187741604850348:i==16?-1:i==17?-1:i==18?-1:i==19?-1:65535;
+
+/// Arbitrary signed extreme scalar length/depth lattice, with exact status priority.
+fn dkq_key_wide(ok:int,i:int)->int =
+  let k=dkq_v(i%18) in let d=dkq_v((i/18)%18) in let bare=i/324==1 in
+  let want=0-((dkq_wide_status(i/32)>>(2*(i%32)))&3) in
+  ok==1 && tomlk_validate_key(k,d,bare)==want ? 1:0;
+/// Distinguish the lexical profiles rather than infer an actual document grammar.
+fn dkq_named()->bool =
+  dotenv_key_start_ok(57)==0 && dotenv_key_char_ok(57)==1 &&
+  dotenv_key_char_ok(45)==0 && tomlk_is_bare_char(45) &&
+  std_ini_is_key_char(45)==1 && std_xml_is_name_char(45)==1 &&
+  tomlk_is_bare_char(46)==false && std_ini_is_key_char(46)==1 && std_xml_is_name_char(46)==1 &&
+  std_ini_is_key_char(58)==0 && std_xml_is_name_char(58)==1 &&
+  tomlk_validate_key(0,0,false)==-3 &&
+  tomlk_validate_key(0,1,false)==-1 &&
+  tomlk_validate_key(1,1,false)==-2 &&
+  tomlk_validate_key(128,16,true)==0;
+effect(exit) fn main()->int =
+  sys_exit(iterate(dkq_byte,256,1)!=1 ? 1 :
+    iterate(dkq_wide_byte,10,1)!=1 ? 2 :
+    iterate(dkq_key_case,5586,1)!=1 ? 3 :
+    iterate(dkq_key_wide,648,1)!=1 ? 4 :
+    dkq_named()==false ? 5 : 0);

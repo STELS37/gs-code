@@ -1,0 +1,36 @@
+/// Independent numeric header oracle: 128 bits in 5-bit character slots require 26 slots,
+/// leaving three significant bits in the first slot. This does not generate an identifier or parse any payload.
+fn uhq_len_ref()->int = 26;
+fn uhq_first_mask(b:int)->int = b/64==0 ? (71776119061217280>>(b%64))&1:0;
+
+/// Every byte as a scalar first-character candidate.
+fn uhq_byte(ok:int,b:int)->int =
+  ok==1 && ulid_first_char_ok(b)==uhq_first_mask(b) ? 1:0;
+/// Bounded signed scalar length lattice; no string or identifier is constructed.
+fn uhq_length(ok:int,i:int)->int =
+  let n=i-16 in
+  ok==1 && ulid_len_ok(n)==(n==uhq_len_ref()?1:0) ? 1:0;
+/// Composition of the two existing scalar predicates only (not a combined parser or full identifier validation).
+fn uhq_joint(ok:int,i:int)->int =
+  let b=i%256 in let n=i/256-2 in
+  let want=(n==uhq_len_ref()?1:0)&uhq_first_mask(b) in
+  ok==1 && (ulid_len_ok(n)&ulid_first_char_ok(b))==want ? 1:0;
+fn uhq_lengths(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-4294967296:i==3?-3:i==4?-1:i==5?0:i==6?1:i==7?25:i==8?26:i==9?27:i==10?64:i==11?255:i==12?256:i==13?4294967296:i==14?9223372036854775806:9223372036854775807;
+fn uhq_firsts(i:int)->int = i==0?(-9223372036854775807-1):i==1?-9223372036854775807:i==2?-4294967296:i==3?-1:i==4?0:i==5?47:i==6?48:i==7?49:i==8?50:i==9?54:i==10?55:i==11?56:i==12?57:i==13?65:i==14?90:i==15?255:i==16?256:i==17?4294967296:i==18?9223372036854775806:9223372036854775807;
+fn uhq_wide_word(i:int)->int = i==0?281474976776192:i==1?281474976776192:i==2?281474976776192:i==3?-6148633216259741014:i==4?-6148633216259741014:i==5?281477840087722:i==6?281474976776192:i==7?281474976776192:i==8?281474976776192:281474976776192;
+
+/// Signed extrema and near-boundary values, independent two-bit expected predicate table.
+fn uhq_wide(ok:int,i:int)->int =
+  let n=uhq_lengths(i%16) in let b=uhq_firsts(i/16) in
+  let expected=(uhq_wide_word(i/32)>>(2*(i%32)))&3 in
+  ok==1 && ulid_len_ok(n)==(expected&1) && ulid_first_char_ok(b)==((expected>>1)&1) ? 1:0;
+/// Field-size constants only; no timestamp access, random generation or identifier construction.
+fn uhq_constants()->bool =
+  ulid_len()==uhq_len_ref() && ulid_ts_chars()==10 && ulid_rand_chars()==16 &&
+  ulid_ts_chars()+ulid_rand_chars()==ulid_len();
+effect(exit) fn main()->int =
+  sys_exit(uhq_constants()==false ? 1 :
+    iterate(uhq_byte,256,1)!=1 ? 2 :
+    iterate(uhq_length,65553,1)!=1 ? 3 :
+    iterate(uhq_joint,17152,1)!=1 ? 4 :
+    iterate(uhq_wide,320,1)!=1 ? 5 : 0);
