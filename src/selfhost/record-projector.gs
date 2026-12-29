@@ -723,7 +723,7 @@ ensures ints_len(result)==ints_len(s)
 = ints_set(s,(ints_len(s)==4194304?1080000:914048)+(ints_get(g,9+26*(id-1)+(6+j),0)-lo),1);
 
 
-/// Computes updated state for typed-record projection mark d.
+/// Mark every direct operand of a typed DAG row; fourth/fifth slots use the tree descriptor.
 fn tp_mark_d(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints
 ensures ints_len(result)==ints_len(s)
 = ints_get(s, 5, 0)!=1 || (ints_get(s, (ints_len(s)==4194304?1080000:914048)+(id-lo), 0)!=1 && k!=67 && k!=150 && k!=151 && (k!=3 || ints_get(s, 911999, 0)!=0)) ? s :
@@ -737,11 +737,11 @@ ensures ints_len(result)==ints_len(s)
   k==4 ? (let __lv1076_4=tf_find_fn(s,g,ints_get(g,9+26*(id-1)+(4),0)) in
   __lv1076_4<1 || __lv1076_4>=ints_get(s, 3, 0) || tf_f(g,__lv1076_4,3)!=ints_get(g,9+26*(id-1)+(1),0) || tf_f(g,__lv1076_4,24+(0))!=ints_get(g,9+26*(id-1)+(1),0) || tf_f(g,__lv1076_4,24+(1))!=1 || tf_n(g,ints_get(g,9+26*(id-1)+(6),0),1)!=1 || tf_n(g,ints_get(g,9+26*(id-1)+(7),0),1)!=ints_get(g,9+26*(id-1)+(1),0) || arity<2 || arity>8 || tf_f(g,__lv1076_4,2)!=arity || tf_np(g,__lv1076_4)<1 || tf_np(g,__lv1076_4)>24 ?
     ints_set(s,5,0) : iterate(tp_mark_arg,arity,s,g,id,lo)) :
-  (let a__97053=ints_get(g,9+26*(id-1)+(6),0),b=ints_get(g,9+26*(id-1)+(7),0),c=ints_get(g,9+26*(id-1)+(8),0) in
+  (let a__97053=ints_get(g,9+26*(id-1)+(6),0),b=ints_get(g,9+26*(id-1)+(7),0),c=ints_get(g,9+26*(id-1)+(8),0),shape=tf_effect_desc(k)&7 in
   !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=38 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=160 || k==173 || k==174 || k==175) ||
-  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((k==59||k==70||k==74||k==87||k==92||k==104||k==113||k==120||k==121||k==129||k==142||k==143||k==144||k==146||k==147||k==148||k==175) && (ints_get(g,9+26*(id-1)+(9),0)<lo || ints_get(g,9+26*(id-1)+(9),0)>=id)) || ((k==70||k==87||k==104||k==142||k==144) && (ints_get(g,9+26*(id-1)+(10),0)<lo || ints_get(g,9+26*(id-1)+(10),0)>=id)) ?
+  arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((shape>=5) && (ints_get(g,9+26*(id-1)+(9),0)<lo || ints_get(g,9+26*(id-1)+(9),0)>=id)) || ((shape==6) && (ints_get(g,9+26*(id-1)+(10),0)<lo || ints_get(g,9+26*(id-1)+(10),0)>=id)) ?
     ints_set(s,5,0) :
-  ((k==67||k==150||k==151) ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),(ints_len(s)==4194304?1080000:914048)+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104||k==142||k==144?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129||k==143||k==146||k==147||k==148||k==175?4:(arity<3?arity:3)),s,g,id,lo)));
+  ((k==67||k==150||k==151) ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),(ints_len(s)==4194304?1080000:914048)+(id-lo),1) : iterate(tp_mark_set,shape>=5?shape-1:(arity<3?arity:3),s,g,id,lo)));
 
 /// Computes updated state for typed-record projection mark.
 fn tp_mark(s:ints,i:int,g:ints,n:int) -> ints

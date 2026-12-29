@@ -14945,7 +14945,7 @@ src/selfhost/record-projector.gs:699	tf_public_param	(s:ints,i:int,g:ints,f:int,
 src/selfhost/record-projector.gs:705	tf_done	(s:ints,own:bool,is5:bool,f:int) -> ints	-	Updates state for typed-record frontend done.
 src/selfhost/record-projector.gs:714	tp_mark_arg	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Computes updated state for typed-record projection mark arg.
 src/selfhost/record-projector.gs:721	tp_mark_set	(s:ints,j:int,g:ints,id:int,lo:int) -> ints	-	Updates state for typed-record projection mark set.
-src/selfhost/record-projector.gs:727	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Computes updated state for typed-record projection mark d.
+src/selfhost/record-projector.gs:727	tp_mark_d	(s:ints,g:ints,id:int,lo:int,arity:int,k:int) -> ints	-	Mark every direct operand of a typed DAG row; fourth/fifth slots use the tree descriptor.
 src/selfhost/record-projector.gs:747	tp_mark	(s:ints,i:int,g:ints,n:int) -> ints	-	Computes updated state for typed-record projection mark.
 src/selfhost/record-projector.gs:752	tp_assign	(s:ints,i:int,g:ints) -> ints	-	Computes updated state for typed-record projection assign.
 src/selfhost/record-projector.gs:758	tp_cond_arm	(s:ints,v:int,ty5:bool) -> ints ensures ints_len(result)	-	Computes updated state for typed-record projection cond arm.

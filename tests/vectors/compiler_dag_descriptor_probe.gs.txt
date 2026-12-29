@@ -1,0 +1,7 @@
+
+/// Write the mark-stage status and child bitset as ordinary data in the proof result.
+fn mark_receipt(s:ints) -> ints =
+ let p=tp_b1(s), bits=ints_get(s,p,0)+2*ints_get(s,p+1,0)+4*ints_get(s,p+2,0)+8*ints_get(s,p+3,0)+16*ints_get(s,p+4,0)+32*ints_get(s,p+5,0) in ints_set(ints_set(s,0,1),2,64*ints_get(s,5,0)+bits);
+/// Inspect DAG operand marking only; no emitted recipes or effectful program execute.
+fn main(s:ints,g:ints,k:int,n:int)->ints =
+ mark_receipt(tp_mark_d(ints_set(ints_set(s,5,1),tp_b1(s)+5,1),g,6,1,n,k));
