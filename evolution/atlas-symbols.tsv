@@ -40307,209 +40307,216 @@ tools/gs-typed-ir/gs_surface_textual_optimizer.gs:1161	op_bfold_s	(idx:int, _i:i
 tools/gs-typed-ir/gs_surface_textual_optimizer.gs:1208	opt_tir_round	(m:int) -> int	buf	Run one optimization pass round over the lowered TIR instruction buffer.
 tools/gs-typed-ir/gs_surface_textual_optimizer.gs:1229	opt_tir_round_s	(cont:int, _i:int, m:int) -> int	buf	Execute one loop step of the TIR optimization round.
 tools/gs-typed-ir/gs_surface_textual_optimizer.gs:1234	opt_tir_post	(m:int) -> int	buf	Apply post-optimization cleanup and dead-code removal on TIR output.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:33	o_enums	() -> int	-	Return arena offset pointer for enums.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:35	o_slices	() -> int	-	Return arena offset pointer for slices.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:37	o_pexpr_val	() -> int	-	Return arena offset for parenthesized-expression value stack (64 * 32B: [off,len,is_num,num_val]).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:39	o_pexpr_op	() -> int	-	Return arena offset for parenthesized-expression operator stack (64 * 8B: 0='(', 1..14=binop).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:41	o_pexpr_st	() -> int	-	Return arena offset for parenthesized-expression state ([0]=vsp,[8]=osp,[16]=pdepth,[24]=expect_op,[32]=min_prec).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:43	o_spexpr_val	() -> int	-	Return arena offset for simple-arg parenthesized-expression value stack (64 * 32B).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:45	o_spexpr_op	() -> int	-	Return arena offset for simple-arg parenthesized-expression operator stack (64 * 8B).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:47	o_spexpr_st	() -> int	-	Return arena offset for simple-arg expression state (slot 40 permits pure match atoms).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:49	o_sfields	() -> int	-	Return arena offset for struct field registry (256 * 16B: [struct_hash, field_hash]).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:51	o_svars	() -> int	-	Return arena offset for struct variable type registry (64 * 32B: [var_hash, type_off, type_len, type_hash]).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:53	o_str_vars	() -> int	-	Return arena offset for packed str variable registry (64 * 32B: [var_hash, slot_addr, len, 0]).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:55	o_str_slots	() -> int	-	Return arena offset for packed str 16-byte slots (64 slots + 2 temp slots).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:57	o_str_data	() -> int	-	Return arena offset for packed str backing data bytes (16 KiB).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:59	o_match_locals	() -> int	-	Return arena offset for match-local bindings (1024 * 16B, one per statement step).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:64	w28_sttb_p32	(p:int, o:int, v:int) -> int	buf	Surface-to-TIR bridge helper: p32.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:72	zero_mem_s	(st:int, i:int, args:int) -> int	buf	Zero one byte/word step inside a bridge memory region.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:77	w28_sttb_zero_mem	(m:int, dst:int, n:int) -> int	buf	Surface-to-TIR bridge helper: zero mem.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:84	sttb_cstr_s	(acc:int, i:int, p:int) -> int	buf	Advance C-string length scan step until NUL terminator.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:86	sttb_cstr_len	(p:int, max_l:int) -> int	buf	Return length of NUL-terminated string up to max_l bytes.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:102	pool_copy	(m:int, src:int, len:int) -> int	buf	String/symbol pool helper: copy.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:112	pool_set_tmp	(m:int, tid:int) -> int	buf	String/symbol pool helper: set tmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:123	out_tmp_decl_open	(m:int, tid:int) -> int	buf	Output buffer writer helper: tmp decl open.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:131	out_tmp_decl_f32	(m:int, tid:int) -> int	buf	Output buffer writer helper: tmp decl f32.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:140	add_f32_field	(m:int, qh:int) -> int	buf	Table append helper: f32 field.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:149	is_f32_field_s	(res:int, i:int, m:int) -> int	buf	Predicate helper checking f32 field s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:156	is_f32_field	(m:int, qh:int) -> int	buf	Predicate helper checking f32 field.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:164	is_kw_get	(p:int, l:int) -> int	buf	Predicate helper checking kw get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:166	is_kw_set	(p:int, l:int) -> int	buf	Predicate helper checking kw set.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:168	is_kw_assign	(p:int, l:int) -> int	buf	Predicate helper checking kw assign.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:170	is_kw_slice_get	(p:int, l:int) -> int	buf	Predicate helper checking kw slice get.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:173	is_kw_slice_set	(p:int, l:int) -> int	buf	Predicate helper checking kw slice set.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:176	is_kw_match	(p:int, l:int) -> int	buf	Predicate helper checking the contextual match keyword.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:183	add_enum	(m:int, qh:int, sh:int, val:int) -> int	buf	Table append helper: enum.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:193	find_enum_qual_s	(res:int, i:int, m:int) -> int	buf	Search helper: enum qual s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:201	find_enum_short_s	(res:int, i:int, m:int) -> int	buf	Search helper: enum short s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:209	find_enum_qual	(m:int, h:int) -> int	buf	Search helper: enum qual.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:215	find_enum_short	(m:int, h:int) -> int	buf	Search helper: enum short.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:224	find_enum_owner_s	(found:int, i:int, m:int) -> int	buf	Find an enum declaration owner by its type name hash.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:230	find_enum_owner	(m:int, h:int) -> int	buf	Return a row belonging to the named enum, or -1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:236	find_match_local_s	(found:int, i:int, m:int) -> int	buf	Look up a local name in the match-only type table.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:242	find_match_local	(m:int, h:int) -> int	buf	Find a previously declared local or loop variable by name.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:248	match_local_kind	(m:int, p:int, l:int) -> int	buf	Return enum row + 1 for a match-only typed local, or zero otherwise.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:255	is_borrow_ord_name	(p:int, l:int) -> int	buf	Identify internal ordinal-like names without changing ordinary scalar binding rules.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:260	record_match_local	(m:int, p:int, l:int, kind:int) -> int	buf	Record local names and reject redeclaration involving enum, slice or selector storage.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:280	slice_region_single	(m:int, off:int) -> int	buf	Record a singleton arena region after checking alignment and extent.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:288	slice_region_union	(m:int, a:int, b:int) -> int	buf	Copy or union region provenance of already live equal-extent capabilities.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:295	add_slice	(m:int, h:int, slen:int) -> int	buf	Append an immutable lexical slice descriptor with nonempty provenance.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:309	slice_expire_s	(st:int, i:int, m:int) -> int	buf	Expire every descriptor introduced in a closing lexical block.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:316	find_slice_s	(res:int, i:int, m:int) -> int	buf	Search helper: slice s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:324	find_slice	(m:int, h:int) -> int	buf	Search helper: slice.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:332	slice_pool_index	(m:int, off:int, len:int) -> int	buf	Resolve an emitted pool identifier to its recorded slice descriptor.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:336	slice_pool_width_ok	(m:int, off:int, len:int, width:int) -> int	buf	Require the literal access width to agree with a known slice descriptor.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:343	w28_sttb_skip_line_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: skip line s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:352	w28_sttb_skip_ws_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: skip ws s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:366	w28_sttb_skip_ws	(m:int) -> int	buf	Surface-to-TIR bridge helper: skip ws.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:371	w28_sttb_peek_c	(m:int) -> int	buf	Surface-to-TIR bridge helper: peek c.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:378	peek_c_at	(m:int, off:int) -> int	buf	Surface-to-TIR bridge internal helper: peek c at.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:385	w28_sttb_expect_c	(m:int, ch:int) -> int	buf	Surface-to-TIR bridge helper: expect c.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:390	w28_sttb_peek_single_dot	(m:int) -> int	buf	Recognize a single field/enum dot, not the authored range delimiter.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:396	w28_sttb_read_id_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: read id s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:403	w28_sttb_read_id	(m:int) -> int	buf	Surface-to-TIR bridge helper: read id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:416	w28_sttb_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate decimal digits in the negative domain and reject out-of-range literals before overflow.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:428	w28_sttb_read_int	(m:int) -> int	buf	Read a complete in-range signed decimal literal without forming abs(INT64_MIN).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:447	alloc_tmp	(m:int) -> int	buf	Surface-to-TIR bridge internal helper: alloc tmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:460	pool_is_tmp	(m:int, off:int, len:int) -> int	buf	String/symbol pool helper: is tmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:466	pool_parse_i64_s	(st:int, i:int, m:int) -> int	buf	String/symbol pool helper: parse i64 s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:479	try_parse_pool_i64	(m:int, off:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: try parse pool i64.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:498	can_fold_bin	(op_kind:int, rv:int) -> int	-	Surface-to-TIR bridge internal helper: can fold bin.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:503	eval_fold_bin	(lv:int, rv:int, op_kind:int) -> int	-	Surface-to-TIR bridge internal helper: eval fold bin.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:521	pool_copy_slice	(m:int, off:int, len:int) -> int	buf	String/symbol pool helper: copy slice.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:530	emit_bin_tmp_raw	(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int	buf	TIR emitter helper: bin tmp raw.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:557	emit_bin_tmp	(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int	buf	TIR emitter helper: bin tmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:588	w28_sttb_str_pack	(slot:int, ptr:int, len:int, cap:int) -> int	buf	Pack a validated str slice (ptr, len) into a 16-byte slot; fail-closed on empty ptr or len overflow.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:596	w28_sttb_str_ptr	(slot:int) -> int	-	Return the base pointer of a packed str slice slot.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:600	w28_sttb_str_len	(slot:int) -> int	-	Return the byte length of a packed str slice slot.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:604	w28_sttb_str_byte	(slot:int, idx:int) -> int	-	Bounds-checked byte load from a packed str slice; returns -1 on empty or out-of-bounds index.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:611	w28_sttb_str_eq_s	(eq:int, i:int, ctx:int) -> int	buf	Step helper for bounded bytewise equality across two packed str slice slots.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:620	w28_sttb_str_eq	(m:int, a_slot:int, b_slot:int) -> int	buf	Bounded bytewise equality between two packed str slice slots; returns -1 on invalid slot, 1 if equal, 0 otherwise.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:635	is_kw_str_eq	(p:int, l:int) -> int	buf	Compare slice against keyword string literal.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:640	add_sfield	(m:int, sh:int, fh:int) -> int	buf	Register a struct (struct_hash, field_hash) pair in the field table.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:650	has_sfield_s	(res:int, i:int, m:int) -> int	buf	Scan step checking whether a struct field table entry matches.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:658	has_sfield	(m:int, sh:int, fh:int) -> int	buf	Return 1 if (struct_hash, field_hash) exists in the field table.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:665	add_svar	(m:int, vh:int, toff:int, tlen:int, th:int) -> int	buf	Record a struct variable binding (var_hash, type slice, type_hash).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:675	find_svar_s	(res:int, i:int, m:int) -> int	buf	Scan step locating a struct variable binding by name hash.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:683	find_svar	(m:int, vh:int) -> int	buf	Look up a struct variable binding index by name hash or return -1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:690	add_str_var	(m:int, vh:int, slot:int, slen:int) -> int	buf	Record a packed str variable binding (var_hash, slot ptr, byte len).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:700	find_str_var_s	(res:int, i:int, m:int) -> int	buf	Scan step locating a packed str variable binding by name hash.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:708	find_str_var	(m:int, vh:int) -> int	buf	Look up a packed str variable binding index by name hash or return -1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:714	read_str_lit_s	(done:int, _i:int, m:int) -> int	buf	Scan step copying one byte of a bounded string literal into str_data.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:746	read_str_lit_pack	(m:int, slot:int) -> int	buf	Parse a quoted string literal (<=256 B) and pack it into a 16-byte str slot.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:762	parse_str_eq_arg	(m:int, tmp_slot:int) -> int	buf	Parse a str_eq argument (string literal or bound str var) into a slot pointer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:778	parse_str_eq_expr	(m:int) -> int	buf	Lower str_eq(a, b) to constant 1 or 0 via w28_sttb_str_eq.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:795	emit_struct_field_read	(m:int, p1:int, l1:int, s2:int, l2:int) -> int	buf	Validate s.field against struct tables and emit get(s, Struct.field).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:821	parse_atom_only	(m:int, allow_match:int) -> int	buf	Surface parser helper: atom only.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:869	is_str_var_pool	(m:int, off:int, len:int, inum:int) -> int	buf	Return 1 if the non-literal expression at pool[off..off+len] names a packed str variable.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:874	spexpr_op_prec	(okind:int) -> int	-	Return operator precedence for simple parenthesized expression lowering.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:885	spexpr_push_val	(m:int, off:int, len:int, is_num:int, num_val:int) -> int	buf	Push a value entry onto the standalone simple paren-expr value stack.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:897	spexpr_reduce_top	(m:int) -> int	buf	Reduce the top binary operator on the simple paren-expr stacks.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:922	spexpr_reduce_lp_s	(done:int, _i:int, m:int) -> int	buf	Pop and reduce simple paren-expr operators until a matching left paren.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:933	spexpr_reduce_prec_s	(done:int, _i:int, m:int) -> int	buf	Pop and reduce simple paren-expr operators with >= target precedence.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:945	spexpr_step	(done:int, _i:int, m:int) -> int	buf	Single shunting-yard step for standalone parenthesized simple arguments.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1021	parse_simple_paren_expr	(m:int) -> int	buf	Parse a parenthesized arithmetic expression for array indices and f32_* args.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1044	parse_simple_term_tail	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: tail loop for left-associative * / % inside simple arg.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1062	parse_simple_term	(m:int) -> int	buf	Surface parser helper: multiplicative term for simple arg (* / % with bounded chain).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1068	parse_simple_arg_tail	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: tail loop for left-associative + - inside simple arg.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1086	parse_simple_arg	(m:int, allow_match:int) -> int	buf	Surface parser helper: simple arg (supports parenthesized subexpressions and bounded multi-op + - * / %).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1092	parse_slice_get_expr	(m:int) -> int	buf	Surface parser helper: slice get expr.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1118	parse_get_field_expr	(m:int) -> int	buf	Surface parser helper: get field expr.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1146	parse_f32_call1	(m:int, p1:int, l1:int, ret_f32:int) -> int	buf	Surface parser helper: f32 call1.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1162	parse_f32_call2	(m:int, p1:int, l1:int) -> int	buf	Surface parser helper: f32 call2.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1185	match_lookup_s	(found:int, i:int, m:int) -> int	buf	Find a short variant name within the currently selected enum owner.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1191	match_lookup_id	(m:int) -> int	buf	Read a short variant name and look it up within the current enum.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1204	parse_match_local_rhs	(m:int, kind:int) -> int	buf	Parse a same-owner typed local or qualified/contextual enum literal.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1240	stmt_match_local_let	(m:int, vs:int, vl:int, kind:int) -> int	buf	Emit a typed local initialized by a value of the same enum.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1255	emit_match_local_arm	(m:int, k:int, v:int) -> int	buf	Add one literal-arm contribution using existing equality, multiply and add TIR.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1271	match_alias_s	(bad:int, i:int, m:int) -> int	buf	Reject earlier variants with the same tag for runtime local matches.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1279	match_arm_s	(done:int, i:int, m:int) -> int	buf	Parse one literal match arm and reject repeated or unknown variants.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1302	match_validate_s	(bad:int, i:int, m:int) -> int	buf	Require every variant of the selected enum to appear exactly once.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1316	parse_enum_match_arms	(m:int, chosen:int) -> int	buf	Check all literal arms and return either the selected constant or local result.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1332	parse_const_enum_match	(m:int) -> int	buf	Lower an exhaustive literal-arm match of a qualified constant or typed local.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1358	parse_primary_atom	(m:int) -> int	buf	Surface parser helper: primary atom without outer parentheses.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1459	pexpr_op_prec	(okind:int) -> int	-	Operator precedence for parenthesized subexpression shunting-yard parser.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1469	pexpr_push_val	(m:int, off:int, len:int, inum:int, ival:int) -> int	buf	Push one operand descriptor onto the parenthesized-expression value stack.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1481	pexpr_reduce_top	(m:int) -> int	buf	Pop top binary operator and two operands, emit TIR temp (or fold), push result.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1506	pexpr_reduce_lp_s	(done:int, _i:int, m:int) -> int	buf	Reduce operators until matching '(' sentinel (0).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1517	pexpr_reduce_prec_s	(done:int, _i:int, m:int) -> int	buf	Reduce operators with precedence >= min_prec stored at o_pexpr_st()+32.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1529	pexpr_step	(done:int, _i:int, m:int) -> int	buf	Single iterative step for parenthesized subexpression shunting-yard parsing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1604	parse_paren_expr	(m:int) -> int	buf	Parse an arbitrarily nested parenthesized expression with full operator precedence.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1627	parse_primary	(m:int) -> int	buf	Surface parser helper: primary (dispatches parenthesized subexpressions iteratively).
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1635	parse_mul_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: mul tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1653	parse_mul	(m:int) -> int	buf	Surface parser helper: mul.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1660	parse_add_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: add tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1678	parse_add	(m:int) -> int	buf	Surface parser helper: add.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1685	parse_shift_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: shift tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1704	parse_shift	(m:int) -> int	buf	Surface parser helper: shift.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1711	parse_and_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: and tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1728	parse_and	(m:int) -> int	buf	Surface parser helper: and.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1735	parse_xor_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: xor tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1752	parse_xor	(m:int) -> int	buf	Surface parser helper: xor.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1759	parse_or_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: or tail.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1776	parse_or	(m:int) -> int	buf	Surface parser helper: or.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1783	try_parse_str_cmp	(m:int) -> int	buf	Lower a string == or != comparison to constant 1 or 0; return 0 without consuming on non-string input.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1839	parse_expr_cmp	(m:int) -> int	buf	Surface parser helper: expr cmp.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1872	slice_choice_operand	(m:int, p:int, n:int, width:int) -> int	buf	Require one live, same-extent region descriptor by identifier.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1882	slice_choice_pool	(m:int, co:int, cl:int, ap:int, al:int, bp:int, bl:int) -> int	buf	Emit the existing same-type TIR select into the expression pool.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1897	parse_slice_choice	(m:int, width:int) -> int	buf	Choose a live shared borrow without accepting a new address or widening its extent.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1915	parse_bounded_slice_rhs	(m:int, width:int) -> int	buf	Parse a proven arena origin, a live alias or a branch choice of live capabilities.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1942	stmt_let	(m:int) -> int	buf	Statement lowering helper: let.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2034	stmt_slice_set	(m:int) -> int	buf	Statement lowering helper: slice set.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2059	stmt_set	(m:int) -> int	buf	Statement lowering helper: set.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2080	stmt_for	(m:int) -> int	buf	Statement lowering helper: for.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2120	stmt_while_bounded	(m:int) -> int	buf	Statement lowering helper: while bounded.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2136	stmt_field_set	(m:int, p1:int, l1:int) -> int	buf	Statement lowering helper: struct field assignment `s.field = expr;`.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2162	stmt_index_set	(m:int, p1:int, l1:int) -> int	buf	Statement lowering helper: index set.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2187	stmt_close_brace	(m:int) -> int	buf	Statement lowering helper: close brace.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2209	stmt_close_return_guard	(m:int) -> int	buf	Close a compiler-owned guard without changing authored lexical capability depth.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2213	w28_sttb_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: parse stmt s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2286	parse_enum_body_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: enum body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2313	parse_enum	(m:int) -> int	buf	Surface parser helper: enum.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2323	parse_struct_body_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: struct body s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2353	w28_sttb_parse_struct	(m:int) -> int	buf	Surface-to-TIR bridge helper: parse struct.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2363	w28_sttb_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: parse top s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2388	lower_buf	(m:int, slen:int) -> int	buf	Surface-to-TIR bridge internal helper: lower buf.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2403	o_tmp_rd	() -> int	-	Return arena offset pointer for tmp rd.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2405	o_istk	() -> int	-	Return arena offset pointer for istk.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2407	o_p2str	() -> int	-	Return arena offset pointer for p2str.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2409	o_f32f	() -> int	-	Return arena offset pointer for f32f.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2421	mrg_b	(m:int, ch:int) -> int	buf	Surface-to-TIR bridge internal helper: mrg b.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2428	mrg_slice	(m:int, src:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: mrg slice.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2436	is_kw_import	(p:int, l:int) -> int	buf	Predicate helper checking kw import.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2445	find_last_slash_s	(res:int, i:int, args:int) -> int	buf	Search helper: last slash s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2450	compute_dir	(m:int, path_p:int, path_l:int) -> int	buf	Surface-to-TIR bridge internal helper: compute dir.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2463	find_mod_s	(res:int, i:int, m:int) -> int	buf	Search helper: mod s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2470	find_mod	(m:int, h:int) -> int	buf	Search helper: mod.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2476	module_key_step	(h:int, i:int, ctx:int) -> int	buf	Hash one module path byte, skipping only a complete redundant "./" segment.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2490	module_key	(m:int, p:int, n:int) -> int	buf	Module identity ignores redundant "./" directory segments; path for open and diagnostics is unchanged.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2497	load_mod_file	(m:int, path_p:int, path_l:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: load mod file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2537	read_qstr_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge internal helper: read qstr s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2545	istk_push	(m:int, mi:int) -> int	buf	Surface-to-TIR bridge internal helper: istk push.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2562	join_rel_path	(m:int, mi:int, rel_p:int, rel_l:int) -> int	buf	Surface-to-TIR bridge internal helper: join rel path.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2584	resolve_imports_step	(done:int, _i:int, m:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: resolve imports step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2632	resolve_imports	(m:int, root_path:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: resolve imports.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2695	p2_read_arg_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: read arg s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2718	lbuf_hyg_id	(m:int, sp:int, cid:int, ptr:int, len:int) -> int	buf	Line buffer helper: hyg id.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2734	parse_call_args_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: call args s.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2783	p2_match_return_start	(m:int, p:int, l:int) -> int	buf	Recognize a literal-arm match token in an inlined return expression.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2794	expand_id_tok	(m:int, sp:int, cid:int) -> int	buf	Macro/expression expansion helper: id tok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2854	expand_body_step	(done:int, _i:int, m:int) -> int	buf	Macro/expression expansion helper: body step.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2916	p2_root_header	(m:int) -> int	buf	Append the ordinary synthetic root header to the collected type prelude.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2920	p2_expand_complete	(m:int) -> int	buf	Expand to an exact root boundary; a partial frame cannot be validated.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2928	p2_expand_main	(m:int, prefix:int) -> int	buf	Expand the real root after the independent declaration proof succeeds.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2944	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2954	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2977	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2983	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3013	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3018	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3023	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3030	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3040	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3050	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3061	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
-tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3083	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:34	o_enums	() -> int	-	Return arena offset pointer for enums.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:36	o_slices	() -> int	-	Return arena offset pointer for slices.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:38	o_pexpr_val	() -> int	-	Return arena offset for parenthesized-expression value stack (64 * 32B: [off,len,is_num,num_val]).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:40	o_pexpr_op	() -> int	-	Return arena offset for parenthesized-expression operator stack (64 * 8B: 0='(', 1..14=binop).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:42	o_pexpr_st	() -> int	-	Return arena offset for parenthesized-expression state ([0]=vsp,[8]=osp,[16]=pdepth,[24]=expect_op,[32]=min_prec).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:44	o_spexpr_val	() -> int	-	Return arena offset for simple-arg parenthesized-expression value stack (64 * 32B).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:46	o_spexpr_op	() -> int	-	Return arena offset for simple-arg parenthesized-expression operator stack (64 * 8B).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:48	o_spexpr_st	() -> int	-	Return arena offset for simple-arg expression state (slot 40 permits pure match atoms).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:50	o_sfields	() -> int	-	Return arena offset for struct field registry (256 * 16B: [struct_hash, field_hash]).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:52	o_svars	() -> int	-	Return arena offset for struct variable type registry (64 * 32B: [var_hash, type_off, type_len, type_hash]).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:54	o_str_vars	() -> int	-	Return arena offset for packed str variable registry (64 * 32B: [var_hash, slot_addr, len, 0]).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:56	o_str_slots	() -> int	-	Return arena offset for packed str 16-byte slots (64 slots + 2 temp slots).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:58	o_str_data	() -> int	-	Return arena offset for packed str backing data bytes (16 KiB).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:60	o_match_locals	() -> int	-	Return arena offset for match-local bindings (1024 * 16B, one per statement step).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:65	w28_sttb_p32	(p:int, o:int, v:int) -> int	buf	Surface-to-TIR bridge helper: p32.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:73	zero_mem_s	(st:int, i:int, args:int) -> int	buf	Zero one byte/word step inside a bridge memory region.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:78	w28_sttb_zero_mem	(m:int, dst:int, n:int) -> int	buf	Surface-to-TIR bridge helper: zero mem.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:85	sttb_cstr_s	(acc:int, i:int, p:int) -> int	buf	Advance C-string length scan step until NUL terminator.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:87	sttb_cstr_len	(p:int, max_l:int) -> int	buf	Return length of NUL-terminated string up to max_l bytes.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:103	pool_copy	(m:int, src:int, len:int) -> int	buf	String/symbol pool helper: copy.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:113	pool_set_tmp	(m:int, tid:int) -> int	buf	String/symbol pool helper: set tmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:124	out_tmp_decl_open	(m:int, tid:int) -> int	buf	Output buffer writer helper: tmp decl open.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:132	out_tmp_decl_f32	(m:int, tid:int) -> int	buf	Output buffer writer helper: tmp decl f32.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:141	sv2_enabled	(m:int) -> int	buf	True only for the explicit v2 profile; the default CLI and raw/opt ABI use legacy semantics.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:143	sv2_bool_at	(m:int, off:int) -> int	buf	Read one occurrence's Bool provenance. Only the exact expression-pool start offset is recognized.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:148	sv2_mark_result	(m:int) -> int	buf	Mark the existing comparison result, never its spelling or integer value.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:157	sv2_value_result	(m:int, rc:int) -> int	buf	Reject comparison results in existing non-Bool value consumers without changing legacy parsing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:164	add_f32_field	(m:int, qh:int) -> int	buf	Table append helper: f32 field.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:173	is_f32_field_s	(res:int, i:int, m:int) -> int	buf	Predicate helper checking f32 field s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:180	is_f32_field	(m:int, qh:int) -> int	buf	Predicate helper checking f32 field.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:188	is_kw_get	(p:int, l:int) -> int	buf	Predicate helper checking kw get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:190	is_kw_set	(p:int, l:int) -> int	buf	Predicate helper checking kw set.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:192	is_kw_assign	(p:int, l:int) -> int	buf	Predicate helper checking kw assign.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:194	is_kw_slice_get	(p:int, l:int) -> int	buf	Predicate helper checking kw slice get.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:197	is_kw_slice_set	(p:int, l:int) -> int	buf	Predicate helper checking kw slice set.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:200	is_kw_match	(p:int, l:int) -> int	buf	Predicate helper checking the contextual match keyword.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:207	add_enum	(m:int, qh:int, sh:int, val:int) -> int	buf	Table append helper: enum.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:217	find_enum_qual_s	(res:int, i:int, m:int) -> int	buf	Search helper: enum qual s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:225	find_enum_short_s	(res:int, i:int, m:int) -> int	buf	Search helper: enum short s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:233	find_enum_qual	(m:int, h:int) -> int	buf	Search helper: enum qual.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:239	find_enum_short	(m:int, h:int) -> int	buf	Search helper: enum short.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:248	find_enum_owner_s	(found:int, i:int, m:int) -> int	buf	Find an enum declaration owner by its type name hash.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:254	find_enum_owner	(m:int, h:int) -> int	buf	Return a row belonging to the named enum, or -1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:260	find_match_local_s	(found:int, i:int, m:int) -> int	buf	Look up a local name in the match-only type table.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:266	find_match_local	(m:int, h:int) -> int	buf	Find a previously declared local or loop variable by name.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:272	match_local_kind	(m:int, p:int, l:int) -> int	buf	Return enum row + 1 for a match-only typed local, or zero otherwise.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:279	is_borrow_ord_name	(p:int, l:int) -> int	buf	Identify internal ordinal-like names without changing ordinary scalar binding rules.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:284	record_match_local	(m:int, p:int, l:int, kind:int) -> int	buf	Record local names and reject redeclaration involving enum, slice or selector storage.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:304	slice_region_single	(m:int, off:int) -> int	buf	Record a singleton arena region after checking alignment and extent.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:312	slice_region_union	(m:int, a:int, b:int) -> int	buf	Copy or union region provenance of already live equal-extent capabilities.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:319	add_slice	(m:int, h:int, slen:int) -> int	buf	Append an immutable lexical slice descriptor with nonempty provenance.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:333	slice_expire_s	(st:int, i:int, m:int) -> int	buf	Expire every descriptor introduced in a closing lexical block.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:340	find_slice_s	(res:int, i:int, m:int) -> int	buf	Search helper: slice s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:348	find_slice	(m:int, h:int) -> int	buf	Search helper: slice.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:356	slice_pool_index	(m:int, off:int, len:int) -> int	buf	Resolve an emitted pool identifier to its recorded slice descriptor.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:360	slice_pool_width_ok	(m:int, off:int, len:int, width:int) -> int	buf	Require the literal access width to agree with a known slice descriptor.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:367	w28_sttb_skip_line_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: skip line s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:376	w28_sttb_skip_ws_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: skip ws s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:390	w28_sttb_skip_ws	(m:int) -> int	buf	Surface-to-TIR bridge helper: skip ws.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:395	w28_sttb_peek_c	(m:int) -> int	buf	Surface-to-TIR bridge helper: peek c.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:402	peek_c_at	(m:int, off:int) -> int	buf	Surface-to-TIR bridge internal helper: peek c at.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:409	w28_sttb_expect_c	(m:int, ch:int) -> int	buf	Surface-to-TIR bridge helper: expect c.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:414	w28_sttb_peek_single_dot	(m:int) -> int	buf	Recognize a single field/enum dot, not the authored range delimiter.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:420	w28_sttb_read_id_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: read id s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:427	w28_sttb_read_id	(m:int) -> int	buf	Surface-to-TIR bridge helper: read id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:440	w28_sttb_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate decimal digits in the negative domain and reject out-of-range literals before overflow.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:452	w28_sttb_read_int	(m:int) -> int	buf	Read a complete in-range signed decimal literal without forming abs(INT64_MIN).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:471	alloc_tmp	(m:int) -> int	buf	Surface-to-TIR bridge internal helper: alloc tmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:484	pool_is_tmp	(m:int, off:int, len:int) -> int	buf	String/symbol pool helper: is tmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:490	pool_parse_i64_s	(st:int, i:int, m:int) -> int	buf	String/symbol pool helper: parse i64 s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:503	try_parse_pool_i64	(m:int, off:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: try parse pool i64.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:522	can_fold_bin	(op_kind:int, rv:int) -> int	-	Surface-to-TIR bridge internal helper: can fold bin.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:527	eval_fold_bin	(lv:int, rv:int, op_kind:int) -> int	-	Surface-to-TIR bridge internal helper: eval fold bin.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:545	pool_copy_slice	(m:int, off:int, len:int) -> int	buf	String/symbol pool helper: copy slice.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:554	emit_bin_tmp_raw	(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int	buf	TIR emitter helper: bin tmp raw.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:581	emit_bin_value	(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int	buf	TIR emitter helper: bin tmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:610	emit_bin_tmp	(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int	buf	Check exact operand provenance before any local fold; comparisons yield a tagged occurrence.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:621	w28_sttb_str_pack	(slot:int, ptr:int, len:int, cap:int) -> int	buf	Pack a validated str slice (ptr, len) into a 16-byte slot; fail-closed on empty ptr or len overflow.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:629	w28_sttb_str_ptr	(slot:int) -> int	-	Return the base pointer of a packed str slice slot.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:633	w28_sttb_str_len	(slot:int) -> int	-	Return the byte length of a packed str slice slot.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:637	w28_sttb_str_byte	(slot:int, idx:int) -> int	-	Bounds-checked byte load from a packed str slice; returns -1 on empty or out-of-bounds index.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:644	w28_sttb_str_eq_s	(eq:int, i:int, ctx:int) -> int	buf	Step helper for bounded bytewise equality across two packed str slice slots.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:653	w28_sttb_str_eq	(m:int, a_slot:int, b_slot:int) -> int	buf	Bounded bytewise equality between two packed str slice slots; returns -1 on invalid slot, 1 if equal, 0 otherwise.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:668	is_kw_str_eq	(p:int, l:int) -> int	buf	Compare slice against keyword string literal.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:673	add_sfield	(m:int, sh:int, fh:int) -> int	buf	Register a struct (struct_hash, field_hash) pair in the field table.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:683	has_sfield_s	(res:int, i:int, m:int) -> int	buf	Scan step checking whether a struct field table entry matches.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:691	has_sfield	(m:int, sh:int, fh:int) -> int	buf	Return 1 if (struct_hash, field_hash) exists in the field table.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:698	add_svar	(m:int, vh:int, toff:int, tlen:int, th:int) -> int	buf	Record a struct variable binding (var_hash, type slice, type_hash).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:708	find_svar_s	(res:int, i:int, m:int) -> int	buf	Scan step locating a struct variable binding by name hash.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:716	find_svar	(m:int, vh:int) -> int	buf	Look up a struct variable binding index by name hash or return -1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:723	add_str_var	(m:int, vh:int, slot:int, slen:int) -> int	buf	Record a packed str variable binding (var_hash, slot ptr, byte len).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:733	find_str_var_s	(res:int, i:int, m:int) -> int	buf	Scan step locating a packed str variable binding by name hash.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:741	find_str_var	(m:int, vh:int) -> int	buf	Look up a packed str variable binding index by name hash or return -1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:747	read_str_lit_s	(done:int, _i:int, m:int) -> int	buf	Scan step copying one byte of a bounded string literal into str_data.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:779	read_str_lit_pack	(m:int, slot:int) -> int	buf	Parse a quoted string literal (<=256 B) and pack it into a 16-byte str slot.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:795	parse_str_eq_arg	(m:int, tmp_slot:int) -> int	buf	Parse a str_eq argument (string literal or bound str var) into a slot pointer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:811	parse_str_eq_expr	(m:int) -> int	buf	Lower str_eq(a, b) to constant 1 or 0 via w28_sttb_str_eq.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:829	emit_struct_field_read	(m:int, p1:int, l1:int, s2:int, l2:int) -> int	buf	Validate s.field against struct tables and emit get(s, Struct.field).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:855	parse_atom_only	(m:int, allow_match:int) -> int	buf	Surface parser helper: atom only.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:903	is_str_var_pool	(m:int, off:int, len:int, inum:int) -> int	buf	Return 1 if the non-literal expression at pool[off..off+len] names a packed str variable.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:908	spexpr_op_prec	(okind:int) -> int	-	Return operator precedence for simple parenthesized expression lowering.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:919	spexpr_push_val	(m:int, off:int, len:int, is_num:int, num_val:int) -> int	buf	Push a value entry onto the standalone simple paren-expr value stack.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:931	spexpr_reduce_top	(m:int) -> int	buf	Reduce the top binary operator on the simple paren-expr stacks.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:956	spexpr_reduce_lp_s	(done:int, _i:int, m:int) -> int	buf	Pop and reduce simple paren-expr operators until a matching left paren.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:967	spexpr_reduce_prec_s	(done:int, _i:int, m:int) -> int	buf	Pop and reduce simple paren-expr operators with >= target precedence.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:979	spexpr_step	(done:int, _i:int, m:int) -> int	buf	Single shunting-yard step for standalone parenthesized simple arguments.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1055	parse_simple_paren_expr	(m:int) -> int	buf	Parse a parenthesized arithmetic expression for array indices and f32_* args.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1078	parse_simple_term_tail	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: tail loop for left-associative * / % inside simple arg.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1096	parse_simple_term	(m:int) -> int	buf	Surface parser helper: multiplicative term for simple arg (* / % with bounded chain).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1102	parse_simple_arg_tail	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: tail loop for left-associative + - inside simple arg.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1120	parse_simple_arg	(m:int, allow_match:int) -> int	buf	Surface parser helper: simple arg (supports parenthesized subexpressions and bounded multi-op + - * / %).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1126	parse_slice_get_expr	(m:int) -> int	buf	Surface parser helper: slice get expr.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1152	parse_get_field_expr	(m:int) -> int	buf	Surface parser helper: get field expr.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1180	parse_f32_call1	(m:int, p1:int, l1:int, ret_f32:int) -> int	buf	Surface parser helper: f32 call1.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1196	parse_f32_call2	(m:int, p1:int, l1:int) -> int	buf	Surface parser helper: f32 call2.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1219	match_lookup_s	(found:int, i:int, m:int) -> int	buf	Find a short variant name within the currently selected enum owner.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1225	match_lookup_id	(m:int) -> int	buf	Read a short variant name and look it up within the current enum.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1238	parse_match_local_rhs	(m:int, kind:int) -> int	buf	Parse a same-owner typed local or qualified/contextual enum literal.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1274	stmt_match_local_let	(m:int, vs:int, vl:int, kind:int) -> int	buf	Emit a typed local initialized by a value of the same enum.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1289	emit_match_local_arm	(m:int, k:int, v:int) -> int	buf	Add one literal-arm contribution using existing equality, multiply and add TIR.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1305	match_alias_s	(bad:int, i:int, m:int) -> int	buf	Reject earlier variants with the same tag for runtime local matches.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1313	match_arm_s	(done:int, i:int, m:int) -> int	buf	Parse one literal match arm and reject repeated or unknown variants.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1336	match_validate_s	(bad:int, i:int, m:int) -> int	buf	Require every variant of the selected enum to appear exactly once.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1350	parse_enum_match_arms	(m:int, chosen:int) -> int	buf	Check all literal arms and return either the selected constant or local result.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1366	parse_const_enum_match	(m:int) -> int	buf	Lower an exhaustive literal-arm match of a qualified constant or typed local.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1392	parse_primary_atom	(m:int) -> int	buf	Surface parser helper: primary atom without outer parentheses.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1493	pexpr_op_prec	(okind:int) -> int	-	Operator precedence for parenthesized subexpression shunting-yard parser.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1503	pexpr_push_val	(m:int, off:int, len:int, inum:int, ival:int) -> int	buf	Push one operand descriptor onto the parenthesized-expression value stack.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1515	pexpr_reduce_top	(m:int) -> int	buf	Pop top binary operator and two operands, emit TIR temp (or fold), push result.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1540	pexpr_reduce_lp_s	(done:int, _i:int, m:int) -> int	buf	Reduce operators until matching '(' sentinel (0).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1551	pexpr_reduce_prec_s	(done:int, _i:int, m:int) -> int	buf	Reduce operators with precedence >= min_prec stored at o_pexpr_st()+32.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1563	pexpr_step	(done:int, _i:int, m:int) -> int	buf	Single iterative step for parenthesized subexpression shunting-yard parsing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1638	parse_paren_expr	(m:int) -> int	buf	Parse an arbitrarily nested parenthesized expression with full operator precedence.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1661	parse_primary	(m:int) -> int	buf	Surface parser helper: primary (dispatches parenthesized subexpressions iteratively).
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1669	parse_mul_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: mul tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1687	parse_mul	(m:int) -> int	buf	Surface parser helper: mul.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1694	parse_add_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: add tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1712	parse_add	(m:int) -> int	buf	Surface parser helper: add.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1719	parse_shift_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: shift tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1738	parse_shift	(m:int) -> int	buf	Surface parser helper: shift.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1745	parse_and_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: and tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1762	parse_and	(m:int) -> int	buf	Surface parser helper: and.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1769	parse_xor_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: xor tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1786	parse_xor	(m:int) -> int	buf	Surface parser helper: xor.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1793	parse_or_tail	(st:int, _i:int, m:int) -> int	buf	Surface parser helper: or tail.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1810	parse_or	(m:int) -> int	buf	Surface parser helper: or.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1817	try_parse_str_cmp	(m:int) -> int	buf	Lower a string == or != comparison to constant 1 or 0; return 0 without consuming on non-string input.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1875	parse_expr_cmp	(m:int) -> int	buf	Surface parser helper: expr cmp.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1906	parse_nonbool_expr	(m:int) -> int	buf	Parse and validate an occurrence in a value context before TIR erases its comparison type.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1912	slice_choice_operand	(m:int, p:int, n:int, width:int) -> int	buf	Require one live, same-extent region descriptor by identifier.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1922	slice_choice_pool	(m:int, co:int, cl:int, ap:int, al:int, bp:int, bl:int) -> int	buf	Emit the existing same-type TIR select into the expression pool.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1937	parse_slice_choice	(m:int, width:int) -> int	buf	Choose a live shared borrow without accepting a new address or widening its extent.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1955	parse_bounded_slice_rhs	(m:int, width:int) -> int	buf	Parse a proven arena origin, a live alias or a branch choice of live capabilities.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:1982	stmt_let	(m:int) -> int	buf	Statement lowering helper: let.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2074	stmt_slice_set	(m:int) -> int	buf	Statement lowering helper: slice set.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2099	stmt_set	(m:int) -> int	buf	Statement lowering helper: set.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2120	stmt_for	(m:int) -> int	buf	Statement lowering helper: for.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2160	stmt_while_bounded	(m:int) -> int	buf	Statement lowering helper: while bounded.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2176	stmt_field_set	(m:int, p1:int, l1:int) -> int	buf	Statement lowering helper: struct field assignment `s.field = expr;`.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2202	stmt_index_set	(m:int, p1:int, l1:int) -> int	buf	Statement lowering helper: index set.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2227	stmt_close_brace	(m:int) -> int	buf	Statement lowering helper: close brace.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2249	stmt_close_return_guard	(m:int) -> int	buf	Close a compiler-owned guard without changing authored lexical capability depth.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2253	w28_sttb_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: parse stmt s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2326	parse_enum_body_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: enum body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2353	parse_enum	(m:int) -> int	buf	Surface parser helper: enum.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2363	parse_struct_body_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: struct body s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2393	w28_sttb_parse_struct	(m:int) -> int	buf	Surface-to-TIR bridge helper: parse struct.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2403	w28_sttb_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge helper: parse top s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2428	lower_buf	(m:int, slen:int) -> int	buf	Surface-to-TIR bridge internal helper: lower buf.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2444	o_tmp_rd	() -> int	-	Return arena offset pointer for tmp rd.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2446	o_istk	() -> int	-	Return arena offset pointer for istk.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2448	o_p2str	() -> int	-	Return arena offset pointer for p2str.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2450	o_f32f	() -> int	-	Return arena offset pointer for f32f.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2462	mrg_b	(m:int, ch:int) -> int	buf	Surface-to-TIR bridge internal helper: mrg b.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2469	mrg_slice	(m:int, src:int, len:int) -> int	buf	Surface-to-TIR bridge internal helper: mrg slice.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2477	is_kw_import	(p:int, l:int) -> int	buf	Predicate helper checking kw import.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2486	find_last_slash_s	(res:int, i:int, args:int) -> int	buf	Search helper: last slash s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2491	compute_dir	(m:int, path_p:int, path_l:int) -> int	buf	Surface-to-TIR bridge internal helper: compute dir.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2504	find_mod_s	(res:int, i:int, m:int) -> int	buf	Search helper: mod s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2511	find_mod	(m:int, h:int) -> int	buf	Search helper: mod.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2517	module_key_step	(h:int, i:int, ctx:int) -> int	buf	Hash one module path byte, skipping only a complete redundant "./" segment.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2531	module_key	(m:int, p:int, n:int) -> int	buf	Module identity ignores redundant "./" directory segments; path for open and diagnostics is unchanged.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2538	load_mod_file	(m:int, path_p:int, path_l:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: load mod file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2578	read_qstr_s	(st:int, _i:int, m:int) -> int	buf	Surface-to-TIR bridge internal helper: read qstr s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2586	istk_push	(m:int, mi:int) -> int	buf	Surface-to-TIR bridge internal helper: istk push.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2603	join_rel_path	(m:int, mi:int, rel_p:int, rel_l:int) -> int	buf	Surface-to-TIR bridge internal helper: join rel path.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2625	resolve_imports_step	(done:int, _i:int, m:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: resolve imports step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2673	resolve_imports	(m:int, root_path:int) -> int	openat, read, close, buf	Surface-to-TIR bridge internal helper: resolve imports.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2736	p2_read_arg_s	(done:int, _i:int, m:int) -> int	buf	Pass-2 lowering helper: read arg s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2759	lbuf_hyg_id	(m:int, sp:int, cid:int, ptr:int, len:int) -> int	buf	Line buffer helper: hyg id.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2775	parse_call_args_s	(done:int, _i:int, m:int) -> int	buf	Surface parser helper: call args s.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2824	p2_match_return_start	(m:int, p:int, l:int) -> int	buf	Recognize a literal-arm match token in an inlined return expression.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2835	expand_id_tok	(m:int, sp:int, cid:int) -> int	buf	Macro/expression expansion helper: id tok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2895	expand_body_step	(done:int, _i:int, m:int) -> int	buf	Macro/expression expansion helper: body step.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2957	p2_root_header	(m:int) -> int	buf	Append the ordinary synthetic root header to the collected type prelude.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2961	p2_expand_complete	(m:int) -> int	buf	Expand to an exact root boundary; a partial frame cannot be validated.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2969	p2_expand_main	(m:int, prefix:int) -> int	buf	Expand the real root after the independent declaration proof succeeds.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2985	validate_lowered_tir	(m:int, vm:int, proof_only:int) -> int	buf	Validate the exact lowered TIR with the same parser used by the backend.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:2995	p2_prove_decl_s	(done:int, fi:int, m:int) -> int	buf	Type-check one helper under its declared formals, independent of all callers.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3018	p2_prove_declarations	(m:int, prefix:int, vm:int) -> int	buf	Prove all source bodies, one isolated raw root at a time, before main expansion.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3024	compile_file_v4	(m:int, path_p:int) -> int	openat, read, close, mmap, write	Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3054	w28_sttb_is_flag_selftest	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag selftest.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3059	w28_sttb_is_flag_check	(p:int) -> int	buf	Surface-to-TIR bridge helper: is flag check.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3064	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument matches the --no-opt flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3071	w28_sttb_write_file	(m:int, path_p:int, len:int) -> int	openat, write, close, buf	Surface-to-TIR bridge helper: write file.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3081	w28_sttb_emit_ok	(m:int) -> int	write, buf	Surface-to-TIR bridge helper: emit ok.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3091	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3102	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3123	sv2_flag	(p:int) -> int	buf	Match one complete, explicitly requested operator-profile flag.
+tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:3129	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:22	eb	(m:int, v:int) -> int	buf	Append one raw byte to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:27	eb2	(m:int, a:int, b:int) -> int	buf	Append two raw bytes to the output buffer.
 tools/gs-typed-ir/gs_typed_ir_compiler.gs:29	eb3	(m:int, a:int, b:int, c:int) -> int	buf	Append three raw bytes to the output buffer.

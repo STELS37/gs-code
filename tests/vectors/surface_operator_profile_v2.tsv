@@ -1,0 +1,59 @@
+#id	legacy_rc	v2_rc	legacy_raw_tir_sha256	legacy_opt_tir_sha256	value_or_skip	source
+bool_0	0	21	babff6535ca1c889f5755979538789fb40ca2f5abe04d4a700c71f7f76610228	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return 1<2;}
+bool_1	0	21	a4798c654bb027865b4c13c165b72adf1fddb2fb41c69751577cca35480d7ed5	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return 1==1;}
+bool_2	0	21	b93a652e225613cefe6342703abdc9f83a2c220a867f21484073236d3571f910	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return 1!=2;}
+bool_3	0	21	ed37f9bc2b893fbf10fbef9a5817f143e83a8390497c2aecfa4db8c674423967	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return 5>3;}
+bool_4	0	21	babff6535ca1c889f5755979538789fb40ca2f5abe04d4a700c71f7f76610228	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return (1<2);}
+bool_5	0	21	babff6535ca1c889f5755979538789fb40ca2f5abe04d4a700c71f7f76610228	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return ((1<2));}
+bool_6	0	21	6ff26c8ef4ec6de929f32aaded4abce42280848775760083c44cfc06c154baf1	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return (1<2)+0;}
+bool_7	0	21	3767a9cee31e584eebefa16675ecc8844688db76121dad81da09fed6aaa212c6	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	-	fn main()->int{return 0*(1<2);}
+bool_8	0	21	269a654d9f01ca04a2660c0504043d26308c7b7d7a69fa0d2693527f2e970838	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	-	fn main()->int{return (1<2)&0;}
+bool_9	0	21	e9cd7e1ee7c9c3df3e9b515ae664143382ff6e40ee4af82acd839477ac9e9186	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	-	fn main()->int{return 8>>(1<2);}
+bool_10	0	21	26b86abbdf362a91c395f848abe1d991ea29b6f4b00ea436ede3d15dd0272dc5	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return (1<2)<<(1>2);}
+bool_11	0	21	ef8ee2f0b55d4dfd27457a9a66cfd2ae5f20088b0132f3494112fc54c6c848e9	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return (3<2<4);}
+bool_12	0	21	49d067621c54a7fd60fc7efdccca00af46797c211f58b99663dcdd3831f800bc	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return ((1<2)==(2<3));}
+bool_13	0	21	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return "a"=="a";}
+bool_14	0	21	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return str_eq("abc","abc");}
+value_0	0	0	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	-	fn main()->int{return 0;}
+value_1	0	0	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{return 1;}
+value_2	0	0	205415bffc8a9a10f81d71d541ec280df363f23c8b397012ad803627931d29b6	205415bffc8a9a10f81d71d541ec280df363f23c8b397012ad803627931d29b6	-	fn main()->int{return -1;}
+value_3	0	0	55dd16c00dd754e7cae54c3fd59c5d652c851c79d1e403985605cade14a0fa4d	c20c416976bf2ffcaed1a5dd09aa6059cd16dbe682fb302783a549dd5dc4d073	-	fn main()->int{return 1+2*3;}
+value_4	0	0	766529fc66ee79c14f2e68ed38fa504f2a74d5e2dd9e77ee63824cff2ddd74b5	6134e7b0704bc8d8e0120d656784c737095fc62beccf4eadd018a3fc1194f444	-9	fn main()->int{return -17>>1;}
+value_5	0	0	5fc6d385d541e19fb24cbfc0723921a0009076de9b5850347775df4eefcbe261	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	-	fn main()->int{return (1<<2)+0;}
+value_6	0	0	d458ee42d6708ebb15db7a2e6d0b7edabe17d36928d9cdc1c787baaaf5c7e36a	19fea6d2cfd608df823f6e2e69e2bef84d9b87bed490e64b965b0d5ac64df0e9	-	fn main()->int{return 17%3;}
+condition_0	0	0	f64cf08fcb809d3efee7fcdd76a11be22b6f9073e2f50f91d8a8ef5133426d67	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	3	fn main()->int{if(1<2){return 3;}return 4;}
+condition_1	0	0	ef2365755388bee6d9d8d7e27b84c334de451936d3c4e213f0e9112a6d5a7a46	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if(3!=2){return 3;}return 4;}
+condition_2	0	0	167ae973417b263c8441474578e267dd6c45431ce30f2c96a38595a176e53554	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if(5==5){return 3;}return 4;}
+condition_3	0	0	afe5d12e131b3d9a90d3147c9d961db5ab44c165006c8892859a9b38d07f8b3f	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if(1){return 3;}return 4;}
+condition_4	0	0	3f69a64daaf0dab2d3adc37f8c12e5dffc2e89f61d330cd1b329e2baac74706d	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if(-2){return 3;}return 4;}
+condition_5	0	0	52505b7ea543bd3150c2d716a8a192b8cf4e1f784e6082dd1381801722f51e95	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	-	fn main()->int{if(0){return 3;}return 4;}
+condition_6	0	0	e94057a03ea5d41ad4a5cf0998b17c70e56ced4fda59061e283cf9227c09376b	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if((2>1)){return 3;}return 4;}
+condition_7	0	0	afe5d12e131b3d9a90d3147c9d961db5ab44c165006c8892859a9b38d07f8b3f	1631bdc37089f96e2dffa0a94dbb4a7b850c46b2671a8210f251f27655615ec2	-	fn main()->int{if("a"=="a"){return 3;}return 4;}
+condition_8	0	0	52505b7ea543bd3150c2d716a8a192b8cf4e1f784e6082dd1381801722f51e95	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	-	fn main()->int{if(str_eq("a","b")){return 3;}return 4;}
+let	0	21	aedf2b2633fd0847c1f9e6a8da57b9f94dcf36da885d16276cf511e00dfeba5d	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	-	fn main()->int{let x:int=1<2;return x;}
+assign	0	21	ff49bd34d178ec81a8a3883d5c3ffa9ed7d984b49d3f2086ef5a9a15364fcfb3	354030ad25933d8154fecf41c3b82048fed4fc2ccc8cf9814146ff5f6eea9453	-	fn main()->int{let x:int=0;x=1<2;return x;}
+explicitassign	0	21	ff49bd34d178ec81a8a3883d5c3ffa9ed7d984b49d3f2086ef5a9a15364fcfb3	354030ad25933d8154fecf41c3b82048fed4fc2ccc8cf9814146ff5f6eea9453	-	fn main()->int{let x:int=0;assign(x,1<2);return x;}
+store	0	21	54f5bc2f167faac951a089461c81c800d8ea0627013952063f95924a1847c228	c3d8ca1b66a0155ddec4593195c9f534c9654f40a94607b11cff7576e5a06d20	-	fn main()->int{let a:slice<i64,2>=arena();a[0]=1<2;return 0;}
+index	0	21	ba0c76c796807fdc926a442167eab526239af76969e0bc55cf6533d64f302e92	ebd3d52a0fddfc33c4cd5e2f9f759a53f36c8c85b18ecc71b24676753e687772	-	fn main()->int{let a:slice<i64,2>=arena();let n:int=a[(1<2)];return n;}
+deadstore	0	21	4300c449437de015c5982e1e3278f77077a92ce4c58fc016682086c36a409eec	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	-	fn main()->int{if(0){let a:int=1<2;}return 0;}
+loopbound	0	21	5a793c661a936808b9f616a8fc9d5c6e91b3b95084e9dcebe8d2781fae77b418	15dd3ff83841a930bea9177d0b405c94899bad1f0c0b1ce994be7567e66864a0	-	fn main()->int{let n:int=0;for i in 0..(2>1){n=n+1;}return n;}
+helper-actual	0	21	4a8a073a74c9b664c5c7a7e386da1b4ed6e887e574dd06c480142e0c0807e292	309da89e52c31cf8a176a952341139231e5f371ec88be080ff3999edd0241893	-	fn h(x:int)->int{return x;}fn main()->int{return h((1<2));}
+unused-result	0	21	c20c416976bf2ffcaed1a5dd09aa6059cd16dbe682fb302783a549dd5dc4d073	c20c416976bf2ffcaed1a5dd09aa6059cd16dbe682fb302783a549dd5dc4d073	-	fn h(x:int)->int{return x<2;}fn main()->int{return 7;}
+empty-condition	0	0	205d3d543c311c1fff9d391808eeb1f63beda521f5cd0e56fad0c7b32b6b41c7	e269092346c9d39964273cfa42968b83b2facde86e8f88dafdf0cc2f99083845	-	fn main()->int{if(0){return 1;}return 0;}
+reused-value	0	0	b63f75a91cf7e5517240b8fa03706192314590696f6eb17f7ad3e79ab5421d1e	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	1	fn main()->int{if(1<2){let i:int=1;return i;}return 0;}
+unused-clean	0	0	3a8d48250102d4a257a67b4db518062ae68a01e6d905f20b42371d1980306b39	475cb1a4de6d1aada5995f61e2af32e05b0ba4ab9567294d29d92536ba5690d3	1	fn h(x:int)->int{if(x<1){return 3;}return 1;}fn main()->int{let j:int=1;return j;}
+unsupported1<=2	32	32	-	-	-	fn main()->int{return 1<=2;}
+unsupported2>=1	32	32	-	-	-	fn main()->int{return 2>=1;}
+unsupported1<2<3	32	21	-	-	-	fn main()->int{return 1<2<3;}
+unsupportedtrue	22	22	-	-	-	fn main()->int{return true;}
+unsupported!1	32	32	-	-	-	fn main()->int{return !1;}
+unsupported1&&2	32	32	-	-	-	fn main()->int{return 1&&2;}
+int-false	0	0	bf8043f0023a0c923c587ab5f98a6eb8a75f58d07d210ca026256273bc042b6d	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	4	fn main()->int{if(0){return 9;}return 4;}
+int-neg	0	0	aa7b80bbcc2ee5c3d370b9350eb23fb0d3148b5c6569b32fe5d72e27cb836770	903fda4af164f463a158e473073b631cb0e833eadea0132fb3d245a554930fb8	9	fn main()->int{if(-2){return 9;}return 4;}
+rel-false	0	0	95136c1167fe740811316172de88bb150c4943a8014d30277de4c6dfb1366e71	ae352446f17cebe305695cfc071a64f42e962aa75bac72ed87be079dd33fcecb	4	fn main()->int{if(3==2){return 3;}return 4;}
+eq-strings	0	0	23a4eda47ec78ec89df4e7139bbfa43c6b2667061972182b9e5624c3b661a8eb	7f7cf38c94d4f6de0a5f0f89f335b427ff195e084e48016cc03a8f7513dd1e55	5	fn main()->int{if("x"=="x"){return 5;}return 4;}
+bounded-while-legacy-snapshot	0	0	5d9fb2668c041c5960f2600bcfa10e82d386e574beb9d4b64706f17cafbe82ef	5d9fb2668c041c5960f2600bcfa10e82d386e574beb9d4b64706f17cafbe82ef	3	fn main()->int{let x:int=0;while_bounded(3,x<2){x=x+1;}return x;}
+bounded-false	0	0	3761b0e4ae4a72aa831ed42623ccf553c5d15310a8794f6980a1192ab2958977	dcad484d335ff50ec7dca2e018baa36c9849a4e65180df869a7e8df19f55a4d9	0	fn main()->int{let x:int=0;while_bounded(3,2<1){x=x+1;}return x;}
+helper-cond	0	0	1ee0da52a48a2714011c275cef8dff8c0bfa1dd8e2e747b2a7d9c7b22b36d3b7	3813bd938726b1b5e3542469b962f3b2f1a57e9b5e60ae66b0605a9ca482a18e	3	fn h(x:int)->int{if(x<2){return 3;}return 4;}fn main()->int{return h(1);}
+cond-different-copy	0	0	a0f0e88ea97051135a87eb1fb1f87ac7c6efcbc1ee264fb86672c2a414c26d55	354030ad25933d8154fecf41c3b82048fed4fc2ccc8cf9814146ff5f6eea9453	1	fn main()->int{let x:int=0;if(1<2){x=1;}if(1>2){x=2;}return x;}
+borrow-condition	0	0	5de7a24e64f3adeccd1be16498b2d8684af0316a4e3fc716b4fe8b09525b1387	1c0a3a9fe92e092d2e9ae2d9ccdbb785357d5a37f4b29028c3179e3391f863fa	7	fn main()->int{let a:slice<i64,2>=arena();let b:slice<i64,2>=arena(32);a[0]=7;b[0]=8;let c:slice<i64,2>=borrow_if(1<2,a,b);return c[0];}

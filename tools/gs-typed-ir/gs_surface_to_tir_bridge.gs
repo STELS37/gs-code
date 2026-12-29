@@ -9,6 +9,7 @@ import "tools/gs-typed-ir/gs_surface_textual_optimizer.gs"
 // into valid GS-TIR v3 for tools/gs-typed-ir/gs_typed_ir_compiler.gs.
 //
 // CLI:
+//   Optional leading --operator-profile-v2: compare-as-condition only; legacy is unchanged.
 //   gs_surface_to_tir_bridge --selftest
 //   gs_surface_to_tir_bridge --check <input.gs>
 //   gs_surface_to_tir_bridge <input.gs> <output_tir.gs>
@@ -133,6 +134,29 @@ fn out_tmp_decl_f32(m:int, tid:int) -> int =
   let _0 = out_b4(m, 108, 101, 116, 32) + out_b2(m, 95, 116) + w28_sttb_out_i64(m, tid) in
   let _1 = out_b6(m, 58, 32, 102, 51, 50, 32) + out_b2(m, 61, 32) in
   (_0 + _1) & 0;
+
+// V2 private arena: flag [2905016,2905024); 65,536 provenance bits [2905088,2913280).
+// They occupy the gap after the f32 field table and before the textual optimizer region.
+/// True only for the explicit v2 profile; the default CLI and raw/opt ABI use legacy semantics.
+effect(mmap) fn sv2_enabled(m:int) -> int = buf_u64(m + 2905016, 0);
+/// Read one occurrence's Bool provenance. Only the exact expression-pool start offset is recognized.
+effect(mmap) fn sv2_bool_at(m:int, off:int) -> int =
+  (sv2_enabled(m) == 0) ? 0 :
+  (off < 0 || off >= 65536) ? (let bad = fail_err(m, 10) in 0 + (bad & 0)) :
+  ((w28_sttb_ub(m + 2905088, off / 8) >> (off & 7)) & 1);
+/// Mark the existing comparison result, never its spelling or integer value.
+effect(mmap) fn sv2_mark_result(m:int) -> int =
+  (sv2_enabled(m) == 0 || w28_sttb_st_g(m, 24) != 0) ? 0 : (
+    let off = w28_sttb_st_g(m, 144) in
+    (off < 0 || off >= 65536) ? fail_err(m, 10) : (
+      let b = w28_sttb_ub(m + 2905088, off / 8) in
+      w28_sttb_sb(m + 2905088, off / 8, b | (1 << (off & 7)))
+    )
+  );
+/// Reject comparison results in existing non-Bool value consumers without changing legacy parsing.
+effect(mmap) fn sv2_value_result(m:int, rc:int) -> int =
+  (rc != 0 || w28_sttb_st_g(m, 24) != 0 || sv2_enabled(m) == 0) ? rc :
+  (sv2_bool_at(m, w28_sttb_st_g(m, 144)) != 0) ? (let bad = fail_err(m, 21) in 1 + (bad & 0)) : rc;
 
 // f32 struct-field registry in o_f32f() (count stored in st+248)
 effect(mmap)
@@ -554,7 +578,7 @@ fn emit_bin_tmp_raw(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) 
 
 effect(mmap)
 /// TIR emitter helper: bin tmp.
-fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
+fn emit_bin_value(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
   (buf_u64(m + o_opt_no(), 0) != 0) ? emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen) : (
     let lk = try_parse_pool_i64(m, loff, llen) in
     let lv = w28_sttb_st_g(m, 264) in
@@ -581,6 +605,15 @@ fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> i
     ) :
     emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen)
   );
+
+/// Check exact operand provenance before any local fold; comparisons yield a tagged occurrence.
+effect(mmap) fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
+  (sv2_enabled(m) != 0 && (sv2_bool_at(m, loff) != 0 || sv2_bool_at(m, roff) != 0)) ?
+    (let bad = fail_err(m, 21) in 1 + (bad & 0)) : (
+      let rc = emit_bin_value(m, loff, llen, op_kind, roff, rlen) in
+      let mark = (op_kind >= 9 && op_kind <= 12) ? sv2_mark_result(m + (rc & 0)) : 0 in
+      rc + (mark & 0)
+    );
 
 // Non-recursive atom/simple-binop helper (avoids mutual recursion in S2)
 effect(mmap)
@@ -785,7 +818,8 @@ fn parse_str_eq_expr(m:int) -> int =
     let eq = w28_sttb_str_eq(m, sa, sb) in
     (eq < 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _3 = pool_fmt_i64(m, eq) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, eq) in
-      (_0 + _1 + _2 + _3) & 0
+      let mark = sv2_mark_result(m + (_3 & 0)) in
+      (_0 + _1 + _2 + _3 + mark) & 0
     )
   );
 
@@ -1086,12 +1120,12 @@ effect(mmap)
 fn parse_simple_arg(m:int, allow_match:int) -> int =
   let mode = w28_sttb_p64(m + o_spexpr_st(), 40, allow_match) in
   let _0 = parse_simple_term(m) in
-  (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_arg_tail, 32, (mode + _0) & 0, m) & 0);
+  (w28_sttb_st_g(m, 24) != 0) ? 1 : (let rc = iterate(parse_simple_arg_tail, 32, (mode + _0) & 0, m) in sv2_value_result(m, rc & 0));
 
 /// Surface parser helper: slice get expr.
 effect(mmap) fn parse_slice_get_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_atom_only(m, 0) in
+  let raw_atom = parse_atom_only(m, 0) in let _1 = sv2_value_result(m, raw_atom) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 44) in
   let _3 = parse_simple_arg(m, 0) in
@@ -1117,7 +1151,7 @@ effect(mmap) fn parse_slice_get_expr(m:int) -> int =
 /// Surface parser helper: get field expr.
 effect(mmap) fn parse_get_field_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_atom_only(m, 0) in
+  let raw_atom = parse_atom_only(m, 0) in let _1 = sv2_value_result(m, raw_atom) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let guard = (slice_pool_index(m, poff, plen) >= 0) ? fail_err(m, 33) : 0 in
   let _2 = w28_sttb_expect_c(m, 44) + (guard & 0) in
@@ -1798,7 +1832,8 @@ fn try_parse_str_cmp(m:int) -> int =
           (eq < 0) ? (let _e = fail_err(m, 32) in 1) : (
             let rv = (opk == 2) ? (1 - eq) : eq in
             let _f = pool_fmt_i64(m, rv) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, rv) in
-            1 + ((_adv + _f) & 0)
+            let mark = sv2_mark_result(m + (_f & 0)) in
+            1 + ((_adv + _f + mark) & 0)
           )
         )
       )
@@ -1827,7 +1862,8 @@ fn try_parse_str_cmp(m:int) -> int =
         (eq < 0) ? (let _e = fail_err(m, 32) in 1) : (
           let rv = (opk == 2) ? (1 - eq) : eq in
           let _f = pool_fmt_i64(m, rv) + w28_sttb_st_s(m, 160, 1) + w28_sttb_st_s(m, 168, rv) in
-          1 + ((_l + _adv + _f) & 0)
+          let mark = sv2_mark_result(m + (_f & 0)) in
+          1 + ((_l + _adv + _f + mark) & 0)
         )
       )
     )
@@ -1865,6 +1901,10 @@ fn parse_expr_cmp(m:int) -> int =
       )
     )
   );
+
+/// Parse and validate an occurrence in a value context before TIR erases its comparison type.
+effect(mmap) fn parse_nonbool_expr(m:int) -> int =
+  let rc = parse_expr_cmp(m) in sv2_value_result(m, rc);
 
 // Only the root body may create arena-backed capabilities. Nested lexical
 // scopes may borrow live capabilities; a closed scope's name cannot escape.
@@ -2016,7 +2056,7 @@ effect(mmap) fn stmt_let(m:int) -> int =
     )
   ) : (
     let _1 = w28_sttb_expect_c(m, 61) in
-    let _2 = parse_expr_cmp(m) in
+    let _2 = parse_nonbool_expr(m) in
     let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
     let _3 = w28_sttb_expect_c(m, 59) in
     let guard = (slice_pool_index(m, eoff, elen) >= 0) ? fail_err(m, 33) : 0 in
@@ -2033,17 +2073,17 @@ effect(mmap) fn stmt_let(m:int) -> int =
 /// Statement lowering helper: slice set.
 effect(mmap) fn stmt_slice_set(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_expr_cmp(m) in
+  let _1 = parse_nonbool_expr(m) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let _2 = w28_sttb_expect_c(m, 44) in
-  let _3 = parse_expr_cmp(m) in
+  let _3 = parse_nonbool_expr(m) in
   let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
   let inum = w28_sttb_st_g(m, 160) in let ival = w28_sttb_st_g(m, 168) in
   let _4 = w28_sttb_expect_c(m, 44) in
   let ok = w28_sttb_read_int(m) in
   let slen = w28_sttb_st_g(m, 56) in
   let _5 = w28_sttb_expect_c(m, 44) in
-  let _6 = parse_expr_cmp(m) in
+  let _6 = parse_nonbool_expr(m) in
   let voff = w28_sttb_st_g(m, 144) in let vlen = w28_sttb_st_g(m, 152) in
   let _7 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 59) in
   (ok == 0 || slen <= 0 || slen > 256 || slice_pool_width_ok(m, poff, plen, slen) == 0 || (inum != 0 && ival < 0)) ? (let _e = fail_err(m, 33) in 1) : (
@@ -2058,7 +2098,7 @@ effect(mmap) fn stmt_slice_set(m:int) -> int =
 /// Statement lowering helper: set.
 effect(mmap) fn stmt_set(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
-  let _1 = parse_expr_cmp(m) in
+  let _1 = parse_nonbool_expr(m) in
   let poff = w28_sttb_st_g(m, 144) in let plen = w28_sttb_st_g(m, 152) in
   let guard = (slice_pool_index(m, poff, plen) >= 0) ? fail_err(m, 33) : 0 in
   let _2 = w28_sttb_expect_c(m, 44) + (guard & 0) in
@@ -2066,7 +2106,7 @@ effect(mmap) fn stmt_set(m:int) -> int =
   let _3 = w28_sttb_expect_c(m, 46) in
   let _l3 = w28_sttb_read_id(m) in let sf2 = w28_sttb_st_g(m, 88) in let lf2 = w28_sttb_st_g(m, 96) in
   let _4 = w28_sttb_expect_c(m, 44) in
-  let _5 = parse_expr_cmp(m) in
+  let _5 = parse_nonbool_expr(m) in
   let voff = w28_sttb_st_g(m, 144) in let vlen = w28_sttb_st_g(m, 152) in
   let _6 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 59) in
   let _7 = out_b4(m, 115, 101, 116, 40) +
@@ -2083,9 +2123,9 @@ fn stmt_for(m:int) -> int =
     let _lv = w28_sttb_read_id(m) in let vs = w28_sttb_st_g(m, 88) in let vl = w28_sttb_st_g(m, 96) in
     let reg = record_match_local(m, m + vs, vl, 0) in
     let _1 = w28_sttb_expect_c(m, 44) in
-    let _2 = parse_expr_cmp(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
+    let _2 = parse_nonbool_expr(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
     let _3 = w28_sttb_expect_c(m, 44) in
-    let _4 = parse_expr_cmp(m) in let boff = w28_sttb_st_g(m, 144) in let blen = w28_sttb_st_g(m, 152) in
+    let _4 = parse_nonbool_expr(m) in let boff = w28_sttb_st_g(m, 144) in let blen = w28_sttb_st_g(m, 152) in
     let _5 = w28_sttb_expect_c(m, 44) in
     let ok = w28_sttb_read_int(m) in let max_it = w28_sttb_st_g(m, 56) in
     let _6 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 123) in
@@ -2102,9 +2142,9 @@ fn stmt_for(m:int) -> int =
     let reg = record_match_local(m, m + vs, vl, 0) in
     let _lin = w28_sttb_read_id(m) in
     (is_kw_in(m + w28_sttb_st_g(m, 88), w28_sttb_st_g(m, 96)) == 0) ? (let _e = fail_err(m, 32) in 1) : (
-      let _0 = parse_expr_cmp(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
+      let _0 = parse_nonbool_expr(m) in let aoff = w28_sttb_st_g(m, 144) in let alen = w28_sttb_st_g(m, 152) in
       let _1 = w28_sttb_expect_c(m, 46) + w28_sttb_expect_c(m, 46) in
-      let _2 = parse_expr_cmp(m) in let boff = w28_sttb_st_g(m, 144) in let blen = w28_sttb_st_g(m, 152) in
+      let _2 = parse_nonbool_expr(m) in let boff = w28_sttb_st_g(m, 144) in let blen = w28_sttb_st_g(m, 152) in
       let _3 = w28_sttb_expect_c(m, 123) in
       let _4 = out_b4(m, 102, 111, 114, 40) + out_slice(m, m + vs, vl) + out_b2(m, 44, 32) +
                out_pool(m, aoff, alen) + out_b2(m, 44, 32) +
@@ -2147,7 +2187,7 @@ fn stmt_field_set(m:int, p1:int, l1:int) -> int =
     let fh = w28_sttb_hash_slice(m, m + fs, fl) in
     (has_sfield(m, th, fh) == 0) ? (let _e = fail_err(m, 32) in 1) : (
       let _1 = w28_sttb_expect_c(m, 61) in
-      let _2 = parse_expr_cmp(m) in
+      let _2 = parse_nonbool_expr(m) in
       let voff = w28_sttb_st_g(m, 144) in let vlen = w28_sttb_st_g(m, 152) in
       let _3 = w28_sttb_expect_c(m, 59) in
       let _4 = out_b4(m, 115, 101, 116, 40) + out_slice(m, p1, l1) + out_b2(m, 44, 32) +
@@ -2165,11 +2205,11 @@ fn stmt_index_set(m:int, p1:int, l1:int) -> int =
   (si < 0) ? (let _e = fail_err(m, 32) in 1) : (
     let slen = buf_u64(m + o_slices() + si * 64, 8) in
     let _0 = w28_sttb_expect_c(m, 91) in
-    let _1 = parse_expr_cmp(m) in
+    let _1 = parse_nonbool_expr(m) in
     let ioff = w28_sttb_st_g(m, 144) in let ilen = w28_sttb_st_g(m, 152) in
     let inum = w28_sttb_st_g(m, 160) in let ival = w28_sttb_st_g(m, 168) in
     let _2 = w28_sttb_expect_c(m, 93) + w28_sttb_expect_c(m, 61) in
-    let _3 = parse_expr_cmp(m) in
+    let _3 = parse_nonbool_expr(m) in
     let voff = w28_sttb_st_g(m, 144) in let vlen = w28_sttb_st_g(m, 152) in
     let _4 = w28_sttb_expect_c(m, 59) in
     (inum != 0 && ival < 0) ? (let _e = fail_err(m, 33) in 1) : (
@@ -2226,7 +2266,7 @@ effect(mmap) fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
       (is_kw_while(p1, l1) != 0) ? (let _e = fail_err(m, 31) in 1) :
       (is_kw_let(p1, l1) != 0) ? stmt_let(m) :
       (is_kw_return(p1, l1) != 0) ? (
-        let _0 = parse_expr_cmp(m) in
+        let _0 = parse_nonbool_expr(m) in
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let guard = (slice_pool_index(m, eoff, elen) >= 0) ? fail_err(m, 33) : 0 in
         let _1 = w28_sttb_expect_c(m, 59) + (guard & 0) in
@@ -2240,7 +2280,7 @@ effect(mmap) fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let kind = match_local_kind(m, m + vs, vl) in
         let guard = (find_slice(m, w28_sttb_hash_slice(m, m + vs, vl)) >= 0) ? fail_err(m, 33) : 0 in
         let _1 = w28_sttb_expect_c(m, 44) + (guard & 0) in
-        let _2 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_expr_cmp(m) in
+        let _2 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_nonbool_expr(m) in
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let rhs_guard = (slice_pool_index(m, eoff, elen) >= 0) ? fail_err(m, 33) : 0 in
         let _3 = w28_sttb_expect_c(m, 41) + w28_sttb_expect_c(m, 59) + (rhs_guard & 0) in
@@ -2268,7 +2308,7 @@ effect(mmap) fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
         let kind = match_local_kind(m, p1, l1) in
         let guard = (find_slice(m, w28_sttb_hash_slice(m, p1, l1)) >= 0) ? fail_err(m, 33) : 0 in
         let _0 = w28_sttb_expect_c(m, 61) + (guard & 0) in
-        let _1 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_expr_cmp(m) in
+        let _1 = (kind > 0) ? parse_match_local_rhs(m, kind) : parse_nonbool_expr(m) in
         let eoff = w28_sttb_st_g(m, 144) in let elen = w28_sttb_st_g(m, 152) in
         let rhs_guard = (slice_pool_index(m, eoff, elen) >= 0) ? fail_err(m, 33) : 0 in
         let _2 = w28_sttb_expect_c(m, 59) + (rhs_guard & 0) in
@@ -2387,7 +2427,8 @@ effect(mmap)
 /// Surface-to-TIR bridge internal helper: lower buf.
 fn lower_buf(m:int, slen:int) -> int =
   let _0 = w28_sttb_zero_mem(m, m + w28_sttb_o_st(), 512) in
-  let _1 = w28_sttb_st_s(m, 0, slen) + p2_guard_read_reset(m) in
+  let reset_bool = (sv2_enabled(m) != 0) ? w28_sttb_zero_mem(m, m + 2905088, 8192) : 0 in
+  let _1 = w28_sttb_st_s(m + (reset_bool & 0), 0, slen) + p2_guard_read_reset(m) in
   let _2 = iterate(w28_sttb_parse_top_s, 128, (_0 + _1) & 0, m) in
   let err = w28_sttb_st_g(m, 24) in
   (err != 0) ? err : (w28_sttb_st_g(m, 192) == 0 || p2_guard_read_complete(m) == 0) ? 32 : 0;
@@ -3078,14 +3119,27 @@ fn w28_sttb_str_selftest(m:int) -> int =
   (w28_sttb_str_pack(slot, data, 4, 3) != (0 - 1) || w28_sttb_str_pack(slot, data, 0 - 1, 3) != (0 - 1) || w28_sttb_str_pack(slot, 0, 1, 3) != (0 - 1)) ? 66 :
   0 + (_w & 0);
 
+/// Match one complete, explicitly requested operator-profile flag.
+effect(mmap) fn sv2_flag(p:int) -> int =
+  (sttb_cstr_len(p, 22) != 21) ? 0 :
+  (buf_u64(p, 0) == 8386109761144171821 && buf_u64(p, 8) == 7594880358905901679 && buf_u64(p, 13) == 3636143662782047855) ? 1 : 0;
+
 effect(openat, read, write, close, mmap, exit_group)
 /// Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
 fn main(argc_dummy:int) -> int =
-  let argc = cli_argc() in
+  let count = cli_argc() in
   let m = sys_mmap_rw(4194304) in
   (m <= 0) ? sys_exit(10) :
+  (count < 2) ? sys_exit(2) :
+  let shift = sv2_flag(cli_argv_ptr(1)) in
+  let enabled = w28_sttb_p64(m + 2905016, 0, shift) in
+  let argc = count - shift + (enabled & 0) in
   (argc < 2) ? sys_exit(2) :
-  let a1 = cli_argv_ptr(1) in
+  let a1 = cli_argv_ptr(1 + shift) in
+  (shift != 0 && sv2_flag(a1) != 0) ? sys_exit(2) :
+  (shift != 0 && ((w28_sttb_is_flag_selftest(a1) != 0) ? (argc != 2) :
+    (w28_sttb_is_flag_check(a1) != 0) ? (argc != 3) :
+    (is_flag_no_opt(a1) != 0) ? (argc != 4) : (argc != 3))) ? sys_exit(2) :
   (w28_sttb_is_flag_selftest(a1) != 0) ? (
     let slen = fill_selftest(m) in
     let rc = lower_buf(m, slen) in
@@ -3093,21 +3147,21 @@ fn main(argc_dummy:int) -> int =
     sys_exit((rc == 0 && src_rc == 0 && w28_sttb_st_g(m, 16) > 20) ? w28_sttb_emit_ok(m) : (rc != 0 ? rc : (src_rc != 0 ? src_rc : 32)))
   ) :
   (w28_sttb_is_flag_check(a1) != 0 && argc >= 3) ? (
-    let rc = compile_file_v4(m, cli_argv_ptr(2)) in
+    let rc = compile_file_v4(m, cli_argv_ptr(2 + shift)) in
     sys_exit((rc == 0) ? w28_sttb_emit_ok(m) : rc)
   ) :
   (is_flag_no_opt(a1) != 0 && argc >= 4) ? (
     let _no = w28_sttb_p64(m + o_opt_no(), 0, 1) in
-    let rc = compile_file_v4(m, cli_argv_ptr(2)) in
+    let rc = compile_file_v4(m, cli_argv_ptr(2 + shift)) in
     (rc != 0) ? sys_exit(rc + (_no & 0)) : (
-      let wr = w28_sttb_write_file(m, cli_argv_ptr(3), w28_sttb_st_g(m, 16)) in
+      let wr = w28_sttb_write_file(m, cli_argv_ptr(3 + shift), w28_sttb_st_g(m, 16)) in
       sys_exit((wr == 0) ? w28_sttb_emit_ok(m) : 10)
     )
   ) :
   (argc >= 3) ? (
-    let rc = compile_file_v4(m, cli_argv_ptr(1)) in
+    let rc = compile_file_v4(m, a1) in
     (rc != 0) ? sys_exit(rc) : (
-      let wr = w28_sttb_write_file(m, cli_argv_ptr(2), w28_sttb_st_g(m, 16)) in
+      let wr = w28_sttb_write_file(m, cli_argv_ptr(2 + shift), w28_sttb_st_g(m, 16)) in
       sys_exit((wr == 0) ? w28_sttb_emit_ok(m) : 10)
     )
   ) : sys_exit(2);

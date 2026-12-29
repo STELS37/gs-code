@@ -1,0 +1,35 @@
+/// Mark every third exact offset of the same pool without using the values or their spellings.
+effect(mmap) fn dom_mark(st:int, i:int, m:int) -> int =
+  (i % 3 != 1) ? st : (
+    let ptr = w28_sttb_st_s(m, 144, i) in
+    st + sv2_mark_result(m + (ptr & 0))
+  );
+/// A single bad lookup must not go unnoticed across the full domain.
+effect(mmap) fn dom_check(bad:int, i:int, m:int) -> int =
+  (bad != 0) ? bad :
+  (sv2_bool_at(m, i) != ((i % 3 == 1) ? 1 : 0)) ? i + 1 : 0;
+/// Confirm earlier occurrence bits cannot leak through the next reset.
+effect(mmap) fn dom_empty(bad:int, i:int, m:int) -> int =
+  (bad != 0) ? bad : (sv2_bool_at(m,i) != 0) ? i + 1 : 0;
+/// Validate minimum/maximum, all interior offsets, reuse, and out-of-domain failures.
+effect(mmap, exit_group) fn main() -> int =
+  let m = sys_mmap_rw(4194304) in
+  (m <= 0) ? sys_exit(1) : (
+    let on = w28_sttb_p64(m + 2905016, 0, 1) in
+    let guards = w28_sttb_sb(m, 2905087, 17) + w28_sttb_sb(m, 2913280, 19) in
+    let marked = iterate(dom_mark, 65536, (on + guards) & 0, m) in
+    let check = iterate(dom_check, 65536, marked, m) in
+    let last = w28_sttb_st_s(m, 144, 65535) in
+    let added = sv2_mark_result(m + (last & 0)) in
+    let max = sv2_bool_at(m + (added & 0), 65535) in
+    let slen = fill_selftest(m) in
+    let zero = lower_buf(m, slen) in
+    let clean = iterate(dom_empty, 65536, zero, m) in
+    let badlow = sv2_bool_at(m, 0 - 1) in
+    let low = w28_sttb_st_g(m + (badlow & 0), 24) in
+    let clear = w28_sttb_st_s(m, 24, 0) + w28_sttb_st_s(m, 144, 65536) in
+    let badhigh = sv2_mark_result(m + (clear & 0)) in
+    let high = w28_sttb_st_g(m + (badhigh & 0), 24) in
+    (check != 0 || clean != 0 || max != 1 || low != 10 || high != 10 ||
+      w28_sttb_ub(m,2905087) != 17 || w28_sttb_ub(m,2913280) != 19) ? sys_exit(2) : sys_exit(0)
+  );

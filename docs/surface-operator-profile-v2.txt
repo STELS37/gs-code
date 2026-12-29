@@ -1,0 +1,19 @@
+Surface operators: opt-in comparison-result context, version 2
+
+The existing Surface bridge uses its legacy profile by default. To request v2, put --operator-profile-v2 first:
+  gs_surface_to_tir_bridge --operator-profile-v2 input.gs output.tir
+  gs_surface_to_tir_bridge --operator-profile-v2 --no-opt input.gs output.tir
+  gs_surface_to_tir_bridge --operator-profile-v2 --check input.gs
+  gs_surface_to_tir_bridge --operator-profile-v2 --selftest
+
+A comparison has a Bool result in this profile. A condition accepts a Bool or the already-supported integer truthiness form. The integer literals 0 and 1 remain integers. A comparison cannot be returned as int, assigned to an int, supplied as an int argument or index, or used by an integer binary operator. Nested equality with a Bool is outside this narrow profile. Checked scalar/helper declarations are proven even when unused. String equality, including str_eq, retains Bool origin after literal folding. Rejection produces no new TIR.
+
+Example: if (a < b) is a valid condition. return a < b; in an int function is rejected in v2; it retains its legacy interpretation without the flag. Parenthesizing the comparison or folding it to 0/1 does not change its source category.
+
+The bridge keys provenance by the unique starting expression-pool occurrence, not by a name, value, temporary number, or TIR string. New pool occurrences are monotone during one lowering. An 8192-byte private bitset covers all 65536 offsets and is reset before each raw, optimized or independent declaration lowering. Out-of-domain lookups/marks fail closed. No TIR ABI changes or native profile changes are implied.
+
+This is not a first-class Bool type or general Boolean expression grammar. Bool locals/signatures, inclusive comparisons, lazy comparison chains, conditional/logical operators and explicit conversions remain separate. Existing bounded-while snapshot behavior is not revised: its condition profile requires a separate migration decision.
+
+Migration example (accepted in both profiles):
+  fn same_code()->int{if(str_eq("a","a")){return 1;}return 0;}
+Materialize the integer in the branches when an existing API genuinely requires numeric 0/1. This is explicit source conversion; no implicit bool-to-int cast is added.
