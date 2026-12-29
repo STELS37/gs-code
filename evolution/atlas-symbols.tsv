@@ -17807,22 +17807,28 @@ std/codec_json.gs:1464	std_val_is_hex_lower	(ch:int) -> int	-	Restored Wave 8 PQ
 std/codec_varint.gs:14	ber_tag_class	(tag: int) -> int	-	[codec varint] ber tag class. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:17	ber_tag_constructed	(tag: int) -> int	-	[codec varint] ber tag constructed. Params: (tag). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:21	ber_len_bytes_ok	(n: int) -> int	-	[codec varint] ber len bytes ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:31	std_varint_zigzag_encode_i32	(v:int) -> int	-	[codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_varint.gs:31	std_varint_zigzag_encode_i32	(v:int) -> int	-	Legacy i32 encode-only expression; preserved for ABI compatibility, not a canonical negative-input mapping.
 std/codec_varint.gs:33	std_varint_is_cont	(b:int) -> int	-	[codec varint] std varint is cont. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_varint.gs:35	std_varint_payload7	(b:int) -> int	-	[codec varint] std varint payload7. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:44	zigzag32_encode	(n:int) -> int	-	[codec varint] zigzag32 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:47	zigzag64_encode	(n:int) -> int	-	[codec varint] zigzag64 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:57	std_uuid_is_dash_pos	(i:int) -> int	-	[codec varint] std uuid is dash pos. Params: (i). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:59	std_uuid_version_valid	(v:int) -> int	-	[codec varint] std uuid version valid. Params: (v). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:61	std_uuid_variant_rfc4122	(b8:int) -> int	-	[codec varint] std uuid variant rfc4122. Params: (b8). Returns: int (negative/non-zero signals contract error).
-std/codec_varint.gs:65	std_uuid_str_len	() -> int	-	[codec varint] Restored public zero-arg const getter (Wave 2, from 29d33589).
-std/codec_varint.gs:67	std_varint_max_bytes_u64	() -> int	-	[codec varint] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
-std/codec_varint.gs:70	std_varint_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_ok`.
-std/codec_varint.gs:72	std_varint_err_overflow	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_overflow`.
-std/codec_varint.gs:74	std_varint_err_truncated	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_truncated`.
-std/codec_varint.gs:77	ber_max_len_bytes	() -> int	-	Restored Wave 10 helper `ber_max_len_bytes` verbatim from 4e6e0510e:std/tlv_ber.gs.
-std/codec_varint.gs:80	ber_ok	() -> int	-	Restored Wave 10 helper `ber_ok` verbatim from 4e6e0510e:std/tlv_ber.gs.
-std/codec_varint.gs:83	zigzag_bijective_tag	() -> int	-	Restored Wave 10 PQC-safe std helper `zigzag_bijective_tag` (verbatim from dfaee1897 std/zigzag.gs).
+std/codec_varint.gs:44	zigzag32_encode	(n:int) -> int	-	Legacy i32 encoder; for checked canonical bit patterns use std_zigzag_i32_encode_v2.
+std/codec_varint.gs:47	zigzag64_encode	(n:int) -> int	-	Legacy i64 encoder; for canonical bit patterns use std_zigzag_i64_encode_bits_v2.
+std/codec_varint.gs:55	std_zigzag_abi_v2	() -> int	-	ZigZag ABI identifier; select version 2 for canonical signed wire mappings.
+std/codec_varint.gs:59	std_zigzag_i64_encode_bits_v2	(n:int) -> int	-	The sign branch makes the mapping independent of signed right shift.
+std/codec_varint.gs:64	std_zigzag_i64_decode_bits_v2	(bits:int) -> int	-	Mask the shifted half for both logical and arithmetic right-shift backends.
+std/codec_varint.gs:69	std_zigzag_i32_encode_v2	(n:int) -> int	-	Checked i32 -> unsigned 32-bit pattern as nonnegative int; -1 if outside i32.
+std/codec_varint.gs:73	std_zigzag_i32_decode_invalid_v2	() -> int	-	Invalid i32 decode sentinel; outside every legitimate signed i32 result.
+std/codec_varint.gs:76	std_zigzag_i32_decode_v2	(bits:int) -> int	-	Checked nonnegative u32 pattern -> i32; outside u32 return the invalid sentinel.
+std/codec_varint.gs:88	std_uuid_is_dash_pos	(i:int) -> int	-	[codec varint] std uuid is dash pos. Params: (i). Returns: int (negative/non-zero signals contract error).
+std/codec_varint.gs:90	std_uuid_version_valid	(v:int) -> int	-	[codec varint] std uuid version valid. Params: (v). Returns: int (negative/non-zero signals contract error).
+std/codec_varint.gs:92	std_uuid_variant_rfc4122	(b8:int) -> int	-	[codec varint] std uuid variant rfc4122. Params: (b8). Returns: int (negative/non-zero signals contract error).
+std/codec_varint.gs:96	std_uuid_str_len	() -> int	-	[codec varint] Restored public zero-arg const getter (Wave 2, from 29d33589).
+std/codec_varint.gs:98	std_varint_max_bytes_u64	() -> int	-	[codec varint] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
+std/codec_varint.gs:101	std_varint_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_ok`.
+std/codec_varint.gs:103	std_varint_err_overflow	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_overflow`.
+std/codec_varint.gs:105	std_varint_err_truncated	() -> int	-	Restored Wave 8 PQC-safe std helper `std_varint_err_truncated`.
+std/codec_varint.gs:108	ber_max_len_bytes	() -> int	-	Restored Wave 10 helper `ber_max_len_bytes` verbatim from 4e6e0510e:std/tlv_ber.gs.
+std/codec_varint.gs:111	ber_ok	() -> int	-	Restored Wave 10 helper `ber_ok` verbatim from 4e6e0510e:std/tlv_ber.gs.
+std/codec_varint.gs:114	zigzag_bijective_tag	() -> int	-	Restored Wave 10 PQC-safe std helper `zigzag_bijective_tag` (verbatim from dfaee1897 std/zigzag.gs).
 std/compute_pool_cpk1_wire.gs:14	cw_fnv_step	(h:int, b:int) -> int	-	[compute pool cpk1 wire] cw fnv step. Params: (h, b). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:17	cw_fnv_u32	(h:int, v:int) -> int	-	[compute pool cpk1 wire] cw fnv u32. Params: (h, v). Returns: int (negative/non-zero signals contract error).
 std/compute_pool_cpk1_wire.gs:25	cw_fnv_q_step	(h:int, i:int, ptr:int) -> int	buf	[compute pool cpk1 wire] cw fnv q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a 32-bit step).

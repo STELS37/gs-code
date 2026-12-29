@@ -1,0 +1,438 @@
+/// Independent bit-table oracle: Bencode tag classification of the complete byte domain only.
+fn bcq_tag_mask(i:int)->int = i==0 ? 0 : i==1 ? 2199023255552 : i==2 ? 0 : i==3 ? 0 : i==4 ? 0 : i==5 ? 17592186044416 : i==6 ? 0 : i==7 ? 0 : i==8 ? 0 : i==9 ? 68719476736 : i==10 ? 0 : i==11 ? 0 : i==12 ? 0 : i==13 ? 137438953472 : i==14 ? 0 : 0;
+
+fn bcq_tag_expected(tag:int,b:int)->int = (bcq_tag_mask(tag*4+b/64)>>(b%64))&1;
+fn bcq_tag_case(ok:int,b:int)->int =
+  ok==1 && std_bencode_is_int_tag(b)==bcq_tag_expected(0,b) &&
+    std_bencode_is_list_tag(b)==bcq_tag_expected(1,b) &&
+    std_bencode_is_dict_tag(b)==bcq_tag_expected(2,b) &&
+    std_bencode_is_end_tag(b)==bcq_tag_expected(3,b) ? 1:0;
+/// Independent Python canonical integer-token regex oracle, compressed into signed bit words.
+/// The tested helper consumes only a digit/count/sign head, not a complete payload or numeric conversion.
+fn bcq_int_mask(i:int)->int = i==0 ? 2 : i==1 ? 0 : i==2 ? 0 : i==3 ? 0 : i==4 ? -2 : i==5 ? -1 : i==6 ? -1 : i==7 ? -1 : i==8 ? -2 : i==9 ? -1 : i==10 ? -1 : i==11 ? -1 : i==12 ? -2 : i==13 ? -1 : i==14 ? -1 : i==15 ? -1 : i==16 ? -2 : i==17 ? -1 : i==18 ? -1 : i==19 ? -1 : i==20 ? -2 : i==21 ? -1 : i==22 ? -1 : i==23 ? -1 : i==24 ? -2 : i==25 ? -1 : i==26 ? -1 : i==27 ? -1 : i==28 ? -2 : i==29 ? -1 : i==30 ? -1 : i==31 ? -1 : i==32 ? -2 : i==33 ? -1 : i==34 ? -1 : i==35 ? -1 : i==36 ? -2 : i==37 ? -1 : i==38 ? -1 : i==39 ? -1 : i==40 ? 0 : i==41 ? 0 : i==42 ? 0 : i==43 ? 0 : i==44 ? -2 : i==45 ? -1 : i==46 ? -1 : i==47 ? -1 : i==48 ? -2 : i==49 ? -1 : i==50 ? -1 : i==51 ? -1 : i==52 ? -2 : i==53 ? -1 : i==54 ? -1 : i==55 ? -1 : i==56 ? -2 : i==57 ? -1 : i==58 ? -1 : i==59 ? -1 : i==60 ? -2 : i==61 ? -1 : i==62 ? -1 : i==63 ? -1 : i==64 ? -2 : i==65 ? -1 : i==66 ? -1 : i==67 ? -1 : i==68 ? -2 : i==69 ? -1 : i==70 ? -1 : i==71 ? -1 : i==72 ? -2 : i==73 ? -1 : i==74 ? -1 : i==75 ? -1 : i==76 ? -2 : i==77 ? -1 : i==78 ? -1 : -1;
+
+fn bcq_int_case(ok:int,i:int)->int =
+  let d=i%10 in let n=(i/10)%256 in let neg=i>=2560 in
+  let mask=bcq_int_mask(((neg?10:0)+d)*4+n/64) in
+  let want=((mask>>(n%64))&1)==1 ? 0:-2 in
+  ok==1 && bcs_validate_int_repr(neg,48+d,n)==want ? 1:0;
+/// Independent literal oracle group 0 for bcq_depth.
+fn bcq_depth_0()->bool = std_bencode_depth_ok(-64)==0 && bcs_validate_depth(-64)==-1 &&
+  std_bencode_depth_ok(-63)==0 && bcs_validate_depth(-63)==-1 &&
+  std_bencode_depth_ok(-62)==0 && bcs_validate_depth(-62)==-1 &&
+  std_bencode_depth_ok(-61)==0 && bcs_validate_depth(-61)==-1 &&
+  std_bencode_depth_ok(-60)==0 && bcs_validate_depth(-60)==-1 &&
+  std_bencode_depth_ok(-59)==0 && bcs_validate_depth(-59)==-1 &&
+  std_bencode_depth_ok(-58)==0 && bcs_validate_depth(-58)==-1;
+/// Independent literal oracle group 1 for bcq_depth.
+fn bcq_depth_1()->bool = std_bencode_depth_ok(-57)==0 && bcs_validate_depth(-57)==-1 &&
+  std_bencode_depth_ok(-56)==0 && bcs_validate_depth(-56)==-1 &&
+  std_bencode_depth_ok(-55)==0 && bcs_validate_depth(-55)==-1 &&
+  std_bencode_depth_ok(-54)==0 && bcs_validate_depth(-54)==-1 &&
+  std_bencode_depth_ok(-53)==0 && bcs_validate_depth(-53)==-1 &&
+  std_bencode_depth_ok(-52)==0 && bcs_validate_depth(-52)==-1 &&
+  std_bencode_depth_ok(-51)==0 && bcs_validate_depth(-51)==-1;
+/// Independent literal oracle group 2 for bcq_depth.
+fn bcq_depth_2()->bool = std_bencode_depth_ok(-50)==0 && bcs_validate_depth(-50)==-1 &&
+  std_bencode_depth_ok(-49)==0 && bcs_validate_depth(-49)==-1 &&
+  std_bencode_depth_ok(-48)==0 && bcs_validate_depth(-48)==-1 &&
+  std_bencode_depth_ok(-47)==0 && bcs_validate_depth(-47)==-1 &&
+  std_bencode_depth_ok(-46)==0 && bcs_validate_depth(-46)==-1 &&
+  std_bencode_depth_ok(-45)==0 && bcs_validate_depth(-45)==-1 &&
+  std_bencode_depth_ok(-44)==0 && bcs_validate_depth(-44)==-1;
+/// Independent literal oracle group 3 for bcq_depth.
+fn bcq_depth_3()->bool = std_bencode_depth_ok(-43)==0 && bcs_validate_depth(-43)==-1 &&
+  std_bencode_depth_ok(-42)==0 && bcs_validate_depth(-42)==-1 &&
+  std_bencode_depth_ok(-41)==0 && bcs_validate_depth(-41)==-1 &&
+  std_bencode_depth_ok(-40)==0 && bcs_validate_depth(-40)==-1 &&
+  std_bencode_depth_ok(-39)==0 && bcs_validate_depth(-39)==-1 &&
+  std_bencode_depth_ok(-38)==0 && bcs_validate_depth(-38)==-1 &&
+  std_bencode_depth_ok(-37)==0 && bcs_validate_depth(-37)==-1;
+/// Independent literal oracle group 4 for bcq_depth.
+fn bcq_depth_4()->bool = std_bencode_depth_ok(-36)==0 && bcs_validate_depth(-36)==-1 &&
+  std_bencode_depth_ok(-35)==0 && bcs_validate_depth(-35)==-1 &&
+  std_bencode_depth_ok(-34)==0 && bcs_validate_depth(-34)==-1 &&
+  std_bencode_depth_ok(-33)==0 && bcs_validate_depth(-33)==-1 &&
+  std_bencode_depth_ok(-32)==0 && bcs_validate_depth(-32)==-1 &&
+  std_bencode_depth_ok(-31)==0 && bcs_validate_depth(-31)==-1 &&
+  std_bencode_depth_ok(-30)==0 && bcs_validate_depth(-30)==-1;
+/// Independent literal oracle group 5 for bcq_depth.
+fn bcq_depth_5()->bool = std_bencode_depth_ok(-29)==0 && bcs_validate_depth(-29)==-1 &&
+  std_bencode_depth_ok(-28)==0 && bcs_validate_depth(-28)==-1 &&
+  std_bencode_depth_ok(-27)==0 && bcs_validate_depth(-27)==-1 &&
+  std_bencode_depth_ok(-26)==0 && bcs_validate_depth(-26)==-1 &&
+  std_bencode_depth_ok(-25)==0 && bcs_validate_depth(-25)==-1 &&
+  std_bencode_depth_ok(-24)==0 && bcs_validate_depth(-24)==-1 &&
+  std_bencode_depth_ok(-23)==0 && bcs_validate_depth(-23)==-1;
+/// Independent literal oracle group 6 for bcq_depth.
+fn bcq_depth_6()->bool = std_bencode_depth_ok(-22)==0 && bcs_validate_depth(-22)==-1 &&
+  std_bencode_depth_ok(-21)==0 && bcs_validate_depth(-21)==-1 &&
+  std_bencode_depth_ok(-20)==0 && bcs_validate_depth(-20)==-1 &&
+  std_bencode_depth_ok(-19)==0 && bcs_validate_depth(-19)==-1 &&
+  std_bencode_depth_ok(-18)==0 && bcs_validate_depth(-18)==-1 &&
+  std_bencode_depth_ok(-17)==0 && bcs_validate_depth(-17)==-1 &&
+  std_bencode_depth_ok(-16)==0 && bcs_validate_depth(-16)==-1;
+/// Independent literal oracle group 7 for bcq_depth.
+fn bcq_depth_7()->bool = std_bencode_depth_ok(-15)==0 && bcs_validate_depth(-15)==-1 &&
+  std_bencode_depth_ok(-14)==0 && bcs_validate_depth(-14)==-1 &&
+  std_bencode_depth_ok(-13)==0 && bcs_validate_depth(-13)==-1 &&
+  std_bencode_depth_ok(-12)==0 && bcs_validate_depth(-12)==-1 &&
+  std_bencode_depth_ok(-11)==0 && bcs_validate_depth(-11)==-1 &&
+  std_bencode_depth_ok(-10)==0 && bcs_validate_depth(-10)==-1 &&
+  std_bencode_depth_ok(-9)==0 && bcs_validate_depth(-9)==-1;
+/// Independent literal oracle group 8 for bcq_depth.
+fn bcq_depth_8()->bool = std_bencode_depth_ok(-8)==0 && bcs_validate_depth(-8)==-1 &&
+  std_bencode_depth_ok(-7)==0 && bcs_validate_depth(-7)==-1 &&
+  std_bencode_depth_ok(-6)==0 && bcs_validate_depth(-6)==-1 &&
+  std_bencode_depth_ok(-5)==0 && bcs_validate_depth(-5)==-1 &&
+  std_bencode_depth_ok(-4)==0 && bcs_validate_depth(-4)==-1 &&
+  std_bencode_depth_ok(-3)==0 && bcs_validate_depth(-3)==-1 &&
+  std_bencode_depth_ok(-2)==0 && bcs_validate_depth(-2)==-1;
+/// Independent literal oracle group 9 for bcq_depth.
+fn bcq_depth_9()->bool = std_bencode_depth_ok(-1)==0 && bcs_validate_depth(-1)==-1 &&
+  std_bencode_depth_ok(0)==1 && bcs_validate_depth(0)==0 &&
+  std_bencode_depth_ok(1)==1 && bcs_validate_depth(1)==0 &&
+  std_bencode_depth_ok(2)==1 && bcs_validate_depth(2)==0 &&
+  std_bencode_depth_ok(3)==1 && bcs_validate_depth(3)==0 &&
+  std_bencode_depth_ok(4)==1 && bcs_validate_depth(4)==0 &&
+  std_bencode_depth_ok(5)==1 && bcs_validate_depth(5)==0;
+/// Independent literal oracle group 10 for bcq_depth.
+fn bcq_depth_10()->bool = std_bencode_depth_ok(6)==1 && bcs_validate_depth(6)==0 &&
+  std_bencode_depth_ok(7)==1 && bcs_validate_depth(7)==0 &&
+  std_bencode_depth_ok(8)==1 && bcs_validate_depth(8)==0 &&
+  std_bencode_depth_ok(9)==1 && bcs_validate_depth(9)==0 &&
+  std_bencode_depth_ok(10)==1 && bcs_validate_depth(10)==0 &&
+  std_bencode_depth_ok(11)==1 && bcs_validate_depth(11)==0 &&
+  std_bencode_depth_ok(12)==1 && bcs_validate_depth(12)==0;
+/// Independent literal oracle group 11 for bcq_depth.
+fn bcq_depth_11()->bool = std_bencode_depth_ok(13)==1 && bcs_validate_depth(13)==0 &&
+  std_bencode_depth_ok(14)==1 && bcs_validate_depth(14)==0 &&
+  std_bencode_depth_ok(15)==1 && bcs_validate_depth(15)==0 &&
+  std_bencode_depth_ok(16)==1 && bcs_validate_depth(16)==0 &&
+  std_bencode_depth_ok(17)==0 && bcs_validate_depth(17)==0 &&
+  std_bencode_depth_ok(18)==0 && bcs_validate_depth(18)==0 &&
+  std_bencode_depth_ok(19)==0 && bcs_validate_depth(19)==0;
+/// Independent literal oracle group 12 for bcq_depth.
+fn bcq_depth_12()->bool = std_bencode_depth_ok(20)==0 && bcs_validate_depth(20)==0 &&
+  std_bencode_depth_ok(21)==0 && bcs_validate_depth(21)==0 &&
+  std_bencode_depth_ok(22)==0 && bcs_validate_depth(22)==0 &&
+  std_bencode_depth_ok(23)==0 && bcs_validate_depth(23)==0 &&
+  std_bencode_depth_ok(24)==0 && bcs_validate_depth(24)==0 &&
+  std_bencode_depth_ok(25)==0 && bcs_validate_depth(25)==0 &&
+  std_bencode_depth_ok(26)==0 && bcs_validate_depth(26)==0;
+/// Independent literal oracle group 13 for bcq_depth.
+fn bcq_depth_13()->bool = std_bencode_depth_ok(27)==0 && bcs_validate_depth(27)==0 &&
+  std_bencode_depth_ok(28)==0 && bcs_validate_depth(28)==0 &&
+  std_bencode_depth_ok(29)==0 && bcs_validate_depth(29)==0 &&
+  std_bencode_depth_ok(30)==0 && bcs_validate_depth(30)==0 &&
+  std_bencode_depth_ok(31)==0 && bcs_validate_depth(31)==0 &&
+  std_bencode_depth_ok(32)==0 && bcs_validate_depth(32)==0 &&
+  std_bencode_depth_ok(33)==0 && bcs_validate_depth(33)==-1;
+/// Independent literal oracle group 14 for bcq_depth.
+fn bcq_depth_14()->bool = std_bencode_depth_ok(34)==0 && bcs_validate_depth(34)==-1 &&
+  std_bencode_depth_ok(35)==0 && bcs_validate_depth(35)==-1 &&
+  std_bencode_depth_ok(36)==0 && bcs_validate_depth(36)==-1 &&
+  std_bencode_depth_ok(37)==0 && bcs_validate_depth(37)==-1 &&
+  std_bencode_depth_ok(38)==0 && bcs_validate_depth(38)==-1 &&
+  std_bencode_depth_ok(39)==0 && bcs_validate_depth(39)==-1 &&
+  std_bencode_depth_ok(40)==0 && bcs_validate_depth(40)==-1;
+/// Independent literal oracle group 15 for bcq_depth.
+fn bcq_depth_15()->bool = std_bencode_depth_ok(41)==0 && bcs_validate_depth(41)==-1 &&
+  std_bencode_depth_ok(42)==0 && bcs_validate_depth(42)==-1 &&
+  std_bencode_depth_ok(43)==0 && bcs_validate_depth(43)==-1 &&
+  std_bencode_depth_ok(44)==0 && bcs_validate_depth(44)==-1 &&
+  std_bencode_depth_ok(45)==0 && bcs_validate_depth(45)==-1 &&
+  std_bencode_depth_ok(46)==0 && bcs_validate_depth(46)==-1 &&
+  std_bencode_depth_ok(47)==0 && bcs_validate_depth(47)==-1;
+/// Independent literal oracle group 16 for bcq_depth.
+fn bcq_depth_16()->bool = std_bencode_depth_ok(48)==0 && bcs_validate_depth(48)==-1 &&
+  std_bencode_depth_ok(49)==0 && bcs_validate_depth(49)==-1 &&
+  std_bencode_depth_ok(50)==0 && bcs_validate_depth(50)==-1 &&
+  std_bencode_depth_ok(51)==0 && bcs_validate_depth(51)==-1 &&
+  std_bencode_depth_ok(52)==0 && bcs_validate_depth(52)==-1 &&
+  std_bencode_depth_ok(53)==0 && bcs_validate_depth(53)==-1 &&
+  std_bencode_depth_ok(54)==0 && bcs_validate_depth(54)==-1;
+/// Independent literal oracle group 17 for bcq_depth.
+fn bcq_depth_17()->bool = std_bencode_depth_ok(55)==0 && bcs_validate_depth(55)==-1 &&
+  std_bencode_depth_ok(56)==0 && bcs_validate_depth(56)==-1 &&
+  std_bencode_depth_ok(57)==0 && bcs_validate_depth(57)==-1 &&
+  std_bencode_depth_ok(58)==0 && bcs_validate_depth(58)==-1 &&
+  std_bencode_depth_ok(59)==0 && bcs_validate_depth(59)==-1 &&
+  std_bencode_depth_ok(60)==0 && bcs_validate_depth(60)==-1 &&
+  std_bencode_depth_ok(61)==0 && bcs_validate_depth(61)==-1;
+/// Independent literal oracle group 18 for bcq_depth.
+fn bcq_depth_18()->bool = std_bencode_depth_ok(62)==0 && bcs_validate_depth(62)==-1 &&
+  std_bencode_depth_ok(63)==0 && bcs_validate_depth(63)==-1 &&
+  std_bencode_depth_ok(64)==0 && bcs_validate_depth(64)==-1 &&
+  std_bencode_depth_ok(65)==0 && bcs_validate_depth(65)==-1 &&
+  std_bencode_depth_ok(66)==0 && bcs_validate_depth(66)==-1 &&
+  std_bencode_depth_ok(67)==0 && bcs_validate_depth(67)==-1 &&
+  std_bencode_depth_ok(68)==0 && bcs_validate_depth(68)==-1;
+/// Independent literal oracle group 19 for bcq_depth.
+fn bcq_depth_19()->bool = std_bencode_depth_ok(69)==0 && bcs_validate_depth(69)==-1 &&
+  std_bencode_depth_ok(70)==0 && bcs_validate_depth(70)==-1 &&
+  std_bencode_depth_ok(71)==0 && bcs_validate_depth(71)==-1 &&
+  std_bencode_depth_ok(72)==0 && bcs_validate_depth(72)==-1 &&
+  std_bencode_depth_ok(73)==0 && bcs_validate_depth(73)==-1 &&
+  std_bencode_depth_ok(74)==0 && bcs_validate_depth(74)==-1 &&
+  std_bencode_depth_ok(75)==0 && bcs_validate_depth(75)==-1;
+/// Independent literal oracle group 20 for bcq_depth.
+fn bcq_depth_20()->bool = std_bencode_depth_ok(76)==0 && bcs_validate_depth(76)==-1 &&
+  std_bencode_depth_ok(77)==0 && bcs_validate_depth(77)==-1 &&
+  std_bencode_depth_ok(78)==0 && bcs_validate_depth(78)==-1 &&
+  std_bencode_depth_ok(79)==0 && bcs_validate_depth(79)==-1 &&
+  std_bencode_depth_ok(80)==0 && bcs_validate_depth(80)==-1 &&
+  std_bencode_depth_ok(81)==0 && bcs_validate_depth(81)==-1 &&
+  std_bencode_depth_ok(82)==0 && bcs_validate_depth(82)==-1;
+/// Independent literal oracle group 21 for bcq_depth.
+fn bcq_depth_21()->bool = std_bencode_depth_ok(83)==0 && bcs_validate_depth(83)==-1 &&
+  std_bencode_depth_ok(84)==0 && bcs_validate_depth(84)==-1 &&
+  std_bencode_depth_ok(85)==0 && bcs_validate_depth(85)==-1 &&
+  std_bencode_depth_ok(86)==0 && bcs_validate_depth(86)==-1 &&
+  std_bencode_depth_ok(87)==0 && bcs_validate_depth(87)==-1 &&
+  std_bencode_depth_ok(88)==0 && bcs_validate_depth(88)==-1 &&
+  std_bencode_depth_ok(89)==0 && bcs_validate_depth(89)==-1;
+/// Independent literal oracle group 22 for bcq_depth.
+fn bcq_depth_22()->bool = std_bencode_depth_ok(90)==0 && bcs_validate_depth(90)==-1 &&
+  std_bencode_depth_ok(91)==0 && bcs_validate_depth(91)==-1 &&
+  std_bencode_depth_ok(92)==0 && bcs_validate_depth(92)==-1 &&
+  std_bencode_depth_ok(93)==0 && bcs_validate_depth(93)==-1 &&
+  std_bencode_depth_ok(94)==0 && bcs_validate_depth(94)==-1 &&
+  std_bencode_depth_ok(95)==0 && bcs_validate_depth(95)==-1 &&
+  std_bencode_depth_ok(96)==0 && bcs_validate_depth(96)==-1;
+/// Independent literal oracle group 23 for bcq_depth.
+fn bcq_depth_23()->bool = std_bencode_depth_ok((-9223372036854775807-1))==0 && bcs_validate_depth((-9223372036854775807-1))==-1 &&
+  std_bencode_depth_ok(-9223372036854775807)==0 && bcs_validate_depth(-9223372036854775807)==-1 &&
+  std_bencode_depth_ok(9223372036854775806)==0 && bcs_validate_depth(9223372036854775806)==-1 &&
+  std_bencode_depth_ok(9223372036854775807)==0 && bcs_validate_depth(9223372036854775807)==-1;
+/// Independent literal oracle group 0 for bcq_wide_integer.
+fn bcq_wide_integer_0()->bool = bcs_validate_int_repr(false,48,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,48,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,48,-2)==-2 &&
+  bcs_validate_int_repr(false,48,-1)==-2 &&
+  bcs_validate_int_repr(false,48,256)==-2 &&
+  bcs_validate_int_repr(false,48,257)==-2 &&
+  bcs_validate_int_repr(false,48,2147483648)==-2 &&
+  bcs_validate_int_repr(false,48,4294967296)==-2 &&
+  bcs_validate_int_repr(false,48,9223372036854775806)==-2;
+/// Independent literal oracle group 1 for bcq_wide_integer.
+fn bcq_wide_integer_1()->bool = bcs_validate_int_repr(false,48,9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,49,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,49,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,49,-2)==-2 &&
+  bcs_validate_int_repr(false,49,-1)==-2 &&
+  bcs_validate_int_repr(false,49,256)==0 &&
+  bcs_validate_int_repr(false,49,257)==0 &&
+  bcs_validate_int_repr(false,49,2147483648)==0 &&
+  bcs_validate_int_repr(false,49,4294967296)==0;
+/// Independent literal oracle group 2 for bcq_wide_integer.
+fn bcq_wide_integer_2()->bool = bcs_validate_int_repr(false,49,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,49,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,50,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,50,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,50,-2)==-2 &&
+  bcs_validate_int_repr(false,50,-1)==-2 &&
+  bcs_validate_int_repr(false,50,256)==0 &&
+  bcs_validate_int_repr(false,50,257)==0 &&
+  bcs_validate_int_repr(false,50,2147483648)==0;
+/// Independent literal oracle group 3 for bcq_wide_integer.
+fn bcq_wide_integer_3()->bool = bcs_validate_int_repr(false,50,4294967296)==0 &&
+  bcs_validate_int_repr(false,50,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,50,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,51,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,51,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,51,-2)==-2 &&
+  bcs_validate_int_repr(false,51,-1)==-2 &&
+  bcs_validate_int_repr(false,51,256)==0 &&
+  bcs_validate_int_repr(false,51,257)==0;
+/// Independent literal oracle group 4 for bcq_wide_integer.
+fn bcq_wide_integer_4()->bool = bcs_validate_int_repr(false,51,2147483648)==0 &&
+  bcs_validate_int_repr(false,51,4294967296)==0 &&
+  bcs_validate_int_repr(false,51,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,51,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,52,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,52,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,52,-2)==-2 &&
+  bcs_validate_int_repr(false,52,-1)==-2 &&
+  bcs_validate_int_repr(false,52,256)==0;
+/// Independent literal oracle group 5 for bcq_wide_integer.
+fn bcq_wide_integer_5()->bool = bcs_validate_int_repr(false,52,257)==0 &&
+  bcs_validate_int_repr(false,52,2147483648)==0 &&
+  bcs_validate_int_repr(false,52,4294967296)==0 &&
+  bcs_validate_int_repr(false,52,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,52,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,53,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,53,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,53,-2)==-2 &&
+  bcs_validate_int_repr(false,53,-1)==-2;
+/// Independent literal oracle group 6 for bcq_wide_integer.
+fn bcq_wide_integer_6()->bool = bcs_validate_int_repr(false,53,256)==0 &&
+  bcs_validate_int_repr(false,53,257)==0 &&
+  bcs_validate_int_repr(false,53,2147483648)==0 &&
+  bcs_validate_int_repr(false,53,4294967296)==0 &&
+  bcs_validate_int_repr(false,53,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,53,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,54,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,54,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,54,-2)==-2;
+/// Independent literal oracle group 7 for bcq_wide_integer.
+fn bcq_wide_integer_7()->bool = bcs_validate_int_repr(false,54,-1)==-2 &&
+  bcs_validate_int_repr(false,54,256)==0 &&
+  bcs_validate_int_repr(false,54,257)==0 &&
+  bcs_validate_int_repr(false,54,2147483648)==0 &&
+  bcs_validate_int_repr(false,54,4294967296)==0 &&
+  bcs_validate_int_repr(false,54,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,54,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,55,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,55,-9223372036854775807)==-2;
+/// Independent literal oracle group 8 for bcq_wide_integer.
+fn bcq_wide_integer_8()->bool = bcs_validate_int_repr(false,55,-2)==-2 &&
+  bcs_validate_int_repr(false,55,-1)==-2 &&
+  bcs_validate_int_repr(false,55,256)==0 &&
+  bcs_validate_int_repr(false,55,257)==0 &&
+  bcs_validate_int_repr(false,55,2147483648)==0 &&
+  bcs_validate_int_repr(false,55,4294967296)==0 &&
+  bcs_validate_int_repr(false,55,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,55,9223372036854775807)==0 &&
+  bcs_validate_int_repr(false,56,(-9223372036854775807-1))==-2;
+/// Independent literal oracle group 9 for bcq_wide_integer.
+fn bcq_wide_integer_9()->bool = bcs_validate_int_repr(false,56,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,56,-2)==-2 &&
+  bcs_validate_int_repr(false,56,-1)==-2 &&
+  bcs_validate_int_repr(false,56,256)==0 &&
+  bcs_validate_int_repr(false,56,257)==0 &&
+  bcs_validate_int_repr(false,56,2147483648)==0 &&
+  bcs_validate_int_repr(false,56,4294967296)==0 &&
+  bcs_validate_int_repr(false,56,9223372036854775806)==0 &&
+  bcs_validate_int_repr(false,56,9223372036854775807)==0;
+/// Independent literal oracle group 10 for bcq_wide_integer.
+fn bcq_wide_integer_10()->bool = bcs_validate_int_repr(false,57,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(false,57,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(false,57,-2)==-2 &&
+  bcs_validate_int_repr(false,57,-1)==-2 &&
+  bcs_validate_int_repr(false,57,256)==0 &&
+  bcs_validate_int_repr(false,57,257)==0 &&
+  bcs_validate_int_repr(false,57,2147483648)==0 &&
+  bcs_validate_int_repr(false,57,4294967296)==0 &&
+  bcs_validate_int_repr(false,57,9223372036854775806)==0;
+/// Independent literal oracle group 11 for bcq_wide_integer.
+fn bcq_wide_integer_11()->bool = bcs_validate_int_repr(false,57,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,48,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,48,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,48,-2)==-2 &&
+  bcs_validate_int_repr(true,48,-1)==-2 &&
+  bcs_validate_int_repr(true,48,256)==-2 &&
+  bcs_validate_int_repr(true,48,257)==-2 &&
+  bcs_validate_int_repr(true,48,2147483648)==-2 &&
+  bcs_validate_int_repr(true,48,4294967296)==-2;
+/// Independent literal oracle group 12 for bcq_wide_integer.
+fn bcq_wide_integer_12()->bool = bcs_validate_int_repr(true,48,9223372036854775806)==-2 &&
+  bcs_validate_int_repr(true,48,9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,49,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,49,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,49,-2)==-2 &&
+  bcs_validate_int_repr(true,49,-1)==-2 &&
+  bcs_validate_int_repr(true,49,256)==0 &&
+  bcs_validate_int_repr(true,49,257)==0 &&
+  bcs_validate_int_repr(true,49,2147483648)==0;
+/// Independent literal oracle group 13 for bcq_wide_integer.
+fn bcq_wide_integer_13()->bool = bcs_validate_int_repr(true,49,4294967296)==0 &&
+  bcs_validate_int_repr(true,49,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,49,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,50,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,50,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,50,-2)==-2 &&
+  bcs_validate_int_repr(true,50,-1)==-2 &&
+  bcs_validate_int_repr(true,50,256)==0 &&
+  bcs_validate_int_repr(true,50,257)==0;
+/// Independent literal oracle group 14 for bcq_wide_integer.
+fn bcq_wide_integer_14()->bool = bcs_validate_int_repr(true,50,2147483648)==0 &&
+  bcs_validate_int_repr(true,50,4294967296)==0 &&
+  bcs_validate_int_repr(true,50,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,50,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,51,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,51,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,51,-2)==-2 &&
+  bcs_validate_int_repr(true,51,-1)==-2 &&
+  bcs_validate_int_repr(true,51,256)==0;
+/// Independent literal oracle group 15 for bcq_wide_integer.
+fn bcq_wide_integer_15()->bool = bcs_validate_int_repr(true,51,257)==0 &&
+  bcs_validate_int_repr(true,51,2147483648)==0 &&
+  bcs_validate_int_repr(true,51,4294967296)==0 &&
+  bcs_validate_int_repr(true,51,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,51,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,52,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,52,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,52,-2)==-2 &&
+  bcs_validate_int_repr(true,52,-1)==-2;
+/// Independent literal oracle group 16 for bcq_wide_integer.
+fn bcq_wide_integer_16()->bool = bcs_validate_int_repr(true,52,256)==0 &&
+  bcs_validate_int_repr(true,52,257)==0 &&
+  bcs_validate_int_repr(true,52,2147483648)==0 &&
+  bcs_validate_int_repr(true,52,4294967296)==0 &&
+  bcs_validate_int_repr(true,52,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,52,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,53,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,53,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,53,-2)==-2;
+/// Independent literal oracle group 17 for bcq_wide_integer.
+fn bcq_wide_integer_17()->bool = bcs_validate_int_repr(true,53,-1)==-2 &&
+  bcs_validate_int_repr(true,53,256)==0 &&
+  bcs_validate_int_repr(true,53,257)==0 &&
+  bcs_validate_int_repr(true,53,2147483648)==0 &&
+  bcs_validate_int_repr(true,53,4294967296)==0 &&
+  bcs_validate_int_repr(true,53,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,53,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,54,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,54,-9223372036854775807)==-2;
+/// Independent literal oracle group 18 for bcq_wide_integer.
+fn bcq_wide_integer_18()->bool = bcs_validate_int_repr(true,54,-2)==-2 &&
+  bcs_validate_int_repr(true,54,-1)==-2 &&
+  bcs_validate_int_repr(true,54,256)==0 &&
+  bcs_validate_int_repr(true,54,257)==0 &&
+  bcs_validate_int_repr(true,54,2147483648)==0 &&
+  bcs_validate_int_repr(true,54,4294967296)==0 &&
+  bcs_validate_int_repr(true,54,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,54,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,55,(-9223372036854775807-1))==-2;
+/// Independent literal oracle group 19 for bcq_wide_integer.
+fn bcq_wide_integer_19()->bool = bcs_validate_int_repr(true,55,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,55,-2)==-2 &&
+  bcs_validate_int_repr(true,55,-1)==-2 &&
+  bcs_validate_int_repr(true,55,256)==0 &&
+  bcs_validate_int_repr(true,55,257)==0 &&
+  bcs_validate_int_repr(true,55,2147483648)==0 &&
+  bcs_validate_int_repr(true,55,4294967296)==0 &&
+  bcs_validate_int_repr(true,55,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,55,9223372036854775807)==0;
+/// Independent literal oracle group 20 for bcq_wide_integer.
+fn bcq_wide_integer_20()->bool = bcs_validate_int_repr(true,56,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,56,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,56,-2)==-2 &&
+  bcs_validate_int_repr(true,56,-1)==-2 &&
+  bcs_validate_int_repr(true,56,256)==0 &&
+  bcs_validate_int_repr(true,56,257)==0 &&
+  bcs_validate_int_repr(true,56,2147483648)==0 &&
+  bcs_validate_int_repr(true,56,4294967296)==0 &&
+  bcs_validate_int_repr(true,56,9223372036854775806)==0;
+/// Independent literal oracle group 21 for bcq_wide_integer.
+fn bcq_wide_integer_21()->bool = bcs_validate_int_repr(true,56,9223372036854775807)==0 &&
+  bcs_validate_int_repr(true,57,(-9223372036854775807-1))==-2 &&
+  bcs_validate_int_repr(true,57,-9223372036854775807)==-2 &&
+  bcs_validate_int_repr(true,57,-2)==-2 &&
+  bcs_validate_int_repr(true,57,-1)==-2 &&
+  bcs_validate_int_repr(true,57,256)==0 &&
+  bcs_validate_int_repr(true,57,257)==0 &&
+  bcs_validate_int_repr(true,57,2147483648)==0 &&
+  bcs_validate_int_repr(true,57,4294967296)==0;
+/// Independent literal oracle group 22 for bcq_wide_integer.
+fn bcq_wide_integer_22()->bool = bcs_validate_int_repr(true,57,9223372036854775806)==0 &&
+  bcs_validate_int_repr(true,57,9223372036854775807)==0;
+/// Dictionary ordering helper consumes an already-known strict-order predicate, not key bytes.
+fn bcq_dict()->bool = bcs_validate_dict_order(true)==0 && bcs_validate_dict_order(false)==-3;
+effect(exit) fn main()->int =
+  sys_exit(iterate(bcq_tag_case,256,1)!=1 ? 1 :
+    iterate(bcq_int_case,5120,1)!=1 ? 2 :
+    (bcq_depth_0() && bcq_depth_1() && bcq_depth_2() && bcq_depth_3() && bcq_depth_4() && bcq_depth_5() && bcq_depth_6() && bcq_depth_7() && bcq_depth_8() && bcq_depth_9() && bcq_depth_10() && bcq_depth_11() && bcq_depth_12() && bcq_depth_13() && bcq_depth_14() && bcq_depth_15() && bcq_depth_16() && bcq_depth_17() && bcq_depth_18() && bcq_depth_19() && bcq_depth_20() && bcq_depth_21() && bcq_depth_22() && bcq_depth_23())==false ? 3 :
+    (bcq_wide_integer_0() && bcq_wide_integer_1() && bcq_wide_integer_2() && bcq_wide_integer_3() && bcq_wide_integer_4() && bcq_wide_integer_5() && bcq_wide_integer_6() && bcq_wide_integer_7() && bcq_wide_integer_8() && bcq_wide_integer_9() && bcq_wide_integer_10() && bcq_wide_integer_11() && bcq_wide_integer_12() && bcq_wide_integer_13() && bcq_wide_integer_14() && bcq_wide_integer_15() && bcq_wide_integer_16() && bcq_wide_integer_17() && bcq_wide_integer_18() && bcq_wide_integer_19() && bcq_wide_integer_20() && bcq_wide_integer_21() && bcq_wide_integer_22())==false ? 4 :
+    bcq_dict()==false ? 5 : 0);

@@ -1,0 +1,102 @@
+
+/// Convert low unsigned lane to signed through arithmetic parity, independent of bitwise ZigZag implementation.
+fn zzqa_signed_small(u:int)->int = u%2==0 ? u/2 : 0-(u/2)-1;
+
+/// Exhaust both directions on each two-sided short domain; also match the checked i32 lane.
+fn zzqa_small(acc:int,i:int)->int =
+  acc<0 ? acc :
+  let s=zzqa_signed_small(i) in
+  std_zigzag_i64_encode_bits_v2(s)!=i ||
+    std_zigzag_i64_decode_bits_v2(i)!=s ||
+    std_zigzag_i32_encode_v2(s)!=i ||
+    std_zigzag_i32_decode_v2(i)!=s ? -1 : acc+1;
+
+/// Check a signed input and an arbitrary bit pattern independently in both directions.
+fn zzqa_pair(n:int,bits:int)->bool =
+  let u=std_zigzag_i64_encode_bits_v2(n) in
+  let s=std_zigzag_i64_decode_bits_v2(bits) in
+  std_zigzag_i64_decode_bits_v2(u)==n &&
+    std_zigzag_i64_encode_bits_v2(s)==bits &&
+    (u&1)==(n<0 ? 1 : 0) && (bits&1)==(s<0 ? 1 : 0);
+
+/// Check every power-of-two boundary and the high-bit-carrier mirror.
+fn zzqa_powers(ok:int,i:int)->int =
+  ok!=1 ? 0 :
+  let k=i/5 in let d=i%5-2 in let v=(1<<k)+d in
+  let high=v|(-9223372036854775807-1) in
+  zzqa_pair(v,v)&&zzqa_pair(0-v,high)&&zzqa_pair(high,v) ? 1 : 0;
+
+/// Check every i32 power-of-two boundary and both signed-width and unsigned-width validation.
+fn zzqa_i32_powers(ok:int,i:int)->int =
+  ok!=1 ? 0 :
+  let k=i/5 in let d=i%5-2 in let v=(1<<k)+d in
+  let n=0-v in
+  let want1=v<(-2147483648)||v>2147483647 ? -1 : v>=0 ? 2*v : -2*v-1 in
+  let want2=n<(-2147483648)||n>2147483647 ? -1 : n>=0 ? 2*n : -2*n-1 in
+  let dec=v<0||v>4294967295 ? -2147483649 : zzqa_signed_small(v) in
+  std_zigzag_i32_encode_v2(v)==want1 &&
+    std_zigzag_i32_encode_v2(n)==want2 &&
+    std_zigzag_i32_decode_v2(v)==dec &&
+    (want1<0 || std_zigzag_i32_decode_v2(want1)==v) &&
+    (want2<0 || std_zigzag_i32_decode_v2(want2)==n) ? 1 : 0;
+
+/// Spread both sign bits and all lower lanes through an independent modular sequence.
+fn zzqa_wide(ok:int,i:int)->int =
+  ok!=1 ? 0 :
+  let h=(i*2654435761)&4294967295 in
+  let l=(i*1597334677+12345)&4294967295 in
+  let n=(h<<32)|l in let b=(l<<32)|h in
+  zzqa_pair(n,b) && zzqa_pair(n^(-1),b^(-1)) ? 1 : 0;
+
+/// Exact signed carrier near both signed extrema and the unsigned sign-bit crossing.
+fn zzqa_extrema()->bool =
+  let lo=-9223372036854775807-1 in let hi=9223372036854775807 in
+  let mid=4611686018427387904 in
+  std_zigzag_i64_encode_bits_v2(lo)==-1 &&
+    std_zigzag_i64_encode_bits_v2(lo+1)==-3 &&
+    std_zigzag_i64_encode_bits_v2(hi)==-2 &&
+    std_zigzag_i64_encode_bits_v2(hi-1)==-4 &&
+    std_zigzag_i64_encode_bits_v2(mid)==lo &&
+    std_zigzag_i64_encode_bits_v2(mid-1)==hi-1 &&
+    std_zigzag_i64_encode_bits_v2(0-mid)==hi &&
+    std_zigzag_i64_encode_bits_v2(0-mid-1)==lo+1 &&
+    std_zigzag_i64_decode_bits_v2(-1)==lo &&
+    std_zigzag_i64_decode_bits_v2(-2)==hi &&
+    std_zigzag_i64_decode_bits_v2(lo)==mid &&
+    std_zigzag_i64_decode_bits_v2(lo+1)==0-mid-1;
+
+/// Invalid i32 geometry is distinct from any valid signed result, especially -1.
+fn zzqa_domains()->bool =
+  let invalid=std_zigzag_i32_decode_invalid_v2() in
+  let lo=-9223372036854775807-1 in let hi=9223372036854775807 in
+  std_zigzag_abi_v2()==2 && invalid==(-2147483649) &&
+    std_zigzag_i32_encode_v2(-2147483648)==4294967295 &&
+    std_zigzag_i32_encode_v2(2147483647)==4294967294 &&
+    std_zigzag_i32_encode_v2(-2147483649)==-1 &&
+    std_zigzag_i32_encode_v2(2147483648)==-1 &&
+    std_zigzag_i32_encode_v2(lo)==-1 && std_zigzag_i32_encode_v2(hi)==-1 &&
+    std_zigzag_i32_decode_v2(4294967295)==-2147483648 &&
+    std_zigzag_i32_decode_v2(4294967294)==2147483647 &&
+    std_zigzag_i32_decode_v2(1)==-1 && std_zigzag_i32_decode_v2(0)==0 &&
+    std_zigzag_i32_decode_v2(4294967296)==invalid &&
+    std_zigzag_i32_decode_v2(-1)==invalid &&
+    std_zigzag_i32_decode_v2(lo)==invalid && std_zigzag_i32_decode_v2(hi)==invalid;
+
+/// Known previously shipped positive and negative encoder behavior is unchanged on the x86 seed.
+fn zzqa_legacy()->bool =
+  zigzag32_encode(0)==0 && zigzag32_encode(5)==10 &&
+    std_varint_zigzag_encode_i32(7)==14 && zigzag64_encode(3)==6 &&
+    zigzag32_encode(-1)==-8589934591 &&
+    zigzag64_encode(-1)==-1 && zigzag64_encode(-2)==-3 &&
+    zigzag64_encode(-9223372036854775807-1)==1 &&
+    zigzag_bijective_tag()==1;
+
+/// Signed ZigZag ABI v2 proof, width validation, full short domain, wide roundtrip and legacy guard.
+effect(exit) fn main()->int =
+  zzqa_extrema()==false ? sys_exit(1) :
+  zzqa_domains()==false ? sys_exit(2) :
+  zzqa_legacy()==false ? sys_exit(3) :
+  iterate(zzqa_powers,315,1)!=1 ? sys_exit(4) :
+  iterate(zzqa_i32_powers,165,1)!=1 ? sys_exit(5) :
+  iterate(zzqa_wide,262144,1)!=1 ? sys_exit(6) :
+  sys_exit(iterate(zzqa_small,2097152,0)!=2097152 ? 7 : 0);

@@ -27,7 +27,7 @@ fn ber_len_bytes_ok(n: int) -> int =
 // Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection.
 import "std/bits.gs"
 
-/// [codec varint] std varint zigzag encode i32. Params: (v). Returns: int (negative/non-zero signals contract error).
+/// Legacy i32 encode-only expression; preserved for ABI compatibility, not a canonical negative-input mapping.
 fn std_varint_zigzag_encode_i32(v:int) -> int = (v << 1) ^ (v >> 31);
 /// [codec varint] std varint is cont. Params: (b). Returns: int (negative/non-zero signals contract error).
 fn std_varint_is_cont(b:int) -> int = (b & 128) != 0 ? 1 : 0;
@@ -37,14 +37,45 @@ fn std_varint_payload7(b:int) -> int = b & 127;
 
 // === begin std/zigzag.gs ===
 // std/zigzag.gs — Signed integer ZigZag 32/64-bit codec (protobuf/varint)
-// Pure GS module contract: reuses std/varint, zero heap, branchless bijection.
+// Legacy encode-only expressions preserved for ABI compatibility. Use v2 below for canonical signed mappings.
 
 
-/// [codec varint] zigzag32 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Legacy i32 encoder; for checked canonical bit patterns use std_zigzag_i32_encode_v2.
 fn zigzag32_encode(n:int) -> int = std_varint_zigzag_encode_i32(n);
 
-/// [codec varint] zigzag64 encode. Params: (n). Returns: int (negative/non-zero signals contract error).
+/// Legacy i64 encoder; for canonical bit patterns use std_zigzag_i64_encode_bits_v2.
 fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
+// ABI v2: ZigZag maps each signed integer bijectively to a fixed-width
+// unsigned bit pattern. Legacy encode-only helpers above are preserved;
+// they relied on signed right-shift behavior and are not a wire contract for
+// negative inputs. Select v2 explicitly; never reinterpret legacy bytes.
+// All v2 i64 bit patterns use the GS signed int carrier (negative is data).
+
+/// ZigZag ABI identifier; select version 2 for canonical signed wire mappings.
+fn std_zigzag_abi_v2() -> int = 2;
+
+/// i64 -> unsigned 64-bit ZigZag bit pattern in an int carrier; total, no error sentinel.
+/// The sign branch makes the mapping independent of signed right shift.
+fn std_zigzag_i64_encode_bits_v2(n:int) -> int =
+  n<0 ? ((n<<1)^-1) : (n<<1);
+
+/// Unsigned 64-bit ZigZag bit pattern -> i64; every int carrier value is valid.
+/// Mask the shifted half for both logical and arithmetic right-shift backends.
+fn std_zigzag_i64_decode_bits_v2(bits:int) -> int =
+  let half=(bits>>1)&9223372036854775807 in
+  (bits&1)==0 ? half : 0-half-1;
+
+/// Checked i32 -> unsigned 32-bit pattern as nonnegative int; -1 if outside i32.
+fn std_zigzag_i32_encode_v2(n:int) -> int =
+  n<(-2147483648) || n>2147483647 ? -1 : std_zigzag_i64_encode_bits_v2(n);
+
+/// Invalid i32 decode sentinel; outside every legitimate signed i32 result.
+fn std_zigzag_i32_decode_invalid_v2() -> int = -2147483649;
+
+/// Checked nonnegative u32 pattern -> i32; outside u32 return the invalid sentinel.
+fn std_zigzag_i32_decode_v2(bits:int) -> int =
+  bits<0 || bits>4294967295 ? std_zigzag_i32_decode_invalid_v2() : std_zigzag_i64_decode_bits_v2(bits);
+
 // === end std/zigzag.gs ===
 
 // === begin std/uuid.gs ===
