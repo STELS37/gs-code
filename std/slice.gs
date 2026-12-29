@@ -789,27 +789,22 @@ fn bslice_path_join_raw(dst:int, a:int, b:int) -> int =
   let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
 
-effect(mmap)
-/// [slice] bslice find sub step. Stateful substring search step over state buffer [hay, hlen, ndl, nlen, off, pos]. Returns match offset or negative while scanning.
-fn bslice_find_sub_step(acc:int, i:int, st:int) -> int =
+/// [slice] Check one whole substring candidate; state [hay, hlen, ndl, nlen, reserved, pos].
+/// Returns first match offset, or -1 while scanning. The legacy 48-byte state layout is retained.
+effect(mmap) fn bslice_find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = bslice_get_u64_le(st, 0) in
   let hlen = bslice_get_u64_le(st, 8) in
   let ndl = bslice_get_u64_le(st, 16) in
   let nlen = bslice_get_u64_le(st, 24) in
-  let off = bslice_get_u64_le(st, 32) in
   let pos = bslice_get_u64_le(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = bslice_put_u64_le(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, pos + 1) in
-    acc + u * 0
-  );
+  (nlen <= 0 || pos < 0 || nlen > hlen || pos > hlen - nlen) ? (0 - 1) :
+  // Check the final byte before the bounded word comparison (cheap repeated-prefix rejection).
+  let last = nlen - 1 in
+  bslice_u8(hay, pos + last) == bslice_u8(ndl, last) &&
+      bslice_cmp_n(hay, pos, ndl, 0, last) == 0 ? pos :
+  let u = bslice_put_u64_le(st, 40, pos + 1) in
+  acc + u * 0;
 
 effect(mmap)
 /// [slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers starting at buffer offset 4352.
@@ -931,8 +926,9 @@ fn bslice_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
+  // Each iteration now checks one complete candidate; include the final legal start.
+  let candidates = hlen - nlen + 1 in
+  iterate(bslice_find_sub_step, candidates + u * 0, 0 - 1, st);
 
 /// [slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
 fn bslice_ctx_has_tok(ctx:int, tok:int, tlen:int) -> int =

@@ -20005,134 +20005,134 @@ std/slice.gs:757	bslice_eq_flag_sha256	(a:int) -> int	buf	[slice] bslice eq flag
 std/slice.gs:762	bslice_eq_flag_check_elf64	(a:int) -> int	buf	[slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
 std/slice.gs:767	bslice_path_join_trim	(dst:int, dir:int, name:int) -> int	buf	[slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns len
 std/slice.gs:782	bslice_path_join_raw	(dst:int, a:int, b:int) -> int	buf	[slice] bslice path join raw. Joins a and b with '/' into dst (max 511 bytes). Returns length or -1 on overflow.
-std/slice.gs:794	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	[slice] bslice find sub step. Stateful substring search step over state buffer [hay, hlen, ndl, nlen, off, pos]. Returns match offset or neg
-std/slice.gs:816	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
-std/slice.gs:827	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
-std/slice.gs:843	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
-std/slice.gs:852	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
-std/slice.gs:863	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
-std/slice.gs:874	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
-std/slice.gs:887	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
-std/slice.gs:903	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
-std/slice.gs:907	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
-std/slice.gs:912	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
-std/slice.gs:918	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
-std/slice.gs:924	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
-std/slice.gs:930	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
-std/slice.gs:938	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
-std/slice.gs:942	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
-std/slice.gs:947	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
-std/slice.gs:956	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
-std/slice.gs:963	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
-std/slice.gs:968	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
-std/slice.gs:971	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
-std/slice.gs:975	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
-std/slice.gs:978	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
-std/slice.gs:1014	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
-std/slice.gs:1062	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
-std/slice.gs:1069	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
-std/slice.gs:1077	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
-std/slice.gs:1084	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
-std/slice.gs:1092	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
-std/slice.gs:1099	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
-std/slice.gs:1106	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
-std/slice.gs:1112	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
-std/slice.gs:1145	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
-std/slice.gs:1152	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
-std/slice.gs:1159	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
-std/slice.gs:1171	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
-std/slice.gs:1178	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
-std/slice.gs:1185	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
-std/slice.gs:1192	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
-std/slice.gs:1198	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
-std/slice.gs:1204	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
-std/slice.gs:1214	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
-std/slice.gs:1229	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
-std/slice.gs:1238	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
-std/slice.gs:1244	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
-std/slice.gs:1250	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
-std/slice.gs:1256	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
-std/slice.gs:1262	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
-std/slice.gs:1268	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
-std/slice.gs:1280	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
-std/slice.gs:1291	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
-std/slice.gs:1308	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
-std/slice.gs:1318	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
-std/slice.gs:1332	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
-std/slice.gs:1348	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
-std/slice.gs:1356	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
-std/slice.gs:1362	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
-std/slice.gs:1366	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
-std/slice.gs:1369	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
-std/slice.gs:1377	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
-std/slice.gs:1385	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
-std/slice.gs:1400	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
-std/slice.gs:1409	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
-std/slice.gs:1414	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
-std/slice.gs:1419	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
-std/slice.gs:1428	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
-std/slice.gs:1432	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
-std/slice.gs:1448	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
-std/slice.gs:1461	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
-std/slice.gs:1475	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
-std/slice.gs:1488	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
-std/slice.gs:1500	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
-std/slice.gs:1513	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
-std/slice.gs:1525	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
-std/slice.gs:1534	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
-std/slice.gs:1545	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
-std/slice.gs:1557	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
-std/slice.gs:1569	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
-std/slice.gs:1580	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
-std/slice.gs:1590	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
-std/slice.gs:1599	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
-std/slice.gs:1609	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
-std/slice.gs:1619	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
-std/slice.gs:1629	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
-std/slice.gs:1635	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
-std/slice.gs:1643	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
-std/slice.gs:1650	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
-std/slice.gs:1654	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
-std/slice.gs:1674	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
-std/slice.gs:1690	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
-std/slice.gs:1703	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
-std/slice.gs:1716	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
-std/slice.gs:1720	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
-std/slice.gs:1725	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
-std/slice.gs:1730	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
-std/slice.gs:1734	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
-std/slice.gs:1738	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
-std/slice.gs:1743	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
-std/slice.gs:1747	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
-std/slice.gs:1750	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
-std/slice.gs:1754	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
-std/slice.gs:1757	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
-std/slice.gs:1760	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	Returns 1 if first n bytes at a and b match (1 when n <= 0).
-std/slice.gs:1764	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
-std/slice.gs:1769	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
-std/slice.gs:1772	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
-std/slice.gs:1776	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
-std/slice.gs:1780	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
-std/slice.gs:1784	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
-std/slice.gs:1794	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
-std/slice.gs:1801	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
-std/slice.gs:1810	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
-std/slice.gs:1818	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
-std/slice.gs:1826	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
-std/slice.gs:1830	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
-std/slice.gs:1841	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
-std/slice.gs:1846	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
-std/slice.gs:1853	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1866	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
-std/slice.gs:1872	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
-std/slice.gs:1885	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
-std/slice.gs:1896	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
-std/slice.gs:1905	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
-std/slice.gs:1908	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
-std/slice.gs:1911	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
-std/slice.gs:1914	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
-std/slice.gs:1918	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
-std/slice.gs:1925	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
+std/slice.gs:794	bslice_find_sub_step	(acc:int, i:int, st:int) -> int	buf	Returns first match offset, or -1 while scanning. The legacy 48-byte state layout is retained.
+std/slice.gs:811	bslice_elf64_ph_count_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers
+std/slice.gs:822	bslice_read_all_step	(acc:int, i:int, st:int) -> int	read, buf	[slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; ret
+std/slice.gs:838	bslice_write_file	(path:int, src:int, len:int) -> int	fs_rw	[slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes
+std/slice.gs:847	bslice_read_pipe_4095_step	(acc:int, k:int, b:int) -> int	read, buf	[slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
+std/slice.gs:858	bslice_elf64_zero_dep_ph_step	(acc:int, i:int, b:int) -> int	buf	[slice] bslice elf64 zero dep ph step. Accumulates bitmask (PT_LOAD=1, PT_INTERP=2, PT_DYNAMIC=4) over ELF64 program headers at buffer offse
+std/slice.gs:869	bslice_elf64_zero_dep_check_hdr	(b:int, got:int) -> int	buf	[slice] bslice elf64 zero dep check hdr. Validates ELF64 x86_64 header at b+4352 (got bytes) has PT_LOAD only (no PT_INTERP/PT_DYNAMIC). Ret
+std/slice.gs:882	bslice_elf64_zero_dep_do_check	(path:int, b:int) -> int	openat, read, write, close, buf, exit_group	[slice] bslice elf64 zero dep do check. Opens path, verifies regular ELF64 x86_64 zero-dep binary using b+4096/b+4352 scratch, writes JSON s
+std/slice.gs:898	bslice_eq_flag_check_elf	(p:int) -> int	-	[slice] bslice eq flag check elf. Matches NUL-terminated "--check-elf". Returns 1 if equal, 0 otherwise.
+std/slice.gs:902	bslice_is_hex_lower	(c:int) -> int	-	[slice] bslice is hex lower. Returns 1 if ASCII byte c is in [0-9a-f], 0 otherwise.
+std/slice.gs:907	bslice_exit_bad_args_json	(x:int) -> int	write, exit_group	[slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
+std/slice.gs:913	bslice_emit_cstr	(fd:int, s:int) -> int	fs_rw, buf	[slice] write NUL-terminated C string (capped at 65536 bytes) to fd. Params: (fd, s). Returns: bytes written or negative errno.
+std/slice.gs:919	bslice_set_dot_1024	(b:int) -> int	buf	[slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
+std/slice.gs:925	bslice_find_sub	(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int	-	Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
+std/slice.gs:934	bslice_ctx_has_tok	(ctx:int, tok:int, tlen:int) -> int	-	[slice] bslice ctx has tok. Searches haystack at ctx[48] (len ctx[96]) for token using scratch ctx[8]+64.
+std/slice.gs:938	bslice_read_all_fd	(fd:int, dst:int, cap:int, st:int) -> int	-	Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
+std/slice.gs:943	bslice_fmt_digits_step	(acc:int, i:int, st:int) -> int	-	Extract next decimal digit from `u64` at `st+16` into `st+32+(acc&31)` (reverse order). Returns updated digit count.
+std/slice.gs:952	bslice_rev_digits_step	(acc:int, i:int, st:int) -> int	-	Reverse `cnt` (`u64` at `st+24`) decimal digits from `st+32` into `st+64`. Returns updated write count.
+std/slice.gs:959	bslice_fail_msg	(msg:int, rc:int) -> int	write, exit_group, buf	Write NUL-terminated `msg` to stderr (fd=2) and exit with status `rc`.
+std/slice.gs:964	bslice_is_ws	(c:int) -> int	-	Return 1 if byte `c` is ASCII whitespace (`' '`, `\t`, `\r`, `\n`), else 0.
+std/slice.gs:967	bslice_is_hws	(c:int) -> int	pure	Return 1 if byte c is ASCII horizontal whitespace (space, tab, or CR), else 0.
+std/slice.gs:971	bslice_is_alpha_us	(c:int) -> int	-	Return 1 if byte `c` is ASCII letter (`A-Z`, `a-z`) or underscore (`_`), else 0.
+std/slice.gs:974	bslice_run_ctx_simple	(ctx:int) -> int	pipe2, fork, close, dup2, execve, read, wait4, exit_group, buf	Fork/exec a command described by ctx (pipe stdout+stderr into out_b), storing bytes and exit code at ctx[96]/ctx[104].
+std/slice.gs:1010	bslice_run_ctx_full	(ctx:int) -> int	proc, mem, fs_ro, fs_rw	Runs command context with full stdin/stdout/stderr capture.
+std/slice.gs:1058	bslice_run_sh_simple	(ctx:int, cmd:int) -> int	-	Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
+std/slice.gs:1065	bslice_read_file	(path:int, dst:int, cap:int, st:int) -> int	openat, read, close, buf	Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
+std/slice.gs:1073	bslice_file_exists	(path:int) -> int	openat, close	Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
+std/slice.gs:1080	bslice_run_sh	(ctx:int, cmd:int) -> int	-	Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
+std/slice.gs:1088	bslice_cpy_step	(acc:int, i:int, st:int) -> int	-	Copy one byte from src (st+0) to dst (st+8) at offset i.
+std/slice.gs:1095	bslice_eq_step	(acc:int, i:int, st:int) -> int	-	Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
+std/slice.gs:1102	bslice_wr_s_zlg	(p:int) -> int	-	Write null-terminated "scripts/zero-libc-generators" into buffer at `p`.
+std/slice.gs:1108	bslice_elf64_do_check_elf	(b:int, path:int) -> int	openat, fstat, read, close, write, exit_group, buf	Check that ELF64 binary at `path` is zero-libc (ET_EXEC, x86_64, PT_LOAD>=1, PT_INTERP=0, PT_DYNAMIC=0) and exit 0/1.
+std/slice.gs:1141	bslice_http_check_framing	(has_cl:int, has_te:int, cl_count:int, cl_val:int, max_body:int) -> int	-	Validate HTTP Content-Length / Transfer-Encoding framing; returns 0 (OK), 400 (bad request), or 413 (too large).
+std/slice.gs:1148	bslice_is_dot_or_dotdot	(p:int) -> int	-	Return 1 if null-terminated string at `p` is "." or "..", else 0.
+std/slice.gs:1155	bslice_check_sig_pipe	(mem:int) -> int	proc, buf	Verify rt_sigaction SIGPIPE ignore/readback and EINVAL rejection using scratch buffer `mem`.
+std/slice.gs:1167	bslice_rid_char_ok	(c:int) -> int	-	Return 1 if ASCII byte `c` is valid in a request ID ([A-Za-z0-9._:-]), else 0.
+std/slice.gs:1174	bslice_eq_bb_step	(acc:int, k:int, b:int) -> int	-	Iterate step comparing byte k at u32 offsets b+296 and b+300 within buffer `b`.
+std/slice.gs:1181	bslice_a_st_flag	(b:int, o:int) -> int	-	Write 11-byte "--selftest" flag (with trailing NUL) at `b + o` and return 11.
+std/slice.gs:1188	bslice_wr_u64_le_z	(b:int, o:int, v:int) -> int	-	Write 64-bit little-endian integer `v` as two u32 words at `b + o`, returning 0 on success.
+std/slice.gs:1194	bslice_mem_cpy_tmp	(dst:int, src:int, n:int, tmp:int) -> int	-	Copy `n` bytes from `src` to `dst` using 16-byte scratch slot `tmp` via `bslice_cpy_step`.
+std/slice.gs:1200	bslice_step_cmp_str	(b:int, i:int) -> int	-	Iterate step comparing CLI argv[u64(b+32)] byte i against buffer string at b + u64(b+40); sets done(b+8)/mismatch(b+16).
+std/slice.gs:1210	bslice_step_parse_nn	(b:int, i:int) -> int	-	Iterate step parsing non-negative decimal integer from CLI argv[u64(b+32)] into u64(b+0); sets done(b+8)=1/2.
+std/slice.gs:1225	bslice_eq_bb	(b:int, a:int, alen:int, c:int, clen:int) -> int	-	Compare two byte slices inside buffer b for exact equality.
+std/slice.gs:1234	bslice_copy_bb_step	(acc:int, k:int, b:int) -> int	buf	Copy one byte within buffer b using dst/src offsets at 296/300.
+std/slice.gs:1240	bslice_hex_nib	(c:int) -> int	-	Decode an ASCII hex character to 0..15 nibble value or -1.
+std/slice.gs:1246	bslice_rd_all_step	(off:int, k:int, fd:int, buf:int, cap:int) -> int	read	Reads up to cap - off bytes from fd into buf+off, returning updated offset.
+std/slice.gs:1252	bslice_check_open_rc	(fd:int) -> int	-	Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
+std/slice.gs:1258	bslice_wal_chain_hash	(prev:int, seq:int, tag:int) -> int	-	Computes deterministic 31-bit WAL chain hash step from prev, seq, and tag.
+std/slice.gs:1264	bslice_streq_c_step	(ctx:int, i:int) -> int	buf	Step helper for NUL-terminated C-string equality (up to 64 bytes).
+std/slice.gs:1276	bslice_streq_c	(a:int, b:int) -> int	mmap	Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
+std/slice.gs:1287	bslice_emit_u64_dec_step	(ctx:int, i:int) -> int	buf, write	Decimal digit emission step for bslice_emit_u64_dec.
+std/slice.gs:1304	bslice_emit_u64_dec	(fd:int, ctx:int, tmp:int, v:int) -> int	buf, write	Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
+std/slice.gs:1314	bslice_test_find_sub_step	(acc:int, i:int, st:int) -> int	mem	Substring search step using bslice_eq_n and scratch state st.
+std/slice.gs:1328	bslice_test_read_all_step	(acc:int, i:int, st:int) -> int	fs_rw, fs_ro, mem	Buffered read-all step (4096-byte chunks, EINTR retry).
+std/slice.gs:1344	bslice_rd_pipe_str	(pr:int, pw:int, dst:int, off:int, n:int) -> int	fs_rw, mem	Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
+std/slice.gs:1352	bslice_put_selftest	(p:int) -> int	buf	Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
+std/slice.gs:1358	bslice_is_selftest	(p:int) -> int	buf	Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
+std/slice.gs:1362	bslice_open_ro_nf	(p:int) -> int	openat	Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
+std/slice.gs:1365	bslice_rw_s_if2	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
+std/slice.gs:1373	bslice_rw_s_if3	(p:int) -> int	buf	Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
+std/slice.gs:1381	bslice_rw_emit_status	(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int	buf, write	Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
+std/slice.gs:1396	bslice_write_file_mode493	(path:int, buf:int, n:int) -> int	buf,openat,write,fsync,close	Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
+std/slice.gs:1405	bslice_open_str_pipe	(pfd:int) -> int	fs_rw, proc, mem	Creates an anonymous pipe into pfd, returning -1 on syscall error.
+std/slice.gs:1410	bslice_write_all_exact	(fd:int, b:int, total:int) -> int	write	Writes total bytes from b to fd in a single sys_write, returning -1 on short write or error.
+std/slice.gs:1415	bslice_get_i32_le	(p:int, o:int) -> int	buf	Reads a signed 32-bit little-endian integer from buffer p at byte offset o.
+std/slice.gs:1424	bslice_is_sqlite3_magic	(b:int, n:int) -> int	buf	Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
+std/slice.gs:1428	bslice_rw_def_cfg	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
+std/slice.gs:1444	bslice_rw_sys_net	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_sys_net).
+std/slice.gs:1457	bslice_rw_out_tail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_tail).
+std/slice.gs:1471	bslice_rw_copy_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_step).
+std/slice.gs:1484	bslice_rw_match_step	(ctx:int, j:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_match_step).
+std/slice.gs:1496	bslice_rw_contains_step	(ctx:int, pos:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains_step).
+std/slice.gs:1509	bslice_rw_bad_if_step	(ctx:int, i:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if_step).
+std/slice.gs:1521	bslice_rw_bad_if	(s:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_bad_if).
+std/slice.gs:1530	bslice_rw_copy_at	(dst:int, di:int, src:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_copy_at).
+std/slice.gs:1541	bslice_rw_contains	(buf:int, blen:int, pat:int, plen:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_contains).
+std/slice.gs:1553	bslice_rw_s_iface	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_iface).
+std/slice.gs:1565	bslice_rw_s_if4	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_if4).
+std/slice.gs:1576	bslice_rw_s_out_ifail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_ifail).
+std/slice.gs:1586	bslice_rw_s_out_mfail	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mfail).
+std/slice.gs:1595	bslice_rw_s_out_mrc	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mrc).
+std/slice.gs:1605	bslice_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
+std/slice.gs:1615	bslice_read_file_small	(path_ptr:int, dst:int, cap:int) -> int	fs_ro, buf	Shared helper lifted from bot_read_file_small/gu_read_file_small.
+std/slice.gs:1625	bslice_rw_s_config	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_config).
+std/slice.gs:1631	bslice_rw_s_operstate	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_operstate).
+std/slice.gs:1639	bslice_rw_s_out_mok	(p:int) -> int	buf	Shared ru1/ru2 mesh preflight helper (lifted from s_out_mok).
+std/slice.gs:1646	bslice_rw_emit_b	(fd:int, p:int, n:int) -> int	buf, write	Shared ru1/ru2 mesh preflight helper (lifted from rw_emit_b).
+std/slice.gs:1650	bslice_rw_parse_step	(ctx:int, step:int) -> int	mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_parse_step).
+std/slice.gs:1670	bslice_rw_read_cfg	(ctx:int, path:int, fbuf:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_read_cfg).
+std/slice.gs:1686	bslice_rw_chk_iface_raw	(pbuf:int, tbuf:int, ifname:int) -> int	openat, read, close, mmap	Shared ru1/ru2 mesh preflight helper (lifted from rw_chk_iface_raw).
+std/slice.gs:1699	bslice_run_argv	(bin:int, argv:int, envp:int, wstat:int) -> int	buf, fork, execve, wait4, exit_group	Fork/execve argv directly and return exit code (or 128+sig on signal).
+std/slice.gs:1712	bslice_copy_ptr_u32_step	(acc:int, i:int, b:int) -> int	-	Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
+std/slice.gs:1716	bslice_eq_u32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
+std/slice.gs:1721	bslice_set_i64_w256	(b:int, idx:int, v:int) -> int	-	Writes a 64-bit word at index idx in scratch table at offset 256.
+std/slice.gs:1726	bslice_read_all_pipe_4095	(b:int) -> int	read	Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
+std/slice.gs:1730	bslice_set_argv0_160	(b:int, exe_off:int) -> int	-	Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
+std/slice.gs:1734	bslice_set_argv1_160	(b:int, exe_off:int, a1_off:int) -> int	-	Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
+std/slice.gs:1739	bslice_prep_root_1024	(b:int, rlen:int, dst_off:int) -> int	buf	Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
+std/slice.gs:1743	bslice_ub	(p:int, i:int) -> int	-	Reads an unsigned byte at p+i.
+std/slice.gs:1746	bslice_wr_b	(b:int, off:int, v:int) -> int	-	Writes a byte at b+off and returns b.
+std/slice.gs:1750	bslice_is_digit	(c:int) -> int	-	Returns 1 if c is ASCII digit '0'..'9'.
+std/slice.gs:1753	bslice_to_lower	(c:int) -> int	-	Lowercases ASCII uppercase byte 'A'..'Z'.
+std/slice.gs:1756	bslice_mem_eq_n	(a:int, b:int, n:int, scr:int) -> int	-	Returns 1 if first n bytes at a and b match (1 when n <= 0).
+std/slice.gs:1760	bslice_rotr32	(x:int, n:int) -> int	-	32-bit unsigned right rotate of x by n bits.
+std/slice.gs:1765	bslice_hex_dig_lc	(v:int) -> int	-	Returns lowercase ASCII hex digit for nibble v (0..15).
+std/slice.gs:1768	bslice_copy_dig_step	(acc:int, i:int, b:int) -> int	-	Copies one digest byte from b+i to b+acc+i preserving acc.
+std/slice.gs:1772	bslice_copy_elf_hdr_step	(acc:int, i:int, b:int) -> int	-	Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
+std/slice.gs:1776	bslice_eq_dig32_step	(acc:int, i:int, b:int) -> int	-	Compares one byte of two 32-byte digests at b+8448 and b+8480.
+std/slice.gs:1780	bslice_copy_ptr_to_65k	(b:int, dst_off:int, src_ptr:int, max_len:int) -> int	buf	Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
+std/slice.gs:1790	bslice_eq_u32_at	(b:int, o1:int, o2:int, len:int) -> int	buf	Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
+std/slice.gs:1797	bslice_check_res_reg_sqlite3	(rfd:int, buf:int) -> int	openat, read, close, buf	Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
+std/slice.gs:1806	bslice_s_finv	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services finv token into p.
+std/slice.gs:1814	bslice_s_fsym	(p:int) -> int	buf	Writes canonical 26-byte infra/live-services fsym token into p.
+std/slice.gs:1822	bslice_put_b_z	(p:int, i:int, b:int) -> int	buf	Writes low 8 bits of b at p+i and returns 0.
+std/slice.gs:1826	bslice_pack8	(b:int, off:int, w:int, n:int) -> int	buf	Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
+std/slice.gs:1837	bslice_ignore_sigpipe	(act:int) -> int	buf, proc	[slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
+std/slice.gs:1842	bslice_set_sock_timeo	(fd:int, tv:int, secs:int, usecs:int) -> int	net_tcp, buf	[slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
+std/slice.gs:1849	bslice_write_all_step	(acc:int, i:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1862	bslice_write_all	(cfd:int, buf:int, total:int, wctx:int) -> int	net_tcp, write, buf	[slice] Shared write-all loop using bslice_write_all_step (wctx: fd@0, buf@8, total@16, done@24).
+std/slice.gs:1868	bslice_write_all_step_off	(acc:int, i:int, wctx:int) -> int	buf, write	[slice] Shared offset-tracked write-all iterate step (wctx: fd@0, buf@8, total@16, off@24, err@32).
+std/slice.gs:1881	bslice_sha_emit_hex	(b:int, i:int) -> int	buf	[slice] Shared SHA-256 32-bit word to 8 lowercase hex bytes step (ctx@160=dst, 256=H).
+std/slice.gs:1892	bslice_read_file_262k	(m:int, path_p:int) -> int	openat, read, close, buf	[slice] Shared O_CLOEXEC single-read file loader (up to 262140 bytes) into m.
+std/slice.gs:1901	bslice_is_hex	(c:int) -> int	-	[slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
+std/slice.gs:1904	bslice_is_ident_char	(c:int) -> int	-	[slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
+std/slice.gs:1907	bslice_hex_ch	(n:int) -> int	buf	[slice] Shared masked low-nibble lowercase hex digit helper.
+std/slice.gs:1910	bslice_cstr_len_idx_step	(acc:int, i:int, p:int) -> int	-	[slice] Scans NUL-terminated C string p advancing length accumulator.
+std/slice.gs:1914	bslice_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	-	[slice] Writes 4 raw bytes at off..off+3 and returns off + 4.
+std/slice.gs:1921	bslice_is_ident_start	(c:int) -> int	-	Return 1 if ASCII byte c is a valid identifier start ([a-zA-Z_]), else 0.
 std/sqlite_ro_core.gs:13	std_sqlite_magic0	() -> int	-	[sqlite ro core] std sqlite magic0. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:15	std_sqlite_magic1	() -> int	-	[sqlite ro core] std sqlite magic1. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/sqlite_ro_core.gs:17	std_sqlite_magic2	() -> int	-	[sqlite ro core] std sqlite magic2. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -21175,6 +21175,34 @@ tests/std/slice_overlap_move_gate.gs:57	mv_check_other	(ok:int,i:int,p:int,d:int
 tests/std/slice_overlap_move_gate.gs:64	mv_disjoint	(p:int,q:int)->bool	buf	distinct nonzero offsets and different effective absolute-address order.
 tests/std/slice_overlap_move_gate.gs:76	mv_nonpositive	(p:int)->bool	buf	Nonpositive counts preserve valid caller bytes and return original base.
 tests/std/slice_overlap_move_gate.gs:84	main	()->int	mmap,exit	Deterministic independent memmove snapshot oracle over valid caller buffers only.
+tests/std/slice_substring_gate.gs:4	slice_substring_repeated	(p:int) -> int	buf	Search after long shared prefixes, a common case in repetitive text.
+tests/std/slice_substring_gate.gs:17	slice_substring_case	(p:int, h:int, hlen:int, n:int, nlen:int) -> int	buf	Stage up to eight bytes of haystack and needle in caller scratch.
+tests/std/slice_substring_gate.gs:23	slice_substring_edges	(p:int) -> int	buf	Verify first-occurrence and length boundaries, including embedded NUL data.
+tests/std/slice_substring_gate.gs:49	slice_substring_utf8	(p:int) -> int	buf	UTF-8 byte sequence repeats. Match Cyrillic 'ЖЖ...Ж!' after 128 copies of 'Ж'.
+tests/std/slice_substring_gate.gs:61	slice_substring_utf8_odd	(p:int, i:int) -> int	buf	Write the second byte of UTF-8 U+0416 (D0 96).
+tests/std/slice_substring_gate.gs:65	slice_substring_repeated_equal_last	(p:int) -> int	buf	Exercise an equal last byte but a differing long prefix.
+tests/std/slice_substring_gate.gs:76	slice_substring_bits_step	(p:int, i:int, mask:int) -> int	buf	Translate bits into a byte sequence over the alphabet {0, 255}.
+tests/std/slice_substring_gate.gs:80	slice_substring_bits_ref	(acc:int, i:int, hay:int, ndl:int) -> int	-	Exact scalar reference for 4-byte needle in an 8-byte haystack.
+tests/std/slice_substring_gate.gs:84	slice_substring_bits_case	(acc:int, i:int, p:int) -> int	buf	Verify the real native ByteSlice search against that reference for all 4096 pairs.
+tests/std/slice_substring_gate.gs:95	ssc_bits_len	(code:int)->int	-	Every byte outside the documented 48-byte scratch is compared to its original value.
+tests/std/slice_substring_gate.gs:98	ssc_bits_mask	(code:int,len:int)->int	-	Remove the length sentinel to recover an encoded binary pattern.
+tests/std/slice_substring_gate.gs:100	ssc_bit_byte	(mask:int,i:int)->int	-	Map one selected bit to its synthetic byte value.
+tests/std/slice_substring_gate.gs:102	ssc_ref_step	(acc:int,i:int,h:int,n:int,nlen:int)->int	-	Preserve the first matching offset in the independent bit oracle.
+tests/std/slice_substring_gate.gs:105	ssc_small_expected	(h:int,hlen:int,n:int,nlen:int)->int	-	Return the expected first offset for a bounded variable-length pattern.
+tests/std/slice_substring_gate.gs:109	ssc_small_guard	(ok:int,j:int,base:int,i:int)->int	buf	Independent variable-length input patterns, with separate caller-owned windows.
+tests/std/slice_substring_gate.gs:118	ssc_small_case	(acc:int,i:int,p:int)->int	buf	Build each disjoint test pair and check result plus unchanged guard bytes.
+tests/std/slice_substring_gate.gs:133	ssc_alias_guard	(ok:int,j:int,base:int,i:int)->int	buf	Read-only aliased haystack/needle windows; separate scratch.
+tests/std/slice_substring_gate.gs:139	ssc_alias_case	(acc:int,i:int,p:int)->int	buf	Check the first match for a valid read-only aliased input window.
+tests/std/slice_substring_gate.gs:154	ssc_long_nlen	(i:int)->int	-	Select one of four repeated-prefix needle lengths.
+tests/std/slice_substring_gate.gs:157	ssc_long_offset	(i:int)->int	-	Select a bounded suffix offset for the long-case family.
+tests/std/slice_substring_gate.gs:160	ssc_long_hbyte	(j:int,hl:int,nl:int,mode:int)->int	-	Generate the expected synthetic haystack byte for each long-case mode.
+tests/std/slice_substring_gate.gs:165	ssc_long_nbyte	(j:int,nl:int,mode:int)->int	-	Generate the expected synthetic needle byte for each long-case mode.
+tests/std/slice_substring_gate.gs:168	ssc_long_hstep	(p:int,j:int,hl:int,nl:int,mode:int)->int	buf	Fill a single byte of the caller-owned synthetic haystack.
+tests/std/slice_substring_gate.gs:171	ssc_long_nstep	(p:int,j:int,nl:int,mode:int)->int	buf	Fill a single byte of the caller-owned synthetic needle.
+tests/std/slice_substring_gate.gs:174	ssc_long_guard	(ok:int,j:int,base:int,i:int)->int	buf	Check all long-case input and guard bytes outside the scratch window.
+tests/std/slice_substring_gate.gs:181	ssc_long_eval	(p:int,i:int)->int	buf	Return 1 for value mismatch, 2 for input/canary mismatch, 0 on success.
+tests/std/slice_substring_gate.gs:191	ssc_long_case	(acc:int,i:int,p:int)->int	buf	Propagate the first long-case value or canary failure.
+tests/std/slice_substring_gate.gs:195	main	() -> int	exit, mmap	Report first failed substring case or zero.
 tests/std/verify_dns_tls_gate.gs:10	chk_dns_a	() -> int	-	Run DNS header and scratch-size unit assertions (batch A).
 tests/std/verify_dns_tls_gate.gs:26	chk_dns_b	() -> int	-	Run DNS question validation unit assertions (batch B).
 tests/std/verify_dns_tls_gate.gs:42	chk_dns_c	() -> int	-	Run DNS name-skipping and compression-pointer assertions (batch C).
@@ -36732,245 +36760,247 @@ tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4360	w28_sttb_emit_ok	(m:int) -> i
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4370	fill_selftest	(m:int) -> int	buf	Populate the embedded surface GS fixture buffer for bridge self-testing.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4381	w28_sttb_str_selftest	(m:int) -> int	buf	Permanent regression guard for str slice pack, bounds-checked byte load, eq, and empty/overflow fail-closed rejection.
 tools/gs-typed-ir/gs_surface_to_tir_bridge.gs:4403	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:51	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:53	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:55	o_syms	() -> int	-	Return arena offset for the symbol table.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:57	o_ir	() -> int	-	Return arena offset for the emitted typed IR instruction buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:59	o_live	() -> int	-	Return arena offset for the liveness bitset/array.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:61	o_optc	() -> int	-	Return arena offset for optimization constant-value tracking.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:63	o_optcp	() -> int	-	Return arena offset for copy-propagation tracking.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:65	o_defc	() -> int	-	Return arena offset for IR definition counts.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:67	o_optcse	() -> int	-	Return arena offset for common subexpression tracking.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:69	o_ifstk	() -> int	-	Return arena offset for the structured if/else control stack.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:71	o_lastdef	() -> int	-	Return arena offset for the last-definition map.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:73	w28_tirc_o_out	() -> int	-	Return arena offset for the compiled binary output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:75	w28_tirc_o_st	() -> int	-	Return arena offset for the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:79	ty_void	() -> int	-	Return the void type identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:81	ty_i64	() -> int	-	Return the 64-bit signed integer type identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:83	ty_f32	() -> int	-	Return the 32-bit IEEE 754 float type identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:85	ty_ptr	() -> int	-	Return the opaque pointer type identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:89	op_nop	() -> int	-	Return typed IR opcode for nop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:91	op_const_i64	() -> int	-	Return typed IR opcode for const_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:93	op_arena	() -> int	-	Return typed IR opcode for arena.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:95	op_add	() -> int	-	Return typed IR opcode for add.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:97	op_sub	() -> int	-	Return typed IR opcode for sub.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:99	op_mul	() -> int	-	Return typed IR opcode for mul.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:101	op_and	() -> int	-	Return typed IR opcode for and.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:103	op_or	() -> int	-	Return typed IR opcode for or.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:105	op_xor	() -> int	-	Return typed IR opcode for xor.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:107	op_shl	() -> int	-	Return typed IR opcode for shl.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:109	op_sar	() -> int	-	Return typed IR opcode for sar.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:111	op_eq	() -> int	-	Return typed IR opcode for eq.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:113	op_ne	() -> int	-	Return typed IR opcode for ne.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:115	op_lt	() -> int	-	Return typed IR opcode for lt.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:117	op_gt	() -> int	-	Return typed IR opcode for gt.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:119	op_select	() -> int	-	Return typed IR opcode for select.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:121	op_shl_imm	() -> int	-	Return typed IR opcode for shl_imm.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:123	op_and_imm	() -> int	-	Return typed IR opcode for and_imm.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:125	op_shr_imm	() -> int	-	Return typed IR opcode for shr_imm.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:127	op_div	() -> int	-	Return typed IR opcode for div.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:129	op_rem	() -> int	-	Return typed IR opcode for rem.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:131	op_f32_from_i64	() -> int	-	Return typed IR opcode for f32_from_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:133	op_f32_to_i64	() -> int	-	Return typed IR opcode for f32_to_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:135	op_f32_bits	() -> int	-	Return typed IR opcode for f32_bits.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:137	op_f32_from_bits	() -> int	-	Return typed IR opcode for f32_from_bits.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:139	op_f32_add	() -> int	-	Return typed IR opcode for f32_add.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:141	op_f32_sub	() -> int	-	Return typed IR opcode for f32_sub.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:143	op_f32_mul	() -> int	-	Return typed IR opcode for f32_mul.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:145	op_f32_div	() -> int	-	Return typed IR opcode for f32_div.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:147	op_load_i64	() -> int	-	Return typed IR opcode for load_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:149	op_store_i64	() -> int	-	Return typed IR opcode for store_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:151	op_load_f32	() -> int	-	Return typed IR opcode for load_f32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:153	op_store_f32	() -> int	-	Return typed IR opcode for store_f32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:155	op_load_i32	() -> int	-	Return typed IR opcode for load_i32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:157	op_store_i32	() -> int	-	Return typed IR opcode for store_i32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:159	op_slice_get_i64	() -> int	-	Return typed IR opcode for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:161	op_slice_set_i64	() -> int	-	Return typed IR opcode for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:163	op_mul_shr_u	() -> int	-	Return typed IR opcode for mul_shr_u.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:165	op_rem_magic	() -> int	-	Return typed IR opcode for rem_magic.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:167	op_v128_add_i32x4	() -> int	-	Return typed IR opcode for v128_add_i32x4.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:169	op_v128_add_f32x4	() -> int	-	Return typed IR opcode for v128_add_f32x4.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:171	op_ret	() -> int	-	Return typed IR opcode for ret.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:173	op_assign	() -> int	-	Return typed IR opcode for assign.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:175	op_if	() -> int	-	Return typed IR opcode for if.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:177	op_else	() -> int	-	Return typed IR opcode for else.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:179	op_end_if	() -> int	-	Return typed IR opcode for end_if.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:181	op_while_begin	() -> int	-	Return typed IR opcode for while_begin.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:183	op_while_end	() -> int	-	Return typed IR opcode for while_end.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:187	w28_tirc_ub	(p:int, o:int) -> int	buf	Load an unsigned byte from a buffer at the given offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:189	w28_tirc_sb	(p:int, o:int, v:int) -> int	buf	Load a sign-extended byte from a buffer at the given offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:192	w28_tirc_g32	(p:int, o:int) -> int	buf	Load a little-endian 32-bit integer from a buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:195	w28_tirc_g64	(p:int, o:int) -> int	buf	Load a little-endian 64-bit integer from a buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:198	w28_tirc_p16	(p:int, o:int, v:int) -> int	buf	Store a little-endian 16-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:201	w28_tirc_p32	(p:int, o:int, v:int) -> int	buf	Store a little-endian 32-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:204	w28_tirc_p64	(p:int, o:int, v:int) -> int	buf	Store a little-endian 64-bit integer into a buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:207	w28_tirc_st_g	(m:int, off:int) -> int	buf	Read a 64-bit field from the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:209	w28_tirc_st_s	(m:int, off:int, v:int) -> int	buf	Write a 64-bit field in the compiler state structure.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:212	zero_s	(p:int, i:int, _u:int) -> int	buf	Zero one step of bytes in a memory range.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:215	w28_tirc_zero_mem	(p:int, n:int) -> int	buf	Zero a bounded byte range in memory.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:218	copy_s	(st:int, i:int, ctx:int) -> int	buf	Copy one step of bytes between memory buffers.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:223	w28_tirc_copy_mem	(m:int, dst:int, src:int, n:int) -> int	buf	Copy a bounded byte range between memory buffers.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:231	eb	(m:int, v:int) -> int	buf	Append one raw byte to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:236	eb2	(m:int, a:int, b:int) -> int	buf	Append two raw bytes to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:238	eb3	(m:int, a:int, b:int, c:int) -> int	buf	Append three raw bytes to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:240	eb4	(m:int, a:int, b:int, c:int, d:int) -> int	buf	Append four raw bytes to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:242	eb5	(m:int, a:int, b:int, c:int, d:int, e:int) -> int	buf	Append five raw bytes to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:244	eb6	(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	buf	Append six raw bytes to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:247	ew32	(m:int, v:int) -> int	buf	Append a little-endian 32-bit word to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:252	ew64	(m:int, v:int) -> int	buf	Append a little-endian 64-bit word to the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:258	w28_tirc_fnv_step	(h:int, c:int) -> int	-	Mix one byte into a running FNV-1a hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:260	fnv_init	() -> int	-	Return the FNV-1a 64-bit offset basis.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:264	h2	(a:int, b:int) -> int	-	Compute the FNV-1a hash of a 2-byte literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:266	h3	(a:int, b:int, c:int) -> int	-	Compute the FNV-1a hash of a 3-byte literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:268	h4	(a:int, b:int, c:int, d:int) -> int	-	Compute the FNV-1a hash of a 4-byte literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:270	h5	(a:int, b:int, c:int, d:int, e:int) -> int	-	Compute the FNV-1a hash of a 5-byte literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:272	h6	(a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	Compute the FNV-1a hash of a 6-byte literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:275	kw_struct	() -> int	-	Return FNV-1a keyword hash for struct.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:277	kw_fn	() -> int	-	Return FNV-1a keyword hash for fn.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:279	kw_let	() -> int	-	Return FNV-1a keyword hash for let.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:281	kw_return	() -> int	-	Return FNV-1a keyword hash for return.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:283	kw_assign	() -> int	-	Return FNV-1a keyword hash for assign.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:285	kw_if	() -> int	-	Return FNV-1a keyword hash for if.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:287	kw_else	() -> int	-	Return FNV-1a keyword hash for else.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:289	kw_while_bounded	() -> int	-	Return FNV-1a keyword hash for while_bounded.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:291	kw_for	() -> int	-	Return FNV-1a keyword hash for for.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:293	kw_slice_get	() -> int	-	Return FNV-1a keyword hash for slice_get.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:295	kw_slice_set	() -> int	-	Return FNV-1a keyword hash for slice_set.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:297	kw_i64	() -> int	-	Return FNV-1a keyword hash for i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:299	kw_int	() -> int	-	Return FNV-1a keyword hash for int.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:301	kw_f32	() -> int	-	Return FNV-1a keyword hash for f32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:303	kw_ptr	() -> int	-	Return FNV-1a keyword hash for ptr.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:305	kw_arena	() -> int	-	Return FNV-1a keyword hash for arena.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:307	kw_get	() -> int	-	Return FNV-1a keyword hash for get.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:309	kw_set	() -> int	-	Return FNV-1a keyword hash for set.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:311	kw_select	() -> int	-	Return FNV-1a keyword hash for select.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:313	kw_get_i32	() -> int	-	Return FNV-1a keyword hash for get_i32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:315	kw_set_i32	() -> int	-	Return FNV-1a keyword hash for set_i32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:317	kw_get_f32	() -> int	-	Return FNV-1a keyword hash for get_f32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:319	kw_set_f32	() -> int	-	Return FNV-1a keyword hash for set_f32.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:322	kw_f32_add	() -> int	-	Return FNV-1a keyword hash for f32_add.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:324	kw_f32_sub	() -> int	-	Return FNV-1a keyword hash for f32_sub.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:326	kw_f32_mul	() -> int	-	Return FNV-1a keyword hash for f32_mul.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:328	kw_f32_div	() -> int	-	Return FNV-1a keyword hash for f32_div.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:330	kw_f32_bits	() -> int	-	Return FNV-1a keyword hash for f32_bits.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:332	kw_f32_from_i64	() -> int	-	Return FNV-1a keyword hash for f32_from_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:334	kw_f32_to_i64	() -> int	-	Return FNV-1a keyword hash for f32_to_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:336	kw_f32_from_bits	() -> int	-	Return FNV-1a keyword hash for f32_from_bits.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:338	kw_v128_add_i32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_i32x4.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:340	kw_v128_add_f32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_f32x4.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:344	w28_tirc_is_id0	(c:int) -> int	-	Check whether a byte can start an identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:346	w28_tirc_is_id	(c:int) -> int	-	Check whether a byte is valid inside an identifier.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:350	w28_tirc_skip_line_s	(pos:int, _i:int, m:int) -> int	buf	Skip characters until the next newline byte.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:355	w28_tirc_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	Advance past whitespace and line comments step.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:362	w28_tirc_skip_ws	(m:int) -> int	buf	Skip whitespace and line comments in the source cursor.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:367	w28_tirc_peek_c	(m:int) -> int	buf	Return the next non-whitespace byte without consuming it.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:373	w28_tirc_expect_c	(m:int, ch:int) -> int	buf	Consume and verify an expected syntax delimiter byte.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:378	w28_tirc_read_id_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one identifier character into the hash/token state.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:387	w28_tirc_read_id	(m:int) -> int	buf	Read an identifier token and return its FNV-1a hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:396	w28_tirc_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one decimal digit into an integer literal.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:405	w28_tirc_read_int	(m:int) -> int	buf	Read a decimal integer literal from the source cursor.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:414	parse_type	(m:int) -> int	buf	Parse a typed-IR type annotation into a type tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:422	find_struct_s	(res:int, i:int, m:int) -> int	buf	Scan one struct table entry by name hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:427	find_struct	(m:int, h:int) -> int	buf	Look up a struct descriptor index by name hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:432	find_field_s	(res:int, i:int, m:int) -> int	buf	Scan one struct field entry by owner and name hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:439	find_field	(m:int, st_idx:int, fh:int) -> int	buf	Look up a field descriptor index for a struct.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:444	find_sym_s	(res:int, i:int, m:int) -> int	buf	Scan one symbol table entry by name hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:449	find_sym	(m:int, h:int) -> int	buf	Look up a symbol table index by name hash.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:454	add_sym	(m:int, h:int, ty:int, slot:int) -> int	buf	Insert a new symbol entry into the symbol table.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:464	alloc_slot	(m:int) -> int	buf	Allocate the next local variable stack slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:469	emit_ir	(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int	buf	Append one typed IR instruction record to the IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:481	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:504	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:515	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token while preserving legacy rc22.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:523	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:546	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:559	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:571	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:584	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:598	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:612	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:636	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:647	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:757	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:924	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:950	opt_defcnt_s	(st:int, i:int, m:int) -> int	buf	Count IR definitions per virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:968	opt_cp_inval_src_s	(st:int, k:int, m:int) -> int	buf	Invalidate copy-propagation mappings referencing a modified slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:976	opt_copy_s	(st:int, i:int, m:int) -> int	buf	Run copy propagation across the typed IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1030	pow2_step	(st:int, k:int, m:int) -> int	-	Advance power-of-two exponent calculation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1033	magic_u31_s	(acc:int, sh:int, d:int) -> int	-	Compute magic multiplier step for strength-reduced modulo.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1043	magic_u31_pack	(d:int) -> int	-	Pack magic multiplier and shift for 31-bit division/modulo.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1046	pow2_log	(v:int) -> int	-	Return log2 of a power-of-two integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1049	mask_bits	(v:int) -> int	-	Compute bitmask width for power-of-two remainder.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1054	opt_fold_clear_s	(st:int, k:int, m:int) -> int	buf	Clear constant-folding table entries.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1059	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1257	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1273	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1306	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1342	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1462	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1509	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1512	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1515	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1522	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1539	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1556	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1567	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1575	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1616	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1631	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1655	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1669	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1672	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1674	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1676	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1678	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1680	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1682	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1684	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1687	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1694	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1701	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1846	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1858	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1860	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1862	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1864	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1866	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1868	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1870	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1873	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1881	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1889	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:1897	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2042	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2052	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2060	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2063	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2072	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2077	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2079	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2082	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2088	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2094	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2170	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2202	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2222	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2226	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2230	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2234	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2238	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2242	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2249	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2257	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2268	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2278	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2283	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2285	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2287	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2292	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2301	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2305	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local symbol, preserving legacy rc22.
-tools/gs-typed-ir/gs_typed_ir_compiler.gs:2320	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler; exact documented arity before input or output.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:52	o_structs	() -> int	-	Return arena offset for the struct descriptor table.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:54	o_fields	() -> int	-	Return arena offset for the struct field descriptor table.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:56	o_syms	() -> int	-	Return arena offset for the symbol table.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:58	o_ir	() -> int	-	Return arena offset for the emitted typed IR instruction buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:60	o_live	() -> int	-	Return arena offset for the liveness bitset/array.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:62	o_optc	() -> int	-	Return arena offset for optimization constant-value tracking.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:64	o_optcp	() -> int	-	Return arena offset for copy-propagation tracking.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:66	o_defc	() -> int	-	Return arena offset for IR definition counts.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:68	o_optcse	() -> int	-	Return arena offset for common subexpression tracking.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:70	o_ifstk	() -> int	-	Return arena offset for the structured if/else control stack.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:72	o_lastdef	() -> int	-	Return arena offset for the last-definition map.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:74	w28_tirc_o_out	() -> int	-	Return arena offset for the compiled binary output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:76	w28_tirc_o_st	() -> int	-	Return arena offset for the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:80	ty_void	() -> int	-	Return the void type identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:82	ty_i64	() -> int	-	Return the 64-bit signed integer type identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:84	ty_f32	() -> int	-	Return the 32-bit IEEE 754 float type identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:86	ty_ptr	() -> int	-	Return the opaque pointer type identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:90	op_nop	() -> int	-	Return typed IR opcode for nop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:92	op_const_i64	() -> int	-	Return typed IR opcode for const_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:94	op_arena	() -> int	-	Return typed IR opcode for arena.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:96	op_add	() -> int	-	Return typed IR opcode for add.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:98	op_sub	() -> int	-	Return typed IR opcode for sub.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:100	op_mul	() -> int	-	Return typed IR opcode for mul.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:102	op_and	() -> int	-	Return typed IR opcode for and.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:104	op_or	() -> int	-	Return typed IR opcode for or.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:106	op_xor	() -> int	-	Return typed IR opcode for xor.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:108	op_shl	() -> int	-	Return typed IR opcode for shl.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:110	op_sar	() -> int	-	Return typed IR opcode for sar.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:112	op_eq	() -> int	-	Return typed IR opcode for eq.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:114	op_ne	() -> int	-	Return typed IR opcode for ne.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:116	op_lt	() -> int	-	Return typed IR opcode for lt.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:118	op_gt	() -> int	-	Return typed IR opcode for gt.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:120	op_select	() -> int	-	Return typed IR opcode for select.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:122	op_shl_imm	() -> int	-	Return typed IR opcode for shl_imm.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:124	op_and_imm	() -> int	-	Return typed IR opcode for and_imm.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:126	op_shr_imm	() -> int	-	Return typed IR opcode for shr_imm.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:128	op_div	() -> int	-	Return typed IR opcode for div.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:130	op_rem	() -> int	-	Return typed IR opcode for rem.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:132	op_f32_from_i64	() -> int	-	Return typed IR opcode for f32_from_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:134	op_f32_to_i64	() -> int	-	Return typed IR opcode for f32_to_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:136	op_f32_bits	() -> int	-	Return typed IR opcode for f32_bits.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:138	op_f32_from_bits	() -> int	-	Return typed IR opcode for f32_from_bits.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:140	op_f32_add	() -> int	-	Return typed IR opcode for f32_add.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:142	op_f32_sub	() -> int	-	Return typed IR opcode for f32_sub.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:144	op_f32_mul	() -> int	-	Return typed IR opcode for f32_mul.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:146	op_f32_div	() -> int	-	Return typed IR opcode for f32_div.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:148	op_load_i64	() -> int	-	Return typed IR opcode for load_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:150	op_store_i64	() -> int	-	Return typed IR opcode for store_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:152	op_load_f32	() -> int	-	Return typed IR opcode for load_f32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:154	op_store_f32	() -> int	-	Return typed IR opcode for store_f32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:156	op_load_i32	() -> int	-	Return typed IR opcode for load_i32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:158	op_store_i32	() -> int	-	Return typed IR opcode for store_i32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:160	op_slice_get_i64	() -> int	-	Return typed IR opcode for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:162	op_slice_set_i64	() -> int	-	Return typed IR opcode for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:164	op_mul_shr_u	() -> int	-	Return typed IR opcode for mul_shr_u.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:166	op_rem_magic	() -> int	-	Return typed IR opcode for rem_magic.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:168	op_v128_add_i32x4	() -> int	-	Return typed IR opcode for v128_add_i32x4.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:170	op_v128_add_f32x4	() -> int	-	Return typed IR opcode for v128_add_f32x4.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:172	op_ret	() -> int	-	Return typed IR opcode for ret.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:174	op_assign	() -> int	-	Return typed IR opcode for assign.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:176	op_if	() -> int	-	Return typed IR opcode for if.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:178	op_else	() -> int	-	Return typed IR opcode for else.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:180	op_end_if	() -> int	-	Return typed IR opcode for end_if.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:182	op_while_begin	() -> int	-	Return typed IR opcode for while_begin.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:184	op_while_end	() -> int	-	Return typed IR opcode for while_end.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:188	w28_tirc_ub	(p:int, o:int) -> int	buf	Load an unsigned byte from a buffer at the given offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:190	w28_tirc_sb	(p:int, o:int, v:int) -> int	buf	Load a sign-extended byte from a buffer at the given offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:193	w28_tirc_g32	(p:int, o:int) -> int	buf	Load a little-endian 32-bit integer from a buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:196	w28_tirc_g64	(p:int, o:int) -> int	buf	Load a little-endian 64-bit integer from a buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:199	w28_tirc_p16	(p:int, o:int, v:int) -> int	buf	Store a little-endian 16-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:202	w28_tirc_p32	(p:int, o:int, v:int) -> int	buf	Store a little-endian 32-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:205	w28_tirc_p64	(p:int, o:int, v:int) -> int	buf	Store a little-endian 64-bit integer into a buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:208	w28_tirc_st_g	(m:int, off:int) -> int	buf	Read a 64-bit field from the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:210	w28_tirc_st_s	(m:int, off:int, v:int) -> int	buf	Write a 64-bit field in the compiler state structure.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:213	zero_s	(p:int, i:int, _u:int) -> int	buf	Zero one step of bytes in a memory range.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:216	w28_tirc_zero_mem	(p:int, n:int) -> int	buf	Zero a bounded byte range in memory.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:219	copy_s	(st:int, i:int, ctx:int) -> int	buf	Copy one step of bytes between memory buffers.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:224	w28_tirc_copy_mem	(m:int, dst:int, src:int, n:int) -> int	buf	Copy a bounded byte range between memory buffers.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:232	eb	(m:int, v:int) -> int	buf	Append one raw byte to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:237	eb2	(m:int, a:int, b:int) -> int	buf	Append two raw bytes to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:239	eb3	(m:int, a:int, b:int, c:int) -> int	buf	Append three raw bytes to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:241	eb4	(m:int, a:int, b:int, c:int, d:int) -> int	buf	Append four raw bytes to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:243	eb5	(m:int, a:int, b:int, c:int, d:int, e:int) -> int	buf	Append five raw bytes to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:245	eb6	(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int	buf	Append six raw bytes to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:248	ew32	(m:int, v:int) -> int	buf	Append a little-endian 32-bit word to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:253	ew64	(m:int, v:int) -> int	buf	Append a little-endian 64-bit word to the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:259	w28_tirc_fnv_step	(h:int, c:int) -> int	-	Mix one byte into a running FNV-1a hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:261	fnv_init	() -> int	-	Return the FNV-1a 64-bit offset basis.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:265	h2	(a:int, b:int) -> int	-	Compute the FNV-1a hash of a 2-byte literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:267	h3	(a:int, b:int, c:int) -> int	-	Compute the FNV-1a hash of a 3-byte literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:269	h4	(a:int, b:int, c:int, d:int) -> int	-	Compute the FNV-1a hash of a 4-byte literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:271	h5	(a:int, b:int, c:int, d:int, e:int) -> int	-	Compute the FNV-1a hash of a 5-byte literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:273	h6	(a:int, b:int, c:int, d:int, e:int, f:int) -> int	-	Compute the FNV-1a hash of a 6-byte literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:276	kw_struct	() -> int	-	Return FNV-1a keyword hash for struct.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:278	kw_fn	() -> int	-	Return FNV-1a keyword hash for fn.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:280	kw_let	() -> int	-	Return FNV-1a keyword hash for let.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:282	kw_return	() -> int	-	Return FNV-1a keyword hash for return.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:284	kw_assign	() -> int	-	Return FNV-1a keyword hash for assign.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:286	kw_if	() -> int	-	Return FNV-1a keyword hash for if.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:288	kw_else	() -> int	-	Return FNV-1a keyword hash for else.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:290	kw_while_bounded	() -> int	-	Return FNV-1a keyword hash for while_bounded.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:292	kw_for	() -> int	-	Return FNV-1a keyword hash for for.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:294	kw_slice_get	() -> int	-	Return FNV-1a keyword hash for slice_get.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:296	kw_slice_set	() -> int	-	Return FNV-1a keyword hash for slice_set.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:298	kw_i64	() -> int	-	Return FNV-1a keyword hash for i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:300	kw_int	() -> int	-	Return FNV-1a keyword hash for int.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:302	kw_f32	() -> int	-	Return FNV-1a keyword hash for f32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:304	kw_ptr	() -> int	-	Return FNV-1a keyword hash for ptr.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:306	kw_arena	() -> int	-	Return FNV-1a keyword hash for arena.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:308	kw_get	() -> int	-	Return FNV-1a keyword hash for get.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:310	kw_set	() -> int	-	Return FNV-1a keyword hash for set.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:312	kw_select	() -> int	-	Return FNV-1a keyword hash for select.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:314	kw_get_i32	() -> int	-	Return FNV-1a keyword hash for get_i32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:316	kw_set_i32	() -> int	-	Return FNV-1a keyword hash for set_i32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:318	kw_get_f32	() -> int	-	Return FNV-1a keyword hash for get_f32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:320	kw_set_f32	() -> int	-	Return FNV-1a keyword hash for set_f32.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:323	kw_f32_add	() -> int	-	Return FNV-1a keyword hash for f32_add.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:325	kw_f32_sub	() -> int	-	Return FNV-1a keyword hash for f32_sub.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:327	kw_f32_mul	() -> int	-	Return FNV-1a keyword hash for f32_mul.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:329	kw_f32_div	() -> int	-	Return FNV-1a keyword hash for f32_div.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:331	kw_f32_bits	() -> int	-	Return FNV-1a keyword hash for f32_bits.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:333	kw_f32_from_i64	() -> int	-	Return FNV-1a keyword hash for f32_from_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:335	kw_f32_to_i64	() -> int	-	Return FNV-1a keyword hash for f32_to_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:337	kw_f32_from_bits	() -> int	-	Return FNV-1a keyword hash for f32_from_bits.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:339	kw_v128_add_i32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_i32x4.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:341	kw_v128_add_f32x4	() -> int	-	Return FNV-1a keyword hash for v128_add_f32x4.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:345	w28_tirc_is_id0	(c:int) -> int	-	Check whether a byte can start an identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:347	w28_tirc_is_id	(c:int) -> int	-	Check whether a byte is valid inside an identifier.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:351	w28_tirc_skip_line_s	(pos:int, _i:int, m:int) -> int	buf	Skip characters until the next newline byte.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:356	w28_tirc_skip_ws_s	(pos:int, _i:int, m:int) -> int	buf	Advance past whitespace and line comments step.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:363	w28_tirc_skip_ws	(m:int) -> int	buf	Skip whitespace and line comments in the source cursor.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:368	w28_tirc_peek_c	(m:int) -> int	buf	Return the next non-whitespace byte without consuming it.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:374	w28_tirc_expect_c	(m:int, ch:int) -> int	buf	Consume and verify an expected syntax delimiter byte.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:379	w28_tirc_read_id_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one identifier character into the hash/token state.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:388	w28_tirc_read_id_at_cursor	(m:int) -> int	buf	Read an identifier at the current cursor, without additional whitespace skipping.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:397	w28_tirc_read_id	(m:int) -> int	buf	Read an identifier token and return its FNV-1a hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:401	w28_tirc_read_int_s	(st:int, _i:int, m:int) -> int	buf	Accumulate one decimal digit into an integer literal.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:410	w28_tirc_read_int	(m:int) -> int	buf	Read a decimal integer literal from the source cursor.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:419	parse_type	(m:int) -> int	buf	Parse a typed-IR type annotation into a type tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:427	find_struct_s	(res:int, i:int, m:int) -> int	buf	Scan one struct table entry by name hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:432	find_struct	(m:int, h:int) -> int	buf	Look up a struct descriptor index by name hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:437	find_field_s	(res:int, i:int, m:int) -> int	buf	Scan one struct field entry by owner and name hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:444	find_field	(m:int, st_idx:int, fh:int) -> int	buf	Look up a field descriptor index for a struct.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:449	find_sym_s	(res:int, i:int, m:int) -> int	buf	Scan one symbol table entry by name hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:454	find_sym	(m:int, h:int) -> int	buf	Look up a symbol table index by name hash.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:459	add_sym	(m:int, h:int, ty:int, slot:int) -> int	buf	Insert a new symbol entry into the symbol table.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:469	alloc_slot	(m:int) -> int	buf	Allocate the next local variable stack slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:474	emit_ir	(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int	buf	Append one typed IR instruction record to the IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:486	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:509	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:520	mark_undefined_identifier	(m:int, pos:int, len:int, kind:int) -> int	buf	Record the first undefined identifier token and category while preserving legacy rc22.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:528	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token with unchanged rc22 diagnostics.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:532	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:555	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:572	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:584	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:597	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:611	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:625	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:649	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:660	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:770	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:937	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:963	opt_defcnt_s	(st:int, i:int, m:int) -> int	buf	Count IR definitions per virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:981	opt_cp_inval_src_s	(st:int, k:int, m:int) -> int	buf	Invalidate copy-propagation mappings referencing a modified slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:989	opt_copy_s	(st:int, i:int, m:int) -> int	buf	Run copy propagation across the typed IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1043	pow2_step	(st:int, k:int, m:int) -> int	-	Advance power-of-two exponent calculation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1046	magic_u31_s	(acc:int, sh:int, d:int) -> int	-	Compute magic multiplier step for strength-reduced modulo.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1056	magic_u31_pack	(d:int) -> int	-	Pack magic multiplier and shift for 31-bit division/modulo.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1059	pow2_log	(v:int) -> int	-	Return log2 of a power-of-two integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1062	mask_bits	(v:int) -> int	-	Compute bitmask width for power-of-two remainder.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1067	opt_fold_clear_s	(st:int, k:int, m:int) -> int	buf	Clear constant-folding table entries.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1072	opt_fold_s	(st:int, i:int, m:int) -> int	buf	Run constant folding and algebraic strength reduction on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1270	opt_cse_find_s	(st:int, k:int, m:int) -> int	buf	Search prior IR expressions for a CSE match.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1286	opt_cse_s	(st:int, i:int, m:int) -> int	buf	Run common subexpression elimination on IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1319	opt_dce_s	(st:int, k:int, m:int) -> int	buf	Run dead code elimination using backward liveness.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1355	opt_brfold_s	(st:int, i:int, m:int) -> int	buf	Fold constant conditional branches in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1475	opt_dstore_s	(st:int, i:int, m:int) -> int	buf	Eliminate redundant dead stores in IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1522	is_licm_pure	(op:int) -> int	buf	Check whether an IR opcode is pure for loop hoisting.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1525	is_licm_memw	(op:int) -> int	buf	Check whether an IR opcode writes memory.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1528	licm_writes_dst	(op:int) -> int	buf	Check whether an instruction overwrites a given destination slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1535	licm_find_end_s	(st:int, i:int, m:int) -> int	buf	Locate the matching while_end instruction for a loop.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1552	licm_cnt_w_s	(st:int, i:int, m:int) -> int	buf	Count loop-local writes to a candidate slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1569	licm_shift_back_s	(st:int, idx:int, m:int) -> int	buf	Shift IR instructions backward after hoisting a loop invariant.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1580	licm_nz_scan_s	(st:int, k:int, m:int) -> int	buf	Verify non-zero divisor invariant inside a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1588	licm_hoist_body_s	(st:int, i:int, m:int) -> int	buf	Hoist loop-invariant instructions out of a loop body.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1629	opt_licm_s	(st:int, i:int, m:int) -> int	buf	Run loop-invariant code motion across the IR buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1644	run_optimize	(m:int) -> int	buf	Execute the full typed IR optimization pipeline.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1668	write_elf64_hdr	(m:int, mach:int, filesz:int) -> int	buf	Emit a minimal static zero-libc ELF64 header.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1682	x_off	(v:int) -> int	-	Return stack frame byte offset for a virtual slot on x86-64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1685	x_ld_rax	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rax.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1687	x_ld_rcx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rcx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1689	x_ld_rdx	(m:int, v:int) -> int	buf	Emit x86-64 load of a virtual slot into rdx.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1691	x_st_rax	(m:int, v:int) -> int	buf	Emit x86-64 store of rax into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1693	x_ld_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1695	x_ld_xmm1	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 load into xmm1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1697	x_st_xmm0	(m:int, v:int) -> int	buf	Emit x86-64 scalar f32 store from xmm0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1700	x_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit x86-64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1707	x_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit x86-64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1714	x86_emit_s	(st:int, i:int, m:int) -> int	buf	Emit x86-64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1859	emit_x86_64	(m:int) -> int	buf	Emit a complete static ELF64 x86-64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1871	a_ld_x0	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1873	a_ld_x1	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1875	a_ld_x2	(m:int, v:int) -> int	buf	Emit AArch64 load of a virtual slot into x2.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1877	a_st_x0	(m:int, v:int) -> int	buf	Emit AArch64 store of x0 into a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1879	a_ld_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1881	a_ld_s1	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 load into s1.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1883	a_st_s0	(m:int, v:int) -> int	buf	Emit AArch64 scalar f32 store from s0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1886	a_mov64_x0	(m:int, v:int) -> int	buf	Emit AArch64 64-bit immediate materialization into x0.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1894	a_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit AArch64 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1902	a_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit AArch64 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:1910	a64_emit_s	(st:int, i:int, m:int) -> int	buf	Emit AArch64 machine code for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2055	emit_aarch64	(m:int) -> int	buf	Emit a complete static ELF64 AArch64 binary from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2065	uleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of an unsigned LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2073	e_uleb	(m:int, v:int) -> int	buf	Encode an unsigned integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2076	sleb_s	(v:int, _i:int, m:int) -> int	buf	Emit one continuation byte of a signed LEB128 integer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2085	e_sleb	(m:int, v:int) -> int	buf	Encode a signed integer as LEB128 into the output buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2090	w28_tirc_w_get	(m:int, idx:int) -> int	buf	Emit Wasm32 local.get for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2092	w28_tirc_w_set	(m:int, idx:int) -> int	buf	Emit Wasm32 local.set for a virtual slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2095	w_slice_get	(m:int, dst:int, a:int, b:int, imm:int) -> int	buf	Emit Wasm32 code for slice_get_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2101	w_slice_set	(m:int, a:int, b:int, c:int, imm:int) -> int	buf	Emit Wasm32 code for slice_set_i64.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2107	wasm_emit_s	(st:int, i:int, m:int) -> int	buf	Emit Wasm32 bytecode for one IR instruction.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2183	emit_wasm32	(m:int) -> int	buf	Emit a complete WebAssembly MVP module from typed IR.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2215	compile_buf_opt	(m:int, slen:int, target:int, do_opt:int) -> int	buf	Parse, optionally optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2235	compile_buf	(m:int, slen:int, target:int) -> int	buf	Parse, optimize, and emit target output from a source buffer.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2239	streq_c	(p:int, q:int, n:int) -> int	buf	Compare a NUL-terminated C string against a literal byte sequence.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2243	w28_tirc_is_flag_check	(p:int) -> int	buf	Check whether a CLI argument equals --check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2247	is_flag_no_opt	(p:int) -> int	buf	Check whether a CLI argument equals --no-opt (exact NUL-terminated match).
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2251	is_flag_target	(p:int) -> int	buf	Check whether a CLI argument equals --target.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2255	parse_target_arg	(p:int) -> int	buf	Parse a target architecture string into a target ID.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2262	w28_tirc_write_file	(m:int, path_p:int, len:int, mode:int) -> int	openat, write, close, buf	Write the compiled output buffer to a file path.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2270	w28_tirc_emit_ok	(m:int) -> int	write, buf	Write a concise status line on successful compilation.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2281	fill_selftest_src	(m:int) -> int	buf	Populate arena memory with the built-in compiler selftest source.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2291	w28_tirc_enum_pack	(slot:int, tag:int, n_variants:int, payload:int) -> int	buf	Encode a tagged enum variant (tag, payload) into a 16-byte slot with fail-closed variant bound check.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2296	w28_tirc_enum_tag	(slot:int) -> int	buf	Read the discriminant tag from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2298	w28_tirc_enum_payload	(slot:int) -> int	buf	Read the 64-bit payload from an encoded 16-byte enum slot.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2300	w28_tirc_enum_match3	(slot:int, n_variants:int) -> int	buf	Match an encoded enum slot against 3 variants (0->10, 1->20, 2->payload) failing closed on invalid tag.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2305	w28_tirc_enum_selftest	(m:int) -> int	buf	Permanent regression guard for tagged enum pack/tag/payload/match and fail-closed out-of-range rejection.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2314	diag_line_col_s	(acc:int, i:int, m:int) -> int	buf	Accumulate 1-based line and byte column up to a source token offset.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2318	tir_diag_rc	(m:int, rc:int, path:int) -> int	buf, write	Emit a plain stderr source location for a recorded local, struct or field identifier, preserving legacy rc22.
+tools/gs-typed-ir/gs_typed_ir_compiler.gs:2335	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, exit_group	CLI entry point for gs_typed_ir_compiler; exact documented arity before input or output.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:45	w27_tf32_put_b	(b:int, o:int, v:int) -> int	-	Writes a single byte into a buffer at the given offset.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:48	put_b_pack8	(b:int, off:int, w:int, n:int) -> int	-	Writes eight consecutive bytes packed into a 64-bit value.
 tools/gs-typed-ir/gs_typed_ir_f32_3way.gs:60	ir_begin	(ir:int, caps:int) -> int	-	Initializes an empty typed f32 IR instruction buffer.

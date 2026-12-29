@@ -43,9 +43,10 @@ import "std/slice.gs"
 //   st+104 : tmp_hash
 //   st+112 : tmp_ty
 //   st+120 : tmp_val
-//   st+280 : undefined local symbol byte offset (diagnostic-only)
-//   st+288 : symbol byte length; zero means no recorded symbol diagnostic
+//   st+280 : undefined identifier byte offset (diagnostic-only)
+//   st+288 : identifier byte length; zero means no recorded diagnostic
 //   st+312 : number of complete root function bodies
+//   st+320 : undefined identifier category (0 local, 1 struct, 2 field; diagnostic-only)
 
 /// Return arena offset for the struct descriptor table.
 fn o_structs() -> int = 262144;
@@ -383,14 +384,18 @@ effect(mmap) fn w28_tirc_read_id_s(st:int, _i:int, m:int) -> int =
     st + 1 + ((_0 + _1) & 0)
   );
 
-/// Read an identifier token and return its FNV-1a hash.
-effect(mmap) fn w28_tirc_read_id(m:int) -> int =
-  let _0 = w28_tirc_skip_ws(m) in let pos = w28_tirc_st_g(m, 56) in
+/// Read an identifier at the current cursor, without additional whitespace skipping.
+effect(mmap) fn w28_tirc_read_id_at_cursor(m:int) -> int =
+  let pos = w28_tirc_st_g(m, 56) in
   let n = w28_tirc_st_g(m, 0) in
   (pos >= n || w28_tirc_is_id0(w28_tirc_ub(m, pos)) == 0) ? 0 : (
     let _1 = w28_tirc_st_s(m, 104, fnv_init()) in let cnt = iterate(w28_tirc_read_id_s, 128, 0 + _1, m) in
     (cnt > 0) ? w28_tirc_st_g(m, 104) : 0
   );
+
+/// Read an identifier token and return its FNV-1a hash.
+effect(mmap) fn w28_tirc_read_id(m:int) -> int =
+  let _0 = w28_tirc_skip_ws(m) in w28_tirc_read_id_at_cursor(m + (_0 & 0));
 
 /// Accumulate one decimal digit into an integer literal.
 effect(mmap) fn w28_tirc_read_int_s(st:int, _i:int, m:int) -> int =
@@ -511,13 +516,17 @@ effect(mmap) fn w28_tirc_parse_struct(m:int) -> int =
   );
 
 // === Operand / Expression Parser (returns slot; sets st+112 = type) ===
-/// Record the first undefined local-symbol token while preserving legacy rc22.
-effect(mmap) fn mark_undefined_symbol(m:int, pos:int, len:int) -> int =
+/// Record the first undefined identifier token and category while preserving legacy rc22.
+effect(mmap) fn mark_undefined_identifier(m:int, pos:int, len:int, kind:int) -> int =
   let prior = w28_tirc_st_g(m, 48) in
   let _d = (prior == 0 && w28_tirc_st_g(m, 288) == 0 && len > 0) ?
-    (w28_tirc_st_s(m, 280, pos) + w28_tirc_st_s(m, 288, len)) : 0 in
+    (w28_tirc_st_s(m, 280, pos) + w28_tirc_st_s(m, 288, len) + w28_tirc_st_s(m, 320, kind)) : 0 in
   let _e = w28_tirc_st_s(m, 48, 22) in
   (_d + _e) & 0;
+
+/// Record the first undefined local-symbol token with unchanged rc22 diagnostics.
+effect(mmap) fn mark_undefined_symbol(m:int, pos:int, len:int) -> int =
+  mark_undefined_identifier(m, pos, len, 0);
 
 /// Parse an atomic expression operand into a temp slot.
 effect(mmap) fn parse_atom(m:int) -> int =
@@ -544,13 +553,17 @@ effect(mmap) fn parse_atom(m:int) -> int =
 // Parse StructName.field -> returns field index (or -1 + sets err=22)
 /// Parse a struct field access expression.
 effect(mmap) fn parse_struct_field_ref(m:int) -> int =
-  let sh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 46) in
-  let fh = w28_tirc_read_id(m) in
+  let _sw = w28_tirc_skip_ws(m) in let spos = w28_tirc_st_g(m, 56) in
+  let sh = w28_tirc_read_id_at_cursor(m + (_sw & 0)) in
+  let slen = w28_tirc_st_g(m, 56) - spos in let _0 = w28_tirc_expect_c(m, 46) in
+  let _fw = w28_tirc_skip_ws(m) in let fpos = w28_tirc_st_g(m, 56) in
+  let fh = w28_tirc_read_id_at_cursor(m + (_fw & 0)) in
+  let flen = w28_tirc_st_g(m, 56) - fpos in
   (w28_tirc_st_g(m, 48) != 0 || sh == 0 || fh == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 0 - 1) : (
     let si = find_struct(m, sh) in
-    (si < 0) ? (let _e = w28_tirc_st_s(m, 48, 22) in 0 - 1) : (
+    (si < 0) ? (let _e = mark_undefined_identifier(m, spos, slen, 1) in 0 - 1 + (_e & 0)) : (
       let fi = find_field(m, si, fh) in
-      (fi < 0) ? (let _e = w28_tirc_st_s(m, 48, 22) in 0 - 1) : (fi + (_0 & 0))
+      (fi < 0) ? (let _e = mark_undefined_identifier(m, fpos, flen, 2) in 0 - 1 + (_e & 0)) : (fi + (_0 & 0))
     )
   );
 
@@ -2202,7 +2215,7 @@ effect(mmap) fn emit_wasm32(m:int) -> int =
 effect(mmap) fn compile_buf_opt(m:int, slen:int, target:int, do_opt:int) -> int =
   let _0 = w28_tirc_zero_mem(m + w28_tirc_o_st(), 256) in let _1 = w28_tirc_st_s(m, 0, slen) in
   let _root = w28_tirc_st_s(m, 312, 0) in
-  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) in
+  let _d = w28_tirc_st_s(m, 280, 0) + w28_tirc_st_s(m, 288, 0) + w28_tirc_st_s(m, 320, 0) in
   let _2 = iterate(w28_tirc_parse_top_s, 128, (_0 + _1 + _root + _d) & 0, m) in let err = w28_tirc_st_g(m, 48) in
   (err != 0) ? err :
   let end = w28_tirc_peek_c(m) in
@@ -2301,13 +2314,15 @@ effect(mmap) fn w28_tirc_enum_selftest(m:int) -> int =
 effect(mmap) fn diag_line_col_s(acc:int, i:int, m:int) -> int =
   w28_tirc_ub(m, i) == 10 ? ((((acc >> 32) + 1) << 32) | 1) : (acc + 1);
 
-/// Emit a plain stderr source location for a recorded local symbol, preserving legacy rc22.
+/// Emit a plain stderr source location for a recorded local, struct or field identifier, preserving legacy rc22.
 effect(mmap, write) fn tir_diag_rc(m:int, rc:int, path:int) -> int =
   let pos = w28_tirc_st_g(m, 280) in
-  let len = w28_tirc_st_g(m, 288) in
+  let len = w28_tirc_st_g(m, 288) in let kind = w28_tirc_st_g(m, 320) in
   (rc != 22 || len <= 0 || pos < 0 || pos + len > w28_tirc_st_g(m, 0)) ? rc : (
     let lc = iterate(diag_line_col_s, pos, (1 << 32) | 1, m) in
-    let _a = sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in
+    let _a = (kind == 1) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_STRUCT file=", 46) :
+      (kind == 2) ? sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_FIELD file=", 45) :
+      sys_write(2, "GS_TYPED_IR=FAIL code=E_UNDEFINED_SYMBOL file=", 46) in
     let _b = sys_write(2, path, bslice_cstr_len(path, 4096)) in
     let _c = sys_write(2, " line=", 6) + sys_write_i64(2, lc >> 32) in
     let _d = sys_write(2, " column=", 8) + sys_write_i64(2, lc & 4294967295) in

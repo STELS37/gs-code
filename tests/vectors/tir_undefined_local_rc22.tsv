@@ -23,8 +23,8 @@ unknown-intrinsic	23	-	-	-	-	fn main()->i64{return not_an_intrinsic(1);}
 type-mismatch	21	-	-	-	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
 missing-operand	23	-	-	-	-	fn main()->i64{let a:i64=3;return a + ;}
 missing-delimiter	23	-	-	-	-	fn main()->i64{return missing + ;}
-unknown-struct-field	22	-	-	-	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent);}
-unknown-struct	22	-	-	-	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Unknown.x);}
+unknown-struct-field	22	field	1	66	absent	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent);}
+unknown-struct	22	struct	1	64	Unknown	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Unknown.x);}
 valid-local	0	-	-	-	-	fn main()->i64{let x:i64=3;return x;}
 valid-arithmetic	0	-	-	-	-	fn main()->i64{let a:i64=5;let b:i64=7;return a+b;}
 valid-assign	0	-	-	-	-	fn main()->i64{let a:i64=3;assign(a,9);return a;}

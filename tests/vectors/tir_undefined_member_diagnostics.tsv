@@ -1,0 +1,45 @@
+#id	rc	kind	line	byte_column	symbol	result	source_escaped
+get-0	22	struct	1	70	Missing	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Missing.x);}
+set-0	22	struct	1	63	Missing	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,Missing.x,3);return 1;}
+get-1	22	field	1	72	absent	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent);}
+set-1	22	field	1	65	absent	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.absent,3);return 1;}
+get-2	22	struct	1	70	r	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,r.x);}
+set-2	22	struct	1	63	r	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,r.x,3);return 1;}
+get-3	22	field	1	72	X	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.X);}
+set-3	22	field	1	65	X	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.X,3);return 1;}
+trivia-0	22	struct	2	2	Missing	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);let v:i64=get(p, // prior comment Missing\n Missing . x);return v;}
+trivia-1	22	field	2	2	absent	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);let v:i64=get(p,R. // absent\r\n\tabsent);return v;}
+trivia-2	22	struct	2	2	Missing	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);let v:i64=get(p, \r\n\tMissing\r\n . // x\r\n x);return v;}
+trivia-3	22	field	2	3	unused	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);let v:i64=get(p,R \t. \r\n  unused);return v;}
+same-name-other-struct	22	field	1	86	other	-	struct R{x:i64} struct S{other:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.other);}
+unknown-owner-existing-field	22	struct	1	70	Foreign	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Foreign.y);}
+dead-branch-typed-ref	22	field	1	81	lost	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);if(0){let a:i64=get(p,R.lost);}return 3;}
+set-in-loop	22	struct	1	76	Unknown	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);for(i,0,1,1){set(p,Unknown.x,1);}return 0;}
+malformed-0	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.);}
+malformed-1	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R x);}
+malformed-2	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent;}
+malformed-3	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.lost,1) return 0;}
+malformed-4	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Missing.);}
+malformed-5	23	-	-	-	-	-	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);return get(p,.x);}
+local-control	22	local	1	23	missing	-	fn main()->i64{return missing;}
+type-control	21	-	-	-	-	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
+valid-0	0	-	-	-	-	16	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,7);set(p,R.y,9);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
+valid-1	0	-	-	-	-	-1	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,-4);set(p,R.y,3);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
+valid-2	0	-	-	-	-	579	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,123);set(p,R.y,456);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
+valid-3	0	-	-	-	-	-5	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,0);set(p,R.y,-5);let a:i64=get(p,R.x);let b:i64=get(p,R.y);return a+b;}
+multi-struct	0	-	-	-	-	12	struct R{x:i64} struct S{y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,12);return get(p,S.y);}
+comment-trivia-valid	0	-	-	-	-	8	struct R{x:i64,y:i64} fn main()->i64{let p:ptr=arena(0);set(p,R . x,8);\r\n\treturn get(p, R. // actual x\r\n x);}
+new-struct-underscore	22	struct	3	2	_Missing2	-	struct Record{x:i64}\r\nfn main()->i64{let p:ptr=arena(0);set(p,\r\n\t_Missing2 . x,7);return 1;}
+new-field-underscore	22	field	3	4	_lost2	-	struct Record{x:i64} struct Other{_lost2:i64}\nfn main()->i64{let p:ptr=arena(0);return get(p,Record. // _lost2\r\n\t  _lost2);}
+new-field-case	22	field	3	2	Absent2	-	struct R{x:i64}\nfn main()->i64{let p:ptr=arena(0);let v:i64=get(p,R . // Absent2\n Absent2);return v;}
+new-struct-priority	22	struct	1	63	NoOwner	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);if(1){set(p,NoOwner.unknown,3);}return 0;}
+new-struct-comment	22	struct	2	2	MissingOwner	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);let v:i64=get(p,// MissingOwner\n\tMissingOwner . x);return v;}
+new-field-other-owner	22	field	1	80	shared	-	struct R{a:i64} struct S{shared:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.shared,8);return 0;}
+new-first-member-over-value	22	field	1	59	absent	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.absent,missing_value);return 0;}
+new-local-control-rhs	22	local	1	31	local_missing	-	fn main()->i64{let result:i64=local_missing;return result;}
+new-local-control-set	22	local	1	61	missing_value	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.x,missing_value);return 1;}
+new-local-first-malformed	23	-	-	-	-	-	struct R{x:i64} fn main()->i64{return get(missing,Missing.x);}
+new-missing-trailing-delimiter	23	-	-	-	-	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);set(p,R.absent,1;return 0;}
+new-valid-two-records	0	-	-	-	-	24	struct R{x:i64} struct S{x:i64} fn main()->i64{let p:ptr=arena(0);let q:ptr=arena(64);set(p,R.x,31);set(q,S.x,-7);let a:i64=get(p,R.x);let b:i64=get(q,S.x);return a+b;}
+new-valid-f32-member	0	-	-	-	-	1065353216	struct R{x:f32} fn main()->i64{let p:ptr=arena(0);let f:f32=f32_from_bits(1065353216);set(p,R.x,f);let g:f32=get(p,R.x);return f32_bits(g);}
+new-valid-ptr-member	0	-	-	-	-	-42	struct Node{x:i64} struct Header{n:ptr} fn main()->i64{let p:ptr=arena(0);let q:ptr=arena(64);set(q,Node.x,-42);set(p,Header.n,q);let r:ptr=get(p,Header.n);return get(r,Node.x);}
