@@ -1,0 +1,85 @@
+Literal byte-pattern search — bounded native standalone local example
+
+This stdin-only application locates every exact occurrence of one caller
+specified nonempty byte pattern in bounded opaque raw input. The single CLI
+argument is a canonical lowercase hexadecimal spelling of 1..16 pattern
+bytes (2..32 ASCII hex digits, even length). Empty argument, odd length,
+uppercase, whitespace, 0x prefix, signs, other characters, too long or
+additional arguments reject before allocation or reading. No argument is
+a filename, regex, wildcard, protocol or a text query. NUL, LF, CR and any
+non-UTF-8 sequence are ordinary bytes. No Unicode or locale interpretation,
+normalization, external file or persistent data access is implemented.
+
+  local_byte_pattern_search_core.gs   bounded pattern argument and exact-match preparation
+  local_byte_pattern_search.gs        fixed single-argument native entry
+The application uses the existing std/codec_base.gs scalar nibble helper,
+with a lowercase-only application rule. It validates the complete bounded
+C-string first, then decodes into a disjoint caller-owned pattern region.
+The argument scan examines at most 33 bytes and stops at NUL. The input is
+captured in full before matching. Every possible starting offset is considered
+in order, even after a match, so overlaps are retained. The complete result
+is prepared in a disjoint caller-owned display region and published once.
+Scratch regions in one 32768-byte mapping: raw input [0,4097) incl overflow
+probe, pattern [4160,4176), display [8192,32768). A valid input can have at
+most 4096 matches and each decimal offset plus LF is at most five bytes;
+the display decision checks the 20480-byte bound. The core returns a
+nonnegative display byte length or -8 for invalid caller geometry. It has
+no I/O. Search result is never a hash or probabilistic equality.
+
+Build in a pinned x86-64 Linux source checkout:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for c in a b; do
+    "$S" --det-compile examples/pure-gs/local_byte_pattern_search.gs "$D/search.$c" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_byte_pattern_search_core.gs --dep std/codec_base.gs --dep std/hdr_status.gs --dep std/math.gs
+    "$S" --check-elf64 "$D/search.$c"
+    chmod u+x "$D/search.$c"
+  done
+  cmp "$D/search.a" "$D/search.b"
+  printf 'ababa' >"$D/ascii"
+  printf '0\n2\n' >"$D/want"
+  env -i PATH="" "$D/search.a" 616261 <"$D/ascii" >"$D/out"
+  cmp "$D/want" "$D/out"
+  printf '\000\377\000\377\000' >"$D/binary"
+  env -i PATH="" "$D/search.a" 00ff00 <"$D/binary" >"$D/out"
+  cmp "$D/want" "$D/out"
+
+Both commands return RC0 and empty stderr, with exact LF-terminated decimal
+output lines 0 and 2. Offsets are zero-based **byte** positions in ascending
+order and without leading zeroes. A match can intersect an earlier match.
+No match, empty raw input, or valid pattern longer than input is successful
+with no output bytes. Raw input cap is 4096 bytes; reads are at most 64 bytes
+with a one-byte overflow probe. Complete capture means an oversized input
+rejects even if the pattern already matches an early prefix. Matching output
+never includes actual data or pattern bytes, only offsets.
+
+Normal CLI statuses: 0 complete ascending match offsets (possibly empty);
+3 input limit; 6 read error; 7 returned output error or short count;
+8 internal error; 9 invalid pattern argument (before reading). Diagnostic
+text is the indicated phrase with LF. Argument/size/read/internal errors
+emit no success stdout. A returned short write may leave a partial display
+on otherwise valid input; require rc0. A valid no-match result attempts a
+zero-count write; unavailable stdout returns rc7 on the tested native system.
+Signal termination before syscall return is outside this normal table.
+
+The mapped gate joins 106 raw input records and 1081 pattern cases by exact
+input SHA. The finite exhaustive set is every raw sequence of length 0..5
+over bytes 00/ff with each nonempty pattern of length 1..3 over the same
+alphabet (63 x 14 = 882), plus 199 distinct cases. Exact independent offset
+lists and display SHA cover overlap, absent/long patterns, limits and byte
+boundaries. Both copies execute all cases, including 542 no-match cases,
+five raw-cap rejections and a total of 26789 match lines per copy.
+A separate pure fixture checks all 256 single-byte patterns, every supported
+width, 22 malformed/terminated C-string/pointer/decode controls, 15 ordered
+same-memory result/recovery cases, four invalid geometry checks, three conservative display-bound/sticky-state controls and 8177
+individually checked dense offsets per copy on one- and sixteen-byte patterns.
+Both native CLI copies verify invalid arguments, normal closed descriptors
+and the two documented examples. This is native bounded source evidence
+only, not general search/regex semantics, installed software, other target
+backend, or complete application lifecycle readiness.
+
+Normative expected local gate result:
+GS_APP_LOCAL_BYTE_PATTERN_SEARCH=PASS inputs=106 cases=1081 exhaustive=882 extra=199 valid=1076 cap_reject=5 no_match=542 match_lines=26789 runs=2162 parser_single=256 parser_width=16 parser_controls=22 reuse=30 geometry=8 display_guard=6 dense_offsets=16354 argv_rejects=50 io_controls=10 doc_samples=4 det=2/2 target=x86_64-linux-elf64

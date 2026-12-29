@@ -1,0 +1,81 @@
+Bounded native byte-window extractor — standalone local example
+
+This stdin-only application copies exactly LENGTH bytes starting at zero-based
+byte OFFSET from a caller-provided opaque input stream. It accepts exactly
+two separate arguments, OFFSET and LENGTH, each a canonical ASCII decimal
+integer in 0..4096. "0" is accepted; empty arguments, leading zeroes, signs,
+spaces, prefixes, attached options, names, extra arguments and values outside
+0..4096 are rejected before allocation or reading. No argument is a filename.
+The application opens no files and neither interprets nor normalizes bytes.
+NUL and invalid UTF-8 bytes are payload, not boundaries. OFFSET and LENGTH
+are byte counts, never Unicode scalars, characters, lines or graphemes.
+
+  local_byte_window_core.gs  bounded argument parser and application range check
+  local_byte_window.gs       fixed two-argument CLI and raw stdin/stdout
+The core checks the complete app-domain range with the existing
+std/slice.gs bslice_in_bounds predicate. That predicate uses cap-off,
+rather than overflowing offset+length; no new generic slice or decimal API
+is added. The argument parser inspects at most five bytes of a readable
+C-string and stops at NUL. The app captures the complete raw input
+(up to 4096 bytes) before deciding whether the requested window fits. It
+performs one success write from the validated original input bytes.
+A window of length zero is valid at or before the actual end of input,
+but an offset beyond the actual end is invalid even for zero length.
+
+Build in a pinned x86-64 Linux source checkout:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for c in a b; do
+    "$S" --det-compile examples/pure-gs/local_byte_window.gs "$D/window.$c" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_byte_window_core.gs --dep std/slice.gs
+    "$S" --check-elf64 "$D/window.$c"
+    chmod u+x "$D/window.$c"
+  done
+  cmp "$D/window.a" "$D/window.b"
+  printf 'abcdef' >"$D/ascii"
+  printf 'cde' >"$D/ascii.want"
+  env -i PATH="" "$D/window.a" 2 3 <"$D/ascii" >"$D/out"
+  cmp "$D/ascii.want" "$D/out"
+  printf '\000A\377B\000C' >"$D/binary"
+  printf 'A\377B\000' >"$D/binary.want"
+  env -i PATH="" "$D/window.a" 1 4 <"$D/binary" >"$D/out"
+  cmp "$D/binary.want" "$D/out"
+
+Both commands exit 0 with empty stderr. The first result is exactly cde
+without a final LF; the second is exact bytes 41 ff 42 00 (hex).
+An empty valid window emits no bytes.
+
+Normal statuses: 0 success; 3 input limit; 4 window outside input; 6 read
+error; 7 returned output error or short count; 8 internal error; 9 invalid
+window arguments. The diagnostic text is the indicated phrase with LF.
+Invalid arguments reject before reading, even if raw input would be
+oversized or unavailable. For valid arguments the actual input cap and read
+error take precedence over range checking. Reads are at most 64 bytes with a
+one-byte overflow probe. A request for an early window still rejects an
+oversized input, rather than silently accepting a prefix. Argument, raw,
+range or internal errors emit no success stdout. A returned short output
+write may leave a partial prefix on otherwise valid input: require rc0.
+An empty valid window still attempts a zero-count write; an unavailable
+stdout returns rc7 on the tested native system. Signal termination before
+a syscall returns is outside the normal status table.
+
+The mapped gate joins 56 fixed raw inputs to 1932 distinct range cases,
+including all small input lengths 0..8 with offsets/lengths through n+1,
+actual input boundaries, NUL, all-byte/opaque payloads, complete max-cap
+input and oversized rejection precedence. Input and expected output are
+pinned by bytes and SHA. A separate local byte-slice oracle builds the
+expected output from the actual fixture raw bytes and compares the SHA and
+whole result of both deterministic native copies. The pure native fixture
+crosses the independent small bounded range cube (283140 checks per copy),
+1000 boundary triples incl signed extrema, every canonical argument
+0..4096, and 23 explicit malformed/C-string/pointer controls. Both CLI
+copies check invalid argv, error precedence, closed descriptors and the
+two documented sample byte sequences. This is native bounded source evidence
+only, not a general file extractor, install/update mechanism, universal
+backend readiness, or full application lifecycle claim.
+
+Normative expected local gate result:
+GS_APP_LOCAL_BYTE_WINDOW=PASS inputs=56 cases=1932 valid=1243 range_reject=677 input_reject=12 runs=3864 range_small=283140 range_edges=1000 canonical_args=4097 pure_invalid_args=23 argv_rejects=56 io_controls=12 doc_samples=4 det=2/2 target=x86_64-linux-elf64

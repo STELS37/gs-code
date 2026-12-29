@@ -1,0 +1,92 @@
+Reversible equal-half / alternating byte layout — bounded native local example
+
+This standalone application permutes one bounded opaque stdin byte sequence.
+It has exactly two mode spellings, selected by one separate CLI argument:
+
+  interleave: input A0 A1 ... A(h-1) B0 B1 ... B(h-1)
+              output A0 B0 A1 B1 ... A(h-1) B(h-1)
+  deinterleave: input A0 B0 A1 B1 ... A(h-1) B(h-1)
+                output A0 A1 ... A(h-1) B0 B1 ... B(h-1)
+
+Here h is half the complete input byte length, not an external count or
+header. Input length must be even. Both transformations are exact inverses
+on every valid bounded byte sequence; they never add, remove, duplicate or
+reinterpret bytes. NUL, high bytes, invalid UTF-8 and line separators are
+ordinary payload. There is no format header, codec, cryptographic operation,
+compression, protocol, text parsing, file selection or hidden persistence.
+
+  local_byte_pair_layout_core.gs   bounded mode parser and caller-owned byte permutation
+  local_byte_pair_layout.gs        native stdin-only layout entry
+The mode parser compares the exact lowercase spelling and terminating NUL,
+stopping at the first mismatch. It accepts neither aliases nor options.
+The core reads immutable input [0,4097) (including overflow-probe reserve)
+and writes to disjoint output [8192,12288) in caller-owned 12288-byte
+scratch. It returns nonnegative exact output length (equal to input size),
+-4 for odd input size or -8 for invalid caller geometry. It has no I/O.
+The CLI captures all bounded input before shape validation, then writes
+the complete resulting byte sequence exactly once.
+
+Build in a pinned x86-64 Linux source checkout:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for c in a b; do
+    "$S" --det-compile examples/pure-gs/local_byte_pair_layout.gs "$D/layout.$c" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_byte_pair_layout_core.gs
+    "$S" --check-elf64 "$D/layout.$c"
+    chmod u+x "$D/layout.$c"
+  done
+  cmp "$D/layout.a" "$D/layout.b"
+  printf 'abcXYZ' >"$D/ascii"
+  printf 'aXbYcZ' >"$D/ascii.want"
+  env -i PATH="" "$D/layout.a" interleave <"$D/ascii" >"$D/out"
+  cmp "$D/ascii.want" "$D/out"
+  env -i PATH="" "$D/layout.a" deinterleave <"$D/out" >"$D/again"
+  cmp "$D/ascii" "$D/again"
+  printf '\000\377\001\200' >"$D/binary"
+  printf '\000\001\377\200' >"$D/binary.want"
+  env -i PATH="" "$D/layout.a" interleave <"$D/binary" >"$D/out"
+  cmp "$D/binary.want" "$D/out"
+  env -i PATH="" "$D/layout.a" deinterleave <"$D/out" >"$D/again"
+  cmp "$D/binary" "$D/again"
+
+All commands exit 0 with empty stderr. The ASCII example has no added LF
+or other terminator. The binary example interleaves hex bytes 00 ff 01 80
+as 00 01 ff 80 and reverses them exactly.
+
+Normal statuses: 0 transformed bytes; 3 input limit; 4 odd byte count;
+6 read error; 7 returned output error or short count; 8 internal error;
+9 invalid layout argument. Diagnostic text is the indicated phrase with LF.
+No argument, additional arguments, empty string, uppercase, prefix, leading
+or trailing spaces, filenames and options are rejected before allocation or
+reading. Raw input limit is 4096 bytes; reads are at most 64 bytes with a
+one-byte overflow probe. Complete capture means oversized input is rejected
+before odd-size classification. Empty raw input is valid in both modes with
+zero bytes. Grammar/argument/read/input/odd/internal errors emit no success
+stdout. Returned short output writes may leave a partial prefix on otherwise
+valid input; require rc0. Empty valid output still attempts a zero-count write;
+unavailable stdout returns rc7 on the tested native system. Signal
+termination before a syscall returns is outside the normal status table.
+
+The mapped gate verifies 426 unique raw inputs, including 364 exhaustive
+sequences of length 0..5 over opaque bytes 00, 01 and ff and 62 additional
+boundary/opaque cases. It checks the fixed input and both result SHA-256
+oracles, independently reconstructs exact expected output bytes, compares
+both modes of both copies and re-feeds every actual valid output through
+the opposite mode. This includes 123 even successes, 300 odd rejects and
+three oversized rejects, with 1704 direct and 492 inverse executions.
+The pure native fixture exhausts all 65,536 ordered opaque byte pairs in two
+distinct positions of a six-byte source, compares both direct permutations
+and both actual-output inverse directions (262144 transforms per copy).
+It also checks full 4096-byte layouts in both modes and their inverses,
+20 exact mode parser/C-string controls, eight invalid/zero geometry cases
+and nonoverlapping sentinels. Both copies execute invalid argument and
+normal closed descriptor tests and both documented reversible examples.
+This is native bounded source evidence only, not a general media/layout
+format, installed software, other target backend, or full application
+lifecycle readiness.
+
+Normative expected local gate result:
+GS_APP_LOCAL_BYTE_PAIR_LAYOUT=PASS cases=426 exhaustive=364 extra=62 valid=123 odd_reject=300 cap_reject=3 direct_runs=1704 inverse_runs=492 pair_cases=65536 pair_transforms_per_copy=262144 max_transforms=8 parser_controls=40 geometry_zero=16 argv_rejects=38 io_controls=12 doc_samples=8 det=2/2 target=x86_64-linux-elf64

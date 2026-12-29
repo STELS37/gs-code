@@ -1,0 +1,77 @@
+import "examples/pure-gs/local_byte_window_core.gs"
+
+/// Enumerate a bounded small cube independently using safe direct integer addition.
+fn wq_small(ok:int,i:int)->int =
+  ok!=1 ? 0 :
+  let n=i/4356 in let off=(i/66)%66 in let len=i%66 in
+  let want=off+len<=n ? len : -4 in bw_range(n,off,len)==want ? 1 : 0;
+
+/// Ten explicit boundary values, including signed i64 extrema outside the app domain.
+fn wq_value(i:int)->int =
+  i==0 ? (-9223372036854775807-1) : i==1 ? -4097 : i==2 ? -1 :
+  i==3 ? 0 : i==4 ? 1 : i==5 ? 4094 : i==6 ? 4095 : i==7 ? 4096 :
+  i==8 ? 4097 : 9223372036854775807;
+
+/// Independent boundary-domain check, then exact arithmetic only inside safe bounded values.
+fn wq_edges(ok:int,i:int)->int =
+  ok!=1 ? 0 :
+  let n=wq_value(i/100) in let off=wq_value((i/10)%10) in let len=wq_value(i%10) in
+  let want=(n<0 || n>4096 || off<0 || off>4096 || len<0 || len>4096) ? -8 :
+    off+len<=n ? len : -4 in bw_range(n,off,len)==want ? 1 : 0;
+
+/// Positive decimal scales for at most four independently rendered digits.
+fn wq_pow(i:int)->int = i==0 ? 1 : i==1 ? 10 : i==2 ? 100 : 1000;
+/// Store one high-to-low decimal digit in the caller's fixture.
+effect(mmap) fn wq_digit(p:int,i:int,v:int,width:int)->int =
+  p+(buf_set_byte(p,i,48+(v/wq_pow(width-i-1))%10)&0);
+/// Observe one independently generated digit after the parser returns.
+effect(mmap) fn wq_digit_check(ok:int,i:int,p:int,v:int,width:int)->int =
+  ok==1 && buf_byte(p,i)==48+(v/wq_pow(width-i-1))%10 ? 1 : 0;
+/// Verify every canonical argument 0..4096; nonzero trailing sentinel after NUL is ignored, all bytes unmodified.
+effect(mmap) fn wq_arg_one(ok:int,v:int,p:int)->int =
+  ok!=1 ? 0 :
+  let width=v<10 ? 1 : v<100 ? 2 : v<1000 ? 3 : 4 in
+  let a=buf_set_u64(p,0,6365935209750747224) in
+  let q=iterate(wq_digit,width,p+(a&0),v,width) in
+  let z=buf_set_byte(q,width,0) in
+  let parsed=bw_arg(q+(z&0)) in
+  parsed==v && buf_byte(q,width)==0 && buf_byte(q,width+1)==88 &&
+  iterate(wq_digit_check,width,1,q,v,width)==1 ? 1 : 0;
+
+/// Store one exact malformed or terminated synthetic C-string; compare unchanged backing word.
+effect(mmap) fn wq_fixture(p:int,raw:int,want:int)->bool =
+  let z=buf_set_u64(p,0,raw) in
+  bw_arg(p+(z&0))==want && buf_u64(p,0)==raw;
+
+/// Cover explicit malformed spellings, value caps and embedded NUL semantics in caller-backed test words.
+effect(mmap) fn wq_invalid(p:int)->bool =
+  bw_arg(0)==-1 && bw_arg(-1)==-1 &&
+  wq_fixture(p,0,-1) &&
+  wq_fixture(p,12336,-1) &&
+  wq_fixture(p,12592,-1) &&
+  wq_fixture(p,12587,-1) &&
+  wq_fixture(p,12589,-1) &&
+  wq_fixture(p,12576,-1) &&
+  wq_fixture(p,8241,-1) &&
+  wq_fixture(p,3288625,-1) &&
+  wq_fixture(p,3302705,-1) &&
+  wq_fixture(p,926494772,-1) &&
+  wq_fixture(p,960051513,-1) &&
+  wq_fixture(p,206966894641,-1) &&
+  wq_fixture(p,228509037105,-1) &&
+  wq_fixture(p,3279153,-1) &&
+  wq_fixture(p,3279409,-1) &&
+  wq_fixture(p,255,-1) &&
+  wq_fixture(p,43459,-1) &&
+  wq_fixture(p,25148030860210228,4096) &&
+  wq_fixture(p,431130542129,1) &&
+  wq_fixture(p,7864368,0) &&
+  wq_fixture(p,15540725856023089,-1);
+
+/// Run bounded native pure argument/range fixture with explicit process status.
+effect(mmap,exit) fn main()->int =
+  iterate(wq_small,283140,1)!=1 ? sys_exit(91) :
+  iterate(wq_edges,1000,1)!=1 ? sys_exit(92) :
+  let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(99) :
+  iterate(wq_arg_one,4097,1,p)!=1 ? sys_exit(93) :
+  wq_invalid(p)==false ? sys_exit(94) : sys_exit(0);

@@ -1132,6 +1132,38 @@ examples/pure-gs/ex_slteshka_parity_guard.gs:15	ex_slteshka_parity_guard	(buf: i
 examples/pure-gs/examples_bench_master_gate.gs:4	eg_res	(buf: ints, rc: int, v1: int) -> ints	-	Write status code rc and value v1 into the benchmark result buffer buf.
 examples/pure-gs/examples_bench_master_gate.gs:8	eg_sum	(buf: ints) -> int	-	Sum the example benchmark result entries stored in buf.
 examples/pure-gs/examples_bench_master_gate.gs:21	examples_bench_master_gate	(buf: ints) -> ints	-	Execute the examples benchmark master gate over buffer buf.
+examples/pure-gs/local_byte_pair_layout.gs:5	bl_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
+examples/pure-gs/local_byte_pair_layout.gs:13	bl_run	()->int	mmap,read,write	Publish the complete prepared byte layout with one exact success write.
+examples/pure-gs/local_byte_pair_layout.gs:23	bl_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_pair_layout.gs:33	main	()->int	mmap,read,write,exit	Dispatch the exact chosen bounded byte permutation, with explicit process exit.
+examples/pure-gs/local_byte_pair_layout_core.gs:5	bl_mode_byte	(i:int,mode:int)->int	-	Exact expected byte of one fixed application mode, including its terminating NUL.
+examples/pure-gs/local_byte_pair_layout_core.gs:10	bl_arg_step	(ok:int,i:int,p:int,mode:int)->int	buf	Match one byte, stopping immediately after the first mismatch.
+examples/pure-gs/local_byte_pair_layout_core.gs:15	bl_arg	(p:int)->int	buf	Inspect at most the selected spelling plus its NUL (11 or 13 bytes).
+examples/pure-gs/local_byte_pair_layout_core.gs:21	bl_interleave	(p:int,i:int,half:int)->int	buf	Copy one pair from contiguous equal halves A/B into consecutive alternating byte positions.
+examples/pure-gs/local_byte_pair_layout_core.gs:27	bl_deinterleave	(p:int,i:int,half:int)->int	buf	Copy one alternating pair into the corresponding positions of contiguous equal halves A/B.
+examples/pure-gs/local_byte_pair_layout_core.gs:34	bl_prepare	(p:int,n:int,mode:int)->int	buf	Return exact output size (equal to n), -4 for odd input size or -8 for invalid caller geometry.
+examples/pure-gs/local_byte_pattern_search.gs:5	ps_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
+examples/pure-gs/local_byte_pattern_search.gs:13	ps_run	()->int	mmap,read,write	Publish the complete prepared offset display with one exact success write.
+examples/pure-gs/local_byte_pattern_search.gs:24	ps_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_pattern_search.gs:33	main	()->int	mmap,read,write,exit	Find all exact overlapping opaque-byte occurrences, with explicit process exit.
+examples/pure-gs/local_byte_pattern_search_core.gs:8	ps_nibble	(c:int)->int	-	Accept only canonical lowercase hexadecimal nibbles, reusing the existing scalar decoder.
+examples/pure-gs/local_byte_pattern_search_core.gs:11	ps_arg_step	(state:int,i:int,p:int)->int	buf	Scan a readable C-string once; negative state is terminal, -1 malformed, -(width+1) completed.
+examples/pure-gs/local_byte_pattern_search_core.gs:19	ps_arg_width	(p:int)->int	buf	Read at most 33 bytes and stop at its first NUL; return width or -1.
+examples/pure-gs/local_byte_pattern_search_core.gs:24	ps_decode_step	(ok:int,i:int,arg:int,out:int)->int	buf	Decode one previously validated pair into caller-owned pattern storage; reject inconsistent input.
+examples/pure-gs/local_byte_pattern_search_core.gs:30	ps_decode	(arg:int,out:int,width:int)->int	buf	Decode only a validated fixed-width argument; source and destination must be disjoint.
+examples/pure-gs/local_byte_pattern_search_core.gs:35	ps_match_byte	(ok:int,i:int,src:int,pattern:int)->int	buf	Observe one exact opaque input and pattern byte.
+examples/pure-gs/local_byte_pattern_search_core.gs:39	ps_pow	(i:int)->int	-	Positive decimal scales for a bounded output position 0..4095.
+examples/pure-gs/local_byte_pattern_search_core.gs:42	ps_digit	(off:int,i:int,out:int,idx:int,digits:int)->int	buf	Write one high-to-low decimal digit into the reserved display buffer.
+examples/pure-gs/local_byte_pattern_search_core.gs:46	ps_emit	(out:int,off:int,idx:int)->int	buf	Append the canonical decimal offset and one LF; return new display byte length.
+examples/pure-gs/local_byte_pattern_search_core.gs:52	ps_step	(off:int,i:int,p:int,width:int)->int	buf	Consider every consecutive starting byte; retaining all overlapping literal matches is intentional.
+examples/pure-gs/local_byte_pattern_search_core.gs:59	ps_prepare	(p:int,n:int,width:int)->int	buf	Return nonnegative display length or -8 for invalid caller geometry; zero matches is valid.
+examples/pure-gs/local_byte_window.gs:5	bw_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
+examples/pure-gs/local_byte_window.gs:13	bw_run	()->int	mmap,read,write	After complete raw input and exact range validation, perform a sole output write.
+examples/pure-gs/local_byte_window.gs:24	bw_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_window.gs:34	main	()->int	mmap,read,write,exit	Extract an explicitly bounded byte interval from stdin; no argument ever selects a file.
+examples/pure-gs/local_byte_window_core.gs:6	bw_arg_step	(v:int,i:int,p:int)->int	buf	Negative accumulator is terminal: -1 invalid, -(value+2) completed.
+examples/pure-gs/local_byte_window_core.gs:16	bw_arg	(p:int)->int	buf	Return the requested value, or -1 for malformed spelling or value outside the app domain.
+examples/pure-gs/local_byte_window_core.gs:23	bw_range	(n:int,off:int,length:int)->int	-	The inherited byte-slice predicate uses subtraction, not potentially overflowing endpoint addition.
 examples/pure-gs/local_lf_record_dedup.gs:5	ld_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after n bytes.
 examples/pure-gs/local_lf_record_dedup.gs:12	ld_run	()->int	mmap,read,write	Capture raw stdin completely before the pure record transformation; publish once on success.
 examples/pure-gs/local_lf_record_dedup.gs:21	ld_report	(rc:int)->int	write	Emit one explicit normal status diagnostic when possible.

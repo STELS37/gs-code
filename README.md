@@ -36,4 +36,10 @@ gs --bootstrap bootstrap/stages
 
 For a small standalone native data transformation, try the [stable LF-record deduplication](examples/pure-gs/local_lf_record_dedup.txt) example with pinned source and exact local input/output checks.
 
+For a small standalone native data utility with exact byte input/output and bounded numeric arguments, try the [bounded byte-window extractor](examples/pure-gs/local_byte_window.txt).
+
+For a small standalone native data utility, try the [literal byte-pattern search](examples/pure-gs/local_byte_pattern_search.txt) example with bounded opaque input and exact overlapping byte offsets.
+
+For a small standalone native data utility, try the [reversible byte-pair layout](examples/pure-gs/local_byte_pair_layout.txt) example with exact opaque input and inverse permutation checks.
+
 Historical evolution logs and earlier README revisions remain preserved in Git history (`git log README.md`).
