@@ -1,0 +1,33 @@
+#id	expected_rc	kind	line	byte_column	symbol	source_escaped
+return-sole	22	local	1	23	missing	fn main()->i64{return missing;}
+let-sole	22	local	1	26	absent	fn main()->i64{let x:i64=absent;return x;}
+right-add	22	local	1	37	lost	fn main()->i64{let a:i64=3;return a+lost;}
+right-sub	22	local	1	37	other	fn main()->i64{let a:i64=3;return a-other;}
+right-mul	22	local	1	37	forgot	fn main()->i64{let a:i64=3;return a*forgot;}
+unary-arg	22	local	1	34	unknown_f	fn main()->i64{return f32_to_i64(unknown_f);}
+unary-result	22	local	1	39	absent_i	fn main()->i64{let v:f32=f32_from_i64(absent_i);return 0;}
+binary-right	22	local	1	62	unknown	fn main()->i64{let f:f32=f32_from_i64(2);let z:f32=f32_add(f,unknown);return 0;}
+binary-two-missing	22	local	1	34	first	fn main()->i64{let z:f32=f32_add(first,second);return 0;}
+assign-dest	22	local	1	26	lost	fn main()->i64{assign(   lost,1);return 0;}
+assign-source	22	local	1	37	absent	fn main()->i64{let a:i64=3;assign(a,absent);return a;}
+assign-two-missing	22	local	1	28	rhsfirst	fn main()->i64{assign(lost,rhsfirst);return 0;}
+select-condition	22	local	1	54	cond	fn main()->i64{let a:i64=1;let b:i64=2;return select(cond,a,b);}
+select-arm	22	local	1	58	lost	fn main()->i64{let a:i64=1;let b:i64=2;return select(a,b,lost);}
+if-condition	22	local	1	19	unknown	fn main()->i64{if(unknown){return 1;}return 0;}
+while-condition	22	local	1	32	unknown	fn main()->i64{while_bounded(2,unknown){return 1;}return 0;}
+comment-crlf-tab	22	local	3	9	absent	// absent is only text\r\nfn main()->i64{\r\n\treturn absent;\r\n}
+long-case-token	22	local	3	17	_SomeOrdinaryMissingName0	fn main()->i64{\n let first:i64=3;\n return first + _SomeOrdinaryMissingName0;\n}
+lhs-legacy	23	lhs	1	23	missing	fn main()->i64{return missing+1;}
+lhs-legacy-multiline	23	lhs	2	9	absent	fn main()->i64{\n\treturn absent + 4;\n}
+unknown-intrinsic	23	-	-	-	-	fn main()->i64{return not_an_intrinsic(1);}
+type-mismatch	21	-	-	-	-	fn main()->i64{let a:i64=f32_from_i64(3);return a;}
+missing-operand	23	-	-	-	-	fn main()->i64{let a:i64=3;return a + ;}
+missing-delimiter	23	-	-	-	-	fn main()->i64{return missing + ;}
+unknown-struct-field	22	-	-	-	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,R.absent);}
+unknown-struct	22	-	-	-	-	struct R{x:i64} fn main()->i64{let p:ptr=arena(0);return get(p,Unknown.x);}
+valid-local	0	-	-	-	-	fn main()->i64{let x:i64=3;return x;}
+valid-arithmetic	0	-	-	-	-	fn main()->i64{let a:i64=5;let b:i64=7;return a+b;}
+valid-assign	0	-	-	-	-	fn main()->i64{let a:i64=3;assign(a,9);return a;}
+valid-if	0	-	-	-	-	fn main()->i64{let c:i64=0;if(c){return 1;}return 2;}
+valid-comment	0	-	-	-	-	// missing is only a comment\r\nfn main()->i64{return 3;}
+valid-underscore	0	-	-	-	-	fn main()->i64{let _X0:i64=3;return _X0;}

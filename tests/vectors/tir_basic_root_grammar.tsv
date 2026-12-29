@@ -1,0 +1,30 @@
+#id	legacy_de3_rc	expected_rc	source_escaped
+root	0	0	fn main()->i64{return 23;}
+legacy-root	0	0	fn entry()->i64{return 7;}
+legacy-underscore	0	0	fn _compute0()->i64{return 9;}
+empty-struct	0	0	struct X{} fn main()->i64{return 5;}
+two-fields	0	0	struct X{a:i64,b:i64} fn main()->i64{return 11;}
+trailing-comma	0	0	struct X{a:i64,b:i64,} fn main()->i64{return 13;}
+struct-after-root	0	0	fn main()->i64{return 17;} struct X{a:i64}
+two-structs	0	0	struct X{a:i64} struct Y{b:i64,c:i64} fn main()->i64{return 19;}
+nested-control	0	0	fn main()->i64{if(1){if(0){return 1;}else{return 3;}}return 4;}
+loop-control	0	0	fn main()->i64{let acc:i64=0;for(i,0,3,3){assign(acc,acc+i);}return acc;}
+comment-eof	0	0	fn main()->i64{return 5;} // trailing comment
+crlf-fields	0	0	struct X{\r\n\t a:i64,\r\n\t b:i64\r\n}\r\nfn main()->i64{return 31;}
+nameless-root	0	23	fn ()->i64{return 0;}
+nameless-after-struct	0	23	struct X{a:i64} fn ()->i64{return 0;}
+multiple-roots	0	23	fn first()->i64{return 1;} fn second()->i64{return 2;}
+duplicate-root	0	23	fn main()->i64{return 1;} fn main()->i64{return 2;}
+multiple-roots-struct-between	0	23	fn first()->i64{return 1;} struct Y{a:i64} fn second()->i64{return 2;}
+missing-field-comma	0	23	struct X{a:i64 b:i64} fn main()->i64{return 0;}
+missing-field-comma-trivia	0	23	struct X{a:i64 // comment\r\n\tb:i64} fn main()->i64{return 0;}
+missing-comma-after-root	0	23	fn main()->i64{return 5;} struct X{a:i64 b:i64}
+missing-root-close	23	23	fn main()->i64{return 0;
+extra-root-close	23	23	fn main()->i64{return 0;}}
+trailing-token	23	23	fn main()->i64{return 0;} extra
+no-root	23	23	struct X{a:i64}
+no-return	23	23	fn main()->i64{let x:i64=1;}
+root-parameters	23	23	fn main(x:i64)->i64{return x;}
+bad-arrow	23	23	fn main() i64{return 0;}
+double-field-comma	23	23	struct X{a:i64,,b:i64} fn main()->i64{return 0;}
+missing-struct-close	23	23	struct X{a:i64 fn main()->i64{return 0;}
