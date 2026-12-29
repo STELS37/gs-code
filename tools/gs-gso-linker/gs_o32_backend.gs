@@ -1734,6 +1734,12 @@ fn emit_store_var(b:int, vidx:int) -> int =
   let o = 262144 + pos in
   sq(b, bslice_put_u32_le(b, o, 2240366680) + bslice_put_u32_le(b, o + 4, disp) + buf_set_u64(b, 128, pos + 8));
 
+/// Store a block local with the same full frame displacement as expression
+/// bindings. Preserve the existing compact encoding when it is signed-eight-bit.
+effect(mmap) fn emit_store_block_var(b:int,vidx:int) -> int =
+  vidx < 16 ? emit_b5(b,88,72,137,69,(256-(vidx+1)*8)&255) :
+    emit_store_var(b,vidx);
+
 effect(mmap)
 /// Pops operators until the matching ternary ':' token.
 fn op_pop_colon_step(b:int, i:int) -> int =
@@ -2150,9 +2156,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let psc = scan_until_char(b, peq + 1, blim, 59) in
             (vidx < 0 || peq >= blim || psc >= blim) ? (err(b, 51)) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
-              let disp = (256 - (vidx + 1) * 8) & 255 in
-              // pop rax (58); mov [rbp-disp], rax (48 89 45 disp)
-              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              let b2 = emit_store_block_var(b1,vidx) in
               b_wr64(b2, 240, psc + 1)
             )
           ) : (
@@ -2211,8 +2215,7 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let psc = scan_until_char(b, peq + 1, blim, 59) in
             (vidx < 0 || peq >= blim || buf_byte(b, 2621440 + peq) != 61 || psc >= blim) ? (err(b, 53)) : (
               let b1 = compile_expr_range(b, peq + 1, psc) in
-              let disp = (256 - (vidx + 1) * 8) & 255 in
-              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              let b2 = emit_store_block_var(b1,vidx) in
               b_wr64(b2, 240, psc + 1)
             )
           )))))
@@ -2652,6 +2655,10 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
+/// Compiler cache record epoch: frame-store instruction encoding changed.
+/// Old records are misses, not executable output of the corrected backend.
+fn o32_cas_format_epoch() -> int = 2;
+
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
 fn cas_try_hit(b:int, h_src:int, c_src:int) -> int =
@@ -2664,7 +2671,7 @@ fn cas_try_hit(b:int, h_src:int, c_src:int) -> int =
     let sc = buf_u64(b1, 3670032) in
     let man_len = buf_u64(b1, 3670064) in
     let stored_chk = buf_u64(b1, 3670072) in
-    (magic != 1127363407 || ver != 1 || sh != h_src || sc != c_src || man_len < 0 || man_len > 131072 || (64 + man_len) != rd) ? 0 : (
+    (magic != 1127363407 || ver != o32_cas_format_epoch() || sh != h_src || sc != c_src || man_len < 0 || man_len > 131072 || (64 + man_len) != rd) ? 0 : (
       let got_chk = cas_record_chk(b1, man_len) in
       got_chk != stored_chk ? 0 : (
         let b2 = man_len > 0 ? memcpy_buf(b1, 393216, 3670080, man_len) : b1 in
@@ -2681,7 +2688,7 @@ fn cas_store(b:int, h_src:int, c_src:int, nfns:int, nrel:int, nbytes:int, man_le
   (man_len < 0 || man_len > 131072) ? 0 : (
     let _h =
       bslice_put_u32_le(b, 3670016, 1127363407) +
-      bslice_put_u32_le(b, 3670020, 1) +
+      bslice_put_u32_le(b, 3670020, o32_cas_format_epoch()) +
       buf_set_u64(b, 3670024, h_src) +
       buf_set_u64(b, 3670032, c_src) +
       buf_set_u64(b, 3670040, nfns) +
