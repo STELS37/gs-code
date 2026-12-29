@@ -279,10 +279,15 @@ fn b58_len_ok(n: int) -> int =
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 4648).
 import "std/hdr_status.gs"
 
-/// [codec base] std b64 encoded len. Params: (in_bytes, unpadded). Returns: int (negative/non-zero signals contract error).
+/// Return the Base64 encoded ASCII character count for an input byte count; nonpositive counts return 0.
+/// Nonzero unpadded selects the unpadded count, with supported positive input up to 6917529027641081855.
+/// Zero unpadded selects the padded count (including '='), with supported positive input up to 6917529027641081853.
+/// Beyond the respective signed-int representable length domain the legacy arithmetic is retained; no valid count or error status is guaranteed.
 fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
   let safe = std_max(0, in_bytes) in
-  unpadded != 0 ? ((safe * 4 + 2) / 3) : (((safe + 2) / 3) * 4);
+  unpadded != 0 ?
+    (safe <= 6917529027641081855 ? ((safe / 3) * 4 + ((safe % 3) * 4 + 2) / 3) : ((safe * 4 + 2) / 3))
+    : (((safe + 2) / 3) * 4);
 // === end std/base64-url.gs ===
 
 // === begin std/base64.gs ===
@@ -297,14 +302,18 @@ fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
 //   s[2041]       : out_len
 //   s[2042]       : err_code (0=ok, 1=bad_mode, 2=bad_len, 3=bad_byte, 4=bad_padding)
 
-/// [codec base] std base64 enc len. Params: (n, pad). Returns: int (negative/non-zero signals contract error).
+/// Return the Base64 encoded ASCII character count for an input byte count; nonpositive counts return 0.
+/// Nonzero pad selects the padded count (including '='), with supported positive input up to 6917529027641081853.
+/// Zero pad selects the unpadded count, with supported positive input up to 6917529027641081855. The flag is the inverse of std_b64_encoded_len.
+/// Beyond the respective signed-int representable length domain the legacy arithmetic is retained; no valid count or error status is guaranteed.
 fn std_base64_enc_len(n:int, pad:int) -> int =
   let safe = std_max(0, n) in
-  pad != 0 ? (((safe + 2) / 3) * 4) : ((safe * 4 + 2) / 3);
+  pad != 0 ? (((safe + 2) / 3) * 4) :
+    (safe <= 6917529027641081855 ? ((safe / 3) * 4 + ((safe % 3) * 4 + 2) / 3) : ((safe * 4 + 2) / 3));
 
-/// [codec base] std base64 dec max len. Params: (enc_len). Returns: int (negative/non-zero signals contract error).
+/// Return floor(3 * enc_len / 4) for positive encoded lengths; otherwise 0.
 fn std_base64_dec_max_len(enc_len:int) -> int =
-  enc_len <= 0 ? 0 : ((enc_len * 3) / 4);
+  enc_len <= 0 ? 0 : ((enc_len / 4) * 3 + ((enc_len % 4) * 3) / 4);
 
 /// [codec base] std base64 sextet std. Params: (c). Returns: int (negative/non-zero signals contract error).
 fn std_base64_sextet_std(c:int) -> int =

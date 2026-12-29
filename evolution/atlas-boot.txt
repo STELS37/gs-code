@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=683 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37731 (documented=37731, doc_cov=100.0%) | debt_tags=0 | callers=124967 | dangling_refs=0 | unused=3
-  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=11 | schema=v10
+  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=13 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -29,4 +29,6 @@ GS-GOAL5-PROOFS-11K	OPEN	std/proof_receipt.gs	gs-proof-receipt-selftest
 GS-P0-ATLAS-DAEMON-TRUTH	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
 GS-MYVPN-RUNTIME-WIRE	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
 GS-STD-BYTESLICE-SPLIT-TRIM-VALID	OPEN	tests/vectors/std_byteslice_split_trim_valid.gs.txt	gs-std-byteslice-split-trim-valid
+GS-STD-BASE64-LENGTH-COUNTS	OPEN	std/codec_base.gs	std-base64-length-counts
+GS-STD-BASE64-ENCODED-LENGTH-COUNTS	OPEN	std/codec_base.gs	std-base64-length-counts
 Ext: gs-atlas sync

@@ -1,0 +1,74 @@
+/// Independent count of encoded characters by bit groups and padding.
+fn len_small(ok:int,n:int)->int =
+  let unpadded=(n*8+5)/6 in
+  let padded=((unpadded+3)/4)*4 in
+  let base32chars=(n*8+4)/5 in
+  let base32padded=((base32chars+7)/8)*8 in
+  ok==1 &&
+  std_base64_dec_max_len(n)==(n*3)/4 &&
+  std_base64_enc_len(n,0)==unpadded &&
+  std_base64_enc_len(n,1)==padded &&
+  std_b64_encoded_len(n,1)==unpadded &&
+  std_b64_encoded_len(n,0)==padded &&
+  std_base32_enc_len(n)==base32padded ? 1 : 0;
+/// Count backward from the independently calculated full-range limit.
+fn len_near_max(ok:int,i:int)->int =
+  let n=9223372036854775807-i in
+  let expected=6917529027641081855-(3*i+2)/4 in
+  ok==1 && std_base64_dec_max_len(n)==expected ? 1 : 0;
+/// Both facade flag conventions must select the exact unpadded char count; all nonzero unpadded selectors are equivalent.
+fn len_unpadded_case(n:int,expected:int)->bool =
+  std_base64_enc_len(n,0)==expected &&
+  std_b64_encoded_len(n,1)==expected &&
+  std_b64_encoded_len(n,-7)==expected &&
+  std_b64_encoded_len(n,-9223372036854775807-1)==expected;
+/// Both facade flag conventions must select the exact padded char count; all nonzero padding selectors are equivalent.
+fn len_padded_case(n:int,expected:int)->bool =
+  std_b64_encoded_len(n,0)==expected &&
+  std_base64_enc_len(n,1)==expected &&
+  std_base64_enc_len(n,-7)==expected &&
+  std_base64_enc_len(n,9223372036854775807)==expected;
+/// Offset around the previous intermediate boundary from a whole-three-byte anchor; count added chars independently by bit width.
+fn len_encode_cutoff(ok:int,i:int)->int =
+  let n=2305843009213691901+i in
+  let chars=(i*8+5)/6 in
+  let unpadded=3074457345618255868+chars in
+  let padded=3074457345618255868+((chars+3)/4)*4 in
+  ok==1 && len_unpadded_case(n,unpadded) && len_padded_case(n,padded) ? 1 : 0;
+/// Count backward from the exact unpadded char maximum; the bounded offset rounds independently of the input quotient.
+fn len_unpadded_near_max(ok:int,i:int)->int =
+  let n=6917529027641081855-i in
+  let expected=9223372036854775807-(4*i+1)/3 in
+  ok==1 && len_unpadded_case(n,expected) ? 1 : 0;
+/// Count backward from the largest representable full quartet output; check both modes inside the padded domain.
+fn len_padded_near_max(ok:int,i:int)->int =
+  let n=6917529027641081853-i in
+  let padded=9223372036854775804-(i/3)*4 in
+  let unpadded=9223372036854775804-(4*i)/3 in
+  ok==1 && len_padded_case(n,padded) && len_unpadded_case(n,unpadded) ? 1 : 0;
+/// Decode capacity is an exact mathematical length for any representable input.
+effect(exit) fn main()->int =
+  sys_exit(std_base64_dec_max_len(9223372036854775807)!=6917529027641081855 ? 1 :
+    std_base64_dec_max_len(3074457345618258601)!=2305843009213693950 ? 2 :
+    std_base64_dec_max_len(3074457345618258602)!=2305843009213693951 ? 3 :
+    std_base64_dec_max_len(3074457345618258603)!=2305843009213693952 ? 4 :
+    std_base64_dec_max_len(4611686018427387904)!=3458764513820540928 ? 5 :
+    std_base64_dec_max_len(9007199254740993)!=6755399441055744 ? 6 :
+    std_base64_dec_max_len(0)!=0 ? 7 :
+    std_base64_dec_max_len(1)!=0 ? 8 :
+    std_base64_dec_max_len(2)!=1 ? 9 :
+    std_base64_dec_max_len(3)!=2 ? 10 :
+    std_base64_dec_max_len(4)!=3 ? 11 :
+    std_base64_dec_max_len(5)!=3 ? 12 :
+    std_base64_dec_max_len(-1)!=0 ? 13 :
+    std_base64_dec_max_len(-9223372036854775807-1)!=0 ? 14 :
+    iterate(len_small,65537,1)!=1 ? 15 :
+    iterate(len_near_max,4096,1)!=1 ? 16 :
+    !(len_unpadded_case((-9223372036854775807-1),0) && len_padded_case((-9223372036854775807-1),0) && len_unpadded_case((-65536),0) && len_padded_case((-65536),0) && len_unpadded_case((-1),0) && len_padded_case((-1),0) && len_unpadded_case(0,0) && len_padded_case(0,0) && len_unpadded_case(1,2) && len_padded_case(1,4) && len_unpadded_case(2,3) && len_padded_case(2,4) && len_unpadded_case(3,4) && len_padded_case(3,4) && len_unpadded_case(4,6) && len_padded_case(4,8) && len_unpadded_case(5,7) && len_padded_case(5,8) && len_unpadded_case(6,8) && len_padded_case(6,8)) ? 17 :
+    !(len_unpadded_case(2305843009213693950,3074457345618258600) && len_padded_case(2305843009213693950,3074457345618258600) && len_unpadded_case(2305843009213693951,3074457345618258602) && len_padded_case(2305843009213693951,3074457345618258604)) ? 18 :
+    !(len_unpadded_case(2305843009213693952,3074457345618258603) && len_padded_case(2305843009213693952,3074457345618258604)) ? 19 :
+    !(len_unpadded_case(6917529027641081853,9223372036854775804) && len_unpadded_case(6917529027641081854,9223372036854775806) && len_unpadded_case(6917529027641081855,9223372036854775807) && len_padded_case(6917529027641081852,9223372036854775804) && len_padded_case(6917529027641081853,9223372036854775804)) ? 20 :
+    !(len_unpadded_case(9007199254740991,12009599006321322) && len_padded_case(9007199254740991,12009599006321324) && len_unpadded_case(9007199254740992,12009599006321323) && len_padded_case(9007199254740992,12009599006321324) && len_unpadded_case(9007199254740993,12009599006321324) && len_padded_case(9007199254740993,12009599006321324) && len_unpadded_case(3074457345618258601,4099276460824344802) && len_padded_case(3074457345618258601,4099276460824344804) && len_unpadded_case(3074457345618258602,4099276460824344803) && len_padded_case(3074457345618258602,4099276460824344804) && len_unpadded_case(3074457345618258603,4099276460824344804) && len_padded_case(3074457345618258603,4099276460824344804) && len_unpadded_case(4611686018427387904,6148914691236517206) && len_padded_case(4611686018427387904,6148914691236517208)) ? 21 :
+    iterate(len_encode_cutoff,4096,1)!=1 ? 22 :
+    iterate(len_unpadded_near_max,4096,1)!=1 ? 23 :
+    iterate(len_padded_near_max,4096,1)!=1 ? 24 : 0);
