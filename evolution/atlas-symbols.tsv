@@ -14034,7 +14034,7 @@ src/selfhost/layout.gs:2	grid_minimum	() -> int ensures result	-	Exact geometry 
 src/selfhost/layout.gs:4	grid_gap	() -> int ensures result	-	Return default grid layout gap size.
 src/selfhost/layout.gs:8	grid_required	(columns:int,minimum:int,gap:int) -> int	-	measured width is a separate integer comparison at the target boundary.
 src/selfhost/layout.gs:14	grid_span	(requested:int,columns:int) -> int	-	Clamp requested column span to available grid columns.
-src/selfhost/layout.gs:21	grid_skip	(cursor:int,span:int,columns:int) -> int	-	Compute column skip needed to wrap span onto next grid row.
+src/selfhost/layout.gs:23	grid_skip	(cursor:int,span:int,columns:int) -> int	-	even when both input counts satisfy the contract.
 src/selfhost/lexical.gs:3	lexical_class	(c:int) -> int	-	1 whitespace, 2 identifier start, 3 decimal digit, 4 punctuation, 0 other.
 src/selfhost/lexical.gs:15	lexical_pair	(a:int,b:int) -> bool	-	Return true if two consecutive code points form a lexical pair.
 src/selfhost/lexical.gs:28	lexical_singleton	(k:int) -> int	-	bulk scan when a transducer row stops on precisely one code unit.

@@ -1,0 +1,54 @@
+/// Standalone scalar grid-count geometry; no rendered layout or external input.
+/// Every grid_skip call satisfies cursor>=0, cursor<columns, 1<=span<=columns.
+/// Dense independent sum comparison is representable in this bounded lattice.
+fn gscq_dense(ok:int,i:int)->int =
+  let c=i/4096+1 in let cursor=(i/64)%64 in let span=i%64+1 in
+  ok==0?0:(cursor>=c || span>c ? 1 :
+    (grid_skip(cursor,span,c)==(cursor+span<=c?0:c-cursor)?1:0));
+/// Exact maximum-count reproducer. Mathematical cursor+span exceeds i64.
+fn gscq_top()->bool =
+  grid_skip(9223372036854775806,9223372036854775807,9223372036854775807)==1;
+/// Construct legal cases from remaining count, avoiding any overflow in the oracle.
+fn gscq_high(ok:int,i:int)->int =
+  let c=9223372036854775807-i/16384 in
+  let remain=(i/128)%128+1 in let span=i%128+1 in
+  ok==1 && grid_skip(c-remain,span,c)==(span>remain?remain:0)?1:0;
+fn gscq_value(i:int)->int =
+  i==0?1:i==1?2:i==2?3:i==3?63:i==4?64:i==5?65536:
+  i==6?2147483647:i==7?2147483648:i==8?4294967296:
+  i==9?9007199254740991:i==10?9007199254740992:i==11?4611686018427387903:
+  i==12?4611686018427387904:i==13?9223372036854775805:
+  i==14?9223372036854775806:9223372036854775807;
+/// Rank order determines expected wrap for combinations of signed-wide positive counts.
+fn gscq_wide(ok:int,i:int)->int =
+  let ci=i/256 in let ri=(i/16)%16 in let si=i%16 in
+  ok==0?0:(ri>ci || si>ci ? 1 :
+    (grid_skip(gscq_value(ci)-gscq_value(ri),gscq_value(si),gscq_value(ci))==
+      (si>ri?gscq_value(ri):0)?1:0));
+/// Adjacent scalar helpers, only valid representable arithmetic.
+fn gscq_span_dense(ok:int,i:int)->int =
+  let c=i/128+1 in let requested=i%128+1 in
+  ok==1 && grid_span(requested,c)==(requested<c?requested:c)?1:0;
+fn gscq_span_wide(ok:int,i:int)->int =
+  let ci=i/16 in let ri=i%16 in
+  ok==1 && grid_span(gscq_value(ri),gscq_value(ci))==gscq_value(ri<ci?ri:ci)?1:0;
+fn gscq_required(ok:int,i:int)->int =
+  let c=i/1024+1 in let minimum=(i/32)%32+1 in let gap=i%32 in
+  ok==1 && grid_required(c,minimum,gap)==c*minimum+(c-1)*gap ? 1:0;
+fn gscq_required_wide()->bool =
+  grid_required(1,9223372036854775807,0)==9223372036854775807 &&
+  grid_required(1,1,9223372036854775806)==1 &&
+  grid_required(2,4611686018427387903,0)==9223372036854775806 &&
+  grid_required(2,1,4611686018427387902)==4611686018427387904;
+fn gscq_constants()->bool = grid_minimum()==220 && grid_gap()==16;
+
+effect(exit) fn main()->int =
+  sys_exit(iterate(gscq_dense,262144,1)!=1 ? 1 :
+    gscq_top()==false ? 2 :
+    iterate(gscq_high,262144,1)!=1 ? 3 :
+    iterate(gscq_wide,4096,1)!=1 ? 4 :
+    iterate(gscq_span_dense,8192,1)!=1 ? 5 :
+    iterate(gscq_span_wide,256,1)!=1 ? 6 :
+    iterate(gscq_required,32768,1)!=1 ? 7 :
+    gscq_required_wide()==false ? 8 :
+    gscq_constants()==false ? 9 : 0);

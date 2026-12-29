@@ -18,8 +18,10 @@ fn grid_span(requested:int,columns:int) -> int
   = requested <= columns ? requested : columns;
 
 /// Compute column skip needed to wrap span onto next grid row.
+/// Compare against the remaining columns: cursor + span can exceed signed int
+/// even when both input counts satisfy the contract.
 fn grid_skip(cursor:int,span:int,columns:int) -> int
   requires cursor >= 0 && cursor < columns && span >= 1 && span <= columns
   ensures result >= 0 && result <= columns
-  ensures cursor + span <= columns ? result == 0 : cursor + result == columns
-  = cursor + span <= columns ? 0 : columns - cursor;
+  ensures span <= columns - cursor ? result == 0 : result == columns - cursor
+  = span <= columns - cursor ? 0 : columns - cursor;
