@@ -1,0 +1,52 @@
+Game-loop decimal formatter: bounded native source contract
+
+put_u(b,pos,x) appends canonical decimal ASCII for a nonnegative signed-i64
+value, 0..9223372036854775807. The existing negative-input behavior is a
+clamp to ASCII "0", not a signed-number formatter. The caller supplies 19
+backed bytes from pos; the result is the next output position. Leading
+zeroes are suppressed in the most-significant chunk, including zero itself
+as one byte. Lower chunks are exactly eight digits (including zero padding).
+
+The original formatter kept only the lowest eight digits. In the actual
+ed9d3248e11b4e4d pinned source, for example, 100000000 emitted 00000000,
+123456789 emitted 23456789, and 9223372036854775807 emitted 54775807.
+The corrected implementation retains the same low-eight-digit routine and
+uses at most three bounded chunks, without recursion. All previous valid
+0..99999999 values and the negative clamp remain byte-identical.
+The neighboring put_hex64 retains all 16 lowercase hexadecimal digits.
+
+The surrounding emit_report caller has not been changed. Its reserved
+output interval [57344,59391] is 2,048 bytes. Static source geometry has
+57 single-byte writes, eight decimal calls (at most 19 bytes each), and
+two fixed 16-byte hexadecimal calls: a conservative maximum of 241 bytes
+inside that interval. This is a static local source bound, not a game
+runtime, timing or simulation acceptance claim.
+
+The mapped gate extracts precisely the actual contiguous wr_c, put_u
+(with any internal formatter helpers), and put_hex64 definitions from the
+tracked app source, ending before the first following checksum helper.
+It does not invoke or compile the game loop, clock calls, input simulation,
+frame stepping, report caller or other app behavior into the fixture.
+It checks the unchanged caller-bound markers separately. A synthetic
+eight-byte little-endian i64 value is the fixture's only stdin input.
+The fixture outputs the decimal result, a separator, the adjacent
+16-digit hexadecimal representation, and LF. It observes unchanged input
+bytes, exact next-position contracts and every sentinel byte outside
+the produced output interval. The fixed oracle cross-checks each signed
+integer and raw word independently using native integer/hexadecimal dump
+before running both byte-identical zero-libc copies.
+
+There are 1,062 unique raw values, including 377 wide corrections, 435
+nonnegative legacy values and 250 negative-clamp values. Of the wide
+values, 300 require three decimal chunks. The old native projected fixtures
+reproduced all 754 wide mismatches while preserving all 1,370 legacy and
+clamp executions; the corrected fixtures preserve the latter and correct
+the former. Exact examples include both signed-i64 endpoints, all decimal
+power boundaries, opaque word bits and deterministic random values.
+
+Normative expected local gate result:
+GS_APP_GAME_LOOP_DECIMAL_WIDTH=PASS cases=1062 wide=377 legacy=685 negatives=250 triple_chunks=300 runs=2124 hex_guards=2124 caller_bound=241 caller_capacity=2048 det=2/2 target=x86_64-linux-elf64 scope=formatter_projection
+
+The proof is limited to the exact native formatter projection and supplied
+valid caller memory; it is not acceptance of unrelated game checksum,
+timing or simulation behavior, installed software, or other architectures.

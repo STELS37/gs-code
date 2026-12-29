@@ -1,10 +1,14 @@
 // Exact storage geometry, independent of machine address width.
 // All intervals are half-open; a touching endpoint is not an overlap.
-/// Returns true if ranges [a, a+n) and [b, b+m) are disjoint.
+/// Returns true if signed mathematical half-open ranges [a,a+n) and [b,b+m) are disjoint.
+/// Positive lengths only; guard each endpoint addition because an endpoint above signed-i64 MAX
+/// cannot be at or before a representable signed start. Touching endpoints are disjoint.
 fn storage_disjoint(a:int,n:int,b:int,m:int) -> bool
   requires n > 0 && m > 0
-  ensures result == (a+n <= b || b+m <= a)
-  = a+n <= b || b+m <= a;
+  ensures result == ((a <= 9223372036854775807-n ? a+n <= b : false) ||
+                     (b <= 9223372036854775807-m ? b+m <= a : false))
+  = (a <= 9223372036854775807-n ? a+n <= b : false) ||
+    (b <= 9223372036854775807-m ? b+m <= a : false);
 
 /// Returns true iff nonnegative [offset, offset+length) fits within nonnegative capacity.
 /// Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.

@@ -1,0 +1,21 @@
+/// Fill a completely backed scratch region with a distinctive untouched-byte sentinel.
+effect(mmap) fn gld_fill(p:int,i:int)->int =
+  p+(buf_set_byte(p,32+i,167)&0);
+
+/// Ensure every byte outside the exact produced output interval stays unchanged.
+effect(mmap) fn gld_guard(ok:int,i:int,p:int,end:int)->int =
+  ok!=1 ? 0 : let at=32+i in
+  at>=64 && at<end ? 1 : buf_byte(p,at)==167 ? 1 : 0;
+
+/// Invoke only the actual projected game formatter and adjacent hex helper on a synthetic i64.
+/// Fixture input is one eight-byte little-endian value; no game, clock or simulation is called.
+effect(mmap,read,write,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(99) :
+  let n=sys_read(0,p,8) in n!=8 ? sys_exit(90) :
+  let v=buf_u64(p,0) in let q=iterate(gld_fill,128,p) in
+  let e=put_u(q,64,v) in e<65 || e>83 ? sys_exit(91) :
+  let sep=wr_c(q,e,124) in sep!=e+1 ? sys_exit(92) :
+  let h=put_hex64(q,sep,v) in h!=sep+16 ? sys_exit(93) :
+  let end=wr_c(q,h,10) in end!=h+1 ? sys_exit(94) :
+  buf_u64(q,0)!=v || iterate(gld_guard,128,1,q,end)!=1 ? sys_exit(95) :
+  let got=sys_write(1,q+64,end-64) in sys_exit(got==end-64 ? 0 : 96);

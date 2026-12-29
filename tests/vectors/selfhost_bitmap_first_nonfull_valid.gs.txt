@@ -1,0 +1,6 @@
+import "src/selfhost/row-page.gs"
+import "std/bits.gs"
+
+/// Pure synthetic four-word bitmap selector; no mutating row operations.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  ints_set(s,4,row_page_free_word(s));

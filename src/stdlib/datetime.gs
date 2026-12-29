@@ -31,12 +31,12 @@ fn dt_pow10(n:int)->int =
 /// Calendar centuries (n) -> int.
 fn dt_calendar_centuries(n:int)->int =
   n>=0 && n<=10400 ? u32_shr(5243*n,19) : dt_quot(n,100);
-/// Leap year year (y) -> bool.
+/// Return Gregorian leap-year classification for any signed integer astronomical year; civil date range is checked separately.
 fn dt_leap_year(y:int)->bool =
   y>=0 && y<=9999 ?
     (u32_and(y,3)==0 &&
       (let c=dt_calendar_centuries(y) in y!=100*c || u32_and(c,3)==0)) :
-    dt_mod(y,4)==0 && (dt_mod(y,100)!=0 || dt_mod(y,400)==0);
+    y%4==0 && (y%100!=0 || y%400==0);
 /// Month days (y, m) -> int.
 fn dt_month_days(y:int,m:int)->int =
   m<1 || m>12 ? 0 : m==2 ? (dt_leap_year(y)?29:28) :

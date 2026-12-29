@@ -45,9 +45,9 @@ effect(mmap) fn wr_c(b:int, off:int, c:int) -> int =
   let w = buf_set_byte(b, off, c & 255) in
   off + 1 + (w & 0);
 
-/// Formats an unsigned integer in decimal ASCII into the output buffer.
-effect(mmap) fn put_u(b:int, pos:int, x:int) -> int =
-  let v = x < 0 ? 0 : x in
+/// Append the low eight decimal digits; values below 100000000 omit leading zeroes,
+/// larger supplied nonnegative values retain the entire padded eight-digit suffix.
+effect(mmap) fn put_u_chunk(b:int, pos:int, v:int) -> int =
   let d7 = (v / 10000000) % 10 in
   let d6 = (v / 1000000) % 10 in
   let d5 = (v / 100000) % 10 in
@@ -64,6 +64,18 @@ effect(mmap) fn put_u(b:int, pos:int, x:int) -> int =
   let p2 = v >= 100 ? wr_c(b, p3, 48 + d2) : p3 in
   let p1 = v >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
+
+/// Append canonical decimal ASCII for a nonnegative signed-i64; legacy negatives clamp to zero.
+/// The caller provides 19 backed bytes. At most three eight-digit chunks are needed;
+/// the highest is unpadded and each lower chunk is padded to exactly eight digits.
+effect(mmap) fn put_u(b:int, pos:int, x:int) -> int =
+  let v = x < 0 ? 0 : x in
+  v < 100000000 ? put_u_chunk(b, pos, v) :
+  let hi = v / 100000000 in
+  let start = hi < 100000000 ? put_u_chunk(b, pos, hi) :
+    let top = put_u_chunk(b, pos, hi / 100000000) in
+    put_u_chunk(b, top, hi) in
+  put_u_chunk(b, start, v);
 
 /// Formats a 64-bit integer as 16 lowercase hexadecimal characters.
 effect(mmap) fn put_hex64(b:int, pos:int, x:int) -> int =

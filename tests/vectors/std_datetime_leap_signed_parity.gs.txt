@@ -1,0 +1,77 @@
+/// Independent finite Gregorian congruence: a year reduced into the 400-year cycle.
+fn leap_expected(y:int)->int =
+  let r=y%400 in
+  r==0 || (r%4==0 && r!=100 && r!=200 && r!=300 && r!=-100 && r!=-200 && r!=-300) ? 1 : 0;
+
+/// Both the backing calendar predicate and the documented scalar facade must be exact.
+fn leap_check(y:int)->int =
+  let e=leap_expected(y) in
+  (dt_leap_year(y) ? 1 : 0)==e && std_dt_is_leap_year(y)==e ? 1 : 0;
+
+/// Reproduce the original signed backing failure; these are all Gregorian leap years.
+fn leap_regression()->int =
+  leap_check(17179869184)==1 &&
+  leap_check(-17179869184)==1 &&
+  leap_check(9223372036854775804)==1 &&
+  leap_check(-9223372036854775807-1)==1 ? 1 : 0;
+
+/// Every civil year 0000..9999, including year zero, centuries and leap years.
+fn leap_civil(acc:int,i:int)->int = acc+leap_check(i);
+
+/// Bases keep every 1024-year signed range representable, including signed limits.
+fn leap_wide_base(k:int)->int =
+  k==0 ? -9223372036854775807-1 :
+  k==1 ? -9223372036854774784 :
+  k==2 ? -1717986918912 :
+  k==3 ? -1717986917888 :
+  k==4 ? -429496730112 :
+  k==5 ? -429496729088 :
+  k==6 ? -17179869696 :
+  k==7 ? -17179868672 :
+  k==8 ? -1024 :
+  k==9 ? 0 :
+  k==10 ? 9488 :
+  k==11 ? 10000 :
+  k==12 ? 17179868672 :
+  k==13 ? 17179869696 :
+  k==14 ? 429496729088 :
+  k==15 ? 429496730112 :
+  k==16 ? 1717986917888 :
+  k==17 ? 1717986918912 :
+  k==18 ? 9223372036854773760 : 9223372036854774784;
+
+/// Twenty ranges, including the former bounded-quotient transitions.
+fn leap_wide(acc:int,i:int)->int =
+  acc+leap_check(leap_wide_base(i/1024)+i%1024);
+
+/// Backing/facade month lengths and date boundaries remain valid in civil years only.
+fn leap_month(acc:int,i:int)->int =
+  let y=i/12 in let m=i%12+1 in
+  let e=m==2 ? 28+leap_expected(y) :
+      m==4 || m==6 || m==9 || m==11 ? 30 : 31 in
+  acc+(dt_month_days(y,m)==e ? 1 : 0)+
+      (std_time_days_in_month(y,m)==e ? 1 : 0)+
+      (dt_valid_date(y,m,1) ? 1 : 0)+
+      (dt_valid_date(y,m,e) ? 1 : 0)+
+      (!dt_valid_date(y,m,0) ? 1 : 0)+
+      (!dt_valid_date(y,m,e+1) ? 1 : 0);
+
+/// Exact Jan-1 chronology across every civil year, from astronomical 0000 to exclusive 10000.
+fn leap_year_start(acc:int,i:int)->int =
+  acc==9223372036854775807 || dt_year_start(i)!=acc ? 9223372036854775807 :
+  acc+365+leap_expected(i);
+
+/// Preserve civil date admissibility; signed leap classification does not expand valid dates.
+fn leap_range_control()->int =
+  !dt_valid_date(-400,2,29) && !dt_valid_date(10000,2,29) &&
+  std_time_is_valid_date(-400,2,29)==0 && std_time_is_valid_date(10000,2,29)==0 &&
+  dt_valid_date(0,2,29) && dt_valid_date(9999,12,31) ? 1 : 0;
+
+/// Native deterministic signed leap parity and adjacent bounded calendar checks.
+effect(exit) fn main()->int =
+  leap_regression()!=1 ? sys_exit(1) :
+  iterate(leap_civil,10000,0)!=10000 ? sys_exit(2) :
+  iterate(leap_wide,20480,0)!=20480 ? sys_exit(3) :
+  iterate(leap_month,120000,0)!=720000 ? sys_exit(4) :
+  iterate(leap_year_start,10000,-719528)!=2932897 ? sys_exit(5) :
+  leap_range_control()==1 ? sys_exit(0) : sys_exit(6);

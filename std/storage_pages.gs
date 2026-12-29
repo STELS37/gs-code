@@ -55,9 +55,13 @@ fn std_avl_arena_words(node_count:int) -> int =
 // Scalar contract facade matching src/selfhost/storage.gs (no duplicated engine).
 import "std/binary.gs"
 
-/// [storage pages] std storage disjoint. Params: (a, n, b, m). Returns: int (negative/non-zero signals contract error).
+/// Exact disjointness of signed mathematical half-open intervals [a,a+n) and [b,b+m).
+/// Both lengths must be positive, otherwise 0. A mathematical endpoint above signed-i64 MAX
+/// cannot be at or before any signed start. Guard each addition; touching endpoints are disjoint.
 fn std_storage_disjoint(a:int, n:int, b:int, m:int) -> int =
-  (n > 0 && m > 0 && (a + n <= b || b + m <= a)) ? 1 : 0;
+  (n <= 0 || m <= 0) ? 0 :
+  ((a <= 9223372036854775807 - n ? a + n <= b : false) ||
+   (b <= 9223372036854775807 - m ? b + m <= a : false)) ? 1 : 0;
 
 /// Return 1 iff a nonnegative mathematical interval fits a nonnegative capacity; otherwise 0.
 /// Zero-length intervals at the end of capacity are valid. Check capacity and offset before subtraction

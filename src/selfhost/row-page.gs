@@ -27,11 +27,13 @@ fn row_slot_write(word:int,slot:int,present:bool)->int
 // The complete allocation primitive receives four occupancy words
 // followed by one receipt word. It updates only that owned region.
 /// Implements row page free word (1 arg) -> int.
+/// Normalize each raw 32-bit bitmap word before the all-ones comparison:
+/// native integer region loads can sign-extend 0xffffffff to -1.
 fn row_page_free_word(s:ints)->int
-  = ints_get(s,0,4294967295)!=4294967295?0:
-    ints_get(s,1,4294967295)!=4294967295?1:
-    ints_get(s,2,4294967295)!=4294967295?2:
-    ints_get(s,3,4294967295)!=4294967295?3:4;
+  = u32(ints_get(s,0,4294967295))!=4294967295?0:
+    u32(ints_get(s,1,4294967295))!=4294967295?1:
+    u32(ints_get(s,2,4294967295))!=4294967295?2:
+    u32(ints_get(s,3,4294967295))!=4294967295?3:4;
 /// Implements row page claim word (3 args) -> ints.
 fn row_page_claim_word(s:ints,w:int,receipt:int)->ints
   = w>=4?ints_set(ints_set(s,4,128),receipt,128):

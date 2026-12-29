@@ -73,31 +73,32 @@ apps/pure-gs/game-loop/main.gs:32	wr_u64	(b:int, off:int, v:int) -> int	buf	Writ
 apps/pure-gs/game-loop/main.gs:37	rd_u32	(b:int, off:int) -> int	buf	Reads a 32-bit integer in little-endian order.
 apps/pure-gs/game-loop/main.gs:41	rd_u64	(b:int, off:int) -> int	buf	Reads a 64-bit integer in little-endian order.
 apps/pure-gs/game-loop/main.gs:44	wr_c	(b:int, off:int, c:int) -> int	buf	Writes a single byte into the output buffer.
-apps/pure-gs/game-loop/main.gs:49	put_u	(b:int, pos:int, x:int) -> int	buf	Formats an unsigned integer in decimal ASCII into the output buffer.
-apps/pure-gs/game-loop/main.gs:69	put_hex64	(b:int, pos:int, x:int) -> int	buf	Formats a 64-bit integer as 16 lowercase hexadecimal characters.
-apps/pure-gs/game-loop/main.gs:104	w23_main_a3c913_mix64	(x:int) -> int	-	Applies a 64-bit mixing hash function for deterministic state checksums.
-apps/pure-gs/game-loop/main.gs:110	now_ns	(b:int) -> int	buf, clock_gettime	Returns the current monotonic clock timestamp in nanoseconds.
-apps/pure-gs/game-loop/main.gs:118	tile_get	(b:int, tx:int, ty:int) -> int	buf	Reads a map tile value at the given grid coordinates.
-apps/pure-gs/game-loop/main.gs:122	tile_set	(b:int, tx:int, ty:int, v:int) -> int	buf	Writes a map tile value at the given grid coordinates.
-apps/pure-gs/game-loop/main.gs:128	ent_get	(b:int, i:int, f:int) -> int	buf	Reads an entity field value by entity index and field offset.
-apps/pure-gs/game-loop/main.gs:132	ent_set	(b:int, i:int, f:int, v:int) -> int	buf	Writes an entity field value by entity index and field offset.
-apps/pure-gs/game-loop/main.gs:137	init_tile_step	(acc:int, idx:int, b:int) -> int	buf	Initializes tile map cells recursively for the game arena.
-apps/pure-gs/game-loop/main.gs:150	init_ent_step	(acc:int, i:int, b:int) -> int	buf	Initializes simulated game entities recursively.
-apps/pure-gs/game-loop/main.gs:168	init_inp_step	(acc:int, slot:int, b:int) -> int	buf	Initializes synthetic input events recursively.
-apps/pure-gs/game-loop/main.gs:181	tick_ent	(b:int, i:int, tick:int) -> int	buf	Advances simulation state for a single entity.
-apps/pure-gs/game-loop/main.gs:227	tick_grp	(b:int, base:int, tick:int) -> int	buf	Advances simulation state for a group of entities.
-apps/pure-gs/game-loop/main.gs:240	render_tile_step	(acc:int, idx:int, b:int) -> int	buf	Renders a row of map tiles into the ASCII frame buffer.
-apps/pure-gs/game-loop/main.gs:250	render_ent	(b:int, i:int) -> int	buf	Draws an entity marker into the ASCII frame buffer.
-apps/pure-gs/game-loop/main.gs:269	render_frame	(b:int, tick:int) -> int	buf	Renders the complete game arena and entities into the frame buffer.
-apps/pure-gs/game-loop/main.gs:294	top7_insert	(b:int, dt:int) -> int	buf	Inserts a frame latency sample into the top-7 tracking array.
-apps/pure-gs/game-loop/main.gs:320	frame_step	(acc_h:int, tick:int, b:int) -> int	buf, clock_gettime	Executes one game-loop tick, render, and hash step.
-apps/pure-gs/game-loop/main.gs:338	hash_frame_step	(acc:int, idx:int, b:int) -> int	buf	Folds one frame buffer segment into the running frame hash.
-apps/pure-gs/game-loop/main.gs:343	emit_ascii_row	(b:int, row:int) -> int	write, buf	Writes one rendered ASCII frame row to stdout.
-apps/pure-gs/game-loop/main.gs:350	emit_ascii_frame	(b:int) -> int	write, buf	Writes the complete rendered ASCII frame to stdout.
-apps/pure-gs/game-loop/main.gs:370	emit_report	(b:int, state_h:int, frame_h:int, pass:int) -> int	write, buf	Formats and prints the game-loop performance and checksum report.
-apps/pure-gs/game-loop/main.gs:404	run_loop	(b:int, show_frame:int) -> int	write, clock_gettime, buf, exit_group	Runs the configured number of fixed-step game loop frames.
-apps/pure-gs/game-loop/main.gs:425	gl_cstr_len_step	(acc:int, i:int, p:int) -> int	-	Bounded C-string length helper for safe u64 CLI flag matching.
-apps/pure-gs/game-loop/main.gs:429	main	() -> int	write, clock_gettime, mmap, exit_group	Entry point for the pure-GS game-loop benchmark and demo.
+apps/pure-gs/game-loop/main.gs:50	put_u_chunk	(b:int, pos:int, v:int) -> int	buf	larger supplied nonnegative values retain the entire padded eight-digit suffix.
+apps/pure-gs/game-loop/main.gs:71	put_u	(b:int, pos:int, x:int) -> int	buf	the highest is unpadded and each lower chunk is padded to exactly eight digits.
+apps/pure-gs/game-loop/main.gs:81	put_hex64	(b:int, pos:int, x:int) -> int	buf	Formats a 64-bit integer as 16 lowercase hexadecimal characters.
+apps/pure-gs/game-loop/main.gs:116	w23_main_a3c913_mix64	(x:int) -> int	-	Applies a 64-bit mixing hash function for deterministic state checksums.
+apps/pure-gs/game-loop/main.gs:122	now_ns	(b:int) -> int	buf, clock_gettime	Returns the current monotonic clock timestamp in nanoseconds.
+apps/pure-gs/game-loop/main.gs:130	tile_get	(b:int, tx:int, ty:int) -> int	buf	Reads a map tile value at the given grid coordinates.
+apps/pure-gs/game-loop/main.gs:134	tile_set	(b:int, tx:int, ty:int, v:int) -> int	buf	Writes a map tile value at the given grid coordinates.
+apps/pure-gs/game-loop/main.gs:140	ent_get	(b:int, i:int, f:int) -> int	buf	Reads an entity field value by entity index and field offset.
+apps/pure-gs/game-loop/main.gs:144	ent_set	(b:int, i:int, f:int, v:int) -> int	buf	Writes an entity field value by entity index and field offset.
+apps/pure-gs/game-loop/main.gs:149	init_tile_step	(acc:int, idx:int, b:int) -> int	buf	Initializes tile map cells recursively for the game arena.
+apps/pure-gs/game-loop/main.gs:162	init_ent_step	(acc:int, i:int, b:int) -> int	buf	Initializes simulated game entities recursively.
+apps/pure-gs/game-loop/main.gs:180	init_inp_step	(acc:int, slot:int, b:int) -> int	buf	Initializes synthetic input events recursively.
+apps/pure-gs/game-loop/main.gs:193	tick_ent	(b:int, i:int, tick:int) -> int	buf	Advances simulation state for a single entity.
+apps/pure-gs/game-loop/main.gs:239	tick_grp	(b:int, base:int, tick:int) -> int	buf	Advances simulation state for a group of entities.
+apps/pure-gs/game-loop/main.gs:252	render_tile_step	(acc:int, idx:int, b:int) -> int	buf	Renders a row of map tiles into the ASCII frame buffer.
+apps/pure-gs/game-loop/main.gs:262	render_ent	(b:int, i:int) -> int	buf	Draws an entity marker into the ASCII frame buffer.
+apps/pure-gs/game-loop/main.gs:281	render_frame	(b:int, tick:int) -> int	buf	Renders the complete game arena and entities into the frame buffer.
+apps/pure-gs/game-loop/main.gs:306	top7_insert	(b:int, dt:int) -> int	buf	Inserts a frame latency sample into the top-7 tracking array.
+apps/pure-gs/game-loop/main.gs:332	frame_step	(acc_h:int, tick:int, b:int) -> int	buf, clock_gettime	Executes one game-loop tick, render, and hash step.
+apps/pure-gs/game-loop/main.gs:350	hash_frame_step	(acc:int, idx:int, b:int) -> int	buf	Folds one frame buffer segment into the running frame hash.
+apps/pure-gs/game-loop/main.gs:355	emit_ascii_row	(b:int, row:int) -> int	write, buf	Writes one rendered ASCII frame row to stdout.
+apps/pure-gs/game-loop/main.gs:362	emit_ascii_frame	(b:int) -> int	write, buf	Writes the complete rendered ASCII frame to stdout.
+apps/pure-gs/game-loop/main.gs:382	emit_report	(b:int, state_h:int, frame_h:int, pass:int) -> int	write, buf	Formats and prints the game-loop performance and checksum report.
+apps/pure-gs/game-loop/main.gs:416	run_loop	(b:int, show_frame:int) -> int	write, clock_gettime, buf, exit_group	Runs the configured number of fixed-step game loop frames.
+apps/pure-gs/game-loop/main.gs:437	gl_cstr_len_step	(acc:int, i:int, p:int) -> int	-	Bounded C-string length helper for safe u64 CLI flag matching.
+apps/pure-gs/game-loop/main.gs:441	main	() -> int	write, clock_gettime, mmap, exit_group	Entry point for the pure-GS game-loop benchmark and demo.
 apps/pure-gs/greenchat/main.gs:39	gc_r6_wrap4	(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, skew_lim:int, base:int) -> int	-	4-bit nibble guard wrapper for GreenChat r6 flags (pure -> base..base+3 or prev). Checks bit0/bit1 directly, bit2 via gc_age_err_tpl(age_lim
 apps/pure-gs/greenchat/main.gs:48	gc_r6_wrap4_a	(prev:int, lt:int, rt:int, ns:int, fl:int, p0:int, age_lim:int, base:int) -> int	-	4-bit nibble age-only guard wrapper for GreenChat r6 flags (pure -> base..base+3 or prev). Checks bits 0..2 directly and bit3 via gc_age_err
 apps/pure-gs/greenchat/main.gs:57	gc_r6_top3	(p9:int, lt:int, rt:int, ns:int, fl:int, base:int, lim:int, is_skew:int) -> int	-	Top 3-bit flag guard (pure -> base..base+2 or p9). Short-circuits when fl<2^60 or p9 already in 90001..base-1; bit2 dispatches skew or age c
@@ -14853,97 +14854,97 @@ src/selfhost/row-page.gs:7	row_page_word_bits	()->int ensures result	-	Implement
 src/selfhost/row-page.gs:9	row_slot_rank	(bit:int)->int	-	Implements row slot rank (1 arg) -> int.
 src/selfhost/row-page.gs:16	row_slot_claim	(word:int)->int	-	Implements row slot claim (1 arg) -> int.
 src/selfhost/row-page.gs:22	row_slot_write	(word:int,slot:int,present:bool)->int	-	Writes/updates row slot write (3 args) -> int.
-src/selfhost/row-page.gs:30	row_page_free_word	(s:ints)->int	-	Implements row page free word (1 arg) -> int.
-src/selfhost/row-page.gs:36	row_page_claim_word	(s:ints,w:int,receipt:int)->ints	-	Implements row page claim word (3 args) -> ints.
-src/selfhost/row-page.gs:44	row_page_reserve_word	(s:ints,w:int)->ints	-	Implements row page reserve word (2 args) -> ints.
-src/selfhost/row-page.gs:47	row_page_reserve	(s:ints)->ints	-	Implements row page reserve (1 arg) -> ints.
-src/selfhost/row-page.gs:50	row_page_release	(s:ints,slot:int)->ints	-	Implements row page release (2 args) -> ints.
-src/selfhost/row-page.gs:58	row_page_prefix_word	(n:int,w:int)->int	-	Implements row page prefix word (2 args) -> int.
-src/selfhost/row-page.gs:62	row_page_prefix_step	(s:ints,w:int,n:int)->ints	-	Executes row page prefix step (3 args) -> ints.
-src/selfhost/row-page.gs:65	row_page_prefix	(s:ints,n:int)->ints	-	Implements row page prefix (2 args) -> ints.
-src/selfhost/row-page.gs:72	row_page_claim_step	(s:ints,i:int)->ints	-	Executes row page claim step (2 args) -> ints.
-src/selfhost/row-page.gs:75	row_page_claim_batch	(s:ints,n:int)->ints	-	Implements row page claim batch (2 args) -> ints.
-src/selfhost/row-page.gs:82	row_page_bit_patch	(word:int,set:int,clear:int)->int	-	Implements row page bit patch (3 args) -> int.
-src/selfhost/row-page.gs:85	row_page_bits_step	(s:ints,i:int)->ints	-	Executes row page bits step (2 args) -> ints.
-src/selfhost/row-page.gs:88	row_page_bits_apply	(s:ints)->ints	-	Executes row page bits apply (1 arg) -> ints.
-src/selfhost/row-page.gs:99	row_page_popcount	(word:int)->int	-	Implements row page popcount (1 arg) -> int.
-src/selfhost/row-page.gs:106	row_page_release_subset	(word:int,release:int)->bool	-	Implements row page release subset (2 args) -> bool.
-src/selfhost/row-page.gs:109	row_page_mask_remove	(word:int,release:int)->int	-	Implements row page mask remove (2 args) -> int.
-src/selfhost/row-page.gs:112	row_page_tx_releases	(s:ints,w:int)->bool	-	Implements row page tx releases (2 args) -> bool.
-src/selfhost/row-page.gs:115	row_page_tx_after	(s:ints,w:int)->int	-	Implements row page tx after (2 args) -> int.
-src/selfhost/row-page.gs:118	row_page_tx_live	(s:ints)->int	-	Implements row page tx live (1 arg) -> int.
-src/selfhost/row-page.gs:122	row_page_tx_clear	(s:ints,i:int)->ints	-	Implements row page tx clear (2 args) -> ints.
-src/selfhost/row-page.gs:125	row_page_tx_claim	(s:ints,i:int)->ints	-	Implements row page tx claim (2 args) -> ints.
-src/selfhost/row-page.gs:128	row_page_tx_accept	(s:ints,n:int,live:int)->ints	-	Implements row page tx accept (3 args) -> ints.
-src/selfhost/row-page.gs:132	row_page_transition	(s:ints,n:int)->ints	-	Implements row page transition (2 args) -> ints.
-src/selfhost/row-page.gs:141	row_page_bits_project_step	(s:ints,i:int,patch:ints)->ints	-	Executes row page bits project step (3 args) -> ints.
-src/selfhost/row-page.gs:144	row_page_bits_project	(s:ints,patch:ints)->ints	-	Implements row page bits project (2 args) -> ints.
-src/selfhost/row-page.gs:147	row_page_prefix_owned	(s:ints,n:int)->ints	-	Implements row page prefix owned (2 args) -> ints.
-src/selfhost/row-page.gs:153	row_page_prefix_counted	(s:ints,n:int)->ints	-	Implements row page prefix counted (2 args) -> ints.
-src/selfhost/row-page.gs:162	row_page_resident_after	(s:ints,release:ints,w:int)->int	-	Implements row page resident after (3 args) -> int.
-src/selfhost/row-page.gs:165	row_page_resident_valid	(s:ints,release:ints,w:int)->bool	-	Implements row page resident valid (3 args) -> bool.
-src/selfhost/row-page.gs:168	row_page_resident_live	(s:ints,release:ints)->int	-	Implements row page resident live (2 args) -> int.
-src/selfhost/row-page.gs:174	row_page_resident_clear	(s:ints,i:int,release:ints)->ints	-	Implements row page resident clear (3 args) -> ints.
-src/selfhost/row-page.gs:180	row_page_word_take	(word:int,i:int)->int	-	Implements row page word take (2 args) -> int.
-src/selfhost/row-page.gs:184	row_page_resident_word	(s:ints,i:int,release:ints)->ints	-	Implements row page resident word (3 args) -> ints.
-src/selfhost/row-page.gs:192	row_page_resident_accept	(s:ints,release:ints,n:int,live:int)->ints	-	Implements row page resident accept (4 args) -> ints.
-src/selfhost/row-page.gs:197	row_page_transition_resident	(s:ints,release:ints,n:int)->ints	-	Implements row page transition resident (3 args) -> ints.
-src/selfhost/row-page.gs:207	row_span_init_word	(s:ints,i:int,n:int)->ints	-	Initializes row span init word (3 args) -> ints.
-src/selfhost/row-page.gs:210	row_span_init	(s:ints,n:int)->ints	-	Initializes row span init (2 args) -> ints.
-src/selfhost/row-page.gs:214	row_span_take_word	(s:ints,w:int,live:int)->ints	-	Implements row span take word (3 args) -> ints.
-src/selfhost/row-page.gs:218	row_span_take	(s:ints)->ints	-	Implements row span take (1 arg) -> ints.
-src/selfhost/row-page.gs:223	row_span_release_slot	(s:ints,slot:int,w:int,live:int)->ints	-	Implements row span release slot (4 args) -> ints.
-src/selfhost/row-page.gs:227	row_span_release	(s:ints,slot:int)->ints	-	Implements row span release (2 args) -> ints.
-src/selfhost/row-page.gs:237	storage_segment_choice_step	(best:int,i:int,limits:ints,count:int,need:int)->int	-	Executes storage segment choice step (5 args) -> int.
-src/selfhost/row-page.gs:242	storage_segment_choose	(limits:ints,count:int,need:int)->int	-	Implements storage segment choose (3 args) -> int.
-src/selfhost/row-page.gs:252	row_root_base	(table:int)->int	-	Implements row root base (1 arg) -> int.
-src/selfhost/row-page.gs:254	row_root_register	(s:ints)->ints	-	Implements row root register (1 arg) -> ints.
-src/selfhost/row-page.gs:260	row_root_valid	(s:ints,p:ints,i:int)->bool	-	Implements row root valid (3 args) -> bool.
-src/selfhost/row-page.gs:275	row_root_check_step	(ok:int,i:int,s:ints,p:ints)->int	-	Verifies row root check step (4 args) -> int.
-src/selfhost/row-page.gs:278	row_root_ready	(s:ints,p:ints,batchCount:int)->int	-	Implements row root ready (3 args) -> int.
-src/selfhost/row-page.gs:283	row_root_install	(s:ints,i:int,p:ints)->ints	-	Implements row root install (3 args) -> ints.
-src/selfhost/row-page.gs:291	row_root_publish	(s:ints,p:ints,batchCount:int)->ints	-	Implements row root publish (3 args) -> ints.
-src/selfhost/row-page.gs:301	row_catalog_store	(s:ints,slot:int,segment:int,offset:int,partial:bool)->ints	-	Writes/updates row catalog store (5 args) -> ints.
-src/selfhost/row-page.gs:308	row_catalog_patch_step	(s:ints,i:int,patch:ints)->ints	-	Executes row catalog patch step (3 args) -> ints.
-src/selfhost/row-page.gs:313	row_catalog_patch	(s:ints,patch:ints,pageCount:int)->ints	-	Implements row catalog patch (3 args) -> ints.
-src/selfhost/row-page.gs:322	row_radix_header	(s:ints,tag:int,low:int,high:int)->ints	-	Implements row radix header (4 args) -> ints.
-src/selfhost/row-page.gs:326	row_radix_child	(s:ints,fingerprint:int,depth:int)->int	-	Implements row radix child (3 args) -> int.
-src/selfhost/row-page.gs:335	row_radix_bit_length_a	(n:int)->int	-	Implements row radix bit length a (1 arg) -> int.
-src/selfhost/row-page.gs:338	row_radix_bit_length_b	(n:int)->int	-	Implements row radix bit length b (1 arg) -> int.
-src/selfhost/row-page.gs:341	row_radix_bit_length_c	(n:int)->int	-	Implements row radix bit length c (1 arg) -> int.
-src/selfhost/row-page.gs:344	row_radix_bit_length_d	(n:int)->int	-	Implements row radix bit length d (1 arg) -> int.
-src/selfhost/row-page.gs:347	row_radix_bit_length	(n:int)->int	-	Implements row radix bit length (1 arg) -> int.
-src/selfhost/row-page.gs:350	row_radix_bound_step	(lo:int,i:int,s:ints,fingerprint:int,start:int,population:int,steps:int)->int	-	Executes row radix bound step (7 args) -> int.
-src/selfhost/row-page.gs:354	row_radix_lower	(s:ints,fingerprint:int,start:int,population:int)->int	-	Implements row radix lower (4 args) -> int.
-src/selfhost/row-page.gs:358	row_radix_bound	(s:ints,fingerprint:int)->int	-	Implements row radix bound (2 args) -> int.
-src/selfhost/row-page.gs:371	row_radix_walk_leaf	(s:ints,h:int,at:int,tag:int,length:int)->ints	-	Implements row radix walk leaf (5 args) -> ints.
-src/selfhost/row-page.gs:379	row_radix_walk_branch	(s:ints,h:int,at:int,tag:int,length:int,segment:int)->ints	-	Implements row radix walk branch (6 args) -> ints.
-src/selfhost/row-page.gs:391	row_radix_walk_step	(s:ints,i:int,h:int,segment:int)->ints	-	Executes row radix walk step (4 args) -> ints.
-src/selfhost/row-page.gs:402	row_radix_traverse	(s:ints,segment:int,nodeOffset:int,fingerprint:int,depth:int)->ints	-	Implements row radix traverse (5 args) -> ints.
-src/selfhost/row-page.gs:412	row_page_column_at	(s:ints,column:int)->int	-	Implements row page column at (2 args) -> int.
-src/selfhost/row-page.gs:416	row_page_column_valid	(ok:int,i:int,patch:ints)->int	-	Implements row page column valid (3 args) -> int.
-src/selfhost/row-page.gs:423	row_page_column_store	(s:ints,i:int,patch:ints,firstColumn:int)->ints	-	Writes/updates row page column store (4 args) -> ints.
-src/selfhost/row-page.gs:428	row_page_columns_patch	(s:ints,patch:ints,firstColumn:int,columnCount:int)->ints	-	Implements row page columns patch (4 args) -> ints.
-src/selfhost/row-page.gs:441	row_variable_population	(s:ints)->int	-	Implements row variable population (1 arg) -> int.
-src/selfhost/row-page.gs:445	row_variable_sum	(total:int,i:int,s:ints,limit:int)->int	-	Implements row variable sum (4 args) -> int.
-src/selfhost/row-page.gs:449	row_variable_offsets	(s:ints,i:int,count:int)->ints	-	Implements row variable offsets (3 args) -> ints.
-src/selfhost/row-page.gs:454	row_variable_build	(s:ints)->ints	-	Implements row variable build (1 arg) -> ints.
-src/selfhost/row-page.gs:462	row_variable_rank_step	(rank:int,i:int,s:ints)->int	-	Executes row variable rank step (3 args) -> int.
-src/selfhost/row-page.gs:465	row_variable_slot	(s:ints,slot:int)->int	-	Implements row variable slot (2 args) -> int.
-src/selfhost/row-page.gs:479	row_span_dir_start	(s:ints,base:int,i:int)->int	-	Implements row span dir start (3 args) -> int.
-src/selfhost/row-page.gs:482	row_span_dir_lower_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir lower step (7 args) -> int.
-src/selfhost/row-page.gs:486	row_span_dir_lower	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir lower (4 args) -> int.
-src/selfhost/row-page.gs:489	row_span_dir_upper_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir upper step (7 args) -> int.
-src/selfhost/row-page.gs:493	row_span_dir_upper	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir upper (4 args) -> int.
-src/selfhost/row-page.gs:496	row_span_dir_shift_right_step	(s:ints,i:int,base:int,count:int,at:int)->ints	-	Executes row span dir shift right step (5 args) -> ints.
-src/selfhost/row-page.gs:503	row_span_dir_shift_left_step	(s:ints,i:int,base:int,at:int)->ints	-	Executes row span dir shift left step (4 args) -> ints.
-src/selfhost/row-page.gs:510	row_span_dir_mul_step	(acc:int,i:int,count:int,stride:int,limit:int)->int	-	Executes row span dir mul step (5 args) -> int.
-src/selfhost/row-page.gs:517	row_span_dir_fits	(count:int,stride:int,limit:int)->bool	-	Implements row span dir fits (3 args) -> bool.
-src/selfhost/row-page.gs:522	row_span_directory_insert	(s:ints,base:int,capacity:int,start:int,stride:int,slots:int,segment:int,header:int)->ints	-	Implements row span directory insert (8 args) -> ints.
-src/selfhost/row-page.gs:538	row_span_directory_remove	(s:ints,base:int,start:int,segment:int,header:int)->ints	-	Implements row span directory remove (5 args) -> ints.
-src/selfhost/row-page.gs:550	row_span_dir_slot_step	(lo:int,i:int,delta:int,stride:int,slots:int)->int	-	Executes row span dir slot step (5 args) -> int.
-src/selfhost/row-page.gs:554	row_span_dir_slot	(delta:int,stride:int,slots:int)->int	-	Implements row span dir slot (3 args) -> int.
-src/selfhost/row-page.gs:557	row_span_directory_lookup	(s:ints,base:int,capacity:int,offset:int,bytes:int)->ints	-	Reads/parses row span directory lookup (5 args) -> ints.
+src/selfhost/row-page.gs:32	row_page_free_word	(s:ints)->int	-	native integer region loads can sign-extend 0xffffffff to -1.
+src/selfhost/row-page.gs:38	row_page_claim_word	(s:ints,w:int,receipt:int)->ints	-	Implements row page claim word (3 args) -> ints.
+src/selfhost/row-page.gs:46	row_page_reserve_word	(s:ints,w:int)->ints	-	Implements row page reserve word (2 args) -> ints.
+src/selfhost/row-page.gs:49	row_page_reserve	(s:ints)->ints	-	Implements row page reserve (1 arg) -> ints.
+src/selfhost/row-page.gs:52	row_page_release	(s:ints,slot:int)->ints	-	Implements row page release (2 args) -> ints.
+src/selfhost/row-page.gs:60	row_page_prefix_word	(n:int,w:int)->int	-	Implements row page prefix word (2 args) -> int.
+src/selfhost/row-page.gs:64	row_page_prefix_step	(s:ints,w:int,n:int)->ints	-	Executes row page prefix step (3 args) -> ints.
+src/selfhost/row-page.gs:67	row_page_prefix	(s:ints,n:int)->ints	-	Implements row page prefix (2 args) -> ints.
+src/selfhost/row-page.gs:74	row_page_claim_step	(s:ints,i:int)->ints	-	Executes row page claim step (2 args) -> ints.
+src/selfhost/row-page.gs:77	row_page_claim_batch	(s:ints,n:int)->ints	-	Implements row page claim batch (2 args) -> ints.
+src/selfhost/row-page.gs:84	row_page_bit_patch	(word:int,set:int,clear:int)->int	-	Implements row page bit patch (3 args) -> int.
+src/selfhost/row-page.gs:87	row_page_bits_step	(s:ints,i:int)->ints	-	Executes row page bits step (2 args) -> ints.
+src/selfhost/row-page.gs:90	row_page_bits_apply	(s:ints)->ints	-	Executes row page bits apply (1 arg) -> ints.
+src/selfhost/row-page.gs:101	row_page_popcount	(word:int)->int	-	Implements row page popcount (1 arg) -> int.
+src/selfhost/row-page.gs:108	row_page_release_subset	(word:int,release:int)->bool	-	Implements row page release subset (2 args) -> bool.
+src/selfhost/row-page.gs:111	row_page_mask_remove	(word:int,release:int)->int	-	Implements row page mask remove (2 args) -> int.
+src/selfhost/row-page.gs:114	row_page_tx_releases	(s:ints,w:int)->bool	-	Implements row page tx releases (2 args) -> bool.
+src/selfhost/row-page.gs:117	row_page_tx_after	(s:ints,w:int)->int	-	Implements row page tx after (2 args) -> int.
+src/selfhost/row-page.gs:120	row_page_tx_live	(s:ints)->int	-	Implements row page tx live (1 arg) -> int.
+src/selfhost/row-page.gs:124	row_page_tx_clear	(s:ints,i:int)->ints	-	Implements row page tx clear (2 args) -> ints.
+src/selfhost/row-page.gs:127	row_page_tx_claim	(s:ints,i:int)->ints	-	Implements row page tx claim (2 args) -> ints.
+src/selfhost/row-page.gs:130	row_page_tx_accept	(s:ints,n:int,live:int)->ints	-	Implements row page tx accept (3 args) -> ints.
+src/selfhost/row-page.gs:134	row_page_transition	(s:ints,n:int)->ints	-	Implements row page transition (2 args) -> ints.
+src/selfhost/row-page.gs:143	row_page_bits_project_step	(s:ints,i:int,patch:ints)->ints	-	Executes row page bits project step (3 args) -> ints.
+src/selfhost/row-page.gs:146	row_page_bits_project	(s:ints,patch:ints)->ints	-	Implements row page bits project (2 args) -> ints.
+src/selfhost/row-page.gs:149	row_page_prefix_owned	(s:ints,n:int)->ints	-	Implements row page prefix owned (2 args) -> ints.
+src/selfhost/row-page.gs:155	row_page_prefix_counted	(s:ints,n:int)->ints	-	Implements row page prefix counted (2 args) -> ints.
+src/selfhost/row-page.gs:164	row_page_resident_after	(s:ints,release:ints,w:int)->int	-	Implements row page resident after (3 args) -> int.
+src/selfhost/row-page.gs:167	row_page_resident_valid	(s:ints,release:ints,w:int)->bool	-	Implements row page resident valid (3 args) -> bool.
+src/selfhost/row-page.gs:170	row_page_resident_live	(s:ints,release:ints)->int	-	Implements row page resident live (2 args) -> int.
+src/selfhost/row-page.gs:176	row_page_resident_clear	(s:ints,i:int,release:ints)->ints	-	Implements row page resident clear (3 args) -> ints.
+src/selfhost/row-page.gs:182	row_page_word_take	(word:int,i:int)->int	-	Implements row page word take (2 args) -> int.
+src/selfhost/row-page.gs:186	row_page_resident_word	(s:ints,i:int,release:ints)->ints	-	Implements row page resident word (3 args) -> ints.
+src/selfhost/row-page.gs:194	row_page_resident_accept	(s:ints,release:ints,n:int,live:int)->ints	-	Implements row page resident accept (4 args) -> ints.
+src/selfhost/row-page.gs:199	row_page_transition_resident	(s:ints,release:ints,n:int)->ints	-	Implements row page transition resident (3 args) -> ints.
+src/selfhost/row-page.gs:209	row_span_init_word	(s:ints,i:int,n:int)->ints	-	Initializes row span init word (3 args) -> ints.
+src/selfhost/row-page.gs:212	row_span_init	(s:ints,n:int)->ints	-	Initializes row span init (2 args) -> ints.
+src/selfhost/row-page.gs:216	row_span_take_word	(s:ints,w:int,live:int)->ints	-	Implements row span take word (3 args) -> ints.
+src/selfhost/row-page.gs:220	row_span_take	(s:ints)->ints	-	Implements row span take (1 arg) -> ints.
+src/selfhost/row-page.gs:225	row_span_release_slot	(s:ints,slot:int,w:int,live:int)->ints	-	Implements row span release slot (4 args) -> ints.
+src/selfhost/row-page.gs:229	row_span_release	(s:ints,slot:int)->ints	-	Implements row span release (2 args) -> ints.
+src/selfhost/row-page.gs:239	storage_segment_choice_step	(best:int,i:int,limits:ints,count:int,need:int)->int	-	Executes storage segment choice step (5 args) -> int.
+src/selfhost/row-page.gs:244	storage_segment_choose	(limits:ints,count:int,need:int)->int	-	Implements storage segment choose (3 args) -> int.
+src/selfhost/row-page.gs:254	row_root_base	(table:int)->int	-	Implements row root base (1 arg) -> int.
+src/selfhost/row-page.gs:256	row_root_register	(s:ints)->ints	-	Implements row root register (1 arg) -> ints.
+src/selfhost/row-page.gs:262	row_root_valid	(s:ints,p:ints,i:int)->bool	-	Implements row root valid (3 args) -> bool.
+src/selfhost/row-page.gs:277	row_root_check_step	(ok:int,i:int,s:ints,p:ints)->int	-	Verifies row root check step (4 args) -> int.
+src/selfhost/row-page.gs:280	row_root_ready	(s:ints,p:ints,batchCount:int)->int	-	Implements row root ready (3 args) -> int.
+src/selfhost/row-page.gs:285	row_root_install	(s:ints,i:int,p:ints)->ints	-	Implements row root install (3 args) -> ints.
+src/selfhost/row-page.gs:293	row_root_publish	(s:ints,p:ints,batchCount:int)->ints	-	Implements row root publish (3 args) -> ints.
+src/selfhost/row-page.gs:303	row_catalog_store	(s:ints,slot:int,segment:int,offset:int,partial:bool)->ints	-	Writes/updates row catalog store (5 args) -> ints.
+src/selfhost/row-page.gs:310	row_catalog_patch_step	(s:ints,i:int,patch:ints)->ints	-	Executes row catalog patch step (3 args) -> ints.
+src/selfhost/row-page.gs:315	row_catalog_patch	(s:ints,patch:ints,pageCount:int)->ints	-	Implements row catalog patch (3 args) -> ints.
+src/selfhost/row-page.gs:324	row_radix_header	(s:ints,tag:int,low:int,high:int)->ints	-	Implements row radix header (4 args) -> ints.
+src/selfhost/row-page.gs:328	row_radix_child	(s:ints,fingerprint:int,depth:int)->int	-	Implements row radix child (3 args) -> int.
+src/selfhost/row-page.gs:337	row_radix_bit_length_a	(n:int)->int	-	Implements row radix bit length a (1 arg) -> int.
+src/selfhost/row-page.gs:340	row_radix_bit_length_b	(n:int)->int	-	Implements row radix bit length b (1 arg) -> int.
+src/selfhost/row-page.gs:343	row_radix_bit_length_c	(n:int)->int	-	Implements row radix bit length c (1 arg) -> int.
+src/selfhost/row-page.gs:346	row_radix_bit_length_d	(n:int)->int	-	Implements row radix bit length d (1 arg) -> int.
+src/selfhost/row-page.gs:349	row_radix_bit_length	(n:int)->int	-	Implements row radix bit length (1 arg) -> int.
+src/selfhost/row-page.gs:352	row_radix_bound_step	(lo:int,i:int,s:ints,fingerprint:int,start:int,population:int,steps:int)->int	-	Executes row radix bound step (7 args) -> int.
+src/selfhost/row-page.gs:356	row_radix_lower	(s:ints,fingerprint:int,start:int,population:int)->int	-	Implements row radix lower (4 args) -> int.
+src/selfhost/row-page.gs:360	row_radix_bound	(s:ints,fingerprint:int)->int	-	Implements row radix bound (2 args) -> int.
+src/selfhost/row-page.gs:373	row_radix_walk_leaf	(s:ints,h:int,at:int,tag:int,length:int)->ints	-	Implements row radix walk leaf (5 args) -> ints.
+src/selfhost/row-page.gs:381	row_radix_walk_branch	(s:ints,h:int,at:int,tag:int,length:int,segment:int)->ints	-	Implements row radix walk branch (6 args) -> ints.
+src/selfhost/row-page.gs:393	row_radix_walk_step	(s:ints,i:int,h:int,segment:int)->ints	-	Executes row radix walk step (4 args) -> ints.
+src/selfhost/row-page.gs:404	row_radix_traverse	(s:ints,segment:int,nodeOffset:int,fingerprint:int,depth:int)->ints	-	Implements row radix traverse (5 args) -> ints.
+src/selfhost/row-page.gs:414	row_page_column_at	(s:ints,column:int)->int	-	Implements row page column at (2 args) -> int.
+src/selfhost/row-page.gs:418	row_page_column_valid	(ok:int,i:int,patch:ints)->int	-	Implements row page column valid (3 args) -> int.
+src/selfhost/row-page.gs:425	row_page_column_store	(s:ints,i:int,patch:ints,firstColumn:int)->ints	-	Writes/updates row page column store (4 args) -> ints.
+src/selfhost/row-page.gs:430	row_page_columns_patch	(s:ints,patch:ints,firstColumn:int,columnCount:int)->ints	-	Implements row page columns patch (4 args) -> ints.
+src/selfhost/row-page.gs:443	row_variable_population	(s:ints)->int	-	Implements row variable population (1 arg) -> int.
+src/selfhost/row-page.gs:447	row_variable_sum	(total:int,i:int,s:ints,limit:int)->int	-	Implements row variable sum (4 args) -> int.
+src/selfhost/row-page.gs:451	row_variable_offsets	(s:ints,i:int,count:int)->ints	-	Implements row variable offsets (3 args) -> ints.
+src/selfhost/row-page.gs:456	row_variable_build	(s:ints)->ints	-	Implements row variable build (1 arg) -> ints.
+src/selfhost/row-page.gs:464	row_variable_rank_step	(rank:int,i:int,s:ints)->int	-	Executes row variable rank step (3 args) -> int.
+src/selfhost/row-page.gs:467	row_variable_slot	(s:ints,slot:int)->int	-	Implements row variable slot (2 args) -> int.
+src/selfhost/row-page.gs:481	row_span_dir_start	(s:ints,base:int,i:int)->int	-	Implements row span dir start (3 args) -> int.
+src/selfhost/row-page.gs:484	row_span_dir_lower_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir lower step (7 args) -> int.
+src/selfhost/row-page.gs:488	row_span_dir_lower	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir lower (4 args) -> int.
+src/selfhost/row-page.gs:491	row_span_dir_upper_step	(lo:int,i:int,s:ints,base:int,count:int,start:int,steps:int)->int	-	Executes row span dir upper step (7 args) -> int.
+src/selfhost/row-page.gs:495	row_span_dir_upper	(s:ints,base:int,count:int,start:int)->int	-	Implements row span dir upper (4 args) -> int.
+src/selfhost/row-page.gs:498	row_span_dir_shift_right_step	(s:ints,i:int,base:int,count:int,at:int)->ints	-	Executes row span dir shift right step (5 args) -> ints.
+src/selfhost/row-page.gs:505	row_span_dir_shift_left_step	(s:ints,i:int,base:int,at:int)->ints	-	Executes row span dir shift left step (4 args) -> ints.
+src/selfhost/row-page.gs:512	row_span_dir_mul_step	(acc:int,i:int,count:int,stride:int,limit:int)->int	-	Executes row span dir mul step (5 args) -> int.
+src/selfhost/row-page.gs:519	row_span_dir_fits	(count:int,stride:int,limit:int)->bool	-	Implements row span dir fits (3 args) -> bool.
+src/selfhost/row-page.gs:524	row_span_directory_insert	(s:ints,base:int,capacity:int,start:int,stride:int,slots:int,segment:int,header:int)->ints	-	Implements row span directory insert (8 args) -> ints.
+src/selfhost/row-page.gs:540	row_span_directory_remove	(s:ints,base:int,start:int,segment:int,header:int)->ints	-	Implements row span directory remove (5 args) -> ints.
+src/selfhost/row-page.gs:552	row_span_dir_slot_step	(lo:int,i:int,delta:int,stride:int,slots:int)->int	-	Executes row span dir slot step (5 args) -> int.
+src/selfhost/row-page.gs:556	row_span_dir_slot	(delta:int,stride:int,slots:int)->int	-	Implements row span dir slot (3 args) -> int.
+src/selfhost/row-page.gs:559	row_span_directory_lookup	(s:ints,base:int,capacity:int,offset:int,bytes:int)->ints	-	Reads/parses row span directory lookup (5 args) -> ints.
 src/selfhost/search.gs:7	search_header	()->int	-	Computes search header.
 src/selfhost/search.gs:9	search_word_unit	(s:ints,i:int)->int	-	Computes search word unit.
 src/selfhost/search.gs:11	search_ru_unit	(word:ints,i:int)->int	-	Computes search ru unit.
@@ -15825,44 +15826,44 @@ src/selfhost/storage-tree.gs:221	avl_region_revise	(s:ints,row:int,by_size:bool)
 src/selfhost/storage-tree.gs:227	avl_region_step_at	(s:ints,row:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step at.
 src/selfhost/storage-tree.gs:231	avl_region_step	(s:ints,i:int,start:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step.
 src/selfhost/storage-tree.gs:234	avl_region	(s:ints,root:int,start:int,count:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region.
-src/selfhost/storage.gs:4	storage_disjoint	(a:int,n:int,b:int,m:int) -> bool	-	Returns true if ranges [a, a+n) and [b, b+m) are disjoint.
-src/selfhost/storage.gs:11	storage_fits	(offset:int,length:int,capacity:int) -> bool	-	Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.
-src/selfhost/storage.gs:16	storage_align	(n:int,remainder:int,alignment:int) -> int	-	Rounds n up to the smallest value congruent to remainder modulo alignment.
-src/selfhost/storage.gs:28	storage_tree_step	(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies one interval tree command step to state s.
-src/selfhost/storage.gs:47	storage_tree_apply_iter	(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Iteration wrapper applying command index to interval tree state s.
-src/selfhost/storage.gs:52	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
-src/selfhost/storage.gs:57	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
-src/selfhost/storage.gs:64	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
-src/selfhost/storage.gs:69	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
-src/selfhost/storage.gs:77	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
-src/selfhost/storage.gs:86	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
-src/selfhost/storage.gs:93	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
-src/selfhost/storage.gs:101	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
-src/selfhost/storage.gs:110	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
-src/selfhost/storage.gs:122	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
-src/selfhost/storage.gs:129	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
-src/selfhost/storage.gs:134	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
-src/selfhost/storage.gs:144	storage_field_slack	(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int	-	Returns trailing slack bytes between a field and record extent.
-src/selfhost/storage.gs:153	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
-src/selfhost/storage.gs:163	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
-src/selfhost/storage.gs:167	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
-src/selfhost/storage.gs:171	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
-src/selfhost/storage.gs:175	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
-src/selfhost/storage.gs:182	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
-src/selfhost/storage.gs:189	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
-src/selfhost/storage.gs:193	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
-src/selfhost/storage.gs:202	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
-src/selfhost/storage.gs:212	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
-src/selfhost/storage.gs:221	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
-src/selfhost/storage.gs:225	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
-src/selfhost/storage.gs:229	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
-src/selfhost/storage.gs:233	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
-src/selfhost/storage.gs:240	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
-src/selfhost/storage.gs:249	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
-src/selfhost/storage.gs:260	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
-src/selfhost/storage.gs:270	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
-src/selfhost/storage.gs:277	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
-src/selfhost/storage.gs:286	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
+src/selfhost/storage.gs:6	storage_disjoint	(a:int,n:int,b:int,m:int) -> bool	-	cannot be at or before a representable signed start. Touching endpoints are disjoint.
+src/selfhost/storage.gs:15	storage_fits	(offset:int,length:int,capacity:int) -> bool	-	Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.
+src/selfhost/storage.gs:20	storage_align	(n:int,remainder:int,alignment:int) -> int	-	Rounds n up to the smallest value congruent to remainder modulo alignment.
+src/selfhost/storage.gs:32	storage_tree_step	(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies one interval tree command step to state s.
+src/selfhost/storage.gs:51	storage_tree_apply_iter	(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Iteration wrapper applying command index to interval tree state s.
+src/selfhost/storage.gs:56	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
+src/selfhost/storage.gs:61	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
+src/selfhost/storage.gs:68	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
+src/selfhost/storage.gs:73	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
+src/selfhost/storage.gs:81	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
+src/selfhost/storage.gs:90	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
+src/selfhost/storage.gs:97	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
+src/selfhost/storage.gs:105	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
+src/selfhost/storage.gs:114	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
+src/selfhost/storage.gs:126	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
+src/selfhost/storage.gs:133	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
+src/selfhost/storage.gs:138	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
+src/selfhost/storage.gs:148	storage_field_slack	(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int	-	Returns trailing slack bytes between a field and record extent.
+src/selfhost/storage.gs:157	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
+src/selfhost/storage.gs:167	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
+src/selfhost/storage.gs:171	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
+src/selfhost/storage.gs:175	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
+src/selfhost/storage.gs:179	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
+src/selfhost/storage.gs:186	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
+src/selfhost/storage.gs:193	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
+src/selfhost/storage.gs:197	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
+src/selfhost/storage.gs:206	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
+src/selfhost/storage.gs:216	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
+src/selfhost/storage.gs:225	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
+src/selfhost/storage.gs:229	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
+src/selfhost/storage.gs:233	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
+src/selfhost/storage.gs:237	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
+src/selfhost/storage.gs:244	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
+src/selfhost/storage.gs:253	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
+src/selfhost/storage.gs:264	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
+src/selfhost/storage.gs:274	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
+src/selfhost/storage.gs:281	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
+src/selfhost/storage.gs:290	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
 src/selfhost/symbols.gs:8	si_capacity	(n:int,units:int) -> int	-	Computes the symbol index table word capacity for n tokens and units.
 src/selfhost/symbols.gs:12	si_address	(n:int,id:int) -> int	-	Returns the base offset for symbol id inside a table of stride n.
 src/selfhost/symbols.gs:16	si_get	(s:ints,n:int,id:int,slot:int) -> int	-	Reads slot value for symbol id from symbol index table s.
@@ -16428,7 +16429,7 @@ src/stdlib/datetime.gs:20	dt_floor	(n:int,d:int)->int	-	Floor (n, d) -> int.
 src/stdlib/datetime.gs:22	dt_mod	(n:int,d:int)->int	-	Mod (n, d) -> int.
 src/stdlib/datetime.gs:25	dt_pow10	(n:int)->int	-	Pow10 (n) -> int.
 src/stdlib/datetime.gs:32	dt_calendar_centuries	(n:int)->int	-	Calendar centuries (n) -> int.
-src/stdlib/datetime.gs:35	dt_leap_year	(y:int)->bool	-	Leap year year (y) -> bool.
+src/stdlib/datetime.gs:35	dt_leap_year	(y:int)->bool	-	Return Gregorian leap-year classification for any signed integer astronomical year; civil date range is checked separately.
 src/stdlib/datetime.gs:41	dt_month_days	(y:int,m:int)->int	-	Month days (y, m) -> int.
 src/stdlib/datetime.gs:45	dt_month_start	(m:int)->int	-	Month start (m) -> int.
 src/stdlib/datetime.gs:49	dt_valid_date	(y:int,m:int,d:int)->bool	-	Valid date (y, m, d) -> bool.
@@ -20216,17 +20217,17 @@ std/storage_pages.gs:29	std_owner_can_release	(refcount:int) -> int	-	[storage p
 std/storage_pages.gs:38	std_srot_next_segment	(cur:int, count:int) -> int	-	[storage pages] std srot next segment. Params: (cur, count). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:47	std_avl_reserved_words	() -> int	-	[storage pages] std avl reserved words. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/storage_pages.gs:49	std_avl_arena_words	(node_count:int) -> int	-	[storage pages] std avl arena words. Params: (node_count). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:59	std_storage_disjoint	(a:int, n:int, b:int, m:int) -> int	-	[storage pages] std storage disjoint. Params: (a, n, b, m). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:65	std_storage_fits	(offset:int, length:int, capacity:int) -> int	-	so invalid signed inputs cannot wrap a negative capacity into an apparent fit.
-std/storage_pages.gs:70	std_storage_align	(n:int, remainder:int, alignment:int) -> int	-	[storage pages] std storage align. Params: (n, remainder, alignment). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:74	std_storage_remaining	(length:int, used:int) -> int	-	[storage pages] std storage remaining. Params: (length, used). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:78	std_storage_min_object_bytes	(payload_bytes:int) -> int	-	[storage pages] std storage min object bytes. Params: (payload_bytes). Returns: int (negative/non-zero signals contract error).
-std/storage_pages.gs:83	std_srot_header_bytes	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:85	std_srot_min_segments	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:87	std_avl_node_words	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
-std/storage_pages.gs:90	std_ordered_page_default_stride	() -> int	-	[ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
-std/storage_pages.gs:93	std_owner_error_slot	() -> int	-	Restored Wave 7 (dfaee1897): storage ownership slot error code.
-std/storage_pages.gs:95	std_row_page_words	() -> int	-	Restored Wave 7 (dfaee1897): row page header size in words.
+std/storage_pages.gs:61	std_storage_disjoint	(a:int, n:int, b:int, m:int) -> int	-	cannot be at or before any signed start. Guard each addition; touching endpoints are disjoint.
+std/storage_pages.gs:69	std_storage_fits	(offset:int, length:int, capacity:int) -> int	-	so invalid signed inputs cannot wrap a negative capacity into an apparent fit.
+std/storage_pages.gs:74	std_storage_align	(n:int, remainder:int, alignment:int) -> int	-	[storage pages] std storage align. Params: (n, remainder, alignment). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:78	std_storage_remaining	(length:int, used:int) -> int	-	[storage pages] std storage remaining. Params: (length, used). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:82	std_storage_min_object_bytes	(payload_bytes:int) -> int	-	[storage pages] std storage min object bytes. Params: (payload_bytes). Returns: int (negative/non-zero signals contract error).
+std/storage_pages.gs:87	std_srot_header_bytes	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:89	std_srot_min_segments	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:91	std_avl_node_words	() -> int	-	[storage pages] Restored public zero-arg const getter (Wave 2, from dfaee189).
+std/storage_pages.gs:94	std_ordered_page_default_stride	() -> int	-	[ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
+std/storage_pages.gs:97	std_owner_error_slot	() -> int	-	Restored Wave 7 (dfaee1897): storage ownership slot error code.
+std/storage_pages.gs:99	std_row_page_words	() -> int	-	Restored Wave 7 (dfaee1897): row page header size in words.
 std/swarm_epoch.gs:6	swarm_magic	() -> int	-	[swarm epoch] swarm magic. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/swarm_epoch.gs:9	swarm_status_committed	() -> int	-	[swarm epoch] swarm status committed. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/swarm_epoch.gs:11	swarm_status_idempotent	() -> int	-	[swarm epoch] swarm status idempotent. Params: (none). Returns: int (negative/non-zero signals contract error).

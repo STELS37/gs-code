@@ -4,6 +4,26 @@
 
 Upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code) · License: [LICENSE](LICENSE) · Origin: [docs/ORIGIN.md](docs/ORIGIN.md)
 
+## DE3 source archive and bounded cold start
+
+Accepted DE3 source snapshots are archived in the [de3-canonical-source branch](https://github.com/STELS37/gs-code/tree/de3-canonical-source). The GitHub default main branch remains separate historical material; the DE3 archive is a source snapshot, not an installed release or automatic update channel.
+
+One fixed, independently verified source snapshot is [`6aba7f84c3327549b98b15cb586dca169d07ec05`](https://github.com/STELS37/gs-code/tree/6aba7f84c3327549b98b15cb586dca169d07ec05), tree `cf0ebd5c2efd125d5dc5412d5620d04168b0f39a`. This is a historical test pin, not the current branch tip.
+
+From a clean x86-64 Linux checkout of that exact snapshot, check the selected commit and tree, then verify the checked-in seed digest and its seven stage digests:
+
+```bash
+sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+(cd bootstrap/stages && sha256sum -c SHA256SUMS)
+```
+
+No installed GS executable or resident service is needed for this bounded example. Follow the local build and byte-check steps in the [standalone LF-record sample](examples/pure-gs/local_lf_record_dedup.txt), using the checked-in seed and scratch outputs outside the source checkout. Two independently extracted clean copies of the required source closure produced identical 10,805-byte native ELF64 output, zero-libc checked, SHA-256 `9079723af8459b3c5ba70345b0843891fa7ea2e8228fe532e72e9c743654af51`.
+
+Four exact local input/output cases ran on both artifacts, including opaque bytes, empty input and distinct LF record identities. The [pinned source and evidence tuple](tests/vectors/de3_archive_cold_start_v1.tsv) records that historical proof. On a later source revision run fresh checks; the archived artifact hash is not a claim about a different source tree.
+
+This proof covers only the named local x86-64 Linux source example. It does not assert installation, runtime release, other-server updates, general platform readiness or every program's reproducibility. The following live Atlas quick start and installed tool commands are separate from this source-only path.
+
+
 ## Quick Start for Agents & Engineers
 
 Do not read historical prose dumps. Enter through the live **Living Atlas**:
