@@ -370,7 +370,9 @@ fn std_xml_is_name_char(b:int) -> int =
 // Canonical GS Standard Library: std/semver (ABI v1)
 // Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc).
 
-/// [codec config] std semver cmp core. Params: (maj1, min1, pat1, maj2, min2, pat2). Returns: int (negative/non-zero signals contract error).
+/// Compare signed (major, minor, patch) tuples lexicographically: return -1 for less, 0 for equal, 1 for greater.
+/// Caller supplies the components; this comparator does not validate SemVer nonnegative components or parse text.
+/// Prerelease and build metadata are not compared.
 fn std_semver_cmp_core(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int =
   maj1 != maj2 ? (maj1 < maj2 ? -1 : 1) :
   (min1 != min2 ? (min1 < min2 ? -1 : 1) :

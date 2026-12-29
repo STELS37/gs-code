@@ -34,4 +34,6 @@ gs --check-elf64 <out.elf>
 gs --bootstrap bootstrap/stages
 ```
 
+For a small standalone native data transformation, try the [stable LF-record deduplication](examples/pure-gs/local_lf_record_dedup.txt) example with pinned source and exact local input/output checks.
+
 Historical evolution logs and earlier README revisions remain preserved in Git history (`git log README.md`).

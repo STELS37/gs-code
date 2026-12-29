@@ -6,10 +6,11 @@ fn storage_disjoint(a:int,n:int,b:int,m:int) -> bool
   ensures result == (a+n <= b || b+m <= a)
   = a+n <= b || b+m <= a;
 
-/// Returns true if [offset, offset+length) fits within capacity.
+/// Returns true iff nonnegative [offset, offset+length) fits within nonnegative capacity.
+/// Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.
 fn storage_fits(offset:int,length:int,capacity:int) -> bool
-  ensures result == (offset >= 0 && length >= 0 && offset+length <= capacity)
-  = offset >= 0 && length >= 0 && length <= capacity-offset;
+  ensures result == (offset >= 0 && length >= 0 && capacity >= 0 && offset <= capacity && length <= capacity-offset)
+  = offset >= 0 && length >= 0 && capacity >= 0 && offset <= capacity && length <= capacity-offset;
 
 /// Rounds n up to the smallest value congruent to remainder modulo alignment.
 fn storage_align(n:int,remainder:int,alignment:int) -> int

@@ -1,0 +1,320 @@
+import "examples/pure-gs/local_lf_record_dedup_core.gs"
+
+/// Observe one independent opaque input byte for the bounded maximum-size sequences.
+fn dq_pattern(i:int,k:int)->int =
+  k==0 ? (i%256==255 ? 10 : i%256==0 ? 65+i/256 : 120) :
+  k==1 ? (i%256==255 ? 10 : 120) :
+  k==2 ? 10 :
+  k==3 ? (i%2==0 ? 97 : 10) :
+  k==4 ? 120 :
+  i%4==0 ? 48+(i/4)/10 : i%4==1 ? 48+(i/4)%10 : i%4==2 ? 120 : 10;
+/// Fill caller-owned raw region for a deterministic maximum-size test.
+effect(mmap) fn dq_fill(p:int,i:int,k:int)->int = p+(buf_set_byte(p,i,dq_pattern(i,k))&0);
+/// Observe the generated input bytes after transformation.
+effect(mmap) fn dq_check(ok:int,i:int,p:int,k:int)->int =
+  ok==1 && buf_byte(p,i)==dq_pattern(i,k) ? 1 : 0;
+/// Observe exact retained output bytes for full-capacity unique and repeated record cases.
+effect(mmap) fn dq_output_same(ok:int,i:int,p:int)->int =
+  ok==1 && buf_byte(p+8192,i)==buf_byte(p,i) ? 1 : 0;
+
+/// Observe sentinels outside all application working regions.
+effect(mmap) fn dq_guards(p:int)->bool =
+  buf_u64(p,4104)==7123456789 && buf_u64(p,4152)==8123456789 && buf_u64(p,5216)==9123456789 && buf_u64(p,8184)==6123456789 && buf_u64(p,12288)==5123456789;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case0(p:int)->bool =
+  let w0=buf_set_u64(p,0,748453379270838882) in
+  let w1=buf_set_u64(p,8,97) in
+  let q=p+((w0+w1)&0) in
+  let got=ld_prepare(q,9) in
+  got==7 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==748453379270838882 &&
+  buf_u64(p,8)==97 &&
+  buf_byte(p+8192,0)==98 &&
+  buf_byte(p+8192,1)==10 &&
+  buf_byte(p+8192,2)==97 &&
+  buf_byte(p+8192,3)==10 &&
+  buf_byte(p+8192,4)==99 &&
+  buf_byte(p+8192,5)==10 &&
+  buf_byte(p+8192,6)==97 &&
+  buf_u64(p+5184,0)==5 &&
+  buf_u64(p+5184,8)==4 &&
+  buf_u64(p+5184,16)==7 &&
+  buf_u64(p+5184,24)==9;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case1(p:int)->bool =
+  let q=p+((0)&0) in
+  let got=ld_prepare(q,0) in
+  got==0 &&
+  dq_guards(p) &&
+  buf_u64(p+5184,0)==0 &&
+  buf_u64(p+5184,8)==0 &&
+  buf_u64(p+5184,16)==0 &&
+  buf_u64(p+5184,24)==0;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case2(p:int)->bool =
+  let w0=buf_set_u64(p,0,964722914113053281) in
+  let w1=buf_set_u64(p,8,44617064714) in
+  let q=p+((w0+w1)&0) in
+  let got=ld_prepare(q,13) in
+  got==9 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==964722914113053281 &&
+  buf_u64(p,8)==44617064714 &&
+  buf_u64(p+8192,0)==964722914113053281 &&
+  buf_byte(p+8192,8)==10 &&
+  buf_u64(p+5184,0)==3 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==9 &&
+  buf_u64(p+5184,24)==13;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case3(p:int)->bool =
+  let w0=buf_set_u64(p,0,71787118456340735) in
+  let q=p+((w0)&0) in
+  let got=ld_prepare(q,8) in
+  got==5 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==71787118456340735 &&
+  buf_byte(p+8192,0)==255 &&
+  buf_byte(p+8192,1)==0 &&
+  buf_byte(p+8192,2)==10 &&
+  buf_byte(p+8192,3)==255 &&
+  buf_byte(p+8192,4)==0 &&
+  buf_u64(p+5184,0)==3 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==5 &&
+  buf_u64(p+5184,24)==8;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case4(p:int)->bool =
+  let w0=buf_set_u64(p,0,6992508068674210401) in
+  let w1=buf_set_u64(p,8,11417651143522) in
+  let q=p+((w0+w1)&0) in
+  let got=ld_prepare(q,14) in
+  got==9 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==6992508068674210401 &&
+  buf_u64(p,8)==11417651143522 &&
+  buf_u64(p+8192,0)==7161393054700604001 &&
+  buf_byte(p+8192,8)==10 &&
+  buf_u64(p+5184,0)==5 &&
+  buf_u64(p+5184,8)==3 &&
+  buf_u64(p+5184,16)==9 &&
+  buf_u64(p+5184,24)==14;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case5(p:int)->bool =
+  let w0=buf_set_u64(p,0,43118299658) in
+  let q=p+((w0)&0) in
+  let got=ld_prepare(q,5) in
+  got==3 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==43118299658 &&
+  buf_byte(p+8192,0)==10 &&
+  buf_byte(p+8192,1)==13 &&
+  buf_byte(p+8192,2)==10 &&
+  buf_u64(p+5184,0)==4 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==3 &&
+  buf_u64(p+5184,24)==5;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case6(p:int)->bool =
+  let q=iterate(dq_fill,4096,p,0) in
+  let got=ld_prepare(q,4096) in
+  got==4096 &&
+  dq_guards(p) &&
+  iterate(dq_check,4096,1,p,0)==1 &&
+  iterate(dq_output_same,4096,1,p)==1 &&
+  buf_u64(p+5184,0)==16 &&
+  buf_u64(p+5184,8)==16 &&
+  buf_u64(p+5184,16)==4096 &&
+  buf_u64(p+5184,24)==4096;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case7(p:int)->bool =
+  let q=iterate(dq_fill,4096,p,1) in
+  let got=ld_prepare(q,4096) in
+  got==256 &&
+  dq_guards(p) &&
+  iterate(dq_check,4096,1,p,1)==1 &&
+  iterate(dq_output_same,256,1,p)==1 &&
+  buf_u64(p+5184,0)==16 &&
+  buf_u64(p+5184,8)==1 &&
+  buf_u64(p+5184,16)==256 &&
+  buf_u64(p+5184,24)==4096;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case8(p:int)->bool =
+  let q=iterate(dq_fill,4096,p,2) in
+  let got=ld_prepare(q,4096) in
+  got==-5 &&
+  dq_guards(p) &&
+  iterate(dq_check,4096,1,p,2)==1;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case9(p:int)->bool =
+  let q=iterate(dq_fill,128,p,3) in
+  let got=ld_prepare(q,128) in
+  got==2 &&
+  dq_guards(p) &&
+  iterate(dq_check,128,1,p,3)==1 &&
+  iterate(dq_output_same,2,1,p)==1 &&
+  buf_u64(p+5184,0)==64 &&
+  buf_u64(p+5184,8)==1 &&
+  buf_u64(p+5184,16)==2 &&
+  buf_u64(p+5184,24)==128;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case10(p:int)->bool =
+  let q=iterate(dq_fill,130,p,3) in
+  let got=ld_prepare(q,130) in
+  got==-5 &&
+  dq_guards(p) &&
+  iterate(dq_check,130,1,p,3)==1;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case11(p:int)->bool =
+  let q=iterate(dq_fill,257,p,4) in
+  let got=ld_prepare(q,257) in
+  got==-4 &&
+  dq_guards(p) &&
+  iterate(dq_check,257,1,p,4)==1;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case12(p:int)->bool =
+  let q=iterate(dq_fill,256,p,5) in
+  let got=ld_prepare(q,256) in
+  got==256 &&
+  dq_guards(p) &&
+  iterate(dq_check,256,1,p,5)==1 &&
+  iterate(dq_output_same,256,1,p)==1 &&
+  buf_u64(p+5184,0)==64 &&
+  buf_u64(p+5184,8)==64 &&
+  buf_u64(p+5184,16)==256 &&
+  buf_u64(p+5184,24)==256;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case13(p:int)->bool =
+  let w0=buf_set_u64(p,0,11510688057976) in
+  let q=p+((w0)&0) in
+  let got=ld_prepare(q,6) in
+  got==4 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==11510688057976 &&
+  buf_byte(p+8192,0)==120 &&
+  buf_byte(p+8192,1)==10 &&
+  buf_byte(p+8192,2)==121 &&
+  buf_byte(p+8192,3)==10 &&
+  buf_u64(p+5184,0)==3 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==4 &&
+  buf_u64(p+5184,24)==6;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case14(p:int)->bool =
+  let w0=buf_set_u64(p,0,27974191619990113) in
+  let q=p+((w0)&0) in
+  let got=ld_prepare(q,7) in
+  got==7 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==27974191619990113 &&
+  buf_byte(p+8192,0)==97 &&
+  buf_byte(p+8192,1)==98 &&
+  buf_byte(p+8192,2)==99 &&
+  buf_byte(p+8192,3)==10 &&
+  buf_byte(p+8192,4)==97 &&
+  buf_byte(p+8192,5)==98 &&
+  buf_byte(p+8192,6)==99 &&
+  buf_u64(p+5184,0)==2 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==7 &&
+  buf_u64(p+5184,24)==7;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case15(p:int)->bool =
+  let w0=buf_set_u64(p,0,854541) in
+  let q=p+((w0)&0) in
+  let got=ld_prepare(q,3) in
+  got==3 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==854541 &&
+  buf_byte(p+8192,0)==13 &&
+  buf_byte(p+8192,1)==10 &&
+  buf_byte(p+8192,2)==13 &&
+  buf_u64(p+5184,0)==2 &&
+  buf_u64(p+5184,8)==2 &&
+  buf_u64(p+5184,16)==3 &&
+  buf_u64(p+5184,24)==3;
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case16(p:int)->bool =
+  let q=p in
+  let got=ld_prepare(q,4097) in
+  got==-8 &&
+  dq_guards(p);
+
+/// Reuse one caller-owned region, check exact result, original data and disjoint sentinels.
+effect(mmap) fn dq_case17(p:int)->bool =
+  let w0=buf_set_u64(p,0,748453379270838882) in
+  let w1=buf_set_u64(p,8,97) in
+  let q=p+((w0+w1)&0) in
+  let got=ld_prepare(q,9) in
+  got==7 &&
+  dq_guards(p) &&
+  buf_u64(p,0)==748453379270838882 &&
+  buf_u64(p,8)==97 &&
+  buf_byte(p+8192,0)==98 &&
+  buf_byte(p+8192,1)==10 &&
+  buf_byte(p+8192,2)==97 &&
+  buf_byte(p+8192,3)==10 &&
+  buf_byte(p+8192,4)==99 &&
+  buf_byte(p+8192,5)==10 &&
+  buf_byte(p+8192,6)==97 &&
+  buf_u64(p+5184,0)==5 &&
+  buf_u64(p+5184,8)==4 &&
+  buf_u64(p+5184,16)==7 &&
+  buf_u64(p+5184,24)==9;
+
+/// Reject invalid supplied descriptor geometry without reading outside valid caller storage.
+effect(mmap) fn dq_geometry(p:int)->bool =
+  let a=buf_set_u64(p+4160,0,-1) in let b=buf_set_u64(p+4160,8,1) in
+  let r1=ld_find(-1,0,p+((a+b)&0),4,1) in
+  let c=buf_set_u64(p+4160,0,0) in let d=buf_set_u64(p+4160,8,0) in
+  let r2=ld_find(-1,0,p+((c+d)&0),4,1) in
+  let e=buf_set_u64(p+4160,8,257) in let r3=ld_find(-1,0,p+(e&0),4,1) in
+  let f=buf_set_u64(p+4160,0,3) in let g=buf_set_u64(p+4160,8,2) in
+  let r4=ld_find(-1,0,p+((f+g)&0),4,1) in r1==-2 && r2==-2 && r3==-2 && r4==-2;
+
+/// Eighteen ordered reuse probes with explicit guard checks and malformed descriptor controls.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(16384) in p<=0 ? sys_exit(99) :
+  let w0=buf_set_u64(p,4104,7123456789) in
+  let w1=buf_set_u64(p,4152,8123456789) in
+  let w2=buf_set_u64(p,5216,9123456789) in
+  let w3=buf_set_u64(p,8184,6123456789) in
+  let w4=buf_set_u64(p,12288,5123456789) in
+  let q=p+((w0+w1+w2+w3+w4)&0) in
+  dq_case0(q)==false ? sys_exit(1) :
+  dq_case1(q)==false ? sys_exit(2) :
+  dq_case2(q)==false ? sys_exit(3) :
+  dq_case3(q)==false ? sys_exit(4) :
+  dq_case4(q)==false ? sys_exit(5) :
+  dq_case5(q)==false ? sys_exit(6) :
+  dq_case6(q)==false ? sys_exit(7) :
+  dq_case7(q)==false ? sys_exit(8) :
+  dq_case8(q)==false ? sys_exit(9) :
+  dq_case9(q)==false ? sys_exit(10) :
+  dq_case10(q)==false ? sys_exit(11) :
+  dq_case11(q)==false ? sys_exit(12) :
+  dq_case12(q)==false ? sys_exit(13) :
+  dq_case13(q)==false ? sys_exit(14) :
+  dq_case14(q)==false ? sys_exit(15) :
+  dq_case15(q)==false ? sys_exit(16) :
+  dq_case16(q)==false ? sys_exit(17) :
+  dq_case17(q)==false ? sys_exit(18) :
+  dq_geometry(q)==false ? sys_exit(90) : sys_exit(0);

@@ -1,0 +1,85 @@
+Stable first-occurrence LF-record deduplication — bounded native local example
+
+This standalone application removes repeated exact opaque byte records from
+one bounded stdin stream, retaining the first occurrence of each record
+and its original bytes in first-appearance order. The only record boundary
+is the LF byte (10); LF belongs to the identity of the preceding record.
+A final nonempty unterminated record is considered a complete last record.
+A trailing LF does not create an extra empty record. A blank LF is a one-byte
+record. Empty input contains no records and emits no bytes.
+
+CR, NUL, all bytes from 0 to 255 and any non-UTF-8 sequence are opaque
+payload (except LF). For example bytes "a LF", "a CR LF" and final "a"
+are three different record identities. No Unicode validation, case folding,
+whitespace trim, normalization, CSV parsing, line-ending conversion, sorting,
+file selection, persistent storage, registry or service is implied.
+
+  local_lf_record_dedup_core.gs   bounded caller-owned raw record transformation
+  local_lf_record_dedup.gs        native stdin-only entry
+The core compares full equal-length raw records byte-for-byte; no fingerprint
+or probabilistic equality is used. It retains descriptors for earlier first
+occurrences, never mutates input, and copies each new record to a disjoint
+output region. The caller-owned scratch is 12288 bytes: input [0,4097) incl
+one-byte overflow probe, descriptor table [4160,5184), four counters
+[5184,5216), output [8192,12288). ld_prepare returns nonnegative output byte
+length or negative status. A failed prepare does not authorize stale or
+partial scratch publication. The CLI captures the bounded input completely,
+validates all records and builds the output before its only success write.
+
+Build from a pinned x86-64 Linux source checkout:
+
+  set -eu
+  S=./bootstrap/gs-seed.x86_64.elf
+  sha256sum -c bootstrap/gs-seed.x86_64.elf.sha256
+  (cd bootstrap/stages && sha256sum -c SHA256SUMS)
+  D=$(mktemp -d)
+  for c in a b; do
+    "$S" --det-compile examples/pure-gs/local_lf_record_dedup.gs "$D/dedup.$c" --cli --regions 0 --scalars 0 --dep examples/pure-gs/local_lf_record_dedup_core.gs
+    "$S" --check-elf64 "$D/dedup.$c"
+    chmod u+x "$D/dedup.$c"
+  done
+  cmp "$D/dedup.a" "$D/dedup.b"
+  printf 'b\na\nb\nc\na' >"$D/input"
+  printf 'b\na\nc\na' >"$D/want"
+  env -i PATH="" "$D/dedup.a" <"$D/input" >"$D/out"
+  cmp "$D/want" "$D/out"
+
+Exact expected: exit 0, stderr empty, the output bytes in want above.
+The final a without LF is retained separately from the earlier a with LF.
+
+Bounds: at most 4096 raw input bytes, 64 input records including duplicates,
+256 bytes per record including terminating LF if present. At most 64
+first occurrences are possible. Input is captured in reads <=64 bytes plus
+an overflow probe. If input is too large, that rejection precedes row checks.
+Once raw input is bounded, records are checked in order; an additional byte
+after 64 completed records gives the count-limit status, before examining the
+new record's length. Invalid bounded length passed directly to the core gives
+internal status -8. Input and output capacity are explicit caller contracts.
+
+Normal CLI statuses: 0 exact bytes retained; 3 input limit; 4 record length
+limit; 5 record count limit; 6 read error; 7 returned output error or short
+count; 8 internal error; 9 unexpected argument; use stdin. All extra arguments,
+including --help, --, filename or empty strings reject before reading. The
+diagnostic text for nonzero statuses is the indicated phrase followed by LF.
+Input, record, argument/read/internal errors emit no success stdout.
+A returned short write may leave partial output on otherwise valid input;
+require rc0. Empty input attempts a zero-count write and an unavailable output
+descriptor returns rc7 on the tested native system. Signal termination before
+a syscall returns is outside the normal table.
+
+The fixed mapped gate uses 972 distinct raw inputs with exact input bytes,
+SHA-256 and expected output/status/diagnostic: 781 exhaustive sequences of up
+to four complete records over five literal opaque records, 155 sequences of
+up to two complete records and one of five distinct non-LF tails, and 36
+additional limit/order/opaque byte cases. Both native copies must match the
+independent fixed oracle. Every valid output is run through the same artifact
+again and must be byte-identical (idempotence). Eighteen ordered same-memory
+reuse cases and four supplied descriptor-geometry controls per copy exercise
+large exact limits, full output, guard words, duplicate/reset/recovery and
+unchanged source bytes. Additional exact argv, closed descriptor and sample
+controls run on both copies. This is native bounded source evidence only,
+not a general text codec, stable installed release, portable backend or
+full application lifecycle claim.
+
+Normative expected local gate result:
+GS_APP_LOCAL_LF_RECORD_DEDUP=PASS cases=972 exhaustive=781 tails=155 extra=36 valid=960 reject=12 runs=1944 idempotence=1920 reuse=36 descriptor_geometry=8 argv_rejects=16 io_controls=14 doc_samples=2 det=2/2 target=x86_64-linux-elf64

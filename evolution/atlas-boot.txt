@@ -2,9 +2,9 @@
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash
 
 Live Codebase Snapshot:
-  gs_files=683 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37744 (documented=37744, doc_cov=100.0%) | debt_tags=0 | callers=124981 | dangling_refs=0 | unused=3
-  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=21 | schema=v10
+  gs_files=685 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=37755 (documented=37755, doc_cov=100.0%) | debt_tags=0 | callers=124993 | dangling_refs=0 | unused=3
+  roadmap: DONE=37 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=25 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -39,4 +39,5 @@ GS-STD-REGEX-SCALAR-PLANNING-BOUNDS	OPEN	tests/vectors/std_regex_scalar_planning
 GS-STD-UNICODE-TOTAL-DOMAIN	OPEN	std/unicode_text.gs	std-unicode-total-domain
 GS-STD-STRBUF-CSTR-BOUNDS	OPEN	std/arena.gs	std-strbuf-cstr-bounds
 GS-STD-STORAGE-FITS-NONNEGATIVE-CAPACITY	OPEN	std/storage_pages.gs	gs-std-storage-fits-nonnegative-capacity
+GS-APP-LOCAL-LF-RECORD-DEDUP-V1	OPEN	examples/pure-gs/local_lf_record_dedup.gs	gs-app-local-lf-record-dedup
 Ext: gs-atlas sync

@@ -1132,6 +1132,17 @@ examples/pure-gs/ex_slteshka_parity_guard.gs:15	ex_slteshka_parity_guard	(buf: i
 examples/pure-gs/examples_bench_master_gate.gs:4	eg_res	(buf: ints, rc: int, v1: int) -> ints	-	Write status code rc and value v1 into the benchmark result buffer buf.
 examples/pure-gs/examples_bench_master_gate.gs:8	eg_sum	(buf: ints) -> int	-	Sum the example benchmark result entries stored in buf.
 examples/pure-gs/examples_bench_master_gate.gs:21	examples_bench_master_gate	(buf: ints) -> ints	-	Execute the examples benchmark master gate over buffer buf.
+examples/pure-gs/local_lf_record_dedup.gs:5	ld_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after n bytes.
+examples/pure-gs/local_lf_record_dedup.gs:12	ld_run	()->int	mmap,read,write	Capture raw stdin completely before the pure record transformation; publish once on success.
+examples/pure-gs/local_lf_record_dedup.gs:21	ld_report	(rc:int)->int	write	Emit one explicit normal status diagnostic when possible.
+examples/pure-gs/local_lf_record_dedup.gs:32	main	()->int	mmap,read,write,exit	Dispatch the local no-argument transformation, with explicit process exit.
+examples/pure-gs/local_lf_record_dedup_core.gs:6	ld_init	(p:int)->int	buf	Clear the logical record count, retained descriptor count, output bytes and current input start.
+examples/pure-gs/local_lf_record_dedup_core.gs:13	ld_eq_byte	(ok:int,i:int,a:int,b:int)->int	buf	Observe one opaque byte pair without reading outside the supplied equal-length records.
+examples/pure-gs/local_lf_record_dedup_core.gs:18	ld_find	(found:int,i:int,p:int,start:int,len:int)->int	buf	Return first index, -1 absent, or -2 for inconsistent prior descriptor geometry.
+examples/pure-gs/local_lf_record_dedup_core.gs:25	ld_copy	(out:int,i:int,src:int)->int	buf	Copy one byte from the immutable caller-provided record into the disjoint output prefix.
+examples/pure-gs/local_lf_record_dedup_core.gs:29	ld_record	(p:int,start:int,len:int,n:int)->int	buf	Accept one complete bounded record and append it only if its exact raw bytes are new.
+examples/pure-gs/local_lf_record_dedup_core.gs:47	ld_step	(status:int,i:int,p:int,n:int)->int	buf	Preserve first record-count/length rejection; no trailing phantom record.
+examples/pure-gs/local_lf_record_dedup_core.gs:58	ld_prepare	(p:int,n:int)->int	buf	LF is part of record identity; all other bytes are opaque. Return length or negative status.
 examples/universal-game-exam/game_core.gs:27	w22_game_core_698884_g_abs	(x: int) -> int	-	Return the absolute value of signed integer x.
 examples/universal-game-exam/game_core.gs:31	w22_game_core_698884_g_clamp	(x: int, lo: int, hi: int) -> int	-	Clamp integer x into the inclusive range [lo, hi].
 examples/universal-game-exam/game_core.gs:35	w22_game_core_698884_g_next_seed	(seed: int) -> int	-	Advance the deterministic game PRNG seed by one step.
@@ -15783,43 +15794,43 @@ src/selfhost/storage-tree.gs:227	avl_region_step_at	(s:ints,row:int,by_size:bool
 src/selfhost/storage-tree.gs:231	avl_region_step	(s:ints,i:int,start:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step.
 src/selfhost/storage-tree.gs:234	avl_region	(s:ints,root:int,start:int,count:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region.
 src/selfhost/storage.gs:4	storage_disjoint	(a:int,n:int,b:int,m:int) -> bool	-	Returns true if ranges [a, a+n) and [b, b+m) are disjoint.
-src/selfhost/storage.gs:10	storage_fits	(offset:int,length:int,capacity:int) -> bool	-	Returns true if [offset, offset+length) fits within capacity.
-src/selfhost/storage.gs:15	storage_align	(n:int,remainder:int,alignment:int) -> int	-	Rounds n up to the smallest value congruent to remainder modulo alignment.
-src/selfhost/storage.gs:27	storage_tree_step	(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies one interval tree command step to state s.
-src/selfhost/storage.gs:46	storage_tree_apply_iter	(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Iteration wrapper applying command index to interval tree state s.
-src/selfhost/storage.gs:51	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
-src/selfhost/storage.gs:56	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
-src/selfhost/storage.gs:63	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
-src/selfhost/storage.gs:68	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
-src/selfhost/storage.gs:76	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
-src/selfhost/storage.gs:85	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
-src/selfhost/storage.gs:92	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
-src/selfhost/storage.gs:100	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
-src/selfhost/storage.gs:109	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
-src/selfhost/storage.gs:121	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
-src/selfhost/storage.gs:128	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
-src/selfhost/storage.gs:133	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
-src/selfhost/storage.gs:143	storage_field_slack	(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int	-	Returns trailing slack bytes between a field and record extent.
-src/selfhost/storage.gs:152	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
-src/selfhost/storage.gs:162	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
-src/selfhost/storage.gs:166	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
-src/selfhost/storage.gs:170	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
-src/selfhost/storage.gs:174	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
-src/selfhost/storage.gs:181	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
-src/selfhost/storage.gs:188	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
-src/selfhost/storage.gs:192	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
-src/selfhost/storage.gs:201	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
-src/selfhost/storage.gs:211	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
-src/selfhost/storage.gs:220	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
-src/selfhost/storage.gs:224	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
-src/selfhost/storage.gs:228	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
-src/selfhost/storage.gs:232	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
-src/selfhost/storage.gs:239	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
-src/selfhost/storage.gs:248	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
-src/selfhost/storage.gs:259	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
-src/selfhost/storage.gs:269	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
-src/selfhost/storage.gs:276	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
-src/selfhost/storage.gs:285	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
+src/selfhost/storage.gs:11	storage_fits	(offset:int,length:int,capacity:int) -> bool	-	Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.
+src/selfhost/storage.gs:16	storage_align	(n:int,remainder:int,alignment:int) -> int	-	Rounds n up to the smallest value congruent to remainder modulo alignment.
+src/selfhost/storage.gs:28	storage_tree_step	(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies one interval tree command step to state s.
+src/selfhost/storage.gs:47	storage_tree_apply_iter	(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Iteration wrapper applying command index to interval tree state s.
+src/selfhost/storage.gs:52	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
+src/selfhost/storage.gs:57	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
+src/selfhost/storage.gs:64	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
+src/selfhost/storage.gs:69	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
+src/selfhost/storage.gs:77	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
+src/selfhost/storage.gs:86	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
+src/selfhost/storage.gs:93	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
+src/selfhost/storage.gs:101	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
+src/selfhost/storage.gs:110	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
+src/selfhost/storage.gs:122	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
+src/selfhost/storage.gs:129	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
+src/selfhost/storage.gs:134	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
+src/selfhost/storage.gs:144	storage_field_slack	(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int	-	Returns trailing slack bytes between a field and record extent.
+src/selfhost/storage.gs:153	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
+src/selfhost/storage.gs:163	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
+src/selfhost/storage.gs:167	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
+src/selfhost/storage.gs:171	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
+src/selfhost/storage.gs:175	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
+src/selfhost/storage.gs:182	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
+src/selfhost/storage.gs:189	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
+src/selfhost/storage.gs:193	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
+src/selfhost/storage.gs:202	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
+src/selfhost/storage.gs:212	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
+src/selfhost/storage.gs:221	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
+src/selfhost/storage.gs:225	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
+src/selfhost/storage.gs:229	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
+src/selfhost/storage.gs:233	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
+src/selfhost/storage.gs:240	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
+src/selfhost/storage.gs:249	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
+src/selfhost/storage.gs:260	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
+src/selfhost/storage.gs:270	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
+src/selfhost/storage.gs:277	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
+src/selfhost/storage.gs:286	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
 src/selfhost/symbols.gs:8	si_capacity	(n:int,units:int) -> int	-	Computes the symbol index table word capacity for n tokens and units.
 src/selfhost/symbols.gs:12	si_address	(n:int,id:int) -> int	-	Returns the base offset for symbol id inside a table of stride n.
 src/selfhost/symbols.gs:16	si_get	(s:ints,n:int,id:int,slot:int) -> int	-	Reads slot value for symbol id from symbol index table s.
@@ -17589,26 +17600,26 @@ std/codec_config.gs:347	std_toml_parse_run	(s:ints, off:int, len:int) -> ints	-	
 std/codec_config.gs:355	std_toml_is_ctrl	(b:int) -> int	-	[codec config] std toml is ctrl. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_config.gs:357	std_toml_is_bare_key_char	(b:int) -> int	-	[codec config] std toml is bare key char. Params: (b). Returns: int (negative/non-zero signals contract error).
 std/codec_config.gs:365	std_xml_is_name_char	(b:int) -> int	-	[codec config] std xml is name char. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:374	std_semver_cmp_core	(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int	-	[codec config] std semver cmp core. Params: (maj1, min1, pat1, maj2, min2, pat2). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:380	std_semver_is_ident_char	(b:int) -> int	-	[codec config] std semver is ident char. Params: (b). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:389	ulid_len	() -> int	-	[codec config] ulid len. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:391	ulid_first_char_ok	(c: int) -> int	-	[codec config] ulid first char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:395	ulid_len_ok	(n: int) -> int	-	[codec config] ulid len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/codec_config.gs:400	std_ini_err_ok	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 2, from 29d33589).
-std/codec_config.gs:402	std_ini_is_ctrl	(b:int) -> int	-	[codec config] Restored public control-char predicate (Wave 2, matches std_toml_is_ctrl).
-std/codec_config.gs:405	std_semver_err_overflow	() -> int	-	[semver] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
-std/codec_config.gs:407	std_netstring_max_payload	() -> int	-	[netstring] Restored public zero-arg const getter (Wave 4, from 29d33589).
-std/codec_config.gs:409	std_netstring_len_ok	(n:int) -> int	-	[netstring] Restored public length-check predicate (Wave 4, from 2907418e).
-std/codec_config.gs:411	std_xml_max_depth	() -> int	-	[xml] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
-std/codec_config.gs:414	std_xml_max_entity_refs	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
-std/codec_config.gs:417	std_semver_err_ok	() -> int	-	Restored Wave 6 (4e6e0510e): semver ok status code.
-std/codec_config.gs:419	std_semver_err_format	() -> int	-	Restored Wave 6 (4e6e0510e): semver format error code.
-std/codec_config.gs:422	std_semver_err_leading_zero	() -> int	-	Restored Wave 7 (4e6e0510e): semver leading zero error code.
-std/codec_config.gs:424	std_diff_max_lines	() -> int	-	Restored Wave 7 (29d335895): diff maximum line count.
-std/codec_config.gs:427	std_toml_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
-std/codec_config.gs:430	dotenv_max_line	() -> int	-	Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
-std/codec_config.gs:433	ulid_rand_chars	() -> int	-	Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
-std/codec_config.gs:436	ulid_ts_chars	() -> int	-	Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
+std/codec_config.gs:376	std_semver_cmp_core	(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int	-	Prerelease and build metadata are not compared.
+std/codec_config.gs:382	std_semver_is_ident_char	(b:int) -> int	-	[codec config] std semver is ident char. Params: (b). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:391	ulid_len	() -> int	-	[codec config] ulid len. Params: (none). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:393	ulid_first_char_ok	(c: int) -> int	-	[codec config] ulid first char ok. Params: (c). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:397	ulid_len_ok	(n: int) -> int	-	[codec config] ulid len ok. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/codec_config.gs:402	std_ini_err_ok	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 2, from 29d33589).
+std/codec_config.gs:404	std_ini_is_ctrl	(b:int) -> int	-	[codec config] Restored public control-char predicate (Wave 2, matches std_toml_is_ctrl).
+std/codec_config.gs:407	std_semver_err_overflow	() -> int	-	[semver] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+std/codec_config.gs:409	std_netstring_max_payload	() -> int	-	[netstring] Restored public zero-arg const getter (Wave 4, from 29d33589).
+std/codec_config.gs:411	std_netstring_len_ok	(n:int) -> int	-	[netstring] Restored public length-check predicate (Wave 4, from 2907418e).
+std/codec_config.gs:413	std_xml_max_depth	() -> int	-	[xml] Restored public zero-arg const getter (Wave 4, from 4e6e0510).
+std/codec_config.gs:416	std_xml_max_entity_refs	() -> int	-	[codec config] Restored public zero-arg const getter (Wave 5, from 4e6e0510).
+std/codec_config.gs:419	std_semver_err_ok	() -> int	-	Restored Wave 6 (4e6e0510e): semver ok status code.
+std/codec_config.gs:421	std_semver_err_format	() -> int	-	Restored Wave 6 (4e6e0510e): semver format error code.
+std/codec_config.gs:424	std_semver_err_leading_zero	() -> int	-	Restored Wave 7 (4e6e0510e): semver leading zero error code.
+std/codec_config.gs:426	std_diff_max_lines	() -> int	-	Restored Wave 7 (29d335895): diff maximum line count.
+std/codec_config.gs:429	std_toml_err_ok	() -> int	-	Restored Wave 8 PQC-safe std helper `std_toml_err_ok`.
+std/codec_config.gs:432	dotenv_max_line	() -> int	-	Restored Wave 10 helper `dotenv_max_line` verbatim from 29d335895:std/dotenv_strict.gs.
+std/codec_config.gs:435	ulid_rand_chars	() -> int	-	Restored Wave 10 helper `ulid_rand_chars` verbatim from 4e6e0510e:std/ulid.gs.
+std/codec_config.gs:438	ulid_ts_chars	() -> int	-	Restored Wave 10 helper `ulid_ts_chars` verbatim from 4e6e0510e:std/ulid.gs.
 std/codec_json.gs:11	std_jint_fits_i64	(digits:int) -> int	-	[JSON codec] std jint fits i64. Params: (digits). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:25	std_jquery_valid_depth	(depth:int) -> int	-	[JSON codec] std jquery valid depth. Params: (depth). Returns: int (negative/non-zero signals contract error).
 std/codec_json.gs:32	std_jquery_node_is_kind	(tape:ints, node:int, kind:int) -> int	-	[JSON codec] std jquery node is kind. Params: (tape, node, kind). Returns: int (negative/non-zero signals contract error).

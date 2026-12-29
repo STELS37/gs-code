@@ -1,0 +1,1623 @@
+// Pure PNG byte predictor coverage only: no parsing, decoding, inflate, malformed image, or storage operation.
+// Independent mathematical oracle SHA256 2c99eb557db3593c4cb0cee7b90b8372e7d1c04f440c398d4461bc8e7539bf0e; 1332 distinct valid neighbor triples.
+/// Verify every valid PNG predictor mode and Paeth tie-priority against independent expected values.
+fn png_predict_case(a:int,b:int,c:int,avg:int,paeth:int)->int =
+  pngd_predict(0,a,b,c)==0 && pngd_predict(1,a,b,c)==a && pngd_predict(2,a,b,c)==b &&
+  pngd_predict(3,a,b,c)==avg && pngd_predict(4,a,b,c)==paeth && pngd_paeth(a,b,c)==paeth ? 1 : 0;
+
+/// Independent valid neighbor triples 1..24.
+fn png_predict_group_0()->int =
+  png_predict_case(0,0,0,0,0)!=1 ? 0 :
+  png_predict_case(0,0,1,0,0)!=1 ? 0 :
+  png_predict_case(0,0,63,0,0)!=1 ? 0 :
+  png_predict_case(0,0,127,0,0)!=1 ? 0 :
+  png_predict_case(0,0,128,0,0)!=1 ? 0 :
+  png_predict_case(0,0,192,0,0)!=1 ? 0 :
+  png_predict_case(0,0,254,0,0)!=1 ? 0 :
+  png_predict_case(0,0,255,0,0)!=1 ? 0 :
+  png_predict_case(0,1,0,0,1)!=1 ? 0 :
+  png_predict_case(0,1,1,0,0)!=1 ? 0 :
+  png_predict_case(0,1,63,0,0)!=1 ? 0 :
+  png_predict_case(0,1,127,0,0)!=1 ? 0 :
+  png_predict_case(0,1,128,0,0)!=1 ? 0 :
+  png_predict_case(0,1,192,0,0)!=1 ? 0 :
+  png_predict_case(0,1,254,0,0)!=1 ? 0 :
+  png_predict_case(0,1,255,0,0)!=1 ? 0 :
+  png_predict_case(0,63,0,31,63)!=1 ? 0 :
+  png_predict_case(0,63,1,31,63)!=1 ? 0 :
+  png_predict_case(0,63,63,31,0)!=1 ? 0 :
+  png_predict_case(0,63,127,31,0)!=1 ? 0 :
+  png_predict_case(0,63,128,31,0)!=1 ? 0 :
+  png_predict_case(0,63,192,31,0)!=1 ? 0 :
+  png_predict_case(0,63,254,31,0)!=1 ? 0 :
+  png_predict_case(0,63,255,31,0)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 25..48.
+fn png_predict_group_1()->int =
+  png_predict_case(0,127,0,63,127)!=1 ? 0 :
+  png_predict_case(0,127,1,63,127)!=1 ? 0 :
+  png_predict_case(0,127,63,63,63)!=1 ? 0 :
+  png_predict_case(0,127,127,63,0)!=1 ? 0 :
+  png_predict_case(0,127,128,63,0)!=1 ? 0 :
+  png_predict_case(0,127,192,63,0)!=1 ? 0 :
+  png_predict_case(0,127,254,63,0)!=1 ? 0 :
+  png_predict_case(0,127,255,63,0)!=1 ? 0 :
+  png_predict_case(0,128,0,64,128)!=1 ? 0 :
+  png_predict_case(0,128,1,64,128)!=1 ? 0 :
+  png_predict_case(0,128,63,64,63)!=1 ? 0 :
+  png_predict_case(0,128,127,64,0)!=1 ? 0 :
+  png_predict_case(0,128,128,64,0)!=1 ? 0 :
+  png_predict_case(0,128,192,64,0)!=1 ? 0 :
+  png_predict_case(0,128,254,64,0)!=1 ? 0 :
+  png_predict_case(0,128,255,64,0)!=1 ? 0 :
+  png_predict_case(0,192,0,96,192)!=1 ? 0 :
+  png_predict_case(0,192,1,96,192)!=1 ? 0 :
+  png_predict_case(0,192,63,96,192)!=1 ? 0 :
+  png_predict_case(0,192,127,96,127)!=1 ? 0 :
+  png_predict_case(0,192,128,96,0)!=1 ? 0 :
+  png_predict_case(0,192,192,96,0)!=1 ? 0 :
+  png_predict_case(0,192,254,96,0)!=1 ? 0 :
+  png_predict_case(0,192,255,96,0)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 49..72.
+fn png_predict_group_2()->int =
+  png_predict_case(0,254,0,127,254)!=1 ? 0 :
+  png_predict_case(0,254,1,127,254)!=1 ? 0 :
+  png_predict_case(0,254,63,127,254)!=1 ? 0 :
+  png_predict_case(0,254,127,127,127)!=1 ? 0 :
+  png_predict_case(0,254,128,127,128)!=1 ? 0 :
+  png_predict_case(0,254,192,127,0)!=1 ? 0 :
+  png_predict_case(0,254,254,127,0)!=1 ? 0 :
+  png_predict_case(0,254,255,127,0)!=1 ? 0 :
+  png_predict_case(0,255,0,127,255)!=1 ? 0 :
+  png_predict_case(0,255,1,127,255)!=1 ? 0 :
+  png_predict_case(0,255,63,127,255)!=1 ? 0 :
+  png_predict_case(0,255,127,127,127)!=1 ? 0 :
+  png_predict_case(0,255,128,127,128)!=1 ? 0 :
+  png_predict_case(0,255,192,127,0)!=1 ? 0 :
+  png_predict_case(0,255,254,127,0)!=1 ? 0 :
+  png_predict_case(0,255,255,127,0)!=1 ? 0 :
+  png_predict_case(1,0,0,0,1)!=1 ? 0 :
+  png_predict_case(1,0,1,0,0)!=1 ? 0 :
+  png_predict_case(1,0,63,0,0)!=1 ? 0 :
+  png_predict_case(1,0,127,0,0)!=1 ? 0 :
+  png_predict_case(1,0,128,0,0)!=1 ? 0 :
+  png_predict_case(1,0,192,0,0)!=1 ? 0 :
+  png_predict_case(1,0,254,0,0)!=1 ? 0 :
+  png_predict_case(1,0,255,0,0)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 73..96.
+fn png_predict_group_3()->int =
+  png_predict_case(1,1,0,1,1)!=1 ? 0 :
+  png_predict_case(1,1,1,1,1)!=1 ? 0 :
+  png_predict_case(1,1,63,1,1)!=1 ? 0 :
+  png_predict_case(1,1,127,1,1)!=1 ? 0 :
+  png_predict_case(1,1,128,1,1)!=1 ? 0 :
+  png_predict_case(1,1,192,1,1)!=1 ? 0 :
+  png_predict_case(1,1,254,1,1)!=1 ? 0 :
+  png_predict_case(1,1,255,1,1)!=1 ? 0 :
+  png_predict_case(1,63,0,32,63)!=1 ? 0 :
+  png_predict_case(1,63,1,32,63)!=1 ? 0 :
+  png_predict_case(1,63,63,32,1)!=1 ? 0 :
+  png_predict_case(1,63,127,32,1)!=1 ? 0 :
+  png_predict_case(1,63,128,32,1)!=1 ? 0 :
+  png_predict_case(1,63,192,32,1)!=1 ? 0 :
+  png_predict_case(1,63,254,32,1)!=1 ? 0 :
+  png_predict_case(1,63,255,32,1)!=1 ? 0 :
+  png_predict_case(1,127,0,64,127)!=1 ? 0 :
+  png_predict_case(1,127,1,64,127)!=1 ? 0 :
+  png_predict_case(1,127,63,64,63)!=1 ? 0 :
+  png_predict_case(1,127,127,64,1)!=1 ? 0 :
+  png_predict_case(1,127,128,64,1)!=1 ? 0 :
+  png_predict_case(1,127,192,64,1)!=1 ? 0 :
+  png_predict_case(1,127,254,64,1)!=1 ? 0 :
+  png_predict_case(1,127,255,64,1)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 97..120.
+fn png_predict_group_4()->int =
+  png_predict_case(1,128,0,64,128)!=1 ? 0 :
+  png_predict_case(1,128,1,64,128)!=1 ? 0 :
+  png_predict_case(1,128,63,64,63)!=1 ? 0 :
+  png_predict_case(1,128,127,64,1)!=1 ? 0 :
+  png_predict_case(1,128,128,64,1)!=1 ? 0 :
+  png_predict_case(1,128,192,64,1)!=1 ? 0 :
+  png_predict_case(1,128,254,64,1)!=1 ? 0 :
+  png_predict_case(1,128,255,64,1)!=1 ? 0 :
+  png_predict_case(1,192,0,96,192)!=1 ? 0 :
+  png_predict_case(1,192,1,96,192)!=1 ? 0 :
+  png_predict_case(1,192,63,96,192)!=1 ? 0 :
+  png_predict_case(1,192,127,96,127)!=1 ? 0 :
+  png_predict_case(1,192,128,96,128)!=1 ? 0 :
+  png_predict_case(1,192,192,96,1)!=1 ? 0 :
+  png_predict_case(1,192,254,96,1)!=1 ? 0 :
+  png_predict_case(1,192,255,96,1)!=1 ? 0 :
+  png_predict_case(1,254,0,127,254)!=1 ? 0 :
+  png_predict_case(1,254,1,127,254)!=1 ? 0 :
+  png_predict_case(1,254,63,127,254)!=1 ? 0 :
+  png_predict_case(1,254,127,127,127)!=1 ? 0 :
+  png_predict_case(1,254,128,127,128)!=1 ? 0 :
+  png_predict_case(1,254,192,127,1)!=1 ? 0 :
+  png_predict_case(1,254,254,127,1)!=1 ? 0 :
+  png_predict_case(1,254,255,127,1)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 121..144.
+fn png_predict_group_5()->int =
+  png_predict_case(1,255,0,128,255)!=1 ? 0 :
+  png_predict_case(1,255,1,128,255)!=1 ? 0 :
+  png_predict_case(1,255,63,128,255)!=1 ? 0 :
+  png_predict_case(1,255,127,128,127)!=1 ? 0 :
+  png_predict_case(1,255,128,128,128)!=1 ? 0 :
+  png_predict_case(1,255,192,128,1)!=1 ? 0 :
+  png_predict_case(1,255,254,128,1)!=1 ? 0 :
+  png_predict_case(1,255,255,128,1)!=1 ? 0 :
+  png_predict_case(63,0,0,31,63)!=1 ? 0 :
+  png_predict_case(63,0,1,31,63)!=1 ? 0 :
+  png_predict_case(63,0,63,31,0)!=1 ? 0 :
+  png_predict_case(63,0,127,31,0)!=1 ? 0 :
+  png_predict_case(63,0,128,31,0)!=1 ? 0 :
+  png_predict_case(63,0,192,31,0)!=1 ? 0 :
+  png_predict_case(63,0,254,31,0)!=1 ? 0 :
+  png_predict_case(63,0,255,31,0)!=1 ? 0 :
+  png_predict_case(63,1,0,32,63)!=1 ? 0 :
+  png_predict_case(63,1,1,32,63)!=1 ? 0 :
+  png_predict_case(63,1,63,32,1)!=1 ? 0 :
+  png_predict_case(63,1,127,32,1)!=1 ? 0 :
+  png_predict_case(63,1,128,32,1)!=1 ? 0 :
+  png_predict_case(63,1,192,32,1)!=1 ? 0 :
+  png_predict_case(63,1,254,32,1)!=1 ? 0 :
+  png_predict_case(63,1,255,32,1)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 145..168.
+fn png_predict_group_6()->int =
+  png_predict_case(63,63,0,63,63)!=1 ? 0 :
+  png_predict_case(63,63,1,63,63)!=1 ? 0 :
+  png_predict_case(63,63,63,63,63)!=1 ? 0 :
+  png_predict_case(63,63,127,63,63)!=1 ? 0 :
+  png_predict_case(63,63,128,63,63)!=1 ? 0 :
+  png_predict_case(63,63,192,63,63)!=1 ? 0 :
+  png_predict_case(63,63,254,63,63)!=1 ? 0 :
+  png_predict_case(63,63,255,63,63)!=1 ? 0 :
+  png_predict_case(63,127,0,95,127)!=1 ? 0 :
+  png_predict_case(63,127,1,95,127)!=1 ? 0 :
+  png_predict_case(63,127,63,95,127)!=1 ? 0 :
+  png_predict_case(63,127,127,95,63)!=1 ? 0 :
+  png_predict_case(63,127,128,95,63)!=1 ? 0 :
+  png_predict_case(63,127,192,95,63)!=1 ? 0 :
+  png_predict_case(63,127,254,95,63)!=1 ? 0 :
+  png_predict_case(63,127,255,95,63)!=1 ? 0 :
+  png_predict_case(63,128,0,95,128)!=1 ? 0 :
+  png_predict_case(63,128,1,95,128)!=1 ? 0 :
+  png_predict_case(63,128,63,95,128)!=1 ? 0 :
+  png_predict_case(63,128,127,95,63)!=1 ? 0 :
+  png_predict_case(63,128,128,95,63)!=1 ? 0 :
+  png_predict_case(63,128,192,95,63)!=1 ? 0 :
+  png_predict_case(63,128,254,95,63)!=1 ? 0 :
+  png_predict_case(63,128,255,95,63)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 169..192.
+fn png_predict_group_7()->int =
+  png_predict_case(63,192,0,127,192)!=1 ? 0 :
+  png_predict_case(63,192,1,127,192)!=1 ? 0 :
+  png_predict_case(63,192,63,127,192)!=1 ? 0 :
+  png_predict_case(63,192,127,127,127)!=1 ? 0 :
+  png_predict_case(63,192,128,127,128)!=1 ? 0 :
+  png_predict_case(63,192,192,127,63)!=1 ? 0 :
+  png_predict_case(63,192,254,127,63)!=1 ? 0 :
+  png_predict_case(63,192,255,127,63)!=1 ? 0 :
+  png_predict_case(63,254,0,158,254)!=1 ? 0 :
+  png_predict_case(63,254,1,158,254)!=1 ? 0 :
+  png_predict_case(63,254,63,158,254)!=1 ? 0 :
+  png_predict_case(63,254,127,158,127)!=1 ? 0 :
+  png_predict_case(63,254,128,158,128)!=1 ? 0 :
+  png_predict_case(63,254,192,158,63)!=1 ? 0 :
+  png_predict_case(63,254,254,158,63)!=1 ? 0 :
+  png_predict_case(63,254,255,158,63)!=1 ? 0 :
+  png_predict_case(63,255,0,159,255)!=1 ? 0 :
+  png_predict_case(63,255,1,159,255)!=1 ? 0 :
+  png_predict_case(63,255,63,159,255)!=1 ? 0 :
+  png_predict_case(63,255,127,159,255)!=1 ? 0 :
+  png_predict_case(63,255,128,159,128)!=1 ? 0 :
+  png_predict_case(63,255,192,159,63)!=1 ? 0 :
+  png_predict_case(63,255,254,159,63)!=1 ? 0 :
+  png_predict_case(63,255,255,159,63)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 193..216.
+fn png_predict_group_8()->int =
+  png_predict_case(127,0,0,63,127)!=1 ? 0 :
+  png_predict_case(127,0,1,63,127)!=1 ? 0 :
+  png_predict_case(127,0,63,63,63)!=1 ? 0 :
+  png_predict_case(127,0,127,63,0)!=1 ? 0 :
+  png_predict_case(127,0,128,63,0)!=1 ? 0 :
+  png_predict_case(127,0,192,63,0)!=1 ? 0 :
+  png_predict_case(127,0,254,63,0)!=1 ? 0 :
+  png_predict_case(127,0,255,63,0)!=1 ? 0 :
+  png_predict_case(127,1,0,64,127)!=1 ? 0 :
+  png_predict_case(127,1,1,64,127)!=1 ? 0 :
+  png_predict_case(127,1,63,64,63)!=1 ? 0 :
+  png_predict_case(127,1,127,64,1)!=1 ? 0 :
+  png_predict_case(127,1,128,64,1)!=1 ? 0 :
+  png_predict_case(127,1,192,64,1)!=1 ? 0 :
+  png_predict_case(127,1,254,64,1)!=1 ? 0 :
+  png_predict_case(127,1,255,64,1)!=1 ? 0 :
+  png_predict_case(127,63,0,95,127)!=1 ? 0 :
+  png_predict_case(127,63,1,95,127)!=1 ? 0 :
+  png_predict_case(127,63,63,95,127)!=1 ? 0 :
+  png_predict_case(127,63,127,95,63)!=1 ? 0 :
+  png_predict_case(127,63,128,95,63)!=1 ? 0 :
+  png_predict_case(127,63,192,95,63)!=1 ? 0 :
+  png_predict_case(127,63,254,95,63)!=1 ? 0 :
+  png_predict_case(127,63,255,95,63)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 217..240.
+fn png_predict_group_9()->int =
+  png_predict_case(127,127,0,127,127)!=1 ? 0 :
+  png_predict_case(127,127,1,127,127)!=1 ? 0 :
+  png_predict_case(127,127,63,127,127)!=1 ? 0 :
+  png_predict_case(127,127,127,127,127)!=1 ? 0 :
+  png_predict_case(127,127,128,127,127)!=1 ? 0 :
+  png_predict_case(127,127,192,127,127)!=1 ? 0 :
+  png_predict_case(127,127,254,127,127)!=1 ? 0 :
+  png_predict_case(127,127,255,127,127)!=1 ? 0 :
+  png_predict_case(127,128,0,127,128)!=1 ? 0 :
+  png_predict_case(127,128,1,127,128)!=1 ? 0 :
+  png_predict_case(127,128,63,127,128)!=1 ? 0 :
+  png_predict_case(127,128,127,127,128)!=1 ? 0 :
+  png_predict_case(127,128,128,127,127)!=1 ? 0 :
+  png_predict_case(127,128,192,127,127)!=1 ? 0 :
+  png_predict_case(127,128,254,127,127)!=1 ? 0 :
+  png_predict_case(127,128,255,127,127)!=1 ? 0 :
+  png_predict_case(127,192,0,159,192)!=1 ? 0 :
+  png_predict_case(127,192,1,159,192)!=1 ? 0 :
+  png_predict_case(127,192,63,159,192)!=1 ? 0 :
+  png_predict_case(127,192,127,159,192)!=1 ? 0 :
+  png_predict_case(127,192,128,159,192)!=1 ? 0 :
+  png_predict_case(127,192,192,159,127)!=1 ? 0 :
+  png_predict_case(127,192,254,159,127)!=1 ? 0 :
+  png_predict_case(127,192,255,159,127)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 241..264.
+fn png_predict_group_10()->int =
+  png_predict_case(127,254,0,190,254)!=1 ? 0 :
+  png_predict_case(127,254,1,190,254)!=1 ? 0 :
+  png_predict_case(127,254,63,190,254)!=1 ? 0 :
+  png_predict_case(127,254,127,190,254)!=1 ? 0 :
+  png_predict_case(127,254,128,190,254)!=1 ? 0 :
+  png_predict_case(127,254,192,190,192)!=1 ? 0 :
+  png_predict_case(127,254,254,190,127)!=1 ? 0 :
+  png_predict_case(127,254,255,190,127)!=1 ? 0 :
+  png_predict_case(127,255,0,191,255)!=1 ? 0 :
+  png_predict_case(127,255,1,191,255)!=1 ? 0 :
+  png_predict_case(127,255,63,191,255)!=1 ? 0 :
+  png_predict_case(127,255,127,191,255)!=1 ? 0 :
+  png_predict_case(127,255,128,191,255)!=1 ? 0 :
+  png_predict_case(127,255,192,191,192)!=1 ? 0 :
+  png_predict_case(127,255,254,191,127)!=1 ? 0 :
+  png_predict_case(127,255,255,191,127)!=1 ? 0 :
+  png_predict_case(128,0,0,64,128)!=1 ? 0 :
+  png_predict_case(128,0,1,64,128)!=1 ? 0 :
+  png_predict_case(128,0,63,64,63)!=1 ? 0 :
+  png_predict_case(128,0,127,64,0)!=1 ? 0 :
+  png_predict_case(128,0,128,64,0)!=1 ? 0 :
+  png_predict_case(128,0,192,64,0)!=1 ? 0 :
+  png_predict_case(128,0,254,64,0)!=1 ? 0 :
+  png_predict_case(128,0,255,64,0)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 265..288.
+fn png_predict_group_11()->int =
+  png_predict_case(128,1,0,64,128)!=1 ? 0 :
+  png_predict_case(128,1,1,64,128)!=1 ? 0 :
+  png_predict_case(128,1,63,64,63)!=1 ? 0 :
+  png_predict_case(128,1,127,64,1)!=1 ? 0 :
+  png_predict_case(128,1,128,64,1)!=1 ? 0 :
+  png_predict_case(128,1,192,64,1)!=1 ? 0 :
+  png_predict_case(128,1,254,64,1)!=1 ? 0 :
+  png_predict_case(128,1,255,64,1)!=1 ? 0 :
+  png_predict_case(128,63,0,95,128)!=1 ? 0 :
+  png_predict_case(128,63,1,95,128)!=1 ? 0 :
+  png_predict_case(128,63,63,95,128)!=1 ? 0 :
+  png_predict_case(128,63,127,95,63)!=1 ? 0 :
+  png_predict_case(128,63,128,95,63)!=1 ? 0 :
+  png_predict_case(128,63,192,95,63)!=1 ? 0 :
+  png_predict_case(128,63,254,95,63)!=1 ? 0 :
+  png_predict_case(128,63,255,95,63)!=1 ? 0 :
+  png_predict_case(128,127,0,127,128)!=1 ? 0 :
+  png_predict_case(128,127,1,127,128)!=1 ? 0 :
+  png_predict_case(128,127,63,127,128)!=1 ? 0 :
+  png_predict_case(128,127,127,127,128)!=1 ? 0 :
+  png_predict_case(128,127,128,127,127)!=1 ? 0 :
+  png_predict_case(128,127,192,127,127)!=1 ? 0 :
+  png_predict_case(128,127,254,127,127)!=1 ? 0 :
+  png_predict_case(128,127,255,127,127)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 289..312.
+fn png_predict_group_12()->int =
+  png_predict_case(128,128,0,128,128)!=1 ? 0 :
+  png_predict_case(128,128,1,128,128)!=1 ? 0 :
+  png_predict_case(128,128,63,128,128)!=1 ? 0 :
+  png_predict_case(128,128,127,128,128)!=1 ? 0 :
+  png_predict_case(128,128,128,128,128)!=1 ? 0 :
+  png_predict_case(128,128,192,128,128)!=1 ? 0 :
+  png_predict_case(128,128,254,128,128)!=1 ? 0 :
+  png_predict_case(128,128,255,128,128)!=1 ? 0 :
+  png_predict_case(128,192,0,160,192)!=1 ? 0 :
+  png_predict_case(128,192,1,160,192)!=1 ? 0 :
+  png_predict_case(128,192,63,160,192)!=1 ? 0 :
+  png_predict_case(128,192,127,160,192)!=1 ? 0 :
+  png_predict_case(128,192,128,160,192)!=1 ? 0 :
+  png_predict_case(128,192,192,160,128)!=1 ? 0 :
+  png_predict_case(128,192,254,160,128)!=1 ? 0 :
+  png_predict_case(128,192,255,160,128)!=1 ? 0 :
+  png_predict_case(128,254,0,191,254)!=1 ? 0 :
+  png_predict_case(128,254,1,191,254)!=1 ? 0 :
+  png_predict_case(128,254,63,191,254)!=1 ? 0 :
+  png_predict_case(128,254,127,191,254)!=1 ? 0 :
+  png_predict_case(128,254,128,191,254)!=1 ? 0 :
+  png_predict_case(128,254,192,191,192)!=1 ? 0 :
+  png_predict_case(128,254,254,191,128)!=1 ? 0 :
+  png_predict_case(128,254,255,191,128)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 313..336.
+fn png_predict_group_13()->int =
+  png_predict_case(128,255,0,191,255)!=1 ? 0 :
+  png_predict_case(128,255,1,191,255)!=1 ? 0 :
+  png_predict_case(128,255,63,191,255)!=1 ? 0 :
+  png_predict_case(128,255,127,191,255)!=1 ? 0 :
+  png_predict_case(128,255,128,191,255)!=1 ? 0 :
+  png_predict_case(128,255,192,191,192)!=1 ? 0 :
+  png_predict_case(128,255,254,191,128)!=1 ? 0 :
+  png_predict_case(128,255,255,191,128)!=1 ? 0 :
+  png_predict_case(192,0,0,96,192)!=1 ? 0 :
+  png_predict_case(192,0,1,96,192)!=1 ? 0 :
+  png_predict_case(192,0,63,96,192)!=1 ? 0 :
+  png_predict_case(192,0,127,96,127)!=1 ? 0 :
+  png_predict_case(192,0,128,96,0)!=1 ? 0 :
+  png_predict_case(192,0,192,96,0)!=1 ? 0 :
+  png_predict_case(192,0,254,96,0)!=1 ? 0 :
+  png_predict_case(192,0,255,96,0)!=1 ? 0 :
+  png_predict_case(192,1,0,96,192)!=1 ? 0 :
+  png_predict_case(192,1,1,96,192)!=1 ? 0 :
+  png_predict_case(192,1,63,96,192)!=1 ? 0 :
+  png_predict_case(192,1,127,96,127)!=1 ? 0 :
+  png_predict_case(192,1,128,96,128)!=1 ? 0 :
+  png_predict_case(192,1,192,96,1)!=1 ? 0 :
+  png_predict_case(192,1,254,96,1)!=1 ? 0 :
+  png_predict_case(192,1,255,96,1)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 337..360.
+fn png_predict_group_14()->int =
+  png_predict_case(192,63,0,127,192)!=1 ? 0 :
+  png_predict_case(192,63,1,127,192)!=1 ? 0 :
+  png_predict_case(192,63,63,127,192)!=1 ? 0 :
+  png_predict_case(192,63,127,127,127)!=1 ? 0 :
+  png_predict_case(192,63,128,127,128)!=1 ? 0 :
+  png_predict_case(192,63,192,127,63)!=1 ? 0 :
+  png_predict_case(192,63,254,127,63)!=1 ? 0 :
+  png_predict_case(192,63,255,127,63)!=1 ? 0 :
+  png_predict_case(192,127,0,159,192)!=1 ? 0 :
+  png_predict_case(192,127,1,159,192)!=1 ? 0 :
+  png_predict_case(192,127,63,159,192)!=1 ? 0 :
+  png_predict_case(192,127,127,159,192)!=1 ? 0 :
+  png_predict_case(192,127,128,159,192)!=1 ? 0 :
+  png_predict_case(192,127,192,159,127)!=1 ? 0 :
+  png_predict_case(192,127,254,159,127)!=1 ? 0 :
+  png_predict_case(192,127,255,159,127)!=1 ? 0 :
+  png_predict_case(192,128,0,160,192)!=1 ? 0 :
+  png_predict_case(192,128,1,160,192)!=1 ? 0 :
+  png_predict_case(192,128,63,160,192)!=1 ? 0 :
+  png_predict_case(192,128,127,160,192)!=1 ? 0 :
+  png_predict_case(192,128,128,160,192)!=1 ? 0 :
+  png_predict_case(192,128,192,160,128)!=1 ? 0 :
+  png_predict_case(192,128,254,160,128)!=1 ? 0 :
+  png_predict_case(192,128,255,160,128)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 361..384.
+fn png_predict_group_15()->int =
+  png_predict_case(192,192,0,192,192)!=1 ? 0 :
+  png_predict_case(192,192,1,192,192)!=1 ? 0 :
+  png_predict_case(192,192,63,192,192)!=1 ? 0 :
+  png_predict_case(192,192,127,192,192)!=1 ? 0 :
+  png_predict_case(192,192,128,192,192)!=1 ? 0 :
+  png_predict_case(192,192,192,192,192)!=1 ? 0 :
+  png_predict_case(192,192,254,192,192)!=1 ? 0 :
+  png_predict_case(192,192,255,192,192)!=1 ? 0 :
+  png_predict_case(192,254,0,223,254)!=1 ? 0 :
+  png_predict_case(192,254,1,223,254)!=1 ? 0 :
+  png_predict_case(192,254,63,223,254)!=1 ? 0 :
+  png_predict_case(192,254,127,223,254)!=1 ? 0 :
+  png_predict_case(192,254,128,223,254)!=1 ? 0 :
+  png_predict_case(192,254,192,223,254)!=1 ? 0 :
+  png_predict_case(192,254,254,223,192)!=1 ? 0 :
+  png_predict_case(192,254,255,223,192)!=1 ? 0 :
+  png_predict_case(192,255,0,223,255)!=1 ? 0 :
+  png_predict_case(192,255,1,223,255)!=1 ? 0 :
+  png_predict_case(192,255,63,223,255)!=1 ? 0 :
+  png_predict_case(192,255,127,223,255)!=1 ? 0 :
+  png_predict_case(192,255,128,223,255)!=1 ? 0 :
+  png_predict_case(192,255,192,223,255)!=1 ? 0 :
+  png_predict_case(192,255,254,223,192)!=1 ? 0 :
+  png_predict_case(192,255,255,223,192)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 385..408.
+fn png_predict_group_16()->int =
+  png_predict_case(254,0,0,127,254)!=1 ? 0 :
+  png_predict_case(254,0,1,127,254)!=1 ? 0 :
+  png_predict_case(254,0,63,127,254)!=1 ? 0 :
+  png_predict_case(254,0,127,127,127)!=1 ? 0 :
+  png_predict_case(254,0,128,127,128)!=1 ? 0 :
+  png_predict_case(254,0,192,127,0)!=1 ? 0 :
+  png_predict_case(254,0,254,127,0)!=1 ? 0 :
+  png_predict_case(254,0,255,127,0)!=1 ? 0 :
+  png_predict_case(254,1,0,127,254)!=1 ? 0 :
+  png_predict_case(254,1,1,127,254)!=1 ? 0 :
+  png_predict_case(254,1,63,127,254)!=1 ? 0 :
+  png_predict_case(254,1,127,127,127)!=1 ? 0 :
+  png_predict_case(254,1,128,127,128)!=1 ? 0 :
+  png_predict_case(254,1,192,127,1)!=1 ? 0 :
+  png_predict_case(254,1,254,127,1)!=1 ? 0 :
+  png_predict_case(254,1,255,127,1)!=1 ? 0 :
+  png_predict_case(254,63,0,158,254)!=1 ? 0 :
+  png_predict_case(254,63,1,158,254)!=1 ? 0 :
+  png_predict_case(254,63,63,158,254)!=1 ? 0 :
+  png_predict_case(254,63,127,158,127)!=1 ? 0 :
+  png_predict_case(254,63,128,158,128)!=1 ? 0 :
+  png_predict_case(254,63,192,158,63)!=1 ? 0 :
+  png_predict_case(254,63,254,158,63)!=1 ? 0 :
+  png_predict_case(254,63,255,158,63)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 409..432.
+fn png_predict_group_17()->int =
+  png_predict_case(254,127,0,190,254)!=1 ? 0 :
+  png_predict_case(254,127,1,190,254)!=1 ? 0 :
+  png_predict_case(254,127,63,190,254)!=1 ? 0 :
+  png_predict_case(254,127,127,190,254)!=1 ? 0 :
+  png_predict_case(254,127,128,190,254)!=1 ? 0 :
+  png_predict_case(254,127,192,190,192)!=1 ? 0 :
+  png_predict_case(254,127,254,190,127)!=1 ? 0 :
+  png_predict_case(254,127,255,190,127)!=1 ? 0 :
+  png_predict_case(254,128,0,191,254)!=1 ? 0 :
+  png_predict_case(254,128,1,191,254)!=1 ? 0 :
+  png_predict_case(254,128,63,191,254)!=1 ? 0 :
+  png_predict_case(254,128,127,191,254)!=1 ? 0 :
+  png_predict_case(254,128,128,191,254)!=1 ? 0 :
+  png_predict_case(254,128,192,191,192)!=1 ? 0 :
+  png_predict_case(254,128,254,191,128)!=1 ? 0 :
+  png_predict_case(254,128,255,191,128)!=1 ? 0 :
+  png_predict_case(254,192,0,223,254)!=1 ? 0 :
+  png_predict_case(254,192,1,223,254)!=1 ? 0 :
+  png_predict_case(254,192,63,223,254)!=1 ? 0 :
+  png_predict_case(254,192,127,223,254)!=1 ? 0 :
+  png_predict_case(254,192,128,223,254)!=1 ? 0 :
+  png_predict_case(254,192,192,223,254)!=1 ? 0 :
+  png_predict_case(254,192,254,223,192)!=1 ? 0 :
+  png_predict_case(254,192,255,223,192)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 433..456.
+fn png_predict_group_18()->int =
+  png_predict_case(254,254,0,254,254)!=1 ? 0 :
+  png_predict_case(254,254,1,254,254)!=1 ? 0 :
+  png_predict_case(254,254,63,254,254)!=1 ? 0 :
+  png_predict_case(254,254,127,254,254)!=1 ? 0 :
+  png_predict_case(254,254,128,254,254)!=1 ? 0 :
+  png_predict_case(254,254,192,254,254)!=1 ? 0 :
+  png_predict_case(254,254,254,254,254)!=1 ? 0 :
+  png_predict_case(254,254,255,254,254)!=1 ? 0 :
+  png_predict_case(254,255,0,254,255)!=1 ? 0 :
+  png_predict_case(254,255,1,254,255)!=1 ? 0 :
+  png_predict_case(254,255,63,254,255)!=1 ? 0 :
+  png_predict_case(254,255,127,254,255)!=1 ? 0 :
+  png_predict_case(254,255,128,254,255)!=1 ? 0 :
+  png_predict_case(254,255,192,254,255)!=1 ? 0 :
+  png_predict_case(254,255,254,254,255)!=1 ? 0 :
+  png_predict_case(254,255,255,254,254)!=1 ? 0 :
+  png_predict_case(255,0,0,127,255)!=1 ? 0 :
+  png_predict_case(255,0,1,127,255)!=1 ? 0 :
+  png_predict_case(255,0,63,127,255)!=1 ? 0 :
+  png_predict_case(255,0,127,127,127)!=1 ? 0 :
+  png_predict_case(255,0,128,127,128)!=1 ? 0 :
+  png_predict_case(255,0,192,127,0)!=1 ? 0 :
+  png_predict_case(255,0,254,127,0)!=1 ? 0 :
+  png_predict_case(255,0,255,127,0)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 457..480.
+fn png_predict_group_19()->int =
+  png_predict_case(255,1,0,128,255)!=1 ? 0 :
+  png_predict_case(255,1,1,128,255)!=1 ? 0 :
+  png_predict_case(255,1,63,128,255)!=1 ? 0 :
+  png_predict_case(255,1,127,128,127)!=1 ? 0 :
+  png_predict_case(255,1,128,128,128)!=1 ? 0 :
+  png_predict_case(255,1,192,128,1)!=1 ? 0 :
+  png_predict_case(255,1,254,128,1)!=1 ? 0 :
+  png_predict_case(255,1,255,128,1)!=1 ? 0 :
+  png_predict_case(255,63,0,159,255)!=1 ? 0 :
+  png_predict_case(255,63,1,159,255)!=1 ? 0 :
+  png_predict_case(255,63,63,159,255)!=1 ? 0 :
+  png_predict_case(255,63,127,159,255)!=1 ? 0 :
+  png_predict_case(255,63,128,159,128)!=1 ? 0 :
+  png_predict_case(255,63,192,159,63)!=1 ? 0 :
+  png_predict_case(255,63,254,159,63)!=1 ? 0 :
+  png_predict_case(255,63,255,159,63)!=1 ? 0 :
+  png_predict_case(255,127,0,191,255)!=1 ? 0 :
+  png_predict_case(255,127,1,191,255)!=1 ? 0 :
+  png_predict_case(255,127,63,191,255)!=1 ? 0 :
+  png_predict_case(255,127,127,191,255)!=1 ? 0 :
+  png_predict_case(255,127,128,191,255)!=1 ? 0 :
+  png_predict_case(255,127,192,191,192)!=1 ? 0 :
+  png_predict_case(255,127,254,191,127)!=1 ? 0 :
+  png_predict_case(255,127,255,191,127)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 481..504.
+fn png_predict_group_20()->int =
+  png_predict_case(255,128,0,191,255)!=1 ? 0 :
+  png_predict_case(255,128,1,191,255)!=1 ? 0 :
+  png_predict_case(255,128,63,191,255)!=1 ? 0 :
+  png_predict_case(255,128,127,191,255)!=1 ? 0 :
+  png_predict_case(255,128,128,191,255)!=1 ? 0 :
+  png_predict_case(255,128,192,191,192)!=1 ? 0 :
+  png_predict_case(255,128,254,191,128)!=1 ? 0 :
+  png_predict_case(255,128,255,191,128)!=1 ? 0 :
+  png_predict_case(255,192,0,223,255)!=1 ? 0 :
+  png_predict_case(255,192,1,223,255)!=1 ? 0 :
+  png_predict_case(255,192,63,223,255)!=1 ? 0 :
+  png_predict_case(255,192,127,223,255)!=1 ? 0 :
+  png_predict_case(255,192,128,223,255)!=1 ? 0 :
+  png_predict_case(255,192,192,223,255)!=1 ? 0 :
+  png_predict_case(255,192,254,223,192)!=1 ? 0 :
+  png_predict_case(255,192,255,223,192)!=1 ? 0 :
+  png_predict_case(255,254,0,254,255)!=1 ? 0 :
+  png_predict_case(255,254,1,254,255)!=1 ? 0 :
+  png_predict_case(255,254,63,254,255)!=1 ? 0 :
+  png_predict_case(255,254,127,254,255)!=1 ? 0 :
+  png_predict_case(255,254,128,254,255)!=1 ? 0 :
+  png_predict_case(255,254,192,254,255)!=1 ? 0 :
+  png_predict_case(255,254,254,254,255)!=1 ? 0 :
+  png_predict_case(255,254,255,254,254)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 505..528.
+fn png_predict_group_21()->int =
+  png_predict_case(255,255,0,255,255)!=1 ? 0 :
+  png_predict_case(255,255,1,255,255)!=1 ? 0 :
+  png_predict_case(255,255,63,255,255)!=1 ? 0 :
+  png_predict_case(255,255,127,255,255)!=1 ? 0 :
+  png_predict_case(255,255,128,255,255)!=1 ? 0 :
+  png_predict_case(255,255,192,255,255)!=1 ? 0 :
+  png_predict_case(255,255,254,255,255)!=1 ? 0 :
+  png_predict_case(255,255,255,255,255)!=1 ? 0 :
+  png_predict_case(2,2,2,2,2)!=1 ? 0 :
+  png_predict_case(3,3,3,3,3)!=1 ? 0 :
+  png_predict_case(4,4,4,4,4)!=1 ? 0 :
+  png_predict_case(5,5,5,5,5)!=1 ? 0 :
+  png_predict_case(6,6,6,6,6)!=1 ? 0 :
+  png_predict_case(7,7,7,7,7)!=1 ? 0 :
+  png_predict_case(8,8,8,8,8)!=1 ? 0 :
+  png_predict_case(9,9,9,9,9)!=1 ? 0 :
+  png_predict_case(10,10,10,10,10)!=1 ? 0 :
+  png_predict_case(11,11,11,11,11)!=1 ? 0 :
+  png_predict_case(12,12,12,12,12)!=1 ? 0 :
+  png_predict_case(13,13,13,13,13)!=1 ? 0 :
+  png_predict_case(14,14,14,14,14)!=1 ? 0 :
+  png_predict_case(15,15,15,15,15)!=1 ? 0 :
+  png_predict_case(16,16,16,16,16)!=1 ? 0 :
+  png_predict_case(17,17,17,17,17)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 529..552.
+fn png_predict_group_22()->int =
+  png_predict_case(18,18,18,18,18)!=1 ? 0 :
+  png_predict_case(19,19,19,19,19)!=1 ? 0 :
+  png_predict_case(20,20,20,20,20)!=1 ? 0 :
+  png_predict_case(21,21,21,21,21)!=1 ? 0 :
+  png_predict_case(22,22,22,22,22)!=1 ? 0 :
+  png_predict_case(23,23,23,23,23)!=1 ? 0 :
+  png_predict_case(24,24,24,24,24)!=1 ? 0 :
+  png_predict_case(25,25,25,25,25)!=1 ? 0 :
+  png_predict_case(26,26,26,26,26)!=1 ? 0 :
+  png_predict_case(27,27,27,27,27)!=1 ? 0 :
+  png_predict_case(28,28,28,28,28)!=1 ? 0 :
+  png_predict_case(29,29,29,29,29)!=1 ? 0 :
+  png_predict_case(30,30,30,30,30)!=1 ? 0 :
+  png_predict_case(31,31,31,31,31)!=1 ? 0 :
+  png_predict_case(32,32,32,32,32)!=1 ? 0 :
+  png_predict_case(33,33,33,33,33)!=1 ? 0 :
+  png_predict_case(34,34,34,34,34)!=1 ? 0 :
+  png_predict_case(35,35,35,35,35)!=1 ? 0 :
+  png_predict_case(36,36,36,36,36)!=1 ? 0 :
+  png_predict_case(37,37,37,37,37)!=1 ? 0 :
+  png_predict_case(38,38,38,38,38)!=1 ? 0 :
+  png_predict_case(39,39,39,39,39)!=1 ? 0 :
+  png_predict_case(40,40,40,40,40)!=1 ? 0 :
+  png_predict_case(41,41,41,41,41)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 553..576.
+fn png_predict_group_23()->int =
+  png_predict_case(42,42,42,42,42)!=1 ? 0 :
+  png_predict_case(43,43,43,43,43)!=1 ? 0 :
+  png_predict_case(44,44,44,44,44)!=1 ? 0 :
+  png_predict_case(45,45,45,45,45)!=1 ? 0 :
+  png_predict_case(46,46,46,46,46)!=1 ? 0 :
+  png_predict_case(47,47,47,47,47)!=1 ? 0 :
+  png_predict_case(48,48,48,48,48)!=1 ? 0 :
+  png_predict_case(49,49,49,49,49)!=1 ? 0 :
+  png_predict_case(50,50,50,50,50)!=1 ? 0 :
+  png_predict_case(51,51,51,51,51)!=1 ? 0 :
+  png_predict_case(52,52,52,52,52)!=1 ? 0 :
+  png_predict_case(53,53,53,53,53)!=1 ? 0 :
+  png_predict_case(54,54,54,54,54)!=1 ? 0 :
+  png_predict_case(55,55,55,55,55)!=1 ? 0 :
+  png_predict_case(56,56,56,56,56)!=1 ? 0 :
+  png_predict_case(57,57,57,57,57)!=1 ? 0 :
+  png_predict_case(58,58,58,58,58)!=1 ? 0 :
+  png_predict_case(59,59,59,59,59)!=1 ? 0 :
+  png_predict_case(60,60,60,60,60)!=1 ? 0 :
+  png_predict_case(61,61,61,61,61)!=1 ? 0 :
+  png_predict_case(62,62,62,62,62)!=1 ? 0 :
+  png_predict_case(64,64,64,64,64)!=1 ? 0 :
+  png_predict_case(65,65,65,65,65)!=1 ? 0 :
+  png_predict_case(66,66,66,66,66)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 577..600.
+fn png_predict_group_24()->int =
+  png_predict_case(67,67,67,67,67)!=1 ? 0 :
+  png_predict_case(68,68,68,68,68)!=1 ? 0 :
+  png_predict_case(69,69,69,69,69)!=1 ? 0 :
+  png_predict_case(70,70,70,70,70)!=1 ? 0 :
+  png_predict_case(71,71,71,71,71)!=1 ? 0 :
+  png_predict_case(72,72,72,72,72)!=1 ? 0 :
+  png_predict_case(73,73,73,73,73)!=1 ? 0 :
+  png_predict_case(74,74,74,74,74)!=1 ? 0 :
+  png_predict_case(75,75,75,75,75)!=1 ? 0 :
+  png_predict_case(76,76,76,76,76)!=1 ? 0 :
+  png_predict_case(77,77,77,77,77)!=1 ? 0 :
+  png_predict_case(78,78,78,78,78)!=1 ? 0 :
+  png_predict_case(79,79,79,79,79)!=1 ? 0 :
+  png_predict_case(80,80,80,80,80)!=1 ? 0 :
+  png_predict_case(81,81,81,81,81)!=1 ? 0 :
+  png_predict_case(82,82,82,82,82)!=1 ? 0 :
+  png_predict_case(83,83,83,83,83)!=1 ? 0 :
+  png_predict_case(84,84,84,84,84)!=1 ? 0 :
+  png_predict_case(85,85,85,85,85)!=1 ? 0 :
+  png_predict_case(86,86,86,86,86)!=1 ? 0 :
+  png_predict_case(87,87,87,87,87)!=1 ? 0 :
+  png_predict_case(88,88,88,88,88)!=1 ? 0 :
+  png_predict_case(89,89,89,89,89)!=1 ? 0 :
+  png_predict_case(90,90,90,90,90)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 601..624.
+fn png_predict_group_25()->int =
+  png_predict_case(91,91,91,91,91)!=1 ? 0 :
+  png_predict_case(92,92,92,92,92)!=1 ? 0 :
+  png_predict_case(93,93,93,93,93)!=1 ? 0 :
+  png_predict_case(94,94,94,94,94)!=1 ? 0 :
+  png_predict_case(95,95,95,95,95)!=1 ? 0 :
+  png_predict_case(96,96,96,96,96)!=1 ? 0 :
+  png_predict_case(97,97,97,97,97)!=1 ? 0 :
+  png_predict_case(98,98,98,98,98)!=1 ? 0 :
+  png_predict_case(99,99,99,99,99)!=1 ? 0 :
+  png_predict_case(100,100,100,100,100)!=1 ? 0 :
+  png_predict_case(101,101,101,101,101)!=1 ? 0 :
+  png_predict_case(102,102,102,102,102)!=1 ? 0 :
+  png_predict_case(103,103,103,103,103)!=1 ? 0 :
+  png_predict_case(104,104,104,104,104)!=1 ? 0 :
+  png_predict_case(105,105,105,105,105)!=1 ? 0 :
+  png_predict_case(106,106,106,106,106)!=1 ? 0 :
+  png_predict_case(107,107,107,107,107)!=1 ? 0 :
+  png_predict_case(108,108,108,108,108)!=1 ? 0 :
+  png_predict_case(109,109,109,109,109)!=1 ? 0 :
+  png_predict_case(110,110,110,110,110)!=1 ? 0 :
+  png_predict_case(111,111,111,111,111)!=1 ? 0 :
+  png_predict_case(112,112,112,112,112)!=1 ? 0 :
+  png_predict_case(113,113,113,113,113)!=1 ? 0 :
+  png_predict_case(114,114,114,114,114)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 625..648.
+fn png_predict_group_26()->int =
+  png_predict_case(115,115,115,115,115)!=1 ? 0 :
+  png_predict_case(116,116,116,116,116)!=1 ? 0 :
+  png_predict_case(117,117,117,117,117)!=1 ? 0 :
+  png_predict_case(118,118,118,118,118)!=1 ? 0 :
+  png_predict_case(119,119,119,119,119)!=1 ? 0 :
+  png_predict_case(120,120,120,120,120)!=1 ? 0 :
+  png_predict_case(121,121,121,121,121)!=1 ? 0 :
+  png_predict_case(122,122,122,122,122)!=1 ? 0 :
+  png_predict_case(123,123,123,123,123)!=1 ? 0 :
+  png_predict_case(124,124,124,124,124)!=1 ? 0 :
+  png_predict_case(125,125,125,125,125)!=1 ? 0 :
+  png_predict_case(126,126,126,126,126)!=1 ? 0 :
+  png_predict_case(129,129,129,129,129)!=1 ? 0 :
+  png_predict_case(130,130,130,130,130)!=1 ? 0 :
+  png_predict_case(131,131,131,131,131)!=1 ? 0 :
+  png_predict_case(132,132,132,132,132)!=1 ? 0 :
+  png_predict_case(133,133,133,133,133)!=1 ? 0 :
+  png_predict_case(134,134,134,134,134)!=1 ? 0 :
+  png_predict_case(135,135,135,135,135)!=1 ? 0 :
+  png_predict_case(136,136,136,136,136)!=1 ? 0 :
+  png_predict_case(137,137,137,137,137)!=1 ? 0 :
+  png_predict_case(138,138,138,138,138)!=1 ? 0 :
+  png_predict_case(139,139,139,139,139)!=1 ? 0 :
+  png_predict_case(140,140,140,140,140)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 649..672.
+fn png_predict_group_27()->int =
+  png_predict_case(141,141,141,141,141)!=1 ? 0 :
+  png_predict_case(142,142,142,142,142)!=1 ? 0 :
+  png_predict_case(143,143,143,143,143)!=1 ? 0 :
+  png_predict_case(144,144,144,144,144)!=1 ? 0 :
+  png_predict_case(145,145,145,145,145)!=1 ? 0 :
+  png_predict_case(146,146,146,146,146)!=1 ? 0 :
+  png_predict_case(147,147,147,147,147)!=1 ? 0 :
+  png_predict_case(148,148,148,148,148)!=1 ? 0 :
+  png_predict_case(149,149,149,149,149)!=1 ? 0 :
+  png_predict_case(150,150,150,150,150)!=1 ? 0 :
+  png_predict_case(151,151,151,151,151)!=1 ? 0 :
+  png_predict_case(152,152,152,152,152)!=1 ? 0 :
+  png_predict_case(153,153,153,153,153)!=1 ? 0 :
+  png_predict_case(154,154,154,154,154)!=1 ? 0 :
+  png_predict_case(155,155,155,155,155)!=1 ? 0 :
+  png_predict_case(156,156,156,156,156)!=1 ? 0 :
+  png_predict_case(157,157,157,157,157)!=1 ? 0 :
+  png_predict_case(158,158,158,158,158)!=1 ? 0 :
+  png_predict_case(159,159,159,159,159)!=1 ? 0 :
+  png_predict_case(160,160,160,160,160)!=1 ? 0 :
+  png_predict_case(161,161,161,161,161)!=1 ? 0 :
+  png_predict_case(162,162,162,162,162)!=1 ? 0 :
+  png_predict_case(163,163,163,163,163)!=1 ? 0 :
+  png_predict_case(164,164,164,164,164)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 673..696.
+fn png_predict_group_28()->int =
+  png_predict_case(165,165,165,165,165)!=1 ? 0 :
+  png_predict_case(166,166,166,166,166)!=1 ? 0 :
+  png_predict_case(167,167,167,167,167)!=1 ? 0 :
+  png_predict_case(168,168,168,168,168)!=1 ? 0 :
+  png_predict_case(169,169,169,169,169)!=1 ? 0 :
+  png_predict_case(170,170,170,170,170)!=1 ? 0 :
+  png_predict_case(171,171,171,171,171)!=1 ? 0 :
+  png_predict_case(172,172,172,172,172)!=1 ? 0 :
+  png_predict_case(173,173,173,173,173)!=1 ? 0 :
+  png_predict_case(174,174,174,174,174)!=1 ? 0 :
+  png_predict_case(175,175,175,175,175)!=1 ? 0 :
+  png_predict_case(176,176,176,176,176)!=1 ? 0 :
+  png_predict_case(177,177,177,177,177)!=1 ? 0 :
+  png_predict_case(178,178,178,178,178)!=1 ? 0 :
+  png_predict_case(179,179,179,179,179)!=1 ? 0 :
+  png_predict_case(180,180,180,180,180)!=1 ? 0 :
+  png_predict_case(181,181,181,181,181)!=1 ? 0 :
+  png_predict_case(182,182,182,182,182)!=1 ? 0 :
+  png_predict_case(183,183,183,183,183)!=1 ? 0 :
+  png_predict_case(184,184,184,184,184)!=1 ? 0 :
+  png_predict_case(185,185,185,185,185)!=1 ? 0 :
+  png_predict_case(186,186,186,186,186)!=1 ? 0 :
+  png_predict_case(187,187,187,187,187)!=1 ? 0 :
+  png_predict_case(188,188,188,188,188)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 697..720.
+fn png_predict_group_29()->int =
+  png_predict_case(189,189,189,189,189)!=1 ? 0 :
+  png_predict_case(190,190,190,190,190)!=1 ? 0 :
+  png_predict_case(191,191,191,191,191)!=1 ? 0 :
+  png_predict_case(193,193,193,193,193)!=1 ? 0 :
+  png_predict_case(194,194,194,194,194)!=1 ? 0 :
+  png_predict_case(195,195,195,195,195)!=1 ? 0 :
+  png_predict_case(196,196,196,196,196)!=1 ? 0 :
+  png_predict_case(197,197,197,197,197)!=1 ? 0 :
+  png_predict_case(198,198,198,198,198)!=1 ? 0 :
+  png_predict_case(199,199,199,199,199)!=1 ? 0 :
+  png_predict_case(200,200,200,200,200)!=1 ? 0 :
+  png_predict_case(201,201,201,201,201)!=1 ? 0 :
+  png_predict_case(202,202,202,202,202)!=1 ? 0 :
+  png_predict_case(203,203,203,203,203)!=1 ? 0 :
+  png_predict_case(204,204,204,204,204)!=1 ? 0 :
+  png_predict_case(205,205,205,205,205)!=1 ? 0 :
+  png_predict_case(206,206,206,206,206)!=1 ? 0 :
+  png_predict_case(207,207,207,207,207)!=1 ? 0 :
+  png_predict_case(208,208,208,208,208)!=1 ? 0 :
+  png_predict_case(209,209,209,209,209)!=1 ? 0 :
+  png_predict_case(210,210,210,210,210)!=1 ? 0 :
+  png_predict_case(211,211,211,211,211)!=1 ? 0 :
+  png_predict_case(212,212,212,212,212)!=1 ? 0 :
+  png_predict_case(213,213,213,213,213)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 721..744.
+fn png_predict_group_30()->int =
+  png_predict_case(214,214,214,214,214)!=1 ? 0 :
+  png_predict_case(215,215,215,215,215)!=1 ? 0 :
+  png_predict_case(216,216,216,216,216)!=1 ? 0 :
+  png_predict_case(217,217,217,217,217)!=1 ? 0 :
+  png_predict_case(218,218,218,218,218)!=1 ? 0 :
+  png_predict_case(219,219,219,219,219)!=1 ? 0 :
+  png_predict_case(220,220,220,220,220)!=1 ? 0 :
+  png_predict_case(221,221,221,221,221)!=1 ? 0 :
+  png_predict_case(222,222,222,222,222)!=1 ? 0 :
+  png_predict_case(223,223,223,223,223)!=1 ? 0 :
+  png_predict_case(224,224,224,224,224)!=1 ? 0 :
+  png_predict_case(225,225,225,225,225)!=1 ? 0 :
+  png_predict_case(226,226,226,226,226)!=1 ? 0 :
+  png_predict_case(227,227,227,227,227)!=1 ? 0 :
+  png_predict_case(228,228,228,228,228)!=1 ? 0 :
+  png_predict_case(229,229,229,229,229)!=1 ? 0 :
+  png_predict_case(230,230,230,230,230)!=1 ? 0 :
+  png_predict_case(231,231,231,231,231)!=1 ? 0 :
+  png_predict_case(232,232,232,232,232)!=1 ? 0 :
+  png_predict_case(233,233,233,233,233)!=1 ? 0 :
+  png_predict_case(234,234,234,234,234)!=1 ? 0 :
+  png_predict_case(235,235,235,235,235)!=1 ? 0 :
+  png_predict_case(236,236,236,236,236)!=1 ? 0 :
+  png_predict_case(237,237,237,237,237)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 745..768.
+fn png_predict_group_31()->int =
+  png_predict_case(238,238,238,238,238)!=1 ? 0 :
+  png_predict_case(239,239,239,239,239)!=1 ? 0 :
+  png_predict_case(240,240,240,240,240)!=1 ? 0 :
+  png_predict_case(241,241,241,241,241)!=1 ? 0 :
+  png_predict_case(242,242,242,242,242)!=1 ? 0 :
+  png_predict_case(243,243,243,243,243)!=1 ? 0 :
+  png_predict_case(244,244,244,244,244)!=1 ? 0 :
+  png_predict_case(245,245,245,245,245)!=1 ? 0 :
+  png_predict_case(246,246,246,246,246)!=1 ? 0 :
+  png_predict_case(247,247,247,247,247)!=1 ? 0 :
+  png_predict_case(248,248,248,248,248)!=1 ? 0 :
+  png_predict_case(249,249,249,249,249)!=1 ? 0 :
+  png_predict_case(250,250,250,250,250)!=1 ? 0 :
+  png_predict_case(251,251,251,251,251)!=1 ? 0 :
+  png_predict_case(252,252,252,252,252)!=1 ? 0 :
+  png_predict_case(253,253,253,253,253)!=1 ? 0 :
+  png_predict_case(0,3,2,1,0)!=1 ? 0 :
+  png_predict_case(3,0,2,1,0)!=1 ? 0 :
+  png_predict_case(3,0,1,1,3)!=1 ? 0 :
+  png_predict_case(0,3,1,1,3)!=1 ? 0 :
+  png_predict_case(1,4,3,2,1)!=1 ? 0 :
+  png_predict_case(4,1,3,2,1)!=1 ? 0 :
+  png_predict_case(4,1,2,2,4)!=1 ? 0 :
+  png_predict_case(1,4,2,2,4)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 769..792.
+fn png_predict_group_32()->int =
+  png_predict_case(15,18,17,16,15)!=1 ? 0 :
+  png_predict_case(18,15,17,16,15)!=1 ? 0 :
+  png_predict_case(18,15,16,16,18)!=1 ? 0 :
+  png_predict_case(15,18,16,16,18)!=1 ? 0 :
+  png_predict_case(16,19,18,17,16)!=1 ? 0 :
+  png_predict_case(19,16,18,17,16)!=1 ? 0 :
+  png_predict_case(19,16,17,17,19)!=1 ? 0 :
+  png_predict_case(16,19,17,17,19)!=1 ? 0 :
+  png_predict_case(63,66,65,64,63)!=1 ? 0 :
+  png_predict_case(66,63,65,64,63)!=1 ? 0 :
+  png_predict_case(66,63,64,64,66)!=1 ? 0 :
+  png_predict_case(63,66,64,64,66)!=1 ? 0 :
+  png_predict_case(64,67,66,65,64)!=1 ? 0 :
+  png_predict_case(67,64,66,65,64)!=1 ? 0 :
+  png_predict_case(67,64,65,65,67)!=1 ? 0 :
+  png_predict_case(64,67,65,65,67)!=1 ? 0 :
+  png_predict_case(126,129,128,127,126)!=1 ? 0 :
+  png_predict_case(129,126,128,127,126)!=1 ? 0 :
+  png_predict_case(129,126,127,127,129)!=1 ? 0 :
+  png_predict_case(126,129,127,127,129)!=1 ? 0 :
+  png_predict_case(127,130,129,128,127)!=1 ? 0 :
+  png_predict_case(130,127,129,128,127)!=1 ? 0 :
+  png_predict_case(130,127,128,128,130)!=1 ? 0 :
+  png_predict_case(127,130,128,128,130)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 793..816.
+fn png_predict_group_33()->int =
+  png_predict_case(128,131,130,129,128)!=1 ? 0 :
+  png_predict_case(131,128,130,129,128)!=1 ? 0 :
+  png_predict_case(131,128,129,129,131)!=1 ? 0 :
+  png_predict_case(128,131,129,129,131)!=1 ? 0 :
+  png_predict_case(129,132,131,130,129)!=1 ? 0 :
+  png_predict_case(132,129,131,130,129)!=1 ? 0 :
+  png_predict_case(132,129,130,130,132)!=1 ? 0 :
+  png_predict_case(129,132,130,130,132)!=1 ? 0 :
+  png_predict_case(190,193,192,191,190)!=1 ? 0 :
+  png_predict_case(193,190,192,191,190)!=1 ? 0 :
+  png_predict_case(193,190,191,191,193)!=1 ? 0 :
+  png_predict_case(190,193,191,191,193)!=1 ? 0 :
+  png_predict_case(191,194,193,192,191)!=1 ? 0 :
+  png_predict_case(194,191,193,192,191)!=1 ? 0 :
+  png_predict_case(194,191,192,192,194)!=1 ? 0 :
+  png_predict_case(191,194,192,192,194)!=1 ? 0 :
+  png_predict_case(192,195,194,193,192)!=1 ? 0 :
+  png_predict_case(195,192,194,193,192)!=1 ? 0 :
+  png_predict_case(195,192,193,193,195)!=1 ? 0 :
+  png_predict_case(192,195,193,193,195)!=1 ? 0 :
+  png_predict_case(251,254,253,252,251)!=1 ? 0 :
+  png_predict_case(254,251,253,252,251)!=1 ? 0 :
+  png_predict_case(254,251,252,252,254)!=1 ? 0 :
+  png_predict_case(251,254,252,252,254)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 817..840.
+fn png_predict_group_34()->int =
+  png_predict_case(252,255,254,253,252)!=1 ? 0 :
+  png_predict_case(255,252,254,253,252)!=1 ? 0 :
+  png_predict_case(255,252,253,253,255)!=1 ? 0 :
+  png_predict_case(252,255,253,253,255)!=1 ? 0 :
+  png_predict_case(0,255,19,127,255)!=1 ? 0 :
+  png_predict_case(1,254,92,127,92)!=1 ? 0 :
+  png_predict_case(2,253,165,127,165)!=1 ? 0 :
+  png_predict_case(3,252,238,127,3)!=1 ? 0 :
+  png_predict_case(4,251,55,127,251)!=1 ? 0 :
+  png_predict_case(5,250,128,127,128)!=1 ? 0 :
+  png_predict_case(6,249,201,127,6)!=1 ? 0 :
+  png_predict_case(7,248,18,127,248)!=1 ? 0 :
+  png_predict_case(8,247,91,127,91)!=1 ? 0 :
+  png_predict_case(9,246,164,127,164)!=1 ? 0 :
+  png_predict_case(10,245,237,127,10)!=1 ? 0 :
+  png_predict_case(11,244,54,127,244)!=1 ? 0 :
+  png_predict_case(12,243,127,127,127)!=1 ? 0 :
+  png_predict_case(13,242,200,127,13)!=1 ? 0 :
+  png_predict_case(14,241,17,127,241)!=1 ? 0 :
+  png_predict_case(15,240,90,127,240)!=1 ? 0 :
+  png_predict_case(16,239,163,127,163)!=1 ? 0 :
+  png_predict_case(17,238,236,127,17)!=1 ? 0 :
+  png_predict_case(18,237,53,127,237)!=1 ? 0 :
+  png_predict_case(19,236,126,127,126)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 841..864.
+fn png_predict_group_35()->int =
+  png_predict_case(20,235,199,127,20)!=1 ? 0 :
+  png_predict_case(21,234,16,127,234)!=1 ? 0 :
+  png_predict_case(22,233,89,127,233)!=1 ? 0 :
+  png_predict_case(23,232,162,127,162)!=1 ? 0 :
+  png_predict_case(24,231,235,127,24)!=1 ? 0 :
+  png_predict_case(25,230,52,127,230)!=1 ? 0 :
+  png_predict_case(26,229,125,127,125)!=1 ? 0 :
+  png_predict_case(27,228,198,127,27)!=1 ? 0 :
+  png_predict_case(28,227,15,127,227)!=1 ? 0 :
+  png_predict_case(29,226,88,127,226)!=1 ? 0 :
+  png_predict_case(30,225,161,127,30)!=1 ? 0 :
+  png_predict_case(31,224,234,127,31)!=1 ? 0 :
+  png_predict_case(32,223,51,127,223)!=1 ? 0 :
+  png_predict_case(33,222,124,127,124)!=1 ? 0 :
+  png_predict_case(34,221,197,127,34)!=1 ? 0 :
+  png_predict_case(35,220,14,127,220)!=1 ? 0 :
+  png_predict_case(36,219,87,127,219)!=1 ? 0 :
+  png_predict_case(37,218,160,127,37)!=1 ? 0 :
+  png_predict_case(38,217,233,127,38)!=1 ? 0 :
+  png_predict_case(39,216,50,127,216)!=1 ? 0 :
+  png_predict_case(40,215,123,127,123)!=1 ? 0 :
+  png_predict_case(41,214,196,127,41)!=1 ? 0 :
+  png_predict_case(42,213,13,127,213)!=1 ? 0 :
+  png_predict_case(43,212,86,127,212)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 865..888.
+fn png_predict_group_36()->int =
+  png_predict_case(44,211,159,127,44)!=1 ? 0 :
+  png_predict_case(45,210,232,127,45)!=1 ? 0 :
+  png_predict_case(46,209,49,127,209)!=1 ? 0 :
+  png_predict_case(47,208,122,127,122)!=1 ? 0 :
+  png_predict_case(48,207,195,127,48)!=1 ? 0 :
+  png_predict_case(49,206,12,127,206)!=1 ? 0 :
+  png_predict_case(50,205,85,127,205)!=1 ? 0 :
+  png_predict_case(51,204,158,127,51)!=1 ? 0 :
+  png_predict_case(52,203,231,127,52)!=1 ? 0 :
+  png_predict_case(53,202,48,127,202)!=1 ? 0 :
+  png_predict_case(54,201,121,127,121)!=1 ? 0 :
+  png_predict_case(55,200,194,127,55)!=1 ? 0 :
+  png_predict_case(56,199,11,127,199)!=1 ? 0 :
+  png_predict_case(57,198,84,127,198)!=1 ? 0 :
+  png_predict_case(58,197,157,127,58)!=1 ? 0 :
+  png_predict_case(59,196,230,127,59)!=1 ? 0 :
+  png_predict_case(60,195,47,127,195)!=1 ? 0 :
+  png_predict_case(61,194,120,127,120)!=1 ? 0 :
+  png_predict_case(62,193,193,127,62)!=1 ? 0 :
+  png_predict_case(63,192,10,127,192)!=1 ? 0 :
+  png_predict_case(64,191,83,127,191)!=1 ? 0 :
+  png_predict_case(65,190,156,127,65)!=1 ? 0 :
+  png_predict_case(66,189,229,127,66)!=1 ? 0 :
+  png_predict_case(67,188,46,127,188)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 889..912.
+fn png_predict_group_37()->int =
+  png_predict_case(68,187,119,127,119)!=1 ? 0 :
+  png_predict_case(69,186,192,127,69)!=1 ? 0 :
+  png_predict_case(70,185,9,127,185)!=1 ? 0 :
+  png_predict_case(71,184,82,127,184)!=1 ? 0 :
+  png_predict_case(72,183,155,127,72)!=1 ? 0 :
+  png_predict_case(73,182,228,127,73)!=1 ? 0 :
+  png_predict_case(74,181,45,127,181)!=1 ? 0 :
+  png_predict_case(75,180,118,127,118)!=1 ? 0 :
+  png_predict_case(76,179,191,127,76)!=1 ? 0 :
+  png_predict_case(77,178,8,127,178)!=1 ? 0 :
+  png_predict_case(78,177,81,127,177)!=1 ? 0 :
+  png_predict_case(79,176,154,127,79)!=1 ? 0 :
+  png_predict_case(80,175,227,127,80)!=1 ? 0 :
+  png_predict_case(81,174,44,127,174)!=1 ? 0 :
+  png_predict_case(82,173,117,127,117)!=1 ? 0 :
+  png_predict_case(83,172,190,127,83)!=1 ? 0 :
+  png_predict_case(84,171,7,127,171)!=1 ? 0 :
+  png_predict_case(85,170,80,127,170)!=1 ? 0 :
+  png_predict_case(86,169,153,127,86)!=1 ? 0 :
+  png_predict_case(87,168,226,127,87)!=1 ? 0 :
+  png_predict_case(88,167,43,127,167)!=1 ? 0 :
+  png_predict_case(89,166,116,127,116)!=1 ? 0 :
+  png_predict_case(90,165,189,127,90)!=1 ? 0 :
+  png_predict_case(91,164,6,127,164)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 913..936.
+fn png_predict_group_38()->int =
+  png_predict_case(92,163,79,127,163)!=1 ? 0 :
+  png_predict_case(93,162,152,127,93)!=1 ? 0 :
+  png_predict_case(94,161,225,127,94)!=1 ? 0 :
+  png_predict_case(95,160,42,127,160)!=1 ? 0 :
+  png_predict_case(96,159,115,127,159)!=1 ? 0 :
+  png_predict_case(97,158,188,127,97)!=1 ? 0 :
+  png_predict_case(98,157,5,127,157)!=1 ? 0 :
+  png_predict_case(99,156,78,127,156)!=1 ? 0 :
+  png_predict_case(100,155,151,127,100)!=1 ? 0 :
+  png_predict_case(101,154,224,127,101)!=1 ? 0 :
+  png_predict_case(102,153,41,127,153)!=1 ? 0 :
+  png_predict_case(103,152,114,127,152)!=1 ? 0 :
+  png_predict_case(104,151,187,127,104)!=1 ? 0 :
+  png_predict_case(105,150,4,127,150)!=1 ? 0 :
+  png_predict_case(106,149,77,127,149)!=1 ? 0 :
+  png_predict_case(107,148,150,127,107)!=1 ? 0 :
+  png_predict_case(108,147,223,127,108)!=1 ? 0 :
+  png_predict_case(109,146,40,127,146)!=1 ? 0 :
+  png_predict_case(110,145,113,127,145)!=1 ? 0 :
+  png_predict_case(111,144,186,127,111)!=1 ? 0 :
+  png_predict_case(112,143,3,127,143)!=1 ? 0 :
+  png_predict_case(113,142,76,127,142)!=1 ? 0 :
+  png_predict_case(114,141,149,127,114)!=1 ? 0 :
+  png_predict_case(115,140,222,127,115)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 937..960.
+fn png_predict_group_39()->int =
+  png_predict_case(116,139,39,127,139)!=1 ? 0 :
+  png_predict_case(117,138,112,127,138)!=1 ? 0 :
+  png_predict_case(118,137,185,127,118)!=1 ? 0 :
+  png_predict_case(119,136,2,127,136)!=1 ? 0 :
+  png_predict_case(120,135,75,127,135)!=1 ? 0 :
+  png_predict_case(121,134,148,127,121)!=1 ? 0 :
+  png_predict_case(122,133,221,127,122)!=1 ? 0 :
+  png_predict_case(123,132,38,127,132)!=1 ? 0 :
+  png_predict_case(124,131,111,127,131)!=1 ? 0 :
+  png_predict_case(125,130,184,127,125)!=1 ? 0 :
+  png_predict_case(126,129,1,127,129)!=1 ? 0 :
+  png_predict_case(127,128,74,127,128)!=1 ? 0 :
+  png_predict_case(128,127,147,127,127)!=1 ? 0 :
+  png_predict_case(129,126,220,127,126)!=1 ? 0 :
+  png_predict_case(130,125,37,127,130)!=1 ? 0 :
+  png_predict_case(131,124,110,127,131)!=1 ? 0 :
+  png_predict_case(132,123,183,127,123)!=1 ? 0 :
+  png_predict_case(133,122,0,127,133)!=1 ? 0 :
+  png_predict_case(134,121,73,127,134)!=1 ? 0 :
+  png_predict_case(135,120,146,127,120)!=1 ? 0 :
+  png_predict_case(136,119,219,127,119)!=1 ? 0 :
+  png_predict_case(137,118,36,127,137)!=1 ? 0 :
+  png_predict_case(138,117,109,127,138)!=1 ? 0 :
+  png_predict_case(139,116,182,127,116)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 961..984.
+fn png_predict_group_40()->int =
+  png_predict_case(140,115,255,127,115)!=1 ? 0 :
+  png_predict_case(141,114,72,127,141)!=1 ? 0 :
+  png_predict_case(142,113,145,127,113)!=1 ? 0 :
+  png_predict_case(143,112,218,127,112)!=1 ? 0 :
+  png_predict_case(144,111,35,127,144)!=1 ? 0 :
+  png_predict_case(145,110,108,127,145)!=1 ? 0 :
+  png_predict_case(146,109,181,127,109)!=1 ? 0 :
+  png_predict_case(147,108,254,127,108)!=1 ? 0 :
+  png_predict_case(148,107,71,127,148)!=1 ? 0 :
+  png_predict_case(149,106,144,127,106)!=1 ? 0 :
+  png_predict_case(150,105,217,127,105)!=1 ? 0 :
+  png_predict_case(151,104,34,127,151)!=1 ? 0 :
+  png_predict_case(152,103,107,127,152)!=1 ? 0 :
+  png_predict_case(153,102,180,127,102)!=1 ? 0 :
+  png_predict_case(154,101,253,127,101)!=1 ? 0 :
+  png_predict_case(155,100,70,127,155)!=1 ? 0 :
+  png_predict_case(156,99,143,127,99)!=1 ? 0 :
+  png_predict_case(157,98,216,127,98)!=1 ? 0 :
+  png_predict_case(158,97,33,127,158)!=1 ? 0 :
+  png_predict_case(159,96,106,127,159)!=1 ? 0 :
+  png_predict_case(160,95,179,127,95)!=1 ? 0 :
+  png_predict_case(161,94,252,127,94)!=1 ? 0 :
+  png_predict_case(162,93,69,127,162)!=1 ? 0 :
+  png_predict_case(163,92,142,127,92)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 985..1008.
+fn png_predict_group_41()->int =
+  png_predict_case(164,91,215,127,91)!=1 ? 0 :
+  png_predict_case(165,90,32,127,165)!=1 ? 0 :
+  png_predict_case(166,89,105,127,166)!=1 ? 0 :
+  png_predict_case(167,88,178,127,88)!=1 ? 0 :
+  png_predict_case(168,87,251,127,87)!=1 ? 0 :
+  png_predict_case(169,86,68,127,169)!=1 ? 0 :
+  png_predict_case(170,85,141,127,141)!=1 ? 0 :
+  png_predict_case(171,84,214,127,84)!=1 ? 0 :
+  png_predict_case(172,83,31,127,172)!=1 ? 0 :
+  png_predict_case(173,82,104,127,173)!=1 ? 0 :
+  png_predict_case(174,81,177,127,81)!=1 ? 0 :
+  png_predict_case(175,80,250,127,80)!=1 ? 0 :
+  png_predict_case(176,79,67,127,176)!=1 ? 0 :
+  png_predict_case(177,78,140,127,140)!=1 ? 0 :
+  png_predict_case(178,77,213,127,77)!=1 ? 0 :
+  png_predict_case(179,76,30,127,179)!=1 ? 0 :
+  png_predict_case(180,75,103,127,180)!=1 ? 0 :
+  png_predict_case(181,74,176,127,74)!=1 ? 0 :
+  png_predict_case(182,73,249,127,73)!=1 ? 0 :
+  png_predict_case(183,72,66,127,183)!=1 ? 0 :
+  png_predict_case(184,71,139,127,139)!=1 ? 0 :
+  png_predict_case(185,70,212,127,70)!=1 ? 0 :
+  png_predict_case(186,69,29,127,186)!=1 ? 0 :
+  png_predict_case(187,68,102,127,187)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1009..1032.
+fn png_predict_group_42()->int =
+  png_predict_case(188,67,175,127,67)!=1 ? 0 :
+  png_predict_case(189,66,248,127,66)!=1 ? 0 :
+  png_predict_case(190,65,65,127,190)!=1 ? 0 :
+  png_predict_case(191,64,138,127,138)!=1 ? 0 :
+  png_predict_case(192,63,211,127,63)!=1 ? 0 :
+  png_predict_case(193,62,28,127,193)!=1 ? 0 :
+  png_predict_case(194,61,101,127,194)!=1 ? 0 :
+  png_predict_case(195,60,174,127,60)!=1 ? 0 :
+  png_predict_case(196,59,247,127,59)!=1 ? 0 :
+  png_predict_case(197,58,64,127,197)!=1 ? 0 :
+  png_predict_case(198,57,137,127,137)!=1 ? 0 :
+  png_predict_case(199,56,210,127,56)!=1 ? 0 :
+  png_predict_case(200,55,27,127,200)!=1 ? 0 :
+  png_predict_case(201,54,100,127,201)!=1 ? 0 :
+  png_predict_case(202,53,173,127,53)!=1 ? 0 :
+  png_predict_case(203,52,246,127,52)!=1 ? 0 :
+  png_predict_case(204,51,63,127,204)!=1 ? 0 :
+  png_predict_case(205,50,136,127,136)!=1 ? 0 :
+  png_predict_case(206,49,209,127,49)!=1 ? 0 :
+  png_predict_case(207,48,26,127,207)!=1 ? 0 :
+  png_predict_case(208,47,99,127,208)!=1 ? 0 :
+  png_predict_case(209,46,172,127,46)!=1 ? 0 :
+  png_predict_case(210,45,245,127,45)!=1 ? 0 :
+  png_predict_case(211,44,62,127,211)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1033..1056.
+fn png_predict_group_43()->int =
+  png_predict_case(212,43,135,127,135)!=1 ? 0 :
+  png_predict_case(213,42,208,127,42)!=1 ? 0 :
+  png_predict_case(214,41,25,127,214)!=1 ? 0 :
+  png_predict_case(215,40,98,127,215)!=1 ? 0 :
+  png_predict_case(216,39,171,127,39)!=1 ? 0 :
+  png_predict_case(217,38,244,127,38)!=1 ? 0 :
+  png_predict_case(218,37,61,127,218)!=1 ? 0 :
+  png_predict_case(219,36,134,127,134)!=1 ? 0 :
+  png_predict_case(220,35,207,127,35)!=1 ? 0 :
+  png_predict_case(221,34,24,127,221)!=1 ? 0 :
+  png_predict_case(222,33,97,127,97)!=1 ? 0 :
+  png_predict_case(223,32,170,127,32)!=1 ? 0 :
+  png_predict_case(224,31,243,127,31)!=1 ? 0 :
+  png_predict_case(225,30,60,127,225)!=1 ? 0 :
+  png_predict_case(226,29,133,127,133)!=1 ? 0 :
+  png_predict_case(227,28,206,127,28)!=1 ? 0 :
+  png_predict_case(228,27,23,127,228)!=1 ? 0 :
+  png_predict_case(229,26,96,127,96)!=1 ? 0 :
+  png_predict_case(230,25,169,127,25)!=1 ? 0 :
+  png_predict_case(231,24,242,127,24)!=1 ? 0 :
+  png_predict_case(232,23,59,127,232)!=1 ? 0 :
+  png_predict_case(233,22,132,127,132)!=1 ? 0 :
+  png_predict_case(234,21,205,127,21)!=1 ? 0 :
+  png_predict_case(235,20,22,127,235)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1057..1080.
+fn png_predict_group_44()->int =
+  png_predict_case(236,19,95,127,95)!=1 ? 0 :
+  png_predict_case(237,18,168,127,18)!=1 ? 0 :
+  png_predict_case(238,17,241,127,17)!=1 ? 0 :
+  png_predict_case(239,16,58,127,239)!=1 ? 0 :
+  png_predict_case(240,15,131,127,131)!=1 ? 0 :
+  png_predict_case(241,14,204,127,14)!=1 ? 0 :
+  png_predict_case(242,13,21,127,242)!=1 ? 0 :
+  png_predict_case(243,12,94,127,94)!=1 ? 0 :
+  png_predict_case(244,11,167,127,11)!=1 ? 0 :
+  png_predict_case(245,10,240,127,10)!=1 ? 0 :
+  png_predict_case(246,9,57,127,246)!=1 ? 0 :
+  png_predict_case(247,8,130,127,130)!=1 ? 0 :
+  png_predict_case(248,7,203,127,7)!=1 ? 0 :
+  png_predict_case(249,6,20,127,249)!=1 ? 0 :
+  png_predict_case(250,5,93,127,93)!=1 ? 0 :
+  png_predict_case(251,4,166,127,166)!=1 ? 0 :
+  png_predict_case(252,3,239,127,3)!=1 ? 0 :
+  png_predict_case(253,2,56,127,253)!=1 ? 0 :
+  png_predict_case(254,1,129,127,129)!=1 ? 0 :
+  png_predict_case(255,0,202,127,0)!=1 ? 0 :
+  png_predict_case(155,66,18,110,155)!=1 ? 0 :
+  png_predict_case(202,95,235,148,95)!=1 ? 0 :
+  png_predict_case(242,120,196,181,196)!=1 ? 0 :
+  png_predict_case(210,70,121,140,121)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1081..1104.
+fn png_predict_group_45()->int =
+  png_predict_case(121,169,115,145,169)!=1 ? 0 :
+  png_predict_case(197,206,171,201,206)!=1 ? 0 :
+  png_predict_case(228,233,177,230,233)!=1 ? 0 :
+  png_predict_case(173,204,14,188,204)!=1 ? 0 :
+  png_predict_case(20,2,158,11,2)!=1 ? 0 :
+  png_predict_case(131,122,112,126,131)!=1 ? 0 :
+  png_predict_case(17,107,133,62,17)!=1 ? 0 :
+  png_predict_case(121,250,71,185,250)!=1 ? 0 :
+  png_predict_case(127,234,5,180,234)!=1 ? 0 :
+  png_predict_case(135,229,87,182,229)!=1 ? 0 :
+  png_predict_case(92,87,52,89,92)!=1 ? 0 :
+  png_predict_case(172,96,228,134,96)!=1 ? 0 :
+  png_predict_case(81,22,53,51,53)!=1 ? 0 :
+  png_predict_case(5,42,254,23,5)!=1 ? 0 :
+  png_predict_case(166,118,8,142,166)!=1 ? 0 :
+  png_predict_case(254,210,83,232,254)!=1 ? 0 :
+  png_predict_case(80,88,99,84,80)!=1 ? 0 :
+  png_predict_case(167,123,34,145,167)!=1 ? 0 :
+  png_predict_case(95,105,67,100,105)!=1 ? 0 :
+  png_predict_case(218,52,171,135,52)!=1 ? 0 :
+  png_predict_case(89,206,60,147,206)!=1 ? 0 :
+  png_predict_case(154,6,217,80,6)!=1 ? 0 :
+  png_predict_case(48,114,105,81,48)!=1 ? 0 :
+  png_predict_case(88,171,63,129,171)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1105..1128.
+fn png_predict_group_46()->int =
+  png_predict_case(22,32,114,27,22)!=1 ? 0 :
+  png_predict_case(207,157,157,182,207)!=1 ? 0 :
+  png_predict_case(118,227,209,172,118)!=1 ? 0 :
+  png_predict_case(11,222,2,116,222)!=1 ? 0 :
+  png_predict_case(28,218,6,123,218)!=1 ? 0 :
+  png_predict_case(44,123,145,83,44)!=1 ? 0 :
+  png_predict_case(87,70,152,78,70)!=1 ? 0 :
+  png_predict_case(48,87,132,67,48)!=1 ? 0 :
+  png_predict_case(32,140,125,86,32)!=1 ? 0 :
+  png_predict_case(196,66,144,131,144)!=1 ? 0 :
+  png_predict_case(194,196,68,195,196)!=1 ? 0 :
+  png_predict_case(79,118,179,98,79)!=1 ? 0 :
+  png_predict_case(98,241,96,169,241)!=1 ? 0 :
+  png_predict_case(95,166,46,130,166)!=1 ? 0 :
+  png_predict_case(207,180,232,193,180)!=1 ? 0 :
+  png_predict_case(189,3,118,96,118)!=1 ? 0 :
+  png_predict_case(0,182,9,91,182)!=1 ? 0 :
+  png_predict_case(139,34,51,86,139)!=1 ? 0 :
+  png_predict_case(54,72,62,63,62)!=1 ? 0 :
+  png_predict_case(167,86,10,126,167)!=1 ? 0 :
+  png_predict_case(132,33,205,82,33)!=1 ? 0 :
+  png_predict_case(18,107,162,62,18)!=1 ? 0 :
+  png_predict_case(184,111,27,147,184)!=1 ? 0 :
+  png_predict_case(115,47,48,81,115)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1129..1152.
+fn png_predict_group_47()->int =
+  png_predict_case(156,65,133,110,65)!=1 ? 0 :
+  png_predict_case(158,13,118,85,13)!=1 ? 0 :
+  png_predict_case(175,106,140,140,140)!=1 ? 0 :
+  png_predict_case(32,56,36,44,56)!=1 ? 0 :
+  png_predict_case(128,6,95,67,6)!=1 ? 0 :
+  png_predict_case(159,134,25,146,159)!=1 ? 0 :
+  png_predict_case(210,125,245,167,125)!=1 ? 0 :
+  png_predict_case(84,164,222,124,84)!=1 ? 0 :
+  png_predict_case(175,45,57,110,175)!=1 ? 0 :
+  png_predict_case(165,7,39,86,165)!=1 ? 0 :
+  png_predict_case(136,75,252,105,75)!=1 ? 0 :
+  png_predict_case(215,104,64,159,215)!=1 ? 0 :
+  png_predict_case(32,60,86,46,32)!=1 ? 0 :
+  png_predict_case(55,188,124,121,124)!=1 ? 0 :
+  png_predict_case(2,0,12,1,0)!=1 ? 0 :
+  png_predict_case(181,116,162,148,116)!=1 ? 0 :
+  png_predict_case(187,208,162,197,208)!=1 ? 0 :
+  png_predict_case(85,78,71,81,85)!=1 ? 0 :
+  png_predict_case(71,29,19,50,71)!=1 ? 0 :
+  png_predict_case(247,95,104,171,247)!=1 ? 0 :
+  png_predict_case(119,55,105,87,55)!=1 ? 0 :
+  png_predict_case(215,87,60,151,215)!=1 ? 0 :
+  png_predict_case(98,38,94,68,38)!=1 ? 0 :
+  png_predict_case(96,246,59,171,246)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1153..1176.
+fn png_predict_group_48()->int =
+  png_predict_case(138,94,172,116,94)!=1 ? 0 :
+  png_predict_case(227,6,145,116,145)!=1 ? 0 :
+  png_predict_case(180,101,12,140,180)!=1 ? 0 :
+  png_predict_case(25,190,75,107,190)!=1 ? 0 :
+  png_predict_case(88,136,231,112,88)!=1 ? 0 :
+  png_predict_case(167,129,179,148,129)!=1 ? 0 :
+  png_predict_case(220,165,142,192,220)!=1 ? 0 :
+  png_predict_case(123,218,96,170,218)!=1 ? 0 :
+  png_predict_case(137,112,166,124,112)!=1 ? 0 :
+  png_predict_case(239,52,150,145,150)!=1 ? 0 :
+  png_predict_case(250,97,34,173,250)!=1 ? 0 :
+  png_predict_case(221,75,61,148,221)!=1 ? 0 :
+  png_predict_case(194,189,176,191,194)!=1 ? 0 :
+  png_predict_case(196,119,111,157,196)!=1 ? 0 :
+  png_predict_case(53,34,9,43,53)!=1 ? 0 :
+  png_predict_case(120,241,160,180,241)!=1 ? 0 :
+  png_predict_case(7,175,147,91,7)!=1 ? 0 :
+  png_predict_case(116,22,127,69,22)!=1 ? 0 :
+  png_predict_case(56,135,137,95,56)!=1 ? 0 :
+  png_predict_case(154,103,66,128,154)!=1 ? 0 :
+  png_predict_case(52,195,33,123,195)!=1 ? 0 :
+  png_predict_case(118,158,170,138,118)!=1 ? 0 :
+  png_predict_case(1,194,97,97,97)!=1 ? 0 :
+  png_predict_case(24,138,200,81,24)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1177..1200.
+fn png_predict_group_49()->int =
+  png_predict_case(231,94,203,162,94)!=1 ? 0 :
+  png_predict_case(178,130,115,154,178)!=1 ? 0 :
+  png_predict_case(129,127,153,128,127)!=1 ? 0 :
+  png_predict_case(61,138,196,99,61)!=1 ? 0 :
+  png_predict_case(108,43,90,75,43)!=1 ? 0 :
+  png_predict_case(113,110,242,111,110)!=1 ? 0 :
+  png_predict_case(53,181,172,117,53)!=1 ? 0 :
+  png_predict_case(154,44,255,99,44)!=1 ? 0 :
+  png_predict_case(188,129,33,158,188)!=1 ? 0 :
+  png_predict_case(254,214,230,234,230)!=1 ? 0 :
+  png_predict_case(183,184,135,183,184)!=1 ? 0 :
+  png_predict_case(14,161,173,87,14)!=1 ? 0 :
+  png_predict_case(93,168,89,130,168)!=1 ? 0 :
+  png_predict_case(114,8,102,61,8)!=1 ? 0 :
+  png_predict_case(55,234,95,144,234)!=1 ? 0 :
+  png_predict_case(127,215,43,171,215)!=1 ? 0 :
+  png_predict_case(15,162,90,88,90)!=1 ? 0 :
+  png_predict_case(169,212,176,190,212)!=1 ? 0 :
+  png_predict_case(126,116,40,121,126)!=1 ? 0 :
+  png_predict_case(215,45,77,130,215)!=1 ? 0 :
+  png_predict_case(91,22,4,56,91)!=1 ? 0 :
+  png_predict_case(193,175,33,184,193)!=1 ? 0 :
+  png_predict_case(92,33,153,62,33)!=1 ? 0 :
+  png_predict_case(44,67,237,55,44)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1201..1224.
+fn png_predict_group_50()->int =
+  png_predict_case(102,217,187,159,102)!=1 ? 0 :
+  png_predict_case(41,196,3,118,196)!=1 ? 0 :
+  png_predict_case(57,146,138,101,57)!=1 ? 0 :
+  png_predict_case(0,86,149,43,0)!=1 ? 0 :
+  png_predict_case(128,205,68,166,205)!=1 ? 0 :
+  png_predict_case(115,185,13,150,185)!=1 ? 0 :
+  png_predict_case(252,5,58,128,252)!=1 ? 0 :
+  png_predict_case(254,86,153,170,153)!=1 ? 0 :
+  png_predict_case(243,43,38,143,243)!=1 ? 0 :
+  png_predict_case(94,16,187,55,16)!=1 ? 0 :
+  png_predict_case(111,97,144,104,97)!=1 ? 0 :
+  png_predict_case(134,169,203,151,134)!=1 ? 0 :
+  png_predict_case(149,93,102,121,149)!=1 ? 0 :
+  png_predict_case(111,14,46,62,111)!=1 ? 0 :
+  png_predict_case(142,225,150,183,225)!=1 ? 0 :
+  png_predict_case(181,111,113,146,181)!=1 ? 0 :
+  png_predict_case(68,112,50,90,112)!=1 ? 0 :
+  png_predict_case(123,118,136,120,118)!=1 ? 0 :
+  png_predict_case(113,54,225,83,54)!=1 ? 0 :
+  png_predict_case(199,228,38,213,228)!=1 ? 0 :
+  png_predict_case(139,210,72,174,210)!=1 ? 0 :
+  png_predict_case(109,85,142,97,85)!=1 ? 0 :
+  png_predict_case(9,226,78,117,226)!=1 ? 0 :
+  png_predict_case(158,133,120,145,158)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1225..1248.
+fn png_predict_group_51()->int =
+  png_predict_case(183,93,50,138,183)!=1 ? 0 :
+  png_predict_case(83,122,72,102,122)!=1 ? 0 :
+  png_predict_case(53,154,137,103,53)!=1 ? 0 :
+  png_predict_case(65,209,175,137,65)!=1 ? 0 :
+  png_predict_case(95,218,30,156,218)!=1 ? 0 :
+  png_predict_case(81,115,223,98,81)!=1 ? 0 :
+  png_predict_case(117,60,66,88,117)!=1 ? 0 :
+  png_predict_case(158,149,124,153,158)!=1 ? 0 :
+  png_predict_case(177,252,118,214,252)!=1 ? 0 :
+  png_predict_case(251,69,211,160,69)!=1 ? 0 :
+  png_predict_case(186,95,93,140,186)!=1 ? 0 :
+  png_predict_case(41,230,210,135,41)!=1 ? 0 :
+  png_predict_case(33,129,54,81,129)!=1 ? 0 :
+  png_predict_case(255,16,110,135,110)!=1 ? 0 :
+  png_predict_case(5,225,46,115,225)!=1 ? 0 :
+  png_predict_case(240,14,206,127,14)!=1 ? 0 :
+  png_predict_case(57,190,188,123,57)!=1 ? 0 :
+  png_predict_case(115,25,191,70,25)!=1 ? 0 :
+  png_predict_case(177,253,82,215,253)!=1 ? 0 :
+  png_predict_case(85,155,101,120,155)!=1 ? 0 :
+  png_predict_case(150,185,180,167,150)!=1 ? 0 :
+  png_predict_case(198,252,93,225,252)!=1 ? 0 :
+  png_predict_case(191,102,225,146,102)!=1 ? 0 :
+  png_predict_case(201,65,132,133,132)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1249..1272.
+fn png_predict_group_52()->int =
+  png_predict_case(233,120,90,176,233)!=1 ? 0 :
+  png_predict_case(37,244,233,140,37)!=1 ? 0 :
+  png_predict_case(86,98,145,92,86)!=1 ? 0 :
+  png_predict_case(255,111,230,183,111)!=1 ? 0 :
+  png_predict_case(90,178,134,134,134)!=1 ? 0 :
+  png_predict_case(8,139,42,73,139)!=1 ? 0 :
+  png_predict_case(37,199,6,118,199)!=1 ? 0 :
+  png_predict_case(57,163,232,110,57)!=1 ? 0 :
+  png_predict_case(189,212,164,200,212)!=1 ? 0 :
+  png_predict_case(127,6,254,66,6)!=1 ? 0 :
+  png_predict_case(40,192,79,116,192)!=1 ? 0 :
+  png_predict_case(198,207,95,202,207)!=1 ? 0 :
+  png_predict_case(104,241,84,172,241)!=1 ? 0 :
+  png_predict_case(107,145,207,126,107)!=1 ? 0 :
+  png_predict_case(151,115,223,133,115)!=1 ? 0 :
+  png_predict_case(209,161,49,185,209)!=1 ? 0 :
+  png_predict_case(144,140,162,142,140)!=1 ? 0 :
+  png_predict_case(176,72,251,124,72)!=1 ? 0 :
+  png_predict_case(24,101,66,62,66)!=1 ? 0 :
+  png_predict_case(245,236,72,240,245)!=1 ? 0 :
+  png_predict_case(95,170,227,132,95)!=1 ? 0 :
+  png_predict_case(27,140,172,83,27)!=1 ? 0 :
+  png_predict_case(219,2,31,110,219)!=1 ? 0 :
+  png_predict_case(90,187,173,138,90)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1273..1296.
+fn png_predict_group_53()->int =
+  png_predict_case(250,181,159,215,250)!=1 ? 0 :
+  png_predict_case(224,228,61,226,228)!=1 ? 0 :
+  png_predict_case(96,253,111,174,253)!=1 ? 0 :
+  png_predict_case(134,32,73,83,73)!=1 ? 0 :
+  png_predict_case(18,217,147,117,147)!=1 ? 0 :
+  png_predict_case(34,141,146,87,34)!=1 ? 0 :
+  png_predict_case(112,240,22,176,240)!=1 ? 0 :
+  png_predict_case(209,4,157,106,4)!=1 ? 0 :
+  png_predict_case(230,221,191,225,230)!=1 ? 0 :
+  png_predict_case(78,120,147,99,78)!=1 ? 0 :
+  png_predict_case(228,117,19,172,228)!=1 ? 0 :
+  png_predict_case(164,207,105,185,207)!=1 ? 0 :
+  png_predict_case(44,218,58,131,218)!=1 ? 0 :
+  png_predict_case(82,149,47,115,149)!=1 ? 0 :
+  png_predict_case(86,117,250,101,86)!=1 ? 0 :
+  png_predict_case(194,46,131,120,131)!=1 ? 0 :
+  png_predict_case(199,166,27,182,199)!=1 ? 0 :
+  png_predict_case(61,236,74,148,236)!=1 ? 0 :
+  png_predict_case(250,62,107,156,250)!=1 ? 0 :
+  png_predict_case(145,74,253,109,74)!=1 ? 0 :
+  png_predict_case(90,207,112,148,207)!=1 ? 0 :
+  png_predict_case(164,161,197,162,161)!=1 ? 0 :
+  png_predict_case(38,144,64,91,144)!=1 ? 0 :
+  png_predict_case(153,132,65,142,153)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1297..1320.
+fn png_predict_group_54()->int =
+  png_predict_case(100,125,130,112,100)!=1 ? 0 :
+  png_predict_case(153,48,223,100,48)!=1 ? 0 :
+  png_predict_case(110,251,22,180,251)!=1 ? 0 :
+  png_predict_case(153,47,243,100,47)!=1 ? 0 :
+  png_predict_case(158,80,203,119,80)!=1 ? 0 :
+  png_predict_case(255,230,119,242,255)!=1 ? 0 :
+  png_predict_case(53,59,83,56,53)!=1 ? 0 :
+  png_predict_case(230,72,91,151,230)!=1 ? 0 :
+  png_predict_case(98,54,62,76,98)!=1 ? 0 :
+  png_predict_case(56,244,138,150,138)!=1 ? 0 :
+  png_predict_case(150,160,3,155,160)!=1 ? 0 :
+  png_predict_case(44,205,7,124,205)!=1 ? 0 :
+  png_predict_case(65,24,225,44,24)!=1 ? 0 :
+  png_predict_case(252,24,24,138,252)!=1 ? 0 :
+  png_predict_case(176,184,200,180,176)!=1 ? 0 :
+  png_predict_case(117,163,17,140,163)!=1 ? 0 :
+  png_predict_case(60,162,50,111,162)!=1 ? 0 :
+  png_predict_case(250,192,82,221,250)!=1 ? 0 :
+  png_predict_case(89,196,229,142,89)!=1 ? 0 :
+  png_predict_case(15,141,184,78,15)!=1 ? 0 :
+  png_predict_case(53,54,92,53,53)!=1 ? 0 :
+  png_predict_case(151,123,86,137,151)!=1 ? 0 :
+  png_predict_case(93,215,60,154,215)!=1 ? 0 :
+  png_predict_case(6,95,95,50,6)!=1 ? 0 :
+  1;
+
+/// Independent valid neighbor triples 1321..1332.
+fn png_predict_group_55()->int =
+  png_predict_case(60,53,169,56,53)!=1 ? 0 :
+  png_predict_case(249,136,23,192,249)!=1 ? 0 :
+  png_predict_case(136,67,146,101,67)!=1 ? 0 :
+  png_predict_case(169,14,118,91,14)!=1 ? 0 :
+  png_predict_case(247,72,94,159,247)!=1 ? 0 :
+  png_predict_case(165,193,235,179,165)!=1 ? 0 :
+  png_predict_case(18,62,172,40,18)!=1 ? 0 :
+  png_predict_case(34,5,129,19,5)!=1 ? 0 :
+  png_predict_case(252,216,138,234,252)!=1 ? 0 :
+  png_predict_case(77,157,118,117,118)!=1 ? 0 :
+  png_predict_case(207,216,89,211,216)!=1 ? 0 :
+  png_predict_case(241,103,135,172,241)!=1 ? 0 :
+  1;
+
+/// Exit zero if all independently supplied valid byte predictors match.
+effect(exit) fn main()->int =
+  sys_exit(
+    png_predict_group_0()!=1 ? 1 :
+    png_predict_group_1()!=1 ? 2 :
+    png_predict_group_2()!=1 ? 3 :
+    png_predict_group_3()!=1 ? 4 :
+    png_predict_group_4()!=1 ? 5 :
+    png_predict_group_5()!=1 ? 6 :
+    png_predict_group_6()!=1 ? 7 :
+    png_predict_group_7()!=1 ? 8 :
+    png_predict_group_8()!=1 ? 9 :
+    png_predict_group_9()!=1 ? 10 :
+    png_predict_group_10()!=1 ? 11 :
+    png_predict_group_11()!=1 ? 12 :
+    png_predict_group_12()!=1 ? 13 :
+    png_predict_group_13()!=1 ? 14 :
+    png_predict_group_14()!=1 ? 15 :
+    png_predict_group_15()!=1 ? 16 :
+    png_predict_group_16()!=1 ? 17 :
+    png_predict_group_17()!=1 ? 18 :
+    png_predict_group_18()!=1 ? 19 :
+    png_predict_group_19()!=1 ? 20 :
+    png_predict_group_20()!=1 ? 21 :
+    png_predict_group_21()!=1 ? 22 :
+    png_predict_group_22()!=1 ? 23 :
+    png_predict_group_23()!=1 ? 24 :
+    png_predict_group_24()!=1 ? 25 :
+    png_predict_group_25()!=1 ? 26 :
+    png_predict_group_26()!=1 ? 27 :
+    png_predict_group_27()!=1 ? 28 :
+    png_predict_group_28()!=1 ? 29 :
+    png_predict_group_29()!=1 ? 30 :
+    png_predict_group_30()!=1 ? 31 :
+    png_predict_group_31()!=1 ? 32 :
+    png_predict_group_32()!=1 ? 33 :
+    png_predict_group_33()!=1 ? 34 :
+    png_predict_group_34()!=1 ? 35 :
+    png_predict_group_35()!=1 ? 36 :
+    png_predict_group_36()!=1 ? 37 :
+    png_predict_group_37()!=1 ? 38 :
+    png_predict_group_38()!=1 ? 39 :
+    png_predict_group_39()!=1 ? 40 :
+    png_predict_group_40()!=1 ? 41 :
+    png_predict_group_41()!=1 ? 42 :
+    png_predict_group_42()!=1 ? 43 :
+    png_predict_group_43()!=1 ? 44 :
+    png_predict_group_44()!=1 ? 45 :
+    png_predict_group_45()!=1 ? 46 :
+    png_predict_group_46()!=1 ? 47 :
+    png_predict_group_47()!=1 ? 48 :
+    png_predict_group_48()!=1 ? 49 :
+    png_predict_group_49()!=1 ? 50 :
+    png_predict_group_50()!=1 ? 51 :
+    png_predict_group_51()!=1 ? 52 :
+    png_predict_group_52()!=1 ? 53 :
+    png_predict_group_53()!=1 ? 54 :
+    png_predict_group_54()!=1 ? 55 :
+    png_predict_group_55()!=1 ? 56 :
+    0);
