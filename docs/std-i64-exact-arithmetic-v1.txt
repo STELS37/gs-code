@@ -1,0 +1,199 @@
+Exact signed i64 arithmetic in GS stdlib — developer guide (ABI v1)
+
+Use these opt-in pure scalar functions in std/math.gs when exact
+mathematical integer results and explicit representability matter.
+The covered native x86-64 Linux profile uses signed i64 values
+in [-9223372036854775808, 9223372036854775807]. The examples below
+are source-level contracts, not implicit changes to GS operators,
+portable target promises, floating point, decimal rounding, or a new
+language/runtime version. The legacy std_abs, std_min, std_max and
+std_clamp are not changed: abs(INT64_MIN) is outside the representable
+absolute magnitude contract and reversed clamp bounds are outside
+its contract.
+
+1. Checked addition and subtraction
+  std_i64_add_ok_v1(a:int,b:int) -> int
+  std_i64_add_value_v1(a:int,b:int) -> int
+  std_i64_sub_ok_v1(a:int,b:int) -> int
+  std_i64_sub_value_v1(a:int,b:int) -> int
+
+An _ok result of 1 means the mathematical result fits signed i64.
+An _ok result of 0 means it does not fit. The companion _value result
+is exact if _ok is 1, otherwise zero. Check status even when a value
+is zero: 7+(-7) succeeds with 0; INT64_MAX+1 fails with 0.
+Do not perform an unchecked sum first to determine whether it fits,
+and do not negate INT64_MIN to implement checked subtraction.
+Branch on the status, not the sentinel value, before using a result.
+
+2. Exact widened product
+  std_i64_wide_mul_lo_v1(a:int,b:int) -> int
+  std_i64_wide_mul_hi_v1(a:int,b:int) -> int
+  std_i64_wide_mul_fits_v1(a:int,b:int) -> int
+
+Every pair of signed-i64 operands have an exact signed 128-bit product.
+The hi/lo functions return its two 64-bit two's-complement words as
+signed GS int bit patterns, not separate signed magnitudes. The
+mathematical product equals hi*2^64 + unsigned_bits(lo). This is
+a mathematical reconstruction formula; do NOT evaluate it as a
+single GS i64 expression. For example 7*(-3) has hi=-1, lo=-21.
+INT64_MIN*(-1) has hi=0, lo=INT64_MIN and does not fit signed i64.
+The fit predicate is 1 exactly when hi equals the sign extension
+of lo (0 for lo>=0, -1 otherwise). It is 0 for an out-of-range signed
+i64 product. Only use lo as the full signed-i64 product when fit=1;
+a negative lo or zero lo alone does not determine fit.
+
+3. Exact floor division
+  std_i64_floor_div_ok_v1(a:int,b:int) -> int
+  std_i64_floor_quot_v1(a:int,b:int) -> int
+  std_i64_floor_rem_v1(a:int,b:int) -> int
+
+A status of 1 means b != 0 and the mathematical floor quotient fits
+signed i64. A zero denominator or INT64_MIN / -1 has status 0;
+both quotient and remainder return zero. Otherwise q=floor(a/b),
+r=a-b*q, mathematically. For b>0, 0<=r<b; for b<0, b<r<=0.
+The formula is a mathematical invariant, not a recommendation to
+evaluate potentially unrepresentable intermediate products in i64.
+
+  a    b    q    r     status
+ -7    3   -3    2       1
+  7   -3   -3   -2       1
+ -7   -3    2   -1       1
+  7    3    2    1       1
+
+This is floor, not truncation toward zero. It does not redefine the
+native / or % operators. A result (0,0) may be valid; inspect status.
+
+4. Greatest common divisor
+  std_i64_gcd_negative_v1(a:int,b:int) -> int
+
+This returns the negative of the mathematical nonnegative gcd of
+the operand magnitudes; gcd(0,0) returns 0. Negative representation
+is intentional: magnitude 2^63 cannot be represented as a positive
+signed i64, but its negative is INT64_MIN. Therefore gcd(INT64_MIN,0)
+returns INT64_MIN, not an error. Do not feed this to std_abs when
+the result is INT64_MIN. For (-18,24) the result is -6.
+
+5. Reduced rational components
+  std_i64_rational_ok_v1(n:int,d:int) -> int
+  std_i64_rational_num_v1(n:int,d:int) -> int
+  std_i64_rational_den_v1(n:int,d:int) -> int
+
+This is exact reduction of the input integer ratio, not a general
+rational arithmetic type. Reduce by the common magnitude before
+normalizing sign. Status 1 means the reduced numerator fits signed
+i64, and the reduced denominator is strictly positive and fits
+signed i64. A zero input denominator, or reduced components
+outside these bounds, has status 0 and both value functions return
+0. For every valid zero numerator, the canonical pair is (0,1).
+A negative denominator is allowed on input, not output.
+
+  n                 d      result
+  2                -4      (-1,2), status 1
+  INT64_MIN        -1      invalid: positive numerator 2^63
+  1         INT64_MIN      invalid: positive denominator 2^63
+  2         INT64_MIN      (-1,4611686018427387904), status 1
+  INT64_MIN INT64_MIN      (1,1), status 1
+  0         INT64_MIN      (0,1), status 1
+
+These routines do not silently round or saturate. Use status to
+distinguish unavailable exact components from legitimate zero.
+Each component lookup is a separate pure computation with the
+same operands; there is no shared mutable result object. Keep
+the original pair unchanged between status and component calls.
+
+CONTRACT_PROFILE=GS_STD_SIGNED_I64_EXACT_ARITHMETIC_V1
+CONTRACT_SCOPE=NATIVE_X86_64_LINUX_ELF64_SOURCE_APIS_ONLY
+CONTRACT_CHECKED_STATUS=1_EXACT_0_UNREPRESENTABLE_OR_UNDEFINED_VALUE_ZERO_SENTINEL
+CONTRACT_PRODUCT=SIGNED_HI_UNSIGNED_LO_WORDS_FIT_SIGN_EXTENSION
+CONTRACT_DIVISION=FLOOR_QUOTIENT_REMAINDER_SIGN_OF_DIVISOR_OR_ZERO
+CONTRACT_GCD=NEGATIVE_MAGNITUDE_INT64_MIN_IS_VALID_2_POW_63
+CONTRACT_RATIONAL=REDUCE_BEFORE_SIGN_REDUCED_DENOMINATOR_POSITIVE_I64
+CONTRACT_LEGACY=UNCHANGED_NO_IMPLICIT_OPERATOR_MODE
+CONTRACT_CASES=47
+CONTRACT_API_RESULTS=117
+
+Copy the complete GS example between the markers into a local
+example.gs; compile against std/math.gs with the native seed in the
+current source checkout. The sample has 47 literal examples and
+117 exact API-value/status comparisons, produces no output,
+and exits 0 on success or a distinct example number on failure.
+The compiler / target must support the referenced API version;
+do not infer it from a distribution's display version. This is
+a compact usage receipt, not a replacement for the existing dense
+wide arithmetic and checked addition/subtraction gates.
+
+BEGIN_GS_EXAMPLE
+// Compare status and value separately: zero may be an exact result.
+fn example_add(a:int,b:int,ok:int,v:int)->bool =
+  std_i64_add_ok_v1(a,b)==ok && std_i64_add_value_v1(a,b)==v;
+fn example_sub(a:int,b:int,ok:int,v:int)->bool =
+  std_i64_sub_ok_v1(a,b)==ok && std_i64_sub_value_v1(a,b)==v;
+fn example_mul(a:int,b:int,fit:int,lo:int,hi:int)->bool =
+  std_i64_wide_mul_fits_v1(a,b)==fit &&
+  std_i64_wide_mul_lo_v1(a,b)==lo && std_i64_wide_mul_hi_v1(a,b)==hi;
+fn example_div(a:int,b:int,ok:int,q:int,r:int)->bool =
+  std_i64_floor_div_ok_v1(a,b)==ok &&
+  std_i64_floor_quot_v1(a,b)==q && std_i64_floor_rem_v1(a,b)==r;
+fn example_gcd(a:int,b:int,g:int)->bool =
+  std_i64_gcd_negative_v1(a,b)==g;
+fn example_rat(a:int,b:int,ok:int,n:int,d:int)->bool =
+  std_i64_rational_ok_v1(a,b)==ok &&
+  std_i64_rational_num_v1(a,b)==n && std_i64_rational_den_v1(a,b)==d;
+
+effect(exit) fn main()->int =
+  sys_exit(
+    // ADD examples
+    example_add(7,-7,1,0)==false ? 1 :
+    example_add(9223372036854775807,0,1,9223372036854775807)==false ? 2 :
+    example_add(9223372036854775807,1,0,0)==false ? 3 :
+    example_add((-9223372036854775807-1),-1,0,0)==false ? 4 :
+    example_add((-9223372036854775807-1),1,1,-9223372036854775807)==false ? 5 :
+    example_add((-9223372036854775807-1),9223372036854775807,1,-1)==false ? 6 :
+    // SUB examples
+    example_sub(5,5,1,0)==false ? 7 :
+    example_sub((-9223372036854775807-1),0,1,(-9223372036854775807-1))==false ? 8 :
+    example_sub((-9223372036854775807-1),1,0,0)==false ? 9 :
+    example_sub(9223372036854775807,-1,0,0)==false ? 10 :
+    example_sub(0,(-9223372036854775807-1),0,0)==false ? 11 :
+    example_sub(-1,(-9223372036854775807-1),1,9223372036854775807)==false ? 12 :
+    // MUL examples
+    example_mul(7,-3,1,-21,-1)==false ? 13 :
+    example_mul(9223372036854775807,2,0,-2,0)==false ? 14 :
+    example_mul((-9223372036854775807-1),-1,0,(-9223372036854775807-1),0)==false ? 15 :
+    example_mul((-9223372036854775807-1),(-9223372036854775807-1),0,0,4611686018427387904)==false ? 16 :
+    example_mul(0,(-9223372036854775807-1),1,0,0)==false ? 17 :
+    example_mul(9223372036854775807,9223372036854775807,0,1,4611686018427387903)==false ? 18 :
+    example_mul((-9223372036854775807-1),1,1,(-9223372036854775807-1),-1)==false ? 19 :
+    // DIV examples
+    example_div(-7,3,1,-3,2)==false ? 20 :
+    example_div(7,-3,1,-3,-2)==false ? 21 :
+    example_div(-7,-3,1,2,-1)==false ? 22 :
+    example_div(7,3,1,2,1)==false ? 23 :
+    example_div(0,-3,1,0,0)==false ? 24 :
+    example_div(7,0,0,0,0)==false ? 25 :
+    example_div((-9223372036854775807-1),-1,0,0,0)==false ? 26 :
+    example_div((-9223372036854775807-1),1,1,(-9223372036854775807-1),0)==false ? 27 :
+    example_div(9223372036854775807,(-9223372036854775807-1),1,-1,-1)==false ? 28 :
+    example_div((-9223372036854775807-1),9223372036854775807,1,-2,9223372036854775806)==false ? 29 :
+    // GCD examples
+    example_gcd(0,0,0)==false ? 30 :
+    example_gcd((-9223372036854775807-1),0,(-9223372036854775807-1))==false ? 31 :
+    example_gcd((-9223372036854775807-1),(-9223372036854775807-1),(-9223372036854775807-1))==false ? 32 :
+    example_gcd(-18,24,-6)==false ? 33 :
+    example_gcd(1,(-9223372036854775807-1),-1)==false ? 34 :
+    example_gcd(9223372036854775807,(-9223372036854775807-1),-1)==false ? 35 :
+    // RAT examples
+    example_rat(2,-4,1,-1,2)==false ? 36 :
+    example_rat(0,-5,1,0,1)==false ? 37 :
+    example_rat((-9223372036854775807-1),(-9223372036854775807-1),1,1,1)==false ? 38 :
+    example_rat((-9223372036854775807-1),-1,0,0,0)==false ? 39 :
+    example_rat(1,(-9223372036854775807-1),0,0,0)==false ? 40 :
+    example_rat(2,(-9223372036854775807-1),1,-1,4611686018427387904)==false ? 41 :
+    example_rat((-9223372036854775807-1),1,1,(-9223372036854775807-1),1)==false ? 42 :
+    example_rat(0,0,0,0,0)==false ? 43 :
+    example_rat(-1,(-9223372036854775807-1),0,0,0)==false ? 44 :
+    example_rat(9223372036854775807,(-9223372036854775807-1),0,0,0)==false ? 45 :
+    example_rat((-9223372036854775807-1),2,1,-4611686018427387904,1)==false ? 46 :
+    example_rat(0,(-9223372036854775807-1),1,0,1)==false ? 47 :
+    0);
+END_GS_EXAMPLE

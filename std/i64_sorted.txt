@@ -1,0 +1,130 @@
+Opt-in signed-i64 bounds for ordered local arrays
+
+std/i64_sorted.gs provides exact lower and upper bounds in a fully backed
+caller-owned contiguous array of little-endian signed-i64 elements. This
+is a reusable primitive for ordinary local sorted data, not a file,
+network, storage, session, security or other external-resource operation.
+It performs no allocation or writes. It does not replace any existing
+ordered-page, signed-i32 packed-region or application-specific search.
+
+  import "std/i64_sorted.gs"
+
+  std_i64_sorted_shape_v1(ptr, cap, count)
+      Pure scalar geometry only, capacity/count measured in i64 elements.
+      Return 0, -401 invalid geometry, or -402 count exceeds capacity.
+  std_i64_sorted_order_v1(ptr, cap, count)
+      Check every adjacent signed comparison; return 1 for nondecreasing
+      order (including duplicates and empty), 0 for unsorted, or the
+      negative geometry status. This is the explicit admission check.
+  std_i64_lower_bound_v1(ptr, cap, count, key)
+      Return the first relative index with value >= key, or count.
+  std_i64_upper_bound_v1(ptr, cap, count, key)
+      Return the first relative index with value > key, or count.
+  std_i64_sorted_bound_v1(ptr, cap, count, key, mode)
+      Explicit selector 0 lower, 1 upper; other modes return -401.
+
+Both bound queries require that the supplied logical sequence is already
+nondecreasing. Order validation is not repeated inside each query; callers
+can check once when creating or changing an ordered array. For unsorted
+data the ordered-query result has no declared meaning; the explicit
+order check reports 0. Geometry is checked independently by all public
+readers before any word access. The caller supplies cap fully backed
+elements and a positive signed base; this is not physical allocation
+verification. Negative capacity/count, nonpositive base, or a
+nonrepresentable exclusive byte end give -401. The bound
+cap <= (INT64_MAX-ptr)/8 is checked before offset arithmetic. Count
+above capacity gives -402. A valid empty logical sequence gives bounds
+0/0 and ordered result 1 without reading data. Capacity may exceed count;
+unused elements are not searched. All bytes remain unchanged on either
+status path. No arbitrary actual pointers are tested.
+
+For a nonempty array, lower and upper respectively count the initial
+elements strictly less than or less than/equal to the key. Thus
+[INT64_MIN,-1,-1,0,INT64_MAX] at key -1 has lower 1 and upper 3;
+the equal-key span is [1,3). Key INT64_MAX has lower 4 and upper 5.
+The result count is the valid absent-upper-end position, not an error.
+Every comparison is signed, including both representable extrema.
+
+For a one-element array use a single exact comparison, and for at most
+eight elements use a conventional early-terminal scalar linear count.
+For larger arrays binary lifting tries descending index bits, carrying
+only the accumulated index, after computing the exact positive bit length
+of count. A candidate is read only when 1 <= candidate <= count.
+The current cap bound implies count < 2^60 and the candidate sum is
+< 2^61, so both the candidate and 8*(candidate-1) remain representable.
+The sorted predicate makes every accepted initial prefix length monotone.
+No packed pointer/length state, arbitrary small capacity ceiling,
+scratch allocation, hash or storage mutation is needed. Native x86-64
+fully backed unaligned word addresses are specifically included in tests;
+other target backends are not claimed here.
+
+The new pure native gate checks all 19,531 sequences of length 0..6
+over five signed values including both i64 endpoints, with exact
+independent sortedness admission (462 nondecreasing, 19,069 unsorted).
+Only ordered sequences enter nine independent reference bound queries
+(4,158 lower/upper pairs). The larger fixture crosses 25 lengths
+through 4,096, five ordered shapes and all eight byte alignment offsets
+plus 65,535-element arrays in five shapes and three selected alignments:
+1,015 arrays and 9,135 further bound pairs. This is 26,586 exact
+bound calls per copy, each compared with a complete independent linear
+comparison count, with unused-capacity words and surrounding guards
+preserved. The fixture checks 191 bit-length edges, 12 scalar geometry
+controls, 15 actual-backed invalid reader calls and one invalid mode.
+Hypothetical integer addresses occur only in the pure scalar check;
+all actual read calls use allocated synthetic memory.
+
+The second pure fixture contains 128 independent fixed signed-i64
+array records generated from a Python bisect/orderedness oracle (75
+ordered, 22 unsorted, 3 invalid geometry and 28 capacity rejections).
+It observes exact status/bounds and all 16 backed words, including
+unused capacity. Unsorted arrays are not passed to an ordered query.
+Three additional independent 128-record literal oracle fixtures were
+also validated in author evidence (not part of mapped count).
+
+Normative expected local gate result:
+GS_STD_I64_SORTED_BOUNDS=PASS sequences=19531 sorted=462 unsorted=19069 small_bound_pairs=4158 large_arrays=1015 large_bound_pairs=9135 bound_calls_per_copy=26586 bits_controls=191 shape_controls=12 invalid_public=16 fixed_oracle=128 fixed_ordered=75 fixed_unsorted=22 fixed_geometry=3 fixed_bounds=28 bench_smoke=4 det=2/2 target=x86_64-linux-elf64
+
+Reproducing optional pure timing: the benchmark source template
+tests/std/i64_sorted_bounds_bench.gs.txt has fixed literal profile (1..16)
+and variant (0 conventional checked linear traversal, 1 opt-in search)
+selectors. Copy it to a temporary .gs source, substitute those two
+literals, and compile with the same pinned native seed/stages
+--cli --regions 0 --scalars 0 --dep std/i64_sorted.gs. Both variants
+check every exact result, unchanged data and guards, with no runtime IO
+or clock calls. The gate runs both variants of profile 8 as an exact
+correctness smoke, without a timing threshold.
+
+Measured comparison: nine interleaved randomized pairs after warmup
+for each synthetic profile, both variants using the same final module,
+geometry check, input, repeats and independently calculated expected
+values. Process CPU (user+system) and elapsed wall are measured externally.
+The conventional linear fixture scans its actual bounded prefix using
+native iteration; this is a developer reference, not a claim about a
+previous built-in bound API. The new function is opt-in. The timings
+include one-time input/reference setup and two exact bound results per
+repetition, not a universal algorithm or end-to-end app benchmark.
+
+ profile    elements     key    repeats     linear CPU ms  new CPU ms  CPU ratio wall ratio
+       1           0       0    1000000           181.341     175.017      0.982      1.064
+       2           1       0    1000000           241.251     196.908      0.810      0.858
+       3           4       0     500000           176.129     190.899      1.081      1.081
+       4           8     MIN     500000           216.420     228.600      1.044      1.038
+       5           8     MAX     500000           306.966     313.650      1.032      0.998
+       6          16       0     250000           210.258     181.010      0.862      0.922
+       7          32       0     200000           306.821     165.523      0.538      0.571
+       8          64       0     100000           282.766      84.554      0.306      0.310
+       9         128       0      50000           277.997      43.727      0.158      0.162
+      10         256     MIN      32768           268.782      30.112      0.117      0.119
+      11        1024       0       8192           361.513       9.059      0.026      0.027
+      12        1024     MAX       8192           456.227       7.486      0.017      0.023
+      13        4096       0       2048           346.347       3.209      0.009      0.009
+      14        4096     MAX       2048           459.282       2.699      0.006      0.008
+      15       65536       0        128           356.514       8.723      0.025      0.028
+      16       65536     MAX        128           458.319       8.455      0.019      0.021
+
+Small profiles have mixed results (one element improves, four/eight
+elements about 3..8% more CPU in these paired observations). At 32 and
+64 elements the paired CPU ratios were 0.538 and 0.306; at 1,024 elements
+0.026 and 0.017; at 65,536 elements 0.025 and 0.019, including setup.
+The new source is 4,279 bytes. Those are bounded synthetic observations,
+not a blanket latency, size, portable backend or installed release claim.

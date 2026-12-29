@@ -288,6 +288,27 @@ effect(mmap) fn skip_ws_comment_tail(b:int, lim:int) -> int =
   let rem = lim - buf_u64(b, 64) in
   rem <= 0 ? lim : buf_u64(iterate(skip_ws_comment_tail_batch, (rem + 255) / 256, b), 64);
 
+/// Advances only the existing horizontal-whitespace class; leaves LF/comment semantics unchanged.
+effect(mmap) fn skip_ws_hws_tail_step(b:int, i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  (p < lim && bslice_is_hws(buf_byte(b, 2621440 + p)) == 1) ?
+    b_wr64(b, 64, p + 1) : b;
+
+/// Runs a finite horizontal-trivia batch while existing horizontal space remains.
+effect(mmap) fn skip_ws_hws_tail_batch(b:int, i:int) -> int =
+  let p = buf_u64(b, 64) in
+  let lim = buf_u64(b, 56) in
+  (p >= lim || bslice_is_hws(buf_byte(b, 2621440 + p)) == 0) ? b : (
+    let rem = lim - p in
+    iterate(skip_ws_hws_tail_step, rem > 256 ? 256 : rem, b)
+  );
+
+/// Continues existing horizontal whitespace within the source bound.
+effect(mmap) fn skip_ws_hws_tail(b:int, lim:int) -> int =
+  let rem = lim - buf_u64(b, 64) in
+  rem <= 0 ? lim : buf_u64(iterate(skip_ws_hws_tail_batch, (rem + 255) / 256, b), 64);
+
 /// Skips whitespace and comments byte-by-byte from pos.
 effect(mmap) fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
     let rem = lim - pos + 1 in
@@ -310,7 +331,8 @@ effect(mmap) fn skip_ws_slow(b:int, pos:int, lim:int) -> int =
         let n3 = r3 > 2048 ? 2048 : r3 in
         let b3 = iterate(w22_gs_o32_backend_3631be_skip_ws_step, n3, b2) in
         let p3 = buf_u64(b3, 64) in
-        (p3 < lim && buf_u64(b3, 224) == 1) ? skip_ws_comment_tail(b3, lim) : p3
+        (p3 < lim && buf_u64(b3, 224) == 1) ? skip_ws_comment_tail(b3, lim) :
+        (p3 < lim && bslice_is_hws(buf_byte(b3, 2621440 + p3)) == 1) ? skip_ws_hws_tail(b3, lim) : p3
       ) : p2
       ) : p1
     ) : p0;
@@ -2951,9 +2973,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, block brace line-comment scanning, long line-comment continuation, block statement semicolon trivia, predicate parenthesis comment scanning, and operator binding ranks changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, block brace line-comment scanning, long line-comment continuation, block statement semicolon trivia, predicate parenthesis comment scanning, operator binding ranks, and bounded horizontal trivia continuation changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 14;
+fn o32_cas_format_epoch() -> int = 15;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.

@@ -1,0 +1,63 @@
+#id	expected_bridge_rc	kind	expected_i64	source_escaped
+missing-result-unused	32	reject	-	fn helper()->{return 7;} fn main()->int{return 9;}
+missing-result-called	32	reject	-	fn helper()->{return 7;} fn main()->int{return helper();}
+missing-result-param	32	reject	-	fn helper(x:int)->{return x+1;} fn main()->int{return helper(7);}
+missing-result-after-main	32	reject	-	fn main()->int{return helper(7);} fn helper(x:int)->{return x+1;}
+missing-result-space	32	reject	-	fn helper() -> {return 7;} fn main()->int{return 9;}
+missing-result-comment	32	reject	-	fn helper()-> // missing type\n {return 7;} fn main()->int{return 9;}
+missing-result-crlf	32	reject	-	fn helper()->\r\n\t{return 7;} fn main()->int{return helper();}
+missing-param-called	32	reject	-	fn helper(x:)->int{return x+1;} fn main()->int{return helper(7);}
+missing-param-unused	32	reject	-	fn helper(x:)->int{return x+1;} fn main()->int{return 9;}
+missing-first-param	32	reject	-	fn helper(x:,y:int)->int{return x+y;} fn main()->int{return helper(3,4);}
+missing-second-param	32	reject	-	fn helper(x:int,y:)->int{return x+y;} fn main()->int{return helper(3,4);}
+missing-param-after-main	32	reject	-	fn main()->int{return helper(7);} fn helper(x:)->int{return x+1;}
+missing-param-comment	32	reject	-	fn helper(x: // missing type\n )->int{return x+1;} fn main()->int{return 9;}
+missing-param-crlf	32	reject	-	fn helper(x:\r\n\t)->i64{return x+1;} fn main()->int{return helper(7);}
+missing-both-signature-types	32	reject	-	fn helper(x:)->{return x+1;} fn main()->int{return helper(7);}
+missing-two-parameter-types	32	reject	-	fn helper(x:,y:)->int{return x+y;} fn main()->int{return 9;}
+prior-unknown-root-type	32	reject	-	fn main()->MissingType{return 7;}
+prior-missing-root-result	32	reject	-	fn main()->{return 7;}
+prior-duplicate-main	32	reject	-	fn main()->int{return 7;} fn main()->int{return 9;}
+prior-duplicate-helper	32	reject	-	fn helper()->int{return 7;} fn helper()->int{return 9;} fn main()->int{return helper();}
+prior-bad-helper-arrow	32	reject	-	fn helper()-xint{return 7;} fn main()->int{return helper();}
+prior-missing-helper-name	32	reject	-	fn ()->int{return 7;} fn main()->int{return 9;}
+prior-missing-param-name	32	reject	-	fn helper(:int)->int{return 7;} fn main()->int{return 9;}
+prior-missing-param-colon	32	reject	-	fn helper(x int)->int{return 7;} fn main()->int{return 9;}
+prior-unbounded-root	31	reject	-	fn helper(x:int)->int{return x+1;} fn main()->int{let x:i64=0;while x<3{x=x+1;}return x;}
+prior-slice-extent-before-missing-result	33	reject	-	fn helper(x:slice<i64,0>)->{return 7;} fn main()->int{return 9;}
+valid-int-helper	0	valid	8	fn helper(x:int)->int{return x+1;} fn main()->int{return helper(7);}
+valid-i64-helper	0	valid	8	fn helper(x:i64)->i64{return x+1;} fn main()->i64{return helper(7);}
+valid-mixed-alias	0	valid	8	fn helper(x:i64)->int{return x+1;} fn main()->int{return helper(7);}
+valid-f32-result	0	valid	1073741824	fn helper()->f32{return f32_from_i64(2);} fn main()->int{let f:f32=helper();return f32_bits(f);}
+valid-f32-param	0	valid	1065353216	fn helper(x:f32)->int{return f32_bits(x);} fn main()->int{let f:f32=f32_from_bits(1065353216);return helper(f);}
+valid-helper-unused	0	valid	9	fn helper(x:int)->int{return x+1;} fn main()->int{return 9;}
+valid-helper-zeroarg	0	valid	7	fn helper()->i64{return 7;} fn main()->int{return helper();}
+valid-helper-after	0	valid	8	fn main()->int{return helper(7);} fn helper(x:int)->i64{return x+1;}
+valid-two-parameters	0	valid	10	fn helper(x:int,y:i64)->i64{return x+y;} fn main()->int{return helper(3,7);}
+valid-helper-comment	0	valid	12	fn helper(x: // type\n int)-> // result\n i64{return x+5;} fn main()->int{return helper(7);}
+valid-helper-crlf	0	valid	11	fn helper(x:\r\n\ti64)->\r\nint{return x+4;} fn main()->int{return helper(7);}
+valid-root-only	0	valid	7	fn main()->int{return 7;}
+named-ptr-param	0	check_only	-	fn helper(x:ptr)->int{return 7;} fn main()->int{return 9;}
+named-slice-param	0	check_only	-	fn helper(x:slice<i64,2>)->int{return 7;} fn main()->int{return 9;}
+legacy-unknown-return-unused	0	check_only	-	fn helper()->MissingType{return 7;} fn main()->int{return 9;}
+legacy-unknown-return-called	0	check_only	-	fn helper()->MissingType{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-i64-param	0	check_only	-	fn helper(x:i64)->AbsentType{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-return-after-main	0	check_only	-	fn main()->int{return helper(7);} fn helper(x:int)->NoSuchType{return x+1;}
+legacy-unknown-return-comment	0	check_only	-	fn helper()-> // signature\n MissingType{return 7;} fn main()->int{return 9;}
+legacy-unknown-return-crlf	0	check_only	-	fn helper()->\r\n\t_AbsentType{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-type-like	0	check_only	-	fn helper()->int64{return 7;} fn main()->int{return helper();}
+legacy-unknown-return-case-enum	0	check_only	-	enum Level{A=0,B=1} fn helper()->level{return 7;} fn main()->int{return 9;}
+legacy-unknown-param-unused	0	check_only	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return 9;}
+legacy-unknown-param-called	0	check_only	-	fn helper(x:MissingType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-second	0	check_only	-	fn helper(a:int,b:AbsentType)->int{return a+b;} fn main()->int{return helper(3,4);}
+legacy-unknown-param-i64-result	0	check_only	-	fn helper(x:NoSuchType)->i64{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-after-main	0	check_only	-	fn main()->int{return helper(7);} fn helper(x:MissingType)->int{return x+1;}
+legacy-unknown-param-comment	0	check_only	-	fn helper(x: // signature\n MissingType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-crlf	0	check_only	-	fn helper(x:\r\n_AbsentType)->int{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-param-prefix-enum	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level2)->int{return x+1;} fn main()->int{return 9;}
+legacy-unknown-both-signatures	0	check_only	-	fn helper(x:MissingType)->AbsentType{return x+1;} fn main()->int{return helper(7);}
+legacy-unknown-signature-unrelated-enum	0	check_only	-	enum Level{A=0,B=1} fn helper(x:MissingType)->i64{return x+1;} fn main()->int{return 9;}
+legacy-nominal-declared-both	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level)->Level{return x;} fn main()->int{return 9;}
+legacy-nominal-declared-param	0	check_only	-	enum Level{A=0,B=1} fn helper(x:Level)->int{return 7;} fn main()->int{return 9;}
+legacy-nominal-declared-result	0	check_only	-	enum Level{A=0,B=1} fn helper()->Level{return Level.A;} fn main()->int{return 9;}
+legacy-nominal-forward-declaration	0	check_only	-	fn helper(x:Level)->Level{return x;} enum Level{A=0,B=1} fn main()->int{return 9;}

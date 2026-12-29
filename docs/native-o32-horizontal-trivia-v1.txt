@@ -1,0 +1,46 @@
+GS Native/O32 horizontal trivia continuation v1
+
+Ordinary local x86_64 scope. Exact DE3 baseline 790d8906 (O32 source epoch14).
+The old slow trivia scanner consumed 8, 56, 256, 2048 iterations; after the final
+window it continued only an active line comment. For a long span of existing
+horizontal whitespace (space, tab, CR) it could stop inside the gap, reject an
+ordinary valid program or silently omit a declared function. Repeating the prior
+360-source baseline on epoch14 gives the identical observed matrix: 348 exact
+native, 187 exact O32 in the common valid domain; 84 rejects/77 missing functions.
+Native rejected 12 additional large LF/mixed sources and their O32 statuses were
+6 reject, 4 missing, 2 exact. Those are outside the common valid correction.
+
+Epoch15 continues only existing horizontal whitespace from the end of the old
+windows, with bounded progress within the existing source limit. It does not
+rescan LF, open comments, quotes, import syntax, or invent an arbitrary new cap.
+Old active-comment continuation remains prior behavior. The exact existing
+bslice_is_hws class is used. Physical source bounds and existing compiler
+input limit remain unchanged. No operational services, production linking,
+foreign ABI, new grammar/profile or cross-target proof is claimed.
+
+Gate gs-native-o32-horizontal-trivia-v1 uses 6 distinct ordinary scalar source
+locations, 6 exact space/tab/CR/LF/mixed patterns, 12 lengths including the
+boundary and 65,536 bytes (432 sources). Common native exact 420 sources;
+2,100 exact local signed scalar result checks; 12 native rejected controls.
+O32 candidate exact 387 sources / 1,935 values / 1,935 linked DET comparisons /
+387 exact section graphs vs compact forms (each from two independently built
+compiler images); 32 private warm-cache checks. O32 statuses of all 12
+native-rejected LF/mixed large controls unchanged. All 288 exclusively horizontal
+patterns (space/tab/CR/horizontal mix, every source location/length) are exact
+in both routes; old observed 140 exact, 148 newly fixed. On the prior 360 grid,
+126 native-valid failures become exact (111 pure horizontal and 15 mixed
+boundary cases where the remaining tail is horizontal); 35 common LF/mixed
+failures intentionally remain a separate unresolved scope. All pure LF
+rows retain their prior observable behavior. Exact adjacent controls and
+pre-existing quote/comment/header/lexical/ABI/operator scopes are not bypassed.
+
+Cache record epoch14→15 invalidates legacy private source object records,
+not user caches. Old valid source with 4,096 spaces after fn emitted only
+entrypoint (incorrect graph) and cached epoch14; epoch15 cold misses that
+exact old record, emits both functions and exact results; next same source
+warm hit, exact graph. 35 unaffected legacy ordinary section graphs exact.
+Current candidate source SHA256 882705c39ff51781bc1ce5a9a7f875e6d46a8abad14d86f5bd7b7df156faead0;
+compiler DET2 SHA256 cfc15e121813e95f0b9c53db085c0820d83de9e1b22cc1c595c084b9820aae63.
+No claim of complete ASCII whitespace parity or unsupported outside-domain
+semantics. Baseline fixture observations describe the exact prior pin; current
+gate checks the named current status/value/graph contract.

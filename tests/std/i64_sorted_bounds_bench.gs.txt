@@ -1,0 +1,69 @@
+import "std/i64_sorted.gs"
+
+// Pure benchmark template: change these two literal selectors for each compiled profile.
+// Profile 1..16; variant 0 conventional checked linear traversal, 1 new bounded search.
+/// Fixed synthetic benchmark profile selector, replaced in each compiled fixture.
+fn sbb_profile()->int = 1;
+/// Select conventional linear reference or the opt-in bounded search.
+fn sbb_variant()->int = 0;
+
+/// Fixed synthetic ordered array lengths.
+fn sbb_n(m:int)->int =
+  m==1 ? 0 : m==2 ? 1 : m==3 ? 4 : m==4 || m==5 ? 8 :
+  m==6 ? 16 : m==7 ? 32 : m==8 ? 64 : m==9 ? 128 : m==10 ? 256 :
+  m==11 || m==12 ? 1024 : m==13 || m==14 ? 4096 : 65536;
+
+/// Key profiles include early absence, interior duplicate runs and late absence.
+fn sbb_key(m:int)->int =
+  m==4 || m==10 ? 0-9223372036854775807-1 :
+  m==5 || m==12 || m==14 || m==16 ? 9223372036854775807 : 0;
+
+/// Fixed repeat counts equal across compared variants.
+fn sbb_reps(m:int)->int =
+  m<=2 ? 1000000 : m<=5 ? 500000 : m==6 ? 250000 : m==7 ? 200000 :
+  m==8 ? 100000 : m==9 ? 50000 : m==10 ? 32768 :
+  m<=12 ? 8192 : m<=14 ? 2048 : 128;
+
+/// Independent ordered signed generator with repeated runs.
+fn sbb_value(i:int,n:int)->int = i/3-n/6;
+/// Populate one fully backed synthetic ordered array word.
+effect(mmap) fn sbb_fill(p:int,i:int,n:int)->int =
+  p+(buf_set_u64(p,8*i,sbb_value(i,n))&0);
+
+/// Conventional scalar linear scan with sticky prefix length and the same exact geometry check.
+effect(mmap) fn sbb_linear_step(pos:int,i:int,p:int,key:int,mode:int)->int =
+  pos!=i ? pos :
+  let v=buf_u64(p,8*i) in (mode==0 ? v<key : v<=key) ? pos+1 : pos;
+/// Conventional checked linear bound baseline with the same supplied geometry validation.
+effect(mmap) fn sbb_linear(p:int,n:int,key:int,mode:int)->int =
+  let rc=std_i64_sorted_shape_v1(p,n+2,n) in rc!=0 ? rc :
+  iterate(sbb_linear_step,n,0,p,key,mode);
+
+/// Independently count the entire generator sequence matching each comparison, once.
+fn sbb_reference(acc:int,i:int,n:int,key:int,mode:int)->int =
+  let v=sbb_value(i,n) in acc+(mode==0 ? (v<key ? 1 : 0) : (v<=key ? 1 : 0));
+
+/// Repeat both bounds and verify every result against independent precomputed expected counts.
+effect(mmap) fn sbb_repeat(ok:int,i:int,p:int,n:int,want:int)->int =
+  ok!=1 ? 0 : let key=sbb_key(sbb_profile()) in let mode=sbb_variant() in
+  let lo=mode==0 ? sbb_linear(p,n,key,0) : std_i64_lower_bound_v1(p,n+2,n,key) in
+  let hi=mode==0 ? sbb_linear(p,n,key,1) : std_i64_upper_bound_v1(p,n+2,n,key) in
+  lo==(want&4294967295) && hi==(want>>32) ? 1 : 0;
+
+/// Observe every original signed element unchanged.
+effect(mmap) fn sbb_raw(ok:int,i:int,p:int,n:int)->int =
+  ok==1 && buf_u64(p,8*i)==sbb_value(i,n) ? 1 : 0;
+
+/// Pure synthetic memory benchmark; exact result and guards are verified before exit.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(1048576) in p<=0 ? sys_exit(99) :
+  let m=sbb_profile() in let n=sbb_n(m) in let q=p+16+m%8 in
+  let r=iterate(sbb_fill,n,q,n) in
+  let a=buf_set_u64(r-8,0,7123456789) in let b=buf_set_u64(r,8*n,8123456789) in
+  let c=buf_set_u64(r,8*(n+1),9123456789) in let z=r+((a+b+c)&0) in
+  let key=sbb_key(m) in
+  let lo=iterate(sbb_reference,n,0,n,key,0) in let hi=iterate(sbb_reference,n,0,n,key,1) in
+  let want=lo|(hi<<32) in
+  iterate(sbb_repeat,sbb_reps(m),1,z,n,want)!=1 ? sys_exit(91) :
+  iterate(sbb_raw,n,1,z,n)!=1 || buf_u64(z-8,0)!=7123456789 ||
+  buf_u64(z,8*n)!=8123456789 || buf_u64(z,8*(n+1))!=9123456789 ? sys_exit(92) : sys_exit(0);
