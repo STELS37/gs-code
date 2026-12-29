@@ -820,32 +820,38 @@ fn maybe_set_entry(b:int, off:int, nlen:int, fn_idx:int) -> int =
     ? buf_set_u64(b, 208, fn_idx) : 0;
 
 // Pass 1: discover all `fn <name>(...) -> int = <expr>;` OR `= { <stmts> };`
-effect(mmap)
-/// Advances one byte while scanning for a function body '=' or '{'.
-fn scan_beq_step(b:int, i:int) -> int =
+/// Advances to the first real function-body marker, skipping exact line-comment text.
+effect(mmap) fn scan_beq_step(b:int, i:int) -> int =
   let p = buf_u64(b, 64) in
   let lim = buf_u64(b, 56) in
   p >= lim ? b : (
-    (p + 8 <= lim && swar_has_byte(buf_u64(b, 2621440 + p), 4412750543122677053) == 0) ? b_wr64(b, 64, p + 8) : (
-    let c = buf_byte(b, 2621440 + p) in
-    let pv = p > 0 ? buf_byte(b, 2621440 + p - 1) : 0 in
-    let nx = p + 1 < lim ? buf_byte(b, 2621440 + p + 1) : 0 in
-    (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? b : b_wr64(b, 64, p + 1)
+    let fast = p + 8 <= lim ? (
+      let w = buf_u64(b, 2621440 + p) in
+      (swar_has_byte(w, 4412750543122677053) == 0 &&
+       swar_has_byte(w, 8897841259083430779) == 0 &&
+       swar_has_byte(w, 3399988123389603631) == 0) ? 1 : 0
+    ) : 0 in
+    fast == 1 ? b_wr64(b, 64, p + 8) : (
+      let c = buf_byte(b, 2621440 + p) in
+      let pv = p > 0 ? buf_byte(b, 2621440 + p - 1) : 0 in
+      let nx = p + 1 < lim ? buf_byte(b, 2621440 + p + 1) : 0 in
+      (c == 47 && nx == 47) ? (
+        let nl = scan_until_char(b, p + 2, lim, 10) in
+        b_wr64(b, 64, nl < lim ? nl + 1 : lim)
+      ) : ((c == 123 || (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61)) ? b : b_wr64(b, 64, p + 1))
     )
   );
-effect(mmap)
-/// Checks whether position pos starts a function body '=' token.
-fn is_beq_at(b:int, p:int, lim:int) -> int =
+/// Checks whether position pos starts a real function-body marker.
+effect(mmap) fn is_beq_at(b:int, p:int, lim:int) -> int =
   (p >= lim) ? 1 : (
     let c = buf_byte(b, 2621440 + p) in
     let pv = p > 0 ? buf_byte(b, 2621440 + p - 1) : 0 in
     let nx = p + 1 < lim ? buf_byte(b, 2621440 + p + 1) : 0 in
-    (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61) ? 1 : 0
+    (c == 123 || (c == 61 && pv != 60 && pv != 62 && pv != 33 && pv != 61 && nx != 61)) ? 1 : 0
   );
 
-effect(mmap)
-/// Finds the '=' delimiter introducing a function expression body.
-fn scan_beq(b:int, pos:int, lim:int) -> int =
+/// Finds the first actual '=' or '{' function-body delimiter.
+effect(mmap) fn scan_beq(b:int, pos:int, lim:int) -> int =
   let b0 = sq(b, buf_set_u64(b, 64, pos) + buf_set_u64(b, 56, lim)) in
   let b1 = iterate(scan_beq_step, 16, b0) in
   let p1 = buf_u64(b1, 64) in
@@ -897,8 +903,10 @@ fn parse_fns_step(b:int, i:int) -> int =
             let bp = (buf_u64(_bp2, 224) != 0 || buf_u64(_bp2, 64) >= lim) ? _bp2 : iterate(parse_params_step, 48, _bp2) in
             let p4 = buf_u64(bp, 64) in
             let p_eq = scan_beq(bp, p4, lim) in
-            let p_lb = scan_until_char(bp, p4, p_eq, 123) in
-            let p_head = (p_lb < p_eq) ? p_lb : (p_eq < lim ? w22_gs_o32_backend_3631be_skip_ws(bp, p_eq + 1, lim) : lim) in
+            let p_head = p_eq >= lim ? lim : (
+              buf_byte(bp, 2621440 + p_eq) == 123 ? p_eq :
+                w22_gs_o32_backend_3631be_skip_ws(bp, p_eq + 1, lim)
+            ) in
             let pb = p_head in
             (pb < lim && buf_byte(bp, 2621440 + pb) == 123) ? (
               // Block body { ... }
@@ -2772,9 +2780,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, and decimal padding changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, and header-comment body markers changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 6;
+fn o32_cas_format_epoch() -> int = 7;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.

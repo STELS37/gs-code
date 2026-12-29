@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 Live Codebase Snapshot:
   gs_files=692 | std/*.gs=90 | *-parts/=0 | foreign=0
   symbols=37828 (documented=37828, doc_cov=100.0%) | debt_tags=0 | callers=125164 | dangling_refs=0 | unused=3
-  roadmap: DONE=72 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=20 | schema=v10
+  roadmap: DONE=72 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=21 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -38,4 +38,5 @@ GS-STD-GREGORIAN-DATE-CYCLE	OPEN	std/time_core.gs	std-gregorian-date-cycle
 GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
 GS-SELFHOST-GRID-SKIP-SAFE-COMPARISON-V1	OPEN	src/selfhost/layout.gs	gs-selfhost-grid-skip-safe-comparison-v1
 GS-STD-DECIMAL-EXACT-PARSE	OPEN	std/arena.gs	std-decimal-exact-parse-valid-span
+GS-O32-FN-HEADER-DELIMITER-COMMENT-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-header-comment-v1
 Ext: gs-atlas sync
