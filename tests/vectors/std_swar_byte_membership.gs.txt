@@ -1,0 +1,67 @@
+// Pure packed-word scalar contract. No memory, I/O payload, parser or external operation.
+/// Replicate an ordinary byte to each of the eight lanes.
+fn swqa_repeat(v:int)->int =
+  let two=v | (v<<8) in
+  let four=two | (two<<16) in
+  four | (four<<32);
+/// Replace the selected lane, leaving all other bytes unchanged.
+fn swqa_lane(w:int,i:int,v:int)->int =
+  let shift=8*i in
+  (w & ((0-1) ^ (255<<shift))) | (v<<shift);
+/// Independently derive the exact high-bit match mask by scanning eight scalar values.
+fn swqa_mask_step(acc:int,i:int,w:int,t:int)->int =
+  let shift=8*i in
+  acc | ((((w>>shift)&255)==t ? 128 : 0)<<shift);
+/// Compare a word's exact zero mask, boolean byte membership and line-break membership with explicit expected values.
+fn swqa_exact(w:int,z:int,crlf:int)->bool =
+  std_swar_eq_mask(w)==z && (std_swar_has_zero(w)!=0)==(z!=0) &&
+  (std_swar_has_crlf(w)!=0)==(crlf!=0);
+/// For each adjacent position pair, place every ordered pair of bytes into an all-127 background.
+fn swqa_pair_row(ok:int,j:int,i:int)->int =
+  let a=j/256 in
+  let b=j%256 in
+  let w=swqa_lane(swqa_lane(swqa_repeat(127),i,a),i+1,b) in
+  let z=((a==0 ? 128 : 0)<<(8*i)) | ((b==0 ? 128 : 0)<<(8*(i+1))) in
+  let crlf=(a==10||a==13||b==10||b==13) ? 1 : 0 in
+  ok==1 && swqa_exact(w,z,crlf) ? 1 : 0;
+/// Cover all seven adjacent position pairs, including the final lane.
+fn swqa_pair_lane(ok:int,i:int)->int =
+  ok==1 && iterate(swqa_pair_row,65536,1,i)==1 ? 1 : 0;
+/// Test every replicated target byte and candidate byte for each selected position independently.
+fn swqa_target_row(ok:int,j:int,i:int)->int =
+  let t=j/256 in
+  let v=j%256 in
+  let w=swqa_lane(swqa_repeat(t ^ 1),i,v) in
+  ok==1 && (std_swar_has_byte(w,swqa_repeat(t))!=0)==(v==t) ? 1 : 0;
+/// Cover all eight positions of the differing or matching byte.
+fn swqa_target_lane(ok:int,i:int)->int =
+  ok==1 && iterate(swqa_target_row,65536,1,i)==1 ? 1 : 0;
+/// Treat each bit of an 8-bit selector as the exact zero presence for one lane.
+fn swqa_pattern_step(acc:int,i:int,selector:int)->int =
+  swqa_lane(acc,i, ((selector>>i)&1)==1 ? 0 : 1);
+/// Verify all zero-lane presence masks with nonzero one bytes (the borrow-sensitive neighbor).
+fn swqa_zero_pattern(ok:int,selector:int)->int =
+  let w=iterate(swqa_pattern_step,8,0,selector) in
+  let z=iterate(swqa_mask_step,8,0,w,0) in
+  ok==1 && swqa_exact(w,z,0) ? 1 : 0;
+/// Generate eight successive bytes modulo 256.
+fn swqa_walk_step(acc:int,i:int,v:int)->int =
+  swqa_lane(acc,i,(v+i)&255);
+/// Verify dense repeated and mixed words via an explicit per-lane membership oracle.
+fn swqa_dense_word(w:int,t:int)->bool =
+  let z=iterate(swqa_mask_step,8,0,w,0) in
+  let cr=iterate(swqa_mask_step,8,0,w,13) in
+  let lf=iterate(swqa_mask_step,8,0,w,10) in
+  let m=iterate(swqa_mask_step,8,0,w,t) in
+  swqa_exact(w,z,cr|lf) && (std_swar_has_byte(w,swqa_repeat(t))!=0)==(m!=0);
+/// Check two dense patterns: all-equal words and ascending wraparound byte sequences.
+fn swqa_dense(ok:int,v:int)->int =
+  let rep=swqa_repeat(v) in
+  let walk=iterate(swqa_walk_step,8,0,v) in
+  ok==1 && swqa_dense_word(rep,(v+1)&255) && swqa_dense_word(walk,(v+7)&255) ? 1 : 0;
+/// Execute finite byte domains in groups with independent exact failure codes.
+effect(exit) fn main()->int =
+  sys_exit(iterate(swqa_pair_lane,7,1)!=1 ? 1 :
+    iterate(swqa_target_lane,8,1)!=1 ? 2 :
+    iterate(swqa_zero_pattern,256,1)!=1 ? 3 :
+    iterate(swqa_dense,256,1)!=1 ? 4 : 0);
