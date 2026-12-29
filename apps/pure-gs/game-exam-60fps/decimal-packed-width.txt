@@ -1,0 +1,58 @@
+Game exam decimal formatter: bounded native source contract
+
+w28_g60_append_dec(mem,dst,pos,val) appends canonical decimal ASCII for a
+nonnegative signed-i64, 0..9223372036854775807. Existing negative values
+clamp to ASCII "0"; no signed-number format is introduced. The caller
+owns the existing scratch and at least 19 backed destination bytes from
+dst+pos. The result is the next output position.
+
+The old implementation packed the quotient into v<<8 and shared its low
+eight bits with the digit count. In the actual 5c509f8c0ad67e36 pinned
+native source, logical right shift recovered only the low 56 value bits:
+all 0..72057594037927935 values remain correct, but 72057594037927936
+became 0, 72057594037940281 became 12345, and 9223372036854775807 became
+72057594037927935. The corrected quotient remains a complete nonnegative
+i64 iteration accumulator. The iteration index is the reversed-digit
+offset, and the existing count word at mem+264 stores its separate length.
+Index zero always writes a digit and resets the count, including zero on
+same-memory reuse. Up to 19 iterations suffice; later zero-quotient steps
+do not write. The existing reversal, pointer/count metadata locations,
+negative clamp and adjacent 16-digit lowercase hexadecimal helper retain
+their intended behavior. No new scratch region or game caller is introduced.
+
+Static caller geometry: the arena reserves [0,4096) for scratch/stats/output,
+including existing hex metadata [128,144), decimal pointer/count metadata
+[256,272), and at most 19 reversed decimal digits [512,531). Output begins
+at mem+1024. Its prefix occupies 53 bytes; three decimal calls consume at
+most 19 bytes each, with 8-, 5-, and 6-byte separators, one fixed 16-byte
+hex call and one LF. This is a conservative maximum of 146 bytes inside
+the 3,072-byte output range [1024,4096). The caller source is unchanged.
+This is a static local source bound, not a game runtime or timing claim.
+
+The mapped gate extracts two exact contiguous source ranges: existing
+byte/word memory helpers (ending before the 32-bit helper), and adjacent
+hex/decimal formatting helpers (ending before the game main effect).
+Only these actual source definitions and the synthetic fixture are
+compiled; no timing, simulation, actual game or report caller is executed
+or included in the projection. The fixture accepts one eight-byte
+little-endian i64 word, verifies its exact decimal output at a nonzero
+destination position, exact returned length, actual reversed digits,
+adjacent hex bytes, and then appends zero on the same scratch at a
+separate position. It verifies reset count, unchanged original output,
+untouched raw input and all sentinel bytes outside the declared written
+metadata/digits/output intervals. Both deterministic zero-libc copies
+must agree with the fixed independent oracle; native integer and hex
+dump bind every raw word to its expected decimal and hex spelling.
+
+The fixed oracle includes 1,246 distinct words, 293 wide corrections,
+953 prior correctly formatted values (including 280 negative clamps),
+and 237 19-digit values. On the old source, the 586 wide executions
+mismatched and all 1,906 legacy executions matched. Both corrected
+copies retain those legacy bytes and correct every wide value.
+
+Normative expected local gate result:
+GS_APP_GAME_EXAM_DECIMAL_PACKED=PASS cases=1246 wide=293 legacy=953 negatives=280 digits19=237 direct=2492 hex_guards=2492 scratch_reuse=2492 caller_bound=146 caller_capacity=3072 det=2/2 target=x86_64-linux-elf64 scope=formatter_projection
+
+The proof is limited to this supplied-memory native formatter projection;
+it does not assert unrelated game state/checksum, timing, simulation,
+full application lifecycle, other architecture or installed release behavior.

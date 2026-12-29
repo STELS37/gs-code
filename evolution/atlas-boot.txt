@@ -3,8 +3,8 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=693 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37924 (documented=37924, doc_cov=100.0%) | debt_tags=0 | callers=125441 | dangling_refs=0 | unused=3
-  roadmap: DONE=112 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=31 | schema=v10
+  symbols=37926 (documented=37926, doc_cov=100.0%) | debt_tags=0 | callers=125447 | dangling_refs=0 | unused=3
+  roadmap: DONE=118 IN_PROGRESS=2 REVIEW=0 BLOCKED=0 OPEN=31 | schema=v10
   NEXT_READY: GS-GSSR-WORKERS | std/gssr_worker_dispatch.gs | gs-atlas check
 
 Invariants:
@@ -35,8 +35,9 @@ GS-TIR-VALUE-BINDING-SEMANTICS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs
 GS-TIR-CANONICAL-PARSE-COMPLETENESS	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	gs-tir-basic-root-grammar
 GS-QA-CATALOG-BYTE-COMPLETENESS	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
 GS-SELFHOST-DIVREM-FRONTEND-PROJECTION-RECONCILIATION	OPEN	src/selfhost/lexical.gs	gs-selfhost-divrem-frontend-projection-v1
-GS-SURFACE-RETURN-ARROW-TOKEN	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-return-arrow-token
-GS-SURFACE-NONEMPTY-FUNCTION-NAME	OPEN	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	gs-surface-nonempty-function-name
-GS-SELFHOST-DIVREM-LEXICAL-TOKEN-PARITY	OPEN	src/selfhost/lexical.gs	gs-selfhost-divrem-lexical-scalar-v1
-GS-STD-ARG-HAS-SKIP-PROGRAM-SLOT-V1	OPEN	std/cli_text_util.gs	gs-std-arg-has-program-slot-valid-v1
+GS-NATIVE-O32-ORDERED-RELATION-CHAIN-PARITY	OPEN	src/selfhost/syntax.gs	gs-ordered-relation-chain-contract-v1
+GS-TIR-STRUCT-DECLARATION-IDENTITY-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
+GS-TIR-UNKNOWN-CALL-DIAGNOSTIC-CONTRACT	OPEN	tools/gs-typed-ir/gs_typed_ir_compiler.gs	-
+GS-NATIVE-O32-SHIFT-ADDITIVE-BINDING-PARITY	OPEN	tools/gs-gso-linker/gs_o32_backend.gs	gs-native-o32-shift-additive-binding-v1
+GS-SPEC-OPERATOR-DESCRIPTOR-V2-ROLE-RECONCILIATION	OPEN	src/selfhost/syntax.gs	gs-operator-descriptor-v2-role-parity
 Ext: gs-atlas sync

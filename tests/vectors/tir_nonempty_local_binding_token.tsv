@@ -1,0 +1,45 @@
+#id	prior_rc	expected_rc	expected_i64	diagnostic_class	source_escaped
+missing-i64-name	0	23	-	silent	fn main()->i64 { let :i64 = 7; return 0; }
+missing-int-alias-name	0	23	-	silent	fn main()->i64 { let :int = 7; return 0; }
+missing-name-nospace	0	23	-	silent	fn main()->i64 { let:i64=7; return 0; }
+missing-f32-name	0	23	-	silent	fn main()->i64 { let :f32 = f32_from_bits(1065353216); return 0; }
+missing-name-tab	0	23	-	silent	fn main()->i64 { let\t:i64 = 7; return 0; }
+missing-name-crlf	0	23	-	silent	fn main()->i64 { let\r\n:i64 = 7; return 0; }
+missing-name-comment	0	23	-	silent	fn main()->i64 { let // declaration without identifier\n :i64 = 7; return 0; }
+missing-name-expr	0	23	-	silent	fn main()->i64 { let :i64 = 3 + 4; return 0; }
+missing-name-local-init	0	23	-	silent	fn main()->i64 { let a:i64 = 7; let :i64 = a; return a; }
+missing-name-before-local	0	23	-	silent	fn main()->i64 { let :i64 = 7; let a:i64 = 9; return a; }
+missing-name-between-locals	0	23	-	silent	fn main()->i64 { let a:i64 = 7; let :i64 = a; let b:i64 = 9; return b; }
+missing-name-two	0	23	-	silent	fn main()->i64 { let :i64 = 7; let :i64 = 9; return 0; }
+missing-name-branch	0	23	-	silent	fn main()->i64 { if(1) { let :i64 = 7; } return 0; }
+missing-name-negative	0	23	-	silent	fn main()->i64 { let :i64 = -7; return 0; }
+missing-assign-target-alone	22	22	-	silent	fn main()->i64 { assign(,7); return 0; }
+missing-assign-target-with-named	22	22	-	silent	fn main()->i64 { let a:i64 = 7; assign(,9); return a; }
+missing-assign-target-after-anonymous	0	23	-	silent	fn main()->i64 { let :i64 = 7; assign(,9); return 0; }
+missing-assign-target-after-comment	0	23	-	silent	fn main()->i64 { let :i64 = 7; assign( // missing target\n ,9); return 0; }
+valid-name-underscore	0	0	7	ok	fn main()->i64 { let _:i64 = 7; return _; }
+valid-name-letter	0	0	7	ok	fn main()->i64 { let a:i64 = 7; return a; }
+valid-name-uppercase	0	0	7	ok	fn main()->i64 { let A:i64 = 7; return A; }
+valid-name-digit-suffix	0	0	7	ok	fn main()->i64 { let value1:i64 = 7; return value1; }
+valid-name-underscore-prefix	0	0	7	ok	fn main()->i64 { let _a:i64 = 7; return _a; }
+valid-name-long	0	0	7	ok	fn main()->i64 { let long_binding_name_abc012:i64 = 7; return long_binding_name_abc012; }
+valid-name-comment	0	0	7	ok	fn main()->i64 { let // ordinary name\n a:i64 = 7; return a; }
+valid-name-f32	0	0	1065353216	ok	fn main()->i64 { let f:f32 = f32_from_bits(1065353216); return f32_bits(f); }
+valid-name-assign	0	0	9	ok	fn main()->i64 { let a:i64 = 7; assign(a,9); return a; }
+valid-underscore-assign	0	0	9	ok	fn main()->i64 { let _:i64 = 7; assign(_,9); return _; }
+prior-digit-leading-name	23	23	-	silent	fn main()->i64 { let 1a:i64 = 7; return 0; }
+prior-missing-colon	23	23	-	silent	fn main()->i64 { let a i64 = 7; return 0; }
+prior-missing-type	23	23	-	silent	fn main()->i64 { let a: = 7; return 0; }
+prior-unknown-type	23	23	-	silent	fn main()->i64 { let a:Widget = 7; return 0; }
+prior-missing-equal	23	23	-	silent	fn main()->i64 { let a:i64 7; return 0; }
+prior-missing-semi	23	23	-	silent	fn main()->i64 { let a:i64 = 7 return 0; }
+prior-unknown-assignment-target	22	22	-	local-missing-25	fn main()->i64 { assign(missing,7); return 0; }
+prior-unknown-init	22	22	-	local-missing-30	fn main()->i64 { let a:i64 = missing; return 0; }
+prior-type-mismatch	21	21	-	silent	fn main()->i64 { let f:f32 = 7; return 0; }
+prior-unnamed-type-mismatch	21	21	-	silent	fn main()->i64 { let :f32 = 7; return 0; }
+prior-unnamed-undefined-init	22	22	-	local-missing-29	fn main()->i64 { let :i64 = missing; return 0; }
+prior-unnamed-unknown-type	23	23	-	silent	fn main()->i64 { let :Widget = 7; return 0; }
+prior-unnamed-missing-semi	23	23	-	silent	fn main()->i64 { let :i64 = 7 return 0; }
+valid-name-127	0	0	13	ok	fn main()->i64 { let vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:i64 = 13; return vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; }
+valid-name-128	0	0	13	ok	fn main()->i64 { let vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:i64 = 13; return vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; }
+prior-name-129	23	23	-	silent	fn main()->i64 { let vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:i64 = 13; return vxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; }

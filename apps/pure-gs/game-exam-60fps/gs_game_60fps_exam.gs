@@ -101,14 +101,15 @@ effect(mmap) fn w28_g60_append_hex16(mem:int, dst:int, pos:int, v:int) -> int =
   let u = w28_g60_wr64(mem, 128, dst) + w28_g60_wr64(mem, 136, v) in
   iterate(w28_g60_fmt_hex16_step, 16, pos + (u & 0), mem);
 
-/// Extracts one decimal digit during integer-to-ASCII conversion.
-effect(mmap) fn w28_g60_dec_step(st:int, i:int, mem:int) -> int =
-  let v = st >> 8 in
-  let c = st & 255 in
-  (v == 0 && c > 0) ? st : (
+/// Extract one decimal digit, keeping the complete nonnegative quotient as the accumulator.
+/// The iteration index is the reversed digit offset; the existing count word records its length.
+/// Index zero always writes a digit and resets the count, including for a zero value after reuse.
+effect(mmap) fn w28_g60_dec_step(v:int, i:int, mem:int) -> int =
+  (v == 0 && i > 0) ? 0 : (
     let d = v - (v / 10) * 10 in
-    let u = w28_g60_sb(mem + 512, c, 48 + d) in
-    ((v / 10) << 8) | (c + 1) + (u & 0)
+    let u = w28_g60_sb(mem + 512, i, 48 + d) in
+    let c = w28_g60_wr64(mem, 264, i + 1) in
+    (v / 10) + ((u + c) & 0)
   );
 
 /// Reverses extracted decimal digits into forward ASCII order.
@@ -117,12 +118,14 @@ effect(mmap) fn w28_g60_rev_step(acc:int, i:int, mem:int) -> int =
   let cnt = w28_g60_rd64(mem, 264) in
   acc + w28_g60_sb(dst, i, w28_g60_ub(mem + 512, cnt - 1 - i));
 
-/// Appends unsigned decimal integer val at dst + pos.
+/// Append canonical decimal for a nonnegative signed-i64; legacy negatives clamp to zero.
+/// Caller owns the existing scratch and at least 19 backed destination bytes from dst + pos.
+/// At most 19 reversely stored digits are needed; the quotient never shares bits with the count.
 effect(mmap) fn w28_g60_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
-  let st = iterate(w28_g60_dec_step, 18, v << 8, mem) in
-  let cnt = st & 255 in
-  let u = w28_g60_wr64(mem, 256, dst + pos) + w28_g60_wr64(mem, 264, cnt) in
+  let st = iterate(w28_g60_dec_step, 19, v, mem) in
+  let cnt = w28_g60_rd64(mem + (st & 0), 264) in
+  let u = w28_g60_wr64(mem, 256, dst + pos) in
   let r = iterate(w28_g60_rev_step, cnt, 0 + (u & 0), mem) in
   pos + cnt + (r & 0);
 

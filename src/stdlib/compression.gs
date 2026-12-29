@@ -366,7 +366,8 @@ fn df_trailer_aligned(s:ints,b:ints,n:int,format:int)->ints =
   let p=ints_get(s,3,0) in
   format==0 ? df_end(s,p) :
   format==1 ? (n-p<4 ? df_fail(s,5) :
-    df_be32(b,p)!=ints_get(s,18,1) ? df_fail(s,2) : df_end(ints_set(s,3,p+4),p+4)) :
+    // Adler is an unsigned word; native region loads can sign-extend its high bit.
+    df_be32(b,p)!=u32_and(ints_get(s,18,1),4294967295) ? df_fail(s,2) : df_end(ints_set(s,3,p+4),p+4)) :
   n-p<8 ? df_fail(s,5) :
   df_le32(b,p)!=u32_xor(ints_get(s,19,0),4294967295) ||
     df_le32(b,p+4)!=df_count(s)-ints_get(s,20,0) ? df_fail(s,2) :

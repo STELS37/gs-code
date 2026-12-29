@@ -1,0 +1,39 @@
+/// Initialize the complete caller-backed test range with a distinctive sentinel.
+effect(mmap) fn gep_fill(p:int,i:int)->int =
+  p+(buf_set_byte(p,i,167)&0);
+
+/// Observe all bytes outside the declared raw, scratch metadata, digits and two output ranges.
+effect(mmap) fn gep_guard(ok:int,i:int,p:int,cnt:int,end:int)->int =
+  ok!=1 ? 0 :
+  (i>=32 && i<40) || (i>=128 && i<144) || (i>=256 && i<272) ||
+  (i>=512 && i<512+cnt) || (i>=1041 && i<1024+end) || i==1136 ? 1 :
+  buf_byte(p,i)==167 ? 1 : 0;
+
+/// Verify the actual reversed decimal scratch against its forward produced bytes.
+effect(mmap) fn gep_reversed(ok:int,i:int,p:int,cnt:int)->int =
+  ok==1 && buf_byte(p,512+i)==buf_byte(p,1041+cnt-1-i) ? 1 : 0;
+
+/// After same-scratch zero reuse, only the first reversed digit may have been replaced.
+effect(mmap) fn gep_reuse_digits(ok:int,i:int,p:int,cnt:int)->int =
+  ok==1 && (i==0 ? buf_byte(p,512)==48 : buf_byte(p,512+i)==buf_byte(p,1041+cnt-1-i)) ? 1 : 0;
+
+/// Run only projected decimal/hex formatting with a fully backed synthetic i64 value.
+effect(mmap,read,write,exit) fn main()->int =
+  let p=sys_mmap_rw(4096) in p<=0 ? sys_exit(99) :
+  let q=iterate(gep_fill,1600,p) in
+  let n=sys_read(0,q+32,8) in n!=8 ? sys_exit(90) :
+  let v=buf_u64(q,32) in let dst=q+1024 in
+  let e=w28_g60_append_dec(q,dst,17,v) in e<18 || e>36 ? sys_exit(91) :
+  let cnt=e-17 in
+  buf_u64(q,256)!=dst+17 || buf_u64(q,264)!=cnt ||
+  iterate(gep_reversed,cnt,1,q,cnt)!=1 ? sys_exit(92) :
+  let u=w28_g60_sb(dst,e,124) in
+  let h=w28_g60_append_hex16(q,dst,e+1+(u&0),v) in
+  h!=e+17 || buf_u64(q,128)!=dst || buf_u64(q,136)!=v ? sys_exit(93) :
+  let z=w28_g60_sb(dst,h,10) in let end=h+1+(z&0) in
+  let again=w28_g60_append_dec(q,dst,112,0) in again!=113 || buf_byte(dst,112)!=48 ||
+  buf_u64(q,256)!=dst+112 || buf_u64(q,264)!=1 ||
+  iterate(gep_reuse_digits,cnt,1,q,cnt)!=1 ? sys_exit(94) :
+  buf_u64(q,32)!=v || buf_u64(q,128)!=dst || buf_u64(q,136)!=v ||
+  iterate(gep_guard,1600,1,q,cnt,end)!=1 ? sys_exit(95) :
+  let got=sys_write(1,dst+17,end-17) in sys_exit(got==end-17 ? 0 : 96);

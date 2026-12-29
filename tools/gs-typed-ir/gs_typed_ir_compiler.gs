@@ -849,13 +849,19 @@ effect(mmap) fn w28_tirc_parse_stmt_s(done:int, _i:int, m:int) -> int =
       let h = w28_tirc_read_id(m) in
       (h == 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) :
       (h == kw_let()) ? (
-        let vh = w28_tirc_read_id(m) in let _0 = w28_tirc_expect_c(m, 58) in
+        // Measure the exact identifier token, not its hash sentinel.
+        let _ws = w28_tirc_skip_ws(m) in
+        let name_pos = w28_tirc_st_g(m, 56) + (_ws & 0) in
+        let vh = w28_tirc_read_id_at_cursor(m) in
+        let name_len = w28_tirc_st_g(m, 56) - name_pos in
+        let _0 = w28_tirc_expect_c(m, 58) in
         let vty = parse_type(m) in let _1 = w28_tirc_expect_c(m, 61) in
         let before_slot = w28_tirc_st_g(m, 40) in
         let s = parse_expr(m) in let ety = w28_tirc_st_g(m, 112) in
         let _2 = w28_tirc_expect_c(m, 59) in
         (w28_tirc_st_g(m, 48) != 0) ? 1 :
-        (vty != ety) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) : (
+        (vty != ety) ? (let _e = w28_tirc_st_s(m, 48, 21) in 1) :
+        (name_len <= 0) ? (let _e = w28_tirc_st_s(m, 48, 23) in 1) : (
           // An i64 let owns its value. A fresh expression slot can be adopted;
           // an existing identifier slot must be copied so later writes cannot
           // mutate either binding through the other.

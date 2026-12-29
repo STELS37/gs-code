@@ -1,0 +1,7 @@
+import "src/stdlib/compression.gs"
+
+/// Two fully backed disjoint synthetic regions. State models a completed
+/// valid zlib DEFLATE body, with its exact Adler word and aligned trailer cursor.
+/// This fixture calls the existing trailer step, not the entire inflate engine.
+fn main(s:ints,b:ints)->ints ensures ints_len(result)==ints_len(s) =
+  df_trailer_aligned(s,b,ints_get(b,511,0),1);

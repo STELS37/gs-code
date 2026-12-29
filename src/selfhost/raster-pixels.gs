@@ -144,3 +144,21 @@ fn rp_ramp_step(s:ints,i:int,from:int,to:int)->ints = ints_set(s,i,rp_over(to,fr
 /// Generates an opacity ramp blending from color from to color to.
 fn rp_ramp(s:ints,from:int,to:int)->ints
   = ints_len(s)<256?s:iterate(rp_ramp_step,256,s,from,to);
+
+// Opt-in exact scalar phase over the entire signed integer input domain.
+// For candidate q in 1..255, round(255*n/d)>=q iff
+// n>=ceil((2*q-1)*d/510). Decompose d=510*whole+rem so the
+// threshold is representable whenever d is positive. No scaled
+// signed-word product of the original numerator/denominator is formed.
+/// Internal eight-bit threshold search using nonnegative quotient and remainder of positive d by 510.
+fn rp_phase_ratio_step_v1(q:int,i:int,n:int,whole:int,rem:int)->int =
+  let next=q|(1<<(7-i)) in
+  let factor=2*next-1 in
+  let threshold=whole*factor+(rem*factor+509)/510 in
+  n>=threshold ? next : q;
+
+/// For positive d, return nearest 8-bit phase to 255*n/d with ties upward, clamped to 0..255; return -1 for d<=0.
+/// All signed i64 inputs are admitted. This opt-in scalar API neither renders pixels nor changes the legacy bounded projection.
+fn rp_phase_ratio_total_v1(n:int,d:int)->int =
+  d<=0 ? -1 : n<=0 ? 0 : n>=d ? 255 :
+  iterate(rp_phase_ratio_step_v1,8,0,n,d/510,d%510);

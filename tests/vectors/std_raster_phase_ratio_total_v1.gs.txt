@@ -1,0 +1,54 @@
+/// Dense small integer reference: intermediate products are representable for these cases.
+fn phase_small_reference(n:int,d:int)->int =
+  d<=0 ? -1 : n<=0 ? 0 : n>=d ? 255 : (510*n+d)/(2*d);
+
+/// All 264,710 small signed pairs; compare legacy only for positive denominator.
+fn phase_small(acc:int,i:int)->int =
+  let d=i/515-1 in let n=i%515-2 in
+  let e=phase_small_reference(n,d) in
+  acc+(rp_phase_ratio_total_v1(n,d)==e ? 1 : 0)+
+      (d>0 && rp_phase(n,d)==e ? 1 : 0);
+
+/// Six denominator bands, each covers every remainder modulo 510.
+fn phase_band(k:int)->int =
+  k==0 ? 1 : k==1 ? 1000000 : k==2 ? 35391473991230 :
+  k==3 ? 35460869038272 : k==4 ? 100000000000000 : 18085043209519167;
+
+/// Check the exact left/right boundary of all 255 rounding thresholds.
+/// Each denominator is >=510 so thresholds are separated by at least two.
+/// First three bands also stay inside the old representable projection arithmetic.
+fn phase_threshold(acc:int,i:int)->int =
+  let k=i/130050 in let remainder=(i/255)%510 in let q=i%255+1 in
+  let base=phase_band(k) in let d=base*510+remainder in
+  let factor=2*q-1 in
+  let t=base*factor+(remainder*factor+509)/510 in
+  let a=rp_phase_ratio_total_v1(t-1,d)==q-1 ? 1 : 0 in
+  let b=rp_phase_ratio_total_v1(t,d)==q ? 1 : 0 in
+  let c=rp_phase_ratio_total_v1(t+1,d)==q ? 1 : 0 in
+  let legacy=k>=3 ? 0 :
+    (rp_phase(t-1,d)==q-1 ? 1 : 0)+
+    (rp_phase(t,d)==q ? 1 : 0)+
+    (rp_phase(t+1,d)==q ? 1 : 0) in
+  acc+a+b+c+legacy;
+
+/// Signed extrema, invalid denominator, ties and saturation are explicit, not sentinels for ordinary zero.
+fn phase_extreme()->int =
+  rp_phase_ratio_total_v1(-9223372036854775807-1,9223372036854775807)!=0 ? 1 :
+  rp_phase_ratio_total_v1(0,9223372036854775807)!=0 ? 2 :
+  rp_phase_ratio_total_v1(1,9223372036854775807)!=0 ? 3 :
+  rp_phase_ratio_total_v1(4611686018427387903,9223372036854775807)!=127 ? 4 :
+  rp_phase_ratio_total_v1(4611686018427387904,9223372036854775807)!=128 ? 5 :
+  rp_phase_ratio_total_v1(9223372036854775806,9223372036854775807)!=255 ? 6 :
+  rp_phase_ratio_total_v1(9223372036854775807,9223372036854775807)!=255 ? 7 :
+  rp_phase_ratio_total_v1(9223372036854775807,1)!=255 ? 8 :
+  rp_phase_ratio_total_v1(1,2)!=128 ? 9 :
+  rp_phase_ratio_total_v1(0,0)!=-1 ? 10 :
+  rp_phase_ratio_total_v1(-9223372036854775807-1,-1)!=-1 ? 11 :
+  rp_phase_ratio_total_v1(9223372036854775807,-9223372036854775807-1)!=-1 ? 12 :
+  rp_phase(1,0)!=0 ? 13 : 0;
+
+/// Exact signed scalar phase and legacy bounded parity; no rendering, buffers or interfaces.
+effect(exit) fn main()->int =
+  phase_extreme()!=0 ? sys_exit(1) :
+  iterate(phase_small,264710,0)!=528390 ? sys_exit(2) :
+  iterate(phase_threshold,780300,0)!=3511350 ? sys_exit(3) : sys_exit(0);
