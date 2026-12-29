@@ -153,6 +153,67 @@ fn std_diff_edit_distance_from_lcs(a_lines:int, b_lines:int, lcs_len:int) -> int
 /// [cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
 fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
   (a_lines == b_lines && lcs_len == a_lines && a_lines >= 0) ? 1 : 0;
+
+/// Number of caller-owned workspace cells for the bounded LCS row and diagonal.
+/// Counts 0..256 are admitted; all other counts return -1.
+fn std_diff_lcs_workspace_words_v1(b_len:int)->int =
+  b_len>=0 && b_len<=256 ? b_len+2 : -1;
+
+/// Check a nonnegative abstract cell interval after the two reserved receipt cells.
+fn std_diff_lcs_interval_fits_v1(cap:int,off:int,n:int)->bool =
+  cap>=2 && off>=2 && n>=0 && off<=cap && n<=cap-off;
+
+/// Compare two validated nonnegative mathematical cell intervals without end addition.
+fn std_diff_lcs_intervals_disjoint_v1(a:int,n:int,b:int,m:int)->bool =
+  a<0 || b<0 || n<0 || m<0 ? false :
+  n==0 || m==0 ? true :
+  a<=b ? n<=b-a : m<=a-b;
+
+/// LCS geometry status: 1 admitted, 2 insufficient declared workspace,
+/// 3 invalid counts/intervals/overlap. The whole declared workspace is disjoint
+/// from both inputs; cells 0 and 1 are reserved, all offsets are in cells.
+fn std_diff_lcs_geometry_status_v1(cap:int,a:int,n:int,b:int,m:int,w:int,wcap:int)->int =
+  std_diff_bounds_ok(n,m)!=1 ||
+  !std_diff_lcs_interval_fits_v1(cap,a,n) ||
+  !std_diff_lcs_interval_fits_v1(cap,b,m) ||
+  !std_diff_lcs_interval_fits_v1(cap,w,wcap) ||
+  !std_diff_lcs_intervals_disjoint_v1(a,n,b,m) ||
+  !std_diff_lcs_intervals_disjoint_v1(a,n,w,wcap) ||
+  !std_diff_lcs_intervals_disjoint_v1(b,m,w,wcap) ? 3 :
+  wcap<std_diff_lcs_workspace_words_v1(m) ? 2 : 1;
+
+/// Clear one cell of the explicitly admitted LCS workspace prefix.
+fn std_diff_lcs_zero_v1(s:ints,i:int,w:int)->ints =
+  ints_set(s,w+i,0);
+
+/// Update one cell of the in-place dynamic-programming row.
+/// Save the old upper cell as the diagonal for the next column.
+fn std_diff_lcs_cell_v1(s:ints,j:int,av:int,b:int,w:int,m:int)->ints =
+  let left=ints_get(s,w+j,0) in let up=ints_get(s,w+j+1,0) in
+  let diag=ints_get(s,w+m+1,0) in
+  let v=av==ints_get(s,b+j,0)?diag+1:std_max(left,up) in
+  ints_set(ints_set(s,w+j+1,v),w+m+1,up);
+
+/// Iterate one input scalar across the admitted second sequence.
+fn std_diff_lcs_row_v1(s:ints,i:int,a:int,b:int,w:int,m:int)->ints =
+  let av=ints_get(s,a+i,0) in
+  iterate(std_diff_lcs_cell_v1,m,ints_set(s,w+m+1,0),av,b,w,m);
+
+/// Exact bounded LCS length for two disjoint finite integer sequences (0..256 each).
+/// Caller owns the region and its disjoint workspace; the two inputs remain unchanged.
+/// Receipt s[0]=1 and s[1]=length on success, otherwise status 2/3 and length -1.
+/// On failure only the two reserved receipt cells change; too-short receipt is unchanged.
+/// The used m+2 workspace prefix is scratch; unused capacity is preserved.
+/// Time O(n*m), additional workspace m+2 caller cells, no external IO.
+fn std_diff_lcs_region_v1(s:ints,a:int,n:int,b:int,m:int,w:int,wcap:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_len(s)<2?s:
+    let status=std_diff_lcs_geometry_status_v1(ints_len(s),a,n,b,m,w,wcap) in
+    status!=1 ? ints_set(ints_set(s,0,status),1,-1) :
+    let init=iterate(std_diff_lcs_zero_v1,std_diff_lcs_workspace_words_v1(m),s,w) in
+    let rows=iterate(std_diff_lcs_row_v1,n,init,a,b,w,m) in
+    ints_set(ints_set(rows,0,1),1,ints_get(rows,w+m,0));
+
 // === end std/diff.gs ===
 
 // === begin std/fmt.gs ===

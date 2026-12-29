@@ -1,0 +1,155 @@
+import "std/text_lines.gs"
+
+/// Fill a fully-backed synthetic span.
+effect(mmap) fn hl_fill_step(p:int,i:int,v:int)->int =
+  let w=buf_set_byte(p,i,v) in p+(w&0);
+effect(mmap) fn hl_fill(p:int,n:int,v:int)->int = iterate(hl_fill_step,n,p,v)&0;
+
+/// Compare every byte, including caller-supplied guards and unused record slots.
+effect(mmap) fn hl_eq_step(ok:int,i:int,p:int,q:int)->int =
+  ok==1 && (buf_byte(p,i)&255)==(buf_byte(q,i)&255) ? 1 : 0;
+effect(mmap) fn hl_eq(p:int,q:int,n:int)->int = iterate(hl_eq_step,n,1,p,q);
+
+/// Independent reference digits for all strings over NUL, LF, CR, A, and 0xFF.
+fn hl_pow5(i:int)->int =
+  i==0 ? 1 : i==1 ? 5 : i==2 ? 25 : i==3 ? 125 :
+  i==4 ? 625 : i==5 ? 3125 : 15625;
+fn hl_digit(code:int,i:int)->int = (code/hl_pow5(i))%5;
+fn hl_byte(code:int,i:int)->int =
+  let digit=hl_digit(code,i) in digit==0 ? 0 : digit==1 ? 10 : digit==2 ? 13 : digit==3 ? 65 : 255;
+effect(mmap) fn hl_short_input(p:int,i:int,code:int)->int =
+  let w=buf_set_byte(p,i,hl_byte(code,i)) in p+(w&0);
+
+/// Reference syntax and count are derived from enumeration digits, not borrowed source memory.
+fn hl_ref_count_step(acc:int,i:int,code:int,n:int)->int =
+  acc<0 ? acc :
+  let digit=hl_digit(code,i) in
+  digit==2 ? (i+1>=n ? -2 : hl_digit(code,i+1)==1 ? acc : -2) :
+  digit==1 ? acc+1 : acc;
+fn hl_ref_count(code:int,n:int)->int =
+  n==0 ? 0 :
+  let q=iterate(hl_ref_count_step,n,0,code,n) in
+  q<0 ? q : q+(hl_digit(code,n-1)==1 ? 0 : 1);
+
+/// Separate reference calculation of preceding delimiter count and start offset.
+fn hl_ref_before(acc:int,i:int,code:int)->int = acc+(hl_digit(code,i)==1 ? 1 : 0);
+fn hl_ref_last(acc:int,i:int,code:int)->int = hl_digit(code,i)==1 ? i+1 : acc;
+
+/// Write an expected record directly, without calling the production record writer.
+effect(mmap) fn hl_expected(out:int,index:int,start:int,length:int,width:int)->int =
+  let at=index*24 in let x=buf_set_u64(out,at,start) in
+  let y=buf_set_u64(out+(x&0),at+8,length) in
+  let z=buf_set_u64(out+((x+y)&0),at+16,width) in out+(z&0);
+effect(mmap) fn hl_ref_end(out:int,i:int,code:int)->int =
+  hl_digit(code,i)!=1 ? out :
+  let index=iterate(hl_ref_before,i,0,code) in
+  let start=iterate(hl_ref_last,i,0,code) in
+  let width=i==0 ? 1 : hl_digit(code,i-1)==2 ? 2 : 1 in
+  hl_expected(out,index,start,i+1-width-start,width);
+effect(mmap) fn hl_ref_records(out:int,code:int,n:int,count:int)->int =
+  let p=iterate(hl_ref_end,n,out,code) in
+  n==0 || hl_digit(code,n-1)==1 ? p :
+  let start=iterate(hl_ref_last,n,0,code) in hl_expected(p,count-1,start,n-start,0);
+
+/// Run one capacity trial with complete actual/expected output and source snapshots.
+effect(mmap) fn hl_short_trial(p:int,code:int,n:int,count:int,cap:int)->int =
+  let base=p+256 in let ref=p+512 in let out=base+16 in let expected=ref+16 in
+  let a=hl_fill(base,256,90) in let b=hl_fill(ref,256,90) in
+  let want=count<0 ? count : count>cap ? -1 : count in
+  let e=want>=0 ? hl_ref_records(expected+((a+b)&0),code,n,count) : expected+((a+b)&0) in
+  let r=std_text_hard_line_tokenize_v1(p+16+(e&0),n,out,cap) in
+  r==want && hl_eq(base+(r&0),ref,256)==1 && hl_eq(p,p+64,64)==1 ? 1 : 0;
+
+/// One exhaustive short sequence: ample, exact, and insufficient capacity or strict rejection.
+effect(mmap) fn hl_short_case(acc:int,code:int,p:int,n:int)->int =
+  let a=hl_fill(p,64,165) in let b=hl_fill(p+64,64,165) in
+  let c=iterate(hl_short_input,n,p+16+((a+b)&0),code) in
+  let d=iterate(hl_short_input,n,p+80+(c&0),code) in
+  let expected=hl_ref_count(code,n) in
+  let got=std_text_hard_line_count_v1(p+16+(d&0),n) in
+  let t1=hl_short_trial(p+(got&0),code,n,expected,8) in
+  let t2=hl_short_trial(p+(t1&0),code,n,expected,expected<0 ? 0 : expected) in
+  let t3=expected>0 ? hl_short_trial(p+(t2&0),code,n,expected,expected-1) : 1 in
+  acc+(got==expected && t1==1 && t2==1 && t3==1 ? 1 : 0);
+effect(mmap) fn hl_short_length(acc:int,n:int,p:int)->int =
+  acc+iterate(hl_short_case,hl_pow5(n),0,p,n);
+
+/// Boundary spans include long lines, maximum separator density, and all byte values.
+fn hl_long_n(k:int)->int =
+  k<3 ? 4096 : k<5 ? 4097 : k<8 ? 4096 :
+  k==11 ? 65535 : k==14 ? 257 : 65536;
+fn hl_long_count(k:int)->int =
+  k==0 || k==8 || k==11 || k==12 ? 1 :
+  k==1 ? 4096 : k==2 ? 2048 : k==3 ? 2049 :
+  k==4 || k==7 || k==13 ? -2 : k==5 ? 1025 : k==6 ? 2 :
+  k==9 ? 65536 : k==10 ? 32768 : 3;
+fn hl_long_byte(k:int,i:int)->int =
+  k==0 || k==8 ? (i%2==0 ? 0 : 255) :
+  k==1 || k==9 ? 10 :
+  k==2 || k==10 ? (i%2==0 ? 13 : 10) :
+  k==3 || k==4 ? (i==4096 ? (k==3 ? 65 : 13) : i%2==0 ? 13 : 10) :
+  k==5 ? (i%8==0 ? 0 : i%8==1 ? 65 : i%8==2 ? 13 : i%8==3 ? 10 :
+          i%8==4 ? 255 : i%8==5 ? 10 : i%8==6 ? 128 : 65) :
+  k==6 || k==7 ? (i==2048 ? 13 : i==2049 && k==6 ? 10 : 65) :
+  k==11 ? (i==65534 ? 10 : 65) :
+  k==12 ? (i==65534 ? 13 : i==65535 ? 10 : 65) :
+  k==13 ? (i==65535 ? 13 : 65) :
+  i<=13 ? i : i==14 ? 10 : i-1;
+effect(mmap) fn hl_long_input(p:int,i:int,k:int)->int =
+  let w=buf_set_byte(p,i,hl_long_byte(k,i)) in p+(w&0);
+
+/// Exact record oracle for each long construction, without rescanning the source.
+effect(mmap) fn hl_long_record(out:int,i:int,k:int)->int =
+  k==0 || k==8 ? hl_expected(out,i,0,hl_long_n(k),0) :
+  k==1 || k==9 ? hl_expected(out,i,i,0,1) :
+  k==2 || k==10 ? hl_expected(out,i,2*i,0,2) :
+  k==3 ? (i<2048 ? hl_expected(out,i,2*i,0,2) : hl_expected(out,i,4096,1,0)) :
+  k==5 ? (i==1024 ? hl_expected(out,i,4094,2,0) :
+    i%2==0 ? hl_expected(out,i,i==0 ? 0 : 8*(i/2)-2,i==0 ? 2 : 4,2) :
+    hl_expected(out,i,8*(i/2)+4,1,1)) :
+  k==6 ? (i==0 ? hl_expected(out,i,0,2048,2) : hl_expected(out,i,2050,2046,0)) :
+  k==11 ? hl_expected(out,i,0,65534,1) :
+  k==12 ? hl_expected(out,i,0,65534,2) :
+  i==0 ? hl_expected(out,i,0,10,1) : i==1 ? hl_expected(out,i,11,2,2) : hl_expected(out,i,15,242,0);
+
+/// Check exact long-span receipts, all output bytes, unused capacity, and borrowed source guards.
+effect(mmap) fn hl_long_trial(p:int,k:int,n:int,count:int,cap:int)->int =
+  let base=p+140000 in let ref=p+1800000 in let out=base+16 in let expected=ref+16 in
+  let span=(count<0 ? 8 : count+2)*24+32 in
+  let a=hl_fill(base,span,90) in let b=hl_fill(ref,span,90) in
+  let want=count<0 ? count : count>cap ? -1 : count in
+  let e=want>=0 ? iterate(hl_long_record,count,expected+((a+b)&0),k) : expected+((a+b)&0) in
+  let r=std_text_hard_line_tokenize_v1(p+16+(e&0),n,out,cap) in
+  r==want && hl_eq(base+(r&0),ref,span)==1 && hl_eq(p,p+70000,n+32)==1 ? 1 : 0;
+effect(mmap) fn hl_long_case(acc:int,k:int,p:int)->int =
+  let n=hl_long_n(k) in let count=hl_long_count(k) in
+  let a=hl_fill(p,n+32,165) in let b=hl_fill(p+70000,n+32,165) in
+  let c=iterate(hl_long_input,n,p+16+((a+b)&0),k) in
+  let e=iterate(hl_long_input,n,p+70016+(c&0),k) in
+  let got=std_text_hard_line_count_v1(p+16+(e&0),n) in
+  let ample=count<0 ? 8 : count+2 in
+  let t1=hl_long_trial(p+(got&0),k,n,count,ample) in
+  let t2=hl_long_trial(p+(t1&0),k,n,count,count<0 ? 0 : count) in
+  let t3=count>0 ? hl_long_trial(p+(t2&0),k,n,count,count-1) : 1 in
+  acc+(got==count && t1==1 && t2==1 && t3==1 ? 1 : 0);
+
+/// Invalid scalar bounds reject before touching fully-backed local input/output pointers.
+effect(mmap) fn hl_geometry(p:int)->int =
+  let a=hl_fill(p,64,165) in let b=hl_fill(p+64,64,165) in
+  let c=hl_fill(p+256,64,90) in let e=hl_fill(p+512,64,90) in
+  let u=std_text_hard_line_count_v1(p+16+((a+b+c+e)&0),-1) in
+  let v=std_text_hard_line_count_v1(p+16+(u&0),2147483648) in
+  let w=std_text_hard_line_tokenize_v1(p+16+(v&0),-1,p+272,0) in
+  let x=std_text_hard_line_tokenize_v1(p+16+(w&0),2147483648,p+272,0) in
+  let y=std_text_hard_line_tokenize_v1(p+16+(x&0),0,p+272,-1) in
+  let z=std_text_hard_line_tokenize_v1(p+16+(y&0),0,p+272,2147483648) in
+  std_text_hard_line_span_max_v1()==2147483647 && std_text_hard_line_record_size_v1()==24 &&
+  u==-3 && v==-3 && w==-3 && x==-3 && y==-3 && z==-3 &&
+  hl_eq(p+(z&0),p+64,64)==1 && hl_eq(p+256,p+512,64)==1 ? 1 : 0;
+
+/// Verify bounded caller-owned bytes only; no file, stream, decode or layout.
+effect(mmap,exit) fn main()->int =
+  let p=sys_mmap_rw(4194304) in p<=0 ? sys_exit(250) :
+  hl_geometry(p)!=1 ? sys_exit(1) :
+  iterate(hl_short_length,7,0,p)!=19531 ? sys_exit(2) :
+  iterate(hl_long_case,15,0,p)!=15 ? sys_exit(3) : sys_exit(0);

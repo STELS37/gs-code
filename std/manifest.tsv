@@ -143,3 +143,4 @@ std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0
 std/gmc_oracle	std/gmc_oracle.gs	verify	1	-	Consolidated GMC oracle module	tier2
 std/sha256_fast_stream	std/sha256_fast_stream.gs	crypto	1	-	Reusable zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers	tier1
 std/http_wal_mmap	std/http_wal_mmap.gs	net	1	-	Separated effect(mmap) HTTP header scan and WAL GSW1 chain helpers	tier1
+std/text-hard-line-tokenizer	std/text_lines.gs	core	1	-	Strict caller-owned byte-span LF/CRLF record tokenization; bare CR rejection and capacity-atomic output	tier2

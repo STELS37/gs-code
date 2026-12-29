@@ -17519,20 +17519,28 @@ std/cli_text_util.gs:137	std_cli_seen_before	(mask:int, bit:int) -> int	-	[cli t
 std/cli_text_util.gs:146	std_diff_bounds_ok	(a_lines:int, b_lines:int) -> int	-	[cli text util] std diff bounds ok. Params: (a_lines, b_lines). Returns: int (negative/non-zero signals contract error).
 std/cli_text_util.gs:150	std_diff_edit_distance_from_lcs	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff edit distance from lcs. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error
 std/cli_text_util.gs:154	std_diff_is_identical	(a_lines:int, b_lines:int, lcs_len:int) -> int	-	[cli text util] std diff is identical. Params: (a_lines, b_lines, lcs_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:164	std_fmt_hex_nibble	(n:int) -> int	-	[cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:168	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:172	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
-std/cli_text_util.gs:176	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	[cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:180	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:184	std_fmt_escape_len	(ch:int) -> int	-	[cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:189	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:193	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:197	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:201	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
-std/cli_text_util.gs:206	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
-std/cli_text_util.gs:208	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
-std/cli_text_util.gs:210	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
-std/cli_text_util.gs:213	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
+std/cli_text_util.gs:159	std_diff_lcs_workspace_words_v1	(b_len:int)->int	-	Counts 0..256 are admitted; all other counts return -1.
+std/cli_text_util.gs:163	std_diff_lcs_interval_fits_v1	(cap:int,off:int,n:int)->bool	-	Check a nonnegative abstract cell interval after the two reserved receipt cells.
+std/cli_text_util.gs:167	std_diff_lcs_intervals_disjoint_v1	(a:int,n:int,b:int,m:int)->bool	-	Compare two validated nonnegative mathematical cell intervals without end addition.
+std/cli_text_util.gs:175	std_diff_lcs_geometry_status_v1	(cap:int,a:int,n:int,b:int,m:int,w:int,wcap:int)->int	-	from both inputs; cells 0 and 1 are reserved, all offsets are in cells.
+std/cli_text_util.gs:186	std_diff_lcs_zero_v1	(s:ints,i:int,w:int)->ints	-	Clear one cell of the explicitly admitted LCS workspace prefix.
+std/cli_text_util.gs:191	std_diff_lcs_cell_v1	(s:ints,j:int,av:int,b:int,w:int,m:int)->ints	-	Save the old upper cell as the diagonal for the next column.
+std/cli_text_util.gs:198	std_diff_lcs_row_v1	(s:ints,i:int,a:int,b:int,w:int,m:int)->ints	-	Iterate one input scalar across the admitted second sequence.
+std/cli_text_util.gs:208	std_diff_lcs_region_v1	(s:ints,a:int,n:int,b:int,m:int,w:int,wcap:int)->ints	-	Time O(n*m), additional workspace m+2 caller cells, no external IO.
+std/cli_text_util.gs:225	std_fmt_hex_nibble	(n:int) -> int	-	[cli text util] std fmt hex nibble. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:229	std_fmt_hex_nibble_upper	(n:int) -> int	-	[cli text util] std fmt hex nibble upper. Params: (n). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:233	std_fmt_dec_digit_at	(val:int, pow10:int) -> int	-	Return ASCII magnitude digit at the positive scale, or -1 for a nonpositive scale.
+std/cli_text_util.gs:237	std_fmt_pad_width	(content_len:int, target_width:int) -> int	-	[cli text util] std fmt pad width. Params: (content_len, target_width). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:241	std_fmt_needs_json_escape	(ch:int) -> int	-	[cli text util] std fmt needs json escape. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:245	std_fmt_escape_len	(ch:int) -> int	-	[cli text util] std fmt escape len. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:250	std_fmt_csv_needs_quote	(ch:int) -> int	-	[cli text util] std fmt csv needs quote. Params: (ch). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:254	std_fmt_base64_padded_len	(raw_len:int) -> int	-	[cli text util] std fmt base64 padded len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:258	std_fmt_hex_byte_len	(raw_len:int) -> int	-	[cli text util] std fmt hex byte len. Params: (raw_len). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:262	std_fmt_base_valid	(base:int) -> int	-	[cli text util] std fmt base valid. Params: (base). Returns: int (negative/non-zero signals contract error).
+std/cli_text_util.gs:267	std_cli_max_argc	() -> int	-	Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+std/cli_text_util.gs:269	std_cli_ok	() -> int	-	Restored Wave 7 (4e6e0510e): CLI ok status code.
+std/cli_text_util.gs:271	std_cli_err_unknown	() -> int	-	Restored Wave 7 (4e6e0510e): CLI unknown error code.
+std/cli_text_util.gs:274	std_cli_max_arg_len	() -> int	-	Restored Wave 8 PQC-safe std helper `std_cli_max_arg_len`.
 std/codec_base.gs:18	std_base32_enc_len	(n:int) -> int	-	[codec base] std base32 enc len. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:20	std_base32_dec_max_len	(n:int) -> int	-	[codec base] std base32 dec max len. Params: (n). Returns: int (negative/non-zero signals contract error).
 std/codec_base.gs:22	std_base32_val	(c:int) -> int	-	[codec base] std base32 val. Params: (c). Returns: int (negative/non-zero signals contract error).
@@ -19318,10 +19326,10 @@ std/kv_wal_core.gs:758	wal_magic	() -> int	-	KV write-ahead log (WAL) core: wal 
 std/kv_wal_core.gs:760	wal_validate_header	(magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int) -> int	-	KV write-ahead log (WAL) core: wal validate header. params: (magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: 
 std/kv_wal_core.gs:769	std_kv_err_ok	() -> int	-	[kv wal core] Restored public zero-arg const getter (Wave 2, from 29d33589).
 std/kv_wal_core.gs:771	std_kv_is_key_head	(b:int) -> int	-	[kv wal core] Restored public key-head predicate (Wave 2, matches std_kv_is_key_char).
-std/math.gs:4	std_abs	(x:int) -> int	-	[math] std abs. Params: (x). Returns: int (negative/non-zero signals contract error).
-std/math.gs:6	std_min	(a:int, b:int) -> int	-	[math] std min. Params: (a, b). Returns: int (negative/non-zero signals contract error).
-std/math.gs:8	std_max	(a:int, b:int) -> int	-	[math] std max. Params: (a, b). Returns: int (negative/non-zero signals contract error).
-std/math.gs:10	std_clamp	(x:int, lo:int, hi:int) -> int	-	[math] std clamp. Params: (x, lo, hi). Returns: int (negative/non-zero signals contract error).
+std/math.gs:4	std_abs	(x:int) -> int	-	Return |x| for signed ints with a representable magnitude; INT64_MIN is outside this contract.
+std/math.gs:6	std_min	(a:int, b:int) -> int	-	Return the lesser of two signed ints; negative and zero results are valid.
+std/math.gs:8	std_max	(a:int, b:int) -> int	-	Return the greater of two signed ints; negative and zero results are valid.
+std/math.gs:10	std_clamp	(x:int, lo:int, hi:int) -> int	-	For lo <= hi, return x clipped to the inclusive interval [lo, hi]; reversed bounds are outside this contract.
 std/math.gs:12	std_mix_hash	(h:int, v:int) -> int	-	[math] std mix hash. Params: (h, v). Returns: int (negative/non-zero signals contract error).
 std/math.gs:16	std_wide_floor16_v1	(x:int)->int	-	Convert bounded signed radix-65536 column sum to Euclidean carry. Negative sums round down.
 std/math.gs:20	std_wide_top16_v1	(x:int)->int	-	Decode the signed highest 16-bit limb of an i64, with the other limbs unsigned.
@@ -20473,6 +20481,13 @@ std/test.gs:47	assert_rc	(st:int, out:int, rc:int, exp_rc:int, name:int) -> int	
 std/test.gs:52	assert_str_eq	(st:int, out:int, a:int, b:int, n:int, name:int) -> int	write,buf	[test] assert str eq. Params: (st, out, a, b, n, name). Returns: int (negative/non-zero signals contract error).
 std/test.gs:58	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -> int	write,buf	[test] assert sha256. Params: (st, out, ctx, exp_hex, name). Returns: int (negative/non-zero signals contract error).
 std/test.gs:65	test_finish	(st:int, out:int) -> int	write,buf	[test] test finish. Params: (st, out). Returns: int (negative/non-zero signals contract error).
+std/text_lines.gs:14	std_text_hard_line_span_max_v1	()->int	-	Maximum admitted byte-span length and record capacity for the v1 tokenizer.
+std/text_lines.gs:16	std_text_hard_line_record_size_v1	()->int	-	Return the byte stride of one v1 hard-line record (start, content length, separator width).
+std/text_lines.gs:19	text_hl_count_step_v1	(acc:int,i:int,p:int,n:int)->int	buf	Count LF ends while rejecting a CR not immediately followed by LF.
+std/text_lines.gs:26	std_text_hard_line_count_v1	(p:int,n:int)->int	buf	Count strict LF/CRLF records of a fully backed byte span; -2 bare CR, -3 invalid length, empty input 0.
+std/text_lines.gs:33	text_hl_write_v1	(out:int,index:int,start:int,length:int,separator:int)->int	buf	Write one admitted record at its caller-owned 24-byte output slot.
+std/text_lines.gs:43	text_hl_emit_step_v1	(state:int,i:int,p:int,out:int)->int	buf	Emit one record at a validated LF end, using width 2 when preceded by CR.
+std/text_lines.gs:52	std_text_hard_line_tokenize_v1	(p:int,n:int,out:int,capacity:int)->int	buf	Returns -3 for invalid scalar bounds, then -2 for bare CR, then -1 if record capacity is insufficient.
 std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:14	std_dt_is_leap_year	(year:int) -> int	-	Return 1 if year is divisible by 4 and not by 100 unless divisible by 400; integer years, no civil range validation.
@@ -31523,25 +31538,25 @@ tools/gs-gso-linker/gs_o32_backend.gs:1848	emit_mmap_rw	(b:int) -> int	buf	Emits
 tools/gs-gso-linker/gs_o32_backend.gs:1852	o32_direct_arity	(b:int,sid:int) -> int	buf	Invert assign_sym_step's entry/main numbering for a normal named call.
 tools/gs-gso-linker/gs_o32_backend.gs:1861	w22_gs_o32_backend_3631be_emit_call	(b:int, target_sid:int, nargs:int) -> int	-	Emits a direct or builtin call with System V AMD64 ABI lowering.
 tools/gs-gso-linker/gs_o32_backend.gs:1913	op_push	(b:int, kind:int, prec:int, val:int) -> int	buf	Pushes an operator and precedence entry onto the shunting-yard stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1920	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the precedence level of binary operator token op.
-tools/gs-gso-linker/gs_o32_backend.gs:1934	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
-tools/gs-gso-linker/gs_o32_backend.gs:1951	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
-tools/gs-gso-linker/gs_o32_backend.gs:1969	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
-tools/gs-gso-linker/gs_o32_backend.gs:1972	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1975	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
-tools/gs-gso-linker/gs_o32_backend.gs:1980	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
-tools/gs-gso-linker/gs_o32_backend.gs:1983	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:1992	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
-tools/gs-gso-linker/gs_o32_backend.gs:1999	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
-tools/gs-gso-linker/gs_o32_backend.gs:2011	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
-tools/gs-gso-linker/gs_o32_backend.gs:2019	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
-tools/gs-gso-linker/gs_o32_backend.gs:2025	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
-tools/gs-gso-linker/gs_o32_backend.gs:2036	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
-tools/gs-gso-linker/gs_o32_backend.gs:2049	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
-tools/gs-gso-linker/gs_o32_backend.gs:2057	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
-tools/gs-gso-linker/gs_o32_backend.gs:2066	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
-tools/gs-gso-linker/gs_o32_backend.gs:2084	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
-tools/gs-gso-linker/gs_o32_backend.gs:2107	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
+tools/gs-gso-linker/gs_o32_backend.gs:1919	w22_gs_o32_backend_3631be_op_prec	(ch:int) -> int	buf	Returns the authoritative precedence of an ordinary operator token.
+tools/gs-gso-linker/gs_o32_backend.gs:1935	op_pop_prec_step	(b:int, i:int) -> int	buf	Pops and emits operators with precedence >= current operator.
+tools/gs-gso-linker/gs_o32_backend.gs:1952	op_pop_lparen_step	(b:int, i:int) -> int	buf	Pops and emits operators until the matching left parenthesis.
+tools/gs-gso-linker/gs_o32_backend.gs:1970	err	(b:int, c:int) -> int	buf	Records a compiler error code and diagnostic location.
+tools/gs-gso-linker/gs_o32_backend.gs:1973	sq	(b:int, v:int) -> int	buf	Reads a 64-bit integer slot from compiler state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1976	set_st	(b:int, p:int, ex:int) -> int	buf	Updates a compiler state field in the state buffer.
+tools/gs-gso-linker/gs_o32_backend.gs:1981	b_wr64	(b:int, off:int, val:int) -> int	buf	Writes a little-endian 64-bit integer to buffer b at offset o.
+tools/gs-gso-linker/gs_o32_backend.gs:1984	flush_op0	(b:int) -> int	buf	Flushes a single pending operator from the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:1993	close_tern	(b:int) -> int	buf	Closes a ternary '? :' conditional expression and patches jumps.
+tools/gs-gso-linker/gs_o32_backend.gs:2000	push_binop	(b:int, prec:int, op:int, next_p:int) -> int	buf	Flushes higher-precedence ops and pushes a binary operator.
+tools/gs-gso-linker/gs_o32_backend.gs:2012	emit_store_var	(b:int, vidx:int) -> int	buf	Emits code storing rax into the specified local variable slot.
+tools/gs-gso-linker/gs_o32_backend.gs:2020	emit_store_block_var	(b:int,vidx:int) -> int	buf	bindings. Preserve the existing compact encoding when it is signed-eight-bit.
+tools/gs-gso-linker/gs_o32_backend.gs:2026	op_pop_colon_step	(b:int, i:int) -> int	buf	Pops operators until the matching ternary ':' token.
+tools/gs-gso-linker/gs_o32_backend.gs:2037	lex_finish_step	(b:int, _i:int) -> int	buf	Flushes a complete expression suffix up to its enclosing delimiter, including lexical body scopes.
+tools/gs-gso-linker/gs_o32_backend.gs:2050	lex_finish_needed	(b:int) -> int	buf	Whether the top expression marker can be completed without crossing the delimiter.
+tools/gs-gso-linker/gs_o32_backend.gs:2058	lex_finish_delimiter	(b:int) -> int	buf	Completes the expression suffix before an in, comma or ternary colon.
+tools/gs-gso-linker/gs_o32_backend.gs:2067	op_pop_all_step	(b:int, i:int) -> int	buf	Drains all remaining operators on the expression stack.
+tools/gs-gso-linker/gs_o32_backend.gs:2085	emit_str_step	(b:int, i:int) -> int	buf	Copies one decoded byte of a string literal into rodata.
+tools/gs-gso-linker/gs_o32_backend.gs:2108	emit_str_lit	(b:int, start_after_q:int, lim:int) -> int	buf	Emits a string literal into rodata and loads its address.
 tools/gs-gso-linker/gs_o32_backend.gs:2132	compile_expr_step	(b:int, i:int) -> int	buf	Compiles one token step of an expression using shunting-yard state.
 tools/gs-gso-linker/gs_o32_backend.gs:2336	compile_expr_step16	(b:int, i:int) -> int	buf	Unrolls up to 16 expression compilation steps per iteration.
 tools/gs-gso-linker/gs_o32_backend.gs:2343	compile_expr_range	(b:int, start:int, end_p:int) -> int	buf	Compiles an expression slice [start, end) leaving its value in rax.

@@ -1915,19 +1915,20 @@ fn op_push(b:int, kind:int, prec:int, val:int) -> int =
   let o = 212992 + top * 8 in
   sq(b, sb(b, o, kind) + sb(b, o + 1, prec) + bslice_put_u32_le(b, o + 4, val) + buf_set_u64(b, 144, top + 1));
 
-effect(mmap)
-/// Returns the precedence level of binary operator token op.
-fn w22_gs_o32_backend_3631be_op_prec(ch:int) -> int =
-  (ch == 126 || ch == 78) ? 8 : (
-  (ch == 42 || ch == 47 || ch == 37) ? 7 : (
-  (ch == 43 || ch == 45 || ch == 83 || ch == 82) ? 6 : (
-  (ch == 61 || ch == 33 || ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 5 : (
+/// Returns the authoritative precedence of an ordinary operator token.
+effect(mmap) fn w22_gs_o32_backend_3631be_op_prec(ch:int) -> int =
+  (ch == 126 || ch == 78) ? 10 : (
+  (ch == 42 || ch == 47 || ch == 37) ? 9 : (
+  (ch == 43 || ch == 45) ? 8 : (
+  (ch == 83 || ch == 82) ? 7 : (
+  (ch == 60 || ch == 76 || ch == 62 || ch == 71) ? 6 : (
+  (ch == 61 || ch == 33) ? 5 : (
   ch == 38 ? 4 : (
   ch == 94 ? 3 : (
   ch == 124 ? 2 : (
   ch == 65 ? 1 : (
   ch == 79 ? 0 : -1
-  ))))))));
+  ))))))))));
 
 effect(mmap)
 /// Pops and emits operators with precedence >= current operator.
@@ -2127,9 +2128,8 @@ fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   let b4 = _pj != 999999999 ? emit_u8(emit_u32(emit_b3(b3z, 72, 141, 5), 0 - (slen + 7)), 80) : b3z in
   sq(b4, buf_set_u64(b4, 176, buf_u64(b4, 64)) + buf_set_u64(b4, 232, 0));
 
-effect(mmap)
 /// Compiles one token step of an expression using shunting-yard state.
-fn compile_expr_step(b:int, i:int) -> int =
+effect(mmap) fn compile_expr_step(b:int, i:int) -> int =
   let p = buf_u64(b, 176) in
   let lim = buf_u64(b, 168) in
   let err = buf_u64(b, 72) in
@@ -2281,14 +2281,14 @@ fn compile_expr_step(b:int, i:int) -> int =
                 set_st(b2, p1 + 1, 0)
               ) : (
                 // Two-char comparisons: == != <= >=
-                (c == 61 && c1 == 61) ? push_binop(b, 5, 61, p1 + 2) : (
-                (c == 33 && c1 == 61) ? push_binop(b, 5, 33, p1 + 2) : (
-                (c == 60 && c1 == 60) ? push_binop(b, 6, 83, p1 + 2) : (
-                (c == 62 && c1 == 62) ? push_binop(b, 6, 82, p1 + 2) : (
-                (c == 60 && c1 == 61) ? push_binop(b, 5, 76, p1 + 2) : (
-                (c == 62 && c1 == 61) ? push_binop(b, 5, 71, p1 + 2) : (
-                (c == 38 && c1 == 38) ? push_binop(b, 1, 65, p1 + 2) : (
-                (c == 124 && c1 == 124) ? push_binop(b, 0, 79, p1 + 2) : (
+                (c == 61 && c1 == 61) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(61), 61, p1 + 2) : (
+                (c == 33 && c1 == 61) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(33), 33, p1 + 2) : (
+                (c == 60 && c1 == 60) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(83), 83, p1 + 2) : (
+                (c == 62 && c1 == 62) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(82), 82, p1 + 2) : (
+                (c == 60 && c1 == 61) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(76), 76, p1 + 2) : (
+                (c == 62 && c1 == 61) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(71), 71, p1 + 2) : (
+                (c == 38 && c1 == 38) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(65), 65, p1 + 2) : (
+                (c == 124 && c1 == 124) ? push_binop(b, w22_gs_o32_backend_3631be_op_prec(79), 79, p1 + 2) : (
                 c == 63 ? (
                   let b1 = flush_op0(b) in
                   let b2 = op_push(b1, 3, 0, 63) in
@@ -2313,10 +2313,10 @@ fn compile_expr_step(b:int, i:int) -> int =
                   ) : (err(b1c, 51))
                 ) : (
                 // Single-char operators: + - * / % & | ^ < >
-                (c == 33 && c1 != 61 && buf_u64(b, 232) == 1) ? set_st(op_push(b, 1, 8, 78), p1 + 1, 1) : (
+                (c == 33 && c1 != 61 && buf_u64(b, 232) == 1) ? set_st(op_push(b, 1, w22_gs_o32_backend_3631be_op_prec(78), 78), p1 + 1, 1) : (
                 (c == 43 || c == 45 || c == 42 || c == 47 || c == 37 || c == 38 || c == 124 || c == 94 || c == 60 || c == 62) ? (
                   (c == 45 && buf_u64(b, 232) == 1) ? (
-                    let b1 = op_push(b, 1, 8, 126) in
+                    let b1 = op_push(b, 1, w22_gs_o32_backend_3631be_op_prec(126), 126) in
                     set_st(b1, p1 + 1, 1)
                   ) : (
                     push_binop(b, w22_gs_o32_backend_3631be_op_prec(c), c, p1 + 1)
@@ -2951,9 +2951,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, block brace line-comment scanning, long line-comment continuation, block statement semicolon trivia, and predicate parenthesis comment scanning changed.
+/// Compiler cache record epoch: frame stores, call ABI, lexical visibility, fn trivia, decimal padding, header body markers, effect opener trivia, quoted import spacing, block brace line-comment scanning, long line-comment continuation, block statement semicolon trivia, predicate parenthesis comment scanning, and operator binding ranks changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 13;
+fn o32_cas_format_epoch() -> int = 14;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.

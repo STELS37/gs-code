@@ -1,0 +1,35 @@
+Native/O32 relational and equality operator binding (v1)
+
+The canonical source syntax descriptors place ordered comparisons
+above equality, and the current native route executes equality or
+inequality of two pure ordered comparison results accordingly. The
+former O32 table assigned both families the same rank; its existing
+left-associative reduction produced different accepted results for
+ordinary native-valid unparenthesized source.
+
+The shared rank correction separates ordered comparison above equality
+while preserving every other prior distinct rank relation. It also
+separates the independently proven shift/additive binding issue (see
+the shift/additive fixture). Ordinary double-character and unary
+dispatch uses the same authoritative rank helper as the existing
+ordinary single-character dispatch. Equality and comparison opcode
+emission, bitwise/logical operators, truthiness, ternary/stack marker
+behavior, and direct ordered comparison chain behavior remain
+unchanged. Cache record epoch 14 separates previous emitted artifacts.
+
+The finite fixture checks 32 relation/equality/relation shapes with 15
+exact signed input quadruples each, both unparenthesized and explicitly
+grouped (960 pure scalar cases per route). Native and corrected O32
+must match the independent boolean comparison oracle. The previous O32
+unparenthesized route followed its shared-rank left association in
+480/480 observations, 200 of which disagreed with the declared/native
+binding. Explicit grouping was already correct. Two deterministic
+native binaries, two O32 emitters and two local linked test images per
+value must agree; compiler artifacts are checked zero-libc and section
+graphs/warm sections retained.
+
+No direct ordered-relation chain admission, shared middle operand
+evaluation or short-circuit side-effect behavior is asserted or
+changed. The separate chain role mismatch remains an OPEN contract.
+No new mixed integer/boolean grammar, shift mode, production linker,
+deployment or cross-target assertion is made.

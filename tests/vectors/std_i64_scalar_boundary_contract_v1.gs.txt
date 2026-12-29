@@ -1,0 +1,59 @@
+import "std/math.gs"
+
+/// Exact output characterization for abs on its representable signed input domain.
+fn sc_abs_valid(x:int)->bool =
+  let a=std_abs(x) in a>=0 && (a==x || a==0-x);
+
+/// Exact order statistics: extrema must be members of the input pair and bound both inputs.
+fn sc_order_valid(a:int,b:int)->bool =
+  let lo=std_min(a,b) in let hi=std_max(a,b) in
+  lo<=a && lo<=b && hi>=a && hi>=b && (lo==a || lo==b) && (hi==a || hi==b);
+
+/// For ordered bounds the clipped result is unique and must lie in the closed interval.
+fn sc_clamp_valid(x:int,lo:int,hi:int)->bool =
+  let y=std_clamp(x,lo,hi) in
+  y>=lo && y<=hi && (y==x || (x<lo && y==lo) || (x>hi && y==hi));
+
+fn sc_abs_dense(ok:int,i:int)->int = ok==1 && sc_abs_valid(i-4096) ? 1:0;
+fn sc_abs_pow(ok:int,i:int)->int =
+  let v=(1<<(i/3))+(i%3)-1 in ok==1 && sc_abs_valid(v) && sc_abs_valid(0-v) ? 1:0;
+fn sc_order_dense(ok:int,i:int)->int =
+  ok==1 && sc_order_valid(i/129-64,i%129-64) ? 1:0;
+fn sc_clamp_dense(ok:int,i:int)->int =
+  let x=i/1089-16 in let lo=(i/33)%33-16 in let hi=i%33-16 in
+  ok==1 && (lo>hi || sc_clamp_valid(x,lo,hi)) ? 1:0;
+
+fn sc_wide(i:int)->int =
+  i==0 ? (-9223372036854775807-1) :
+  i==1 ? -9223372036854775807 :
+  i==2 ? -4611686018427387904 :
+  i==3 ? -4294967297 :
+  i==4 ? -4294967296 :
+  i==5 ? -65536 :
+  i==6 ? -2 :
+  i==7 ? -1 :
+  i==8 ? 0 :
+  i==9 ? 1 :
+  i==10 ? 2 :
+  i==11 ? 65536 :
+  i==12 ? 4294967296 :
+  i==13 ? 4294967297 :
+  i==14 ? 4611686018427387904 :
+  i==15 ? 9223372036854775806 : 9223372036854775807;
+
+fn sc_order_wide(ok:int,i:int)->int =
+  ok==1 && sc_order_valid(sc_wide(i/17),sc_wide(i%17)) ? 1:0;
+fn sc_clamp_wide(ok:int,i:int)->int =
+  let x=sc_wide(i/289) in let lo=sc_wide((i/17)%17) in let hi=sc_wide(i%17) in
+  ok==1 && (lo>hi || sc_clamp_valid(x,lo,hi)) ? 1:0;
+fn sc_abs_wide(ok:int,i:int)->int =
+  ok==1 && sc_abs_valid(sc_wide(i+1)) ? 1:0;
+
+effect(exit) fn main()->int =
+  sys_exit(iterate(sc_abs_dense,8193,1)!=1 ? 1 :
+    iterate(sc_abs_pow,189,1)!=1 ? 2 :
+    iterate(sc_order_dense,16641,1)!=1 ? 3 :
+    iterate(sc_clamp_dense,35937,1)!=1 ? 4 :
+    iterate(sc_order_wide,289,1)!=1 ? 5 :
+    iterate(sc_clamp_wide,4913,1)!=1 ? 6 :
+    iterate(sc_abs_wide,16,1)!=1 ? 7 : 0);

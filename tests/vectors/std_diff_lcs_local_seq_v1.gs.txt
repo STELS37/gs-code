@@ -1,0 +1,7 @@
+import "std/cli_text_util.gs"
+
+/// Synthetic 1024-cell caller-owned region. Metadata selects fully backed lanes
+/// and declared workspace. Receipt at cells 0/1 is reserved independently.
+fn main(s:ints)->ints ensures ints_len(result)==ints_len(s) =
+  std_diff_lcs_region_v1(s,ints_get(s,1016,0),ints_get(s,1017,0),
+    ints_get(s,1018,0),ints_get(s,1019,0),ints_get(s,1020,0),ints_get(s,1021,0));

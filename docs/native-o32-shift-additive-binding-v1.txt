@@ -1,0 +1,38 @@
+Native/O32 shift and additive operator binding (v1)
+
+The current native scalar expression route binds additive + and -
+more tightly than << and >>. The former O32 rank table gave both
+families the same rank, and its left-associative reduction therefore
+mis-grouped valid shift-right-operand expressions. Explicit grouping
+and additive-before-shift observations established the intended narrow
+binding correction without requiring a different shift semantics.
+
+The correction expands the existing integer rank scale to separate
+the two formerly tied families, retaining all other preexisting strict
+relative rank order. Equality and ordered comparison are also separated
+according to their independent declared/native binding (see the
+relational-equality binding fixture). One authoritative rank function
+now serves ordinary single-character, double-character and unary
+operator dispatch; no duplicate rank constants remain in those ten
+former direct double-character/unary sites. Operator token recognition,
+stack marker kinds, binary/unary opcode emission, shift count handling,
+existing native logical SHR versus O32 arithmetic SHR behavior, and
+ordered-chain behavior are not changed. Cache record epoch 14 prevents
+reuse of earlier incorrect emitted objects.
+
+The rank fixture checks all 256 byte tokens and two outside values,
+with the existing and corrected rank tables. Prior distinct relative
+levels remain ordered, and only the two previously tied families split.
+The shift fixture checks 216 ordinary local representable expressions:
+72 implicit and 144 explicit-grouped cases, including all combinations
+of +/- with << and >> on nonnegative shift operands and bounded counts.
+The corrected native and O32 values must match independent grouping
+oracles; 32 old implicit right-side additive observations differed.
+Two deterministic native binaries, two O32 emitters and two local
+linked test images per value must agree; compiler artifacts are checked
+zero-libc, exact section graphs and warm sections are retained.
+
+This finite local x86_64 scalar proof is not a new shift exception,
+right-shift profile, general operator grammar, production linker,
+deployment or cross-target assertion. The separate ordered-relation
+chain role contract remains unresolved.
