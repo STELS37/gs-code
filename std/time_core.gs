@@ -10,7 +10,7 @@ import "std/math.gs"
 fn std_dt_seconds_per_day() -> int = 86400;
 /// [time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn std_dt_seconds_per_hour() -> int = 3600;
-/// [time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
+/// Return 1 if year is divisible by 4 and not by 100 unless divisible by 400; integer years, no civil range validation.
 fn std_dt_is_leap_year(year:int) -> int =
   ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) ? 1 : 0;
 // === end std/datetime.gs ===
@@ -19,15 +19,15 @@ fn std_dt_is_leap_year(year:int) -> int =
 // Canonical GS Standard Library: std/time (ABI v1)
 // RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc).
 
-/// [time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
+/// Return Gregorian month length 28..31 for month 1..12 (any integer year); return 0 for other months.
 fn std_time_days_in_month(year:int, month:int) -> int =
   month == 2 ? (std_dt_is_leap_year(year) == 1 ? 29 : 28) :
   ((month == 4 || month == 6 || month == 9 || month == 11) ? 30 :
   ((month >= 1 && month <= 12) ? 31 : 0));
 
-/// [time core] std time is valid date. Params: (year, month, day). Returns: int (negative/non-zero signals contract error).
+/// Return 1 for valid proleptic Gregorian dates in astronomical years 0000..9999; otherwise 0.
 fn std_time_is_valid_date(year:int, month:int, day:int) -> int =
-  (year >= 1 && year <= 9999 && month >= 1 && month <= 12 &&
+  (year >= 0 && year <= 9999 && month >= 1 && month <= 12 &&
    day >= 1 && day <= std_time_days_in_month(year, month)) ? 1 : 0;
 
 /// [time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).

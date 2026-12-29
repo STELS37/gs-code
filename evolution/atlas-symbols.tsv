@@ -20432,9 +20432,9 @@ std/test.gs:58	assert_sha256	(st:int, out:int, ctx:int, exp_hex:int, name:int) -
 std/test.gs:65	test_finish	(st:int, out:int) -> int	write,buf	[test] test finish. Params: (st, out). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:10	std_dt_seconds_per_day	() -> int	-	[time core] std dt seconds per day. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:12	std_dt_seconds_per_hour	() -> int	-	[time core] std dt seconds per hour. Params: (none). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:14	std_dt_is_leap_year	(year:int) -> int	-	[time core] std dt is leap year. Params: (year). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:23	std_time_days_in_month	(year:int, month:int) -> int	-	[time core] std time days in month. Params: (year, month). Returns: int (negative/non-zero signals contract error).
-std/time_core.gs:29	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	[time core] std time is valid date. Params: (year, month, day). Returns: int (negative/non-zero signals contract error).
+std/time_core.gs:14	std_dt_is_leap_year	(year:int) -> int	-	Return 1 if year is divisible by 4 and not by 100 unless divisible by 400; integer years, no civil range validation.
+std/time_core.gs:23	std_time_days_in_month	(year:int, month:int) -> int	-	Return Gregorian month length 28..31 for month 1..12 (any integer year); return 0 for other months.
+std/time_core.gs:29	std_time_is_valid_date	(year:int, month:int, day:int) -> int	-	Return 1 for valid proleptic Gregorian dates in astronomical years 0000..9999; otherwise 0.
 std/time_core.gs:34	std_time_is_valid_hms	(hour:int, min:int, sec:int) -> int	-	[time core] std time is valid hms. Params: (hour, min, sec). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:38	std_time_is_valid_offset	(sign:int, oh:int, om:int) -> int	-	[time core] std time is valid offset. Params: (sign, oh, om). Returns: int (negative/non-zero signals contract error).
 std/time_core.gs:47	std_tz_width_bytes	(tag:int) -> int	-	[time core] std tz width bytes. Params: (tag). Returns: int (negative/non-zero signals contract error).
