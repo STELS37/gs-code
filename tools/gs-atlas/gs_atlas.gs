@@ -2917,7 +2917,8 @@ effect(mmap, fs_rw) fn ga_next_ready_step(st:int, i:int, rm_buf:int) -> int =
     let prio = d_ok == 0 ? 3 : (unlk == 0 ? 2 : (is_open == 1 ? 0 : 1)) in
     let best_p = buf_u64(st, 16) in
     let take = ((is_open == 1 || is_ip == 1) && t4 > t3 && prio < 2 && prio < best_p) ? 1 : 0 in
-    let win = sc + 384 in
+    // Keep the saved display tuple beyond nested dependency comparison scratch (sc+400..423).
+    let win = sc + 448 in
     let ub = take == 1 ? (
       ga_put64(st, 16, prio) + ga_put64(win, 0, pos) + ga_put64(win, 8, t1) +
       ga_put64(win, 16, t2) + ga_put64(win, 24, t3) + ga_put64(win, 32, t4)
@@ -2935,7 +2936,7 @@ effect(mmap, fs_ro, fs_rw, fsync, close) fn ga_write_next_ready(fd:int, rm_buf:i
             ga_put64(st, 24, sc) + ga_put64(st, 32, fd) in
     let r = iterate(ga_next_ready_step, 256, st + (u & 0), rm_buf) in
     buf_u64(r, 16) >= 2 ? 0 : (
-      let win = sc + 384 in
+      let win = sc + 448 in
       let bp = buf_u64(win, 0) in let bt1 = buf_u64(win, 8) in let bt2 = buf_u64(win, 16) in
       let bt3 = buf_u64(win, 24) in let bt4 = buf_u64(win, 32) in
       (sys_write(fd, "\n  NEXT_READY: ", 15) +

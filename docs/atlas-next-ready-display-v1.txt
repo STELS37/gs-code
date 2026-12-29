@@ -1,0 +1,26 @@
+GS Atlas static NEXT_READY display: saved tuple isolation (v1)
+
+The bounded passive display helper saves the chosen row's byte offsets and
+later emits an ID/target_path/gate tuple. A nested equality helper uses
+scratch offsets 400, 408 and 416 relative to the same scratch base.
+The former saved offsets overlapped those three fields, so a later valid
+dependency comparison could replace target/gate endpoints even when the
+saved row ID and selection remained unchanged.
+
+The correction moves the same 40-byte saved tuple from scratch offsets
+384..423 to 448..487 in both its producer and consumer. No row traversal,
+priority, ownership, dependency, status, synchronization, command dispatch,
+or other behavior is changed. The new range is disjoint from the nested
+comparison cells; it fits the existing scratch allocation.
+
+The regression validates only the extracted 16-function passive projection
+closure using an isolated stdin regular file and stdout. It builds two
+byte-identical zero-libc binaries, runs all 68 deterministic ordinary
+synthetic cases on each, and compares exact output bytes to the fixture
+and a separate small oracle. Cases include dependency identifier lengths
+1..96, 1..16 dependency entries, up to 255 data rows plus a header, normal
+no-output cases and the first/last rows. It does not invoke Atlas CLI/
+sync/check, inspect live state, assign work, or prove queue behavior.
+Rows/dependencies beyond the existing traversal bounds, large roadmap
+read limits, malformed metadata handling, and actual boot regeneration
+remain separate concerns and are not claimed solved by this change.
