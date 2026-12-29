@@ -4,15 +4,15 @@
 // feeding directly into tools/gs-gso-linker/gs_chunk_cache.gs (link|link-verify).
 //
 // Supported per function (expression or block body):
-//   fn f(p0:int, ..., p5:int) -> int = <expr>;
-//   fn f(p0:int, ..., p5:int) -> int = {
+//   fn f(p0:int, ..., p19:int) -> int = <expr>; (0..20 ordinary parameters)
+//   fn f(p0:int, ..., p19:int) -> int = {
 //     let x = <expr>;
 //     x = <expr>;
 //     if (<cond>) { ... } else { ... }
 //     while (<cond>) { ... }
 //     return <expr>;
 //   };
-//   <expr>: ints, unary '-', vars/params, parens, + - * & | ^ == != < <= > >=, calls f(a0..a5)
+//   <expr>: ints, unary '-', vars/params, parens, + - * & | ^ == != < <= > >=, direct calls f(a0..a19) with exact declared arity.
 //   Entry function `main` is always assigned sym_id = 0 for _start linkage.
 //
 // Zero external hand-written manifest, zero direct recursion (iterate-only), O_NOFOLLOW=0x20000, zero libc.
@@ -716,6 +716,13 @@ fn is_kw10(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:i
    buf_byte(b, 2621440 + off + 4) == c4 && buf_byte(b, 2621440 + off + 5) == c5 && buf_byte(b, 2621440 + off + 6) == c6 && buf_byte(b, 2621440 + off + 7) == c7 &&
    buf_byte(b, 2621440 + off + 8) == c8 && buf_byte(b, 2621440 + off + 9) == c9) ? 1 : 0 : 0;
 
+/// Maximum ordinary named function parameters handled by the O32 save path.
+fn o32_max_params() -> int = 20;
+/// Existing frame reservation: 1024 eight-byte locals, then 64 call scratch slots.
+fn o32_frame_bytes() -> int = (1024+64)*8;
+/// Extra call arguments use the reserved scratch region below all locals.
+fn o32_call_scratch_disp(k:int) -> int = 0-(1024*8+(k+1)*8);
+
 effect(mmap)
 /// Parses one function parameter declaration into the parameter table.
 fn parse_params_step(b:int, i:int) -> int =
@@ -736,11 +743,11 @@ fn parse_params_step(b:int, i:int) -> int =
             let fn_idx = buf_u64(b, 120) in
             let ent = 2097152 + fn_idx * 128 in
             let np = bslice_get_u32_le(b, ent + 12) in
-            let _sp = np < 20 ? (
+            let _sp = np < o32_max_params() ? (
               bslice_put_u32_le(b, 2320000 + fn_idx * 256 + np * 4, p1) +
               bslice_put_u32_le(b, 2320000 + fn_idx * 256 + 128 + np * 4, plen) +
               bslice_put_u32_le(b, ent + 12, np + 1)
-            ) : 0 in
+            ) : buf_set_u64(b,72,55) in
             let p2 = _sp != 999999999 ? w22_gs_o32_backend_3631be_skip_ws(b, e_id, lim) : e_id in
             let t_start = (p2 < lim && buf_byte(b, 2621440 + p2) == 58) ? w22_gs_o32_backend_3631be_skip_ws(b, p2 + 1, lim) : p2 in
             let p3 = (p2 < lim && buf_byte(b, 2621440 + p2) == 58) ? scan_ident_end(b, t_start, lim) : p2 in
@@ -810,7 +817,7 @@ effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
   let p = buf_u64(b, 176) in
   let lim = buf_u64(b, 168) in
-  p >= lim ? b : (
+  (buf_u64(b,72) != 0 || p >= lim) ? b : (
     let p1 = w22_gs_o32_backend_3631be_skip_ws(b, p, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       let p1e = (p1 + 6 < lim &&
@@ -1165,13 +1172,13 @@ fn emit_pop_args_step(b:int, i:int) -> int =
 effect(mmap)
 /// Saves one extra stack-passed call argument into temporary space.
 fn emit_save_stk_arg_step(b:int, k:int) -> int =
-  let disp = 0 - (2056 + k * 8) in
+  let disp = o32_call_scratch_disp(k) in
   emit_u32(emit_b4(b,88,72,137,133), disp);
 
 effect(mmap)
 /// Pushes one extra call argument onto the machine stack.
 fn emit_push_stk_arg_step(b:int, k:int) -> int =
-  let disp = 0 - (2056 + k * 8) in
+  let disp = o32_call_scratch_disp(k) in
   emit_u32(emit_b2(b, 255, 181), disp);
 
 /// Resolves constant compatibility intrinsics (part C).
@@ -1580,8 +1587,19 @@ effect(mmap)
 fn emit_mmap_rw(b:int) -> int =
   emit_q(emit_q(emit_q(emit_q(b, 16022188382), -4086735186859738559), -3949298432413270080), 5766031390592207288);
 
+/// Invert assign_sym_step's entry/main numbering for a normal named call.
+effect(mmap) fn o32_direct_arity(b:int,sid:int) -> int =
+  let mi = buf_u64(b,208) in
+  let idx = mi < 0 ? sid-1 : (sid == 0 ? mi : (sid <= mi ? sid-1 : sid)) in
+  (sid < 0 || idx < 0 || idx >= buf_u64(b,48)) ? (0-1) : (
+    let ent = 2097152 + idx*128 in
+    bslice_get_u32_le(b,ent) == sid ? bslice_get_u32_le(b,ent+12) : (0-1)
+  );
+
 /// Emits a direct or builtin call with System V AMD64 ABI lowering.
 fn w22_gs_o32_backend_3631be_emit_call(b:int, target_sid:int, nargs:int) -> int =
+  (target_sid >= 0 && (nargs < 0 || nargs > o32_max_params() || o32_direct_arity(b,target_sid) != nargs)) ?
+    err(b,55) :
   target_sid == -2 ? emit_u8(emit_u32(emit_b3(b, 72, 141, 133), 0 - 456), 80) : (
   target_sid == -3 ? emit_b4(emit_b3(b, 91, 88, 72), 139, 4, 216, 80) : (
   target_sid == -4 ? emit_b4(emit_b4(b, 89, 91, 88, 72), 137, 12, 216, 81) : (
@@ -2320,7 +2338,7 @@ fn save_param_step(b:int, i:int) -> int =
   i == 3 ? emit_b4(b, 72, 137, 77, disp) : (
   i == 4 ? emit_b4(b, 76, 137, 69, disp) : (
   i == 5 ? emit_b4(b, 76, 137, 77, disp) : (
-  i < 20 ? emit_u32(emit_b3(emit_b4(b, 72, 139, 69, 16 + (i - 6) * 8), 72, 137, 133), d32) : b
+  i < o32_max_params() ? emit_u32(emit_b3(emit_b4(b, 72, 139, 69, 16 + (i - 6) * 8), 72, 137, 133), d32) : b
   ))))));
 
 effect(mmap)
@@ -2444,7 +2462,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       buf_set_u64(b, 3825992, buf_u64(b, 3825992) + 1) in
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 8704 (1024 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
-    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 8704) in
+    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), o32_frame_bytes()) in
     let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16 && has_eff == 0) ? emit_stdin_frame_abi(b1, nparams, 1) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, buf_set_u64(b2, 240, body_off) + buf_set_u64(b2, 248, body_off + body_len))) in
@@ -2655,9 +2673,9 @@ fn cas_record_chk(b:int, man_len:int) -> int =
   let b3 = man_len > 0 ? cas_hash_range(b2, 3670080, man_len) : b2 in
   buf_u64(b3, 3669960) ^ buf_u64(b3, 3669968);
 
-/// Compiler cache record epoch: frame-store instruction encoding changed.
+/// Compiler cache record epoch: block-frame stores and call ABI changed.
 /// Old records are misses, not executable output of the corrected backend.
-fn o32_cas_format_epoch() -> int = 2;
+fn o32_cas_format_epoch() -> int = 3;
 
 effect(mmap, openat, read, write, close)
 /// Attempts to reuse a cached object slab bundle on exact CAS key match.
@@ -2981,6 +2999,9 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
       let b3 = buf_u64(bp5, 176) >= src_len ? bp5 : iterate(parse_fns_step, 2304, bp5) in
       let nfns = buf_u64(b3, 48) in
       let main_idx = buf_u64(b3, 208) in
+      (buf_u64(b3,72) == 55) ? (
+        sq(55,sys_write(1,"O32_EMIT_ERR=ARITY\n",19))
+      ) :
       (nfns <= 0 || (is_lib == 0 && main_idx < 0)) ? (
         sq(3, sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28))
       ) : (
@@ -2989,7 +3010,8 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
         let b5 = iterate(emit_fn_ordered_step, nfns, b4) in
         let err = buf_u64(b5, 72) in
         err != 0 ? (
-          sq(err, sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21))
+          err == 55 ? sq(55,sys_write(1,"O32_EMIT_ERR=ARITY\n",19)) :
+            sq(err, sys_write(1, "O32_EMIT_ERR=CODEGEN\n", 21))
         ) : (
           let b5f = flush_mod_slab(b5, buf_u64(b5, 720008)) in
           let b5s = build_slabs_man_path(b5f) in

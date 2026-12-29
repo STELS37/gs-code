@@ -1,0 +1,33 @@
+O32 ordinary named direct call arity and stack arguments (v1)
+
+This x86-64 O32 backend uses six register argument positions and the
+existing stack-passed scalar positions for further ordinary named function
+parameters. The tested O32 direct named contract is 0..20 formal and actual
+parameters, with exact declared arity. A formal beyond 20 or a mismatch in
+an ordinary named direct call now rejects with rc55 O32_EMIT_ERR=ARITY;
+no successful new manifest is emitted on a fresh compile. Builtins,
+indirect function pointer invocation, complete external C ABI compliance,
+and arbitrary larger arities are not added by this change.
+
+Extra call argument scratch uses the reserved region after all 1024 local
+slots in the existing frame, not any live local binding. The ordinary
+argument storage and frame reservation use that same layout. Prior block
+local encoding correction is required; this slice checks calls with stack
+arguments while live locals occupy the high frame positions, including
+the existing largest local frame. Both internal calls and test-local
+register/stack argument setup are checked for exact signed i64 results.
+
+Native seed compiler comparison is explicitly bounded separately from O32:
+this matrix checks native ordinary source parity for 6, 7, 8, 12, 16, 17,
+18 parameters and selected nested/zero/repeated calls. O32 tests include
+19 and 20 parameters, and a bounded recursive case. No native 19/20 or
+recursive acceptance is inferred. The legacy archived ABI admission
+predicate is not executable proof of direct calls at its displayed max64.
+A role-specific broader arity policy and full ABI proof remain separate.
+
+The compiler cache record epoch is advanced again for corrected calls and
+frame scratch. Earlier epochs miss and regenerate; warm same-epoch hits
+remain valid. No live cache clearing or service modification is required.
+The bounded fixture links emitted local sections with a finite test-only
+relocation harness and executes the known ordinary programs. This does
+not certify a production linker, every external ABI obligation, or rollout.
