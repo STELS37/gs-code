@@ -18,11 +18,23 @@ jobs:
         with:
           fetch-depth: 0
       - name: Phase 0 moratorium & self-host doctor/fixed-point
+        shell: bash
+        env:
+          GS_EVENT_NAME: ${{ github.event_name }}
+          GS_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -euo pipefail
           mkdir -p .gs-cache/cas
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --self-test
-          [ "${{ github.event_name }}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/${{ github.base_ref }}" || true
+          if [ "$GS_EVENT_NAME" = "pull_request" ]; then
+            test -n "$GS_BASE_SHA"
+            D="$(mktemp)"
+            trap 'rm -f -- "$D"' EXIT
+            git diff --name-only --diff-filter=A "$GS_BASE_SHA" HEAD > "$D"
+            test "$(wc -c < "$D")" -lt 61440
+            env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --check-list < "$D"
+          fi
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --doctor
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --fixed-point
       - name: Control-plane graph & smart verify
