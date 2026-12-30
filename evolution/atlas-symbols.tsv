@@ -37632,6 +37632,54 @@ tools/gs-release/gs_release_verify.gs:492	rv_read_chunk_step	(b:int, i:int, _u:i
 tools/gs-release/gs_release_verify.gs:504	rv_cmp_hex_step	(b:int, i:int) -> int	buf	Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
 tools/gs-release/gs_release_verify.gs:512	verify_tarball_sha	(b:int) -> int	mmap, openat, read, close	Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
 tools/gs-release/gs_release_verify.gs:534	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify argv[1] manifest, and when argv[2] tarball is given verify real SHA-256.
+tools/gs-release/gs_run_worktree.gs:6	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-release/gs_run_worktree.gs:10	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at byte offset off (RMW u64).
+tools/gs-release/gs_run_worktree.gs:19	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to output buffer at arena[65536 + cur], cursor at 4224.
+tools/gs-release/gs_run_worktree.gs:26	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[4232].
+tools/gs-release/gs_run_worktree.gs:30	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to output buffer.
+tools/gs-release/gs_run_worktree.gs:35	out_slice_step	(b: int, i: int) -> int	buf	Copy byte i of arena[arena[4240] + i] into output buffer.
+tools/gs-release/gs_run_worktree.gs:39	out_slice	(b: int, off: int, slen: int) -> int	buf	Append arena[off .. off + slen) to output buffer.
+tools/gs-release/gs_run_worktree.gs:45	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[4312..4471].
+tools/gs-release/gs_run_worktree.gs:56	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into output buffer.
+tools/gs-release/gs_run_worktree.gs:62	out_dec	(b: int, val: int) -> int	buf	Emit signed integer val as ASCII base-10.
+tools/gs-release/gs_run_worktree.gs:73	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[4192]) to arena[arena[4200] + i].
+tools/gs-release/gs_run_worktree.gs:82	copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn], storing len at 4216.
+tools/gs-release/gs_run_worktree.gs:92	eq_q_step	(b: int, i: int) -> int	buf	Compare byte i at arena[arena[4272]+i] against byte i of qword at arena[4232].
+tools/gs-release/gs_run_worktree.gs:99	eq_q	(b: int, off: int, qval: int, n: int) -> int	buf	Return 1 if arena[off..off+n) equals packed qword qval, else 0.
+tools/gs-release/gs_run_worktree.gs:107	parse_int_step	(b: int, i: int) -> int	buf	Parse ASCII signed integer digit at offset arena[4272] + i.
+tools/gs-release/gs_run_worktree.gs:118	parse_int	(b: int, off: int, n: int) -> int	buf	Parse decimal integer from arena[off..off+n); returns 999999 on error.
+tools/gs-release/gs_run_worktree.gs:131	is_opt_repo	(b: int, n: int) -> int	buf	Match --repo (6 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:135	is_opt_ref	(b: int, n: int) -> int	buf	Match --ref (5 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:139	is_opt_class	(b: int, n: int) -> int	buf	Match --class (7 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:143	is_opt_slots	(b: int, n: int) -> int	buf	Match --slots (7 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:147	is_opt_dryrun	(b: int, n: int) -> int	buf	Match --dry-run (9 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:153	is_opt_help	(b: int, n: int) -> int	buf	Match --help (6 bytes) or -h (2 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:158	is_opt_dd	(b: int, n: int) -> int	buf	Match end-of-options -- (2 bytes) at arena[1664].
+tools/gs-release/gs_run_worktree.gs:162	init_defaults	(b: int) -> int	buf	Store default "HEAD" into ref slot and "gs" into class slot and "4" into slots.
+tools/gs-release/gs_run_worktree.gs:173	parse_argv_step	(b: int, i: int) -> int	buf	Parse one argv element at index i+1.
+tools/gs-release/gs_run_worktree.gs:212	has_git_dir	(b: int) -> int	buf, openat, close	Check if <repo>/.git exists and is a directory via sys_openat(O_RDONLY|O_DIRECTORY).
+tools/gs-release/gs_run_worktree.gs:224	emit_usage	(b: int) -> int	buf	Emit exact gs-run-worktree usage line.
+tools/gs-release/gs_run_worktree.gs:242	emit_unk_pre	(b: int) -> int	buf	Emit Unknown arg: prefix.
+tools/gs-release/gs_run_worktree.gs:246	emit_bad_slots_pre	(b: int) -> int	buf	Emit Invalid --slots ( prefix.
+tools/gs-release/gs_run_worktree.gs:251	emit_bad_slots_suf	(b: int) -> int	buf	Emit ): expected 1..4 suffix.
+tools/gs-release/gs_run_worktree.gs:256	emit_err_repo	(b: int) -> int	buf	Emit invalid --repo error.
+tools/gs-release/gs_run_worktree.gs:265	emit_err_cmd	(b: int) -> int	buf	Emit missing command error.
+tools/gs-release/gs_run_worktree.gs:271	emit_dry1_pre	(b: int) -> int	buf	Emit DRY_RUN_OK class= prefix.
+tools/gs-release/gs_run_worktree.gs:276	emit_dry1_repo	(b: int) -> int	buf	Emit repo= label.
+tools/gs-release/gs_run_worktree.gs:279	emit_unset	(b: int) -> int	buf	Emit <unset> placeholder.
+tools/gs-release/gs_run_worktree.gs:282	emit_dry1_ref	(b: int) -> int	buf	Emit ref= label.
+tools/gs-release/gs_run_worktree.gs:285	emit_dry1_slots	(b: int) -> int	buf	Emit slots= label.
+tools/gs-release/gs_run_worktree.gs:288	emit_dry1_end	(b: int) -> int	buf	Emit launcher suffix.
+tools/gs-release/gs_run_worktree.gs:296	emit_dry2_pre	(b: int) -> int	buf	Emit DRY_RUN_WORKTREE prefix.
+tools/gs-release/gs_run_worktree.gs:305	emit_dry3_pre	(b: int) -> int	buf	Emit DRY_RUN_CLEANUP prefix.
+tools/gs-release/gs_run_worktree.gs:311	emit_repo_ph	(b: int) -> int	buf	Emit <repo> placeholder.
+tools/gs-release/gs_run_worktree.gs:314	emit_dry3_suf	(b: int) -> int	buf	Emit DRY_RUN_CLEANUP suffix.
+tools/gs-release/gs_run_worktree.gs:323	emit_ok_pre	(b: int) -> int	buf	Emit live validate ok prefix.
+tools/gs-release/gs_run_worktree.gs:329	emit_ok_ref	(b: int) -> int	buf	Emit ref= label for valid ok.
+tools/gs-release/gs_run_worktree.gs:332	emit_ok_slots	(b: int) -> int	buf	Emit slots= label for valid ok.
+tools/gs-release/gs_run_worktree.gs:336	flush_rc	(b: int, fd: int, rc: int) -> int	buf, write	Flush output buffer [65536..65536+cur) to fd and return rc.
+tools/gs-release/gs_run_worktree.gs:341	finish_dry_run	(b: int) -> int	buf, write	Emit dry-run output matching /usr/local/bin/gs-run-worktree byte-for-byte.
+tools/gs-release/gs_run_worktree.gs:359	main	() -> int	mmap, openat, write, close	Entrypoint: pure zero-libc gs-run-worktree CLI parser, validator, and dry-run.
 tools/gs-release/gs_server_fs_indexd_core.gs:17	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_server_fs_indexd_core.gs:21	ascii_lo	(ch: int) -> int	-	Lowercase ASCII byte.
 tools/gs-release/gs_server_fs_indexd_core.gs:25	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off.
