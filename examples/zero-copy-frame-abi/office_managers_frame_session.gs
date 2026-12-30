@@ -15,10 +15,8 @@ fn omsess_decide(buf:int) -> int =
     sloop_rd64(buf, 24),
     sloop_rd64(buf, 32),
     sloop_rd64(buf, 40),
-    sloop_rd64(buf, 48),
-    sloop_rd64(buf, 56),
-    sloop_rd64(buf, 64),
-    sloop_rd64(buf, 72)
+    om_i32_pack(sloop_rd64(buf, 48), sloop_rd64(buf, 56)),
+    om_i32_pack(sloop_rd64(buf, 64), sloop_rd64(buf, 72))
   );
 
 /// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.

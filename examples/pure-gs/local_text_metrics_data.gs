@@ -23,13 +23,17 @@ fn tm_extra_ok(scalars:int,tokens:int,separators:int,widest:int)->bool =
   ((tokens==0 && separators==scalars && widest==0) ||
    (tokens>0 && separators<scalars && widest>=1));
 
-/// Copy validated data metrics into the common summary state.
-effect(mmap) fn tm_load_metrics(s:int,version:int,flags:int,bytes:int,scalars:int,tokens:int,lines:int,separators:int,widest:int)->int =
+/// Copy validated byte, scalar, token, and line counts into summary state.
+effect(mmap) fn tm_load_base(s:int,bytes:int,scalars:int,tokens:int,lines:int)->int =
   let a=buf_set_u64(s,0,bytes) in let b=buf_set_u64(s,8,scalars) in
   let c=buf_set_u64(s,16,tokens) in let d=buf_set_u64(s,24,lines) in
+  (a+b+c+d)&0;
+
+/// Copy validated separators, widest, version, and flags into summary state.
+effect(mmap) fn tm_load_meta(s:int,version:int,flags:int,separators:int,widest:int)->int =
   let e=buf_set_u64(s,32,separators) in let f=buf_set_u64(s,40,widest) in
   let g=buf_set_u64(s,72,version) in let h=buf_set_u64(s,80,flags) in
-  (a+b+c+d+e+f+g+h)&0;
+  (e+f+g+h)&0;
 
 /// Validate an exact supplied envelope; max_version=1 for legacy inspector.
 effect(mmap) fn tm_parse_data(p:int,n:int,max_version:int)->int =
@@ -42,7 +46,7 @@ effect(mmap) fn tm_parse_data(p:int,n:int,max_version:int)->int =
   let separators=v==2 ? las_gslp_u32(p,24) : 0 in let widest=v==2 ? las_gslp_u32(p,28) : 0 in
   las_gslp_presence_ok(flags,separators,widest)==false ? 5 :
   (flags==3 && tm_extra_ok(scalars,tokens,separators,widest)==false) ? 5 :
-  tm_load_metrics(p+5760,v,flags,bytes,scalars,tokens,lines,separators,widest);
+  (tm_load_base(p+5760,bytes,scalars,tokens,lines)+tm_load_meta(p+5760,v,flags,separators,widest))&0;
 
 /// Encode the selected schema; flags0 stores zero placeholders for UNKNOWN.
 effect(mmap) fn tm_encode(p:int,version:int,flags:int)->int =

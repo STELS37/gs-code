@@ -30,18 +30,19 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_pick_gate_v3(cur:int, gid:int, c
 // Parity with slteshka_tenant_rbac_gate.gs
 // Return: 0 = ALLOW, 1..6 = DENY reason code
 
-/// Evaluates RBAC role/permission policy for v3 security engine.
+/// Evaluates RBAC role/permission policy for v3 security engine (wr_mfa = is_write*2 + mfa_verified).
 fn w22_slteshka_security_engine_v102_e32de7_slt_rbac_eval(
   same_tenant:int,
   valid_ids:int,
   actor_role:int,
   required_role:int,
   tenant_state:int,
-  is_write:int,
-  mfa_verified:int
+  wr_mfa:int
 ) -> int
   ensures result >= 0 && result <= 6
-  = (valid_ids == 0 || actor_role > 4 || required_role > 4 || tenant_state > 2) ? 1 :
+  = let is_write = wr_mfa / 2 in
+    let mfa_verified = wr_mfa - is_write * 2 in
+    (valid_ids == 0 || actor_role > 4 || required_role > 4 || tenant_state > 2) ? 1 :
     (same_tenant == 0 ? 2 :
     (tenant_state == 0 ? 3 :
     (tenant_state == 2 && is_write == 1 ? 4 :
@@ -268,7 +269,7 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_rbac_sess_idem(rbac_word:in
   let req_hi = g2c - t_st0 * 4 in
   let actor_role = a_role_1 * 4 + a_role_0 * 2 + a_role_hi in
   let required_role = req_hi * 2 + a_role_lo in
-  let c1 = w22_slteshka_security_engine_v102_e32de7_slt_rbac_eval(same_tenant, valid_ids, actor_role, required_role, t_st1 * 2 + t_st0, is_wr, mfa_v) in
+  let c1 = w22_slteshka_security_engine_v102_e32de7_slt_rbac_eval(same_tenant, valid_ids, actor_role, required_role, t_st1 * 2 + t_st0, is_wr * 2 + mfa_v) in
   let c2 = slt_session_eval(b0, b4, b3, b1, b2) in
   let c3 = slt_idempotency_eval(b8 * 2 + b7, b9, b10, b11) in
   let p1 = w22_slteshka_security_engine_v102_e32de7_slt_pick_v3(0, 1, c1) in
@@ -2618,15 +2619,8 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_d18(
   let p17 = p16 != 0 ? p16 : (g9_12 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d17_cfg_drift(g9_12) : 0) in
   p17 != 0 ? p17 : (g9_12 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d18_bruteforce(g9_12) : 0);
 
-/// Evaluates combined v16 through v37 policy rules.
-fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(
-  v16_word:int, v16_lo:int,
-  v18_word:int, v18_lo:int,
-  v20_word:int, v20_lo:int,
-  v22_word:int, v22_lo:int,
-  v24_word:int, v24_u48:int, v24_u40:int, v24_u32:int, v24_lo:int,
-  v26_word:int, v26_u48:int, v26_u40:int, v26_u32:int, v26_lo:int
-) -> int =
+/// Evaluates v16..v20 policy rules (d31..d42).
+fn slt_eval_v16_v20(v16_word:int, v16_lo:int, v18_word:int, v18_lo:int, v20_word:int, v20_lo:int) -> int =
   let p31 = v16_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d31_mem_rop(v16_lo) : 0 in
   let p32 = p31 != 0 ? p31 : (v16_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d32_ipc_seal(v16_lo) : 0) in
   let p33 = p32 != 0 ? p32 : (v16_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d33_audit_chain(v16_word) : 0) in
@@ -2638,16 +2632,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(
   let p39 = p38 != 0 ? p38 : (v20_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d39_tls_egress(v20_lo) : 0) in
   let p40 = p39 != 0 ? p39 : (v20_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d40_hw_wdt(v20_lo) : 0) in
   let p41 = p40 != 0 ? p40 : (v20_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d41_cgroup_ns(v20_word) : 0) in
-  let p42 = p41 != 0 ? p41 : (v20_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d42_sigstore_rekor(v20_word) : 0) in
-  let p43 = p42 != 0 ? p42 : (v22_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d43_mte_pac(v22_lo) : 0) in
+  p41 != 0 ? p41 : (v20_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d42_sigstore_rekor(v20_word) : 0);
+
+/// Evaluates v22 policy rules (d43..d46).
+fn slt_eval_v22(v22_word:int, v22_lo:int) -> int =
+  let p43 = v22_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d43_mte_pac(v22_lo) : 0 in
   let p44 = p43 != 0 ? p43 : (v22_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d44_zeroize_ct(v22_lo) : 0) in
   let p45 = p44 != 0 ? p44 : (v22_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d45_tee_attest(v22_word) : 0) in
-  let p46 = p45 != 0 ? p45 : (v22_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d46_merkle_clock(v22_word) : 0) in
-  let p47 = p46 != 0 ? p46 : (v24_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d47_pqc_kem(v24_lo) : 0) in
+  p45 != 0 ? p45 : (v22_word >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d46_merkle_clock(v22_word) : 0);
+
+/// Evaluates v24 low policy rules (d47..d50).
+fn slt_eval_v24_lo(v24_lo:int, v24_u32:int) -> int =
+  let p47 = v24_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d47_pqc_kem(v24_lo) : 0 in
   let p48 = p47 != 0 ? p47 : (v24_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d48_livepatch_taint(v24_lo) : 0) in
   let p49 = p48 != 0 ? p48 : (v24_u32 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d49_slsa_repro(v24_u32) : 0) in
-  let p50 = p49 != 0 ? p49 : (v24_u32 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d50_residency_wm(v24_u32) : 0) in
-  let p51 = p50 != 0 ? p50 : (v26_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d51_gpu_iommu(v26_lo) : 0) in
+  p49 != 0 ? p49 : (v24_u32 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d50_residency_wm(v24_u32) : 0);
+
+/// Evaluates v26 policy rules (d51..d60).
+fn slt_eval_v26(v26_word:int, v26_u48:int, v26_u40:int, v26_u32:int, v26_lo:int) -> int =
+  let p51 = v26_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d51_gpu_iommu(v26_lo) : 0 in
   let p52 = p51 != 0 ? p51 : (v26_lo != 0 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d52_ebpf_lsm(v26_lo) : 0) in
   let p53 = p52 != 0 ? p52 : (v26_u32 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d53_hsm_kms(v26_u32) : 0) in
   let p54 = p53 != 0 ? p53 : (v26_u32 >= 33554432 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d54_dnssec_staple(v26_u32) : 0) in
@@ -2656,8 +2659,11 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(
   let p57 = p56 != 0 ? p56 : (v26_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d57_cxl_spdm(v26_u48) : 0) in
   let p58 = p57 != 0 ? p57 : (v26_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d58_ima_verity(v26_u48) : 0) in
   let p59 = p58 != 0 ? p58 : (v26_word >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d59_rot_fuse(v26_word) : 0) in
-  let p60 = p59 != 0 ? p59 : (v26_word >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d60_pqc_airgap(v26_word) : 0) in
-  let p61 = p60 != 0 ? p60 : (v24_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d61_lockdown_modsig(v24_u40) : 0) in
+  p59 != 0 ? p59 : (v26_word >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d60_pqc_airgap(v26_word) : 0);
+
+/// Evaluates v24 high policy rules (d61..d66).
+fn slt_eval_v24_hi(v24_word:int, v24_u48:int, v24_u40:int) -> int =
+  let p61 = v24_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d61_lockdown_modsig(v24_u40) : 0 in
   let p62 = p61 != 0 ? p61 : (v24_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d62_spiffe_svid(v24_u40) : 0) in
   let p63 = p62 != 0 ? p62 : (v24_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d63_ai_enclave(v24_u48) : 0) in
   let p64 = p63 != 0 ? p63 : (v24_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d64_kasan_ecc(v24_u48) : 0) in
@@ -2680,8 +2686,8 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v39_hi_bad(v20_w:int, v22_w:int,
   let v22_u = v22_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo33(v22_u40) : v22_u40 in
   v22_u > 4294967295 || v24_w < 0 || v24_w > 72057594037927935 || (v24_w >= 281474976710656 && v24_w < 562949953421312) || v26_w < 0 || v26_w > 72057594037927935 || (v26_w >= 281474976710656 && v26_w < 562949953421312) ? 1 : 0;
 
-/// Evaluates v54 policy checks over packed v22 flag word.
-fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w:int, v22_w:int) -> int =
+/// Evaluates v54 policy checks over v22, v20, and v10 words (d67..d84).
+fn slt_eval_v54_v22_a(v22_w:int, v20_w:int, v10_w:int) -> int =
   let v10_u48 = v10_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v10_w) : v10_w in
   let v10_u40 = v10_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(v10_u48) : v10_u48 in
   let v20_u48 = v20_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v20_w) : v20_w in
@@ -2696,10 +2702,13 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_eval_v54_v22(v10_w:int, v12_w:in
   let p778 = p756 != 0 ? p756 : (v20_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d77_d78_sri_quic(v20_w) : 0) in
   let p790 = p778 != 0 ? p778 : (v10_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d79_d80_bgp_fw(v10_u40) : 0) in
   let p812 = p790 != 0 ? p790 : (v10_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d81_d82_oauth_saml(v10_u48) : 0) in
-  let p834 = p812 != 0 ? p812 : (v10_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d83_d84_scim_ldap(v10_w) : 0) in
+  p812 != 0 ? p812 : (v10_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d83_d84_scim_ldap(v10_w) : 0);
+
+/// Evaluates v54 policy checks over v12, v14, v16, and v18 words (d85..d108).
+fn slt_eval_v54_v22_b(v12_w:int, v14_w:int, v16_w:int, v18_w:int) -> int =
   let v12_u48 = v12_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v12_w) : v12_w in
   let v12_u40 = v12_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo41(v12_u48) : v12_u48 in
-  let p856 = p834 != 0 ? p834 : (v12_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d85_d86_csp_cors(v12_u40) : 0) in
+  let p856 = v12_u40 >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d85_d86_csp_cors(v12_u40) : 0 in
   let p878 = p856 != 0 ? p856 : (v12_u48 >= 2199023255552 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d87_d88_gql_ws(v12_u48) : 0) in
   let p890 = p878 != 0 ? p878 : (v12_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d89_d90_jwt_wh(v12_w) : 0) in
   let v14_u48 = v14_w >= 562949953421312 ? w22_slteshka_security_engine_v102_e32de7_slt_mask_lo49(v14_w) : v14_w in
@@ -3164,17 +3173,17 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v74_d133_d134(p:int, v16:int, v1
 fn slt_v74_d135_d136(p:int, v20:int, v22:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d135_d136_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v20), v22);
 
-/// Evaluates D143/D148 security policy checks for after.
-fn slt_eval_d143_d148_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int) -> int
+/// Evaluates D143/D148 security policy checks from packed bit-62 mask (v10..v20 in bits 0..5).
+fn slt_eval_d143_d148_after(p:int, hi_mask:int) -> int
   ensures result >= 0 && result <= 1600100
   =
   p != 0 ? p :
-  (v10 >= 4611686018427387904 ? 1550100 :
-    (v12 >= 4611686018427387904 ? 1560100 :
-      (v14 >= 4611686018427387904 ? 1570100 :
-        (v16 >= 4611686018427387904 ? 1580100 :
-          (v18 >= 4611686018427387904 ? 1590100 :
-            (v20 >= 4611686018427387904 ? 1600100 : 0))))));
+  ((hi_mask & 1) != 0 ? 1550100 :
+    ((hi_mask & 2) != 0 ? 1560100 :
+      ((hi_mask & 4) != 0 ? 1570100 :
+        ((hi_mask & 8) != 0 ? 1580100 :
+          ((hi_mask & 16) != 0 ? 1590100 :
+            ((hi_mask & 32) != 0 ? 1600100 : 0))))));
 
 // Slteshka Migration v75 (150 Domains!) — Module 78: Compact Flat ZKP-Proof & Enclave-Seal Guard
 // Zero-collision expansion on bit 62 (4611686018427387904) of v22_word (idx=12) & v24_word (idx=13)
@@ -3203,39 +3212,35 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v75_d135_d136(p:int, v20:int, v2
 fn w22_slteshka_security_engine_v102_e32de7_slt_v75_d137_d138(p:int, v24:int, v26:int) -> int =
   w22_slteshka_security_engine_v102_e32de7_slt_eval_d137_d138_after(p, w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v24), v26);
 
-/// Evaluates D143/D150 security policy checks for after.
-fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int, v22:int, v24:int) -> int
+/// Evaluates D143/D150 security policy checks from packed bit-62 mask (v10..v24 in bits 0..7).
+fn w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(p:int, hi_mask:int) -> int
   ensures result >= 0 && result <= 1620100
   =
   p != 0 ? p :
-  (v10 >= 4611686018427387904 ? 1550100 :
-    (v12 >= 4611686018427387904 ? 1560100 :
-      (v14 >= 4611686018427387904 ? 1570100 :
-        (v16 >= 4611686018427387904 ? 1580100 :
-          (v18 >= 4611686018427387904 ? 1590100 :
-            (v20 >= 4611686018427387904 ? 1600100 :
-              (v22 >= 4611686018427387904 ? 1610100 :
-                (v24 >= 4611686018427387904 ? 1620100 : 0))))))));
+  ((hi_mask & 1) != 0 ? 1550100 :
+    ((hi_mask & 2) != 0 ? 1560100 :
+      ((hi_mask & 4) != 0 ? 1570100 :
+        ((hi_mask & 8) != 0 ? 1580100 :
+          ((hi_mask & 16) != 0 ? 1590100 :
+            ((hi_mask & 32) != 0 ? 1600100 :
+              ((hi_mask & 64) != 0 ? 1610100 :
+                ((hi_mask & 128) != 0 ? 1620100 : 0))))))));
 
 
 /// Runs slteshka security policy engine v57 evaluation.
-fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w:int, v22_word:int, v24_word:int, v26_word:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
   rbac_word < 0 || rbac_word > 4294967295 || (rbac_word >= 16777216 && rbac_word < 33554432) || quota_webhook_word < 0 || quota_webhook_word > 4294967295 || (quota_webhook_word >= 16777216 && quota_webhook_word < 33554432) || w22_slteshka_security_engine_v102_e32de7_slt_v71_qm_bad(quorum_word) == 1 || w22_slteshka_security_engine_v102_e32de7_slt_v70_g1_bad(g1_4) == 1 || slt_v70_g5_bad(g5_8) == 1 || w22_slteshka_security_engine_v102_e32de7_slt_v71_g9_bad(g9_12) == 1 || w22_slteshka_security_engine_v102_e32de7_slt_v72_v10_bad(v10_word) == 1 || slt_v72_v12_bad(v12_word) == 1 || slt_v73_v14_bad(v14_word) == 1 || slt_v73_v16_bad(v16_word) == 1 || slt_v74_v18_bad(v18_word) == 1 || w22_slteshka_security_engine_v102_e32de7_slt_v75_hi_bad(v20_word, v22_word, v24_word, v26_word) == 1 ? 99000 :
     let v26_u48 = slt_v69_u48(v26_word) in
     v26_u48 > 281474976710655 || (v26_u48 >= 1099511627776 && v26_u48 < 2199023255552) ? 99000 :
@@ -3291,9 +3296,13 @@ fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
               let p1112 = p910 != 0 ? p910 : (v6_on == 1 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_v6_hi(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(quorum_word)) : 0) in
               let p1318 = p1112 != 0 ? p1112 : w22_slteshka_security_engine_v102_e32de7_slt_eval_d13_d18(rbac_word, quota_webhook_word, g1_u32, slt_v64_g5_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g5_8)), w22_slteshka_security_engine_v102_e32de7_slt_v65_g9_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g9_12))) in
               let p1930 = p1318 != 0 ? p1318 : w22_slteshka_security_engine_v102_e32de7_slt_eval_v10_v15(slt_v65_v10_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v10_word)), v10_lo, slt_v66_v12_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v12_word)), v12_lo, slt_v66_v14_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v14_word)), v14_lo) in
-              let p_c33 = p1930 != 0 ? p1930 : w22_slteshka_security_engine_v102_e32de7_slt_eval_v16_v37(slt_v67_v16_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v16_word)), v16_lo, w22_slteshka_security_engine_v102_e32de7_slt_v74_v18_u32(v18_word), v18_lo, v20_u32, v20_lo, v22_u32, v22_lo, w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v24_word), v24_u48, v24_u40, v24_u32, v24_lo, w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
-              let p_c54 = p_c33 != 0 ? p_c33 : (w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v10_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v12_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v14_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v16_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_v54_v22(w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v10_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v12_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v14_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v16_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v18_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v20_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v22_word)) : 0) in
-              let p_c = p_c54 != 0 ? p_c54 : w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(w22_slteshka_security_engine_v102_e32de7_slt_eval_d141_d142_after(w22_slteshka_security_engine_v102_e32de7_slt_eval_d139_d140_after(w22_slteshka_security_engine_v102_e32de7_slt_v75_d137_d138(w22_slteshka_security_engine_v102_e32de7_slt_v75_d135_d136(w22_slteshka_security_engine_v102_e32de7_slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d132_g159v101214(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g1_4), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g5_8), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g9_12), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v10_word), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v12_word), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), v10_word, v12_word, v14_word, v16_word, v18_word, v20_word, v22_word, v24_word) in
+              let p_c33_a = p1930 != 0 ? p1930 : slt_eval_v16_v20(slt_v67_v16_u32(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v16_word)), v16_lo, w22_slteshka_security_engine_v102_e32de7_slt_v74_v18_u32(v18_word), v18_lo, v20_u32, v20_lo) in
+              let p_c33_b = p_c33_a != 0 ? p_c33_a : slt_eval_v22(v22_u32, v22_lo) in
+              let p_c33_c = p_c33_b != 0 ? p_c33_b : slt_eval_v24_lo(v24_lo, v24_u32) in
+              let p_c33_d = p_c33_c != 0 ? p_c33_c : slt_eval_v26(w22_slteshka_security_engine_v102_e32de7_slt_v65_u56(v26_word), v26_u48, v26_u40, v26_u32, v26_lo) in
+              let p_c33 = p_c33_d != 0 ? p_c33_d : slt_eval_v24_hi(w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v24_word), v24_u48, v24_u40) in
+              let p_c54 = p_c33 != 0 ? p_c33 : (w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v10_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v12_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v14_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v16_word) >= 8589934592 || w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v18_word) >= 8589934592 || v20_word >= 8589934592 || v22_word >= 8589934592 ? (let p_v54a = slt_eval_v54_v22_a(w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v22_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v20_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v10_word)) in p_v54a != 0 ? p_v54a : slt_eval_v54_v22_b(w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v12_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v14_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v16_word), w22_slteshka_security_engine_v102_e32de7_slt_v73_u56(v18_word))) : 0) in
+              let p_c = p_c54 != 0 ? p_c54 : w22_slteshka_security_engine_v102_e32de7_slt_eval_d143_d150_after(w22_slteshka_security_engine_v102_e32de7_slt_eval_d141_d142_after(w22_slteshka_security_engine_v102_e32de7_slt_eval_d139_d140_after(w22_slteshka_security_engine_v102_e32de7_slt_v75_d137_d138(w22_slteshka_security_engine_v102_e32de7_slt_v75_d135_d136(w22_slteshka_security_engine_v102_e32de7_slt_v74_d133_d134(g1_4 >= 8589934592 || g5_8 >= 8589934592 || g9_12 >= 8589934592 || v10_word >= 144115188075855872 || v12_word >= 144115188075855872 || v14_word >= 144115188075855872 ? w22_slteshka_security_engine_v102_e32de7_slt_eval_d109_d132_g159v101214(w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g1_4), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g5_8), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(g9_12), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v10_word), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v12_word), w22_slteshka_security_engine_v102_e32de7_slt_v70_u61(v14_word)) : 0, v16_word, v18_word), v20_word, v22_word), v24_word, v26_word), g1_4, g5_8), quorum_word, g9_12), (v10_word >= 4611686018427387904 ? 1 : 0) + (v12_word >= 4611686018427387904 ? 2 : 0) + (v14_word >= 4611686018427387904 ? 4 : 0) + (v16_word >= 4611686018427387904 ? 8 : 0) + (v18_word >= 4611686018427387904 ? 16 : 0) + (v20_word >= 4611686018427387904 ? 32 : 0) + (v22_word >= 4611686018427387904 ? 64 : 0) + (v24_word >= 4611686018427387904 ? 128 : 0)) in
               let d1 = w22_slteshka_security_engine_v102_e32de7_slt_quad_step_v3(p_c, 1, g1_v7, req) in
               let d2 = w22_slteshka_security_engine_v102_e32de7_slt_quad_step_v3(d1, 5, g5_v7, req) in
               let d3 = w22_slteshka_security_engine_v102_e32de7_slt_quad_step_v3(d2, 9, g9_v8, req) in
@@ -3332,42 +3341,25 @@ fn slt_v76_post(r:int, v26_word:int, quorum_word:int) -> int =
       3000051);
 
 /// Runs slteshka security policy engine v76 evaluation.
-fn slteshka_security_engine_v76(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v76(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     slt_v76_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v76_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v76_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3419,42 +3411,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v77_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v77 evaluation.
-fn slteshka_security_engine_v77(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v77(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v77_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v77_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v77_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3495,42 +3470,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v78_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v78 evaluation.
-fn slteshka_security_engine_v78(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v78(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v78_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v78_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v78_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3573,42 +3531,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v79_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v79 evaluation.
-fn slteshka_security_engine_v79(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v79(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v79_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v79_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v79_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3653,42 +3594,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v80_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v80 evaluation.
-fn slteshka_security_engine_v80(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v80(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v80_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v80_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v80_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3735,42 +3659,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v81_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v81 evaluation.
-fn slteshka_security_engine_v81(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v81(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v81_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v81_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v81_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3819,42 +3726,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v82_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v82 evaluation.
-fn slteshka_security_engine_v82(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v82(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v82_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v82_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v82_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3905,42 +3795,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v83_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v83 evaluation.
-fn slteshka_security_engine_v83(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v83(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v83_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v83_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v83_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -3993,42 +3866,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v84_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v84 evaluation.
-fn slteshka_security_engine_v84(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v84(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v84_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v84_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v84_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -4083,42 +3939,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v85_post(r:int, v26_word:int, qu
       3000051);
 
 /// Runs slteshka security policy engine v85 evaluation.
-fn slteshka_security_engine_v85(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v85(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   v26_word < 0 ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v85_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        v24_word,
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, v24_word, slt_v85_strip_v26(v26_word)),
       v26_word,
       quorum_word
     );
@@ -4156,42 +3995,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v86_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v86 evaluation.
-fn slteshka_security_engine_v86(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v86(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v86_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v86_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v86_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4232,42 +4054,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v87_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v87 evaluation.
-fn slteshka_security_engine_v87(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v87(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v87_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v87_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v87_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4311,42 +4116,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v88_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v88 evaluation.
-fn slteshka_security_engine_v88(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v88(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v88_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v88_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v88_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4393,42 +4181,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v89_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v89 evaluation.
-fn slteshka_security_engine_v89(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v89(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v89_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v89_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v89_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4478,42 +4249,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v90_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v90 evaluation.
-fn slteshka_security_engine_v90(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v90(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v90_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v90_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v90_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4566,42 +4320,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v91_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v91 evaluation.
-fn slteshka_security_engine_v91(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v91(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v91_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v91_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v91_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4657,42 +4394,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v92_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v92 evaluation.
-fn slteshka_security_engine_v92(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v92(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v92_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v92_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v92_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4751,42 +4471,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v93_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v93 evaluation.
-fn slteshka_security_engine_v93(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v93(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v93_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v93_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v93_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4848,42 +4551,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v94_post(r:int, v24_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v94 evaluation.
-fn slteshka_security_engine_v94(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v94(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v94_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        v22_word,
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, v22_word, slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v24_word,
       v26_word,
       quorum_word
@@ -4921,42 +4607,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v95_post(r:int, v22_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v95 evaluation.
-fn slteshka_security_engine_v95(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v95(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v95_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v95_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v95_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -4998,42 +4667,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v96_post(r:int, v22_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v96 evaluation.
-fn slteshka_security_engine_v96(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v96(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v96_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v96_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v96_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5078,42 +4730,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v97_post(r:int, v22_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v97 evaluation.
-fn slteshka_security_engine_v97(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v97(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v97_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v97_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v97_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5161,42 +4796,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v98_post(r:int, v22_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v98 evaluation.
-fn slteshka_security_engine_v98(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v98(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v98_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v98_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v98_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5247,42 +4865,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v99_post(r:int, v22_word:int, v2
       prev);
 
 /// Runs slteshka security policy engine v99 evaluation.
-fn slteshka_security_engine_v99(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v99(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v99_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v99_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v99_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5336,42 +4937,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v100_post(r:int, v22_word:int, v
       prev);
 
 /// Runs slteshka security policy engine v100 evaluation.
-fn slteshka_security_engine_v100(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v100(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v100_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v100_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v100_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5428,42 +5012,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v101_post(r:int, v22_word:int, v
       prev);
 
 /// Runs slteshka security policy engine v101 evaluation.
-fn slteshka_security_engine_v101(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn slteshka_security_engine_v101(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v101_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v101_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v101_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,
@@ -5523,42 +5090,25 @@ fn w22_slteshka_security_engine_v102_e32de7_slt_v102_post(r:int, v22_word:int, v
       prev);
 
 /// Runs slteshka security policy engine v102 evaluation.
-fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v102(
-  rbac_word:int,
-  quota_webhook_word:int,
-  quorum_word:int,
-  g1_4:int,
-  g5_8:int,
-  g9_12:int,
-  v10_word:int,
-  v12_word:int,
-  v14_word:int,
-  v16_word:int,
-  v18_word:int,
-  v20_word:int,
-  v22_word:int,
-  v24_word:int,
-  v26_word:int
-) -> int =
+fn w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v102(w:int) -> int =
+  let rbac_word = buf_u64(w, 0) in
+  let quota_webhook_word = buf_u64(w, 8) in
+  let quorum_word = buf_u64(w, 16) in
+  let g1_4 = buf_u64(w, 24) in
+  let g5_8 = buf_u64(w, 32) in
+  let g9_12 = buf_u64(w, 40) in
+  let v10_word = buf_u64(w, 48) in
+  let v12_word = buf_u64(w, 56) in
+  let v14_word = buf_u64(w, 64) in
+  let v16_word = buf_u64(w, 72) in
+  let v18_word = buf_u64(w, 80) in
+  let v20_word = buf_u64(w, 88) in
+  let v22_word = buf_u64(w, 96) in
+  let v24_word = buf_u64(w, 104) in
+  let v26_word = buf_u64(w, 112) in
   (v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :
     w22_slteshka_security_engine_v102_e32de7_slt_v102_post(
-      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(
-        rbac_word,
-        quota_webhook_word,
-        quorum_word,
-        g1_4,
-        g5_8,
-        g9_12,
-        v10_word,
-        v12_word,
-        v14_word,
-        v16_word,
-        v18_word,
-        v20_word,
-        slt_v102_strip_v22(v22_word),
-        slt_v94_strip_v24(v24_word),
-        slt_v85_strip_v26(v26_word)
-      ),
+      w22_slteshka_security_engine_v102_e32de7_slteshka_security_engine_v57(w, slt_v102_strip_v22(v22_word), slt_v94_strip_v24(v24_word), slt_v85_strip_v26(v26_word)),
       v22_word,
       v24_word,
       v26_word,

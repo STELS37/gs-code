@@ -197,7 +197,7 @@ effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> i
   let mrc_cfg = cfg_rc == 2 ? 2 : (cfg_rc == 1 ? 2 : (flen <= 0 ? 1 : (mfail > 0 ? 1 : 0))) in
   let mrc_if = if_eloop == 1 ? 2 : (ifail > 0 ? 1 : 0) in
   let mrc = (mrc_cfg == 2 || mrc_if == 2) ? 2 : ((mrc_cfg == 1 || mrc_if == 1) ? 1 : 0) in
-  let _we = bslice_rw_emit_status(ob, ictx, tmp, s_out_hdr(ob), iok, ifail, mok, mfail, mrc) in
+  let _we = bslice_rw_emit_status(ob, ictx, tmp, (((s_out_hdr(ob)) & 4294967295) | (((iok) & 4294967295) << 32)), (((ifail) & 4294967295) | (((mok) & 4294967295) << 32)), (((mfail) & 4294967295) | (((mrc) & 4294967295) << 32))) in
   (mrc == 2 ? 2 : ((ifail == 0 && mrc == 0) ? 0 : 1)) + ((_lc + _we) & 0);
 
 /// Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.

@@ -3,19 +3,23 @@
 // Canonical 7-state lifecycle:
 //   0=PROPOSED -> 1=VERIFIED -> 2=ACCEPTED -> 3=MATERIALIZED -> 4=READY -> 5=ACTIVE -> 6=OBSERVED
 //   Rollback edges: 5->7 (ROLLED_BACK), 6->7 (ROLLED_BACK)
+//   Review-queue reject edge: 1=VERIFIED -> 8=REJECTED
 // Enforces: build -> independent exam -> state migrate -> atomic CAS + hash-chain -> instant rollback
 // Hot-loop overhead invariant: hot_overhead_ns == 0 (checks strictly at prepare/activate time).
 
-/// Validate a single evolution cycle against build, exam, CAS, chain, and rollback rules.
-fn ev_validate_cycle(app_class:int, build_det:int, exam_rc:int, mig_loss:int, cas_match:int, chain_ok:int, hot_ns:int, prev_gen:int, next_gen:int, rb_ready:int, flags:int) -> int
+/// Validate a single evolution cycle header against build, exam, migration, CAS, and chain rules.
+fn ev_validate_cycle_hdr(app_class:int, build_det:int, exam_rc:int, mig_loss:int, cas_match:int, chain_ok:int) -> int
   = (app_class < 0 || app_class > 5) ? 201 :
     ((build_det != 1) ? 202 :
     ((exam_rc != 0) ? 203 :
     ((mig_loss != 0) ? 204 :
-    ((cas_match != 1 || chain_ok != 1) ? 205 :
-    ((hot_ns != 0) ? 206 :
+    ((cas_match != 1 || chain_ok != 1) ? 205 : 0))));
+
+/// Validate generation step, hot-path zero overhead, rollback readiness, and flags.
+fn ev_validate_cycle_gen(hot_ns:int, prev_gen:int, next_gen:int, rb_ready:int, flags:int) -> int
+  = (hot_ns != 0) ? 206 :
     ((prev_gen < 0 || next_gen != (prev_gen + 1)) ? 207 :
-    ((rb_ready != 1 || flags < 0) ? 208 : 0)))))));
+    ((rb_ready != 1 || flags < 0) ? 208 : 0));
 
 /// Validate a rollback transition from cur_gen to target_gen under live-pin rules.
 fn ev_validate_rollback(app_class:int, target_gen:int, cur_gen:int, pin_live:int, chain_ok:int, hot_ns:int) -> int
@@ -36,6 +40,20 @@ fn ev_state_transition_ok(from_st:int, to_st:int) -> int
      (from_st == 5 && to_st == 7) ||
      (from_st == 6 && to_st == 7)) ? 0 : 209;
 
+/// Validate central control review-queue transition (PROPOSED=0 -> VERIFIED=1 -> ACCEPTED=2 | REJECTED=8).
+fn ev_review_transition_ok(from_st:int, to_st:int) -> int
+  = (from_st == 0 && to_st == 1) ? 0 :
+    (from_st == 1 && to_st == 2) ? 0 :
+    (from_st == 1 && to_st == 8) ? 0 : 209;
+
+/// Validate review-queue acceptance preconditions (ARCH-5a edge, lease-scoped, worker roadmap hidden, PQ sig, dedup).
+fn ev_review_queue_ok(from_st:int, to_st:int, lease_ok:int, worker_rm_hidden:int, sig_ok:int, dedup_ok:int) -> int
+  = ev_review_transition_ok(from_st, to_st) != 0 ? 209 :
+    lease_ok != 1 ? 211 :
+    worker_rm_hidden != 1 ? 214 :
+    sig_ok != 1 ? 215 :
+    dedup_ok != 1 ? 216 : 0;
+
 /// Validate that a process generation pin remains valid for the request's lifetime.
 fn ev_validate_pin(pinned_gen:int, active_gen:int, pin_refcnt:int, req_gen:int) -> int
   = (pinned_gen >= 0 && pinned_gen <= active_gen && pin_refcnt >= 1 && req_gen == pinned_gen) ? 0 : 210;
@@ -48,24 +66,24 @@ fn ev_validate_publish_occ(expect_gen:int, cur_gen:int, expect_sym_ver:int, cur_
 
 /// Verify evolution contract behavior across supported application classes.
 fn ev_selftest_classes() -> int
-  = (ev_validate_cycle(0, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0 ||
-     ev_validate_cycle(1, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0 ||
-     ev_validate_cycle(2, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0 ||
-     ev_validate_cycle(3, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0 ||
-     ev_validate_cycle(4, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0 ||
-     ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 0) ? 10 : 0;
+  = (((ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0 ||
+     ((ev_validate_cycle_hdr(1, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(1, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0 ||
+     ((ev_validate_cycle_hdr(2, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(2, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0 ||
+     ((ev_validate_cycle_hdr(3, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(3, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0 ||
+     ((ev_validate_cycle_hdr(4, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(4, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0 ||
+     ((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 0) ? 10 : 0;
 
 /// Verify fail-closed rejection guards in the evolution contract.
 fn ev_selftest_guards() -> int
-  = (ev_validate_cycle(6, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 201 ||
-     ev_validate_cycle(0, 0, 0, 0, 1, 1, 0, 1, 2, 1, 0) != 202 ||
-     ev_validate_cycle(1, 1, 1, 0, 1, 1, 0, 1, 2, 1, 0) != 203 ||
-     ev_validate_cycle(2, 1, 0, 1, 1, 1, 0, 1, 2, 1, 0) != 204 ||
-     ev_validate_cycle(3, 1, 0, 0, 0, 1, 0, 1, 2, 1, 0) != 205 ||
-     ev_validate_cycle(4, 1, 0, 0, 1, 0, 0, 1, 2, 1, 0) != 205 ||
-     ev_validate_cycle(0, 1, 0, 0, 1, 1, 5, 1, 2, 1, 0) != 206 ||
-     ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 2, 2, 1, 0) != 207 ||
-     ev_validate_cycle(5, 1, 0, 0, 1, 1, 0, 1, 2, 0, 0) != 208 ||
+  = (((ev_validate_cycle_hdr(6, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(6, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 201 ||
+     ((ev_validate_cycle_hdr(0, 0, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 0, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 202 ||
+     ((ev_validate_cycle_hdr(1, 1, 1, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(1, 1, 1, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 203 ||
+     ((ev_validate_cycle_hdr(2, 1, 0, 1, 1, 1) != 0) ? ev_validate_cycle_hdr(2, 1, 0, 1, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 204 ||
+     ((ev_validate_cycle_hdr(3, 1, 0, 0, 0, 1) != 0) ? ev_validate_cycle_hdr(3, 1, 0, 0, 0, 1) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 205 ||
+     ((ev_validate_cycle_hdr(4, 1, 0, 0, 1, 0) != 0) ? ev_validate_cycle_hdr(4, 1, 0, 0, 1, 0) : ev_validate_cycle_gen(0, 1, 2, 1, 0)) != 205 ||
+     ((ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(0, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(5, 1, 2, 1, 0)) != 206 ||
+     ((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 2, 2, 1, 0)) != 207 ||
+     ((ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) != 0) ? ev_validate_cycle_hdr(5, 1, 0, 0, 1, 1) : ev_validate_cycle_gen(0, 1, 2, 0, 0)) != 208 ||
      ev_validate_rollback(0, 1, 2, 1, 1, 0) != 0 ||
      ev_validate_rollback(0, 2, 2, 1, 1, 0) != 207 ||
      ev_validate_rollback(1, 1, 2, 0, 1, 0) != 205 ||
@@ -97,11 +115,21 @@ fn ev_selftest_lifecycle() -> int
      ev_validate_publish_occ(1, 2, 5, 5, 1, 1) != 213 ||
      ev_validate_publish_occ(2, 2, 4, 5, 1, 1) != 213) ? 10 : 0;
 
+/// Verify central control review-queue transitions and fail-closed preconditions.
+fn ev_selftest_review_queue() -> int
+  = ev_review_queue_ok(0, 1, 1, 1, 1, 1) != 0 ? 12 :
+    ev_review_queue_ok(1, 2, 1, 1, 1, 1) != 0 ? 13 :
+    ev_review_queue_ok(1, 8, 1, 1, 1, 1) != 0 ? 14 :
+    ev_review_queue_ok(0, 2, 1, 1, 1, 1) != 209 ? 15 :
+    ev_review_queue_ok(8, 2, 1, 1, 1, 1) != 209 ? 16 :
+    ev_review_queue_ok(1, 2, 0, 1, 1, 1) != 211 ? 17 :
+    ev_review_queue_ok(1, 2, 1, 0, 1, 1) != 214 ? 18 :
+    ev_review_queue_ok(1, 2, 1, 1, 0, 1) != 215 ? 19 :
+    ev_review_queue_ok(1, 2, 1, 1, 1, 0) != 216 ? 20 : 0;
+
 /// Dispatch evolution contract evaluation mode with numeric arguments.
-fn evolve_contract_eval(mode:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, a9:int, a10:int) -> int
-  = (mode == 0) ? ((ev_selftest_classes() != 0 || ev_selftest_guards() != 0 || ev_selftest_lifecycle() != 0) ? 10 : 0) :
-    ((mode == 1) ? ev_validate_cycle(a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10) :
-    ((mode == 2) ? ev_validate_rollback(a0, a1, a2, a3, a4, a5) :
+fn evolve_contract_eval(mode:int, a0:int, a1:int, a2:int, a3:int, a4:int) -> int
+  = (mode == 0) ? ((ev_selftest_classes() != 0 || ev_selftest_guards() != 0 || ev_selftest_lifecycle() != 0 || ev_selftest_review_queue() != 0) ? 10 : 0) :
     ((mode == 3) ? ev_state_transition_ok(a0, a1) :
     ((mode == 4) ? ev_validate_pin(a0, a1, a2, a3) :
-    ((mode == 5) ? ev_validate_publish_occ(a0, a1, a2, a3, a4, a5) : 11)))));
+    ((mode == 6) ? ev_review_transition_ok(a0, a1) : (11 + (a4 & 0)))));

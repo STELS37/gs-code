@@ -9,6 +9,6 @@ fn chk_gw_b(rss_mb: int, reload_ok: int, sandbox_ok: int) -> int =
 /// Delegate primary gateway bridge validation checks.
 fn chk_gw(a1: int, a2: int, a3: int) -> int = chk_gw_a(a1, a2, a3);
 
-/// Entrypoint for Batch 4 gateway bridge policy gate (salt 135861).
-fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
-    (mode == 0) ? ((chk_gw_a(a1, a2, a3) == 0) ? chk_gw_b(a4, a5, a6) : chk_gw_a(a1, a2, a3)) : ((mode == 1) ? ((a7 == 135861) ? 0 : 10) : 99);
+/// Entrypoint for Batch 4 gateway bridge policy gate (salt 135861); 6-arg ABI packs reload_ok (bit 0) and sandbox_ok (bit 1) in a5 for mode=0 and passes salt in a5 for mode=1.
+fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int) -> int =
+    (mode == 0) ? ((chk_gw_a(a1, a2, a3) == 0) ? chk_gw_b(a4, a5 & 1, (a5 >> 1) & 1) : chk_gw_a(a1, a2, a3)) : ((mode == 1) ? ((a5 == 135861) ? 0 : 10) : 99);

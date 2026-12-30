@@ -69,12 +69,16 @@ fn xm_patch_tag(op_kind:int, symbol_h:int, law_h:int, eff_mask:int, bpf_dig:int,
       replay_h, 193);
 
 /// Computes integrity tag over complete xray map proof summary fields.
-fn xm_summary_tag(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
-  = xm_mix(xm_patch_tag(op_kind, symbol_h, law_h, eff_mask, bpf_dig, replay_h), fsm_rc, 251);
+fn xm_summary_tag(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_op:int, replay_h:int) -> int
+  = let fsm_rc = fsm_op >> 32 in
+    let op_kind = (fsm_op << 32) >> 32 in
+    xm_mix(xm_patch_tag(op_kind, symbol_h, law_h, eff_mask, bpf_dig, replay_h), fsm_rc, 251);
 
 /// Verifies proof summary tag and invariant flags for consistency.
-fn xm_verify_summary(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
-  = (op_kind < 1 || op_kind > 4) ? 17 :
+fn xm_verify_summary(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_op:int, replay_h:int) -> int
+  = let fsm_rc = fsm_op >> 32 in
+    let op_kind = (fsm_op << 32) >> 32 in
+    (op_kind < 1 || op_kind > 4) ? 17 :
     ((symbol_h <= 0) ? 15 :
     ((law_h <= 0) ? 13 :
     ((replay_h <= 0) ? 18 :
@@ -83,28 +87,33 @@ fn xm_verify_summary(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:
     ((fsm_rc != 0) ? 14 : 0))))));
 
 /// Packs proof summary status and tag fields into one integer word.
-fn xm_pack_word(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
-  = (fsm_rc & 31) |
+fn xm_pack_word(symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_op:int, replay_h:int) -> int
+  = let fsm_rc = fsm_op >> 32 in
+    (fsm_rc & 31) |
     ((eff_mask & 511) << 5) |
-    (((xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) == 0) ? 1 : 0) << 14);
+    (((xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_op, replay_h) == 0) ? 1 : 0) << 14);
 
 /// Runs built-in self-tests for xray map proof summary verification.
 fn xm_selftest() -> int
-  = (xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 0) ? 10 :
-    ((xm_verify_summary(0, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 15) ? 10 :
-    ((xm_verify_summary(101, 24, 0, xm_bpf_digest(24), 0, 2, 303) != 13) ? 10 :
-    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 0, 2, 0) != 18) ? 10 :
-    ((xm_verify_summary(101, 512, 202, xm_bpf_digest(512), 0, 2, 303) != 11) ? 10 :
-    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24) ^ 1, 0, 2, 303) != 12) ? 10 :
-    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 14, 2, 303) != 14) ? 10 :
-    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), 0, 0, 303) != 17) ? 10 :
-    ((xm_pack_word(101, 24, 202, xm_bpf_digest(24), 0, 2, 303) != 17152) ? 10 : 0))))))));
+  = (xm_verify_summary(101, 24, 202, xm_bpf_digest(24), (0 << 32) | 2, 303) != 0) ? 10 :
+    ((xm_verify_summary(0, 24, 202, xm_bpf_digest(24), (0 << 32) | 2, 303) != 15) ? 10 :
+    ((xm_verify_summary(101, 24, 0, xm_bpf_digest(24), (0 << 32) | 2, 303) != 13) ? 10 :
+    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), (0 << 32) | 2, 0) != 18) ? 10 :
+    ((xm_verify_summary(101, 512, 202, xm_bpf_digest(512), (0 << 32) | 2, 303) != 11) ? 10 :
+    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24) ^ 1, (0 << 32) | 2, 303) != 12) ? 10 :
+    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), (14 << 32) | 2, 303) != 14) ? 10 :
+    ((xm_verify_summary(101, 24, 202, xm_bpf_digest(24), (0 << 32) | 0, 303) != 17) ? 10 :
+    ((xm_pack_word(101, 24, 202, xm_bpf_digest(24), (0 << 32) | 2, 303) != 17152) ? 10 : 0))))))));
 
 /// Evaluates xray map proof summary in the requested mode.
-fn gs_xray_map_proof_summary_eval(mode:int, symbol_h:int, eff_mask:int, law_h:int, bpf_dig:int, fsm_rc:int, op_kind:int, replay_h:int) -> int
-  = (mode == 0) ? xm_selftest() :
-    ((mode == 1) ? xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) :
-    ((mode == 2) ? xm_summary_tag(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) :
+fn gs_xray_map_proof_summary_eval(mode:int, sym_law:int, eff_mask:int, bpf_dig:int, fsm_op:int, replay_h:int) -> int
+  = let symbol_h = sym_law >> 32 in
+    let law_h = (sym_law << 32) >> 32 in
+    let fsm_rc = fsm_op >> 32 in
+    let op_kind = (fsm_op << 32) >> 32 in
+    (mode == 0) ? xm_selftest() :
+    ((mode == 1) ? xm_verify_summary(symbol_h, eff_mask, law_h, bpf_dig, fsm_op, replay_h) :
+    ((mode == 2) ? xm_summary_tag(symbol_h, eff_mask, law_h, bpf_dig, fsm_op, replay_h) :
     ((mode == 3) ? xm_patch_tag(op_kind, symbol_h, law_h, eff_mask, bpf_dig, replay_h) :
     ((mode == 4) ? xm_bpf_digest(eff_mask) :
-    ((mode == 5) ? xm_pack_word(symbol_h, eff_mask, law_h, bpf_dig, fsm_rc, op_kind, replay_h) : 16)))));
+    ((mode == 5) ? xm_pack_word(symbol_h, eff_mask, law_h, bpf_dig, fsm_op, replay_h) : 16)))));

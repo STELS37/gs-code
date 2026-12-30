@@ -211,7 +211,7 @@ fn pp_put_dec(b:int, off:int, v:int) -> int =
   (off + 6 + ((pp_sb(b, off, pp_d(v, 100000)) + pp_sb(b, off + 1, pp_d(v, 10000)) + pp_sb(b, off + 2, pp_d(v, 1000)) + pp_sb(b, off + 3, pp_d(v, 100)) + pp_sb(b, off + 4, pp_d(v, 10)) + pp_sb(b, off + 5, pp_d(v, 1))) & 0))))));
 
 /// Writes the final pipeline gate metrics summary line to stdout.
-effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
+effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, pass:int) -> int =
   // "MCP_V2_PIPE="
   let _0 = (buf_set_u64(out, 0, 5791402992369419085) & 0) in let _8 = buf_set_byte(out, 8, 73) in
   let _9 = buf_set_byte(out, 9, 80) in let _a = buf_set_byte(out, 10, 69) in let _b = buf_set_byte(out, 11, 61) in
@@ -227,6 +227,10 @@ effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:
   let o3 = pp_put_dec(out, o2 + 5 + (_p & 0), p50) in
   let _q = (buf_set_u64(out, o3, 262885961760) & 0) in
   let o4 = pp_put_dec(out, o3 + 5 + (_q & 0), p95) in
+  o4;
+
+/// Emit pp p99, max, rec, and neg summary fields.
+effect(write, time, fs_ro) fn pp_emit_mid(out:int, o4:int, p99:int, mx:int, rec:int, neg:int) -> int =
   let _r = (buf_set_u64(out, o4, 262953070624) & 0) in
   let o5 = pp_put_dec(out, o4 + 5 + (_r & 0), p99) in
   let _m = (buf_set_u64(out, o5, 264012655904) & 0) in
@@ -235,6 +239,10 @@ effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:
   let o7 = pp_put_dec(out, o6 + 5 + (_rc & 0), rec) in
   let _ng = (buf_set_u64(out, o7, 263727705632) & 0) in
   let o8 = pp_put_dec(out, o7 + 5 + (_ng & 0), neg) in
+  o8;
+
+/// Emit pp fdl summary field and flush line.
+effect(write, time, fs_ro) fn pp_emit_end(out:int, o8:int, fdl:int) -> int =
   let _fl = (buf_set_u64(out, o8, 263811524128) & 0) in
   let o9 = pp_put_dec(out, o8 + 5 + (_fl & 0), fdl) in
   let _nl = buf_set_byte(out, o9, 10) in
@@ -325,5 +333,5 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let fdl = probe == srv ? 0 : 1 in
   let _cp = probe >= 0 ? sys_close(probe) : 0 in
   let pass = (okc == 512 && p99 < 5000 && rec_ok == 1 && neg_ok == 6 && fdl == 0) ? 1 : 0 in
-  let _e = pp_emit(out, okc, 512, p50, p95, p99, mx, rec_ok, neg_ok, fdl, pass) in
+  let _e = pp_emit_end(out, pp_emit_mid(out, pp_emit(out, okc, 512, p50, p95, pass), p99, mx, rec_ok, neg_ok), fdl) in
   sys_exit((pass == 1 ? 0 : 1) + ((_e + _cp + x) & 0));

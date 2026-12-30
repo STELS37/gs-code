@@ -121,7 +121,13 @@ effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
   );
 
 /// Evaluates a classic BPF filter against synthetic seccomp_data.
-effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int, a2:int, st:int, ctx:int) -> int =
+effect(mmap) fn ma_vm_eval(prog:int, na:int, nr0:int, a12:int, st:int, ctx:int) -> int =
+  let nins = (na >> 32) & 4294967295 in
+  let arch = na & 4294967295 in
+  let nr = (nr0 >> 32) & 4294967295 in
+  let a0 = nr0 & 4294967295 in
+  let a1 = (a12 >> 32) & 4294967295 in
+  let a2 = a12 & 4294967295 in
   let _0 = ma_p32(st, 0, 0) in
   let _1 = ma_p32(st, 4, 0) in
   let _2 = ma_p32(st, 8, 0) in
@@ -138,14 +144,21 @@ effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int,
   ma_g32(st2, 12);
 
 /// Checks whether a syscall number and arguments match expected policy.
-effect(mmap) fn ma_chk_args(ex:int, ea:int, nins:int, xnr:int, anr:int, a0:int, a1:int, a2:int, want:int, st:int, ctx:int) -> int =
+effect(mmap) fn ma_chk_args(ex:int, ea:int, nxaw:int, a012:int, st:int, ctx:int) -> int =
+  let nins = nxaw & 65535 in
+  let xnr = (nxaw >> 16) & 65535 in
+  let anr = (nxaw >> 32) & 65535 in
+  let want = (nxaw >> 48) & 1 in
+  let a0 = a012 & 65535 in
+  let a1 = (a012 >> 16) & 65535 in
+  let a2 = (a012 >> 32) & 65535 in
   let exp = (want != 0) ? ma_ret_allow() : ma_ret_kill() in
-  let rx = ma_vm_eval(ex + 136, nins, ma_arch_x86(), xnr, a0, a1, a2, st, ctx) in
-  let ra = ma_vm_eval(ea + 136, nins, ma_arch_a64(), anr, a0, a1, a2, st, ctx) in
+  let rx = ma_vm_eval(ex + 136,(nins<<32)|(ma_arch_x86()&4294967295),(xnr<<32)|(a0&4294967295),(a1<<32)|(a2&4294967295),st,ctx) in
+  let ra = ma_vm_eval(ea + 136,(nins<<32)|(ma_arch_a64()&4294967295),(anr<<32)|(a0&4294967295),(a1<<32)|(a2&4294967295),st,ctx) in
   (rx == exp && ra == exp) ? 0 : 1;
 /// Validates one seccomp BPF rule probe result.
-effect(mmap) fn ma_chk(ex:int, ea:int, nins:int, xnr:int, anr:int, want:int, st:int, ctx:int) -> int =
-  ma_chk_args(ex, ea, nins, xnr, anr, 0, 0, 0, want, st, ctx);
+effect(mmap) fn ma_chk(ex:int, ea:int, nxaw:int, st:int, ctx:int) -> int =
+  ma_chk_args(ex, ea, nxaw, 0, st, ctx);
 
 /// Folds one byte into a running FNV-1a 32-bit hash recursively.
 effect(mmap) fn ma_fnv_step(st:int, i:int, ctx:int) -> int =

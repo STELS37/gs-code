@@ -485,14 +485,14 @@ effect(mmap) fn mr_find_step(ctx:int, i:int) -> int =
    rr_ub(hay, pos) != buf_u64(ctx, 56) ? ctx :
    (mr_eq_pre(buf_u64(ctx, 48), hay, pos, buf_u64(ctx, 16), 0, buf_u64(ctx, 24)) == 1 ? (let _ = rr_w64(ctx, 32, pos) in ctx) : ctx));
 /// Compare or query mr find pre.
-effect(mmap) fn mr_find_pre(hay:int, hlen:int, start:int, needle:int, nlen:int, fctx:int, eqc:int) -> int =
+effect(mmap) fn mr_find_pre(hay:int, hlen:int, start:int, needle:int, nlen:int, fctx:int) -> int =
   (nlen <= 0 || start < 0 || start + nlen > hlen) ? (0 - 1) :
   (let limit = hlen - nlen - start + 1 in
-   let _ = (rr_w64(fctx, 0, hay) + rr_w64(fctx, 8, hlen) + rr_w64(fctx, 16, needle) + rr_w64(fctx, 24, nlen) + rr_w64(fctx, 32, 0 - 1) + rr_w64(fctx, 40, start) + rr_w64(fctx, 48, eqc) + rr_w64(fctx, 56, rr_ub(needle, 0))) & 0 in
+   let _ = (rr_w64(fctx, 0, hay) + rr_w64(fctx, 8, hlen) + rr_w64(fctx, 16, needle) + rr_w64(fctx, 24, nlen) + rr_w64(fctx, 32, 0 - 1) + rr_w64(fctx, 40, start) + rr_w64(fctx, 56, rr_ub(needle, 0))) & 0 in
    let c1 = iterate(mr_find_step, limit, fctx) in buf_u64(c1, 32));
 /// Compare or query mr find.
 effect(mmap) fn mr_find(hay:int, hlen:int, start:int, needle:int, nlen:int) -> int =
-  let fctx = rr_mmap(64) in let eqc = rr_mmap(48) in mr_find_pre(hay, hlen, start, needle, nlen, fctx, eqc);
+  let fctx = rr_mmap(64) in let eqc = rr_mmap(48) in let _e = rr_w64(fctx, 48, eqc) in mr_find_pre(hay, hlen, start, needle, nlen, fctx + (_e & 0));
 /// Execute one iteration step for mr dec rev.
 effect(mmap) fn mr_dec_rev_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 16) in (v == 0 && i > 0) ? ctx :
@@ -567,9 +567,10 @@ effect(mmap) fn mr_set_has(hdr:int, name:int, nlen:int) -> int =
 effect(mmap) fn mr_last_slash_step(ctx:int, i:int) -> int =
   let pos = buf_u64(ctx, 8) + i in rr_ub(buf_u64(ctx, 0), pos) == 47 ? (let _ = rr_w64(ctx, 16, pos) in ctx) : ctx;
 /// Helper function mr_add_basename_pre handling mr add basename pre.
-effect(mmap) fn mr_add_basename_pre(hdr:int, buf:int, start:int, endp:int, bctx:int, sctx:int, cctx:int) -> int =
+effect(mmap) fn mr_add_basename_pre(hdr:int, buf:int, start:int, endp:int, bctx:int, sctx:int) -> int =
   endp <= start ? 0 :
-  (let _ = (rr_w64(bctx, 0, buf) + rr_w64(bctx, 8, start) + rr_w64(bctx, 16, 0 - 1)) & 0 in
+  (let cctx = buf_u64(bctx, 24) in
+   let _ = (rr_w64(bctx, 0, buf) + rr_w64(bctx, 8, start) + rr_w64(bctx, 16, 0 - 1)) & 0 in
    let c1 = iterate(mr_last_slash_step, endp - start, bctx) in let ls = buf_u64(c1, 16) in
    let bs = ls >= 0 ? (ls + 1) : start in let blen = endp - bs in
    blen > 0 && blen < 159 ? mr_set_add_pre(hdr, buf, bs, blen, sctx, cctx) : 0);
@@ -655,9 +656,9 @@ effect(fstat, mmap) fn mr_ret_file_step(ctx:int, i:int) -> int =
   let buf = buf_u64(ctx, 0) in let sz = buf_u64(ctx, 8) in let pos = buf_u64(ctx, 16) in pos >= sz ? ctx :
   (let kn = buf_u64(ctx, 72) in let ks = buf_u64(ctx, 80) in let kr = buf_u64(ctx, 88) in
    let fctx = buf_u64(ctx, 96) in let eqc = buf_u64(ctx, 104) in let wctx = buf_u64(ctx, 112) in let out = buf_u64(ctx, 120) in
-   let pn = mr_find_pre(buf, sz, pos, kn, ms_k_name_len(), fctx, eqc) in
+   let _epn = rr_w64(fctx, 48, eqc) in let pn = mr_find_pre(buf, sz, pos, kn, ms_k_name_len(), fctx + (_epn & 0)) in
    pn < 0 ? (let _ = rr_w64(ctx, 16, sz) in ctx) :
-   (let pr = mr_find_pre(buf, sz, pos, kr, ms_k_retain_len(), fctx, eqc) in
+   (let _epr = rr_w64(fctx, 48, eqc) in let pr = mr_find_pre(buf, sz, pos, kr, ms_k_retain_len(), fctx + (_epr & 0)) in
     let active0 = buf_u64(ctx, 64) in
     let active = (pr >= 0 && pr < pn) ?
       (let p0 = mr_skip_ws_pre(buf, pr + ms_k_retain_len(), sz, wctx) in
@@ -670,7 +671,7 @@ effect(fstat, mmap) fn mr_ret_file_step(ctx:int, i:int) -> int =
      (nlen <= 0 || nlen >= 159) ? ctx :
      (let _rn = mr_set_add_pre(buf_u64(ctx, 40), buf, ns, nlen, buf_u64(ctx, 128), buf_u64(ctx, 136)) in
       active == 0 ? ctx :
-      (let ps = mr_find_pre(buf, sz, ne, ks, ms_k_size_len(), fctx, eqc) in ps < 0 ? ctx :
+      (let _eps = rr_w64(fctx, 48, eqc) in let ps = mr_find_pre(buf, sz, ne, ks, ms_k_size_len(), fctx + (_eps & 0)) in ps < 0 ? ctx :
        (let ps0 = mr_skip_ws_pre(buf, ps + ms_k_size_len(), sz, wctx) in
         ((ps0 >= sz || rr_ub(buf, ps0) != 58) ? ctx :
          (let esz = mr_parse_int_pre(buf, ps0 + 1, sz, wctx) in esz <= 0 ? ctx :
@@ -691,8 +692,8 @@ effect(mmap) fn ms_k_sync_at(p:int) -> int = (rr_s64(p, 0, 6874009749498589986) 
 /// Helper function ms_k_sync_at_len handling ms k sync at len.
 fn ms_k_sync_at_len() -> int = 16;
 /// Parse an integer epoch field from a JSON buffer, returning -1 if missing or invalid.
-effect(mmap) fn mr_read_json_epoch(buf:int, sz:int, key:int, klen:int, fctx:int, eqc:int, wctx:int) -> int =
-  let p = mr_find_pre(buf, sz, 0, key, klen, fctx, eqc) in p < 0 ? (0 - 1) :
+effect(mmap) fn mr_read_json_epoch(buf:int, sz:int, key:int, klen:int, fctx:int, wctx:int) -> int =
+  let p = mr_find_pre(buf, sz, 0, key, klen, fctx) in p < 0 ? (0 - 1) :
   (let p0 = mr_skip_ws_pre(buf, p + klen, sz, wctx) in
    (p0 >= sz || rr_ub(buf, p0) != 58) ? (0 - 1) :
    mr_parse_int_pre(buf, p0 + 1, sz, wctx));
@@ -715,13 +716,15 @@ effect(openat, fstat, read, close, mmap) fn mr_load_retention_json(root:int, rle
    let kg = rr_mmap(32) in let _kg = ms_k_gen_at(kg) in
    let ke = rr_mmap(32) in let _ke = ms_k_exp_at(ke) in
    let ky = rr_mmap(32) in let _ky = ms_k_sync_at(ky) in
-   let gen = mr_read_json_epoch(buf, sz, kg, ms_k_gen_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
-   let exp = mr_read_json_epoch(buf, sz, ke, ms_k_exp_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
-   let sync = mr_read_json_epoch(buf, sz, ky, ms_k_sync_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 104), buf_u64(ctx, 112)) in
+   let _eqe = rr_w64(buf_u64(ctx, 96), 48, buf_u64(ctx, 104)) in
+   let gen = mr_read_json_epoch(buf, sz, kg, ms_k_gen_at_len(), buf_u64(ctx, 96) + (_eqe & 0), buf_u64(ctx, 112)) in
+   let exp = mr_read_json_epoch(buf, sz, ke, ms_k_exp_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 112)) in
+   let sync = mr_read_json_epoch(buf, sz, ky, ms_k_sync_at_len(), buf_u64(ctx, 96), buf_u64(ctx, 112)) in
    mr_check_retention_time(gen, exp, sync, now) == 0 ? 0 :
    (let _run = iterate(mr_ret_file_step, 512, ctx) in 1));
 /// Read or parse mr load one manifest.
-effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:int, mname:int, mlen:int, pset:int, abiset:int, w:int) -> int =
+effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:int, mname:int, mlen:int, pset:int, w:int) -> int =
+  let abiset = buf_u64(w, 72) in
   let buf = buf_u64(w, 0) in let fctx = buf_u64(w, 8) in let eqc = buf_u64(w, 16) in
   let wctx = buf_u64(w, 24) in let out = buf_u64(w, 32) in let bctx = buf_u64(w, 40) in
   let sctx = buf_u64(w, 48) in let cctx = buf_u64(w, 56) in let lc = buf_u64(w, 64) in
@@ -729,11 +732,11 @@ effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:
   let _2 = rr_copy(p, rlen + 1, mname, mlen) in let _3 = bslice_put_b_z(p, rlen + 1 + mlen, 0) in
   let sz = mr_read_file(p, buf, 131072) in sz <= 0 ? 0 :
   (let ku = rr_mmap(16) in let _ku = ms_k_url(ku) in
-   let pu = mr_find_pre(buf, sz, 0, ku, ms_k_url_len(), fctx, eqc) in
-   let _u = pu < 0 ? 0 : (mr_parse_json_str_after_key(buf, sz, pu + ms_k_url_len(), wctx, out) == 1 ? mr_add_basename_pre(pset, buf, buf_u64(out, 0), buf_u64(out, 8), bctx, sctx, cctx) : 0) in
+   let _epu = rr_w64(fctx, 48, eqc) in let pu = mr_find_pre(buf, sz, 0, ku, ms_k_url_len(), fctx + (_epu & 0)) in
+   let _u = pu < 0 ? 0 : (mr_parse_json_str_after_key(buf, sz, pu + ms_k_url_len(), wctx, out) == 1 ? (let _cb = rr_w64(bctx, 24, cctx) in mr_add_basename_pre(pset, buf, buf_u64(out, 0), buf_u64(out, 8), bctx + (_cb & 0), sctx)) : 0) in
    let kb = rr_mmap(16) in let _kb = ms_k_build(kb) in let ks = rr_mmap(16) in let _ks = ms_k_sha256(ks) in
-   let pb = mr_find_pre(buf, sz, 0, kb, ms_k_build_len(), fctx, eqc) in
-   let ps = mr_find_pre(buf, sz, 0, ks, ms_k_sha256_len(), fctx, eqc) in
+   let _epb = rr_w64(fctx, 48, eqc) in let pb = mr_find_pre(buf, sz, 0, kb, ms_k_build_len(), fctx + (_epb & 0)) in
+   let _eps2 = rr_w64(fctx, 48, eqc) in let ps = mr_find_pre(buf, sz, 0, ks, ms_k_sha256_len(), fctx + (_eps2 & 0)) in
    (pb < 0 || ps < 0) ? 1 :
    (let pb0 = mr_skip_ws_pre(buf, pb + ms_k_build_len(), sz, wctx) in
     let bval = (pb0 < sz && rr_ub(buf, pb0) == 58) ? mr_parse_int_pre(buf, pb0 + 1, sz, wctx) : (0 - 1) in
@@ -747,12 +750,12 @@ effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:
 /// Execute one iteration step for mr html attr.
 effect(mmap) fn mr_html_attr_step(ctx:int, i:int) -> int =
   let buf = buf_u64(ctx, 0) in let sz = buf_u64(ctx, 8) in let pos = buf_u64(ctx, 16) in pos >= sz ? ctx :
-  (let p = mr_find_pre(buf, sz, pos, buf_u64(ctx, 24), buf_u64(ctx, 32), buf_u64(ctx, 48), buf_u64(ctx, 56)) in
+  (let _ep0 = rr_w64(buf_u64(ctx, 48), 48, buf_u64(ctx, 56)) in let p = mr_find_pre(buf, sz, pos, buf_u64(ctx, 24), buf_u64(ctx, 32), buf_u64(ctx, 48) + (_ep0 & 0)) in
    p < 0 ? (let _ = rr_w64(ctx, 16, sz) in ctx) :
    (let qpos = p + buf_u64(ctx, 32) in let _adv = rr_w64(ctx, 16, qpos + 1) in qpos >= sz ? ctx :
     (let q = rr_ub(buf, qpos) in (q != 34 && q != 39) ? ctx :
      (let vstart = qpos + 1 in let vend = mr_find_quote_pre(buf, vstart, sz, 512, buf_u64(ctx, 88)) in
-      (q == 34 && vend > vstart) ? (let _ab = mr_add_basename_pre(buf_u64(ctx, 40), buf, vstart, vend, buf_u64(ctx, 64), buf_u64(ctx, 72), buf_u64(ctx, 80)) in let _a2 = rr_w64(ctx, 16, vend + 1) in ctx) : ctx))));
+      (q == 34 && vend > vstart) ? (let _ab = (let _cb0 = rr_w64(buf_u64(ctx, 64), 24, buf_u64(ctx, 80)) in mr_add_basename_pre(buf_u64(ctx, 40), buf, vstart, vend, buf_u64(ctx, 64) + (_cb0 & 0), buf_u64(ctx, 72))) in let _a2 = rr_w64(ctx, 16, vend + 1) in ctx) : ctx))));
 /// Read or parse mr load index html.
 effect(openat, fstat, read, close, mmap) fn mr_load_index_html(root:int, rlen:int, pset:int) -> int =
   let suf = rr_mmap(32) in let _s = ms_idx_html(suf) in let path = rr_join(root, rlen, suf, ms_idx_html_len()) in
@@ -787,7 +790,7 @@ effect(mmap) fn mr_dev_scan_step(ctx:int, i:int) -> int =
       (mr_eq_pre(buf_u64(ctx, 40), buf, i, buf_u64(ctx, 32), 0, ms_dev_art_len()) == 0 ? ctx :
        (let qend = mr_find_quote_pre(buf, i + ms_dev_art_len(), sz, 256, buf_u64(ctx, 48)) in
         qend <= i + ms_dev_art_len() ? ctx :
-        (let _ab = mr_add_basename_pre(buf_u64(ctx, 16), buf, i + ms_dev_art_len(), qend, buf_u64(ctx, 120), buf_u64(ctx, 80), buf_u64(ctx, 88)) in ctx)))));
+        (let _ab = (let _cb1 = rr_w64(buf_u64(ctx, 120), 24, buf_u64(ctx, 88)) in mr_add_basename_pre(buf_u64(ctx, 16), buf, i + ms_dev_art_len(), qend, buf_u64(ctx, 120) + (_cb1 & 0), buf_u64(ctx, 80))) in ctx)))));
 /// Low-level syscall helper for mr load dev state refs.
 effect(openat, fstat, read, close, mmap) fn mr_load_dev_state_refs(path:int, pset:int) -> int =
   let buf = rr_mmap(16777216) in let sz = mr_read_file(path, buf, 16777216) in sz <= 0 ? 0 :
@@ -832,11 +835,11 @@ effect(openat, fstat, read, close, mmap) fn mr_dent_step(ctx:int, i:int) -> int 
            let _p2 = rr_copy(pbuf, rlen + 1, name, nlen) in let _p3 = bslice_put_b_z(pbuf, rlen + 1 + nlen, 0) in
            let jsz = mr_read_file(pbuf, jbuf, 16384) in
            jsz <= 0 ? ctx :
-             (let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), buf_u64(ctx, 144), buf_u64(ctx, 56)) in
+             (let _epu0 = rr_w64(buf_u64(ctx, 144), 48, buf_u64(ctx, 56)) in let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), buf_u64(ctx, 144) + (_epu0 & 0)) in
               pu < 0 ? ctx :
                 (let out = buf_u64(ctx, 152) in
                  mr_parse_json_str_after_key(jbuf, jsz, pu + ms_k_url_len(), buf_u64(ctx, 160), out) == 1 ?
-                   (let _ab = mr_add_basename_pre(buf_u64(ctx, 24), jbuf, buf_u64(out, 0), buf_u64(out, 8), buf_u64(ctx, 168), buf_u64(ctx, 72), buf_u64(ctx, 80)) in ctx) : ctx))) : ctx)));
+                   (let _ab = (let _cb2 = rr_w64(buf_u64(ctx, 168), 24, buf_u64(ctx, 80)) in mr_add_basename_pre(buf_u64(ctx, 24), jbuf, buf_u64(out, 0), buf_u64(out, 8), buf_u64(ctx, 168) + (_cb2 & 0), buf_u64(ctx, 72))) in ctx) : ctx))) : ctx)));
 /// Execute one iteration step for mr scan batch.
 effect(openat, fstat, read, close, mmap) fn mr_scan_batch_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 104) != 0 ? ctx :
@@ -880,14 +883,14 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_run_dry(roo
    let w = rr_mmap(80) in
    let _w0 = (rr_w64(w, 0, rr_mmap(131072)) + rr_w64(w, 8, rr_mmap(64)) + rr_w64(w, 16, rr_mmap(48)) +
               rr_w64(w, 24, rr_mmap(48)) + rr_w64(w, 32, rr_mmap(32)) + rr_w64(w, 40, rr_mmap(32)) +
-              rr_w64(w, 48, rr_mmap(48)) + rr_w64(w, 56, rr_mmap(32)) + rr_w64(w, 64, rr_mmap(32))) & 0 in
+              rr_w64(w, 48, rr_mmap(48)) + rr_w64(w, 56, rr_mmap(32)) + rr_w64(w, 64, rr_mmap(32)) + rr_w64(w, 72, abiset)) & 0 in
    let mn = rr_mmap(64) in
-   let _m0 = (ms_mf0(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf0_len(), pset, abiset, w)) & 0 in
-   let _m1 = (ms_mf1(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf1_len(), pset, abiset, w)) & 0 in
-   let _m2 = (ms_mf2(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf2_len(), pset, abiset, w)) & 0 in
-   let _m3 = (ms_mf3(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf3_len(), pset, abiset, w)) & 0 in
-   let _m4 = (ms_mf4(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf4_len(), pset, abiset, w)) & 0 in
-   let _m5 = (ms_mf5(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf5_len(), pset, abiset, w)) & 0 in
+   let _m0 = (ms_mf0(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf0_len(), pset, w)) & 0 in
+   let _m1 = (ms_mf1(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf1_len(), pset, w)) & 0 in
+   let _m2 = (ms_mf2(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf2_len(), pset, w)) & 0 in
+   let _m3 = (ms_mf3(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf3_len(), pset, w)) & 0 in
+   let _m4 = (ms_mf4(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf4_len(), pset, w)) & 0 in
+   let _m5 = (ms_mf5(mn) + mr_load_one_manifest(root, rlen, mn, ms_mf5_len(), pset, w)) & 0 in
    let _sc = mr_scan_root_sidecars(root, rlen, pset, abiset) in
    let _ix = mr_load_index_html(root, rlen, pset) in
    let ds = rr_mmap(64) in let _ds = ms_dev_state(ds) in let _dv = mr_load_dev_state_refs(ds, pset) in

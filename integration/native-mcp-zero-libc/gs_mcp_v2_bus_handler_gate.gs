@@ -227,7 +227,7 @@ effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
   (off + 6 + ((bh_sb(b, off, bh_d(v, 100000)) + bh_sb(b, off + 1, bh_d(v, 10000)) + bh_sb(b, off + 2, bh_d(v, 1000)) + bh_sb(b, off + 3, bh_d(v, 100)) + bh_sb(b, off + 4, bh_d(v, 10)) + bh_sb(b, off + 5, bh_d(v, 1))) & 0))))));
 
 /// Writes the final gate metrics summary line to stdout.
-effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
+effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, pass:int) -> int =
   // "MCP_V2_BUS="
   let _0 = (buf_set_u64(out, 0, 4782596675838427981) & 0) in let _8 = buf_set_byte(out, 8, 85) in
   let _9 = buf_set_byte(out, 9, 83) in let _a = buf_set_byte(out, 10, 61) in
@@ -244,6 +244,10 @@ effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int,
   let o3 = bh_put_dec(out, o2 + 12 + (_sq & 0), seq) in
   let _p = (buf_set_u64(out, o3, 262801813536) & 0) in
   let o4 = bh_put_dec(out, o3 + 5 + (_p & 0), p50) in
+  o4;
+
+/// Emit bh p95, p99, max, and rec summary fields.
+effect(write) fn bh_emit_mid(out:int, o4:int, p95:int, p99:int, mx:int, rec:int) -> int =
   let _q = (buf_set_u64(out, o4, 262885961760) & 0) in
   let o5 = bh_put_dec(out, o4 + 5 + (_q & 0), p95) in
   let _r = (buf_set_u64(out, o5, 262953070624) & 0) in
@@ -252,6 +256,10 @@ effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int,
   let o7 = bh_put_dec(out, o6 + 5 + (_m & 0), mx) in
   let _rc = (buf_set_u64(out, o7, 263660597792) & 0) in
   let o8 = bh_put_dec(out, o7 + 5 + (_rc & 0), rec) in
+  o8;
+
+/// Emit bh neg and fdl summary fields and flush line.
+effect(write) fn bh_emit_end(out:int, o8:int, neg:int, fdl:int) -> int =
   let _ng = (buf_set_u64(out, o8, 263727705632) & 0) in
   let o9 = bh_put_dec(out, o8 + 5 + (_ng & 0), neg) in
   let _fl = (buf_set_u64(out, o9, 263811524128) & 0) in
@@ -355,5 +363,5 @@ effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:i
   let fdl = probe == srv ? 0 : 1 in
   let _cp = probe >= 0 ? sys_close(probe) : 0 in
   let pass = (okc == 1024 && seq_after == 1025 && p99 < 5000 && rec_ok == 1 && neg_ok == 7 && fdl == 0) ? 1 : 0 in
-  let _e = bh_emit(out, okc, 1024, seq_after, p50, p95, p99, mx, rec_ok, neg_ok, fdl, pass) in
+  let _e = bh_emit_end(out, bh_emit_mid(out, bh_emit(out, okc, 1024, seq_after, p50, pass), p95, p99, mx, rec_ok), neg_ok, fdl) in
   sys_exit((pass == 1 ? 0 : 1) + ((_e + _cp + x) & 0));

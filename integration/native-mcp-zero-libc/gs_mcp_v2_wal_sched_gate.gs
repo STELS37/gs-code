@@ -158,17 +158,23 @@ effect(pure) fn dec(b:int,o:int,v:int)->int=
   (o+6+((s1(b,o,ddg(v,100000))+s1(b,o+1,ddg(v,10000))+s1(b,o+2,ddg(v,1000))+s1(b,o+3,ddg(v,100))+s1(b,o+4,ddg(v,10))+s1(b,o+5,ddg(v,1)))&0))))));
 
 /// Emits structured summary line with throughput, replay, latency, and fault metrics.
-effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx:int,dup:int,neg:int,fdl:int,ps:int)->int=
+fn emit_head(out:int,okc:int,seq:int,rpl:int,p50:int,ps:int)->int=
   let _0=s1(out,0,77)+s1(out,1,67)+s1(out,2,80)+s1(out,3,95)+s1(out,4,86)+s1(out,5,50)+s1(out,6,95)+s1(out,7,87)+s1(out,8,65)+s1(out,9,76)+s1(out,10,61) in
   let _s=ps==1?(s1(out,11,80)+s1(out,12,65)+s1(out,13,83)+s1(out,14,83)):(s1(out,11,70)+s1(out,12,65)+s1(out,13,73)+s1(out,14,76)) in
   let o1=dec(out,19+((_0+_s+s1(out,15,32)+s1(out,16,111)+s1(out,17,107)+s1(out,18,61))&0),okc) in
   let o2=dec(out,o1+1+(s1(out,o1,47)&0),1024) in
   let o3=dec(out,o2+5+((s1(out,o2,32)+s1(out,o2+1,115)+s1(out,o2+2,101)+s1(out,o2+3,113)+s1(out,o2+4,61))&0),seq) in
   let o4=dec(out,o3+5+((s1(out,o3,32)+s1(out,o3+1,114)+s1(out,o3+2,112)+s1(out,o3+3,108)+s1(out,o3+4,61))&0),rpl) in
-  let o5=dec(out,o4+5+((s1(out,o4,32)+s1(out,o4+1,112)+s1(out,o4+2,53)+s1(out,o4+3,48)+s1(out,o4+4,61))&0),p50) in
+  dec(out,o4+5+((s1(out,o4,32)+s1(out,o4+1,112)+s1(out,o4+2,53)+s1(out,o4+3,48)+s1(out,o4+4,61))&0),p50);
+
+/// Emits tail latency fields into the structured summary buffer.
+fn emit_lat(out:int,o5:int,p95:int,p99:int,mx:int)->int=
   let o6=dec(out,o5+5+((s1(out,o5,32)+s1(out,o5+1,112)+s1(out,o5+2,57)+s1(out,o5+3,53)+s1(out,o5+4,61))&0),p95) in
   let o7=dec(out,o6+5+((s1(out,o6,32)+s1(out,o6+1,112)+s1(out,o6+2,57)+s1(out,o6+3,57)+s1(out,o6+4,61))&0),p99) in
-  let o8=dec(out,o7+5+((s1(out,o7,32)+s1(out,o7+1,109)+s1(out,o7+2,97)+s1(out,o7+3,120)+s1(out,o7+4,61))&0),mx) in
+  dec(out,o7+5+((s1(out,o7,32)+s1(out,o7+1,109)+s1(out,o7+2,97)+s1(out,o7+3,120)+s1(out,o7+4,61))&0),mx);
+
+/// Emits fault/leak counters and writes the complete summary line to stdout.
+effect(write) fn emit_end(out:int,o8:int,dup:int,neg:int,fdl:int)->int=
   let o9=dec(out,o8+5+((s1(out,o8,32)+s1(out,o8+1,100)+s1(out,o8+2,117)+s1(out,o8+3,112)+s1(out,o8+4,61))&0),dup) in
   let o10=dec(out,o9+5+((s1(out,o9,32)+s1(out,o9+1,110)+s1(out,o9+2,101)+s1(out,o9+3,103)+s1(out,o9+4,61))&0),neg) in
   let o11=dec(out,o10+5+((s1(out,o10,32)+s1(out,o10+1,102)+s1(out,o10+2,100)+s1(out,o10+3,108)+s1(out,o10+4,61))&0),fdl) in
@@ -290,9 +296,9 @@ fn dflush_soak(m:int,sqn:int)->int=
   let b2=df_idem(64,wm)==(0-1)?1:0 in
   let b3=df_idem(65,wm)==1?1:0 in
   let tg=amak(ep,nk,sqn,dg) in
-  let b4=aver(ep-1,nk,sqn,dg,tg,ep,nk)==(0-1)&&sfence(ep-1,ep)==(0-1)?1:0 in
-  let b5=aver(ep,pk,sqn,dg,tg,ep,nk)==(0-1)?1:0 in
-  let b6=aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep)==1?1:0 in
+  let b4=aver(((ep-1)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==(0-1)&&sfence(ep-1,ep)==(0-1)?1:0 in
+  let b5=aver(((ep)<<32)|((ep)&4294967295),pk,sqn,dg,tg,nk)==(0-1)?1:0 in
+  let b6=aver(((ep)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==1&&sfence(ep,ep)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
 /// Implements bp adm.
@@ -338,8 +344,8 @@ fn lt_ep_step(i_r:int,acc:int,st:int)->int=
   let nk=pk*31+ep+w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,16) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in
   let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,nk) in
   let tg=amak(ep,nk,sqn,dg) in
-  let old_rej=aver(ep-1,pk,sqn,dg,tg,ep,nk)==(0-1)?1:0 in
-  let cur_ok=aver(ep,nk,sqn,dg,tg,ep,nk)==1?1:0 in
+  let old_rej=aver(((ep-1)<<32)|((ep)&4294967295),pk,sqn,dg,tg,nk)==(0-1)?1:0 in
+  let cur_ok=aver(((ep)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==1?1:0 in
   acc+((old_rej==1&&cur_ok==1)?1:0)+((_w+i_r)&0);
 
 /// Implements ltme soak.
@@ -365,8 +371,8 @@ fn ooe_ps_soak(m:int,sqn:int)->int=
   let sb=m+49152 in let rs=m+49408 in
   let ep=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14592,0) in let nk=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0) in
   let tg=amak(ep,nk,sqn,dg) in
-  let b1=(aver(ep-2,nk,sqn,dg,tg,ep,nk)==(0-1)&&aver(ep-1,nk,sqn,dg,tg,ep,nk)==(0-1)&&sfence(ep-2,ep)==(0-1))?1:0 in
-  let b2=(aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep)==1)?1:0 in
+  let b1=(aver(((ep-2)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==(0-1)&&aver(((ep-1)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==(0-1)&&sfence(ep-2,ep)==(0-1))?1:0 in
+  let b2=(aver(((ep)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==1&&sfence(ep,ep)==1)?1:0 in
   let _e=senc(sb,hs) in
   let ov=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb+(_e&0),4) in let om=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(sb,0) in
   let _pv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(sb,4,0) in
@@ -494,7 +500,7 @@ fn lh_step(i_r:int,acc:int,st:int)->int=
   let sb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,24) in let rs=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(st,32) in let dg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,48) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs,0) in
   let nk=pk*31+ep+dg in let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,0,ep)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(st,8,nk) in
   let tg=amak(ep,nk,sqn,dg) in
-  let eok=(aver(ep-1,pk,sqn,dg,tg,ep,nk)==(0-1)&&aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep-1)==1)?1:0 in
+  let eok=(aver(((ep-1)<<32)|((ep)&4294967295),pk,sqn,dg,tg,nk)==(0-1)&&aver(((ep)<<32)|((ep)&4294967295),nk,sqn,dg,tg,nk)==1&&sfence(ep,ep-1)==1)?1:0 in
   let _sn=senc(sb+(_w&0),hs) in
   let sok=(sdec(sb+(_sn&0),rs)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rs,48)==dg)?1:0 in
   acc+((eok==1&&sok==1)?1:0)+(i_r&0);
@@ -551,12 +557,14 @@ fn amak(ep:int,key:int,sq:int,dg:int)->int=
   ep*131+key*37+sq*17+dg*7+1096111176;
 
 /// Implements aver.
-fn aver(ep:int,key:int,sq:int,dg:int,tag:int,aep:int,akey:int)->int=
+fn aver(ep_p:int,key:int,sq:int,dg:int,tag:int,akey:int)->int=
+  let ep=ep_p>>32 in let aep=(ep_p<<32)>>32 in
   (ep==aep&&key==akey&&tag==amak(ep,key,sq,dg))?1:(0-1);
 
 /// Implements rcatch.
-fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
-  aver(ep,key,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48),tag,aep,akey)!=1?(0-1):
+fn rcatch(wal:int,lr:int,ep_p:int,key:int,tag:int,akey:int)->int=
+  let ld=lr-512 in
+  aver(ep_p,key,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48),tag,akey)!=1?(0-1):
   (let sq=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,0)+1 in let o=((sq-1)&1023)*32 in
    let mg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o) in let ws=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(wal,o+8) in
    let op=g16(wal,o+12) in let wid=g16(wal,o+14) in let res=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(wal,o+16) in
@@ -576,8 +584,8 @@ effect(read, write, proc) fn skstep(i_r:int,acc:int,ctx:int)->int=
   let wn=wall(cb,tx,fl) in let dn=wn==fl?srv1(sv,rx,ld,wal,dd,sc):0 in
   let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld+(dn&0),0) in
   let tg=amak(ep,nk,sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48)) in
-  let sk=rcatch(wal,m+14080,ld,ep,pk,tg,ep,nk)==(0-1)?1:0 in
-  let cu=rcatch(wal,m+14080,ld,ep,nk,tg+(sk&0),ep,nk)==1?1:0 in
+  let sk=rcatch(wal,m+14080,((ep)<<32)|((ep)&4294967295),pk,tg,nk)==(0-1)?1:0 in
+  let cu=rcatch(wal,m+14080,((ep)<<32)|((ep)&4294967295),nk,tg+(sk&0),nk)==1?1:0 in
   let wc=wcmp(wal,m+14464,cu,sqn)==1?1:0 in
   let ok=(cres(tx,rn,(cid%5)+1,cid)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,24)==sqn&&sk==1&&cu==1&&wc==1)?1:0 in
   let prev=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14616,0) in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(m+14616,0,prev+ok) in
@@ -612,17 +620,17 @@ effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_ph
   let _sk=cs2==0?iterate(skstep,4,0,ctx+(_sc&0)):0 in
   let skok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14616+(_sk&0),0)==4?1:0 in
   let sqn=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568+(_sk&0),0) in
-  let nse=aver(1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
-  let ntm=aver(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48))+1,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let nse=aver((1<<32)|5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let ntm=aver((5<<32)|5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48))+1,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
   let p99=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,96) in
   let xdeg=xchk(1,5,5,p99,0,1)==(0-1)?1:0 in
   let xep=xchk(1,4,5,p99,0,3)==(0-1)?1:0 in
   let xsla=xchk(1,5,5,5000,0,3)==(0-1)?1:0 in
   let xok=xchk(1,5,5,p99,0,3)==1?1:0 in
   let toff=((sqn)&1023)*32 in let _tw=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff,1279350599)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff+4,sqn+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(wal,toff+24,57005) in
-  let tcr=rcatch(wal+(_tw&0),m+14080,m+13568,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let tcr=rcatch(wal+(_tw&0),m+14080,(5<<32)|5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
   let _tz=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p32(wal,toff+(tcr&0),0) in
-  let tzr=rcatch(wal+(_tz&0),m+14080,m+13568,5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
+  let tzr=rcatch(wal+(_tz&0),m+14080,(5<<32)|5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),amak(5,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0),sqn,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14600,0))==(0-1)?1:0 in
   let trok=(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14080+(tzr&0),0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+14080,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48))?1:0 in
   let exr=snap_rt(m,m+13568+(trok&0),m+13824) in
   let exok=(exr&1)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13824,0)==sqn&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13824,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+13568,48)?1:0 in
@@ -636,7 +644,7 @@ effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_ph
   let wneg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,40) in let wck=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,48) in let qst=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,56) in let qok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,64) in let qsp=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,72) in
   let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&fgate(m,sqn)==1&&p99<5000&&ng==22&&fdl==0?1:0) in
   let ps=d8==8?1:0 in
-  let _e=emit(m+3584,okc,sqn,rpl,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,80),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,88),p99,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,104),dup,ng,fdl,ps) in
+  let _e=emit_end(m+3584,emit_lat(m+3584,emit_head(m+3584,okc,sqn,rpl,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,80),ps),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,88),p99,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,104)),dup,ng,fdl) in
   (ps==1?0:1)+((_e+_cp)&0);
 
 /// CLI entry point running MCP v2 WAL scheduler gate checks end to end.

@@ -4,7 +4,7 @@ import "std/service_core.gs"
 
 // Standalone zero-libc pure-GS contract runner for pure library gates:
 //   1. scripts/pure-gs/gs_retired_wrappers_gate.gs (4-int scalar ABI)
-//   2. benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs (8-int scalar ABI)
+//   2. benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs (split 4+4 scalar ABI)
 //   3. std/service_core.gs (frame envelope, bounds, integrity, backpressure)
 //   4. std/service_core.gs (error taxonomy, retryability, severity, fail-closed, HTTP)
 //   5. std/service_core.gs (FSM, frame ingest, net/http/kv/io routing, pipeline)
@@ -20,16 +20,25 @@ fn pr_rw() -> int =
   (gs_retired_wrappers_gate_eval(4, 8, 6, 0) != 13) ? 25 :
   (gs_retired_wrappers_gate_eval(4, 8, 7, 1) != 14) ? 26 : 0;
 
+/// Run arena row-invariant checks and return the verdict.
+fn pr_ar_rows() -> int =
+  (solve_rows(1000, 1000, 0, 1) != 0) ? 31 :
+  (solve_rows(1000, 1000, 0, 0) != 101) ? 32 :
+  (solve_rows(999, 999, 0, 1) != 102) ? 33 :
+  (solve_rows(1000, 999, 0, 1) != 103) ? 34 :
+  (solve_rows(1000, 1000, 1, 1) != 104) ? 35 : 0;
+
+/// Run arena coverage and receipt-invariant checks and return the verdict.
+fn pr_ar_cov() -> int =
+  (solve_cov(50, 50, 16, 200) != 0) ? 31 :
+  (solve_cov(49, 50, 16, 200) != 105) ? 36 :
+  (solve_cov(50, 50, 15, 200) != 106) ? 37 :
+  (solve_cov(50, 50, 16, 199) != 107) ? 38 : 0;
+
 /// Run arena pure-library contract checks and return the verdict.
 fn pr_ar() -> int =
-  (solve(1000, 1000, 0, 1, 50, 50, 16, 200) != 0) ? 31 :
-  (solve(1000, 1000, 0, 0, 50, 50, 16, 200) != 101) ? 32 :
-  (solve(999, 999, 0, 1, 50, 50, 16, 200) != 102) ? 33 :
-  (solve(1000, 999, 0, 1, 50, 50, 16, 200) != 103) ? 34 :
-  (solve(1000, 1000, 1, 1, 50, 50, 16, 200) != 104) ? 35 :
-  (solve(1000, 1000, 0, 1, 49, 50, 16, 200) != 105) ? 36 :
-  (solve(1000, 1000, 0, 1, 50, 50, 15, 200) != 106) ? 37 :
-  (solve(1000, 1000, 0, 1, 50, 50, 16, 199) != 107) ? 38 : 0;
+  let r1 = pr_ar_rows() in
+  (r1 != 0) ? r1 : pr_ar_cov();
 
 /// Run service pure-library contract checks and return the verdict.
 fn pr_svc() -> int =

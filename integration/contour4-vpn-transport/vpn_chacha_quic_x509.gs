@@ -111,25 +111,36 @@ fn check_quic_seccomp_bpf() -> int =
 
 // Blocker #4: X.509 CA chain validation policy
 // Returns 0=VALID, 21=SELF_SIGNED_LEAF, 22=EXPIRED_OR_NOT_YET_VALID, 23=BAD_SIG, 24=ISSUER_MISMATCH, 25=SIGNER_NOT_CA
-/// Validates X.509 leaf certificate subject, issuer, validity window, and signature flags.
-fn x509_verify_chain(leaf_subj:int, leaf_iss:int, leaf_nb:int, leaf_na:int, leaf_is_ca:int, leaf_sig_ok:int,
-                     ca_subj:int, ca_nb:int, ca_na:int, ca_is_ca:int, ca_sig_ok:int, now_ts:int) -> int =
+/// Validates leaf subject/issuer self-sign check and validity window (flags bit0=is_ca, bit1=sig_ok).
+fn x509_check_leaf(leaf_subj:int, leaf_iss:int, leaf_nb:int, leaf_na:int, now_ts:int, flags:int) -> int =
+  let leaf_is_ca = flags & 1 in
+  let leaf_sig_ok = (flags >> 1) & 1 in
   (leaf_subj == leaf_iss && leaf_is_ca == 0) ? 21 :
-  (now_ts < leaf_nb || now_ts > leaf_na || now_ts < ca_nb || now_ts > ca_na) ? 22 :
-  (leaf_sig_ok != 1 || ca_sig_ok != 1) ? 23 :
+  (now_ts < leaf_nb || now_ts > leaf_na) ? 22 :
+  (leaf_sig_ok != 1) ? 23 : 0;
+
+/// Validates CA validity window, signature, issuer match, and CA flag (flags bit2=ca_is_ca, bit3=ca_sig_ok).
+fn x509_check_ca(leaf_iss:int, ca_subj:int, ca_nb:int, ca_na:int, now_ts:int, flags:int) -> int =
+  let ca_is_ca = (flags >> 2) & 1 in
+  let ca_sig_ok = (flags >> 3) & 1 in
+  (now_ts < ca_nb || now_ts > ca_na) ? 22 :
+  (ca_sig_ok != 1) ? 23 :
   (leaf_iss != ca_subj) ? 24 :
   (ca_is_ca != 1) ? 25 : 0;
 
 /// Runs built-in positive and negative X.509 certificate chain verification tests.
 fn check_x509_chain() -> int =
   let now = 1798290000 in
-  let ok_valid = (x509_verify_chain(100, 200, 1790000000, 1820000000, 0, 1, 200, 1780000000, 1900000000, 1, 1, now) == 0) ? 1 : 0 in
-  let ok_self  = (x509_verify_chain(100, 100, 1790000000, 1820000000, 0, 1, 100, 1780000000, 1900000000, 1, 1, now) == 21) ? 1 : 0 in
-  let ok_exp   = (x509_verify_chain(100, 200, 1790000000, 1798000000, 0, 1, 200, 1780000000, 1900000000, 1, 1, now) == 22) ? 1 : 0 in
-  let ok_sig   = (x509_verify_chain(100, 200, 1790000000, 1820000000, 0, 0, 200, 1780000000, 1900000000, 1, 1, now) == 23) ? 1 : 0 in
-  let ok_iss   = (x509_verify_chain(100, 201, 1790000000, 1820000000, 0, 1, 200, 1780000000, 1900000000, 1, 1, now) == 24) ? 1 : 0 in
-  let ok_noca  = (x509_verify_chain(100, 200, 1790000000, 1820000000, 0, 1, 200, 1780000000, 1900000000, 0, 1, now) == 25) ? 1 : 0 in
-  (ok_valid == 1 && ok_self == 1 && ok_exp == 1 && ok_sig == 1 && ok_iss == 1 && ok_noca == 1) ? 0 : 13;
+  let f_ok = 2 + 4 + 8 in
+  let f_nosig = 4 + 8 in
+  let f_noca = 2 + 8 in
+  let r_valid = let rl = x509_check_leaf(100, 200, 1790000000, 1820000000, now, f_ok) in rl != 0 ? rl : x509_check_ca(200, 200, 1780000000, 1900000000, now, f_ok) in
+  let r_self  = let rl = x509_check_leaf(100, 100, 1790000000, 1820000000, now, f_ok) in rl != 0 ? rl : x509_check_ca(100, 100, 1780000000, 1900000000, now, f_ok) in
+  let r_exp   = let rl = x509_check_leaf(100, 200, 1790000000, 1798000000, now, f_ok) in rl != 0 ? rl : x509_check_ca(200, 200, 1780000000, 1900000000, now, f_ok) in
+  let r_sig   = let rl = x509_check_leaf(100, 200, 1790000000, 1820000000, now, f_nosig) in rl != 0 ? rl : x509_check_ca(200, 200, 1780000000, 1900000000, now, f_nosig) in
+  let r_iss   = let rl = x509_check_leaf(100, 201, 1790000000, 1820000000, now, f_ok) in rl != 0 ? rl : x509_check_ca(201, 200, 1780000000, 1900000000, now, f_ok) in
+  let r_noca  = let rl = x509_check_leaf(100, 200, 1790000000, 1820000000, now, f_noca) in rl != 0 ? rl : x509_check_ca(200, 200, 1780000000, 1900000000, now, f_noca) in
+  (r_valid == 0 && r_self == 21 && r_exp == 22 && r_sig == 23 && r_iss == 24 && r_noca == 25) ? 0 : 13;
 
 /// CLI entry point executing ChaCha20, QUIC seccomp, and X.509 self-checks.
 fn main(argc_dummy:int) -> int =

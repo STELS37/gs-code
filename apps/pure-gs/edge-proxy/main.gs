@@ -194,19 +194,29 @@ fn ep_drain_queue_step(depth: int, batch: int) -> int =
 
 // ---- DNS upstream query & pointer-loop guard (std/dns, RFC 1035) ----
 /// Validate DNS upstream header flags, section counts, query type/class, and name length.
-fn ep_check_dns_upstream(flags: int, qdcount: int, ancount: int, qtype: int, qclass: int, name_len: int, avail: int) -> int =
+fn ep_check_dns_upstream(flags: int, counts_p: int, qtype: int, qclass: int, name_len: int, avail: int) -> int =
+  let qdcount = (counts_p >> 16) & 65535 in
+  let ancount = counts_p & 65535 in
   let hr = std_dns_header_valid(flags, qdcount, ancount, 0, 0, avail) in
   (hr != 0) ? hr :
   std_dns_question_valid(qtype, qclass, name_len, avail);
 
 /// Validate DNS compression pointer jumps and resource record RDATA bounds.
-fn ep_check_dns_ptr_and_rdata(cur_off: int, target_off: int, jumps: int, pkt_len: int, rtype: int, rclass: int, ttl: int, rdlen: int, avail: int) -> int =
+fn ep_check_dns_ptr_and_rdata(cur_off: int, target_off: int, jumps_pkt: int, rtype_cls: int, ttl: int, rdlen_avail: int) -> int =
+  let jumps = (jumps_pkt >> 32) & 4294967295 in
+  let pkt_len = jumps_pkt & 4294967295 in
+  let rtype = (rtype_cls >> 16) & 65535 in
+  let rclass = rtype_cls & 65535 in
+  let rdlen = (rdlen_avail >> 32) & 4294967295 in
+  let avail = rdlen_avail & 4294967295 in
   (std_dns_ptr_step_valid(cur_off, target_off, jumps, pkt_len) == 0) ? 611 :
   std_dns_rdata_bounds_ok(rtype, rclass, ttl, rdlen, avail);
 
 // ---- TLS 1.3 record framing, epoch & nonce sequence guard (std/tls_record, RFC 8446) ----
 /// Validate TLS record content type, legacy version, length, epoch transition, and sequence.
-fn ep_check_tls_ingress(ctype: int, legacy_ver: int, rec_len: int, avail: int, from_epoch: int, to_epoch: int, seq: int) -> int =
+fn ep_check_tls_ingress(ctype: int, legacy_ver: int, rec_len: int, avail: int, epochs_p: int, seq: int) -> int =
+  let from_epoch = (epochs_p >> 16) & 65535 in
+  let to_epoch = epochs_p & 65535 in
   (std_tls_epoch_transition_ok(from_epoch, to_epoch) == 0) ? 621 :
   std_tls_frame_check(ctype, legacy_ver, rec_len, avail, to_epoch, seq);
 
@@ -221,10 +231,20 @@ fn ep_tls_alert_action(level: int, desc: int) -> int =
 // ---- X.509 TBSCertificate, validity window & SAN wildcard guard (std/x509_tbs, RFC 5280/6125) ----
 // Error codes: 0=OK, 631=expired/not-yet-valid, 632=invalid SAN wildcard, else x509_tbs_check rc
 /// Validate X.509 certificate version, serial length, validity window, and SPKI size.
-fn ep_check_x509_cert(ver: int, serial_len: int, not_before: int, not_after: int, now_ts: int,
-                      spki_len: int, has_ext: int, tlv_tag: int, tlv_hdr: int, tlv_avail: int,
-                      has_wc: int, is_left: int, dots: int, label_len: int) -> int =
-  let rc = x509_tbs_check(ver, serial_len, not_before, not_after, spki_len, has_ext, tlv_tag, tlv_hdr, tlv_avail) in
+fn ep_check_x509_cert(ver_ser: int, not_before: int, not_after: int, now_ts: int,
+                      spki_ext_tlv: int, san_p: int) -> int =
+  let ver = (ver_ser >> 32) & 4294967295 in
+  let serial_len = ver_ser & 4294967295 in
+  let spki_len = (spki_ext_tlv >> 40) & 8388607 in
+  let has_ext = (spki_ext_tlv >> 39) & 1 in
+  let tlv_tag = (spki_ext_tlv >> 31) & 255 in
+  let tlv_hdr = (spki_ext_tlv >> 23) & 255 in
+  let tlv_avail = spki_ext_tlv & 8388607 in
+  let has_wc = (san_p >> 32) & 1 in
+  let is_left = (san_p >> 31) & 1 in
+  let dots = (san_p >> 16) & 255 in
+  let label_len = san_p & 65535 in
+  let rc = x509_tbs_check((ver << 1) | has_ext, serial_len, not_before, not_after, spki_len, (tlv_tag << 40) | (tlv_hdr << 32) | tlv_avail) in
   (rc != 0) ? rc :
   ((now_ts < not_before || now_ts > not_after) ? 631 :
    (x509_san_wildcard_ok(has_wc, is_left, dots, label_len) == 0 ? 632 : 0));
@@ -255,12 +275,15 @@ fn ep_tls13_handshake_check(hs_type: int, suite: int, ks_stage: int, label_len: 
   (std_tls13_key_schedule_stage_valid(ks_stage) == 0) ? 643 :
   (tls13ks_label_wire_bytes(label_len, ctx_len, out_len) <= 0 ? 644 : 0);
 
-/// Verify TLS 1.3 sequence monotonicity and constant-time AEAD tag equality.
-fn ep_tls13_replay_and_tag_check(prev_seq: int, cur_seq: int, iv_word: int,
-                                 a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
+/// Verify TLS 1.3 sequence monotonicity and nonce distinctness.
+fn ep_tls13_replay_check(prev_seq: int, cur_seq: int, iv_word: int) -> int =
   (cur_seq <= prev_seq || std_tls_seq_can_advance(cur_seq) == 0) ? 645 :
-  (std_tls13_nonce_word(iv_word, cur_seq) == std_tls13_nonce_word(iv_word, prev_seq) ? 646 :
-   (hmt_ct_eq_u64_pair(a0, a1, b0, b1, tag_len) != 0 ? 647 : 0));
+  (std_tls13_nonce_word(iv_word, cur_seq) == std_tls13_nonce_word(iv_word, prev_seq) ? 646 : 0);
+
+/// Checks TLS 1.3 replay status and verifies the 128-bit record tag.
+fn ep_tls13_replay_and_tag_check(rc_replay: int, a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
+  (rc_replay != 0) ? rc_replay :
+  (hmt_ct_eq_u64_pair(a0, a1, b0, b1, tag_len) != 0 ? 647 : 0);
 
 /// Determine whether a TLS 1.3 KeyUpdate epoch transition is required at `cur_seq`.
 fn ep_tls13_keyupdate_epoch(cur_epoch: int, next_epoch: int, cur_seq: int) -> int =
@@ -270,7 +293,9 @@ fn ep_tls13_keyupdate_epoch(cur_epoch: int, next_epoch: int, cur_seq: int) -> in
 // Full 7-stage fail-closed decision matrix: DNS(701) -> TLS(702) -> TLS1.3(707) -> X.509(703) -> HTTP(704) -> WAL(705) -> Schema(706)
 /// Combine full ingress check results including TLS 1.3 status into one verdict.
 fn ep_ingress_decide_full(dns_rc: int, tls_rc: int, tls13_rc: int, x509_rc: int,
-                          http_rc: int, wal_rc: int, schema_rc: int) -> int =
+                          http_wal_rc: int, schema_rc: int) -> int =
+  let http_rc = (http_wal_rc >> 32) & 4294967295 in
+  let wal_rc = http_wal_rc & 4294967295 in
   (dns_rc != 0) ? 701 :
   (tls_rc != 0) ? 702 :
   (tls13_rc != 0) ? 707 :
@@ -323,12 +348,12 @@ fn ep_selftest_part2() -> int =
   let t31 = (ep_keepalive_next(11, 1, 200, 1, 5) == 7 && ep_keepalive_next(10, 0, 200, 1, 5) == 7) ? 1 : 0 in
   let t32 = (ep_keepalive_next(11, 0, 413, 1, 5) == 7 && ep_keepalive_next(11, 0, 200, 1, 1000) == 7) ? 1 : 0 in
   let t33 = (std_http_svc_error_status(202) == 505 && std_http_svc_error_status(203) == 414 && std_http_svc_error_status(204) == 431 && std_http_svc_error_status(206) == 413) ? 1 : 0 in
-  let t34 = (std_http_svc_check_request(3, 11, 16, 4, 256, 1, 1, 128, 0, 0, ep_max_body_bytes()) == 0 && std_http_svc_next_after_body(128, 128, ep_max_body_bytes()) == 1 && std_http_svc_resp_ok(200, 64, 0) == 1) ? 1 : 0 in
+  let t34 = (std_http_svc_check_request(12884901899, 68719476740, 1099511693313, 128, 0, ep_max_body_bytes()) == 0 && std_http_svc_next_after_body(128, 128, ep_max_body_bytes()) == 1 && std_http_svc_resp_ok(200, 64, 0) == 1) ? 1 : 0 in
   let t35 = (ep_wal_record_size(2, 5, 10) == 40 && ep_wal_record_size(99, 5, 10) == (0 - 1)) ? 1 : 0 in
   let t36 = (ep_wal_append_ok(0, 2, 5, 10, 4096) == 1 && ep_wal_append_ok(4080, 2, 5, 10, 4096) == 0) ? 1 : 0 in
   let t37 = (c1 == c2 && c1 != c3) ? 1 : 0 in
-  let t38 = (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, c1, c1, 10, 11) == 0) ? 1 : 0 in
-  let t39 = (std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, c1, c3, 10, 11) != 0) ? 1 : 0 in
+  let t38 = (std_kv_wal_verify_record(kvc_magic(), ((1) & 65535) | (((2) & 255) << 16) | (((0) & 255) << 24), ((5) & 65535) | (((10) & 65535) << 16), 40, ((c1) & 4294967295) | (((c1) & 4294967295) << 32), ((10) & 4294967295) | (((11) & 4294967295) << 32)) == 0) ? 1 : 0 in
+  let t39 = (std_kv_wal_verify_record(kvc_magic(), ((1) & 65535) | (((2) & 255) << 16) | (((0) & 255) << 24), ((5) & 65535) | (((10) & 65535) << 16), 40, ((c1) & 4294967295) | (((c3) & 4294967295) << 32), ((10) & 4294967295) | (((11) & 4294967295) << 32)) != 0) ? 1 : 0 in
   let t40 = (std_kv_wal_replay_step(0, 0, 0, 0, 40, 8192) == 1 && std_kv_wal_replay_step(0, 1, 0, 7000, 40, 8192) == 3 && std_kv_wal_replay_step(0, 1, 0, 1000, 40, 8192) == 5 && std_kv_wal_replay_step(0, 0, 1, 8192, 0, 8192) == 4) ? 1 : 0 in
   let t41 = (ep_wal_checkpoint_due(512, 10) == 0 && ep_wal_checkpoint_due(ep_wal_max_dirty_bytes(), 10) == 1 && ep_wal_checkpoint_due(512, ep_wal_max_recs()) == 1) ? 1 : 0 in
   let t42 = (ep_drain_step(3, 6) == 0 && ep_drain_step(5, 6) == 0) ? 1 : 0 in
@@ -339,22 +364,22 @@ fn ep_selftest_part2() -> int =
 
 /// Execute part 3 of the edge-proxy self-test suite (DNS, TLS record, X.509 checks).
 fn ep_selftest_part3() -> int =
-  let t45 = (ep_check_dns_upstream(33152, 1, 1, 1, 1, 16, 64) == 0) ? 1 : 0 in
-  let t46 = (ep_check_dns_upstream(33152, 1, 1, 28, 1, 16, 11) != 0) ? 1 : 0 in
-  let t47 = (ep_check_dns_upstream(33152, 0, 0, 1, 1, 16, 64) != 0) ? 1 : 0 in
-  let t48 = (ep_check_dns_upstream(33152, 1, 257, 1, 1, 16, 64) != 0) ? 1 : 0 in
-  let t49 = (ep_check_dns_upstream(33152, 1, 1, 99, 1, 16, 64) != 0) ? 1 : 0 in
-  let t50 = (ep_check_dns_upstream(33152, 1, 1, 1, 9, 16, 64) != 0) ? 1 : 0 in
-  let t51 = (ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 1, 1, 300, 4, 14) == 0) ? 1 : 0 in
-  let t52 = (ep_check_dns_ptr_and_rdata(40, 40, 1, 128, 1, 1, 300, 4, 14) == 611) ? 1 : 0 in
-  let t53 = (ep_check_dns_ptr_and_rdata(40, 12, 17, 128, 1, 1, 300, 4, 14) == 611) ? 1 : 0 in
-  let t54 = (ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 28, 1, 300, 4, 14) != 0) ? 1 : 0 in
-  let t55 = (ep_check_tls_ingress(23, 771, 64, 69, 2, 3, 10) == 0) ? 1 : 0 in
-  let t56 = (ep_check_tls_ingress(23, 771, 64, 69, 3, 2, 10) == 621) ? 1 : 0 in
-  let t57 = (ep_check_tls_ingress(23, 771, 16641, 16646, 2, 3, 10) != 0) ? 1 : 0 in
-  let t58 = (ep_check_tls_ingress(23, 770, 64, 69, 2, 3, 10) != 0) ? 1 : 0 in
-  let t59 = (ep_check_tls_ingress(23, 771, 64, 68, 2, 3, 10) != 0) ? 1 : 0 in
-  let t60 = (ep_check_tls_ingress(23, 771, 64, 69, 2, 3, std_tls_rec_max_seq()) != 0) ? 1 : 0 in
+  let t45 = (ep_check_dns_upstream(33152, ((1) << 16) | ((1) & 65535), 1, 1, 16, 64) == 0) ? 1 : 0 in
+  let t46 = (ep_check_dns_upstream(33152, ((1) << 16) | ((1) & 65535), 28, 1, 16, 11) != 0) ? 1 : 0 in
+  let t47 = (ep_check_dns_upstream(33152, ((0) << 16) | ((0) & 65535), 1, 1, 16, 64) != 0) ? 1 : 0 in
+  let t48 = (ep_check_dns_upstream(33152, ((1) << 16) | ((257) & 65535), 1, 1, 16, 64) != 0) ? 1 : 0 in
+  let t49 = (ep_check_dns_upstream(33152, ((1) << 16) | ((1) & 65535), 99, 1, 16, 64) != 0) ? 1 : 0 in
+  let t50 = (ep_check_dns_upstream(33152, ((1) << 16) | ((1) & 65535), 1, 9, 16, 64) != 0) ? 1 : 0 in
+  let t51 = (ep_check_dns_ptr_and_rdata(40, 12, ((1) << 32) | ((128) & 4294967295), ((1) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) == 0) ? 1 : 0 in
+  let t52 = (ep_check_dns_ptr_and_rdata(40, 40, ((1) << 32) | ((128) & 4294967295), ((1) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) == 611) ? 1 : 0 in
+  let t53 = (ep_check_dns_ptr_and_rdata(40, 12, ((17) << 32) | ((128) & 4294967295), ((1) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) == 611) ? 1 : 0 in
+  let t54 = (ep_check_dns_ptr_and_rdata(40, 12, ((1) << 32) | ((128) & 4294967295), ((28) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) != 0) ? 1 : 0 in
+  let t55 = (ep_check_tls_ingress(23, 771, 64, 69, ((2) << 16) | ((3) & 65535), 10) == 0) ? 1 : 0 in
+  let t56 = (ep_check_tls_ingress(23, 771, 64, 69, ((3) << 16) | ((2) & 65535), 10) == 621) ? 1 : 0 in
+  let t57 = (ep_check_tls_ingress(23, 771, 16641, 16646, ((2) << 16) | ((3) & 65535), 10) != 0) ? 1 : 0 in
+  let t58 = (ep_check_tls_ingress(23, 770, 64, 69, ((2) << 16) | ((3) & 65535), 10) != 0) ? 1 : 0 in
+  let t59 = (ep_check_tls_ingress(23, 771, 64, 68, ((2) << 16) | ((3) & 65535), 10) != 0) ? 1 : 0 in
+  let t60 = (ep_check_tls_ingress(23, 771, 64, 69, ((2) << 16) | ((3) & 65535), std_tls_rec_max_seq()) != 0) ? 1 : 0 in
   let t61 = (std_tls_seq_next(41) == 42 && std_tls_seq_next(std_tls_rec_max_seq()) == (0 - 1)) ? 1 : 0 in
   let t62 = (ep_tls_alert_action(1, 0) == 200) ? 1 : 0 in
   let t63 = (ep_tls_alert_action(2, 20) == 502 && ep_tls_alert_action(2, 45) == 502 && ep_tls_alert_action(2, 50) == 502) ? 1 : 0 in
@@ -366,26 +391,26 @@ fn ep_selftest_part3() -> int =
 fn ep_selftest_part4() -> int =
   let w_ok = std_kv_wal_checksum_step(0, 77) in
   let w_bad = std_kv_wal_checksum_step(0, 78) in
-  let dns_ok = ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 1, 1, 300, 4, 14) in
-  let dns_loop = ep_check_dns_ptr_and_rdata(40, 40, 1, 128, 1, 1, 300, 4, 14) in
-  let tls_ok = ep_check_tls_ingress(23, 771, 64, 69, 2, 3, 10) in
-  let tls_down = ep_check_tls_ingress(23, 771, 64, 69, 3, 2, 10) in
-  let cert_ok = ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 2, 7) in
-  let cert_exp = ep_check_x509_cert(2, 16, 1700000000, 1710000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) in
+  let dns_ok = ep_check_dns_ptr_and_rdata(40, 12, ((1) << 32) | ((128) & 4294967295), ((1) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) in
+  let dns_loop = ep_check_dns_ptr_and_rdata(40, 40, ((1) << 32) | ((128) & 4294967295), ((1) << 16) | ((1) & 65535), 300, ((4) << 32) | ((14) & 4294967295)) in
+  let tls_ok = ep_check_tls_ingress(23, 771, 64, 69, ((2) << 16) | ((3) & 65535), 10) in
+  let tls_down = ep_check_tls_ingress(23, 771, 64, 69, ((3) << 16) | ((2) & 65535), 10) in
+  let cert_ok = ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((1) & 1) << 32) | (((1) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) in
+  let cert_exp = ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1710000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) in
   let http_ok = ep_check_http_ingress(4, 3, 11, 16, 8, 512) in
   let http_smug = ep_check_payload_and_load(3, 1, 1, 1024, 1, 10) in
-  let wal_ok = std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, w_ok, w_ok, 10, 11) in
-  let wal_bad = std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, w_ok, w_bad, 10, 11) in
+  let wal_ok = std_kv_wal_verify_record(kvc_magic(), ((1) & 65535) | (((2) & 255) << 16) | (((0) & 255) << 24), ((5) & 65535) | (((10) & 65535) << 16), 40, ((w_ok) & 4294967295) | (((w_ok) & 4294967295) << 32), ((10) & 4294967295) | (((11) & 4294967295) << 32)) in
+  let wal_bad = std_kv_wal_verify_record(kvc_magic(), ((1) & 65535) | (((2) & 255) << 16) | (((0) & 255) << 24), ((5) & 65535) | (((10) & 65535) << 16), 40, ((w_ok) & 4294967295) | (((w_bad) & 4294967295) << 32), ((10) & 4294967295) | (((11) & 4294967295) << 32)) in
   let sch_ok = ep_validate_config(3, 512, 1024, 12, 2, 0) in
   let sch_bad = ep_validate_config(9, 512, 1024, 12, 2, 0) in
   let t65 = (cert_ok == 0) ? 1 : 0 in
   let t66 = (cert_exp == 631) ? 1 : 0 in
-  let t67 = (ep_check_x509_cert(2, 16, 1760000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) == 631) ? 1 : 0 in
-  let t68 = (ep_check_x509_cert(0, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) != 0) ? 1 : 0 in
-  let t69 = (ep_check_x509_cert(2, 21, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) != 0) ? 1 : 0 in
-  let t70 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 100, 0, 0, 2, 7) != 0) ? 1 : 0 in
-  let t71 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 0, 2, 7) == 632) ? 1 : 0 in
-  let t72 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 1, 7) == 632) ? 1 : 0 in
+  let t67 = (ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1760000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) == 631) ? 1 : 0 in
+  let t68 = (ep_check_x509_cert(((0) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) != 0) ? 1 : 0 in
+  let t69 = (ep_check_x509_cert(((2) << 32) | ((21) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) != 0) ? 1 : 0 in
+  let t70 = (ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((100) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) != 0) ? 1 : 0 in
+  let t71 = (ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((1) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) == 632) ? 1 : 0 in
+  let t72 = (ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((1) & 1) << 32) | (((1) & 1) << 31) | (((1) & 255) << 16) | ((7) & 65535)) == 632) ? 1 : 0 in
   let t73 = (ep_check_x509_validity_date(2024, 2, 29, 12, 0, 0) == 0) ? 1 : 0 in
   let t74 = (ep_check_x509_validity_date(2025, 2, 29, 12, 0, 0) != 0) ? 1 : 0 in
   let t75 = (ep_ingress_decide(dns_ok, tls_ok, cert_ok, http_ok, wal_ok, sch_ok) == 0) ? 1 : 0 in
@@ -402,10 +427,10 @@ fn ep_selftest_part4() -> int =
 /// Execute part 5 of the edge-proxy self-test suite (TLS 1.3 handshake and KeyUpdate).
 fn ep_selftest_part5() -> int =
   let t13_hs_ok = ep_tls13_handshake_check(20, 4865, 2, 8, 32, 32) in
-  let t13_rt_ok = ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 222, 16) in
-  let t13_bad_tag = ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 223, 16) in
-  let cert_ok = ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 2, 7) in
-  let cert_exp = ep_check_x509_cert(2, 16, 1700000000, 1710000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) in
+  let t13_rt_ok = ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, 11, 9001), 111, 222, 111, 222, 16) in
+  let t13_bad_tag = ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, 11, 9001), 111, 222, 111, 223, 16) in
+  let cert_ok = ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1800000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((1) & 1) << 32) | (((1) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) in
+  let cert_exp = ep_check_x509_cert(((2) << 32) | ((16) & 4294967295), 1700000000, 1710000000, 1750000000, ((256) << 40) | (((1) & 1) << 39) | (((48) & 255) << 31) | (((4) & 255) << 23) | ((300) & 8388607), (((0) & 1) << 32) | (((0) & 1) << 31) | (((2) & 255) << 16) | ((7) & 65535)) in
   let t83 = (t13_hs_ok == 0) ? 1 : 0 in
   let t84 = (std_tls13_key_len_for_suite(4867) == 32 && ep_tls13_handshake_check(2, 4867, 1, 6, 32, 32) == 0) ? 1 : 0 in
   let t85 = (ep_tls13_handshake_check(99, 4865, 2, 8, 32, 32) == 641) ? 1 : 0 in
@@ -413,18 +438,18 @@ fn ep_selftest_part5() -> int =
   let t87 = (ep_tls13_handshake_check(20, 4865, 3, 8, 32, 32) == 643) ? 1 : 0 in
   let t88 = (ep_tls13_handshake_check(20, 4865, 2, 250, 32, 32) == 644) ? 1 : 0 in
   let t89 = (t13_rt_ok == 0) ? 1 : 0 in
-  let t90 = (ep_tls13_replay_and_tag_check(10, 10, 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
-  let t91 = (ep_tls13_replay_and_tag_check(10, 9, 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
-  let t92 = (ep_tls13_replay_and_tag_check(10, std_tls_rec_max_seq(), 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t90 = (ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, 10, 9001), 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t91 = (ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, 9, 9001), 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t92 = (ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, std_tls_rec_max_seq(), 9001), 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
   let t93 = (t13_bad_tag == 647) ? 1 : 0 in
-  let t94 = (ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 222, 12) == 647) ? 1 : 0 in
+  let t94 = (ep_tls13_replay_and_tag_check(ep_tls13_replay_check(10, 11, 9001), 111, 222, 111, 222, 12) == 647) ? 1 : 0 in
   let t95 = (ep_tls13_keyupdate_epoch(2, 3, std_tls_rec_max_seq()) == 0) ? 1 : 0 in
   let t96 = (ep_tls13_keyupdate_epoch(2, 2, std_tls_rec_max_seq()) == 648) ? 1 : 0 in
-  let t97 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_ok, 0, 0, 0) == 0) ? 1 : 0 in
-  let t98 = (ep_ingress_decide_full(0, 0, t13_bad_tag, cert_ok, 0, 0, 0) == 707) ? 1 : 0 in
-  let t99 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_exp, 0, 0, 0) == 703) ? 1 : 0 in
-  let t100 = (ep_ingress_decide_full(0, 621, t13_bad_tag, cert_exp, 0, 0, 0) == 702 &&
-              ep_ingress_decide_full(0, 0, t13_bad_tag, cert_exp, 0, 0, 0) == 707) ? 1 : 0 in
+  let t97 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_ok, ((0) << 32) | ((0) & 4294967295), 0) == 0) ? 1 : 0 in
+  let t98 = (ep_ingress_decide_full(0, 0, t13_bad_tag, cert_ok, ((0) << 32) | ((0) & 4294967295), 0) == 707) ? 1 : 0 in
+  let t99 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_exp, ((0) << 32) | ((0) & 4294967295), 0) == 703) ? 1 : 0 in
+  let t100 = (ep_ingress_decide_full(0, 621, t13_bad_tag, cert_exp, ((0) << 32) | ((0) & 4294967295), 0) == 702 &&
+              ep_ingress_decide_full(0, 0, t13_bad_tag, cert_exp, ((0) << 32) | ((0) & 4294967295), 0) == 707) ? 1 : 0 in
   t83 + t84 + t85 + t86 + t87 + t88 + t89 + t90 + t91 + t92 +
   t93 + t94 + t95 + t96 + t97 + t98 + t99 + t100;
 

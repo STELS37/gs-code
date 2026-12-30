@@ -1,3 +1,6 @@
+import "std/session_loop.gs"
+import "apps/pure-gs/greenchat/main.gs"
+
 // Pure-GS Production GreenChat Frame-ABI v1 Persistent Session Worker (zero-libc)
 // Reuses canonical, UNCHANGED std/session_loop.gs for apps/pure-gs/greenchat/main.gs (16q).
 //

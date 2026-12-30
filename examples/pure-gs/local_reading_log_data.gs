@@ -22,13 +22,17 @@ fn rl_extra_ok(entries:int,total:int,earliest:int,latest:int,maximum:int,distinc
   (entries==0 ? distinct==0 :
     distinct>=1 && distinct<=entries && (earliest==latest ? distinct==1 : distinct>=2));
 
-/// Load the validated metrics and data-version/flag identity into the common state.
-effect(mmap) fn rl_load(s:int,version:int,flags:int,entries:int,total:int,earliest:int,latest:int,maximum:int,distinct:int)->int =
+/// Load validated entry count, total, and date bounds into common state.
+effect(mmap) fn rl_load_counts(s:int,entries:int,total:int,earliest:int,latest:int)->int =
   let a=buf_set_u64(s,0,entries) in let b=buf_set_u64(s,8,total) in
   let c=buf_set_u64(s,16,earliest) in let d=buf_set_u64(s,24,latest) in
+  (a+b+c+d)&0;
+
+/// Load validated maximum, distinct count, data version, and flags into common state.
+effect(mmap) fn rl_load_meta(s:int,version:int,flags:int,maximum:int,distinct:int)->int =
   let e=buf_set_u64(s,32,maximum) in let f=buf_set_u64(s,40,distinct) in
   let g=buf_set_u64(s,56,version) in let h=buf_set_u64(s,64,flags) in
-  (a+b+c+d+e+f+g+h)&0;
+  (e+f+g+h)&0;
 
 /// Reject wrong magic/kind/version, nonexact length, flags and invalid bounded metrics in that order.
 effect(mmap) fn rl_parse_data(p:int,n:int,max_version:int)->int =
@@ -41,7 +45,7 @@ effect(mmap) fn rl_parse_data(p:int,n:int,max_version:int)->int =
   let maximum=version==2 ? las_gslp_u32(p,24) : 0 in let distinct=version==2 ? las_gslp_u32(p,28) : 0 in
   las_gslp_presence_ok(flags,maximum,distinct)==false ? 5 :
   (flags==3 && rl_extra_ok(entries,total,earliest,latest,maximum,distinct)==false) ? 5 :
-  rl_load(p+2176,version,flags,entries,total,earliest,latest,maximum,distinct);
+  (rl_load_counts(p+2176,entries,total,earliest,latest)+rl_load_meta(p+2176,version,flags,maximum,distinct))&0;
 
 /// Encode selected version and canonical flags; unknown extras are zero placeholders.
 effect(mmap) fn rl_encode(p:int,version:int,flags:int)->int =

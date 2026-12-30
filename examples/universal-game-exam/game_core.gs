@@ -37,20 +37,25 @@ fn w22_game_core_698884_g_next_seed(seed: int) -> int =
   let s2 = s % 1000003 in
   (s2 * 757 + 12347) % 1000003;
 
-/// Compute a deterministic hash over the v2 game state fields.
-fn w22_game_core_698884_g_state_hash(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
-                tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
+/// Hash header, tick, arena size, and player position fields.
+fn w22_game_core_698884_g_hash_part1(ver: int, tick: int, aw: int, ah: int, px: int, py: int) -> int =
   let h0 = 17 in
   let h1 = (h0 * 31 + ver) % 1000000007 in
   let h2 = (h1 * 31 + tick) % 1000000007 in
   let h3 = (h2 * 31 + aw) % 1000000007 in
   let h4 = (h3 * 31 + ah) % 1000000007 in
   let h5 = (h4 * 31 + px) % 1000000007 in
-  let h6 = (h5 * 31 + py) % 1000000007 in
+  (h5 * 31 + py) % 1000000007;
+
+/// Hash health, target position, and score onto a running hash accumulator.
+fn w22_game_core_698884_g_hash_part2(h6: int, hp: int, tx: int, ty: int, score: int) -> int =
   let h7 = (h6 * 31 + hp) % 1000000007 in
   let h8 = (h7 * 31 + tx) % 1000000007 in
   let h9 = (h8 * 31 + ty) % 1000000007 in
-  let h10 = (h9 * 31 + score) % 1000000007 in
+  (h9 * 31 + score) % 1000000007;
+
+/// Finalize the deterministic state hash with combo, seed, and collected count.
+fn w22_game_core_698884_g_hash_fin(h10: int, combo: int, seed: int, cols: int) -> int =
   let h11 = (h10 * 31 + combo) % 1000000007 in
   let h12 = (h11 * 31 + seed) % 1000000007 in
   (h12 * 31 + cols) % 1000000007;
@@ -59,19 +64,24 @@ fn w22_game_core_698884_g_state_hash(ver: int, tick: int, aw: int, ah: int, px: 
 fn w22_game_core_698884_g_valid_axis(v: int) -> int =
   (v == -1 || v == 0 || v == 1) ? 1 : 0;
 
-/// Validate version, tick, arena dimensions, player position, and HP fields.
-fn w22_game_core_698884_g_valid_state(ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
-                 tx: int, ty: int, score: int, combo: int, seed: int, cols: int) -> int =
+/// Validate version, tick, arena dimensions, and player position bounds.
+fn w22_game_core_698884_g_valid_geom(ver: int, tick: int, aw: int, ah: int, px: int, py: int) -> int =
   (ver == 2 &&
    tick >= 0 && tick <= 100000000 &&
    aw > 0 && aw <= 10000 &&
    ah > 0 && ah <= 10000 &&
    px >= 0 && px <= aw &&
-   py >= 0 && py <= ah &&
-   hp >= 0 && hp <= 100 &&
+   py >= 0 && py <= ah) ? 1 : 0;
+
+/// Validate health and target position bounds against the arena dimensions.
+fn w22_game_core_698884_g_valid_target(aw: int, ah: int, hp: int, tx: int, ty: int) -> int =
+  (hp >= 0 && hp <= 100 &&
    tx >= 0 && tx <= aw &&
-   ty >= 0 && ty <= ah &&
-   score >= 0 && score <= 100000000 &&
+   ty >= 0 && ty <= ah) ? 1 : 0;
+
+/// Validate score, combo, PRNG seed, and collected count bounds.
+fn w22_game_core_698884_g_valid_meta(score: int, combo: int, seed: int, cols: int) -> int =
+  (score >= 0 && score <= 100000000 &&
    combo >= 0 && combo <= 100000 &&
    seed >= 0 && seed < 1000003 &&
    cols >= 0 && cols <= 100000000) ? 1 : 0;
@@ -80,27 +90,31 @@ fn w22_game_core_698884_g_valid_state(ver: int, tick: int, aw: int, ah: int, px:
 fn w22_game_core_698884_g_set_err(buf: ints, code: int) -> ints =
   ints_set(ints_set(buf, 1, code), 24, 0);
 
-/// Serialize v2 game state fields into the output buffer.
-fn w22_game_core_698884_g_write_state(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int, py: int, hp: int,
-                 tx: int, ty: int, score: int, combo: int, seed: int, cols: int, hash: int) -> ints =
+/// Write header, tick, arena size, and player x coordinate into buf.
+fn w22_game_core_698884_g_write_state_head(buf: ints, ver: int, tick: int, aw: int, ah: int, px: int) -> ints =
   let b1 = ints_set(buf, 2, ver) in
   let b2 = ints_set(b1, 3, tick) in
   let b3 = ints_set(b2, 4, aw) in
   let b4 = ints_set(b3, 5, ah) in
-  let b5 = ints_set(b4, 6, px) in
-  let b6 = ints_set(b5, 7, py) in
-  let b7 = ints_set(b6, 8, hp) in
-  let b8 = ints_set(b7, 9, tx) in
-  let b9 = ints_set(b8, 10, ty) in
-  let b10 = ints_set(b9, 11, score) in
-  let b11 = ints_set(b10, 12, combo) in
-  let b12 = ints_set(b11, 13, seed) in
-  let b13 = ints_set(b12, 14, cols) in
-  ints_set(b13, 15, hash);
+  ints_set(b4, 6, px);
 
-/// Emit graphics render descriptors for the current arena and player state.
-fn w22_game_core_698884_g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: int, hp: int,
-               tx: int, ty: int, hit: int) -> ints =
+/// Write player y, health, target position, and score into buf.
+fn w22_game_core_698884_g_write_state_body(buf: ints, py: int, hp: int, tx: int, ty: int, score: int) -> ints =
+  let b1 = ints_set(buf, 7, py) in
+  let b2 = ints_set(b1, 8, hp) in
+  let b3 = ints_set(b2, 9, tx) in
+  let b4 = ints_set(b3, 10, ty) in
+  ints_set(b4, 11, score);
+
+/// Write combo, seed, collected count, and state hash into buf.
+fn w22_game_core_698884_g_write_state_tail(buf: ints, combo: int, seed: int, cols: int, hash: int) -> ints =
+  let b1 = ints_set(buf, 12, combo) in
+  let b2 = ints_set(b1, 13, seed) in
+  let b3 = ints_set(b2, 14, cols) in
+  ints_set(b3, 15, hash);
+
+/// Emit arena and player graphics descriptors into buf.
+fn w22_game_core_698884_g_write_gfx_arena(buf: ints, aw: int, ah: int, px: int, py: int, hp: int) -> ints =
   let b1 = ints_set(buf, 24, 3) in
   let b2 = ints_set(b1, 25, 1) in
   let b3 = ints_set(b2, 26, aw) in
@@ -108,11 +122,14 @@ fn w22_game_core_698884_g_write_gfx(buf: ints, aw: int, ah: int, px: int, py: in
   let b5 = ints_set(b4, 28, 2) in
   let b6 = ints_set(b5, 29, px) in
   let b7 = ints_set(b6, 30, py) in
-  let b8 = ints_set(b7, 31, hp) in
-  let b9 = ints_set(b8, 32, 3) in
-  let b10 = ints_set(b9, 33, tx) in
-  let b11 = ints_set(b10, 34, ty) in
-  ints_set(b11, 35, hit == 1 ? 2 : 1);
+  ints_set(b7, 31, hp);
+
+/// Emit target graphics descriptors and hit flag into buf.
+fn w22_game_core_698884_g_write_gfx_target(buf: ints, tx: int, ty: int, hit: int) -> ints =
+  let b1 = ints_set(buf, 32, 3) in
+  let b2 = ints_set(b1, 33, tx) in
+  let b3 = ints_set(b2, 34, ty) in
+  ints_set(b3, 35, hit == 1 ? 2 : 1);
 
 /// Emit audio event fields derived from hit and combo counters.
 fn w22_game_core_698884_g_write_audio(buf: ints, hit: int, combo: int) -> ints =
@@ -147,7 +164,7 @@ fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
    let combo = ints_get(buf, 12, -1) in
    let seed = ints_get(buf, 13, -1) in
    let cols = ints_get(buf, 14, -1) in
-   w22_game_core_698884_g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) == 0 ?
+   (w22_game_core_698884_g_valid_geom(ver, tick, aw, ah, px, py) & w22_game_core_698884_g_valid_target(aw, ah, hp, tx, ty) & w22_game_core_698884_g_valid_meta(score, combo, seed, cols)) == 0 ?
      w22_game_core_698884_g_set_err(buf, 4) :
    (let speed = act == 1 ? 2 : 1 in
     let step = (dt * speed) / 2 in
@@ -165,10 +182,10 @@ fn w22_game_core_698884_g_do_step(buf: ints) -> ints =
     let nscore = hit == 1 ? (score + 10 + ncombo * 2) : score in
     let ncols = hit == 1 ? (cols + 1) : cols in
     let ntick = tick + 1 in
-    let nhash = w22_game_core_698884_g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) in
+    let nhash = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(ver, ntick, aw, ah, npx, npy), hp, ntx, nty, nscore), ncombo, nseed2, ncols) in
     let b_ok = ints_set(buf, 1, 0) in
-    let b_st = w22_game_core_698884_g_write_state(b_ok, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols, nhash) in
-    let b_gfx = w22_game_core_698884_g_write_gfx(b_st, aw, ah, npx, npy, hp, ntx, nty, hit) in
+    let b_st = w22_game_core_698884_g_write_state_tail(w22_game_core_698884_g_write_state_body(w22_game_core_698884_g_write_state_head(b_ok, ver, ntick, aw, ah, npx), npy, hp, ntx, nty, nscore), ncombo, nseed2, ncols, nhash) in
+    let b_gfx = w22_game_core_698884_g_write_gfx_target(w22_game_core_698884_g_write_gfx_arena(b_st, aw, ah, npx, npy, hp), ntx, nty, hit) in
     let b_aud = w22_game_core_698884_g_write_audio(b_gfx, hit, ncombo) in
     let b_o1 = ints_set(b_aud, 48, hit) in
     let b_o2 = ints_set(b_o1, 49, eff_step) in
@@ -197,9 +214,9 @@ fn w22_game_core_698884_g_do_migrate_v1_to_v2(buf: ints) -> ints =
   (let seed = w22_game_core_698884_g_next_seed(v1tick + v1score + 42) in
    let tx = (seed % 900) + 50 in
    let ty = (w22_game_core_698884_g_next_seed(seed) % 900) + 50 in
-   let nhash = w22_game_core_698884_g_state_hash(2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0) in
+   let nhash = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(2, v1tick, 1000, 1000, v1x, v1y), 100, tx, ty, v1score), 0, seed, 0) in
    let b_ok = ints_set(buf, 1, 0) in
-   let b_st = w22_game_core_698884_g_write_state(b_ok, 2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0, nhash) in
+   let b_st = w22_game_core_698884_g_write_state_tail(w22_game_core_698884_g_write_state_body(w22_game_core_698884_g_write_state_head(b_ok, 2, v1tick, 1000, 1000, v1x), v1y, 100, tx, ty, v1score), 0, seed, 0, nhash) in
    let b_m1 = ints_set(b_st, 54, 2) in
    ints_set(b_m1, 55, 1));
 
@@ -219,8 +236,8 @@ fn w22_game_core_698884_g_do_validate(buf: ints) -> ints =
   let seed = ints_get(buf, 13, -1) in
   let cols = ints_get(buf, 14, -1) in
   let got_hash = ints_get(buf, 15, -1) in
-  let ok_s = w22_game_core_698884_g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
-  let exp_hash = w22_game_core_698884_g_state_hash(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
+  let ok_s = (w22_game_core_698884_g_valid_geom(ver, tick, aw, ah, px, py) & w22_game_core_698884_g_valid_target(aw, ah, hp, tx, ty) & w22_game_core_698884_g_valid_meta(score, combo, seed, cols)) in
+  let exp_hash = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(ver, tick, aw, ah, px, py), hp, tx, ty, score), combo, seed, cols) in
   (ok_s == 1 && got_hash == exp_hash) ?
     ints_set(ints_set(buf, 1, 0), 50, exp_hash) :
     w22_game_core_698884_g_set_err(buf, 4);
@@ -231,12 +248,12 @@ fn w22_game_core_698884_g_do_selftest(buf: ints) -> ints =
   let t2 = w22_game_core_698884_g_clamp(1200, 0, 1000) == 1000 ? 1 : 0 in
   let t3 = w22_game_core_698884_g_valid_axis(-1) == 1 && w22_game_core_698884_g_valid_axis(2) == 0 ? 1 : 0 in
   let t4 = w22_game_core_698884_g_next_seed(42) == w22_game_core_698884_g_next_seed(42) ? 1 : 0 in
-  let t5 = w22_game_core_698884_g_valid_state(2, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 1 ? 1 : 0 in
-  let t6 = w22_game_core_698884_g_valid_state(1, 0, 1000, 1000, 500, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
-  let t7 = w22_game_core_698884_g_valid_state(2, 0, 1000, 1000, 1001, 500, 100, 520, 520, 0, 0, 42, 0) == 0 ? 1 : 0 in
-  let h1 = w22_game_core_698884_g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
-  let h2 = w22_game_core_698884_g_state_hash(2, 1, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
-  let h3 = w22_game_core_698884_g_state_hash(2, 2, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
+  let t5 = (w22_game_core_698884_g_valid_geom(2, 0, 1000, 1000, 500, 500) & w22_game_core_698884_g_valid_target(1000, 1000, 100, 520, 520) & w22_game_core_698884_g_valid_meta(0, 0, 42, 0)) == 1 ? 1 : 0 in
+  let t6 = (w22_game_core_698884_g_valid_geom(1, 0, 1000, 1000, 500, 500) & w22_game_core_698884_g_valid_target(1000, 1000, 100, 520, 520) & w22_game_core_698884_g_valid_meta(0, 0, 42, 0)) == 0 ? 1 : 0 in
+  let t7 = (w22_game_core_698884_g_valid_geom(2, 0, 1000, 1000, 1001, 500) & w22_game_core_698884_g_valid_target(1000, 1000, 100, 520, 520) & w22_game_core_698884_g_valid_meta(0, 0, 42, 0)) == 0 ? 1 : 0 in
+  let h1 = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(2, 1, 1000, 1000, 10, 20), 100, 50, 60, 0), 0, 42, 0) in
+  let h2 = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(2, 1, 1000, 1000, 10, 20), 100, 50, 60, 0), 0, 42, 0) in
+  let h3 = w22_game_core_698884_g_hash_fin(w22_game_core_698884_g_hash_part2(w22_game_core_698884_g_hash_part1(2, 2, 1000, 1000, 10, 20), 100, 50, 60, 0), 0, 42, 0) in
   let t8 = (h1 == h2 && h1 != h3) ? 1 : 0 in
   let passed = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   ints_set(ints_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);

@@ -573,9 +573,9 @@ fn run_policy_selftest() -> int =
   eval_omniroute_hc_simple(503, 0) != 1 ? 1 :
   eval_omniroute_hc_simple(0, 124) != 2 ? 1 :
   eval_omniroute_hc_simple(0 - 1, 0) != (0 - 1) ? 1 :
-  eval_server_health(10, 10, 20, 0, 50, 0, 0) != 0 ? 1 :
-  eval_server_health(85, 85, 90, 50, 200, 1, 2) != 127 ? 1 :
-  eval_server_health(0 - 1, 0, 0, 0, 0, 0, 0) != (0 - 1) ? 1 :
+  eval_server_health(10, 10, 20, 0, 50, 0) != 0 ? 1 :
+  eval_server_health(85, 85, 90, 50, 200, 3) != 127 ? 1 :
+  eval_server_health(0 - 1, 0, 0, 0, 0, 0) != (0 - 1) ? 1 :
   eval_mirror_verify(0, 0, 0, 0) != 0 ? 1 :
   eval_mirror_verify(0, 1, 0, 0) != 1 ? 1 :
   eval_mirror_verify(0 - 1, 0, 0, 0) != (0 - 1) ? 1 :
@@ -930,10 +930,10 @@ effect(mmap) fn dg_wr_dec_127(dst:int, o:int, v:int) -> int =
     (o + 1) + (_w & 0)
   ));
 /// Pure 7-bit breach mask for server-health.sh thresholds (always exits 0 on valid metrics).
-fn eval_server_health(disk:int, inode:int, mem:int, swap:int, load:int, failed:int, unhl:int) -> int =
-  (disk < 0 || inode < 0 || mem < 0 || swap < 0 || load < 0 || failed < 0 || unhl < 0) ? (0 - 1) : (
+fn eval_server_health(disk:int, inode:int, mem:int, swap:int, load:int, fu:int) -> int =
+  (disk < 0 || inode < 0 || mem < 0 || swap < 0 || load < 0 || fu < 0) ? (0 - 1) : (
     (disk >= 85 ? 1 : 0) + (inode >= 85 ? 2 : 0) + (mem >= 90 ? 4 : 0) +
-    (swap >= 50 ? 8 : 0) + (load >= 200 ? 16 : 0) + (failed > 0 ? 32 : 0) + (unhl > 0 ? 64 : 0)
+    (swap >= 50 ? 8 : 0) + (load >= 200 ? 16 : 0) + ((fu & 1) != 0 ? 32 : 0) + ((fu & 2) != 0 ? 64 : 0)
   );
 /// Pure decision for myvpn-mirror-verify.sh: 0=OK, 1=DRIFT, -1=invalid.
 fn eval_mirror_verify(r1s:int, r1d:int, r2s:int, r2d:int) -> int =
@@ -955,7 +955,8 @@ effect(mmap, write) fn dg_do_sh_eval(argc:int, ob:int, st:int) -> int =
   let k4 = dg_parse_u64(cli_argv_ptr(6), st) in let a4 = buf_u64(st, 0) in
   let k5 = dg_parse_u64(cli_argv_ptr(7), st) in let a5 = buf_u64(st, 0) in
   let k6 = dg_parse_u64(cli_argv_ptr(8), st) in let a6 = buf_u64(st, 0) in
-  let m = (k0 + k1 + k2 + k3 + k4 + k5 + k6) == 7 ? eval_server_health(a0, a1, a2, a3, a4, a5, a6) : (0 - 1) in
+  let fu = (a5 < 0 || a6 < 0) ? (0 - 1) : ((a5 > 0 ? 1 : 0) + (a6 > 0 ? 2 : 0)) in
+  let m = (k0 + k1 + k2 + k3 + k4 + k5 + k6) == 7 ? eval_server_health(a0, a1, a2, a3, a4, fu) : (0 - 1) in
   m < 0 ? (let l = dg_s_sh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
   let o0 = dg_s_sh_hdr(ob) in
   let o1 = dg_wr_dec_127(ob, o0, m) in
