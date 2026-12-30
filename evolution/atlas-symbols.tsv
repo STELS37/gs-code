@@ -38257,41 +38257,44 @@ tools/gs-release/gs_zc_queue_driver.gs:1330	is_fl_lto	(p:int, n:int) -> int	buf	
 tools/gs-release/gs_zc_queue_driver.gs:1334	is_fl_dry	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--dry-run".
 tools/gs-release/gs_zc_queue_driver.gs:1338	is_fl_sk	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--skip-kernel".
 tools/gs-release/gs_zc_queue_driver.gs:1342	is_fl_sa	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--skip-atlas".
-tools/gs-release/gs_zc_queue_driver.gs:1346	is_fl_star	(p:int, n:int) -> int	buf	Match pointer p (len n) against "*".
-tools/gs-release/gs_zc_queue_driver.gs:1350	is_fl_absent	(p:int, n:int) -> int	buf	Match pointer p (len n) against "ABSENT".
-tools/gs-release/gs_zc_queue_driver.gs:1354	zcq_mk_sub	(b:int, sp_off:int, sp_len:int, out_off:int, kind:int) -> int	buf	Build spool subdir path in b+out_off: spool + suffix, NUL-terminated.
-tools/gs-release/gs_zc_queue_driver.gs:1363	zcq_ensure_spool	(b:int, sp_off:int, sp_len:int) -> int	mkdirat, buf	Ensure spool/{pending,committed,rejected,tmp} all exist with mode 0700.
-tools/gs-release/gs_zc_queue_driver.gs:1376	zcq_dirent_cnt_step	(b:int, _i:int) -> int	buf	Parse one linux_dirent64 record counting .json files (pos=b+1776, nread=b+1784, cnt=b+1792).
-tools/gs-release/gs_zc_queue_driver.gs:1389	zcq_dir_cnt_chunk	(b:int, _i:int) -> int	getdents64, buf	One getdents64 chunk loop step for counting (fd=b+1800, done=b+1808).
-tools/gs-release/gs_zc_queue_driver.gs:1399	zcq_count_json_dir	(b:int, path_off:int) -> int	openat, getdents64, close, buf	Count .json files inside NUL-terminated directory b+path_off.
-tools/gs-release/gs_zc_queue_driver.gs:1410	zcq_cmd_status	(b:int, sp_p:int, sp_l:int) -> int	openat, getdents64, close, write, buf	Execute status --spool <dir>.
-tools/gs-release/gs_zc_queue_driver.gs:1430	zcq_hex8_step	(b:int, i:int) -> int	buf	Format lower 32 bits as 8 hex chars at b+out_off.
-tools/gs-release/gs_zc_queue_driver.gs:1437	zcq_emit_hex8	(b:int, out_off:int, val:int) -> int	buf	Emit 8 lowercase hex digits of val at b+out_off, returning out_off + 8.
-tools/gs-release/gs_zc_queue_driver.gs:1445	zcq_parse_submit_step	(b:int, _i:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Parse submit CLI flags from argv.
-tools/gs-release/gs_zc_queue_driver.gs:1468	zcq_cmd_submit	(b:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Execute submit subcommand atomically.
-tools/gs-release/gs_zc_queue_driver.gs:1560	zcq_jfind_step	(b:int, i:int) -> int	buf	Locate JSON string value for key at b+1920 (len klen) inside b[joff..joff+jlen].
-tools/gs-release/gs_zc_queue_driver.gs:1571	zcq_jqend_step	(b:int, i:int) -> int	buf	Scan for closing unescaped quote starting at b+joff+start.
-tools/gs-release/gs_zc_queue_driver.gs:1583	zcq_jget_str	(b:int, joff:int, jlen:int, klen:int, dst_off:int) -> int	buf	Extract JSON string field into b+dst_off, returning raw length or -1 if missing.
-tools/gs-release/gs_zc_queue_driver.gs:1601	zcq_junesc_step	(b:int, i:int) -> int	buf	Unescape JSON string bytes from b+src_off (len n) into b+dst_off.
-tools/gs-release/gs_zc_queue_driver.gs:1612	zcq_junesc	(b:int, src_off:int, dst_off:int, n:int) -> int	buf	Unescape n JSON bytes from b+src_off to b+dst_off, returning decoded length.
-tools/gs-release/gs_zc_queue_driver.gs:1621	zcq_jint_step	(b:int, i:int) -> int	buf	Scan JSON integer field digits after key match.
-tools/gs-release/gs_zc_queue_driver.gs:1634	zcq_jget_uint	(b:int, joff:int, jlen:int, klen:int) -> int	buf	Extract JSON unsigned integer field using key at b+1920 (len klen); returns -1 if missing.
-tools/gs-release/gs_zc_queue_driver.gs:1648	zcq_set_k_file	(b:int) -> int	buf	Write key literal for file at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1655	zcq_set_k_exp	(b:int) -> int	buf	Write key literal for expected_sha at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1666	zcq_set_k_csha	(b:int) -> int	buf	Write key literal for content_sha256 at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1678	zcq_set_k_content	(b:int) -> int	buf	Write key literal for content at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1687	zcq_set_k_start	(b:int) -> int	buf	Write key literal for start_line at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1697	zcq_set_k_end	(b:int) -> int	buf	Write key literal for end_line at b+1920.
-tools/gs-release/gs_zc_queue_driver.gs:1706	zcq_parse_flush_step	(b:int, _i:int) -> int	buf	Parse flush CLI flags into arena.
-tools/gs-release/gs_zc_queue_driver.gs:1725	zcq_move_shard	(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int	rename, buf	Move shard pending/<name> to dst_kind/<name>.
-tools/gs-release/gs_zc_queue_driver.gs:1737	zcq_chk_ov_step	(b:int, i:int) -> int	buf	Check overlap against accepted ranges table.
-tools/gs-release/gs_zc_queue_driver.gs:1751	zcq_flush_one	(b:int, idx:int) -> int	openat, read, write, fsync, rename, close, buf	Process one pending shard file during flush.
-tools/gs-release/gs_zc_queue_driver.gs:1824	zcq_collect_dir_step	(b:int, _i:int) -> int	buf	Collect up to 64 pending .json filenames from getdents64 buffer.
-tools/gs-release/gs_zc_queue_driver.gs:1841	zcq_collect_chunk	(b:int, _i:int) -> int	getdents64, buf	One chunk step for collecting pending shard names.
-tools/gs-release/gs_zc_queue_driver.gs:1852	zcq_cmd_flush	(b:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, buf	Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
-tools/gs-release/gs_zc_queue_driver.gs:1925	zcq_selftest	(b:int) -> int	write, buf	Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
-tools/gs-release/gs_zc_queue_driver.gs:1948	zcq_emit_help	(b:int) -> int	write, buf	Write short usage message to stdout.
-tools/gs-release/gs_zc_queue_driver.gs:1955	main	(argc_dummy:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group	Program entry point dispatching status, submit, flush, --selftest, and --help.
+tools/gs-release/gs_zc_queue_driver.gs:1346	is_fl_skern	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--submit-kernel".
+tools/gs-release/gs_zc_queue_driver.gs:1350	is_fl_abin	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--atlas-bin".
+tools/gs-release/gs_zc_queue_driver.gs:1354	is_fl_tkern	(p:int, n:int) -> int	buf	Match pointer p (len n) against "--train-kernel".
+tools/gs-release/gs_zc_queue_driver.gs:1358	is_fl_star	(p:int, n:int) -> int	buf	Match pointer p (len n) against "*".
+tools/gs-release/gs_zc_queue_driver.gs:1362	is_fl_absent	(p:int, n:int) -> int	buf	Match pointer p (len n) against "ABSENT".
+tools/gs-release/gs_zc_queue_driver.gs:1366	zcq_mk_sub	(b:int, sp_off:int, sp_len:int, out_off:int, kind:int) -> int	buf	Build spool subdir path in b+out_off: spool + suffix, NUL-terminated.
+tools/gs-release/gs_zc_queue_driver.gs:1375	zcq_ensure_spool	(b:int, sp_off:int, sp_len:int) -> int	mkdirat, buf	Ensure spool/{pending,committed,rejected,tmp} all exist with mode 0700.
+tools/gs-release/gs_zc_queue_driver.gs:1388	zcq_dirent_cnt_step	(b:int, _i:int) -> int	buf	Parse one linux_dirent64 record counting .json files (pos=b+1776, nread=b+1784, cnt=b+1792).
+tools/gs-release/gs_zc_queue_driver.gs:1401	zcq_dir_cnt_chunk	(b:int, _i:int) -> int	getdents64, buf	One getdents64 chunk loop step for counting (fd=b+1800, done=b+1808).
+tools/gs-release/gs_zc_queue_driver.gs:1411	zcq_count_json_dir	(b:int, path_off:int) -> int	openat, getdents64, close, buf	Count .json files inside NUL-terminated directory b+path_off.
+tools/gs-release/gs_zc_queue_driver.gs:1422	zcq_cmd_status	(b:int, sp_p:int, sp_l:int) -> int	openat, getdents64, close, write, buf	Execute status --spool <dir>.
+tools/gs-release/gs_zc_queue_driver.gs:1442	zcq_hex8_step	(b:int, i:int) -> int	buf	Format lower 32 bits as 8 hex chars at b+out_off.
+tools/gs-release/gs_zc_queue_driver.gs:1449	zcq_emit_hex8	(b:int, out_off:int, val:int) -> int	buf	Emit 8 lowercase hex digits of val at b+out_off, returning out_off + 8.
+tools/gs-release/gs_zc_queue_driver.gs:1457	zcq_parse_submit_step	(b:int, _i:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Parse submit CLI flags from argv.
+tools/gs-release/gs_zc_queue_driver.gs:1481	zcq_cmd_submit	(b:int) -> int	openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, buf	Execute submit subcommand atomically.
+tools/gs-release/gs_zc_queue_driver.gs:1573	zcq_jfind_step	(b:int, i:int) -> int	buf	Locate JSON string value for key at b+1920 (len klen) inside b[joff..joff+jlen].
+tools/gs-release/gs_zc_queue_driver.gs:1584	zcq_jqend_step	(b:int, i:int) -> int	buf	Scan for closing unescaped quote starting at b+joff+start.
+tools/gs-release/gs_zc_queue_driver.gs:1596	zcq_jget_str	(b:int, joff:int, jlen:int, klen:int, dst_off:int) -> int	buf	Extract JSON string field into b+dst_off, returning raw length or -1 if missing.
+tools/gs-release/gs_zc_queue_driver.gs:1614	zcq_junesc_step	(b:int, i:int) -> int	buf	Unescape JSON string bytes from b+src_off (len n) into b+dst_off.
+tools/gs-release/gs_zc_queue_driver.gs:1625	zcq_junesc	(b:int, src_off:int, dst_off:int, n:int) -> int	buf	Unescape n JSON bytes from b+src_off to b+dst_off, returning decoded length.
+tools/gs-release/gs_zc_queue_driver.gs:1634	zcq_jint_step	(b:int, i:int) -> int	buf	Scan JSON integer field digits after key match.
+tools/gs-release/gs_zc_queue_driver.gs:1647	zcq_jget_uint	(b:int, joff:int, jlen:int, klen:int) -> int	buf	Extract JSON unsigned integer field using key at b+1920 (len klen); returns -1 if missing.
+tools/gs-release/gs_zc_queue_driver.gs:1661	zcq_set_k_file	(b:int) -> int	buf	Write key literal for file at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1668	zcq_set_k_exp	(b:int) -> int	buf	Write key literal for expected_sha at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1679	zcq_set_k_csha	(b:int) -> int	buf	Write key literal for content_sha256 at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1691	zcq_set_k_content	(b:int) -> int	buf	Write key literal for content at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1700	zcq_set_k_start	(b:int) -> int	buf	Write key literal for start_line at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1710	zcq_set_k_end	(b:int) -> int	buf	Write key literal for end_line at b+1920.
+tools/gs-release/gs_zc_queue_driver.gs:1719	zcq_parse_flush_step	(b:int, _i:int) -> int	buf	Parse flush CLI flags into arena.
+tools/gs-release/gs_zc_queue_driver.gs:1739	zcq_move_shard	(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int	rename, buf	Move shard pending/<name> to dst_kind/<name>.
+tools/gs-release/gs_zc_queue_driver.gs:1751	zcq_chk_ov_step	(b:int, i:int) -> int	buf	Check overlap against accepted ranges table.
+tools/gs-release/gs_zc_queue_driver.gs:1765	zcq_flush_one	(b:int, idx:int) -> int	openat, read, write, fsync, rename, close, buf	Process one pending shard file during flush.
+tools/gs-release/gs_zc_queue_driver.gs:1838	zcq_collect_dir_step	(b:int, _i:int) -> int	buf	Collect up to 64 pending .json filenames from getdents64 buffer.
+tools/gs-release/gs_zc_queue_driver.gs:1855	zcq_collect_chunk	(b:int, _i:int) -> int	getdents64, buf	One chunk step for collecting pending shard names.
+tools/gs-release/gs_zc_queue_driver.gs:1866	zcq_cmd_flush	(b:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, buf	Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
+tools/gs-release/gs_zc_queue_driver.gs:1939	zcq_selftest	(b:int) -> int	write, buf	Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
+tools/gs-release/gs_zc_queue_driver.gs:1962	zcq_emit_help	(b:int) -> int	write, buf	Write short usage message to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:1969	main	(argc_dummy:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group	Program entry point dispatching status, submit, flush, --selftest, and --help.
 tools/gs-release/gs_zero_py_promote_orch.gs:7	op_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:11	op_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:20	op_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.

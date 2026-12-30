@@ -1342,6 +1342,18 @@ effect(mmap) fn is_fl_sk(p:int, n:int) -> int =
 effect(mmap) fn is_fl_sa(p:int, n:int) -> int =
   n == 12 ? ((zcq_rd8(p, 0) == 45) && (zcq_rd8(p, 1) == 45) && (zcq_rd8(p, 2) == 115) && (zcq_rd8(p, 3) == 107) && (zcq_rd8(p, 4) == 105) && (zcq_rd8(p, 5) == 112) && (zcq_rd8(p, 6) == 45) && (zcq_rd8(p, 7) == 97) && (zcq_rd8(p, 8) == 116) && (zcq_rd8(p, 9) == 108) && (zcq_rd8(p, 10) == 97) && (zcq_rd8(p, 11) == 115) ? 1 : 0) : 0;
 
+/// Match pointer p (len n) against "--submit-kernel".
+effect(mmap) fn is_fl_skern(p:int, n:int) -> int =
+  n == 15 ? ((zcq_rd8(p, 0) == 45) && (zcq_rd8(p, 1) == 45) && (zcq_rd8(p, 2) == 115) && (zcq_rd8(p, 3) == 117) && (zcq_rd8(p, 4) == 98) && (zcq_rd8(p, 5) == 109) && (zcq_rd8(p, 6) == 105) && (zcq_rd8(p, 7) == 116) && (zcq_rd8(p, 8) == 45) && (zcq_rd8(p, 9) == 107) && (zcq_rd8(p, 10) == 101) && (zcq_rd8(p, 11) == 114) && (zcq_rd8(p, 12) == 110) && (zcq_rd8(p, 13) == 101) && (zcq_rd8(p, 14) == 108) ? 1 : 0) : 0;
+
+/// Match pointer p (len n) against "--atlas-bin".
+effect(mmap) fn is_fl_abin(p:int, n:int) -> int =
+  n == 11 ? ((zcq_rd8(p, 0) == 45) && (zcq_rd8(p, 1) == 45) && (zcq_rd8(p, 2) == 97) && (zcq_rd8(p, 3) == 116) && (zcq_rd8(p, 4) == 108) && (zcq_rd8(p, 5) == 97) && (zcq_rd8(p, 6) == 115) && (zcq_rd8(p, 7) == 45) && (zcq_rd8(p, 8) == 98) && (zcq_rd8(p, 9) == 105) && (zcq_rd8(p, 10) == 110) ? 1 : 0) : 0;
+
+/// Match pointer p (len n) against "--train-kernel".
+effect(mmap) fn is_fl_tkern(p:int, n:int) -> int =
+  n == 14 ? ((zcq_rd8(p, 0) == 45) && (zcq_rd8(p, 1) == 45) && (zcq_rd8(p, 2) == 116) && (zcq_rd8(p, 3) == 114) && (zcq_rd8(p, 4) == 97) && (zcq_rd8(p, 5) == 105) && (zcq_rd8(p, 6) == 110) && (zcq_rd8(p, 7) == 45) && (zcq_rd8(p, 8) == 107) && (zcq_rd8(p, 9) == 101) && (zcq_rd8(p, 10) == 114) && (zcq_rd8(p, 11) == 110) && (zcq_rd8(p, 12) == 101) && (zcq_rd8(p, 13) == 108) ? 1 : 0) : 0;
+
 /// Match pointer p (len n) against "*".
 effect(mmap) fn is_fl_star(p:int, n:int) -> int =
   n == 1 ? ((zcq_rd8(p, 0) == 42) ? 1 : 0) : 0;
@@ -1461,7 +1473,8 @@ fn zcq_parse_submit_step(b:int, _i:int) -> int =
      (is_fl_exp(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 3328, vl) in zcq_put64(b, 1872, vl)) :
      (is_fl_cfile(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 3584, vl) in zcq_put64(b, 1880, vl)) :
      (is_fl_msg(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 3840, vl) in zcq_put64(b, 1888, vl)) :
-      zcq_put64(b, 1896, 1)))))))))));
+     (is_fl_skern(ap, al) != 0 ? b :
+      zcq_put64(b, 1896, 1))))))))))));
 
 /// Execute submit subcommand atomically.
 effect(openat, read, write, fsync, rename, mkdirat, close, clock_gettime, proc, mmap)
@@ -1719,7 +1732,8 @@ effect(mmap) fn zcq_parse_flush_step(b:int, _i:int) -> int =
      (is_fl_repo(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 2816, vl) in zcq_put64(b, 1848, vl)) :
      (is_fl_lock(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 3328, vl) in zcq_put64(b, 1872, vl)) :
      (is_fl_lto(ap, al) != 0 ? zcq_put64(b, 1856, zcq_parse_uint(b, vp, vl)) :
-      b))))))));
+     (is_fl_abin(ap, al) != 0 || is_fl_tkern(ap, al) != 0 ? b :
+      zcq_put64(b, 1896, 1))))))))));
 
 /// Move shard pending/<name> to dst_kind/<name>.
 effect(rename, mmap) fn zcq_move_shard(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int =
@@ -1760,7 +1774,7 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
   let _z1 = zcq_wr8(b, o1, 0) in
   let jlen = zcq_read_file(b, 41280, 114688, 131072) in
   jlen <= 0 ?
-    (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+    (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
      zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
   (let kl_f = zcq_set_k_file(b) in
    let fl_l = zcq_jget_str(b, 114688, jlen, kl_f, 43328) in
@@ -1776,12 +1790,12 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
    let cr_l = zcq_jget_str(b, 114688, jlen, kl_ct, 45376) in
    (fl_l <= 0 || sline < 0 || eline < sline || ex_l <= 0 || cs_l != 64 || cr_l < 0 ||
     zcq_is_safe_rel(b, b + 43328, fl_l) == 0) ?
-     (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+     (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
       zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
    (let clen = zcq_junesc(b, 45376, 49152, cr_l) in
     let _cs = zcq_sha256_hex(b, 49152, clen, 41024) in
     zcq_mem_eq(b, b + 41024, b + 44864, 64) == 0 ?
-      (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+      (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
        zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
     (let _ov0 = zcq_put64(b, 376808, 0) in
      let _ov1 = zcq_put64(b, 376816, fl_l) in
@@ -1789,7 +1803,7 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
      let _ov3 = zcq_put64(b, 376832 - 8, eline) in
      let _ovc = iterate(zcq_chk_ov_step, buf_u64(b, 376800), b) in
      buf_u64(b, 376808) != 0 ?
-       (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+       (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
         zcq_put64(b, 376776, buf_u64(b, 376776) + 1)) :
      (let ro = zcq_cpy(b, b + 2816, 42304, repo_l) in
       let ro = zcq_emit1(b, ro, 47) in
@@ -1803,7 +1817,7 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
                    (lbytes >= 0 && is_fl_absent(b + 44352, ex_l) == 0 && ex_l < 64 &&
                     zcq_mem_eq(b, b + 44352, b + 41088, ex_l) != 0 ? 1 : 0)) in
       occ_ok == 0 ?
-        (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+        (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
          zcq_put64(b, 376784, buf_u64(b, 376784) + 1)) :
       (let ac = buf_u64(b, 376800) in
        let fstore = 540672 + ac * 512 in
