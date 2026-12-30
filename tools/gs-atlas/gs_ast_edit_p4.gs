@@ -530,7 +530,7 @@ effect(mmap, write) fn a4_run_selftest(mem:int) -> int =
 
 /// Print CLI usage and exit 2.
 effect(write) fn a4_usage() -> int =
-  let w = sys_write(2, "usage: gs_ast_edit_p4 [--selftest | exec-hash <file.gs> | diff-inc <old.gs> <new.gs> | passport-project <file.gs> <hex16>]\n", 123) in
+  let w = sys_write(2, "Usage: gs_ast_edit_p4 [--selftest | exec-hash <file.gs> | diff-inc <old.gs> <new.gs> | passport-project <file.gs> <hex16>]\n", 123) in
   2 + (w & 0);
 
 /// CLI entry point for gs_ast_edit_p4.

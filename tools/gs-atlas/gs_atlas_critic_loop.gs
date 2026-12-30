@@ -649,13 +649,13 @@ effect(proc, mmap, fork, execve, wait4, exit_group) fn acl_stage_bench_p2(mem:in
 effect(proc, mmap, write, fork, execve, wait4, exit_group) fn acl_fail_stage(mem:int, stage:int, slen:int, rc:int) -> int =
   let rel_rc = acl_stage_lease_release(mem) in
   let _w =
-    sys_write(2, "CRITIC_LOOP=FAIL stage=", 23) +
+    sys_write(2, "FAIL: CRITIC_LOOP=FAIL stage=", 29) +
     sys_write(2, stage, slen) +
-    sys_write(2, " rc=", 4) +
+    (let s_rc = " rc=" in sys_write(2, s_rc, 4)) +
     acl_write_u64(mem, 2, rc) +
-    sys_write(2, " lease_rel=", 11) +
+    (let s_lr = " lease_rel=" in sys_write(2, s_lr, 11)) +
     acl_write_u64(mem, 2, rel_rc) +
-    sys_write(2, "\n", 1) in
+    (let s_nl = "\n" in sys_write(2, s_nl, 1)) in
   (rc == 0 ? 1 : rc) + (_w & 0);
 
 // ---- Full End-to-End Verify Pipeline ----
@@ -664,7 +664,7 @@ effect(proc, mmap, write, fork, execve, wait4, exit_group) fn acl_fail_stage(mem
 effect(proc, mmap, write, pipe2, fork, dup2, close, execve, read, wait4, exit_group) fn acl_run_verify(mem:int) -> int =
   let _env = acl_init_envp(mem) in
   (acl_g64(mem, 48) == 0 || acl_g64(mem, 64) == 0 || acl_g64(mem, 104) == 0 || acl_g64(mem, 112) == 0) ? (
-    let _w = sys_write(2, "E_CRITIC_LOOP_ARGS required: --repo-root --patch --owner --scope\n", 65) in
+    let _w = sys_write(2, "ERR_CRITIC_LOOP_ARGS required: --repo-root --patch --owner --scope\n", 67) in
     2 + (_w & 0)
   ) : (
     let rc1 = acl_stage_lease_acquire(mem) in
@@ -731,7 +731,7 @@ effect(mmap, write) fn acl_run_selftest(mem:int) -> int =
 effect(proc, mmap, write, pipe2, fork, dup2, close, execve, read, wait4, exit_group) fn main() -> int =
   let ac = cli_argc() in
   acl_check_ru1_fence(ac) == 1 ? (
-    let _w = sys_write(2, "E_RU1_FENCED\n", 13) in
+    let _w = sys_write(2, "ERR_RU1_FENCED\n", 15) in
     sys_exit(28 + (_w & 0))
   ) : (
     let mem = sys_mmap_rw(acl_arena_sz()) in
@@ -743,7 +743,7 @@ effect(proc, mmap, write, pipe2, fork, dup2, close, execve, read, wait4, exit_gr
       let mode = acl_g64(mem, 8) in
       let perr = acl_g64(mem, 16) in
       (perr != 0 || mode == 0) ? (
-        let _u = sys_write(2, "usage: gs_atlas_critic_loop [--selftest | --verify --repo-root DIR --patch PATH --owner ID --scope NAME ...]\n", 109) in
+        let _u = sys_write(2, "Usage: gs_atlas_critic_loop [--selftest | --verify --repo-root DIR --patch PATH --owner ID --scope NAME ...]\n", 109) in
         sys_exit(2 + ((_s + _d + _u) & 0))
       ) : (
         mode == 1 ? sys_exit(acl_run_selftest(mem)) : sys_exit(acl_run_verify(mem))

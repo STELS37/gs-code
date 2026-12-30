@@ -843,11 +843,11 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do
   rc == 0 ?
     (let w = sys_write(1, "INIT=OK ROADMAP=atlas-roadmap.tsv QUEUE=.gs-cache/atlas-queue/queue.tsv LEASES=.gs-cache/atlas-queue/leases.tsv INTERNAL_ROWS=0\n", 128) in
      0 + (w & 0)) :
-    (let w = sys_write(2, "INIT=FAIL\n", 10) in 1 + (w & 0));
+    (let w = sys_write(2, "FAIL: INIT=FAIL\n", 16) in 1 + (w & 0));
 
 /// Enqueue task id idempotently into .gs-cache/atlas-queue/queue.tsv.
 effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do_enqueue(mem:int, dir:int, aidx:int, ac:int) -> int =
-  ac <= aidx + 1 ? (let w = sys_write(2, "usage: enqueue <id> [target_path] [title]\n", 42) in 2 + (w & 0)) :
+  ac <= aidx + 1 ? (let w = sys_write(2, "Usage: enqueue <id> [target_path] [title]\n", 42) in 2 + (w & 0)) :
   (let rinit = pq_do_init_quiet(mem, dir) in
    let sc = mem + 3072 in
    let idp = cli_argv_ptr(aidx + 1) in
@@ -877,11 +877,11 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do
       let wr = pq_write_atomic(pq, ptmp, wbuf, o) in
       wr == 0 ?
         (let w = sys_write(1, "ENQUEUE=OK IDEMPOTENT=0\n", 24) in 0 + (w & 0)) :
-        (let w = sys_write(2, "ENQUEUE=FAIL\n", 13) in 1 + (w & 0))));
+        (let w = sys_write(2, "FAIL: ENQUEUE=FAIL\n", 19) in 1 + (w & 0))));
 
 /// Claim a lease for task id and holder atomically; rejects conflicts, idempotent for same holder.
 effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do_claim(mem:int, dir:int, aidx:int, ac:int) -> int =
-  ac <= aidx + 2 ? (let w = sys_write(2, "usage: claim <id> <holder> [ttl_s]\n", 35) in 2 + (w & 0)) :
+  ac <= aidx + 2 ? (let w = sys_write(2, "Usage: claim <id> <holder> [ttl_s]\n", 35) in 2 + (w & 0)) :
   (let rinit = pq_do_init_quiet(mem, dir) in
    let sc = mem + 3072 in
    let idp = cli_argv_ptr(aidx + 1) in
@@ -906,7 +906,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do
       let same = (t2 - (t1 + 1)) == hn ? pq_eq_n(rbuf + t1 + 1, hp, hn) : 0 in
       same == 1 ?
         (let w = sys_write(1, "CLAIM=OK IDEMPOTENT=1\n", 22) in 0 + ((w + rinit) & 0)) :
-        (let w = sys_write(2, "CLAIM=CONFLICT\n", 15) in 1 + (w & 0))) :
+        (let w = sys_write(2, "FAIL: CLAIM=CONFLICT\n", 21) in 1 + (w & 0))) :
      (let o = pq_append(wbuf, 0, rbuf, rn) in
       let o = pq_app_cstr(wbuf, o, idp) in
       let o = pq_app_ch(wbuf, o, 9) in
@@ -917,11 +917,11 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do
       let wr = pq_write_atomic(pl, ptmp, wbuf, o) in
       wr == 0 ?
         (let w = sys_write(1, "CLAIM=OK IDEMPOTENT=0\n", 22) in 0 + (w & 0)) :
-        (let w = sys_write(2, "CLAIM=FAIL\n", 11) in 1 + (w & 0))));
+        (let w = sys_write(2, "FAIL: CLAIM=FAIL\n", 17) in 1 + (w & 0))));
 
 /// Release a lease owned by holder; rejects mismatched holder, idempotent if unleased.
 effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do_release(mem:int, dir:int, aidx:int, ac:int) -> int =
-  ac <= aidx + 2 ? (let w = sys_write(2, "usage: release <id> <holder>\n", 29) in 2 + (w & 0)) :
+  ac <= aidx + 2 ? (let w = sys_write(2, "Usage: release <id> <holder>\n", 29) in 2 + (w & 0)) :
   (let rinit = pq_do_init_quiet(mem, dir) in
    let sc = mem + 3072 in
    let idp = cli_argv_ptr(aidx + 1) in
@@ -944,12 +944,12 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat) fn pq_do
       let t2 = pq_find_tab(rbuf, t1 + 1, eol) in
       let same = (t2 - (t1 + 1)) == hn ? pq_eq_n(rbuf + t1 + 1, hp, hn) : 0 in
       same == 0 ?
-        (let w = sys_write(2, "RELEASE=OWNER_MISMATCH\n", 23) in 1 + (w & 0)) :
+        (let w = sys_write(2, "FAIL: RELEASE=OWNER_MISMATCH\n", 29) in 1 + (w & 0)) :
         (let nwo = pq_copy_without_id(rbuf, rn, wbuf, idp, idn, st) in
          let wr = pq_write_atomic(pl, ptmp, wbuf, nwo) in
          wr == 0 ?
            (let w = sys_write(1, "RELEASE=OK IDEMPOTENT=0\n", 24) in 0 + (w & 0)) :
-           (let w = sys_write(2, "RELEASE=FAIL\n", 13) in 1 + (w & 0)))));
+           (let w = sys_write(2, "FAIL: RELEASE=FAIL\n", 19) in 1 + (w & 0)))));
 
 /// Print global queue/roadmap/lease counts or per-task status.
 effect(mmap, fs_ro, read, write, close) fn pq_do_status(mem:int, dir:int, aidx:int, ac:int) -> int =
@@ -1006,7 +1006,7 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_gro
   let dir = has_dir == 1 ? cli_argv_ptr(2) : (sc + 16 + (zdot & 0)) in
   let aidx = has_dir == 1 ? 3 : 1 in
   let rc = ac <= aidx ?
-    (let w = sys_write(2, "usage: gs-atlas-pkg-queue [--dir <dir>] {init|enqueue|claim|release|status}\n", 76) in 2 + (w & 0)) :
+    (let w = sys_write(2, "Usage: gs-atlas-pkg-queue [--dir <dir>] {init|enqueue|claim|release|status}\n", 76) in 2 + (w & 0)) :
     (let cmd = cli_argv_ptr(aidx) in
      let z0 = pq_w_cmd_init(sc, 32) in
      let z1 = pq_w_cmd_enq(sc, 48) in
@@ -1018,5 +1018,5 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_gro
      pq_streq(cmd, sc + 64 + (z2 & 0)) == 1 ? pq_do_claim(mem, dir, aidx, ac) :
      pq_streq(cmd, sc + 80 + (z3 & 0)) == 1 ? pq_do_release(mem, dir, aidx, ac) :
      pq_streq(cmd, sc + 96 + (z4 & 0)) == 1 ? pq_do_status(mem, dir, aidx, ac) :
-     (let w = sys_write(2, "usage: gs-atlas-pkg-queue [--dir <dir>] {init|enqueue|claim|release|status}\n", 76) in 2 + (w & 0))) in
+     (let w = sys_write(2, "Usage: gs-atlas-pkg-queue [--dir <dir>] {init|enqueue|claim|release|status}\n", 76) in 2 + (w & 0))) in
   sys_exit(rc);

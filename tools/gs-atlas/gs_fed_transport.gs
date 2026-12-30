@@ -2049,7 +2049,7 @@ effect(mmap) fn fdt_make_nonce(a:int, dir:int, seq:int, out_off:int) -> int =
 
 /// Write explicit FDT_ERR=FRAME_LEN diagnostic to stderr.
 effect(mmap) fn fdt_err_frame_len() -> int =
-  let _w = sys_write(2, "FDT_ERR=FRAME_LEN\n", 18) in 0;
+  let _w = sys_write(2, "ERR_FDT=FRAME_LEN\n", 18) in 0;
 
 /// Return maximum AEAD frame plaintext length (uint16 wire max 65535 B).
 fn fdt_max_pt() -> int = 65535;
@@ -2319,22 +2319,22 @@ fn fdt_cli_max_file() -> int = 2147483647;
 fn fdt_cli_max_chunk() -> int = 65472;
 /// Write explicit FDT_ERR=FILE_TOO_LARGE diagnostic to stderr.
 effect(mmap) fn fdt_err_file_too_large() -> int =
-  let _w = sys_write(2, "FDT_ERR=FILE_TOO_LARGE\n", 23) in 0;
+  let _w = sys_write(2, "ERR_FDT=FILE_TOO_LARGE\n", 23) in 0;
 /// Write explicit FDT_ERR=CHUNK_SIZE diagnostic to stderr.
 effect(mmap) fn fdt_err_chunk_size() -> int =
-  let _w = sys_write(2, "FDT_ERR=CHUNK_SIZE\n", 19) in 0;
+  let _w = sys_write(2, "ERR_FDT=CHUNK_SIZE\n", 19) in 0;
 /// Write explicit FDT_ERR=HASH_MISMATCH diagnostic to stderr.
 effect(mmap) fn fdt_err_hash_mismatch() -> int =
-  let _w = sys_write(2, "FDT_ERR=HASH_MISMATCH\n", 22) in 0;
+  let _w = sys_write(2, "ERR_FDT=HASH_MISMATCH\n", 22) in 0;
 /// Write explicit FDT_ERR=OPEN_FAIL diagnostic to stderr.
 effect(mmap) fn fdt_err_open_fail() -> int =
-  let _w = sys_write(2, "FDT_ERR=OPEN_FAIL\n", 18) in 0;
+  let _w = sys_write(2, "ERR_FDT=OPEN_FAIL\n", 18) in 0;
 /// Write explicit FDT_ERR=READ_FAIL diagnostic to stderr.
 effect(mmap) fn fdt_err_read_fail() -> int =
-  let _w = sys_write(2, "FDT_ERR=READ_FAIL\n", 18) in 0;
+  let _w = sys_write(2, "ERR_FDT=READ_FAIL\n", 18) in 0;
 /// Write explicit FDT_ERR=WRITE_FAIL diagnostic to stderr.
 effect(mmap) fn fdt_err_write_fail() -> int =
-  let _w = sys_write(2, "FDT_ERR=WRITE_FAIL\n", 19) in 0;
+  let _w = sys_write(2, "ERR_FDT=WRITE_FAIL\n", 19) in 0;
 /// Return arena offset for --file path C-string buffer (512 B).
 fn fdt_off_path_file() -> int = 2097152;
 /// Return arena offset for --out path C-string buffer (512 B).
@@ -3322,7 +3322,7 @@ effect(mmap, fs_ro, fs_rw, net) fn main() -> int =
       let _9 = buf_set_u64(a, cfg + 72, 0) & 0 in
       let prc = iterate(fdt_parse_args_step, ac - 1, 0, a, ac) in
       prc < 0 ? (
-        let _u = sys_write(2, "usage: gs_fed_transport [--selftest | --listen|--serve --out <p> --token-file <t> --port <n> [--bind <ip>] [--max-conns <n>] [--pqc-handshake] | --send --file <p> --token-file <t> --port <n> [--host <ip>] [--chunk-size <n>] [--pqc-handshake]]\n", 243) in
+        let _u = sys_write(2, "Usage: gs_fed_transport [--selftest | --listen|--serve --out <p> --token-file <t> --port <n> [--bind <ip>] [--max-conns <n>] [--pqc-handshake] | --send --file <p> --token-file <t> --port <n> [--host <ip>] [--chunk-size <n>] [--pqc-handshake]]\n", 243) in
         1
       ) : (
         let mode = buf_u64(a, cfg + 0) in
@@ -3330,7 +3330,7 @@ effect(mmap, fs_ro, fs_rw, net) fn main() -> int =
         mode == 2 ? fdt_cmd_listen(a) :
         mode == 4 ? fdt_cmd_serve(a) :
         mode == 3 ? fdt_cmd_send(a) : (
-          let _u = sys_write(2, "usage: gs_fed_transport [--selftest | --listen|--serve --out <p> --token-file <t> --port <n> [--bind <ip>] [--max-conns <n>] [--pqc-handshake] | --send --file <p> --token-file <t> --port <n> [--host <ip>] [--chunk-size <n>] [--pqc-handshake]]\n", 243) in
+          let _u = sys_write(2, "Usage: gs_fed_transport [--selftest | --listen|--serve --out <p> --token-file <t> --port <n> [--bind <ip>] [--max-conns <n>] [--pqc-handshake] | --send --file <p> --token-file <t> --port <n> [--host <ip>] [--chunk-size <n>] [--pqc-handshake]]\n", 243) in
           1
         )
       )

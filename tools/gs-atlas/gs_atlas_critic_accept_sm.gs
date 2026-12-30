@@ -1207,7 +1207,7 @@ effect(mmap, write, clock_gettime, exit_group) fn main() -> int =
           let mem = sys_mmap_rw(cas_arena_sz()) in
           mem <= 0 ? sys_exit(cas_rc_mmap()) : sys_exit(cas_run_ipc_demo(mem))
         ) : (
-          let w = sys_write(2, "usage: gs_atlas_critic_accept_sm [--selftest | --bench | --ipc-demo | --target ru1]\n", 84) in
+          let w = sys_write(2, "Usage: gs_atlas_critic_accept_sm [--selftest | --bench | --ipc-demo | --target ru1]\n", 84) in
           sys_exit(cas_rc_usage() + (w & 0))
         )
       )
