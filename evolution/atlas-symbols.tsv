@@ -24477,6 +24477,50 @@ tools/gs-atlas/gs_atlas_pkg_queue.gs:883	pq_do_claim	(mem:int, dir:int, aidx:int
 tools/gs-atlas/gs_atlas_pkg_queue.gs:923	pq_do_release	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat	Release a lease owned by holder; rejects mismatched holder, idempotent if unleased.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:955	pq_do_status	(mem:int, dir:int, aidx:int, ac:int) -> int	buf, fs_ro, read, write, close	Print global queue/roadmap/lease counts or per-task status.
 tools/gs-atlas/gs_atlas_pkg_queue.gs:999	main	() -> int	mmap, fs_ro, fs_rw, read, write, fsync, close, rename, unlinkat, exit_group	Entry point dispatching packaged local-first Atlas queue subcommands.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:7	rd_u8	(b: int, off: int) -> int	buf	Read one byte from arena[off].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:11	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte into pre-zeroed arena[off] via 8-byte RMW.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:19	wr_u8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:28	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv into arena[dst+i], stopping at NUL/EOF.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:40	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn), length in arena[296].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:48	parse_mode	(b: int, mlen: int) -> int	buf	Parse argv[1] into mode: 0=callers, 1=symbol, 2=roadmap, 3=boot, 9=invalid.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:60	is_query_open	(b: int, qlen: int) -> int	buf	Return 1 if query equals "OPEN" (case-insensitive ASCII).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:66	fnv32_step	(b: int, i: int) -> int	buf	One byte step of 32-bit FNV-1a hash over query bytes at arena[512+i].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:74	calc_fnv32	(b: int, qlen: int) -> int	buf	Compute 32-bit FNV-1a hash of query at arena[512..512+qlen).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:80	hex_char	(n: int) -> int	-	Convert nibble 0..15 to lowercase ASCII hex byte.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:85	build_bucket_path	(b: int, mode: int, bkt: int) -> int	buf	Write "/tmp/gs_atlas_fast_idx/{s|c}_XX.tsv\0" into arena[0..32].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:120	write_evo_prefix	(b: int) -> int	buf	Write "/opt/gs-code-live/evolution/atlas-" prefix into arena[0..34].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:157	build_roadmap_path	(b: int) -> int	buf	Write "/opt/gs-code-live/evolution/atlas-roadmap.tsv\0" into arena[0..46].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:173	build_boot_path	(b: int) -> int	buf	Write "/opt/gs-code-live/evolution/atlas-boot.txt\0" into arena[0..43].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:186	read_chunk_step	(b: int, i: int) -> int	buf, read	Read loop step into arena[65536 + total_read].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:197	copy_out_step	(b: int, i: int) -> int	buf	Copy one byte from arena[480+i] into output buffer arena[16384+out_len+i].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:203	append_line	(b: int, start: int, end: int) -> int	buf	Append bytes arena[start..end) to output buffer arena[16384+out_len].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:213	emit_out_byte	(b: int, ch: int) -> int	buf	Emit one ASCII byte to output buffer arena[16384+out_len].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:221	dec_rev_step	(b: int, i: int) -> int	buf	Collect decimal digits of arena[432] in reverse into arena[456..].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:232	dec_fwd_step	(b: int, i: int) -> int	buf	Emit collected decimal digits in forward order into output buffer.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:238	emit_out_u64	(b: int, val: int) -> int	buf	Append unsigned integer val in decimal ASCII to output buffer.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:246	emit_showing_footer	(b: int, hits: int, total: int) -> int	buf	Append "# showing <hits>/<total>\n" footer for truncated callers output.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:263	emit_boot_footer	(b: int, emitted: int, total: int) -> int	buf	Append "# boot <emitted>/<total> B\n" footer when boot output is capped.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:279	eq_q_step	(b: int, i: int) -> int	buf	Verify query bytes arena[512..512+qlen) match arena[416+i].
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:286	match_query_at	(b: int, pos: int, qlen: int) -> int	buf	Fast check: 1-instruction qword0 compare when qlen>=8, else byte checks.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:296	check_tab_match	(b: int, pos: int, end: int, qlen: int) -> int	buf	At a tab byte pos, test if "\t" + query + ("\t" or (callers && "\n")) matches.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:305	rfind_nl_step	(b: int, i: int) -> int	buf	Find line start scanning backward from pos (at most 1024 bytes).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:315	ffind_nl_step	(b: int, i: int) -> int	buf	Find line end scanning forward from pos (at most 1024 bytes).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:326	swar_has_tab_or_nl	(w: int) -> int	-	Return nonzero if 8-byte word w contains byte value 0x09 (tab) or 0x0A (newline).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:336	swar_has_byte	(w: int, pat: int) -> int	-	Return nonzero if 8-byte word w contains byte q0 (ultra-rare filter for callers fast path).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:343	callers_hit_at	(b: int, pos: int) -> int	buf	At candidate byte pos matching q0, verify preceding '\t' and record exact match line.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:373	callers_word8	(b: int, base: int) -> int	buf	Check 8 bytes of a word that passed SWAR filter for callers mode.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:385	scan_callers_step	(b: int, i: int) -> int	buf	Fast callers scan step: SWAR-filter for query[0] byte (skips ~85%+ of words outright!).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:391	roadmap_hit_at	(b: int, pos: int) -> int	buf	At candidate byte pos matching q0 in roadmap, verify line-start/tab boundary and exact match.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:422	roadmap_word8	(b: int, base: int) -> int	buf	Check 8 bytes of a word that passed SWAR filter for roadmap mode.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:434	scan_roadmap_step	(b: int, i: int) -> int	buf	Fast roadmap scan step: SWAR-filter for query[0] byte (skips ~95%+ of words!).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:441	finish_line	(b: int, pos: int) -> int	buf	At a newline, commit/reset current line state (symbol & roadmap modes).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:457	handle_byte	(b: int, pos: int) -> int	buf	Process a single byte at pos during symbol/roadmap scan.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:473	handle_word8	(b: int, base: int) -> int	buf	Process 8 bytes of a word containing at least one tab or newline.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:484	scan_word_step	(b: int, i: int) -> int	buf	SWAR 8-byte/step scan over loaded symbol/roadmap buffer.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:491	run_query	(b: int, total_read: int, mode: int) -> int	buf, write	Execute SWAR O(N) query against loaded bucket/roadmap buffer.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:516	boot_scan_step	(b: int, i: int) -> int	buf	Boot scan step: collect up to 5 lines capped at 720 B.
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:532	run_boot	(b: int, total_read: int) -> int	buf, write	Execute compact boot subcommand (max 5 lines, max 720 B).
+tools/gs-atlas/gs_atlas_query_fast_v2.gs:545	main	() -> int	mmap, openat, read, close, write	CLI entrypoint: gs_atlas_query_fast_v2 <symbol|callers|roadmap|boot> [query].
 tools/gs-atlas/gs_fed_transport.gs:87	pq_gb	(b:int, o:int) -> int	buf	Read one unsigned byte at offset o from arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:91	pq_sb	(b:int, o:int, v:int) -> int	buf	Write one masked unsigned byte v at offset o in arena buffer b.
 tools/gs-atlas/gs_fed_transport.gs:95	pq_g64	(b:int, o:int) -> int	buf	Read one 64-bit word at offset o from arena buffer b.
