@@ -103,3 +103,77 @@ Verification requirements before landing on `origin/main`:
 ## Entry-Point Effect Contract
 
 Standalone executables built with `gs-seed --det-compile` without `--cli` must declare an `effect(...)` annotation on `fn main` (for example `effect(write)` or `effect(mmap, write)`). Without `--cli`, an effectless (pure) `fn main` compiles as an 8-byte stdin/stdout numeric filter binary that exits with code `2` on EOF or short read (whereas `gs build` passes `--cli --regions 0 --scalars 0` and emits a 1-line stderr warning on effectless `fn main`).
+
+## 8. Canonical North Star Pillars (`GS-AUTO-OPT-P4-ATLAS-CANON`)
+
+All GS Code optimization, automation, gating, and Atlas decisions enforce four canonical North Star pillars:
+
+1. **Maximum runtime speed of compiled programs** — optimize end-to-end latency, throughput, and syscall/memory footprint of zero-libc ELF64 outputs under strict `DET=2/2` determinism.
+2. **Maximum speed and throughput of agents** — eliminate manual optimization loops, redundant rebuilds, and repeated full-repo scans via incremental `.o32` CAS builds, scoped leases (`gs-fn-lease`), and automated gating.
+3. **Minimal defect/bug risk via fail-closed gates** — enforce static, W^X (`PT_LOAD=2`, `RW=1`, `RE=1`, `RWE=0`), `DOC_COV=100.0%`, `DEBT_TAGS=0`, parity, cold-vs-warm divergence, and regression-rejection gates by default (`--no-verify` forbidden).
+4. **Maximum ergonomics for developing any program on GS Code** — provide unified CLI discovery, structured JSON diagnostics, clean filesystem hygiene, deterministic packaging, and automatic rollback on regression.
+
+## 9. Unified `atlas-auto-opt-v1` Telemetry & Automation Contract
+
+The `atlas-auto-opt-v1` contract links profiling, ROI classification, decoupled benchmarking, fail-closed promotion, and PQC fleet rollout into a single pipeline with zero manual crutches:
+
+- **Hook identifier:** `"atlas_hook": "atlas-auto-opt-v1"`
+- **Pipeline stages:**
+  1. **Profile & Divergence Detection (`gs-auto-optimizer`):** Pure-GS zero-libc profiling, ELF64 W^X inspection, ROI-gated scoring, fail-fast regression reject, and `226960` cold-vs-warm `dep_resolver` divergence detection.
+  2. **ROI Classification (`gs-roi-gate`):** Classifies candidates across Tier A/B (`--category`, `--base-bytes`/`--cand-bytes`, `--base-syscalls`/`--cand-syscalls`, `--loadavg`, `--quiet-load-max`, `--json --strict`).
+  3. **Decoupled Benchmark (`gs-decoupled-bench`):** Two-phase gate separating static/W^X validation (`phase1 --bin BIN --json`) from load-aware runtime benchmark gating (`phase2 --roi-verdict ... --check-only --json`).
+  4. **Fail-Closed Promotion (`gs-ship`):** Acquires lease, runs `gs-critic-gate` and `gs-decoupled-bench phase1`, backs up the prior binary, promotes atomically, runs post-promotion `--selftest` and `strace` (`BRKS=0`), releases lease, and rolls back automatically on failure.
+  5. **PQC Fleet Rollout (`gs-fleet-autoupdate`):** Packages, transfers, verifies SHA-256/manifest/W^X, rejects tampered artifacts, activates atomically with selftest/JSON reporting, and auto-rolls back across cluster nodes (`ru1` excluded).
+- **Verdict & `gs_ship_action` contract:**
+  - `ROI_PASS` (`rc=0`) -> `gs_ship_action`: `PROMOTE` (eligible for `gs-ship` atomic promotion)
+  - `ROI_PARKED` -> `gs_ship_action`: `HOLD_PARKED` (parked when gain is below promotion threshold) or `HOLD_NOISY` (held when host load exceeds quiet window)
+  - `REJECT_REGRESSION` (`rc=12`, `revert_required=true`) -> `gs_ship_action`: `DISCARD` (fail-fast reject; revert required)
+  - Cold-vs-warm `226960` divergence (`rc=13`, `detected=true`, e.g. `cold_deps=0 warm_deps=1`) -> `gs_ship_action`: `FIX_CACHE_LOCK` (fail-closed cache lock remediation required)
+- **Verification gates enforced by Atlas:** `DET=2/2`, `PT_LOAD=2 RW+RE`, `RWE=0`, `NEEDED=0`, `INTERP=0`, `DYNAMIC=0`, `DOC_COV=100.0%`, `DUP_FNS=0`, `DEBT_TAGS=0`, `STRACE BRKS=0 FD_DELTA=0`, `SOAK64 BAD=0/64`, and `FWD_LIFO_REV=PASS DIRTY_AFTER_REV=0`.
+
+## 10. Live Pure-GS Automation Binary Registry (`de3`)
+
+| Binary | Live Path | Size (B) | SHA-256 Prefix (Full) | Role |
+| :--- | :--- | ---: | :--- | :--- |
+| `gs-roi-gate` | `/usr/local/bin/gs-roi-gate` | 63424 | `48511ecaf1e39378` (`48511ecaf1e39378643f2ae31ec0ce12208a7a99660791171a3f6971d70e8714`) | ROI tier & noise classification gate |
+| `gs-ship` | `/usr/local/bin/gs-ship` | 23710 | `ce8132e07546de86` (`ce8132e07546de86e292d2d68bfa38c3f636897512dcbbfb9ad460df2b70f554`) | Fail-closed atomic promotion & rollback wrapper |
+| `gs-auto-optimizer` | `/usr/local/bin/gs-auto-optimizer` | 31968 | `97dc6724487795fa` (`97dc6724487795fa7d1be1ad6be47db8e895da0edc8828649023d4fb1109cde1`) | Automated profiling, ROI scoring & `226960` detector |
+| `gs-fleet-autoupdate` | `/usr/local/bin/gs-fleet-autoupdate` | 43990 | `47ff0a98c9061741` (`47ff0a98c9061741145b74d2bd5c2c33b42f9bbfd330cec4ba7e711c6c49d18d`) | Signed PQC fleet packaging, verify & auto-rollback |
+| `gs-canon-fs-clean` | `/usr/local/bin/gs-canon-fs-clean` | 20578 | `1b71221d17cffc9b` (`1b71221d17cffc9bbabe19286a54e58b1e8fca4665650ea35a7c18f328e448f2`) | Canonical filesystem & scratch hygiene cleaner |
+| `gs_dep_resolver.elf` | `/usr/local/libexec/gs/gs_dep_resolver.elf` | 92576 | `b5ef3a99b523b467` (`b5ef3a99b523b467682469fb22ab95598d5d01fe7d55480d053842f9d195fef5`) | Transitive `.d`-sidecar dependency graph resolver |
+| `gs-roadmap-queue` | `/usr/local/bin/gs-roadmap-queue` | 31604 | `c8eb1d8c75d1331e` (`c8eb1d8c75d1331e1ff101566b076612582f23f4f793d0cdf335a2c1279b12fd`) | Roadmap queue discovery & dedup status CLI |
+| `gs-decoupled-bench` | `/usr/local/bin/gs-decoupled-bench` | 47418 | `f2cb81e50d2b09ba` (`f2cb81e50d2b09baef1f490900bd2c55e89e679be3fe68fb98d99a732baef5c9`) | Two-phase decoupled W^X & runtime bench gate |
+| `gs-auto-pipeline-check` | `/usr/local/bin/gs-auto-pipeline-check` | 15041 | `229679147db4fcda` (`229679147db4fcdac0f085ac4b2b98994e88d48c8f0005bab5504020bb23e8d6`) | Canonical 9-stage automation contract checker |
+| `gs-critic-gate` | `/usr/local/bin/gs-critic-gate` | 68754 | `ddc1f305bef13ffe` (`ddc1f305bef13ffe15a74ad3543a6d4d9a69c190a405168a276f3580919b3f61`) | Static/ELF/patch/LIFO-revert fail-closed critic gate |
+| `gs-atlas-fed-sync` | `/usr/local/bin/gs-atlas-fed-sync` | 40488 | `3e431ae5795add14` (`3e431ae5795add14919bead0a9dc500989e8fed6790d3c02cf31c489abc18564`) | Federated PQC Atlas roadmap & index sync |
+| `gs-priv-cache-exec` | `/usr/local/bin/gs-priv-cache-exec` | 36576 | `bc49021ae60c25c5` (`bc49021ae60c25c5ff49a7a392f9b823953f69264151147bb4079b5c22fa923f`) | Isolated bind-mount cache runner for pre-commit gates |
+| `gs-live-pin` | `/usr/local/bin/gs-live-pin` | 44349 | `a6f1079346c59b03` (`a6f1079346c59b039e746ffbb63c7f53dbdf8bcaf61910a713b178e263159b98`) | Single-trunk live binary pin verifier |
+| `gs-fn-lease` | `/usr/local/bin/gs-fn-lease` | 39290 | `15224d4412d7a42e` (`15224d4412d7a42e003770570a71271ab3a165b62030fe44f74032b8a803b2a2`) | Scoped function-level lease manager |
+| `gs-commit-train` | `/usr/local/bin/gs-commit-train` | 101760 | `ee6d604854ebb3f7` (`ee6d604854ebb3f7449416751396d201b8e9869a9ef651679c73dbd9611b2f6d`) | Integration train packaging & verification driver |
+
+## Foundational Operating Invariant
+- Zero manual confirmations: proceed autonomously within scoped gates and emit fail-closed errors (`WHAT|WHY|FIX`).
+- Zero wasted agent slots on fluffy reports, checklists, doc-refreshes, or empty audits.
+- 100% focus on code, verified strict W^X zero-libc gates (`DET=2/2`, `rwe=0`, `interp=0`, `needed=0`, `iterate() nargs <= 6`), and closing live Atlas rows.
+- Canonical retention: export verified release patches and `SHA256SUMS` to `0700 /var/lib/gsd/releases/` (never rely on ephemeral `/tmp`).
+
+
+## Strict Merge/Parity Order & Anti-Spin Scheduler Contract
+
+### Strict Merge/Parity Order (`GS-ANTISPIN-PARITY-ORDER`)
+All cross-component merge and parity promotions MUST follow the strict monotonic stage sequence below (recomputing Atlas and passports once via `GS-AST-EDIT-P4`, never per-branch):
+
+1. `o32` (rank `1`) — backend/codegen parity first.
+2. `chunk_cache` (rank `2`) — `GR3B v2` / `GSCIDX01` chunk-cache index parity.
+3. `passport_integrity` (rank `3`) — `.vb3` (`3367542`) passport integrity gate.
+4. `arch_ext` (rank `4`) — architecture extensions and helper modules.
+5. `atlas_recompute` (rank `5`) — single incremental Atlas/passport recomputation via `GS-AST-EDIT-P4` (`atlas_recompute_once=1`; duplicate or out-of-order recomputes are rejected).
+
+Upstream dependencies verified `DONE`: `GS-ANTISPIN-SEED-SINGLE-ROOT`, `GS-AST-EDIT-P4`.
+
+### Anti-Spin Autodetect Scheduler (`GS-ANTISPIN-AUTODETECT-SCHEDULER`)
+- **Repeated-blocker detection (`detect_repeat_sig>=2`):** when `>= 2` branches emit the same error signature, pause local retries and promote a single root-fix task (`PAUSE_LOCAL_RETRIES_DISPATCH_SINGLE_ROOT_FIX`).
+- **Dependency-graph ordering (`dep_order=1`):** validate DAG ordering via Kahn indegree topological traversal and fail closed on cycles.
+- **External-failure quarantine (`ext_quarantine=1`):** isolate external errors (e.g. HTTP 500, worker-cap limits) into an exponential-backoff quarantine lane so local agent loops never spin.
+- **Upstream dependencies verified `DONE`:** `GS-ANTISPIN-EXT-GATED-ISOLATION`; remaining roadmap dependency: `GS-ANTISPIN-PARITY-ORDER` (addressed by this section and gate).
+- **Pure-GS gate:** `tools/gs-atlas/gs_antispin_sched_gate.gs` (zero-libc, zero-heap, strict W^X, `DET=2/2`, complements live Python helper `/usr/local/bin/gs-antispin-sched`).
