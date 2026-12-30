@@ -22385,25 +22385,25 @@ tests/std/gs_swarm_compose_immutable_batch_determinism_gate.gs:17	main	() -> int
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:5	eb14_4_min_id	(a: int, b: int) -> int	-	Choose canonical smaller witness identifier.
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:9	eb14_4_size_ok	(sz: int, cap: int) -> int	-	Verify witness size is strictly positive and bounded.
 tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:13	eb14_4_ord_ok	(w_first: int, w_second: int) -> int	-	Verify canonical ordering is preserved.
-tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:17	main	() -> int	-	Run all GS-SWARM-CONFLICT-CANONICAL-MINIMAL-WITNESS contract checks.
+tests/std/gs_swarm_conflict_canonical_minimal_witness_gate.gs:17	main	() -> int	pure	Run all GS-SWARM-CONFLICT-CANONICAL-MINIMAL-WITNESS contract checks.
 tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:5	eb14_5_valid	(pinned: int, current: int, epoch: int) -> int	-	Return 1 when pinned digest still matches current digest and epoch is valid.
 tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:9	eb14_5_invalidate	(pinned: int, current: int) -> int	-	Return 1 when invalidation is required due to mismatch.
 tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:13	eb14_5_epoch_ok	(prev_ep: int, next_ep: int) -> int	-	Confirm monotonic proof epoch update.
-tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:17	main	() -> int	-	Run all GS-SWARM-PROOF-PINNED-INVALIDATION-DECISION contract checks.
+tests/std/gs_swarm_proof_pinned_invalidation_decision_gate.gs:17	main	() -> int	pure	Run all GS-SWARM-PROOF-PINNED-INVALIDATION-DECISION contract checks.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:5	eb5_2_tree_bind_ok	(tree_id: int, receipt_tree_id: int, verified: int) -> int	-	Validate exact tree hash equality between publication candidate and final receipt.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:11	eb5_2_proj_parity_ok	(atlas_tree: int, pp_tree: int, final_tree: int) -> int	-	Enforce Atlas and passport projection regeneration matching the exact final tree.
 tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:16	eb5_2_epoch_ok	(cur_epoch: int, receipt_epoch: int) -> int	-	Reject stale or zero-epoch publication receipts.
-tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-EXACT-FINAL-TREE-RECEIPT contract checks.
+tests/std/gs_swarm_publication_exact_final_tree_receipt_gate.gs:20	main	() -> int	pure	Run all GS-SWARM-PUBLICATION-EXACT-FINAL-TREE-RECEIPT contract checks.
 tests/std/gs_swarm_publication_parent_cas_contract_gate.gs:5	eb5_3_cas_ok	(exp_parent: int, got_parent: int, exp_target: int, got_target: int) -> int	-	Allow publication only when observed parent and target match expected CAS values.
 tests/std/gs_swarm_publication_parent_cas_contract_gate.gs:11	eb5_3_tree_ok	(target_tree: int, receipt_tree: int, fresh: int) -> int	-	Reject publication if the final tree receipt does not match the CAS target.
 tests/std/gs_swarm_publication_parent_cas_contract_gate.gs:15	eb5_3_gen_ok	(prev_gen: int, next_gen: int) -> int	-	Enforce monotonic generation increment across CAS swaps.
-tests/std/gs_swarm_publication_parent_cas_contract_gate.gs:19	main	() -> int	-	Run all GS-SWARM-PUBLICATION-PARENT-CAS-CONTRACT contract checks.
+tests/std/gs_swarm_publication_parent_cas_contract_gate.gs:19	main	() -> int	pure	Run all GS-SWARM-PUBLICATION-PARENT-CAS-CONTRACT contract checks.
 tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:4	srpas_pos_ok	(idx:int, limit:int) -> int	-	Return non-zero if a pinned candidate boundary entry preserves invariants.
 tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:8	srpas_neg_reject	(idx:int, limit:int) -> int	-	Return non-zero if a negative/invalid boundary input is rejected cleanly.
 tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:12	srpas_pos_step	(acc:int, i:int, limit:int) -> int	-	Accumulate positive boundary validation passes across the modeled domain.
 tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:16	srpas_neg_step	(acc:int, i:int, limit:int) -> int	-	Accumulate negative boundary rejection checks across out-of-range inputs.
 tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:20	srpas_check	(limit:int) -> int	-	Verify exact deterministic invariant counts for gs-swarm-repair-proof-atomic-scope-and-order-gate.
-tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:26	main	() -> int	-	Entry point executing gs-swarm-repair-proof-atomic-scope-and-order-gate and returning 0 on pass.
+tests/std/gs_swarm_repair_proof_atomic_scope_and_order_gate.gs:26	main	() -> int	pure	Entry point executing gs-swarm-repair-proof-atomic-scope-and-order-gate and returning 0 on pass.
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:4	srpsp_pos_ok	(idx:int, limit:int) -> int	-	Return non-zero if a pinned candidate boundary entry preserves invariants.
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:8	srpsp_neg_reject	(idx:int, limit:int) -> int	-	Return non-zero if a negative/invalid boundary input is rejected cleanly.
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:12	srpsp_pos_step	(acc:int, i:int, limit:int) -> int	-	Accumulate positive boundary validation passes across the modeled domain.

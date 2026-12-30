@@ -23,5 +23,5 @@ fn srpas_check(limit:int) -> int =
   (pos == limit && neg == limit) ? 1 : 0;
 
 /// Entry point executing gs-swarm-repair-proof-atomic-scope-and-order-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   srpas_check(32) == 1 ? 0 : 1;

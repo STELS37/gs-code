@@ -14,7 +14,7 @@ fn eb14_4_ord_ok(w_first: int, w_second: int) -> int =
   w_first > 0 && w_first <= w_second ? 1 : 0;
 
 /// Run all GS-SWARM-CONFLICT-CANONICAL-MINIMAL-WITNESS contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb14_4_min_id(5, 9) != 5 ? 1 :
   eb14_4_min_id(9, 5) != 5 ? 2 :
   eb14_4_size_ok(1, 8) != 1 ? 3 :

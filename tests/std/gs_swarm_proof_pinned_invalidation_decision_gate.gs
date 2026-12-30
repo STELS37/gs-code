@@ -14,7 +14,7 @@ fn eb14_5_epoch_ok(prev_ep: int, next_ep: int) -> int =
   prev_ep >= 0 && next_ep >= prev_ep ? 1 : 0;
 
 /// Run all GS-SWARM-PROOF-PINNED-INVALIDATION-DECISION contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb14_5_valid(777, 777, 1) != 1 ? 1 :
   eb14_5_valid(777, 778, 1) != 0 ? 2 :
   eb14_5_valid(777, 777, -1) != 0 ? 3 :

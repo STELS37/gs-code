@@ -16,7 +16,7 @@ fn eb5_3_gen_ok(prev_gen: int, next_gen: int) -> int =
   prev_gen >= 0 && next_gen == prev_gen + 1 ? 1 : 0;
 
 /// Run all GS-SWARM-PUBLICATION-PARENT-CAS-CONTRACT contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb5_3_cas_ok(10, 10, 20, 20) != 1 ? 1 :
   eb5_3_cas_ok(10, 11, 20, 20) != 0 ? 2 :
   eb5_3_cas_ok(10, 10, 20, 21) != 0 ? 3 :

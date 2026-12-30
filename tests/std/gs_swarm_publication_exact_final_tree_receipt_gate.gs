@@ -17,7 +17,7 @@ fn eb5_2_epoch_ok(cur_epoch: int, receipt_epoch: int) -> int =
   cur_epoch > 0 && receipt_epoch == cur_epoch ? 1 : 0;
 
 /// Run all GS-SWARM-PUBLICATION-EXACT-FINAL-TREE-RECEIPT contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb5_2_tree_bind_ok(101, 101, 1) != 1 ? 1 :
   eb5_2_tree_bind_ok(101, 102, 1) != 0 ? 2 :
   eb5_2_tree_bind_ok(101, 101, 0) != 0 ? 3 :
