@@ -20,7 +20,7 @@ fn eb5_4_digest_ok(exp_tag: int, got_tag: int) -> int =
   exp_tag > 0 && exp_tag == got_tag ? 1 : 0;
 
 /// Run all GS-IR-ABI-PINNED-LAYOUT-RECEIPT contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb5_4_bind_ok(1, 3, 9, 1) != 1 ? 1 :
   eb5_4_bind_ok(1, 3, 9, 0) != 0 ? 2 :
   eb5_4_layout_ok(16, 8, 64) != 1 ? 3 :

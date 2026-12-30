@@ -22093,25 +22093,25 @@ tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:20	edscr_check	(limit:int) 
 tests/std/gs_editor_diag_stale_cache_receipt_gate.gs:27	main	() -> int	pure	Entry point executing gs-editor-diag-stale-cache-receipt-gate and returning 0 on pass.
 tests/std/gs_evolve_contract_gate.gs:7	gecg_test_selftests	() -> int	-	Verify ARCH-5a cycle, guard, lifecycle, and review-queue selftests.
 tests/std/gs_evolve_contract_gate.gs:16	gecg_test_dispatch	() -> int	-	Verify evolve_contract_eval dispatch for lifecycle, pin, and review-queue modes.
-tests/std/gs_evolve_contract_gate.gs:28	main	() -> int	-	Run all evolution contract and review-queue gate checks.
+tests/std/gs_evolve_contract_gate.gs:28	main	() -> int	pure	Run all evolution contract and review-queue gate checks.
 tests/std/gs_ir_abi_layout_arithmetic_gate.gs:5	eb4_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_abi_layout_arithmetic_gate.gs:11	eb4_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_abi_layout_arithmetic_gate.gs:15	eb4_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_abi_layout_arithmetic_gate.gs:19	main	() -> int	-	Run all GS-IR-ABI-LAYOUT-ARITHMETIC contract checks.
+tests/std/gs_ir_abi_layout_arithmetic_gate.gs:19	main	() -> int	pure	Run all GS-IR-ABI-LAYOUT-ARITHMETIC contract checks.
 tests/std/gs_ir_abi_pinned_layout_receipt_gate.gs:5	eb5_4_bind_ok	(schema_v: int, target_id: int, type_id: int, confirmed: int) -> int	-	Validate non-zero compiler schema, target, and type identity binding.
 tests/std/gs_ir_abi_pinned_layout_receipt_gate.gs:12	eb5_4_layout_ok	(size_b: int, align_b: int, max_b: int) -> int	-	Require size alignment consistency and bounded physical footprint.
 tests/std/gs_ir_abi_pinned_layout_receipt_gate.gs:19	eb5_4_digest_ok	(exp_tag: int, got_tag: int) -> int	-	Reject mismatched receipt digest tags.
-tests/std/gs_ir_abi_pinned_layout_receipt_gate.gs:23	main	() -> int	-	Run all GS-IR-ABI-PINNED-LAYOUT-RECEIPT contract checks.
+tests/std/gs_ir_abi_pinned_layout_receipt_gate.gs:23	main	() -> int	pure	Run all GS-IR-ABI-PINNED-LAYOUT-RECEIPT contract checks.
 tests/std/gs_ir_abi_storage_geometry_gate.gs:5	eb6_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_abi_storage_geometry_gate.gs:11	eb6_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_abi_storage_geometry_gate.gs:15	eb6_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_abi_storage_geometry_gate.gs:19	main	() -> int	-	Run all GS-IR-ABI-STORAGE-GEOMETRY contract checks.
+tests/std/gs_ir_abi_storage_geometry_gate.gs:19	main	() -> int	pure	Run all GS-IR-ABI-STORAGE-GEOMETRY contract checks.
 tests/std/gs_ir_abi_target_profile_gate.gs:5	irabi_geom_ok	(word_b: int, ptr_b: int, align_b: int, endian: int) -> int	-	Validate explicit storage geometry: power-of-two width and align <= word.
 tests/std/gs_ir_abi_target_profile_gate.gs:13	irabi_profile_match	(exp_hash: int, got_hash: int, confirmed: int) -> int	-	Reject any target ABI profile drift relative to compiler-confirmed tuple.
 tests/std/gs_ir_abi_target_profile_gate.gs:18	irabi_align_up	(offset: int, align_b: int) -> int	-	Compute aligned field offset using explicit power-of-two alignment.
 tests/std/gs_ir_abi_target_profile_gate.gs:22	irabi_test_geometry	() -> int	-	Verify valid and invalid ABI geometry tuples.
 tests/std/gs_ir_abi_target_profile_gate.gs:31	irabi_test_drift_and_align	() -> int	-	Verify drift rejection and alignment offset invariants.
-tests/std/gs_ir_abi_target_profile_gate.gs:40	main	() -> int	-	Run all GS-IR-ABI-TARGET-PROFILE gate checks.
+tests/std/gs_ir_abi_target_profile_gate.gs:40	main	() -> int	pure	Run all GS-IR-ABI-TARGET-PROFILE gate checks.
 tests/std/gs_ir_abi_union_geometry_gate.gs:5	eb4_4_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_abi_union_geometry_gate.gs:11	eb4_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_abi_union_geometry_gate.gs:15	eb4_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.

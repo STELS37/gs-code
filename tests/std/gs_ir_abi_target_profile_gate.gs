@@ -37,7 +37,7 @@ fn irabi_test_drift_and_align() -> int =
   0;
 
 /// Run all GS-IR-ABI-TARGET-PROFILE gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = irabi_test_geometry();
   r1 != 0 ? r1 :
   irabi_test_drift_and_align();

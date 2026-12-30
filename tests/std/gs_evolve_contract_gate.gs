@@ -25,7 +25,7 @@ fn gecg_test_dispatch() -> int =
   0;
 
 /// Run all evolution contract and review-queue gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = gecg_test_selftests();
   r1 != 0 ? r1 :
   gecg_test_dispatch();
