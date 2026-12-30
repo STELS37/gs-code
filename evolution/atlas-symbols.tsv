@@ -38264,6 +38264,52 @@ tools/gs-release/gs_selfhost_fp_check.gs:410	find_fp_ok_step	(b: int, i: int) ->
 tools/gs-release/gs_selfhost_fp_check.gs:419	has_fp_ok	(b: int) -> int	buf	Return 1 if capture buffer contains ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5.
 tools/gs-release/gs_selfhost_fp_check.gs:426	do_self_heal	(b: int) -> int	buf, openat, read, write, close, fork, pipe2, dup2, execve, wait4, exit, rename, unlink, getpid	Self-heal stale cache key: verify fixed-point, rotate key, refresh, unlink prev, verify hit.
 tools/gs-release/gs_selfhost_fp_check.gs:443	main	() -> int	mmap, openat, read, write, close, fork, pipe2, dup2, execve, wait4, exit, chdir, rename, unlink, getpid	Entrypoint: parse --strict / --root=<path>, chdir, run cache gate and optional self-heal.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:12	fm_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:16	fm_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:25	fm_get64	(b: int, slot: int) -> int	buf	Read one 64-bit control slot from arena header.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:29	fm_set64	(b: int, slot: int, v: int) -> int	buf	Write one 64-bit control slot in arena header.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:34	fm_wr16_le	(b: int, off: int, v: int) -> int	buf	Write one 16-bit little-endian integer at arena[off].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:39	fm_wr64_le	(b: int, off: int, v: int) -> int	buf	Write one 64-bit little-endian integer at arena[off].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:50	fm_copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot0] into arena[slot1 + i].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:63	fm_copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated argv[idx] into arena[dst..dst+maxn], returning byte length.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:75	fm_cstr_len_step	(b: int, i: int) -> int	buf	Advance NUL-terminated string length scan at arena[slot5 + i].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:84	fm_cstr_len	(b: int, off: int, maxn: int) -> int	buf	Return length of NUL-terminated string at arena[off], capped at maxn.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:92	fm_memcopy_step	(b: int, i: int) -> int	buf	Copy one byte from arena[slot5 + i] to arena[slot1 + i].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:98	fm_memcopy	(b: int, src: int, dst: int, n: int) -> int	buf	Copy n bytes from arena[src] to arena[dst].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:104	fm_write_default_sock	(b: int, off: int) -> int	buf	Write default socket path "/run/server-fs-index/git.sock" at arena[off].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:138	fm_is_sock_flag	(b: int, off: int, n: int) -> int	buf	Return 1 if arena[off..off+n] equals "--socket".
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:151	fm_push_byte	(b: int, ch: int) -> int	buf	Append one byte to output cursor slot18 capped by slot19.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:159	fm_hex_digit	(v: int) -> int	-	Convert 0..15 nibble to lowercase ASCII hex byte.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:163	fm_push_json_esc_step	(b: int, i: int) -> int	buf	JSON-escape one byte from arena[slot5 + i] into output cursor slot18.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:184	fm_push_json_esc	(b: int, src: int, n: int) -> int	buf	JSON-escape n bytes from arena[src] into output cursor slot18.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:189	fm_build_req	(b: int, cwd_len: int, tok_len: int) -> int	buf	Build {"action":"git-changes","cwd":"<cwd>","token":"<token>"}\n at offset 20480.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:222	fm_write_all_step	(b: int, i: int) -> int	buf, write	Write remaining bytes of arena[slot5 + slot11..slot6] to fd slot10.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:235	fm_write_all	(b: int, fd: int, off: int, n: int) -> int	buf, write	Write all n bytes of arena[off] to fd; return 0 on ok, 1 on error.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:246	fm_has_nl_step	(b: int, i: int) -> int	buf	Scan chunk for newline byte (0x0A).
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:253	fm_find_nl	(b: int, off: int, n: int) -> int	buf	Find index of first '\n' in arena[off..off+n], or -1 if absent.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:261	fm_read_resp_step	(b: int, i: int) -> int	buf, read	Read next chunk from socket fd slot10 into response buffer at 86016.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:276	fm_read_resp	(b: int, fd: int) -> int	buf, read	Read response line from fd into arena[86016..]; return byte count before '\n'.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:286	fm_is_ws	(ch: int) -> int	-	Return 1 if ch is JSON whitespace.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:290	fm_skip_ws_step	(b: int, i: int) -> int	buf	Advance slot8 over one whitespace byte if present.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:297	fm_skip_ws	(b: int) -> int	buf	Skip JSON whitespace at slot8 up to slot9, returning new cursor.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:305	fm_hex_val	(ch: int) -> int	-	Parse single ASCII hex digit into 0..15, or -1 on invalid.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:309	fm_parse_hex4	(b: int, pos: int, endp: int) -> int	buf	Parse 4-digit hex escape at arena[pos..pos+4], returning code point or -1.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:319	fm_push_tmp_byte	(b: int, ch: int) -> int	buf	Append one decoded byte to temporary string buffer (slot21 + slot22, cap slot23).
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:328	fm_emit_utf8_to_tmp	(b: int, cp: int) -> int	buf	Encode Unicode BMP code point cp as UTF-8 into temporary string buffer.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:340	fm_parse_str_step	(b: int, i: int) -> int	buf	Decode one character or escape sequence inside a JSON string.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:370	fm_parse_str	(b: int, dst: int, cap: int) -> int	buf	Parse JSON string at slot8 into arena[dst..dst+cap); slot22 holds decoded length.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:386	fm_skip_str_fast_step	(b: int, i: int) -> int	buf	Fast-skip bytes inside a quoted JSON string literal.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:398	fm_skip_val_step	(b: int, i: int) -> int	buf	Step depth-tracked JSON value skipper at slot8.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:430	fm_skip_val	(b: int) -> int	buf	Skip arbitrary JSON value at slot8; sets slot15 truthy flag (0 for null/false/"").
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:446	fm_is_key_token	(b: int, off: int, n: int) -> int	buf	Return 1 if key arena[off..off+n] equals "token".
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:454	fm_is_key_error	(b: int, off: int, n: int) -> int	buf	Return 1 if key arena[off..off+n] equals "error".
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:462	fm_is_key_paths	(b: int, off: int, n: int) -> int	buf	Return 1 if key arena[off..off+n] equals "paths".
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:470	fm_parse_paths_step	(b: int, i: int) -> int	buf	Parse one element of the "paths" JSON string array into out cursor slot18.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:492	fm_parse_paths	(b: int) -> int	buf	Parse "paths" JSON array at slot8 into NUL-terminated sequence at slot18.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:504	fm_parse_obj_step	(b: int, i: int) -> int	buf	Parse one key/value field of the top-level JSON response object.
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:548	fm_parse_resp	(b: int, rlen: int) -> int	buf	Parse and validate JSON response object at arena[86016..86016+rlen].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:569	fm_parse_args	(b: int) -> int	buf	Parse CLI args: [2, token] or [--socket, path, 2, token] or [2, token, --socket, path].
+tools/gs-release/gs_server_fs_git_fsmonitor.gs:612	main	() -> int	mmap, net_tcp, read, write, close	Entry point: query server-fs-index AF_UNIX git socket and emit NUL-delimited fsmonitor v2 reply.
 tools/gs-release/gs_server_fs_indexd_core.gs:17	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_server_fs_indexd_core.gs:21	ascii_lo	(ch: int) -> int	-	Lowercase ASCII byte.
 tools/gs-release/gs_server_fs_indexd_core.gs:25	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off.
