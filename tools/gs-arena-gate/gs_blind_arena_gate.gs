@@ -48,4 +48,4 @@ fn eval_suite() -> int =
   (pass_cnt == 6 && fric <= 11 && api_ok == 1 && neg_ok == 1) ? 0 : 1;
 
 /// Entry point returning the blind arena gate suite verdict.
-fn main() -> int = eval_suite();
+effect(pure) fn main() -> int = eval_suite();

@@ -23151,16 +23151,16 @@ tools/gs-arena-gate/gs_blind_arena_gate.gs:16	count_friction	(gs_chars:int, rs_c
 tools/gs-arena-gate/gs_blind_arena_gate.gs:22	api_honest_ok	(has_key:int, api_score_reported:int) -> int	-	Verify API benchmark scores are only reported when an API key is present.
 tools/gs-arena-gate/gs_blind_arena_gate.gs:26	gbagw16_eval_negatives	() -> int	-	Check that invalid benchmark and ungrounded API score inputs are rejected.
 tools/gs-arena-gate/gs_blind_arena_gate.gs:35	eval_suite	() -> int	-	Execute all positive and negative checks for the blind arena gate.
-tools/gs-arena-gate/gs_blind_arena_gate.gs:51	main	() -> int	-	Entry point returning the blind arena gate suite verdict.
+tools/gs-arena-gate/gs_blind_arena_gate.gs:51	main	() -> int	pure	Entry point returning the blind arena gate suite verdict.
 tools/gs-arena-gate/gs_fleet_cutover_guard.gs:6	legacy_script_ok	(c:int, py:int, mjs:int, js:int, ts:int) -> int	-	Check whether legacy C and scripting language file counts satisfy cutover ceilings.
 tools/gs-arena-gate/gs_fleet_cutover_guard.gs:10	legacy_ok	(script_ok:int, sh:int, md:int, elf:int, wasm:int) -> int	-	Check whether all legacy non-GS file counts satisfy zero-legacy cutover thresholds.
 tools/gs-arena-gate/gs_fleet_cutover_guard.gs:14	std_adoption_ok	(std_tot:int, std_arena:int, std_slice:int) -> int	-	Verify stdlib adoption counts meet total, arena, and slice requirements.
 tools/gs-arena-gate/gs_fleet_cutover_guard.gs:18	eval_negatives	() -> int	-	Check that failing legacy and adoption counts are rejected by the guard.
 tools/gs-arena-gate/gs_fleet_cutover_guard.gs:31	eval_fleet	() -> int	-	Evaluate fleet cutover compliance across all positive and negative checks.
-tools/gs-arena-gate/gs_fleet_cutover_guard.gs:38	main	() -> int	-	Entry point returning the fleet cutover guard verdict.
+tools/gs-arena-gate/gs_fleet_cutover_guard.gs:38	main	() -> int	pure	Entry point returning the fleet cutover guard verdict.
 tools/gs-arena-gate/gs_topology_guard.gs:6	check_topology	(tracked_files:int, sums_count:int, max_files:int, max_sums:int) -> int	-	Verify tracked_files and sums_count do not exceed max_files and max_sums.
 tools/gs-arena-gate/gs_topology_guard.gs:11	selftest	() -> int	-	Run the built-in self-test for repository topology guard thresholds.
-tools/gs-arena-gate/gs_topology_guard.gs:21	main	() -> int	-	Entry point returning the topology guard self-test verdict.
+tools/gs-arena-gate/gs_topology_guard.gs:21	main	() -> int	pure	Entry point returning the topology guard self-test verdict.
 tools/gs-arena/arena_score_kernel.gs:19	arena_score	(expected_val:int, got_val:int, direct_ms:int, autofix_ms:int, elf_bytes:int) -> int	-	Compute arena benchmark score from correctness, latencies, and ELF byte size.
 tools/gs-arena/gs_arena.gs:14	wb_pack8	(b:int, off:int, w:int, n:int) -> int	-	Pack 8 bytes from an integer word into the arena buffer.
 tools/gs-arena/gs_arena.gs:25	O_sh_path	() -> int	-	Return string-pool offset for constant sh path.
@@ -31256,7 +31256,7 @@ tools/gs-cli/gs_unified_cli.gs:156	gs_u_exec_o32	(mem:int, argc:int) -> int	buf,
 tools/gs-cli/gs_unified_cli.gs:171	main	(argc_dummy:int) -> int	mmap, fs_ro, fs_rw, read, write, close, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group	Entry point for the unified pure-GS CLI dispatcher.
 tools/gs-compute-worker/gs_compute_plane_gate.gs:16	cp_gate_check	(disp_ok: int, failover_ok: int, mesh_auth_ok: int,	-	Evaluate compute plane gate verdict from dispatch, failover, and mesh auth flags.
 tools/gs-compute-worker/gs_compute_plane_gate.gs:27	cp_gate_selftest	() -> int	-	Run the built-in self-test for compute plane gate checks.
-tools/gs-compute-worker/gs_compute_plane_gate.gs:39	main	() -> int	-	Entry point returning the compute plane gate self-test verdict.
+tools/gs-compute-worker/gs_compute_plane_gate.gs:39	main	() -> int	pure	Entry point returning the compute plane gate self-test verdict.
 tools/gs-compute-worker/gs_compute_worker.gs:14	gssr_magic_lo	() -> int	-	Returns the lower 32-bit GSSR magic word constant.
 tools/gs-compute-worker/gs_compute_worker.gs:16	gssr_magic_hi	() -> int	-	Returns the upper 32-bit GSSR version magic word constant.
 tools/gs-compute-worker/gs_compute_worker.gs:19	gssr_rtype_valid	(rtype: int) -> int	-	Checks whether compute worker record type code is valid.
@@ -31268,7 +31268,7 @@ tools/gs-compute-worker/gs_compute_worker.gs:45	worker_verify	(adm: int, magic_l
 tools/gs-compute-worker/gs_compute_worker.gs:54	gcra_admit_direct	(lane: int, slack_ok: int, clock_ok: int, params_ok: int) -> int	-	Evaluates direct GCRA admission using precomputed slack and clock flags.
 tools/gs-compute-worker/gs_compute_worker.gs:61	worker_verify_direct	(lane: int, slack_ok: int, magic_ok: int, total_bytes: int, rtype: int, flags: int) -> int	-	Verifies direct worker admission and record metadata constraints.
 tools/gs-compute-worker/gs_compute_worker.gs:68	worker_selftest	() -> int	-	Runs built-in positive and negative compute worker verification tests.
-tools/gs-compute-worker/gs_compute_worker.gs:89	main	() -> int	-	CLI entry point executing compute worker self-tests.
+tools/gs-compute-worker/gs_compute_worker.gs:89	main	() -> int	pure	CLI entry point executing compute worker self-tests.
 tools/gs-compute-worker/gs_crossnode_preflight.gs:26	pf_check_peer	(peer_id: int, peer_pin_ok: int, epoch_skew: int,	-	Validate peer pin verification status and epoch skew bounds for peer_id.
 tools/gs-compute-worker/gs_crossnode_preflight.gs:36	pf_select_route	(peer_id: int, primary_mtu: int, overlay_mtu: int,	-	Select the best route path for peer_id from primary and overlay MTUs.
 tools/gs-compute-worker/gs_crossnode_preflight.gs:49	pf_selftest	() -> int	-	Run the built-in self-test for cross-node preflight checks.

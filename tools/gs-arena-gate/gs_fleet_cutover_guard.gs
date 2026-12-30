@@ -35,4 +35,4 @@ fn eval_fleet() -> int =
   (leg == 1 && std_ok == 1 && neg == 1) ? 0 : 1;
 
 /// Entry point returning the fleet cutover guard verdict.
-fn main() -> int = eval_fleet();
+effect(pure) fn main() -> int = eval_fleet();

@@ -86,4 +86,4 @@ fn worker_selftest() -> int =
    worker_verify(gcra_admit_worker(9, 0, 100, 10, 20), 1381192519, 825241648, 1, 172, (worker_rec_ok(172, 1, 79, 0, 64, 16) << 1) | (1 & 1)) == 3) ? 0 : 1;
 
 /// CLI entry point executing compute worker self-tests.
-fn main() -> int = worker_selftest();
+effect(pure) fn main() -> int = worker_selftest();

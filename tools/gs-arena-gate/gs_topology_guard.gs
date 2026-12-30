@@ -18,4 +18,4 @@ fn selftest() -> int =
   (ok1 + ok2 + neg1 + neg2 + neg3 + neg4 == 6) ? 0 : 1;
 
 /// Entry point returning the topology guard self-test verdict.
-fn main() -> int = selftest();
+effect(pure) fn main() -> int = selftest();

@@ -36,4 +36,4 @@ fn cp_gate_selftest() -> int =
    cp_gate_check(1, 1, 1, 1, 1, -1) == 1) ? 0 : 1;
 
 /// Entry point returning the compute plane gate self-test verdict.
-fn main() -> int = cp_gate_selftest();
+effect(pure) fn main() -> int = cp_gate_selftest();
