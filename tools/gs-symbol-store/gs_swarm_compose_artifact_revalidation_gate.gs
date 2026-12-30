@@ -17,6 +17,7 @@ fn eb19_3_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 3) % 1000000007;
 
 /// Run all GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION contract checks.
+effect(pure)
 fn main() -> int =
   eb19_3_check_ok(1000 + 3, 17, 5) != 1 ? 1 :
   eb19_3_check_ok(42 + 3, 99, 13) != 1 ? 2 :

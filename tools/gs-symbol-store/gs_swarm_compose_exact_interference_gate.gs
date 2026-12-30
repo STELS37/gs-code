@@ -17,6 +17,7 @@ fn eb19_2_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 2) % 1000000007;
 
 /// Run all GS-SWARM-COMPOSE-EXACT-INTERFERENCE contract checks.
+effect(pure)
 fn main() -> int =
   eb19_2_check_ok(1000 + 2, 17, 5) != 1 ? 1 :
   eb19_2_check_ok(42 + 2, 99, 13) != 1 ? 2 :

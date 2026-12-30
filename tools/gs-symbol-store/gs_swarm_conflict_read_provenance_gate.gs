@@ -17,6 +17,7 @@ fn eb20_5_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 5) % 1000000007;
 
 /// Run all GS-SWARM-CONFLICT-READ-PROVENANCE contract checks.
+effect(pure)
 fn main() -> int =
   eb20_5_check_ok(2000 + 5, 19, 7) != 1 ? 1 :
   eb20_5_check_ok(64 + 5, 97, 11) != 1 ? 2 :

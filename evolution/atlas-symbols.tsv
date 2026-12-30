@@ -37172,7 +37172,7 @@ tools/gs-logistics-guard/de3_tender_submission_deadline_guard.gs:81	main	() -> i
 tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:5	eb23_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT verification.
 tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:9	eb23_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT.
 tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:16	eb23_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT inputs.
-tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:20	main	() -> int	-	Run all GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT contract checks.
+tools/gs-lsp/gs_dx_type_diagnostic_evidence_contract.gs:21	main	() -> int	pure	Run all GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT contract checks.
 tools/gs-lsp/gs_lsp.gs:8	lsp_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-lsp/gs_lsp.gs:11	lsp_p2	(b:int, o:int, w0:int, w1:int) -> int	buf	Stores two 64-bit words sequentially into buffer b at offset o.
 tools/gs-lsp/gs_lsp.gs:15	lsp_p4	(b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int	buf	Stores four 64-bit words sequentially into buffer b at offset o.
@@ -41902,11 +41902,11 @@ tools/gs-symbol-store/gs_surface_canonical_expression_body_import_parity_symstor
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:5	eb19_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION verification.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:9	eb19_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION.
 tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:16	eb19_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION inputs.
-tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION contract checks.
+tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION contract checks.
 tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:5	eb19_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-EXACT-INTERFERENCE verification.
 tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:9	eb19_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-EXACT-INTERFERENCE.
 tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:16	eb19_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-EXACT-INTERFERENCE inputs.
-tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-EXACT-INTERFERENCE contract checks.
+tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-COMPOSE-EXACT-INTERFERENCE contract checks.
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:5	eb19_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST verification.
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:9	eb19_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST.
 tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:16	eb19_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST inputs.
@@ -41922,7 +41922,7 @@ tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:20	ma
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:5	eb20_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-DECISION-RECEIPT verification.
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:9	eb20_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-DECISION-RECEIPT.
 tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:16	eb20_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-DECISION-RECEIPT inputs.
-tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-DECISION-RECEIPT contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-CONFLICT-DECISION-RECEIPT contract checks.
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:5	eb21_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY verification.
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:9	eb21_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY.
 tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:16	eb21_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY inputs.
@@ -41930,7 +41930,7 @@ tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:20	ma
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:5	eb20_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-READ-PROVENANCE verification.
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:9	eb20_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-READ-PROVENANCE.
 tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:16	eb20_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-READ-PROVENANCE inputs.
-tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-READ-PROVENANCE contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:21	main	() -> int	pure	Run all GS-SWARM-CONFLICT-READ-PROVENANCE contract checks.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:52	occ_wr_u64	(p:int, o:int, v:int) -> int	buf	Writes a little-endian 64-bit integer v into buffer b at offset o.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:56	occ_shard_id	(sym_id:int, shard_mask:int) -> int	-	Computes the shard index for a symbol hash or key.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:60	occ_slot_ptr	(b:int, shard:int, idx:int) -> int	-	Returns the byte offset of a lease slot within its shard table.

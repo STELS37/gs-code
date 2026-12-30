@@ -17,6 +17,7 @@ fn eb23_4_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 4) % 1000000007;
 
 /// Run all GS-DX-TYPE-DIAGNOSTIC-EVIDENCE-CONTRACT contract checks.
+effect(pure)
 fn main() -> int =
   eb23_4_check_ok(2300 + 4, 31, 7) != 1 ? 1 :
   eb23_4_check_ok(89 + 4, 97, 17) != 1 ? 2 :
