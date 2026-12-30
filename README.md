@@ -26,7 +26,7 @@ This proof covers only the named local x86-64 Linux source example. It does not 
 
 ## Packaged SDK Quickstart
 
-You can build and run the Atlas engine completely offline from a fresh checkout using the bundled seed compiler (`bootstrap/gs-seed.x86_64.elf`), with no `/var/lib/gsd` state or external runtime required:
+You can build and run the Atlas engine completely offline from a fresh checkout using the bundled seed compiler (`bootstrap/gs-seed.x86_64.elf`), with no external daemon state directory or external runtime required:
 
 ```sh
 # 1. Deterministic offline build of gs-atlas
