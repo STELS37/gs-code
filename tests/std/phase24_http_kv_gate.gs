@@ -2749,7 +2749,7 @@ fn finish(s:ints) -> ints =
     7936, ok), 7937, passed), 7938, 248), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 /// Entry point executing all phase24 HTTP and KV contract suites.
-fn main(s:ints) -> ints =
+effect(pure) fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 256) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
