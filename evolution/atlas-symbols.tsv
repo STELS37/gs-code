@@ -37381,6 +37381,39 @@ tools/gs-release/gs_release_verify.gs:492	rv_read_chunk_step	(b:int, i:int, _u:i
 tools/gs-release/gs_release_verify.gs:504	rv_cmp_hex_step	(b:int, i:int) -> int	buf	Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
 tools/gs-release/gs_release_verify.gs:512	verify_tarball_sha	(b:int) -> int	mmap, openat, read, close	Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
 tools/gs-release/gs_release_verify.gs:534	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify argv[1] manifest, and when argv[2] tarball is given verify real SHA-256.
+tools/gs-release/gs_zc_queue_driver.gs:9	zcq_rd8	(p: int, off: int) -> int	buf	Read one unsigned byte at memory pointer p + off.
+tools/gs-release/gs_zc_queue_driver.gs:13	zcq_wr8	(b: int, off: int, val: int) -> int	buf	Write one byte at pre-aligned arena offset using masked 8-byte RMW.
+tools/gs-release/gs_zc_queue_driver.gs:22	zcq_rd16	(p: int, off: int) -> int	buf	Read one 16-bit unsigned little-endian integer at p + off.
+tools/gs-release/gs_zc_queue_driver.gs:26	zcq_put64	(b: int, off: int, v: int) -> int	buf	Store 64-bit value into arena[off] and return arena base.
+tools/gs-release/gs_zc_queue_driver.gs:31	zcq_cstr_step	(b: int, i: int) -> int	buf	Measure NUL-terminated C string length up to limit (state at b+80=len, b+88=done, b+96=ptr).
+tools/gs-release/gs_zc_queue_driver.gs:40	zcq_cstr_len	(b: int, p: int, maxn: int) -> int	buf	Compute C string length at ptr p (bounded by maxn).
+tools/gs-release/gs_zc_queue_driver.gs:48	zcq_eq_step	(b: int, i: int) -> int	buf	One step of exact C-string byte comparison (b+104=p1, b+112=p2, b+120=len, b+128=neq).
+tools/gs-release/gs_zc_queue_driver.gs:55	zcq_mem_eq	(b: int, p1: int, p2: int, n: int) -> int	buf	Compare two arena/C strings for exact equality over n bytes.
+tools/gs-release/gs_zc_queue_driver.gs:64	zcq_cpy_step	(b: int, i: int) -> int	buf	Copy one byte from src (b+136) to arena[dst_off+i] (dst_off at b+144).
+tools/gs-release/gs_zc_queue_driver.gs:70	zcq_cpy	(b: int, src: int, dst_off: int, n: int) -> int	buf	Copy n bytes from pointer src into arena + dst_off.
+tools/gs-release/gs_zc_queue_driver.gs:77	zcq_ranges_overlap	(a_start: int, a_end: int, b_start: int, b_end: int) -> int	-	Closed-open [a_start, a_end) vs [b_start, b_end) overlap check; (0,0) is whole-file wildcard.
+tools/gs-release/gs_zc_queue_driver.gs:83	zcq_rel_scan_step	(b: int, i: int) -> int	buf	Check whether relative path buffer at p (length n) is safe (no leading '/', no '..').
+tools/gs-release/gs_zc_queue_driver.gs:95	zcq_is_safe_rel	(b: int, p: int, n: int) -> int	buf	Return 1 if path at p (len n) is a safe relative path, else 0.
+tools/gs-release/gs_zc_queue_driver.gs:105	zcq_ends_json	(p: int, n: int) -> int	buf	Check whether filename at p (len n) ends with ".json".
+tools/gs-release/gs_zc_queue_driver.gs:114	zcq_fmt_dec_step	(b: int, _i: int) -> int	buf	Append ASCII unsigned decimal digits for non-negative val into out at offset off.
+tools/gs-release/gs_zc_queue_driver.gs:126	zcq_fmt_uint	(b: int, out_off: int, val: int) -> int	buf	Format non-negative int val into scratch b+4096..b+4128 and copy to b+out_off, returning new out_off.
+tools/gs-release/gs_zc_queue_driver.gs:136	zcq_emit1	(b: int, off: int, ch: int) -> int	buf	Emit byte literal into b+off and return off+1.
+tools/gs-release/gs_zc_queue_driver.gs:141	zcq_dirent_step	(b: int, _i: int) -> int	buf	Parse one linux_dirent64 record step inside getdents64 buffer at b+8192 (pos=b+216, nread=b+224, cnt=b+232).
+tools/gs-release/gs_zc_queue_driver.gs:155	zcq_dir_chunk	(b: int, _i: int) -> int	getdents64, buf	One getdents64 chunk read loop step (fd=b+208, done=b+240).
+tools/gs-release/gs_zc_queue_driver.gs:166	zcq_count_json_dir	(b: int, path_off: int) -> int	openat, getdents64, close, buf	Count .json files inside NUL-terminated directory path at b+path_off; returns -1 if open fails.
+tools/gs-release/gs_zc_queue_driver.gs:177	zcq_lit_pending	(b: int, off: int) -> int	buf	Write "pending" suffix into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:189	zcq_lit_committed	(b: int, off: int) -> int	buf	Write "committed" suffix into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:203	zcq_lit_rejected	(b: int, off: int) -> int	buf	Write "rejected" suffix into b+off.
+tools/gs-release/gs_zc_queue_driver.gs:216	zcq_emit_status_json	(b: int, n_pend: int, n_comm: int, n_rej: int) -> int	write, buf	Emit JSON key string {"pending":N,"committed":N,"rejected":N}\n at b+1024 and write to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:263	zcq_cmd_status	(b: int, sp: int, slen: int) -> int	openat, getdents64, close, write, buf	Execute status subcommand against spool path pointer sp (len slen).
+tools/gs-release/gs_zc_queue_driver.gs:274	zcq_emit_st_pass	(b: int) -> int	write, buf	Write "ZCQ_SELFTEST=PASS\n" to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:298	zcq_selftest	(b: int) -> int	write, buf	Run pure functional self-tests for overlap and relative-path safety invariants.
+tools/gs-release/gs_zc_queue_driver.gs:316	zcq_is_status	(p: int, n: int) -> int	buf	Match pointer p (len n) against "status".
+tools/gs-release/gs_zc_queue_driver.gs:322	zcq_is_spool_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--spool".
+tools/gs-release/gs_zc_queue_driver.gs:329	zcq_is_selftest_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--selftest".
+tools/gs-release/gs_zc_queue_driver.gs:337	zcq_is_help_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--help".
+tools/gs-release/gs_zc_queue_driver.gs:343	zcq_emit_help	(b: int) -> int	write, buf	Write short usage message to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:376	main	(argc_dummy: int) -> int	openat, getdents64, close, write, mmap, exit_group	Program entry point dispatching --selftest, --help, and status --spool <dir>.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:52	m32	(x:int) -> int	-	Masks integer x to an unsigned 32-bit value.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:56	eq_step	(b:int, i:int) -> int	buf	Compares byte i of two staged strings during intern lookup.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:65	grdw16_cp_step	(b:int, i:int) -> int	buf	Copies byte i of a string into the deduplicated rodata buffer.
