@@ -6,5 +6,5 @@ fn decide(r:int, dpi:int, loss:int) -> int =
   (r == 2 ? 1 : 23));
 
 /// Entry point returning the manual integer region policy decision.
-fn main(r:int, dpi:int, loss:int) -> int =
+effect(pure) fn main(r:int, dpi:int, loss:int) -> int =
   decide(r, dpi, loss);

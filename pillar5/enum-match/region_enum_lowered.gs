@@ -9,5 +9,5 @@ fn w23_region_enum_lowered_0759c9_decide(r:int, dpi:int, loss:int) -> int =
   (r == region_us ? transport_relay : 23));
 
 /// Entry point returning the lowered region enum policy decision.
-fn main(r:int, dpi:int, loss:int) -> int =
+effect(pure) fn main(r:int, dpi:int, loss:int) -> int =
   w23_region_enum_lowered_0759c9_decide(r, dpi, loss);

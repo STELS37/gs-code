@@ -5050,7 +5050,7 @@ integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:159	rw_if_total	(extra
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:162	rw_chk_tokens	(fbuf:int, flen:int, lit:int) -> int	mmap	Verifies all 7 required configuration tokens appear in the loaded config buffer.
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:175	rw_run_check	(mem:int, fbuf:int) -> int	openat, read, close, mmap, write	Runs config token validation and interface operstate checks, returning exit code.
 integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:203	rw_main	() -> int	openat, read, close, mmap, write	Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.
-integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:227	main	() -> int	-	Entry point delegating execution to rw_main.
+integration/ru-wg-mesh-preflight/ru1_wg_mesh_preflight.gs:227	main	() -> int	openat, read, close, mmap, write	Entry point delegating execution to rw_main.
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:7	w33_ru2_wg_mes_7_gs_salt	() -> int	-	Returns the deterministic wave-33 module salt constant (134002).
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:11	rw_read	(fd:int, buf:int, n:int) -> int	read	Reads up to n bytes from file descriptor fd into buf via sys_read.
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:13	rw_write	(fd:int, buf:int, n:int) -> int	write	Writes up to n bytes from buf to file descriptor fd via sys_write.
@@ -5076,7 +5076,7 @@ integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:160	rw_if_total	(extra
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:163	rw_chk_tokens	(fbuf:int, flen:int, lit:int) -> int	mmap	Verifies all 7 required configuration tokens appear in the loaded config buffer.
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:176	rw_run_check	(mem:int, fbuf:int) -> int	openat, read, close, mmap, write	Runs config token validation and interface operstate checks, returning exit code.
 integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:204	rw_main	() -> int	openat, read, close, mmap, write	Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.
-integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:228	main	() -> int	-	Entry point delegating execution to rw_main.
+integration/ru-wg-mesh-preflight/ru2_wg_mesh_preflight.gs:228	main	() -> int	openat, read, close, mmap, write	Entry point delegating execution to rw_main.
 integration/slot-limit-gate/slot_limit_neg.gs:4	slnw16_init_test	(b:int) -> int	buf	Initialize the negative slot-limit test layout inside buffer b.
 integration/slot-limit-gate/slot_limit_neg.gs:104	main	(a:int) -> int	mmap	Run the negative slot-limit gate verification test.
 integration/slot-limit-gate/slot_limit_pos.gs:4	init_test	(b:int) -> int	buf	Initialize the positive slot-limit test layout inside buffer b.
@@ -5518,11 +5518,11 @@ pillar5/enum-match/enum_match_verifier.gs:66	match_region_priority	(tag:int) -> 
 pillar5/enum-match/enum_match_verifier.gs:73	match_transport_score	(tag:int) -> int	-	Maps transport enum tag to its baseline routing score.
 pillar5/enum-match/enum_match_verifier.gs:81	match_transport_wild	(tag:int, default_val:int) -> int	-	Maps transport enum tag to routing score with wildcard default fallback.
 pillar5/enum-match/enum_match_verifier.gs:86	w23_enum_match_verifier_da7922_selftest	() -> int	-	Runs built-in self-tests for enum match exhaustiveness and tag dispatch.
-pillar5/enum-match/enum_match_verifier.gs:124	main	(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int	-	CLI entry point dispatching enum match self-test, check, or scoring modes (meta: bit0=wild, bits8..15=tag, bits16+=default_val).
+pillar5/enum-match/enum_match_verifier.gs:124	main	(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int	pure	CLI entry point dispatching enum match self-test, check, or scoring modes (meta: bit0=wild, bits8..15=tag, bits16+=default_val).
 pillar5/enum-match/region_enum_lowered.gs:4	w23_region_enum_lowered_0759c9_decide	(r:int, dpi:int, loss:int) -> int	-	Select routing policy from lowered region enum r, DPI flag, and loss rate.
-pillar5/enum-match/region_enum_lowered.gs:12	main	(r:int, dpi:int, loss:int) -> int	-	Entry point returning the lowered region enum policy decision.
+pillar5/enum-match/region_enum_lowered.gs:12	main	(r:int, dpi:int, loss:int) -> int	pure	Entry point returning the lowered region enum policy decision.
 pillar5/enum-match/region_manual_int.gs:3	decide	(r:int, dpi:int, loss:int) -> int	-	Select routing policy from manual region integer r, DPI flag, and loss rate.
-pillar5/enum-match/region_manual_int.gs:9	main	(r:int, dpi:int, loss:int) -> int	-	Entry point returning the manual integer region policy decision.
+pillar5/enum-match/region_manual_int.gs:9	main	(r:int, dpi:int, loss:int) -> int	pure	Entry point returning the manual integer region policy decision.
 pillar5/gate/p5_suite_gate.gs:22	check_gate	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int	-	Return 1 iff all pillar-5 law, FSM, replay, enum, SHA, zero-libc, and tamper checks pass (flags: bit0=zero_libc_ok, bit1=tamper_detected).
 pillar5/gate/p5_suite_gate.gs:34	gate_mask	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int	-	Pack pillar-5 verification check booleans into a single bitmask (flags: bit0=zero_libc_ok, bit1=tamper_detected).
 pillar5/gate/p5_suite_gate.gs:46	passed_suites	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int	-	Count how many of the four core pillar-5 suites passed.

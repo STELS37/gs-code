@@ -224,4 +224,4 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
    rw_run_check(mem, fbuf));
 
 /// Entry point delegating execution to rw_main.
-fn main() -> int = rw_main();
+effect(openat, read, close, mmap, write) fn main() -> int = rw_main();

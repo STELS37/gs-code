@@ -121,7 +121,7 @@ fn w23_enum_match_verifier_da7922_selftest() -> int =
   (match_transport_wild(2, 99) != 99 ? 10 : 0))))))))))))))))))))));
 
 /// CLI entry point dispatching enum match self-test, check, or scoring modes (meta: bit0=wild, bits8..15=tag, bits16+=default_val).
-fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int =
+effect(pure) fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, meta:int) -> int =
   let wild = meta & 1,
       tag = (meta >> 8) & 255,
       default_val = meta >> 16 in
