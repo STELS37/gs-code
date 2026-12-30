@@ -1,0 +1,57 @@
+import "tools/gs-canon/gs_direct_registry_core.gs"
+
+// Reviewed fixed context fixture only. Actual planner/binder child outcomes and
+// exact captured bytes are supplied by the trusted local fixture runner.
+// This module independently rebinds plan/receipt/metadata to the immutable
+// proof recipe and selected ordinal. No command execution or authorization.
+/// Return a fresh constant byte buffer.
+effect(mmap) fn pov_lit(a:int,b:int,c:int,d:int)->int=
+  let p=sys_mmap_rw(4096) in p<=0?0:
+  p+((buf_set_u64(p,0,a)+buf_set_u64(p,8,b)+buf_set_u64(p,16,c)+buf_set_u64(p,24,d))&0);
+/// Copy an exact observed byte into disjoint private output.
+effect(mmap) fn pov_cp_step(d:int,i:int,s:int)->int=d+(buf_set_byte(d,i,buf_byte(s,i))&0);
+/// Bounded actual file capture; only explicit EOF is complete.
+effect(read,mmap) fn pov_read_step(n:int,i:int,fd:int,b:int,cap:int,st:int)->int=
+  n<0||buf_u64(st,0)==1?n:
+  n>cap?0-1:
+  let g=sys_read(fd,b+n,cap+1-n) in
+  g<0?0-1:g==0?n+(buf_set_u64(st,0,1)&0):n+g>cap?0-1:n+g;
+/// Read private known path, disallow leaf symlink, reject over-bound or incomplete data.
+effect(openat,read,close,mmap) fn pov_read(p:int,b:int,cap:int,st:int)->int=
+  p<=0||b<=0||cap<0||st<=0?0-1:
+  let z=buf_set_u64(st,0,0) in let fd=sys_openat(0-100,p+(z&0),655360,0) in
+  fd<0?0-1:
+  let got=iterate(pov_read_step,4096,0,fd,b,cap,st) in let cl=sys_close(fd) in
+  got<0||cl!=0||buf_u64(st,0)!=1?0-1:got;
+
+/// Publish one validated pilot evidence file exclusively inside the private test fixture.
+effect(openat,write,close) fn pov_emit(path:int,p:int,n:int)->int=
+  path<=0||p<=0||n<=0?0:
+  let fd=sys_openat(0-100,path,655553,384) in fd<0?0:
+  let w=sys_write(fd,p,n) in let c=sys_close(fd) in w==n&&c==0?1:0;
+
+/// Native fixture binds complete actual planner+staged identity observations to fixed recipe.
+effect(mmap,openat,read,close,write,exit_group) fn main()->int=
+  cli_argc()!=1?sys_exit(99):
+  let pp=pov_lit(8011462151848865582,29813,0,0) in let bp=pov_lit(3342918274074685230,7632239,0,0) in
+  let cp=pov_lit(7738140083767699811,508743134835,0,0) in let up=pov_lit(7162256579380603235,3342916023612484980,7762804,0) in
+  let ep=pov_lit(7162256579380603235,8371738044791074164,30323,0) in let sp=pov_lit(7021802808247545698,7306372609525362544,3762299225194901092,1718379822) in
+  let vp=pov_lit(8243124926671970927,3347148090778088237,7235938,0) in let op=pov_lit(3347432800183545699,7235938,0,0) in
+  let p=sys_mmap_rw(8392704) in let b=sys_mmap_rw(8192) in let c=sys_mmap_rw(8392704) in
+  let u=sys_mmap_rw(8392704) in let e=sys_mmap_rw(8392704) in let seed=sys_mmap_rw(4198400) in
+  let v=sys_mmap_rw(4096) in let x=sys_mmap_rw(4096) in let st=sys_mmap_rw(8192) in let h=sys_mmap_rw(4096) in
+  let out=sys_mmap_rw(4096) in let tmp=sys_mmap_rw(4096) in
+  pp<=0||bp<=0||cp<=0||up<=0||ep<=0||sp<=0||vp<=0||op<=0||
+  p<=0||b<=0||c<=0||u<=0||e<=0||seed<=0||v<=0||x<=0||st<=0||h<=0||out<=0||tmp<=0?sys_exit(90):
+  let pn=pov_read(pp,p,8388608,tmp) in let bn=pov_read(bp,b,4096,tmp) in
+  let cn=pov_read(cp,c,8388608,tmp) in let un=pov_read(up,u,8388608,tmp) in
+  let en=pov_read(ep,e,8388608,tmp) in let sn=pov_read(sp,seed,4194304,tmp) in
+  let vn=pov_read(vp,v,48,tmp) in
+  pn<=0||bn<=0||cn<=0||un<=0||en<=0||sn<=0||vn!=48?sys_exit(91):
+  let a=buf_set_u64(x,0,p)+buf_set_u64(x,8,pn)+buf_set_u64(x,16,b)+buf_set_u64(x,24,bn)+
+    buf_set_u64(x,32,c)+buf_set_u64(x,40,cn)+buf_set_u64(x,48,u)+buf_set_u64(x,56,un)+
+    buf_set_u64(x,64,e)+buf_set_u64(x,72,en)+buf_set_u64(x,80,seed)+buf_set_u64(x,88,sn) in
+  let z=iterate(pov_cp_step,48,x+96+(a&0),v) in
+  ar_proof_context(out,264,x+(z&0),144,st,h)!=1?sys_exit(92):
+  pov_emit(op,out,264)!=1?sys_exit(93):
+  let w=sys_write(1,"GS_PROOF_STAGED_CONTEXT=PASS recipe=1 release_ready=0\n",54) in sys_exit(w==54?0:94);

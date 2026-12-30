@@ -24093,6 +24093,33 @@ tools/gs-canon/gs_direct_registry_core.gs:522	gdtac_state_role	(st:int) -> int	-
 tools/gs-canon/gs_direct_registry_core.gs:533	gdtac_next_state	(st:int, r:int) -> int	-	Returns the next parser state after observing role code r in state st.
 tools/gs-canon/gs_direct_registry_core.gs:546	gdtac_step_role	(b:int, off:int, len:int, cap:int, st:int) -> int	buf	Classifies token at b[off..off+len) under parser state st; returns role code (explicit 0 if unknown).
 tools/gs-canon/gs_direct_registry_core.gs:555	gdtac_check_limit	(count:int, max_toks:int) -> int	-	Checks caller-supplied consumer limit (max_toks >= count >= 0); returns 0 if within limit or -1 if exceeded.
+tools/gs-canon/gs_direct_registry_core.gs:559	ar_wait_terminal_kind	(raw:int)->int	-	Decode only an independently observed final Linux wait status; categories 0 invalid, 1 normal, 2 signaled, 6 non-final.
+tools/gs-canon/gs_direct_registry_core.gs:565	ar_wait_observed_kind	(launch:int,event:int,raw:int,capture:int)->int	-	Classify a complete independent launch/wait/capture observation. No process action or authorization.
+tools/gs-canon/gs_direct_registry_core.gs:571	ar_wait_match_normal	(launch:int,event:int,raw:int,capture:int,want:int)->int	-	Require normal completion and exact expected RC, not signal, launch error, timeout, or shape.
+tools/gs-canon/gs_direct_registry_core.gs:576	ar_copy_byte	(a:int,i:int,d:int,p:int)->int	buf	Copy an exact observed byte to the caller-owned private receipt buffer.
+tools/gs-canon/gs_direct_registry_core.gs:578	ar_write_sha	(c:int,p:int,n:int,d:int)->int	buf	Compute SHA256 of an exact bounded observation into a disjoint output.
+tools/gs-canon/gs_direct_registry_core.gs:582	ar_observed_header_ok	(o:int)->int	buf	Require complete canonical independently observed execution header before issuance.
+tools/gs-canon/gs_direct_registry_core.gs:588	ar_issue_id_step	(ok:int,i:int,o:int)->int	buf	Check exact independently supplied lowercase identity spelling.
+tools/gs-canon/gs_direct_registry_core.gs:591	ar_issue	(r:int,n:int,o:int,m:int,c:int)->int	buf	Caller owns disjoint receipt/observation/hash buffers of exact declared extents.
+tools/gs-canon/gs_direct_registry_core.gs:614	ar_ctx_lit	(st:int,k:int)->int	-	Isolated bounded literal storage for the fixed native context binder.
+tools/gs-canon/gs_direct_registry_core.gs:617	ar_ctx_lit_block0	(st:int)->int	buf	Materialize one bounded literal block for the reviewed context.
+tools/gs-canon/gs_direct_registry_core.gs:643	ar_ctx_lit_block1	(st:int)->int	buf	Materialize one bounded literal block for the reviewed context.
+tools/gs-canon/gs_direct_registry_core.gs:669	ar_ctx_lit_block2	(st:int)->int	buf	Materialize one bounded literal block for the reviewed context.
+tools/gs-canon/gs_direct_registry_core.gs:695	ar_ctx_lit_block3	(st:int)->int	buf	Materialize one bounded literal block for the reviewed context.
+tools/gs-canon/gs_direct_registry_core.gs:719	ar_ctx_literals	(st:int)->int	buf	Materialize all bounded context literal blocks.
+tools/gs-canon/gs_direct_registry_core.gs:721	ar_proof_cert_v1	(p:int)->int	buf	Immutable 448-byte reviewed GSCERT1 descriptor for the exact proof recipe.
+tools/gs-canon/gs_direct_registry_core.gs:778	ar_ctx_eq	(st:int,k:int,p:int,n:int)->int	buf	Match an exact declared literal slice, not a substring.
+tools/gs-canon/gs_direct_registry_core.gs:781	ar_ctx_digest_ptr	(p:int,n:int,off:int,st:int,k:int)->int	buf	Return lowercase digest pointer only at an exact field prefix and LF boundary.
+tools/gs-canon/gs_direct_registry_core.gs:786	ar_ctx_plan_globals	(x:int,st:int,h:int)->int	buf	Cross-bind the real plan's native global digests to the observed exact input bytes.
+tools/gs-canon/gs_direct_registry_core.gs:798	ar_ctx_bound	(x:int,st:int,h:int)->int	buf	Verify the bound receipt's exact PLAN hash and native bound digest composition.
+tools/gs-canon/gs_direct_registry_core.gs:810	ar_ctx_row_step	(a:int,i:int,p:int,key:int,kn:int,m:int)->int	buf	Find the unique exact LF-terminated fixed-id row in already observed metadata.
+tools/gs-canon/gs_direct_registry_core.gs:817	ar_ctx_row_sha	(p:int,n:int,st:int,k:int,h:int,expect:int)->int	buf	Require actual row bytes including LF to match the reviewed certificate digest.
+tools/gs-canon/gs_direct_registry_core.gs:824	ar_ctx_gate_step	(a:int,i:int,p:int,st:int,m:int)->int	buf	Locate the selected fixed-id gate and its true prerequisite-first ordinal.
+tools/gs-canon/gs_direct_registry_core.gs:838	ar_ctx_sep_step	(a:int,i:int,p:int,c:int)->int	buf	Find the first exact delimiter in a bounded field.
+tools/gs-canon/gs_direct_registry_core.gs:840	ar_ctx_count_step	(a:int,i:int,p:int)->int	buf	Canonical bounded selected count digits.
+tools/gs-canon/gs_direct_registry_core.gs:843	ar_ctx_summary_ok	(m:int)->int	buf	Validate selected count exactly against ordered actual GATE line count.
+tools/gs-canon/gs_direct_registry_core.gs:850	ar_ctx_select	(x:int,st:int,cert:int)->int	buf	Return target selected composite identity only for the exact reviewed row.
+tools/gs-canon/gs_direct_registry_core.gs:870	ar_proof_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
 tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
 tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
 tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.

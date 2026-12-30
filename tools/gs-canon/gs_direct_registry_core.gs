@@ -554,3 +554,337 @@ effect(mmap) fn gdtac_step_role(b:int, off:int, len:int, cap:int, st:int) -> int
 /// Checks caller-supplied consumer limit (max_toks >= count >= 0); returns 0 if within limit or -1 if exceeded.
 fn gdtac_check_limit(count:int, max_toks:int) -> int =
   (count < 0 || max_toks < 0 || count > max_toks) ? -1 : 0;
+
+/// Decode only an independently observed final Linux wait status; categories 0 invalid, 1 normal, 2 signaled, 6 non-final.
+fn ar_wait_terminal_kind(raw:int)->int=
+  raw<0||raw>65535?0:
+  let low=raw%256 in let high=raw/256 in
+  low==0?1:high==0&&((low>=1&&low<=64)||(low>=129&&low<=192))?2:
+  ((low==127&&high>=1&&high<=64)||raw==65535)?6:0;
+/// Classify a complete independent launch/wait/capture observation. No process action or authorization.
+fn ar_wait_observed_kind(launch:int,event:int,raw:int,capture:int)->int=
+  launch<0||launch>2||event<1||event>4||(capture!=0&&capture!=1)?0:
+  let kind=event==1?ar_wait_terminal_kind(raw):raw==-1?6:0 in
+  kind==0?0:launch==2?3:launch==0?6:event==2?5:event==3?4:event==4?6:
+  kind==1&&capture==0?6:kind;
+/// Require normal completion and exact expected RC, not signal, launch error, timeout, or shape.
+fn ar_wait_match_normal(launch:int,event:int,raw:int,capture:int,want:int)->int=
+  want<0||want>255||ar_wait_observed_kind(launch,event,raw,capture)!=1?0:
+  raw/256==want?1:0;
+
+/// Copy an exact observed byte to the caller-owned private receipt buffer.
+effect(mmap) fn ar_copy_byte(a:int,i:int,d:int,p:int)->int=a+(buf_set_byte(d,i,buf_byte(p,i))&0);
+/// Compute SHA256 of an exact bounded observation into a disjoint output.
+effect(mmap) fn ar_write_sha(c:int,p:int,n:int,d:int)->int=
+  let a=s256_init(c) in let b=s256_update(c+(a&0),p,n) in let f=s256_final_hex(c+(b&0)) in
+  iterate(ar_copy_byte,64+(f&0),0,d,c+240);
+/// Require complete canonical independently observed execution header before issuance.
+effect(mmap) fn ar_observed_header_ok(o:int)->int=
+  let p=buf_u64(o,0) in let i=buf_u64(o,8) in let w=buf_u64(o,16) in let g=buf_u64(o,24) in
+  let mask=ar_profile_mask(p) in
+  mask==0||i<0||i>=4096||w<0||w>255||g!=w||buf_u64(o,32)!=1||(p==2&&w!=0)||
+  buf_u64(o,40)!=mask||buf_u64(o,112)!=1||buf_u64(o,152)!=0?0:1;
+/// Check exact independently supplied lowercase identity spelling.
+effect(mmap) fn ar_issue_id_step(ok:int,i:int,o:int)->int=ok==1&&ar_hex(o+160+i*64)==1?1:0;
+/// Construct one receipt from independently supplied observations only; never a release decision.
+/// Caller owns disjoint receipt/observation/hash buffers of exact declared extents.
+effect(mmap) fn ar_issue(r:int,n:int,o:int,m:int,c:int)->int=
+  n!=640||m!=416||r<=0||o<=0||c<=0||r==o||r==c||o==c?0:
+  ar_observed_header_ok(o)!=1||ar_extent(o)!=1||iterate(ar_issue_id_step,4,1,o)!=1||ar_bytes(o)!=1?0:
+  let a=buf_set_u64(r,0,211833410375)+buf_set_u64(r,8,1)+buf_set_u64(r,16,buf_u64(o,0))+
+    buf_set_u64(r,24,buf_u64(o,8))+buf_set_u64(r,32,buf_u64(o,16))+buf_set_u64(r,40,buf_u64(o,24))+
+    buf_set_u64(r,48,buf_u64(o,32))+buf_set_u64(r,56,buf_u64(o,40)) in
+  let b=iterate(ar_copy_byte,256+(a&0),0,r+64,o+160) in
+  let d=ar_write_sha(c+(b&0),buf_u64(o,80),buf_u64(o,48),r+320) in
+  let e=ar_write_sha(c+(d&0),buf_u64(o,88),buf_u64(o,56),r+384) in
+  let f=ar_write_sha(c+(e&0),buf_u64(o,96),buf_u64(o,64),r+448) in
+  let h=ar_write_sha(c+(f&0),buf_u64(o,104),buf_u64(o,72),r+512) in
+  let j=ar_write_sha(c+(h&0),buf_u64(o,144),buf_u64(o,128),r+576) in
+  ar_check(r+(j&0),640,o,416,c);
+
+
+// Narrow reviewed fixed proof recipe authority. No command execution here.
+// Caller must supply COMPLETE actually observed successful native planner and
+// staged binder stdout, exact observed current catalog/registry/seed bytes,
+// and separately recheck staged snapshot before/after the real observer.
+// Serialized fields alone cannot attest that the planner/binder executed.
+// Private st workspace >= 8192, h SHA scratch >=1024, out264, x144 distinct.
+
+/// Isolated bounded literal storage for the fixed native context binder.
+fn ar_ctx_lit(st:int,k:int)->int=st+k*128;
+/// Materialize exact read-only planner, binder, and fixed reviewed recipe tokens.
+/// Materialize one bounded literal block for the reviewed context.
+effect(mmap) fn ar_ctx_lit_block0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,0),0,5062432190283862855)+
+  buf_set_u64(ar_ctx_lit(st,0),8,5791422710378874182)+
+  buf_set_u64(ar_ctx_lit(st,0),16,7306087009985904972)+
+  buf_set_u64(ar_ctx_lit(st,0),24,5642833604875997757)+
+  buf_set_u64(ar_ctx_lit(st,0),32,8458716092899023180)+
+  buf_set_u64(ar_ctx_lit(st,0),40,7309940536736245108)+
+  buf_set_u64(ar_ctx_lit(st,0),48,7310010034507834732)+
+  buf_set_u64(ar_ctx_lit(st,0),56,11202306073697)+
+  buf_set_u64(ar_ctx_lit(st,0),120,62)+
+  buf_set_u64(ar_ctx_lit(st,1),0,668590258619957571)+
+  buf_set_u64(ar_ctx_lit(st,1),120,8)+
+  buf_set_u64(ar_ctx_lit(st,2),0,39800096083)+
+  buf_set_u64(ar_ctx_lit(st,2),120,5)+
+  buf_set_u64(ar_ctx_lit(st,3),0,4995159683649590594)+
+  buf_set_u64(ar_ctx_lit(st,3),8,2631484927330631)+
+  buf_set_u64(ar_ctx_lit(st,3),120,15)+
+  buf_set_u64(ar_ctx_lit(st,4),0,5135601519189907525)+
+  buf_set_u64(ar_ctx_lit(st,4),8,10279237997385)+
+  buf_set_u64(ar_ctx_lit(st,4),120,14)+
+  buf_set_u64(ar_ctx_lit(st,5),0,667734817315571779)+
+  buf_set_u64(ar_ctx_lit(st,5),120,8)+
+  buf_set_u64(ar_ctx_lit(st,6),0,6076305056395645767)+
+  buf_set_u64(ar_ctx_lit(st,6),8,4991194960549463873)+
+  buf_set_u64(ar_ctx_lit(st,6),16,4706329064477643854)+
+  buf_set_u64(ar_ctx_lit(st,6),24,8318255638759101267))&0;
+/// Materialize one bounded literal block for the reviewed context.
+effect(mmap) fn ar_ctx_lit_block1(st:int)->int=(buf_set_u64(ar_ctx_lit(st,6),32,4991200363503972200)+
+  buf_set_u64(ar_ctx_lit(st,6),40,6220110259249176408)+
+  buf_set_u64(ar_ctx_lit(st,6),48,5207098233618121797)+
+  buf_set_u64(ar_ctx_lit(st,6),56,7310021098310300192)+
+  buf_set_u64(ar_ctx_lit(st,6),64,4427997707695578980)+
+  buf_set_u64(ar_ctx_lit(st,6),120,72)+
+  buf_set_u64(ar_ctx_lit(st,7),0,7310597164893758752)+
+  buf_set_u64(ar_ctx_lit(st,7),8,7308327836156181860)+
+  buf_set_u64(ar_ctx_lit(st,7),16,7233174018434888545)+
+  buf_set_u64(ar_ctx_lit(st,7),24,170933625)+
+  buf_set_u64(ar_ctx_lit(st,7),120,28)+
+  buf_set_u64(ar_ctx_lit(st,8),0,5211614026521661001)+
+  buf_set_u64(ar_ctx_lit(st,8),8,39564161601)+
+  buf_set_u64(ar_ctx_lit(st,8),120,13)+
+  buf_set_u64(ar_ctx_lit(st,9),0,4705521936824882259)+
+  buf_set_u64(ar_ctx_lit(st,9),8,6007613144556783950)+
+  buf_set_u64(ar_ctx_lit(st,9),16,10128425369928)+
+  buf_set_u64(ar_ctx_lit(st,9),120,22)+
+  buf_set_u64(ar_ctx_lit(st,10),0,4704101479588383824)+
+  buf_set_u64(ar_ctx_lit(st,10),8,154547506)+
+  buf_set_u64(ar_ctx_lit(st,10),120,12)+
+  buf_set_u64(ar_ctx_lit(st,11),0,4782616393629652051)+
+  buf_set_u64(ar_ctx_lit(st,11),8,4704101479672336204)+
+  buf_set_u64(ar_ctx_lit(st,11),16,154547506)+
+  buf_set_u64(ar_ctx_lit(st,11),120,20))&0;
+/// Materialize one bounded literal block for the reviewed context.
+effect(mmap) fn ar_ctx_lit_block2(st:int)->int=(buf_set_u64(ar_ctx_lit(st,12),0,4995159683683929922)+
+  buf_set_u64(ar_ctx_lit(st,12),8,5211614009526666563)+
+  buf_set_u64(ar_ctx_lit(st,12),16,39564161601)+
+  buf_set_u64(ar_ctx_lit(st,12),120,21)+
+  buf_set_u64(ar_ctx_lit(st,13),0,4992030542395298631)+
+  buf_set_u64(ar_ctx_lit(st,13),8,5283934322217803588)+
+  buf_set_u64(ar_ctx_lit(st,13),16,11207018764628)+
+  buf_set_u64(ar_ctx_lit(st,13),120,22)+
+  buf_set_u64(ar_ctx_lit(st,14),0,39817855303)+
+  buf_set_u64(ar_ctx_lit(st,14),120,5)+
+  buf_set_u64(ar_ctx_lit(st,15),0,8315179870176166215)+
+  buf_set_u64(ar_ctx_lit(st,15),8,3775550724821233012)+
+  buf_set_u64(ar_ctx_lit(st,15),16,8028075772679122221)+
+  buf_set_u64(ar_ctx_lit(st,15),24,8243116113667435886)+
+  buf_set_u64(ar_ctx_lit(st,15),32,9)+
+  buf_set_u64(ar_ctx_lit(st,15),120,33)+
+  buf_set_u64(ar_ctx_lit(st,16),0,7018983359786476916)+
+  buf_set_u64(ar_ctx_lit(st,16),8,7022366830747739507)+
+  buf_set_u64(ar_ctx_lit(st,16),16,7959393455899109748)+
+  buf_set_u64(ar_ctx_lit(st,16),24,7497070)+
+  buf_set_u64(ar_ctx_lit(st,16),120,27)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8315667409564544869)+
+  buf_set_u64(ar_ctx_lit(st,17),16,6879642508861994591)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7881075483253762160))&0;
+/// Materialize one bounded literal block for the reviewed context.
+effect(mmap) fn ar_ctx_lit_block3(st:int)->int=(buf_set_u64(ar_ctx_lit(st,17),32,6876556179756119157)+
+  buf_set_u64(ar_ctx_lit(st,17),40,7290890626729407858)+
+  buf_set_u64(ar_ctx_lit(st,17),48,26220)+
+  buf_set_u64(ar_ctx_lit(st,17),120,50)+
+  buf_set_u64(ar_ctx_lit(st,18),0,5928237201191552338)+
+  buf_set_u64(ar_ctx_lit(st,18),8,5928218488221942853)+
+  buf_set_u64(ar_ctx_lit(st,18),16,4830467139704342868)+
+  buf_set_u64(ar_ctx_lit(st,18),24,668032776344194383)+
+  buf_set_u64(ar_ctx_lit(st,18),120,32)+
+  buf_set_u64(ar_ctx_lit(st,19),0,92647902562628)+
+  buf_set_u64(ar_ctx_lit(st,19),120,6)+
+  buf_set_u64(ar_ctx_lit(st,20),0,4995147653480664900)+
+  buf_set_u64(ar_ctx_lit(st,20),8,19777)+
+  buf_set_u64(ar_ctx_lit(st,20),120,10)+
+  buf_set_u64(ar_ctx_lit(st,21),0,5284219095964013136)+
+  buf_set_u64(ar_ctx_lit(st,21),8,1163151699)+
+  buf_set_u64(ar_ctx_lit(st,21),120,12)+
+  buf_set_u64(ar_ctx_lit(st,22),0,5062432190283862855)+
+  buf_set_u64(ar_ctx_lit(st,22),8,5791422710378874182)+
+  buf_set_u64(ar_ctx_lit(st,22),16,2325069367488692556)+
+  buf_set_u64(ar_ctx_lit(st,22),24,7234316346692756851)+
+  buf_set_u64(ar_ctx_lit(st,22),32,61)+
+  buf_set_u64(ar_ctx_lit(st,22),120,33))&0;
+/// Materialize all bounded context literal blocks.
+effect(mmap) fn ar_ctx_literals(st:int)->int=(ar_ctx_lit_block0(st)+ar_ctx_lit_block1(st)+ar_ctx_lit_block2(st)+ar_ctx_lit_block3(st))&0;
+/// Immutable 448-byte reviewed GSCERT1 descriptor for the exact proof recipe.
+effect(mmap) fn ar_proof_cert_v1(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,33)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,4134976492388181606)+
+  buf_set_u64(p,72,7363497765083558448)+
+  buf_set_u64(p,80,7306301183930557497)+
+  buf_set_u64(p,88,7075491882611257904)+
+  buf_set_u64(p,96,3631699226208187233)+
+  buf_set_u64(p,104,3919310770573359202)+
+  buf_set_u64(p,112,7161959694078654513)+
+  buf_set_u64(p,120,3486121880105202486)+
+  buf_set_u64(p,128,3690810267642717282)+
+  buf_set_u64(p,136,7147606664205973301)+
+  buf_set_u64(p,144,3545287511308854067)+
+  buf_set_u64(p,152,7365976047985373797)+
+  buf_set_u64(p,160,7377240565365224497)+
+  buf_set_u64(p,168,3847872008257888817)+
+  buf_set_u64(p,176,7018068590790325301)+
+  buf_set_u64(p,184,7377519849827873080)+
+  buf_set_u64(p,192,7075777580349416290)+
+  buf_set_u64(p,200,7364572190629639478)+
+  buf_set_u64(p,208,7076615587823564641)+
+  buf_set_u64(p,216,3703706234071311718)+
+  buf_set_u64(p,224,7305232651150309729)+
+  buf_set_u64(p,232,3846975902033851193)+
+  buf_set_u64(p,240,7149573677639819873)+
+  buf_set_u64(p,248,7377290245926105700)+
+  buf_set_u64(p,256,3486177963855143782)+
+  buf_set_u64(p,264,4135206281742476387)+
+  buf_set_u64(p,272,3544675286001201206)+
+  buf_set_u64(p,280,3486404467458912611)+
+  buf_set_u64(p,288,3919311681106425186)+
+  buf_set_u64(p,296,7076110925676373561)+
+  buf_set_u64(p,304,3762864374167254113)+
+  buf_set_u64(p,312,3487532343117309540)+
+  buf_set_u64(p,320,4049072753471469875)+
+  buf_set_u64(p,328,7292512200036868964)+
+  buf_set_u64(p,336,3703477557144138295)+
+  buf_set_u64(p,344,4135484453791360609)+
+  buf_set_u64(p,352,3545850663092707641)+
+  buf_set_u64(p,360,3473455527628125236)+
+  buf_set_u64(p,368,4048793666493768755)+
+  buf_set_u64(p,376,7365694607351428452)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Match an exact declared literal slice, not a substring.
+effect(mmap) fn ar_ctx_eq(st:int,k:int,p:int,n:int)->int=
+  let q=ar_ctx_lit(st,k) in n==buf_u64(q,120)?ar_eq(p,q,n):0;
+/// Return lowercase digest pointer only at an exact field prefix and LF boundary.
+effect(mmap) fn ar_ctx_digest_ptr(p:int,n:int,off:int,st:int,k:int)->int=
+  let q=ar_ctx_lit(st,k) in let l=buf_u64(q,120) in
+  p<=0||off<0||off+l+65>n||ar_eq(p+off,q,l)!=1||buf_byte(p,off+l+64)!=10?0:
+  ar_hex(p+off+l)==1?p+off+l:0;
+/// Cross-bind the real plan's native global digests to the observed exact input bytes.
+effect(mmap) fn ar_ctx_plan_globals(x:int,st:int,h:int)->int=
+  let p=buf_u64(x,0) in let n=buf_u64(x,8) in
+  n<437||ar_ctx_eq(st,0,p,62)!=1?0:
+  let ca=ar_ctx_digest_ptr(p,n,62,st,1) in let se=ar_ctx_digest_ptr(p,n,135,st,2) in
+  let bu=ar_ctx_digest_ptr(p,n,205,st,3) in let ex=ar_ctx_digest_ptr(p,n,285,st,4) in
+  let ch=ar_ctx_digest_ptr(p,n,364,st,5) in
+  ca<=0||se<=0||bu<=0||ex<=0||ch<=0?0:
+  ar_hash_match(h,buf_u64(x,32),buf_u64(x,40),ca)!=1?0:
+  ar_hash_match(h,buf_u64(x,80),buf_u64(x,88),se)!=1?0:
+  ar_hash_match(h,buf_u64(x,48),buf_u64(x,56),bu)!=1?0:
+  ar_hash_match(h,buf_u64(x,64),buf_u64(x,72),ex);
+/// Verify the bound receipt's exact PLAN hash and native bound digest composition.
+effect(mmap) fn ar_ctx_bound(x:int,st:int,h:int)->int=
+  let p=buf_u64(x,16) in let n=buf_u64(x,24) in let head=n-413 in
+  head<=100||ar_ctx_eq(st,6,p,72)!=1||ar_ctx_eq(st,7,p+head-28,28)!=1?0:
+  let a=ar_ctx_digest_ptr(p,n,head,st,8) in let b=ar_ctx_digest_ptr(p,n,head+78,st,9) in
+  let c=ar_ctx_digest_ptr(p,n,head+165,st,10) in let d=ar_ctx_digest_ptr(p,n,head+242,st,11) in
+  let e=ar_ctx_digest_ptr(p,n,head+327,st,12) in
+  a<=0||b<=0||c<=0||d<=0||e<=0||ar_hash_match(h,buf_u64(x,0),buf_u64(x,8),c)!=1?0:
+  let q=s256_init(h) in let w=s256_update(h+(q&0),ar_ctx_lit(st,13),22) in
+  let i=s256_update(h+(w&0),a,64) in let j=s256_update(h+(i&0),b,64) in
+  let k=s256_update(h+(j&0),c,64) in let l=s256_update(h+(k&0),d,64) in let f=s256_final_hex(h+(l&0)) in
+  ar_eq(h+240+(f&0),e,64)==1?e:0;
+/// Find the unique exact LF-terminated fixed-id row in already observed metadata.
+effect(mmap) fn ar_ctx_row_step(a:int,i:int,p:int,key:int,kn:int,m:int)->int=
+  a<0?a:let ch=buf_byte(p,i) in
+  ch==0||ch==13?0-1:ch!=10?a:
+  let n=i-a+1 in let hit=n>kn+1&&buf_byte(p,a+kn)==9&&ar_eq(p+a,key,kn)==1?1:0 in
+  hit==0?i+1:buf_u64(m,0)!=0?0-1:
+  i+1+((buf_set_u64(m,0,1)+buf_set_u64(m,8,p+a)+buf_set_u64(m,16,n))&0);
+/// Require actual row bytes including LF to match the reviewed certificate digest.
+effect(mmap) fn ar_ctx_row_sha(p:int,n:int,st:int,k:int,h:int,expect:int)->int=
+  p<=0||n<=0||n>8388608||buf_byte(p,n-1)!=10?0:
+  let m=st+4096 in let z=buf_set_u64(m,0,0)+buf_set_u64(m,8,0)+buf_set_u64(m,16,0) in
+  let key=ar_ctx_lit(st,k) in let kn=buf_u64(key,120) in
+  let a=iterate(ar_ctx_row_step,n+(z&0),0,p,key,kn,m) in
+  a!=n||buf_u64(m,0)!=1?0:ar_hash_match(h,buf_u64(m,8),buf_u64(m,16),expect);
+/// Locate the selected fixed-id gate and its true prerequisite-first ordinal.
+effect(mmap) fn ar_ctx_gate_step(a:int,i:int,p:int,st:int,m:int)->int=
+  a<0?a:let ch=buf_byte(p,i) in
+  ch==0||ch==13?0-1:ch!=10?a:
+  let n=i-a+1 in
+  let gate=n>5&&ar_eq(p+a,ar_ctx_lit(st,14),5)==1?1:0 in
+  let target=n>33&&ar_eq(p+a,ar_ctx_lit(st,15),33)==1?1:0 in
+  let summary=n>33&&ar_eq(p+a,ar_ctx_lit(st,22),33)==1?1:0 in
+  (target==1&&buf_u64(m,8)!=0)||(summary==1&&buf_u64(m,56)!=0)?0-1:
+  let ordinal=buf_u64(m,0) in
+  let z=gate==1?buf_set_u64(m,0,ordinal+1):0 in
+  let t=target==1?buf_set_u64(m,8,1)+buf_set_u64(m,16,p+a)+buf_set_u64(m,24,n)+buf_set_u64(m,32,ordinal):0 in
+  let s=summary==1?buf_set_u64(m,40,p+a)+buf_set_u64(m,48,n)+buf_set_u64(m,56,1):0 in
+  i+1+((z+t+s)&0);
+/// Find the first exact delimiter in a bounded field.
+effect(mmap) fn ar_ctx_sep_step(a:int,i:int,p:int,c:int)->int=a>=0?a:buf_byte(p,i)==c?i:0-1;
+/// Canonical bounded selected count digits.
+effect(mmap) fn ar_ctx_count_step(a:int,i:int,p:int)->int=
+  a<0?a:let c=buf_byte(p,i) in c<48||c>57||a>409?0-1:a*10+c-48;
+/// Validate selected count exactly against ordered actual GATE line count.
+effect(mmap) fn ar_ctx_summary_ok(m:int)->int=
+  let p=buf_u64(m,40) in let n=buf_u64(m,48) in let found=buf_u64(m,0) in
+  p<=0||n<35||found<1||found>4096?0:
+  let k=iterate(ar_ctx_sep_step,n-33,0-1,p+33,32) in
+  k<=0||k>4||buf_byte(p,33)==48?0:
+  iterate(ar_ctx_count_step,k,0,p+33)==found?1:0;
+/// Return target selected composite identity only for the exact reviewed row.
+effect(mmap) fn ar_ctx_select(x:int,st:int,cert:int)->int=
+  let p=buf_u64(x,0) in let n=buf_u64(x,8) in let m=st+4160 in
+  n<=0||buf_byte(p,n-1)!=10?0:
+  let z=buf_set_u64(m,0,0)+buf_set_u64(m,8,0)+buf_set_u64(m,16,0)+buf_set_u64(m,24,0)+
+    buf_set_u64(m,32,0)+buf_set_u64(m,40,0)+buf_set_u64(m,48,0)+buf_set_u64(m,56,0) in
+  let op=iterate(ar_ctx_gate_step,n+(z&0),0,p,st,m) in
+  op!=n||buf_u64(m,8)!=1||buf_u64(m,56)!=1||buf_u64(m,40)+buf_u64(m,48)!=p+n||ar_ctx_summary_ok(m)!=1||
+  buf_u64(m,32)>=buf_u64(m,0)?0:
+  let row=buf_u64(m,16) in let rn=buf_u64(m,24) in
+  let rk=iterate(ar_ctx_sep_step,rn-33,0-1,row+33,9) in
+  rk<=0||rk>12?0:
+  ar_ctx_eq(st,19,row+33,rk)!=1&&ar_ctx_eq(st,20,row+33,rk)!=1&&ar_ctx_eq(st,21,row+33,rk)!=1?0:
+  let off=33+rk+1 in let dp=off+32 in
+  rn!=dp+130||ar_ctx_eq(st,18,row+off,32)!=1||buf_byte(row,dp+64)!=9||
+  ar_eq(row+dp,cert+128,64)!=1||ar_hex(row+dp+65)!=1?0:row+dp+65;
+/// Bind exact actual staged-tree and selected gate plan evidence to one compiled-in reviewed recipe.
+/// x144 layout: plan ptr/len, bound ptr/len, catalog ptr/len, build ptr/len, exec ptr/len,
+/// seed ptr/len, independently observed planner kind/RC, binder kind/RC, both stderr lengths.
+/// Caller must independently observe successful native planner/binder and recheck staged bytes;
+/// a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
+effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
+  n!=264||m!=144||out<=0||x<=0||st<=0||h<=0?0:
+  buf_u64(x,0)<=0||buf_u64(x,8)<=0||buf_u64(x,8)>8388608||
+  buf_u64(x,16)<=0||buf_u64(x,24)<=0||buf_u64(x,24)>4096||
+  buf_u64(x,32)<=0||buf_u64(x,40)<=0||buf_u64(x,40)>8388608||
+  buf_u64(x,48)<=0||buf_u64(x,56)<=0||buf_u64(x,56)>8388608||
+  buf_u64(x,64)<=0||buf_u64(x,72)<=0||buf_u64(x,72)>8388608||
+  buf_u64(x,80)<=0||buf_u64(x,88)<=0||buf_u64(x,88)>4194304||
+  buf_u64(x,96)!=1||buf_u64(x,104)!=0||buf_u64(x,112)!=1||buf_u64(x,120)!=0||buf_u64(x,128)!=0||buf_u64(x,136)!=0?0:
+  let a=ar_ctx_literals(st) in let cert=st+6400+(a&0) in let z=ar_proof_cert_v1(cert) in
+  ar_ctx_plan_globals(x,st+(z&0),h)!=1?0:
+  let bound=ar_ctx_bound(x,st,h) in bound<=0?0:
+  ar_ctx_row_sha(buf_u64(x,32),buf_u64(x,40),st,16,h,cert+128)!=1?0:
+  ar_ctx_row_sha(buf_u64(x,48),buf_u64(x,56),st,17,h,cert+192)!=1?0:
+  ar_ctx_row_sha(buf_u64(x,64),buf_u64(x,72),st,16,h,cert+256)!=1?0:
+  let composite=ar_ctx_select(x,st,cert) in composite<=0?0:
+  let w=buf_set_u64(out,0,buf_u64(st+4160,32)) in
+  let g=iterate(ar_copy_byte,64+(w&0),0,out+8,cert+64) in
+  let b=iterate(ar_copy_byte,64+(g&0),0,out+72,bound) in
+  let c=iterate(ar_copy_byte,64+(b&0),0,out+136,composite) in
+  let d=ar_write_sha(h+(c&0),cert,448,out+200) in 1+(d&0);

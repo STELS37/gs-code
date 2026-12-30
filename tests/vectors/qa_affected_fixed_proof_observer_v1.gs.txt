@@ -1,0 +1,122 @@
+import "tools/gs-canon/gs_direct_registry_core.gs"
+
+// Fixed, isolated proof-gate observation pilot only. No user argv, catalog commands,
+// shell, network, cache reuse, or authority to publish. All child paths are
+// review-bound constants in main. Fresh private outputs must not exist.
+
+// Materialize a bounded constant path/marker in a private page.
+/// Return a fresh constant byte buffer.
+effect(mmap) fn pov_lit(a:int,b:int,c:int,d:int)->int=
+  let p=sys_mmap_rw(4096) in p<=0?0:
+  p+((buf_set_u64(p,0,a)+buf_set_u64(p,8,b)+buf_set_u64(p,16,c)+buf_set_u64(p,24,d))&0);
+/// Copy an exact observed byte into disjoint private output.
+effect(mmap) fn pov_cp_step(d:int,i:int,s:int)->int=d+(buf_set_byte(d,i,buf_byte(s,i))&0);
+/// Bounded actual file capture; only explicit EOF is complete.
+effect(read,mmap) fn pov_read_step(n:int,i:int,fd:int,b:int,cap:int,st:int)->int=
+  n<0||buf_u64(st,0)==1?n:
+  n>cap?0-1:
+  let g=sys_read(fd,b+n,cap+1-n) in
+  g<0?0-1:g==0?n+(buf_set_u64(st,0,1)&0):n+g>cap?0-1:n+g;
+/// Read private known path, disallow leaf symlink, reject over-bound or incomplete data.
+effect(openat,read,close,mmap) fn pov_read(p:int,b:int,cap:int,st:int)->int=
+  p<=0||b<=0||cap<0||st<=0?0-1:
+  let z=buf_set_u64(st,0,0) in let fd=sys_openat(0-100,p+(z&0),655360,0) in
+  fd<0?0-1:
+  let got=iterate(pov_read_step,4096,0,fd,b,cap,st) in let cl=sys_close(fd) in
+  got<0||cl!=0||buf_u64(st,0)!=1?0-1:got;
+/// Preserve raw independent wait observation; no scalar sentinel pretending normal rc.
+effect(mmap,wait4,nanosleep) fn pov_wait_step(e:int,i:int,pid:int,ctx:int)->int=
+  e!=0?e:
+  let got=sys_wait4(pid,ctx,1,0) in
+  got==pid?1:got<0?3:let sl=sys_nanosleep(ctx+32,0) in 0+(sl&0);
+/// Execute only the reviewed fixed artifact selected by the private pilot main.
+effect(close,dup2,write,execve,exit_group,mmap) fn pov_child(bin:int,out:int,err:int,ar:int,aw:int,ctx:int)->int=
+  let c0=sys_close(ar) in let d1=sys_dup2(out+(c0&0),1) in
+  let d2=sys_dup2(err+(d1&0),2) in let c1=sys_close(out+(d2&0)) in let c2=sys_close(err+(c1&0)) in
+  c0!=0||d1<0||d2<0||c1!=0||c2!=0?
+    (let w=sys_write(aw,ctx+56,1) in sys_exit(w==1?127:126)):
+  let ex=sys_execve(bin+(c2&0),ctx+64,ctx+96) in
+  let w=sys_write(aw+(ex&0),ctx+56,1) in sys_exit(w==1?127:126);
+/// Observe launch ack and raw wait of one owned reviewed child with a bounded deadline.
+effect(openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep) fn pov_exec(bin:int,arg1:int,arg2:int,op:int,ep:int,ctx:int)->int=
+  let z=buf_set_u64(ctx,0,0)+buf_set_u64(ctx,8,0)+buf_set_u64(ctx,16,0)+buf_set_u64(ctx,24,0)+
+    buf_set_u64(ctx,32,0)+buf_set_u64(ctx,40,10000000)+buf_set_u64(ctx,48,0)+buf_set_u64(ctx,56,1)+
+    buf_set_u64(ctx,64,bin)+buf_set_u64(ctx,72,arg1)+buf_set_u64(ctx,80,arg2)+buf_set_u64(ctx,88,0)+buf_set_u64(ctx,96,0) in
+  let out=sys_openat(0-100,op+(z&0),655553,384) in out<=2?0:
+  let err=sys_openat(0-100,ep,655553,384) in err<=2?(let co=sys_close(out) in 0+(co&0)):
+  let p=sys_pipe2(ctx+48,524288) in p!=0?(let co=sys_close(out) in let ce=sys_close(err+(co&0)) in 0+(ce&0)):
+  let ar=bslice_get_u32_le(ctx,48) in let aw=bslice_get_u32_le(ctx,52) in
+  let pid=sys_fork() in
+  pid<0?(let a=sys_close(out)+sys_close(err)+sys_close(ar)+sys_close(aw) in 0+(a&0)):
+  pid==0?pov_child(bin,out,err,ar,aw,ctx):
+  let co=sys_close(out)+sys_close(err)+sys_close(aw) in
+  let e=iterate(pov_wait_step,1500,0+(co&0),pid,ctx) in
+  let cleanup=e!=1?(let k=sys_kill(pid,9) in let w=sys_wait4(pid,ctx+(k&0),0,0) in (k+w)&0):0 in
+  let ack=sys_read(ar+(cleanup&0),ctx+56,1) in let cl=sys_close(ar) in
+  let launch=ack==0?1:ack==1&&buf_byte(ctx,56)==1?2:0 in
+  let ev=e==0?2:e in
+  let s=buf_set_u64(ctx,8,launch+(cl&0))+buf_set_u64(ctx,16,ev)+
+    (ev==1?0:buf_set_u64(ctx,0,0-1)) in
+  co!=0||cl!=0?0:1+(s&0);
+/// Observe one exact child action, separate captured streams and six-word transcript header.
+effect(openat,close,pipe2,fork,dup2,write,read,execve,wait4,exit_group,mmap,kill,nanosleep) fn pov_action(bin:int,a1:int,a2:int,op:int,ep:int,ctx:int,t:int,off:int,so:int,se:int)->int=
+  off<0?0-1:pov_exec(bin,a1,a2,op,ep,ctx)!=1?0-1:
+  let no=pov_read(op,so,65536,ctx+128) in let ne=pov_read(ep,se,65536,ctx+128) in
+  no<0||ne<0||off+48+no+ne>524288?0-1:
+  let c=buf_set_u64(ctx,24,1)+buf_set_u64(ctx,160,no)+buf_set_u64(ctx,168,ne) in
+  let lk=buf_u64(ctx,8) in let ev=buf_u64(ctx,16) in let raw=buf_u64(ctx,0) in
+  ar_wait_match_normal(lk,ev,raw,1+(c&0),0)!=1?0-1:
+  let w=buf_set_u64(t+off,0,lk)+buf_set_u64(t+off,8,ev)+buf_set_u64(t+off,16,raw)+
+    buf_set_u64(t+off,24,1)+buf_set_u64(t+off,32,no)+buf_set_u64(t+off,40,ne) in
+  let a=iterate(pov_cp_step,no,t+off+48+(w&0),so) in let b=iterate(pov_cp_step,ne,t+off+48+no+(a&0),se) in
+  off+48+no+ne+(b&0);
+/// Bind actual independently observed bytes/normal return to expected context and GSAR1 receipt.
+effect(mmap) fn pov_bind(r:int,id:int,a:int,na:int,b:int,nb:int,p:int,np:int,t:int,nt:int,so:int,no:int,expected:int,obs:int,h:int)->int=
+  let z=buf_set_u64(obs,0,4)+buf_set_u64(obs,8,buf_u64(id,0))+buf_set_u64(obs,16,0)+buf_set_u64(obs,24,0)+
+    buf_set_u64(obs,32,1)+buf_set_u64(obs,40,31)+buf_set_u64(obs,48,na)+buf_set_u64(obs,56,nb)+
+    buf_set_u64(obs,64,np)+buf_set_u64(obs,72,nt)+buf_set_u64(obs,80,a)+buf_set_u64(obs,88,b)+
+    buf_set_u64(obs,96,p)+buf_set_u64(obs,104,t)+buf_set_u64(obs,112,1)+buf_set_u64(obs,120,33)+
+    buf_set_u64(obs,128,no)+buf_set_u64(obs,136,expected)+buf_set_u64(obs,144,so)+buf_set_u64(obs,152,0) in
+  let v=iterate(pov_cp_step,256,obs+160+(z&0),id+8) in
+  ar_issue(r,640,obs+(v&0),416,h);
+/// Publish one validated pilot evidence file exclusively inside the private test fixture.
+effect(openat,write,close) fn pov_emit(path:int,p:int,n:int)->int=
+  path<=0||p<=0||n<=0?0:
+  let fd=sys_openat(0-100,path,655553,384) in fd<0?0:
+  let w=sys_write(fd,p,n) in let c=sys_close(fd) in w==n&&c==0?1:0;
+/// Actual fixed local proof observer: two seed ELF checks and one proof test with no user args.
+effect(mmap,openat,read,close,write,pipe2,fork,dup2,execve,wait4,exit_group,kill,nanosleep) fn main()->int=
+  cli_argc()!=1?sys_exit(99):
+  let seed=pov_lit(7290875233415933742,26220,0,0) in let flag=pov_lit(3272818841408974125,224250981477,0,0) in
+  let pa=pov_lit(3271424703783251758,7290871698657927527,26220,0) in let pb=pov_lit(3271424703783251758,7290872798169555303,26220,0) in
+  let op1=pov_lit(3272818841408974638,500186426977,0,0) in let ep1=pov_lit(3272818841408974638,491545505377,0,0) in
+  let op2=pov_lit(3272818841408974638,500186426978,0,0) in let ep2=pov_lit(3272818841408974638,491545505378,0,0) in
+  let op3=pov_lit(8462033276804149038,116,0,0) in let ep3=pov_lit(8243045744923258670,114,0,0) in
+  let ip=pov_lit(3347422934459232046,32783474438860643,0,0) in
+  let exp=pov_lit(4995408190525887303,4706366426415193908,3544104415304635219,3476043830558470192) in let em=exp>0?buf_set_byte(exp,32,10):0 in
+  let ctx=sys_mmap_rw(4096) in let obs=sys_mmap_rw(4096) in let h=sys_mmap_rw(4096) in
+  let r=sys_mmap_rw(4096) in let id=sys_mmap_rw(4096) in let t=sys_mmap_rw(528384) in
+  let a=sys_mmap_rw(4198400) in let b=sys_mmap_rw(4198400) in let post=sys_mmap_rw(4198400) in
+  let so=sys_mmap_rw(69632) in let se=sys_mmap_rw(69632) in
+  seed<=0||flag<=0||pa<=0||pb<=0||op1<=0||ep1<=0||op2<=0||ep2<=0||op3<=0||ep3<=0||ip<=0||exp<=0||
+  ctx<=0||obs<=0||h<=0||r<=0||id<=0||t<=0||a<=0||b<=0||post<=0||so<=0||se<=0?sys_exit(90):
+  let ni=pov_read(ip,id,264,ctx+128) in
+  ni!=264?sys_exit(91):
+  let na=pov_read(pa,a,4194304,ctx+128) in let nb=pov_read(pb,b,4194304,ctx+128) in
+  na<=0||nb!=na||ar_eq(a,b,na)!=1?sys_exit(92):
+  let q1=pov_action(seed,flag,pa,op1,ep1,ctx,t,0,so,se) in
+  let q2=pov_action(seed,flag,pb,op2,ep2,ctx,t,q1,so,se) in
+  let q3=pov_action(pa,0,0,op3,ep3,ctx,t,q2,so,se) in
+  q1<0||q2<0||q3<0?sys_exit(93):
+  let no=buf_u64(ctx,160) in let ne=buf_u64(ctx,168) in
+  no!=33||ne!=0||ar_eq(exp,so,33)!=1?sys_exit(94):
+  let np=pov_read(pa,post,4194304,ctx+128) in
+  np!=na?sys_exit(95):
+  pov_bind(r,id,a,na,b,nb,post,np,t,q3,so,no,exp+(em&0),obs,h)!=1?sys_exit(96):
+  let v=buf_byte(r,320) in let m=buf_set_byte(r,320,v==48?49:48) in
+  ar_check(r+(m&0),640,obs,416,h)!=0?sys_exit(97):
+  let restore=buf_set_byte(r,320,v) in
+  let ro=pov_lit(7234318610140979823,8390321989971440174,0,0) in let to=pov_lit(7234318610140979823,8242558660936627246,7630953,0) in
+  pov_emit(ro,r+(restore&0),640)!=1||pov_emit(to,t,q3)!=1?sys_exit(98):
+  let w=sys_write(1,"GS_PROOF_REAL_OBSERVER=PASS checks=2 actual_run=1 receipt_bound=1 release_ready=0\n",82) in
+  sys_exit(w==82?0:98);
