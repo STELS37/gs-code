@@ -566,11 +566,15 @@ effect(mmap, open, close, fork, wait, exec, exit) fn s4_recovery_comp_step(ok_cn
     )
   );
 
-/// Emit summary line to stdout.
+/// Emit summary line to stdout (comp_valid/comp_malf/comp_rec/fd_delta packed at mem+46336).
 effect(mmap, write) fn s4_emit_summary(
-  mem:int, pass:int, ipc_ok:int, ghb3_ok:int, comp_valid:int,
-  comp_malf:int, comp_rec:int, fd_delta:int
+  mem:int, pass:int, ipc_ok:int, ghb3_ok:int
 ) -> int =
+  let args = mem + 46336 in
+  let comp_valid = buf_u64(args, 0) in
+  let comp_malf = buf_u64(args, 8) in
+  let comp_rec = buf_u64(args, 16) in
+  let fd_delta = buf_u64(args, 24) in
   let o = mem + 45056 in
   let tmp = mem + 46080 in
   let ctx = mem + 46208 in
@@ -687,6 +691,11 @@ effect(mmap, open, read, write, close, net_tcp, fork, wait, exec, exit) fn main(
     let fd1 = s4_count_fds(mem) in
     let fd_delta = (fd0 >= 0 && fd1 >= 0) ? (fd1 - fd0) : 999 in
     let pass = (ipc_ok == 800 && ghb3_ok == 100 && comp_valid == 20 && comp_malf == 60 && comp_rec == 20 && rt_ok == 1 && fd_delta == 0) ? 1 : 0 in
-    let _out = s4_emit_summary(mem, pass, ipc_ok, ghb3_ok, comp_valid, comp_malf, comp_rec, fd_delta) in
+    let sctx_o = mem + 46336 in
+    let _o0 = buf_set_u64(sctx_o, 0, comp_valid) in
+    let _o1 = buf_set_u64(sctx_o, 8, comp_malf) in
+    let _o2 = buf_set_u64(sctx_o, 16, comp_rec) in
+    let _o3 = buf_set_u64(sctx_o, 24, fd_delta) in
+    let _out = s4_emit_summary(mem, pass, ipc_ok, ghb3_ok + ((_o0 + _o1 + _o2 + _o3) & 0)) in
     pass == 1 ? (0 + (_out & 0)) : (1 + (_out & 0))
   );
