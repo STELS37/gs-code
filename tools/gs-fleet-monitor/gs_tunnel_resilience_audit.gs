@@ -1101,7 +1101,7 @@ effect(mmap, fs_ro, openat, close, getdents64) fn ug_scan_wants(ug:int, etc_path
 
 /// Read cgroup.freeze first byte: 0=running, 1=frozen, 2=unknown.
 effect(mmap, fs_ro, openat, read, close) fn ug_read_freezer(ug:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 2 : (
     let b = ug + 4864 in
     let nr = sys_read(fd, b, 16) in
@@ -1167,7 +1167,7 @@ effect(mmap, fs_ro, openat, read, close) fn ug_read_prev_step(ug:int, _k:int, _u
 /// gs_tunnel_resilience_audit: ug scan prev [effect(mmap, fs_ro, openat, read, close)] (ug, path) -> int.
 effect(mmap, fs_ro, openat, read, close) fn ug_scan_prev(ug:int, path:int) -> int =
   let _r0 = buf_set_u64(ug, 344, 0) + buf_set_u64(ug, 360, 0) in
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 + (_r0 & 0)) : (
     let buf = ug + 262144 in
     let pat = ug + 5120 in
@@ -2076,7 +2076,7 @@ effect(mmap, fs_ro, read) fn ugd_read_step(st:int, _k:int, _u:int) -> int =
 
 /// Read up to cap bytes from path into dst; return bytes read (0 on error).
 effect(mmap, fs_ro, openat, read, close) fn ugd_read_all(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let _z = buf_set_u64(st, 0, fd) + buf_set_u64(st, 8, dst) + buf_set_u64(st, 16, 0) +
              buf_set_u64(st, 24, cap) + buf_set_u64(st, 32, 0) in
@@ -3146,7 +3146,7 @@ effect(mmap, fs_ro, openat, read, close) fn ptg_read_file(path:int, buf:int, max
 
 /// Write temp file with requested permission mode for selftest.
 effect(mmap, fs_rw, openat, write, close) fn ptg_st_mkfile(path:int, data:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (
     let nw = sys_write(fd, data, n) in
     let fm = sys_fchmod(fd, mode) in
@@ -3418,12 +3418,12 @@ effect(mmap) fn p1_parse_uint(b:int, off:int, blen:int, c:int) -> int =
 
 /// Check whether file or directory at path can be opened read-only via openat.
 effect(mmap, fs_ro, openat, close) fn p1_exists_ro(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
 
 /// Read up to max_len bytes from path into dst.
 effect(mmap, fs_ro, openat, read, close) fn p1_read_file(path:int, dst:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, dst, max_len) in
     let _cl = sys_close(fd) in

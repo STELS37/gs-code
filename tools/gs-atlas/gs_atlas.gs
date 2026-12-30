@@ -180,7 +180,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_fd_exists(fd:int) -> int =
 /// Return 1 when current working directory contains a .git directory or gitdir file.
 effect(mmap, fs_ro, close) fn ga_cwd_has_git(p:int) -> int =
   let u = buf_set_byte(p, 0, 46) + buf_set_byte(p, 1, 103) + buf_set_byte(p, 2, 105) + buf_set_byte(p, 3, 116) + buf_set_byte(p, 4, 0) in
-  let fd = sys_openat(0 - 100, p + (u & 0), 524288, 0) in
+  let fd = sys_openat(0 - 100, p + (u & 0), 655360, 0) in
   fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
 
 /// Build NUL-terminated "<src>.tmp" inside dst (max 58 bytes before suffix) and return dst.
@@ -6357,10 +6357,10 @@ effect(mmap) fn ga_nx_trim_end(gbuf:int, n:int) -> int =
 
 /// Read exact current git HEAD revision SHA (normal .git/HEAD and worktree gitdir file) into gbuf; returns byte length or 0.
 effect(mmap, fs_ro, read, close) fn ga_nx_read_rev(kt:int, gp:int, gbuf:int, glp:int, sc:int) -> int =
-  let fd0 = sys_openat(0 - 100, kt, 524288, 0) in
+  let fd0 = sys_openat(0 - 100, kt, 655360, 0) in
   let fd = fd0 >= 0 ? fd0 : (
     let uz0 = buf_set_byte(gp, 0, 46) + buf_set_byte(gp, 1, 103) + buf_set_byte(gp, 2, 105) + buf_set_byte(gp, 3, 116) + buf_set_byte(gp, 4, 0) in
-    let gf = sys_openat(0 - 100, gp + (uz0 & 0), 524288, 0) in
+    let gf = sys_openat(0 - 100, gp + (uz0 & 0), 655360, 0) in
     gf < 0 ? (0 - 1) : (
       let gn = ga_og_read_all(gf, gbuf, 256, sc) in
       let gtl = ga_nx_trim_end(gbuf, gn) in
@@ -6372,7 +6372,7 @@ effect(mmap, fs_ro, read, close) fn ga_nx_read_rev(kt:int, gp:int, gbuf:int, glp
         let ga2 = ga_append(gp, glp, 232, kt + 4, 5) in
         let gl1 = buf_u64(glp, 0) in
         let gz1 = buf_set_byte(gp, gl1, 0) in
-        sys_openat(0 - 100, gp + ((uz1 + ga1 + ga2 + gz1) & 0), 524288, 0)
+        sys_openat(0 - 100, gp + ((uz1 + ga1 + ga2 + gz1) & 0), 655360, 0)
       ) : (0 - 1)
     )
   ) in
@@ -6386,7 +6386,7 @@ effect(mmap, fs_ro, read, close) fn ga_nx_read_rev(kt:int, gp:int, gbuf:int, glp
       let r2 = ga_append(gp, glp, 240, gbuf + 5, tl - 5) in
       let rlen = buf_u64(glp, 0) in
       let rz = buf_set_byte(gp, rlen, 0) in
-      let rfd = sys_openat(0 - 100, gp + ((uz + r1 + r2 + rz) & 0), 524288, 0) in
+      let rfd = sys_openat(0 - 100, gp + ((uz + r1 + r2 + rz) & 0), 655360, 0) in
       rfd < 0 ? 0 : (
         let rn = ga_og_read_all(rfd, gbuf, 256, sc) in
         ga_nx_trim_end(gbuf, rn)
@@ -6396,7 +6396,7 @@ effect(mmap, fs_ro, read, close) fn ga_nx_read_rev(kt:int, gp:int, gbuf:int, glp
 
 /// Probe one NUL-terminated live artifact path via O_RDONLY|O_CLOEXEC; appends path to abuf if present, returns 1 or 0.
 effect(mmap, fs_ro, close) fn ga_nx_probe_one(path:int, plen:int, abuf:int, alp:int, cnt:int) -> int =
-  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let _cl = sys_close(fd) in
     let u = (cnt > 0 ? ga_append_b(abuf, alp, 1024, 44) : 0) + ga_append(abuf, alp, 1024, path, plen) in
