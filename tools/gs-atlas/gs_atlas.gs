@@ -5144,7 +5144,19 @@ effect(mmap) fn ga_imp_fch(buf:int, start:int, end:int, tgt:int, sc:int) -> int 
                 (r1 >= 0 || lim1 >= end) ? r1 : (
                   let lim2 = (p6 + 1024 < end) ? (p6 + 1024) : end in
                   let r2 = ga_find_ch(buf, lim1, lim2, tgt, sc) in
-                  (r2 >= 0 || lim2 >= end) ? r2 : ga_find_ch(buf, lim2, end, tgt, sc)
+                  (r2 >= 0 || lim2 >= end) ? r2 : (
+                    let lim3 = (p6 + 4096 < end) ? (p6 + 4096) : end in
+                    let r3 = ga_find_ch(buf, lim2, lim3, tgt, sc) in
+                    (r3 >= 0 || lim3 >= end) ? r3 : (
+                      let lim4 = (p6 + 16384 < end) ? (p6 + 16384) : end in
+                      let r4 = ga_find_ch(buf, lim3, lim4, tgt, sc) in
+                      (r4 >= 0 || lim4 >= end) ? r4 : (
+                        let lim5 = (p6 + 65536 < end) ? (p6 + 65536) : end in
+                        let r5 = ga_find_ch(buf, lim4, lim5, tgt, sc) in
+                        (r5 >= 0 || lim5 >= end) ? r5 : ga_find_ch(buf, lim5, end, tgt, sc)
+                      )
+                    )
+                  )
                 )
               )
             )
@@ -5203,23 +5215,64 @@ effect(mmap) fn ga_imp_eq(a:int, b:int, n:int, sc:int) -> int =
     buf_u64(r, 16)
   );
 
-/// Iteration step checking whether a haystack slice contains a needle slice.
-effect(mmap) fn ga_imp_cont_step(st:int, i:int, eqsc:int) -> int =
-  buf_u64(st, 24) == 1 ? st : (
-    let hay = buf_u64(st, 0) in let n0 = buf_u64(st, 32) in
-    buf_byte(hay, i) != n0 ? st : (
-      let needle = buf_u64(st, 8) in let nlen = buf_u64(st, 16) in
-      ga_imp_eq(hay + i, needle, nlen, eqsc) == 1 ? (st + (ga_put64(st, 24, 1) & 0)) : st
+/// Check single candidate offset p < max_i against needle using optional u64 prefix.
+effect(mmap) fn ga_imp_cont_at(st:int, p:int, eqsc:int) -> int =
+  let max_i = buf_u64(st, 40) in
+  p >= max_i ? 0 : (
+    let hay = buf_u64(st, 0) in
+    let nlen = buf_u64(st, 16) in
+    let needle = buf_u64(st, 8) in
+    nlen >= 8 ? (
+      buf_u64(hay, p) == buf_u64(st, 48) ? ga_imp_eq(hay + p, needle, nlen, eqsc) : 0
+    ) : (
+      buf_byte(hay, p) == buf_u64(st, 32) ? ga_imp_eq(hay + p, needle, nlen, eqsc) : 0
     )
   );
 
-/// Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen).
+/// SWAR 8-byte word step checking haystack words for the needle first byte before probing candidates.
+effect(mmap) fn ga_imp_cont_w(st:int, wi:int, eqsc:int) -> int =
+  buf_u64(st, 24) == 1 ? st : (
+    let base = wi * 8 in
+    let hay = buf_u64(st, 0) in
+    let ones = 72340172838076673 in
+    let hi = 128 * ones in
+    let x = buf_u64(hay, base) ^ (buf_u64(st, 32) * ones) in
+    ((x - ones) & (0 - 1 - x) & hi) == 0 ? st : (
+      let hit =
+        ga_imp_cont_at(st, base, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 1, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 2, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 3, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 4, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 5, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 6, eqsc) == 1 ? 1 :
+        ga_imp_cont_at(st, base + 7, eqsc) == 1 ? 1 : 0 in
+      hit == 1 ? (st + (ga_put64(st, 24, 1) & 0)) : st
+    )
+  );
+
+/// Tail-byte iteration step checking remaining haystack offsets after 8-byte SWAR word pass.
+effect(mmap) fn ga_imp_cont_step(st:int, i:int, eqsc:int) -> int =
+  buf_u64(st, 24) == 1 ? st : (
+    let p = buf_u64(st, 56) + i in
+    ga_imp_cont_at(st, p, eqsc) == 1 ? (st + (ga_put64(st, 24, 1) & 0)) : st
+  );
+
+/// Return 1 if needle[0..nlen) occurs anywhere inside hay[0..hlen) using SWAR 8-byte word scanning.
 effect(mmap) fn ga_imp_contains(hay:int, hlen:int, needle:int, nlen:int, sc:int) -> int =
   (nlen <= 0 || hlen < nlen) ? 0 : (
     let max_i = (hlen - nlen) + 1 in
-    let u0 = ga_put64(sc, 0, hay) + ga_put64(sc, 8, needle) + ga_put64(sc, 16, nlen) + ga_put64(sc, 24, 0) + ga_put64(sc, 32, buf_byte(needle, 0)) in
-    let r = iterate(ga_imp_cont_step, max_i, sc + (u0 & 0), sc + 40) in
-    buf_u64(r, 24)
+    let ws = max_i >> 3 in
+    let tl = max_i & 7 in
+    let nw0 = nlen >= 8 ? buf_u64(needle, 0) : 0 in
+    let u0 = ga_put64(sc, 0, hay) + ga_put64(sc, 8, needle) + ga_put64(sc, 16, nlen) +
+             ga_put64(sc, 24, 0) + ga_put64(sc, 32, buf_byte(needle, 0)) +
+             ga_put64(sc, 40, max_i) + ga_put64(sc, 48, nw0) + ga_put64(sc, 56, ws * 8) in
+    let r0 = ws > 0 ? iterate(ga_imp_cont_w, ws, sc + (u0 & 0), sc + 64) : (sc + (u0 & 0)) in
+    (buf_u64(r0, 24) == 1 || tl == 0) ? buf_u64(r0, 24) : (
+      let r1 = iterate(ga_imp_cont_step, tl, r0, sc + 64) in
+      buf_u64(r1, 24)
+    )
   );
 
 /// Find exact symbol row in evolution/atlas-symbols.tsv.
