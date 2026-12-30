@@ -71,12 +71,13 @@ fn kem_decode_compressed(s:ints,src:int,dst:int,bits:int)->ints
 fn kem_vector_noise(s:ints,i:int,seed:int,eta:int)->ints
   = mlkem_forward_at(kem_noise(s,seed,i,eta,1056+256*i),1056+256*i);
 /// Computes updated state for mlkem-protocol ML-KEM matrix column.
-fn kem_matrix_column(s:ints,j:int,rho:int,row:int,transpose:bool,budget:int)->ints
-  = pq_ok(s)?
+fn kem_matrix_column(s:ints,j:int,ctx:ints)->ints
+  = let rho=ints_get(ctx,0,0),row=ints_get(ctx,1,0),transpose=ints_get(ctx,2,0)!=0,budget=ints_get(ctx,3,0) in
+    pq_ok(s)?
       mlkem_accumulate(kem_matrix(s,rho,transpose?j:row,transpose?row:j,budget),256,1056+256*j,0):s;
 /// Computes updated state for mlkem-protocol ML-KEM matrix row.
 fn kem_matrix_row(s:ints,rho:int,row:int,k:int,transpose:bool,budget:int)->ints
-  = iterate(kem_matrix_column,k,iterate(arena_zero_at,256,s,0),rho,row,transpose,budget);
+  = iterate(kem_matrix_column,k,iterate(arena_zero_at,256,s,0),ints(rho,row,transpose?1:0,budget));
 
 // K-PKE key generation. Secret polynomials and each output row are
 // encoded directly into their final FIPS 203 wire coordinates.
@@ -107,8 +108,9 @@ fn kem_keygen(s:ints,k:int,budget:int)->ints
 // K-PKE encryption. The same row law is used with swapped coordinates.
 // Only the accumulator, one matrix polynomial and one vector reside.
 /// Computes updated state for mlkem-protocol ML-KEM encrypt row.
-fn kem_encrypt_row(s:ints,i:int,k:int,pk:int,dst:int,budget:int)->ints
+fn kem_encrypt_row(s:ints,i:int,ctx:ints)->ints
   =
+    let k=ints_get(ctx,0,0),pk=ints_get(ctx,1,0),dst=ints_get(ctx,2,0),budget=ints_get(ctx,3,0) in
     let product=mlkem_inverse(kem_matrix_row(s,pk+96*k,i,k,true,budget)) in
     let noise=kem_noise(product,1008,k+i,2,256) in
     kem_encode_compressed(iterate(kem_add_at,256,noise,0,256),0,dst+8*kem_du(k)*i,kem_du(k));
@@ -126,7 +128,7 @@ fn kem_encrypt_v(s:ints,k:int,pk:int,dst:int)->ints
 fn kem_encrypt(s:ints,k:int,pk:int,dst:int,budget:int)->ints
   =
     let vector=iterate(kem_vector_noise,k,s,1008,kem_eta(k)) in
-    kem_encrypt_v(iterate(kem_encrypt_row,k,vector,k,pk,dst,budget),k,pk,dst);
+    kem_encrypt_v(iterate(kem_encrypt_row,k,vector,ints(k,pk,dst,budget)),k,pk,dst);
 
 // K-PKE decryption. Every encoded secret coefficient is checked;
 // ciphertext uses the full standard compressed bit domain.

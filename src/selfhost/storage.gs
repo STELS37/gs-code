@@ -28,39 +28,42 @@ fn storage_align(n:int,remainder:int,alignment:int) -> int
 // Commands: >=span selects a row, positive tree index recomputes/activates,
 // -span-index expires a leaf, negative tree index checks a prefix subtree.
 // Zero is a no-op. All reads use the previous immutable state.
-/// Applies one interval tree command step to state s.
-fn storage_tree_step(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints
+/// Applies one interval tree command step to state s using packed context ctx.
+fn storage_tree_step(s:ints,op:int,ctx:ints) -> ints
   ensures ints_len(result) == ints_len(s)
-  = ints_set(s,
+  = let base=ints_get(ctx,0,0),span=ints_get(ctx,1,0),nc=ints_get(ctx,2,0),ns=ints_get(ctx,3,0) in
+    ints_set(s,
       op >= span ? 0 :
       op > 0 ? op :
       op < -span ? -op-span :
       op < 0 ? span : -1,
       op >= span ? op-span :
       op > 0 ?
-        (op >= base ? ints_get(ends,op-base,0) :
+        (op >= base ? ints_get(ctx,4+nc+ns+op-base,0) :
           (ints_get(s,2*op,0) >= ints_get(s,2*op+1,0) ?
             ints_get(s,2*op,0) : ints_get(s,2*op+1,0))) :
       op < -span ? 0 :
       op < 0 ?
         (ints_get(s,span,0) != 0 ? ints_get(s,span,0) :
-          (ints_get(s,-op,0) > ints_get(starts,ints_get(s,0,0),0) ?
+          (ints_get(s,-op,0) > ints_get(ctx,4+nc+ints_get(s,0,0),0) ?
             ints_get(s,0,0)+1 : 0)) : 0);
 
-/// Iteration wrapper applying command index to interval tree state s.
-fn storage_tree_apply_iter(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints
+/// Iteration wrapper applying command index from packed context ctx to state s.
+fn storage_tree_apply_iter(s:ints,index:int,ctx:ints) -> ints
   ensures ints_len(result) == ints_len(s)
-  = storage_tree_step(s,ints_get(commands,index,0),index,base,span,starts,ends);
+  = storage_tree_step(s,ints_get(ctx,4+index,0),ctx);
 
 /// Applies a sequence of interval tree commands to state.
 fn storage_tree_apply(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints
   ensures ints_len(result) == ints_len(state)
-  = iterate(storage_tree_apply_iter,ints_len(commands),state,commands,base,span,starts,ends);
+  = let ctx=ints_concat(ints(base,span,ints_len(commands),ints_len(starts)),ints_concat(commands,ints_concat(starts,ends))) in
+    iterate(storage_tree_apply_iter,ints_len(commands),state,ctx);
 
 /// Applies interval tree commands starting from state with reversed args.
 fn storage_tree_apply_r0(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints
   ensures ints_len(result) == ints_len(state)
-  = iterate(storage_tree_apply_iter,ints_len(commands),state,commands,base,span,starts,ends);
+  = let ctx=ints_concat(ints(base,span,ints_len(commands),ints_len(starts)),ints_concat(commands,ints_concat(starts,ends))) in
+    iterate(storage_tree_apply_iter,ints_len(commands),state,ctx);
 
 // Ordered free-extent index. The host supplies comparison signs, subtree
 // summaries and physical links; GS determines the search and repair rules.
@@ -144,14 +147,15 @@ fn storage_link_index(node:int,side:int,records:int) -> int
 // Every field in a structure-of-arrays record has a nonnegative slack
 // to the exclusive end of the region. This identity factors the proof
 // into three independently nonnegative quantities.
-/// Returns trailing slack bytes between a field and record extent.
-fn storage_field_slack(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int
+/// Returns trailing slack bytes between a field and record extent using geom=(step,offset,bytes).
+fn storage_field_slack(records:int,index:int,extent:int,base:int,geom:ints) -> int
   requires records >= 1 && index >= 0 && index < records
-  requires base >= 0 && step >= 1 && offset >= 0 && bytes >= 1
-  requires base+step <= extent && offset+bytes <= step
+  requires base >= 0 && ints_get(geom,0,0) >= 1 && ints_get(geom,1,0) >= 0 && ints_get(geom,2,0) >= 1
+  requires base+ints_get(geom,0,0) <= extent && ints_get(geom,1,0)+ints_get(geom,2,0) <= ints_get(geom,0,0)
   ensures result >= 0
-  ensures result == records*extent-(records*base+index*step+offset+bytes)
-  = records*(extent-base-step)+(records-index-1)*step+(step-offset-bytes);
+  ensures result == records*extent-(records*base+index*ints_get(geom,0,0)+ints_get(geom,1,0)+ints_get(geom,2,0))
+  = let step=ints_get(geom,0,0),offset=ints_get(geom,1,0),bytes=ints_get(geom,2,0) in
+    records*(extent-base-step)+(records-index-1)*step+(step-offset-bytes);
 
 /// Computes the byte address of a field inside record index.
 fn storage_field_address(records:int,index:int,base:int,step:int,offset:int)->int

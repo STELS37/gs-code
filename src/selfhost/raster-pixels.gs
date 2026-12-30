@@ -29,12 +29,13 @@ fn rp_table_step(s:ints,i:int,table:ints,start:int)->ints
 /// Maps count pixels starting at start through the given lookup table.
 fn rp_tables(s:ints,table:ints,start:int,count:int)->ints
   = start+count>ints_len(s)||ints_len(table)<1024?s:iterate(rp_table_step,count,s,table,start);
-/// Composites one gradient palette pixel at index i using phases and opacity.
-fn rp_gradient_step(s:ints,i:int,palette:ints,phases:ints,start:int,opacity:int)->ints
-  = let j=start+i in let src=ints_get(palette,ints_get(phases,i,0),0) in ints_set(s,j,rp_over(src,ints_get(s,j,0),opacity));
+/// Composites one gradient palette pixel at index i using phases and meta=(start,opacity).
+fn rp_gradient_step(s:ints,i:int,palette:ints,phases:ints,meta:ints)->ints
+  = let start=ints_get(meta,0,0),opacity=ints_get(meta,1,0) in
+    let j=start+i in let src=ints_get(palette,ints_get(phases,i,0),0) in ints_set(s,j,rp_over(src,ints_get(s,j,0),opacity));
 /// Renders count gradient pixels starting at start from palette and phases.
 fn rp_gradient(s:ints,palette:ints,phases:ints,start:int,count:int,opacity:int)->ints
-  = start+count>ints_len(s)||count>ints_len(phases)||ints_len(palette)<256?s:iterate(rp_gradient_step,count,s,palette,phases,start,opacity);
+  = start+count>ints_len(s)||count>ints_len(phases)||ints_len(palette)<256?s:iterate(rp_gradient_step,count,s,palette,phases,ints(start,opacity));
 // Exact monotone transfer: base output plus the count of attained thresholds.
 /// Computes one thresholded color channel against table entry and dst.
 fn rp_threshold_channel(table:ints,j:int,stride:int,dst:int)->int
@@ -44,12 +45,13 @@ fn rp_threshold_pixel_at(table:ints,base:int,phase:int,stride:int,dst:int)->int
   = let j=base+phase*4*stride in rp_pack(rp_threshold_channel(table,j,stride,rp_byte(dst,0)),rp_threshold_channel(table,j+stride,stride,rp_byte(dst,8)),rp_threshold_channel(table,j+2*stride,stride,rp_byte(dst,16)),rp_threshold_channel(table,j+3*stride,stride,rp_byte(dst,24)));
 /// Applies threshold compositing at base 0 for phase, stride, and dst.
 fn rp_threshold_pixel(table:ints,phase:int,stride:int,dst:int)->int = rp_threshold_pixel_at(table,0,phase,stride,dst);
-/// Applies threshold compositing to pixel index i.
-fn rp_threshold_step(s:ints,i:int,table:ints,phases:ints,start:int,stride:int)->ints
-  = let j=start+i in ints_set(s,j,rp_threshold_pixel(table,ints_get(phases,i,0),stride,ints_get(s,j,0)));
+/// Applies threshold compositing to pixel index i using meta=(start,stride).
+fn rp_threshold_step(s:ints,i:int,table:ints,phases:ints,meta:ints)->ints
+  = let start=ints_get(meta,0,0),stride=ints_get(meta,1,0) in
+    let j=start+i in ints_set(s,j,rp_threshold_pixel(table,ints_get(phases,i,0),stride,ints_get(s,j,0)));
 /// Renders count thresholded pixels starting at start.
 fn rp_threshold(s:ints,table:ints,phases:ints,start:int,count:int,stride:int)->ints
-  = start+count>ints_len(s)||count>ints_len(phases)||ints_len(table)<1024*stride?s:iterate(rp_threshold_step,count,s,table,phases,start,stride);
+  = start+count>ints_len(s)||count>ints_len(phases)||ints_len(table)<1024*stride?s:iterate(rp_threshold_step,count,s,table,phases,ints(start,stride));
 // For four premultiplied samples the straight color is the rounded ratio
 // of channel sum times 255 to alpha sum. Search exactly eight quotient bits;
 // the bounded result also implements saturation without floating point.
@@ -92,13 +94,15 @@ fn rp_program_valid_step(ok:bool,i:int,p:ints,limit:int,header:int)->bool
 /// Executes one table-lookup pixel step from raster program p.
 fn rp_program_table_step(s:ints,i:int,p:ints,start:int,src:int)->ints
   = let j=start+i in ints_set(s,j,rp_table_pixel_at(p,src,ints_get(s,j,0)));
-/// Executes one gradient pixel step from raster program p.
-fn rp_program_gradient_step(s:ints,i:int,p:ints,start:int,src:int,phase:int,a:int)->ints
-  = let j=start+i in let t=u32_and(ints_get(p,phase+i,0),255) in
+/// Executes one gradient pixel step from raster program p using meta=(start,src,phase,a).
+fn rp_program_gradient_step(s:ints,i:int,p:ints,meta:ints)->ints
+  = let start=ints_get(meta,0,0),src=ints_get(meta,1,0),phase=ints_get(meta,2,0),a=ints_get(meta,3,0) in
+    let j=start+i in let t=u32_and(ints_get(p,phase+i,0),255) in
     ints_set(s,j,rp_over(ints_get(p,src+t,0),ints_get(s,j,0),a));
-/// Executes one threshold pixel step from raster program p.
-fn rp_program_threshold_step(s:ints,i:int,p:ints,start:int,src:int,phase:int,stride:int)->ints
-  = let j=start+i in let t=u32_and(ints_get(p,phase+i,0),255) in
+/// Executes one threshold pixel step from raster program p using meta=(start,src,phase,stride).
+fn rp_program_threshold_step(s:ints,i:int,p:ints,meta:ints)->ints
+  = let start=ints_get(meta,0,0),src=ints_get(meta,1,0),phase=ints_get(meta,2,0),stride=ints_get(meta,3,0) in
+    let j=start+i in let t=u32_and(ints_get(p,phase+i,0),255) in
     ints_set(s,j,rp_threshold_pixel_at(p,src,t,stride,ints_get(s,j,0)));
 /// Dispatches and executes raster program command index i.
 fn rp_program_step(s:ints,i:int,p:ints)->ints
@@ -107,8 +111,8 @@ fn rp_program_step(s:ints,i:int,p:ints)->ints
     let src=ints_get(p,j+3,0) in let phase=ints_get(p,j+4,0) in
     op==0?iterate(rp_fill_step,count,s,start,src):
     op==1?iterate(rp_program_table_step,count,s,p,start,src):
-    op==2?iterate(rp_program_gradient_step,count,s,p,start,src,phase,ints_get(p,j+5,0)):
-    iterate(rp_program_threshold_step,count,s,p,start,src,phase,ints_get(p,j+6,0));
+    op==2?iterate(rp_program_gradient_step,count,s,p,ints(start,src,phase,ints_get(p,j+5,0))):
+    iterate(rp_program_threshold_step,count,s,p,ints(start,src,phase,ints_get(p,j+6,0)));
 // Validation precedes all writes. An invalid command structure returns
 // the original sample region. Successful execution resolves in place.
 /// Executes n raster commands from program p against pixel buffer s.
@@ -129,13 +133,14 @@ fn rp_phase_bit(q:int,i:int,n:int,d:int)->int
 /// Computes the fixed-point phase value for ratio n / d.
 fn rp_phase(n:int,d:int)->int
   = d==0 || n<=0?0:n>=d?255:iterate(rp_phase_bit,8,0,510*n+d,2*d);
-/// Stores the computed phase value at row slot start + i.
-fn rp_phase_row_step(s:ints,i:int,start:int,n:int,delta:int,d:int)->ints
-  = ints_set(s,start+i,rp_phase(n+u32_and(i,63)*delta,d));
+/// Stores the computed phase value at row slot start + i using meta=(start,n,delta,d).
+fn rp_phase_row_step(s:ints,i:int,meta:ints)->ints
+  = let start=ints_get(meta,0,0),n=ints_get(meta,1,0),delta=ints_get(meta,2,0),d=ints_get(meta,3,0) in
+    ints_set(s,start+i,rp_phase(n+u32_and(i,63)*delta,d));
 /// Populates phaseCount phase entries across a scanline row.
 fn rp_phase_row(s:ints,start:int,phaseCount:int,projection:int,delta:int,d:int)->ints
   = phaseCount<0 || phaseCount>64 || start<0 || start+phaseCount>ints_len(s) || d<0?s:
-    iterate(rp_phase_row_step,phaseCount,s,start,projection,delta,d);
+    iterate(rp_phase_row_step,phaseCount,s,ints(start,projection,delta,d));
 
 // RGB endpoints carry an opaque alpha byte. The resulting word ramp
 // uses the very same rounded source-over law as the sample executor.

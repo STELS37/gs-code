@@ -182,7 +182,9 @@ fn avl_resize(s:ints,root:int,id:int,offset:int,length:int,limit:int)->ints =
 fn avl_insert_result(s:ints,id:int,by_size:bool,limit:int)->ints =
   avl_insert(s,avl_result(s),id,by_size,limit);
 /// Computes updated state for storage-tree avl rekey.
-fn avl_rekey(s:ints,root:int,id:int,offset:int,length:int,by_size:bool,limit:int)->ints =
+fn avl_rekey(s:ints,root:int,id:int,offset:int,length:int,opts:ints)->ints =
+  let by_size=ints_get(opts,0,0)!=0 in
+  let limit=ints_get(opts,1,0) in
   avl_insert_result(avl_reset_record(avl_remove(s,root,id,by_size,limit),id,offset,length),
     id,by_size,limit);
 
@@ -196,7 +198,7 @@ fn avl_take_receipt(s:ints,id:int)->ints
 /// Computes updated state for storage-tree avl take update.
 fn avl_take_update(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints =
   avl_length(s,id)==need ? avl_remove(s,root,id,by_size,limit) :
-  by_size ? avl_rekey(s,root,id,avl_offset(s,id)+need,avl_length(s,id)-need,true,limit) :
+  by_size ? avl_rekey(s,root,id,avl_offset(s,id)+need,avl_length(s,id)-need,ints(1,limit)) :
   avl_resize(s,root,id,avl_offset(s,id)+need,avl_length(s,id)-need,limit);
 /// Updates state for storage-tree avl take selected.
 fn avl_take_selected(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints =

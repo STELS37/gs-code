@@ -14173,63 +14173,68 @@ src/selfhost/index-search.gs:54	index_lookup_batch	(requests:ints,rows:ints,stri
 src/selfhost/index-search.gs:60	index_original_ordinal	(rows:ints,stride:int,found:int)->int	-	physical row. This is the same key proof and immutable row layout.
 src/selfhost/index-search.gs:66	index_compact_step	(s:ints,i:int,rows:ints,stride:int)->ints	-	The first three words describe the existing checked byte-span ABI.
 src/selfhost/index-search.gs:71	index_lookup_ordinal_compact	(requests:ints,rows:ints,stride:int,count:int)->ints	-	Resolve batch index lookups returning compact ordinal indices.
-src/selfhost/integer-limbs.gs:7	bi_limb	(s:ints,a:int,n:int,i:int)->int	-	Read limb `i` from big-integer slot at offset `a` of length `n` in `s`, returning 0 out of bounds.
-src/selfhost/integer-limbs.gs:10	bi_nonzero_step	(v:bool,i:int,s:ints,a:int)->bool	-	Fold whether limb `i` at offset `a` in `s` is nonzero into accumulator `v`.
-src/selfhost/integer-limbs.gs:13	bi_nonzero	(s:ints,a:int,n:int)->bool	-	Return true if any of the `n` limbs at offset `a` in `s` is nonzero.
-src/selfhost/integer-limbs.gs:16	bi_negative	(s:ints,a:int,n:int)->bool	-	Return true if the big-integer at offset `a` has sign bit 1 and a nonzero magnitude.
-src/selfhost/integer-limbs.gs:19	bi_sign	(s:ints,a:int,n:int)->int	-	Return the normalized sign (-1, 0, or 1) of the big-integer at offset `a` in `s`.
-src/selfhost/integer-limbs.gs:22	bi_finish	(s:ints,d:int,n:int,negative:bool)->ints	-	Store the normalized sign word at `d` (0 when magnitude is zero) in `s`.
-src/selfhost/integer-limbs.gs:26	bi_copy_cell	(s:ints,i:int,d:int,a:int,na:int)->ints	-	Copy limb `i` from big-integer `(a, na)` to destination offset `d` in `s`.
-src/selfhost/integer-limbs.gs:30	bi_copy	(s:ints,d:int,nd:int,a:int,na:int,negative:bool)->ints	-	Copy magnitude of `(a, na)` into `(d, nd)` and finalize its sign word.
-src/selfhost/integer-limbs.gs:34	bi_neg	(s:ints,d:int,nd:int,a:int,na:int)->ints	-	Copy big-integer `(a, na)` into `(d, nd)` with negated sign.
-src/selfhost/integer-limbs.gs:38	bi_compare_cell	(c:int,i:int,s:ints,a:int,na:int,b:int,nb:int,n:int)->int	-	Compare one big-endian limb pair of `(a, na)` and `(b, nb)`, preserving any prior non-zero result `c`.
-src/selfhost/integer-limbs.gs:42	bi_magnitude_order	(s:ints,a:int,na:int,b:int,nb:int)->int	-	Compare magnitudes of `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
-src/selfhost/integer-limbs.gs:45	bi_order	(s:ints,a:int,na:int,b:int,nb:int)->int	-	Compare signed big-integers `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
-src/selfhost/integer-limbs.gs:50	bi_add_cell	(s:ints,i:int,d:int,a:int,na:int,b:int,nb:int)->ints	-	Add limb `i` of `(a, na)` and `(b, nb)` with carry propagation into destination `d`.
-src/selfhost/integer-limbs.gs:56	bi_sub_cell	(s:ints,i:int,d:int,a:int,na:int,b:int,nb:int)->ints	-	Subtract limb `i` of `(b, nb)` from `(a, na)` with borrow propagation into destination `d`.
-src/selfhost/integer-limbs.gs:62	bi_add_magnitude	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,negative:bool)->ints	-	Add magnitudes of `(a, na)` and `(b, nb)` into `(d, nd)` and apply `negative` sign.
-src/selfhost/integer-limbs.gs:66	bi_sub_magnitude	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,negative:bool)->ints	-	Subtract magnitude `(b, nb)` from `(a, na)` into `(d, nd)` and apply `negative` sign.
-src/selfhost/integer-limbs.gs:70	bi_add	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int,subtract:bool)->ints	-	Compute signed addition or subtraction of `(a, na)` and `(b, nb)` into `(d, nd)`.
-src/selfhost/integer-limbs.gs:80	bi_high	(n:int)->int	-	Return the high 16-bit quotient `floor(n / 65536)` for a 32-bit unsigned integer `n`.
-src/selfhost/integer-limbs.gs:84	bi_clear	(s:ints,i:int,d:int)->ints	-	Zero out limb `i` at destination offset `d` in `s`.
-src/selfhost/integer-limbs.gs:88	bi_mul_cell	(s:ints,j:int,d:int,a:int,b:int,i:int)->ints	-	Multiply limb `i` of `a` by limb `j` of `b` and accumulate into `d + 1 + i + j` with carry.
-src/selfhost/integer-limbs.gs:94	bi_mul_carry	(s:ints,d:int,at:int,end:int)->ints	-	Propagate a multiplication carry word across limbs from `at` up to `end` in `s`.
-src/selfhost/integer-limbs.gs:98	bi_mul_row	(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints	-	Multiply one limb row `i` of `a` against all `nb` limbs of `b` into `(d, nd)`.
-src/selfhost/integer-limbs.gs:105	bi_used_cell	(n:int,i:int,s:ints,a:int,capacity:int)->int	-	Find the highest nonzero limb index scanning downward from `capacity`.
-src/selfhost/integer-limbs.gs:108	bi_used	(s:ints,a:int,n:int)->int	-	Return the count of active limbs (up to the highest nonzero limb) in `(a, n)`.
-src/selfhost/integer-limbs.gs:111	bi_count_cell	(count:int,i:int,s:ints,a:int)->int	-	Increment `count` if limb `i` at offset `a` in `s` is nonzero.
-src/selfhost/integer-limbs.gs:114	bi_count	(s:ints,a:int,n:int)->int	-	Count nonzero limbs in `(a, n)` of `s`.
-src/selfhost/integer-limbs.gs:117	bi_outer_first	(s:ints,a:int,na:int,b:int,nb:int)->bool	-	Choose the sparser operand as the outer loop factor for schoolbook multiplication.
-src/selfhost/integer-limbs.gs:121	bi_mul_nonzero_row	(s:ints,i:int,d:int,nd:int,a:int,b:int,nb:int)->ints	-	Invoke `bi_mul_row` only when limb `i` of `a` is nonzero.
-src/selfhost/integer-limbs.gs:125	bi_school	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints	-	Perform schoolbook multiplication of magnitudes `(a, na)` and `(b, nb)` into `(d, nd)`.
-src/selfhost/integer-limbs.gs:132	bi_mul_magnitude	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints	-	Compute the unsigned product magnitude of `(a, na)` and `(b, nb)` into `(d, nd)`.
-src/selfhost/integer-limbs.gs:136	bi_mul	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints	-	Multiply signed big-integers `(a, na)` and `(b, nb)` into `(d, nd)` with sign normalization.
-src/selfhost/integer-limbs.gs:141	bi_product_sign	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints	-	Finalize the sign word of a product in `(d, nd)` from operand signs of `a` and `b`.
-src/selfhost/integer-limbs.gs:150	bi_difference	(s:ints,d:int,nd:int,a:int,na:int,b:int,nb:int)->ints	-	Store the signed difference `a - b` magnitude into `(d, nd)` with sign determined by magnitude order.
-src/selfhost/integer-limbs.gs:156	bi_merge_carry	(t:int)->int	-	Return the base-65536 carry `floor(t / 65536)` for a Karatsuba merge sum `t`.
-src/selfhost/integer-limbs.gs:160	bi_merge_cell	(s:ints,i:int,d:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints	-	Merge limb `i` of Karatsuba partial products `(z0, mid, z2)` split at `k` into `d`.
-src/selfhost/integer-limbs.gs:166	bi_merge	(s:ints,d:int,nd:int,z0:int,n0:int,mid:int,nm:int,z2:int,n2:int,k:int)->ints	-	Combine Karatsuba sub-products `z0`, `mid`, and `z2` into `(d, nd)`.
-src/selfhost/integer-limbs.gs:170	bi_balanced	(na:int,nb:int,threshold:int,ca:int,cb:int)->bool	-	Return true if both operand sizes exceed `threshold` and remain balanced relative to `ca, cb`.
-src/selfhost/integer-limbs.gs:173	bi_split_worth	(s:ints,a:int,na:int,b:int,nb:int,threshold:int,ca:int,cb:int)->bool	-	Return true when Karatsuba splitting is worthwhile for operands `(a, na)` and `(b, nb)`.
-src/selfhost/integer-limbs.gs:178	bi_split_law	(a0:int,a1:int,b0:int,b1:int,base:int)->bool	-	Check the algebraic identity `(a0+B*a1)*(b0+B*b1) == z0 + B*mid + B^2*z2`.
-src/selfhost/integer-limbs.gs:183	bi_truth	(s:ints,a:int)->bool	-	Return true if the boolean big-integer slot at offset `a` is nonzero.
-src/selfhost/integer-limbs.gs:186	bi_bool	(s:ints,d:int,v:bool)->ints	-	Store a boolean value (`0` or `1`) as a big-integer slot at offset `d` in `s`.
-src/selfhost/integer-limbs.gs:190	bi_choose	(s:ints,d:int,nd:int,c:int,a:int,na:int,b:int,nb:int)->ints	-	Select big-integer `(a, na)` if slot `c` is true, else `(b, nb)`, copying into `(d, nd)`.
-src/selfhost/integer-limbs.gs:196	bi_input	(s:ints,a:int,n:int,top:int,boolean:bool)->bool	-	Validate that big-integer slot `(a, n)` satisfies sign, top-limb bound `top`, and `boolean` invariants.
-src/selfhost/integer-limbs.gs:201	bi_predicate	(c:int,op:int)->bool	-	Evaluate relational operator code `op` (`0..5`: eq, ne, lt, le, gt, ge) on comparison result `c`.
-src/selfhost/integer-limbs.gs:205	bi_compare	(s:ints,d:int,a:int,na:int,b:int,nb:int,op:int)->ints	-	Compare `(a, na)` and `(b, nb)` under operator code `op` and store the boolean result at `d`.
-src/selfhost/integer-limbs.gs:209	bi_logic	(s:ints,d:int,a:int,b:int,op:int)->ints	-	Apply logical operator code `op` to boolean slots `a` and `b`, storing the result at `d`.
-src/selfhost/integer-limbs.gs:217	bi_size	(s:ints,a:int)->int	-	Decode a 32-bit unsigned size stored as two 16-bit limbs at offset `a` in `s`.
-src/selfhost/integer-limbs.gs:222	bi_directory_offset	(s:ints,a:int,i:int)->int	-	Read the 32-bit relative offset of directory entry `i` from the header at `a`.
-src/selfhost/integer-limbs.gs:225	bi_directory_row	(s:ints,a:int,i:int,header:int)->int	-	Compute the absolute index of directory entry `i` relative to `a + header`.
-src/selfhost/integer-limbs.gs:228	bi_store_size	(s:ints,d:int,n:int)->ints	-	Encode 32-bit unsigned integer `n` into two 16-bit limbs at offset `d` in `s`.
-src/selfhost/integer-limbs.gs:232	bi_index_slot	(s:ints,d:int,n:int)->ints	-	Write a non-negative 32-bit index `n` into a big-integer slot at offset `d`.
-src/selfhost/integer-limbs.gs:236	bi_index	(s:ints,a:int,n:int)->int	-	Decode a non-negative 32-bit index from `(a, n)`, returning -1 if negative or too wide.
-src/selfhost/integer-limbs.gs:240	bi_clamped_index	(s:ints,a:int,n:int,limit:int)->int	-	Decode an index from `(a, n)` clamped into the closed range `[0, limit]`.
-src/selfhost/integer-limbs.gs:243	bi_move_word	(s:ints,i:int,d:int,a:int)->ints	-	Copy word `i` from offset `a` to destination offset `d` in `s`.
-src/selfhost/integer-limbs.gs:247	bi_move	(s:ints,d:int,a:int,n:int)->ints	-	Copy `n` words from offset `a` to destination offset `d` in `s`.
-src/selfhost/integer-limbs.gs:251	bi_zero_extend	(s:ints,d:int,n:int)->ints	-	Zero the upper `n - 1` limbs starting after the first limb at offset `d`.
-src/selfhost/integer-limbs.gs:255	bi_assign	(s:ints,d:int,nd:int,a:int,na:int)->ints	-	Copy signed big-integer `(a, na)` into `(d, nd)` preserving its sign.
+src/selfhost/integer-limbs.gs:7	bi_pack2	(x:int,y:int)->int	-	Pack two non-negative coordinates (< 1048576) into one integer word.
+src/selfhost/integer-limbs.gs:9	bi_pack3	(x:int,y:int,z:int)->int	-	Pack three non-negative coordinates (< 1048576) into one integer word.
+src/selfhost/integer-limbs.gs:11	bi_lane0	(v:int)->int	-	Extract lane 0 (bits 0..19) from a packed coordinate word.
+src/selfhost/integer-limbs.gs:13	bi_lane1	(v:int)->int	-	Extract lane 1 (bits 20..39) from a packed coordinate word.
+src/selfhost/integer-limbs.gs:15	bi_lane2	(v:int)->int	-	Extract lane 2 (bits 40..59) from a packed coordinate word.
+src/selfhost/integer-limbs.gs:17	bi_limb	(s:ints,a:int,n:int,i:int)->int	-	Read limb `i` from big-integer slot at offset `a` of length `n` in `s`, returning 0 out of bounds.
+src/selfhost/integer-limbs.gs:20	bi_nonzero_step	(v:bool,i:int,s:ints,a:int)->bool	-	Fold whether limb `i` at offset `a` in `s` is nonzero into accumulator `v`.
+src/selfhost/integer-limbs.gs:23	bi_nonzero	(s:ints,a:int,n:int)->bool	-	Return true if any of the `n` limbs at offset `a` in `s` is nonzero.
+src/selfhost/integer-limbs.gs:26	bi_negative	(s:ints,a:int,n:int)->bool	-	Return true if the big-integer at offset `a` has sign bit 1 and a nonzero magnitude.
+src/selfhost/integer-limbs.gs:29	bi_sign	(s:ints,a:int,n:int)->int	-	Return the normalized sign (-1, 0, or 1) of the big-integer at offset `a` in `s`.
+src/selfhost/integer-limbs.gs:32	bi_finish	(s:ints,d:int,n:int,negative:bool)->ints	-	Store the normalized sign word at `d` (0 when magnitude is zero) in `s`.
+src/selfhost/integer-limbs.gs:36	bi_copy_cell	(s:ints,i:int,d:int,a:int,na:int)->ints	-	Copy limb `i` from big-integer `(a, na)` to destination offset `d` in `s`.
+src/selfhost/integer-limbs.gs:40	bi_copy	(s:ints,d:int,nd:int,a:int,na:int,negative:bool)->ints	-	Copy magnitude of `(a, na)` into `(d, nd)` and finalize its sign word.
+src/selfhost/integer-limbs.gs:44	bi_neg	(s:ints,d:int,nd:int,a:int,na:int)->ints	-	Copy big-integer `(a, na)` into `(d, nd)` with negated sign.
+src/selfhost/integer-limbs.gs:48	bi_compare_cell	(c:int,i:int,s:ints,ab:int,nn:int)->int	-	Compare one big-endian limb pair of packed `ab=(a,b)` and `nn=(na,nb,n)`, preserving non-zero `c`.
+src/selfhost/integer-limbs.gs:52	bi_magnitude_order	(s:ints,a:int,na:int,b:int,nb:int)->int	-	Compare magnitudes of `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
+src/selfhost/integer-limbs.gs:55	bi_order	(s:ints,a:int,na:int,b:int,nb:int)->int	-	Compare signed big-integers `(a, na)` and `(b, nb)`, returning -1, 0, or 1.
+src/selfhost/integer-limbs.gs:60	bi_add_cell	(s:ints,i:int,d:int,ab:int,nn:int)->ints	-	Add limb `i` of packed `ab=(a,b)` and `nn=(na,nb)` with carry propagation into `d`.
+src/selfhost/integer-limbs.gs:66	bi_sub_cell	(s:ints,i:int,d:int,ab:int,nn:int)->ints	-	Subtract limb `i` of packed `ab=(a,b)` and `nn=(na,nb)` with borrow propagation into `d`.
+src/selfhost/integer-limbs.gs:72	bi_add_magnitude	(s:ints,d:int,nd:int,ab:int,nn:int,negative:bool)->ints	-	Add magnitudes of packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)` and apply `negative` sign.
+src/selfhost/integer-limbs.gs:76	bi_sub_magnitude	(s:ints,d:int,nd:int,ab:int,nn:int,negative:bool)->ints	-	Subtract magnitude of packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)` and apply `negative` sign.
+src/selfhost/integer-limbs.gs:80	bi_add	(s:ints,d:int,nd:int,ab:int,nn:int,subtract:bool)->ints	-	Compute signed addition or subtraction of packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)`.
+src/selfhost/integer-limbs.gs:91	bi_high	(n:int)->int	-	Return the high 16-bit quotient `floor(n / 65536)` for a 32-bit unsigned integer `n`.
+src/selfhost/integer-limbs.gs:95	bi_clear	(s:ints,i:int,d:int)->ints	-	Zero out limb `i` at destination offset `d` in `s`.
+src/selfhost/integer-limbs.gs:99	bi_mul_cell	(s:ints,j:int,d:int,ab:int,i:int)->ints	-	Multiply limb `i` of `a` by limb `j` of `b` (packed `ab=(a,b)`) and accumulate into `d + 1 + i + j`.
+src/selfhost/integer-limbs.gs:106	bi_mul_carry	(s:ints,d:int,at:int,end:int)->ints	-	Propagate a multiplication carry word across limbs from `at` up to `end` in `s`.
+src/selfhost/integer-limbs.gs:110	bi_mul_row	(s:ints,i:int,dn:int,ab:int,nb:int)->ints	-	Multiply one limb row `i` of packed `ab=(a,b)` against `nb` limbs into packed `dn=(d,nd)`.
+src/selfhost/integer-limbs.gs:118	bi_used_cell	(n:int,i:int,s:ints,a:int,capacity:int)->int	-	Find the highest nonzero limb index scanning downward from `capacity`.
+src/selfhost/integer-limbs.gs:121	bi_used	(s:ints,a:int,n:int)->int	-	Return the count of active limbs (up to the highest nonzero limb) in `(a, n)`.
+src/selfhost/integer-limbs.gs:124	bi_count_cell	(count:int,i:int,s:ints,a:int)->int	-	Increment `count` if limb `i` at offset `a` in `s` is nonzero.
+src/selfhost/integer-limbs.gs:127	bi_count	(s:ints,a:int,n:int)->int	-	Count nonzero limbs in `(a, n)` of `s`.
+src/selfhost/integer-limbs.gs:130	bi_outer_first	(s:ints,a:int,na:int,b:int,nb:int)->bool	-	Choose the sparser operand as the outer loop factor for schoolbook multiplication.
+src/selfhost/integer-limbs.gs:134	bi_mul_nonzero_row	(s:ints,i:int,dn:int,ab:int,nb:int)->ints	-	Invoke `bi_mul_row` only when limb `i` of `a` in packed `ab=(a,b)` is nonzero.
+src/selfhost/integer-limbs.gs:138	bi_school	(s:ints,d:int,nd:int,ab:int,nn:int)->ints	-	Perform schoolbook multiplication of packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)`.
+src/selfhost/integer-limbs.gs:146	bi_mul_magnitude	(s:ints,d:int,nd:int,ab:int,nn:int)->ints	-	Compute the unsigned product magnitude of packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)`.
+src/selfhost/integer-limbs.gs:151	bi_mul	(s:ints,d:int,nd:int,ab:int,nn:int)->ints	-	Multiply signed big-integers packed `ab=(a,b)` and `nn=(na,nb)` into `(d, nd)` with sign normalization.
+src/selfhost/integer-limbs.gs:156	bi_product_sign	(s:ints,d:int,nd:int,ab:int,nn:int)->ints	-	Finalize the sign word of a product in `(d, nd)` from operand signs in packed `ab=(a,b)` and `nn=(na,nb)`.
+src/selfhost/integer-limbs.gs:165	bi_difference	(s:ints,d:int,nd:int,ab:int,nn:int)->ints	-	Store the signed difference `a - b` magnitude for packed `ab=(a,b)`, `nn=(na,nb)` into `(d, nd)`.
+src/selfhost/integer-limbs.gs:172	bi_merge_carry	(t:int)->int	-	Return the base-65536 carry `floor(t / 65536)` for a Karatsuba merge sum `t`.
+src/selfhost/integer-limbs.gs:176	bi_merge_cell	(s:ints,i:int,dz:int,z2k:int,ns:int)->ints	-	Merge limb `i` of packed Karatsuba partial products `dz=(d,z0,mid)`, `z2n=(z2,k)`, `ns=(n0,nm,n2)`.
+src/selfhost/integer-limbs.gs:184	bi_merge	(s:ints,dn:int,zm:int,ns:int,k:int)->ints	-	Combine Karatsuba sub-products packed in `dn=(d,nd)`, `zm=(z0,mid,z2)`, `ns=(n0,nm,n2)`, and split `k`.
+src/selfhost/integer-limbs.gs:189	bi_balanced	(na:int,nb:int,threshold:int,ca:int,cb:int)->bool	-	Return true if both operand sizes exceed `threshold` and remain balanced relative to `ca, cb`.
+src/selfhost/integer-limbs.gs:192	bi_split_worth	(s:ints,ab:int,nn:int,threshold:int,ca:int,cb:int)->bool	-	Return true when Karatsuba splitting is worthwhile for packed `ab=(a,b)` and `nn=(na,nb)`.
+src/selfhost/integer-limbs.gs:198	bi_split_law	(a0:int,a1:int,b0:int,b1:int,base:int)->bool	-	Check the algebraic identity `(a0+B*a1)*(b0+B*b1) == z0 + B*mid + B^2*z2`.
+src/selfhost/integer-limbs.gs:203	bi_truth	(s:ints,a:int)->bool	-	Return true if the boolean big-integer slot at offset `a` is nonzero.
+src/selfhost/integer-limbs.gs:206	bi_bool	(s:ints,d:int,v:bool)->ints	-	Store a boolean value (`0` or `1`) as a big-integer slot at offset `d` in `s`.
+src/selfhost/integer-limbs.gs:210	bi_choose	(s:ints,d:int,nd:int,c:int,ab:int,nn:int)->ints	-	Select packed `ab=(a,b)`, `nn=(na,nb)` based on slot `c`, copying into `(d, nd)`.
+src/selfhost/integer-limbs.gs:217	bi_input	(s:ints,a:int,n:int,top:int,boolean:bool)->bool	-	Validate that big-integer slot `(a, n)` satisfies sign, top-limb bound `top`, and `boolean` invariants.
+src/selfhost/integer-limbs.gs:222	bi_predicate	(c:int,op:int)->bool	-	Evaluate relational operator code `op` (`0..5`: eq, ne, lt, le, gt, ge) on comparison result `c`.
+src/selfhost/integer-limbs.gs:226	bi_compare	(s:ints,d:int,ab:int,nn:int,op:int)->ints	-	Compare packed `ab=(a,b)` and `nn=(na,nb)` under operator code `op` and store boolean result at `d`.
+src/selfhost/integer-limbs.gs:230	bi_logic	(s:ints,d:int,a:int,b:int,op:int)->ints	-	Apply logical operator code `op` to boolean slots `a` and `b`, storing the result at `d`.
+src/selfhost/integer-limbs.gs:238	bi_size	(s:ints,a:int)->int	-	Decode a 32-bit unsigned size stored as two 16-bit limbs at offset `a` in `s`.
+src/selfhost/integer-limbs.gs:243	bi_directory_offset	(s:ints,a:int,i:int)->int	-	Read the 32-bit relative offset of directory entry `i` from the header at `a`.
+src/selfhost/integer-limbs.gs:246	bi_directory_row	(s:ints,a:int,i:int,header:int)->int	-	Compute the absolute index of directory entry `i` relative to `a + header`.
+src/selfhost/integer-limbs.gs:249	bi_store_size	(s:ints,d:int,n:int)->ints	-	Encode 32-bit unsigned integer `n` into two 16-bit limbs at offset `d` in `s`.
+src/selfhost/integer-limbs.gs:253	bi_index_slot	(s:ints,d:int,n:int)->ints	-	Write a non-negative 32-bit index `n` into a big-integer slot at offset `d`.
+src/selfhost/integer-limbs.gs:257	bi_index	(s:ints,a:int,n:int)->int	-	Decode a non-negative 32-bit index from `(a, n)`, returning -1 if negative or too wide.
+src/selfhost/integer-limbs.gs:261	bi_clamped_index	(s:ints,a:int,n:int,limit:int)->int	-	Decode an index from `(a, n)` clamped into the closed range `[0, limit]`.
+src/selfhost/integer-limbs.gs:264	bi_move_word	(s:ints,i:int,d:int,a:int)->ints	-	Copy word `i` from offset `a` to destination offset `d` in `s`.
+src/selfhost/integer-limbs.gs:268	bi_move	(s:ints,d:int,a:int,n:int)->ints	-	Copy `n` words from offset `a` to destination offset `d` in `s`.
+src/selfhost/integer-limbs.gs:272	bi_zero_extend	(s:ints,d:int,n:int)->ints	-	Zero the upper `n - 1` limbs starting after the first limb at offset `d`.
+src/selfhost/integer-limbs.gs:276	bi_assign	(s:ints,d:int,nd:int,a:int,na:int)->ints	-	Copy signed big-integer `(a, na)` into `(d, nd)` preserving its sign.
 src/selfhost/json-integer.gs:6	json_integer_cell	(s:ints,i:int)->ints	-	source spans in json_parse; this entry converts integer-spelled spans only.
 src/selfhost/json-integer.gs:10	json_integer_carry	(s:ints)->ints	-	Propagate decimal carry across JSON integer limb buffer.
 src/selfhost/json-integer.gs:16	json_integer_digit	(s:ints,i:int,input:ints,start:int)->ints	-	Accumulate one ASCII digit into JSON integer accumulator.
@@ -14246,13 +14251,13 @@ src/selfhost/json-integer.gs:73	json_integer_encode_finish	(s:ints)->ints	-	Fina
 src/selfhost/json-integer.gs:76	json_integer_encode_digits	(s:ints,count:int)->ints	-	Emit all decimal digits of JSON integer magnitude.
 src/selfhost/json-integer.gs:80	json_integer_encode_start	(s:ints,input:ints,a:int,count:int,negative:bool)->ints	-	Initialize JSON integer decimal encoder state and sign.
 src/selfhost/json-integer.gs:85	json_integer_encode	(s:ints,input:ints,a:int,n:int)->ints	-	Encode JSON integer value slice as ASCII decimal bytes.
-src/selfhost/json-query.gs:6	json_query_equal_step	(equal:bool,i:int,s:ints,key:ints)->bool	-	the match count lets applications distinguish a unique member from duplicates.
-src/selfhost/json-query.gs:9	json_query_equal	(s:ints,key:ints)->bool	-	Return true if current JSON key matches query key slice.
+src/selfhost/json-query.gs:6	json_query_equal_step	(equal:bool,i:int,s:ints,pack:ints)->bool	-	the match count lets applications distinguish a unique member from duplicates.
+src/selfhost/json-query.gs:9	json_query_equal	(s:ints,pack:ints)->bool	-	Return true if current JSON key matches query key encoded after header in pack.
 src/selfhost/json-query.gs:12	json_query_result	(s:ints,value:int,matches:int,keyNode:int,cursor:int)->ints	-	Record matched JSON query value, count, and cursor state.
 src/selfhost/json-query.gs:15	json_query_error	(s:ints,status:int)->ints	-	Record error status in JSON query result state.
-src/selfhost/json-query.gs:18	json_query_decoded	(s:ints,key:ints,keyNode:int,value:int,cursor:int,	-	Process decoded JSON key/value pair during object query.
-src/selfhost/json-query.gs:25	json_query_step	(s:ints,i:int,tape:ints,input:ints,n:int,key:ints,lastWins:bool)->ints	-	Inspect one object member during JSON tape query scan.
-src/selfhost/json-query.gs:37	json_object_find	(s:ints,tape:ints,input:ints,n:int,node:int,key:ints,lastWins:bool)->ints	-	Find key inside JSON object node honoring lastWins flag.
+src/selfhost/json-query.gs:18	json_query_decoded	(s:ints,pack:ints,ctx:ints)->ints	-	Process decoded JSON key/value pair during object query using packed context ctx.
+src/selfhost/json-query.gs:27	json_query_step	(s:ints,i:int,tape:ints,input:ints,pack:ints)->ints	-	Inspect one object member during JSON tape query scan using packed header+key pack.
+src/selfhost/json-query.gs:40	json_object_find	(s:ints,tape:ints,input:ints,key:ints,meta:ints)->ints	-	Find key inside JSON object node honoring meta=(n,node,lastWins).
 src/selfhost/json.gs:12	json_header	()->int ensures result	-	Computes json header.
 src/selfhost/json.gs:14	json_node_words	()->int ensures result	-	Computes json node word count.
 src/selfhost/json.gs:16	json_ws	(c:int)->bool	-	Returns whether json ws.
@@ -14630,29 +14635,29 @@ src/selfhost/mlkem-protocol.gs:60	kem_decode	(s:ints,src:int,dst:int)->ints	-	Co
 src/selfhost/mlkem-protocol.gs:63	kem_encode_compressed	(s:ints,base:int,dst:int,bits:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encode compressed.
 src/selfhost/mlkem-protocol.gs:66	kem_decode_compressed	(s:ints,src:int,dst:int,bits:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decode compressed.
 src/selfhost/mlkem-protocol.gs:71	kem_vector_noise	(s:ints,i:int,seed:int,eta:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM vector noise.
-src/selfhost/mlkem-protocol.gs:74	kem_matrix_column	(s:ints,j:int,rho:int,row:int,transpose:bool,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM matrix column.
-src/selfhost/mlkem-protocol.gs:78	kem_matrix_row	(s:ints,rho:int,row:int,k:int,transpose:bool,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM matrix row.
-src/selfhost/mlkem-protocol.gs:84	kem_pack_secret	(s:ints,i:int,sk:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM pack secret.
-src/selfhost/mlkem-protocol.gs:86	kem_key_row	(s:ints,i:int,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key row.
-src/selfhost/mlkem-protocol.gs:92	kem_key_append	(s:ints,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key append.
-src/selfhost/mlkem-protocol.gs:100	kem_keygen	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key generation.
-src/selfhost/mlkem-protocol.gs:110	kem_encrypt_row	(s:ints,i:int,k:int,pk:int,dst:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt row.
-src/selfhost/mlkem-protocol.gs:116	kem_public_column	(s:ints,j:int,pk:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM public column.
-src/selfhost/mlkem-protocol.gs:119	kem_encrypt_v	(s:ints,k:int,pk:int,dst:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt v.
-src/selfhost/mlkem-protocol.gs:126	kem_encrypt	(s:ints,k:int,pk:int,dst:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt.
-src/selfhost/mlkem-protocol.gs:134	kem_decrypt_column	(s:ints,j:int,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decrypt column.
-src/selfhost/mlkem-protocol.gs:140	kem_decrypt	(s:ints,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decrypt.
-src/selfhost/mlkem-protocol.gs:149	kem_diff	(s:ints,first:int,second:int,words:int)->ints	-	Updates state for mlkem-protocol ML-KEM diff.
-src/selfhost/mlkem-protocol.gs:152	kem_check_hash	(s:ints)->ints	-	Computes updated state for mlkem-protocol ML-KEM check hash.
-src/selfhost/mlkem-protocol.gs:154	kem_g	(s:ints,h:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM get.
-src/selfhost/mlkem-protocol.gs:160	kem_encap	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encap.
-src/selfhost/mlkem-protocol.gs:166	kem_fallback	(s:ints,k:int,z:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM fallback.
-src/selfhost/mlkem-protocol.gs:171	kem_select_word	(s:ints,i:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM select word.
-src/selfhost/mlkem-protocol.gs:177	kem_decap	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decap.
-src/selfhost/mlkem-protocol.gs:190	kem_publish_code	(s:ints,code:int,words:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM publish code.
-src/selfhost/mlkem-protocol.gs:196	kem_publish	(s:ints,words:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM publish.
-src/selfhost/mlkem-protocol.gs:198	kem_protocol	(s:ints,mode:int,k:int,budget:int)->ints	-	Updates state for mlkem-protocol ML-KEM protocol.
-src/selfhost/mlkem-protocol.gs:206	kem_workspace	()->ints	-	Computes updated state for mlkem-protocol ML-KEM workspace.
+src/selfhost/mlkem-protocol.gs:74	kem_matrix_column	(s:ints,j:int,ctx:ints)->ints	-	Computes updated state for mlkem-protocol ML-KEM matrix column.
+src/selfhost/mlkem-protocol.gs:79	kem_matrix_row	(s:ints,rho:int,row:int,k:int,transpose:bool,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM matrix row.
+src/selfhost/mlkem-protocol.gs:85	kem_pack_secret	(s:ints,i:int,sk:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM pack secret.
+src/selfhost/mlkem-protocol.gs:87	kem_key_row	(s:ints,i:int,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key row.
+src/selfhost/mlkem-protocol.gs:93	kem_key_append	(s:ints,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key append.
+src/selfhost/mlkem-protocol.gs:101	kem_keygen	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM key generation.
+src/selfhost/mlkem-protocol.gs:111	kem_encrypt_row	(s:ints,i:int,ctx:ints)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt row.
+src/selfhost/mlkem-protocol.gs:118	kem_public_column	(s:ints,j:int,pk:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM public column.
+src/selfhost/mlkem-protocol.gs:121	kem_encrypt_v	(s:ints,k:int,pk:int,dst:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt v.
+src/selfhost/mlkem-protocol.gs:128	kem_encrypt	(s:ints,k:int,pk:int,dst:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encrypt.
+src/selfhost/mlkem-protocol.gs:136	kem_decrypt_column	(s:ints,j:int,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decrypt column.
+src/selfhost/mlkem-protocol.gs:142	kem_decrypt	(s:ints,k:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decrypt.
+src/selfhost/mlkem-protocol.gs:151	kem_diff	(s:ints,first:int,second:int,words:int)->ints	-	Updates state for mlkem-protocol ML-KEM diff.
+src/selfhost/mlkem-protocol.gs:154	kem_check_hash	(s:ints)->ints	-	Computes updated state for mlkem-protocol ML-KEM check hash.
+src/selfhost/mlkem-protocol.gs:156	kem_g	(s:ints,h:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM get.
+src/selfhost/mlkem-protocol.gs:162	kem_encap	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM encap.
+src/selfhost/mlkem-protocol.gs:168	kem_fallback	(s:ints,k:int,z:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM fallback.
+src/selfhost/mlkem-protocol.gs:173	kem_select_word	(s:ints,i:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM select word.
+src/selfhost/mlkem-protocol.gs:179	kem_decap	(s:ints,k:int,budget:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM decap.
+src/selfhost/mlkem-protocol.gs:192	kem_publish_code	(s:ints,code:int,words:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM publish code.
+src/selfhost/mlkem-protocol.gs:198	kem_publish	(s:ints,words:int)->ints	-	Computes updated state for mlkem-protocol ML-KEM publish.
+src/selfhost/mlkem-protocol.gs:200	kem_protocol	(s:ints,mode:int,k:int,budget:int)->ints	-	Updates state for mlkem-protocol ML-KEM protocol.
+src/selfhost/mlkem-protocol.gs:208	kem_workspace	()->ints	-	Computes updated state for mlkem-protocol ML-KEM workspace.
 src/selfhost/motion.gs:3	motion_linear	(t:int) -> int	-	exact polynomial weights and a rational affine combination.
 src/selfhost/motion.gs:9	motion_smooth	(t:int) -> int	-	Evaluate smoothstep interpolation curve for parameter t.
 src/selfhost/motion.gs:15	motion_mix	(a:int,b:int,w:int) -> int	-	Linearly interpolate between values a and b by weight w.
@@ -14788,35 +14793,35 @@ src/selfhost/raster-pixels.gs:22	rp_table_pixel_at	(table:ints,base:int,v:int)->
 src/selfhost/raster-pixels.gs:25	rp_table_pixel	(table:ints,v:int)->int	-	Looks up a pixel color in table starting at offset 0 for index v.
 src/selfhost/raster-pixels.gs:27	rp_table_step	(s:ints,i:int,table:ints,start:int)->ints	-	Applies a lookup-table color mapping to pixel index i.
 src/selfhost/raster-pixels.gs:30	rp_tables	(s:ints,table:ints,start:int,count:int)->ints	-	Maps count pixels starting at start through the given lookup table.
-src/selfhost/raster-pixels.gs:33	rp_gradient_step	(s:ints,i:int,palette:ints,phases:ints,start:int,opacity:int)->ints	-	Composites one gradient palette pixel at index i using phases and opacity.
-src/selfhost/raster-pixels.gs:36	rp_gradient	(s:ints,palette:ints,phases:ints,start:int,count:int,opacity:int)->ints	-	Renders count gradient pixels starting at start from palette and phases.
-src/selfhost/raster-pixels.gs:40	rp_threshold_channel	(table:ints,j:int,stride:int,dst:int)->int	-	Computes one thresholded color channel against table entry and dst.
-src/selfhost/raster-pixels.gs:43	rp_threshold_pixel_at	(table:ints,base:int,phase:int,stride:int,dst:int)->int	-	Applies threshold compositing at base offset for phase, stride, and dst.
-src/selfhost/raster-pixels.gs:46	rp_threshold_pixel	(table:ints,phase:int,stride:int,dst:int)->int	-	Applies threshold compositing at base 0 for phase, stride, and dst.
-src/selfhost/raster-pixels.gs:48	rp_threshold_step	(s:ints,i:int,table:ints,phases:ints,start:int,stride:int)->ints	-	Applies threshold compositing to pixel index i.
-src/selfhost/raster-pixels.gs:51	rp_threshold	(s:ints,table:ints,phases:ints,start:int,count:int,stride:int)->ints	-	Renders count thresholded pixels starting at start.
-src/selfhost/raster-pixels.gs:57	rp_ratio_step	(q:int,i:int,n:int,d:int)->int	-	Performs one binary long-division step for numerator n and denominator d.
-src/selfhost/raster-pixels.gs:60	rp_ratio	(sum:int,alpha:int)->int	-	Computes the normalized channel ratio sum / alpha.
-src/selfhost/raster-pixels.gs:63	rp_sum	(a:int,b:int,c:int,d:int,shift:int)->int	-	Sums one shifted color channel across four neighbor pixels a, b, c, d.
-src/selfhost/raster-pixels.gs:66	rp_pixel	(a:int,b:int,c:int,d:int)->int	-	Downsamples four pixels a, b, c, d into a single averaged RGBA pixel.
-src/selfhost/raster-pixels.gs:69	rp_resolve_step	(s:ints,x:int,w:int,y:int)->ints	-	Resolves one downsampled pixel at (x, y) for row width w.
-src/selfhost/raster-pixels.gs:72	rp_resolve_row	(s:ints,y:int,w:int)->ints	-	Resolves an entire downsampled row y of width w.
-src/selfhost/raster-pixels.gs:74	rp_resolve	(s:ints,w:int,h:int)->ints	-	Resolves a full w-by-h downsampled pixel surface.
-src/selfhost/raster-pixels.gs:83	rp_program_valid_step	(ok:bool,i:int,p:ints,limit:int,header:int)->bool	-	Validates one raster command entry inside program buffer p.
-src/selfhost/raster-pixels.gs:93	rp_program_table_step	(s:ints,i:int,p:ints,start:int,src:int)->ints	-	Executes one table-lookup pixel step from raster program p.
-src/selfhost/raster-pixels.gs:96	rp_program_gradient_step	(s:ints,i:int,p:ints,start:int,src:int,phase:int,a:int)->ints	-	Executes one gradient pixel step from raster program p.
-src/selfhost/raster-pixels.gs:100	rp_program_threshold_step	(s:ints,i:int,p:ints,start:int,src:int,phase:int,stride:int)->ints	-	Executes one threshold pixel step from raster program p.
-src/selfhost/raster-pixels.gs:104	rp_program_step	(s:ints,i:int,p:ints)->ints	-	Dispatches and executes raster program command index i.
-src/selfhost/raster-pixels.gs:115	rp_program	(s:ints,p:ints,n:int)->ints	-	Executes n raster commands from program p against pixel buffer s.
-src/selfhost/raster-pixels.gs:119	rp_tile	(s:ints,p:ints,n:int,w:int,h:int)->ints	-	Executes n raster program commands and resolves the w-by-h tile.
-src/selfhost/raster-pixels.gs:127	rp_phase_bit	(q:int,i:int,n:int,d:int)->int	-	Computes one fractional bit of phase ratio n / d.
-src/selfhost/raster-pixels.gs:130	rp_phase	(n:int,d:int)->int	-	Computes the fixed-point phase value for ratio n / d.
-src/selfhost/raster-pixels.gs:133	rp_phase_row_step	(s:ints,i:int,start:int,n:int,delta:int,d:int)->ints	-	Stores the computed phase value at row slot start + i.
-src/selfhost/raster-pixels.gs:136	rp_phase_row	(s:ints,start:int,phaseCount:int,projection:int,delta:int,d:int)->ints	-	Populates phaseCount phase entries across a scanline row.
-src/selfhost/raster-pixels.gs:143	rp_ramp_step	(s:ints,i:int,from:int,to:int)->ints	-	Writes blended color ramp sample i from color from to color to.
-src/selfhost/raster-pixels.gs:145	rp_ramp	(s:ints,from:int,to:int)->ints	-	Generates an opacity ramp blending from color from to color to.
-src/selfhost/raster-pixels.gs:154	rp_phase_ratio_step_v1	(q:int,i:int,n:int,whole:int,rem:int)->int	-	Internal eight-bit threshold search using nonnegative quotient and remainder of positive d by 510.
-src/selfhost/raster-pixels.gs:162	rp_phase_ratio_total_v1	(n:int,d:int)->int	-	All signed i64 inputs are admitted. This opt-in scalar API neither renders pixels nor changes the legacy bounded projection.
+src/selfhost/raster-pixels.gs:33	rp_gradient_step	(s:ints,i:int,palette:ints,phases:ints,meta:ints)->ints	-	Composites one gradient palette pixel at index i using phases and meta=(start,opacity).
+src/selfhost/raster-pixels.gs:37	rp_gradient	(s:ints,palette:ints,phases:ints,start:int,count:int,opacity:int)->ints	-	Renders count gradient pixels starting at start from palette and phases.
+src/selfhost/raster-pixels.gs:41	rp_threshold_channel	(table:ints,j:int,stride:int,dst:int)->int	-	Computes one thresholded color channel against table entry and dst.
+src/selfhost/raster-pixels.gs:44	rp_threshold_pixel_at	(table:ints,base:int,phase:int,stride:int,dst:int)->int	-	Applies threshold compositing at base offset for phase, stride, and dst.
+src/selfhost/raster-pixels.gs:47	rp_threshold_pixel	(table:ints,phase:int,stride:int,dst:int)->int	-	Applies threshold compositing at base 0 for phase, stride, and dst.
+src/selfhost/raster-pixels.gs:49	rp_threshold_step	(s:ints,i:int,table:ints,phases:ints,meta:ints)->ints	-	Applies threshold compositing to pixel index i using meta=(start,stride).
+src/selfhost/raster-pixels.gs:53	rp_threshold	(s:ints,table:ints,phases:ints,start:int,count:int,stride:int)->ints	-	Renders count thresholded pixels starting at start.
+src/selfhost/raster-pixels.gs:59	rp_ratio_step	(q:int,i:int,n:int,d:int)->int	-	Performs one binary long-division step for numerator n and denominator d.
+src/selfhost/raster-pixels.gs:62	rp_ratio	(sum:int,alpha:int)->int	-	Computes the normalized channel ratio sum / alpha.
+src/selfhost/raster-pixels.gs:65	rp_sum	(a:int,b:int,c:int,d:int,shift:int)->int	-	Sums one shifted color channel across four neighbor pixels a, b, c, d.
+src/selfhost/raster-pixels.gs:68	rp_pixel	(a:int,b:int,c:int,d:int)->int	-	Downsamples four pixels a, b, c, d into a single averaged RGBA pixel.
+src/selfhost/raster-pixels.gs:71	rp_resolve_step	(s:ints,x:int,w:int,y:int)->ints	-	Resolves one downsampled pixel at (x, y) for row width w.
+src/selfhost/raster-pixels.gs:74	rp_resolve_row	(s:ints,y:int,w:int)->ints	-	Resolves an entire downsampled row y of width w.
+src/selfhost/raster-pixels.gs:76	rp_resolve	(s:ints,w:int,h:int)->ints	-	Resolves a full w-by-h downsampled pixel surface.
+src/selfhost/raster-pixels.gs:85	rp_program_valid_step	(ok:bool,i:int,p:ints,limit:int,header:int)->bool	-	Validates one raster command entry inside program buffer p.
+src/selfhost/raster-pixels.gs:95	rp_program_table_step	(s:ints,i:int,p:ints,start:int,src:int)->ints	-	Executes one table-lookup pixel step from raster program p.
+src/selfhost/raster-pixels.gs:98	rp_program_gradient_step	(s:ints,i:int,p:ints,meta:ints)->ints	-	Executes one gradient pixel step from raster program p using meta=(start,src,phase,a).
+src/selfhost/raster-pixels.gs:103	rp_program_threshold_step	(s:ints,i:int,p:ints,meta:ints)->ints	-	Executes one threshold pixel step from raster program p using meta=(start,src,phase,stride).
+src/selfhost/raster-pixels.gs:108	rp_program_step	(s:ints,i:int,p:ints)->ints	-	Dispatches and executes raster program command index i.
+src/selfhost/raster-pixels.gs:119	rp_program	(s:ints,p:ints,n:int)->ints	-	Executes n raster commands from program p against pixel buffer s.
+src/selfhost/raster-pixels.gs:123	rp_tile	(s:ints,p:ints,n:int,w:int,h:int)->ints	-	Executes n raster program commands and resolves the w-by-h tile.
+src/selfhost/raster-pixels.gs:131	rp_phase_bit	(q:int,i:int,n:int,d:int)->int	-	Computes one fractional bit of phase ratio n / d.
+src/selfhost/raster-pixels.gs:134	rp_phase	(n:int,d:int)->int	-	Computes the fixed-point phase value for ratio n / d.
+src/selfhost/raster-pixels.gs:137	rp_phase_row_step	(s:ints,i:int,meta:ints)->ints	-	Stores the computed phase value at row slot start + i using meta=(start,n,delta,d).
+src/selfhost/raster-pixels.gs:141	rp_phase_row	(s:ints,start:int,phaseCount:int,projection:int,delta:int,d:int)->ints	-	Populates phaseCount phase entries across a scanline row.
+src/selfhost/raster-pixels.gs:148	rp_ramp_step	(s:ints,i:int,from:int,to:int)->ints	-	Writes blended color ramp sample i from color from to color to.
+src/selfhost/raster-pixels.gs:150	rp_ramp	(s:ints,from:int,to:int)->ints	-	Generates an opacity ramp blending from color from to color to.
+src/selfhost/raster-pixels.gs:159	rp_phase_ratio_step_v1	(q:int,i:int,n:int,whole:int,rem:int)->int	-	Internal eight-bit threshold search using nonnegative quotient and remainder of positive d by 510.
+src/selfhost/raster-pixels.gs:167	rp_phase_ratio_total_v1	(n:int,d:int)->int	-	All signed i64 inputs are admitted. This opt-in scalar API neither renders pixels nor changes the legacy bounded projection.
 src/selfhost/raster.gs:3	raster_over	(src:int,dst:int,alpha:int)->int	-	The host divides with a documented integer rounding convention.
 src/selfhost/raster.gs:9	raster_crossing	(x0:int,y0:int,x1:int,y1:int,y:int)->int	-	Compute horizontal scanline crossing coordinate for edge segment.
 src/selfhost/raster.gs:14	raster_ellipse_limit	(w:int,h:int,dy:int)->int	-	Compute horizontal half-width limit of ellipse at offset dy.
@@ -16158,55 +16163,55 @@ src/selfhost/storage-tree.gs:165	avl_reset_record	(s:ints,id:int,offset:int,leng
 src/selfhost/storage-tree.gs:170	avl_pop_refresh	(s:ints,i:int)->ints	-	Computes updated state for storage-tree avl pop refresh.
 src/selfhost/storage-tree.gs:174	avl_resize	(s:ints,root:int,id:int,offset:int,length:int,limit:int)->ints	-	Computes updated state for storage-tree avl resize.
 src/selfhost/storage-tree.gs:182	avl_insert_result	(s:ints,id:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl insert result.
-src/selfhost/storage-tree.gs:185	avl_rekey	(s:ints,root:int,id:int,offset:int,length:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl rekey.
-src/selfhost/storage-tree.gs:192	avl_take_receipt	(s:ints,id:int)->ints	-	Updates state for storage-tree avl take receipt.
-src/selfhost/storage-tree.gs:197	avl_take_update	(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl take update.
-src/selfhost/storage-tree.gs:202	avl_take_selected	(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints	-	Updates state for storage-tree avl take selected.
-src/selfhost/storage-tree.gs:206	avl_take	(s:ints,root:int,need:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl take.
-src/selfhost/storage-tree.gs:216	avl_region_limit	(s:ints)->int	-	Computes storage-tree avl region limit.
-src/selfhost/storage-tree.gs:218	avl_region_find	(s:ints,row:int)->ints	-	Computes updated state for storage-tree avl region find.
-src/selfhost/storage-tree.gs:221	avl_region_revise	(s:ints,row:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region revise.
-src/selfhost/storage-tree.gs:227	avl_region_step_at	(s:ints,row:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step at.
-src/selfhost/storage-tree.gs:231	avl_region_step	(s:ints,i:int,start:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step.
-src/selfhost/storage-tree.gs:234	avl_region	(s:ints,root:int,start:int,count:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region.
+src/selfhost/storage-tree.gs:185	avl_rekey	(s:ints,root:int,id:int,offset:int,length:int,opts:ints)->ints	-	Computes updated state for storage-tree avl rekey.
+src/selfhost/storage-tree.gs:194	avl_take_receipt	(s:ints,id:int)->ints	-	Updates state for storage-tree avl take receipt.
+src/selfhost/storage-tree.gs:199	avl_take_update	(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl take update.
+src/selfhost/storage-tree.gs:204	avl_take_selected	(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints	-	Updates state for storage-tree avl take selected.
+src/selfhost/storage-tree.gs:208	avl_take	(s:ints,root:int,need:int,by_size:bool,limit:int)->ints	-	Computes updated state for storage-tree avl take.
+src/selfhost/storage-tree.gs:218	avl_region_limit	(s:ints)->int	-	Computes storage-tree avl region limit.
+src/selfhost/storage-tree.gs:220	avl_region_find	(s:ints,row:int)->ints	-	Computes updated state for storage-tree avl region find.
+src/selfhost/storage-tree.gs:223	avl_region_revise	(s:ints,row:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region revise.
+src/selfhost/storage-tree.gs:229	avl_region_step_at	(s:ints,row:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step at.
+src/selfhost/storage-tree.gs:233	avl_region_step	(s:ints,i:int,start:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region step.
+src/selfhost/storage-tree.gs:236	avl_region	(s:ints,root:int,start:int,count:int,by_size:bool)->ints	-	Computes updated state for storage-tree avl region.
 src/selfhost/storage.gs:6	storage_disjoint	(a:int,n:int,b:int,m:int) -> bool	-	cannot be at or before a representable signed start. Touching endpoints are disjoint.
 src/selfhost/storage.gs:15	storage_fits	(offset:int,length:int,capacity:int) -> bool	-	Arithmetic in both contract and body is guarded before subtraction; an empty interval at capacity fits.
 src/selfhost/storage.gs:20	storage_align	(n:int,remainder:int,alignment:int) -> int	-	Rounds n up to the smallest value congruent to remainder modulo alignment.
-src/selfhost/storage.gs:32	storage_tree_step	(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies one interval tree command step to state s.
-src/selfhost/storage.gs:51	storage_tree_apply_iter	(s:ints,index:int,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Iteration wrapper applying command index to interval tree state s.
-src/selfhost/storage.gs:56	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
-src/selfhost/storage.gs:61	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
-src/selfhost/storage.gs:68	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
-src/selfhost/storage.gs:73	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
-src/selfhost/storage.gs:81	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
-src/selfhost/storage.gs:90	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
-src/selfhost/storage.gs:97	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
-src/selfhost/storage.gs:105	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
-src/selfhost/storage.gs:114	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
-src/selfhost/storage.gs:126	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
-src/selfhost/storage.gs:133	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
-src/selfhost/storage.gs:138	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
-src/selfhost/storage.gs:148	storage_field_slack	(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int	-	Returns trailing slack bytes between a field and record extent.
-src/selfhost/storage.gs:157	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
-src/selfhost/storage.gs:167	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
-src/selfhost/storage.gs:171	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
-src/selfhost/storage.gs:175	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
-src/selfhost/storage.gs:179	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
-src/selfhost/storage.gs:186	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
-src/selfhost/storage.gs:193	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
-src/selfhost/storage.gs:197	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
-src/selfhost/storage.gs:206	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
-src/selfhost/storage.gs:216	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
-src/selfhost/storage.gs:225	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
-src/selfhost/storage.gs:229	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
-src/selfhost/storage.gs:233	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
-src/selfhost/storage.gs:237	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
-src/selfhost/storage.gs:244	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
-src/selfhost/storage.gs:253	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
-src/selfhost/storage.gs:264	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
-src/selfhost/storage.gs:274	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
-src/selfhost/storage.gs:281	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
-src/selfhost/storage.gs:290	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
+src/selfhost/storage.gs:32	storage_tree_step	(s:ints,op:int,ctx:ints) -> ints	-	Applies one interval tree command step to state s using packed context ctx.
+src/selfhost/storage.gs:52	storage_tree_apply_iter	(s:ints,index:int,ctx:ints) -> ints	-	Iteration wrapper applying command index from packed context ctx to state s.
+src/selfhost/storage.gs:57	storage_tree_apply	(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies a sequence of interval tree commands to state.
+src/selfhost/storage.gs:63	storage_tree_apply_r0	(state:ints,commands:ints,base:int,span:int,starts:ints,ends:ints) -> ints	-	Applies interval tree commands starting from state with reversed args.
+src/selfhost/storage.gs:71	storage_order	(by_size:bool,length_order:int,address_order:int) -> int	-	Selects length order when sorting by size and nonzero, else address order.
+src/selfhost/storage.gs:76	storage_choice	(left_fits:bool,self_fits:bool,right_fits:bool) -> int	-	Picks the preferred fit slot among left, self, and right intervals.
+src/selfhost/storage.gs:84	storage_rotation	(balance:int,child:int) -> int	-	Selects the AVL tree rotation code for the given balance and child.
+src/selfhost/storage.gs:93	storage_summary_slot	(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int	-	Selects the winning summary slot among self, left, and right.
+src/selfhost/storage.gs:100	storage_remaining	(length:int,used:int) -> int	-	Returns unused capacity remaining out of length.
+src/selfhost/storage.gs:108	storage_single_rotation_law	(a:int,b:int,c:int) -> bool	-	Verifies height balance invariants for a single AVL rotation.
+src/selfhost/storage.gs:117	storage_double_rotation_law	(a:int,b:int,c:int,d:int) -> bool	-	Verifies height balance invariants for a double AVL rotation.
+src/selfhost/storage.gs:129	storage_coordinate_width	(maximum:int) -> int	-	Returns 4- or 8-byte coordinate width sufficient for maximum.
+src/selfhost/storage.gs:136	storage_record_layout	(records:int,width:int) -> ints	-	Computes field offsets for packed storage tree records.
+src/selfhost/storage.gs:141	storage_link_index	(node:int,side:int,records:int) -> int	-	Returns the child link array index for node and side.
+src/selfhost/storage.gs:151	storage_field_slack	(records:int,index:int,extent:int,base:int,geom:ints) -> int	-	Returns trailing slack bytes between a field and record extent using geom=(step,offset,bytes).
+src/selfhost/storage.gs:161	storage_field_address	(records:int,index:int,base:int,step:int,offset:int)->int	-	Computes the byte address of a field inside record index.
+src/selfhost/storage.gs:171	storage_last_use_step	(state:ints,node:int,index:int)->ints	-	Records 1-based last-use index for node in state.
+src/selfhost/storage.gs:175	storage_last_use_iter	(state:ints,index:int,reads:ints)->ints	-	Iteration wrapper recording the last read index for one node.
+src/selfhost/storage.gs:179	storage_last_uses	(reads:ints,state:ints)->ints	-	Computes last-use indices across the reads array.
+src/selfhost/storage.gs:183	storage_last_uses_r0	(state:ints,reads:ints)->ints	-	Computes last-use indices with state as the first parameter.
+src/selfhost/storage.gs:190	storage_transfer	(last:int,event:int)->bool	-	Returns true if last use immediately follows event.
+src/selfhost/storage.gs:197	storage_owner_transition	(owners:int,acquire:bool)->int	-	Increments or decrements owners count based on acquire flag.
+src/selfhost/storage.gs:201	storage_owner_step	(owners:int,acquire:bool)->int	-	Applies a non-negative ownership count transition step.
+src/selfhost/storage.gs:210	storage_relocated_slack	(base:int,span:int,relative:int,width:int,capacity:int)->int	-	Returns remaining capacity slack after relocating a sub-range.
+src/selfhost/storage.gs:220	storage_branch_requirement	(largest:int,second:int)->int	-	Computes the minimum height required above child branches.
+src/selfhost/storage.gs:229	storage_edge_use_step	(state:ints,node:int,index:int,ends:ints)->ints	-	Records the ending index of an edge use for node.
+src/selfhost/storage.gs:233	storage_edge_use_iter	(state:ints,index:int,nodes:ints,ends:ints)->ints	-	Iteration wrapper recording one edge use entry.
+src/selfhost/storage.gs:237	storage_edge_uses	(nodes:ints,ends:ints,state:ints)->ints	-	Computes edge-use endpoints across nodes and ends arrays.
+src/selfhost/storage.gs:241	storage_edge_uses_r0	(state:ints,nodes:ints,ends:ints)->ints	-	Computes edge-use endpoints with state as the first parameter.
+src/selfhost/storage.gs:248	storage_transfer_edges	(last:int,event:int,occurrences:int)->bool	-	Returns true if a unique edge use immediately follows event.
+src/selfhost/storage.gs:257	storage_pointwise_extent	(count:int,length:int)->int	-	Clamps pointwise element count to [0, length].
+src/selfhost/storage.gs:268	storage_pointwise_union	(left:int,right:int,length:int)->int	-	Returns the clamped maximum extent of left and right intervals.
+src/selfhost/storage.gs:278	storage_tile_count	(length:int,start:int,pitch:int)->int	-	Returns the number of elements remaining in a tile of size pitch.
+src/selfhost/storage.gs:285	storage_tile_index	(lane:int,pitch:int,index:int)->int	-	Computes the flattened index for lane and intra-tile offset.
+src/selfhost/storage.gs:294	storage_stream_slot	(lanes:int,pitch:int,slots:int,index:int)->int	-	Computes the stream slot offset across lanes and pitch.
 src/selfhost/symbols.gs:8	si_capacity	(n:int,units:int) -> int	-	Computes the symbol index table word capacity for n tokens and units.
 src/selfhost/symbols.gs:12	si_address	(n:int,id:int) -> int	-	Returns the base offset for symbol id inside a table of stride n.
 src/selfhost/symbols.gs:16	si_get	(s:ints,n:int,id:int,slot:int) -> int	-	Reads slot value for symbol id from symbol index table s.
