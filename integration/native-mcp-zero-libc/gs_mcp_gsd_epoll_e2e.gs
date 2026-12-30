@@ -20,20 +20,20 @@ import "std/slice.gs"
 //      stability check, balanced fds (fd=0), and honest CLOCK_MONOTONIC integer us
 //      quantiles with strict p99 < 5000 us SLO ceiling on BOTH P0 and bulk lanes.
 
-effect(mmap)
 /// Implements me put u16 be.
+effect(mmap)
 fn me_put_u16_be(b:int, off:int, v:int) -> int =
   let a0 = buf_set_byte(b, off, (v >> 8) & 255) in
   let a1 = buf_set_byte(b, off + 1, v & 255) in
   (a0 + a1) & 0;
 
-effect(mmap)
 /// Implements me get u16 be.
+effect(mmap)
 fn me_get_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
-effect(mmap)
 /// Implements me put u32 be.
+effect(mmap)
 fn me_put_u32_be(b:int, off:int, v:int) -> int =
   let a0 = buf_set_byte(b, off, (v >> 24) & 255) in
   let a1 = buf_set_byte(b, off + 1, (v >> 16) & 255) in
@@ -41,16 +41,16 @@ fn me_put_u32_be(b:int, off:int, v:int) -> int =
   let a3 = buf_set_byte(b, off + 3, v & 255) in
   (a0 + a1 + a2 + a3) & 0;
 
-effect(mmap)
 /// Implements me get u32 be.
+effect(mmap)
 fn me_get_u32_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 24) |
   ((buf_byte(b, off + 1) & 255) << 16) |
   ((buf_byte(b, off + 2) & 255) << 8) |
   (buf_byte(b, off + 3) & 255);
 
-effect(mmap)
 /// Implements me put u32 le.
+effect(mmap)
 fn me_put_u32_le(b:int, off:int, v:int) -> int =
   let a0 = buf_set_byte(b, off, v & 255) in
   let a1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
@@ -58,8 +58,8 @@ fn me_put_u32_le(b:int, off:int, v:int) -> int =
   let a3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (a0 + a1 + a2 + a3) & 0;
 
-effect(mmap)
 /// Implements me put u64 le.
+effect(mmap)
 
 effect(mmap)
 
@@ -81,8 +81,8 @@ fn me_rev_tag(sym:int, rev:int) -> int =
 fn me_hash_step(h:int, x:int) -> int =
   ((h ^ x) * 1099511628211) & 9223372036854775807;
 
-effect(mmap, time)
 /// Implements me now us.
+effect(mmap, time)
 fn me_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = buf_u64(ts, 0) in
@@ -129,29 +129,29 @@ fn me_now_us(ts:int) -> int =
 //   8192..9471  : p0_lats (80 * 8 B)
 //   9472..10751 : bk_lats (80 * 8 B)
 
-effect(mmap)
 /// Implements me st inc.
+effect(mmap)
 fn me_st_inc(mem:int, off:int) -> int =
   let v = buf_u64(mem, off) in
   (buf_set_u64(mem, off, v + 1) & 0);
 
-effect(mmap)
 /// Implements me th step.
+effect(mmap)
 fn me_th_step(h:int, i:int, mem:int) -> int =
   let v = buf_u64(mem, i * 8) in
   let s = buf_u64(mem, 512 + i * 8) in
   let y = buf_u64(mem, 1024 + i * 8) in
   me_hash_step(me_hash_step(me_hash_step(h, v), s), y);
 
-effect(mmap)
 /// Implements me recompute th.
+effect(mmap)
 fn me_recompute_th(mem:int) -> int =
   let h = iterate(me_th_step, 64, 1469598103934665603, mem) in
   let w = (buf_set_u64(mem, 1536, h) & 0) in
   h + (w & 0);
 
-effect(mmap)
 /// Implements me encode hdr.
+effect(mmap)
 fn me_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
   let c0 = buf_set_byte(b, 0, 71) in
   let c1 = buf_set_byte(b, 1, 83) in
@@ -162,13 +162,13 @@ fn me_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
   let c6 = me_put_u16_be(b, 6, plen) in
   8 + plen + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
 
-effect(mmap)
 /// Implements me magic ok.
+effect(mmap)
 fn me_magic_ok(b:int) -> int =
   (buf_u64(b, 0) & 4294967295) == 826561351 ? 1 : 0;
 
-effect(mmap)
 /// Implements me make sin.
+effect(mmap)
 fn me_make_sin(sa:int, port:int) -> int =
   let w0 = buf_set_byte(sa, 0, 2) in
   let w1 = buf_set_byte(sa, 1, 0) in
@@ -181,15 +181,15 @@ fn me_make_sin(sa:int, port:int) -> int =
   let z = (buf_set_u64(sa, 8, 0) & 0) in
   16 + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + z) & 0);
 
-effect(mmap)
 /// Implements me put ev.
+effect(mmap)
 fn me_put_ev(ev:int, events:int, fd:int) -> int =
   let w0 = me_put_u32_le(ev, 0, events) in
   let w1 = (buf_set_u64(ev, 4, fd) & 0) in
   (w0 + w1) & 0;
 
-effect(mmap, read)
 /// Implements me read exact step.
+effect(mmap, read)
 fn me_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = buf_u64(ctx, 0) in
   let dst = buf_u64(ctx, 8) in
@@ -199,16 +199,16 @@ fn me_read_exact_step(done:int, k:int, ctx:int) -> int =
     rn <= 0 ? (0 - 1) : (rn > need - done ? (0 - 1) : (done + rn))
   );
 
-effect(mmap, read)
 /// Implements me read exact.
+effect(mmap, read)
 fn me_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
   let c0 = (buf_set_u64(ctx, 0, fd) & 0) in
   let c1 = (buf_set_u64(ctx, 8, dst) & 0) in
   let c2 = (buf_set_u64(ctx, 16, need) & 0) in
   iterate(me_read_exact_step, 16, 0, ctx + ((c0 + c1 + c2) & 0));
 
-effect(mmap)
 /// Implements me wal path init.
+effect(mmap)
 fn me_wal_path_init(p:int) -> int =
   // "/tmp/gs_mcp_epoll_wal.log\0" (25 B)
   let w0 = buf_set_byte(p, 0, 47) in let w1 = buf_set_byte(p, 1, 116) in
@@ -227,13 +227,13 @@ fn me_wal_path_init(p:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 +
    w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25) & 0;
 
-effect(mmap)
 /// Implements me wal magic ok.
+effect(mmap)
 fn me_wal_magic_ok(b:int) -> int =
   (buf_u64(b, 0) & 4294967295) == 827081047 ? 1 : 0;
 
-effect(mmap, write, fsync)
 /// Implements me wal append.
+effect(mmap, write, fsync)
 fn me_wal_append(mem:int, sym:int, rev:int, lane:int) -> int =
   let wfd = buf_u64(mem, 1640) in
   let rb = mem + 6464 in
@@ -250,14 +250,14 @@ fn me_wal_append(mem:int, sym:int, rev:int, lane:int) -> int =
   let wi = me_st_inc(mem, 1648) in
   wn == 24 ? ((wd + wi) & 0) : (0 - 1 + ((m0 + m1 + m2 + m3 + w1 + w2 + w3 + w4) & 0));
 
-effect(mmap)
 /// Implements me zero u64 step.
+effect(mmap)
 fn me_zero_u64_step(acc:int, i:int, base:int) -> int =
   let w = (buf_set_u64(base, i * 8, 0) & 0) in
   acc + (w & 0);
 
-effect(mmap, read)
 /// Implements me wal replay step.
+effect(mmap, read)
 fn me_wal_replay_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
     let fd = buf_u64(ctx, 0) in
@@ -283,8 +283,8 @@ fn me_wal_replay_step(cnt:int, i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Implements me wal replay.
+effect(mmap, openat, read, close)
 fn me_wal_replay(mem:int, path:int) -> int =
   let dst = mem + 16384 in
   let _ = iterate(me_zero_u64_step, 192, 0, dst) in
@@ -302,8 +302,8 @@ fn me_wal_replay(mem:int, path:int) -> int =
     cnt
   );
 
-effect(mmap, write, fsync)
 /// Implements me dispatch.
+effect(mmap, write, fsync)
 fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
   let rs = me_st_inc(mem, 1576) in
   let ls = lane == 1 ? me_st_inc(mem, 1608) : me_st_inc(mem, 1616) in
@@ -365,8 +365,8 @@ fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me srv accept on.
+effect(mmap, net_tcp, read, write, close)
 fn me_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
   let cfd = sys_accept(lfd, 0, 0) in
   cfd < 0 ? 0 : (
@@ -380,8 +380,8 @@ fn me_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
     (ec == 0 ? 1 : 0) + ((io + ic + zr + wl + pe) & 0)
   );
 
-effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me srv handle fd.
+effect(mmap, net_tcp, read, write, close, fsync)
 fn me_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let req = mem + 2240 in
   let resp = mem + 2560 in
@@ -413,8 +413,8 @@ fn me_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   );
 
 // Partition epoll_wait events into p0_queue (lane==1) and bk_queue (lane==0)
-effect(mmap, net_tcp, read, write, close)
 /// Implements me part step.
+effect(mmap, net_tcp, read, write, close)
 fn me_part_step(acc:int, idx:int, ctx:int) -> int =
   let mem = buf_u64(ctx, 0) in
   let ep = buf_u64(ctx, 8) in
@@ -435,8 +435,8 @@ fn me_part_step(acc:int, idx:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me drain p0 step.
+effect(mmap, net_tcp, read, write, close, fsync)
 fn me_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let mem = buf_u64(ctx, 0) in
   let ep = buf_u64(ctx, 8) in
@@ -447,8 +447,8 @@ fn me_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   );
 
 // BULK_TICK_CAP = 2 per epoll_wait tick to prevent P0 starvation
-effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me drain bk step.
+effect(mmap, net_tcp, read, write, close, fsync)
 fn me_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
   let mem = buf_u64(ctx, 0) in
   let ep = buf_u64(ctx, 8) in
@@ -458,8 +458,8 @@ fn me_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
     me_srv_handle_fd(mem, ep, fd) + acc
   );
 
-effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me epoll tick.
+effect(mmap, net_tcp, read, write, close, fsync)
 fn me_epoll_tick(done:int, iter:int, ctx:int) -> int =
   done == 1 ? 1 : (
     let mem = buf_u64(ctx, 0) in
@@ -486,8 +486,8 @@ fn me_epoll_tick(done:int, iter:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close, time)
 /// Implements me client io.
+effect(mmap, net_tcp, read, write, close, time)
 fn me_client_io(mem:int, fd:int, req:int, resp:int, args:int) -> int =
   let op = buf_u64(args, 0) in
   let lane = buf_u64(args, 8) in
@@ -505,8 +505,8 @@ fn me_client_io(mem:int, fd:int, req:int, resp:int, args:int) -> int =
      me_get_u32_be(resp, 8) == 0 && me_get_u32_be(resp, 12) == cid) ? 0 : (0 - 1)
   );
 
-effect(mmap, net_tcp, read, write, close, time)
 /// Implements me client step.
+effect(mmap, net_tcp, read, write, close, time)
 fn me_client_step(errs:int, i:int, ctx:int) -> int =
   let mem = buf_u64(ctx, 0) in
   let fd = buf_u64(ctx, 8) in
@@ -542,8 +542,8 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
   let _ = sys_write(pipe_w, mem + 2880, 8) in
   res == 0 ? errs : (errs + 1);
 
-effect(mmap, net_tcp, read, write, close, time, proc, exit_group)
 /// Implements me spawn client.
+effect(mmap, net_tcp, read, write, close, time, proc, exit_group)
 fn me_spawn_client(mem:int, lane:int, cid:int, count:int, fds:int) -> int =
   let pipe_w = buf_u64(fds, 0) in
   let pipe_r = buf_u64(fds, 8) in
@@ -580,8 +580,8 @@ fn me_spawn_client(mem:int, lane:int, cid:int, count:int, fds:int) -> int =
     )
   ) : pid;
 
-effect(mmap)
 /// Implements me sort inner.
+effect(mmap)
 fn me_sort_inner(pos:int, k:int, ctx:int) -> int =
   let arr = buf_u64(ctx, 0) in
   let key = buf_u64(ctx, 8) in
@@ -593,8 +593,8 @@ fn me_sort_inner(pos:int, k:int, ctx:int) -> int =
     ) : pos
   );
 
-effect(mmap)
 /// Implements me sort outer.
+effect(mmap)
 fn me_sort_outer(acc:int, i:int, ctx:int) -> int =
   let arr = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
@@ -607,15 +607,15 @@ fn me_sort_outer(acc:int, i:int, ctx:int) -> int =
     acc + (w2 & 0)
   );
 
-effect(mmap)
 /// Implements me sort u64.
+effect(mmap)
 fn me_sort_u64(arr:int, n:int, ctx:int) -> int =
   let w0 = (buf_set_u64(ctx, 0, arr) & 0) in
   let w1 = (buf_set_u64(ctx, 8, n) & 0) in
   iterate(me_sort_outer, n, 0, ctx + ((w0 + w1) & 0));
 
-effect(mmap)
 /// Implements me fmt dec step.
+effect(mmap)
 fn me_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
   let v = buf_u64(ctx, 0) in
   let tmp = buf_u64(ctx, 8) in
@@ -626,16 +626,16 @@ fn me_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
     (pos + 1) + ((w0 + w1) & 0)
   );
 
-effect(mmap)
 /// Implements me copy rev.
+effect(mmap)
 fn me_copy_rev(dst:int, i:int, ctx:int) -> int =
   let tmp = buf_u64(ctx, 8) in
   let n = buf_u64(ctx, 16) in
   let w = buf_set_byte(dst, i, buf_byte(tmp, n - 1 - i) & 255) in
   dst + (w & 0);
 
-effect(mmap)
 /// Implements me write u64.
+effect(mmap)
 fn me_write_u64(buf:int, v:int, ctx:int) -> int =
   let tmp = ctx + 32 in
   let w0 = (buf_set_u64(ctx, 0, v) & 0) in
@@ -645,8 +645,8 @@ fn me_write_u64(buf:int, v:int, ctx:int) -> int =
   let _ = iterate(me_copy_rev, n, buf, ctx + (w2 & 0)) in
   n;
 
-effect(mmap)
 /// Implements me ckp path init.
+effect(mmap)
 fn me_ckp_path_init(p:int) -> int =
   // "/tmp/gs_mcp_epoll_ckp.bin\0" (26 B)
   let w0 = buf_set_byte(p, 0, 47) in let w1 = buf_set_byte(p, 1, 116) in
@@ -665,13 +665,13 @@ fn me_ckp_path_init(p:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 +
    w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23 + w24 + w25) & 0;
 
-effect(mmap)
 /// Implements me ckp magic ok.
+effect(mmap)
 fn me_ckp_magic_ok(b:int) -> int =
   (buf_u64(b, 0) & 4294967295) == 827345731 ? 1 : 0;
 
-effect(mmap)
 /// Implements me apply shard.
+effect(mmap)
 fn me_apply_shard(dst:int, sym:int, rev:int) -> int =
   let sh = me_fib_shard(sym) in
   let cv = buf_u64(dst, sh * 8) in
@@ -682,16 +682,16 @@ fn me_apply_shard(dst:int, sym:int, rev:int) -> int =
   let wa = (buf_set_u64(dst, 1024 + sh * 8, ca + me_rev_tag(sym, rev)) & 0) in
   (wv + ws + wa) & 0;
 
-effect(mmap)
 /// Implements me copy 24.
+effect(mmap)
 fn me_copy_24(dst:int, src:int, i:int) -> int =
   let w0 = (buf_set_u64(dst, 0, buf_u64(src, 0)) & 0) in
   let w1 = (buf_set_u64(dst, 8, buf_u64(src, 8)) & 0) in
   let w2 = (buf_set_u64(dst, 16, buf_u64(src, 16)) & 0) in
   (w0 + w1 + w2 + (i & 0)) & 0;
 
-effect(mmap, read)
 /// Implements me split wal step.
+effect(mmap, read)
 fn me_split_wal_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
     let fd = buf_u64(ctx, 0) in
@@ -715,8 +715,8 @@ fn me_split_wal_step(cnt:int, i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements me ckp pack step.
+effect(mmap)
 fn me_ckp_pack_step(nz:int, sh:int, ctx:int) -> int =
   let src = buf_u64(ctx, 0) in
   let out = buf_u64(ctx, 8) in
@@ -733,8 +733,8 @@ fn me_ckp_pack_step(nz:int, sh:int, ctx:int) -> int =
     (nz + 1) + ((w0 + w1 + w2 + w3 + w4) & 0)
   );
 
-effect(mmap)
 /// Implements me ckp build.
+effect(mmap)
 fn me_ckp_build(mem:int, src_shards:int, out:int) -> int =
   let ctx = mem + 6528 in
   let _ = buf_set_u64(ctx, 0, src_shards) in
@@ -751,8 +751,8 @@ fn me_ckp_build(mem:int, src_shards:int, out:int) -> int =
   let _ = buf_set_u64(mem, 1672, 16 + nz * 24) in
   16 + nz * 24;
 
-effect(mmap)
 /// Implements me ckp unpack step.
+effect(mmap)
 fn me_ckp_unpack_step(errs:int, i:int, ctx:int) -> int =
   errs != 0 ? errs : (
     let buf = buf_u64(ctx, 0) in
@@ -770,8 +770,8 @@ fn me_ckp_unpack_step(errs:int, i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap)
 /// Implements me ckp decode.
+effect(mmap)
 fn me_ckp_decode(mem:int, buf:int, dst:int) -> int =
   let _ = iterate(me_zero_u64_step, 192, 0, dst) in
   me_ckp_magic_ok(buf) == 0 ? (0 - 1) : (
@@ -785,8 +785,8 @@ fn me_ckp_decode(mem:int, buf:int, dst:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Implements me wal replay into.
+effect(mmap, openat, read, close)
 fn me_wal_replay_into(mem:int, path:int, dst:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -802,8 +802,8 @@ fn me_wal_replay_into(mem:int, path:int, dst:int) -> int =
     cnt
   );
 
-effect(mmap)
 /// Implements me apply tail buf step.
+effect(mmap)
 fn me_apply_tail_buf_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
     let tbuf = buf_u64(ctx, 0) in
@@ -817,8 +817,8 @@ fn me_apply_tail_buf_step(cnt:int, i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, openat, read, write, fsync, close)
 /// Implements me checkpoint and truncate.
+effect(mmap, openat, read, write, fsync, close)
 fn me_checkpoint_and_truncate(mem:int, wp:int, cp:int) -> int =
   let dst = mem + 18432 in
   let tbuf = mem + 20480 in
@@ -848,8 +848,8 @@ fn me_checkpoint_and_truncate(mem:int, wp:int, cp:int) -> int =
     )
   );
 
-effect(mmap, openat, read, close)
 /// Implements me ckp load disk.
+effect(mmap, openat, read, close)
 fn me_ckp_load_disk(mem:int, cp:int, dst:int) -> int =
   let cbuf = mem + 21504 in
   let fd = sys_openat(0 - 100, cp, 655360, 0) in
@@ -864,25 +864,25 @@ fn me_ckp_load_disk(mem:int, cp:int, dst:int) -> int =
 fn me_epoch_key(epoch:int) -> int =
   me_mix64(6502229384928018673 ^ (epoch * 1000003 + 7919));
 
-effect(mmap)
 /// Implements me auth mac.
+effect(mmap)
 fn me_auth_mac(nonce:int, key:int) -> int =
   me_mix64(nonce ^ key);
 
-effect(mmap)
 /// Implements me mac step.
+effect(mmap)
 fn me_mac_step(h:int, i:int, buf:int) -> int =
   me_hash_step(h, buf_byte(buf, i) & 255);
 
-effect(mmap)
 /// Implements me chunk mac.
+effect(mmap)
 fn me_chunk_mac(buf:int, len:int, term:int, key:int) -> int =
   let seed = me_mix64(key ^ (term * 1000003 + len)) in
   iterate(me_mac_step, len, seed, buf);
 
 // Symmetric stream cipher (Encrypt-then-MAC over pure-GS mix64 keystream)
-effect(mmap)
 /// Implements me xcrypt step.
+effect(mmap)
 fn me_xcrypt_step(acc:int, i:int, ctx:int) -> int =
   let src = buf_u64(ctx, 0) in
   let dst = buf_u64(ctx, 8) in
@@ -893,8 +893,8 @@ fn me_xcrypt_step(acc:int, i:int, ctx:int) -> int =
   let w = buf_set_byte(dst, i, b) in
   acc + (w & 0);
 
-effect(mmap)
 /// Implements me xcrypt.
+effect(mmap)
 fn me_xcrypt(mem:int, src:int, dst:int, len:int, key:int, tm:int) -> int =
   let ctx = mem + 6656 in
   let _ = buf_set_u64(ctx, 0, src) in
@@ -911,8 +911,8 @@ fn me_xcrypt(mem:int, src:int, dst:int, len:int, key:int, tm:int) -> int =
 //   Conn 5 (node 1): tampered ciphertext (bad MAC) -> 96
 //   Conn 6 (node 1): corrupt CKP1 bad magic -> 99
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me write wal rec.
+effect(mmap, net_tcp, read, write, close)
 fn me_write_wal_rec(buf:int, off:int, sym:int, rev:int) -> int =
   let _ = buf_set_byte(buf, off + 0, 87) in
   let _ = buf_set_byte(buf, off + 1, 65) in
@@ -924,8 +924,8 @@ fn me_write_wal_rec(buf:int, off:int, sym:int, rev:int) -> int =
   let _ = me_put_u32_le(buf, off + 20, 0) in
   off + 24;
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me follower catchup.
+effect(mmap, net_tcp, read, write, close)
 fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
   let k2 = me_epoch_key(2) in
   let ack = mem + 6592 in
@@ -963,8 +963,8 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
     )
   );
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me leader send catchup.
+effect(mmap, net_tcp, read, write, close)
 fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
   let k2 = me_epoch_key(2) in
   let ack = mem + 6592 in
@@ -993,8 +993,8 @@ fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
   let _ = fd >= 0 ? sys_close(fd) : 0 in
   ok;
 
-effect(mmap, net_tcp, read, write, close, exit_group)
 /// Implements me follower run.
+effect(mmap, net_tcp, read, write, close, exit_group)
 fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe:int) -> int =
   let k1 = me_epoch_key(1) in
   let k2 = me_epoch_key(2) in
@@ -1133,8 +1133,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
   let _ = sys_close(lfd_fol) in
   sys_exit((ok1 == 1 && ok_neg == 1 && ok_cat == 1) ? 0 : 1);
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me leader send to.
+effect(mmap, net_tcp, read, write, close)
 fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -> int =
   let k1 = me_epoch_key(1) in
   let k2 = me_epoch_key(2) in
@@ -1190,8 +1190,8 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
   let _ = fd1 >= 0 ? sys_close(fd1) : 0 in
   ok;
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me send neg probes.
+effect(mmap, net_tcp, read, write, close)
 fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
   let k1 = me_epoch_key(1) in
   let k2 = me_epoch_key(2) in
@@ -1267,8 +1267,8 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
   let _ = f5 >= 0 ? sys_close(f5) : 0 in
   (p1 == 1 && p2 == 1 && p2b == 1 && p3 == 1 && p4 == 1) ? 1 : 0;
 
-effect(mmap, net_tcp, read, write, close, proc)
 /// Implements me repl and failover.
+effect(mmap, net_tcp, read, write, close, proc)
 fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_exp:int) -> int =
   let sa1 = mem + 24064 in
   let sa2 = mem + 24080 in
@@ -1323,8 +1323,8 @@ fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_
     )
   );
 
-effect(mmap)
 /// Implements me emit bytes.
+effect(mmap)
 fn me_emit_bytes(dst:int, off:int, lo:int, hi:int, n:int) -> int =
   let w0 = n > 0 ? buf_set_byte(dst, off + 0, lo & 255) : 0 in
   let w1 = n > 1 ? buf_set_byte(dst, off + 1, (lo >> 8) & 255) : 0 in
@@ -1336,14 +1336,14 @@ fn me_emit_bytes(dst:int, off:int, lo:int, hi:int, n:int) -> int =
   let w7 = n > 7 ? buf_set_byte(dst, off + 7, (hi >> 24) & 255) : 0 in
   off + n + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
-effect(mmap)
 /// Checks whether argv pointer equals "--deterministic".
+effect(mmap)
 fn me_is_det(p:int) -> int =
   p == 0 ? 0 :
   (buf_u64(p, 0) == 7886477448070835501 && buf_u64(p, 8) == 27981971567767145) ? 1 : 0;
 
-effect(mmap, write)
 /// Implements me emit ok.
+effect(mmap, write)
 fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -> int =
   let det = buf_u64(mem, 5096) in
   let buf = mem + 5120 in
@@ -1372,16 +1372,16 @@ fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -
   let nl = buf_set_byte(buf, o13, 10) in
   sys_write(1, buf, o13 + 1 + (nl & 0));
 
-effect(mmap, proc)
 /// Implements me reap step.
+effect(mmap, proc)
 fn me_reap_step(errs:int, i:int, mem:int) -> int =
   let pid = buf_u64(mem + 4608, i * 8) in
   let wr = sys_wait4(pid, mem + 4672, 0, 0) in
   let st = bslice_get_u32_le(mem + 4672, 0) in
   (wr == pid && st == 0) ? errs : (errs + 1);
 
-effect(mmap, net_tcp, read, write, close)
 /// Implements me send ctrl.
+effect(mmap, net_tcp, read, write, close)
 fn me_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let req = mem + 2240 in
   let resp = mem + 2560 in
@@ -1393,8 +1393,8 @@ fn me_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
     rn != 24 ? (0 - 1) : me_get_u32_be(resp, 8)
   );
 
-effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group)
 /// CLI entry point.
+effect(mmap, net_tcp, openat, read, write, fsync, close, unlinkat, time, proc, exit_group)
 fn main(x:int) -> int =
   let mem = sys_mmap_rw(131072) in
   let sa_p0 = mem + 2048 in

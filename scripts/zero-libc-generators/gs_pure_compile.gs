@@ -14,33 +14,33 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
-effect(mmap)
 /// Read little-endian 32-bit signed integer from buffer at offset.
+effect(mmap)
 fn pc_get_i32(b:int, off:int) -> int =
   buf_u64(b, off) & 4294967295;
 
-effect(mmap)
-effect(mmap)
 /// Return length of a NUL-terminated C string up to 512 bytes.
+effect(mmap)
+effect(mmap)
 fn pc_cstr_len(p:int) -> int = iterate(bslice_cstr_len_idx_step, 512, 0, p);
 
-effect(mmap)
 /// Iteration step comparing one byte pair across two buffers.
+effect(mmap)
 fn pc_eq_step(acc:int, i:int, a:int, b:int) -> int =
   acc == 0 ? 0 : (buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
 
-effect(mmap)
 /// Return 1 if n bytes at pointers a and b match exactly.
+effect(mmap)
 fn pc_mem_eq(a:int, b:int, n:int) -> int =
   iterate(pc_eq_step, n, 1, a, b);
 
-effect(mmap)
 /// Return 1 if argument equals the stdin/stdout dash token.
+effect(mmap)
 fn pc_is_dash(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 0) ? 1 : 0;
 
-effect(mmap)
 /// Classify CLI argument into recognized compiler wrapper flag.
+effect(mmap)
 fn pc_flag_kind(p:int) -> int =
   let l = pc_cstr_len(p) in
   l == 13 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 8) == 101 ? 1 :
@@ -51,8 +51,8 @@ fn pc_flag_kind(p:int) -> int =
   l == 10 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 111 ? 5 :
   0;
 
-effect(mmap)
 /// Write default pure-GS compiler binary path into buffer.
+effect(mmap)
 fn pc_put_def_comp(b:int, dst:int) -> int =
   let _0 = buf_set_u64(b, dst + 0, 7308890739119977075) & 0 in
   let _1 = buf_set_u64(b, dst + 8, 8315667345208271218) & 0 in
@@ -61,8 +61,8 @@ fn pc_put_def_comp(b:int, dst:int) -> int =
   let _4 = buf_set_byte(b, dst + 32, 102) in let _5 = buf_set_byte(b, dst + 33, 0) in
   (_0 + _1 + _2 + _3 + _4 + _5) >= 0 ? (b + dst) : 0;
 
-effect(read, mmap)
 /// Iteration step reading bytes from fd into buffer.
+effect(read, mmap)
 fn pc_read_step(acc:int, i:int, fd:int, buf:int, cap:int) -> int =
   acc < 0 ? acc : (
     let done = (acc & 1) in
@@ -75,14 +75,14 @@ fn pc_read_step(acc:int, i:int, fd:int, buf:int, cap:int) -> int =
     )
   );
 
-effect(read, mmap)
 /// Read up to cap bytes from fd into buffer.
+effect(read, mmap)
 fn pc_read_fd_all(fd:int, buf:int, cap:int) -> int =
   let st = iterate(pc_read_step, 128, 0, fd, buf, cap) in
   st < 0 ? (0 - 1) : (st >> 1);
 
-effect(openat, read, close, mmap)
 /// Open file path and read up to cap bytes into buffer.
+effect(openat, read, close, mmap)
 fn pc_read_file_all(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
@@ -91,8 +91,8 @@ fn pc_read_file_all(path:int, buf:int, cap:int) -> int =
     _c >= 0 ? n : n
   );
 
-effect(write, mmap)
 /// Iteration step writing remaining bytes to fd.
+effect(write, mmap)
 fn pc_write_step(acc:int, i:int, fd:int, buf:int, len:int) -> int =
   acc < 0 ? acc : (
     acc >= len ? acc : (
@@ -103,14 +103,14 @@ fn pc_write_step(acc:int, i:int, fd:int, buf:int, len:int) -> int =
     )
   );
 
-effect(write, mmap)
 /// Write len bytes from buffer to fd.
+effect(write, mmap)
 fn pc_write_all(fd:int, buf:int, len:int) -> int =
   let w = iterate(pc_write_step, 128, 0, fd, buf, len) in
   w == len ? 0 : (0 - 1);
 
-effect(mmap)
 /// Iteration step checking one ELF64 program header entry.
+effect(mmap)
 fn pc_elf_ph_step(acc:int, i:int, buf:int, phoff:int, phent:int) -> int =
   let pt = rd_u32_le(buf, phoff + i * phent) in
   let lc = acc & 65535 in
@@ -121,8 +121,8 @@ fn pc_elf_ph_step(acc:int, i:int, buf:int, phoff:int, phent:int) -> int =
   let dc2 = pt == 2 ? dc + 1 : dc in
   lc2 | (ic2 << 16) | (dc2 << 32);
 
-effect(mmap)
 /// Verify ELF64 magic and zero-libc static header invariants.
+effect(mmap)
 fn pc_check_elf(buf:int, len:int) -> int =
   len < 64 ? 0 :
   (buf_byte(buf, 0) != 127 || buf_byte(buf, 1) != 69 || buf_byte(buf, 2) != 76 || buf_byte(buf, 3) != 70) ? 0 :
@@ -135,8 +135,8 @@ fn pc_check_elf(buf:int, len:int) -> int =
     (1 << 48) | iterate(pc_elf_ph_step, phnum, 0, buf, phoff, phent)
   );
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Validate CLI-supplied ELF64 binary path.
+effect(openat, read, write, close, mmap, exit_group)
 fn pc_cmd_check_elf(path:int, b:int) -> int =
   let n = pc_read_file_all(path, b + 16384, 4194304) in
   let info = n > 0 ? pc_check_elf(b + 16384, n) : 0 in
@@ -157,8 +157,8 @@ fn pc_cmd_check_elf(path:int, b:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Compute and print SHA-256 hex digest for CLI file path.
+effect(openat, read, write, close, mmap, exit_group)
 fn pc_cmd_sha256(path:int, b:int) -> int =
   let n = pc_read_file_all(path, b + 16384, 4194304) in
   n < 0 ? sys_exit(1) : (
@@ -171,8 +171,8 @@ fn pc_cmd_sha256(path:int, b:int) -> int =
     sys_exit(_w >= 0 ? 0 : 1)
   );
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Invoke pure-GS compiler once and capture output ELF bytes.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn pc_run_once(b:int, comp:int, entry:int, src_len:int, out_buf:int, st_off:int) -> int =
   let src_buf = b + 16384 in
   let cap = 4194304 in
@@ -221,8 +221,8 @@ fn pc_run_once(b:int, comp:int, entry:int, src_len:int, out_buf:int, st_off:int)
   );
 
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Read source, run compiler twice if requested, and emit output.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
   let comp_b = pc_read_file_all(comp, b + 4210688, 4194304) in
   let cinfo = comp_b > 0 ? pc_check_elf(b + 4210688, comp_b) : 0 in
@@ -274,8 +274,8 @@ fn pc_do_compile(b:int, src_arg:int, entry:int, out_p:int, comp:int) -> int =
     )
   );
 
-effect(mmap)
 /// Iteration step parsing CLI flags and positional arguments.
+effect(mmap)
 fn pc_parse_step(acc:int, i:int, b:int, ac:int) -> int =
   let idx = s256_get_u32(b, 1200) in
   let err = s256_get_u32(b, 1204) in
@@ -314,8 +314,8 @@ fn pc_parse_step(acc:int, i:int, b:int, ac:int) -> int =
     )
   );
 
-effect(openat, read, write, close, mmap, proc, exit_group)
 /// Entry point dispatching ELF check, SHA-256, or pure-GS compile.
+effect(openat, read, write, close, mmap, proc, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(12599296) in
   let ac = cli_argc() in

@@ -35,20 +35,20 @@ effect(mmap) fn bg_put_u64(p:int, off:int, v:int) -> int =
 effect(mmap, write) fn bg_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? bg_write(fd, p, n) : 0 in (_w & 0);
 
-effect(mmap)
 /// Bounded C-string length capped at 1024 via std/slice.gs.
+effect(mmap)
 fn bg_strlen(p:int, ctx:int) -> int = bslice_cstr_len(p, 1024);
 
-effect(mmap)
 /// Bounded C-string equality capped at 512 via std/slice.gs.
+effect(mmap)
 fn bg_streq(a:int, b:int, ctx:int) -> int = (a == 0 || b == 0) ? 0 : bslice_cstr_eq(a, b, 512);
 
-effect(mmap)
 /// Prefix comparison of n bytes via std/slice.gs.
+effect(mmap)
 fn bg_prefix_eq(a:int, b:int, n:int, ctx:int) -> int = n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
-effect(mmap)
 /// Copy n bytes from src to dst via std/slice.gs.
+effect(mmap)
 fn bg_copy_n(dst:int, src:int, n:int, ctx:int) -> int = n <= 0 ? n : (let u = bslice_copy_n(dst, 0, src, 0, n) in n + (u & 0));
 
 /// Returns 1 if ASCII byte `c` is a hexadecimal digit.

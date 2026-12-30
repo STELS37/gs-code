@@ -1159,8 +1159,8 @@ effect(proc, read, close, mmap, nanosleep) fn wpe_probe_trace(proxy_url:int, tra
    let _cl = wpe_kv_line(tb, tl, pc, co_d, 32) in
    il <= 0 ? 6 : 0);
 
-effect(openat, read, write, close, mmap, fs_rw, rename, unlinkat, clock_gettime, proc)
 /// Write state into the target buffer or fd.
+effect(openat, read, write, close, mmap, fs_rw, rename, unlinkat, clock_gettime, proc)
 fn wpe_write_state(st_p:int, ctx:int) -> int =
   let host = buf_u64(ctx, 0) in
   let port = buf_u64(ctx, 8) in
@@ -1224,8 +1224,8 @@ effect(write, mmap) fn wpe_print_ok(host:int, port:int, cc:int, ip:int) -> int =
   let o8 = wa_ok4(ob, o7) in
   sys_write(1, ob, o8);
 
-effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat)
 /// Probe openai commit and return health result.
+effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat)
 fn wpe_probe_openai_commit(st_p:int, proxy_url:int, oai_url:int, ctx:int) -> int =
   let host = buf_u64(ctx, 0) in
   let port = buf_u64(ctx, 8) in
@@ -1276,8 +1276,8 @@ fn wpe_probe_openai_commit(st_p:int, proxy_url:int, oai_url:int, ctx:int) -> int
    (let wr = wpe_write_state(st_p, ctx) in
     wr != 0 ? wr : (let _p = wpe_print_ok(host, port, cc, ip) in 0))));
 
-effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 /// Return run value.
+effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn wpe_run() -> int =
   wpe_is_root() == 0 ? (let em = wkr_mmap_rw(64) in let _ = ws_e_root(em) in let _s = wpe_say(2, em) in 2) :
   (let curl_p = wkr_mmap_rw(32) in let _cb = ws_curl_bin(curl_p) in
@@ -2871,8 +2871,8 @@ effect(write, mmap) fn obh_selftest() -> int =
   ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = obh_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
             (let m = wkr_mmap_rw(64) in let ml = obh_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
-effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 /// Entry point dispatching CLI flags and executing the module workflow.
+effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn main() -> int =
   let ac = cli_argc() in
   ac == 1 ? wkr_run_pipeline() :

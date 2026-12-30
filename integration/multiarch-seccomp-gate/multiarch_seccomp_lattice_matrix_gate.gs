@@ -11,8 +11,8 @@
 
 import "multiarch_seccomp_common.gs";
 
-effect(mmap)
 /// Wraps raw seccomp-BPF program bytes inside a minimal ELF64 container for arch.
+effect(mmap)
 fn ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
   let fsz = 136 + bpf_len in
   let em = (arch == 0) ? 62 : 183 in
@@ -75,8 +75,8 @@ effect(mmap) fn ma_write_lattice_ok(outb:int) -> int =
 fn ma_g64(b:int, o:int) -> int =
   (ma_g32(b, o) & 4294967295) | ((ma_g32(b, o + 4) & 4294967295) << 32);
 
-effect(read, fs_ro, mmap)
 /// Reads one chunk from fd into destination buffer during GSBF loading.
+effect(read, fs_ro, mmap)
 fn ma_read_all_step(acc:int, i:int, st:int) -> int =
   (ma_g32(st, 0) != 0) ? acc :
   (acc >= 16383) ? (let _e = ma_p32(st, 0, 1) in acc + (_e & 0)) :
@@ -110,8 +110,8 @@ fn ma_validate_gsbf_hdr(src:int, avail:int, exp_arch:int) -> int =
 fn ma_prof_off_s(acc:int, p:int, src:int) -> int =
   acc + ma_g16(src, 16 + p * 2) * 8;
 
-effect(mmap)
 /// Tests one seccomp effect-lattice profile against allow and deny expectations.
+effect(mmap)
 fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, emask:int) -> int =
   let e_time = emask & 1 in
   let e_ro = (emask >> 1) & 1 in
@@ -208,8 +208,8 @@ fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, emask:int) -> int =
     hdr_err + det_err + sp_err + base_err + lat_err + ((_zx + _za + _zx2 + _za2 + _cx0 + _ca0 + _cx + _ca) & 0)
   );
 
-effect(read, fs_ro, write, mmap, exit_group)
 /// CLI entry point executing multi-arch seccomp lattice matrix verification.
+effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? 10 : (

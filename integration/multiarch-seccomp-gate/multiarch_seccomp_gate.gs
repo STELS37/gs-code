@@ -177,8 +177,8 @@ effect(mmap) fn ms_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   let st2 = iterate(ms_fnv_step, n, st + ((_0 + _1 + _2) & 0), ctx) in
   ms_g32(st2, 0);
 
-effect(read, fs_ro, mmap)
 /// Reads and parses a GSBF9 multiarch seccomp profile file.
+effect(read, fs_ro, mmap)
 effect(fs_ro, mmap) fn ms_read_gsbf9(hdr:int, payload:int, want_arch:int, st:int, ctx:int) -> int =
   let rh = ms_read_exact(hdr, 64, st, ctx) in
   (rh != 64) ? (0 - 1) :
@@ -262,8 +262,8 @@ effect(mmap) fn ms_write_ok(outb:int) -> int =
   let _13 = ms_sb(outb, 13, 10) in // \n
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 
-effect(read, fs_ro, write, mmap, exit_group)
 /// Entry point for the multiarch seccomp profile verification gate.
+effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem < 0) ? 10 : (

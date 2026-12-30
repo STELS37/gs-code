@@ -35,16 +35,16 @@ import "std/codec_json.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
-effect(mmap)
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
+effect(mmap)
 fn w22_gs_verify_examples_manifests_69f776_ph_check_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
   let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
   acc | (pt == 1 ? 1 : 0) | (pt == 3 ? 2 : 0) | (pt == 2 ? 4 : 0);
 
-effect(openat, read, close, mmap, write, exit_group)
 /// Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
+effect(openat, read, close, mmap, write, exit_group)
 fn w22_gs_verify_examples_manifests_69f776_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let ok0 = fd < 0 ? 0 :
@@ -71,13 +71,13 @@ fn w22_gs_verify_examples_manifests_69f776_do_check_elf(b:int, path:int) -> int 
 
 
 
-effect(mmap)
 /// Trim a trailing `/` from path `p` when its length exceeds 1.
+effect(mmap)
 fn w22_gs_verify_examples_manifests_69f776_trim_slash_len(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
-effect(mmap)
 /// Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
+effect(mmap)
 fn w22_gs_verify_examples_manifests_69f776_join_into(dst:int, a:int, b:int) -> int =
   let la0 = bslice_cstr_len(a, 65536) in
   let la = w22_gs_verify_examples_manifests_69f776_trim_slash_len(a, la0) in
@@ -90,8 +90,8 @@ fn w22_gs_verify_examples_manifests_69f776_join_into(dst:int, a:int, b:int) -> i
   let _3 = buf_set_byte(dst + la + need_sl + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + need_sl + lb) : (0 - 1);
 
-effect(openat, read, close, mmap)
 /// Return 1 if the file or path at `path` can be opened read-only via `openat`, else 0.
+effect(openat, read, close, mmap)
 fn w22_gs_verify_examples_manifests_69f776_path_exists(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
@@ -101,8 +101,8 @@ fn w22_gs_verify_examples_manifests_69f776_path_exists(b:int, path:int) -> int =
   let _cl = sys_close(fd) in
   (fst == 0 && _cl == 0 && (mt == 8 || mt == 4)) ? 1 : 0;
 
-effect(openat, read, close, mmap)
 /// Read a JSON file at `path` into `b + dst_off` and return its byte length or -1 on error.
+effect(openat, read, close, mmap)
 fn w22_gs_verify_examples_manifests_69f776_read_json_file(b:int, path:int, dst_off:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -116,8 +116,8 @@ fn w22_gs_verify_examples_manifests_69f776_read_json_file(b:int, path:int, dst_o
   (got == sz && _cl == 0) ? (let _z = buf_set_byte(b, dst_off + got, 0) in got + (_z & 0)) : (0 - 1);
 
 // ---- Parameterized explicit-stack strict RFC 8259 JSON parser (uses jbase=8464, jlen=8472, jpos=8480) ----
-effect(mmap, fs_ro, fs_rw)
 /// Advance the JSON cursor in `b` past one ASCII whitespace byte if present.
+effect(mmap, fs_ro, fs_rw)
 fn w22_gs_verify_examples_manifests_69f776_j_ws_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -125,15 +125,15 @@ fn w22_gs_verify_examples_manifests_69f776_j_ws_step(acc:int, i:int, b:int) -> i
   (jp >= jl || bslice_is_ws(buf_byte(b, jb + jp)) == 0) ? 1 :
   wr_u64_le(b, 8480, jp + 1);
 
-effect(mmap)
 /// Skip leading ASCII whitespace in the JSON input buffer referenced by `b`.
+effect(mmap)
 fn j_ws(b:int) -> int =
   let rem = rd_u64_le(b, 8472) - rd_u64_le(b, 8480) in
   let _r = rem > 0 ? iterate(w22_gs_verify_examples_manifests_69f776_j_ws_step, rem, 0, b) : 0 in
   _r & 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Advance past one byte or escape sequence of a JSON string token in `b`.
+effect(mmap, fs_ro, fs_rw)
 fn w22_gs_verify_examples_manifests_69f776_j_str_step(acc:int, i:int, b:int) -> int =
   // acc: bit 0=done, bit 1=err
   acc != 0 ? acc :
@@ -159,8 +159,8 @@ fn w22_gs_verify_examples_manifests_69f776_j_str_step(acc:int, i:int, b:int) -> 
      2) :
   (_p1 & 0);
 
-effect(mmap)
 /// Skip over a quoted JSON string token starting at the current cursor in `b`.
+effect(mmap)
 fn j_str_skip(b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -170,8 +170,8 @@ fn j_str_skip(b:int) -> int =
   let r = iterate(w22_gs_verify_examples_manifests_69f776_j_str_step, jl - jp, 0, b + (_p1 & 0)) in
   r == 1 ? 1 : 0;
 
-effect(mmap, fs_ro, fs_rw)
 /// Advance the JSON cursor in `b` past one ASCII decimal digit.
+effect(mmap, fs_ro, fs_rw)
 fn j_digits_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -179,8 +179,8 @@ fn j_digits_step(acc:int, i:int, b:int) -> int =
   (jp >= jl || bslice_is_digit(buf_byte(b, jb + jp)) == 0) ? 1 :
   wr_u64_le(b, 8480, jp + 1);
 
-effect(mmap, fs_ro, fs_rw)
 /// Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
+effect(mmap, fs_ro, fs_rw)
 fn j_num_skip(b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -204,8 +204,8 @@ fn j_num_skip(b:int) -> int =
      (let _we = wr_u64_le(b, 8480, pe) in
       let _de = iterate(j_digits_step, jl - pe, 0, b + (_we & 0)) in 1 + (_de & 0))) : 1;
 
-effect(mmap)
 /// Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
+effect(mmap)
 fn j_lit_eq(b:int, pos:int, w4:int, n:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
@@ -213,8 +213,8 @@ fn j_lit_eq(b:int, pos:int, w4:int, n:int) -> int =
   (buf_byte(b, jb + pos) == (w4 & 255) && buf_byte(b, jb + pos + 1) == ((w4 >> 8) & 255) &&
    buf_byte(b, jb + pos + 2) == ((w4 >> 16) & 255) && buf_byte(b, jb + pos + 3) == ((w4 >> 24) & 255)) ? 1 : 0;
 
-effect(mmap)
 /// Advance the JSON skip-parser state stack after completing a value token.
+effect(mmap)
 fn j_val_after(b:int) -> int =
   let sp = rd_u64_le(b, 8528) in
   sp == 0 ? 1 :
@@ -242,8 +242,8 @@ fn j_val_after(b:int) -> int =
    c == 93 ? (let _p = wr_u64_le(b, 8480, jp + 1) in let _sp = wr_u64_le(b, 8528, sp - 1) in 2 + ((_p + _sp) & 0)) :
    (wr_u64_le(b, 8536, 1) | 1));
 
-effect(mmap, fs_ro, fs_rw)
 /// Process one step of the iterative JSON value skipper in `b`.
+effect(mmap, fs_ro, fs_rw)
 fn j_skip_step(acc:int, i:int, b:int) -> int =
   acc == 1 ? 1 :
   rd_u64_le(b, 8536) != 0 ? 1 :
@@ -292,16 +292,16 @@ fn j_skip_step(acc:int, i:int, b:int) -> int =
     (let _p = wr_u64_le(b, 8480, jp + 5) in j_val_after(b + (_p & 0))) :
   (wr_u64_le(b, 8536, 1) | 1);
 
-effect(mmap)
 /// Skip one arbitrary JSON value at the current cursor position in `b`.
+effect(mmap)
 fn j_skip_val(b:int) -> int =
   let _z0 = wr_u64_le(b, 8528, 0) in
   let _z1 = wr_u64_le(b, 8536, 0) in
   let r = iterate(j_skip_step, 65536, 0, b + ((_z0 + _z1) & 0)) in
   (r == 1 && rd_u64_le(b, 8536) == 0 && rd_u64_le(b, 8528) == 0) ? 1 : 0;
 
-effect(mmap)
 /// Validate that the JSON slice at `(b + buf_off, len)` parses as a well-formed JSON object.
+effect(mmap)
 fn json_is_valid_object(b:int, buf_off:int, len:int) -> int =
   let _0 = wr_u64_le(b, 8464, buf_off) in
   let _1 = wr_u64_le(b, 8472, len) in
@@ -316,8 +316,8 @@ fn json_is_valid_object(b:int, buf_off:int, len:int) -> int =
   let _w2 = j_ws(b1 + (_sv & 0)) in
   rd_u64_le(b1 + ((_sv + _w2) & 0), 8480) == (len + (_w2 & 0)) ? 1 : 0;
 
-effect(mmap)
 /// [verify manifests] Find top-level key from b+12048 inside b+262144+obj_s..obj_e via canonical std/codec_json.gs. Sets val_start (b+8592) and val_end (b+8600).
+effect(mmap)
 fn obj_find_key_in_main(b:int, obj_s:int, obj_e:int) -> int =
   obj_e <= obj_s + 3 ? 0 :
   let olen = obj_e - obj_s in
@@ -340,8 +340,8 @@ fn obj_find_key_in_main(b:int, obj_s:int, obj_e:int) -> int =
   let _we = wr_u64_le(b, 8600, ve) in
   1 + ((_ws + _we) & 0);
 
-effect(mmap)
 /// Copy the unquoted interior of JSON string span `[vs, ve)` into the scratch buffer in `b`.
+effect(mmap)
 fn span_to_sbuf(b:int, vs:int, ve:int) -> int =
   (ve < vs + 2 || buf_byte(b, 262144 + vs) != 34 || buf_byte(b, 262144 + ve - 1) != 34) ? 0 :
   let slen = (ve - 1) - (vs + 1) in
@@ -350,70 +350,70 @@ fn span_to_sbuf(b:int, vs:int, ve:int) -> int =
   let _z = buf_set_byte(b + 11280, slen, 0) in
   1 + ((_c + _z) & 0);
 
-effect(mmap)
 /// Write the NUL-terminated key literal `schema` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_schema(b:int) -> int =
   let _0 = bslice_put_u32_le(b, 12048, 1701340019) in let _4 = buf_set_byte(b, 12052, 109) in let _5 = buf_set_byte(b, 12053, 97) in let _6 = buf_set_byte(b, 12054, 0) in (_0+0+0+0+_4+_5+_6) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `documentation` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_documentation(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 8389754676633104228) in
   let _8 = bslice_put_u32_le(b, 12056, 1869182049) in let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
   (_0+0+0+0+0+0+0+0+_8+0+0+0+_c+_d) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `target` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_target(b:int) -> int =
   let _0 = bslice_put_u32_le(b, 12048, 1735549300) in let _4 = buf_set_byte(b, 12052, 101) in let _5 = buf_set_byte(b, 12053, 116) in let _6 = buf_set_byte(b, 12054, 0) in (_0+0+0+0+_4+_5+_6) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `contracts` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_contracts(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 8386654075301556067) in
   let _8 = buf_set_byte(b, 12056, 115) in let _9 = buf_set_byte(b, 12057, 0) in
   (_0+0+0+0+0+0+0+0+_8+_9) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `specification` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_specification(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 7163369285134676083) in
   let _8 = bslice_put_u32_le(b, 12056, 1869182049) in let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
   (_0+0+0+0+0+0+0+0+_8+0+0+0+_c+_d) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `bindings` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_bindings(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 8315736635898489186) in
   let _8 = buf_set_byte(b, 12056, 0) in (_0+0+0+0+0+0+0+0+_8) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `components` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_components(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 7954885741726494563) in
   let _8 = buf_set_byte(b, 12056, 116) in let _9 = buf_set_byte(b, 12057, 115) in
   let _a = buf_set_byte(b, 12058, 0) in (_0+0+0+0+0+0+0+0+_8+_9+_a) & 0;
 
-effect(mmap)
 /// Write the NUL-terminated key literal `manifest` into key buffer `b + 12048`.
+effect(mmap)
 fn set_key_manifest(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 8391162021251277165) in
   let _8 = buf_set_byte(b, 12056, 0) in (_0+0+0+0+0+0+0+0+_8) & 0;
 
-effect(mmap)
 /// Return 1 if the staged path buffer `b + 11280` begins with `gs-code/`.
+effect(mmap)
 fn starts_gs_code_slash(b:int) -> int =
   (buf_u64(b, 11280) == 3415246321998459751) ? 1 : 0;
 
-effect(mmap)
 /// Validate that character `i` of the documentation directory name in `b + 11792` is allowed.
+effect(mmap)
 fn doc_name_chars_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let c = buf_byte(b, 11792 + i) in
   ((c >= 97 && c <= 122) || (c >= 48 && c <= 57) || (i > 0 && c == 45)) ? 1 : 0;
 
-effect(mmap)
 /// Return 1 if the staged documentation directory name in `b + 11792` is non-empty and safe.
+effect(mmap)
 fn valid_doc_dir_name(b:int) -> int =
   let n = bslice_cstr_len(b + 11792, 65536) in
   n == 0 ? 0 :
@@ -422,8 +422,8 @@ fn valid_doc_dir_name(b:int) -> int =
    buf_byte(b, 11800) == 115) ? 0 :
   iterate(doc_name_chars_step, n, 1, b);
 
-effect(write, mmap)
 /// Increment the failure counter in `b + 8520` and emit the `FAIL ` prefix to stdout.
+effect(write, mmap)
 fn fail_pfx(b:int) -> int =
   let _f = wr_u64_le(b, 8520, rd_u64_le(b, 8520) + 1) in
   let _0 = sys_write(1, "FAIL ", 5) in
@@ -431,15 +431,15 @@ fn fail_pfx(b:int) -> int =
   let _2 = sys_write(1, ": ", 2) in
   (_f+_0+_1+_2) & 0;
 
-effect(openat, read, close, write, mmap)
 /// Join the relative path in `b + 11280` under root and verify it contains a valid JSON object.
+effect(openat, read, close, write, mmap)
 fn check_sub_json_obj(b:int) -> int =
   w22_gs_verify_examples_manifests_69f776_join_into(b + 10768, b + 9232, b + 11280) < 0 ? 0 :
   let ssz = w22_gs_verify_examples_manifests_69f776_read_json_file(b, b + 10768, 524288) in
   (ssz < 0 || json_is_valid_object(b, 524288, ssz) == 0) ? 0 : 1;
 
-effect(openat, read, close, write, mmap)
 /// Validate one entry object inside the manifest `components` array.
+effect(openat, read, close, write, mmap)
 fn comp_item_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let ce = rd_u64_le(b, 8632) in
@@ -471,8 +471,8 @@ fn comp_item_step(acc:int, i:int, b:int) -> int =
   (p_after < ce && buf_byte(b6, 262144 + p_after) == 44) ?
     wr_u64_le(b6, 8624, p_after + 1) : 1;
 
-effect(openat, read, close, write, mmap)
 /// Validate all contract entries within the JSON span `[vs, ve)` of a manifest.
+effect(openat, read, close, write, mmap)
 fn validate_contracts(b:int, vs:int, ve:int) -> int =
   let _c = wr_u64_le(b, 8504, rd_u64_le(b, 8504) + 1) in
   let _ws = wr_u64_le(b, 8608, vs) in
@@ -490,8 +490,8 @@ fn validate_contracts(b:int, vs:int, ve:int) -> int =
   check_sub_json_obj(b) == 0 ?
     (let _fp = fail_pfx(b) in let _fm = sys_write(1, "contracts.bindings missing or invalid JSON", 42) in let _fn = sys_write(1, "\n", 1) in (_fp+_fm+_fn) & 0) : 0;
 
-effect(openat, read, close, write, mmap)
 /// Load and validate one example manifest JSON file and its referenced sub-documents.
+effect(openat, read, close, write, mmap)
 fn validate_manifest(b:int) -> int =
   let _m = wr_u64_le(b, 8488, rd_u64_le(b, 8488) + 1) in
   let sz = w22_gs_verify_examples_manifests_69f776_read_json_file(b + (_m & 0), b + 10256, 262144) in
@@ -533,8 +533,8 @@ fn validate_manifest(b:int) -> int =
   let _we = wr_u64_le(b, 8632, cve) in
   (iterate(comp_item_step, 128, 0, b + ((_wp + _we) & 0)) & 0);
 
-effect(openat, read, close, write, mmap)
 /// Inspect one `getdents64` directory entry in `b` during example directory scanning.
+effect(openat, read, close, write, mmap)
 fn w22_gs_verify_examples_manifests_69f776_dent_walk_step(acc:int, i:int, b:int) -> int =
   let nr = rd_u64_le(b, 8552) in
   let pos = rd_u64_le(b, 8560) in
@@ -557,8 +557,8 @@ fn w22_gs_verify_examples_manifests_69f776_dent_walk_step(acc:int, i:int, b:int)
   (jm < 0 || w22_gs_verify_examples_manifests_69f776_path_exists(b, b + 10256) == 0) ? acc :
   (validate_manifest(b) & 0) + acc;
 
-effect(openat, getdents64, read, close, write, mmap)
 /// Read one chunk of `getdents64` entries from the open directory fd in `b` and process them.
+effect(openat, getdents64, read, close, write, mmap)
 fn scan_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let fd = rd_u64_le(b, 8544) in
@@ -569,8 +569,8 @@ fn scan_chunk_step(acc:int, i:int, b:int) -> int =
   let _wk = iterate(w22_gs_verify_examples_manifests_69f776_dent_walk_step, 1024, 0, b + ((_w0 + _w1) & 0)) in
   _wk & 0;
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Verify all example manifests under repository root `root` and print the summary.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w22_gs_verify_examples_manifests_69f776_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
@@ -608,8 +608,8 @@ fn w22_gs_verify_examples_manifests_69f776_run_root(b:int, root:int) -> int =
   let _all = _0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c in
   sys_exit((_all >= 0 && ok == 1) ? 0 : 1);
 
-effect(write, mmap, exit_group)
 /// [verify manifests] Run permanent JSON regression selftests (top-level, escaped quote, nested object, missing key).
+effect(write, mmap, exit_group)
 fn ve_selftest(b:int) -> int =
   let _k = set_key_schema(b) in
   let _j1 = buf_set_u64(b, 262144 + 0, 7020378893159965307) + buf_set_u64(b, 262144 + 7, 9016852207197889121) in
@@ -624,8 +624,8 @@ fn ve_selftest(b:int) -> int =
     (let _w = sys_write(1, "GS_VERIFY_EXAMPLES_MANIFESTS_SELFTEST=PASS 4/4\n", 47) in sys_exit(_w >= 0 ? 0 : 1)) :
     (let _w = sys_write(2, "GS_VERIFY_EXAMPLES_MANIFESTS_SELFTEST=FAIL\n", 43) in sys_exit(_w >= 0 ? 1 : 1));
 
-effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
+effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(2097152) in
   b <= 0 ? sys_exit(1) :

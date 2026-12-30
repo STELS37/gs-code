@@ -9,26 +9,26 @@ fn w30_wal_cold_r_8_u32(x:int) -> int = x & 4294967295;
 // === End inlined leaf helpers ===
 
 
-effect(mmap)
 /// Folds byte kb(ptr, i) into the running 31-bit FNV-1a WAL CRC.
+effect(mmap)
 fn wcg_crc_step(acc:int, i:int, ptr:int) -> int =
   ((acc * 16777619) ^ kb(ptr, i)) & 2147483647;
 
-effect(mmap)
 /// Computes the 31-bit FNV-1a checksum over ptr[0..n) with seed.
+effect(mmap)
 fn wcg_crc(ptr:int, n:int, seed:int) -> int =
   let h = n > 0 ? iterate(wcg_crc_step, n, seed, ptr) : seed in
   h == 0 ? 1 : h;
 
-effect(mmap)
 /// Compares one byte of two staged buffers during iterate.
+effect(mmap)
 fn wcg_eq_step(acc:int, i:int, ctx:int) -> int =
   let a = k_get_u64_le(ctx, 0) in
   let b = k_get_u64_le(ctx, 8) in
   kb(a, i) == kb(b, i) ? acc : 0;
 
-effect(mmap)
 /// Returns 1 if n bytes at buffers a and b match identically.
+effect(mmap)
 fn wcg_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
   let _p0 = k_put_u64_le(ctx, 0, a) in
   let _p1 = k_put_u64_le(ctx, 8, b) in
@@ -36,8 +36,8 @@ fn wcg_bytes_eq(a:int, b:int, n:int, ctx:int) -> int =
   ok + ((_p0 + _p1) & 0);
 
 // Full-read loop via iterate() (ctx+0=fd, +8=buf, +16=target, +20=eof/err)
-effect(mmap, read)
 /// Reads the next chunk into the target buffer until target bytes complete.
+effect(mmap, read)
 fn wcg_read_step(done:int, i:int, ctx:int) -> int =
   let target = k_get_u32_le(ctx, 16) in
   let stopped = k_get_u32_le(ctx, 20) in
@@ -49,8 +49,8 @@ fn wcg_read_step(done:int, i:int, ctx:int) -> int =
   let _s = k_put_u32_le(ctx, 20, r == 0 ? 1 : 2) in
   done + (_s & 0);
 
-effect(mmap, read)
 /// Reads exactly target bytes from fd into buf using scratch context ctx.
+effect(mmap, read)
 fn wcg_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -59,8 +59,8 @@ fn wcg_read_exact(fd:int, buf:int, target:int, ctx:int) -> int =
   got + ((_0 + _1 + _2) & 0);
 
 // Full-write loop via iterate()
-effect(mmap, write)
 /// Writes the next chunk from the source buffer until target bytes complete.
+effect(mmap, write)
 fn wcg_write_step(done:int, i:int, ctx:int) -> int =
   let target = k_get_u32_le(ctx, 16) in
   let stopped = k_get_u32_le(ctx, 20) in
@@ -72,8 +72,8 @@ fn wcg_write_step(done:int, i:int, ctx:int) -> int =
   let _s = k_put_u32_le(ctx, 20, 2) in
   done + (_s & 0);
 
-effect(mmap, write)
 /// Writes all target bytes from buf to fd using scratch context ctx.
+effect(mmap, write)
 fn wcg_write_all(fd:int, buf:int, target:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -82,8 +82,8 @@ fn wcg_write_all(fd:int, buf:int, target:int, ctx:int) -> int =
   put + ((_0 + _1 + _2) & 0);
 
 // Append one aligned WAL record into wal_buf at wal_off; returns next offset.
-effect(mmap)
 /// Appends a framed WAL record with CRC and sequence number to wal_buf.
+effect(mmap)
 fn wcg_append(wal_buf:int, wal_off_cap:int, op_seq:int, key_ptr:int, val_ptr:int, klen_vlen:int) -> int =
   let wal_off = ((wal_off_cap & 4294967295) << 32) >> 32 in
   let wal_cap = wal_off_cap >> 32 in
@@ -104,8 +104,8 @@ fn wcg_append(wal_buf:int, wal_off_cap:int, op_seq:int, key_ptr:int, val_ptr:int
   let _h6 = k_put_u32_le(rec, 24, crc0) in
   (wal_off + aligned_sz) + ((_c0 + _c1 + _h0 + _h2 + _h4 + _h6) & 0);
 
-effect(mmap)
 /// Verifies framing, sequence continuity, and CRC of one WAL record.
+effect(mmap)
 fn wcg_verify_one(wal_buf:int, wal_off:int, file_sz:int, prev_seq:int) -> int =
   let rec = wal_buf + wal_off in
   let avail = file_sz - wal_off in
@@ -124,8 +124,8 @@ fn wcg_verify_one(wal_buf:int, wal_off:int, file_sz:int, prev_seq:int) -> int =
 // Multi-record replay ctx:
 //   +0=wal_buf(u64), +8=file_sz(u32), +12=off(u32),
 //   +16=prev_seq(u32), +20=valid_cnt(u32), +24=halted(u32), +28=last_rc(u32)
-effect(mmap)
 /// Replays and validates the next WAL record during iterate.
+effect(mmap)
 fn wcg_replay_step_fn(acc:int, i:int, ctx:int) -> int =
   let halted = k_get_u32_le(ctx, 24) in
   let wal_buf = k_get_u64_le(ctx, 0) in
@@ -149,8 +149,8 @@ fn wcg_replay_step_fn(acc:int, i:int, ctx:int) -> int =
   let next_acc = do_halt == 0 ? acc + 1 : acc in
   next_acc + ((_no + _ps + _vc + _lh + _lr) & 0);
 
-effect(mmap)
 /// Replays up to max_recs records from wal_buf up to file_sz bytes.
+effect(mmap)
 fn wcg_replay_all(wal_buf:int, file_sz:int, max_recs:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, wal_buf) in
   let _1 = buf_set_u64(ctx, 8, (file_sz & 4294967295) | 0) in
@@ -201,8 +201,8 @@ effect(mmap, mkdirat, proc, openat, write, read, fsync, close, unlinkat) fn wcg_
   let clean = sys_unlinkat(0 - 100, dir + (rt & 0), 512) in
   (rt == 1 && clean == 0) ? 1 : 0;
 
-effect(mmap)
 /// Runs negative corruption tests to ensure damaged WAL records fail closed.
+effect(mmap)
 fn wcg_verify_neg(mem:int, w1:int, w2:int, wal_sz:int) -> int =
   // 1) Corrupt payload byte inside middle record (record 2)
   let orig_mid = kb(mem + 4096, w1 + 28) in

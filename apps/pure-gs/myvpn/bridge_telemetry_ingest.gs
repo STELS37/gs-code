@@ -423,8 +423,8 @@ effect(read, mmap) fn bt_read_step(acc:int, i:int, mem:int) -> int =
   r > 65536 - off ? (acc + (bt_p64(st, 112, 1) & 0)) :
   acc + (bt_p64(st, 0, off + r) & 0);
 
-effect(mmap, read, openat, write, close, exit_group)
 /// Entrypoint: reads KV+lines from stdin, filters noise, appends via O_NOFOLLOW.
+effect(mmap, read, openat, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let cfg = mem + 116352 in

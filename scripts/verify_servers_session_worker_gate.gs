@@ -17,8 +17,8 @@ effect(mmap) fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
 /// Perform pz (effect: mmap).
 effect(mmap) fn pz(b:int, o:int) -> int = let _0 = ksb(b, o, 0) in o + 1 + (_0 & 0);
 
-effect(openat,read,write,close,proc,mmap,exit_group)
 /// Run program prog with stdin inp[0..in_len) and capture output into out_buf.
+effect(openat,read,write,close,proc,mmap,exit_group)
 fn kv_run_stdin(prog:int, inp:int, in_len:int, out_buf:int, out_cap:int, wrk:int) -> int =
   let pin = wrk in
   let pout = wrk + 16 in
@@ -52,15 +52,15 @@ fn kv_run_stdin(prog:int, inp:int, in_len:int, out_buf:int, out_cap:int, wrk:int
   let _w = k_fx_wait4(pid, wst + (_c6 & 0), 0) in
   exec_decode_status(k_get_u32_le(wst, _w & 0));
 
-effect(mmap)
 /// Pack slot_count and flags into the session worker gate header buffer.
+effect(mmap)
 fn kv_pack_hdr(buf:int, slot_count:int, flags:int) -> int =
   let _0 = k_put_u32_le(buf, 0, slot_count) in
   let _1 = k_put_u32_le(buf, 4, flags) in
   8 + ((_0 + _1) & 0);
 
-effect(openat,read,write,fstat,close,proc,mmap,exit_group)
 /// Entry point verifying the server session worker gate.
+effect(openat,read,write,fstat,close,proc,mmap,exit_group)
 fn main() -> int =
   let mem = k_fx_mmap(65536) in
   let st = mem in

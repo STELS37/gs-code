@@ -14,8 +14,8 @@ import "multiarch_seccomp_common.gs";
 /// Return the auto-BPF byte length (488 bytes, 61 instructions).
 fn ma_bpf_bytes() -> int = 488;           // mask=127 auto-BPF: 61 insns * 8 B
 
-effect(mmap)
 /// Emit a minimal ELF64 wrapper embedding a bpf_len-byte filter for arch.
+effect(mmap)
 fn msagw16_ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
   let fsz = 136 + bpf_len in
   let em = (arch == 0) ? 62 : 183 in
@@ -86,8 +86,8 @@ effect(fs_ro, mmap) fn ma_read_gsbf1(dst:int, want_arch:int, want_bytes:int, hdr
   (ok_m != 1 || ok_v != 1 || tot != want_bytes || n0 * 8 != want_bytes) ? (0 - 1) :
   ma_read_exact(dst, tot, st, ctx);
 
-effect(read, fs_ro, write, mmap, exit_group)
 /// Entry point for the multi-architecture seccomp artifact gate.
+effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem < 0) ? 10 : (
