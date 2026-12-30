@@ -100,7 +100,7 @@ effect(mmap) fn lm_cp_goals_step(b: int, i: int) -> int =
 /// Open and read <project_dir> + needle[2048..2048+slen] into arena[8192..].
 effect(mmap, openat, read, close) fn lm_read_file(b: int, dlen: int, slen: int) -> int =
   let b1 = lm_mk_path(b, dlen, slen) in
-  let fd = sys_openat(0 - 100, b1 + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1024, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let nr = sys_read(fd, b1 + 8192, 16384) in
    let _cl = sys_close(fd) in
@@ -109,7 +109,7 @@ effect(mmap, openat, read, close) fn lm_read_file(b: int, dlen: int, slen: int) 
 /// Write cnt bytes from arena[src_off..] to <project_dir> + needle[2048..2048+slen] (0600).
 effect(mmap, openat, write, close) fn lm_write_file(b: int, dlen: int, slen: int, src_off: int, cnt: int) -> int =
   let b1 = lm_mk_path(b, dlen, slen) in
-  let fd = sys_openat(0 - 100, b1 + 1024, 577, 384) in
+  let fd = sys_openat(0 - 100, b1 + 1024, 131649, 384) in
   fd < 0 ? (0 - 1) :
   (let nw = sys_write(fd, b1 + src_off, cnt) in
    let _cl = sys_close(fd) in

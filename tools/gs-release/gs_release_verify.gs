@@ -511,7 +511,7 @@ effect(mmap) fn rv_cmp_hex_step(b:int, i:int) -> int =
 /// Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
 effect(mmap, openat, read, close) fn verify_tarball_sha(b:int) -> int =
   let b2 = copy_argv_z(b, 2, 512, 511) in
-  let fd = sys_openat(0 - 100, b2 + 512, 0, 0) in
+  let fd = sys_openat(0 - 100, b2 + 512, 131072, 0) in
   fd < 0 ? 1 :
   (let sb0 = sys_mmap_rw(12582912) in
    let _f0 = buf_set_u64(sb0, 1032, fd) in
@@ -536,7 +536,7 @@ effect(mmap, openat, read, write, close) fn main() -> int =
   (argc != 2 ? (argc != 3 ? 1 : 0) : 0) != 0 ? 1 :
   (let b0 = sys_mmap_rw(262144) in
    let b1 = copy_argv_z(b0, 1, 0, 511) in
-   let fd = sys_openat(0 - 100, b1, 0, 0) in
+   let fd = sys_openat(0 - 100, b1, 131072, 0) in
    fd < 0 ? 1 :
    (let nr = sys_read(fd, b1 + 4096, 65536) in
     let _cl = sys_close(fd) in

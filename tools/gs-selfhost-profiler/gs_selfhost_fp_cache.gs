@@ -129,7 +129,7 @@ effect(openat, read, write, close, mmap) fn fp_check_or_write_key(b:int, cur_key
       1 + ((_enc + _cl + _w) & 0)
     )
   ) : (
-    let wfd = sys_openat(0 - 100, ".gs-cache/selfhost-fp.key\0", 577, 420) in
+    let wfd = sys_openat(0 - 100, ".gs-cache/selfhost-fp.key\0", 131649, 420) in
     wfd < 0 ? (
       let _w = sys_write(1, "FP_CACHE_KEY_WRITE_ERR\n", 23) in
       1 + ((_enc + _w) & 0)

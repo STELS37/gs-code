@@ -291,14 +291,14 @@ effect(proc, mmap, fs_ro, fs_rw, fstat, pipe2, fork, dup2, close, execve, read, 
   let state_off = 5120 in
   let lock_off = 5632 in
   let _s1 = cq_join(b, qdir_off, 1184, state_off) in
-  let fd_s = sys_openat(0 - 100, b + state_off, 0, 0) in
+  let fd_s = sys_openat(0 - 100, b + state_off, 131072, 0) in
   fd_s >= 0 ?
     (let _c = sys_close(fd_s) in 0) :
     (let _l1 = cq_join(b, qdir_off, 1152, lock_off) in
-     let fd_l = sys_openat(0 - 100, b + lock_off, 66, 384) in
+     let fd_l = sys_openat(0 - 100, b + lock_off, 131138, 384) in
      fd_l < 0 ? 1 :
      (let _fl = sys_flock(fd_l, 2) in
-      let fd_s2 = sys_openat(0 - 100, b + state_off, 0, 0) in
+      let fd_s2 = sys_openat(0 - 100, b + state_off, 131072, 0) in
       let rc = fd_s2 >= 0 ? (let _c2 = sys_close(fd_s2) in 0) : cq_run_sub1(b, 1072, qdir_off, 1) in
       let _ul = sys_flock(fd_l, 8) in
       let _cl = sys_close(fd_l) in

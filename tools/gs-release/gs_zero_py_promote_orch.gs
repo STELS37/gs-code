@@ -115,7 +115,7 @@ effect(mmap) fn op_mk_path(b: int, dlen: int, slen: int) -> int =
 effect(mmap, openat, read, close) fn op_read_sums(b: int, dlen: int) -> int =
   let sl = op_suf_sums(b) in
   let b1 = op_mk_path(b, dlen, sl) in
-  let fd = sys_openat(0 - 100, b1 + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1024, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let nr = sys_read(fd, b1 + 8192, 16384) in
    let _cl = sys_close(fd) in
@@ -123,7 +123,7 @@ effect(mmap, openat, read, close) fn op_read_sums(b: int, dlen: int) -> int =
 
 /// Read git ref file at arena[7168..] into arena[24576..]. Returns bytes or -1.
 effect(mmap, openat, read, close) fn op_read_ref(b: int) -> int =
-  let fd = sys_openat(0 - 100, b + 7168, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 7168, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let nr = sys_read(fd, b + 24576, 128) in
    let _cl = sys_close(fd) in
@@ -243,7 +243,7 @@ effect(mmap, openat, read, write, close, fstat) fn main() -> int =
    (let dexp = op_atoi(b0, 6400, elen) in
     let dact = op_atoi(b0, 6656, alen) in
     (dexp < 0 || dact < 0) ? (let _e = op_em_args(b0) in 1) :
-    (let lfd = sys_openat(0 - 100, b0 + 5120, 0, 0) in
+    (let lfd = sys_openat(0 - 100, b0 + 5120, 131072, 0) in
      lfd < 0 ? (let _e = op_em_lopen(b0) in 1) :
      (let fl = sys_flock(lfd, 6) in
       fl != 0 ? (let _cl = sys_close(lfd) in let _e = op_em_lbusy(b0) in 1) :

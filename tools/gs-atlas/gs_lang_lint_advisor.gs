@@ -320,7 +320,7 @@ effect(mmap, openat, read, write, close) fn main() -> int =
   cli_argc() != 2 ? 2 :
   (let b0 = sys_mmap_rw(4194304) in
    let b1 = copy_argv_z(b0, 1, 0, 511) in
-   let fd = sys_openat(0 - 100, b1, 0, 0) in
+   let fd = sys_openat(0 - 100, b1, 131072, 0) in
    fd < 0 ? 2 :
    (let nread = sys_read(fd, b1 + 4096, 1048576) in
     let _cl = sys_close(fd) in

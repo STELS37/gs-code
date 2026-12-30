@@ -543,7 +543,7 @@ effect(mmap, openat, write, close) fn ri_write_owner(b: int, pid: int, epoch: in
   let _o8 = ri_append(b, out, 184, 1024, tl) in
   let _oc = ri_append_ch(b, out, 184, 125) in
   let _on = ri_append_ch(b, out, 184, 10) in
-  let fd = sys_openat(0 - 100, b + 896, 577, 384) in
+  let fd = sys_openat(0 - 100, b + 896, 131649, 384) in
   fd < 0 ? fd :
   (let _w = sys_write(fd, b + out, buf_u64(b, 184)) in
    let _c = sys_close(fd) in
@@ -607,7 +607,7 @@ effect(mmap, openat, read, close) fn ri_build_envp(b: int) -> int =
   let _c2 = ri_append(b, 3584, 184, 768, sl) in
   let _e4 = ri_str_env_path(b, 4096) in
   let _pe = ri_str_proc_env(b, 1024) in
-  let fd = sys_openat(0 - 100, b + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 1024, 131072, 0) in
   let _r0 = ri_put64(b, 220, fd) in
   let _r1 = ri_put64(b, 228, 0) in
   let _r2 = ri_put64(b, 236, 0) in
@@ -707,7 +707,7 @@ effect(mmap, openat, close, unlinkat) fn ri_rm_tree_step(b: int, i: int) -> int 
   let top = buf_u64(b, 24) in
   top <= 0 ? b :
   (let dir_off = 212992 + (top - 1) * 512 in
-   let fd = sys_openat(0 - 100, b + dir_off, 65536, 0) in
+   let fd = sys_openat(0 - 100, b + dir_off, 196608, 0) in
    fd < 0 ? ri_put64(b, 24, top - 1) :
    (let nread = sys_getdents64(fd, b + 196608, 16384) in
     let _cl = sys_close(fd) in

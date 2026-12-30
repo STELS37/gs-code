@@ -437,7 +437,7 @@ effect(mmap, openat, fs_ro, close) fn hes_emit_symlink(b: int, plen: int) -> int
   let rn = sys_readlink(b + 4096, b + 6144, 511) in
   rn <= 0 ? (let _d = buf_set_u64(b, 32, 1) in b) :
   (let _z = buf_set_byte(b, 6144 + rn, 0) in
-   let tfd = sys_openat(0 - 100, b + 6144, 0, 0) in
+   let tfd = sys_openat(0 - 100, b + 6144, 131072, 0) in
    tfd < 0 ? (let _d = buf_set_u64(b, 32, 1) in b) :
    (let _cl = sys_close(tfd) in
     hes_format_symlink(b, plen, rn)));
@@ -469,7 +469,7 @@ effect(mmap) fn hes_format_reg(b: int, plen: int) -> int =
 
 /// Process one regular file entry: compute FNV-1a-64 hex digest, emit JSONL + TSV.
 effect(mmap, openat, read, close) fn hes_emit_reg(b: int, plen: int) -> int =
-  let fd = sys_openat(0 - 100, b + 4096, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 4096, 131072, 0) in
   fd < 0 ? (let _d = buf_set_u64(b, 32, 1) in b) :
   (let nr = sys_read(fd, b + 8192, 8192) in
    let _cl = sys_close(fd) in
@@ -493,7 +493,7 @@ effect(mmap, openat, read, write, close, fs_ro) fn hes_run_scan(b: int) -> int =
   let b0 = hes_copy_argv_z(b, 2, 1536, 511) in
   let b1 = hes_copy_argv_z(b0, 3, 2048, 511) in
   let b2 = hes_copy_argv_z(b1, 4, 2560, 511) in
-  let dfd = sys_openat(0 - 100, b2 + 1536, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b2 + 1536, 196608, 0) in
   dfd < 0 ? 1 :
   (let nr = sys_getdents64(dfd, b2 + 16384, 65536) in
    let _cl = sys_close(dfd) in
@@ -509,11 +509,11 @@ effect(mmap, openat, read, write, close, fs_ro) fn hes_run_scan(b: int) -> int =
     let b4 = iterate(hes_sort_outer, cnt, b3) in
     let b5 = iterate(hes_emit_entry, cnt, b4) in
     buf_u64(b5, 32) != 0 ? 1 :
-    (let jfd = sys_openat(0 - 100, b5 + 2048, 577, 384) in
+    (let jfd = sys_openat(0 - 100, b5 + 2048, 131649, 384) in
      jfd < 0 ? 1 :
      (let _jw = sys_write(jfd, b5 + 147456, buf_u64(b5, 40)) in
       let _jc = sys_close(jfd) in
-      let tfd = sys_openat(0 - 100, b5 + 2560, 577, 384) in
+      let tfd = sys_openat(0 - 100, b5 + 2560, 131649, 384) in
       tfd < 0 ? 1 :
       (let _tw = sys_write(tfd, b5 + 409600, buf_u64(b5, 48)) in
        let _tc = sys_close(tfd) in
@@ -537,13 +537,13 @@ effect(mmap, openat, fs_ro, close) fn hes_verify_symlink(b: int) -> int =
   rn <= 0 ? (let _f = buf_set_u64(b, 72, 1) in b) :
   (let _z = buf_set_byte(b, 6144 + rn, 0) in
    hes_streq(b, 6144, 4608, 511) == 0 ? (let _f = buf_set_u64(b, 72, 1) in b) :
-   (let tfd = sys_openat(0 - 100, b + 6144, 0, 0) in
+   (let tfd = sys_openat(0 - 100, b + 6144, 131072, 0) in
     tfd < 0 ? (let _f = buf_set_u64(b, 72, 1) in b) :
     (let _cl = sys_close(tfd) in b)));
 
 /// Verify regular file at b+4096 matches expected FNV-1a-64 hex digest at b+4608.
 effect(mmap, openat, read, close) fn hes_verify_reg(b: int) -> int =
-  let fd = sys_openat(0 - 100, b + 4096, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 4096, 131072, 0) in
   fd < 0 ? (let _f = buf_set_u64(b, 72, 1) in b) :
   (let nr = sys_read(fd, b + 8192, 8192) in
    let _cl = sys_close(fd) in
@@ -596,7 +596,7 @@ effect(mmap, openat, read, fs_ro, close) fn hes_verify_line(b: int, i: int) -> i
 /// Execute --verify <edges_tsv> fail-closed verification mode.
 effect(mmap, openat, read, fs_ro, close) fn hes_run_verify(b: int) -> int =
   let b0 = hes_copy_argv_z(b, 2, 1536, 511) in
-  let fd = sys_openat(0 - 100, b0 + 1536, 0, 0) in
+  let fd = sys_openat(0 - 100, b0 + 1536, 131072, 0) in
   fd < 0 ? 1 :
   (let nr = sys_read(fd, b0 + 540672, 260000) in
    let _cl = sys_close(fd) in
@@ -667,7 +667,7 @@ effect(mmap, openat, read, write, close) fn hes_run_impact(b: int) -> int =
   let b1 = hes_copy_argv_z(b0, 3, 2048, 255) in
   let nlen = hes_cstr_len(b1, 2048, 255) in
   let _nl = buf_set_u64(b1, 264, nlen) in
-  let fd = sys_openat(0 - 100, b1 + 1536, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1536, 131072, 0) in
   fd < 0 ? 1 :
   (let nr = sys_read(fd, b1 + 540672, 260000) in
    let _cl = sys_close(fd) in

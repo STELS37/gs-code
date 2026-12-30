@@ -320,7 +320,7 @@ effect(mmap, openat, read, close, fork, pipe2, dup2, execve, wait4, exit) fn run
      (let _c1 = sys_close(rfd) in
       let _d1 = sys_dup2(wfd, 1) in
       let _c2 = sys_close(wfd) in
-      let dn = sys_openat(0 - 100, b + 20480, 1, 0) in
+      let dn = sys_openat(0 - 100, b + 20480, 131073, 0) in
       let _d2 = dn >= 0 ? sys_dup2(dn, 2) : 0 in
       let _c3 = dn >= 0 ? sys_close(dn) : 0 in
       let _ex = sys_execve(b + path_off, b + 3200, b + 3232) in
@@ -448,7 +448,7 @@ effect(mmap, openat, read, write, close, fork, pipe2, dup2, execve, wait4, exit,
   let ac = cli_argc() in
   let b2 = ac > 1 ? iterate(parse_arg_step, ac - 1, b1) : b1 in
   buf_u64(b2, 1168) != 0 ? err_bad_arg(b2) :
-  (let fd_chk = sys_openat(0 - 100, b2 + 2048, 0, 0) in
+  (let fd_chk = sys_openat(0 - 100, b2 + 2048, 131072, 0) in
    fd_chk < 0 ? err_missing_bin(b2) :
    (let _cl = sys_close(fd_chk) in
     let cd = sys_chdir(b2) in

@@ -151,7 +151,7 @@ effect(mmap) fn pf_join(b: int, dir_off: int, rel_off: int, dst: int) -> int =
 
 /// Return 1 if path at arena[off] is readable via openat(O_RDONLY).
 effect(mmap, fs_ro, close) fn pf_exists(b: int, off: int) -> int =
-  let fd = sys_openat(0 - 100, b + off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + off, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1);
 
 /// Monotonic clock seconds via sys_clock_gettime(CLOCK_MONOTONIC=1).
@@ -540,7 +540,7 @@ effect(mmap, fs_ro, close, clock_gettime, nanosleep) fn pf_lock_step(b: int, i: 
 
 /// Handle --lock-wait <sec> using native flock + CLOCK_MONOTONIC.
 effect(mmap, fs_ro, close, write, clock_gettime, nanosleep) fn pf_do_lock_wait(b: int, max_sec: int) -> int =
-  let fd = sys_openat(0 - 100, b + 1088, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 1088, 131072, 0) in
   fd < 0 ?
     (let _a = pf_emit_lw_pfx(b) in
      let _z = pf_itoa(b, 0, 6656) in

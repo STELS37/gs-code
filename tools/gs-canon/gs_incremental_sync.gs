@@ -264,7 +264,7 @@ effect(mmap) fn gis_init_strs(b:int) -> int =
 
 /// gs_inc_sync: read file into b+dst_off, returns byte count or -1.
 effect(openat, read, close, mmap) fn gis_read_file(b:int, path_ptr:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, b + dst_off, max_len) in
   let _cl = sys_close(fd) in
@@ -281,7 +281,7 @@ effect(mmap) fn gis_build_tmp_path(b:int, path_ptr:int, plen:int) -> int =
 effect(openat, write, fsync, close, rename, unlink, mmap) fn gis_atomic_write(b:int, path_ptr:int, off:int, n:int) -> int =
   let plen = gis_cstr_len(path_ptr, 500) in
   let _tp = gis_build_tmp_path(b, path_ptr, plen) in
-  let fd = sys_openat(0 - 100, b + 7168 + (_tp & 0), 577, 420) in
+  let fd = sys_openat(0 - 100, b + 7168 + (_tp & 0), 131649, 420) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, b + off, n) in
   let fs = sys_fsync(fd) in

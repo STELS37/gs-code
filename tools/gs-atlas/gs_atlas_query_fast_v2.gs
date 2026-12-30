@@ -557,7 +557,7 @@ effect(mmap, openat, read, close, write) fn main() -> int =
     let _cap = buf_set_u64(b1, 344, 4128768) in
     mode == 3 ?
       (let b2 = build_boot_path(b1) in
-       let fd = sys_openat(0 - 100, b2, 0, 0) in
+       let fd = sys_openat(0 - 100, b2, 131072, 0) in
        fd < 0 ? 1 :
        (let _fd = buf_set_u64(b2, 336, fd) in
         let _tr = buf_set_u64(b2, 320, 0) in
@@ -573,7 +573,7 @@ effect(mmap, openat, read, close, write) fn main() -> int =
       let is_op = (mode == 2 && is_query_open(b2, qlen) == 1) ? 1 : 0 in
       let _op = buf_set_u64(b2, 424, is_op) in
       let b3 = mode == 2 ? build_roadmap_path(b2) : build_bucket_path(b2, mode, calc_fnv32(b2, qlen) & 255) in
-      let fd = sys_openat(0 - 100, b3, 0, 0) in
+      let fd = sys_openat(0 - 100, b3, 131072, 0) in
       fd < 0 ? 1 :
       (let _fd = buf_set_u64(b3, 336, fd) in
        let _tr = buf_set_u64(b3, 320, 0) in

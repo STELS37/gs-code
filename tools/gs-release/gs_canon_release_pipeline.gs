@@ -562,7 +562,7 @@ effect(mmap, openat, read, write, close) fn main() -> int =
    let plen = buf_u64(b1, 1424) in
    is_gs_ext(b1, plen) == 0 ?
      (let _fx = buf_set_u64(b1, 1080, 1) in emit_fail(b1, 1)) :
-   (let fd = sys_openat(0 - 100, b1, 0, 0) in
+   (let fd = sys_openat(0 - 100, b1, 131072, 0) in
     fd < 0 ? 1 :
     (let nread = sys_read(fd, b1 + 4096, 2097152) in
      let _cl = sys_close(fd) in

@@ -554,7 +554,7 @@ effect(mmap, openat, read, write, close) fn main() -> int =
   mode == 1 ? emit_selftest_ok(bp) :
   mode == 2 ? 2 :
   (let b1 = buf_u64(bp, 1816) == 0 ? write_def_roadmap(zero_512(bp, 0)) : bp in
-   let fd = sys_openat(0 - 100, b1, 0, 0) in
+   let fd = sys_openat(0 - 100, b1, 131072, 0) in
    fd < 0 ? 1 :
    (let nread = sys_read(fd, b1 + 4096, 1048576) in
     let _cl = sys_close(fd) in
@@ -566,7 +566,7 @@ effect(mmap, openat, read, write, close) fn main() -> int =
      let b3 = n <= 0 ? b2 : iterate(build_node_deps_step, n, b2) in
      let b4 = n <= 0 ? b3 : iterate(kahn_step, n, b3) in
      let b5 = buf_u64(b4, 1824) == 1 ?
-       (let rfd = sys_openat(0 - 100, b4 + 512, 0, 0) in
+       (let rfd = sys_openat(0 - 100, b4 + 512, 131072, 0) in
         rfd < 0 ? b4 :
         (let rr = sys_read(rfd, b4 + 1052672, 524288) in
          let _rc = sys_close(rfd) in

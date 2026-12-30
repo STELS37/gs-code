@@ -115,7 +115,7 @@ effect(mmap, read) fn slurp_step(b: int, i: int) -> int =
 
 /// Read entire file at NUL-terminated path arena[path_off] into arena[dst..dst+cap).
 effect(mmap, openat, read, close) fn slurp_file(b: int, path_off: int, dst: int, cap: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let _f = buf_set_u64(b, 72, fd) in
    let _c = buf_set_u64(b, 80, dst) in
@@ -314,7 +314,7 @@ effect(mmap) fn emit_gsbi_pool_line(b: int, i: int) -> int =
 
 /// Write bytes of output buffer [18939904..18939904+total) to fd in one call.
 effect(openat, write, close) fn write_out_file(b: int, path_off: int, total: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 577, 420) in
+  let fd = sys_openat(0 - 100, b + path_off, 131649, 420) in
   fd < 0 ? 1 :
   (let _w = sys_write(fd, b + 18939904, total) in
    let _c = sys_close(fd) in

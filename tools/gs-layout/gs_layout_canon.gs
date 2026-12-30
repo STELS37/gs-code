@@ -119,7 +119,7 @@ effect(mmap) fn lc_dent_step(b: int, _idx: int) -> int =
 effect(mmap, openat, getdents64, close) fn lc_scan_dir(b: int, dlen: int) -> int =
   let b1 = iterate(lc_cp_dir_step, dlen, b) in
   let _z = lc_wr_u8(b1, 1024 + dlen, 0) in
-  let dfd = sys_openat(0 - 100, b1 + 1024, 65536, 0) in
+  let dfd = sys_openat(0 - 100, b1 + 1024, 196608, 0) in
   dfd < 0 ? 3 :
   (let nr = sys_getdents64(dfd, b1 + 40960, 16384) in
    let _cl = sys_close(dfd) in
@@ -135,7 +135,7 @@ effect(mmap, openat, getdents64, close) fn lc_scan_dir(b: int, dlen: int) -> int
 /// Open and read <project_dir> + needle[2048..2048+slen] into arena[8192..]. Returns bytes read or -1.
 effect(mmap, openat, read, close) fn lc_read_file(b: int, dlen: int, slen: int) -> int =
   let b1 = lc_mk_path(b, dlen, slen) in
-  let fd = sys_openat(0 - 100, b1 + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1024, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let nr = sys_read(fd, b1 + 8192, 16384) in
    let _cl = sys_close(fd) in

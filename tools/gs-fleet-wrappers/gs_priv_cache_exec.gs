@@ -695,7 +695,7 @@ fn mounts_read_step(b:int, i:int) -> int =
 
 /// Return 1 if /proc/self/mounts shows <tmp> mounted as tmpfs, else 0.
 effect(open, read, close) fn vartmp_is_tmpfs(b:int) -> int =
-  let fd = sys_openat(0 - 100, lit_proc_mounts(b), 0, 0) in
+  let fd = sys_openat(0 - 100, lit_proc_mounts(b), 131072, 0) in
   fd < 0 ? 0 :
   let _0 = sset(b, 21, 0) + sset(b, 28, fd) + sset(b, 29, 0) in
   let _1 = iterate(mounts_read_step, 128, b + _0) in
@@ -704,7 +704,7 @@ effect(open, read, close) fn vartmp_is_tmpfs(b:int) -> int =
 
 /// Selftest child probe: write marker, verify exists, verify <tmp> is tmpfs.
 effect(open, read, write, close, stat) fn run_probe_write(b:int, marker:int) -> int =
-  let fd = sys_openat(0 - 100, marker, 577, 420) in
+  let fd = sys_openat(0 - 100, marker, 131649, 420) in
   fd < 0 ? 1 :
   let p = b + 56384 in
   let _s = wb(p, 0, 115) + wb(p, 1, 101) + wb(p, 2, 108) + wb(p, 3, 102) + wb(p, 4, 116) + wb(p, 5, 101) + wb(p, 6, 115) + wb(p, 7, 116) + wb(p, 8, 10) in
@@ -718,7 +718,7 @@ effect(open, read, write, close, stat) fn run_probe_write(b:int, marker:int) -> 
 effect(open, read, close) fn run_probe_bind(b:int, probe:int) -> int =
   let tm = vartmp_is_tmpfs(b) in
   tm != 1 ? 1 :
-  let fd = sys_openat(0 - 100, probe, 0, 0) in
+  let fd = sys_openat(0 - 100, probe, 131072, 0) in
   fd < 0 ? 1 :
   let nr = sys_read(fd, b + 131072, 64) in
   let _cl = sys_close(fd) in
@@ -793,7 +793,7 @@ fn run_selftest(b:int, envp:int) -> int =
   let probe = b + 18432 in
   let n0 = cstrcpy(b, probe, bdir, 4000) in
   let _n1 = wb(probe, n0, 47) + wb(probe, n0 + 1, 112) + wb(probe, n0 + 2, 114) + wb(probe, n0 + 3, 111) + wb(probe, n0 + 4, 98) + wb(probe, n0 + 5, 101) + wb(probe, n0 + 6, 0) in
-  let pfd = sys_openat(0 - 100, probe, 577, 420) in
+  let pfd = sys_openat(0 - 100, probe, 131649, 420) in
   pfd < 0 ? (let _rm = sys_rmdir(bdir) in 1 + zmask(_rm)) :
   let tp = b + 56384 in
   let _tp = wb(tp, 0, 98) + wb(tp, 1, 105) + wb(tp, 2, 110) + wb(tp, 3, 100) + wb(tp, 4, 95) + wb(tp, 5, 111) + wb(tp, 6, 107) + wb(tp, 7, 10) in

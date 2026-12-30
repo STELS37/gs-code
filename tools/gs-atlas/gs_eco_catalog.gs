@@ -124,7 +124,7 @@ effect(mmap, read) fn read_loop_step(b: int, i: int) -> int =
 
 /// Open path at path_off and read up to maxn bytes into dst_off; return bytes read.
 effect(mmap, openat, read, close) fn slurp_file(b: int, path_off: int, dst_off: int, maxn: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let _fd = buf_set_u64(b, 104, fd) in
    let _ds = buf_set_u64(b, 112, dst_off) in

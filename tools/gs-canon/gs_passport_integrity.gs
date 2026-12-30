@@ -302,7 +302,7 @@ effect(openat, close, getdents64, mmap) fn sum_dir_step(sum:int, iter:int, b:int
 /// gs_passport_integrity: sum mp dir [effect(openat, close, getdents64, mmap)] (b, is_dir) -> int =.
 effect(openat, close, getdents64, mmap) fn sum_mp_dir(b:int, is_dir:int) -> int =
   let _d = set_dir_from_path(b, is_dir) in
-  let dfd = sys_openat(0 - 100, b + 4864 + (_d & 0), 65536, 0) in
+  let dfd = sys_openat(0 - 100, b + 4864 + (_d & 0), 196608, 0) in
   dfd < 0 ? (0 - 1) :
   let _fd = st_set(b, 6084, dfd) in
   let _dn = st_set(b, 6088, 0) in
@@ -394,7 +394,7 @@ effect(mmap) fn build_tmp_path(b:int, path_ptr:int, plen:int) -> int =
 effect(openat, write, fsync, close, rename, unlink, mmap) fn atomic_write_buf(b:int, path_ptr:int, off:int, n:int) -> int =
   let plen = cstr_len(b, path_ptr, 510) in
   let _tp = build_tmp_path(b, path_ptr, plen) in
-  let fd = sys_openat(0 - 100, b + 3211904 + (_tp & 0), 577, 420) in
+  let fd = sys_openat(0 - 100, b + 3211904 + (_tp & 0), 131649, 420) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, b + off, n) in
   let fs = sys_fsync(fd) in
@@ -1336,7 +1336,7 @@ effect(openat, write, fsync, close, rename, unlink, mmap) fn mig_shard_step(acc:
   let dlen = st_get(b, 3211336) in
   let sp_len = build_shard_path(b, dptr, dlen, sh) in
   let _tp = build_tmp_path(b, b + 3211392, sp_len) in
-  let fd = sys_openat(0 - 100, b + 3211904 + (_tp & 0), 577, 420) in
+  let fd = sys_openat(0 - 100, b + 3211904 + (_tp & 0), 131649, 420) in
   fd < 0 ? (0 - 1) :
   let _cs = st_set(b, 3211292, sh) in
   let _fd = st_set(b, 3211300, fd) in

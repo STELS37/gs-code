@@ -234,7 +234,7 @@ effect(mmap) fn scan_buf_step(b: int, i: int) -> int =
 
 /// Open path at arena[path_off], read up to 384 KiB into arena[131072], scan lines.
 effect(mmap, openat, read, close) fn scan_file(b: int, path_off: int, is_host: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
   fd < 0 ? 0 - 1 :
   (let n = sys_read(fd, b + 131072, 393000) in
    let _cl = sys_close(fd) in

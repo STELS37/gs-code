@@ -411,7 +411,7 @@ effect(read, mmap) fn zcq_read_step(b:int, _i:int) -> int =
 
 /// Read entire file at NUL-terminated path b+path_off into b+dst_off (max maxn); returns bytes read or -1.
 effect(openat, read, close, mmap) fn zcq_read_file(b:int, path_off:int, dst_off:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let _0 = zcq_put64(b, 1744, fd) in
    let _1 = zcq_put64(b, 1752, dst_off) in
@@ -423,7 +423,7 @@ effect(openat, read, close, mmap) fn zcq_read_file(b:int, path_off:int, dst_off:
 
 /// Atomically write len bytes from b+src_off to b+path_off via O_WRONLY|O_CREAT|O_TRUNC + fsync.
 effect(openat, write, fsync, close, mmap) fn zcq_write_file(b:int, path_off:int, src_off:int, len:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 577, mode) in
+  let fd = sys_openat(0 - 100, b + path_off, 131649, mode) in
   fd < 0 ? (0 - 1) :
   (let nw = len > 0 ? sys_write(fd, b + src_off, len) : 0 in
    let _fs = sys_fsync(fd) in
@@ -1409,7 +1409,7 @@ effect(getdents64, mmap) fn zcq_dir_cnt_chunk(b:int, _i:int) -> int =
 
 /// Count .json files inside NUL-terminated directory b+path_off.
 effect(openat, getdents64, close, mmap) fn zcq_count_json_dir(b:int, path_off:int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 65536, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 196608, 0) in
   fd < 0 ? 0 :
   (let _0 = zcq_put64(b, 1800, fd) in
    let _1 = zcq_put64(b, 1792, 0) in
@@ -2330,7 +2330,7 @@ fn zcq_spawn_ex(b:int, bin_off:int, ap_off:int, cap:int, use_chdir:int) -> int =
      let _d1 = cap != 0 ? sys_dup2(wfd, 1) :
        (let ne = lit_dev_null(b, 1321216 + 192) in
         let _nz = zcq_wr8(b, ne, 0) in
-        let dfd = sys_openat(0 - 100, b + 1321216 + 192, 1, 0) in
+        let dfd = sys_openat(0 - 100, b + 1321216 + 192, 131073, 0) in
         dfd >= 0 ? (let _dd = sys_dup2(dfd, 1) in sys_close(dfd)) : 0) in
      let _c1 = cap != 0 ? sys_close(rfd) : 0 in
      let _c2 = cap != 0 ? sys_close(wfd) : 0 in
@@ -2619,7 +2619,7 @@ fn zcq_cmd_flush(b:int) -> int =
   (buf_u64(b, 1896) != 0 || sp_l == 0 || repo_l == 0 || lock_l == 0 || lto < 0) ? 2 :
   (let _es = zcq_ensure_spool(b, 2048, sp_l) in
    let _lz = zcq_wr8(b, 3328 + lock_l, 0) in
-   let lfd = sys_openat(0 - 100, b + 3328, 66, 384) in
+   let lfd = sys_openat(0 - 100, b + 3328, 131138, 384) in
    lfd < 0 ? 1 :
    (let lw0 = zcq_now_ns(b, 1) in
     let got = zcq_acquire_flock(b, lfd, lto) in
@@ -2633,7 +2633,7 @@ fn zcq_cmd_flush(b:int) -> int =
      let _c4 = zcq_put64(b, 376800, 0) in
      let _c5 = zcq_put64(b, 507896, 0) in
      let _p0 = zcq_mk_sub(b, 2048, sp_l, 41280, 0) in
-     let dfd = sys_openat(0 - 100, b + 41280, 65536, 0) in
+     let dfd = sys_openat(0 - 100, b + 41280, 196608, 0) in
      let _sc = dfd < 0 ? b :
        (let _d0 = zcq_put64(b, 1800, dfd) in
         let _d1 = zcq_put64(b, 1808, 0) in

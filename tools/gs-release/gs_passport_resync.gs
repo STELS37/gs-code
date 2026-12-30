@@ -278,7 +278,7 @@ effect(openat, write, fsync, close, rename, unlink, mmap) fn pr_sc_save(b:int, c
   let _1 = pr_memcpy(b, b + 6816, b + 6304, clen) in
   let _2 = bslice_pack8(b, 6816 + clen, 1852399918, 4) in
   let _3 = buf_set_byte(b, 6816 + clen + 4, 0) in
-  let fd = sys_openat(0 - 100, b + 6816, 577, 420) in
+  let fd = sys_openat(0 - 100, b + 6816, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let wr = sys_write(fd, b + 4300000, 262176) in
   let fs = wr == 262176 ? sys_fsync(fd) : (0 - 1) in
@@ -558,7 +558,7 @@ effect(mmap) fn pr_build_tmp_path(b:int, plen:int) -> int =
 effect(openat, write, fsync, close, rename, unlink, mmap) fn pr_atomic_write(b:int, plen:int) -> int =
   let out_len = pr_get(b, 6000) in
   let _tp = pr_build_tmp_path(b, plen) in
-  let fd = sys_openat(0 - 100, b + 4864, 577, 420) in
+  let fd = sys_openat(0 - 100, b + 4864, 131649, 420) in
   fd < 0 ? (0 - 1) :
   let wr = pr_write_all(fd, b, out_len) in
   let fs = wr == out_len ? sys_fsync(fd) : (0 - 1) in

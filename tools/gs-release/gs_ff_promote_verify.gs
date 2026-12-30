@@ -115,7 +115,7 @@ effect(mmap) fn pv_mk_path(b: int, dlen: int, slen: int) -> int =
 effect(mmap, openat, read, close) fn pv_read_sums(b: int, dlen: int) -> int =
   let sl = pv_suf_sums(b) in
   let b1 = pv_mk_path(b, dlen, sl) in
-  let fd = sys_openat(0 - 100, b1 + 1024, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1024, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let nr = sys_read(fd, b1 + 8192, 16384) in
    let _cl = sys_close(fd) in

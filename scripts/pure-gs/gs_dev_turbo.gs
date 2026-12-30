@@ -283,7 +283,7 @@ effect(mmap) fn find_byte(b:int, start:int, len:int, ch:int) -> int =
 
 /// Reads an entire file at path_ptr into b[dst_off..], returning byte count or -1.
 effect(openat, read, close, mmap) fn read_file_to(b:int, path_ptr:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, b + dst_off, max_len) in
   let _cl = sys_close(fd) in

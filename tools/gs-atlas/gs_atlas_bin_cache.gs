@@ -115,7 +115,7 @@ effect(mmap, read) fn gac_slurp_step(b: int, i: int) -> int =
 
 /// Read entire file at NUL-terminated path arena[path_off] into arena[dst..dst+cap).
 effect(mmap, openat, read, close) fn gac_slurp_file(b: int, path_off: int, dst: int, cap: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 0, 0) in
+  let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let _f = buf_set_u64(b, 72, fd) in
    let _c = buf_set_u64(b, 80, dst) in
@@ -314,7 +314,7 @@ effect(mmap) fn gac_emit_gsbi_pool_line(b: int, i: int) -> int =
 
 /// Write bytes of output buffer [18939904..18939904+total) to fd in one call.
 effect(openat, write, close) fn gac_write_out_file(b: int, path_off: int, total: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 577, 420) in
+  let fd = sys_openat(0 - 100, b + path_off, 131649, 420) in
   fd < 0 ? 1 :
   (let _w = sys_write(fd, b + 18939904, total) in
    let _c = sys_close(fd) in
@@ -521,7 +521,7 @@ effect(mmap) fn gac_hash_buf(b: int, base: int, slen: int) -> int =
 
 /// Write 56-byte GSBC v1 metadata buffer at arena[3200] to path at argv[path_off].
 effect(openat, write, close) fn gac_write_meta(b: int, path_off: int) -> int =
-  let fd = sys_openat(0 - 100, b + path_off, 577, 384) in
+  let fd = sys_openat(0 - 100, b + path_off, 131649, 384) in
   fd < 0 ? 1 :
   (let _w = sys_write(fd, b + 3200, 56) in
    let _c = sys_close(fd) in

@@ -606,7 +606,7 @@ effect(mmap) fn gc_cmp_step(b: int, i: int) -> int =
 effect(mmap, openat, read, close) fn gc_hash_manifest(b: int) -> int =
   let b0 = gc_copy_argv_z(b, 2, 512, 511) in
   let b1 = gc_copy_argv_z(b0, 3, 1536, 511) in
-  let fd = sys_openat(0 - 100, b1 + 1536, 0, 0) in
+  let fd = sys_openat(0 - 100, b1 + 1536, 131072, 0) in
   fd < 0 ? 0 :
   (let sb0 = sys_mmap_rw(12582912) in
    let _f0 = buf_set_u64(sb0, 1032, fd) in
@@ -631,7 +631,7 @@ effect(mmap, openat, read, close) fn gc_hash_manifest(b: int) -> int =
 /// Execute --store <cache_dir> <manifest_file>: write <sha256>\n receipt atomically.
 effect(mmap, openat, read, write, close) fn gc_run_store(b: int) -> int =
   gc_hash_manifest(b) == 0 ? 1 :
-  (let fd = sys_openat(0 - 100, b + 8192, 577, 384) in
+  (let fd = sys_openat(0 - 100, b + 8192, 131649, 384) in
    fd < 0 ? 1 :
    (let _w = sys_write(fd, b + 4160, 65) in
     let _cl = sys_close(fd) in
@@ -641,7 +641,7 @@ effect(mmap, openat, read, write, close) fn gc_run_store(b: int) -> int =
 /// Execute --check / --verify <cache_dir> <manifest_file>: fail-closed RC=1 on miss or 1-byte tamper.
 effect(mmap, openat, read, write, close) fn gc_run_check(b: int) -> int =
   gc_hash_manifest(b) == 0 ? 1 :
-  (let fd = sys_openat(0 - 100, b + 8192, 0, 0) in
+  (let fd = sys_openat(0 - 100, b + 8192, 131072, 0) in
    fd < 0 ? 1 :
    (let nr = sys_read(fd, b + 9216, 128) in
     let _cl = sys_close(fd) in

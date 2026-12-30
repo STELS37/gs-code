@@ -733,7 +733,7 @@ effect(openat, close) fn tc_pid_alive(b:int, pid:int) -> int =
    let _5 = buf_set_byte(b, 1285, 47) in
    let cnt = tc_write_uint(b, pid, 1286) in
    let _z = buf_set_byte(b, 1286 + cnt, 0) in
-   let fd = sys_openat(0 - 100, b + 1280, 65536, 0) in
+   let fd = sys_openat(0 - 100, b + 1280, 196608, 0) in
    fd >= 0 ? (let _c = sys_close(fd) in 1) : 0);
 
 /// Step function skipping ASCII whitespace in read buffer.
@@ -859,7 +859,7 @@ fn tc_parse_lentry_step(b:int, _i:int, len:int) -> int =
 effect(openat, read, close) fn tc_load_leases(b:int) -> int =
   let _lc = buf_set_u64(b, 2208, 0) in
   let _sp = tc_build_state_path(b) in
-  let fd = sys_openat(0 - 100, b + 1280, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 1280, 131072, 0) in
   fd < 0 ? 0 :
   (let n = sys_read(fd, b + 32768, 65500) in
    let _c = sys_close(fd) in
@@ -950,7 +950,7 @@ effect(getpid, openat, write, fsync, close, rename) fn tc_save_leases(b:int) -> 
   let out_n = buf_u64(b, 2216) in
   let _tp = tc_build_tmp_path(b) in
   let _sp = tc_build_state_path(b) in
-  let fd = sys_openat(0 - 100, b + 1536, 577, 384) in
+  let fd = sys_openat(0 - 100, b + 1536, 131649, 384) in
   fd < 0 ? 1 :
   (let _w = sys_write(fd, b + 98304, out_n) in
    let _fs = sys_fsync(fd) in
@@ -981,7 +981,7 @@ effect(openat, close) fn tc_reclaim_stale(b:int, now:int) -> int =
 effect(mkdirat, openat, flock) fn tc_lock_spool(b:int) -> int =
   let _mk = sys_mkdirat(0 - 100, b + 256, 448) in
   let _lp = tc_build_lock_path(b) in
-  let fd = sys_openat(0 - 100, b + 1280, 66, 384) in
+  let fd = sys_openat(0 - 100, b + 1280, 131138, 384) in
   fd < 0 ? (0 - 1) : (let _fl = sys_flock(fd, 2) in fd);
 
 /// Release flock and close lock file descriptor.

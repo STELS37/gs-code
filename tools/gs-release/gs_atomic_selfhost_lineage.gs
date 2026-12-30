@@ -521,7 +521,7 @@ effect(mmap) fn ln_join_path(b: int) -> int =
 /// Verify one manifest entry: open file, stream FNV-1a-64 hash, compare size & hash.
 effect(mmap, fs, read) fn ln_verify_one(b: int) -> int =
   let _jp = ln_join_path(b) in
-  let fd = sys_openat(0 - 100, b + 2048, 0, 0) in
+  let fd = sys_openat(0 - 100, b + 2048, 131072, 0) in
   fd < 0 ?
     ln_s64(b, 88, 1) :
     (let _fd = ln_s64(b, 40, fd) in
@@ -690,7 +690,7 @@ effect(proc, mmap, fs, read, write, exit_group) fn main() -> int =
        (let _dt = ln_wr8(b, 512, 46) in
         let _dz = ln_wr8(b, 513, 0) in
         ln_s64(b, 104, 1)) in
-     let mfd = sys_openat(0 - 100, b + 1024, 0, 0) in
+     let mfd = sys_openat(0 - 100, b + 1024, 131072, 0) in
      mfd < 0 ?
        (let _m = ln_out_bad_man(b) in ln_emit_exit(b, 2, 1)) :
        (let _mfd = ln_s64(b, 40, mfd) in

@@ -360,12 +360,12 @@ effect(mmap, openat, read, write, close) fn main() -> int =
   argc != 3 ? fail_code(b0, 1) :
   (let b1 = copy_argv_z(b0, 1, 0, 511) in
    let b2 = copy_argv_z(b1, 2, 512, 511) in
-   let fdr = sys_openat(0 - 100, b2, 0, 0) in
+   let fdr = sys_openat(0 - 100, b2, 131072, 0) in
    fdr < 0 ? fail_code(b2, 2) :
    (let nr = sys_read(fdr, b2 + 40960, 393216) in
     let _cr = sys_close(fdr) in
     nr <= 0 ? fail_code(b2, 4) :
-    (let fdt = sys_openat(0 - 100, b2 + 512, 0, 0) in
+    (let fdt = sys_openat(0 - 100, b2 + 512, 131072, 0) in
      fdt < 0 ? fail_code(b2, 3) :
      (let nt = sys_read(fdt, b2 + 434176, 393216) in
       let _ct = sys_close(fdt) in

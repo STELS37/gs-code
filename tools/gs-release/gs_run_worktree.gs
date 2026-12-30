@@ -216,7 +216,7 @@ effect(mmap, openat, close) fn has_git_dir(b: int) -> int =
    let b1 = out_slice(b, 0, rlen) in
    let b2 = out_q(b1, 499984576047, 5) in
    let b3 = out_ch(b2, 0) in
-   let fd = sys_openat(0 - 100, b3 + 65536, 65536, 0) in
+   let fd = sys_openat(0 - 100, b3 + 65536, 196608, 0) in
    fd < 0 ? 0 :
    (let _cl = sys_close(fd) in 1));
 
@@ -499,7 +499,7 @@ effect(mmap, mkdirat) fn ensure_lock_dir(b: int) -> int =
 effect(mmap, openat, flock, close) fn try_slot_step(b: int, i: int) -> int =
   buf_u64(b, 4616) != 0 ? b :
   (let b1 = build_slot_path(b, i + 1) in
-   let fd = sys_openat(0 - 100, b1 + 65536, 66, 420) in
+   let fd = sys_openat(0 - 100, b1 + 65536, 131138, 420) in
    fd < 0 ? b1 :
    (let rc = sys_flock(fd, 6) in
     rc == 0 ?
@@ -515,7 +515,7 @@ effect(mmap, mkdirat, openat, flock, close) fn acquire_slot(b: int, slots: int) 
   let b2 = iterate(try_slot_step, slots, b1) in
   buf_u64(b2, 4616) != 0 ? 1 :
   (let b3 = build_slot_path(b2, 1) in
-   let fd = sys_openat(0 - 100, b3 + 65536, 66, 420) in
+   let fd = sys_openat(0 - 100, b3 + 65536, 131138, 420) in
    fd < 0 ? 0 :
    (let rc = sys_flock(fd, 2) in
     rc == 0 ?
