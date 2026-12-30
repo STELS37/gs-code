@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+_GS_HOOK_MEMO="${_GS_HOOK_MEMO:-}"
 
 # GS-CHIEF-REV-1: zero-libc pure-GS pre-commit fast-gate (foreign-lang, ELF-zero-new, SHA256SUMS, std/*_gate.gs)
 if [ -x /usr/local/bin/gs-pre-commit ]; then
@@ -130,14 +131,14 @@ _gs_nl='
 while IFS='	' read -r _st _p1 _p2; do
   [ -z "$_st" ] && continue
   _pf="${_p2:-$_p1}"
-  STAGED_ALL="${STAGED_ALL:+$_gs_nl}"
+  STAGED_ALL="${STAGED_ALL:+$STAGED_ALL$_gs_nl}$_pf"
   case "$_st" in
-    A*) STAGED_ADDED="${STAGED_ADDED:+$_gs_nl}"
-        STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}"
-        STAGED_ACM="${STAGED_ACM:+$_gs_nl}" ;;
-    C*|M*|R*) STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}"
-              STAGED_ACM="${STAGED_ACM:+$_gs_nl}" ;;
-    D*) STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}" ;;
+    A*) STAGED_ADDED="${STAGED_ADDED:+$STAGED_ADDED$_gs_nl}$_pf"
+        STAGED_ACMRD="${STAGED_ACMRD:+$STAGED_ACMRD$_gs_nl}$_pf"
+        STAGED_ACM="${STAGED_ACM:+$STAGED_ACM$_gs_nl}$_pf" ;;
+    C*|M*|R*) STAGED_ACMRD="${STAGED_ACMRD:+$STAGED_ACMRD$_gs_nl}$_pf"
+              STAGED_ACM="${STAGED_ACM:+$STAGED_ACM$_gs_nl}$_pf" ;;
+    D*) STAGED_ACMRD="${STAGED_ACMRD:+$STAGED_ACMRD$_gs_nl}$_pf" ;;
   esac
 done <<_GS_DIFF_EOF
 $_GS_DIFF_NS
@@ -881,7 +882,7 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
   _vgc_key="${_vgc_dr_sha:-NODR}:${_vgc_imp_sha:-NOIMP}:${_vgc_head}:${_vgc_files_sha:-NOFILES}:${GS_VGC_SKIP_CONSUMERS:-0}"
   _vgc_stamp="$ROOT/.gs-cache/graph-completeness.stamp"
   _vgc_cache_hit=0
-  if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ] && [ -f "$_vgc_stamp" ] && [ "$(cat "$_vgc_stamp" 2>/dev/null)" = "$_vgc_key" ]; then
+  if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ] && [ -f "$_vgc_stamp" ] && [ "$(cat "$_vgc_stamp" 2>/dev/null)" = "$_vgc_key" ]; then
     _vgc_cache_hit=1
   fi
   if [ "$_vgc_cache_hit" -eq 0 ]; then
@@ -951,6 +952,10 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
     esac
     _vgc_nodes=$((_vgc_nodes + 1))
   }
+  _vgc_fcache_dir="$ROOT/.gs-cache/vgc-files"
+  mkdir -p "$_vgc_fcache_dir"
+  _vgc_cache_hits=0
+  _vgc_cache_misses=0
   for _vf in $_vgc_files; do
     if [ ! -r "$_vf" ] && [ -r "$_vgc_root/$_vf" ]; then
       _vf_path="$_vgc_root/$_vf"
@@ -961,6 +966,48 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
       echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_edit_target file=$_vf)" >&2
       exit 1
     fi
+    _vgc_fsha="$(sha256sum "$_vf_path" 2>/dev/null | awk '{print $1}')"
+    _vgc_kraw="VGC_FILE_V1|$_vgc_dr_sha|$_vgc_imp_sha|${GS_VGC_SKIP_CONSUMERS:-0}|$_vf|$_vgc_fsha"
+    _vgc_fck="$(printf '%s\n' "$_vgc_kraw" | sha256sum 2>/dev/null | awk '{print $1}')"
+    _vgc_fck_ok=0
+    case "$_vgc_fck" in
+      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) _vgc_fck_ok=1 ;;
+    esac
+    _vgc_fhit=0
+    if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_fsha" ] && [ "$_vgc_fck_ok" -eq 1 ]; then
+      _vgc_fcf="$_vgc_fcache_dir/$_vgc_fck.ok"
+      if [ -r "$_vgc_fcf" ]; then
+        _vgc_hdr=""
+        IFS= read -r _vgc_hdr < "$_vgc_fcf" || true
+        if [ "$_vgc_hdr" != "VGC_OK_V1 $_vgc_fck" ]; then
+          echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: cache_tamper file=$_vf)" >&2
+          exit 1
+        fi
+        _vgc_deps_ok=1
+        while IFS=' ' read -r _vgc_tag _vgc_drel _vgc_dsha; do
+          [ "$_vgc_tag" = "VGC_DEP" ] || continue
+          if [ -r "$_vgc_root/$_vgc_drel" ]; then
+            _vgc_dp_path="$_vgc_root/$_vgc_drel"
+          else
+            echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_dep file=$_vf dep=$_vgc_drel)" >&2
+            exit 1
+          fi
+          _vgc_cur_dsha="$(sha256sum "$_vgc_dp_path" 2>/dev/null | awk '{print $1}')"
+          if [ "$_vgc_cur_dsha" != "$_vgc_dsha" ]; then
+            _vgc_deps_ok=0
+            break
+          fi
+        done < "$_vgc_fcf"
+        if [ "$_vgc_deps_ok" -eq 1 ]; then
+          _vgc_fhit=1
+          _vgc_cache_hits=$((_vgc_cache_hits + 1))
+        fi
+      fi
+    fi
+    if [ "$_vgc_fhit" -eq 1 ]; then
+      continue
+    fi
+    _vgc_cache_misses=$((_vgc_cache_misses + 1))
     _vgc_check_node "$_vf_path"
     set +e
     _dr_out="$(cd "$_vgc_root" && env -i PATH="" "$_vgc_dr" "$_vf" --all-deps 2>&1)"
@@ -977,20 +1024,21 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
         exit 1
         ;;
     esac
-    _dr_deps="$(printf '%s
-' "$_dr_out" | awk '/^--dep / { print $2 }')"
+    _dr_deps="$(printf '%s\n' "$_dr_out" | awk '/^--dep / { print $2 }')"
+    _vgc_fdeps_lines=""
     for _dp in $_dr_deps; do
       _vgc_deps=$((_vgc_deps + 1))
       if [ -r "$_vgc_root/$_dp" ]; then
-        _vgc_check_node "$_vgc_root/$_dp"
-      elif [ -r "$_dp" ]; then
-        _vgc_check_node "$_dp"
+        _vgc_dp_path="$_vgc_root/$_dp"
+        _vgc_check_node "$_vgc_dp_path"
       else
         echo "PRE-COMMIT FAIL (VERIFY_GRAPH_COMPLETENESS_GUARD: missing_dep file=$_vf dep=$_dp)" >&2
         exit 1
       fi
+      _vgc_dp_sha="$(sha256sum "$_vgc_dp_path" 2>/dev/null | awk '{print $1}')"
+      _vgc_fdeps_lines="$_vgc_fdeps_lines"VGC_DEP" $_dp $_vgc_dp_sha
+"
     done
-    # Check direct symbol/consumer impact only within this edit's declared consumer set (never unrelated files)
     if [ "${GS_VGC_SKIP_CONSUMERS:-0}" != "1" ]; then
       _vf_sym="$(awk '/^[[:space:]]*fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/ { s=$0; sub(/^[[:space:]]*fn[[:space:]]+/, "", s); sub(/[^A-Za-z0-9_].*/, "", s); print s; exit }' "$_vf_path")"
       if [ -n "$_vf_sym" ]; then
@@ -1013,13 +1061,20 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
         done
       fi
     fi
+    if [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_fsha" ] && [ "$_vgc_fck_ok" -eq 1 ]; then
+      _vgc_fcf="$_vgc_fcache_dir/$_vgc_fck.ok"
+      _vgc_ftmp="$_vgc_fcache_dir/.tmp.$_vgc_fck.$"
+      printf 'VGC_OK_V1 %s\n%s' "$_vgc_fck" "$_vgc_fdeps_lines" > "$_vgc_ftmp"
+      chmod 600 "$_vgc_ftmp" 2>/dev/null || true
+      mv -f "$_vgc_ftmp" "$_vgc_fcf"
+    fi
   done
   if [ -n "$_vgc_dr_sha" ] && [ -n "$_vgc_imp_sha" ] && [ -n "$_vgc_files_sha" ]; then
     mkdir -p "$ROOT/.gs-cache"
     printf '%s\n' "$_vgc_key" > "$_vgc_stamp"
   fi
   if [ "${GS_VGC_VERBOSE:-0}" = "1" ]; then
-    echo "GS_VERIFY_GRAPH_OK nodes=$_vgc_nodes deps=$_vgc_deps consumers=$_vgc_consumers salt=142350..142359"
+    echo "GS_VERIFY_GRAPH_OK nodes=$_vgc_nodes deps=$_vgc_deps consumers=$_vgc_consumers cache_hits=$_vgc_cache_hits cache_misses=$_vgc_cache_misses salt=142350..142359"
   fi
   fi
 fi
