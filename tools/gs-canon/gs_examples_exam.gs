@@ -556,15 +556,18 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group
   let p1 = wr_u64_le(st, 70008, v1) in
   run_buf_i64(st + ((p0 + p1) & 0), elf_p, fin_p, fout_p, st + 70000, 16);
 
-/// gs_examples_exam: check neg hdr [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, elf_p, fin_p, fout_p, ...) -> int =.
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_neg_hdr(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int, m:int, ver:int, op:int, plen:int, exp:int) -> int =
-  let b = st + 70000 in
-  let total_words = slots + 4 in
-  let _ = wr_u64_le(b, 0, total_words) in
+/// gs_examples_exam: write negative frame header fields [effect(mmap)] (b, m, ver, op, plen) -> int =.
+effect(mmap) fn wr_neg_hdr(b:int, m:int, ver:int, op:int, plen:int) -> int =
   let _ = wr_u32_le(b, 8, m) in
   let _ = wr_u32_le(b, 12, ver) in
   let _ = wr_u32_le(b, 16, op) in
-  let _ = wr_u32_le(b, 20, plen) in
+  wr_u32_le(b, 20, plen);
+
+/// gs_examples_exam: check neg hdr [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, elf_p, fin_p, fout_p, slots, exp) -> int =.
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_neg_hdr(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int, exp:int) -> int =
+  let b = st + 70000 in
+  let total_words = slots + 4 in
+  let _ = wr_u64_le(b, 0, total_words) in
   let _ = wr_u64_le(b, 24, 0) in
   let _ = wr_u64_le(b, 32, 0) in
   let _ = wr_u64_le(b, 40, 0) in
@@ -586,14 +589,20 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group
 
 /// gs_examples_exam: check 4 neg [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, elf_p, fin_p, fout_p, ...) -> int =.
 effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_4_neg(st:int, elf_p:int, fin_p:int, fout_p:int, slots:int) -> int =
-  let n1 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 0, 1, 1, slots, 0 - 1) in
-  let n2 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 2, 1, slots, 0 - 2) in
-  let n3 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 1, 1, 5, 0 - 3) in
-  let n4 = check_neg_hdr(st, elf_p, fin_p, fout_p, slots, 1196639793, 1, 9, slots, 0 - 4) in
+  let _w1 = wr_neg_hdr(st + 70000, 0, 1, 1, slots) in
+  let n1 = check_neg_hdr(st + (_w1 & 0), elf_p, fin_p, fout_p, slots, 0 - 1) in
+  let _w2 = wr_neg_hdr(st + 70000, 1196639793, 2, 1, slots) in
+  let n2 = check_neg_hdr(st + (_w2 & 0), elf_p, fin_p, fout_p, slots, 0 - 2) in
+  let _w3 = wr_neg_hdr(st + 70000, 1196639793, 1, 1, 5) in
+  let n3 = check_neg_hdr(st + (_w3 & 0), elf_p, fin_p, fout_p, slots, 0 - 3) in
+  let _w4 = wr_neg_hdr(st + 70000, 1196639793, 1, 9, slots) in
+  let n4 = check_neg_hdr(st + (_w4 & 0), elf_p, fin_p, fout_p, slots, 0 - 4) in
   (n1 + n2 + n3 + n4) == 4 ? 1 : 0;
 
 /// gs_examples_exam: check pair parity [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, ref_elf, frame_elf, fin_p, ...) -> int =.
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_pair_parity(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_pair_parity(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, ns:int) -> int =
+  let n_u64 = (ns >> 32) & 4294967295 in
+  let slots = ns & 4294967295 in
   let rb = st + 70512 in
   let fb = st + 70000 in
   let _ = wr_u64_le(fb, 0, slots + 4) in
@@ -613,27 +622,42 @@ effect(mmap) fn zero_buf_step(acc:int, i:int, ctx:int) -> int =
 effect(mmap) fn fill_zero(dst:int, n:int) -> int =
   iterate(zero_buf_step, n, 0, dst);
 
-/// gs_examples_exam: check parity vec [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)].
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_parity_vec(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int,
-                    v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
+/// gs_examples_exam: write 6 parity vector u64 words into rb and fb+24 [effect(mmap)].
+effect(mmap) fn wr_vec6(st:int, v0:int, v1:int, v2:int, v3:int, v45:int) -> int =
   let rb = st + 70512 in
   let fb = st + 70000 in
-  let _ = fill_zero(rb, n_u64 * 8) in
-  let _ = fill_zero(fb + 24, n_u64 * 8) in
+  let v4 = (v45 >> 32) & 4294967295 in
+  let v5 = v45 & 4294967295 in
   let _ = wr_u64_le(rb, 0, v0) in let _ = wr_u64_le(fb, 24, v0) in
   let _ = wr_u64_le(rb, 8, v1) in let _ = wr_u64_le(fb, 32, v1) in
   let _ = wr_u64_le(rb, 16, v2) in let _ = wr_u64_le(fb, 40, v2) in
   let _ = wr_u64_le(rb, 24, v3) in let _ = wr_u64_le(fb, 48, v3) in
   let _ = wr_u64_le(rb, 32, v4) in let _ = wr_u64_le(fb, 56, v4) in
-  let _ = wr_u64_le(rb, 40, v5) in let _ = wr_u64_le(fb, 64, v5) in
-  check_pair_parity(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots);
+  let _ = wr_u64_le(rb, 40, v5) in wr_u64_le(fb, 64, v5);
 
-/// gs_examples_exam: check 4 vecs [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, ref_elf, frame_elf, fin_p, ...) -> int =.
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_4_vecs(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, n_u64:int, slots:int) -> int =
-  let p1 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 0, 0, 0, 0, 0, 0) in
-  let p2 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 1, 1, 2, 3, 1, 0) in
-  let p3 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 10, 10, 20, 100, 500, 1) in
-  let p4 = check_parity_vec(st, ref_elf, frame_elf, fin_p, fout_p, n_u64, slots, 307, 1, 2, 3, 65, 512) in
+/// gs_examples_exam: check parity vec [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)].
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_parity_vec(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, ns:int) -> int =
+  check_pair_parity(st, ref_elf, frame_elf, fin_p, fout_p, ns);
+
+/// gs_examples_exam: check 4 vecs [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, ref_elf, frame_elf, fin_p, fout_p, ns) -> int =.
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn check_4_vecs(st:int, ref_elf:int, frame_elf:int, fin_p:int, fout_p:int, ns:int) -> int =
+  let n_u64 = (ns >> 32) & 4294967295 in
+  let _z1 = fill_zero(st + 70512, n_u64 * 8) in
+  let _z2 = fill_zero(st + 70024, n_u64 * 8) in
+  let _v1 = wr_vec6(st + ((_z1 + _z2) & 0), 0, 0, 0, 0, 0) in
+  let p1 = check_parity_vec(st + (_v1 & 0), ref_elf, frame_elf, fin_p, fout_p, ns) in
+  let _z3 = fill_zero(st + 70512, n_u64 * 8) in
+  let _z4 = fill_zero(st + 70024, n_u64 * 8) in
+  let _v2 = wr_vec6(st + ((_z3 + _z4) & 0), 1, 1, 2, 3, (1 << 32) | 0) in
+  let p2 = check_parity_vec(st + (_v2 & 0), ref_elf, frame_elf, fin_p, fout_p, ns) in
+  let _z5 = fill_zero(st + 70512, n_u64 * 8) in
+  let _z6 = fill_zero(st + 70024, n_u64 * 8) in
+  let _v3 = wr_vec6(st + ((_z5 + _z6) & 0), 10, 10, 20, 100, (500 << 32) | 1) in
+  let p3 = check_parity_vec(st + (_v3 & 0), ref_elf, frame_elf, fin_p, fout_p, ns) in
+  let _z7 = fill_zero(st + 70512, n_u64 * 8) in
+  let _z8 = fill_zero(st + 70024, n_u64 * 8) in
+  let _v4 = wr_vec6(st + ((_z7 + _z8) & 0), 307, 1, 2, 3, (65 << 32) | 512) in
+  let p4 = check_parity_vec(st + (_v4 & 0), ref_elf, frame_elf, fin_p, fout_p, ns) in
   (p1 + p2 + p3 + p4) == 4 ? 1 : 0;
 
 /// gs_examples_exam: check myvpn pos [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, elf_p, fin_p, fout_p) -> int =.
@@ -690,7 +714,8 @@ effect(write, mmap) fn print_fail(p:int, mask:int) -> int =
   sys_write(1, p, s);
 
 /// gs_examples_exam: run parity exam [effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap)] (st, p_main, p_wrap, sc_s, ...) -> int =.
-effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_parity_exam(st:int, p_main:int, p_wrap:int, sc_s:int, n_u64:int, slots:int, pid:int) -> int =
+effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group, mmap) fn run_parity_exam(st:int, p_main:int, p_wrap:int, sc_s:int, ns:int, pid:int) -> int =
+  let slots = ns & 4294967295 in
   let seed    = st + 0 in
   let out1    = st + 2304 in
   let out2    = st + 2432 in
@@ -705,7 +730,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group
   let c2 = cn > 0 ? run_det_fabi(st, seed, src_m, out2, st + 2160, st + 1808) : 1 in
   let sz = (c1 == 0 && c2 == 0) ? verify_det_pair(st, out1, out2) : 0 in
   let neg = (rz == 1 && sz > 0) ? check_4_neg(st, out1, fin, fout, slots) : 0 in
-  let vec = neg == 1 ? check_4_vecs(st, ref_elf, out1, fin, fout, n_u64, slots) : 0 in
+  let vec = neg == 1 ? check_4_vecs(st, ref_elf, out1, fin, fout, ns) : 0 in
   vec == 1 ? 1 : 0;
 
 /// gs_examples_exam: main after mmap [effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getpid, exit_group)] (st, pid) -> int =.
@@ -770,10 +795,10 @@ effect(mmap, openat, read, write, close, unlink, fork, dup2, execve, wait4, getp
   let fssz = (fs1 == 0 && fs2 == 0) ? verify_det_pair(st, out1, out2) : 0 in
   let ok3 = (frsz > 0 && fssz > 0) ? 1 : 0 in
 
-  let ok4 = run_parity_exam(st, p_gc_m, p_gc_w, v16, 16, 32, pid) in
-  let ok5 = run_parity_exam(st, p_om_m, p_om_w, v8, 8, 16, pid) in
-  let ok6 = run_parity_exam(st, p_sl_m, p_sl_w, v15, 15, 30, pid) in
-  let ok7 = run_parity_exam(st, p_td_m, p_td_w, v6, 6, 12, pid) in
+  let ok4 = run_parity_exam(st, p_gc_m, p_gc_w, v16, (16 << 32) | 32, pid) in
+  let ok5 = run_parity_exam(st, p_om_m, p_om_w, v8, (8 << 32) | 16, pid) in
+  let ok6 = run_parity_exam(st, p_sl_m, p_sl_w, v15, (15 << 32) | 30, pid) in
+  let ok7 = run_parity_exam(st, p_td_m, p_td_w, v6, (6 << 32) | 12, pid) in
 
   let mc1 = run_det_fabi(st, seed, p_mv_f, out1, v4, f_sres) in
   let mc2 = run_det_fabi(st, seed, p_mv_f, out2, v4, f_sres) in

@@ -361,14 +361,14 @@ effect(mmap) fn gu_ends_with_3(mb:int, pos:int, len:int, c0:int, c1:int, c2:int)
   len >= 3 && buf_byte(mb, pos + len - 3) == c0 && buf_byte(mb, pos + len - 2) == c1 && buf_byte(mb, pos + len - 1) == c2 ? 1 : 0;
 
 /// Internal gs_unified helper for ends with 4.
-effect(mmap) fn gu_ends_with_4(mb:int, pos:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  len >= 4 && buf_byte(mb, pos + len - 4) == c0 && buf_byte(mb, pos + len - 3) == c1 && buf_byte(mb, pos + len - 2) == c2 && buf_byte(mb, pos + len - 1) == c3 ? 1 : 0;
+effect(mmap) fn gu_ends_with_4(mb:int, pos:int, len:int, w4:int) -> int =
+  len >= 4 && buf_byte(mb, pos + len - 4) == (w4 & 255) && buf_byte(mb, pos + len - 3) == ((w4 >> 8) & 255) && buf_byte(mb, pos + len - 2) == ((w4 >> 16) & 255) && buf_byte(mb, pos + len - 1) == ((w4 >> 24) & 255) ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'forbidden-ext'.
 effect(mmap) fn gu_is_forbidden_ext(mb:int, pos:int, len:int) -> int =
   (gu_ends_with_3(mb, pos, len, 46, 112, 121) == 1 ||
    gu_ends_with_3(mb, pos, len, 46, 115, 104) == 1 ||
-   gu_ends_with_4(mb, pos, len, 46, 109, 106, 115) == 1 ||
+   gu_ends_with_4(mb, pos, len, 1936354606) == 1 ||
    gu_ends_with_2(mb, pos, len, 46, 99) == 1) ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'std-gate-gs'.
@@ -414,7 +414,7 @@ effect(mmap) fn gu_pc_elf_step(acc:int, i:int, b:int) -> int =
   let _np = wr_u64_le(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) in
   let llen0 = lend - pos in
   let llen = (llen0 > 0 && buf_byte(mbuf, pos + llen0 - 1) == 13) ? (llen0 - 1) : llen0 in
-  let is_elf = gu_ends_with_4(mbuf, pos, llen, 46, 101, 108, 102) in
+  let is_elf = gu_ends_with_4(mbuf, pos, llen, 1718379822) in
   acc + is_elf + (_np & 0);
 
 /// Execute the 'precommit' CLI subcommand in gs_unified.

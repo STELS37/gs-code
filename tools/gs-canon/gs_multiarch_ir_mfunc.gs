@@ -18,8 +18,8 @@ effect(mmap) fn mf_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = mf_eb(b, o
 effect(mmap) fn mf_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = mf_b2(b, o, x0, x1) in mf_eb(b, o1, x2);
 /// [gs_multiarch_ir_mfunc] mf b4 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mf_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = mf_b2(b, o, x0, x1) in mf_b2(b, o1, x2, x3);
-/// [gs_multiarch_ir_mfunc] mf b5 (b, o, x0, x1, ...) -> int [effect: mmap].
-effect(mmap) fn mf_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = mf_b4(b, o, x0, x1, x2, x3) in mf_eb(b, o1, x4);
+/// [gs_multiarch_ir_mfunc] mf b5 (b, o, lo3, hi2) -> int [effect: mmap].
+effect(mmap) fn mf_b5(b:int, o:int, lo3:int, hi2:int) -> int = let o1 = mf_b4(b, o, lo3 & 255, (lo3 >> 8) & 255, (lo3 >> 16) & 255, hi2 & 255) in mf_eb(b, o1, (hi2 >> 8) & 255);
 
 /// [gs_multiarch_ir_mfunc] mf p16 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_p16(b:int, o:int, v:int) -> int = let _0 = mf_sb(b, o, v & 255) in let _1 = mf_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
@@ -295,7 +295,7 @@ effect(mmap) fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let o1 = (op != 10) ? o : (
     let t0 = mf_b4(b, o, 15, 182, 71, idx) in         // movzx eax, byte [rdi+idx]
     let t1 = mf_b4(b, t0, 136, 68, 36, idx) in        // mov byte [rsp+idx], al
-    let t2 = mf_b5(b, t1, 15, 182, 68, 36, idx) in    // movzx eax, byte [rsp+idx]
+    let t2 = mf_b5(b, t1, 4503055, ((36) & 255) | (((idx) & 255) << 8)) in    // movzx eax, byte [rsp+idx]
     let t3 = mf_b3(b, t2, 131, 248, exp) in           // cmp eax, exp
     let t4 = mf_b2(b, t3, 116, 10) in                 // je +10 (skip err ret)
     let t5 = mf_eb(b, t4, 184) in                     // mov eax, err
@@ -325,11 +325,11 @@ effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let j_done = p3 in let p4 = mf_b2(b, p3, 115, 0) in // jae done
   let p5 = mf_b3(b, p4, 131, 254, 16) in // cmp esi, 16
   let j_oob = p5 in let p6 = mf_b2(b, p5, 115, 0) in // jae oob
-  let p7 = mf_b5(b, p6, 68, 15, 182, 4, 55) in // movzx r8d, byte [rdi+rsi] -> wait! preserve r8d (exp_tag)! Use r9d!
+  let p7 = mf_b5(b, p6, 11931460, 14084) in // movzx r8d, byte [rdi+rsi] -> wait! preserve r8d (exp_tag)! Use r9d!
   // Use r9d (44 0f b6 0c 37) for temp byte, r10d (41 ba imm32) for prime
-  let q7 = mf_b5(b, p6, 68, 15, 182, 12, 55) in // movzx r9d, byte [rdi+rsi]
+  let q7 = mf_b5(b, p6, 11931460, 14092) in // movzx r9d, byte [rdi+rsi]
   let q8 = mf_b4(b, q7, 68, 136, 12, 36) in // mov byte [rsp], r9b
-  let q9 = mf_b5(b, q8, 68, 15, 182, 12, 36) in // movzx r9d, byte [rsp]
+  let q9 = mf_b5(b, q8, 11931460, 9228) in // movzx r9d, byte [rsp]
   let qa = mf_b3(b, q9, 68, 49, 200) in // xor eax, r9d
   let qb = mf_b2(b, qa, 65, 186) in let qc = mf_ew(b, qb, 16777619) in // mov r10d, prime
   let qd = mf_b4(b, qc, 65, 15, 175, 194) in // imul eax, r10d
@@ -352,7 +352,7 @@ effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let _j2 = mf_sb(b, j_oob + 1, (oob_off - (j_oob + 2)) & 255) in
   // fn2: entry_packet at s3 (saves rdi,rsi,rdx,rcx,r8; calls fn0; propagates err; calls fn1)
   let fn2_off = s3 + ((_j1 + _j2) & 0) in
-  let t0 = mf_b5(b, fn2_off, 87, 86, 82, 81, 65) in let t1 = mf_eb(b, t0, 80) in // push rdi,rsi,rdx,rcx,r8
+  let t0 = mf_b5(b, fn2_off, 5396055, 16721) in let t1 = mf_eb(b, t0, 80) in // push rdi,rsi,rdx,rcx,r8
   let t2 = mf_eb(b, t1, 232) in let t3 = mf_ew(b, t2, 120 - (t1 + 5)) in // call fn0
   let t4 = mf_b2(b, t3, 133, 192) in // test eax, eax
   let j_err = t4 in let t5 = mf_b2(b, t4, 117, 0) in // jne ret_err
@@ -368,30 +368,30 @@ effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let entry_off = tc + (_je & 0) in
   let u0 = mf_b4(b, tc + (_je & 0), 72, 131, 236, 32) in
   let u1 = mf_b4(b, u0, 49, 192, 49, 255) in
-  let u2 = mf_b5(b, u1, 72, 141, 116, 36, 16) in
-  let u3 = mf_b5(b, u2, 186, 1, 0, 0, 0) in
+  let u2 = mf_b5(b, u1, 7638344, 4132) in
+  let u3 = mf_b5(b, u2, 442, 0) in
   let u4 = mf_b2(b, u3, 15, 5) in // syscall read
   let lea_p = u4 in let u5 = mf_b3(b, u4, 72, 141, 61) in let u6 = mf_ew(b, u5, 0) in // lea rdi,[rip+data]
-  let u7 = mf_b5(b, u6, 190, 4, 0, 0, 0) in // mov esi, 4
-  let u8 = mf_b5(b, u7, 186, 16, 0, 0, 0) in // mov edx, 16
+  let u7 = mf_b5(b, u6, 1214, 0) in // mov esi, 4
+  let u8 = mf_b5(b, u7, 4282, 0) in // mov edx, 16
   let u9 = mf_b3(b, u8, 72, 137, 225) in // mov rcx, rsp
   let ua = mf_b2(b, u9, 65, 184) in let ub = mf_ew(b, ua, exp_tag) in // mov r8d, exp_tag
   // mode=='1': edx=24
-  let uc = mf_b5(b, ub, 128, 124, 36, 16, 49) in
+  let uc = mf_b5(b, ub, 2391168, 12560) in
   let ud = mf_b2(b, uc, 117, 5) in let ue = mf_eb(b, ud, 186) in let uf = mf_ew(b, ue, 24) in
   // mode=='2': rdi += 16
-  let ug = mf_b5(b, uf, 128, 124, 36, 16, 50) in
+  let ug = mf_b5(b, uf, 2391168, 12816) in
   let uh = mf_b2(b, ug, 117, 4) in let ui = mf_b4(b, uh, 72, 131, 199, 16) in
   // mode=='3': r8d = exp_tag ^ 255
-  let uj = mf_b5(b, ui, 128, 124, 36, 16, 51) in
+  let uj = mf_b5(b, ui, 2391168, 13072) in
   let uk = mf_b2(b, uj, 117, 6) in let ul = mf_b2(b, uk, 65, 184) in let um = mf_ew(b, ul, exp_tag ^ 255) in
   let un = mf_eb(b, um, 232) in let uo = mf_ew(b, un, fn2_off - (um + 5)) in // call fn2
   let up = mf_b2(b, uo, 137, 195) in // mov ebx, eax
   let uq = mf_b4(b, up, 133, 192, 117, 20) in // test eax,eax; jne +20
-  let ur = mf_b5(b, uq, 184, 1, 0, 0, 0) in
-  let us = mf_b5(b, ur, 191, 1, 0, 0, 0) in
+  let ur = mf_b5(b, uq, 440, 0) in
+  let us = mf_b5(b, ur, 447, 0) in
   let ut = mf_b3(b, us, 72, 137, 230) in
-  let uu = mf_b5(b, ut, 186, 4, 0, 0, 0) in
+  let uu = mf_b5(b, ut, 1210, 0) in
   let uv = mf_b2(b, uu, 15, 5) in // syscall write
   let uw = mf_b3(b, uv, 137, 223, 184) in let ux = mf_ew(b, uw, 60) in // mov edi, ebx; mov eax, 60
   let uy = mf_b2(b, ux, 15, 5) in // syscall exit
@@ -464,12 +464,12 @@ effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let t2 = mf_b4(b, t1, 96, 4, 127, 127) in
   let t3 = mf_b4(b, t2, 127, 127, 1, 127) in                  // type 1: (i32,i32,i32,i32)->i32
   let t4 = mf_b4(b, t3, 96, 5, 127, 127) in
-  let t5 = mf_b5(b, t4, 127, 127, 127, 1, 127) in             // type 2: (i32,i32,i32,i32,i32)->i32
+  let t5 = mf_b5(b, t4, 8355711, 32513) in             // type 2: (i32,i32,i32,i32,i32)->i32
   let _tsl = mf_sb(b, tsec + 1, t5 - (tsec + 2)) in
   // Function section: 3 functions [type 0, type 1, type 2]
-  let f0 = mf_b5(b, t5 + (_tsl & 0), 3, 4, 3, 0, 1) in let f1 = mf_eb(b, f0, 2) in
+  let f0 = mf_b5(b, t5 + (_tsl & 0), 197635, 256) in let f1 = mf_eb(b, f0, 2) in
   // Memory section: 1 page
-  let m0 = mf_b5(b, f1, 5, 3, 1, 0, 1) in
+  let m0 = mf_b5(b, f1, 66309, 256) in
   // Export section: memory, run (func 2)
   let e0 = mf_b4(b, m0, 7, 16, 2, 6) in let e1 = mf_b4(b, e0, 109, 101, 109, 111) in
   let e2 = mf_b4(b, e1, 114, 121, 2, 0) in let e3 = mf_b4(b, e2, 3, 114, 117, 110) in let e4 = mf_b2(b, e3, 0, 2) in
@@ -486,24 +486,24 @@ effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let b1_len_p = b0_end + (_pb0 & 0) in let b1_s = mf_b4(b, b1_len_p, 0, 1, 2, 127) in
   let h0 = mf_wic(b, b1_s, 2166136261, st + 16) in let h1 = mf_b2(b, h0, 33, 4) in // h = basis
   let h2 = mf_b4(b, h1, 2, 64, 3, 64) in // block; loop
-  let h3 = mf_b5(b, h2, 32, 1, 32, 2, 79) in // i >= end -> br 1
+  let h3 = mf_b5(b, h2, 2097440, 20226) in // i >= end -> br 1
   let h4 = mf_b2(b, h3, 13, 1) in
   let h5 = mf_b2(b, h4, 32, 1) in let h6 = mf_b2(b, h5, 65, 16) in // i >= 16 -> return 11
-  let h7 = mf_b5(b, h6, 79, 4, 64, 65, 11) in let h8 = mf_b2(b, h7, 15, 11) in
+  let h7 = mf_b5(b, h6, 4195407, 2881) in let h8 = mf_b2(b, h7, 15, 11) in
   // local mem[80] = mem[base+i]
   let h9_ = mf_wic(b, h8, 80, st + 16) in let h9 = mf_b2(b, h9_, 32, 0) in let ha = mf_b4(b, h9, 32, 1, 106, 45) in
-  let hb = mf_b5(b, ha, 0, 0, 58, 0, 0) in
+  let hb = mf_b5(b, ha, 3801088, 0) in
   let hc_ = mf_wic(b, hb, 80, st + 16) in let hc = mf_b3(b, hc_, 45, 0, 0) in let hd = mf_b2(b, hc, 33, 5) in
-  let he = mf_b5(b, hd, 32, 4, 32, 5, 115) in // h ^= b
+  let he = mf_b5(b, hd, 2098208, 29445) in // h ^= b
   let hf = mf_wic(b, he, 16777619, st + 16) in let hg = mf_b3(b, hf, 108, 33, 4) in // h *= prime
-  let hh = mf_b5(b, hg, 32, 1, 65, 1, 106) in let hi = mf_b4(b, hh, 33, 1, 12, 0) in // i++; br 0
+  let hh = mf_b5(b, hg, 4260128, 27137) in let hi = mf_b4(b, hh, 33, 1, 12, 0) in // i++; br 0
   let hj = mf_b2(b, hi, 11, 11) in // end loop; end block
   // check (h & 255) != exp_tag -> return 13
   let hk = mf_b2(b, hj, 32, 4) in let hl = mf_wic(b, hk, 255, st + 16) in
-  let hm = mf_b3(b, hl, 113, 32, 3) in let hn = mf_b5(b, hm, 71, 4, 64, 65, 13) in
+  let hm = mf_b3(b, hl, 113, 32, 3) in let hn = mf_b5(b, hm, 4195399, 3393) in
   let ho = mf_b2(b, hn, 15, 11) in
   // store h at mem[0], return 0
-  let hp = mf_b5(b, ho, 65, 0, 32, 4, 54) in let hq = mf_b5(b, hp, 2, 0, 65, 0, 11) in
+  let hp = mf_b5(b, ho, 2097217, 13828) in let hq = mf_b5(b, hp, 4259842, 2816) in
   let _pb1 = mf_sb(b, b1_len_p, hq - (b1_len_p + 1)) in
   // body 2: fn2 entry_packet(base:0, start:1, end:2, exp_tag:3, _unused:4) -> i32 (local rc:5)
   let b2_len_p = hq + (_pb1 & 0) in let b2_s = mf_b4(b, b2_len_p, 0, 1, 1, 127) in
@@ -515,7 +515,7 @@ effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let _pb2 = mf_sb(b, b2_len_p, k6 - (b2_len_p + 1)) in
   let clen = k6 - (csec + 3) in let _pcs1 = mf_sb(b, csec + 1, (clen & 127) | 128) in let _pcs = mf_sb(b, csec + 2, clen >> 7) + (_pcs1 & 0) in
   // Data section: 32 bytes at offset 16 (data_ok[0..15] + data_bad_magic[16..31])
-  let ds = mf_b5(b, k6 + ((_pb2 + _pcs) & 0), 11, 38, 1, 0, 65) in
+  let ds = mf_b5(b, k6 + ((_pb2 + _pcs) & 0), 75275, 16640) in
   let ds1 = mf_b3(b, ds, 16, 11, 32) in
   let d0 = mf_ew(b, ds1, mf_g32(data, 0)) in let d1 = mf_ew(b, d0, mf_g32(data, 4)) in
   let d2 = mf_ew(b, d1, mf_g32(data, 8)) in let d3 = mf_ew(b, d2, mf_g32(data, 12)) in

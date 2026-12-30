@@ -30,8 +30,9 @@ fn sde_expected(i:int,geom:int,config:int,want:int)->int =
   i>=off+count && i<want ? sde_value(i-count,seed) : sde_value(i,seed);
 
 /// Observe all bytes against the independent mapping and the valid old raw-helper composition.
-effect(mmap) fn sde_check(ok:int,i:int,p:int,geom:int,config:int,want:int)->int =
+effect(mmap) fn sde_check(ok:int,i:int,p:int,geom:int,cw:int)->int =
   ok!=1 ? 0 :
+  let config=cw&65535 in let want=(cw>>16)-1024 in
   let v=sde_expected(i,geom,config,want) in
   buf_byte(p,i)==v && buf_byte(p+8192,i)==v ? 1 : 0;
 
@@ -53,7 +54,7 @@ effect(mmap) fn sde_case(p:int,cap:int,len:int,off:int,count:int,config:int)->bo
   let got=mode==0 ? bslice_edit_delete_v1(q,cap,len,off,count) :
     bslice_edit_insert_fill_v1(q,cap,len,off,count,sde_fill_value(config/2)) in
   got==want && sde_manual(q+8192,len,off,count,config,want)==want &&
-  iterate(sde_check,cap,1,q,geom,config,want)==1 &&
+  iterate(sde_check,cap,1,q,geom,(config&65535)|((want+1024)<<16))==1 &&
   buf_byte(q-1,0)==77 && buf_byte(q,cap)==191 &&
   buf_byte(q+8191,0)==53 && buf_byte(q+8192,cap)==123;
 

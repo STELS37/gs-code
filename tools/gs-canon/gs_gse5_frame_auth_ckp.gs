@@ -52,7 +52,7 @@ effect(mmap) fn ga_key_init_step(acc:int, i:int, mem:int) -> int =
 // Stages key(32B) || dom(4B) || payload(lenB) directly into Keccak state mem[0..199].
 // For GSE5 frame: len=64 -> mlen=100 < 136; for GSCK ckp: len=32 -> mlen=68 < 136.
 /// [gs_gse5_frame_auth_ckp] ga shake256 mac 64 (mem, dom0, dom1, dom2, ...) -> int [effect: mmap].
-effect(mmap) fn ga_shake256_mac_64(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src:int, off:int) -> int =
+effect(mmap) fn ga_shake256_mac_64(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src_p:int) -> int =
   let z = pk_zero_state_u64(mem) in
   let _k0 = buf_set_u64(mem, 0,  buf_u64(mem, 3072)) in
   let _k1 = buf_set_u64(mem, 8,  buf_u64(mem, 3080)) in
@@ -62,20 +62,20 @@ effect(mmap) fn ga_shake256_mac_64(mem:int, dom0:int, dom1:int, dom2:int, dom3:i
   let _d1 = pk_sb(mem, 33, dom1) in
   let _d2 = pk_sb(mem, 34, dom2) in
   let _d3 = pk_sb(mem, 35, dom3) in
-  let _m0 = buf_set_u64(mem, 36, buf_u64(src, off)) in
-  let _m1 = buf_set_u64(mem, 44, buf_u64(src, off + 8)) in
-  let _m2 = buf_set_u64(mem, 52, buf_u64(src, off + 16)) in
-  let _m3 = buf_set_u64(mem, 60, buf_u64(src, off + 24)) in
-  let _m4 = buf_set_u64(mem, 68, buf_u64(src, off + 32)) in
-  let _m5 = buf_set_u64(mem, 76, buf_u64(src, off + 40)) in
-  let _m6 = buf_set_u64(mem, 84, buf_u64(src, off + 48)) in
-  let _m7 = buf_set_u64(mem, 92, buf_u64(src, off + 56)) in
+  let _m0 = buf_set_u64(mem, 36, buf_u64(src_p, 0)) in
+  let _m1 = buf_set_u64(mem, 44, buf_u64(src_p, 8)) in
+  let _m2 = buf_set_u64(mem, 52, buf_u64(src_p, 16)) in
+  let _m3 = buf_set_u64(mem, 60, buf_u64(src_p, 24)) in
+  let _m4 = buf_set_u64(mem, 68, buf_u64(src_p, 32)) in
+  let _m5 = buf_set_u64(mem, 76, buf_u64(src_p, 40)) in
+  let _m6 = buf_set_u64(mem, 84, buf_u64(src_p, 48)) in
+  let _m7 = buf_set_u64(mem, 92, buf_u64(src_p, 56)) in
   let _p0 = pk_sb(mem, 100, 31) in
   let _p1 = pk_sb(mem, 135, 128) in
   keccak_f1600(mem + ((z + _k0 + _k1 + _k2 + _k3 + _d0 + _d1 + _d2 + _d3 + _m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _p0 + _p1) & 0));
 
 /// [gs_gse5_frame_auth_ckp] ga shake256 mac 32 (mem, dom0, dom1, dom2, ...) -> int [effect: mmap].
-effect(mmap) fn ga_shake256_mac_32(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src:int, off:int) -> int =
+effect(mmap) fn ga_shake256_mac_32(mem:int, dom0:int, dom1:int, dom2:int, dom3:int, src_p:int) -> int =
   let z = pk_zero_state_u64(mem) in
   let _k0 = buf_set_u64(mem, 0,  buf_u64(mem, 3072)) in
   let _k1 = buf_set_u64(mem, 8,  buf_u64(mem, 3080)) in
@@ -85,10 +85,10 @@ effect(mmap) fn ga_shake256_mac_32(mem:int, dom0:int, dom1:int, dom2:int, dom3:i
   let _d1 = pk_sb(mem, 33, dom1) in
   let _d2 = pk_sb(mem, 34, dom2) in
   let _d3 = pk_sb(mem, 35, dom3) in
-  let _m0 = buf_set_u64(mem, 36, buf_u64(src, off)) in
-  let _m1 = buf_set_u64(mem, 44, buf_u64(src, off + 8)) in
-  let _m2 = buf_set_u64(mem, 52, buf_u64(src, off + 16)) in
-  let _m3 = buf_set_u64(mem, 60, buf_u64(src, off + 24)) in
+  let _m0 = buf_set_u64(mem, 36, buf_u64(src_p, 0)) in
+  let _m1 = buf_set_u64(mem, 44, buf_u64(src_p, 8)) in
+  let _m2 = buf_set_u64(mem, 52, buf_u64(src_p, 16)) in
+  let _m3 = buf_set_u64(mem, 60, buf_u64(src_p, 24)) in
   let _p0 = pk_sb(mem, 68, 31) in
   let _p1 = pk_sb(mem, 135, 128) in
   keccak_f1600(mem + ((z + _k0 + _k1 + _k2 + _k3 + _d0 + _d1 + _d2 + _d3 + _m0 + _m1 + _m2 + _m3 + _p0 + _p1) & 0));
@@ -133,7 +133,7 @@ effect(mmap) fn ga_build_frame(mem:int, epoch:int, seq:int) -> int =
   let _e  = pk_put32(f, 6, epoch) in
   let _s  = ga_put64le(f, 10, seq) in
   let _p  = iterate(ga_fill_payload_step, 52, 0, mem) in
-  let _h  = ga_shake256_mac_64(mem + ((_m0 + _m1 + _m2 + _m3 + _l + _e + _s + _p) & 0), 71, 53, 77, 65, f, 6) in
+  let _h  = ga_shake256_mac_64(mem + ((_m0 + _m1 + _m2 + _m3 + _l + _e + _s + _p) & 0), 71, 53, 77, 65, f + 6) in
   ga_store_tag32(mem + (_h & 0), f + 70);
 
 /// [gs_gse5_frame_auth_ckp] ga verify frame (mem, fl) -> int [effect: mmap].
@@ -142,7 +142,7 @@ effect(mmap) fn ga_verify_frame(mem:int, fl:int) -> int =
   (fl != 102) ? 43 :
   (pk_u8(f, 0) != 71 || pk_u8(f, 1) != 83 || pk_u8(f, 2) != 69 || pk_u8(f, 3) != 53) ? 44 :
   (ga_get16le(f, 4) != 96) ? 45 :
-  let _h = ga_shake256_mac_64(mem, 71, 53, 77, 65, f, 6) in
+  let _h = ga_shake256_mac_64(mem, 71, 53, 77, 65, f + 6) in
   (ga_ct_eq32(mem + (_h & 0), f + 70) != 0) ? 46 :
   0;
 
@@ -196,14 +196,14 @@ effect(mmap) fn ga_replay_check_update(st:int, ep:int, seq:int) -> int =
 effect(mmap) fn ga_ckp_save_mem(mem:int, st:int) -> int =
   let ck = mem + 2816 in
   let _w = gsck_write_hdr(ck, ga_get64le(st, 0), ga_get64le(st, 8), ga_get64le(st, 16)) in
-  let _h = ga_shake256_mac_32(mem + (_w & 0), 71, 83, 67, 75, ck, 0) in
+  let _h = ga_shake256_mac_32(mem + (_w & 0), 71, 83, 67, 75, ck) in
   ga_store_tag32(mem + (_h & 0), ck + 32);
 
 /// [gs_gse5_frame_auth_ckp] ga ckp load mem (mem, ck_len, st_out) -> int [effect: mmap].
 effect(mmap) fn ga_ckp_load_mem(mem:int, ck_len:int, st_out:int) -> int =
   let ck = mem + 2816 in
   (gsck_hdr_valid(ck, ck_len) != 1) ? 52 :
-  let _h = ga_shake256_mac_32(mem, 71, 83, 67, 75, ck, 0) in
+  let _h = ga_shake256_mac_32(mem, 71, 83, 67, 75, ck) in
   (gsck_ct_eq32(mem + (_h & 0), ck + 32) != 1) ? 52 :
   ga_st_set(st_out, ga_get32le(ck, 4), ga_get64le(ck, 8), ga_get64le(ck, 16));
 
