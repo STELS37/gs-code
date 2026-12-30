@@ -235,6 +235,7 @@ effect(mmap) fn ga_cmd_id(ac:int) -> int =
     (c0 == 117 && c1 == 110) ? 7 :
     (c0 == 45 && c1 == 45 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 99) ? 8 :
     ga_og_is_check_orphan(p) == 1 ? 9 :
+    ga_og_is_check_orphans_batch(p) == 1 ? 31 :
     ga_rm_is_flag(p) == 1 ? 10 :
     (c0 == 101 && c1 == 120 && buf_u64(p, 2) == 29400259774735205) ? 11 :
     (buf_u64(p, 0) == 32495402258030947) ? 12 :
@@ -3824,6 +3825,87 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
   );
 
 
+/// Exact null-terminated match for "--check-orphans-batch" (21 bytes + NUL).
+effect(mmap) fn ga_og_is_check_orphans_batch(p:int) -> int =
+  (buf_u64(p, 0) == 3272818841408974125 && buf_u64(p, 8) == 3275082718671565423 && buf_u64(p, 14) == 29382749079088499) ? 1 : 0;
+
+/// Check a single script path against already-loaded passport/atlas mmap buffers (zero extra I/O).
+effect(mmap, write) fn ga_og_check_one_loaded(mem:int, tptr:int, slen:int, ylen:int) -> int =
+  let tlen = ga_strlen(tptr, 257, mem + 131072) in
+  (tlen <= 0 || tlen > 256 || buf_byte(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
+    let sc = mem + 262144 in
+    let st = mem + 266240 in
+    let jbuf = mem + 1048576 in
+    let abuf = mem + 5242880 in
+    let ybuf = mem + 22020096 in
+    let jlen = buf_u64(mem + 268288, 0) in
+    let u0 = ga_put64(st, 0, 0) in let u1 = ga_put64(st, 8, jlen) in
+    let u2 = ga_put64(st, 16, 1) in let u3 = ga_put64(st, 24, tptr) in
+    let u4 = ga_put64(st, 32, tlen) in let u5 = ga_put64(st, 40, sc) in
+    let u6 = ga_put64(st, 48, sc + 32) in let u7 = ga_put64(st, 56, sc + 64) in
+    let u8 = ga_put64(st, 64, 0) in
+    let sr = iterate(ga_og_scan_step, 16384, st + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0), jbuf) in
+    let jrv = buf_u64(sr, 16) in
+    jrv == 1 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n", 258) in 1 + (w & 0)) : (
+      jrv == 2 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+        jrv == 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
+          let in_sym = slen > 0 ? (ga_og_find(abuf, slen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
+          in_sym == 1 ? 0 : (
+            let in_sum = ylen > 0 ? (ga_og_find(ybuf, ylen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
+            in_sum == 1 ? 0 : (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n", 220) in 1 + (w & 0))
+          )
+        )
+      )
+    )
+  );
+
+/// Iterate step validating argv[2+i] against preloaded passport/atlas index buffers.
+effect(mmap, write) fn ga_og_batch_step(mem:int, i:int, ac:int) -> int =
+  (2 + i) >= ac ? mem : (
+    let st = mem + 266240 in
+    let tptr = cli_argv_ptr(2 + i) in
+    let bst = mem + 268288 in
+    let slen = buf_u64(bst, 8) in
+    let ylen = buf_u64(bst, 16) in
+    let rc = ga_og_check_one_loaded(mem, tptr, slen, ylen) in
+    rc == 0 ? mem : (
+      let tlen = ga_strlen(tptr, 257, mem + 131072) in
+      let w1 = sys_write(2, "PRE-COMMIT FAIL (ORPHAN_SCRIPT_GUARD: ", 38) in
+      let w2 = (tlen > 0 && tlen <= 256) ? sys_write(2, tptr, tlen) : 0 in
+      let w3 = sys_write(2, ")\n", 2) in
+      let prev = buf_u64(bst, 24) in
+      let u = prev == 0 ? ga_put64(bst, 24, rc) : 0 in
+      mem + ((w1 + w2 + w3 + u) & 0)
+    )
+  );
+
+/// Batched fail-closed orphan guard: loads registry and atlas TSVs once, validates all argv script paths.
+effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphans_batch(ac:int, mem:int) -> int =
+  ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing script path arguments\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphans-batch <rel_path.gs> [...]\n", 190) in 2 + (w & 0)) : (
+    let pbuf = mem + 270336 in
+    let jfd = sys_openat(0 - 100, ga_og_p_reg(pbuf), 131072, 0) in
+    jfd < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read apps/pure-gs/gs.projects.jsonl\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root where apps/pure-gs/gs.projects.jsonl exists\n", 214) in 1 + (w & 0)) : (
+      let sc = mem + 262144 in
+      let st = mem + 266240 in
+      let jbuf = mem + 1048576 in
+      let abuf = mem + 5242880 in
+      let ybuf = mem + 22020096 in
+      let jlen = ga_og_read_all(jfd, jbuf, 4194304, st) in
+      let ik = ga_og_init_keys(sc) in
+      let sfd = sys_openat(0 - 100, ga_og_p_sym(pbuf), 131072, 0) in
+      let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
+      let yfd = sys_openat(0 - 100, ga_og_p_sum(pbuf), 131072, 0) in
+      let ylen = yfd < 0 ? 0 : ga_og_read_all(yfd, ybuf, 16777216, st) in
+      let bst = mem + 268288 in
+      let u0 = ga_put64(bst, 0, jlen) in
+      let u1 = ga_put64(bst, 8, slen) in
+      let u2 = ga_put64(bst, 16, ylen) in
+      let u3 = ga_put64(bst, 24, 0) in
+      let rr = iterate(ga_og_batch_step, ac - 2, mem + ((ik + u0 + u1 + u2 + u3) & 0), ac) in
+      buf_u64(rr + 268288, 24)
+    )
+  );
+
 /// Check exact NUL-terminated "--roadmap-convergence-guard" CLI flag.
 effect(mmap) fn ga_rm_is_flag(p:int) -> int =
   (buf_u64(p, 0) == 7020377763784830253 && buf_u64(p, 8) == 8243124909658811760 && buf_u64(p, 16) == 8459780338521892199 && (buf_u64(p, 24) & 4294967295) == 6582881) ? 1 : 0;
@@ -3954,6 +4036,69 @@ effect(mmap) fn ga_rm_bad_vref(buf:int, off:int, ln:int) -> int =
 effect(mmap) fn ga_rm_is_future(buf:int, off:int, ln:int) -> int =
   (ln >= 7 && (buf_u64(buf, off) & 72057594037927935) == 16401768570443078) ? 1 : 0;
 
+/// Check whether NUL-terminated environ entry at [s, e) starts with "GIT_DIR=".
+effect(mmap) fn ga_rm_is_git_dir(raw:int, s:int, e:int) -> int =
+  (e - s) > 8 && buf_u64(raw, s) == 4418674742409840967 ? 1 : 0;
+
+/// Check whether NUL-terminated environ entry at [s, e) starts with "GIT_WORK_TREE=".
+effect(mmap) fn ga_rm_is_git_wt(raw:int, s:int, e:int) -> int =
+  (e - s) > 14 &&
+  buf_byte(raw, s + 0) == 71 && buf_byte(raw, s + 1) == 73 &&
+  buf_byte(raw, s + 2) == 84 && buf_byte(raw, s + 3) == 95 &&
+  buf_byte(raw, s + 4) == 87 && buf_byte(raw, s + 5) == 79 &&
+  buf_byte(raw, s + 6) == 82 && buf_byte(raw, s + 7) == 75 &&
+  buf_byte(raw, s + 8) == 95 && buf_byte(raw, s + 9) == 84 &&
+  buf_byte(raw, s + 10) == 82 && buf_byte(raw, s + 11) == 69 &&
+  buf_byte(raw, s + 12) == 69 && buf_byte(raw, s + 13) == 61 ? 1 : 0;
+
+/// Scan one byte of /proc/self/environ and copy allowlisted GIT_DIR/GIT_WORK_TREE entries.
+effect(mmap) fn ga_rm_env_step(st:int, i:int, raw:int) -> int =
+  let c = buf_byte(raw, i) in
+  c != 0 ? st : (
+    let s = buf_u64(st, 0) in
+    let ln = i - s in
+    let tmp = buf_u64(st, 8) in
+    let ep = tmp + 1088 in
+    let cnt = buf_u64(st, 16) in
+    let gd_seen = buf_u64(st, 24) in
+    let wt_seen = buf_u64(st, 32) in
+    let is_gd = (gd_seen == 0 && ln < 1020 && ga_rm_is_git_dir(raw, s, i) == 1) ? 1 : 0 in
+    let is_wt = (wt_seen == 0 && ln < 1020 && ga_rm_is_git_wt(raw, s, i) == 1) ? 1 : 0 in
+    let ug = is_gd == 1 ? (
+      ga_memcpy(tmp + 4224, raw + s, ln) + buf_set_byte(tmp + 4224, ln, 0) +
+      ga_put64(ep, cnt * 8, tmp + 4224) + ga_put64(st, 16, cnt + 1) + ga_put64(st, 24, 1)
+    ) : 0 in
+    let uw = is_wt == 1 ? (
+      ga_memcpy(tmp + 5248, raw + s, ln) + buf_set_byte(tmp + 5248, ln, 0) +
+      ga_put64(ep, cnt * 8, tmp + 5248) + ga_put64(st, 16, cnt + 1) + ga_put64(st, 32, 1)
+    ) : 0 in
+    let us = ga_put64(st, 0, i + 1) in
+    st + ((ug + uw + us) & 0)
+  );
+
+/// Load allowlisted GIT_DIR and GIT_WORK_TREE from /proc/self/environ into tmp+1088 envp.
+effect(mmap, fs_ro, read, close) fn ga_rm_load_git_env(tmp:int) -> int =
+  let ep = tmp + 1088 in
+  let u0 = ga_put64(ep, 0, 0) + ga_put64(ep, 8, 0) + ga_put64(ep, 16, 0) in
+  let p = tmp + 4096 in
+  let up = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 112) + buf_set_byte(p, 2, 114) + buf_set_byte(p, 3, 111) +
+           buf_set_byte(p, 4, 99) + buf_set_byte(p, 5, 47) + buf_set_byte(p, 6, 115) + buf_set_byte(p, 7, 101) +
+           buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 102) + buf_set_byte(p, 10, 47) + buf_set_byte(p, 11, 101) +
+           buf_set_byte(p, 12, 110) + buf_set_byte(p, 13, 118) + buf_set_byte(p, 14, 105) + buf_set_byte(p, 15, 114) +
+           buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 110) + buf_set_byte(p, 18, 0) in
+  let fd = sys_openat(0 - 100, p + ((u0 + up) & 0), 131072, 0) in
+  fd < 0 ? 0 : (
+    let raw = tmp + 8192 in
+    let n = ga_og_read_all(fd, raw, 65536, tmp + 4160) in
+    n <= 0 ? 0 : (
+      let est = tmp + 6304 in
+      let ues = ga_put64(est, 0, 0) + ga_put64(est, 8, tmp) + ga_put64(est, 16, 0) + ga_put64(est, 24, 0) + ga_put64(est, 32, 0) in
+      let sr = iterate(ga_rm_env_step, n, est + (ues & 0), raw) in
+      let cnt = buf_u64(sr, 16) in
+      ga_put64(ep, cnt * 8, 0) & 0
+    )
+  );
+
 /// Verify git commit reachability via /usr/bin/git cat-file -e <sha>^{commit}.
 effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbuf:int, soff:int, slen:int, idoff:int, idlen:int, tmp:int) -> int =
   (slen <= 0 || slen > 80) ? 1 : (
@@ -3970,7 +4115,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_rm_check_sha(rbu
       let av = tmp + 1024 in let ep = tmp + 1088 in
       let ua = ga_put64(av, 0, tmp + 128) + ga_put64(av, 8, tmp + 160) +
                ga_put64(av, 16, tmp + 176) + ga_put64(av, 24, sbuf) +
-               ga_put64(av, 32, 0) + ga_put64(ep, 0, 0) in
+               ga_put64(av, 32, 0) in
       let ex = sys_execve(tmp + 128, av, ep + ((u0 + u1 + d1 + d2 + cl + ua) & 0)) in
       sys_exit(127 + (ex & 0))
     ) : (
@@ -4179,7 +4324,7 @@ effect(mmap, fs_ro, read, write, close, proc, exit_group) fn ga_roadmap_converge
     64 + (w & 0)
   ) : (
     let tmp = mem + 307200 in
-    let uinit = ga_rm_init_strs(tmp) in
+    let uinit = ga_rm_init_strs(tmp) + ga_rm_load_git_env(tmp) in
     let rfd = sys_openat(0 - 100, tmp + uinit, 131072, 0) in
     rfd < 0 ? 0 : (
       let bfd = sys_openat(0 - 100, tmp + 64, 131072, 0) in
@@ -7343,7 +7488,8 @@ effect(mmap, fs_ro, fs_rw, read, write, fsync, rename, close) fn ga_do_project(a
 effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn main() -> int =
   let ac = cli_argc() in
   let cmd = ga_cmd_id(ac) in
-  let arena_sz = (cmd <= 3 || cmd == 7 || cmd >= 20) ? 1048576 :
+  let arena_sz = cmd == 31 ? 268435456 :
+                 (cmd <= 3 || cmd == 7 || cmd >= 20) ? 1048576 :
                  cmd == 4 ? 67125248 :
                  (cmd == 5 || cmd == 13 || cmd == 16) ? 268435456 : 268435456 in
   let mem = sys_mmap_rw(arena_sz) in let buf = mem + 4096 in
@@ -7380,5 +7526,6 @@ effect(mmap, fs_ro, fs_rw, net_tcp, fstat, read, write, close, clock_gettime, fs
     cmd == 28 ? ga_do_critic(ac, mem) :
     cmd == 29 ? ga_do_zf_loop(ac, mem) :
     cmd == 30 ? ga_do_zf_selftest(mem) :
+    cmd == 31 ? ga_check_orphans_batch(ac, mem) :
     (let w = sys_write(2, "usage: gs-atlas {", 17) + ga_write_cmd_surface(2) + sys_write(2, "}\n", 2) in 2 + (w & 0)) in
   sys_exit(rc);
