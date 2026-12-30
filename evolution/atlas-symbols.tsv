@@ -37506,6 +37506,36 @@ tools/gs-release/gs_zc_queue_driver.gs:329	zcq_is_selftest_flag	(p: int, n: int)
 tools/gs-release/gs_zc_queue_driver.gs:337	zcq_is_help_flag	(p: int, n: int) -> int	buf	Match pointer p (len n) against "--help".
 tools/gs-release/gs_zc_queue_driver.gs:343	zcq_emit_help	(b: int) -> int	write, buf	Write short usage message to stdout.
 tools/gs-release/gs_zc_queue_driver.gs:376	main	(argc_dummy: int) -> int	openat, getdents64, close, write, mmap, exit_group	Program entry point dispatching --selftest, --help, and status --spool <dir>.
+tools/gs-release/gs_zero_py_promote_orch.gs:7	op_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
+tools/gs-release/gs_zero_py_promote_orch.gs:11	op_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
+tools/gs-release/gs_zero_py_promote_orch.gs:20	op_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.
+tools/gs-release/gs_zero_py_promote_orch.gs:24	op_copy_arg_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into arena[dst..dst+lim] until NUL.
+tools/gs-release/gs_zero_py_promote_orch.gs:38	op_copy_arg	(b: int, idx: int, dst: int, lim: int) -> int	buf	Copy argv[idx] into arena at dst up to lim bytes. Returns copied length.
+tools/gs-release/gs_zero_py_promote_orch.gs:50	op_atoi_step	(b: int, i: int) -> int	buf	Parse decimal digit step for non-negative int at arena[base..base+len].
+tools/gs-release/gs_zero_py_promote_orch.gs:61	op_atoi	(b: int, base: int, n: int) -> int	buf	Parse decimal string at arena[base..base+n]. Returns value or -1 on invalid.
+tools/gs-release/gs_zero_py_promote_orch.gs:70	op_chk_hex_step	(b: int, i: int) -> int	buf	Accumulate hex validity error for byte i at arena[base+i].
+tools/gs-release/gs_zero_py_promote_orch.gs:78	op_chk_hex_n	(b: int, base: int, n: int) -> int	buf	Verify n lowercase hex chars at arena[base..base+n]. Returns 0 if valid.
+tools/gs-release/gs_zero_py_promote_orch.gs:85	op_cmp_sha_step	(b: int, i: int) -> int	buf	Constant-time XOR compare step for expected sha at [6144..] vs sums at [8192..].
+tools/gs-release/gs_zero_py_promote_orch.gs:92	op_cmp_sha64	(b: int) -> int	buf	Constant-time compare of 64 bytes at [6144..] and [8192..]. Returns 0 if equal.
+tools/gs-release/gs_zero_py_promote_orch.gs:98	op_cp_dir_step	(b: int, i: int) -> int	buf	Copy byte i from backup dir arena[256..] to path buffer arena[1024..].
+tools/gs-release/gs_zero_py_promote_orch.gs:102	op_cp_suf_step	(b: int, i: int) -> int	buf	Copy byte i from suffix arena[2048..] to path buffer at base + i.
+tools/gs-release/gs_zero_py_promote_orch.gs:107	op_mk_path	(b: int, dlen: int, slen: int) -> int	buf	Build NUL-terminated path at arena[1024..] from dir[256..] + suf[2048..].
+tools/gs-release/gs_zero_py_promote_orch.gs:115	op_read_sums	(b: int, dlen: int) -> int	buf, openat, read, close	Read <backup_dir>/SHA256SUMS into arena[8192..]. Returns bytes or -1.
+tools/gs-release/gs_zero_py_promote_orch.gs:125	op_read_ref	(b: int) -> int	buf, openat, read, close	Read git ref file at arena[7168..] into arena[24576..]. Returns bytes or -1.
+tools/gs-release/gs_zero_py_promote_orch.gs:133	op_unlock	(lfd: int) -> int	fstat, close	Unlock and close advisory lock file descriptor lfd.
+tools/gs-release/gs_zero_py_promote_orch.gs:139	op_suf_sums	(b: int) -> int	buf	Load path suffix bytes into arena[2048..] for op_suf_sums.
+tools/gs-release/gs_zero_py_promote_orch.gs:144	op_em_ok	(b: int) -> int	buf, write	Emit ASCII status token for op_em_ok.
+tools/gs-release/gs_zero_py_promote_orch.gs:150	op_em_args	(b: int) -> int	buf, write	Emit ASCII status token for op_em_args.
+tools/gs-release/gs_zero_py_promote_orch.gs:156	op_em_lopen	(b: int) -> int	buf, write	Emit ASCII status token for op_em_lopen.
+tools/gs-release/gs_zero_py_promote_orch.gs:163	op_em_lbusy	(b: int) -> int	buf, write	Emit ASCII status token for op_em_lbusy.
+tools/gs-release/gs_zero_py_promote_orch.gs:170	op_em_rmiss	(b: int) -> int	buf, write	Emit ASCII status token for op_em_rmiss.
+tools/gs-release/gs_zero_py_promote_orch.gs:177	op_em_rhex	(b: int) -> int	buf, write	Emit ASCII status token for op_em_rhex.
+tools/gs-release/gs_zero_py_promote_orch.gs:184	op_em_dirty	(b: int) -> int	buf, write	Emit ASCII status token for op_em_dirty.
+tools/gs-release/gs_zero_py_promote_orch.gs:192	op_em_bkp	(b: int) -> int	buf, write	Emit ASCII status token for op_em_bkp.
+tools/gs-release/gs_zero_py_promote_orch.gs:200	op_em_fmt	(b: int) -> int	buf, write	Emit ASCII status token for op_em_fmt.
+tools/gs-release/gs_zero_py_promote_orch.gs:207	op_em_sha	(b: int) -> int	buf, write	Emit ASCII status token for op_em_sha.
+tools/gs-release/gs_zero_py_promote_orch.gs:215	op_run_locked	(b: int, dlen: int, dexp: int, dact: int) -> int	buf, openat, read, write, close	Execute locked dry-run ref + dirty + backup + SHA256 verification pipeline.
+tools/gs-release/gs_zero_py_promote_orch.gs:232	main	() -> int	mmap, openat, read, write, close, fstat	Entrypoint: acquire flock(LOCK_EX|LOCK_NB), run dry-run checks, release flock.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:52	m32	(x:int) -> int	-	Masks integer x to an unsigned 32-bit value.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:56	eq_step	(b:int, i:int) -> int	buf	Compares byte i of two staged strings during intern lookup.
 tools/gs-rodata-dedup/gs_rodata_dedup.gs:65	grdw16_cp_step	(b:int, i:int) -> int	buf	Copies byte i of a string into the deduplicated rodata buffer.
