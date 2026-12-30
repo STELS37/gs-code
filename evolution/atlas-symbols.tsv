@@ -37280,6 +37280,47 @@ tools/gs-release/gs_canon_release_pipeline.gs:492	emit_ok	(b: int) -> int	buf, w
 tools/gs-release/gs_canon_release_pipeline.gs:512	emit_fail	(b: int, stage: int) -> int	buf, write	Emit PIPELINE_FAIL summary line with counters and stage code (1=canon,2=manifest,3=verify), return 1.
 tools/gs-release/gs_canon_release_pipeline.gs:527	run_manifest_and_verify	(b: int) -> int	buf, write	Run Stage 2 (manifest gen) + Stage 3 (manifest verify & leak scan) in memory.
 tools/gs-release/gs_canon_release_pipeline.gs:557	main	() -> int	mmap, openat, read, write, close	Entrypoint: pipeline <file.gs> <version> <elf_count> <sha256_64hex>.
+tools/gs-release/gs_commit_queued.gs:8	cq_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
+tools/gs-release/gs_commit_queued.gs:12	cq_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
+tools/gs-release/gs_commit_queued.gs:21	cq_put64	(b: int, off: int, v: int) -> int	buf	Write one 64-bit word at arena[off] and return arena base.
+tools/gs-release/gs_commit_queued.gs:25	cq_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv(idx) into arena[dst+i], stopping at NUL.
+tools/gs-release/gs_commit_queued.gs:39	cq_copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn), returning length.
+tools/gs-release/gs_commit_queued.gs:49	cq_copy_step	(b: int, i: int) -> int	buf	Copy one byte from arena[src+i] to arena[dst+i].
+tools/gs-release/gs_commit_queued.gs:55	cq_copy_mem	(b: int, src: int, dst: int, n: int) -> int	buf	Copy len bytes from arena[src..src+len) to arena[dst..dst+len).
+tools/gs-release/gs_commit_queued.gs:62	cq_slen_step	(b: int, i: int) -> int	buf	Measure NUL-terminated string length starting at arena[off], bounded by maxn.
+tools/gs-release/gs_commit_queued.gs:71	cq_slen	(b: int, off: int, maxn: int) -> int	buf	Return length of NUL-terminated string at arena[off].
+tools/gs-release/gs_commit_queued.gs:79	cq_atoi_step	(b: int, i: int) -> int	buf	Parse decimal ASCII integer from arena[off..off+n).
+tools/gs-release/gs_commit_queued.gs:87	cq_parse_u64	(b: int, off: int) -> int	buf	Parse decimal uint at arena[off], returning -1 if empty or non-digit.
+tools/gs-release/gs_commit_queued.gs:97	cq_itoa_rev	(b: int, i: int) -> int	buf	Format unsigned integer digit step (reverse buffer at arena[tmp]).
+tools/gs-release/gs_commit_queued.gs:108	cq_itoa_flip	(b: int, i: int) -> int	buf	Reverse one byte of formatted digits from arena[tmp] to arena[dst].
+tools/gs-release/gs_commit_queued.gs:115	cq_itoa	(b: int, val: int, dst: int) -> int	buf	Format unsigned integer val into NUL-terminated string at arena[dst], returning length.
+tools/gs-release/gs_commit_queued.gs:128	cq_join	(b: int, d_off: int, s_off: int, dst: int) -> int	buf	Concatenate dir (arena[d_off]) + suffix (arena[s_off]) into arena[dst] (NUL-terminated).
+tools/gs-release/gs_commit_queued.gs:137	cq_str_cqbin	(b: int, off: int) -> int	buf	Write exact literal "/usr/local/bin/gs-commit-queue\0".
+tools/gs-release/gs_commit_queued.gs:145	cq_str_git	(b: int, off: int) -> int	buf	Write exact literal "/usr/bin/git\0".
+tools/gs-release/gs_commit_queued.gs:151	cq_str_initlock	(b: int, off: int) -> int	buf	Write exact literal "/.init.lock\0".
+tools/gs-release/gs_commit_queued.gs:157	cq_str_statebin	(b: int, off: int) -> int	buf	Write exact literal "/state.bin\0".
+tools/gs-release/gs_commit_queued.gs:163	cq_str_init	(b: int, off: int) -> int	buf	Write exact literal "init\0".
+tools/gs-release/gs_commit_queued.gs:167	cq_str_enqueue	(b: int, off: int) -> int	buf	Write exact literal "enqueue\0".
+tools/gs-release/gs_commit_queued.gs:171	cq_str_acquire	(b: int, off: int) -> int	buf	Write exact literal "acquire\0".
+tools/gs-release/gs_commit_queued.gs:175	cq_str_release	(b: int, off: int) -> int	buf	Write exact literal "release\0".
+tools/gs-release/gs_commit_queued.gs:179	cq_emit_usage	(b: int) -> int	buf, write	Write exact usage line to stdout (fd 1) and return 0.
+tools/gs-release/gs_commit_queued.gs:196	cq_emit_missing	(b: int) -> int	buf, write	Write exact missing-args error message to stderr (fd 2) and return 2.
+tools/gs-release/gs_commit_queued.gs:207	cq_wexit	(st: int) -> int	buf	Extract child exit code from Linux wait4 wstatus word.
+tools/gs-release/gs_commit_queued.gs:211	cq_now_sec	(b: int) -> int	buf, clock_gettime	Monotonic clock seconds via sys_clock_gettime(CLOCK_MONOTONIC=1).
+tools/gs-release/gs_commit_queued.gs:216	cq_sleep_50ms	(b: int) -> int	buf, nanosleep	Sleep 50ms via sys_nanosleep.
+tools/gs-release/gs_commit_queued.gs:222	cq_spawn_argv	(b: int, bin_off: int, ap_off: int, cap: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Spawn binary via sys_fork + sys_execve + sys_wait4; if cap!=0 capture stdout via pipe2 into arena[2560].
+tools/gs-release/gs_commit_queued.gs:246	cq_extract_ticket	(b: int) -> int	buf	Parse "ticket=<N>" from arena[2560] and copy N digits into arena[1920].
+tools/gs-release/gs_commit_queued.gs:258	cq_run_sub1	(b: int, sub_off: int, qdir_off: int, cap: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Spawn gs-commit-queue with 2 args (sub, queue_dir).
+tools/gs-release/gs_commit_queued.gs:267	cq_run_release	(b: int, qdir_off: int, tkt_off: int, pid_off: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Spawn gs-commit-queue release (sub, qdir, tkt, pid).
+tools/gs-release/gs_commit_queued.gs:278	cq_run_acquire	(b: int, qdir_off: int, tkt_off: int, ttl_off: int, pid_off: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Spawn gs-commit-queue acquire (sub, qdir, tkt, ttl, pid).
+tools/gs-release/gs_commit_queued.gs:290	cq_ensure_init	(b: int, qdir_off: int) -> int	proc, buf, fs_ro, fs_rw, fstat, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Atomically initialize queue_dir/state.bin under flock(LOCK_EX) on .init.lock.
+tools/gs-release/gs_commit_queued.gs:308	cq_git_argv_step	(b: int, i: int) -> int	buf	Build git argv pointer table starting at cli_argv index first_idx.
+tools/gs-release/gs_commit_queued.gs:318	cq_exec_git	(b: int, first_idx: int, argc: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group	Execute /usr/bin/git with remaining CLI args.
+tools/gs-release/gs_commit_queued.gs:328	cq_parse_step	(b: int, i: int) -> int	buf	Parse flag options step: advances pos in arena[416], done in arena[424], mode in arena[432].
+tools/gs-release/gs_commit_queued.gs:360	cq_wait_step	(b: int, i: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, clock_gettime, nanosleep, exit_group	Poll acquire loop step until acquired (state=1), timeout (state=2), or error (state=3).
+tools/gs-release/gs_commit_queued.gs:370	cq_seed_strings	(b: int) -> int	buf	Seed static command/path strings into arena[1024..1200).
+tools/gs-release/gs_commit_queued.gs:381	cq_run_queued	(b: int, first: int, argc: int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, clock_gettime, nanosleep, exit_group	Execute enqueue -> acquire poll -> git -> release sequence.
+tools/gs-release/gs_commit_queued.gs:395	main	() -> int	proc, mmap, fs_ro, fs_rw, fstat, pipe2, fork, dup2, close, execve, read, write, wait4, clock_gettime, nanosleep, exit_group	Main entrypoint: parse CLI flags, init queue under flock, run acquire->git->release, return exit code.
 tools/gs-release/gs_ff_promote_verify.gs:7	pv_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-release/gs_ff_promote_verify.gs:11	pv_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
 tools/gs-release/gs_ff_promote_verify.gs:20	pv_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.
