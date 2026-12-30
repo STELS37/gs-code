@@ -1604,8 +1604,9 @@ effect(mmap) fn upsert_line_step(acc:int, iter:int, b:int) -> int =
   let is_match = (ep == 1 && plen == tlen) ? iterate(eq_target_step, tlen, 1, b) : 0 in
   let rlen = st_get(b, 3211284) in
   let _w = is_match == 1 ? (
-    let mc = st_inc(b, 3211272) in
-    mc == 1 ? (rw_append(b, 3213056, rlen) + (mc & 0)) : (mc & 0)
+    let _mi = st_inc(b, 3211272) in
+    let mc = st_get(b, 3211272) in
+    mc == 1 ? (rw_append(b, 3213056, rlen) + (_mi & 0)) : ((_mi + mc) & 0)
   ) : rw_append(b, ls, le - ls) in
   let _nl = rw_append(b, 3213056 + rlen, 1) in
   acc + ((_np + _w + _nl) & 0);
