@@ -77,6 +77,7 @@ fn check_compose(coeff:int, s0:int, s1:int, s2:int) -> int =
   (st1 == 0 && st2 == 0 && std == 0 && v2 == vd) ? 1 : 0;
 
 /// Exercises full scale diffs 0..18, i64 bounds, overflow, no-implicit-rounding, roundtrip, and composition.
+effect(pure)
 fn main() -> int =
   let mx = dec_rescale_i64_max() in
   let mn = dec_rescale_i64_min() in

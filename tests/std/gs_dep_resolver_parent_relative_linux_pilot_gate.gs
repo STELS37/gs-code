@@ -19,6 +19,7 @@ fn prlp_parity_ok(cold_rc: int, warm_rc: int, digest_eq: int) -> int =
   cold_rc == 0 && warm_rc == 0 && digest_eq != 0 ? 1 : 0;
 
 /// Run all GS-DEP-RESOLVER-PARENT-RELATIVE-LINUX-PILOT contract and negative checks.
+effect(pure)
 fn main() -> int =
   prlp_norm_depth(2, 1, 1) != 2 ? 1 :
   prlp_norm_depth(1, 2, 0) != -1 ? 2 :

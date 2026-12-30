@@ -2,4 +2,5 @@
 import "std/gcra_admission.gs"
 
 /// Entry point invoking gcra_selftest(). Returns: 0 on pass.
+effect(pure)
 fn main() -> int = gcra_selftest();

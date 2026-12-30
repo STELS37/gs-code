@@ -22014,7 +22014,7 @@ tests/std/decimal_exact_rescale_gate.gs:48	dec_rescale_status	(coeff:int, from_s
 tests/std/decimal_exact_rescale_gate.gs:55	dec_rescale_value	(coeff:int, from_scale:int, to_scale:int) -> int	-	Computes exact rescaled signed-i64 coefficient when status==0; returns original coeff on error.
 tests/std/decimal_exact_rescale_gate.gs:62	check_roundtrip	(coeff:int, from_s:int, to_s:int) -> int	-	Verifies one exact rescale roundtrip (from_s -> to_s -> from_s) returns coeff unchanged.
 tests/std/decimal_exact_rescale_gate.gs:70	check_compose	(coeff:int, s0:int, s1:int, s2:int) -> int	-	Verifies composition (s0 -> s1 -> s2) matches direct (s0 -> s2).
-tests/std/decimal_exact_rescale_gate.gs:80	main	() -> int	-	Exercises full scale diffs 0..18, i64 bounds, overflow, no-implicit-rounding, roundtrip, and composition.
+tests/std/decimal_exact_rescale_gate.gs:81	main	() -> int	pure	Exercises full scale diffs 0..18, i64 bounds, overflow, no-implicit-rounding, roundtrip, and composition.
 tests/std/decimal_formatter_oracle_runner_gate.gs:5	wr_c	(b:int, off:int, c:int) -> int	buf	Writes a single byte into the output buffer.
 tests/std/decimal_formatter_oracle_runner_gate.gs:11	put_u_chunk	(b:int, pos:int, v:int) -> int	buf	larger supplied nonnegative values retain the entire padded eight-digit suffix.
 tests/std/decimal_formatter_oracle_runner_gate.gs:32	put_u	(b:int, pos:int, x:int) -> int	buf	the highest is unpadded and each lower chunk is padded to exactly eight digits.
@@ -22026,19 +22026,19 @@ tests/std/dep_graph_topo_wire_gate.gs:5	main	() -> int	mmap	Verifies bounds erro
 tests/std/diagnostic_fmt_wire_gate.gs:5	main	() -> int	mmap	Verifies DFM1 encode/validate/corruption rejection and exact 33-byte ASCII formatting.
 tests/std/fenced_wrapper_eof_fix_spec.gs:7	fw_eof_guard_entry	(expected:int, got:int, probe_rc:int) -> int requires expected >	-	[fenced wrapper eof fix spec] fw eof guard entry. Params: (expected, got, probe_rc). Returns: int (negative/non-zero signals contract error)
 tests/std/frame_abi_eof_strict_contract.gs:6	entry	(op: int, a: int, b: int, c: int, d: int, e: int) -> int requires op >	-	[frame abi eof strict contract] entry. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
-tests/std/gcra_admission_selftest.gs:5	main	() -> int	-	Entry point invoking gcra_selftest(). Returns: 0 on pass.
+tests/std/gcra_admission_selftest.gs:6	main	() -> int	pure	Entry point invoking gcra_selftest(). Returns: 0 on pass.
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:5	eb11_3_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded index.
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:11	eb11_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression.
 tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:15	eb11_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed identity tags.
-tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:19	main	() -> int	-	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-IMPORT-CLOSURE contract checks.
+tests/std/gs_dep_resolver_parent_relative_import_closure_gate.gs:20	main	() -> int	pure	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-IMPORT-CLOSURE contract checks.
 tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:6	prlp_norm_depth	(base_depth: int, up_steps: int, down_steps: int) -> int	-	Normalize bounded parent-relative depth without escaping the workspace root.
 tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:12	prlp_root_boundary_ok	(in_root: int, symlink_escape: int, abs_override: int) -> int	-	Reject symlink or canonical-path escapes across the workspace root boundary.
 tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:18	prlp_parity_ok	(cold_rc: int, warm_rc: int, digest_eq: int) -> int	-	Require deterministic Linux pilot digest parity across cold and warm resolutions.
-tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:22	main	() -> int	-	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-LINUX-PILOT contract and negative checks.
+tests/std/gs_dep_resolver_parent_relative_linux_pilot_gate.gs:23	main	() -> int	pure	Run all GS-DEP-RESOLVER-PARENT-RELATIVE-LINUX-PILOT contract and negative checks.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:5	eb16_1_bounded	(depth: int, max_depth: int, has_parent_esc: int) -> int	-	Return 1 when normalized lexical path identity is bounded and canonical.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:11	eb16_1_match	(a_hash: int, b_hash: int, case_folded: int) -> int	-	Return 1 when two normalized lexical importer identities match portably.
 tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:17	eb16_1_sep_ok	(raw_len: int, norm_len: int) -> int	-	Return 1 when separator canonicalization produces a valid portable key.
-tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:23	main	() -> int	-	Run all GS-DEP-RESOLVER-PORTABLE-LEXICAL-IDENTITY-PILOT contract checks.
+tests/std/gs_dep_resolver_portable_lexical_identity_pilot_gate.gs:24	main	() -> int	pure	Run all GS-DEP-RESOLVER-PORTABLE-LEXICAL-IDENTITY-PILOT contract checks.
 tests/std/gs_direct_typed_argv_core_gate.gs:5	gdtacg_put4	(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Writes 4 ASCII bytes at buf[off..off+4).
 tests/std/gs_direct_typed_argv_core_gate.gs:13	gdtacg_test_tools	(b:int) -> int	buf	Verifies known tool-head tokens and explicit unknown rejection.
 tests/std/gs_direct_typed_argv_core_gate.gs:30	gdtacg_test_flags	(b:int) -> int	buf	Verifies known compiler/bundle flags and stateful next-token role transitions.

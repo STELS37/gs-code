@@ -20,6 +20,7 @@ fn eb16_1_sep_ok(raw_len: int, norm_len: int) -> int =
   norm_len > raw_len ? 0 : 1;
 
 /// Run all GS-DEP-RESOLVER-PORTABLE-LEXICAL-IDENTITY-PILOT contract checks.
+effect(pure)
 fn main() -> int =
   eb16_1_bounded(3, 8, 0) != 1 ? 1 :
   eb16_1_bounded(9, 8, 0) != 0 ? 2 :
