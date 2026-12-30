@@ -37645,6 +37645,30 @@ tools/gs-release/gs_gemini_webscreen_core.gs:70	ws_selftest	() -> int	-	Run all 
 tools/gs-release/gs_gemini_webscreen_core.gs:97	ws_bench_step	(acc:int, i:int) -> int	-	Single iteration step exercising quality clamp, tab sort, WS framing, VK maps, and routing.
 tools/gs-release/gs_gemini_webscreen_core.gs:111	ws_bench_sum	(n:int) -> int	-	Execute n benchmark steps via iterate() (nargs=3 <= 6).
 tools/gs-release/gs_gemini_webscreen_core.gs:115	main	() -> int	write	Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
+tools/gs-release/gs_gemini_webscreen_http.gs:21	ws_put_b	(b:int, c:int) -> int	-	Append a single byte `c` to response buffer at `b+4096+off`, advancing `out_len` at `b+8248`.
+tools/gs-release/gs_gemini_webscreen_http.gs:28	ws_put_q	(b:int, q:int, n:int) -> int	-	Append up to 8 bytes from little-endian qword `q` (length `n`) to response buffer.
+tools/gs-release/gs_gemini_webscreen_http.gs:39	ws_parse_arg_step	(acc:int, i:int, idx:int) -> int	-	Read unsigned decimal CLI argument `idx` byte step.
+tools/gs-release/gs_gemini_webscreen_http.gs:44	ws_arg_len_step	(acc:int, i:int, idx:int) -> int	-	Count decimal digits in CLI argument `idx` up to 8 chars.
+tools/gs-release/gs_gemini_webscreen_http.gs:49	ws_parse_arg_u64	(idx:int) -> int	-	Parse non-negative decimal integer from CLI arg `idx`.
+tools/gs-release/gs_gemini_webscreen_http.gs:54	ws_init_sockaddr	(b:int, port:int) -> int	-	Populate IPv4 sockaddr_in at `b+8192` for `127.0.0.1:port`.
+tools/gs-release/gs_gemini_webscreen_http.gs:69	ws_path_end_step	(b:int, i:int) -> int	-	Scan for path end (SP, ?, CR, LF) starting from `b+8232`.
+tools/gs-release/gs_gemini_webscreen_http.gs:81	ws_is_get	(b:int, rlen:int) -> int	-	Return 1 when request starts with "GET ".
+tools/gs-release/gs_gemini_webscreen_http.gs:87	ws_is_health	(b:int, st:int, ln:int) -> int	-	Match request path slice against exact ASCII bytes of `/health` (len 7).
+tools/gs-release/gs_gemini_webscreen_http.gs:94	ws_is_tabs	(b:int, st:int, ln:int) -> int	-	Match request path slice against `/tabs` (len 5).
+tools/gs-release/gs_gemini_webscreen_http.gs:100	ws_is_ctl_status	(b:int, st:int, ln:int) -> int	-	Match request path slice against `/ctl-status` (len 11).
+tools/gs-release/gs_gemini_webscreen_http.gs:109	ws_is_ctl_audit	(b:int, st:int, ln:int) -> int	-	Match request path slice against `/ctl-audit` (len 10).
+tools/gs-release/gs_gemini_webscreen_http.gs:117	ws_is_clipboard	(b:int, st:int, ln:int) -> int	-	Match request path slice against `/clipboard` (len 10).
+tools/gs-release/gs_gemini_webscreen_http.gs:126	ws_classify_req	(b:int, rlen:int) -> int	-	  1=/health, 2=/tabs, 3=/ctl-status, 4=/ctl-audit, 5=/clipboard, 404=not found, 405=non-GET.
+tools/gs-release/gs_gemini_webscreen_http.gs:139	ws_resp_health	(b:int) -> int	-	Write exact HTTP/1.1 response (175 B) for `ws_resp_health`.
+tools/gs-release/gs_gemini_webscreen_http.gs:164	ws_resp_tabs	(b:int) -> int	-	Write exact HTTP/1.1 response (126 B) for `ws_resp_tabs`.
+tools/gs-release/gs_gemini_webscreen_http.gs:183	ws_resp_ctl_status	(b:int) -> int	-	Write exact HTTP/1.1 response (143 B) for `ws_resp_ctl_status`.
+tools/gs-release/gs_gemini_webscreen_http.gs:204	ws_resp_ctl_audit	(b:int) -> int	-	Write exact HTTP/1.1 response (128 B) for `ws_resp_ctl_audit`.
+tools/gs-release/gs_gemini_webscreen_http.gs:223	ws_resp_clipboard	(b:int) -> int	-	Write exact HTTP/1.1 response (126 B) for `ws_resp_clipboard`.
+tools/gs-release/gs_gemini_webscreen_http.gs:242	ws_resp_404	(b:int) -> int	-	Write exact HTTP/1.1 response (143 B) for `ws_resp_404`.
+tools/gs-release/gs_gemini_webscreen_http.gs:263	ws_resp_405	(b:int) -> int	-	Write exact HTTP/1.1 response (161 B) for `ws_resp_405`.
+tools/gs-release/gs_gemini_webscreen_http.gs:287	ws_build_resp	(b:int, rid:int) -> int	-	Build full HTTP/1.1 response for route ID `rid` into `b+4096`.
+tools/gs-release/gs_gemini_webscreen_http.gs:297	ws_serve_one	(b:int, i:int) -> int	net_tcp, read, write, close	Handle one accepted client socket connection end-to-end.
+tools/gs-release/gs_gemini_webscreen_http.gs:312	main	() -> int	mmap, net_tcp, read, write, close	Standalone entrypoint: <port> <max_reqs>.
 tools/gs-release/gs_passport_resync.gs:24	pr_get	(b:int, off:int) -> int	buf	Read a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:27	pr_set	(b:int, off:int, v:int) -> int	buf	Write a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:30	pr_inc	(b:int, off:int) -> int	buf	Increment a 32-bit unsigned state slot.
