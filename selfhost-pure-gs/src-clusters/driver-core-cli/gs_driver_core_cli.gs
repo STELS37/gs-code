@@ -234,14 +234,14 @@ effect(mmap) fn gdcc18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 
 /// Iterate step reversing formatted decimal digits into destination buffer.
-effect(mmap) fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
-  acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
+effect(mmap) fn gdcc18_fmt_u64_copy_step(acc:int, i:int, dst_p:int, tmp:int, n:int) -> int =
+  acc + (buf_set_byte(dst_p, i, buf_byte(tmp, n - 1 - i)) & 0);
 
 /// Formats unsigned integer v as decimal into buffer b at pos.
 effect(mmap) fn gdcc18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let st = iterate(gdcc18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
-  let _c = iterate(gdcc18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
+  let _c = iterate(gdcc18_fmt_u64_copy_step, n, 0, dst + pos, tmp, n) in
   pos + n + (_c & 0);
 
 /// Formats signed 64-bit integer v as decimal into buffer b at pos.
@@ -1264,11 +1264,13 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_lines_step(pos:int, 
 
 /// Iterate step transitively scanning imports for all queued modules.
 effect(mmap, openat, read, close, fstat) fn bnd_scan_all_step(st:int, i:int, m:int) -> int =
+  st < 0 ? st :
   i >= rd_u64_le(m + 6320000, 0) ? st :
   let _ci = wr_u64_le(m + 6354440, 0, i) in
   let sz = read_file_only(m, m + 6320128 + i * 512) in
   sz <= 0 ? (st + (_ci & 0)) :
-  iterate(bnd_scan_imports_step, 8192, 0, m, sz) + ((st + _ci) & 0);
+  let ep = iterate(bnd_scan_imports_step, 8192, 0, m, sz) in
+  (ep < 0 || ep < sz ? -1 : ep) + ((st + _ci) & 0);
 
 /// Validates an unprocessed suffix byte as existing ASCII source whitespace.
 effect(mmap) fn bnd_emit_trivia_suffix_step(pos:int, i:int, buf:int, sz:int) -> int =
@@ -1287,7 +1289,7 @@ effect(mmap, openat, read, write, close, fstat) fn bnd_emit_step(acc:int, i:int,
   rd_u64_le(m + 6352896, idx * 8) == 1 ? acc :
   let _mk = wr_u64_le(m + 6352896, idx * 8, 1) in
   let sz = read_file_only(m, m + 6320128 + idx * 512) in
-  sz < 0 ? (acc & 0) - 1 :
+  sz < 0 ? (-3 - idx + (acc & 0)) :
   let _e = sz > 0 ? iterate(bnd_emit_lines_step, 16384, 0, m, out_fd, sz) : 0 in
   let tail = (_e >= 0 && _e < sz) ?
     iterate(bnd_emit_trivia_suffix_step, sz - _e, _e, gdcc18_o_fbuf(m), sz) : _e in
@@ -1311,6 +1313,8 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _sd = start_idx < argc ? iterate(bnd_seed_deps_step, argc - start_idx, 0, m, argc, start_idx) : 0 in
   let n_cli = rd_u64_le(m + 6320000, 0) + ((_zc + _sd) & 0) in
   let _as = bnd_add_mod(m, src) in
+  let prim_sz = read_file_only(m, src) in
+  prim_sz <= 0 ? (_as >= 0 ? -3 - _as : -1) :
   let _sc = iterate(bnd_scan_all_step, 64, 0, m) in
   let ntot = rd_u64_le(m + 6320000, 0) + ((_as + _sc) & 0) in
   let bp = m + 6353408 in
@@ -1323,8 +1327,9 @@ effect(mmap, openat, read, write, close, fstat, getpid) fn bnd_prepare(m:int, sr
   let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
   let _fl = gdcc_bbuf_flush(m, out_fd) in
   let _cl = sys_close(out_fd) in
-  (_fl < 0 || _e1 == -1 || _e2 == -1 ? -1 :
-   (_e1 == -2 || _e2 == -2 ? -2 : (_e1 < 0 || _e2 < 0 ? -1 : 1))) + (_cl & 0);
+  (_e1 <= -3 ? _e1 : _e2 <= -3 ? _e2 :
+   (_fl < 0 || _e1 == -1 || _e2 == -1 ? -1 :
+   (_e1 == -2 || _e2 == -2 ? -2 : (_e1 < 0 || _e2 < 0 ? -1 : 1)))) + (_cl & 0);
 
 /// Iterate step copying CLI args while stripping --dep flags.
 effect(mmap) fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
@@ -1513,7 +1518,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
         let _e2 = ntot > 0 ? iterate(bnd_emit_step, ntot, 0, m, out_fd, 0 | (ntot << 16)) : 0 in
         let _fl = gdcc_bbuf_flush(m, out_fd) in
         let _cl = sys_close(out_fd) in
-        (_fl < 0 || _e1 == -1 || _e2 == -1) ? -1 :
+        (_fl < 0 || _e1 == -1 || _e2 == -1 || _e1 <= -3 || _e2 <= -3) ? -1 :
         (_e1 == -2 || _e2 == -2) ? -2 :
         (_e1 < 0 || _e2 < 0) ? -1 : (
           let mb = m + 7018800 in
@@ -1603,7 +1608,8 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
   (rc1 != 0 || rc2 != 0) ?
-    (let _dg_e = v2_diag_dc_fail(m, rc1 == -2 ? -2 : use_bnd, rc1, rc2, cli_argv_ptr(2)) in
+    (let diag_src = use_bnd <= -3 ? (m + 6320128 + (-use_bnd - 3) * 512) : cli_argv_ptr(2) in
+     let _dg_e = v2_diag_dc_fail(m, rc1 == -2 ? -2 : use_bnd, rc1, rc2, diag_src) in
      emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
   let sz1 = read_file_and_hash(m, p1) in
   let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
@@ -1718,7 +1724,7 @@ effect(mmap, openat, read, write, close, fstat) fn gdcc18_cmd_list_deps(m:int, a
   let sz = read_file_and_hash(m, cli_argv_ptr(2)) in
   sz < 0 ? 1 :
   let _e = iterate(ld_scan_step, 8192, 0, gdcc18_o_fbuf(m), sz) in
-  0 + (_e & 0);
+  (_e < 0 || _e < sz) ? 1 : 0;
 
 
 /// Iterate step comparing SHA-256 digests of two bootstrap generations.
@@ -2623,11 +2629,12 @@ effect(mmap, openat, read, close, fstat) fn v2_last_receipt_hash(m:int, rec_path
   v2_hash_buf_hex(m, fb + last_s, le - last_s, out_hex);
 
 /// Iterate step scanning receipt log for an existing request_id.
-effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int) -> int =
+effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, len:int, rid:int) -> int =
   let found = (st >> 32) & 1 in
   found == 1 ? st :
   let cur = st & 16777215 in
   cur >= len ? (st | (1 << 33)) :
+  let fb = gdcc18_o_fbuf(m) in
   let nl = v2_line_end(fb, cur, len) in
   let le = nl < len ? nl + 1 : len in
   nl == cur ? le :
@@ -2639,7 +2646,7 @@ effect(mmap) fn v2_has_rid_step(st:int, _i:int, m:int, fb:int, len:int, rid:int)
 effect(mmap, openat, read, close, fstat) fn v2_has_request_id(m:int, rec_path:int, rid:int) -> int =
   let n = v2_read_file_raw(m, rec_path) in
   n <= 0 ? 0 :
-  let st = iterate(v2_has_rid_step, 4096, 0, m, gdcc18_o_fbuf(m), n, rid) in
+  let st = iterate(v2_has_rid_step, 4096, 0, m, n, rid) in
   (st >> 32) & 1;
 
 /// Iterate step locating the previous valid receipt entry in log.
@@ -2908,6 +2915,38 @@ effect(mmap, write) fn dg_emit_eff(ctx:int, fn_line:int) -> int =
   let out = rd_u64_le(ctx, 32) in
   let p1 = lit_dg_eff(out) in
   let p2 = dg_fmt_loc(out, p1, ctx, fn_line, 1) in
+  let p3 = p2 + (buf_set_byte(out, p2, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p3) in
+  1 + (_w & 0);
+
+/// Writes "E_TYPE_BOOL_AS_INT " into out and returns bytes written.
+effect(mmap) fn dg_lit_bool_as_int(out:int) -> int =
+  let _b0 = buf_set_byte(out, 0, 69) in
+  let _b1 = buf_set_byte(out, 1, 95) in
+  let _b2 = buf_set_byte(out, 2, 84) in
+  let _b3 = buf_set_byte(out, 3, 89) in
+  let _b4 = buf_set_byte(out, 4, 80) in
+  let _b5 = buf_set_byte(out, 5, 69) in
+  let _b6 = buf_set_byte(out, 6, 95) in
+  let _b7 = buf_set_byte(out, 7, 66) in
+  let _b8 = buf_set_byte(out, 8, 79) in
+  let _b9 = buf_set_byte(out, 9, 79) in
+  let _b10 = buf_set_byte(out, 10, 76) in
+  let _b11 = buf_set_byte(out, 11, 95) in
+  let _b12 = buf_set_byte(out, 12, 65) in
+  let _b13 = buf_set_byte(out, 13, 83) in
+  let _b14 = buf_set_byte(out, 14, 95) in
+  let _b15 = buf_set_byte(out, 15, 73) in
+  let _b16 = buf_set_byte(out, 16, 78) in
+  let _b17 = buf_set_byte(out, 17, 84) in
+  let _b18 = buf_set_byte(out, 18, 32) in
+  19;
+
+/// Emits "E_TYPE_BOOL_AS_INT <path>:<line>:<col>\n" for arithmetic bool-as-int misuse.
+effect(mmap, write) fn dg_emit_bool_as_int(ctx:int, line:int, col:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let p1 = dg_lit_bool_as_int(out) in
+  let p2 = dg_fmt_loc(out, p1, ctx, line, col) in
   let p3 = p2 + (buf_set_byte(out, p2, 10) & 0) + 1 in
   let _w = gdcc18_write_all(2, out, p3) in
   1 + (_w & 0);
@@ -3551,8 +3590,9 @@ effect(mmap) fn bnd_parse_u64(buf:int, start:int, end:int) -> int =
 effect(mmap) fn bnd_line_end(buf:int, start:int, len:int) -> int = iterate(v2_next_nl_step, 1024, start, buf, len);
 
 /// Iterate step scanning bundle index entries for target filename.
-effect(mmap) fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
+effect(mmap) fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int) -> int =
   let fb = rd_u64_le(o_v2_tmp(m), 16) in
+  let tlen = cstr_len(tgt) in
   let status = (st >> 28) & 3 in
   status != 0 ? st :
   let cur0 = st & 268435455 in
@@ -3603,8 +3643,7 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, arg
   let l1 = bnd_line_end(fb, 9, flen) in
   let l2 = l1 < flen ? bnd_line_end(fb, l1 + 1, flen) : flen in
   let start = l2 < flen ? l2 + 1 : flen in
-  let tlen = cstr_len(entry) in
-  let st = iterate(bnd_scan_step, 4096, start, m, flen, entry, tlen) in
+  let st = iterate(bnd_scan_step, 4096, start, m, flen, entry) in
   let status = (st >> 28) & 3 in
   status == 3 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_sha(gdcc18_o_out(m))) in 3 + ((_w + _lm) & 0)) :
   status != 1 ? (let _w = gdcc18_write_all(2, gdcc18_o_out(m), lit_bnd_miss(gdcc18_o_out(m))) in 1 + ((_w + _lm) & 0)) :
