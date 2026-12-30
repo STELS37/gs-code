@@ -7,7 +7,7 @@ fn chk_lg_b(topo_ok: int, is_connect: int, rss_mb: int) -> int =
     (topo_ok == 1) ? ((is_connect == 1) ? (((rss_mb > 0) ? ((rss_mb <= 128) ? 1 : 0) : 0) == 1 ? 0 : 6) : 5) : 4;
 
 /// Entrypoint for Batch 4 logical gateway policy gate (salt 135864; a45/a67 packed i32 pairs).
-fn main(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int =
+effect(pure) fn main(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int =
     let a4 = a45 >> 32 in
     let a5 = (a45 << 32) >> 32 in
     let a6 = a67 >> 32 in

@@ -20,15 +20,18 @@ effect(mmap,read,write) fn bw_run()->int =
   let len=bw_range(0-n-1,off,count) in len<0 ? 0-len :
   sys_write(1,p+off,len)==len ? 0 : 7;
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure) fn bw_stderr_fd()->int = 2;
+
 /// Emit one precise normal error diagnostic if possible, preserving the process status.
 effect(write) fn bw_report(rc:int)->int =
   rc==0 ? 0 :
-  let w=rc==3 ? sys_write(2,"input limit\n",12) :
-    rc==4 ? sys_write(2,"window outside input\n",21) :
-    rc==6 ? sys_write(2,"read error\n",11) :
-    rc==7 ? sys_write(2,"write error\n",12) :
-    rc==9 ? sys_write(2,"invalid window arguments\n",25) :
-    sys_write(2,"internal error\n",15) in rc+(w&0);
+  let w=rc==3 ? sys_write(bw_stderr_fd(),"input limit\n",12) :
+    rc==4 ? sys_write(bw_stderr_fd(),"window outside input\n",21) :
+    rc==6 ? sys_write(bw_stderr_fd(),"read error\n",11) :
+    rc==7 ? sys_write(bw_stderr_fd(),"write error\n",12) :
+    rc==9 ? sys_write(bw_stderr_fd(),"invalid window arguments\n",25) :
+    sys_write(bw_stderr_fd(),"internal error\n",15) in rc+(w&0);
 
 /// Extract an explicitly bounded byte interval from stdin; no argument ever selects a file.
 effect(mmap,read,write,exit) fn main()->int = sys_exit(bw_report(bw_run()));

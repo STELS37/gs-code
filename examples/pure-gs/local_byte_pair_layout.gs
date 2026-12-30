@@ -19,15 +19,18 @@ effect(mmap,read,write) fn bl_run()->int =
   let len=bl_prepare(p,0-n-1,mode) in len<0 ? 0-len :
   sys_write(1,p+8192,len)==len ? 0 : 7;
 
+/// Return the stderr file descriptor (2) for structured failure diagnostics.
+effect(pure) fn bl_stderr_fd()->int = 2;
+
 /// Emit one precise normal error diagnostic if possible, preserving the process status.
 effect(write) fn bl_report(rc:int)->int =
   rc==0 ? 0 :
-  let w=rc==3 ? sys_write(2,"input limit\n",12) :
-    rc==4 ? sys_write(2,"odd byte count\n",15) :
-    rc==6 ? sys_write(2,"read error\n",11) :
-    rc==7 ? sys_write(2,"write error\n",12) :
-    rc==9 ? sys_write(2,"invalid layout argument\n",24) :
-    sys_write(2,"internal error\n",15) in rc+(w&0);
+  let w=rc==3 ? sys_write(bl_stderr_fd(),"input limit\n",12) :
+    rc==4 ? sys_write(bl_stderr_fd(),"odd byte count\n",15) :
+    rc==6 ? sys_write(bl_stderr_fd(),"read error\n",11) :
+    rc==7 ? sys_write(bl_stderr_fd(),"write error\n",12) :
+    rc==9 ? sys_write(bl_stderr_fd(),"invalid layout argument\n",24) :
+    sys_write(bl_stderr_fd(),"internal error\n",15) in rc+(w&0);
 
 /// Dispatch the exact chosen bounded byte permutation, with explicit process exit.
 effect(mmap,read,write,exit) fn main()->int = sys_exit(bl_report(bl_run()));

@@ -3883,8 +3883,9 @@ buf_byte	examples/pure-gs/local_app_gslp_envelope.gs:18	las_gslp_u32
 las_gslp_put32	examples/pure-gs/local_app_gslp_envelope.gs:29	las_gslp_write_header
 bl_arg	examples/pure-gs/local_byte_pair_layout.gs:13	bl_run
 bl_prepare	examples/pure-gs/local_byte_pair_layout.gs:13	bl_run
-bl_report	examples/pure-gs/local_byte_pair_layout.gs:33	main
-bl_run	examples/pure-gs/local_byte_pair_layout.gs:33	main
+bl_stderr_fd	examples/pure-gs/local_byte_pair_layout.gs:26	bl_report
+bl_report	examples/pure-gs/local_byte_pair_layout.gs:36	main
+bl_run	examples/pure-gs/local_byte_pair_layout.gs:36	main
 buf_byte	examples/pure-gs/local_byte_pair_layout_core.gs:10	bl_arg_step
 bl_mode_byte	examples/pure-gs/local_byte_pair_layout_core.gs:10	bl_arg_step
 buf_byte	examples/pure-gs/local_byte_pair_layout_core.gs:15	bl_arg
@@ -3893,8 +3894,9 @@ buf_byte	examples/pure-gs/local_byte_pair_layout_core.gs:27	bl_deinterleave
 ps_arg_width	examples/pure-gs/local_byte_pattern_search.gs:13	ps_run
 ps_decode	examples/pure-gs/local_byte_pattern_search.gs:13	ps_run
 ps_prepare	examples/pure-gs/local_byte_pattern_search.gs:13	ps_run
-ps_report	examples/pure-gs/local_byte_pattern_search.gs:33	main
-ps_run	examples/pure-gs/local_byte_pattern_search.gs:33	main
+ps_stderr_fd	examples/pure-gs/local_byte_pattern_search.gs:27	ps_report
+ps_report	examples/pure-gs/local_byte_pattern_search.gs:36	main
+ps_run	examples/pure-gs/local_byte_pattern_search.gs:36	main
 std_hex_nibble_val	examples/pure-gs/local_byte_pattern_search_core.gs:8	ps_nibble
 buf_byte	examples/pure-gs/local_byte_pattern_search_core.gs:11	ps_arg_step
 ps_nibble	examples/pure-gs/local_byte_pattern_search_core.gs:11	ps_arg_step
@@ -3923,8 +3925,9 @@ ps_prefix_at	examples/pure-gs/local_byte_pattern_search_core.gs:87	ps_prefix_ste
 ps_prefix_prepare	examples/pure-gs/local_byte_pattern_search_core.gs:104	ps_prepare
 bw_arg	examples/pure-gs/local_byte_window.gs:13	bw_run
 bw_range	examples/pure-gs/local_byte_window.gs:13	bw_run
-bw_report	examples/pure-gs/local_byte_window.gs:34	main
-bw_run	examples/pure-gs/local_byte_window.gs:34	main
+bw_stderr_fd	examples/pure-gs/local_byte_window.gs:27	bw_report
+bw_report	examples/pure-gs/local_byte_window.gs:37	main
+bw_run	examples/pure-gs/local_byte_window.gs:37	main
 bw_arg	examples/pure-gs/local_byte_window_batch.gs:5	bwb_arg_step
 bw_arg	examples/pure-gs/local_byte_window_batch.gs:9	bwb_argv_pair
 buf_u64	examples/pure-gs/local_byte_window_batch.gs:25	bwb_publish

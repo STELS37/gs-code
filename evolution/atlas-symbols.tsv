@@ -330,11 +330,11 @@ apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_gateway_bridge_gate.gs:10	chk_gw	(a1
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_gateway_bridge_gate.gs:13	main	(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int) -> int	pure	Entrypoint for Batch 4 gateway bridge policy gate (salt 135861); 6-arg ABI packs reload_ok (bit 0) and sandbox_ok (bit 1) in a5 for mode=0 a
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_logical_gateway_gate.gs:2	chk_lg_a	(arena_max: int, nofile: int, catalog_ok: int) -> int	-	Validate logical egress gateway arena cap, NOFILE, and catalog status.
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_logical_gateway_gate.gs:6	chk_lg_b	(topo_ok: int, is_connect: int, rss_mb: int) -> int	-	Validate logical egress gateway topology, CONNECT mode, and RSS cap.
-apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_logical_gateway_gate.gs:10	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	-	Entrypoint for Batch 4 logical gateway policy gate (salt 135864; a45/a67 packed i32 pairs).
+apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_logical_gateway_gate.gs:10	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	pure	Entrypoint for Batch 4 logical gateway policy gate (salt 135864; a45/a67 packed i32 pairs).
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs:2	is_tr_rc	(rc: int) -> int	-	Return 1 if curl exit code is retryable transient transport failure.
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs:6	chk_sr_a	(respect_proxy: int, noproxy_hardcoded: int, connect_timeout: int) -> int	-	Validate site-reconcile proxy respect, noproxy flag, and connect timeout.
 apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs:10	chk_sr_b	(max_attempts: int, last_rc: int) -> int	-	Validate site-reconcile retry attempt budget and last curl status.
-apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs:14	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	-	Entrypoint for Batch 4 site-reconcile rc=28 fix gate (salt 135865; a45/a67 packed i32 pairs).
+apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs:14	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	pure	Entrypoint for Batch 4 site-reconcile rc=28 fix gate (salt 135865; a45/a67 packed i32 pairs).
 apps/pure-gs/myvpn/main.gs:57	mvpn_v326_pick	(rtt_ab:int, load_ab:int, quota_ab:int, flags:int, flap_count:int) -> int	-	Relay selector for MyVPN v326 (pure -> 0=None, 1=PrimaryA, 2=SecondaryB). Respects relay_mask, quota<100, circuit breakers cb_a_open/cb_b_op
 apps/pure-gs/myvpn/main.gs:83	mvpn_v326_transport	(pick:int, rtt_a:int, rtt_b:int, quic_ok:int, loss_pct:int) -> int	-	Transport mode selector (pure -> 1=TcpFallback, 2=Quic, 3=DpiObfuscated). Chooses Quic when quic_ok==1, loss_pct<=5, and selected relay RTT<
 apps/pure-gs/myvpn/main.gs:89	mvpn_v326_mid	(cf:int, gf:int, s2:int, flags_m:int, flap_cd_loss:int, dpd_sc_pm:int) -> int	-	Mid-priority flag/telemetry action dispatcher (pure -> encoded action+delay code). Checks cf/gf high flag bits, s2, multihop degradation, te
@@ -1202,8 +1202,9 @@ examples/pure-gs/local_app_gslp_envelope.gs:23	las_gslp_put32	(p:int,o:int,v:int
 examples/pure-gs/local_app_gslp_envelope.gs:29	las_gslp_write_header	(out:int,kind:int,version:int,flags:int)->int	buf	Emit two little-endian words: the ASCII GSLP magic, then kind, schema, low flags and zero; return zero.
 examples/pure-gs/local_byte_pair_layout.gs:5	bl_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
 examples/pure-gs/local_byte_pair_layout.gs:13	bl_run	()->int	mmap,read,write	Publish the complete prepared byte layout with one exact success write.
-examples/pure-gs/local_byte_pair_layout.gs:23	bl_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
-examples/pure-gs/local_byte_pair_layout.gs:33	main	()->int	mmap,read,write,exit	Dispatch the exact chosen bounded byte permutation, with explicit process exit.
+examples/pure-gs/local_byte_pair_layout.gs:23	bl_stderr_fd	()->int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+examples/pure-gs/local_byte_pair_layout.gs:26	bl_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_pair_layout.gs:36	main	()->int	mmap,read,write,exit	Dispatch the exact chosen bounded byte permutation, with explicit process exit.
 examples/pure-gs/local_byte_pair_layout_core.gs:5	bl_mode_byte	(i:int,mode:int)->int	-	Exact expected byte of one fixed application mode, including its terminating NUL.
 examples/pure-gs/local_byte_pair_layout_core.gs:10	bl_arg_step	(ok:int,i:int,p:int,mode:int)->int	buf	Match one byte, stopping immediately after the first mismatch.
 examples/pure-gs/local_byte_pair_layout_core.gs:15	bl_arg	(p:int)->int	buf	Inspect at most the selected spelling plus its NUL (11 or 13 bytes).
@@ -1212,8 +1213,9 @@ examples/pure-gs/local_byte_pair_layout_core.gs:27	bl_deinterleave	(p:int,i:int,
 examples/pure-gs/local_byte_pair_layout_core.gs:34	bl_prepare	(p:int,n:int,mode:int)->int	buf	Return exact output size (equal to n), -4 for odd input size or -8 for invalid caller geometry.
 examples/pure-gs/local_byte_pattern_search.gs:5	ps_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
 examples/pure-gs/local_byte_pattern_search.gs:13	ps_run	()->int	mmap,read,write	Publish the complete prepared offset display with one exact success write.
-examples/pure-gs/local_byte_pattern_search.gs:24	ps_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
-examples/pure-gs/local_byte_pattern_search.gs:33	main	()->int	mmap,read,write,exit	Find all exact overlapping opaque-byte occurrences, with explicit process exit.
+examples/pure-gs/local_byte_pattern_search.gs:24	ps_stderr_fd	()->int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+examples/pure-gs/local_byte_pattern_search.gs:27	ps_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_pattern_search.gs:36	main	()->int	mmap,read,write,exit	Find all exact overlapping opaque-byte occurrences, with explicit process exit.
 examples/pure-gs/local_byte_pattern_search_core.gs:8	ps_nibble	(c:int)->int	-	Accept only canonical lowercase hexadecimal nibbles, reusing the existing scalar decoder.
 examples/pure-gs/local_byte_pattern_search_core.gs:11	ps_arg_step	(state:int,i:int,p:int)->int	buf	Scan a readable C-string once; negative state is terminal, -1 malformed, -(width+1) completed.
 examples/pure-gs/local_byte_pattern_search_core.gs:19	ps_arg_width	(p:int)->int	buf	Read at most 33 bytes and stop at its first NUL; return width or -1.
@@ -1233,8 +1235,9 @@ examples/pure-gs/local_byte_pattern_search_core.gs:97	ps_prefix_prepare	(p:int,n
 examples/pure-gs/local_byte_pattern_search_core.gs:104	ps_prepare	(p:int,n:int,width:int)->int	buf	Return nonnegative display length or -8 for invalid caller geometry; zero matches is valid.
 examples/pure-gs/local_byte_window.gs:5	bw_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.
 examples/pure-gs/local_byte_window.gs:13	bw_run	()->int	mmap,read,write	After complete raw input and exact range validation, perform a sole output write.
-examples/pure-gs/local_byte_window.gs:24	bw_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
-examples/pure-gs/local_byte_window.gs:34	main	()->int	mmap,read,write,exit	Extract an explicitly bounded byte interval from stdin; no argument ever selects a file.
+examples/pure-gs/local_byte_window.gs:24	bw_stderr_fd	()->int	pure	Return the stderr file descriptor (2) for structured failure diagnostics.
+examples/pure-gs/local_byte_window.gs:27	bw_report	(rc:int)->int	write	Emit one precise normal error diagnostic if possible, preserving the process status.
+examples/pure-gs/local_byte_window.gs:37	main	()->int	mmap,read,write,exit	Extract an explicitly bounded byte interval from stdin; no argument ever selects a file.
 examples/pure-gs/local_byte_window_batch.gs:5	bwb_arg_step	(ok:int,i:int)->int	buf	Validate each canonical decimal argv value before allocation or reading.
 examples/pure-gs/local_byte_window_batch.gs:9	bwb_argv_pair	(p:int,i:int)->int	buf	Materialize one previously validated offset/length pair in caller-owned scratch.
 examples/pure-gs/local_byte_window_batch.gs:17	bwb_read_step	(n:int,i:int,p:int)->int	read	Read one bounded raw chunk; negative -n-1 means actual EOF after exactly n bytes.

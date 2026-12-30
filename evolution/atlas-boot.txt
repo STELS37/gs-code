@@ -4,7 +4,7 @@ Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|co
 
 Live Codebase Snapshot:
   gs_files=1007 | std/*.gs=110 | *-parts/=0 | foreign=0
-  symbols=44948 (documented=44948, doc_cov=100.0%) | debt_tags=0 | callers=149141 | dangling_refs=0 | unused=0
+  symbols=44951 (documented=44951, doc_cov=100.0%) | debt_tags=0 | callers=149144 | dangling_refs=0 | unused=0
   roadmap: DONE=648 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=0 | schema=v10
   NORTH_STAR=PROJECT_P0_MILESTONES PERIPHERAL_STD_MORATORIUM=OFF
 

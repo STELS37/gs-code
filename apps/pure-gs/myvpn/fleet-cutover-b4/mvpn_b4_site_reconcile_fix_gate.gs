@@ -11,7 +11,7 @@ fn chk_sr_b(max_attempts: int, last_rc: int) -> int =
     (max_attempts == 4) ? (((last_rc == 0) ? 1 : is_tr_rc(last_rc)) == 1 ? 0 : 5) : 4;
 
 /// Entrypoint for Batch 4 site-reconcile rc=28 fix gate (salt 135865; a45/a67 packed i32 pairs).
-fn main(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int =
+effect(pure) fn main(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int =
     let a4 = a45 >> 32 in
     let a5 = (a45 << 32) >> 32 in
     let a6 = a67 >> 32 in
