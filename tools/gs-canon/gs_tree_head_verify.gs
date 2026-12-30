@@ -71,8 +71,8 @@ fn unpack_i64_le(src:int, off:int) -> int =
 //   [24..31] fd (i64)
 //   [32..39] data_ptr (i64)
 //   [40..47] done (0=active, 1=eof, 2=err)
-effect(read)
 /// [gs_tree_head_verify] stream chunk step (acc, _i, state) -> int.
+effect(read)
 fn stream_chunk_step(acc:int, _i:int, state:int) -> int =
   let done = unpack_i64_le(state, 40) in
   done != 0 ? (acc + (done & 0)) :
@@ -96,8 +96,8 @@ fn stream_chunk_step(acc:int, _i:int, state:int) -> int =
   let s2 = pack_i64_le(s1, 16, tot + n) in
   (tot + n) + (s2 & 0);
 
-effect(openat, read, close)
 /// [gs_tree_head_verify] compute file root32 (path, data, state, out32) -> int.
+effect(openat, read, close)
 fn compute_file_root32(path:int, data:int, state:int, out32:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -139,8 +139,8 @@ fn is_hex32(p:int) -> int = iterate(is_hex32_step, 32, (p << 8) | 1, 0) & 1;
 /// [gs_tree_head_verify] copy32 step (dst, i, src) -> int.
 fn copy32_step(dst:int, i:int, src:int) -> int = wr_b(dst, i, ub(src, i));
 
-effect(write)
 /// [gs_tree_head_verify] emit ok (outb) -> int.
+effect(write)
 fn emit_ok(outb:int) -> int =
   let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
   let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 84) in
@@ -149,8 +149,8 @@ fn emit_ok(outb:int) -> int =
   let p8 = wr_b(p7, 8, 10) in
   sys_write(1, p8, 9);
 
-effect(write)
 /// [gs_tree_head_verify] emit st ok (outb) -> int.
+effect(write)
 fn emit_st_ok(outb:int) -> int =
   let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
   let p2 = wr_b(p1, 2, 95) in let p3 = wr_b(p2, 3, 84) in
@@ -162,8 +162,8 @@ fn emit_st_ok(outb:int) -> int =
   let pe = wr_b(pd, 14, 75) in let pf = wr_b(pe, 15, 10) in
   sys_write(1, pf, 16);
 
-effect(write)
 /// [gs_tree_head_verify] emit seal line (outb, h32) -> int.
+effect(write)
 fn emit_seal_line(outb:int, h32:int) -> int =
   let p0 = wr_b(outb, 0, 71) in let p1 = wr_b(p0, 1, 83) in
   let p2 = wr_b(p1, 2, 84) in let p3 = wr_b(p2, 3, 72) in
@@ -172,9 +172,9 @@ fn emit_seal_line(outb:int, h32:int) -> int =
   let p6 = wr_b(p5 + (cp & 0), 38, 10) in
   sys_write(1, p6, 39);
 
+/// [gs_tree_head_verify] run selftest (ws) -> int.
 effect(write)
 effect(fs_ro, fs_rw)
-/// [gs_tree_head_verify] run selftest (ws) -> int.
 fn run_selftest(ws:int) -> int =
   let leaf = ws in
   let h1 = ws + 256 in
@@ -199,8 +199,8 @@ fn run_selftest(ws:int) -> int =
   eq32(h1, mm) != 0 ? 13 :
   (let e = emit_st_ok(outb) in (e >= 0 ? 0 : 0));
 
-effect(openat, read, close, write)
 /// [gs_tree_head_verify] run seal (ws, path) -> int.
+effect(openat, read, close, write)
 fn run_seal(ws:int, path:int) -> int =
   let h32 = ws + 256 in
   let state = ws + 128 in
@@ -210,8 +210,8 @@ fn run_seal(ws:int, path:int) -> int =
   hw < 0 ? 1 :
   (let e = emit_seal_line(outb, hw) in (e >= 0 ? 0 : 0));
 
-effect(openat, read, close, write)
 /// [gs_tree_head_verify] run verify (ws, root_path, leaf_path) -> int.
+effect(openat, read, close, write)
 fn run_verify(ws:int, root_path:int, leaf_path:int) -> int =
   let got32 = ws + 256 in
   let exp32 = ws + 320 in
@@ -231,8 +231,8 @@ fn run_verify(ws:int, root_path:int, leaf_path:int) -> int =
   eq32(hw, exp32) != 1 ? 4 :
   (let e = emit_ok(outb) in (e >= 0 ? 0 : 0));
 
-effect(openat, read, close, write, mmap)
 /// [gs_tree_head_verify] main -> int.
+effect(openat, read, close, write, mmap)
 fn main() -> int =
   let ws = sys_mmap_rw(73728) in
   let argc = cli_argc() in

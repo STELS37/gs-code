@@ -7,15 +7,15 @@
 // NOTE: Strictly read-only dry-run gate; NEVER invokes owner-gated promote-bootstrap-stages.sh --apply.
 
 import "std/slice.gs"
-effect(write)
 /// Writes n bytes from buf to file descriptor fd via sys_write.
+effect(write)
 fn w28_ascg_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 /// Writes the low 8 bits of v at offset off in buffer b.
 fn w28_ascg_pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
-effect(write, mmap)
 /// Formats signed 64-bit integer v in decimal ASCII and writes it out.
+effect(write, mmap)
 fn w28_ascg_emit_i64(b:int, v:int) -> int =
   w28_ascg_fx_write(1, (let _bsw42 = buf_set_u64(b, 0, v) in b), 8) == 8 ? 0 : 1;
 
@@ -71,8 +71,8 @@ fn gate_seccomp_cutover(dry_run:int) -> int =
   let b3 = dry_run == 1 ? 8 : 0 in
   b0 + b1 + b2 + b3;
 
-effect(write)
 /// Emits the compact JSON status summary for the cutover gate.
+effect(write)
 fn emit_status_json(b:int) -> int =
   let s = w28_ascg_pb(b, 0, 123) + w28_ascg_pb(b, 1, 34) + w28_ascg_pb(b, 2, 111) + w28_ascg_pb(b, 3, 107) + w28_ascg_pb(b, 4, 34) +
           w28_ascg_pb(b, 5, 58) + w28_ascg_pb(b, 6, 49) + w28_ascg_pb(b, 7, 44) + w28_ascg_pb(b, 8, 34) + w28_ascg_pb(b, 9, 104) +
@@ -86,8 +86,8 @@ fn emit_status_json(b:int) -> int =
           w28_ascg_pb(b, 45, 34) + w28_ascg_pb(b, 46, 58) + w28_ascg_pb(b, 47, 49) + w28_ascg_pb(b, 48, 125) + w28_ascg_pb(b, 49, 10) in
   s >= 0 ? (w28_ascg_fx_write(1, b, 50) == 50 ? 0 : 1) : 1;
 
-effect(mmap, write)
 /// Entry point for gs_selfhost_autoseccomp_cutover_gate CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (

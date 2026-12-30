@@ -136,8 +136,8 @@ fn ccw_worker_step(acc:int, i:int, wctx:int) -> int =
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
   (acc + 1) + ((_r0 + _r2 + _r4 + _ca + _ew) & 0);
 
-effect(mmap, net_tcp, write, read, close, exit_group)
 /// Run a forked worker child against the coordinator endpoints within limit.
+effect(mmap, net_tcp, write, read, close, exit_group)
 fn ccw_child_run(f012:int, wl:int, buf:int, ioctx:int, wctx:int) -> int =
   let srv = f012 & 65535 in
   let o1 = (f012 >> 16) & 65535 in

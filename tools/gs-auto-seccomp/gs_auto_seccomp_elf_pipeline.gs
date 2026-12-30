@@ -24,14 +24,14 @@ import "seccomp_arg_common.gs"
 fn pb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
 
-effect(mmap)
 /// Implements wr64 ret.
+effect(mmap)
 fn wr64_ret(b:int, v:int) -> int =
   let n = buf_set_u64(b, 0, v) in
   n >= 0 ? b : b;
 
-effect(write, mmap)
 /// Emits i64.
+effect(write, mmap)
 fn emit_i64(b:int, v:int) -> int =
   fx_write(1, wr64_ret(b, v), 8) == 8 ? 0 : 1;
 
@@ -264,8 +264,8 @@ fn write_a64_multifn(b:int, probe:int) -> int =
   ) in
   (s0 + s1) >= 0 ? 256 : 256;
 
-effect(write, mmap)
 /// Emits self sandboxing elf.
+effect(write, mmap)
 fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, arch) in
   let total_sz = 272 + n_insns * 8 in
@@ -320,8 +320,8 @@ fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
   let z = (o0+o1+o2+o3+o4+o5+o6+o7+o8+o9+o10+o11+o12+o13+o14+o15+o16+o17+o18+o19+o20+o21+o22) & 0 in
   off + 92 + z;
 
-effect(write, mmap)
 /// Emits a64 failclosed elf.
+effect(write, mmap)
 fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
   let n_insns = bpf_insn_count(mask, 1) in
   let fprog_off = 232 in
@@ -366,8 +366,8 @@ fn mf_put_dec(b:int, off:int, v:int) -> int =
     off + 1 + (_w & 0)
   );
 
-effect(write, mmap)
 /// Emits manifest.
+effect(write, mmap)
 fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let insns = bpf_insn_count(mask, arch) in
   let _0 = buf_set_u64(b, 0, 5711482717466481479) +
@@ -428,8 +428,8 @@ fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   let end_off = build_bpf(b, cur, m, arch, deny) in
   end_off == cur + ni * 8 ? (end_off + (_h & 0)) : (0 - 1);
 
-effect(write, mmap)
 /// Emits bpf bundle1.
+effect(write, mmap)
 fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
   let _m = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) in
@@ -442,8 +442,8 @@ fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   (end_off == 64 + ni * 8 && end_off <= 7600 && ((_z + _m + _v + _h + _t) & 0) == 0) ?
     (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
 
-effect(write, mmap)
 /// Emits bpf bundle.
+effect(write, mmap)
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
@@ -456,8 +456,8 @@ fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   (end_off > 64 && end_off <= 7600 && ((_z + _m + _v + _cfg + _t) & 0) == 0) ?
     (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
 
-effect(mmap, write)
 /// CLI entry point.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (

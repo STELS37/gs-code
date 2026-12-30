@@ -50,8 +50,8 @@ fn cp_gcra_admit(lane:int, tat:int, now_ns:int, emission_interval:int, burst_off
      now_ns < (tat - burst_offset) ? 1 : 0) :
   3;
 
-effect(mmap)
 /// Computes a digest hash over request payload req_ptr[0..plen).
+effect(mmap)
 fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, req_ptr) in
   let _1 = k_put_u32_le(ctx, 8, 8) in
@@ -60,8 +60,8 @@ fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   let h1 = plen > 0 ? iterate(cw_fnv_ctx_step, plen, h0, ctx) : h0 in
   h1 + ((_0 + _1 + _2) & 0);
 
-effect(mmap)
 /// Encodes a compute plane task request frame into buffer req_ptr.
+effect(mmap)
 fn cp_encode_req(req_ptr:int, kind:int, tmo_mem:int,
                  pay_ptr:int, plen:int, ctx:int) -> int =
   let _0 = buf_set_u64(req_ptr, 0, 3544385890838336327) in // "GSSR0001"
@@ -83,8 +83,8 @@ fn cp_encode_req(req_ptr:int, kind:int, tmo_mem:int,
 //   +20..23 id_len
 //   +24..27 data_len
 //   +28..   id[id_len], data[data_len], trailer_fnv32(u32 LE over [0..end-4))
-effect(mmap)
 /// Encodes a compute plane worker delta frame into buffer buf.
+effect(mmap)
 fn cp_encode_delta(buf:int, rtype:int, id_ptr:int,
                    data_ptr:int, lens:int, ctx:int) -> int =
   let id_len = lens & 4294967295 in
@@ -104,8 +104,8 @@ fn cp_encode_delta(buf:int, rtype:int, id_ptr:int,
   let _t = k_put_u32_le(buf, body_len, crc) in
   total + ((_0 + _2 + _4 + _5 + _6 + _7 + _8 + _ci + _cd + _t) & 0);
 
-effect(mmap)
 /// Validates framing and integrity of worker delta response buf[0..buf_len).
+effect(mmap)
 fn cp_verify_delta(buf:int, buf_len:int, ctx:int) -> int =
   buf_len < 32 ? 21 :
   let mlo = k_get_u32_le(buf, 0) in
@@ -125,8 +125,8 @@ fn cp_verify_delta(buf:int, buf_len:int, ctx:int) -> int =
   let actual = cw_fnv_range(buf, 0, body_len, ctx) in
   stored != actual ? 23 : 0;
 
-effect(mmap)
 /// Validates resource limits and dispatches one compute plane request.
+effect(mmap)
 fn cp_dispatch_worker(req_ptr:int, req_len:int, max_tmo:int, max_mem:int, ctx:int) -> int =
   req_len < 32 ? 15 :
   let mlo = k_get_u32_le(req_ptr, 0) in
@@ -143,8 +143,8 @@ fn cp_dispatch_worker(req_ptr:int, req_len:int, max_tmo:int, max_mem:int, ctx:in
   k_get_u32_le(req_ptr, 28) != cp_task_hash(req_ptr, plen, ctx) ? 16 : 0;
 
 // Full Phase 3 Compute Plane pipeline: GCRA admission -> GSSR0001 worker dispatch -> CAS-delta verify
-effect(mmap)
 /// Applies GCRA admission and submits a compute plane task request.
+effect(mmap)
 fn cp_submit(adm:int, req_ptr:int, lims:int,
              delta_ptr:int, lens:int, ctx:int) -> int =
   let req_len = lens & 4294967295 in
@@ -156,8 +156,8 @@ fn cp_submit(adm:int, req_ptr:int, lims:int,
   wrc != 0 ? wrc :
   cp_verify_delta(delta_ptr, delta_len, ctx);
 
-effect(mmap, write, exit_group)
 /// Runs the end-to-end compute plane framing, GCRA, and dispatch test suite.
+effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :

@@ -620,8 +620,8 @@ effect(mmap, fs_ro) fn se_read_all_step(acc:int, i:int, st:int) -> int =
   (n > chunk) ? (let u = gs_set(st, 19, 2) in acc + (u & 0)) :
   acc + n;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// [schema engine] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

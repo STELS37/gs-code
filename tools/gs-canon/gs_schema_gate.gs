@@ -73,8 +73,8 @@ fn s256_hash_buf_hex(c:int, src:int, slen:int, out_hex:int) -> int =
 
 
 // Read file into st + sget(st, 22) (max sget(st, 30) bytes)
-effect(read, mem)
 /// gs_schema_gate: read fd step (acc, i, st) -> int =.
+effect(read, mem)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let cap = sget(st, 30) in
@@ -84,8 +84,8 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + sget(st, 22) + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
-effect(openat, read, close, mem)
 /// gs_schema_gate: read file (st, path, dst_off, cap) -> int =.
+effect(openat, read, close, mem)
 fn read_file(st:int, path:int, dst_off:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -230,8 +230,8 @@ fn cmp_hex64_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 :
   ub(st + 9216, i) == ub(st + 393216, sget(st, 28) + i) ? 1 : 0;
 
-effect(openat, read, close, mem)
 /// gs_schema_gate: verify hash step (acc, i, st) -> int =.
+effect(openat, read, close, mem)
 fn verify_hash_step(acc:int, i:int, st:int) -> int =
   sget(st, 7) != 0 ? acc :
   let fn_off = bslice_get_u32_le(st + 81920, i * 8) & 4294967295 in
@@ -248,8 +248,8 @@ fn verify_hash_step(acc:int, i:int, st:int) -> int =
   let ok = iterate(cmp_hex64_step, 64, 1, s0 + (_h & 0)) in
   ok == 0 ? sset(s0, 7, 8) : sset(s0, 29, sget(s0, 29) + 1);
 
-effect(write, mem)
 /// gs_schema_gate: emit ok (st) -> int =.
+effect(write, mem)
 fn emit_ok(st:int) -> int =
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 83) in // GS_S
   let o = ob_put4(o, 67, 72, 69, 77) in              // CHEM
@@ -262,8 +262,8 @@ fn emit_ok(st:int) -> int =
   let o = ob_put(o, 10) in
   ob_flush(o);
 
-effect(write, mem)
 /// gs_schema_gate: gsgw16 emit fail (st, code) -> int =.
+effect(write, mem)
 fn gsgw16_emit_fail(st:int, code:int) -> int =
   let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 83) in // GS_S
   let o = ob_put4(o, 67, 72, 69, 77) in              // CHEM
@@ -273,8 +273,8 @@ fn gsgw16_emit_fail(st:int, code:int) -> int =
   let o = ob_put(o, 10) in
   ob_flush(o);
 
-effect(openat, read, close, write, mmap, exit_group)
 /// gs_schema_gate: main (argc_dummy) -> int =.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? sys_exit(1) :

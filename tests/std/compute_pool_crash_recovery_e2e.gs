@@ -120,8 +120,8 @@ fn cpr_worker_step(acc:int, i:int, wctx:int) -> int =
   let _ew = wn != 20 ? k_put_u32_le(wctx, 12, 2) : 0 in
   (acc + 1) + ((_r0 + _r2 + _r4 + _ca + _dr + _ew) & 0);
 
-effect(mmap, net_tcp, write, read, close, exit_group)
 /// Run a forked worker child against primary and secondary servers within limit.
+effect(mmap, net_tcp, write, read, close, exit_group)
 fn cpr_child_run(srv:int, other_srv:int, wid_lim:int, buf:int, ioctx:int, wctx:int) -> int =
   let wid = wid_lim & 4294967295 in
   let limit = (wid_lim >> 32) & 4294967295 in

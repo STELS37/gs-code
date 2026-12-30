@@ -10,8 +10,8 @@
 import "std/slice.gs"
 import "seccomp_arg_common.gs"
 
-effect(write, mmap)
 /// Write signed 64-bit integer v in decimal into output buffer b.
+effect(write, mmap)
 fn emit_i64(b:int, v:int) -> int =
   fx_write(1, (let _bsw43 = buf_set_u64(b, 0, v) in b), 8) == 8 ? 0 : 1;
 
@@ -20,14 +20,14 @@ fn http_check_request(cl:int, te:int, len:int, max_len:int) -> int =
   (cl != 0 && te != 0) ? 400 :
   (len < 0 || len > max_len) ? 413 : 200;
 
-effect(write)
 /// Write the JSON OK status response payload into buffer b.
+effect(write)
 fn emit_json_ok(b:int) -> int =
   let s = (buf_set_u64(b, 0, 3184390331033395835) + buf_set_u64(b, 8, 9021336923182297890) + buf_set_byte(b, 16, 10)) & 0 in
   fx_write(1, b + s, 17) == 17 ? 0 : 1;
 
-effect(mmap, write)
 /// Entry point for the reference seccomp HTTP WAL daemon check.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
   ac < 2 ? 2 : (

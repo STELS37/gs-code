@@ -15,16 +15,16 @@
 //   4096..524287    : raw input buffer (max 520 KiB)
 //   524288..1048575 : comment-stripped output buffer (max 520 KiB)
 
-effect(mmap)
 /// Reads a 32-bit little-endian unsigned integer from state buffer b at byte offset off.
+effect(mmap)
 fn st_get(b:int, off:int) -> int =
   (buf_byte(b, off) & 255)
   + ((buf_byte(b, off + 1) & 255) * 256)
   + ((buf_byte(b, off + 2) & 255) * 65536)
   + ((buf_byte(b, off + 3) & 255) * 16777216);
 
-effect(mmap)
 /// Writes a 32-bit little-endian integer v into state buffer b at byte offset off.
+effect(mmap)
 fn st_set(b:int, off:int, v:int) -> int =
   let a0 = buf_set_byte(b, off, v & 255) in
   let a1 = buf_set_byte(b, off + 1, (v / 256) & 255) in
@@ -32,8 +32,8 @@ fn st_set(b:int, off:int, v:int) -> int =
   let a3 = buf_set_byte(b, off + 3, (v / 16777216) & 255) in
   (a0 + a1 + a2 + a3) & 0;
 
-effect(mmap)
 /// Single-byte step for iterate(): strips // comments and drops comment-only lines (incl. newline).
+effect(mmap)
 fn strip_step(acc:int, iter:int, b:int) -> int =
   let raw_n = st_get(b, 0) in
   let i = st_get(b, 4) in
@@ -88,8 +88,8 @@ fn strip_step(acc:int, iter:int, b:int) -> int =
     )
   );
 
-effect(openat, read, close, mmap)
 /// Reads file p, strips // comments and comment-only lines, and verifies length and four anchors.
+effect(openat, read, close, mmap)
 fn check_one(p:int, exp_n:int, want_b:int, b:int, err:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? err :
@@ -114,8 +114,8 @@ fn check_one(p:int, exp_n:int, want_b:int, b:int, err:int) -> int =
   (buf_byte(b, 524288 + n - 1) & 255) != ((want_b >> 24) & 255) ? err :
   0 + ((_cl + s0 + s1 + s2 + s3 + s4 + s5 + _dn) & 0);
 
-effect(openat, read, close, mmap)
 /// Verifies that file at path p exists and is non-empty.
+effect(openat, read, close, mmap)
 fn check_nonempty(p:int, b:int, err:int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? err :
@@ -123,8 +123,8 @@ fn check_nonempty(p:int, b:int, err:int) -> int =
   let _cl = sys_close(fd) in
   n <= 0 ? err : (0 + (_cl & 0));
 
-effect(openat, read, close, mmap, exit)
 /// Entry point checking comment-stripped pure-GS application parity across all 6 apps.
+effect(openat, read, close, mmap, exit)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc != 9 ? (let _e = sys_exit(201) in 201) :

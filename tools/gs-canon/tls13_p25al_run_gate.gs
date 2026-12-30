@@ -6,12 +6,12 @@ import "std/slice.gs"
 // reads 40960 bytes from stdout, checks wait4 exit==0 and 8 i32 words at 31744:
 //   w0==1, w1==w2, w2>=728, w3==0, w7==1412510567.
 
-effect(mmap)
 /// [tls13_p25al_run_gate] put u8 (b, off, v) -> int.
+effect(mmap)
 fn put_u8(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 255);
 
-effect(write)
 /// [tls13_p25al_run_gate] write loop step (done, i, fd, ptr, ...) -> int.
+effect(write)
 fn write_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
   done >= total ? done :
   done < 0 ? done :
@@ -20,8 +20,8 @@ fn write_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
     (n <= 0 || n > total - done) ? (0 - 1) : (done + n)
   );
 
-effect(read)
 /// [tls13_p25al_run_gate] read loop step (done, i, fd, ptr, ...) -> int.
+effect(read)
 fn read_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
   done >= total ? done :
   (
@@ -29,8 +29,8 @@ fn read_loop_step(done:int, i:int, fd:int, ptr:int, total:int) -> int =
     n <= 0 ? done : (n > total - done ? done : (done + n))
   );
 
-effect(mmap)
 /// [tls13_p25al_run_gate] put default bin (b) -> int.
+effect(mmap)
 fn put_default_bin(b:int) -> int =
   let z0 = put_u8(b, 0, 46) + put_u8(b, 1, 103) + put_u8(b, 2, 115) + put_u8(b, 3, 45) in
   let z1 = put_u8(b, 4, 99) + put_u8(b, 5, 97) + put_u8(b, 6, 99) + put_u8(b, 7, 104) in
@@ -44,8 +44,8 @@ fn put_default_bin(b:int) -> int =
   let z9 = put_u8(b, 36, 101) + put_u8(b, 37, 108) + put_u8(b, 38, 102) + put_u8(b, 39, 0) in
   z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9;
 
-effect(mmap)
 /// [tls13_p25al_run_gate] put pass msg (b) -> int.
+effect(mmap)
 fn put_pass_msg(b:int) -> int =
   let z0 = put_u8(b, 0, 84) + put_u8(b, 1, 76) + put_u8(b, 2, 83) + put_u8(b, 3, 49) in
   let z1 = put_u8(b, 4, 51) + put_u8(b, 5, 95) + put_u8(b, 6, 67) + put_u8(b, 7, 79) in
@@ -56,8 +56,8 @@ fn put_pass_msg(b:int) -> int =
   let z6 = put_u8(b, 24, 83) + put_u8(b, 25, 83) + put_u8(b, 26, 10) in
   z0 + z1 + z2 + z3 + z4 + z5 + z6;
 
-effect(write, mmap)
 /// [tls13_p25al_run_gate] check out (outbuf, msg) -> int.
+effect(write, mmap)
 fn check_out(outbuf:int, msg:int) -> int =
   let f0 = bslice_get_u32_le(outbuf, 31744) in
   let f1 = bslice_get_u32_le(outbuf, 31748) in
@@ -70,8 +70,8 @@ fn check_out(outbuf:int, msg:int) -> int =
     0 + (w & 0)
   ) : 7;
 
-effect(close, read, write, wait4, mmap)
 /// [tls13_p25al_run_gate] run parent (mem, pid, in_r, in_w, ...) -> int.
+effect(close, read, write, wait4, mmap)
 fn run_parent(mem:int, pid:int, in_r:int, in_w:int, out_r:int, out_w:int) -> int =
   let hdr = mem + 256 in
   let wstat = mem + 224 in
@@ -93,8 +93,8 @@ fn run_parent(mem:int, pid:int, in_r:int, in_w:int, out_r:int, out_w:int) -> int
   st != 0 ? 6 :
   check_out(outbuf, mem + 512);
 
-effect(dup2, close, execve, exit_group)
 /// [tls13_p25al_run_gate] run child (bin, mem, in_r, in_w, ...) -> int.
+effect(dup2, close, execve, exit_group)
 fn run_child(bin:int, mem:int, in_r:int, in_w:int, out_r:int, out_w:int) -> int =
   let c0 = sys_close(in_w) in
   let c1 = sys_close(out_r) in
@@ -105,8 +105,8 @@ fn run_child(bin:int, mem:int, in_r:int, in_w:int, out_r:int, out_w:int) -> int 
   let ex = sys_execve(bin + (c2 & 0) + (c3 & 0), mem + 160, mem + 192) in
   sys_exit(127 + (ex & 0));
 
-effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 /// [tls13_p25al_run_gate] run spawn (mem, bin, pin, pout) -> int.
+effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 fn run_spawn(mem:int, bin:int, pin:int, pout:int) -> int =
   let in_r = bslice_get_u32_le(pin, 0) in
   let in_w = bslice_get_u32_le(pin, 4) in
@@ -117,8 +117,8 @@ fn run_spawn(mem:int, bin:int, pin:int, pout:int) -> int =
   pid == 0 ? run_child(bin, mem, in_r, in_w, out_r, out_w) :
   run_parent(mem, pid, in_r, in_w, out_r, out_w);
 
-effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 /// [tls13_p25al_run_gate] run main (mem) -> int.
+effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 fn run_main(mem:int) -> int =
   let zdef = put_default_bin(mem) in
   let argc = cli_argc() in
@@ -135,8 +135,8 @@ fn run_main(mem:int) -> int =
   r1 < 0 ? 2 :
   run_spawn(mem, bin, pin, pout);
 
-effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 /// [tls13_p25al_run_gate] main (argc_dummy) -> int.
+effect(pipe2, fork, dup2, close, read, write, execve, wait4, exit_group, mmap)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(131072) + (argc_dummy & 0) in
   mem < 0 ? sys_exit(1) : sys_exit(run_main(mem));

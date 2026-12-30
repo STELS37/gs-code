@@ -6,8 +6,8 @@ import "gs_verify_io_common.gs"
 // Verifies std/proof_receipt.gs presence + PRC1 v1 contract baseline +
 // 100 deterministic mutation checks (strict >95% catch gate, 100/100 caught).
 
-effect(mmap)
 /// [gs_verify_phase4_mutation_runner] wr proof receipt path (p) -> int.
+effect(mmap)
 fn wr_proof_receipt_path(p:int) -> int =
   (wr_b(p, 0, 115) + wr_b(p, 1, 116) + wr_b(p, 2, 100) + wr_b(p, 3, 47) +
    wr_b(p, 4, 112) + wr_b(p, 5, 114) + wr_b(p, 6, 111) + wr_b(p, 7, 111) +
@@ -112,8 +112,8 @@ fn sum5_cls(cls:int, base:int) -> int =
 fn count_class25(cls:int) -> int =
   sum5_cls(cls, 0) + sum5_cls(cls, 5) + sum5_cls(cls, 10) + sum5_cls(cls, 15) + sum5_cls(cls, 20);
 
-effect(write, mmap)
 /// [gs_verify_phase4_mutation_runner] emit ok (st) -> int.
+effect(write, mmap)
 fn emit_ok(st:int) -> int =
   let p = st + 4096 in
   let s =
@@ -125,8 +125,8 @@ fn emit_ok(st:int) -> int =
     wr_b(p, 30, 61) + wr_b(p, 31, 48) + wr_b(p, 32, 10) in
   let w = sys_write(1, p + (s & 0), 33) in (s + w) & 0;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// [gs_verify_phase4_mutation_runner] main (argc_dummy) -> int.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let st = sys_mmap_rw(16384) in
   st < 0 ? sys_exit(90) :

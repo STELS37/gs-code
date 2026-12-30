@@ -255,8 +255,8 @@ let cl = sfd_enc > 0 ? sys_close(sfd_enc - 1) : 0 in
 let s3 = gmc_set(s2 + (cl & 0), 50, 0) in
 gmc_finish(s3 + (processed & 0), 1, 0);
 /// Multicall binary dispatcher: gmc nl put comp. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(time, proc)
 /// [gs multicall] gmc nl put comp. Params: (buf). Returns: int (negative/non-zero signals contract error).
+effect(time, proc)
 effect(time, proc)
 fn gmc_nl_put_comp(buf:int) -> int =
 let p1 = gmc_wr64(buf, 0, 7810774676920234799) in
@@ -279,8 +279,8 @@ let p17 = gmc_wr64(p16, 128, 7308332226908742445) in
 let p18 = gmc_wr64(p17, 136, 3348555440025513330) in
 gmc_wr64(p18, 144, 6712421);
 /// Multicall binary dispatcher: gmc nl put link. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(time, proc)
 /// [gs multicall] gmc nl put link. Params: (buf). Returns: int (negative/non-zero signals contract error).
+effect(time, proc)
 effect(time, proc)
 fn gmc_nl_put_link(buf:int) -> int =
 let p1 = gmc_wr64(buf, 256, 7810774676920234799) in

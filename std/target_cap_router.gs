@@ -425,14 +425,14 @@ fn emit_usage(b:int) -> int =
   let p13 = put_ch2(b, p12, 115, 62) in
   tcr_wr_b(b, p13, 10);
 
-effect(write, exit_group)
 /// [target cap router] finish. Params: (fd, b, n, rc). Returns: int (negative/non-zero signals contract error).
+effect(write, exit_group)
 fn finish(fd:int, b:int, n:int, rc:int) -> int =
   let w = sys_write(fd, b, n) in
   sys_exit(rc + (w & 0));
 
-effect(write, exit_group)
 /// [target cap router] handle route. Params: (b, tptr, cptr). Returns: int (negative/non-zero signals contract error).
+effect(write, exit_group)
 fn handle_route(b:int, tptr:int, cptr:int) -> int =
   let tid = parse_target_id(tptr) in
   (tid == 0) ? finish(2, b, emit_err_target_unknown(b, tptr), 2) :
@@ -442,8 +442,8 @@ fn handle_route(b:int, tptr:int, cptr:int) -> int =
   (ok == 1) ? finish(1, b, emit_route_ok(b, tid, req), 0) :
   finish(2, b, emit_err_cap_unsupported(b, tid, target_missing_mask(tid, req)), 3);
 
-effect(mmap, write, exit_group)
 /// [target cap router] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let buf = sys_mmap_rw(4096) in
   let argc = cli_argc() in
