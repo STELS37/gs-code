@@ -324,7 +324,9 @@ effect(mmap) fn tr_p_gone(b:int) -> int = (buf_set_u64(b,0,7308901682443731271)+
 effect(mmap) fn tr_p_msk(b:int) -> int = (buf_set_u64(b,0,67531706559776))*0+6;
 
 /// Emit formatted resilience gap report line for unit.
-effect(fs_rw, mmap) fn tr_emit_gap(out:int, pat:int, sc:int, is_one:int, name_ptr:int, name_len:int, mask:int) -> int =
+effect(fs_rw, mmap) fn tr_emit_gap(out:int, pat:int, sc:int, one_nlen:int, name_ptr:int, mask:int) -> int =
+  let is_one = one_nlen & 1 in
+  let name_len = (one_nlen >> 1) & 2147483647 in
   let o1 = is_one == 0 ? tr_p_gtun(out) : tr_p_gone(out) in
   let o2 = tr_wr_str(out, o1, name_ptr, name_len, sc) in
   let o3 = tr_wr_str(out, o2, pat, tr_p_msk(pat), sc) in
@@ -425,7 +427,12 @@ effect(mmap, fs_ro, openat, read, close) fn tr_append_sorted_step(acc:int, i:int
   );
 
 /// Load effective unit content merged with drop-in overrides.
-effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_ptr:int, name_len:int, fbuf:int, pbuf:int, ddir:int, dbuf:int, pat:int, sc:int, bdir:int, blen:int) -> int =
+effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_ptr:int, nlen_blen:int, fbuf:int, pbuf:int, ddir:int, dbuf:int) -> int =
+  let name_len = nlen_blen & 4294967295 in
+  let blen = (nlen_blen >> 32) & 4294967295 in
+  let pat = buf_u64(dbuf, 0) in
+  let sc = buf_u64(dbuf, 8) in
+  let bdir = buf_u64(dbuf, 16) in
   let p0 = tr_wr_str(pbuf, 0, bdir, blen, sc) in
   let p2 = tr_wr_str(pbuf, p0, name_ptr, name_len, sc) in
   let u0 = buf_set_byte(pbuf, p2, 0) in
@@ -478,11 +485,11 @@ effect(fs_rw, mmap) fn tr_scan_step(acc:int, i:int, cfg:int) -> int =
     let bdl = buf_u64(st, 32) in
     let obuf = buf_u64(st, 40) in
     let u_tun = tr_is_tunnel_name(np, nlen, pat, sc) == 0 ? 0 : (
-      let blen = tr_load_effective(np, nlen, fbuf, pbuf, ddir, drop_dbuf, pat, sc, bdir, bdl) in
+      let blen = tr_load_effective(np, ((nlen) & 4294967295) | (((bdl) & 4294967295) << 32), fbuf, pbuf, ddir, (drop_dbuf) + ((buf_set_u64(drop_dbuf, 0, pat) + buf_set_u64(drop_dbuf, 8, sc) + buf_set_u64(drop_dbuf, 16, bdir)) & 0)) in
       (blen <= 0 || tr_find(fbuf, blen, pat, tr_p_one(pat), sc) >= 0) ? 0 : (
         let c0 = buf_set_u64(st, 0, buf_u64(st, 0) + 1) in
         let msk = tr_eval_tunnel(fbuf, blen, pat, sc) in
-        let c1 = msk != 0 ? (buf_set_u64(st, 8, buf_u64(st, 8) + 1) + tr_emit_gap(obuf, pat, sc, 0, np, nlen, msk)) : 0 in
+        let c1 = msk != 0 ? (buf_set_u64(st, 8, buf_u64(st, 8) + 1) + tr_emit_gap(obuf, pat, sc, ((0) & 1) | (((nlen) & 2147483647) << 1), np, msk)) : 0 in
         (c0 + c1) & 0
       )
     ) in
@@ -490,11 +497,11 @@ effect(fs_rw, mmap) fn tr_scan_step(acc:int, i:int, cfg:int) -> int =
       let sbuf = st + 64 in
       let s1 = tr_wr_str(sbuf, 0, np, nlen - 6, sc) in
       let s2 = tr_wr_str(sbuf, s1, pat, tr_p_svc(pat), sc) in
-      let blen = tr_load_effective(sbuf, s2, fbuf, pbuf, ddir, drop_dbuf, pat, sc, bdir, bdl) in
+      let blen = tr_load_effective(sbuf, ((s2) & 4294967295) | (((bdl) & 4294967295) << 32), fbuf, pbuf, ddir, (drop_dbuf) + ((buf_set_u64(drop_dbuf, 0, pat) + buf_set_u64(drop_dbuf, 8, sc) + buf_set_u64(drop_dbuf, 16, bdir)) & 0)) in
       blen <= 0 ? 0 : (
         let c0 = buf_set_u64(st, 16, buf_u64(st, 16) + 1) in
         let g = tr_eval_oneshot(fbuf, blen, pat, sc) in
-        let c1 = g != 0 ? (buf_set_u64(st, 24, buf_u64(st, 24) + 1) + tr_emit_gap(obuf, pat, sc, 1, sbuf, s2, g)) : 0 in
+        let c1 = g != 0 ? (buf_set_u64(st, 24, buf_u64(st, 24) + 1) + tr_emit_gap(obuf, pat, sc, ((1) & 1) | (((s2) & 2147483647) << 1), sbuf, g)) : 0 in
         (c0 + c1) & 0
       )
     ) : 0 in
@@ -1184,7 +1191,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn ug_exec_phase_a(u
   let np = ug_scan_proj(ug, proj) in
   np < 0 ? (
     emit == 1 ? (
-      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: ensure /srv/projects or <check-root>/srv/projects exists\n", 150) & 0)
+      66 + (sys_write(2, "WHAT: cannot open projects directory\nWHY: openat(O_RDONLY|O_DIRECTORY|O_NOFOLLOW) failed\nFIX: ensure /srv/projects or <check-root>/srv/projects exists\n", 151) & 0)
     ) : 66
   ) : (
     let nw = ug_scan_wants(ug, etcp) in
@@ -1219,7 +1226,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64) fn tr_do_usage_graph
   let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
   let err = buf_u64(ug, 40) in
   err != 0 ? (
-    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-a [--dry-run] [--check-root <dir>]\n", 136) & 0)
+    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-a [--dry-run] [--check-root <dir>]\n", 132) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -1563,7 +1570,7 @@ effect(mmap, fs_ro, openat, read, write, close, getdents64, readlink, proc, fork
   let _pa = iterate(ug_parse_step, 16, ug + (_init & 0), 0) in
   let err = buf_u64(ug, 40) in
   err != 0 ? (
-    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-b [--dry-run] [--check-root <dir>]\n", 136) & 0)
+    err + (sys_write(2, "WHAT: invalid arguments\nWHY: bad flag or missing --check-root value\nFIX: use --usage-graph-phase-b [--dry-run] [--check-root <dir>]\n", 132) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -1834,7 +1841,10 @@ effect(mmap, fs_ro, openat, close, getdents64) fn ugc_scan_proj_names(dir_path:i
   );
 
 /// Emit one node JSON object entry for key k[0..kl).
-effect(mmap) fn ugc_emit_node_entry(jb:int, off:int, pfx:int, pl:int, k:int, kl:int, first:int, st:int) -> int =
+effect(mmap) fn ugc_emit_node_entry(jb:int, off:int, pfx:int, k:int, pfkl:int, st:int) -> int =
+  let pl = pfkl & 65535 in
+  let kl = (pfkl >> 16) & 65535 in
+  let first = (pfkl >> 32) & 1 in
   let p0 = first == 1 ? off : ugc_ap_b(jb, off, 44) in
   let p1 = ugc_ap_b(jb, p0, 34) in
   let p2 = pl > 0 ? (
@@ -1860,7 +1870,7 @@ effect(mmap) fn ugc_emit_pdir_step(ctx:int, _k:int, _u:int) -> int =
         let pfx = buf_u64(ctx, 48) in
         let pl = buf_u64(ctx, 56) in
         let first = buf_u64(ctx, 64) in
-        let noff = ugc_emit_node_entry(jb, off, pfx, pl, pbuf + pos, kl, first, ctx + 96) in
+        let noff = ugc_emit_node_entry(jb, off, pfx, pbuf + pos, ((pl) & 65535) | (((kl) & 65535) << 16) | (((first) & 1) << 32), ctx + 96) in
         buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
       ) : 0 in
       ctx + ((buf_set_u64(ctx, 16, endp + 1) + buf_set_u64(ctx, 32, 0) + _e) & 0)
@@ -1890,7 +1900,7 @@ effect(mmap) fn ugc_emit_ws_step(ctx:int, _k:int, _u:int) -> int =
         let first = buf_u64(ctx, 64) in
         let mode = buf_u64(ctx, 80) in
         let noff = mode == 0 ? (
-          ugc_emit_node_entry(jb, off, 0, 0, wb + pos, kl, first, ctx + 96)
+          ugc_emit_node_entry(jb, off, 0, wb + pos, ((0) & 65535) | (((kl) & 65535) << 16) | (((first) & 1) << 32), ctx + 96)
         ) : (
           let p0 = first == 1 ? off : ugc_ap_b(jb, off, 44) in
           let p1 = ugc_ap_b(jb, p0, 34) in
@@ -2153,7 +2163,9 @@ effect(mmap) fn ugd_find_key_step(st:int, _k:int, _u:int) -> int =
   );
 
 /// Find value offset for key at depth=target_depth inside buf[start..endp), or -1 (fast bounded).
-effect(mmap) fn ugd_find_key_at(buf:int, start:int, endp:int, key:int, kl:int, td:int, st:int) -> int =
+effect(mmap) fn ugd_find_key_at(buf:int, se:int, key:int, kl:int, td:int, st:int) -> int =
+  let start = se & 4294967295 in
+  let endp = (se >> 32) & 4294967295 in
   let span = endp - start in
   let _z = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, start) + buf_set_u64(st, 16, endp) +
            buf_set_u64(st, 24, key) + buf_set_u64(st, 32, kl) + buf_set_u64(st, 40, 0 - 1) +
@@ -2234,8 +2246,11 @@ effect(mmap) fn ugd_is_true(buf:int, pos:int, endp:int) -> int =
    tr_ub(buf, pos + 2) == 117 && tr_ub(buf, pos + 3) == 101) ? 1 : 0;
 
 /// Copy balanced JSON slice for key at depth=1 in prev[0..prev_len) or write fallback (empty_mode: 0="[]", 1="{}").
-effect(mmap) fn ugd_copy_slice(jb:int, off:int, prev:int, plen:int, key:int, kl:int, empty_mode:int, st:int) -> int =
-  let vp = plen > 0 ? ugd_find_key_at(prev, 0, plen, key, kl, 1, st) : (0 - 1) in
+effect(mmap) fn ugd_copy_slice(jb:int, off:int, prev:int, key:int, pl_kl_em:int, st:int) -> int =
+  let plen = pl_kl_em & 4294967295 in
+  let kl = (pl_kl_em >> 32) & 65535 in
+  let empty_mode = (pl_kl_em >> 48) & 1 in
+  let vp = plen > 0 ? ugd_find_key_at(prev, ((0) & 4294967295) | (((plen) & 4294967295) << 32), key, kl, 1, st) : (0 - 1) in
   let ve = vp >= 0 ? ugd_match_end(prev, vp, plen, st) : (0 - 1) in
   (vp >= 0 && ve > vp) ? ugd_ap_big(jb, off, prev + vp, ve - vp, st + 192) : (
     empty_mode == 0 ? ugc_ap_b(jb, ugc_ap_b(jb, off, 91), 93) : ugc_ap_b(jb, ugc_ap_b(jb, off, 123), 125)
@@ -2243,7 +2258,10 @@ effect(mmap) fn ugd_copy_slice(jb:int, off:int, prev:int, plen:int, key:int, kl:
 
 /// Emit one node entry with semantic carry-over from prev[ns..ne).
 /// Uses ctx offsets: 352=prev, 360=ns, 368=ne, 376=epoch, 960=hot_n, 968=warm_n, 400=key buf.
-effect(mmap) fn ugd_emit_node_entry(jb:int, off:int, pfx:int, pl:int, k:int, kl:int, first:int, ctx:int) -> int =
+effect(mmap) fn ugd_emit_node_entry(jb:int, off:int, pfx:int, k:int, pfkl:int, ctx:int) -> int =
+  let pl = pfkl & 65535 in
+  let kl = (pfkl >> 16) & 65535 in
+  let first = (pfkl >> 32) & 1 in
   let st = ctx + 96 in
   let kb = ctx + 400 in
   let klen = pl > 0 ? (
@@ -2255,19 +2273,19 @@ effect(mmap) fn ugd_emit_node_entry(jb:int, off:int, pfx:int, pl:int, k:int, kl:
   let ns = buf_u64(ctx, 360) in
   let ne = buf_u64(ctx, 368) in
   let epoch = buf_u64(ctx, 376) in
-  let vp = (prev != 0 && ne > ns) ? ugd_find_key_at(prev, ns, ne, kb, klen, 1, st) : (0 - 1) in
+  let vp = (prev != 0 && ne > ns) ? ugd_find_key_at(prev, ((ns) & 4294967295) | (((ne) & 4294967295) << 32), kb, klen, 1, st) : (0 - 1) in
   let ve = vp >= 0 ? ugd_match_end(prev, vp, ne, st) : (0 - 1) in
   let kw = st + 160 in
   let hot = (vp >= 0 && ve > vp) ? (
-    let hp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_hot(kw), 1, st) in
+    let hp = ugd_find_key_at(prev, ((vp) & 4294967295) | (((ve) & 4294967295) << 32), kw, ugd_k_hot(kw), 1, st) in
     ugd_is_true(prev, hp, ve)
   ) : 0 in
   let warm = (vp >= 0 && ve > vp) ? (
-    let wp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_warm(kw), 1, st) in
+    let wp = ugd_find_key_at(prev, ((vp) & 4294967295) | (((ve) & 4294967295) << 32), kw, ugd_k_warm(kw), 1, st) in
     ugd_is_true(prev, wp, ve)
   ) : 0 in
   let prev_lse = (vp >= 0 && ve > vp) ? (
-    let lp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_lse(kw), 1, st) in
+    let lp = ugd_find_key_at(prev, ((vp) & 4294967295) | (((ve) & 4294967295) << 32), kw, ugd_k_lse(kw), 1, st) in
     ugd_parse_u64_at(prev, lp, ve, st)
   ) : 0 in
   let lse = hot == 1 ? epoch : prev_lse in
@@ -2311,7 +2329,7 @@ effect(mmap) fn ugd_emit_pdir_step(ctx:int, _k:int, _u:int) -> int =
         let pfx = buf_u64(ctx, 48) in
         let pl = buf_u64(ctx, 56) in
         let first = buf_u64(ctx, 64) in
-        let noff = ugd_emit_node_entry(jb, off, pfx, pl, pbuf + pos, kl, first, ctx) in
+        let noff = ugd_emit_node_entry(jb, off, pfx, pbuf + pos, ((pl) & 65535) | (((kl) & 65535) << 16) | (((first) & 1) << 32), ctx) in
         buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
       ) : 0 in
       ctx + ((buf_set_u64(ctx, 16, endp + 1) + buf_set_u64(ctx, 32, 0) + _e) & 0)
@@ -2339,7 +2357,7 @@ effect(mmap) fn ugd_emit_ws_nodes_step(ctx:int, _k:int, _u:int) -> int =
         let jb = buf_u64(ctx, 0) in
         let off = buf_u64(ctx, 40) in
         let first = buf_u64(ctx, 64) in
-        let noff = ugd_emit_node_entry(jb, off, 0, 0, wb + pos, kl, first, ctx) in
+        let noff = ugd_emit_node_entry(jb, off, 0, wb + pos, ((0) & 65535) | (((kl) & 65535) << 16) | (((first) & 1) << 32), ctx) in
         buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
       ) : 0 in
       ctx + ((buf_set_u64(ctx, 16, cur + 1) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 72, 0) + _e) & 0)
@@ -2349,10 +2367,18 @@ effect(mmap) fn ugd_emit_ws_nodes_step(ctx:int, _k:int, _u:int) -> int =
   );
 
 /// Emit complete Phase D schema-v1 usage-graph JSON with semantic carry-over into jb; return byte length.
-effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int, wb:int, wlen:int, np:int, wsc:int, frz:int, epoch:int, prev:int, prev_len:int, ctx:int) -> int =
+effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int, ctx:int) -> int =
+  let wb = buf_u64(ctx, 1024) in
+  let wlen = buf_u64(ctx, 1032) in
+  let np = buf_u64(ctx, 1040) in
+  let wsc = buf_u64(ctx, 1048) in
+  let frz = buf_u64(ctx, 1056) in
+  let epoch = buf_u64(ctx, 1064) in
+  let prev = buf_u64(ctx, 1072) in
+  let prev_len = buf_u64(ctx, 1080) in
   let st = ctx + 96 in
   let kw = st + 160 in
-  let ns = prev_len > 0 ? ugd_find_key_at(prev, 0, prev_len, kw, ugd_k_nodes(kw), 1, st) : (0 - 1) in
+  let ns = prev_len > 0 ? ugd_find_key_at(prev, ((0) & 4294967295) | (((prev_len) & 4294967295) << 32), kw, ugd_k_nodes(kw), 1, st) : (0 - 1) in
   let ne = ns >= 0 ? ugd_match_end(prev, ns, prev_len, st) : (0 - 1) in
   let _init_s = buf_set_u64(ctx, 352, prev) + buf_set_u64(ctx, 360, ns >= 0 ? ns : 0) +
                 buf_set_u64(ctx, 368, ne > ns ? ne : 0) + buf_set_u64(ctx, 376, epoch) +
@@ -2371,7 +2397,7 @@ effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int,
   let hot_n = buf_u64(ctx, 960) in
   let warm_n = buf_u64(ctx, 968) in
   let p0 = ugd_l_j_dk(jb, 0) in
-  let p1 = ugd_copy_slice(jb, p0, prev, prev_len, kw, ugd_k_docker(kw), 0, st) in
+  let p1 = ugd_copy_slice(jb, p0, prev, kw, ((prev_len) & 4294967295) | (((ugd_k_docker(kw)) & 65535) << 32) | (((0) & 1) << 48), st) in
   let p2 = ugd_l_j_ds(jb, p1) in
   let p3 = frz == 0 ? ugc_w_run(jb, p2) : (frz == 1 ? ugc_w_frz(jb, p2) : ugc_w_unk(jb, p2)) in
   let p4 = ugc_w_mid1(jb, p3) in
@@ -2387,9 +2413,9 @@ effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int,
   let pe = ugd_l_j_nt(jb, pd) in
   let pf = ugc_ap_esc(jb, pe, proj_root, cl_slen(proj_root), st) in
   let pg = ugd_l_j_pp(jb, pf) in
-  let ph = ugd_copy_slice(jb, pg, prev, prev_len, kw, ugd_k_pp(kw), 1, st) in
+  let ph = ugd_copy_slice(jb, pg, prev, kw, ((prev_len) & 4294967295) | (((ugd_k_pp(kw)) & 65535) << 32) | (((1) & 1) << 48), st) in
   let pi = ugd_l_j_sc(jb, ph) in
-  let pj = ugd_copy_slice(jb, pi, prev, prev_len, kw, ugd_k_units(kw), 1, st) in
+  let pj = ugd_copy_slice(jb, pi, prev, kw, ((prev_len) & 4294967295) | (((ugd_k_units(kw)) & 65535) << 32) | (((1) & 1) << 48), st) in
   let pk = ugd_l_j_wn(jb, pj) in
   let pl = ugd_ap_dec(jb, pk, warm_n, st + 64) in
   let pm = ugd_l_j_wc(jb, pl) in
@@ -2401,7 +2427,12 @@ effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int,
   ugc_ap_b(jb, ugc_ap_b(jb, ugc_ap_b(jb, pn, 125), 125), 10);
 
 /// Emit complete schema-v1 usage-graph JSON into jb and return byte length.
-effect(mmap) fn ugc_emit_json(jb:int, proj_root:int, pbuf:int, plen:int, wb:int, wlen:int, np:int, wsc:int, frz:int, epoch:int, ctx:int) -> int =
+effect(mmap) fn ugc_emit_json(jb:int, proj_root:int, pbuf:int, plen:int, wb:int, ctx:int) -> int =
+  let wlen = buf_u64(ctx, 1024) in
+  let np = buf_u64(ctx, 1032) in
+  let wsc = buf_u64(ctx, 1040) in
+  let frz = buf_u64(ctx, 1048) in
+  let epoch = buf_u64(ctx, 1056) in
   let st = ctx + 96 in
   let p0 = ugc_w_hdr(jb, 0) in
   let p1 = frz == 0 ? ugc_w_run(jb, p0) : (frz == 1 ? ugc_w_frz(jb, p0) : ugc_w_unk(jb, p0)) in
@@ -2441,7 +2472,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
   let err = buf_u64(ug, 40) in
   let has_out = buf_u64(ug, 48) in
   (err != 0 || has_out == 0) ? (
-    64 + (sys_write(2, "WHAT: invalid arguments\nWHY: missing --out <path> or unknown flag\nFIX: use --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>]\n", 144) & 0)
+    64 + (sys_write(2, "WHAT: invalid arguments\nWHY: missing --out <path> or unknown flag\nFIX: use --usage-graph-phase-c --out <path> [--dry-run] [--check-root <dir>]\n", 143) & 0)
   ) : (
     let sc = ug + 4608 in
     let rel = ug + 5632 in
@@ -2482,7 +2513,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
       let frz = buf_u64(ug, 432) in
       let _clk = sys_clock_gettime(0, ugc_ctx + 256) in
       let epoch = buf_u64(ugc_ctx + 256, 0) + (_clk & 0) in
-      let jlen = ugd_emit_json(jb, nb, ug + 1024, proj_nb, plen, ws_buf, wlen, np, wsc, frz, epoch, prev_buf, prev_len, ugc_ctx) in
+      let jlen = ugd_emit_json(jb, nb, ug + 1024, proj_nb, (plen) + ((buf_set_u64(ugc_ctx, 1024, ws_buf) + buf_set_u64(ugc_ctx, 1032, wlen) + buf_set_u64(ugc_ctx, 1040, np) + buf_set_u64(ugc_ctx, 1048, wsc) + buf_set_u64(ugc_ctx, 1056, frz) + buf_set_u64(ugc_ctx, 1064, epoch) + buf_set_u64(ugc_ctx, 1072, prev_buf) + buf_set_u64(ugc_ctx, 1080, prev_len)) & 0), ugc_ctx) in
       let out_p = buf_u64(ug, 56) in
       let _tp = ugc_build_tmp(tmp_path, out_p, sys_getpid(), ugc_ctx + 96) in
       let dry = buf_u64(ug, 16) in
@@ -2513,7 +2544,7 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
   let _pb = buf_set_byte(pbuf, 0, 97) + buf_set_byte(pbuf, 1, 112) + buf_set_byte(pbuf, 2, 112) + buf_set_byte(pbuf, 3, 10) in
   let _wb = buf_set_u64(wbuf, 0, 754123179939559215) in
   let nb_st = sys_mmap_rw(16384) in
-  let jlen = ugd_emit_json(jb, nb_st, pr + ((_pr + _pb + _wb) & 0), pbuf, 4, wbuf, 8, 1, 1, 0, 1700000000, 0, 0, ctx) in
+  let jlen = ugd_emit_json(jb, nb_st, pr + ((_pr + _pb + _wb) & 0), pbuf, (4) + ((buf_set_u64(ctx, 1024, wbuf) + buf_set_u64(ctx, 1032, 8) + buf_set_u64(ctx, 1040, 1) + buf_set_u64(ctx, 1048, 1) + buf_set_u64(ctx, 1056, 0) + buf_set_u64(ctx, 1064, 1700000000) + buf_set_u64(ctx, 1072, 0) + buf_set_u64(ctx, 1080, 0)) & 0), ctx) in
   let ok_j = (jlen > 200 && tr_ub(jb, 0) == 123 && tr_ub(jb, jlen - 1) == 10 && tr_ub(jb, jlen - 2) == 125) ? 1 : 0 in
   let f1 = mem + 19456 in
   let _f1 = buf_set_u64(f1, 0, 3271134372601081133) + buf_set_u64(f1, 8, 7525564903921381991) + buf_set_u64(f1, 16, 425963385697) in
@@ -2597,7 +2628,13 @@ fn od_eval_continue(now_ep:int, ret_days:int, batch:int, last_del:int) -> int =
   );
 
 /// Pure decision function for omniroute-healthcheck-safe policy; writes action_id/failures/remaining to st.
-effect(mmap) fn oh_eval_policy(http_c:int, age_s:int, grace_s:int, prev_f:int, max_f:int, now_ep:int, last_r:int, cool_s:int, st:int) -> int =
+effect(mmap) fn oh_eval_policy(http_c:int, age_grace:int, pf_mf:int, now_ep:int, lr_cool:int, st:int) -> int =
+  let age_s = (age_grace << 32) >> 32 in
+  let grace_s = age_grace >> 32 in
+  let prev_f = (pf_mf << 32) >> 32 in
+  let max_f = pf_mf >> 32 in
+  let last_r = (lr_cool << 32) >> 32 in
+  let cool_s = lr_cool >> 32 in
   (max_f <= 0 || http_c < 0 || age_s < 0 || grace_s < 0 || prev_f < 0 || now_ep < 0 || last_r < 0 || cool_s < 0) ? (0 - 1) : (
     (http_c >= 200 && http_c <= 299) ? (
       let _w = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) in 0 + (_w & 0)
@@ -2662,7 +2699,7 @@ effect(mmap) fn oh_w_j2(dst:int, o:int) -> int =
 /// Handle --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>.
 effect(mmap, write) fn tr_do_omniroute_db_plan(argc:int) -> int =
   argc != 6 ? (
-    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 4 numeric args\nFIX: --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>\n", 137) in
+    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 4 numeric args\nFIX: --omniroute-db-plan <now_epoch> <retention_days> <batch_size> <last_deleted>\n", 135) in
     64 + (_e & 0)
   ) : (
     let mem = sys_mmap_rw(16384) in
@@ -2717,7 +2754,7 @@ effect(mmap, write) fn tr_do_omniroute_db_plan_selftest() -> int =
 /// Handle --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>.
 effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
   argc != 10 ? (
-    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 8 numeric args\nFIX: --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>\n", 155) in
+    let _e = sys_write(2, "WHAT: invalid arguments\nWHY: expected 8 numeric args\nFIX: --omniroute-hc-eval <http> <age> <grace> <prev_fail> <max_fail> <now> <last_restart> <cooldown>\n", 154) in
     64 + (_e & 0)
   ) : (
     let mem = sys_mmap_rw(16384) in
@@ -2733,7 +2770,7 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
     let k6 = om_parse_u64(cli_argv_ptr(8), st) in let last_r = buf_u64(st, 0) in
     let k7 = om_parse_u64(cli_argv_ptr(9), st) in let cool_s = buf_u64(st, 0) in
     let act = (k0 + k1 + k2 + k3 + k4 + k5 + k6 + k7) == 8 ?
-      oh_eval_policy(http_c, age_s, grace_s, prev_f, max_f, now_ep, last_r, cool_s, st + 64) : (0 - 1) in
+      oh_eval_policy(http_c, ((age_s) & 4294967295) | (((grace_s) & 4294967295) << 32), ((prev_f) & 4294967295) | (((max_f) & 4294967295) << 32), now_ep, ((last_r) & 4294967295) | (((cool_s) & 4294967295) << 32), st + 64) : (0 - 1) in
     act < 0 ? (
       let _e = sys_write(2, "WHAT: invalid healthcheck parameters\nWHY: non-numeric input or max_failures=0\nFIX: pass 8 valid non-negative integers with max_failures>=1\n", 139) in
       64 + (_e & 0)
@@ -2758,12 +2795,12 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval(argc:int) -> int =
 /// Run deterministic positive and negative selftests for --omniroute-hc-eval.
 effect(mmap, write) fn tr_do_omniroute_hc_eval_selftest() -> int =
   let st = sys_mmap_rw(4096) in
-  let c0 = oh_eval_policy(200, 300, 180, 2, 3, 2000, 1000, 900, st) == 0 && buf_u64(st, 8) == 0 ? 1 : 0 in
-  let c1 = oh_eval_policy(503, 10, 180, 0, 3, 2000, 0, 900, st) == 1 ? 1 : 0 in
-  let c2 = oh_eval_policy(503, 300, 180, 1, 3, 2000, 0, 900, st) == 2 && buf_u64(st, 8) == 2 ? 1 : 0 in
-  let c3 = oh_eval_policy(0, 300, 180, 2, 3, 2000, 1500, 900, st) == 3 && buf_u64(st, 16) == 400 ? 1 : 0 in
-  let c4 = oh_eval_policy(500, 300, 180, 2, 3, 2500, 1500, 900, st) == 4 && buf_u64(st, 16) == 0 ? 1 : 0 in
-  let n0 = oh_eval_policy(200, 300, 180, 0, 0, 2000, 0, 900, st) == (0 - 1) ? 1 : 0 in
+  let c0 = oh_eval_policy(200, ((300) & 4294967295) | (((180) & 4294967295) << 32), ((2) & 4294967295) | (((3) & 4294967295) << 32), 2000, ((1000) & 4294967295) | (((900) & 4294967295) << 32), st) == 0 && buf_u64(st, 8) == 0 ? 1 : 0 in
+  let c1 = oh_eval_policy(503, ((10) & 4294967295) | (((180) & 4294967295) << 32), ((0) & 4294967295) | (((3) & 4294967295) << 32), 2000, ((0) & 4294967295) | (((900) & 4294967295) << 32), st) == 1 ? 1 : 0 in
+  let c2 = oh_eval_policy(503, ((300) & 4294967295) | (((180) & 4294967295) << 32), ((1) & 4294967295) | (((3) & 4294967295) << 32), 2000, ((0) & 4294967295) | (((900) & 4294967295) << 32), st) == 2 && buf_u64(st, 8) == 2 ? 1 : 0 in
+  let c3 = oh_eval_policy(0, ((300) & 4294967295) | (((180) & 4294967295) << 32), ((2) & 4294967295) | (((3) & 4294967295) << 32), 2000, ((1500) & 4294967295) | (((900) & 4294967295) << 32), st) == 3 && buf_u64(st, 16) == 400 ? 1 : 0 in
+  let c4 = oh_eval_policy(500, ((300) & 4294967295) | (((180) & 4294967295) << 32), ((2) & 4294967295) | (((3) & 4294967295) << 32), 2500, ((1500) & 4294967295) | (((900) & 4294967295) << 32), st) == 4 && buf_u64(st, 16) == 0 ? 1 : 0 in
+  let n0 = oh_eval_policy(200, ((300) & 4294967295) | (((180) & 4294967295) << 32), ((0) & 4294967295) | (((0) & 4294967295) << 32), 2000, ((0) & 4294967295) | (((900) & 4294967295) << 32), st) == (0 - 1) ? 1 : 0 in
   let ok = (c0 + c1 + c2 + c3 + c4 + n0) == 6 ? 1 : 0 in
   ok == 1 ? (
     let _w = sys_write(1, "OMNIROUTE_HC_EVAL_SELFTEST=PASS\n", 32) in 0 + (_w & 0)
@@ -3010,7 +3047,9 @@ effect(mmap) fn ptg_s_qenvtpl(b:int) -> int = ((buf_set_u64(b, 0, 57151727082502
 effect(mmap) fn ptg_s_qbad(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 3472338195977163858) + buf_set_u64(b, 16, 4995705079954803249) + buf_set_u64(b, 24, 4121142566388191327) + buf_set_u64(b, 32, 5714299720863723568) + buf_set_u64(b, 40, 5791427168539985236) + buf_set_u64(b, 48, 5911592652235887183) + buf_set_u64(b, 56, 5712920878691339589) + buf_set_u64(b, 64, 3906360511309894739) + buf_set_u64(b, 72, 5567946718058524718) + buf_set_u64(b, 80, 6076287494507549775) + buf_set_u64(b, 88, 5281668340774161247) + buf_set_u64(b, 96, 8083172317254734657) + buf_set_u64(b, 104, 5714299720867931493) + buf_set_u64(b, 112, 4418670408620787028) + buf_set_u64(b, 120, 5983714237815354740) + buf_set_u64(b, 128, 6074869106960451667) + buf_set_u64(b, 136, 4993446653443265609) + buf_set_u64(b, 144, 61)) & 0) + 145;
 
 /// Store parsed key presence bit and validate value into state buffer.
-effect(mmap) fn ptg_record_kv(st:int, buf:int, off:int, endp:int, blen:int, sc:int, kbuf:int) -> int =
+effect(mmap) fn ptg_record_kv(st:int, buf:int, oe:int, blen:int, sc:int, kbuf:int) -> int =
+  let off = oe & 4294967295 in
+  let endp = (oe >> 32) & 4294967295 in
   let id_dst = st + 128 in
   ptg_key_eq(buf, off, blen, kbuf, ptg_k_lp(kbuf), sc) == 1 ? (
     let ro = off + 11 in let rl = endp - ro in
@@ -3062,12 +3101,15 @@ effect(mmap) fn ptg_scan_step(off:int, _i:int, cfg:int) -> int =
     let kbuf = buf_u64(cfg, 40) in
     let endp = ptg_find_sep(buf, off, blen, sep, sc) in
     let eff = (endp > off && tr_ub(buf, endp - 1) == 13) ? (endp - 1) : endp in
-    let _r = (eff > off && tr_ub(buf, off) != 35) ? ptg_record_kv(st, buf, off, eff, blen, sc, kbuf) : 0 in
+    let _r = (eff > off && tr_ub(buf, off) != 35) ? ptg_record_kv(st, buf, ((off) & 4294967295) | (((eff) & 4294967295) << 32), blen, sc, kbuf) : 0 in
     (endp + 1) + (_r & 0)
   );
 
 /// Validate peer-tunnel env buffer and required files; return 0 on PASS or 78 on FAIL.
-effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_validate_buf(buf:int, blen:int, sep:int, ssh_path:int, kh_path:int, mem:int, quiet:int) -> int =
+effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_validate_buf(buf:int, blen_sep_q:int, ssh_path:int, kh_path:int, mem:int) -> int =
+  let blen = blen_sep_q & 4294967295 in
+  let sep = (blen_sep_q >> 32) & 255 in
+  let quiet = (blen_sep_q >> 40) & 1 in
   let st = mem in
   let sc = mem + 512 in
   let sbuf = mem + 1024 in
@@ -3154,7 +3196,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> i
   let _w5 = ptg_st_mkfile(fkh, lit, kd, 420) in
   let el = ptg_st_build_env(ebuf, fid, rl + 3, lit, sc) in
   let _w6 = ptg_st_mkfile(fenv, ebuf, el, 384) in
-  let t1 = ptg_validate_buf(ebuf, el, 10, fssh, fkh, work, 1) == 0 ? 1 : 0 in
+  let t1 = ptg_validate_buf(ebuf, ((el) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 0 ? 1 : 0 in
   let t2 = ptg_val_port(lit, ptg_s_p0(lit), sc) == 0 ? 1 : 0 in
   let t3 = ptg_val_port(lit, ptg_s_p65536(lit), sc) == 0 ? 1 : 0 in
   let t4 = ptg_val_port(lit, ptg_s_p22a(lit), sc) == 0 ? 1 : 0 in
@@ -3163,19 +3205,19 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> i
   let t7 = ptg_val_cls(lit, ptg_s_hbad2(lit), 0, sc) == 0 ? 1 : 0 in
   let t8 = ptg_val_cls(lit, ptg_s_ubad(lit), 1, sc) == 0 ? 1 : 0 in
   let el_bad = ptg_st_build_env(ebuf, fbad, rl + 4, lit, sc) in
-  let t9 = ptg_validate_buf(ebuf, el_bad, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let t9 = ptg_validate_buf(ebuf, ((el_bad) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 78 ? 1 : 0 in
   let el_sym = ptg_st_build_env(ebuf, fsym, rl + 4, lit, sc) in
-  let t10 = ptg_validate_buf(ebuf, el_sym, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
-  let t11 = ptg_validate_buf(ebuf, el, 10, fssh, fmiss, work, 1) == 78 ? 1 : 0 in
-  let t12 = ptg_validate_buf(lit, ptg_s_badenv(lit), 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let t10 = ptg_validate_buf(ebuf, ((el_sym) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 78 ? 1 : 0 in
+  let t11 = ptg_validate_buf(ebuf, ((el) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fmiss, work) == 78 ? 1 : 0 in
+  let t12 = ptg_validate_buf(lit, ((ptg_s_badenv(lit)) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 78 ? 1 : 0 in
   let t13 = ptg_read_file(fbad, ebuf, 1024, 1, work + 1024) < 0 ? 1 : 0 in
   let t14 = ptg_read_file(fenv, ebuf, 1024, 1, work + 1024) == el ? 1 : 0 in
   let ql1 = ptg_s_qenvtpl(lit) in
   let _qa = tr_wr_str(ebuf, 0, lit, ql1, sc) + buf_set_byte(ebuf, ql1, 39) + tr_wr_str(ebuf, ql1 + 1, fid, rl + 3, sc) + buf_set_byte(ebuf, ql1 + rl + 4, 39) + buf_set_byte(ebuf, ql1 + rl + 5, 10) in
-  let t15 = ptg_validate_buf(ebuf, ql1 + rl + 6, 10, fssh, fkh, work, 1) == 0 ? 1 : 0 in
+  let t15 = ptg_validate_buf(ebuf, ((ql1 + rl + 6) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 0 ? 1 : 0 in
   let qb1 = ptg_s_qbad(lit) in
   let _qb = tr_wr_str(ebuf, 0, lit, qb1, sc) + tr_wr_str(ebuf, qb1, fid, rl + 3, sc) + buf_set_byte(ebuf, qb1 + rl + 3, 10) in
-  let t16 = ptg_validate_buf(ebuf, qb1 + rl + 4, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let t16 = ptg_validate_buf(ebuf, ((qb1 + rl + 4) & 4294967295) | (((10) & 255) << 32) | (((1) & 1) << 40), fssh, fkh, work) == 78 ? 1 : 0 in
   let _cl = sys_unlinkat(0 - 100, fenv, 0) + sys_unlinkat(0 - 100, fid, 0) +
             sys_unlinkat(0 - 100, fbad, 0) + sys_unlinkat(0 - 100, fsym, 0) +
             sys_unlinkat(0 - 100, fssh, 0) + sys_unlinkat(0 - 100, fkh, 0) +
@@ -3205,11 +3247,11 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_guard(argc:int)
   (argc == 3 && ptg_eq_selftest(a2) == 1) ? ptg_do_selftest() : (
   (argc == 4 && ptg_eq_env_file(a2) == 1) ? (
     let nr = ptg_read_file(cli_argv_ptr(3), buf, 65536, 1, sbuf) in
-    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, nr, 10, p_ssh, p_kh, work, 0) + _lp)
+    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, ((nr) & 4294967295) | (((10) & 255) << 32) | (((0) & 1) << 40), p_ssh, p_kh, work) + _lp)
   ) : (
   argc == 2 ? (
     let nr = ptg_read_file(p_env, buf, 65536, 0, sbuf) in
-    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, nr, 0, p_ssh, p_kh, work, 0) + _lp)
+    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, ((nr) & 4294967295) | (((0) & 255) << 32) | (((0) & 1) << 40), p_ssh, p_kh, work) + _lp)
   ) : (ptg_fail_id(10) + _lp)
   ));
 
@@ -4131,7 +4173,9 @@ effect(mmap) fn bko_dec_step(pos:int, _i:int, cfg:int) -> int =
 
 /// Verify raw receipt buffer rbuf[0..rlen) against expected (prof, op_id); stores (existing, rotated) at out_pair.
 /// Returns 1 on exact canonical+checksum match, 0 on foreign/tampered/corrupt receipt.
-effect(mmap) fn bko_verify_receipt(rbuf:int, rlen:int, prof:int, op_id:int, out_pair:int, exp_buf:int, sc:int) -> int =
+effect(mmap) fn bko_verify_receipt(rbuf:int, rp:int, op_id:int, out_pair:int, exp_buf:int, sc:int) -> int =
+  let rlen = rp & 4294967295 in
+  let prof = (rp >> 32) & 4294967295 in
   rlen < 50 ? 0 : (
     // First locate " existing=" (bytes: 32,101,120,105,115,116,105,110,103,61) by formatting the exact expected prefix
     let _p = buf_set_u64(out_pair, 0, 0) + buf_set_u64(out_pair, 8, 0) in
@@ -4216,7 +4260,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time) fn tr_d
         let rlen = sys_read(rchk_fd, rbuf, 512) in
         let _rcl = sys_close(rchk_fd) in
         rlen <= 0 ? (2 + (_rcl & 0)) : (
-          bko_verify_receipt(rbuf, rlen, prof, op_id, rpair, rfmt, sc) == 1 ? (1 + (_rcl & 0)) : (2 + (_rcl & 0))
+          bko_verify_receipt(rbuf, ((rlen) & 4294967295) | (((prof) & 4294967295) << 32), op_id, rpair, rfmt, sc) == 1 ? (1 + (_rcl & 0)) : (2 + (_rcl & 0))
         )
       ) in
       r_state == 2 ? (
@@ -4442,11 +4486,11 @@ effect(mmap, fs_ro, fs_rw, openat, write, close, getdents64) fn tr_do_backup_orc
   let _os = (buf_set_u64(oid1, 0, 3240047) & 0)+
             (buf_set_u64(oid2, 0, 3305583) & 0) in
   let rlen_s = bko_fmt_receipt(r_raw, 1, oid1, 3, 2, sc) in
-  let t6 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 1 && buf_u64(r_out, 0) == 3 && buf_u64(r_out, 8) == 2) ? 1 : 0 in
-  let t7 = (bko_verify_receipt(r_raw, rlen_s, 1, oid2, r_out, r_exp, sc) == 0 && bko_verify_receipt(r_raw, rlen_s, 2, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
+  let t6 = (bko_verify_receipt(r_raw, ((rlen_s) & 4294967295) | (((1) & 4294967295) << 32), oid1, r_out, r_exp, sc) == 1 && buf_u64(r_out, 0) == 3 && buf_u64(r_out, 8) == 2) ? 1 : 0 in
+  let t7 = (bko_verify_receipt(r_raw, ((rlen_s) & 4294967295) | (((1) & 4294967295) << 32), oid2, r_out, r_exp, sc) == 0 && bko_verify_receipt(r_raw, ((rlen_s) & 4294967295) | (((2) & 4294967295) << 32), oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
   let orig_b = tr_ub(r_raw, 0) in
   let _tb = tr_sb(r_raw, 0, orig_b ^ 1) in
-  let t8 = (bko_verify_receipt(r_raw, rlen_s, 1, oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
+  let t8 = (bko_verify_receipt(r_raw, ((rlen_s) & 4294967295) | (((1) & 4294967295) << 32), oid1, r_out, r_exp, sc) == 0) ? 1 : 0 in
   let tdir = mem + 13504 in
   let kd = mem + 13568 in
   let km = mem + 13632 in

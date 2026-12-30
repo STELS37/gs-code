@@ -310,7 +310,7 @@ effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for generating GS compiler specification declarations.
 fn main(x:int) -> int =
   let mode = flag_mode(cli_argc()) in
-  mode == 4 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=unknown_flag usage=[--llm|--check|--json|--errors|--syscalls]\n", 80) in sys_exit(2 + e * 0)) :
+  mode == 4 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=unknown_flag usage=[--llm|--check|--json|--errors|--syscalls]\n", 82) in sys_exit(2 + e * 0)) :
   let st = sys_mmap_rw(4096) in
   let mbuf = sys_mmap_rw(65536) in
   let cbuf = sys_mmap_rw(524288) in
