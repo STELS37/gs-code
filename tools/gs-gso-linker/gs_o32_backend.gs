@@ -2090,7 +2090,7 @@ effect(mmap) fn lex_finish_delimiter(b:int) -> int =
 effect(mmap)
 fn op_pop_all_step(b:int, i:int) -> int =
   let top = buf_u64(b, 144) in
-  top <= 0 ? b : (
+  (top <= 0 || buf_u64(b, 72) != 0) ? b : (
     let o = 212992 + (top - 1) * 8 in
     let kind = buf_byte(b, o) in
     let val = bslice_get_u32_le(b, o + 4) in
@@ -3196,12 +3196,12 @@ fn imp_append_loaded(b:int, h:int, n_seen:int, n_mods:int, cur:int, n:int) -> in
 effect(mmap, openat, read, close)
 fn auto_imp_try_sib(b:int, flen:int, n_seen:int, n_mods:int, cur:int, avail:int) -> int =
   let dlen = buf_u64(b, 3803504) in
-  (dlen <= 0 || dlen + flen >= 470) ? b : (
+  (dlen <= 0 || dlen + flen >= 470) ? b_wr64(b, 72, 1) : (
     let bp = imp_build_sib_path(b, dlen, flen) in
     let h = imp_hash_buf(bp, 3804024, dlen + flen) in
     imp_seen_has(bp, h) == 1 ? bp : (
       let n = w22_gs_o32_backend_3631be_read_nofollow(bp, 3804024, 2621440 + cur, avail) in
-      n <= 0 ? bp : imp_append_loaded(bp, h, n_seen, n_mods, cur, n)
+      n <= 0 ? b_wr64(bp, 72, 1) : imp_append_loaded(bp, h, n_seen, n_mods, cur, n)
     )
   );
 
@@ -3212,7 +3212,7 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
   let flen = has_ext == 1 ? plen : (plen + 3) in
   let _ex = has_ext == 1 ? buf_set_byte(b, 5632 + plen, 0) : ((buf_set_u64(b, 5632 + plen, 7563054) & 0)) in
   let b1 = sq(b, _ex) in
-  imp_is_std_slice(b1, flen) == 1 ? b1 : (
+  (imp_is_std_slice(b1, flen) < 0) ? b1 : (
     let h = imp_hash_buf(b1, 5632, flen) in
     let n_seen = buf_u64(b1, 3801208) in
     let n_mods = buf_u64(b1, 720000) in
@@ -3237,7 +3237,7 @@ fn auto_imp_try_load(b:int, plen:int) -> int =
 effect(mmap, openat, read, close) fn auto_imp_line_step(b:int, i:int) -> int =
   let p0 = buf_u64(b, 3801200) in
   let lim = buf_u64(b, 56) in
-  p0 >= lim ? b : (
+  (p0 >= lim || buf_u64(b, 72) != 0) ? b : (
     let at_sol = (p0 == 0 || buf_byte(b, 2621440 + p0 - 1) == 10) ? 1 : 0 in
     let p1 = (at_sol == 1 && (buf_byte(b, 2621440 + p0) == 32 || buf_byte(b, 2621440 + p0) == 9)) ? imp_skip_ws(b, p0, lim) : p0 in
     let is_imp = at_sol == 1 ? imp_match_kw(b, p1, lim) : 0 in

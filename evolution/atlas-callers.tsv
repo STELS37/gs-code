@@ -108924,10 +108924,12 @@ memcpy_buf	tools/gs-gso-linker/gs_o32_backend.gs:3178	imp_build_sib_path
 sq	tools/gs-gso-linker/gs_o32_backend.gs:3178	imp_build_sib_path
 sq	tools/gs-gso-linker/gs_o32_backend.gs:3185	imp_append_loaded
 buf_u64	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
+b_wr64	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 imp_build_sib_path	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 imp_hash_buf	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 imp_seen_has	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 w22_gs_o32_backend_3631be_read_nofollow	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
+b_wr64	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 imp_append_loaded	tools/gs-gso-linker/gs_o32_backend.gs:3197	auto_imp_try_sib
 buf_byte	tools/gs-gso-linker/gs_o32_backend.gs:3210	auto_imp_try_load
 sq	tools/gs-gso-linker/gs_o32_backend.gs:3210	auto_imp_try_load
