@@ -21698,7 +21698,7 @@ tests/core/release_channel_policy_gate.gs:31	rcp_validate_scope	(local_only_flag
 tests/core/release_channel_policy_gate.gs:36	main	() -> int	pure	Runs all positive and fail-closed negative checks for GS-RELEASE-CHANNEL-POLICY.
 tests/core/tir_local_decl_visibility_contract_gate.gs:4	tlv_check_use	(declared:int, def_avail:int, flat_policy:int, same_name_reuse:int) -> int	-	Returns 0 when legacy flat-function scope admits a binding declared before use, else negative reject.
 tests/core/tir_local_decl_visibility_contract_gate.gs:11	tlv_cross_control	(decl_in_branch:int, used_after:int, policy:int, def_on_all_paths:int) -> int	-	Checks cross-control visibility (branch/loop) under explicit flat-scope vs block-scope policy.
-tests/core/tir_local_decl_visibility_contract_gate.gs:18	main	() -> int	-	Runs positive and fail-closed negative checks for GS-TIR-LOCAL-DECLARATION-VISIBILITY-CONTRACT.
+tests/core/tir_local_decl_visibility_contract_gate.gs:18	main	() -> int	pure	Runs positive and fail-closed negative checks for GS-TIR-LOCAL-DECLARATION-VISIBILITY-CONTRACT.
 tests/core/toolchain_target_compat_receipt_gate.gs:4	ttcr_six_axes_ok	(src_id:int, prof_id:int, tgt_id:int, abi_id:int, fmt_id:int, art_h:int) -> int	-	Checks that source, profile, target, ABI, format, and artifact hash axes are nonzero and pairwise distinct.
 tests/core/toolchain_target_compat_receipt_gate.gs:12	ttcr_classify_obs	(obs_state:int, declared:int, exec_ok:int, inst_ok:int) -> int	-	Classifies target support state: 1=declared, 2=verified_exec, 3=recorded_install; 0=unobserved, -43=unsupported, -41=unknown.
 tests/core/toolchain_target_compat_receipt_gate.gs:21	ttcr_verify_pin_ref	(proj_pin:int, obs_pin:int, ref_h:int, obs_h:int, offline_only:int, live_infer:int) -> int	-	Validates that the receipt reuses the exact project pin and matches offline reference fixtures without live inference.
@@ -22409,19 +22409,19 @@ tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:8	srpsp_neg_reje
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:12	srpsp_pos_step	(acc:int, i:int, limit:int) -> int	-	Accumulate positive boundary validation passes across the modeled domain.
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:16	srpsp_neg_step	(acc:int, i:int, limit:int) -> int	-	Accumulate negative boundary rejection checks across out-of-range inputs.
 tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:20	srpsp_check	(limit:int) -> int	-	Verify exact deterministic invariant counts for gs-swarm-repair-proof-stale-plan-adjudication-gate.
-tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:26	main	() -> int	-	Entry point executing gs-swarm-repair-proof-stale-plan-adjudication-gate and returning 0 on pass.
+tests/std/gs_swarm_repair_proof_stale_plan_adjudication_gate.gs:26	main	() -> int	pure	Entry point executing gs-swarm-repair-proof-stale-plan-adjudication-gate and returning 0 on pass.
 tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:4	srpcb_pos_ok	(idx:int, limit:int) -> int	-	Return non-zero if a pinned candidate boundary entry preserves invariants.
 tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:8	srpcb_neg_reject	(idx:int, limit:int) -> int	-	Return non-zero if a negative/invalid boundary input is rejected cleanly.
 tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:12	srpcb_pos_step	(acc:int, i:int, limit:int) -> int	-	Accumulate positive boundary validation passes across the modeled domain.
 tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:16	srpcb_neg_step	(acc:int, i:int, limit:int) -> int	-	Accumulate negative boundary rejection checks across out-of-range inputs.
 tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:20	srpcb_check	(limit:int) -> int	-	Verify exact deterministic invariant counts for gs-swarm-resolution-preview-candidate-boundary-gate.
-tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:26	main	() -> int	-	Entry point executing gs-swarm-resolution-preview-candidate-boundary-gate and returning 0 on pass.
+tests/std/gs_swarm_resolution_preview_candidate_boundary_gate.gs:26	main	() -> int	pure	Entry point executing gs-swarm-resolution-preview-candidate-boundary-gate and returning 0 on pass.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:4	srpid_pos_ok	(idx:int, limit:int) -> int	-	Return non-zero if a pinned candidate boundary entry preserves invariants.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:8	srpid_neg_reject	(idx:int, limit:int) -> int	-	Return non-zero if a negative/invalid boundary input is rejected cleanly.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:12	srpid_pos_step	(acc:int, i:int, limit:int) -> int	-	Accumulate positive boundary validation passes across the modeled domain.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:16	srpid_neg_step	(acc:int, i:int, limit:int) -> int	-	Accumulate negative boundary rejection checks across out-of-range inputs.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:20	srpid_check	(limit:int) -> int	-	Verify exact deterministic invariant counts for gs-swarm-resolution-primary-intent-disposition-gate.
-tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:26	main	() -> int	-	Entry point executing gs-swarm-resolution-primary-intent-disposition-gate and returning 0 on pass.
+tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:26	main	() -> int	pure	Entry point executing gs-swarm-resolution-primary-intent-disposition-gate and returning 0 on pass.
 tests/std/gs_task_claim_lease_gate.gs:7	tcl_pack2	(hi: int, lo: int) -> int	-	Pack two 32-bit unsigned path segments into one 64-bit word.
 tests/std/gs_task_claim_lease_gate.gs:11	tcl_hi	(w: int) -> int	-	Extract the upper 32-bit segment from a packed 64-bit pair.
 tests/std/gs_task_claim_lease_gate.gs:15	tcl_lo	(w: int) -> int	-	Extract the lower 32-bit segment from a packed 64-bit pair.
@@ -22434,7 +22434,7 @@ tests/std/gs_task_claim_lease_gate.gs:51	tcl_bidir_prefix_conflict	(p: int, q: i
 tests/std/gs_task_claim_lease_gate.gs:58	tcl_lease_active	(granted_at: int, ttl: int, now: int) -> int	-	Rejects non-positive TTL, clock skew (now < granted_at), and boundary expiry.
 tests/std/gs_task_claim_lease_gate.gs:65	tcl_claim_conflict	(meta_a: int, meta_b: int, path_a: int, path_b: int, now: int) -> int	-	Return 1 when two leases are both active at now and share a path prefix.
 tests/std/gs_task_claim_lease_gate.gs:71	tcl_admit_claim	(k_cur: int, m_cur: int, p_cur: int, k_new: int, m_new: int, p_new: int) -> int	-	Return 1 when inserting a canonical claim into a 2-claim sorted set succeeds.
-tests/std/gs_task_claim_lease_gate.gs:77	main	() -> int	-	Execute all canonical task-claim lease gate assertions.
+tests/std/gs_task_claim_lease_gate.gs:77	main	() -> int	pure	Execute all canonical task-claim lease gate assertions.
 tests/std/http_h3_conn_guard_wire_gate.gs:4	hh3cgwg_eq	(got:int, want:int, code:int) -> int	-	Return code when got != want, else 0.
 tests/std/http_h3_conn_guard_wire_gate.gs:9	hh3cgwg_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	buf	Write 4 bytes into buf at off; return off + 4.
 tests/std/http_h3_conn_guard_wire_gate.gs:18	hh3cgwg_put_connection	(buf:int, off:int) -> int	buf	Write lowercase "connection" (10 bytes) at buf[off].

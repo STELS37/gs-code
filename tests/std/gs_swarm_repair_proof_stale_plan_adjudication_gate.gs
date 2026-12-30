@@ -23,5 +23,5 @@ fn srpsp_check(limit:int) -> int =
   (pos == limit && neg == limit) ? 1 : 0;
 
 /// Entry point executing gs-swarm-repair-proof-stale-plan-adjudication-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   srpsp_check(16) == 1 ? 0 : 1;

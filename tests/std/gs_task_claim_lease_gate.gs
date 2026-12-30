@@ -74,7 +74,7 @@ fn tcl_admit_claim(k_cur: int, m_cur: int, p_cur: int, k_new: int, m_new: int, p
   1;
 
 /// Execute all canonical task-claim lease gate assertions.
-fn main() -> int =
+effect(pure) fn main() -> int =
   // 1. Sorted multi-key ordering and duplicate conflict rejection.
   tcl_key_cmp(1, 10, 1, 20) != -1 ? 1 :
   tcl_key_cmp(1, 20, 1, 10) != 1 ? 2 :

@@ -23,5 +23,5 @@ fn srpid_check(limit:int) -> int =
   (pos == limit && neg == limit) ? 1 : 0;
 
 /// Entry point executing gs-swarm-resolution-primary-intent-disposition-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   srpid_check(256) == 1 ? 0 : 1;

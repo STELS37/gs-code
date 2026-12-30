@@ -15,7 +15,7 @@ fn tlv_cross_control(decl_in_branch:int, used_after:int, policy:int, def_on_all_
   policy == 2 ? -22 : -23;
 
 /// Runs positive and fail-closed negative checks for GS-TIR-LOCAL-DECLARATION-VISIBILITY-CONTRACT.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p_basic = tlv_check_use(1, 1, 1, 0) in
   let p_reuse = tlv_check_use(1, 1, 1, 1) in
   let p_ctrl_ok = tlv_cross_control(1, 1, 1, 1) in
