@@ -528,20 +528,10 @@ EOF
       STAGED_ALL="$(git diff --cached --name-only 2>/dev/null || true)"
       _pa_shard_dir="${GS_PASSPORT_SHARD_DIR:-$ROOT/.gs-cache/passport-shards}"
       if [ -d "$_pa_shard_dir" ]; then
-        python3 - "$_pa_shard_dir" "$_pa_staged_gs" << 'PYEOF'
-import os, sys
-shard_dir, staged = sys.argv[1], sys.argv[2]
-for line in staged.splitlines():
-    p = line.strip()
-    if not p:
-        continue
-    h = 5381
-    for c in p.encode("utf-8"):
-        h = (h * 131 + c) & 0x7fffffff
-    sf = os.path.join(shard_dir, format(h % 16, "x") + ".jsonl")
-    if os.path.isfile(sf):
-        os.unlink(sf)
-PYEOF
+        "$PI_BIN" --shard-migrate "$ROOT/apps/pure-gs/gs.projects.jsonl" "$_pa_shard_dir" >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_SHARD_MIGRATE)" >&2; exit 1; }
+      fi
+      if [ -d "$ROOT/apps/pure-gs/passports" ] && [ "$_pa_shard_dir" != "$ROOT/apps/pure-gs/passports" ]; then
+        "$PI_BIN" --shard-migrate "$ROOT/apps/pure-gs/gs.projects.jsonl" "$ROOT/apps/pure-gs/passports" >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_SHARD_MIGRATE_PASS)" >&2; exit 1; }
       fi
       _pa_key="$( (cd "$ROOT" && {
         printf '%s\n' apps/pure-gs/gs.projects.jsonl tools/gs-canon/gs_passport_integrity.gs selfhost-pure-gs/src-clusters/shared_sha256_pure.gs
