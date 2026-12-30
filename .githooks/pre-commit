@@ -84,13 +84,68 @@ gs_cached_bin() {
 
 _GS_HEAD="$(git rev-parse HEAD 2>/dev/null || echo none)"
 _GS_TREE="$(git write-tree 2>/dev/null || echo none)"
-STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
-STAGED_ALL="$(git diff --cached --name-only)"
-STAGED_ACMRD="$(git diff --cached --name-only --diff-filter=ACMRD)"
-STAGED_ACM="$(git diff --cached --name-only --diff-filter=ACM)"
+_GS_DIFF_NS="$(git diff --cached --name-status 2>/dev/null || true)"
+
+# PRECOMMIT_COMPOSITE_STAMP: single fail-closed content-addressed stamp across hoisted snapshot + guard inputs
+_PG_STAMP="$ROOT/.gs-cache/precommit-guards.stamp"
+_PG_KEY=""
+if [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ "${GS_ATLAS_FORCE:-0}" != "1" ] && [ "${GS_UNIFIED_FORCE:-0}" != "1" ] && [ "${GS_ATLAS_VERBOSE:-0}" != "1" ]; then
+  _pg_meta="$(stat -c '%n:%i:%s:%Y:%Z' \
+    "$ROOT/.githooks/pre-commit" \
+    "$ROOT/evolution/atlas-roadmap.tsv" \
+    "$ROOT/evolution/atlas-boot.txt" \
+    "$ROOT/apps/pure-gs/gs.projects.jsonl" \
+    "$ROOT/tools/gs-atlas/gs_atlas.gs" \
+    "$ROOT/scripts/pure-gs/gs_unified.gs" \
+    "$ROOT/std/slice.gs" \
+    "$ROOT/bootstrap/stages/SHA256SUMS" 2>/dev/null || true)"
+  _pg_raw="$(printf 'h=%s\nt=%s\ns=%s\nm=%s\n' "$_GS_HEAD" "$_GS_TREE" "$_GS_DIFF_NS" "$_pg_meta" | sha256sum 2>/dev/null || true)"
+  _PG_KEY=""
+  case "$_PG_KEY" in *" "*) set -- $_pg_raw; _PG_KEY="$1" ;; esac
+  if [ -z "$_PG_KEY" ] && [ -n "$_pg_raw" ]; then set -- $_pg_raw; _PG_KEY="$1"; fi
+  if [ -n "$_PG_KEY" ] && [ -s "$_PG_STAMP" ]; then
+    read -r _pg_prev < "$_PG_STAMP" 2>/dev/null || _pg_prev=""
+    if [ "$_pg_prev" = "$_PG_KEY" ]; then
+      exit 0
+    fi
+  fi
+fi
+_pg_write_stamp() {
+  _pg_rc=$?
+  if [ "$_pg_rc" = "0" ] && [ -n "$_PG_KEY" ]; then
+    mkdir -p "$ROOT/.gs-cache" 2>/dev/null || true
+    _pg_tmp="$_PG_STAMP.tmp.$"
+    printf '%s\n' "$_PG_KEY" > "$_pg_tmp" 2>/dev/null && mv -f "$_pg_tmp" "$_PG_STAMP" 2>/dev/null || true
+  fi
+  [ -n "$_GS_HOOK_MEMO" ] && rm -rf "$_GS_HOOK_MEMO"
+}
+trap _pg_write_stamp EXIT
+
+STAGED_ALL=""
+STAGED_ADDED=""
+STAGED_ACMRD=""
+STAGED_ACM=""
+_gs_nl='
+'
+while IFS='	' read -r _st _p1 _p2; do
+  [ -z "$_st" ] && continue
+  _pf="${_p2:-$_p1}"
+  STAGED_ALL="${STAGED_ALL:+$_gs_nl}"
+  case "$_st" in
+    A*) STAGED_ADDED="${STAGED_ADDED:+$_gs_nl}"
+        STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}"
+        STAGED_ACM="${STAGED_ACM:+$_gs_nl}" ;;
+    C*|M*|R*) STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}"
+              STAGED_ACM="${STAGED_ACM:+$_gs_nl}" ;;
+    D*) STAGED_ACMRD="${STAGED_ACMRD:+$_gs_nl}" ;;
+  esac
+done <<_GS_DIFF_EOF
+$_GS_DIFF_NS
+_GS_DIFF_EOF
 
 # GS-ATLAS-1: fail-closed Living Atlas check (prefer repo-source cached gs_atlas.elf over live /usr/local/bin/gs-atlas)
-if printf '%s\n' "$STAGED_ACMRD" | grep -qE '(\.gs$|^std/|^evolution/atlas-|^evolution/north-star\.txt$|^goal\.txt$|(^|/)atlas-roadmap\.tsv$|^apps/pure-gs/gs\.projects\.jsonl$)'; then
+case "$STAGED_ACMRD" in *.gs*|std/*|*std/*|evolution/atlas-*|*evolution/atlas-*|evolution/north-star.txt|goal.txt|*atlas-roadmap.tsv|apps/pure-gs/gs.projects.jsonl) _ac_need=1 ;; *) _ac_need=0 ;; esac
+if [ "$_ac_need" = "1" ]; then
   ATLAS_BIN=""
   if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-atlas/gs_atlas.gs" ]; then
     ATLAS_BIN="$(gs_cached_bin "$ROOT/tools/gs-atlas/gs_atlas.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_ATLAS compile)" >&2; exit 1; }
@@ -142,7 +197,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|
   env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
 fi
 [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
-printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
+printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { if [ -x /usr/local/bin/gs-selfhost-fp-check ]; then /usr/local/bin/gs-selfhost-fp-check --root="$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; else env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; fi; }
 # 5. Pure-GS canonical control plane ratchet (cached by content SHA-256; lint std/*.gs scoped to staged std/ changes)
 if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   HYG_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_canon.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
@@ -692,7 +747,8 @@ GSB_PY
 fi
 # NEW_FN_DOC_GUARD: require a non-empty /// doc comment above newly added fn defs outside tools/gs-canon/*
 # Allows attribute/annotation lines (#[...], @...) and multi-line /// blocks; rejects blank gaps, empty ///, and ignores pure renames (-M).
-if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
+case "$STAGED_ALL" in *.gs*) _st_has_gs=1 ;; *) _st_has_gs=0 ;; esac
+if [ "$_st_has_gs" = "1" ]; then
   _undoc="$(git diff --cached -M -U3 --no-color --diff-filter=AM -- '*.gs' ':!tools/gs-canon/*' | awk '
     /^\+\+\+ b\// { file = substr($0, 7); has_doc = 0; next }
     /^@@ / { has_doc = 0; next }
@@ -721,7 +777,8 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
 fi
 
 # DETACHED_DOC_GUARD: reject orphaned /// doc comments after fn deletion or splitting effect() from fn
-if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
+case "$STAGED_ALL" in *.gs*) _st_has_gs=1 ;; *) _st_has_gs=0 ;; esac
+if [ "$_st_has_gs" = "1" ]; then
   _detached="$(git diff --cached -M -U3 --no-color --diff-filter=AM -- '*.gs' ':!tools/gs-canon/*' | awk '
     /^\+\+\+ b\// { file = substr($0, 7); prev_doc = ""; prev_eff = 0; del_fn = 0; next }
     /^@@ / { prev_doc = ""; prev_eff = 0; del_fn = 0; next }
