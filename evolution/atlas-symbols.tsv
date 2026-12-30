@@ -37510,6 +37510,31 @@ tools/gs-release/gs_server_fs_indexd_core.gs:201	hex_emit_step	(b: int, i: int) 
 tools/gs-release/gs_server_fs_indexd_core.gs:206	out_hex64	(b: int, v: int) -> int	buf	Format 64-bit integer v as 16 lowercase hexadecimal digits into the output buffer.
 tools/gs-release/gs_server_fs_indexd_core.gs:211	emit_summary	(b: int) -> int	buf, write	Emit compact summary line to stdout.
 tools/gs-release/gs_server_fs_indexd_core.gs:229	main	() -> int	mmap, openat, read, write, close	Entrypoint: open argv[1] path list, run single-pass O(N) classifier, emit summary.
+tools/gs-release/gs_webscreen_core.gs:18	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-release/gs_webscreen_core.gs:22	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at offset off (preserving neighboring bytes).
+tools/gs-release/gs_webscreen_core.gs:32	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[16384 + cur], cursor at 4208.
+tools/gs-release/gs_webscreen_core.gs:39	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[4216].
+tools/gs-release/gs_webscreen_core.gs:43	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to stdout buffer.
+tools/gs-release/gs_webscreen_core.gs:48	to_lower_b	(c: int) -> int	-	Convert ASCII uppercase byte to lowercase.
+tools/gs-release/gs_webscreen_core.gs:52	copy_argv_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into dst_off; stop flag at 4224, len at 4232.
+tools/gs-release/gs_webscreen_core.gs:61	copy_argv_to	(b: int, arg_idx: int, dst_off: int, max_len: int) -> int	buf	Copy argv[arg_idx] into arena[dst_off..dst_off+max_len], returning length.
+tools/gs-release/gs_webscreen_core.gs:71	lower_arg1_step	(b: int, i: int) -> int	buf	Lowercase byte i from arena[0..] to arena[1024..].
+tools/gs-release/gs_webscreen_core.gs:76	pat_q_step	(b: int, i: int) -> int	buf	Store byte i of pattern qword (at 4216) into arena[8192 + base + i].
+tools/gs-release/gs_webscreen_core.gs:81	pat_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of qword qval into pattern buffer at arena[8192 + pat_len].
+tools/gs-release/gs_webscreen_core.gs:90	pat_reset	(b: int) -> int	buf	Reset pattern buffer length to 0.
+tools/gs-release/gs_webscreen_core.gs:94	match_at_step	(b: int, k: int) -> int	buf	Compare byte k of haystack[pos+k] vs pattern[k]. Flag at 4288.
+tools/gs-release/gs_webscreen_core.gs:101	find_pat_step	(b: int, pos: int) -> int	buf	Scan haystack position pos; found offset stored at 4320 (-1 if none).
+tools/gs-release/gs_webscreen_core.gs:112	find_pat	(b: int, h_off: int, h_len: int) -> int	buf	Search for pattern[0..pat_len] in arena[h_off..h_off+h_len]. Returns offset or -1.
+tools/gs-release/gs_webscreen_core.gs:122	out_uint_step	(b: int, i: int) -> int	buf	Write non-negative integer decimal digits into stdout buffer (up to 10 digits).
+tools/gs-release/gs_webscreen_core.gs:133	out_uint_flush	(b: int, i: int) -> int	buf	Flush reversed decimal digits from arena[4352..].
+tools/gs-release/gs_webscreen_core.gs:139	out_uint	(b: int, val: int) -> int	buf	Emit unsigned decimal integer val to stdout buffer.
+tools/gs-release/gs_webscreen_core.gs:147	parse_u_idx_step	(b: int, i: int) -> int	buf	Accumulates decimal value at 4368; stop flag at 4376.
+tools/gs-release/gs_webscreen_core.gs:157	is_tender_host	(b: int, ulen: int) -> int	buf	Helper: check tender keyword match against lowercased url[1024..].
+tools/gs-release/gs_webscreen_core.gs:188	run_classify	(b: int) -> int	buf, write	Outputs: GROUP=<name> RANK=<int> SLOT=<idx> SCORE=<int>\n
+tools/gs-release/gs_webscreen_core.gs:296	find_base_step	(b: int, i: int) -> int	buf	Find last '/' position in arg1[0..len]; store start index at 4424.
+tools/gs-release/gs_webscreen_core.gs:303	san_copy_step	(b: int, i: int) -> int	buf	Leading '.' skipped while out_len (4208) == 0. Capped at 140 bytes.
+tools/gs-release/gs_webscreen_core.gs:314	run_sanitize	(b: int) -> int	buf, write	Sanitize filename (arg1[0..len]) with exact parity to _sanitize_filename.
+tools/gs-release/gs_webscreen_core.gs:325	main	() -> int	mmap, write	Entrypoint: classify <url> <ep> | sanitize <filename>.
 tools/gs-release/gs_zc_queue_driver.gs:9	zcq_rd8	(p: int, off: int) -> int	buf	Read one unsigned byte at memory pointer p + off.
 tools/gs-release/gs_zc_queue_driver.gs:13	zcq_wr8	(b: int, off: int, val: int) -> int	buf	Write one byte at pre-aligned arena offset using masked 8-byte RMW.
 tools/gs-release/gs_zc_queue_driver.gs:22	zcq_rd16	(p: int, off: int) -> int	buf	Read one 16-bit unsigned little-endian integer at p + off.
