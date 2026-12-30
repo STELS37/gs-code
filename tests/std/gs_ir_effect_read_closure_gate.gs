@@ -31,7 +31,7 @@ fn irerc_test_resolved_closure() -> int =
   0;
 
 /// Run all GS-IR-EFFECT-READ-CLOSURE gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = irerc_test_unknown_reject();
   r1 != 0 ? r1 :
   irerc_test_resolved_closure();

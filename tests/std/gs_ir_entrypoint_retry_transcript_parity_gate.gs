@@ -14,7 +14,7 @@ fn eb14_2_seq_ok(prev_seq: int, next_seq: int) -> int =
   prev_seq >= 0 && next_seq > prev_seq ? 1 : 0;
 
 /// Run all GS-IR-ENTRYPOINT-RETRY-TRANSCRIPT-PARITY contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb14_2_valid(1, 6) != 1 ? 1 :
   eb14_2_valid(7, 6) != 0 ? 2 :
   eb14_2_parity(42, 42, 1) != 1 ? 3 :

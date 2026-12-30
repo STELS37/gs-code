@@ -17,7 +17,7 @@ fn eb16_5_no_fallback(explicit: int, fell_back: int) -> int =
   explicit == 1 ? (fell_back == 0 ? 1 : 0) : 1;
 
 /// Run all GS-IR-ENTRYPOINT-EXPLICIT-ORDINAL-CONTRACT contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb16_5_in_bounds(2, 5) != 1 ? 1 :
   eb16_5_in_bounds(5, 5) != 0 ? 2 :
   eb16_5_in_bounds(-1, 5) != 0 ? 3 :

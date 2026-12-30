@@ -22186,23 +22186,23 @@ tests/std/gs_ir_effect_read_closure_gate.gs:9	irerc_closure_ok	(mask: int, unkno
 tests/std/gs_ir_effect_read_closure_gate.gs:14	irerc_scc_mark	(mask: int, scc_bit: int, in_scc: int) -> int	-	Preserve recursive SCC marker bit during closure fixpoint merge.
 tests/std/gs_ir_effect_read_closure_gate.gs:18	irerc_test_unknown_reject	() -> int	-	Verify unknown effects are explicitly rejected and never silently dropped.
 tests/std/gs_ir_effect_read_closure_gate.gs:26	irerc_test_resolved_closure	() -> int	-	Verify exact ordered merge and explicit recursive SCC retention.
-tests/std/gs_ir_effect_read_closure_gate.gs:34	main	() -> int	-	Run all GS-IR-EFFECT-READ-CLOSURE gate checks.
+tests/std/gs_ir_effect_read_closure_gate.gs:34	main	() -> int	pure	Run all GS-IR-EFFECT-READ-CLOSURE gate checks.
 tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:5	eb9_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:11	eb9_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:15	eb9_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:19	main	() -> int	-	Run all GS-IR-EFFECT-UNKNOWN-DISPATCH-BOUNDARY contract checks.
+tests/std/gs_ir_effect_unknown_dispatch_boundary_gate.gs:19	main	() -> int	pure	Run all GS-IR-EFFECT-UNKNOWN-DISPATCH-BOUNDARY contract checks.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:5	eb14_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded symbol index.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:11	eb14_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic authored symbol identity progression.
 tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:15	eb14_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed authored symbol tags.
-tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:19	main	() -> int	-	Run all GS-IR-ENTRYPOINT-AUTHORED-SYMBOL-IDENTITY contract checks.
+tests/std/gs_ir_entrypoint_authored_symbol_identity_gate.gs:19	main	() -> int	pure	Run all GS-IR-ENTRYPOINT-AUTHORED-SYMBOL-IDENTITY contract checks.
 tests/std/gs_ir_entrypoint_explicit_ordinal_contract_gate.gs:5	eb16_5_in_bounds	(ord: int, count: int) -> int	-	Return 1 when explicit ordinal selector is within bundle bounds.
 tests/std/gs_ir_entrypoint_explicit_ordinal_contract_gate.gs:11	eb16_5_preserved	(req_ord: int, eff_ord: int) -> int	-	Return 1 when effective ordered bundle preserves the selected ordinal.
 tests/std/gs_ir_entrypoint_explicit_ordinal_contract_gate.gs:16	eb16_5_no_fallback	(explicit: int, fell_back: int) -> int	-	Return 1 when implicit fallback is rejected if explicit selector was requested.
-tests/std/gs_ir_entrypoint_explicit_ordinal_contract_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-EXPLICIT-ORDINAL-CONTRACT contract checks.
+tests/std/gs_ir_entrypoint_explicit_ordinal_contract_gate.gs:20	main	() -> int	pure	Run all GS-IR-ENTRYPOINT-EXPLICIT-ORDINAL-CONTRACT contract checks.
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:5	eb14_2_valid	(attempt: int, max_attempts: int) -> int	-	Validate bounded retry attempt window.
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:9	eb14_2_parity	(run_a: int, run_b: int, confirmed: int) -> int	-	Verify transcript checksum parity between runs.
 tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:13	eb14_2_seq_ok	(prev_seq: int, next_seq: int) -> int	-	Verify strict sequence advancement on retry.
-tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:17	main	() -> int	-	Run all GS-IR-ENTRYPOINT-RETRY-TRANSCRIPT-PARITY contract checks.
+tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:17	main	() -> int	pure	Run all GS-IR-ENTRYPOINT-RETRY-TRANSCRIPT-PARITY contract checks.
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:5	eb9_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:11	eb9_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:15	eb9_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
