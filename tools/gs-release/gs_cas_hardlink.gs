@@ -146,7 +146,7 @@ effect(mmap) fn cstr_step(b: int, i: int) -> int =
     (let _l = put64(b, 72, i) in put64(b, 64, 1)) : b);
 
 /// Compute NUL-terminated C-string length at pointer p up to maxn bytes.
-effect(mmap) fn cstr_len(b: int, p: int, maxn: int) -> int =
+effect(mmap) fn cas_cstr_len(b: int, p: int, maxn: int) -> int =
   let _p0 = put64(b, 40, p) in
   let _p1 = put64(b, 72, maxn) in
   let _p2 = put64(b, 64, 0) in
@@ -869,7 +869,7 @@ effect(openat, fstat, read, close, write, mmap) fn gc_ref_dirent_step(b: int, _i
    let reclen = rd16(rec, 16) in
    reclen <= 19 ? put64(b, 128, nread) :
    (let np = rec + 19 in
-    let nlen = cstr_len(b, np, reclen - 19) in
+    let nlen = cas_cstr_len(b, np, reclen - 19) in
     let is_ref = (nlen > 4) && (rd32(np, nlen - 4) == 1717924398) ? 1 : 0 in
     let _do = is_ref == 0 ? b :
       (let sp = buf_u64(b, 288) in
@@ -902,7 +902,7 @@ fn gc_obj_dirent_step(b: int, _i: int) -> int =
    let reclen = rd16(rec, 16) in
    reclen <= 19 ? put64(b, 128, nread) :
    (let np = rec + 19 in
-    let nlen = cstr_len(b, np, reclen - 19) in
+    let nlen = cas_cstr_len(b, np, reclen - 19) in
     let is_obj = is_valid_sha(b, np, nlen) in
     let _do = is_obj == 0 ? b :
       (let reach = gc_reach_has(b, np) in
@@ -931,7 +931,7 @@ fn gc_shard_dirent_step(b: int, _i: int) -> int =
    let reclen = rd16(rec, 16) in
    reclen <= 19 ? put64(b, 128, nread) :
    (let np = rec + 19 in
-    let nlen = cstr_len(b, np, reclen - 19) in
+    let nlen = cas_cstr_len(b, np, reclen - 19) in
     let is_shard = (nlen == 2) && (is_lhex(rd8(np, 0)) != 0) && (is_lhex(rd8(np, 1)) != 0) ? 1 : 0 in
     let _do = is_shard == 0 ? b :
       (let sp = buf_u64(b, 288) in
@@ -1050,18 +1050,18 @@ effect(mmap) fn parse_cli_step(b: int, _i: int) -> int =
   let argc = buf_u64(b, 384) in
   (idx >= argc) || (buf_u64(b, 400) != 0) ? b :
   (let ap = cli_argv_ptr(idx) in
-   let al = cstr_len(b, ap, 1024) in
+   let al = cas_cstr_len(b, ap, 1024) in
    ((al == 7) && (rd32(ap, 0) == 1953705261) && (rd16(ap, 4) == 29295) && (rd8(ap, 6) == 101)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 400) in
+       let vl = cas_cstr_len(b, vp, 400) in
        let _1 = put64(b, 288, vp) in
        let _2 = put64(b, 296, vl) in
        put64(b, 392, idx + 2))) :
    (((al == 6) && (rd32(ap, 0) == 1768303917) && (rd16(ap, 4) == 25964)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 400) in
+       let vl = cas_cstr_len(b, vp, 400) in
        let _1 = put64(b, 304, vp) in
        let _2 = put64(b, 312, vl) in
        put64(b, 392, idx + 2))) :
@@ -1070,28 +1070,28 @@ effect(mmap) fn parse_cli_step(b: int, _i: int) -> int =
    (((al == 8) && (buf_u64(ap, 0) == 3906083645759368493)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 128) in
+       let vl = cas_cstr_len(b, vp, 128) in
        let _1 = put64(b, 320, vp) in
        let _2 = put64(b, 328, vl) in
        put64(b, 392, idx + 2))) :
    (((al == 5) && (rd32(ap, 0) == 1935945005) && (rd8(ap, 4) == 116)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 400) in
+       let vl = cas_cstr_len(b, vp, 400) in
        let _1 = put64(b, 336, vp) in
        let _2 = put64(b, 344, vl) in
        put64(b, 392, idx + 2))) :
    (((al == 5) && (rd32(ap, 0) == 1701981485) && (rd8(ap, 4) == 102)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 128) in
+       let vl = cas_cstr_len(b, vp, 128) in
        let _1 = put64(b, 352, vp) in
        let _2 = put64(b, 360, vl) in
        put64(b, 392, idx + 2))) :
    (((al == 7) && (rd32(ap, 0) == 1852124461) && (rd16(ap, 4) == 29300) && (rd8(ap, 6) == 121)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 256) in
+       let vl = cas_cstr_len(b, vp, 256) in
        let _1 = put64(b, 368, vp) in
        let _2 = put64(b, 376, vl) in
        put64(b, 392, idx + 2))) :
@@ -1100,7 +1100,7 @@ effect(mmap) fn parse_cli_step(b: int, _i: int) -> int =
    (((al == 9) && (buf_u64(ap, 0) == 7526409354504842541) && (rd8(ap, 8) == 97)) ?
      (idx + 1 >= argc ? put64(b, 400, 2) :
       (let vp = cli_argv_ptr(idx + 1) in
-       let vl = cstr_len(b, vp, 128) in
+       let vl = cas_cstr_len(b, vp, 128) in
        let _g = is_valid_sha(b, vp, vl) != 0 ? gc_reach_add(b, vp) : b in
        put64(b, 392, idx + 2))) :
    (((al == 21) && (buf_u64(ap, 0) == 3271130047500922157) && (buf_u64(ap, 8) == 7809635574334123875) && (rd32(ap, 16) == 1667326572) && (rd8(ap, 20) == 107)) ?
@@ -1116,7 +1116,7 @@ fn main(argc_dummy: int) -> int =
   let argc = cli_argc() in
   argc < 2 ? 2 :
   (let a1 = cli_argv_ptr(1) in
-   let l1 = cstr_len(b, a1, 64) in
+   let l1 = cas_cstr_len(b, a1, 64) in
    ((l1 == 10) && (buf_u64(a1, 0) == 7310580710873705773) && (rd16(a1, 8) == 29811)) ? cmd_selftest(b) :
    (let cmd =
       ((l1 == 3) && (rd16(a1, 0) == 30064) && (rd8(a1, 2) == 116)) ? 1 :

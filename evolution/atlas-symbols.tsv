@@ -38010,7 +38010,7 @@ tools/gs-release/gs_cas_hardlink.gs:117	err_dec_step	(b: int, i: int) -> int	buf
 tools/gs-release/gs_cas_hardlink.gs:121	err_dec	(b: int, val: int) -> int	buf	Append non-negative integer val as ASCII base-10 to stderr.
 tools/gs-release/gs_cas_hardlink.gs:132	emit_cas_err	(b: int, code: int, msg_q: int, msg_n: int) -> int	write, buf	Emit "CAS_ERR code=<code> msg=<tag>\n" to stderr and return code.
 tools/gs-release/gs_cas_hardlink.gs:143	cstr_step	(b: int, i: int) -> int	buf	One step of bounded C-string length scan (ptr at 40, len at 72, done at 64).
-tools/gs-release/gs_cas_hardlink.gs:149	cstr_len	(b: int, p: int, maxn: int) -> int	buf	Compute NUL-terminated C-string length at pointer p up to maxn bytes.
+tools/gs-release/gs_cas_hardlink.gs:149	cas_cstr_len	(b: int, p: int, maxn: int) -> int	buf	Compute NUL-terminated C-string length at pointer p up to maxn bytes.
 tools/gs-release/gs_cas_hardlink.gs:157	cpy_step	(b: int, i: int) -> int	buf	Copy byte i from ptr (arena[40]) to arena[arena[48] + i].
 tools/gs-release/gs_cas_hardlink.gs:161	mem_cpy	(b: int, src: int, dst_off: int, n: int) -> int	buf	Copy n bytes from pointer src into arena[dst_off..dst_off+n], returning dst_off+n.
 tools/gs-release/gs_cas_hardlink.gs:169	eq_step	(b: int, i: int) -> int	buf	Compare byte i of ptr1 (arena[40]) vs ptr2 (arena[80]), flag neq at 64.
