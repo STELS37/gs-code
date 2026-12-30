@@ -39601,6 +39601,25 @@ tools/gs-swarm-commit/gs_epoch_coalescer.gs:249	emit_ovl_lbl	(b: int) -> int	buf
 tools/gs-swarm-commit/gs_epoch_coalescer.gs:254	emit_bad_lbl	(b: int) -> int	buf	Emit REJ_BAD= label.
 tools/gs-swarm-commit/gs_epoch_coalescer.gs:259	emit_calls_suf	(b: int) -> int	buf	Emit fixed epoch call counts.
 tools/gs-swarm-commit/gs_epoch_coalescer.gs:271	main	() -> int	mmap, write	Entrypoint: run deterministic pure zero-libc Epoch Batch Coalescer selftest.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:7	ep_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena b at offset off using u64 read-modify-write.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:13	ep_rd_u8	(b: int, off: int) -> int	buf	Read one byte from arena b at offset off.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:17	ep_out_q	(b: int, q: int, n: int) -> int	buf	Append n bytes (<=8) from packed little-endian u64 q into stdout buffer at b[65536 + len].
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:24	ep_putc	(b: int, ch: int) -> int	buf	Append one ASCII byte ch to stdout buffer.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:28	ep_out_dec	(b: int, val: int) -> int	buf	Append single decimal digit or two-digit integer val (0..99) to stdout buffer.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:35	ep_out_kv2	(b: int, c0: int, c1: int, val: int) -> int	buf	Append packed 2-char label + '=' + val + ' ' to stdout buffer.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:40	ep_emit_pass_hdr	(b: int) -> int	buf	Append "EPOCH_PIPELINE=PASS\n" byte-by-byte with zero .rodata.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:46	ep_ranges_overlap	(a0: int, a1: int, b0: int, b1: int) -> int	-	Return 1 if half-open ranges [a0,a1) and [b0,b1) overlap.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:52	ep_fnv_step	(b: int, i: int) -> int	buf	Compute FNV-1a-64 digest step over byte at base + i.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:59	ep_fnv64	(b: int, off: int, slen: int) -> int	buf	Compute FNV-1a-64 digest over arena[off .. off + slen).
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:66	ep_put_intent	(b: int, idx: int, fid: int, lo: int, hi: int, bv: int) -> int	buf	Store intent idx (fid, lo, hi, base_ver, valid=1, payload_hash) at slot off.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:77	ep_mark_bad	(b: int, idx: int) -> int	buf	Mark intent idx invalid (malformed payload).
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:83	ep_conflict_step	(b: int, k: int) -> int	buf	Check if accepted intent k conflicts with candidate intent stored in scratch slots.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:96	ep_coalesce_step	(b: int, idx: int) -> int	buf	Admit or reject intent idx in the coalescer stage (cur_ver in slot 32).
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:123	ep_gate_cache_check	(present: int, expected: int, actual: int) -> int	-	Verify gate-cache digest: returns 1 if present==1 and expected==actual, else 0.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:127	ep_flush_epoch	(b: int, cache_ok: int) -> int	buf	Run single-lock flush stage when accepted > 0 and gate cache passes.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:138	ep_seed_n10	(b: int) -> int	buf	Seed 10 mixed intents (7 disjoint + 1 OCC stale + 1 overlap + 1 malformed).
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:152	ep_seed_manifest	(b: int) -> int	buf	Seed 16-byte manifest payload at arena[16384..] for gate-cache tamper checks.
+tools/gs-swarm-commit/gs_epoch_pipeline.gs:158	main	() -> int	mmap, write	Verify unified pipeline invariants and print summary line; returns 0 on PASS.
 tools/gs-swarm-commit/gs_incremental_sync.gs:8	gis_get64	(b: int, o: int) -> int	buf	Read 64-bit integer field at byte offset o inside arena b.
 tools/gs-swarm-commit/gs_incremental_sync.gs:12	gis_set64	(b: int, o: int, v: int) -> int	buf	Write 64-bit integer field at byte offset o inside arena b.
 tools/gs-swarm-commit/gs_incremental_sync.gs:16	gis_zero_step	(acc: int, i: int, b: int) -> int	buf	Zero one 64-byte touched-module slot during arena initialization.
