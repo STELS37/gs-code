@@ -16,7 +16,7 @@ fn eb7_2_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-FP-FORMAT-ENV-POLICY contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb7_2_valid(1, 0, 3) != 1 ? 1 :
   eb7_2_valid(0, 1, 3) != 0 ? 2 :
   eb7_2_valid(1, 4, 3) != 0 ? 3 :

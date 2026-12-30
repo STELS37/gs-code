@@ -22206,23 +22206,23 @@ tests/std/gs_ir_entrypoint_retry_transcript_parity_gate.gs:17	main	() -> int	pur
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:5	eb9_3_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:11	eb9_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:15	eb9_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-BIT-ROUNDING-ORACLE contract checks.
+tests/std/gs_ir_fp_bit_rounding_oracle_gate.gs:19	main	() -> int	pure	Run all GS-IR-FP-BIT-ROUNDING-ORACLE contract checks.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:5	eb7_2_valid	(confirmed: int, env_id: int, max_env: int) -> int	-	Validate explicit confirmation and bounded floating environment index.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:11	eb7_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic fenv policy epoch progression.
 tests/std/gs_ir_fp_format_env_policy_gate.gs:15	eb7_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched rounding/NaN environment digests.
-tests/std/gs_ir_fp_format_env_policy_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-FORMAT-ENV-POLICY contract checks.
+tests/std/gs_ir_fp_format_env_policy_gate.gs:19	main	() -> int	pure	Run all GS-IR-FP-FORMAT-ENV-POLICY contract checks.
 tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:5	eb13_0_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:11	eb13_0_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:15	eb13_0_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-OBSERVABLE-FENV-TRACE contract checks.
+tests/std/gs_ir_fp_observable_fenv_trace_gate.gs:19	main	() -> int	pure	Run all GS-IR-FP-OBSERVABLE-FENV-TRACE contract checks.
 tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:5	eb13_2_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:11	eb13_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:15	eb13_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-PINNED-REWRITE-RECEIPT contract checks.
+tests/std/gs_ir_fp_pinned_rewrite_receipt_gate.gs:19	main	() -> int	pure	Run all GS-IR-FP-PINNED-REWRITE-RECEIPT contract checks.
 tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:5	eb13_1_valid	(confirmed: int, state_id: int, max_state: int) -> int	-	Validate explicit confirmation and bounded state index.
 tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:11	eb13_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic version progression.
 tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:15	eb13_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject stale or mismatched identity tags.
-tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:19	main	() -> int	-	Run all GS-IR-FP-REWRITE-GUARD-BOUNDARY contract checks.
+tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:19	main	() -> int	pure	Run all GS-IR-FP-REWRITE-GUARD-BOUNDARY contract checks.
 tests/std/gs_ir_import_authored_provenance_gate.gs:5	eb5_5_span_ok	(start_b: int, end_b: int, file_len: int) -> int	-	Check authored span bounds against the pinned source file length.
 tests/std/gs_ir_import_authored_provenance_gate.gs:11	eb5_5_src_ok	(authored_src: int, imported_src: int, resolved: int) -> int	-	Require matching source preimage identity for imported provenance.
 tests/std/gs_ir_import_authored_provenance_gate.gs:15	eb5_5_known_ok	(status_known: int, strict: int) -> int	-	Reject unknown compiler provenance status when strict binding is required.

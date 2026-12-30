@@ -16,7 +16,7 @@ fn eb13_1_match_ok(exp_id: int, got_id: int, confirmed: int) -> int =
   confirmed != 0 && exp_id > 0 && exp_id == got_id ? 1 : 0;
 
 /// Run all GS-IR-FP-REWRITE-GUARD-BOUNDARY contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb13_1_valid(1, 0, 4) != 1 ? 1 :
   eb13_1_valid(0, 1, 4) != 0 ? 2 :
   eb13_1_valid(1, 5, 4) != 0 ? 3 :
