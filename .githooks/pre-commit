@@ -269,8 +269,8 @@ if [ -n "$_pa_staged_gs" ] && [ -x "$SEED" ] && [ -f "$ROOT/apps/pure-gs/gs.proj
   _pa_synced=0
   while IFS= read -r _pa_f; do
     [ -z "$_pa_f" ] && continue
-    _pa_out="$(cd "$ROOT" && env -i PATH="" "$PI_BIN" --sync-by-id apps/pure-gs/gs.projects.jsonl "$_pa_f" 2>&1)"
-    _pa_rc=$?
+    _pa_rc=0
+    _pa_out="$(cd "$ROOT" && env -i PATH="" "$PI_BIN" --sync-by-id apps/pure-gs/gs.projects.jsonl "$_pa_f" 2>&1)" || _pa_rc=$?
     if [ "$_pa_rc" -eq 0 ]; then
       case "$_pa_out" in
         PASSPORT_SYNC=UPDATED*) _pa_synced=1 ;;
