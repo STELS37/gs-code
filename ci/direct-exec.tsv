@@ -373,3 +373,4 @@ std-civil-epoch-roundtrip	default	0	.gs-cache/cas/std_civil_epoch_roundtrip.elf
 std-ascii-lower-lanes	default	0	.gs-cache/cas/std_ascii_lower_lanes.elf
 std-base64-length-counts	default	0	.gs-cache/cas/std_base64_length_counts.elf
 gs-qa-affected-execution-receipt-binding-pilot	default	0	.gs-cache/cas/gs_qa_affected_execution_receipt_binding.elf
+gs-qa-direct-typed-argv-lexical-v1	default	0	.gs-cache/cas/gs_qa_direct_typed_argv_lexical.elf

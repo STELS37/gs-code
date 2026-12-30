@@ -24024,6 +24024,75 @@ tools/gs-canon/gs_direct_registry_core.gs:189	ar_extent	(o:int)->int	buf	Check b
 tools/gs-canon/gs_direct_registry_core.gs:197	ar_bytes	(o:int)->int	buf	Exact build-pair and unchanged-artifact equality, plus exact-output profile.
 tools/gs-canon/gs_direct_registry_core.gs:202	ar_hashes	(r:int,o:int,c:int)->int	buf	Compare five independently hashed artifact/transcript/output observations.
 tools/gs-canon/gs_direct_registry_core.gs:210	ar_check	(r:int,n:int,o:int,m:int,c:int)->int	buf	r and o are distinct caller-owned bounded buffers, c is 1024 writable bytes.
+tools/gs-canon/gs_direct_registry_core.gs:222	gdtac_sq	(v:int, e:int) -> int	-	Sequences an effect expression before returning v.
+tools/gs-canon/gs_direct_registry_core.gs:225	gdtac_exec_permitted	() -> int	-	Returns 0 confirming this shared grammar never permits command execution (command_execution=NONE).
+tools/gs-canon/gs_direct_registry_core.gs:228	gdtac_role_unknown	() -> int	-	Returns role code: explicit unknown token (0).
+tools/gs-canon/gs_direct_registry_core.gs:231	gdtac_role_tool_gs_seed	() -> int	-	Returns role code: @GS_SEED@ compiler tool head (1).
+tools/gs-canon/gs_direct_registry_core.gs:234	gdtac_role_tool_cat	() -> int	-	Returns role code: @cat bundle tool head (2).
+tools/gs-canon/gs_direct_registry_core.gs:237	gdtac_role_tool_strip_surface	() -> int	-	Returns role code: .gs-cache/cas/gs_strip_surface.elf tool head (3).
+tools/gs-canon/gs_direct_registry_core.gs:240	gdtac_role_tool_capture	() -> int	-	Returns role code: @capture tool head (4).
+tools/gs-canon/gs_direct_registry_core.gs:243	gdtac_role_mode_det_compile	() -> int	-	Returns role code: --det-compile mode flag (10).
+tools/gs-canon/gs_direct_registry_core.gs:246	gdtac_role_mode_bundle	() -> int	-	Returns role code: --bundle mode flag (11).
+tools/gs-canon/gs_direct_registry_core.gs:249	gdtac_role_flag_dep	() -> int	-	Returns role code: --dep option flag (20).
+tools/gs-canon/gs_direct_registry_core.gs:252	gdtac_role_flag_cli	() -> int	-	Returns role code: --cli boolean flag (21).
+tools/gs-canon/gs_direct_registry_core.gs:255	gdtac_role_flag_regions	() -> int	-	Returns role code: --regions option flag (22).
+tools/gs-canon/gs_direct_registry_core.gs:258	gdtac_role_flag_scalars	() -> int	-	Returns role code: --scalars option flag (23).
+tools/gs-canon/gs_direct_registry_core.gs:261	gdtac_role_flag_scalar_result	() -> int	-	Returns role code: --scalar-result boolean flag (24).
+tools/gs-canon/gs_direct_registry_core.gs:264	gdtac_role_flag_region_result	() -> int	-	Returns role code: --region-result boolean flag (25).
+tools/gs-canon/gs_direct_registry_core.gs:267	gdtac_role_flag_ordinal	() -> int	-	Returns role code: --ordinal option flag (26).
+tools/gs-canon/gs_direct_registry_core.gs:270	gdtac_role_flag_no_isolate	() -> int	-	Returns role code: --no-isolate boolean flag (27).
+tools/gs-canon/gs_direct_registry_core.gs:273	gdtac_role_flag_geo	() -> int	-	Returns role code: --geo option flag (28).
+tools/gs-canon/gs_direct_registry_core.gs:276	gdtac_role_flag_bool_mask	() -> int	-	Returns role code: --bool-mask option flag (29).
+tools/gs-canon/gs_direct_registry_core.gs:279	gdtac_role_src_input	() -> int	-	Returns role code: positional source input path after --det-compile (40).
+tools/gs-canon/gs_direct_registry_core.gs:282	gdtac_role_elf_output	() -> int	-	Returns role code: positional output ELF path after --det-compile src (41).
+tools/gs-canon/gs_direct_registry_core.gs:285	gdtac_role_dep_input	() -> int	-	Returns role code: dependency input value following --dep (42).
+tools/gs-canon/gs_direct_registry_core.gs:288	gdtac_role_val_regions	() -> int	-	Returns role code: integer value following --regions (43).
+tools/gs-canon/gs_direct_registry_core.gs:291	gdtac_role_val_scalars	() -> int	-	Returns role code: integer value following --scalars (44).
+tools/gs-canon/gs_direct_registry_core.gs:294	gdtac_role_val_ordinal	() -> int	-	Returns role code: integer value following --ordinal (45).
+tools/gs-canon/gs_direct_registry_core.gs:297	gdtac_role_val_geo	() -> int	-	Returns role code: bounded decimal geometry following --geo (46).
+tools/gs-canon/gs_direct_registry_core.gs:300	gdtac_role_val_bool_mask	() -> int	-	Returns role code: bounded unsigned decimal following --bool-mask (47).
+tools/gs-canon/gs_direct_registry_core.gs:303	gdtac_st_idle	() -> int	-	Returns parser state: idle / ready for next flag or token (0).
+tools/gs-canon/gs_direct_registry_core.gs:306	gdtac_st_want_src	() -> int	-	Returns parser state: expecting --det-compile source input path (1).
+tools/gs-canon/gs_direct_registry_core.gs:309	gdtac_st_want_out	() -> int	-	Returns parser state: expecting --det-compile output ELF path (2).
+tools/gs-canon/gs_direct_registry_core.gs:312	gdtac_st_want_dep	() -> int	-	Returns parser state: expecting --dep value (3).
+tools/gs-canon/gs_direct_registry_core.gs:315	gdtac_st_want_regions	() -> int	-	Returns parser state: expecting --regions integer value (4).
+tools/gs-canon/gs_direct_registry_core.gs:318	gdtac_st_want_scalars	() -> int	-	Returns parser state: expecting --scalars integer value (5).
+tools/gs-canon/gs_direct_registry_core.gs:321	gdtac_st_want_ordinal	() -> int	-	Returns parser state: expecting --ordinal integer value (6).
+tools/gs-canon/gs_direct_registry_core.gs:324	gdtac_st_want_geo	() -> int	-	Returns parser state: expecting --geo geometry value (7).
+tools/gs-canon/gs_direct_registry_core.gs:327	gdtac_st_want_bool_mask	() -> int	-	Returns parser state: expecting --bool-mask integer value (8).
+tools/gs-canon/gs_direct_registry_core.gs:330	gdtac_rb	(b:int, off:int) -> int	buf	Reads a single unsigned byte at offset off from buffer b.
+tools/gs-canon/gs_direct_registry_core.gs:333	gdtac_wb	(b:int, off:int, val:int) -> int	buf	Writes the low 8 bits of val at offset off in buffer b and returns 0.
+tools/gs-canon/gs_direct_registry_core.gs:336	gdtac_eq4	(b:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Returns 1 if token b[off..off+len) matches 4 ASCII bytes (c0..c3) exactly.
+tools/gs-canon/gs_direct_registry_core.gs:341	gdtac_eq5	(b:int, off:int, c0:int, c1:int, c2:int) -> int	buf	Returns 1 if token b[off..off+len) matches 5 ASCII bytes (c0..c4) exactly.
+tools/gs-canon/gs_direct_registry_core.gs:345	gdtac_is_gs_seed	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "@GS_SEED@" (9 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:352	gdtac_is_cat	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "@cat" (4 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:356	gdtac_is_capture	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "@capture" (8 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:362	gdtac_is_cli	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--cli" (5 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:367	gdtac_is_dep	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--dep" (5 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:372	gdtac_is_geo	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--geo" (5 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:377	gdtac_is_bundle	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--bundle" (8 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:383	gdtac_is_regions	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--regions" (9 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:390	gdtac_is_scalars	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--scalars" (9 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:397	gdtac_is_ordinal	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--ordinal" (9 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:404	gdtac_is_bool_mask	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--bool-mask" (11 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:411	gdtac_is_no_isolate	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--no-isolate" (12 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:418	gdtac_is_det_compile	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--det-compile" (13 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:426	gdtac_is_scalar_result	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--scalar-result" (15 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:434	gdtac_is_region_result	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals "--region-result" (15 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:442	gdtac_is_strip_surface	(b:int, off:int, len:int) -> int	buf	Returns 1 if token b[off..off+len) equals ".gs-cache/cas/gs_strip_surface.elf" (34 bytes).
+tools/gs-canon/gs_direct_registry_core.gs:456	gdtac_bounds	(off:int, len:int, cap:int) -> int	-	Check token bounds without signed addition overflow.
+tools/gs-canon/gs_direct_registry_core.gs:460	gdtac_path_step	(start:int,i:int,b:int,off:int,len:int) -> int	buf	Validate one byte/segment of a canonical relative path; accumulator is segment start.
+tools/gs-canon/gs_direct_registry_core.gs:470	gdtac_path_ok	(b:int,off:int,len:int) -> int	buf	Accept relative lexical path candidates, excluding empty/dot segments.
+tools/gs-canon/gs_direct_registry_core.gs:475	gdtac_digit_step	(ok:int,i:int,b:int,off:int) -> int	buf	Check an unsigned decimal literal byte.
+tools/gs-canon/gs_direct_registry_core.gs:479	gdtac_unsigned_ok	(b:int,off:int,len:int) -> int	buf	Bounded unsigned decimal syntax, not compiler range semantics.
+tools/gs-canon/gs_direct_registry_core.gs:483	gdtac_ordinal_ok	(b:int,off:int,len:int) -> int	buf	Ordinal lexical values: nonnegative decimal or the observed sentinel -1.
+tools/gs-canon/gs_direct_registry_core.gs:488	gdtac_geo_step	(a:int,i:int,b:int,off:int) -> int	buf	Geometry state tracks completed parts and digits in current part; fail closed.
+tools/gs-canon/gs_direct_registry_core.gs:496	gdtac_geo_ok	(b:int,off:int,len:int) -> int	buf	Geometry accepts 1..8 comma-separated decimal fields of 1..12 digits.
+tools/gs-canon/gs_direct_registry_core.gs:502	gdtac_classify_tok	(b:int, off:int, len:int, cap:int) -> int	buf	Classifies a standalone tool-head or flag token at b[off..off+len); returns gdtac_role_unknown() (0) if unrecognized.
+tools/gs-canon/gs_direct_registry_core.gs:522	gdtac_state_role	(st:int) -> int	-	Returns the role expected when parser state st is waiting for a positional/value argument.
+tools/gs-canon/gs_direct_registry_core.gs:533	gdtac_next_state	(st:int, r:int) -> int	-	Returns the next parser state after observing role code r in state st.
+tools/gs-canon/gs_direct_registry_core.gs:546	gdtac_step_role	(b:int, off:int, len:int, cap:int, st:int) -> int	buf	Classifies token at b[off..off+len) under parser state st; returns role code (explicit 0 if unknown).
+tools/gs-canon/gs_direct_registry_core.gs:555	gdtac_check_limit	(count:int, max_toks:int) -> int	-	Checks caller-supplied consumer limit (max_toks >= count >= 0); returns 0 if within limit or -1 if exceeded.
 tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
 tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
 tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.

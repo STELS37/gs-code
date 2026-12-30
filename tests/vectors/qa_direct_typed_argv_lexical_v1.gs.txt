@@ -1,0 +1,48 @@
+// Exact role/next-state vectors, native explicit exit (no commands executed).
+import "tools/gs-canon/gs_direct_registry_core.gs"
+
+/// Populate an immutable table of independent expected role and state vectors.
+effect(mmap) fn gdtacg_vectors(b:int) -> int =
+  let w0 = buf_set_u64(b,0,0) + buf_set_u64(b,8,9) + buf_set_u64(b,16,1) + buf_set_u64(b,24,0) + buf_set_u64(b,32,4919414392356030272) + buf_set_u64(b,40,64) + buf_set_u64(b,160,0) + buf_set_u64(b,168,4) + buf_set_u64(b,176,2) + buf_set_u64(b,184,0) + buf_set_u64(b,192,1952539456) + buf_set_u64(b,320,0) in
+  let w1 = buf_set_u64(b,328,8) + buf_set_u64(b,336,4) + buf_set_u64(b,344,0) + buf_set_u64(b,352,7310034288137823040) + buf_set_u64(b,480,0) + buf_set_u64(b,488,34) + buf_set_u64(b,496,3) + buf_set_u64(b,504,0) + buf_set_u64(b,512,7521962881231054638) + buf_set_u64(b,520,8315667409564544869) + buf_set_u64(b,528,8313487035343336287) + buf_set_u64(b,536,7290876324269683317) in
+  let w2 = buf_set_u64(b,544,26220) + buf_set_u64(b,640,0) + buf_set_u64(b,648,13) + buf_set_u64(b,656,10) + buf_set_u64(b,664,1) + buf_set_u64(b,672,8026308938844876077) + buf_set_u64(b,680,435610546285) + buf_set_u64(b,800,0) + buf_set_u64(b,808,8) + buf_set_u64(b,816,11) + buf_set_u64(b,824,0) + buf_set_u64(b,832,7308326720894020909) in
+  let w3 = buf_set_u64(b,960,0) + buf_set_u64(b,968,5) + buf_set_u64(b,976,20) + buf_set_u64(b,984,3) + buf_set_u64(b,992,482737401133) + buf_set_u64(b,1120,0) + buf_set_u64(b,1128,5) + buf_set_u64(b,1136,21) + buf_set_u64(b,1144,0) + buf_set_u64(b,1152,452790005037) + buf_set_u64(b,1280,0) + buf_set_u64(b,1288,9) in
+  let w4 = buf_set_u64(b,1296,22) + buf_set_u64(b,1304,4) + buf_set_u64(b,1312,7957694959391485229) + buf_set_u64(b,1320,115) + buf_set_u64(b,1440,0) + buf_set_u64(b,1448,9) + buf_set_u64(b,1456,23) + buf_set_u64(b,1464,5) + buf_set_u64(b,1472,8241987958600838445) + buf_set_u64(b,1480,115) + buf_set_u64(b,1600,0) + buf_set_u64(b,1608,15) in
+  let w5 = buf_set_u64(b,1616,24) + buf_set_u64(b,1624,0) + buf_set_u64(b,1632,8241987958600838445) + buf_set_u64(b,1640,32770349001437741) + buf_set_u64(b,1760,0) + buf_set_u64(b,1768,15) + buf_set_u64(b,1776,25) + buf_set_u64(b,1784,0) + buf_set_u64(b,1792,7957694959391485229) + buf_set_u64(b,1800,32770349001437741) + buf_set_u64(b,1920,0) + buf_set_u64(b,1928,9) in
+  let w6 = buf_set_u64(b,1936,26) + buf_set_u64(b,1944,6) + buf_set_u64(b,1952,7020664749254716717) + buf_set_u64(b,1960,108) + buf_set_u64(b,2080,0) + buf_set_u64(b,2088,12) + buf_set_u64(b,2096,27) + buf_set_u64(b,2104,0) + buf_set_u64(b,2112,8030878204395662637) + buf_set_u64(b,2120,1702125932) + buf_set_u64(b,2240,0) + buf_set_u64(b,2248,5) in
+  let w7 = buf_set_u64(b,2256,28) + buf_set_u64(b,2264,7) + buf_set_u64(b,2272,478442630445) + buf_set_u64(b,2400,0) + buf_set_u64(b,2408,11) + buf_set_u64(b,2416,29) + buf_set_u64(b,2424,8) + buf_set_u64(b,2432,7867063349951999277) + buf_set_u64(b,2440,7041889) + buf_set_u64(b,2560,0) + buf_set_u64(b,2568,9) + buf_set_u64(b,2576,0) in
+  let w8 = buf_set_u64(b,2584,-1) + buf_set_u64(b,2592,5651851950177791277) + buf_set_u64(b,2600,115) + buf_set_u64(b,2720,0) + buf_set_u64(b,2728,11) + buf_set_u64(b,2736,0) + buf_set_u64(b,2744,-1) + buf_set_u64(b,2752,8675390188012383533) + buf_set_u64(b,2760,6386292) + buf_set_u64(b,2880,1) + buf_set_u64(b,2888,43) + buf_set_u64(b,2896,40) in
+  let w9 = buf_set_u64(b,2904,2) + buf_set_u64(b,2912,7311083218004043124) + buf_set_u64(b,2920,8102872327457305699) + buf_set_u64(b,2928,7310035340203352933) + buf_set_u64(b,2936,7883679143951425389) + buf_set_u64(b,2944,3347132397000422501) + buf_set_u64(b,2952,7633012) + buf_set_u64(b,3040,1) + buf_set_u64(b,3048,5) + buf_set_u64(b,3056,0) + buf_set_u64(b,3064,-1) + buf_set_u64(b,3072,452790005037) in
+  let w10 = buf_set_u64(b,3200,1) + buf_set_u64(b,3208,0) + buf_set_u64(b,3216,0) + buf_set_u64(b,3224,-1) + buf_set_u64(b,3360,1) + buf_set_u64(b,3368,6) + buf_set_u64(b,3376,0) + buf_set_u64(b,3384,-1) + buf_set_u64(b,3392,132145145017391) + buf_set_u64(b,3520,1) + buf_set_u64(b,3528,12) + buf_set_u64(b,3536,0) in
+  let w11 = buf_set_u64(b,3544,-1) + buf_set_u64(b,3552,7811887381495378547) + buf_set_u64(b,3560,1936141925) + buf_set_u64(b,3680,1) + buf_set_u64(b,3688,14) + buf_set_u64(b,3696,0) + buf_set_u64(b,3704,-1) + buf_set_u64(b,3712,7363154691672470131) + buf_set_u64(b,3720,126886997224553) + buf_set_u64(b,3840,1) + buf_set_u64(b,3848,13) + buf_set_u64(b,3856,0) in
+  let w12 = buf_set_u64(b,3864,-1) + buf_set_u64(b,3872,7594809697016967795) + buf_set_u64(b,3880,495652332908) + buf_set_u64(b,4000,1) + buf_set_u64(b,4008,4) + buf_set_u64(b,4016,0) + buf_set_u64(b,4024,-1) + buf_set_u64(b,4032,795046515) + buf_set_u64(b,4160,2) + buf_set_u64(b,4168,25) + buf_set_u64(b,4176,41) + buf_set_u64(b,4184,0) in
+  let w13 = buf_set_u64(b,4192,7521962881231054638) + buf_set_u64(b,4200,8675392429800763237) + buf_set_u64(b,4208,7810700141889875297) + buf_set_u64(b,4216,102) + buf_set_u64(b,4320,3) + buf_set_u64(b,4328,12) + buf_set_u64(b,4336,42) + buf_set_u64(b,4344,0) + buf_set_u64(b,4352,7163375924281635955) + buf_set_u64(b,4360,1936141925) + buf_set_u64(b,4480,4) + buf_set_u64(b,4488,1) in
+  let w14 = buf_set_u64(b,4496,43) + buf_set_u64(b,4504,0) + buf_set_u64(b,4512,48) + buf_set_u64(b,4640,4) + buf_set_u64(b,4648,2) + buf_set_u64(b,4656,0) + buf_set_u64(b,4664,-1) + buf_set_u64(b,4672,12589) + buf_set_u64(b,4800,4) + buf_set_u64(b,4808,1) + buf_set_u64(b,4816,0) + buf_set_u64(b,4824,-1) in
+  let w15 = buf_set_u64(b,4832,97) + buf_set_u64(b,4960,5) + buf_set_u64(b,4968,2) + buf_set_u64(b,4976,44) + buf_set_u64(b,4984,0) + buf_set_u64(b,4992,14385) + buf_set_u64(b,5120,5) + buf_set_u64(b,5128,19) + buf_set_u64(b,5136,0) + buf_set_u64(b,5144,-1) + buf_set_u64(b,5152,4050765991979987505) + buf_set_u64(b,5160,3906085646303834169) in
+  let w16 = buf_set_u64(b,5168,3749943) + buf_set_u64(b,5280,6) + buf_set_u64(b,5288,2) + buf_set_u64(b,5296,45) + buf_set_u64(b,5304,0) + buf_set_u64(b,5312,12589) + buf_set_u64(b,5440,6) + buf_set_u64(b,5448,1) + buf_set_u64(b,5456,45) + buf_set_u64(b,5464,0) + buf_set_u64(b,5472,50) + buf_set_u64(b,5600,6) in
+  let w17 = buf_set_u64(b,5608,2) + buf_set_u64(b,5616,0) + buf_set_u64(b,5624,-1) + buf_set_u64(b,5632,12845) + buf_set_u64(b,5760,7) + buf_set_u64(b,5768,19) + buf_set_u64(b,5776,46) + buf_set_u64(b,5784,0) + buf_set_u64(b,5792,3184093522096697393) + buf_set_u64(b,5800,3184093521962347568) + buf_set_u64(b,5808,3157040) + buf_set_u64(b,5920,7) in
+  let w18 = buf_set_u64(b,5928,1) + buf_set_u64(b,5936,46) + buf_set_u64(b,5944,0) + buf_set_u64(b,5952,49) + buf_set_u64(b,6080,7) + buf_set_u64(b,6088,0) + buf_set_u64(b,6096,0) + buf_set_u64(b,6104,-1) + buf_set_u64(b,6240,7) + buf_set_u64(b,6248,4) + buf_set_u64(b,6256,0) + buf_set_u64(b,6264,-1) in
+  let w19 = buf_set_u64(b,6272,841755697) + buf_set_u64(b,6400,7) + buf_set_u64(b,6408,2) + buf_set_u64(b,6416,0) + buf_set_u64(b,6424,-1) + buf_set_u64(b,6432,11313) + buf_set_u64(b,6560,7) + buf_set_u64(b,6568,17) + buf_set_u64(b,6576,0) + buf_set_u64(b,6584,-1) + buf_set_u64(b,6592,3185219434754223153) + buf_set_u64(b,6600,3186345351841197109) in
+  let w20 = buf_set_u64(b,6608,57) + buf_set_u64(b,6720,7) + buf_set_u64(b,6728,13) + buf_set_u64(b,6736,0) + buf_set_u64(b,6744,-1) + buf_set_u64(b,6752,3472328296227680305) + buf_set_u64(b,6760,206966894640) + buf_set_u64(b,6880,7) + buf_set_u64(b,6888,3) + buf_set_u64(b,6896,0) + buf_set_u64(b,6904,-1) + buf_set_u64(b,6912,3157553) in
+  let w21 = buf_set_u64(b,7040,8) + buf_set_u64(b,7048,1) + buf_set_u64(b,7056,47) + buf_set_u64(b,7064,0) + buf_set_u64(b,7072,48) + buf_set_u64(b,7200,8) + buf_set_u64(b,7208,8) + buf_set_u64(b,7216,47) + buf_set_u64(b,7224,0) + buf_set_u64(b,7232,4050765991979987505) + buf_set_u64(b,7360,8) + buf_set_u64(b,7368,5) in
+  let w22 = buf_set_u64(b,7376,0) + buf_set_u64(b,7384,-1) + buf_set_u64(b,7392,452790005037) + buf_set_u64(b,7520,9) + buf_set_u64(b,7528,5) + buf_set_u64(b,7536,0) + buf_set_u64(b,7544,-1) + buf_set_u64(b,7552,452790005037) in
+  b + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22) & 0);
+
+/// Read one expected vector; a mismatch permanently fails the iteration.
+effect(mmap) fn gdtacg_case(ok:int,i:int,b:int) -> int =
+  ok!=1 ? 0 :
+  let p=b+i*160 in
+  let st=buf_u64(p,0) in let n=buf_u64(p,8) in
+  let role=gdtac_step_role(p+32,0,n,128,st) in
+  role==buf_u64(p,16) && gdtac_next_state(st,role)==buf_u64(p,24) ? 1 : 0;
+
+/// Perform the exact role matrix and fail on invalid bounds/state transitions.
+effect(mmap,write,exit_group) fn main() -> int =
+  let b=sys_mmap_rw(16384) in
+  b<=0 ? sys_exit(2) :
+  let ok=iterate(gdtacg_case,48,1,gdtacg_vectors(b)) in
+  ok!=1 || gdtac_exec_permitted()!=0 || gdtac_bounds(9223372036854775800,16,9223372036854775807)!=0 ||
+  gdtac_bounds(0,0,1)!=0 || gdtac_step_role(b,8,2,9,1)!=0 ||
+  gdtac_next_state(4,40)!=0-1 ? sys_exit(1) :
+  let w=sys_write(1,"GS_DIRECT_TYPED_ARGV_CORE_GATE=PASS vectors=48\n",47) in
+  sys_exit(w==47?0:3);
