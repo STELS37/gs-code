@@ -21,7 +21,7 @@ fn eb10_3_batch_ok(complete: int, overlap: int, revoked: int) -> int =
   overlap != 0 && revoked == 0 ? 0 : 1;
 
 /// Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb10_3_valid(1, 0, 4) != 1 ? 1 :
   eb10_3_valid(0, 1, 4) != 0 ? 2 :
   eb10_3_valid(1, 5, 4) != 0 ? 3 :

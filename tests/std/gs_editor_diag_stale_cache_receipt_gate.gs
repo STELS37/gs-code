@@ -24,5 +24,5 @@ fn edscr_check(limit:int) -> int =
   (pos == limit && neg == limit && bad_key == 1) ? 1 : 0;
 
 /// Entry point executing gs-editor-diag-stale-cache-receipt-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   edscr_check(16) == 1 ? 0 : 1;

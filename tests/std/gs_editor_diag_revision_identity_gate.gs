@@ -24,5 +24,5 @@ fn edri_check(limit:int) -> int =
   (pos == limit && neg == limit && wrong_doc == 1) ? 1 : 0;
 
 /// Entry point executing gs-editor-diag-revision-identity-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   edri_check(16) == 1 ? 0 : 1;

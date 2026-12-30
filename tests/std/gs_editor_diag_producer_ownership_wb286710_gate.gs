@@ -17,7 +17,7 @@ fn wb02_digest(a: int, b: int, c: int) -> int =
   ((a * 1009) + (b * 1000003) + (c * 17) + 2) % 1000000007;
 
 /// Run all GS-EDITOR-DIAG-PRODUCER-OWNERSHIP contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   wb02_check_ok(2002, 23, 11) != 1 ? 1 :
   wb02_check_ok(2066, 97, 11) != 1 ? 2 :
   wb02_step(5, 10) != 5 ? 3 :
