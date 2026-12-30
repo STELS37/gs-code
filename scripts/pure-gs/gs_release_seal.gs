@@ -213,9 +213,8 @@ fn w22_gs_release_seal_5bb55a_sums_line_step(acc:int, i:int, b:int) -> int =
   (_as + _dc + _de) & 0;
 
 // ---- Verify <full_dir>/<sums_name> ----
-effect(openat, read, close, write, mmap)
-/// Verifies all checksum entries listed in manifest sname under current directory.
-fn verify_dir_sums_named(b:int, sname:int) -> int =
+/// Optionally bind an independently supplied exact manifest digest, then verify that same loaded buffer.
+effect(openat, read, close, write, mmap) fn verify_dir_sums_named_bound(b:int, sname:int, expected:int) -> int =
   let _js = w22_gs_release_seal_5bb55a_join_into(b + 10256, b + 9744, sname) in
   let sz = _js >= 0 ? read_sums_file(b, b + 10256) : (0 - 1) in
   sz < 0 ?
@@ -223,6 +222,14 @@ fn verify_dir_sums_named(b:int, sname:int) -> int =
      let _w0 = sys_write(1, "GS_RELEASE_SEAL_DIR=MISSING dir=", 32) in
      let _w1 = sys_write(1, b + 9744, bslice_cstr_len(b + 9744, 512)) in
      let _w2 = sys_write(1, "\n", 1) in 0 + ((_wf+_w0+_w1+_w2) & 0)) :
+  let bound_ok = expected == 0 ? 1 :
+    (let _si = s256_init(b) in
+     let _sf = sha256_feed_fast(b + (_si & 0), b + 98304, sz) in
+     let _fx = s256_final_hex(b + (_sf & 0)) in
+     bslice_cmp_n(b + 240 + (_fx & 0), 0, expected, 0, 64) == 0 ? 1 : 0) in
+  bound_ok != 1 ?
+    (let _wf = wr_u64_le(b, 8472, rd_u64_le(b, 8472) + 1) in
+     let _w = sys_write(2, "GS_SUMS_CHECK_PIN=FAIL manifest_digest\n", 39) in 0 + ((_wf + _w) & 0)) :
   let _dc = wr_u64_le(b, 8488, 0) in
   let _de = wr_u64_le(b, 8496, 0) in
   let _sl = wr_u64_le(b, 8560, sz) in
@@ -230,10 +237,13 @@ fn verify_dir_sums_named(b:int, sname:int) -> int =
   let _it = iterate(w22_gs_release_seal_5bb55a_sums_line_step, 4096, 0, b + ((_dc+_de+_sl+_sp) & 0)) in
   let b1 = b + (_it & 0) in
   let cnt = rd_u64_le(b1, 8488) in
-  cnt == 0 ?
+  (cnt == 0 || (expected != 0 && rd_u64_le(b1, 8568) != sz)) ?
     (let _wf = wr_u64_le(b1, 8472, rd_u64_le(b1, 8472) + 1) in 0 + (_wf & 0)) :
   let _tf = wr_u64_le(b1, 8464, rd_u64_le(b1, 8464) + cnt) in
   1 + (_tf & 0);
+
+/// Verify an unbound legacy checksum manifest with the existing behavior.
+effect(openat, read, close, write, mmap) fn verify_dir_sums_named(b:int, sname:int) -> int = verify_dir_sums_named_bound(b, sname, 0);
 
 // ---- Verify <root>/<cur_dir>/SHA256SUMS (or absolute <full_dir>/SHA256SUMS) ----
 effect(openat, read, close, write, mmap)
@@ -735,11 +745,13 @@ fn eq_subsystems_flag(a:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Verifies named checksum file sname inside directory dir.
-fn run_sums_file(b:int, dir:int, sname:int) -> int =
+fn run_sums_file_bound(b:int, dir:int, sname:int, expected:int) -> int =
+  let valid = expected == 0 ? 1 : bslice_cstr_len(expected, 65) != 64 ? 0 : iterate(is_hex64_at_step, 64, 1, expected) in
+  valid != 1 ? (let _w = sys_write(2, "GS_RELEASE_SEAL=FAIL bad_args\n", 30) in sys_exit((_w & 0) + 2)) :
   let ld = bslice_cstr_len(dir, 512) in
   let _cp = bslice_copy_n(b + 9744, 0, dir, 0, ld) in
   let _zr = buf_set_byte(b + 9744, ld, 0) in
-  let ok = verify_dir_sums_named(b + ((_cp + _zr) & 0), sname) in
+  let ok = verify_dir_sums_named_bound(b + ((_cp + _zr) & 0), sname, expected) in
   let fail = rd_u64_le(b, 8472) in
   let cnt = rd_u64_le(b, 8488) in
   (ok == 1 && fail == 0) ?
@@ -751,6 +763,9 @@ fn run_sums_file(b:int, dir:int, sname:int) -> int =
      let _1 = sys_write_i64(1, fail) in
      let _2 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2) & 0) + 1));
+
+/// Preserve the legacy --sums-file invocation without a supplied pin.
+effect(openat, read, close, write, mmap) fn run_sums_file(b:int, dir:int, sname:int) -> int = run_sums_file_bound(b, dir, sname, 0);
 
 /// Returns 1 if CLI argument a equals "--contracts".
 fn eq_contracts_flag(a:int) -> int =
@@ -924,6 +939,8 @@ fn main(x:int) -> int =
     run_gen_seal(b, cli_argv_ptr(2), cli_argv_ptr(4)) :
   (ac == 3 && eq_sums_flag(cli_argv_ptr(1)) == 1) ?
     run_sums_dir(b, cli_argv_ptr(2)) :
+  (ac == 5 && eq_sums_file_flag(cli_argv_ptr(1)) == 1) ?
+    run_sums_file_bound(b, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
   (ac == 4 && eq_sums_file_flag(cli_argv_ptr(1)) == 1) ?
     run_sums_file(b, cli_argv_ptr(2), cli_argv_ptr(3)) :
   (ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1) ?

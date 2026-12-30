@@ -11,6 +11,24 @@ or supported target/profile, or prove a package builds, is compatible or is
 safe to publish. The language/profile/toolchain pin, file-import graph cutover
 and app lifecycle gates are separate milestones. No new GS import syntax.
 
+Independent local byte pin (separate from the lock transport):
+For a native release-seal tool that supports the supplied-digest form, use
+  gs_release_seal.elf --sums-file ROOT RELATIVE_MANIFEST EXPECTED_SHA256
+with an independently reviewed, exact lowercase 64-hex digest of the
+existing SHA256SUMS manifest bytes. The tool hashes the loaded manifest
+before checking its listed local files, rejects a different digest or
+incomplete parse, and rejects missing or different listed file bytes.
+The legacy form without EXPECTED_SHA256 checks whatever entries are
+listed; it does not enforce a previously reviewed manifest identity.
+For the observed CSV explicit build inputs at published source 053f2ab8,
+the reviewed 16-file manifest is identified by the SHA-256 below:
+  aa66ddff061e8ef14f6fbd329131190df70a7b7c0a4fe349df69d19d122f28c9
+That digest identifies the exact existing-format manifest, not a version,
+current checkout, installed compiler, import closure or trusted publisher.
+Obtain the reviewed digest separately; do not infer it from the file being
+checked. A matching local byte check is not lock acceptance or install
+verification, and does not change the passive C fixture-context contract.
+
 Try one exact tracked fixture from the root of a pinned x86-64 Linux source
 checkout. The native entry source is tools/gs-canon/gs_local_package_lock.gs,
 not an installed package-manager command. Its stdin must be one V/M/C/U/F/B/R/L

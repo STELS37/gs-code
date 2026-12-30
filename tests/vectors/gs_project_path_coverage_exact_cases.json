@@ -1,0 +1,283 @@
+{
+  "schema": "GS_PROJECT_PATH_COVERAGE_FIXED_CASES_V1",
+  "scope": "private synthetic regular path-existence fixtures; not canonical source contents",
+  "positive_reference": {
+    "occurrences": 853,
+    "distinct": 485,
+    "multiset_sha256": "297336b552899c49f94225316329955df5ba7b5fc571bb6224ca44f95ebaf283",
+    "distinct_sha256": "6d126f788d7a472f57fa0a7878dd1c17c8ac071cc3d4bd05b45ee1c966a34d09"
+  },
+  "actual_case_manifest_sha256": "09e0772141a8d277092bc28b0735fdb5b9fe4961f30102dce3d0d98899a4b6fe",
+  "case_count": 33,
+  "cases": [
+    {
+      "bytes": 17,
+      "expected_normal_rc": 0,
+      "name": "simple",
+      "sha256": "93829b6b6f136e9da8afade36be8b0943aa08e1d8e8c32bf21014ed9f7f84754",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 97,
+      "expected_normal_rc": 0,
+      "name": "all_roles",
+      "sha256": "a43c125257dc870c8fe5f51d987a44056374cdb073b0cc4d65695da8c2bc2b66",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\",\"secondary_path\":\"alt.gs\",\"entry\":\"ok.gs\",\"dir\":\"alt.gs\",\"bundle_entry\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 21,
+      "expected_normal_rc": 0,
+      "name": "whitespace",
+      "sha256": "b272c76ff0b826e5a8805d869d40823465e6da477a6c75be6368205554373b3c",
+      "encoding": "literal_utf8",
+      "text": "{\"path\" : \t \"ok.gs\"}\n"
+    },
+    {
+      "bytes": 2064,
+      "expected_normal_rc": 0,
+      "name": "long_description",
+      "sha256": "f5f01bd12d386c9d03e323a663a4f1978009e734d3cf4bbfd0951c151076c027",
+      "encoding": "literal_utf8",
+      "text": "{\"description\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx \\\"path\\\" \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 37,
+      "expected_normal_rc": 0,
+      "name": "nonpath_escaped_unicode",
+      "sha256": "8b75daffb7b4f39b0f636d8b9dbb592d33115455dbd7539f8722b8f2df17852c",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"\\u0041\\n\\\"\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 521,
+      "expected_normal_rc": 0,
+      "name": "max_path_509",
+      "sha256": "dbd5d97862910bc66144ae3bc40c7ad7e46193d5fcae30e56222f8d0bca4d281",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}\n"
+    },
+    {
+      "bytes": 168000,
+      "expected_normal_rc": 0,
+      "name": "dense_6000_rows",
+      "sha256": "39b43ddb3be326a4f5d68c940fb3809f40ed0efdaa63d62da82465af07a8ff0f",
+      "encoding": "repeat_utf8",
+      "unit": "{\"note\":\"x\",\"path\":\"ok.gs\"}\n",
+      "count": 6000
+    },
+    {
+      "bytes": 33,
+      "expected_normal_rc": 0,
+      "name": "utf8_nonpath",
+      "sha256": "aefe6d32b8ed2a3536d4b0ac1e241fc4f2014bbde18ab6d67e29eafc3797a742",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"東京\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 18,
+      "expected_normal_rc": 0,
+      "name": "CRLF",
+      "sha256": "383bf1e66964234507b08c77478f3d976638d6fb29664d237dd6a6ab8307e187",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\"}\r\n"
+    },
+    {
+      "bytes": 12,
+      "expected_normal_rc": 21,
+      "name": "empty_direct_path",
+      "sha256": "c529d1a04268afd650199d6dac18f0cee036ea187a17313a34ab818824b43418",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"\"}\n"
+    },
+    {
+      "bytes": 522,
+      "expected_normal_rc": 21,
+      "name": "path_510",
+      "sha256": "07919b8713f9eccd335bacacc04237b08a6797c56fc2f03b78ba0ab47b0f77cd",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}\n"
+    },
+    {
+      "bytes": 14,
+      "expected_normal_rc": 21,
+      "name": "wrong_type_null",
+      "sha256": "4dedf4af141da9a0bf23ebf0a7a9e16ecd8a10c28c4c3617c8794e6a2b73ddd8",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":null}\n"
+    },
+    {
+      "bytes": 11,
+      "expected_normal_rc": 21,
+      "name": "wrong_type_number",
+      "sha256": "295565f1e98840123bc02f7a5475f5ccf0c17b62592b105b63a53b3a63512a1f",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":1}\n"
+    },
+    {
+      "bytes": 12,
+      "expected_normal_rc": 21,
+      "name": "wrong_type_array",
+      "sha256": "57fdf052d4179418e9521759946b8fd24fb6db77e8fb4c1aa349d19b310c422f",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":[]}\n"
+    },
+    {
+      "bytes": 12,
+      "expected_normal_rc": 21,
+      "name": "wrong_type_object",
+      "sha256": "a9ff00b02165b1451b393d1f18b5eb147a6eb3023d9535c78083a9e93e43b005",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":{}}\n"
+    },
+    {
+      "bytes": 22,
+      "expected_normal_rc": 21,
+      "name": "escaped_path",
+      "sha256": "5655ce895eb5e176f662796e320bb042188dceb6f807aeb43d33697c3c57a3af",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok\\u002egs\"}\n"
+    },
+    {
+      "bytes": 22,
+      "expected_normal_rc": 21,
+      "name": "escaped_key",
+      "sha256": "032a89004f44c8909aa04dad7b7149073bbbb6d19541622010aa3cf5d2a72ba7",
+      "encoding": "literal_utf8",
+      "text": "{\"p\\u0061th\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 29,
+      "expected_normal_rc": 21,
+      "name": "malformed_escape",
+      "sha256": "ac2608de97bf293c14b425028aa4c1e6fca22915e82d531386665d7c60ba6df4",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"\\q\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 33,
+      "expected_normal_rc": 21,
+      "name": "invalid_unicode_digit",
+      "sha256": "1383c7f7bc1f7f806bd8d0ac306a5a8a1b8b4b1d0c61d0f0e225b8c6e4a874a4",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"\\u00xz\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 34,
+      "expected_normal_rc": 21,
+      "name": "unterminated_plain",
+      "sha256": "effde55b648f0de78ee20f469d2017dbf35879c848c2fba0c56aa22c21b61ff8",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\",\"note\":\"unfinished"
+    },
+    {
+      "bytes": 14,
+      "expected_normal_rc": 21,
+      "name": "unterminated_path",
+      "sha256": "5bb68118319cfcf512f7bc9520ba830cd52a9a0c795eb0f5c84d48df653d4393",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs"
+    },
+    {
+      "bytes": 33,
+      "expected_normal_rc": 21,
+      "name": "dangling_escape",
+      "sha256": "d27a580b9e55ca1356a8e9dcec19a0d105bec8ab6ec0b15037ab103c22de2e85",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\",\"note\":\"dangling\\"
+    },
+    {
+      "bytes": 9,
+      "expected_normal_rc": 21,
+      "name": "missing_value",
+      "sha256": "094c26023225bb974db0d0d5533fba519d8a996ee8d3b5caf04b73a0680ee0fc",
+      "encoding": "literal_utf8",
+      "text": "{\"entry\":"
+    },
+    {
+      "bytes": 18,
+      "expected_normal_rc": 21,
+      "name": "raw_control_path",
+      "sha256": "077ee9e36c4e5836ad5e62674ef7ea8c72db42dfc1b6c4c45923bf13766e72b9",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok\u0000.gs\"}\n"
+    },
+    {
+      "bytes": 18,
+      "expected_normal_rc": 21,
+      "name": "raw_newline_path",
+      "sha256": "6214a1bc5363ac2e405197e74cc31c28af006f7ae158dd66cfffb7de032571fd",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok\n.gs\"}\n"
+    },
+    {
+      "bytes": 18,
+      "expected_normal_rc": 21,
+      "name": "value_split_line",
+      "sha256": "77e8fb8697c4f6f7eee2b01924e580246638b63cd7ad445f1c7698954fca36c0",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\n\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 22,
+      "expected_normal_rc": 22,
+      "name": "missing_local_path",
+      "sha256": "3d93d3c1fc9357de1286e46127b74357c69a0830562dfc101ec060b2a7948d24",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"missing.gs\"}\n"
+    },
+    {
+      "bytes": 17,
+      "expected_normal_rc": 6,
+      "name": "no_path_roles",
+      "sha256": "4adabb9518c82fe2094fd2fa7cdc85d27a82ca0e23659d1fcd42d4b4d0d12cac",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 28,
+      "expected_normal_rc": 21,
+      "name": "invalid_nonpath_control",
+      "sha256": "d2d8f807b3743a7d86aab3a70f6bb537835a5123ef39842025abf8beadb2cba9",
+      "encoding": "literal_utf8",
+      "text": "{\"note\":\"\u0000\",\"path\":\"ok.gs\"}\n"
+    },
+    {
+      "bytes": 37,
+      "expected_normal_rc": 21,
+      "name": "trailing_unclosed_after_valid",
+      "sha256": "19509b90fa9168e76ce01e628b7c10703554e70e9f7530a8e0af3198d5a62726",
+      "encoding": "literal_utf8",
+      "text": "{\"path\":\"ok.gs\"}\n{\"entry\":\"unfinished"
+    },
+    {
+      "bytes": 0,
+      "expected_normal_rc": 5,
+      "name": "empty_input",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "encoding": "literal_utf8",
+      "text": ""
+    },
+    {
+      "bytes": 1048571,
+      "expected_normal_rc": 0,
+      "name": "cap_minus_one",
+      "sha256": "5ff9269b788819245342b68ff55aaef5454927f5fbeb6b04108dc6c9cd5bd779",
+      "encoding": "pad_ascii_space",
+      "prefix": "{\"path\":\"ok.gs\"}",
+      "total_bytes": 1048571,
+      "suffix": "\n"
+    },
+    {
+      "bytes": 1048572,
+      "expected_normal_rc": 5,
+      "name": "exact_cap",
+      "sha256": "0258dc65c722ba7bf069c6f1d8a043295f45fab62ca6391decdc9996518dc49d",
+      "encoding": "pad_ascii_space",
+      "prefix": "{\"path\":\"ok.gs\"}",
+      "total_bytes": 1048572,
+      "suffix": "\n"
+    }
+  ]
+}

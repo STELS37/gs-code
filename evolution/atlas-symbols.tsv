@@ -7519,49 +7519,51 @@ scripts/pure-gs/gs_release_seal.gs:150	w22_gs_release_seal_5bb55a_find_nl_step	(
 scripts/pure-gs/gs_release_seal.gs:155	is_hex64_at_step	(acc:int, i:int, p:int) -> int	buf	Validates one byte in a 64-character lowercase hex digest.
 scripts/pure-gs/gs_release_seal.gs:162	w22_gs_release_seal_5bb55a_cmp_hex64_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte of two 64-character hex digests.
 scripts/pure-gs/gs_release_seal.gs:171	w22_gs_release_seal_5bb55a_sums_line_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Parses and verifies one SHA256SUMS line against its file on disk.
-scripts/pure-gs/gs_release_seal.gs:218	verify_dir_sums_named	(b:int, sname:int) -> int	openat, read, close, write, buf	Verifies all checksum entries listed in manifest sname under current directory.
-scripts/pure-gs/gs_release_seal.gs:241	verify_dir_sums_abs	(b:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside the staged absolute directory path in b.
-scripts/pure-gs/gs_release_seal.gs:252	verify_rel_dir	(b:int, rel:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside repository-relative directory rel.
-scripts/pure-gs/gs_release_seal.gs:262	set_str_at	(dst:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
-scripts/pure-gs/gs_release_seal.gs:272	cmp_sub_names_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two subsystem directory names for sorting.
-scripts/pure-gs/gs_release_seal.gs:286	swap_sub_step	(acc:int, i:int, b:int) -> int	buf	Swaps one byte pair while exchanging two subsystem table entries.
-scripts/pure-gs/gs_release_seal.gs:299	w22_gs_release_seal_5bb55a_sort_inner_step	(acc:int, j:int, b:int) -> int	buf	Performs one inner comparison/swap pass over subsystem directory names.
-scripts/pure-gs/gs_release_seal.gs:311	w22_gs_release_seal_5bb55a_sort_outer_step	(acc:int, i:int, b:int) -> int	buf	Performs one outer sorting pass over subsystem directory names.
-scripts/pure-gs/gs_release_seal.gs:320	w22_gs_release_seal_5bb55a_file_exists	(b:int, path:int) -> int	openat, read, close, buf	Returns 1 if file at path exists and opens read-only.
-scripts/pure-gs/gs_release_seal.gs:326	sub_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Processes one directory entry record while enumerating subsystems.
-scripts/pure-gs/gs_release_seal.gs:358	verify_sub_one_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Verifies checksum manifest for discovered subsystem index i.
-scripts/pure-gs/gs_release_seal.gs:373	scan_sub_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Iterates over one getdents64 buffer chunk of subsystem directories.
-scripts/pure-gs/gs_release_seal.gs:386	put_gen_pfx	(p:int) -> int	buf	Writes the generated-artifact relative directory prefix into buffer p.
-scripts/pure-gs/gs_release_seal.gs:395	put_int_pfx	(p:int) -> int	buf	Writes the integration relative directory prefix into buffer p.
-scripts/pure-gs/gs_release_seal.gs:403	check_contract	(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	openat, read, close, write, buf	Verifies existence and digest contract for one named release artifact.
-scripts/pure-gs/gs_release_seal.gs:411	run_s1s5_and_bench	(b0:int, p:int) -> int	openat, read, write, close, buf	Runs bootstrap S1..S5 integrity and benchmark seal checks.
-scripts/pure-gs/gs_release_seal.gs:456	run_contracts	(b2:int, p:int) -> int	openat, read, write, close, buf	Runs release contract verification checks under root path p.
-scripts/pure-gs/gs_release_seal.gs:505	run_subsystems	(b3:int, p:int) -> int	openat, getdents64, read, write, close, buf	Enumerates and verifies SHA256SUMS across all release subsystems under p.
-scripts/pure-gs/gs_release_seal.gs:532	run_release_seal	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Executes the full release seal verification pipeline under root.
-scripts/pure-gs/gs_release_seal.gs:580	run_sums_dir	(b:int, dir:int) -> int	openat, read, write, close, buf, exit_group	Verifies SHA256SUMS inside directory dir.
-scripts/pure-gs/gs_release_seal.gs:598	eq_sums_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums".
-scripts/pure-gs/gs_release_seal.gs:605	check_gen_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Computes and appends seal entry for generated artifact at name_off.
-scripts/pure-gs/gs_release_seal.gs:621	run_gen_seal	(b:int, root:int, out_path:int) -> int	openat, read, write, close, buf, exit_group	Generates a complete release seal manifest from root into out_path.
-scripts/pure-gs/gs_release_seal.gs:683	run_contracts_only	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Runs only the contract verification subset under root.
-scripts/pure-gs/gs_release_seal.gs:709	run_subsystems_only	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Runs only the subsystem checksum verification subset under root.
-scripts/pure-gs/gs_release_seal.gs:733	eq_subsystems_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--subsystems".
-scripts/pure-gs/gs_release_seal.gs:738	run_sums_file	(b:int, dir:int, sname:int) -> int	openat, read, write, close, buf, exit_group	Verifies named checksum file sname inside directory dir.
-scripts/pure-gs/gs_release_seal.gs:756	eq_contracts_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--contracts".
-scripts/pure-gs/gs_release_seal.gs:760	eq_gen_seal_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--gen-seal".
-scripts/pure-gs/gs_release_seal.gs:764	eq_sums_file_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums-file".
-scripts/pure-gs/gs_release_seal.gs:768	eq_out_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--out".
-scripts/pure-gs/gs_release_seal.gs:773	eq_stat_sig_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--stat-sig".
-scripts/pure-gs/gs_release_seal.gs:778	stat_sig_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, buf	Reads and summarizes metadata for one file in stat-sig mode.
-scripts/pure-gs/gs_release_seal.gs:799	run_stat_sig	(b:int) -> int	openat, read, write, close, buf, exit_group	Emits deterministic file metadata signature report from CLI paths.
-scripts/pure-gs/gs_release_seal.gs:806	eq_pqc_l5_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-level5".
-scripts/pure-gs/gs_release_seal.gs:810	put_pqc_l5_kem	(p:int) -> int	-	Writes the PQC Level-5 KEM artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:819	put_pqc_l5_dsa	(p:int) -> int	-	Writes the PQC Level-5 DSA artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:829	run_pqc_level5	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies PQC Level-5 KEM and DSA release artifacts under root.
-scripts/pure-gs/gs_release_seal.gs:853	eq_pqc_trifecta_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-trifecta".
-scripts/pure-gs/gs_release_seal.gs:857	put_pqc_slhdsa	(p:int) -> int	-	Writes the PQC SLH-DSA artifact relative path into buffer p.
-scripts/pure-gs/gs_release_seal.gs:867	run_pqc_trifecta	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies the PQC trifecta (KEM, DSA, SLH-DSA) artifacts under root.
-scripts/pure-gs/gs_release_seal.gs:900	run_sha_file	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Computes and prints SHA-256 hex digest of a single file path.
-scripts/pure-gs/gs_release_seal.gs:908	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint dispatching release seal generation, checksum verification, and PQC modes.
+scripts/pure-gs/gs_release_seal.gs:217	verify_dir_sums_named_bound	(b:int, sname:int, expected:int) -> int	openat, read, close, write, buf	Optionally bind an independently supplied exact manifest digest, then verify that same loaded buffer.
+scripts/pure-gs/gs_release_seal.gs:246	verify_dir_sums_named	(b:int, sname:int) -> int	openat, read, close, write, buf	Verify an unbound legacy checksum manifest with the existing behavior.
+scripts/pure-gs/gs_release_seal.gs:251	verify_dir_sums_abs	(b:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside the staged absolute directory path in b.
+scripts/pure-gs/gs_release_seal.gs:262	verify_rel_dir	(b:int, rel:int) -> int	openat, read, close, write, buf	Verifies SHA256SUMS inside repository-relative directory rel.
+scripts/pure-gs/gs_release_seal.gs:272	set_str_at	(dst:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	buf	Writes up to 8 literal ASCII bytes at dst+off for fixed string staging.
+scripts/pure-gs/gs_release_seal.gs:282	cmp_sub_names_step	(acc:int, i:int, b:int) -> int	buf	Compares one byte pair of two subsystem directory names for sorting.
+scripts/pure-gs/gs_release_seal.gs:296	swap_sub_step	(acc:int, i:int, b:int) -> int	buf	Swaps one byte pair while exchanging two subsystem table entries.
+scripts/pure-gs/gs_release_seal.gs:309	w22_gs_release_seal_5bb55a_sort_inner_step	(acc:int, j:int, b:int) -> int	buf	Performs one inner comparison/swap pass over subsystem directory names.
+scripts/pure-gs/gs_release_seal.gs:321	w22_gs_release_seal_5bb55a_sort_outer_step	(acc:int, i:int, b:int) -> int	buf	Performs one outer sorting pass over subsystem directory names.
+scripts/pure-gs/gs_release_seal.gs:330	w22_gs_release_seal_5bb55a_file_exists	(b:int, path:int) -> int	openat, read, close, buf	Returns 1 if file at path exists and opens read-only.
+scripts/pure-gs/gs_release_seal.gs:336	sub_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Processes one directory entry record while enumerating subsystems.
+scripts/pure-gs/gs_release_seal.gs:368	verify_sub_one_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Verifies checksum manifest for discovered subsystem index i.
+scripts/pure-gs/gs_release_seal.gs:383	scan_sub_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Iterates over one getdents64 buffer chunk of subsystem directories.
+scripts/pure-gs/gs_release_seal.gs:396	put_gen_pfx	(p:int) -> int	buf	Writes the generated-artifact relative directory prefix into buffer p.
+scripts/pure-gs/gs_release_seal.gs:405	put_int_pfx	(p:int) -> int	buf	Writes the integration relative directory prefix into buffer p.
+scripts/pure-gs/gs_release_seal.gs:413	check_contract	(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int	openat, read, close, write, buf	Verifies existence and digest contract for one named release artifact.
+scripts/pure-gs/gs_release_seal.gs:421	run_s1s5_and_bench	(b0:int, p:int) -> int	openat, read, write, close, buf	Runs bootstrap S1..S5 integrity and benchmark seal checks.
+scripts/pure-gs/gs_release_seal.gs:466	run_contracts	(b2:int, p:int) -> int	openat, read, write, close, buf	Runs release contract verification checks under root path p.
+scripts/pure-gs/gs_release_seal.gs:515	run_subsystems	(b3:int, p:int) -> int	openat, getdents64, read, write, close, buf	Enumerates and verifies SHA256SUMS across all release subsystems under p.
+scripts/pure-gs/gs_release_seal.gs:542	run_release_seal	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Executes the full release seal verification pipeline under root.
+scripts/pure-gs/gs_release_seal.gs:590	run_sums_dir	(b:int, dir:int) -> int	openat, read, write, close, buf, exit_group	Verifies SHA256SUMS inside directory dir.
+scripts/pure-gs/gs_release_seal.gs:608	eq_sums_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums".
+scripts/pure-gs/gs_release_seal.gs:615	check_gen_one	(b:int, name_off:int) -> int	openat, read, close, write, buf	Computes and appends seal entry for generated artifact at name_off.
+scripts/pure-gs/gs_release_seal.gs:631	run_gen_seal	(b:int, root:int, out_path:int) -> int	openat, read, write, close, buf, exit_group	Generates a complete release seal manifest from root into out_path.
+scripts/pure-gs/gs_release_seal.gs:693	run_contracts_only	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Runs only the contract verification subset under root.
+scripts/pure-gs/gs_release_seal.gs:719	run_subsystems_only	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Runs only the subsystem checksum verification subset under root.
+scripts/pure-gs/gs_release_seal.gs:743	eq_subsystems_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--subsystems".
+scripts/pure-gs/gs_release_seal.gs:748	run_sums_file_bound	(b:int, dir:int, sname:int, expected:int) -> int	openat, read, write, close, buf, exit_group	Verifies named checksum file sname inside directory dir.
+scripts/pure-gs/gs_release_seal.gs:768	run_sums_file	(b:int, dir:int, sname:int) -> int	openat, read, close, write, buf	Preserve the legacy --sums-file invocation without a supplied pin.
+scripts/pure-gs/gs_release_seal.gs:771	eq_contracts_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--contracts".
+scripts/pure-gs/gs_release_seal.gs:775	eq_gen_seal_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--gen-seal".
+scripts/pure-gs/gs_release_seal.gs:779	eq_sums_file_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--sums-file".
+scripts/pure-gs/gs_release_seal.gs:783	eq_out_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--out".
+scripts/pure-gs/gs_release_seal.gs:788	eq_stat_sig_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--stat-sig".
+scripts/pure-gs/gs_release_seal.gs:793	stat_sig_step	(acc:int, i:int, b:int) -> int	openat, read, write, close, buf	Reads and summarizes metadata for one file in stat-sig mode.
+scripts/pure-gs/gs_release_seal.gs:814	run_stat_sig	(b:int) -> int	openat, read, write, close, buf, exit_group	Emits deterministic file metadata signature report from CLI paths.
+scripts/pure-gs/gs_release_seal.gs:821	eq_pqc_l5_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-level5".
+scripts/pure-gs/gs_release_seal.gs:825	put_pqc_l5_kem	(p:int) -> int	-	Writes the PQC Level-5 KEM artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:834	put_pqc_l5_dsa	(p:int) -> int	-	Writes the PQC Level-5 DSA artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:844	run_pqc_level5	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies PQC Level-5 KEM and DSA release artifacts under root.
+scripts/pure-gs/gs_release_seal.gs:868	eq_pqc_trifecta_flag	(a:int) -> int	-	Returns 1 if CLI argument a equals "--pqc-trifecta".
+scripts/pure-gs/gs_release_seal.gs:872	put_pqc_slhdsa	(p:int) -> int	-	Writes the PQC SLH-DSA artifact relative path into buffer p.
+scripts/pure-gs/gs_release_seal.gs:882	run_pqc_trifecta	(b:int, root:int) -> int	openat, read, write, close, buf, exit_group	Verifies the PQC trifecta (KEM, DSA, SLH-DSA) artifacts under root.
+scripts/pure-gs/gs_release_seal.gs:915	run_sha_file	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Computes and prints SHA-256 hex digest of a single file path.
+scripts/pure-gs/gs_release_seal.gs:923	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint dispatching release seal generation, checksum verification, and PQC modes.
 scripts/pure-gs/gs_replay_cli.gs:8	init_w_0	(p:int) -> int	buf	Perform init w 0 (effect: mmap).
 scripts/pure-gs/gs_replay_cli.gs:10	init_w_1	(p:int) -> int	buf	Writes embedded replay-CLI script pool word chunk 1 (bytes 64..128) into buffer p.
 scripts/pure-gs/gs_replay_cli.gs:12	init_w_2	(p:int) -> int	buf	Writes embedded replay-CLI script pool word chunk 2 (bytes 128..192) into buffer p.
@@ -26288,15 +26290,22 @@ tools/gs-canon/gs_pqc_mldsa_common.gs:666	vf_t1_shift_step	(acc:int, j:int, b:in
 tools/gs-canon/gs_pqc_mldsa_common.gs:671	vf_use_hint_step	(acc:int, j:int, b:int) -> int	-	gs_pqc_mldsa_common: vf use hint step (acc, j, b) -> int =.
 tools/gs-canon/gs_pqc_mldsa_common.gs:676	vf_row_step	(acc:int, row:int, b:int) -> int	-	gs_pqc_mldsa_common: vf row step (acc, row, b) -> int =.
 tools/gs-canon/gs_pqc_mldsa_common.gs:683	vf_cmp_c_step	(acc:int, i:int, b:int) -> int	-	gs_pqc_mldsa_common: vf cmp c step (acc, i, b) -> int = acc | (md_u8(b, 14336 + i) ^ md_u8(b, 3552 + i));.
-tools/gs-canon/gs_projects_paths_check.gs:9	cstr_eq_at	(buf:int, off:int, end:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	[gs_projects_paths_check] cstr eq at (buf, off, end, b0, ...) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:17	is_target_key	(buf:int, ks:int, ke:int) -> int	buf	[gs_projects_paths_check] is target key (buf, ks, ke) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:37	st_u64	(b:int, off:int) -> int	buf	[gs_projects_paths_check] st u64 (b, off) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:40	wr_u64	(b:int, off:int, v:int) -> int	buf	[gs_projects_paths_check] wr u64 (b, off, v) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:44	copy_val_step	(b:int, i:int) -> int	buf	[gs_projects_paths_check] copy val step (b, i) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:61	find_quote_step	(b:int, i:int) -> int	buf	[gs_projects_paths_check] find quote step (b, i) -> int [effect: mmap].
-tools/gs-canon/gs_projects_paths_check.gs:73	check_val_exists	(b:int, vlen:int) -> int	buf, openat, close	[gs_projects_paths_check] check val exists (b, vlen) -> int [effect: mmap, openat, close].
-tools/gs-canon/gs_projects_paths_check.gs:79	scan_key_step	(b:int, i:int) -> int	buf, openat, close	[gs_projects_paths_check] scan key step (b, i) -> int [effect: mmap, openat, close].
-tools/gs-canon/gs_projects_paths_check.gs:114	main	(argc_dummy:int) -> int	openat, read, close, mmap, exit	[gs_projects_paths_check] main (argc_dummy) -> int [effect: openat, read, close, mmap, exit].
+tools/gs-canon/gs_projects_paths_check.gs:11	cstr_eq_at	(buf:int, off:int, end:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	[gs_projects_paths_check] cstr eq at (buf, off, end, b0, ...) -> int [effect: mmap].
+tools/gs-canon/gs_projects_paths_check.gs:19	is_target_key	(buf:int, ks:int, ke:int) -> int	buf	[gs_projects_paths_check] is target key (buf, ks, ke) -> int [effect: mmap].
+tools/gs-canon/gs_projects_paths_check.gs:39	st_u64	(b:int, off:int) -> int	buf	[gs_projects_paths_check] st u64 (b, off) -> int [effect: mmap].
+tools/gs-canon/gs_projects_paths_check.gs:42	wr_u64	(b:int, off:int, v:int) -> int	buf	[gs_projects_paths_check] wr u64 (b, off, v) -> int [effect: mmap].
+tools/gs-canon/gs_projects_paths_check.gs:46	copy_val_step	(b:int, i:int) -> int	buf	[gs_projects_paths_check] copy val step (b, i) -> int [effect: mmap].
+tools/gs-canon/gs_projects_paths_check.gs:63	paths_read_step	(n:int, i:int, fd:int, b:int) -> int	read,buf	[gs_projects_paths_check] Bounded input progress; require actual EOF.
+tools/gs-canon/gs_projects_paths_check.gs:70	paths_hex	(c:int) -> int	-	[gs_projects_paths_check] Validate one ASCII hex escape digit.
+tools/gs-canon/gs_projects_paths_check.gs:74	paths_begin_string	(b:int, pos:int, mode:int) -> int	buf	[gs_projects_paths_check] Enter a quoted token without losing its cursor.
+tools/gs-canon/gs_projects_paths_check.gs:79	paths_outside	(b:int, c:int, pos:int) -> int	buf	[gs_projects_paths_check] Outside a string, preserve the opening quote.
+tools/gs-canon/gs_projects_paths_check.gs:85	paths_plain_string	(b:int, c:int, pos:int) -> int	buf	[gs_projects_paths_check] Track escaped quotes and Unicode escape spelling.
+tools/gs-canon/gs_projects_paths_check.gs:102	paths_after_string	(b:int, c:int, pos:int) -> int	buf	[gs_projects_paths_check] Match only complete quoted keys followed by colon.
+tools/gs-canon/gs_projects_paths_check.gs:110	paths_value_start	(b:int, c:int, pos:int) -> int	buf	[gs_projects_paths_check] A supported path key must have a string value.
+tools/gs-canon/gs_projects_paths_check.gs:115	check_val_exists	(b:int, vlen:int) -> int	buf, openat, close	[gs_projects_paths_check] check val exists (b, vlen) -> int [effect: mmap, openat, close].
+tools/gs-canon/gs_projects_paths_check.gs:121	paths_target_value	(b:int, c:int, pos:int) -> int	buf, openat, close	[gs_projects_paths_check] Validate one complete, unescaped bounded path.
+tools/gs-canon/gs_projects_paths_check.gs:137	scan_key_step	(b:int, i:int) -> int	buf, openat, close	[gs_projects_paths_check] Linear quoted-token cursor; each step consumes one byte.
+tools/gs-canon/gs_projects_paths_check.gs:151	main	(argc_dummy:int) -> int	openat, read, close, mmap, exit	[gs_projects_paths_check] main (argc_dummy) -> int [effect: openat, read, close, mmap, exit].
 tools/gs-canon/gs_repo_graph.gs:13	gg_g	(c:int,o:int)->int	buf	Load a metadata field.
 tools/gs-canon/gs_repo_graph.gs:15	gg_s	(c:int,o:int,v:int)->int	buf	Set a metadata field preserving explicit dependency.
 tools/gs-canon/gs_repo_graph.gs:17	gg_bad	(c:int,code:int)->int	buf	Return context with a fail-closed error code.
