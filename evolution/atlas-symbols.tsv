@@ -29561,13 +29561,13 @@ tools/gs-ci/gs_checks_tsv_guard.gs:15	cg_eq_step	(acc:int, i:int, st:int) -> int
 tools/gs-ci/gs_checks_tsv_guard.gs:24	cg_key_eq	(st:int, o1:int, l1:int, o2:int, l2:int) -> int	buf	Perform key eq (effect: mmap).
 tools/gs-ci/gs_checks_tsv_guard.gs:33	cg_dup_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating dup state.
 tools/gs-ci/gs_checks_tsv_guard.gs:47	cg_check_req	(st:int, ko:int, kl:int) -> int	buf	Check req and return pass/fail status.
-tools/gs-ci/gs_checks_tsv_guard.gs:73	cg_find_nl_step	(pos:int, _i:int, st:int) -> int	buf	Iterative step helper for find nl.
-tools/gs-ci/gs_checks_tsv_guard.gs:81	cg_scan_line_step	(pos:int, _i:int, st:int) -> int	buf	Iterative step helper for scan line.
-tools/gs-ci/gs_checks_tsv_guard.gs:96	cg_process_step	(acc:int, _i:int, st:int) -> int	buf	Loop step helper accumulating process state.
-tools/gs-ci/gs_checks_tsv_guard.gs:156	cg_read_loop	(off:int, _i:int, st:int) -> int	read, buf	Read loop from the input buffer or path.
-tools/gs-ci/gs_checks_tsv_guard.gs:172	cg_dec_step	(pos:int, _i:int, s:int) -> int	buf	Iterative step helper for dec.
-tools/gs-ci/gs_checks_tsv_guard.gs:184	cg_write_dec	(fd:int, tmp:int, v:int) -> int	write, buf	Write dec into the target buffer or fd.
-tools/gs-ci/gs_checks_tsv_guard.gs:193	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	Entry point dispatching CLI flags and executing the module workflow.
+tools/gs-ci/gs_checks_tsv_guard.gs:74	cg_find_nl_step	(pos:int, _i:int, st:int) -> int	buf	Iterative step helper for find nl.
+tools/gs-ci/gs_checks_tsv_guard.gs:82	cg_scan_line_step	(pos:int, _i:int, st:int) -> int	buf	Iterative step helper for scan line.
+tools/gs-ci/gs_checks_tsv_guard.gs:97	cg_process_step	(acc:int, _i:int, st:int) -> int	buf	Loop step helper accumulating process state.
+tools/gs-ci/gs_checks_tsv_guard.gs:157	cg_read_loop	(off:int, _i:int, st:int) -> int	read, buf	Read loop from the input buffer or path.
+tools/gs-ci/gs_checks_tsv_guard.gs:173	cg_dec_step	(pos:int, _i:int, s:int) -> int	buf	Iterative step helper for dec.
+tools/gs-ci/gs_checks_tsv_guard.gs:185	cg_write_dec	(fd:int, tmp:int, v:int) -> int	write, buf	Write dec into the target buffer or fd.
+tools/gs-ci/gs_checks_tsv_guard.gs:194	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	Entry point dispatching CLI flags and executing the module workflow.
 tools/gs-ci/gs_ci_tsv_append_guard.gs:7	ta_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-ci/gs_ci_tsv_append_guard.gs:9	ta_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-ci/gs_ci_tsv_append_guard.gs:12	ta_copy_step	(i:int, _k:int, st:int) -> int	buf	Copies one byte during TSV append guard buffer copy iteration.
