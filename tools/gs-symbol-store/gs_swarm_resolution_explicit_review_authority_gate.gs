@@ -17,6 +17,7 @@ fn eb21_4_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 65537) + (c * 17) + 4) % 1000000007;
 
 /// Run all GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY contract checks.
+effect(pure)
 fn main() -> int =
   eb21_4_check_ok(2100 + 4, 23, 7) != 1 ? 1 :
   eb21_4_check_ok(71 + 4, 89, 11) != 1 ? 2 :

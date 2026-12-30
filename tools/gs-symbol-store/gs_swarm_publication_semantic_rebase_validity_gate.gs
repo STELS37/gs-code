@@ -23,6 +23,7 @@ fn sr_seq_ok(base_seq: int, rebase_seq: int) -> int =
   base_seq >= 0 && rebase_seq > base_seq ? 1 : 0;
 
 /// Run all GS-SWARM-PUBLICATION-SEMANTIC-REBASE-VALIDITY contract and negative checks.
+effect(pure)
 fn main() -> int =
   sr_preimage_ok(1, 1, 1) != 1 ? 1 :
   sr_preimage_ok(0, 1, 1) != 0 ? 2 :
