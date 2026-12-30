@@ -18,7 +18,7 @@ fn eb16_2_order_ok(prev_key: int, next_key: int) -> int =
   next_key < prev_key ? 0 : 1;
 
 /// Run all GS-DX-DIAGNOSTIC-DETERMINISTIC-LOCALIZATION contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb16_2_id_invariant(101, 101, 14, 14) != 1 ? 1 :
   eb16_2_id_invariant(101, 102, 14, 14) != 0 ? 2 :
   eb16_2_id_invariant(101, 101, 14, 15) != 0 ? 3 :

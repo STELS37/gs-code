@@ -24,5 +24,5 @@ fn edabs_check(steps:int) -> int =
   (pos == steps && neg == steps && partial == 1) ? 1 : 0;
 
 /// Entry point executing gs-editor-diag-atomic-batch-supersession-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   edabs_check(16) == 1 ? 0 : 1;

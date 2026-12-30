@@ -18,7 +18,7 @@ fn eb16_4_cascade_bounded(cascades: int, max_cascades: int) -> int =
   cascades > max_cascades ? 0 : 1;
 
 /// Run all GS-DX-UNKNOWN-CASCADE-PRESERVATION contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb16_4_roots_kept(3, 3) != 1 ? 1 :
   eb16_4_roots_kept(3, 2) != 0 ? 2 :
   eb16_4_dep_unknown_ok(1, 1, 0) != 1 ? 3 :

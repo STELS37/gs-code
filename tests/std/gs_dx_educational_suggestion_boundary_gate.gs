@@ -14,7 +14,7 @@ fn eb16_3_tier_ok(tier: int, proof_digest: int) -> int =
   tier == 0 ? 1 : (tier == 1 ? (proof_digest > 0 ? 1 : 0) : 0);
 
 /// Run all GS-DX-EDUCATIONAL-SUGGESTION-BOUNDARY contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb16_3_auto_apply_ok(1, 1) != 1 ? 1 :
   eb16_3_auto_apply_ok(0, 1) != 0 ? 2 :
   eb16_3_auto_apply_ok(0, 0) != 1 ? 3 :
