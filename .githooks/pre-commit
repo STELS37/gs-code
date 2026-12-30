@@ -291,6 +291,23 @@ EOF
   if [ "$_pa_synced" -eq 1 ]; then
     git add apps/pure-gs/gs.projects.jsonl
     STAGED_ALL="$(git diff --cached --name-only 2>/dev/null || true)"
+    _pa_shard_dir="${GS_PASSPORT_SHARD_DIR:-$ROOT/.gs-cache/passport-shards}"
+    if [ -d "$_pa_shard_dir" ]; then
+      python3 - "$_pa_shard_dir" "$_pa_staged_gs" << 'PYEOF'
+import os, sys
+shard_dir, staged = sys.argv[1], sys.argv[2]
+for line in staged.splitlines():
+    p = line.strip()
+    if not p:
+        continue
+    h = 5381
+    for c in p.encode("utf-8"):
+        h = (h * 131 + c) & 0x7fffffff
+    sf = os.path.join(shard_dir, format(h % 16, "x") + ".jsonl")
+    if os.path.isfile(sf):
+        os.unlink(sf)
+PYEOF
+    fi
   fi
 fi
 
