@@ -279,8 +279,8 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
   );
 
 // --- Handle one accepted connection (always closes cfd) ---
-effect(net_tcp, read, mmap)
 /// Reads one chunk of an incoming HTTP request into the connection buffer.
+effect(net_tcp, read, mmap)
 fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
   let done = buf_u64(rctx, 16) in
   done != 0 ? acc : (
@@ -304,8 +304,8 @@ fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
     )
   );
 
-effect(net_tcp, read, write, close, mmap)
 /// Reads, validates, dispatches, and responds to one client HTTP connection.
+effect(net_tcp, read, write, close, mmap)
 fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
@@ -320,8 +320,8 @@ fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   sys_close(cfd + (_sr & 0));
 
 /// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
-effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
+effect(net_tcp, read, write, close, mmap)
 fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
   buf_u64(sctx, 24) != 0 ? acc : (
     let lfd = buf_u64(sctx, 0) in
@@ -337,8 +337,8 @@ fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
     )
   );
 
-effect(net_tcp, read, write, close, mmap, proc)
 /// Binds the listening socket and runs the notification HTTP accept loop.
+effect(net_tcp, read, write, close, mmap, proc)
 fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -391,8 +391,8 @@ effect(mmap) fn nd_is_selftest(p:int) -> int =
   (nd_ub(p, 0) == 45 && nd_ub(p, 1) == 45 && nd_ub(p, 2) == 115 && nd_ub(p, 3) == 101 &&
    nd_ub(p, 4) == 108 && nd_ub(p, 5) == 102 && nd_ub(p, 10) == 0) ? 1 : 0;
 
-effect(net_tcp, read, write, close, mmap, proc, exit_group)
 /// Entry point dispatching --selftest or starting the notification HTTP daemon.
+effect(net_tcp, read, write, close, mmap, proc, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in

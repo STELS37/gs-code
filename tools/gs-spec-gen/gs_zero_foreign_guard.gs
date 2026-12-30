@@ -39,8 +39,8 @@ effect(write, mmap) fn check_line(st:int, buf:int, s:int, e:int) -> int =
 
 
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point verifying zero-foreign-language invariants for spec generation.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   cli_argc() < 2 ? (
     let e = sys_write(2, "GS_ZERO_FOREIGN=FAIL reason=missing_arg\n", 40) in

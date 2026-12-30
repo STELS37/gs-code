@@ -14,8 +14,8 @@ fn gsd_cutover_canary_eval(
   + ((fd_delta == 0) ? 0 : 8)
   + ((det_ok == 1) ? 0 : 16);
 
-effect(mmap)
 /// Entry point for the gsd cutover canary CLI.
+effect(mmap)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() + (argc_dummy & 0) in
   argc != 6 ? 255 :

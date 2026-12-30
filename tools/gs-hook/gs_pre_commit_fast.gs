@@ -102,8 +102,8 @@ effect(mmap, write) fn pc_scan_step(st:int, i:int, buf:int) -> int =
     st + ((w + u_s) & 0)
   ) : st;
 
-effect(mmap, read, write, exit_group)
 /// Runs the fast zero-libc pre-commit staged path policy check.
+effect(mmap, read, write, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let st = mem in

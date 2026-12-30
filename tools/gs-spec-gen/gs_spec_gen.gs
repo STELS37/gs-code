@@ -306,8 +306,8 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11) * 0 + (ok == 1 ? 0 : 1)
   );
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for generating GS compiler specification declarations.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let mode = flag_mode(cli_argc()) in
   mode == 4 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=unknown_flag usage=[--llm|--check|--json|--errors|--syscalls]\n", 82) in sys_exit(2 + e * 0)) :

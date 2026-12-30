@@ -2533,14 +2533,14 @@ effect(mmap) fn v2_hash_buf_hex(m:int, ptr:int, len:int, out_hex:int) -> int =
   let _n = buf_set_byte(out_hex, 64, 0) in
   64 + ((_i + _u + _f + _c + _n) & 0);
 
-effect(mmap)
 /// Iterate step copying unquoted JSON key bytes from "\"key\":\"" format into out.
+effect(mmap)
 fn v2_strip_key_step(pos:int, i:int, key:int, out:int) -> int =
   let _w = buf_set_byte(out, i, buf_byte(key, i + 1)) in
   pos + 1 + (_w & 0);
 
-effect(mmap)
 /// Extracts a top-level string value for key using canonical std/codec_json.gs.
+effect(mmap)
 fn v2_extract_json_str(m:int, buf:int, blen:int, key:int, out:int, cap:int) -> int =
   let klen = cstr_len(key) in
   (cap < 2 || blen < 4 || klen < 5 || klen > 64) ? -1 :
@@ -3657,32 +3657,32 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_bundle_extract(m:int, arg
   0 + ((_cl + _lm) & 0);
 
 /// Program entrypoint dispatching driver-core CLI subcommands.
-effect(mmap)
 /// Writes literal "--selftest" (10 bytes) into buffer b.
+effect(mmap)
 fn lit_cmd_selftest(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7310580710873705773) + wr_u64_le(b, 8, 29811)) & 0);
 
-effect(mmap)
 /// Writes selftest JSON 1 (basic top-level key) into buffer b.
+effect(mmap)
 fn lit_st_j1(b:int) -> int = 29 + ((wr_u64_le(b, 0, 6999220690476802683) + wr_u64_le(b, 8, 2478515131884598371) + wr_u64_le(b, 16, 4189040781491708460) + wr_u64_le(b, 24, 537444495394)) & 0);
 
-effect(mmap)
 /// Writes selftest JSON 2 (escaped quote before key) into buffer b.
+effect(mmap)
 fn lit_st_j2(b:int) -> int = 43 + ((wr_u64_le(b, 0, 4189022154168083067) + wr_u64_le(b, 8, 2475977517767090466) + wr_u64_le(b, 16, 6657845690206673978) + wr_u64_le(b, 24, 4189034226024981026) + wr_u64_le(b, 32, 8386114176436887842) + wr_u64_le(b, 40, 8200805)) & 0);
 
-effect(mmap)
 /// Writes selftest JSON 3 (nested object key before top-level key) into buffer b.
+effect(mmap)
 fn lit_st_j3(b:int) -> int = 40 + ((wr_u64_le(b, 0, 7234316415412347515) + wr_u64_le(b, 8, 4189034226030164514) + wr_u64_le(b, 16, 3205756328746247714) + wr_u64_le(b, 24, 7161042515577040674) + wr_u64_le(b, 32, 9016880954474916212) + wr_u64_le(b, 40, 0)) & 0);
 
-effect(mmap)
 /// Writes selftest pass banner into buffer b.
+effect(mmap)
 fn lit_st_pass(b:int) -> int = 37 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4854675143148134226) + wr_u64_le(b, 16, 6072625008190900556) + wr_u64_le(b, 24, 6004214541097128773) + wr_u64_le(b, 32, 43825181728)) & 0);
 
-effect(mmap)
 /// Writes selftest fail banner into buffer b.
+effect(mmap)
 fn lit_st_fail(b:int) -> int = 33 + ((wr_u64_le(b, 0, 4996261454297387847) + wr_u64_le(b, 8, 4854675143148134226) + wr_u64_le(b, 16, 6072625008190900556) + wr_u64_le(b, 24, 5496996590114853701) + wr_u64_le(b, 32, 10)) & 0);
 
-effect(mmap, write)
 /// Verifies canonical v2_extract_json_str across basic, escaped, nested, and fail-closed cases.
+effect(mmap, write)
 fn cmd_selftest(m:int) -> int =
   let jbuf = gdcc18_o_fbuf(m) in
   let out = o_v2_op(m) in

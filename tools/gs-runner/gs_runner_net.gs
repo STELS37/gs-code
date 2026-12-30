@@ -50,9 +50,9 @@ fn is_net_or_ipc_prof(p:int, n:int) -> int =
 
 
 
+/// Run network/IPC runner checks defined in TSV path under profile prof_ptr.
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
-/// Run network/IPC runner checks defined in TSV path under profile prof_ptr.
 fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let pl = prof_ptr == 0 ? 0 : bslice_cstr_len(prof_ptr, 64) in
   (prof_ptr == 0 || is_net_or_ipc_prof(prof_ptr, pl) != 1) ? 2 :
@@ -82,9 +82,9 @@ fn grn_run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
 
 // V3: Pure-GS CAS prebuild & verify helpers (zero sh -c, FD_DELTA=0)
 
+/// Execute the built-in self-test for the network/IPC runner module.
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
-/// Execute the built-in self-test for the network/IPC runner module.
 fn w34_rnet_run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
@@ -134,8 +134,8 @@ fn w34_rnet_run_selftest(st:int) -> int =
 
 
 
-effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group, mkdirat, time, socket, bind, connect, fsync, net_tcp, net_udp)
 /// Entry point for the gs-runner network/IPC verification CLI.
+effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group, mkdirat, time, socket, bind, connect, fsync, net_tcp, net_udp)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

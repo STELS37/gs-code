@@ -8,8 +8,8 @@ fn gsd_ci_mode(p:int) -> int =
   (buf_u64(p, 0) == 7738135660173684588 && buf_u64(p, 1) == 30227092422553455) ? 2 :
   (gsd_ub(p, 0) == 98 && gsd_ub(p, 1) == 117 && gsd_ub(p, 2) == 114 && gsd_ub(p, 3) == 115 && gsd_ub(p, 4) == 116 && gsd_ub(p, 5) == 0) ? 3 : 0;
 
-effect(mmap, net_tcp, read, write, close, clock_gettime, proc, exit_group)
 /// Entry point executing the gsd socket CI gate.
+effect(mmap, net_tcp, read, write, close, clock_gettime, proc, exit_group)
 fn main(a:int) -> int =
   cli_argc() != 2 ? sys_exit(2) :
   let m = gsd_ci_mode(cli_argv_ptr(1)) in

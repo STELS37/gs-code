@@ -309,8 +309,8 @@ effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
     )
   );
 
-effect(net_tcp, read, mmap)
 /// Reads one chunk of an incoming HTTP request into the connection buffer.
+effect(net_tcp, read, mmap)
 fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
   let done = buf_u64(rctx, 16) in
   done != 0 ? acc : (
@@ -331,8 +331,8 @@ fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
     )
   );
 
-effect(net_tcp, read, write, close, mmap)
 /// Reads, validates, dispatches, and responds to one client HTTP connection.
+effect(net_tcp, read, write, close, mmap)
 fn cr_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
@@ -346,8 +346,8 @@ fn cr_handle_conn(cfd:int, mem:int) -> int =
   sys_close(cfd + (_sr & 0));
 
 /// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
-effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
+effect(net_tcp, read, write, close, mmap)
 fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
   buf_u64(sctx, 16) != 0 ? acc : (
     let lfd = buf_u64(sctx, 0) in
@@ -357,8 +357,8 @@ fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
     cfd < 0 ? acc : (let _h = cr_handle_conn(cfd, mem) in acc + 1 + ((_h + i) & 0))
   );
 
-effect(net_tcp, read, write, close, mmap, proc)
 /// Binds the listening socket and runs the client-request HTTP accept loop.
+effect(net_tcp, read, write, close, mmap, proc)
 fn cr_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -424,8 +424,8 @@ effect(mmap) fn cr_parse_arg(p:int) -> int =
 effect(mmap) fn cr_is_selftest(p:int) -> int =
   ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && buf_byte(p, 10) == 0) ? 1 : 0;
 
-effect(net_tcp, read, write, close, mmap, proc, exit_group)
 /// Entry point dispatching --selftest or starting the client-request HTTP daemon.
+effect(net_tcp, read, write, close, mmap, proc, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in

@@ -343,8 +343,8 @@ fn is_cat_bin(p:int) -> int = (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 99 && b
 fn is_capture_bin(p:int) -> int =
   (buf_u64(p, 0) == 7310034288137823040 && buf_byte(p, 8) == 0) ? 1 : 0;
 
-effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
 /// Execute the target binary under `@capture <out_file> <bin> ...`, redirecting stdout to `<out_file>`.
+effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
 fn run_capture_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let outp = buf_u64(st, 16384 + 8) in
@@ -371,8 +371,8 @@ fn is_stdin_bin(p:int) -> int =
   (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 115 && buf_byte(p, 2) == 116 &&
    buf_byte(p, 3) == 100 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 0) ? 1 : 0;
 
-effect(openat, close, dup2, fork, execve, wait4, exit_group, fs_ro, mmap)
 /// Execute the target binary under `@stdin <in_file> <bin> ...`, redirecting stdin from `<in_file>`.
+effect(openat, close, dup2, fork, execve, wait4, exit_group, fs_ro, mmap)
 fn run_stdin_argv(st:int, argc:int) -> int =
   argc < 3 ? 1 :
   let inp = buf_u64(st, 16384 + 8) in

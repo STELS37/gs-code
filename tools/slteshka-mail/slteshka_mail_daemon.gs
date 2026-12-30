@@ -390,8 +390,8 @@ effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
   );
 
 /// Sets socket timeouts, reads headers, decides response, writes reply, and closes `cfd`.
-effect(net_tcp, read, write, close, mmap)
 /// Compute md handle conn from the given arguments.
+effect(net_tcp, read, write, close, mmap)
 fn md_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 38912 in
@@ -406,8 +406,8 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   sys_close(cfd + (_sr & 0));
 
 /// Iteration step accepting one client socket and dispatching `md_handle_conn`.
-effect(net_tcp, read, write, close, mmap)
 /// Iterative step helper for md accept.
+effect(net_tcp, read, write, close, mmap)
 fn md_accept_step(acc:int, i:int, sctx:int) -> int =
   buf_u64(sctx, 16) != 0 ? acc : (
     let lfd = buf_u64(sctx, 0) in
@@ -424,8 +424,8 @@ fn md_accept_step(acc:int, i:int, sctx:int) -> int =
   );
 
 /// Binds, listens, and serves up to `max_req` HTTP connections on `port`.
-effect(net_tcp, read, write, close, mmap, proc)
 /// Compute md serve from the given arguments.
+effect(net_tcp, read, write, close, mmap, proc)
 fn md_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
@@ -485,8 +485,8 @@ effect(mmap) fn md_is_selftest(p:int) -> int =
   (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Allocates daemon memory, handles `--selftest`, or starts the HTTP server on `<port> <max_req>`.
-effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 /// Entry point dispatching CLI flags and executing the module workflow.
+effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in

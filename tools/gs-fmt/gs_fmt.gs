@@ -186,15 +186,15 @@ fn hex_nib_step(acc:int, i:int, st:int) -> int =
 fn ob_put_hex16(st:int, v:int) -> int =
   let r = iterate(hex_nib_step, 16, v, st) in st + (r & 0);
 
-effect(write, mmap)
 /// Writes the pending output buffer contents to stdout and resets length.
+effect(write, mmap)
 fn w22_gs_fmt_16aa5b_ob_flush(st:int) -> int =
   let n = w22_gs_fmt_16aa5b_sget(st, 25) in
   let w = sys_write(1, st + 1024, n) in
   w22_gs_fmt_16aa5b_sset(st + (w & 0), 25, 0);
 
-effect(write, mmap)
 /// Formats and flushes the formatter summary report with exit code rc.
+effect(write, mmap)
 fn w22_gs_fmt_16aa5b_emit_report(st:int, rc:int) -> int =
   let s0 = w22_gs_fmt_16aa5b_sset(st, 25, 0) in
   let s1 = w22_gs_fmt_16aa5b_ob_put4(s0, 71, 83, 95, 70) in
@@ -222,8 +222,8 @@ fn buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
 fn w22_gs_fmt_16aa5b_st_check(st:int, cond:int) -> int =
   cond == 1 ? w22_gs_fmt_16aa5b_sset(st, 32, w22_gs_fmt_16aa5b_sget(st, 32) + 1) : w22_gs_fmt_16aa5b_sset(st, 33, w22_gs_fmt_16aa5b_sget(st, 33) + 1);
 
-effect(write, mmap)
 /// Runs the built-in formatter/linter selftest suite and reports pass count.
+effect(write, mmap)
 fn w27_fmt_run_selftest(st:int) -> int =
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 32, 0), 33, 0) in
   let b = s0 + 4096 in
@@ -282,8 +282,8 @@ fn w27_fmt_run_selftest(st:int) -> int =
   let fl = w22_gs_fmt_16aa5b_ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
-effect(read, mmap)
 /// Reads one chunk from stdin into the source buffer until EOF or capacity.
+effect(read, mmap)
 fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
   w22_gs_fmt_16aa5b_sget(st, 24) != 0 ? acc :
   acc >= 1044480 ? (let u = w22_gs_fmt_16aa5b_sset(st, 24, 1) in acc + (u & 0)) :
@@ -298,8 +298,8 @@ fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
   
   (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// Entry point for gs_fmt: handles --selftest or lints/reports on stdin or file.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :

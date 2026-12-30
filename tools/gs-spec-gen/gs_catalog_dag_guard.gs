@@ -216,8 +216,8 @@ effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
   n >= 10 ? emit_b(out, emit_b(out, pos, 48 + ((n / 10) % 10)), 48 + (n % 10)) :
   emit_b(out, pos, 48 + (n <= 0 ? 0 : n));
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point loading catalog DAG, checking acyclicity, and reporting.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   cli_argc() < 3 ? (
     let e = sys_write(2, "GS_DAG=FAIL reason=missing_args\n", 32) in

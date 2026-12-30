@@ -308,8 +308,8 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn gc_run_batch(mem:int) -
     sys_exit((cnt == 0 || had_err != 0 ? 1 : 0) + (st & 0))
   );
 
-effect(mmap, net_tcp, read, write, close, exit_group)
 /// Entry point dispatching single control command or batch mode.
+effect(mmap, net_tcp, read, write, close, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let ac = cli_argc() in

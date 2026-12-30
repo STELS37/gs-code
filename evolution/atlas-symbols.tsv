@@ -12121,48 +12121,48 @@ selfhost-pure-gs/runtime/gs_launcher_p2.gs:516	read_all_file	(path:int, m:int, o
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:530	run_stage_child	(bin:int, in_fd:int, out_fd:int, m:int) -> int	fs_ro, fs_rw, buf, proc, exit_group	Exec a compiler stage binary inside the forked child process.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:536	read_fd_slice	(out_fd:int, off:int, dst:int, len:int, m:int) -> int	fs_ro, buf	Read a bounded byte slice from a stage output file descriptor.
 selfhost-pure-gs/runtime/gs_launcher_p2.gs:543	read_stage_out	(out_fd:int, out_len:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Drain stdout/stderr of a compiler stage into arena memory.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:587	run_stage_parent	(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Wait for a spawned stage child and collect its output.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:599	run_stage_memfd	(bin:int, in_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Run a compiler stage feeding input via anonymous memfd.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:610	write_seg	(fd:int, buf:int, len:int, m:int) -> int	fs_rw, buf	Write a contiguous segment of bytes to a file descriptor.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:616	run_stage_parent_zc	(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Wait for a zero-copy memfd stage child and verify exit status.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:628	run_stage_memfd_zc	(bin:int, in_fd:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Run a compiler stage using zero-copy memfd output.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:638	find_gen_env_step	(c:int, _i:int) -> int	buf	Scan envp entries for the GS_GEN_DIR override.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:647	resolve_gen_dir	(m:int) -> int	buf	Resolve the generated stage binaries directory path.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:654	parse_arg_step	(m:int, _k:int) -> int	fs_rw, buf, exit_group	Parse one CLI argument token into launcher context.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:679	write_all_step	(c:int, _i:int) -> int	fs_rw, buf, exit_group	Write remaining bytes in a loop to a file descriptor.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:689	run_s5_and_write	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 5 and write the final ELF64 output file.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:715	run_s3_s4	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute compiler Stages 3 and 4 in sequence.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:741	imp_line_match	(p:int, n:int, pos:int) -> int	buf	Check whether a line begins with an import statement.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:749	imp_scan_step	(acc:int, _i:int, p:int, n:int) -> int	buf	Scan one line while detecting import directives.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:759	src_has_import	(p:int, n:int) -> int	buf	Check whether a source buffer contains any import directive.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:764	hex_dig	(d:int) -> int	buf	Convert a 4-bit nibble to a lowercase hexadecimal ASCII byte.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:767	fmt_pid_hex_step	(dst:int, i:int, pid:int) -> int	buf	Format a PID nibble as lowercase hexadecimal.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:772	o_cpath	(m:int) -> int	-	Return arena offset for the warm cache file path buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:774	o_chdr	(m:int) -> int	-	Return arena offset for the warm cache entry header.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:776	o_tc_hdr	(m:int) -> int	-	Return arena offset for the toolchain fingerprint header.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:778	o_fp_st	(m:int) -> int	-	Return arena offset for the fstat scratch struct.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:780	o_fp_cur	(m:int) -> int	-	Return arena offset for the current fstat fingerprint buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:782	o_fp_old	(m:int) -> int	-	Return arena offset for the loaded sidecar fingerprint buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:784	o_fp_path	(m:int) -> int	-	Return arena offset for the fstat sidecar path buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:787	hash_mix_byte	(h:int, b:int, prime:int) -> int	buf	Mix a single byte into the 128-bit (h1, h2) hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:792	hash_u64_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix an aligned 8-byte word into the 128-bit hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:798	hash_tail_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix trailing sub-8-byte input into the 128-bit hash state.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:804	hash_buf_pair	(hdr:int, src:int, len:int) -> int	buf	Compute a 128-bit (h1, h2) hash over a byte buffer.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:809	hash_mix_i64	(h:int, v:int, prime:int) -> int	buf	Mix a 64-bit integer into a single hash accumulator.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:815	hash_mix_pair_i64	(hdr:int, v:int) -> int	buf	Mix a 64-bit integer into the 128-bit (h1, h2) hash pair.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:820	fstat_entry	(path:int, st:int, dst:int) -> int	fs_ro, fstat, buf	Collect (ino, size, mtime, ctime) metadata for a path via fstat.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:829	fp_init_path	(d:int) -> int	buf	Initialize the fstat sidecar cache file path.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:835	fp_eq_step	(ok:int, i:int, cur:int, old:int) -> int	buf	Compare one word pair of current vs cached fstat fingerprints.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:840	hash_file_pair	(m:int, path:int, hdr:int) -> int	fs_ro, mmap	Compute a 128-bit hash of a file's contents.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:847	toolchain_hash_pair	(m:int) -> int	fs_ro, fs_rw, fstat, mmap	Compute or load the cached 128-bit toolchain fingerprint.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:866	cache_build_path	(m:int, src:int, src_len:int) -> int	fs_ro, fs_rw, fstat, mmap	Format the warm ELF cache path from the composite 128-bit key.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:879	cache_try_hit	(m:int) -> int	fs_ro, fs_rw, mmap, exit_group	Attempt to serve a compiled ELF64 directly from the warm cache.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:893	cache_store	(m:int, elf_buf:int, elf_len:int) -> int	fs_rw, buf	Atomically store a freshly compiled ELF64 into the warm cache.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:903	run_bundler	(m:int, gd:int, src_path:int) -> int	mmap, fs_ro, fs_rw, proc, exit_group	Invoke the pure-GS bundler when input contains imports.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:921	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:929	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:937	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
-selfhost-pure-gs/runtime/gs_launcher_p2.gs:964	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:587	run_stage_parent	(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Wait for a spawned stage child and collect its output.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:600	run_stage_memfd	(bin:int, in_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Run a compiler stage feeding input via anonymous memfd.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:612	write_seg	(fd:int, buf:int, len:int, m:int) -> int	fs_rw, buf	Write a contiguous segment of bytes to a file descriptor.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:618	run_stage_parent_zc	(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Wait for a zero-copy memfd stage child and verify exit status.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:630	run_stage_memfd_zc	(bin:int, in_fd:int, m:int, out_buf_off:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Run a compiler stage using zero-copy memfd output.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:640	find_gen_env_step	(c:int, _i:int) -> int	buf	Scan envp entries for the GS_GEN_DIR override.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:649	resolve_gen_dir	(m:int) -> int	buf	Resolve the generated stage binaries directory path.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:656	parse_arg_step	(m:int, _k:int) -> int	fs_rw, buf, exit_group	Parse one CLI argument token into launcher context.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:681	write_all_step	(c:int, _i:int) -> int	fs_rw, buf, exit_group	Write remaining bytes in a loop to a file descriptor.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:691	run_s5_and_write	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 5 and write the final ELF64 output file.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:717	run_s3_s4	(m:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute compiler Stages 3 and 4 in sequence.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:743	imp_line_match	(p:int, n:int, pos:int) -> int	buf	Check whether a line begins with an import statement.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:751	imp_scan_step	(acc:int, _i:int, p:int, n:int) -> int	buf	Scan one line while detecting import directives.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:761	src_has_import	(p:int, n:int) -> int	buf	Check whether a source buffer contains any import directive.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:766	hex_dig	(d:int) -> int	buf	Convert a 4-bit nibble to a lowercase hexadecimal ASCII byte.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:769	fmt_pid_hex_step	(dst:int, i:int, pid:int) -> int	buf	Format a PID nibble as lowercase hexadecimal.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:774	o_cpath	(m:int) -> int	-	Return arena offset for the warm cache file path buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:776	o_chdr	(m:int) -> int	-	Return arena offset for the warm cache entry header.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:778	o_tc_hdr	(m:int) -> int	-	Return arena offset for the toolchain fingerprint header.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:780	o_fp_st	(m:int) -> int	-	Return arena offset for the fstat scratch struct.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:782	o_fp_cur	(m:int) -> int	-	Return arena offset for the current fstat fingerprint buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:784	o_fp_old	(m:int) -> int	-	Return arena offset for the loaded sidecar fingerprint buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:786	o_fp_path	(m:int) -> int	-	Return arena offset for the fstat sidecar path buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:789	hash_mix_byte	(h:int, b:int, prime:int) -> int	buf	Mix a single byte into the 128-bit (h1, h2) hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:794	hash_u64_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix an aligned 8-byte word into the 128-bit hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:800	hash_tail_pair_step	(hdr:int, i:int, src:int) -> int	buf	Mix trailing sub-8-byte input into the 128-bit hash state.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:806	hash_buf_pair	(hdr:int, src:int, len:int) -> int	buf	Compute a 128-bit (h1, h2) hash over a byte buffer.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:811	hash_mix_i64	(h:int, v:int, prime:int) -> int	buf	Mix a 64-bit integer into a single hash accumulator.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:817	hash_mix_pair_i64	(hdr:int, v:int) -> int	buf	Mix a 64-bit integer into the 128-bit (h1, h2) hash pair.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:822	fstat_entry	(path:int, st:int, dst:int) -> int	fs_ro, fstat, buf	Collect (ino, size, mtime, ctime) metadata for a path via fstat.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:831	fp_init_path	(d:int) -> int	buf	Initialize the fstat sidecar cache file path.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:837	fp_eq_step	(ok:int, i:int, cur:int, old:int) -> int	buf	Compare one word pair of current vs cached fstat fingerprints.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:842	hash_file_pair	(m:int, path:int, hdr:int) -> int	fs_ro, mmap	Compute a 128-bit hash of a file's contents.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:849	toolchain_hash_pair	(m:int) -> int	fs_ro, fs_rw, fstat, mmap	Compute or load the cached 128-bit toolchain fingerprint.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:868	cache_build_path	(m:int, src:int, src_len:int) -> int	fs_ro, fs_rw, fstat, mmap	Format the warm ELF cache path from the composite 128-bit key.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:881	cache_try_hit	(m:int) -> int	fs_ro, fs_rw, mmap, exit_group	Attempt to serve a compiled ELF64 directly from the warm cache.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:895	cache_store	(m:int, elf_buf:int, elf_len:int) -> int	fs_rw, buf	Atomically store a freshly compiled ELF64 into the warm cache.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:905	run_bundler	(m:int, gd:int, src_path:int) -> int	mmap, fs_ro, fs_rw, proc, exit_group	Invoke the pure-GS bundler when input contains imports.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:923	run_s1_cap	(m:int, s1_in:int, s1_in_len:int, s1_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 1 with dynamic capacity handling.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:931	run_s2_cap	(m:int, s1_out:int, s1_words:int, s2_cap:int) -> int	fs_ro, fs_rw, mmap, proc, exit_group	Execute Stage 2 with dynamic capacity handling.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:939	run_pipeline	(m:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	Orchestrate Stages S1–S5, warm caching, and ELF64 output emission.
+selfhost-pure-gs/runtime/gs_launcher_p2.gs:966	main	(argc_in:int) -> int	fs_ro, fs_rw, fstat, mmap, proc, exit_group	CLI entry point for gs_launcher_p2.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:8	gdb18_lit_cmd_bundle	(b:int) -> int	buf	Writes the 'bundle' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:11	lit_cmd_list_deps	(b:int) -> int	buf	Writes the 'list-deps' subcommand literal into the bundler string buffer.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_driver_bundler.gs:15	gdb18_lit_usage_ld	(b:int) -> int	buf	Implements gdb18 lit usage ld.
@@ -13953,8 +13953,10 @@ src/selfhost/compiler-input.gs:10	ci_total_words	(n:int)->int ensures result	-	R
 src/selfhost/compiler-input.gs:12	ci_decode	(work:ints,input:ints,n:int)->ints	-	Decode raw compiler input slice into working buffer.
 src/selfhost/compiler-input.gs:21	ci_link_words	()->int ensures result	-	another process, packed input copy or additional arena allocation.
 src/selfhost/compiler-input.gs:23	ci_link_copy	(s:ints,i:int,code:ints,start:int)->ints	-	Copy one linked code word into compiler input state.
-src/selfhost/compiler-input.gs:27	ci_link_field	(ok:int,i:int,module:ints,tokens:ints,units:ints,n:int,id:int)->int	-	Validate and link one module metadata field.
-src/selfhost/compiler-input.gs:32	ci_link	(work:ints,code:ints,inventory:ints,module:ints,tokens:ints,units:ints,n:int,isolate:bool)->ints	-	Link decoded compiler input with module, token, and unit tables.
+src/selfhost/compiler-input.gs:27	ci_link_env	(module:ints,tokens:ints,units:ints,nt:int,id:int)->ints	-	Packs module, tokens, units, nt, and id into one link-validation environment.
+src/selfhost/compiler-input.gs:31	ci_env_int_type	(env:ints,t_off:int,u_off:int,a:int,b:int)->bool	-	Checks int type token span inside packed link environment.
+src/selfhost/compiler-input.gs:39	ci_link_field	(ok:int,i:int,env:ints)->int	-	Validate and link one module metadata field.
+src/selfhost/compiler-input.gs:50	ci_link	(work:ints,code:ints,inventory:ints,module:ints,tokens:ints,units:ints,n:int,isolate:bool)->ints	-	Link decoded compiler input with module, token, and unit tables.
 src/selfhost/context-membership.gs:19	cm_sha256_workspace_word	(i:int)->int	-	Computes context-membership cm sha256 workspace word.
 src/selfhost/context-membership.gs:35	cm_seed	(s:ints,i:int)->ints	-	Updates state for context-membership cm seed.
 src/selfhost/context-membership.gs:37	cm_initialize	(s:ints)->ints	-	Computes updated state for context-membership cm initialize.
@@ -15371,156 +15373,178 @@ src/selfhost/sha256.gs:211	sha256_protocol	(s:ints,mode:int,keyBytes:int,dataByt
 src/selfhost/source-arithmetic.gs:8	sa_int_type	(t:ints,u:ints,a:int,b:int) -> bool	-	Returns whether source-arithmetic integer type.
 src/selfhost/source-arithmetic.gs:14	sa_scalar_type	(t:ints,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic scalar type.
 src/selfhost/source-arithmetic.gs:34	sa_parameter	(s:ints,symbol:int) -> int	-	Computes source-arithmetic parameter.
-src/selfhost/source-arithmetic.gs:41	sa_select_param	(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic select param.
+src/selfhost/source-arithmetic.gs:41	sa_select_param	(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int) -> ints	-	Computes updated state for source-arithmetic select param.
 src/selfhost/source-arithmetic.gs:52	sa_equation	(t:ints,u:ints,a:int,b:int) -> bool	-	Returns whether source-arithmetic equation.
-src/selfhost/source-arithmetic.gs:62	sa_select_field	(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic select field.
+src/selfhost/source-arithmetic.gs:62	sa_select_field	(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int) -> ints	-	Computes updated state for source-arithmetic select field.
 src/selfhost/source-arithmetic.gs:75	sa_select_step	(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic select step.
 src/selfhost/source-arithmetic.gs:85	sa_selection_finish	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection finalize.
 src/selfhost/source-arithmetic.gs:93	sa_selection_done	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection done.
-src/selfhost/source-arithmetic.gs:99	sa_select	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic select.
+src/selfhost/source-arithmetic.gs:99	sa_select	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints	-	Computes updated state for source-arithmetic select.
 src/selfhost/source-arithmetic.gs:112	sa_select_owned	(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,id:int) -> ints	-	Computes updated state for source-arithmetic select owned.
-src/selfhost/source-arithmetic.gs:121	sa_select_template	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,id:int,end:int) -> ints	-	Computes updated state for source-arithmetic select template.
-src/selfhost/source-arithmetic.gs:138	sa_row_base	(n:int) -> int ensures result	-	Computes source-arithmetic row base offset.
-src/selfhost/source-arithmetic.gs:140	sa_scope_base	(n:int) -> int ensures result	-	Computes source-arithmetic scope base offset.
-src/selfhost/source-arithmetic.gs:142	sa_symbol_base	(n:int) -> int ensures result	-	Computes source-arithmetic symbol base offset.
-src/selfhost/source-arithmetic.gs:144	sa_graph_words	(n:int) -> int ensures result	-	Computes source-arithmetic graph word count.
-src/selfhost/source-arithmetic.gs:146	sa_row	(s:ints,id:int) -> int	-	Computes source-arithmetic row.
-src/selfhost/source-arithmetic.gs:149	sa_node_id	(s:ints,id:int) -> int	-	Computes source-arithmetic node id.
-src/selfhost/source-arithmetic.gs:153	sa_row_type	(s:ints,row:int) -> int	-	Computes source-arithmetic row type.
-src/selfhost/source-arithmetic.gs:162	sa_node_type	(s:ints,id:int) -> int	-	Computes source-arithmetic node type.
-src/selfhost/source-arithmetic.gs:168	sa_bind	(s:ints,id:int,row:int) -> ints	-	Updates state for source-arithmetic bind.
-src/selfhost/source-arithmetic.gs:173	sa_clear	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic clear.
-src/selfhost/source-arithmetic.gs:178	sa_new_at	(s:ints,id:int,row:int,at:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic new at.
-src/selfhost/source-arithmetic.gs:185	sa_new	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic new.
-src/selfhost/source-arithmetic.gs:191	sa_variable	(s:ints,id:int,param:int,type:int) -> ints	-	Computes updated state for source-arithmetic variable.
-src/selfhost/source-arithmetic.gs:200	sa_decimal_byte	(s:ints,i:int,at:int) -> ints	-	Computes updated state for source-arithmetic decimal byte.
-src/selfhost/source-arithmetic.gs:207	sa_decimal_digit	(s:ints,i:int,u:ints,start:int,at:int,id:int) -> ints	-	Computes updated state for source-arithmetic decimal digit.
-src/selfhost/source-arithmetic.gs:215	sa_decimal	(s:ints,u:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic decimal.
-src/selfhost/source-arithmetic.gs:222	sa_boolean	(u:ints,start:int,end:int) -> int	-	Computes source-arithmetic boolean.
-src/selfhost/source-arithmetic.gs:229	sa_symbol_seek	(node:int,i:int,symbols:ints,n:int,c:int) -> int	-	Computes source-arithmetic symbol seek.
-src/selfhost/source-arithmetic.gs:234	sa_symbol_char	(symbols:ints,node:int,c:int) -> int	-	Runs iteration for source-arithmetic symbol char.
-src/selfhost/source-arithmetic.gs:239	sa_symbol_step	(node:int,i:int,symbols:ints,u:ints,start:int) -> int	-	Computes source-arithmetic symbol step.
-src/selfhost/source-arithmetic.gs:243	sa_text_symbol	(symbols:ints,u:ints,start:int,end:int) -> int	-	Runs iteration for source-arithmetic text symbol.
-src/selfhost/source-arithmetic.gs:248	sa_resolve	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic resolve.
-src/selfhost/source-arithmetic.gs:260	sa_text_hex	(c:int) -> int	-	Computes source-arithmetic text hex digit.
-src/selfhost/source-arithmetic.gs:264	sa_text_escape	(c:int) -> int	-	Computes source-arithmetic text escape.
-src/selfhost/source-arithmetic.gs:269	sa_text_emit	(s:ints,symbols:ints,id:int,unit:int,next:int) -> ints	-	Computes updated state for source-arithmetic text emit.
-src/selfhost/source-arithmetic.gs:276	sa_text_unicode	(s:ints,u:ints,symbols:ints,id:int,at:int,end:int) -> ints	-	Computes updated state for source-arithmetic text unicode.
-src/selfhost/source-arithmetic.gs:284	sa_text_step	(s:ints,i:int,u:ints,symbols:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic text step.
-src/selfhost/source-arithmetic.gs:294	sa_text_finish	(s:ints,id:int,end:int) -> ints	-	Computes updated state for source-arithmetic text finalize.
-src/selfhost/source-arithmetic.gs:301	sa_text_value	(s:ints,u:ints,symbols:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic text value.
-src/selfhost/source-arithmetic.gs:310	sa_path_flush	(s:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic path flush.
-src/selfhost/source-arithmetic.gs:319	sa_path_next	(s:ints) -> ints	-	Updates state for source-arithmetic path next.
-src/selfhost/source-arithmetic.gs:324	sa_path_step	(s:ints,i:int,symbols:ints,u:ints,selection:ints,id:int,start:int) -> ints	-	Computes updated state for source-arithmetic path step.
-src/selfhost/source-arithmetic.gs:332	sa_atom	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:int) -> ints	-	Computes updated state for source-arithmetic atom.
-src/selfhost/source-arithmetic.gs:349	sa_operator	(t:ints,u:ints,token:int,kind:int) -> int	-	Computes source-arithmetic operator.
-src/selfhost/source-arithmetic.gs:360	sa_types_ok	(op:int,a:int,b:int) -> bool	-	Returns whether source-arithmetic types check ok status.
-src/selfhost/source-arithmetic.gs:367	sa_operation	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic operation.
-src/selfhost/source-arithmetic.gs:376	sa_conditional	(s:ints,id:int,a:int,b:int,c:int) -> ints	-	Computes updated state for source-arithmetic conditional.
-src/selfhost/source-arithmetic.gs:388	sa_scope_bind	(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints	-	Computes updated state for source-arithmetic scope bind.
-src/selfhost/source-arithmetic.gs:397	sa_scope_pop	(s:ints,i:int,p:ints,symbols:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic scope pop.
-src/selfhost/source-arithmetic.gs:409	sa_scope_finish	(s:ints,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic scope finalize.
-src/selfhost/source-arithmetic.gs:415	sa_scope	(s:ints,p:ints,symbols:ints,id:int,head:int,body:int,count:int,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic scope.
-src/selfhost/source-arithmetic.gs:425	sa_call_argument	(s:ints,i:int,p:ints,n:int,id:int,row:int,count:int) -> ints	-	Computes updated state for source-arithmetic call argument.
-src/selfhost/source-arithmetic.gs:436	sa_call_done	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic call done.
-src/selfhost/source-arithmetic.gs:441	sa_call	(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int,head:int,count:int,n:int) -> ints	-	Computes updated state for source-arithmetic call.
-src/selfhost/source-arithmetic.gs:454	sa_sequence_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic sequence opcode.
-src/selfhost/source-arithmetic.gs:468	sa_sequence_link	(s:ints,id:int,p:ints,at:int,integerOnly:bool) -> ints	-	Computes updated state for source-arithmetic sequence link.
-src/selfhost/source-arithmetic.gs:483	sa_generic_sequence_link	(s:ints,id:int,p:ints,at:int) -> ints	-	Computes updated state for source-arithmetic generic sequence link.
-src/selfhost/source-arithmetic.gs:494	sa_sequence_arg	(p:ints,n:int,head:int,index:int) -> int	-	Computes source-arithmetic sequence arg.
-src/selfhost/source-arithmetic.gs:500	sa_sequence_call	(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int,integerOnly:bool) -> ints	-	Computes updated state for source-arithmetic sequence call.
-src/selfhost/source-arithmetic.gs:517	sa_primitive_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic primitive opcode.
-src/selfhost/source-arithmetic.gs:548	sa_record_link	(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints	-	Computes updated state for source-arithmetic record link.
-src/selfhost/source-arithmetic.gs:559	sa_record_call	(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints	-	Computes updated state for source-arithmetic record call.
-src/selfhost/source-arithmetic.gs:572	sa_case_search	(row:int,i:int,s:ints,label:int) -> int	-	Computes source-arithmetic case search.
-src/selfhost/source-arithmetic.gs:577	sa_variant_member	(s:ints,type:int,label:int) -> bool	-	Returns whether source-arithmetic variant member.
-src/selfhost/source-arithmetic.gs:583	sa_choice_call	(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints	-	Computes updated state for source-arithmetic choice call.
-src/selfhost/source-arithmetic.gs:601	sa_match_binder_row	(s:ints,id:int,symbol:int,subject:int,label:int,test:int) -> ints	-	Computes updated state for source-arithmetic match binder row.
-src/selfhost/source-arithmetic.gs:608	sa_match_bind	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic match bind.
-src/selfhost/source-arithmetic.gs:620	sa_match_seen	(head:int,i:int,p:ints,symbols:ints,n:int,start:int,label:int) -> int	-	Computes source-arithmetic match seen.
-src/selfhost/source-arithmetic.gs:626	sa_match_arm_row	(s:ints,id:int,binder:int,body:int,previous:int,symbol:int,binderNode:int) -> ints	-	Computes updated state for source-arithmetic match arm row.
-src/selfhost/source-arithmetic.gs:634	sa_match_arm	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic match arm.
-src/selfhost/source-arithmetic.gs:649	sa_match_result	(s:ints,p:ints,id:int,at:int) -> ints	-	Computes updated state for source-arithmetic match result.
-src/selfhost/source-arithmetic.gs:658	sa_iteration_name	(t:ints,u:ints,token:int) -> bool	-	Returns whether source-arithmetic iteration name.
-src/selfhost/source-arithmetic.gs:665	sa_iteration_reference	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic iteration reference.
-src/selfhost/source-arithmetic.gs:672	sa_iteration_finish	(s:ints,p:ints,n:int,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic iteration finalize.
-src/selfhost/source-arithmetic.gs:683	sa_iteration_call	(s:ints,p:ints,n:int,id:int,head:int,argc:int) -> ints	-	Computes updated state for source-arithmetic iteration call.
-src/selfhost/source-arithmetic.gs:693	sa_lower_noncall_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower noncall step.
-src/selfhost/source-arithmetic.gs:715	sa_lower_call_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower call step.
-src/selfhost/source-arithmetic.gs:738	sa_lower_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower step.
-src/selfhost/source-arithmetic.gs:744	sa_lower_done	(s:ints,root:int) -> ints	-	Computes updated state for source-arithmetic lower done.
-src/selfhost/source-arithmetic.gs:758	sa_shape_base	(s:ints) -> int ensures result	-	Computes source-arithmetic shape base offset.
-src/selfhost/source-arithmetic.gs:760	sa_shape_node	(s:ints,id:int) -> int ensures result	-	Computes source-arithmetic shape node.
-src/selfhost/source-arithmetic.gs:762	sa_shape_fact	(s:ints,id:int,slot:int) -> int	-	Computes source-arithmetic shape fact.
-src/selfhost/source-arithmetic.gs:765	sa_shape_set	(s:ints,id:int,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape set.
-src/selfhost/source-arithmetic.gs:769	sa_shape_state	(s:ints,slot:int) -> int	-	Computes source-arithmetic shape state.
-src/selfhost/source-arithmetic.gs:772	sa_shape_save	(s:ints,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape save.
-src/selfhost/source-arithmetic.gs:777	sa_type_head	(t:ints,u:ints,i:int) -> int	-	Computes source-arithmetic type head.
-src/selfhost/source-arithmetic.gs:782	sa_name_order_step	(order:int,i:int,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order step.
-src/selfhost/source-arithmetic.gs:788	sa_name_order	(t:ints,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order.
-src/selfhost/source-arithmetic.gs:795	sa_shape_seek	(s:ints,i:int,t:ints,u:ints,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape seek.
-src/selfhost/source-arithmetic.gs:802	sa_shape_link	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape link.
-src/selfhost/source-arithmetic.gs:809	sa_shape_insert	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape insert.
-src/selfhost/source-arithmetic.gs:817	sa_shape_alloc	(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape allocate.
-src/selfhost/source-arithmetic.gs:827	sa_shape_after_type	(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape after type.
-src/selfhost/source-arithmetic.gs:836	sa_shape_type_step	(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape type step.
-src/selfhost/source-arithmetic.gs:844	sa_shape_close	(s:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape close.
-src/selfhost/source-arithmetic.gs:851	sa_shape_parse_step	(s:ints,i:int,t:ints,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic shape parse step.
-src/selfhost/source-arithmetic.gs:866	sa_shape_parse	(s:ints,t:ints,u:ints,symbols:ints,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic shape parse.
-src/selfhost/source-arithmetic.gs:877	sa_shape_lane	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape lane.
-src/selfhost/source-arithmetic.gs:884	sa_shape_bool_value	(s:ints,lane:int) -> ints	-	Computes updated state for source-arithmetic shape boolean value.
-src/selfhost/source-arithmetic.gs:889	sa_shape_bool	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape boolean.
-src/selfhost/source-arithmetic.gs:894	sa_shape_recipe	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape recipe.
-src/selfhost/source-arithmetic.gs:899	sa_shape_enter_child	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter child.
-src/selfhost/source-arithmetic.gs:905	sa_shape_enter_choice	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter choice.
-src/selfhost/source-arithmetic.gs:910	sa_shape_region_done	(s:ints,id:int,type:int,pointer:int) -> ints	-	Computes updated state for source-arithmetic shape region done.
-src/selfhost/source-arithmetic.gs:915	sa_shape_region	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape region.
-src/selfhost/source-arithmetic.gs:920	sa_shape_enter	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape enter.
-src/selfhost/source-arithmetic.gs:932	sa_shape_record_member	(s:ints,parent:int,label:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape record member.
-src/selfhost/source-arithmetic.gs:938	sa_shape_small_int_bytes	(s:ints,at:int,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer bytes.
-src/selfhost/source-arithmetic.gs:945	sa_shape_small_int	(s:ints,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer.
-src/selfhost/source-arithmetic.gs:950	sa_shape_variant_pick	(s:ints,parent:int,item:int,condition:int) -> ints	-	Computes updated state for source-arithmetic shape variant pick.
-src/selfhost/source-arithmetic.gs:956	sa_shape_variant_condition	(s:ints,parent:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape variant condition.
-src/selfhost/source-arithmetic.gs:962	sa_shape_variant_member	(s:ints,parent:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic shape variant member.
-src/selfhost/source-arithmetic.gs:970	sa_shape_member	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape member.
-src/selfhost/source-arithmetic.gs:977	sa_shape_leave_next	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave next.
-src/selfhost/source-arithmetic.gs:983	sa_shape_leave	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave.
-src/selfhost/source-arithmetic.gs:989	sa_shape_build_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic shape build step.
-src/selfhost/source-arithmetic.gs:997	sa_shape_build	(s:ints,param:int) -> ints	-	Computes updated state for source-arithmetic shape build.
-src/selfhost/source-arithmetic.gs:1006	sa_shape_bind_param	(s:ints,param:int,root:int) -> ints	-	Computes updated state for source-arithmetic shape bind param.
-src/selfhost/source-arithmetic.gs:1013	sa_shape_param	(s:ints,i:int,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic shape param.
-src/selfhost/source-arithmetic.gs:1020	sa_root_prepare	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:int) -> ints	-	Computes updated state for source-arithmetic root prepare.
-src/selfhost/source-arithmetic.gs:1027	sa_lower_core	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints,template:int) -> ints	-	Computes updated state for source-arithmetic lower core.
-src/selfhost/source-arithmetic.gs:1044	sa_lower	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower.
-src/selfhost/source-arithmetic.gs:1051	sa_live_operand	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic live operand.
-src/selfhost/source-arithmetic.gs:1060	sa_live_guard	(s:ints,binder:int) -> ints	-	Updates state for source-arithmetic live guard.
-src/selfhost/source-arithmetic.gs:1065	sa_live_match_arm	(s:ints,at:int) -> ints	-	Computes updated state for source-arithmetic live match arm.
-src/selfhost/source-arithmetic.gs:1073	sa_live_step	(s:ints,i:int,count:int) -> ints	-	Computes updated state for source-arithmetic live step.
-src/selfhost/source-arithmetic.gs:1089	sa_template_live	(s:ints) -> ints	-	Computes updated state for source-arithmetic template live.
-src/selfhost/source-arithmetic.gs:1099	sa_observe_next	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe next.
-src/selfhost/source-arithmetic.gs:1105	sa_observe_enter	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe enter.
-src/selfhost/source-arithmetic.gs:1111	sa_observe_find_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe find step.
-src/selfhost/source-arithmetic.gs:1121	sa_observe_mark_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe mark step.
-src/selfhost/source-arithmetic.gs:1128	sa_observe_member	(s:ints,id:int,child:int) -> ints	-	Computes updated state for source-arithmetic observe member.
-src/selfhost/source-arithmetic.gs:1138	sa_observe_walk_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe walk step.
-src/selfhost/source-arithmetic.gs:1145	sa_observe_select_word	(s:ints,condition:int,yes:int,no:int) -> ints	-	Updates state for source-arithmetic observe select word.
-src/selfhost/source-arithmetic.gs:1150	sa_observe_boolean	(s:ints,condition:int) -> ints	-	Computes updated state for source-arithmetic observe boolean.
-src/selfhost/source-arithmetic.gs:1155	sa_observe_tag_value	(s:ints,child:int,ordinal:int,condition:int) -> ints	-	Computes updated state for source-arithmetic observe tag value.
-src/selfhost/source-arithmetic.gs:1163	sa_observe_tag_step	(s:ints,i:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag step.
-src/selfhost/source-arithmetic.gs:1173	sa_observe_tag	(s:ints,id:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag.
-src/selfhost/source-arithmetic.gs:1180	sa_observe_finish	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe finalize.
-src/selfhost/source-arithmetic.gs:1190	sa_observe_tag_done	(s:ints) -> ints	-	Updates state for source-arithmetic observe tag done.
-src/selfhost/source-arithmetic.gs:1195	sa_observe_path	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe path.
-src/selfhost/source-arithmetic.gs:1203	sa_observe_choose	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe choose.
-src/selfhost/source-arithmetic.gs:1210	sa_observe_defaults	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe defaults.
-src/selfhost/source-arithmetic.gs:1219	sa_observe_complete	(s:ints) -> ints	-	Updates state for source-arithmetic observe complete.
-src/selfhost/source-arithmetic.gs:1224	sa_observe_result	(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic observe result.
-src/selfhost/source-arithmetic.gs:1231	sa_lower_template	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower template.
-src/selfhost/source-arithmetic.gs:1237	frontend_selection_base	(n:int) -> int ensures result	-	Computes frontend layout selection base offset.
-src/selfhost/source-arithmetic.gs:1239	frontend_selection_words	(n:int) -> int ensures result	-	Computes frontend layout selection word count.
-src/selfhost/source-arithmetic.gs:1241	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
-src/selfhost/source-arithmetic.gs:1243	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
-src/selfhost/source-arithmetic.gs:1245	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
+src/selfhost/source-arithmetic.gs:120	sa_select_template	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic select template.
+src/selfhost/source-arithmetic.gs:137	sa_row_base	(n:int) -> int ensures result	-	Computes source-arithmetic row base offset.
+src/selfhost/source-arithmetic.gs:139	sa_scope_base	(n:int) -> int ensures result	-	Computes source-arithmetic scope base offset.
+src/selfhost/source-arithmetic.gs:141	sa_symbol_base	(n:int) -> int ensures result	-	Computes source-arithmetic symbol base offset.
+src/selfhost/source-arithmetic.gs:143	sa_graph_words	(n:int) -> int ensures result	-	Computes source-arithmetic graph word count.
+src/selfhost/source-arithmetic.gs:145	sa_row	(s:ints,id:int) -> int	-	Computes source-arithmetic row.
+src/selfhost/source-arithmetic.gs:148	sa_node_id	(s:ints,id:int) -> int	-	Computes source-arithmetic node id.
+src/selfhost/source-arithmetic.gs:152	sa_row_type	(s:ints,row:int) -> int	-	Computes source-arithmetic row type.
+src/selfhost/source-arithmetic.gs:161	sa_node_type	(s:ints,id:int) -> int	-	Computes source-arithmetic node type.
+src/selfhost/source-arithmetic.gs:167	sa_bind	(s:ints,id:int,row:int) -> ints	-	Updates state for source-arithmetic bind.
+src/selfhost/source-arithmetic.gs:172	sa_clear	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic clear.
+src/selfhost/source-arithmetic.gs:177	sa_new_at	(s:ints,id:int,row:int,at:int,op:int,a:int) -> ints	-	Computes updated state for source-arithmetic new at.
+src/selfhost/source-arithmetic.gs:184	sa_new	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic new.
+src/selfhost/source-arithmetic.gs:190	sa_variable	(s:ints,id:int,param:int,type:int) -> ints	-	Computes updated state for source-arithmetic variable.
+src/selfhost/source-arithmetic.gs:199	sa_decimal_byte	(s:ints,i:int,at:int) -> ints	-	Computes updated state for source-arithmetic decimal byte.
+src/selfhost/source-arithmetic.gs:206	sa_decimal_digit	(s:ints,i:int,u:ints) -> ints	-	Computes updated state for source-arithmetic decimal digit.
+src/selfhost/source-arithmetic.gs:214	sa_decimal	(s:ints,u:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic decimal.
+src/selfhost/source-arithmetic.gs:220	sa_boolean	(u:ints,start:int,end:int) -> int	-	Computes source-arithmetic boolean.
+src/selfhost/source-arithmetic.gs:227	sa_symbol_seek	(node:int,i:int,symbols:ints,n:int,c:int) -> int	-	Computes source-arithmetic symbol seek.
+src/selfhost/source-arithmetic.gs:232	sa_symbol_char	(symbols:ints,node:int,c:int) -> int	-	Runs iteration for source-arithmetic symbol char.
+src/selfhost/source-arithmetic.gs:237	sa_symbol_step	(node:int,i:int,symbols:ints,u:ints,start:int) -> int	-	Computes source-arithmetic symbol step.
+src/selfhost/source-arithmetic.gs:241	sa_text_symbol	(symbols:ints,u:ints,start:int,end:int) -> int	-	Runs iteration for source-arithmetic text symbol.
+src/selfhost/source-arithmetic.gs:246	sa_resolve	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic resolve.
+src/selfhost/source-arithmetic.gs:258	sa_text_hex	(c:int) -> int	-	Computes source-arithmetic text hex digit.
+src/selfhost/source-arithmetic.gs:262	sa_text_escape	(c:int) -> int	-	Computes source-arithmetic text escape.
+src/selfhost/source-arithmetic.gs:267	sa_text_emit	(s:ints,symbols:ints,id:int,unit:int,next:int) -> ints	-	Computes updated state for source-arithmetic text emit.
+src/selfhost/source-arithmetic.gs:274	sa_text_unicode	(s:ints,u:ints,symbols:ints,id:int,at:int,end:int) -> ints	-	Computes updated state for source-arithmetic text unicode.
+src/selfhost/source-arithmetic.gs:282	sa_text_step	(s:ints,i:int,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic text step.
+src/selfhost/source-arithmetic.gs:292	sa_text_finish	(s:ints,id:int,end:int) -> ints	-	Computes updated state for source-arithmetic text finalize.
+src/selfhost/source-arithmetic.gs:299	sa_text_value	(s:ints,u:ints,symbols:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic text value.
+src/selfhost/source-arithmetic.gs:306	sa_path_flush	(s:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic path flush.
+src/selfhost/source-arithmetic.gs:315	sa_path_next	(s:ints) -> ints	-	Updates state for source-arithmetic path next.
+src/selfhost/source-arithmetic.gs:320	sa_path_step	(s:ints,i:int,symbols:ints,u:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic path step.
+src/selfhost/source-arithmetic.gs:328	sa_atom	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic atom.
+src/selfhost/source-arithmetic.gs:344	sa_operator	(t:ints,u:ints,token:int,kind:int) -> int	-	Computes source-arithmetic operator.
+src/selfhost/source-arithmetic.gs:355	sa_types_ok	(op:int,a:int,b:int) -> bool	-	Returns whether source-arithmetic types check ok status.
+src/selfhost/source-arithmetic.gs:362	sa_operation	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic operation.
+src/selfhost/source-arithmetic.gs:371	sa_conditional	(s:ints,id:int,a:int,b:int,c:int) -> ints	-	Computes updated state for source-arithmetic conditional.
+src/selfhost/source-arithmetic.gs:383	sa_scope_bind	(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints	-	Computes updated state for source-arithmetic scope bind.
+src/selfhost/source-arithmetic.gs:392	sa_scope_pop	(s:ints,i:int,p:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic scope pop.
+src/selfhost/source-arithmetic.gs:404	sa_scope_finish	(s:ints,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic scope finalize.
+src/selfhost/source-arithmetic.gs:410	sa_scope	(s:ints,p:ints,symbols:ints,id:int,head:int,body:int) -> ints	-	Computes updated state for source-arithmetic scope.
+src/selfhost/source-arithmetic.gs:420	sa_call_argument	(s:ints,i:int,p:ints) -> ints	-	Computes updated state for source-arithmetic call argument.
+src/selfhost/source-arithmetic.gs:431	sa_call_done	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic call done.
+src/selfhost/source-arithmetic.gs:436	sa_call	(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int) -> ints	-	Computes updated state for source-arithmetic call.
+src/selfhost/source-arithmetic.gs:448	sa_sequence_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic sequence opcode.
+src/selfhost/source-arithmetic.gs:462	sa_sequence_link	(s:ints,id:int,p:ints,at:int,integerOnly:bool) -> ints	-	Computes updated state for source-arithmetic sequence link.
+src/selfhost/source-arithmetic.gs:477	sa_generic_sequence_link	(s:ints,id:int,p:ints,at:int) -> ints	-	Computes updated state for source-arithmetic generic sequence link.
+src/selfhost/source-arithmetic.gs:488	sa_sequence_arg	(p:ints,n:int,head:int,index:int) -> int	-	Computes source-arithmetic sequence arg.
+src/selfhost/source-arithmetic.gs:494	sa_sequence_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic sequence call.
+src/selfhost/source-arithmetic.gs:511	sa_primitive_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic primitive opcode.
+src/selfhost/source-arithmetic.gs:542	sa_record_link	(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints	-	Computes updated state for source-arithmetic record link.
+src/selfhost/source-arithmetic.gs:553	sa_record_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic record call.
+src/selfhost/source-arithmetic.gs:566	sa_case_search	(row:int,i:int,s:ints,label:int) -> int	-	Computes source-arithmetic case search.
+src/selfhost/source-arithmetic.gs:571	sa_variant_member	(s:ints,type:int,label:int) -> bool	-	Returns whether source-arithmetic variant member.
+src/selfhost/source-arithmetic.gs:577	sa_choice_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic choice call.
+src/selfhost/source-arithmetic.gs:595	sa_match_binder_row	(s:ints,id:int,symbol:int,subject:int,label:int,test:int) -> ints	-	Computes updated state for source-arithmetic match binder row.
+src/selfhost/source-arithmetic.gs:602	sa_match_bind	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match bind.
+src/selfhost/source-arithmetic.gs:614	sa_match_seen	(head:int,i:int,p:ints,symbols:ints,s:ints) -> int	-	Computes source-arithmetic match seen.
+src/selfhost/source-arithmetic.gs:620	sa_match_arm_row	(s:ints,id:int,binder:int,body:int,previous:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic match arm row.
+src/selfhost/source-arithmetic.gs:628	sa_match_arm	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match arm.
+src/selfhost/source-arithmetic.gs:643	sa_match_result	(s:ints,p:ints,id:int,at:int) -> ints	-	Computes updated state for source-arithmetic match result.
+src/selfhost/source-arithmetic.gs:652	sa_iteration_name	(t:ints,u:ints,token:int) -> bool	-	Returns whether source-arithmetic iteration name.
+src/selfhost/source-arithmetic.gs:659	sa_iteration_reference	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic iteration reference.
+src/selfhost/source-arithmetic.gs:666	sa_iteration_finish	(s:ints,p:ints,n:int,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic iteration finalize.
+src/selfhost/source-arithmetic.gs:677	sa_iteration_call	(s:ints,p:ints,n:int,id:int,head:int,argc:int) -> ints	-	Computes updated state for source-arithmetic iteration call.
+src/selfhost/source-arithmetic.gs:686	sa_lower_noncall_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower noncall step.
+src/selfhost/source-arithmetic.gs:707	sa_lower_call_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower call step.
+src/selfhost/source-arithmetic.gs:730	sa_lower_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower step.
+src/selfhost/source-arithmetic.gs:736	sa_lower_done	(s:ints,root:int) -> ints	-	Computes updated state for source-arithmetic lower done.
+src/selfhost/source-arithmetic.gs:750	sa_shape_base	(s:ints) -> int ensures result	-	Computes source-arithmetic shape base offset.
+src/selfhost/source-arithmetic.gs:752	sa_shape_node	(s:ints,id:int) -> int ensures result	-	Computes source-arithmetic shape node.
+src/selfhost/source-arithmetic.gs:754	sa_shape_fact	(s:ints,id:int,slot:int) -> int	-	Computes source-arithmetic shape fact.
+src/selfhost/source-arithmetic.gs:757	sa_shape_set	(s:ints,id:int,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape set.
+src/selfhost/source-arithmetic.gs:761	sa_shape_state	(s:ints,slot:int) -> int	-	Computes source-arithmetic shape state.
+src/selfhost/source-arithmetic.gs:764	sa_shape_save	(s:ints,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape save.
+src/selfhost/source-arithmetic.gs:769	sa_type_head	(t:ints,u:ints,i:int) -> int	-	Computes source-arithmetic type head.
+src/selfhost/source-arithmetic.gs:774	sa_name_order_step	(order:int,i:int,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order step.
+src/selfhost/source-arithmetic.gs:780	sa_name_order	(t:ints,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order.
+src/selfhost/source-arithmetic.gs:787	sa_shape_seek	(s:ints,i:int,t:ints,u:ints,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape seek.
+src/selfhost/source-arithmetic.gs:794	sa_shape_link	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape link.
+src/selfhost/source-arithmetic.gs:801	sa_shape_insert	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape insert.
+src/selfhost/source-arithmetic.gs:809	sa_shape_alloc	(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape allocate.
+src/selfhost/source-arithmetic.gs:819	sa_shape_after_type	(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape after type.
+src/selfhost/source-arithmetic.gs:828	sa_shape_type_step	(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape type step.
+src/selfhost/source-arithmetic.gs:836	sa_shape_close	(s:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape close.
+src/selfhost/source-arithmetic.gs:843	sa_shape_parse_step	(s:ints,i:int,t:ints,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic shape parse step.
+src/selfhost/source-arithmetic.gs:858	sa_shape_parse	(s:ints,t:ints,u:ints,symbols:ints,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic shape parse.
+src/selfhost/source-arithmetic.gs:869	sa_shape_lane	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape lane.
+src/selfhost/source-arithmetic.gs:876	sa_shape_bool_value	(s:ints,lane:int) -> ints	-	Computes updated state for source-arithmetic shape boolean value.
+src/selfhost/source-arithmetic.gs:881	sa_shape_bool	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape boolean.
+src/selfhost/source-arithmetic.gs:886	sa_shape_recipe	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape recipe.
+src/selfhost/source-arithmetic.gs:891	sa_shape_enter_child	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter child.
+src/selfhost/source-arithmetic.gs:897	sa_shape_enter_choice	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter choice.
+src/selfhost/source-arithmetic.gs:902	sa_shape_region_done	(s:ints,id:int,type:int,pointer:int) -> ints	-	Computes updated state for source-arithmetic shape region done.
+src/selfhost/source-arithmetic.gs:907	sa_shape_region	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape region.
+src/selfhost/source-arithmetic.gs:912	sa_shape_enter	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape enter.
+src/selfhost/source-arithmetic.gs:924	sa_shape_record_member	(s:ints,parent:int,label:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape record member.
+src/selfhost/source-arithmetic.gs:930	sa_shape_small_int_bytes	(s:ints,at:int,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer bytes.
+src/selfhost/source-arithmetic.gs:937	sa_shape_small_int	(s:ints,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer.
+src/selfhost/source-arithmetic.gs:942	sa_shape_variant_pick	(s:ints,parent:int,item:int,condition:int) -> ints	-	Computes updated state for source-arithmetic shape variant pick.
+src/selfhost/source-arithmetic.gs:948	sa_shape_variant_condition	(s:ints,parent:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape variant condition.
+src/selfhost/source-arithmetic.gs:954	sa_shape_variant_member	(s:ints,parent:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic shape variant member.
+src/selfhost/source-arithmetic.gs:962	sa_shape_member	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape member.
+src/selfhost/source-arithmetic.gs:969	sa_shape_leave_next	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave next.
+src/selfhost/source-arithmetic.gs:975	sa_shape_leave	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave.
+src/selfhost/source-arithmetic.gs:981	sa_shape_build_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic shape build step.
+src/selfhost/source-arithmetic.gs:989	sa_shape_build	(s:ints,param:int) -> ints	-	Computes updated state for source-arithmetic shape build.
+src/selfhost/source-arithmetic.gs:998	sa_shape_bind_param	(s:ints,param:int,root:int) -> ints	-	Computes updated state for source-arithmetic shape bind param.
+src/selfhost/source-arithmetic.gs:1005	sa_shape_param	(s:ints,i:int,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic shape param.
+src/selfhost/source-arithmetic.gs:1012	sa_root_prepare	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:int) -> ints	-	Computes updated state for source-arithmetic root prepare.
+src/selfhost/source-arithmetic.gs:1019	sa_lower_core	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower core.
+src/selfhost/source-arithmetic.gs:1036	sa_lower	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower.
+src/selfhost/source-arithmetic.gs:1043	sa_live_operand	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic live operand.
+src/selfhost/source-arithmetic.gs:1052	sa_live_guard	(s:ints,binder:int) -> ints	-	Updates state for source-arithmetic live guard.
+src/selfhost/source-arithmetic.gs:1057	sa_live_match_arm	(s:ints,at:int) -> ints	-	Computes updated state for source-arithmetic live match arm.
+src/selfhost/source-arithmetic.gs:1065	sa_live_step	(s:ints,i:int,count:int) -> ints	-	Computes updated state for source-arithmetic live step.
+src/selfhost/source-arithmetic.gs:1081	sa_template_live	(s:ints) -> ints	-	Computes updated state for source-arithmetic template live.
+src/selfhost/source-arithmetic.gs:1091	sa_observe_next	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe next.
+src/selfhost/source-arithmetic.gs:1097	sa_observe_enter	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe enter.
+src/selfhost/source-arithmetic.gs:1103	sa_observe_find_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe find step.
+src/selfhost/source-arithmetic.gs:1113	sa_observe_mark_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe mark step.
+src/selfhost/source-arithmetic.gs:1120	sa_observe_member	(s:ints,id:int,child:int) -> ints	-	Computes updated state for source-arithmetic observe member.
+src/selfhost/source-arithmetic.gs:1130	sa_observe_walk_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe walk step.
+src/selfhost/source-arithmetic.gs:1137	sa_observe_select_word	(s:ints,condition:int,yes:int,no:int) -> ints	-	Updates state for source-arithmetic observe select word.
+src/selfhost/source-arithmetic.gs:1142	sa_observe_boolean	(s:ints,condition:int) -> ints	-	Computes updated state for source-arithmetic observe boolean.
+src/selfhost/source-arithmetic.gs:1147	sa_observe_tag_value	(s:ints,child:int,ordinal:int,condition:int) -> ints	-	Computes updated state for source-arithmetic observe tag value.
+src/selfhost/source-arithmetic.gs:1155	sa_observe_tag_step	(s:ints,i:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag step.
+src/selfhost/source-arithmetic.gs:1165	sa_observe_tag	(s:ints,id:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag.
+src/selfhost/source-arithmetic.gs:1172	sa_observe_finish	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe finalize.
+src/selfhost/source-arithmetic.gs:1182	sa_observe_tag_done	(s:ints) -> ints	-	Updates state for source-arithmetic observe tag done.
+src/selfhost/source-arithmetic.gs:1187	sa_observe_path	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe path.
+src/selfhost/source-arithmetic.gs:1195	sa_observe_choose	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe choose.
+src/selfhost/source-arithmetic.gs:1202	sa_observe_defaults	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe defaults.
+src/selfhost/source-arithmetic.gs:1211	sa_observe_complete	(s:ints) -> ints	-	Updates state for source-arithmetic observe complete.
+src/selfhost/source-arithmetic.gs:1216	sa_observe_result	(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic observe result.
+src/selfhost/source-arithmetic.gs:1223	sa_lower_template	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower template.
+src/selfhost/source-arithmetic.gs:1234	sa_divrem_contract_version	() -> int ensures result	-	Returns the version tag for the div/rem semantic-to-graph ID contract.
+src/selfhost/source-arithmetic.gs:1237	sa_op_div_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer division (/).
+src/selfhost/source-arithmetic.gs:1240	sa_op_rem_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer remainder (%).
+src/selfhost/source-arithmetic.gs:1243	sa_target_div_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer division quotient (19).
+src/selfhost/source-arithmetic.gs:1246	sa_target_rem_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer remainder (20).
+src/selfhost/source-arithmetic.gs:1249	sa_is_divrem_graph_id	(op:int) -> bool ensures result	-	Returns whether a source graph op ID is a reserved div/rem operation (62 or 63).
+src/selfhost/source-arithmetic.gs:1252	sa_is_legacy_collision_id	(op:int) -> bool	-	Returns whether an op ID belongs to the preserved legacy collision set (11/12/19/20).
+src/selfhost/source-arithmetic.gs:1257	sa_divrem_target_lane	(op:int) -> int	-	Maps a reserved div/rem source graph ID (62->19, 63->20) to its target scalar DAG lane; 0 otherwise.
+src/selfhost/source-arithmetic.gs:1262	sa_divrem_domain_ok	(op:int,a:int,b:int) -> bool	-	Returns whether operand scalar types (a,b) match the exact div/rem domain (int,int -> int).
+src/selfhost/source-arithmetic.gs:1267	sa_divrem_emit_allowed	(op:int,a:int,b:int) -> bool	-	Validates a div/rem crosswalk candidate before emission: reserved ID, exact int/int domain, non-zero lane.
+src/selfhost/source-arithmetic.gs:1272	frontend_selection_base	(n:int) -> int ensures result	-	Computes frontend layout selection base offset.
+src/selfhost/source-arithmetic.gs:1274	frontend_selection_words	(n:int) -> int ensures result	-	Computes frontend layout selection word count.
+src/selfhost/source-arithmetic.gs:1276	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
+src/selfhost/source-arithmetic.gs:1278	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
+src/selfhost/source-arithmetic.gs:1280	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
+src/selfhost/source-arithmetic.gs:1283	sa_dec_is_digit	(c:int) -> bool	-	Returns true iff code point c is an ASCII decimal digit ('0'..'9').
+src/selfhost/source-arithmetic.gs:1288	sa_dec_max_last_digit	(neg_unary:bool) -> int	-	8 inside signed_min_unary_context (allowing INT64_MIN), else 7 (INT64_MAX).
+src/selfhost/source-arithmetic.gs:1292	sa_dec_can_append	(acc:int,d:int,neg_unary:bool) -> bool	-	Overflow-free admission check before accumulating acc*10 + (d-48) for signed 64-bit words.
+src/selfhost/source-arithmetic.gs:1299	sa_dec_admit_kind	(valid_digits:bool,in_range:bool,legacy_outside:bool) -> int	-	1=ADMIT_EXACT_I64, 2=REJECT_MALFORMED, 3=REJECT_OUTSIDE_STRICT, 4=HOLD_LEGACY_OUTSIDE_PROFILE.
+src/selfhost/source-arithmetic.gs:1305	sa_dec_word_preserve_ok	(word:int,neg_unary:bool) -> bool	-	Confirms exact 64-bit word preservation across source->graph->target literal roles.
+src/selfhost/source-arithmetic.gs:1309	sa_dec_profile_selftest_ok	() -> bool	-	Self-check for scalar graph decimal literal admission profile and 64-bit boundary preservation.
+src/selfhost/source-arithmetic.gs:1327	sa_proj_token_to_src_id	(tok_len:int,tok_ch:int) -> int	-	Maps an exact single-unit binary slash (47) or percent (37) token to reserved source ID 62 or 63.
+src/selfhost/source-arithmetic.gs:1331	sa_proj_src_to_target_lane	(src_id:int) -> int	-	Projects reserved div/rem source graph IDs (62->19, 63->20) to checked target scalar DAG lanes.
+src/selfhost/source-arithmetic.gs:1335	sa_proj_node_ok	(src_id:int,ty_a:int,ty_b:int,ty_out:int,arity:int) -> bool	-	Checks exact int,int->int (type tag 1) and arity-2 contract for a reserved div/rem source node.
+src/selfhost/source-arithmetic.gs:1339	sa_proj_row_live_ok	(id:int,a:int,b:int,live_a:int,live_b:int) -> bool	-	Checks backward topological operand references and liveness bounds for a projected div/rem row.
+src/selfhost/source-arithmetic.gs:1343	sa_proj_legacy_unchanged	(op:int) -> bool	-	Returns whether a legacy EQ/NE/call/unit/sequence/scope/conditional op remains isolated from 62/63.
+src/selfhost/source-arithmetic.gs:1347	sa_proj_selftest_ok	() -> int	-	Self-tests single-unit token lowering, reserved ID projection, type/arity, liveness, and legacy isolation.
 src/selfhost/source-inventory-builder.gs:5	ib_g	(s:ints,i:int) -> int	-	Computes inventory-builder get.
 src/selfhost/source-inventory-builder.gs:7	ib_fail	(s:ints) -> ints	-	Updates state for inventory-builder mark error status.
 src/selfhost/source-inventory-builder.gs:9	ib_d1	(s:ints,o:int) -> int	-	Computes inventory-builder region-1 offset.
@@ -15561,11 +15585,11 @@ src/selfhost/source-inventory-builder.gs:256	ib_pdec	(src:ints,p:int,l:int) -> i
 src/selfhost/source-inventory-builder.gs:258	ib_is_stride	(src:ints,p:int,l:int) -> bool	-	Returns whether inventory-builder is stride.
 src/selfhost/source-inventory-builder.gs:260	ib_fld_bump	(s:ints,kd:int,sc:int) -> ints	-	Updates state for inventory-builder field bump.
 src/selfhost/source-inventory-builder.gs:263	ib_fld_commit	(s:ints,off:int,sh:int,w:int) -> ints	-	Updates state for inventory-builder field commit.
-src/selfhost/source-inventory-builder.gs:268	ib_find_fld_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find field step.
+src/selfhost/source-inventory-builder.gs:268	ib_find_fld_step	(found:int,k:int,s:ints,src:ints,pl:int) -> int	-	Computes inventory-builder find field step.
 src/selfhost/source-inventory-builder.gs:273	ib_find_fld	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find field.
-src/selfhost/source-inventory-builder.gs:277	ib_find_struct_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find struct step.
+src/selfhost/source-inventory-builder.gs:277	ib_find_struct_step	(found:int,k:int,s:ints,src:ints,pl:int) -> int	-	Computes inventory-builder find struct step.
 src/selfhost/source-inventory-builder.gs:282	ib_find_struct	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find struct.
-src/selfhost/source-inventory-builder.gs:286	ib_find_sfld_step	(found:int,k:int,s:ints,src:ints,f0:int,p:int,l:int) -> int	-	Computes inventory-builder find sfld step.
+src/selfhost/source-inventory-builder.gs:286	ib_find_sfld_step	(found:int,k:int,s:ints,src:ints,fpl:int) -> int	-	Computes inventory-builder find sfld step.
 src/selfhost/source-inventory-builder.gs:291	ib_find_sfld	(s:ints,src:ints,si:int,p:int,l:int) -> int	-	Runs iteration for inventory-builder find sfld.
 src/selfhost/source-inventory-builder.gs:295	ib_emit_sget	(s:ints,base:int,off:int) -> ints	-	Computes updated state for inventory-builder emit sget.
 src/selfhost/source-inventory-builder.gs:298	ib_emit_sset	(s:ints,base:int,off:int,val:int) -> ints	-	Computes updated state for inventory-builder emit sset.
@@ -15583,14 +15607,14 @@ src/selfhost/source-inventory-builder.gs:340	ib_emit_bf_set_end	(s:ints,base:int
 src/selfhost/source-inventory-builder.gs:344	ib_emit_bf_set_fin	(s:ints,base:int,r_idx:int,r_clr:int) -> ints	-	Updates state for inventory-builder emit bf set finalize.
 src/selfhost/source-inventory-builder.gs:348	ib_emit_bf_set_vs	(s:ints,base:int,r_idx:int,r_clr:int,sh:int) -> ints	-	Computes updated state for inventory-builder emit bf set vs.
 src/selfhost/source-inventory-builder.gs:352	ib_emit_bf_set_clr	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int) -> ints	-	Computes updated state for inventory-builder emit bf set clear.
-src/selfhost/source-inventory-builder.gs:355	ib_emit_bf_set_old	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set old.
-src/selfhost/source-inventory-builder.gs:358	ib_emit_bf_set_z	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int,inv:int) -> ints	-	Computes updated state for inventory-builder emit bf set z.
+src/selfhost/source-inventory-builder.gs:355	ib_emit_bf_set_old	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int) -> ints	-	Computes updated state for inventory-builder emit bf set old.
+src/selfhost/source-inventory-builder.gs:358	ib_emit_bf_set_z	(s:ints,base:int,r_idx:int,val:int,sh:int,mask:int) -> ints	-	Computes updated state for inventory-builder emit bf set z.
 src/selfhost/source-inventory-builder.gs:361	ib_emit_bf_set	(s:ints,base:int,r_idx:int,val:int,sh:int,w:int) -> ints	-	Computes updated state for inventory-builder emit bf set.
 src/selfhost/source-inventory-builder.gs:365	ib_emit_fld_set2	(s:ints,base:int,val:int,sh:int,w:int,kd:int) -> ints	-	Computes updated state for inventory-builder emit field set 2 slots.
 src/selfhost/source-inventory-builder.gs:369	ib_emit_fld_set	(s:ints,base:int,idx:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder emit field set.
 src/selfhost/source-inventory-builder.gs:374	ib_scan_rec	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan record.
-src/selfhost/source-inventory-builder.gs:392	ib_scan_st9_go	(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int,ld:int) -> ints	-	Updates state for inventory-builder scan st9 continue.
-src/selfhost/source-inventory-builder.gs:405	ib_scan_lo	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int,ar:int) -> ints	-	Updates state for inventory-builder scan lo.
+src/selfhost/source-inventory-builder.gs:392	ib_scan_st9_go	(s:ints,tk:int,ti:int,fb:int,fc:int,pd:int) -> ints	-	Updates state for inventory-builder scan st9 continue.
+src/selfhost/source-inventory-builder.gs:405	ib_scan_lo	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int) -> ints	-	Updates state for inventory-builder scan lo.
 src/selfhost/source-inventory-builder.gs:418	ib_b7	(v:int) -> int	-	Computes inventory-builder byte 7.
 src/selfhost/source-inventory-builder.gs:420	ib_fn_slot	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder function slot.
 src/selfhost/source-inventory-builder.gs:429	ib_ht_base	(s:ints) -> int	-	Computes inventory-builder ht base offset.
@@ -15601,18 +15625,18 @@ src/selfhost/source-inventory-builder.gs:455	ib_ht_put	(s:ints,b:int,mk:int,sl:i
 src/selfhost/source-inventory-builder.gs:465	ib_fn_reg	(s:ints,src:ints,fc:int,fb:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder function register.
 src/selfhost/source-inventory-builder.gs:471	ib_eff_bit	(src:ints,p:int,l:int) -> int	-	Computes inventory-builder eff bit.
 src/selfhost/source-inventory-builder.gs:491	ib_scan_eff	(s:ints,src:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan eff.
-src/selfhost/source-inventory-builder.gs:500	ib_find_var_step	(found:int,k:int,s:ints,src:ints,p:int,l:int) -> int	-	Computes inventory-builder find variable step.
+src/selfhost/source-inventory-builder.gs:500	ib_find_var_step	(found:int,k:int,s:ints,src:ints,pl:int) -> int	-	Computes inventory-builder find variable step.
 src/selfhost/source-inventory-builder.gs:505	ib_find_var	(s:ints,src:ints,p:int,l:int) -> int	-	Runs iteration for inventory-builder find variable.
 src/selfhost/source-inventory-builder.gs:509	ib_enum_add_var	(s:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder enum add variable.
 src/selfhost/source-inventory-builder.gs:514	ib_scan_enum	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder scan enum.
 src/selfhost/source-inventory-builder.gs:529	ib_scan_decl	(s:ints,st:int,tk:int,tp:int,tl:int) -> ints	-	Updates state for inventory-builder scan declaration.
-src/selfhost/source-inventory-builder.gs:534	ib_scan_tok_go	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:int) -> ints	-	Computes updated state for inventory-builder scan token continue.
+src/selfhost/source-inventory-builder.gs:534	ib_scan_tok_go	(s:ints,src:ints,ti:int,st:int,tk:int,tp:int) -> ints	-	Computes updated state for inventory-builder scan token continue.
 src/selfhost/source-inventory-builder.gs:543	ib_scan_tok	(s:ints,ti:int,src:ints) -> ints	-	Computes updated state for inventory-builder scan token.
 src/selfhost/source-inventory-builder.gs:550	ib_find_fn_step	(found:int,fi:int,s:ints,src:ints) -> int	-	Computes inventory-builder find function step.
 src/selfhost/source-inventory-builder.gs:555	ib_find_fn_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find function continue.
-src/selfhost/source-inventory-builder.gs:560	ib_find_param_step	(found:int,k:int,s:ints,src:ints,fi:int,p:int,l:int) -> int	-	Computes inventory-builder find param step.
+src/selfhost/source-inventory-builder.gs:560	ib_find_param_step	(found:int,k:int,s:ints,src:ints) -> int	-	Computes inventory-builder find param step.
 src/selfhost/source-inventory-builder.gs:565	ib_find_param_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find param continue.
-src/selfhost/source-inventory-builder.gs:570	ib_find_env_step	(found:int,i:int,s:ints,src:ints,p:int,l:int,esp:int) -> int	-	Computes inventory-builder find env step.
+src/selfhost/source-inventory-builder.gs:570	ib_find_env_step	(found:int,i:int,s:ints,src:ints) -> int	-	Computes inventory-builder find env step.
 src/selfhost/source-inventory-builder.gs:575	ib_find_env_go	(s:ints,src:ints) -> int	-	Runs iteration for inventory-builder find env continue.
 src/selfhost/source-inventory-builder.gs:580	ib_queue_fn_go	(s:ints,fi:int,fb:int,qc:int) -> ints	-	Updates state for inventory-builder queue function continue.
 src/selfhost/source-inventory-builder.gs:587	ib_queue_fn	(s:ints,fi:int) -> ints	-	Computes updated state for inventory-builder queue function.
@@ -15622,77 +15646,75 @@ src/selfhost/source-inventory-builder.gs:601	ib_zero_at	(s:ints,k:int,base:int) 
 src/selfhost/source-inventory-builder.gs:603	ib_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for inventory-builder set 2 slots.
 src/selfhost/source-inventory-builder.gs:605	ib_s3	(s:ints,o:int,a:int,b:int,c:int) -> ints	-	Updates state for inventory-builder set 3 slots.
 src/selfhost/source-inventory-builder.gs:607	ib_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for inventory-builder set 4 slots.
-src/selfhost/source-inventory-builder.gs:609	ib_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for inventory-builder set 5 slots.
-src/selfhost/source-inventory-builder.gs:612	ib_row_alloc	(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints	-	Computes updated state for inventory-builder row allocate.
-src/selfhost/source-inventory-builder.gs:620	ib_rap	(s:ints,v:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rap.
-src/selfhost/source-inventory-builder.gs:622	ib_rapk	(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rapk.
-src/selfhost/source-inventory-builder.gs:624	ib_rap3w	(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints	-	Computes updated state for inventory-builder rap3w.
-src/selfhost/source-inventory-builder.gs:627	ib_dec_carry	(s:ints,k:int,base:int) -> ints	-	Computes updated state for inventory-builder decode carry.
-src/selfhost/source-inventory-builder.gs:632	ib_dec_digit	(s:ints,i:int,src:ints,start:int) -> ints	-	Updates state for inventory-builder decode digit.
-src/selfhost/source-inventory-builder.gs:637	ib_emit_int_go	(s:ints,src:ints,p:int,l:int,oc:int) -> ints	-	Updates state for inventory-builder emit integer continue.
-src/selfhost/source-inventory-builder.gs:645	ib_let_seq_step	(s:ints,k:int,esp:int) -> ints	-	Computes updated state for inventory-builder let binding seq step.
-src/selfhost/source-inventory-builder.gs:650	ib_reduce_go	(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int,a2:int) -> ints	-	Updates state for inventory-builder reduce continue.
-src/selfhost/source-inventory-builder.gs:662	ib_can_reduce	(s:ints,min_prec:int) -> int	-	Computes inventory-builder can reduce.
-src/selfhost/source-inventory-builder.gs:666	ib_reduce_step	(s:ints,k:int,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce step.
-src/selfhost/source-inventory-builder.gs:670	ib_reduce_deep	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce deep.
-src/selfhost/source-inventory-builder.gs:673	ib_reduce_tail	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce tail.
-src/selfhost/source-inventory-builder.gs:676	ib_reduce_rest	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce rest.
-src/selfhost/source-inventory-builder.gs:679	ib_reduce	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce.
-src/selfhost/source-inventory-builder.gs:684	ib_copy_arg	(s:ints,k:int,base:int,vbase:int) -> ints	-	Updates state for inventory-builder copy arg.
-src/selfhost/source-inventory-builder.gs:688	ib_emit_call_ext	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call ext.
-src/selfhost/source-inventory-builder.gs:697	ib_emit_call_go	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call continue.
-src/selfhost/source-inventory-builder.gs:703	ib_f255	(s:ints,k:int,b:int) -> ints	-	Updates state for inventory-builder f255.
-src/selfhost/source-inventory-builder.gs:705	ib_f255_go	(s:ints,n:int,oc:int) -> ints	-	Computes updated state for inventory-builder f255 continue.
-src/selfhost/source-inventory-builder.gs:707	ib_f255_n	(s:ints,n:int) -> ints	-	Computes updated state for inventory-builder f255 n.
-src/selfhost/source-inventory-builder.gs:710	ib_rap2	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Computes updated state for inventory-builder rap2.
-src/selfhost/source-inventory-builder.gs:713	ib_r3p	(s:ints,vsp:int,o1:int,a1:int,b1:int,o2:int,a2:int,b2:int) -> ints	-	Updates state for inventory-builder r3p.
-src/selfhost/source-inventory-builder.gs:716	ib_u12v	(s:ints,vsp:int,k:int,v:int) -> ints	-	Updates state for inventory-builder u12v.
-src/selfhost/source-inventory-builder.gs:719	ib_emit_ck27	(s:ints,a0:int,a1:int,a2:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck27.
-src/selfhost/source-inventory-builder.gs:724	ib_ck21_s	(s:ints,i:int,oc:int,vb:int) -> ints	-	Updates state for inventory-builder ck21 set.
-src/selfhost/source-inventory-builder.gs:726	ib_emit_ck21	(s:ints,vsp:int,vb:int,oc:int,argc:int) -> ints	-	Computes updated state for inventory-builder emit ck21.
-src/selfhost/source-inventory-builder.gs:733	ib_ck18_go	(s:ints,ck:int,vsp:int,a0:int,a1:int,rs:int) -> ints	-	Updates state for inventory-builder ck18 continue.
-src/selfhost/source-inventory-builder.gs:738	ib_emit_ck2568	(s:ints,ck:int,a0:int,a1:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck2568.
-src/selfhost/source-inventory-builder.gs:745	ib_find_fn_at_step	(found:int,fi:int,s:ints,src:ints,tp:int,tl:int) -> int	-	Computes inventory-builder find function at step.
-src/selfhost/source-inventory-builder.gs:750	ib_find_fn_at	(s:ints,src:ints,tp:int,tl:int) -> int	-	Runs iteration for inventory-builder find function at.
-src/selfhost/source-inventory-builder.gs:754	ib_eff_direct_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff direct token.
-src/selfhost/source-inventory-builder.gs:760	ib_eff_init_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff initialize function.
-src/selfhost/source-inventory-builder.gs:765	ib_eff_prop_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff prop token.
-src/selfhost/source-inventory-builder.gs:775	ib_eff_prop_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff prop function.
-src/selfhost/source-inventory-builder.gs:781	ib_eff_prop_pass	(s:ints,k:int,src:ints) -> ints	-	Updates state for inventory-builder eff prop pass.
-src/selfhost/source-inventory-builder.gs:785	ib_eff_prop_all	(s:ints,src:ints) -> ints	-	Updates state for inventory-builder eff prop all.
-src/selfhost/source-inventory-builder.gs:788	ib_arg_eff_step	(s:ints,k:int,vb:int,dst:int) -> ints	-	Updates state for inventory-builder arg eff step.
-src/selfhost/source-inventory-builder.gs:792	ib_emit_call_mark_eff	(s:ints,callee:int,argc:int,vb:int) -> ints	-	Updates state for inventory-builder emit call mark eff.
-src/selfhost/source-inventory-builder.gs:797	ib_emit_call_mid_b	(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int,oc:int,need:int) -> ints	-	Updates state for inventory-builder emit call mid byte.
-src/selfhost/source-inventory-builder.gs:812	ib_emit_cli	(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit cli.
-src/selfhost/source-inventory-builder.gs:924	ib_emit_str_len	(s:ints,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit string length.
-src/selfhost/source-inventory-builder.gs:932	ib_emit_call	(s:ints,ck:int,callee:int,argc:int) -> ints	-	Updates state for inventory-builder emit call.
-src/selfhost/source-inventory-builder.gs:944	ib_emit_u12	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit u12.
-src/selfhost/source-inventory-builder.gs:949	ib_ints_is_zero	(s:ints,r:int) -> bool	-	Returns whether inventory-builder ints is zero.
-src/selfhost/source-inventory-builder.gs:955	ib_ints_close	(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints	-	Updates state for inventory-builder ints close.
-src/selfhost/source-inventory-builder.gs:961	ib_isave_s1	(s0:ints,z:bool,base:int,nz:int,m:int,r:int) -> ints	-	Updates state for inventory-builder isave slot 1.
-src/selfhost/source-inventory-builder.gs:963	ib_ints_save_go	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int,z:bool,nnz:int,nm:int,vsp:int) -> ints	-	Updates state for inventory-builder ints save continue.
-src/selfhost/source-inventory-builder.gs:969	ib_ints_save	(s:ints,at:int,base:int,m:int,nz:int,r:int,close:int,ti:int) -> ints	-	Computes updated state for inventory-builder ints save.
-src/selfhost/source-inventory-builder.gs:973	ib_vpop1	(s:ints) -> ints	-	Updates state for inventory-builder vpop1.
-src/selfhost/source-inventory-builder.gs:976	ib_ints_emit_step	(s:ints,j:int,base:int,idx:int) -> ints	-	Computes updated state for inventory-builder ints emit step.
-src/selfhost/source-inventory-builder.gs:983	ib_ints_finish_bounds	(s:ints,idx:int,def:int,m:int,acc:int) -> ints	-	Computes updated state for inventory-builder ints finalize bounds.
-src/selfhost/source-inventory-builder.gs:996	ib_ints_finish_go_after	(s:ints,idx:int,def:int,m:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue after.
-src/selfhost/source-inventory-builder.gs:1002	ib_ints_finish_go	(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue.
-src/selfhost/source-inventory-builder.gs:1006	ib_ints_finish_get	(s:ints,base:int,m:int,nz:int) -> ints	-	Updates state for inventory-builder ints finalize get.
-src/selfhost/source-inventory-builder.gs:1014	ib_parse_iter	(s:ints,src:ints,ti:int,ck:int) -> ints	-	Updates state for inventory-builder parse iter.
-src/selfhost/source-inventory-builder.gs:1021	ib_parse_ident_go	(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse identifier continue.
-src/selfhost/source-inventory-builder.gs:1044	ib_unesc_byte	(c:int) -> int	-	Computes inventory-builder unesc byte.
-src/selfhost/source-inventory-builder.gs:1048	ib_copy_lit_step	(s:ints,k:int,src:ints,sp:int,dp:int) -> ints	-	Updates state for inventory-builder copy literal step.
-src/selfhost/source-inventory-builder.gs:1055	ib_lit_hash	(s:ints,p:int,olen:int) -> int	-	Computes inventory-builder literal hash.
-src/selfhost/source-inventory-builder.gs:1059	ib_lit_eq_step	(acc:int,k:int,s:ints,pa:int,pb:int) -> int	-	Computes inventory-builder literal compare equal step.
-src/selfhost/source-inventory-builder.gs:1063	ib_emit_text_dedup	(s1:ints,lcur:int,olen:int) -> ints	-	Computes updated state for inventory-builder emit text dedup.
-src/selfhost/source-inventory-builder.gs:1072	ib_emit_text	(s:ints,src:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder emit text.
-src/selfhost/source-inventory-builder.gs:1080	ib_pfx_17_go	(s:ints,ti:int,osp:int,at:int,base:int) -> ints	-	Updates state for inventory-builder pfx 17 continue.
-src/selfhost/source-inventory-builder.gs:1087	ib_pfx_21_go	(s:ints,ti:int,osp:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder pfx 21 continue.
-src/selfhost/source-inventory-builder.gs:1101	ib_pfx_21_b	(s:ints,ti:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder pfx 21 byte.
-src/selfhost/source-inventory-builder.gs:1105	ib_struct_pfx	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder struct pfx.
-src/selfhost/source-inventory-builder.gs:1115	ib_struct_delim_fin	(s:ints,ti:int,tk:int,osp:int,at:int,si:int,rp:int) -> ints	-	Computes updated state for inventory-builder struct delim finalize.
-src/selfhost/source-inventory-builder.gs:1119	ib_struct_delim_go	(s:ints,ti:int,tk:int,osp:int,at:int,tag:int,si:int,rp:int,fi:int,val:int) -> ints	-	Computes updated state for inventory-builder struct delim continue.
-src/selfhost/source-inventory-builder.gs:1125	ib_struct_delim	(s:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,si:int,rp:int,fi:int) -> ints	-	Updates state for inventory-builder struct delim.
+src/selfhost/source-inventory-builder.gs:610	ib_row_alloc	(s:ints,t:int,w1:int,w2:int,w3:int,w4:int) -> ints	-	Computes updated state for inventory-builder row allocate.
+src/selfhost/source-inventory-builder.gs:618	ib_rap	(s:ints,v:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rap.
+src/selfhost/source-inventory-builder.gs:620	ib_rapk	(s:ints,v:int,k:int,t:int,w1:int,w2:int) -> ints	-	Computes updated state for inventory-builder rapk.
+src/selfhost/source-inventory-builder.gs:622	ib_rap3w	(s:ints,v:int,t:int,w1:int,w2:int,w3:int) -> ints	-	Computes updated state for inventory-builder rap3w.
+src/selfhost/source-inventory-builder.gs:625	ib_dec_carry	(s:ints,k:int,base:int) -> ints	-	Computes updated state for inventory-builder decode carry.
+src/selfhost/source-inventory-builder.gs:630	ib_dec_digit	(s:ints,i:int,src:ints,start:int) -> ints	-	Updates state for inventory-builder decode digit.
+src/selfhost/source-inventory-builder.gs:635	ib_emit_int_go	(s:ints,src:ints,p:int,l:int,oc:int) -> ints	-	Updates state for inventory-builder emit integer continue.
+src/selfhost/source-inventory-builder.gs:643	ib_let_seq_step	(s:ints,k:int,esp:int) -> ints	-	Computes updated state for inventory-builder let binding seq step.
+src/selfhost/source-inventory-builder.gs:648	ib_reduce_go	(s:ints,min_prec:int,osp:int,vsp:int,tag:int,a1:int) -> ints	-	Updates state for inventory-builder reduce continue.
+src/selfhost/source-inventory-builder.gs:660	ib_can_reduce	(s:ints,min_prec:int) -> int	-	Computes inventory-builder can reduce.
+src/selfhost/source-inventory-builder.gs:664	ib_reduce_step	(s:ints,k:int,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce step.
+src/selfhost/source-inventory-builder.gs:668	ib_reduce_deep	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce deep.
+src/selfhost/source-inventory-builder.gs:671	ib_reduce_tail	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce tail.
+src/selfhost/source-inventory-builder.gs:674	ib_reduce_rest	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce rest.
+src/selfhost/source-inventory-builder.gs:677	ib_reduce	(s:ints,min_prec:int) -> ints	-	Computes updated state for inventory-builder reduce.
+src/selfhost/source-inventory-builder.gs:682	ib_copy_arg	(s:ints,k:int,base:int,vbase:int) -> ints	-	Updates state for inventory-builder copy arg.
+src/selfhost/source-inventory-builder.gs:686	ib_emit_call_ext2	(s:ints,argc:int,oc2:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call second extension row.
+src/selfhost/source-inventory-builder.gs:694	ib_emit_call_ext	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Emits extended call rows for inventory-builder call expressions.
+src/selfhost/source-inventory-builder.gs:701	ib_emit_call_go	(s:ints,argc:int,oc:int,vb:int) -> ints	-	Computes updated state for inventory-builder emit call continue.
+src/selfhost/source-inventory-builder.gs:707	ib_f255	(s:ints,k:int,b:int) -> ints	-	Updates state for inventory-builder f255.
+src/selfhost/source-inventory-builder.gs:709	ib_f255_go	(s:ints,n:int,oc:int) -> ints	-	Computes updated state for inventory-builder f255 continue.
+src/selfhost/source-inventory-builder.gs:711	ib_f255_n	(s:ints,n:int) -> ints	-	Computes updated state for inventory-builder f255 n.
+src/selfhost/source-inventory-builder.gs:714	ib_u12v	(s:ints,vsp:int,k:int,v:int) -> ints	-	Updates state for inventory-builder u12v.
+src/selfhost/source-inventory-builder.gs:717	ib_emit_ck27	(s:ints,a0:int,a1:int,a2:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck27.
+src/selfhost/source-inventory-builder.gs:722	ib_ck21_s	(s:ints,i:int,oc:int,vb:int) -> ints	-	Updates state for inventory-builder ck21 set.
+src/selfhost/source-inventory-builder.gs:724	ib_emit_ck21	(s:ints,vsp:int,vb:int,oc:int,argc:int) -> ints	-	Computes updated state for inventory-builder emit ck21.
+src/selfhost/source-inventory-builder.gs:731	ib_ck18_go	(s:ints,ck:int,vsp:int,a0:int,a1:int,rs:int) -> ints	-	Updates state for inventory-builder ck18 continue.
+src/selfhost/source-inventory-builder.gs:736	ib_emit_ck2568	(s:ints,ck:int,a0:int,a1:int,r0:int,vsp:int) -> ints	-	Updates state for inventory-builder emit ck2568.
+src/selfhost/source-inventory-builder.gs:743	ib_find_fn_at_step	(found:int,fi:int,s:ints,src:ints,pl:int) -> int	-	Computes inventory-builder find function at step.
+src/selfhost/source-inventory-builder.gs:748	ib_find_fn_at	(s:ints,src:ints,tp:int,tl:int) -> int	-	Runs iteration for inventory-builder find function at.
+src/selfhost/source-inventory-builder.gs:752	ib_eff_direct_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff direct token.
+src/selfhost/source-inventory-builder.gs:758	ib_eff_init_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff initialize function.
+src/selfhost/source-inventory-builder.gs:763	ib_eff_prop_tok	(acc:int,k:int,s:ints,src:ints,b0:int) -> int	-	Computes inventory-builder eff prop token.
+src/selfhost/source-inventory-builder.gs:773	ib_eff_prop_fn	(s:ints,fi:int,src:ints) -> ints	-	Computes updated state for inventory-builder eff prop function.
+src/selfhost/source-inventory-builder.gs:779	ib_eff_prop_pass	(s:ints,k:int,src:ints) -> ints	-	Updates state for inventory-builder eff prop pass.
+src/selfhost/source-inventory-builder.gs:783	ib_eff_prop_all	(s:ints,src:ints) -> ints	-	Updates state for inventory-builder eff prop all.
+src/selfhost/source-inventory-builder.gs:786	ib_arg_eff_step	(s:ints,k:int,vb:int,dst:int) -> ints	-	Updates state for inventory-builder arg eff step.
+src/selfhost/source-inventory-builder.gs:790	ib_emit_call_mark_eff	(s:ints,callee:int,argc:int,vb:int) -> ints	-	Updates state for inventory-builder emit call mark eff.
+src/selfhost/source-inventory-builder.gs:795	ib_emit_call_mid_b	(s:ints,ck:int,callee:int,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit call mid byte.
+src/selfhost/source-inventory-builder.gs:810	ib_emit_cli	(s:ints,ck:int,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit cli.
+src/selfhost/source-inventory-builder.gs:922	ib_emit_str_len	(s:ints,argc:int,vsp:int,vb:int) -> ints	-	Updates state for inventory-builder emit string length.
+src/selfhost/source-inventory-builder.gs:930	ib_emit_call	(s:ints,ck:int,callee:int,argc:int) -> ints	-	Updates state for inventory-builder emit call.
+src/selfhost/source-inventory-builder.gs:942	ib_emit_u12	(s:ints,v:int) -> ints	-	Computes updated state for inventory-builder emit u12.
+src/selfhost/source-inventory-builder.gs:947	ib_ints_is_zero	(s:ints,r:int) -> bool	-	Returns whether inventory-builder ints is zero.
+src/selfhost/source-inventory-builder.gs:953	ib_ints_close	(s:ints,base:int,nm:int,nnz:int,ti:int) -> ints	-	Updates state for inventory-builder ints close.
+src/selfhost/source-inventory-builder.gs:959	ib_isave_s1	(s0:ints,z:bool,base:int,nz:int,m:int,r:int) -> ints	-	Updates state for inventory-builder isave slot 1.
+src/selfhost/source-inventory-builder.gs:961	ib_ints_save_go	(s:ints,close:int,ti:int,z:bool,nnz:int,nm:int) -> ints	-	Updates state for inventory-builder ints save continue.
+src/selfhost/source-inventory-builder.gs:967	ib_ints_save	(s:ints,close:int,ti:int) -> ints	-	Computes updated state for inventory-builder ints save.
+src/selfhost/source-inventory-builder.gs:971	ib_vpop1	(s:ints) -> ints	-	Updates state for inventory-builder vpop1.
+src/selfhost/source-inventory-builder.gs:974	ib_ints_emit_step	(s:ints,j:int,base:int,idx:int) -> ints	-	Computes updated state for inventory-builder ints emit step.
+src/selfhost/source-inventory-builder.gs:981	ib_ints_finish_bounds	(s:ints,idx:int,def:int,m:int,acc:int) -> ints	-	Computes updated state for inventory-builder ints finalize bounds.
+src/selfhost/source-inventory-builder.gs:994	ib_ints_finish_go_after	(s:ints,idx:int,def:int,m:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue after.
+src/selfhost/source-inventory-builder.gs:1000	ib_ints_finish_go	(s:ints,base:int,idx:int,def:int,m:int,nz:int) -> ints	-	Computes updated state for inventory-builder ints finalize continue.
+src/selfhost/source-inventory-builder.gs:1004	ib_ints_finish_get	(s:ints,base:int,m:int,nz:int) -> ints	-	Updates state for inventory-builder ints finalize get.
+src/selfhost/source-inventory-builder.gs:1012	ib_parse_iter	(s:ints,src:ints,ti:int,ck:int) -> ints	-	Updates state for inventory-builder parse iter.
+src/selfhost/source-inventory-builder.gs:1019	ib_parse_ident_go	(s:ints,src:ints,ti:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse identifier continue.
+src/selfhost/source-inventory-builder.gs:1042	ib_unesc_byte	(c:int) -> int	-	Computes inventory-builder unesc byte.
+src/selfhost/source-inventory-builder.gs:1046	ib_copy_lit_step	(s:ints,k:int,src:ints,sp:int,dp:int) -> ints	-	Updates state for inventory-builder copy literal step.
+src/selfhost/source-inventory-builder.gs:1053	ib_lit_hash	(s:ints,p:int,olen:int) -> int	-	Computes inventory-builder literal hash.
+src/selfhost/source-inventory-builder.gs:1057	ib_lit_eq_step	(acc:int,k:int,s:ints,pa:int,pb:int) -> int	-	Computes inventory-builder literal compare equal step.
+src/selfhost/source-inventory-builder.gs:1061	ib_emit_text_dedup	(s1:ints,lcur:int,olen:int) -> ints	-	Computes updated state for inventory-builder emit text dedup.
+src/selfhost/source-inventory-builder.gs:1070	ib_emit_text	(s:ints,src:ints,tp:int,tl:int) -> ints	-	Updates state for inventory-builder emit text.
+src/selfhost/source-inventory-builder.gs:1078	ib_pfx_17_go	(s:ints,ti:int,osp:int,at:int,base:int) -> ints	-	Updates state for inventory-builder pfx 17 continue.
+src/selfhost/source-inventory-builder.gs:1085	ib_pfx_21_go	(s:ints,ti:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder pfx 21 continue.
+src/selfhost/source-inventory-builder.gs:1099	ib_pfx_21_b	(s:ints,ti:int,osp:int,at:int) -> ints	-	Computes updated state for inventory-builder pfx 21 byte.
+src/selfhost/source-inventory-builder.gs:1102	ib_struct_pfx	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder struct pfx.
+src/selfhost/source-inventory-builder.gs:1112	ib_struct_delim_fin	(s:ints,ti:int,tk:int,si:int,rp:int) -> ints	-	Computes updated state for inventory-builder struct delim finalize.
+src/selfhost/source-inventory-builder.gs:1117	ib_struct_delim_go	(s:ints,ti:int,tk:int,val:int) -> ints	-	Computes updated state for inventory-builder struct delim continue.
+src/selfhost/source-inventory-builder.gs:1124	ib_struct_delim	(s:ints,ti:int,tk:int) -> ints	-	Updates state for inventory-builder struct delim.
 src/selfhost/source-inventory-builder.gs:1129	ib_parse_pfx_go	(s:ints,src:ints,ti:int,tk:int,tp:int,tl:int) -> ints	-	Computes updated state for inventory-builder parse pfx continue.
 src/selfhost/source-inventory-builder.gs:1152	ib_env_push	(s:ints,p:int,l:int,r:int) -> ints	-	Updates state for inventory-builder env push.
 src/selfhost/source-inventory-builder.gs:1157	ib_ep_vpop	(s:ints,vsp:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder ep vpop.
@@ -15704,31 +15726,31 @@ src/selfhost/source-inventory-builder.gs:1185	ib_match_arm_push	(s:ints,md1:int,
 src/selfhost/source-inventory-builder.gs:1189	ib_match_open_v	(s:ints,ti:int,vi:int,subj:int,md:int) -> ints	-	Updates state for inventory-builder match open v.
 src/selfhost/source-inventory-builder.gs:1194	ib_while_open	(s:ints,ti:int,osp:int,vsp:int) -> ints	-	Computes updated state for inventory-builder while loop open.
 src/selfhost/source-inventory-builder.gs:1198	ib_match_open	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder match open.
-src/selfhost/source-inventory-builder.gs:1206	ib_match_comma_v	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int,vi:int) -> ints	-	Computes updated state for inventory-builder match comma v.
-src/selfhost/source-inventory-builder.gs:1213	ib_match_comma	(s:ints,src:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match comma.
-src/selfhost/source-inventory-builder.gs:1220	ib_match_close	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match close.
-src/selfhost/source-inventory-builder.gs:1227	ib_delim_hi	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int,tag:int,a1:int,a2:int,a3:int) -> ints	-	Computes updated state for inventory-builder delim hi.
+src/selfhost/source-inventory-builder.gs:1206	ib_match_comma_v	(s:ints,ti:int,vi:int) -> ints	-	Computes updated state for inventory-builder match comma v.
+src/selfhost/source-inventory-builder.gs:1214	ib_match_comma	(s:ints,src:ints,ti:int) -> ints	-	Updates state for inventory-builder match comma.
+src/selfhost/source-inventory-builder.gs:1221	ib_match_close	(s:ints,ti:int,osp:int,vsp:int,md1:int,rc:int) -> ints	-	Updates state for inventory-builder match close.
+src/selfhost/source-inventory-builder.gs:1228	ib_delim_hi	(s:ints,src:ints,ti:int,tk:int,vsp:int,at:int) -> ints	-	Computes updated state for inventory-builder delim hi.
 src/selfhost/source-inventory-builder.gs:1249	ib_emit_break0	(s:ints,ti:int) -> ints	-	Computes updated state for inventory-builder emit break0.
 src/selfhost/source-inventory-builder.gs:1253	ib_close_while	(s:ints,ti:int,o1:int,v1:int,ca:int) -> ints	-	Computes updated state for inventory-builder close while loop.
 src/selfhost/source-inventory-builder.gs:1269	ib_close_loop	(s:ints,ti:int,osp:int) -> ints	-	Computes updated state for inventory-builder close loop.
-src/selfhost/source-inventory-builder.gs:1277	ib_parse_delim_b	(s:ints,src:ints,ti:int,tk:int,osp:int,vsp:int,at:int) -> ints	-	Computes updated state for inventory-builder parse delim byte.
-src/selfhost/source-inventory-builder.gs:1280	ib_parse_delim_go	(s:ints,src:ints,ti:int,tk:int) -> ints	-	Computes updated state for inventory-builder parse delim continue.
-src/selfhost/source-inventory-builder.gs:1283	ib_parse_qmark	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder parse qmark.
-src/selfhost/source-inventory-builder.gs:1289	ib_in_blk_step	(st:int,k:int,s:ints) -> int	-	Computes inventory-builder input blk step.
-src/selfhost/source-inventory-builder.gs:1294	ib_in_block	(s:ints,o1:int) -> bool	-	Returns whether inventory-builder input block.
-src/selfhost/source-inventory-builder.gs:1297	ib_parse_infix	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder parse infix.
-src/selfhost/source-inventory-builder.gs:1307	ib_parse_step	(s:ints,k:int,src:ints) -> ints	-	Computes updated state for inventory-builder parse step.
-src/selfhost/source-inventory-builder.gs:1314	ib_write_ptypes	(s:ints,k:int,hdr:int) -> ints	-	Computes updated state for inventory-builder write ptypes.
-src/selfhost/source-inventory-builder.gs:1320	ib_compile_fn_done	(s:ints,hdr:int) -> ints	-	Updates state for inventory-builder compile function done.
-src/selfhost/source-inventory-builder.gs:1326	ib_cfn_s1	(s0:ints,hdr:int,ar:int,fi:int) -> ints	-	Updates state for inventory-builder cfn slot 1.
-src/selfhost/source-inventory-builder.gs:1329	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int,b0:int,b1:int) -> ints	-	Computes updated state for inventory-builder compile function run.
-src/selfhost/source-inventory-builder.gs:1338	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
-src/selfhost/source-inventory-builder.gs:1345	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
-src/selfhost/source-inventory-builder.gs:1349	ib_finish	(s:ints) -> ints	-	Computes updated state for inventory-builder finalize.
-src/selfhost/source-inventory-builder.gs:1359	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
-src/selfhost/source-inventory-builder.gs:1365	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
-src/selfhost/source-inventory-builder.gs:1369	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
-src/selfhost/source-inventory-builder.gs:1373	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Updates state for GS compiler source inventory build.
+src/selfhost/source-inventory-builder.gs:1277	ib_parse_delim_b	(s:ints,src:ints,ti:int,tk:int) -> ints	-	Computes updated state for inventory-builder parse delim byte.
+src/selfhost/source-inventory-builder.gs:1281	ib_parse_delim_go	(s:ints,src:ints,ti:int,tk:int) -> ints	-	Computes updated state for inventory-builder parse delim continue.
+src/selfhost/source-inventory-builder.gs:1284	ib_parse_qmark	(s:ints,ti:int) -> ints	-	Updates state for inventory-builder parse qmark.
+src/selfhost/source-inventory-builder.gs:1290	ib_in_blk_step	(st:int,k:int,s:ints) -> int	-	Computes inventory-builder input blk step.
+src/selfhost/source-inventory-builder.gs:1295	ib_in_block	(s:ints,o1:int) -> bool	-	Returns whether inventory-builder input block.
+src/selfhost/source-inventory-builder.gs:1298	ib_parse_infix	(s:ints,src:ints,ti:int) -> ints	-	Computes updated state for inventory-builder parse infix.
+src/selfhost/source-inventory-builder.gs:1308	ib_parse_step	(s:ints,k:int,src:ints) -> ints	-	Computes updated state for inventory-builder parse step.
+src/selfhost/source-inventory-builder.gs:1315	ib_write_ptypes	(s:ints,k:int,hdr:int) -> ints	-	Computes updated state for inventory-builder write ptypes.
+src/selfhost/source-inventory-builder.gs:1321	ib_compile_fn_done	(s:ints,hdr:int) -> ints	-	Updates state for inventory-builder compile function done.
+src/selfhost/source-inventory-builder.gs:1327	ib_cfn_s1	(s0:ints,hdr:int,ar:int,fi:int) -> ints	-	Updates state for inventory-builder cfn slot 1.
+src/selfhost/source-inventory-builder.gs:1330	ib_compile_fn_run	(s:ints,src:ints,fi:int,fb:int,hdr:int,ar:int) -> ints	-	Computes updated state for inventory-builder compile function run.
+src/selfhost/source-inventory-builder.gs:1337	ib_compile_fn	(s:ints,q:int,src:ints) -> ints	-	Computes updated state for inventory-builder compile function.
+src/selfhost/source-inventory-builder.gs:1344	ib_copy_pool_out	(s:ints,k:int,oc:int) -> ints	-	Updates state for inventory-builder copy pool output.
+src/selfhost/source-inventory-builder.gs:1348	ib_finish	(s:ints) -> ints	-	Computes updated state for inventory-builder finalize.
+src/selfhost/source-inventory-builder.gs:1358	ib_build_after_scan	(s:ints,src:ints,ordinal:int) -> ints	-	Updates state for inventory-builder build after scan.
+src/selfhost/source-inventory-builder.gs:1364	ib_after_lex	(s:ints,src:ints,ordinal:int) -> ints	-	Computes updated state for inventory-builder after lex.
+src/selfhost/source-inventory-builder.gs:1368	ib_lex_finish	(s0:ints,src:ints,n:int,ordinal:int) -> ints	-	Computes updated state for inventory-builder lex finalize.
+src/selfhost/source-inventory-builder.gs:1372	gs_source_inventory_build	(s:ints,src:ints,n:int,ordinal:int) -> ints	-	Returns the enforced maximum 1-based physical source line for an entrypoint declaration (16384).
 src/selfhost/source-inventory-resolver.gs:6	dc_loc	(s:ints) -> int	-	Computes source-inventory-resolver dc loc.
 src/selfhost/source-inventory-resolver.gs:8	dc_fn	(s:ints) -> int	-	Computes source-inventory-resolver dc function.
 src/selfhost/source-inventory-resolver.gs:10	dc_q	(s:ints) -> int	-	Computes source-inventory-resolver dc q.
@@ -15795,7 +15817,7 @@ src/selfhost/source-link.gs:12	sl_queue	(n:int) -> int ensures result	-	Source-l
 src/selfhost/source-link.gs:14	sl_templates	(n:int) -> int ensures result	-	Source-link helper for templates.
 src/selfhost/source-link.gs:16	sl_inventory_words	(n:int) -> int ensures result	-	Source-link helper for inventory words.
 src/selfhost/source-link.gs:19	sl_queue_add	(s:ints,n:int,symbol:int) -> ints	-	Source-link helper for queue add.
-src/selfhost/source-link.gs:27	sl_index_step	(s:ints,i:int,m:ints,symbols:ints,n:int,ordinal:int) -> ints	-	Source-link helper for index step.
+src/selfhost/source-link.gs:27	sl_index_step	(s:ints,i:int,m:ints,symbols:ints,n:int) -> ints	-	Source-link helper for index step.
 src/selfhost/source-link.gs:39	sl_index_done	(s:ints,n:int,count:int) -> ints	-	Source-link helper for index done.
 src/selfhost/source-link.gs:46	sl_init	(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int) -> ints	-	Source-link helper for init.
 src/selfhost/source-link.gs:57	sl_current	(s:ints,n:int) -> int	-	Source-link helper for current.
@@ -15806,7 +15828,7 @@ src/selfhost/source-link.gs:101	sl_export_finish	(work:ints,expected:int) -> int
 src/selfhost/source-link.gs:107	sl_inventory_export	(work:ints,inventory:ints,n:int) -> ints	-	Source-link helper for inventory export.
 src/selfhost/source-link.gs:123	sl_copy	(s:ints,i:int,t:ints,from:int,to:int) -> ints	-	Source-link helper for copy.
 src/selfhost/source-link.gs:128	sl_queue_call	(s:ints,i:int,t:ints,from:int,n:int) -> ints	-	Source-link helper for queue call.
-src/selfhost/source-link.gs:134	sl_collect_done	(s:ints,template:ints,selection:ints,n:int,at:int,from:int,to:int,count:int) -> ints	-	Source-link helper for collect done.
+src/selfhost/source-link.gs:134	sl_collect_done	(s:ints,template:ints,selection:ints,at:int,to:int,count:int) -> ints	-	Source-link helper for collect done.
 src/selfhost/source-link.gs:144	sl_collect_status	(s:ints) -> ints	-	Source-link helper for collect status.
 src/selfhost/source-link.gs:150	sl_collect_arg_type	(s:ints,i:int,selection:ints,at:int) -> ints	-	Source-link helper for collect arg type.
 src/selfhost/source-link.gs:155	sl_collect	(work:ints,template:ints,selection:ints,n:int) -> ints	-	Source-link helper for collect.
@@ -15840,187 +15862,189 @@ src/selfhost/source-link.gs:294	sl_memo_publish	(s:ints,n:int,symbol:int,row:int
 src/selfhost/source-link.gs:304	sl_memo_store	(s:ints,n:int,symbol:int,frame:int,row:int) -> ints	-	Source-link helper for memo store.
 src/selfhost/source-link.gs:310	sl_pop	(s:ints,n:int,symbol:int,map:int,row:int) -> ints	-	Source-link helper for pop.
 src/selfhost/source-link.gs:316	sl_return	(s:ints,t:ints,n:int,symbol:int,frame:int) -> ints	-	Source-link helper for return.
-src/selfhost/source-link.gs:325	sl_call_argument	(s:ints,i:int,t:ints,at:int,frame:int,callee:int,argc:int) -> ints	-	Source-link helper for call argument.
-src/selfhost/source-link.gs:335	sl_application	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for application.
-src/selfhost/source-link.gs:341	sl_call_hashed	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for call hashed.
-src/selfhost/source-link.gs:348	sl_call_cached	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for call cached.
-src/selfhost/source-link.gs:354	sl_call	(s:ints,t:ints,n:int,at:int,frame:int) -> ints	-	Source-link helper for call.
-src/selfhost/source-link.gs:366	sl_hash_step	(s:ints,i:int) -> ints	-	Source-link helper for hash step.
-src/selfhost/source-link.gs:372	sl_same_row	(s:ints,at:int) -> bool	-	Source-link helper for same row.
-src/selfhost/source-link.gs:381	sl_row_probe	(s:ints,i:int,n:int) -> ints	-	Source-link helper for row probe.
-src/selfhost/source-link.gs:390	sl_row_word	(s:ints,i:int,at:int) -> ints	-	Source-link helper for row word.
-src/selfhost/source-link.gs:395	sl_publish_row	(s:ints,n:int,bucket:int) -> ints	-	Source-link helper for publish row.
-src/selfhost/source-link.gs:405	sl_intern_hashed	(s:ints,n:int) -> ints	-	Source-link helper for intern hashed.
-src/selfhost/source-link.gs:415	sl_intern_value	(s:ints,n:int) -> ints	-	Source-link helper for intern value.
-src/selfhost/source-link.gs:421	sl_bind_value	(s:ints) -> ints	-	Source-link helper for bind value.
-src/selfhost/source-link.gs:426	sl_intern	(s:ints,n:int) -> ints	-	Source-link helper for intern.
-src/selfhost/source-link.gs:435	sv_fact	(s:ints,row:int,slot:int) -> int	-	Symbolic value helper for fact.
-src/selfhost/source-link.gs:439	sv_op	(s:ints,row:int) -> int	-	Symbolic value helper for op.
-src/selfhost/source-link.gs:443	sv_length	(s:ints,row:int) -> int ensures result	-	Symbolic value helper for length.
-src/selfhost/source-link.gs:445	sv_uniform	(s:ints,row:int) -> int ensures result	-	Symbolic value helper for uniform.
-src/selfhost/source-link.gs:448	sv_row_prepare	(s:ints,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int) -> ints	-	Symbolic value helper for row prepare.
-src/selfhost/source-link.gs:454	sv_row	(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int) -> ints	-	Symbolic value helper for row.
-src/selfhost/source-link.gs:459	sv_number	(s:ints,n:int,value:int) -> ints	-	Symbolic value helper for number.
-src/selfhost/source-link.gs:466	sv_boolean	(s:ints,n:int,value:bool) -> ints	-	Symbolic value helper for boolean.
-src/selfhost/source-link.gs:471	sv_pick	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic value helper for pick.
-src/selfhost/source-link.gs:483	sv_arithmetic_byte	(s:ints,i:int,a:int,b:int,subtract:bool) -> ints	-	Symbolic value helper for arithmetic byte.
-src/selfhost/source-link.gs:491	sv_arithmetic_done	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for arithmetic done.
-src/selfhost/source-link.gs:498	sv_arithmetic	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for arithmetic.
-src/selfhost/source-link.gs:506	sv_compare_byte	(value:int,i:int,s:ints,a:int,b:int) -> int	-	Symbolic value helper for compare byte.
-src/selfhost/source-link.gs:512	sv_compare_value	(op:int,order:int) -> bool	-	Symbolic value helper for compare value.
-src/selfhost/source-link.gs:517	sv_compare	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for compare.
-src/selfhost/source-link.gs:525	sv_and	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for and.
-src/selfhost/source-link.gs:537	sv_sample	(s:ints,row:int) -> int	-	Symbolic value helper for sample.
-src/selfhost/source-link.gs:541	sv_bound	(s:ints,row:int) -> int	-	Symbolic value helper for bound.
-src/selfhost/source-link.gs:545	sv_bound_add	(a:int,b:int) -> int	-	Symbolic value helper for bound add.
-src/selfhost/source-link.gs:549	sv_first	(a:int,b:int) -> int ensures result	-	Symbolic value helper for first.
-src/selfhost/source-link.gs:552	sv_typed_view	(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int,sample:int,bound:int) -> ints	-	Symbolic value helper for typed view.
-src/selfhost/source-link.gs:558	sv_sequence_row	(s:ints,n:int,op:int,a:int,b:int,c:int,length:int,uniform:int,sample:int,bound:int) -> ints	-	Symbolic value helper for sequence row.
-src/selfhost/source-link.gs:563	sv_length_row	(s:ints,n:int,op:int,a:int,b:int,c:int,uniform:int) -> ints	-	Symbolic value helper for length row.
-src/selfhost/source-link.gs:574	sv_empty_ready	(s:ints,n:int,type:int) -> ints	-	Symbolic value helper for empty ready.
-src/selfhost/source-link.gs:579	sv_empty	(s:ints,n:int,type:int) -> ints	-	Symbolic value helper for empty.
-src/selfhost/source-link.gs:584	sv_append_view	(s:ints,n:int,prefix:int,item:int,type:int,uniform:int) -> ints	-	Symbolic value helper for append view.
-src/selfhost/source-link.gs:590	sv_append_length	(s:ints,n:int,prefix:int,item:int,type:int) -> ints	-	Symbolic value helper for append length.
-src/selfhost/source-link.gs:598	sv_value_type	(type:int) -> bool	-	Symbolic value helper for value type.
-src/selfhost/source-link.gs:602	sv_append	(s:ints,n:int,prefix:int,item:int) -> ints	-	Symbolic value helper for append.
-src/selfhost/source-link.gs:609	sv_text_append_item	(s:ints,n:int,prefix:int) -> ints	-	Symbolic value helper for text append item.
-src/selfhost/source-link.gs:614	sv_text_append	(s:ints,n:int,prefix:int,unit:int) -> ints	-	Symbolic value helper for text append.
-src/selfhost/source-link.gs:620	sv_concat	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for concat.
-src/selfhost/source-link.gs:629	sv_update	(s:ints,n:int,base:int,index:int,item:int) -> ints	-	Symbolic value helper for update.
-src/selfhost/source-link.gs:637	sv_choice	(s:ints,n:int,c:int,a:int,b:int) -> ints	-	Symbolic value helper for choice.
-src/selfhost/source-link.gs:651	sv_frame	(n:int,depth:int) -> int	-	Symbolic value helper for frame.
-src/selfhost/source-link.gs:655	sv_read_key	(s:ints,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read key.
-src/selfhost/source-link.gs:663	sv_demand_push	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand push.
-src/selfhost/source-link.gs:672	sv_demand_probed	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand probed.
-src/selfhost/source-link.gs:677	sv_demand_probe	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand probe.
-src/selfhost/source-link.gs:684	sv_demand	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand.
-src/selfhost/source-link.gs:689	sv_demand_publish	(s:ints,n:int,row:int,kind:int) -> ints	-	Symbolic value helper for demand publish.
-src/selfhost/source-link.gs:696	sv_request	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for request.
-src/selfhost/source-link.gs:704	sv_read_pop	(s:ints,depth:int,row:int) -> ints	-	Symbolic value helper for read pop.
-src/selfhost/source-link.gs:710	sv_finish_read	(s:ints,n:int,row:int) -> ints	-	Symbolic value helper for finish read.
-src/selfhost/source-link.gs:719	sv_finish_value	(s:ints,n:int) -> ints	-	Symbolic value helper for finish value.
-src/selfhost/source-link.gs:724	sv_valid_end	(s:ints,n:int,low:int) -> ints	-	Symbolic value helper for valid end.
-src/selfhost/source-link.gs:729	sv_valid_high	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid high.
-src/selfhost/source-link.gs:734	sv_is_one	(s:ints,row:int) -> bool	-	Symbolic value helper for is one.
-src/selfhost/source-link.gs:740	sv_valid_low	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid low.
-src/selfhost/source-link.gs:746	sv_valid_index	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid index.
-src/selfhost/source-link.gs:751	sv_uniform_value	(s:ints,n:int,vw:int,fallback:int) -> ints	-	Symbolic value helper for uniform value.
-src/selfhost/source-link.gs:756	sv_read_uniform	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read uniform.
-src/selfhost/source-link.gs:761	sv_read_element	(s:ints,n:int,test:int,item:int,base:int,index:int) -> ints	-	Symbolic value helper for read element.
-src/selfhost/source-link.gs:770	sv_read_tested	(s:ints,n:int,item:int,base:int,index:int) -> ints	-	Symbolic value helper for read tested.
-src/selfhost/source-link.gs:775	sv_append_test	(s:ints,n:int,prefix:int,item:int,index:int) -> ints	-	Symbolic value helper for append test.
-src/selfhost/source-link.gs:780	sv_read_append	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read append.
-src/selfhost/source-link.gs:787	sv_update_test	(s:ints,n:int,item:int,base:int,index:int,condition:int) -> ints	-	Symbolic value helper for update test.
-src/selfhost/source-link.gs:792	sv_update_equal	(s:ints,n:int,base:int,at:int,item:int,index:int) -> ints	-	Symbolic value helper for update equal.
-src/selfhost/source-link.gs:797	sv_read_update	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read update.
-src/selfhost/source-link.gs:806	sv_read_branch	(s:ints,n:int,test:int,a:int,ai:int,b:int,bi:int) -> ints	-	Symbolic value helper for read branch.
-src/selfhost/source-link.gs:816	sv_concat_safe	(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints	-	Symbolic value helper for concat safe.
-src/selfhost/source-link.gs:823	sv_concat_shift	(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints	-	Symbolic value helper for concat shift.
-src/selfhost/source-link.gs:828	sv_concat_test	(s:ints,n:int,a:int,b:int,index:int,length:int) -> ints	-	Symbolic value helper for concat test.
-src/selfhost/source-link.gs:835	sv_read_concat	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read concat.
-src/selfhost/source-link.gs:841	sv_region	(s:ints,n:int,op:int,pointer:int,count:int) -> ints	-	Symbolic value helper for region.
-src/selfhost/source-link.gs:847	sv_region_element	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for region element.
-src/selfhost/source-link.gs:857	sv_clamp_high	(s:ints,n:int,value:int,length:int) -> ints	-	Symbolic value helper for clamp high.
-src/selfhost/source-link.gs:862	sv_clamp_value	(s:ints,n:int,length:int) -> ints	-	Symbolic value helper for clamp value.
-src/selfhost/source-link.gs:867	sv_clamp_low	(s:ints,n:int,index:int,zero:int,length:int) -> ints	-	Symbolic value helper for clamp low.
-src/selfhost/source-link.gs:872	sv_clamp_zero	(s:ints,n:int,index:int,length:int) -> ints	-	Symbolic value helper for clamp zero.
-src/selfhost/source-link.gs:877	sv_clamp	(s:ints,n:int,index:int,length:int) -> ints	-	Symbolic value helper for clamp.
-src/selfhost/source-link.gs:882	sv_slice_row	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice row.
-src/selfhost/source-link.gs:888	sv_slice_length	(s:ints,n:int,base:int,start:int,delta:int,zero:int) -> ints	-	Symbolic value helper for slice length.
-src/selfhost/source-link.gs:893	sv_slice_zero	(s:ints,n:int,base:int,start:int,delta:int) -> ints	-	Symbolic value helper for slice zero.
-src/selfhost/source-link.gs:899	sv_slice_delta	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice delta.
-src/selfhost/source-link.gs:904	sv_slice_end	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice end.
-src/selfhost/source-link.gs:909	sv_slice_start	(s:ints,n:int,base:int,to:int) -> ints	-	Symbolic value helper for slice start.
-src/selfhost/source-link.gs:914	sv_slice	(s:ints,n:int,base:int,from:int,to:int) -> ints	-	Symbolic value helper for slice.
-src/selfhost/source-link.gs:920	sv_slice_read_shifted	(s:ints,n:int,base:int) -> ints	-	Symbolic value helper for slice read shifted.
-src/selfhost/source-link.gs:926	sv_slice_read_final	(s:ints,n:int,base:int,valid:int,shifted:int) -> ints	-	Symbolic value helper for slice read final.
-src/selfhost/source-link.gs:931	sv_slice_read_add	(s:ints,n:int,vw:int,valid:int) -> ints	-	Symbolic value helper for slice read add.
-src/selfhost/source-link.gs:936	sv_slice_read_safe	(s:ints,n:int,vw:int,valid:int) -> ints	-	Symbolic value helper for slice read safe.
-src/selfhost/source-link.gs:941	sv_slice_read_zero	(s:ints,n:int,vw:int,index:int,valid:int) -> ints	-	Symbolic value helper for slice read zero.
-src/selfhost/source-link.gs:946	sv_slice_read_valid	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for slice read valid.
-src/selfhost/source-link.gs:953	sv_read_slice	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read slice.
-src/selfhost/source-link.gs:958	sv_read_open	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for read open.
-src/selfhost/source-link.gs:973	sv_read_step	(s:ints,n:int) -> ints	-	Symbolic value helper for read step.
-src/selfhost/source-link.gs:987	sv_read_started	(s:ints) -> ints	-	Symbolic value helper for read started.
-src/selfhost/source-link.gs:992	sv_read_start	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read start.
-src/selfhost/source-link.gs:1001	sr_leaf	(s:ints,n:int,label:int,item:int) -> ints	-	Symbolic region helper for leaf.
-src/selfhost/source-link.gs:1006	sr_half_power	(p:int) -> int	-	Symbolic region helper for half power.
-src/selfhost/source-link.gs:1012	sr_split_step	(s:ints,i:int,a:int,b:int) -> ints	-	Symbolic region helper for split step.
-src/selfhost/source-link.gs:1019	sr_branch	(s:ints,n:int,left:int,right:int,mid:int,half:int) -> ints	-	Symbolic region helper for branch.
-src/selfhost/source-link.gs:1024	sr_join_done	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for join done.
-src/selfhost/source-link.gs:1032	sr_join	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for join.
-src/selfhost/source-link.gs:1039	sr_insert_down	(s:ints,n:int,current:int,label:int,depth:int) -> ints	-	Symbolic region helper for insert down.
-src/selfhost/source-link.gs:1047	sr_insert_turn	(s:ints) -> ints	-	Symbolic region helper for insert turn.
-src/selfhost/source-link.gs:1052	sr_insert_open	(s:ints,n:int) -> ints	-	Symbolic region helper for insert open.
-src/selfhost/source-link.gs:1064	sr_insert_up	(s:ints,n:int,depth:int) -> ints	-	Symbolic region helper for insert up.
-src/selfhost/source-link.gs:1073	sr_insert_step	(s:ints,i:int,n:int) -> ints	-	Symbolic region helper for insert step.
-src/selfhost/source-link.gs:1081	sr_insert_begin	(s:ints,n:int,base:int) -> ints	-	Symbolic region helper for insert begin.
-src/selfhost/source-link.gs:1087	sr_insert	(s:ints,n:int,base:int,label:int,item:int) -> ints	-	Symbolic region helper for insert.
-src/selfhost/source-link.gs:1095	sr_lookup_step	(row:int,i:int,s:ints,label:int) -> int	-	Symbolic region helper for lookup step.
-src/selfhost/source-link.gs:1100	sr_lookup	(s:ints,root:int,label:int) -> int	-	Symbolic region helper for lookup.
-src/selfhost/source-link.gs:1105	sr_choice	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic region helper for choice.
-src/selfhost/source-link.gs:1113	sr_select_value	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic region helper for select value.
-src/selfhost/source-link.gs:1126	sr_read_direct	(s:ints,row:int,label:int) -> ints	-	Symbolic region helper for read direct.
-src/selfhost/source-link.gs:1131	sr_request	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic region helper for request.
-src/selfhost/source-link.gs:1140	sr_read_start	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic region helper for read start.
-src/selfhost/source-link.gs:1148	sr_equal_request	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for equal request.
-src/selfhost/source-link.gs:1159	sr_negate	(s:ints,n:int,row:int) -> ints	-	Symbolic region helper for negate.
-src/selfhost/source-link.gs:1165	sr_equal_output	(s:ints,n:int) -> ints	-	Symbolic region helper for equal output.
-src/selfhost/source-link.gs:1171	sr_equal_pop	(s:ints,n:int,depth:int,row:int) -> ints	-	Symbolic region helper for equal pop.
-src/selfhost/source-link.gs:1177	sr_equal_finish	(s:ints,n:int,row:int) -> ints	-	Symbolic region helper for equal finish.
-src/selfhost/source-link.gs:1185	sr_equal_finish_value	(s:ints,n:int) -> ints	-	Symbolic region helper for equal finish value.
-src/selfhost/source-link.gs:1190	sr_equal_branch	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal branch.
-src/selfhost/source-link.gs:1196	sr_equal_conditional	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal conditional.
-src/selfhost/source-link.gs:1207	sv_equal_pair	(s:ints,n:int,frame:int,a:int,b:int,c:int,d:int) -> ints	-	Symbolic value helper for equal pair.
-src/selfhost/source-link.gs:1212	sv_equal_index	(s:ints,n:int,frame:int,side:int) -> ints	-	Symbolic value helper for equal index.
-src/selfhost/source-link.gs:1218	sv_equal_position	(s:ints,n:int,frame:int,index:int) -> ints	-	Symbolic value helper for equal position.
-src/selfhost/source-link.gs:1223	sv_equal_unaligned	(s:ints,n:int,frame:int,a:int,b:int,extent:int) -> ints	-	Symbolic value helper for equal unaligned.
-src/selfhost/source-link.gs:1231	sv_equal_lengths	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal lengths.
-src/selfhost/source-link.gs:1243	sv_update_origin_step	(row:int,i:int,s:ints) -> int	-	Symbolic value helper for update origin step.
-src/selfhost/source-link.gs:1247	sv_update_origin	(s:ints,row:int) -> int	-	Symbolic value helper for update origin.
-src/selfhost/source-link.gs:1251	sv_equal_sparse_read	(s:ints,n:int,frame:int,side:int) -> ints	-	Symbolic value helper for equal sparse read.
-src/selfhost/source-link.gs:1258	sv_equal_sparse_start	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal sparse start.
-src/selfhost/source-link.gs:1267	sv_equal_sparse_next	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for equal sparse next.
-src/selfhost/source-link.gs:1279	sv_equal_regions	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for equal regions.
-src/selfhost/source-link.gs:1285	sv_equal_open	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal open.
-src/selfhost/source-link.gs:1302	sv_equal_next	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for equal next.
-src/selfhost/source-link.gs:1309	sv_equal_resume	(s:ints,n:int,frame:int,phase:int) -> ints	-	Symbolic value helper for equal resume.
-src/selfhost/source-link.gs:1322	sr_equal_open	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal open.
-src/selfhost/source-link.gs:1337	sr_equal_resume	(s:ints,n:int,frame:int,phase:int) -> ints	-	Symbolic region helper for equal resume.
-src/selfhost/source-link.gs:1351	sr_equal_step	(s:ints,n:int,frame:int) -> ints	-	Symbolic region helper for equal step.
-src/selfhost/source-link.gs:1358	sr_equal_started	(s:ints,n:int) -> ints	-	Symbolic region helper for equal started.
-src/selfhost/source-link.gs:1363	sr_equal_start	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic region helper for equal start.
-src/selfhost/source-link.gs:1371	sc_variant	(s:ints,n:int,label:int,payload:int) -> ints	-	Symbolic choice/variant helper for variant.
-src/selfhost/source-link.gs:1378	sc_choice	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic choice/variant helper for choice.
-src/selfhost/source-link.gs:1386	sc_read_direct	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for read direct.
-src/selfhost/source-link.gs:1395	sc_request	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for request.
-src/selfhost/source-link.gs:1408	sm_absent	(s:ints,n:int) -> ints	-	Symbolic match-arm helper for absent.
-src/selfhost/source-link.gs:1413	sm_request	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic match-arm helper for request.
-src/selfhost/source-link.gs:1422	sm_select	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic match-arm helper for select.
-src/selfhost/source-link.gs:1429	sm_skip_arm	(s:ints,t:ints,at:int,frame:int,test:int) -> ints	-	Symbolic match-arm helper for skip arm.
-src/selfhost/source-link.gs:1436	sm_binder	(s:ints,t:ints,n:int,at:int,frame:int,subject:int,label:int) -> ints	-	Symbolic match-arm helper for binder.
-src/selfhost/source-link.gs:1445	sm_arm_select	(s:ints,n:int,test:int,body:int,prior:int) -> ints	-	Symbolic match-arm helper for arm select.
-src/selfhost/source-link.gs:1454	sm_arm	(s:ints,t:ints,n:int,at:int,frame:int) -> ints	-	Symbolic match-arm helper for arm.
-src/selfhost/source-link.gs:1466	sv_struct_request	(s:ints,n:int,root:int,label:int,fallback:int,kind:int) -> ints	-	Symbolic value helper for struct request.
-src/selfhost/source-link.gs:1472	sv_struct_finish	(s:ints,n:int,row:int,kind:int) -> ints	-	Symbolic value helper for struct finish.
-src/selfhost/source-link.gs:1482	sv_struct_finish_value	(s:ints,n:int,kind:int) -> ints	-	Symbolic value helper for struct finish value.
-src/selfhost/source-link.gs:1487	sv_struct_step	(s:ints,n:int,at:int,kind:int) -> ints	-	Symbolic value helper for struct step.
-src/selfhost/source-link.gs:1499	sc_read	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for read.
-src/selfhost/source-link.gs:1504	sv_int_sequence	(s:ints,row:int) -> bool	-	Symbolic value helper for int sequence.
-src/selfhost/source-link.gs:1509	sv_negative_one_byte	(s:ints,i:int) -> ints	-	Symbolic value helper for negative one byte.
-src/selfhost/source-link.gs:1514	sv_negative_one	(s:ints,n:int) -> ints	-	Symbolic value helper for negative one.
-src/selfhost/source-link.gs:1519	sv_text_at	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for text at.
-src/selfhost/source-link.gs:1525	sv_text_at_ready	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for text at ready.
-src/selfhost/source-link.gs:1530	sv_template	(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints	-	Symbolic value helper for template.
-src/selfhost/source-link.gs:1562	sl_ordinary	(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints	-	Source-link helper for ordinary.
-src/selfhost/source-link.gs:1587	sl_formal	(s:ints,t:ints,at:int,frame:int,symbol:int) -> ints	-	Source-link helper for formal.
-src/selfhost/source-link.gs:1594	sl_expand_step	(s:ints,i:int,t:ints,n:int) -> ints	-	Source-link helper for expand step.
-src/selfhost/source-link.gs:1609	sl_expand_chunk	(work:ints,inventory:ints,n:int) -> ints	-	Source-link helper for expand chunk.
-src/selfhost/source-link.gs:1617	frontend_link_inventory_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link inventory base.
-src/selfhost/source-link.gs:1619	frontend_link_expansion_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link expansion base.
-src/selfhost/source-link.gs:1621	frontend_link_code_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link code base.
-src/selfhost/source-link.gs:1623	frontend_link_code_words	(n:int) -> int ensures result	-	Return arena layout offset or size for link code words.
-src/selfhost/source-link.gs:1625	frontend_link_total	(n:int) -> int ensures result	-	Return arena layout offset or size for link total.
+src/selfhost/source-link.gs:325	sl_call_argument	(s:ints,i:int,t:ints,at:int,frame:int) -> ints	-	Source-link helper for call argument.
+src/selfhost/source-link.gs:336	sl_application	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for application.
+src/selfhost/source-link.gs:342	sl_call_hashed	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for call hashed.
+src/selfhost/source-link.gs:349	sl_call_cached	(s:ints,t:ints,n:int,callee:int) -> ints	-	Source-link helper for call cached.
+src/selfhost/source-link.gs:355	sl_call	(s:ints,t:ints,n:int,at:int,frame:int) -> ints	-	Source-link helper for call.
+src/selfhost/source-link.gs:367	sl_hash_step	(s:ints,i:int) -> ints	-	Source-link helper for hash step.
+src/selfhost/source-link.gs:373	sl_same_row	(s:ints,at:int) -> bool	-	Source-link helper for same row.
+src/selfhost/source-link.gs:382	sl_row_probe	(s:ints,i:int,n:int) -> ints	-	Source-link helper for row probe.
+src/selfhost/source-link.gs:391	sl_row_word	(s:ints,i:int,at:int) -> ints	-	Source-link helper for row word.
+src/selfhost/source-link.gs:396	sl_publish_row	(s:ints,n:int,bucket:int) -> ints	-	Source-link helper for publish row.
+src/selfhost/source-link.gs:406	sl_intern_hashed	(s:ints,n:int) -> ints	-	Source-link helper for intern hashed.
+src/selfhost/source-link.gs:416	sl_intern_value	(s:ints,n:int) -> ints	-	Source-link helper for intern value.
+src/selfhost/source-link.gs:422	sl_bind_value	(s:ints) -> ints	-	Source-link helper for bind value.
+src/selfhost/source-link.gs:427	sl_intern	(s:ints,n:int) -> ints	-	Source-link helper for intern.
+src/selfhost/source-link.gs:436	sv_fact	(s:ints,row:int,slot:int) -> int	-	Symbolic value helper for fact.
+src/selfhost/source-link.gs:440	sv_op	(s:ints,row:int) -> int	-	Symbolic value helper for op.
+src/selfhost/source-link.gs:444	sv_length	(s:ints,row:int) -> int ensures result	-	Symbolic value helper for length.
+src/selfhost/source-link.gs:446	sv_uniform	(s:ints,row:int) -> int ensures result	-	Symbolic value helper for uniform.
+src/selfhost/source-link.gs:449	sv_row_head	(s:ints,op:int,a:int,b:int,c:int) -> ints	-	Symbolic value helper for row head fields (op, a, b, c).
+src/selfhost/source-link.gs:455	sv_row_tail	(s:ints,type:int,length:int,uniform:int) -> ints	-	Symbolic value helper for row tail fields (type, length, uniform).
+src/selfhost/source-link.gs:460	sv_row_zero	(s:ints,n:int,op:int,a:int,b:int,c:int) -> ints	-	Symbolic value helper for interning a row with default (0, 0, 0) tail fields.
+src/selfhost/source-link.gs:465	sv_row_typed	(s:ints,n:int,type:int,length:int,uniform:int) -> ints	-	Symbolic value helper for setting tail fields and interning a prepared row.
+src/selfhost/source-link.gs:470	sv_number	(s:ints,n:int,value:int) -> ints	-	Symbolic value helper for number.
+src/selfhost/source-link.gs:477	sv_boolean	(s:ints,n:int,value:bool) -> ints	-	Symbolic value helper for boolean.
+src/selfhost/source-link.gs:482	sv_pick	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic value helper for pick.
+src/selfhost/source-link.gs:494	sv_arithmetic_byte	(s:ints,i:int,a:int,b:int,subtract:bool) -> ints	-	Symbolic value helper for arithmetic byte.
+src/selfhost/source-link.gs:502	sv_arithmetic_done	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for arithmetic done.
+src/selfhost/source-link.gs:509	sv_arithmetic	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for arithmetic.
+src/selfhost/source-link.gs:517	sv_compare_byte	(value:int,i:int,s:ints,a:int,b:int) -> int	-	Symbolic value helper for compare byte.
+src/selfhost/source-link.gs:523	sv_compare_value	(op:int,order:int) -> bool	-	Symbolic value helper for compare value.
+src/selfhost/source-link.gs:528	sv_compare	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic value helper for compare.
+src/selfhost/source-link.gs:536	sv_and	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for and.
+src/selfhost/source-link.gs:548	sv_sample	(s:ints,row:int) -> int	-	Symbolic value helper for sample.
+src/selfhost/source-link.gs:552	sv_bound	(s:ints,row:int) -> int	-	Symbolic value helper for bound.
+src/selfhost/source-link.gs:556	sv_bound_add	(a:int,b:int) -> int	-	Symbolic value helper for bound add.
+src/selfhost/source-link.gs:560	sv_first	(a:int,b:int) -> int ensures result	-	Symbolic value helper for first.
+src/selfhost/source-link.gs:563	sv_view_commit	(s:ints,n:int,sample:int,bound:int) -> ints	-	Symbolic value helper for setting view metadata and interning a prepared row.
+src/selfhost/source-link.gs:568	sv_length_row	(s:ints,n:int,uniform:int) -> ints	-	Symbolic value helper for length row finishing from prepared head slots 32..35.
+src/selfhost/source-link.gs:580	sv_empty_ready	(s:ints,n:int,type:int) -> ints	-	Symbolic value helper for empty ready.
+src/selfhost/source-link.gs:585	sv_empty	(s:ints,n:int,type:int) -> ints	-	Symbolic value helper for empty.
+src/selfhost/source-link.gs:590	sv_append_view	(s:ints,n:int,prefix:int,item:int,type:int,uniform:int) -> ints	-	Symbolic value helper for append view.
+src/selfhost/source-link.gs:595	sv_append_length	(s:ints,n:int,prefix:int,item:int,type:int) -> ints	-	Symbolic value helper for append length.
+src/selfhost/source-link.gs:603	sv_value_type	(type:int) -> bool	-	Symbolic value helper for value type.
+src/selfhost/source-link.gs:607	sv_append	(s:ints,n:int,prefix:int,item:int) -> ints	-	Symbolic value helper for append.
+src/selfhost/source-link.gs:614	sv_text_append_item	(s:ints,n:int,prefix:int) -> ints	-	Symbolic value helper for text append item.
+src/selfhost/source-link.gs:619	sv_text_append	(s:ints,n:int,prefix:int,unit:int) -> ints	-	Symbolic value helper for text append.
+src/selfhost/source-link.gs:625	sv_concat	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for concat.
+src/selfhost/source-link.gs:633	sv_update	(s:ints,n:int,base:int,index:int,item:int) -> ints	-	Symbolic value helper for update.
+src/selfhost/source-link.gs:641	sv_choice	(s:ints,n:int,c:int,a:int,b:int) -> ints	-	Symbolic value helper for choice.
+src/selfhost/source-link.gs:654	sv_frame	(n:int,depth:int) -> int	-	Symbolic value helper for frame.
+src/selfhost/source-link.gs:658	sv_read_key	(s:ints,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read key.
+src/selfhost/source-link.gs:666	sv_demand_push	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand push.
+src/selfhost/source-link.gs:675	sv_demand_probed	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand probed.
+src/selfhost/source-link.gs:680	sv_demand_probe	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand probe.
+src/selfhost/source-link.gs:687	sv_demand	(s:ints,n:int,a:int,b:int,c:int,kind:int) -> ints	-	Symbolic value helper for demand.
+src/selfhost/source-link.gs:692	sv_demand_publish	(s:ints,n:int,row:int,kind:int) -> ints	-	Symbolic value helper for demand publish.
+src/selfhost/source-link.gs:699	sv_request	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for request.
+src/selfhost/source-link.gs:707	sv_read_pop	(s:ints,depth:int,row:int) -> ints	-	Symbolic value helper for read pop.
+src/selfhost/source-link.gs:713	sv_finish_read	(s:ints,n:int,row:int) -> ints	-	Symbolic value helper for finish read.
+src/selfhost/source-link.gs:722	sv_finish_value	(s:ints,n:int) -> ints	-	Symbolic value helper for finish value.
+src/selfhost/source-link.gs:727	sv_valid_end	(s:ints,n:int,low:int) -> ints	-	Symbolic value helper for valid end.
+src/selfhost/source-link.gs:732	sv_valid_high	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid high.
+src/selfhost/source-link.gs:737	sv_is_one	(s:ints,row:int) -> bool	-	Symbolic value helper for is one.
+src/selfhost/source-link.gs:743	sv_valid_low	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid low.
+src/selfhost/source-link.gs:749	sv_valid_index	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for valid index.
+src/selfhost/source-link.gs:754	sv_uniform_value	(s:ints,n:int,vw:int,fallback:int) -> ints	-	Symbolic value helper for uniform value.
+src/selfhost/source-link.gs:759	sv_read_uniform	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read uniform.
+src/selfhost/source-link.gs:764	sv_read_element	(s:ints,n:int,test:int,item:int,base:int,index:int) -> ints	-	Symbolic value helper for read element.
+src/selfhost/source-link.gs:773	sv_read_tested	(s:ints,n:int,item:int,base:int,index:int) -> ints	-	Symbolic value helper for read tested.
+src/selfhost/source-link.gs:778	sv_append_test	(s:ints,n:int,prefix:int,item:int,index:int) -> ints	-	Symbolic value helper for append test.
+src/selfhost/source-link.gs:783	sv_read_append	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read append.
+src/selfhost/source-link.gs:790	sv_update_test	(s:ints,n:int,item:int,base:int,index:int,condition:int) -> ints	-	Symbolic value helper for update test.
+src/selfhost/source-link.gs:795	sv_update_equal	(s:ints,n:int,base:int,at:int,item:int,index:int) -> ints	-	Symbolic value helper for update equal.
+src/selfhost/source-link.gs:800	sv_read_update	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read update.
+src/selfhost/source-link.gs:809	sv_rb_set	(s:ints,n:int,b:int,bi:int) -> ints	-	Symbolic value helper for staging read branch fallback target.
+src/selfhost/source-link.gs:814	sv_read_branch	(s:ints,n:int,test:int,a:int,ai:int) -> ints	-	Symbolic value helper for read branch.
+src/selfhost/source-link.gs:824	sv_concat_safe	(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints	-	Symbolic value helper for concat safe.
+src/selfhost/source-link.gs:831	sv_concat_shift	(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints	-	Symbolic value helper for concat shift.
+src/selfhost/source-link.gs:836	sv_concat_test	(s:ints,n:int,a:int,b:int,index:int,length:int) -> ints	-	Symbolic value helper for concat test.
+src/selfhost/source-link.gs:843	sv_read_concat	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read concat.
+src/selfhost/source-link.gs:849	sv_region	(s:ints,n:int,op:int,pointer:int,count:int) -> ints	-	Symbolic value helper for region.
+src/selfhost/source-link.gs:855	sv_region_element	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for region element.
+src/selfhost/source-link.gs:864	sv_clamp_high	(s:ints,n:int,value:int,length:int) -> ints	-	Symbolic value helper for clamp high.
+src/selfhost/source-link.gs:869	sv_clamp_value	(s:ints,n:int,length:int) -> ints	-	Symbolic value helper for clamp value.
+src/selfhost/source-link.gs:874	sv_clamp_low	(s:ints,n:int,index:int,zero:int,length:int) -> ints	-	Symbolic value helper for clamp low.
+src/selfhost/source-link.gs:879	sv_clamp_zero	(s:ints,n:int,index:int,length:int) -> ints	-	Symbolic value helper for clamp zero.
+src/selfhost/source-link.gs:884	sv_clamp	(s:ints,n:int,index:int,length:int) -> ints	-	Symbolic value helper for clamp.
+src/selfhost/source-link.gs:889	sv_slice_row	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice row.
+src/selfhost/source-link.gs:894	sv_slice_length	(s:ints,n:int,base:int,start:int,delta:int,zero:int) -> ints	-	Symbolic value helper for slice length.
+src/selfhost/source-link.gs:899	sv_slice_zero	(s:ints,n:int,base:int,start:int,delta:int) -> ints	-	Symbolic value helper for slice zero.
+src/selfhost/source-link.gs:905	sv_slice_delta	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice delta.
+src/selfhost/source-link.gs:910	sv_slice_end	(s:ints,n:int,base:int,start:int) -> ints	-	Symbolic value helper for slice end.
+src/selfhost/source-link.gs:915	sv_slice_start	(s:ints,n:int,base:int,to:int) -> ints	-	Symbolic value helper for slice start.
+src/selfhost/source-link.gs:920	sv_slice	(s:ints,n:int,base:int,from:int,to:int) -> ints	-	Symbolic value helper for slice.
+src/selfhost/source-link.gs:926	sv_slice_read_shifted	(s:ints,n:int,base:int) -> ints	-	Symbolic value helper for slice read shifted.
+src/selfhost/source-link.gs:932	sv_slice_read_final	(s:ints,n:int,base:int,valid:int,shifted:int) -> ints	-	Symbolic value helper for slice read final.
+src/selfhost/source-link.gs:937	sv_slice_read_add	(s:ints,n:int,vw:int,valid:int) -> ints	-	Symbolic value helper for slice read add.
+src/selfhost/source-link.gs:942	sv_slice_read_safe	(s:ints,n:int,vw:int,valid:int) -> ints	-	Symbolic value helper for slice read safe.
+src/selfhost/source-link.gs:947	sv_slice_read_zero	(s:ints,n:int,vw:int,index:int,valid:int) -> ints	-	Symbolic value helper for slice read zero.
+src/selfhost/source-link.gs:952	sv_slice_read_valid	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for slice read valid.
+src/selfhost/source-link.gs:959	sv_read_slice	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for read slice.
+src/selfhost/source-link.gs:964	sv_read_open	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for read open.
+src/selfhost/source-link.gs:979	sv_read_step	(s:ints,n:int) -> ints	-	Symbolic value helper for read step.
+src/selfhost/source-link.gs:993	sv_read_started	(s:ints) -> ints	-	Symbolic value helper for read started.
+src/selfhost/source-link.gs:998	sv_read_start	(s:ints,n:int,vw:int,index:int,fallback:int) -> ints	-	Symbolic value helper for read start.
+src/selfhost/source-link.gs:1007	sr_leaf	(s:ints,n:int,label:int,item:int) -> ints	-	Symbolic region helper for leaf.
+src/selfhost/source-link.gs:1012	sr_half_power	(p:int) -> int	-	Symbolic region helper for half power.
+src/selfhost/source-link.gs:1018	sr_split_step	(s:ints,i:int,a:int,b:int) -> ints	-	Symbolic region helper for split step.
+src/selfhost/source-link.gs:1025	sr_branch	(s:ints,n:int,left:int,right:int,mid:int,half:int) -> ints	-	Symbolic region helper for branch.
+src/selfhost/source-link.gs:1030	sr_join_done	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for join done.
+src/selfhost/source-link.gs:1038	sr_join	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for join.
+src/selfhost/source-link.gs:1045	sr_insert_down	(s:ints,n:int,current:int,label:int,depth:int) -> ints	-	Symbolic region helper for insert down.
+src/selfhost/source-link.gs:1053	sr_insert_turn	(s:ints) -> ints	-	Symbolic region helper for insert turn.
+src/selfhost/source-link.gs:1058	sr_insert_open	(s:ints,n:int) -> ints	-	Symbolic region helper for insert open.
+src/selfhost/source-link.gs:1070	sr_insert_up	(s:ints,n:int,depth:int) -> ints	-	Symbolic region helper for insert up.
+src/selfhost/source-link.gs:1079	sr_insert_step	(s:ints,i:int,n:int) -> ints	-	Symbolic region helper for insert step.
+src/selfhost/source-link.gs:1087	sr_insert_begin	(s:ints,n:int,base:int) -> ints	-	Symbolic region helper for insert begin.
+src/selfhost/source-link.gs:1093	sr_insert	(s:ints,n:int,base:int,label:int,item:int) -> ints	-	Symbolic region helper for insert.
+src/selfhost/source-link.gs:1101	sr_lookup_step	(row:int,i:int,s:ints,label:int) -> int	-	Symbolic region helper for lookup step.
+src/selfhost/source-link.gs:1106	sr_lookup	(s:ints,root:int,label:int) -> int	-	Symbolic region helper for lookup.
+src/selfhost/source-link.gs:1111	sr_choice	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic region helper for choice.
+src/selfhost/source-link.gs:1119	sr_select_value	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic region helper for select value.
+src/selfhost/source-link.gs:1132	sr_read_direct	(s:ints,row:int,label:int) -> ints	-	Symbolic region helper for read direct.
+src/selfhost/source-link.gs:1137	sr_request	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic region helper for request.
+src/selfhost/source-link.gs:1146	sr_read_start	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic region helper for read start.
+src/selfhost/source-link.gs:1154	sr_equal_request	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic region helper for equal request.
+src/selfhost/source-link.gs:1165	sr_negate	(s:ints,n:int,row:int) -> ints	-	Symbolic region helper for negate.
+src/selfhost/source-link.gs:1171	sr_equal_output	(s:ints,n:int) -> ints	-	Symbolic region helper for equal output.
+src/selfhost/source-link.gs:1177	sr_equal_pop	(s:ints,n:int,depth:int,row:int) -> ints	-	Symbolic region helper for equal pop.
+src/selfhost/source-link.gs:1183	sr_equal_finish	(s:ints,n:int,row:int) -> ints	-	Symbolic region helper for equal finish.
+src/selfhost/source-link.gs:1191	sr_equal_finish_value	(s:ints,n:int) -> ints	-	Symbolic region helper for equal finish value.
+src/selfhost/source-link.gs:1196	sr_equal_branch	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal branch.
+src/selfhost/source-link.gs:1202	sr_equal_conditional	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal conditional.
+src/selfhost/source-link.gs:1213	sv_equal_pair_prep	(s:ints,frame:int,c:int,d:int) -> ints	-	Symbolic value helper for equal pair.
+src/selfhost/source-link.gs:1218	sv_equal_index	(s:ints,n:int,frame:int,side:int) -> ints	-	Symbolic value helper for equal index.
+src/selfhost/source-link.gs:1224	sv_equal_position	(s:ints,n:int,frame:int,index:int) -> ints	-	Symbolic value helper for equal position.
+src/selfhost/source-link.gs:1229	sv_equal_unaligned	(s:ints,n:int,frame:int,a:int,b:int,extent:int) -> ints	-	Symbolic value helper for equal unaligned.
+src/selfhost/source-link.gs:1237	sv_equal_lengths	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal lengths.
+src/selfhost/source-link.gs:1249	sv_update_origin_step	(row:int,i:int,s:ints) -> int	-	Symbolic value helper for update origin step.
+src/selfhost/source-link.gs:1253	sv_update_origin	(s:ints,row:int) -> int	-	Symbolic value helper for update origin.
+src/selfhost/source-link.gs:1257	sv_equal_sparse_read	(s:ints,n:int,frame:int,side:int) -> ints	-	Symbolic value helper for equal sparse read.
+src/selfhost/source-link.gs:1264	sv_equal_sparse_start	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal sparse start.
+src/selfhost/source-link.gs:1273	sv_equal_sparse_next	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for equal sparse next.
+src/selfhost/source-link.gs:1285	sv_equal_regions	(s:ints,n:int,a:int,b:int) -> ints	-	Symbolic value helper for equal regions.
+src/selfhost/source-link.gs:1290	sv_equal_open	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic value helper for equal open.
+src/selfhost/source-link.gs:1307	sv_equal_next	(s:ints,n:int,frame:int) -> ints	-	Symbolic value helper for equal next.
+src/selfhost/source-link.gs:1314	sv_equal_resume	(s:ints,n:int,frame:int,phase:int) -> ints	-	Symbolic value helper for equal resume.
+src/selfhost/source-link.gs:1327	sr_equal_open	(s:ints,n:int,frame:int,a:int,b:int) -> ints	-	Symbolic region helper for equal open.
+src/selfhost/source-link.gs:1342	sr_equal_resume	(s:ints,n:int,frame:int,phase:int) -> ints	-	Symbolic region helper for equal resume.
+src/selfhost/source-link.gs:1356	sr_equal_step	(s:ints,n:int,frame:int) -> ints	-	Symbolic region helper for equal step.
+src/selfhost/source-link.gs:1363	sr_equal_started	(s:ints,n:int) -> ints	-	Symbolic region helper for equal started.
+src/selfhost/source-link.gs:1368	sr_equal_start	(s:ints,n:int,op:int,a:int,b:int) -> ints	-	Symbolic region helper for equal start.
+src/selfhost/source-link.gs:1376	sc_variant	(s:ints,n:int,label:int,payload:int) -> ints	-	Symbolic choice/variant helper for variant.
+src/selfhost/source-link.gs:1383	sc_choice	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic choice/variant helper for choice.
+src/selfhost/source-link.gs:1391	sc_read_direct	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for read direct.
+src/selfhost/source-link.gs:1400	sc_request	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for request.
+src/selfhost/source-link.gs:1413	sm_absent	(s:ints,n:int) -> ints	-	Symbolic match-arm helper for absent.
+src/selfhost/source-link.gs:1418	sm_request	(s:ints,n:int,root:int,label:int) -> ints	-	Symbolic match-arm helper for request.
+src/selfhost/source-link.gs:1427	sm_select	(s:ints,n:int,condition:int,a:int,b:int) -> ints	-	Symbolic match-arm helper for select.
+src/selfhost/source-link.gs:1434	sm_skip_arm	(s:ints,t:ints,at:int,frame:int,test:int) -> ints	-	Symbolic match-arm helper for skip arm.
+src/selfhost/source-link.gs:1441	sm_binder	(s:ints,t:ints,n:int,at:int,frame:int,subject:int) -> ints	-	Symbolic match-arm helper for binder.
+src/selfhost/source-link.gs:1450	sm_arm_select	(s:ints,n:int,test:int,body:int,prior:int) -> ints	-	Symbolic match-arm helper for arm select.
+src/selfhost/source-link.gs:1459	sm_arm	(s:ints,t:ints,n:int,at:int,frame:int) -> ints	-	Symbolic match-arm helper for arm.
+src/selfhost/source-link.gs:1471	sv_struct_request	(s:ints,n:int,root:int,label:int,fallback:int,kind:int) -> ints	-	Symbolic value helper for struct request.
+src/selfhost/source-link.gs:1477	sv_struct_finish	(s:ints,n:int,row:int,kind:int) -> ints	-	Symbolic value helper for struct finish.
+src/selfhost/source-link.gs:1487	sv_struct_finish_value	(s:ints,n:int,kind:int) -> ints	-	Symbolic value helper for struct finish value.
+src/selfhost/source-link.gs:1492	sv_struct_step	(s:ints,n:int,at:int,kind:int) -> ints	-	Symbolic value helper for struct step.
+src/selfhost/source-link.gs:1504	sc_read	(s:ints,n:int,root:int,label:int,fallback:int) -> ints	-	Symbolic choice/variant helper for read.
+src/selfhost/source-link.gs:1509	sv_int_sequence	(s:ints,row:int) -> bool	-	Symbolic value helper for int sequence.
+src/selfhost/source-link.gs:1514	sv_negative_one_byte	(s:ints,i:int) -> ints	-	Symbolic value helper for negative one byte.
+src/selfhost/source-link.gs:1519	sv_negative_one	(s:ints,n:int) -> ints	-	Symbolic value helper for negative one.
+src/selfhost/source-link.gs:1524	sv_text_at	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for text at.
+src/selfhost/source-link.gs:1530	sv_text_at_ready	(s:ints,n:int,vw:int,index:int) -> ints	-	Symbolic value helper for text at ready.
+src/selfhost/source-link.gs:1535	sv_template	(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints	-	Symbolic value helper for template.
+src/selfhost/source-link.gs:1567	sl_ordinary	(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints	-	Source-link helper for ordinary.
+src/selfhost/source-link.gs:1592	sl_formal	(s:ints,t:ints,at:int,frame:int,symbol:int) -> ints	-	Source-link helper for formal.
+src/selfhost/source-link.gs:1599	sl_expand_step	(s:ints,i:int,t:ints,n:int) -> ints	-	Source-link helper for expand step.
+src/selfhost/source-link.gs:1614	sl_expand_chunk	(work:ints,inventory:ints,n:int) -> ints	-	Source-link helper for expand chunk.
+src/selfhost/source-link.gs:1622	frontend_link_inventory_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link inventory base.
+src/selfhost/source-link.gs:1624	frontend_link_expansion_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link expansion base.
+src/selfhost/source-link.gs:1626	frontend_link_code_base	(n:int) -> int ensures result	-	Return arena layout offset or size for link code base.
+src/selfhost/source-link.gs:1628	frontend_link_code_words	(n:int) -> int ensures result	-	Return arena layout offset or size for link code words.
+src/selfhost/source-link.gs:1630	frontend_link_total	(n:int) -> int ensures result	-	Return arena layout offset or size for link total.
 src/selfhost/source-view.gs:5	source_view_anchor_advance	(p:int,w:int,n:int,equal:bool)->int	-	Advances the common prefix/suffix anchor offset when characters match.
 src/selfhost/source-view.gs:12	source_view_anchor_step	(s:ints,i:int,a:text,b:text,n:int)->ints	-	Compares one position between texts a and b to update anchor bounds.
 src/selfhost/source-view.gs:24	source_view_unchanged	(a:text,b:text)->ints	-	Computes unchanged prefix and suffix bounds between texts a and b.
@@ -27171,24 +27195,26 @@ tools/gs-canon/gs_passport_integrity.gs:1216	mig_line_step	(acc:int, iter:int, b
 tools/gs-canon/gs_passport_integrity.gs:1239	mig_shard_step	(acc:int, sh:int, b:int) -> int	openat, write, fsync, close, rename, unlink, buf	gs_passport_integrity: migrate one shard 0..15 [effect(openat, write, fsync, close, rename, unlink, mmap)] (acc, sh, b) -> int =.
 tools/gs-canon/gs_passport_integrity.gs:1258	run_shard_migrate	(b:int, mono_path:int, out_dir:int) -> int	openat, read, write, fsync, close, mkdir, rename, unlink, buf	gs_passport_integrity: split monolithic jsonl into 16 deterministic shards [effect(openat, read, write, fsync, close, mkdir, rename, unlink,
 tools/gs-canon/gs_passport_integrity.gs:1281	verify_shard_step	(acc:int, sh:int, b:int) -> int	openat, read, close, getdents64, write, buf	gs_passport_integrity: verify one shard 0..15 [effect(openat, read, close, getdents64, write, mmap)] (acc, sh, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1302	run_shard_verify	(b:int, dir_ptr:int) -> int	openat, read, close, getdents64, write, buf	gs_passport_integrity: verify all 16 shards in dir [effect(openat, read, close, getdents64, write, mmap)] (b, dir_ptr) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1350	rw_append_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: append byte range b+src..src+n into rewrite buffer b+2162688 [effect(mmap)] (b, src, n) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1357	rw_append	(b:int, src:int, n:int) -> int	buf	gs_passport_integrity: append bytes b+src len n to rewrite buf [effect(mmap)] (b, src, n) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1366	fmt_dec_step	(v:int, i:int, b:int) -> int	buf	gs_passport_integrity: format decimal u64 into b+3211360 (returns len) [effect(mmap)] (b, v) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1372	fmt_dec_len_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: format decimal len step [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1376	rw_append_u64	(b:int, v:int) -> int	buf	gs_passport_integrity: append decimal u64 to rewrite buffer [effect(mmap)] (b, v) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1391	count_dig_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: count digits starting at b+ds [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1397	eq_target_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: match extracted path at b+4352 vs target at b+3212416 [effect(mmap)] (acc, i, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1401	resync_rewrite_line	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: rewrite single jsonl line updating source_bytes & source_sha256 [effect(mmap)] (b, ls, le) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1428	resync_line_step	(acc:int, iter:int, b:int) -> int	buf	gs_passport_integrity: resync scan line step [effect(mmap)] (acc, iter, b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1450	run_resync	(b:int, reg_path:int, target_path:int) -> int	openat, read, write, fsync, close, rename, unlink, buf	gs_passport_integrity: resync exact module path inside file or owning shard [effect(openat, read, write, fsync, close, rename, unlink, mmap)
-tools/gs-canon/gs_passport_integrity.gs:1494	run_verify_auto	(b:int, path:int) -> int	openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, buf	gs_passport_integrity: auto-dispatch directory (shard verify) vs file (mono verify) [effect(openat, read, close, getdents64, write, fsync, r
-tools/gs-canon/gs_passport_integrity.gs:1498	is_shard_migrate	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-migrate" (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1505	is_shard_verify	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-verify" (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1512	is_resync	(p:int) -> int	-	gs_passport_integrity: match arg "--resync" (p) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1518	run_shard_selftest	(b:int) -> int	write, buf	gs_passport_integrity: shard selftest 4/4 [effect(write, mmap)] (b) -> int =.
-tools/gs-canon/gs_passport_integrity.gs:1547	run_sync_by_id_auto	(b:int, reg_path:int, key_ptr:int) -> int	openat, read, close, write, fsync, rename, unlinkat, buf	gs_passport_integrity: sync-by-id auto-dispatch directory (owning shard) vs file (mono) [effect(openat, read, close, write, fsync, rename, u
-tools/gs-canon/gs_passport_integrity.gs:1559	main	(argc_dummy:int) -> int	openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group	gs_passport_integrity: main [effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group)] (argc
+tools/gs-canon/gs_passport_integrity.gs:1302	sc_sh_fp_step	(ok:int, sh:int, b:int) -> int	openat, close, buf	gs_passport_integrity: fold one shard stat metadata into fingerprint [effect(openat, close, mmap)] (ok, sh, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1326	sc_load_shard	(b:int) -> int	openat, read, close, buf	gs_passport_integrity: load stat cache for 16-shard dir using GSPCSS01 header [effect(openat, read, close, mmap)] (b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1365	run_shard_verify	(b:int, dir_ptr:int) -> int	openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, buf	gs_passport_integrity: verify all 16 shards in dir [effect(openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, mmap)] (b, 
+tools/gs-canon/gs_passport_integrity.gs:1416	rw_append_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: append byte range b+src..src+n into rewrite buffer b+2162688 [effect(mmap)] (b, src, n) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1423	rw_append	(b:int, src:int, n:int) -> int	buf	gs_passport_integrity: append bytes b+src len n to rewrite buf [effect(mmap)] (b, src, n) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1432	fmt_dec_step	(v:int, i:int, b:int) -> int	buf	gs_passport_integrity: format decimal u64 into b+3211360 (returns len) [effect(mmap)] (b, v) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1438	fmt_dec_len_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: format decimal len step [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1442	rw_append_u64	(b:int, v:int) -> int	buf	gs_passport_integrity: append decimal u64 to rewrite buffer [effect(mmap)] (b, v) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1457	count_dig_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: count digits starting at b+ds [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1463	eq_target_step	(acc:int, i:int, b:int) -> int	buf	gs_passport_integrity: match extracted path at b+4352 vs target at b+3212416 [effect(mmap)] (acc, i, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1467	resync_rewrite_line	(b:int, ls:int, le:int) -> int	buf	gs_passport_integrity: rewrite single jsonl line updating source_bytes & source_sha256 [effect(mmap)] (b, ls, le) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1494	resync_line_step	(acc:int, iter:int, b:int) -> int	buf	gs_passport_integrity: resync scan line step [effect(mmap)] (acc, iter, b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1516	run_resync	(b:int, reg_path:int, target_path:int) -> int	openat, read, write, fsync, close, rename, unlink, buf	gs_passport_integrity: resync exact module path inside file or owning shard [effect(openat, read, write, fsync, close, rename, unlink, mmap)
+tools/gs-canon/gs_passport_integrity.gs:1560	run_verify_auto	(b:int, path:int) -> int	openat, read, close, getdents64, write, fsync, rename, unlink, mkdir, buf	gs_passport_integrity: auto-dispatch directory (shard verify) vs file (mono verify) [effect(openat, read, close, getdents64, write, fsync, r
+tools/gs-canon/gs_passport_integrity.gs:1564	is_shard_migrate	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-migrate" (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1571	is_shard_verify	(p:int) -> int	-	gs_passport_integrity: match arg "--shard-verify" (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1578	is_resync	(p:int) -> int	-	gs_passport_integrity: match arg "--resync" (p) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1584	run_shard_selftest	(b:int) -> int	write, buf	gs_passport_integrity: shard selftest 4/4 [effect(write, mmap)] (b) -> int =.
+tools/gs-canon/gs_passport_integrity.gs:1613	run_sync_by_id_auto	(b:int, reg_path:int, key_ptr:int) -> int	openat, read, close, write, fsync, rename, unlinkat, buf	gs_passport_integrity: sync-by-id auto-dispatch directory (owning shard) vs file (mono) [effect(openat, read, close, write, fsync, rename, u
+tools/gs-canon/gs_passport_integrity.gs:1625	main	(argc_dummy:int) -> int	openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group	gs_passport_integrity: main [effect(openat, read, close, getdents64, write, fsync, mkdir, rename, unlink, unlinkat, mmap, exit_group)] (argc
 tools/gs-canon/gs_pqc_fips202.gs:4	pk_e4	(b:int, o:int, v0:int, v1:int, v2:int, v3:int) -> int	buf	[gs_pqc_fips202] write 4 bytes into buffer b at offset o.
 tools/gs-canon/gs_pqc_fips202.gs:13	pk_set_abc	(b:int) -> int	buf	[gs_pqc_fips202] pk set abc (b) -> int.
 tools/gs-canon/gs_pqc_fips202.gs:22	vec_sha3_256_empty	(b:int) -> int	buf	[gs_pqc_fips202] vec sha3 256 empty (b) -> int.
@@ -39147,6 +39173,14 @@ tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:24	ff_shape	(p:int,n:int)->i
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:52	ff_verify	(p:int,n:int)->int	buf	Distinguish candidate verification from actual local-ref confirmation.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:70	ff_read	(n:int,i:int,p:int)->int	read,buf	Read bounded inert evidence bytes; no paths or commands accepted.
 tools/gs-symbol-store/gs_ff_receipt_bridge_pilot.gs:74	main	()->int	read,mmap,exit	Standalone evidence verifier. Exit codes describe only the fixture observation.
+tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:5	eb19_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT verification.
+tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:9	eb19_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT.
+tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:16	eb19_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT inputs.
+tools/gs-symbol-store/gs_ir_entrypoint_composition_order_receipt_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-COMPOSITION-ORDER-RECEIPT contract checks.
+tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:5	eb20_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY verification.
+tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:9	eb20_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY.
+tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:16	eb20_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY inputs.
+tools/gs-symbol-store/gs_ir_entrypoint_pinned_program_identity_gate.gs:20	main	() -> int	-	Run all GS-IR-ENTRYPOINT-PINNED-PROGRAM-IDENTITY contract checks.
 tools/gs-symbol-store/gs_land.gs:5	w28_land_bsb_p8	(p:int, o:int, v:int) -> int	buf	Add byte offset 8 to base pointer for slab slot access.
 tools/gs-symbol-store/gs_land.gs:17	w23_gs_land_d99c9f_sget	(st:int, idx:int) -> int	-	Read unsigned byte from memory buffer at offset.
 tools/gs-symbol-store/gs_land.gs:20	w28_land_sset	(st:int, idx:int, v:int) -> int	buf	Write unsigned byte to memory buffer at offset.
@@ -39314,6 +39348,38 @@ tools/gs-symbol-store/gs_spec_bisect.gs:274	sb_cache_lookup	(b:int, sym64:int, e
 tools/gs-symbol-store/gs_spec_bisect.gs:288	sb_is_selftest	(a:int) -> int	buf	Return 1 if CLI argument invokes speculative bisect self-test.
 tools/gs-symbol-store/gs_spec_bisect.gs:292	sb_run_selftest	(b:int) -> int	buf	Run self-test covering poison bisect and proof cache paths.
 tools/gs-symbol-store/gs_spec_bisect.gs:340	main	(x:int) -> int	mmap, exit_group	Entry point dispatching speculative bisect self-test mode.
+tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:5	eb19_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION verification.
+tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:9	eb19_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION.
+tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:16	eb19_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION inputs.
+tools/gs-symbol-store/gs_swarm_compose_artifact_revalidation_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-ARTIFACT-REVALIDATION contract checks.
+tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:5	eb19_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-EXACT-INTERFERENCE verification.
+tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:9	eb19_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-EXACT-INTERFERENCE.
+tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:16	eb19_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-EXACT-INTERFERENCE inputs.
+tools/gs-symbol-store/gs_swarm_compose_exact_interference_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-EXACT-INTERFERENCE contract checks.
+tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:5	eb19_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST verification.
+tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:9	eb19_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST.
+tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:16	eb19_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST inputs.
+tools/gs-symbol-store/gs_swarm_compose_module_intent_manifest_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-MODULE-INTENT-MANIFEST contract checks.
+tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:5	eb19_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT verification.
+tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:9	eb19_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT.
+tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:16	eb19_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT inputs.
+tools/gs-symbol-store/gs_swarm_compose_pinned_merged_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-COMPOSE-PINNED-MERGED-RECEIPT contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:5	eb21_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION verification.
+tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:9	eb21_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION.
+tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:16	eb21_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION inputs.
+tools/gs-symbol-store/gs_swarm_conflict_artifact_scope_explanation_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-ARTIFACT-SCOPE-EXPLANATION contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:5	eb20_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-DECISION-RECEIPT verification.
+tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:9	eb20_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-DECISION-RECEIPT.
+tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:16	eb20_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-DECISION-RECEIPT inputs.
+tools/gs-symbol-store/gs_swarm_conflict_decision_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-DECISION-RECEIPT contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:5	eb21_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY verification.
+tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:9	eb21_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY.
+tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:16	eb21_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY inputs.
+tools/gs-symbol-store/gs_swarm_conflict_manual_resolution_boundary_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-MANUAL-RESOLUTION-BOUNDARY contract checks.
+tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:5	eb20_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-CONFLICT-READ-PROVENANCE verification.
+tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:9	eb20_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-CONFLICT-READ-PROVENANCE.
+tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:16	eb20_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-CONFLICT-READ-PROVENANCE inputs.
+tools/gs-symbol-store/gs_swarm_conflict_read_provenance_gate.gs:20	main	() -> int	-	Run all GS-SWARM-CONFLICT-READ-PROVENANCE contract checks.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:52	occ_wr_u64	(p:int, o:int, v:int) -> int	buf	Writes a little-endian 64-bit integer v into buffer b at offset o.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:56	occ_shard_id	(sym_id:int, shard_mask:int) -> int	-	Computes the shard index for a symbol hash or key.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:60	occ_slot_ptr	(b:int, shard:int, idx:int) -> int	-	Returns the byte offset of a lease slot within its shard table.
@@ -39475,6 +39541,46 @@ tools/gs-symbol-store/gs_swarm_occ_lease.gs:2110	occ_bp_cold_admit_step	(adm:int
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2115	occ_bp_calm_step	(acc:int, _i:int, b:int) -> int	buf	Simulates calm decay ticks in backpressure selftest.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2119	occ_run_backpressure_selftest	(b:int) -> int	buf, fs_rw	Runs the EWMA backpressure admission and recovery selftest.
 tools/gs-symbol-store/gs_swarm_occ_lease.gs:2150	main	(x:int) -> int	mmap, fs_rw, fs_ro, getdents64, clock_gettime, exit_group	Entry point for the pure-GS zero-libc swarm OCC lease store CLI.
+tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:5	eb22_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY verification.
+tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:9	eb22_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY.
+tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:16	eb22_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY inputs.
+tools/gs-symbol-store/gs_swarm_proof_obligation_input_identity_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-OBLIGATION-INPUT-IDENTITY contract checks.
+tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:5	eb22_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE verification.
+tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:9	eb22_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE.
+tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:16	eb22_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE inputs.
+tools/gs-symbol-store/gs_swarm_proof_producer_capability_scope_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PROOF-PRODUCER-CAPABILITY-SCOPE contract checks.
+tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:5	eb20_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY verification.
+tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:9	eb20_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY.
+tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:16	eb20_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY inputs.
+tools/gs-symbol-store/gs_swarm_publication_bounded_fairness_retry_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-BOUNDED-FAIRNESS-RETRY contract checks.
+tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:5	eb20_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF verification.
+tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:9	eb20_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF.
+tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:16	eb20_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF inputs.
+tools/gs-symbol-store/gs_swarm_publication_immutable_branch_proof_gate.gs:20	main	() -> int	-	Run all GS-SWARM-PUBLICATION-IMMUTABLE-BRANCH-PROOF contract checks.
+tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:5	eb22_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN verification.
+tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:9	eb22_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN.
+tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:16	eb22_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN inputs.
+tools/gs-symbol-store/gs_swarm_repair_proof_bounded_minimal_plan_gate.gs:20	main	() -> int	-	Run all GS-SWARM-REPAIR-PROOF-BOUNDED-MINIMAL-PLAN contract checks.
+tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:5	eb22_2_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST verification.
+tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:9	eb22_2_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST.
+tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:16	eb22_2_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST inputs.
+tools/gs-symbol-store/gs_swarm_repair_proof_independent_fact_manifest_gate.gs:20	main	() -> int	-	Run all GS-SWARM-REPAIR-PROOF-INDEPENDENT-FACT-MANIFEST contract checks.
+tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:5	eb22_1_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE verification.
+tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:9	eb22_1_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE.
+tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:16	eb22_1_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE inputs.
+tools/gs-symbol-store/gs_swarm_repair_proof_obligation_universe_gate.gs:20	main	() -> int	-	Run all GS-SWARM-REPAIR-PROOF-OBLIGATION-UNIVERSE contract checks.
+tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:5	eb21_4_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY verification.
+tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:9	eb21_4_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY.
+tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:16	eb21_4_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY inputs.
+tools/gs-symbol-store/gs_swarm_resolution_explicit_review_authority_gate.gs:20	main	() -> int	-	Run all GS-SWARM-RESOLUTION-EXPLICIT-REVIEW-AUTHORITY contract checks.
+tools/gs-symbol-store/gs_swarm_resolution_fresh_proof_requirements_gate.gs:5	eb21_3_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-RESOLUTION-FRESH-PROOF-REQUIREMENTS verification.
+tools/gs-symbol-store/gs_swarm_resolution_fresh_proof_requirements_gate.gs:9	eb21_3_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-RESOLUTION-FRESH-PROOF-REQUIREMENTS.
+tools/gs-symbol-store/gs_swarm_resolution_fresh_proof_requirements_gate.gs:16	eb21_3_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-RESOLUTION-FRESH-PROOF-REQUIREMENTS inputs.
+tools/gs-symbol-store/gs_swarm_resolution_fresh_proof_requirements_gate.gs:20	main	() -> int	-	Run all GS-SWARM-RESOLUTION-FRESH-PROOF-REQUIREMENTS contract checks.
+tools/gs-symbol-store/gs_swarm_resolution_stale_terminal_review_receipt_gate.gs:5	eb21_5_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SWARM-RESOLUTION-STALE-TERMINAL-REVIEW-RECEIPT verification.
+tools/gs-symbol-store/gs_swarm_resolution_stale_terminal_review_receipt_gate.gs:9	eb21_5_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SWARM-RESOLUTION-STALE-TERMINAL-REVIEW-RECEIPT.
+tools/gs-symbol-store/gs_swarm_resolution_stale_terminal_review_receipt_gate.gs:16	eb21_5_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SWARM-RESOLUTION-STALE-TERMINAL-REVIEW-RECEIPT inputs.
+tools/gs-symbol-store/gs_swarm_resolution_stale_terminal_review_receipt_gate.gs:20	main	() -> int	-	Run all GS-SWARM-RESOLUTION-STALE-TERMINAL-REVIEW-RECEIPT contract checks.
 tools/gs-symbol-store/gs_symstore_cas.gs:29	ssca_rd64_step	(acc:int, i:int, b:int, off:int) -> int	-	Fold one byte into a little-endian 64-bit integer read accumulator.
 tools/gs-symbol-store/gs_symstore_cas.gs:33	ssc_wr64_step	(acc:int, i:int, b:int, off:int, v:int) -> int	-	Write one byte of a little-endian 64-bit integer into the buffer.
 tools/gs-symbol-store/gs_symstore_cas.gs:39	seq_at	(b:int, a:int, bb:int, cap:int) -> int	buf	Check bounded equality of two NUL-terminated strings in the buffer.
