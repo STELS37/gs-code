@@ -17,7 +17,7 @@ fn eb5_5_known_ok(status_known: int, strict: int) -> int =
   status_known != 0 ? 1 : 0;
 
 /// Run all GS-IR-IMPORT-AUTHORED-PROVENANCE contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb5_5_span_ok(0, 12, 120) != 1 ? 1 :
   eb5_5_span_ok(20, 10, 120) != 0 ? 2 :
   eb5_5_span_ok(0, 121, 120) != 0 ? 3 :

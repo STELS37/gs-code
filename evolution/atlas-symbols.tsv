@@ -22226,23 +22226,23 @@ tests/std/gs_ir_fp_rewrite_guard_boundary_gate.gs:19	main	() -> int	pure	Run all
 tests/std/gs_ir_import_authored_provenance_gate.gs:5	eb5_5_span_ok	(start_b: int, end_b: int, file_len: int) -> int	-	Check authored span bounds against the pinned source file length.
 tests/std/gs_ir_import_authored_provenance_gate.gs:11	eb5_5_src_ok	(authored_src: int, imported_src: int, resolved: int) -> int	-	Require matching source preimage identity for imported provenance.
 tests/std/gs_ir_import_authored_provenance_gate.gs:15	eb5_5_known_ok	(status_known: int, strict: int) -> int	-	Reject unknown compiler provenance status when strict binding is required.
-tests/std/gs_ir_import_authored_provenance_gate.gs:20	main	() -> int	-	Run all GS-IR-IMPORT-AUTHORED-PROVENANCE contract checks.
+tests/std/gs_ir_import_authored_provenance_gate.gs:20	main	() -> int	pure	Run all GS-IR-IMPORT-AUTHORED-PROVENANCE contract checks.
 tests/std/gs_ir_import_graph_scc_closure_gate.gs:5	eb15_3_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-IMPORT-GRAPH-SCC-CLOSURE.
 tests/std/gs_ir_import_graph_scc_closure_gate.gs:11	eb15_3_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-IMPORT-GRAPH-SCC-CLOSURE.
 tests/std/gs_ir_import_graph_scc_closure_gate.gs:15	eb15_3_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-IMPORT-GRAPH-SCC-CLOSURE.
-tests/std/gs_ir_import_graph_scc_closure_gate.gs:19	main	() -> int	-	Run all GS-IR-IMPORT-GRAPH-SCC-CLOSURE contract verification checks.
+tests/std/gs_ir_import_graph_scc_closure_gate.gs:19	main	() -> int	pure	Run all GS-IR-IMPORT-GRAPH-SCC-CLOSURE contract verification checks.
 tests/std/gs_ir_import_lexical_canonical_identity_gate.gs:5	eb15_2_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-IMPORT-LEXICAL-CANONICAL-IDENTITY.
 tests/std/gs_ir_import_lexical_canonical_identity_gate.gs:11	eb15_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-IMPORT-LEXICAL-CANONICAL-IDENTITY.
 tests/std/gs_ir_import_lexical_canonical_identity_gate.gs:15	eb15_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-IMPORT-LEXICAL-CANONICAL-IDENTITY.
-tests/std/gs_ir_import_lexical_canonical_identity_gate.gs:19	main	() -> int	-	Run all GS-IR-IMPORT-LEXICAL-CANONICAL-IDENTITY contract verification checks.
+tests/std/gs_ir_import_lexical_canonical_identity_gate.gs:19	main	() -> int	pure	Run all GS-IR-IMPORT-LEXICAL-CANONICAL-IDENTITY contract verification checks.
 tests/std/gs_ir_import_pinned_receipt_gate.gs:5	eb15_4_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-IMPORT-PINNED-RECEIPT.
 tests/std/gs_ir_import_pinned_receipt_gate.gs:11	eb15_4_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-IMPORT-PINNED-RECEIPT.
 tests/std/gs_ir_import_pinned_receipt_gate.gs:15	eb15_4_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-IMPORT-PINNED-RECEIPT.
-tests/std/gs_ir_import_pinned_receipt_gate.gs:19	main	() -> int	-	Run all GS-IR-IMPORT-PINNED-RECEIPT contract verification checks.
+tests/std/gs_ir_import_pinned_receipt_gate.gs:19	main	() -> int	pure	Run all GS-IR-IMPORT-PINNED-RECEIPT contract verification checks.
 tests/std/gs_ir_import_resolution_manifest_gate.gs:5	eb15_1_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_gate.gs:11	eb15_1_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_gate.gs:15	eb15_1_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-IR-IMPORT-RESOLUTION-MANIFEST.
-tests/std/gs_ir_import_resolution_manifest_gate.gs:19	main	() -> int	-	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract verification checks.
+tests/std/gs_ir_import_resolution_manifest_gate.gs:19	main	() -> int	pure	Run all GS-IR-IMPORT-RESOLUTION-MANIFEST contract verification checks.
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:5	wb03_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-IR-IMPORT-RESOLUTION-MANIFEST verification.
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:9	wb03_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-IR-IMPORT-RESOLUTION-MANIFEST.
 tests/std/gs_ir_import_resolution_manifest_wb286710_gate.gs:16	wb03_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-IR-IMPORT-RESOLUTION-MANIFEST inputs.
