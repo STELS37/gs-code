@@ -35880,6 +35880,34 @@ tools/gs-layout/gs_layout_migrate.gs:220	lm_chk_json_exists	(b: int, dlen: int, 
 tools/gs-layout/gs_layout_migrate.gs:225	lm_ensure_queue	(b: int, dlen: int) -> int	buf, openat, read, write, close	Ensure queue.jsonl exists with canonical empty template if missing.
 tools/gs-layout/gs_layout_migrate.gs:234	lm_rewrite_proj	(b: int, dlen: int, nr: int, v53_off: int) -> int	buf, openat, write, close	Perform in-place v5.3 -> v5.5 rewrite on project.json already loaded at 8192..8192+nr.
 tools/gs-layout/gs_layout_migrate.gs:252	main	() -> int	mmap, openat, read, write, close	Entrypoint: transparently migrate legacy v5.3 layout into canonical v5.5.
+tools/gs-lint-abi/gs_canon_gate.gs:13	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
+tools/gs-lint-abi/gs_canon_gate.gs:17	wr_u8_z	(b: int, off: int, val: int) -> int	buf	Write one byte val into pre-zeroed arena slot at byte offset off.
+tools/gs-lint-abi/gs_canon_gate.gs:25	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[3145728 + cur], cursor at 1200.
+tools/gs-lint-abi/gs_canon_gate.gs:32	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[1208].
+tools/gs-lint-abi/gs_canon_gate.gs:36	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to stdout buffer.
+tools/gs-lint-abi/gs_canon_gate.gs:41	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[1216..].
+tools/gs-lint-abi/gs_canon_gate.gs:52	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into stdout buffer.
+tools/gs-lint-abi/gs_canon_gate.gs:58	out_dec	(b: int, val: int) -> int	buf	Emit non-negative integer val as ASCII base-10.
+tools/gs-lint-abi/gs_canon_gate.gs:67	argv_step	(b: int, i: int) -> int	buf	Copy byte i of cli_argv(arena[1264]) to arena[arena[1272] + i].
+tools/gs-lint-abi/gs_canon_gate.gs:76	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn].
+tools/gs-lint-abi/gs_canon_gate.gs:84	is_gs_ext	(b: int, plen: int) -> int	buf	Return 1 if path in arena[0..len) ends with ".gs" (zero foreign extensions).
+tools/gs-lint-abi/gs_canon_gate.gs:89	is_ident	(ch: int) -> int	-	Return 1 if byte is ASCII identifier char (a-z, A-Z, 0-9, _).
+tools/gs-lint-abi/gs_canon_gate.gs:96	is_path_end	(ch: int) -> int	-	Return 1 if byte is a clean terminator after a path literal prefix.
+tools/gs-lint-abi/gs_canon_gate.gs:101	match_iterate	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "iterate(" (8 bytes).
+tools/gs-lint-abi/gs_canon_gate.gs:110	match_tmp	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "/tmp" followed by boundary (4+ bytes).
+tools/gs-lint-abi/gs_canon_gate.gs:117	match_var_tmp	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "/var/tmp" (8 bytes).
+tools/gs-lint-abi/gs_canon_gate.gs:125	match_var_gsd	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "/var/lib/gsd" (12 bytes).
+tools/gs-lint-abi/gs_canon_gate.gs:135	match_opt_live	(b: int, off: int, end: int) -> int	buf	Check if byte offset off matches "/opt/gs-code-live" (17 bytes).
+tools/gs-lint-abi/gs_canon_gate.gs:148	paren_arg_step	(b: int, i: int) -> int	buf	Step inside count_paren_args: arena[1104]=pos, [1112]=end, [1120]=depth, [1128]=commas, [1136]=nonws, [1144]=done.
+tools/gs-lint-abi/gs_canon_gate.gs:166	count_paren_args	(b: int, start_pos: int, end_pos: int) -> int	buf	Count top-level comma-separated arguments starting right after '('.
+tools/gs-lint-abi/gs_canon_gate.gs:178	find_lpar_step	(b: int, i: int) -> int	buf	Step helper to locate '(' inside [1152..1160), saving offset at arena[1168].
+tools/gs-lint-abi/gs_canon_gate.gs:185	find_lpar	(b: int, start_pos: int, end_pos: int) -> int	buf	Find offset of '(' inside [start_pos..end_pos), or 0 if not found.
+tools/gs-lint-abi/gs_canon_gate.gs:194	find_fn_kw_step	(b: int, i: int) -> int	buf	Step helper to locate "fn " keyword inside [1152..1160), saving offset at arena[1176].
+tools/gs-lint-abi/gs_canon_gate.gs:203	scan_tok_step	(b: int, i: int) -> int	buf	Scan line bytes [1152..1160) for iterate(>6) and hardcoded host paths.
+tools/gs-lint-abi/gs_canon_gate.gs:215	find_nl_step	(b: int, i: int) -> int	buf	Scan one line starting at arena[1096] up to next newline or EOF.
+tools/gs-lint-abi/gs_canon_gate.gs:222	process_line_step	(b: int, i: int) -> int	buf	Inspect one line for doc comments, top-level fn defs, iterate(>6), and hardcoded host paths.
+tools/gs-lint-abi/gs_canon_gate.gs:259	finish_report	(b: int) -> int	buf, write	Emit compact canonical summary line and return 0 if clean, 1 otherwise.
+tools/gs-lint-abi/gs_canon_gate.gs:278	main	() -> int	mmap, openat, read, write, close	Entrypoint: gs_canon_gate_295500 <file.gs>, exit 0=clean / 1=violation.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:13	gjr_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:15	gjr_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:18	gjr_match_rl	(b:int, o:int) -> int	buf	Matches literal "Runner.Listener/" (16 bytes) at buffer b offset o.
