@@ -34,7 +34,7 @@ fn irros_test_fresh_scope() -> int =
   0;
 
 /// Run all GS-IR-REGION-ORIGIN-SCHEMA gate checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let r1 = irros_test_identity();
   r1 != 0 ? r1 :
   irros_test_fresh_scope();

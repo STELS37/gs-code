@@ -19,7 +19,7 @@ fn eb8_2_life_ok(l1: int, l2: int, jl: int) -> int =
   jl > l2 ? 0 : 1;
 
 /// Run all GS-IR-REGION-CFG-JOINS contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb8_2_join_ok(7, 3, 7, 1, 1) != 1 ? 1 :
   eb8_2_join_ok(7, 3, 8, 3, 1) != 0 ? 2 :
   eb8_2_join_ok(7, 1, 7, 3, 2) != 0 ? 3 :

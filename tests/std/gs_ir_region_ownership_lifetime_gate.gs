@@ -16,7 +16,7 @@ fn eb8_4_life_ok(parent_end: int, child_end: int) -> int =
   child_end <= parent_end ? 1 : 0;
 
 /// Run all GS-IR-REGION-OWNERSHIP-LIFETIME contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb8_4_borrow_ok(2, 0, 0) != 1 ? 1 :
   eb8_4_borrow_ok(0, 1, 0) != 1 ? 2 :
   eb8_4_borrow_ok(1, 1, 0) != 0 ? 3 :

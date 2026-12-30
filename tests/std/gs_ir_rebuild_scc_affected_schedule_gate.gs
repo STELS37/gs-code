@@ -17,7 +17,7 @@ fn eb5_1_sched_pin_ok(exp_pin: int, got_pin: int, confirmed: int) -> int =
   confirmed != 0 && exp_pin > 0 && exp_pin == got_pin ? 1 : 0;
 
 /// Run all GS-IR-REBUILD-SCC-AFFECTED-SCHEDULE contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   eb5_1_dag_ok(1, 2) != 1 ? 1 :
   eb5_1_dag_ok(2, 1) != 0 ? 2 :
   eb5_1_dag_ok(0, 0) != 0 ? 3 :
