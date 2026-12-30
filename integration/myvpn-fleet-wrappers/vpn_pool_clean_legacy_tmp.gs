@@ -363,4 +363,4 @@ effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_main() -> int =
     (let l = s_bad_arg(ob) in let _w = sys_write(2, ob, l) in 2 + ((_lst + _ld + _w) & 0))));
 
 /// Entry point for vpn_pool_clean_legacy_tmp CLI.
-fn main() -> int = vpc_main();
+effect(mmap, openat, read, fstat, unlinkat, close, write) fn main() -> int = vpc_main();

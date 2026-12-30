@@ -144,11 +144,11 @@ effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:
   fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in
    let r = sys_fstat(fd, st) in
-   r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
+   r != 0 ? (let _c = sys_close(fd) in (0 - 1) + (_c & 0)) :
    (let mode = rr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
-    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _ = sys_close(fd) in 0 - 1) :
-    (let n = rr_read(fd, buf, sz) in let _ = sys_close(fd) in n == sz ? n : (0 - 1))));
+    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _c = sys_close(fd) in (0 - 1) + (_c & 0)) :
+    (let n = rr_read(fd, buf, sz) in let _c = sys_close(fd) in (n == sz ? (n + (_c & 0)) : ((0 - 1) + (_c & 0))))));
 
 /// Low-level syscall helper for write atomic.
 effect(openat, write, fsync, close, mmap) fn rr_write_atomic(tmp:int, buf:int, n:int) -> int =
@@ -520,10 +520,10 @@ effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int)
 effect(openat, fstat, read, close, mmap) fn mr_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = rr_openat(0 - 100, path, 655360, 0) in fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in let r = sys_fstat(fd, st) in
-   r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
+   r != 0 ? (let _c = sys_close(fd) in (0 - 1) + (_c & 0)) :
    (let mode = rr_u32(st, 24) in let sz = buf_u64(st, 48) in
-    (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _ = sys_close(fd) in 0 - 1) :
-    (sz == 0 ? (let _ = sys_close(fd) in 0) : (let n = rr_read(fd, buf, sz) in let _ = sys_close(fd) in n == sz ? n : (0 - 1)))));
+    (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _c = sys_close(fd) in (0 - 1) + (_c & 0)) :
+    (sz == 0 ? (let _c = sys_close(fd) in (0 + (_c & 0))) : (let n = rr_read(fd, buf, sz) in let _c = sys_close(fd) in (n == sz ? (n + (_c & 0)) : ((0 - 1) + (_c & 0)))))));
 /// Write or encode mr set new.
 effect(mmap) fn mr_set_new(cap:int) -> int =
   let hdr = rr_mmap(64) in let data = rr_mmap(cap * 160) in let eqc = rr_mmap(48) in

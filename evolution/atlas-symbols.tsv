@@ -3273,7 +3273,7 @@ integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:293	vpc_clean_dir	
 integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:311	fill_vpnpool	(b:int, dlen:int, dbyte:int) -> int	buf	Populates the buffer with the default VPN pool path.
 integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:329	vpc_selftest	(ob:int, b:int) -> int	mmap, write	Runs the built-in pattern matching and cleanup self-tests.
 integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:349	vpc_main	() -> int	mmap, openat, read, fstat, unlinkat, close, write	Dispatches vpn_pool_clean_legacy_tmp CLI modes.
-integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:366	main	() -> int	-	Entry point for vpn_pool_clean_legacy_tmp CLI.
+integration/myvpn-fleet-wrappers/vpn_pool_clean_legacy_tmp.gs:366	main	() -> int	mmap, openat, read, fstat, unlinkat, close, write	Entry point for vpn_pool_clean_legacy_tmp CLI.
 integration/myvpn-fleet-wrappers/xray_socks_pool_verify.gs:12	fw_xray_socks_pool_verify_salt	() -> int	-	Return module-unique salt constant for symbol separation.
 integration/myvpn-fleet-wrappers/xray_socks_pool_verify.gs:16	xsv_open_wo	(p:int) -> int	openat	Open path write-only with O_NOFOLLOW semantics.
 integration/myvpn-fleet-wrappers/xray_socks_pool_verify.gs:19	xsv_read	(fd:int, buf:int, n:int) -> int	read	Read up to n bytes from fd into buf.
