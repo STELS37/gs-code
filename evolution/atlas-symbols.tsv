@@ -26795,7 +26795,7 @@ tools/gs-canon/gs_multiarch_ir_bridge.gs:13	ir_eb	(b:int, o:int, v:int) -> int	b
 tools/gs-canon/gs_multiarch_ir_bridge.gs:15	ir_b2	(b:int, o:int, x0:int, x1:int) -> int	buf	[gs_multiarch_ir_bridge] ir b2 (b, o, x0, x1) -> int [effect: mmap].
 tools/gs-canon/gs_multiarch_ir_bridge.gs:17	ir_b3	(b:int, o:int, x0:int, x1:int, x2:int) -> int	buf	[gs_multiarch_ir_bridge] ir b3 (b, o, x0, x1, ...) -> int [effect: mmap].
 tools/gs-canon/gs_multiarch_ir_bridge.gs:19	ir_b4	(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int	buf	[gs_multiarch_ir_bridge] ir b4 (b, o, x0, x1, ...) -> int [effect: mmap].
-tools/gs-canon/gs_multiarch_ir_bridge.gs:21	ir_b5	(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int	buf	[gs_multiarch_ir_bridge] ir b5 (b, o, x0, x1, ...) -> int [effect: mmap].
+tools/gs-canon/gs_multiarch_ir_bridge.gs:21	ir_b5	(b:int, o:int, x0:int, x1:int, x2:int, x34:int) -> int	buf	[gs_multiarch_ir_bridge] ir b5 (b, o, x0, x1, ...) -> int [effect: mmap].
 tools/gs-canon/gs_multiarch_ir_bridge.gs:24	ir_p16	(b:int, o:int, v:int) -> int	buf	[gs_multiarch_ir_bridge] ir p16 (b, o, v) -> int [effect: mmap].
 tools/gs-canon/gs_multiarch_ir_bridge.gs:26	ir_p32	(b:int, o:int, v:int) -> int	buf	[gs_multiarch_ir_bridge] ir p32 (b, o, v) -> int [effect: mmap].
 tools/gs-canon/gs_multiarch_ir_bridge.gs:28	ir_p64	(b:int, o:int, v:int) -> int	buf	[gs_multiarch_ir_bridge] ir p64 (b, o, v) -> int [effect: mmap].
@@ -35686,7 +35686,7 @@ tools/gs-law-witness/law_witness_kernel.gs:8	patch_law_gate_verdict	(has_law_fla
 tools/gs-law-witness/law_witness_kernel.gs:14	rollback_integrity_ok	(pre_len: int, post_len: int, pre_hash_eq_post: int, tmp_cleaned: int, violation_printed: int) -> int	-	Verify rollback preserved byte length, content hash, temp cleanup, and violation reporting.
 tools/gs-law-witness/law_witness_kernel.gs:18	witness_coverage_score	(total_laws: int, laws_with_witness: int, total_witnesses: int, pass_witnesses: int) -> int	-	Compute law witness coverage score from total and passing law/witness counts.
 tools/gs-law-witness/law_witness_kernel.gs:23	suite_verdict	(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed: int, cli_e2e_ok: int, r_s: int) -> int	-	Combine determinism, zero-libc, positive, negative, CLI E2E, rollback, and SHA checks.
-tools/gs-law-witness/law_witness_kernel.gs:27	main	(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int	-	Dispatch the law witness kernel verification mode with numeric arguments.
+tools/gs-law-witness/law_witness_kernel.gs:27	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	-	Dispatch the law witness kernel verification mode with numeric arguments.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:13	gjr_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:15	gjr_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:18	gjr_match_rl	(b:int, o:int) -> int	buf	Matches literal "Runner.Listener/" (16 bytes) at buffer b offset o.
@@ -37415,21 +37415,21 @@ tools/gs-spec-gen/gs_project_test_receipt.gs:132	pr_project_row	(ok:int,i:int,p:
 tools/gs-spec-gen/gs_project_test_receipt.gs:136	pr_same_source_step	(ok:int,i:int,c:int,j:int)->int	buf	Two declarations for the same project-local source path must bind identical source bytes.
 tools/gs-spec-gen/gs_project_test_receipt.gs:139	pr_case_row	(ok:int,i:int,p:int,c:int)->int	buf	Check required case identity, source/hash consistency and declared expectation shape.
 tools/gs-spec-gen/gs_project_test_receipt.gs:147	pr_domain	(d:int)->int	buf	Initialize domain separators for the explicit declaration digest and row identity.
-tools/gs-spec-gen/gs_project_test_receipt.gs:150	pr_reference	(h:int,d:int,p:int,pn:int,c:int,cn:int,ref:int)->bool	buf	Recompute SHA-256 over exact supplied project and case TSV bytes plus domain separators.
-tools/gs-spec-gen/gs_project_test_receipt.gs:153	pr_case_identity	(h:int,d:int,p:int,c:int,ref:int)->bool	buf	Bind one observation to exact project and case declaration row bytes.
-tools/gs-spec-gen/gs_project_test_receipt.gs:157	pr_read_step	(acc:int,i:int,fd:int,out:int,n:int)->int	read,buf	Repeatedly accept short nonzero reads until the declared regular-file length is complete.
-tools/gs-spec-gen/gs_project_test_receipt.gs:160	pr_read_file	(out:int,path:int,stat:int)->int	openat,read,close,fstat,buf	Read a bounded regular local TSV and require an actual EOF; -2 means cap exceeded.
-tools/gs-spec-gen/gs_project_test_receipt.gs:171	pr_reason	(s:int,why:int)->int	buf	6 identity,7 observation,8 I/O/usage. No actual evidence is fetched or run.
-tools/gs-spec-gen/gs_project_test_receipt.gs:173	pr_add	(s:int,k:int)->int	buf	Increment one recorded verdict counter, not a test execution counter.
-tools/gs-spec-gen/gs_project_test_receipt.gs:175	pr_no_step	(ok:int,k:int,o:int,i:int)->int	buf	Require each terminal evidence field to be explicitly NOT_OBSERVED.
-tools/gs-spec-gen/gs_project_test_receipt.gs:177	pr_observation	(s:int,i:int)->int	buf	Validate one observed row, case accounting, identity and recorded completeness.
-tools/gs-spec-gen/gs_project_test_receipt.gs:190	pr_complete_obs	(s:int,o:int,i:int,c:int,j:int)->int	buf	Classify a completed recorded compile or run against its declared expectation.
-tools/gs-spec-gen/gs_project_test_receipt.gs:201	pr_seen	(ok:int,i:int,s:int)->int	buf	Require one observation per declared case.
-tools/gs-spec-gen/gs_project_test_receipt.gs:203	pr_validate	(s:int,p:int,c:int,o:int)->int	buf	Validate declaration and complete case accounting before computing recorded aggregate.
-tools/gs-spec-gen/gs_project_test_receipt.gs:210	pr_error	(why:int)->int	write	Emit static consistency failure or reference hold, never a current-state claim.
-tools/gs-spec-gen/gs_project_test_receipt.gs:219	pr_report	(s:int,why:int)->int	write	Emit explicit recorded counts and fail if the result could not be completely written.
-tools/gs-spec-gen/gs_project_test_receipt.gs:229	pr_digits	(v:int)->int	-	Return decimal output width for bounded row counts.
-tools/gs-spec-gen/gs_project_test_receipt.gs:232	main	(x:int)->int	openat,read,close,fstat,mmap,write,exit_group	Read only three explicit local TSVs and compare to the caller-declared reference.
+tools/gs-spec-gen/gs_project_test_receipt.gs:150	pr_reference	(h:int,d:int,p:int,c:int,lens:int,ref:int)->bool	buf	Recompute SHA-256 over exact supplied project and case TSV bytes plus domain separators.
+tools/gs-spec-gen/gs_project_test_receipt.gs:154	pr_case_identity	(h:int,d:int,p:int,c:int,ref:int)->bool	buf	Bind one observation to exact project and case declaration row bytes.
+tools/gs-spec-gen/gs_project_test_receipt.gs:158	pr_read_step	(acc:int,i:int,fd:int,out:int,n:int)->int	read,buf	Repeatedly accept short nonzero reads until the declared regular-file length is complete.
+tools/gs-spec-gen/gs_project_test_receipt.gs:161	pr_read_file	(out:int,path:int,stat:int)->int	openat,read,close,fstat,buf	Read a bounded regular local TSV and require an actual EOF; -2 means cap exceeded.
+tools/gs-spec-gen/gs_project_test_receipt.gs:172	pr_reason	(s:int,why:int)->int	buf	6 identity,7 observation,8 I/O/usage. No actual evidence is fetched or run.
+tools/gs-spec-gen/gs_project_test_receipt.gs:174	pr_add	(s:int,k:int)->int	buf	Increment one recorded verdict counter, not a test execution counter.
+tools/gs-spec-gen/gs_project_test_receipt.gs:176	pr_no_step	(ok:int,k:int,o:int,i:int)->int	buf	Require each terminal evidence field to be explicitly NOT_OBSERVED.
+tools/gs-spec-gen/gs_project_test_receipt.gs:178	pr_observation	(s:int,i:int)->int	buf	Validate one observed row, case accounting, identity and recorded completeness.
+tools/gs-spec-gen/gs_project_test_receipt.gs:191	pr_complete_obs	(s:int,o:int,i:int,c:int,j:int)->int	buf	Classify a completed recorded compile or run against its declared expectation.
+tools/gs-spec-gen/gs_project_test_receipt.gs:202	pr_seen	(ok:int,i:int,s:int)->int	buf	Require one observation per declared case.
+tools/gs-spec-gen/gs_project_test_receipt.gs:204	pr_validate	(s:int,p:int,c:int,o:int)->int	buf	Validate declaration and complete case accounting before computing recorded aggregate.
+tools/gs-spec-gen/gs_project_test_receipt.gs:211	pr_error	(why:int)->int	write	Emit static consistency failure or reference hold, never a current-state claim.
+tools/gs-spec-gen/gs_project_test_receipt.gs:220	pr_report	(s:int,why:int)->int	write	Emit explicit recorded counts and fail if the result could not be completely written.
+tools/gs-spec-gen/gs_project_test_receipt.gs:230	pr_digits	(v:int)->int	-	Return decimal output width for bounded row counts.
+tools/gs-spec-gen/gs_project_test_receipt.gs:233	main	(x:int)->int	openat,read,close,fstat,mmap,write,exit_group	Read only three explicit local TSVs and compare to the caller-declared reference.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:8	qe_header	(b:int,n:int) -> int	-	Match the exact v1 column header including its LF terminator.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:47	qe_exact_kind	(b:int,p:int,n:int) -> int	-	Match the exact-test comparison kind.
 tools/gs-spec-gen/gs_qa_evidence_schema.gs:54	qe_public_kind	(b:int,p:int,n:int) -> int	-	Match the public-API comparison kind.
@@ -41941,29 +41941,29 @@ tools/gs-typed-ir/gs_typed_ir_frontend.gs:468	tir_proof_chain_s	(cur:int, _i:int
 tools/gs-typed-ir/gs_typed_ir_frontend.gs:475	find_sym	(m:int, h:int) -> int	buf	Look up symbols using a proof-only index with exact linear fallback.
 tools/gs-typed-ir/gs_typed_ir_frontend.gs:490	add_sym	(m:int, h:int, ty:int, slot:int) -> int	buf	Insert a new symbol entry into the symbol table.
 tools/gs-typed-ir/gs_typed_ir_frontend.gs:510	alloc_slot	(m:int) -> int	buf	Allocate the next local variable stack slot.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:515	emit_ir	(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int	buf	Account for a typed instruction; only backend parsing materializes IR records.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:533	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:558	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:572	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token while preserving legacy rc22.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:580	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:603	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:616	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:628	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:641	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:655	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:669	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:693	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:703	tir_expr_binop	(oc:int, c2:int) -> int	-	Decode the exact existing binary operator grammar for an atomic expression.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:720	diag_lhs_id_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing identifier byte without changing the parser cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:724	diag_lhs_digit_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing decimal digit without changing the parser cursor.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:729	diag_lhs_has_binary_tail	(m:int, pos:int) -> int	buf	This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:751	mark_undefined_expr_lhs	(m:int, prior:int) -> int	buf	Attribute only the first proven undefined left operand, without modifying parse state or rc.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:759	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:856	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:1023	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:1052	tir_frontend_parse	(m:int, slen:int, proof_only:int) -> int	buf	Parse the canonical TIR source using one type checker and an explicit resource mode.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:1070	tir_frontend_validate	(m:int, slen:int) -> int	buf	Validate canonical TIR for backend consumption under its existing slot/symbol budget.
-tools/gs-typed-ir/gs_typed_ir_frontend.gs:1074	tir_frontend_prove_surface	(m:int, slen:int) -> int	buf	Type-check raw Surface lowering without prematurely applying the backend slot budget.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:515	emit_ir	(m:int, opty:int, da:int, bc:int, imm:int) -> int	buf	Account for a typed instruction; only backend parsing materializes IR records.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:536	parse_struct_fields_s	(done:int, _i:int, m:int) -> int	buf	Parse all fields inside a struct declaration body.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:561	w28_tirc_parse_struct	(m:int) -> int	buf	Parse a top-level struct declaration.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:575	mark_undefined_symbol	(m:int, pos:int, len:int) -> int	buf	Record the first undefined local-symbol token while preserving legacy rc22.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:583	parse_atom	(m:int) -> int	buf	Parse an atomic expression operand into a temp slot.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:606	parse_struct_field_ref	(m:int) -> int	buf	Parse a struct field access expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:619	parse_call1	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a single-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:631	parse_call2	(m:int, op:int, exp_ty:int, ret_ty:int) -> int	buf	Parse a two-argument intrinsic call expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:644	parse_slice_get	(m:int) -> int	buf	Parse a slice_get intrinsic read expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:658	parse_slice_set	(m:int) -> int	buf	Parse a slice_set intrinsic write statement.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:672	parse_for_open	(m:int) -> int	buf	Parse and emit the header of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:696	close_for	(m:int, sp:int, pbase:int) -> int	buf	Emit the closing step and back-edge of a bounded for loop.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:706	tir_expr_binop	(oc:int, c2:int) -> int	-	Decode the exact existing binary operator grammar for an atomic expression.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:723	diag_lhs_id_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing identifier byte without changing the parser cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:727	diag_lhs_digit_end_s	(p:int, _i:int, m:int) -> int	buf	Advance over one existing decimal digit without changing the parser cursor.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:732	diag_lhs_has_binary_tail	(m:int, pos:int) -> int	buf	This is diagnostic lookahead only; it neither parses nor checks the right operand's type.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:754	mark_undefined_expr_lhs	(m:int, prior:int) -> int	buf	Attribute only the first proven undefined left operand, without modifying parse state or rc.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:762	parse_expr	(m:int) -> int	buf	Parse a full expression and lower it into typed IR.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:859	w28_tirc_parse_stmt_s	(done:int, _i:int, m:int) -> int	buf	Parse and lower a single statement inside a function body.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1026	w28_tirc_parse_top_s	(done:int, _i:int, m:int) -> int	buf	Parse top-level struct and fn declarations.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1055	tir_frontend_parse	(m:int, slen:int, proof_only:int) -> int	buf	Parse the canonical TIR source using one type checker and an explicit resource mode.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1073	tir_frontend_validate	(m:int, slen:int) -> int	buf	Validate canonical TIR for backend consumption under its existing slot/symbol budget.
+tools/gs-typed-ir/gs_typed_ir_frontend.gs:1077	tir_frontend_prove_surface	(m:int, slen:int) -> int	buf	Type-check raw Surface lowering without prematurely applying the backend slot budget.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:7	peek32	(p:int, off:int) -> int	-	Reads a 32-bit little-endian integer from buffer p at offset off.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:9	peek64	(p:int, off:int) -> int	-	Reads a 64-bit little-endian integer from buffer p at offset off.
 tools/gs-typed-ir/typed_ir_parity_gate.gs:11	poke32	(p:int, off:int, v:int) -> int	-	Writes a 32-bit little-endian integer v into buffer p at offset off.
@@ -42047,20 +42047,20 @@ tools/gsd/gs_rpc_sandbox_ipc_stress.gs:55	w28_rpcs_ub	(p:int, off:int) -> int	bu
 tools/gsd/gs_rpc_sandbox_ipc_stress.gs:58	w28_rpcs_wb	(p:int, off:int, v:int) -> int	buf	Writes a single byte into a buffer at the given offset.
 tools/gsd/gs_rpc_sandbox_ipc_stress.gs:63	init_sa	(sa:int, port:int) -> int	buf	Initializes a loopback sockaddr_in structure for IPC stress tests.
 tools/gsd/gs_rpc_sandbox_ipc_stress.gs:75	verify_rpc_policy	(cid:int, req_mask:int, op_eff:int, blen:int, ddg:int) -> int	buf	Validates RPC class effect permissions against the policy table.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:85	check_frame_magic	(buf:int, magic:int, cid:int, req_m:int, op_e:int, blen:int, ddg:int, nonce:int) -> int	buf	Checks the magic header bytes of an RPC IPC frame.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:102	burst_admit	(quota_base:int, slot:int) -> int	buf	Evaluates whether a request is admitted under burst rate limiting.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:110	verify_burst_bucket	(quota_base:int, slot:int) -> int	buf	Verifies token bucket accounting invariants after burst probes.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:122	quarantine_admit	(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int	buf	Applies quarantine gating logic for misbehaving RPC classes.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:138	cooldown_tick	(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int	buf	Advances the quarantine cooldown timer by one tick.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:151	soak_healthy_step	(acc:int, hidx:int, sctx:int) -> int	buf	Runs one healthy RPC request step during soak testing.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:173	soak_cycle_step	(acc:int, cyc:int, sctx:int) -> int	buf	Runs one mixed healthy and fault cycle during soak testing.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:211	tamper_class_step	(acc:int, idx:int, tbuf:int) -> int	buf	Verifies rejection of tampered RPC class descriptors.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:240	client_child	(i:int, cctx:int) -> int	buf, net_tcp, close, exit_group	Executes the forked client workload for concurrent IPC stress.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:264	spawn_step	(acc:int, i:int, cctx:int) -> int	buf, net_tcp, close, fork, exit_group	Spawns one stress client worker subprocess recursively.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:273	reap_step	(acc:int, i:int, rctx:int) -> int	buf, wait4	Reaps spawned stress client subprocesses and checks exit codes.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:282	verify_descriptor_uniqueness	() -> int	-	Checks that all registered RPC descriptors have unique digests.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:304	run_preprod_acceptance_gate	(mem:int) -> int	buf, net_tcp, close, fork, wait4, exit_group	Runs the full RPC sandbox IPC pre-production acceptance suite.
-tools/gsd/gs_rpc_sandbox_ipc_stress.gs:350	main	(mode:int) -> int	mmap, net_tcp, close, fork, wait4, exit_group	Entry point for the gsd RPC sandbox IPC stress harness.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:85	check_frame_magic	(buf:int, mc:int, rob:int, ddg:int, nonce:int) -> int	buf	Checks the magic header bytes of an RPC IPC frame.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:104	burst_admit	(quota_base:int, slot:int) -> int	buf	Evaluates whether a request is admitted under burst rate limiting.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:112	verify_burst_bucket	(quota_base:int, slot:int) -> int	buf	Verifies token bucket accounting invariants after burst probes.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:124	quarantine_admit	(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int	buf	Applies quarantine gating logic for misbehaving RPC classes.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:140	cooldown_tick	(quota_base:int, poison_base:int, cool_base:int, slot:int) -> int	buf	Advances the quarantine cooldown timer by one tick.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:153	soak_healthy_step	(acc:int, hidx:int, sctx:int) -> int	buf	Runs one healthy RPC request step during soak testing.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:175	soak_cycle_step	(acc:int, cyc:int, sctx:int) -> int	buf	Runs one mixed healthy and fault cycle during soak testing.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:213	tamper_class_step	(acc:int, idx:int, tbuf:int) -> int	buf	Verifies rejection of tampered RPC class descriptors.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:242	client_child	(i:int, cctx:int) -> int	buf, net_tcp, close, exit_group	Executes the forked client workload for concurrent IPC stress.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:266	spawn_step	(acc:int, i:int, cctx:int) -> int	buf, net_tcp, close, fork, exit_group	Spawns one stress client worker subprocess recursively.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:275	reap_step	(acc:int, i:int, rctx:int) -> int	buf, wait4	Reaps spawned stress client subprocesses and checks exit codes.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:284	verify_descriptor_uniqueness	() -> int	-	Checks that all registered RPC descriptors have unique digests.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:306	run_preprod_acceptance_gate	(mem:int) -> int	buf, net_tcp, close, fork, wait4, exit_group	Runs the full RPC sandbox IPC pre-production acceptance suite.
+tools/gsd/gs_rpc_sandbox_ipc_stress.gs:352	main	(mode:int) -> int	mmap, net_tcp, close, fork, wait4, exit_group	Entry point for the gsd RPC sandbox IPC stress harness.
 tools/gsd/gs_unified_rpc_sandbox_gate.gs:11	frame_magic	() -> int	-	Returns the GSM2 unified RPC frame magic constant.
 tools/gsd/gs_unified_rpc_sandbox_gate.gs:13	desc_magic	() -> int	-	Returns the RPBE RPC descriptor magic constant.
 tools/gsd/gs_unified_rpc_sandbox_gate.gs:16	desc_digest	(cid:int, mask:int, blen:int) -> int	-	Computes deterministic digest over descriptor cid, mask, and length.

@@ -18,7 +18,7 @@ effect(mmap) fn ir_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = ir
 /// [gs_multiarch_ir_bridge] ir b4 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn ir_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = ir_b2(b, o, x0, x1) in ir_b2(b, o1, x2, x3);
 /// [gs_multiarch_ir_bridge] ir b5 (b, o, x0, x1, ...) -> int [effect: mmap].
-effect(mmap) fn ir_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = ir_b4(b, o, x0, x1, x2, x3) in ir_eb(b, o1, x4);
+effect(mmap) fn ir_b5(b:int, o:int, x0:int, x1:int, x2:int, x34:int) -> int = let o1 = ir_b4(b, o, x0, x1, x2, x34 >> 8) in ir_eb(b, o1, x34 & 255);
 
 /// [gs_multiarch_ir_bridge] ir p16 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_p16(b:int, o:int, v:int) -> int = let _0 = ir_sb(b, o, v & 255) in let _1 = ir_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
@@ -196,7 +196,7 @@ effect(mmap) fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
     (op == 3) ? (let t0 = ir_b3(b, o, 131, 254, bv) in
                  let _p = ir_p32(st, 8, t0) in
                  let t1 = ir_b2(b, t0 + (_p & 0), 115, 0) in
-                 ir_b5(b, t1, 68, 15, 182, 4, 55)) :
+                 ir_b5(b, t1, 68, 15, 182, ((4) << 8) | ((55) & 255))) :
     (op == 4) ? ir_b3(b, o, 68, 49, 192) :
     (op == 5) ? (let t0 = ir_b2(b, o, 65, 185) in
                  let t1 = ir_ew(b, t0, a) in
@@ -296,7 +296,7 @@ effect(mmap) fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
                  let t3 = ir_wic(b, t2, 11, tmp) in
                  let t4 = ir_b2(b, t3, 15, 11) in
                  let t5 = ir_b2(b, t4, 32, ir_w_reg(a)) in
-                 ir_b5(b, t5, 45, 0, 0, 33, dst)) :
+                 ir_b5(b, t5, 45, 0, 0, ((33) << 8) | ((dst) & 255))) :
     (op == 4) ? (let t = ir_b4(b, o, 32, dst, 32, ir_w_reg(a)) in ir_b3(b, t, 115, 33, dst)) :
     (op == 5) ? (let t = ir_b2(b, o, 32, dst) in
                  let t1 = ir_wic(b, t, a, tmp) in ir_b3(b, t1, 108, 33, dst)) :
@@ -313,7 +313,7 @@ effect(mmap) fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
 effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let o0 = ir_b4(b, 0, 0, 97, 115, 109) in let o1 = ir_b4(b, o0, 1, 0, 0, 0) in
   let o2 = ir_b4(b, o1, 1, 8, 1, 96) in let o3 = ir_b4(b, o2, 3, 127, 127, 127) in let o4 = ir_b2(b, o3, 1, 127) in
-  let o5 = ir_b4(b, o4, 3, 2, 1, 0) in let o6 = ir_b5(b, o5, 5, 3, 1, 0, 1) in
+  let o5 = ir_b4(b, o4, 3, 2, 1, 0) in let o6 = ir_b5(b, o5, 5, 3, 1, ((0) << 8) | ((1) & 255)) in
   let o7 = ir_b4(b, o6, 7, 16, 2, 6) in let o8 = ir_b4(b, o7, 109, 101, 109, 111) in
   let o9 = ir_b4(b, o8, 114, 121, 2, 0) in let oa = ir_b4(b, o9, 3, 114, 117, 110) in let ob = ir_b2(b, oa, 0, 0) in
   let sec_len_p = ob + 1 in let oc = ir_b4(b, ob, 10, 0, 1, 0) in
@@ -323,7 +323,7 @@ effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let _r = iterate(ir_w_lower_s, n_ir, st + ((_z + _0 + _1 + _2) & 0), st + 16) in
   let oe = ir_g32(_r, 0) in let body_len = oe - body_start in
   let _pb = ir_sb(b, body_start - 1, body_len) in let _ps = ir_sb(b, sec_len_p, body_len + 2) in
-  let of = ir_b5(b, oe + ((_pb + _ps) & 0), 11, 22, 1, 0, 65) in
+  let of = ir_b5(b, oe + ((_pb + _ps) & 0), 11, 22, 1, ((0) << 8) | ((65) & 255)) in
   let og = ir_b3(b, of, 0, 11, 16) in
   let oh = ir_ew(b, og, ir_g32(data, 0)) in let oi = ir_ew(b, oh, ir_g32(data, 4)) in
   let oj = ir_ew(b, oi, ir_g32(data, 8)) in ir_ew(b, oj, ir_g32(data, 12));

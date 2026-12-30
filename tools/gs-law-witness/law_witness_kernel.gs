@@ -24,7 +24,9 @@ fn suite_verdict(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed:
     ((det_ok != 0) && (zero_libc_ok != 0) && (pos_pass >= 15) && (neg_fail_closed >= 2) && (cli_e2e_ok != 0) && ((r_s & 2) != 0) && ((r_s & 1) != 0)) ? 1 : 0;
 
 /// Dispatch the law witness kernel verification mode with numeric arguments.
-fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
+fn main(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int =
+    let a4 = a45 >> 32 in let a5 = a45 & 4294967295 in
+    let a6 = a67 >> 32 in let a7 = a67 & 4294967295 in
     (mode == 0) ? query_attach_verdict(a1, a2, a3, a4, a5, a6)
     : (mode == 1) ? patch_law_gate_verdict(a1, a2, a3, a4, a5, a6)
     : (mode == 2) ? rollback_integrity_ok(a1, a2, a3, a4, a5)

@@ -147,7 +147,8 @@ effect(mmap) fn pr_case_row(ok:int,i:int,p:int,c:int)->int =
 effect(mmap) fn pr_domain(d:int)->int =
   buf_set_u64(d,0,4992890351847953223) + buf_set_u64(d,8,6869206888880231491) + buf_set_u64(d,16,6864983647402018116) + buf_set_byte(d,24,86) + buf_set_byte(d,25,49) + buf_set_byte(d,26,10) + buf_set_u64(d,64,4992890351847953223) + buf_set_u64(d,72,6869206888880231491) + buf_set_u64(d,80,3555133767105593667) + buf_set_byte(d,88,10) + buf_set_byte(d,128,9);
 /// Recompute SHA-256 over exact supplied project and case TSV bytes plus domain separators.
-effect(mmap) fn pr_reference(h:int,d:int,p:int,pn:int,c:int,cn:int,ref:int)->bool =
+effect(mmap) fn pr_reference(h:int,d:int,p:int,c:int,lens:int,ref:int)->bool =
+  let pn=lens>>32 in let cn=lens&4294967295 in
   let q=s256_init(h) in let a=s256_update(h+(q&0),d,27) in let b=s256_update(h+(a&0),p,pn) in let e=s256_update(h+(b&0),d+64,25) in let f=s256_update(h+(e&0),c,cn) in let z=s256_final_hex(h+(f&0)) in pr_bytes(h+240+(z&0),ref,64);
 /// Bind one observation to exact project and case declaration row bytes.
 effect(mmap) fn pr_case_identity(h:int,d:int,p:int,c:int,ref:int)->bool =
@@ -239,6 +240,6 @@ effect(openat,read,close,fstat,mmap,write,exit_group) fn main(x:int)->int =
   pn==0-2||cn==0-2||on==0-2?sys_exit(pr_error(2)):
   pn<0||cn<0||on<0?sys_exit(pr_error(8)):
   pn>65536||cn>65536||on>65536||!pr_header_p(pb,pn)||!pr_header_c(cb,cn)||!pr_header_o(ob,on)||!pr_parse(p,pb,pn,157,10)||!pr_parse(c,cb,cn,224,13)||!pr_parse(o,ob,on,238,16)?sys_exit(pr_error(2)):
-  let z=pr_domain(d) in !pr_reference(h,d+(z&0),pb,pn,cb,cn,ref)?sys_exit(pr_error(3)):
+  let z=pr_domain(d) in !pr_reference(h, d+(z&0), pb, cb, ((pn) << 32) | ((cn) & 4294967295), ref)?sys_exit(pr_error(3)):
   let w=buf_set_u64(s,0,p)+buf_set_u64(s,8,c)+buf_set_u64(s,16,o)+buf_set_u64(s,24,h)+buf_set_u64(s,32,d) in
   let why=pr_validate(s+(w&0),p,c,o) in sys_exit(pr_report(s,why));

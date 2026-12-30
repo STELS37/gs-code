@@ -82,7 +82,9 @@ effect(mmap) fn verify_rpc_policy(cid:int, req_mask:int, op_eff:int, blen:int, d
   0;
 
 /// Checks the magic header bytes of an RPC IPC frame.
-effect(mmap) fn check_frame_magic(buf:int, magic:int, cid:int, req_m:int, op_e:int, blen:int, ddg:int, nonce:int) -> int =
+effect(mmap) fn check_frame_magic(buf:int, mc:int, rob:int, ddg:int, nonce:int) -> int =
+  let magic = mc >> 8 in let cid = mc & 255 in
+  let req_m = rob >> 16 in let op_e = (rob >> 8) & 255 in let blen = rob & 255 in
   let b0 = w28_rpcs_wb(buf, 0, magic) in
   let b1 = w28_rpcs_wb(b0, 1, frame_ver()) in
   let b2 = w28_rpcs_wb(b1, 2, cid) in
@@ -216,12 +218,12 @@ effect(mmap) fn tamper_class_step(acc:int, idx:int, tbuf:int) -> int =
   let bl = class_bpf_len(cid) in
   let dd = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, m, bl) in
   let dd_nxt = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(nxt, class_min_mask(nxt), class_bpf_len(nxt)) in
-  let r_pos = check_frame_magic(tbuf, 71, cid, m, oe, bl, dd, 5000 + cid) in
+  let r_pos = check_frame_magic(tbuf, ((71) << 8) | ((cid) & 255), ((m) << 16) | (((oe) & 255) << 8) | ((bl) & 255), dd, 5000 + cid) in
   let r_esc = verify_rpc_policy(cid, m | 16, oe, bl, dd) in
   let r_bit0 = verify_rpc_policy(cid, m, oe, bl, dd ^ 1) in
   let r_msb = verify_rpc_policy(cid, m, oe, bl, dd ^ 4611686018427387904) in
   let r_len = verify_rpc_policy(cid, m, oe, bl + 2, dd) in
-  let r_mag = check_frame_magic(tbuf, 88, cid, m, oe, bl, dd, 6000 + cid) in
+  let r_mag = check_frame_magic(tbuf, ((88) << 8) | ((cid) & 255), ((m) << 16) | (((oe) & 255) << 8) | ((bl) & 255), dd, 6000 + cid) in
   let r_rep = verify_rpc_policy(cid, m, oe, bl, dd_nxt) in
   let r_und = verify_rpc_policy(cid, m, class_undecl_eff(cid), bl, dd) in
   let ok = (
@@ -249,7 +251,7 @@ effect(mmap, net_tcp, close, exit_group) fn client_child(i:int, cctx:int) -> int
   let oe = class_op_eff(cid) in
   let bl = class_bpf_len(cid) in
   let dd = w23_gs_rpc_sandbox_ipc_stress_2b7d69_desc_digest(cid, m, bl) in
-  let pst = check_frame_magic(c_pst, 71, cid, m, oe, bl, dd, 1000 + i) in
+  let pst = check_frame_magic(c_pst, ((71) << 8) | ((cid) & 255), ((m) << 16) | (((oe) & 255) << 8) | ((bl) & 255), dd, 1000 + i) in
   let xclass = verify_rpc_policy(cid, class_other_mask(cid), oe, bl, dd) in
   let canary_ok = (w28_rpcs_ub(c_pst, 30) == 165 && w28_rpcs_ub(c_pst, 31) == 90) ? 1 : 0 in
   let burst_ok = verify_burst_bucket(quota_base, i) in
