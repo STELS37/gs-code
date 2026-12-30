@@ -36057,8 +36057,8 @@ tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:14	rs_sb	
 tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:19	rs_skip_step	(acc:int, _k:int, b:int) -> int	buf	Skips leading ASCII whitespace bytes at current buffer position.
 tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:26	rs_is_json_obj_start	(b:int, n:int) -> int	buf	Checks whether trimmed buffer content starts with a JSON object brace.
 tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:33	rs_check_registry_fd	(rfd:int, buf:int) -> int	openat, read, close, buf	Validates runtime sweeper registry JSON under root fd rfd.
-tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:42	rs_check_runtime_py	(buf:int) -> int	openat, read, close	Validates optional runtime sweeper script accessibility.
-tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:51	rs_check_root	(rfd:int, check_opt:int, buf:int) -> int	openat, read, close, buf, write, exit_group	Validates office logistics runtime sweeper root directory invariants.
+tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:42	rs_check_runtime_py	(path_ptr:int, buf:int) -> int	openat, read, close	Validates optional runtime sweeper script accessibility.
+tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:51	rs_check_root	(rfd:int, opt_ptr:int, buf:int) -> int	openat, read, close, buf, write, exit_group	Validates office logistics runtime sweeper root directory invariants.
 tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:69	rs_selftest	(buf:int) -> int	buf, write, exit_group	Runs built-in self-tests for runtime sweeper guard checks.
 tools/gs-logistics-guard/de3_office_logistics_runtime_sweeper_guard.gs:85	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point dispatching runtime sweeper guard or self-tests.
 tools/gs-logistics-guard/de3_office_mail_cycle_guard.gs:13	omc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.

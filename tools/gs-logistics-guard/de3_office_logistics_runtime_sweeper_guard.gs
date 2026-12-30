@@ -4,7 +4,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-logistics-runtime-sweeper.timer (2min).
 // Modes:
 //   --selftest
-//   (no args)       -> canonical /srv/projects/Office Managers/Logistics Managers/shared + runtime.py
+//   <shared_root> [runtime_py] -> explicit shared root (+ optional runtime.py path; fail-closed on missing args)
 //   <shared_root>   -> explicit shared directory (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
 
@@ -39,8 +39,8 @@ effect(openat, read, close, mmap) fn rs_check_registry_fd(rfd:int, buf:int) -> i
   );
 
 /// Validates optional runtime sweeper script accessibility.
-effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/logistics-manager-topology/current/Office Managers/Logistics Managers/shared/runtime.py\0", 655360, 0) in
+effect(openat, read, close) fn rs_check_runtime_py(path_ptr:int, buf:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -48,14 +48,14 @@ effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
   );
 
 /// Validates office logistics runtime sweeper root directory invariants.
-effect(openat, read, close, mmap, write, exit_group) fn rs_check_root(rfd:int, check_opt:int, buf:int) -> int =
+effect(openat, read, close, mmap, write, exit_group) fn rs_check_root(rfd:int, opt_ptr:int, buf:int) -> int =
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"IO_ERR\"}\n", 97) in
     sys_exit(2 + (w & 0))
   ) : (
     let c_reg = rs_check_registry_fd(rfd, buf) in
     let _cd = sys_close(rfd) in
-    let c_all = (c_reg == 0 && check_opt == 1) ? rs_check_runtime_py(buf) : c_reg in
+    let c_all = (c_reg == 0 && opt_ptr != 0) ? rs_check_runtime_py(opt_ptr, buf) : c_reg in
     c_all == 0 ? (
       let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"PRECHECK_OK\"}\n", 101) in
       sys_exit(0 + ((w + _cd) & 0))
@@ -87,8 +87,8 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? rs_selftest(buf) :
-  argc == 1 ? rs_check_root(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 720896, 0), 1, buf) :
-  argc == 2 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) : (
+  argc == 2 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), 0, buf) :
+  argc == 3 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), cli_argv_ptr(2), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"ARGS_ERR\"}\n", 99) in
     sys_exit(2 + (w & 0))
   );

@@ -5,7 +5,7 @@ import "std/slice.gs"
 // Modes:
 //   --selftest
 //   --recover-stale-freezes  (exact byte-for-byte parity with Python ExecStartPre/ExecStopPost)
-//   (no args)                -> canonical /srv/projects/Office Managers/Logistics Managers/shared
+//   <shared_root>            -> explicit shared root directory (required; fail-closed on missing args)
 //   <shared_root>            -> explicit shared root directory (testing/parity)
 // Exit: 0=CLEAN/PASS, 1=DRIFT/BUSY (fallback to Python), 2=IO_ERR/ARGS_ERR.
 
@@ -94,7 +94,6 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? bt_selftest(buf) :
   (argc == 2 && bt_is_recover(cli_argv_ptr(1)) == 1) ? bt_recover_stale_freezes() :
-  argc == 1 ? bt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 720896, 0), buf) :
   argc == 2 ? bt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_browser_topology_guard\",\"salt\":136360,\"state\":\"ARGS_ERR\"}\n", 93) in
     sys_exit(2 + (w & 0))

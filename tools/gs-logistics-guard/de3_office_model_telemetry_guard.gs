@@ -3,7 +3,7 @@
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-manager-model-telemetry.timer (60s).
 // Modes:
 //   --selftest
-//   (no args)      -> canonical /srv/projects/Office Managers
+//   <office_root>  -> explicit Office Managers root directory (required; fail-closed on missing args)
 //   <office_root>  -> explicit Office Managers root directory (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (missing/symlink/bad-json/bad-sqlite -> fallback to Python), 2=IO_ERR/ARGS_ERR.
 
@@ -96,7 +96,6 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
   (argc == 2 && mt_is_selftest(cli_argv_ptr(1)) == 1) ? mt_selftest(buf) :
-  argc == 1 ? mt_check_root_fd(sys_openat(0 - 100, "/srv/projects/Office Managers\0", 720896, 0), buf) :
   argc == 2 ? mt_check_root_fd(sys_openat(0 - 100, cli_argv_ptr(1), 720896, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_model_telemetry_guard\",\"salt\":136361,\"state\":\"ARGS_ERR\"}\n", 89) in
     sys_exit(2 + (w & 0))
