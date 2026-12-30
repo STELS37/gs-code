@@ -21643,6 +21643,12 @@ tests/core/versioned_data_migration_contract_gate.gs:8	vdm_check_transition	(src
 tests/core/versioned_data_migration_contract_gate.gs:15	vdm_check_preservation	(orig_sha:int, post_orig_sha:int, opt_mode:int, inferred_auth:int) -> int	-	Ensures original record bytes remain intact and optional unknown fields are handled explicitly.
 tests/core/versioned_data_migration_contract_gate.gs:22	vdm_migrate_record	(src_ver:int, dst_ver:int, kind_src:int, kind_dst:int, malformed:int, opt_mode:int) -> int	-	Rejects malformed input records and verifies explicit bounded migration output.
 tests/core/versioned_data_migration_contract_gate.gs:29	main	() -> int	-	Runs positive and fail-closed negative checks for GS-VERSIONED-DATA-MIGRATION-CONTRACT.
+tests/gs-atlas/host_edge_scan_gate.gs:6	hesg_fnv_step	(b: int, i: int) -> int	buf	Compute one byte of FNV-1a-64 over b[slot 8 + i] into slot 16.
+tests/gs-atlas/host_edge_scan_gate.gs:14	hesg_fnv64	(b: int, off: int, len: int) -> int	buf	Compute FNV-1a-64 over b[off .. off+len).
+tests/gs-atlas/host_edge_scan_gate.gs:21	hesg_put_schema	(b: int, off: int) -> int	buf	Write ASCII literal "gs-host-edge/v1" (15 bytes) into b+off, returning b.
+tests/gs-atlas/host_edge_scan_gate.gs:40	hesg_chk_schema	(b: int, off: int) -> int	buf	Verify schema marker matches "gs-host-edge/v1" at b+off.
+tests/gs-atlas/host_edge_scan_gate.gs:50	hesg_put_sample	(b: int, off: int) -> int	buf	Write sample wrapper payload "exec target_a" (13 bytes) at b+off.
+tests/gs-atlas/host_edge_scan_gate.gs:67	main	() -> int	mmap	Gate entrypoint: verify determinism, 1-byte tamper sensitivity, and schema tag.
 tests/gs_devcheck_gate.gs:5	dg_put4	(buf:int, off:int, b0:int, b1:int, b2:int, b3:int) -> int	buf	Write 4-byte ASCII literal word into buf at offset off.
 tests/gs_devcheck_gate.gs:13	dg_init_args	(mem:int) -> int	buf	Initialize NUL-terminated test argument strings in mem[512..1024].
 tests/gs_devcheck_gate.gs:43	dg_run	(mem:int, bin:int, a1:int, a2:int, a3:int) -> int	buf, fork, execve, wait4, exit_group	Spawn target binary with up to 3 argv pointers (0 = omitted); return exit code.
@@ -24830,6 +24836,69 @@ tools/gs-atlas/gs_fed_transport.gs:3143	fdt_cli_file_chunk_step	(acc:int, i:int,
 tools/gs-atlas/gs_fed_transport.gs:3166	fdt_cmd_send	(a:int) -> int	buf, fs_ro, net	CLI client command (--send): stream --file, compute SHA-256, connect to --host:--port, send remaining chunks, wait for verified FT_OK.
 tools/gs-atlas/gs_fed_transport.gs:3237	fdt_parse_args_step	(acc:int, i:int, a:int, argc:int) -> int	buf	Parse one argv token step into fdt_off_cli_cfg() and path buffers.
 tools/gs-atlas/gs_fed_transport.gs:3307	main	() -> int	mmap, fs_ro, fs_rw, net	Entry point: allocate single 4 MiB anonymous mmap arena and dispatch --selftest, --listen, --serve, or --send.
+tools/gs-atlas/gs_host_edge_scan.gs:11	hes_rd_u8	(b: int, off: int) -> int	buf	Read unsigned byte at b+off.
+tools/gs-atlas/gs_host_edge_scan.gs:15	hes_wr_u8	(b: int, off: int, val: int) -> int	buf	Write unsigned byte val at b+off, returning b.
+tools/gs-atlas/gs_host_edge_scan.gs:20	hes_copy_argv_step	(b: int, i: int) -> int	buf	Single-byte step copying argv[slot 8] byte i to b+slot 16+i.
+tools/gs-atlas/gs_host_edge_scan.gs:30	hes_copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated argv[idx] into b+dst up to maxn bytes, returning b.
+tools/gs-atlas/gs_host_edge_scan.gs:38	hes_cstr_len_step	(b: int, i: int) -> int	buf	Step helper for hes_cstr_len.
+tools/gs-atlas/gs_host_edge_scan.gs:45	hes_cstr_len	(b: int, off: int, maxn: int) -> int	buf	Compute length of NUL-terminated byte string at b+off capped at maxn.
+tools/gs-atlas/gs_host_edge_scan.gs:53	hes_streq_step	(b: int, i: int) -> int	buf	Step helper for hes_streq.
+tools/gs-atlas/gs_host_edge_scan.gs:61	hes_streq	(b: int, a: int, c: int, maxn: int) -> int	buf	Compare two NUL-terminated byte strings at b+a and b+c; return 1 if equal.
+tools/gs-atlas/gs_host_edge_scan.gs:70	hes_cp_step	(b: int, i: int) -> int	buf	Generic byte copy step from b+slot184 to b+slot192.
+tools/gs-atlas/gs_host_edge_scan.gs:75	hes_is_mode_scan	(b: int) -> int	buf	Return 1 if arg1 at b+1024 equals '--host-wrappers'.
+tools/gs-atlas/gs_host_edge_scan.gs:94	hes_is_mode_verify	(b: int) -> int	buf	Return 1 if arg1 at b+1024 equals '--verify'.
+tools/gs-atlas/gs_host_edge_scan.gs:106	hes_is_mode_impact	(b: int) -> int	buf	Return 1 if arg1 at b+1024 equals '--impact'.
+tools/gs-atlas/gs_host_edge_scan.gs:118	hes_jput	(b: int, c: int) -> int	buf	Append single byte c into JSONL buffer at cursor slot 40.
+tools/gs-atlas/gs_host_edge_scan.gs:126	hes_tput	(b: int, c: int) -> int	buf	Append single byte c into TSV buffer at cursor slot 48.
+tools/gs-atlas/gs_host_edge_scan.gs:134	hes_jput_slice_step	(b: int, i: int) -> int	buf	Step helper for hes_jput_slice.
+tools/gs-atlas/gs_host_edge_scan.gs:138	hes_jput_slice	(b: int, src: int, n: int) -> int	buf	Append n bytes from b+src into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:143	hes_tput_slice_step	(b: int, i: int) -> int	buf	Step helper for hes_tput_slice.
+tools/gs-atlas/gs_host_edge_scan.gs:147	hes_tput_slice	(b: int, src: int, n: int) -> int	buf	Append n bytes from b+src into TSV buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:152	hes_hex_ch	(v: int) -> int	-	Convert nibble 0..15 to lowercase ASCII hex character.
+tools/gs-atlas/gs_host_edge_scan.gs:156	hes_fnv64_step	(b: int, i: int) -> int	buf	Step helper for hes_fnv64.
+tools/gs-atlas/gs_host_edge_scan.gs:164	hes_fnv64	(b: int, off: int, len: int) -> int	buf	Compute 64-bit FNV-1a hash over b+off for len bytes.
+tools/gs-atlas/gs_host_edge_scan.gs:171	hes_u64_to_hex_step	(b: int, i: int) -> int	buf	Step helper for hes_u64_to_hex.
+tools/gs-atlas/gs_host_edge_scan.gs:178	hes_u64_to_hex	(b: int, v: int, dst: int) -> int	buf	Write 16-char lowercase hex encoding of 64-bit value v to b+dst.
+tools/gs-atlas/gs_host_edge_scan.gs:184	hes_join_path	(b: int, dir_off: int, name_off: int) -> int	buf	Build '<dir>/<name>' in b+4096 (NUL-terminated) and return its length.
+tools/gs-atlas/gs_host_edge_scan.gs:199	hes_print_ok	(b: int) -> int	buf, write	Emit static status message 'HOST_EDGE_SCAN_OK=1\n' to stdout (zero host probes).
+tools/gs-atlas/gs_host_edge_scan.gs:214	hes_jput_hdr	(b: int) -> int	buf	Append '{"schema":"gs-host-edge/v1","kind":"' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:235	hes_jput_hp	(b: int) -> int	buf	Append '","host_path":"' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:246	hes_jput_te	(b: int) -> int	buf	Append '","target_elf":"' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:257	hes_jput_vm	(b: int) -> int	buf	Append '","verify_mode":"' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:269	hes_jput_digest	(b: int) -> int	buf	Append '","sha256_or_symlink":"' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:284	hes_jput_symlink	(b: int) -> int	buf	Append 'symlink' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:291	hes_jput_readlink	(b: int) -> int	buf	Append 'readlink' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:298	hes_jput_script	(b: int) -> int	buf	Append 'script_wrapper' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:308	hes_jput_fnv64	(b: int) -> int	buf	Append 'fnv64' into JSONL buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:314	hes_tput_symlink	(b: int) -> int	buf	Append 'symlink' into TSV buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:321	hes_tput_script	(b: int) -> int	buf	Append 'script_wrapper' into TSV buffer.
+tools/gs-atlas/gs_host_edge_scan.gs:331	hes_is_dot	(b: int, off: int) -> int	buf	Return 1 if entry name at b+off is '.' or '..'.
+tools/gs-atlas/gs_host_edge_scan.gs:339	hes_dents_step	(b: int, i: int) -> int	buf	Parse one linux_dirent64 entry from b+16384+off into entry table b+81920.
+tools/gs-atlas/gs_host_edge_scan.gs:363	hes_slot_gt_step	(b: int, i: int) -> int	buf	Step helper for hes_slot_gt.
+tools/gs-atlas/gs_host_edge_scan.gs:372	hes_slot_gt	(b: int, a: int, c: int) -> int	buf	Lexicographically compare two 256B entry slots at idx a and idx c; return 1 if a > c.
+tools/gs-atlas/gs_host_edge_scan.gs:381	hes_slot_swap_step	(b: int, i: int) -> int	buf	Byte-swap step for hes_slot_swap.
+tools/gs-atlas/gs_host_edge_scan.gs:390	hes_slot_swap	(b: int, a: int, c: int) -> int	buf	Swap two 256B entry slots a and c in b+81920.
+tools/gs-atlas/gs_host_edge_scan.gs:396	hes_sort_inner	(b: int, j: int) -> int	buf	Inner sort pass for deterministic entry ordering.
+tools/gs-atlas/gs_host_edge_scan.gs:404	hes_sort_outer	(b: int, i: int) -> int	buf	Outer sort step for deterministic entry ordering.
+tools/gs-atlas/gs_host_edge_scan.gs:411	hes_format_symlink	(b: int, plen: int, rn: int) -> int	buf	Emit JSONL + TSV record for one valid symlink entry.
+tools/gs-atlas/gs_host_edge_scan.gs:436	hes_emit_symlink	(b: int, plen: int) -> int	buf, openat, fs_ro, close	Process one symlink entry: readlink, verify target opens, emit JSONL + TSV.
+tools/gs-atlas/gs_host_edge_scan.gs:446	hes_format_reg	(b: int, plen: int) -> int	buf	Emit JSONL + TSV record for one regular file entry with 16-hex FNV-1a-64 digest.
+tools/gs-atlas/gs_host_edge_scan.gs:471	hes_emit_reg	(b: int, plen: int) -> int	buf, openat, read, close	Process one regular file entry: compute FNV-1a-64 hex digest, emit JSONL + TSV.
+tools/gs-atlas/gs_host_edge_scan.gs:482	hes_emit_entry	(b: int, i: int) -> int	buf, openat, read, fs_ro, close	Process sorted entry slot i and emit edge record if symlink or regular file.
+tools/gs-atlas/gs_host_edge_scan.gs:492	hes_run_scan	(b: int) -> int	buf, openat, read, write, close, fs_ro	Execute --host-wrappers <dir> <out_jsonl> <out_tsv> scan mode.
+tools/gs-atlas/gs_host_edge_scan.gs:523	hes_vscan_step	(b: int, j: int) -> int	buf	Scan tab and newline positions for one TSV line starting at slot 224.
+tools/gs-atlas/gs_host_edge_scan.gs:535	hes_verify_symlink	(b: int) -> int	buf, openat, fs_ro, close	Verify symlink at b+4096 matches expected target at b+4608 and opens cleanly.
+tools/gs-atlas/gs_host_edge_scan.gs:545	hes_verify_reg	(b: int) -> int	buf, openat, read, close	Verify regular file at b+4096 matches expected FNV-1a-64 hex digest at b+4608.
+tools/gs-atlas/gs_host_edge_scan.gs:557	hes_verify_dispatch	(b: int, pos: int, t1: int, t2: int) -> int	buf, openat, read, fs_ro, close	Copy path/expected fields and dispatch symlink or regular file verification.
+tools/gs-atlas/gs_host_edge_scan.gs:576	hes_verify_line	(b: int, i: int) -> int	buf, openat, read, fs_ro, close	Parse one TSV line in b+540672 and verify the referenced symlink or file digest.
+tools/gs-atlas/gs_host_edge_scan.gs:597	hes_run_verify	(b: int) -> int	buf, openat, read, fs_ro, close	Execute --verify <edges_tsv> fail-closed verification mode.
+tools/gs-atlas/gs_host_edge_scan.gs:611	hes_needle_ch_step	(b: int, j: int) -> int	buf	Compare single byte of needle against haystack position.
+tools/gs-atlas/gs_host_edge_scan.gs:617	hes_needle_pos_step	(b: int, i: int) -> int	buf	Try matching needle at offset start+i.
+tools/gs-atlas/gs_host_edge_scan.gs:627	hes_line_has_needle	(b: int, start: int, lend: int) -> int	buf	Check whether needle (b+2048, len slot 264) occurs inside b+540672+[start..end).
+tools/gs-atlas/gs_host_edge_scan.gs:637	hes_nl_step	(b: int, j: int) -> int	buf	Find newline byte starting at slot 224 inside b+540672.
+tools/gs-atlas/gs_host_edge_scan.gs:644	hes_impact_line	(b: int, i: int) -> int	buf, write	Scan one JSONL line in --impact mode and write matching lines to stdout.
+tools/gs-atlas/gs_host_edge_scan.gs:665	hes_run_impact	(b: int) -> int	buf, openat, read, write, close	Execute --impact <edges_jsonl> <needle> blast-radius query mode.
+tools/gs-atlas/gs_host_edge_scan.gs:682	main	() -> int	mmap, openat, read, write, close, fs_ro	Entrypoint: dispatch opt-in --host-wrappers, --verify, --impact, or zero-probe ok.
 tools/gs-atlas/gs_migration_frontier.gs:10	rd_u8	(b: int, off: int) -> int	buf	Read one byte from arena offset off.
 tools/gs-atlas/gs_migration_frontier.gs:14	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena offset off (preserving neighbors).
 tools/gs-atlas/gs_migration_frontier.gs:24	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[16384 + cur] (cap 65000).
