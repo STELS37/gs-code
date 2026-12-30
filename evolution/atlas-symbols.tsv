@@ -39443,6 +39443,41 @@ tools/gs-swarm-commit/gs_batch_epoch_coord.gs:264	bec_fold15_step	(root:int, i:i
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:269	bec_selftest	(b:int) -> int	buf, write, clock_gettime	Runs a pure in-memory 15-worker epoch fold selftest.
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:284	bec_run_wave	(b:int, arena_p:int, argc:int) -> int	buf, fork, execve, wait4, write, clock_gettime	Runs a real 15-process concurrent wave against live PLR ELF and one single-epoch flush.
 tools/gs-swarm-commit/gs_batch_epoch_coord.gs:324	main	() -> int	mmap, fork, execve, wait4, write, clock_gettime, exit_group	Entry point for the batch-epoch commit-train coordinator.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:6	ec_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at byte offset off (RMW u64).
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:15	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to output buffer at arena[65536 + cur], cursor at 8304.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:22	out_q_step	(b: int, i: int) -> int	buf	Append byte i of packed qword at arena[8320].
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:26	out_q	(b: int, qval: int, n: int) -> int	buf	Append n bytes of packed little-endian qword qval to output buffer.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:31	dec_push	(b: int, i: int) -> int	buf	Push decimal digit onto scratch stack at arena[8384..8575].
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:42	dec_pop	(b: int, i: int) -> int	buf	Pop decimal digit from scratch stack into output buffer.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:48	out_dec	(b: int, val: int) -> int	buf	Emit signed integer val as ASCII base-10.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:59	ec_max2	(a: int, b: int) -> int	-	Return max of two ints.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:63	ec_min2	(a: int, b: int) -> int	-	Return min of two ints.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:67	ec_overlap	(a0: int, a1: int, b0: int, b1: int) -> int	-	Return 1 if half-open ranges [a0, a1) and [b0, b1) overlap, else 0.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:71	ec_shard	(fid: int) -> int	-	Return 256-shard bucket index for file ID.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:75	ec_mix	(v: int) -> int	-	Deterministic 31-bit mix helper for order-independent epoch digest.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:81	ec_clear_slot	(b: int, slot: int) -> int	buf	Clear one 64-byte lease slot in arena[0..8191].
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:94	ec_reset_step	(b: int, i: int) -> int	buf	Clear slot i during epoch reset.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:98	ec_reset	(b: int) -> int	buf	Reset lease table and epoch counters.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:109	ec_put_hdr	(b: int, slot: int, cid: int, fid: int) -> int	buf	Write lease header (commit_id, fid, shard, active=1) into slot.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:118	ec_put_rng	(b: int, slot: int, lo: int, hi: int, base_h: int, new_h: int) -> int	buf	Write lease payload (lo, hi, base_h, new_h) into slot.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:127	ec_pair_conflict	(b: int, cand: int, other: int) -> int	buf	Return 1 if candidate slot conflicts with already-accepted slot i.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:136	ec_scan_step	(b: int, i: int) -> int	buf	Scan step checking candidate slot (at 8192) against slot i.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:142	ec_admit_step	(b: int, i: int) -> int	buf	Admit or isolate slot i against live_h (at 8208) and prior accepted slots.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:168	ec_run_epoch	(b: int, n_slots: int, live_h: int) -> int	buf	Run one atomic epoch coalescing pass over n_slots intents at live_h.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:174	ec_add	(b: int, slot: int, cid: int, fid: int, lo: int, hi: int) -> int	buf	Add one intent slot in a single call helper (stays <= 6 params).
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:179	ec_set_occ	(b: int, slot: int, base_h: int, new_h: int) -> int	buf	Override base_h and new_h on an already-added slot.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:186	ec_test_n10_mixed	(b: int) -> int	buf	Verify N=10 mixed epoch: 7 disjoint + 1 stale OCC + 1 overlap + 1 bad inverted range.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:202	ec_test_order_indep	(b: int) -> int	buf	Verify order-independence of epoch digest over two disjoint intents.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:217	emit_pass_hdr	(b: int) -> int	buf	Emit EPOCH_COALESCER=PASS header.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:223	emit_fail_hdr	(b: int) -> int	buf	Emit EPOCH_COALESCER=FAIL header.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:229	emit_n10_lbl	(b: int) -> int	buf	Emit N10_MIXED= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:234	emit_ord_lbl	(b: int) -> int	buf	Emit ORDER_INDEP= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:239	emit_acc_lbl	(b: int) -> int	buf	Emit ACCEPTED= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:244	emit_occ_lbl	(b: int) -> int	buf	Emit REJ_OCC= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:249	emit_ovl_lbl	(b: int) -> int	buf	Emit REJ_OVERLAP= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:254	emit_bad_lbl	(b: int) -> int	buf	Emit REJ_BAD= label.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:259	emit_calls_suf	(b: int) -> int	buf	Emit fixed epoch call counts.
+tools/gs-swarm-commit/gs_epoch_coalescer.gs:271	main	() -> int	mmap, write	Entrypoint: run deterministic pure zero-libc Epoch Batch Coalescer selftest.
 tools/gs-swarm-commit/gs_incremental_sync.gs:8	gis_get64	(b: int, o: int) -> int	buf	Read 64-bit integer field at byte offset o inside arena b.
 tools/gs-swarm-commit/gs_incremental_sync.gs:12	gis_set64	(b: int, o: int, v: int) -> int	buf	Write 64-bit integer field at byte offset o inside arena b.
 tools/gs-swarm-commit/gs_incremental_sync.gs:16	gis_zero_step	(acc: int, i: int, b: int) -> int	buf	Zero one 64-byte touched-module slot during arena initialization.
