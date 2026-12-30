@@ -30,13 +30,13 @@ effect(mmap) fn mc_eq4(p:int, a:int, b:int, c:int, d:int) -> int = mc_ub(p, 0) =
 effect(mmap) fn mc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == 0 ? 1 : 0;
 
-/// Checks whether NUL-terminated string p equals 6 ASCII bytes (a..f).
-effect(mmap) fn mc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == f && mc_ub(p, 6) == 0 ? 1 : 0;
+/// Checks whether NUL-terminated string p equals 6 ASCII bytes (a, b, c, d, packed ef).
+effect(mmap) fn mc_eq6(p:int, a:int, b:int, c:int, d:int, ef:int) -> int =
+  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == ((ef >> 8) & 255) && mc_ub(p, 5) == (ef & 255) && mc_ub(p, 6) == 0 ? 1 : 0;
 
-/// Checks whether NUL-terminated string p equals 7 ASCII bytes (a..g).
-effect(mmap) fn mc_eq7(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> int =
-  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == d && mc_ub(p, 4) == e && mc_ub(p, 5) == f && mc_ub(p, 6) == g && mc_ub(p, 7) == 0 ? 1 : 0;
+/// Checks whether NUL-terminated string p equals 7 ASCII bytes (a, b, c, packed de, packed fg).
+effect(mmap) fn mc_eq7(p:int, a:int, b:int, c:int, de:int, fg:int) -> int =
+  mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == ((de >> 8) & 255) && mc_ub(p, 4) == (de & 255) && mc_ub(p, 5) == ((fg >> 8) & 255) && mc_ub(p, 6) == (fg & 255) && mc_ub(p, 7) == 0 ? 1 : 0;
 
 /// Writes path /usr/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
 effect(mmap) fn mc_p_ctl(dst:int) -> int =
@@ -391,13 +391,9 @@ effect(mmap) fn mc_doctor_msg(dst:int) -> int =
   let c47 = 0 in
   190 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47) & 0);
 
-/// Checks whether NUL-terminated string p equals 13 ASCII bytes (a..m).
-effect(mmap) fn mc_eq13(p:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, i:int, j:int, k:int, l:int, m:int) -> int =
-  (buf_byte(p, 0) & 255) == a && (buf_byte(p, 1) & 255) == b && (buf_byte(p, 2) & 255) == c &&
-  (buf_byte(p, 3) & 255) == d && (buf_byte(p, 4) & 255) == e && (buf_byte(p, 5) & 255) == f &&
-  (buf_byte(p, 6) & 255) == g && (buf_byte(p, 7) & 255) == h && (buf_byte(p, 8) & 255) == i &&
-  (buf_byte(p, 9) & 255) == j && (buf_byte(p, 10) & 255) == k && (buf_byte(p, 11) & 255) == l &&
-  (buf_byte(p, 12) & 255) == m && (buf_byte(p, 13) & 255) == 0 ? 1 : 0;
+/// Checks whether NUL-terminated string p equals 13 ASCII bytes packed as LE words (w0=0..7, w1=8..12).
+effect(mmap) fn mc_eq13(p:int, w0:int, w1:int) -> int =
+  buf_u64(p, 0) == w0 && (buf_u64(p, 8) & 1099511627775) == w1 && (buf_byte(p, 13) & 255) == 0 ? 1 : 0;
 
 /// Writes the numbered list of supported multicall CLI routes into dst.
 effect(mmap) fn mc_routes_msg(dst:int) -> int =
@@ -1334,8 +1330,10 @@ effect(mmap) fn mc_wg_count_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
-/// Parses transit_port and valid stale_exits count from a wg-guard JSON payload.
-effect(mmap) fn mc_parse_wg_guard_json(json:int, jlen:int, key_p:int, key_e:int, port_out:int, tmp:int, cfg:int) -> int =
+/// Parses transit_port and valid stale_exits count from a wg-guard JSON payload (key_p at cfg+64, key_e at cfg+72).
+effect(mmap) fn mc_parse_wg_guard_json(json:int, jlen:int, port_out:int, tmp:int, cfg:int) -> int =
+  let key_p = buf_u64(cfg, 64) in
+  let key_e = buf_u64(cfg, 72) in
   let tp = mc_find_sub(json, jlen, key_p, 12, cfg) in
   let pskip = tp >= 0 ? mc_skip_sep(json + tp + 13, 16) : 0 in
   let pn = tp >= 0 ? mc_copy_digits(json + tp + 13 + pskip, port_out, 8, cfg) : 0 in
@@ -1355,11 +1353,11 @@ effect(mmap) fn mc_extract_dev_gs(line:int, llen:int, key_d:int, out:int, cfg:in
   let pos = mc_find_sub(line, llen, key_d, 5, cfg) in
   pos < 0 ? 0 : mc_copy_tok(line + pos + 5, out, 31, cfg);
 
-/// Extracts the nftables rule handle matching dnat and port 5060.
-effect(mmap) fn mc_extract_nft_h1(txt:int, tlen:int, key_dnat:int, key_5060:int, key_hdl:int, out:int, cfg:int) -> int =
-  let pd = mc_find_sub(txt, tlen, key_dnat, 4, cfg) in
-  let p5 = mc_find_sub(txt, tlen, key_5060, 4, cfg) in
-  let ph = mc_find_sub(txt, tlen, key_hdl, 9, cfg) in
+/// Extracts the nftables rule handle matching dnat and port 5060 (contiguous keys at +0, +16, +32).
+effect(mmap) fn mc_extract_nft_h1(txt:int, tlen:int, keys:int, out:int, cfg:int) -> int =
+  let pd = mc_find_sub(txt, tlen, keys, 4, cfg) in
+  let p5 = mc_find_sub(txt, tlen, keys + 16, 4, cfg) in
+  let ph = mc_find_sub(txt, tlen, keys + 32, 9, cfg) in
   (pd < 0 || p5 < 0 || ph < 0) ? 0 : (
     let n = mc_copy_digits(txt + ph + 9, out, 16, cfg) in
     n > 0 ? 1 : 0
@@ -1780,7 +1778,9 @@ effect(mmap, openat, read, write, close, fs_ro, exit_group) fn mc_run_wgguard_cf
       let ob = mem + 3456 in
       let lkp = mc_s2_key_tport(kp) in
       let lke = mc_s2_key_sexits(ke) in
-      let wn = mc_parse_wg_guard_json(jbuf, n + (jz & 0), kp, ke, po, tmp, sc) in
+      let ukp = buf_set_u64(sc, 64, kp) in
+      let uke = buf_set_u64(sc, 72, ke) in
+      let wn = mc_parse_wg_guard_json(jbuf, n + (jz & 0) + ((ukp + uke) & 0), po, tmp, sc) in
       let pl = mc_cstrlen(po) in
       let w0 = sys_write(1, ob, mc_s3_pfx_wg(ob)) in
       let w1 = sys_write(1, cfg_path, mc_cstrlen(cfg_path)) in
@@ -3096,7 +3096,9 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
     let wl = mc_s2_fix_wg(s2a) in
     let kp = mc_s2_key_tport(s2k) in
     let ke = mc_s2_key_sexits(s2k + 32) in
-    let wn = mc_parse_wg_guard_json(s2a, wl, s2k, s2k + 32, s2o, s2t, s2c) in
+    let ukp = buf_set_u64(s2c, 64, s2k) in
+    let uke = buf_set_u64(s2c, 72, s2k + 32) in
+    let wn = mc_parse_wg_guard_json(s2a, wl + ((ukp + uke) & 0), s2o, s2t, s2c) in
     let ep = mc_s2_exp_51820(s2b) in
     let fw1 = (wn == 2 && mc_cstr_eq(s2o, s2b, s2c) == 1) ? 0 : 1 in
     let kl = mc_s2_fix_kv(s2a) in
@@ -3113,7 +3115,7 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
     let k1 = mc_s2_key_dnat(s2k) in
     let k2 = mc_s2_key_5060(s2k + 16) in
     let k3 = mc_s2_key_hdl(s2k + 32) in
-    let hn = mc_extract_nft_h1(s2a, nl, s2k, s2k + 16, s2k + 32, s2o, s2c) in
+    let hn = mc_extract_nft_h1(s2a, nl, s2k, s2o, s2c) in
     let eh = mc_s2_exp_42(s2b) in
     let fw4 = (hn == 1 && mc_cstr_eq(s2o, s2b, s2c) == 1) ? 0 : 1 in
     let s2bad = fw1 + fw2 + fw3 + fw4 + ((kp + ke + ep + kt + et + kd + ed + k1 + k2 + k3) & 0) in
@@ -3185,27 +3187,27 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
 effect(mmap) fn mc_route(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
-    mc_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 1 :
+    mc_eq6(p, 100, 111, 99, 116, (111 << 8) | 114) == 1 ? 1 :
     (mc_eq3(p, 109, 99, 112) == 1 || mc_eq3(p, 99, 116, 108) == 1) ? 2 :
     mc_eq4(p, 104, 111, 111, 107) == 1 ? 3 :
     mc_eq4(p, 101, 109, 105, 116) == 1 ? 4 :
     mc_eq4(p, 108, 105, 110, 107) == 1 ? 5 :
     mc_eq5(p, 97, 116, 108, 97, 115) == 1 ? 6 :
-    mc_eq7(p, 115, 101, 99, 99, 111, 109, 112) == 1 ? 7 :
+    mc_eq7(p, 115, 101, 99, (99 << 8) | 111, (109 << 8) | 112) == 1 ? 7 :
     mc_eq3(p, 118, 112, 110) == 1 ? 8 :
     mc_eq5(p, 97, 114, 101, 110, 97) == 1 ? 9 :
     mc_eq5(p, 99, 104, 97, 111, 115) == 1 ? 10 :
     mc_eq5(p, 98, 117, 105, 108, 100) == 1 ? 11 :
     mc_eq5(p, 102, 51, 50, 105, 114) == 1 ? 12 :
-    mc_eq6(p, 98, 114, 105, 100, 103, 101) == 1 ? 13 :
-    mc_eq7(p, 118, 112, 110, 108, 105, 118, 101) == 1 ? 14 :
-    mc_eq6(p, 103, 97, 109, 101, 54, 48) == 1 ? 15 :
-    mc_eq6(p, 101, 118, 111, 108, 118, 101) == 1 ? 16 :
+    mc_eq6(p, 98, 114, 105, 100, (103 << 8) | 101) == 1 ? 13 :
+    mc_eq7(p, 118, 112, 110, (108 << 8) | 105, (118 << 8) | 101) == 1 ? 14 :
+    mc_eq6(p, 103, 97, 109, 101, (54 << 8) | 48) == 1 ? 15 :
+    mc_eq6(p, 101, 118, 111, 108, (118 << 8) | 101) == 1 ? 16 :
     mc_eq2(p, 103, 99) == 1 ? 17 :
     mc_eq4(p, 100, 101, 112, 115) == 1 ? 18 :
     mc_eq3(p, 116, 117, 110) == 1 ? 19 :
     mc_eq3(p, 108, 115, 112) == 1 ? 20 :
-    mc_eq13(p, 45, 45, 108, 105, 115, 116, 45, 114, 111, 117, 116, 101, 115) == 1 ? 21 :
+    mc_eq13(p, 8227360133314522413, 495623370095) == 1 ? 21 :
     mc_eq_flag_mode(p) == 1 ? 22 :
     mc_eq_flag_iselftest(p) == 1 ? 23 :
     mc_eq_flag_ilist(p) == 1 ? 24 : 0
