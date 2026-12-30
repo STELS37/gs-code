@@ -68,9 +68,9 @@ effect(mmap) fn wr_p_ci(p:int) -> int =
   // "ci/checks.tsv"
   (wr_p8(p, 0, 7738140083767699811) + wr_b(p, 8, 115) + wr_b(p, 9, 46) + wr_b(p, 10, 116) + wr_b(p, 11, 115) + wr_b(p, 12, 118) + wr_b(p, 13, 0)) & 0;
 
-// --- Shared mix64 & contract validators (5 domains) ---
-/// [gs_verify_cross_module_mutations] mix64 (acc, v) -> int.
-fn mix64(acc:int, v:int) -> int =
+// --- Shared cxmm_mix64 & contract validators (5 domains) ---
+/// [gs_verify_cross_module_mutations] cxmm_mix64 (acc, v) -> int.
+fn cxmm_mix64(acc:int, v:int) -> int =
   ((acc ^ v) * 16777619) & 2147483647;
 
 /// [gs_verify_cross_module_mutations] validate office (magic, cells, flag, prev, ...) -> int.
@@ -78,7 +78,7 @@ fn validate_office(magic:int, cells:int, flag:int, prev:int, nxt:int) -> int =
   magic != 2048 ? 1 :
   (cells < 1 || cells > 16) ? 2 :
   (flag < 0 || flag > 3) ? 3 :
-  nxt != mix64(prev, cells) ? 4 : 0;
+  nxt != cxmm_mix64(prev, cells) ? 4 : 0;
 
 /// [gs_verify_cross_module_mutations] validate greenchat (epoch, quorum, auth, replay_ok, ...) -> int.
 fn validate_greenchat(epoch:int, quorum:int, auth:int, replay_ok:int, seq:int) -> int =
@@ -117,7 +117,7 @@ fn validate_catalog(total:int, py_refs:int, elf_cnt:int, det_ok:int, sig_ok:int)
 /// [gs_verify_cross_module_mutations] eval dom (dom, i) -> int.
 fn eval_dom(dom:int, i:int) -> int =
   dom == 0 ? (
-    let base = mix64(2048, 16) in
+    let base = cxmm_mix64(2048, 16) in
     i < 10 ? (validate_office(2048 + i + 1, 16, 1, 2048, base) == 1 ? 1 : 0) :
     i < 20 ? (validate_office(2048, i < 15 ? (0 - (i - 9)) : (17 + i - 15), 1, 2048, base) == 2 ? 1 : 0) :
     i < 30 ? (validate_office(2048, 16, i < 25 ? (0 - (i - 19)) : (4 + i - 25), 2048, base) == 3 ? 1 : 0) :
@@ -193,7 +193,7 @@ effect(openat, read, close, write, mmap, exit_group) fn main(argc_dummy:int) -> 
   let _5 = wr_p_ci(p) in let e5 = file_exists_nonempty(p + (_5 & 0), st) in
   (e0 + e1 + e2 + e3 + e4 + e5) != 6 ? sys_exit(2) :
   let base_ok =
-    (validate_office(2048, 16, 1, 2048, mix64(2048, 16)) == 0 ? 1 : 0) +
+    (validate_office(2048, 16, 1, 2048, cxmm_mix64(2048, 16)) == 0 ? 1 : 0) +
     (validate_greenchat(1, 3, 99, 1, 10) == 0 ? 1 : 0) +
     (validate_slteshka(7, 77, 1, 10, 0) == 0 ? 1 : 0) +
     (validate_triad(1196639793, 1, 3, 1, 1, 1) == 0 ? 1 : 0) +
