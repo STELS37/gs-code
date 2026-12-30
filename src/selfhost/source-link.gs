@@ -24,9 +24,9 @@ fn sl_queue_add(s:ints,n:int,symbol:int) -> ints
     ints_set(ints_set(ints_set(s,at+2,1),sl_queue(n)+count,symbol),2,count+1);
 
 /// Source-link helper for index step.
-fn sl_index_step(s:ints,i:int,m:ints,symbols:ints,n:int,ordinal:int) -> ints
+fn sl_index_step(s:ints,i:int,m:ints,symbols:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=i+1,at=pg_address(ints_get(symbols,1,0),id),
+  = let ordinal=ints_get(s,8,0),id=i+1,at=pg_address(ints_get(symbols,1,0),id),
       symbol=ints_get(symbols,8+ints_get(m,at+2,-1),0),
       previous=ints_get(s,5,0),seen=ints_get(s,6,0) in
     ints_get(s,0,2)!=0 || ints_get(m,at,0)!=10 ? s :
@@ -40,7 +40,7 @@ fn sl_index_done(s:ints,n:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
     ints_get(s,5,0)<=1 || ints_get(s,4,0)<=1 ? arena_set2(s,0,2,7,0) :
-    sl_queue_add(ints_set(s,sl_meta(ints_get(s,5,0))+1,count),n,ints_get(s,4,0));
+    sl_queue_add(ints_set(ints_set(s,8,0),sl_meta(ints_get(s,5,0))+1,count),n,ints_get(s,4,0));
 
 /// Source-link helper for init.
 fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int) -> ints
@@ -50,22 +50,22 @@ fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int)
     observation< -3 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
     ints_len(work)<sl_inventory_words(n) ? arena_set2(work,0,2,7,0) :
-    sl_index_done(iterate(sl_index_step,count,ints_set(iterate(arena_zero,sl_templates(n),work),7,observation),
-      module,symbols,n,ordinal),n,count);
+    sl_index_done(iterate(sl_index_step,count,ints_set(ints_set(iterate(arena_zero,sl_templates(n),work),7,observation),8,ordinal),
+      module,symbols,n),n,count);
 
 /// Source-link helper for current.
 fn sl_current(s:ints,n:int) -> int
   ensures result==ints_get(s,sl_queue(n)+ints_get(s,1,0),0);
 
-/// Source-link helper for select.
-fn sl_select(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints
+/// Source-link helper for select (reads n from packed inventory[8] slot).
+fn sl_select(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let symbol=sl_current(inventory,n),at=sl_meta(symbol),
+  = let n=ints_get(inventory,8,0),symbol=sl_current(inventory,n),at=sl_meta(symbol),
       project=ints_get(inventory,7,-1)!= -3 && symbol==ints_get(inventory,4,0) in
     ints_get(inventory,0,2)!=0 || symbol<=1 || symbol>n+1 ||
     ints_get(inventory,at+2,0)!=1 ? arena_set2(work,0,2,7,symbol) :
-    ints_set(ints_set(ints_set(sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
-      ints_get(inventory,at,0),ints_get(inventory,at+1,0)),36,project ? 1 : 0),
+    ints_set(ints_set(ints_set(sa_select_template(ints_set(ints_set(ints_set(work,24,ints_get(symbols,1,0)),
+      25,ints_get(inventory,at,0)),26,ints_get(inventory,at+1,0)),module,tokens,units,symbols),36,project ? 1 : 0),
       39,project ? ints_get(inventory,7,-1) : -1),7,ints_get(inventory,7,-1)== -3 ? 1 : 0);
 
 // A compact native inventory owns its own row coordinates. The retired
@@ -131,7 +131,7 @@ fn sl_queue_call(s:ints,i:int,t:ints,from:int,n:int) -> ints
     sl_queue_add(s,n,ints_get(t,from+11*i+1,0));
 
 /// Source-link helper for collect done.
-fn sl_collect_done(s:ints,template:ints,selection:ints,n:int,at:int,from:int,to:int,count:int) -> ints
+fn sl_collect_done(s:ints,template:ints,selection:ints,at:int,to:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let next=ints_get(s,1,0)+1 in
     ints_get(s,0,2)!=0 ? s :
@@ -167,7 +167,7 @@ fn sl_collect(work:ints,template:ints,selection:ints,n:int) -> ints
     to+11*count>ints_len(work) ? arena_set2(work,0,2,7,symbol) :
     sl_collect_status(sl_collect_done(iterate(sl_queue_call,count,
       iterate(sl_collect_arg_type,6,iterate(sl_copy,11*count,work,template,from,to),selection,at),
-      template,from,n),template,selection,n,at,from,to,count));
+      template,from,n),template,selection,at,to,count));
 
 // Expansion workspace: compact header, up to the existing physical
 // machine row bound, active frames, local-to-global row maps, application
@@ -322,9 +322,10 @@ fn sl_return(s:ints,t:ints,n:int,symbol:int,frame:int) -> ints
     sl_pop(sl_memo_store(s,n,symbol,frame,row),n,symbol,ints_get(s,frame+2,0),row);
 
 /// Source-link helper for call argument.
-fn sl_call_argument(s:ints,i:int,t:ints,at:int,frame:int,callee:int,argc:int) -> ints
+fn sl_call_argument(s:ints,i:int,t:ints,at:int,frame:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let local=ints_get(t,at+3+i,0),row=sl_local(s,frame,local) in
+  = let callee=ints_get(t,at+1,0),argc=ints_get(t,sl_meta(callee)+6,-1),
+      local=ints_get(t,at+3+i,0),row=sl_local(s,frame,local) in
     ints_get(s,0,2)!=0 ? s :
     i>=argc ? ints_set(s,16+i,0) :
     local<1 || local>=ints_get(s,frame+1,0) || row<1 ||
@@ -358,7 +359,7 @@ fn sl_call(s:ints,t:ints,n:int,at:int,frame:int) -> ints
     argc<0 || argc>6 || argc!=ints_get(t,sl_meta(callee)+6,-1) ||
     ints_get(s,sl_cache(n,callee)+2,0)!=0 ?
       arena_set2(s,0,2,7,callee) :
-    sl_call_cached(iterate(sl_call_argument,6,s,t,at,frame,callee,argc),t,n,callee);
+    sl_call_cached(iterate(sl_call_argument,6,s,t,at,frame),t,n,callee);
 
 // Exact machine-row identity. A small bounded arithmetic hash only
 // selects a chain; all eleven fields must compare equal before reuse.
@@ -444,28 +445,38 @@ fn sv_length(s:ints,row:int) -> int ensures result==sv_fact(s,row,5);
 /// Symbolic value helper for uniform.
 fn sv_uniform(s:ints,row:int) -> int ensures result==sv_fact(s,row,6);
 
-/// Symbolic value helper for row prepare.
-fn sv_row_prepare(s:ints,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int) -> ints
+/// Symbolic value helper for row head fields (op, a, b, c).
+fn sv_row_head(s:ints,op:int,a:int,b:int,c:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(
-    iterate(sa_clear,11,s,32),32,op),33,a),34,b),35,c),36,type),37,length),38,uniform);
+  = ints_set(ints_set(ints_set(ints_set(
+    iterate(sa_clear,11,s,32),32,op),33,a),34,b),35,c);
 
-/// Symbolic value helper for row.
-fn sv_row(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int) -> ints
+/// Symbolic value helper for row tail fields (type, length, uniform).
+fn sv_row_tail(s:ints,type:int,length:int,uniform:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sl_intern_value(sv_row_prepare(s,op,a,b,c,type,length,uniform),n);
+  = ints_set(ints_set(ints_set(s,36,type),37,length),38,uniform);
+
+/// Symbolic value helper for interning a row with default (0, 0, 0) tail fields.
+fn sv_row_zero(s:ints,n:int,op:int,a:int,b:int,c:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sl_intern_value(sv_row_head(s,op,a,b,c),n);
+
+/// Symbolic value helper for setting tail fields and interning a prepared row.
+fn sv_row_typed(s:ints,n:int,type:int,length:int,uniform:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sl_intern_value(sv_row_tail(s,type,length,uniform),n);
 
 /// Symbolic value helper for number.
 fn sv_number(s:ints,n:int,value:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = value<0 || value>sl_row_limit()+1 ? arena_set2(s,0,2,7,value) :
-    value<256 ? sv_row(s,n,2,0,0,value,0,0,0) :
-    sl_intern_value(sa_shape_small_int_bytes(sv_row_prepare(s,2,0,0,0,0,0,0),35,value),n);
+    value<256 ? sv_row_zero(s,n,2,0,0,value) :
+    sl_intern_value(sa_shape_small_int_bytes(sv_row_head(s,2,0,0,0),35,value),n);
 
 /// Symbolic value helper for boolean.
 fn sv_boolean(s:ints,n:int,value:bool) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_row(s,n,value ? 18 : 17,0,0,0,0,0,0);
+  = sv_row_zero(s,n,value ? 18 : 17,0,0,0);
 
 /// Symbolic value helper for pick.
 fn sv_pick(s:ints,n:int,condition:int,a:int,b:int) -> ints
@@ -474,7 +485,7 @@ fn sv_pick(s:ints,n:int,condition:int,a:int,b:int) -> ints
     ints_get(s,0,2)!=0 ? s :
     op==18 || a==b ? ints_set(s,10,a) :
     op==17 ? ints_set(s,10,b) :
-    sv_row(s,n,16,condition,a,b,sa_row_type(s,a),0,0);
+    sv_row_typed(sv_row_head(s,16,condition,a,b),n,sa_row_type(s,a),0,0);
 
 // Constant extent arithmetic uses the exact same eight literal bytes
 // as the native scalar emitter. Do not fold a signed overflow into a
@@ -492,7 +503,7 @@ fn sv_arithmetic_done(s:ints,n:int,op:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let x=sv_fact(s,a,10)>=128,y=sv_fact(s,b,10)>=128,z=ints_get(s,42,0)>=128,
       overflow=op==3 ? x==y && x!=z : x!=y && x!=z in
-    overflow ? sv_row(s,n,op,a,b,0,0,0,0) : sl_intern_value(s,n);
+    overflow ? sv_row_zero(s,n,op,a,b,0) : sl_intern_value(s,n);
 
 /// Symbolic value helper for arithmetic.
 fn sv_arithmetic(s:ints,n:int,op:int,a:int,b:int) -> ints
@@ -500,7 +511,7 @@ fn sv_arithmetic(s:ints,n:int,op:int,a:int,b:int) -> ints
   = sv_op(s,a)==2 && sv_op(s,b)==2 ?
       sv_arithmetic_done(iterate(sv_arithmetic_byte,8,
         ints_set(ints_set(iterate(sa_clear,11,s,32),32,2),13,0),a,b,op==4),n,op,a,b) :
-    sv_row(s,n,op,a,b,0,0,0,0);
+    sv_row_zero(s,n,op,a,b,0);
 
 /// Symbolic value helper for compare byte.
 fn sv_compare_byte(value:int,i:int,s:ints,a:int,b:int) -> int
@@ -519,7 +530,7 @@ fn sv_compare(s:ints,n:int,op:int,a:int,b:int) -> ints
   = a==b ? sv_boolean(s,n,sv_compare_value(op,0)) :
     sv_op(s,a)==2 && sv_op(s,b)==2 ?
       sv_boolean(s,n,sv_compare_value(op,iterate(sv_compare_byte,8,0,s,a,b))) :
-    sv_row(s,n,op,a,b,0,0,0,0);
+    sv_row_zero(s,n,op,a,b,0);
 
 /// Symbolic value helper for and.
 fn sv_and(s:ints,n:int,a:int,b:int) -> ints
@@ -527,7 +538,7 @@ fn sv_and(s:ints,n:int,a:int,b:int) -> ints
   = let x=sv_op(s,a),y=sv_op(s,b) in
     x==17 || y==18 || a==b ? ints_set(s,10,a) :
     y==17 || x==18 ? ints_set(s,10,b) :
-    sv_row(s,n,13,a,b,0,0,0,0);
+    sv_row_zero(s,n,13,a,b,0);
 
 // A sequence records one existing element identity and a saturated
 // upper extent. These are derived view facts, not materialized cells.
@@ -548,32 +559,27 @@ fn sv_bound_add(a:int,b:int) -> int
 /// Symbolic value helper for first.
 fn sv_first(a:int,b:int) -> int ensures result==(a>0 ? a : b);
 
-/// Symbolic value helper for typed view.
-fn sv_typed_view(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int,sample:int,bound:int) -> ints
+/// Symbolic value helper for setting view metadata and interning a prepared row.
+fn sv_view_commit(s:ints,n:int,sample:int,bound:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sl_intern_value(ints_set(ints_set(sv_row_prepare(s,op,a,b,c,type,length,uniform),
-    39,sample),40,bound),n);
+  = sl_intern_value(ints_set(ints_set(s,39,sample),40,bound),n);
 
-/// Symbolic value helper for sequence row.
-fn sv_sequence_row(s:ints,n:int,op:int,a:int,b:int,c:int,length:int,uniform:int,sample:int,bound:int) -> ints
+/// Symbolic value helper for length row finishing from prepared head slots 32..35.
+fn sv_length_row(s:ints,n:int,uniform:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_typed_view(s,n,op,a,b,c,4,length,uniform,sample,bound);
-
-/// Symbolic value helper for length row.
-fn sv_length_row(s:ints,n:int,op:int,a:int,b:int,c:int,uniform:int) -> ints
-  ensures ints_len(result)==ints_len(s)
-  = let sample=op==20 ? 0 : op==21 ? b :
-      op==22 ? sv_first(sv_sample(s,a),sv_sample(s,b)) : sv_first(sv_sample(s,b),sv_sample(s,c)),
+  = let op=ints_get(s,32,0),a=ints_get(s,33,0),b=ints_get(s,34,0),c=ints_get(s,35,0),
+      sample=op==20 ? 0 : op==21 ? b :
+        op==22 ? sv_first(sv_sample(s,a),sv_sample(s,b)) : sv_first(sv_sample(s,b),sv_sample(s,c)),
       x=sv_bound(s,b),y=sv_bound(s,c),
       bound=op==20 ? 0 : op==21 ? sv_bound_add(sv_bound(s,a),1) :
         op==22 ? sv_bound_add(sv_bound(s,a),x) : x>y ? x : y in
-    sv_typed_view(s,n,op,a,b,c,op==22 ? sa_row_type(s,a) : op==24 ? sa_row_type(s,b) : 4,
-      ints_get(s,10,0),uniform,sample,bound);
+    sv_view_commit(sv_row_tail(s,op==22 ? sa_row_type(s,a) : op==24 ? sa_row_type(s,b) : 4,
+      ints_get(s,10,0),uniform),n,sample,bound);
 
 /// Symbolic value helper for empty ready.
 fn sv_empty_ready(s:ints,n:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_typed_view(s,n,20,0,0,0,type,ints_get(s,10,0),0,0,0);
+  = sv_view_commit(sv_row_tail(sv_row_head(s,20,0,0,0),type,ints_get(s,10,0),0),n,0,0);
 
 /// Symbolic value helper for empty.
 fn sv_empty(s:ints,n:int,type:int) -> ints
@@ -583,8 +589,7 @@ fn sv_empty(s:ints,n:int,type:int) -> ints
 /// Symbolic value helper for append view.
 fn sv_append_view(s:ints,n:int,prefix:int,item:int,type:int,uniform:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_typed_view(s,n,21,prefix,item,0,type,ints_get(s,10,0),uniform,item,
-      sv_bound_add(sv_bound(s,prefix),1));
+  = sv_view_commit(sv_row_tail(sv_row_head(s,21,prefix,item,0),type,ints_get(s,10,0),uniform),n,item,sv_bound_add(sv_bound(s,prefix),1));
 
 /// Symbolic value helper for append length.
 fn sv_append_length(s:ints,n:int,prefix:int,item:int,type:int) -> ints
@@ -622,8 +627,7 @@ fn sv_concat(s:ints,n:int,a:int,b:int) -> ints
   = (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) || sa_row_type(s,a)!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     sv_op(s,a)==20 ? ints_set(s,10,b) :
     sv_op(s,b)==20 ? ints_set(s,10,a) :
-    sv_length_row(sv_arithmetic(s,n,3,sv_length(s,a),sv_length(s,b)),n,22,a,b,0,
-      sv_uniform(s,a)==sv_uniform(s,b) ? sv_uniform(s,a) : 0);
+    sv_length_row(sv_row_head(sv_arithmetic(s,n,3,sv_length(s,a),sv_length(s,b)),22,a,b,0),n,sv_uniform(s,a)==sv_uniform(s,b) ? sv_uniform(s,a) : 0);
 
 /// Symbolic value helper for update.
 fn sv_update(s:ints,n:int,base:int,index:int,item:int) -> ints
@@ -631,7 +635,7 @@ fn sv_update(s:ints,n:int,base:int,index:int,item:int) -> ints
   = sa_row_type(s,base)!=4 || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,item)) ?
       arena_set2(s,0,2,7,base) :
     sv_op(s,base)==20 || sv_uniform(s,base)==item ? ints_set(s,10,base) :
-    sv_sequence_row(s,n,23,base,index,item,sv_length(s,base),0,item,sv_bound(s,base));
+    sv_view_commit(sv_row_tail(sv_row_head(s,23,base,index,item),4,sv_length(s,base),0),n,item,sv_bound(s,base));
 
 /// Symbolic value helper for choice.
 fn sv_choice(s:ints,n:int,c:int,a:int,b:int) -> ints
@@ -640,8 +644,7 @@ fn sv_choice(s:ints,n:int,c:int,a:int,b:int) -> ints
     sa_row_type(s,a)!=sa_row_type(s,b) ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,c)==18 ? ints_set(s,10,a) :
     sv_op(s,c)==17 ? ints_set(s,10,b) :
-    sv_length_row(sv_pick(s,n,c,sv_length(s,a),sv_length(s,b)),n,24,c,a,b,
-      sv_uniform(s,a)==sv_uniform(s,b) ? sv_uniform(s,a) : 0);
+    sv_length_row(sv_row_head(sv_pick(s,n,c,sv_length(s,a),sv_length(s,b)),24,c,a,b),n,sv_uniform(s,a)==sv_uniform(s,b) ? sv_uniform(s,a) : 0);
 
 // An element observation is a memoized continuation over immutable
 // views. Its exact key (view,index,fallback) uses the existing application
@@ -802,22 +805,27 @@ fn sv_read_update(s:ints,n:int,vw:int,index:int) -> ints
 // Branch continuations store only requested coordinates. The single
 // repeated-view case needs one transformed index, not two traversals.
 
+/// Symbolic value helper for staging read branch fallback target.
+fn sv_rb_set(s:ints,n:int,b:int,bi:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=sv_frame(n,ints_get(s,11,0)) in ints_set(ints_set(s,at+6,b),at+7,bi);
+
 /// Symbolic value helper for read branch.
-fn sv_read_branch(s:ints,n:int,test:int,a:int,ai:int,b:int,bi:int) -> ints
+fn sv_read_branch(s:ints,n:int,test:int,a:int,ai:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let at=sv_frame(n,ints_get(s,11,0)),fallback=ints_get(s,at+2,0),
+      b=ints_get(s,at+6,0),bi=ints_get(s,at+7,0),
       op=sv_op(s,test) in
     op==18 || a==b && ai==bi ? sv_request(ints_set(s,at+3,4),n,a,ai,fallback) :
     op==17 ? sv_request(ints_set(s,at+3,4),n,b,bi,fallback) :
-    sv_request(ints_set(ints_set(ints_set(ints_set(s,at+3,2),at+4,test),
-      at+6,b),at+7,bi),n,a,ai,fallback);
+    sv_request(ints_set(ints_set(s,at+3,2),at+4,test),n,a,ai,fallback);
 
 /// Symbolic value helper for concat safe.
 fn sv_concat_safe(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let shifted=ints_get(s,10,0) in
-    a==b ? sv_read_branch(s,n,test,a,shifted,b,shifted) :
-    sv_read_branch(s,n,test,a,index,b,shifted);
+    a==b ? sv_read_branch(sv_rb_set(s,n,b,shifted),n,test,a,shifted) :
+    sv_read_branch(sv_rb_set(s,n,b,shifted),n,test,a,index);
 
 /// Symbolic value helper for concat shift.
 fn sv_concat_shift(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints
@@ -828,7 +836,7 @@ fn sv_concat_shift(s:ints,n:int,a:int,b:int,index:int,test:int) -> ints
 fn sv_concat_test(s:ints,n:int,a:int,b:int,index:int,length:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let test=ints_get(s,10,0) in
-    sv_op(s,test)==18 ? sv_read_branch(s,n,test,a,index,b,index) :
+    sv_op(s,test)==18 ? sv_read_branch(sv_rb_set(s,n,b,index),n,test,a,index) :
     sv_concat_shift(sv_arithmetic(s,n,4,index,length),n,a,b,index,test);
 
 /// Symbolic value helper for read concat.
@@ -840,15 +848,14 @@ fn sv_read_concat(s:ints,n:int,vw:int,index:int) -> ints
 /// Symbolic value helper for region.
 fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = op==44 ? sv_sequence_row(s,n,44,pointer,count,0,count,0,0,sl_row_limit()+1) :
-    sv_typed_view(s,n,45,pointer,count,0,3,count,0,0,sl_row_limit()+1);
+  = op==44 ? sv_view_commit(sv_row_tail(sv_row_head(s,44,pointer,count,0),4,count,0),n,0,sl_row_limit()+1) :
+    sv_view_commit(sv_row_tail(sv_row_head(s,45,pointer,count,0),3,count,0),n,0,sl_row_limit()+1);
 
 /// Symbolic value helper for region element.
 fn sv_region_element(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_row_type(s,fallback)!=1 ? arena_set2(s,0,2,7,vw) :
-    sv_finish_value(sv_row(s,n,sv_op(s,vw)==44 ? 42 : 43,
-      sv_fact(s,vw,1),sv_length(s,vw),index,fallback,0,0),n);
+    sv_finish_value(sv_row_typed(sv_row_head(s,sv_op(s,vw)==44 ? 42 : 43,sv_fact(s,vw,1),sv_length(s,vw),index),n,fallback,0,0),n);
 
 // A text slice is another immutable coordinate view. Clamp both ends
 // before subtraction. An invalid demand receives the original fallback;
@@ -881,8 +888,7 @@ fn sv_clamp(s:ints,n:int,index:int,length:int) -> ints
 /// Symbolic value helper for slice row.
 fn sv_slice_row(s:ints,n:int,base:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_typed_view(s,n,49,base,start,0,3,ints_get(s,10,0),
-    sv_uniform(s,base),sv_sample(s,base),sv_bound(s,base));
+  = sv_view_commit(sv_row_tail(sv_row_head(s,49,base,start,0),3,ints_get(s,10,0),sv_uniform(s,base)),n,sv_sample(s,base),sv_bound(s,base));
 
 /// Symbolic value helper for slice length.
 fn sv_slice_length(s:ints,n:int,base:int,start:int,delta:int,zero:int) -> ints
@@ -966,8 +972,8 @@ fn sv_read_open(s:ints,n:int,frame:int) -> ints
     op==22 ? sv_read_concat(s,n,vw,index) :
     op==23 ? sv_read_update(s,n,vw,index) :
     op==49 ? sv_read_slice(s,n,vw,index) :
-    op==24 ? sv_read_branch(s,n,sv_fact(s,vw,1),
-      sv_fact(s,vw,2),index,sv_fact(s,vw,3),index) : arena_set2(s,0,2,7,vw);
+    op==24 ? sv_read_branch(sv_rb_set(s,n,sv_fact(s,vw,3),index),n,sv_fact(s,vw,1),
+      sv_fact(s,vw,2),index) : arena_set2(s,0,2,7,vw);
 
 /// Symbolic value helper for read step.
 fn sv_read_step(s:ints,n:int) -> ints
@@ -1000,7 +1006,7 @@ fn sv_read_start(s:ints,n:int,vw:int,index:int,fallback:int) -> ints
 /// Symbolic region helper for leaf.
 fn sr_leaf(s:ints,n:int,label:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_row(s,n,28,label,item,0,5,label,0);
+  = sv_row_typed(sv_row_head(s,28,label,item,0),n,5,label,0);
 
 /// Symbolic region helper for half power.
 fn sr_half_power(p:int) -> int
@@ -1018,7 +1024,7 @@ fn sr_split_step(s:ints,i:int,a:int,b:int) -> ints
 /// Symbolic region helper for branch.
 fn sr_branch(s:ints,n:int,left:int,right:int,mid:int,half:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_row(s,n,30,left,right,mid,5,mid-half,half);
+  = sv_row_typed(sv_row_head(s,30,left,right,mid),n,5,mid-half,half);
 
 /// Symbolic region helper for join done.
 fn sr_join_done(s:ints,n:int,a:int,b:int) -> ints
@@ -1107,7 +1113,7 @@ fn sr_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
   = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=5 || sa_row_type(s,b)!=5 ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,condition)==18 ? ints_set(s,10,a) :
     sv_op(s,condition)==17 ? ints_set(s,10,b) :
-    sv_row(s,n,31,condition,a,b,5,0,0);
+    sv_row_typed(sv_row_head(s,31,condition,a,b),n,5,0,0);
 
 /// Symbolic region helper for select value.
 fn sr_select_value(s:ints,n:int,condition:int,a:int,b:int) -> ints
@@ -1159,7 +1165,7 @@ fn sr_equal_request(s:ints,n:int,a:int,b:int) -> ints
 fn sr_negate(s:ints,n:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sv_op(s,row)==17 || sv_op(s,row)==18 ? sv_boolean(s,n,sv_op(s,row)==17) :
-    sv_row(s,n,15,row,0,0,0,0,0);
+    sv_row_zero(s,n,15,row,0,0);
 
 /// Symbolic region helper for equal output.
 fn sr_equal_output(s:ints,n:int) -> ints
@@ -1204,9 +1210,9 @@ fn sr_equal_conditional(s:ints,n:int,frame:int,a:int,b:int) -> ints
 // to distinct subgraphs, not logical cell count. For other shapes use
 // the common indexed demand continuation over a proven finite extent.
 /// Symbolic value helper for equal pair.
-fn sv_equal_pair(s:ints,n:int,frame:int,a:int,b:int,c:int,d:int) -> ints
+fn sv_equal_pair_prep(s:ints,frame:int,c:int,d:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sr_equal_request(ints_set(ints_set(ints_set(s,frame+3,2),frame+6,c),frame+7,d),n,a,b);
+  = ints_set(ints_set(ints_set(s,frame+3,2),frame+6,c),frame+7,d);
 
 /// Symbolic value helper for equal index.
 fn sv_equal_index(s:ints,n:int,frame:int,side:int) -> ints
@@ -1278,8 +1284,7 @@ fn sv_equal_sparse_next(s:ints,n:int,frame:int) -> ints
 /// Symbolic value helper for equal regions.
 fn sv_equal_regions(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sr_equal_finish_value(sv_row(s,n,sv_op(s,a)==44 ? 51 : 52,
-      sv_fact(s,a,1),sv_length(s,a),sv_fact(s,b,1),sv_length(s,b),0,0),n);
+  = sr_equal_finish_value(sv_row_typed(sv_row_head(s,sv_op(s,a)==44 ? 51 : 52,sv_fact(s,a,1),sv_length(s,a),sv_fact(s,b,1)),n,sv_length(s,b),0,0),n);
 
 /// Symbolic value helper for equal open.
 fn sv_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
@@ -1293,9 +1298,9 @@ fn sv_equal_open(s:ints,n:int,frame:int,a:int,b:int) -> ints
     x==21 && y==21 && p==0 && q==0 ?
       sr_equal_request(ints_set(s,frame+3,1),n,sv_fact(s,a,2),sv_fact(s,b,2)) :
     x==21 && y==21 && p>0 && q>0 ?
-      sv_equal_pair(s,n,frame,p,q,sv_fact(s,a,2),sv_fact(s,b,2)) :
+      sr_equal_request(sv_equal_pair_prep(s,frame,sv_fact(s,a,2),sv_fact(s,b,2)),n,p,q) :
     x==22 && y==22 && sv_length(s,p)==sv_length(s,q) ?
-      sv_equal_pair(s,n,frame,p,q,sv_fact(s,a,2),sv_fact(s,b,2)) :
+      sr_equal_request(sv_equal_pair_prep(s,frame,sv_fact(s,a,2),sv_fact(s,b,2)),n,p,q) :
     sv_equal_lengths(sv_compare(s,n,11,sv_length(s,a),sv_length(s,b)),n,frame,a,b);
 
 /// Symbolic value helper for equal next.
@@ -1372,7 +1377,7 @@ fn sc_variant(s:ints,n:int,label:int,payload:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,payload) in
     label<=1 || label>n+1 || !sv_value_type(type) ?
-      arena_set2(s,0,2,7,label) : sv_row(s,n,35,label,payload,0,6,0,0);
+      arena_set2(s,0,2,7,label) : sv_row_typed(sv_row_head(s,35,label,payload,0),n,6,0,0);
 
 /// Symbolic choice/variant helper for choice.
 fn sc_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
@@ -1380,7 +1385,7 @@ fn sc_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
   = sa_row_type(s,condition)!=2 || sa_row_type(s,a)!=6 || sa_row_type(s,b)!=6 ? arena_set2(s,0,2,7,a) :
     a==b || sv_op(s,condition)==18 ? ints_set(s,10,a) :
     sv_op(s,condition)==17 ? ints_set(s,10,b) :
-    sv_row(s,n,36,condition,a,b,6,0,0);
+    sv_row_typed(sv_row_head(s,36,condition,a,b),n,6,0,0);
 
 /// Symbolic choice/variant helper for read direct.
 fn sc_read_direct(s:ints,n:int,root:int,label:int,fallback:int) -> ints
@@ -1407,7 +1412,7 @@ fn sc_request(s:ints,n:int,root:int,label:int,fallback:int) -> ints
 /// Symbolic match-arm helper for absent.
 fn sm_absent(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_row(s,n,39,0,0,0,7,0,0);
+  = sv_row_typed(sv_row_head(s,39,0,0,0),n,7,0,0);
 
 /// Symbolic match-arm helper for request.
 fn sm_request(s:ints,n:int,root:int,label:int) -> ints
@@ -1433,9 +1438,9 @@ fn sm_skip_arm(s:ints,t:ints,at:int,frame:int,test:int) -> ints
     ints_set(sl_bind(s,test),frame+1,end);
 
 /// Symbolic match-arm helper for binder.
-fn sm_binder(s:ints,t:ints,n:int,at:int,frame:int,subject:int,label:int) -> ints
+fn sm_binder(s:ints,t:ints,n:int,at:int,frame:int,subject:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let test=sl_local(s,frame,ints_get(t,at+4,0)) in
+  = let label=ints_get(t,at+2,0),test=sl_local(s,frame,ints_get(t,at+4,0)) in
     sa_row_type(s,test)!=2 || sa_row_type(s,subject)!=6 ? arena_set2(s,0,2,7,subject) :
     sv_op(s,test)==17 ? sm_skip_arm(s,t,at,frame,test) :
     ints_get(t,at+5,0)==0 ? sl_bind(s,test) :
@@ -1513,7 +1518,7 @@ fn sv_negative_one_byte(s:ints,i:int) -> ints
 /// Symbolic value helper for negative one.
 fn sv_negative_one(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sl_intern_value(iterate(sv_negative_one_byte,8,sv_row_prepare(s,2,0,0,0,0,0,0)),n);
+  = sl_intern_value(iterate(sv_negative_one_byte,8,sv_row_head(s,2,0,0,0)),n);
 
 /// Symbolic value helper for text at.
 fn sv_text_at(s:ints,n:int,vw:int,index:int) -> ints
@@ -1541,14 +1546,14 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==23 ? sl_bind_value(sv_update(s,n,x,y,z)) :
     op==25 && sa_row_type(s,x)==4 ? sl_bind(s,sv_length(s,x)) :
     op==26 && sa_row_type(s,x)==4 ? sv_read_start(s,n,x,y,z) :
-    op==27 ? sl_bind_value(sv_row(s,n,27,0,0,0,5,0,0)) :
+    op==27 ? sl_bind_value(sv_row_typed(sv_row_head(s,27,0,0,0),n,5,0,0)) :
     op==28 ? sl_bind_value(sr_insert(s,n,x,c,y)) :
     op==29 ? sr_read_start(s,n,x,b) :
     op==32 && sa_row_type(s,y)==3 ? sl_bind(s,y) :
     op==35 ? sl_bind_value(sc_variant(s,n,b,x)) :
     op==37 ? sc_read(s,n,x,c,0) :
     op==38 ? sc_read(s,n,x,c,y) :
-    op==39 ? sm_binder(s,t,n,at,frame,x,b) :
+    op==39 ? sm_binder(s,t,n,at,frame,x) :
     op==40 ? sm_arm(s,t,n,at,frame) :
     op==41 && sa_row_type(s,x)>0 && sa_row_type(s,x)!=7 ? sl_bind(s,x) :
     op==44 || op==45 ? sl_bind_value(sv_region(s,n,op,x,y)) :

@@ -13954,10 +13954,9 @@ src/selfhost/compiler-input.gs:10	ci_total_words	(n:int)->int ensures result	-	R
 src/selfhost/compiler-input.gs:12	ci_decode	(work:ints,input:ints,n:int)->ints	-	Decode raw compiler input slice into working buffer.
 src/selfhost/compiler-input.gs:21	ci_link_words	()->int ensures result	-	another process, packed input copy or additional arena allocation.
 src/selfhost/compiler-input.gs:23	ci_link_copy	(s:ints,i:int,code:ints,start:int)->ints	-	Copy one linked code word into compiler input state.
-src/selfhost/compiler-input.gs:27	ci_link_env	(module:ints,tokens:ints,units:ints,nt:int,id:int)->ints	-	Packs module, tokens, units, nt, and id into one link-validation environment.
-src/selfhost/compiler-input.gs:31	ci_env_int_type	(env:ints,t_off:int,u_off:int,a:int,b:int)->bool	-	Checks int type token span inside packed link environment.
-src/selfhost/compiler-input.gs:39	ci_link_field	(ok:int,i:int,env:ints)->int	-	Validate and link one module metadata field.
-src/selfhost/compiler-input.gs:50	ci_link	(work:ints,code:ints,inventory:ints,module:ints,tokens:ints,units:ints,n:int,isolate:bool)->ints	-	Link decoded compiler input with module, token, and unit tables.
+src/selfhost/compiler-input.gs:27	ci_env_int_type	(env:ints,t_off:int,u_off:int,a:int,b:int)->bool	-	Checks int type token span inside packed link environment.
+src/selfhost/compiler-input.gs:35	ci_link_field	(ok:int,i:int,env:ints)->int	-	Validate and link one module metadata field.
+src/selfhost/compiler-input.gs:46	ci_link	(work:ints,code:ints,inventory:ints,ctx:ints)->ints	-	Link decoded compiler input using packed state environment ctx=[n_mod,n_tok,n_unt,n,isolate,...module,...tokens,...units].
 src/selfhost/context-membership.gs:19	cm_sha256_workspace_word	(i:int)->int	-	Computes context-membership cm sha256 workspace word.
 src/selfhost/context-membership.gs:35	cm_seed	(s:ints,i:int)->ints	-	Updates state for context-membership cm seed.
 src/selfhost/context-membership.gs:37	cm_initialize	(s:ints)->ints	-	Computes updated state for context-membership cm initialize.
@@ -15377,175 +15376,178 @@ src/selfhost/source-arithmetic.gs:34	sa_parameter	(s:ints,symbol:int) -> int	-	C
 src/selfhost/source-arithmetic.gs:41	sa_select_param	(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int) -> ints	-	Computes updated state for source-arithmetic select param.
 src/selfhost/source-arithmetic.gs:52	sa_equation	(t:ints,u:ints,a:int,b:int) -> bool	-	Returns whether source-arithmetic equation.
 src/selfhost/source-arithmetic.gs:62	sa_select_field	(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int) -> ints	-	Computes updated state for source-arithmetic select field.
-src/selfhost/source-arithmetic.gs:75	sa_select_step	(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic select step.
-src/selfhost/source-arithmetic.gs:85	sa_selection_finish	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection finalize.
-src/selfhost/source-arithmetic.gs:93	sa_selection_done	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection done.
-src/selfhost/source-arithmetic.gs:99	sa_select	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints	-	Computes updated state for source-arithmetic select.
-src/selfhost/source-arithmetic.gs:112	sa_select_owned	(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,id:int) -> ints	-	Computes updated state for source-arithmetic select owned.
-src/selfhost/source-arithmetic.gs:120	sa_select_template	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic select template.
-src/selfhost/source-arithmetic.gs:137	sa_row_base	(n:int) -> int ensures result	-	Computes source-arithmetic row base offset.
-src/selfhost/source-arithmetic.gs:139	sa_scope_base	(n:int) -> int ensures result	-	Computes source-arithmetic scope base offset.
-src/selfhost/source-arithmetic.gs:141	sa_symbol_base	(n:int) -> int ensures result	-	Computes source-arithmetic symbol base offset.
-src/selfhost/source-arithmetic.gs:143	sa_graph_words	(n:int) -> int ensures result	-	Computes source-arithmetic graph word count.
-src/selfhost/source-arithmetic.gs:145	sa_row	(s:ints,id:int) -> int	-	Computes source-arithmetic row.
-src/selfhost/source-arithmetic.gs:148	sa_node_id	(s:ints,id:int) -> int	-	Computes source-arithmetic node id.
-src/selfhost/source-arithmetic.gs:152	sa_row_type	(s:ints,row:int) -> int	-	Computes source-arithmetic row type.
-src/selfhost/source-arithmetic.gs:161	sa_node_type	(s:ints,id:int) -> int	-	Computes source-arithmetic node type.
-src/selfhost/source-arithmetic.gs:167	sa_bind	(s:ints,id:int,row:int) -> ints	-	Updates state for source-arithmetic bind.
-src/selfhost/source-arithmetic.gs:172	sa_clear	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic clear.
-src/selfhost/source-arithmetic.gs:177	sa_new_at	(s:ints,id:int,row:int,at:int,op:int,a:int) -> ints	-	Computes updated state for source-arithmetic new at.
-src/selfhost/source-arithmetic.gs:184	sa_new	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic new.
-src/selfhost/source-arithmetic.gs:190	sa_variable	(s:ints,id:int,param:int,type:int) -> ints	-	Computes updated state for source-arithmetic variable.
-src/selfhost/source-arithmetic.gs:199	sa_decimal_byte	(s:ints,i:int,at:int) -> ints	-	Computes updated state for source-arithmetic decimal byte.
-src/selfhost/source-arithmetic.gs:206	sa_decimal_digit	(s:ints,i:int,u:ints) -> ints	-	Computes updated state for source-arithmetic decimal digit.
-src/selfhost/source-arithmetic.gs:214	sa_decimal	(s:ints,u:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic decimal.
-src/selfhost/source-arithmetic.gs:220	sa_boolean	(u:ints,start:int,end:int) -> int	-	Computes source-arithmetic boolean.
-src/selfhost/source-arithmetic.gs:227	sa_symbol_seek	(node:int,i:int,symbols:ints,n:int,c:int) -> int	-	Computes source-arithmetic symbol seek.
-src/selfhost/source-arithmetic.gs:232	sa_symbol_char	(symbols:ints,node:int,c:int) -> int	-	Runs iteration for source-arithmetic symbol char.
-src/selfhost/source-arithmetic.gs:237	sa_symbol_step	(node:int,i:int,symbols:ints,u:ints,start:int) -> int	-	Computes source-arithmetic symbol step.
-src/selfhost/source-arithmetic.gs:241	sa_text_symbol	(symbols:ints,u:ints,start:int,end:int) -> int	-	Runs iteration for source-arithmetic text symbol.
-src/selfhost/source-arithmetic.gs:246	sa_resolve	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic resolve.
-src/selfhost/source-arithmetic.gs:258	sa_text_hex	(c:int) -> int	-	Computes source-arithmetic text hex digit.
-src/selfhost/source-arithmetic.gs:262	sa_text_escape	(c:int) -> int	-	Computes source-arithmetic text escape.
-src/selfhost/source-arithmetic.gs:267	sa_text_emit	(s:ints,symbols:ints,id:int,unit:int,next:int) -> ints	-	Computes updated state for source-arithmetic text emit.
-src/selfhost/source-arithmetic.gs:274	sa_text_unicode	(s:ints,u:ints,symbols:ints,id:int,at:int,end:int) -> ints	-	Computes updated state for source-arithmetic text unicode.
-src/selfhost/source-arithmetic.gs:282	sa_text_step	(s:ints,i:int,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic text step.
-src/selfhost/source-arithmetic.gs:292	sa_text_finish	(s:ints,id:int,end:int) -> ints	-	Computes updated state for source-arithmetic text finalize.
-src/selfhost/source-arithmetic.gs:299	sa_text_value	(s:ints,u:ints,symbols:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic text value.
-src/selfhost/source-arithmetic.gs:306	sa_path_flush	(s:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic path flush.
-src/selfhost/source-arithmetic.gs:315	sa_path_next	(s:ints) -> ints	-	Updates state for source-arithmetic path next.
-src/selfhost/source-arithmetic.gs:320	sa_path_step	(s:ints,i:int,symbols:ints,u:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic path step.
-src/selfhost/source-arithmetic.gs:328	sa_atom	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic atom.
-src/selfhost/source-arithmetic.gs:344	sa_operator	(t:ints,u:ints,token:int,kind:int) -> int	-	Computes source-arithmetic operator.
-src/selfhost/source-arithmetic.gs:355	sa_types_ok	(op:int,a:int,b:int) -> bool	-	Returns whether source-arithmetic types check ok status.
-src/selfhost/source-arithmetic.gs:362	sa_operation	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic operation.
-src/selfhost/source-arithmetic.gs:371	sa_conditional	(s:ints,id:int,a:int,b:int,c:int) -> ints	-	Computes updated state for source-arithmetic conditional.
-src/selfhost/source-arithmetic.gs:383	sa_scope_bind	(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints	-	Computes updated state for source-arithmetic scope bind.
-src/selfhost/source-arithmetic.gs:392	sa_scope_pop	(s:ints,i:int,p:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic scope pop.
-src/selfhost/source-arithmetic.gs:404	sa_scope_finish	(s:ints,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic scope finalize.
-src/selfhost/source-arithmetic.gs:410	sa_scope	(s:ints,p:ints,symbols:ints,id:int,head:int,body:int) -> ints	-	Computes updated state for source-arithmetic scope.
-src/selfhost/source-arithmetic.gs:420	sa_call_argument	(s:ints,i:int,p:ints) -> ints	-	Computes updated state for source-arithmetic call argument.
-src/selfhost/source-arithmetic.gs:431	sa_call_done	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic call done.
-src/selfhost/source-arithmetic.gs:436	sa_call	(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int) -> ints	-	Computes updated state for source-arithmetic call.
-src/selfhost/source-arithmetic.gs:448	sa_sequence_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic sequence opcode.
-src/selfhost/source-arithmetic.gs:462	sa_sequence_link	(s:ints,id:int,p:ints,at:int,integerOnly:bool) -> ints	-	Computes updated state for source-arithmetic sequence link.
-src/selfhost/source-arithmetic.gs:477	sa_generic_sequence_link	(s:ints,id:int,p:ints,at:int) -> ints	-	Computes updated state for source-arithmetic generic sequence link.
-src/selfhost/source-arithmetic.gs:488	sa_sequence_arg	(p:ints,n:int,head:int,index:int) -> int	-	Computes source-arithmetic sequence arg.
-src/selfhost/source-arithmetic.gs:494	sa_sequence_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic sequence call.
-src/selfhost/source-arithmetic.gs:511	sa_primitive_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic primitive opcode.
-src/selfhost/source-arithmetic.gs:542	sa_record_link	(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints	-	Computes updated state for source-arithmetic record link.
-src/selfhost/source-arithmetic.gs:553	sa_record_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic record call.
-src/selfhost/source-arithmetic.gs:566	sa_case_search	(row:int,i:int,s:ints,label:int) -> int	-	Computes source-arithmetic case search.
-src/selfhost/source-arithmetic.gs:571	sa_variant_member	(s:ints,type:int,label:int) -> bool	-	Returns whether source-arithmetic variant member.
-src/selfhost/source-arithmetic.gs:577	sa_choice_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic choice call.
-src/selfhost/source-arithmetic.gs:595	sa_match_binder_row	(s:ints,id:int,symbol:int,subject:int,label:int,test:int) -> ints	-	Computes updated state for source-arithmetic match binder row.
-src/selfhost/source-arithmetic.gs:602	sa_match_bind	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match bind.
-src/selfhost/source-arithmetic.gs:614	sa_match_seen	(head:int,i:int,p:ints,symbols:ints,s:ints) -> int	-	Computes source-arithmetic match seen.
-src/selfhost/source-arithmetic.gs:620	sa_match_arm_row	(s:ints,id:int,binder:int,body:int,previous:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic match arm row.
-src/selfhost/source-arithmetic.gs:628	sa_match_arm	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match arm.
-src/selfhost/source-arithmetic.gs:643	sa_match_result	(s:ints,p:ints,id:int,at:int) -> ints	-	Computes updated state for source-arithmetic match result.
-src/selfhost/source-arithmetic.gs:652	sa_iteration_name	(t:ints,u:ints,token:int) -> bool	-	Returns whether source-arithmetic iteration name.
-src/selfhost/source-arithmetic.gs:659	sa_iteration_reference	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic iteration reference.
-src/selfhost/source-arithmetic.gs:666	sa_iteration_finish	(s:ints,p:ints,n:int,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic iteration finalize.
-src/selfhost/source-arithmetic.gs:677	sa_iteration_call	(s:ints,p:ints,n:int,id:int,head:int,argc:int) -> ints	-	Computes updated state for source-arithmetic iteration call.
-src/selfhost/source-arithmetic.gs:686	sa_lower_noncall_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower noncall step.
-src/selfhost/source-arithmetic.gs:707	sa_lower_call_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower call step.
-src/selfhost/source-arithmetic.gs:730	sa_lower_step	(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints	-	Computes updated state for source-arithmetic lower step.
-src/selfhost/source-arithmetic.gs:736	sa_lower_done	(s:ints,root:int) -> ints	-	Computes updated state for source-arithmetic lower done.
-src/selfhost/source-arithmetic.gs:750	sa_shape_base	(s:ints) -> int ensures result	-	Computes source-arithmetic shape base offset.
-src/selfhost/source-arithmetic.gs:752	sa_shape_node	(s:ints,id:int) -> int ensures result	-	Computes source-arithmetic shape node.
-src/selfhost/source-arithmetic.gs:754	sa_shape_fact	(s:ints,id:int,slot:int) -> int	-	Computes source-arithmetic shape fact.
-src/selfhost/source-arithmetic.gs:757	sa_shape_set	(s:ints,id:int,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape set.
-src/selfhost/source-arithmetic.gs:761	sa_shape_state	(s:ints,slot:int) -> int	-	Computes source-arithmetic shape state.
-src/selfhost/source-arithmetic.gs:764	sa_shape_save	(s:ints,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape save.
-src/selfhost/source-arithmetic.gs:769	sa_type_head	(t:ints,u:ints,i:int) -> int	-	Computes source-arithmetic type head.
-src/selfhost/source-arithmetic.gs:774	sa_name_order_step	(order:int,i:int,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order step.
-src/selfhost/source-arithmetic.gs:780	sa_name_order	(t:ints,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order.
-src/selfhost/source-arithmetic.gs:787	sa_shape_seek	(s:ints,i:int,t:ints,u:ints,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape seek.
-src/selfhost/source-arithmetic.gs:794	sa_shape_link	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape link.
-src/selfhost/source-arithmetic.gs:801	sa_shape_insert	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape insert.
-src/selfhost/source-arithmetic.gs:809	sa_shape_alloc	(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape allocate.
-src/selfhost/source-arithmetic.gs:819	sa_shape_after_type	(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape after type.
-src/selfhost/source-arithmetic.gs:828	sa_shape_type_step	(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape type step.
-src/selfhost/source-arithmetic.gs:836	sa_shape_close	(s:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape close.
-src/selfhost/source-arithmetic.gs:843	sa_shape_parse_step	(s:ints,i:int,t:ints,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic shape parse step.
-src/selfhost/source-arithmetic.gs:858	sa_shape_parse	(s:ints,t:ints,u:ints,symbols:ints,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic shape parse.
-src/selfhost/source-arithmetic.gs:869	sa_shape_lane	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape lane.
-src/selfhost/source-arithmetic.gs:876	sa_shape_bool_value	(s:ints,lane:int) -> ints	-	Computes updated state for source-arithmetic shape boolean value.
-src/selfhost/source-arithmetic.gs:881	sa_shape_bool	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape boolean.
-src/selfhost/source-arithmetic.gs:886	sa_shape_recipe	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape recipe.
-src/selfhost/source-arithmetic.gs:891	sa_shape_enter_child	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter child.
-src/selfhost/source-arithmetic.gs:897	sa_shape_enter_choice	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter choice.
-src/selfhost/source-arithmetic.gs:902	sa_shape_region_done	(s:ints,id:int,type:int,pointer:int) -> ints	-	Computes updated state for source-arithmetic shape region done.
-src/selfhost/source-arithmetic.gs:907	sa_shape_region	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape region.
-src/selfhost/source-arithmetic.gs:912	sa_shape_enter	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape enter.
-src/selfhost/source-arithmetic.gs:924	sa_shape_record_member	(s:ints,parent:int,label:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape record member.
-src/selfhost/source-arithmetic.gs:930	sa_shape_small_int_bytes	(s:ints,at:int,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer bytes.
-src/selfhost/source-arithmetic.gs:937	sa_shape_small_int	(s:ints,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer.
-src/selfhost/source-arithmetic.gs:942	sa_shape_variant_pick	(s:ints,parent:int,item:int,condition:int) -> ints	-	Computes updated state for source-arithmetic shape variant pick.
-src/selfhost/source-arithmetic.gs:948	sa_shape_variant_condition	(s:ints,parent:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape variant condition.
-src/selfhost/source-arithmetic.gs:954	sa_shape_variant_member	(s:ints,parent:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic shape variant member.
-src/selfhost/source-arithmetic.gs:962	sa_shape_member	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape member.
-src/selfhost/source-arithmetic.gs:969	sa_shape_leave_next	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave next.
-src/selfhost/source-arithmetic.gs:975	sa_shape_leave	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave.
-src/selfhost/source-arithmetic.gs:981	sa_shape_build_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic shape build step.
-src/selfhost/source-arithmetic.gs:989	sa_shape_build	(s:ints,param:int) -> ints	-	Computes updated state for source-arithmetic shape build.
-src/selfhost/source-arithmetic.gs:998	sa_shape_bind_param	(s:ints,param:int,root:int) -> ints	-	Computes updated state for source-arithmetic shape bind param.
-src/selfhost/source-arithmetic.gs:1005	sa_shape_param	(s:ints,i:int,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic shape param.
-src/selfhost/source-arithmetic.gs:1012	sa_root_prepare	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:int) -> ints	-	Computes updated state for source-arithmetic root prepare.
-src/selfhost/source-arithmetic.gs:1019	sa_lower_core	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower core.
-src/selfhost/source-arithmetic.gs:1036	sa_lower	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower.
-src/selfhost/source-arithmetic.gs:1043	sa_live_operand	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic live operand.
-src/selfhost/source-arithmetic.gs:1052	sa_live_guard	(s:ints,binder:int) -> ints	-	Updates state for source-arithmetic live guard.
-src/selfhost/source-arithmetic.gs:1057	sa_live_match_arm	(s:ints,at:int) -> ints	-	Computes updated state for source-arithmetic live match arm.
-src/selfhost/source-arithmetic.gs:1065	sa_live_step	(s:ints,i:int,count:int) -> ints	-	Computes updated state for source-arithmetic live step.
-src/selfhost/source-arithmetic.gs:1081	sa_template_live	(s:ints) -> ints	-	Computes updated state for source-arithmetic template live.
-src/selfhost/source-arithmetic.gs:1091	sa_observe_next	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe next.
-src/selfhost/source-arithmetic.gs:1097	sa_observe_enter	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe enter.
-src/selfhost/source-arithmetic.gs:1103	sa_observe_find_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe find step.
-src/selfhost/source-arithmetic.gs:1113	sa_observe_mark_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe mark step.
-src/selfhost/source-arithmetic.gs:1120	sa_observe_member	(s:ints,id:int,child:int) -> ints	-	Computes updated state for source-arithmetic observe member.
-src/selfhost/source-arithmetic.gs:1130	sa_observe_walk_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe walk step.
-src/selfhost/source-arithmetic.gs:1137	sa_observe_select_word	(s:ints,condition:int,yes:int,no:int) -> ints	-	Updates state for source-arithmetic observe select word.
-src/selfhost/source-arithmetic.gs:1142	sa_observe_boolean	(s:ints,condition:int) -> ints	-	Computes updated state for source-arithmetic observe boolean.
-src/selfhost/source-arithmetic.gs:1147	sa_observe_tag_value	(s:ints,child:int,ordinal:int,condition:int) -> ints	-	Computes updated state for source-arithmetic observe tag value.
-src/selfhost/source-arithmetic.gs:1155	sa_observe_tag_step	(s:ints,i:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag step.
-src/selfhost/source-arithmetic.gs:1165	sa_observe_tag	(s:ints,id:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag.
-src/selfhost/source-arithmetic.gs:1172	sa_observe_finish	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe finalize.
-src/selfhost/source-arithmetic.gs:1182	sa_observe_tag_done	(s:ints) -> ints	-	Updates state for source-arithmetic observe tag done.
-src/selfhost/source-arithmetic.gs:1187	sa_observe_path	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe path.
-src/selfhost/source-arithmetic.gs:1195	sa_observe_choose	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe choose.
-src/selfhost/source-arithmetic.gs:1202	sa_observe_defaults	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe defaults.
-src/selfhost/source-arithmetic.gs:1211	sa_observe_complete	(s:ints) -> ints	-	Updates state for source-arithmetic observe complete.
-src/selfhost/source-arithmetic.gs:1216	sa_observe_result	(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic observe result.
-src/selfhost/source-arithmetic.gs:1223	sa_lower_template	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower template.
-src/selfhost/source-arithmetic.gs:1234	sa_divrem_contract_version	() -> int ensures result	-	Returns the version tag for the div/rem semantic-to-graph ID contract.
-src/selfhost/source-arithmetic.gs:1237	sa_op_div_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer division (/).
-src/selfhost/source-arithmetic.gs:1240	sa_op_rem_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer remainder (%).
-src/selfhost/source-arithmetic.gs:1243	sa_target_div_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer division quotient (19).
-src/selfhost/source-arithmetic.gs:1246	sa_target_rem_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer remainder (20).
-src/selfhost/source-arithmetic.gs:1249	sa_is_divrem_graph_id	(op:int) -> bool ensures result	-	Returns whether a source graph op ID is a reserved div/rem operation (62 or 63).
-src/selfhost/source-arithmetic.gs:1252	sa_is_legacy_collision_id	(op:int) -> bool	-	Returns whether an op ID belongs to the preserved legacy collision set (11/12/19/20).
-src/selfhost/source-arithmetic.gs:1257	sa_divrem_target_lane	(op:int) -> int	-	Maps a reserved div/rem source graph ID (62->19, 63->20) to its target scalar DAG lane; 0 otherwise.
-src/selfhost/source-arithmetic.gs:1262	sa_divrem_domain_ok	(op:int,a:int,b:int) -> bool	-	Returns whether operand scalar types (a,b) match the exact div/rem domain (int,int -> int).
-src/selfhost/source-arithmetic.gs:1267	sa_divrem_emit_allowed	(op:int,a:int,b:int) -> bool	-	Validates a div/rem crosswalk candidate before emission: reserved ID, exact int/int domain, non-zero lane.
-src/selfhost/source-arithmetic.gs:1272	frontend_selection_base	(n:int) -> int ensures result	-	Computes frontend layout selection base offset.
-src/selfhost/source-arithmetic.gs:1274	frontend_selection_words	(n:int) -> int ensures result	-	Computes frontend layout selection word count.
-src/selfhost/source-arithmetic.gs:1276	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
-src/selfhost/source-arithmetic.gs:1278	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
-src/selfhost/source-arithmetic.gs:1280	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
-src/selfhost/source-arithmetic.gs:1283	sa_dec_is_digit	(c:int) -> bool	-	Returns true iff code point c is an ASCII decimal digit ('0'..'9').
-src/selfhost/source-arithmetic.gs:1288	sa_dec_max_last_digit	(neg_unary:bool) -> int	-	8 inside signed_min_unary_context (allowing INT64_MIN), else 7 (INT64_MAX).
-src/selfhost/source-arithmetic.gs:1292	sa_dec_can_append	(acc:int,d:int,neg_unary:bool) -> bool	-	Overflow-free admission check before accumulating acc*10 + (d-48) for signed 64-bit words.
-src/selfhost/source-arithmetic.gs:1299	sa_dec_admit_kind	(valid_digits:bool,in_range:bool,legacy_outside:bool) -> int	-	1=ADMIT_EXACT_I64, 2=REJECT_MALFORMED, 3=REJECT_OUTSIDE_STRICT, 4=HOLD_LEGACY_OUTSIDE_PROFILE.
-src/selfhost/source-arithmetic.gs:1305	sa_dec_word_preserve_ok	(word:int,neg_unary:bool) -> bool	-	Confirms exact 64-bit word preservation across source->graph->target literal roles.
-src/selfhost/source-arithmetic.gs:1309	sa_dec_profile_selftest_ok	() -> bool	-	Self-check for scalar graph decimal literal admission profile and 64-bit boundary preservation.
-src/selfhost/source-arithmetic.gs:1327	sa_proj_token_to_src_id	(tok_len:int,tok_ch:int) -> int	-	Maps an exact single-unit binary slash (47) or percent (37) token to reserved source ID 62 or 63.
-src/selfhost/source-arithmetic.gs:1331	sa_proj_src_to_target_lane	(src_id:int) -> int	-	Projects reserved div/rem source graph IDs (62->19, 63->20) to checked target scalar DAG lanes.
-src/selfhost/source-arithmetic.gs:1335	sa_proj_node_ok	(src_id:int,ty_a:int,ty_b:int,ty_out:int,arity:int) -> bool	-	Checks exact int,int->int (type tag 1) and arity-2 contract for a reserved div/rem source node.
-src/selfhost/source-arithmetic.gs:1339	sa_proj_row_live_ok	(id:int,a:int,b:int,live_a:int,live_b:int) -> bool	-	Checks backward topological operand references and liveness bounds for a projected div/rem row.
-src/selfhost/source-arithmetic.gs:1343	sa_proj_legacy_unchanged	(op:int) -> bool	-	Returns whether a legacy EQ/NE/call/unit/sequence/scope/conditional op remains isolated from 62/63.
-src/selfhost/source-arithmetic.gs:1347	sa_proj_selftest_ok	() -> int	-	Self-tests single-unit token lowering, reserved ID projection, type/arity, liveness, and legacy isolation.
+src/selfhost/source-arithmetic.gs:75	sa_ctx_push	(acc:ints,i:int,ctx:ints,off:int) -> ints	-	Appends one word from packed context buffer into accumulator.
+src/selfhost/source-arithmetic.gs:78	sa_ctx_slice	(ctx:ints,off:int,len:int) -> ints	-	Extracts contiguous slice of length len starting at off from packed context buffer.
+src/selfhost/source-arithmetic.gs:81	sa_ctx_pack	(a:ints,b:ints,c:ints,d:ints,x:int,y:int) -> ints	-	Packs four read-only arena slices and two scalar values into one context buffer.
+src/selfhost/source-arithmetic.gs:86	sa_select_step	(s:ints,i:int,ctx:ints) -> ints	-	Computes updated state for source-arithmetic select step.
+src/selfhost/source-arithmetic.gs:100	sa_selection_finish	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection finalize.
+src/selfhost/source-arithmetic.gs:108	sa_selection_done	(s:ints,n:int) -> ints	-	Computes updated state for source-arithmetic selection done.
+src/selfhost/source-arithmetic.gs:114	sa_select	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints	-	Computes updated state for source-arithmetic select.
+src/selfhost/source-arithmetic.gs:127	sa_select_owned	(s:ints,i:int,ctx:ints) -> ints	-	Computes updated state for source-arithmetic select owned.
+src/selfhost/source-arithmetic.gs:139	sa_select_template	(work:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic select template.
+src/selfhost/source-arithmetic.gs:156	sa_row_base	(n:int) -> int ensures result	-	Computes source-arithmetic row base offset.
+src/selfhost/source-arithmetic.gs:158	sa_scope_base	(n:int) -> int ensures result	-	Computes source-arithmetic scope base offset.
+src/selfhost/source-arithmetic.gs:160	sa_symbol_base	(n:int) -> int ensures result	-	Computes source-arithmetic symbol base offset.
+src/selfhost/source-arithmetic.gs:162	sa_graph_words	(n:int) -> int ensures result	-	Computes source-arithmetic graph word count.
+src/selfhost/source-arithmetic.gs:164	sa_row	(s:ints,id:int) -> int	-	Computes source-arithmetic row.
+src/selfhost/source-arithmetic.gs:167	sa_node_id	(s:ints,id:int) -> int	-	Computes source-arithmetic node id.
+src/selfhost/source-arithmetic.gs:171	sa_row_type	(s:ints,row:int) -> int	-	Computes source-arithmetic row type.
+src/selfhost/source-arithmetic.gs:180	sa_node_type	(s:ints,id:int) -> int	-	Computes source-arithmetic node type.
+src/selfhost/source-arithmetic.gs:186	sa_bind	(s:ints,id:int,row:int) -> ints	-	Updates state for source-arithmetic bind.
+src/selfhost/source-arithmetic.gs:191	sa_clear	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic clear.
+src/selfhost/source-arithmetic.gs:196	sa_new_at	(s:ints,id:int,row:int,at:int,op:int,a:int) -> ints	-	Computes updated state for source-arithmetic new at.
+src/selfhost/source-arithmetic.gs:203	sa_new	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic new.
+src/selfhost/source-arithmetic.gs:209	sa_variable	(s:ints,id:int,param:int,type:int) -> ints	-	Computes updated state for source-arithmetic variable.
+src/selfhost/source-arithmetic.gs:218	sa_decimal_byte	(s:ints,i:int,at:int) -> ints	-	Computes updated state for source-arithmetic decimal byte.
+src/selfhost/source-arithmetic.gs:225	sa_decimal_digit	(s:ints,i:int,u:ints) -> ints	-	Computes updated state for source-arithmetic decimal digit.
+src/selfhost/source-arithmetic.gs:233	sa_decimal	(s:ints,u:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic decimal.
+src/selfhost/source-arithmetic.gs:239	sa_boolean	(u:ints,start:int,end:int) -> int	-	Computes source-arithmetic boolean.
+src/selfhost/source-arithmetic.gs:246	sa_symbol_seek	(node:int,i:int,symbols:ints,n:int,c:int) -> int	-	Computes source-arithmetic symbol seek.
+src/selfhost/source-arithmetic.gs:251	sa_symbol_char	(symbols:ints,node:int,c:int) -> int	-	Runs iteration for source-arithmetic symbol char.
+src/selfhost/source-arithmetic.gs:256	sa_symbol_step	(node:int,i:int,symbols:ints,u:ints,start:int) -> int	-	Computes source-arithmetic symbol step.
+src/selfhost/source-arithmetic.gs:260	sa_text_symbol	(symbols:ints,u:ints,start:int,end:int) -> int	-	Runs iteration for source-arithmetic text symbol.
+src/selfhost/source-arithmetic.gs:265	sa_resolve	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic resolve.
+src/selfhost/source-arithmetic.gs:277	sa_text_hex	(c:int) -> int	-	Computes source-arithmetic text hex digit.
+src/selfhost/source-arithmetic.gs:281	sa_text_escape	(c:int) -> int	-	Computes source-arithmetic text escape.
+src/selfhost/source-arithmetic.gs:286	sa_text_emit	(s:ints,symbols:ints,id:int,unit:int,next:int) -> ints	-	Computes updated state for source-arithmetic text emit.
+src/selfhost/source-arithmetic.gs:293	sa_text_unicode	(s:ints,u:ints,symbols:ints,id:int,at:int,end:int) -> ints	-	Computes updated state for source-arithmetic text unicode.
+src/selfhost/source-arithmetic.gs:301	sa_text_step	(s:ints,i:int,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic text step.
+src/selfhost/source-arithmetic.gs:311	sa_text_finish	(s:ints,id:int,end:int) -> ints	-	Computes updated state for source-arithmetic text finalize.
+src/selfhost/source-arithmetic.gs:318	sa_text_value	(s:ints,u:ints,symbols:ints,id:int,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic text value.
+src/selfhost/source-arithmetic.gs:325	sa_path_flush	(s:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic path flush.
+src/selfhost/source-arithmetic.gs:334	sa_path_next	(s:ints) -> ints	-	Updates state for source-arithmetic path next.
+src/selfhost/source-arithmetic.gs:339	sa_path_step	(s:ints,i:int,symbols:ints,u:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic path step.
+src/selfhost/source-arithmetic.gs:347	sa_atom	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int) -> ints	-	Computes updated state for source-arithmetic atom.
+src/selfhost/source-arithmetic.gs:363	sa_operator	(t:ints,u:ints,token:int,kind:int) -> int	-	Computes source-arithmetic operator.
+src/selfhost/source-arithmetic.gs:374	sa_types_ok	(op:int,a:int,b:int) -> bool	-	Returns whether source-arithmetic types check ok status.
+src/selfhost/source-arithmetic.gs:381	sa_operation	(s:ints,id:int,op:int,a:int,b:int) -> ints	-	Computes updated state for source-arithmetic operation.
+src/selfhost/source-arithmetic.gs:390	sa_conditional	(s:ints,id:int,a:int,b:int,c:int) -> ints	-	Computes updated state for source-arithmetic conditional.
+src/selfhost/source-arithmetic.gs:402	sa_scope_bind	(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints	-	Computes updated state for source-arithmetic scope bind.
+src/selfhost/source-arithmetic.gs:411	sa_scope_pop	(s:ints,i:int,p:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic scope pop.
+src/selfhost/source-arithmetic.gs:423	sa_scope_finish	(s:ints,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic scope finalize.
+src/selfhost/source-arithmetic.gs:429	sa_scope	(s:ints,p:ints,symbols:ints,id:int,head:int,body:int) -> ints	-	Computes updated state for source-arithmetic scope.
+src/selfhost/source-arithmetic.gs:439	sa_call_argument	(s:ints,i:int,p:ints) -> ints	-	Computes updated state for source-arithmetic call argument.
+src/selfhost/source-arithmetic.gs:450	sa_call_done	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic call done.
+src/selfhost/source-arithmetic.gs:455	sa_call	(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int) -> ints	-	Computes updated state for source-arithmetic call.
+src/selfhost/source-arithmetic.gs:467	sa_sequence_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic sequence opcode.
+src/selfhost/source-arithmetic.gs:481	sa_sequence_link	(s:ints,id:int,p:ints,at:int,integerOnly:bool) -> ints	-	Computes updated state for source-arithmetic sequence link.
+src/selfhost/source-arithmetic.gs:496	sa_generic_sequence_link	(s:ints,id:int,p:ints,at:int) -> ints	-	Computes updated state for source-arithmetic generic sequence link.
+src/selfhost/source-arithmetic.gs:507	sa_sequence_arg	(p:ints,n:int,head:int,index:int) -> int	-	Computes source-arithmetic sequence arg.
+src/selfhost/source-arithmetic.gs:513	sa_sequence_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic sequence call.
+src/selfhost/source-arithmetic.gs:530	sa_primitive_op	(t:ints,u:ints,token:int) -> int	-	Computes source-arithmetic primitive opcode.
+src/selfhost/source-arithmetic.gs:561	sa_record_link	(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints	-	Computes updated state for source-arithmetic record link.
+src/selfhost/source-arithmetic.gs:572	sa_record_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic record call.
+src/selfhost/source-arithmetic.gs:585	sa_case_search	(row:int,i:int,s:ints,label:int) -> int	-	Computes source-arithmetic case search.
+src/selfhost/source-arithmetic.gs:590	sa_variant_member	(s:ints,type:int,label:int) -> bool	-	Returns whether source-arithmetic variant member.
+src/selfhost/source-arithmetic.gs:596	sa_choice_call	(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints	-	Computes updated state for source-arithmetic choice call.
+src/selfhost/source-arithmetic.gs:614	sa_match_binder_row	(s:ints,id:int,symbol:int,subject:int,label:int,test:int) -> ints	-	Computes updated state for source-arithmetic match binder row.
+src/selfhost/source-arithmetic.gs:621	sa_match_bind	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match bind.
+src/selfhost/source-arithmetic.gs:633	sa_match_seen	(head:int,i:int,p:ints,symbols:ints,s:ints) -> int	-	Computes source-arithmetic match seen.
+src/selfhost/source-arithmetic.gs:639	sa_match_arm_row	(s:ints,id:int,binder:int,body:int,previous:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic match arm row.
+src/selfhost/source-arithmetic.gs:647	sa_match_arm	(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints	-	Computes updated state for source-arithmetic match arm.
+src/selfhost/source-arithmetic.gs:662	sa_match_result	(s:ints,p:ints,id:int,at:int) -> ints	-	Computes updated state for source-arithmetic match result.
+src/selfhost/source-arithmetic.gs:671	sa_iteration_name	(t:ints,u:ints,token:int) -> bool	-	Returns whether source-arithmetic iteration name.
+src/selfhost/source-arithmetic.gs:678	sa_iteration_reference	(s:ints,selection:ints,id:int,symbol:int) -> ints	-	Computes updated state for source-arithmetic iteration reference.
+src/selfhost/source-arithmetic.gs:685	sa_iteration_finish	(s:ints,p:ints,n:int,id:int,row:int) -> ints	-	Computes updated state for source-arithmetic iteration finalize.
+src/selfhost/source-arithmetic.gs:696	sa_iteration_call	(s:ints,p:ints,n:int,id:int,head:int,argc:int) -> ints	-	Computes updated state for source-arithmetic iteration call.
+src/selfhost/source-arithmetic.gs:705	sa_lower_noncall_step	(s:ints,i:int,ctx:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower noncall step.
+src/selfhost/source-arithmetic.gs:730	sa_lower_call_step	(s:ints,i:int,ctx:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower call step.
+src/selfhost/source-arithmetic.gs:757	sa_lower_step	(s:ints,i:int,ctx:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower step.
+src/selfhost/source-arithmetic.gs:763	sa_lower_done	(s:ints,root:int) -> ints	-	Computes updated state for source-arithmetic lower done.
+src/selfhost/source-arithmetic.gs:777	sa_shape_base	(s:ints) -> int ensures result	-	Computes source-arithmetic shape base offset.
+src/selfhost/source-arithmetic.gs:779	sa_shape_node	(s:ints,id:int) -> int ensures result	-	Computes source-arithmetic shape node.
+src/selfhost/source-arithmetic.gs:781	sa_shape_fact	(s:ints,id:int,slot:int) -> int	-	Computes source-arithmetic shape fact.
+src/selfhost/source-arithmetic.gs:784	sa_shape_set	(s:ints,id:int,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape set.
+src/selfhost/source-arithmetic.gs:788	sa_shape_state	(s:ints,slot:int) -> int	-	Computes source-arithmetic shape state.
+src/selfhost/source-arithmetic.gs:791	sa_shape_save	(s:ints,slot:int,value:int) -> ints	-	Updates state for source-arithmetic shape save.
+src/selfhost/source-arithmetic.gs:796	sa_type_head	(t:ints,u:ints,i:int) -> int	-	Computes source-arithmetic type head.
+src/selfhost/source-arithmetic.gs:801	sa_name_order_step	(order:int,i:int,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order step.
+src/selfhost/source-arithmetic.gs:807	sa_name_order	(t:ints,u:ints,a:int,b:int) -> int	-	Computes source-arithmetic name order.
+src/selfhost/source-arithmetic.gs:814	sa_shape_seek	(s:ints,i:int,t:ints,u:ints,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape seek.
+src/selfhost/source-arithmetic.gs:821	sa_shape_link	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape link.
+src/selfhost/source-arithmetic.gs:828	sa_shape_insert	(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints	-	Computes updated state for source-arithmetic shape insert.
+src/selfhost/source-arithmetic.gs:836	sa_shape_alloc	(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape allocate.
+src/selfhost/source-arithmetic.gs:846	sa_shape_after_type	(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape after type.
+src/selfhost/source-arithmetic.gs:855	sa_shape_type_step	(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape type step.
+src/selfhost/source-arithmetic.gs:863	sa_shape_close	(s:ints,cursor:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape close.
+src/selfhost/source-arithmetic.gs:870	sa_shape_parse_step	(s:ints,i:int,t:ints,u:ints,symbols:ints) -> ints	-	Computes updated state for source-arithmetic shape parse step.
+src/selfhost/source-arithmetic.gs:885	sa_shape_parse	(s:ints,t:ints,u:ints,symbols:ints,start:int,end:int) -> ints	-	Computes updated state for source-arithmetic shape parse.
+src/selfhost/source-arithmetic.gs:896	sa_shape_lane	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape lane.
+src/selfhost/source-arithmetic.gs:903	sa_shape_bool_value	(s:ints,lane:int) -> ints	-	Computes updated state for source-arithmetic shape boolean value.
+src/selfhost/source-arithmetic.gs:908	sa_shape_bool	(s:ints) -> ints	-	Computes updated state for source-arithmetic shape boolean.
+src/selfhost/source-arithmetic.gs:913	sa_shape_recipe	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape recipe.
+src/selfhost/source-arithmetic.gs:918	sa_shape_enter_child	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter child.
+src/selfhost/source-arithmetic.gs:924	sa_shape_enter_choice	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic shape enter choice.
+src/selfhost/source-arithmetic.gs:929	sa_shape_region_done	(s:ints,id:int,type:int,pointer:int) -> ints	-	Computes updated state for source-arithmetic shape region done.
+src/selfhost/source-arithmetic.gs:934	sa_shape_region	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape region.
+src/selfhost/source-arithmetic.gs:939	sa_shape_enter	(s:ints,id:int,type:int) -> ints	-	Computes updated state for source-arithmetic shape enter.
+src/selfhost/source-arithmetic.gs:951	sa_shape_record_member	(s:ints,parent:int,label:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape record member.
+src/selfhost/source-arithmetic.gs:957	sa_shape_small_int_bytes	(s:ints,at:int,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer bytes.
+src/selfhost/source-arithmetic.gs:964	sa_shape_small_int	(s:ints,value:int) -> ints	-	Computes updated state for source-arithmetic shape small integer.
+src/selfhost/source-arithmetic.gs:969	sa_shape_variant_pick	(s:ints,parent:int,item:int,condition:int) -> ints	-	Computes updated state for source-arithmetic shape variant pick.
+src/selfhost/source-arithmetic.gs:975	sa_shape_variant_condition	(s:ints,parent:int,item:int) -> ints	-	Computes updated state for source-arithmetic shape variant condition.
+src/selfhost/source-arithmetic.gs:981	sa_shape_variant_member	(s:ints,parent:int,ordinal:int) -> ints	-	Computes updated state for source-arithmetic shape variant member.
+src/selfhost/source-arithmetic.gs:989	sa_shape_member	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape member.
+src/selfhost/source-arithmetic.gs:996	sa_shape_leave_next	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave next.
+src/selfhost/source-arithmetic.gs:1002	sa_shape_leave	(s:ints,id:int,parent:int) -> ints	-	Computes updated state for source-arithmetic shape leave.
+src/selfhost/source-arithmetic.gs:1008	sa_shape_build_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic shape build step.
+src/selfhost/source-arithmetic.gs:1016	sa_shape_build	(s:ints,param:int) -> ints	-	Computes updated state for source-arithmetic shape build.
+src/selfhost/source-arithmetic.gs:1025	sa_shape_bind_param	(s:ints,param:int,root:int) -> ints	-	Computes updated state for source-arithmetic shape bind param.
+src/selfhost/source-arithmetic.gs:1032	sa_shape_param	(s:ints,i:int,ctx:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic shape param.
+src/selfhost/source-arithmetic.gs:1042	sa_root_prepare	(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:int) -> ints	-	Computes updated state for source-arithmetic root prepare.
+src/selfhost/source-arithmetic.gs:1050	sa_lower_core	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower core.
+src/selfhost/source-arithmetic.gs:1067	sa_lower	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower.
+src/selfhost/source-arithmetic.gs:1074	sa_live_operand	(s:ints,i:int,at:int) -> ints	-	Updates state for source-arithmetic live operand.
+src/selfhost/source-arithmetic.gs:1083	sa_live_guard	(s:ints,binder:int) -> ints	-	Updates state for source-arithmetic live guard.
+src/selfhost/source-arithmetic.gs:1088	sa_live_match_arm	(s:ints,at:int) -> ints	-	Computes updated state for source-arithmetic live match arm.
+src/selfhost/source-arithmetic.gs:1096	sa_live_step	(s:ints,i:int,count:int) -> ints	-	Computes updated state for source-arithmetic live step.
+src/selfhost/source-arithmetic.gs:1112	sa_template_live	(s:ints) -> ints	-	Computes updated state for source-arithmetic template live.
+src/selfhost/source-arithmetic.gs:1122	sa_observe_next	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe next.
+src/selfhost/source-arithmetic.gs:1128	sa_observe_enter	(s:ints,id:int) -> ints	-	Computes updated state for source-arithmetic observe enter.
+src/selfhost/source-arithmetic.gs:1134	sa_observe_find_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe find step.
+src/selfhost/source-arithmetic.gs:1144	sa_observe_mark_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe mark step.
+src/selfhost/source-arithmetic.gs:1151	sa_observe_member	(s:ints,id:int,child:int) -> ints	-	Computes updated state for source-arithmetic observe member.
+src/selfhost/source-arithmetic.gs:1161	sa_observe_walk_step	(s:ints,i:int) -> ints	-	Computes updated state for source-arithmetic observe walk step.
+src/selfhost/source-arithmetic.gs:1168	sa_observe_select_word	(s:ints,condition:int,yes:int,no:int) -> ints	-	Updates state for source-arithmetic observe select word.
+src/selfhost/source-arithmetic.gs:1173	sa_observe_boolean	(s:ints,condition:int) -> ints	-	Computes updated state for source-arithmetic observe boolean.
+src/selfhost/source-arithmetic.gs:1178	sa_observe_tag_value	(s:ints,child:int,ordinal:int,condition:int) -> ints	-	Computes updated state for source-arithmetic observe tag value.
+src/selfhost/source-arithmetic.gs:1186	sa_observe_tag_step	(s:ints,i:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag step.
+src/selfhost/source-arithmetic.gs:1196	sa_observe_tag	(s:ints,id:int,value:int) -> ints	-	Computes updated state for source-arithmetic observe tag.
+src/selfhost/source-arithmetic.gs:1203	sa_observe_finish	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe finalize.
+src/selfhost/source-arithmetic.gs:1213	sa_observe_tag_done	(s:ints) -> ints	-	Updates state for source-arithmetic observe tag done.
+src/selfhost/source-arithmetic.gs:1218	sa_observe_path	(s:ints) -> ints	-	Computes updated state for source-arithmetic observe path.
+src/selfhost/source-arithmetic.gs:1226	sa_observe_choose	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe choose.
+src/selfhost/source-arithmetic.gs:1233	sa_observe_defaults	(s:ints,ordinal:int) -> ints	-	Computes updated state for source-arithmetic observe defaults.
+src/selfhost/source-arithmetic.gs:1242	sa_observe_complete	(s:ints) -> ints	-	Updates state for source-arithmetic observe complete.
+src/selfhost/source-arithmetic.gs:1247	sa_observe_result	(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic observe result.
+src/selfhost/source-arithmetic.gs:1254	sa_lower_template	(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints	-	Computes updated state for source-arithmetic lower template.
+src/selfhost/source-arithmetic.gs:1265	sa_divrem_contract_version	() -> int ensures result	-	Returns the version tag for the div/rem semantic-to-graph ID contract.
+src/selfhost/source-arithmetic.gs:1268	sa_op_div_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer division (/).
+src/selfhost/source-arithmetic.gs:1271	sa_op_rem_id	() -> int ensures result	-	Returns the reserved non-conflicting source graph ID for signed integer remainder (%).
+src/selfhost/source-arithmetic.gs:1274	sa_target_div_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer division quotient (19).
+src/selfhost/source-arithmetic.gs:1277	sa_target_rem_lane	() -> int ensures result	-	Returns the target scalar DAG lane ID for signed integer remainder (20).
+src/selfhost/source-arithmetic.gs:1280	sa_is_divrem_graph_id	(op:int) -> bool ensures result	-	Returns whether a source graph op ID is a reserved div/rem operation (62 or 63).
+src/selfhost/source-arithmetic.gs:1283	sa_is_legacy_collision_id	(op:int) -> bool	-	Returns whether an op ID belongs to the preserved legacy collision set (11/12/19/20).
+src/selfhost/source-arithmetic.gs:1288	sa_divrem_target_lane	(op:int) -> int	-	Maps a reserved div/rem source graph ID (62->19, 63->20) to its target scalar DAG lane; 0 otherwise.
+src/selfhost/source-arithmetic.gs:1293	sa_divrem_domain_ok	(op:int,a:int,b:int) -> bool	-	Returns whether operand scalar types (a,b) match the exact div/rem domain (int,int -> int).
+src/selfhost/source-arithmetic.gs:1298	sa_divrem_emit_allowed	(op:int,a:int,b:int) -> bool	-	Validates a div/rem crosswalk candidate before emission: reserved ID, exact int/int domain, non-zero lane.
+src/selfhost/source-arithmetic.gs:1303	frontend_selection_base	(n:int) -> int ensures result	-	Computes frontend layout selection base offset.
+src/selfhost/source-arithmetic.gs:1305	frontend_selection_words	(n:int) -> int ensures result	-	Computes frontend layout selection word count.
+src/selfhost/source-arithmetic.gs:1307	frontend_arithmetic_base	(n:int) -> int ensures result	-	Computes frontend layout arithmetic base offset.
+src/selfhost/source-arithmetic.gs:1309	frontend_code_base	(n:int) -> int ensures result	-	Computes frontend layout code base offset.
+src/selfhost/source-arithmetic.gs:1311	frontend_compiler_total	(n:int) -> int ensures result	-	Computes frontend layout compiler total size.
+src/selfhost/source-arithmetic.gs:1314	sa_dec_is_digit	(c:int) -> bool	-	Returns true iff code point c is an ASCII decimal digit ('0'..'9').
+src/selfhost/source-arithmetic.gs:1319	sa_dec_max_last_digit	(neg_unary:bool) -> int	-	8 inside signed_min_unary_context (allowing INT64_MIN), else 7 (INT64_MAX).
+src/selfhost/source-arithmetic.gs:1323	sa_dec_can_append	(acc:int,d:int,neg_unary:bool) -> bool	-	Overflow-free admission check before accumulating acc*10 + (d-48) for signed 64-bit words.
+src/selfhost/source-arithmetic.gs:1330	sa_dec_admit_kind	(valid_digits:bool,in_range:bool,legacy_outside:bool) -> int	-	1=ADMIT_EXACT_I64, 2=REJECT_MALFORMED, 3=REJECT_OUTSIDE_STRICT, 4=HOLD_LEGACY_OUTSIDE_PROFILE.
+src/selfhost/source-arithmetic.gs:1336	sa_dec_word_preserve_ok	(word:int,neg_unary:bool) -> bool	-	Confirms exact 64-bit word preservation across source->graph->target literal roles.
+src/selfhost/source-arithmetic.gs:1340	sa_dec_profile_selftest_ok	() -> bool	-	Self-check for scalar graph decimal literal admission profile and 64-bit boundary preservation.
+src/selfhost/source-arithmetic.gs:1358	sa_proj_token_to_src_id	(tok_len:int,tok_ch:int) -> int	-	Maps an exact single-unit binary slash (47) or percent (37) token to reserved source ID 62 or 63.
+src/selfhost/source-arithmetic.gs:1362	sa_proj_src_to_target_lane	(src_id:int) -> int	-	Projects reserved div/rem source graph IDs (62->19, 63->20) to checked target scalar DAG lanes.
+src/selfhost/source-arithmetic.gs:1366	sa_proj_node_ok	(src_id:int,ty_a:int,ty_b:int,ty_out:int,arity:int) -> bool	-	Checks exact int,int->int (type tag 1) and arity-2 contract for a reserved div/rem source node.
+src/selfhost/source-arithmetic.gs:1370	sa_proj_row_live_ok	(id:int,a:int,b:int,live_a:int,live_b:int) -> bool	-	Checks backward topological operand references and liveness bounds for a projected div/rem row.
+src/selfhost/source-arithmetic.gs:1374	sa_proj_legacy_unchanged	(op:int) -> bool	-	Returns whether a legacy EQ/NE/call/unit/sequence/scope/conditional op remains isolated from 62/63.
+src/selfhost/source-arithmetic.gs:1378	sa_proj_selftest_ok	() -> int	-	Self-tests single-unit token lowering, reserved ID projection, type/arity, liveness, and legacy isolation.
 src/selfhost/source-inventory-builder.gs:5	ib_g	(s:ints,i:int) -> int	-	Computes inventory-builder get.
 src/selfhost/source-inventory-builder.gs:7	ib_fail	(s:ints) -> ints	-	Updates state for inventory-builder mark error status.
 src/selfhost/source-inventory-builder.gs:9	ib_d1	(s:ints,o:int) -> int	-	Computes inventory-builder region-1 offset.
@@ -15763,56 +15765,56 @@ src/selfhost/source-inventory-resolver.gs:20	dc_ncap	(s:ints) -> int	-	Computes 
 src/selfhost/source-inventory-resolver.gs:22	dc_plcap	(s:ints) -> int	-	Computes source-inventory-resolver dc plcap.
 src/selfhost/source-inventory-resolver.gs:24	dc_gcap	(s:ints) -> int	-	Computes source-inventory-resolver dc gcap.
 src/selfhost/source-inventory-resolver.gs:26	dc_lncap	(s:ints) -> int	-	Computes source-inventory-resolver dc lncap.
-src/selfhost/source-inventory-resolver.gs:28	dc_bad	(s:ints) -> ints	-	Updates state for source-inventory-resolver dc bad.
-src/selfhost/source-inventory-resolver.gs:30	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
-src/selfhost/source-inventory-resolver.gs:32	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
-src/selfhost/source-inventory-resolver.gs:36	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
-src/selfhost/source-inventory-resolver.gs:38	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
-src/selfhost/source-inventory-resolver.gs:40	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
-src/selfhost/source-inventory-resolver.gs:42	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
-src/selfhost/source-inventory-resolver.gs:46	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
-src/selfhost/source-inventory-resolver.gs:49	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
-src/selfhost/source-inventory-resolver.gs:53	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
-src/selfhost/source-inventory-resolver.gs:63	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
-src/selfhost/source-inventory-resolver.gs:67	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
-src/selfhost/source-inventory-resolver.gs:73	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
-src/selfhost/source-inventory-resolver.gs:76	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
-src/selfhost/source-inventory-resolver.gs:79	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
-src/selfhost/source-inventory-resolver.gs:81	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
-src/selfhost/source-inventory-resolver.gs:83	dc_arg_go	(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
-src/selfhost/source-inventory-resolver.gs:89	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
-src/selfhost/source-inventory-resolver.gs:94	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
-src/selfhost/source-inventory-resolver.gs:97	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
-src/selfhost/source-inventory-resolver.gs:99	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
-src/selfhost/source-inventory-resolver.gs:101	dc_regular_go	(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:int,cq:int,cp:int,ar:int,rt:int) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
-src/selfhost/source-inventory-resolver.gs:105	dc_regular_prep	(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
-src/selfhost/source-inventory-resolver.gs:110	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
-src/selfhost/source-inventory-resolver.gs:112	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
-src/selfhost/source-inventory-resolver.gs:118	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
-src/selfhost/source-inventory-resolver.gs:122	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
-src/selfhost/source-inventory-resolver.gs:124	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
-src/selfhost/source-inventory-resolver.gs:126	dc_s5	(s:ints,o:int,a:int,b:int,c:int,d:int,e:int) -> ints	-	Updates state for source-inventory-resolver dc set 5 slots.
-src/selfhost/source-inventory-resolver.gs:128	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
-src/selfhost/source-inventory-resolver.gs:130	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
-src/selfhost/source-inventory-resolver.gs:132	dc_row_43_go	(s:ints,loc:int,n:int,out:int,na:int,nb:int,ha:int,hb:int,la:int,lb:int) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
-src/selfhost/source-inventory-resolver.gs:146	dc_row_mid	(s:ints,g:ints,p:int,row:int,loc:int,n:int,out:int,t:int,op:int,slot:int) -> ints	-	Updates state for source-inventory-resolver dc row mid.
-src/selfhost/source-inventory-resolver.gs:161	dc_row_go	(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints	-	Updates state for source-inventory-resolver dc row continue.
-src/selfhost/source-inventory-resolver.gs:166	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
-src/selfhost/source-inventory-resolver.gs:170	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
-src/selfhost/source-inventory-resolver.gs:173	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
-src/selfhost/source-inventory-resolver.gs:178	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
-src/selfhost/source-inventory-resolver.gs:181	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
-src/selfhost/source-inventory-resolver.gs:184	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
-src/selfhost/source-inventory-resolver.gs:186	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
-src/selfhost/source-inventory-resolver.gs:188	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
-src/selfhost/source-inventory-resolver.gs:190	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
-src/selfhost/source-inventory-resolver.gs:192	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
-src/selfhost/source-inventory-resolver.gs:194	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
-src/selfhost/source-inventory-resolver.gs:196	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
-src/selfhost/source-inventory-resolver.gs:201	dc_publish_go	(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish continue.
-src/selfhost/source-inventory-resolver.gs:211	dc_publish	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
-src/selfhost/source-inventory-resolver.gs:217	dc_schedule	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
-src/selfhost/source-inventory-resolver.gs:221	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
+src/selfhost/source-inventory-resolver.gs:28	dc_ab	(s:ints) -> int	-	Computes tail scratch base offset for packed call arguments.
+src/selfhost/source-inventory-resolver.gs:30	dc_bad	(s:ints) -> ints	-	Updates state for source-inventory-resolver dc bad.
+src/selfhost/source-inventory-resolver.gs:32	dc_type	(t:int) -> int	-	Computes source-inventory-resolver dc type.
+src/selfhost/source-inventory-resolver.gs:34	dc_form	(g:ints,p:int,k:int) -> int	-	Computes source-inventory-resolver dc form.
+src/selfhost/source-inventory-resolver.gs:38	dc_typeof	(s:ints,n:int) -> int	-	Computes source-inventory-resolver dc typeof.
+src/selfhost/source-inventory-resolver.gs:40	dc_zero_flag	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero flag.
+src/selfhost/source-inventory-resolver.gs:42	dc_zero_id	(s:ints,i:int) -> ints	-	Updates state for source-inventory-resolver dc zero id.
+src/selfhost/source-inventory-resolver.gs:44	dc_init	(s:ints,g:ints,f:int) -> ints	-	Updates state for source-inventory-resolver dc initialize.
+src/selfhost/source-inventory-resolver.gs:48	dc_find_step	(old:int,i:int,s:ints,g:ints,id:int) -> int	-	Computes source-inventory-resolver dc find step.
+src/selfhost/source-inventory-resolver.gs:51	dc_find	(s:ints,g:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc find.
+src/selfhost/source-inventory-resolver.gs:55	dc_index	(s:ints,q:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc index.
+src/selfhost/source-inventory-resolver.gs:65	dc_dep_owned_go	(s:ints,t:int,q:int) -> ints	-	Updates state for source-inventory-resolver dc dep owned continue.
+src/selfhost/source-inventory-resolver.gs:69	dc_dep_owned	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc dep owned.
+src/selfhost/source-inventory-resolver.gs:75	dc_byte	(x:int) -> bool	-	Returns whether source-inventory-resolver dc byte.
+src/selfhost/source-inventory-resolver.gs:78	dc_i32	(g:ints,p:int) -> int	-	Computes source-inventory-resolver dc i32.
+src/selfhost/source-inventory-resolver.gs:81	dc_bytes	(g:ints,p:int) -> bool	-	Returns whether source-inventory-resolver dc bytes.
+src/selfhost/source-inventory-resolver.gs:83	dc_td	(s:ints,i:int) -> int	-	Computes source-inventory-resolver dc td.
+src/selfhost/source-inventory-resolver.gs:85	dc_arg_go	(s:ints,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc arg continue.
+src/selfhost/source-inventory-resolver.gs:93	dc_arg	(s:ints,k:int,g:ints,row:int,loc:int) -> ints	-	Computes updated state for source-inventory-resolver dc arg.
+src/selfhost/source-inventory-resolver.gs:98	dc_base	(s:ints,loc:int,n:int,out:int,op:int,ty:int) -> ints	-	Updates state for source-inventory-resolver dc base offset.
+src/selfhost/source-inventory-resolver.gs:101	dc_b42	(s:ints,loc:int,n:int,out:int,ec:int) -> ints	-	Updates state for source-inventory-resolver dc byte 42.
+src/selfhost/source-inventory-resolver.gs:103	dc_args_done	(s:ints,out:int,op:int) -> ints	-	Updates state for source-inventory-resolver dc args done.
+src/selfhost/source-inventory-resolver.gs:105	dc_regular_go	(s:ints,g:ints) -> ints	-	Updates state for source-inventory-resolver dc regular continue.
+src/selfhost/source-inventory-resolver.gs:112	dc_regular_prep	(s:ints,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc regular prep.
+src/selfhost/source-inventory-resolver.gs:119	dc_closed_step	(old:int,i:int,s:ints,id:int) -> int	-	Runs iteration for source-inventory-resolver dc closed step.
+src/selfhost/source-inventory-resolver.gs:121	dc_ints_len_call	(s:ints,hd:int) -> int	-	Runs iteration for source-inventory-resolver dc ints length call.
+src/selfhost/source-inventory-resolver.gs:127	dc_ints_len	(s:ints,loc:int) -> int	-	Computes source-inventory-resolver dc ints length.
+src/selfhost/source-inventory-resolver.gs:131	dc_s2	(s:ints,o:int,a:int,b:int) -> ints	-	Updates state for source-inventory-resolver dc set 2 slots.
+src/selfhost/source-inventory-resolver.gs:133	dc_s4	(s:ints,o:int,a:int,b:int,c:int,d:int) -> ints	-	Updates state for source-inventory-resolver dc set 4 slots.
+src/selfhost/source-inventory-resolver.gs:135	dc_r42_s	(s:ints,i:int,g:ints,row:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 42 set.
+src/selfhost/source-inventory-resolver.gs:137	dc_r43_s	(s:ints,i:int,hb:int,out:int) -> ints	-	Updates state for source-inventory-resolver dc reg 43 set.
+src/selfhost/source-inventory-resolver.gs:139	dc_row_43_go	(s:ints) -> ints	-	Computes updated state for source-inventory-resolver dc row 43 continue.
+src/selfhost/source-inventory-resolver.gs:156	dc_row_mid	(s:ints,g:ints) -> ints	-	Updates state for source-inventory-resolver dc row mid.
+src/selfhost/source-inventory-resolver.gs:173	dc_row_go	(s:ints,g:ints) -> ints	-	Updates state for source-inventory-resolver dc row continue.
+src/selfhost/source-inventory-resolver.gs:180	dc_row	(s:ints,j:int,g:ints,p:int) -> ints	-	Computes updated state for source-inventory-resolver dc row.
+src/selfhost/source-inventory-resolver.gs:184	dc_signature	(s:ints,k:int,g:ints,p:int,at:int) -> ints	-	Updates state for source-inventory-resolver dc signature.
+src/selfhost/source-inventory-resolver.gs:187	dc_close	(s:ints,q:int,p:int,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc close.
+src/selfhost/source-inventory-resolver.gs:192	dc_ready	(s:ints,q:int,p:int,g:ints,n:int) -> ints	-	Updates state for source-inventory-resolver dc ready.
+src/selfhost/source-inventory-resolver.gs:195	dc_one	(s:ints,q:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one.
+src/selfhost/source-inventory-resolver.gs:198	dc_one_rev	(s:ints,i:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc one rev.
+src/selfhost/source-inventory-resolver.gs:200	dc_pass	(s:ints,k:int,g:ints) -> ints	-	Updates state for source-inventory-resolver dc pass.
+src/selfhost/source-inventory-resolver.gs:202	dc_copy	(s:ints,i:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy.
+src/selfhost/source-inventory-resolver.gs:204	dc_region_count	(acc:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc region count.
+src/selfhost/source-inventory-resolver.gs:206	dc_reg_mask	(a:int,k:int,g:ints,p:int) -> int	-	Computes source-inventory-resolver dc register mask.
+src/selfhost/source-inventory-resolver.gs:208	dc_copy_pool	(s:ints,i:int,g:ints,from:int,to:int) -> ints	-	Updates state for source-inventory-resolver dc copy pool.
+src/selfhost/source-inventory-resolver.gs:210	dc_pub_mode	(s:ints,g:ints,p:int,a:int,regions:int,nreg:int) -> int	-	Computes source-inventory-resolver dc pub mode.
+src/selfhost/source-inventory-resolver.gs:215	dc_publish_go	(s:ints,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc publish continue.
+src/selfhost/source-inventory-resolver.gs:229	dc_publish	(s:ints,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc publish.
+src/selfhost/source-inventory-resolver.gs:237	dc_schedule	(s:ints,g:ints) -> ints	-	Computes updated state for source-inventory-resolver dc schedule.
+src/selfhost/source-inventory-resolver.gs:241	gs_source_inventory_typed	(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints	-	Computes updated state for source-inventory-resolver gs source inventory typed.
 src/selfhost/source-link.gs:10	sl_meta	(symbol:int) -> int ensures result	-	Source-link helper for meta.
 src/selfhost/source-link.gs:12	sl_queue	(n:int) -> int ensures result	-	Source-link helper for queue.
 src/selfhost/source-link.gs:14	sl_templates	(n:int) -> int ensures result	-	Source-link helper for templates.
@@ -15822,7 +15824,7 @@ src/selfhost/source-link.gs:27	sl_index_step	(s:ints,i:int,m:ints,symbols:ints,n
 src/selfhost/source-link.gs:39	sl_index_done	(s:ints,n:int,count:int) -> ints	-	Source-link helper for index done.
 src/selfhost/source-link.gs:46	sl_init	(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int) -> ints	-	Source-link helper for init.
 src/selfhost/source-link.gs:57	sl_current	(s:ints,n:int) -> int	-	Source-link helper for current.
-src/selfhost/source-link.gs:61	sl_select	(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints	-	Source-link helper for select.
+src/selfhost/source-link.gs:61	sl_select	(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints	-	Source-link helper for select (reads n from packed inventory[8] slot).
 src/selfhost/source-link.gs:75	sl_export_call_ok	(ok:int,i:int,inventory:ints,n:int,from:int) -> int	-	Source-link helper for export call ok.
 src/selfhost/source-link.gs:84	sl_export_one	(work:ints,i:int,inventory:ints,n:int) -> ints	-	Source-link helper for export one.
 src/selfhost/source-link.gs:101	sl_export_finish	(work:ints,expected:int) -> ints	-	Source-link helper for export finish.

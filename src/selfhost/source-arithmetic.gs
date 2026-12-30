@@ -38,9 +38,9 @@ fn sa_parameter(s:ints,symbol:int) -> int
     ints_get(s,12,0)==symbol ? 4 : ints_get(s,13,0)==symbol ? 5 : -1);
 
 /// Computes updated state for source-arithmetic select param.
-fn sa_select_param(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int,b:int) -> ints
+fn sa_select_param(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let arity=ints_get(s,3,0),symbol=ints_get(symbols,8+token,0),type=sa_scalar_type(t,u,a,b) in
+  = let b=ints_get(s,24,0) in  let arity=ints_get(s,3,0),symbol=ints_get(symbols,8+token,0),type=sa_scalar_type(t,u,a,b) in
     arity>=6 || symbol<=1 || sa_parameter(s,symbol)>=0 || type==0 ||
       ints_get(s,23,0)==0 && type!=1 ? arena_set2(s,0,2,7,token) :
       ints_set(ints_set(ints_set(ints_set(ints_set(s,8+arity,symbol),16+arity,type),
@@ -59,9 +59,9 @@ fn sa_equation(t:ints,u:ints,a:int,b:int) -> bool
     ints_get(u,eq,-1)==61 && ints_get(u,eq+1,-1)==61);
 
 /// Computes updated state for source-arithmetic select field.
-fn sa_select_field(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int,a:int,b:int) -> ints
+fn sa_select_field(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = kind==11 ? sa_select_param(s,t,u,symbols,token,a,b) :
+  = let a=ints_get(s,24,0), b=ints_get(s,25,0) in  kind==11 ? sa_select_param(ints_set(s, 24, b),t,u,symbols,token,a) :
     kind==12 ? (sa_scalar_type(t,u,a,b)==0 ||
       ints_get(s,23,0)==0 && !sa_int_type(t,u,a,b) ? arena_set2(s,0,2,7,token) :
       ints_set(ints_set(ints_set(s,6,sa_scalar_type(t,u,a,b)),37,a),38,b)) :
@@ -71,15 +71,30 @@ fn sa_select_field(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int,a:int,b:
     kind==14 && ints_get(s,15,0)==0 && sa_equation(t,u,a,b) ?
       ints_set(ints_set(s,14,a+2),15,b) : s;
 
+/// Appends one word from packed context buffer into accumulator.
+fn sa_ctx_push(acc:ints,i:int,ctx:ints,off:int) -> ints =
+  ints_concat(acc,ints(ints_get(ctx,off+i,0)));
+/// Extracts contiguous slice of length len starting at off from packed context buffer.
+fn sa_ctx_slice(ctx:ints,off:int,len:int) -> ints =
+  iterate(sa_ctx_push,len,ints(),ctx,off);
+/// Packs four read-only arena slices and two scalar values into one context buffer.
+fn sa_ctx_pack(a:ints,b:ints,c:ints,d:ints,x:int,y:int) -> ints =
+  ints_concat(ints(ints_len(a),ints_len(b),ints_len(c),ints_len(d),x,y),
+    ints_concat(a,ints_concat(b,ints_concat(c,d))));
+
 /// Computes updated state for source-arithmetic select step.
-fn sa_select_step(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,ordinal:int) -> ints
+fn sa_select_step(s:ints,i:int,ctx:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=i+1,at=pg_address(n,id),kind=ints_get(m,at,0),
+  = let nm=ints_get(ctx,0,0),nt=ints_get(ctx,1,0),nu=ints_get(ctx,2,0),ns=ints_get(ctx,3,0),
+      n=ints_get(ctx,4,0),ordinal=ints_get(ctx,5,0),
+      m=sa_ctx_slice(ctx,6,nm),t=sa_ctx_slice(ctx,6+nm,nt),
+      u=sa_ctx_slice(ctx,6+nm+nt,nu),symbols=sa_ctx_slice(ctx,6+nm+nt+nu,ns),
+      id=i+1,at=pg_address(n,id),kind=ints_get(m,at,0),
       seen=ints_get(s,2,0),owner=ints_get(m,at+4,0) in
     ints_get(s,0,2)!=0 ? s :
     kind==10 ? ints_set(ints_set(s,2,seen+1),1,seen==ordinal ? id : ints_get(s,1,0)) :
     owner!=ints_get(s,1,0) || owner==0 ? s :
-    sa_select_field(s,t,u,symbols,kind,ints_get(m,at+1,-1),ints_get(m,at+2,-1),ints_get(m,at+3,-1));
+    sa_select_field(ints_set(ints_set(s, 24, ints_get(m,at+2,-1)), 25, ints_get(m,at+3,-1)),t,u,symbols,kind,ints_get(m,at+1,-1));
 
 /// Computes updated state for source-arithmetic selection finalize.
 fn sa_selection_finish(s:ints,n:int) -> ints
@@ -96,37 +111,40 @@ fn sa_selection_done(s:ints,n:int) -> ints
     ints_set(ints_set(s,4,ints_get(s,14,0)),5,ints_get(s,15,0)),n);
 
 /// Computes updated state for source-arithmetic select.
-fn sa_select(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,ordinal:int) -> ints
+fn sa_select(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let count=ints_get(module,3,-1) in
+  = let ordinal=ints_get(work,24,0) in  let count=ints_get(module,3,-1) in
     ints_len(work)<24 || n<0 || count<0 || count>2*n ||
     ints_get(module,0,0)!=1 || ints_get(tokens,0,0)!=1 ||
     ints_get(symbols,0,0)!=1 || ordinal<0 || ordinal>=ints_get(module,5,0) ?
       arena_set2(work,0,2,7,0) :
     sa_selection_done(iterate(sa_select_step,count,iterate(arena_zero,24,work),
-      module,tokens,units,symbols,n,ordinal),n);
+      sa_ctx_pack(module,tokens,units,symbols,n,ordinal)),n);
 
 // A declaration window is already indexed by its module identity. Only
 // that declaration's fields are inspected for a template specialization.
 /// Computes updated state for source-arithmetic select owned.
-fn sa_select_owned(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,id:int) -> ints
+fn sa_select_owned(s:ints,i:int,ctx:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let at=pg_address(n,id+1+i) in
+  = let nm=ints_get(ctx,0,0),nt=ints_get(ctx,1,0),nu=ints_get(ctx,2,0),ns=ints_get(ctx,3,0),
+      n=ints_get(ctx,4,0),id=ints_get(ctx,5,0),
+      m=sa_ctx_slice(ctx,6,nm),t=sa_ctx_slice(ctx,6+nm,nt),
+      u=sa_ctx_slice(ctx,6+nm+nt,nu),symbols=sa_ctx_slice(ctx,6+nm+nt+nu,ns),
+      at=pg_address(n,id+1+i) in
     ints_get(s,0,2)!=0 ? s :
     ints_get(m,at+4,0)!=id ? arena_set2(s,0,2,7,id) :
-    sa_select_field(s,t,u,symbols,ints_get(m,at,0),ints_get(m,at+1,-1),
-      ints_get(m,at+2,-1),ints_get(m,at+3,-1));
+    sa_select_field(ints_set(ints_set(s, 24, ints_get(m,at+2,-1)), 25, ints_get(m,at+3,-1)),t,u,symbols,ints_get(m,at,0),ints_get(m,at+1,-1));
 
 /// Computes updated state for source-arithmetic select template.
-fn sa_select_template(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,id:int,end:int) -> ints
+fn sa_select_template(work:ints,module:ints,tokens:ints,units:ints,symbols:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let count=ints_get(module,3,0) in
+  = let n=ints_get(work,24,0),id=ints_get(work,25,0),end=ints_get(work,26,0),count=ints_get(module,3,0) in
     ints_len(work)<40 || ints_get(module,0,0)!=1 || ints_get(tokens,0,0)!=1 ||
     ints_get(symbols,0,0)!=1 || id<1 || end<id || end>count ||
     ints_get(module,pg_address(n,id),0)!=10 ? arena_set2(work,0,2,7,id) :
     sa_selection_done(iterate(sa_select_owned,end-id,
       ints_set(ints_set(iterate(arena_zero,40,work),1,id),23,1),
-      module,tokens,units,symbols,n,id),n);
+      sa_ctx_pack(module,tokens,units,symbols,n,id)),n);
 
 // Scalar projection: status, syntax-node count, machine rows, row
 // origin, result row, reserved, decimal carry, diagnostic. Node type
@@ -175,9 +193,9 @@ fn sa_clear(s:ints,i:int,at:int) -> ints
   = ints_set(s,at+i,0);
 
 /// Computes updated state for source-arithmetic new at.
-fn sa_new_at(s:ints,id:int,row:int,at:int,op:int,a:int,b:int) -> ints
+fn sa_new_at(s:ints,id:int,row:int,at:int,op:int,a:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = at<0 || at+11>ints_len(s) || at+11>sa_scope_base(ints_get(s,10,0)) ? arena_set2(s,0,2,7,id) :
+  = let b=ints_get(s,24,0) in  at<0 || at+11>ints_len(s) || at+11>sa_scope_base(ints_get(s,10,0)) ? arena_set2(s,0,2,7,id) :
     sa_bind(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,11,s,at),
       at,op),at+1,a),at+2,b),2,row),id,row);
 
@@ -185,7 +203,7 @@ fn sa_new_at(s:ints,id:int,row:int,at:int,op:int,a:int,b:int) -> ints
 fn sa_new(s:ints,id:int,op:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let row=ints_get(s,2,0)+1 in
-    sa_new_at(s,id,row,sa_row(s,row),op,a,b);
+    sa_new_at(ints_set(s, 24, b),id,row,sa_row(s,row),op,a);
 
 /// Computes updated state for source-arithmetic variable.
 fn sa_variable(s:ints,id:int,param:int,type:int) -> ints
@@ -204,9 +222,9 @@ fn sa_decimal_byte(s:ints,i:int,at:int) -> ints
     ints_set(ints_set(s,at+i,value-256*carry),6,carry);
 
 /// Computes updated state for source-arithmetic decimal digit.
-fn sa_decimal_digit(s:ints,i:int,u:ints,start:int,at:int,id:int) -> ints
+fn sa_decimal_digit(s:ints,i:int,u:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let digit=ints_get(u,start+i,-1)-48 in
+  = let start=ints_get(s,24,0), at=ints_get(s,25,0), id=ints_get(s,26,0) in  let digit=ints_get(u,start+i,-1)-48 in
     ints_get(s,0,2)!=0 ? s :
     digit<0 || digit>9 ? arena_set2(s,0,2,7,id) :
     iterate(sa_decimal_byte,8,ints_set(s,6,digit),at);
@@ -215,8 +233,7 @@ fn sa_decimal_digit(s:ints,i:int,u:ints,start:int,at:int,id:int) -> ints
 fn sa_decimal(s:ints,u:ints,id:int,start:int,end:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = start<0 || end<=start || end>ints_len(u) ? arena_set2(s,0,2,7,id) :
-    iterate(sa_decimal_digit,end-start,sa_new(s,id,2,0,0),u,start,
-      sa_row(s,ints_get(s,2,0)+1)+3,id);
+    iterate(sa_decimal_digit,end-start,ints_set(ints_set(ints_set(sa_new(s,id,2,0,0), 24, start), 25, sa_row(s,ints_get(s,2,0)+1)+3), 26, id),u);
 
 /// Computes source-arithmetic boolean.
 fn sa_boolean(u:ints,start:int,end:int) -> int
@@ -281,9 +298,9 @@ fn sa_text_unicode(s:ints,u:ints,symbols:ints,id:int,at:int,end:int) -> ints
     sa_text_emit(s,symbols,id,4096*a+256*b+16*c+d,at+6);
 
 /// Computes updated state for source-arithmetic text step.
-fn sa_text_step(s:ints,i:int,u:ints,symbols:ints,id:int,start:int,end:int) -> ints
+fn sa_text_step(s:ints,i:int,u:ints,symbols:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let at=start+i,c=ints_get(u,at,-1),escape=ints_get(u,at+1,-1) in
+  = let id=ints_get(s,24,0), start=ints_get(s,25,0), end=ints_get(s,26,0) in  let at=start+i,c=ints_get(u,at,-1),escape=ints_get(u,at+1,-1) in
     ints_get(s,0,2)!=0 || at<ints_get(s,13,0) ? s :
     c==92 ? (at+1>=end ? arena_set2(s,0,2,7,id) :
       escape==117 ? sa_text_unicode(s,u,symbols,id,at,end) :
@@ -302,9 +319,7 @@ fn sa_text_value(s:ints,u:ints,symbols:ints,id:int,start:int,end:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = end==start+2 ?
     ints_set(sa_new(s,id,20,0,0),sa_row(s,ints_get(s,2,0)+1)+4,3) :
-    sa_text_finish(iterate(sa_text_step,end-start-2,
-      ints_set(ints_set(sa_bind(s,id,0),13,start+1),14,1),
-      u,symbols,id,start+1,end-1),id,end-1);
+    sa_text_finish(iterate(sa_text_step,end-start-2,ints_set(ints_set(ints_set(ints_set(ints_set(sa_bind(s,id,0),13,start+1),14,1), 24, id), 25, start+1), 26, end-1),u,symbols),id,end-1);
 
 /// Computes updated state for source-arithmetic path flush.
 fn sa_path_flush(s:ints,selection:ints,id:int) -> ints
@@ -321,17 +336,17 @@ fn sa_path_next(s:ints) -> ints
   = ints_set(ints_set(s,11,1),12,1);
 
 /// Computes updated state for source-arithmetic path step.
-fn sa_path_step(s:ints,i:int,symbols:ints,u:ints,selection:ints,id:int,start:int) -> ints
+fn sa_path_step(s:ints,i:int,symbols:ints,u:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let c=ints_get(u,start+i,-1) in
+  = let id=ints_get(s,24,0), start=ints_get(s,25,0) in  let c=ints_get(u,start+i,-1) in
     ints_get(s,0,2)!=0 ? s :
     c==46 ? sa_path_next(sa_path_flush(s,selection,id)) :
     ints_set(s,11,sa_symbol_char(symbols,ints_get(s,11,0),c));
 
 /// Computes updated state for source-arithmetic atom.
-fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:int) -> ints
+fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let symbol=ints_get(symbols,8+token,0),start=pg_fact(t,token,5),end=pg_fact(t,token,6),
+  = let token=ints_get(s,24,0), n=ints_get(s,25,0) in  let symbol=ints_get(symbols,8+token,0),start=pg_fact(t,token,5),end=pg_fact(t,token,6),
       boolean=sa_boolean(u,start,end),bound=ints_get(s,sa_symbol_base(ints_get(s,10,0))+symbol,0),
       param=sa_parameter(selection,symbol),
       type=sa_scalar_type(t,u,token,token+1) in
@@ -341,8 +356,7 @@ fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:i
     symbol>1 ? (bound>0 || param>=0 ? sa_resolve(s,selection,id,symbol) :
       ints_get(s,8,0)==1 && type>0 ? sa_new(s,id,33,type,0) :
       ints_get(s,8,0)==1 ?
-        sa_path_flush(iterate(sa_path_step,end-start,ints_set(ints_set(s,11,1),12,0),
-          symbols,u,selection,id,start),selection,id) : arena_set2(s,0,2,7,id)) :
+        sa_path_flush(iterate(sa_path_step,end-start,ints_set(ints_set(ints_set(ints_set(s,11,1),12,0), 24, id), 25, start),symbols,u,selection),selection,id) : arena_set2(s,0,2,7,id)) :
     sa_decimal(s,u,id,start,end);
 
 /// Computes source-arithmetic operator.
@@ -394,9 +408,9 @@ fn sa_scope_bind(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints
     sa_bind(ints_set(ints_set(s,sa_scope_base(ints_get(s,10,0))+id,ints_get(s,slot,0)),slot,row),id,row);
 
 /// Computes updated state for source-arithmetic scope pop.
-fn sa_scope_pop(s:ints,i:int,p:ints,symbols:ints,n:int,start:int) -> ints
+fn sa_scope_pop(s:ints,i:int,p:ints,symbols:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let head=ints_get(s,5,0),at=pg_address(n,head),
+  = let n=ints_get(s,24,0), start=ints_get(s,25,0) in  let head=ints_get(s,5,0),at=pg_address(n,head),
       token=ints_get(p,at+1,-1)+start,previous=ints_get(p,at+3,-1),
       symbol=ints_get(symbols,8+token,0) in
     ints_get(s,0,2)!=0 ? s :
@@ -412,19 +426,19 @@ fn sa_scope_finish(s:ints,id:int,row:int) -> ints
     ints_get(s,5,0)!=0 || row<1 ? arena_set2(s,0,2,7,id) : sa_bind(s,id,row);
 
 /// Computes updated state for source-arithmetic scope.
-fn sa_scope(s:ints,p:ints,symbols:ints,id:int,head:int,body:int,count:int,n:int,start:int) -> ints
+fn sa_scope(s:ints,p:ints,symbols:ints,id:int,head:int,body:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = head<1 || head>=id || body<1 || body>=id || count<1 || count>=id ||
+  = let count=ints_get(s,24,0), n=ints_get(s,25,0), start=ints_get(s,26,0) in  head<1 || head>=id || body<1 || body>=id || count<1 || count>=id ||
       sa_node_id(s,body)<1 ? arena_set2(s,0,2,7,id) :
-    sa_scope_finish(iterate(sa_scope_pop,count,ints_set(s,5,head),p,symbols,n,start),
+    sa_scope_finish(iterate(sa_scope_pop,count,ints_set(ints_set(ints_set(s,5,head), 24, n), 25, start),p,symbols),
       id,sa_node_id(s,body));
 
 // A call template keeps the callee's exact module symbol and the
 // already constructed argument rows. Links are read in reverse order.
 /// Computes updated state for source-arithmetic call argument.
-fn sa_call_argument(s:ints,i:int,p:ints,n:int,id:int,row:int,count:int) -> ints
+fn sa_call_argument(s:ints,i:int,p:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let head=ints_get(s,9,0),at=pg_address(n,head),child=ints_get(p,at+2,0),
+  = let n=ints_get(s,24,0), id=ints_get(s,25,0), row=ints_get(s,26,0), count=ints_get(s,27,0) in  let head=ints_get(s,9,0),at=pg_address(n,head),child=ints_get(p,at+2,0),
       previous=ints_get(p,at+3,-1),value=sa_node_id(s,child) in
     ints_get(s,0,2)!=0 ? s :
     head<1 || head>=id || ints_get(p,at,0)!=6 || ints_get(p,at+4,0)!=0 ||
@@ -438,14 +452,13 @@ fn sa_call_done(s:ints,id:int) -> ints
   = ints_get(s,9,0)!=0 ? arena_set2(s,0,2,7,id) : s;
 
 /// Computes updated state for source-arithmetic call.
-fn sa_call(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int,head:int,count:int,n:int) -> ints
+fn sa_call(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let symbol=ints_get(symbols,8+token,0),row=ints_get(s,2,0)+1 in
+  = let head=ints_get(s,24,0), count=ints_get(s,25,0), n=ints_get(s,26,0) in  let symbol=ints_get(symbols,8+token,0),row=ints_get(s,2,0)+1 in
     symbol<=1 || count<0 || count>6 || head<0 || head>=id ||
     sa_parameter(selection,symbol)>=0 || ints_get(s,sa_symbol_base(ints_get(s,10,0))+symbol,0)>0 ?
       arena_set2(s,0,2,7,id) :
-    sa_call_done(iterate(sa_call_argument,count,
-      ints_set(sa_new(s,id,19,symbol,count),9,head),p,n,id,row,count),id);
+    sa_call_done(iterate(sa_call_argument,count,ints_set(ints_set(ints_set(ints_set(ints_set(sa_new(s,id,19,symbol,count),9,head), 24, n), 25, id), 26, row), 27, count),p),id);
 
 // Source primitives share the type codes from types.gs. A literal
 // collection is represented by its argument-link spine, not by a fixed
@@ -497,9 +510,9 @@ fn sa_sequence_arg(p:ints,n:int,head:int,index:int) -> int
     ints_get(p,pg_address(n,ints_get(p,pg_address(n,ints_get(p,pg_address(n,head)+3,0))+3,0))+2,0));
 
 /// Computes updated state for source-arithmetic sequence call.
-fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int,integerOnly:bool) -> ints
+fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let arity=op==25 || op==46 ? 1 : op==22 || op==47 || op==48 ? 2 : 3,
+  = let count=ints_get(s,24,0), integerOnly=ints_get(s,25,0)!=0 in  let arity=op==25 || op==46 ? 1 : op==22 || op==47 || op==48 ? 2 : 3,
       a=sa_sequence_arg(p,n,head,arity-1),
       b=arity>=2 ? sa_sequence_arg(p,n,head,arity-2) : 0,
       c=arity==3 ? sa_sequence_arg(p,n,head,0) : 0,
@@ -556,9 +569,9 @@ fn sa_record_link(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints
     ints_set(sa_new(s,id,28,prefix,item),row+3,label);
 
 /// Computes updated state for source-arithmetic record call.
-fn sa_record_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
+fn sa_record_call(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let a=sa_sequence_arg(p,n,head,1),b=sa_sequence_arg(p,n,head,0),
+  = let count=ints_get(s,24,0) in  let a=sa_sequence_arg(p,n,head,1),b=sa_sequence_arg(p,n,head,0),
       base=sa_node_id(s,a),label=sa_node_id(s,b),at=sa_row(s,label) in
     op==27 ? (count==0 ? sa_new(s,id,27,0,0) :
       sa_node_id(s,head)>0 ? sa_bind(s,id,sa_node_id(s,head)) : arena_set2(s,0,2,7,id)) :
@@ -580,9 +593,9 @@ fn sa_variant_member(s:ints,type:int,label:int) -> bool
     iterate(sa_case_search,ints_get(s,2,0),head,s,label)>0);
 
 /// Computes updated state for source-arithmetic choice call.
-fn sa_choice_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
+fn sa_choice_call(s:ints,p:ints,n:int,id:int,op:int,head:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let a=sa_sequence_arg(p,n,head,op==37 ? 1 : 2),
+  = let count=ints_get(s,24,0) in  let a=sa_sequence_arg(p,n,head,op==37 ? 1 : 2),
       b=sa_sequence_arg(p,n,head,op==37 ? 0 : 1),
       c=op==37 ? 0 : sa_sequence_arg(p,n,head,0),
       x=sa_node_id(s,a),y=sa_node_id(s,b),z=sa_node_id(s,c),
@@ -605,9 +618,9 @@ fn sa_match_binder_row(s:ints,id:int,symbol:int,subject:int,label:int,test:int) 
       sa_scope_base(ints_get(s,10,0))+id,ints_get(s,slot,0)),slot,row);
 
 /// Computes updated state for source-arithmetic match bind.
-fn sa_match_bind(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints
+fn sa_match_bind(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let subject=sa_node_id(s,ints_get(p,at+2,0)),token=ints_get(p,at+1,-1)+start,
+  = let start=ints_get(s,24,0) in  let subject=sa_node_id(s,ints_get(p,at+2,0)),token=ints_get(p,at+1,-1)+start,
       labelToken=ints_get(p,at+3,-1)+start,
       symbol=ints_get(symbols,8+token,0),label=ints_get(symbols,8+labelToken,0),
       row=ints_get(s,2,0)+1 in
@@ -617,23 +630,23 @@ fn sa_match_bind(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> in
       id,symbol,subject,label,row);
 
 /// Computes source-arithmetic match seen.
-fn sa_match_seen(head:int,i:int,p:ints,symbols:ints,n:int,start:int,label:int) -> int
-  ensures result==(let at=pg_address(n,head),token=ints_get(p,at+1,-1)+start in
+fn sa_match_seen(head:int,i:int,p:ints,symbols:ints,s:ints) -> int
+  ensures result==(let n=ints_get(s,24,0),start=ints_get(s,25,0),label=ints_get(s,26,0),at=pg_address(n,head),token=ints_get(p,at+1,-1)+start in
     head<=0 ? head : ints_get(symbols,8+token,0)==label ? -1 :
     ints_get(p,at+3,0));
 
 /// Computes updated state for source-arithmetic match arm row.
-fn sa_match_arm_row(s:ints,id:int,binder:int,body:int,previous:int,symbol:int,binderNode:int) -> ints
+fn sa_match_arm_row(s:ints,id:int,binder:int,body:int,previous:int,symbol:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let at=sa_row(s,ints_get(s,2,0)+1),slot=sa_symbol_base(ints_get(s,10,0))+symbol in
+  = let binderNode=ints_get(s,24,0) in  let at=sa_row(s,ints_get(s,2,0)+1),slot=sa_symbol_base(ints_get(s,10,0))+symbol in
     ints_set(ints_set(ints_set(sa_new(s,id,40,binder,body),at+3,previous),
       sa_row(s,binder)+3,ints_get(s,2,0)+1),slot,
       ints_get(s,sa_scope_base(ints_get(s,10,0))+binderNode,0));
 
 /// Computes updated state for source-arithmetic match arm.
-fn sa_match_arm(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints
+fn sa_match_arm(s:ints,p:ints,symbols:ints,id:int,at:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let binderNode=ints_get(p,at+4,0),binderAt=pg_address(n,binderNode),
+  = let start=ints_get(s,24,0) in  let binderNode=ints_get(p,at+4,0),binderAt=pg_address(n,binderNode),
       binder=sa_node_id(s,binderNode),body=sa_node_id(s,ints_get(p,at+2,0)),
       previousNode=ints_get(p,at+3,0),previous=previousNode==0 ? 0 : sa_node_id(s,previousNode),
       symbol=ints_get(symbols,8+start+ints_get(p,binderAt+1,-1),0),
@@ -641,9 +654,9 @@ fn sa_match_arm(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> int
     binderNode<1 || binderNode>=id || ints_get(p,binderAt,0)!=10 ||
     binder<1 || ints_get(s,sa_row(s,binder),0)!=39 || body<1 ||
     previousNode<0 || previousNode>=id || previousNode>0 && previous<1 ||
-    symbol<=1 || label<=1 || iterate(sa_match_seen,id,previousNode,p,symbols,n,start,label)!=0 ?
+    symbol<=1 || label<=1 || iterate(sa_match_seen,id,previousNode,p,symbols,ints_set(ints_set(ints_set(s,24,n),25,start),26,label))!=0 ?
       arena_set2(s,0,2,7,id) :
-    sa_match_arm_row(s,id,binder,body,previous,symbol,binderNode);
+    sa_match_arm_row(ints_set(s, 24, binderNode),id,binder,body,previous,symbol);
 
 /// Computes updated state for source-arithmetic match result.
 fn sa_match_result(s:ints,p:ints,id:int,at:int) -> ints
@@ -684,15 +697,18 @@ fn sa_iteration_call(s:ints,p:ints,n:int,id:int,head:int,argc:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let row=ints_get(s,2,0)+1 in
     argc<3 || argc>7 || head<1 || head>=id ? arena_set2(s,0,2,7,id) :
-    sa_iteration_finish(iterate(sa_call_argument,argc-1,
-      ints_set(sa_new(s,id,61,0,argc-1),9,head),p,n,id,row,argc-1),p,n,id,sa_row(s,row));
+    sa_iteration_finish(iterate(sa_call_argument,argc-1,ints_set(ints_set(ints_set(ints_set(ints_set(sa_new(s,id,61,0,argc-1),9,head), 24, n), 25, id), 26, row), 27, argc-1),p),p,n,id,sa_row(s,row));
 
 // Split syntax-value lowering and call lowering into independent GS roles.
 // The shared recurrence invokes them in order on the same owner.
 /// Computes updated state for source-arithmetic lower noncall step.
-fn sa_lower_noncall_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
+fn sa_lower_noncall_step(s:ints,i:int,ctx:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
+  = let np=ints_get(ctx,0,0),nt=ints_get(ctx,1,0),nu=ints_get(ctx,2,0),ns=ints_get(ctx,3,0),
+      n=ints_get(ctx,4,0),start=ints_get(ctx,5,0),
+      p=sa_ctx_slice(ctx,6,np),t=sa_ctx_slice(ctx,6+np,nt),
+      u=sa_ctx_slice(ctx,6+np+nt,nu),symbols=sa_ctx_slice(ctx,6+np+nt+nu,ns),
+      id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
       token=ints_get(p,at+1,-1)+start in
     ints_get(s,0,2)!=0 ? s :
     token<start || token>=start+n ? arena_set2(s,0,2,7,id) :
@@ -700,21 +716,24 @@ fn sa_lower_noncall_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selectio
     kind==1 && ints_get(selection,7,0)==1 && token>=start+2 && token+1<start+n &&
       pg_fact(t,token-1,0)==2 && pg_fact(t,token+1,0)==4 && sa_iteration_name(t,u,token-2) ?
       sa_iteration_reference(s,selection,id,ints_get(symbols,8+token,0)) :
-    kind==1 ? sa_atom(s,t,u,symbols,selection,id,token,n) :
+    kind==1 ? sa_atom(ints_set(ints_set(s, 24, token), 25, n),t,u,symbols,selection,id) :
     kind==2 || kind==3 || kind==7 ? sa_operation(s,id,sa_operator(t,u,token,kind),
       ints_get(p,at+2,0),ints_get(p,at+3,0)) :
     kind==4 ? sa_conditional(s,id,ints_get(p,at+2,0),ints_get(p,at+3,0),ints_get(p,at+4,0)) :
     kind==8 ? sa_scope_bind(s,symbols,id,token,ints_get(p,at+2,0),n) :
-    kind==9 ? sa_scope(s,p,symbols,id,ints_get(p,at+2,0),ints_get(p,at+3,0),
-      ints_get(p,at+4,0),n,start) :
-    ints_get(s,8,0)==1 && kind==10 ? sa_match_bind(s,p,symbols,id,at,n,start) :
-    ints_get(s,8,0)==1 && kind==11 ? sa_match_arm(s,p,symbols,id,at,n,start) :
+    kind==9 ? sa_scope(ints_set(ints_set(ints_set(s, 24, ints_get(p,at+4,0)), 25, n), 26, start),p,symbols,id,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+    ints_get(s,8,0)==1 && kind==10 ? sa_match_bind(ints_set(s, 24, start),p,symbols,id,at,n) :
+    ints_get(s,8,0)==1 && kind==11 ? sa_match_arm(ints_set(s, 24, start),p,symbols,id,at,n) :
     ints_get(s,8,0)==1 && kind==12 ? sa_match_result(s,p,id,at) : arena_set2(s,0,2,7,id);
 
 /// Computes updated state for source-arithmetic lower call step.
-fn sa_lower_call_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
+fn sa_lower_call_step(s:ints,i:int,ctx:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
+  = let np=ints_get(ctx,0,0),nt=ints_get(ctx,1,0),nu=ints_get(ctx,2,0),ns=ints_get(ctx,3,0),
+      n=ints_get(ctx,4,0),start=ints_get(ctx,5,0),
+      p=sa_ctx_slice(ctx,6,np),t=sa_ctx_slice(ctx,6+np,nt),
+      u=sa_ctx_slice(ctx,6+np+nt,nu),symbols=sa_ctx_slice(ctx,6+np+nt+nu,ns),
+      id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
       token=ints_get(p,at+1,-1)+start in
     ints_get(s,0,2)!=0 ? s :
     token<start || token>=start+n ? arena_set2(s,0,2,7,id) :
@@ -728,17 +747,17 @@ fn sa_lower_call_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:i
     ints_get(selection,7,0)==1 && sa_iteration_name(t,u,token) ?
       sa_iteration_call(s,p,n,id,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
     primitive==34 || primitive==35 || primitive==37 || primitive==38 ?
-      sa_choice_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+      sa_choice_call(ints_set(s, 24, ints_get(p,at+3,0)),p,n,id,primitive,ints_get(p,at+2,0)) :
     primitive==27 || primitive==29 ?
-      sa_record_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
-    primitive!=0 ? sa_sequence_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0),sa_sequence_op(t,u,token)!=0) :
-      sa_call(s,p,symbols,selection,id,token,ints_get(p,at+2,0),ints_get(p,at+3,0),n);
+      sa_record_call(ints_set(s, 24, ints_get(p,at+3,0)),p,n,id,primitive,ints_get(p,at+2,0)) :
+    primitive!=0 ? sa_sequence_call(ints_set(ints_set(s, 24, ints_get(p,at+3,0)), 25, ((sa_sequence_op(t,u,token)!=0)?1:0)),p,n,id,primitive,ints_get(p,at+2,0)) :
+      sa_call(ints_set(ints_set(ints_set(s, 24, ints_get(p,at+2,0)), 25, ints_get(p,at+3,0)), 26, n),p,symbols,selection,id,token);
 
 /// Computes updated state for source-arithmetic lower step.
-fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
+fn sa_lower_step(s:ints,i:int,ctx:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_lower_call_step(sa_lower_noncall_step(s,i,p,t,u,symbols,selection,n,start),
-      i,p,t,u,symbols,selection,n,start);
+  = sa_lower_call_step(sa_lower_noncall_step(s,i,ctx,selection),
+      i,ctx,selection);
 
 /// Computes updated state for source-arithmetic lower done.
 fn sa_lower_done(s:ints,root:int) -> ints
@@ -814,9 +833,9 @@ fn sa_shape_insert(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> int
       t,u,parent,id,labelToken);
 
 /// Computes updated state for source-arithmetic shape allocate.
-fn sa_shape_alloc(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int,labelToken:int) -> ints
+fn sa_shape_alloc(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=sa_shape_state(s,0)+1,at=sa_shape_node(s,id),
+  = let labelToken=ints_get(s,24,0) in  let id=sa_shape_state(s,0)+1,at=sa_shape_node(s,id),
       label=parent==0 ? 0 : ints_get(symbols,8+labelToken,0) in
     at<0 || at+9>ints_len(s) || parent>0 && label<=1 ? arena_set2(s,0,2,7,labelToken) :
     sa_shape_insert(sa_shape_save(ints_set(ints_set(ints_set(ints_set(
@@ -838,7 +857,7 @@ fn sa_shape_type_step(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -
   = let type=sa_type_head(t,u,cursor),label=sa_shape_state(s,5) in
     type!=1 && type!=2 && type!=5 && type!=6 &&
       !(ints_get(s,31,0)==1 && parent==0 && (type==3 || type==4)) ? arena_set2(s,0,2,7,cursor) :
-    sa_shape_after_type(sa_shape_alloc(s,t,u,symbols,type,parent,label),t,cursor,type,parent);
+    sa_shape_after_type(sa_shape_alloc(ints_set(s, 24, label),t,u,symbols,type,parent),t,cursor,type,parent);
 
 /// Computes updated state for source-arithmetic shape close.
 fn sa_shape_close(s:ints,cursor:int,parent:int) -> ints
@@ -1010,9 +1029,12 @@ fn sa_shape_bind_param(s:ints,param:int,root:int) -> ints
     ints_set(s,16+param,sa_shape_fact(s,root,6));
 
 /// Computes updated state for source-arithmetic shape param.
-fn sa_shape_param(s:ints,i:int,t:ints,u:ints,symbols:ints,selection:ints) -> ints
+fn sa_shape_param(s:ints,i:int,ctx:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = ints_get(s,0,2)!=0 ? s :
+  = let nt=ints_get(ctx,0,0),nu=ints_get(ctx,1,0),ns=ints_get(ctx,2,0),
+      t=sa_ctx_slice(ctx,6,nt),u=sa_ctx_slice(ctx,6+nt,nu),
+      symbols=sa_ctx_slice(ctx,6+nt+nu,ns) in
+    ints_get(s,0,2)!=0 ? s :
     sa_shape_build(sa_shape_parse(s,t,u,symbols,ints_get(selection,24+2*i,0),
       ints_get(selection,25+2*i,0)),i);
 
@@ -1021,12 +1043,13 @@ fn sa_root_prepare(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:
   ensures ints_len(result)==ints_len(s)
   = ints_get(selection,36,0)!=1 ? s :
     iterate(sa_shape_param,ints_get(selection,3,0),
-      ints_set(ints_set(s,30,sa_symbol_base(ints_get(s,10,0))+symbolCount+1),31,ints_get(selection,39,-1)== -2 ? 1 : 0),t,u,symbols,selection);
+      ints_set(ints_set(s,30,sa_symbol_base(ints_get(s,10,0))+symbolCount+1),31,ints_get(selection,39,-1)== -2 ? 1 : 0),
+      sa_ctx_pack(t,u,symbols,ints(),0,0),selection);
 
 /// Computes updated state for source-arithmetic lower core.
-fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints,template:int) -> ints
+fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let start=ints_get(selection,4,0),n=ints_get(selection,5,0)-start,
+  = let template=ints_get(work,24,0) in  let start=ints_get(selection,4,0),n=ints_get(selection,5,0)-start,
       count=ints_get(parsed,3,0),root=ints_get(parsed,4,0),symbolCount=ints_get(symbols,2,0),
       span=pg_fact(tokens,start+n-1,6)-pg_fact(tokens,start,5),
       q=ints_get(selection,36,0)==1 ? ints_len(units) : span>n ? span : n in
@@ -1038,12 +1061,12 @@ fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selec
       sa_root_prepare(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(arena_zero,sa_row_base(q),work),
         sa_symbol_base(q)),1,count),3,sa_row_base(q)),8,template),10,q),
         tokens,units,symbols,selection,symbolCount),
-      parsed,tokens,units,symbols,selection,n,start),root);
+      sa_ctx_pack(parsed,tokens,units,symbols,n,start),selection),root);
 
 /// Computes updated state for source-arithmetic lower.
 fn sa_lower(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = sa_lower_core(work,parsed,tokens,units,symbols,selection,0);
+  = sa_lower_core(ints_set(work, 24, 0),parsed,tokens,units,symbols,selection);
 
 // After lexical resolution the syntax map is no longer needed. Reuse
 // it as a reachability bitset, so dead calls never enter the inventory.
@@ -1230,8 +1253,51 @@ fn sa_observe_result(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints
 /// Computes updated state for source-arithmetic lower template.
 fn sa_lower_template(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = sa_template_live(sa_observe_result(sa_lower_core(work,parsed,tokens,units,symbols,selection,1),
+  = sa_template_live(sa_observe_result(sa_lower_core(ints_set(work, 24, 1),parsed,tokens,units,symbols,selection),
       tokens,units,symbols,selection));
+
+// Versioned division/remainder semantic-to-graph operation identity crosswalk (v1).
+// Preserves legacy collisions 11/12 (EQ/NE vs module field kinds) and 19/20
+// (call/unit nodes vs target scalar DAG quotient/remainder lanes) and legacy row
+// geometry; rejects unknown or wrong-domain IDs before emission.
+
+/// Returns the version tag for the div/rem semantic-to-graph ID contract.
+fn sa_divrem_contract_version() -> int ensures result==1 = 1;
+
+/// Returns the reserved non-conflicting source graph ID for signed integer division (/).
+fn sa_op_div_id() -> int ensures result==62 = 62;
+
+/// Returns the reserved non-conflicting source graph ID for signed integer remainder (%).
+fn sa_op_rem_id() -> int ensures result==63 = 63;
+
+/// Returns the target scalar DAG lane ID for signed integer division quotient (19).
+fn sa_target_div_lane() -> int ensures result==19 = 19;
+
+/// Returns the target scalar DAG lane ID for signed integer remainder (20).
+fn sa_target_rem_lane() -> int ensures result==20 = 20;
+
+/// Returns whether a source graph op ID is a reserved div/rem operation (62 or 63).
+fn sa_is_divrem_graph_id(op:int) -> bool ensures result==(op==62 || op==63) = op==62 || op==63;
+
+/// Returns whether an op ID belongs to the preserved legacy collision set (11/12/19/20).
+fn sa_is_legacy_collision_id(op:int) -> bool
+  ensures result==(op==11 || op==12 || op==19 || op==20)
+  = op==11 || op==12 || op==19 || op==20;
+
+/// Maps a reserved div/rem source graph ID (62->19, 63->20) to its target scalar DAG lane; 0 otherwise.
+fn sa_divrem_target_lane(op:int) -> int
+  ensures result==(op==62 ? 19 : op==63 ? 20 : 0)
+  = op==62 ? 19 : op==63 ? 20 : 0;
+
+/// Returns whether operand scalar types (a,b) match the exact div/rem domain (int,int -> int).
+fn sa_divrem_domain_ok(op:int,a:int,b:int) -> bool
+  ensures result==((op==62 || op==63) && a==1 && b==1)
+  = (op==62 || op==63) && a==1 && b==1;
+
+/// Validates a div/rem crosswalk candidate before emission: reserved ID, exact int/int domain, non-zero lane.
+fn sa_divrem_emit_allowed(op:int,a:int,b:int) -> bool
+  ensures result==(sa_divrem_domain_ok(op,a,b) && sa_divrem_target_lane(op)!=0)
+  = sa_divrem_domain_ok(op,a,b) && sa_divrem_target_lane(op)!=0;
 
 /// Computes frontend layout selection base offset.
 fn frontend_selection_base(n:int) -> int ensures result==33*n+3260 = frontend_module_total(n);
@@ -1243,3 +1309,84 @@ fn frontend_arithmetic_base(n:int) -> int ensures result==33*n+3300 = frontend_s
 fn frontend_code_base(n:int) -> int ensures result==69*n+3380 = frontend_arithmetic_base(n)+sa_graph_words(n);
 /// Computes frontend layout compiler total size.
 fn frontend_compiler_total(n:int) -> int ensures result==235*n+3444 = frontend_code_base(n)+xc_scalar_capacity(2*n);
+
+/// Returns true iff code point c is an ASCII decimal digit ('0'..'9').
+fn sa_dec_is_digit(c:int) -> bool
+  = c >= 48 && c <= 57;
+
+/// Returns maximum final digit for 64-bit signed decimal literal magnitude:
+/// 8 inside signed_min_unary_context (allowing INT64_MIN), else 7 (INT64_MAX).
+fn sa_dec_max_last_digit(neg_unary:bool) -> int
+  = neg_unary ? 8 : 7;
+
+/// Overflow-free admission check before accumulating acc*10 + (d-48) for signed 64-bit words.
+fn sa_dec_can_append(acc:int,d:int,neg_unary:bool) -> bool
+  = acc >= 0 && sa_dec_is_digit(d) &&
+    (acc < 922337203685477580 ||
+      (acc == 922337203685477580 && (d-48) <= sa_dec_max_last_digit(neg_unary)));
+
+/// Scalar decimal literal admission decision (no_outside_program_execution=1):
+/// 1=ADMIT_EXACT_I64, 2=REJECT_MALFORMED, 3=REJECT_OUTSIDE_STRICT, 4=HOLD_LEGACY_OUTSIDE_PROFILE.
+fn sa_dec_admit_kind(valid_digits:bool,in_range:bool,legacy_outside:bool) -> int
+  = !valid_digits ? 2 :
+    in_range ? 1 :
+    legacy_outside ? 4 : 3;
+
+/// Confirms exact 64-bit word preservation across source->graph->target literal roles.
+fn sa_dec_word_preserve_ok(word:int,neg_unary:bool) -> bool
+  = neg_unary ? (word <= 0) : (word >= 0);
+
+/// Self-check for scalar graph decimal literal admission profile and 64-bit boundary preservation.
+fn sa_dec_profile_selftest_ok() -> bool
+  = sa_dec_can_append(922337203685477580,55,false) &&
+    !sa_dec_can_append(922337203685477580,56,false) &&
+    sa_dec_can_append(922337203685477580,56,true) &&
+    !sa_dec_can_append(922337203685477580,57,true) &&
+    !sa_dec_can_append(922337203685477581,48,true) &&
+    !sa_dec_can_append(12,47,false) &&
+    !sa_dec_can_append(12,58,false) &&
+    sa_dec_admit_kind(true,true,false) == 1 &&
+    sa_dec_admit_kind(false,true,false) == 2 &&
+    sa_dec_admit_kind(true,false,false) == 3 &&
+    sa_dec_admit_kind(true,false,true) == 4 &&
+    sa_dec_word_preserve_ok(9223372036854775807,false) &&
+    sa_dec_word_preserve_ok(-9223372036854775807-1,true) &&
+    !sa_dec_word_preserve_ok(1,true) &&
+    !sa_dec_word_preserve_ok(-1,false);
+
+/// Maps an exact single-unit binary slash (47) or percent (37) token to reserved source ID 62 or 63.
+fn sa_proj_token_to_src_id(tok_len:int,tok_ch:int) -> int
+  = tok_len!=1 ? 0 : tok_ch==47 ? 62 : tok_ch==37 ? 63 : 0;
+
+/// Projects reserved div/rem source graph IDs (62->19, 63->20) to checked target scalar DAG lanes.
+fn sa_proj_src_to_target_lane(src_id:int) -> int
+  = src_id==62 ? 19 : src_id==63 ? 20 : 0;
+
+/// Checks exact int,int->int (type tag 1) and arity-2 contract for a reserved div/rem source node.
+fn sa_proj_node_ok(src_id:int,ty_a:int,ty_b:int,ty_out:int,arity:int) -> bool
+  = (src_id==62 || src_id==63) && ty_a==1 && ty_b==1 && ty_out==1 && arity==2;
+
+/// Checks backward topological operand references and liveness bounds for a projected div/rem row.
+fn sa_proj_row_live_ok(id:int,a:int,b:int,live_a:int,live_b:int) -> bool
+  = id>=3 && a>=1 && a<id && b>=1 && b<id && live_a>=id && live_b>=id;
+
+/// Returns whether a legacy EQ/NE/call/unit/sequence/scope/conditional op remains isolated from 62/63.
+fn sa_proj_legacy_unchanged(op:int) -> bool
+  = op!=62 && op!=63;
+
+/// Self-tests single-unit token lowering, reserved ID projection, type/arity, liveness, and legacy isolation.
+fn sa_proj_selftest_ok() -> int
+  = let ok_tok=(sa_proj_token_to_src_id(1,47)==62 && sa_proj_token_to_src_id(1,37)==63 &&
+        sa_proj_token_to_src_id(2,47)==0 && sa_proj_token_to_src_id(1,43)==0),
+      ok_lane=(sa_proj_src_to_target_lane(62)==19 && sa_proj_src_to_target_lane(63)==20 &&
+        sa_proj_src_to_target_lane(11)==0 && sa_proj_src_to_target_lane(12)==0 &&
+        sa_proj_src_to_target_lane(19)==0 && sa_proj_src_to_target_lane(20)==0),
+      ok_node=(sa_proj_node_ok(62,1,1,1,2) && sa_proj_node_ok(63,1,1,1,2) &&
+        !sa_proj_node_ok(62,0,1,1,2) && !sa_proj_node_ok(62,1,1,1,1) &&
+        !sa_proj_node_ok(19,1,1,1,2)),
+      ok_live=(sa_proj_row_live_ok(5,1,4,5,6) && !sa_proj_row_live_ok(2,1,2,2,2) &&
+        !sa_proj_row_live_ok(5,5,2,5,5) && !sa_proj_row_live_ok(5,1,4,4,5)),
+      ok_leg=(sa_proj_legacy_unchanged(11) && sa_proj_legacy_unchanged(12) &&
+        sa_proj_legacy_unchanged(19) && sa_proj_legacy_unchanged(20) &&
+        !sa_proj_legacy_unchanged(62) && !sa_proj_legacy_unchanged(63)) in
+    (ok_tok && ok_lane && ok_node && ok_live && ok_leg) ? 0 : 1;

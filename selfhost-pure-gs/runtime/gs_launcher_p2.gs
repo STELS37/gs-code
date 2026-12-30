@@ -584,7 +584,8 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn read_stage_out(out_fd:int, out_l
   );
 
 /// Wait for a spawned stage child and collect its output.
-effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:int, out_buf_off:int) -> int =
+effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_stage_parent(pid:int, in_fd:int, out_fd:int, in_buf:int, in_len:int, m:int) -> int =
+  let out_buf_off = rd64(m, 400) in
   let _ci = sys_close(in_fd) in let _um = sys_munmap(in_buf, page_align(in_len)) in let wst = o_wst(m) in let _wz = wr32(wst, 0, 0) in let wr = sys_wait4(pid, wst, 0, 0) in
   (wr < 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _um + _wz + _co) & 0)) :
   let st = rd32(wst, 0) & 4294967295 in
@@ -604,7 +605,8 @@ effect(fs_ro, fs_rw, mmap, proc, exit_group) fn run_stage_memfd(bin:int, in_fd:i
   let pid = sys_fork() in
   (pid < 0) ? (let _c1 = sys_close(in_fd) in let _c2 = sys_close(out_fd) in -1 + ((_c1 + _c2) & 0)) :
   (pid == 0) ? run_stage_child(bin, in_fd, out_fd, m) :
-  run_stage_parent(pid, in_fd, out_fd, in_buf, in_len, m, out_buf_off);
+  let _wo = wr64(m, 400, out_buf_off) in
+  run_stage_parent(pid, in_fd, out_fd, in_buf, in_len, m + (_wo & 0));
 
 /// Write a contiguous segment of bytes to a file descriptor.
 effect(fs_rw, mmap) fn write_seg(fd:int, buf:int, len:int, m:int) -> int =
