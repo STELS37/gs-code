@@ -24,5 +24,5 @@ fn qldcc_check(total:int) -> int =
   (pos == total && neg == total && oob == 1) ? 1 : 0;
 
 /// Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
-fn main() -> int =
+effect(pure) fn main() -> int =
   qldcc_check(24) == 1 ? 0 : 1;

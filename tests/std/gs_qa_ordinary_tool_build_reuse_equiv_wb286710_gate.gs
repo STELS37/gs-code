@@ -17,7 +17,7 @@ fn wb05_digest(a: int, b: int, c: int) -> int =
   ((a * 65537) + (b * 131) + (c * 17) + 5) % 1000000007;
 
 /// Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   wb05_check_ok(2005, 37, 19) != 1 ? 1 :
   wb05_check_ok(2069, 97, 11) != 1 ? 2 :
   wb05_step(5, 10) != 5 ? 3 :

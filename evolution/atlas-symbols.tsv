@@ -22345,25 +22345,25 @@ tests/std/gs_qa_immutable_source_batch_review_gate.gs:19	main	() -> int	-	Run al
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:5	wb04_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW verification.
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:9	wb04_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW.
 tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:16	wb04_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW inputs.
-tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:20	main	() -> int	-	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract checks.
+tests/std/gs_qa_immutable_source_batch_review_wb286710_gate.gs:20	main	() -> int	pure	Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract checks.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:4	qldcc_recipe_ok	(idx:int, total:int, mask:int) -> int	-	Return 1 when a catalog recipe index maps bijectively without silent omission.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:8	qldcc_reject_omission	(idx:int, total:int, mask:int) -> int	-	Return 1 when an omitted or unregistered catalog recipe is rejected cleanly.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:12	qldcc_pos_step	(acc:int, i:int, total:int) -> int	-	Accumulate positive recipe-coverage equivalence checks across the catalog.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:16	qldcc_neg_step	(acc:int, i:int, total:int) -> int	-	Accumulate negative checks confirming omitted recipes fail closed.
 tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:20	qldcc_check	(total:int) -> int	-	Verify exact catalog coverage and zero silent omissions across all entries.
-tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:27	main	() -> int	-	Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
+tests/std/gs_qa_local_direct_catalog_coverage_gate.gs:27	main	() -> int	pure	Entry point executing gs-qa-local-direct-catalog-coverage-gate and returning 0 on pass.
 tests/std/gs_qa_local_direct_prototype_gate.gs:6	qldp_exec_mode_ok	(direct_elf: int, shell_wrap: int, recipe_present: int) -> int	-	Require direct ELF execution with zero shell wrapper and non-empty target recipe.
 tests/std/gs_qa_local_direct_prototype_gate.gs:12	qldp_exit_ok	(expected_rc: int, actual_rc: int, omitted: int) -> int	-	Propagate exact exit code and reject silent omission of failing checks.
 tests/std/gs_qa_local_direct_prototype_gate.gs:17	qldp_digest_ok	(run1_ok: int, run2_ok: int, eq: int) -> int	-	Enforce deterministic prototype receipt digest matching across repeated runs.
-tests/std/gs_qa_local_direct_prototype_gate.gs:21	main	() -> int	-	Run all GS-QA-LOCAL-DIRECT-PROTOTYPE contract and negative checks.
+tests/std/gs_qa_local_direct_prototype_gate.gs:21	main	() -> int	pure	Run all GS-QA-LOCAL-DIRECT-PROTOTYPE contract and negative checks.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:5	wb05_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE verification.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:9	wb05_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:16	wb05_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE inputs.
-tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:20	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract checks.
+tests/std/gs_qa_ordinary_tool_build_reuse_equiv_wb286710_gate.gs:20	main	() -> int	pure	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract checks.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:5	eb17_2_valid	(enabled: int, idx: int, max_idx: int) -> int	-	Validate explicit enablement and bounded contract index for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:11	eb17_2_step_ok	(prev_v: int, next_v: int) -> int	-	Verify deterministic monotonic progression for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
 tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:15	eb17_2_match_ok	(exp_id: int, got_id: int, confirmed: int) -> int	-	Reject mismatched or unconfirmed receipt tags for GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE.
-tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:19	main	() -> int	-	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract verification checks.
+tests/std/gs_qa_ordinary_tool_build_reuse_equivalence_gate.gs:19	main	() -> int	pure	Run all GS-QA-ORDINARY-TOOL-BUILD-REUSE-EQUIVALENCE contract verification checks.
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:5	wb01_step	(state: int, rule: int) -> int	-	Compute a deterministic step digest for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY verification.
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:9	wb01_check_ok	(seed: int, r1: int, r2: int) -> int	-	Verify invariant checks and deterministic replay for GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY.
 tests/std/gs_surface_canonical_expr_body_import_parity_wb286710_gate.gs:16	wb01_digest	(a: int, b: int, c: int) -> int	-	Compute a deterministic contract fingerprint binding GS-SURFACE-CANONICAL-EXPRESSION-BODY-IMPORT-PARITY inputs.

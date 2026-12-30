@@ -17,7 +17,7 @@ fn wb04_digest(a: int, b: int, c: int) -> int =
   ((a * 257) + (b * 997) + (c * 17) + 4) % 1000000007;
 
 /// Run all GS-QA-IMMUTABLE-SOURCE-BATCH-REVIEW contract checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   wb04_check_ok(2004, 31, 17) != 1 ? 1 :
   wb04_check_ok(2068, 97, 11) != 1 ? 2 :
   wb04_step(5, 10) != 5 ? 3 :

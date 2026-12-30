@@ -18,7 +18,7 @@ fn qldp_digest_ok(run1_ok: int, run2_ok: int, eq: int) -> int =
   run1_ok != 0 && run2_ok != 0 && eq != 0 ? 1 : 0;
 
 /// Run all GS-QA-LOCAL-DIRECT-PROTOTYPE contract and negative checks.
-fn main() -> int =
+effect(pure) fn main() -> int =
   qldp_exec_mode_ok(1, 0, 1) != 1 ? 1 :
   qldp_exec_mode_ok(0, 0, 1) != 0 ? 2 :
   qldp_exec_mode_ok(1, 1, 1) != 0 ? 3 :
