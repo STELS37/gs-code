@@ -4,14 +4,14 @@ import "std/slice.gs"
 // Does NOT touch fenced src/selfhost/sha256.gs.
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 
-effect(mmap)
 /// [hash io] sha256 blk s. Params: (buf, blk_i, c). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn sha256_blk_s(buf:int, blk_i:int, c:int) -> int =
   let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 
-effect(mmap)
 /// [hash io] sha256 feed fast. Params: (ctx, ptr, n). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   n <= 0 ? 0 :
   (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
@@ -22,21 +22,21 @@ fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
      tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
     s256_update(ctx, ptr, n);
 
-effect(mmap)
 /// [hash io] sha256 bytes. Params: (ctx, sl). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn sha256_bytes(ctx:int, sl:int) -> int =
   let _i = s256_init(ctx) in
   let _u = sha256_feed_fast(ctx + (_i & 0), slice_ptr(sl), slice_len(sl)) in
   let _f = s256_final_hex(ctx + (_u & 0)) in
   ctx + 240 + (_f & 0);
 
-effect(mmap)
 /// [hash io] sha256 eq hex. Params: (ctx, exp_hex, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn sha256_eq_hex(ctx:int, exp_hex:int, scr:int) -> int =
   k_memeq(ctx, 240, exp_hex, 0, 64, scr);
 
-effect(read,mmap)
 /// [hash io] sha256 fd s. Params: (chunk, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(read,mmap)
 fn sha256_fd_s(chunk:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
     let r = k_fx_read(k_get_u32_le(scr, 8), chunk, k_get_u32_le(scr, 24)) in
@@ -45,8 +45,8 @@ fn sha256_fd_s(chunk:int, i:int, scr:int) -> int =
     sha256_feed_fast(k_get_u64_le(scr, 16), chunk, r) in
   chunk + (_u & 0);
 
-effect(openat,read,close,mmap)
 /// [hash io] sha256 file. Params: (ctx, path, chunk, cap, scr). Returns: int (negative/non-zero signals contract error).
+effect(openat,read,close,mmap)
 fn sha256_file(ctx:int, path:int, chunk:int, cap:int, scr:int) -> int =
   let fd = fs_open_ro_nf(path, scr) in
   fd < 0 ? 0 :
@@ -134,8 +134,8 @@ fn hi_copy_rel_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 8448 + i, c) in
   acc + (_w & 0);
 
-effect(mmap)
 /// Compute SHA-256 digest of buffered bytes into scratch slot.
+effect(mmap)
 fn hi_hash_buf_hex(b:int, src:int, len:int) -> int =
   let _i = s256_init(b) in
   let _u = _i >= 0 ? sha256_feed_fast(b, src, len) : 0 in
