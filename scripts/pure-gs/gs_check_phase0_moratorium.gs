@@ -216,10 +216,13 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b:int, dst_off:int, v:int) -> i
   let w3 = iterate(fmt_u64_rev_copy, 24, 0, b) in
   n + (w0 + w1 + wv + w2 + w3) * 0;
 
+/// Returns stderr file descriptor (2) for structured moratorium diagnostics.
+fn pm_stderr_fd() -> int = 2;
+
 /// Prints a moratorium violation line for a blocked path.
 effect(write)
 fn report_block(b:int, off:int, n:int) -> int =
-  let w0 = sys_write(2, "MORATORIUM_BLOCK: ", 18) in
+  let w0 = sys_write(pm_stderr_fd(), "MORATORIUM_BLOCK: ", 18) in
   let w1 = sys_write(2, b + off, n) in
   let w2 = sys_write(2, "\n", 1) in
   1 + (w0 + w1 + w2) * 0;
@@ -227,7 +230,7 @@ fn report_block(b:int, off:int, n:int) -> int =
 /// Prints summary failure count of moratorium violations.
 effect(write, mem)
 fn report_fail_count(b:int, bad:int) -> int =
-  let w0 = sys_write(2, "PHASE0_MORATORIUM_FAIL count=", 29) in
+  let w0 = sys_write(pm_stderr_fd(), "PHASE0_MORATORIUM_FAIL count=", 29) in
   let nl = w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b, 3200, bad) in
   let w1 = sys_write(2, b + 3200, nl) in
   let w2 = sys_write(2, "\n", 1) in

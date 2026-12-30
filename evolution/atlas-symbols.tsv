@@ -5527,7 +5527,7 @@ pillar5/gate/p5_suite_gate.gs:22	check_gate	(law_ok:int, fsm_ok:int, replay_ok:i
 pillar5/gate/p5_suite_gate.gs:34	gate_mask	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, sha_entries_ok:int, flags:int) -> int	-	Pack pillar-5 verification check booleans into a single bitmask (flags: bit0=zero_libc_ok, bit1=tamper_detected).
 pillar5/gate/p5_suite_gate.gs:46	passed_suites	(law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int) -> int	-	Count how many of the four core pillar-5 suites passed.
 pillar5/gate/p5_suite_gate.gs:53	w23_p5_suite_gate_cfbe17_selftest	() -> int	-	Run the built-in self-test for the pillar-5 suite gate.
-pillar5/gate/p5_suite_gate.gs:69	main	(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int	-	Entry point evaluating the pillar-5 suite gate in the requested mode (meta: low16=sha_entries_ok, bit16=zero_libc_ok, bit17=tamper_detected)
+pillar5/gate/p5_suite_gate.gs:69	main	(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int	pure	Entry point evaluating the pillar-5 suite gate in the requested mode (meta: low16=sha_entries_ok, bit16=zero_libc_ok, bit17=tamper_detected)
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:26	full_mask	(n:int) -> int	-	Returns bitmask with the lowest n state bits set.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:29	row_of	(adj_lo:int, adj_hi:int, s:int) -> int	-	Reads outgoing transition bitmask for state s from packed adjacency halves.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:39	has_edge	(adj_lo:int, adj_hi:int, u:int, v:int) -> int	-	Checks whether a directed transition edge exists from state u to state v.
@@ -5541,7 +5541,7 @@ pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:107	edges_in_bounds	(adj_lo
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:125	check_fsm	(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int) -> int	-	Verifies FSM bounds, reachability, deadlock freedom, and terminal absorbing invariants.
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:137	check_step	(adj_lo:int, adj_hi:int, init_m:int, term_m:int, n:int, step:int) -> int	-	Validates a guarded single transition step against the verified FSM invariant (step: from_s | (to_s << 8) | (guard_ok << 16)).
 pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:149	w23_machine_protocol_fsm_verifier_523bfb_selftest	() -> int	-	Runs built-in self-tests covering valid and invalid FSM protocol cases.
-pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:188	main	(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int	-	CLI entry point dispatching FSM self-test, verification, or step-check modes (meta: low8=n, bits8..15=from_s, bits16..23=to_s).
+pillar5/machine-fsm/machine_protocol_fsm_verifier.gs:188	main	(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int	pure	CLI entry point dispatching FSM self-test, verification, or step-check modes (meta: low8=n, bits8..15=from_s, bits16..23=to_s).
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:7	cpy_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating cpy state.
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:14	mem_cpy	(dst:int, src:int, n:int, tmp:int) -> int	buf	Perform mem cpy (effect: mmap).
 scripts/pure-gs/gs_bench_mcp_zero_libc.gs:20	eq_step	(acc:int, i:int, st:int) -> int	buf	Loop step helper accumulating eq state.
@@ -5856,7 +5856,8 @@ scripts/pure-gs/gs_build_on_target.gs:507	bot_pack_build_argv_step	(acc:int, i:i
 scripts/pure-gs/gs_build_on_target.gs:513	bot_build_det	(b:int, argc:int) -> int	fs_ro, fs_rw, time, proc, buf	Runs two deterministic seed compilations and fails unless output SHA-256 matches.
 scripts/pure-gs/gs_build_on_target.gs:568	bot_atomic_swap	(b:int, argc:int) -> int	fs_ro, fs_rw, buf	Atomically swaps the active runtime directory pointer to a verified staged directory.
 scripts/pure-gs/gs_build_on_target.gs:621	bot_rollback	(b:int, argc:int) -> int	fs_ro, fs_rw, buf	Reverts the active runtime directory pointer to the recorded previous directory.
-scripts/pure-gs/gs_build_on_target.gs:670	main	(x:int) -> int	fs_ro, fs_rw, time, proc, mmap	Entry point dispatching --self-test, --verify-manifest, --build, --atomic-swap, and --rollback.
+scripts/pure-gs/gs_build_on_target.gs:670	bot_stderr_fd	() -> int	-	Returns stderr file descriptor (2) for structured build diagnostics.
+scripts/pure-gs/gs_build_on_target.gs:673	main	(x:int) -> int	fs_ro, fs_rw, time, proc, mmap	Entry point dispatching --self-test, --verify-manifest, --build, --atomic-swap, and --rollback.
 scripts/pure-gs/gs_build_pure_gs.gs:11	cstr_len	(p:int) -> int	buf	Return length of a NUL-terminated C string.
 scripts/pure-gs/gs_build_pure_gs.gs:16	copy_ptr_step	(acc:int, i:int, b:int) -> int	buf	Iteration step copying one byte from raw pointer to buffer offset.
 scripts/pure-gs/gs_build_pure_gs.gs:23	copy_from_buf_step	(acc:int, i:int, b:int) -> int	buf	Iteration step copying one byte between offsets inside buffer.
@@ -5878,8 +5879,9 @@ scripts/pure-gs/gs_build_pure_gs.gs:191	load_env_value	(b:int, klen:int, dst_off
 scripts/pure-gs/gs_build_pure_gs.gs:215	arg1_is	(b:int, lit:int, llen:int) -> int	buf	Return 1 if first CLI argument matches the given literal string.
 scripts/pure-gs/gs_build_pure_gs.gs:220	pack_fwd_step	(acc:int, i:int, b:int) -> int	buf	Iteration step packing forwarded CLI argument pointers.
 scripts/pure-gs/gs_build_pure_gs.gs:227	do_selftest	(b:int) -> int	write, exit_group, buf	Run self-test validating build wrapper path and arg helpers.
-scripts/pure-gs/gs_build_pure_gs.gs:245	print_usage_exit	(b:int, a0len:int) -> int	write, exit_group	Print usage text and exit.
-scripts/pure-gs/gs_build_pure_gs.gs:253	main	(x:int) -> int	mmap, openat, read, write, close, execve, exit_group	Run pure-GS build orchestrator CLI.
+scripts/pure-gs/gs_build_pure_gs.gs:244	gp_stderr_fd	() -> int	-	Returns stderr file descriptor (2) for multi-part diagnostic writes.
+scripts/pure-gs/gs_build_pure_gs.gs:248	print_usage_exit	(b:int, a0len:int) -> int	write, exit_group	Print usage text and exit.
+scripts/pure-gs/gs_build_pure_gs.gs:256	main	(x:int) -> int	mmap, openat, read, write, close, execve, exit_group	Run pure-GS build orchestrator CLI.
 scripts/pure-gs/gs_cap_bpf_apps_policy.gs:5	w22_gs_cap_bpf_apps_policy_370239_fx_write	(fd:int, buf:int, n:int) -> int	write	Write n bytes to fd.
 scripts/pure-gs/gs_cap_bpf_apps_policy.gs:9	w22_gs_cap_bpf_apps_policy_370239_emit_str	(b:int, off:int, len:int, rc:int) -> int	write	Write message slice and return rc.
 scripts/pure-gs/gs_cap_bpf_apps_policy.gs:14	w22_gs_cap_bpf_apps_policy_370239_is_0_0	(b:int) -> int	-	Write literal "GS_CAP_BPF_APPS_".
@@ -5928,37 +5930,38 @@ scripts/pure-gs/gs_check_phase0_moratorium.gs:161	w22_gs_check_phase0_moratorium
 scripts/pure-gs/gs_check_phase0_moratorium.gs:189	w22_gs_check_phase0_moratorium_73b8b2_fmt_u64_rev_step	(acc:int, k:int, b:int) -> int	-	Extracts one decimal digit in reverse order for unsigned 64-bit formatting.
 scripts/pure-gs/gs_check_phase0_moratorium.gs:202	fmt_u64_rev_copy	(acc:int, k:int, b:int) -> int	-	Copies reversed decimal digits into canonical left-to-right order.
 scripts/pure-gs/gs_check_phase0_moratorium.gs:209	w22_gs_check_phase0_moratorium_73b8b2_fmt_u64	(b:int, dst_off:int, v:int) -> int	-	Formats unsigned integer v as decimal ASCII inside buffer b.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:221	report_block	(b:int, off:int, n:int) -> int	write	Prints a moratorium violation line for a blocked path.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:229	report_fail_count	(b:int, bad:int) -> int	write, mem	Prints summary failure count of moratorium violations.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:238	report_ok	(x:int) -> int	write	Prints phase-0 moratorium PASS summary line.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:244	check_line	(b:int, off:int, n:int, bad:int) -> int	write, mem	Evaluates one changed file path line against moratorium rules.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:252	w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step	(acc:int, pos:int, b:int) -> int	write, mem	Splits input buffer into newline-delimited path lines and checks each.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:268	w22_gs_check_phase0_moratorium_73b8b2_read_all_step	(acc:int, k:int, b:int) -> int	read, write, mem	Reads one chunk from file descriptor into buffer b until EOF or cap.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:279	check_fd	(fd:int, b:int) -> int	read, write, mem	Reads changed paths from file descriptor fd and verifies moratorium rules.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:288	put_c	(b:int, off:int, c:int) -> int	-	Writes one byte literal into the self-test staging buffer.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:291	st_hdr	(b:int) -> int	-	Stages self-test fixture for pure-GS header matching.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:296	st_elim	(b:int) -> int	-	Stages self-test fixture for eliminated legacy pattern.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:301	st_cb	(b:int) -> int	-	Stages self-test fixture for callback/foreign path check.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:306	st_sc	(b:int) -> int	-	Stages self-test fixture for script path check.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:311	st_elf1	(b:int) -> int	-	Stages first tracked ELF self-test path fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:316	st_elf2	(b:int) -> int	-	Stages second tracked ELF self-test path fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:321	st_seed	(b:int) -> int	-	Stages bootstrap gs-seed ELF self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:326	st_seed_sha	(b:int) -> int	-	Stages bootstrap SHA256SUMS self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:331	st_gitignore	(b:int) -> int	-	Stages .gitignore self-test path fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:336	st_self	(b:int) -> int	-	Stages self-path moratorium exemption fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:341	st_stdio	(b:int) -> int	-	Stages MCP stdio path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:347	st_std_gate	(b:int) -> int	-	Stages std gate path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:353	st_parts_dir	(b:int) -> int	-	Stages parts directory path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:359	st_mcpbak	(b:int) -> int	-	Stages MCP backup path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:365	st_py	(b:int) -> int	-	Stages forbidden .py path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:371	st_sh	(b:int) -> int	-	Stages forbidden .sh path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:377	st_evo_ok	(b:int) -> int	-	Stages allowed evolution path self-test fixture.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:383	run_self_test	(b:int) -> int	write, fs_ro, mem	Runs all built-in phase-0 moratorium self-test assertions.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:399	w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg	(p:int) -> int	buf	Returns 1 if CLI argument requests --selftest.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:405	is_checklist_arg	(p:int) -> int	buf	Returns 1 if CLI argument requests checklist mode.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:411	is_base_arg	(p:int) -> int	buf	Returns 1 if CLI argument specifies a --base git reference.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:417	run_git_diff_check	(b:int, is_base:int, ref_ptr:int) -> int	proc, read, write, close, mem	Runs git diff against base ref and validates every changed path.
-scripts/pure-gs/gs_check_phase0_moratorium.gs:456	main	(x:int) -> int	write, read, close, proc, mmap, exit_group	Entrypoint dispatching --selftest, stdin check, or git-diff moratorium gate.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:220	pm_stderr_fd	() -> int	-	Returns stderr file descriptor (2) for structured moratorium diagnostics.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:224	report_block	(b:int, off:int, n:int) -> int	write	Prints a moratorium violation line for a blocked path.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:232	report_fail_count	(b:int, bad:int) -> int	write, mem	Prints summary failure count of moratorium violations.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:241	report_ok	(x:int) -> int	write	Prints phase-0 moratorium PASS summary line.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:247	check_line	(b:int, off:int, n:int, bad:int) -> int	write, mem	Evaluates one changed file path line against moratorium rules.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:255	w22_gs_check_phase0_moratorium_73b8b2_scan_buf_step	(acc:int, pos:int, b:int) -> int	write, mem	Splits input buffer into newline-delimited path lines and checks each.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:271	w22_gs_check_phase0_moratorium_73b8b2_read_all_step	(acc:int, k:int, b:int) -> int	read, write, mem	Reads one chunk from file descriptor into buffer b until EOF or cap.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:282	check_fd	(fd:int, b:int) -> int	read, write, mem	Reads changed paths from file descriptor fd and verifies moratorium rules.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:291	put_c	(b:int, off:int, c:int) -> int	-	Writes one byte literal into the self-test staging buffer.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:294	st_hdr	(b:int) -> int	-	Stages self-test fixture for pure-GS header matching.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:299	st_elim	(b:int) -> int	-	Stages self-test fixture for eliminated legacy pattern.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:304	st_cb	(b:int) -> int	-	Stages self-test fixture for callback/foreign path check.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:309	st_sc	(b:int) -> int	-	Stages self-test fixture for script path check.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:314	st_elf1	(b:int) -> int	-	Stages first tracked ELF self-test path fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:319	st_elf2	(b:int) -> int	-	Stages second tracked ELF self-test path fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:324	st_seed	(b:int) -> int	-	Stages bootstrap gs-seed ELF self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:329	st_seed_sha	(b:int) -> int	-	Stages bootstrap SHA256SUMS self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:334	st_gitignore	(b:int) -> int	-	Stages .gitignore self-test path fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:339	st_self	(b:int) -> int	-	Stages self-path moratorium exemption fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:344	st_stdio	(b:int) -> int	-	Stages MCP stdio path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:350	st_std_gate	(b:int) -> int	-	Stages std gate path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:356	st_parts_dir	(b:int) -> int	-	Stages parts directory path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:362	st_mcpbak	(b:int) -> int	-	Stages MCP backup path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:368	st_py	(b:int) -> int	-	Stages forbidden .py path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:374	st_sh	(b:int) -> int	-	Stages forbidden .sh path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:380	st_evo_ok	(b:int) -> int	-	Stages allowed evolution path self-test fixture.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:386	run_self_test	(b:int) -> int	write, fs_ro, mem	Runs all built-in phase-0 moratorium self-test assertions.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:402	w22_gs_check_phase0_moratorium_73b8b2_is_selftest_arg	(p:int) -> int	buf	Returns 1 if CLI argument requests --selftest.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:408	is_checklist_arg	(p:int) -> int	buf	Returns 1 if CLI argument requests checklist mode.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:414	is_base_arg	(p:int) -> int	buf	Returns 1 if CLI argument specifies a --base git reference.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:420	run_git_diff_check	(b:int, is_base:int, ref_ptr:int) -> int	proc, read, write, close, mem	Runs git diff against base ref and validates every changed path.
+scripts/pure-gs/gs_check_phase0_moratorium.gs:459	main	(x:int) -> int	write, read, close, proc, mmap, exit_group	Entrypoint dispatching --selftest, stdin check, or git-diff moratorium gate.
 scripts/pure-gs/gs_cli_sweep_check.gs:18	w22_gs_cli_sweep_check_9c27ee_load_i32	(p:int) -> int	-	W22 gs cli sweep check 9c27ee load i32 (p) -> int.
 scripts/pure-gs/gs_cli_sweep_check.gs:22	w29_cli_sweep__cstrlen	(p:int) -> int	-	W29 cli sweep cstrlen (p) -> int via std/slice.gs.
 scripts/pure-gs/gs_cli_sweep_check.gs:25	w22_gs_cli_sweep_check_9c27ee_cstreq	(a:int, b:int) -> int	-	W22 gs cli sweep check 9c27ee cstreq (a, b) -> int via std/slice.gs.

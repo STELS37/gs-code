@@ -185,7 +185,7 @@ fn w23_machine_protocol_fsm_verifier_523bfb_selftest() -> int =
   (deadlock_mask(dead_lo, 0, 4, 3) != 2 ? 10 : 0))))))))))))))))));
 
 /// CLI entry point dispatching FSM self-test, verification, or step-check modes (meta: low8=n, bits8..15=from_s, bits16..23=to_s).
-fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int =
+effect(pure) fn main(mode:int, adj_lo:int, adj_hi:int, init_m:int, term_m:int, meta:int) -> int =
   let n = meta & 255,
       from_s = (meta >> 8) & 255,
       to_s = (meta >> 16) & 255 in

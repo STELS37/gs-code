@@ -368,7 +368,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_line_step(acc:int, i:int, b:int) -> int
   let sp0 = buf_byte(mbuf, pos + 64) in
   let sp1 = buf_byte(mbuf, pos + 65) in
   (hok == 0 || sp0 != 32 || (sp1 != 32 && sp1 != 42)) ? (
-    let _e = sys_write(2, "BOT_VERIFY=FAIL reason=bad_manifest_line\n", 41) in
+    let _e = sys_write(bot_stderr_fd(), "BOT_VERIFY=FAIL reason=bad_manifest_line\n", 41) in
     (0 - 1) + ((_e + _np) & 0)
   ) : (
     let dir_ptr = rd_u64_le(vctx, 16) in
@@ -382,18 +382,18 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_line_step(acc:int, i:int, b:int) -> int
     let _z = buf_set_byte(pbuf, o1 + flen, 0) in
     let sz = bot_sha256_file(b, pbuf + ((_cp + _z) & 0)) in
     sz < 0 ? (
-      let _e0 = sys_write(2, "BOT_VERIFY=FAIL reason=missing_file file=", 41) in
+      let _e0 = sys_write(bot_stderr_fd(), "BOT_VERIFY=FAIL reason=missing_file file=", 41) in
       let _e1 = sys_write(2, mbuf + pos + 66, flen) in
-      let _e2 = sys_write(2, "
+      let _e2 = sys_write(bot_stderr_fd(), "
 ", 1) in
       (0 - 1) + ((_e0 + _e1 + _e2) & 0)
     ) : (
       let _u = wr_u64_le(b, 0, mbuf + pos) + wr_u64_le(b, 8, sctx + 240) in
       let eq = iterate(bot_hex_eq_step, 64 + (_u & 0), 1, b) in
       eq == 0 ? (
-        let _e0 = sys_write(2, "BOT_VERIFY=FAIL reason=sha256_mismatch file=", 44) in
+        let _e0 = sys_write(bot_stderr_fd(), "BOT_VERIFY=FAIL reason=sha256_mismatch file=", 44) in
         let _e1 = sys_write(2, mbuf + pos + 66, flen) in
-        let _e2 = sys_write(2, "
+        let _e2 = sys_write(bot_stderr_fd(), "
 ", 1) in
         (0 - 1) + ((_e0 + _e1 + _e2) & 0)
       ) : (acc + 1)
@@ -406,7 +406,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_verify_manifest(b:int, dir_ptr:int, manifest_p
   let vctx = b + 3072 in
   let mlen = bslice_read_file_small(manifest_ptr, mbuf, 65500) in
   mlen < 0 ? (
-    let _e = sys_write(2, "BOT_VERIFY=FAIL reason=manifest_unreadable\n", 43) in
+    let _e = sys_write(bot_stderr_fd(), "BOT_VERIFY=FAIL reason=manifest_unreadable\n", 43) in
     (0 - 1) + (_e & 0)
   ) : (
     let _u = wr_u64_le(vctx, 0, 0) + wr_u64_le(vctx, 8, mlen) + wr_u64_le(vctx, 16, dir_ptr) in
@@ -499,7 +499,7 @@ effect(fs_rw, mmap) fn bot_selftest(b:int) -> int =
     let _w = sys_write(1, "BOT_SELFTEST=PASS sha256_abc=OK sha256_empty=OK rename_exchange_flag=2 fallback_policy=signed_copy_only\n", 104) in
     sys_exit(0 + (_w & 0))
   ) : (
-    let _w = sys_write(2, "BOT_SELFTEST=FAIL\n", 18) in
+    let _w = sys_write(bot_stderr_fd(), "BOT_SELFTEST=FAIL\n", 18) in
     sys_exit(1 + (_w & 0))
   );
 
@@ -512,7 +512,7 @@ effect(mmap) fn bot_pack_build_argv_step(acc:int, i:int, b:int) -> int =
 /// Runs two deterministic seed compilations and fails unless output SHA-256 matches.
 effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int =
   argc < 5 ? (
-    let _w = sys_write(2, "BOT_BUILD=FAIL reason=missing_args\n", 35) in
+    let _w = sys_write(bot_stderr_fd(), "BOT_BUILD=FAIL reason=missing_args\n", 35) in
     sys_exit(2 + (_w & 0))
   ) : (
     let sctx = b + 1024 in
@@ -534,7 +534,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int 
     let _an1 = wr_u64_le(argv, (4 + extra_cap) * 8, 0) in
     let rc1 = bot_exec_wait(b + ((_pk1 + _an1) & 0)) in
     rc1 != 0 ? (
-      let _w = sys_write(2, "BOT_BUILD=FAIL pass=1\n", 22) in
+      let _w = sys_write(bot_stderr_fd(), "BOT_BUILD=FAIL pass=1\n", 22) in
       sys_exit(1 + (_w & 0))
     ) : (
       let sz1 = bot_sha256_file(b, out1) in
@@ -542,14 +542,14 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int 
       let _a2 = wr_u64_le(argv, 24, det2_path + (_dp1 & 0)) in
       let rc2 = bot_exec_wait(b + ((_a2 + _cp_h1) & 0)) in
       rc2 != 0 ? (
-        let _w = sys_write(2, "BOT_BUILD=FAIL pass=2\n", 22) in
+        let _w = sys_write(bot_stderr_fd(), "BOT_BUILD=FAIL pass=2\n", 22) in
         sys_exit(1 + (_w & 0))
       ) : (
         let sz2 = bot_sha256_file(b, det2_path) in
         let _ue = wr_u64_le(b, 0, b + 256) + wr_u64_le(b, 8, sctx + 240) in
         let eq = iterate(bot_hex_eq_step, 64 + (_ue & 0), 1, b) in
         (sz1 < 0 || sz2 != sz1 || eq != 1) ? (
-          let _w = sys_write(2, "BOT_BUILD=FAIL reason=nondeterministic\n", 39) in
+          let _w = sys_write(bot_stderr_fd(), "BOT_BUILD=FAIL reason=nondeterministic\n", 39) in
           sys_exit(1 + (_w & 0))
         ) : (
           let _w0 = sys_write(1, "BOT_BUILD=PASS det=2/2 sha256=", 30) in
@@ -567,7 +567,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_build_det(b:int, argc:int) -> int 
 /// Atomically swaps the active runtime directory pointer to a verified staged directory.
 effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
   argc < 5 ? (
-    let _w = sys_write(2, "BOT_SWAP=FAIL reason=missing_args\n", 34) in
+    let _w = sys_write(bot_stderr_fd(), "BOT_SWAP=FAIL reason=missing_args\n", 34) in
     sys_exit(2 + (_w & 0))
   ) : (
     let lit = b + 5120 in
@@ -580,7 +580,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
     let _om1 = bot_put_sums(pbuf, om0) in
     let cnt = bot_verify_manifest(b, staged_ptr, pbuf + (_om1 & 0)) in
     cnt <= 0 ? (
-      let _w = sys_write(2, "BOT_SWAP=FAIL reason=staged_manifest_failed\n", 44) in
+      let _w = sys_write(bot_stderr_fd(), "BOT_SWAP=FAIL reason=staged_manifest_failed\n", 44) in
       sys_exit(1 + (_w & 0))
     ) : (
       let oa0 = bot_append_cstr(b, active_dir, 0, rt_ptr) in
@@ -589,7 +589,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
       sw < 0 ? (
         let sw0 = sys_renameat2(0 - 100, staged_ptr, 0 - 100, active_dir, 0) in
         sw0 < 0 ? (
-          let _w = sys_write(2, "BOT_SWAP=FAIL reason=renameat2_failed\n", 38) in
+          let _w = sys_write(bot_stderr_fd(), "BOT_SWAP=FAIL reason=renameat2_failed\n", 38) in
           sys_exit(1 + (_w & 0))
         ) : (
           let _ln = bot_put_none(lit, 0) in
@@ -620,7 +620,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_atomic_swap(b:int, argc:int) -> int =
 /// Reverts the active runtime directory pointer to the recorded previous directory.
 effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
   argc < 3 ? (
-    let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=missing_args\n", 38) in
+    let _w = sys_write(bot_stderr_fd(), "BOT_ROLLBACK=FAIL reason=missing_args\n", 38) in
     sys_exit(2 + (_w & 0))
   ) : (
     let lit = b + 5120 in
@@ -634,7 +634,7 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
     let _of1 = bot_put_state(pfinal, of0) in
     let mlen = bslice_read_file_small(pfinal + (_of1 & 0), mbuf, 4096) in
     mlen <= 0 ? (
-      let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=state_missing\n", 39) in
+      let _w = sys_write(bot_stderr_fd(), "BOT_ROLLBACK=FAIL reason=state_missing\n", 39) in
       sys_exit(1 + (_w & 0))
     ) : (
       let _kp = bot_put_key_prev(lit, 0) in
@@ -642,14 +642,14 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
       let _kc = bot_put_key_cur(lit, 64) in
       let _clen = bot_extract_kv(b, mlen, lit + 64 + (_kc & 0), cur_commit) in
       plen <= 0 ? (
-        let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=no_previous_dir\n", 41) in
+        let _w = sys_write(bot_stderr_fd(), "BOT_ROLLBACK=FAIL reason=no_previous_dir\n", 41) in
         sys_exit(1 + (_w & 0))
       ) : (
         let oa0 = bot_append_cstr(b, active_dir, 0, rt_ptr) in
         let _oa1 = bot_put_bin(active_dir, oa0) in
         let sw = sys_renameat2(0 - 100, prev_dir, 0 - 100, active_dir + (_oa1 & 0), 2) in
         sw < 0 ? (
-          let _w = sys_write(2, "BOT_ROLLBACK=FAIL reason=rename_exchange_failed\n", 48) in
+          let _w = sys_write(bot_stderr_fd(), "BOT_ROLLBACK=FAIL reason=rename_exchange_failed\n", 48) in
           sys_exit(1 + (_w & 0))
         ) : (
           let _lr = bot_put_rollback(lit, 128) in
@@ -665,6 +665,9 @@ effect(fs_ro, fs_rw, mmap) fn bot_rollback(b:int, argc:int) -> int =
       )
     )
   );
+
+/// Returns stderr file descriptor (2) for structured build diagnostics.
+fn bot_stderr_fd() -> int = 2;
 
 /// Entry point dispatching --self-test, --verify-manifest, --build, --atomic-swap, and --rollback.
 effect(fs_ro, fs_rw, time, proc, mmap) fn main(x:int) -> int =
@@ -691,7 +694,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn main(x:int) -> int =
     bot_is_swap(cmd) == 1 ? bot_atomic_swap(b, ac) :
     bot_is_rollback(cmd) == 1 ? bot_rollback(b, ac) :
     (
-      let _w = sys_write(2, "BOT_ERR=unknown_cmd\n", 20) in
+      let _w = sys_write(bot_stderr_fd(), "BOT_ERR=unknown_cmd\n", 20) in
       sys_exit(2 + (_w & 0))
     )
   );

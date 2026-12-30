@@ -66,7 +66,7 @@ fn w23_p5_suite_gate_cfbe17_selftest() -> int =
   (passed_suites(1, 0, 1, 0) != 2 ? 10 : 0)))))))))))));
 
 /// Entry point evaluating the pillar-5 suite gate in the requested mode (meta: low16=sha_entries_ok, bit16=zero_libc_ok, bit17=tamper_detected).
-fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int =
+effect(pure) fn main(mode:int, law_ok:int, fsm_ok:int, replay_ok:int, enum_ok:int, meta:int) -> int =
   let sha_entries_ok = meta & 65535,
       flags = (meta >> 16) in
   mode == 0 ? w23_p5_suite_gate_cfbe17_selftest() :
