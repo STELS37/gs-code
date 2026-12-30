@@ -25277,28 +25277,28 @@ tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:75	abg_hex_step	(val:int, i:int, o
 tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:82	abg_write_hex64	(out:int, off:int, val:int) -> int	buf	Write 16 lowercase hex chars of 64-bit val into out[off..off+16].
 tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:87	abg_write_u32	(out:int, off:int, v:int) -> int	buf	Write unsigned integer decimal (0..999) into out at off, returning bytes written.
 tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:100	abg_match_leaks_at	(buf:int, pos:int, rem:int) -> int	buf	Match internal leak markers at buf[pos] with rem bytes remaining.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:129	abg_leak_step	(found:int, i:int, buf:int, start:int, len:int) -> int	buf	Step scanner for internal leak markers inside an empty-project bundle.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:134	abg_check_leaks	(buf:int, start:int, len:int) -> int	buf	Scan buf[start..start+len] for internal repo/host leaks.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:139	abg_tasklink_step	(st:int, i:int, buf:int, t_off:int, rm_max:int) -> int	buf	Step validator for roadmap<->tasks links: packs (orphan_flag<<32) | open_count.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:149	abg_check_task_links	(buf:int, t_off:int, t_cnt:int, rm_max:int) -> int	buf	Validate all task link records against rm_max roadmap slots.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:154	abg_fail_short	() -> int	write	Emit FAIL line for short input.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:159	abg_fail_budget	() -> int	write	Emit FAIL line for header budget violation.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:164	abg_fail_missing_cp	() -> int	write	Emit FAIL line for missing or oversized fn-cards / error-playbook.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:169	abg_fail_missing_man	() -> int	write	Emit FAIL line for missing or oversized project-manifest.v2.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:174	abg_fail_v2	() -> int	write	Emit FAIL line for invalid atlas.v2.bin header or truncated buffer.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:179	abg_fail_goals	() -> int	write	Emit FAIL line for goals_count mismatch between frame and atlas.v2 header[60..64).
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:184	abg_fail_leak	() -> int	write	Emit FAIL line for internal leak in empty SDK bundle.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:189	abg_fail_cards	() -> int	write	Emit FAIL line for fn-cards hash drift.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:194	abg_fail_play	() -> int	write	Emit FAIL line for error-playbook hash drift.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:199	abg_fail_man	() -> int	write	Emit FAIL line for project-manifest.v2 hash drift.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:204	abg_fail_orphan	() -> int	write	Emit FAIL line for orphaned task-to-roadmap reference.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:209	abg_fail_open_mismatch	() -> int	write	Emit FAIL line for open task count mismatch.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:214	abg_put_hdr_prefix	(out:int) -> int	buf	Write static PASS prefix "AGENT_BOOT_TASKLINK=PASS hdr_fnv=" (33 B) into out[0..33].
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:224	abg_put_suffix	(out:int, off:int, open_n:int, goals_n:int) -> int	buf	Write goals + NEXT_ACTION suffix into out[off..] and return total line length.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:244	abg_emit_pass	(out:int, hdr_h:int, v2_h:int, cards_h:int, play_h:int, man_h:int) -> int	write, buf	Emit PASS line in a single sys_write syscall using out[0..256].
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:268	abg_check_all_leaks	(buf:int, hdr_len:int, c_off:int, c_len:int, p_off:int, m_off:int) -> int	buf	Check empty-mode leaks across header, fn-cards, error-playbook, and project-manifest.v2.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:278	abg_verify_and_emit	(buf:int, out:int, hdr_len:int, v2_off:int, v2_len:int, c_off:int) -> int	write, buf	Verify hashes, roadmap<->tasks links, and emit PASS/FAIL with goals + NEXT_ACTION.
-tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:310	main	() -> int	read, write, mmap	Single-pass zero-libc O32 boot gate with roadmap<->tasks + goals_count header check.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:130	abg_leak_step	(found:int, i:int, buf:int, start:int, len:int) -> int	buf	Step scanner for internal leak markers inside an empty-project bundle.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:135	abg_check_leaks	(buf:int, start:int, len:int) -> int	buf	Scan buf[start..start+len] for internal repo/host leaks.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:140	abg_tasklink_step	(st:int, i:int, buf:int, t_off:int, rm_max:int) -> int	buf	Step validator for roadmap<->tasks links: packs (orphan_flag<<32) | open_count.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:150	abg_check_task_links	(buf:int, t_off:int, t_cnt:int, rm_max:int) -> int	buf	Validate all task link records against rm_max roadmap slots.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:155	abg_fail_short	() -> int	write	Emit FAIL line for short input.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:160	abg_fail_budget	() -> int	write	Emit FAIL line for header budget violation.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:165	abg_fail_missing_cp	() -> int	write	Emit FAIL line for missing or oversized fn-cards / error-playbook.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:170	abg_fail_missing_man	() -> int	write	Emit FAIL line for missing or oversized project-manifest.v2.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:175	abg_fail_v2	() -> int	write	Emit FAIL line for invalid atlas.v2.bin header or truncated buffer.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:180	abg_fail_goals	() -> int	write	Emit FAIL line for goals_count mismatch between frame and atlas.v2 header[60..64).
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:185	abg_fail_leak	() -> int	write	Emit FAIL line for internal leak in empty SDK bundle.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:190	abg_fail_cards	() -> int	write	Emit FAIL line for fn-cards hash drift.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:195	abg_fail_play	() -> int	write	Emit FAIL line for error-playbook hash drift.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:200	abg_fail_man	() -> int	write	Emit FAIL line for project-manifest.v2 hash drift.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:205	abg_fail_orphan	() -> int	write	Emit FAIL line for orphaned task-to-roadmap reference.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:210	abg_fail_open_mismatch	() -> int	write	Emit FAIL line for open task count mismatch.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:215	abg_put_hdr_prefix	(out:int) -> int	buf	Write static PASS prefix "AGENT_BOOT_TASKLINK=PASS hdr_fnv=" (33 B) into out[0..33].
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:225	abg_put_suffix	(out:int, off:int, open_n:int, goals_n:int) -> int	buf	Write goals + NEXT_ACTION suffix into out[off..] and return total line length.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:245	abg_emit_pass	(out:int, hdr_h:int, v2_h:int, cards_h:int, play_h:int, man_h:int) -> int	write, buf	Emit PASS line in a single sys_write syscall using out[0..256].
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:269	abg_check_all_leaks	(buf:int, hdr_len:int, c_off:int, c_len:int, p_off:int, m_off:int) -> int	buf	Check empty-mode leaks across header, fn-cards, error-playbook, and project-manifest.v2.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:279	abg_verify_and_emit	(buf:int, out:int, hdr_len:int, v2_off:int, v2_len:int, c_off:int) -> int	write, buf	Verify hashes, roadmap<->tasks links, and emit PASS/FAIL with goals + NEXT_ACTION.
+tools/gs-atlas/gs_tasklink_goals_boot_gate.gs:311	main	() -> int	read, write, mmap	Single-pass zero-libc O32 boot gate with roadmap<->tasks + goals_count header check.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:24	pb	(b:int, off:int, v:int) -> int	-	Implements pb.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:29	wr64_ret	(b:int, v:int) -> int	buf	Implements wr64 ret.
 tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs:35	emit_i64	(b:int, v:int) -> int	write, buf	Emits i64.

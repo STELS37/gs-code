@@ -98,31 +98,32 @@ fn abg_write_u32(out:int, off:int, v:int) -> int =
 /// Match internal leak markers at buf[pos] with rem bytes remaining.
 effect(mmap)
 fn abg_match_leaks_at(buf:int, pos:int, rem:int) -> int =
-  let b0 = buf_byte(buf, pos) & 255 in
+  let kp = buf + pos in
+  let b0 = buf_byte(kp, 0) & 255 in
   (b0 == 47 && rem >= 12 &&
-   buf_byte(buf, pos + 1) == 118 && buf_byte(buf, pos + 2) == 97 &&
-   buf_byte(buf, pos + 3) == 114 && buf_byte(buf, pos + 4) == 47 &&
-   buf_byte(buf, pos + 5) == 108 && buf_byte(buf, pos + 6) == 105 &&
-   buf_byte(buf, pos + 7) == 98 && buf_byte(buf, pos + 8) == 47 &&
-   buf_byte(buf, pos + 9) == 103 && buf_byte(buf, pos + 10) == 115 &&
-   buf_byte(buf, pos + 11) == 100) ? 1 :
+   buf_byte(kp, 1) == 118 && buf_byte(kp, 2) == 97 &&
+   buf_byte(kp, 3) == 114 && buf_byte(kp, 4) == 47 &&
+   buf_byte(kp, 5) == 108 && buf_byte(kp, 6) == 105 &&
+   buf_byte(kp, 7) == 98 && buf_byte(kp, 8) == 47 &&
+   buf_byte(kp, 9) == 103 && buf_byte(kp, 10) == 115 &&
+   buf_byte(kp, 11) == 100) ? 1 :
   (b0 == 97 && rem >= 13 &&
-   buf_byte(buf, pos + 1) == 116 && buf_byte(buf, pos + 2) == 108 &&
-   buf_byte(buf, pos + 3) == 97 && buf_byte(buf, pos + 4) == 115 &&
-   buf_byte(buf, pos + 5) == 45 && buf_byte(buf, pos + 6) == 114 &&
-   buf_byte(buf, pos + 7) == 111 && buf_byte(buf, pos + 8) == 97 &&
-   buf_byte(buf, pos + 9) == 100 && buf_byte(buf, pos + 10) == 109 &&
-   buf_byte(buf, pos + 11) == 97 && buf_byte(buf, pos + 12) == 112) ? 1 :
+   buf_byte(kp, 1) == 116 && buf_byte(kp, 2) == 108 &&
+   buf_byte(kp, 3) == 97 && buf_byte(kp, 4) == 115 &&
+   buf_byte(kp, 5) == 45 && buf_byte(kp, 6) == 114 &&
+   buf_byte(kp, 7) == 111 && buf_byte(kp, 8) == 97 &&
+   buf_byte(kp, 9) == 100 && buf_byte(kp, 10) == 109 &&
+   buf_byte(kp, 11) == 97 && buf_byte(kp, 12) == 112) ? 1 :
   (b0 == 100 && rem >= 7 &&
-   buf_byte(buf, pos + 1) == 101 && buf_byte(buf, pos + 2) == 51 &&
-   buf_byte(buf, pos + 3) == 45 && buf_byte(buf, pos + 4) == 103 &&
-   buf_byte(buf, pos + 5) == 115 && buf_byte(buf, pos + 6) == 45) ? 1 :
+   buf_byte(kp, 1) == 101 && buf_byte(kp, 2) == 51 &&
+   buf_byte(kp, 3) == 45 && buf_byte(kp, 4) == 103 &&
+   buf_byte(kp, 5) == 115 && buf_byte(kp, 6) == 45) ? 1 :
   (b0 == 114 && rem >= 11 &&
-   buf_byte(buf, pos + 1) == 111 && buf_byte(buf, pos + 2) == 97 &&
-   buf_byte(buf, pos + 3) == 100 && buf_byte(buf, pos + 4) == 109 &&
-   buf_byte(buf, pos + 5) == 97 && buf_byte(buf, pos + 6) == 112 &&
-   buf_byte(buf, pos + 7) == 46 && buf_byte(buf, pos + 8) == 116 &&
-   buf_byte(buf, pos + 9) == 115 && buf_byte(buf, pos + 10) == 118) ? 1 : 0;
+   buf_byte(kp, 1) == 111 && buf_byte(kp, 2) == 97 &&
+   buf_byte(kp, 3) == 100 && buf_byte(kp, 4) == 109 &&
+   buf_byte(kp, 5) == 97 && buf_byte(kp, 6) == 112 &&
+   buf_byte(kp, 7) == 46 && buf_byte(kp, 8) == 116 &&
+   buf_byte(kp, 9) == 115 && buf_byte(kp, 10) == 118) ? 1 : 0;
 
 /// Step scanner for internal leak markers inside an empty-project bundle.
 effect(mmap)
