@@ -1,32 +1,44 @@
-/// Pure-GS zero-libc rewrite of /usr/local/bin/gs-run-isolated (Goal #4 Wave 2, salt 297000).
+/// Pure-GS zero-libc rewrite of /usr/local/bin/gs-run-isolated (Goal #4 Wave 2 parity, salt 297710).
 /// Usage: gs-run-isolated <atlas|gs|myvpn|sandbox> [--dry-run] [--ttl <seconds>] -- <command...>
-/// Creates /var/tmp/gs-runs/<class>/run-XXXXXX, writes .owner.json with UTC ISO-8601 timestamp,
-/// sets TMPDIR/TEMP/TMP in child envp, execves target command, and unlinks/rmdirs on exit.
+/// Closes all 4 swap-check gaps from 297600:
+///   1. Full caller envp passthrough via /proc/self/environ (overriding TMPDIR/TEMP/TMP, preserving PATH).
+///   2. Iterative recursive directory cleanup via sys_getdents64 + sys_unlinkat (zero shell rm).
+///   3. Parent SIGINT/SIGTERM trap safety (SIG_IGN installed before fork, restored in child before exec) so cleanup runs.
+///   4. Reject trailing bare --ttl without value with rc=1 (matching live Bash shift 2 under set -e).
 /// Zero libc, strict W^X ELF64, DET=2/2, fn params <= 6, iterate() nargs <= 6.
 
-// Arena layout (65536 bytes):
-//   0..255      : loop scratch state slots (u64)
-//   256..319    : itoa reverse buffer
-//   320..351    : clock_gettime timespec (sec, nsec)
-//   352..383    : wait4 status
-//   512..639    : class string
-//   640..767    : class_dir (/var/tmp/gs-runs/<class>)
-//   768..895    : session_dir (<class_dir>/run-<hex6>)
-//   896..1023   : owner_path (<session_dir>/.owner.json)
-//   1024..1535  : scratch literal / output format buffer
-//   1536..2047  : .owner.json body buffer
-//   2048..2559  : resolved exec path buffer
-//   2560..3071  : env string TMPDIR=<session_dir>
-//   3072..3583  : env string TEMP=<session_dir>
-//   3584..4095  : env string TMP=<session_dir>
-//   4096..4607  : env string PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-//   4608..4735  : envp pointer array (5 u64 entries)
-//   5120..5631  : argv pointer array (up to 63 args + NULL)
-//   8192..40959 : copied argv strings (64 slots x 512 bytes)
+// Arena layout (262144 bytes):
+//   0..255        : loop scratch state slots (u64)
+//   256..319      : itoa reverse buffer
+//   320..351      : clock_gettime timespec (sec, nsec)
+//   352..383      : wait4 status
+//   384..511      : sigaction structs (act=384, old_int=416, old_term=448)
+//   512..639      : class string
+//   640..767      : class_dir (/var/tmp/gs-runs/<class>)
+//   768..895      : session_dir (<class_dir>/run-<hex6>)
+//   896..1023     : owner_path (<session_dir>/.owner.json)
+//   1024..1535    : scratch literal buffer
+//   1536..2047    : .owner.json / dryrun output buffer
+//   2048..2559    : resolved exec path buffer
+//   2560..3071    : TMPDIR=<session_dir>
+//   3072..3583    : TEMP=<session_dir>
+//   3584..4095    : TMP=<session_dir>
+//   4096..4607    : default PATH=...
+//   4608..8191    : envp pointer array (up to 440 entries + NULL)
+//   8192..8703    : argv pointer array (up to 63 args + NULL)
+//   8704..41471   : copied argv strings (64 slots x 512 bytes)
+//   41472..41983  : rm_child scratch path
+//   65536..196607 : /proc/self/environ buffer (128 KiB)
+//   196608..212991: getdents64 buffer (16 KiB)
+//   212992..262143: recursive cleanup dir stack (up to 96 entries x 512 bytes, top@slot 24)
 
 /// Read one unsigned byte from arena[off].
 effect(mmap) fn ri_rd8(b: int, off: int) -> int =
   (buf_u64(b, off & (0 - 8)) >> ((off & 7) * 8)) & 255;
+
+/// Read one unsigned 16-bit LE integer from arena[off].
+effect(mmap) fn ri_rd16(b: int, off: int) -> int =
+  ri_rd8(b, off) | (ri_rd8(b, off + 1) << 8);
 
 /// Overwrite one byte at arena[off] via masked 8-byte RMW.
 effect(mmap) fn ri_wr8(b: int, off: int, val: int) -> int =
@@ -116,7 +128,7 @@ effect(mmap) fn ri_atoi_step(b: int, i: int) -> int =
   (c < 48 || c > 57) ? ri_put64(b, 120, 1) :
   ri_put64(b, 112, buf_u64(b, 112) * 10 + (c - 48));
 
-/// Parse decimal uint at arena[off], returning default_val if empty or non-digit.
+/// Parse decimal uint at arena[off], returning def_val if empty or non-digit.
 effect(mmap) fn ri_parse_u64(b: int, off: int, def_val: int) -> int =
   let n = ri_slen(b, off, 32) in
   n == 0 ? def_val :
@@ -371,6 +383,13 @@ effect(mmap) fn ri_str_env_path(b: int, off: int) -> int =
   let _w8 = ri_put64(b, off + 64, 110) in
   b;
 
+/// Write exact literal '/proc/self/environ' (NUL-terminated) at arena[off].
+effect(mmap) fn ri_str_proc_env(b: int, off: int) -> int =
+  let _w0 = ri_put64(b, off + 0, 7310238724270485551) in
+  let _w1 = ri_put64(b, off + 8, 8244250809394488940) in
+  let _w2 = ri_put64(b, off + 16, 28271) in
+  b;
+
 /// Write exact literal '/usr/bin/' (NUL-terminated) at arena[off].
 effect(mmap) fn ri_str_pfx_usrbin(b: int, off: int) -> int =
   let _w0 = ri_put64(b, off + 0, 7955998172649846063) in
@@ -483,7 +502,7 @@ effect(mmap) fn ri_fmt_utc(b: int, epoch: int, dst: int) -> int =
   let _dn = ri_wr8(b, dst + 20, 0) in
   20;
 
-/// Create unique session dir <class_dir>/run-<hex6> (0700), retrying on EEXIST (-17).
+/// Create unique session dir <class_dir>/run-<hex6> (0700), retrying on EEXIST.
 effect(mmap, mkdirat) fn ri_mk_session_step(b: int, i: int) -> int =
   buf_u64(b, 192) != 0 ? b :
   (let seed = buf_u64(b, 200) + i * 2654435761 in
@@ -530,8 +549,49 @@ effect(mmap, openat, write, close) fn ri_write_owner(b: int, pid: int, epoch: in
    let _c = sys_close(fd) in
    0);
 
-/// Build envp array with TMPDIR, TEMP, TMP pointing to session_dir plus standard PATH.
-effect(mmap) fn ri_build_envp(b: int) -> int =
+/// Return 1 if env entry at arena[off] starts with "TMPDIR=", "TEMP=", or "TMP=".
+effect(mmap) fn ri_is_tmp_env(b: int, off: int) -> int =
+  let c0 = ri_rd8(b, off) in
+  let c1 = ri_rd8(b, off + 1) in
+  let c2 = ri_rd8(b, off + 2) in
+  let c3 = ri_rd8(b, off + 3) in
+  let c4 = ri_rd8(b, off + 4) in
+  let c5 = ri_rd8(b, off + 5) in
+  let c6 = ri_rd8(b, off + 6) in
+  (c0 == 84 && c1 == 77 && c2 == 80 && c3 == 61) ? 1 :
+  ((c0 == 84 && c1 == 69 && c2 == 77 && c3 == 80 && c4 == 61) ? 1 :
+   ((c0 == 84 && c1 == 77 && c2 == 80 && c3 == 68 && c4 == 73 && c5 == 82 && c6 == 61) ? 1 : 0));
+
+/// Return 1 if env entry at arena[off] starts with "PATH=".
+effect(mmap) fn ri_is_path_env(b: int, off: int) -> int =
+  (ri_rd8(b, off) == 80 && ri_rd8(b, off + 1) == 65 && ri_rd8(b, off + 2) == 84 &&
+   ri_rd8(b, off + 3) == 72 && ri_rd8(b, off + 4) == 61) ? 1 : 0;
+
+/// Read a chunk of /proc/self/environ into arena[65536..196608].
+effect(mmap, read) fn ri_read_env_step(b: int, i: int) -> int =
+  let fd = buf_u64(b, 220) in
+  let cur = buf_u64(b, 228) in
+  let rem = 131070 - cur in
+  (fd < 0 || rem <= 0 || buf_u64(b, 236) != 0) ? b :
+  (let n = sys_read(fd, b + 65536 + cur, rem) in
+   n <= 0 ? ri_put64(b, 236, 1) : ri_put64(b, 228, cur + n));
+
+/// Scan one NUL-terminated caller env entry into envp array at arena[4608..].
+effect(mmap) fn ri_env_scan_step(b: int, i: int) -> int =
+  let pos = buf_u64(b, 208) in
+  let total = buf_u64(b, 228) in
+  let cnt = buf_u64(b, 216) in
+  (pos >= total || cnt >= 435) ? b :
+  (let off = 65536 + pos in
+   let len = ri_slen(b, off, total - pos) in
+   let skip = ri_is_tmp_env(b, off) in
+   let _hp = ri_is_path_env(b, off) != 0 ? ri_put64(b, 244, 1) : b in
+   let _add = (len > 0 && skip == 0) ?
+     (let _q = ri_put64(b, 4608 + cnt * 8, b + off) in ri_put64(b, 216, cnt + 1)) : b in
+   ri_put64(b, 208, pos + len + 1));
+
+/// Build full caller envp array overriding TMPDIR, TEMP, TMP and preserving/defaulting PATH.
+effect(mmap, openat, read, close) fn ri_build_envp(b: int) -> int =
   let sl = ri_slen(b, 768, 128) in
   let _p0 = ri_put64(b, 184, 0) in
   let _e1 = ri_str_env_tmpdir(b, 1024) in
@@ -546,21 +606,35 @@ effect(mmap) fn ri_build_envp(b: int) -> int =
   let _c1 = ri_append(b, 3584, 184, 1024, 4) in
   let _c2 = ri_append(b, 3584, 184, 768, sl) in
   let _e4 = ri_str_env_path(b, 4096) in
-  let _q0 = ri_put64(b, 4608 + 0, b + 2560) in
-  let _q1 = ri_put64(b, 4608 + 8, b + 3072) in
-  let _q2 = ri_put64(b, 4608 + 16, b + 3584) in
-  let _q3 = ri_put64(b, 4608 + 24, b + 4096) in
-  let _q4 = ri_put64(b, 4608 + 32, 0) in
+  let _pe = ri_str_proc_env(b, 1024) in
+  let fd = sys_openat(0 - 100, b + 1024, 0, 0) in
+  let _r0 = ri_put64(b, 220, fd) in
+  let _r1 = ri_put64(b, 228, 0) in
+  let _r2 = ri_put64(b, 236, 0) in
+  let _r3 = fd >= 0 ? iterate(ri_read_env_step, 16, b) : b in
+  let _cl = fd >= 0 ? sys_close(fd) : 0 in
+  let _z0 = ri_wr8(b, 65536 + buf_u64(b, 228), 0) in
+  let _s0 = ri_put64(b, 208, 0) in
+  let _s1 = ri_put64(b, 216, 0) in
+  let _s2 = ri_put64(b, 244, 0) in
+  let _sc = iterate(ri_env_scan_step, 440, b) in
+  let c0 = buf_u64(b, 216) in
+  let _q0 = ri_put64(b, 4608 + (c0 + 0) * 8, b + 2560) in
+  let _q1 = ri_put64(b, 4608 + (c0 + 1) * 8, b + 3072) in
+  let _q2 = ri_put64(b, 4608 + (c0 + 2) * 8, b + 3584) in
+  let c1 = buf_u64(b, 244) == 0 ?
+    (let _qp = ri_put64(b, 4608 + (c0 + 3) * 8, b + 4096) in c0 + 4) : (c0 + 3) in
+  let _qn = ri_put64(b, 4608 + c1 * 8, 0) in
   b + 4608;
 
-/// Copy command argv starting at cli index start_idx into arena[8192..] and pointer array arena[5120..].
+/// Copy command argv starting at cli index start_idx into arena[8704..] and ptr array arena[8192..].
 effect(mmap) fn ri_copy_cmd_step(b: int, i: int) -> int =
   let start = buf_u64(b, 208) in
-  let dst = 8192 + i * 512 in
+  let dst = 8704 + i * 512 in
   let _l = ri_copy_argv(b, start + i, dst, 500) in
-  ri_put64(b, 5120 + i * 8, b + dst);
+  ri_put64(b, 8192 + i * 8, b + dst);
 
-/// Parse flags (--dry-run, --ttl <N>, --) step across cli_argv[2..argc).
+/// Parse flags (--dry-run, --ttl <N>, --) step across cli_argv[2..argc); bare --ttl sets err=1.
 effect(mmap) fn ri_parse_flag_step(b: int, i: int) -> int =
   buf_u64(b, 216) != 0 ? b :
   (let idx = buf_u64(b, 224) in
@@ -572,59 +646,145 @@ effect(mmap) fn ri_parse_flag_step(b: int, i: int) -> int =
       (let _d = ri_put64(b, 240, 1) in ri_put64(b, 224, idx + 1)) :
     (let _ft = ri_str_flag_ttl(b, 1280) in
      ri_streq(b, 1024, 1280) != 0 ?
-       (let _n = (idx + 1 < argc) ? ri_copy_argv(b, idx + 1, 1024, 32) : 0 in
-        let tval = (idx + 1 < argc) ? ri_parse_u64(b, 1024, 7200) : 7200 in
-        let _t = ri_put64(b, 248, tval) in
-        ri_put64(b, 224, idx + 2)) :
+       (idx + 1 >= argc ?
+          (let _e = ri_put64(b, 252, 1) in ri_put64(b, 216, 1)) :
+          (let _n = ri_copy_argv(b, idx + 1, 1024, 32) in
+           let tval = ri_parse_u64(b, 1024, 7200) in
+           let _t = ri_put64(b, 248, tval) in
+           ri_put64(b, 224, idx + 2))) :
      (let _fe = ri_str_flag_end(b, 1280) in
       ri_streq(b, 1024, 1280) != 0 ?
         (let _ni = ri_put64(b, 224, idx + 1) in ri_put64(b, 216, 1)) :
       ri_put64(b, 216, 1)))));
 
+/// Return 1 if dirent name at arena[off] is "." or "..".
+effect(mmap) fn ri_is_dot(b: int, off: int) -> int =
+  let c0 = ri_rd8(b, off) in
+  let c1 = ri_rd8(b, off + 1) in
+  let c2 = ri_rd8(b, off + 2) in
+  (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
+
+/// Build child path "<dir>/<name>" at arena[41472].
+effect(mmap) fn ri_join_child(b: int, dir_off: int, name_off: int) -> int =
+  let _p = ri_put64(b, 184, 0) in
+  let dl = ri_slen(b, dir_off, 480) in
+  let _a1 = ri_append(b, 41472, 184, dir_off, dl) in
+  let _a2 = ri_append_ch(b, 41472, 184, 47) in
+  let nl = ri_slen(b, name_off, 255) in
+  let _a3 = ri_append(b, 41472, 184, name_off, nl) in
+  buf_u64(b, 184);
+
+/// Push directory path at arena[path_off] onto cleanup stack (arena[212992..]).
+effect(mmap) fn ri_rm_push(b: int, path_off: int) -> int =
+  let top = buf_u64(b, 24) in
+  top >= 96 ? b :
+  (let pl = ri_slen(b, path_off, 500) in
+   let dst = 212992 + top * 512 in
+   let _c = ri_copy_mem(b, path_off, dst, pl) in
+   let _z = ri_wr8(b, dst + pl, 0) in
+   ri_put64(b, 24, top + 1));
+
+/// Process one linux_dirent64 entry inside current directory buffer (arena[196608..]).
+effect(mmap, unlinkat) fn ri_dent_step(b: int, i: int) -> int =
+  let pos = buf_u64(b, 208) in
+  let nread = buf_u64(b, 216) in
+  pos >= nread ? b :
+  (let ent = 196608 + pos in
+   let reclen = ri_rd16(b, ent + 16) in
+   let dtype = ri_rd8(b, ent + 18) in
+   let name_off = ent + 19 in
+   let _np = ri_put64(b, 208, reclen > 0 ? (pos + reclen) : nread) in
+   ri_is_dot(b, name_off) != 0 ? b :
+   (let dir_off = buf_u64(b, 224) in
+    let _jp = ri_join_child(b, dir_off, name_off) in
+    dtype == 4 ?
+      (let _pu = ri_rm_push(b, 41472) in ri_put64(b, 232, 1)) :
+      (let urc = sys_unlinkat(0 - 100, b + 41472, 0) in
+       urc < 0 ? (let _pu = ri_rm_push(b, 41472) in ri_put64(b, 232, 1)) : b)));
+
+/// One DFS step: peek top dir on stack, unlink files or push subdirs; rmdir when empty.
+effect(mmap, openat, close, unlinkat) fn ri_rm_tree_step(b: int, i: int) -> int =
+  let top = buf_u64(b, 24) in
+  top <= 0 ? b :
+  (let dir_off = 212992 + (top - 1) * 512 in
+   let fd = sys_openat(0 - 100, b + dir_off, 65536, 0) in
+   fd < 0 ? ri_put64(b, 24, top - 1) :
+   (let nread = sys_getdents64(fd, b + 196608, 16384) in
+    let _cl = sys_close(fd) in
+    nread <= 0 ?
+      (let _rm = sys_unlinkat(0 - 100, b + dir_off, 512) in
+       ri_put64(b, 24, top - 1)) :
+      (let _p0 = ri_put64(b, 208, 0) in
+       let _p1 = ri_put64(b, 216, nread) in
+       let _p2 = ri_put64(b, 224, dir_off) in
+       let _p3 = ri_put64(b, 232, 0) in
+       let _ds = iterate(ri_dent_step, 512, b) in
+       buf_u64(b, 232) == 0 ?
+         (let _rm = sys_unlinkat(0 - 100, b + dir_off, 512) in
+          ri_put64(b, 24, top - 1)) : b)));
+
+/// Recursively remove session_dir (arena[768]) using iterative DFS (zero shell rm).
+effect(mmap, openat, close, unlinkat) fn ri_cleanup_session(b: int) -> int =
+  let _t0 = ri_put64(b, 24, 0) in
+  let _pu = ri_rm_push(b, 768) in
+  let _it = iterate(ri_rm_tree_step, 512, b) in
+  0;
+
 /// Attempt execve with explicit path or /usr/bin, /bin, /usr/local/bin fallback.
 effect(mmap, execve, exit_group) fn ri_exec_cmd(b: int, envp: int) -> int =
-  let cmd0 = 8192 in
+  let cmd0 = 8704 in
   ri_has_slash(b, cmd0, 500) != 0 ?
-    (let _e0 = sys_execve(b + cmd0, b + 5120, envp) in sys_exit(127)) :
+    (let _e0 = sys_execve(b + cmd0, b + 8192, envp) in sys_exit(127)) :
     (let cl = ri_slen(b, cmd0, 256) in
      let _p0 = ri_put64(b, 184, 0) in
      let _u1 = ri_str_pfx_usrbin(b, 1024) in
      let _a1 = ri_append(b, 2048, 184, 1024, 9) in
      let _a2 = ri_append(b, 2048, 184, cmd0, cl) in
-     let _e1 = sys_execve(b + 2048, b + 5120, envp) in
+     let _e1 = sys_execve(b + 2048, b + 8192, envp) in
      let _p1 = ri_put64(b, 184, 0) in
      let _u2 = ri_str_pfx_bin(b, 1024) in
      let _b1 = ri_append(b, 2048, 184, 1024, 5) in
      let _b2 = ri_append(b, 2048, 184, cmd0, cl) in
-     let _e2 = sys_execve(b + 2048, b + 5120, envp) in
+     let _e2 = sys_execve(b + 2048, b + 8192, envp) in
      let _p2 = ri_put64(b, 184, 0) in
      let _u3 = ri_str_pfx_ulb(b, 1024) in
      let _c1 = ri_append(b, 2048, 184, 1024, 15) in
      let _c2 = ri_append(b, 2048, 184, cmd0, cl) in
-     let _e3 = sys_execve(b + 2048, b + 5120, envp) in
+     let _e3 = sys_execve(b + 2048, b + 8192, envp) in
      sys_exit(127));
 
-/// Remove .owner.json and rmdir session_dir (zero shell rm).
-effect(mmap, unlinkat) fn ri_cleanup_session(b: int) -> int =
-  let _u1 = sys_unlinkat(0 - 100, b + 896, 0) in
-  let _u2 = sys_unlinkat(0 - 100, b + 768, 512) in
-  0;
-
-/// Spawn isolated command, wait for completion, clean up session dir, return child exit code.
-effect(proc, mmap, fork, execve, wait4, unlinkat, exit_group) fn ri_run_cmd(b: int, envp: int) -> int =
+/// Spawn isolated command with parent SIGINT/SIGTERM ignored before fork and restored in child so cleanup always runs.
+effect(proc, mmap, fork, execve, wait4, openat, close, unlinkat, exit_group) fn ri_run_cmd(b: int, envp: int) -> int =
+  let _s0 = ri_put64(b, 384 + 0, 1) in
+  let _s1 = ri_put64(b, 384 + 8, 0) in
+  let _s2 = ri_put64(b, 384 + 16, 0) in
+  let _s3 = ri_put64(b, 384 + 24, 0) in
+  let i1 = sys_rt_sigaction(2, b + 384, b + 416, 8) in
+  let i2 = sys_rt_sigaction(15, b + 384, b + 448, 8) in
+  let sg = (i1 + i2) & 0 in
   let pid = sys_fork() in
-  pid < 0 ? (let _cl = ri_cleanup_session(b) in 1) :
-  (pid == 0 ? ri_exec_cmd(b, envp) :
+  pid < 0 ?
+   (let _cl = ri_cleanup_session(b) in
+    let r1 = sys_rt_sigaction(2, b + 416, 0, 8) in
+    let r2 = sys_rt_sigaction(15, b + 448, 0, 8) in
+    1 + sg + ((r1 + r2) & 0)) :
+  (pid == 0 ?
+   (let c1 = sys_rt_sigaction(2, b + 416, 0, 8) in
+    let c2 = sys_rt_sigaction(15, b + 448, 0, 8) in
+    ri_exec_cmd(b + sg + ((c1 + c2) & 0), envp)) :
    (let _z = ri_put64(b, 352, 0) in
     let _w = sys_wait4(pid, b + 352, 0, 0) in
     let st = buf_u64(b, 352) & 4294967295 in
-    let rc = (st >> 8) & 255 in
+    let sig = st & 127 in
+    let rc = sig != 0 ? (128 + sig) : ((st >> 8) & 255) in
     let _cl = ri_cleanup_session(b) in
-    rc));
+    let r1 = sys_rt_sigaction(2, b + 416, 0, 8) in
+    let r2 = sys_rt_sigaction(15, b + 448, 0, 8) in
+    rc + sg + ((r1 + r2) & 0)));
 
 /// Entrypoint: parse args, validate class, handle --dry-run, or run command in isolated temp dir.
-effect(proc, mmap, write, mkdirat, openat, close, clock_gettime, getpid, fork, execve, wait4, unlinkat, exit_group) fn main() -> int =
-  let b = sys_mmap_rw(65536) in
+effect(proc, mmap, read, write, mkdirat, openat, close, clock_gettime, getpid, fork, execve, wait4, unlinkat, exit_group) fn main() -> int =
+  let b = sys_mmap_rw(262144) in
   let argc = cli_argc() in
   argc < 2 ? ri_emit_usage(b) :
   (let _cl = ri_copy_argv(b, 1, 512, 32) in
@@ -634,29 +794,31 @@ effect(proc, mmap, write, mkdirat, openat, close, clock_gettime, getpid, fork, e
     let _p2 = ri_put64(b, 232, argc) in
     let _p3 = ri_put64(b, 240, 0) in
     let _p4 = ri_put64(b, 248, 7200) in
+    let _p5 = ri_put64(b, 252, 0) in
     let _it = iterate(ri_parse_flag_step, 32, b) in
-    let start_idx = buf_u64(b, 224) in
-    let dry_run = buf_u64(b, 240) in
-    let ttl_s = buf_u64(b, 248) in
-    let ncmd = argc > start_idx ? (argc - start_idx) : 0 in
-    let _dl = ri_build_class_dir(b) in
-    dry_run != 0 ? ri_emit_dryrun(b, ttl_s, ncmd) :
-    (ncmd == 0 ? ri_emit_nocmd(b) :
-     (let ncap = ncmd > 63 ? 63 : ncmd in
-      let _st = ri_put64(b, 208, start_idx) in
-      let _cp = iterate(ri_copy_cmd_step, ncap, b) in
-      let _nz = ri_put64(b, 5120 + ncap * 8, 0) in
-      let _sb = ri_str_base(b, 1024) in
-      let _m1 = sys_mkdirat(0 - 100, b + 1024, 493) in
-      let _m2 = sys_mkdirat(0 - 100, b + 640, 493) in
-      let _ct = sys_clock_gettime(0, b + 320) in
-      let epoch = buf_u64(b, 320) in
-      let nsec = buf_u64(b, 328) in
-      let pid = sys_getpid() in
-      let _ms0 = ri_put64(b, 192, 0) in
-      let _ms1 = ri_put64(b, 200, (pid * 65537) ^ nsec) in
-      let _mk = iterate(ri_mk_session_step, 16, b) in
-      buf_u64(b, 192) == 0 ? ri_emit_mkdir_err(b) :
-      (let _ow = ri_write_owner(b, pid, epoch, ttl_s) in
-       let envp = ri_build_envp(b) in
-       ri_run_cmd(b, envp))))));
+    buf_u64(b, 252) != 0 ? 1 :
+    (let start_idx = buf_u64(b, 224) in
+     let dry_run = buf_u64(b, 240) in
+     let ttl_s = buf_u64(b, 248) in
+     let ncmd = argc > start_idx ? (argc - start_idx) : 0 in
+     let _dl = ri_build_class_dir(b) in
+     dry_run != 0 ? ri_emit_dryrun(b, ttl_s, ncmd) :
+     (ncmd == 0 ? ri_emit_nocmd(b) :
+      (let ncap = ncmd > 63 ? 63 : ncmd in
+       let _st = ri_put64(b, 208, start_idx) in
+       let _cp = iterate(ri_copy_cmd_step, ncap, b) in
+       let _nz = ri_put64(b, 8192 + ncap * 8, 0) in
+       let _sb = ri_str_base(b, 1024) in
+       let _m1 = sys_mkdirat(0 - 100, b + 1024, 493) in
+       let _m2 = sys_mkdirat(0 - 100, b + 640, 493) in
+       let _ct = sys_clock_gettime(0, b + 320) in
+       let epoch = buf_u64(b, 320) in
+       let nsec = buf_u64(b, 328) in
+       let pid = sys_getpid() in
+       let _ms0 = ri_put64(b, 192, 0) in
+       let _ms1 = ri_put64(b, 200, (pid * 65537) ^ nsec) in
+       let _mk = iterate(ri_mk_session_step, 16, b) in
+       buf_u64(b, 192) == 0 ? ri_emit_mkdir_err(b) :
+       (let _ow = ri_write_owner(b, pid, epoch, ttl_s) in
+        let envp = ri_build_envp(b) in
+        ri_run_cmd(b, envp)))))));

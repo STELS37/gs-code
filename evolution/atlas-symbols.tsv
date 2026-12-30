@@ -37944,74 +37944,85 @@ tools/gs-release/gs_release_verify.gs:492	rv_read_chunk_step	(b:int, i:int, _u:i
 tools/gs-release/gs_release_verify.gs:504	rv_cmp_hex_step	(b:int, i:int) -> int	buf	Compare one hex byte i of computed digest (sb[608+i]) against manifest sha256 (b[voff+i]).
 tools/gs-release/gs_release_verify.gs:512	verify_tarball_sha	(b:int) -> int	mmap, openat, read, close	Open argv[2] tarball, compute its actual SHA-256 digest, and verify exact 64-hex match.
 tools/gs-release/gs_release_verify.gs:534	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify argv[1] manifest, and when argv[2] tarball is given verify real SHA-256.
-tools/gs-release/gs_run_isolated.gs:28	ri_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
-tools/gs-release/gs_run_isolated.gs:32	ri_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
-tools/gs-release/gs_run_isolated.gs:41	ri_put64	(b: int, off: int, v: int) -> int	buf	Write one 64-bit word at arena[off] and return arena base.
-tools/gs-release/gs_run_isolated.gs:45	ri_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv(idx) into arena[dst+i], stopping at NUL.
-tools/gs-release/gs_run_isolated.gs:59	ri_copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn), returning length.
-tools/gs-release/gs_run_isolated.gs:69	ri_copy_step	(b: int, i: int) -> int	buf	Copy one byte from arena[src+i] to arena[dst+i].
-tools/gs-release/gs_run_isolated.gs:73	ri_copy_mem	(b: int, src: int, dst: int, n: int) -> int	buf	Copy n bytes from arena[src..src+n) to arena[dst..dst+n).
-tools/gs-release/gs_run_isolated.gs:80	ri_slen_step	(b: int, i: int) -> int	buf	Measure NUL-terminated string length step.
-tools/gs-release/gs_run_isolated.gs:89	ri_slen	(b: int, off: int, maxn: int) -> int	buf	Return length of NUL-terminated string at arena[off].
-tools/gs-release/gs_run_isolated.gs:97	ri_streq_step	(b: int, i: int) -> int	buf	Compare two NUL-terminated strings step.
-tools/gs-release/gs_run_isolated.gs:105	ri_streq	(b: int, a: int, c: int) -> int	buf	Return 1 if NUL-terminated strings at arena[a] and arena[c] are equal.
-tools/gs-release/gs_run_isolated.gs:114	ri_atoi_step	(b: int, i: int) -> int	buf	Parse decimal ASCII digit step.
-tools/gs-release/gs_run_isolated.gs:120	ri_parse_u64	(b: int, off: int, def_val: int) -> int	buf	Parse decimal uint at arena[off], returning default_val if empty or non-digit.
-tools/gs-release/gs_run_isolated.gs:130	ri_itoa_rev	(b: int, i: int) -> int	buf	Format unsigned integer digit step (reverse buffer).
-tools/gs-release/gs_run_isolated.gs:139	ri_itoa_flip	(b: int, i: int) -> int	buf	Reverse formatted digits into dst.
-tools/gs-release/gs_run_isolated.gs:145	ri_itoa	(b: int, val: int, dst: int) -> int	buf	Format unsigned integer val into NUL-terminated string at arena[dst], returning length.
-tools/gs-release/gs_run_isolated.gs:156	ri_put2	(b: int, dst: int, v: int) -> int	buf	Write 2-digit zero-padded decimal number at arena[dst].
-tools/gs-release/gs_run_isolated.gs:162	ri_put4	(b: int, dst: int, v: int) -> int	buf	Write 4-digit zero-padded decimal number at arena[dst].
-tools/gs-release/gs_run_isolated.gs:170	ri_hex6_step	(b: int, i: int) -> int	buf	Write 6 lowercase hex chars of val into arena[dst..dst+6).
-tools/gs-release/gs_run_isolated.gs:178	ri_put_hex6	(b: int, dst: int, val: int) -> int	buf	Write 6-char hex suffix at arena[dst].
-tools/gs-release/gs_run_isolated.gs:184	ri_append	(b: int, buf_off: int, cur_slot: int, src: int, n: int) -> int	buf	Append arena[src..src+n) to arena[buf_off] at cursor stored in arena[cur_slot].
-tools/gs-release/gs_run_isolated.gs:191	ri_append_ch	(b: int, buf_off: int, cur_slot: int, ch: int) -> int	buf	Append single byte ch to arena[buf_off] at cursor stored in arena[cur_slot].
-tools/gs-release/gs_run_isolated.gs:198	ri_has_slash_step	(b: int, i: int) -> int	buf	Check if NUL-terminated string at arena[off] contains '/' (47).
-tools/gs-release/gs_run_isolated.gs:203	ri_has_slash	(b: int, off: int, maxn: int) -> int	buf	Return 1 if arena[off] contains '/'.
-tools/gs-release/gs_run_isolated.gs:210	ri_str_usage	(b: int, off: int) -> int	buf	Write exact literal 'Usage: gs-run-isolated <atlas|gs|myvpn|sandbox> [--dry-run] [--ttl <seconds>] -- <command...>\n' (NUL-terminated) at ar
-tools/gs-release/gs_run_isolated.gs:226	ri_str_err_nocmd	(b: int, off: int) -> int	buf	Write exact literal 'ERROR: command required after -- (or use --dry-run)\n' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:237	ri_str_err_mkdir	(b: int, off: int) -> int	buf	Write exact literal 'ERROR: failed to create isolated session dir\n' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:247	ri_str_base	(b: int, off: int) -> int	buf	Write exact literal '/var/tmp/gs-runs' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:254	ri_str_atlas	(b: int, off: int) -> int	buf	Write exact literal 'atlas' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:259	ri_str_gs	(b: int, off: int) -> int	buf	Write exact literal 'gs' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:264	ri_str_myvpn	(b: int, off: int) -> int	buf	Write exact literal 'myvpn' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:269	ri_str_sandbox	(b: int, off: int) -> int	buf	Write exact literal 'sandbox' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:274	ri_str_flag_dry	(b: int, off: int) -> int	buf	Write exact literal '--dry-run' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:280	ri_str_flag_ttl	(b: int, off: int) -> int	buf	Write exact literal '--ttl' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:285	ri_str_flag_end	(b: int, off: int) -> int	buf	Write exact literal '--' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:290	ri_str_dry_p1	(b: int, off: int) -> int	buf	Write exact literal 'DRYRUN class=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:296	ri_str_dry_p2	(b: int, off: int) -> int	buf	Write exact literal ' root=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:301	ri_str_dry_p3	(b: int, off: int) -> int	buf	Write exact literal ' ttl_s=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:306	ri_str_dry_p4	(b: int, off: int) -> int	buf	Write exact literal ' cmd_args=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:312	ri_str_run_pfx	(b: int, off: int) -> int	buf	Write exact literal '/run-' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:317	ri_str_owner	(b: int, off: int) -> int	buf	Write exact literal '/.owner.json' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:323	ri_str_json_p1	(b: int, off: int) -> int	buf	Write exact literal '{"class":"' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:329	ri_str_json_p2	(b: int, off: int) -> int	buf	Write exact literal '","pid":' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:335	ri_str_json_p3	(b: int, off: int) -> int	buf	Write exact literal ',"created_at":"' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:341	ri_str_json_p4	(b: int, off: int) -> int	buf	Write exact literal '","ttl_s":' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:347	ri_str_env_tmpdir	(b: int, off: int) -> int	buf	Write exact literal 'TMPDIR=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:352	ri_str_env_temp	(b: int, off: int) -> int	buf	Write exact literal 'TEMP=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:357	ri_str_env_tmp	(b: int, off: int) -> int	buf	Write exact literal 'TMP=' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:362	ri_str_env_path	(b: int, off: int) -> int	buf	Write exact literal 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:375	ri_str_pfx_usrbin	(b: int, off: int) -> int	buf	Write exact literal '/usr/bin/' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:381	ri_str_pfx_bin	(b: int, off: int) -> int	buf	Write exact literal '/bin/' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:386	ri_str_pfx_ulb	(b: int, off: int) -> int	buf	Write exact literal '/usr/local/bin/' (NUL-terminated) at arena[off].
-tools/gs-release/gs_run_isolated.gs:393	ri_valid_class	(b: int, off: int) -> int	buf	Return 1 if class string at arena[off] is one of atlas|gs|myvpn|sandbox.
-tools/gs-release/gs_run_isolated.gs:404	ri_emit_usage	(b: int) -> int	buf, write	Write usage line to stderr (fd 2) and return 2.
-tools/gs-release/gs_run_isolated.gs:410	ri_emit_nocmd	(b: int) -> int	buf, write	Write missing-command error to stderr (fd 2) and return 2.
-tools/gs-release/gs_run_isolated.gs:416	ri_emit_mkdir_err	(b: int) -> int	buf, write	Write mkdir error to stderr (fd 2) and return 1.
-tools/gs-release/gs_run_isolated.gs:422	ri_build_class_dir	(b: int) -> int	buf	Build CLASS_DIR = /var/tmp/gs-runs/<class> at arena[640], returning length.
-tools/gs-release/gs_run_isolated.gs:432	ri_emit_dryrun	(b: int, ttl_s: int, cmd_args: int) -> int	buf, write	Emit exact DRYRUN line to stdout (fd 1) and return 0.
-tools/gs-release/gs_run_isolated.gs:456	ri_fmt_utc	(b: int, epoch: int, dst: int) -> int	buf	Format Unix epoch seconds into YYYY-MM-DDTHH:MM:SSZ at arena[dst] (Howard Hinnant algorithm).
-tools/gs-release/gs_run_isolated.gs:487	ri_mk_session_step	(b: int, i: int) -> int	buf, mkdirat	Create unique session dir <class_dir>/run-<hex6> (0700), retrying on EEXIST (-17).
-tools/gs-release/gs_run_isolated.gs:501	ri_write_owner	(b: int, pid: int, epoch: int, ttl_s: int) -> int	buf, openat, write, close	Write .owner.json inside session_dir with class, pid, created_at (UTC), ttl_s.
-tools/gs-release/gs_run_isolated.gs:534	ri_build_envp	(b: int) -> int	buf	Build envp array with TMPDIR, TEMP, TMP pointing to session_dir plus standard PATH.
-tools/gs-release/gs_run_isolated.gs:557	ri_copy_cmd_step	(b: int, i: int) -> int	buf	Copy command argv starting at cli index start_idx into arena[8192..] and pointer array arena[5120..].
-tools/gs-release/gs_run_isolated.gs:564	ri_parse_flag_step	(b: int, i: int) -> int	buf	Parse flags (--dry-run, --ttl <N>, --) step across cli_argv[2..argc).
-tools/gs-release/gs_run_isolated.gs:585	ri_exec_cmd	(b: int, envp: int) -> int	buf, execve, exit_group	Attempt execve with explicit path or /usr/bin, /bin, /usr/local/bin fallback.
-tools/gs-release/gs_run_isolated.gs:608	ri_cleanup_session	(b: int) -> int	buf, unlinkat	Remove .owner.json and rmdir session_dir (zero shell rm).
-tools/gs-release/gs_run_isolated.gs:614	ri_run_cmd	(b: int, envp: int) -> int	proc, buf, fork, execve, wait4, unlinkat, exit_group	Spawn isolated command, wait for completion, clean up session dir, return child exit code.
-tools/gs-release/gs_run_isolated.gs:626	main	() -> int	proc, mmap, write, mkdirat, openat, close, clock_gettime, getpid, fork, execve, wait4, unlinkat, exit_group	Entrypoint: parse args, validate class, handle --dry-run, or run command in isolated temp dir.
+tools/gs-release/gs_run_isolated.gs:36	ri_rd8	(b: int, off: int) -> int	buf	Read one unsigned byte from arena[off].
+tools/gs-release/gs_run_isolated.gs:40	ri_rd16	(b: int, off: int) -> int	buf	Read one unsigned 16-bit LE integer from arena[off].
+tools/gs-release/gs_run_isolated.gs:44	ri_wr8	(b: int, off: int, val: int) -> int	buf	Overwrite one byte at arena[off] via masked 8-byte RMW.
+tools/gs-release/gs_run_isolated.gs:53	ri_put64	(b: int, off: int, v: int) -> int	buf	Write one 64-bit word at arena[off] and return arena base.
+tools/gs-release/gs_run_isolated.gs:57	ri_argv_step	(b: int, i: int) -> int	buf	Copy one byte of cli_argv(idx) into arena[dst+i], stopping at NUL.
+tools/gs-release/gs_run_isolated.gs:71	ri_copy_argv	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated cli_argv(idx) into arena[dst..dst+maxn), returning length.
+tools/gs-release/gs_run_isolated.gs:81	ri_copy_step	(b: int, i: int) -> int	buf	Copy one byte from arena[src+i] to arena[dst+i].
+tools/gs-release/gs_run_isolated.gs:85	ri_copy_mem	(b: int, src: int, dst: int, n: int) -> int	buf	Copy n bytes from arena[src..src+n) to arena[dst..dst+n).
+tools/gs-release/gs_run_isolated.gs:92	ri_slen_step	(b: int, i: int) -> int	buf	Measure NUL-terminated string length step.
+tools/gs-release/gs_run_isolated.gs:101	ri_slen	(b: int, off: int, maxn: int) -> int	buf	Return length of NUL-terminated string at arena[off].
+tools/gs-release/gs_run_isolated.gs:109	ri_streq_step	(b: int, i: int) -> int	buf	Compare two NUL-terminated strings step.
+tools/gs-release/gs_run_isolated.gs:117	ri_streq	(b: int, a: int, c: int) -> int	buf	Return 1 if NUL-terminated strings at arena[a] and arena[c] are equal.
+tools/gs-release/gs_run_isolated.gs:126	ri_atoi_step	(b: int, i: int) -> int	buf	Parse decimal ASCII digit step.
+tools/gs-release/gs_run_isolated.gs:132	ri_parse_u64	(b: int, off: int, def_val: int) -> int	buf	Parse decimal uint at arena[off], returning def_val if empty or non-digit.
+tools/gs-release/gs_run_isolated.gs:142	ri_itoa_rev	(b: int, i: int) -> int	buf	Format unsigned integer digit step (reverse buffer).
+tools/gs-release/gs_run_isolated.gs:151	ri_itoa_flip	(b: int, i: int) -> int	buf	Reverse formatted digits into dst.
+tools/gs-release/gs_run_isolated.gs:157	ri_itoa	(b: int, val: int, dst: int) -> int	buf	Format unsigned integer val into NUL-terminated string at arena[dst], returning length.
+tools/gs-release/gs_run_isolated.gs:168	ri_put2	(b: int, dst: int, v: int) -> int	buf	Write 2-digit zero-padded decimal number at arena[dst].
+tools/gs-release/gs_run_isolated.gs:174	ri_put4	(b: int, dst: int, v: int) -> int	buf	Write 4-digit zero-padded decimal number at arena[dst].
+tools/gs-release/gs_run_isolated.gs:182	ri_hex6_step	(b: int, i: int) -> int	buf	Write 6 lowercase hex chars of val into arena[dst..dst+6).
+tools/gs-release/gs_run_isolated.gs:190	ri_put_hex6	(b: int, dst: int, val: int) -> int	buf	Write 6-char hex suffix at arena[dst].
+tools/gs-release/gs_run_isolated.gs:196	ri_append	(b: int, buf_off: int, cur_slot: int, src: int, n: int) -> int	buf	Append arena[src..src+n) to arena[buf_off] at cursor stored in arena[cur_slot].
+tools/gs-release/gs_run_isolated.gs:203	ri_append_ch	(b: int, buf_off: int, cur_slot: int, ch: int) -> int	buf	Append single byte ch to arena[buf_off] at cursor stored in arena[cur_slot].
+tools/gs-release/gs_run_isolated.gs:210	ri_has_slash_step	(b: int, i: int) -> int	buf	Check if NUL-terminated string at arena[off] contains '/' (47).
+tools/gs-release/gs_run_isolated.gs:215	ri_has_slash	(b: int, off: int, maxn: int) -> int	buf	Return 1 if arena[off] contains '/'.
+tools/gs-release/gs_run_isolated.gs:222	ri_str_usage	(b: int, off: int) -> int	buf	Write exact literal 'Usage: gs-run-isolated <atlas|gs|myvpn|sandbox> [--dry-run] [--ttl <seconds>] -- <command...>\n' (NUL-terminated) at ar
+tools/gs-release/gs_run_isolated.gs:238	ri_str_err_nocmd	(b: int, off: int) -> int	buf	Write exact literal 'ERROR: command required after -- (or use --dry-run)\n' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:249	ri_str_err_mkdir	(b: int, off: int) -> int	buf	Write exact literal 'ERROR: failed to create isolated session dir\n' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:259	ri_str_base	(b: int, off: int) -> int	buf	Write exact literal '/var/tmp/gs-runs' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:266	ri_str_atlas	(b: int, off: int) -> int	buf	Write exact literal 'atlas' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:271	ri_str_gs	(b: int, off: int) -> int	buf	Write exact literal 'gs' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:276	ri_str_myvpn	(b: int, off: int) -> int	buf	Write exact literal 'myvpn' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:281	ri_str_sandbox	(b: int, off: int) -> int	buf	Write exact literal 'sandbox' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:286	ri_str_flag_dry	(b: int, off: int) -> int	buf	Write exact literal '--dry-run' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:292	ri_str_flag_ttl	(b: int, off: int) -> int	buf	Write exact literal '--ttl' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:297	ri_str_flag_end	(b: int, off: int) -> int	buf	Write exact literal '--' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:302	ri_str_dry_p1	(b: int, off: int) -> int	buf	Write exact literal 'DRYRUN class=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:308	ri_str_dry_p2	(b: int, off: int) -> int	buf	Write exact literal ' root=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:313	ri_str_dry_p3	(b: int, off: int) -> int	buf	Write exact literal ' ttl_s=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:318	ri_str_dry_p4	(b: int, off: int) -> int	buf	Write exact literal ' cmd_args=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:324	ri_str_run_pfx	(b: int, off: int) -> int	buf	Write exact literal '/run-' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:329	ri_str_owner	(b: int, off: int) -> int	buf	Write exact literal '/.owner.json' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:335	ri_str_json_p1	(b: int, off: int) -> int	buf	Write exact literal '{"class":"' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:341	ri_str_json_p2	(b: int, off: int) -> int	buf	Write exact literal '","pid":' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:347	ri_str_json_p3	(b: int, off: int) -> int	buf	Write exact literal ',"created_at":"' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:353	ri_str_json_p4	(b: int, off: int) -> int	buf	Write exact literal '","ttl_s":' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:359	ri_str_env_tmpdir	(b: int, off: int) -> int	buf	Write exact literal 'TMPDIR=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:364	ri_str_env_temp	(b: int, off: int) -> int	buf	Write exact literal 'TEMP=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:369	ri_str_env_tmp	(b: int, off: int) -> int	buf	Write exact literal 'TMP=' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:374	ri_str_env_path	(b: int, off: int) -> int	buf	Write exact literal 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:387	ri_str_proc_env	(b: int, off: int) -> int	buf	Write exact literal '/proc/self/environ' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:394	ri_str_pfx_usrbin	(b: int, off: int) -> int	buf	Write exact literal '/usr/bin/' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:400	ri_str_pfx_bin	(b: int, off: int) -> int	buf	Write exact literal '/bin/' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:405	ri_str_pfx_ulb	(b: int, off: int) -> int	buf	Write exact literal '/usr/local/bin/' (NUL-terminated) at arena[off].
+tools/gs-release/gs_run_isolated.gs:412	ri_valid_class	(b: int, off: int) -> int	buf	Return 1 if class string at arena[off] is one of atlas|gs|myvpn|sandbox.
+tools/gs-release/gs_run_isolated.gs:423	ri_emit_usage	(b: int) -> int	buf, write	Write usage line to stderr (fd 2) and return 2.
+tools/gs-release/gs_run_isolated.gs:429	ri_emit_nocmd	(b: int) -> int	buf, write	Write missing-command error to stderr (fd 2) and return 2.
+tools/gs-release/gs_run_isolated.gs:435	ri_emit_mkdir_err	(b: int) -> int	buf, write	Write mkdir error to stderr (fd 2) and return 1.
+tools/gs-release/gs_run_isolated.gs:441	ri_build_class_dir	(b: int) -> int	buf	Build CLASS_DIR = /var/tmp/gs-runs/<class> at arena[640], returning length.
+tools/gs-release/gs_run_isolated.gs:451	ri_emit_dryrun	(b: int, ttl_s: int, cmd_args: int) -> int	buf, write	Emit exact DRYRUN line to stdout (fd 1) and return 0.
+tools/gs-release/gs_run_isolated.gs:475	ri_fmt_utc	(b: int, epoch: int, dst: int) -> int	buf	Format Unix epoch seconds into YYYY-MM-DDTHH:MM:SSZ at arena[dst] (Howard Hinnant algorithm).
+tools/gs-release/gs_run_isolated.gs:506	ri_mk_session_step	(b: int, i: int) -> int	buf, mkdirat	Create unique session dir <class_dir>/run-<hex6> (0700), retrying on EEXIST.
+tools/gs-release/gs_run_isolated.gs:520	ri_write_owner	(b: int, pid: int, epoch: int, ttl_s: int) -> int	buf, openat, write, close	Write .owner.json inside session_dir with class, pid, created_at (UTC), ttl_s.
+tools/gs-release/gs_run_isolated.gs:553	ri_is_tmp_env	(b: int, off: int) -> int	buf	Return 1 if env entry at arena[off] starts with "TMPDIR=", "TEMP=", or "TMP=".
+tools/gs-release/gs_run_isolated.gs:566	ri_is_path_env	(b: int, off: int) -> int	buf	Return 1 if env entry at arena[off] starts with "PATH=".
+tools/gs-release/gs_run_isolated.gs:571	ri_read_env_step	(b: int, i: int) -> int	buf, read	Read a chunk of /proc/self/environ into arena[65536..196608].
+tools/gs-release/gs_run_isolated.gs:580	ri_env_scan_step	(b: int, i: int) -> int	buf	Scan one NUL-terminated caller env entry into envp array at arena[4608..].
+tools/gs-release/gs_run_isolated.gs:594	ri_build_envp	(b: int) -> int	buf, openat, read, close	Build full caller envp array overriding TMPDIR, TEMP, TMP and preserving/defaulting PATH.
+tools/gs-release/gs_run_isolated.gs:631	ri_copy_cmd_step	(b: int, i: int) -> int	buf	Copy command argv starting at cli index start_idx into arena[8704..] and ptr array arena[8192..].
+tools/gs-release/gs_run_isolated.gs:638	ri_parse_flag_step	(b: int, i: int) -> int	buf	Parse flags (--dry-run, --ttl <N>, --) step across cli_argv[2..argc); bare --ttl sets err=1.
+tools/gs-release/gs_run_isolated.gs:661	ri_is_dot	(b: int, off: int) -> int	buf	Return 1 if dirent name at arena[off] is "." or "..".
+tools/gs-release/gs_run_isolated.gs:668	ri_join_child	(b: int, dir_off: int, name_off: int) -> int	buf	Build child path "<dir>/<name>" at arena[41472].
+tools/gs-release/gs_run_isolated.gs:678	ri_rm_push	(b: int, path_off: int) -> int	buf	Push directory path at arena[path_off] onto cleanup stack (arena[212992..]).
+tools/gs-release/gs_run_isolated.gs:688	ri_dent_step	(b: int, i: int) -> int	buf, unlinkat	Process one linux_dirent64 entry inside current directory buffer (arena[196608..]).
+tools/gs-release/gs_run_isolated.gs:706	ri_rm_tree_step	(b: int, i: int) -> int	buf, openat, close, unlinkat	One DFS step: peek top dir on stack, unlink files or push subdirs; rmdir when empty.
+tools/gs-release/gs_run_isolated.gs:727	ri_cleanup_session	(b: int) -> int	buf, openat, close, unlinkat	Recursively remove session_dir (arena[768]) using iterative DFS (zero shell rm).
+tools/gs-release/gs_run_isolated.gs:734	ri_exec_cmd	(b: int, envp: int) -> int	buf, execve, exit_group	Attempt execve with explicit path or /usr/bin, /bin, /usr/local/bin fallback.
+tools/gs-release/gs_run_isolated.gs:757	ri_run_cmd	(b: int, envp: int) -> int	proc, buf, fork, execve, wait4, openat, close, unlinkat, exit_group	Spawn isolated command with parent SIGINT/SIGTERM ignored before fork and restored in child so cleanup always runs.
+tools/gs-release/gs_run_isolated.gs:786	main	() -> int	proc, mmap, read, write, mkdirat, openat, close, clock_gettime, getpid, fork, execve, wait4, unlinkat, exit_group	Entrypoint: parse args, validate class, handle --dry-run, or run command in isolated temp dir.
 tools/gs-release/gs_run_worktree.gs:6	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_run_worktree.gs:10	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at byte offset off (RMW u64).
 tools/gs-release/gs_run_worktree.gs:19	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to output buffer at arena[65536 + cur], cursor at 4224.
