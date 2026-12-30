@@ -37648,19 +37648,31 @@ tools/gs-release/gs_passport_resync.gs:364	pr_extract_bytes	(b:int, ls:int, le:i
 tools/gs-release/gs_passport_resync.gs:380	pr_copy_hex_step	(acc:int, i:int, b:int) -> int	buf	Copy 64 hex bytes into b+5888 step.
 tools/gs-release/gs_passport_resync.gs:387	pr_extract_sha	(b:int, ls:int, le:int) -> int	buf	Returns 1 on success, 0 if missing.
 tools/gs-release/gs_passport_resync.gs:403	pr_emit_updated_line	(b:int, ls:int, le:int, sz:int) -> int	buf	Copy line with replaced source_bytes and source_sha256 into output buffer.
-tools/gs-release/gs_passport_resync.gs:425	pr_report_change	(b:int, plen:int, lno:int, sz:int) -> int	write, buf	Emit one drift/update report line for the current file.
-tools/gs-release/gs_passport_resync.gs:443	pr_process_line	(b:int, ls:int, le:int, lno:int) -> int	openat, read, close, write, buf	Process a single passport JSONL line b[ls..le).
-tools/gs-release/gs_passport_resync.gs:463	pr_line_step	(pos:int, i:int, b:int) -> int	openat, read, close, write, buf	Loop over passport lines step.
-tools/gs-release/gs_passport_resync.gs:472	pr_init_lits	(b:int) -> int	buf	Initialize literal JSON key strings in buffer scratch space b+6176..6287.
-tools/gs-release/gs_passport_resync.gs:483	pr_write_all	(fd:int, b:int, n:int) -> int	write, buf	Write n bytes from b+2170880 to fd, returning total bytes written.
-tools/gs-release/gs_passport_resync.gs:487	pr_build_tmp_path	(b:int, plen:int) -> int	buf	Build "<passport_path>.tmp.gs" into b+4864.
-tools/gs-release/gs_passport_resync.gs:493	pr_atomic_write	(b:int, plen:int) -> int	openat, write, fsync, close, rename, unlink, buf	Atomically write output buffer to passport path via tmp + fsync + rename.
-tools/gs-release/gs_passport_resync.gs:506	pr_read_passport	(b:int) -> int	openat, read, close, buf	Read passport file into b+73728 (max 2097151 B); returns bytes read or -1.
-tools/gs-release/gs_passport_resync.gs:514	pr_is_apply	(s:int) -> int	-	Check whether C-string s equals "--apply".
-tools/gs-release/gs_passport_resync.gs:520	pr_is_check	(s:int) -> int	-	Check whether C-string s equals "--check".
-tools/gs-release/gs_passport_resync.gs:526	pr_is_cache_flag	(s:int) -> int	-	Check whether C-string s equals "--cache".
-tools/gs-release/gs_passport_resync.gs:532	pr_arg_step	(plen:int, i:int, b:int) -> int	buf	Parse CLI args step: accepts --check, --apply, --cache <path>, and optional passport path.
-tools/gs-release/gs_passport_resync.gs:549	main	(argc_dummy:int) -> int	openat, read, close, write, fsync, rename, unlink, mmap, exit_group	Main entrypoint: --check (default) or --apply on optional passport path.
+tools/gs-release/gs_passport_resync.gs:425	pr_rep_bytes	(b:int, src_ptr:int, n:int) -> int	buf	Append n bytes from src_ptr into deferred drift report buffer at b+4600000 (max 262144 B).
+tools/gs-release/gs_passport_resync.gs:433	pr_rep_u64	(b:int, v:int) -> int	buf	Append decimal u64 v into deferred drift report buffer.
+tools/gs-release/gs_passport_resync.gs:438	pr_rep_drift_hdr	(b:int) -> int	buf	Append literal "  DRIFT L" (9 B) into deferred drift report buffer.
+tools/gs-release/gs_passport_resync.gs:447	pr_rep_bytes_lbl	(b:int) -> int	buf	Append literal " bytes=" (7 B) into deferred drift report buffer.
+tools/gs-release/gs_passport_resync.gs:455	pr_rep_sha_lbl	(b:int) -> int	buf	Append literal " sha=" (5 B) into deferred drift report buffer.
+tools/gs-release/gs_passport_resync.gs:463	pr_rep_ch	(b:int, ch1:int, ch2:int) -> int	buf	Append short ASCII punct/space: ch1 (and optional ch2 if > 0) into deferred drift report buffer.
+tools/gs-release/gs_passport_resync.gs:473	pr_report_change	(b:int, plen:int, lno:int, sz:int) -> int	write, buf	Emit one drift/update report line (deferred in --check mode for summary-first output).
+tools/gs-release/gs_passport_resync.gs:508	pr_process_line	(b:int, ls:int, le:int, lno:int) -> int	openat, read, close, write, buf	Process a single passport JSONL line b[ls..le).
+tools/gs-release/gs_passport_resync.gs:528	pr_line_step	(pos:int, i:int, b:int) -> int	openat, read, close, write, buf	Loop over passport lines step.
+tools/gs-release/gs_passport_resync.gs:537	pr_init_lits	(b:int) -> int	buf	Initialize literal JSON key strings in buffer scratch space b+6176..6287.
+tools/gs-release/gs_passport_resync.gs:548	pr_write_all	(fd:int, b:int, n:int) -> int	write, buf	Write n bytes from b+2170880 to fd, returning total bytes written.
+tools/gs-release/gs_passport_resync.gs:552	pr_build_tmp_path	(b:int, plen:int) -> int	buf	Build "<passport_path>.tmp.gs" into b+4864.
+tools/gs-release/gs_passport_resync.gs:558	pr_atomic_write	(b:int, plen:int) -> int	openat, write, fsync, close, rename, unlink, buf	Atomically write output buffer to passport path via tmp + fsync + rename.
+tools/gs-release/gs_passport_resync.gs:571	pr_read_passport	(b:int) -> int	openat, read, close, buf	Read passport file into b+73728 (max 2097151 B); returns bytes read or -1.
+tools/gs-release/gs_passport_resync.gs:579	pr_is_apply	(s:int) -> int	-	Check whether C-string s equals "--apply".
+tools/gs-release/gs_passport_resync.gs:585	pr_is_check	(s:int) -> int	-	Check whether C-string s equals "--check".
+tools/gs-release/gs_passport_resync.gs:591	pr_is_cache_flag	(s:int) -> int	-	Check whether C-string s equals "--cache".
+tools/gs-release/gs_passport_resync.gs:597	pr_is_repo_flag	(s:int) -> int	-	Check whether C-string s equals "--repo".
+tools/gs-release/gs_passport_resync.gs:603	pr_is_passport_flag	(s:int) -> int	-	Check whether C-string s equals "--passport".
+tools/gs-release/gs_passport_resync.gs:610	pr_is_lock_flag	(s:int) -> int	-	Check whether C-string s equals "--lock".
+tools/gs-release/gs_passport_resync.gs:616	pr_is_lock_held	(s:int) -> int	-	Check whether C-string s equals "--lock-held".
+tools/gs-release/gs_passport_resync.gs:623	pr_is_help	(s:int) -> int	-	Check whether C-string s equals "--help" or "-h".
+tools/gs-release/gs_passport_resync.gs:630	pr_join_repo_passport	(b:int, plen:int, rlen:int) -> int	buf	Join repo prefix b+8048 (rlen) and relative passport b+5376 (plen) into b+5376.
+tools/gs-release/gs_passport_resync.gs:640	pr_arg_step	(plen:int, i:int, b:int) -> int	buf	Parse CLI args step: supports --check, --apply, --cache, --passport, --repo, --lock, --lock-held, --help/-h.
+tools/gs-release/gs_passport_resync.gs:679	main	(argc_dummy:int) -> int	openat, read, close, write, fsync, rename, unlink, mmap, exit_group	Main entrypoint: --check (default) or --apply with full CLI compatibility.
 tools/gs-release/gs_preflight_fpcheck.gs:8	w1_put64	(buf:int, off:int, v:int) -> int	buf	Store 64-bit little-endian value v at buf+off.
 tools/gs-release/gs_preflight_fpcheck.gs:16	w1_strlen_step	(acc:int, i:int, p:int) -> int	buf	Step function measuring NUL-terminated string length up to cap.
 tools/gs-release/gs_preflight_fpcheck.gs:20	w1_strlen	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p, bounded by cap.

@@ -421,23 +421,88 @@ effect(mmap) fn pr_emit_updated_line(b:int, ls:int, le:int, sz:int) -> int =
     pr_out_slice(b, be, le - be) + ((_1 + _2 + _3 + _4) & 0)
   );
 
-/// Emit one drift/update report line for the current file.
+/// Append n bytes from src_ptr into deferred drift report buffer at b+4600000 (max 262144 B).
+effect(mmap) fn pr_rep_bytes(b:int, src_ptr:int, n:int) -> int =
+  let rl = pr_get(b, 8020) in
+  (rl + n > 262144) ? rl :
+  let _cp = pr_memcpy(b, b + 4600000 + rl, src_ptr, n) in
+  let _st = pr_set(b, 8020, rl + n) in
+  (rl + n) + ((_cp + _st) & 0);
+
+/// Append decimal u64 v into deferred drift report buffer.
+effect(mmap) fn pr_rep_u64(b:int, v:int) -> int =
+  let n = pr_fmt_u64(b, v) in
+  pr_rep_bytes(b, b + 6132 - n, n);
+
+/// Append literal "  DRIFT L" (9 B) into deferred drift report buffer.
+effect(mmap) fn pr_rep_drift_hdr(b:int) -> int =
+  let rl = pr_get(b, 8020) in
+  (rl + 9 > 262144) ? rl :
+  let _1 = bslice_pack8(b, 4600000 + rl, 2329564187984142368, 8) in
+  let _2 = buf_set_byte(b, 4600000 + rl + 8, 76) in
+  let _st = pr_set(b, 8020, rl + 9) in
+  (rl + 9) + ((_1 + _2 + _st) & 0);
+
+/// Append literal " bytes=" (7 B) into deferred drift report buffer.
+effect(mmap) fn pr_rep_bytes_lbl(b:int) -> int =
+  let rl = pr_get(b, 8020) in
+  (rl + 7 > 262144) ? rl :
+  let _1 = bslice_pack8(b, 4600000 + rl, 17296853162353184, 7) in
+  let _st = pr_set(b, 8020, rl + 7) in
+  (rl + 7) + ((_1 + _st) & 0);
+
+/// Append literal " sha=" (5 B) into deferred drift report buffer.
+effect(mmap) fn pr_rep_sha_lbl(b:int) -> int =
+  let rl = pr_get(b, 8020) in
+  (rl + 5 > 262144) ? rl :
+  let _1 = bslice_pack8(b, 4600000 + rl, 263627240224, 5) in
+  let _st = pr_set(b, 8020, rl + 5) in
+  (rl + 5) + ((_1 + _st) & 0);
+
+/// Append short ASCII punct/space: ch1 (and optional ch2 if > 0) into deferred drift report buffer.
+effect(mmap) fn pr_rep_ch(b:int, ch1:int, ch2:int) -> int =
+  let rl = pr_get(b, 8020) in
+  let n = ch2 > 0 ? 2 : 1 in
+  (rl + n > 262144) ? rl :
+  let _1 = buf_set_byte(b, 4600000 + rl, ch1) in
+  let _2 = ch2 > 0 ? buf_set_byte(b, 4600000 + rl + 1, ch2) : 0 in
+  let _st = pr_set(b, 8020, rl + n) in
+  (rl + n) + ((_1 + _2 + _st) & 0);
+
+/// Emit one drift/update report line (deferred in --check mode for summary-first output).
 effect(write, mmap) fn pr_report_change(b:int, plen:int, lno:int, sz:int) -> int =
   let apply = pr_get(b, 6092) in
-  let _h = apply == 1 ? sys_write(1, "  UPDATED L", 11) : sys_write(1, "  DRIFT L", 9) in
-  let _l = pr_write_u64(b, lno) in
-  let _s1 = sys_write(1, " ", 1) in
-  let _p = sys_write(1, b + 4352, plen) in
-  let _s2 = sys_write(1, " bytes=", 7) in
-  let _ob = pr_write_u64(b, rd_u64_le(b, 6072)) in
-  let _ar = sys_write(1, "->", 2) in
-  let _nb = pr_write_u64(b, sz) in
-  let _s3 = sys_write(1, " sha=", 5) in
-  let _os = sys_write(1, b + 5888, 12) in
-  let _a2 = sys_write(1, "->", 2) in
-  let _ns = sys_write(1, b + 240, 12) in
-  let _nl = sys_write(1, "\n", 1) in
-  0 + ((_h + _l + _s1 + _p + _s2 + _ob + _ar + _nb + _s3 + _os + _a2 + _ns + _nl) & 0);
+  apply == 1 ? (
+    let _h = sys_write(1, "  UPDATED L", 11) in
+    let _l = pr_write_u64(b, lno) in
+    let _s1 = sys_write(1, " ", 1) in
+    let _p = sys_write(1, b + 4352, plen) in
+    let _s2 = sys_write(1, " bytes=", 7) in
+    let _ob = pr_write_u64(b, rd_u64_le(b, 6072)) in
+    let _ar = sys_write(1, "->", 2) in
+    let _nb = pr_write_u64(b, sz) in
+    let _s3 = sys_write(1, " sha=", 5) in
+    let _os = sys_write(1, b + 5888, 12) in
+    let _a2 = sys_write(1, "->", 2) in
+    let _ns = sys_write(1, b + 240, 12) in
+    let _nl = sys_write(1, "\n", 1) in
+    0 + ((_h + _l + _s1 + _p + _s2 + _ob + _ar + _nb + _s3 + _os + _a2 + _ns + _nl) & 0)
+  ) : (
+    let _h = pr_rep_drift_hdr(b) in
+    let _l = pr_rep_u64(b, lno) in
+    let _s1 = pr_rep_ch(b, 32, 0) in
+    let _p = pr_rep_bytes(b, b + 4352, plen) in
+    let _s2 = pr_rep_bytes_lbl(b) in
+    let _ob = pr_rep_u64(b, rd_u64_le(b, 6072)) in
+    let _ar = pr_rep_ch(b, 45, 62) in
+    let _nb = pr_rep_u64(b, sz) in
+    let _s3 = pr_rep_sha_lbl(b) in
+    let _os = pr_rep_bytes(b, b + 5888, 12) in
+    let _a2 = pr_rep_ch(b, 45, 62) in
+    let _ns = pr_rep_bytes(b, b + 240, 12) in
+    let _nl = pr_rep_ch(b, 10, 0) in
+    0 + ((_h + _l + _s1 + _p + _s2 + _ob + _ar + _nb + _s3 + _os + _a2 + _ns + _nl) & 0)
+  );
 
 /// Process a single passport JSONL line b[ls..le).
 effect(openat, read, close, write, mmap) fn pr_process_line(b:int, ls:int, le:int, lno:int) -> int =
@@ -528,30 +593,101 @@ fn pr_is_cache_flag(s:int) -> int =
    buf_byte(s, 3) == 97 && buf_byte(s, 4) == 99 && buf_byte(s, 5) == 104 &&
    buf_byte(s, 6) == 101 && buf_byte(s, 7) == 0) ? 1 : 0;
 
-/// Parse CLI args step: accepts --check, --apply, --cache <path>, and optional passport path.
+/// Check whether C-string s equals "--repo".
+fn pr_is_repo_flag(s:int) -> int =
+  (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 114 &&
+   buf_byte(s, 3) == 101 && buf_byte(s, 4) == 112 && buf_byte(s, 5) == 111 &&
+   buf_byte(s, 6) == 0) ? 1 : 0;
+
+/// Check whether C-string s equals "--passport".
+fn pr_is_passport_flag(s:int) -> int =
+  (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 112 &&
+   buf_byte(s, 3) == 97 && buf_byte(s, 4) == 115 && buf_byte(s, 5) == 115 &&
+   buf_byte(s, 6) == 112 && buf_byte(s, 7) == 111 && buf_byte(s, 8) == 114 &&
+   buf_byte(s, 9) == 116 && buf_byte(s, 10) == 0) ? 1 : 0;
+
+/// Check whether C-string s equals "--lock".
+fn pr_is_lock_flag(s:int) -> int =
+  (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 108 &&
+   buf_byte(s, 3) == 111 && buf_byte(s, 4) == 99 && buf_byte(s, 5) == 107 &&
+   buf_byte(s, 6) == 0) ? 1 : 0;
+
+/// Check whether C-string s equals "--lock-held".
+fn pr_is_lock_held(s:int) -> int =
+  (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 108 &&
+   buf_byte(s, 3) == 111 && buf_byte(s, 4) == 99 && buf_byte(s, 5) == 107 &&
+   buf_byte(s, 6) == 45 && buf_byte(s, 7) == 104 && buf_byte(s, 8) == 101 &&
+   buf_byte(s, 9) == 108 && buf_byte(s, 10) == 100 && buf_byte(s, 11) == 0) ? 1 : 0;
+
+/// Check whether C-string s equals "--help" or "-h".
+fn pr_is_help(s:int) -> int =
+  ((buf_byte(s, 0) == 45 && buf_byte(s, 1) == 104 && buf_byte(s, 2) == 0) ||
+   (buf_byte(s, 0) == 45 && buf_byte(s, 1) == 45 && buf_byte(s, 2) == 104 &&
+    buf_byte(s, 3) == 101 && buf_byte(s, 4) == 108 && buf_byte(s, 5) == 112 &&
+    buf_byte(s, 6) == 0)) ? 1 : 0;
+
+/// Join repo prefix b+8048 (rlen) and relative passport b+5376 (plen) into b+5376.
+effect(mmap) fn pr_join_repo_passport(b:int, plen:int, rlen:int) -> int =
+  (rlen <= 0 || buf_byte(b, 5376) == 47 || rlen + 1 + plen >= 510) ? plen :
+  let _m = pr_memcpy(b, b + 8600, b + 5376, plen) in
+  let _r = pr_memcpy(b, b + 5376, b + 8048, rlen) in
+  let _sl = buf_set_byte(b, 5376 + rlen, 47) in
+  let _p = pr_memcpy(b, b + 5376 + rlen + 1, b + 8600, plen) in
+  let _z = buf_set_byte(b, 5376 + rlen + 1 + plen, 0) in
+  (rlen + 1 + plen) + ((_m + _r + _sl + _p + _z) & 0);
+
+/// Parse CLI args step: supports --check, --apply, --cache, --passport, --repo, --lock, --lock-held, --help/-h.
 effect(mmap) fn pr_arg_step(plen:int, i:int, b:int) -> int =
   let idx = i + 1 in
   idx >= cli_argc() ? plen :
   let a = cli_argv_ptr(idx) in
-  pr_get(b, 6140) == 1 ? (
-    let _c0 = pr_set(b, 6140, 0) in
+  let pend = pr_get(b, 8000) in
+  pend == 1 ? (
+    let _c0 = pr_set(b, 8000, 0) in
     let _ce = pr_set(b, 6144, 1) in
     let cl = pr_copy_cstr(b, 6304, a) in
     let _cl = pr_set(b, 6136, cl) in
     plen + ((_c0 + _ce + _cl) & 0)
   ) :
+  pend == 2 ? (
+    let _c0 = pr_set(b, 8000, 0) in
+    pr_copy_cstr(b, 5376, a) + (_c0 & 0)
+  ) :
+  pend == 3 ? (
+    let _c0 = pr_set(b, 8000, 0) in
+    let _hr = pr_set(b, 8012, 1) in
+    let rl = pr_copy_cstr(b, 8048, a) in
+    let _rl = pr_set(b, 8016, rl) in
+    plen + ((_c0 + _hr + _rl) & 0)
+  ) :
+  pend == 4 ? (
+    let _c0 = pr_set(b, 8000, 0) in
+    plen + (_c0 & 0)
+  ) :
   pr_is_apply(a) == 1 ? (let _s = pr_set(b, 6092, 1) in plen + (_s & 0)) :
   pr_is_check(a) == 1 ? (let _s = pr_set(b, 6092, 0) in plen + (_s & 0)) :
-  pr_is_cache_flag(a) == 1 ? (let _s = pr_set(b, 6140, 1) in plen + (_s & 0)) :
+  pr_is_lock_held(a) == 1 ? (let _s = pr_set(b, 8024, 1) in plen + (_s & 0)) :
+  pr_is_help(a) == 1 ? (let _s = pr_set(b, 8004, 1) in plen + (_s & 0)) :
+  pr_is_cache_flag(a) == 1 ? (let _s = pr_set(b, 8000, 1) in plen + (_s & 0)) :
+  pr_is_passport_flag(a) == 1 ? (let _s = pr_set(b, 8000, 2) in plen + (_s & 0)) :
+  pr_is_repo_flag(a) == 1 ? (let _s = pr_set(b, 8000, 3) in plen + (_s & 0)) :
+  pr_is_lock_flag(a) == 1 ? (let _s = pr_set(b, 8000, 4) in plen + (_s & 0)) :
+  buf_byte(a, 0) == 45 ? (let _s = pr_set(b, 8008, 1) in plen + (_s & 0)) :
   pr_copy_cstr(b, 5376, a);
 
-/// Main entrypoint: --check (default) or --apply on optional passport path.
+/// Main entrypoint: --check (default) or --apply with full CLI compatibility.
 effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(5242880) in
   b <= 0 ? (let _e = sys_exit(2) in 2) :
   let _lits = pr_init_lits(b) in
   let _ap0 = pr_set(b, 6092, 0) in
-  let _cf0 = pr_set(b, 6140, 0) in
+  let _cf0 = pr_set(b, 8000, 0) in
+  let _hp0 = pr_set(b, 8004, 0) in
+  let _bd0 = pr_set(b, 8008, 0) in
+  let _hr0 = pr_set(b, 8012, 0) in
+  let _rl0 = pr_set(b, 8016, 0) in
+  let _rp0 = pr_set(b, 8020, 0) in
+  let _lh0 = pr_set(b, 8024, 0) in
   let _ce0 = pr_set(b, 6144, 0) in
   let _cl0 = pr_set(b, 6136, 0) in
   let _dp_0 = bslice_pack8(b, 5376, 8247621641701453921, 8) in
@@ -559,7 +695,16 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
   let _dp_2 = bslice_pack8(b, 5392, 8319383698888684144, 8) in
   let _dp_3 = bslice_pack8(b, 5400, 119221572037166, 7) in
   let _dp = 30 + ((_dp_0 + _dp_1 + _dp_2 + _dp_3) & 0) in
-  let plen = iterate(pr_arg_step, 8, _dp, b) in
+  let plen0 = iterate(pr_arg_step, 16, _dp, b) in
+  pr_get(b, 8004) == 1 ? (
+    let _m = sys_write(1, "usage: gs-passport-resync [-h] (--check | --apply) [--repo REPO] [--passport PASSPORT] [--lock LOCK] [--lock-held] [--cache CACHE]\n", 131) in
+    let _e = sys_exit(0) in 0 + ((_m + _e) & 0)
+  ) :
+  (pr_get(b, 8008) == 1 || pr_get(b, 8000) != 0) ? (
+    let _m = sys_write(1, "GS_PASSPORT_RESYNC=ERR reason=bad_args\n", 39) in
+    let _e = sys_exit(2) in 2 + ((_m + _e) & 0)
+  ) :
+  let plen = pr_get(b, 8012) == 1 ? pr_join_repo_passport(b, plen0, pr_get(b, 8016)) : plen0 in
   let _scl = pr_get(b, 6144) == 1 ? pr_sc_load(b) : 0 in
   let nr = pr_read_passport(b) in
   nr < 0 ? (
@@ -575,20 +720,22 @@ effect(openat, read, close, write, fsync, rename, unlink, mmap, exit_group) fn m
   let checked = pr_get(b, 6084) in
   let drift = pr_get(b, 6088) in
   let apply = pr_get(b, 6092) in
+  let rlen = pr_get(b, 8020) in
   apply == 0 ? (
     drift == 0 ? (
       let _1 = sys_write(1, "GS_PASSPORT_RESYNC=PASS mode=check checked=", 43) in
       let _2 = pr_write_u64(b, checked) in
       let _3 = sys_write(1, " drift=0\n", 9) in
-      0 + ((_1 + _2 + _3 + _end + _lits + _ap0 + _cf0 + _ce0 + _cl0 + _scl + _scs + _tot + _out + _ck0 + _dr0) & 0)
+      0 + ((_1 + _2 + _3 + _end + _lits + _ap0 + _cf0 + _hp0 + _bd0 + _hr0 + _rl0 + _rp0 + _lh0 + _ce0 + _cl0 + _scl + _scs + _tot + _out + _ck0 + _dr0) & 0)
     ) : (
       let _1 = sys_write(1, "GS_PASSPORT_RESYNC=DRIFT mode=check checked=", 44) in
       let _2 = pr_write_u64(b, checked) in
       let _3 = sys_write(1, " drift=", 7) in
       let _4 = pr_write_u64(b, drift) in
       let _5 = sys_write(1, "\n", 1) in
+      let _6 = rlen > 0 ? sys_write(1, b + 4600000, rlen) : 0 in
       let _e = sys_exit(1) in
-      1 + ((_1 + _2 + _3 + _4 + _5 + _e) & 0)
+      1 + ((_1 + _2 + _3 + _4 + _5 + _6 + _e) & 0)
     )
   ) : (
     let aw = drift > 0 ? pr_atomic_write(b, plen) : 0 in
