@@ -131,8 +131,16 @@ fn std_base32_dec_char_err(c:int) -> int =
   std_base32_is_lower(c) == 1 ? std_base32_err_lowercase() :
   std_base32_val(c) < 0 ? std_base32_err_char() : 0;
 
-/// [codec base] std base32 block pad. Params: (c0, c1, c2, c3, c4, c5, c6, c7). Returns: int (negative/non-zero signals contract error).
-fn std_base32_block_pad(c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+/// [codec base] std base32 block pad. Params: (s, base). Returns: int (negative/non-zero signals contract error).
+fn std_base32_block_pad(s:ints, base:int) -> int =
+  let c0 = ints_get(s, base + 0, -1) in
+  let c1 = ints_get(s, base + 1, -1) in
+  let c2 = ints_get(s, base + 2, -1) in
+  let c3 = ints_get(s, base + 3, -1) in
+  let c4 = ints_get(s, base + 4, -1) in
+  let c5 = ints_get(s, base + 5, -1) in
+  let c6 = ints_get(s, base + 6, -1) in
+  let c7 = ints_get(s, base + 7, -1) in
   c0 == 61 ? (c1 == 61 && c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 8 : -1) :
   c1 == 61 ? (c2 == 61 && c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 7 : -1) :
   c2 == 61 ? (c3 == 61 && c4 == 61 && c5 == 61 && c6 == 61 && c7 == 61 ? 6 : -1) :
@@ -150,9 +158,10 @@ fn std_base32_pad_to_out_n(p:int) -> int =
   p == 4 ? 2 :
   p == 6 ? 1 : -1;
 
-/// [codec base] std base32 dec group. Params: (s, g, groups, in_off, out_off, out_cap). Returns: ints (fail-closed on invalid input).
-fn std_base32_dec_group(s:ints, g:int, groups:int, in_off:int, out_off:int, out_cap:int) -> ints =
+/// [codec base] std base32 dec group. Params: (s, g, in_off, out_off, out_cap). Returns: ints (fail-closed on invalid input).
+fn std_base32_dec_group(s:ints, g:int, in_off:int, out_off:int, out_cap:int) -> ints =
   ints_get(s, 2032, 0) == 0 ? s :
+  let groups = ints_get(s, 2037, 0) in
   let i = g * 8 in
   let c0 = ints_get(s, in_off + i + 0, -1) in
   let c1 = ints_get(s, in_off + i + 1, -1) in
@@ -162,7 +171,7 @@ fn std_base32_dec_group(s:ints, g:int, groups:int, in_off:int, out_off:int, out_
   let c5 = ints_get(s, in_off + i + 5, -1) in
   let c6 = ints_get(s, in_off + i + 6, -1) in
   let c7 = ints_get(s, in_off + i + 7, -1) in
-  let p = std_base32_block_pad(c0, c1, c2, c3, c4, c5, c6, c7) in
+  let p = std_base32_block_pad(s, in_off + i) in
   (p < 0) ? std_base32_fail(s, std_base32_err_padding(), i) :
   (p > 0 && g != groups - 1) ? std_base32_fail(s, std_base32_err_padding(), i) :
   (std_base32_pad_count_valid(p) != 1) ? std_base32_fail(s, std_base32_err_padding(), i) :
@@ -222,8 +231,10 @@ fn std_base32_decode(s:ints, in_off:int, in_len:int, out_off:int, out_cap:int) -
   (in_len % 8 != 0) ?
     std_base32_fail(s, std_base32_err_len(), in_len) :
   let groups = in_len / 8 in
-  let s0 = ints_set(ints_set(ints_set(s, 2032, 1), 2034, 0), 2035, 0) in
-  let s1 = iterate(std_base32_dec_group, groups, s0, groups, in_off, out_off, out_cap) in
+  let orig_g = ints_get(s, 2037, 0) in
+  let s0 = ints_set(ints_set(ints_set(ints_set(s, 2032, 1), 2034, 0), 2035, 0), 2037, groups) in
+  let s1_raw = iterate(std_base32_dec_group, groups, s0, in_off, out_off, out_cap) in
+  let s1 = ints_set(s1_raw, 2037, orig_g) in
   ints_get(s1, 2032, 0) == 1 ?
     ints_set(ints_set(s1, 2033, 0), 2036, -1) :
     s1;

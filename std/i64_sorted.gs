@@ -32,17 +32,19 @@ fn std_i64_sorted_bits_v1(n:int)->int =
 /// Try one descending index bit, reading only a candidate position within count.
 /// The selected comparison is strictly less for lower bound, or less/equal for upper.
 /// Count is at most (INT64_MAX-ptr)/8, so pos+step and 8*(candidate-1) fit i64.
-effect(mmap) fn std_i64_sorted_lift_v1(pos:int,i:int,ptr:int,count:int,key:int,select:int)->int =
-  let bits=select/2 in let step=1<<(bits-i-1) in let candidate=pos+step in
+effect(mmap) fn std_i64_sorted_lift_v1(pos:int,i:int,ptr:int,cnt_mode:int,key:int)->int =
+  let mode=cnt_mode<0 ? 1 : 0 in let count=cnt_mode<0 ? -cnt_mode : cnt_mode in
+  let bits=std_i64_sorted_bits_v1(count) in let step=1<<(bits-i-1) in let candidate=pos+step in
   candidate>count ? pos :
   let v=buf_u64(ptr,8*(candidate-1)) in
-  (select%2==0 ? v<key : v<=key) ? candidate : pos;
+  (mode==0 ? v<key : v<=key) ? candidate : pos;
 
 /// Search a validated larger nondecreasing sequence using descending powers of two.
 /// Mode 0 lower, mode 1 upper; the caller has checked geometry and nonempty count.
 effect(mmap) fn std_i64_sorted_lift_bound_v1(ptr:int,count:int,key:int,mode:int)->int =
   let bits=std_i64_sorted_bits_v1(count) in
-  iterate(std_i64_sorted_lift_v1,bits,0,ptr,count,key,2*bits+mode);
+  let cnt_mode=mode==0 ? count : -count in
+  iterate(std_i64_sorted_lift_v1,bits,0,ptr,cnt_mode,key);
 
 /// Conventional small-array scalar prefix count, with no reads after the first failed comparison.
 effect(mmap) fn std_i64_sorted_linear_step_v1(pos:int,i:int,ptr:int,key:int,mode:int)->int =

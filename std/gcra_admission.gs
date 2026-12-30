@@ -56,13 +56,13 @@ fn gcra_admit_lane(lane: int, tat: int, now_ns: int, emission_interval: int, bur
 
 // Hybrid Token-Bucket + priority-lane step matching std/rate_limiter.gs semantics.
 // Returns remaining tokens (>= 0) on admit, -1 throttled, -2 clock regression, -3 invalid.
-/// [gcra admission] gcra bucket admit. Params: (lane, tokens, cap, rate_per_sec, last_ts, now_ts, cost). Returns: int (negative/non-zero signals contract error).
-fn gcra_bucket_admit(lane: int, tokens: int, cap: int, rate_per_sec: int, last_ts: int, now_ts: int, cost: int) -> int =
+/// [gcra admission] gcra bucket admit. Params: (lane, tokens, cap, rate_per_sec, elapsed_ts, cost). Returns: int (negative/non-zero signals contract error).
+fn gcra_bucket_admit(lane: int, tokens: int, cap: int, rate_per_sec: int, elapsed_ts: int, cost: int) -> int =
   (cap <= 0 || rate_per_sec <= 0 || cost <= 0 || cost > cap || tokens < 0) ? -3 :
-  (now_ts < last_ts ? -2 :
+  (elapsed_ts < 0 ? -2 :
    (lane == 0 ? (tokens >= cost ? tokens - cost : 0) :
     (lane == 1 ?
-      (let added = (now_ts - last_ts) * rate_per_sec in
+      (let added = elapsed_ts * rate_per_sec in
        let avail = (tokens + added) > cap ? cap : (tokens + added) in
        avail < cost ? -1 : avail - cost) : -3)));
 
@@ -78,7 +78,7 @@ fn gcra_selftest() -> int =
    gcra_next_tat(150, 120, 10) == 160 &&
    gcra_admit_lane(2, 100, 100, 10, 20) == 3 &&
    gcra_admit_lane(1, 100, -1, 10, 20) == 3 &&
-   gcra_bucket_admit(0, 0, 10, 2, 100, 100, 1) == 0 &&
-   gcra_bucket_admit(1, 0, 10, 2, 100, 100, 1) == -1 &&
-   gcra_bucket_admit(1, 0, 10, 2, 100, 101, 1) == 1 &&
-   gcra_bucket_admit(1, 5, 10, 2, 105, 100, 1) == -2) ? 0 : 1;
+   gcra_bucket_admit(0, 0, 10, 2, 0, 1) == 0 &&
+   gcra_bucket_admit(1, 0, 10, 2, 0, 1) == -1 &&
+   gcra_bucket_admit(1, 0, 10, 2, 1, 1) == 1 &&
+   gcra_bucket_admit(1, 5, 10, 2, -5, 1) == -2) ? 0 : 1;

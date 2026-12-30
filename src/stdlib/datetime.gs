@@ -112,25 +112,29 @@ fn dt_fraction(s:ints,input:ints,z:int)->ints =
   z==19 ? s :
   z<21 || ints_get(input,19,-1)!=46 ? dt_fail(s,2) :
   dt_fraction_finish(iterate(dt_fraction_step,z-20,s,input),z-20);
-/// Parsed fields (s, y, m, ...) -> ints.
-fn dt_parsed_fields(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,offset:int,spelling:int)->ints =
+/// Stage civil fields (s, y, m, d, h, minute) -> ints.
+fn dt_stage_ymdhmi(s:ints,y:int,m:int,d:int,h:int,minute:int)->ints =
+  ints_set(ints_set(ints_set(ints_set(ints_set(s,10,y),11,m),12,d),13,h),14,minute);
+/// Parsed fields (s, second, offset, spelling) -> ints.
+fn dt_parsed_fields(s:ints,second:int,offset:int,spelling:int)->ints =
+  let y=ints_get(s,10,0) in let m=ints_get(s,11,0) in let d=ints_get(s,12,0) in
+  let h=ints_get(s,13,0) in let minute=ints_get(s,14,0) in
   let local=3600*h+60*minute+(second==60?59:second)-60*offset in
   let carry=local<0?-1:local>=86400?1:0 in
   let utcday=dt_days(y,m,d)+carry in let utcsecond=local-86400*carry in
   second==60 && utcsecond!=86399 ? dt_fail(s,3) :
   let a=ints_set(ints_set(ints_set(ints_set(s,1,utcday),2,utcsecond),4,offset),5,spelling) in
-  let b=ints_set(ints_set(ints_set(ints_set(a,10,y),11,m),12,d),13,h) in
-  ints_set(ints_set(ints_set(ints_set(b,14,minute),15,second),9,second==60?1:0),0,second==60?5:1);
-/// Parse finish (s, y, m, ...) -> ints.
-fn dt_parse_finish(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,offset:int,spelling:int)->ints =
-  dt_status(s)!=1 ? s : dt_parsed_fields(s,y,m,d,h,minute,second,offset,spelling);
+  ints_set(ints_set(ints_set(a,15,second),9,second==60?1:0),0,second==60?5:1);
+/// Parse finish (s, second, offset, spelling) -> ints.
+fn dt_parse_finish(s:ints,second:int,offset:int,spelling:int)->ints =
+  dt_status(s)!=1 ? s : dt_parsed_fields(s,second,offset,spelling);
 /// Parse fields (s, input, z, ...) -> ints.
 fn dt_parse_fields(s:ints,input:ints,z:int,offset:int,spelling:int)->ints =
   let y=dt_read4(input,0) in let m=dt_read2(input,5) in let d=dt_read2(input,8) in
   let h=dt_read2(input,11) in let minute=dt_read2(input,14) in let second=dt_read2(input,17) in
   y<0 || m<0 || d<0 || h<0 || minute<0 || second<0 ? dt_fail(s,2) :
   !dt_valid_date(y,m,d) || h>23 || minute>59 || second>60 ? dt_fail(s,3) :
-  dt_parse_finish(dt_fraction(s,input,z),y,m,d,h,minute,second,offset,spelling);
+  dt_parse_finish(dt_fraction(dt_stage_ymdhmi(s,y,m,d,h,minute),input,z),second,offset,spelling);
 /// Parse offset (s, input, z) -> ints.
 fn dt_parse_offset(s:ints,input:ints,z:int)->ints =
   let c=ints_get(input,z,-1) in
@@ -175,7 +179,7 @@ fn dt_civil(s:ints,millis:int,offset:int)->ints =
   // Euclidean day reduction leaves a nonnegative subday value below 86400000.
   let rem=u32(local-day*86400000) in let second=dt_quot(rem,1000) in
   let h=dt_quot(second,3600) in let minute=dt_quot(second-3600*h,60) in
-  let a=dt_parsed_fields(dt_init(s),y,m,d,h,minute,second-3600*h-60*minute,offset,offset==0?1:0) in
+  let a=dt_parsed_fields(dt_stage_ymdhmi(dt_init(s),y,m,d,h,minute),second-3600*h-60*minute,offset,offset==0?1:0) in
   ints_set(ints_set(a,3,(rem-second*1000)*1000000),7,3);
 /// Put2 (s, i, n) -> ints.
 fn dt_put2(s:ints,i:int,n:int)->ints =
@@ -186,9 +190,11 @@ fn dt_put3(s:ints,i:int,n:int)->ints =
 /// Put4 (s, i, n) -> ints.
 fn dt_put4(s:ints,i:int,n:int)->ints =
   let centuries=dt_quot(n,100) in dt_put2(dt_put2(s,i,centuries),i+2,n-100*centuries);
-/// Render UTC (s, y, m, ...) -> ints.
-fn dt_render_utc(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,millis:int)->ints =
-  let a=dt_put4(s,8,y) in let b=dt_put2(ints_set(a,12,45),13,m) in
+/// Render UTC (s, millis) -> ints.
+fn dt_render_utc(s:ints,millis:int)->ints =
+  let y=ints_get(s,10,0) in let m=ints_get(s,11,0) in let d=ints_get(s,12,0) in
+  let h=ints_get(s,13,0) in let minute=ints_get(s,14,0) in let second=ints_get(s,15,0) in
+  let a=dt_put4(iterate(dt_zero,8,s),8,y) in let b=dt_put2(ints_set(a,12,45),13,m) in
   let c=dt_put2(ints_set(b,15,45),16,d) in let e=dt_put2(ints_set(c,18,84),19,h) in
   let f=dt_put2(ints_set(e,21,58),22,minute) in let g=dt_put2(ints_set(f,24,58),25,second) in
   let v=dt_put3(ints_set(g,27,46),28,millis) in
@@ -197,9 +203,7 @@ fn dt_render_utc(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,millis:int
 // payload starts at cell 8. The standard Linux outputSlice emits the bytes.
 /// Format civil (s) -> ints.
 fn dt_format_civil(s:ints)->ints =
-  dt_status(s)!=1 ? s :
-  dt_render_utc(iterate(dt_zero,8,s),ints_get(s,10,0),ints_get(s,11,0),ints_get(s,12,0),
-    ints_get(s,13,0),ints_get(s,14,0),ints_get(s,15,0),dt_quot(ints_get(s,3,0),1000000));
+  dt_status(s)!=1 ? s : dt_render_utc(s,dt_quot(ints_get(s,3,0),1000000));
 /// Format UTC (s, millis) -> ints.
 fn dt_format_utc(s:ints,millis:int)->ints
   ensures ints_len(result)==ints_len(s)
@@ -289,46 +293,48 @@ fn dt_http_week_long(input:ints,n:int)->int =
 /// Http time syntax (input, i) -> bool.
 fn dt_http_time_syntax(input:ints,i:int)->bool =
   ints_get(input,i+2,-1)==58 && ints_get(input,i+5,-1)==58;
-/// Http fields (s, y, m, ...) -> ints.
-fn dt_http_fields(s:ints,y:int,m:int,d:int,h:int,minute:int,second:int,w:int)->ints =
+/// Http fields (s, second, w) -> ints.
+fn dt_http_fields(s:ints,second:int,w:int)->ints =
+  let y=ints_get(s,10,0) in let m=ints_get(s,11,0) in let d=ints_get(s,12,0) in
+  let h=ints_get(s,13,0) in let minute=ints_get(s,14,0) in
   y<0 || m<0 || d<0 || h<0 || minute<0 || second<0 || w<0 ? dt_fail(s,2) :
   y<1900 || !dt_valid_date(y,m,d) || h>23 || minute>59 || second>60 || dt_weekday(dt_days(y,m,d))!=w ? dt_fail(s,3) :
-  dt_parsed_fields(dt_init(s),y,m,d,h,minute,second,0,1);
+  dt_parsed_fields(dt_stage_ymdhmi(dt_init(s),y,m,d,h,minute),second,0,1);
 /// Http parse imf (s, input) -> ints.
 fn dt_http_parse_imf(s:ints,input:ints)->ints =
   ints_get(input,3,-1)!=44 || ints_get(input,4,-1)!=32 ||
   ints_get(input,7,-1)!=32 || ints_get(input,11,-1)!=32 ||
   ints_get(input,16,-1)!=32 || ints_get(input,25,-1)!=32 ||
   !dt_http_time_syntax(input,17) || dt_http_word3(input,26)!=4672852 ? dt_fail(s,2) :
-  dt_http_fields(s,dt_read4(input,12),dt_http_month(input,8),dt_read2(input,5),
-    dt_read2(input,17),dt_read2(input,20),dt_read2(input,23),dt_http_week(input));
+  dt_http_fields(dt_stage_ymdhmi(s,dt_read4(input,12),dt_http_month(input,8),dt_read2(input,5),
+    dt_read2(input,17),dt_read2(input,20)),dt_read2(input,23),dt_http_week(input));
 /// Http parse asctime (s, input) -> ints.
 fn dt_http_parse_asctime(s:ints,input:ints)->ints =
   ints_get(input,3,-1)!=32 || ints_get(input,7,-1)!=32 ||
   ints_get(input,10,-1)!=32 || ints_get(input,19,-1)!=32 || !dt_http_time_syntax(input,11) ? dt_fail(s,2) :
   let c=ints_get(input,9,-1) in
   let d=ints_get(input,8,-1)==32 ? (dt_digit(c)?c-48:-1) : dt_read2(input,8) in
-  dt_http_fields(s,dt_read4(input,20),dt_http_month(input,4),d,
-    dt_read2(input,11),dt_read2(input,14),dt_read2(input,17),dt_http_week(input));
+  dt_http_fields(dt_stage_ymdhmi(s,dt_read4(input,20),dt_http_month(input,4),d,
+    dt_read2(input,11),dt_read2(input,14)),dt_read2(input,17),dt_http_week(input));
 // Select the latest matching two-digit year no more than fifty calendar
 // years after the explicit reference instant; no implicit host clock.
-/// Http after anniversary (day, y, now, ...) -> bool.
-fn dt_http_after_anniversary(day:int,y:int,now:int,m:int,d:int,h:int,minute:int,second:int)->bool =
+/// Http after anniversary (day, y, now, m, d, tod_ms) -> bool.
+fn dt_http_after_anniversary(day:int,y:int,now:int,m:int,d:int,tod_ms:int)->bool =
   let rm=dt_month(y,day) in let rd=dt_day_of_month(y,rm,day) in
-  m>rm || (m==rm && (d>rd || (d==rd && (3600*h+60*minute+second)*1000>now-day*86400000)));
-/// Http obsolete year (now, yy, m, ...) -> int.
-fn dt_http_obsolete_year(now:int,yy:int,m:int,d:int,h:int,minute:int,second:int)->int =
+  m>rm || (m==rm && (d>rd || (d==rd && tod_ms>now-day*86400000)));
+/// Http obsolete year (now, yy, m, d, tod_ms) -> int.
+fn dt_http_obsolete_year(now:int,yy:int,m:int,d:int,tod_ms:int)->int =
   let day=dt_floor(now,86400000) in let y=dt_year(day) in let limit=y+50 in
   let candidate=100*dt_calendar_centuries(limit)+yy in
-  candidate>limit || (candidate==limit && dt_http_after_anniversary(day,y,now,m,d,h,minute,second)) ? candidate-100 : candidate;
+  candidate>limit || (candidate==limit && dt_http_after_anniversary(day,y,now,m,d,tod_ms)) ? candidate-100 : candidate;
 /// Http parse obsolete fields (s, input, now, ...) -> ints.
 fn dt_http_parse_obsolete_fields(s:ints,input:ints,now:int,c:int,w:int)->ints =
   let yy=dt_read2(input,c+9) in let m=dt_http_month(input,c+5) in let d=dt_read2(input,c+2) in
   let h=dt_read2(input,c+12) in let minute=dt_read2(input,c+15) in let second=dt_read2(input,c+18) in
   yy<0 || m<0 || d<0 || h<0 || minute<0 || second<0 ? dt_fail(s,2) :
   now< -62167219200000 || now>253402300799999 ? dt_fail(s,3) :
-  let y=dt_http_obsolete_year(now,yy,m,d,h,minute,second) in
-  y<0 ? dt_fail(s,3) : dt_http_fields(s,y,m,d,h,minute,second,w);
+  let y=dt_http_obsolete_year(now,yy,m,d,(3600*h+60*minute+second)*1000) in
+  y<0 ? dt_fail(s,3) : dt_http_fields(dt_stage_ymdhmi(s,y,m,d,h,minute),second,w);
 /// Http parse obsolete (s, input, now, c) -> ints.
 fn dt_http_parse_obsolete(s:ints,input:ints,now:int,c:int)->ints =
   let w=dt_http_week_long(input,c) in
@@ -350,9 +356,11 @@ fn dt_http_parse(s:ints,input:ints,now:int)->ints
 /// Http put word3 (s, i, c) -> ints.
 fn dt_http_put_word3(s:ints,i:int,c:int)->ints =
   ints_set(ints_set(ints_set(s,i,u32_shr(c,16)),i+1,u32_and(u32_shr(c,8),255)),i+2,u32_and(c,255));
-/// Http render (s, w, y, ...) -> ints.
-fn dt_http_render(s:ints,w:int,y:int,m:int,d:int,h:int,minute:int,second:int)->ints =
-  let a=dt_http_put_word3(s,8,dt_http_week_code(w)) in
+/// Http render (s, w) -> ints.
+fn dt_http_render(s:ints,w:int)->ints =
+  let y=ints_get(s,10,0) in let m=ints_get(s,11,0) in let d=ints_get(s,12,0) in
+  let h=ints_get(s,13,0) in let minute=ints_get(s,14,0) in let second=ints_get(s,15,0) in
+  let a=dt_http_put_word3(iterate(dt_zero,8,s),8,dt_http_week_code(w)) in
   let b=dt_put2(ints_set(ints_set(a,11,44),12,32),13,d) in
   let c=dt_http_put_word3(ints_set(b,15,32),16,dt_http_month_code(m)) in
   let e=dt_put4(ints_set(c,19,32),20,y) in
@@ -362,9 +370,7 @@ fn dt_http_render(s:ints,w:int,y:int,m:int,d:int,h:int,minute:int,second:int)->i
 /// Http format civil (s) -> ints.
 fn dt_http_format_civil(s:ints)->ints =
   dt_status(s)!=1 ? s : ints_get(s,10,0)<1900 ? dt_fail(s,3) :
-  let w=dt_weekday(ints_get(s,1,0)) in
-  dt_http_render(iterate(dt_zero,8,s),w,ints_get(s,10,0),ints_get(s,11,0),
-    ints_get(s,12,0),ints_get(s,13,0),ints_get(s,14,0),ints_get(s,15,0));
+  dt_http_render(s,dt_weekday(ints_get(s,1,0)));
 /// Http format (s, millis) -> ints.
 fn dt_http_format(s:ints,millis:int)->ints
   ensures ints_len(result)==ints_len(s)

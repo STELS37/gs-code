@@ -112,8 +112,7 @@ fn ass_wal_verify_one(wal_buf:int, wal_off:int, file_size:int, prev_seq:int) -> 
   let stored_crc = k_get_u32_le(rec, 24) in
   let actual_crc = (klen >= 0 && vlen >= 0 && 28 + klen + vlen <= avail) ?
     ass_wal_slice_crc(rec + 28, klen + vlen, 17 + op + seq) : 0 in
-  std_kv_wal_verify_record(magic, ver, op, 0, klen, vlen, avail - 4,
-                           stored_crc, actual_crc, prev_seq, seq);
+  std_kv_wal_verify_record(magic, ((ver) & 65535) | (((op) & 255) << 16) | (((0) & 255) << 24), ((klen) & 65535) | (((vlen) & 65535) << 16), avail - 4, ((stored_crc) & 4294967295) | (((actual_crc) & 4294967295) << 32), ((prev_seq) & 4294967295) | (((seq) & 4294967295) << 32));
 
 // JSON schema extraction: keys_ctx+0=k_key, +8=k_op, +16=k_val
 /// [arena service stack] ass json extract kv. Params: (body_sl, keys_ctx, out_key, out_val, out_cap, scr). Returns: int (negative/non-zero signals contract error).
@@ -363,7 +362,7 @@ fn ass_run_one_req(mem:int, seq:int, prev_seq:int, wal_off:int, frag:int) -> int
   let rn = wn == 93 ? ass_read_exact(acc, mem + 8256, 93, mem + 8864) : 0 in
   let req_eq = rn == 93 ? ass_bytes_eq(mem + 512, mem + 8256, 93, mem + 8832) : 0 in
   let _rs = slice_make(mem + 1536, mem + 8256, rn) in
-  let http_rc = rn == 93 ? std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 0, 0, 65536) : 1 in
+  let http_rc = rn == 93 ? std_http_svc_check_request(12884901899, 12884901890, 146028953601, 36, 0, 65536) : 1 in
   let body_len = rn == 93 ? ass_http_body_slice(mem + 1536, mem + 1568, mem + 64) : 0 in
   let op_val = body_len == 36 ? ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) : 0 in
   let klen = k_get_u32_le(mem + 64, 32) in
@@ -416,7 +415,7 @@ fn ass_run_neg(mem:int, wal_sz:int) -> int =
   let _res = ksb(mem + 4096, 28, orig_b) in
   let n2 = ass_check_tls_guard(23, 771, 64, 69, 2, 1) != 0 ? 1 : 0 in
   let n3 = ass_check_dns_guard(8, 12, 12, 24, 1) != 0 ? 1 : 0 in
-  let n4 = std_http_svc_check_request(3, 11, 3, 2, 34, 1, 1, 36, 1, 1, 65536) != 0 ? 1 : 0 in
+  let n4 = std_http_svc_check_request(12884901899, 12884901890, 146028953601, 36, 4294967297, 65536) != 0 ? 1 : 0 in
   let _bb = ass_pack_bad_body(mem) in
   let _bs = slice_make(mem + 1568, mem + 512, 18) in
   let n5 = ass_json_extract_kv(mem + 1568, mem + 1696, mem + 1728, mem + 1856, 120, mem + 64) < 0 ? 1 : 0 in

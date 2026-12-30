@@ -210,13 +210,17 @@ fn std_dns_edns0_do_bit(ext_rcode_ver_flags:int) -> int =
   ((ext_rcode_ver_flags & 32768) != 0) ? 1 : 0;
 
 // Strict EDNS0 OPT pseudo-RR guard rejecting duplicate OPT (opt_count!=1) and trailing garbage.
-/// DNS wire-format / resolver: std dns edns0 strict ok. params: (rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_count:int, trailing_bytes:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_count:int, trailing_bytes:int) -> int =
+/// DNS wire-format / resolver: std dns edns0 strict ok. params: (rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_trailing_packed:int [lo16=opt_count, hi16=trailing_bytes]); returns `int` (pure/deterministic contract; check caller bounds).
+fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_trailing_packed:int) -> int =
+  let opt_count = opt_trailing_packed & 65535 in
+  let trailing_bytes = (opt_trailing_packed >> 16) & 65535 in
   (opt_count != 1 || trailing_bytes != 0) ? 0 :
   std_dns_edns0_opt_ok(rtype, udp_payload_size, ext_rcode_ver_flags, rdlen, avail);
 // Strict TCP fallback pair validator enforcing matching TXID across UDP TC=1 and TCP response.
-/// DNS wire-format / resolver: std dns tcp fallback txid pair ok. params: (udp_txid:int, tcp_txid:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_dns_tcp_fallback_txid_pair_ok(udp_txid:int, tcp_txid:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
+/// DNS wire-format / resolver: std dns tcp fallback txid pair ok. params: (txid_pair:int [lo16=udp_txid, hi16=tcp_txid], udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int); returns `int` (pure/deterministic contract; check caller bounds).
+fn std_dns_tcp_fallback_txid_pair_ok(txid_pair:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
+  let udp_txid = txid_pair & 65535 in
+  let tcp_txid = (txid_pair >> 16) & 65535 in
   (udp_txid != tcp_txid) ? 0 :
   std_dns_tcp_fallback_pair_ok(udp_flags, tcp_prefix_len, tcp_avail, tcp_flags, tcp_ancount);
 // EF_NET_UDP=512 status (Phase 2.2w 1c398883 + Phase 2.2y):

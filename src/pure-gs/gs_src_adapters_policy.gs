@@ -205,30 +205,34 @@ fn w21_fa2a9e_init_strings(b:int) -> int =
   let _s_fgate = w21_fa2a9e__init_c57(b) + w21_fa2a9e__init_c58(b) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
-/// Implements adp gate.
-fn adp_gate(nodes:int, max_n:int, depth:int, max_d:int, routes:int, max_r:int, has_exec:int, has_eval:int) -> int =
+/// Implements adp gate limits.
+fn adp_gate_limits(nodes:int, max_n:int, depth:int, max_d:int, routes:int, max_r:int) -> int =
   (max_n <= 0 || nodes > max_n) ? 1 :
   ((max_d <= 0 || depth > max_d) ? 2 :
-  ((max_r < 0 || routes > max_r) ? 3 :
+  ((max_r < 0 || routes > max_r) ? 3 : 0));
+
+/// Implements adp gate.
+fn adp_gate(lim_rc:int, has_exec:int, has_eval:int) -> int =
+  lim_rc != 0 ? lim_rc :
   (has_exec != 0 ? 4 :
-  (has_eval != 0 ? 5 : 0))));
+  (has_eval != 0 ? 5 : 0));
 
 /// Implements adp selftest.
 fn adp_selftest() -> int =
-  (adp_gate(120, 5000, 8, 64, 12, 256, 0, 0) == 0 ? 1 : 0) +
-  (adp_gate(5000, 5000, 64, 64, 0, 0, 0, 0) == 0 ? 1 : 0) +
-  (adp_gate(5001, 5000, 8, 64, 12, 256, 0, 0) == 1 ? 1 : 0) +
-  (adp_gate(120, 0, 8, 64, 12, 256, 0, 0) == 1 ? 1 : 0) +
-  (adp_gate(120, 5000, 65, 64, 12, 256, 0, 0) == 2 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 0, 12, 256, 0, 0) == 2 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 257, 256, 0, 0) == 3 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 12, 256, 1, 0) == 4 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 12, 256, 0, 1) == 5 ? 1 : 0) +
-  (adp_gate(9000, 5000, 99, 64, 999, 256, 1, 1) == 1 ? 1 : 0) +
-  (adp_gate(120, 5000, 99, 64, 999, 256, 1, 1) == 2 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 999, 256, 1, 1) == 3 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 12, 256, 2, 1) == 4 ? 1 : 0) +
-  (adp_gate(120, 5000, 8, 64, 12, 256, 0, 3) == 5 ? 1 : 0);
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 12, 256), 0, 0) == 0 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(5000, 5000, 64, 64, 0, 0), 0, 0) == 0 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(5001, 5000, 8, 64, 12, 256), 0, 0) == 1 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 0, 8, 64, 12, 256), 0, 0) == 1 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 65, 64, 12, 256), 0, 0) == 2 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 0, 12, 256), 0, 0) == 2 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 257, 256), 0, 0) == 3 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 12, 256), 1, 0) == 4 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 12, 256), 0, 1) == 5 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(9000, 5000, 99, 64, 999, 256), 1, 1) == 1 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 99, 64, 999, 256), 1, 1) == 2 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 999, 256), 1, 1) == 3 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 12, 256), 2, 1) == 4 ? 1 : 0) +
+  (adp_gate(adp_gate_limits(120, 5000, 8, 64, 12, 256), 0, 3) == 5 ? 1 : 0);
 
 effect(write)
 /// Runs adp gate.
@@ -243,7 +247,7 @@ fn run_adp_gate(b:int) -> int =
   let a9 = bslice_cli_parse_nn(b, 9) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0 || a7 < 0 || a8 < 0 || a9 < 0)
     ? w21_fa2a9e_emit_str(b, 4432, 16, 2)
-    : (let rc = adp_gate(a2, a3, a4, a5, a6, a7, a8, a9) in
+    : (let rc = adp_gate(adp_gate_limits(a2, a3, a4, a5, a6, a7), a8, a9) in
       rc == 0 ? w21_fa2a9e_emit_str(b, 4160, 28, 0) :
       (rc == 1 ? w21_fa2a9e_emit_str(b, 4192, 42, 1) :
       (rc == 2 ? w21_fa2a9e_emit_str(b, 4240, 42, 1) :

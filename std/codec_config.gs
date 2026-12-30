@@ -186,8 +186,8 @@ fn std_toml_eq_r8(s:ints, base:int, end_p:int, off:int, a:int, b:int) -> ints =
   base + 7 < end_p ? std_toml_eq_step(s7, base + 7, off, a, b) : s7;
 
 /// [codec config] std toml eq c8. Params: (s, i, end_p, off, a, b). Returns: ints.
-fn std_toml_eq_c8(s:ints, i:int, end_p:int, off:int, a:int, b:int) -> ints =
-  ints_get(s, 218, 0) == 0 ? s : std_toml_eq_r8(s, i << 3, end_p, off, a, b);
+fn std_toml_eq_c8(s:ints, i:int, end_p:int, off:int) -> ints =
+  ints_get(s, 218, 0) == 0 ? s : std_toml_eq_r8(s, i << 3, end_p, off, ints_get(s, 219, 0), ints_get(s, 220, 0));
 
 // Pure ints-threaded dup check (writes found flag to s[217])
 /// [codec config] std toml dup step. Params: (s, idx, off). Returns: ints (fail-closed on invalid input).
@@ -199,9 +199,11 @@ fn std_toml_dup_step(s:ints, idx:int, off:int) -> ints =
   let koff = ints_get(s, 211, 0) in
   let klen = ints_get(s, 212, 0) in
   (ints_get(s, base + 1, 0) != tlen || ints_get(s, base + 3, 0) != klen) ? s :
-  let s1 = tlen > 0 ? iterate(std_toml_eq_c8, (tlen + 7) >> 3, ints_set(s, 218, 1), tlen, off, ints_get(s, base, 0), toff) : ints_set(s, 218, 1) in
+  let s0a = ints_set(ints_set(ints_set(s, 218, 1), 219, ints_get(s, base, 0)), 220, toff) in
+  let s1 = tlen > 0 ? iterate(std_toml_eq_c8, (tlen + 7) >> 3, s0a, tlen, off) : s0a in
   ints_get(s1, 218, 0) != 1 ? s1 :
-  let s2 = klen > 0 ? iterate(std_toml_eq_c8, (klen + 7) >> 3, ints_set(s1, 218, 1), klen, off, ints_get(s1, base + 2, 0), koff) : ints_set(s1, 218, 1) in
+  let s1a = ints_set(ints_set(ints_set(s1, 218, 1), 219, ints_get(s1, base + 2, 0)), 220, koff) in
+  let s2 = klen > 0 ? iterate(std_toml_eq_c8, (klen + 7) >> 3, s1a, klen, off) : s1a in
   ints_get(s2, 218, 0) == 1 ? ints_set(s2, 217, 1) : s2;
 
 /// [codec config] std toml do record. Params: (s, n). Returns: ints (fail-closed on invalid input).

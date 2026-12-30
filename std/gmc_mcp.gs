@@ -738,8 +738,8 @@ gmo_tool_eq_spec(st) == 1 ? gmo_handle_spec_mcp(st) :
 gmo_tool_eq_context(st) == 1 ? (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_context_mcp(s1, p_arg)) :
 gmo_tool_eq_hole(st) == 1 ? (has_query == 0 ? gmc_emit_err_params(st) : (let s1 = has_path == 1 ? st : gmc_put_io_contract_path(st, 140160) in let p_arg = has_path == 1 ? (s1 + 145120) : (s1 + 140160) in gmo_handle_hole_mcp(s1, p_arg))) :
 gmo_tool_eq_normalize(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_normalize_mcp(st, st + 145120)) :
-gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_verify_laws_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
-gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, st + 145120, has_sym, st + 145376, has_args, st + 147952, has_mock, st + 148448)) :
+gmo_tool_eq_verify_laws(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_verify_laws_mcp(st, (has_sym & 1) | ((has_args & 1) << 1) | ((has_mock & 1) << 2))) :
+gmo_tool_eq_eval(st) == 1 ? (has_path == 0 ? gmc_emit_err_params(st) : gmo_handle_eval_mcp(st, (has_sym & 1) | ((has_args & 1) << 1) | ((has_mock & 1) << 2))) :
 gmc_tool_eq_impact(st) == 1 ? ((has_sym == 0 || has_path == 0) ? gmc_emit_err_params(st) : gmo_handle_impact_batch_mcp(st, has_store)) :
 gmc_emit_err_params(st);
 /// GMC MCP protocol framing/dispatch: gmc handle line. params: (st:int, loff:int, llen:int); returns `int` (pure/deterministic contract; check caller bounds).

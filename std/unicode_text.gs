@@ -501,7 +501,9 @@ effect(mmap) fn utf8r_status(w:int,st:int)->int =
   (utf8s_put(w,16,st)&0)+st;
 
 /// Classify whole-text bounds and publish only a proven exact range.
-effect(mmap) fn utf8r_finish_range(w:int,n:int,count:int,mode:int,lo:int,hi:int,out:int)->int =
+effect(mmap) fn utf8r_finish_range(w:int,n:int,lo:int,hi:int,out:int)->int =
+  let count=buf_u64(w,8) in
+  let mode=buf_u64(w,40) in
   let domain=mode==1 ? count : n in
   hi>domain ? utf8r_status(w,1) :
   let a=lo==domain ? n : buf_u64(w,24) in
@@ -511,19 +513,17 @@ effect(mmap) fn utf8r_finish_range(w:int,n:int,count:int,mode:int,lo:int,hi:int,
   let st=utf8r_status(w,0) in
   let x=buf_set_u64(out+(st&0),0,a) in buf_set_u64(out+(x&0),8,b)&0;
 
-/// Common one-scan range reducer; no result store before strict EOF success.
-effect(mmap) fn utf8r_scan(w:int,p:int,n:int,lo:int,hi:int,out:int,mode:int)->int =
-  w==0 || out==0 || n<0 || lo<0 || hi<lo || (n>0 && p==0) ||
-    (mode!=1 && mode!=2) ? -4 :
+/// Common one-scan range reducer; caller validates arguments and stores mode at w+40.
+effect(mmap) fn utf8r_scan(w:int,p:int,n:int,lo:int,hi:int,out:int)->int =
   let a=utf8s_put(w,0,0) in let b=utf8s_put(a,8,0) in
   let d=utf8s_put(b,16,0) in let e=utf8s_put(d,24,-1) in
-  let f=utf8s_put(e,32,-1) in let g=utf8s_put(f,40,mode) in
-  let z=std_utf8_stream_init(g+48) in
-  let h=n==0 ? g+(z&0) : iterate(utf8r_step,n,g+(z&0),p,lo,hi) in
+  let f=utf8s_put(e,32,-1) in
+  let z=std_utf8_stream_init(f+48) in
+  let h=n==0 ? f+(z&0) : iterate(utf8r_step,n,f+(z&0),p,lo,hi) in
   let st=std_utf8_stream_finish(h+48) in
   let k=utf8s_put(h+(st&0),0,std_utf8_stream_offset(h+48)) in
   st<0 ? utf8r_status(k,st) :
-  utf8r_finish_range(k,n,buf_u64(k,8),mode,lo,hi,out);
+  utf8r_finish_range(k,n,lo,hi,out);
 
 /// Look up half-open range [lo,hi) of zero-based Unicode scalar boundary indices in complete n-byte UTF8 input p.
 /// w requires 136 disjoint writable bytes; out requires 16 disjoint writable bytes, relative byte start/end-exclusive.
@@ -531,11 +531,13 @@ effect(mmap) fn utf8r_scan(w:int,p:int,n:int,lo:int,hi:int,out:int,mode:int)->in
 /// -4 invalid arguments, -5 internal invariant failure. Nonzero return preserves out; -4 also preserves w.
 /// w+0/+8/+16 are consumed bytes/completed scalar count/status except after -4. Use actual return before reading out.
 effect(mmap) fn std_utf8_view_scalar_range(w:int,p:int,n:int,lo:int,hi:int,out:int)->int =
-  utf8r_scan(w,p,n,lo,hi,out,1);
+  w==0 || out==0 || n<0 || lo<0 || hi<lo || (n>0 && p==0) ? -4 :
+  utf8r_scan(utf8s_put(w,40,1),p,n,lo,hi,out);
 
 /// Validate half-open UTF8 byte range [lo,hi) in complete n-byte input p, with NO rounding of endpoints.
 /// Same workspace/result/status contract as std_utf8_view_scalar_range; return 2 for an interior byte endpoint.
 /// Return 1 beyond n only after full valid EOF; parse failures take precedence over range bounds.
 /// No nonzero status publishes either result word, including interior endpoints. Only rc0 permits use of output.
 effect(mmap) fn std_utf8_view_byte_range(w:int,p:int,n:int,lo:int,hi:int,out:int)->int =
-  utf8r_scan(w,p,n,lo,hi,out,2);
+  w==0 || out==0 || n<0 || lo<0 || hi<lo || (n>0 && p==0) ? -4 :
+  utf8r_scan(utf8s_put(w,40,2),p,n,lo,hi,out);

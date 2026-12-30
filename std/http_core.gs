@@ -224,14 +224,16 @@ fn h1_find_byte_r8(s:ints, base:int, end_p:int, needle:int, dst:int) -> ints =
   let s7 = h1_find_byte_step(s6, 6, base, end_p, needle, dst) in he_rd(s7, dst) >= 0 ? s7 :
   h1_find_byte_step(s7, 7, base, end_p, needle, dst);
 
-/// [HTTP core] h1 find byte c8. Params: (s, i, from, end_p, needle, dst). Returns: ints.
-fn h1_find_byte_c8(s:ints, i:int, from:int, end_p:int, needle:int, dst:int) -> ints =
+/// [HTTP core] h1 find byte c8. Params: (s, i, from, end_p, nd=(needle<<32)|dst). Returns: ints.
+fn h1_find_byte_c8(s:ints, i:int, from:int, end_p:int, nd:int) -> ints =
+  let needle = (nd >> 32) & 4294967295 in
+  let dst = nd & 4294967295 in
   he_rd(s, dst) >= 0 ? s : h1_find_byte_r8(s, from + (i << 3), end_p, needle, dst);
 
 /// [HTTP core] h1 find byte. Params: (s, from, end_p, needle, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_byte(s:ints, from:int, end_p:int, needle:int, dst:int) -> ints =
   (end_p <= from) ? he_wr(s, dst, -1) :
-  iterate(h1_find_byte_c8, ((end_p - from) + 7) >> 3, he_wr(s, dst, -1), from, end_p, needle, dst);
+  iterate(h1_find_byte_c8, ((end_p - from) + 7) >> 3, he_wr(s, dst, -1), from, end_p, (needle << 32) | (dst & 4294967295));
 
 /// [HTTP core] h1 find crlf step. Params: (s, i, from, end_p, dst). Returns: ints (fail-closed on invalid input).
 fn h1_find_crlf_step(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
@@ -514,11 +516,20 @@ fn ws_unmask_step(s:ints, i:int, src:int, dst:int) -> ints =
   let k = he_rb(s, 1065 + (i & 3)) in
   he_wr(s, dst + i, he_rb(s, src + i) ^ k);
 
-/// [HTTP core] ws finish dec. Params: (s, base, len, fin, rsv, op, masked, plen, plen_off, out_dst). Returns: ints (fail-closed on invalid input).
-fn ws_finish_dec(s:ints, base:int, len:int, fin:int, rsv:int, op:int, masked:int, plen:int, plen_off:int, out_dst:int) -> ints =
+/// [HTTP core] ws finish dec. Params: (s, bl=(base<<32)|len, hdr=fin|(rsv<<8)|(op<<16)|(masked<<24), plen, po_dst=(plen_off<<32)|out_dst). Returns: ints (fail-closed on invalid input).
+fn ws_finish_dec(s:ints, bl:int, hdr:int, plen:int, po_dst:int) -> ints =
+  let base = bl >> 32 in
+  let len = bl & 4294967295 in
+  let fin = hdr & 255 in
+  let rsv = (hdr >> 8) & 255 in
+  let op = (hdr >> 16) & 255 in
+  let masked = (hdr >> 24) & 255 in
+  let plen_off = po_dst >> 32 in
+  let od_u = po_dst & 4294967295 in
+  let out_dst = (od_u >= 2147483648) ? (od_u - 4294967296) : od_u in
   let hdr_len = plen_off + (masked == 1 ? 4 : 0) in
   let total = hdr_len + plen in
-  let v = wsf_validate_header(fin, rsv, op, masked, plen, masked == 1, 65535) in
+  let v = wsf_validate_header((fin << 32) | (rsv & 4294967295), op, masked, plen, masked == 1, 65535) in
   (v != 0) ? ws_fail(s, v) :
   (len < total) ? ws_fail(s, -1) :
   let m0 = masked == 1 ? he_rb(s, base + plen_off) : 0 in
@@ -544,10 +555,10 @@ fn ws_decode_frame(s:ints, base:int, len:int, out_dst:int) -> ints =
   let masked = (b1 >> 7) & 1 in
   let len7 = b1 & 127 in
   (len7 <= 125) ?
-    ws_finish_dec(s0, base, len, fin, rsv, op, masked, len7, 2, out_dst) :
+    ws_finish_dec(s0, (base << 32) | (len & 4294967295), fin | (rsv << 8) | (op << 16) | (masked << 24), len7, (2 << 32) | (out_dst & 4294967295)) :
   (len7 == 126) ?
     (len < 4 ? ws_fail(s0, -1) :
-     ws_finish_dec(s0, base, len, fin, rsv, op, masked, he_get_u16_be(s0, base + 2), 4, out_dst)) :
+     ws_finish_dec(s0, (base << 32) | (len & 4294967295), fin | (rsv << 8) | (op << 16) | (masked << 24), he_get_u16_be(s0, base + 2), (4 << 32) | (out_dst & 4294967295))) :
   ws_fail(s0, -4);
 
 /// [HTTP core] ws encode copy. Params: (s, i, src, dst). Returns: ints (fail-closed on invalid input).
@@ -570,7 +581,7 @@ fn ws_enc_ext16(s:ints, b0:int, src:int, plen:int, dst:int) -> ints =
 fn ws_encode_frame(s:ints, fin:int, op:int, src:int, plen:int, dst:int) -> ints =
   let b0 = ((fin & 1) << 7) | (op & 15) in
   (plen < 0 || plen > 65535) ? ws_fail(s, -3) :
-  (wsf_validate_header(fin, 0, op, 0, plen, false, 65535) != 0) ? ws_fail(s, -2) :
+  (wsf_validate_header(fin << 32, op, 0, plen, false, 65535) != 0) ? ws_fail(s, -2) :
   (plen <= 125) ? ws_enc_small(s, b0, src, plen, dst) :
   ws_enc_ext16(s, b0, src, plen, dst);
 
@@ -595,8 +606,10 @@ fn h2_decode_header(s:ints, base:int, len:int, max_frame:int) -> ints =
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s0,
     1080, 1), 1081, 0), 1082, flen), 1083, ftype), 1084, flags), 1085, sid), 1086, rbit);
 
-/// [HTTP core] h2 encode header. Params: (s, dst, flen, ftype, flags, sid, max_frame). Returns: ints (fail-closed on invalid input).
-fn h2_encode_header(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, max_frame:int) -> ints =
+/// [HTTP core] h2 encode header. Params: (s, dst, flen, tf=(ftype&255)|((flags&255)<<8), sid, max_frame). Returns: ints (fail-closed on invalid input).
+fn h2_encode_header(s:ints, dst:int, flen:int, tf:int, sid:int, max_frame:int) -> ints =
+  let ftype = tf & 255 in
+  let flags = (tf >> 8) & 255 in
   let v = h2f_validate_header(flen, ftype, flags, sid, max_frame) in
   (v != 0) ? he_wr(he_wr(s, 1080, 0), 1081, v) :
   let s1 = he_put_u24_be(s, dst, flen) in
@@ -658,8 +671,17 @@ fn std_http_svc_error_status(err:int) -> int =
 
 // Full fail-closed request validation composing std/http_contract.gs helpers.
 // Returns 0 on valid request, otherwise typed HTTP status code (400/413/414/431/505).
-/// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
-fn std_http_svc_check_request(method_id:int, ver:int, target_len:int, hdr_count:int, hdr_bytes:int, has_cl:int, cl_count:int, cl_val:int, has_te:int, te_mode:int, max_body:int) -> int =
+/// [HTTP core] std http svc check request. Params: (mv, tl_hc, hb_cl, cl_val, te_p, max_body). Returns: int (negative/non-zero signals contract error).
+fn std_http_svc_check_request(mv:int, tl_hc:int, hb_cl:int, cl_val:int, te_p:int, max_body:int) -> int =
+  let method_id = mv >> 32 in
+  let ver = mv & 4294967295 in
+  let target_len = tl_hc >> 32 in
+  let hdr_count = tl_hc & 4294967295 in
+  let hdr_bytes = hb_cl >> 32 in
+  let has_cl = (hb_cl >> 16) & 65535 in
+  let cl_count = hb_cl & 65535 in
+  let has_te = te_p >> 32 in
+  let te_mode = te_p & 4294967295 in
   let e1 = httpc_check_request_line(method_id, ver, target_len, 0) in
   e1 != 0 ? std_http_svc_error_status(e1) :
   let e2 = httpc_check_headers(hdr_count, hdr_bytes, 0) in
@@ -902,8 +924,10 @@ fn wsf_is_control(opcode: int) -> bool = opcode >= 8;
 fn wsf_valid_opcode(opcode: int) -> bool =
   opcode == 0 || opcode == 1 || opcode == 2 || opcode == 8 || opcode == 9 || opcode == 10;
 
-/// [HTTP core] wsf validate header. Params: (fin, rsv, opcode, masked, payload_len, from_client, max_payload). Returns: int (negative/non-zero signals contract error).
-fn wsf_validate_header(fin: int, rsv: int, opcode: int, masked: int, payload_len: int, from_client: bool, max_payload: int) -> int =
+/// [HTTP core] wsf validate header. Params: (fr=(fin<<32)|rsv, opcode, masked, payload_len, from_client, max_payload). Returns: int (negative/non-zero signals contract error).
+fn wsf_validate_header(fr: int, opcode: int, masked: int, payload_len: int, from_client: bool, max_payload: int) -> int =
+  let fin = fr >> 32 in
+  let rsv = fr & 4294967295 in
   rsv != 0 ? -1 :
   (!wsf_valid_opcode(opcode) ? -2 :
   (wsf_is_control(opcode) && (fin == 0 || payload_len > 125) ? -3 :

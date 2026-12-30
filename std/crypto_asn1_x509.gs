@@ -76,8 +76,13 @@ fn x509_san_wildcard_ok(has_wildcard:int, is_leftmost_label:int, dots_count:int,
   (is_leftmost_label == 1 && dots_count >= 2 && label_len >= 1 && label_len <= 63) ? 1 : 0;
 
 // Fail-closed TBSCertificate structural validator reusing x509_validate_tbs().
-/// ASN.1 DER / X.509 certificate: x509 tbs check. params: (ver:int, serial_len:int, not_before:int, not_after:int, spki_len:int, has_ext:int, tlv_tag:int, tlv_hdr:int, tlv_avail:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn x509_tbs_check(ver:int, serial_len:int, not_before:int, not_after:int, spki_len:int, has_ext:int, tlv_tag:int, tlv_hdr:int, tlv_avail:int) -> int =
+/// ASN.1 DER / X.509 certificate: x509 tbs check. params: (ver_ext:int, serial_len:int, not_before:int, not_after:int, spki_len:int, tlv_pack:int); ver_ext=(ver<<1)|(has_ext!=0?1:0), tlv_pack=(tlv_tag<<40)|(tlv_hdr<<32)|tlv_avail; returns `int` (pure/deterministic contract; check caller bounds).
+fn x509_tbs_check(ver_ext:int, serial_len:int, not_before:int, not_after:int, spki_len:int, tlv_pack:int) -> int =
+  let ver = ver_ext >> 1 in
+  let has_ext = ver_ext & 1 in
+  let tlv_tag = (tlv_pack >> 40) & 255 in
+  let tlv_hdr = (tlv_pack >> 32) & 255 in
+  let tlv_avail = tlv_pack & 4294967295 in
   let rc1 = x509_der_tlv_ok(tlv_tag, tlv_hdr, spki_len, tlv_avail) in
   rc1 != gs_hdr_ok() ? rc1 :
   x509_validate_tbs(ver, serial_len, not_before, not_after, spki_len, has_ext != 0);

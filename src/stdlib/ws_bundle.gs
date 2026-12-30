@@ -12,7 +12,8 @@ fn ws_http_target_byte(kind:int,i:int)->int =
 // Token-list state: phase bits 0..1; matching prefix bits 2..5;
 // matched-token flag bit 6; nonempty protocol-version flag bit 7.
 /// Http list step (state, i, input, ...) -> int.
-fn ws_http_list_step(state:int,i:int,input:ints,start:int,n:int,kind:int)->int =
+fn ws_http_list_step(state:int,i:int,input:ints,meta:ints)->int =
+  let start=ints_get(meta,0,0), n=ints_get(meta,1,0), kind=ints_get(meta,2,0) in
   state==4294967295 ? state :
   let c=i==n?44:wire_byte(input,start+i) in
   let phase=u32_and(state,3) in let matched=u32_and(u32_shr(state,2),15) in
@@ -29,7 +30,7 @@ fn ws_http_list_step(state:int,i:int,input:ints,start:int,n:int,kind:int)->int =
   found+4*next+1;
 /// Http list (input, start, n, kind) -> int.
 fn ws_http_list(input:ints,start:int,n:int,kind:int)->int =
-  iterate(ws_http_list_step,n+1,0,input,start,n,kind);
+  iterate(ws_http_list_step,n+1,0,input,ints(start,n,kind));
 /// Http header end (s) -> ints.
 fn ws_http_header_end(s:ints)->ints =
   ints_get(s,0,0)>=400 ? s :
@@ -83,8 +84,7 @@ fn ws_server_close(s:ints,code:int)->ints =
 fn ws_server_control(s:ints,request:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = let event=ints_get(request,0,0) in
-    event==8 || event==9 ? ws_send_range(s,request,ints_get(request,23,0),ints_get(request,24,0),
-      event==9?10:8,1,0,0) :
+    event==8 || event==9 ? ws_send_range(s,request,ints(ints_get(request,23,0),ints_get(request,24,0),event==9?10:8,1,0,0)) :
     event==0 || event==10 ? ws_frame_fail(s,204) : ws_server_close(s,event);
 // === end src/stdlib/websocket-http.gs ===
 
@@ -262,7 +262,8 @@ fn ws_frame_length_step(s:ints,i:int,n:int,count:int,start:int)->ints =
 fn ws_frame_mask_step(s:ints,i:int,key:int,start:int)->ints =
   ws_put(s,start+i,u32_and(u32_shr(key,8*i),255));
 /// Frame body step (s, i, b, ...) -> ints.
-fn ws_frame_body_step(s:ints,i:int,b:ints,start:int,masked:int,key:int,from:int)->ints =
+fn ws_frame_body_step(s:ints,i:int,b:ints,meta:ints)->ints =
+  let start=ints_get(meta,0,0), masked=ints_get(meta,1,0), key=ints_get(meta,2,0), from=ints_get(meta,3,0) in
   let c=ws_byte(b,from+i) in
   ws_put(s,start+i,masked==1?u32_xor(c,u32_and(u32_shr(key,8*u32_and(i,3)),255)):c);
 /// Close payload range (b, from, n) -> int.
@@ -271,9 +272,10 @@ fn ws_close_payload_range(b:ints,from:int,n:int)->int =
   !ws_close_code(256*ws_byte(b,from)+ws_byte(b,from+1)) ? 1002 :
   ws_utf8_valid(b,from+2,n-2) ? 0 : 1007;
 /// Frame at (s, input, from, ...) -> ints.
-fn ws_frame_at(s:ints,input:ints,from:int,n:int,opcode:int,fin:int,masked:int,key:int,start:int)->ints
+fn ws_frame_at(s:ints,input:ints,spec:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<8 || start<32 ? ws_frame_fail(s,2001) :
+  = let from=ints_get(spec,0,0), n=ints_get(spec,1,0), opcode=ints_get(spec,2,0), fin=ints_get(spec,3,0), masked=ints_get(spec,4,0), key=ints_get(spec,5,0), start=ints_get(spec,6,0) in
+    ints_len(s)<8 || start<32 ? ws_frame_fail(s,2001) :
     from<0 || from>4294967295 || n<0 || n>4294967295 || from+n>4*ints_len(input) || fin<0 || fin>1 ||
     masked<0 || masked>1 || key<0 || key>4294967295 ? ws_frame_fail(s,2001) :
     !ws_opcode(opcode) || opcode>=8 && (fin==0 || n>125) ? ws_frame_fail(s,1002) :
@@ -286,15 +288,15 @@ fn ws_frame_at(s:ints,input:ints,from:int,n:int,opcode:int,fin:int,masked:int,ke
     let first=ws_put(ws_put(init,start,128*fin+opcode),start+1,128*masked+(extra==0?n:extra==2?126:127)) in
     let length=iterate(ws_frame_length_step,extra,first,n,extra,start) in
     let mask=masked==1 ? iterate(ws_frame_mask_step,4,length,key,start+2+extra) : length in
-    iterate(ws_frame_body_step,n,mask,input,start+header,masked,key,from);
+    iterate(ws_frame_body_step,n,mask,input,ints(start+header,masked,key,from));
 /// Frame (s, input, n, ...) -> ints.
-fn ws_frame(s:ints,input:ints,n:int,opcode:int,fin:int,masked:int,key:int)->ints
+fn ws_frame(s:ints,input:ints,spec:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ws_frame_at(s,input,0,n,opcode,fin,masked,key,32);
-/// Frame range (s, input, from, ...) -> ints.
-fn ws_frame_range(s:ints,input:ints,from:int,n:int,opcode:int,fin:int,masked:int,key:int)->ints
+  = ws_frame_at(s,input,ints(0,ints_get(spec,0,0),ints_get(spec,1,0),ints_get(spec,2,0),ints_get(spec,3,0),ints_get(spec,4,0),32));
+/// Frame range (s, input, spec) -> ints.
+fn ws_frame_range(s:ints,input:ints,spec:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ws_frame_at(s,input,from,n,opcode,fin,masked,key,32);
+  = ws_frame_at(s,input,ints(ints_get(spec,0,0),ints_get(spec,1,0),ints_get(spec,2,0),ints_get(spec,3,0),ints_get(spec,4,0),ints_get(spec,5,0),32));
 
 // RFC 6455 opening handshake. SHA-1 here computes the mandated accept
 // token, not application authentication or a replacement for TLS.
@@ -417,9 +419,10 @@ fn ws_upgrade_range(s:ints,input:ints,from:int,n:int)->ints = ws_handshake(s,inp
 fn ws_send_commit(s:ints,role:int,message:int,utf8:int,closed:int)->ints =
   ints_set(ints_set(ints_set(ints_set(ints_set(s,8,1196647246),9,role),10,message),11,utf8),12,closed);
 /// Send range (s, input, from, ...) -> ints.
-fn ws_send_range(s:ints,input:ints,from:int,n:int,opcode:int,fin:int,role:int,key:int)->ints
+fn ws_send_range(s:ints,input:ints,spec:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<16 || from<0 || from>4294967295 || n<0 || n>4294967295 || from+n>4*ints_len(input) ||
+  = let from=ints_get(spec,0,0), n=ints_get(spec,1,0), opcode=ints_get(spec,2,0), fin=ints_get(spec,3,0), role=ints_get(spec,4,0), key=ints_get(spec,5,0) in
+    ints_len(s)<16 || from<0 || from>4294967295 || n<0 || n>4294967295 || from+n>4*ints_len(input) ||
     fin<0 || fin>1 || role<0 || role>1 || key<0 || key>4294967295 ? ws_frame_fail(s,2001) :
     let identity=ints_get(s,8,0) in
     identity!=0 && (identity!=1196647246 || ints_get(s,9,0)!=role) ? ws_frame_fail(s,2002) :
@@ -435,12 +438,12 @@ fn ws_send_range(s:ints,input:ints,from:int,n:int,opcode:int,fin:int,role:int,ke
     next==4294967295 || opcode<8 && message==1 && fin==1 && next!=0 ? ws_frame_fail(s,1007) :
     let error=opcode==8?ws_close_payload_range(input,from,n):0 in
     error!=0 ? ws_frame_fail(s,error) :
-    ws_send_commit(ws_frame_at(s,input,from,n,opcode,fin,role,key,64),role,
+    ws_send_commit(ws_frame_at(s,input,ints(from,n,opcode,fin,role,key,64)),role,
       opcode<8?(fin==1?0:message):old,opcode<8?(fin==1?0:next):utf8,opcode==8?1:closed);
 
 /// Send (s, input, n, ...) -> ints.
-fn ws_send(s:ints,input:ints,n:int,opcode:int,fin:int,role:int,key:int)->ints
+fn ws_send(s:ints,input:ints,spec:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ws_send_range(s,input,0,n,opcode,fin,role,key);
+  = ws_send_range(s,input,ints(0,ints_get(spec,0,0),ints_get(spec,1,0),ints_get(spec,2,0),ints_get(spec,3,0),ints_get(spec,4,0)));
 // === end src/stdlib/websocket.gs ===
 

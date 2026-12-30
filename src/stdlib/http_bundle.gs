@@ -67,7 +67,8 @@ fn http1_reply_header(out:ints,status:int,mime:ints,n:int)->ints =
     http1_out_literal(d,ints(13,10,67,111,110,110,101,99,116,105,111,110,58,32,107,101,101,112,45,97,108,105,118,101,13,10,13,10)) :
     http1_out_literal(d,ints(13,10,67,111,110,110,101,99,116,105,111,110,58,32,99,108,111,115,101,13,10,13,10));
 /// Build a complete HTTP/1.x response with headers and body.
-fn http1_reply(out:ints,status:int,mime:ints,body:ints,start:int,n:int,head:bool)->ints =
+fn http1_reply(out:ints,status:int,mime:ints,body:ints,span:ints)->ints =
+  let start=ints_get(span,0,0), n=ints_get(span,1,0), head=ints_get(span,2,0)!=0 in
   let header=http1_reply_header(out,status,mime,n) in
   head || status==204 || status==205 || status==304 ? header : http1_out_copy(header,body,start,n);
 /// Build an HTTP/1.x response whose body is a static literal.
@@ -839,7 +840,8 @@ fn http1_chunk_decode(s:ints,input:ints,n:int)->ints
 /// HTTP/1.x parser helper: key step.
 fn h1_key_step(valid:bool,i:int,key:ints)->bool = valid&&h1_token(h1_byte(key,i));
 /// HTTP/1.x header lookup helper: scan.
-fn h1_find_scan(s:ints,i:int,input:ints,key:ints,keyBytes:int,a:int)->ints =
+fn h1_find_scan(s:ints,i:int,input:ints,key:ints,meta:ints)->ints =
+  let keyBytes=ints_get(meta,0,0), a=ints_get(meta,1,0) in
   let c=h1_byte(input,a+i) in
   h1_get(s,21)==0 ?
     (c==58 ? ints_set(ints_set(ints_set(ints_set(s,21,a+i+1),44,a+i+1),45,a+i+1),
@@ -854,18 +856,20 @@ fn h1_find_done(s:ints,occurrence:int)->ints =
     ints_set(ints_set(ints_set(ints_set(s,41,h1_get(s,44)),42,h1_get(s,45)-h1_get(s,44)),43,1),40,h1_get(s,40)+1) :
     ints_set(s,40,h1_get(s,40)+1);
 /// HTTP/1.x header lookup helper: line.
-fn h1_find_line(s:ints,input:ints,key:ints,keyBytes:int,a:int,e:int,occurrence:int)->ints =
+fn h1_find_line(s:ints,input:ints,key:ints,meta:ints)->ints =
+  let keyBytes=ints_get(meta,0,0), a=ints_get(meta,1,0), e=ints_get(meta,2,0), occurrence=ints_get(meta,3,0) in
   a==e?s:h1_find_done(iterate(h1_find_scan,e-a,
-    ints_set(ints_set(ints_set(ints_set(ints_set(s,20,1),21,0),44,0),45,0),46,0),input,key,keyBytes,a),occurrence);
+    ints_set(ints_set(ints_set(ints_set(ints_set(s,20,1),21,0),44,0),45,0),46,0),input,key,ints(keyBytes,a)),occurrence);
 /// HTTP/1.x header lookup helper: step.
-fn h1_find_step(s:ints,i:int,input:ints,key:ints,keyBytes:int,occurrence:int)->ints =
+fn h1_find_step(s:ints,i:int,input:ints,key:ints,meta:ints)->ints =
+  let keyBytes=ints_get(meta,0,0), occurrence=ints_get(meta,1,0) in
   let at=h1_get(s,24)+i in
   h1_byte(input,at)!=10?s:
-    ints_set(h1_find_line(s,input,key,keyBytes,h1_get(s,17),at-1,occurrence),17,at+1);
+    ints_set(h1_find_line(s,input,key,ints(keyBytes,h1_get(s,17),at-1,occurrence)),17,at+1);
 /// HTTP/1.x parser helper: find.
 fn h1_find(s:ints,input:ints,key:ints,keyBytes:int,occurrence:int)->ints =
   h1_get(s,0)!=1?s:
-    iterate(h1_find_step,h1_get(s,2)-h1_get(s,24),ints_set(s,17,h1_get(s,24)),input,key,keyBytes,occurrence);
+    iterate(h1_find_step,h1_get(s,2)-h1_get(s,24),ints_set(s,17,h1_get(s,24)),input,key,ints(keyBytes,occurrence));
 /// Look up a header value by name in a parsed HTTP/1.x head.
 fn http1_header(s:ints,input:ints,key:ints,n:int,keyBytes:int,occurrence:int)->ints
   requires ints_len(s)>=48
@@ -938,7 +942,8 @@ fn h1_response_headers(s:ints,headers:ints,headerBytes:int,n:int,omitLength:bool
 fn h1_response_body(s:ints,body:ints,n:int,suppress:bool)->ints =
   ints_set(iterate(h1_copy_body,suppress?0:n,ints_set(s,2,h1_get(s,3)),body,0),1,192);
 /// HTTP/1.x response builder helper: build.
-fn h1_response_build(s:ints,body:ints,headers:ints,n:int,headerBytes:int,status:int,head:bool,connect:bool)->ints =
+fn h1_response_build(s:ints,body:ints,headers:ints,opts:ints)->ints =
+  let n=ints_get(opts,0,0), headerBytes=ints_get(opts,1,0), status=ints_get(opts,2,0), head=ints_get(opts,3,0)!=0, connect=ints_get(opts,4,0)!=0 in
   h1_get(s,0)!=1?s:
   let omit=status<200||status==204||connect&&status>=200&&status<300,
     suppress=omit||head||status==304,
@@ -948,14 +953,15 @@ fn h1_response_build(s:ints,body:ints,headers:ints,n:int,headerBytes:int,status:
   h1_words(total)>ints_len(s)-48?h1_bad(s,5,0):
   h1_response_body(h1_response_headers(h1_response_status(ints_set(s,12,n),status),headers,headerBytes,n,omit),body,n,suppress);
 /// Build a serialized HTTP/1.x response message.
-fn http1_response(s:ints,body:ints,headers:ints,n:int,headerBytes:int,status:int,head:bool,connect:bool)->ints
+fn http1_response(s:ints,body:ints,headers:ints,opts:ints)->ints
   requires ints_len(s)>=48
-  requires 0<=n<=4294967295
-  requires head||status==304||n<=4*ints_len(body)
-  requires 0<=headerBytes<=4294967295
-  requires headerBytes<=4*ints_len(headers)
-  requires 100<=status<=599
+  requires 0<=ints_get(opts,0,0)<=4294967295
+  requires ints_get(opts,3,0)!=0||ints_get(opts,2,0)==304||ints_get(opts,0,0)<=4*ints_len(body)
+  requires 0<=ints_get(opts,1,0)<=4294967295
+  requires ints_get(opts,1,0)<=4*ints_len(headers)
+  requires 100<=ints_get(opts,2,0)<=599
   ensures ints_len(result)==ints_len(s)
-  = h1_finish(h1_response_build(h1_response_fields(s,headers,headerBytes),body,headers,n,headerBytes,status,head,connect),headerBytes);
+  = let headerBytes=ints_get(opts,1,0) in
+    h1_finish(h1_response_build(h1_response_fields(s,headers,headerBytes),body,headers,opts),headerBytes);
 // === end src/stdlib/http1.gs ===
 

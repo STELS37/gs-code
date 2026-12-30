@@ -782,7 +782,7 @@ fn out_uint(st:int, v:int) -> int =
 fn out_str4(st:int, a:int, b:int, c:int, d:int) -> int =
   out_ch(out_ch(out_ch(out_ch(st, a), b), c), d);
 
-/// [schema core] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
-fn out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  out_ch(out_ch(out_str4(st, a, b, c, d), e), f);
+/// [schema core] out str6. Params: (st, a, b, c, d, ef). Returns: int (negative/non-zero signals contract error).
+fn out_str6(st:int, a:int, b:int, c:int, d:int, ef:int) -> int =
+  out_ch(out_ch(out_str4(st, a, b, c, d), ef >> 32), ef & 4294967295);
 

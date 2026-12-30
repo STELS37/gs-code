@@ -44,18 +44,23 @@ fn pbkdf2_counter(s:ints,salt:int,n:int,counter:int)->ints =
 fn pbkdf2_result_word(s:ints,i:int,block:int,length:int)->ints =
   let index=8*block+i,remain=length-4*index in
   remain<=0?s:ints_set(s,224+index,u32_and(sha256_get(s,200+i),sha256_le_mask(remain)));
-/// Block (s, block, salt, ...) -> ints.
-fn pbkdf2_block(s:ints,block:int,salt:int,saltBytes:int,iterations:int,length:int)->ints =
-  let first=iterate(sha256_digest_word,8,pbkdf2_hmac(pbkdf2_counter(s,salt,saltBytes,block+1),salt,saltBytes+4),192),
+/// Stage block parameters (s, salt, saltBytes, iterations, length) -> ints.
+fn pbkdf2_stage_meta(s:ints,salt:int,saltBytes:int,iterations:int,length:int)->ints =
+  ints_set(ints_set(ints_set(ints_set(s,208,salt),209,saltBytes),210,iterations),211,length);
+/// Block (s, block) -> ints.
+fn pbkdf2_block(s:ints,block:int)->ints =
+  let salt=ints_get(s,208,0),saltBytes=ints_get(s,209,0),iterations=ints_get(s,210,0),length=ints_get(s,211,0),
+    first=iterate(sha256_digest_word,8,pbkdf2_hmac(pbkdf2_counter(s,salt,saltBytes,block+1),salt,saltBytes+4),192),
     sum=iterate(sha256_copy_word,8,first,192,200),
     done=iterate(pbkdf2_round,iterations-1,sum) in
   iterate(pbkdf2_result_word,8,done,block,length);
-/// Compute (s, password, passwordBytes, ...) -> ints.
-fn pbkdf2_compute(s:ints,password:int,passwordBytes:int,salt:int,saltBytes:int,iterations:int,length:int)->ints =
-  let initialized=sha256_save_iv(iterate(pbkdf2_init_word,96,s)),
+/// Compute (s, password, passwordBytes) -> ints.
+fn pbkdf2_compute(s:ints,password:int,passwordBytes:int)->ints =
+  let length=ints_get(s,211,0),
+    initialized=sha256_save_iv(iterate(pbkdf2_init_word,96,s)),
     keyed=pbkdf2_key(initialized,password,passwordBytes),
     blocks=u32_shr(length,5)+(u32_and(length,31)==0?0:1) in
-  iterate(pbkdf2_block,blocks,keyed,salt,saltBytes,iterations,length);
+  iterate(pbkdf2_block,blocks,keyed);
 /// Fail (s, status) -> ints.
 fn pbkdf2_fail(s:ints,status:int)->ints
   ensures ints_len(result)==ints_len(s)
@@ -65,10 +70,11 @@ fn pbkdf2_publish(s:ints,length:int)->ints =
   let end=224+sha256_packed_words(length),
     clean=iterate(sha256_zero_word,ints_len(s)-end,iterate(sha256_zero_word,224,s,0),end) in
   ints_set(ints_set(ints_set(clean,0,1),1,896),2,length);
-/// SHA-256 (s, password, passwordBytes, ...) -> ints.
-fn pbkdf2_sha256(s:ints,password:ints,passwordBytes:int,salt:ints,saltBytes:int,iterations:int,length:int)->ints
+/// SHA-256 (s, password, passwordBytes, salt, saltBytes) -> ints (iterations in s[210], length in s[211]).
+fn pbkdf2_sha256(s:ints,password:ints,passwordBytes:int,salt:ints,saltBytes:int)->ints
   ensures ints_len(result)==ints_len(s)
-  = passwordBytes<0||passwordBytes>4294967295||passwordBytes>4*ints_len(password)||
+  = let iterations=ints_get(s,210,0),length=ints_get(s,211,0) in
+    passwordBytes<0||passwordBytes>4294967295||passwordBytes>4*ints_len(password)||
     saltBytes<0||saltBytes>4294967227||saltBytes>4*ints_len(salt)||
     iterations<1||iterations>4294967295||length<1||length>4294967295
     ?pbkdf2_fail(s,2):
@@ -76,4 +82,4 @@ fn pbkdf2_sha256(s:ints,password:ints,passwordBytes:int,salt:ints,saltBytes:int,
     let key=224+sha256_packed_words(length),message=key+sha256_packed_words(passwordBytes),
       copied=iterate(pbkdf2_copy_input,sha256_packed_words(saltBytes),
         iterate(pbkdf2_copy_input,sha256_packed_words(passwordBytes),s,password,key,passwordBytes),salt,message,saltBytes) in
-    pbkdf2_publish(pbkdf2_compute(copied,key,passwordBytes,message,saltBytes,iterations,length),length);
+    pbkdf2_publish(pbkdf2_compute(pbkdf2_stage_meta(copied,message,saltBytes,iterations,length),key,passwordBytes),length);

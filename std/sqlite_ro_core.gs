@@ -44,7 +44,15 @@ fn std_sqlite_text_encoding_ok(enc:int) -> int =
   (enc == 1 || enc == 2 || enc == 3) ? 1 : 0;
 
 /// [sqlite ro core] std sqlite header valid. Params: (m0, m1, m2, m3, raw_ps, write_ver, read_ver, max_emb, min_emb, leaf_emb). Returns: int (negative/non-zero signals contract error).
-fn std_sqlite_header_valid(m0:int, m1:int, m2:int, m3:int, raw_ps:int, write_ver:int, read_ver:int, max_emb:int, min_emb:int, leaf_emb:int) -> int =
+fn std_sqlite_header_valid(m0:int, m1:int, m2_m3:int, raw_ps_wv:int, rv_max_emb:int, min_leaf_emb:int) -> int =
+  let m2 = ((m2_m3 & 4294967295) << 32) >> 32 in
+  let m3 = m2_m3 >> 32 in
+  let raw_ps = ((raw_ps_wv & 4294967295) << 32) >> 32 in
+  let write_ver = raw_ps_wv >> 32 in
+  let read_ver = ((rv_max_emb & 4294967295) << 32) >> 32 in
+  let max_emb = rv_max_emb >> 32 in
+  let min_emb = ((min_leaf_emb & 4294967295) << 32) >> 32 in
+  let leaf_emb = min_leaf_emb >> 32 in
   std_sqlite_magic_ok(m0, m1, m2, m3) == 0 ? -1 :
   std_sqlite_page_size_decode(raw_ps) == 0 ? -2 :
   std_sqlite_format_ver_ok(write_ver, read_ver) == 0 ? -3 :

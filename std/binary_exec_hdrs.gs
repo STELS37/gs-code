@@ -10,13 +10,16 @@ import "std/hdr_status.gs"
 fn shdr_is_pow2_or_zero(v: int) -> bool =
   v == 0 || (v > 0 && (v & (v - 1)) == 0);
 
-/// [binary exec hdrs] shdr validate entry. Params: (sh_type, sh_offset, sh_size, sh_link, sh_addralign, sh_entsize, file_size, shnum). Returns: int (negative/non-zero signals contract error).
-fn shdr_validate_entry(sh_type: int, sh_offset: int, sh_size: int, sh_link: int, sh_addralign: int, sh_entsize: int, file_size: int, shnum: int) -> int =
+/// [binary exec hdrs] shdr validate entry link and alignment. Params: (sh_link, sh_addralign, shnum). Returns: int (negative/non-zero signals contract error).
+fn shdr_validate_entry_link(sh_link: int, sh_addralign: int, shnum: int) -> int =
   !shdr_is_pow2_or_zero(sh_addralign) ? gs_hdr_err3() :
-  (sh_link < 0 || sh_link >= shnum ? gs_hdr_err4() :
+  (sh_link < 0 || sh_link >= shnum ? gs_hdr_err4() : gs_hdr_ok());
+
+/// [binary exec hdrs] shdr validate entry bounds and entsize. Params: (sh_type, sh_offset, sh_size, sh_entsize, file_size). Returns: int (negative/non-zero signals contract error).
+fn shdr_validate_entry_bounds(sh_type: int, sh_offset: int, sh_size: int, sh_entsize: int, file_size: int) -> int =
   (sh_offset < 0 || sh_size < 0 ? gs_hdr_err2() :
   (sh_type != 8 && (sh_offset > file_size || sh_size > file_size - sh_offset) ? gs_hdr_err2() :
-  (sh_entsize > 0 && (sh_size % sh_entsize) != 0 ? gs_hdr_err1() : gs_hdr_ok()))));
+  (sh_entsize > 0 && (sh_size % sh_entsize) != 0 ? gs_hdr_err1() : gs_hdr_ok())));
 
 // ---- merged from std/macho64_hdr.gs ----
 // std/macho64_hdr.gs — Mach-O 64-bit Header (32 B) Contract (Pure-GS)

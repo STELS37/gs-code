@@ -13,8 +13,10 @@ fn scap_attenuate_ok(parent_cap: int, child_cap: int, parent_exp: int, child_exp
 fn scap_tag(principal_id: int, cap_mask: int, exp_epoch: int, nonce: int) -> int =
   193 + principal_id * 37 + cap_mask * 23 + exp_epoch * 11 + nonce * 19;
 
-/// [stateful cap token] scap verify. Params: (principal_id, cap_mask, req_cap, exp_epoch, now_epoch, nonce, presented_tag). Returns: int (negative/non-zero signals contract error).
-fn scap_verify(principal_id: int, cap_mask: int, req_cap: int, exp_epoch: int, now_epoch: int, nonce: int, presented_tag: int) -> int =
+/// [stateful cap token] scap verify. Params: (principal_id, cap_pair, exp_epoch, now_epoch, nonce, presented_tag). cap_pair packs (cap_mask<<16)|req_cap. Returns: int (negative/non-zero signals contract error).
+fn scap_verify(principal_id: int, cap_pair: int, exp_epoch: int, now_epoch: int, nonce: int, presented_tag: int) -> int =
+  let cap_mask = (cap_pair >> 16) & 65535 in
+  let req_cap = cap_pair & 65535 in
   fschema_cap_mask_ok(cap_mask) == 0 || fschema_cap_mask_ok(req_cap) == 0 ? gs_hdr_err4() :
   ((cap_mask & req_cap) != req_cap ? gs_hdr_err1() :
   (now_epoch > exp_epoch ? gs_hdr_err2() :

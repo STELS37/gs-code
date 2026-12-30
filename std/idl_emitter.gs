@@ -16,13 +16,17 @@ fn idl_target_mask_ok(mask: int) -> int =
 // Returns updated `ints` handle (`out[0]=-err` on validation failure):
 // [0]=magic, [1]=version, [2]=service_id, [3]=ops_count,
 // [4]=target_mask, [5]=cap_mask, [6]=wire_budget_bytes, [7]=fingerprint
-/// [idl emitter] idl emit header. Params: (out, service_id, ops_count, target_mask, cap_mask, max_req, max_resp, timeout_ms, err_mask). Returns: ints (fail-closed on invalid input).
-fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> ints =
-  let rc = sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) in
+/// [idl emitter] idl emit header. Params: (out, ctx [0=service_id,1=ops_count,2=cap_mask,3=max_req,4=max_resp,5=timeout_ms,6=err_mask], target_mask). Returns: ints (fail-closed on invalid input).
+fn idl_emit_header(out: ints, ctx: ints, target_mask: int) -> ints =
+  let rc = sdesc_validate(ctx) in
   rc != 0 ? ints_set(out, 0, -rc) :
   (idl_target_mask_ok(target_mask) == 0 ? ints_set(out, 0, -8) :
+  let service_id = ints_get(ctx, 0, 0) in
+  let ops_count = ints_get(ctx, 1, 0) in
+  let cap_mask = ints_get(ctx, 2, 0) in
+  let max_req = ints_get(ctx, 3, 0) in
   let wb = fschema_wire_bytes(max_req, 5) in
-  let fp = sdesc_fingerprint(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) ^ (target_mask * 53) in
+  let fp = sdesc_fingerprint(ctx) ^ (target_mask * 53) in
   let r0 = ints_set(out, 0, idl_magic()) in
   let r1 = ints_set(r0, 1, 1) in
   let r2 = ints_set(r1, 2, service_id) in

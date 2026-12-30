@@ -81,9 +81,9 @@ fn gmc_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
 /// [gmc core] gmc eq5. Params: (p, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
 fn gmc_eq5(p:int, a:int, b:int, c:int, d:int, e:int) -> int =
 (bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == 0) ? 1 : 0;
-/// [gmc core] gmc eq6. Params: (p, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
-fn gmc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-(bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == f && bslice_ub(p, 6) == 0) ? 1 : 0;
+/// [gmc core] gmc eq6. Params: (p, abc, def_). Returns: int (negative/non-zero signals contract error).
+fn gmc_eq6(p:int, abc:int, def_:int) -> int =
+(bslice_ub(p, 0) == (abc & 255) && bslice_ub(p, 1) == ((abc >> 8) & 255) && bslice_ub(p, 2) == ((abc >> 16) & 255) && bslice_ub(p, 3) == (def_ & 255) && bslice_ub(p, 4) == ((def_ >> 8) & 255) && bslice_ub(p, 5) == ((def_ >> 16) & 255) && bslice_ub(p, 6) == 0) ? 1 : 0;
 /// [gmc core] gmc parse cmd. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn gmc_parse_cmd(p:int) -> int =
 gmc_eq3(p, 110, 101, 119) == 1 ? 1 :                                                     // "new"
@@ -94,11 +94,11 @@ gmc_eq4(p, 116, 101, 115, 116) == 1 ? 4 :                                       
 gmc_eq5(p, 99, 104, 101, 99, 107) == 1 ? 5 :                                             // "check"
 gmc_eq3(p, 115, 121, 109) == 1 ? 6 :                                                     // "sym"
 gmc_eq3(p, 99, 97, 115) == 1 ? 7 :                                                       // "cas"
-gmc_eq6(p, 100, 111, 99, 116, 111, 114) == 1 ? 8 :                                       // "doctor"
+gmc_eq6(p, 6516580, 7499636) == 1 ? 8 :                                                 // "doctor"
 gmc_eq3(p, 109, 99, 112) == 1 ? 9 :                                                      // "mcp"
 (buf_u64(p, 0) == 7021802808247545698 && bslice_ub(p, 8) == 112 && bslice_ub(p, 9) == 0) ? 10 :                                        // "bootstrap"
 (bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 0) ? 90 :                  // "-h"
-gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                                       // "--help"
+gmc_eq6(p, 6827309, 7367781) == 1 ? 90 :                                                 // "--help"
 (buf_u64(p, 0) == 8028074745930329389 && bslice_ub(p, 8) == 110 && bslice_ub(p, 9) == 0) ? 91 :                                        // "--version"
 gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                                // "spec"
 (buf_u64(p, 0) == 32783474438860643) ? 12 : // "context"

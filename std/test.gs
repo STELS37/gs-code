@@ -1,3 +1,5 @@
+import "std/fs_io.gs"
+import "std/hash_io.gs"
 // std/test.gs — std/kit Layer 2 testing: assert_eq, assert_str_eq, assert_rc,
 // assert_sha256, bench_ns, PASS/FAIL + exit(0/1). Pure-GS zero-libc.
 // Test state `st` (64 B): st+0=pass, st+4=fail, st+16..63=internal scratch.

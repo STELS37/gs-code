@@ -164,15 +164,16 @@ fn pngd_scanline_bytes(w:int,depth:int,channels:int)->int =
   pngd_div(w*u32_and(depth,31)*u32_and(channels,7)+7,8);
 // 2^32 denotes a logical byte extent larger than the physical input ABI.
 // Saturation preserves rejection without wrapping a large geometry.
-/// PNG: pngd expected step over 7 parameters returning int.
-fn pngd_expected_step(total:int,pass:int,w:int,h:int,depth:int,channels:int,interlace:int)->int =
+/// PNG: pngd expected step over 5 parameters returning int.
+fn pngd_expected_step(total:int,pass:int,w:int,h:int,cfg:ints)->int =
+  let depth=ints_get(cfg,0,0) in let channels=ints_get(cfg,1,0) in let interlace=ints_get(cfg,2,0) in
   let pw=interlace==0 ? w : pngd_extent(w,pngd_pass_x(pass),pngd_pass_sx(pass)) in
   let ph=interlace==0 ? h : pngd_extent(h,pngd_pass_y(pass),pngd_pass_sy(pass)) in
   let size=pw==0 || ph==0 ? 0 : u32_and(ph,2147483647)*(1+pngd_scanline_bytes(pw,depth,channels)) in
   size>4294967295 ? 4294967296 : total>4294967295-u32(size) ? 4294967296 : u32_add(total,size);
 /// PNG: pngd scanline size over 5 parameters returning int.
 fn pngd_scanline_size(w:int,h:int,depth:int,color:int,interlace:int)->int =
-  iterate(pngd_expected_step,interlace==0?1:7,0,w,h,depth,pngd_channels(color),interlace);
+  iterate(pngd_expected_step,interlace==0?1:7,0,w,h,ints(depth,pngd_channels(color),interlace));
 /// PNG: pngd unfilter byte over (s, x, scan, row) returning ints.
 fn pngd_unfilter_byte(s:ints,x:int,scan:ints,row:int)->ints =
   let bpp=ints_get(s,20,1) in let here=ints_get(s,23,0) in let prior=ints_get(s,24,0) in
@@ -191,8 +192,9 @@ fn pngd_scale8(v:int,depth:int)->int =
 /// PNG: pngd scale16 over (v, depth) returning int.
 fn pngd_scale16(v:int,depth:int)->int =
   depth==16 ? v : depth==8 ? 257*v : depth==4 ? 4369*v : depth==2 ? 21845*v : 65535*v;
-/// PNG: pngd rgba over 8 parameters returning ints.
-fn pngd_rgba(s:ints,x:int,y:int,r:int,g:int,b:int,a:int,sourceDepth:int)->ints =
+/// PNG: pngd rgba over 5 parameters returning ints.
+fn pngd_rgba(s:ints,x:int,y:int,rgba:ints,sourceDepth:int)->ints =
+  let r=ints_get(rgba,0,0) in let g=ints_get(rgba,1,0) in let b=ints_get(rgba,2,0) in let a=ints_get(rgba,3,0) in
   let px=ints_get(s,13,0)+u32_shl(x,ints_get(s,15,0)) in
   let py=ints_get(s,14,0)+u32_shl(y,ints_get(s,16,0)) in
   let word=320+u32_mul(u32_add(u32_mul(py,ints_get(s,3,0)),px),ints_get(s,5,0)==16?2:1) in
@@ -209,13 +211,13 @@ fn pngd_nonindexed_pixel(s:ints,x:int,y:int,meta:ints)->ints =
     (color==0 || g==ints_get(meta,13,0) && b==ints_get(meta,14,0)) in
   let a=color==4 ? pngd_sample(s,start,index+1,depth) : color==6 ? pngd_sample(s,start,index+3,depth) :
     transparent ? 0 : u32_shl(1,depth)-1 in
-  pngd_rgba(s,x,y,r,g,b,a,depth);
+  pngd_rgba(s,x,y,ints(r,g,b,a),depth);
 /// PNG: pngd expand pixel over (s, x, y, meta) returning ints.
 fn pngd_expand_pixel(s:ints,x:int,y:int,meta:ints)->ints =
   pngd_status(s)!=1 ? s : ints_get(s,18,0)!=3 ? pngd_nonindexed_pixel(s,x,y,meta) :
   let index=pngd_sample(s,ints_get(s,23,0),x,ints_get(s,17,0)) in
   index>=ints_get(meta,10,0) ? pngd_fail(s,2) : let pixel=ints_get(meta,64+index,0) in
-  pngd_rgba(s,x,y,u32_and(pixel,255),u32_and(u32_shr(pixel,8),255),u32_and(u32_shr(pixel,16),255),u32_shr(pixel,24),8);
+  pngd_rgba(s,x,y,ints(u32_and(pixel,255),u32_and(u32_shr(pixel,8)),255),u32_and(u32_shr(pixel,16),255),u32_shr(pixel,24),8);
 /// PNG: pngd row pixels over (s, meta, y, end) returning ints.
 fn pngd_row_pixels(s:ints,meta:ints,y:int,end:int)->ints =
   ints_set(iterate(pngd_expand_pixel,ints_get(s,11,0),s,y,meta),8,end);
@@ -325,13 +327,14 @@ fn png_ihdr(s:ints,width:int,height:int)->ints =
 fn png_head(s:ints,width:int,height:int)->ints =
   df_encode_header(df_emit_be32(df_emit_be32(
     png_ihdr(df_emit_be32(df_emit_be32(s,2303741511),218765834),width,height),0),1229209940),1);
-/// PNG: png copy pixel over 6 parameters returning ints.
-fn png_copy_pixel(s:ints,x:int,rgba:ints,y:int,width:int,start:int)->ints =
+/// PNG: png copy pixel over 5 parameters returning ints.
+fn png_copy_pixel(s:ints,x:int,rgba:ints,y:int,meta:ints)->ints =
+  let width=ints_get(meta,0,0) in let start=ints_get(meta,1,0) in
   df_put_word(s,u32_add(start,4*x+1),ints_get(rgba,u32_add(u32_mul(y,width),x),0));
 /// PNG: png prepare row over 5 parameters returning ints.
 fn png_prepare_row(s:ints,y:int,rgba:ints,width:int,base:int)->ints =
   let start=u32_add(base,u32_mul(y,4*width+1)) in
-  iterate(png_copy_pixel,width,df_put(s,start,0),rgba,y,width,start);
+  iterate(png_copy_pixel,width,df_put(s,start,0),rgba,y,ints(width,start));
 /// PNG: png iend over (s) returning ints.
 fn png_iend(s:ints)->ints =
   df_status(s)!=1 ? s : png_chunk_crc(df_emit_be32(df_emit_be32(s,0),1229278788),df_count(s)+4);
@@ -409,8 +412,11 @@ fn image_ratio_step(q:int,i:int,n:int,d:int)->int =
   let next=u32_and(u32_or(q,u32_shl(1,7-i)),255) in next*d<=n ? next : q;
 /// PNG: image ratio over (n, d) returning int.
 fn image_ratio(n:int,d:int)->int = d==0 ? 0 : iterate(image_ratio_step,8,0,2*n+d,2*d);
-/// PNG: image valid over 12 parameters returning bool.
-fn image_valid(pixels:ints,sw:int,sh:int,base:int,cx:int,cy:int,cw:int,ch:int,orientation:int,tw:int,th:int,filter:int)->bool =
+/// PNG: image valid over 4 parameters returning bool.
+fn image_valid(pixels:ints,src:ints,crop:ints,dst:ints)->bool =
+  let sw=ints_get(src,0,0) in let sh=ints_get(src,1,0) in let base=ints_get(src,2,0) in
+  let cx=ints_get(crop,0,0) in let cy=ints_get(crop,1,0) in let cw=ints_get(crop,2,0) in let ch=ints_get(crop,3,0) in
+  let orientation=ints_get(dst,0,0) in let tw=ints_get(dst,1,0) in let th=ints_get(dst,2,0) in let filter=ints_get(dst,3,0) in
   image_dimensions(sw,sh) && base>=0 && base<=ints_len(pixels) &&
   u32_and(sw,1073741823)*u32_and(sh,1073741823)<=ints_len(pixels)-base &&
   cx>=0 && cy>=0 && cw>=1 && ch>=1 && cx<=sw && cy<=sh && cw<=sw-cx && ch<=sh-cy &&
@@ -440,33 +446,38 @@ fn image_nearest(x:int,source:int,target:int)->int =
 /// PNG: image weight over (v, shift, wx, wy) returning int.
 fn image_weight(v:int,shift:int,wx:int,wy:int)->int =
   rp_byte(v,24)*(shift==24?1:rp_byte(v,shift))*wx*wy;
-/// PNG: image weighted over 7 parameters returning int.
-fn image_weighted(a:int,b:int,c:int,d:int,fx:int,fy:int,shift:int)->int =
+/// PNG: image weighted over 4 parameters returning int.
+fn image_weighted(px:ints,fx:int,fy:int,shift:int)->int =
+  let a=ints_get(px,0,0) in let b=ints_get(px,1,0) in let c=ints_get(px,2,0) in let d=ints_get(px,3,0) in
   let x=u32_and(fx,65535) in let y=u32_and(fy,65535) in
   image_weight(a,shift,65536-x,65536-y)+image_weight(b,shift,x,65536-y)+
   image_weight(c,shift,65536-x,y)+image_weight(d,shift,x,y);
-/// PNG: image bilinear over 8 parameters returning int.
-fn image_bilinear(s:ints,pixels:ints,x:int,y:int,fx:int,fy:int,ow:int,oh:int)->int =
+/// PNG: image bilinear over 5 parameters returning int.
+fn image_bilinear(s:ints,pixels:ints,xy:ints,frac:ints,dims:ints)->int =
+  let x=ints_get(xy,0,0) in let y=ints_get(xy,1,0) in
+  let fx=ints_get(frac,0,0) in let fy=ints_get(frac,1,0) in
+  let ow=ints_get(dims,0,0) in let oh=ints_get(dims,1,0) in
   let right=x+1<ow?x+1:x in let bottom=y+1<oh?y+1:y in
-  let a=image_source(s,pixels,x,y) in let b=image_source(s,pixels,right,y) in
-  let cc=image_source(s,pixels,x,bottom) in let d=image_source(s,pixels,right,bottom) in
-  let sum=image_weighted(a,b,cc,d,fx,fy,24) in let alpha=image_ratio(sum,4294967296) in
-  alpha==0 ? 0 : rp_pack(image_ratio(image_weighted(a,b,cc,d,fx,fy,0),sum),
-    image_ratio(image_weighted(a,b,cc,d,fx,fy,8),sum),image_ratio(image_weighted(a,b,cc,d,fx,fy,16),sum),alpha);
-/// PNG: image bilinear write over 6 parameters returning ints.
-fn image_bilinear_write(s:ints,x:int,pixels:ints,y:int,ow:int,oh:int)->ints =
-  let value=image_bilinear(s,pixels,ints_get(s,20,0),ints_get(s,22,0),ints_get(s,21,0),ints_get(s,23,0),ow,oh) in
+  let px=ints(image_source(s,pixels,x,y),image_source(s,pixels,right,y),image_source(s,pixels,x,bottom),image_source(s,pixels,right,bottom)) in
+  let sum=image_weighted(px,fx,fy,24) in let alpha=image_ratio(sum,4294967296) in
+  alpha==0 ? 0 : rp_pack(image_ratio(image_weighted(px,fx,fy,0),sum),
+    image_ratio(image_weighted(px,fx,fy,8),sum),image_ratio(image_weighted(px,fx,fy,16),sum),alpha);
+/// PNG: image bilinear write over 5 parameters returning ints.
+fn image_bilinear_write(s:ints,x:int,pixels:ints,y:int,dims:ints)->ints =
+  let value=image_bilinear(s,pixels,ints(ints_get(s,20,0),ints_get(s,22,0)),ints(ints_get(s,21,0),ints_get(s,23,0)),dims) in
   ints_set(s,32+u32_add(u32_mul(y,ints_get(s,16,0)),x),value);
-/// PNG: image transform column over 6 parameters returning ints.
-fn image_transform_column(s:ints,x:int,pixels:ints,y:int,ow:int,oh:int)->ints =
+/// PNG: image transform column over 5 parameters returning ints.
+fn image_transform_column(s:ints,x:int,pixels:ints,y:int,dims:ints)->ints =
+  let ow=ints_get(dims,0,0) in
   ints_get(s,18,0)==0 ?
     ints_set(s,32+u32_add(u32_mul(y,ints_get(s,16,0)),x),image_source(s,pixels,image_nearest(x,ow,ints_get(s,16,0)),ints_get(s,22,0))) :
-    image_bilinear_write(image_axis(s,x,ow,ints_get(s,16,0),20),x,pixels,y,ow,oh);
+    image_bilinear_write(image_axis(s,x,ow,ints_get(s,16,0),20),x,pixels,y,dims);
 /// PNG: image transform row over 5 parameters returning ints.
 fn image_transform_row(s:ints,y:int,pixels:ints,ow:int,oh:int)->ints =
+  let dims=ints(ow,oh) in
   ints_get(s,18,0)==0 ?
-    iterate(image_transform_column,ints_get(s,16,0),ints_set(s,22,image_nearest(y,oh,ints_get(s,17,0))),pixels,y,ow,oh) :
-    iterate(image_transform_column,ints_get(s,16,0),image_axis(s,y,oh,ints_get(s,17,0),22),pixels,y,ow,oh);
+    iterate(image_transform_column,ints_get(s,16,0),ints_set(s,22,image_nearest(y,oh,ints_get(s,17,0))),pixels,y,dims) :
+    iterate(image_transform_column,ints_get(s,16,0),image_axis(s,y,oh,ints_get(s,17,0),22),pixels,y,dims);
 /// PNG: image execute over (s, pixels) returning ints.
 fn image_execute(s:ints,pixels:ints)->ints =
   let rotated=ints_get(s,15,0)>=5 in
@@ -474,11 +485,14 @@ fn image_execute(s:ints,pixels:ints)->ints =
   iterate(image_transform_row,ints_get(s,4,0),s,pixels,ow,oh);
 // All scalar and descriptor entry points converge on the same owned
 // metadata. No temporary mutable descriptor escapes into a borrowed view.
-/// PNG: image transform values over 13 parameters returning ints.
-fn image_transform_values(s:ints,pixels:ints,sw:int,sh:int,base:int,cx:int,cy:int,cw:int,ch:int,orientation:int,tw:int,th:int,filter:int)->ints
+/// PNG: image transform values over 5 parameters returning ints.
+fn image_transform_values(s:ints,pixels:ints,src:ints,crop:ints,dst:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<32 ? image_fail(s,3) :
-    !image_valid(pixels,sw,sh,base,cx,cy,cw,ch,orientation,tw,th,filter) ? image_fail(s,4) :
+  = let sw=ints_get(src,0,0) in let sh=ints_get(src,1,0) in let base=ints_get(src,2,0) in
+    let cx=ints_get(crop,0,0) in let cy=ints_get(crop,1,0) in let cw=ints_get(crop,2,0) in let ch=ints_get(crop,3,0) in
+    let orientation=ints_get(dst,0,0) in let tw=ints_get(dst,1,0) in let th=ints_get(dst,2,0) in let filter=ints_get(dst,3,0) in
+    ints_len(s)<32 ? image_fail(s,3) :
+    !image_valid(pixels,src,crop,dst) ? image_fail(s,4) :
     u32_and(tw,1073741823)*u32_and(th,1073741823)>ints_len(s)-32 ? image_fail(s,3) :
     let a=ints_set(ints_set(ints_set(ints_set(image_init(s,tw,th),8,sw),9,sh),10,base),11,cx) in
     let b=ints_set(ints_set(ints_set(ints_set(a,12,cy),13,cw),14,ch),15,orientation) in
@@ -487,13 +501,16 @@ fn image_transform_values(s:ints,pixels:ints,sw:int,sh:int,base:int,cx:int,cy:in
 fn image_transform(s:ints,pixels:ints,c:ints)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<32 ? image_fail(s,3) : ints_len(c)<11 ? image_fail(s,4) :
-    image_transform_values(s,pixels,ints_get(c,0,0),ints_get(c,1,0),ints_get(c,2,0),
-      ints_get(c,3,0),ints_get(c,4,0),ints_get(c,5,0),ints_get(c,6,0),ints_get(c,7,0),
-      ints_get(c,8,0),ints_get(c,9,0),ints_get(c,10,0));
-/// PNG: image resize over 8 parameters returning ints.
-fn image_resize(s:ints,pixels:ints,sw:int,sh:int,tw:int,th:int,orientation:int,filter:int)->ints
+    image_transform_values(s,pixels,
+      ints(ints_get(c,0,0),ints_get(c,1,0),ints_get(c,2,0)),
+      ints(ints_get(c,3,0),ints_get(c,4,0),ints_get(c,5,0),ints_get(c,6,0)),
+      ints(ints_get(c,7,0),ints_get(c,8,0),ints_get(c,9,0),ints_get(c,10,0)));
+/// PNG: image resize over 5 parameters returning ints.
+fn image_resize(s:ints,pixels:ints,srcDims:ints,dstDims:ints,opts:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = image_transform_values(s,pixels,sw,sh,0,0,0,sw,sh,orientation,tw,th,filter);
+  = let sw=ints_get(srcDims,0,0) in let sh=ints_get(srcDims,1,0) in
+    image_transform_values(s,pixels,ints(sw,sh,0),ints(0,0,sw,sh),
+      ints(ints_get(opts,0,0),ints_get(dstDims,0,0),ints_get(dstDims,1,0),ints_get(opts,1,0)));
 
 // Exact straight-alpha source-over. Opacity is an additional 0..255
 // coverage factor; each channel is rounded once, after full composition.
@@ -507,24 +524,30 @@ fn image_over(src:int,dst:int,opacity:int)->int =
   let total=coverage*255+rp_byte(dst,24)*(65025-coverage) in
   let alpha=image_ratio(total,65025) in
   alpha==0 ? 0 : rp_pack(image_over_channel(src,dst,0,coverage,total),image_over_channel(src,dst,8,coverage,total),image_over_channel(src,dst,16,coverage,total),alpha);
-/// PNG: image compose column over 11 parameters returning ints.
-fn image_compose_column(s:ints,x:int,front:ints,back:ints,sw:int,sh:int,dw:int,y:int,left:int,top:int,opacity:int)->ints =
+/// PNG: image compose column over 5 parameters returning ints.
+fn image_compose_column(s:ints,x:int,front:ints,back:ints,cfg:ints)->ints =
+  let sw=ints_get(cfg,0,0) in let sh=ints_get(cfg,1,0) in let dw=ints_get(cfg,2,0) in
+  let y=ints_get(cfg,3,0) in let left=ints_get(cfg,4,0) in let top=ints_get(cfg,5,0) in let opacity=ints_get(cfg,6,0) in
   let index=u32_add(u32_mul(y,dw),x) in let dst=ints_get(back,index,0) in
   let sx=x-left in let sy=y-top in
   let value=sx<0 || sy<0 || sx>=sw || sy>=sh ? dst : image_over(ints_get(front,u32_add(u32_mul(sy,sw),sx),0),dst,opacity) in
   ints_set(s,32+index,value);
-/// PNG: image compose row over 10 parameters returning ints.
-fn image_compose_row(s:ints,y:int,front:ints,back:ints,sw:int,sh:int,dw:int,left:int,top:int,opacity:int)->ints =
-  iterate(image_compose_column,dw,s,front,back,sw,sh,dw,y,left,top,opacity);
-/// PNG: image composite over 10 parameters returning ints.
-fn image_composite(s:ints,front:ints,back:ints,sw:int,sh:int,dw:int,dh:int,left:int,top:int,opacity:int)->ints
+/// PNG: image compose row over 5 parameters returning ints.
+fn image_compose_row(s:ints,y:int,front:ints,back:ints,cfg:ints)->ints =
+  let sw=ints_get(cfg,0,0) in let sh=ints_get(cfg,1,0) in let dw=ints_get(cfg,2,0) in
+  let left=ints_get(cfg,3,0) in let top=ints_get(cfg,4,0) in let opacity=ints_get(cfg,5,0) in
+  iterate(image_compose_column,dw,s,front,back,ints(sw,sh,dw,y,left,top,opacity));
+/// PNG: image composite over 5 parameters returning ints.
+fn image_composite(s:ints,front:ints,back:ints,dims:ints,opts:ints)->ints
   ensures ints_len(result)==ints_len(s)
-  = ints_len(s)<32 ? image_fail(s,3) :
+  = let sw=ints_get(dims,0,0) in let sh=ints_get(dims,1,0) in let dw=ints_get(dims,2,0) in let dh=ints_get(dims,3,0) in
+    let left=ints_get(opts,0,0) in let top=ints_get(opts,1,0) in let opacity=ints_get(opts,2,0) in
+    ints_len(s)<32 ? image_fail(s,3) :
     !image_dimensions(sw,sh) || !image_dimensions(dw,dh) || opacity<0 || opacity>255 ||
     left< -2147483648 || left>2147483647 || top< -2147483648 || top>2147483647 ||
     u32_and(sw,1073741823)*u32_and(sh,1073741823)>ints_len(front) ||
     u32_and(dw,1073741823)*u32_and(dh,1073741823)>ints_len(back) ? image_fail(s,4) :
     u32_and(dw,1073741823)*u32_and(dh,1073741823)>ints_len(s)-32 ? image_fail(s,3) :
-    iterate(image_compose_row,dh,image_init(s,dw,dh),front,back,sw,sh,dw,left,top,opacity);
+    iterate(image_compose_row,dh,image_init(s,dw,dh),front,back,ints(sw,sh,dw,left,top,opacity));
 // === end src/stdlib/raster-image.gs ===
 

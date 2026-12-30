@@ -485,7 +485,9 @@ fn se_out_str4(st:int, a:int, b:int, c:int, d:int) -> int =
   out_ch(out_ch(out_ch(out_ch(st, a), b), c), d);
 
 /// [schema engine] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
-fn se_out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
+fn se_out_str6(st:int, a:int, b:int, c:int, d:int, ef:int) -> int =
+  let e = ((ef & 4294967295) << 32) >> 32 in
+  let f = ef >> 32 in
   out_ch(out_ch(se_out_str4(st, a, b, c, d), e), f);
 
 effect(write)
@@ -501,15 +503,15 @@ effect(mmap, fs_rw) fn emit_result(st:int, code:int, fmt:int, nlen:int) -> int =
   let keys = gs_get(st, 1) in
   let depth = gs_get(st, 3) in
   let s0 = gs_set(st, 25, 0) in
-  let s1 = se_out_str6(s0, 83, 67, 72, 69, 77, 65) in // "SCHEMA"
+  let s1 = se_out_str6(s0, 83, 67, 72, 69, (((77) & 4294967295) | (((65) & 4294967295) << 32))) in // "SCHEMA"
   let s2 = (code == 0) ? se_out_str4(s1, 95, 79, 75, 32) : // "_OK "
            out_ch(se_out_str4(s1, 95, 69, 82, 82), 32) in  // "_ERR "
   let s3 = (code == 0) ? s2 :
            out_ch(se_out_uint(out_ch(se_out_str4(s2, 99, 111, 100, 101), 61), code), 32) in // "code=N "
   let s4 = out_ch(se_out_uint(se_out_str4(s3, 102, 109, 116, 61), fmt), 32) in // "fmt=N "
-  let s5 = out_ch(se_out_uint(se_out_str6(s4, 98, 121, 116, 101, 115, 61), nlen), 32) in // "bytes=N "
+  let s5 = out_ch(se_out_uint(se_out_str6(s4, 98, 121, 116, 101, (((115) & 4294967295) | (((61) & 4294967295) << 32))), nlen), 32) in // "bytes=N "
   let s6 = out_ch(se_out_uint(out_ch(se_out_str4(s5, 107, 101, 121, 115), 61), keys), 32) in // "keys=N "
-  let s7 = out_ch(se_out_uint(se_out_str6(s6, 100, 101, 112, 116, 104, 61), depth), 10) in // "depth=N\n"
+  let s7 = out_ch(se_out_uint(se_out_str6(s6, 100, 101, 112, 116, (((104) & 4294967295) | (((61) & 4294967295) << 32))), depth), 10) in // "depth=N\n"
   let r = flush_out(s7) in
   code + (r & 0);
 
@@ -580,8 +582,8 @@ effect(mmap, fs_rw) fn emit_selftest(st:int) -> int =
   let pass = gs_get(st, 32) in
   let fail = gs_get(st, 33) in
   let s0 = gs_set(st, 25, 0) in
-  let s1 = se_out_str6(s0, 83, 67, 72, 69, 77, 65) in // "SCHEMA"
-  let s2 = se_out_str6(s1, 95, 84, 69, 83, 84, 32) in // "_TEST "
+  let s1 = se_out_str6(s0, 83, 67, 72, 69, (((77) & 4294967295) | (((65) & 4294967295) << 32))) in // "SCHEMA"
+  let s2 = se_out_str6(s1, 95, 84, 69, 83, (((84) & 4294967295) | (((32) & 4294967295) << 32))) in // "_TEST "
   let s3 = out_ch(se_out_uint(s2, pass), 47) in       // "<pass>/"
   let s4 = out_ch(se_out_uint(s3, pass + fail), 10) in // "<total>\n"
   let r = flush_out(s4) in

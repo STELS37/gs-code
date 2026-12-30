@@ -172,7 +172,9 @@ fn std_diff_lcs_intervals_disjoint_v1(a:int,n:int,b:int,m:int)->bool =
 /// LCS geometry status: 1 admitted, 2 insufficient declared workspace,
 /// 3 invalid counts/intervals/overlap. The whole declared workspace is disjoint
 /// from both inputs; cells 0 and 1 are reserved, all offsets are in cells.
-fn std_diff_lcs_geometry_status_v1(cap:int,a:int,n:int,b:int,m:int,w:int,wcap:int)->int =
+fn std_diff_lcs_geometry_status_v1(cap:int,a:int,b:int,w:int,wcap:int,nm:int)->int =
+  let n=nm<0 ? -1 : nm/1024 in
+  let m=nm<0 ? -1 : nm%1024 in
   std_diff_bounds_ok(n,m)!=1 ||
   !std_diff_lcs_interval_fits_v1(cap,a,n) ||
   !std_diff_lcs_interval_fits_v1(cap,b,m) ||
@@ -188,16 +190,18 @@ fn std_diff_lcs_zero_v1(s:ints,i:int,w:int)->ints =
 
 /// Update one cell of the in-place dynamic-programming row.
 /// Save the old upper cell as the diagonal for the next column.
-fn std_diff_lcs_cell_v1(s:ints,j:int,av:int,b:int,w:int,m:int)->ints =
+fn std_diff_lcs_cell_v1(s:ints,j:int,av:int,bm:int,w:int)->ints =
+  let b=bm/1024 in let m=bm%1024 in
   let left=ints_get(s,w+j,0) in let up=ints_get(s,w+j+1,0) in
   let diag=ints_get(s,w+m+1,0) in
   let v=av==ints_get(s,b+j,0)?diag+1:std_max(left,up) in
   ints_set(ints_set(s,w+j+1,v),w+m+1,up);
 
 /// Iterate one input scalar across the admitted second sequence.
-fn std_diff_lcs_row_v1(s:ints,i:int,a:int,b:int,w:int,m:int)->ints =
+fn std_diff_lcs_row_v1(s:ints,i:int,a:int,bm:int,w:int)->ints =
+  let m=bm%1024 in
   let av=ints_get(s,a+i,0) in
-  iterate(std_diff_lcs_cell_v1,m,ints_set(s,w+m+1,0),av,b,w,m);
+  iterate(std_diff_lcs_cell_v1,m,ints_set(s,w+m+1,0),av,bm,w);
 
 /// Exact bounded LCS length for two disjoint finite integer sequences (0..256 each).
 /// Caller owns the region and its disjoint workspace; the two inputs remain unchanged.
@@ -205,13 +209,16 @@ fn std_diff_lcs_row_v1(s:ints,i:int,a:int,b:int,w:int,m:int)->ints =
 /// On failure only the two reserved receipt cells change; too-short receipt is unchanged.
 /// The used m+2 workspace prefix is scratch; unused capacity is preserved.
 /// Time O(n*m), additional workspace m+2 caller cells, no external IO.
-fn std_diff_lcs_region_v1(s:ints,a:int,n:int,b:int,m:int,w:int,wcap:int)->ints
+fn std_diff_lcs_region_v1(s:ints,a:int,b:int,w:int,wcap:int,nm:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_len(s)<2?s:
-    let status=std_diff_lcs_geometry_status_v1(ints_len(s),a,n,b,m,w,wcap) in
+    let n=nm<0 ? -1 : nm/1024 in
+    let m=nm<0 ? -1 : nm%1024 in
+    let status=std_diff_lcs_geometry_status_v1(ints_len(s),a,b,w,wcap,nm) in
     status!=1 ? ints_set(ints_set(s,0,status),1,-1) :
     let init=iterate(std_diff_lcs_zero_v1,std_diff_lcs_workspace_words_v1(m),s,w) in
-    let rows=iterate(std_diff_lcs_row_v1,n,init,a,b,w,m) in
+    let bm=b*1024+m in
+    let rows=iterate(std_diff_lcs_row_v1,n,init,a,bm,w) in
     ints_set(ints_set(rows,0,1),1,ints_get(rows,w+m,0));
 
 // === end std/diff.gs ===

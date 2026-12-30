@@ -71,18 +71,24 @@ fn std_jquery_key_nodes_eq(tape:ints, input:ints, k1:int, k2:int) -> int =
 
 // Search object `obj_node` for member `key[0..key_len)`.
 // Returns value node index or -1 if missing. mode=0 -> first match, mode=1 -> last match.
-/// [JSON codec] std jquery find step. Params: (best, i, tape, input, obj_node, key, key_len, last_wins). Returns: int (negative/non-zero signals contract error).
-fn std_jquery_find_step(best:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int) -> int =
+/// [JSON codec] std jquery find step. Params: (best, i, tape, input, key, meta). meta = (obj_node * 65536 + key_len) * 2 + last_wins. Returns: int (negative/non-zero signals contract error).
+fn std_jquery_find_step(best:int, i:int, tape:ints, input:ints, key:ints, meta:int) -> int =
+  let last_wins = meta % 2 in
+  let t = meta / 2 in
+  let key_len = t % 65536 in
+  let obj_node = t / 65536 in
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
+  i >= pairs ? best :
   let k = std_json_object_key(tape, obj_node, i) in
-  k < 0 ? best :
-  (std_jquery_key_eq(tape, input, k, key, key_len) == 0 ? best :
-  ((best >= 0 && last_wins == 0) ? best : std_json_node_next(tape, k)));
+  let next = k < 0 ? best :
+    (std_jquery_key_eq(tape, input, k, key, key_len) == 0 ? best :
+    ((best >= 0 && last_wins == 0) ? best : std_json_node_next(tape, k))) in
+  std_jquery_find_step(next, i + 1, tape, input, key, meta);
 
 /// [JSON codec] std jquery object find. Params: (tape, input, obj_node, key, key_len, last_wins). Returns: int (negative/non-zero signals contract error).
 fn std_jquery_object_find(tape:ints, input:ints, obj_node:int, key:ints, key_len:int, last_wins:int) -> int =
   std_json_node_kind(tape, obj_node) != 1 ? -1 :
-  let pairs = std_json_node_children(tape, obj_node) / 2 in
-  iterate(std_jquery_find_step, pairs, -1, tape, input, obj_node, key, key_len, last_wins);
+  std_jquery_find_step(-1, 0, tape, input, key, (obj_node * 65536 + key_len) * 2 + (last_wins != 0 ? 1 : 0));
 
 /// [JSON codec] std jquery object find first. Params: (tape, input, obj_node, key, key_len). Returns: int (negative/non-zero signals contract error).
 fn std_jquery_object_find_first(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
@@ -93,37 +99,45 @@ fn std_jquery_object_find_last(tape:ints, input:ints, obj_node:int, key:ints, ke
   std_jquery_object_find(tape, input, obj_node, key, key_len, 1);
 
 // Count exact matches of `key[0..key_len)` inside `obj_node`.
-/// [JSON codec] std jquery count step. Params: (acc, i, tape, input, obj_node, key, key_len). Returns: int (negative/non-zero signals contract error).
-fn std_jquery_count_step(acc:int, i:int, tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
+/// [JSON codec] std jquery count step. Params: (acc, i, tape, input, key, meta). meta = obj_node * 65536 + key_len. Returns: int (negative/non-zero signals contract error).
+fn std_jquery_count_step(acc:int, i:int, tape:ints, input:ints, key:ints, meta:int) -> int =
+  let key_len = meta % 65536 in
+  let obj_node = meta / 65536 in
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
+  i >= pairs ? acc :
   let k = std_json_object_key(tape, obj_node, i) in
-  k < 0 ? acc : (acc + std_jquery_key_eq(tape, input, k, key, key_len));
+  let next = k < 0 ? acc : (acc + std_jquery_key_eq(tape, input, k, key, key_len)) in
+  std_jquery_count_step(next, i + 1, tape, input, key, meta);
 
 /// [JSON codec] std jquery object count key. Params: (tape, input, obj_node, key, key_len). Returns: int (negative/non-zero signals contract error).
 fn std_jquery_object_count_key(tape:ints, input:ints, obj_node:int, key:ints, key_len:int) -> int =
   std_json_node_kind(tape, obj_node) != 1 ? 0 :
-  let pairs = std_json_node_children(tape, obj_node) / 2 in
-  iterate(std_jquery_count_step, pairs, 0, tape, input, obj_node, key, key_len);
+  std_jquery_count_step(0, 0, tape, input, key, obj_node * 65536 + key_len);
 
 // Detect whether an object node contains any duplicate keys (1=dup, 0=unique).
-/// [JSON codec] std jquery dup inner. Params: (found, j, tape, input, obj_node, k1, i). Returns: int (negative/non-zero signals contract error).
-fn std_jquery_dup_inner(found:int, j:int, tape:ints, input:ints, obj_node:int, k1:int, i:int) -> int =
+/// [JSON codec] std jquery dup inner. Params: (found, j, tape, input, meta). meta = obj_node * 65536 + i. Returns: int (negative/non-zero signals contract error).
+fn std_jquery_dup_inner(found:int, j:int, tape:ints, input:ints, meta:int) -> int =
+  let i = meta % 65536 in
+  let obj_node = meta / 65536 in
   found == 1 || j <= i ? found :
+  let k1 = std_json_object_key(tape, obj_node, i) in
   let k2 = std_json_object_key(tape, obj_node, j) in
-  k2 < 0 ? found : std_jquery_key_nodes_eq(tape, input, k1, k2);
+  k1 < 0 || k2 < 0 ? found : std_jquery_key_nodes_eq(tape, input, k1, k2);
 
-/// [JSON codec] std jquery dup outer. Params: (found, i, tape, input, obj_node, pairs). Returns: int (negative/non-zero signals contract error).
-fn std_jquery_dup_outer(found:int, i:int, tape:ints, input:ints, obj_node:int, pairs:int) -> int =
+/// [JSON codec] std jquery dup outer. Params: (found, i, tape, input, obj_node). Returns: int (negative/non-zero signals contract error).
+fn std_jquery_dup_outer(found:int, i:int, tape:ints, input:ints, obj_node:int) -> int =
   found == 1 ? 1 :
+  let pairs = std_json_node_children(tape, obj_node) / 2 in
   let k1 = std_json_object_key(tape, obj_node, i) in
   k1 < 0 ? 0 :
-  iterate(std_jquery_dup_inner, pairs, 0, tape, input, obj_node, k1, i);
+  iterate(std_jquery_dup_inner, pairs, 0, tape, input, obj_node * 65536 + i);
 
 /// [JSON codec] std jquery object has dup. Params: (tape, input, obj_node). Returns: int (negative/non-zero signals contract error).
 fn std_jquery_object_has_dup(tape:ints, input:ints, obj_node:int) -> int =
   std_json_node_kind(tape, obj_node) != 1 ? 0 :
   let pairs = std_json_node_children(tape, obj_node) / 2 in
   pairs <= 1 ? 0 :
-  iterate(std_jquery_dup_outer, pairs, 0, tape, input, obj_node, pairs);
+  iterate(std_jquery_dup_outer, pairs, 0, tape, input, obj_node);
 // === end std/json-query.gs ===
 
 // === begin std/json.gs ===

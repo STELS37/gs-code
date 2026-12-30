@@ -15,8 +15,15 @@ fn sdesc_max_timeout_ms() -> int = 60000;
 
 
 // Validate top-level service descriptor invariants (fail-closed)
-/// Resident service core: sdesc validate. params: (service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+/// Resident service core: sdesc validate. params: (ctx: ints [0=service_id,1=ops_count,2=cap_mask,3=max_req,4=max_resp,5=timeout_ms,6=err_mask]); returns `int` (pure/deterministic contract; check caller bounds).
+fn sdesc_validate(ctx: ints) -> int =
+  let service_id = ints_get(ctx, 0, 0) in
+  let ops_count = ints_get(ctx, 1, 0) in
+  let cap_mask = ints_get(ctx, 2, 0) in
+  let max_req = ints_get(ctx, 3, -1) in
+  let max_resp = ints_get(ctx, 4, -1) in
+  let timeout_ms = ints_get(ctx, 5, 0) in
+  let err_mask = ints_get(ctx, 6, -1) in
   service_id <= 0 ? gs_c_1() :
   (ops_count < 1 || ops_count > gs_c_64() ? gs_c_2() :
   (fschema_cap_mask_ok(cap_mask) == 0 ? gs_c_3() :
@@ -27,14 +34,30 @@ fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int, max_req: int, 
   0)))));
 
 // Deterministic descriptor fingerprint (collision-sensitive mixing over all contract fields)
-/// Resident service core: sdesc fingerprint. params: (service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn sdesc_fingerprint(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+/// Resident service core: sdesc fingerprint. params: (ctx: ints [0=service_id,1=ops_count,2=cap_mask,3=max_req,4=max_resp,5=timeout_ms,6=err_mask]); returns `int` (pure/deterministic contract; check caller bounds).
+fn sdesc_fingerprint(ctx: ints) -> int =
+  let service_id = ints_get(ctx, 0, 0) in
+  let ops_count = ints_get(ctx, 1, 0) in
+  let cap_mask = ints_get(ctx, 2, 0) in
+  let max_req = ints_get(ctx, 3, 0) in
+  let max_resp = ints_get(ctx, 4, 0) in
+  let timeout_ms = ints_get(ctx, 5, 0) in
+  let err_mask = ints_get(ctx, 6, 0) in
   sdesc_magic() ^ (1 * 31) ^ (service_id * 131) ^ (ops_count * 17) ^
   (cap_mask * 29) ^ (max_req * 37) ^ (max_resp * 41) ^ (timeout_ms * 43) ^ (err_mask * 47);
 
 // Validate a single operation entry (op_id > 0, req_cap subset of svc cap_mask, bounded sizes)
-/// Resident service core: sdesc op ok. params: (op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int, op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int, op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int) -> int =
+/// Resident service core: sdesc op ok. params: (ctx: ints [0=op_id,1=req_cap,2=svc_cap,3=op_req,4=max_req,5=op_resp,6=max_resp,7=op_timeout_ms,8=svc_timeout_ms]); returns `int` (pure/deterministic contract; check caller bounds).
+fn sdesc_op_ok(ctx: ints) -> int =
+  let op_id = ints_get(ctx, 0, 0) in
+  let req_cap = ints_get(ctx, 1, -1) in
+  let svc_cap = ints_get(ctx, 2, 0) in
+  let op_req = ints_get(ctx, 3, -1) in
+  let max_req = ints_get(ctx, 4, -1) in
+  let op_resp = ints_get(ctx, 5, -1) in
+  let max_resp = ints_get(ctx, 6, -1) in
+  let op_timeout_ms = ints_get(ctx, 7, 0) in
+  let svc_timeout_ms = ints_get(ctx, 8, 0) in
   op_id > 0 && req_cap >= 0 && (svc_cap & req_cap) == req_cap &&
   op_req >= 0 && op_req <= max_req &&
   op_resp >= 0 && op_resp <= max_resp &&

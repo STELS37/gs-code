@@ -262,7 +262,16 @@ fn std_kv_wal_mmap_offset_valid(offset:int, rec_bytes:int, file_size:int) -> int
 // Fail-closed single-record WAL verifier composing std/kv_contract.gs guards.
 // Returns 0 on valid record, non-zero contract error code on rejection.
 /// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
+fn std_kv_wal_verify_record(magic:int, hdr:int, kv:int, avail_bytes:int, crcs:int, seqs:int) -> int =
+  let version = hdr & 65535 in
+  let op_type = (hdr >> 16) & 255 in
+  let flags = (hdr >> 24) & 255 in
+  let key_len = kv & 65535 in
+  let val_len = (kv >> 16) & 65535 in
+  let expected_crc = crcs & 4294967295 in
+  let actual_crc = (crcs >> 32) & 4294967295 in
+  let prev_seq = seqs & 4294967295 in
+  let next_seq = (seqs >> 32) & 4294967295 in
   let e1 = kvc_check_frame_header(magic, version, op_type, flags) in
   e1 != 0 ? e1 :
   let e2 = kvc_check_frame_bounds(op_type, key_len, val_len, avail_bytes) in
@@ -388,7 +397,15 @@ fn wal_append_after_crc(s:ints, dst:int, body_len:int) -> ints =
   ints_set(kw_put_u32_halves_le(s, dst + body_len, lo, hi), 1133, body_len + 4);
 
 /// KV write-ahead log (WAL) core: wal append record. params: (s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off:int, k_len:int, v_off:int, v_len:int); returns `ints` (negative/`-1` on error or invalid input).
-fn wal_append_record(s:ints, dst:int, cap:int, op:int, epoch:int, seq:int, k_off:int, k_len:int, v_off:int, v_len:int) -> ints =
+fn wal_append_record(s:ints, dc:int, op_ep:int, seq:int, k_ol:int, v_ol:int) -> ints =
+  let dst = dc & 4294967295 in
+  let cap = (dc >> 32) & 4294967295 in
+  let op = (op_ep << 32) >> 32 in
+  let epoch = (op_ep >> 32) & 4294967295 in
+  let k_off = k_ol & 4294967295 in
+  let k_len = k_ol >> 32 in
+  let v_off = v_ol & 4294967295 in
+  let v_len = v_ol >> 32 in
   let total = 20 + k_len + v_len + 4 in
   (k_len < 0 || v_len < 0 || op < 1 || op > 3 || total > cap) ?
     ints_set(s, 1133, -1) :
@@ -424,13 +441,21 @@ fn kw_commit_rec(s:ints, rec_total:int, op:int, epoch:int, seq:int) -> ints =
   kw_inc_slot(s1, 1128);
 
 /// KV write-ahead log (WAL) core: kw check rec. params: (s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int, rec_total:int, stored_lo:int, stored_hi:int); returns `ints` (pure/deterministic contract; check caller bounds).
-fn kw_check_rec(s:ints, off:int, magic:int, op:int, epoch:int, seq:int, plen:int, rec_total:int, stored_lo:int, stored_hi:int) -> ints =
+fn kw_check_rec(s:ints, om:int, op_ep:int, seq:int, pr:int, stored_crc:int) -> ints =
+  let off = om & 4294967295 in
+  let magic = (om >> 32) & 4294967295 in
+  let op = op_ep & 4294967295 in
+  let epoch = (op_ep >> 32) & 4294967295 in
+  let plen = pr & 4294967295 in
+  let rec_total = (pr >> 32) & 4294967295 in
+  let stored_lo = stored_crc & 65535 in
+  let stored_hi = (stored_crc >> 16) & 65535 in
   let exp_lo = ints_get(s, 1132, 0) in
   let exp_hi = ints_get(s, 1134, 0) in
   let prev_ep = ints_get(s, 1124, 0) in
   let prev_sq = ints_get(s, 1125, 0) in
   let crc_bad = (exp_lo != stored_lo || exp_hi != stored_hi) ? 1 : 0 in
-  let v = wal_validate_header(magic, prev_ep, epoch, prev_sq, seq, plen, 0, crc_bad) in
+  let v = wal_validate_header(magic, ((prev_ep) & 4294967295) | (((epoch) & 4294967295) << 32), ((prev_sq) & 4294967295) | (((seq) & 4294967295) << 32), plen, ((0) & 4294967295) | (((crc_bad) & 4294967295) << 32)) in
   crc_bad != 0 ? kw_stop(s, -5, 0) :
   v != 0 ? kw_stop(s, v, 0) :
   (epoch == prev_ep && seq <= prev_sq) ? kw_stop(s, -2, 0) :
@@ -457,7 +482,7 @@ fn kw_scan_body(s:ints, base:int, buf_len:int, pos:int) -> ints =
   rec_total > rem ? kw_stop(s, -7, 1) :
   let stored_lo = kw_get_u16_le(s, off + body_len) in
   let stored_hi = kw_get_u16_le(s, off + body_len + 2) in
-  kw_check_rec(wal_crc32c(s, off, body_len, 1132, 1134), off, magic, op, epoch, seq, plen, rec_total, stored_lo, stored_hi);
+  kw_check_rec(wal_crc32c(s, off, body_len, 1132, 1134), ((off) & 4294967295) | (((magic) & 4294967295) << 32), ((op) & 4294967295) | (((epoch) & 4294967295) << 32), seq, ((plen) & 4294967295) | (((rec_total) & 4294967295) << 32), ((stored_lo) & 65535) | (((stored_hi) & 65535) << 16));
 
 /// KV write-ahead log (WAL) core: kw scan step. params: (s:ints, i:int, base:int, buf_len:int); returns `ints` (pure/deterministic contract; check caller bounds).
 fn kw_scan_step(s:ints, i:int, base:int, buf_len:int) -> ints =
@@ -594,7 +619,7 @@ fn kv_idemp_wal_if(s:ints, slot:int, en:int) -> ints =
   let cap_rem = ints_get(s, 4265, 0) - pos in
   let seq = ints_get(s, 4266, 0) + 1 in
   let s1 = wal_crc32c(s, v_off, v_len, 4268, 4269) in
-  let s2 = wal_append_record(s1, wal_base + pos, en != 0 ? cap_rem : 0, 1, epoch, seq, k_off, k_len, v_off, v_len) in
+  let s2 = wal_append_record(s1, ((wal_base + pos) & 4294967295) | (((en != 0 ? cap_rem : 0) & 4294967295) << 32), ((1) & 4294967295) | (((epoch) & 4294967295) << 32), seq, ((k_off) & 4294967295) | (((k_len) & 4294967295) << 32), ((v_off) & 4294967295) | (((v_len) & 4294967295) << 32)) in
   kv_idemp_commit_if(s2, seq, pos, slot, en);
 
 /// KV write-ahead log (WAL) core: kv idemp dispatch. params: (s:ints, req_id:int); returns `ints` (pure/deterministic contract; check caller bounds).
@@ -757,7 +782,13 @@ fn kv_migrate_activate(s:ints, slot:int, target_rev:int, src:int, cand_len:int) 
 /// KV write-ahead log (WAL) core: wal magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn wal_magic() -> int = 1463897137; // "WAL1"
 /// KV write-ahead log (WAL) core: wal validate header. params: (magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn wal_validate_header(magic: int, prev_epoch: int, epoch: int, prev_seq: int, seq: int, payload_len: int, expected_crc: int, stored_crc: int) -> int =
+fn wal_validate_header(magic: int, epochs: int, seqs: int, payload_len: int, crcs: int) -> int =
+  let prev_epoch = epochs & 4294967295 in
+  let epoch = (epochs >> 32) & 4294967295 in
+  let prev_seq = seqs & 4294967295 in
+  let seq = (seqs >> 32) & 4294967295 in
+  let expected_crc = crcs & 4294967295 in
+  let stored_crc = (crcs >> 32) & 4294967295 in
   magic != wal_magic() ? gs_hdr_err1() :
   (epoch < prev_epoch ? gs_hdr_err3() :
   (epoch == prev_epoch && seq <= prev_seq ? gs_hdr_err2() :

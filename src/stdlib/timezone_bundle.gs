@@ -134,20 +134,21 @@ fn tz_rule_day(s:ints,base:int,y:int)->int =
 fn tz_rule_utc(s:ints,base:int,y:int,offset:int)->int =
   86400*tz_rule_day(s,base,y)+tz_rule_value(s,base+4)-offset;
 /// Prev rule (latest, i, s, ...) -> int.
-fn tz_prev_rule(latest:int,i:int,s:ints,base:int,y:int,utc:int,offset:int)->int =
+fn tz_prev_rule(latest:int,i:int,s:ints,ctx:ints)->int =
+  let base=ints_get(ctx,0,0), y=ints_get(ctx,1,0), utc=ints_get(ctx,2,0), offset=ints_get(ctx,3,0) in
   let event=tz_rule_utc(s,base,y+i-1,offset) in event<=utc && event>latest?event:latest;
 /// Posix destination (s, utc) -> bool.
 fn tz_posix_dst(s:ints,utc:int)->bool =
   tz_meta(s,40)!=2?false:
   let y=dt_year(dt_floor(utc,86400)) in
-  let start=iterate(tz_prev_rule,3,-1000000000000,s,41,y,utc,tz_rule_value(s,34)) in
-  let end=iterate(tz_prev_rule,3,-1000000000000,s,46,y,utc,tz_rule_value(s,35)) in
+  let start=iterate(tz_prev_rule,3,-1000000000000,s,ints(41,y,utc,tz_rule_value(s,34))) in
+  let end=iterate(tz_prev_rule,3,-1000000000000,s,ints(46,y,utc,tz_rule_value(s,35))) in
   start>=end;
 /// Posix result (s, b, utc) -> ints.
 fn tz_posix_result(s:ints,b:ints,utc:int)->ints =
   tz_meta(s,40)==3?tz_fail(s,5):tz_meta(s,40)==0?tz_fail(s,6):
   let dst=tz_posix_dst(s,utc) in
-  tz_result(s,b,utc,tz_rule_value(s,dst?35:34),dst?1:0,tz_meta(s,dst?38:36),tz_meta(s,dst?39:37));
+  tz_result(s,b,utc,ints(tz_rule_value(s,dst?35:34),dst?1:0,tz_meta(s,dst?38:36),tz_meta(s,dst?39:37)));
 /// Same name step (ok, i, b, ...) -> bool.
 fn tz_same_name_step(ok:bool,i:int,b:ints,a:int,c:int)->bool = ok && tz_byte(b,a+i)==tz_byte(b,c+i);
 /// Footer consistent (s, b) -> bool.
@@ -283,15 +284,16 @@ fn tz_lookup_many(s:ints,b:ints,queries:ints)->ints
 // including the second occurrence when the first one is already in the past.
 // Public cell 16 reports inspected intervals; scratch 61 is the next UTC cursor.
 /// Next rule (next, i, s, ...) -> int.
-fn tz_next_rule(next:int,i:int,s:ints,base:int,y:int,utc:int,offset:int)->int =
+fn tz_next_rule(next:int,i:int,s:ints,ctx:ints)->int =
+  let base=ints_get(ctx,0,0), y=ints_get(ctx,1,0), utc=ints_get(ctx,2,0), offset=ints_get(ctx,3,0) in
   let event=tz_rule_utc(s,base,y+i-1,offset) in
   event>utc && event<next?event:next;
 /// Posix next event (s, utc) -> int.
 fn tz_posix_next_event(s:ints,utc:int)->int =
   tz_meta(s,40)!=2?253402300800:
   let y=dt_year(dt_floor(utc,86400)) in
-  let a=iterate(tz_next_rule,3,253402300800,s,41,y,utc,tz_rule_value(s,34)) in
-  iterate(tz_next_rule,3,a,s,46,y,utc,tz_rule_value(s,35));
+  let a=iterate(tz_next_rule,3,253402300800,s,ints(41,y,utc,tz_rule_value(s,34))) in
+  iterate(tz_next_rule,3,a,s,ints(46,y,utc,tz_rule_value(s,35)));
 /// Interval end (s, b, utc) -> int.
 fn tz_interval_end(s:ints,b:ints,utc:int)->int =
   let count=tz_search(s,b,utc) in
@@ -447,7 +449,8 @@ fn tz_name_length(b:ints,p:int,limit:int)->int = iterate(tz_name_step,limit,0,b,
 fn tz_unspecified(b:ints,p:int,n:int)->bool =
   n==3 && tz_byte(b,p)==45 && tz_byte(b,p+1)==48 && tz_byte(b,p+2)==48;
 /// Result (s, b, utc, ...) -> ints.
-fn tz_result(s:ints,b:ints,utc:int,offset:int,dst:int,p:int,n:int)->ints =
+fn tz_result(s:ints,b:ints,utc:int,info:ints)->ints =
+  let offset=ints_get(info,0,0), dst=ints_get(info,1,0), p=ints_get(info,2,0), n=ints_get(info,3,0) in
   tz_unspecified(b,p,n)?tz_fail(s,6):
   let local=utc+offset in
   local< -62167219200 || local>253402300799?tz_fail(s,3):
@@ -461,7 +464,7 @@ fn tz_result(s:ints,b:ints,utc:int,offset:int,dst:int,p:int,n:int)->ints =
 /// Result type (s, b, utc, type) -> ints.
 fn tz_result_type(s:ints,b:ints,utc:int,type:int)->ints =
   let p=tz_meta(s,27)+6*type in let index=tz_byte(b,p+5) in let name=tz_meta(s,28)+index in
-  tz_result(s,b,utc,tz_i32(b,p),tz_byte(b,p+4),name,tz_name_length(b,name,tz_meta(s,24)-index));
+  tz_result(s,b,utc,ints(tz_i32(b,p),tz_byte(b,p+4),name,tz_name_length(b,name,tz_meta(s,24)-index)));
 /// Search step (count, i, s, ...) -> int.
 fn tz_search_step(count:int,i:int,s:ints,b:ints,utc:int)->int =
   let candidate=u32_or(count,u32_shl(1,31-i)) in
