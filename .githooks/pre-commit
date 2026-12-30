@@ -1086,11 +1086,10 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
     exit 1
   fi
   # Stat-keyed fast path avoids double sha256sum forks on warm commits; falls back to full sha256sum on miss/tamper.
-  _vgc_stat_stamp="/.gs-cache/graph-completeness.stat"
+  _vgc_stat_stamp="$ROOT/.gs-cache/graph-completeness.stat"
   _vgc_stat_key=""
   _vgc_cache_hit=0
   if [ "${GS_VGC_VERBOSE:-0}" != "1" ] && [ "${GS_VGC_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ]; then
-    _vgc_head="$(git -C "$_vgc_root" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
     _vgc_stat_list="$_vgc_dr $_vgc_imp"
     for _vf_k in $_vgc_files; do
       _vgc_stat_list="$_vgc_stat_list $_vgc_root/$_vf_k"
@@ -1106,7 +1105,6 @@ if [ -n "$_vgc_files" ] && { [ -f "$ROOT/tools/gs-canon/gs_impact.gs" ] || [ -x 
   if [ "$_vgc_cache_hit" -eq 0 ]; then
     _vgc_dr_sha="$(sha256sum "$_vgc_dr" 2>/dev/null | cut -d" " -f1)"
     _vgc_imp_sha="$(sha256sum "$_vgc_imp" 2>/dev/null | cut -d" " -f1)"
-    _vgc_head="${_vgc_head:-$(git -C "$_vgc_root" rev-parse HEAD 2>/dev/null || echo NOHEAD)}"
     _vgc_files_sha="$(
       for _vf_k in $(printf '%s\n' "$_vgc_files" | LC_ALL=C sort); do
         if [ -r "$_vgc_root/$_vf_k" ]; then
