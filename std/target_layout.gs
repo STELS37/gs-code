@@ -265,7 +265,7 @@ fn std_target_layout_check_chain(target_id: int, abi_page: int, hdr_ehsize: int,
 //   op=15: is_pow2_align(align)
 //   op=16: mod_align(val, align)
 /// [target layout] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
+effect(pure) fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0)  ? std_target_layout_check_chain(a, b, c, d, e) :
   (op == 1)  ? ((a) == 1 ? 4096 : ((a) == 2 ? 4096 : ((a) == 3 ? 65536 : 0))) :
   (op == 2)  ? std_target_layout_header_end(a, b) :

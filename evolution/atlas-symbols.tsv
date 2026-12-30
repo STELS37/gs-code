@@ -22918,7 +22918,7 @@ tests/std/phase24_http_kv_gate.gs:2734	run_v10_a	(s:ints) -> ints	-	Run phase24 
 tests/std/phase24_http_kv_gate.gs:2736	run_v10_b	(s:ints) -> ints	-	Run phase24 regression suite v10 batch B.
 tests/std/phase24_http_kv_gate.gs:2738	run_v10_c	(s:ints) -> ints	-	Run phase24 regression suite v10 batch C.
 tests/std/phase24_http_kv_gate.gs:2741	finish	(s:ints) -> ints	-	Write final phase24 gate summary header, counts, and magic word.
-tests/std/phase24_http_kv_gate.gs:2752	main	(s:ints) -> ints	-	Entry point executing all phase24 HTTP and KV contract suites.
+tests/std/phase24_http_kv_gate.gs:2752	main	(s:ints) -> ints	pure	Entry point executing all phase24 HTTP and KV contract suites.
 tests/std/preflight_gate_wire_gate.gs:6	pfg1g_w4	(p: int, off: int, a: int, b: int, c: int, d: int) -> int	buf	Write four bytes into anonymous test page at offset.
 tests/std/preflight_gate_wire_gate.gs:14	pfg1g_load_gs_clean	(p: int) -> int	buf	Write clean GS sample into page and return length.
 tests/std/preflight_gate_wire_gate.gs:37	pfg1g_load_gs_bad	(p: int) -> int	buf	Write regressing GS sample into page and return length.

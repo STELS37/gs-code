@@ -156,7 +156,7 @@ fn std_target_header_check_abi_pair(target_id: int, ptr_bits: int, endian: int, 
 //   op=14: emit_field(target_id, field_idx)
 //   op=15: check_abi_pair(target_id, ptr_bits, endian, conv, align_bytes, page_size)
 /// [target header] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
+effect(pure) fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0) ? std_target_header_validate_core(a, b, c, d, e, ((a) == 1 ? 62 : ((a) == 2 ? 183 : ((a) == 3 ? 0 : -1)))) :
   (op == 1) ? std_target_header_format_id(a) :
   (op == 2) ? std_target_header_magic_u32(a) :

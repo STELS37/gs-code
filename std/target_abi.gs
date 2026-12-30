@@ -108,7 +108,7 @@ fn std_target_abi_validate(target_id: int, ptr_bits: int, endian: int, conv: int
 //   op=9:  check_align(target_id, align_bytes)
 //   op=10: check_args(target_id, argc)
 /// [target abi] main. Params: (op, a, b, c, d, e). Returns: int (negative/non-zero signals contract error).
-fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
+effect(pure) fn main(op: int, a: int, b: int, c: int, d: int, e: int) -> int =
   (op == 0) ? std_target_abi_validate(a, b, c, d, e) :
   (op == 1) ? std_target_abi_pointer_width(a) :
   (op == 2) ? std_target_abi_endianness(a) :
