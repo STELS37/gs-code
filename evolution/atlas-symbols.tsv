@@ -38088,6 +38088,41 @@ tools/gs-release/gs_server_fs_indexd_core.gs:201	hex_emit_step	(b: int, i: int) 
 tools/gs-release/gs_server_fs_indexd_core.gs:206	out_hex64	(b: int, v: int) -> int	buf	Format 64-bit integer v as 16 lowercase hexadecimal digits into the output buffer.
 tools/gs-release/gs_server_fs_indexd_core.gs:211	emit_summary	(b: int) -> int	buf, write	Emit compact summary line to stdout.
 tools/gs-release/gs_server_fs_indexd_core.gs:229	main	() -> int	mmap, openat, read, write, close	Entrypoint: open argv[1] path list, run single-pass O(N) classifier, emit summary.
+tools/gs-release/gs_task_loop_check.gs:18	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
+tools/gs-release/gs_task_loop_check.gs:22	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64.
+tools/gs-release/gs_task_loop_check.gs:28	up_ch	(ch: int) -> int	-	Uppercase ASCII letter ch [a-z] -> [A-Z].
+tools/gs-release/gs_task_loop_check.gs:32	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i].
+tools/gs-release/gs_task_loop_check.gs:43	copy_argv_z	(b: int, idx: int, dst: int, maxn: int) -> int	buf	Copy NUL-terminated CLI argument idx into arena[dst .. dst+maxn].
+tools/gs-release/gs_task_loop_check.gs:50	fnv_step	(b: int, i: int) -> int	buf	Mix one byte of slice starting at slot 1048 into 64-bit FNV-1a hash in slot 1056.
+tools/gs-release/gs_task_loop_check.gs:57	fnv1a_slice	(b: int, off: int, slen: int) -> int	buf	Compute 64-bit FNV-1a hash of arena[off .. off + slen).
+tools/gs-release/gs_task_loop_check.gs:64	find_delim_step	(b: int, i: int) -> int	buf	Find first delimiter byte (slot 1082) from slot 1064 within maxn bytes.
+tools/gs-release/gs_task_loop_check.gs:71	span_until	(b: int, off: int, maxn: int, delim: int) -> int	buf	Return length until delim byte (or maxn if not found) starting at off.
+tools/gs-release/gs_task_loop_check.gs:80	span_until_tab	(b: int, off: int, maxn: int) -> int	buf	Return length until tab (9) starting at off.
+tools/gs-release/gs_task_loop_check.gs:84	span_until_nl	(b: int, off: int, maxn: int) -> int	buf	Return length until newline (10) starting at off.
+tools/gs-release/gs_task_loop_check.gs:88	is_hdr_or_cmt	(b: int, off: int, llen: int) -> int	buf	Return 1 if line at off starts with `#` (35) or `id\t` (105,100,9).
+tools/gs-release/gs_task_loop_check.gs:94	eq_open	(b: int, off: int, slen: int) -> int	buf	Check if slice at [off, off+slen) equals "OPEN" (case-insensitive).
+tools/gs-release/gs_task_loop_check.gs:99	eq_done	(b: int, off: int, slen: int) -> int	buf	Check if slice at [off, off+slen) equals "DONE" (case-insensitive).
+tools/gs-release/gs_task_loop_check.gs:104	eq_empty	(b: int, off: int, slen: int) -> int	buf	Check if slice at [off, off+slen) equals "EMPTY" (case-insensitive).
+tools/gs-release/gs_task_loop_check.gs:110	eq_claimed	(b: int, off: int, slen: int) -> int	buf	Check if slice at [off, off+slen) equals "CLAIMED" (case-insensitive).
+tools/gs-release/gs_task_loop_check.gs:117	find_hash_step	(b: int, i: int) -> int	buf	Search hash target (slot 1160) in table base (slot 1144) of count (slot 1152); sets slot 1168=1 if found.
+tools/gs-release/gs_task_loop_check.gs:123	hash_in_table	(b: int, tbl: int, cnt: int, h: int) -> int	buf	Return 1 if hash h exists in table at tbl with cnt entries, else 0.
+tools/gs-release/gs_task_loop_check.gs:133	out_ch	(b: int, ch: int) -> int	buf	Append one byte to output buffer (arena[827392]) using cursor at arena[1400].
+tools/gs-release/gs_task_loop_check.gs:141	fail_code	(b: int, code: int) -> int	buf, write	Codes: 1=ARGS 2=OPEN_RM 3=OPEN_TK 4=EMPTY_RM 5=EMPTY_TK 6=BAD_RM 7=BAD_TK 8=DANGLING 9=DUP_CLAIM 10=BAD_STATUS 11=NO_OWNER 12=CAP
+tools/gs-release/gs_task_loop_check.gs:162	set_err	(b: int, code: int) -> int	buf	Record error code in slot 1224 and mark done (slot 1216=1).
+tools/gs-release/gs_task_loop_check.gs:169	match_at	(b: int, pos: int, rem: int, kkind: int) -> int	buf	Specifically searches for `"id":"`, `"roadmap_id":"`, `"status":"`, or `"owner":"`.
+tools/gs-release/gs_task_loop_check.gs:193	json_find_step	(b: int, i: int) -> int	buf	Scan step for JSON string key (slot 1304=base, 1312=llen, 1320=kkind, 1328=found, 1336=voff, 1344=vlen).
+tools/gs-release/gs_task_loop_check.gs:206	json_get_field	(b: int, off: int, llen: int, kkind: int) -> int	buf	Extract JSON string field kkind (0=id,1=roadmap_id,2=status,3=owner) into slots 1328/1336/1344.
+tools/gs-release/gs_task_loop_check.gs:217	add_rm_hash	(b: int, h: int) -> int	buf	Store roadmap hash h into table 4096 (max 2048).
+tools/gs-release/gs_task_loop_check.gs:224	parse_rm_line_step	(b: int, i: int) -> int	buf	Parse one roadmap line (TSV or JSONL) starting at arena[slot 1200] up to end (slot 1208).
+tools/gs-release/gs_task_loop_check.gs:245	apply_task_status	(b: int, tid_h: int, soff: int, slen: int, o_len: int) -> int	buf	Apply validated task status slice (soff, slen) with task hash tid_h and owner length o_len.
+tools/gs-release/gs_task_loop_check.gs:262	parse_task_json	(b: int, pos: int, llen: int) -> int	buf	Parse one JSONL task line.
+tools/gs-release/gs_task_loop_check.gs:282	parse_task_line_step	(b: int, i: int) -> int	buf	Parse one task line (TSV or JSONL).
+tools/gs-release/gs_task_loop_check.gs:308	dec_div_step	(b: int, i: int) -> int	buf	Extract decimal digits of arena[1416] in reverse into arena[1432+i], count in arena[1424].
+tools/gs-release/gs_task_loop_check.gs:317	dec_emit_step	(b: int, i: int) -> int	buf	Emit extracted decimal digits in forward order into stdout buffer.
+tools/gs-release/gs_task_loop_check.gs:321	out_dec	(b: int, val: int) -> int	buf	Append decimal representation of non-negative integer val to stdout buffer.
+tools/gs-release/gs_task_loop_check.gs:328	emit_action	(b: int, open_cnt: int) -> int	buf	Emit "action=CONTINUE\n" or "action=SPAWN_INNOVATOR\n".
+tools/gs-release/gs_task_loop_check.gs:338	emit_summary	(b: int) -> int	buf, write	Emit compact loop summary line via single sys_write.
+tools/gs-release/gs_task_loop_check.gs:357	main	() -> int	mmap, openat, read, write, close	Entrypoint: read roadmap and tasks (TSV or JSONL), validate loop invariants, emit summary or stderr error.
 tools/gs-release/gs_webscreen_core.gs:18	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off.
 tools/gs-release/gs_webscreen_core.gs:22	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena at offset off (preserving neighboring bytes).
 tools/gs-release/gs_webscreen_core.gs:32	out_ch	(b: int, ch: int) -> int	buf	Append one byte ch to stdout buffer at arena[16384 + cur], cursor at 4208.
