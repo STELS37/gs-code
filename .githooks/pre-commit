@@ -1049,19 +1049,49 @@ if [ -f "$ROOT/evolution/atlas-roadmap.tsv" ] && [ -f "$ROOT/evolution/atlas-boo
     echo "  FIX:  Restore bootstrap/gs-seed.x86_64.elf or build .gs-cache/cas/gs_atlas.elf." >&2
     exit 1
   fi
-  _rm_bin_sha="$(sha256sum "$_rm_run_bin" 2>/dev/null | cut -d" " -f1)"
-  _rm_tsv_sha="$(sha256sum "$ROOT/evolution/atlas-roadmap.tsv" 2>/dev/null | cut -d" " -f1)"
-  _rm_boot_sha="$(sha256sum "$ROOT/evolution/atlas-boot.txt" 2>/dev/null | cut -d" " -f1)"
-  _rm_head="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo NOHEAD)"
-  _rm_key="${_rm_bin_sha:-NOBIN}:${_rm_tsv_sha:-NOTSV}:${_rm_boot_sha:-NOBOOT}:${_rm_head}"
+  _rm_head="${_GS_HEAD:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo NOHEAD)}"
   _rm_stamp="$ROOT/.gs-cache/rm-guard.stamp"
-  if [ -n "$_rm_bin_sha" ] && [ -n "$_rm_tsv_sha" ] && [ -n "$_rm_boot_sha" ] && [ -f "$_rm_stamp" ] && [ "$(cat "$_rm_stamp" 2>/dev/null)" = "$_rm_key" ]; then
-    :
-  else
-    env -i PATH="" "$_rm_run_bin" --roadmap-convergence-guard >/dev/null || exit 1
-    if [ -n "$_rm_bin_sha" ] && [ -n "$_rm_tsv_sha" ] && [ -n "$_rm_boot_sha" ]; then
-      mkdir -p "$ROOT/.gs-cache"
-      printf "%s\n" "$_rm_key" > "$_rm_stamp"
+  _rm_stat_stamp="$ROOT/.gs-cache/rm-guard.stat"
+  _rm_stat_key=""
+  _rm_cache_hit=0
+  if [ "${GS_RM_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ]; then
+    _rm_stat_meta="$(stat -c '%n:%i:%s:%Y:%Z' "$_rm_run_bin" "$ROOT/evolution/atlas-roadmap.tsv" "$ROOT/evolution/atlas-boot.txt" 2>/dev/null | tr '\n' '|')"
+    if [ -n "$_rm_stat_meta" ]; then
+      _rm_stat_key="v1:${_rm_head}:${_rm_stat_meta}"
+      if [ -f "$_rm_stat_stamp" ]; then
+        IFS= read -r _rm_stat_prev < "$_rm_stat_stamp" || _rm_stat_prev=""
+        if [ "$_rm_stat_prev" = "$_rm_stat_key" ]; then
+          _rm_cache_hit=1
+        fi
+      fi
+    fi
+  fi
+  if [ "$_rm_cache_hit" -eq 0 ]; then
+    _rm_bin_sha="$(sha256sum "$_rm_run_bin" 2>/dev/null || true)"; _rm_bin_sha="${_rm_bin_sha%% *}"
+    _rm_tsv_sha="$(sha256sum "$ROOT/evolution/atlas-roadmap.tsv" 2>/dev/null || true)"; _rm_tsv_sha="${_rm_tsv_sha%% *}"
+    _rm_boot_sha="$(sha256sum "$ROOT/evolution/atlas-boot.txt" 2>/dev/null || true)"; _rm_boot_sha="${_rm_boot_sha%% *}"
+    _rm_key="${_rm_bin_sha:-NOBIN}:${_rm_tsv_sha:-NOTSV}:${_rm_boot_sha:-NOBOOT}:${_rm_head}"
+    _rm_prev=""
+    if [ "${GS_RM_FORCE:-0}" != "1" ] && [ "${GS_PRECOMMIT_FORCE:-0}" != "1" ] && [ -n "$_rm_bin_sha" ] && [ -n "$_rm_tsv_sha" ] && [ -n "$_rm_boot_sha" ] && [ -f "$_rm_stamp" ]; then
+      IFS= read -r _rm_prev < "$_rm_stamp" || _rm_prev=""
+    fi
+    if [ -n "$_rm_prev" ] && [ "$_rm_prev" = "$_rm_key" ]; then
+      if [ -n "$_rm_stat_key" ]; then
+        mkdir -p "$ROOT/.gs-cache"
+        _rm_st_tmp="${_rm_stat_stamp}.tmp_$$"
+        printf "%s\n" "$_rm_stat_key" > "$_rm_st_tmp" 2>/dev/null && mv -f "$_rm_st_tmp" "$_rm_stat_stamp" 2>/dev/null || true
+      fi
+    else
+      env -i PATH="" "$_rm_run_bin" --roadmap-convergence-guard >/dev/null || exit 1
+      if [ -n "$_rm_bin_sha" ] && [ -n "$_rm_tsv_sha" ] && [ -n "$_rm_boot_sha" ]; then
+        mkdir -p "$ROOT/.gs-cache"
+        _rm_tmp="${_rm_stamp}.tmp_$$"
+        printf "%s\n" "$_rm_key" > "$_rm_tmp" 2>/dev/null && mv -f "$_rm_tmp" "$_rm_stamp" 2>/dev/null || true
+        if [ -n "$_rm_stat_key" ]; then
+          _rm_st_tmp="${_rm_stat_stamp}.tmp_$$"
+          printf "%s\n" "$_rm_stat_key" > "$_rm_st_tmp" 2>/dev/null && mv -f "$_rm_st_tmp" "$_rm_stat_stamp" 2>/dev/null || true
+        fi
+      fi
     fi
   fi
 fi
