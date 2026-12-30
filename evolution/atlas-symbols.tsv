@@ -22256,6 +22256,19 @@ tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:12	srpid_pos_st
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:16	srpid_neg_step	(acc:int, i:int, limit:int) -> int	-	Accumulate negative boundary rejection checks across out-of-range inputs.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:20	srpid_check	(limit:int) -> int	-	Verify exact deterministic invariant counts for gs-swarm-resolution-primary-intent-disposition-gate.
 tests/std/gs_swarm_resolution_primary_intent_disposition_gate.gs:26	main	() -> int	-	Entry point executing gs-swarm-resolution-primary-intent-disposition-gate and returning 0 on pass.
+tests/std/gs_task_claim_lease_gate.gs:7	tcl_pack2	(hi: int, lo: int) -> int	-	Pack two 32-bit unsigned path segments into one 64-bit word.
+tests/std/gs_task_claim_lease_gate.gs:11	tcl_hi	(w: int) -> int	-	Extract the upper 32-bit segment from a packed 64-bit pair.
+tests/std/gs_task_claim_lease_gate.gs:15	tcl_lo	(w: int) -> int	-	Extract the lower 32-bit segment from a packed 64-bit pair.
+tests/std/gs_task_claim_lease_gate.gs:19	tcl_key_cmp	(s1: int, k1: int, s2: int, k2: int) -> int	-	Compare two 2-part claim keys (scope, id) returning -1, 0, or 1.
+tests/std/gs_task_claim_lease_gate.gs:27	tcl_pair_sorted_ok	(s1: int, k1: int, s2: int, k2: int) -> int	-	Return 1 when two claim keys are strictly ordered with no conflict.
+tests/std/gs_task_claim_lease_gate.gs:31	tcl_multi_key_conflict	(a: int, b: int) -> int	-	Return 1 when two packed claim keys collide (duplicate multi-key).
+tests/std/gs_task_claim_lease_gate.gs:35	tcl_sorted3_conflict	(a: int, b: int, c: int) -> int	-	Return 1 when a three-key sorted sequence has any adjacent conflict.
+tests/std/gs_task_claim_lease_gate.gs:42	tcl_is_prefix2	(p0: int, p1: int, q0: int, q1: int) -> int	-	A zero segment terminates the path (wildcard for all deeper children).
+tests/std/gs_task_claim_lease_gate.gs:51	tcl_bidir_prefix_conflict	(p: int, q: int) -> int	-	Detects exact match, parent-blocks-child, and child-blocks-parent.
+tests/std/gs_task_claim_lease_gate.gs:58	tcl_lease_active	(granted_at: int, ttl: int, now: int) -> int	-	Rejects non-positive TTL, clock skew (now < granted_at), and boundary expiry.
+tests/std/gs_task_claim_lease_gate.gs:65	tcl_claim_conflict	(meta_a: int, meta_b: int, path_a: int, path_b: int, now: int) -> int	-	Return 1 when two leases are both active at now and share a path prefix.
+tests/std/gs_task_claim_lease_gate.gs:71	tcl_admit_claim	(k_cur: int, m_cur: int, p_cur: int, k_new: int, m_new: int, p_new: int) -> int	-	Return 1 when inserting a canonical claim into a 2-claim sorted set succeeds.
+tests/std/gs_task_claim_lease_gate.gs:77	main	() -> int	-	Execute all canonical task-claim lease gate assertions.
 tests/std/http_h3_conn_guard_wire_gate.gs:4	hh3cgwg_eq	(got:int, want:int, code:int) -> int	-	Return code when got != want, else 0.
 tests/std/http_h3_conn_guard_wire_gate.gs:9	hh3cgwg_put4	(buf:int, off:int, a:int, b:int, c:int, d:int) -> int	buf	Write 4 bytes into buf at off; return off + 4.
 tests/std/http_h3_conn_guard_wire_gate.gs:18	hh3cgwg_put_connection	(buf:int, off:int) -> int	buf	Write lowercase "connection" (10 bytes) at buf[off].
