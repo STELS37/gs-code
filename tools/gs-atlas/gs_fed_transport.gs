@@ -1491,7 +1491,8 @@ effect(mmap) fn t13p_c2_xor_blk(acc:int, b:int, a:int) -> int =
   );
 
 /// Encrypt or decrypt buffer using RFC 8439 ChaCha20 with state pre-staged once per message.
-effect(mmap) fn t13p_chacha20_xor(a:int, key_off:int, ctr0:int, nonce_off:int, in_off:int, mlen:int, out_off:int) -> int =
+effect(mmap) fn t13p_chacha20_xor(a:int, key_off:int, ctr0:int, nonce_off:int, in_off:int, mlen:int) -> int =
+  let out_off = buf_u64(a, 4193280) in
   let io = 24576 in
   let st = 70000 in
   let m = 4294967295 in
@@ -1761,7 +1762,9 @@ effect(mmap) fn t13p_p1305_finish(a:int, tag_off:int) -> int =
   buf_set_u64(a, tag_off + 8, (f2s & 4294967295) | ((f3s & 4294967295) << 32)) & 0;
 
 /// Compute Poly1305 AEAD tag over AAD, ciphertext, and lengths.
-effect(mmap) fn t13p_aead_mac(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, ct_off:int, ct_len:int, tag_off:int) -> int =
+effect(mmap) fn t13p_aead_mac(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, ct_off:int) -> int =
+  let ct_len = buf_u64(a, 4193288) in
+  let tag_off = buf_u64(a, 4193296) in
   let _otk_blk = t13p_chacha20_block(a, key_off, 0, nonce_off) in
   let _init = t13p_p1305_init(a, 70256) in
   let _fa = t13p_p1305_feed_padded16(a, aad_off, aad_len) in
@@ -1772,22 +1775,26 @@ effect(mmap) fn t13p_aead_mac(a:int, key_off:int, nonce_off:int, aad_off:int, aa
   t13p_p1305_finish(a, tag_off);
 
 /// Seal plaintext with RFC 8439 ChaCha20-Poly1305 AEAD.
-effect(mmap) fn t13p_aead_seal(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, pt_off:int, pt_len:int, out_off:int) -> int =
-  let _enc = t13p_chacha20_xor(a, key_off, 1, nonce_off, pt_off, pt_len, out_off) in
-  t13p_aead_mac(a, key_off, nonce_off, aad_off, aad_len, out_off, pt_len, out_off + pt_len);
+effect(mmap) fn t13p_aead_seal(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, pt_off:int) -> int =
+  let pt_len = buf_u64(a, 4193304) in
+  let out_off = buf_u64(a, 4193312) in
+  let _enc = (let _sp_4193280 = buf_set_u64(a, 4193280, out_off) & 0 in t13p_chacha20_xor(a, key_off, 1, nonce_off, pt_off, pt_len)) in
+  (let _sp_4193288 = buf_set_u64(a, 4193288, pt_len) & 0 in let _sp_4193296 = buf_set_u64(a, 4193296, out_off + pt_len) & 0 in t13p_aead_mac(a, key_off, nonce_off, aad_off, aad_len, out_off));
 
 /// Authenticate and open ciphertext with ChaCha20-Poly1305 AEAD.
-effect(mmap) fn t13p_aead_open(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, ct_tag_off:int, ct_tag_len:int, out_off:int) -> int =
+effect(mmap) fn t13p_aead_open(a:int, key_off:int, nonce_off:int, aad_off:int, aad_len:int, ct_tag_off:int) -> int =
+  let ct_tag_len = buf_u64(a, 4193320) in
+  let out_off = buf_u64(a, 4193328) in
   ct_tag_len < 16 ? (0 - 1) : (
     let ct_len = ct_tag_len - 16 in
-    let _mac = t13p_aead_mac(a, key_off, nonce_off, aad_off, aad_len, ct_tag_off, ct_len, 71024) in
+    let _mac = (let _sp_4193288 = buf_set_u64(a, 4193288, ct_len) & 0 in let _sp_4193296 = buf_set_u64(a, 4193296, 71024) & 0 in t13p_aead_mac(a, key_off, nonce_off, aad_off, aad_len, ct_tag_off)) in
     let t_off = ct_tag_off + ct_len in
     let diff = (buf_u64(a, 71024) ^ buf_u64(a, t_off)) | (buf_u64(a, 71032) ^ buf_u64(a, t_off + 8)) in
     diff != 0 ? (
       let _z = t13p_zero(a, out_off, ct_len) in
       (0 - 1)
     ) : (
-      let _dec = t13p_chacha20_xor(a, key_off, 1, nonce_off, ct_tag_off, ct_len, out_off) in
+      let _dec = (let _sp_4193280 = buf_set_u64(a, 4193280, out_off) & 0 in t13p_chacha20_xor(a, key_off, 1, nonce_off, ct_tag_off, ct_len)) in
       0
     )
   );
@@ -2048,7 +2055,10 @@ effect(mmap) fn fdt_err_frame_len() -> int =
 fn fdt_max_pt() -> int = 65535;
 
 /// Encrypt and send one framed AEAD message (5-byte clear AAD header + ciphertext + 16-byte tag).
-effect(mmap) fn fdt_send_frame(a:int, fd:int, key_off:int, dir:int, seq:int, ftype:int, pt_off:int, pt_len:int, tamper_byte:int) -> int =
+effect(mmap) fn fdt_send_frame(a:int, fd:int, key_off:int, dir:int, seq:int, ftype:int) -> int =
+  let pt_off = buf_u64(a, 4193336) in
+  let pt_len = buf_u64(a, 4193344) in
+  let tamper_byte = buf_u64(a, 4193352) in
   (pt_len < 0 || pt_len > fdt_max_pt()) ? (let _e = fdt_err_frame_len() in (0 - 5)) : (
     let ct = fdt_off_ct() in
     let _h0 = t13p_sb(a, ct + 0, 1) in
@@ -2056,13 +2066,14 @@ effect(mmap) fn fdt_send_frame(a:int, fd:int, key_off:int, dir:int, seq:int, fty
     let _h2 = t13p_be16_set(a, ct + 2, pt_len) in
     let _h4 = t13p_sb(a, ct + 4, seq & 255) in
     let _nn = fdt_make_nonce(a, dir, seq, fdt_off_nonce()) in
-    let _sl = t13p_aead_seal(a, key_off, fdt_off_nonce(), ct, 5, pt_off, pt_len, ct + 5) in
+    let _sl = (let _sp_4193304 = buf_set_u64(a, 4193304, pt_len) & 0 in let _sp_4193312 = buf_set_u64(a, 4193312, ct + 5) & 0 in t13p_aead_seal(a, key_off, fdt_off_nonce(), ct, 5, pt_off)) in
     let _tp = tamper_byte != 0 ? t13p_sb(a, ct + 5, t13p_gb(a, ct + 5) ^ 1) : 0 in
     t13p_nb_write_all(a, fd, ct, 5 + pt_len + 16)
   );
 
 /// Receive, authenticate, and decrypt one framed AEAD message; returns plaintext length or negative error.
-effect(mmap) fn fdt_recv_frame(a:int, fd:int, key_off:int, dir:int, seq:int, expect_ftype:int, pt_off:int) -> int =
+effect(mmap) fn fdt_recv_frame(a:int, fd:int, key_off:int, dir:int, seq:int, expect_ftype:int) -> int =
+  let pt_off = buf_u64(a, 4193360) in
   let ct = fdt_off_ct() in
   let r0 = t13p_nb_read_exact(a, fd, ct, 5) in
   r0 != 0 ? (0 - 1) : (
@@ -2075,7 +2086,7 @@ effect(mmap) fn fdt_recv_frame(a:int, fd:int, key_off:int, dir:int, seq:int, exp
         let r1 = t13p_nb_read_exact(a, fd, ct + 5, pt_len + 16) in
         r1 != 0 ? (0 - 3) : (
           let _nn = fdt_make_nonce(a, dir, seq, fdt_off_nonce()) in
-          let orc = t13p_aead_open(a, key_off, fdt_off_nonce(), ct, 5, ct + 5, pt_len + 16, pt_off) in
+          let orc = (let _sp_4193320 = buf_set_u64(a, 4193320, pt_len + 16) & 0 in let _sp_4193328 = buf_set_u64(a, 4193328, pt_off) & 0 in t13p_aead_open(a, key_off, fdt_off_nonce(), ct, 5, ct + 5)) in
           orc != 0 ? (0 - 4) : pt_len
         )
       )
@@ -2125,7 +2136,7 @@ effect(mmap) fn fdt_srv_recv_chunk_step(acc:int, i:int, a:int) -> int =
     let idx = start_idx + i in
     let seq = 2 + i in
     let pt = fdt_off_pt() in
-    let rlen = fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, seq, 3, pt) in
+    let rlen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, seq, 3)) in
     rlen < 40 ? (0 - 1) : (
       let got_idx = t13p_be32_get(a, pt + 0) in
       let clen = t13p_be32_get(a, pt + 4) in
@@ -2147,7 +2158,7 @@ effect(mmap, net) fn fdt_srv_handle(a:int, lfd:int, total_len:int, chunk_sz:int)
   let cfd = fdt_accept_one(a, lfd) in
   cfd < 0 ? 1 : (
     let pt = fdt_off_pt() in
-    let hlen = fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, 0, 1, pt) in
+    let hlen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, 0, 1)) in
     hlen != 52 ? (let _cl = sys_close(cfd) in 1) : (
       let mg = t13p_be32_get(a, pt + 0) in
       let tlen = t13p_be32_get(a, pt + 4) in
@@ -2157,7 +2168,7 @@ effect(mmap, net) fn fdt_srv_handle(a:int, lfd:int, total_len:int, chunk_sz:int)
       (mg != 1178883121 || tlen != total_len || csz != chunk_sz || rfrom < 0 || rfrom > nchk) ? (let _cl = sys_close(cfd) in 1) : (
         let _cp = t13p_copy(a, fdt_off_rx_dig(), pt + 16, 32) in
         let _ar = t13p_be32_set(a, pt + 0, rfrom) in
-        let src = fdt_send_frame(a, cfd, fdt_off_rx_key(), 2, 0, 2, pt, 4, 0) in
+        let src = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 4) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, fdt_off_rx_key(), 2, 0, 2)) in
         src != 0 ? (let _cl = sys_close(cfd) in 1) : (
           let left = nchk - rfrom in
           let _x0 = buf_set_u64(a, 4190208, cfd) in
@@ -2166,7 +2177,7 @@ effect(mmap, net) fn fdt_srv_handle(a:int, lfd:int, total_len:int, chunk_sz:int)
           let _x3 = buf_set_u64(a, 4190232, chunk_sz) in
           let crc = left <= 0 ? 0 : iterate(fdt_srv_recv_chunk_step, left, 0, a) in
           crc != 0 ? (let _cl = sys_close(cfd) in 1) : (
-            let flen = fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, 2 + left, 4, pt) in
+            let flen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, fdt_off_rx_key(), 1, 2 + left, 4)) in
             flen != 32 ? (let _cl = sys_close(cfd) in 1) : (
               let fin_ok = t13p_ct_eq(a, pt, fdt_off_rx_dig(), 32) in
               let _bd = t13p_sha256(a, fdt_off_rx_bundle(), total_len, fdt_off_chk_got()) in
@@ -2174,7 +2185,7 @@ effect(mmap, net) fn fdt_srv_handle(a:int, lfd:int, total_len:int, chunk_sz:int)
               (fin_ok != 1 || b_ok != 1) ? (let _cl = sys_close(cfd) in 1) : (
                 let _o0 = t13p_be32_set(a, pt + 0, 0) in
                 let _o1 = t13p_be32_set(a, pt + 4, total_len) in
-                let _sc = fdt_send_frame(a, cfd, fdt_off_rx_key(), 2, 1, 5, pt, 8, 0) in
+                let _sc = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 8) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, fdt_off_rx_key(), 2, 1, 5)) in
                 let _cl = sys_close(cfd) in
                 0
               )
@@ -2203,11 +2214,12 @@ effect(mmap) fn fdt_cli_send_chunk_step(acc:int, i:int, a:int) -> int =
     let _2 = t13p_sha256(a, fdt_off_tx_bundle() + off, clen, pt + 8) in
     let _3 = t13p_copy(a, pt + 40, fdt_off_tx_bundle() + off, clen) in
     let tp = idx == tamper_idx ? 1 : 0 in
-    fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 2 + i, 3, pt, 40 + clen, tp)
+    (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 40 + clen) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, tp) & 0 in fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 2 + i, 3))
   );
 
 /// Run client side of one content-addressed AEAD bundle transfer; returns 0 on verified server ACK, 1 on failure.
-effect(mmap, net) fn fdt_cli_send(a:int, port:int, total_len:int, chunk_sz:int, nchk:int, resume_from:int, tamper_idx:int) -> int =
+effect(mmap, net) fn fdt_cli_send(a:int, port:int, total_len:int, chunk_sz:int, nchk:int, resume_from:int) -> int =
+  let tamper_idx = buf_u64(a, 4193368) in
   let cfd = t13p_nb_connect_loopback(a, port) in
   cfd < 0 ? 1 : (
     let pt = fdt_off_pt() in
@@ -2217,9 +2229,9 @@ effect(mmap, net) fn fdt_cli_send(a:int, port:int, total_len:int, chunk_sz:int, 
     let _n = t13p_be32_set(a, pt + 12, nchk) in
     let _d = t13p_copy(a, pt + 16, fdt_off_tx_dig(), 32) in
     let _r = t13p_be32_set(a, pt + 48, resume_from) in
-    let hs = fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 0, 1, pt, 52, 0) in
+    let hs = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 52) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 0, 1)) in
     hs != 0 ? (let _cl = sys_close(cfd) in 1) : (
-      let alen = fdt_recv_frame(a, cfd, fdt_off_tx_key(), 2, 0, 2, pt) in
+      let alen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, fdt_off_tx_key(), 2, 0, 2)) in
       alen != 4 ? (let _cl = sys_close(cfd) in 1) : (
         let acc_from = t13p_be32_get(a, pt + 0) in
         let left = nchk - acc_from in
@@ -2231,9 +2243,9 @@ effect(mmap, net) fn fdt_cli_send(a:int, port:int, total_len:int, chunk_sz:int, 
         let src = left <= 0 ? 0 : iterate(fdt_cli_send_chunk_step, left, 0, a) in
         src != 0 ? (let _cl = sys_close(cfd) in 1) : (
           let _fc = t13p_copy(a, pt, fdt_off_tx_dig(), 32) in
-          let fsc = fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 2 + left, 4, pt, 32, 0) in
+          let fsc = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 32) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, fdt_off_tx_key(), 1, 2 + left, 4)) in
           fsc != 0 ? (let _cl = sys_close(cfd) in 1) : (
-            let olen = fdt_recv_frame(a, cfd, fdt_off_tx_key(), 2, 1, 5, pt) in
+            let olen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, fdt_off_tx_key(), 2, 1, 5)) in
             let _cl = sys_close(cfd) in
             (olen == 8 && t13p_be32_get(a, pt + 0) == 0 && t13p_be32_get(a, pt + 4) == total_len) ? 0 : 1
           )
@@ -2243,7 +2255,8 @@ effect(mmap, net) fn fdt_cli_send(a:int, port:int, total_len:int, chunk_sz:int, 
   );
 
 /// Execute one forked TCP loopback transfer test; returns server exit status (0=OK, 1=reject).
-effect(mmap, net, exec) fn fdt_run_case(a:int, total_len:int, chunk_sz:int, nchk:int, resume_from:int, bad_tok:int, tamper_idx:int) -> int =
+effect(mmap, net, exec) fn fdt_run_case(a:int, total_len:int, chunk_sz:int, nchk:int, resume_from:int, bad_tok:int) -> int =
+  let tamper_idx = buf_u64(a, 4193376) in
   let _tok0 = fdt_fill_pattern(a, fdt_off_rx_tok(), 32, 91) in
   let _tok1 = fdt_fill_pattern(a, fdt_off_tx_tok(), 32, 91) in
   let _flip = bad_tok != 0 ? t13p_sb(a, fdt_off_tx_tok(), t13p_gb(a, fdt_off_tx_tok()) ^ 1) : 0 in
@@ -2258,7 +2271,7 @@ effect(mmap, net, exec) fn fdt_run_case(a:int, total_len:int, chunk_sz:int, nchk
       let pid = sys_fork() in
       pid == 0 ? (
         let _cl = sys_close(lfd) in
-        let crc = fdt_cli_send(a, port, total_len, chunk_sz, nchk, resume_from, tamper_idx) in
+        let crc = (let _sp_4193368 = buf_set_u64(a, 4193368, tamper_idx) & 0 in fdt_cli_send(a, port, total_len, chunk_sz, nchk, resume_from)) in
         sys_exit(crc)
       ) : (
         let src = fdt_srv_handle(a, lfd, total_len, chunk_sz) in
@@ -2276,13 +2289,13 @@ effect(mmap, net) fn fdt_selftest(a:int) -> int =
   let nchk = 10 in
   let _pl = fdt_fill_pattern(a, fdt_off_tx_bundle(), total_len, 42) in
   let _dg = t13p_sha256(a, fdt_off_tx_bundle(), total_len, fdt_off_tx_dig()) in
-  let r_full = fdt_run_case(a, total_len, chunk_sz, nchk, 0, 0, 0 - 1) in
+  let r_full = (let _sp_4193376 = buf_set_u64(a, 4193376, 0 - 1) & 0 in fdt_run_case(a, total_len, chunk_sz, nchk, 0, 0)) in
   r_full != 0 ? (let _p = fdt_print_fail(a, 1) in 1) : (
-    let r_res = fdt_run_case(a, total_len, chunk_sz, nchk, 4, 0, 0 - 1) in
+    let r_res = (let _sp_4193376 = buf_set_u64(a, 4193376, 0 - 1) & 0 in fdt_run_case(a, total_len, chunk_sz, nchk, 4, 0)) in
     r_res != 0 ? (let _p = fdt_print_fail(a, 2) in 1) : (
-      let r_tok = fdt_run_case(a, total_len, chunk_sz, nchk, 0, 1, 0 - 1) in
+      let r_tok = (let _sp_4193376 = buf_set_u64(a, 4193376, 0 - 1) & 0 in fdt_run_case(a, total_len, chunk_sz, nchk, 0, 1)) in
       r_tok != 1 ? (let _p = fdt_print_fail(a, 3) in 1) : (
-        let r_tmp = fdt_run_case(a, total_len, chunk_sz, nchk, 0, 0, 2) in
+        let r_tmp = (let _sp_4193376 = buf_set_u64(a, 4193376, 2) & 0 in fdt_run_case(a, total_len, chunk_sz, nchk, 0, 0)) in
         r_tmp != 1 ? (let _p = fdt_print_fail(a, 4) in 1) : (
           let r_pqc = fdt_pqc_selftest(a) in
           r_pqc != 0 ? (let _p = fdt_print_fail(a, 5) in 1) : (
@@ -2971,7 +2984,7 @@ effect(mmap, fs_rw) fn fdt_srv_cli_chunk_step(acc:int, i:int, a:int) -> int =
     let seq = 2 + i in
     let pt = fdt_off_cli_pt() in
     let k_c2s = buf_u64(a, fdt_off_cli_cfg() + 56) == 1 ? fdt_off_cli_k_c2s() : fdt_off_cli_key() in
-    let rlen = fdt_recv_frame(a, cfd, k_c2s, 1, seq, 3, pt) in
+    let rlen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, k_c2s, 1, seq, 3)) in
     rlen < 40 ? (0 - 1) : (
       let got_idx = t13p_be32_get(a, pt + 0) in
       let clen = t13p_be32_get(a, pt + 4) in
@@ -3008,7 +3021,7 @@ effect(mmap, fs_ro, fs_rw, net) fn fdt_srv_handle_conn(a:int, cfd:int) -> int =
   let hrc = pqc == 1 ? fdt_pqc_server_handshake(a, cfd, fdt_off_cli_key(), k_c2s, k_s2c) : 0 in
   hrc != 0 ? (let _cl = sys_close(cfd) in 1) : (
     let pt = fdt_off_cli_pt() in
-    let hlen = fdt_recv_frame(a, cfd, k_c2s, 1, 0, 1, pt) in
+    let hlen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, k_c2s, 1, 0, 1)) in
     hlen != 52 ? (let _cl = sys_close(cfd) in 1) : (
       let mg = t13p_be32_get(a, pt + 0) in
       let tlen = t13p_be32_get(a, pt + 4) in
@@ -3027,7 +3040,7 @@ effect(mmap, fs_ro, fs_rw, net) fn fdt_srv_handle_conn(a:int, cfd:int) -> int =
           let rbytes = rfrom * csz in
           let _tr = sys_ftruncate(pfd, rbytes) in
           let _ar = t13p_be32_set(a, pt + 0, rfrom) in
-          let src = fdt_send_frame(a, cfd, k_s2c, 2, 0, 2, pt, 4, 0) in
+          let src = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 4) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, k_s2c, 2, 0, 2)) in
           src != 0 ? (let _c0 = sys_close(pfd) in let _c1 = sys_close(cfd) in 1) : (
             let left = nchk - rfrom in
             let _x0 = buf_set_u64(a, 4190208, cfd) in
@@ -3037,7 +3050,7 @@ effect(mmap, fs_ro, fs_rw, net) fn fdt_srv_handle_conn(a:int, cfd:int) -> int =
             let _x4 = buf_set_u64(a, 4190240, csz) in
             let crc = left <= 0 ? 0 : iterate(fdt_srv_cli_chunk_step, left, 0, a) in
             crc != 0 ? (let _fs = sys_fsync(pfd) in let _c0 = sys_close(pfd) in let _c1 = sys_close(cfd) in 1) : (
-              let flen = fdt_recv_frame(a, cfd, k_c2s, 1, 2 + left, 4, pt) in
+              let flen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, k_c2s, 1, 2 + left, 4)) in
               flen != 32 ? (let _c0 = sys_close(pfd) in let _c1 = sys_close(cfd) in 1) : (
                 let fin_ok = t13p_ct_eq(a, pt, fdt_off_cli_dig(), 32) in
                 let hrc2 = fdt_sha256_file(a, pfd, tlen, fdt_off_chk_got()) in
@@ -3050,7 +3063,7 @@ effect(mmap, fs_ro, fs_rw, net) fn fdt_srv_handle_conn(a:int, cfd:int) -> int =
                   rn != 0 ? (let _c1 = sys_close(cfd) in 1) : (
                     let _o0 = t13p_be32_set(a, pt + 0, 0) in
                     let _o1 = t13p_be32_set(a, pt + 4, tlen) in
-                    let _sc = fdt_send_frame(a, cfd, k_s2c, 2, 1, 5, pt, 8, 0) in
+                    let _sc = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 8) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, k_s2c, 2, 1, 5)) in
                     let _c1 = sys_close(cfd) in
                     let _pr = fdt_print_recv_ok(a, tlen, rfrom, fdt_off_cli_dig()) in
                     0
@@ -3145,7 +3158,7 @@ effect(mmap, fs_ro) fn fdt_cli_file_chunk_step(acc:int, i:int, a:int) -> int =
       let _1 = t13p_be32_set(a, pt + 4, clen) in
       let _2 = t13p_sha256(a, pt + 40, clen, pt + 8) in
       let k_c2s = buf_u64(a, fdt_off_cli_cfg() + 56) == 1 ? fdt_off_cli_k_c2s() : fdt_off_cli_key() in
-      fdt_send_frame(a, cfd, k_c2s, 1, 2 + i, 3, pt, 40 + clen, 0)
+      (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 40 + clen) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, k_c2s, 1, 2 + i, 3))
     )
   );
 
@@ -3183,9 +3196,9 @@ effect(mmap, fs_ro, net) fn fdt_cmd_send(a:int) -> int =
                 let _n = t13p_be32_set(a, pt + 12, nchk) in
                 let _d = t13p_copy(a, pt + 16, fdt_off_cli_dig(), 32) in
                 let _r = t13p_be32_set(a, pt + 48, 0) in
-                let hs = fdt_send_frame(a, cfd, k_c2s, 1, 0, 1, pt, 52, 0) in
+                let hs = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 52) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, k_c2s, 1, 0, 1)) in
                 hs != 0 ? (let _cl = sys_close(cfd) in let _cf = sys_close(ffd) in 1) : (
-                  let alen = fdt_recv_frame(a, cfd, k_s2c, 2, 0, 2, pt) in
+                  let alen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, k_s2c, 2, 0, 2)) in
                   alen != 4 ? (let _cl = sys_close(cfd) in let _cf = sys_close(ffd) in 1) : (
                     let rfrom = t13p_be32_get(a, pt + 0) in
                     (rfrom < 0 || rfrom > nchk) ? (let _cl = sys_close(cfd) in let _cf = sys_close(ffd) in 1) : (
@@ -3199,9 +3212,9 @@ effect(mmap, fs_ro, net) fn fdt_cmd_send(a:int) -> int =
                       let _cf = sys_close(ffd) in
                       src != 0 ? (let _cl = sys_close(cfd) in 1) : (
                         let _fc = t13p_copy(a, pt, fdt_off_cli_dig(), 32) in
-                        let fsc = fdt_send_frame(a, cfd, k_c2s, 1, 2 + left, 4, pt, 32, 0) in
+                        let fsc = (let _sp_4193336 = buf_set_u64(a, 4193336, pt) & 0 in let _sp_4193344 = buf_set_u64(a, 4193344, 32) & 0 in let _sp_4193352 = buf_set_u64(a, 4193352, 0) & 0 in fdt_send_frame(a, cfd, k_c2s, 1, 2 + left, 4)) in
                         fsc != 0 ? (let _cl = sys_close(cfd) in 1) : (
-                          let olen = fdt_recv_frame(a, cfd, k_s2c, 2, 1, 5, pt) in
+                          let olen = (let _sp_4193360 = buf_set_u64(a, 4193360, pt) & 0 in fdt_recv_frame(a, cfd, k_s2c, 2, 1, 5)) in
                           let _cl = sys_close(cfd) in
                           (olen == 8 && t13p_be32_get(a, pt + 0) == 0 && t13p_be32_get(a, pt + 4) == tlen) ? (
                             let _pr = fdt_print_send_ok(a, tlen, rfrom) in
