@@ -35804,6 +35804,82 @@ tools/gs-law-witness/law_witness_kernel.gs:14	rollback_integrity_ok	(pre_len: in
 tools/gs-law-witness/law_witness_kernel.gs:18	witness_coverage_score	(total_laws: int, laws_with_witness: int, total_witnesses: int, pass_witnesses: int) -> int	-	Compute law witness coverage score from total and passing law/witness counts.
 tools/gs-law-witness/law_witness_kernel.gs:23	suite_verdict	(det_ok: int, zero_libc_ok: int, pos_pass: int, neg_fail_closed: int, cli_e2e_ok: int, r_s: int) -> int	-	Combine determinism, zero-libc, positive, negative, CLI E2E, rollback, and SHA checks.
 tools/gs-law-witness/law_witness_kernel.gs:27	main	(mode: int, a1: int, a2: int, a3: int, a45: int, a67: int) -> int	-	Dispatch the law witness kernel verification mode with numeric arguments.
+tools/gs-layout/gs_layout_canon.gs:6	lc_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
+tools/gs-layout/gs_layout_canon.gs:10	lc_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
+tools/gs-layout/gs_layout_canon.gs:19	lc_copy_arg_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into arena[dst..dst+lim] until NUL.
+tools/gs-layout/gs_layout_canon.gs:33	lc_copy_arg	(b: int, idx: int, dst: int, lim: int) -> int	buf	Copy argv[idx] into arena at dst up to lim bytes. Returns length.
+tools/gs-layout/gs_layout_canon.gs:45	lc_cp_dir_step	(b: int, i: int) -> int	buf	Copy byte i from dir path arena[256..] to path buffer at arena[1024..].
+tools/gs-layout/gs_layout_canon.gs:49	lc_cp_suf_step	(b: int, i: int) -> int	buf	Copy byte i from needle buffer arena[2048..] to path buffer at 1024 + dlen.
+tools/gs-layout/gs_layout_canon.gs:54	lc_mk_path	(b: int, dlen: int, slen: int) -> int	buf	Build full path in arena[1024..] from dir[256..256+dlen] + needle[2048..2048+slen].
+tools/gs-layout/gs_layout_canon.gs:62	lc_eq_step	(b: int, j: int) -> int	buf	Inner byte comparison step for substring search.
+tools/gs-layout/gs_layout_canon.gs:71	lc_find_step	(b: int, i: int) -> int	buf	Outer step for substring search across haystack.
+tools/gs-layout/gs_layout_canon.gs:80	lc_contains	(b: int, hlen: int, nlen: int) -> int	buf	Return 1 if needle[2048..2048+nlen] appears in arena[8192..8192+hlen], else 0.
+tools/gs-layout/gs_layout_canon.gs:92	lc_nlen_step	(b: int, i: int) -> int	buf	Compute NUL-terminated dirent name length starting at slot 144.
+tools/gs-layout/gs_layout_canon.gs:99	lc_dent_step	(b: int, _idx: int) -> int	buf	Process one linux_dirent64 record from getdents64 buffer at arena[40960..].
+tools/gs-layout/gs_layout_canon.gs:119	lc_scan_dir	(b: int, dlen: int) -> int	buf, openat, getdents64, close	Scan <project_dir> for foreign .py files or legacy v5.3 manifest. 0=ok, 1=foreign, 2=legacy, 3=err.
+tools/gs-layout/gs_layout_canon.gs:136	lc_read_file	(b: int, dlen: int, slen: int) -> int	buf, openat, read, close	Open and read <project_dir> + needle[2048..2048+slen] into arena[8192..]. Returns bytes read or -1.
+tools/gs-layout/gs_layout_canon.gs:145	lc_suf_proj	(b: int) -> int	buf	Write or emit packed constant buffer for lc_suf_proj.
+tools/gs-layout/gs_layout_canon.gs:150	lc_suf_rm	(b: int) -> int	buf	Write or emit packed constant buffer for lc_suf_rm.
+tools/gs-layout/gs_layout_canon.gs:155	lc_suf_tk	(b: int) -> int	buf	Write or emit packed constant buffer for lc_suf_tk.
+tools/gs-layout/gs_layout_canon.gs:160	lc_suf_q	(b: int) -> int	buf	Write or emit packed constant buffer for lc_suf_q.
+tools/gs-layout/gs_layout_canon.gs:166	lc_nd_v55	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_v55.
+tools/gs-layout/gs_layout_canon.gs:172	lc_nd_goals	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_goals.
+tools/gs-layout/gs_layout_canon.gs:177	lc_nd_id	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_id.
+tools/gs-layout/gs_layout_canon.gs:181	lc_nd_tids	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_tids.
+tools/gs-layout/gs_layout_canon.gs:186	lc_nd_rmid	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_rmid.
+tools/gs-layout/gs_layout_canon.gs:191	lc_nd_qempty	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_qempty.
+tools/gs-layout/gs_layout_canon.gs:197	lc_nd_leak1	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_leak1.
+tools/gs-layout/gs_layout_canon.gs:203	lc_nd_leak2	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_leak2.
+tools/gs-layout/gs_layout_canon.gs:208	lc_nd_leak3	(b: int) -> int	buf	Write or emit packed constant buffer for lc_nd_leak3.
+tools/gs-layout/gs_layout_canon.gs:214	lc_em_ok	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_ok.
+tools/gs-layout/gs_layout_canon.gs:220	lc_em_args	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_args.
+tools/gs-layout/gs_layout_canon.gs:226	lc_em_file	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_file.
+tools/gs-layout/gs_layout_canon.gs:232	lc_em_legacy	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_legacy.
+tools/gs-layout/gs_layout_canon.gs:239	lc_em_goals	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_goals.
+tools/gs-layout/gs_layout_canon.gs:246	lc_em_link	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_link.
+tools/gs-layout/gs_layout_canon.gs:252	lc_em_queue	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_queue.
+tools/gs-layout/gs_layout_canon.gs:259	lc_em_leak	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_leak.
+tools/gs-layout/gs_layout_canon.gs:265	lc_em_foreign	(b: int) -> int	buf, write	Write or emit packed constant buffer for lc_em_foreign.
+tools/gs-layout/gs_layout_canon.gs:273	lc_has_leak	(b: int, nr: int) -> int	buf	Check arena[8192..8192+nr] for internal fleet leak tokens. 1=leak, 0=clean.
+tools/gs-layout/gs_layout_canon.gs:282	lc_chk_proj	(b: int, dlen: int) -> int	buf, openat, read, write, close	Validate project.json shape (v5.5 + global_goals + leak-free).
+tools/gs-layout/gs_layout_canon.gs:293	lc_chk_rm	(b: int, dlen: int) -> int	buf, openat, read, write, close	Validate roadmap.jsonl shape (id + task_ids link + leak-free).
+tools/gs-layout/gs_layout_canon.gs:304	lc_chk_tk	(b: int, dlen: int) -> int	buf, openat, read, write, close	Validate tasks.jsonl shape (id + roadmap_id link + leak-free).
+tools/gs-layout/gs_layout_canon.gs:315	lc_chk_q	(b: int, dlen: int) -> int	buf, openat, read, write, close	Validate clean empty local queue.jsonl template.
+tools/gs-layout/gs_layout_canon.gs:326	main	() -> int	mmap, openat, read, write, close, getdents64	Entrypoint: validate canonical single-shape v5.5 project layout.
+tools/gs-layout/gs_layout_migrate.gs:6	lm_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
+tools/gs-layout/gs_layout_migrate.gs:10	lm_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
+tools/gs-layout/gs_layout_migrate.gs:19	lm_copy_arg_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into arena[dst..dst+lim] until NUL.
+tools/gs-layout/gs_layout_migrate.gs:33	lm_copy_arg	(b: int, idx: int, dst: int, lim: int) -> int	buf	Copy argv[idx] into arena at dst up to lim bytes. Returns length.
+tools/gs-layout/gs_layout_migrate.gs:45	lm_cp_dir_step	(b: int, i: int) -> int	buf	Copy byte i from dir path arena[256..] to path buffer arena[1024..].
+tools/gs-layout/gs_layout_migrate.gs:49	lm_cp_suf_step	(b: int, i: int) -> int	buf	Copy byte i from needle buffer arena[2048..] to path buffer at slot 40.
+tools/gs-layout/gs_layout_migrate.gs:54	lm_mk_path	(b: int, dlen: int, slen: int) -> int	buf	Build full path in arena[1024..] from dir[256..] + needle[2048..].
+tools/gs-layout/gs_layout_migrate.gs:62	lm_eq_step	(b: int, j: int) -> int	buf	Inner byte comparison step for substring search.
+tools/gs-layout/gs_layout_migrate.gs:71	lm_find_step	(b: int, i: int) -> int	buf	Outer step for substring search. Records match offset at slot 88.
+tools/gs-layout/gs_layout_migrate.gs:80	lm_contains	(b: int, hlen: int, nlen: int) -> int	buf	Return 1 if needle[2048..2048+nlen] appears in arena[8192..8192+hlen], else 0.
+tools/gs-layout/gs_layout_migrate.gs:92	lm_last_brace_step	(b: int, i: int) -> int	buf	Find index of last '}' (125) in arena[8192..8192+nr]. Stores in slot 96.
+tools/gs-layout/gs_layout_migrate.gs:96	lm_cp_goals_step	(b: int, i: int) -> int	buf	Copy byte i from arena[24576..] (injected goals) to arena[dst_off + i].
+tools/gs-layout/gs_layout_migrate.gs:101	lm_read_file	(b: int, dlen: int, slen: int) -> int	buf, openat, read, close	Open and read <project_dir> + needle[2048..2048+slen] into arena[8192..].
+tools/gs-layout/gs_layout_migrate.gs:110	lm_write_file	(b: int, dlen: int, slen: int, src_off: int, cnt: int) -> int	buf, openat, write, close	Write cnt bytes from arena[src_off..] to <project_dir> + needle[2048..2048+slen] (0600).
+tools/gs-layout/gs_layout_migrate.gs:119	lm_suf_proj	(b: int) -> int	buf	Write or emit packed constant buffer for lm_suf_proj.
+tools/gs-layout/gs_layout_migrate.gs:124	lm_suf_rm	(b: int) -> int	buf	Write or emit packed constant buffer for lm_suf_rm.
+tools/gs-layout/gs_layout_migrate.gs:129	lm_suf_tk	(b: int) -> int	buf	Write or emit packed constant buffer for lm_suf_tk.
+tools/gs-layout/gs_layout_migrate.gs:134	lm_suf_q	(b: int) -> int	buf	Write or emit packed constant buffer for lm_suf_q.
+tools/gs-layout/gs_layout_migrate.gs:140	lm_nd_v53	(b: int) -> int	buf	Write or emit packed constant buffer for lm_nd_v53.
+tools/gs-layout/gs_layout_migrate.gs:146	lm_nd_v55	(b: int) -> int	buf	Write or emit packed constant buffer for lm_nd_v55.
+tools/gs-layout/gs_layout_migrate.gs:152	lm_nd_goals	(b: int) -> int	buf	Write or emit packed constant buffer for lm_nd_goals.
+tools/gs-layout/gs_layout_migrate.gs:157	lm_wr_goals_inj	(b: int) -> int	buf	Write or emit packed constant buffer for lm_wr_goals_inj.
+tools/gs-layout/gs_layout_migrate.gs:165	lm_wr_qempty	(b: int) -> int	buf	Write or emit packed constant buffer for lm_wr_qempty.
+tools/gs-layout/gs_layout_migrate.gs:171	lm_em_ok	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_ok.
+tools/gs-layout/gs_layout_migrate.gs:177	lm_em_noop	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_noop.
+tools/gs-layout/gs_layout_migrate.gs:184	lm_em_args	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_args.
+tools/gs-layout/gs_layout_migrate.gs:191	lm_em_file	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_file.
+tools/gs-layout/gs_layout_migrate.gs:198	lm_em_schema	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_schema.
+tools/gs-layout/gs_layout_migrate.gs:205	lm_em_corrupt	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_corrupt.
+tools/gs-layout/gs_layout_migrate.gs:212	lm_em_write	(b: int) -> int	buf, write	Write or emit packed constant buffer for lm_em_write.
+tools/gs-layout/gs_layout_migrate.gs:220	lm_chk_json_exists	(b: int, dlen: int, slen: int) -> int	buf, openat, read, close	Verify file at suffix starts with '{' and is non-empty.
+tools/gs-layout/gs_layout_migrate.gs:225	lm_ensure_queue	(b: int, dlen: int) -> int	buf, openat, read, write, close	Ensure queue.jsonl exists with canonical empty template if missing.
+tools/gs-layout/gs_layout_migrate.gs:234	lm_rewrite_proj	(b: int, dlen: int, nr: int, v53_off: int) -> int	buf, openat, write, close	Perform in-place v5.3 -> v5.5 rewrite on project.json already loaded at 8192..8192+nr.
+tools/gs-layout/gs_layout_migrate.gs:252	main	() -> int	mmap, openat, read, write, close	Entrypoint: transparently migrate legacy v5.3 layout into canonical v5.5.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:13	gjr_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:15	gjr_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-logistics-guard/de3_github_jit_runner_guard.gs:18	gjr_match_rl	(b:int, o:int) -> int	buf	Matches literal "Runner.Listener/" (16 bytes) at buffer b offset o.
