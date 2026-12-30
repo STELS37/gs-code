@@ -19,17 +19,7 @@ fn gcsess_decide(buf:int) -> int =
     sloop_rd64(buf, 32),
     sloop_rd64(buf, 40),
     sloop_rd64(buf, 48),
-    sloop_rd64(buf, 56),
-    sloop_rd64(buf, 64),
-    sloop_rd64(buf, 72),
-    sloop_rd64(buf, 80),
-    sloop_rd64(buf, 88),
-    sloop_rd64(buf, 96),
-    sloop_rd64(buf, 104),
-    sloop_rd64(buf, 112),
-    sloop_rd64(buf, 120),
-    sloop_rd64(buf, 128),
-    sloop_rd64(buf, 136)
+    buf + 56
   );
 
 /// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.

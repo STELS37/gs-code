@@ -1186,13 +1186,37 @@ fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int) -> int
   (ns > wts && (ns - wts) == 1 && pc > 50 && pc < 100 ? 90757 :
   (lt > rt && (lt - rt) > 2 && (lt - rt) < 5 && ma > 100 ? 90758 :
   gc178_guard_ext_v178_p2(prev, lt, rt, ma, pc))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+/// Reads a signed 64-bit little-endian integer from flag buffer p at byte offset off.
+effect(mmap)
+fn gc_rd64(p:int, off:int) -> int =
+  buf_byte(p, off) +
+  buf_byte(p, off + 1) * 256 +
+  buf_byte(p, off + 2) * 65536 +
+  buf_byte(p, off + 3) * 16777216 +
+  buf_byte(p, off + 4) * 4294967296 +
+  buf_byte(p, off + 5) * 1099511627776 +
+  buf_byte(p, off + 6) * 281474976710656 +
+  buf_byte(p, off + 7) * 72057594037927936;
+
 node(Ingress)
-/// Top-level GreenChat unified message-validation step (pure, 16 int inputs -> verdict code). Rejects negative lt/rt/ns (90648/90649/90650), delegates through gc163_prev_v163, enforces ext10_flags (90641..90643), ma/pc bounds (90644..90647), max age 86400000 (90651), and monotonicity (90652/90653).
-fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, flags:int, ext_flags:int, ext2_flags:int, ext3_flags:int, ext4_flags:int, ext5_flags:int, ext6_flags:int, ext7_flags:int, ext8_flags:int, ext9_flags:int, ext10_flags:int) -> int =
+/// Top-level GreenChat unified message-validation step (6 params: lt, rt, ns, ma, pc, fl_ptr -> verdict code). Rejects negative lt/rt/ns (90648/90649/90650) before dereferencing fl_ptr (11 LE u64 flags at fl_ptr+0..80), delegates through gc163_prev_v163, enforces ext10_flags (90641..90643), ma/pc bounds (90644..90647), max age 86400000 (90651), and monotonicity (90652/90653).
+effect(mmap)
+fn gc26_unified_core_step(lt:int, rt:int, ns:int, ma:int, pc:int, fl_ptr:int) -> int =
   lt < 0 ? 90648 :
   (rt < 0 ? 90649 :
   (ns < 0 ? 90650 :
-  (let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
+  (let flags = gc_rd64(fl_ptr, 0) in
+  let ext_flags = gc_rd64(fl_ptr, 8) in
+  let ext2_flags = gc_rd64(fl_ptr, 16) in
+  let ext3_flags = gc_rd64(fl_ptr, 24) in
+  let ext4_flags = gc_rd64(fl_ptr, 32) in
+  let ext5_flags = gc_rd64(fl_ptr, 40) in
+  let ext6_flags = gc_rd64(fl_ptr, 48) in
+  let ext7_flags = gc_rd64(fl_ptr, 56) in
+  let ext8_flags = gc_rd64(fl_ptr, 64) in
+  let ext9_flags = gc_rd64(fl_ptr, 72) in
+  let ext10_flags = gc_rd64(fl_ptr, 80) in
+  let h14 = ext10_flags >= 4611686018427387904 ? ext10_flags - 4611686018427387904 : ext10_flags in
   let l15 = h14 < 0 ? h14 : (h14 & 5764607523034234879) in
   let p_v12 = gc26_prev_core_v12(lt, rt, ns, ma, pc, flags) in
   let p_v20 = gc26_prev_core_v20(p_v12, lt, rt, ns, ext_flags) in
@@ -1291,16 +1315,16 @@ law gc_negative_time_and_ns_fail_closed {
   when: lt < 0 || rt < 0 || ns < 0;
   must: result == GreenChatCode::ErrNegLocalTime || result == GreenChatCode::ErrNegRemoteTime || result == GreenChatCode::ErrNegNamespace;
   forbid: result == 0;
-  witness: (-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => GreenChatCode::ErrNegLocalTime;
-  witness: (0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => GreenChatCode::ErrNegRemoteTime;
-  witness: (0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => GreenChatCode::ErrNegNamespace;
+  witness: (-1, 0, 0, 0, 0, 0) => GreenChatCode::ErrNegLocalTime;
+  witness: (0, -1, 0, 0, 0, 0) => GreenChatCode::ErrNegRemoteTime;
+  witness: (0, 0, -1, 0, 0, 0) => GreenChatCode::ErrNegNamespace;
 }
 
 law gc_zero_baseline_contract {
   binds: gc26_unified_core_step;
-  when: lt == 0 && rt == 0 && ns == 0 && ma == 0 && pc == 0 && flags == 0;
+  when: lt == 0 && rt == 0 && ns == 0 && ma == 0 && pc == 0 && fl_ptr == 0;
   must: result == GreenChatCode::ZeroBaseline;
   forbid: result == 0;
-  witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => GreenChatCode::ZeroBaseline;
+  witness: (0, 0, 0, 0, 0, 0) => GreenChatCode::ZeroBaseline;
 }
 

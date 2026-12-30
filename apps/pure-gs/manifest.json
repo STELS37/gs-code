@@ -10,11 +10,11 @@
       "title": "GreenChat",
       "version": "v56",
       "entry_fn": "gc26_unified_core_step",
-      "scalars": 16,
+      "scalars": 6,
       "source": "greenchat/main.gs",
-      "source_bytes": 65047,
-      "source_sha256": "dac37150bec1755dacd0cd90affebbcb2ffc9dbcddbd9abfbdf39f28e6faedd3",
-      "scope": "Unified messaging & governance core (auto-ABI raw i64, Pillar 5 Zero-MD)"
+      "source_bytes": 74338,
+      "source_sha256": "3ca82c85b15d7a82cdf198b625b3dcc5c58e852fb62792455cd64867c9a30a2c",
+      "scope": "Unified messaging & governance core (packed fl_ptr 6-param ABI, Pillar 5 Zero-MD)"
     },
     {
       "name": "office-managers-os",
