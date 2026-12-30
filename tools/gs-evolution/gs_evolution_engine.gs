@@ -722,7 +722,7 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_p
   rlen < 0 ? (10 + (rp + rtp) * 0) :
   let found = find_active_symbol(b, rlen, sym_off, sym_len) in
   found == 0 ? (
-    let e0 = sys_write(2, "EVO_ERR_NO_BASELINE\n", 20) in 30 + e0 * 0
+    let e0 = sys_write(evo_stderr_fd(), "EVO_ERR_NO_BASELINE\n", 20) in 30 + e0 * 0
   ) :
   let clen = read_file_to(b, cand_off, 4096, 65000) in
   clen <= 0 ? 10 :
@@ -736,20 +736,20 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_p
   let base_ns = buf_u64(b, 205224) in
   // 1. Strict bit-exact equivalence gate
   eq_buf(b, 2600, 205232, 16) == 0 ? (
-    let e0 = sys_write(2, "EVO_REJECT_EQUIV_MISMATCH symbol=", 33) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_REJECT_EQUIV_MISMATCH symbol=", 33) in
     let e1 = sys_write(2, b + sym_off, sym_len) in
-    let e2 = sys_write(2, " base_out=", 10) in
+    let e2 = sys_write(evo_stderr_fd(), " base_out=", 10) in
     let e3 = sys_write(2, b + 205232, 16) in
-    let e4 = sys_write(2, " cand_out=", 10) in
+    let e4 = sys_write(evo_stderr_fd(), " cand_out=", 10) in
     let e5 = sys_write(2, b + 2600, 16) in
-    let e6 = sys_write(2, "\n", 1) in
+    let e6 = sys_write(evo_stderr_fd(), "\n", 1) in
     31 + (e0 + e1 + e2 + e3 + e4 + e5 + e6) * 0
   ) :
   // 2. Strict improvement gate (allow identical hash through to idempotent check under lock)
   (eq_buf(b, 204800, 2560, 16) == 0 && cand_bytes >= base_bytes && cand_ns >= base_ns) ? (
-    let e0 = sys_write(2, "EVO_REJECT_NOT_BETTER symbol=", 29) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_REJECT_NOT_BETTER symbol=", 29) in
     let e1 = sys_write(2, b + sym_off, sym_len) in
-    let e2 = sys_write(2, "\n", 1) in
+    let e2 = sys_write(evo_stderr_fd(), "\n", 1) in
     32 + (e0 + e1 + e2) * 0
   ) :
   // 3. Single-publisher lock + re-read registry + idempotency + OCC conflict check + fsync/rename
@@ -760,7 +760,7 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_p
   let found2 = find_active_symbol(b, rlen2, sym_off, sym_len) in
   found2 == 0 ? (
     let ul = release_pub_lock(lfd) in
-    let e0 = sys_write(2, "EVO_ERR_NO_BASELINE\n", 20) in 30 + (ul + e0) * 0
+    let e0 = sys_write(evo_stderr_fd(), "EVO_ERR_NO_BASELINE\n", 20) in 30 + (ul + e0) * 0
   ) :
   let exp_len = buf_u64(b, 394496) in
   let cur_gen = read_gen(b, store_len) in
@@ -780,26 +780,26 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn cmd_p
   // Check OCC expected_base_hash when provided (competing edits return structured EVO_CONFLICT)
   (exp_len == 16 && eq_buf(b, 394240, 204800, 16) == 0) ? (
     let ul = release_pub_lock(lfd) in
-    let e0 = sys_write(2, "EVO_CONFLICT symbol=", 20) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_CONFLICT symbol=", 20) in
     let e1 = sys_write(2, b + sym_off, sym_len) in
-    let e2 = sys_write(2, " expected=", 10) in
+    let e2 = sys_write(evo_stderr_fd(), " expected=", 10) in
     let e3 = sys_write(2, b + 394240, 16) in
-    let e4 = sys_write(2, " current=", 9) in
+    let e4 = sys_write(evo_stderr_fd(), " current=", 9) in
     let e5 = sys_write(2, b + 204800, 16) in
-    let e6 = sys_write(2, " domain=", 8) in
+    let e6 = sys_write(evo_stderr_fd(), " domain=", 8) in
     let e7 = sys_write(2, b + 204960, buf_u64(b, 204952)) in
-    let e8 = sys_write(2, " abi=", 5) in
+    let e8 = sys_write(evo_stderr_fd(), " abi=", 5) in
     let e9 = sys_write(2, b + 205088, buf_u64(b, 205080)) in
-    let e10 = sys_write(2, " bytes=", 7) in
+    let e10 = sys_write(evo_stderr_fd(), " bytes=", 7) in
     let nb0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, buf_u64(b, 205216)) in
     let e11 = sys_write(2, b + 2704, nb0) in
-    let e12 = sys_write(2, " ns=", 4) in
+    let e12 = sys_write(evo_stderr_fd(), " ns=", 4) in
     let nn0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, buf_u64(b, 205224)) in
     let e13 = sys_write(2, b + 2704, nn0) in
-    let e14 = sys_write(2, " gen=", 5) in
+    let e14 = sys_write(evo_stderr_fd(), " gen=", 5) in
     let ng0 = w23_gs_evolution_engine_35a86d_fmt_u64(b, 2704, cur_gen) in
     let e15 = sys_write(2, b + 2704, ng0) in
-    let e16 = sys_write(2, "\n", 1) in
+    let e16 = sys_write(evo_stderr_fd(), "\n", 1) in
     35 + (ul + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16) * 0
   ) :
   let bp = build_blob_path(b, 1536, store_len, 2560) in
@@ -1012,7 +1012,7 @@ effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:i
   let h_off = buf_u64(b, 280) in
   h_len != 16 ? (
     let we = buf_set_u64(b, 393792, 33) in
-    let e0 = sys_write(2, "EVO_VERIFY_FAIL bad_hash_len\n", 29) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_VERIFY_FAIL bad_hash_len\n", 29) in
     acc + (wn + we + e0) * 0
   ) :
   let store_len = buf_u64(b, 393744) in
@@ -1020,20 +1020,20 @@ effect(fs_ro, read, write, close, mem) fn geew16_verify_step(acc:int, k:int, b:i
   let blen = read_file_to(b, 393472, 327680, 65000) in
   blen <= 0 ? (
     let we = buf_set_u64(b, 393792, 33) in
-    let e0 = sys_write(2, "EVO_VERIFY_FAIL missing_blob=", 29) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_VERIFY_FAIL missing_blob=", 29) in
     let e1 = sys_write(2, b + h_off, 16) in
-    let e2 = sys_write(2, "\n", 1) in
+    let e2 = sys_write(evo_stderr_fd(), "\n", 1) in
     acc + (wn + bp + we + e0 + e1 + e2) * 0
   ) :
   let hv = fnv1a_hash(b, 327680, blen) in
   let fh = fmt_hex64(b, 394000, hv) in
   eq_buf(b, h_off, 394000, 16) == 0 ? (
     let we = buf_set_u64(b, 393792, 33) in
-    let e0 = sys_write(2, "EVO_VERIFY_FAIL hash_mismatch=", 30) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_VERIFY_FAIL hash_mismatch=", 30) in
     let e1 = sys_write(2, b + h_off, 16) in
-    let e2 = sys_write(2, " got=", 5) in
+    let e2 = sys_write(evo_stderr_fd(), " got=", 5) in
     let e3 = sys_write(2, b + 394000, 16) in
-    let e4 = sys_write(2, "\n", 1) in
+    let e4 = sys_write(evo_stderr_fd(), "\n", 1) in
     acc + (wn + bp + fh + we + e0 + e1 + e2 + e3 + e4) * 0
   ) :
   let st_len = tsv_field(b, lo, le, 7) in
@@ -1096,9 +1096,9 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mem) fn sync_
   let fh = fmt_hex64(b, 394000, hv) in
   (blen <= 0 || eq_buf(b, h_off, 394000, 16) == 0) ? (
     let wr = buf_set_u64(b, 393784, buf_u64(b, 393784) + 1) in
-    let e0 = sys_write(2, "EVO_SYNC_REJECT_TAMPER hash=", 28) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_SYNC_REJECT_TAMPER hash=", 28) in
     let e1 = sys_write(2, b + h_off, 16) in
-    let e2 = sys_write(2, "\n", 1) in
+    let e2 = sys_write(evo_stderr_fd(), "\n", 1) in
     acc + (wn + fh + wr + e0 + e1 + e2) * 0
   ) :
   let sym_len = tsv_field(b, lo, le, 1) in
@@ -1196,7 +1196,7 @@ effect(write, mem) fn cmd_selftest(b:int) -> int =
     let w = sys_write(1, "GS_EVOLUTION_ENGINE_OK\n", 23) in
     0 + (s0 + f1 + f2 + m0 + w) * 0
   ) : (
-    let w = sys_write(2, "GS_EVOLUTION_ENGINE_FAIL\n", 25) in
+    let w = sys_write(evo_stderr_fd(), "GS_EVOLUTION_ENGINE_FAIL\n", 25) in
     1 + (s0 + f1 + f2 + m0 + w) * 0
   );
 
@@ -1327,7 +1327,7 @@ effect(fs_ro, fs_rw, read, write, fsync, flock, close, mem) fn cmd_rollback(b:in
   let fh = fmt_hex64(b, 394000, hv) in
   (blen <= 0 || eq_buf(b, 394240, 394000, 16) == 0) ? (
     let ul = release_pub_lock(lfd) in
-    let e0 = sys_write(2, "EVO_ROLLBACK_FAIL bad_blob\n", 27) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_ROLLBACK_FAIL bad_blob\n", 27) in
     36 + (bp + fh + ul + e0) * 0
   ) :
   let rp = build_reg_path(b, 512, store_len, 0) in
@@ -1338,13 +1338,13 @@ effect(fs_ro, fs_rw, read, write, fsync, flock, close, mem) fn cmd_rollback(b:in
   let hit = iterate(find_row_by_hash_step, 1024, 0, b) + w0 * 0 in
   hit == 0 ? (
     let ul = release_pub_lock(lfd) in
-    let e0 = sys_write(2, "EVO_ROLLBACK_FAIL target_not_found\n", 35) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_ROLLBACK_FAIL target_not_found\n", 35) in
     37 + (ul + e0) * 0
   ) :
   let found = find_active_symbol(b, rlen, sym_off, sym_len) in
   found == 0 ? (
     let ul = release_pub_lock(lfd) in
-    let e0 = sys_write(2, "EVO_ERR_NO_BASELINE\n", 20) in
+    let e0 = sys_write(evo_stderr_fd(), "EVO_ERR_NO_BASELINE\n", 20) in
     30 + (ul + e0) * 0
   ) :
   let cur_gen = read_gen(b, store_len) in
@@ -1406,8 +1406,11 @@ effect(mmap) fn is_cmd_unpin(p:int) -> int =
 effect(mmap) fn is_cmd_rollback(p:int) -> int =
   bslice_cstr_len(p, 65536) == 8 && buf_u64(p, 0) == 7738135660106379122 ? 1 : 0;
 
+/// Returns stderr file descriptor (2) for structured evolution diagnostics.
+fn evo_stderr_fd() -> int = 2;
+
 /// Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
-effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_group) fn main(x:int) -> int =
+effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_group) fn main() -> int =
   let b = sys_mmap_rw(524288) in
   let ic = init_consts(b) in
   let argc = cli_argc() in
@@ -1478,4 +1481,4 @@ effect(proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_gr
       cmd_rollback(b, sl, syl) + hl * 0
     ) : 2
   ) in
-  sys_exit(rc + (x + ic) * 0);
+  sys_exit(rc + ic * 0);

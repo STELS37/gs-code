@@ -31433,7 +31433,8 @@ tools/gs-evolution/gs_evolution_engine.gs:1394	is_cmd_gen	(p:int) -> int	buf	Ret
 tools/gs-evolution/gs_evolution_engine.gs:1398	is_cmd_pin	(p:int) -> int	buf	Returns 1 if CLI argument string equals `pin`.
 tools/gs-evolution/gs_evolution_engine.gs:1402	is_cmd_unpin	(p:int) -> int	buf	Returns 1 if CLI argument string equals `unpin`.
 tools/gs-evolution/gs_evolution_engine.gs:1406	is_cmd_rollback	(p:int) -> int	buf	Returns 1 if CLI argument string equals `rollback`.
-tools/gs-evolution/gs_evolution_engine.gs:1410	main	(x:int) -> int	proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_group	Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
+tools/gs-evolution/gs_evolution_engine.gs:1410	evo_stderr_fd	() -> int	-	Returns stderr file descriptor (2) for structured evolution diagnostics.
+tools/gs-evolution/gs_evolution_engine.gs:1413	main	() -> int	proc, fs_ro, fs_rw, read, write, fsync, flock, close, time, mmap, exit_group	Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
 tools/gs-fleet-monitor/forensics.gs:25	fr_gb	(b:int, o:int) -> int	buf	Read a single byte from the working memory buffer at offset.
 tools/gs-fleet-monitor/forensics.gs:27	fr_sb	(b:int, o:int, v:int) -> int	buf	Write a single byte into the working memory buffer at offset.
 tools/gs-fleet-monitor/forensics.gs:29	fr_s64	(b:int, o:int, v:int) -> int	buf	Writes a little-endian 64-bit constant (0 <= v < 2^63) into buffer b at offset o.
