@@ -173,15 +173,15 @@ effect(mmap) fn sha_store_step(b:int, i:int, _buf:int) -> int =
 /// Computes FIPS 180-4 SHA-256 of b[msg_off..msg_off+msg_len) into b[out_off..out_off+32).
 effect(mmap) fn sha256_buf(b:int, msg_off:int, msg_len:int, out_off:int) -> int =
   let pad_len = (((msg_len + 9) + 63) / 64) * 64 in
-  let _z0 = wr_u32(b, 1032, 1048576) in
+  let _z0 = wr_u32(b, 1032, 3670016) in
   let _z = iterate(zero_step, pad_len, _z0, _z0) in
-  let _cp = copy_within(_z, msg_off, 1048576, msg_len) in
-  let _pw = buf_set_byte(_cp, 1048576 + msg_len, 128) in
+  let _cp = copy_within(_z, msg_off, 3670016, msg_len) in
+  let _pw = buf_set_byte(_cp, 3670016 + msg_len, 128) in
   let _p1 = _cp + (_pw & 0) in
   let bits = msg_len * 8 in
-  let _l0 = wr_be32(_p1, 1048576 + pad_len - 8, (bits >> 32) & 4294967295) in
-  let _l1 = wr_be32(_l0, 1048576 + pad_len - 4, bits & 4294967295) in
-  let _bo = wr_u32(_l1, 1028, 1048576) in
+  let _l0 = wr_be32(_p1, 3670016 + pad_len - 8, (bits >> 32) & 4294967295) in
+  let _l1 = wr_be32(_l0, 3670016 + pad_len - 4, bits & 4294967295) in
+  let _bo = wr_u32(_l1, 1028, 3670016) in
   let _ih = sha_init_h(_bo) in
   let nblk = pad_len / 64 in
   let _bl = iterate(sha_block_step, nblk, _ih, _ih) in
@@ -417,7 +417,7 @@ effect(openat, read, close, mmap) fn zcq_read_file(b:int, path_off:int, dst_off:
    let _1 = zcq_put64(b, 1752, dst_off) in
    let _2 = zcq_put64(b, 1760, maxn) in
    let _3 = zcq_put64(b, 1768, 0) in
-   let _it = iterate(zcq_read_step, 16, b) in
+   let _it = iterate(zcq_read_step, 64, b) in
    let _cl = sys_close(fd) in
    buf_u64(b, 1752) - dst_off);
 
@@ -1504,9 +1504,9 @@ fn zcq_cmd_submit(b:int) -> int =
    sline < 0 || eline < sline || zcq_is_safe_rel(b, b + 2816, fl_l) == 0) ? 2 :
   (let _es = zcq_ensure_spool(b, 2048, sp_l) in
    let _cz = zcq_wr8(b, 3584 + cf_l, 0) in
-   let clen = zcq_read_file(b, 3584, 49152, 65536) in
+   let clen = zcq_read_file(b, 3584, 2621440, 262144) in
    clen < 0 ? 1 :
-   (let _sh = zcq_sha256_hex(b, 49152, clen, 41024) in
+   (let _sh = zcq_sha256_hex(b, 2621440, clen, 41024) in
     let ts_ns = zcq_now_ns(b, 0) in
     let pid = sys_getpid() in
     let io = zcq_fmt_uint(b, 41152, ts_ns) in
@@ -1517,10 +1517,10 @@ fn zcq_cmd_submit(b:int) -> int =
     let io = zcq_emit1(b, io, 45) in
     let io = zcq_emit_hex8(b, io, (ts_ns ^ (pid << 16)) & 4294967295) in
     let id_l = io - 41152 in
-    let jo = lit_k_agent(b, 245760) in
+    let jo = lit_k_agent(b, 3145728) in
     let jo = zcq_json_esc(b, b + 2560, jo, ag_l) in
     let jo = lit_k_content(b, jo) in
-    let jo = zcq_json_esc(b, b + 49152, jo, clen) in
+    let jo = zcq_json_esc(b, b + 2621440, jo, clen) in
     let jo = lit_k_csha(b, jo) in
     let jo = zcq_cpy(b, b + 41024, jo, 64) in
     let jo = lit_k_end(b, jo) in
@@ -1538,7 +1538,7 @@ fn zcq_cmd_submit(b:int) -> int =
     let jo = lit_k_ts(b, jo) in
     let jo = zcq_fmt_uint(b, jo, ts_ns) in
     let jo = zcq_emit1(b, jo, 125) in
-    let jlen = jo - 245760 in
+    let jlen = jo - 3145728 in
     let tp = zcq_mk_sub(b, 2048, sp_l, 41280, 3) in
     let to = zcq_emit1(b, 41280 + tp, 47) in
     let to = zcq_cpy(b, b + 41152, to, id_l) in
@@ -1549,7 +1549,7 @@ fn zcq_cmd_submit(b:int) -> int =
     let do_ = zcq_cpy(b, b + 41152, do_, id_l) in
     let do_ = lit_jext(b, do_) in
     let _dz = zcq_wr8(b, do_, 0) in
-    let wr = zcq_write_file(b, 41280, 245760, jlen, 384) in
+    let wr = zcq_write_file(b, 41280, 3145728, jlen, 384) in
     wr != 0 ? 1 :
     (let rn = sys_rename(b + 41280, b + 42304) in
      rn != 0 ? 1 :
@@ -1773,28 +1773,28 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
   let o1 = zcq_emit1(b, 41280 + p1, 47) in
   let o1 = zcq_cpy(b, b + name_off, o1, nlen) in
   let _z1 = zcq_wr8(b, o1, 0) in
-  let jlen = zcq_read_file(b, 41280, 114688, 131072) in
+  let jlen = zcq_read_file(b, 41280, 1572864, 524288) in
   jlen <= 0 ?
     (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
      zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
   (let kl_f = zcq_set_k_file(b) in
-   let fl_l = zcq_jget_str(b, 114688, jlen, kl_f, 43328) in
+   let fl_l = zcq_jget_str(b, 1572864, jlen, kl_f, 43328) in
    let kl_s = zcq_set_k_start(b) in
-   let sline = zcq_jget_uint(b, 114688, jlen, kl_s) in
+   let sline = zcq_jget_uint(b, 1572864, jlen, kl_s) in
    let kl_e = zcq_set_k_end(b) in
-   let eline = zcq_jget_uint(b, 114688, jlen, kl_e) in
+   let eline = zcq_jget_uint(b, 1572864, jlen, kl_e) in
    let kl_ex = zcq_set_k_exp(b) in
-   let ex_l = zcq_jget_str(b, 114688, jlen, kl_ex, 44352) in
+   let ex_l = zcq_jget_str(b, 1572864, jlen, kl_ex, 44352) in
    let kl_cs = zcq_set_k_csha(b) in
-   let cs_l = zcq_jget_str(b, 114688, jlen, kl_cs, 44864) in
+   let cs_l = zcq_jget_str(b, 1572864, jlen, kl_cs, 44864) in
    let kl_ct = zcq_set_k_content(b) in
-   let cr_l = zcq_jget_str(b, 114688, jlen, kl_ct, 45376) in
+   let cr_l = zcq_jget_str(b, 1572864, jlen, kl_ct, 2097152) in
    (fl_l <= 0 || sline < 0 || eline < sline || ex_l <= 0 || cs_l != 64 || cr_l < 0 ||
     zcq_is_safe_rel(b, b + 43328, fl_l) == 0) ?
      (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
       zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
-   (let clen = zcq_junesc(b, 45376, 49152, cr_l) in
-    let _cs = zcq_sha256_hex(b, 49152, clen, 41024) in
+   (let clen = zcq_junesc(b, 2097152, 2621440, cr_l) in
+    let _cs = zcq_sha256_hex(b, 2621440, clen, 41024) in
     zcq_mem_eq(b, b + 41024, b + 44864, 64) == 0 ?
       (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
        zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
@@ -1810,9 +1810,9 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
       let ro = zcq_emit1(b, ro, 47) in
       let ro = zcq_cpy(b, b + 43328, ro, fl_l) in
       let _rz = zcq_wr8(b, ro, 0) in
-      let lbytes = zcq_read_file(b, 42304, 245760, 65536) in
+      let lbytes = zcq_read_file(b, 42304, 2883584, 262144) in
       let lsha_l = lbytes < 0 ? lit_absent(b, 41088) - 41088 :
-                   (let _h = zcq_sha256_hex(b, 245760, lbytes, 41088) in 64) in
+                   (let _h = zcq_sha256_hex(b, 2883584, lbytes, 41088) in 64) in
       let occ_ok = is_fl_star(b + 44352, ex_l) != 0 ? 1 :
                    (ex_l == lsha_l && zcq_mem_eq(b, b + 44352, b + 41088, ex_l) != 0 ? 1 :
                    (lbytes >= 0 && is_fl_absent(b + 44352, ex_l) == 0 && ex_l < 64 &&
@@ -1830,7 +1830,7 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
        let _e3 = zcq_put64(b, ent + 24, eline) in
        let _ac = zcq_put64(b, 376800, ac + 1) in
        dry != 0 ? b :
-       (let wr = zcq_write_file(b, 42304, 49152, clen, 420) in
+       (let wr = zcq_write_file(b, 42304, 2621440, clen, 420) in
         wr != 0 ? 1 :
         (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 1) in
          zcq_put64(b, 376768, buf_u64(b, 376768) + 1))))))));
