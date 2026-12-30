@@ -33,7 +33,7 @@ fn ptp_verify_pin(src_commit:int, tree_dig:int, seed_dig:int, stage_dig:int, src
   pin_art == 0 ? -28 : 0;
 
 /// Runs positive and fail-closed negative tests for GS-PROJECT-TOOLCHAIN-PIN.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p_hdr = ptp_verify_pin(1001, 2002, 3003, 4004, 1, 5005) in
   let p_dep = ptp_deps_exact(111, 111, 222, 222, 333, 333) in
   let p_axe = ptp_axes_exact(1, 1, 2, 2, 3, 3) in

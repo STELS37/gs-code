@@ -33,7 +33,7 @@ fn rcp_validate_scope(local_only_flag:int, other_host_claimed:int, rollback_data
   rollback_data_safe != 1 ? 26 : 0;
 
 /// Runs all positive and fail-closed negative checks for GS-RELEASE-CHANNEL-POLICY.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p0 = rcp_validate_policy(1, 101, 201, 301, 4001, 5001) in
   let p1 = rcp_validate_transition(10, 20, 7777, 7777, 202, 101) in
   let p2 = rcp_validate_scope(1, 0, 1) in

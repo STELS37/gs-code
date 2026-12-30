@@ -21,7 +21,7 @@ fn lcm_abi_bridge_ok(prev_ver:int, curr_ver:int, target_id:int) -> int =
   (prev_ver == curr_ver && (curr_ver == 1 || curr_ver == 2) && target_id == 1) ? 1 : 0;
 
 /// Entrypoint returning 0 iff all compatibility matrix cells and rejects hold.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let ok_curr = (
     lcm_cell_status(2, 2, 2, 1) == 1 &&
     lcm_cell_status(2, 3, 2, 1) == 1 &&

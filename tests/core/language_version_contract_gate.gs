@@ -39,7 +39,7 @@ fn lvc_check_compat(req_abi:int, req_target:int, req_fmt:int, obs_abi:int, obs_t
   (req_abi != obs_abi || req_target != obs_target || req_fmt != obs_fmt) ? -16 : 0;
 
 /// Runs all positive and fail-closed negative checks for GS-LANGUAGE-VERSION-CONTRACT.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p0 = lvc_validate_contract(1, 20261230, 500, 1001, 2002, 3003) in
   let p1 = lvc_check_compat(11, 22, 33, 11, 22, 33) in
   let n_unobs = lvc_validate_contract(0, 20261230, 500, 1001, 2002, 3003) in

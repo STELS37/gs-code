@@ -38,7 +38,7 @@ fn lpc_scope_ok(target_id:int, inferred_install:int, schema_mig_claim:int) -> in
   schema_mig_claim != 0 ? -44 : 0;
 
 /// Runs positive and fail-closed negative checks for GS-PROJECT-LOCAL-PINNED-SOURCE-COMPATIBILITY-V1.
-fn main() -> int =
+effect(pure) fn main() -> int =
   let p_pairs = (
     lpc_pair_valid(1, 101, 201, 301) == 1 &&
     lpc_pair_valid(2, 102, 202, 301) == 1 &&
