@@ -37345,6 +37345,22 @@ tools/gs-release/gs_ff_promote_verify.gs:163	pv_em_fmt	(b: int) -> int	buf, writ
 tools/gs-release/gs_ff_promote_verify.gs:171	pv_em_sha	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_sha.
 tools/gs-release/gs_ff_promote_verify.gs:181	pv_check_sums_line	(b: int, nr: int) -> int	buf, write	Validate first SHA256SUMS line format (64 hex + two spaces or space+'*' + path).
 tools/gs-release/gs_ff_promote_verify.gs:191	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify backup SHA256SUMS, SHA match, and dirty-count parity.
+tools/gs-release/gs_gemini_webscreen_core.gs:9	ws_clamp_quality	(q:int) -> int	-	Clamp requested JPEG quality into the safe inclusive range [30, 90].
+tools/gs-release/gs_gemini_webscreen_core.gs:14	ws_tab_sort_bucket	(url_kind:int) -> int	-	url_kind: 0=gemini/u/0, 1=gemini/u/1, 2=gemini/u/2, 3=chatgpt/openai, 4=other.
+tools/gs-release/gs_gemini_webscreen_core.gs:18	ws_tab_sort_subrank	(url_kind:int, ep_port:int) -> int	-	Return secondary tab sort rank mirroring _list_tabs().sort_key().
+tools/gs-release/gs_gemini_webscreen_core.gs:22	ws_tab_sort_rank	(url_kind:int, ep_port:int) -> int	-	Return combined sortable rank (bucket * 10 + subrank).
+tools/gs-release/gs_gemini_webscreen_core.gs:26	ws_frame_hdr_len	(payload_len:int) -> int	-	Compute client-masked WebSocket frame header length in bytes (6, 8, or 14).
+tools/gs-release/gs_gemini_webscreen_core.gs:30	ws_frame_b1	(payload_len:int) -> int	-	Compute WebSocket frame second byte (MASK bit 0x80 OR encoded length class).
+tools/gs-release/gs_gemini_webscreen_core.gs:34	ws_key_vk	(key_id:int) -> int	-	Map named control key IDs (1=Enter, 2=Tab, 3=Backspace, 4=Escape) to Windows VK codes.
+tools/gs-release/gs_gemini_webscreen_core.gs:41	ws_hotkey_vk	(ch:int) -> int	-	Map lowercase ASCII hotkey codes (a,c,v,x,z,y) to Windows VK codes.
+tools/gs-release/gs_gemini_webscreen_core.gs:50	ws_ct_eq_u64	(a0:int, a1:int, b0:int, b1:int) -> int	-	Constant-time equality over two 64-bit token digest halves (1=equal, 0=mismatch).
+tools/gs-release/gs_gemini_webscreen_core.gs:54	ws_route_action	(is_post:int, route_id:int) -> int	-	Map HTTP method (0=GET, 1=POST) and route ID to canonical handler action ID (0=unknown).
+tools/gs-release/gs_gemini_webscreen_core.gs:60	ws_route_needs_tab	(action_id:int) -> int	-	Return 1 when a POST action ID requires an active Chromium tab WebSocket target.
+tools/gs-release/gs_gemini_webscreen_core.gs:64	ws_route_need_tab_ok	() -> int	-	Verify ws_route_needs_tab boundary cases.
+tools/gs-release/gs_gemini_webscreen_core.gs:70	ws_selftest	() -> int	-	Run all 24 parity checks; return 0 when all pass, otherwise count of failed checks.
+tools/gs-release/gs_gemini_webscreen_core.gs:97	ws_bench_step	(acc:int, i:int) -> int	-	Single iteration step exercising quality clamp, tab sort, WS framing, VK maps, and routing.
+tools/gs-release/gs_gemini_webscreen_core.gs:111	ws_bench_sum	(n:int) -> int	-	Execute n benchmark steps via iterate() (nargs=3 <= 6).
+tools/gs-release/gs_gemini_webscreen_core.gs:115	main	() -> int	-	Standalone entrypoint: return 0 on 24/24 selftest pass and exact Python parity checksum.
 tools/gs-release/gs_preflight_fpcheck.gs:8	w1_put64	(buf:int, off:int, v:int) -> int	buf	Store 64-bit little-endian value v at buf+off.
 tools/gs-release/gs_preflight_fpcheck.gs:16	w1_strlen_step	(acc:int, i:int, p:int) -> int	buf	Step function measuring NUL-terminated string length up to cap.
 tools/gs-release/gs_preflight_fpcheck.gs:20	w1_strlen	(p:int, cap:int) -> int	buf	Return length of NUL-terminated string at p, bounded by cap.
