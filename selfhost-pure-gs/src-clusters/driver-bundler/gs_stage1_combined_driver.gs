@@ -440,13 +440,13 @@ effect(mmap) fn s1cd18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let _w = buf_set_byte(tmp, n, 48 + d) in
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 /// Unsigned 64-bit decimal formatting helper: copy step.
-effect(mmap) fn s1cd18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
-  acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
+effect(mmap) fn s1cd18_fmt_u64_copy_step(acc:int, i:int, dst_pos:int, tmp:int, n:int) -> int =
+  acc + (buf_set_byte(dst_pos, i, buf_byte(tmp, n - 1 - i)) & 0);
 /// String buffer helper: u64.
 effect(mmap) fn s1cd18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let st = iterate(s1cd18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
-  let _c = iterate(s1cd18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
+  let _c = iterate(s1cd18_fmt_u64_copy_step, n, 0, dst + pos, tmp, n) in
   pos + n + (_c & 0);
 
 /// Write all bytes of a buffer to a file descriptor, looping on partial writes.
@@ -680,9 +680,8 @@ effect(mmap) fn s1cd_parse_man_line_step(pos:int, _i:int, m:int, mlen:int) -> in
   next_pos + ((_c0 + _z0 + _c1 + _z1 + _d + _wc) & 0);
 
 /// Search helper: sub step.
-effect(mmap) fn s1cd18_find_sub_step(found:int, i:int, s:int, slen:int, sub:int, sublen:int) -> int =
+effect(mmap) fn s1cd18_find_sub_step(found:int, i:int, s:int, sub:int) -> int =
   found >= 0 ? found :
-  (i + sublen > slen) ? -1 :
   (s1cd_cstr_prefix(s + i, sub) == 1 ? i : -1);
 
 /// Derive the repository/toolchain root directory from argv[0].
@@ -691,7 +690,7 @@ effect(mmap) fn s1cd_derive_root_from_argv0(m:int) -> int =
   let slen = bslice_cstr_len(a0, 4096) in
   let seg = s1cd_o_pbuf2(m) in
   let sublen = s1cd_lit_selfhost_seg(seg) - 1 in
-  let idx = slen >= sublen ? iterate(s1cd18_find_sub_step, slen - sublen + 1, -1, a0, slen, seg + (sublen & 0), sublen) : -1 in
+  let idx = slen >= sublen ? iterate(s1cd18_find_sub_step, slen - sublen + 1, -1, a0, seg + (sublen & 0)) : -1 in
   let dst = s1cd_o_root(m) in
   idx > 0 ?
     (let _c = s1cd18_mem_copy(dst, a0, idx) in
@@ -792,8 +791,10 @@ effect(mmap) fn s1cd_add_mdep_step(st:int, _i:int, m:int, dm:int, frame:int, sid
   p1;
 
 /// Scan one source line for import declarations and register dependencies.
-effect(mmap, openat, read, close, fstat) fn s1cd_scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_p:int) -> int =
+effect(mmap, openat, read, close, fstat) fn s1cd_scan_src_line_step(st:int, _i:int, m:int, flen:int, sidx:int) -> int =
   // st: pos (bits 0..31) | lno (bits 32..63)
+  let frame = s1cd_o_stk(m) + sidx * 1024 in
+  let dir_p = s1cd18_o_tmp(m) + 2048 in
   let pos = st & 4294967295 in
   let lno = (st >> 32) + 1 in
   pos >= flen ? st :
@@ -844,7 +845,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_dfs_step(acc:int, _i:int
      flen < 0 ? s1cd_emit_gs_err(m, 8, frame, 1, 1) :
      let dir_p = s1cd18_o_tmp(m) + 2048 in
      let _dn = s1cd_cstr_dirname(dir_p, frame) in
-     let _sc = flen > 0 ? iterate(s1cd_scan_src_line_step, 4096, 0, m, flen, frame, sidx, dir_p + (_dn & 0)) : 0 in
+     let _sc = flen > 0 ? iterate(s1cd_scan_src_line_step, 4096, 0, m, flen + (_dn & 0), sidx) : 0 in
      let _st = s1cd18_wr_u64_le(frame, 592, 1) in
      let _ci = s1cd18_wr_u64_le(frame, 608, 0) in
      acc + ((_ws + _sc + _st + _ci) & 0)) :
@@ -920,7 +921,8 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd18_cmd_list_deps(m:int, s
 effect(mmap) fn b_has_byte_step(acc:int, i:int, p:int, n:int, target:int) -> int = acc != 0 || i >= n ? acc : (buf_byte(p, i) == target ? 1 : 0);
 
 /// Check whether a byte slice contains the specified target byte.
-effect(mmap) fn s1cd_hb_swar_step(acc:int, i:int, p:int, n:int, pat:int, target:int) -> int =
+effect(mmap) fn s1cd_hb_swar_step(acc:int, i:int, p:int, n:int, target:int) -> int =
+  let pat = 72340172838076673 * target in
   acc != 0 ? acc :
   let off = i * 8 in
   off >= n ? 0 :
@@ -934,7 +936,7 @@ effect(mmap) fn b_has_byte(p:int, n:int, target:int) -> int =
   n <= 0 ? 0 :
   let t = target & 255 in
   n <= 8 ? iterate(b_has_byte_step, n, 0, p, n, t) :
-  iterate(s1cd_hb_swar_step, (n + 7) >> 3, 0, p, n, 72340172838076673 * t, t);
+  iterate(s1cd_hb_swar_step, (n + 7) >> 3, 0, p, n, t);
 
 /// Skip one leading ASCII whitespace byte if present.
 effect(mmap) fn b_trim_lead_step(acc:int, i:int, p:int, n:int) -> int =
