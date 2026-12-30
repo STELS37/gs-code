@@ -1723,7 +1723,8 @@ effect(mmap) fn zcq_parse_flush_step(b:int, _i:int) -> int =
   (let ap = cli_argv_ptr(idx) in
    let al = zcq_cstr_len(b, ap, 64) in
    (is_fl_dry(ap, al) != 0 ? (let _d = buf_set_u64(b, 1864, 1) in zcq_put64(b, 1904, idx + 1)) :
-   (is_fl_sk(ap, al) != 0 || is_fl_sa(ap, al) != 0 ? zcq_put64(b, 1904, idx + 1) :
+   (is_fl_sk(ap, al) != 0 ? zcq_put64(b, 1904, idx + 1) :
+   (is_fl_sa(ap, al) != 0 ? (let _d = buf_set_u64(b, 1880, 1) in zcq_put64(b, 1904, idx + 1)) :
    (idx + 1 >= argc ? zcq_put64(b, 1896, 1) :
     (let vp = cli_argv_ptr(idx + 1) in
      let vl = zcq_cstr_len(b, vp, 511) in
@@ -1733,7 +1734,7 @@ effect(mmap) fn zcq_parse_flush_step(b:int, _i:int) -> int =
      (is_fl_lock(ap, al) != 0 ? (let _c = zcq_cpy(b, vp, 3328, vl) in zcq_put64(b, 1872, vl)) :
      (is_fl_lto(ap, al) != 0 ? zcq_put64(b, 1856, zcq_parse_uint(b, vp, vl)) :
      (is_fl_abin(ap, al) != 0 || is_fl_tkern(ap, al) != 0 ? b :
-      zcq_put64(b, 1896, 1))))))))));
+      zcq_put64(b, 1896, 1)))))))))));
 
 /// Move shard pending/<name> to dst_kind/<name>.
 effect(rename, mmap) fn zcq_move_shard(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int =
@@ -1758,7 +1759,7 @@ effect(mmap) fn zcq_chk_ov_step(b:int, i:int) -> int =
     let ee = buf_u64(b, ent + 24) in
     let cf_len = buf_u64(b, 376816) in
     (ef_len == cf_len && zcq_mem_eq(b, b + ef_off, b + 43328, cf_len) != 0 &&
-     zcq_ranges_overlap(buf_u64(b, 376824), buf_u64(b, 376832 - 8), es, ee) != 0) ?
+     zcq_ranges_overlap(buf_u64(b, 376824), buf_u64(b, 1048568), es, ee) != 0) ?
       zcq_put64(b, 376808, 1) : b));
 
 /// Process one pending shard file during flush.
@@ -1800,7 +1801,7 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
     (let _ov0 = zcq_put64(b, 376808, 0) in
      let _ov1 = zcq_put64(b, 376816, fl_l) in
      let _ov2 = zcq_put64(b, 376824, sline) in
-     let _ov3 = zcq_put64(b, 376832 - 8, eline) in
+     let _ov3 = zcq_put64(b, 1048568, eline) in
      let _ovc = iterate(zcq_chk_ov_step, buf_u64(b, 376800), b) in
      buf_u64(b, 376808) != 0 ?
        (let _mv = dry != 0 ? 0 : zcq_move_shard(b, sp_l, name_off, nlen, 2) in
@@ -1861,8 +1862,674 @@ effect(getdents64, mmap) fn zcq_collect_chunk(b:int, _i:int) -> int =
     let _it = iterate(zcq_collect_dir_step, 1024, b) in
     b));
 
+/// Write minimal PATH env entry.
+effect(mmap) fn lit_env_path(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 80) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 84) in
+  let o = zcq_emit1(b, o, 72) in
+  let o = zcq_emit1(b, o, 61) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  o;
+
+/// Write HOME=/root env entry.
+effect(mmap) fn lit_env_home(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 72) in
+  let o = zcq_emit1(b, o, 79) in
+  let o = zcq_emit1(b, o, 77) in
+  let o = zcq_emit1(b, o, 69) in
+  let o = zcq_emit1(b, o, 61) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 116) in
+  o;
+
+/// Write GS_ATLAS_LOCK_HELD=1 env entry.
+effect(mmap) fn lit_env_lock(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 71) in
+  let o = zcq_emit1(b, o, 83) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 84) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 83) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 79) in
+  let o = zcq_emit1(b, o, 67) in
+  let o = zcq_emit1(b, o, 75) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 72) in
+  let o = zcq_emit1(b, o, 69) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 68) in
+  let o = zcq_emit1(b, o, 61) in
+  let o = zcq_emit1(b, o, 49) in
+  o;
+
+/// Write GS_ALLOW_PERIPHERAL_STD=1 env entry.
+effect(mmap) fn lit_env_pstd(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 71) in
+  let o = zcq_emit1(b, o, 83) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 79) in
+  let o = zcq_emit1(b, o, 87) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 80) in
+  let o = zcq_emit1(b, o, 69) in
+  let o = zcq_emit1(b, o, 82) in
+  let o = zcq_emit1(b, o, 73) in
+  let o = zcq_emit1(b, o, 80) in
+  let o = zcq_emit1(b, o, 72) in
+  let o = zcq_emit1(b, o, 69) in
+  let o = zcq_emit1(b, o, 82) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 76) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 83) in
+  let o = zcq_emit1(b, o, 84) in
+  let o = zcq_emit1(b, o, 68) in
+  let o = zcq_emit1(b, o, 61) in
+  let o = zcq_emit1(b, o, 49) in
+  o;
+
+/// Write /usr/bin/git executable path.
+effect(mmap) fn lit_bin_git(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 103) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 116) in
+  o;
+
+/// Write gs_atlas.elf executable path.
+effect(mmap) fn lit_bin_atlas(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 47) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 98) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 120) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 103) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 103) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 46) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 102) in
+  o;
+
+/// Write git -C flag.
+effect(mmap) fn lit_arg_dash_C(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 67) in
+  o;
+
+/// Write gs_atlas sync subcommand.
+effect(mmap) fn lit_arg_sync(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 115) in
+  let o = zcq_emit1(b, o, 121) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 99) in
+  o;
+
+/// Write gs_atlas check subcommand.
+effect(mmap) fn lit_arg_check(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 99) in
+  let o = zcq_emit1(b, o, 104) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 107) in
+  o;
+
+/// Write git status subcommand.
+effect(mmap) fn lit_arg_status(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 115) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 115) in
+  o;
+
+/// Write --porcelain flag.
+effect(mmap) fn lit_arg_porc(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 45) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  o;
+
+/// Write -z flag.
+effect(mmap) fn lit_arg_dash_z(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 122) in
+  o;
+
+/// Write git add subcommand.
+effect(mmap) fn lit_arg_add(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 97) in
+  let o = zcq_emit1(b, o, 100) in
+  let o = zcq_emit1(b, o, 100) in
+  o;
+
+/// Write git commit subcommand.
+effect(mmap) fn lit_arg_commit(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 99) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 109) in
+  let o = zcq_emit1(b, o, 109) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 116) in
+  o;
+
+/// Write --only flag.
+effect(mmap) fn lit_arg_only(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 45) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 121) in
+  o;
+
+/// Write -m flag.
+effect(mmap) fn lit_arg_dash_m(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 109) in
+  o;
+
+/// Write -- separator.
+effect(mmap) fn lit_arg_ddash(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 45) in
+  let o = zcq_emit1(b, o, 45) in
+  o;
+
+/// Write git rev-parse subcommand.
+effect(mmap) fn lit_arg_revp(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 114) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 118) in
+  let o = zcq_emit1(b, o, 45) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 101) in
+  o;
+
+/// Write HEAD ref arg.
+effect(mmap) fn lit_arg_head(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 72) in
+  let o = zcq_emit1(b, o, 69) in
+  let o = zcq_emit1(b, o, 65) in
+  let o = zcq_emit1(b, o, 68) in
+  o;
+
+/// Write epoch commit message prefix.
+effect(mmap) fn lit_msg_pref(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 122) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 45) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 104) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 32) in
+  let o = zcq_emit1(b, o, 102) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 100) in
+  let o = zcq_emit1(b, o, 32) in
+  o;
+
+/// Write epoch commit message middle.
+effect(mmap) fn lit_msg_mid(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 32) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 40) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 41) in
+  let o = zcq_emit1(b, o, 32) in
+  let o = zcq_emit1(b, o, 91) in
+  o;
+
+/// Write canonical passport jsonl path.
+effect(mmap) fn lit_pp_rel(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 97) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 45) in
+  let o = zcq_emit1(b, o, 103) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 103) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 46) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 114) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 106) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 46) in
+  let o = zcq_emit1(b, o, 106) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 108) in
+  o;
+
+/// Write evolution/atlas- prefix.
+effect(mmap) fn lit_atlas_pref(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 101) in
+  let o = zcq_emit1(b, o, 118) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 105) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 116) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 115) in
+  let o = zcq_emit1(b, o, 45) in
+  o;
+
+/// Write JSON epoch_head key prefix.
+effect(mmap) fn lit_f_ehead(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 44) in
+  let o = zcq_emit1(b, o, 34) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 112) in
+  let o = zcq_emit1(b, o, 111) in
+  let o = zcq_emit1(b, o, 99) in
+  let o = zcq_emit1(b, o, 104) in
+  let o = zcq_emit1(b, o, 95) in
+  let o = zcq_emit1(b, o, 104) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 97) in
+  let o = zcq_emit1(b, o, 100) in
+  let o = zcq_emit1(b, o, 34) in
+  let o = zcq_emit1(b, o, 58) in
+  let o = zcq_emit1(b, o, 34) in
+  o;
+
+/// Extract POSIX wait4 exit status code from raw status word.
+effect(mmap) fn zcq_wexit(st:int) -> int =
+  (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127));
+
+/// Read one chunk from capture pipe fd into arena[1190144 + cap_len].
+effect(read, mmap) fn zcq_rd_loop_step(b:int, _i:int) -> int =
+  let cur = buf_u64(b, 1322752) in
+  let rfd = buf_u64(b, 1048584) in
+  cur >= 131000 ? b :
+  (let n = sys_read(rfd, b + 1190144 + cur, 131000 - cur) in
+   n <= 0 ? b : zcq_put64(b, 1322752, cur + n));
+
+/// Write /dev/null path into arena.
+effect(mmap) fn lit_dev_null(b:int, off:int) -> int =
+  let o = zcq_emit1(b, off, 47) in
+  let o = zcq_emit1(b, o, 100) in
+  let o = zcq_emit1(b, o, 101) in
+  let o = zcq_emit1(b, o, 118) in
+  let o = zcq_emit1(b, o, 47) in
+  let o = zcq_emit1(b, o, 110) in
+  let o = zcq_emit1(b, o, 117) in
+  let o = zcq_emit1(b, o, 108) in
+  let o = zcq_emit1(b, o, 108) in
+  o;
+
+/// Spawn executable via fork+execve+wait4 with optional chdir(repo) and stdout capture into arena[1190144].
+effect(openat, proc, mmap, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir)
+fn zcq_spawn_ex(b:int, bin_off:int, ap_off:int, cap:int, use_chdir:int) -> int =
+  let _pr = cap != 0 ? sys_pipe2(b + 1048576, 0) : 0 in
+  let rfd = cap != 0 ? (buf_u64(b, 1048576) & 4294967295) : (0 - 1) in
+  let wfd = cap != 0 ? ((buf_u64(b, 1048576) >> 32) & 4294967295) : (0 - 1) in
+  let pid = sys_fork() in
+  pid < 0 ? 1 :
+  (pid == 0 ?
+    (let _cd = use_chdir != 0 ? sys_chdir(b + 2816) : 0 in
+     let _d1 = cap != 0 ? sys_dup2(wfd, 1) :
+       (let ne = lit_dev_null(b, 1321216 + 192) in
+        let _nz = zcq_wr8(b, ne, 0) in
+        let dfd = sys_openat(0 - 100, b + 1321216 + 192, 1, 0) in
+        dfd >= 0 ? (let _dd = sys_dup2(dfd, 1) in sys_close(dfd)) : 0) in
+     let _c1 = cap != 0 ? sys_close(rfd) : 0 in
+     let _c2 = cap != 0 ? sys_close(wfd) : 0 in
+     let _ex = sys_execve(b + bin_off, b + ap_off, b + 1321472) in
+     sys_exit(127)) :
+    (let _cw = cap != 0 ? sys_close(wfd) : 0 in
+     let _rd = cap != 0 ?
+       (let _r0 = zcq_put64(b, 1322752, 0) in
+        let _r1 = zcq_put64(b, 1048584, rfd) in
+        let _rl = iterate(zcq_rd_loop_step, 128, b) in
+        let cl = buf_u64(b, 1322752) in
+        let _rz = zcq_wr8(b, 1190144 + cl, 0) in
+        let _cr = sys_close(rfd) in cl) : 0 in
+     let _zw = zcq_put64(b, 1048592, 0) in
+     let _w = sys_wait4(pid, b + 1048592, 0, 0) in
+     zcq_wexit(buf_u64(b, 1048592) & 4294967295)));
+
+/// Initialize minimal POSIX envp array at arena[1321472] for child git and gs_atlas processes.
+effect(mmap) fn zcq_env_init(b:int) -> int =
+  let o0 = 1321728 in
+  let e0 = lit_env_path(b, o0) in
+  let _z0 = zcq_wr8(b, e0, 0) in
+  let o1 = e0 + 1 in
+  let e1 = lit_env_home(b, o1) in
+  let _z1 = zcq_wr8(b, e1, 0) in
+  let o2 = e1 + 1 in
+  let e2 = lit_env_lock(b, o2) in
+  let _z2 = zcq_wr8(b, e2, 0) in
+  let o3 = e2 + 1 in
+  let e3 = lit_env_pstd(b, o3) in
+  let _z3 = zcq_wr8(b, e3, 0) in
+  let _p0 = zcq_put64(b, 1321472, b + o0) in
+  let _p1 = zcq_put64(b, 1321480, b + o1) in
+  let _p2 = zcq_put64(b, 1321488, b + o2) in
+  let _p3 = zcq_put64(b, 1321496, b + o3) in
+  zcq_put64(b, 1321504, 0);
+
+/// Reset argv builder indices before assembling a child execve argv array.
+effect(mmap) fn zcq_argv_reset(b:int) -> int =
+  let _i = zcq_put64(b, 1322776, 0) in
+  zcq_put64(b, 1322784, 1124608);
+
+/// Append one NUL-terminated argument copied from arena[src_off..src_off+slen] to argv.
+effect(mmap) fn zcq_push_arg(b:int, src_off:int, slen:int) -> int =
+  let idx = buf_u64(b, 1322776) in
+  let po = buf_u64(b, 1322784) in
+  (idx >= 1020 || po + slen + 2 >= 1190144) ? b :
+  (let _c = zcq_cpy(b, b + src_off, po, slen) in
+   let _z = zcq_wr8(b, po + slen, 0) in
+   let _p = zcq_put64(b, 1116416 + idx * 8, b + po) in
+   let _n = zcq_put64(b, 1322776, idx + 1) in
+   let _q = zcq_put64(b, 1322784, po + slen + 1) in
+   zcq_put64(b, 1116416 + (idx + 1) * 8, 0));
+
+/// Append one accepted relative file path onto argv.
+effect(mmap) fn zcq_push_acc_step(b:int, i:int) -> int =
+  let ent = 376832 + i * 32 in
+  let foff = buf_u64(b, ent) in
+  let flen = buf_u64(b, ent + 8) in
+  zcq_push_arg(b, foff, flen);
+
+/// Append one extra passport/atlas relative file path onto argv.
+effect(mmap) fn zcq_push_extra_step(b:int, i:int) -> int =
+  let foff = 1048832 + i * 512 in
+  let flen = buf_u64(b, 1114368 + i * 8) in
+  zcq_push_arg(b, foff, flen);
+
+/// Check whether relative path matches apps/pure-gs/gs.projects.jsonl or evolution/atlas-* prefix.
+effect(mmap) fn zcq_is_pp_or_atlas(b:int, off:int, n:int) -> int =
+  let pe = lit_pp_rel(b, 1321216) in
+  let plen = pe - 1321216 in
+  (n == plen && zcq_mem_eq(b, b + off, b + 1321216, plen) != 0) ? 1 :
+  (let ae = lit_atlas_pref(b, 1321216) in
+   let alen = ae - 1321216 in
+   (n >= alen && zcq_mem_eq(b, b + off, b + 1321216, alen) != 0) ? 1 : 0);
+
+/// Scan for NUL byte starting at off up to lim in arena.
+effect(mmap) fn zcq_find_nul_step(b:int, i:int) -> int =
+  let found = buf_u64(b, 1322800) in
+  let base = buf_u64(b, 1322808) in
+  let lim = buf_u64(b, 1322752) in
+  found != 0 ? b :
+  (let pos = base + i in
+   (pos - 1190144) >= lim ? zcq_put64(b, 1322800, 1190144 + lim + 1) :
+   (zcq_rd8(b, pos) == 0 ? zcq_put64(b, 1322800, pos + 1) : b));
+
+/// Parse one NUL-terminated entry from git status --porcelain -z and collect passport/atlas paths.
+effect(mmap) fn zcq_scan_porc_step(b:int, _i:int) -> int =
+  let pos = buf_u64(b, 1322768) in
+  let lim = buf_u64(b, 1322752) in
+  pos >= lim ? b :
+  (let _f0 = zcq_put64(b, 1322800, 0) in
+   let _f1 = zcq_put64(b, 1322808, 1190144 + pos) in
+   let _fi = iterate(zcq_find_nul_step, 600, b) in
+   let hit = buf_u64(b, 1322800) in
+   let eend = hit > 0 ? (hit - 1 - 1190144) : lim in
+   let elen = eend > pos ? (eend - pos) : 0 in
+   let _nx = zcq_put64(b, 1322768, eend + 1) in
+   let sk = buf_u64(b, 1322792) in
+   sk != 0 ? zcq_put64(b, 1322792, 0) :
+   (elen < 4 ? b :
+    (let c0 = zcq_rd8(b, 1190144 + pos) in
+     let c1 = zcq_rd8(b, 1190144 + pos + 1) in
+     let _sr = (c0 == 82 || c0 == 67 || c1 == 82 || c1 == 67) ? zcq_put64(b, 1322792, 1) : b in
+     let poff = 1190144 + pos + 3 in
+     let plen = elen - 3 in
+     (zcq_is_pp_or_atlas(b, poff, plen) != 0 && plen < 500) ?
+       (let ne = buf_u64(b, 1048768) in
+        ne >= 120 ? b :
+        (let _cp = zcq_cpy(b, b + poff, 1048832 + ne * 512, plen) in
+         let _z = zcq_wr8(b, 1048832 + ne * 512 + plen, 0) in
+         let _ln = zcq_put64(b, 1114368 + ne * 8, plen) in
+         zcq_put64(b, 1048768, ne + 1))) : b)));
+
+/// Run gs_atlas sync + check (unless --skip-atlas) and auto-stage passport/atlas paths.
+effect(proc, mmap, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir)
+fn zcq_flush_atlas_and_stage(b:int, skip_atlas:int) -> int =
+  skip_atlas != 0 ? 0 :
+  (let be = lit_bin_atlas(b, 1115392) in
+   let _bz = zcq_wr8(b, be, 0) in
+   let _ar0 = zcq_argv_reset(b) in
+   let _a0 = zcq_push_arg(b, 1115392, be - 1115392) in
+   let se = lit_arg_sync(b, 1321216) in
+   let _a1 = zcq_push_arg(b, 1321216, se - 1321216) in
+   let rc_sync = zcq_spawn_ex(b, 1115392, 1116416, 0, 1) in
+   rc_sync != 0 ? 11 :
+   (let _ar1 = zcq_argv_reset(b) in
+    let _c0 = zcq_push_arg(b, 1115392, be - 1115392) in
+    let ce = lit_arg_check(b, 1321216) in
+    let _c1 = zcq_push_arg(b, 1321216, ce - 1321216) in
+    let rc_chk = zcq_spawn_ex(b, 1115392, 1116416, 0, 1) in
+    rc_chk != 0 ? 12 :
+    (let ge = lit_bin_git(b, 1115392) in
+     let _gz = zcq_wr8(b, ge, 0) in
+     let _ar2 = zcq_argv_reset(b) in
+     let _g0 = zcq_push_arg(b, 1115392, ge - 1115392) in
+     let dc = lit_arg_dash_C(b, 1321216) in
+     let _g1 = zcq_push_arg(b, 1321216, dc - 1321216) in
+     let _g2 = zcq_push_arg(b, 2816, buf_u64(b, 1848)) in
+     let st = lit_arg_status(b, 1321216) in
+     let _g3 = zcq_push_arg(b, 1321216, st - 1321216) in
+     let po = lit_arg_porc(b, 1321216) in
+     let _g4 = zcq_push_arg(b, 1321216, po - 1321216) in
+     let dz = lit_arg_dash_z(b, 1321216) in
+     let _g5 = zcq_push_arg(b, 1321216, dz - 1321216) in
+     let rc_st = zcq_spawn_ex(b, 1115392, 1116416, 1, 0) in
+     rc_st != 0 ? 13 :
+     (let _sp0 = zcq_put64(b, 1322768, 0) in
+      let _sn0 = zcq_put64(b, 1322792, 0) in
+      let _si = iterate(zcq_scan_porc_step, 512, b) in
+      0))));
+
+/// Run git add -- touched, git commit --only -m ... -- touched, and capture epoch_head.
+effect(proc, mmap, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir)
+fn zcq_flush_git_commit(b:int, nacc:int, ncom:int) -> int =
+  let ge = lit_bin_git(b, 1115392) in
+  let _gz = zcq_wr8(b, ge, 0) in
+  let repo_l = buf_u64(b, 1848) in
+  let ne = buf_u64(b, 1048768) in
+  let _ar0 = zcq_argv_reset(b) in
+  let _g0 = zcq_push_arg(b, 1115392, ge - 1115392) in
+  let dc = lit_arg_dash_C(b, 1321216) in
+  let _g1 = zcq_push_arg(b, 1321216, dc - 1321216) in
+  let _g2 = zcq_push_arg(b, 2816, repo_l) in
+  let ae = lit_arg_add(b, 1321216) in
+  let _g3 = zcq_push_arg(b, 1321216, ae - 1321216) in
+  let dd = lit_arg_ddash(b, 1321216) in
+  let _g4 = zcq_push_arg(b, 1321216, dd - 1321216) in
+  let _pa0 = iterate(zcq_push_acc_step, nacc, b) in
+  let _pe0 = iterate(zcq_push_extra_step, ne, b) in
+  let rc_add = zcq_spawn_ex(b, 1115392, 1116416, 0, 0) in
+  rc_add != 0 ? 14 :
+  (let mo = lit_msg_pref(b, 1321216) in
+   let mo = zcq_fmt_uint(b, mo, ncom) in
+   let mo = lit_msg_mid(b, mo) in
+   let mo = zcq_cpy(b, b + 41024, mo, 12) in
+   let mo = zcq_emit1(b, mo, 93) in
+   let mlen = mo - 1321216 in
+   let _ar1 = zcq_argv_reset(b) in
+   let _c0 = zcq_push_arg(b, 1115392, ge - 1115392) in
+   let dc2 = lit_arg_dash_C(b, 1321216 + 128) in
+   let _c1 = zcq_push_arg(b, 1321216 + 128, dc2 - (1321216 + 128)) in
+   let _c2 = zcq_push_arg(b, 2816, repo_l) in
+   let cm = lit_arg_commit(b, 1321216 + 128) in
+   let _c3 = zcq_push_arg(b, 1321216 + 128, cm - (1321216 + 128)) in
+   let on = lit_arg_only(b, 1321216 + 128) in
+   let _c4 = zcq_push_arg(b, 1321216 + 128, on - (1321216 + 128)) in
+   let dm = lit_arg_dash_m(b, 1321216 + 128) in
+   let _c5 = zcq_push_arg(b, 1321216 + 128, dm - (1321216 + 128)) in
+   let _c6 = zcq_push_arg(b, 1321216, mlen) in
+   let dd2 = lit_arg_ddash(b, 1321216 + 128) in
+   let _c7 = zcq_push_arg(b, 1321216 + 128, dd2 - (1321216 + 128)) in
+   let _pa1 = iterate(zcq_push_acc_step, nacc, b) in
+   let _pe1 = iterate(zcq_push_extra_step, ne, b) in
+   let rc_com = zcq_spawn_ex(b, 1115392, 1116416, 0, 0) in
+   rc_com != 0 ? 15 :
+   (let _ar2 = zcq_argv_reset(b) in
+    let _r0 = zcq_push_arg(b, 1115392, ge - 1115392) in
+    let dc3 = lit_arg_dash_C(b, 1321216) in
+    let _r1 = zcq_push_arg(b, 1321216, dc3 - 1321216) in
+    let _r2 = zcq_push_arg(b, 2816, repo_l) in
+    let rp = lit_arg_revp(b, 1321216) in
+    let _r3 = zcq_push_arg(b, 1321216, rp - 1321216) in
+    let hd = lit_arg_head(b, 1321216) in
+    let _r4 = zcq_push_arg(b, 1321216, hd - 1321216) in
+    let rc_rev = zcq_spawn_ex(b, 1115392, 1116416, 1, 0) in
+    rc_rev != 0 ? 16 :
+    (let cl = buf_u64(b, 1322752) in
+     let hl = (cl > 0 && (zcq_rd8(b, 1190144 + cl - 1) == 10 || zcq_rd8(b, 1190144 + cl - 1) == 13)) ? (cl - 1) : cl in
+     let hl2 = (hl > 0 && (zcq_rd8(b, 1190144 + hl - 1) == 10 || zcq_rd8(b, 1190144 + hl - 1) == 13)) ? (hl - 1) : hl in
+     let hfin = hl2 > 60 ? 60 : hl2 in
+     let _hc = zcq_cpy(b, b + 1190144, 1048624, hfin) in
+     let _hl = zcq_put64(b, 1048616, hfin) in
+     0)));
+
 /// Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
-effect(openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, mmap)
+effect(openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, mmap, proc, pipe2, fork, dup2, execve, wait4, exit_group, chdir)
 fn zcq_cmd_flush(b:int) -> int =
   let t0 = zcq_now_ns(b, 1) in
   let _0 = zcq_put64(b, 1832, 0) in
@@ -1872,6 +2539,9 @@ fn zcq_cmd_flush(b:int) -> int =
   let _4 = zcq_put64(b, 1872, 0) in
   let _5 = zcq_put64(b, 1896, 0) in
   let _6 = zcq_put64(b, 1904, 2) in
+  let _sa0 = zcq_put64(b, 1880, 0) in
+  let _eh0 = zcq_put64(b, 1048616, 0) in
+  let _ne0 = zcq_put64(b, 1048768, 0) in
   let _it = iterate(zcq_parse_flush_step, 32, b) in
   let sp_l = buf_u64(b, 1832) in
   let repo_l = buf_u64(b, 1848) in
@@ -1903,16 +2573,21 @@ fn zcq_cmd_flush(b:int) -> int =
         let _dc = sys_close(dfd) in b) in
      let nfiles = buf_u64(b, 507896) in
      let _fi = iterate(zcq_flush_one, nfiles, b) in
-     let hold_ms = (zcq_now_ns(b, 1) - tl) / 1000000 in
-     let tot_ms = (zcq_now_ns(b, 1) - t0) / 1000000 in
-     let _ul = sys_flock(lfd, 8) in
-     let _cl = sys_close(lfd) in
      let nacc = buf_u64(b, 376800) in
      let ncom = buf_u64(b, 376768) in
      let nrov = buf_u64(b, 376776) in
      let nrocc = buf_u64(b, 376784) in
      let nrbad = buf_u64(b, 376792) in
      let _dg = zcq_sha256_hex(b, 540672, nacc > 0 ? 64 : 0, 41024) in
+     let _ei = zcq_env_init(b) in
+     let sa_flag = buf_u64(b, 1880) in
+     let rc_pipe = (ncom > 0 && dry == 0) ?
+       (let r1 = zcq_flush_atlas_and_stage(b, sa_flag) in
+        r1 != 0 ? r1 : zcq_flush_git_commit(b, nacc, ncom)) : 0 in
+     let hold_ms = (zcq_now_ns(b, 1) - tl) / 1000000 in
+     let tot_ms = (zcq_now_ns(b, 1) - t0) / 1000000 in
+     let _ul = sys_flock(lfd, 8) in
+     let _cl = sys_close(lfd) in
      let o = nacc == 0 ? lit_empty(b, 4096) :
              (dry != 0 ? (let oo = lit_dry(b, 4096) in let oo = zcq_fmt_uint(b, oo, nacc) in lit_f_ro(b, oo)) :
               (let oo = lit_committed(b, 4096) in let oo = zcq_fmt_uint(b, oo, ncom) in lit_f_ro(b, oo))) in
@@ -1930,10 +2605,15 @@ fn zcq_cmd_flush(b:int) -> int =
      let o = zcq_fmt_uint(b, o, hold_ms) in
      let o = lit_f_tot(b, o) in
      let o = zcq_fmt_uint(b, o, tot_ms) in
+     let ehlen = buf_u64(b, 1048616) in
+     let o = ehlen > 0 ?
+       (let oe = lit_f_ehead(b, o) in
+        let oe = zcq_cpy(b, b + 1048624, oe, ehlen) in
+        zcq_emit1(b, oe, 34)) : o in
      let o = zcq_emit1(b, o, 125) in
      let o = zcq_emit1(b, o, 10) in
      let _w = sys_write(1, b + 4096, o - 4096) in
-     0)));
+     rc_pipe)));
 
 /// Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
 effect(write, mmap) fn zcq_selftest(b:int) -> int =
@@ -1965,7 +2645,7 @@ effect(write, mmap) fn zcq_emit_help(b:int) -> int =
   0;
 
 /// Program entry point dispatching status, submit, flush, --selftest, and --help.
-effect(openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group)
+effect(openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group, pipe2, fork, dup2, execve, wait4, chdir)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
