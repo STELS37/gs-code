@@ -29609,17 +29609,17 @@ tools/gs-ci/gs_ci_tsv_append_guard.gs:25	ta_eq_step	(acc:int, i:int, st:int) -> 
 tools/gs-ci/gs_ci_tsv_append_guard.gs:31	ta_key_eq	(st:int, b1:int, o1:int, l1:int, b2:int, o2:int) -> int	buf	Checks whether two TSV key slices of equal length are equal in content.
 tools/gs-ci/gs_ci_tsv_append_guard.gs:39	ta_dup_step	(acc:int, i:int, st:int) -> int	buf	Checks one existing key entry for duplicates against a candidate key.
 tools/gs-ci/gs_ci_tsv_append_guard.gs:49	ta_check_req	(st:int, buf:int, ko:int, kl:int) -> int	buf	Validates required key fields and duplicate constraints for a TSV row.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:74	ta_find_nl_step	(pos:int, _i:int, st:int) -> int	buf	Advances scan position until a newline byte is found.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:78	ta_scan_line_step	(pos:int, _i:int, st:int) -> int	buf	Advances scan position across one TSV line boundary.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:88	ta_base_step	(acc:int, _i:int, st:int) -> int	buf	Indexes one line of the baseline TSV snapshot.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:128	ta_add_step	(acc:int, _i:int, st:int) -> int	buf	Validates one appended TSV row against the baseline index.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:171	ta_read_loop	(off:int, _i:int, st:int) -> int	read, buf	Reads input bytes into buffer until EOF or capacity.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:182	ta_write_loop	(off:int, _i:int, st:int) -> int	write, buf	Writes output bytes from buffer until complete.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:192	ta_dec_step	(pos:int, _i:int, s:int) -> int	buf	Formats one decimal digit backward into scratch buffer s.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:202	ta_write_dec	(fd:int, tmp:int, v:int) -> int	write, buf	Writes unsigned decimal integer v to file descriptor fd.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:211	ta_is_selftest	(p:int) -> int	buf	Checks whether argument pointer p matches the selftest flag.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:215	ta_selftest	(st:int, baseb:int, abuf:int, keys:int) -> int	buf, write, exit_group	Runs built-in self-tests for TSV append-only duplicate guards.
-tools/gs-ci/gs_ci_tsv_append_guard.gs:266	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point running TSV append guard checks or self-tests.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:75	ta_find_nl_step	(pos:int, _i:int, st:int) -> int	buf	Advances scan position until a newline byte is found.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:79	ta_scan_line_step	(pos:int, _i:int, st:int) -> int	buf	Advances scan position across one TSV line boundary.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:89	ta_base_step	(acc:int, _i:int, st:int) -> int	buf	Indexes one line of the baseline TSV snapshot.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:129	ta_add_step	(acc:int, _i:int, st:int) -> int	buf	Validates one appended TSV row against the baseline index.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:172	ta_read_loop	(off:int, _i:int, st:int) -> int	read, buf	Reads input bytes into buffer until EOF or capacity.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:183	ta_write_loop	(off:int, _i:int, st:int) -> int	write, buf	Writes output bytes from buffer until complete.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:193	ta_dec_step	(pos:int, _i:int, s:int) -> int	buf	Formats one decimal digit backward into scratch buffer s.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:203	ta_write_dec	(fd:int, tmp:int, v:int) -> int	write, buf	Writes unsigned decimal integer v to file descriptor fd.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:212	ta_is_selftest	(p:int) -> int	buf	Checks whether argument pointer p matches the selftest flag.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:216	ta_selftest	(st:int, baseb:int, abuf:int, keys:int) -> int	buf, write, exit_group	Runs built-in self-tests for TSV append-only duplicate guards.
+tools/gs-ci/gs_ci_tsv_append_guard.gs:267	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point running TSV append guard checks or self-tests.
 tools/gs-ci/gs_entry_diag_contract_gate.gs:14	edc_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-ci/gs_entry_diag_contract_gate.gs:17	edc_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-ci/gs_entry_diag_contract_gate.gs:20	edc_skip_ws	(acc:int, _i:int, st:int) -> int	buf	Skips forward over ASCII whitespace in buffer stored in st.
