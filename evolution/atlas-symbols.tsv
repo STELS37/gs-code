@@ -37229,6 +37229,30 @@ tools/gs-release/gs_canon_release_pipeline.gs:492	emit_ok	(b: int) -> int	buf, w
 tools/gs-release/gs_canon_release_pipeline.gs:512	emit_fail	(b: int, stage: int) -> int	buf, write	Emit PIPELINE_FAIL summary line with counters and stage code (1=canon,2=manifest,3=verify), return 1.
 tools/gs-release/gs_canon_release_pipeline.gs:527	run_manifest_and_verify	(b: int) -> int	buf, write	Run Stage 2 (manifest gen) + Stage 3 (manifest verify & leak scan) in memory.
 tools/gs-release/gs_canon_release_pipeline.gs:557	main	() -> int	mmap, openat, read, write, close	Entrypoint: pipeline <file.gs> <version> <elf_count> <sha256_64hex>.
+tools/gs-release/gs_ff_promote_verify.gs:7	pv_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
+tools/gs-release/gs_ff_promote_verify.gs:11	pv_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
+tools/gs-release/gs_ff_promote_verify.gs:20	pv_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.
+tools/gs-release/gs_ff_promote_verify.gs:24	pv_copy_arg_step	(b: int, i: int) -> int	buf	Copy argv[idx] byte i into arena[dst..dst+lim] until NUL.
+tools/gs-release/gs_ff_promote_verify.gs:38	pv_copy_arg	(b: int, idx: int, dst: int, lim: int) -> int	buf	Copy argv[idx] into arena at dst up to lim bytes. Returns copied length.
+tools/gs-release/gs_ff_promote_verify.gs:50	pv_atoi_step	(b: int, i: int) -> int	buf	Parse decimal digit step for non-negative int at arena[base..base+len].
+tools/gs-release/gs_ff_promote_verify.gs:61	pv_atoi	(b: int, base: int, n: int) -> int	buf	Parse decimal string at arena[base..base+n]. Returns value or -1 on invalid.
+tools/gs-release/gs_ff_promote_verify.gs:70	pv_chk_hex_step	(b: int, i: int) -> int	buf	Accumulate hex validity error for byte i at arena[base+i].
+tools/gs-release/gs_ff_promote_verify.gs:78	pv_chk_hex64	(b: int, base: int) -> int	buf	Verify 64 lowercase hex chars at arena[base..base+64]. Returns 0 if valid.
+tools/gs-release/gs_ff_promote_verify.gs:85	pv_cmp_sha_step	(b: int, i: int) -> int	buf	Constant-time XOR compare step for expected sha at [6144..] vs file at [8192..].
+tools/gs-release/gs_ff_promote_verify.gs:92	pv_cmp_sha64	(b: int) -> int	buf	Constant-time compare of 64 bytes at [6144..] and [8192..]. Returns 0 if equal.
+tools/gs-release/gs_ff_promote_verify.gs:98	pv_cp_dir_step	(b: int, i: int) -> int	buf	Copy byte i from backup dir arena[256..] to path buffer arena[1024..].
+tools/gs-release/gs_ff_promote_verify.gs:102	pv_cp_suf_step	(b: int, i: int) -> int	buf	Copy byte i from suffix arena[2048..] to path buffer at base + i.
+tools/gs-release/gs_ff_promote_verify.gs:107	pv_mk_path	(b: int, dlen: int, slen: int) -> int	buf	Build NUL-terminated path at arena[1024..] from dir[256..] + suf[2048..].
+tools/gs-release/gs_ff_promote_verify.gs:115	pv_read_sums	(b: int, dlen: int) -> int	buf, openat, read, close	Read <backup_dir>/SHA256SUMS into arena[8192..] (up to 16384 B). Returns bytes or -1.
+tools/gs-release/gs_ff_promote_verify.gs:125	pv_suf_sums	(b: int) -> int	buf	Load path suffix bytes into arena[2048..] for pv_suf_sums.
+tools/gs-release/gs_ff_promote_verify.gs:130	pv_em_ok	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_ok.
+tools/gs-release/gs_ff_promote_verify.gs:137	pv_em_args	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_args.
+tools/gs-release/gs_ff_promote_verify.gs:145	pv_em_dirty	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_dirty.
+tools/gs-release/gs_ff_promote_verify.gs:154	pv_em_bkp	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_bkp.
+tools/gs-release/gs_ff_promote_verify.gs:163	pv_em_fmt	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_fmt.
+tools/gs-release/gs_ff_promote_verify.gs:171	pv_em_sha	(b: int) -> int	buf, write	Emit ASCII status token for pv_em_sha.
+tools/gs-release/gs_ff_promote_verify.gs:181	pv_check_sums_line	(b: int, nr: int) -> int	buf, write	Validate first SHA256SUMS line format (64 hex + two spaces or space+'*' + path).
+tools/gs-release/gs_ff_promote_verify.gs:191	main	() -> int	mmap, openat, read, write, close	Entrypoint: verify backup SHA256SUMS, SHA match, and dirty-count parity.
 tools/gs-release/gs_release_manifest_gen.gs:13	rd_u8	(b: int, off: int) -> int	buf	Read one byte at arena offset off via u64 load + mask.
 tools/gs-release/gs_release_manifest_gen.gs:17	wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte at arena offset off via read-modify-write u64, returning b.
 tools/gs-release/gs_release_manifest_gen.gs:23	copy_argv_step	(b: int, i: int) -> int	buf	Copy one byte of argv[slot 1032] into arena[slot 1024 + i], recording len in slot 1048.
