@@ -43,6 +43,10 @@
     [
       "Safe adoption",
       "Preserve functioning deployments, compatibility and data integrity during migration. Promote only independently verified native replacements; do not conflate research evidence with production deployment permission. Security, isolation, privacy, durability and recovery are system requirements."
+    ],
+    [
+      "Autonomous zero-confirmation execution",
+      "Execute verified work directly without manual confirmation gates whenever protected by timestamped 0700 backup, SHA-256 verification, real pre-commit hooks (no --no-verify), and atomic rollback. Zero wasted agent or engineering effort on standalone reports, summaries, checklists, or doc refreshes that do not advance code, pass gates, or close Atlas rows live. Land verified changes directly into the canonical trunk and retain release artifacts under 0700 /var/lib/gsd/releases/."
     ]
   ],
   "milestones": [
@@ -83,6 +87,10 @@
     [
       "Acceptance discipline",
       "Compare equivalent observable behavior under declared assumptions, use reproducible inputs and independent evidence, retain negative results, and report tradeoffs. A new mechanism is valuable when it removes a demonstrated blocker, reduces total cost or increases assurance without unacceptable regressions. Do not introduce a permanent dependency or duplicated semantic model without explicit evidence and an exit plan."
+    ],
+    [
+      "Execution and artifact discipline",
+      "Avoid redundant narrative audits, checklists, or intermediate status documents; keep diffs minimal and tied to runnable gates or Atlas task closure. Verified promotions run autonomously under backup+SHA256+hook+rollback safeguards and store mode-0600 artifacts under 0700 /var/lib/gsd/releases/."
     ]
   ],
   "metrics": [

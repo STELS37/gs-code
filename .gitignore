@@ -16,3 +16,5 @@ selfhost-pure-gs/runtime/*.o
 !bootstrap/gs-seed.x86_64.elf
 !bootstrap/stages/*.elf
 # Local build cache .gs-cache/cas/*.elf remains allowed on disk and git-ignored via .gs-cache/.
+.mldsa87.pub.pem
+.mldsa87.sig
