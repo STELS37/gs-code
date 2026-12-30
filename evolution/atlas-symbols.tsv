@@ -38802,55 +38802,57 @@ tools/gs-release/gs_zc_queue_driver.gs:1710	zcq_set_k_end	(b:int) -> int	buf	Wri
 tools/gs-release/gs_zc_queue_driver.gs:1719	zcq_parse_flush_step	(b:int, _i:int) -> int	buf	Parse flush CLI flags into arena.
 tools/gs-release/gs_zc_queue_driver.gs:1740	zcq_move_shard	(b:int, sp_l:int, name_off:int, nlen:int, dst_kind:int) -> int	rename, buf	Move shard pending/<name> to dst_kind/<name>.
 tools/gs-release/gs_zc_queue_driver.gs:1752	zcq_chk_ov_step	(b:int, i:int) -> int	buf	Check overlap against accepted ranges table.
-tools/gs-release/gs_zc_queue_driver.gs:1766	zcq_flush_one	(b:int, idx:int) -> int	openat, read, write, fsync, rename, close, buf	Process one pending shard file during flush.
-tools/gs-release/gs_zc_queue_driver.gs:1839	zcq_collect_dir_step	(b:int, _i:int) -> int	buf	Collect up to 64 pending .json filenames from getdents64 buffer.
-tools/gs-release/gs_zc_queue_driver.gs:1856	zcq_collect_chunk	(b:int, _i:int) -> int	getdents64, buf	One chunk step for collecting pending shard names.
-tools/gs-release/gs_zc_queue_driver.gs:1866	lit_env_path	(b:int, off:int) -> int	buf	Write minimal PATH env entry.
-tools/gs-release/gs_zc_queue_driver.gs:1935	lit_env_home	(b:int, off:int) -> int	buf	Write HOME=/root env entry.
-tools/gs-release/gs_zc_queue_driver.gs:1949	lit_env_lock	(b:int, off:int) -> int	buf	Write GS_ATLAS_LOCK_HELD=1 env entry.
-tools/gs-release/gs_zc_queue_driver.gs:1973	lit_env_pstd	(b:int, off:int) -> int	buf	Write GS_ALLOW_PERIPHERAL_STD=1 env entry.
-tools/gs-release/gs_zc_queue_driver.gs:2002	lit_bin_git	(b:int, off:int) -> int	buf	Write /usr/bin/git executable path.
-tools/gs-release/gs_zc_queue_driver.gs:2018	lit_bin_atlas	(b:int, off:int) -> int	buf	Write gs_atlas.elf executable path.
-tools/gs-release/gs_zc_queue_driver.gs:2056	lit_arg_dash_C	(b:int, off:int) -> int	buf	Write git -C flag.
-tools/gs-release/gs_zc_queue_driver.gs:2062	lit_arg_sync	(b:int, off:int) -> int	buf	Write gs_atlas sync subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2070	lit_arg_check	(b:int, off:int) -> int	buf	Write gs_atlas check subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2079	lit_arg_status	(b:int, off:int) -> int	buf	Write git status subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2089	lit_arg_porc	(b:int, off:int) -> int	buf	Write --porcelain flag.
-tools/gs-release/gs_zc_queue_driver.gs:2104	lit_arg_dash_z	(b:int, off:int) -> int	buf	Write -z flag.
-tools/gs-release/gs_zc_queue_driver.gs:2110	lit_arg_add	(b:int, off:int) -> int	buf	Write git add subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2117	lit_arg_commit	(b:int, off:int) -> int	buf	Write git commit subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2127	lit_arg_only	(b:int, off:int) -> int	buf	Write --only flag.
-tools/gs-release/gs_zc_queue_driver.gs:2137	lit_arg_dash_m	(b:int, off:int) -> int	buf	Write -m flag.
-tools/gs-release/gs_zc_queue_driver.gs:2143	lit_arg_ddash	(b:int, off:int) -> int	buf	Write -- separator.
-tools/gs-release/gs_zc_queue_driver.gs:2149	lit_arg_revp	(b:int, off:int) -> int	buf	Write git rev-parse subcommand.
-tools/gs-release/gs_zc_queue_driver.gs:2162	lit_arg_head	(b:int, off:int) -> int	buf	Write HEAD ref arg.
-tools/gs-release/gs_zc_queue_driver.gs:2170	lit_msg_pref	(b:int, off:int) -> int	buf	Write epoch commit message prefix.
-tools/gs-release/gs_zc_queue_driver.gs:2189	lit_msg_mid	(b:int, off:int) -> int	buf	Write epoch commit message middle.
-tools/gs-release/gs_zc_queue_driver.gs:2205	lit_pp_rel	(b:int, off:int) -> int	buf	Write canonical passport jsonl path.
-tools/gs-release/gs_zc_queue_driver.gs:2239	lit_atlas_pref	(b:int, off:int) -> int	buf	Write evolution/atlas- prefix.
-tools/gs-release/gs_zc_queue_driver.gs:2259	lit_f_ehead	(b:int, off:int) -> int	buf	Write JSON epoch_head key prefix.
-tools/gs-release/gs_zc_queue_driver.gs:2278	zcq_wexit	(st:int) -> int	buf	Extract POSIX wait4 exit status code from raw status word.
-tools/gs-release/gs_zc_queue_driver.gs:2282	zcq_rd_loop_step	(b:int, _i:int) -> int	read, buf	Read one chunk from capture pipe fd into arena[1190144 + cap_len].
-tools/gs-release/gs_zc_queue_driver.gs:2290	lit_dev_null	(b:int, off:int) -> int	buf	Write /dev/null path into arena.
-tools/gs-release/gs_zc_queue_driver.gs:2304	zcq_spawn_ex	(b:int, bin_off:int, ap_off:int, cap:int, use_chdir:int) -> int	openat, proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Spawn executable via fork+execve+wait4 with optional chdir(repo) and stdout capture into arena[1190144].
-tools/gs-release/gs_zc_queue_driver.gs:2334	zcq_env_init	(b:int) -> int	buf	Initialize minimal POSIX envp array at arena[1321472] for child git and gs_atlas processes.
-tools/gs-release/gs_zc_queue_driver.gs:2354	zcq_argv_reset	(b:int) -> int	buf	Reset argv builder indices before assembling a child execve argv array.
-tools/gs-release/gs_zc_queue_driver.gs:2359	zcq_push_arg	(b:int, src_off:int, slen:int) -> int	buf	Append one NUL-terminated argument copied from arena[src_off..src_off+slen] to argv.
-tools/gs-release/gs_zc_queue_driver.gs:2371	zcq_push_acc_step	(b:int, i:int) -> int	buf	Append one accepted relative file path onto argv.
-tools/gs-release/gs_zc_queue_driver.gs:2378	zcq_push_extra_step	(b:int, i:int) -> int	buf	Append one extra passport/atlas relative file path onto argv.
-tools/gs-release/gs_zc_queue_driver.gs:2384	zcq_is_pp_or_atlas	(b:int, off:int, n:int) -> int	buf	Check whether relative path matches apps/pure-gs/gs.projects.jsonl or evolution/atlas-* prefix.
-tools/gs-release/gs_zc_queue_driver.gs:2393	zcq_find_nul_step	(b:int, i:int) -> int	buf	Scan for NUL byte starting at off up to lim in arena.
-tools/gs-release/gs_zc_queue_driver.gs:2403	zcq_scan_porc_step	(b:int, _i:int) -> int	buf	Parse one NUL-terminated entry from git status --porcelain -z and collect passport/atlas paths.
-tools/gs-release/gs_zc_queue_driver.gs:2432	zcq_flush_atlas_and_stage	(b:int, skip_atlas:int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Run gs_atlas sync + check (unless --skip-atlas) and auto-stage passport/atlas paths.
-tools/gs-release/gs_zc_queue_driver.gs:2470	zcq_flush_git_commit	(b:int, nacc:int, ncom:int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Run git add -- touched, git commit --only -m ... -- touched, and capture epoch_head.
-tools/gs-release/gs_zc_queue_driver.gs:2532	zcq_name_cmp_step	(b:int, k:int) -> int	buf	Compare one byte of two pending shard filenames in scratch slots.
-tools/gs-release/gs_zc_queue_driver.gs:2546	zcq_name_swap	(b:int, i:int, j:int) -> int	buf	Swap two collected pending shard filenames and lengths in arena.
-tools/gs-release/gs_zc_queue_driver.gs:2559	zcq_sort_inner	(b:int, j:int) -> int	buf	Inner pass of lexicographical bubble sort on collected shard names.
-tools/gs-release/gs_zc_queue_driver.gs:2577	zcq_sort_outer	(b:int, _i:int) -> int	buf	Outer pass of lexicographical bubble sort on collected shard names.
-tools/gs-release/gs_zc_queue_driver.gs:2583	zcq_cmd_flush	(b:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, buf, proc, pipe2, fork, dup2, execve, wait4, exit_group, chdir	Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
-tools/gs-release/gs_zc_queue_driver.gs:2670	zcq_selftest	(b:int) -> int	write, buf	Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
-tools/gs-release/gs_zc_queue_driver.gs:2693	zcq_emit_help	(b:int) -> int	write, buf	Write short usage message to stdout.
-tools/gs-release/gs_zc_queue_driver.gs:2700	main	(argc_dummy:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group, pipe2, fork, dup2, execve, wait4, chdir	Program entry point dispatching status, submit, flush, --selftest, and --help.
+tools/gs-release/gs_zc_queue_driver.gs:1766	zcq_mkdir_p_step	(b:int, i:int) -> int	mkdirat, buf	Create one missing parent directory prefix when encountering '/' in arena[42304].
+tools/gs-release/gs_zc_queue_driver.gs:1775	zcq_mkdir_p	(b:int, start_idx:int, rel_len:int) -> int	mkdirat, buf	Ensure all parent directories of NUL-terminated path at arena[42304] exist (0755).
+tools/gs-release/gs_zc_queue_driver.gs:1781	zcq_flush_one	(b:int, idx:int) -> int	openat, read, write, fsync, rename, mkdirat, close, buf	Process one pending shard file during flush.
+tools/gs-release/gs_zc_queue_driver.gs:1857	zcq_collect_dir_step	(b:int, _i:int) -> int	buf	Collect up to 64 pending .json filenames from getdents64 buffer.
+tools/gs-release/gs_zc_queue_driver.gs:1874	zcq_collect_chunk	(b:int, _i:int) -> int	getdents64, buf	One chunk step for collecting pending shard names.
+tools/gs-release/gs_zc_queue_driver.gs:1884	lit_env_path	(b:int, off:int) -> int	buf	Write minimal PATH env entry.
+tools/gs-release/gs_zc_queue_driver.gs:1953	lit_env_home	(b:int, off:int) -> int	buf	Write HOME=/root env entry.
+tools/gs-release/gs_zc_queue_driver.gs:1967	lit_env_lock	(b:int, off:int) -> int	buf	Write GS_ATLAS_LOCK_HELD=1 env entry.
+tools/gs-release/gs_zc_queue_driver.gs:1991	lit_env_pstd	(b:int, off:int) -> int	buf	Write GS_ALLOW_PERIPHERAL_STD=1 env entry.
+tools/gs-release/gs_zc_queue_driver.gs:2020	lit_bin_git	(b:int, off:int) -> int	buf	Write /usr/bin/git executable path.
+tools/gs-release/gs_zc_queue_driver.gs:2036	lit_bin_atlas	(b:int, off:int) -> int	buf	Write gs_atlas.elf executable path.
+tools/gs-release/gs_zc_queue_driver.gs:2074	lit_arg_dash_C	(b:int, off:int) -> int	buf	Write git -C flag.
+tools/gs-release/gs_zc_queue_driver.gs:2080	lit_arg_sync	(b:int, off:int) -> int	buf	Write gs_atlas sync subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2088	lit_arg_check	(b:int, off:int) -> int	buf	Write gs_atlas check subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2097	lit_arg_status	(b:int, off:int) -> int	buf	Write git status subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2107	lit_arg_porc	(b:int, off:int) -> int	buf	Write --porcelain flag.
+tools/gs-release/gs_zc_queue_driver.gs:2122	lit_arg_dash_z	(b:int, off:int) -> int	buf	Write -z flag.
+tools/gs-release/gs_zc_queue_driver.gs:2128	lit_arg_add	(b:int, off:int) -> int	buf	Write git add subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2135	lit_arg_commit	(b:int, off:int) -> int	buf	Write git commit subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2145	lit_arg_only	(b:int, off:int) -> int	buf	Write --only flag.
+tools/gs-release/gs_zc_queue_driver.gs:2155	lit_arg_dash_m	(b:int, off:int) -> int	buf	Write -m flag.
+tools/gs-release/gs_zc_queue_driver.gs:2161	lit_arg_ddash	(b:int, off:int) -> int	buf	Write -- separator.
+tools/gs-release/gs_zc_queue_driver.gs:2167	lit_arg_revp	(b:int, off:int) -> int	buf	Write git rev-parse subcommand.
+tools/gs-release/gs_zc_queue_driver.gs:2180	lit_arg_head	(b:int, off:int) -> int	buf	Write HEAD ref arg.
+tools/gs-release/gs_zc_queue_driver.gs:2188	lit_msg_pref	(b:int, off:int) -> int	buf	Write epoch commit message prefix.
+tools/gs-release/gs_zc_queue_driver.gs:2207	lit_msg_mid	(b:int, off:int) -> int	buf	Write epoch commit message middle.
+tools/gs-release/gs_zc_queue_driver.gs:2223	lit_pp_rel	(b:int, off:int) -> int	buf	Write canonical passport jsonl path.
+tools/gs-release/gs_zc_queue_driver.gs:2257	lit_atlas_pref	(b:int, off:int) -> int	buf	Write evolution/atlas- prefix.
+tools/gs-release/gs_zc_queue_driver.gs:2277	lit_f_ehead	(b:int, off:int) -> int	buf	Write JSON epoch_head key prefix.
+tools/gs-release/gs_zc_queue_driver.gs:2296	zcq_wexit	(st:int) -> int	buf	Extract POSIX wait4 exit status code from raw status word.
+tools/gs-release/gs_zc_queue_driver.gs:2300	zcq_rd_loop_step	(b:int, _i:int) -> int	read, buf	Read one chunk from capture pipe fd into arena[1190144 + cap_len].
+tools/gs-release/gs_zc_queue_driver.gs:2308	lit_dev_null	(b:int, off:int) -> int	buf	Write /dev/null path into arena.
+tools/gs-release/gs_zc_queue_driver.gs:2322	zcq_spawn_ex	(b:int, bin_off:int, ap_off:int, cap:int, use_chdir:int) -> int	openat, proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Spawn executable via fork+execve+wait4 with optional chdir(repo) and stdout capture into arena[1190144].
+tools/gs-release/gs_zc_queue_driver.gs:2352	zcq_env_init	(b:int) -> int	buf	Initialize minimal POSIX envp array at arena[1321472] for child git and gs_atlas processes.
+tools/gs-release/gs_zc_queue_driver.gs:2372	zcq_argv_reset	(b:int) -> int	buf	Reset argv builder indices before assembling a child execve argv array.
+tools/gs-release/gs_zc_queue_driver.gs:2377	zcq_push_arg	(b:int, src_off:int, slen:int) -> int	buf	Append one NUL-terminated argument copied from arena[src_off..src_off+slen] to argv.
+tools/gs-release/gs_zc_queue_driver.gs:2389	zcq_push_acc_step	(b:int, i:int) -> int	buf	Append one accepted relative file path onto argv.
+tools/gs-release/gs_zc_queue_driver.gs:2396	zcq_push_extra_step	(b:int, i:int) -> int	buf	Append one extra passport/atlas relative file path onto argv.
+tools/gs-release/gs_zc_queue_driver.gs:2402	zcq_is_pp_or_atlas	(b:int, off:int, n:int) -> int	buf	Check whether relative path matches apps/pure-gs/gs.projects.jsonl or evolution/atlas-* prefix.
+tools/gs-release/gs_zc_queue_driver.gs:2411	zcq_find_nul_step	(b:int, i:int) -> int	buf	Scan for NUL byte starting at off up to lim in arena.
+tools/gs-release/gs_zc_queue_driver.gs:2421	zcq_scan_porc_step	(b:int, _i:int) -> int	buf	Parse one NUL-terminated entry from git status --porcelain -z and collect passport/atlas paths.
+tools/gs-release/gs_zc_queue_driver.gs:2450	zcq_flush_atlas_and_stage	(b:int, skip_atlas:int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Run gs_atlas sync + check (unless --skip-atlas) and auto-stage passport/atlas paths.
+tools/gs-release/gs_zc_queue_driver.gs:2488	zcq_flush_git_commit	(b:int, nacc:int, ncom:int) -> int	proc, buf, pipe2, fork, dup2, close, execve, read, wait4, exit_group, chdir	Run git add -- touched, git commit --only -m ... -- touched, and capture epoch_head.
+tools/gs-release/gs_zc_queue_driver.gs:2550	zcq_name_cmp_step	(b:int, k:int) -> int	buf	Compare one byte of two pending shard filenames in scratch slots.
+tools/gs-release/gs_zc_queue_driver.gs:2564	zcq_name_swap	(b:int, i:int, j:int) -> int	buf	Swap two collected pending shard filenames and lengths in arena.
+tools/gs-release/gs_zc_queue_driver.gs:2577	zcq_sort_inner	(b:int, j:int) -> int	buf	Inner pass of lexicographical bubble sort on collected shard names.
+tools/gs-release/gs_zc_queue_driver.gs:2595	zcq_sort_outer	(b:int, _i:int) -> int	buf	Outer pass of lexicographical bubble sort on collected shard names.
+tools/gs-release/gs_zc_queue_driver.gs:2601	zcq_cmd_flush	(b:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, close, buf, proc, pipe2, fork, dup2, execve, wait4, exit_group, chdir	Execute flush subcommand (flock + atomic write + overlap + SHA-256 OCC).
+tools/gs-release/gs_zc_queue_driver.gs:2688	zcq_selftest	(b:int) -> int	write, buf	Self-test verifying ranges_overlap, is_safe_rel, and FIPS 180-4 SHA-256("abc").
+tools/gs-release/gs_zc_queue_driver.gs:2711	zcq_emit_help	(b:int) -> int	write, buf	Write short usage message to stdout.
+tools/gs-release/gs_zc_queue_driver.gs:2718	main	(argc_dummy:int) -> int	openat, getdents64, read, write, fsync, rename, mkdirat, fstat, clock_gettime, nanosleep, proc, close, mmap, exit_group, pipe2, fork, dup2, execve, wait4, chdir	Program entry point dispatching status, submit, flush, --selftest, and --help.
 tools/gs-release/gs_zero_py_promote_orch.gs:7	op_u8	(b: int, off: int) -> int	buf	Read one unsigned byte at arena offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:11	op_wr_u8	(b: int, off: int, val: int) -> int	buf	Write one byte val into arena slot at byte offset off.
 tools/gs-release/gs_zero_py_promote_orch.gs:20	op_is_hex	(c: int) -> int	-	Return 1 if byte c is lowercase hex [0-9a-f], else 0.

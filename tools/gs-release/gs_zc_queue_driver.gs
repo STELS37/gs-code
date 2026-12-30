@@ -1762,8 +1762,23 @@ effect(mmap) fn zcq_chk_ov_step(b:int, i:int) -> int =
      zcq_ranges_overlap(buf_u64(b, 376824), buf_u64(b, 1048568), es, ee) != 0) ?
       zcq_put64(b, 376808, 1) : b));
 
+/// Create one missing parent directory prefix when encountering '/' in arena[42304].
+effect(mkdirat, mmap) fn zcq_mkdir_p_step(b:int, i:int) -> int =
+  let pos = buf_u64(b, 8256) + i in
+  zcq_rd8(b, pos) != 47 ? b :
+  (let _z = zcq_wr8(b, pos, 0) in
+   let _m = sys_mkdirat(0 - 100, b + 42304, 493) in
+   let _r = zcq_wr8(b, pos, 47) in
+   b);
+
+/// Ensure all parent directories of NUL-terminated path at arena[42304] exist (0755).
+effect(mkdirat, mmap) fn zcq_mkdir_p(b:int, start_idx:int, rel_len:int) -> int =
+  rel_len <= 1 ? b :
+  (let _s = zcq_put64(b, 8256, 42304 + start_idx) in
+   iterate(zcq_mkdir_p_step, rel_len, b));
+
 /// Process one pending shard file during flush.
-effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, idx:int) -> int =
+effect(openat, read, write, fsync, rename, mkdirat, close, mmap) fn zcq_flush_one(b:int, idx:int) -> int =
   let sp_l = buf_u64(b, 1832) in
   let repo_l = buf_u64(b, 1848) in
   let dry = buf_u64(b, 1864) in
@@ -1830,8 +1845,11 @@ effect(openat, read, write, fsync, rename, close, mmap) fn zcq_flush_one(b:int, 
        let _e3 = zcq_put64(b, ent + 24, eline) in
        let _ac = zcq_put64(b, 376800, ac + 1) in
        dry != 0 ? b :
-       (let wr = zcq_write_file(b, 42304, 2621440, clen, 420) in
-        wr != 0 ? 1 :
+       (let _mp = zcq_mkdir_p(b, repo_l + 1, fl_l) in
+        let wr = zcq_write_file(b, 42304, 2621440, clen, 420) in
+        wr != 0 ?
+          (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 2) in
+           zcq_put64(b, 376792, buf_u64(b, 376792) + 1)) :
         (let _mv = zcq_move_shard(b, sp_l, name_off, nlen, 1) in
          zcq_put64(b, 376768, buf_u64(b, 376768) + 1))))))));
 
