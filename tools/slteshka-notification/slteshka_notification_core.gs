@@ -167,7 +167,7 @@ fn notif_selftest() -> int =
 effect(fs_rw) fn main() -> int =
   let rc = notif_selftest() in
   rc != 0 ? (
-    let e = sys_write(2, "NOTIF_SELFTEST_FAIL\n", 20) in
+    let e = sys_write(2, "ERR NOTIF_SELFTEST_FAIL\n", 24) in
     sys_exit(rc + e * 0)
   ) : (
     let w = sys_write(1, "NOTIF_SELFTEST_OK routes=4 tests=30\n", 36) in

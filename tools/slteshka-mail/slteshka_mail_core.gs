@@ -280,7 +280,7 @@ fn mail_selftest() -> int =
 effect(fs_rw) fn main() -> int =
   let rc = mail_selftest() in
   rc != 0 ? (
-    let e = sys_write(2, "MAIL_SELFTEST_FAIL\n", 19) in
+    let e = sys_write(2, "ERR MAIL_SELFTEST_FAIL\n", 23) in
     sys_exit(rc + e * 0)
   ) : (
     let w = sys_write(1, "MAIL_SELFTEST_OK routes=36 tests=36\n", 36) in

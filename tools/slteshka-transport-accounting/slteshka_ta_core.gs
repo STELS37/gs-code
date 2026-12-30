@@ -155,7 +155,7 @@ fn ta_selftest() -> int =
 effect(fs_rw) fn main() -> int =
   let rc = ta_selftest() in
   rc != 0 ? (
-    let e = sys_write(2, "TA_SELFTEST_FAIL\n", 17) in
+    let e = sys_write(2, "ERR TA_SELFTEST_FAIL\n", 21) in
     sys_exit(rc + e * 0)
   ) : (
     let w = sys_write(1, "TA_SELFTEST_OK routes=12 tests=32\n", 34) in

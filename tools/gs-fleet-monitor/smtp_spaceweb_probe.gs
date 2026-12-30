@@ -1278,7 +1278,7 @@ fn main() -> int =
     let argc = cli_argc() in
     argc <= 1 ? (
       (bp_selftest_http(mem) != 1 || st_selftest_wg(mem) != 1 || dg_selftest_df(mem) != 1 || mw_selftest(mem) != 1) ? (
-        let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
+        let e = sys_write(2, "ERR FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 35) in
         sys_exit(99 + ((z + e) & 0))
       ) : (
         let rc = eval_mail_probe(465, 550, 2, 2, 2) in
@@ -1296,7 +1296,7 @@ fn main() -> int =
             let w = sys_write(1, "FLEET_PROBE_SELFTEST=PASS\n", 26) in
             sys_exit(0 + ((z + w) & 0))
           ) : (
-            let e = sys_write(2, "FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 31) in
+            let e = sys_write(2, "ERR FLEET_MAIL_PROBE=SELFTEST_FAIL\n", 35) in
             sys_exit(99 + ((z + e) & 0))
           )
         )

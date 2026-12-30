@@ -1708,11 +1708,14 @@ effect(mmap) fn p2_find_module_span_s(found:int, i:int, m:int) -> int =
     (pos >= buf_u64(span, 0) && pos < buf_u64(span, 8)) ? i : found
   );
 
+/// Return stderr file descriptor 2 for structured surface-to-TIR diagnostics.
+effect(pure) fn p2_stderr_fd() -> int = 2;
+
 /// Write the original module path corresponding to a merged declaration offset.
 effect(mmap, write) fn p2_write_module_path(m:int, pos:int) -> int =
   let _0 = p2_s(m, 144, pos) in
   let i = iterate(p2_find_module_span_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m) in
-  i < 0 ? sys_write(2, "<unknown-module>", 16) : (
+  i < 0 ? sys_write(p2_stderr_fd(), "<unknown-module>", 16) : (
     let md = m + o_mods() + i * 64 in
     sys_write(2, m + o_mpool() + buf_u64(md, 8), buf_u64(md, 16))
   );
@@ -1720,11 +1723,11 @@ effect(mmap, write) fn p2_write_module_path(m:int, pos:int) -> int =
 /// Reject duplicate flat-namespace function definitions before call expansion.
 effect(mmap, write) fn p2_duplicate_fn(m:int, prev:int, pos:int, len:int) -> int =
   let _e = p2_err(m, 32) in
-  let _a = sys_write(2, "GS_SURFACE_TO_TIR=FAIL code=E_DUPLICATE_FUNCTION name=", 54) in
+  let _a = sys_write(p2_stderr_fd(), "ERR GS_SURFACE_TO_TIR=FAIL code=E_DUPLICATE_FUNCTION name=", 58) in
   let _b = sys_write(2, p2_g(m, 136) + pos + (_a & 0), len) in
-  let _c = sys_write(2, " first=", 7) + p2_write_module_path(m, prev) in
-  let _d = sys_write(2, " second=", 8) + p2_write_module_path(m, pos) in
-  let _n = sys_write(2, "\n", 1) in
+  let _c = sys_write(p2_stderr_fd(), " first=", 7) + p2_write_module_path(m, prev) in
+  let _d = sys_write(p2_stderr_fd(), " second=", 8) + p2_write_module_path(m, pos) in
+  let _n = sys_write(p2_stderr_fd(), "\n", 1) in
   1 + ((_e + _a + _b + _c + _d + _n) & 0);
 
 /// Check the first scalar expression-body profile: every formal is int/i64.
