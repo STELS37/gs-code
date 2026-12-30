@@ -334,8 +334,15 @@ fn a64_sys_pipe2() -> int ensures result == 59 = 59;
 
 // Exact cBPF instruction count for an AArch64 effect-contract seccomp filter.
 // Matches multiarch_seccomp_gate.gs: 4 (prologue) + 4*2 (base) + 2*effect_syscalls + 1 (kill default).
-/// Implements a64 seccomp insn count (7 args) -> int.
-fn a64_seccomp_insn_count(allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allow_net_tcp:int, allow_mem:int, allow_fs_dir:int, allow_proc:int) -> int =
+/// Implements a64 seccomp insn count (bitmask caps: bit0=time,1=fs_ro,2=fs_rw,3=net_tcp,4=mem,5=fs_dir,6=proc) -> int.
+fn a64_seccomp_insn_count(caps:int) -> int =
+  let allow_time = (caps & 1) in
+  let allow_fs_ro = (caps & 2) in
+  let allow_fs_rw = (caps & 4) in
+  let allow_net_tcp = (caps & 8) in
+  let allow_mem = (caps & 16) in
+  let allow_fs_dir = (caps & 32) in
+  let allow_proc = (caps & 64) in
   let e_fs = (allow_fs_ro != 0 || allow_fs_rw != 0) ? 1 : 0 in
   13
   + ((allow_time != 0) ? 6 : 0)
@@ -373,9 +380,16 @@ effect(mmap) fn a64_bpf_allow_opt(p:int, idx:int, en:int, nr:int) -> int =
 
 // Emits a complete, fail-closed Linux AArch64 seccomp-BPF policy into buffer p.
 // Returns total instruction count (equals a64_seccomp_insn_count).
+/// Implements a64 seccomp filter caps (p, bitmask caps: bit0=time,1=fs_ro,2=fs_rw,3=net_tcp,4=mem,5=fs_dir,6=proc) -> int.
 effect(mmap)
-/// Implements a64 seccomp filter caps (8 args) -> int.
-fn a64_seccomp_filter_caps(p:int, allow_time:int, allow_fs_ro:int, allow_fs_rw:int, allow_net_tcp:int, allow_mem:int, allow_fs_dir:int, allow_proc:int) -> int =
+fn a64_seccomp_filter_caps(p:int, caps:int) -> int =
+  let allow_time = (caps & 1) in
+  let allow_fs_ro = (caps & 2) in
+  let allow_fs_rw = (caps & 4) in
+  let allow_net_tcp = (caps & 8) in
+  let allow_mem = (caps & 16) in
+  let allow_fs_dir = (caps & 32) in
+  let allow_proc = (caps & 64) in
   let e_fs = (allow_fs_ro != 0 || allow_fs_rw != 0) ? 1 : 0 in
   let i0 = a64_bpf_ins(p, 0,  32, 0, 0, 4) in
   let i1 = a64_bpf_ins(p, i0, 21, 1, 0, a64_audit_arch_aarch64()) in
@@ -463,8 +477,8 @@ effect(mmap) fn a64_sock_fprog_emit(b:int, off:int, insn_count:int, filt_va:int)
 /// Implements a64 seccomp prologue words (no args) -> int.
 fn a64_seccomp_prologue_words() -> int ensures result == 22 = 22;
 
-effect(mmap)
 /// Writes/updates a64 seccomp prologue emit (5 args) -> int.
+effect(mmap)
 fn a64_seccomp_prologue_emit(b:int, off:int, fprog_va:int, fail_prctl_exit:int, fail_seccomp_exit:int) -> int =
   let o0  = a64_emit_u32_le(b, off, a64_movz_x(0, a64_pr_set_no_new_privs())) in
   let o1  = a64_emit_u32_le(b, o0,  a64_movz_x(1, 1)) in
