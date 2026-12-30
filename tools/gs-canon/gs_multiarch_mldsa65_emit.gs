@@ -4,7 +4,7 @@ import "gc_emit_common.gs"
 // c_tilde=a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237e51e3d63929f8046d96cd0d1f34818d6 (48 B)
 // sig_sha256=d0aafb34e0ce914635e46e171ee3d3e920d3123d89b70f35f3bfc32ad8849d01 (3309 B)
 // Emits x86_64 ELF64 (8787 B, m=0..5), aarch64 ELF64 (7850 B, m=0..5), and wasm32-mvp (7581 B):
-//   /tmp/gs_mldsa65_x64_m{0..5}.elf, /tmp/gs_mldsa65_a64_m{0..5}.elf, /tmp/gs_mldsa65_w32.wasm
+//   <tmp>/gs_mldsa65_x64_m{0..5}.elf, <tmp>/gs_mldsa65_a64_m{0..5}.elf, <tmp>/gs_mldsa65_w32.wasm
 // Modes: 0=valid (rc=0, 48B c_tilde), 1=sig[0]^=1 tamper (rc=41),
 //        2=truncated (rc=42), 3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

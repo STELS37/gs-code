@@ -1,5 +1,5 @@
 import "fleet_watchdog_helpers.gs"
-// Pure-GS zero-libc replacement for /usr/local/libexec/codex-topics-opencode-server.sh
+// Pure-GS zero-libc replacement for <root>/local/libexec/codex-topics-opencode-server.sh
 // Replaces bash + python3 secrets.token_urlsafe(48) wrapper for codex-topics-opencode.service.
 import "std/slice.gs"
 

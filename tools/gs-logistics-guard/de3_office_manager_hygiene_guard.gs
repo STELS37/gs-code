@@ -14,12 +14,12 @@
 //   --skill-maintenance          (_state/skills + skill_runtime.py checks)
 //   --gc-catalog-promo           (/srv/projects/green_chat catalog promotion scripts & lock)
 //   --gc-desktop-promo           (/srv/projects/green_chat desktop promotion scripts, downloads.json & lock)
-//   --gc-root-hygiene            (/srv/projects/green_chat .git dir & /opt/green-chat/.../hygiene.mjs)
+//   --gc-root-hygiene            (/srv/projects/green_chat .git dir & <root>/green-chat/.../hygiene.mjs)
 //   --gc-reconcile               (/a0/usr/projects/green_chat pay-admin.mjs, var/ & ops lock)
 //   --gc-reconcile-full          (/a0/usr/projects/green_chat pay-admin.mjs, var/ & ops lock, full mode)
 //   --root <root_dir>
 //   --lock <lock_path>
-//   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under /opt/...)
+//   --require-opt / --skip-opt   (verify manager_hygiene.py or skill_runtime.py under <root>/...)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback), 2=IO_ERR, 64=ARGS_ERR.
 
 /// Reads an unsigned byte from raw memory at address a.
@@ -196,7 +196,7 @@ effect(mmap) fn mh_fill_lrs_root(b:int) -> int =
   let _b29 = 0 in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29) & 0;
 
-/// Populate default runtime directory "/var/lib/mcp-webagents/runtime" with NUL terminator.
+/// Populate default runtime directory "<root>/var-lib/mcp-webagents/runtime" with NUL terminator.
 effect(mmap) fn mh_fill_mm_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 7090204225407511855) in
@@ -210,7 +210,7 @@ effect(mmap) fn mh_fill_mm_root(b:int) -> int =
   let _b30 = 0 in
   (_b0+_b8+_b16+_b24+_b25+_b26+_b27+_b28+_b29+_b30) & 0;
 
-/// Populate default B2B auth profile directory "/var/lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
+/// Populate default B2B auth profile directory "<root>/var-lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
 effect(mmap) fn mh_fill_tba_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 3271130008695238447) in
@@ -223,7 +223,7 @@ effect(mmap) fn mh_fill_tba_root(b:int) -> int =
   let _b64 = buf_set_u64(b, 64, 32478926898162023) in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b48+_b56+_b64) & 0;
 
-/// Populate default state directory "/var/lib/private/office-veduga-rnd" with NUL terminator.
+/// Populate default state directory "<root>/var-lib/private/office-veduga-rnd" with NUL terminator.
 effect(mmap) fn mh_fill_vrnd_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 7310575256332300335) in
@@ -247,7 +247,7 @@ effect(mmap) fn mh_fill_tdd_root(b:int) -> int =
   let _b36 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b33+_b34+_b35+_b36) & 0;
 
-/// Populate default state directory "/var/lib/office-tender-browser/chrome-data" with NUL terminator.
+/// Populate default state directory "<root>/var-lib/office-tender-browser/chrome-data" with NUL terminator.
 effect(mmap) fn mh_fill_tsa_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 3271130008695238447) in
@@ -259,7 +259,7 @@ effect(mmap) fn mh_fill_tsa_root(b:int) -> int =
   let _b42 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42) & 0;
 
-/// Populate default state directory "/var/lib/globalsystem-mail-platform/outbound" with NUL terminator.
+/// Populate default state directory "<root>/var-lib/globalsystem-mail-platform/outbound" with NUL terminator.
 effect(mmap) fn mh_fill_msi_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 8317129687250528047) in
@@ -273,7 +273,7 @@ effect(mmap) fn mh_fill_msi_root(b:int) -> int =
   let _b44 = 0 in
   (_b0+_b8+_b16+_b24+_b32+_b40+_b41+_b42+_b43+_b44) & 0;
 
-/// Populate default state directory "/var/lib/globalsystem-mail-platform" with NUL terminator.
+/// Populate default state directory "<root>/var-lib/globalsystem-mail-platform" with NUL terminator.
 effect(mmap) fn mh_fill_mrp_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 7091318039309809199) in
   let _b8 = buf_set_u64(b, 8, 8317129687250528047) in
@@ -513,7 +513,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_lrs(st:int, buf
     )
   );
 
-/// Verify maintenance.py and __init__.py under /opt/mcp-webagents/current are non-empty regular files (O_NOFOLLOW).
+/// Verify maintenance.py and __init__.py under <root>/mcp-webagents/current are non-empty regular files (O_NOFOLLOW).
 effect(openat, read, close) fn mh_check_mm_opt(buf:int) -> int =
   let f1 = sys_openat(0 - 100, "/opt/mcp-webagents/current/src/mcp_webagents/maintenance.py\0", 655360, 0) in
   let c1 = f1 < 0 ? 1 : (let n = sys_read(f1, buf, 64) in let _c = sys_close(f1) in (n > 0 ? 0 : 1) + (_c & 0)) in
@@ -546,7 +546,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_mm(st:int, buf:
     )
   );
 
-/// Verify immutable production-state.json (JSON object) and platform-readiness.py (non-empty) under /opt/globalsystem-mail-platform/current.
+/// Verify immutable production-state.json (JSON object) and platform-readiness.py (non-empty) under <root>/globalsystem-mail-platform/current.
 effect(mmap, openat, read, close) fn mh_check_mrp_opt(buf:int) -> int =
   let f1 = sys_openat(0 - 100, "/opt/globalsystem-mail-platform/current/config/production-state.json\0", 655360, 0) in
   let c1 = f1 < 0 ? 1 : (let n = sys_read(f1, buf, 64) in let _c = sys_close(f1) in (mh_is_json_obj(buf, n) == 1 ? 0 : 1) + (_c & 0)) in
@@ -747,7 +747,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_skills(st:int, 
     )
   );
 
-/// Verify immutable sender_identity_audit.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+/// Verify immutable sender_identity_audit.py (non-empty, O_NOFOLLOW) under <root>/globalsystem-mail-platform/outbound/current.
 effect(mmap, openat, read, close) fn mh_check_msi_opt(buf:int) -> int =
   let f1 = sys_openat(0 - 100, "/opt/globalsystem-mail-platform/outbound/current/sender_identity_audit.py\0", 655360, 0) in
   f1 < 0 ? 1 : (let n1 = sys_read(f1, buf, 64) in let _c1 = sys_close(f1) in (n1 > 0 ? 0 : 1) + (_c1 & 0));
@@ -778,7 +778,7 @@ effect(mmap, openat, read, close, write, exit_group) fn mh_check_msi(st:int, buf
     )
   );
 
-/// Verify immutable outreach-key-escrow.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+/// Verify immutable outreach-key-escrow.py (non-empty, O_NOFOLLOW) under <root>/globalsystem-mail-platform/outbound/current.
 effect(mmap, openat, read, close) fn mh_check_oke_opt(buf:int) -> int =
   let f1 = sys_openat(0 - 100, "/opt/globalsystem-mail-platform/outbound/current/outreach-key-escrow.py\0", 655360, 0) in
   f1 < 0 ? 1 : (let n1 = sys_read(f1, buf, 64) in let _c1 = sys_close(f1) in (n1 > 0 ? 0 : 1) + (_c1 & 0));

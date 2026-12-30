@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // Spec vector: OKM=3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865 (42 B)
 // Verifies GSE4 framed packet (93 B: "GSE4" + seq + ikm_len=22 + ikm(22) + salt(13) + info(10) + exp_okm(42)).
 // Emits x86_64 ELF64 (1664 B, m=0..5), aarch64 ELF64 (3136 B, m=0..5), and wasm32-mvp (6118 B):
-//   /tmp/gs_hkdf_x64_m{0..5}.elf, /tmp/gs_hkdf_a64_m{0..5}.elf, /tmp/gs_hkdf_w32.wasm
+//   <tmp>/gs_hkdf_x64_m{0..5}.elf, <tmp>/gs_hkdf_a64_m{0..5}.elf, <tmp>/gs_hkdf_w32.wasm
 // Modes: 0=valid (rc=0, 42B OKM), 1=1-bit flip (rc=41), 2=truncated (rc=42),
 //        3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

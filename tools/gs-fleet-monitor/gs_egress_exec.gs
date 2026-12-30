@@ -2202,12 +2202,12 @@ effect(mmap) fn dep_is_policy_flag(idx: int) -> int =
     buf_u64(p, 0) == 8746950815730642221 && (buf_byte(p, 8) & 255) == 0
   ) ? 1 : 0;
 
-/// Writes default "/tmp" path into dst and returns its length (4).
+/// Writes default "<tmp>" path into dst and returns its length (4).
 effect(mmap) fn dep_put_def_tmp(dst: int) -> int =
   let z = (buf_set_u64(dst, 0, 1886221359) & 0) in
   4 + (z & 0);
 
-/// Writes default "/var/lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
+/// Writes default "<root>/var-lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
 effect(mmap) fn dep_put_def_pending(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -2218,7 +2218,7 @@ effect(mmap) fn dep_put_def_pending(dst: int) -> int =
   let z6 = buf_set_u64(dst, 48, 110) in
   49 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
-/// Writes default "/opt/server-storage-gc/policy.yaml" into dst and returns length (34).
+/// Writes default "<root>/server-storage-gc/policy.yaml" into dst and returns length (34).
 effect(mmap) fn dep_put_def_policy(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3327,7 +3327,7 @@ effect(mmap) fn sst_is_state_dir_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 3271148666268888365 && (buf_byte(p, 8) & 255) == 100 && (buf_byte(p, 9) & 255) == 105 && (buf_byte(p, 10) & 255) == 114 && (buf_byte(p, 11) & 255) == 0) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/selftest.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/selftest.py' path into dst.
 effect(mmap) fn sst_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3336,7 +3336,7 @@ effect(mmap) fn sst_def_script(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 133522722681701) in
   38 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/selftest.json' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/selftest.json' path into dst.
 effect(mmap) fn sst_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3346,7 +3346,7 @@ effect(mmap) fn sst_def_state(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 0) in
   40 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
-/// Writes default '/var/lib/server-storage-gc' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc' path into dst.
 effect(mmap) fn sst_def_dir(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3446,7 +3446,7 @@ effect(mmap) fn wgg_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && buf_u64(p, 24) == 32765890658068069) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
 effect(mmap) fn wgg_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3457,7 +3457,7 @@ effect(mmap) fn wgg_def_script(dst: int) -> int =
   let z6 = buf_set_u64(dst, 48, 2037395043) in
   52 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/workspace-generated-gc.json' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/workspace-generated-gc.json' path into dst.
 effect(mmap) fn wgg_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3536,7 +3536,7 @@ effect(mmap) fn mgm_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 8026096685789556013 && buf_u64(p, 8) == 8244240634670951800 && buf_u64(p, 16) == 7378429390640803698 && (buf_byte(p, 24) & 255) == 108 && (buf_byte(p, 25) & 255) == 105 && (buf_byte(p, 26) & 255) == 103 && (buf_byte(p, 27) & 255) == 104 && (buf_byte(p, 28) & 255) == 116 && (buf_byte(p, 29) & 255) == 0) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
 effect(mmap) fn mgm_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3547,7 +3547,7 @@ effect(mmap) fn mgm_def_script(dst: int) -> int =
   let z6 = buf_set_u64(dst, 48, 7958574) in
   51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/mailbox-github' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/mailbox-github' path into dst.
 effect(mmap) fn mgm_def_dir(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3643,7 +3643,7 @@ effect(mmap) fn mcg_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 7162743645922353507 && buf_u64(p, 16) == 7451606245505658925 && (buf_byte(p, 24) & 255) == 104 && (buf_byte(p, 25) & 255) == 116 && (buf_byte(p, 26) & 255) == 0) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
 effect(mmap) fn mcg_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3653,7 +3653,7 @@ effect(mmap) fn mcg_def_script(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 2037395043) in
   44 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/myvpn-cache-inventory.json' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/myvpn-cache-inventory.json' path into dst.
 effect(mmap) fn mcg_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3732,7 +3732,7 @@ effect(mmap) fn mdv_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 3275354375235854692 && buf_u64(p, 16) == 8246140895774466422 && buf_u64(p, 24) == 32765890658068069) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
 effect(mmap) fn mdv_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3744,7 +3744,7 @@ effect(mmap) fn mdv_def_script(dst: int) -> int =
   let z7 = buf_set_u64(dst, 56, 121) in
   57 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault-offload.json' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/myvpn-dataset-vault-offload.json' path into dst.
 effect(mmap) fn mdv_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3756,7 +3756,7 @@ effect(mmap) fn mdv_def_state(dst: int) -> int =
   let z7 = buf_set_u64(dst, 56, 7237491) in
   59 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/myvpn-dataset-vault' path into dst.
 effect(mmap) fn mdv_def_dir(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3834,7 +3834,7 @@ effect(mmap) fn msv_is_mode_flag(idx: int) -> int =
   let p = cli_argv_ptr(idx) in
   (p == 0) ? 0 : (buf_u64(p, 0) == 3273677633290579245 && buf_u64(p, 8) == 8515573948223942515 && buf_u64(p, 16) == 7310028485704840545 && (buf_byte(p, 24) & 255) == 102 && (buf_byte(p, 25) & 255) == 108 && (buf_byte(p, 26) & 255) == 105 && (buf_byte(p, 27) & 255) == 103 && (buf_byte(p, 28) & 255) == 104 && (buf_byte(p, 29) & 255) == 116 && (buf_byte(p, 30) & 255) == 0) ? 1 : 0;
 
-/// Writes default '/opt/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
+/// Writes default '<root>/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
 effect(mmap) fn msv_def_script(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -3846,7 +3846,7 @@ effect(mmap) fn msv_def_script(dst: int) -> int =
   let z7 = buf_set_u64(dst, 56, 0) in
   56 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/myvpn-source-vault-offload.json' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/myvpn-source-vault-offload.json' path into dst.
 effect(mmap) fn msv_def_state(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3858,7 +3858,7 @@ effect(mmap) fn msv_def_state(dst: int) -> int =
   let z7 = buf_set_u64(dst, 56, 28271) in
   58 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
-/// Writes default '/var/lib/server-storage-gc/myvpn-source-vault' path into dst.
+/// Writes default '<root>/var-lib/server-storage-gc/myvpn-source-vault' path into dst.
 effect(mmap) fn msv_def_dir(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let z1 = buf_set_u64(dst, 8, 3274791438451569455) in

@@ -5,7 +5,7 @@
 //   --selftest
 //   --dry-run                    (default if no flags)
 //   --instance <instance_root>   (or single positional <instance_root>)
-//   --require-opt / --skip-opt   (verify platform_messenger_recovery.py under /opt/...)
+//   --require-opt / --skip-opt   (verify platform_messenger_recovery.py under <root>/...)
 // Checks:
 //   - <instance_root> opened strictly with O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC (720896)
 //   - config/agent.json: O_NOFOLLOW|O_CLOEXEC (655360), non-empty, JSON object start '{'

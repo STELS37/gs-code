@@ -1,7 +1,7 @@
 // tests/vectors/verify_std_schema.gs
 // Pure-GS zero-libc verifier replacing scripts/test-std-schema.py
 // per docs/GS_GOLDEN_VECTORS_SPEC.md & tests/vectors/std_schema_golden.tsv.
-// Compile to /tmp/*.elf (preserves ELF=7 in git).
+// Compile to <tmp>/*.elf (preserves ELF=7 in git).
 // Fail-closed codes: 0=PASS, 961=ini, 962=json, 963=yaml, 964=toml, 965=env.
 
 /// Computes expected return code for INI schema edge-case flags.

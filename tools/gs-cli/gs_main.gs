@@ -14,10 +14,10 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   status [sock] [key]  -> direct AF_UNIX GHB3 probe against /run/gsd/gsd.sock
 //   doctor [--fast] [rt] -> cached (<5ms warm) or cold in-process gu_cmd_doctor_root [rt]
 //   build  [args...]     -> sys_execve .gs-cache/cas/gs_build.elf (native in-process fallback)
-//   query  [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf query [args...]
-//   patch  [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf patch [args...]
-//   graph  [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf graph [args...]
-//   replay [args...]     -> sys_execve /opt/gs-code-runtime/bin/gs_symstore_dag.elf replay [args...]
+//   query  [args...]     -> sys_execve <root>/gs-code-runtime/bin/gs_symstore_dag.elf query [args...]
+//   patch  [args...]     -> sys_execve <root>/gs-code-runtime/bin/gs_symstore_dag.elf patch [args...]
+//   graph  [args...]     -> sys_execve <root>/gs-code-runtime/bin/gs_symstore_dag.elf graph [args...]
+//   replay [args...]     -> sys_execve <root>/gs-code-runtime/bin/gs_symstore_dag.elf replay [args...]
 //   run    [args...]     -> in-process / sandboxed runner
 //   test   [args...]     -> sys_execve .gs-cache/cas/gs_test_all.elf (fallback: gs_unified.elf)
 //   check  [args...]     -> in-process check route
@@ -630,7 +630,7 @@ effect(mmap, write, execve, exit_group) fn gm_do_land(mem:int, argc:int) -> int 
   );
 
 // ---- Native zero-libc run-sandboxed (replaces scripts/gs run-sandboxed, 113 LOC) ----
-/// Write "/usr/local/libexec/gs/" prefix into buffer.
+/// Write "<root>/local/libexec/gs/" prefix into buffer.
 effect(mmap) fn gm_p5c_w_usrlib(d:int, w3:int, w4:int, z40:int, ret:int) -> int =
   ret + ((gm_w5(d, 7165064483209180463, 8675448462125263969, 8315667409661813605, w3, w4) + (z40 == 1 ? buf_set_byte(d, 40, 0) : (z40 == 2 ? buf_set_u64(d, 40, 0) : 0))) & 0);
 
@@ -642,7 +642,7 @@ effect(mmap) fn gm_p5b_w_inc(d:int, w4:int, w5:int, ret:int) -> int =
 effect(mmap) fn gm_w_seed_at(d:int, off:int) -> int =
   (29 + gm_w4(d + off, 8247343761545191983, 7310236593828098145, 3917909816997995621, 439905234484));
 
-/// Write /tmp/gs scratch prefix into buffer.
+/// Write <tmp>/gs scratch prefix into buffer.
 effect(mmap) fn gm_w_tmp_gs(d:int, w1:int, w2:int, ret:int) -> int =
   let c0 = gm_w2(d, 3275074807475827759, w1) in
   let c2 = w2 != 0 ? buf_set_u64(d, 16, w2) : 0 in
@@ -2940,7 +2940,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let use_filter = (is_pure_main == 1 && has_cli == 0) ? 1 : 0 in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Primary warm CAS build with 2-hop transitive dep invalidation:
-          // prefer repo .gs-cache/cas/gs_o32_cas_build.elf, fallback to /usr/local/libexec/gs/gs_o32_cas_build.elf
+          // prefer repo .gs-cache/cas/gs_o32_cas_build.elf, fallback to <root>/local/libexec/gs/gs_o32_cas_build.elf
           let _wo1 = buf_set_u64(mem + 3648, 0, 7521962881231054638) +
                      buf_set_u64(mem + 3648, 8, 8315667409564544869) +
                      buf_set_u64(mem + 3648, 16, 8314035647617920863) +
@@ -2973,7 +2973,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
             gm_run_redir(casb_bin + ((_ab + _e + _mk_ok) & 0), avb, mem + 2048, 0, 0, mem + 2176)
           ) : 200 in
           casb_rc == 0 ? sys_exit(0) : (
-          // Secondary warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
+          // Secondary warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to <root>/local/libexec/gs/gs_chunk_cache.elf
           let _wsol = gm_p5c_w_usrlib(mem + 6144, 7160560054702728031, 7380385139297641313, 1, 41) in
           let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol + _ch) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
           let cas_ok = (opt_start == argc && use_filter == 0 && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
@@ -2996,7 +2996,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                        gm_w2o(av, 64, mem + 3560, 72, 0)
                      )) in
             let ex = sys_execve(mem + 4096 + (_a & 0), av, mem + 2048) in
-            // System fallback: invoke /usr/local/bin/gs-seed outside repo root (matching gs compile)
+            // System fallback: invoke <root>/local/bin/gs-seed outside repo root (matching gs compile)
             let sb = mem + 6656 in
             let _sb = buf_set_u64(sb, 0, 7165064483209180463) +
                       buf_set_u64(sb, 8, 7435282908709874785) +
@@ -3451,7 +3451,7 @@ effect(mmap, write, exit_group) fn gm_print_unknown() -> int =
   );
 
 
-/// Write path "/usr/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
+/// Write path "<root>/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
 effect(mmap) fn gm_write_symstore_occ_path(dst:int) -> int =
   let u0 = gm_w5(dst, 7165064483209180463, 8675448462125263969, 8315667409661813605, 8245937481845404511, 7810700133148876645) in
   let u1 = buf_set_u64(dst, 40, 102) in
@@ -4593,7 +4593,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
 fn ga_is_spec_cmd(p:int) -> int =
   ((buf_u64(p, 0) & 4294967295) == 1667592307 && buf_byte(p, 4) == 0) ? 1 : 0;
 
-/// Execve gs_spec_gen.elf (repo CAS first, then /usr/local/libexec/gs/).
+/// Execve gs_spec_gen.elf (repo CAS first, then <root>/local/libexec/gs/).
 effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let is_def = root_ptr == (mem + 600) ? 1 : 0 in
   let wroot = gm_walk_root(mem) in
@@ -5230,13 +5230,13 @@ fn ga_is_atlas_selftest(p:int) -> int =
 effect(mmap) fn ga_atlas_has_pos_step(found:int, i:int, abase:int) -> int =
   found == 1 ? 1 : (buf_byte(cli_argv_ptr(abase + i), 0) != 45 ? 1 : 0);
 
-/// Write "/usr/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
+/// Write "<root>/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
 effect(mmap) fn ga_w_atlas_enf_bin(dst:int) -> int =
   let _w = gm_w4(dst, 7165064483209180463, 7435282908709874785, 3275068472465370483, 28538315794181733) in
   let _z = buf_set_byte(dst, 31, 0) in
   32 + ((_w + _z) & 0);
 
-/// Execve `/usr/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
+/// Execve `<root>/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_atlas_enf(mem:int, flag_ptr:int, argc:int, abase:int, root_ptr:int, add_root:int) -> int =
   let bin = mem + 55000 in
   let _wb = ga_w_atlas_enf_bin(bin) in

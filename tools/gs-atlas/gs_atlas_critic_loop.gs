@@ -1,10 +1,10 @@
 // tools/gs-atlas/gs_atlas_critic_loop.gs
 // Standalone pure-GS zero-libc Atlas critic & verification loop orchestrator.
 // Wires independent critic gating across promoted live pure-GS helpers:
-//   1. /usr/local/bin/gs-fn-lease        (mutual-exclusion lease acquire + guaranteed release)
-//   2. /usr/local/bin/gs-critic-gate     (patch hygiene, DOC_COV=100%, DEBT_TAGS=0, FWD_LIFO_REV, binary W^X)
-//   3. /usr/local/bin/gs-decoupled-bench (phase1 zero-libc/W^X/FD_DELTA + phase2 ROI/quiet-load gate)
-//   4. /usr/local/bin/gs-live-pin        (atomic live trunk pointer verification + optional CAS SHA check)
+//   1. <root>/local/bin/gs-fn-lease        (mutual-exclusion lease acquire + guaranteed release)
+//   2. <root>/local/bin/gs-critic-gate     (patch hygiene, DOC_COV=100%, DEBT_TAGS=0, FWD_LIFO_REV, binary W^X)
+//   3. <root>/local/bin/gs-decoupled-bench (phase1 zero-libc/W^X/FD_DELTA + phase2 ROI/quiet-load gate)
+//   4. <root>/local/bin/gs-live-pin        (atomic live trunk pointer verification + optional CAS SHA check)
 //
 // Safety: strict pre-mmap ru1 hard-fence (rc=28), zero libc, zero floats, zero imports.
 // Usage:
@@ -401,7 +401,7 @@ fn acl_off_env_path() -> int = 640;
 
 // ---- Process Execution Helpers ----
 
-/// Initialize minimal sanitized envp with PATH=/usr/local/bin:/usr/bin:/bin.
+/// Initialize minimal sanitized envp with PATH=<root>/local/bin:/usr/bin:/bin.
 effect(mmap) fn acl_init_envp(mem:int) -> int =
   let _c = acl_copy_cstr(mem, acl_off_env_path(), mem + 33064, 64) in
   let _e0 = acl_s64(mem, acl_off_envp(), mem + acl_off_env_path()) in

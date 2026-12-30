@@ -1,11 +1,11 @@
 import "std/slice.gs"
 // MYVPN-FLEET-BRIDGE-AND-WRAPPER-ZERO-LIBC-CUTOVER (salts=134821..134840)
-// Pure-GS zero-libc replacement for de2:/usr/local/libexec/vpn-pool-clean-legacy-tmp.py
+// Pure-GS zero-libc replacement for de2:<root>/local/libexec/vpn-pool-clean-legacy-tmp.py
 // Called as ExecStartPre of vpn-pool-manager.service.
-// Scans /tmp (or --dir <path>) via O_RDONLY|O_DIRECTORY|O_NOFOLLOW + getdents64,
+// Scans <tmp> (or --dir <path>) via O_RDONLY|O_DIRECTORY|O_NOFOLLOW + getdents64,
 // matches ^vpnpool_[0-9]{4,6}\.json$, verifies S_ISREG and st_uid==0 via
 // O_RDONLY|O_NOFOLLOW + fstat, and removes via unlinkat(dirfd, name, 0).
-// Modes: [default: /tmp] | --dir <path> | --selftest
+// Modes: [default: <tmp>] | --dir <path> | --selftest
 // Exit: 0=OK (best-effort on open/unlink failure), 1=selftest fail, 2=bad args.
 
 /// Returns the unique build salt for vpn_pool_clean_legacy_tmp.
@@ -83,7 +83,7 @@ effect(mmap) fn s_rem_pre(b:int) -> int =
   let _15 = 0 in let _16 = vpc_sb(b, 16, 100) in let _17 = vpc_sb(b, 17, 32) in
   18 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17) & 0);
 
-// " legacy /tmp config files\n" (26 bytes)
+// " legacy <tmp> config files\n" (26 bytes)
 /// Writes the removed-count suffix string into the buffer.
 effect(mmap) fn s_rem_suf(b:int) -> int =
   let _0 = (buf_set_u64(b, 0, 2340010751393360928) & 0) in let _1 = 0 in let _2 = 0 in

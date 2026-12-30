@@ -705,7 +705,7 @@ effect(mmap) fn cl_eq_selftest(p:int) -> int =
     buf_u64(p, 16) == 32777976880196709 ? 1 : 0
   );
 
-/// Write "/tmp/gs_clg_st_" prefix into buffer and return byte length.
+/// Write "<tmp>/gs_clg_st_" prefix into buffer and return byte length.
 effect(mmap) fn cl_st_prefix(b:int) -> int =
   let _w = buf_set_u64(b, 0, 6877954509372224559) + buf_set_u64(b, 8, 26868161658186851) in 15 + (_w & 0);
 
@@ -1253,7 +1253,7 @@ effect(mmap, fs_rw, openat, write, close) fn ug_st_write(p:int, data:int, n:int)
     nw == n ? (1 + (_cl & 0)) : (0 + (_cl & 0))
   );
 
-/// Self-test for --usage-graph-phase-a in an isolated /tmp directory.
+/// Self-test for --usage-graph-phase-a in an isolated <tmp> directory.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64) fn tr_do_usage_graph_phase_a_selftest() -> int =
   let ug = sys_mmap_rw(1572864) in
   let sc = ug + 4608 in
@@ -2844,13 +2844,13 @@ effect(mmap) fn ptg_k_id(b:int) -> int = ((buf_set_u64(b, 0, 5639989190273291091
 /// Write constant '/usr/bin/ssh' into buffer b.
 effect(mmap) fn ptg_s_ssh(b:int) -> int = ((buf_set_u64(b, 0, 7955998172649846063) + buf_set_u64(b, 8, 1752396591)) & 0) + 12;
 
-/// Write constant '/root/.ssh/mcp_fleet_known_hosts' into buffer b.
+/// Write constant '<root>/.ssh/mcp_fleet_known_hosts' into buffer b.
 effect(mmap) fn ptg_s_kh(b:int) -> int = ((buf_set_u64(b, 0, 8299623340422689327) + buf_set_u64(b, 8, 7376738286992058483) + buf_set_u64(b, 16, 8029473243367040364) + buf_set_u64(b, 24, 8319401333989797495) + buf_set_u64(b, 32, 0)) & 0) + 32;
 
 /// Write constant '/proc/self/environ' into buffer b.
 effect(mmap) fn ptg_s_penv(b:int) -> int = ((buf_set_u64(b, 0, 7310238724270485551) + buf_set_u64(b, 8, 8244250809394488940) + buf_set_u64(b, 16, 28271)) & 0) + 18;
 
-/// Write constant '/tmp/gs-ptg-st-' into buffer b.
+/// Write constant '<tmp>/gs-ptg-st-' into buffer b.
 effect(mmap) fn ptg_s_stpfx(b:int) -> int = ((buf_set_u64(b, 0, 3275074807475827759) + buf_set_u64(b, 8, 12794411983795312)) & 0) + 15;
 
 /// Write constant '/e.env' into buffer b.
@@ -3162,7 +3162,7 @@ effect(mmap) fn ptg_st_build_env(out:int, id_path:int, id_len:int, lit:int, sc:i
   let _c = buf_set_byte(out, l1 + id_len, 10) in
   (l1 + id_len + 1) + ((_a + _b + _c) & 0);
 
-/// Run --peer-tunnel-guard self-tests in an isolated /tmp directory.
+/// Run --peer-tunnel-guard self-tests in an isolated <tmp> directory.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> int =
   let mem = sys_mmap_rw(131072) in
   let work = mem + 4096 in

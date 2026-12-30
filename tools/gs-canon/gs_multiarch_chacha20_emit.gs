@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // Spec vector: key=00..1f, counter=1, nonce=000000090000004a00000000 -> 10f1e7e4d13b5915500fdd1fa32071c4...
 // Verifies GSE4 framed packet (82 B: "GSE4" + seq + len=12 + nonce(12) + block(64)).
 // Emits x86_64 ELF64 (1024 B, m=0..5), aarch64 ELF64 (1692 B, m=0..5), and wasm32-mvp (1430 B):
-//   /tmp/gs_chacha_x64_m{0..5}.elf, /tmp/gs_chacha_a64_m{0..5}.elf, /tmp/gs_chacha_w32.wasm
+//   <tmp>/gs_chacha_x64_m{0..5}.elf, <tmp>/gs_chacha_a64_m{0..5}.elf, <tmp>/gs_chacha_w32.wasm
 // Modes: 0=valid (rc=0, 64B keystream), 1=1-bit flip (rc=41), 2=truncated (rc=42),
 //        3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

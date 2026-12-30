@@ -2,7 +2,7 @@ import "std/arena.gs"
 import "std/codec_json.gs"
 
 // MYVPN-FLEET-BRIDGE-AND-WRAPPER-ZERO-LIBC-CUTOVER (salts=134821..134840)
-// Pure-GS zero-libc replacement for de2:/usr/local/sbin/myvpn-check-retention-freshness.py
+// Pure-GS zero-libc replacement for de2:<root>/local/sbin/myvpn-check-retention-freshness.py
 // Called as ExecStartPost of myvpn-release-retention-publish.service.
 // Opens JSON with O_RDONLY|O_NOFOLLOW (131072), checks S_ISREG, reads clock_gettime(CLOCK_REALTIME),
 // parses schema, expires_at, source_sync_at, and top-level releases[] count.

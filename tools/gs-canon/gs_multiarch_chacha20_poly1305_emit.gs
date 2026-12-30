@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // Spec vector: key=80..9f, nonce=070000004041424344454647, aad=50515253c0..c7, pt=114B -> tag=1ae10b594f09e26a7e902ecbd0600691
 // Verifies GSE4 framed packet (160 B: "GSE4" + seq + ct_len=114 + nonce(12) + aad(12) + ct(114) + tag(16)).
 // Emits x86_64 ELF64 (2072 B, m=0..5), aarch64 ELF64 (2832 B, m=0..5), and wasm32-mvp (2941 B):
-//   /tmp/gs_aead_x64_m{0..5}.elf, /tmp/gs_aead_a64_m{0..5}.elf, /tmp/gs_aead_w32.wasm
+//   <tmp>/gs_aead_x64_m{0..5}.elf, <tmp>/gs_aead_a64_m{0..5}.elf, <tmp>/gs_aead_w32.wasm
 // Modes: 0=valid (rc=0, 16B tag), 1=1-bit flip (rc=41), 2=truncated (rc=42),
 //        3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

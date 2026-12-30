@@ -1,6 +1,6 @@
 // std/ir_core.gs — Phase 1 unified AST/SSA/Region IR contract (pure-GS, zero-libc).
 // Zero duplicate functions across std/*.gs, <= 6 parameters per function.
-// Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
+// Compiled & tested in <tmp>/ only (Phase 0 moratorium: 0 .elf in Git).
 
 // ---- Unified IR node kind codes ----
 /// [ir core] ir err unknown kind. Params: (none). Returns: int (negative/non-zero signals contract error).

@@ -7,7 +7,7 @@
 // Verifies end-to-end under env -i PATH="":
 //   1. Real kernel loopback socket exchange: GET /health -> GSW1 WAL record #1 + fsync -> HTTP/1.1 200 OK JSON.
 //   2. Real CL+TE smuggling request (both Content-Length: and Transfer-Encoding:) -> no WAL write -> HTTP/1.1 400 Bad.
-//   3. Re-opens /tmp/gs_k4_srv.wal, replays & verifies FNV-1a checksum + negative tamper reject.
+//   3. Re-opens <tmp>/gs_k4_srv.wal, replays & verifies FNV-1a checksum + negative tamper reject.
 // Exit codes: 0=PASS, 11=mmap, 21=srv_sock, 22=srv_bind, 23=cli_sock, 24=cli_bind, 25=srv_conn, 26=cli_conn,
 //             27=fork, 32=wal_w, 34=wal_r, 35=wal_v, 36=tamper, 37=child_fail, 41=stdout.
 
@@ -179,7 +179,7 @@ fn srv_wal_verify(rec:int, exp_seq:int) -> int =
   (magic == 827806535 && seq == exp_seq && plen >= 0 && plen <= 512 &&
    srv_fnv(rec, 16, plen) == crc) ? 1 : 0;
 
-// "/tmp/gs_k4_srv.wal\0"
+// "<tmp>/gs_k4_srv.wal\0"
 /// Writes the temporary WAL file path into the buffer.
 effect(mmap)
 fn srv_wal_path(p:int) -> int =

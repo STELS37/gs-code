@@ -3,7 +3,7 @@ import "std/slice.gs"
 // DE3-MCP-AND-FS-INDEX-NATIVE-FASTPATH (salt=136940)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for server-fs-indexd.service.
 // Verifies SQLite 3 magic header on metadata-v3.sqlite3 and content.sqlite3
-// plus readability of /opt/server-fs-index/server_fs_index_v3.py.
+// plus readability of <root>/server-fs-index/server_fs_index_v3.py.
 // Modes:
 //   --selftest
 //   (no args)    -> canonical /var<tmpdir>/server-fs-index + server_fs_index_v3.py

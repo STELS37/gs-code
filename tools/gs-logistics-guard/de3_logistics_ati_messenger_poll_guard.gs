@@ -2,7 +2,7 @@ import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_ati_messenger_poll_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-PURE-GS-B5 (salt=136740)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-ati-messenger-poll.timer (2min).
-// Does NOT access /opt/mcp-secret-replica (already gated by systemd ConditionPathExists=).
+// Does NOT access <root>/mcp-secret-replica (already gated by systemd ConditionPathExists=).
 // Modes:
 //   --selftest
 //   (no args)       -> canonical /a0/usr/projects/Office Managers/Logistics Managers/shared + ati_messenger_bridge.py

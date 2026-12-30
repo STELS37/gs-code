@@ -1702,7 +1702,7 @@ effect(mmap) fn s1cd_lit_dc_j_z(b:int) -> int = 14 + ((s1cd18_wr_u64_le(b, 0, 78
 /// Write string literal ","sha256":"" (dc j s) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_dc_j_s(b:int) -> int = 12 + ((s1cd18_wr_u64_le(b, 0, 3906083645759365676) + s1cd18_wr_u64_le(b, 8, 2243106)) & 0);
 
-/// Write string literal "/tmp/gs-pure-boot-" (boot pfx) into buffer and return length+1.
+/// Write string literal "<tmp>/gs-pure-boot-" (boot pfx) into buffer and return length+1.
 effect(mmap) fn s1cd_lit_boot_pfx(b:int) -> int =
   19 + ((s1cd18_wr_u64_le(b, 0, 3275074807475827759) + s1cd18_wr_u64_le(b, 8, 8029744607739934064) + s1cd18_wr_u64_le(b, 16, 11636)) & 0);
 

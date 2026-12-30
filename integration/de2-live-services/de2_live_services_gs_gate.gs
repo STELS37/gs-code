@@ -1,9 +1,9 @@
 import "std/slice.gs"
 // DE2-NEXT-LEGACY-C-OR-SH-GATE-RETIRE-V1 (salts=133381..133400)
 // Canonical pure-GS zero-libc CLI replacement for legacy de2_live_services_gs_gate.c.
-// Fixes vpn-pool-manager to check live pure-GS /usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs
-// (replacing deleted /usr/local/sbin/vpn-pool-manager.py) and vpn-warp-rules-watchdog to check
-// /usr/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf.
+// Fixes vpn-pool-manager to check live pure-GS <root>/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs
+// (replacing deleted <root>/local/sbin/vpn-pool-manager.py) and vpn-warp-rules-watchdog to check
+// <root>/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf.
 // Uses lstat + O_NOFOLLOW (131072); never reads secret file contents (.env is lstat-only).
 // Return codes: 0 = OK, 1 = FAIL_INVALID, 2 = FAIL_SYMLINK / usage / unknown target.
 
@@ -82,7 +82,7 @@ effect(mmap) fn ls_tname_0(p:int) -> int =
   let _2 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
+// '<root>/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
 /// Write path 1 for DE2 live-service target 0.
 effect(mmap) fn ls_tp1_0(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -103,7 +103,7 @@ effect(mmap) fn ls_tname_1(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 29114399639958625) in
   23 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf' (69 bytes)
+// '<root>/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf' (69 bytes)
 /// Write path 1 for DE2 live-service target 1.
 effect(mmap) fn ls_tp1_1(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -125,7 +125,7 @@ effect(mmap) fn ls_tname_2(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 28554735470867056) in
   23 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/libexec/xray-socks-pool.py' (37 bytes)
+// '<root>/local/libexec/xray-socks-pool.py' (37 bytes)
 /// Write path 1 for DE2 live-service target 2.
 effect(mmap) fn ls_tp1_2(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -157,7 +157,7 @@ effect(mmap) fn ls_tp1_3(p:int) -> int =
   let _7 = buf_set_u64(p, 55, 34181816988820338) in
   62 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
-// '/var/lib/universal-search-provider-probe' (40 bytes)
+// '<root>/var-lib/universal-search-provider-probe' (40 bytes)
 /// Write path 2 for DE2 live-service target 3.
 effect(mmap) fn ls_tp2_3(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7091318039309809199) in

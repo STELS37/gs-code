@@ -3,11 +3,11 @@ import "std/slice.gs"
 // DE3-MCP-AND-FS-INDEX-NATIVE-FASTPATH (salt=136941)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for mcp-webagents-fleet-sync.timer (60s).
 // Pure-GS runtime injects O_NOFOLLOW|O_CLOEXEC into every sys_openat, so canonical
-// mode opens the three regular leaf files directly under /opt/mcp-webagents/current/
+// mode opens the three regular leaf files directly under <root>/mcp-webagents/current/
 // (resolving the release symlink on the parent component while refusing symlinked leaves).
 // Modes:
 //   --selftest
-//   (no args)       -> canonical /opt/mcp-webagents/current/{release.env,scripts/...}
+//   (no args)       -> canonical <root>/mcp-webagents/current/{release.env,scripts/...}
 //   <release_dir>   -> explicit release directory (O_DIRECTORY|O_NOFOLLOW)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT, 2=IO_ERR/ARGS_ERR.
 

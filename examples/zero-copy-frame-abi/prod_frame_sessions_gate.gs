@@ -3,7 +3,7 @@ import "std/slice.gs"
 // Standalone pure-GS zero-libc gate replacing scripts/verify-all-prod-frame-sessions.py
 // (GS-NATIVE-SUPERVISOR-V5-FAST-SHA256-AND-DELETE-VERIFY-ALL-PY).
 //
-// CLI (compile to /tmp/prod_frame_sessions_gate.elf to preserve repo ELF=7):
+// CLI (compile to <tmp>/prod_frame_sessions_gate.elf to preserve repo ELF=7):
 //   prod_frame_sessions_gate.elf <worker_elf> <slots_str>
 //
 // Verifies:

@@ -1,6 +1,6 @@
 // std/io_contract.gs — Phase 2 pure-GS zero-libc I/O contract for epoll/fd/read/write/timeout.
 // Zero duplicate functions, <= 6 parameters per function, pure integer arithmetic (no syscalls).
-// Verified by compiling to a temporary /tmp/gs_io_contract.elf (never committed to Git).
+// Verified by compiling to a temporary <tmp>/gs_io_contract.elf (never committed to Git).
 
 // ---- Linux x86_64 fd & epoll constants ----
 /// [io contract] io epollet. Params: (none). Returns: int (negative/non-zero signals contract error).

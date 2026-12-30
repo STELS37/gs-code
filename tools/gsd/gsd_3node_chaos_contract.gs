@@ -1,5 +1,5 @@
 // 3-node local gsd chaos/recovery contract verifier (pure-GS, zero-libc, deterministic)
-// Models wave checks verified live against isolated /tmp gsd_main.elf nodes:
+// Models wave checks verified live against isolated <tmp> gsd_main.elf nodes:
 //   - Wave 1: 3-node replicated writes (TX:1..50)
 //   - Wave 2: partition n3 + catch-up (TX:51..100 -> DUP:100)
 //   - Wave 3: SIGKILL n2 + stale socket recovery (TX:101..120 -> DUP:120)

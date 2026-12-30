@@ -1,5 +1,5 @@
-/// Pure-GS zero-libc replacement for /usr/local/bin/gs-priv-cache-exec.
-/// Provides private mount-namespace /var/tmp tmpfs cache isolation via
+/// Pure-GS zero-libc replacement for <root>/local/bin/gs-priv-cache-exec.
+/// Provides private mount-namespace <tmp> tmpfs cache isolation via
 /// /usr/bin/unshare + self re-exec, /usr/bin/mount, /usr/bin/umount,
 /// repeatable --bind directory preservation, $PATH lookup, exit-code
 /// propagation, fail-closed error handling, and --selftest.
@@ -210,7 +210,7 @@ fn lit_mnt(b:int) -> int =
   let p = b + 55632 in
   p + wb(p, 0, 47) + wb(p, 1, 109) + wb(p, 2, 110) + wb(p, 3, 116) + wb(p, 4, 0);
 
-/// Populate static string "/var/tmp" at b+55648.
+/// Populate static string "<tmp>" at b+55648.
 fn lit_vartmp(b:int) -> int =
   let p = b + 55648 in
   p + wr_q(p, 0, 8101259051840665135) + wb(p, 8, 0);
@@ -550,7 +550,7 @@ effect(fork, exec, wait) fn mount_mnt_stage(b:int, envp:int) -> int =
   in
   run_and_wait(b, mp, a, envp) + _0;
 
-/// Build helper argv for "mount -t tmpfs -o mode=1777,size=<sz>,nosuid,nodev tmpfs /var/tmp".
+/// Build helper argv for "mount -t tmpfs -o mode=1777,size=<sz>,nosuid,nodev tmpfs <tmp>".
 effect(fork, exec, wait) fn mount_vartmp(b:int, szp:int, envp:int) -> int =
   let opts = b + 6144 in
   let n0 = cstrcpy(b, opts, lit_vt_prefix(b), 4096) in
@@ -669,7 +669,7 @@ effect(fork, exec, wait, mkdir, stat) fn run_inner(b:int, argc:int, envp:int) ->
   cstreq(b, cmd0, lit_probe_b(b)) == 1 ? (run_probe_bind(b, cli_argv_ptr(cmd_idx + 1)) + zmask(_cd) + zmask(_cp)) :
   exec_cmd(b, cmd0, b + 30720, envp) + zmask(_cd) + zmask(_cp);
 
-/// Step helper for scanning /proc/self/mounts for " /var/tmp tmpfs ".
+/// Step helper for scanning /proc/self/mounts for " <tmp> tmpfs ".
 fn mounts_scan_step(b:int, i:int) -> int =
   sget(b, 23) != 0 ? b :
   let n = sget(b, 22) in
@@ -693,7 +693,7 @@ fn mounts_read_step(b:int, i:int) -> int =
   let _1 = iterate(mounts_scan_step, nr, b + _0) in
   b + zmask(_1) + zmask(i);
 
-/// Return 1 if /proc/self/mounts shows /var/tmp mounted as tmpfs, else 0.
+/// Return 1 if /proc/self/mounts shows <tmp> mounted as tmpfs, else 0.
 effect(open, read, close) fn vartmp_is_tmpfs(b:int) -> int =
   let fd = sys_openat(0 - 100, lit_proc_mounts(b), 0, 0) in
   fd < 0 ? 0 :
@@ -702,7 +702,7 @@ effect(open, read, close) fn vartmp_is_tmpfs(b:int) -> int =
   let _cl = sys_close(fd) in
   sget(b, 21) + zmask(_cl) + zmask(_1);
 
-/// Selftest child probe: write marker, verify exists, verify /var/tmp is tmpfs.
+/// Selftest child probe: write marker, verify exists, verify <tmp> is tmpfs.
 effect(open, read, write, close, stat) fn run_probe_write(b:int, marker:int) -> int =
   let fd = sys_openat(0 - 100, marker, 577, 420) in
   fd < 0 ? 1 :
@@ -714,7 +714,7 @@ effect(open, read, write, close, stat) fn run_probe_write(b:int, marker:int) -> 
   let tm = vartmp_is_tmpfs(b) in
   (nw == 9 && ex == 0 && tm == 1) ? (0 + zmask(_s) + zmask(_cl)) : (1 + zmask(_s) + zmask(_cl));
 
-/// Selftest child probe: verify /var/tmp is tmpfs and probe file contains bind_ok.
+/// Selftest child probe: verify <tmp> is tmpfs and probe file contains bind_ok.
 effect(open, read, close) fn run_probe_bind(b:int, probe:int) -> int =
   let tm = vartmp_is_tmpfs(b) in
   tm != 1 ? 1 :

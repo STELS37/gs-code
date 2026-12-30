@@ -1,9 +1,9 @@
 import "std/slice.gs"
 // tools/gs-canon/gs_multiarch_gse4_emit.gs — Pure-GS zero-libc GSE4 framing + FNV-1a-32 multi-arch emitter.
 // Emits bit-exact x86_64 ELF64 (285 B), aarch64 ELF64 (336 B), and wasm32-mvp (271 B) artifacts:
-//   /tmp/gs_emit_gse4_x64_m{0,1,2,3}.elf
-//   /tmp/gs_emit_gse4_a64_m{0,1,2,3}.elf
-//   /tmp/gs_emit_gse4_w32.wasm
+//   <tmp>/gs_emit_gse4_x64_m{0,1,2,3}.elf
+//   <tmp>/gs_emit_gse4_a64_m{0,1,2,3}.elf
+//   <tmp>/gs_emit_gse4_w32.wasm
 // Modes: 0=valid "GSE4"+len(4)+"PING"+LE32(0x39324f06) -> rc=0 hex=064f3239
 //        1=OOB len=250 -> rc=11, 2=bad magic 'X' -> rc=12, 3=tampered payload 'Q' -> rc=13.
 

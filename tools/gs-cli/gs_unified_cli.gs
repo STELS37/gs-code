@@ -1,7 +1,7 @@
 // Unified monolithic zero-libc gs CLI entrypoint (GS Core v2 Stage 1.4/2.1).
 // Aligned with tools/gs-cli/gs_main.gs: resolves O_NOFOLLOW-safe canonical CAS linker
-// (.gs-cache/cas/gs_chunk_cache.elf -> /usr/local/libexec/gs/gs_chunk_cache.elf) and
-// CAS build driver (.gs-cache/cas/gs_o32_cas_build.elf -> /usr/local/libexec/gs/gs_o32_cas_build.elf).
+// (.gs-cache/cas/gs_chunk_cache.elf -> <root>/local/libexec/gs/gs_chunk_cache.elf) and
+// CAS build driver (.gs-cache/cas/gs_o32_cas_build.elf -> <root>/local/libexec/gs/gs_o32_cas_build.elf).
 //
 // CLI modes:
 //   gs_unified_cli link <cache_dir> <manifest> <out_elf>

@@ -4,7 +4,7 @@
 //   - x86_64-linux-elf64  (162 B: _start calls sum_to with push rbp / mov rbp,rsp / pop rbp / ret frame + jg loop)
 //   - aarch64-linux-elf64 (184 B: _start bl sum_to with stp x29,x30 / mov x29,sp / ldp x29,x30 / ret frame + b.gt loop)
 //   - wasm32-mvp          (79 B:  WASM32 MVP exporting sum_to(i32)->i32 with block/loop/br_if structured loop)
-// Emits /tmp/gs_emit_sum_{x86_64_hi,x86_64_lo,aarch64_hi,aarch64_lo}.elf and /tmp/gs_emit_sum_wasm32.wasm.
+// Emits <tmp>/gs_emit_sum_{x86_64_hi,x86_64_lo,aarch64_hi,aarch64_lo}.elf and <tmp>/gs_emit_sum_wasm32.wasm.
 // Compile sequentially with nice -n 10 using --cli (preserves REPO_ELF_COUNT=7).
 
 /// Read unsigned byte from target emit buffer at offset.
@@ -417,7 +417,7 @@ fn temit_write_file(path:int, buf:int, n:int) -> int =
   let cl = sys_close(fd + (fs & 0)) in
   (nw == n && fs == 0 && cl == 0) ? 0 : (0 - 2);
 
-// "/tmp/gs_emit_sum_" (17 bytes)
+// "<tmp>/gs_emit_sum_" (17 bytes)
 /// [target emit] temit put prefix. Params: (p). Returns: int (negative/non-zero signals contract error).
 effect(mmap)
 fn temit_put_prefix(p:int) -> int =
@@ -491,7 +491,7 @@ fn temit_print_ok(out:int) -> int =
   let _i = temit_sb(out + (_h & 0), 18, 83) in let _j = temit_sb(out + (_i & 0), 19, 10) in
   sys_write(1, out + (_j & 0), 20);
 
-// "/tmp/gs_emit_afib_" (18 bytes)
+// "<tmp>/gs_emit_afib_" (18 bytes)
 /// [target emit] temit put afib prefix. Params: (p). Returns: int (negative/non-zero signals contract error).
 effect(mmap)
 fn temit_put_afib_prefix(p:int) -> int =

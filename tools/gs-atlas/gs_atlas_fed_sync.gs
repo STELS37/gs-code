@@ -7,7 +7,7 @@
 
 // Pure-GS Zero-Libc Federated Atlas Sync Core
 // Phase 3.2: GS-SSH-REPLACEMENT close final Python dependency (salt 226540..226549)
-// Standalone zero-libc W^X ELF64 core for /usr/local/bin/gs-atlas-fed-sync
+// Standalone zero-libc W^X ELF64 core for <root>/local/bin/gs-atlas-fed-sync
 // Handles GSFB1 deterministic bundle framing, FIPS 180-4 SHA-256 verification,
 // strict raw-32B/hex64(+LF/CRLF) mode-0600 token checks, and fail-closed execve of gs_fed_transport.elf (--pqc-handshake).
 // Single 1 MiB anonymous sys_mmap_rw arena, zero libc, zero brk, FD_DELTA=0.

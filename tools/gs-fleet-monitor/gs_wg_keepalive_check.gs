@@ -402,7 +402,7 @@ effect(mmap) fn wgk_copy_argv(dst: int, st: int, idx: int) -> int =
   let len = wgk_g32(st, 0) in
   (done == 1 && len > 0) ? (len + _dep) : ((0 - 1) + _dep);
 
-/// Write default salvage dir "/var/lib/server-storage-gc/workspace-salvage\0" into dst.
+/// Write default salvage dir "<root>/var-lib/server-storage-gc/workspace-salvage\0" into dst.
 effect(mmap) fn wgk_write_default_salvage_dir(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -569,7 +569,7 @@ effect(fs_rw, mmap) fn wgk_run_salvage_gate(ac: int) -> int =
 
 // =====================================================================
 // Pure-GS zero-libc read-only storage GC convergence (--storage-convergence)
-// Mirrors /opt/server-storage-gc/bin/exhaustive-convergence.py (Slice 1):
+// Mirrors <root>/server-storage-gc/bin/exhaustive-convergence.py (Slice 1):
 //   - 9 JSON inputs + exhaustive-convergence-track.json (read-only)
 //   - REQUIRED_ZERO_STREAK=3 sweep state machine
 //   - Compact sorted JSON summary on stdout; zero live writes
@@ -606,7 +606,7 @@ fn sc_is_targeted_scope(p:int, n:int) -> int =
   (n == 19 && buf_u64(p, 0) == 7234316355316638068 && buf_u64(p, 8) == 3276775978473516845 && wgk_ub(p, 16) == 114 && wgk_ub(p, 17) == 117 && wgk_ub(p, 18) == 110) ? 1 : 0;
 
 
-/// Writes default /var/lib/server-storage-gc path.
+/// Writes default <root>/var-lib/server-storage-gc path.
 effect(mmap)
 fn sc_w_def_dir(b:int, off:int) -> int =
   let u0 = buf_set_u64(b, off + 0, 7091318039309809199) in
@@ -2600,10 +2600,10 @@ effect(fs_rw, mmap) fn wgk_run_cw_gate(ac: int) -> int =
 // =========================================================================
 // Pure-GS zero-libc --peer-guard-gate (server-peer-guard.timer preflight,
 // 2880x/day). Read-only fail-closed checks:
-//   1. Inventory (/opt/server-guard/inventory.json) via
+//   1. Inventory (<root>/server-guard/inventory.json) via
 //      openat(AT_FDCWD, inv, O_RDONLY|O_NOFOLLOW|O_CLOEXEC, 0) + read(4096)
 //      + JSON object lead-byte sanity (reuses wgk_cw_is_json_obj).
-//   2. State (/var/lib/server-guard/state.json) via
+//   2. State (<root>/var-lib/server-guard/state.json) via
 //      openat(AT_FDCWD, stp, O_RDONLY|O_NOFOLLOW|O_CLOEXEC, 0):
 //      absent (-ENOENT) is allowed; symlink (-ELOOP) fails closed (rc=2);
 //      present invalid JSON fails closed (rc=3).
@@ -2692,7 +2692,7 @@ fn wgk_is_state_flag(idx: int) -> int =
    (cli_argv_byte(idx, 6) & 255) == 101 &&
    (cli_argv_byte(idx, 7) & 255) == 0) ? 1 : 0;
 
-/// Write default inventory "/opt/server-guard/inventory.json\0" (32 bytes).
+/// Write default inventory "<root>/server-guard/inventory.json\0" (32 bytes).
 effect(mmap) fn wgk_write_default_pg_inv(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let _z1 = buf_set_u64(dst, 8, 8241997879069271414) in
@@ -2701,7 +2701,7 @@ effect(mmap) fn wgk_write_default_pg_inv(dst: int) -> int =
   let _z4 = wgk_sb(dst, 32, 0) in
   32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
-/// Write default state "/var/lib/server-guard/state.json\0" (32 bytes).
+/// Write default state "<root>/var-lib/server-guard/state.json\0" (32 bytes).
 effect(mmap) fn wgk_write_default_pg_state(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3094,7 +3094,7 @@ effect(fs_rw, mmap) fn wgk_run_fa_gate(ac: int) -> int =
 // =========================================================================
 // Mode: --cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]
 // Read-only zero-libc preflight for cfvpn-publish.timer (1,440x/day):
-//   1. Opens host-file (default /opt/cfvpn/client-host.txt) with O_NOFOLLOW
+//   1. Opens host-file (default <root>/cfvpn/client-host.txt) with O_NOFOLLOW
 //      and checks it contains a non-empty hostname (dot-bearing ASCII token).
 //   2. Optionally opens endpoint (default /var/www/html/vpn/cf_endpoint.json)
 //      with O_NOFOLLOW: absent (-ENOENT) is allowed; symlink (-ELOOP) fails
@@ -3193,7 +3193,7 @@ fn wgk_is_endpoint_flag(idx: int) -> int =
    (cli_argv_byte(idx, 9) & 255) == 116 &&
    (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
-/// Write default host-file "/opt/cfvpn/client-host.txt\0" (26 bytes).
+/// Write default host-file "<root>/cfvpn/client-host.txt\0" (26 bytes).
 effect(mmap) fn wgk_write_default_cf_host(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 8531615599568121647) in
   let _z1 = buf_set_u64(dst, 8, 7954880231061286512) in
@@ -3340,9 +3340,9 @@ effect(fs_rw, mmap) fn wgk_run_cf_gate(ac: int) -> int =
 // =========================================================================
 // Mode: --mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]
 // Read-only zero-libc preflight for slteshka-mail-gateway-standby.timer (2,880x/day):
-//   1. Opens state-dir (default /var/lib/slteshka-mail-availability) with
+//   1. Opens state-dir (default <root>/var-lib/slteshka-mail-availability) with
 //      O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC (720896).
-//   2. Optionally opens status (default /var/lib/slteshka-mail-availability/status.json)
+//   2. Optionally opens status (default <root>/var-lib/slteshka-mail-availability/status.json)
 //      with O_RDONLY|O_NOFOLLOW|O_CLOEXEC (655360): absent (-ENOENT) is allowed;
 //      symlink (-ELOOP) fails closed (rc=2); present invalid JSON fails closed (rc=3).
 //
@@ -3435,7 +3435,7 @@ fn wgk_is_status_flag(idx: int) -> int =
    (cli_argv_byte(idx, 7) & 255) == 115 &&
    (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
-/// Write default state-dir "/var/lib/slteshka-mail-availability\0" (35 bytes).
+/// Write default state-dir "<root>/var-lib/slteshka-mail-availability\0" (35 bytes).
 effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _z1 = buf_set_u64(dst, 8, 7739562839218352943) in
@@ -3444,7 +3444,7 @@ effect(mmap) fn wgk_write_default_ms_dir(dst: int) -> int =
   let _z4 = wgk_sb(dst, 32, 105) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 121) + wgk_sb(dst, 35, 0) in
   35 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
-/// Write default status "/var/lib/slteshka-mail-availability/status.json\0" (47 bytes).
+/// Write default status "<root>/var-lib/slteshka-mail-availability/status.json\0" (47 bytes).
 effect(mmap) fn wgk_write_default_ms_status(dst: int) -> int =
   let _0 = wgk_write_default_ms_dir(dst) in
   let _1 = wgk_sb(dst, 35, 47) + wgk_sb(dst, 36, 115) + wgk_sb(dst, 37, 116) + wgk_sb(dst, 38, 97) in
@@ -3633,7 +3633,7 @@ fn wgk_is_pa_access_flag(idx: int) -> int =
    (cli_argv_byte(idx, 13) & 255) == 101 &&
    (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
 
-/// Write default /var/lib/server-guard/access-grants.json (40 bytes).
+/// Write default <root>/var-lib/server-guard/access-grants.json (40 bytes).
 effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
   let _z0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _z1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4433,7 +4433,7 @@ fn wgk_is_ei_cfg_flag(idx: int) -> int =
 fn wgk_is_ei_shl_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 104 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 110 && (cli_argv_byte(idx, 10) & 255) == 107 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
 
-/// Write default path /opt/cfvpn/reality-server.json.
+/// Write default path <root>/cfvpn/reality-server.json.
 effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8531615599568121647) +
   buf_set_u64(p, 8, 7596553759802486384) +
@@ -4447,7 +4447,7 @@ effect(fs_rw) fn wgk_write_default_ei_cfg(p: int) -> int =
   wgk_sb(p, 30, 0) in
   30 + (_w & 0);
 
-/// Write default path /opt/cfvpn/reality-grpc-sharelink-de2.txt.
+/// Write default path <root>/cfvpn/reality-grpc-sharelink-de2.txt.
 effect(fs_rw) fn wgk_write_default_ei_shl(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8531615599568121647) +
   buf_set_u64(p, 8, 7596553759802486384) +
@@ -4458,7 +4458,7 @@ effect(fs_rw) fn wgk_write_default_ei_shl(p: int) -> int =
   wgk_sb(p, 41, 0) in
   41 + (_w & 0);
 
-/// Write default path /var/lib/myvpn/emergency-ingresses.json.
+/// Write default path <root>/var-lib/myvpn/emergency-ingresses.json.
 effect(fs_rw) fn wgk_write_default_ei_st(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 7291167751039184175) +
@@ -4609,7 +4609,7 @@ fn wgk_is_scn_selftest(idx: int) -> int =
 fn wgk_is_scn_rep_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
-/// Write default path /opt/mcp-webagents/current/scripts/production-validate.py.
+/// Write default path <root>/mcp-webagents/current/scripts/production-validate.py.
 effect(fs_rw) fn wgk_write_default_scn_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8098436605526699823) +
   buf_set_u64(p, 8, 7954877984780154669) +
@@ -4622,7 +4622,7 @@ effect(fs_rw) fn wgk_write_default_scn_scr(p: int) -> int =
   wgk_sb(p, 57, 0) in
   57 + (_w & 0);
 
-/// Write default path /var/lib/mcp-webagents/monitoring/session-continuity.json.
+/// Write default path <root>/var-lib/mcp-webagents/monitoring/session-continuity.json.
 effect(fs_rw) fn wgk_write_default_scn_rep(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 7090204225407511855) +
@@ -4737,7 +4737,7 @@ fn wgk_is_dg_pol_flag(idx: int) -> int =
 fn wgk_is_dg_wrp_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 119 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 112 && (cli_argv_byte(idx, 6) & 255) == 112 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 114 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
-/// Write default path /opt/server-storage-gc/bin/docker-gc.py.
+/// Write default path <root>/server-storage-gc/bin/docker-gc.py.
 effect(fs_rw) fn wgk_write_default_dg_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8243121340625743663) +
   buf_set_u64(p, 8, 8245937480771200374) +
@@ -4746,7 +4746,7 @@ effect(fs_rw) fn wgk_write_default_dg_scr(p: int) -> int =
   buf_set_u64(p, 32, 34181816720502130) in
   39 + (_w & 0);
 
-/// Write default path /opt/server-storage-gc/policy.yaml.
+/// Write default path <root>/server-storage-gc/policy.yaml.
 effect(fs_rw) fn wgk_write_default_dg_pol(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8243121340625743663) +
   buf_set_u64(p, 8, 8245937480771200374) +
@@ -4757,7 +4757,7 @@ effect(fs_rw) fn wgk_write_default_dg_pol(p: int) -> int =
   wgk_sb(p, 34, 0) in
   34 + (_w & 0);
 
-/// Write default path /opt/server-storage-gc/bin/heavy-lock-run.py.
+/// Write default path <root>/server-storage-gc/bin/heavy-lock-run.py.
 effect(fs_rw) fn wgk_write_default_dg_wrp(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8243121340625743663) +
   buf_set_u64(p, 8, 8245937480771200374) +
@@ -4879,7 +4879,7 @@ fn wgk_is_sgc_selftest(idx: int) -> int =
 
 /// Match --status CLI flag.
 
-/// Write default path /opt/server-storage-gc/bin/gc.py.
+/// Write default path <root>/server-storage-gc/bin/gc.py.
 effect(fs_rw) fn wgk_write_default_sgc_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8243121340625743663) +
   buf_set_u64(p, 8, 8245937480771200374) +
@@ -4888,7 +4888,7 @@ effect(fs_rw) fn wgk_write_default_sgc_scr(p: int) -> int =
   wgk_sb(p, 32, 0) in
   32 + (_w & 0);
 
-/// Write default path /var/lib/server-storage-gc/status.json.
+/// Write default path <root>/var-lib/server-storage-gc/status.json.
 effect(fs_rw) fn wgk_write_default_sgc_sta(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 3274791438451569455) +
@@ -5034,7 +5034,7 @@ effect(fs_rw) fn wgk_write_default_lw_scr(p: int) -> int =
   wgk_sb(p, 59, 0) in
   59 + (_w & 0);
 
-/// Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.json.
+/// Write default path <root>/var-lib/globalsystem-android-hub/metrics/lmkd_watchdog.json.
 effect(fs_rw) fn wgk_write_default_lw_json(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 8317129687250528047) +
@@ -5050,7 +5050,7 @@ effect(fs_rw) fn wgk_write_default_lw_json(p: int) -> int =
   wgk_sb(p, 60, 0) in
   60 + (_w & 0);
 
-/// Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.prom.
+/// Write default path <root>/var-lib/globalsystem-android-hub/metrics/lmkd_watchdog.prom.
 effect(fs_rw) fn wgk_write_default_lw_prom(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 8317129687250528047) +
@@ -5211,7 +5211,7 @@ effect(fs_rw) fn wgk_write_default_mh_up(p: int) -> int =
   wgk_sb(p, 44, 0) in
   44 + (_w & 0);
 
-/// Write default path /opt/mcp-webagents/current/deploy/nginx/mcp-webagents-upstream.conf.
+/// Write default path <root>/mcp-webagents/current/deploy/nginx/mcp-webagents-upstream.conf.
 effect(fs_rw) fn wgk_write_default_mh_tpl(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8098436605526699823) +
   buf_set_u64(p, 8, 7954877984780154669) +
@@ -5457,7 +5457,7 @@ fn wgk_is_sw_ru1_flag(idx: int) -> int =
 fn wgk_is_sw_ru2_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 50 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 102 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
-/// Write default path /opt/server-guard/linux/spaceweb_recovery.py.
+/// Write default path <root>/server-guard/linux/spaceweb_recovery.py.
 effect(fs_rw) fn wgk_write_default_sw_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8243121340625743663) +
   buf_set_u64(p, 8, 8241997879069271414) +
@@ -5647,7 +5647,7 @@ effect(fs_rw) fn wgk_write_default_mm_rt(p: int) -> int =
   wgk_sb(p, 38, 0) in
   38 + (_w & 0);
 
-/// Write default path /var/tmp/mcp-webagents/audit.
+/// Write default path <tmp>/mcp-webagents/audit.
 effect(fs_rw) fn wgk_write_default_mm_au(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8101259051840665135) +
   buf_set_u64(p, 8, 7090204225407511855) +
@@ -5671,7 +5671,7 @@ effect(fs_rw) fn wgk_write_default_mm_hs(p: int) -> int =
   wgk_sb(p, 28, 0) in
   28 + (_w & 0);
 
-/// Write default path /var/tmp/mcp-webagents/state-index.
+/// Write default path <tmp>/mcp-webagents/state-index.
 effect(fs_rw) fn wgk_write_default_mm_sq(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8101259051840665135) +
   buf_set_u64(p, 8, 7090204225407511855) +
@@ -5833,23 +5833,23 @@ effect(mmap) fn fw_is_gate(idx:int) -> int = (wgk_ub(cli_argv_ptr(idx),0)==45 &&
 /// Return 1 when argv[idx] equals --fleet-wrapper-parity-gate-selftest.
 effect(mmap) fn fw_is_selftest(idx:int) -> int = (wgk_ub(cli_argv_ptr(idx),0)==45 && wgk_ub(cli_argv_ptr(idx),1)==45 && wgk_ub(cli_argv_ptr(idx),2)==102 && wgk_ub(cli_argv_ptr(idx),3)==108 && wgk_ub(cli_argv_ptr(idx),4)==101 && wgk_ub(cli_argv_ptr(idx),5)==101 && wgk_ub(cli_argv_ptr(idx),6)==116 && wgk_ub(cli_argv_ptr(idx),7)==45 && wgk_ub(cli_argv_ptr(idx),8)==119 && wgk_ub(cli_argv_ptr(idx),9)==114 && wgk_ub(cli_argv_ptr(idx),10)==97 && wgk_ub(cli_argv_ptr(idx),11)==112 && wgk_ub(cli_argv_ptr(idx),12)==112 && wgk_ub(cli_argv_ptr(idx),13)==101 && wgk_ub(cli_argv_ptr(idx),14)==114 && wgk_ub(cli_argv_ptr(idx),15)==45 && wgk_ub(cli_argv_ptr(idx),16)==112 && wgk_ub(cli_argv_ptr(idx),17)==97 && wgk_ub(cli_argv_ptr(idx),18)==114 && wgk_ub(cli_argv_ptr(idx),19)==105 && wgk_ub(cli_argv_ptr(idx),20)==116 && wgk_ub(cli_argv_ptr(idx),21)==121 && wgk_ub(cli_argv_ptr(idx),22)==45 && wgk_ub(cli_argv_ptr(idx),23)==103 && wgk_ub(cli_argv_ptr(idx),24)==97 && wgk_ub(cli_argv_ptr(idx),25)==116 && wgk_ub(cli_argv_ptr(idx),26)==101 && wgk_ub(cli_argv_ptr(idx),27)==45 && wgk_ub(cli_argv_ptr(idx),28)==115 && wgk_ub(cli_argv_ptr(idx),29)==101 && wgk_ub(cli_argv_ptr(idx),30)==108 && wgk_ub(cli_argv_ptr(idx),31)==102 && wgk_ub(cli_argv_ptr(idx),32)==116 && wgk_ub(cli_argv_ptr(idx),33)==101 && wgk_ub(cli_argv_ptr(idx),34)==115 && wgk_ub(cli_argv_ptr(idx),35)==116 && wgk_ub(cli_argv_ptr(idx),36)==0) ? 1 : 0;
 
-/// Write literal '/usr/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
+/// Write literal '<root>/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
 effect(mmap) fn fw_s_e1(d:int) -> int =
   buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8030051668088218975) + buf_set_u64(d,32,8241997879908265577) + buf_set_u64(d, 38, 28829629450318433) + (46 & 0);
 
-/// Write literal '/usr/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
+/// Write literal '<root>/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
 effect(mmap) fn fw_s_e2(d:int) -> int =
   buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,7881145851763779167) + buf_set_u64(d,32,6878249410248666721) + buf_set_u64(d, 39, 28829629450250079) + (47 & 0);
 
-/// Write literal '/usr/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
+/// Write literal '<root>/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
 effect(mmap) fn fw_s_e3(d:int) -> int =
   buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,6875982256061903967) + buf_set_u64(d,32,7954880231166403954) + buf_set_u64(d,40,8388346236261852515) + buf_set_u64(d, 45, 28829629451364708) + (53 & 0);
 
-/// Write literal '/usr/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
+/// Write literal '<root>/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
 effect(mmap) fn fw_s_e4(d:int) -> int =
   buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8098991016732227423) + buf_set_u64(d,32,7521960692021816417) + buf_set_u64(d,40,28829629450773349) + (48 & 0);
 
-/// Write literal '/usr/local/libexec/gs/mesh_heartbeat.elf' into buffer d.
+/// Write literal '<root>/local/libexec/gs/mesh_heartbeat.elf' into buffer d.
 effect(mmap) fn fw_s_e5(d:int) -> int =
   buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,7308549942991086437) + buf_set_u64(d,24,8390876143915329651) + buf_set_u64(d,32,7380385139548841314) + buf_set_byte(d,40,0) + (41 & 0);
 
@@ -6389,7 +6389,7 @@ effect(fs_rw) fn wgk_wr_drm_mem(p: int) -> int =
   wgk_sb(p, 13, 0) in
   13 + (_w & 0);
 
-/// Write default /var/lib/private/slteshka-dev-resource-monitor path.
+/// Write default <root>/var-lib/private/slteshka-dev-resource-monitor path.
 effect(fs_rw) fn wgk_wr_drm_std(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 7310575256332300335) +
@@ -6632,7 +6632,7 @@ effect(fs_rw) fn wgk_wr_dwb_scr(p: int) -> int =
   wgk_sb(p, 45, 0) in
   45 + (_w & 0);
 
-/// Write default /opt/myvpn_gateway_bridge path.
+/// Write default <root>/myvpn_gateway_bridge path.
 effect(fs_rw) fn wgk_wr_dwb_wrk(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8536974619241901871) +
   buf_set_u64(p, 8, 8603410624856157808) +
@@ -6665,7 +6665,7 @@ effect(fs_rw) fn wgk_wr_leg_scr(p: int) -> int =
   wgk_sb(p, 46, 0) in
   46 + (_w & 0);
 
-/// Write default /usr/local/lib/myvpn/egress path.
+/// Write default <root>/local/lib/myvpn/egress path.
 effect(fs_rw) fn wgk_wr_leg_egr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 7867615278965681249) +
@@ -6880,7 +6880,7 @@ fn wgk_is_vr_pf(idx: int) -> int =
 fn wgk_is_vr_pf_st(idx: int) -> int =
   (wgk_is_vr_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 11) == 1) ? 1 : 0;
 
-/// Write default /opt/vpn-gateway-relay/relay_fixed.py path.
+/// Write default <root>/vpn-gateway-relay/relay_fixed.py path.
 effect(fs_rw) fn wgk_wr_vgr_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7957990487752732463) +
   buf_set_u64(p, 8, 8746403228958156589) +
@@ -6894,7 +6894,7 @@ effect(fs_rw) fn wgk_wr_vgr_scr(p: int) -> int =
   wgk_sb(p, 37, 0) in
   37 + (_w & 0);
 
-/// Write default /opt/vpn-gateway-relay path.
+/// Write default <root>/vpn-gateway-relay path.
 effect(fs_rw) fn wgk_wr_vgr_wrk(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7957990487752732463) +
   buf_set_u64(p, 8, 8746403228958156589) +
@@ -6907,7 +6907,7 @@ effect(fs_rw) fn wgk_wr_vgr_wrk(p: int) -> int =
   wgk_sb(p, 22, 0) in
   22 + (_w & 0);
 
-/// Write default /opt/vpn-relay/relay_server.py path.
+/// Write default <root>/vpn-relay/relay_server.py path.
 effect(fs_rw) fn wgk_wr_vr_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7957990487752732463) +
   buf_set_u64(p, 8, 8227928503566561837) +
@@ -6921,7 +6921,7 @@ effect(fs_rw) fn wgk_wr_vr_scr(p: int) -> int =
   wgk_sb(p, 30, 0) in
   30 + (_w & 0);
 
-/// Write default /opt/vpn-relay path.
+/// Write default <root>/vpn-relay path.
 effect(fs_rw) fn wgk_wr_vr_wrk(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7957990487752732463) +
   wgk_sb(p, 8, 45) +
@@ -7141,7 +7141,7 @@ fn wgk_is_trw_pf_st(idx: int) -> int =
 fn wgk_is_trw_wg_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 119 && (cli_argv_byte(idx, 3) & 255) == 103 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 100 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
 
-/// Write default /usr/local/lib/myvpn/egress/fi1_socks.py path.
+/// Write default <root>/local/lib/myvpn/egress/fi1_socks.py path.
 effect(fs_rw) fn wgk_wr_fi1_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 7867615278965681249) +
@@ -7418,7 +7418,7 @@ fn wgk_is_dws_pol_flag(idx: int) -> int =
 fn wgk_is_dws_bin_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 98 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 0) ? 1 : 0;
 
-/// Write default /opt/global-system-sms-delivery/delivery.py path.
+/// Write default <root>/global-system-sms-delivery/delivery.py path.
 effect(fs_rw) fn wgk_wr_sd_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8028905689209401135) +
   buf_set_u64(p, 8, 8391184066311643490) +
@@ -7431,7 +7431,7 @@ effect(fs_rw) fn wgk_wr_sd_scr(p: int) -> int =
   wgk_sb(p, 43, 0) in
   43 + (_w & 0);
 
-/// Write default /opt/global-system-sms-delivery path.
+/// Write default <root>/global-system-sms-delivery path.
 effect(fs_rw) fn wgk_wr_sd_dir(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8028905689209401135) +
   buf_set_u64(p, 8, 8391184066311643490) +
@@ -7439,7 +7439,7 @@ effect(fs_rw) fn wgk_wr_sd_dir(p: int) -> int =
   buf_set_u64(p, 24, 34184252285873253) in
   31 + (_w & 0);
 
-/// Write default /opt/global-system-sms/ingest.py path.
+/// Write default <root>/global-system-sms/ingest.py path.
 effect(fs_rw) fn wgk_wr_si_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8028905689209401135) +
   buf_set_u64(p, 8, 8391184066311643490) +
@@ -7448,7 +7448,7 @@ effect(fs_rw) fn wgk_wr_si_scr(p: int) -> int =
   wgk_sb(p, 32, 0) in
   32 + (_w & 0);
 
-/// Write default /opt/global-system-sms path.
+/// Write default <root>/global-system-sms path.
 effect(fs_rw) fn wgk_wr_si_dir(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8028905689209401135) +
   buf_set_u64(p, 8, 8391184066311643490) +
@@ -7461,7 +7461,7 @@ effect(fs_rw) fn wgk_wr_si_dir(p: int) -> int =
   wgk_sb(p, 22, 0) in
   22 + (_w & 0);
 
-/// Write default /usr/local/libexec/myvpn-client-egress-broker path.
+/// Write default <root>/local/libexec/myvpn-client-egress-broker path.
 effect(fs_rw) fn wgk_wr_ceb_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 8675448462125263969) +
@@ -7476,7 +7476,7 @@ effect(fs_rw) fn wgk_wr_ceb_scr(p: int) -> int =
   wgk_sb(p, 45, 0) in
   45 + (_w & 0);
 
-/// Write default /var/lib/myvpn-fleet/snapshot.json path.
+/// Write default <root>/var-lib/myvpn-fleet/snapshot.json path.
 effect(fs_rw) fn wgk_wr_ceb_snap(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7091318039309809199) +
   buf_set_u64(p, 8, 7362662395123690799) +
@@ -7495,7 +7495,7 @@ effect(fs_rw) fn wgk_wr_ceb_run(p: int) -> int =
   wgk_sb(p, 24, 0) in
   24 + (_w & 0);
 
-/// Write default /usr/local/libexec/myvpn-direct-ws-render path.
+/// Write default <root>/local/libexec/myvpn-direct-ws-render path.
 effect(fs_rw) fn wgk_wr_dws_ren(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 8675448462125263969) +
@@ -7523,7 +7523,7 @@ effect(fs_rw) fn wgk_wr_dws_pol(p: int) -> int =
   wgk_sb(p, 61, 0) in
   61 + (_w & 0);
 
-/// Write default /usr/local/bin/sing-box path.
+/// Write default <root>/local/bin/sing-box path.
 effect(fs_rw) fn wgk_wr_dws_bin(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 8299974037165010017) +
@@ -7913,7 +7913,7 @@ fn wgk_is_gcp_pf(idx: int) -> int =
 fn wgk_is_gcp_pf_st(idx: int) -> int =
   (wgk_is_gcp_pf_pfx(idx) == 1 && wgk_is_pf_st_tail(idx, 15) == 1) ? 1 : 0;
 
-/// Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_telegram_worker.py path.
+/// Write default <root>/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_telegram_worker.py path.
 effect(fs_rw) fn wgk_wr_crt_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7453294859394248495) +
   buf_set_u64(p, 8, 7867070994894320489) +
@@ -7937,7 +7937,7 @@ effect(fs_rw) fn wgk_wr_crt_scr(p: int) -> int =
   wgk_sb(p, 138, 0) in
   138 + (_w & 0);
 
-/// Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared path.
+/// Write default <root>/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared path.
 effect(fs_rw) fn wgk_wr_crt_dir(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7453294859394248495) +
   buf_set_u64(p, 8, 7867070994894320489) +
@@ -8026,7 +8026,7 @@ effect(fs_rw) fn wgk_wr_ucc_bin(p: int) -> int =
   wgk_sb(p, 13, 0) in
   13 + (_w & 0);
 
-/// Write default /opt/gs-chat-proxy/server.js path.
+/// Write default <root>/gs-chat-proxy/server.js path.
 effect(fs_rw) fn wgk_wr_gcp_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 3275074807543131951) +
   buf_set_u64(p, 8, 8030604426083395683) +
@@ -8038,7 +8038,7 @@ effect(fs_rw) fn wgk_wr_gcp_scr(p: int) -> int =
   wgk_sb(p, 28, 0) in
   28 + (_w & 0);
 
-/// Write default /opt/gs-chat-proxy path.
+/// Write default <root>/gs-chat-proxy path.
 effect(fs_rw) fn wgk_wr_gcp_dir(p: int) -> int =
   let _w = buf_set_u64(p, 0, 3275074807543131951) +
   buf_set_u64(p, 8, 8030604426083395683) +
@@ -8047,7 +8047,7 @@ effect(fs_rw) fn wgk_wr_gcp_dir(p: int) -> int =
   wgk_sb(p, 18, 0) in
   18 + (_w & 0);
 
-/// Write default /opt/gs-chat-node/node path.
+/// Write default <root>/gs-chat-node/node path.
 effect(fs_rw) fn wgk_wr_gcp_bin(p: int) -> int =
   let _w = buf_set_u64(p, 0, 3275074807543131951) +
   buf_set_u64(p, 8, 7237124267712800867) +
@@ -8475,7 +8475,7 @@ effect(fs_rw) fn wgk_wr_tlb_work(p: int) -> int =
   wgk_sb(p, 30, 0) in
   30 + (_w & 0);
 
-/// Write default /usr/local/lib/myvpn/egress/provider_warp_namespace.py path.
+/// Write default <root>/local/lib/myvpn/egress/provider_warp_namespace.py path.
 effect(fs_rw) fn wgk_wr_pwn_scr(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 7867615278965681249) +
@@ -8492,7 +8492,7 @@ effect(fs_rw) fn wgk_wr_pwn_scr(p: int) -> int =
   wgk_sb(p, 54, 0) in
   54 + (_w & 0);
 
-/// Write default /usr/local/lib/myvpn/egress path.
+/// Write default <root>/local/lib/myvpn/egress path.
 effect(fs_rw) fn wgk_wr_pwn_dir(p: int) -> int =
   let _w = buf_set_u64(p, 0, 7165064483209180463) +
   buf_set_u64(p, 8, 7867615278965681249) +

@@ -5,7 +5,7 @@ import "std/slice.gs"
 // Prevents 7s restart-loop churn against GitHub API when Runner.Listener is deprecated (v2.337.0).
 // Modes:
 //   --selftest
-//   (no args)     -> canonical /opt/actions-runner/jit-myvpn-ci/bin/Runner.Listener.deps.json
+//   (no args)     -> canonical <root>/actions-runner/jit-myvpn-ci/bin/Runner.Listener.deps.json
 //   <deps_json>   -> explicit Runner.Listener.deps.json path (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=RUNNER_DEPRECATED/DRIFT, 2=IO_ERR/ARGS_ERR.
 

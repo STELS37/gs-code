@@ -1,6 +1,6 @@
 // std/gs_cli_router.gs — Phase 1 unified multicall `gs` CLI router (pure-GS, zero-libc).
 // Zero duplicate functions across std/*.gs, <= 6 parameters per function.
-// Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
+// Compiled & tested in <tmp>/ only (Phase 0 moratorium: 0 .elf in Git).
 
 // ---- Canonical 12 subcommands of unified `gs` ----
 /// CLI subcommand router: gs cli cmd build. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

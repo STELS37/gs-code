@@ -38,7 +38,7 @@ effect(mmap) fn mc_eq6(p:int, a:int, b:int, c:int, d:int, ef:int) -> int =
 effect(mmap) fn mc_eq7(p:int, a:int, b:int, c:int, de:int, fg:int) -> int =
   mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == c && mc_ub(p, 3) == ((de >> 8) & 255) && mc_ub(p, 4) == (de & 255) && mc_ub(p, 5) == ((fg >> 8) & 255) && mc_ub(p, 6) == (fg & 255) && mc_ub(p, 7) == 0 ? 1 : 0;
 
-/// Writes path /usr/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
 effect(mmap) fn mc_p_ctl(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -52,7 +52,7 @@ effect(mmap) fn mc_p_ctl(dst:int) -> int =
   let c9 = 0 in
   36 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
 effect(mmap) fn mc_p_hook(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -66,7 +66,7 @@ effect(mmap) fn mc_p_hook(dst:int) -> int =
   let c9 = 0 in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_o32_backend.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_o32_backend.elf into dst and returns length.
 effect(mmap) fn mc_p_emit(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -81,7 +81,7 @@ effect(mmap) fn mc_p_emit(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_chunk_cache.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_chunk_cache.elf into dst and returns length.
 effect(mmap) fn mc_p_link(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -96,7 +96,7 @@ effect(mmap) fn mc_p_link(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_atlas.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_atlas.elf into dst and returns length.
 effect(mmap) fn mc_p_atlas(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -109,7 +109,7 @@ effect(mmap) fn mc_p_atlas(dst:int) -> int =
   let c8 = buf_set_u64(dst, 32, 26220) in
   34 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_auto_seccomp.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_auto_seccomp.elf into dst and returns length.
 effect(mmap) fn mc_p_seccomp(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -124,7 +124,7 @@ effect(mmap) fn mc_p_seccomp(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 102) + buf_set_byte(dst, 41, 0) in
   41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_vpn_44_verify.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_vpn_44_verify.elf into dst and returns length.
 effect(mmap) fn mc_p_vpn(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -139,7 +139,7 @@ effect(mmap) fn mc_p_vpn(dst:int) -> int =
   let c10 = buf_set_u64(dst, 40, 26220) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_blind_arena_gate.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_blind_arena_gate.elf into dst and returns length.
 effect(mmap) fn mc_p_arena(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -155,7 +155,7 @@ effect(mmap) fn mc_p_arena(dst:int) -> int =
   let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
-/// Writes path /usr/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
 effect(mmap) fn mc_p_chaos(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -170,7 +170,7 @@ effect(mmap) fn mc_p_chaos(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_o32_cas_build.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_o32_cas_build.elf into dst and returns length.
 effect(mmap) fn mc_p_build(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -185,7 +185,7 @@ effect(mmap) fn mc_p_build(dst:int) -> int =
   let c10 = buf_set_u64(dst, 40, 26220) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_typed_ir_f32_3way.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_typed_ir_f32_3way.elf into dst and returns length.
 effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -201,7 +201,7 @@ effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c11 = 0 in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
-/// Writes path /usr/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
 effect(mmap) fn mc_p_bridge(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -216,7 +216,7 @@ effect(mmap) fn mc_p_bridge(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 0) in
   40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/pqc_vpn_udp_live.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/pqc_vpn_udp_live.elf into dst and returns length.
 effect(mmap) fn mc_p_vpnlive(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -231,7 +231,7 @@ effect(mmap) fn mc_p_vpnlive(dst:int) -> int =
   let c10 = buf_set_u64(dst, 40, 26220) in
   42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_game_60fps_exam.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_game_60fps_exam.elf into dst and returns length.
 effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -247,7 +247,7 @@ effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c11 = 0 in
   44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
 effect(mmap) fn mc_p_evolve(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -263,7 +263,7 @@ effect(mmap) fn mc_p_evolve(dst:int) -> int =
   let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
 effect(mmap) fn mc_p_gc(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -279,7 +279,7 @@ effect(mmap) fn mc_p_gc(dst:int) -> int =
   let c11 = 0 in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
 effect(mmap) fn mc_p_deps(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -294,7 +294,7 @@ effect(mmap) fn mc_p_deps(dst:int) -> int =
   let c10 = buf_set_byte(dst, 40, 102) + buf_set_byte(dst, 41, 0) in
   41 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/pqc_vpn_tun_probe.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/pqc_vpn_tun_probe.elf into dst and returns length.
 effect(mmap) fn mc_p_tun(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -309,7 +309,7 @@ effect(mmap) fn mc_p_tun(dst:int) -> int =
   let c10 = buf_set_u64(dst, 40, 6712421) in
   43 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
-/// Writes path /usr/local/libexec/gs/gs_lsp.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/gs_lsp.elf into dst and returns length.
 effect(mmap) fn mc_p_lsp(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -322,7 +322,7 @@ effect(mmap) fn mc_p_lsp(dst:int) -> int =
   let c8 = buf_set_byte(dst, 32, 0) in
   32 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
 
-/// Writes path /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf into dst and returns length.
+/// Writes path <root>/local/libexec/gs/bootstrap/gs-seed.x86_64.elf into dst and returns length.
 effect(mmap) fn mc_p_seed(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -2503,7 +2503,7 @@ effect(mmap) fn mc_pocs_io_guard(mem:int) -> int =
 effect(mmap) fn mc_eq_flag_syncdir(p:int) -> int =
   (buf_u64(p, 0) == 7218535103879916845 && buf_u64(p, 3) == 32204026324151929) ? 1 : 0;
 
-/// Default /usr/local/libexec/gs path for fleet-direct-sync real I/O probe
+/// Default <root>/local/libexec/gs path for fleet-direct-sync real I/O probe
 effect(mmap) fn mc_io_fds_def_path(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in
   let c1 = 0 in
@@ -2710,7 +2710,7 @@ effect(mmap) fn mc_ahb_io_guard(mem:int) -> int =
 effect(mmap) fn mc_eq_flag_tmpdir(p:int) -> int =
   (buf_u64(p, 0) == 7594244832549416237 && buf_u64(p, 2) == 32204026325003636) ? 1 : 0;
 
-/// Default /tmp path for safe-cleanup real I/O probe
+/// Default <tmp> path for safe-cleanup real I/O probe
 effect(mmap) fn mc_io_sc_def_path(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 1886221359) in
   let c1 = 0 in

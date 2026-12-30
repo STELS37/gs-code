@@ -1,7 +1,7 @@
 import "std/slice.gs"
 // Pure-GS zero-libc restricted liveness witness for the four-node ServerGuard fleet.
 // Location: tools/gs-fleet-monitor/serverguard_witness.gs (outside std/ moratorium).
-// 100% parity with /usr/local/sbin/serverguard-witness (Python):
+// 100% parity with <root>/local/sbin/serverguard-witness (Python):
 //   SSH_ORIGINAL_COMMAND="heartbeat <node>" -> strict SSH_CONNECTION <-> SOURCE_IPV4S check
 //   SSH_ORIGINAL_COMMAND="probe <node>"     -> 2x protocol probes (22/80/443) + fail-closed JSON
 //   --selftest                              -> pure branch/schema/time/IP parity assertions
@@ -306,9 +306,9 @@ effect(mmap) fn sw_init_consts(b:int) -> int =
 // Helper to emit a cstr constant directly into arena at off using small byte appends
 // Paths:
 //   29248: "/proc/self/environ"
-//   29312: "/var/lib/serverguard-witness/heartbeats.json"
-//   29376: "/var/lib/serverguard-witness/heartbeats.lock"
-//   29440: "/var/lib/serverguard-witness/.heartbeats.gs.tmp"
+//   29312: "<root>/var-lib/serverguard-witness/heartbeats.json"
+//   29376: "<root>/var-lib/serverguard-witness/heartbeats.lock"
+//   29440: "<root>/var-lib/serverguard-witness/.heartbeats.gs.tmp"
 //   29504: "/usr/bin/openssl"
 //   29568: "SSH-"
 //   29584: "HTTP/"
@@ -481,7 +481,7 @@ effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
           let z1 = buf_set_u64(b, slot, 1) in let z2 = buf_set_u64(b, slot + 8, ep) in
           0 + ((z1 + z2) & 0)))));
 
-// Load state file /var/lib/serverguard-witness/heartbeats.json (returns 0=ok, -1=invalid)
+// Load state file <root>/var-lib/serverguard-witness/heartbeats.json (returns 0=ok, -1=invalid)
 /// Reads heartbeats.json from disk and populates all per-node state slots in buffer b.
 effect(mmap, openat, read, close) fn sw_load_state(b:int) -> int =
   let zc = sw_zero(b, 26688, 512) in let fd = sys_openat(0 - 100, b + 29312, 655360, 0) in
@@ -787,19 +787,19 @@ effect(mmap) fn sw_lit_pr_end(b:int, dst:int, pos:int) -> int =
   let p_u3 = sw_put_str_u64(b, dst, p_u2, 7020378893159965228, 8) in let p_u4 = sw_put_str_u64(b, dst, p_u3, 7957695011148363359, 8) in let p = sw_put_str_u64(b, dst, p_u4, 45050051106, 5) in
   p;
 
-/// Stores the '/var/lib/serverguard-witness/heartbeats.json' path literal in buffer b.
+/// Stores the '<root>/var-lib/serverguard-witness/heartbeats.json' path literal in buffer b.
 effect(mmap) fn sw_l_p_json(b:int) -> int =
   let o = 29312 in let p_u0 = sw_put_str_u64(b, o, 0, 7091318039309809199, 8) in let p_u1 = sw_put_str_u64(b, o, p_u0, 7454131892651389743, 8) in let p_u2 = sw_put_str_u64(b, o, p_u1, 8388366817796710773, 8) in
   let p_u3 = sw_put_str_u64(b, o, p_u2, 7018130147336480110, 8) in let p_u4 = sw_put_str_u64(b, o, p_u3, 3347146909728011378, 8) in let p = sw_put_str_u64(b, o, p_u4, 1852797802, 4) in
   buf_set_byte(b, o + p, 0) & 0;
 
-/// Stores the '/var/lib/serverguard-witness/.heartbeats.gs.tmp' path literal in buffer b.
+/// Stores the '<root>/var-lib/serverguard-witness/.heartbeats.gs.tmp' path literal in buffer b.
 effect(mmap) fn sw_l_p_tmp(b:int) -> int =
   let o = 29440 in let p_u0 = sw_put_str_u64(b, o, 0, 7091318039309809199, 8) in let p_u1 = sw_put_str_u64(b, o, p_u0, 7454131892651389743, 8) in let p_u2 = sw_put_str_u64(b, o, p_u1, 8388366817796710773, 8) in
   let p_u3 = sw_put_str_u64(b, o, p_u2, 7307141176743912814, 8) in let p_u4 = sw_put_str_u64(b, o, p_u3, 8319381499731538529, 8) in let p = sw_put_str_u64(b, o, p_u4, 31645543154542382, 7) in
   buf_set_byte(b, o + p, 0) & 0;
 
-/// Stores the '/var/lib/serverguard-witness/heartbeats.lock' path literal in buffer b.
+/// Stores the '<root>/var-lib/serverguard-witness/heartbeats.lock' path literal in buffer b.
 effect(mmap) fn sw_l_p_lock(b:int) -> int =
   let o = 29376 in let p_u0 = sw_put_str_u64(b, o, 0, 7091318039309809199, 8) in let p_u1 = sw_put_str_u64(b, o, p_u0, 7454131892651389743, 8) in let p_u2 = sw_put_str_u64(b, o, p_u1, 8388366817796710773, 8) in
   let p_u3 = sw_put_str_u64(b, o, p_u2, 7018130147336480110, 8) in let p_u4 = sw_put_str_u64(b, o, p_u3, 3347146909728011378, 8) in let p = sw_put_str_u64(b, o, p_u4, 1801678700, 4) in

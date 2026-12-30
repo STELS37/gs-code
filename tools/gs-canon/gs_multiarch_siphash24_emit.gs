@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // Spec vector: key=00..0f, msg=00..0e -> 0xa129ca6149be45e5 (LE e545be4961ca29a1).
 // Verifies GSE4 framed packet (29 B: "GSE4" + seq + len=15 + msg(15) + tag_le64(8)).
 // Emits x86_64 ELF64 (600 B, m=0..5), aarch64 ELF64 (752 B, m=0..5), and wasm32-mvp (1223 B):
-//   /tmp/gs_sip_x64_m{0..5}.elf, /tmp/gs_sip_a64_m{0..5}.elf, /tmp/gs_sip_w32.wasm
+//   <tmp>/gs_sip_x64_m{0..5}.elf, <tmp>/gs_sip_a64_m{0..5}.elf, <tmp>/gs_sip_w32.wasm
 // Modes: 0=valid (rc=0, e545be4961ca29a1), 1=1-bit flip (rc=41), 2=truncated (rc=42),
 //        3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

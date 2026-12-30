@@ -3644,7 +3644,7 @@ integration/native-mcp-zero-libc/gs_mcp_stdio.gs:212	ip_81	(b:int) -> int	-	Init
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:214	ip_82	(b:int) -> int	-	Initializes pool bytes at b+1968 (24 B): "ncremental_metrics\",\"des".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:216	ip_83	(b:int) -> int	-	Initializes pool bytes at b+1992 (24 B): "cription\":\"Run non-mutat".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:218	ip_84	(b:int) -> int	-	Initializes pool bytes at b+2016 (24 B): "ing incremental S1-S5 bu".
-integration/native-mcp-zero-libc/gs_mcp_stdio.gs:220	ip_85	(b:int) -> int	-	Initializes pool bytes at b+2040 (24 B): "ild metrics into /tmp vi".
+integration/native-mcp-zero-libc/gs_mcp_stdio.gs:220	ip_85	(b:int) -> int	-	Initializes pool bytes at b+2040 (24 B): "ild metrics into <tmp> vi".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:222	ip_86	(b:int) -> int	-	Initializes pool bytes at b+2064 (24 B): "a scripts/gs-incremental".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:224	ip_87	(b:int) -> int	-	Initializes pool bytes at b+2088 (24 B): "-build.sh\",\"inputSchema\"".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:226	ip_88	(b:int) -> int	-	Initializes pool bytes at b+2112 (24 B): ":{\"type\":\"object\",\"prope".
@@ -3683,9 +3683,9 @@ integration/native-mcp-zero-libc/gs_mcp_stdio.gs:290	ip_120	(b:int) -> int	-	Ini
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:292	ip_121	(b:int) -> int	-	Initializes pool bytes at b+2904 (24 B): "or.sh | scripts/gs-release".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:294	ip_122	(b:int) -> int	-	Initializes pool bytes at b+2928 (24 B): "-check.sh | scripts/gs-que".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:296	ip_123	(b:int) -> int	-	Initializes pool bytes at b+2952 (24 B): "ry.sh | scripts/gs-increme".
-integration/native-mcp-zero-libc/gs_mcp_stdio.gs:298	ip_124	(b:int) -> int	-	Initializes pool bytes at b+2976 (24 B): "ntal-build.sh | /tmp/gs-mc".
+integration/native-mcp-zero-libc/gs_mcp_stdio.gs:298	ip_124	(b:int) -> int	-	Initializes pool bytes at b+2976 (24 B): "ntal-build.sh | <tmp>/gs-mc".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:300	ip_125	(b:int) -> int	-	Initializes pool bytes at b+3000 (24 B): "p-inc-out.elf | --cache-di".
-integration/native-mcp-zero-libc/gs_mcp_stdio.gs:302	ip_126	(b:int) -> int	-	Initializes pool bytes at b+3024 (23 B): "r | /tmp/gs-mcp-inc-cache".
+integration/native-mcp-zero-libc/gs_mcp_stdio.gs:302	ip_126	(b:int) -> int	-	Initializes pool bytes at b+3024 (23 B): "r | <tmp>/gs-mcp-inc-cache".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:304	ip_127	(b:int) -> int	-	Initializes pool bytes at b+3048 (24 B): "--metrics | scripts/test-c".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:306	ip_128	(b:int) -> int	-	Initializes pool bytes at b+3072 (24 B): "ap-io-e2e.sh | examples/ca".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:308	ip_129	(b:int) -> int	-	Initializes pool bytes at b+3096 (24 B): "p-io-service/manifest.js".
@@ -3908,7 +3908,7 @@ integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1255	gsd_resolve_sock	(b:int,av
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1257	gsd_dispatch_state	(b:int,av:int,alen:int)->int	openat, read, close, proc	Probes whether gsd daemon socket is reachable and active.
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1259	gmsw16_gsd_mix64	(x:int)->int	-	64-bit integer mixing hash used for gsd authentication tags.
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1261	gsd_auth_tag	(key:int,chal:int,val:int)->int	-	Computes challenge-response auth tag from key, challenge, and value.
-integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1263	gsd_wr_key_path	(b:int)->int	-	Initializes pool bytes at b+403080 (22 B): "/var/lib/gsd/auth.key".
+integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1263	gsd_wr_key_path	(b:int)->int	-	Initializes pool bytes at b+403080 (22 B): "<root>/var-lib/gsd/auth.key".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1265	gsd_wr_prod_sock	(b:int)->int	-	Initializes pool bytes at b+397320 (18 B): "/run/gsd/gsd.sock".
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1267	gsd_resolve_status_sock	(b:int,av:int,alen:int)->int	-	Resolves gsd status Unix socket path from args or default.
 integration/native-mcp-zero-libc/gs_mcp_stdio.gs:1269	gsd_rx32_step	(b:int,i:int)->int	read	Iterate step reading 32-byte gsd health response frame.
@@ -12582,7 +12582,7 @@ selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1694	s
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1697	s1cd_lit_dc_j_d	(b:int) -> int	buf	Write string literal ","det":" (dc j d) into buffer and return length+1.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1700	s1cd_lit_dc_j_z	(b:int) -> int	buf	Write string literal ","zero_libc":" (dc j z) into buffer and return length+1.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1703	s1cd_lit_dc_j_s	(b:int) -> int	buf	Write string literal ","sha256":"" (dc j s) into buffer and return length+1.
-selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1706	s1cd_lit_boot_pfx	(b:int) -> int	buf	Write string literal "/tmp/gs-pure-boot-" (boot pfx) into buffer and return length+1.
+selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1706	s1cd_lit_boot_pfx	(b:int) -> int	buf	Write string literal "<tmp>/gs-pure-boot-" (boot pfx) into buffer and return length+1.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1710	s1cd_lit_gen1_name	(b:int) -> int	buf	Write string literal "gen1" (gen1 name) into buffer and return length+1.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1713	s1cd_lit_gen2_name	(b:int) -> int	buf	Write string literal "gen2" (gen2 name) into buffer and return length+1.
 selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs:1716	s1cd_lit_fp_ok	(b:int) -> int	buf	Write string literal "FIXED_POINT_OK " (fp ok) into buffer and return length+1.
@@ -12777,7 +12777,7 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:593	lit_dc_j
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:596	lit_dc_j_d	(b:int) -> int	buf	Writes literal ",\"det\":" (8 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:599	lit_dc_j_z	(b:int) -> int	buf	Writes literal ",\"zero_libc\":" (14 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:602	lit_dc_j_s	(b:int) -> int	buf	Writes literal ",\"sha256\":\"" (12 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:605	lit_boot_pfx	(b:int) -> int	buf	Writes literal "/tmp/gs-pure-boot-" (19 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:605	lit_boot_pfx	(b:int) -> int	buf	Writes literal "<tmp>/gs-pure-boot-" (19 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:608	lit_gen1_name	(b:int) -> int	buf	Writes literal "gen1" (5 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:611	lit_gen2_name	(b:int) -> int	buf	Writes literal "gen2" (5 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:614	lit_fp_ok	(b:int) -> int	buf	Writes literal "FIXED_POINT_OK " (16 bytes) into buffer b.
@@ -12859,7 +12859,7 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1308	bnd_pre
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1335	copy_nodep_step	(st:int, i:int, m:int, start_idx:int, argc:int) -> int	buf	Iterate step copying CLI args while stripping --dep flags.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1347	bnd_scan_flags_step	(st:int, i:int, av:int, n:int) -> int	buf	Iterate step scanning CLI args for bundle/mode/effect flags.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1368	bnd_append_auto_cli	(m:int, av:int, next_idx:int, use_bnd:int) -> int	buf	Appends automatic --cli flag when compiling a CLI target.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1413	v2_lit_dep_resolver_path	(b:int) -> int	buf	Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1413	v2_lit_dep_resolver_path	(b:int) -> int	buf	Writes literal "<root>/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1425	v2_lit_autodep_msg	(b:int) -> int	buf	Writes literal "AUTO_DEP: resolved " into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1434	v2_lit_autodep_suf	(b:int) -> int	buf	Writes literal " std/*.gs\n" into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1442	v2_run_dep_resolver	(m:int, srcp:int, obuf:int) -> int	buf, fork, execve, wait4, pipe2, dup2, read, close, exit_group	Runs dependency resolver ELF to discover missing source imports.
@@ -12921,7 +12921,7 @@ selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1931	lit_ver
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1934	lit_seed_path	(b:int) -> int	buf	Writes literal "bootstrap/gs-seed.x86_64.elf" (29 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1937	lit_cmd_run	(b:int) -> int	buf	Writes literal "run" (4 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1940	lit_cmd_test	(b:int) -> int	buf	Writes literal "test" (5 bytes) into buffer b.
-selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1943	lit_rt_pre	(b:int) -> int	buf	Writes literal "/tmp/gs_rt_" (11 bytes) into buffer b.
+selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1943	lit_rt_pre	(b:int) -> int	buf	Writes literal "<tmp>/gs_rt_" (11 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1946	lit_rt_suf	(b:int) -> int	buf	Writes literal ".elf" (5 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1949	lit_doc_t1	(b:int) -> int	buf	Writes literal "GS_DOCTOR=" (10 bytes) into buffer b.
 selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs:1952	lit_doc_t2	(b:int) -> int	buf	Writes literal " mode=self-contained seed_ok=" (29 bytes) into buffer b.
@@ -21657,14 +21657,14 @@ tests/multiarch_emit_harness.gs:31	mh_p2	(b:int, o:int, c0:int, c1:int) -> int	b
 tests/multiarch_emit_harness.gs:38	mh_p4	(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Writes 4 ASCII bytes at offset o and returns o + 4.
 tests/multiarch_emit_harness.gs:43	mh_p8	(b:int, o:int, w0:int, w1:int) -> int	buf	Writes 8 ASCII bytes at offset o and returns o + 8.
 tests/multiarch_emit_harness.gs:48	mh_pz	(b:int, o:int) -> int	buf	Writes null terminator at offset o and returns o.
-tests/multiarch_emit_harness.gs:53	mh_put_emit_pfx	(b:int) -> int	buf	Writes "/tmp/gs_emit_" prefix (13 bytes) at b.
-tests/multiarch_emit_harness.gs:61	mh_put_exec_pfx	(b:int) -> int	buf	Writes "/tmp/gs_exec_" prefix (13 bytes) at b.
-tests/multiarch_emit_harness.gs:69	mh_path_sum_a64	(b:int, is_hi:int) -> int	buf	Writes path "/tmp/gs_emit_sum_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
-tests/multiarch_emit_harness.gs:77	mh_path_afib_a64	(b:int, is_hi:int) -> int	buf	Writes path "/tmp/gs_emit_afib_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
-tests/multiarch_emit_harness.gs:87	mh_path_sum_w32	(b:int) -> int	buf	Writes path "/tmp/gs_emit_sum_wasm32.wasm".
-tests/multiarch_emit_harness.gs:97	mh_path_afib_w32	(b:int) -> int	buf	Writes path "/tmp/gs_emit_afib_wasm32.wasm".
-tests/multiarch_emit_harness.gs:105	mh_path_exec_a64	(b:int, is_65:int) -> int	buf	Writes path "/tmp/gs_exec_a64.elf" (is_65=0) or "/tmp/gs_exec_a65.elf" (is_65=1).
-tests/multiarch_emit_harness.gs:114	mh_path_exec_w32	(b:int, is_2:int) -> int	buf	Writes path "/tmp/gs_exec_slic1.wasm" (is_2=0) or "/tmp/gs_exec_slic2.wasm" (is_2=1).
+tests/multiarch_emit_harness.gs:53	mh_put_emit_pfx	(b:int) -> int	buf	Writes "<tmp>/gs_emit_" prefix (13 bytes) at b.
+tests/multiarch_emit_harness.gs:61	mh_put_exec_pfx	(b:int) -> int	buf	Writes "<tmp>/gs_exec_" prefix (13 bytes) at b.
+tests/multiarch_emit_harness.gs:69	mh_path_sum_a64	(b:int, is_hi:int) -> int	buf	Writes path "<tmp>/gs_emit_sum_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
+tests/multiarch_emit_harness.gs:77	mh_path_afib_a64	(b:int, is_hi:int) -> int	buf	Writes path "<tmp>/gs_emit_afib_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
+tests/multiarch_emit_harness.gs:87	mh_path_sum_w32	(b:int) -> int	buf	Writes path "<tmp>/gs_emit_sum_wasm32.wasm".
+tests/multiarch_emit_harness.gs:97	mh_path_afib_w32	(b:int) -> int	buf	Writes path "<tmp>/gs_emit_afib_wasm32.wasm".
+tests/multiarch_emit_harness.gs:105	mh_path_exec_a64	(b:int, is_65:int) -> int	buf	Writes path "<tmp>/gs_exec_a64.elf" (is_65=0) or "<tmp>/gs_exec_a65.elf" (is_65=1).
+tests/multiarch_emit_harness.gs:114	mh_path_exec_w32	(b:int, is_2:int) -> int	buf	Writes path "<tmp>/gs_exec_slic1.wasm" (is_2=0) or "<tmp>/gs_exec_slic2.wasm" (is_2=1).
 tests/multiarch_emit_harness.gs:121	mh_read_file	(path:int, buf:int, cap:int) -> int	openat,read,close	Reads up to cap bytes from path into buf; returns bytes read or negative on error.
 tests/multiarch_emit_harness.gs:130	mh_svc_step	(acc:int, i:int, ctx:int) -> int	buf	Step callback for scanning aligned 32-bit words for AArch64 svc #0 (0xD4000001).
 tests/multiarch_emit_harness.gs:140	mh_verify_a64_elf	(b:int, n:int, exp_len:int, ctx:int) -> int	buf	Verifies zero-libc ELF64 AArch64 header, PT_LOAD invariants, alignment, and svc #0.
@@ -24311,7 +24311,7 @@ tools/gs-atlas/gs_atlas_critic_loop.gs:391	acl_off_pipebuf	() -> int	-	Return ar
 tools/gs-atlas/gs_atlas_critic_loop.gs:394	acl_off_argv	() -> int	-	Return arena offset for argv pointer array.
 tools/gs-atlas/gs_atlas_critic_loop.gs:397	acl_off_envp	() -> int	-	Return arena offset for envp pointer array.
 tools/gs-atlas/gs_atlas_critic_loop.gs:400	acl_off_env_path	() -> int	-	Return arena offset for PATH environment string.
-tools/gs-atlas/gs_atlas_critic_loop.gs:405	acl_init_envp	(mem:int) -> int	buf	Initialize minimal sanitized envp with PATH=/usr/local/bin:/usr/bin:/bin.
+tools/gs-atlas/gs_atlas_critic_loop.gs:405	acl_init_envp	(mem:int) -> int	buf	Initialize minimal sanitized envp with PATH=<root>/local/bin:/usr/bin:/bin.
 tools/gs-atlas/gs_atlas_critic_loop.gs:412	acl_set_arg	(mem:int, idx:int, ptr:int) -> int	buf	Write one argv slot pointer at index idx.
 tools/gs-atlas/gs_atlas_critic_loop.gs:416	acl_spawn	(mem:int, exe:int) -> int	proc, buf, fork, execve, wait4, exit_group	Spawn binary with pre-populated argv array and return child exit code.
 tools/gs-atlas/gs_atlas_critic_loop.gs:430	acl_read_all_step	(state:int, i:int, mem:int, buf_off:int, fd_cap:int) -> int	buf, read	One step reading remaining bytes from fd into mem+buf_off.
@@ -29605,10 +29605,10 @@ tools/gs-cli/gs_main.gs:507	gm_exec_target	(mem:int, bp:int, argc:int, mode:int)
 tools/gs-cli/gs_main.gs:532	gm_doctor_cached	(mem:int, root_ptr:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Serve cached doctor output if gs-seed inode/size/mtime metadata matches.
 tools/gs-cli/gs_main.gs:582	gm_do_doctor	(mem:int, argc:int) -> int	fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group	Run cached or cold in-process doctor check for repository root.
 tools/gs-cli/gs_main.gs:604	gm_do_land	(mem:int, argc:int) -> int	buf, write, execve, exit_group	Route gs land subcommand to CAS binary or native fallback.
-tools/gs-cli/gs_main.gs:634	gm_p5c_w_usrlib	(d:int, w3:int, w4:int, z40:int, ret:int) -> int	buf	Write "/usr/local/libexec/gs/" prefix into buffer.
+tools/gs-cli/gs_main.gs:634	gm_p5c_w_usrlib	(d:int, w3:int, w4:int, z40:int, ret:int) -> int	buf	Write "<root>/local/libexec/gs/" prefix into buffer.
 tools/gs-cli/gs_main.gs:638	gm_p5b_w_inc	(d:int, w4:int, w5:int, ret:int) -> int	buf	Write include path fragment into buffer.
 tools/gs-cli/gs_main.gs:642	gm_w_seed_at	(d:int, off:int) -> int	buf	Write bootstrap/gs-seed.x86_64.elf path at buffer offset.
-tools/gs-cli/gs_main.gs:646	gm_w_tmp_gs	(d:int, w1:int, w2:int, ret:int) -> int	buf	Write /tmp/gs scratch prefix into buffer.
+tools/gs-cli/gs_main.gs:646	gm_w_tmp_gs	(d:int, w1:int, w2:int, ret:int) -> int	buf	Write <tmp>/gs scratch prefix into buffer.
 tools/gs-cli/gs_main.gs:652	gm_w_dot_cas	(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> int	buf	Write ".gs-cache/cas/" path prefix into buffer.
 tools/gs-cli/gs_main.gs:659	gm_p5c_w_cas	(d:int, w2:int, w3:int, w4:int, ret:int) -> int	buf	Write CAS directory prefix for p5c route into buffer.
 tools/gs-cli/gs_main.gs:665	gm_p5c_w_name	(d:int, w1:int, ret:int) -> int	buf	Write target binary name for p5c route into buffer.
@@ -29839,7 +29839,7 @@ tools/gs-cli/gs_main.gs:3411	gm_p5c_do_compile	(mem:int, argc:int) -> int	buf, f
 tools/gs-cli/gs_main.gs:3433	gm_print_help	() -> int	write, exit_group	Print top-level gs CLI usage summary to stdout.
 tools/gs-cli/gs_main.gs:3439	gu_fail_unknown	() -> int	mmap, write, exit_group	Emit fail-closed error for unknown unified command.
 tools/gs-cli/gs_main.gs:3446	gm_print_unknown	() -> int	mmap, write, exit_group	Emit unknown subcommand diagnostic to stderr.
-tools/gs-cli/gs_main.gs:3455	gm_write_symstore_occ_path	(dst:int) -> int	buf	Write path "/usr/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
+tools/gs-cli/gs_main.gs:3455	gm_write_symstore_occ_path	(dst:int) -> int	buf	Write path "<root>/local/libexec/gs/gs_symstore_occ.elf" (41 bytes + NUL) to dst.
 tools/gs-cli/gs_main.gs:3461	gm_sym_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Find NUL-terminated string length up to cap bytes.
 tools/gs-cli/gs_main.gs:3465	gm_sym_cstr_len	(p:int) -> int	buf	Return NUL-terminated string length at p (max 256).
 tools/gs-cli/gs_main.gs:3469	gm_sym_tab_step	(pos:int, i:int, ctx:int) -> int	buf	Copy n bytes from src to dst at offset pos (step helper).
@@ -29934,7 +29934,7 @@ tools/gs-cli/gs_main.gs:4486	ga_dx_prep_root	(mem:int, root_ptr:int, raw_src:int
 tools/gs-cli/gs_main.gs:4499	ga_do_dx_run	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-run compile-and-execute helper.
 tools/gs-cli/gs_main.gs:4534	ga_do_dx_test	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, execve, proc, exit_group	Entry point for dx-test runner helper.
 tools/gs-cli/gs_main.gs:4593	ga_is_spec_cmd	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
-tools/gs-cli/gs_main.gs:4597	ga_do_spec	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, close, write, execve, exit_group	Execve gs_spec_gen.elf (repo CAS first, then /usr/local/libexec/gs/).
+tools/gs-cli/gs_main.gs:4597	ga_do_spec	(mem:int, argc:int, base:int, root_ptr:int) -> int	buf, fs_rw, close, write, execve, exit_group	Execve gs_spec_gen.elf (repo CAS first, then <root>/local/libexec/gs/).
 tools/gs-cli/gs_main.gs:4629	ga_is_opt_guard	(p:int) -> int	-	Return 1 if auxiliary arg matches "opt-guard".
 tools/gs-cli/gs_main.gs:4634	ga_opt_guard_step	(bad:int, i:int, base:int) -> int	-	Returns: int result.
 tools/gs-cli/gs_main.gs:4638	ga_do_opt_guard	(mem:int, argc:int, base:int) -> int	mmap, write, exit_group	Execute fail-closed unknown-option guard check.
@@ -30011,8 +30011,8 @@ tools/gs-cli/gs_main.gs:5212	ga_is_atlas_guide	(p:int) -> int	-	Effect/Safety: p
 tools/gs-cli/gs_main.gs:5218	ga_is_atlas_check	(p:int) -> int	-	Args: p.
 tools/gs-cli/gs_main.gs:5226	ga_is_atlas_selftest	(p:int) -> int	-	Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 tools/gs-cli/gs_main.gs:5230	ga_atlas_has_pos_step	(found:int, i:int, abase:int) -> int	buf	Accumulator step returning 1 if any forwarded argv is a positional non-flag path.
-tools/gs-cli/gs_main.gs:5234	ga_w_atlas_enf_bin	(dst:int) -> int	buf	Write "/usr/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
-tools/gs-cli/gs_main.gs:5240	ga_exec_atlas_enf	(mem:int, flag_ptr:int, argc:int, abase:int, root_ptr:int, add_root:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve `/usr/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
+tools/gs-cli/gs_main.gs:5234	ga_w_atlas_enf_bin	(dst:int) -> int	buf	Write "<root>/local/bin/gs-atlas-enforce\0" into `dst` and return 32.
+tools/gs-cli/gs_main.gs:5240	ga_exec_atlas_enf	(mem:int, flag_ptr:int, argc:int, abase:int, root_ptr:int, add_root:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Execve `<root>/local/bin/gs-atlas-enforce` with canonical flag and optional root fallback.
 tools/gs-cli/gs_main.gs:5264	ga_do_atlas_route	(mem:int, argc:int, abase:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Route `gs atlas <init|guide|check|--selftest>` to `gs-atlas-enforce`.
 tools/gs-cli/gs_main.gs:5301	ga_doctor_atlas_fallback	(b:int, root_ptr:int) -> int	buf, fs_rw, read, write, close, fstat, execve, exit_group	Fall back from `gs doctor` to `gs-atlas-enforce --check-atlas` outside a GS repo root.
 tools/gs-cli/gs_main.gs:5324	ga_do_dispatch	(mem:int, argc:int, base:int, root_ptr:int) -> int	mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group	Central dispatcher routing 34 CLI commands without shell.
@@ -30105,26 +30105,26 @@ tools/gs-cli/gs_multicall_router.gs:27	mc_eq4	(p:int, a:int, b:int, c:int, d:int
 tools/gs-cli/gs_multicall_router.gs:30	mc_eq5	(p:int, a:int, b:int, c:int, d:int, e:int) -> int	buf	Checks whether NUL-terminated string p equals 5 ASCII bytes (a..e).
 tools/gs-cli/gs_multicall_router.gs:34	mc_eq6	(p:int, a:int, b:int, c:int, d:int, ef:int) -> int	buf	Checks whether NUL-terminated string p equals 6 ASCII bytes (a, b, c, d, packed ef).
 tools/gs-cli/gs_multicall_router.gs:38	mc_eq7	(p:int, a:int, b:int, c:int, de:int, fg:int) -> int	buf	Checks whether NUL-terminated string p equals 7 ASCII bytes (a, b, c, packed de, packed fg).
-tools/gs-cli/gs_multicall_router.gs:42	mc_p_ctl	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:56	mc_p_hook	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:70	mc_p_emit	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_o32_backend.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:85	mc_p_link	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_chunk_cache.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:100	mc_p_atlas	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_atlas.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:113	mc_p_seccomp	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_auto_seccomp.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:128	mc_p_vpn	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_vpn_44_verify.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:143	mc_p_arena	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_blind_arena_gate.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:159	mc_p_chaos	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:174	mc_p_build	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_o32_cas_build.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:189	mc_p_f32ir	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_typed_ir_f32_3way.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:205	mc_p_bridge	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:220	mc_p_vpnlive	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/pqc_vpn_udp_live.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:235	mc_p_game60	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_game_60fps_exam.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:251	mc_p_evolve	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:267	mc_p_gc	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:283	mc_p_deps	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:298	mc_p_tun	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/pqc_vpn_tun_probe.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:313	mc_p_lsp	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/gs_lsp.elf into dst and returns length.
-tools/gs-cli/gs_multicall_router.gs:326	mc_p_seed	(dst:int) -> int	buf	Writes path /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:42	mc_p_ctl	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_gsd_ctl.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:56	mc_p_hook	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:70	mc_p_emit	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_o32_backend.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:85	mc_p_link	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_chunk_cache.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:100	mc_p_atlas	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_atlas.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:113	mc_p_seccomp	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_auto_seccomp.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:128	mc_p_vpn	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_vpn_44_verify.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:143	mc_p_arena	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_blind_arena_gate.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:159	mc_p_chaos	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:174	mc_p_build	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_o32_cas_build.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:189	mc_p_f32ir	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_typed_ir_f32_3way.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:205	mc_p_bridge	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:220	mc_p_vpnlive	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/pqc_vpn_udp_live.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:235	mc_p_game60	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_game_60fps_exam.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:251	mc_p_evolve	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:267	mc_p_gc	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:283	mc_p_deps	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:298	mc_p_tun	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/pqc_vpn_tun_probe.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:313	mc_p_lsp	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/gs_lsp.elf into dst and returns length.
+tools/gs-cli/gs_multicall_router.gs:326	mc_p_seed	(dst:int) -> int	buf	Writes path <root>/local/libexec/gs/bootstrap/gs-seed.x86_64.elf into dst and returns length.
 tools/gs-cli/gs_multicall_router.gs:343	mc_doctor_msg	(dst:int) -> int	buf	Writes the GS_MONOLITHIC_CLI v2.1 doctor status banner into dst.
 tools/gs-cli/gs_multicall_router.gs:395	mc_eq13	(p:int, w0:int, w1:int) -> int	buf	Checks whether NUL-terminated string p equals 13 ASCII bytes packed as LE words (w0=0..7, w1=8..12).
 tools/gs-cli/gs_multicall_router.gs:399	mc_routes_msg	(dst:int) -> int	buf	Writes the numbered list of supported multicall CLI routes into dst.
@@ -30305,7 +30305,7 @@ tools/gs-cli/gs_multicall_router.gs:2473	mc_run_pocs_probe	(mem:int, path_ptr:in
 tools/gs-cli/gs_multicall_router.gs:2483	mc_io_pocs_fix_flag	(dst:int) -> int	buf	Fixture string --cert-dir for Step 7 regression guard
 tools/gs-cli/gs_multicall_router.gs:2490	mc_pocs_io_guard	(mem:int) -> int	buf	Permanent regression guard for Stage 5 Real I/O Parity Step 7 (public-origin-cert-sync)
 tools/gs-cli/gs_multicall_router.gs:2503	mc_eq_flag_syncdir	(p:int) -> int	buf	Exact NUL-terminated match for --sync-dir flag
-tools/gs-cli/gs_multicall_router.gs:2507	mc_io_fds_def_path	(dst:int) -> int	buf	Default /usr/local/libexec/gs path for fleet-direct-sync real I/O probe
+tools/gs-cli/gs_multicall_router.gs:2507	mc_io_fds_def_path	(dst:int) -> int	buf	Default <root>/local/libexec/gs path for fleet-direct-sync real I/O probe
 tools/gs-cli/gs_multicall_router.gs:2517	mc_io_fds_ok	(dst:int) -> int	buf	Real I/O output for fleet-direct-sync when sync dir exists and is not symlink
 tools/gs-cli/gs_multicall_router.gs:2531	mc_io_fds_miss	(dst:int) -> int	buf	Real I/O output for fleet-direct-sync when target missing or symlink
 tools/gs-cli/gs_multicall_router.gs:2546	mc_io_err_syncdir	(dst:int) -> int	buf	3-part fail-closed WHAT/WHY/FIX error when --sync-dir value missing
@@ -30321,7 +30321,7 @@ tools/gs-cli/gs_multicall_router.gs:2679	mc_run_ahb_probe	(mem:int, path_ptr:int
 tools/gs-cli/gs_multicall_router.gs:2689	mc_io_ahb_fix_flag	(dst:int) -> int	buf	Fixture string --backup-dir for Step 5 regression guard
 tools/gs-cli/gs_multicall_router.gs:2697	mc_ahb_io_guard	(mem:int) -> int	buf	Permanent regression guard for Stage 5 Real I/O Parity Step 5 (auth-ha-backup)
 tools/gs-cli/gs_multicall_router.gs:2710	mc_eq_flag_tmpdir	(p:int) -> int	buf	Exact NUL-terminated match for --tmp-dir flag
-tools/gs-cli/gs_multicall_router.gs:2714	mc_io_sc_def_path	(dst:int) -> int	buf	Default /tmp path for safe-cleanup real I/O probe
+tools/gs-cli/gs_multicall_router.gs:2714	mc_io_sc_def_path	(dst:int) -> int	buf	Default <tmp> path for safe-cleanup real I/O probe
 tools/gs-cli/gs_multicall_router.gs:2720	mc_io_sc_ok	(dst:int) -> int	buf	Real I/O output for safe-cleanup when tmp dir exists and is not symlink
 tools/gs-cli/gs_multicall_router.gs:2732	mc_io_sc_miss	(dst:int) -> int	buf	Real I/O output for safe-cleanup when target missing or symlink
 tools/gs-cli/gs_multicall_router.gs:2745	mc_io_err_tmpdir	(dst:int) -> int	buf	3-part fail-closed WHAT/WHY/FIX error when --tmp-dir value missing
@@ -30413,7 +30413,7 @@ tools/gs-cli/gs_o32_cas_build.gs:491	dc_try_add_dep	(db:int, base:int, target_pt
 tools/gs-cli/gs_o32_cas_build.gs:508	dc_parse_line_step	(acc:int, i:int, db:int) -> int	buf	Parse stdout bytes from gs_dep_resolver.elf line-by-line and add "--dep <path>" entries.
 tools/gs-cli/gs_o32_cas_build.gs:527	dc_put_def_o32	(p:int) -> int	buf	Write default ".gs-cache/cas/gs_o32_backend.elf" c-string into p.
 tools/gs-cli/gs_o32_cas_build.gs:535	dc_put_def_dr	(p:int) -> int	buf	Write default ".gs-cache/cas/gs_dep_resolver.elf" c-string into p.
-tools/gs-cli/gs_o32_cas_build.gs:544	dc_put_sys_dr	(p:int) -> int	buf	Write system fallback "/usr/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
+tools/gs-cli/gs_o32_cas_build.gs:544	dc_put_sys_dr	(p:int) -> int	buf	Write system fallback "<root>/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
 tools/gs-cli/gs_o32_cas_build.gs:554	dc_file_exists	(path:int) -> int	buf, fs_ro, close	Return 1 if path exists (O_RDONLY|O_NOFOLLOW), else 0.
 tools/gs-cli/gs_o32_cas_build.gs:559	dc_put_emit_lib_str	(p:int) -> int	buf	Write literal "emit-lib" c-string into p.
 tools/gs-cli/gs_o32_cas_build.gs:564	dc_put_all_deps_str	(p:int) -> int	buf	Write literal "--all-deps" c-string into p.
@@ -31168,9 +31168,9 @@ tools/gs-fleet-monitor/gs_egress_exec.gs:2178	dep_is_mode_flag	(idx: int) -> int
 tools/gs-fleet-monitor/gs_egress_exec.gs:2185	dep_is_tmp_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals "--tmp-dir" (NUL-terminated).
 tools/gs-fleet-monitor/gs_egress_exec.gs:2192	dep_is_pending_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals "--pending" (NUL-terminated).
 tools/gs-fleet-monitor/gs_egress_exec.gs:2199	dep_is_policy_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals "--policy" (NUL-terminated).
-tools/gs-fleet-monitor/gs_egress_exec.gs:2206	dep_put_def_tmp	(dst: int) -> int	buf	Writes default "/tmp" path into dst and returns its length (4).
-tools/gs-fleet-monitor/gs_egress_exec.gs:2211	dep_put_def_pending	(dst: int) -> int	buf	Writes default "/var/lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
-tools/gs-fleet-monitor/gs_egress_exec.gs:2222	dep_put_def_policy	(dst: int) -> int	buf	Writes default "/opt/server-storage-gc/policy.yaml" into dst and returns length (34).
+tools/gs-fleet-monitor/gs_egress_exec.gs:2206	dep_put_def_tmp	(dst: int) -> int	buf	Writes default "<tmp>" path into dst and returns its length (4).
+tools/gs-fleet-monitor/gs_egress_exec.gs:2211	dep_put_def_pending	(dst: int) -> int	buf	Writes default "<root>/var-lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
+tools/gs-fleet-monitor/gs_egress_exec.gs:2222	dep_put_def_policy	(dst: int) -> int	buf	Writes default "<root>/server-storage-gc/policy.yaml" into dst and returns length (34).
 tools/gs-fleet-monitor/gs_egress_exec.gs:2231	dep_is_lhex	(b: int) -> int	-	Returns 1 if byte b is a lowercase ASCII hex digit ('0'-'9' or 'a'-'f').
 tools/gs-fleet-monitor/gs_egress_exec.gs:2236	dep_hex_step	(acc: int, i: int, name: int) -> int	buf	Checks one byte at name[13+i] for lowercase hex digit during iterate.
 tools/gs-fleet-monitor/gs_egress_exec.gs:2240	dep_match_export_name	(name: int) -> int	buf	Matches "^onec-release-([0-9a-f]{40})-image\\.tar\\.gz$" (exact 66 bytes + NUL).
@@ -31249,40 +31249,40 @@ tools/gs-fleet-monitor/gs_egress_exec.gs:3271	gwc_run_cli	(argc: int) -> int	fs_
 tools/gs-fleet-monitor/gs_egress_exec.gs:3316	sst_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--ssgc-selftest-preflight'.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3321	sst_is_policy_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--policy'.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3326	sst_is_state_dir_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--state-dir'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3331	sst_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/selftest.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3340	sst_def_state	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/selftest.json' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3350	sst_def_dir	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3331	sst_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/selftest.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3340	sst_def_state	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/selftest.json' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3350	sst_def_dir	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3358	sst_all_ok	(bscr: int, bpol: int, bst: int, dok: int) -> int	-	Pure decision helper for --ssgc-selftest-preflight (returns 1 iff all 4 inputs are valid).
 tools/gs-fleet-monitor/gs_egress_exec.gs:3362	sst_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --ssgc-selftest-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3380	sst_parse_step	(acc: int, i: int, argc: int, mem: int) -> int	fs_rw, buf	Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3400	sst_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --ssgc-selftest-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3445	wgg_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--workspace-generated-preflight'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3450	wgg_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3461	wgg_def_state	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/workspace-generated-gc.json' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3450	wgg_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3461	wgg_def_state	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/workspace-generated-gc.json' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3472	wgg_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --workspace-generated-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3490	wgg_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --workspace-generated-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3535	mgm_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--mailbox-gh-mirror-preflight'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3540	mgm_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3551	mgm_def_dir	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/mailbox-github' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3540	mgm_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3551	mgm_def_dir	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/mailbox-github' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3561	mgm_all_ok	(bscr: int, bpol: int, dok: int) -> int	-	Pure decision helper for --mailbox-gh-mirror-preflight (returns 1 iff script, policy, and mirror dir are valid).
 tools/gs-fleet-monitor/gs_egress_exec.gs:3565	mgm_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --mailbox-gh-mirror-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3583	mgm_parse_step	(acc: int, i: int, argc: int, mem: int) -> int	fs_rw, buf	Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3602	mgm_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --mailbox-gh-mirror-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3642	mcg_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--myvpn-cache-gc-preflight'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3647	mcg_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3657	mcg_def_state	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/myvpn-cache-inventory.json' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3647	mcg_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3657	mcg_def_state	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/myvpn-cache-inventory.json' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3668	mcg_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --myvpn-cache-gc-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3686	mcg_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --myvpn-cache-gc-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3731	mdv_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--myvpn-dataset-vault-preflight'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3736	mdv_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3748	mdv_def_state	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault-offload.json' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3760	mdv_def_dir	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3736	mdv_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3748	mdv_def_state	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/myvpn-dataset-vault-offload.json' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3760	mdv_def_dir	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/myvpn-dataset-vault' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3770	mdv_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --myvpn-dataset-vault-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3788	mdv_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --myvpn-dataset-vault-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3833	msv_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--myvpn-source-vault-preflight'.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3838	msv_def_script	(dst: int) -> int	buf	Writes default '/opt/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3850	msv_def_state	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/myvpn-source-vault-offload.json' path into dst.
-tools/gs-fleet-monitor/gs_egress_exec.gs:3862	msv_def_dir	(dst: int) -> int	buf	Writes default '/var/lib/server-storage-gc/myvpn-source-vault' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3838	msv_def_script	(dst: int) -> int	buf	Writes default '<root>/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3850	msv_def_state	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/myvpn-source-vault-offload.json' path into dst.
+tools/gs-fleet-monitor/gs_egress_exec.gs:3862	msv_def_dir	(dst: int) -> int	buf	Writes default '<root>/var-lib/server-storage-gc/myvpn-source-vault' path into dst.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3872	msv_selftest	() -> int	fs_rw, exit_group	Runs 6 deterministic assertions covering --myvpn-source-vault-preflight decision rules.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3890	msv_run_cli	(argc: int) -> int	fs_rw, mmap, exit_group, read	Executes read-only zero-libc --myvpn-source-vault-preflight on private 32 KiB mmap buffer.
 tools/gs-fleet-monitor/gs_egress_exec.gs:3936	mlb_is_mode_flag	(idx: int) -> int	buf	Checks whether argv[idx] equals '--mailbox-longterm-backup-preflight'.
@@ -31548,8 +31548,8 @@ tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2345	eg_put_gfw_f_man	(p:int) -> i
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2349	eg_put_gfw_f_gc	(p:int) -> int	buf	Write literal '--gc-cg' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2353	eg_put_gfw_f_par	(p:int) -> int	buf	Write literal '--parent-cg' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2357	eg_put_gfw_f_now	(p:int) -> int	buf	Write literal '--now-epoch' (NUL-terminated) into buffer.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2361	eg_put_gfw_d_pol	(p:int) -> int	buf	Write literal '/opt/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2365	eg_put_gfw_d_st	(p:int) -> int	buf	Write literal '/var/lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2361	eg_put_gfw_d_pol	(p:int) -> int	buf	Write literal '<root>/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2365	eg_put_gfw_d_st	(p:int) -> int	buf	Write literal '<root>/var-lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2369	eg_put_gfw_d_man	(p:int) -> int	buf	Write literal '/run/server-storage-gc/manual-freeze' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2373	eg_put_gfw_d_gc	(p:int) -> int	buf	Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/server-storage-gc.slice/cgroup.freeze' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2377	eg_put_gfw_d_par	(p:int) -> int	buf	Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/cgroup.freeze' (NUL-terminated) into buffer.
@@ -31583,7 +31583,7 @@ tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2674	eg_put_sog_f_root	(p:int) -> 
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2678	eg_put_sog_f_age	(p:int) -> int	buf	Write literal '--min-age' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2682	eg_put_sog_f_now	(p:int) -> int	buf	Write literal '--now-epoch' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2686	eg_put_sog_f_proc	(p:int) -> int	buf	Write literal '--proc-root' (NUL-terminated) into buffer.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2690	eg_put_sog_d_root	(p:int) -> int	buf	Write literal '/var/lib/server-storage-gc' (NUL-terminated) into buffer.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2690	eg_put_sog_d_root	(p:int) -> int	buf	Write literal '<root>/var-lib/server-storage-gc' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2694	eg_put_sog_d_proc	(p:int) -> int	buf	Write literal '/proc' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2698	eg_put_sog_o_hdr	(p:int) -> int	buf	Write literal 'STATE_ORPHAN_GC root=' (NUL-terminated) into buffer.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:2702	eg_put_sog_o_cand	(p:int) -> int	buf	Write literal ' candidates=' (NUL-terminated) into buffer.
@@ -31653,10 +31653,10 @@ tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3376	eg_put_gm_git	(p:int) -> int	
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3380	eg_put_gm_proc	(p:int) -> int	buf	Write NUL-terminated literal '--proc-root' into buffer p.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3384	eg_put_gm_cpu	(p:int) -> int	buf	Write NUL-terminated literal '--cpu-online' into buffer p.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3388	eg_put_gm_json	(p:int) -> int	buf	Write NUL-terminated literal '--json' into buffer p.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3392	eg_put_gm_def_state	(p:int) -> int	buf	Write NUL-terminated literal '/var/lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3396	eg_put_gm_def_lock	(p:int) -> int	buf	Write NUL-terminated literal '/var/lock/server-storage-gc-git-maintenance.lock' into buffer p.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3400	eg_put_gm_def_log	(p:int) -> int	buf	Write NUL-terminated literal '/var/log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
-tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3404	eg_put_gm_def_audit	(p:int) -> int	buf	Write NUL-terminated literal '/var/log/ops/server-storage-gc/audit.jsonl' into buffer p.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3392	eg_put_gm_def_state	(p:int) -> int	buf	Write NUL-terminated literal '<root>/var-lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3396	eg_put_gm_def_lock	(p:int) -> int	buf	Write NUL-terminated literal '<root>/var-lock/server-storage-gc-git-maintenance.lock' into buffer p.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3400	eg_put_gm_def_log	(p:int) -> int	buf	Write NUL-terminated literal '<root>/var-log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
+tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3404	eg_put_gm_def_audit	(p:int) -> int	buf	Write NUL-terminated literal '<root>/var-log/ops/server-storage-gc/audit.jsonl' into buffer p.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3408	eg_put_gm_def_git	(p:int) -> int	buf	Write NUL-terminated literal '/usr/bin/git' into buffer p.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3412	eg_put_gm_def_proc	(p:int) -> int	buf	Write NUL-terminated literal '/proc' into buffer p.
 tools/gs-fleet-monitor/gs_entrypoint_guard.gs:3416	eg_put_gm_def_cpu	(p:int) -> int	buf	Write NUL-terminated literal '/sys/devices/system/cpu/online' into buffer p.
@@ -32328,7 +32328,7 @@ tools/gs-fleet-monitor/gs_subs_health.gs:779	sh_rr_put_k_backend	(dst:int) -> in
 tools/gs-fleet-monitor/gs_subs_health.gs:784	sh_rr_put_k_created	(dst:int) -> int	buf	Writes ASCII literal "created_utc" (11 B) at dst.
 tools/gs-fleet-monitor/gs_subs_health.gs:789	sh_rr_put_k_retdays	(dst:int) -> int	buf	Writes ASCII literal "retention_days" (14 B) at dst.
 tools/gs-fleet-monitor/gs_subs_health.gs:794	sh_rr_put_k_source	(dst:int) -> int	buf	Writes ASCII literal "source" (6 B) at dst.
-tools/gs-fleet-monitor/gs_subs_health.gs:799	sh_rr_write_default_dir	(dst:int) -> int	buf	Writes default capsules path "/var/lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
+tools/gs-fleet-monitor/gs_subs_health.gs:799	sh_rr_write_default_dir	(dst:int) -> int	buf	Writes default capsules path "<root>/var-lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
 tools/gs-fleet-monitor/gs_subs_health.gs:807	sh_rr_read_file	(path:int, buf:int, cap:int) -> int	openat, read, close, buf	Reads up to cap bytes of file path (NUL-terminated) into buf, returns bytes read or -1.
 tools/gs-fleet-monitor/gs_subs_health.gs:817	sh_rr_join_path	(dst:int, dir:int, name:int, dnlen:int, sfx:int, slen:int) -> int	buf	Builds "<dir>/<name>/<suffix>\0" in dst (bounded to 1535 B), returns len or -1.
 tools/gs-fleet-monitor/gs_subs_health.gs:832	sh_rr_add_elig	(mem:int, id:int, idlen:int) -> int	buf	Records an eligible capsule id into elig_buf (state+0 len, state+8 count).
@@ -32338,7 +32338,7 @@ tools/gs-fleet-monitor/gs_subs_health.gs:911	sh_rr_cstr_step	(i:int, k:int, p:in
 tools/gs-fleet-monitor/gs_subs_health.gs:916	sh_rr_cstr_len	(p:int, cap:int) -> int	buf	Returns NUL-terminated length of C string at p, capped at cap.
 tools/gs-fleet-monitor/gs_subs_health.gs:921	sh_rr_dent_step	(pos:int, k:int, mem:int, dlen:int, nr:int) -> int	openat, read, close, buf	[subs-health] sh rr dent step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int [effect(openat, read, close, mmap)].
 tools/gs-fleet-monitor/gs_subs_health.gs:936	sh_rr_batch_step	(done:int, k:int, mem:int, fd:int, dlen:int) -> int	openat, read, close, buf	[subs-health] sh rr batch step(done:int, k:int, mem:int, fd:int, dlen:int) -> int [effect(openat, read, close, mmap)].
-tools/gs-fleet-monitor/gs_subs_health.gs:948	sh_rr_scan_dir	(mem:int, dlen:int) -> int	openat, read, write, close, buf	Runs read-only recovery retention dry-run scan over <dir> (default /var/lib/server-storage-gc/recovery/capsules).
+tools/gs-fleet-monitor/gs_subs_health.gs:948	sh_rr_scan_dir	(mem:int, dlen:int) -> int	openat, read, write, close, buf	Runs read-only recovery retention dry-run scan over <dir> (default <root>/var-lib/server-storage-gc/recovery/capsules).
 tools/gs-fleet-monitor/gs_subs_health.gs:980	sh_rr_cli_step	(acc:int, k:int, mem:int, argc:int) -> int	buf	[subs-health] sh rr cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 tools/gs-fleet-monitor/gs_subs_health.gs:1003	sh_rr_cli	(mem:int, argc:int) -> int	openat, read, write, close, buf	Parses --recovery-retention [--dry-run] [--check-dir <dir>] strictly (fail-closed rc=64).
 tools/gs-fleet-monitor/gs_subs_health.gs:1011	sh_rr_selftest	(mem:int) -> int	buf, write	Runs 6 offline self-tests for ISO-8601 UTC parsing, JSON extraction, status allowlist, expiry math, and CLI flags.
@@ -32373,7 +32373,7 @@ tools/gs-fleet-monitor/gs_subs_health.gs:1232	sh_rc_bad_args	() -> int	write	Emi
 tools/gs-fleet-monitor/gs_subs_health.gs:1238	sh_rc_key_mode_ok	(mode:int) -> int	buf	Checks stat mode (regular file + 0600) and size > 0 from x86_64 struct stat.
 tools/gs-fleet-monitor/gs_subs_health.gs:1243	sh_rc_u32	(buf:int, off:int) -> int	buf	Reads u32 little-endian from buf at off.
 tools/gs-fleet-monitor/gs_subs_health.gs:1247	sh_rc_stat_tool_at	(pbuf:int, kbuf:int, statbuf:int, plen:int, tlen:int) -> int	openat, read, close, buf	Checks if "<prefix><tool>\0" exists via sys_stat (follows symlinks cleanly).
-tools/gs-fleet-monitor/gs_subs_health.gs:1254	sh_rc_has_tool	(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int	openat, read, close, buf	Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or /usr/local/bin/.
+tools/gs-fleet-monitor/gs_subs_health.gs:1254	sh_rc_has_tool	(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int	openat, read, close, buf	Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or <root>/local/bin/.
 tools/gs-fleet-monitor/gs_subs_health.gs:1266	sh_rc_count_tools	(mem:int) -> int	openat, read, close, buf	Counts how many of the 6 required canary tools (tar, zstd, gpg, git, gh, diff) are installed.
 tools/gs-fleet-monitor/gs_subs_health.gs:1280	sh_rc_probe_lock	(lockp:int) -> int	openat, read, write, close, buf	Probes lock file non-blockingly via sys_flock(LOCK_EX|LOCK_NB=6): 0=free, 1=absent, 2=busy.
 tools/gs-fleet-monitor/gs_subs_health.gs:1291	sh_rc_run_preflight	(mem:int) -> int	openat, read, write, close, buf	Runs read-only canary preflight (key stat 0600, non-blocking flock, 6 tools) with zero secret reads.
@@ -32502,7 +32502,7 @@ tools/gs-fleet-monitor/gs_subs_health.gs:2275	sh_te_eval_entry	(mem:int, np:int,
 tools/gs-fleet-monitor/gs_subs_health.gs:2292	sh_te_dent_step	(pos:int, k:int, mem:int, dents:int, nr:int) -> int	openat, close, buf	[subs-health] sh te dent step(pos:int, k:int, mem:int, dents:int, nr:int) -> int [effect(openat, close, mmap)].
 tools/gs-fleet-monitor/gs_subs_health.gs:2306	sh_te_batch_step	(done:int, k:int, mem:int, fd:int) -> int	openat, read, close, buf	[subs-health] sh te batch step(done:int, k:int, mem:int, fd:int) -> int [effect(openat, read, close, mmap)].
 tools/gs-fleet-monitor/gs_subs_health.gs:2318	sh_te_scan_tmp	(mem:int) -> int	openat, read, close, buf	Scans tmp_dir non-recursively with O_RDONLY|O_DIRECTORY|O_NOFOLLOW counting dirs and regular files.
-tools/gs-fleet-monitor/gs_subs_health.gs:2336	sh_te_run	(mem:int) -> int	openat, read, write, close, buf	Runs read-only tmpfs-emergency-gc preflight (policy lstat, /tmp counts, /proc/loadavg, non-blocking lock).
+tools/gs-fleet-monitor/gs_subs_health.gs:2336	sh_te_run	(mem:int) -> int	openat, read, write, close, buf	Runs read-only tmpfs-emergency-gc preflight (policy lstat, <tmp> counts, /proc/loadavg, non-blocking lock).
 tools/gs-fleet-monitor/gs_subs_health.gs:2369	sh_te_cli_step	(acc:int, k:int, mem:int, argc:int) -> int	buf	[subs-health] sh te cli step(acc:int, k:int, mem:int, argc:int) -> int [effect(mmap)].
 tools/gs-fleet-monitor/gs_subs_health.gs:2408	sh_te_cli	(mem:int, argc:int) -> int	openat, read, write, close, buf	Parses --tmpfs-emergency-preflight [--dry-run] [--tmp-dir <d>] [--lock <p>] [--policy <p>] [--loadavg <p>] (rc=64).
 tools/gs-fleet-monitor/gs_subs_health.gs:2418	sh_te_selftest	(mem:int) -> int	buf, write	Runs 6 offline self-tests for --tmpfs-emergency-preflight flags, path safety, and load1 fixed-point parsing.
@@ -32856,7 +32856,7 @@ tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:644	cl_batch_step	(cl:int, 
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:652	cl_dir_step	(cl:int, _k:int, _u:int) -> int	buf, fs_ro, fs_rw, openat, read, write, close, getdents64	Scan one target directory for stale logs.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:661	tr_do_cleanup_logs	(argc:int) -> int	mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group	Execute cleanup-logs subcommand (dry-run or remove).
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:701	cl_eq_selftest	(p:int) -> int	buf	Return 1 if CLI arg matches "--cleanup-logs-selftest".
-tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:709	cl_st_prefix	(b:int) -> int	buf	Write "/tmp/gs_clg_st_" prefix into buffer and return byte length.
+tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:709	cl_st_prefix	(b:int) -> int	buf	Write "<tmp>/gs_clg_st_" prefix into buffer and return byte length.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:713	cl_st_n_oldgz	(b:int) -> int	buf	Write "old.gz" literal.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:717	cl_st_n_old1	(b:int) -> int	buf	Write "old.1" literal.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:721	cl_st_n_old2gz	(b:int) -> int	buf	Write "old.2.gz" literal.
@@ -32925,7 +32925,7 @@ tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1168	ug_scan_prev	(ug:int, 
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1186	ug_exec_phase_a	(ug:int, dry:int, emit:int) -> int	buf, fs_ro, openat, read, write, close, getdents64	Execute Phase A scan against root paths at ug+1024(proj), ug+1536(etc), ug+2048(frz), ug+2560(state).
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1222	tr_do_usage_graph_phase_a	(argc:int) -> int	mmap, fs_ro, openat, read, write, close, getdents64	CLI handler for --usage-graph-phase-a [--dry-run] [--check-root <dir>].
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1248	ug_st_write	(p:int, data:int, n:int) -> int	buf, fs_rw, openat, write, close	Write bytes to a new file (O_CREAT|O_WRONLY|O_TRUNC|O_NOFOLLOW). Returns 1 on success.
-tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1257	tr_do_usage_graph_phase_a_selftest	() -> int	mmap, fs_ro, fs_rw, openat, read, write, close, getdents64	Self-test for --usage-graph-phase-a in an isolated /tmp directory.
+tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1257	tr_do_usage_graph_phase_a_selftest	() -> int	mmap, fs_ro, fs_rw, openat, read, write, close, getdents64	Self-test for --usage-graph-phase-a in an isolated <tmp> directory.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1326	ugb_eq_flag	(p:int) -> int	buf	Exact CLI flag check for --usage-graph-phase-b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1328	ugb_eq_selftest	(p:int) -> int	buf	Exact CLI flag check for --usage-graph-phase-b-selftest.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:1330	ugb_w_ws_elf	(d:int) -> int	buf	Write workspace ELF path literal into buffer.
@@ -33072,9 +33072,9 @@ tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2836	ptg_k_ra	(b:int) -> in
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2839	ptg_k_ru	(b:int) -> int	buf	Write constant 'REMOTE_USER' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2842	ptg_k_id	(b:int) -> int	buf	Write constant 'SSH_IDENTITY_FILE' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2845	ptg_s_ssh	(b:int) -> int	buf	Write constant '/usr/bin/ssh' into buffer b.
-tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2848	ptg_s_kh	(b:int) -> int	buf	Write constant '/root/.ssh/mcp_fleet_known_hosts' into buffer b.
+tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2848	ptg_s_kh	(b:int) -> int	buf	Write constant '<root>/.ssh/mcp_fleet_known_hosts' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2851	ptg_s_penv	(b:int) -> int	buf	Write constant '/proc/self/environ' into buffer b.
-tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2854	ptg_s_stpfx	(b:int) -> int	buf	Write constant '/tmp/gs-ptg-st-' into buffer b.
+tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2854	ptg_s_stpfx	(b:int) -> int	buf	Write constant '<tmp>/gs-ptg-st-' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2857	ptg_s_eenv	(b:int) -> int	buf	Write constant '/e.env' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2860	ptg_s_id	(b:int) -> int	buf	Write constant '/id' into buffer b.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:2863	ptg_s_bad	(b:int) -> int	buf	Write constant '/bad' into buffer b.
@@ -33119,7 +33119,7 @@ tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3109	ptg_validate_buf	(buf:
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3134	ptg_read_file	(path:int, buf:int, maxn:int, strict0600:int, sbuf:int) -> int	buf, fs_ro, openat, read, close	Read file bytes via O_NOFOLLOW (optional strict uid=0 mode 0600 check).
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3148	ptg_st_mkfile	(path:int, data:int, n:int, mode:int) -> int	buf, fs_rw, openat, write, close	Write temp file with requested permission mode for selftest.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3158	ptg_st_build_env	(out:int, id_path:int, id_len:int, lit:int, sc:int) -> int	buf	Copy valid peer-tunnel env template using id_path into out buffer.
-tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3166	ptg_do_selftest	() -> int	mmap, fs_ro, fs_rw, openat, read, write, close	Run --peer-tunnel-guard self-tests in an isolated /tmp directory.
+tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3166	ptg_do_selftest	() -> int	mmap, fs_ro, fs_rw, openat, read, write, close	Run --peer-tunnel-guard self-tests in an isolated <tmp> directory.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3237	ptg_do_guard	(argc:int) -> int	mmap, fs_ro, fs_rw, openat, read, write, close	Run --peer-tunnel-guard validating env file or /proc/self/environ and SSH files.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3259	p1_eq_flag_mtm	(p:int) -> int	buf	Match CLI flag --myvpn-transit-monitor.
 tools/gs-fleet-monitor/gs_tunnel_resilience_audit.gs:3262	p1_eq_flag_mtm_st	(p:int) -> int	buf	Match CLI flag --myvpn-transit-monitor-selftest.
@@ -33327,7 +33327,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:349	wgk_is_sg_selftest	(idx: int
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:377	wgk_is_dir_flag	(idx: int) -> int	-	Match literal "--dir" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:386	wgk_ws_6	(acc: int, _wi: int, dst: int, idx: int, st: int) -> int	buf	[wg_keepalive] Lowered while-loop step 6 for wgk_copy_argv.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:396	wgk_copy_argv	(dst: int, st: int, idx: int) -> int	buf	Copy argv[idx] into dst[0..511] NUL-terminated. Returns length (>=0) or (0-1) on overflow/empty.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:406	wgk_write_default_salvage_dir	(dst: int) -> int	buf	Write default salvage dir "/var/lib/server-storage-gc/workspace-salvage\0" into dst.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:406	wgk_write_default_salvage_dir	(dst: int) -> int	buf	Write default salvage dir "<root>/var-lib/server-storage-gc/workspace-salvage\0" into dst.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:416	wgk_is_dot_or_dotdot	(buf: int, off: int) -> int	buf	Return 1 if linux_dirent64 d_name at offset (off + 19) is "." or "..".
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:423	wgk_ws_7	(acc: int, _wi: int, buf: int, n: int, st: int) -> int	buf	[wg_keepalive] Lowered while-loop step 7 for wgk_sg_scan_dents.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:436	wgk_sg_scan_dents	(buf: int, st: int, n: int) -> int	buf	Returns 1 if non-empty, 0 if only dot entries.
@@ -33344,7 +33344,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:590	sc_is_dryrun_flag	(p:int, n:
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:595	sc_is_check_dir_flag	(p:int, n:int) -> int	buf	Exact NUL-terminated match for --check-dir.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:600	sc_is_true_4	(p:int, n:int) -> int	buf	Matches 4-byte JSON literal true.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:605	sc_is_targeted_scope	(p:int, n:int) -> int	buf	Matches sweep scope targeted-or-dry-run.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:611	sc_w_def_dir	(b:int, off:int) -> int	buf	Writes default /var/lib/server-storage-gc path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:611	sc_w_def_dir	(b:int, off:int) -> int	buf	Writes default <root>/var-lib/server-storage-gc path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:620	sc_w_f_track	(b:int, off:int) -> int	buf	Writes track filename.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:630	sc_w_f_gh	(b:int, off:int) -> int	buf	Writes github-salvage-offload.json filename.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:639	sc_w_f_tr	(b:int, off:int) -> int	buf	Writes trading-public-data-gc.json filename.
@@ -33486,8 +33486,8 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2619	wgk_is_pg_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2640	wgk_is_pg_selftest	(idx: int) -> int	-	Match literal "--peer-guard-gate-selftest" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2670	wgk_is_inventory_flag	(idx: int) -> int	-	Match literal "--inventory" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2685	wgk_is_state_flag	(idx: int) -> int	-	Match literal "--state" at argv[idx] (strict NUL-terminated).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2696	wgk_write_default_pg_inv	(dst: int) -> int	buf	Write default inventory "/opt/server-guard/inventory.json\0" (32 bytes).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2705	wgk_write_default_pg_state	(dst: int) -> int	buf	Write default state "/var/lib/server-guard/state.json\0" (32 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2696	wgk_write_default_pg_inv	(dst: int) -> int	buf	Write default inventory "<root>/server-guard/inventory.json\0" (32 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2705	wgk_write_default_pg_state	(dst: int) -> int	buf	Write default state "<root>/var-lib/server-guard/state.json\0" (32 bytes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2716	wgk_run_pg_selftest	() -> int	fs_rw, mmap	Run 6 deterministic self-tests for --peer-guard-gate.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2739	wgk_pg_exec	(invp: int, stp: int, rbuf: int, st: int, dry: int) -> int	fs_rw, read	Execute --peer-guard-gate check on NUL-terminated invp and stp.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:2781	wgk_ws_29	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 29 for wgk_run_pg_gate.
@@ -33508,7 +33508,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3111	wgk_is_cf_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3135	wgk_is_cf_selftest	(idx: int) -> int	-	Match literal "--cfvpn-publish-gate-selftest" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3168	wgk_is_host_file_flag	(idx: int) -> int	-	Match literal "--host-file" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3183	wgk_is_endpoint_flag	(idx: int) -> int	-	Match literal "--endpoint" at argv[idx] (strict NUL-terminated).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3197	wgk_write_default_cf_host	(dst: int) -> int	buf	Write default host-file "/opt/cfvpn/client-host.txt\0" (26 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3197	wgk_write_default_cf_host	(dst: int) -> int	buf	Write default host-file "<root>/cfvpn/client-host.txt\0" (26 bytes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3205	wgk_write_default_cf_ep	(dst: int) -> int	buf	Write default endpoint "/var/www/html/vpn/cf_endpoint.json\0" (34 bytes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3214	wgk_ws_31	(acc: int, _wi: int, buf: int, n: int, st: int) -> int	buf	[wg_keepalive] Lowered while-loop step 31 for wgk_cf_is_valid_host.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3225	wgk_cf_is_valid_host	(buf: int, st: int, n: int) -> int	buf	Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
@@ -33520,8 +33520,8 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3357	wgk_is_ms_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3380	wgk_is_ms_selftest	(idx: int) -> int	-	Match literal "--mail-standby-gate-selftest" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3412	wgk_is_state_dir_flag	(idx: int) -> int	-	Match literal "--state-dir" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3427	wgk_is_status_flag	(idx: int) -> int	-	Match literal "--status" at argv[idx] (strict NUL-terminated).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3439	wgk_write_default_ms_dir	(dst: int) -> int	buf	Write default state-dir "/var/lib/slteshka-mail-availability\0" (35 bytes).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3448	wgk_write_default_ms_status	(dst: int) -> int	buf	Write default status "/var/lib/slteshka-mail-availability/status.json\0" (47 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3439	wgk_write_default_ms_dir	(dst: int) -> int	buf	Write default state-dir "<root>/var-lib/slteshka-mail-availability\0" (35 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3448	wgk_write_default_ms_status	(dst: int) -> int	buf	Write default status "<root>/var-lib/slteshka-mail-availability/status.json\0" (47 bytes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3457	wgk_run_ms_selftest	() -> int	fs_rw, mmap	Run 6 deterministic self-tests for --mail-standby-gate.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3480	wgk_ms_exec	(dirp: int, statp: int, rbuf: int, st: int, dry: int) -> int	fs_rw, read	Execute --mail-standby-gate check on NUL-terminated dirp and statp.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3516	wgk_ws_33	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 33 for wgk_run_ms_gate.
@@ -33529,7 +33529,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3543	wgk_run_ms_gate	(ac: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3566	wgk_is_pa_gate	(idx: int) -> int	-	Match literal "--peer-access-gate" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3588	wgk_is_pa_selftest	(idx: int) -> int	-	Match literal "--peer-access-gate-selftest" at argv[idx] (strict NUL-terminated).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3619	wgk_is_pa_access_flag	(idx: int) -> int	-	Match literal "--access-state" at argv[idx] (strict NUL-terminated).
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3637	wgk_write_default_pa_access	(dst: int) -> int	buf	Write default /var/lib/server-guard/access-grants.json (40 bytes).
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3637	wgk_write_default_pa_access	(dst: int) -> int	buf	Write default <root>/var-lib/server-guard/access-grants.json (40 bytes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3648	wgk_run_pa_selftest	() -> int	fs_rw, mmap	Run 7 deterministic self-tests for --peer-access-gate.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3673	wgk_pa_check_req_json	(pathp: int, rbuf: int, st: int) -> int	fs_rw, read	Validate required JSON file (O_NOFOLLOW); returns 0=ok, 2=open_err, 3=invalid_json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:3682	wgk_pa_check_opt_json	(pathp: int, rbuf: int, st: int) -> int	fs_rw, read	Validate optional JSON file (O_NOFOLLOW); returns 0=ok, 1=absent, 2=open_err, 3=invalid_json.
@@ -33597,9 +33597,9 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4421	wgk_is_ei_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4425	wgk_is_ei_selftest	(idx: int) -> int	-	Match --emerg-ingress-gate-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4429	wgk_is_ei_cfg_flag	(idx: int) -> int	-	Match --server-cfg CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4433	wgk_is_ei_shl_flag	(idx: int) -> int	-	Match --sharelink CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4437	wgk_write_default_ei_cfg	(p: int) -> int	fs_rw	Write default path /opt/cfvpn/reality-server.json.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4451	wgk_write_default_ei_shl	(p: int) -> int	fs_rw	Write default path /opt/cfvpn/reality-grpc-sharelink-de2.txt.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4462	wgk_write_default_ei_st	(p: int) -> int	fs_rw	Write default path /var/lib/myvpn/emergency-ingresses.json.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4437	wgk_write_default_ei_cfg	(p: int) -> int	fs_rw	Write default path <root>/cfvpn/reality-server.json.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4451	wgk_write_default_ei_shl	(p: int) -> int	fs_rw	Write default path <root>/cfvpn/reality-grpc-sharelink-de2.txt.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4462	wgk_write_default_ei_st	(p: int) -> int	fs_rw	Write default path <root>/var-lib/myvpn/emergency-ingresses.json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4471	wgk_run_ei_selftest	() -> int	fs_rw, mmap	Self-test for --emerg-ingress-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4494	wgk_ei_exec	(topop: int, cfgp: int, shlp: int, statep: int, rbuf: int, st: int) -> int	fs_rw	Execute --emerg-ingress-gate read-only check on NUL-terminated non-secret inputs.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4538	wgk_ws_40	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 40 for wgk_run_ei_gate (packed ctx).
@@ -33607,8 +33607,8 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4581	wgk_run_ei_gate	(ac: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4601	wgk_is_scn_gate	(idx: int) -> int	-	Match --sess-cont-gate CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4605	wgk_is_scn_selftest	(idx: int) -> int	-	Match --sess-cont-gate-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4609	wgk_is_scn_rep_flag	(idx: int) -> int	-	Match --report CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4613	wgk_write_default_scn_scr	(p: int) -> int	fs_rw	Write default path /opt/mcp-webagents/current/scripts/production-validate.py.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4626	wgk_write_default_scn_rep	(p: int) -> int	fs_rw	Write default path /var/lib/mcp-webagents/monitoring/session-continuity.json.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4613	wgk_write_default_scn_scr	(p: int) -> int	fs_rw	Write default path <root>/mcp-webagents/current/scripts/production-validate.py.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4626	wgk_write_default_scn_rep	(p: int) -> int	fs_rw	Write default path <root>/var-lib/mcp-webagents/monitoring/session-continuity.json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4639	wgk_run_scn_selftest	() -> int	fs_rw, mmap	Self-test for --sess-cont-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4660	wgk_scn_exec	(scrp: int, repp: int, rbuf: int, st: int) -> int	fs_rw	Execute --sess-cont-gate read-only check on NUL-terminated script and report paths.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4682	wgk_ws_41	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 41 for wgk_run_scn_gate.
@@ -33617,17 +33617,17 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4725	wgk_is_dg_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4729	wgk_is_dg_selftest	(idx: int) -> int	-	Match --docker-gc-gate-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4733	wgk_is_dg_pol_flag	(idx: int) -> int	-	Match --policy CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4737	wgk_is_dg_wrp_flag	(idx: int) -> int	-	Match --wrapper CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4741	wgk_write_default_dg_scr	(p: int) -> int	fs_rw	Write default path /opt/server-storage-gc/bin/docker-gc.py.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4750	wgk_write_default_dg_pol	(p: int) -> int	fs_rw	Write default path /opt/server-storage-gc/policy.yaml.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4761	wgk_write_default_dg_wrp	(p: int) -> int	fs_rw	Write default path /opt/server-storage-gc/bin/heavy-lock-run.py.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4741	wgk_write_default_dg_scr	(p: int) -> int	fs_rw	Write default path <root>/server-storage-gc/bin/docker-gc.py.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4750	wgk_write_default_dg_pol	(p: int) -> int	fs_rw	Write default path <root>/server-storage-gc/policy.yaml.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4761	wgk_write_default_dg_wrp	(p: int) -> int	fs_rw	Write default path <root>/server-storage-gc/bin/heavy-lock-run.py.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4775	wgk_run_dg_selftest	() -> int	fs_rw, mmap	Self-test for --docker-gc-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4797	wgk_dg_exec	(scrp: int, polp: int, wrpp: int, rbuf: int) -> int	fs_rw	Execute --docker-gc-gate read-only check on NUL-terminated script, policy, and wrapper paths.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4820	wgk_ws_42	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 42 for wgk_run_dg_gate (packed ctx).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4855	wgk_run_dg_gate	(ac: int) -> int	fs_rw, mmap	Parse strict CLI flags for --docker-gc-gate and dispatch read-only check.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4873	wgk_is_sgc_gate	(idx: int) -> int	-	Match --gc-auto-gate CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4877	wgk_is_sgc_selftest	(idx: int) -> int	-	Match --gc-auto-gate-selftest CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4883	wgk_write_default_sgc_scr	(p: int) -> int	fs_rw	Write default path /opt/server-storage-gc/bin/gc.py.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4892	wgk_write_default_sgc_sta	(p: int) -> int	fs_rw	Write default path /var/lib/server-storage-gc/status.json.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4883	wgk_write_default_sgc_scr	(p: int) -> int	fs_rw	Write default path <root>/server-storage-gc/bin/gc.py.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4892	wgk_write_default_sgc_sta	(p: int) -> int	fs_rw	Write default path <root>/var-lib/server-storage-gc/status.json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4907	wgk_run_sgc_selftest	() -> int	fs_rw, mmap	Self-test for --gc-auto-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4929	wgk_sgc_exec	(scrp: int, polp: int, stap: int, rbuf: int) -> int	fs_rw	Execute --gc-auto-gate read-only check on NUL-terminated script, policy, and status paths.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:4957	wgk_ws_43	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 43 for wgk_run_sgc_gate (packed ctx).
@@ -33636,8 +33636,8 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5009	wgk_is_lw_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5013	wgk_is_lw_selftest	(idx: int) -> int	-	Match --lmkd-watchdog-gate-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5017	wgk_is_lw_json_flag	(idx: int) -> int	-	Match --json CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5023	wgk_write_default_lw_scr	(p: int) -> int	fs_rw	Write default path /srv/projects/globalsystem-android-hub/bin/lmkd_watchdog.py.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5038	wgk_write_default_lw_json	(p: int) -> int	fs_rw	Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.json.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5054	wgk_write_default_lw_prom	(p: int) -> int	fs_rw	Write default path /var/lib/globalsystem-android-hub/metrics/lmkd_watchdog.prom.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5038	wgk_write_default_lw_json	(p: int) -> int	fs_rw	Write default path <root>/var-lib/globalsystem-android-hub/metrics/lmkd_watchdog.json.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5054	wgk_write_default_lw_prom	(p: int) -> int	fs_rw	Write default path <root>/var-lib/globalsystem-android-hub/metrics/lmkd_watchdog.prom.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5070	wgk_run_lw_selftest	() -> int	fs_rw, mmap	Self-test for --lmkd-watchdog-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5092	wgk_lw_exec	(scrp: int, jsonp: int, promp: int, rbuf: int) -> int	fs_rw	Execute --lmkd-watchdog-gate read-only check on NUL-terminated script, json, and prom paths.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5120	wgk_ws_44	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 44 for wgk_run_lw_gate (packed ctx).
@@ -33648,7 +33648,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5182	wgk_is_mh_up_flag	(idx: int
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5186	wgk_is_mh_tpl_flag	(idx: int) -> int	-	Match --template CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5190	wgk_write_default_mh_cfg	(p: int) -> int	fs_rw	Write default path /etc/mcp-webagents/edge-origin/nginx.conf.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5201	wgk_write_default_mh_up	(p: int) -> int	fs_rw	Write default path /etc/mcp-webagents/edge-origin/upstream.conf.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5215	wgk_write_default_mh_tpl	(p: int) -> int	fs_rw	Write default path /opt/mcp-webagents/current/deploy/nginx/mcp-webagents-upstream.conf.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5215	wgk_write_default_mh_tpl	(p: int) -> int	fs_rw	Write default path <root>/mcp-webagents/current/deploy/nginx/mcp-webagents-upstream.conf.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5231	wgk_run_mh_selftest	() -> int	fs_rw, mmap	Self-test for --mcp-hc-gate helpers (6/6).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5253	wgk_mh_exec	(cfgp: int, upp: int, tplp: int, rbuf: int) -> int	fs_rw	Execute --mcp-hc-gate read-only check on NUL-terminated config, upstream, and template paths.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5276	wgk_ws_45	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 45 for wgk_run_mh_gate (packed ctx).
@@ -33666,7 +33666,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5445	wgk_is_sw_gate	(idx: int) -
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5449	wgk_is_sw_selftest	(idx: int) -> int	-	Match --spaceweb-rec-gate-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5453	wgk_is_sw_ru1_flag	(idx: int) -> int	-	Match --ru1-cfg CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5457	wgk_is_sw_ru2_flag	(idx: int) -> int	-	Match --ru2-cfg CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5461	wgk_write_default_sw_scr	(p: int) -> int	fs_rw	Write default path /opt/server-guard/linux/spaceweb_recovery.py.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5461	wgk_write_default_sw_scr	(p: int) -> int	fs_rw	Write default path <root>/server-guard/linux/spaceweb_recovery.py.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5475	wgk_write_default_sw_ru1	(p: int) -> int	fs_rw	Write default path /etc/server-guard/spaceweb-recovery-ru1.json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5489	wgk_write_default_sw_ru2	(p: int) -> int	fs_rw	Write default path /etc/server-guard/spaceweb-recovery-ru2.json.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5503	wgk_run_sw_selftest	() -> int	fs_rw, mmap	Self-test for --spaceweb-rec-gate helpers (6/6).
@@ -33680,9 +33680,9 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5624	wgk_is_mm_hs_flag	(idx: int
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5628	wgk_is_mm_sq_flag	(idx: int) -> int	-	Match --sqlite-dir CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5632	wgk_is_mm_wm_flag	(idx: int) -> int	-	Match --metrics-dir CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5636	wgk_write_default_mm_rt	(p: int) -> int	fs_rw	Write default path /a0/usr/projects/mcp_webagents/runtime.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5651	wgk_write_default_mm_au	(p: int) -> int	fs_rw	Write default path /var/tmp/mcp-webagents/audit.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5651	wgk_write_default_mm_au	(p: int) -> int	fs_rw	Write default path <tmp>/mcp-webagents/audit.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5663	wgk_write_default_mm_hs	(p: int) -> int	fs_rw	Write default path /run/mcp-webagents/hot-state.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5675	wgk_write_default_mm_sq	(p: int) -> int	fs_rw	Write default path /var/tmp/mcp-webagents/state-index.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5675	wgk_write_default_mm_sq	(p: int) -> int	fs_rw	Write default path <tmp>/mcp-webagents/state-index.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5686	wgk_write_default_mm_wm	(p: int) -> int	fs_rw	Write default path /run/mcp-webagents/worker-metrics.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5696	wgk_mm_check_dir	(path: int) -> int	fs_rw, read	Verify path is an existing directory without following symlinks (O_RDONLY|O_DIRECTORY|O_NOFOLLOW).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5704	wgk_run_mm_selftest	() -> int	fs_rw, mmap	Run 6/6 deterministic self-tests for --mcp-maint-gate.
@@ -33691,11 +33691,11 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5759	wgk_ws_48	(_wc: int, _wi: i
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5810	wgk_run_mm_gate	(ac: int) -> int	fs_rw, mmap	Parse strict CLI flags for --mcp-maint-gate and dispatch read-only check.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5831	fw_is_gate	(idx:int) -> int	buf	Return 1 when argv[idx] equals --fleet-wrapper-parity-gate.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5834	fw_is_selftest	(idx:int) -> int	buf	Return 1 when argv[idx] equals --fleet-wrapper-parity-gate-selftest.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5837	fw_s_e1	(d:int) -> int	buf	Write literal '/usr/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5841	fw_s_e2	(d:int) -> int	buf	Write literal '/usr/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5845	fw_s_e3	(d:int) -> int	buf	Write literal '/usr/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5849	fw_s_e4	(d:int) -> int	buf	Write literal '/usr/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5853	fw_s_e5	(d:int) -> int	buf	Write literal '/usr/local/libexec/gs/mesh_heartbeat.elf' into buffer d.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5837	fw_s_e1	(d:int) -> int	buf	Write literal '<root>/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5841	fw_s_e2	(d:int) -> int	buf	Write literal '<root>/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5845	fw_s_e3	(d:int) -> int	buf	Write literal '<root>/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5849	fw_s_e4	(d:int) -> int	buf	Write literal '<root>/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5853	fw_s_e5	(d:int) -> int	buf	Write literal '<root>/local/libexec/gs/mesh_heartbeat.elf' into buffer d.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5857	fw_s_t1	(d:int) -> int	buf	Write literal '/etc/systemd/system/server-storage-gc-tmp-attribution.timer' into buffer d.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5861	fw_s_t2	(d:int) -> int	buf	Write literal '/etc/systemd/system/server-storage-gc-tmp-pressure-controller.timer' into buffer d.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:5865	fw_s_t3	(d:int) -> int	buf	Write literal '/etc/systemd/system/server-storage-gc-inventory-retry.timer' into buffer d.
@@ -33749,7 +33749,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6344	wgk_wr_caw_scr	(p: int) -> 
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6356	wgk_wr_caw_etc	(p: int) -> int	fs_rw	Write default /etc/mcp-webagents path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6365	wgk_wr_drm_scr	(p: int) -> int	fs_rw	Write default resource_monitor.py path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6382	wgk_wr_drm_mem	(p: int) -> int	fs_rw	Write default /proc/meminfo path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6393	wgk_wr_drm_std	(p: int) -> int	fs_rw	Write default /var/lib/private/slteshka-dev-resource-monitor path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6393	wgk_wr_drm_std	(p: int) -> int	fs_rw	Write default <root>/var-lib/private/slteshka-dev-resource-monitor path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6409	wgk_caw_pf_exec	(scrp: int, runp: int, etcp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-canonical-auth-watch (0 bytes read, 0 writes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6429	wgk_run_caw_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --canonical-auth-watch-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6450	wgk_ws_51	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 51 for wgk_run_caw_pf (packed ctx).
@@ -33767,10 +33767,10 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6609	wgk_is_leg_pf	(idx: int) ->
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6613	wgk_is_leg_pf_st	(idx: int) -> int	-	Match --logical-egress-gateway-preflight-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6617	wgk_is_leg_egr_flag	(idx: int) -> int	-	Match --egress-dir CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6621	wgk_wr_dwb_scr	(p: int) -> int	fs_rw	Write default direct_ws_bridge.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6636	wgk_wr_dwb_wrk	(p: int) -> int	fs_rw	Write default /opt/myvpn_gateway_bridge path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6636	wgk_wr_dwb_wrk	(p: int) -> int	fs_rw	Write default <root>/myvpn_gateway_bridge path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6645	wgk_wr_mv_run	(p: int) -> int	fs_rw	Write default /run/myvpn path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6653	wgk_wr_leg_scr	(p: int) -> int	fs_rw	Write default logical_gateway.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6669	wgk_wr_leg_egr	(p: int) -> int	fs_rw	Write default /usr/local/lib/myvpn/egress path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6669	wgk_wr_leg_egr	(p: int) -> int	fs_rw	Write default <root>/local/lib/myvpn/egress path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6680	wgk_dwb_pf_exec	(scrp: int, wrkp: int, runp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for myvpn-direct-ws-bridge (0 bytes read, 0 writes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6700	wgk_run_dwb_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --direct-ws-bridge-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6721	wgk_ws_53	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 53 for wgk_run_dwb_pf (packed ctx).
@@ -33785,10 +33785,10 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6868	wgk_is_vgr_pf_st	(idx: int)
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6872	wgk_is_vr_pf_pfx	(idx: int) -> int	-	Match shared CLI flag prefix for wgk_is_vr_pf and wgk_is_vr_pf_st.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6876	wgk_is_vr_pf	(idx: int) -> int	-	Match --vpn-relay-preflight CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6880	wgk_is_vr_pf_st	(idx: int) -> int	-	Match --vpn-relay-preflight-selftest CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6884	wgk_wr_vgr_scr	(p: int) -> int	fs_rw	Write default /opt/vpn-gateway-relay/relay_fixed.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6898	wgk_wr_vgr_wrk	(p: int) -> int	fs_rw	Write default /opt/vpn-gateway-relay path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6911	wgk_wr_vr_scr	(p: int) -> int	fs_rw	Write default /opt/vpn-relay/relay_server.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6925	wgk_wr_vr_wrk	(p: int) -> int	fs_rw	Write default /opt/vpn-relay path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6884	wgk_wr_vgr_scr	(p: int) -> int	fs_rw	Write default <root>/vpn-gateway-relay/relay_fixed.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6898	wgk_wr_vgr_wrk	(p: int) -> int	fs_rw	Write default <root>/vpn-gateway-relay path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6911	wgk_wr_vr_scr	(p: int) -> int	fs_rw	Write default <root>/vpn-relay/relay_server.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6925	wgk_wr_vr_wrk	(p: int) -> int	fs_rw	Write default <root>/vpn-relay path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6937	wgk_vgr_pf_exec	(scrp: int, wrkp: int, runp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-gateway-relay (0 bytes read, 0 writes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6957	wgk_run_vgr_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --vpn-gateway-relay-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:6978	wgk_ws_55	(_wc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 55 for wgk_run_vgr_pf (packed ctx).
@@ -33804,7 +33804,7 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7129	wgk_is_trw_pf_pfx	(idx: int
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7133	wgk_is_trw_pf	(idx: int) -> int	-	Match --tel-relay-wg0-preflight CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7137	wgk_is_trw_pf_st	(idx: int) -> int	-	Match --tel-relay-wg0-preflight-selftest CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7141	wgk_is_trw_wg_flag	(idx: int) -> int	-	Match --wg-dir CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7145	wgk_wr_fi1_scr	(p: int) -> int	fs_rw	Write default /usr/local/lib/myvpn/egress/fi1_socks.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7145	wgk_wr_fi1_scr	(p: int) -> int	fs_rw	Write default <root>/local/lib/myvpn/egress/fi1_socks.py path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7155	wgk_wr_trw_scr	(p: int) -> int	fs_rw	Write default /etc/wireguard/tel-relay-wg0.sh path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7163	wgk_wr_trw_wgd	(p: int) -> int	fs_rw	Write default /etc/wireguard path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7175	wgk_fi1_pf_exec	(scrp: int, egrp: int, runp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-fi1-socks (0 bytes read, 0 writes).
@@ -33831,16 +33831,16 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7406	wgk_is_dws_pf_st	(idx: int)
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7410	wgk_is_dws_ren_flag	(idx: int) -> int	-	Match --render CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7414	wgk_is_dws_pol_flag	(idx: int) -> int	-	Match --policy CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7418	wgk_is_dws_bin_flag	(idx: int) -> int	-	Match --bin CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7422	wgk_wr_sd_scr	(p: int) -> int	fs_rw	Write default /opt/global-system-sms-delivery/delivery.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7435	wgk_wr_sd_dir	(p: int) -> int	fs_rw	Write default /opt/global-system-sms-delivery path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7443	wgk_wr_si_scr	(p: int) -> int	fs_rw	Write default /opt/global-system-sms/ingest.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7452	wgk_wr_si_dir	(p: int) -> int	fs_rw	Write default /opt/global-system-sms path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7465	wgk_wr_ceb_scr	(p: int) -> int	fs_rw	Write default /usr/local/libexec/myvpn-client-egress-broker path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7480	wgk_wr_ceb_snap	(p: int) -> int	fs_rw	Write default /var/lib/myvpn-fleet/snapshot.json path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7422	wgk_wr_sd_scr	(p: int) -> int	fs_rw	Write default <root>/global-system-sms-delivery/delivery.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7435	wgk_wr_sd_dir	(p: int) -> int	fs_rw	Write default <root>/global-system-sms-delivery path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7443	wgk_wr_si_scr	(p: int) -> int	fs_rw	Write default <root>/global-system-sms/ingest.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7452	wgk_wr_si_dir	(p: int) -> int	fs_rw	Write default <root>/global-system-sms path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7465	wgk_wr_ceb_scr	(p: int) -> int	fs_rw	Write default <root>/local/libexec/myvpn-client-egress-broker path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7480	wgk_wr_ceb_snap	(p: int) -> int	fs_rw	Write default <root>/var-lib/myvpn-fleet/snapshot.json path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7491	wgk_wr_ceb_run	(p: int) -> int	fs_rw	Write default /run/myvpn-client-egress path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7499	wgk_wr_dws_ren	(p: int) -> int	fs_rw	Write default /usr/local/libexec/myvpn-direct-ws-render path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7499	wgk_wr_dws_ren	(p: int) -> int	fs_rw	Write default <root>/local/libexec/myvpn-direct-ws-render path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7510	wgk_wr_dws_pol	(p: int) -> int	fs_rw	Write default /a0/usr/projects/vpn/servers/de/cfvpn/native_egress_policy.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7527	wgk_wr_dws_bin	(p: int) -> int	fs_rw	Write default /usr/local/bin/sing-box path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7527	wgk_wr_dws_bin	(p: int) -> int	fs_rw	Write default <root>/local/bin/sing-box path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7534	wgk_sd_pf_exec	(scrp: int, dirp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for de2 global-system-sms-delivery (0 bytes read, 0 writes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7549	wgk_run_sd_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --sms-delivery-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7571	wgk_ws_59	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 59 for wgk_run_sd_pf.
@@ -33869,16 +33869,16 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7901	wgk_is_ucc_pf_st	(idx: int)
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7905	wgk_is_gcp_pf_pfx	(idx: int) -> int	-	Match shared CLI flag prefix for wgk_is_gcp_pf and wgk_is_gcp_pf_st.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7909	wgk_is_gcp_pf	(idx: int) -> int	-	Match --gs-chat-proxy-preflight CLI flag.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7913	wgk_is_gcp_pf_st	(idx: int) -> int	-	Match --gs-chat-proxy-preflight-selftest CLI flag.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7917	wgk_wr_crt_scr	(p: int) -> int	fs_rw	Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_telegr
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7941	wgk_wr_crt_dir	(p: int) -> int	fs_rw	Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7917	wgk_wr_crt_scr	(p: int) -> int	fs_rw	Write default <root>/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_tele
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7941	wgk_wr_crt_dir	(p: int) -> int	fs_rw	Write default <root>/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7959	wgk_wr_abm_scr	(p: int) -> int	fs_rw	Write default /srv/projects/ai-bug-status-monitor/monitor.py path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7975	wgk_wr_abm_dir	(p: int) -> int	fs_rw	Write default /srv/projects/ai-bug-status-monitor path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:7987	wgk_wr_ucc_scr	(p: int) -> int	fs_rw	Write default /srv/projects/codex_topics_telegram_bot/tools/ultracode-responses-compat.js path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8004	wgk_wr_ucc_dir	(p: int) -> int	fs_rw	Write default /srv/projects/codex_topics_telegram_bot/tools path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8019	wgk_wr_ucc_bin	(p: int) -> int	fs_rw	Write default /usr/bin/node path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8030	wgk_wr_gcp_scr	(p: int) -> int	fs_rw	Write default /opt/gs-chat-proxy/server.js path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8042	wgk_wr_gcp_dir	(p: int) -> int	fs_rw	Write default /opt/gs-chat-proxy path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8051	wgk_wr_gcp_bin	(p: int) -> int	fs_rw	Write default /opt/gs-chat-node/node path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8030	wgk_wr_gcp_scr	(p: int) -> int	fs_rw	Write default <root>/gs-chat-proxy/server.js path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8042	wgk_wr_gcp_dir	(p: int) -> int	fs_rw	Write default <root>/gs-chat-proxy path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8051	wgk_wr_gcp_bin	(p: int) -> int	fs_rw	Write default <root>/gs-chat-node/node path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8064	wgk_crt_pf_exec	(scrp: int, dirp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW preflight checks for de3 client-requests-telegram-consumer (0 bytes read, 0 writes).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8079	wgk_run_crt_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --client-req-tg-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8101	wgk_ws_63	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 63 for wgk_run_crt_pf.
@@ -33908,8 +33908,8 @@ tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8435	wgk_is_pwn_pf_st	(idx: int)
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8439	wgk_wr_gwd_work	(p: int) -> int	fs_rw	Write default /srv/projects/gemini-account-watchdog path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8453	wgk_wr_gwd_etc	(p: int) -> int	fs_rw	Write default /etc/gemini-account-watchdog path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8465	wgk_wr_tlb_work	(p: int) -> int	fs_rw	Write default /srv/projects/super_telega_bot path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8479	wgk_wr_pwn_scr	(p: int) -> int	fs_rw	Write default /usr/local/lib/myvpn/egress/provider_warp_namespace.py path.
-tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8496	wgk_wr_pwn_dir	(p: int) -> int	fs_rw	Write default /usr/local/lib/myvpn/egress path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8479	wgk_wr_pwn_scr	(p: int) -> int	fs_rw	Write default <root>/local/lib/myvpn/egress/provider_warp_namespace.py path.
+tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8496	wgk_wr_pwn_dir	(p: int) -> int	fs_rw	Write default <root>/local/lib/myvpn/egress path.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8507	wgk_gwd_pf_exec	(workp: int, etcp: int) -> int	fs_rw	Execute read-only O_NOFOLLOW dir preflight checks for de3 gemini-account-watchdog (omits config.json 640 and python3 symlink).
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8522	wgk_run_gwd_pf_st	() -> int	fs_rw, mmap	Run 6/6 positive+negative selftests for --gemini-watchdog-preflight.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:8544	wgk_ws_67	(acc: int, _wi: int) -> int	fs_rw, buf	[wg_keepalive] Lowered while-loop step 67 for wgk_run_gwd_pf.
@@ -34715,9 +34715,9 @@ tools/gs-fleet-monitor/serverguard_witness.gs:769	sw_lit_pr_p80	(b:int, dst:int,
 tools/gs-fleet-monitor/serverguard_witness.gs:774	sw_lit_pr_obs2	(b:int, dst:int, pos:int) -> int	buf	Appends the probe JSON second observation ports opening fragment to dst+pos.
 tools/gs-fleet-monitor/serverguard_witness.gs:780	sw_lit_pr_tail	(b:int, dst:int, pos:int) -> int	buf	Appends the probe JSON 'ports_hard_down' field key to dst+pos.
 tools/gs-fleet-monitor/serverguard_witness.gs:785	sw_lit_pr_end	(b:int, dst:int, pos:int) -> int	buf	Appends the probe JSON mode, schema_version, and closing newline to dst+pos.
-tools/gs-fleet-monitor/serverguard_witness.gs:791	sw_l_p_json	(b:int) -> int	buf	Stores the '/var/lib/serverguard-witness/heartbeats.json' path literal in buffer b.
-tools/gs-fleet-monitor/serverguard_witness.gs:797	sw_l_p_tmp	(b:int) -> int	buf	Stores the '/var/lib/serverguard-witness/.heartbeats.gs.tmp' path literal in buffer b.
-tools/gs-fleet-monitor/serverguard_witness.gs:803	sw_l_p_lock	(b:int) -> int	buf	Stores the '/var/lib/serverguard-witness/heartbeats.lock' path literal in buffer b.
+tools/gs-fleet-monitor/serverguard_witness.gs:791	sw_l_p_json	(b:int) -> int	buf	Stores the '<root>/var-lib/serverguard-witness/heartbeats.json' path literal in buffer b.
+tools/gs-fleet-monitor/serverguard_witness.gs:797	sw_l_p_tmp	(b:int) -> int	buf	Stores the '<root>/var-lib/serverguard-witness/.heartbeats.gs.tmp' path literal in buffer b.
+tools/gs-fleet-monitor/serverguard_witness.gs:803	sw_l_p_lock	(b:int) -> int	buf	Stores the '<root>/var-lib/serverguard-witness/heartbeats.lock' path literal in buffer b.
 tools/gs-fleet-monitor/serverguard_witness.gs:809	sw_l_p_env	(b:int) -> int	buf	Stores the '/proc/self/environ' path literal in buffer b.
 tools/gs-fleet-monitor/serverguard_witness.gs:814	sw_l_p_null	(b:int) -> int	buf	Stores the '/dev/null' path literal in buffer b.
 tools/gs-fleet-monitor/serverguard_witness.gs:819	sw_init_lits	(b:int) -> int	buf	Initializes all string and path literals in arena buffer b.
@@ -34925,7 +34925,7 @@ tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:194	lit_tmpfs	(b:int) -> int	-	Pop
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:199	lit_dash_o	(b:int) -> int	-	Populate static string "-o" at b+55584.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:204	lit_mnt_opts	(b:int) -> int	-	Populate static string "mode=0700,size=1m" at b+55600.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:209	lit_mnt	(b:int) -> int	-	Populate static string "/mnt" at b+55632.
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:214	lit_vartmp	(b:int) -> int	-	Populate static string "/var/tmp" at b+55648.
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:214	lit_vartmp	(b:int) -> int	-	Populate static string "<tmp>" at b+55648.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:219	lit_bind	(b:int) -> int	-	Populate static string "--bind" at b+55680.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:224	lit_dash_l	(b:int) -> int	-	Populate static string "-l" at b+55696.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:229	lit_ddash	(b:int) -> int	-	Populate static string "--" at b+55712.
@@ -34961,7 +34961,7 @@ tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:498	exec_path_step	(b:int, i:int) 
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:511	exec_cmd	(b:int, cmd:int, argv_ptr:int, envp:int) -> int	exec	Execute cmd with argv_ptr and envp, searching PATH if no '/'.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:525	mount_rprivate_root	(b:int, envp:int) -> int	fork, exec, wait	Build helper argv for "mount --make-rprivate /" and execute it.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:537	mount_mnt_stage	(b:int, envp:int) -> int	fork, exec, wait	Build helper argv for "mount -t tmpfs -o mode=0700,size=1m tmpfs /mnt".
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:554	mount_vartmp	(b:int, szp:int, envp:int) -> int	fork, exec, wait	Build helper argv for "mount -t tmpfs -o mode=1777,size=<sz>,nosuid,nodev tmpfs /var/tmp".
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:554	mount_vartmp	(b:int, szp:int, envp:int) -> int	fork, exec, wait	Build helper argv for "mount -t tmpfs -o mode=1777,size=<sz>,nosuid,nodev tmpfs <tmp>".
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:575	mount_bind	(b:int, src:int, dst:int, envp:int) -> int	fork, exec, wait	Build helper argv for "mount --bind src dst".
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:588	umount_mnt	(b:int, envp:int) -> int	fork, exec, wait	Build helper argv for "umount -l /mnt".
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:600	fmt_mnt_b	(b:int, i:int) -> int	-	Format "/mnt/b<i>" into b+18432 and return its pointer.
@@ -34971,11 +34971,11 @@ tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:625	parse_u64_step	(b:int, i:int) 
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:632	parse_u64	(b:int, ptr:int) -> int	-	Convert NUL-terminated decimal string to integer.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:638	copy_cmd_argv_step	(b:int, i:int) -> int	-	Step helper for copying command argv pointers starting at cmd_idx.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:645	run_inner	(b:int, argc:int, envp:int) -> int	fork, exec, wait, mkdir, stat	Inner namespace worker: perform private mounts, restore binds, chdir, exec.
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:673	mounts_scan_step	(b:int, i:int) -> int	-	Step helper for scanning /proc/self/mounts for " /var/tmp tmpfs ".
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:673	mounts_scan_step	(b:int, i:int) -> int	-	Step helper for scanning /proc/self/mounts for " <tmp> tmpfs ".
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:686	mounts_read_step	(b:int, i:int) -> int	-	Step helper for chunked reading and scanning /proc/self/mounts.
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:697	vartmp_is_tmpfs	(b:int) -> int	open, read, close	Return 1 if /proc/self/mounts shows /var/tmp mounted as tmpfs, else 0.
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:706	run_probe_write	(b:int, marker:int) -> int	open, read, write, close, stat	Selftest child probe: write marker, verify exists, verify /var/tmp is tmpfs.
-tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:718	run_probe_bind	(b:int, probe:int) -> int	open, read, close	Selftest child probe: verify /var/tmp is tmpfs and probe file contains bind_ok.
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:697	vartmp_is_tmpfs	(b:int) -> int	open, read, close	Return 1 if /proc/self/mounts shows <tmp> mounted as tmpfs, else 0.
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:706	run_probe_write	(b:int, marker:int) -> int	open, read, write, close, stat	Selftest child probe: write marker, verify exists, verify <tmp> is tmpfs.
+tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:718	run_probe_bind	(b:int, probe:int) -> int	open, read, close	Selftest child probe: verify <tmp> is tmpfs and probe file contains bind_ok.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:733	read_self_exe	(b:int) -> int	readlink	Read self executable path into b+26624 via /proc/self/exe readlink.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:739	build_st_path	(b:int, dst:int, kind:int) -> int	getpid, clock	Build unique selftest filename prefix at dst using prefix, pid, and clock ns.
 tools/gs-fleet-wrappers/gs_priv_cache_exec.gs:771	run_selftest	(b:int, envp:int) -> int	fork, exec, wait, open, write, close, stat, mkdir, rmdir, unlink, readlink, getpid, clock	Execute full two-stage --selftest matching live helper invariants.
@@ -35472,7 +35472,7 @@ tools/gs-hygiene/gs_hygiene.gs:1006	sogc_uint_step	(acc:int, i:int, p:int) -> in
 tools/gs-hygiene/gs_hygiene.gs:1013	sogc_parse_uint_strict	(p:int) -> int	buf	Parse a NUL-terminated non-negative integer strictly (1..18 ASCII digits), or -1.
 tools/gs-hygiene/gs_hygiene.gs:1018	sogc_tmp_scan_step	(found:int, i:int, cfg:int) -> int	buf	Check whether basename[0..nlen-1] matches .*.tmp or .*.tmp.* at index i.
 tools/gs-hygiene/gs_hygiene.gs:1029	sogc_is_orphan_name	(p:int, nlen:int, cfg:int) -> int	buf	Returns 1 if basename matches .*.tmp or .*.tmp.* pattern, else 0.
-tools/gs-hygiene/gs_hygiene.gs:1036	sogc_put_default_dir	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc" directory path into dst and return length 26.
+tools/gs-hygiene/gs_hygiene.gs:1036	sogc_put_default_dir	(dst:int) -> int	buf	Write default "<root>/var-lib/server-storage-gc" directory path into dst and return length 26.
 tools/gs-hygiene/gs_hygiene.gs:1044	sogc_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for --state-orphan-gc mode.
 tools/gs-hygiene/gs_hygiene.gs:1069	sogc_handle_entry	(base:int, st:int, np:int, nl:int) -> int	buf, write, lstat, unlinkat	Emit one directory entry candidate line and optional unlink when dry_run == 0.
 tools/gs-hygiene/gs_hygiene.gs:1112	sogc_walk_batch_step	(acc:int, i:int, st:int) -> int	buf, write, lstat, unlinkat	Process one linux_dirent64 record inside the current getdents64 batch.
@@ -35483,7 +35483,7 @@ tools/gs-hygiene/gs_hygiene.gs:1220	pna_is_check_root	(p:int) -> int	-	Exact NUL
 tools/gs-hygiene/gs_hygiene.gs:1224	pna_is_policy	(p:int) -> int	-	Exact NUL-terminated match for --policy flag.
 tools/gs-hygiene/gs_hygiene.gs:1228	pna_is_grace	(p:int) -> int	-	Exact NUL-terminated match for --grace flag.
 tools/gs-hygiene/gs_hygiene.gs:1232	pna_put_default_dir	(dst:int) -> int	buf	Write default "/srv/projects" root path into dst and return length 13.
-tools/gs-hygiene/gs_hygiene.gs:1238	pna_put_default_policy	(dst:int) -> int	buf	Write default "/opt/server-storage-gc/policy.yaml" path into dst and return length 34.
+tools/gs-hygiene/gs_hygiene.gs:1238	pna_put_default_policy	(dst:int) -> int	buf	Write default "<root>/server-storage-gc/policy.yaml" path into dst and return length 34.
 tools/gs-hygiene/gs_hygiene.gs:1247	pna_is_hardcoded_allowed	(p:int, nlen:int) -> int	-	Hardcoded fail-safe allowlist for AGENTS.md and AGENT_BACKLOG.md.
 tools/gs-hygiene/gs_hygiene.gs:1254	pna_line_is_allowed_sec	(buf:int, pos:int, blen:int) -> int	-	Returns 1 if buf[pos..] starts with "  allowed_top_level_files:".
 tools/gs-hygiene/gs_hygiene.gs:1260	pna_is_key_char	(c:int) -> int	-	Returns 1 if byte is ASCII lowercase letter or underscore.
@@ -35604,7 +35604,7 @@ tools/gs-hygiene/gs_hygiene.gs:2497	gga_is_mode_arg	(p:int) -> int	-	Exact NUL-t
 tools/gs-hygiene/gs_hygiene.gs:2501	gga_is_keep_arg	(p:int) -> int	-	Exact NUL-terminated match for --keep-generations flag.
 tools/gs-hygiene/gs_hygiene.gs:2506	gga_sha40_step	(ok:int, i:int, p:int) -> int	buf	Verify next byte of a 40-character lowercase hex SHA-1 digest.
 tools/gs-hygiene/gs_hygiene.gs:2510	gga_is_sha40	(p:int, nlen:int) -> int	buf	True iff name has length 40 and all bytes are [0-9a-f].
-tools/gs-hygiene/gs_hygiene.gs:2514	gga_put_default_dir	(dst:int) -> int	buf	Write default generations dir "/var/tmp/mcp-webagents/control-plane/generations\0".
+tools/gs-hygiene/gs_hygiene.gs:2514	gga_put_default_dir	(dst:int) -> int	buf	Write default generations dir "<tmp>/mcp-webagents/control-plane/generations\0".
 tools/gs-hygiene/gs_hygiene.gs:2532	gga_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for gga hygiene mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:2561	gga_check_entry	(base:int, np:int, nl:int, dtype:int) -> int	buf, lstat	Validate one git-gc directory entry for hygiene audit.
 tools/gs-hygiene/gs_hygiene.gs:2581	gga_dirent_step	(off:int, i:int, base:int) -> int	buf, lstat	Process one dirent entry during git-gc audit scan.
@@ -35695,8 +35695,8 @@ tools/gs-hygiene/gs_hygiene.gs:3505	gba_run	(st:int, argc:int) -> int	openat, cl
 tools/gs-hygiene/gs_hygiene.gs:3552	wpa_is_mode_arg	(p:int) -> int	-	Exact NUL-terminated match for --workspace-protect-audit flag.
 tools/gs-hygiene/gs_hygiene.gs:3556	wpa_is_ledger_arg	(p:int) -> int	-	Exact NUL-terminated match for --ledger flag.
 tools/gs-hygiene/gs_hygiene.gs:3560	wpa_is_caps_arg	(p:int) -> int	-	Exact NUL-terminated match for --capsules-dir flag.
-tools/gs-hygiene/gs_hygiene.gs:3564	wpa_put_default_ledger	(dst:int) -> int	buf	Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
-tools/gs-hygiene/gs_hygiene.gs:3575	wpa_put_default_caps	(dst:int) -> int	buf	Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3564	wpa_put_default_ledger	(dst:int) -> int	buf	Write default ledger "<root>/var-lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3575	wpa_put_default_caps	(dst:int) -> int	buf	Write default capsules dir "<root>/var-lib/server-storage-gc/recovery/capsules\0" (44 bytes).
 tools/gs-hygiene/gs_hygiene.gs:3592	wpa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for wpa workspace-policy audit mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:3623	wpa_skip_ws_fwd	(pos:int, i:int, buf:int) -> int	buf	Advance buffer offset forward past ASCII whitespace.
 tools/gs-hygiene/gs_hygiene.gs:3628	wpa_skip_ws_rev	(pos:int, i:int, buf:int) -> int	buf	Move buffer offset backward past ASCII whitespace.
@@ -35707,7 +35707,7 @@ tools/gs-hygiene/gs_hygiene.gs:3662	wpa_selftest	(base:int) -> int	write, buf	Ru
 tools/gs-hygiene/gs_hygiene.gs:3683	wpa_run	(st:int, argc:int) -> int	openat, read, close, getdents64, write, buf	Execute workspace pool audit subcommand.
 tools/gs-hygiene/gs_hygiene.gs:3733	mra_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--mcp-release-audit".
 tools/gs-hygiene/gs_hygiene.gs:3737	mra_is_keep_arg	(p:int) -> int	-	Match exact "\0"-terminated "--keep".
-tools/gs-hygiene/gs_hygiene.gs:3742	mra_put_default_dir	(dst:int) -> int	buf	Write default "/opt/mcp-webagents/releases\0" (27 bytes).
+tools/gs-hygiene/gs_hygiene.gs:3742	mra_put_default_dir	(dst:int) -> int	buf	Write default "<root>/mcp-webagents/releases\0" (27 bytes).
 tools/gs-hygiene/gs_hygiene.gs:3758	mra_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for mra manifest-retention audit mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:3790	mra_check_dir_unknown	(base:int, np:int, nl:int) -> int	lstat, buf	Flag unknown directory entry during mirror audit.
 tools/gs-hygiene/gs_hygiene.gs:3802	mra_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mirror audit scan.
@@ -35747,8 +35747,8 @@ tools/gs-hygiene/gs_hygiene.gs:4184	wbp_run	(st:int, argc:int) -> int	openat, re
 tools/gs-hygiene/gs_hygiene.gs:4239	msa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--myvpn-staging-audit".
 tools/gs-hygiene/gs_hygiene.gs:4243	msa_is_staging_arg	(p:int) -> int	-	Match exact "\0"-terminated "--staging-dir".
 tools/gs-hygiene/gs_hygiene.gs:4247	msa_is_batches_arg	(p:int) -> int	-	Match exact "\0"-terminated "--batches-dir".
-tools/gs-hygiene/gs_hygiene.gs:4251	msa_put_default_staging	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4261	msa_put_default_batches	(dst:int) -> int	buf	Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4251	msa_put_default_staging	(dst:int) -> int	buf	Write default "<root>/var-lib/server-storage-gc/recovery/staging\0" (43 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4261	msa_put_default_batches	(dst:int) -> int	buf	Write default "<root>/.server-storage-gc-recovery-batches\0" (41 bytes).
 tools/gs-hygiene/gs_hygiene.gs:4281	msa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for msa staging/batch audit mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:4314	msa_check_unknown	(base:int, np:int, nl:int, want_ifmt:int) -> int	lstat, buf	Flag unexpected entry type during mail/storage audit.
 tools/gs-hygiene/gs_hygiene.gs:4327	msa_dirent_step	(off:int, i:int, base:int) -> int	lstat, buf	Process one dirent entry during mail/storage audit scan.
@@ -35758,14 +35758,14 @@ tools/gs-hygiene/gs_hygiene.gs:4365	msa_selftest	(base:int) -> int	write, buf	Ru
 tools/gs-hygiene/gs_hygiene.gs:4385	msa_run	(st:int, argc:int) -> int	openat, getdents64, lstat, close, write, mmap	Execute mail/storage audit subcommand.
 tools/gs-hygiene/gs_hygiene.gs:4424	roa_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--recovery-orphan-audit".
 tools/gs-hygiene/gs_hygiene.gs:4428	roa_is_state_arg	(p:int) -> int	-	Match exact "\0"-terminated "--state-file".
-tools/gs-hygiene/gs_hygiene.gs:4432	roa_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4432	roa_put_default_state	(dst:int) -> int	buf	Write default "<root>/var-lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
 tools/gs-hygiene/gs_hygiene.gs:4454	roa_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for roa capability/state audit mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:4487	roa_selftest	(base:int) -> int	write, buf	Run read-only audit self-tests.
 tools/gs-hygiene/gs_hygiene.gs:4509	roa_run	(st:int, argc:int) -> int	openat, read, getdents64, lstat, close, write, mmap	Execute read-only audit subcommand.
 tools/gs-hygiene/gs_hygiene.gs:4556	ict_is_mode_arg	(p:int) -> int	-	Match exact "\0"-terminated "--io-cache-tuner-audit".
 tools/gs-hygiene/gs_hygiene.gs:4560	ict_is_vfs_arg	(p:int) -> int	-	Match exact "\0"-terminated "--vfs-file".
 tools/gs-hygiene/gs_hygiene.gs:4564	ict_put_default_vfs	(dst:int) -> int	buf	Write default "/proc/sys/vm/vfs_cache_pressure\0" (31 bytes).
-tools/gs-hygiene/gs_hygiene.gs:4572	ict_put_default_state	(dst:int) -> int	buf	Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
+tools/gs-hygiene/gs_hygiene.gs:4572	ict_put_default_state	(dst:int) -> int	buf	Write default "<root>/var-lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
 tools/gs-hygiene/gs_hygiene.gs:4589	ict_parse_arg_step	(acc:int, i:int, base:int) -> int	buf	Parse one CLI argument at index (i + 2) for ict VFS/state integrity mode into base state.
 tools/gs-hygiene/gs_hygiene.gs:4620	ict_parse_trimmed_uint	(buf:int, n:int) -> int	buf	Parse trimmed ASCII decimal int from buf[0..n-1]; returns -1 on error.
 tools/gs-hygiene/gs_hygiene.gs:4629	ict_selftest	(base:int) -> int	write, buf	Run integrity check tool self-tests.
@@ -36383,13 +36383,13 @@ tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:158	mh_fill_gc_root
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:166	mh_fill_gc_rec_root	(b:int) -> int	buf	Populates the buffer with the default GC recovery root path.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:177	mh_fill_ab_root	(b:int) -> int	buf	Populates the buffer with the default MCP A/B root path.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:187	mh_fill_lrs_root	(b:int) -> int	buf	Populate default runtime directory "/run/office-logistics-runtime" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:200	mh_fill_mm_root	(b:int) -> int	buf	Populate default runtime directory "/var/lib/mcp-webagents/runtime" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:214	mh_fill_tba_root	(b:int) -> int	buf	Populate default B2B auth profile directory "/var/lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:227	mh_fill_vrnd_root	(b:int) -> int	buf	Populate default state directory "/var/lib/private/office-veduga-rnd" with NUL terminator.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:200	mh_fill_mm_root	(b:int) -> int	buf	Populate default runtime directory "<root>/var-lib/mcp-webagents/runtime" with NUL terminator.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:214	mh_fill_tba_root	(b:int) -> int	buf	Populate default B2B auth profile directory "<root>/var-lib/office-tender-browser/b2b-company-profiles/ru_system_logistics" with NUL termina
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:227	mh_fill_vrnd_root	(b:int) -> int	buf	Populate default state directory "<root>/var-lib/private/office-veduga-rnd" with NUL terminator.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:238	mh_fill_tdd_root	(b:int) -> int	buf	Populate default state directory "/srv/projects/Office Managers/_state" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:251	mh_fill_tsa_root	(b:int) -> int	buf	Populate default state directory "/var/lib/office-tender-browser/chrome-data" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:263	mh_fill_msi_root	(b:int) -> int	buf	Populate default state directory "/var/lib/globalsystem-mail-platform/outbound" with NUL terminator.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:277	mh_fill_mrp_root	(b:int) -> int	buf	Populate default state directory "/var/lib/globalsystem-mail-platform" with NUL terminator.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:251	mh_fill_tsa_root	(b:int) -> int	buf	Populate default state directory "<root>/var-lib/office-tender-browser/chrome-data" with NUL terminator.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:263	mh_fill_msi_root	(b:int) -> int	buf	Populate default state directory "<root>/var-lib/globalsystem-mail-platform/outbound" with NUL terminator.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:277	mh_fill_mrp_root	(b:int) -> int	buf	Populate default state directory "<root>/var-lib/globalsystem-mail-platform" with NUL terminator.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:289	mh_skip_step	(acc:int, _k:int, b:int) -> int	buf	Skips one ASCII whitespace byte while advancing buffer offset.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:296	mh_first_nonws	(b:int, n:int) -> int	buf	Returns the offset of the first non-whitespace byte in the buffer.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:303	mh_has_nonws	(b:int, n:int) -> int	buf	Returns 1 if the buffer slice contains any non-whitespace byte.
@@ -36424,9 +36424,9 @@ tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:456	mh_check_gc_rd	
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:481	mh_check_mcp_ab_bin	() -> int	openat, close	Verifies the MCP A/B guard binary presence and permissions.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:486	mh_check_lrs_py	(buf:int) -> int	openat, read, close	Verify immutable runtime.py is a non-empty regular file without following a final symlink.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:491	mh_check_lrs	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for office-logistics-runtime-sweeper.service (runtime.sqlite3 header + runtime.py).
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:517	mh_check_mm_opt	(buf:int) -> int	openat, read, close	Verify maintenance.py and __init__.py under /opt/mcp-webagents/current are non-empty regular files (O_NOFOLLOW).
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:517	mh_check_mm_opt	(buf:int) -> int	openat, read, close	Verify maintenance.py and __init__.py under <root>/mcp-webagents/current are non-empty regular files (O_NOFOLLOW).
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:526	mh_check_mm	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for mcp-webagents-maintenance.service (runtime dir + release markers, zero secrets).
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:550	mh_check_mrp_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable production-state.json (JSON object) and platform-readiness.py (non-empty) under /opt/globalsystem-mail-platform/current.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:550	mh_check_mrp_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable production-state.json (JSON object) and platform-readiness.py (non-empty) under <root>/globalsystem-mail-platform/current.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:559	mh_check_mrp	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for globalsystem-mail-platform-readiness.service (readiness.json + release markers).
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:585	mh_check_mcp_ab	(st:int) -> int	buf, openat, close, write, exit_group	Runs the MCP A/B hygiene preflight audit.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:609	mh_check_gc_rec	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Runs the GC recovery hygiene audit.
@@ -36436,9 +36436,9 @@ tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:642	mh_check_gc_roo
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:666	mh_check_gc_desktop	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Runs the GC desktop hygiene audit.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:694	mh_check_gc_promo	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Runs the GC promo hygiene audit.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:718	mh_check_skills	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Runs the skills directory hygiene verification.
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:751	mh_check_msi_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable sender_identity_audit.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:751	mh_check_msi_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable sender_identity_audit.py (non-empty, O_NOFOLLOW) under <root>/globalsystem-mail-platform/outbound/current.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:756	mh_check_msi	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for globalsystem-outbound-sender-identity.service (sender-identity.json + script).
-tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:782	mh_check_oke_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable outreach-key-escrow.py (non-empty, O_NOFOLLOW) under /opt/globalsystem-mail-platform/outbound/current.
+tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:782	mh_check_oke_opt	(buf:int) -> int	buf, openat, read, close	Verify immutable outreach-key-escrow.py (non-empty, O_NOFOLLOW) under <root>/globalsystem-mail-platform/outbound/current.
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:787	mh_check_oke	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for globalsystem-outreach-key-escrow-verify.service (escrow proof JSON + script).
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:813	mh_check_tsa_opt	(buf:int) -> int	buf, openat, read, close	Verify tender_session_alert_consumer.py and /srv/projects/Office Managers/_state (O_NOFOLLOW, no /a0 compat symlink).
 tools/gs-logistics-guard/de3_office_manager_hygiene_guard.gs:822	mh_check_tsa	(st:int, buf:int) -> int	buf, openat, read, close, write, exit_group	Read-only zero-libc preflight for tender-session-alert.service (chrome-data dir + _state dir + consumer script).

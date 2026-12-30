@@ -2,7 +2,7 @@
 // Pure-GS, zero-libc, deterministic (DET=2/2), <= 6 params/fn, zero duplicate symbols across std/*.gs.
 // Collapses the 50+ subcommands of scripts/gs into the 8 orthogonal native commands
 // (new|build|run|test|check|sym|cas|doctor) + mcp + bootstrap.
-// Compiled & verified in /tmp/ only (REPO_ELF_COUNT=7 moratorium).
+// Compiled & verified in <tmp>/ only (REPO_ELF_COUNT=7 moratorium).
 
 // ---- Canonical 10 native commands ----
 /// [gs unified router] gur cmd new. Params: (none). Returns: int (negative/non-zero signals contract error).

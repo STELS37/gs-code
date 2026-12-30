@@ -1,7 +1,7 @@
 // tests/vectors/verify_multi_target_golden.gs
 // Pure-GS zero-libc golden vector verifier for tests/vectors/multi_target_golden.tsv.
 // Per docs/GS_GOLDEN_VECTORS_SPEC.md (Layer 4: zero Python/Node/C oracle scripts).
-// Compile to /tmp/*.elf (preserves ELF=7 in git).
+// Compile to <tmp>/*.elf (preserves ELF=7 in git).
 // Return codes: 0=PASS, 951=kv_fnv, 952=gsf1_io, 953=game_1200/gsc1, 954=target_abi, 955=frame_abi.
 
 /// Masks integer x to an unsigned 32-bit value.

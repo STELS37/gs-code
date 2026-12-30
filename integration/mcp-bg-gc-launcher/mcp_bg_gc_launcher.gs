@@ -1335,7 +1335,7 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
   let unit_buf = mem + 16384 in
   let env_buf = mem + 32768 in
   let ctx = mem + 65536 in
-  // Step 1: readlink("/opt/mcp-webagents/current")
+  // Step 1: readlink("<root>/mcp-webagents/current")
   let _lc = s_cur_link(lit) in
   let llen = bg_readlink(lit, live, 511) in
   llen <= 0 ?

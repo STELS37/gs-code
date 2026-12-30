@@ -503,7 +503,7 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
 
 // =========================================================================
 // --swap-monitor (GS-FLEET-SBIN-ZERO-LIBC)
-// Replaces /usr/local/bin/server-swap-monitor.sh policy evaluation in zero-libc pure GS.
+// Replaces <root>/local/bin/server-swap-monitor.sh policy evaluation in zero-libc pure GS.
 // Strictly read-only /proc/meminfo parsing; never mutates live swap.
 // Exit codes:
 //   0  = OK / NO_SWAP / WARN_NO_RAM / RESET_ELIGIBLE (policy evaluated)

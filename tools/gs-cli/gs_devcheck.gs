@@ -26,7 +26,7 @@ effect(mmap) fn dc_init_strs(mem:int) -> int =
   let _c0 = buf_set_byte(c, 0, 45) in
   let _c1 = buf_set_byte(c, 1, 67) in
   let _cz = buf_set_byte(c, 2, 0) in
-  // mem+6272: "/usr/local/libexec/gs/gs_atlas.elf\0"
+  // mem+6272: "<root>/local/libexec/gs/gs_atlas.elf\0"
   let a = mem + 6272 in
   let _a0 = dc_put4(a, 0, 47, 117, 115, 114) in
   let _a1 = dc_put4(a, 4, 47, 108, 111, 99) in

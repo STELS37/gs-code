@@ -216,7 +216,7 @@ fn ip_82(b:int) -> int = (buf_set_u64(b, 1968, 8389754676365648750) & 0) + (buf_
 fn ip_83(b:int) -> int = (buf_set_u64(b, 1992, 7957695015410037347) & 0) + (buf_set_u64(b, 2000, 7935463993595017762) & 0) + (buf_set_u64(b, 2008, 8386112028832263791) & 0);
 /// Initializes pool bytes at b+2016 (24 B): "ing incremental S1-S5 bu".
 fn ip_84(b:int) -> int = (buf_set_u64(b, 2016, 8242553140812410473) & 0) + (buf_set_u64(b, 2024, 2336349459394686309) & 0) + (buf_set_u64(b, 2032, 8458358463556038995) & 0);
-/// Initializes pool bytes at b+2040 (24 B): "ild metrics into /tmp vi".
+/// Initializes pool bytes at b+2040 (24 B): "ild metrics into <tmp> vi".
 fn ip_85(b:int) -> int = (buf_set_u64(b, 2040, 8247328336991513705) & 0) + (buf_set_u64(b, 2048, 8031165433303491433) & 0) + (buf_set_u64(b, 2056, 7599297088479047456) & 0);
 /// Initializes pool bytes at b+2064 (24 B): "a scripts/gs-incremental".
 fn ip_86(b:int) -> int = (buf_set_u64(b, 2064, 8390322045806911585) & 0) + (buf_set_u64(b, 2072, 7164779701123624819) & 0) + (buf_set_u64(b, 2080, 7809651246334043506) & 0);
@@ -294,11 +294,11 @@ fn ip_121(b:int) -> int = buf_set_byte(b, 2904, 111) + buf_set_byte(b, 2905, 114
 fn ip_122(b:int) -> int = buf_set_u64(b, 2928, 8299689237937677101) + buf_set_byte(b, 2936, 104) + buf_set_u64(b, 2938, 3419204568258601843) + buf_set_u64(b, 2944, 7310874010129477491);
 /// Initializes pool bytes at b+2952 (24 B): "ry.sh | scripts/gs-increme".
 fn ip_123(b:int) -> int = buf_set_byte(b, 2952, 114) + buf_set_byte(b, 2953, 121) + buf_set_byte(b, 2954, 46) + buf_set_byte(b, 2955, 115) + buf_set_byte(b, 2956, 104) + buf_set_u64(b, 2958, 3419204568258601843) + buf_set_u64(b, 2966, 7310014471037875047) + buf_set_u64(b, 2968, 7308609312261040429);
-/// Initializes pool bytes at b+2976 (24 B): "ntal-build.sh | /tmp/gs-mc".
+/// Initializes pool bytes at b+2976 (24 B): "ntal-build.sh | <tmp>/gs-mc".
 fn ip_124(b:int) -> int = buf_set_u64(b, 2976, 7599087893488956526) + buf_set_u64(b, 2981, 7526410411116688738) + buf_set_u64(b, 2990, 3275074807475827759) + buf_set_u64(b, 2992, 7164432555891978349);
 /// Initializes pool bytes at b+3000 (24 B): "p-inc-out.elf | --cache-di".
 fn ip_125(b:int) -> int = buf_set_u64(b, 3000, 8462032129929850224) + buf_set_u64(b, 3005, 7380385139550154541) + buf_set_u64(b, 3014, 3271135480399473965) + buf_set_u64(b, 3016, 7594244785219789155);
-/// Initializes pool bytes at b+3024 (23 B): "r | /tmp/gs-mcp-inc-cache".
+/// Initializes pool bytes at b+3024 (23 B): "r | <tmp>/gs-mcp-inc-cache".
 fn ip_126(b:int) -> int = buf_set_byte(b, 3024, 114) + buf_set_u64(b, 3026, 3275074807475827759) + buf_set_u64(b, 3034, 3270579152414073709) + buf_set_u64(b, 3039, 7307199665335526254);
 /// Initializes pool bytes at b+3048 (24 B): "--metrics | scripts/test-c".
 fn ip_127(b:int) -> int = buf_set_u64(b, 3048, 7163382526552911149) + buf_set_byte(b, 3056, 115) + buf_set_u64(b, 3058, 3419204568258601843) + buf_set_u64(b, 3064, 7146496222679019379);
@@ -1259,7 +1259,7 @@ effect(openat, read, close, proc) fn gsd_dispatch_state(b:int,av:int,alen:int)->
 fn gmsw16_gsd_mix64(x:int)->int=let a=(x^((x>>30)&17179869183)) in let b1=a*2654435761 in let c=(b1^((b1>>27)&137438953471)) in let d=c*2246822519 in (d^((d>>31)&8589934591));
 /// Computes challenge-response auth tag from key, challenge, and value.
 fn gsd_auth_tag(key:int,chal:int,val:int)->int=gmsw16_gsd_mix64(gmsw16_gsd_mix64(key^chal)^(val+9973));
-/// Initializes pool bytes at b+403080 (22 B): "/var/lib/gsd/auth.key".
+/// Initializes pool bytes at b+403080 (22 B): "<root>/var-lib/gsd/auth.key".
 fn gsd_wr_key_path(b:int)->int=(buf_set_u64(b, 403080, 7091318039309809199)+buf_set_u64(b, 403088, 8391720336851429167)+buf_set_u64(b, 403094, 34169983196492917))&0;
 /// Initializes pool bytes at b+397320 (18 B): "/run/gsd/gsd.sock".
 fn gsd_wr_prod_sock(b:int)->int=17+((buf_set_u64(b, 397320, 7238242479528833583)+buf_set_u64(b, 397328, 7165072175260722991)+buf_set_u64(b, 397330, 30227152832980083))&0);

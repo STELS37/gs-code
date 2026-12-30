@@ -1,4 +1,4 @@
-// Pure-GS zero-libc replacement for /opt/server-guard/linux/forensics.py
+// Pure-GS zero-libc replacement for <root>/server-guard/linux/forensics.py
 // Location: tools/gs-fleet-monitor/forensics.gs (outside std/ moratorium).
 // Exact CLI & full latest.json schema parity:
 //   boot_id, cpu_count, errors, failed_units, kernel_critical, load, memory,

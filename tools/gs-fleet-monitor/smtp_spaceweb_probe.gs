@@ -8,7 +8,7 @@
 // Pure-GS zero-libc fleet monitor probes (outside std/ moratorium).
 // 1) SpaceWeb SMTP & provider-checks baseline probe (argc == 1 -> rc=2, unchanged).
 // 2) Tier 1 read-only OnFailure=-ready probe: --check-myvpn-gateway-bridge
-//    Contract parity with /opt/MyVPN/scripts/check-myvpn-gateway-bridge.sh:
+//    Contract parity with <root>/MyVPN/scripts/check-myvpn-gateway-bridge.sh:
 //      - checks systemd active state of myvpn-gateway-bridge.service via fork+execve
 //        /usr/bin/systemctl is-active --quiet <service> (envp=NULL, zero PATH reliance)
 //      - checks HTTP GET /health on 127.0.0.1:9200 with 5000 ms poll timeout
@@ -430,7 +430,7 @@ fn bp_selftest_http(mem:int) -> int =
 
 // =====================================================================
 // 3) Tier 1 read-only OnFailure=-ready probe: --check-myvpn-stack
-//    L3/L4/SOCKS5 parity for /opt/MyVPN/scripts/check-vpn-stack.sh:
+//    L3/L4/SOCKS5 parity for <root>/MyVPN/scripts/check-vpn-stack.sh:
 //      - Check 1 (rc=10): wg0 single default peer (0.0.0.0/0) handshake age <= 180s
 //      - Check 2 (rc=11): policy route mark 102 (ip route get 1.1.1.1 mark 102)
 //      - Check 3 (rc=12): SOCKS5 greeting on 127.0.0.1:18086 (\x05\x01\x00 -> \x05\x00)

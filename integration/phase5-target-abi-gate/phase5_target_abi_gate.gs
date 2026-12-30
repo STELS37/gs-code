@@ -1,7 +1,7 @@
 // integration/phase5-target-abi-gate/phase5_target_abi_gate.gs
 // Standalone Pure-GS Zero-Libc Gate replacing scripts/test-phase5-target-abi.py
 // (catalog IDs: test-phase5-target-abi, test-phase5-target-header, test-phase5-target-layout).
-// Compile to /tmp/*.elf (preserves ELF=7 in git).
+// Compile to <tmp>/*.elf (preserves ELF=7 in git).
 // Fail-closed codes: 0=PASS, 931=magic, 932=arch e_machine, 933=header size, 934=align/layout.
 
 /// Checks whether binary magic matches the expected header for target arch.

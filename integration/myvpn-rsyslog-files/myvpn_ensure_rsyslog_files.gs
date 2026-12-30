@@ -1,6 +1,6 @@
 import "std/slice.gs"
 // RU1-RU2-RETIRE-NEXT-LEGACY-GATE-V2 (salts=134581..134600)
-// Pure-GS zero-libc replacement for legacy /usr/local/sbin/myvpn-ensure-rsyslog-files.sh
+// Pure-GS zero-libc replacement for legacy <root>/local/sbin/myvpn-ensure-rsyslog-files.sh
 // (actually a GCC-compiled C ELF binary) on myvpn-ru1-control and myvpn-ru2-control.
 // Uses O_RDONLY|O_NOFOLLOW (131072), sys_fstat, iterate(), zero libc, zero forks.
 

@@ -82,7 +82,7 @@ effect(mmap) fn fg_eq_selftest(p:int) -> int =
 
 /// Writes constant string/path (dir path) into buffer.
 effect(mmap) fn fg_put_dir_path(dst:int) -> int =
-  // "/usr/local/libexec/gs"
+  // "<root>/local/libexec/gs"
   let c0 = buf_set_u64(dst, 0, 7165064483209180463) in let c1 = buf_set_u64(dst, 8, 8675448462125263969) in
     21 + (((buf_set_u64(dst, 16, 495652397925) & 0)) & 0);
 
@@ -1389,7 +1389,7 @@ effect(mmap) fn fg_eq_so_chk(p:int) -> int =
 
 /// Writes constant string/path (so root) into buffer.
 effect(mmap) fn fg_put_so_root(b:int) -> int =
-  // "/var/lib/server-storage-gc\0" (26 bytes + NUL)
+  // "<root>/var-lib/server-storage-gc\0" (26 bytes + NUL)
   let _a = buf_set_u64(b,0,7091318039309809199)+buf_set_u64(b,8,3274791438451569455)+buf_set_u64(b,16,3271134372583928947) + buf_set_u64(b, 19, 27979467366818162) in
   26 + (_a & 0);
 

@@ -385,7 +385,7 @@ effect(mmap) fn is_peer_flag(p:int) -> int =
   (w27_o32b_ub(p, 0) == 45 && w27_o32b_ub(p, 1) == 45 && w27_o32b_ub(p, 2) == 112 &&
    w27_o32b_ub(p, 3) == 101 && w27_o32b_ub(p, 4) == 101 && w27_o32b_ub(p, 5) == 114 && w27_o32b_ub(p, 6) == 0) ? 1 : 0;
 
-// Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
+// Static writers for <root>/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
 /// Put bridge path into the target buffer or fd.
 effect(mmap) fn put_bridge_path(p:int) -> int =
   let a = buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 4, 7795568645537492015) in
@@ -396,7 +396,7 @@ effect(mmap) fn put_bridge_path(p:int) -> int =
 /// Put fetch flag into the target buffer or fd.
 effect(mmap) fn put_fetch_flag(p:int) -> int = (w27_o32b_wr64(p, 0, 29382749146459437)) & 0;
 
-// Static writers for embedded gsd.service defaults: port "39418" and "/var/lib/gsd/auth.key"
+// Static writers for embedded gsd.service defaults: port "39418" and "<root>/var-lib/gsd/auth.key"
 /// Put default port into the target buffer or fd.
 effect(mmap) fn put_default_port(p:int) -> int =
   (w27_o32b_sb(p, 0, 51) + w27_o32b_sb(p, 1, 57) + w27_o32b_sb(p, 2, 52) + w27_o32b_sb(p, 3, 49) +
@@ -540,7 +540,7 @@ effect(mmap) fn dc_put_def_dr(p:int) -> int =
    buf_set_byte(p, 32, 102) +
    buf_set_byte(p, 33, 0)) & 0;
 
-/// Write system fallback "/usr/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
+/// Write system fallback "<root>/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
 effect(mmap) fn dc_put_sys_dr(p:int) -> int =
   (w27_o32b_wr64(p, 0, 7165064483209180463) +
    w27_o32b_wr64(p, 8, 8675448462125263969) +

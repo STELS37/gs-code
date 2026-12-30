@@ -601,7 +601,7 @@ effect(mmap) fn lit_dc_j_z(b:int) -> int = 14 + ((wr_u64_le(b, 0, 78090828160031
 /// Writes literal ",\"sha256\":\"" (12 bytes) into buffer b.
 effect(mmap) fn lit_dc_j_s(b:int) -> int = 12 + ((wr_u64_le(b, 0, 3906083645759365676) + wr_u64_le(b, 8, 2243106)) & 0);
 
-/// Writes literal "/tmp/gs-pure-boot-" (19 bytes) into buffer b.
+/// Writes literal "<tmp>/gs-pure-boot-" (19 bytes) into buffer b.
 effect(mmap) fn lit_boot_pfx(b:int) -> int = 19 + ((wr_u64_le(b, 0, 3275074807475827759) + wr_u64_le(b, 8, 8029744607739934064) + wr_u64_le(b, 16, 11636)) & 0);
 
 /// Writes literal "gen1" (5 bytes) into buffer b.
@@ -1409,9 +1409,9 @@ effect(mmap) fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) ->
 
 
 // ---- Wave 3: automatic std/*.gs retry via gs_dep_resolver.elf on E_S1_PARSE ----
-/// Writes literal "/usr/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
+/// Writes literal "<root>/local/libexec/gs/gs_dep_resolver.elf" into buffer b.
 effect(mmap) fn v2_lit_dep_resolver_path(b:int) -> int =
-  // "/usr/local/libexec/gs/gs_dep_resolver.elf\0" (41 chars + NUL)
+  // "<root>/local/libexec/gs/gs_dep_resolver.elf\0" (41 chars + NUL)
   let _w =
     wr_u64_le(b, 0, 7165064483209180463) +
     wr_u64_le(b, 8, 8675448462125263969) +
@@ -1939,7 +1939,7 @@ effect(mmap) fn lit_cmd_run(b:int) -> int = 4 + ((buf_set_byte(b, 0, 114) + buf_
 /// Writes literal "test" (5 bytes) into buffer b.
 effect(mmap) fn lit_cmd_test(b:int) -> int = 5 + ((buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 115) + buf_set_byte(b, 3, 116) + buf_set_byte(b, 4, 0)) & 0);
 
-/// Writes literal "/tmp/gs_rt_" (11 bytes) into buffer b.
+/// Writes literal "<tmp>/gs_rt_" (11 bytes) into buffer b.
 effect(mmap) fn lit_rt_pre(b:int) -> int = 11 + ((wr_u64_le(b, 0, 6877954509372224559) + buf_set_byte(b, 8, 114) + buf_set_byte(b, 9, 116) + buf_set_byte(b, 10, 95)) & 0);
 
 /// Writes literal ".elf" (5 bytes) into buffer b.

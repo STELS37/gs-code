@@ -4,7 +4,7 @@ import "gc_emit_common.gs"
 // ss=7625a22ec9fc7fd194138cb38723013eb5d3bdf7407c2d469c53e9ff7fb59af2 (32 B)
 // ss_rej=6a4858a158e50b56169c39da433f6a8d7db21660292dcaff002a0eb89573ea08 (32 B, ct[0]^=1 implicit rejection)
 // Emits x86_64 ELF64 (6926 B, m=0..5), aarch64 ELF64 (6006 B, m=0..5), and wasm32-mvp (5463 B):
-//   /tmp/gs_mlkem768_x64_m{0..5}.elf, /tmp/gs_mlkem768_a64_m{0..5}.elf, /tmp/gs_mlkem768_w32.wasm
+//   <tmp>/gs_mlkem768_x64_m{0..5}.elf, <tmp>/gs_mlkem768_a64_m{0..5}.elf, <tmp>/gs_mlkem768_w32.wasm
 // Modes: 0=valid (rc=0, 32B ss), 1=ct tamper -> implicit rejection (rc=41, 32B ss_rej),
 //        2=truncated (rc=42), 3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 

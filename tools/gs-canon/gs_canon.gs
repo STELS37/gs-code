@@ -5,7 +5,7 @@ import "gs_ob_common.gs"
 // Subcommands (9 in 1 zero-libc ELF64):
 //   --selftest                                      (22-check self-test suite)
 //   audit-tree <elf> <py> <c> <mjs> [sh] [md]       (6-dim canonical tree ratchet)
-//   audit-tmp <dir> <max_gs>                        (native getdents64 /tmp clutter guard)
+//   audit-tmp <dir> <max_gs>                        (native getdents64 <tmp> clutter guard)
 //   lint <file1.gs> [file2.gs ...]                  (in-process token/brace linter + FNV-1a hash)
 //   doctor <repo_root>                              (7-anchor zero-libc repo integrity check)
 //   exec-det <bin1> [bin2 ...]                      (EF_PROC 2-run deterministic parity verifier)

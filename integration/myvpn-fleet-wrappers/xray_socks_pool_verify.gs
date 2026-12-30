@@ -2,10 +2,10 @@ import "std/arena.gs"
 import "std/codec_json.gs"
 
 // MYVPN-FLEET-WRAPPERS-B2-ZERO-LIBC-CUTOVER (salts=135401..135420)
-// Pure-GS zero-libc replacement for `de2:/usr/local/libexec/xray-socks-pool.py verify`
+// Pure-GS zero-libc replacement for `de2:<root>/local/libexec/xray-socks-pool.py verify`
 // Opens /run/xray-socks-pool/manifest.json and shard-{0..7}.json with O_RDONLY|O_NOFOLLOW,
 // validates S_ISREG, checks JSON schema==1, shards==8, count>=1, and verifies each shard
-// via direct fork+execve(/usr/local/bin/xray, ["xray","run","-test","-config",cfg], envp).
+// via direct fork+execve(<root>/local/bin/xray, ["xray","run","-test","-config",cfg], envp).
 // Exit: 0=OK, 1=validation/xray/selftest fail, 2=io/arg/symlink error.
 
 /// Return module-unique salt constant for symbol separation.

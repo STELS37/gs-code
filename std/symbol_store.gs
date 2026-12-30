@@ -3,7 +3,7 @@
 // txlog record validation & replay monotonicity, Merkle node & edge validation, CAS transaction checks,
 // conflict detection, and gs query/patch CLI dispatch.
 // Zero duplicate functions across std/*.gs, <= 6 parameters per function.
-// Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
+// Compiled & tested in <tmp>/ only (Phase 0 moratorium: 0 .elf in Git).
 
 // ---- Status & fail-closed error codes ----
 /// CAS symbol store: symstore err bad kind. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

@@ -4,7 +4,7 @@ import "std/slice.gs";
 // MYVPN-FLEET-WRAPPERS-B3-ZERO-LIBC-CUTOVER (salts=135821..135840)
 // Pure-GS zero-libc owner marker & health JSON guard for de3:myvpn-d3-raw-reconcile.service.
 // Verifies /etc/myvpn/d3-standby-owner (O_NOFOLLOW, S_ISREG, exact 139B match) and
-// /var/lib/myvpn/d3-raw-health.json (O_NOFOLLOW, S_ISREG, schema, ok:true, updated_at <= 600s).
+// <root>/var-lib/myvpn/d3-raw-health.json (O_NOFOLLOW, S_ISREG, schema, ok:true, updated_at <= 600s).
 // Exit: 0=OK, 1=policy/freshness/selftest fail, 2=io/arg/symlink error.
 
 /// Returns the unique build salt for myvpn_d3_raw_owner_guard.

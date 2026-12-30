@@ -4,7 +4,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for ssgc-mail-pg16-backup-tunnel.service.
 // Replaces legacy C-compiled live_services_b5_suite_gate.elf --target pg16.
 // Verifies unit contains "25437:127.0.0.1:15437" and "StrictHostKeyChecking=yes",
-// and in canonical mode verifies /root/.ssh/mcp_fleet_ed25519 and /root/.ssh/known_hosts.
+// and in canonical mode verifies <root>/.ssh/mcp_fleet_ed25519 and <root>/.ssh/known_hosts.
 // Modes:
 //   --selftest
 //   (no args)     -> canonical /etc/systemd/system/ssgc-mail-pg16-backup-tunnel.service + ssh files

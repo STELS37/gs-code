@@ -1,6 +1,6 @@
 import "std/slice.gs"
 // RU1-RU2-RETIRE-DISGUISED-LEGACY-BINS-V3 (salts=134781..134800)
-// Pure-GS zero-libc replacement for legacy GCC C ELF /usr/local/sbin/myvpn-quic-kernel-check
+// Pure-GS zero-libc replacement for legacy GCC C ELF <root>/local/sbin/myvpn-quic-kernel-check
 // on myvpn-ru1-control and myvpn-ru2-control.
 // Uses O_RDONLY|O_NOFOLLOW (131072), iterate(), zero libc, zero forks.
 

@@ -3,8 +3,8 @@ import "std/slice.gs"
 // Canonical pure-GS zero-libc CLI replacement for legacy de2_infra_ops_gs_gate.c.
 // Supports:
 //   --all            (or no args) check all 8 targets (target 3 verifies both
-//                    /usr/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs and
-//                    /usr/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf)
+//                    <root>/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs and
+//                    <root>/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf)
 //   --check <name>   check one of the 8 named targets
 //   --exec <path>    validate any executable file path (O_NOFOLLOW)
 //   --selftest       run embedded positive + fail-closed policy self-test
@@ -84,7 +84,7 @@ effect(mmap) fn dg_tname_0(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 32199698004404588) in
   23 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/sbin/background-task-limiter' (39 bytes)
+// '<root>/local/sbin/background-task-limiter' (39 bytes)
 /// Helper function dg_tpath_0 handling dg tpath 0.
 effect(mmap) fn dg_tpath_0(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -102,7 +102,7 @@ effect(mmap) fn dg_tname_1(p:int) -> int =
   let _2 = buf_set_u64(p, 11, 27979467366752627) in
   18 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/sbin/de2-docker-safe-gc.sh' (37 bytes)
+// '<root>/local/sbin/de2-docker-safe-gc.sh' (37 bytes)
 /// Helper function dg_tpath_1 handling dg tpath 1.
 effect(mmap) fn dg_tpath_1(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -120,7 +120,7 @@ effect(mmap) fn dg_tname_2(p:int) -> int =
   let _2 = buf_set_u64(p, 14, 32773591702462830) in
   21 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/sbin/de2-recovery-snapshot' (37 bytes)
+// '<root>/local/sbin/de2-recovery-snapshot' (37 bytes)
 /// Helper function dg_tpath_2 handling dg tpath 2.
 effect(mmap) fn dg_tpath_2(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -138,7 +138,7 @@ effect(mmap) fn dg_tname_3(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 27979467518339444) in
   23 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs' (50 bytes)
+// '<root>/local/libexec/de2-ops-sbin-gs/de2-ops-sbin-gs' (50 bytes)
 /// Helper function dg_tpath_3 handling dg tpath 3.
 effect(mmap) fn dg_tpath_3(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -159,7 +159,7 @@ effect(mmap) fn dg_tname_4(p:int) -> int =
   let _3 = buf_set_u64(p, 21, 28550354486917480) in
   28 + ((_0 + _1 + _2 + _3) & 0);
 
-// '/usr/local/sbin/globalsystem-storage-hygiene' (44 bytes)
+// '<root>/local/sbin/globalsystem-storage-hygiene' (44 bytes)
 /// Helper function dg_tpath_4 handling dg tpath 4.
 effect(mmap) fn dg_tpath_4(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -178,7 +178,7 @@ effect(mmap) fn dg_tname_5(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 29401406417233965) in
   23 + ((_0 + _1 + _2) & 0);
 
-// '/usr/local/sbin/globalsystem-tls-health' (39 bytes)
+// '<root>/local/sbin/globalsystem-tls-health' (39 bytes)
 /// Helper function dg_tpath_5 handling dg tpath 5.
 effect(mmap) fn dg_tpath_5(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -197,7 +197,7 @@ effect(mmap) fn dg_tname_6(p:int) -> int =
   let _3 = buf_set_u64(p, 18, 30227109702232180) in
   25 + ((_0 + _1 + _2 + _3) & 0);
 
-// '/usr/local/sbin/gs-chat-proxy-healthcheck' (41 bytes)
+// '<root>/local/sbin/gs-chat-proxy-healthcheck' (41 bytes)
 /// Helper function dg_tpath_6 handling dg tpath 6.
 effect(mmap) fn dg_tpath_6(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -215,7 +215,7 @@ effect(mmap) fn dg_tname_7(p:int) -> int =
   let _1 = buf_set_u64(p, 8, 30521821902693234) in
   15 + ((_0 + _1) & 0);
 
-// '/usr/local/sbin/ipv6-searchpool-ensure.sh' (41 bytes)
+// '<root>/local/sbin/ipv6-searchpool-ensure.sh' (41 bytes)
 /// Helper function dg_tpath_7 handling dg tpath 7.
 effect(mmap) fn dg_tpath_7(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in
@@ -226,7 +226,7 @@ effect(mmap) fn dg_tpath_7(p:int) -> int =
   let _5 = buf_set_u64(p, 34, 29400040685598067) in
   41 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
-// '/usr/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf' (56 bytes)
+// '<root>/local/libexec/de2-ops-sbin-gs/heavy_lock_run_gs.elf' (56 bytes)
 /// Helper function dg_tpath_lock handling dg tpath lock.
 effect(mmap) fn dg_tpath_lock(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7165064483209180463) in

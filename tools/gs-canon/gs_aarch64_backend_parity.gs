@@ -8,7 +8,7 @@ import "gs_a64_enc_common.gs"
 //   - memory load/store (str/ldr [sp, x21, lsl #2] / mov [rsp+rbx*4] / i32.store+load)
 //   - syscall write(1, sp, 8) + exit(0) (AArch64/x86_64) & Wasm32 exports
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_aarch64_backend_parity.gs <out.elf> --cli
-// Runtime writes /tmp/gs_c4_aarch64.elf (308 B), /tmp/gs_c4_x86_64.elf (265 B), /tmp/gs_c4_wasm32.wasm (226 B).
+// Runtime writes <tmp>/gs_c4_aarch64.elf (308 B), <tmp>/gs_c4_x86_64.elf (265 B), <tmp>/gs_c4_wasm32.wasm (226 B).
 
 /// gs_aarch64_backend_parity: mp u8 [effect(mmap)] (b, o) -> int = buf_byte(b, o) & 255;.
 effect(mmap) fn mp_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;

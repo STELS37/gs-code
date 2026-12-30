@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // tools/gs-canon/gs_multiarch_gse4_chain_emit.gs — Pure-GS zero-libc multi-frame GSE4 chained stream emitter.
 // Verifies 4-frame chained GSE4 stream (56 B, seq=0..3, prev_tag FNV-1a-32 chaining -> 0xbc5b226d / LE 6d225bbc).
 // Emits x86_64 ELF64 (472 B), aarch64 ELF64 (540 B), and wasm32-mvp (303 B):
-//   /tmp/gs_chain_x64_m{0..5}.elf, /tmp/gs_chain_a64_m{0..5}.elf, /tmp/gs_chain_w32.wasm
+//   <tmp>/gs_chain_x64_m{0..5}.elf, <tmp>/gs_chain_a64_m{0..5}.elf, <tmp>/gs_chain_w32.wasm
 // Modes: 0=valid (rc=0, 6d225bbc), 1=bad seq (rc=21), 2=replay (rc=22),
 //        3=truncated (rc=23), 4=tampered payload/checksum (rc=24), 5=bad magic (rc=25).
 

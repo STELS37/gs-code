@@ -1,7 +1,7 @@
 import "std/slice.gs"
 // RU1-RU2-INGRESS-GS-PURE-ZERO-LIBC-AUDIT-V1 (salts=135061..135080)
 // Pure-GS zero-libc replacement for legacy GCC C ELF
-// /usr/local/libexec/ru-ingress-gs/myvpn_wg0_presence_recovery.elf
+// <root>/local/libexec/ru-ingress-gs/myvpn_wg0_presence_recovery.elf
 // on myvpn-ru1-control and myvpn-ru2-control.
 // Uses O_RDONLY|O_NOFOLLOW (131072), iterate(), zero libc, zero forks.
 

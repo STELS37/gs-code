@@ -1,5 +1,5 @@
 // tools/gs-swarm-commit/gs_batch_epoch_coord.gs — Pure-GS zero-libc Batch-Epoch Coordinator
-// Wires live /usr/local/libexec/gs/gs_parallel_lease_reg.elf for lock-free 15-worker leases
+// Wires live <root>/local/libexec/gs/gs_parallel_lease_reg.elf for lock-free 15-worker leases
 // and executes exactly ONE single-epoch fold (+ optional gs_atlas.elf sync).
 
 /// Reads an unsigned byte from buffer at offset.

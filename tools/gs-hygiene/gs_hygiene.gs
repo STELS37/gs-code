@@ -1,6 +1,6 @@
 // Module: tools/gs-hygiene/gs_hygiene.gs
 // Role: Pure-GS zero-libc canonical hygiene & budget enforcer (--selftest, audit-tmp, audit-tree).
-// Returns: Exit code 0 when repo/tmp budgets pass; non-zero on hygiene or budget violation.
+// Returns: Exit code 0 when repo<tmp> budgets pass; non-zero on hygiene or budget violation.
 // Effects: Reads newline-delimited repo paths from stdin via std/slice.gs and gs_runner_ob_common.gs.
 // Safety: Strict max_gs_entries, max_elf, max_py, max_c, and max_mjs threshold enforcement; zero libc.
 // Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
@@ -14,7 +14,7 @@ import "std/slice.gs"
 //   gs_hygiene --selftest
 //   gs_hygiene audit-tmp <dir> <max_gs_entries>
 //   gs_hygiene audit-tree <max_elf> <max_py> <max_c> <max_mjs>   (reads newline-delimited repo paths from stdin)
-// Enforces zero-clutter canon: elf_outside_bootstrap==0, junk==0, budgets for elf/py/c/mjs, and /tmp/gs-* ceiling.
+// Enforces zero-clutter canon: elf_outside_bootstrap==0, junk==0, budgets for elf/py/c/mjs, and <tmp>/gs-* ceiling.
 
 /// Writes a 64-bit little-endian slot value into state buffer st and returns st.
 fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (buf_set_u64(st, slot * 8, v) & 0));
@@ -1032,7 +1032,7 @@ effect(mmap) fn sogc_is_orphan_name(p:int, nlen:int, cfg:int) -> int =
     iterate(sogc_tmp_scan_step, nlen - 4, 0, cfg) + (_c & 0)
   );
 
-/// Write default "/var/lib/server-storage-gc" directory path into dst and return length 26.
+/// Write default "<root>/var-lib/server-storage-gc" directory path into dst and return length 26.
 effect(mmap) fn sogc_put_default_dir(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -1234,7 +1234,7 @@ effect(mmap) fn pna_put_default_dir(dst:int) -> int =
   let _1 = buf_set_u64(dst, 11, 29556) in
   13 + ((_0 + _1 + 0 + 0) & 0);
 
-/// Write default "/opt/server-storage-gc/policy.yaml" path into dst and return length 34.
+/// Write default "<root>/server-storage-gc/policy.yaml" path into dst and return length 34.
 effect(mmap) fn pna_put_default_policy(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8243121340625743663) in
   let _u1 = buf_set_u64(dst, 8, 8245937480771200374) in
@@ -2510,7 +2510,7 @@ effect(mmap) fn gga_sha40_step(ok:int, i:int, p:int) -> int =
 effect(mmap) fn gga_is_sha40(p:int, nlen:int) -> int =
   nlen != 40 ? 0 : iterate(gga_sha40_step, 40, 1, p);
 
-/// Write default generations dir "/var/tmp/mcp-webagents/control-plane/generations\0".
+/// Write default generations dir "<tmp>/mcp-webagents/control-plane/generations\0".
 effect(mmap) fn gga_put_default_dir(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8101259051840665135) in
   let _u1 = buf_set_u64(dst, 8, 7090204225407511855) in
@@ -3560,7 +3560,7 @@ fn wpa_is_ledger_arg(p:int) -> int =
 fn wpa_is_caps_arg(p:int) -> int =
   (buf_u64(p, 0) == 7815279654878784813 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 45 && ub(p, 11) == 100 && ub(p, 12) == 105 && ub(p, 13) == 114 && ub(p, 14) == 0) ? 1 : 0;
 
-/// Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
+/// Write default ledger "<root>/var-lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
 effect(mmap) fn wpa_put_default_ledger(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3571,7 +3571,7 @@ effect(mmap) fn wpa_put_default_ledger(dst:int) -> int =
   let _u6 = buf_set_u64(dst, 48, 1852797802) in
   52 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6) & 0);
 
-/// Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
+/// Write default capsules dir "<root>/var-lib/server-storage-gc/recovery/capsules\0" (44 bytes).
 effect(mmap) fn wpa_put_default_caps(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -3738,7 +3738,7 @@ fn mra_is_keep_arg(p:int) -> int =
   ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 107 && ub(p, 3) == 101 &&
   ub(p, 4) == 101 && ub(p, 5) == 112 && ub(p, 6) == 0 ? 1 : 0;
 
-/// Write default "/opt/mcp-webagents/releases\0" (27 bytes).
+/// Write default "<root>/mcp-webagents/releases\0" (27 bytes).
 effect(mmap) fn mra_put_default_dir(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8098436605526699823) in
   let _u1 = buf_set_u64(dst, 8, 7954877984780154669) in
@@ -4247,7 +4247,7 @@ fn msa_is_staging_arg(p:int) -> int =
 fn msa_is_batches_arg(p:int) -> int =
   buf_u64(p, 0) == 7307199746909809965 && ub(p, 8) == 115 && ub(p, 9) == 45 && ub(p, 10) == 100 && ub(p, 11) == 105 && ub(p, 12) == 114 && ub(p, 13) == 0 ? 1 : 0;
 
-/// Write default "/var/lib/server-storage-gc/recovery/staging\0" (43 bytes).
+/// Write default "<root>/var-lib/server-storage-gc/recovery/staging\0" (43 bytes).
 effect(mmap) fn msa_put_default_staging(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4257,7 +4257,7 @@ effect(mmap) fn msa_put_default_staging(dst:int) -> int =
   let _u5 = buf_set_u64(dst, 40, 6778473) in
   43 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
-/// Write default "/root/.server-storage-gc-recovery-batches\0" (41 bytes).
+/// Write default "<root>/.server-storage-gc-recovery-batches\0" (41 bytes).
 effect(mmap) fn msa_put_default_batches(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 8299623340422689327) in
   let _u1 = buf_set_u64(dst, 8, 8391100500073149029) in
@@ -4428,7 +4428,7 @@ fn roa_is_mode_arg(p:int) -> int =
 fn roa_is_state_arg(p:int) -> int =
   buf_u64(p, 0) == 3271148666268888365 && ub(p, 8) == 102 && ub(p, 9) == 105 && ub(p, 10) == 108 && ub(p, 11) == 101 && ub(p, 12) == 0 ? 1 : 0;
 
-/// Write default "/var/lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
+/// Write default "<root>/var-lib/server-storage-gc/recovery-orphan-gc.json\0" (50 bytes).
 effect(mmap) fn roa_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -4549,7 +4549,7 @@ effect(openat, read, getdents64, lstat, close, write, mmap) fn roa_run(st:int, a
 // server-storage-gc-io-cache-tuner.service (io-cache-tuner.py,
 // 2,880x/day). Uses its own 64 KiB mmap page.
 // Reads /proc/sys/vm/vfs_cache_pressure and validates
-// /var/lib/server-storage-gc/io-cache-tuner.json (O_NOFOLLOW).
+// <root>/var-lib/server-storage-gc/io-cache-tuner.json (O_NOFOLLOW).
 // ============================================================
 
 /// Match exact "\0"-terminated "--io-cache-tuner-audit".
@@ -4568,7 +4568,7 @@ effect(mmap) fn ict_put_default_vfs(dst:int) -> int =
   let _u3 = buf_set_u64(dst, 24, 28554821421458802) in
   31 + ((_u0 + _u1 + _u2 + _u3) & 0);
 
-/// Write default "/var/lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
+/// Write default "<root>/var-lib/server-storage-gc/io-cache-tuner.json\0" (46 bytes).
 effect(mmap) fn ict_put_default_state(dst:int) -> int =
   let _u0 = buf_set_u64(dst, 0, 7091318039309809199) in
   let _u1 = buf_set_u64(dst, 8, 3274791438451569455) in
@@ -5235,7 +5235,7 @@ effect(openat, read, getdents64, close, write, mmap) fn hca_run(st:int, argc:int
 // ============================================================================
 // --tmp-residency-audit: read-only pure-GS zero-libc audit for
 // server-storage-gc-tmp-residency.service (tmp-residency-audit.py, ~30min).
-// Validates /var/lib/server-storage-gc/tmp-residency.json via O_NOFOLLOW.
+// Validates <root>/var-lib/server-storage-gc/tmp-residency.json via O_NOFOLLOW.
 // ============================================================================
 
 /// [hygiene] tra is mode arg(p:int) -> int.
@@ -5342,7 +5342,7 @@ effect(openat, read, close, write, mmap) fn tra_run(st:int, argc:int) -> int =
 // ============================================================================
 // --mail-deliverability-audit: read-only pure-GS zero-libc audit for
 // mail-deliverability-monitor.service (mail-deliverability-monitor.py, 232 LOC).
-// Validates /var/lib/server-storage-gc/mail-deliverability-monitor.json via
+// Validates <root>/var-lib/server-storage-gc/mail-deliverability-monitor.json via
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
@@ -5440,7 +5440,7 @@ effect(openat, read, close, write, mmap) fn mdm_run(st:int, argc:int) -> int =
 // ============================================================================
 // --myvpn-github-source-audit: read-only pure-GS zero-libc audit for
 // server-storage-gc-myvpn-github-source.service.
-// Validates /var/lib/server-storage-gc/myvpn-github-source-gc.json via
+// Validates <root>/var-lib/server-storage-gc/myvpn-github-source-gc.json via
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
@@ -5538,7 +5538,7 @@ effect(openat, read, close, write, mmap) fn mgs_run(st:int, argc:int) -> int =
 // ============================================================================
 // --workspace-direct-audit: read-only pure-GS zero-libc audit for
 // server-storage-gc-workspace-direct.service.
-// Validates /var/lib/server-storage-gc/workspace-direct-cursor.json via
+// Validates <root>/var-lib/server-storage-gc/workspace-direct-cursor.json via
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 
@@ -5639,7 +5639,7 @@ effect(openat, read, close, write, mmap) fn wdc_run(st:int, argc:int) -> int =
 // ============================================================================
 // --mailbox-restic-prune-audit: read-only pure-GS zero-libc audit for
 // server-storage-gc-mailbox-restic-prune.service.
-// Validates /var/lib/server-storage-gc/mailbox-restic-prune-required.json via
+// Validates <root>/var-lib/server-storage-gc/mailbox-restic-prune-required.json via
 // O_NOFOLLOW + JSON object check.
 // ============================================================================
 

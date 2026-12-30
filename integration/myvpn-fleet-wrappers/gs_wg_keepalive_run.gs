@@ -5,7 +5,7 @@ import "std/slice.gs"
 // MYVPN-FLEET-WRAPPERS-B2-ZERO-LIBC-CUTOVER (salts=135401..135420)
 // Pure-GS zero-libc pipeline runner replacing bash -eo pipefail in
 // de3:gs-wg-keepalive-check.service:
-//   /usr/bin/wg show all dump | /usr/local/libexec/gs/gs_wg_keepalive_check.elf --stdin
+//   /usr/bin/wg show all dump | <root>/local/libexec/gs/gs_wg_keepalive_check.elf --stdin
 // Verifies both binaries via O_RDONLY|O_NOFOLLOW + fstat(S_ISREG && exec_bit) before fork.
 // Exit: pipefail (rc1 != 0 ? rc1 : rc2), 1=selftest fail, 2=arg/open/stat/exec error.
 

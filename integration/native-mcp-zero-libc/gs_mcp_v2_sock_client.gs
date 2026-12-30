@@ -187,7 +187,7 @@ fn sc_rpc_step(acc:int, i:int, ctx:int) -> int =
   let ok = (wr == req_len && sc_check_ok_resp(rx, rd) == 1) ? 1 : 0 in
   ((okc + ok) << 48) | (dt_us & 281474976710655) | (_w & 0);
 
-// Default path: "/tmp/gs_mcp_v2.sock"
+// Default path: "<tmp>/gs_mcp_v2.sock"
 /// Writes the default MCP v2 Unix socket path into the buffer.
 effect(mmap)
 fn sc_put_default_path(p:int) -> int =

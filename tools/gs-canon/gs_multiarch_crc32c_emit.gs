@@ -3,7 +3,7 @@ import "gc_emit_common.gs"
 // Polynomial 0x82f63b78 (RFC 3720 / iSCSI vector "123456789" == 0xe3069283).
 // Verifies 4-frame chained GSE4 stream (56 B, seq=0..3 -> final tag 0x0ab0f5f4 / LE 0ab0f5f4).
 // Emits x86_64 ELF64 (396 B, m=0..5), aarch64 ELF64 (512 B, m=0..5), and wasm32-mvp (353 B):
-//   /tmp/gs_crc_x64_m{0..5}.elf, /tmp/gs_crc_a64_m{0..5}.elf, /tmp/gs_crc_w32.wasm
+//   <tmp>/gs_crc_x64_m{0..5}.elf, <tmp>/gs_crc_a64_m{0..5}.elf, <tmp>/gs_crc_w32.wasm
 // Modes: 0=valid (rc=0, 0ab0f5f4), 1=1-bit flip (rc=31), 2=truncated (rc=32),
 //        3=len overflow (rc=33), 4=bad magic (rc=34), 5=bad seq/replay (rc=35).
 

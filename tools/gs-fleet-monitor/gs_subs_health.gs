@@ -794,7 +794,7 @@ effect(mmap)
 fn sh_rr_put_k_source(dst:int) -> int =
   let u = sh_wb(dst,0,115)|sh_wb(dst,1,111)|sh_wb(dst,2,117)|sh_wb(dst,3,114)|sh_wb(dst,4,99)|sh_wb(dst,5,101) in 6 + (u & 0);
 
-/// Writes default capsules path "/var/lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
+/// Writes default capsules path "<root>/var-lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
 effect(mmap)
 fn sh_rr_write_default_dir(dst:int) -> int =
   let u1 = (buf_set_u64(dst,0,7091318039309809199) & 0)|sh_wb(dst,8,47) in
@@ -943,7 +943,7 @@ fn sh_rr_batch_step(done:int, k:int, mem:int, fd:int, dlen:int) -> int =
     )
   );
 
-/// Runs read-only recovery retention dry-run scan over <dir> (default /var/lib/server-storage-gc/recovery/capsules).
+/// Runs read-only recovery retention dry-run scan over <dir> (default <root>/var-lib/server-storage-gc/recovery/capsules).
 effect(openat, read, write, close, mmap)
 fn sh_rr_scan_dir(mem:int, dlen:int) -> int =
   let dir = mem + 868352 in
@@ -1249,7 +1249,7 @@ fn sh_rc_stat_tool_at(pbuf:int, kbuf:int, statbuf:int, plen:int, tlen:int) -> in
   let _z = sh_wb(pbuf, c1, 0) in
   sys_stat(pbuf + (_z & 0), statbuf) == 0 ? 1 : 0;
 
-/// Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or /usr/local/bin/.
+/// Checks whether tool of length tlen (in kbuf) exists in /usr/bin/, /bin/, or <root>/local/bin/.
 effect(openat, read, close, mmap)
 fn sh_rc_has_tool(pbuf:int, kbuf:int, statbuf:int, tlen:int) -> int =
   let l1 = sh_rc_lit_p1(pbuf) in
@@ -2331,7 +2331,7 @@ fn sh_te_scan_tmp(mem:int) -> int =
     )
   );
 
-/// Runs read-only tmpfs-emergency-gc preflight (policy lstat, /tmp counts, /proc/loadavg, non-blocking lock).
+/// Runs read-only tmpfs-emergency-gc preflight (policy lstat, <tmp> counts, /proc/loadavg, non-blocking lock).
 effect(openat, read, write, close, mmap)
 fn sh_te_run(mem:int) -> int =
   let lockp = mem + 961024 in

@@ -526,7 +526,7 @@ fn build_tmp_src_path(st:int, out_elf:int) -> int =
 /// Initialize fallback `gs-seed` executable path strings in state buffer `st + 2560`.
 fn init_gs_seed_strs(st:int) -> int =
   let p = st + 2560 in
-  // "/usr/local/bin/gs-seed" (22 bytes + NUL)
+  // "<root>/local/bin/gs-seed" (22 bytes + NUL)
   let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 0, 47), 1, 117), 2, 115), 3, 114), 4, 47), 5, 108) in
   let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 6, 111), 7, 99), 8, 97), 9, 108), 10, 47), 11, 98) in
   let p = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(p, 12, 105), 13, 110), 14, 47), 15, 103), 16, 115), 17, 45) in

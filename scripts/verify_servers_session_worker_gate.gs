@@ -6,7 +6,7 @@ import "std/test.gs"
 // scripts/verify-servers-session-worker.py built on std/kit (Layer 2).
 // Verifies kv_session.elf protocol fail-closed framing (5 cases), ELF64 headers,
 // and SELFTEST (mode=5) parity vs kv_core.elf under env={}.
-// Compiled on-demand to /tmp/verify_servers_session_worker_gate.elf (TRACKED_ELF_COUNT=7).
+// Compiled on-demand to <tmp>/verify_servers_session_worker_gate.elf (TRACKED_ELF_COUNT=7).
 
 /// Perform p2 (effect: mmap).
 effect(mmap) fn p2(b:int, o:int, c0:int, c1:int) -> int =

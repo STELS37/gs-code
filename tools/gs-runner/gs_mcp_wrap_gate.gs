@@ -1,6 +1,6 @@
 import "std/slice.gs"
 // Pure-GS zero-libc test-gs-mcp-wrapper-ghb3-e2e gate.
-// Spawns /usr/local/libexec/gs/gs.elf dispatch --root . mcp directly (no shell):
+// Spawns <root>/local/libexec/gs/gs.elf dispatch --root . mcp directly (no shell):
 //   1. initialize (id:1), ping (id:2), gsd_status (gsd_sock), 0 NUL bytes
 //   2. poisoned GS_MCP_BIN env -> still returns gsd_sock with 0 NUL bytes
 //      (native gs.elf serves MCP directly without materializing $GS_CAS_DIR copy).

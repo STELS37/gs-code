@@ -1,6 +1,6 @@
 // integration/frame-abi-domain-gate/frame_abi_domain_gate.gs
 // Standalone Pure-GS Zero-Libc Gate replacing scripts/test-frame-abi-signed-i64-proto.py.
-// Compile to /tmp/*.elf (preserves ELF=7 in git).
+// Compile to <tmp>/*.elf (preserves ELF=7 in git).
 // Verifies Frame-ABI v1 unsigned u32 domain [0, 4294967295] + 2 independent contexts
 // (games: hp - dmg, servers_and_db: balance + delta) + fail-closed out-of-domain guard.
 // Fail-closed codes: 0=PASS, 941=u32 guard, 942=games ctx, 943=db ctx, 944=min_contexts.

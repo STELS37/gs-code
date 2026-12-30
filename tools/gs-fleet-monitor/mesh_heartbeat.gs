@@ -1,5 +1,5 @@
 import "std/slice.gs"
-// Pure-GS zero-libc replacement for /opt/server-guard/linux/mesh_heartbeat.py
+// Pure-GS zero-libc replacement for <root>/server-guard/linux/mesh_heartbeat.py
 // Location: tools/gs-fleet-monitor/mesh_heartbeat.gs (outside std/ moratorium).
 // Exact CLI & JSON contract:
 //   mesh_heartbeat.elf --selftest
@@ -783,7 +783,7 @@ effect(mmap) fn mh_init_pool(b:int) -> int =
 
 // ===========================================================================
 // --mail-blob-gc [--dry-run]: Pure-GS zero-libc replacement for
-// /opt/server-storage-gc/bin/mail-attachment-blob-gc.sh
+// <root>/server-storage-gc/bin/mail-attachment-blob-gc.sh
 // Strictly fail-closed (rc=64 on invalid CLI, rc=3 missing 1-day guard,
 // rc=4 invalid batch count, rc=5 remaining old orphans after 20 batches).
 // ===========================================================================
@@ -1374,7 +1374,7 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
 
 // ===========================================================================
 // --cfvpn-publish-preflight: Read-only zero-secret pure-GS zero-libc
-// preflight for /opt/cfvpn/publish-endpoint.sh artifacts & tools.
+// preflight for <root>/cfvpn/publish-endpoint.sh artifacts & tools.
 // Never reads UUID/tokens/env files and never invokes worker deploy.sh.
 // Arena zone: [30720..32767].
 // ===========================================================================
@@ -1519,7 +1519,7 @@ effect(mmap, openat, read, write, close) fn cfvp_run_preflight(b:int) -> int =
   (miss == 0 ? 0 : 2) + ((w0 + w1 + w2 + w3 + znl + w4) & 0);
 
 // --mail-git-sync-preflight: Read-only zero-secret pure-GS zero-libc
-// preflight for /opt/globalsystem-mail-platform/current/bin/git-sync.sh.
+// preflight for <root>/globalsystem-mail-platform/current/bin/git-sync.sh.
 
 /// Writes NUL-terminated literal for mgsp_p_flag into arena at o.
 effect(mmap) fn mgsp_p_flag(b:int, o:int) -> int =

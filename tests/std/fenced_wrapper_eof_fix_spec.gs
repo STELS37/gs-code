@@ -1,5 +1,5 @@
 // Pure-GS minimal replacement/fix contract for the fenced system wrapper binary
-// trailing-byte EOF check (zero live edits to fenced /usr/local/bin/gs-code).
+// trailing-byte EOF check (zero live edits to fenced <root>/local/bin/gs-code).
 // Enforces exact frame length: got == expected && eof_probe_rc == 0.
 // Exit codes: 0=ALLOW, 52=REJECT (empty/truncated/trailing/oversized/negative).
 

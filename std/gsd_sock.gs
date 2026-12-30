@@ -393,7 +393,7 @@ effect(mmap) fn gl_init_sa(sa:int) -> int =
   let a0 = gb_wb(f0, 4, 127) in
   gb_wb(a0, 7, 1);
 
-// Encode 8-byte GSD1 frame + 13-byte "/tmp/gsd.sock" payload (21 bytes total)
+// Encode 8-byte GSD1 frame + 13-byte "<tmp>/gsd.sock" payload (21 bytes total)
 /// Perform gl build req (effect: mmap).
 effect(mmap) fn gl_build_req(buf:int) -> int =
   let _b0 = buf_set_u64(buf, 0, 936748727614591815) in

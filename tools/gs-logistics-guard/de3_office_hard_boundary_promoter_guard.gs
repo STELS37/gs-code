@@ -4,7 +4,7 @@ import "std/slice.gs"
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for office-manager-hard-boundary-promoter.timer (2min).
 // Modes:
 //   --selftest
-//   (no args)    -> canonical /var/lib/mcp-webagents/office-manager-attestation + /opt source checks
+//   (no args)    -> canonical <root>/var-lib/mcp-webagents/office-manager-attestation + /opt source checks
 //   <att_dir>    -> explicit attestation directory (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR/ARGS_ERR.
 

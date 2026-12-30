@@ -4,7 +4,7 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // matching scripts/gs: sha256("<h_entry>  <entry>\n<h_d1>  <d1>\n...")|<d1> <d2>...|
 // Requires: --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0
 // Usage: gs_build.elf <entry.gs> <out.elf> <cas_dir_shared> [gs_chunk_cache.elf]
-// Resolves O_NOFOLLOW-safe CAS linker: arg4 -> .gs-cache/cas/gs_chunk_cache.elf -> /usr/local/libexec/gs/gs_chunk_cache.elf
+// Resolves O_NOFOLLOW-safe CAS linker: arg4 -> .gs-cache/cas/gs_chunk_cache.elf -> <root>/local/libexec/gs/gs_chunk_cache.elf
 // Returns 200 on miss/ineligible (safe fallback to scripts/gs); otherwise execve's gs_chunk_cache.elf link.
 //
 // Arena layout from mem = sys_mmap_rw(524288):

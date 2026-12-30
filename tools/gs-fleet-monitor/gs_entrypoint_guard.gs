@@ -392,10 +392,10 @@ effect(mmap, write, exit_group) fn eg_selftest(mem:int) -> int =
   let lcfg = mem + 128 in
   let s1 = mem + 4096 in
   let z = eg_put_cmdlit(cmdlit) + eg_put_t_witness(tw) in
-  // Positive: command="/usr/local/sbin/serverguard-witness"
+  // Positive: command="<root>/local/sbin/serverguard-witness"
   let z1 = buf_set_u64(s1, 0, 4423782098711441251) + buf_set_byte(s1, 8, 34) + eg_put_t_witness(s1 + 9) + buf_set_byte(s1, 44, 34) + buf_set_byte(s1, 45, 10) in
   let zc1 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in let h1 = eg_scan_buf(s1, 46, tw, 35, cmdlit, cfg + (zc1 & 0)) in
-  // Negative: commented line #command="/usr/local/sbin/serverguard-witness"
+  // Negative: commented line #command="<root>/local/sbin/serverguard-witness"
   let s2 = mem + 4200 in
   let z2 = buf_set_byte(s2, 0, 35) + eg_put_cmdlit(s2 + 1) + eg_put_t_witness(s2 + 10) + buf_set_byte(s2, 45, 34) + buf_set_byte(s2, 46, 10) in
   let zc2 = buf_set_u64(cfg, 40, sc) + buf_set_u64(cfg, 48, lcfg) in let h2 = eg_scan_buf(s2, 47, tw, 35, cmdlit, cfg + (zc2 & 0)) in
@@ -2357,11 +2357,11 @@ effect(mmap) fn eg_put_gfw_f_par(p:int) -> int =
 effect(mmap) fn eg_put_gfw_f_now(p:int) -> int =
   buf_set_u64(p, 0, 8098929495889554733) + buf_set_u64(p, 4, 29382727856106871);
 
-/// Write literal '/opt/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
+/// Write literal '<root>/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_pol(p:int) -> int =
   buf_set_u64(p, 0, 8243121340625743663) + buf_set_u64(p, 8, 8245937480771200374) + buf_set_u64(p, 16, 8083789150947731297) + buf_set_u64(p, 24, 7023696192754773103) + buf_set_u64(p, 27, 30519562897095011);
 
-/// Write literal '/var/lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
+/// Write literal '<root>/var-lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_gfw_d_st(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 8243326072904442727) + buf_set_u64(p, 32, 7023132113259619685) + buf_set_u64(p, 40, 7651166545072644980) + buf_set_u64(p, 44, 31084788931520367);
 
@@ -2686,7 +2686,7 @@ effect(mmap) fn eg_put_sog_f_now(p:int) -> int =
 effect(mmap) fn eg_put_sog_f_proc(p:int) -> int =
   buf_set_u64(p, 0, 8227341424588238125) + buf_set_u64(p, 4, 32773621746066287);
 
-/// Write literal '/var/lib/server-storage-gc' (NUL-terminated) into buffer.
+/// Write literal '<root>/var-lib/server-storage-gc' (NUL-terminated) into buffer.
 effect(mmap) fn eg_put_sog_d_root(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 19, 27979467366818162);
 
@@ -2999,7 +2999,7 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
   ))))));
 
 
-// --disk-admission: read-only pure-GS port of /opt/server-storage-gc/bin/disk-admission.py
+// --disk-admission: read-only pure-GS port of <root>/server-storage-gc/bin/disk-admission.py
 // Project binding: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC (no orphan scripts).
 
 /// Write literal '--disk-admission' (NUL-terminated).
@@ -3339,7 +3339,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
 
 // =============================================================================
 // --git-maintenance-gc (project: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC)
-// Pure-GS zero-libc port of /opt/server-storage-gc/bin/git-maintenance-gc.py
+// Pure-GS zero-libc port of <root>/server-storage-gc/bin/git-maintenance-gc.py
 // (68 L): non-blocking flock (rc=75), round-robin repo selection, in-process
 // direct PSI admission, 3 git maintenance commands (empty envp), atomic state
 // write (tmp + rename), audit JSONL & log append.
@@ -3388,19 +3388,19 @@ effect(mmap) fn eg_put_gm_cpu(p:int) -> int =
 effect(mmap) fn eg_put_gm_json(p:int) -> int =
   buf_set_u64(p, 0, 121424956763437);
 
-/// Write NUL-terminated literal '/var/lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
+/// Write NUL-terminated literal '<root>/var-lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
 effect(mmap) fn eg_put_gm_def_state(p:int) -> int =
   buf_set_u64(p, 0, 7091318039309809199) + buf_set_u64(p, 8, 3274791438451569455) + buf_set_u64(p, 16, 3271134372583928947) + buf_set_u64(p, 24, 7867072120137671527) + buf_set_u64(p, 32, 7953759798937151841) + buf_set_u64(p, 40, 8316510666360710499) + buf_set_u64(p, 43, 31084788931519335);
 
-/// Write NUL-terminated literal '/var/lock/server-storage-gc-git-maintenance.lock' into buffer p.
+/// Write NUL-terminated literal '<root>/var-lock/server-storage-gc-git-maintenance.lock' into buffer p.
 effect(mmap) fn eg_put_gm_def_lock(p:int) -> int =
   buf_set_u64(p, 0, 7165064483208001071) + buf_set_u64(p, 8, 8243124926671957867) + buf_set_u64(p, 16, 7306916064555987757) + buf_set_u64(p, 24, 3275358720869230381) + buf_set_u64(p, 32, 7020660419860193645) + buf_set_u64(p, 40, 7738151095178191726) + buf_set_byte(p, 48, 0);
 
-/// Write NUL-terminated literal '/var/log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
+/// Write NUL-terminated literal '<root>/var-log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
 effect(mmap) fn eg_put_gm_def_log(p:int) -> int =
   buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7435270804606379873) + buf_set_u64(p, 32, 8389759023002252393) + buf_set_u64(p, 40, 7434710037586603621) + buf_set_u64(p, 46, 29114433026615085);
 
-/// Write NUL-terminated literal '/var/log/ops/server-storage-gc/audit.jsonl' into buffer p.
+/// Write NUL-terminated literal '<root>/var-log/ops/server-storage-gc/audit.jsonl' into buffer p.
 effect(mmap) fn eg_put_gm_def_audit(p:int) -> int =
   buf_set_u64(p, 0, 7453294859359712815) + buf_set_u64(p, 8, 8243121340608966447) + buf_set_u64(p, 16, 8245937480771200374) + buf_set_u64(p, 24, 7002925240378812257) + buf_set_u64(p, 32, 8030879308285830261) + buf_set_u64(p, 35, 30520722441514612);
 
