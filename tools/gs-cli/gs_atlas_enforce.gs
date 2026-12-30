@@ -48,6 +48,8 @@ effect(mmap) fn ae_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Write a single unsigned byte to buffer at offset.
 effect(mmap) fn ae_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
+/// Return stderr file descriptor for multi-part diagnostic writes.
+fn ae_stderr_fd() -> int = 2;
 /// Write a byte slice to fd ignoring short-write return value in diagnostics.
 effect(write) fn ae_put(fd:int, ptr:int, len:int) -> int =
   len <= 0 ? 0 : (sys_write(fd, ptr, len) & 0);
@@ -286,13 +288,13 @@ effect(mmap, write) fn ae_emit_step1(mem:int, json:int, root:int, rlen:int, mask
     let u6 = (sys_write(1, "\",\"contract\":\"PQC-only|zero-libc|PT_LOAD=2 W^X|DET=2/2|DOC_COV=100%|DUP_FNS=0|DEBT_TAGS=0|WHAT|WHY|FIX\"}\n", 105) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6) & 0)
   ) : (
-    let u0 = (sys_write(2, "E_ATLAS_NOT_INITIALIZED\nSTEP:    1/4 (ATLAS_INIT)\nPROJECT: ", 59) & 0) in
+    let u0 = (sys_write(ae_stderr_fd(), "E_ATLAS_NOT_INITIALIZED\nSTEP:    1/4 (ATLAS_INIT)\nPROJECT: ", 59) & 0) in
     let u1 = ae_put(2, root, rlen) in
-    let u2 = (sys_write(2, "\nMISSING: ", 10) & 0) in
+    let u2 = (sys_write(ae_stderr_fd(), "\nMISSING: ", 10) & 0) in
     let u3 = ae_emit_missing(mem, 2, mask) in
-    let u4 = (sys_write(2, "\nWHAT:    Project Atlas is missing or incomplete (evolution/atlas-{summary,symbols,roadmap}.tsv, atlas-boot.txt).\nWHY:     Canonical GS engineering requires an initialized Project Atlas before building/porting (single-source onboarding contract).\nFIX:     gs-atlas-enforce --init-atlas ", 286) & 0) in
+    let u4 = (sys_write(ae_stderr_fd(), "\nWHAT:    Project Atlas is missing or incomplete (evolution/atlas-{summary,symbols,roadmap}.tsv, atlas-boot.txt).\nWHY:     Canonical GS engineering requires an initialized Project Atlas before building/porting (single-source onboarding contract).\nFIX:     gs-atlas-enforce --init-atlas ", 286) & 0) in
     let u5 = ae_put(2, root, rlen) in
-    let u6 = (sys_write(2, "\nNEXT:    After init, run `gs-atlas sync` as you add .gs modules.\nCONTRACT: PQC-only | zero-libc | PT_LOAD=2 W^X | DET=2/2 | DOC_COV=100% | DUP_FNS=0 | DEBT_TAGS=0 | WHAT|WHY|FIX\n", 179) & 0) in
+    let u6 = (sys_write(ae_stderr_fd(), "\nNEXT:    After init, run `gs-atlas sync` as you add .gs modules.\nCONTRACT: PQC-only | zero-libc | PT_LOAD=2 W^X | DET=2/2 | DOC_COV=100% | DUP_FNS=0 | DEBT_TAGS=0 | WHAT|WHY|FIX\n", 179) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6) & 0)
   );
 
@@ -308,13 +310,13 @@ effect(mmap, write) fn ae_emit_step2(mem:int, json:int, root:int, rlen:int) -> i
     let u6 = (sys_write(1, "\"}\n", 3) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6) & 0)
   ) : (
-    let u0 = (sys_write(2, "E_LEASE_REQUIRED\nSTEP:    2/4 (LEASE_CHECK)\nPROJECT: ", 53) & 0) in
+    let u0 = (sys_write(ae_stderr_fd(), "E_LEASE_REQUIRED\nSTEP:    2/4 (LEASE_CHECK)\nPROJECT: ", 53) & 0) in
     let u1 = ae_put(2, root, rlen) in
-    let u2 = (sys_write(2, "\nWHAT:    No confirmed swarm lease for this edit scope.\nWHY:     Zero-overlap swarm coordination requires an active gs-fn-lease before modifying sources.\nFIX:     gs-fn-lease acquire --owner <agent-id> --scope ", 210) & 0) in
+    let u2 = (sys_write(ae_stderr_fd(), "\nWHAT:    No confirmed swarm lease for this edit scope.\nWHY:     Zero-overlap swarm coordination requires an active gs-fn-lease before modifying sources.\nFIX:     gs-fn-lease acquire --owner <agent-id> --scope ", 210) & 0) in
     let u3 = ae_put(2, root, rlen) in
-    let u4 = (sys_write(2, " --ttl 1800\nNEXT:    gs-atlas-enforce --guide --leased ", 55) & 0) in
+    let u4 = (sys_write(ae_stderr_fd(), " --ttl 1800\nNEXT:    gs-atlas-enforce --guide --leased ", 55) & 0) in
     let u5 = ae_put(2, root, rlen) in
-    let u6 = (sys_write(2, "\n", 1) & 0) in
+    let u6 = (sys_write(ae_stderr_fd(), "\n", 1) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6) & 0)
   );
 
@@ -333,15 +335,15 @@ effect(mmap, write) fn ae_emit_step3(mem:int, root:int, rlen:int, undoc:int, deb
     let u8 = (sys_write(1, ",\"action\":\"Fix missing /// docstrings, debt tags, or dangling roadmap refs\",\"next_cmd\":\"gs-atlas check\"}\n", 105) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0)
   ) : (
-    let u0 = (sys_write(2, "E_ATLAS_HYGIENE_FAIL\nSTEP:    3/4 (HYGIENE_DOCS)\nPROJECT: ", 58) & 0) in
+    let u0 = (sys_write(ae_stderr_fd(), "E_ATLAS_HYGIENE_FAIL\nSTEP:    3/4 (HYGIENE_DOCS)\nPROJECT: ", 58) & 0) in
     let u1 = ae_put(2, root, rlen) in
-    let u2 = (sys_write(2, "\nDEFECTS: undocumented_symbols=", 31) & 0) in
+    let u2 = (sys_write(ae_stderr_fd(), "\nDEFECTS: undocumented_symbols=", 31) & 0) in
     let u3 = ae_put_u64(mem, 2, undoc) in
-    let u4 = (sys_write(2, " code_debt_tags=", 16) & 0) in
+    let u4 = (sys_write(ae_stderr_fd(), " code_debt_tags=", 16) & 0) in
     let u5 = ae_put_u64(mem, 2, debt) in
-    let u6 = (sys_write(2, " dangling_roadmap_refs=", 23) & 0) in
+    let u6 = (sys_write(ae_stderr_fd(), " dangling_roadmap_refs=", 23) & 0) in
     let u7 = ae_put_u64(mem, 2, dang) in
-    let u8 = (sys_write(2, "\nWHAT:    Atlas hygiene gates failed (DOC_COV<100%, DEBT_TAGS>0, or dangling refs).\nWHY:     Every canonical GS module must keep 100% /// doc coverage and zero debt tags.\nFIX:     Run `gs-atlas debt` and `gs-atlas check`, fix flagged symbols/tags, then re-run `gs-atlas sync`.\n", 277) & 0) in
+    let u8 = (sys_write(ae_stderr_fd(), "\nWHAT:    Atlas hygiene gates failed (DOC_COV<100%, DEBT_TAGS>0, or dangling refs).\nWHY:     Every canonical GS module must keep 100% /// doc coverage and zero debt tags.\nFIX:     Run `gs-atlas debt` and `gs-atlas check`, fix flagged symbols/tags, then re-run `gs-atlas sync`.\n", 277) & 0) in
     1 + ((u0 + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8) & 0)
   );
 
@@ -408,9 +410,9 @@ effect(fs_rw, fs_ro, mmap, write, close) fn ae_cmd_init(mem:int, root:int, rlen:
   let pl = ae_join_path(mem + ae_o_cfg(), p, root, rlen, (mem + 32968), 9) in
   let mk = sys_mkdirat(0 - 100, p + (pl & 0), ae_mode_dir()) in
   (mk < 0 && mk != (0 - 17)) ? (
-    let u0 = (sys_write(2, "E_ATLAS_INIT_MKDIR\nPROJECT: ", 28) & 0) in
+    let u0 = (sys_write(ae_stderr_fd(), "E_ATLAS_INIT_MKDIR\nPROJECT: ", 28) & 0) in
     let u1 = ae_put(2, root, rlen) in
-    let u2 = (sys_write(2, "\nWHAT: Failed to create evolution/ directory.\nWHY:  Target directory is missing or not writable.\nFIX:  Ensure the project directory exists and is writable, then retry.\n", 168) & 0) in
+    let u2 = (sys_write(ae_stderr_fd(), "\nWHAT: Failed to create evolution/ directory.\nWHY:  Target directory is missing or not writable.\nFIX:  Ensure the project directory exists and is writable, then retry.\n", 168) & 0) in
     1 + ((u0 + u1 + u2) & 0)
   ) : (
     let _ur = buf_set_u64(mem + ae_o_cfg(), 32, root) in
@@ -426,7 +428,7 @@ effect(fs_rw, fs_ro, mmap, write, close) fn ae_cmd_init(mem:int, root:int, rlen:
     let cre = (r0 == 1 ? 1 : 0) + (r1 == 1 ? 1 : 0) + (r2 == 1 ? 1 : 0) + (r3 == 1 ? 1 : 0) + (r4 == 1 ? 1 : 0) + (r5 == 1 ? 1 : 0) + (r6 == 1 ? 1 : 0) in
     let skp = (r0 == 0 ? 1 : 0) + (r1 == 0 ? 1 : 0) + (r2 == 0 ? 1 : 0) + (r3 == 0 ? 1 : 0) + (r4 == 0 ? 1 : 0) + (r5 == 0 ? 1 : 0) + (r6 == 0 ? 1 : 0) in
     bad > 0 ? (
-      let u0 = (sys_write(2, "E_ATLAS_INIT_WRITE\nWHAT: Failed to write one or more evolution/atlas-* files.\n", 78) & 0) in
+      let u0 = (sys_write(ae_stderr_fd(), "E_ATLAS_INIT_WRITE\nWHAT: Failed to write one or more evolution/atlas-* files.\n", 78) & 0) in
       1 + (u0 & 0)
     ) : (
       json == 1 ? (

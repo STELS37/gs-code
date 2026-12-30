@@ -28,18 +28,20 @@ effect(mmap) fn dv_left(p:int,a:int,b:int)->int = iterate(dv_left_step,(b-a)+1,a
 effect(mmap) fn dv_find_step(st:int,i:int,p:int,a:int,c:int)->int = st>=0?st:buf_byte(p,a+i)==c?a+i:st;
 /// Return delimiter offset or -1 if absent.
 effect(mmap) fn dv_find(p:int,a:int,b:int,c:int)->int = b>a?iterate(dv_find_step,b-a,0-1,p,a,c):0-1;
+/// Return stderr file descriptor for pipe-delimited diagnostic fields.
+fn dv_stderr_fd() -> int = 2;
 /// Print an exact structured failure; no stdout is emitted before validation.
 effect(mmap,write) fn dv_fail(m:int,code:int,a:int,an:int,b:int,bn:int)->int =
   buf_u64(m,104)!=0?0-1:
   let save=buf_set_u64(m,104,code) in
   let w=sys_write(2,"GS_DEP_GRAPH_ERROR|",19) in
-  let z=code==1?sys_write(2,"IMPORT_MISSING|",15):code==2?sys_write(2,"IMPORT_CYCLE|",13):
-    code==3?sys_write(2,"IMPORT_SYNTAX|",14):code==4?sys_write(2,"IMPORT_ESCAPE|",14):
-    code==5?sys_write(2,"IMPORT_UNREADABLE|",18):code==6?sys_write(2,"BOUND_EXCEEDED|",15):
-    code==7?sys_write(2,"MANIFEST_INVALID|",17):
-    code==9?sys_write(2,"EXPLICIT_DEP_MISSING|",21):code==10?sys_write(2,"EXPLICIT_DEP_UNREADABLE|",24):sys_write(2,"ENTRY_MISSING|",14) in
-  let a1=an>0?sys_write(2,a,an):0 in let sep=sys_write(2,"|",1) in
-  let b1=bn>0?sys_write(2,b,bn):0 in let n=sys_write(2,"\n",1) in
+  let z=code==1?sys_write(dv_stderr_fd(), "IMPORT_MISSING|",15):code==2?sys_write(dv_stderr_fd(), "IMPORT_CYCLE|",13):
+    code==3?sys_write(dv_stderr_fd(), "IMPORT_SYNTAX|",14):code==4?sys_write(dv_stderr_fd(), "IMPORT_ESCAPE|",14):
+    code==5?sys_write(dv_stderr_fd(), "IMPORT_UNREADABLE|",18):code==6?sys_write(dv_stderr_fd(), "BOUND_EXCEEDED|",15):
+    code==7?sys_write(dv_stderr_fd(), "MANIFEST_INVALID|",17):
+    code==9?sys_write(dv_stderr_fd(), "EXPLICIT_DEP_MISSING|",21):code==10?sys_write(dv_stderr_fd(), "EXPLICIT_DEP_UNREADABLE|",24):sys_write(dv_stderr_fd(), "ENTRY_MISSING|",14) in
+  let a1=an>0?sys_write(2,a,an):0 in let sep=sys_write(dv_stderr_fd(), "|",1) in
+  let b1=bn>0?sys_write(2,b,bn):0 in let n=sys_write(dv_stderr_fd(), "\n",1) in
   0-1+((save+w+z+a1+sep+b1+n)&0);
 /// Limit path components to unambiguous source-path bytes.
 effect(mmap) fn dv_chars_step(ok:int,i:int,p:int)->int =

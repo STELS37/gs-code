@@ -26057,64 +26057,65 @@ tools/gs-canon/gs_dep_validator_core.gs:23	dv_left_step	(st:int,i:int,p:int,b:in
 tools/gs-canon/gs_dep_validator_core.gs:26	dv_left	(p:int,a:int,b:int)->int	buf	Return the first non-whitespace offset.
 tools/gs-canon/gs_dep_validator_core.gs:28	dv_find_step	(st:int,i:int,p:int,a:int,c:int)->int	buf	Detect first requested delimiter in the range.
 tools/gs-canon/gs_dep_validator_core.gs:30	dv_find	(p:int,a:int,b:int,c:int)->int	buf	Return delimiter offset or -1 if absent.
-tools/gs-canon/gs_dep_validator_core.gs:32	dv_fail	(m:int,code:int,a:int,an:int,b:int,bn:int)->int	buf,write	Print an exact structured failure; no stdout is emitted before validation.
-tools/gs-canon/gs_dep_validator_core.gs:45	dv_chars_step	(ok:int,i:int,p:int)->int	buf	Limit path components to unambiguous source-path bytes.
-tools/gs-canon/gs_dep_validator_core.gs:48	dv_norm_component	(m:int,p:int,n:int)->int	buf	Append one normalized component or unwind one parent component.
-tools/gs-canon/gs_dep_validator_core.gs:59	dv_norm_step	(st:int,i:int,m:int,p:int,n:int)->int	buf	Split path at slashes and normalize each component.
-tools/gs-canon/gs_dep_validator_core.gs:63	dv_norm	(m:int,p:int,n:int)->int	buf	Normalize a root-relative path; reject traversal beyond the root.
-tools/gs-canon/gs_dep_validator_core.gs:70	dv_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each normalized path component relative to the preceding directory.
-tools/gs-canon/gs_dep_validator_core.gs:78	dv_open	(m:int,p:int,n:int)->int	buf,openat,close	Open one regular-file candidate using only directories below root.
-tools/gs-canon/gs_dep_validator_core.gs:83	dv_root	(m:int,i:int)->int	-	One explicitly authorized directory (canonical path, length, open descriptor).
-tools/gs-canon/gs_dep_validator_core.gs:85	dv_root_eq_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find exact already-registered directory path.
-tools/gs-canon/gs_dep_validator_core.gs:88	dv_dir_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each directory in an explicit canonical absolute root, closing prior descriptors.
-tools/gs-canon/gs_dep_validator_core.gs:95	dv_dir_open	(m:int,p:int,n:int)->int	buf,openat,close	Walk the explicitly named root from slash without following ancestor symlinks.
-tools/gs-canon/gs_dep_validator_core.gs:101	dv_register	(m:int,p:int,n:int)->int	buf,openat,close	Register an explicit directory root; never add a root from source imports.
-tools/gs-canon/gs_dep_validator_core.gs:109	dv_auth_step	(best:int,i:int,m:int,p:int,n:int)->int	buf	Select longest authorized root prefix, checking a complete component boundary.
-tools/gs-canon/gs_dep_validator_core.gs:114	dv_auth	(m:int,p:int,n:int)->int	buf	Return authority index, or -1 if no explicit root covers the path.
-tools/gs-canon/gs_dep_validator_core.gs:117	dv_open_abs	(m:int,p:int,n:int)->int	buf,openat,close	Open absolute canonical path within selected authorized root only.
-tools/gs-canon/gs_dep_validator_core.gs:122	dv_probe	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Return 1 for regular readable candidate, zero for absent, -1 otherwise.
-tools/gs-canon/gs_dep_validator_core.gs:127	dv_read_step	(acc:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read bounded regular-file bytes, allowing short nonzero reads.
-tools/gs-canon/gs_dep_validator_core.gs:130	dv_read	(m:int,path:int,len:int,out:int,cap:int)->int	buf,openat,read,close,fstat	Read an entire regular file without following leaf or ancestor symlinks.
-tools/gs-canon/gs_dep_validator_core.gs:141	dv_alias_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Search aliases by exact logical name (never prefix-match).
-tools/gs-canon/gs_dep_validator_core.gs:144	dv_alias_find	(m:int,p:int,n:int)->int	buf	Return alias index or -1 for absent.
-tools/gs-canon/gs_dep_validator_core.gs:147	dv_manifest_line	(m:int,a:int,b:int)->int	buf,write	Parse one manifest row, validating exact alias uniqueness.
-tools/gs-canon/gs_dep_validator_core.gs:157	dv_manifest_step	(a:int,i:int,m:int,n:int)->int	buf,write	Traverse full manifest by line without truncating long descriptions.
-tools/gs-canon/gs_dep_validator_core.gs:163	dv_join_root	(m:int,id:int,n:int)->int	buf	Join normalized relative path to a registered root.
-tools/gs-canon/gs_dep_validator_core.gs:170	dv_abs_key	(m:int,p:int,n:int)->int	buf	Normalize an explicit absolute path lexically, retaining leading slash.
-tools/gs-canon/gs_dep_validator_core.gs:176	dv_manifest	(m:int)->int	buf,openat,read,close,fstat,write	Load repository alias map through authority zero, refusing malformed manifest.
-tools/gs-canon/gs_dep_validator_core.gs:186	dv_node_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find the exact normalized path in the node table.
-tools/gs-canon/gs_dep_validator_core.gs:189	dv_intern	(m:int,p:int,n:int)->int	buf,write	Intern one normalized physical path, deduplicating aliases and repeated edges.
-tools/gs-canon/gs_dep_validator_core.gs:196	dv_try	(m:int,id:int,p:int,n:int)->int	buf,openat,close,fstat	Try a relative path under one authorized root, leaving canonical absolute key.
-tools/gs-canon/gs_dep_validator_core.gs:201	dv_try_absolute	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Try an absolute source import only inside already-authorized roots.
-tools/gs-canon/gs_dep_validator_core.gs:205	dv_std	(p:int,n:int)->int	buf	Test for the standard module prefix.
-tools/gs-canon/gs_dep_validator_core.gs:208	dv_gs	(p:int,n:int)->int	buf	Check for a source extension exactly.
-tools/gs-canon/gs_dep_validator_core.gs:210	dv_dir_step	(a:int,i:int,p:int)->int	buf	Return the prefix length through the last slash.
-tools/gs-canon/gs_dep_validator_core.gs:212	dv_ext	(p:int,n:int)->int	buf	Append the source extension if omitted.
-tools/gs-canon/gs_dep_validator_core.gs:216	dv_resolve_fail	(m:int,parent:int,t:int,n:int,r:int)->int	buf,write	Print precise resolution failure with importing file and original token.
-tools/gs-canon/gs_dep_validator_core.gs:219	dv_parent_try	(m:int,parent:int,p:int,n:int)->int	buf,openat,close,fstat	Resolve a relative token within its importing file's own authority and directory.
-tools/gs-canon/gs_dep_validator_core.gs:229	dv_resolve	(m:int,parent:int,t:int,n:int)->int	buf,openat,close,fstat,write	Resolve alias, authorized absolute path or relative source import, then intern.
-tools/gs-canon/gs_dep_validator_core.gs:244	dv_token_step	(st:int,i:int,p:int,b:int)->int	buf	Locate end of a bare source import token.
-tools/gs-canon/gs_dep_validator_core.gs:248	dv_import	(p:int,a:int,b:int)->int	buf	Recognize import as a complete first token, not an identifier prefix.
-tools/gs-canon/gs_dep_validator_core.gs:252	dv_rest	(p:int,a:int,b:int)->int	buf	Check optional semicolon, whitespace and line comment following import.
-tools/gs-canon/gs_dep_validator_core.gs:256	dv_edge	(m:int,node:int,child:int)->int	buf,write	Persist one import edge with exact child identity.
-tools/gs-canon/gs_dep_validator_core.gs:260	dv_source_line	(m:int,node:int,a:int,b:int)->int	buf,openat,close,fstat,write	Parse a single import line; errors include originating source path.
-tools/gs-canon/gs_dep_validator_core.gs:270	dv_comment_step	(st:int,i:int,p:int,b:int)->int	buf	Track block-comment and quoted-string state, skipping line comments.
-tools/gs-canon/gs_dep_validator_core.gs:279	dv_source_step	(a:int,i:int,m:int,n:int,node:int)->int	buf,openat,close,fstat,write	Process an entire source line while retaining multiline comment state.
-tools/gs-canon/gs_dep_validator_core.gs:291	dv_load_step	(a:int,i:int,m:int)->int	buf,openat,read,close,fstat,write	Load a newly discovered source and collect all outgoing edges.
-tools/gs-canon/gs_dep_validator_core.gs:302	dv_frame	(m:int,i:int)->int	-	Address of a DFS frame (node id and next outgoing edge).
-tools/gs-canon/gs_dep_validator_core.gs:304	dv_push	(m:int,node:int)->int	buf,write	Push a white node onto the explicit DFS stack.
-tools/gs-canon/gs_dep_validator_core.gs:310	dv_dfs_step	(acc:int,i:int,m:int)->int	buf,write	Advance depth-first postorder and reject every back-edge (actual cycle).
-tools/gs-canon/gs_dep_validator_core.gs:322	dv_dfs_root_step	(acc:int,i:int,m:int)->int	buf,write	Traverse every root in discovery order, including unused explicit dep roots.
-tools/gs-canon/gs_dep_validator_core.gs:329	dv_emit_step	(acc:int,i:int,m:int)->int	buf,write	Emit one validated absolute dependency path (excluding the entry).
-tools/gs-canon/gs_dep_validator_core.gs:335	dv_emit	(m:int)->int	buf,write	Emit only after a complete validated graph; return 1 on successful writes.
-tools/gs-canon/gs_dep_validator_core.gs:339	dv_authorize	(m:int,p:int,kind:int)->int	buf,openat,close,fstat,write	Authorize a raw CLI entry or explicit dep; no extension rewriting of raw paths.
-tools/gs-canon/gs_dep_validator_core.gs:355	dv_seed_step	(acc:int,i:int,m:int,deps:int)->int	buf,openat,close,fstat,write	Seed each explicitly passed dependency before entry, preserving CLI discovery order.
-tools/gs-canon/gs_dep_validator_core.gs:359	dv_close_step	(acc:int,i:int,m:int)->int	buf,close	Close one authority root; roots are never exposed to caller.
-tools/gs-canon/gs_dep_validator_core.gs:362	dv_validate_raw	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Build graph and exact validation receipt; all errors return to caller.
-tools/gs-canon/gs_dep_validator_core.gs:377	dv_validate	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Validate using fresh zeroed arena; release every opened directory descriptor.
-tools/gs-canon/gs_dep_validator_core.gs:382	dv_count	(m:int)->int	buf	Number of unique source modules in successful receipt (including entry).
-tools/gs-canon/gs_dep_validator_core.gs:384	dv_entry	(m:int)->int	buf	Return entry node index in discovery table.
-tools/gs-canon/gs_dep_validator_core.gs:386	dv_edges	(m:int)->int	buf	Number of actual source import edges (explicit dep roots are not fake edges).
+tools/gs-canon/gs_dep_validator_core.gs:32	dv_stderr_fd	() -> int	-	Return stderr file descriptor for pipe-delimited diagnostic fields.
+tools/gs-canon/gs_dep_validator_core.gs:34	dv_fail	(m:int,code:int,a:int,an:int,b:int,bn:int)->int	buf,write	Print an exact structured failure; no stdout is emitted before validation.
+tools/gs-canon/gs_dep_validator_core.gs:47	dv_chars_step	(ok:int,i:int,p:int)->int	buf	Limit path components to unambiguous source-path bytes.
+tools/gs-canon/gs_dep_validator_core.gs:50	dv_norm_component	(m:int,p:int,n:int)->int	buf	Append one normalized component or unwind one parent component.
+tools/gs-canon/gs_dep_validator_core.gs:61	dv_norm_step	(st:int,i:int,m:int,p:int,n:int)->int	buf	Split path at slashes and normalize each component.
+tools/gs-canon/gs_dep_validator_core.gs:65	dv_norm	(m:int,p:int,n:int)->int	buf	Normalize a root-relative path; reject traversal beyond the root.
+tools/gs-canon/gs_dep_validator_core.gs:72	dv_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each normalized path component relative to the preceding directory.
+tools/gs-canon/gs_dep_validator_core.gs:80	dv_open	(m:int,p:int,n:int)->int	buf,openat,close	Open one regular-file candidate using only directories below root.
+tools/gs-canon/gs_dep_validator_core.gs:85	dv_root	(m:int,i:int)->int	-	One explicitly authorized directory (canonical path, length, open descriptor).
+tools/gs-canon/gs_dep_validator_core.gs:87	dv_root_eq_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find exact already-registered directory path.
+tools/gs-canon/gs_dep_validator_core.gs:90	dv_dir_open_step	(st:int,i:int,m:int,p:int,n:int)->int	buf,openat,close	Open each directory in an explicit canonical absolute root, closing prior descriptors.
+tools/gs-canon/gs_dep_validator_core.gs:97	dv_dir_open	(m:int,p:int,n:int)->int	buf,openat,close	Walk the explicitly named root from slash without following ancestor symlinks.
+tools/gs-canon/gs_dep_validator_core.gs:103	dv_register	(m:int,p:int,n:int)->int	buf,openat,close	Register an explicit directory root; never add a root from source imports.
+tools/gs-canon/gs_dep_validator_core.gs:111	dv_auth_step	(best:int,i:int,m:int,p:int,n:int)->int	buf	Select longest authorized root prefix, checking a complete component boundary.
+tools/gs-canon/gs_dep_validator_core.gs:116	dv_auth	(m:int,p:int,n:int)->int	buf	Return authority index, or -1 if no explicit root covers the path.
+tools/gs-canon/gs_dep_validator_core.gs:119	dv_open_abs	(m:int,p:int,n:int)->int	buf,openat,close	Open absolute canonical path within selected authorized root only.
+tools/gs-canon/gs_dep_validator_core.gs:124	dv_probe	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Return 1 for regular readable candidate, zero for absent, -1 otherwise.
+tools/gs-canon/gs_dep_validator_core.gs:129	dv_read_step	(acc:int,i:int,fd:int,p:int,n:int)->int	read,buf	Read bounded regular-file bytes, allowing short nonzero reads.
+tools/gs-canon/gs_dep_validator_core.gs:132	dv_read	(m:int,path:int,len:int,out:int,cap:int)->int	buf,openat,read,close,fstat	Read an entire regular file without following leaf or ancestor symlinks.
+tools/gs-canon/gs_dep_validator_core.gs:143	dv_alias_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Search aliases by exact logical name (never prefix-match).
+tools/gs-canon/gs_dep_validator_core.gs:146	dv_alias_find	(m:int,p:int,n:int)->int	buf	Return alias index or -1 for absent.
+tools/gs-canon/gs_dep_validator_core.gs:149	dv_manifest_line	(m:int,a:int,b:int)->int	buf,write	Parse one manifest row, validating exact alias uniqueness.
+tools/gs-canon/gs_dep_validator_core.gs:159	dv_manifest_step	(a:int,i:int,m:int,n:int)->int	buf,write	Traverse full manifest by line without truncating long descriptions.
+tools/gs-canon/gs_dep_validator_core.gs:165	dv_join_root	(m:int,id:int,n:int)->int	buf	Join normalized relative path to a registered root.
+tools/gs-canon/gs_dep_validator_core.gs:172	dv_abs_key	(m:int,p:int,n:int)->int	buf	Normalize an explicit absolute path lexically, retaining leading slash.
+tools/gs-canon/gs_dep_validator_core.gs:178	dv_manifest	(m:int)->int	buf,openat,read,close,fstat,write	Load repository alias map through authority zero, refusing malformed manifest.
+tools/gs-canon/gs_dep_validator_core.gs:188	dv_node_find_step	(acc:int,i:int,m:int,p:int,n:int)->int	buf	Find the exact normalized path in the node table.
+tools/gs-canon/gs_dep_validator_core.gs:191	dv_intern	(m:int,p:int,n:int)->int	buf,write	Intern one normalized physical path, deduplicating aliases and repeated edges.
+tools/gs-canon/gs_dep_validator_core.gs:198	dv_try	(m:int,id:int,p:int,n:int)->int	buf,openat,close,fstat	Try a relative path under one authorized root, leaving canonical absolute key.
+tools/gs-canon/gs_dep_validator_core.gs:203	dv_try_absolute	(m:int,p:int,n:int)->int	buf,openat,close,fstat	Try an absolute source import only inside already-authorized roots.
+tools/gs-canon/gs_dep_validator_core.gs:207	dv_std	(p:int,n:int)->int	buf	Test for the standard module prefix.
+tools/gs-canon/gs_dep_validator_core.gs:210	dv_gs	(p:int,n:int)->int	buf	Check for a source extension exactly.
+tools/gs-canon/gs_dep_validator_core.gs:212	dv_dir_step	(a:int,i:int,p:int)->int	buf	Return the prefix length through the last slash.
+tools/gs-canon/gs_dep_validator_core.gs:214	dv_ext	(p:int,n:int)->int	buf	Append the source extension if omitted.
+tools/gs-canon/gs_dep_validator_core.gs:218	dv_resolve_fail	(m:int,parent:int,t:int,n:int,r:int)->int	buf,write	Print precise resolution failure with importing file and original token.
+tools/gs-canon/gs_dep_validator_core.gs:221	dv_parent_try	(m:int,parent:int,p:int,n:int)->int	buf,openat,close,fstat	Resolve a relative token within its importing file's own authority and directory.
+tools/gs-canon/gs_dep_validator_core.gs:231	dv_resolve	(m:int,parent:int,t:int,n:int)->int	buf,openat,close,fstat,write	Resolve alias, authorized absolute path or relative source import, then intern.
+tools/gs-canon/gs_dep_validator_core.gs:246	dv_token_step	(st:int,i:int,p:int,b:int)->int	buf	Locate end of a bare source import token.
+tools/gs-canon/gs_dep_validator_core.gs:250	dv_import	(p:int,a:int,b:int)->int	buf	Recognize import as a complete first token, not an identifier prefix.
+tools/gs-canon/gs_dep_validator_core.gs:254	dv_rest	(p:int,a:int,b:int)->int	buf	Check optional semicolon, whitespace and line comment following import.
+tools/gs-canon/gs_dep_validator_core.gs:258	dv_edge	(m:int,node:int,child:int)->int	buf,write	Persist one import edge with exact child identity.
+tools/gs-canon/gs_dep_validator_core.gs:262	dv_source_line	(m:int,node:int,a:int,b:int)->int	buf,openat,close,fstat,write	Parse a single import line; errors include originating source path.
+tools/gs-canon/gs_dep_validator_core.gs:272	dv_comment_step	(st:int,i:int,p:int,b:int)->int	buf	Track block-comment and quoted-string state, skipping line comments.
+tools/gs-canon/gs_dep_validator_core.gs:281	dv_source_step	(a:int,i:int,m:int,n:int,node:int)->int	buf,openat,close,fstat,write	Process an entire source line while retaining multiline comment state.
+tools/gs-canon/gs_dep_validator_core.gs:293	dv_load_step	(a:int,i:int,m:int)->int	buf,openat,read,close,fstat,write	Load a newly discovered source and collect all outgoing edges.
+tools/gs-canon/gs_dep_validator_core.gs:304	dv_frame	(m:int,i:int)->int	-	Address of a DFS frame (node id and next outgoing edge).
+tools/gs-canon/gs_dep_validator_core.gs:306	dv_push	(m:int,node:int)->int	buf,write	Push a white node onto the explicit DFS stack.
+tools/gs-canon/gs_dep_validator_core.gs:312	dv_dfs_step	(acc:int,i:int,m:int)->int	buf,write	Advance depth-first postorder and reject every back-edge (actual cycle).
+tools/gs-canon/gs_dep_validator_core.gs:324	dv_dfs_root_step	(acc:int,i:int,m:int)->int	buf,write	Traverse every root in discovery order, including unused explicit dep roots.
+tools/gs-canon/gs_dep_validator_core.gs:331	dv_emit_step	(acc:int,i:int,m:int)->int	buf,write	Emit one validated absolute dependency path (excluding the entry).
+tools/gs-canon/gs_dep_validator_core.gs:337	dv_emit	(m:int)->int	buf,write	Emit only after a complete validated graph; return 1 on successful writes.
+tools/gs-canon/gs_dep_validator_core.gs:341	dv_authorize	(m:int,p:int,kind:int)->int	buf,openat,close,fstat,write	Authorize a raw CLI entry or explicit dep; no extension rewriting of raw paths.
+tools/gs-canon/gs_dep_validator_core.gs:357	dv_seed_step	(acc:int,i:int,m:int,deps:int)->int	buf,openat,close,fstat,write	Seed each explicitly passed dependency before entry, preserving CLI discovery order.
+tools/gs-canon/gs_dep_validator_core.gs:361	dv_close_step	(acc:int,i:int,m:int)->int	buf,close	Close one authority root; roots are never exposed to caller.
+tools/gs-canon/gs_dep_validator_core.gs:364	dv_validate_raw	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Build graph and exact validation receipt; all errors return to caller.
+tools/gs-canon/gs_dep_validator_core.gs:379	dv_validate	(m:int,root:int,entry:int,deps:int,dep_n:int)->int	buf,openat,read,close,fstat,write	Validate using fresh zeroed arena; release every opened directory descriptor.
+tools/gs-canon/gs_dep_validator_core.gs:384	dv_count	(m:int)->int	buf	Number of unique source modules in successful receipt (including entry).
+tools/gs-canon/gs_dep_validator_core.gs:386	dv_entry	(m:int)->int	buf	Return entry node index in discovery table.
+tools/gs-canon/gs_dep_validator_core.gs:388	dv_edges	(m:int)->int	buf	Number of actual source import edges (explicit dep roots are not fake edges).
 tools/gs-canon/gs_direct_typed_argv_core.gs:7	gdtac_sq	(v:int, e:int) -> int	-	Sequences an effect expression before returning v.
 tools/gs-canon/gs_direct_typed_argv_core.gs:10	gdtac_exec_permitted	() -> int	-	Returns 0 confirming this shared grammar never permits command execution (command_execution=NONE).
 tools/gs-canon/gs_direct_typed_argv_core.gs:13	gdtac_role_unknown	() -> int	-	Returns role code: explicit unknown token (0).
@@ -29636,48 +29637,49 @@ tools/gs-cli/gs_atlas_enforce.gs:40	ae_o_cfg	() -> int	-	Return offset of scratc
 tools/gs-cli/gs_atlas_enforce.gs:43	ae_o_test	() -> int	-	Return offset of selftest scratch buffer.
 tools/gs-cli/gs_atlas_enforce.gs:46	ae_ub	(b:int, o:int) -> int	buf	Read an unsigned byte from buffer at offset.
 tools/gs-cli/gs_atlas_enforce.gs:49	ae_sb	(b:int, o:int, v:int) -> int	buf	Write a single unsigned byte to buffer at offset.
-tools/gs-cli/gs_atlas_enforce.gs:52	ae_put	(fd:int, ptr:int, len:int) -> int	write	Write a byte slice to fd ignoring short-write return value in diagnostics.
-tools/gs-cli/gs_atlas_enforce.gs:56	ae_strlen_step	(acc:int, i:int, ptr:int) -> int	buf	Measure length of a NUL-terminated string up to cap bytes.
-tools/gs-cli/gs_atlas_enforce.gs:64	ae_strlen	(ptr:int) -> int	buf	Return length of NUL-terminated C string at ptr (max 4000 bytes).
-tools/gs-cli/gs_atlas_enforce.gs:68	ae_copy_step	(acc:int, i:int, cfg:int) -> int	buf	Copy one byte step from src to dst stored in cfg.
-tools/gs-cli/gs_atlas_enforce.gs:74	ae_memcpy	(cfg:int, dst:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst using cfg slot.
-tools/gs-cli/gs_atlas_enforce.gs:83	ae_streq_step	(acc:int, i:int, cfg:int) -> int	buf	Step helper comparing two NUL-terminated strings byte by byte.
-tools/gs-cli/gs_atlas_enforce.gs:94	ae_streq	(cfg:int, a:int, b:int) -> int	buf	Return 1 if NUL-terminated strings a and b are equal, else 0.
-tools/gs-cli/gs_atlas_enforce.gs:100	ae_join_path	(cfg:int, dst:int, root:int, rlen:int, rel:int, rel_len:int) -> int	buf	Build `<root>/<rel>` into dst and NUL-terminate, returning total length.
-tools/gs-cli/gs_atlas_enforce.gs:111	ae_u64_fmt_step	(acc:int, _i:int, dst:int) -> int	buf	Format unsigned decimal integer into reverse buffer step.
-tools/gs-cli/gs_atlas_enforce.gs:121	ae_put_u64	(mem:int, fd:int, v:int) -> int	buf, write	Write non-negative integer v in decimal to fd using buf at mem+ae_o_num().
-tools/gs-cli/gs_atlas_enforce.gs:128	ae_put_jstr_step	(acc:int, i:int, cfg:int) -> int	buf, write	Write JSON-safe escaped string (escaping backslash and double-quote) to fd.
-tools/gs-cli/gs_atlas_enforce.gs:145	ae_put_jstr	(mem:int, fd:int, ptr:int, len:int) -> int	buf, write	Write JSON-safe string slice ptr[0..len-1] to fd.
-tools/gs-cli/gs_atlas_enforce.gs:156	ae_file_nonempty	(mem:int, path:int) -> int	fs_ro, buf, read, close	Return 1 if file exists and is non-empty (O_NOFOLLOW).
-tools/gs-cli/gs_atlas_enforce.gs:165	ae_file_exists	(path:int) -> int	fs_ro, close	Return 1 if path exists (even if empty, O_NOFOLLOW).
-tools/gs-cli/gs_atlas_enforce.gs:173	ae_read_small	(path:int, dst:int) -> int	fs_ro, buf, read, close	Read up to 4096 bytes of path into dst (O_NOFOLLOW). Returns bytes read or -1.
-tools/gs-cli/gs_atlas_enforce.gs:182	ae_create_if_missing	(path:int, content:int, clen:int) -> int	fs_rw, fs_ro, write, close	Create path with content if it does not already exist. Returns 1=created, 0=skipped, -1=error.
-tools/gs-cli/gs_atlas_enforce.gs:193	ae_check_rel	(mem:int, root:int, rlen:int, rel:int, rel_len:int) -> int	fs_ro, buf, read, close	Check one required Atlas file relative to root; returns 1 if valid, 0 if missing/empty.
-tools/gs-cli/gs_atlas_enforce.gs:199	ae_parse_uint_step	(acc:int, i:int, cfg:int) -> int	buf	Parse decimal integer starting at buf[pos..blen-1].
-tools/gs-cli/gs_atlas_enforce.gs:212	ae_parse_uint	(cfg:int, buf:int, blen:int, pos:int) -> int	buf	Parse decimal unsigned int from buf[pos..blen-1].
-tools/gs-cli/gs_atlas_enforce.gs:219	ae_match_at_step	(acc:int, i:int, cfg:int) -> int	buf	Compare buf[pos..pos+klen-1] with key[0..klen-1].
-tools/gs-cli/gs_atlas_enforce.gs:228	ae_match_at	(cfg:int, buf:int, blen:int, pos:int, key:int, klen:int) -> int	buf	Return 1 if buf[pos..pos+klen-1] equals key[0..klen-1].
-tools/gs-cli/gs_atlas_enforce.gs:237	ae_tsv_get_step	(acc:int, i:int, cfg:int) -> int	buf	Find value for TSV key line `<key>\t<uint>\n` in buf[0..blen-1]. Returns val or -1.
-tools/gs-cli/gs_atlas_enforce.gs:253	ae_tsv_get	(mem:int, buf:int, blen:int, key:int, klen:int) -> int	buf	Lookup unsigned integer value by key in TSV buffer. Returns -1 if absent.
-tools/gs-cli/gs_atlas_enforce.gs:263	ae_put_missing	(mem:int, fd:int, first:int, name:int, nlen:int) -> int	write	Print missing filename entry with optional leading comma.
-tools/gs-cli/gs_atlas_enforce.gs:269	ae_emit_missing	(mem:int, fd:int, mask:int) -> int	write	Emit missing list for Step 1 mask (bit0=summary, bit1=symbols, bit2=roadmap, bit3=boot).
-tools/gs-cli/gs_atlas_enforce.gs:278	ae_emit_step1	(mem:int, json:int, root:int, rlen:int, mask:int) -> int	buf, write	Emit Step 1 (ATLAS_INIT) diagnostic in text or JSON mode and return exit code 1.
-tools/gs-cli/gs_atlas_enforce.gs:300	ae_emit_step2	(mem:int, json:int, root:int, rlen:int) -> int	buf, write	Emit Step 2 (LEASE_CHECK) diagnostic in text or JSON mode and return exit code 1.
-tools/gs-cli/gs_atlas_enforce.gs:322	ae_emit_step3	(mem:int, root:int, rlen:int, undoc:int, debt:int, dang:int) -> int	buf, write	Emit Step 3 (HYGIENE_DOCS) diagnostic in text or JSON mode and return exit code 1.
-tools/gs-cli/gs_atlas_enforce.gs:349	ae_emit_step4	(mem:int, json:int, root:int, rlen:int, syms:int, docs:int) -> int	buf, write	Emit Step 4 (VERIFY_PROMOTE) success diagnostic in text or JSON mode and return 0.
-tools/gs-cli/gs_atlas_enforce.gs:371	ae_cmd_check	(mem:int, root:int, rlen:int, json:int, guide:int, leased:int) -> int	fs_ro, buf, read, write, close	Run 4-step Swarm-Guided check on root[0..rlen-1]. guide=1 enforces Step 2 lease check.
-tools/gs-cli/gs_atlas_enforce.gs:398	ae_init_one	(mem:int, rel:int, rel_len:int, body:int, blen:int) -> int	fs_rw, fs_ro, buf, write, close	Create one Atlas bootstrap file if missing; returns 1=created, 0=skipped, -1=error.
-tools/gs-cli/gs_atlas_enforce.gs:406	ae_cmd_init	(mem:int, root:int, rlen:int, json:int) -> int	fs_rw, fs_ro, buf, write, close	Initialize canonical Project Atlas under `<root>/evolution/` (idempotent, never overwrites).
-tools/gs-cli/gs_atlas_enforce.gs:459	ae_cmd_selftest	(mem:int) -> int	buf, write	Run 16 pure in-memory deterministic self-tests for gs-atlas-enforce.
-tools/gs-cli/gs_atlas_enforce.gs:488	ae_usage	(fd:int, rc:int) -> int	write	Print CLI usage text to stdout or stderr and return exit code rc.
-tools/gs-cli/gs_atlas_enforce.gs:493	ae_parse_step	(acc:int, idx:int, cfg:int) -> int	buf	Parse argv[i] step into packed state: bit0=init, bit1=guide, bit2=json, bit3=leased, bit4=selftest, bit5=help, bit6=err, bits32..47=dir_idx.
-tools/gs-cli/gs_atlas_enforce.gs:516	ae_dispatch	(mem:int, flags:int, dir_ptr:int) -> int	fs_rw, fs_ro, buf, read, write, close	Copy project directory into mem+ae_o_root() and dispatch selected mode.
-tools/gs-cli/gs_atlas_enforce.gs:530	ae_init_lits_0	(mem:int) -> int	buf	Write literal table chunk 0 into arena.
-tools/gs-cli/gs_atlas_enforce.gs:583	ae_init_lits_1	(mem:int) -> int	buf	Write literal table chunk 1 into arena.
-tools/gs-cli/gs_atlas_enforce.gs:637	ae_init_lits_2	(mem:int) -> int	buf	Write literal table chunk 2 into arena.
-tools/gs-cli/gs_atlas_enforce.gs:690	ae_init_lits_3	(mem:int) -> int	buf	Write literal table chunk 3 into arena.
-tools/gs-cli/gs_atlas_enforce.gs:739	ae_init_lits	(mem:int) -> int	buf	Populate all packed literals in arena.
-tools/gs-cli/gs_atlas_enforce.gs:742	main	() -> int	mmap, fs_ro, fs_rw, read, write, close, exit_group	Allocate arena, parse CLI flags, and dispatch gs-atlas-enforce.
+tools/gs-cli/gs_atlas_enforce.gs:52	ae_stderr_fd	() -> int	-	Return stderr file descriptor for multi-part diagnostic writes.
+tools/gs-cli/gs_atlas_enforce.gs:54	ae_put	(fd:int, ptr:int, len:int) -> int	write	Write a byte slice to fd ignoring short-write return value in diagnostics.
+tools/gs-cli/gs_atlas_enforce.gs:58	ae_strlen_step	(acc:int, i:int, ptr:int) -> int	buf	Measure length of a NUL-terminated string up to cap bytes.
+tools/gs-cli/gs_atlas_enforce.gs:66	ae_strlen	(ptr:int) -> int	buf	Return length of NUL-terminated C string at ptr (max 4000 bytes).
+tools/gs-cli/gs_atlas_enforce.gs:70	ae_copy_step	(acc:int, i:int, cfg:int) -> int	buf	Copy one byte step from src to dst stored in cfg.
+tools/gs-cli/gs_atlas_enforce.gs:76	ae_memcpy	(cfg:int, dst:int, src:int, n:int) -> int	buf	Copy n bytes from src to dst using cfg slot.
+tools/gs-cli/gs_atlas_enforce.gs:85	ae_streq_step	(acc:int, i:int, cfg:int) -> int	buf	Step helper comparing two NUL-terminated strings byte by byte.
+tools/gs-cli/gs_atlas_enforce.gs:96	ae_streq	(cfg:int, a:int, b:int) -> int	buf	Return 1 if NUL-terminated strings a and b are equal, else 0.
+tools/gs-cli/gs_atlas_enforce.gs:102	ae_join_path	(cfg:int, dst:int, root:int, rlen:int, rel:int, rel_len:int) -> int	buf	Build `<root>/<rel>` into dst and NUL-terminate, returning total length.
+tools/gs-cli/gs_atlas_enforce.gs:113	ae_u64_fmt_step	(acc:int, _i:int, dst:int) -> int	buf	Format unsigned decimal integer into reverse buffer step.
+tools/gs-cli/gs_atlas_enforce.gs:123	ae_put_u64	(mem:int, fd:int, v:int) -> int	buf, write	Write non-negative integer v in decimal to fd using buf at mem+ae_o_num().
+tools/gs-cli/gs_atlas_enforce.gs:130	ae_put_jstr_step	(acc:int, i:int, cfg:int) -> int	buf, write	Write JSON-safe escaped string (escaping backslash and double-quote) to fd.
+tools/gs-cli/gs_atlas_enforce.gs:147	ae_put_jstr	(mem:int, fd:int, ptr:int, len:int) -> int	buf, write	Write JSON-safe string slice ptr[0..len-1] to fd.
+tools/gs-cli/gs_atlas_enforce.gs:158	ae_file_nonempty	(mem:int, path:int) -> int	fs_ro, buf, read, close	Return 1 if file exists and is non-empty (O_NOFOLLOW).
+tools/gs-cli/gs_atlas_enforce.gs:167	ae_file_exists	(path:int) -> int	fs_ro, close	Return 1 if path exists (even if empty, O_NOFOLLOW).
+tools/gs-cli/gs_atlas_enforce.gs:175	ae_read_small	(path:int, dst:int) -> int	fs_ro, buf, read, close	Read up to 4096 bytes of path into dst (O_NOFOLLOW). Returns bytes read or -1.
+tools/gs-cli/gs_atlas_enforce.gs:184	ae_create_if_missing	(path:int, content:int, clen:int) -> int	fs_rw, fs_ro, write, close	Create path with content if it does not already exist. Returns 1=created, 0=skipped, -1=error.
+tools/gs-cli/gs_atlas_enforce.gs:195	ae_check_rel	(mem:int, root:int, rlen:int, rel:int, rel_len:int) -> int	fs_ro, buf, read, close	Check one required Atlas file relative to root; returns 1 if valid, 0 if missing/empty.
+tools/gs-cli/gs_atlas_enforce.gs:201	ae_parse_uint_step	(acc:int, i:int, cfg:int) -> int	buf	Parse decimal integer starting at buf[pos..blen-1].
+tools/gs-cli/gs_atlas_enforce.gs:214	ae_parse_uint	(cfg:int, buf:int, blen:int, pos:int) -> int	buf	Parse decimal unsigned int from buf[pos..blen-1].
+tools/gs-cli/gs_atlas_enforce.gs:221	ae_match_at_step	(acc:int, i:int, cfg:int) -> int	buf	Compare buf[pos..pos+klen-1] with key[0..klen-1].
+tools/gs-cli/gs_atlas_enforce.gs:230	ae_match_at	(cfg:int, buf:int, blen:int, pos:int, key:int, klen:int) -> int	buf	Return 1 if buf[pos..pos+klen-1] equals key[0..klen-1].
+tools/gs-cli/gs_atlas_enforce.gs:239	ae_tsv_get_step	(acc:int, i:int, cfg:int) -> int	buf	Find value for TSV key line `<key>\t<uint>\n` in buf[0..blen-1]. Returns val or -1.
+tools/gs-cli/gs_atlas_enforce.gs:255	ae_tsv_get	(mem:int, buf:int, blen:int, key:int, klen:int) -> int	buf	Lookup unsigned integer value by key in TSV buffer. Returns -1 if absent.
+tools/gs-cli/gs_atlas_enforce.gs:265	ae_put_missing	(mem:int, fd:int, first:int, name:int, nlen:int) -> int	write	Print missing filename entry with optional leading comma.
+tools/gs-cli/gs_atlas_enforce.gs:271	ae_emit_missing	(mem:int, fd:int, mask:int) -> int	write	Emit missing list for Step 1 mask (bit0=summary, bit1=symbols, bit2=roadmap, bit3=boot).
+tools/gs-cli/gs_atlas_enforce.gs:280	ae_emit_step1	(mem:int, json:int, root:int, rlen:int, mask:int) -> int	buf, write	Emit Step 1 (ATLAS_INIT) diagnostic in text or JSON mode and return exit code 1.
+tools/gs-cli/gs_atlas_enforce.gs:302	ae_emit_step2	(mem:int, json:int, root:int, rlen:int) -> int	buf, write	Emit Step 2 (LEASE_CHECK) diagnostic in text or JSON mode and return exit code 1.
+tools/gs-cli/gs_atlas_enforce.gs:324	ae_emit_step3	(mem:int, root:int, rlen:int, undoc:int, debt:int, dang:int) -> int	buf, write	Emit Step 3 (HYGIENE_DOCS) diagnostic in text or JSON mode and return exit code 1.
+tools/gs-cli/gs_atlas_enforce.gs:351	ae_emit_step4	(mem:int, json:int, root:int, rlen:int, syms:int, docs:int) -> int	buf, write	Emit Step 4 (VERIFY_PROMOTE) success diagnostic in text or JSON mode and return 0.
+tools/gs-cli/gs_atlas_enforce.gs:373	ae_cmd_check	(mem:int, root:int, rlen:int, json:int, guide:int, leased:int) -> int	fs_ro, buf, read, write, close	Run 4-step Swarm-Guided check on root[0..rlen-1]. guide=1 enforces Step 2 lease check.
+tools/gs-cli/gs_atlas_enforce.gs:400	ae_init_one	(mem:int, rel:int, rel_len:int, body:int, blen:int) -> int	fs_rw, fs_ro, buf, write, close	Create one Atlas bootstrap file if missing; returns 1=created, 0=skipped, -1=error.
+tools/gs-cli/gs_atlas_enforce.gs:408	ae_cmd_init	(mem:int, root:int, rlen:int, json:int) -> int	fs_rw, fs_ro, buf, write, close	Initialize canonical Project Atlas under `<root>/evolution/` (idempotent, never overwrites).
+tools/gs-cli/gs_atlas_enforce.gs:461	ae_cmd_selftest	(mem:int) -> int	buf, write	Run 16 pure in-memory deterministic self-tests for gs-atlas-enforce.
+tools/gs-cli/gs_atlas_enforce.gs:490	ae_usage	(fd:int, rc:int) -> int	write	Print CLI usage text to stdout or stderr and return exit code rc.
+tools/gs-cli/gs_atlas_enforce.gs:495	ae_parse_step	(acc:int, idx:int, cfg:int) -> int	buf	Parse argv[i] step into packed state: bit0=init, bit1=guide, bit2=json, bit3=leased, bit4=selftest, bit5=help, bit6=err, bits32..47=dir_idx.
+tools/gs-cli/gs_atlas_enforce.gs:518	ae_dispatch	(mem:int, flags:int, dir_ptr:int) -> int	fs_rw, fs_ro, buf, read, write, close	Copy project directory into mem+ae_o_root() and dispatch selected mode.
+tools/gs-cli/gs_atlas_enforce.gs:532	ae_init_lits_0	(mem:int) -> int	buf	Write literal table chunk 0 into arena.
+tools/gs-cli/gs_atlas_enforce.gs:585	ae_init_lits_1	(mem:int) -> int	buf	Write literal table chunk 1 into arena.
+tools/gs-cli/gs_atlas_enforce.gs:639	ae_init_lits_2	(mem:int) -> int	buf	Write literal table chunk 2 into arena.
+tools/gs-cli/gs_atlas_enforce.gs:692	ae_init_lits_3	(mem:int) -> int	buf	Write literal table chunk 3 into arena.
+tools/gs-cli/gs_atlas_enforce.gs:741	ae_init_lits	(mem:int) -> int	buf	Populate all packed literals in arena.
+tools/gs-cli/gs_atlas_enforce.gs:744	main	() -> int	mmap, fs_ro, fs_rw, read, write, close, exit_group	Allocate arena, parse CLI flags, and dispatch gs-atlas-enforce.
 tools/gs-cli/gs_aux.gs:8	ga_ub	(p:int, i:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-cli/gs_aux.gs:11	ga_sb	(p:int, i:int, v:int) -> int	buf	Writes the low 8 bits of v into buffer b at offset o.
 tools/gs-cli/gs_aux.gs:13	ga_s64	(p:int, i:int, v:int) -> int	buf	Writes a little-endian 64-bit word into buffer b at offset o.
