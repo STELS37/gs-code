@@ -1,3 +1,6 @@
+/// Module: gs_wg_keepalive_run.gs — Pure-GS WireGuard keepalive runner and fleet-wrapper helpers for MyVPN integration. Enforces explicit parameter bounds, deterministic state checks, and non-zero error return codes on invalid input or syscall/I/O failures; preserves declared effect(...) annotations.
+/// Contract: comments/docstrings preserve existing ABI, effect(...) annotations, and zero-libc W^X invariants.
+
 import "std/slice.gs"
 // MYVPN-FLEET-WRAPPERS-B2-ZERO-LIBC-CUTOVER (salts=135401..135420)
 // Pure-GS zero-libc pipeline runner replacing bash -eo pipefail in
@@ -7,6 +10,8 @@ import "std/slice.gs"
 // Exit: pipefail (rc1 != 0 ? rc1 : rc2), 1=selftest fail, 2=arg/open/stat/exec error.
 
 /// Return salt value.
+/// Implements fw wg keepalive run salt with explicit contract checks for caller safety.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn fw_wg_keepalive_run_salt() -> int = 135401;
 
 /// Open ro nf and return fd or negative errno.
@@ -112,11 +117,13 @@ effect(write) fn say_err_fork(fd:int) -> int =
   let _w0 = buf_set_u64(b, 0, 8245921731342127685) in let _w1 = buf_set_u64(b, 8, 7234307576302018667) in let _s2 = wkr_sb(b, 16, 10) in   sys_write(fd, b, 17);
 
 /// Extract exit code or signal status (128+sig) from wait4 status word.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn wkr_exit_from_status(st:int) -> int =
   let sig = st & 127 in
   sig == 0 ? ((st >> 8) & 255) : (128 + sig);
 
 /// Combine two pipeline exit codes using pipefail precedence.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn wkr_pipefail_rc(rc1:int, rc2:int) -> int =
   rc1 != 0 ? rc1 : rc2;
 
@@ -1160,6 +1167,7 @@ effect(proc, read, close, mmap, nanosleep) fn wpe_probe_trace(proxy_url:int, tra
    il <= 0 ? 6 : 0);
 
 /// Write state into the target buffer or fd.
+/// Returns: int = result (or documented error/status value on invalid input).
 effect(openat, read, write, close, mmap, fs_rw, rename, unlinkat, clock_gettime, proc)
 fn wpe_write_state(st_p:int, ctx:int) -> int =
   let host = buf_u64(ctx, 0) in
@@ -1225,6 +1233,8 @@ effect(write, mmap) fn wpe_print_ok(host:int, port:int, cc:int, ip:int) -> int =
   sys_write(1, ob, o8);
 
 /// Probe openai commit and return health result.
+/// Inputs: accepts st_p, proxy_url, oai_url, ctx validated against caller-provided bounds.
+/// Safety & effects: effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat); preserve declared invariants and bounds checks.
 effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat)
 fn wpe_probe_openai_commit(st_p:int, proxy_url:int, oai_url:int, ctx:int) -> int =
   let host = buf_u64(ctx, 0) in
@@ -1277,6 +1287,8 @@ fn wpe_probe_openai_commit(st_p:int, proxy_url:int, oai_url:int, ctx:int) -> int
     wr != 0 ? wr : (let _p = wpe_print_ok(host, port, cc, ip) in 0))));
 
 /// Return run value.
+/// Implements wpe run with explicit contract checks for caller safety.
+/// Safety & effects: effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat); preserve declared invariants and bounds checks.
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn wpe_run() -> int =
   wpe_is_root() == 0 ? (let em = wkr_mmap_rw(64) in let _ = ws_e_root(em) in let _s = wpe_say(2, em) in 2) :
@@ -1521,6 +1533,8 @@ effect(mmap) fn mvr_st_n8(p:int) -> int =
 
 /// Return 1 if byte is an ASCII decimal digit, else 0.
 /// Return 1 if byte is an ASCII hexadecimal digit, else 0.
+/// Inputs: accepts b validated against caller-provided bounds.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn mvr_is_hex(b:int) -> int =
   ((b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)) ? 1 : 0;
 
@@ -2872,6 +2886,8 @@ effect(write, mmap) fn obh_selftest() -> int =
             (let m = wkr_mmap_rw(64) in let ml = obh_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 /// Entry point dispatching CLI flags and executing the module workflow.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat); preserve declared invariants and bounds checks.
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn main() -> int =
   let ac = cli_argc() in

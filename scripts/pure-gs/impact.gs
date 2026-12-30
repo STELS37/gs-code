@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/impact.gs
+// Role: Consolidated pure-GS zero-libc GS Control-Plane & Semantic Impact Engine (replaces gs-impact-engine.py).
+// Returns: Exit code 0 on successful impact scan/seal verification; non-zero on invalid input or error.
+// Effects: Uses mmap effect and fixed-offset buffers (seal lines 262144 B, sorted subsystems 16384 B); zero libc.
+// Safety: Reuses verified SHA-256 primitives from shared_sha256_pure.gs and std/hash_io.gs with bounded buffers.
+// Invariants: PT_INTERP=0 PT_DYNAMIC=0 DT_NEEDED=0, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Consolidated domain module: scripts/pure-gs/impact.gs
 
 // Pure-GS zero-libc GS Control-Plane & Semantic Impact Engine

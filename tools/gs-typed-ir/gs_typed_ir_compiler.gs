@@ -1,3 +1,7 @@
+/// Module: gs_typed_ir_compiler — typed IR compiler pipeline, validation, and lowering routines.
+/// Contract: deterministic zero-libc compilation passes operating on explicit compiler state buffers.
+/// Safety: fail-closed on invalid IR/type states; callers own state buffers and must check returned status codes.
+
 import "std/slice.gs"
 // tools/gs-typed-ir/gs_typed_ir_compiler.gs
 // Phase 1: Unified Pure-GS Zero-Libc Typed SSA IR Multi-Arch Compiler (GS-TIR v1)
@@ -55,138 +59,203 @@ import "std/slice.gs"
 //   st+360 : scalar mismatch actual canonical type tag (diagnostic-only)
 
 /// Return arena offset for the struct descriptor table.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_structs() -> int = 262144;
 /// Return arena offset for the struct field descriptor table.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_fields() -> int = 266240;
 /// Return arena offset for the symbol table.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_syms() -> int = 282624;
 /// Return arena offset for the emitted typed IR instruction buffer.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_ir() -> int = 294912;
 /// Return arena offset for the liveness bitset/array.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_live() -> int = 425984;
 /// Return arena offset for optimization constant-value tracking.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_optc() -> int = 458752;
 /// Return arena offset for copy-propagation tracking.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_optcp() -> int = 475136;
 /// Return arena offset for IR definition counts.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_defc() -> int = 479232;
 /// Return arena offset for common subexpression tracking.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_optcse() -> int = 480256;
 /// Return arena offset for the structured if/else control stack.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_ifstk() -> int = 488448;
 /// Return arena offset for the last-definition map.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn o_lastdef() -> int = 490496;
 /// Return arena offset for the compiled binary output buffer.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn w28_tirc_o_out() -> int = 524288;
 /// Return arena offset for the compiler state structure.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn w28_tirc_o_st() -> int = 1048576;
 
 // Types
 /// Return the void type identifier.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ty_void() -> int = 0;
 /// Return the 64-bit signed integer type identifier.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ty_i64() -> int = 1;
 /// Return the 32-bit IEEE 754 float type identifier.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ty_f32() -> int = 2;
 /// Return the opaque pointer type identifier.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ty_ptr() -> int = 3;
 
 // Opcodes
 /// Return typed IR opcode for nop.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_nop() -> int = 0;
 /// Return typed IR opcode for const_i64.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_const_i64() -> int = 1;
 /// Return typed IR opcode for arena.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_arena() -> int = 2;
 /// Return typed IR opcode for add.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_add() -> int = 3;
 /// Return typed IR opcode for sub.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_sub() -> int = 4;
 /// Return typed IR opcode for mul.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_mul() -> int = 5;
 /// Return typed IR opcode for and.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_and() -> int = 6;
 /// Return typed IR opcode for or.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_or() -> int = 7;
 /// Return typed IR opcode for xor.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_xor() -> int = 8;
 /// Return typed IR opcode for shl.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_shl() -> int = 9;
 /// Return typed IR opcode for sar.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_sar() -> int = 10;
 /// Return typed IR opcode for eq.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_eq() -> int = 11;
 /// Return typed IR opcode for ne.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_ne() -> int = 12;
 /// Return typed IR opcode for lt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_lt() -> int = 13;
 /// Return typed IR opcode for gt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_gt() -> int = 14;
 /// Return typed IR opcode for select.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_select() -> int = 15;
 /// Return typed IR opcode for shl_imm.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_shl_imm() -> int = 16;
 /// Return typed IR opcode for and_imm.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_and_imm() -> int = 17;
 /// Return typed IR opcode for shr_imm.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_shr_imm() -> int = 18;
 /// Return typed IR opcode for div.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_div() -> int = 19;
 /// Return typed IR opcode for rem.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_rem() -> int = 28;
 /// Return typed IR opcode for f32_from_i64.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_from_i64() -> int = 20;
 /// Return typed IR opcode for f32_to_i64.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_to_i64() -> int = 21;
 /// Return typed IR opcode for f32_bits.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_bits() -> int = 22;
 /// Return typed IR opcode for f32_from_bits.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_from_bits() -> int = 23;
 /// Return typed IR opcode for f32_add.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_add() -> int = 24;
 /// Return typed IR opcode for f32_sub.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn op_f32_sub() -> int = 25;
 /// Return typed IR opcode for f32_mul.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_f32_mul() -> int = 26;
 /// Return typed IR opcode for f32_div.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_f32_div() -> int = 27;
 /// Return typed IR opcode for load_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_load_i64() -> int = 30;
 /// Return typed IR opcode for store_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_store_i64() -> int = 31;
 /// Return typed IR opcode for load_f32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_load_f32() -> int = 32;
 /// Return typed IR opcode for store_f32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_store_f32() -> int = 33;
 /// Return typed IR opcode for load_i32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_load_i32() -> int = 34;
 /// Return typed IR opcode for store_i32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_store_i32() -> int = 35;
 /// Return typed IR opcode for slice_get_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_slice_get_i64() -> int = 36;
 /// Return typed IR opcode for slice_set_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_slice_set_i64() -> int = 37;
 /// Return typed IR opcode for mul_shr_u.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_mul_shr_u() -> int = 38;
 /// Return typed IR opcode for rem_magic.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_rem_magic() -> int = 39;
 /// Return typed IR opcode for v128_add_i32x4.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_v128_add_i32x4() -> int = 40;
 /// Return typed IR opcode for v128_add_f32x4.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_v128_add_f32x4() -> int = 41;
 /// Return typed IR opcode for ret.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_ret() -> int = 50;
 /// Return typed IR opcode for assign.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_assign() -> int = 51;
 /// Return typed IR opcode for if.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_if() -> int = 52;
 /// Return typed IR opcode for else.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_else() -> int = 53;
 /// Return typed IR opcode for end_if.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_end_if() -> int = 54;
 /// Return typed IR opcode for while_begin.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_while_begin() -> int = 55;
 /// Return typed IR opcode for while_end.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_while_end() -> int = 56;
 
 // === Low-level memory helpers ===
@@ -261,94 +330,136 @@ effect(mmap) fn ew64(m:int, v:int) -> int =
 
 // === FNV-1a 64-bit identifier hash ===
 /// Mix one byte into a running FNV-1a hash.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn w28_tirc_fnv_step(h:int, c:int) -> int = (h ^ (c & 255)) * 1099511628211;
 /// Return the FNV-1a 64-bit offset basis.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn fnv_init() -> int = 0 - 3750763034362895579;
 
 // Known keyword / intrinsic FNV-1a-64 hashes (computed deterministically)
 /// Compute the FNV-1a hash of a 2-byte literal.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn h2(a:int, b:int) -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(fnv_init(), a), b);
 /// Compute the FNV-1a hash of a 3-byte literal.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn h3(a:int, b:int, c:int) -> int = w28_tirc_fnv_step(h2(a, b), c);
 /// Compute the FNV-1a hash of a 4-byte literal.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn h4(a:int, b:int, c:int, d:int) -> int = w28_tirc_fnv_step(h3(a, b, c), d);
 /// Compute the FNV-1a hash of a 5-byte literal.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn h5(a:int, b:int, c:int, d:int, e:int) -> int = w28_tirc_fnv_step(h4(a, b, c, d), e);
 /// Compute the FNV-1a hash of a 6-byte literal.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn h6(a:int, b:int, c:int, d:int, e:int, f:int) -> int = w28_tirc_fnv_step(h5(a, b, c, d, e), f);
 
 /// Return FNV-1a keyword hash for struct.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_struct() -> int = h6(115, 116, 114, 117, 99, 116); // struct
 /// Return FNV-1a keyword hash for fn.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_fn() -> int = h2(102, 110); // fn
 /// Return FNV-1a keyword hash for let.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_let() -> int = h3(108, 101, 116); // let
 /// Return FNV-1a keyword hash for return.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_return() -> int = h6(114, 101, 116, 117, 114, 110); // return
 /// Return FNV-1a keyword hash for assign.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_assign() -> int = 0 - 8095376746590842388; // assign
 /// Return FNV-1a keyword hash for if.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_if() -> int = 628023482707099174; // if
 /// Return FNV-1a keyword hash for else.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_else() -> int = 9163537027783908656; // else
 /// Return FNV-1a keyword hash for while_bounded.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_while_bounded() -> int = 3335861388042377808; // while_bounded
 /// Return FNV-1a keyword hash for for.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_for() -> int = 0 - 2543838790760670576; // for
 /// Return FNV-1a keyword hash for slice_get.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_slice_get() -> int = 0 - 8339065737393998170; // slice_get
 /// Return FNV-1a keyword hash for slice_set.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_slice_set() -> int = 0 - 1025224339637938870; // slice_set
 /// Return FNV-1a keyword hash for i64.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_i64() -> int = h3(105, 54, 52); // i64
 /// Return FNV-1a keyword hash for int.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_int() -> int = h3(105, 110, 116); // int
 /// Return FNV-1a keyword hash for f32.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_f32() -> int = h3(102, 51, 50); // f32
 /// Return FNV-1a keyword hash for ptr.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_ptr() -> int = h3(112, 116, 114); // ptr
 /// Return FNV-1a keyword hash for arena.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn kw_arena() -> int = h5(97, 114, 101, 110, 97); // arena
 /// Return FNV-1a keyword hash for get.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_get() -> int = h3(103, 101, 116); // get
 /// Return FNV-1a keyword hash for set.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_set() -> int = h3(115, 101, 116); // set
 /// Return FNV-1a keyword hash for select.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_select() -> int = h6(115, 101, 108, 101, 99, 116); // select
 /// Return FNV-1a keyword hash for get_i32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_get_i32() -> int = w28_tirc_fnv_step(h6(103, 101, 116, 95, 105, 51), 50); // get_i32
 /// Return FNV-1a keyword hash for set_i32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_set_i32() -> int = w28_tirc_fnv_step(h6(115, 101, 116, 95, 105, 51), 50); // set_i32
 /// Return FNV-1a keyword hash for get_f32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_get_f32() -> int = w28_tirc_fnv_step(h6(103, 101, 116, 95, 102, 51), 50); // get_f32
 /// Return FNV-1a keyword hash for set_f32.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_set_f32() -> int = w28_tirc_fnv_step(h6(115, 101, 116, 95, 102, 51), 50); // set_f32
 
 /// Return FNV-1a keyword hash for f32_add.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_add() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 97, 100), 100); // f32_add
 /// Return FNV-1a keyword hash for f32_sub.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_sub() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 115, 117), 98);  // f32_sub
 /// Return FNV-1a keyword hash for f32_mul.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_mul() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 109, 117), 108); // f32_mul
 /// Return FNV-1a keyword hash for f32_div.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_div() -> int = w28_tirc_fnv_step(h6(102, 51, 50, 95, 100, 105), 118); // f32_div
 /// Return FNV-1a keyword hash for f32_bits.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_bits() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 98, 105), 116), 115); // f32_bits
 /// Return FNV-1a keyword hash for f32_from_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_from_i64() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 105), 54), 52);
 /// Return FNV-1a keyword hash for f32_to_i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_to_i64() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 116, 111), 95), 105), 54), 52);
 /// Return FNV-1a keyword hash for f32_from_bits.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_f32_from_bits() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 98), 105), 116), 115);
 /// Return FNV-1a keyword hash for v128_add_i32x4.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_v128_add_i32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 105), 51), 50), 120), 52);
 /// Return FNV-1a keyword hash for v128_add_f32x4.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn kw_v128_add_f32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
 
 // === Character classification ===
 /// Check whether a byte can start an identifier.
+/// Returns: int result.
 fn w28_tirc_is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 /// Check whether a byte is valid inside an identifier.
+/// Returns: int result.
 fn w28_tirc_is_id(c:int) -> int = (w28_tirc_is_id0(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 // === Lexer helpers ===
@@ -687,6 +798,7 @@ effect(mmap) fn close_for(m:int, sp:int, pbase:int) -> int =
   0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 /// Decode the exact existing binary operator grammar for an atomic expression.
+/// Returns: int result.
 fn tir_expr_binop(oc:int, c2:int) -> int =
   (oc == 43) ? op_add() :
   (oc == 45) ? op_sub() :
@@ -1151,9 +1263,14 @@ effect(mmap) fn opt_copy_s(st:int, i:int, m:int) -> int =
 
 
 /// Advance power-of-two exponent calculation.
+/// Args: st, k, m.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn pow2_step(st:int, k:int, m:int) -> int = ((m >> k) == 1 && (m == (1 << k))) ? k : st;
 
 /// Compute magic multiplier step for strength-reduced modulo.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn magic_u31_s(acc:int, sh:int, d:int) -> int =
   (acc != 0 || sh < 32 || sh > 47) ? acc : (
     let p2 = 1 << sh in let mg = (p2 + d - 1) / d in
@@ -1164,12 +1281,18 @@ fn magic_u31_s(acc:int, sh:int, d:int) -> int =
   );
 
 /// Pack magic multiplier and shift for 31-bit division/modulo.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn magic_u31_pack(d:int) -> int = (d < 3 || d > 65535 || (d & (d - 1)) == 0) ? 0 : iterate(magic_u31_s, 48, 0, d);
 
 /// Return log2 of a power-of-two integer.
+/// Args: v.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn pow2_log(v:int) -> int = (v >= 4 && (v & (v - 1)) == 0) ? iterate(pow2_step, 62, 0, v) : 0;
 
 /// Compute bitmask width for power-of-two remainder.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn mask_bits(v:int) -> int =
   (v == 1) ? 1 :
   (v >= 3 && v <= 2147483647 && ((v + 1) & v) == 0) ? pow2_log(v + 1) : 0;
@@ -1181,6 +1304,7 @@ effect(mmap) fn opt_fold_clear_s(st:int, k:int, m:int) -> int =
 
 /// Evaluate the TIR signed i64 arithmetic right shift with a masked count.
 /// Native GS right shift is logical; explicitly restore the sign bits.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn tir_i64_sar(v:int, count:int) -> int =
   let sh = count & 63 in
   sh == 0 ? v :
@@ -1800,6 +1924,7 @@ effect(mmap) fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
 // === BACKEND 1: x86_64 Linux ELF64 (SSE2 f32 + v128 SIMD) ===
 // Slot v -> [rbp - 8*(v+1)]; r12 = arena base [rbp - 4096]
 /// Return stack frame byte offset for a virtual slot on x86-64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn x_off(v:int) -> int = 0 - ((v + 1) * 8);
 
 /// Emit x86-64 load of a virtual slot into rax.

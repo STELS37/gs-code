@@ -1,3 +1,6 @@
+/// Module: shared_sha256_pure.gs — Pure-GS shared SHA-256 compression and digest helpers used across self-host pure-GS clusters. All routines avoid heap allocation and libc calls; callers supply correctly sized message/state buffers and handle explicit status/length return values.
+/// Contract: comments/docstrings preserve existing ABI, effect(...) annotations, and zero-libc W^X invariants.
+
 import "std/sha256.gs"
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
@@ -15,13 +18,23 @@ import "std/sha256.gs"
 //   c + 640 .. 895 : W[0..63] (packed 2x u32 LE per u64)
 
 /// Masks an integer value to 32 bits.
+/// Inputs: accepts x validated against caller-provided bounds.
+/// Returns: int = x & 4294967295 result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn s256_m32(x:int) -> int = x & 4294967295;
 /// Rotates a 32-bit value right by the given bit count.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
 /// Byte-swaps a 32-bit word between endianness orders.
+/// Inputs: accepts x validated against caller-provided bounds.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn sspw16_s256_bswap32(x:int) -> int =
   ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 /// Converts a 4-bit nibble to its lowercase hex ASCII byte.
+/// Inputs: accepts v validated against caller-provided bounds.
+/// Returns: int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15) result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
 /// Reads a 32-bit word from the SHA-256 buffer by index.

@@ -1,3 +1,9 @@
+// Module: tools/gs-fleet-monitor/gs_wg_keepalive_check.gs
+// Role: Canonical pure-GS zero-libc WireGuard persistent-keepalive class checker.
+// Returns: Exit code 0 if all endpoint peers enforce positive keepalive; rc=2 fail-closed on violation.
+// Effects: Reads `wg show all dump` strictly from stdin (--stdin); zero writes, zero network, zero libc.
+// Safety: Fail-closed parsing of col 3 (endpoint) and col 8 (persistent-keepalive); bounded line buffers.
+// Invariants: DET=2/2 standalone ELF64 (INTERP=0 DYN_SEC=0 NEEDED=0), fn params <= 6, iterate() nargs <= 6.
 // tools/gs-fleet-monitor/gs_wg_keepalive_check.gs
 // Canonical pure-GS zero-libc WireGuard persistent-keepalive class checker.
 // Salt: 131931 (GS-FLEET-WG-KEEPALIVE-CLASS-CHECK-PURE-GS-V1)

@@ -1,3 +1,7 @@
+/// Module: gs_native_wp_repair_core_pure — pure-GS native WP repair kernel and buffer encoding helpers.
+/// Contract: deterministic zero-libc transform logic operating on caller-owned scratch/state buffers.
+/// Safety: callers maintain buffer bounds and state layout invariants; integer status codes signal ok vs error.
+
 import "std/slice.gs"
 
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.c
@@ -14,23 +18,35 @@ fn nwrc18_wr_bn(b:int, off:int, w:int, n:int) -> int =
   let b6 = n > 6 ? bslice_wr_b(b5, off + 6, (w >> 48) & 255) : b5 in
   n > 7 ? bslice_wr_b(b6, off + 7, (w >> 56) & 255) : b6;
 /// Low-level little-endian buffer accessor: rd32le.
+/// Args: p, off.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w22_gs_native_wp_repair_core_pure_11c496_rd32le(p:int, off:int) -> int =
   bslice_ub(p, off) | (bslice_ub(p, off + 1) << 8) | (bslice_ub(p, off + 2) << 16) | (bslice_ub(p, off + 3) << 24);
 /// Read a big-endian 32-bit unsigned integer from the buffer.
+/// Returns: int result.
 fn nwrc_rd32be(p:int, off:int) -> int =
   ((bslice_ub(p, off) << 24) | (bslice_ub(p, off + 1) << 16) | (bslice_ub(p, off + 2) << 8) | bslice_ub(p, off + 3)) & 4294967295;
 /// Low-level little-endian buffer accessor: rd64le.
+/// Args: p, off.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w22_gs_native_wp_repair_core_pure_11c496_rd64le(p:int, off:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd32le(p, off) & 4294967295) | ((w22_gs_native_wp_repair_core_pure_11c496_rd32le(p, off + 4) & 4294967295) << 32);
 /// Low-level little-endian buffer accessor: wr32le.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w22_gs_native_wp_repair_core_pure_11c496_wr32le(b:int, off:int, v:int) -> int =
   let b1 = bslice_wr_b(b, off, v) in let b2 = bslice_wr_b(b1, off + 1, v >> 8) in
   let b3 = bslice_wr_b(b2, off + 2, v >> 16) in bslice_wr_b(b3, off + 3, v >> 24);
 /// Write a big-endian 32-bit unsigned integer into the buffer.
+/// Returns: int result.
 fn nwrc_wr32be(b:int, off:int, v:int) -> int =
   let b1 = bslice_wr_b(b, off, v >> 24) in let b2 = bslice_wr_b(b1, off + 1, v >> 16) in
   let b3 = bslice_wr_b(b2, off + 2, v >> 8) in bslice_wr_b(b3, off + 3, v);
 /// Low-level little-endian buffer accessor: wr64le.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w22_gs_native_wp_repair_core_pure_11c496_wr64le(b:int, off:int, v:int) -> int =
   let b1 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(b, off, v & 4294967295) in w22_gs_native_wp_repair_core_pure_11c496_wr32le(b1, off + 4, (v >> 32) & 4294967295);
 
@@ -100,109 +116,177 @@ effect(clock_gettime) fn nwr_fx_clock_gettime(cid:int, tp:int) -> int = sys_cloc
 /// Return global arena offset pointer for src in.
 effect(mmap) fn g_src_in(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 0);
 /// Return global arena offset pointer for work a.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_work_a(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 8);
 /// Return global arena offset pointer for work b.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_work_b(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 16);
 /// Return global arena offset pointer for out src.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_out_src(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 24);
 /// Return global arena offset pointer for out.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_g_out(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 32);
 /// Return global arena offset pointer for opos.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_g_opos(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 40);
 /// Return global arena offset pointer for pool.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_pool(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 48);
 /// Return global arena offset pointer for pool pos.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_pool_pos(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 56);
 /// Return global arena offset pointer for sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_g_sp(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 64);
 /// Return global arena offset pointer for nodes.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_nodes(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 72);
 /// Return global arena offset pointer for node cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_node_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 80);
 /// Return global arena offset pointer for fns.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_fns(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 88);
 /// Return global arena offset pointer for fn cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_fn_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 96);
 /// Return global arena offset pointer for calls.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_calls(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 104);
 /// Return global arena offset pointer for call cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_call_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 112);
 /// Return global arena offset pointer for guards.
 fn g_guards(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 120);
 /// Return global arena offset pointer for guard cnt.
 fn g_guard_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 128);
 /// Return global arena offset pointer for pruned.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_pruned(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 136);
 /// Return global arena offset pointer for pruned cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_pruned_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 144);
 /// Return global arena offset pointer for filters.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_filters(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 152);
 /// Return global arena offset pointer for filter cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_filter_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 160);
 /// Return global arena offset pointer for topo ord.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_topo_ord(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 168);
 /// Return global arena offset pointer for topo cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_topo_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 176);
 /// Return global arena offset pointer for topo vis.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_topo_vis(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 184);
 /// Return global arena offset pointer for eff reqs.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_eff_reqs(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 192);
 /// Return global arena offset pointer for eff req cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_eff_req_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 200);
 /// Return global arena offset pointer for atoms.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_atoms(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 208);
 /// Return global arena offset pointer for atom lens.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_atom_lens(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 216);
 /// Return global arena offset pointer for atom cnt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_atom_cnt(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 224);
 /// Return global arena offset pointer for atom asts.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_atom_asts(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 232);
 /// Return global arena offset pointer for parse err.
 fn g_parse_err(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 240);
 /// Return global arena offset pointer for mode used.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_mode_used(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 248);
 /// Return global arena offset pointer for scr.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_g_scr(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 256);
 /// Return global arena offset pointer for stk.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_stk(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 264);
 /// Return global arena offset pointer for work.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_work(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 272);
 /// Return global arena offset pointer for sha.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_sha(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 280);
 /// Return global arena offset pointer for hex.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_hex(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 288);
 /// Return global arena offset pointer for stat.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_stat(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 296);
 /// Return global arena offset pointer for t0.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_t0(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 304);
 /// Return global arena offset pointer for t1.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn g_t1(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g, 312);
 
 // Node / Fn / Call / Guard pointer helpers
 /// AST node helper: p.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_p(g:int, id:int) -> int = g_nodes(g) + id * 192;
 /// AST node helper: op.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_op(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 0);
 /// AST node helper: na.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_na(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 8);
 /// AST node helper: bv.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_bv(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 16);
 /// AST node helper: iv.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_iv(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 24);
 /// AST node helper: so.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_so(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 32);
 /// AST node helper: sl.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_sl(g:int, id:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 40);
 /// AST node helper: a.
+/// Args: g, id, i.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nd_a(g:int, id:int, i:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nd_p(g, id), 48 + i * 8);
 
 /// WP-repair core helper: fn p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn fn_p(g:int, i:int) -> int = g_fns(g) + i * 1792;
 /// WP-repair core helper: cs p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn cs_p(g:int, i:int) -> int = g_calls(g) + i * 288;
 /// WP-repair core helper: gd p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn gd_p(g:int, i:int) -> int = g_guards(g) + i * 640;
 /// WP-repair core helper: pr p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn pr_p(g:int, i:int) -> int = g_pruned(g) + i * 640;
 
 // Work sub-buffers (base = g_work(g))
@@ -233,221 +317,274 @@ fn pr_p(g:int, i:int) -> int = g_pruned(g) + i * 640;
 
 // ---------- Static strings ----------
 /// String/whitespace/slice helper for WP-repair: selftest.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_selftest(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 0, 7310580710873705773) in
   let _w3 = nwrc18_wr_bn(p, 8, 29811, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: mode.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_mode(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 16, 111482040560941, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: fn flag.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_fn_flag(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 24, 1852189997, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: no prune.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_no_prune(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 32, 8462949990227914029) in
   let _w3 = nwrc18_wr_bn(p, 40, 25966, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: emit source.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_emit_source(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 48, 8299417684469427501) in
   let _w6 = nwrc18_wr_bn(p, 56, 435460142447, 6) in
   0 + ((_w0 + _w6) & 0);
 /// String/whitespace/slice helper for WP-repair: json flag.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_json_flag(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 64, 121424956763437, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: auto.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_auto(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 72, 1869903201, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: callee.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_callee(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 80, 111486285144419, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: ensures.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_ensures(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 88, 32481164592901733) in
   0 + ((_w0) & 0);
 /// String/whitespace/slice helper for WP-repair: both.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_both(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 96, 1752461154, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: fn kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_fn_kw(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 104, 28262, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: true kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_true_kw(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 112, 1702195828, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: false kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_false_kw(p:int) -> int =
   let _w5 = nwrc18_wr_bn(p, 120, 435728179558, 6) in
   0 + ((_w5) & 0);
 /// String/whitespace/slice helper for WP-repair: if kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_if_kw(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 128, 26217, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: then kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_then_kw(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 136, 1852139636, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: else kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_else_kw(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 144, 1702063205, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: let kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_let_kw(p:int) -> int =
   let _w3 = nwrc18_wr_bn(p, 152, 7628140, 4) in
   0 + ((_w3) & 0);
 /// String/whitespace/slice helper for WP-repair: in kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_in_kw(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 160, 28265, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: requires kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_requires_kw(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 168, 8315178084276987250) in
   let _w1 = bslice_wr_b(p, 176, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: ensures kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_ensures_kw(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 184, 32481164592901733) in
   0 + ((_w0) & 0);
 /// String/whitespace/slice helper for WP-repair: result kw.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_result_kw(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 192, 128009175786866, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: lparen.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_lparen(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 200, 40, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: rparen.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_rparen(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 208, 41, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: comma.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_comma(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 216, 44, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: colon.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_colon(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 224, 58, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: semi.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_semi(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 232, 59, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: eq.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_eq(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 240, 61, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: qmark.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_qmark(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 248, 63, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: arrow.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_arrow(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 256, 15917, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: plus.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_plus(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 264, 43, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: minus.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_minus(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 272, 45, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: star.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_star(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 280, 42, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: eqeq.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_eqeq(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 288, 15677, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: ne.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_ne(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 296, 15649, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: lt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_lt(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 304, 60, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: le.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_le(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 312, 15676, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: gt.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_gt(p:int) -> int =
   let _w1 = nwrc18_wr_bn(p, 320, 62, 2) in
   0 + ((_w1) & 0);
 /// String/whitespace/slice helper for WP-repair: ge.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_ge(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 328, 15678, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: and.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_and(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 336, 9766, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: or.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_or(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 344, 31868, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: sp q sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_q_sp(p:int) -> int =
   let _w3 = nwrc18_wr_bn(p, 352, 2113312, 4) in
   0 + ((_w3) & 0);
 /// String/whitespace/slice helper for WP-repair: sp c sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_c_sp(p:int) -> int =
   let _w3 = nwrc18_wr_bn(p, 360, 2112032, 4) in
   0 + ((_w3) & 0);
 /// String/whitespace/slice helper for WP-repair: sp eq sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_eq_sp(p:int) -> int =
   let _w3 = nwrc18_wr_bn(p, 368, 2112800, 4) in
   0 + ((_w3) & 0);
 /// String/whitespace/slice helper for WP-repair: sp in sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_in_sp(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 376, 544106784, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: let sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_let_sp(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 384, 544499052, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: comma sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_comma_sp(p:int) -> int =
   let _w2 = nwrc18_wr_bn(p, 392, 8236, 3) in
   0 + ((_w2) & 0);
 /// String/whitespace/slice helper for WP-repair: sp ge sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_ge_sp(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 400, 540884512, 5) in
   0 + ((_w4) & 0);
 /// String/whitespace/slice helper for WP-repair: sp gt sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_gt_sp(p:int) -> int =
   let _w3 = nwrc18_wr_bn(p, 408, 2113056, 4) in
   0 + ((_w3) & 0);
 /// String/whitespace/slice helper for WP-repair: req sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_req_sp(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 416, 8315178084276987250) in
   let _w2 = nwrc18_wr_bn(p, 424, 32, 2) in
   0 + ((_w0 + _w2) & 0);
 /// String/whitespace/slice helper for WP-repair: sp req sp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_sp_req_sp(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 432, 7310021098310300192) in
   let _w3 = nwrc18_wr_bn(p, 440, 8307, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: callee pfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_callee_pfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 448, 16437034934362467) in
   0 + ((_w0) & 0);
 /// String/whitespace/slice helper for WP-repair: ensures wp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_ensures_wp(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 456, 3275072896299658853) in
   let _w3 = nwrc18_wr_bn(p, 464, 28791, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: m callee.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_m_callee(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 472, 8030604722185727593) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 480, 3273098173415187811) in
@@ -456,6 +593,7 @@ fn ws_m_callee(p:int) -> int =
   let _w10 = nwrc18_wr_bn(p, 504, 123657165631337, 7) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w10) & 0);
 /// String/whitespace/slice helper for WP-repair: m ensures.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_m_ensures(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 512, 8317990377054434672) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 520, 7598814351351309172) in
@@ -464,6 +602,7 @@ fn ws_m_ensures(p:int) -> int =
   let _w9 = nwrc18_wr_bn(p, 544, 495690409320, 6) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w9) & 0);
 /// String/whitespace/slice helper for WP-repair: m both.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_m_both(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 552, 8030604722185727593) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 560, 3273098173415187811) in
@@ -472,10 +611,12 @@ fn ws_m_both(p:int) -> int =
   let _w8 = nwrc18_wr_bn(p, 584, 1886858606, 5) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w8) & 0);
 /// String/whitespace/slice helper for WP-repair: schema k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_schema_k(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 592, 107122480669555, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: schema v.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_schema_v(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 600, 3415246321998459751) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 608, 8587631623715185006) in
@@ -483,10 +624,12 @@ fn ws_schema_v(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 624, 3307053, 4) in
   0 + ((_w0 + _w1 + _w2 + _w6) & 0);
 /// String/whitespace/slice helper for WP-repair: status k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_status_k(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 632, 126948300911731, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: st repaired.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_st_repaired(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 640, 7234314173372458354) in
   let _w1 = bslice_wr_b(p, 648, 0) in
@@ -497,16 +640,19 @@ fn ws_st_parse_err(p:int) -> int =
   let _w4 = nwrc18_wr_bn(p, 664, 7499634, 4) in
   0 + ((_w0 + _w4) & 0);
 /// String/whitespace/slice helper for WP-repair: st unrepaired.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_st_unrepaired(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 672, 8244227728244633205) in
   let _w3 = nwrc18_wr_bn(p, 680, 25701, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: strat k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_strat_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 688, 8748072351715980403) in
   let _w1 = bslice_wr_b(p, 696, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: strat v.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_strat_v(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 704, 3274247965957584240) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 712, 7594316296341516912) in
@@ -514,42 +660,50 @@ fn ws_strat_v(p:int) -> int =
   let _w9 = nwrc18_wr_bn(p, 728, 126896744786036, 7) in
   0 + ((_w0 + _w1 + _w2 + _w9) & 0);
 /// String/whitespace/slice helper for WP-repair: method k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_method_k(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 736, 110429656606061, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: hash k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_hash_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 744, 7163384699739268467) in
   let _w5 = nwrc18_wr_bn(p, 752, 1752392008, 5) in
   0 + ((_w0 + _w5) & 0);
 /// String/whitespace/slice helper for WP-repair: elapsed k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_elapsed_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 760, 6153154537376017509) in
   let _w2 = nwrc18_wr_bn(p, 768, 115, 2) in
   0 + ((_w0 + _w2) & 0);
 /// String/whitespace/slice helper for WP-repair: fnparsed k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_fnparsed_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 776, 7957695015192261990) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 784, 28259044185690227) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: inj pfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_inj_pfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 792, 8386658438887318060) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 800, 8314896574937785445) in
   let _w5 = nwrc18_wr_bn(p, 808, 5978658, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
 /// String/whitespace/slice helper for WP-repair: pru pfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_pru_pfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 816, 7234309827150750252) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 824, 4189037478660896071) in
   let _w3 = nwrc18_wr_bn(p, 832, 91, 2) in
   0 + ((_w0 + _w1 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: src pfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_src_pfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 840, 7305808869231632940) in
   let _w3 = nwrc18_wr_bn(p, 848, 14882, 3) in
   0 + ((_w0 + _w3) & 0);
 /// String/whitespace/slice helper for WP-repair: fn k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_fn_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 856, 7957695015192261990) in
   let _w1 = bslice_wr_b(p, 864, 0) in
@@ -559,10 +713,12 @@ fn ws_guard_k(p:int) -> int =
   let _w5 = nwrc18_wr_bn(p, 872, 431415719271, 6) in
   0 + ((_w5) & 0);
 /// String/whitespace/slice helper for WP-repair: origin k.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_origin_k(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 880, 121398985585263, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: usage msg.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_usage_msg(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 888, 7431003592361866101) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 896, 7311146993654325107) in
@@ -599,17 +755,20 @@ fn ws_err_open(p:int) -> int =
   let _w5 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1096, 2926266066280555) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0);
 /// String/whitespace/slice helper for WP-repair: st pfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_st_pfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1104, 5278588496919875671) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1112, 5495890588607078226) in
   let _w2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1120, 9071333103457350) in
   0 + ((_w0 + _w1 + _w2) & 0);
 /// String/whitespace/slice helper for WP-repair: st sfx.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_st_sfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1128, 744029903428531759) in
   let _w1 = bslice_wr_b(p, 1136, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: t1.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t1(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1144, 2911121297375260262) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1152, 2317511500280904312) in
@@ -625,6 +784,7 @@ fn ws_t1(p:int) -> int =
   let _w11 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1232, 2879797887773472) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11) & 0);
 /// String/whitespace/slice helper for WP-repair: t2.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t2(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1240, 2322300672770338406) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1248, 2323344073927454281) in
@@ -635,10 +795,12 @@ fn ws_t2(p:int) -> int =
   let _w7 = nwrc18_wr_bn(p, 1288, 10, 2) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w7) & 0);
 /// String/whitespace/slice helper for WP-repair: t2 exp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t2_exp(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 1296, 58412582707320, 7) in
   0 + ((_w6) & 0);
 /// String/whitespace/slice helper for WP-repair: t3.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t3(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1304, 8025259927371017830) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1312, 8389723558606547051) in
@@ -651,6 +813,7 @@ fn ws_t3(p:int) -> int =
   let _w10 = nwrc18_wr_bn(p, 1368, 2619, 3) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w10) & 0);
 /// String/whitespace/slice helper for WP-repair: t4.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t4(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1376, 7309461378016767590) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1384, 8389723558605891698) in
@@ -669,10 +832,12 @@ fn ws_t4(p:int) -> int =
   let _w16 = nwrc18_wr_bn(p, 1488, 2619, 3) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w16) & 0);
 /// String/whitespace/slice helper for WP-repair: t4 exp.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t4_exp(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1496, 13564813418307704) in
   0 + ((_w0) & 0);
 /// String/whitespace/slice helper for WP-repair: t5.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t5(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1504, 4206687719589441126) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1512, 4480272566722644256) in
@@ -692,6 +857,7 @@ fn ws_t5(p:int) -> int =
   let _w15 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1624, 2879799062704743) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15) & 0);
 /// String/whitespace/slice helper for WP-repair: t6.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ws_t6(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1632, 7308057357402009190) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1640, 8389723558606547054) in
@@ -699,6 +865,8 @@ fn ws_t6(p:int) -> int =
   let _w6 = nwrc18_wr_bn(p, 1656, 670496, 4) in
   0 + ((_w0 + _w1 + _w2 + _w6) & 0);
 /// Native WP-repair helper: init strings.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_init_strings(p:int) -> int =
   let _s0 = ws_selftest(p) in
   let _s1 = ws_mode(p) in
@@ -790,37 +958,52 @@ fn nwrc18_init_strings(p:int) -> int =
 
 // ---------- Char / Memory / String helpers ----------
 /// Native WP-repair helper: is space.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_is_space(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// Native WP-repair helper: is alnum.
+/// Args: c.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 
 /// Native WP-repair helper: mem zero step.
+/// Returns: int result.
 fn nwrc18_mem_zero_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= n) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i, 0) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + (_w & 0));
 /// Native WP-repair helper: mem zero.
+/// Returns: int result.
 fn nwrc18_mem_zero(dst:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 : (iterate(nwrc18_mem_zero_step, n, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, n), 8, dst), 16, 0)) & 0);
 
 
 /// Native WP-repair helper: len step.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_len_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
    (bslice_ub(p, n) == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, n + 1));
 
 /// Low-level little-endian buffer accessor: eq.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn w22_gs_native_wp_repair_core_pure_11c496_str_eq(a:int, al:int, b:int, bl:int, scr:int) -> int =
   (al != bl) ? 0 : bslice_mem_eq_n(a, b, al, scr);
 /// WP-repair core helper: str eq lit.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn str_eq_lit(a:int, al:int, lit:int, ll:int, scr:int) -> int =
   w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
 /// Native WP-repair core helper: cstr eq lit.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
   let al = bslice_cstr_len(a, 512) in w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
 
 /// WP-repair core helper: copy str clamp.
+/// Args: dst, cap, src, len, out_len_p, scr.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
   let n = (len < cap - 1) ? len : (cap - 1) in
   let _c = (n > 0) ? (bslice_copy_n(dst, 0, src, 0, n) + (scr & 0)) : 0 in
@@ -830,12 +1013,19 @@ fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) ->
 
 // Output arena helpers (nwrc18_g_out, g_opos, cap=131072)
 /// Native WP-repair helper: out reset.
+/// Args: g.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_out_reset(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 40, 0);
 /// Native WP-repair core helper: out putc.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_out_putc(g:int, c:int) -> int =
   let pos = nwrc_g_opos(g) in
   (pos >= 131072) ? (0 - 1) : (let _w = bslice_wr_b(nwrc18_g_out(g), pos, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 40, pos + 1) + (_w & 0));
 /// Native WP-repair core helper: out put.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_out_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
   (let pos = nwrc_g_opos(g) in
@@ -843,14 +1033,19 @@ fn nwrc_out_put(g:int, s:int, n:int) -> int =
    (let _c = (bslice_copy_n(nwrc18_g_out(g) + pos, 0, s, 0, n) + (nwrc_g_scr(g) & 0)) in
     w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 40, pos + n) + (_c & 0)));
 /// Native WP-repair helper: fmt digits step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_fmt_digits_step(st:int, _k:int) -> int =
   let v = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let r = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (v <= 0) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), r, 48 + (v % 10)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
 /// Native WP-repair core helper: out rev step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_out_rev_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let r = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= r) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), i, bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), r - 1 - i)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_w & 0));
 /// Native WP-repair core helper: out put i64.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn nwrc_out_put_i64(g:int, v:int) -> int =
   let scr = nwrc_g_scr(g) in
   (v == 0) ? nwrc_out_putc(g, 48) :
@@ -866,6 +1061,9 @@ fn nwrc_out_put_i64(g:int, v:int) -> int =
 
 // General buffer append helpers (pos_p points to i64)
 /// WP-repair core helper: b putc.
+/// Args: buf, cap, pos_p, ch.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn b_putc(buf:int, cap:int, pos_p:int, ch:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(pos_p, 0) in
   (p + 1 >= cap) ? 0 :
@@ -873,16 +1071,23 @@ fn b_putc(buf:int, cap:int, pos_p:int, ch:int) -> int =
    let _z = bslice_wr_b(buf + (_w & 0), p + 1, 0) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(pos_p, 0, p + 1) + ((_w + _z) & 0));
 /// WP-repair core helper: b put step.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn b_put_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= n) ? st :
   (let _a = b_putc(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40), bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_a & 0));
 /// WP-repair core helper: b put.
+/// Args: buf, cap, pos_p, s, n, scr.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn b_put(buf:int, cap:int, pos_p:int, s:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (iterate(b_put_step, n, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, buf), 8, s), 16, n), 24, 0), 32, cap), 40, pos_p)) & 0);
 /// WP-repair core helper: b put i64.
+/// Args: buf, cap, pos_p, v, scr.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn b_put_i64(buf:int, cap:int, pos_p:int, v:int, scr:int) -> int =
   (v == 0) ? b_putc(buf, cap, pos_p, 48) :
   (let neg = (v < 0) ? 1 : 0 in
@@ -897,6 +1102,7 @@ fn b_put_i64(buf:int, cap:int, pos_p:int, v:int, scr:int) -> int =
 
 // I/O write_all & nwrc18_read_file_nofollow
 /// Native WP-repair helper: write all step.
+/// Returns: int result.
 effect(write, mmap)
 fn nwrc18_write_all_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
@@ -905,12 +1111,14 @@ fn nwrc18_write_all_step(st:int, _i:int) -> int =
    (let w = nwr_fx_write(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, off + w)));
 /// Native WP-repair helper: w all.
+/// Returns: int result.
 effect(write, mmap)
 fn nwrc18_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(nwrc18_write_all_step, 1024, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
 
 /// Low-level little-endian buffer accessor: step.
+/// Returns: int result.
 effect(read, mmap)
 fn w22_gs_native_wp_repair_core_pure_11c496_read_all_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
@@ -920,6 +1128,8 @@ fn w22_gs_native_wp_repair_core_pure_11c496_read_all_step(st:int, _i:int) -> int
     (r < 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) :
     ((r == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, tot + r))));
 /// Native WP-repair helper: read file nofollow.
+/// Args: path, buf, st_buf, len_out, scr.
+/// Returns: int result.
 effect(openat, fstat, read, close, mmap)
 fn nwrc18_read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int) -> int =
   let fd = nwr_fx_openat(0 - 100, path, 655360, 0) in
@@ -941,6 +1151,8 @@ fn nwrc18_read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int
 
 // JSON emission helpers
 /// Native WP-repair core helper: json esc step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_json_esc_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= n) ? st :
@@ -955,18 +1167,21 @@ fn nwrc_json_esc_step(st:int, _k:int) -> int =
             nwrc_out_putc(g, c) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_e & 0));
 /// Native WP-repair core helper: json emit str.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_json_emit_str(g:int, s:int, n:int) -> int =
   let _q1 = nwrc_out_putc(g, 34) in
   let wst = nwrc_g_scr(g) + 512 in
   let _es = (n > 0) ? iterate(nwrc_json_esc_step, n, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(wst, 0, g), 8, s), 16, n + (_q1 & 0)), 24, 0)) : 0 in
   nwrc_out_putc(g + (_q1 & 0), 34 + (_es & 0));
 /// WP-repair core helper: json kv str.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn json_kv_str(g:int, k:int, kl:int, v:int, vl:int, comma:int) -> int =
   let _cm = (comma != 0) ? nwrc_out_putc(g, 44) : 0 in
   let _a = nwrc_json_emit_str(g + (_cm & 0), k, kl) in
   let _b = nwrc_out_putc(g, 58 + (_a & 0)) in
   nwrc_json_emit_str(g, v + (_b & 0), vl);
 /// WP-repair core helper: json kv i64.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn json_kv_i64(g:int, k:int, kl:int, val:int, comma:int) -> int =
   let _cm = (comma != 0) ? nwrc_out_putc(g, 44) : 0 in
   let _a = nwrc_json_emit_str(g + (_cm & 0), k, kl) in
@@ -975,6 +1190,9 @@ fn json_kv_i64(g:int, k:int, kl:int, val:int, comma:int) -> int =
 
 // SHA-256 (FIPS 180-4)
 /// Native WP-repair helper: sha k init.
+/// Args: kp.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_k_init(kp:int) -> int =
   let _k0 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(kp, 0, 1116352408) in
   let _k1 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(kp, 4, 1899447441) in
@@ -1043,14 +1261,21 @@ fn nwrc18_sha_k_init(kp:int) -> int =
   0 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50 + _k51 + _k52 + _k53 + _k54 + _k55 + _k56 + _k57 + _k58 + _k59 + _k60 + _k61 + _k62 + _k63) & 0);
 
 /// Native WP-repair core helper: kind off.
+/// Args: kid.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_kind_off(kid:int) -> int = (kid == 1) ? 2008 : ((kid == 2) ? 2032 : ((kid == 3) ? 2056 : ((kid == 4) ? 2080 : ((kid == 5) ? 2104 : ((kid == 6) ? 2136 : ((kid == 7) ? 2160 : ((kid == 8) ? 2184 : ((kid == 9) ? 2200 : ((kid == 10) ? 2216 : ((kid == 11) ? 2232 : ((kid == 12) ? 2248 : ((kid == 13) ? 2264 : ((kid == 14) ? 2280 : ((kid == 15) ? 2304 : ((kid == 16) ? 2328 : ((kid == 17) ? 2344 : ((kid == 18) ? 2368 : ((kid == 19) ? 2384 : ((kid == 20) ? 2408 : ((kid == 21) ? 2432 : (0)))))))))))))))))))));
 /// Native WP-repair core helper: kind len.
+/// Args: kid.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_kind_len(kid:int) -> int = (kid == 1) ? 20 : ((kid == 2) ? 20 : ((kid == 3) ? 20 : ((kid == 4) ? 19 : ((kid == 5) ? 25 : ((kid == 6) ? 19 : ((kid == 7) ? 17 : ((kid == 8) ? 13 : ((kid == 9) ? 14 : ((kid == 10) ? 15 : ((kid == 11) ? 10 : ((kid == 12) ? 12 : ((kid == 13) ? 13 : ((kid == 14) ? 19 : ((kid == 15) ? 17 : ((kid == 16) ? 13 : ((kid == 17) ? 19 : ((kid == 18) ? 14 : ((kid == 19) ? 19 : ((kid == 20) ? 23 : ((kid == 21) ? 17 : (0)))))))))))))))))))));
 
 
 
 
 /// Native WP-repair core helper: sha w step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_sha_w_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let wp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= 64) ? st :
@@ -1062,6 +1287,8 @@ fn nwrc_sha_w_step(st:int, _k:int) -> int =
    let _w = w22_gs_native_wp_repair_core_pure_11c496_wr32le(wp, i * 4, nv) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1) + (_w & 0));
 /// Native WP-repair helper: sha load w step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_load_w_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= 16) ? st :
@@ -1069,6 +1296,8 @@ fn nwrc18_sha_load_w_step(st:int, _k:int) -> int =
    let _w = w22_gs_native_wp_repair_core_pure_11c496_wr32le(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i * 4, v) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + (_w & 0));
 /// Native WP-repair helper: sha rnd step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_rnd_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= 64) ? st :
@@ -1089,6 +1318,8 @@ fn nwrc18_sha_rnd_step(st:int, _k:int) -> int =
    let _w7 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(vp, 0, (t1 + t2) & 4294967295) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0));
 /// Native WP-repair helper: sha compress.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int =
   let _lw = iterate(nwrc18_sha_load_w_step, 16, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, blk), 8, wp), 16, 0)) in
   let _ws = iterate(nwrc_sha_w_step, 48, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + (_lw & 0), 0, wp), 8, 16)) in
@@ -1104,12 +1335,16 @@ fn nwrc18_sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int 
   let _a7 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(hp, 28, (w22_gs_native_wp_repair_core_pure_11c496_rd32le(hp, 28) + w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 28)) & 4294967295) in
   0 + ((_rn + _a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7) & 0);
 /// Native WP-repair helper: sha blk step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_blk_step(st:int, _k:int) -> int =
   let bi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 48) in let nb = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 56) in
   (bi >= nb) ? st :
   (let _c = nwrc18_sha_compress(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) + bi * 64, w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, bi + 1) + (_c & 0));
 /// Native WP-repair helper: sha hex step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_sha_hex_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= 8) ? st :
@@ -1120,6 +1355,8 @@ fn nwrc18_sha_hex_step(st:int, _k:int) -> int =
    let _6 = bslice_wr_b(hp, o + 6, bslice_hex_dig_lc((w >> 4) & 15)) in let _7 = bslice_wr_b(hp, o + 7, bslice_hex_dig_lc(w & 15)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0));
 /// Native WP-repair core helper: sha256 hex.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let hp = sha in let kp = sha + 32 in let wp = sha + 288 in let vp = sha + 544 in let blk = sha + 576 in
   let _ki = nwrc18_sha_k_init(kp) in
@@ -1149,6 +1386,9 @@ fn nwrc_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
 
 // ---------- AST Pool & Constructors ----------
 /// WP-repair core helper: pool add.
+/// Args: g, s, len.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn pool_add(g:int, s:int, len:int) -> int =
   let p = g_pool_pos(g) in
   (p + len + 1 > 65536) ? (let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in 0 + (_e & 0)) :
@@ -1158,6 +1398,8 @@ fn pool_add(g:int, s:int, len:int) -> int =
    p + ((_c + _z + _u) & 0));
 
 /// WP-repair core helper: node init args step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn node_init_args_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= 16) ? st :
@@ -1165,6 +1407,8 @@ fn node_init_args_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1) + (_w & 0));
 
 /// WP-repair core helper: node alloc.
+/// Args: g, op.
+/// Returns: int result.
 fn node_alloc(g:int, op:int) -> int =
   let cnt = g_node_cnt(g) in
   (cnt >= 4096) ? (let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in (0 - 1) + (_e & 0)) :
@@ -1180,18 +1424,26 @@ fn node_alloc(g:int, op:int) -> int =
    cnt + ((_u + _ai) & 0));
 
 /// AST/node constructor helper: int.
+/// Args: g, v.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn make_int(g:int, v:int) -> int =
   let id = node_alloc(g, 1) in
   (id < 0) ? id : (let _w = w22_gs_native_wp_repair_core_pure_11c496_wr64le(nd_p(g, id), 24, v) in id + (_w & 0));
 /// AST/node constructor helper: bool.
+/// Args: g, v.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn make_bool(g:int, v:int) -> int =
   let id = node_alloc(g, 2) in
   (id < 0) ? id : (let _w = w22_gs_native_wp_repair_core_pure_11c496_wr64le(nd_p(g, id), 16, (v != 0) ? 1 : 0) in id + (_w & 0));
 /// AST/node constructor helper: unary.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn make_unary(g:int, op:int, a:int) -> int =
   let id = node_alloc(g, op) in
   (id < 0) ? id : (let np = nd_p(g, id) in let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(np, 8, 1) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(np, 48, a) in id + ((_w0 + _w1) & 0));
 /// AST/node constructor helper: bin.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn make_bin(g:int, op:int, a:int, b:int) -> int =
   let id = node_alloc(g, op) in
   (id < 0) ? id :
@@ -1201,6 +1453,8 @@ fn make_bin(g:int, op:int, a:int, b:int) -> int =
    let _w2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(np, 56, b) in
    id + ((_w0 + _w1 + _w2) & 0));
 /// AST/node constructor helper: if.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn make_if(g:int, c:int, t:int, e:int) -> int =
   let id = node_alloc(g, 19) in
   (id < 0) ? id :
@@ -1212,22 +1466,32 @@ fn make_if(g:int, c:int, t:int, e:int) -> int =
    id + ((_w0 + _w1 + _w2 + _w3) & 0));
 
 /// WP-repair core helper: is cmp op.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn is_cmp_op(op:int) -> int = (op >= 11 && op <= 16) ? 1 : 0;
 /// WP-repair core helper: flip cmp op.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn flip_cmp_op(op:int) -> int =
   (op == 13) ? 16 : (op == 14) ? 15 : (op == 15) ? 14 : (op == 16) ? 13 : (op == 11) ? 12 : (op == 12) ? 11 : 0;
 
 /// WP-repair core helper: bin op sym p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn bin_op_sym_p(g:int, op:int) -> int =
   (op == 8) ? (nwrc_g_sp(g) + 264) : (op == 9) ? (nwrc_g_sp(g) + 272) : (op == 10) ? (nwrc_g_sp(g) + 280) :
   (op == 11) ? (nwrc_g_sp(g) + 288) : (op == 12) ? (nwrc_g_sp(g) + 296) : (op == 13) ? (nwrc_g_sp(g) + 304) :
   (op == 14) ? (nwrc_g_sp(g) + 312) : (op == 15) ? (nwrc_g_sp(g) + 320) : (op == 16) ? (nwrc_g_sp(g) + 328) :
   (op == 17) ? (nwrc_g_sp(g) + 336) : (op == 18) ? (nwrc_g_sp(g) + 344) : (nwrc_g_sp(g) + 248);
 /// WP-repair core helper: bin op sym l.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn bin_op_sym_l(op:int) -> int =
   (op == 8 || op == 9 || op == 10 || op == 13 || op == 15) ? 1 :
   ((op == 11 || op == 12 || op == 14 || op == 16 || op == 17 || op == 18) ? 2 : 1);
 /// WP-repair core helper: bin op prec.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn bin_op_prec(op:int) -> int =
   (op == 18) ? 1 : (op == 17) ? 2 : (is_cmp_op(op) != 0) ? 3 :
   (op == 8 || op == 9) ? 4 : (op == 10) ? 5 : 6;
@@ -1238,6 +1502,8 @@ fn bin_op_prec(op:int) -> int =
 //   8: a
 //  16: b (for node: parent_prec*256 + depth; for cstr/pool: len)
 /// WP-repair core helper: rs push.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn rs_push(rst:int, sp_p:int, kind:int, a:int, b:int) -> int =
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp >= 512) ? 0 :
@@ -1248,6 +1514,8 @@ fn rs_push(rst:int, sp_p:int, kind:int, a:int, b:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _w2) & 0));
 
 /// WP-repair core helper: rs push call args step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn rs_push_call_args_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i < 0) ? st :
@@ -1258,6 +1526,8 @@ fn rs_push_call_args_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i - 1) + ((_p1 + _p2) & 0));
 
 /// AST/expression renderer helper: op not.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_op_not(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   let ch = nd_a(g, a, 0) in
   (ch >= 0 && is_cmp_op(nd_op(g, ch)) != 0 && nd_na(g, ch) == 2) ? (
@@ -1277,6 +1547,8 @@ fn render_op_not(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   );
 
 /// AST/expression renderer helper: op if.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_op_if(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   let _p0 = (pp > 1) ? rs_push(rst, sp_p, 0, 41, 0) : 0 in
   let _p1 = rs_push(rst + (_p0 & 0), sp_p, 1, nd_a(g, a, 2), 1 * 256 + depth + 1) in
@@ -1288,6 +1560,8 @@ fn render_op_if(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   (_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6) & 0;
 
 /// AST/expression renderer helper: op call.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_op_call(g:int, rst:int, sp_p:int, a:int, na:int, depth:int) -> int =
   let _p0 = rs_push(rst, sp_p, 0, 41, 0) in
   let _pa = (na > 0) ? iterate(rs_push_call_args_step, na, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2048, 0, na - 1), 8, g), 16, a), 24, depth), 32, rst + (_p0 & 0)), 40, sp_p)) : 0 in
@@ -1296,6 +1570,8 @@ fn render_op_call(g:int, rst:int, sp_p:int, a:int, na:int, depth:int) -> int =
   (_p0 + _pa + _p1 + _p2) & 0;
 
 /// AST/expression renderer helper: op let.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_op_let(g:int, rst:int, sp_p:int, a:int, depth:int) -> int =
   let _p1 = rs_push(rst, sp_p, 1, nd_a(g, a, 1), depth + 1) in
   let _p2 = rs_push(rst + (_p1 & 0), sp_p, 2, (nwrc_g_sp(g) + 376), 4) in
@@ -1306,6 +1582,8 @@ fn render_op_let(g:int, rst:int, sp_p:int, a:int, depth:int) -> int =
   (_p1 + _p2 + _p3 + _p4 + _p5 + _p6) & 0;
 
 /// AST/expression renderer helper: op bin.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_op_bin(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   let op = nd_op(g, a) in let na = nd_na(g, a) in
   let lhs = nd_a(g, a, 0) in let rhs = nd_a(g, a, 1) in
@@ -1329,6 +1607,8 @@ fn render_op_bin(g:int, rst:int, sp_p:int, a:int, pp:int, depth:int) -> int =
   );
 
 /// AST/expression renderer helper: node step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_node_step(st:int, a:int, b:int) -> int =
   let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let buf = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let cap = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let pos_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let sp_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in let rst = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40) in
   let pp = b / 256 in let depth = b % 256 in
@@ -1345,6 +1625,8 @@ fn render_node_step(st:int, a:int, b:int) -> int =
   render_op_bin(g, rst, sp_p, a, pp, depth);
 
 /// AST/expression renderer helper: step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_step(st:int, _k:int) -> int =
   let sp_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
@@ -1364,11 +1646,17 @@ fn render_step(st:int, _k:int) -> int =
   st + ((_us + _x) & 0);
 
 /// WP-repair core helper: buf id pass.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn buf_id_pass(p:int, dep:int) -> int = p + (dep & 0);
 /// WP-repair core helper:  ir dep.
+/// Args: x.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn _ir_dep(x:int) -> int = x & 0;
 
 /// AST/expression renderer helper: expr str.
+/// Args: g, id, out, cap.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn render_expr_str(g:int, id:int, out:int, cap:int) -> int =
   let rst = g_work(g) + 25472 in
   let scr = nwrc_g_scr(g) + 1536 in
@@ -1383,6 +1671,8 @@ fn render_expr_str(g:int, id:int, out:int, cap:int) -> int =
   w22_gs_native_wp_repair_core_pure_11c496_rd64le(pos_p + (_rf & 0), 0);
 
 /// WP-repair core helper: expr eq rendered.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn expr_eq_rendered(g:int, a:int, b:int) -> int =
   let ba = g_work(g) + 2560 in
   let bb = g_work(g) + 3072 in
@@ -1392,19 +1682,29 @@ fn expr_eq_rendered(g:int, a:int, b:int) -> int =
 
 // ---------- Lexer Helpers (Parser state p: [src, len, pos]) ----------
 /// WP-repair core helper: p pos.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn p_pos(p:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 16);
 /// WP-repair core helper: p set.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn p_set(p:int, v:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 16, v);
 
 /// Source scanner skip helper: ln cmt step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_ln_cmt_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in
   (pos >= len || bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 10) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Source scanner skip helper: bl cmt step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_bl_cmt_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos + 1 >= len || (bslice_ub(s, pos) == 42 && bslice_ub(s, pos + 1) == 47)) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Native WP-repair helper: skip ws step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_skip_ws_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos >= len) ? st :
@@ -1422,10 +1722,14 @@ fn nwrc18_skip_ws_step(st:int, _k:int) -> int =
      st + ((_u1 + _l + _u2) & 0)) :
    st);
 /// Source scanner skip helper: ws comments.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_ws_comments(p:int, scr:int) -> int =
   let _r = iterate(nwrc18_skip_ws_step, 512, w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, p)) in 0 + (_r & 0);
 
 /// WP-repair core helper: match kw.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn match_kw(p:int, kw:int, klen:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
@@ -1434,12 +1738,16 @@ fn match_kw(p:int, kw:int, klen:int, scr:int) -> int =
    ((pos + klen < len && nwrc18_is_alnum(bslice_ub(s, pos + klen)) != 0) ? 0 :
     (let _u = p_set(p, pos + klen) in 1 + (_u & 0))));
 /// WP-repair core helper: peek kw.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn peek_kw(p:int, kw:int, klen:int, scr:int) -> int =
   let saved = p_pos(p) in
   let ok = match_kw(p, kw, klen, scr) in
   let _r = p_set(p, saved + (ok & 0)) in
   ok + (_r & 0);
 /// WP-repair core helper: match sym.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn match_sym(p:int, sym:int, slen:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
@@ -1448,10 +1756,14 @@ fn match_sym(p:int, sym:int, slen:int, scr:int) -> int =
    (let _u = p_set(p, pos + slen) in 1 + (_u & 0)));
 
 /// WP-repair core helper: ident scan step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ident_scan_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in
   (pos < len && nwrc18_is_alnum(bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos)) != 0) ? (let _u = p_set(p, pos + 1) in st + (_u & 0)) : st;
 /// Parser helper: ident.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_ident(p:int, out:int, cap:int, out_len_p:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
@@ -1495,6 +1807,9 @@ fn parse_ident(p:int, out:int, cap:int, out_len_p:int, scr:int) -> int =
 //  40: cur_val
 //  48: depth
 /// Parser state helper: push.
+/// Args: g, ps, kd, a1, a2, a3.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ps_push(g:int, ps:int, kd:int, a1:int, a2:int, a3:int) -> int =
   let kind = kd & 65535 in let depth = kd >> 16 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 16) in
@@ -1508,21 +1823,29 @@ fn ps_push(g:int, ps:int, kd:int, a1:int, a2:int, a3:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 16, sp + 1) + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0));
 
 /// Parser state helper: ret.
+/// Args: ps, val.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ps_ret(ps:int, val:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 40, val) in
   w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 24, 1) + (_w0 & 0);
 /// Parser state helper: call.
+/// Args: ps, entry, depth.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ps_call(ps:int, entry:int, depth:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 32, entry) in
   let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 48, depth) in
   w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 24, 0) + ((_w0 + _w1) & 0);
 /// Parser state helper: err.
+/// Args: g, ps.
 fn ps_err(g:int, ps:int) -> int =
   let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 40, 0 - 1) in
   w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 24, 1) + ((_e + _w0) & 0);
 
 /// Native WP-repair core helper: scan str step.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_scan_str_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
@@ -1532,6 +1855,7 @@ fn nwrc_scan_str_step(st:int, _k:int) -> int =
      (let _u = p_set(p, pos + 1) in st + (_u & 0)))));
 
 /// WP-repair core helper: scan int step.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scan_int_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos < len && bslice_is_digit(bslice_ub(s, pos)) != 0) ?
@@ -1540,6 +1864,8 @@ fn scan_int_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, nv) + (_u & 0)) : st;
 
 /// WP-repair core helper: pe want primary.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
   let scr = nwrc_g_scr(g) in
   (depth > 40) ? ps_err(g, ps) :
@@ -1609,6 +1935,9 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
     ps_err(g, ps)));
 
 /// WP-repair core helper: pe want.
+/// Args: g, ps.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn pe_want(g:int, ps:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 8) in let entry = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 32) in let d = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 48) in let scr = nwrc_g_scr(g) in
   (entry == 0) ? (let _pu = ps_push(g, ps, (3) + ((d) << 16), 0, 0, 0) in ps_call(ps + (_pu & 0), 1, d + 1)) :
@@ -1632,6 +1961,8 @@ fn pe_want(g:int, ps:int) -> int =
   pe_want_primary(g, ps, p, d);
 
 /// WP-repair core helper: match cmp op.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn match_cmp_op(g:int, p:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   (match_sym(p + (_w & 0), (nwrc_g_sp(g) + 312), 2, scr) != 0) ? 14 :
@@ -1642,6 +1973,9 @@ fn match_cmp_op(g:int, p:int, scr:int) -> int =
   (match_sym(p, (nwrc_g_sp(g) + 320), 1, scr) != 0) ? 15 : 0;
 
 /// WP-repair core helper: pe have.
+/// Args: g, ps.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn pe_have(g:int, ps:int) -> int =
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 16) in
   (sp <= 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 24, 2) :
@@ -1741,6 +2075,8 @@ fn pe_have(g:int, ps:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 24, 2));
 
 /// Parser helper: expr step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_expr_step(st:int, _k:int) -> int =
   let ps = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   let mode = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ps, 24) in
@@ -1750,6 +2086,8 @@ fn parse_expr_step(st:int, _k:int) -> int =
    st + (_r & 0));
 
 /// Native WP-repair core helper: parse expr.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_parse_expr(g:int, p:int) -> int =
   let ps = nwrc_g_scr(g) + 3072 in
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ps, 0, g) in
@@ -1764,6 +2102,8 @@ fn nwrc_parse_expr(g:int, p:int) -> int =
 
 // ---------- Program Parser ----------
 /// Source scanner skip helper: type step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_type_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let scr = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40) in
@@ -1779,15 +2119,21 @@ fn skip_type_step(st:int, _k:int) -> int =
      let _a = (c == 60) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, angle + 1) : ((c == 62 && angle > 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, angle - 1) : 0) in
      st + ((_u + _p + _a) & 0))));
 /// Source scanner skip helper: type expr.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_type_expr(g:int, p:int, scr:int) -> int =
   let _r = iterate(skip_type_step, 512, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + 2048, 0, 0), 8, p), 16, scr), 24, 0), 32, 0), 40, g)) in
   0 + (_r & 0);
 
 /// Source scanner skip helper: to semi step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_to_semi_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in
   (pos >= len || bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 59) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Source scanner skip helper: param type step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_param_type_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
@@ -1800,6 +2146,8 @@ fn skip_param_type_step(st:int, _k:int) -> int =
      st + ((_p + _a + _u) & 0))));
 
 /// Native WP-repair core helper: parse params step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc_parse_params_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let fp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let scr = nwrc_g_scr(g) in
@@ -1814,6 +2162,8 @@ fn nwrc_parse_params_step(st:int, _k:int) -> int =
     (match_sym(p + (_ct & 0), (nwrc_g_sp(g) + 216), 1, scr) != 0) ? (st + (_ct & 0)) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1)));
 
 /// Parser helper: clauses step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_clauses_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let fp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let scr = nwrc_g_scr(g) in
@@ -1830,6 +2180,8 @@ fn parse_clauses_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1));
 
 /// Parser helper: prog step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_prog_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let scr = nwrc_g_scr(g) in
@@ -1869,6 +2221,8 @@ fn parse_prog_step(st:int, _k:int) -> int =
               (let _u = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 96, fc + 1) in st + (_u & 0))))))))))))));
 
 /// Parser helper: program.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_program(g:int, src:int, len:int) -> int =
   let _r0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 80, 0) in
   let _r1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 56, 0) in
@@ -1884,6 +2238,8 @@ fn parse_program(g:int, src:int, len:int) -> int =
 
 // ---------- Stage 2: find_fn_idx, subst_expr, inline_pure_calls, expr_uses_only_params, simplify_pure_expr ----------
 /// WP-repair core helper: find fn step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn find_fn_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
@@ -1893,12 +2249,17 @@ fn find_fn_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1), 40, i) :
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// WP-repair core helper: find fn idx.
+/// Args: g, name, nlen.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn find_fn_idx(g:int, name:int, nlen:int) -> int =
   let rf = iterate(find_fn_step, 65, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen), 40, 0 - 1)) in
   w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 40);
 
 // SubstMap in g_work: names_p(6464), lens_p(6592), vals_p(6720), count=sm_cnt
 /// Expression substitution helper: lookup step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn subst_lookup_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let cnt = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
@@ -1909,12 +2270,17 @@ fn subst_lookup_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1), 48, w22_gs_native_wp_repair_core_pure_11c496_rd64le(w + 6720, i * 8)) :
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// Expression substitution helper: lookup.
+/// Args: g, sm_cnt, vn, vl, fallback.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn subst_lookup(g:int, sm_cnt:int, vn:int, vl:int, fallback:int) -> int =
   let rf = iterate(subst_lookup_step, 17, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, vn), 24, 0), 32, sm_cnt), 40, vl), 48, fallback)) in
   w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 48);
 
 // Iterative subst_expr using g_stk (frame 192 B: [kind(0=enter,1=build), id, depth, idx, na, new_id, new_args...])
 /// Expression substitution helper: step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn subst_step(st:int, _k:int) -> int =
   let sp_p = st + 16 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp <= 0) ? st :
@@ -1960,6 +2326,9 @@ fn subst_step(st:int, _k:int) -> int =
       (st + (w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0)))));
 
 /// Expression substitution helper: expr.
+/// Args: g, id, sm_cnt.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn subst_expr(g:int, id:int, sm_cnt:int) -> int =
   let e0 = g_stk(g) in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(e0, 0, 0) in let _e1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(e0, 8, id) in let _e2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(e0, 16, 0) in
@@ -1971,6 +2340,8 @@ fn subst_expr(g:int, id:int, sm_cnt:int) -> int =
 
 // ---------- Iterative inline_pure_calls (single-level stack using g_stk at +163840) ----------
 /// WP-repair core helper: load sm from args step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn load_sm_from_args_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let cnt = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= cnt) ? st :
@@ -1981,6 +2352,8 @@ fn load_sm_from_args_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + ((_w0 + _w1 + _w2) & 0));
 
 /// WP-repair core helper: inline step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn inline_step(st:int, _k:int) -> int =
   let sp_p = st + 8 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp <= 0) ? st :
@@ -2037,6 +2410,8 @@ fn inline_step(st:int, _k:int) -> int =
         (st + (w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp - 1) & 0)) + ((_sa + _c0 + _c1 + _c2 + _c3 + _c4 + _ca + _w) & 0))))));
 
 /// WP-repair core helper: inline pure calls.
+/// Args: g, id, depth.
+/// Returns: int result.
 fn inline_pure_calls(g:int, id:int, depth:int) -> int =
   let base = g_stk(g) + 163840 in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 0, 0) in let _e1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 8, id) in let _e2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 16, depth) in
@@ -2047,6 +2422,8 @@ fn inline_pure_calls(g:int, id:int, depth:int) -> int =
 
 // ---------- expr_uses_only_params ----------
 /// WP-repair core helper: has param step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn has_param_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let fp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
@@ -2055,6 +2432,8 @@ fn has_param_step(st:int, _k:int) -> int =
     (w22_gs_native_wp_repair_core_pure_11c496_str_eq(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40), fp + 120 + i * 64, w22_gs_native_wp_repair_core_pure_11c496_rd64le(fp, 1144 + i * 8), nwrc_g_scr(g) + 2048) != 0) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// WP-repair core helper: euop push step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn euop_push_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let na = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= na) ? st :
@@ -2064,6 +2443,8 @@ fn euop_push_step(st:int, _k:int) -> int =
    let _p = (sp < 256) ? (let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk + sp * 16, 0, nd_a(g, id, i)) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk + sp * 16, 8, depth + 1) in (st + (w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) & 0)) + ((_w0 + _w1) & 0)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_p & 0));
 /// WP-repair core helper: euop step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn euop_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) == 0) ? st :
   (let sp_p = st + 16 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
@@ -2081,6 +2462,8 @@ fn euop_step(st:int, _k:int) -> int =
       let _pu = (na > 0) ? iterate(euop_push_step, na, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, na), 16, g), 24, id), 32, depth), 40, sp_p + (_us & 0))) : 0 in
       st + ((_us + _pu) & 0)))));
 /// WP-repair core helper: expr uses only params.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn expr_uses_only_params(g:int, id:int, fp:int) -> int =
   let stk = g_stk(g) + 229376 in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 0, id) in let _e1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 8, 0) in
@@ -2092,13 +2475,21 @@ fn expr_uses_only_params(g:int, id:int, fp:int) -> int =
 
 // ---------- simplify_pure_expr (iterative stack in work+41856) ----------
 /// Low-level little-endian buffer accessor: lit.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn w22_gs_native_wp_repair_core_pure_11c496_is_int_lit(g:int, id:int) -> int = (id >= 0 && nd_op(g, id) == 1) ? 1 : 0;
 /// WP-repair core helper: is bool lit.
+/// Args: g, id.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn is_bool_lit(g:int, id:int) -> int = (id >= 0 && nd_op(g, id) == 2) ? 1 : 0;
 
 // Returns packed: if simplified, replace current frame with (0, new_id, depth+1) or return final id directly.
 // Use helper `simp_node_once` returning [action(0=done,1=resimplify), node_id] written to out_p.
 /// WP-repair core helper: simp node once.
+/// Args: g, op, na, args_p, orig_id, out_p.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn simp_node_once(g:int, op:int, na:int, args_p:int, orig_id:int, out_p:int) -> int =
   let a = w22_gs_native_wp_repair_core_pure_11c496_rd64le(args_p, 0) in let b = w22_gs_native_wp_repair_core_pure_11c496_rd64le(args_p, 8) in let c = w22_gs_native_wp_repair_core_pure_11c496_rd64le(args_p, 16) in
   (op == 6 && na == 1) ? (
@@ -2196,6 +2587,8 @@ fn simp_node_once(g:int, op:int, na:int, args_p:int, orig_id:int, out_p:int) -> 
     w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(out_p, 0, 0), 8, nid) + ((_c0 + _c1 + _c2 + _c3 + _c4 + _ca) & 0)));
 
 /// WP-repair core helper: simp step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn simp_step(st:int, _k:int) -> int =
   let sp_p = st + 8 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp <= 0) ? st :
@@ -2227,6 +2620,8 @@ fn simp_step(st:int, _k:int) -> int =
      ) : (let _w = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, nid) in (st + (w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp - 1) & 0)) + ((_sn + _w) & 0)))));
 
 /// WP-repair core helper: simplify pure expr.
+/// Args: g, id.
+/// Returns: int result.
 fn simplify_pure_expr(g:int, id:int) -> int =
   let base = g_work(g) + 41856 in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 0, 0) in let _e1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 8, id) in let _e2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(base, 16, 0) in
@@ -2237,6 +2632,8 @@ fn simplify_pure_expr(g:int, id:int) -> int =
 
 // ---------- Stage 3: collect_split_conjuncts, split_conditional_wp, collect_call_sites, topo_visit ----------
 /// WP-repair core helper: csc step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn csc_step(st:int, _k:int) -> int =
   let sp_p = st + 32 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   let cnt_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let cap = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
@@ -2256,6 +2653,9 @@ fn csc_step(st:int, _k:int) -> int =
      let _wc = w22_gs_native_wp_repair_core_pure_11c496_wr64le(cnt_p, 0, c + 1) in
      st + ((_us + _wo + _wc) & 0))));
 /// WP-repair core helper: collect split conjuncts.
+/// Args: g, id, out, cnt_p, cap.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn collect_split_conjuncts(g:int, id:int, out:int, cnt_p:int, cap:int) -> int =
   let stk = g_stk(g) + 245760 in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 0, id) in let _e1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 8, 0) in
@@ -2270,6 +2670,8 @@ fn collect_split_conjuncts(g:int, id:int, out:int, cnt_p:int, cap:int) -> int =
 // At each leaf `s`, fold `pfx` in reverse: cand = OR(pfx[k], cand) simplified!
 // Exact mathematical equivalence to the recursive C version!
 /// WP-repair core helper: scw fold step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scw_fold_step(st:int, _k:int) -> int =
   let k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (k < 0) ? st :
@@ -2277,6 +2679,9 @@ fn scw_fold_step(st:int, _k:int) -> int =
    let nc = simplify_pure_expr(g, make_bin(g, 18, w22_gs_native_wp_repair_core_pure_11c496_rd64le(pfx, k * 8), cand)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, k - 1), 24, nc));
 /// WP-repair core helper: scw push.
+/// Args: stk, sp_p, expr, dp, pfx_src, extra.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scw_push(stk:int, sp_p:int, expr:int, dp:int, pfx_src:int, extra:int) -> int =
   let depth = dp >> 16 in let plen = dp & 65535 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
@@ -2288,6 +2693,8 @@ fn scw_push(stk:int, sp_p:int, expr:int, dp:int, pfx_src:int, extra:int) -> int 
    let _ex = (extra >= 0 && plen < 8) ? (let _x = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep + 24 + (_cp & 0), plen * 8, extra) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, plen + 1) + (_x & 0)) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, plen) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 /// WP-repair core helper: scw step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scw_step(st:int, _k:int) -> int =
   let sp_p = st + 32 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   let cnt_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let cap = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
@@ -2336,6 +2743,9 @@ fn scw_step(st:int, _k:int) -> int =
      st + ((_wo + _wc) & 0))));
 
 /// WP-repair core helper: split conditional wp.
+/// Args: g, expr, depth, out, cnt_p, cap.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn split_conditional_wp(g:int, expr:int, depth:int, out:int, cnt_p:int, cap:int) -> int =
   let stk = g_stk(g) + 196608 in
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 0, expr) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 8, depth) in let _w2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 16, 0) in
@@ -2347,6 +2757,9 @@ fn split_conditional_wp(g:int, expr:int, depth:int, out:int, cnt_p:int, cap:int)
 
 // ---------- collect_call_sites (iterative DFS stack in g_stk+131072, entry 88 B: [id, depth, pcnt, pc[8]]) ----------
 /// WP-repair core helper: ccs push.
+/// Args: stk, sp_p, id, dp, pc_src, extra.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ccs_push(stk:int, sp_p:int, id:int, dp:int, pc_src:int, extra:int) -> int =
   let depth = dp >> 16 in let pcnt = dp & 65535 in
   let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
@@ -2357,6 +2770,8 @@ fn ccs_push(stk:int, sp_p:int, id:int, dp:int, pc_src:int, extra:int) -> int =
    let _ex = (extra >= 0 && pcnt < 8) ? (let _x = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep + 24 + (_cp & 0), pcnt * 8, extra) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, pcnt + 1) + (_x & 0)) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(ep, 16, pcnt) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, sp + 1) + ((_w0 + _w1 + _cp + _ex) & 0));
 /// WP-repair core helper: ccs push children step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ccs_push_children_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i < 0) ? st :
@@ -2366,6 +2781,8 @@ fn ccs_push_children_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i - 1) + (_p & 0));
 
 /// WP-repair core helper: ccs step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ccs_step(st:int, _k:int) -> int =
   let sp_p = st + 8 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp <= 0) ? st :
@@ -2405,6 +2822,9 @@ fn ccs_step(st:int, _k:int) -> int =
     (let _pu = (na > 0) ? iterate(ccs_push_children_step, na, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, na - 1), 8, g + ((_us + _pt) & 0)), 16, id), 24, depth), 32, stk), 40, sp_p), 48, ptmp), 56, pcnt)) : 0 in
      st + (_pu & 0))));
 /// WP-repair core helper: collect call sites.
+/// Args: g, id.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn collect_call_sites(g:int, id:int) -> int =
   let stk = g_stk(g) + 131072 in
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 0, id) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 8, 0) in let _w2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 16, 0) in
@@ -2415,6 +2835,8 @@ fn collect_call_sites(g:int, id:int) -> int =
 
 // ---------- Topological Sort (iterative) ----------
 /// WP-repair core helper: fn is tgt step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn fn_is_tgt_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
@@ -2423,17 +2845,22 @@ fn fn_is_tgt_step(st:int, _k:int) -> int =
     (w22_gs_native_wp_repair_core_pure_11c496_str_eq(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), fp, bslice_cstr_len(fp, 512), nwrc_g_scr(g) + 2048) != 0) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// WP-repair core helper: fn is targeted.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn fn_is_targeted(g:int, name:int, nlen:int) -> int =
   (g_filter_cnt(g) == 0) ? 1 :
   ((w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(fn_is_tgt_step, 65, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, name), 24, 0), 32, nlen)), 0) == 1) ? 1 : 0);
 
 /// Topological sort helper: zero step.
+/// Returns: int result.
 fn topo_zero_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= g_fn_cnt(g)) ? st : (let _w = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g_topo_vis(g), i * 8, 0) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1) + (_w & 0));
 
 // Simple iterative post-order DFS using g_stk (frame 16 B at g_stk+253952: [idx, state(0=enter,1=exit)])
 /// Topological sort helper: push callees step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn topo_push_callees_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= n) ? st :
@@ -2446,6 +2873,8 @@ fn topo_push_callees_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_pu & 0));
 
 /// Topological sort helper: dfs step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn topo_dfs_step(st:int, _k:int) -> int =
   let sp_p = st + 8 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
   (sp <= 0) ? st :
@@ -2472,6 +2901,8 @@ fn topo_dfs_step(st:int, _k:int) -> int =
      st + ((_wv + _wp + _cl + _cp + _pu) & 0))));
 
 /// Topological sort helper: outer step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn topo_outer_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= g_fn_cnt(g)) ? st :
@@ -2482,6 +2913,9 @@ fn topo_outer_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1) + (_d & 0));
 
 /// WP-repair core helper: build topo order.
+/// Args: g.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn build_topo_order(g:int) -> int =
   let _t0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 176, 0) in
   let _z = iterate(topo_zero_step, 64, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3840, 0, g + (_t0 & 0)), 8, 0)) in
@@ -2490,6 +2924,8 @@ fn build_topo_order(g:int) -> int =
 
 // ---------- Stage 4: Atoms, Linear Implication, Guard Synthesis, Pruning ----------
 /// WP-repair core helper: has atom step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn has_atom_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
@@ -2498,10 +2934,13 @@ fn has_atom_step(st:int, _k:int) -> int =
     (w22_gs_native_wp_repair_core_pure_11c496_str_eq(ap, al, w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), nwrc_g_scr(g) + 2048) != 0) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// WP-repair core helper: existing has str.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn existing_has_str(g:int, s:int, slen:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(has_atom_step, 65, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 2560, 0, 0), 8, g), 16, s), 24, 0), 32, slen)), 0) == 1) ? 1 : 0;
 
 /// WP-repair core helper: add existing atom.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn add_existing_atom(g:int, ast:int) -> int =
   let rt = g_work(g) in
   let len = render_expr_str(g, ast, rt, 384) in
@@ -2515,6 +2954,9 @@ fn add_existing_atom(g:int, ast:int) -> int =
 
 // LinearAtom layout (128 B): 0:var(64), 64:var_len, 72:op, 80:c
 /// Parser helper: linear atom.
+/// Args: g, id, out.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn parse_linear_atom(g:int, id:int, out:int) -> int =
   (id < 0) ? 0 :
   (let op = nd_op(g, id) in let na = nd_na(g, id) in
@@ -2531,6 +2973,8 @@ fn parse_linear_atom(g:int, id:int, out:int) -> int =
       1 + ((_c + _o + _v) & 0)) : 0));
 
 /// WP-repair core helper: linear atom implies.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn linear_atom_implies(g:int, a:int, b:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, w22_gs_native_wp_repair_core_pure_11c496_rd64le(a, 64), b, w22_gs_native_wp_repair_core_pure_11c496_rd64le(b, 64), nwrc_g_scr(g) + 2048) == 0) ? 0 :
   (let ao = w22_gs_native_wp_repair_core_pure_11c496_rd64le(a, 72) in let ac = w22_gs_native_wp_repair_core_pure_11c496_rd64le(a, 80) in
@@ -2544,6 +2988,8 @@ fn linear_atom_implies(g:int, a:int, b:int) -> int =
    0);
 
 /// WP-repair core helper: ent ctx step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn ent_ctx_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let cc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
@@ -2559,6 +3005,8 @@ fn ent_ctx_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1))));
 
 /// WP-repair core helper: atom entailed step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn atom_entailed_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let sp_p = st + 32 in let sp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sp_p, 0) in
@@ -2579,6 +3027,9 @@ fn atom_entailed_step(st:int, _k:int) -> int =
        (st + (w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, nsp + 2) & 0)) + ((_w0 + _w1) & 0)) : (st + (_us & 0))))));
 
 /// WP-repair core helper: atom entailed by.
+/// Args: g, target, ctx, cc.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn atom_entailed_by(g:int, target:int, ctx:int, cc:int) -> int =
   let stk = g_stk(g) + 258048 in
   let _e0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(stk, 0, target) in
@@ -2586,6 +3037,7 @@ fn atom_entailed_by(g:int, target:int, ctx:int, cc:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 0) == 1) ? 1 : 0;
 
 /// WP-repair core helper: dup guard step.
+/// Returns: int result.
 fn dup_guard_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
@@ -2595,6 +3047,7 @@ fn dup_guard_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1)));
 
 /// WP-repair core helper: push guard.
+/// Returns: int result.
 fn push_guard(g:int, fi:int, raw_expr:int, origin:int, olen:int) -> int =
   let fp = fn_p(g, fi) in
   let e0 = simplify_pure_expr(g, raw_expr) in
@@ -2624,12 +3077,14 @@ fn push_guard(g:int, fi:int, raw_expr:int, origin:int, olen:int) -> int =
 
 // Synthesize helpers
 /// Guard synthesis helper: exist inner step.
+/// Returns: int result.
 fn syn_exist_inner_step(st:int, _k:int) -> int =
   let j = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let cc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (j >= cc) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let _a = add_existing_atom(g, w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_work(g) + 5184, j * 8)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, j + 1) + (_a & 0));
 /// Guard synthesis helper: exist step.
+/// Returns: int result.
 fn syn_exist_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   let rc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_eff_req_cnt(g), fi * 8) in
@@ -2643,6 +3098,7 @@ fn syn_exist_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_l & 0));
 
 /// Guard synthesis helper: path fold step.
+/// Returns: int result.
 fn syn_path_fold_step(st:int, _k:int) -> int =
   let k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (k < 0) ? st :
@@ -2652,6 +3108,7 @@ fn syn_path_fold_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, k - 1), 24, nc));
 
 /// Guard synthesis helper: parts push step.
+/// Returns: int result.
 fn syn_parts_push_step(st:int, _k:int) -> int =
   let pi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (pi >= pc) ? st :
@@ -2664,6 +3121,7 @@ fn syn_parts_push_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, pi + 1) + (_pg & 0));
 
 /// Guard synthesis helper: callee conj step.
+/// Returns: int result.
 fn syn_callee_conj_step(st:int, _k:int) -> int =
   let cj = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let cc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (cj >= cc) ? st :
@@ -2679,6 +3137,7 @@ fn syn_callee_conj_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, cj + 1) + (_pp & 0));
 
 /// Guard synthesis helper: callee req step.
+/// Returns: int result.
 fn syn_callee_req_step(st:int, _k:int) -> int =
   let ri = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let ci = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
   (ri >= w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_eff_req_cnt(g), ci * 8)) ? st :
@@ -2691,6 +3150,7 @@ fn syn_callee_req_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, ri + 1) + (_l & 0));
 
 /// Guard synthesis helper: call step.
+/// Returns: int result.
 fn syn_call_step(st:int, _k:int) -> int =
   let si = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (si >= g_call_cnt(g)) ? st :
@@ -2706,6 +3166,7 @@ fn syn_call_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, si + 1) + (_do & 0));
 
 /// Guard synthesis helper: ens conj step.
+/// Returns: int result.
 fn syn_ens_conj_step(st:int, _k:int) -> int =
   let cj = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let cc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (cj >= cc) ? st :
@@ -2718,6 +3179,7 @@ fn syn_ens_conj_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, cj + 1) + (_pp & 0));
 
 /// Guard synthesis helper: ens step.
+/// Returns: int result.
 fn syn_ens_step(st:int, _k:int) -> int =
   let ei = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let fp = fn_p(g, fi) in
   (ei >= w22_gs_native_wp_repair_core_pure_11c496_rd64le(fp, 104)) ? st :
@@ -2729,6 +3191,7 @@ fn syn_ens_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, ei + 1) + (_l & 0));
 
 /// Guard synthesis helper: add eff step.
+/// Returns: int result.
 fn syn_add_eff_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= g_guard_cnt(g)) ? st :
@@ -2737,6 +3200,8 @@ fn syn_add_eff_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_w & 0));
 
 /// WP-repair core helper: synthesize for fn.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn synthesize_for_fn(g:int, fi:int, mode:int) -> int =
   let fp = fn_p(g, fi) in
   let _a0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 224, 0) in
@@ -2765,6 +3230,7 @@ fn synthesize_for_fn(g:int, fi:int, mode:int) -> int =
 
 // ---------- Stage 5: Greedy Backward Minimal Guard Pruning ----------
 /// Guard pruning helper: ctx conj step.
+/// Returns: int result.
 fn prune_ctx_conj_step(st:int, _k:int) -> int =
   let j = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let nc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let cc_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (j >= nc || w22_gs_native_wp_repair_core_pure_11c496_rd64le(cc_p, 0) >= 96) ? st :
@@ -2773,6 +3239,7 @@ fn prune_ctx_conj_step(st:int, _k:int) -> int =
    let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(cc_p, 0, cc + 1) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, j + 1) + ((_w0 + _w1) & 0));
 /// Guard pruning helper: ctx req step.
+/// Returns: int result.
 fn prune_ctx_req_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let cc_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
   let fp = fn_p(g, fi) in
@@ -2784,6 +3251,7 @@ fn prune_ctx_req_step(st:int, _k:int) -> int =
    let _l = (nc > 0) ? iterate(prune_ctx_conj_step, nc, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, nc), 16, cc_p), 24, g)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_l & 0));
 /// Guard pruning helper: ctx g step.
+/// Returns: int result.
 fn prune_ctx_g_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let idx = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let cc_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
@@ -2795,6 +3263,7 @@ fn prune_ctx_g_step(st:int, _k:int) -> int =
      w22_gs_native_wp_repair_core_pure_11c496_wr64le(cc_p, 0, cc + 1) + (_x & 0)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_w & 0));
 /// Guard pruning helper: step.
+/// Returns: int result.
 fn prune_step(st:int, _k:int) -> int =
   let idx = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (idx < 0) ? st :
@@ -2812,6 +3281,7 @@ fn prune_step(st:int, _k:int) -> int =
       (_wa + _cp) & 0) : 0 in
     w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, idx - 1) + (_pr & 0)));
 /// Guard pruning helper: guards backward.
+/// Returns: int result.
 fn prune_guards_backward(g:int) -> int =
   let _z = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 144, 0) in
   let gc = g_guard_cnt(g + (_z & 0)) in
@@ -2820,6 +3290,8 @@ fn prune_guards_backward(g:int) -> int =
 
 // ---------- inject_requires_into_fn ----------
 /// Source scanner skip helper: parens step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_parens_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pd = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in
   (pos >= len || pd <= 0) ? st :
@@ -2828,6 +3300,8 @@ fn skip_parens_step(st:int, _k:int) -> int =
    let _u = p_set(p, pos + 1) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, npd) + (_u & 0));
 /// Source scanner skip helper: req body step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn skip_req_body_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let scr = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let bs = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
@@ -2838,6 +3312,8 @@ fn skip_req_body_step(st:int, _k:int) -> int =
      (c == 61 && (pos + 1 >= len || bslice_ub(s, pos + 1) != 61) && (pos <= bs || (bslice_ub(s, pos - 1) != 33 && bslice_ub(s, pos - 1) != 60 && bslice_ub(s, pos - 1) != 62 && bslice_ub(s, pos - 1) != 61))) ?
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : (let _u = p_set(p, pos + 1) in st + (_u & 0)))));
 /// Native WP-repair helper: scan nl step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_scan_nl_step(st:int, _k:int) -> int =
   let k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let end_k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (k >= end_k) ? st :
@@ -2845,12 +3321,16 @@ fn nwrc18_scan_nl_step(st:int, _k:int) -> int =
    let _u = (bslice_ub(s, k) == 10) ? (let _a = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, 1) in let _b = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 40, k + 1) + ((_a + _b) & 0)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, k + 1) + (_u & 0));
 /// WP-repair core helper: scan ind step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scan_ind_step(st:int, _k:int) -> int =
   let il = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let line_nl = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let end_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (line_nl + il >= end_p || il >= 31) ? st :
   (let c = bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), line_nl + il) in
    (c == 32 || c == 9) ? (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), il, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, il + 1) + (_w & 0)) : st);
 /// WP-repair core helper: scan inj pos step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn scan_inj_pos_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let bs = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in
@@ -2875,6 +3355,7 @@ fn scan_inj_pos_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, ws_s), 0, 1) + ((_um + _ui) & 0)))));
 
 /// Emit one synthesized guard clause into the output source buffer.
+/// Returns: int result.
 fn inj_emit_guards_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g_cnt = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= g_cnt) ? st :
@@ -2916,6 +3397,7 @@ fn inj_find_step(st:int, _k:int) -> int =
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1), 40, p_pos(p + (_rt & 0))))))));
 
 /// Inject synthesized requires guard clauses into a target function body.
+/// Returns: int result.
 fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, g_cnt:int, dst:int) -> int =
   let flen = w22_gs_native_wp_repair_core_pure_11c496_rd64le(fname, 64) in
   (g_cnt == 0) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in slen + (_c & 0)) :
@@ -2941,6 +3423,8 @@ fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, g_cnt:int, dst:i
 
 // ---------- run_wp_repair ----------
 /// Initialize one inner effect-tracking table slot.
+/// Args: st, _k.
+/// Returns: int result.
 fn init_eff_inner_step(st:int, _k:int) -> int =
   let j = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let rc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (j >= rc) ? st :
@@ -2948,6 +3432,8 @@ fn init_eff_inner_step(st:int, _k:int) -> int =
    let _w = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g_eff_reqs(g) + i * 256, j * 8, w22_gs_native_wp_repair_core_pure_11c496_rd64le(fn_p(g, i), 1272 + j * 8)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, j + 1) + (_w & 0));
 /// Initialize one function effect-tracking entry.
+/// Args: st, _k.
+/// Returns: int result.
 fn init_eff_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= g_fn_cnt(g)) ? st :
@@ -2956,12 +3442,14 @@ fn init_eff_step(st:int, _k:int) -> int =
    let _in = (rc > 0) ? iterate(init_eff_inner_step, rc, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, rc), 16, g + (_w & 0)), 24, i)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + ((_w + _in) & 0));
 /// Execute one topological synthesis step for guard propagation.
+/// Returns: int result.
 fn syn_topo_step(st:int, _k:int) -> int =
   let ti = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (ti >= g_topo_cnt(g)) ? st :
   (let add = synthesize_for_fn(g, w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_topo_ord(g), ti * 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, ti + 1), 24, w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) + add));
 /// Collect one guard index belonging to the active function.
+/// Args: st, _k.
 fn gather_gidxs_step(st:int, _k:int) -> int =
   let gi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (gi >= g_guard_cnt(g)) ? st :
@@ -2972,6 +3460,7 @@ fn gather_gidxs_step(st:int, _k:int) -> int =
      w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, gc + 1) + (_x & 0)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, gi + 1) + (_w & 0));
 /// Reconstruct one function definition with updated requires/effect guards.
+/// Returns: int result.
 fn recon_fn_step(st:int, _k:int) -> int =
   let fi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (fi >= g_fn_cnt(g)) ? st :
@@ -2984,6 +3473,8 @@ fn recon_fn_step(st:int, _k:int) -> int =
    ) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, fi + 1));
 
 /// Execute one WP-repair mode pass step.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn run_mode_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let mi = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let nmodes = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
@@ -3011,6 +3502,8 @@ fn run_mode_step(st:int, _k:int) -> int =
     ) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, mi + 1)));
 
 /// Execute the weakest-precondition repair pipeline over the loaded source.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn run_wp_repair(g:int, src:int, slen:int, req_mode:int, do_prune:int, out_src:int) -> int =
   let _g0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 128, 0) in let _p0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 144, 0) in let _m0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 248, 1) in
   (parse_program(g + ((_g0 + _p0 + _m0) & 0), src, slen) == 0) ? 0 :
@@ -3027,6 +3520,7 @@ fn run_wp_repair(g:int, src:int, slen:int, req_mode:int, do_prune:int, out_src:i
 
 // ---------- Built-in Selftest (6/6) ----------
 /// Search one guard table slot during self-test verification.
+/// Returns: int result.
 fn st_find_guard_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
@@ -3035,10 +3529,12 @@ fn st_find_guard_step(st:int, _k:int) -> int =
     (w22_gs_native_wp_repair_core_pure_11c496_rd64le(ge, 40) != 0 && str_eq_lit(ge + 112, w22_gs_native_wp_repair_core_pure_11c496_rd64le(ge, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), nwrc_g_scr(g) + 2048) != 0) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1)));
 /// Check whether the self-test target function has an active synthesized guard.
+/// Returns: int result.
 fn st_has_active_guard(g:int, lit:int, ll:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(iterate(st_find_guard_step, 65, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3328, 0, 0), 8, 0), 16, g), 24, lit), 32, ll)), 0) == 1) ? 1 : 0;
 
 /// Run built-in WP-repair self-test checks and verify expected guard mutations.
+/// Returns: int result.
 effect(write, fs_ro, mmap)
 fn nwr_run_selftest(g:int) -> int =
   let os = g_out_src(g) in
@@ -3064,6 +3560,8 @@ fn nwr_run_selftest(g:int) -> int =
 
 // ---------- JSON Output Emitter ----------
 /// Emit one injected-guard JSON entry.
+/// Args: st, _k.
+/// Returns: int result.
 fn emit_inj_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= g_guard_cnt(g)) ? st :
@@ -3079,6 +3577,8 @@ fn emit_inj_step(st:int, _k:int) -> int =
     w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1), 16, 0) + (_cb & 0)));
 
 /// Emit one pruned-guard JSON entry.
+/// Args: st, _k.
+/// Returns: int result.
 fn emit_pru_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (i >= g_pruned_cnt(g)) ? st :
@@ -3092,6 +3592,7 @@ fn emit_pru_step(st:int, _k:int) -> int =
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 1) + (_cb & 0));
 
 /// Emit the structured JSON summary of injected and pruned guards.
+/// Returns: int result.
 effect(write, fs_ro, mmap)
 fn emit_json_output(g:int, nbytes:int, rlen:int, elapsed_us:int) -> int =
   let hdata = (rlen > 0) ? g_out_src(g) : g_src_in(g) in
@@ -3127,6 +3628,8 @@ fn emit_json_output(g:int, nbytes:int, rlen:int, elapsed_us:int) -> int =
 // ---------- CLI Arg Parser & main ----------
 // State in scr+3584: [i, argc, req_mode, do_prune, emit_source, path, status(0=ok,1=selftest,2=err3), g]
 /// Parse one CLI argument token into the WP-repair runtime configuration.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn nwrc18_parse_args_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 48) != 0) ? st :
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let argc = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
@@ -3158,6 +3661,8 @@ fn nwrc18_parse_args_step(st:int, _k:int) -> int =
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 40, a), 0, i + 1)))));
 
 /// Initialize the first global WP-repair arena/table region.
+/// Returns: int result.
+/// Effect/Safety: pure deterministic computation with no heap allocation or external I/O.
 fn init_g_a(g:int, mem:int) -> int =
   let _g00 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 0, mem) in
   let _g01 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 8, mem + 66048) in
@@ -3182,6 +3687,8 @@ fn init_g_a(g:int, mem:int) -> int =
   0 + ((_g00 + _g01 + _g02 + _g03 + _g04 + _g05 + _g06 + _g07 + _g08 + _g09 + _g10 + _g11 + _g12 + _g13 + _g14 + _g15 + _g16 + _g17 + _g18 + _g19) & 0);
 
 /// Initialize the second global WP-repair arena/table region.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn init_g_b(g:int, mem:int) -> int =
   let _g20 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 160, 0) in
   let _g21 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 168, mem + 1482752) in
@@ -3206,6 +3713,7 @@ fn init_g_b(g:int, mem:int) -> int =
   0 + ((_g20 + _g21 + _g22 + _g23 + _g24 + _g25 + _g26 + _g27 + _g28 + _g29 + _g30 + _g31 + _g32 + _g33 + _g34 + _g35 + _g36 + _g37 + _g38 + _g39) & 0);
 
 /// Native WP-repair core CLI entrypoint initializing buffers, parsing flags, and running repair/selftest.
+/// Returns: int result.
 effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 fn main() -> int =
   let mem = nwr_fx_mmap(2097152) in

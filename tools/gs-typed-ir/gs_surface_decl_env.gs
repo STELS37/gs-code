@@ -1,3 +1,9 @@
+// Module: tools/gs-typed-ir/gs_surface_decl_env.gs
+// Role: Shared surface declaration environment for ordinary call lowering & non-emitted body proof.
+// Returns: Zero/positive registry indices or lengths on success; non-zero error status on resolution fault.
+// Effects: Mutates only the bridge-owned zeroed 4 MiB arena after import resolution; no backend emit.
+// Safety: Bounded merged-source reads using p2 state slot 24 byte length; hygienic typed formal slots.
+// Invariants: Zero libc, no root optimization or extra runtime behavior, fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 // Surface declaration environment shared by ordinary call lowering and
 // non-emitted body proof. The bridge owns the 4 MiB arena and invokes this

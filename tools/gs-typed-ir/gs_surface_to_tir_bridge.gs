@@ -1,3 +1,7 @@
+/// Module: gs_surface_to_tir_bridge — lowers surface-language declarations and expressions into typed IR.
+/// Contract: deterministic AST-to-TIR bridge writing into caller-provided state arrays and symbol/type tables.
+/// Safety: no dynamic heap allocation; callers must keep table indices and offsets within allocated capacities.
+
 import "std/slice.gs"
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
 // Revolution 2.0 Phase 6B-6F: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id/cp/dce)
@@ -27,36 +31,54 @@ import "std/slice.gs"
 // 819200..884735  : expr_pool (64 KiB)
 
 /// Surface-to-TIR bridge helper: o out.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w28_sttb_o_out() -> int = 262144;
 /// Return arena offset pointer for enums.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_enums() -> int = 786432;
 /// Return arena offset pointer for slices.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_slices() -> int = 794624;
 /// Surface-to-TIR bridge helper: o st.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w28_sttb_o_st() -> int = 802816;
 /// Return arena offset pointer for pool.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_pool() -> int = 819200;
 /// Return arena offset for parenthesized-expression value stack (64 * 32B: [off,len,is_num,num_val]).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_pexpr_val() -> int = 3520000;
 /// Return arena offset for parenthesized-expression operator stack (64 * 8B: 0='(', 1..14=binop).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_pexpr_op() -> int = 3524096;
 /// Return arena offset for parenthesized-expression state ([0]=vsp,[8]=osp,[16]=pdepth,[24]=expect_op,[32]=min_prec).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_pexpr_st() -> int = 3525120;
 /// Return arena offset for simple-arg parenthesized-expression value stack (64 * 32B).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_spexpr_val() -> int = 3530000;
 /// Return arena offset for simple-arg parenthesized-expression operator stack (64 * 8B).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_spexpr_op() -> int = 3532096;
 /// Return arena offset for simple-arg parenthesized-expression state.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_spexpr_st() -> int = 3532672;
 /// Return arena offset for struct field registry (256 * 16B: [struct_hash, field_hash]).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_sfields() -> int = 3536000;
 /// Return arena offset for struct variable type registry (64 * 32B: [var_hash, type_off, type_len, type_hash]).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_svars() -> int = 3540096;
 /// Return arena offset for packed str variable registry (64 * 32B: [var_hash, slot_addr, len, 0]).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_str_vars() -> int = 3544000;
 /// Return arena offset for packed str 16-byte slots (64 slots + 2 temp slots).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_str_slots() -> int = 3546112;
 /// Return arena offset for packed str backing data bytes (16 KiB).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_str_data() -> int = 3548000;
 
 /// Surface-to-TIR bridge helper: ub.
@@ -65,11 +87,13 @@ effect(mmap) fn w28_sttb_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn w28_sttb_sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
 /// Surface-to-TIR bridge helper: p32.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_p32(p:int, o:int, v:int) -> int =
   (w28_sttb_sb(p, o, v) + w28_sttb_sb(p, o + 1, v >> 8) + w28_sttb_sb(p, o + 2, v >> 16) + w28_sttb_sb(p, o + 3, v >> 24)) & 0;
 
 /// Surface-to-TIR bridge helper: p64.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_p64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
@@ -84,11 +108,13 @@ fn fail_err(m:int, code:int) -> int =
   (w28_sttb_st_g(m, 24) == 0) ? w28_sttb_st_s(m, 24, code) : 0;
 
 /// Zero one byte/word step inside a bridge memory region.
+/// Returns: int result.
 effect(mmap)
 fn zero_mem_s(st:int, i:int, args:int) -> int =
   w28_sttb_sb(buf_u64(args, 0), i, 0) + st;
 
 /// Surface-to-TIR bridge helper: zero mem.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_zero_mem(m:int, dst:int, n:int) -> int =
   let _0 = w28_sttb_p64(m + w28_sttb_o_st() + 4096, 0, dst) in
@@ -107,6 +133,8 @@ effect(mmap) fn sttb_cstr_s(acc:int, i:int, p:int) -> int = (acc >= 0) ? acc : (
 effect(mmap) fn sttb_cstr_len(p:int, max_l:int) -> int = let r = iterate(sttb_cstr_s, max_l, 0 - 1, p) in (r >= 0) ? r : max_l;
 
 /// Output buffer writer helper: b.
+/// Args: m, ch.
+/// Returns: int result.
 effect(mmap)
 fn out_b(m:int, ch:int) -> int =
   let len = w28_sttb_st_g(m, 16) in
@@ -114,6 +142,7 @@ fn out_b(m:int, ch:int) -> int =
   (w28_sttb_sb(m + w28_sttb_o_out(), len, ch) + w28_sttb_st_s(m, 16, len + 1)) & 0;
 
 /// Output buffer writer helper: slice.
+/// Args: m, src, len.
 effect(mmap)
 fn out_slice(m:int, src:int, len:int) -> int =
   let cur = w28_sttb_st_g(m, 16) in
@@ -122,26 +151,33 @@ fn out_slice(m:int, src:int, len:int) -> int =
   (sttb_copy_n(m + w28_sttb_o_out() + cur, 0, src, 0, len) + w28_sttb_st_s(m, 16, cur + len)) & 0;
 
 /// Output buffer writer helper: pool.
+/// Args: m, off, len.
+/// Returns: int result.
 effect(mmap)
 fn out_pool(m:int, off:int, len:int) -> int =
   out_slice(m, m + o_pool() + off, len);
 
 /// Output buffer writer helper: b2.
+/// Returns: int result.
 effect(mmap)
 fn out_b2(m:int, a:int, b:int) -> int =
   (out_b(m, a) + out_b(m, b)) & 0;
 
 /// Output buffer writer helper: b3.
+/// Returns: int result.
 effect(mmap)
 fn out_b3(m:int, a:int, b:int, c:int) -> int =
   (out_b(m, a) + out_b(m, b) + out_b(m, c)) & 0;
 
 /// Output buffer writer helper: b4.
+/// Returns: int result.
 effect(mmap)
 fn out_b4(m:int, a:int, b:int, c:int, d:int) -> int =
   (out_b2(m, a, b) + out_b2(m, c, d)) & 0;
 
 /// Output buffer writer helper: b6.
+/// Args: m, w0, w1.
+/// Returns: int result.
 effect(mmap)
 fn out_b6(m:int, w0:int, w1:int) -> int =
   (out_b3(m, w0 & 255, (w0 >> 8) & 255, (w0 >> 16) & 255) + out_b3(m, w1 & 255, (w1 >> 8) & 255, (w1 >> 16) & 255)) & 0;
@@ -183,6 +219,7 @@ effect(mmap) fn pool_fmt_i64(m:int, val:int) -> int =
   (_3 + _4) & 0;
 
 /// Surface-to-TIR bridge helper: out i64.
+/// Args: m, val.
 effect(mmap)
 fn w28_sttb_out_i64(m:int, val:int) -> int =
   let _0 = pool_fmt_i64(m, val) in
@@ -190,6 +227,7 @@ fn w28_sttb_out_i64(m:int, val:int) -> int =
 
 // === Pool helpers ===
 /// String/symbol pool helper: copy.
+/// Returns: int result.
 effect(mmap)
 fn pool_copy(m:int, src:int, len:int) -> int =
   let pcur = w28_sttb_st_g(m, 136) in
@@ -200,6 +238,7 @@ fn pool_copy(m:int, src:int, len:int) -> int =
   );
 
 /// String/symbol pool helper: set tmp.
+/// Returns: int result.
 effect(mmap)
 fn pool_set_tmp(m:int, tid:int) -> int =
   let pcur = w28_sttb_st_g(m, 136) in
@@ -211,6 +250,7 @@ fn pool_set_tmp(m:int, tid:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 /// Output buffer writer helper: tmp decl open.
+/// Returns: int result.
 effect(mmap)
 fn out_tmp_decl_open(m:int, tid:int) -> int =
   // "let _t<tid>: i64 = "
@@ -219,6 +259,7 @@ fn out_tmp_decl_open(m:int, tid:int) -> int =
   (_0 + _1) & 0;
 
 /// Output buffer writer helper: tmp decl f32.
+/// Returns: int result.
 effect(mmap)
 fn out_tmp_decl_f32(m:int, tid:int) -> int =
   // "let _t<tid>: f32 = "
@@ -228,6 +269,8 @@ fn out_tmp_decl_f32(m:int, tid:int) -> int =
 
 // f32 struct-field registry in o_f32f() (count stored in st+248)
 /// Table append helper: f32 field.
+/// Args: m, qh.
+/// Returns: int result.
 effect(mmap)
 fn add_f32_field(m:int, qh:int) -> int =
   let n = w28_sttb_st_g(m, 248) in
@@ -237,6 +280,7 @@ fn add_f32_field(m:int, qh:int) -> int =
   );
 
 /// Predicate helper checking f32 field s.
+/// Returns: int result.
 effect(mmap)
 fn is_f32_field_s(res:int, i:int, m:int) -> int =
   (res != 0 || i >= w28_sttb_st_g(m, 248)) ? res : (
@@ -244,6 +288,8 @@ fn is_f32_field_s(res:int, i:int, m:int) -> int =
   );
 
 /// Predicate helper checking f32 field.
+/// Args: m, qh.
+/// Returns: int result.
 effect(mmap)
 fn is_f32_field(m:int, qh:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, qh) in
@@ -251,6 +297,7 @@ fn is_f32_field(m:int, qh:int) -> int =
 
 // === Hashing ===
 /// Surface-to-TIR bridge internal helper: fnv byte.
+/// Returns: int result.
 effect(mmap)
 fn fnv_byte(h:int, b:int) -> int = (h ^ (b & 255)) * 1099511628211;
 
@@ -260,6 +307,7 @@ fn hash_slice_s(h:int, i:int, args:int) -> int =
   fnv_byte(h, w28_sttb_ub(buf_u64(args, 0), i));
 
 /// Surface-to-TIR bridge helper: hash slice.
+/// Args: m, ptr, len.
 effect(mmap)
 fn w28_sttb_hash_slice(m:int, ptr:int, len:int) -> int =
   let _0 = w28_sttb_p64(m + w28_sttb_o_st() + 4160, 0, ptr) in
@@ -332,6 +380,7 @@ effect(mmap) fn is_kw_while_bounded(p:int, l:int) -> int =
 
 // === Symbol tables: enums & slices ===
 /// Table append helper: enum.
+/// Returns: int result.
 effect(mmap)
 fn add_enum(m:int, qh:int, sh:int, val:int) -> int =
   let n = w28_sttb_st_g(m, 32) in
@@ -342,6 +391,7 @@ fn add_enum(m:int, qh:int, sh:int, val:int) -> int =
   );
 
 /// Search helper: enum qual s.
+/// Returns: int result.
 effect(mmap)
 fn find_enum_qual_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 32)) ? res : (
@@ -350,6 +400,7 @@ fn find_enum_qual_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: enum short s.
+/// Returns: int result.
 effect(mmap)
 fn find_enum_short_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 32)) ? res : (
@@ -358,12 +409,14 @@ fn find_enum_short_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: enum qual.
+/// Returns: int result.
 effect(mmap)
 fn find_enum_qual(m:int, h:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, h) in
   iterate(find_enum_qual_s, w28_sttb_st_g(m, 32), (0 - 1) + (_0 & 0), m);
 
 /// Search helper: enum short.
+/// Returns: int result.
 effect(mmap)
 fn find_enum_short(m:int, h:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, h) in
@@ -380,6 +433,7 @@ fn add_slice(m:int, h:int, slen:int) -> int =
   );
 
 /// Search helper: slice s.
+/// Returns: int result; caller preserves buffer bounds.
 effect(mmap)
 fn find_slice_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= w28_sttb_st_g(m, 40)) ? res : (
@@ -388,6 +442,7 @@ fn find_slice_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: slice.
+/// Returns: int result; caller preserves buffer bounds.
 effect(mmap)
 fn find_slice(m:int, h:int) -> int =
   let _0 = w28_sttb_st_s(m, 80, h) in
@@ -398,9 +453,12 @@ fn find_slice(m:int, h:int) -> int =
 /// Surface-to-TIR bridge helper: is digit.
 /// Surface-to-TIR bridge helper: is id0.
 /// Surface-to-TIR bridge helper: is id.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w28_sttb_is_id(c:int) -> int = (bslice_is_alpha_us(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 /// Surface-to-TIR bridge helper: skip line s.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_skip_line_s(st:int, _i:int, m:int) -> int =
   let p = w28_sttb_st_g(m, 8) in
@@ -410,6 +468,8 @@ fn w28_sttb_skip_line_s(st:int, _i:int, m:int) -> int =
   (let _0 = w28_sttb_st_s(m, 8, p + 1) in 0 + _0);
 
 /// Surface-to-TIR bridge helper: skip ws s.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_skip_ws_s(st:int, _i:int, m:int) -> int =
   let p = w28_sttb_st_g(m, 8) in
@@ -424,11 +484,15 @@ fn w28_sttb_skip_ws_s(st:int, _i:int, m:int) -> int =
   ) : 1;
 
 /// Surface-to-TIR bridge helper: skip ws.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_skip_ws(m:int) -> int =
   iterate(w28_sttb_skip_ws_s, 4096, 0, m) & 0;
 
 /// Surface-to-TIR bridge helper: peek c.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_peek_c(m:int) -> int =
   let _0 = w28_sttb_skip_ws(m) in
@@ -436,6 +500,7 @@ fn w28_sttb_peek_c(m:int) -> int =
   (p >= w28_sttb_st_g(m, 0)) ? 0 : w28_sttb_ub(m, p + (_0 & 0));
 
 /// Surface-to-TIR bridge internal helper: peek c at.
+/// Returns: int result.
 effect(mmap)
 fn peek_c_at(m:int, off:int) -> int =
   let _0 = w28_sttb_skip_ws(m) in
@@ -443,12 +508,15 @@ fn peek_c_at(m:int, off:int) -> int =
   (p >= w28_sttb_st_g(m, 0)) ? 0 : w28_sttb_ub(m, p + (_0 & 0));
 
 /// Surface-to-TIR bridge helper: expect c.
+/// Args: m, ch.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_expect_c(m:int, ch:int) -> int =
   let c = w28_sttb_peek_c(m) in
   (c == ch) ? w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) : fail_err(m, 32);
 
 /// Surface-to-TIR bridge helper: read id s.
+/// Args: st, _i, m.
 effect(mmap)
 fn w28_sttb_read_id_s(st:int, _i:int, m:int) -> int =
   let p = w28_sttb_st_g(m, 8) in
@@ -456,6 +524,7 @@ fn w28_sttb_read_id_s(st:int, _i:int, m:int) -> int =
   (let _0 = w28_sttb_st_s(m, 8, p + 1) in 0 + _0);
 
 /// Surface-to-TIR bridge helper: read id.
+/// Args: m.
 effect(mmap)
 fn w28_sttb_read_id(m:int) -> int =
   let _0 = w28_sttb_skip_ws(m) in
@@ -500,6 +569,7 @@ effect(mmap) fn w28_sttb_read_int(m:int) -> int =
 // Returns 0 on OK (atom in st+144 off, st+152 len in expr_pool), or 1 on error.
 
 /// Surface-to-TIR bridge internal helper: alloc tmp.
+/// Returns: int result.
 effect(mmap)
 fn alloc_tmp(m:int) -> int =
   let t = w28_sttb_st_g(m, 48) in
@@ -512,15 +582,18 @@ fn alloc_tmp(m:int) -> int =
 // Only folds provably-i64 literals (and _tN temps for algebraic identities),
 // so ptr type-checking (rc=21) is preserved identically.
 /// Return arena offset pointer for opt no.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_opt_no() -> int = 2905000;
 
 /// String/symbol pool helper: is tmp.
+/// Returns: int result.
 effect(mmap)
 fn pool_is_tmp(m:int, off:int, len:int) -> int =
   (len >= 3 && w28_sttb_ub(m + o_pool() + off, 0) == 95 && w28_sttb_ub(m + o_pool() + off, 1) == 116 &&
    bslice_is_digit(w28_sttb_ub(m + o_pool() + off, 2)) != 0) ? 1 : 0;
 
 /// String/symbol pool helper: accumulate one decimal digit in the negative domain with overflow guard.
+/// Returns: int result.
 effect(mmap)
 fn pool_parse_i64_s(st:int, i:int, m:int) -> int =
   (st < 0) ? st : (
@@ -558,11 +631,17 @@ fn try_parse_pool_i64(m:int, off:int, len:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: can fold bin.
+/// Args: op_kind, rv.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn can_fold_bin(op_kind:int, rv:int) -> int =
   (op_kind == 7 || op_kind == 8) ? ((rv >= 0 && rv < 63) ? 1 : 0) :
   (op_kind == 13 || op_kind == 14) ? ((rv != 0 && rv != (0 - 1)) ? 1 : 0) : 1;
 
 /// Surface-to-TIR bridge internal helper: eval fold bin.
+/// Args: lv, rv, op_kind.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn eval_fold_bin(lv:int, rv:int, op_kind:int) -> int =
   (op_kind == 1) ? (lv + rv) :
   (op_kind == 2) ? (lv - rv) :
@@ -589,6 +668,7 @@ fn pool_copy_slice(m:int, off:int, len:int) -> int =
   (_0 + _1 + _2) & 0;
 
 /// TIR emitter helper: bin tmp raw.
+/// Returns: int result.
 effect(mmap)
 fn emit_bin_tmp_raw(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
   // op_kind: 1=+, 2=-, 3=*, 4=&, 5=|, 6=^, 7=<<, 8=>>, 9===, 10=!=, 11=<, 12=>, 13=/, 14=%
@@ -616,6 +696,7 @@ fn emit_bin_tmp_raw(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) 
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
 
 /// TIR emitter helper: bin tmp.
+/// Returns: int result.
 effect(mmap)
 fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
   (buf_u64(m + o_opt_no(), 0) != 0) ? emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen) : (
@@ -656,10 +737,12 @@ fn w28_sttb_str_pack(slot:int, ptr:int, len:int, cap:int) -> int =
   );
 
 /// Return the base pointer of a packed str slice slot.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w28_sttb_str_ptr(slot:int) -> int =
   (slot <= 0) ? 0 : buf_u64(slot, 0);
 
 /// Return the byte length of a packed str slice slot.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn w28_sttb_str_len(slot:int) -> int =
   (slot <= 0) ? (0 - 1) : buf_u64(slot, 8);
 
@@ -701,6 +784,7 @@ effect(mmap) fn is_kw_str_eq(p:int, l:int) -> int = (l == 6 && w28_sttb_ub(p, 0)
 
 // Struct field registry: st+256 = count
 /// Register a struct (struct_hash, field_hash) pair in the field table.
+/// Returns: int result.
 effect(mmap)
 fn add_sfield(m:int, sh:int, fh:int) -> int =
   let n = w28_sttb_st_g(m, 256) in
@@ -711,6 +795,7 @@ fn add_sfield(m:int, sh:int, fh:int) -> int =
   );
 
 /// Scan step checking whether a struct field table entry matches.
+/// Returns: int result.
 effect(mmap)
 fn has_sfield_s(res:int, i:int, m:int) -> int =
   (res != 0 || i >= w28_sttb_st_g(m, 256)) ? res : (
@@ -726,6 +811,7 @@ fn has_sfield(m:int, sh:int, fh:int) -> int =
 
 // Struct variable type registry: st+288 = count
 /// Record a struct variable binding (var_hash, type slice, type_hash).
+/// Args: m, vh, toff, tlen, th.
 effect(mmap)
 fn add_svar(m:int, vh:int, toff:int, tlen:int, th:int) -> int =
   let n = w28_sttb_st_g(m, 288) in
@@ -775,6 +861,7 @@ fn find_str_var(m:int, vh:int) -> int =
   iterate(find_str_var_s, w28_sttb_st_g(m, 296), (0 - 1) + (_0 & 0), m);
 
 /// Scan step copying one byte of a bounded string literal into str_data.
+/// Returns: int result.
 effect(mmap)
 fn read_str_lit_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -839,6 +926,8 @@ fn parse_str_eq_arg(m:int, tmp_slot:int) -> int =
   ) : (let _e = fail_err(m, 32) in 0);
 
 /// Lower str_eq(a, b) to constant 1 or 0 via w28_sttb_str_eq.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_str_eq_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -856,6 +945,7 @@ fn parse_str_eq_expr(m:int) -> int =
 
 /// Emit disambiguated struct field read `s.field` as `let _tN: T = get(s, Struct.field);`.
 /// Validate s.field against struct tables and emit get(s, Struct.field).
+/// Returns: int result.
 effect(mmap)
 fn emit_struct_field_read(m:int, p1:int, l1:int, s2:int, l2:int) -> int =
   let vh = w28_sttb_hash_slice(m, p1, l1) in
@@ -882,6 +972,7 @@ fn emit_struct_field_read(m:int, p1:int, l1:int, s2:int, l2:int) -> int =
   );
 
 /// Surface parser helper: atom only.
+/// Returns: int result.
 effect(mmap)
 fn parse_atom_only(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -931,6 +1022,7 @@ fn is_str_var_pool(m:int, off:int, len:int, inum:int) -> int =
   (find_str_var(m, w28_sttb_hash_slice(m, m + o_pool() + off, len)) >= 0) ? 1 : 0;
 
 /// Return operator precedence for simple parenthesized expression lowering.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn spexpr_op_prec(okind:int) -> int =
   (okind == 3 || okind == 13 || okind == 14) ? 6 :
   (okind == 1 || okind == 2) ? 5 :
@@ -941,6 +1033,7 @@ fn spexpr_op_prec(okind:int) -> int =
   (okind >= 9 && okind <= 12) ? 0 : (0 - 1);
 
 /// Push a value entry onto the standalone simple paren-expr value stack.
+/// Returns: int result.
 effect(mmap)
 fn spexpr_push_val(m:int, off:int, len:int, is_num:int, num_val:int) -> int =
   let vsp = buf_u64(m + o_spexpr_st(), 0) in
@@ -953,6 +1046,7 @@ fn spexpr_push_val(m:int, off:int, len:int, is_num:int, num_val:int) -> int =
   );
 
 /// Reduce the top binary operator on the simple paren-expr stacks.
+/// Returns: int result.
 effect(mmap)
 fn spexpr_reduce_top(m:int) -> int =
   let vsp = buf_u64(m + o_spexpr_st(), 0) in
@@ -978,6 +1072,7 @@ fn spexpr_reduce_top(m:int) -> int =
   );
 
 /// Pop and reduce simple paren-expr operators until a matching left paren.
+/// Returns: int result.
 effect(mmap)
 fn spexpr_reduce_lp_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -989,6 +1084,7 @@ fn spexpr_reduce_lp_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Pop and reduce simple paren-expr operators with >= target precedence.
+/// Returns: int result.
 effect(mmap)
 fn spexpr_reduce_prec_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1001,6 +1097,7 @@ fn spexpr_reduce_prec_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Single shunting-yard step for standalone parenthesized simple arguments.
+/// Returns: int result.
 effect(mmap)
 fn spexpr_step(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1077,6 +1174,7 @@ fn spexpr_step(done:int, _i:int, m:int) -> int =
   );
 
 /// Parse a parenthesized arithmetic expression for array indices and f32_* args.
+/// Returns: int result.
 effect(mmap)
 fn parse_simple_paren_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) +
@@ -1100,6 +1198,7 @@ fn parse_simple_paren_expr(m:int) -> int =
   );
 
 /// Surface parser helper: tail loop for left-associative * / % inside simple arg.
+/// Returns: int result.
 effect(mmap)
 fn parse_simple_term_tail(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1118,12 +1217,14 @@ fn parse_simple_term_tail(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: multiplicative term for simple arg (* / % with bounded chain).
+/// Returns: int result.
 effect(mmap)
 fn parse_simple_term(m:int) -> int =
   let _0 = (w28_sttb_peek_c(m) == 40) ? parse_simple_paren_expr(m) : parse_atom_only(m) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_term_tail, 32, _0 & 0, m) & 0);
 
 /// Surface parser helper: tail loop for left-associative + - inside simple arg.
+/// Returns: int result.
 effect(mmap)
 fn parse_simple_arg_tail(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1142,12 +1243,14 @@ fn parse_simple_arg_tail(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: simple arg (supports parenthesized subexpressions and bounded multi-op + - * / %).
+/// Returns: int result.
 effect(mmap)
 fn parse_simple_arg(m:int) -> int =
   let _0 = parse_simple_term(m) in
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (iterate(parse_simple_arg_tail, 32, _0 & 0, m) & 0);
 
 /// Surface parser helper: slice get expr.
+/// Args: m.
 effect(mmap)
 fn parse_slice_get_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1175,6 +1278,8 @@ fn parse_slice_get_expr(m:int) -> int =
   );
 
 /// Surface parser helper: get field expr.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_get_field_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1202,6 +1307,7 @@ fn parse_get_field_expr(m:int) -> int =
   );
 
 /// Surface parser helper: f32 call1.
+/// Returns: int result.
 effect(mmap)
 fn parse_f32_call1(m:int, p1:int, l1:int, ret_f32:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1217,6 +1323,8 @@ fn parse_f32_call1(m:int, p1:int, l1:int, ret_f32:int) -> int =
   );
 
 /// Surface parser helper: f32 call2.
+/// Args: m, p1, l1.
+/// Returns: int result.
 effect(mmap)
 fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1236,6 +1344,7 @@ fn parse_f32_call2(m:int, p1:int, l1:int) -> int =
   );
 
 /// Surface parser helper: primary atom without outer parentheses.
+/// Returns: int result.
 effect(mmap)
 fn parse_primary_atom(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1334,6 +1443,8 @@ fn parse_primary_atom(m:int) -> int =
   );
 
 /// Operator precedence for parenthesized subexpression shunting-yard parser.
+/// Returns: int result.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn pexpr_op_prec(okind:int) -> int =
   (okind == 3 || okind == 13 || okind == 14) ? 6 :
   (okind == 1 || okind == 2) ? 5 :
@@ -1343,6 +1454,8 @@ fn pexpr_op_prec(okind:int) -> int =
   (okind == 5) ? 1 : 0;
 
 /// Push one operand descriptor onto the parenthesized-expression value stack.
+/// Args: m, off, len, inum, ival.
+/// Returns: int result.
 effect(mmap)
 fn pexpr_push_val(m:int, off:int, len:int, inum:int, ival:int) -> int =
   let vsp = buf_u64(m + o_pexpr_st(), 0) in
@@ -1380,6 +1493,7 @@ fn pexpr_reduce_top(m:int) -> int =
   );
 
 /// Reduce operators until matching '(' sentinel (0).
+/// Returns: int result.
 effect(mmap)
 fn pexpr_reduce_lp_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1391,6 +1505,7 @@ fn pexpr_reduce_lp_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Reduce operators with precedence >= min_prec stored at o_pexpr_st()+32.
+/// Returns: int result.
 effect(mmap)
 fn pexpr_reduce_prec_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1403,6 +1518,7 @@ fn pexpr_reduce_prec_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Single iterative step for parenthesized subexpression shunting-yard parsing.
+/// Returns: int result.
 effect(mmap)
 fn pexpr_step(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1478,6 +1594,7 @@ fn pexpr_step(done:int, _i:int, m:int) -> int =
   );
 
 /// Parse an arbitrarily nested parenthesized expression with full operator precedence.
+/// Returns: int result.
 effect(mmap)
 fn parse_paren_expr(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) +
@@ -1501,6 +1618,7 @@ fn parse_paren_expr(m:int) -> int =
   );
 
 /// Surface parser helper: primary (dispatches parenthesized subexpressions iteratively).
+/// Returns: int result.
 effect(mmap)
 fn parse_primary(m:int) -> int =
   (w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1509,6 +1627,7 @@ fn parse_primary(m:int) -> int =
 
 // Precedence level: * (3), / (13), % (14)
 /// Surface parser helper: mul tail.
+/// Returns: int result.
 effect(mmap)
 fn parse_mul_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1527,6 +1646,7 @@ fn parse_mul_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: mul.
+/// Returns: int result.
 effect(mmap)
 fn parse_mul(m:int) -> int =
   let _0 = parse_primary(m) in
@@ -1534,6 +1654,8 @@ fn parse_mul(m:int) -> int =
 
 // Precedence level: + (1), - (2)
 /// Surface parser helper: add tail.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_add_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1552,6 +1674,8 @@ fn parse_add_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: add.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_add(m:int) -> int =
   let _0 = parse_mul(m) in
@@ -1559,6 +1683,8 @@ fn parse_add(m:int) -> int =
 
 // Precedence level: << (7), >> (8)
 /// Surface parser helper: shift tail.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_shift_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1578,6 +1704,8 @@ fn parse_shift_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: shift.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_shift(m:int) -> int =
   let _0 = parse_add(m) in
@@ -1585,6 +1713,8 @@ fn parse_shift(m:int) -> int =
 
 // Precedence level: & (4)
 /// Surface parser helper: and tail.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_and_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1602,6 +1732,8 @@ fn parse_and_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: and.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_and(m:int) -> int =
   let _0 = parse_shift(m) in
@@ -1609,6 +1741,8 @@ fn parse_and(m:int) -> int =
 
 // Precedence level: ^ (6)
 /// Surface parser helper: xor tail.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_xor_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1626,6 +1760,8 @@ fn parse_xor_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: xor.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_xor(m:int) -> int =
   let _0 = parse_and(m) in
@@ -1633,6 +1769,8 @@ fn parse_xor(m:int) -> int =
 
 // Precedence level: | (5)
 /// Surface parser helper: or tail.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_or_tail(st:int, _i:int, m:int) -> int =
   (st != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -1650,6 +1788,8 @@ fn parse_or_tail(st:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: or.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn parse_or(m:int) -> int =
   let _0 = parse_xor(m) in
@@ -1713,6 +1853,7 @@ fn try_parse_str_cmp(m:int) -> int =
 
 // Precedence level: == (9), != (10), < (11), > (12)
 /// Surface parser helper: expr cmp.
+/// Returns: int result.
 effect(mmap)
 fn parse_expr_cmp(m:int) -> int =
   let sc = try_parse_str_cmp(m) in
@@ -1746,6 +1887,7 @@ fn parse_expr_cmp(m:int) -> int =
 
 // === Statement Parser (factored into small helpers for S4 emitter budget) ===
 /// Statement lowering helper: let.
+/// Returns: int result.
 effect(mmap)
 fn stmt_let(m:int) -> int =
   let _lv = w28_sttb_read_id(m) in
@@ -1852,6 +1994,7 @@ fn stmt_slice_set(m:int) -> int =
   );
 
 /// Statement lowering helper: set.
+/// Returns: int result.
 effect(mmap)
 fn stmt_set(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1872,6 +2015,7 @@ fn stmt_set(m:int) -> int =
   0 + ((_0 + _1 + _2 + _l2 + _3 + _l3 + _4 + _5 + _6 + _7) & 0);
 
 /// Statement lowering helper: for.
+/// Returns: int result.
 effect(mmap)
 fn stmt_for(m:int) -> int =
   (w28_sttb_peek_c(m) == 40) ? (
@@ -1910,6 +2054,7 @@ fn stmt_for(m:int) -> int =
   );
 
 /// Statement lowering helper: while bounded.
+/// Returns: int result.
 effect(mmap)
 fn stmt_while_bounded(m:int) -> int =
   let _0 = w28_sttb_expect_c(m, 40) in
@@ -1926,6 +2071,7 @@ fn stmt_while_bounded(m:int) -> int =
   );
 
 /// Statement lowering helper: struct field assignment `s.field = expr;`.
+/// Returns: int result.
 effect(mmap)
 fn stmt_field_set(m:int, p1:int, l1:int) -> int =
   let vh = w28_sttb_hash_slice(m, p1, l1) in
@@ -1977,6 +2123,7 @@ fn stmt_index_set(m:int, p1:int, l1:int) -> int =
   );
 
 /// Statement lowering helper: close brace.
+/// Returns: int result.
 effect(mmap)
 fn stmt_close_brace(m:int) -> int =
   let _0 = w28_sttb_st_s(m, 8, w28_sttb_st_g(m, 8) + 1) in
@@ -1999,6 +2146,7 @@ fn stmt_close_brace(m:int) -> int =
   );
 
 /// Surface-to-TIR bridge helper: parse stmt s.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -2061,6 +2209,7 @@ fn w28_sttb_parse_stmt_s(done:int, _i:int, m:int) -> int =
 
 // === Top-level parsers: enum, struct, fn ===
 /// Surface parser helper: enum body s.
+/// Returns: int result.
 effect(mmap)
 fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -2088,6 +2237,7 @@ fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface parser helper: enum.
+/// Returns: int result.
 effect(mmap)
 fn parse_enum(m:int) -> int =
   let _ln = w28_sttb_read_id(m) in
@@ -2098,6 +2248,8 @@ fn parse_enum(m:int) -> int =
   _2 & 0;
 
 /// Surface parser helper: struct body s.
+/// Args: done, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn parse_struct_body_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -2128,6 +2280,8 @@ fn parse_struct_body_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface-to-TIR bridge helper: parse struct.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_parse_struct(m:int) -> int =
   let _ln = w28_sttb_read_id(m) in let ns = w28_sttb_st_g(m, 88) in let nl = w28_sttb_st_g(m, 96) in
@@ -2138,6 +2292,8 @@ fn w28_sttb_parse_struct(m:int) -> int =
   _2 & 0;
 
 /// Surface-to-TIR bridge helper: parse top s.
+/// Args: done, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_parse_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || w28_sttb_st_g(m, 24) != 0) ? 1 : (
@@ -2163,6 +2319,8 @@ fn w28_sttb_parse_top_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: lower buf.
+/// Args: m, slen.
+/// Returns: int result.
 effect(mmap)
 fn lower_buf(m:int, slen:int) -> int =
   let _0 = w28_sttb_zero_mem(m, m + w28_sttb_o_st(), 512) in
@@ -2179,36 +2337,52 @@ fn lower_buf(m:int, slen:int) -> int =
 //   37 = E_CALL_DEPTH (recursion / call nesting depth >= 16)
 
 /// Return arena offset pointer for merged.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_merged() -> int = 1048576;
 /// Return arena offset pointer for tmp rd.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_tmp_rd() -> int = 1310720;
 /// Return arena offset pointer for mpool.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_mpool() -> int = 1572864;
 /// Return arena offset pointer for mods.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_mods() -> int = 2621440;
 /// Return arena offset pointer for istk.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_istk() -> int = 2625536;
 /// Return arena offset pointer for fns.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_fns() -> int = 3000000; // 64 * 576B: up to 16 params; name span at 560/568
 /// Return arena offset pointer for cstk.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_cstk() -> int = 2646016;
 /// Return arena offset pointer for vty.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_vty() -> int = 2654208;
 /// Return arena offset pointer for loc.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_loc() -> int = 2662400;
 /// Return arena offset pointer for p2st.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_p2st() -> int = 2670592;
 /// Return arena offset pointer for lbuf.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_lbuf() -> int = 2678784;
 /// Return arena offset pointer for p2str.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_p2str() -> int = 2809856;
 /// Return arena offset pointer for fslen.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_fslen() -> int = 3100000; // 64 * 128B: slice param len[0..15] per fn
 /// Return arena offset pointer for call argument offsets (16 * 8B).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_call_ao() -> int = 3110000;
 /// Return arena offset pointer for call argument lengths (16 * 8B).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_call_al() -> int = 3112000;
 /// Return arena offset pointer for f32f.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_f32f() -> int = 2904096;  // 64 * 8B: hashes of Struct.field with type f32
 
 /// Pass-2 lowering helper: g.
@@ -2221,6 +2395,8 @@ effect(mmap) fn p2_err(m:int, code:int) -> int =
 
 // Emit helpers into src_buf (m + 0..262143)
 /// Source buffer cursor helper: b.
+/// Args: m, ch.
+/// Returns: int result.
 effect(mmap)
 fn src_b(m:int, ch:int) -> int =
   let len = p2_g(m, 64) in
@@ -2228,6 +2404,7 @@ fn src_b(m:int, ch:int) -> int =
   (w28_sttb_sb(m, len, ch) + p2_s(m, 64, len + 1)) & 0;
 
 /// Source buffer cursor helper: slice.
+/// Args: m, src, len.
 effect(mmap)
 fn src_slice(m:int, src:int, len:int) -> int =
   let cur = p2_g(m, 64) in
@@ -2243,6 +2420,7 @@ effect(mmap) fn src_b3(m:int, a:int, b:int, c:int) -> int = (src_b2(m, a, b) + s
 effect(mmap) fn src_b4(m:int, a:int, b:int, c:int, d:int) -> int = (src_b2(m, a, b) + src_b2(m, c, d)) & 0;
 
 /// Pass-2 lowering helper: fmt step.
+/// Returns: int result.
 effect(mmap)
 fn p2_fmt_step(st:int, _i:int, m:int) -> int =
   let v = p2_g(m, 480) in
@@ -2255,6 +2433,7 @@ fn p2_fmt_step(st:int, _i:int, m:int) -> int =
   );
 
 /// Pass-2 lowering helper: fmt rev.
+/// Returns: int result.
 effect(mmap)
 fn p2_fmt_rev(st:int, i:int, m:int) -> int =
   let cnt = p2_g(m, 488) in
@@ -2263,6 +2442,7 @@ fn p2_fmt_rev(st:int, i:int, m:int) -> int =
   );
 
 /// Source buffer cursor helper: i64.
+/// Args: m, val.
 effect(mmap)
 fn src_i64(m:int, val:int) -> int =
   let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
@@ -2271,6 +2451,7 @@ fn src_i64(m:int, val:int) -> int =
 
 // Emit into merged_buf (m + o_merged())
 /// Surface-to-TIR bridge internal helper: mrg b.
+/// Returns: int result.
 effect(mmap)
 fn mrg_b(m:int, ch:int) -> int =
   let len = p2_g(m, 24) in
@@ -2298,11 +2479,14 @@ effect(mmap) fn is_kw_main_fn(p:int, l:int) -> int =
 // Phase 6H: cstr_len migrated to std/slice.gs::bslice_cstr_len
 
 /// Search helper: last slash s.
+/// Args: res, i, args.
+/// Returns: int result.
 effect(mmap)
 fn find_last_slash_s(res:int, i:int, args:int) -> int =
   (w28_sttb_ub(buf_u64(args, 0), i) == 47) ? i : res;
 
 /// Surface-to-TIR bridge internal helper: compute dir.
+/// Returns: int result.
 effect(mmap)
 fn compute_dir(m:int, path_p:int, path_l:int) -> int =
   let _0 = w28_sttb_p64(m + o_p2st() + 1056, 0, path_p) in
@@ -2316,6 +2500,7 @@ fn compute_dir(m:int, path_p:int, path_l:int) -> int =
 
 // Module table helpers
 /// Search helper: mod s.
+/// Returns: int result.
 effect(mmap)
 fn find_mod_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= p2_g(m, 8)) ? res : (
@@ -2323,12 +2508,14 @@ fn find_mod_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: mod.
+/// Returns: int result.
 effect(mmap)
 fn find_mod(m:int, h:int) -> int =
   let _0 = p2_s(m, 144, h) in
   iterate(find_mod_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m);
 
 /// Surface-to-TIR bridge internal helper: load mod file.
+/// Returns: int result.
 effect(openat, read, close, mmap)
 fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
   let h = w28_sttb_hash_slice(m, path_p, path_l) in
@@ -2364,6 +2551,8 @@ fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
 
 // Pass 1/2 lexer on arbitrary buffer (base in +136, pos in +88, end in +96)
 /// Pass-2 lowering helper: skip line s.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn p2_skip_line_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2373,6 +2562,8 @@ fn p2_skip_line_s(st:int, _i:int, m:int) -> int =
   (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
 
 /// Pass-2 lowering helper: skip ws s.
+/// Args: st, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn p2_skip_ws_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2388,10 +2579,14 @@ fn p2_skip_ws_s(st:int, _i:int, m:int) -> int =
   ) : 1;
 
 /// Pass-2 lowering helper: skip ws.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn p2_skip_ws(m:int) -> int = iterate(p2_skip_ws_s, 4096, 0, m) & 0;
 
 /// Pass-2 lowering helper: peek.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn p2_peek(m:int) -> int =
   let _0 = p2_skip_ws(m) in
@@ -2399,6 +2594,7 @@ fn p2_peek(m:int) -> int =
   (p >= p2_g(m, 96)) ? 0 : w28_sttb_ub(p2_g(m, 136), p + (_0 & 0));
 
 /// Pass-2 lowering helper: read id s.
+/// Args: st, _i, m.
 effect(mmap)
 fn p2_read_id_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2406,6 +2602,7 @@ fn p2_read_id_s(st:int, _i:int, m:int) -> int =
   (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
 
 /// Pass-2 lowering helper: read id.
+/// Args: m.
 effect(mmap)
 fn p2_read_id(m:int) -> int =
   let _0 = p2_skip_ws(m) in
@@ -2420,6 +2617,7 @@ fn p2_read_id(m:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: read qstr s.
+/// Returns: int result.
 effect(mmap)
 fn read_qstr_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2428,6 +2626,8 @@ fn read_qstr_s(st:int, _i:int, m:int) -> int =
   (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
 
 /// Surface-to-TIR bridge internal helper: istk push.
+/// Args: m, mi.
+/// Returns: int result.
 effect(mmap)
 fn istk_push(m:int, mi:int) -> int =
   let md = m + o_mods() + mi * 64 in
@@ -2445,6 +2645,8 @@ fn istk_push(m:int, mi:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: join rel path.
+/// Args: m, mi, rel_p, rel_l.
+/// Returns: int result.
 effect(mmap)
 fn join_rel_path(m:int, mi:int, rel_p:int, rel_l:int) -> int =
   let md = m + o_mods() + mi * 64 in
@@ -2467,6 +2669,7 @@ fn join_rel_path(m:int, mi:int, rel_p:int, rel_l:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: resolve imports step.
+/// Returns: int result.
 effect(openat, read, close, mmap)
 fn resolve_imports_step(done:int, _i:int, m:int) -> int =
   let sp = p2_g(m, 32) in
@@ -2511,6 +2714,7 @@ fn resolve_imports_step(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: resolve imports.
+/// Returns: int result.
 effect(openat, read, close, mmap)
 fn resolve_imports(m:int, root_path:int) -> int =
   let _0 = w28_sttb_zero_mem(m, m + o_p2st(), 640) in
@@ -2528,6 +2732,7 @@ fn resolve_imports(m:int, root_path:int) -> int =
 // Type codes: 1=int/i64, 2=ptr/slice, 3=f32
 
 /// Iterate step advancing past a balanced parenthesized parameter list.
+/// Returns: int result.
 effect(mmap)
 fn p2_skip_nom_params_s(st:int, _i:int, m:int) -> int =
   let done = st & 1 in
@@ -2542,6 +2747,8 @@ fn p2_skip_nom_params_s(st:int, _i:int, m:int) -> int =
   );
 
 /// Iterate step advancing to the opening brace of a function body.
+/// Args: done, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn p2_skip_to_lbrace_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 88) >= p2_g(m, 96)) ? 1 : (
@@ -2550,12 +2757,16 @@ fn p2_skip_to_lbrace_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Arena offset storing declared top-level nominal type count.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_nom_cnt() -> int = 3559992;
 /// Arena offset storing declared top-level nominal type name spans (128 * 16B).
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_nom_tbl() -> int = 3560000;
 /// Arena offset saving candidate type token offset during nominal lookup.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_nom_off() -> int = 3559976;
 /// Arena offset saving candidate type token length during nominal lookup.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_nom_len() -> int = 3559984;
 
 /// Returns 1 when token (p, l) matches an explicit supported builtin type name.
@@ -2565,6 +2776,7 @@ fn p2_is_builtin_type(p:int, l:int) -> int =
    is_kw_ptr(p, l) != 0 || is_kw_slice(p, l) != 0 || is_kw_str(p, l) != 0) ? 1 : 0;
 
 /// Iterate step matching a saved type token against declared nominal struct/enum names.
+/// Returns: int result.
 effect(mmap)
 fn p2_match_nom_s(found:int, i:int, m:int) -> int =
   (found != 0) ? found : (
@@ -2589,6 +2801,7 @@ fn p2_is_valid_helper_type(m:int, off:int, len:int) -> int =
   );
 
 /// Iterate step pre-scanning top-level struct/enum declarations for forward nominal resolution.
+/// Returns: int result.
 effect(mmap)
 fn p2_collect_nom_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -2634,6 +2847,8 @@ fn parse_type_code(p:int, l:int) -> int =
   (is_kw_f32(p, l) != 0) ? 3 : 1;
 
 /// Search helper: fn s.
+/// Args: res, i, m.
+/// Returns: int result.
 effect(mmap)
 fn find_fn_s(res:int, i:int, m:int) -> int =
   (res >= 0 || i >= p2_g(m, 40)) ? res : (
@@ -2641,12 +2856,14 @@ fn find_fn_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: fn.
+/// Returns: int result.
 effect(mmap)
 fn find_fn(m:int, h:int) -> int =
   let _0 = p2_s(m, 144, h) in
   iterate(find_fn_s, p2_g(m, 40), (0 - 1) + (_0 & 0), m);
 
 /// Table append helper: vty.
+/// Returns: int result.
 effect(mmap)
 fn add_vty(m:int, cid:int, h:int, ty:int) -> int =
   let n = p2_g(m, 48) in
@@ -2657,6 +2874,8 @@ fn add_vty(m:int, cid:int, h:int, ty:int) -> int =
   );
 
 /// Search helper: vty s.
+/// Args: res, i, m.
+/// Returns: int result.
 effect(mmap)
 fn find_vty_s(res:int, i:int, m:int) -> int =
   (res > 0 || i >= p2_g(m, 48)) ? res : (
@@ -2665,6 +2884,7 @@ fn find_vty_s(res:int, i:int, m:int) -> int =
   );
 
 /// Search helper: vty.
+/// Returns: int result.
 effect(mmap)
 fn find_vty(m:int, cid:int, h:int) -> int =
   let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
@@ -2672,6 +2892,7 @@ fn find_vty(m:int, cid:int, h:int) -> int =
   (r > 0) ? r : 0;
 
 /// Table append helper: loc.
+/// Returns: int result.
 effect(mmap)
 fn add_loc(m:int, cid:int, h:int) -> int =
   let n = p2_g(m, 56) in
@@ -2682,6 +2903,7 @@ fn add_loc(m:int, cid:int, h:int) -> int =
   );
 
 /// Predicate helper checking loc s.
+/// Returns: int result.
 effect(mmap)
 fn is_loc_s(res:int, i:int, m:int) -> int =
   (res != 0 || i >= p2_g(m, 56)) ? res : (
@@ -2690,12 +2912,15 @@ fn is_loc_s(res:int, i:int, m:int) -> int =
   );
 
 /// Predicate helper checking loc.
+/// Returns: int result.
 effect(mmap)
 fn is_loc(m:int, cid:int, h:int) -> int =
   let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
   iterate(is_loc_s, p2_g(m, 56), 0 + (_0 & 0), m);
 
 /// Surface-to-TIR bridge internal helper: skip braces s.
+/// Args: done, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn skip_braces_s(done:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2716,6 +2941,7 @@ fn skip_braces_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Pass-2 lowering helper: read int s.
+/// Args: st, _i, m.
 effect(mmap)
 fn p2_read_int_s(st:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2726,6 +2952,7 @@ fn p2_read_int_s(st:int, _i:int, m:int) -> int =
   );
 
 /// Pass-2 lowering helper: parse fn params s.
+/// Returns: int result.
 effect(mmap)
 fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -2782,6 +3009,8 @@ effect(mmap) fn p2_duplicate_helper_s(seen:int, i:int, m:int) -> int =
   );
 
 /// Pass-2 lowering helper: reg top fn.
+/// Args: m.
+/// Returns: int result.
 effect(mmap)
 fn p2_reg_top_fn(m:int) -> int =
   let _ln = p2_read_id(m) in
@@ -2839,6 +3068,8 @@ fn p2_reg_top_fn(m:int) -> int =
   );
 
 /// Pass-2 lowering helper: collect top s.
+/// Args: done, _i, m.
+/// Returns: int result.
 effect(mmap)
 fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -2870,6 +3101,7 @@ fn emit_hyg_id(m:int, cid:int, ptr:int, len:int) -> int =
   ) : src_slice(m, ptr, len);
 
 /// Pass-2 lowering helper: read arg s.
+/// Returns: int result.
 effect(mmap)
 fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2885,6 +3117,7 @@ fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: infer arg type.
+/// Returns: int result.
 effect(mmap)
 fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
   let save_b = p2_g(m, 136) in
@@ -2910,6 +3143,7 @@ fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
   ty + ((_0 + _1) & 0);
 
 /// TIR emitter helper: rewritten span s.
+/// Returns: int result.
 effect(mmap)
 fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
   let p = p2_g(m, 88) in
@@ -2932,6 +3166,7 @@ fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
   );
 
 /// TIR emitter helper: rewritten span.
+/// Returns: int result.
 effect(mmap)
 fn emit_rewritten_span(m:int, cid:int, ptr:int, len:int) -> int =
   let w28_sttb_sb = p2_g(m, 136) in let sp = p2_g(m, 88) in let se = p2_g(m, 96) in let sc = p2_g(m, 200) in
@@ -2941,6 +3176,8 @@ fn emit_rewritten_span(m:int, cid:int, ptr:int, len:int) -> int =
   (_1 + _2) & 0;
 
 /// Line buffer helper: b.
+/// Args: m, sp, ch.
+/// Returns: int result.
 effect(mmap)
 fn lbuf_b(m:int, sp:int, ch:int) -> int =
   let len = p2_g(m, 448) in
@@ -2948,6 +3185,7 @@ fn lbuf_b(m:int, sp:int, ch:int) -> int =
   (w28_sttb_sb(m + o_lbuf() + sp * 4096, len, ch) + p2_s(m, 448, len + 1)) & 0;
 
 /// Line buffer helper: slice.
+/// Args: m, sp, ptr, len.
 effect(mmap)
 fn lbuf_slice(m:int, sp:int, ptr:int, len:int) -> int =
   let cur = p2_g(m, 448) in
@@ -2956,6 +3194,7 @@ fn lbuf_slice(m:int, sp:int, ptr:int, len:int) -> int =
   (sttb_copy_n(m + o_lbuf() + sp * 4096 + cur, 0, ptr, 0, len) + p2_s(m, 448, cur + len)) & 0;
 
 /// Line buffer helper: fmt rev.
+/// Returns: int result.
 effect(mmap)
 fn lbuf_fmt_rev(st:int, i:int, m:int) -> int =
   let cnt = p2_g(m, 488) in
@@ -2965,6 +3204,7 @@ fn lbuf_fmt_rev(st:int, i:int, m:int) -> int =
   );
 
 /// Line buffer helper: i64.
+/// Args: m, sp, val.
 effect(mmap)
 fn lbuf_i64(m:int, sp:int, val:int) -> int =
   let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
@@ -2972,6 +3212,7 @@ fn lbuf_i64(m:int, sp:int, val:int) -> int =
   iterate(lbuf_fmt_rev, p2_g(m, 488), (_1 + (sp & 0)) & 0, m) & 0;
 
 /// Line buffer helper: hyg id.
+/// Args: m, sp, cid, ptr, len.
 effect(mmap)
 fn lbuf_hyg_id(m:int, sp:int, cid:int, ptr:int, len:int) -> int =
   let h = w28_sttb_hash_slice(m, ptr, len) in
@@ -2980,6 +3221,7 @@ fn lbuf_hyg_id(m:int, sp:int, cid:int, ptr:int, len:int) -> int =
   ) : lbuf_slice(m, sp, ptr, len);
 
 /// Surface parser helper: call args s.
+/// Returns: int result.
 effect(mmap)
 fn parse_call_args_s(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -3002,6 +3244,7 @@ fn parse_call_args_s(done:int, _i:int, m:int) -> int =
   );
 
 /// TIR emitter helper: param bind s.
+/// Returns: int result.
 effect(mmap)
 fn emit_param_bind_s(done:int, i:int, m:int) -> int =
   let fi = p2_g(m, 184) in
@@ -3034,6 +3277,7 @@ fn emit_param_bind_s(done:int, i:int, m:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: push call frame.
+/// Returns: int result.
 effect(mmap)
 fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
   let sp = p2_g(m, 80) in
@@ -3075,6 +3319,8 @@ fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
   );
 
 /// Surface-to-TIR bridge internal helper: flush lbuf.
+/// Args: m, sp.
+/// Returns: int result.
 effect(mmap)
 fn flush_lbuf(m:int, sp:int) -> int =
   let len = p2_g(m, 448) in
@@ -3083,6 +3329,7 @@ fn flush_lbuf(m:int, sp:int) -> int =
   (_0 + _1) & 0;
 
 /// Surface-to-TIR bridge internal helper: flush callee return.
+/// Args: m, sp, cid.
 effect(mmap)
 fn flush_callee_return(m:int, sp:int, cid:int) -> int =
   let len = p2_g(m, 448) in
@@ -3156,6 +3403,7 @@ fn expand_id_tok(m:int, sp:int, cid:int) -> int =
   (lbuf_hyg_id(m, sp, cid, ip, idl) & 0);
 
 /// Surface-to-TIR bridge internal helper: pop call frame.
+/// Returns: int result.
 effect(mmap)
 fn pop_call_frame(m:int, sp:int) -> int =
   let _fl = flush_lbuf(m, sp) in
@@ -3167,6 +3415,7 @@ fn pop_call_frame(m:int, sp:int) -> int =
   (_fl + _rs) & 0;
 
 /// Macro/expression expansion helper: body step.
+/// Returns: int result.
 effect(mmap)
 fn expand_body_step(done:int, _i:int, m:int) -> int =
   (done != 0 || p2_g(m, 0) != 0) ? 1 : (
@@ -3212,6 +3461,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
   );
 
 /// Macro/expression expansion helper: merged to src.
+/// Returns: int result.
 effect(mmap)
 fn expand_merged_to_src(m:int) -> int =
   let mlen = p2_g(m, 24) in
@@ -3243,12 +3493,16 @@ fn expand_merged_to_src(m:int) -> int =
 //   - all get / set / arena / control-flow statements
 //   - exact bit-for-bit IEEE-754 f32 parity across x86_64, AArch64, WASM32
 /// Return arena offset pointer for opt buf.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_opt_buf() -> int = 2916352;  // 512 KiB temp copy of TIR
 /// Return arena offset pointer for opt ln.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_opt_ln()  -> int = 3440640;  // 2048 * 32B: [off, len, dead, 0]
 /// Return arena offset pointer for opt st.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_opt_st()  -> int = 3506176;  // state header
 /// Return arena offset pointer for opt cp.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn o_opt_cp()  -> int = 3506688;  // 256 * 32B: [dst_off, dst_len, src_off, src_len]
 
 /// TIR optimizer pass helper: g.
@@ -3257,10 +3511,12 @@ effect(mmap) fn op_g(m:int, o:int) -> int = buf_u64(m + o_opt_st(), o);
 effect(mmap) fn op_s(m:int, o:int, v:int) -> int = w28_sttb_p64(m + o_opt_st(), o, v);
 
 /// TIR optimizer pass helper: is id c.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn op_is_id_c(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
 /// TIR optimizer pass helper: eq s.
+/// Returns: int result.
 effect(mmap)
 fn op_eq_s(idx:int, i:int, m:int) -> int =
   (idx != 0) ? idx : (
@@ -3275,6 +3531,7 @@ fn op_match_bytes(m:int, p1:int, p2:int, len:int) -> int =
   (iterate(op_eq_s, len, _0 & 0, m) == 0) ? 1 : 0;
 
 /// TIR optimizer pass helper: find nl s.
+/// Returns: int result.
 effect(mmap)
 fn op_find_nl_s(p:int, _i:int, m:int) -> int =
   let blen = op_g(m, 24) in
@@ -3284,6 +3541,7 @@ fn op_find_nl_s(p:int, _i:int, m:int) -> int =
 
 // Split m + o_opt_buf() [0..blen) into lines in o_opt_ln()
 /// TIR optimizer pass helper: split s.
+/// Returns: int result.
 effect(mmap)
 fn op_split_s(pos:int, _i:int, m:int) -> int =
   let blen = op_g(m, 24) in
@@ -3302,6 +3560,7 @@ fn op_split_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: split lines.
+/// Returns: int result.
 effect(mmap)
 fn op_split_lines(m:int, blen:int) -> int =
   let _0 = op_s(m, 0, 0) + op_s(m, 24, blen) in
@@ -3310,6 +3569,7 @@ fn op_split_lines(m:int, blen:int) -> int =
 
 // Pass A: unreachable statements after `return ` in the same brace block
 /// TIR optimizer pass helper: unreach s.
+/// Returns: int result.
 effect(mmap)
 fn op_unreach_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3342,6 +3602,7 @@ fn op_unreach_s(idx:int, _i:int, m:int) -> int =
 
 // Check whether line [lp..lp+ll) contains substring matching effectful op or `slice_`/`arena(`/`get(`/`set(`
 /// TIR optimizer pass helper: has eff s.
+/// Returns: int result.
 effect(mmap)
 fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
   let len = op_g(m, 104) in
@@ -3358,6 +3619,7 @@ fn op_has_eff_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: line has effect.
+/// Returns: int result.
 effect(mmap)
 fn op_line_has_effect(m:int, lp:int, ll:int) -> int =
   let _0 = op_s(m, 96, lp) + op_s(m, 104, ll) in
@@ -3374,6 +3636,7 @@ fn op_skip_id_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: skip ws s.
+/// Returns: int result.
 effect(mmap)
 fn op_skip_ws_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 104) in
@@ -3382,6 +3645,7 @@ fn op_skip_ws_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: parse let.
+/// Returns: int result.
 effect(mmap)
 fn op_parse_let(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3412,6 +3676,7 @@ fn op_parse_let(m:int, lo:int, ll:int) -> int =
 
 // Check if rhs [ro..ro+rl) is a simple copy target (single identifier or int literal, no spaces/parens)
 /// TIR optimizer pass helper: is simple s.
+/// Returns: int result.
 effect(mmap)
 fn op_is_simple_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 144) in
@@ -3421,6 +3686,7 @@ fn op_is_simple_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: is simple atom.
+/// Returns: int result.
 effect(mmap)
 fn op_is_simple_atom(m:int, ro:int, rl:int) -> int =
   (rl <= 0 || rl > 32) ? 0 : (
@@ -3451,6 +3717,7 @@ fn op_line_uses_id(m:int, lo:int, ll:int) -> int =
 
 // Check if any OTHER live line j != skip_idx uses id (st+112, st+120)
 /// TIR optimizer pass helper: any use s.
+/// Returns: int result.
 effect(mmap)
 fn op_any_use_s(j:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3466,6 +3733,7 @@ fn op_any_use_s(j:int, _i:int, m:int) -> int =
 
 // Pass B: pure unused temp/let DCE (any live `let <id>: <ty> = <pure>;` with 0 uses anywhere else)
 /// TIR optimizer pass helper: dce s.
+/// Returns: int result.
 effect(mmap)
 fn op_dce_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3487,12 +3755,14 @@ fn op_dce_s(idx:int, _i:int, m:int) -> int =
 
 // Collect trivial `_tN` copy aliases into o_opt_cp()
 /// TIR optimizer pass helper: is tmp off.
+/// Returns: int result.
 effect(mmap)
 fn op_is_tmp_off(m:int, off:int, len:int) -> int =
   let p = m + o_opt_buf() + off in
   (len >= 3 && w28_sttb_ub(p, 0) == 95 && w28_sttb_ub(p, 1) == 116 && bslice_is_digit(w28_sttb_ub(p, 2)) != 0) ? 1 : 0;
 
 /// TIR optimizer pass helper: cp find s.
+/// Returns: int result.
 effect(mmap)
 fn op_cp_find_s(k:int, _i:int, m:int) -> int =
   let cnt = op_g(m, 64) in
@@ -3545,6 +3815,7 @@ fn op_let_ty_is_i64(m:int, lo:int, ll:int) -> int =
 
 // Check exact pattern `assign(<id>, <id>);` (same identifier on both sides)
 /// TIR optimizer pass helper: is assign self.
+/// Returns: int result.
 effect(mmap)
 fn op_is_assign_self(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3570,6 +3841,7 @@ fn op_is_assign_self(m:int, lo:int, ll:int) -> int =
 
 // Pass R: eliminate redundant `assign(x, x);`
 /// TIR optimizer pass helper: rassign s.
+/// Returns: int result.
 effect(mmap)
 fn op_rassign_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3599,6 +3871,7 @@ fn op_line_mutates_id(m:int, lo:int, ll:int) -> int =
 
 // Check if any OTHER live line j != skip_i mutates id or redeclares id (let/fn shadowing guard)
 /// TIR optimizer pass helper: any mut or redecl s.
+/// Returns: int result.
 effect(mmap)
 fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3654,6 +3927,7 @@ effect(mmap) fn op_cp_source_stable(m:int, off:int, len:int, n:int) -> int =
   );
 
 /// TIR optimizer pass helper: cp collect s.
+/// Returns: int result.
 effect(mmap)
 fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3688,6 +3962,7 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
 // Emit one line to m + o_out() replacing any trivial `_tN` alias in o_opt_cp()
 // (only after `let <id>: <ty> = ` or on non-let lines)
 /// TIR optimizer pass helper: emit line cp s.
+/// Returns: int result.
 effect(mmap)
 fn op_emit_line_cp_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 184) in
@@ -3716,6 +3991,7 @@ fn op_emit_line_cp_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: rebuild s.
+/// Returns: int result.
 effect(mmap)
 fn op_rebuild_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3734,6 +4010,7 @@ fn op_rebuild_s(idx:int, _i:int, m:int) -> int =
 // === Phase 6G: Single-Exit Inline Guard Elimination, LICM, and i64 Strength Reduction ===
 // Helper: check if line [lp..lp+ll) starts with exact ASCII sequence `let _d` (digits) `: i64 = 0;`
 /// TIR optimizer pass helper: skip dig s.
+/// Returns: int result.
 effect(mmap)
 fn op_skip_dig_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 104) in
@@ -3743,6 +4020,7 @@ fn op_skip_dig_s(pos:int, _i:int, m:int) -> int =
 
 // Check line `i` is `let _d<N>: i64 = 0;`; if so stores _d<N> off/len at st+200/208 and returns 1
 /// TIR optimizer pass helper: is d init.
+/// Returns: int result.
 effect(mmap)
 fn op_is_d_init(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3762,6 +4040,7 @@ fn op_is_d_init(m:int, lo:int, ll:int) -> int =
 
 // Check line is `let _t<K>: i64 = <_dN> == 0;`; stores _t<K> off/len at st+216/224
 /// TIR optimizer pass helper: is d cmp.
+/// Returns: int result.
 effect(mmap)
 fn op_is_d_cmp(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3783,6 +4062,7 @@ fn op_is_d_cmp(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
 
 // Check line is `if (<_tK>) {`
 /// TIR optimizer pass helper: is if open.
+/// Returns: int result.
 effect(mmap)
 fn op_is_if_open(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3794,6 +4074,7 @@ fn op_is_if_open(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int =
 
 // Check line is `assign(<_dN>, 1);`
 /// TIR optimizer pass helper: is d set1.
+/// Returns: int result.
 effect(mmap)
 fn op_is_d_set1(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3807,6 +4088,7 @@ fn op_is_d_set1(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
 
 // Brace matcher starting from line after an opening `{` line; st+232 = depth (starts at 1), returns closing line idx or -1
 /// TIR optimizer pass helper: find close s.
+/// Returns: int result.
 effect(mmap)
 fn op_find_close_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3825,6 +4107,7 @@ fn op_find_close_s(idx:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: find close brace.
+/// Returns: int result.
 effect(mmap)
 fn op_find_close_brace(m:int, start_idx:int) -> int =
   let n = op_g(m, 0) in
@@ -3834,6 +4117,7 @@ fn op_find_close_brace(m:int, start_idx:int) -> int =
 
 // Check if id (st+112, st+120) is used in any live line except st+240, st+248, st+256
 /// TIR optimizer pass helper: any use excl3 s.
+/// Returns: int result.
 effect(mmap)
 fn op_any_use_excl3_s(j:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3848,6 +4132,7 @@ fn op_any_use_excl3_s(j:int, _i:int, m:int) -> int =
 
 // Pass G: Single-exit inline guard elimination
 /// TIR optimizer pass helper: unwrap guard s.
+/// Returns: int result.
 effect(mmap)
 fn op_unwrap_guard_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -3890,6 +4175,7 @@ fn op_unwrap_guard_s(idx:int, _i:int, m:int) -> int =
 // === Pass L: Safe Loop-Invariant Code Motion (LICM) for `for(iv, ...)` ===
 // Check if line is `for(<iv>, ...)` ending with `{`; stores iv off/len at st+264/272
 /// TIR optimizer pass helper: is for open.
+/// Returns: int result.
 effect(mmap)
 fn op_is_for_open(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -3919,6 +4205,7 @@ fn op_line_assigns_id(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int =
 // or defined by a non-hoisted `let` in [st+296 .. st+312)
 // Returns -1 if variant (cannot hoist), otherwise next pos
 /// TIR optimizer pass helper: licm chk mut s.
+/// Returns: int result.
 effect(mmap)
 fn op_licm_chk_mut_s(j:int, _i:int, m:int) -> int =
   let end_i = op_g(m, 304) in
@@ -3931,6 +4218,7 @@ fn op_licm_chk_mut_s(j:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: licm chk def s.
+/// Returns: int result.
 effect(mmap)
 fn op_licm_chk_def_s(j:int, _i:int, m:int) -> int =
   let cur_i = op_g(m, 312) in
@@ -3949,6 +4237,7 @@ fn op_licm_chk_def_s(j:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: licm rhs s.
+/// Returns: int result.
 effect(mmap)
 fn op_licm_rhs_s(pos:int, _i:int, m:int) -> int =
   let endp = op_g(m, 288) in
@@ -3975,6 +4264,7 @@ fn op_licm_rhs_s(pos:int, _i:int, m:int) -> int =
 
 // Scan inside a single `for` loop body [st+296 .. st+304); st+336 = current brace depth (starts at 1)
 /// TIR optimizer pass helper: licm body s.
+/// Returns: int result.
 effect(mmap)
 fn op_licm_body_s(j:int, _i:int, m:int) -> int =
   let end_i = op_g(m, 304) in
@@ -4008,6 +4298,7 @@ fn op_licm_body_s(j:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: licm s.
+/// Returns: int result.
 effect(mmap)
 fn op_licm_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -4025,6 +4316,7 @@ fn op_licm_s(idx:int, _i:int, m:int) -> int =
 
 // === Phase 6L: Generalized i64 pow2 strength reduction (2^1..2^62) & intra-block redundant slice_get elimination ===
 /// TIR optimizer pass helper: sr rskip dig s.
+/// Returns: int result.
 effect(mmap)
 fn op_sr_rskip_dig_s(pos:int, _i:int, m:int) -> int =
   let minp = op_g(m, 472) in
@@ -4033,6 +4325,7 @@ fn op_sr_rskip_dig_s(pos:int, _i:int, m:int) -> int =
   );
 
 /// TIR optimizer pass helper: sr log2 s.
+/// Returns: int result.
 effect(mmap)
 fn op_sr_log2_s(st:int, i:int, _m:int) -> int =
   let v = st >> 8 in
@@ -4044,6 +4337,7 @@ fn op_sr_log2_s(st:int, i:int, _m:int) -> int =
 // Returns shift count (1..62) and stores prefix len (up to ` *`) in st+344; else 0.
 // Strictly i64 only (never touches f32 IEEE-754).
 /// TIR optimizer pass helper: sr match.
+/// Returns: int result.
 effect(mmap)
 fn op_sr_match(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -4091,6 +4385,7 @@ fn op_is_let_slice_get(m:int, lo:int, ll:int) -> int =
 
 // Check if line [lo..lo+ll) invalidates intra-block slice_get cache
 /// TIR optimizer pass helper: rload is barrier.
+/// Returns: int result.
 effect(mmap)
 fn op_rload_is_barrier(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -4108,6 +4403,7 @@ fn op_rload_is_barrier(m:int, lo:int, ll:int) -> int =
 // Uses st+480: valid(0/1), 488: prev_id_o, 496: prev_id_l, 504: prev_rhs_o, 512: prev_rhs_l
 // Note: first slice_get (and its bounds check) is ALWAYS preserved!
 /// TIR optimizer pass helper: rload check emit.
+/// Returns: int result.
 effect(mmap)
 fn op_rload_check_emit(m:int, lo:int, ll:int) -> int =
   (op_is_let_slice_get(m, lo, ll) != 0) ? (
@@ -4144,6 +4440,7 @@ fn op_rload_check_emit(m:int, lo:int, ll:int) -> int =
 
 
 /// TIR optimizer pass helper: cf parse u s.
+/// Returns: int result.
 effect(mmap)
 fn op_cf_parse_u_s(acc:int, i:int, m:int) -> int =
   (acc < 0) ? acc : (
@@ -4174,6 +4471,7 @@ fn op_cf_parse_int(m:int, off:int, len:int, val_slot:int) -> int =
 
 // op_kind: 1=+, 2=-, 3=*, 4=&, 5=|, 6=^, 7=<<, 8=>>, 9===, 10=!=, 11=<, 12=<=, 13=>, 14=>=, 15=/, 16=%
 /// TIR optimizer pass helper: cf eval.
+/// Returns: int result.
 effect(mmap)
 fn op_cf_eval(ok:int, a:int, b:int) -> int =
   (ok == 1) ? (a + b) :
@@ -4198,6 +4496,7 @@ fn op_cf_eval(ok:int, a:int, b:int) -> int =
 // Check line [lo..lo+ll) for `let <id>: i64 = <lhs> <op> <rhs>;`
 // Returns rewrite mode (0=none, 1=emit_int(st+408), 2=emit_lhs, 3=emit_rhs)
 /// Attempt constant folding on a matched TIR instruction pattern.
+/// Returns: int result.
 effect(mmap)
 fn op_cfold_match(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -4285,6 +4584,7 @@ fn op_cfold_match(m:int, lo:int, ll:int) -> int =
 
 // Emit single line index `idx` with optional const-fold / alg-id + strength reduction + copy propagation
 /// Emit one indexed TIR instruction into the output buffer.
+/// Returns: int result.
 effect(mmap)
 fn op_emit_one_idx(m:int, idx:int) -> int =
   let le = m + o_opt_ln() + idx * 32 in
@@ -4319,6 +4619,7 @@ fn op_emit_one_idx(m:int, idx:int) -> int =
 
 // Emit any live lines hoisted to loop_key (idx + 1)
 /// Emit one hoisted TIR instruction step.
+/// Returns: int result.
 effect(mmap)
 fn op_emit_hoisted_s(j:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -4331,6 +4632,7 @@ fn op_emit_hoisted_s(j:int, _i:int, m:int) -> int =
 // Phase 6I: constant branch folding for `if (<int_lit>) { ... } [else { ... }]`
 // Strictly preserves all side-effects and slice bounds-checks inside the taken branch.
 /// Mark one dead TIR instruction step for elimination.
+/// Returns: int result.
 effect(mmap)
 fn op_mark_dead_s(j:int, _i:int, m:int) -> int =
   let end_j = op_g(m, 472) in
@@ -4341,6 +4643,7 @@ fn op_mark_dead_s(j:int, _i:int, m:int) -> int =
   );
 
 /// Mark a range of dead TIR instructions for elimination.
+/// Returns: int result.
 effect(mmap)
 fn op_mark_dead_range(m:int, lo_i:int, hi_i:int) -> int =
   (hi_i < lo_i) ? 0 : (
@@ -4351,6 +4654,8 @@ fn op_mark_dead_range(m:int, lo_i:int, hi_i:int) -> int =
 
 // Returns 1 if line is `else {` (6 bytes)
 /// Check whether a TIR line opens an else branch.
+/// Args: m, lo, ll.
+/// Returns: int result.
 effect(mmap)
 fn op_is_else_open(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -4360,6 +4665,7 @@ fn op_is_else_open(m:int, lo:int, ll:int) -> int =
 
 // Returns 1 if line is `if (<signed_int_lit>) {` and stores value in st+480
 /// Check whether a TIR conditional has a compile-time constant condition.
+/// Returns: int result.
 effect(mmap)
 fn op_is_const_if(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
@@ -4370,6 +4676,7 @@ fn op_is_const_if(m:int, lo:int, ll:int) -> int =
     op_cf_parse_int(m, lo + 4, ll - 7, 480);
 
 /// Perform one boolean/branch constant-folding step on TIR.
+/// Returns: int result.
 effect(mmap)
 fn op_bfold_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -4417,6 +4724,7 @@ fn op_bfold_s(idx:int, _i:int, m:int) -> int =
   );
 
 /// Run one optimization pass round over the lowered TIR instruction buffer.
+/// Returns: int result.
 effect(mmap)
 fn opt_tir_round(m:int) -> int =
   let blen = w28_sttb_st_g(m, 16) in
@@ -4438,6 +4746,7 @@ fn opt_tir_round(m:int) -> int =
   );
 
 /// Execute one loop step of the TIR optimization round.
+/// Returns: int result.
 effect(mmap)
 fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
   (cont == 0) ? 0 : opt_tir_round(m);
@@ -4452,6 +4761,7 @@ fn opt_tir_post(m:int) -> int =
 
 
 /// Run the full v4 surface-to-TIR lowering and optimization pipeline on a source buffer.
+/// Returns: int result.
 effect(openat, read, close, mmap)
 fn compile_file_v4(m:int, path_p:int) -> int =
   let rc1 = resolve_imports(m, path_p) in
@@ -4465,22 +4775,27 @@ fn compile_file_v4(m:int, path_p:int) -> int =
 
 // === CLI helpers ===
 /// Surface-to-TIR bridge helper: is flag selftest.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_is_flag_selftest(p:int) -> int =
   (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Surface-to-TIR bridge helper: is flag check.
+/// Returns: int result.
 effect(mmap)
 fn w28_sttb_is_flag_check(p:int) -> int =
   (buf_u64(p, 0) == 30227109702217005) ? 1 : 0;
 
 /// Check whether a CLI argument matches the --no-opt flag.
+/// Returns: int result.
 effect(mmap)
 fn is_flag_no_opt(p:int) -> int =
   (buf_u64(p, 0) == 8390328346724937005 && buf_u64(p, 1) == 32774720104394285) ? 1 : 0;
 
 /// Surface-to-TIR bridge helper: read file.
 /// Surface-to-TIR bridge helper: write file.
+/// Args: m, path_p, len.
+/// Returns: int result.
 effect(openat, write, close, mmap)
 fn w28_sttb_write_file(m:int, path_p:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 655937, 420) in
@@ -4501,6 +4816,7 @@ fn w28_sttb_emit_ok(m:int) -> int =
   (_w == 21) ? 0 : 10;
 
 /// Populate the embedded surface GS fixture buffer for bridge self-testing.
+/// Returns: int result.
 effect(mmap)
 fn fill_selftest(m:int) -> int =
   // "fn main()->int{let x:int=2+3*4;return x;}" (41 bytes)
@@ -4534,6 +4850,8 @@ fn w28_sttb_str_selftest(m:int) -> int =
   0 + (_w & 0);
 
 /// Surface-to-TIR bridge CLI entrypoint dispatching lowering, check, and selftest modes.
+/// Args: argc_dummy.
+/// Returns: int result.
 effect(openat, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in

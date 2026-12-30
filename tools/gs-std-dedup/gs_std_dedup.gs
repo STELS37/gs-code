@@ -1,3 +1,9 @@
+// Module: tools/gs-std-dedup/gs_std_dedup.gs
+// Role: Pure-GS zero-libc port of gs_std_dedup.c + gs_alpha_dedup.h (16 MiB arena).
+// Returns: Exit code 0 on clean dedup/verify completion; non-zero on invalid args or I/O error.
+// Effects: Reads input source files and writes deterministic reports/output via raw syscalls (zero libc).
+// Safety: Bounds-checked std/slice.gs accesses (wr32/wr64/rd32/rd64); no heap/malloc, no dynamic loader.
+// Invariants: DET=2/2 standalone ELF64 (INTERP=0 DYN_SEC=0 NEEDED=0), fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 
 // Pure-GS zero-libc port of tools/gs-std-dedup/gs_std_dedup.c + gs_alpha_dedup.h

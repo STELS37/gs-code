@@ -1,3 +1,9 @@
+// Module: integration/office-math-membership-gate/office_membership_dep_gate.gs
+// Role: Office-wide row-level membership, dependency DAG, revision, atomicity & rounding gate (MP-2d).
+// Returns: Scalar result (--scalars 12 --scalar-result); mode 0 returns 0 on self-test pass or 10 on fail.
+// Effects: Pure in-memory hash, row-check, and composite 31-bit tag computation across modes 0..6; zero libc.
+// Safety: Deterministic batch/stream conservation checks reject missing rows, order drift, or revision mismatch.
+// Invariants: DET=2/2 pure-GS zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Office-wide Row-Level Membership, Dependency DAG, Revision, Atomicity,
 // Multi-Batch Migration Conservation & Cross-Currency Rounding Gate (MP-2d).
 // Pure-GS, zero-libc, deterministic ELF64 (--scalars 12 --scalar-result).

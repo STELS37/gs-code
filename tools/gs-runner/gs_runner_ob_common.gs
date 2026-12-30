@@ -1,3 +1,9 @@
+// Module: tools/gs-runner/gs_runner_ob_common.gs
+// Role: Shared output-buffer, integer formatting, unsigned integer parsing, and selftest helpers.
+// Returns: Updated buffer handle, parsed uint value, or status code (non-negative on success).
+// Effects: Pure buffer manipulation via std/slice.gs; no filesystem, network, or libc side effects.
+// Safety: Byte writes masked to 0..255; state slot reads/writes bounded by caller-owned buffer layout.
+// Invariants: Zero libc, library-only shared helper module, fn params <= 6, iterate() nargs <= 6.
 // tools/gs-runner/gs_runner_ob_common.gs
 import "std/slice.gs";
 // Shared output-buffer, integer formatting, uint parsing, and selftest helpers.

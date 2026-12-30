@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_modular_inc_s2s4.gs
+// Role: Pure-GS zero-libc modular incremental compilation test/core helper (std/arena.gs + std/slice.gs).
+// Returns: Integer exit/status values from allocator, Slice{ptr,len}, StrBuf, and integer-parse helpers.
+// Effects: Operates on caller-supplied bump allocator, slice, and 32-byte scratch buffers; zero libc.
+// Safety: Bounds-checked iterate(step_fn, count, init_acc, ctx) helpers; avoids shared_sha256_pure.gs name collisions.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/arena.gs"
 import "std/slice.gs"
 

@@ -1,3 +1,9 @@
+// Module: tools/gs-swarm-daemon/gsd_loop_server.gs
+// Role: Two-tier priority readiness queue inside Linux epoll GSD1 dispatcher (P0 + bulk listeners).
+// Returns: Exit code 0 on clean server/selftest completion; non-zero on socket/epoll/state error.
+// Effects: Opens local TCP listeners, epoll FD, and CLOCK_MONOTONIC telemetry via raw Linux syscalls.
+// Safety: Full P0 drain with BULK_TICK_CAP=2, GCRA 429 shedding, O(1) dirty-shard TREE_HEAD parity.
+// Invariants: Zero libc, adaptive 429 bridge matching gs_swarm_occ_lease.gs, fn params <= 6, iterate() nargs <= 6.
 import "gsd_cli_common.gs"
 // Two-tier priority readiness queue inside Linux epoll GSD1 dispatcher (zero-libc pure-GS).
 // Features:

@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_semantic_lower.gs
+// Role: Pure-GS zero-libc Pillar-5 Semantic Lowering & Static Verification Pass (replaces gs-semantic-lower.sh).
+// Returns: Exit code 0 on passing lower/check/check-topology CLI verification; non-zero on semantic error.
+// Effects: Uses 16 MB anonymous mmap arena (0 libc, 0 malloc, 0 /tmp) and reads input/schema files.
+// Safety: Bounds-checked little-endian byte/integer helpers via std/slice.gs and explicit schema checks.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 // Pure-GS zero-libc Pillar-5 Semantic Lowering & Static Verification Pass

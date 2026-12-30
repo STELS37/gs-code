@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_gs_symbol_store.gs
+// Role: Unit test harness for pure-GS zero-libc gs symbol store primitives (imports std/slice.gs).
+// Returns: Integer exit/status code 0 on passing symbol-store checks; non-zero on assertion failure.
+// Effects: Reads test inputs from fds and compares/formats byte slices using scratch buffers; zero libc.
+// Safety: Bounded buffer capacity checks in ssst_read_all_fd and iterate-based byte comparisons (bslice_eq_step).
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 /// Ssst mem eq (a, b, n, tmp) -> int.

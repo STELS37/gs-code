@@ -1,3 +1,9 @@
+// Module: scripts/pure-gs/gs_test_gs_symstore_e2e.gs
+// Role: End-to-end pure-GS zero-libc test harness for gs symbol store operations (imports std/slice.gs).
+// Returns: Integer exit/status code 0 on passing E2E assertions; non-zero via sse2e_fail_msg on mismatch.
+// Effects: Reads fd buffers via syscall wrappers and writes diagnostic messages through emit_cstr; zero libc.
+// Safety: Bounded destination capacity in sse2e_read_all_fd and explicit substring/hash initialization checks.
+// Invariants: DET=2/2 pure-GS zero-libc, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "std/slice.gs"
 
 /// W23 gs test gs symstore e2e 63cc70 find sub (hay, hlen, ndl, nlen, st) -> int.

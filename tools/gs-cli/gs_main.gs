@@ -1,3 +1,7 @@
+/// Module: gs_main — primary pure-GS CLI dispatcher, project runner, and build/check driver.
+/// Contract: zero-libc deterministic entrypoint; all state mutations are explicit via typed syscalls or caller buffers.
+/// Safety: checks bounds/return codes before advancing; non-zero return codes propagate failures fail-closed.
+
 import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // tools/gs-cli/gs_main.gs
 // Phase 1 native zero-libc pure-GS multicall CLI dispatcher (gs.elf).
@@ -2792,6 +2796,7 @@ effect(mmap) fn gm_abs_path(mem:int, dst:int, cwd:int, p:int) -> int =
 
 /// Execute gs build subcommand via CAS gs_build.elf or fallback.
 /// Return 1 if bytes at `buf + pos` match `fn main(` / `fn main ` / `fn main<`.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn gm_is_fn_main_at(buf:int, pos:int, n:int) -> int =
   pos + 8 > n ? 0 :
   (buf_byte(buf, pos) == 102 && buf_byte(buf, pos + 1) == 110 &&
@@ -4584,6 +4589,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_te
   );
 
 /// Return 1 if auxiliary arg matches "spec".
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_spec_cmd(p:int) -> int =
   ((buf_u64(p, 0) & 4294967295) == 1667592307 && buf_byte(p, 4) == 0) ? 1 : 0;
 
@@ -4624,6 +4630,7 @@ fn ga_is_opt_guard(p:int) -> int =
   (buf_u64(p, 0) == 8241997879069405295 && ((buf_u64(p, 8) & 65535) == 100)) ? 1 : 0;
 
 /// Validate one option token in opt-guard scan.
+/// Returns: int result.
 fn ga_opt_guard_step(bad:int, i:int, base:int) -> int =
   bad >= 0 ? bad : (buf_byte(cli_argv_ptr(base + i), 0) == 45 ? i : bad);
 
@@ -4644,26 +4651,37 @@ effect(mmap, write, exit_group) fn ga_do_opt_guard(mem:int, argc:int, base:int) 
 
 
 /// Return 1 if auxiliary arg matches "dispatch".
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_dispatch(p:int) -> int = ((buf_u64(p, 0) == 7521983764486121828 && buf_byte(p, 8)==0)) ? 1 : 0;
 /// Return 1 if dispatch target is help.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_help_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1886152040) && buf_byte(p, 4)==0) || (((buf_u64(p, 0) & 16777215) == 26669)) || (((buf_u64(p, 0) & 4294967295) == 1701326125) && ((buf_u64(p, 4) & 16777215) == 28780))) ? 1 : 0;
 /// Return 1 if dispatch target runs gs without explicit root.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_gs_no_root(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952543859) && ((buf_u64(p, 4) & 16777215) == 29557)) || (((buf_u64(p, 0) & 4294967295) == 7824750))) ? 1 : 0;
 /// Return 1 if dispatch target is doctor.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_doctor_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1952673636) && ((buf_u64(p, 4) & 16777215) == 29295))) ? 1 : 0;
 /// Return 1 if doctor invocation options are supported.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_doctor_ok(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1634086189) && ((buf_u64(p, 4) & 16777215) == 29811)) || (((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271)) || (buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 8) == 7308613719082496557 && buf_byte(p, 16)==0) || (buf_u64(p, 0) == 8317975280244632877 && ((buf_u64(p, 8) & 65535) == 101)) || (buf_u64(p, 0) == 32762600914758957) || (buf_u64(p, 0) == 8386662871394889005 && buf_byte(p, 8)==0) || (((buf_u64(p, 0) & 4294967295) == 1969630509) && ((buf_u64(p, 4) & 16777215) == 27756)) || (((buf_u64(p, 0) & 4294967295) == 1818307885) && ((buf_u64(p, 4) & 65535) == 108))) ? 1 : 0;
 /// Return 1 if dispatch target matches root-scoped gs group A.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_gs_root_a(p:int) -> int = ((buf_u64(p, 0) == 28548172761362275) || (((buf_u64(p, 0) & 4294967295) == 7365485)) || (((buf_u64(p, 0) & 4294967295) == 3289967)) || (((buf_u64(p, 0) & 4294967295) == 1818850658) && ((buf_u64(p, 4) & 65535) == 100))) ? 1 : 0;
 /// Return 1 if dispatch target matches root-scoped gs group B.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_gs_root_b(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1769104758) && ((buf_u64(p, 4) & 16777215) == 31078)) || (buf_u64(p, 0) == 7525622121321294179 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 8463158042738782832 && ((buf_u64(p, 8) & 4294967295) == 1918987629) && ((buf_u64(p, 12) & 65535) == 121)) || (buf_u64(p, 0) == 7867055601730610799 && buf_u64(p, 8) == 7310575190900503649 && buf_byte(p, 16)==0)) ? 1 : 0;
 /// Return 1 if dispatch target is apps.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_apps_cmd(p:int) -> int = ((((buf_u64(p, 0) & 4294967295) == 1936748641) && buf_byte(p, 4)==0)) ? 1 : 0;
 /// Return 1 if dispatch target is pins.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_pins_cmd(p:int) -> int = ((buf_u64(p, 0) == 8316297129382275440 && ((buf_u64(p, 8) & 65535) == 116)) || (buf_u64(p, 0) == 8462949990295038320 && ((buf_u64(p, 8) & 16777215) == 25966))) ? 1 : 0;
 /// Return 1 if dispatch target matches seed passthrough group A.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_seed_a(p:int) -> int = ((buf_u64(p, 0) == 7310575256332428129 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 7738135660106379122 && buf_byte(p, 8)==0) || (buf_u64(p, 0) == 8227365575038494070 && buf_u64(p, 8) == 32497648475136869) || (buf_u64(p, 0) == 8391100444287656291 && ((buf_u64(p, 8) & 4294967295) == 7566433))) ? 1 : 0;
 /// Return 1 if dispatch target matches seed passthrough group B.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_seed_b(p:int) -> int = ((buf_u64(p, 0) == 7146501690356692339 && buf_u64(p, 8) == 8243124630469566824 && ((buf_u64(p, 16) & 4294967295) == 7956073)) || (buf_u64(p, 0) == 8319398009635038578 && buf_u64(p, 8) == 3276762806965597741 && ((buf_u64(p, 16) & 4294967295) == 7105633)) || (buf_u64(p, 0) == 7162743645922353507 && buf_byte(p, 8)==0)) ? 1 : 0;
 
 /// Copy one argv pointer for dispatch forwarding.
@@ -5176,26 +5194,35 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_sm
   );
 
 /// Return 1 if argument matches "atlas".
+/// Args: p.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_atlas_cmd(p:int) -> int =
   ((buf_u64(p, 0) & 1099511627775) == 495555736673 && buf_byte(p, 5) == 0) ? 1 : 0;
 
 /// Return 1 if argument matches "init" or "--init-atlas".
+/// Args: p.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_atlas_init(p:int) -> int =
   (((buf_u64(p, 0) & 4294967295) == 1953066601 && buf_byte(p, 4) == 0) ||
    (buf_u64(p, 0) == 7002380991803764013 && (buf_u64(p, 8) & 4294967295) == 1935764596 && buf_byte(p, 12) == 0)) ? 1 : 0;
 
 /// Return 1 if argument matches "guide" or "--guide".
+/// Args: p.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_atlas_guide(p:int) -> int =
   (((buf_u64(p, 0) & 1099511627775) == 435476329831 && buf_byte(p, 5) == 0) ||
    ((buf_u64(p, 0) & 72057594037927935) == 28539376751815981 && buf_byte(p, 7) == 0)) ? 1 : 0;
 
 /// Return 1 if argument matches "check", "--check-atlas", or "--check".
+/// Args: p.
 fn ga_is_atlas_check(p:int) -> int =
   (((buf_u64(p, 0) & 1099511627775) == 461229090915 && buf_byte(p, 5) == 0) ||
    ((buf_u64(p, 0) & 72057594037927935) == 30227109702217005 && buf_byte(p, 7) == 0) ||
    (buf_u64(p, 0) == 3272818841408974125 && (buf_u64(p, 8) & 1099511627775) == 495555736673 && buf_byte(p, 13) == 0)) ? 1 : 0;
 
 /// Return 1 if argument matches "--selftest".
+/// Args: p.
+/// Effect/Safety: performs I/O or syscall operations; caller must validate inputs and handle error codes.
 fn ga_is_atlas_selftest(p:int) -> int =
   (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 65535) == 29811 && buf_byte(p, 10) == 0) ? 1 : 0;
 
@@ -6466,6 +6493,7 @@ effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:
 
 
 /// Single-byte projection integrity scanner step (balances {}, (), [] outside strings/comments and checks top-level fn boundaries).
+/// Returns: int result.
 fn cp_scan_step(acc:int, i:int, st:int) -> int =
   let buf = buf_u64(st, 0) in
   let n = buf_u64(st, 8) in

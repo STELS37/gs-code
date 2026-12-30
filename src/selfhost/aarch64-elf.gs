@@ -1,3 +1,9 @@
+// Module: src/selfhost/aarch64-elf.gs
+// Role: Linux aarch64 (ARM64) static ELF64 backend design and IR-to-A64 lowering pass.
+// Returns: Encoded ARM64 instruction/ELF emission status and lowered byte offsets (0 on success).
+// Effects: Pure in-memory AAPCS64 lowering with read/write/exit_group and optional seccomp-BPF emission.
+// Safety: Preserves reserved x18 platform register and 16-byte aligned SP at public call boundaries.
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Linux aarch64 (ARM64) static ELF64 backend design and IR-to-A64 lowering pass.
 // Zero-libc, little-endian, AAPCS64 register/ABI definitions, asm-generic Linux
 // syscall numbers, local stack slots (16-byte aligned SP), loops, function calls,

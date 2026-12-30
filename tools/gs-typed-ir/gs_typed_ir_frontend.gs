@@ -1,3 +1,9 @@
+// Module: tools/gs-typed-ir/gs_typed_ir_frontend.gs
+// Role: Canonical shared Typed IR (TIR) parser, type validator, and scalar semantics (2 MiB arena).
+// Returns: Non-negative counts/status on valid TIR parse & type check; negative/non-zero error code on fault.
+// Effects: Operates strictly inside the caller-supplied 2 MiB arena; no optimization passes or backend emit.
+// Safety: Fixed-capacity structs[64]/fields[512]/syms[256]/ir[4096]/live[4096]/opt_c[256] bounds checks.
+// Invariants: Zero libc, zero hidden global mutable state, fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 // Canonical shared TIR parser, type validation and scalar semantics. No optimization passes or backend emission.
 // === Arena Layout (2 MiB) ===

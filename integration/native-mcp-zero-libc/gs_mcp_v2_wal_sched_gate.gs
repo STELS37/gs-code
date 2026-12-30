@@ -1,3 +1,9 @@
+// Module: integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
+// Role: Pre-prod 8-domain acceptance gate for pure-GS zero-libc gs mcp v2 (GWAL, dedup, GSNP, auth).
+// Returns: Exit code 0 when all 4 WAL/scheduler/quorum/epoch-auth domains pass; non-zero on failure.
+// Effects: Exercises isolated temp WAL/checkpoint files and in-memory scheduler rings; zero libc.
+// Safety: Bounded 256-slot dedup ring, 4-worker cap, split-brain reject, epoch-bound replica auth.
+// Invariants: DET=2/2 zero-libc ELF64 (RWE=0 INTERP=0 NEEDED=0), fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs
 // PRE-PROD 8-DOMAIN ACCEPTANCE GATE — Pure-GS zero-libc gs mcp v2:

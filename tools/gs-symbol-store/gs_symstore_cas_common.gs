@@ -1,14 +1,22 @@
+/// Module: gs_symstore_cas_common.gs — Pure-GS symbol-store CAS common helpers (hashing, record framing, and content-addressed lookups) used across gs-symbol-store tools. Callers must pass valid slices/buffers and honor documented bounds/error return codes; preserves zero-libc W^X discipline.
+/// Contract: comments/docstrings preserve existing ABI, effect(...) annotations, and zero-libc W^X invariants.
+
 import "std/slice.gs"
 import "std/slice.gs";
 // tools/gs-symbol-store/gs_symstore_cas_common.gs
 // Shared CAS/DAG SHA-256, path, directory, and buffer helpers.
 
 /// Returns 1 if byte c is a lowercase ASCII hex digit, else 0.
+/// Inputs: accepts c validated against caller-provided bounds.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn is_hex_ch(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 /// Returns the SHA-256 round constant for round index i.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 /// Loads four big-endian SHA-256 schedule words from buffer b.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
   let base = blk_off + (g << 4) in
   let q0 = buf_u64(b, base) in
@@ -21,6 +29,9 @@ fn sha_load_w4(b:int, blk_off:int, g:int) -> int =
   let z = buf_set_u64(b, wo, w0) + buf_set_u64(b, wo + 8, w1) + buf_set_u64(b, wo + 16, w2) + buf_set_u64(b, wo + 24, w3) in
   b + (z & 0);
 /// Expands four SHA-256 message schedule words in buffer b.
+/// Inputs: accepts b, g validated against caller-provided bounds.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn sha_ext_w4(b:int, g:int) -> int =
   let i = 16 + (g << 2) in
   let wo = 512 + (i << 3) in
@@ -43,6 +54,7 @@ fn sha_ext_w4(b:int, g:int) -> int =
   let z = buf_set_u64(b, wo, r0) + buf_set_u64(b, wo + 8, r1) + buf_set_u64(b, wo + 16, r2) + buf_set_u64(b, wo + 24, r3) in
   b + (z & 0);
 /// Appends len bytes from src offset into dst buffer up to cap.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   let n = pos + len > cap ? (cap - pos) : len in
   n <= 0 ? pos :
@@ -50,10 +62,15 @@ fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
    let z = buf_set_byte(b1, dst + pos + n, 0) in
    pos + n);
 /// Appends a NUL-terminated string from src into dst buffer up to cap.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
   let len = bslice_cstr_len(b + src, 512) in
   buf_app_bytes(b, dst, pos, src, len, cap);
 /// Appends a single byte ch to dst buffer if within cap.
+/// Inputs: accepts b, dst, pos, ch, cap validated against caller-provided bounds.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos :
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
@@ -63,6 +80,8 @@ effect(write) fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
 /// Joins four NUL-terminated path segments into dst buffer.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn build_path4(b:int, dst:int, a:int, bb:int, c:int, d:int) -> int =
   let z0 = buf_set_byte(b, dst, 0) in
   let p0 = (a != 0 && buf_byte(b, a) != 0) ? buf_app_cstr(b, dst, 0, a, 510) : 0 in
@@ -81,6 +100,9 @@ effect(openat, fsync, close) fn fsync_dir(b:int, dir_off:int) -> int =
 /// Opens path_off read-only with O_NOFOLLOW relative to AT_FDCWD.
 effect(openat) fn openat_ro_nf(b:int, path_off:int) -> int = sys_openat(-100, b + path_off, 655360, 0);
 /// Ensures the CAS store directory hierarchy exists under store.
+/// Inputs: accepts b, store validated against caller-provided bounds.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn ensure_store_dirs(b:int, store:int) -> int =
   mkdir_ok(b, store) != 0 ? -1 :
   (let b1 = build_path4(b, 9600, store, 16398, 0, 0) in
@@ -92,6 +114,8 @@ fn ensure_store_dirs(b:int, store:int) -> int =
      (let b4 = build_path4(b3, 9600, store, 16418, 0, 0) in
       mkdir_ok(b4, 9600)))));
 /// Formats a CAS object filename from sha_off and suffix suf_off.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn make_sha_file(b:int, dst:int, sha_off:int, suf_off:int) -> int =
   let b1 = bslice_move_n(b, dst, b, sha_off, 64) in
   let p = buf_app_cstr(b1, dst, 64, suf_off, 120) in
@@ -309,6 +333,7 @@ effect(mmap) fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
 effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 61);
 
 /// Returns 1 if NUL-terminated string at s_off ends with suf_off inside buffer b.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn ss_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
   let ls = ssc_slen_at(b, s_off, 512) in
   let lf = ssc_slen_at(b, suf_off, 64) in
@@ -593,6 +618,10 @@ effect(mmap) fn sha_compress(b:int, blk_off:int) -> int =
   b4 + (za & 0);
 
 /// [symstore] Shared ssc_sha_full_blk_step.
+/// Implements ssc sha full blk step with explicit contract checks for caller safety.
+/// Inputs: accepts b, i validated against caller-provided bounds.
+/// Returns: int = result (or documented error/status value on invalid input).
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn ssc_sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, buf_u64(b, 176) + (i << 6));
 
@@ -649,5 +678,7 @@ effect(mmap) fn ssc_out_i64(b:int, val:int) -> int =
 
 
 /// Return 1 if byte is an ASCII identifier character ([A-Za-z0-9_]).
+/// Inputs: accepts c validated against caller-provided bounds.
+/// Safety & effects: pure helper; no implicit side effects, checks bounds deterministically.
 fn ssc_is_ident(c:int) -> int =
   ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;

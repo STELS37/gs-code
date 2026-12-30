@@ -1,3 +1,9 @@
+// Module: integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs
+// Role: ARM64 Linux 6.12.107 SIGSYS 99/99 console verifier, init ELF64, and newc cpio generator.
+// Returns: Exit code 0 and A64_61_RUNNER_OK on verified self-test/console/emit; non-zero on tamper.
+// Effects: Reads stdin (mode 1..3) and emits fixed-size ELF64 (16384 B) or cpio (16896 B) to stdout.
+// Safety: Strict CR/LF normalization and negative tamper rejection across P0..P98 status markers.
+// Invariants: DET=2/2 zero-libc ELF64, zero external cpio tools, fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 // integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs
 // Pure-GS Zero-Libc ARM64 Linux 6.12.107 Kernel SIGSYS 99/99 Verifier, init ELF64 & newc cpio Generator

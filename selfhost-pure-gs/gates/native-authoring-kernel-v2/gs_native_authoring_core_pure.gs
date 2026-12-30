@@ -1,3 +1,9 @@
+// Module: selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core_pure.gs
+// Role: Pure-GS zero-libc replacement for gs_native_authoring_core.c (native authoring kernel v2).
+// Returns: Exit code 0 on clean authoring-kernel check/emit; non-zero on malformed input or fault.
+// Effects: Pure in-memory buffer decoding/encoding and optional CLI stdout/stderr output (zero libc).
+// Safety: Bounded std/slice.gs reads/writes (bslice_ub/bslice_wr_b); no malloc or dynamic loader.
+// Invariants: DET=2/2 standalone ELF64 (INTERP=0 DYN_SEC=0 NEEDED=0), fn params <= 6, iterate() nargs <= 6.
 import "std/slice.gs"
 
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.c

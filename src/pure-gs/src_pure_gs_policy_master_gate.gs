@@ -1,3 +1,9 @@
+// Module: src/pure-gs/src_pure_gs_policy_master_gate.gs
+// Role: Pure-GS zero-libc master gate aggregating all 13 src/pure-gs/ policy cores (28/28 src/*.mjs).
+// Returns: Exit code 0 when all aggregated policy checks pass; non-zero or -1 on parse/policy failure.
+// Effects: Declares write effect for sys_write diagnostics and parses arguments via scratch buffers; zero libc.
+// Safety: Bounded iterate() string comparison and non-negative integer parsing (returns -1 on invalid input).
+// Invariants: DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 // Pure-GS zero-libc master gate aggregating all 13 src/pure-gs/ policy cores (28/28 non-monolith src/*.mjs)
 /// Implements w22 src pure gs policy master gate 26a29f fx write.
 effect(write)

@@ -1,3 +1,9 @@
+// Module: selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs
+// Role: Phase 2.5h TLS 1.3 0-RTT hardening, dual-epoch KeyUpdate & edge-proxy verification gate.
+// Returns: Exit code 0 when all 88 deterministic checks pass; non-zero on any check or invariant failure.
+// Effects: Pure in-memory cryptographic/protocol checks over caller/gate buffers; zero network or libc I/O.
+// Safety: Read-only reuse of std/{crypto_aead_hash,net_tls,crypto_asn1_x509}; bounded buffer reads.
+// Invariants: MAGIC=0x54313347 ("T13G"), DET=2/2 zero-libc ELF64, fn params <= 6, iterate() nargs <= 6.
 // tls13_core_p25h_gate.gs — Phase 2.5h TLS 1.3 0-RTT Hardening, Dual-Epoch KeyUpdate & edge-proxy Gate
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.

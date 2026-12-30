@@ -1,3 +1,9 @@
+// Module: tools/gs-cap-runtime/gs_cap.gs
+// Role: Pure-GS zero-libc Capability-Based I/O Runtime CLI (replaces gs-cap.sh).
+// Returns: Exit code 0 on valid manifest/effect/token verification or minting; non-zero on violation.
+// Effects: Reads manifests/tokens/GS sources and writes minted TSV tokens via std/fs_io.gs; zero libc.
+// Safety: Enforces capability masks, TTL bounds, and syscall argument-flag checks across subcommands.
+// Invariants: DET=2/2 zero-libc ELF64 (0 sh), fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "tools/gs-arena/gs_file_io_common.gs";
 
 import "std/slice.gs"

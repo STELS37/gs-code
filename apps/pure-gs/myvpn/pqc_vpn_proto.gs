@@ -1,3 +1,9 @@
+// Module: apps/pure-gs/myvpn/pqc_vpn_proto.gs
+// Role: Pure-GS PQC-Only VPN Protocol (GS-PURE-VPN-44) using SHAKE256 + ChaCha20-Poly1305 AEAD.
+// Returns: Protocol constants (e.g. GSPV magic LE32), auth/frame status codes (0 on valid verify).
+// Effects: Pure in-memory FIPS 202 Keccak-f[1600]/SHAKE256 and RFC 8439 Poly1305 framing; zero libc.
+// Safety: Fail-closed on tamper, replay, or epoch mismatch for suite 1 (ML-KEM-768) and suite 2 (ML-KEM-1024).
+// Invariants: DET=2/2 W^X zero-libc ELF64 (ASM_S=0), fn params <= 6, iterate() nargs <= 6; comment-only doc upgrade.
 import "../../../tools/gs-canon/gs_gsck_lib.gs"
 // apps/pure-gs/myvpn/pqc_vpn_proto.gs
 // Pure-GS PQC-Only VPN Protocol (GS-PURE-VPN-44).
