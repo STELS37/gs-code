@@ -639,8 +639,8 @@ let s0 = gmc_set(st, 34, 0) in
 gmo_emit_spec_body(s0);
 /// [GMC oracle] gmo sb. Params: (st, off). Returns: int (negative/non-zero signals contract error).
 fn gmo_sb(st:int, off:int) -> int = bslice_ub(st, 163840 + off);
-effect(read)
 /// [GMC oracle] gmo read file step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+effect(read)
 fn gmo_read_file_step(acc:int, i:int, st:int) -> int =
 let done = gmc_get(st, 33) in
 done != 0 ? acc :
@@ -745,8 +745,8 @@ let s1 = gmo_process_line(st, pos, endp) in
 let nextp = (endp < total && gmo_sb(s1, endp) == 10) ? (endp + 1) : endp in
 let s2 = gmc_set(s1, 33, nextp) in
 acc + 1 + (s2 & 0);
-effect(openat, read, close, mmap)
 /// [GMC oracle] gmo scan file. Params: (st, path_ptr, json_mode, filter_mode, q_len). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, close, mmap)
 fn gmo_scan_file(st:int, path_ptr:int, json_mode:int, filter_mode:int, q_len:int) -> int =
 let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd < 0 ? (let s0 = gmc_set(st, 34, json_mode) in let s1 = gmo_emit_open_err(s0, path_ptr) in let s2 = gmc_set(s1, 34, 0) in gmc_set(s2, 28, 1)) :
@@ -764,14 +764,14 @@ let s8 = gmc_set(s7, 40, 0 - 1) in
 let n = iterate(gmo_scan_step, 2048, 0, s8) in
 let s9 = gmc_set(s8 + (n & 0), 34, 0) in
 gmc_set(s9, 28, 0);
-effect(openat, read, close, mmap)
 /// [GMC oracle] gmo handle context mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, close, mmap)
 fn gmo_handle_context_mcp(st:int, path_ptr:int) -> int =
 let s0 = gmc_emit_tool_ok_pfx(st) in
 let s1 = gmo_scan_file(s0, path_ptr, 1, 0, 0) in
 gmc_emit_tool_ok_sfx(s1);
-effect(openat, read, close, mmap)
 /// [GMC oracle] gmo handle hole mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, close, mmap)
 fn gmo_handle_hole_mcp(st:int, path_ptr:int) -> int =
 let ql = gmc_clen(st + 147700) in
 let s0 = gmc_emit_tool_ok_pfx(st) in
@@ -784,8 +784,8 @@ let ptr = gmc_get(st, 11) in
 let c = bslice_ub(ptr, i) in
 (c == 0 || i >= 191) ? (let u = gmc_wr_b(st, 147700 + i, 0) in (0 - 1 - i) + (u & 0)) :
 (let u = gmc_wr_b(st, 147700 + i, c) in i + 1 + (u & 0));
-effect(openat, read, close, mmap)
 /// [GMC oracle] gmo handle hole cli. Params: (st, path_ptr, q_ptr). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, close, mmap)
 fn gmo_handle_hole_cli(st:int, path_ptr:int, q_ptr:int) -> int =
 let s0 = gmc_set(st, 11, q_ptr) in
 let c = iterate(gmo_copy_cli_q_step, 192, 0, s0) in
@@ -1051,13 +1051,13 @@ fn gmo_put_zero_arg(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off+0, 48) in
 gmc_wr_b(p0, off+1, 0);
 
-effect(openat, close, mmap)
 /// [GMC oracle] gmo probe file ok. Params: (st, off). Returns: int (negative/non-zero signals contract error).
+effect(openat, close, mmap)
 fn gmo_probe_file_ok(st:int, off:int) -> int =
 let fd = sys_openat(0 - 100, st + off, 655360, 0) in
 fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
-effect(openat, close, mmap)
 /// [GMC oracle] gmo resolve seed path. Params: (st, off). Returns: int (negative/non-zero signals contract error).
+effect(openat, close, mmap)
 fn gmo_resolve_seed_path(st:int, off:int) -> int =
 let s1 = gmo_put_seed_rel(st, off) in
 gmo_probe_file_ok(s1, off) == 1 ? s1 :
@@ -1078,16 +1078,16 @@ fn gmo_append_cstr(st:int, pos:int, src_ptr:int) -> int =
 let s0 = gmc_set(st, 39, src_ptr) in
 let s1 = gmc_set(s0, 40, 0) in
 iterate(gmo_append_cstr_step, 256, pos, s1);
-effect(write, mmap)
 /// [GMC oracle] gmo write harness step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
+effect(write, mmap)
 fn gmo_write_harness_step(acc:int, i:int, st:int) -> int =
 let total = gmc_get(st, 32) in
 acc >= total ? acc :
 let fd = gmc_get(st, 38) in
 let n = sys_write(fd, st + 163840 + acc, total - acc) in
 (n <= 0 || n > total - acc) ? total : (acc + n);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo capture bin. Params: (st, bin_ptr, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_bin(st:int, bin_ptr:int, timeout_ms:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, 0) in
@@ -1121,8 +1121,8 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo capture compile harness. Params: (st, src_ptr, out_ptr, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_compile_harness(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
 let d0 = gmo_resolve_seed_path(st, 140000) in
 let d1 = gmo_put_flag_compile_s(d0, 147600) in
@@ -1203,13 +1203,13 @@ let p7 = st + (p7_u & 0) in
 let p15_u = buf_set_u64(p7, off + 8, 737236978489110560) in
 let p15 = p7 + (p15_u & 0) in
 gmc_wr_b(p15, off+16, 0);
-effect(unlinkat)
 /// [GMC oracle] gmo wipe file. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(unlinkat)
 fn gmo_wipe_file(st:int, path_ptr:int) -> int =
 let rc = sys_unlinkat(0 - 100, path_ptr, 0) in
 st + (rc & 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo capture det compile diag. Params: (st, src_ptr, out_ptr, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_det_compile_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
 let d0 = gmo_resolve_seed_path(st, 140000) in
 let d1 = gmo_put_flag_compile(d0, 147600) in
@@ -1250,8 +1250,8 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo fallback diag mcp. Params: (st, cs, tm2, sym_ptr, aptr, is_law). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_fallback_diag_mcp(st:int, cs:int, tm2:int, sym_ptr:int, aptr:int, is_law:int) -> int =
 let s_chk = gmo_put_harness_chk_gs(cs, 152560) in
 let s_pfx = gmo_put_pure_eval_pfx(s_chk, 152600) in
@@ -1269,8 +1269,8 @@ let wn = iterate(gmo_write_harness_step, 16, 0, s3) in
 let wc = sys_close(wfd + (wn & 0)) in
 let cs2 = gmo_capture_det_compile_diag(s3 + (wc & 0), s3 + 152560, s3 + 148200, 5000) in
 gmc_get(cs2, 18) != 0 ? cs2 : cs);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo emit and wipe harness. Params: (st). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_emit_and_wipe_harness(st:int) -> int =
 let e = gmc_emit_cap_response(st) in
 let w1 = gmo_wipe_file(e, e + 148160) in
@@ -1319,8 +1319,8 @@ gmc_get(cs, 18) != 0 ?
 gmo_emit_and_wipe_harness(has_sym == 1 ? gmo_fallback_diag_mcp(cs, cs, tm2, sym_ptr, aptr, is_law) : cs) :
 gmo_emit_and_wipe_harness(gmo_capture_bin(cs, cs + 148200, 2000));
 
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo capture v2. Params: (st, f1, a1, a2, f2, timeout_ms). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_v2(st:int, f1:int, a1:int, a2:int, f2:int, timeout_ms:int) -> int =
 let d = gmo_resolve_seed_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -1359,15 +1359,15 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo run check json. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_run_check_json(st:int, path_ptr:int) -> int =
 let s0 = gmo_put_flag_compile(st, 147600) in
 let s1 = gmo_put_tmp_chk_elf(s0, 147616) in
 let s2 = s1 in
 gmo_capture_v2(s2, s2 + 147600, path_ptr, s2 + 147616, 0, 5000);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo run normalize json. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_run_normalize_json(st:int, path_ptr:int) -> int =
 let s0 = gmo_put_flag_normalize(st, 147600) in
 let s1 = gmo_put_flag_json(s0, 147616) in
@@ -1393,8 +1393,8 @@ let s2 = gmo_is_eff_line(s1, pos, llen) == 1 ? gmc_set(s1, 37, gmc_get(s1, 37) +
 let nextp = (endp < total && gmo_sb(s2, endp) == 10) ? (endp + 1) : endp in
 let s3 = gmc_set(s2, 33, nextp) in
 acc + 1 + (s3 & 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle verify laws core. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_verify_laws_core(st:int, path_ptr:int) -> int =
 let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd < 0 ? (let s1 = gmo_run_check_json(st, path_ptr) in gmc_set(s1, 28, 1)) :
@@ -1454,20 +1454,20 @@ is_mcp == 1 ? gmc_emit_tool_ok_sfx(s20) : gmc_oc(s20, 10);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_verify_laws_mcp(st:int, flags:int) -> int =
 gmo_run_harness_mcp(st, flags | 8);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle verify laws cli. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_verify_laws_cli(st:int, path_ptr:int) -> int =
 gmo_emit_laws_json(gmo_handle_verify_laws_core(st, path_ptr), 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle normalize mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_normalize_mcp(st:int, path_ptr:int) -> int =
 gmc_emit_cap_response(gmo_run_normalize_json(st, path_ptr));
 /// [GMC oracle] gmo handle eval mcp. Params: (st, flags). flags: bit0=has_sym, bit1=has_args, bit2=has_mock. Returns: int (negative/non-zero signals contract error).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_eval_mcp(st:int, flags:int) -> int =
 gmo_run_harness_mcp(st, flags & 7);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle check auto mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_handle_check_auto_mcp(st:int, path_ptr:int) -> int =
 gmo_is_gs_ext(path_ptr) == 1 ? gmc_emit_cap_response(gmo_run_check_json(st, path_ptr)) :
 (let s0 = gmc_put_flag_check(st, 140128) in gmc_emit_cap_response(gmc_capture_driver3(s0, s0 + 140128, path_ptr, 0, 5000)));
@@ -1527,16 +1527,16 @@ acc == 0 ? 0 : (bslice_ub(st, 168320 + i) == bslice_ub(st, 168640 + i) ? 1 : 0);
 /// [GMC oracle] gmo imp paths eq. Params: (st, dlen, tlen). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_paths_eq(st:int, dlen:int, tlen:int) -> int =
 dlen != tlen ? 0 : iterate(gmo_imp_eq_step, dlen, 1, st);
-effect(openat, read, write, close)
 /// [GMC oracle] gmo imp copy fd step. Params: (st, i, fd_in). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, write, close)
 fn gmo_imp_copy_fd_step(st:int, i:int, fd_in:int) -> int =
 let fd_out = gmc_get(st, 49) in
 let n = sys_read(fd_in, st + 172032, 4096) in
 n <= 0 ? st :
 let w = sys_write(fd_out, st + 172032, n) in
 st + (w & 0);
-effect(openat, read, write, close)
 /// [GMC oracle] gmo imp append file. Params: (st, fd_out, path_ptr). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, write, close)
 fn gmo_imp_append_file(st:int, fd_out:int, path_ptr:int) -> int =
 let fd_in = sys_openat(0 - 100, path_ptr, 655360, 0) in
 fd_in < 0 ? (0 - 1) :
@@ -1544,8 +1544,8 @@ let s0 = gmc_set(st, 49, fd_out) in
 let s1 = iterate(gmo_imp_copy_fd_step, 32, s0, fd_in) in
 let cl = sys_close(fd_in) in
 0 + ((s1 + cl) & 0);
-effect(openat, read, write, close, unlinkat)
 /// [GMC oracle] gmo imp build pair. Params: (st, tgt_ptr, dep_ptr, out_ptr). Returns: int (negative/non-zero signals contract error).
+effect(openat, read, write, close, unlinkat)
 fn gmo_imp_build_pair(st:int, tgt_ptr:int, dep_ptr:int, out_ptr:int) -> int =
 let fd = sys_openat(0 - 100, out_ptr, 655937, 420) in
 fd < 0 ? (0 - 1) :
@@ -1555,8 +1555,8 @@ let wn = sys_write(fd, nl + 172032, 1) in
 let r2 = gmo_imp_append_file(nl, fd, dep_ptr) in
 let cl = sys_close(fd) in
 (r1 < 0 || r2 < 0) ? (let u = gmo_wipe_file(nl, out_ptr) in (0 - 1) + ((wn + cl + u) & 0)) : (0 + ((wn + cl) & 0));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 /// [GMC oracle] gmo imp check one. Params: (st, dlen). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 fn gmo_imp_check_one(st:int, dlen:int) -> int =
 let tlen = gmc_get(st, 47) in
 let is_self = gmo_imp_paths_eq(st, dlen, tlen) in
@@ -1568,8 +1568,8 @@ let cs = gmo_run_check_json(s_chk, s_chk + 152560) in
 let rc = gmc_get(cs, 18) in
 let w = gmo_wipe_file(cs, cs + 152560) in
 (rc == 0 ? 0 : 1) + (w & 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 /// [GMC oracle] gmo imp batch step. Params: (st, i, dummy). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 fn gmo_imp_batch_step(st:int, i:int, dummy:int) -> int =
 let pos = gmc_get(st, 45) in
 let total = gmc_get(st, 44) in
@@ -1632,8 +1632,8 @@ fn gmo_gsd_copy_code_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
 gmc_wr_b(st, dst + i, bslice_ub(st, src + i));
-effect(read, write, close, mmap, time, proc)
 /// [GMC oracle] gmo gsd batch impact transport. Params: (st, sock_fd, codes_buf, count). Returns: int (negative/non-zero signals contract error).
+effect(read, write, close, mmap, time, proc)
 fn gmo_gsd_batch_impact_transport(st:int, sock_fd:int, codes_buf:int, count:int) -> int =
 (count < 0 || count > 256) ? (0 - 1) :
 sock_fd < 0 ? gmo_batch_impact_aggregate(codes_buf, count) :
@@ -1660,8 +1660,8 @@ let st_be = std_bin_pack_u32_be(bslice_ub(s8, rx + 8), bslice_ub(s8, rx + 9), bs
 let a0 = std_bin_pack_u32_le(bslice_ub(s8, rx + 16), bslice_ub(s8, rx + 17), bslice_ub(s8, rx + 18), bslice_ub(s8, rx + 19)) in
 let a1 = std_bin_pack_u32_le(bslice_ub(s8, rx + 20), bslice_ub(s8, rx + 21), bslice_ub(s8, rx + 22), bslice_ub(s8, rx + 23)) in
 a0 | (a1 << 32);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 /// [GMC oracle] gmo handle impact batch mcp. Params: (st, has_store). Returns: int (negative/non-zero signals contract error).
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, unlinkat)
 fn gmo_handle_impact_batch_mcp(st:int, has_store:int) -> int =
 let s0 = gmc_capture_impact(st, has_store, 5000) in
 gmc_get(s0, 18) != 0 ? gmc_emit_cap_response(s0) :

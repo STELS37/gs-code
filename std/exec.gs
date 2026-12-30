@@ -13,14 +13,14 @@ fn exec_o_nonblock() -> int = 2048;
 /// [exec] exec e timeout rc. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn exec_e_timeout_rc() -> int = 0 - 999;
 
-effect(clock_gettime,mmap)
 /// [exec] exec now ms. Params: (ts). Returns: int (negative/non-zero signals contract error).
+effect(clock_gettime,mmap)
 fn exec_now_ms(ts:int) -> int =
   let _r = k_fx_clock_mono(ts) in
   k_get_u64_le(ts, 0) * 1000 + k_get_u64_le(ts, 8) / 1000000 + (_r & 0);
 
-effect(nanosleep,mmap)
 /// [exec] exec sleep ms. Params: (ts, ms). Returns: int (negative/non-zero signals contract error).
+effect(nanosleep,mmap)
 fn exec_sleep_ms(ts:int, ms:int) -> int =
   let _s = k_put_u64_le(ts, 0, ms / 1000) in
   let _n = k_put_u64_le(ts, 8, (ms % 1000) * 1000000) in
@@ -31,15 +31,15 @@ fn exec_decode_status(st:int) -> int =
   (st & 127) == 0 ? ((st >> 8) & 255) : (0 - (st & 127));
 
 // Fast forward byte copy supporting arbitrary n (safe for left-overlap dst <= src).
-effect(mmap)
 /// [exec] exec copy bytes. Params: (dst, src, n, ctx). Returns: int (copied byte count).
+effect(mmap)
 fn exec_copy_bytes(dst:int, src:int, n:int, ctx:int) -> int =
   n <= 0 ? 0 : (n + ((std_bin_copy_u64(dst, src, n) + (ctx & 0)) & 0));
 
 // Append src[0..n] to sliding tail window dst[0..cap] (cap clamped to <= 65536).
 // Returns new preserved length in [0, cap].
-effect(mmap)
 /// [exec] exec tail append. Params: (dst, cap_in, cur_len, src, n, ctx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn exec_tail_append(dst:int, cap_in:int, cur_len:int, src:int, n:int, ctx:int) -> int =
   let cap = cap_in > 65536 ? 65536 : cap_in in
   n <= 0 || cap <= 0 ? cur_len :
@@ -56,8 +56,8 @@ fn exec_tail_append(dst:int, cap_in:int, cur_len:int, src:int, n:int, ctx:int) -
     cap + (_c & 0);
 
 // Legacy single-stream drain helper kept for compatibility with existing callers.
-effect(read,mmap)
 /// [exec] exec drain s. Params: (out, i, wrk). Returns: int (negative/non-zero signals contract error).
+effect(read,mmap)
 fn exec_drain_s(out:int, i:int, wrk:int) -> int =
   let _u = k_get_u32_le(wrk, 72) != 0 ? 0 :
     let off = k_get_u32_le(wrk, 64) in
@@ -70,8 +70,8 @@ fn exec_drain_s(out:int, i:int, wrk:int) -> int =
 
 // Non-blocking drain tick for one stream (is_err: 0=stdout, 1=stderr) into tail window.
 // Uses scratch at wrk+168 (u64 ptr, 4096 B) and copy ctx at wrk+176 (24 B).
-effect(read,mmap)
 /// [exec] exec drain one s. Params: (wrk, i, is_err). Returns: int (negative/non-zero signals contract error).
+effect(read,mmap)
 fn exec_drain_one_s(wrk:int, i:int, is_err:int) -> int =
   let eof_off = is_err == 0 ? 144 : 148 in
   k_get_u32_le(wrk, eof_off) != 0 ? wrk :
@@ -98,8 +98,8 @@ fn exec_drain_one_s(wrk:int, i:int, is_err:int) -> int =
     let _t = k_put_u32_le(wrk, tot_off, k_get_u32_le(wrk, tot_off) + r + (_l & 0)) in
     wrk + (_t & 0);
 
-effect(read,mmap)
 /// [exec] exec drain stream. Params: (wrk, is_err, max_reads). Returns: int (negative/non-zero signals contract error).
+effect(read,mmap)
 fn exec_drain_stream(wrk:int, is_err:int, max_reads:int) -> int =
   let _d = k_put_u32_le(wrk, 72, 0) in
   let w0 = wrk + (_d & 0) in
@@ -107,8 +107,8 @@ fn exec_drain_stream(wrk:int, is_err:int, max_reads:int) -> int =
 
 // Interleaved poll tick: drain stdout/stderr (non-blocking), check wait4(WNOHANG),
 // enforce timeout_ms -> SIGKILL + wait4, else sleep 5ms.
-effect(proc,read,kill,nanosleep,clock_gettime,mmap)
 /// [exec] exec watch s. Params: (wrk, i, unused). Returns: int (negative/non-zero signals contract error).
+effect(proc,read,kill,nanosleep,clock_gettime,mmap)
 fn exec_watch_s(wrk:int, i:int, unused:int) -> int =
   k_get_u32_le(wrk, 84) != 0 ? wrk :
   let _ds1 = exec_drain_stream(wrk, 0, 16) in
@@ -131,8 +131,8 @@ fn exec_watch_s(wrk:int, i:int, unused:int) -> int =
       let _sl = exec_sleep_ms(w0 + 16, 5) in
       w0 + (_sl & 0);
 
-effect(proc,read,kill,nanosleep,clock_gettime,mmap)
 /// [exec] exec watch outer. Params: (wrk, i, unused). Returns: int (negative/non-zero signals contract error).
+effect(proc,read,kill,nanosleep,clock_gettime,mmap)
 fn exec_watch_outer(wrk:int, i:int, unused:int) -> int =
   k_get_u32_le(wrk, 84) != 0 ? wrk :
   iterate(exec_watch_s, 100, wrk, 0);
@@ -218,8 +218,8 @@ fn exec_capture(prog:int, argv_ptrs:int, wrk:int, res:int, out_buf:int, err_buf:
 // Format structured timeout error:
 //   GS_ERR|E_TIMEOUT|stage=<stage>|elapsed_ms=<ms>|tail_bytes=<n>\n
 // Returns number of bytes written to out.
-effect(mmap)
 /// [exec] exec fmt timeout err. Params: (out, stage_ptr, stage_len, elapsed_ms, tail_bytes, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn exec_fmt_timeout_err(out:int, stage_ptr:int, stage_len:int, elapsed_ms:int, tail_bytes:int, scr:int) -> int =
   let _p0 = k_p8(out, 0, 1163875143, 1165775442) in  // "GS_ERR|E"
   let _p1 = k_p8(out, 8, 1296651359, 1414876997) in  // "_TIMEOUT"

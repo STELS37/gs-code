@@ -4,8 +4,8 @@ import "integration/pkg-cli-gs/pkg_cli_common.gs"
 
 /// Rotates a 32-bit value right by the given bit count.
 
-effect(mmap)
 /// Populates SHA-256 round constants K[0..7].
+effect(mmap)
 fn s256_init_k0(c:int) -> int =
   let _0 = s256_set_u32(c, 320, 1116352408) in let _1 = s256_set_u32(c, 324, 1899447441) in
   let _2 = s256_set_u32(c, 328, 3049323471) in let _3 = s256_set_u32(c, 332, 3921009573) in
@@ -13,8 +13,8 @@ fn s256_init_k0(c:int) -> int =
   let _6 = s256_set_u32(c, 344, 2453635748) in let _7 = s256_set_u32(c, 348, 2870763221) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[8..15].
+effect(mmap)
 fn s256_init_k1(c:int) -> int =
   let _0 = s256_set_u32(c, 352, 3624381080) in let _1 = s256_set_u32(c, 356, 310598401) in
   let _2 = s256_set_u32(c, 360, 607225278) in let _3 = s256_set_u32(c, 364, 1426881987) in
@@ -22,8 +22,8 @@ fn s256_init_k1(c:int) -> int =
   let _6 = s256_set_u32(c, 376, 2614888103) in let _7 = s256_set_u32(c, 380, 3248222580) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[16..23].
+effect(mmap)
 fn s256_init_k2(c:int) -> int =
   let _0 = s256_set_u32(c, 384, 3835390401) in let _1 = s256_set_u32(c, 388, 4022224774) in
   let _2 = s256_set_u32(c, 392, 264347078) in let _3 = s256_set_u32(c, 396, 604807628) in
@@ -31,8 +31,8 @@ fn s256_init_k2(c:int) -> int =
   let _6 = s256_set_u32(c, 408, 1555081692) in let _7 = s256_set_u32(c, 412, 1996064986) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[24..31].
+effect(mmap)
 fn s256_init_k3(c:int) -> int =
   let _0 = s256_set_u32(c, 416, 2554220882) in let _1 = s256_set_u32(c, 420, 2821834349) in
   let _2 = s256_set_u32(c, 424, 2952996808) in let _3 = s256_set_u32(c, 428, 3210313671) in
@@ -40,8 +40,8 @@ fn s256_init_k3(c:int) -> int =
   let _6 = s256_set_u32(c, 440, 113926993) in let _7 = s256_set_u32(c, 444, 338241895) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[32..39].
+effect(mmap)
 fn s256_init_k4(c:int) -> int =
   let _0 = s256_set_u32(c, 448, 666307205) in let _1 = s256_set_u32(c, 452, 773529912) in
   let _2 = s256_set_u32(c, 456, 1294757372) in let _3 = s256_set_u32(c, 460, 1396182291) in
@@ -49,8 +49,8 @@ fn s256_init_k4(c:int) -> int =
   let _6 = s256_set_u32(c, 472, 2177026350) in let _7 = s256_set_u32(c, 476, 2456956037) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[40..47].
+effect(mmap)
 fn s256_init_k5(c:int) -> int =
   let _0 = s256_set_u32(c, 480, 2730485921) in let _1 = s256_set_u32(c, 484, 2820302411) in
   let _2 = s256_set_u32(c, 488, 3259730800) in let _3 = s256_set_u32(c, 492, 3345764771) in
@@ -58,8 +58,8 @@ fn s256_init_k5(c:int) -> int =
   let _6 = s256_set_u32(c, 504, 4094571909) in let _7 = s256_set_u32(c, 508, 275423344) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[48..55].
+effect(mmap)
 fn s256_init_k6(c:int) -> int =
   let _0 = s256_set_u32(c, 512, 430227734) in let _1 = s256_set_u32(c, 516, 506948616) in
   let _2 = s256_set_u32(c, 520, 659060556) in let _3 = s256_set_u32(c, 524, 883997877) in
@@ -67,8 +67,8 @@ fn s256_init_k6(c:int) -> int =
   let _6 = s256_set_u32(c, 536, 1537002063) in let _7 = s256_set_u32(c, 540, 1747873779) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Populates SHA-256 round constants K[56..63].
+effect(mmap)
 fn s256_init_k7(c:int) -> int =
   let _0 = s256_set_u32(c, 544, 1955562222) in let _1 = s256_set_u32(c, 548, 2024104815) in
   let _2 = s256_set_u32(c, 552, 2227730452) in let _3 = s256_set_u32(c, 556, 2361852424) in
@@ -76,15 +76,15 @@ fn s256_init_k7(c:int) -> int =
   let _6 = s256_set_u32(c, 568, 3204031479) in let _7 = s256_set_u32(c, 572, 3329325298) in
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
-effect(mmap)
 /// Loads one big-endian message schedule word W[i] from a block.
+effect(mmap)
 fn s256_load_w_step(acc:int, i:int, c:int) -> int =
   let w = s256_get_u32(c, 32 + i * 4) in
   let _s = s256_set_u32(c, 640 + i * 4, w) in
   acc + (_s & 0);
 
-effect(mmap)
 /// Computes one expanded SHA-256 message schedule word W[i].
+effect(mmap)
 fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
   let w15 = s256_get_u32(c, 640 + (idx - 15) * 4) in
@@ -96,8 +96,8 @@ fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let _s = s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
   acc + (_s & 0);
 
-effect(mmap)
 /// Executes one SHA-256 compression round step.
+effect(mmap)
 fn s256_round_step(acc:int, i:int, c:int) -> int =
   let a = s256_get_u32(c, 128) in let b = s256_get_u32(c, 132) in
   let cv = s256_get_u32(c, 136) in let d = s256_get_u32(c, 140) in
@@ -115,8 +115,8 @@ fn s256_round_step(acc:int, i:int, c:int) -> int =
   let _6 = s256_set_u32(c, 132, a) in let _7 = s256_set_u32(c, 128, s256_m32(t1 + t2)) in
   acc + ((_0+_1+_2+_3+_4+_5+_6+_7) & 0);
 
-effect(mmap)
 /// Initializes the first segment of the PRP lookup pool.
+effect(mmap)
 fn init_prp_pool_0(b:int) -> int =
   let _u1 = buf_set_u64(b, 429056, 7022078772697526319) in
   let _u2 = buf_set_u64(b, 429064, 29548) in
@@ -140,8 +140,8 @@ fn init_prp_pool_0(b:int) -> int =
   let _u20 = buf_set_u64(b, 429208, 7310874250626346109) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the second segment of the PRP lookup pool.
+effect(mmap)
 fn init_prp_pool_1(b:int) -> int =
   let _u1 = buf_set_u64(b, 429216, 975336563) in
   let _u2 = buf_set_u64(b, 429224, 2685) in
@@ -165,8 +165,8 @@ fn init_prp_pool_1(b:int) -> int =
   let _u20 = buf_set_u64(b, 429368, 6998712986654373231) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the third segment of the PRP lookup pool.
+effect(mmap)
 fn init_prp_pool_2(b:int) -> int =
   let _u1 = buf_set_u64(b, 429376, 7307502048463840366) in
   let _u2 = buf_set_u64(b, 429384, 751654054884614263) in
@@ -187,23 +187,23 @@ fn init_prp_pool_2(b:int) -> int =
   let _u17 = buf_set_u64(b, 429504, 0) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the full PRP lookup pool buffer.
+effect(mmap)
 fn init_prp_pool(b:int) -> int =
   let p0 = init_prp_pool_0(b) in
   let p1 = init_prp_pool_1(b) in
   let p2 = init_prp_pool_2(b) in
   p0 + p1 + p2;
 
-effect(mmap)
 /// Copies 64 bytes into a SHA-256 staging buffer in one step.
+effect(mmap)
 fn step_s256_cp64(b:int, i:int) -> int =
   let v = buf_byte(b, buf_u64(b, 772112) + i) in
   let _w = buf_set_byte(b, buf_u64(b, 772120) + i, v) in
   _w != 999999999 ? b : b;
 
-effect(mmap)
 /// Initializes the first segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_0(b:int) -> int =
   let _u1 = buf_set_u64(b, 429568, 8320230340222612015) in
   let _u2 = buf_set_u64(b, 429576, 0) in
@@ -227,8 +227,8 @@ fn init_rvc_pool_0(b:int) -> int =
   let _u20 = buf_set_u64(b, 429720, 8762) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the second segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_1(b:int) -> int =
   let _u1 = buf_set_u64(b, 429728, 8316308364994948130) in
   let _u2 = buf_set_u64(b, 429736, 249685765993) in
@@ -252,8 +252,8 @@ fn init_rvc_pool_1(b:int) -> int =
   let _u20 = buf_set_u64(b, 429880, 8319683848551211643) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the third segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_2(b:int) -> int =
   let _u1 = buf_set_u64(b, 429888, 8098988783378250274) in
   let _u2 = buf_set_u64(b, 429896, 7309942718126646644) in
@@ -277,8 +277,8 @@ fn init_rvc_pool_2(b:int) -> int =
   let _u20 = buf_set_u64(b, 430040, 5293811390629638690) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the fourth segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_3(b:int) -> int =
   let _u1 = buf_set_u64(b, 430048, 8804) in
   let _u2 = buf_set_u64(b, 430056, 7598819836007117602) in
@@ -302,8 +302,8 @@ fn init_rvc_pool_3(b:int) -> int =
   let _u20 = buf_set_u64(b, 430200, 2334956331002456429) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the fifth segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_4(b:int) -> int =
   let _u1 = buf_set_u64(b, 430208, 7309462460549853807) in
   let _u2 = buf_set_u64(b, 430216, 174351730) in
@@ -327,16 +327,16 @@ fn init_rvc_pool_4(b:int) -> int =
   let _u20 = buf_set_u64(b, 430360, 7953674037063412768) in
   b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
-effect(mmap)
 /// Initializes the sixth segment of the RVC lookup pool.
+effect(mmap)
 fn init_rvc_pool_5(b:int) -> int =
   let _u1 = buf_set_u64(b, 430368, 7020677651336489059) in
   let _u2 = buf_set_u64(b, 430376, 7308324465885667702) in
   let _u3 = buf_set_u64(b, 430384, 10) in
   b + b + b;
 
-effect(mmap)
 /// Initializes the full RVC lookup pool buffer.
+effect(mmap)
 fn init_rvc_pool(b:int) -> int =
   let p0 = init_rvc_pool_0(b) in
   let p1 = init_rvc_pool_1(b) in
@@ -348,8 +348,8 @@ fn init_rvc_pool(b:int) -> int =
 
 // --- Shared with gs_pkg_cli.gs (salt=102801) ---
 
-effect(mmap)
 /// Loads one big-endian message schedule word directly from a pointer.
+effect(mmap)
 fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
   let ptr = rd_u64_le(c, 920) in
   let w = s256_get_u32(ptr, i * 4) in

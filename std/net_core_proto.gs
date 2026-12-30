@@ -149,21 +149,21 @@ fn std_net_tcp_sock_opt_valid(level:int, optname:int) -> int =
   level == 6 ? (optname == 1 ? 1 : 0) : 0;
 
 // --- Contour 4: typed effect zero-copy socket wrappers ---
-effect(close)
 /// [net core proto] std net close sock. Params: (fd). Returns: int (negative/non-zero signals contract error).
+effect(close)
 fn std_net_close_sock(fd:int) -> int =
   fd < 0 ? (0 - 9) : sys_close(fd);
 
-effect(mmap, write)
 /// [net core proto] std net write slice. Params: (fd, hdr). Returns: int (negative/non-zero signals contract error).
+effect(mmap, write)
 fn std_net_write_slice(fd:int, hdr:int) -> int =
   hdr <= 0 ? (0 - 22) :
   let ptr = std_io_rd64le(hdr, 0) in
   let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
 
-effect(mmap, read)
 /// [net core proto] std net read slice. Params: (fd, hdr). Returns: int (negative/non-zero signals contract error).
+effect(mmap, read)
 fn std_net_read_slice(fd:int, hdr:int) -> int =
   hdr <= 0 ? (0 - 22) :
   let ptr = std_io_rd64le(hdr, 0) in
@@ -171,29 +171,29 @@ fn std_net_read_slice(fd:int, hdr:int) -> int =
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);
 
 // --- Mission 4.1: canonical typed effect socket wrappers (fail-closed -22 EINVAL / -38 ENOSYS) ---
-effect(socket, mem)
 /// [net core proto] std net socket. Params: (domain, sock_type, proto). Returns: int (negative/non-zero signals contract error).
+effect(socket, mem)
 fn std_net_socket(domain:int, sock_type:int, proto:int) -> int =
   (std_net_sock_flags_valid(sock_type) == 0 || (domain != 1 && domain != 2 && domain != 10) || proto < 0) ? (0 - 22) : sys_socket(domain, sock_type, proto);
 
-effect(bind)
 /// [net core proto] std net bind. Params: (fd, addr, addrlen). Returns: int (negative/non-zero signals contract error).
+effect(bind)
 fn std_net_bind(fd:int, addr:int, addrlen:int) -> int =
   (fd < 0 || addr <= 0 || addrlen < 3 || addrlen > 128) ? (0 - 22) : sys_bind(fd, addr, addrlen);
 
-effect(listen, mem)
 /// [net core proto] std net listen. Params: (fd, backlog). Returns: int (negative/non-zero signals contract error).
+effect(listen, mem)
 fn std_net_listen(fd:int, backlog:int) -> int =
   (fd < 0 || std_net_listen_backlog_valid(backlog) == 0) ? (0 - 22) : sys_listen(fd, backlog);
 
-effect(connect)
 /// [net core proto] std net connect. Params: (fd, addr, addrlen). Returns: int (negative/non-zero signals contract error).
+effect(connect)
 fn std_net_connect(fd:int, addr:int, addrlen:int) -> int =
   (fd < 0 || addr <= 0 || addrlen < 3 || addrlen > 128) ? (0 - 22) : sys_connect(fd, addr, addrlen);
 
 // accept4 wrapper: validated fail-closed (-22 EINVAL), returning -38 (ENOSYS) until S1 lowers sys_accept4.
-effect(accept4)
 /// [net core proto] std net accept4. Params: (fd, addr, addrlen_ptr, flags). Returns: int (negative/non-zero signals contract error).
+effect(accept4)
 fn std_net_accept4(fd:int, addr:int, addrlen_ptr:int, flags:int) -> int =
   (fd < 0 || (flags != 0 && (flags & 526336) != flags)) ? (0 - 22) : (0 - 38);
 // === end std/net.gs ===

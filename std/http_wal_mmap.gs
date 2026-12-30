@@ -7,8 +7,8 @@ import "std/http_core.gs"
 
 // Finds the byte index right after \r\n\r\n in [base, base+len).
 // Returns >0 end offset on OK, 0 if incomplete, or -22 on invalid/oversized/bare-LF smuggling.
-effect(mmap)
 /// [HTTP core] std http hdr end step. Params: (acc, i, base, len). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
   acc != 0 ? acc :
   let c0 = bslice_read_u8(base, len, i) in
@@ -18,8 +18,8 @@ fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
    bslice_read_u8(base, len, i + 2) == 13 &&
    bslice_read_u8(base, len, i + 3) == 10) ? (i + 4) : 0;
 
-effect(mmap)
 /// [HTTP core] std http hdr end 8 s. Params: (acc, k, base, len). Returns: int (8-byte SWAR CR/LF filter + exact step fallback).
+effect(mmap)
 fn std_http_hdr_end_8_s(acc:int, k:int, base:int, len:int) -> int =
   acc != 0 ? acc :
   let i = k << 3 in
@@ -45,13 +45,13 @@ fn std_http_hdr_end_8_s(acc:int, k:int, base:int, len:int) -> int =
   r6 != 0 ? r6 :
   std_http_hdr_end_step(0, i + 7, base, len);
 
-effect(mmap)
 /// [HTTP core] std http hdr end at s. Params: (acc, j, base, len, pos). Returns: int (tail step preserving pos-1 lookbehind).
+effect(mmap)
 fn std_http_hdr_end_at_s(acc:int, j:int, base:int, len:int, pos:int) -> int =
   std_http_hdr_end_step(acc, pos + j, base, len);
 
-effect(mmap, net_tcp)
 /// [HTTP core] std http find hdr end. Params: (base, len). Returns: int (negative/non-zero signals contract error; 8-step unrolled early-exit).
+effect(mmap, net_tcp)
 fn std_http_find_hdr_end(base:int, len:int) -> int =
   (base <= 0 || len < 0) ? (0 - 22) :
   let lim = len > std_http_max_hdr_bytes() ? std_http_max_hdr_bytes() : len in
@@ -74,8 +74,8 @@ fn std_http_hdr_eq_ci_tail(base:int, len:int, off:int, pat:int, rem:int) -> int 
   (rem >= 6 && std_http_lower(bslice_read_u8(base, len, off + 5)) != bslice_read_u8(pat, rem, 5)) ? 0 :
   (rem >= 7 && std_http_lower(bslice_read_u8(base, len, off + 6)) != bslice_read_u8(pat, rem, 6)) ? 0 : 1;
 
-effect(mmap)
 /// [HTTP core] std http hdr eq ci 8 s. Params: (ok, k, base, off, pat). Returns: int (8-byte SWAR case-insensitive compare with zero per-byte bounds checks).
+effect(mmap)
 fn std_http_hdr_eq_ci_8_s(ok:int, k:int, base:int, off:int, pat:int) -> int =
   ok == 0 ? 0 :
   let i = k << 3 in
@@ -84,8 +84,8 @@ fn std_http_hdr_eq_ci_8_s(ok:int, k:int, base:int, off:int, pat:int) -> int =
   let lw = w | (((((m7 + 4557430888798830399) & ((m7 + 2676586395008836901) ^ -1)) & (w ^ -1)) >> 2) & 2314885530818453536) in
   lw == buf_u64(pat, i) ? 1 : 0;
 
-effect(mmap)
 /// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (1 if match else 0; 8-byte SWAR + byte tail).
+effect(mmap)
 fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
   (base <= 0 || pat <= 0 || off < 0 || plen <= 0 || off + plen > len) ? 0 :
   let n8 = plen >> 3 in
@@ -116,13 +116,13 @@ fn std_wal_mix(h:int, b:int) -> int =
   ((h ^ (b & 255)) * 1099511628211) & 9223372036854775807;
 
 /// KV write-ahead log (WAL) core: std wal hash step. params: (h:int, i:int, ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal hash step. Params: (h, i, ptr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
   std_wal_mix(h, buf_byte(ptr, i) & 255);
 
-effect(mmap)
 /// [kv wal core] std wal hash q step. Params: (h, i, ptr). Returns: int (8-byte inlined exact FNV-1a chain step).
+effect(mmap)
 fn std_wal_hash_q_step(h:int, i:int, ptr:int) -> int =
   let w = buf_u64(ptr, i << 3) in
   let h0 = ((h ^ (w & 255)) * 1099511628211) & 9223372036854775807 in
@@ -135,8 +135,8 @@ fn std_wal_hash_q_step(h:int, i:int, ptr:int) -> int =
   ((h6 ^ ((w >> 56) & 255)) * 1099511628211) & 9223372036854775807;
 
 /// KV write-ahead log (WAL) core: std wal compute tag. params: (frame_ptr:int, frame_len:int, payload_len:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal compute tag. Params: (frame_ptr, frame_len, payload_len). Returns: int (exact 64-bit FNV-1a chain tag, 8-byte unrolled).
+effect(mmap)
 fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
   (frame_ptr <= 0 || frame_len < 24) ? 0 :
   let h0 = 1469598103934665603 & 9223372036854775807 in
@@ -149,8 +149,8 @@ fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
   rem > 0 ? iterate(std_wal_hash_step, rem, h2, frame_ptr + 32 + pos) : h2;
 
 /// KV write-ahead log (WAL) core: std wal write u32 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal write u32 le. Params: (ptr, len, off, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_write_u32_le(ptr:int, len:int, off:int, v:int) -> int =
   let w0 = bslice_write_u8(ptr, len, off, v & 255) in
   let w1 = bslice_write_u8(ptr, len, off + 1, (v >> 8) & 255) in
@@ -159,22 +159,22 @@ fn std_wal_write_u32_le(ptr:int, len:int, off:int, v:int) -> int =
   w0 | w1 | w2 | w3;
 
 /// KV write-ahead log (WAL) core: std wal read u32 le. params: (ptr:int, len:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal read u32 le. Params: (ptr, len, off). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_read_u32_le(ptr:int, len:int, off:int) -> int =
   (off < 0 || off + 4 > len) ? (0 - 1) :
   std_bin_pack_u32_le(bslice_read_u8(ptr, len, off), bslice_read_u8(ptr, len, off + 1),
                       bslice_read_u8(ptr, len, off + 2), bslice_read_u8(ptr, len, off + 3));
 
 /// KV write-ahead log (WAL) core: std wal write u64 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (direct buf_set_u64).
-effect(mmap)
 /// [kv wal core] std wal write u64 le. Params: (ptr, len, off, v). Returns: int (0 on OK, -22 on bounds error).
+effect(mmap)
 fn std_wal_write_u64_le(ptr:int, len:int, off:int, v:int) -> int =
   (ptr <= 0 || off < 0 || off + 8 > len) ? (0 - 22) : (buf_set_u64(ptr, off, v) & 0);
 
 /// KV write-ahead log (WAL) core: std wal read u64 le. params: (ptr:int, len:int, off:int); returns `int` (direct buf_u64).
-effect(mmap)
 /// [kv wal core] std wal read u64 le. Params: (ptr, len, off). Returns: int (63-bit value on OK, -1 on bounds error).
+effect(mmap)
 fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
   (ptr <= 0 || off < 0 || off + 8 > len) ? (0 - 1) : (buf_u64(ptr, off) & 9223372036854775807);
 
@@ -182,8 +182,8 @@ fn std_wal_read_u64_le(ptr:int, len:int, off:int) -> int =
 // Returns total frame bytes (>0) on OK, or negative error:
 //   -22 invalid args/bounds, -28 buffer too small.
 /// KV write-ahead log (WAL) core: std wal encode frame. params: (out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal encode frame. Params: (out_ptr, out_cap, seq, prev_tag, pay_ptr, pay_len). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr:int, pay_len:int) -> int =
   (out_ptr <= 0 || seq <= 0 || pay_len < 0 || pay_len > std_wal_max_payload() || (pay_len > 0 && pay_ptr <= 0)) ? (0 - 22) :
   let total = std_wal_hdr_size() + pay_len in
@@ -202,8 +202,8 @@ fn std_wal_encode_frame(out_ptr:int, out_cap:int, seq:int, prev_tag:int, pay_ptr
 //   -22 truncated/invalid args, -71 bad magic, -72 payload out of bounds,
 //   -73 sequence not monotonic, -74 prev_tag chain break, -75 checksum/tamper mismatch.
 /// KV write-ahead log (WAL) core: std wal verify frame. params: (frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal verify frame. Params: (frame_ptr, frame_len, expected_seq, expected_prev_tag). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected_prev_tag:int) -> int =
   (frame_ptr <= 0 || frame_len < std_wal_hdr_size()) ? (0 - 22) :
   let hdr0 = buf_u64(frame_ptr, 0) in
@@ -222,8 +222,8 @@ fn std_wal_verify_frame(frame_ptr:int, frame_len:int, expected_seq:int, expected
 // Uses a 32-byte scratch header: [0..3]=off, [4..7]=total_len, [8..11]=err, [12..15]=seq, [16..23]=prev_tag.
 // Returns 0 on valid chain, or first negative error code on tamper/truncation.
 /// KV write-ahead log (WAL) core: std wal chain step. params: (base_ptr:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal chain step. Params: (base_ptr, i, scr). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_chain_step(base_ptr:int, i:int, scr:int) -> int =
   let err = std_wal_read_u32_le(scr, 32, 8) in
   err != 0 ? base_ptr :
@@ -240,8 +240,8 @@ fn std_wal_chain_step(base_ptr:int, i:int, scr:int) -> int =
   base_ptr + ((_wo + _wt) & 0);
 
 /// KV write-ahead log (WAL) core: std wal verify chain. params: (base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scratch32:int); returns `int` (pure/deterministic contract; check caller bounds).
-effect(mmap)
 /// [kv wal core] std wal verify chain. Params: (base_ptr, total_len, count, start_seq, genesis_tag, scratch32). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, genesis_tag:int, scratch32:int) -> int =
   (base_ptr <= 0 || scratch32 <= 0 || count < 0 || total_len < 0) ? (0 - 22) :
   count == 0 ? 0 :

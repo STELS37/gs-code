@@ -110,16 +110,16 @@ fn h4096(ba:int, lim:int) -> int =
   let c = h1024(ba, lim, 2048, b) in
   h1024(ba, lim, 3072, c);
 
-effect(write)
 /// Writes an error diagnostic message for replay failure.
+effect(write)
 fn w23_p5_deterministic_replay_91559e_emit_err(code:int, val:int) -> int =
   let w0 = sys_write(1, "P5_REPLAY=ERROR\nACTION=ROLLBACK\nCODE=", 37) in
   let w1 = sys_write_i64(1, val) in
   let nl = sys_write_byte(1, 10) in
   (w0 > 0 && w1 > 0 && nl > 0) ? code : 31;
 
-effect(write)
 /// Writes the deterministic replay PASS summary line.
+effect(write)
 fn emit_pass(na:int, hash:int) -> int =
   let w0 = sys_write(1, "P5_REPLAY=PASS\nACTION=COMMIT\nBYTES=", 35) in
   let w1 = sys_write_i64(1, na) in
@@ -128,8 +128,8 @@ fn emit_pass(na:int, hash:int) -> int =
   let nl = sys_write_byte(1, 10) in
   (w0 > 0 && w1 > 0 && w2 > 0 && w3 > 0 && nl > 0) ? 0 : 30;
 
-effect(write)
 /// Writes the divergence offset and line report on mismatch.
+effect(write)
 fn emit_div(off:int, ln:int, eb:int, ab:int, na:int, nb:int) -> int =
   let w0 = sys_write(1, "P5_REPLAY=FAIL\nACTION=ROLLBACK\nFIRST_DIVERGENCE_OFFSET=", 55) in
   let w1 = sys_write_i64(1, off) in
@@ -146,8 +146,8 @@ fn emit_div(off:int, ln:int, eb:int, ab:int, na:int, nb:int) -> int =
   let nl = sys_write_byte(1, 10) in
   (w0 > 0 && w1 > 0 && w2 > 0 && w3 > 0 && w4 > 0 && w5 > 0 && w6 > 0 && w7 > 0 && w8 > 0 && w9 > 0 && wa > 0 && wb > 0 && nl > 0) ? 13 : 30;
 
-effect(write)
 /// Compares two replay artifact buffers and locates the first diff.
+effect(write)
 fn compare_bufs(ba:int, bb:int, na:int, nb:int) -> int =
   let lim = na < nb ? na : nb in
   let st = cmp4096(ba, bb, lim, pack_res(0, 1, 0)) in
@@ -158,8 +158,8 @@ fn compare_bufs(ba:int, bb:int, na:int, nb:int) -> int =
   na != nb ? emit_div(lim, ln, lim < na ? buf_byte(ba, lim) : (0 - 1), lim < nb ? buf_byte(bb, lim) : (0 - 1), na, nb) :
   emit_pass(na, h4096(ba, na));
 
-effect(openat, read, write, close)
 /// Reads two replay artifact files into comparison buffers.
+effect(openat, read, write, close)
 fn read_pair(ba:int, bb:int, fda:int, fdb:int) -> int =
   fda < 0 ? (fdb >= 0 ? (let c0 = sys_close(fdb) in w23_p5_deterministic_replay_91559e_emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) : w23_p5_deterministic_replay_91559e_emit_err(fda == 0 - 40 ? 40 : (fda == 0 - 2 ? 2 : 14), fda)) :
   fdb < 0 ? (let c1 = sys_close(fda) in w23_p5_deterministic_replay_91559e_emit_err(fdb == 0 - 40 ? 40 : (fdb == 0 - 2 ? 2 : 14), fdb)) :
@@ -170,14 +170,14 @@ fn read_pair(ba:int, bb:int, fda:int, fdb:int) -> int =
   (na < 0 || nb < 0 || ca != 0 || cb != 0) ? w23_p5_deterministic_replay_91559e_emit_err(14, na < 0 ? na : nb) :
   compare_bufs(ba, bb, na, nb);
 
-effect(openat, read, write, close, mmap)
 /// Executes hash verification and byte comparison on loaded buffers.
+effect(openat, read, write, close, mmap)
 fn run_with_bufs(ba:int, bb:int) -> int =
   (ba <= 0 || bb <= 0) ? w23_p5_deterministic_replay_91559e_emit_err(3, 0 - 12) :
   read_pair(ba, bb, sys_openat(0 - 100, cli_argv_ptr(1), 655360, 0), sys_openat(0 - 100, cli_argv_ptr(2), 655360, 0));
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point for the Pillar 5 deterministic replay verifier.
+effect(openat, read, write, close, mmap, exit_group)
 fn p5_replay_main(x:int) -> int =
   cli_argc() < 3 ? sys_exit(w23_p5_deterministic_replay_91559e_emit_err(22, 0 - 22)) :
   sys_exit(run_with_bufs(sys_mmap_rw(4096), sys_mmap_rw(4096)));

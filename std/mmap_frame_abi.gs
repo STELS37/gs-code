@@ -21,75 +21,75 @@ fn mfi_rotl32(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u << n) | (u >> (32 - n))) & 4294967295;
 
-effect(mmap)
 /// [mmap frame abi] mfi u8. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_u8(b:int, o:int) -> int =
   buf_byte(b, o) & 255;
 
-effect(mmap)
 /// [mmap frame abi] mfi w8. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w8(b:int, o:int, v:int) -> int =
   let z = buf_set_byte(b, o, v & 255) in
   b + z * 0;
 
-effect(mmap)
 /// [mmap frame abi] mfi u16be. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_u16be(b:int, o:int) -> int =
   ((buf_byte(b, o) & 255) << 8) | (buf_byte(b, o + 1) & 255);
 
-effect(mmap)
 /// [mmap frame abi] mfi w16be. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w16be(b:int, o:int, v:int) -> int =
   let z0 = buf_set_byte(b, o, (v >> 8) & 255) in
   let z1 = buf_set_byte(b, o + 1, v & 255) in
   b + (z0 + z1) * 0;
 
-effect(mmap)
 /// [mmap frame abi] mfi u24be. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_u24be(b:int, o:int) -> int =
   ((buf_byte(b, o) & 255) << 16) | ((buf_byte(b, o + 1) & 255) << 8) | (buf_byte(b, o + 2) & 255);
 
-effect(mmap)
 /// [mmap frame abi] mfi w24be. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w24be(b:int, o:int, v:int) -> int =
   let z0 = buf_set_byte(b, o, (v >> 16) & 255) in
   let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
   let z2 = buf_set_byte(b, o + 2, v & 255) in
   b + (z0 + z1 + z2) * 0;
 
-effect(mmap)
 /// [mmap frame abi] mfi u32be. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_u32be(b:int, o:int) -> int =
   std_bin_get_u32_be(b, o);
 
-effect(mmap)
 /// [mmap frame abi] mfi w32be. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w32be(b:int, o:int, v:int) -> int =
   b + (std_bin_put_u32_be(b, o, v) & 0);
 
-effect(mmap)
 /// [mmap frame abi] mfi u32le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_u32le(b:int, o:int) -> int =
   std_bin_get_u32_le(b, o);
 
-effect(mmap)
 /// [mmap frame abi] mfi w32le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w32le(b:int, o:int, v:int) -> int =
   b + (std_bin_put_u32_le(b, o, v) & 0);
 
-effect(mmap)
 /// [mmap frame abi] mfi w64le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_w64le(b:int, o:int, v:int) -> int =
   let z0 = buf_set_u64(b, o, v) in
   b + (z0 & 0);
 
 // Frame-ABI word-addressed drop-in over mmap (i32 slots at byte offset 4 * idx).
-effect(mmap)
 /// [mmap frame abi] mfi get. Params: (b, idx). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_get(b:int, idx:int) -> int =
   mfi_u32le(b, idx * 4);
 
-effect(mmap)
 /// [mmap frame abi] mfi set. Params: (b, idx, v). Returns: int (negative/non-zero signals contract error).
+effect(mmap)
 fn mfi_set(b:int, idx:int, v:int) -> int =
   mfi_w32le(b, idx * 4, v);
