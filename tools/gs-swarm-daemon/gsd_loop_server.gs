@@ -113,7 +113,7 @@ fn ge_hex_nib(n:int) -> int =
 
 /// Format the WAL record file path for a given sequence/slot.
 effect(mmap, proc) fn ge_wal_write_path(buf:int) -> int =
-  // "/tmp/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
+  // "<tmpdir>/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
   let pid = sys_getpid() & 4294967295 in let b17_u0 = gsd_c_pack8(buf, 0, 7238242479561864239, 8) in let b17_u1 = gsd_c_pack8(buf, 8, 7023187080418126943, 8) in let b17 = gsd_c_pack8(buf, 16, 24428, 2) in
   let h0 = buf_set_byte(buf, 18, ge_hex_nib(pid >> 28)) in let h1 = buf_set_byte(buf, 19, ge_hex_nib(pid >> 24)) in
   let h2 = buf_set_byte(buf, 20, ge_hex_nib(pid >> 20)) in let h3 = buf_set_byte(buf, 21, ge_hex_nib(pid >> 16)) in
@@ -665,7 +665,7 @@ effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_pipe_selftest(
 // =========================================================================
 // Live two-process TCP & cross-node WireGuard GSSNAP02-over-GWAL replication
 // with partial-read/write loops, epoll_wait timeout, >MTU 1200 GWAL tail,
-// auto catch-up, and optional /var/lib/gsd/gsd.req standalone daemon mode.
+// auto catch-up, and optional <gsd_state_dir>/gsd.req standalone daemon mode.
 // Uses disjoint arena mem + 78200..81919 and mem + 98304..131071.
 // =========================================================================
 /// Loop server engine helper: s02 tcp sa ip.
@@ -790,8 +790,8 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_s
    rc_th == 7 && rc_gap == 6 && rc_tr == 6 && rc_tam == 8) ? 1 : 0;
 
 // =========================================================================
-// Standalone cross-node WireGuard mode (reads canonical /var/lib/gsd/gsd.req
-// first, falling back to /tmp/gs_s02_xnode.req for isolated CI tests; 48-byte binary config).
+// Standalone cross-node WireGuard mode (reads canonical <gsd_state_dir>/gsd.req
+// first, falling back to <tmpdir>/gs_s02_xnode.req for isolated CI tests; 48-byte binary config).
 // Absent during CI gsd-loop-server-gate -> zero side effects.
 // =========================================================================
 /// Loop server engine helper: xnode write state req path.
@@ -1048,11 +1048,11 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_replica
 
 /// Loop server engine helper: xnode write key path.
 fn ge_xnode_write_key_path(buf:int) -> int =
-  // "/tmp/gs_s02_auth.key\0" (21 bytes)
+  // "<tmpdir>/gs_s02_auth.key\0" (21 bytes)
   let _0 = ge_put_u64_le(buf, 0, 6877954509372224559) in let _1 = ge_put_u64_le(buf, 8, 7526769938312343667) in let _6 = gsd_c_pack8(buf, 16, 2036689710, 5) in
   20 + ((_0 + _1 + _6) & 0);
 
-// Load 8-byte secret key from /tmp/gs_s02_auth.key into out_buf
+// Load 8-byte secret key from <tmpdir>/gs_s02_auth.key into out_buf
 // Returns 1 on success, 0 on missing/short file
 /// Loop server engine helper: auth load key.
 effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key(mem:int, out_buf:int) -> int =
@@ -1062,7 +1062,7 @@ effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key(mem:int, out_buf:i
    let _c = sys_close(fd) in
    n == 8 ? (1 + (_c & 0)) : 0);
 
-// Parameterized key loader: uses req+48 if non-empty, else default /tmp/gs_s02_auth.key
+// Parameterized key loader: uses req+48 if non-empty, else default <tmpdir>/gs_s02_auth.key
 /// Loop server engine helper: auth load key req.
 effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
   buf_byte(req, 48) == 0 ? ge_auth_load_key(mem, out_buf) :
@@ -1309,7 +1309,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb
 
 // Unified long-lived autonomous mesh daemon (mode 9) + client (mode 10)
 
-// Signed durable mesh checkpoint (CKP1, 56B) + peer list auto-poll (/tmp/gs_mesh_peers.cfg)
+// Signed durable mesh checkpoint (CKP1, 56B) + peer list auto-poll (<tmpdir>/gs_mesh_peers.cfg)
 /// Loop server engine helper: mesh ckp write path.
 fn ge_mesh_ckp_write_path(buf:int) -> int =
   let p0 = ge_put_u64_le(buf, 0, 6877954509372224559) in let p1 = ge_put_u64_le(buf, 8, 8100677616181405037) in let p2 = ge_put_u32_le(buf, 16, 1852400174) in let p3 = buf_set_byte(buf, 20, 0) in
@@ -1572,7 +1572,7 @@ effect(mmap) fn gsa_write_atlas_prefix(dst:int) -> int =
 
 /// Swarm-loop IPC/auth helper: write atlas prefix primary.
 effect(mmap) fn gsa_write_atlas_prefix_primary(dst:int) -> int =
-  // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
+  // "<gsd_state_dir>/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 7814978109571295023, 8) in let p = gsa_emit_pack8(dst, p, 29537, 2) in
   gsa_emit_b(dst, p, 45);
 

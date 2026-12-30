@@ -3,16 +3,16 @@ import "std/exec.gs"
 import "std/test.gs"
 // tools/gs-canon/verify_game_exam_and_session1200.gs — Pure-GS zero-libc verifier
 // for Universal Game Exam & persistent 1,200-tick game_session.gs replay.
-// Spawns /tmp/gs_game_session.elf over pipes (zero fork+exec per tick),
+// Spawns <tmpdir>/gs_game_session.elf over pipes (zero fork+exec per tick),
 // checks Frame ABI v1 (<II64i> -> <64i>), 8/8 selftest, valid V1 migration,
 // 12/12 negative V1 boundary rejections, 1,200-tick replay (final_hash=990247305,
 // score=12, collisions=1), 16.7ms frame budget, and clean EOF rc=0.
-// Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
+// Uses std/kit (arena, fs_io, exec, test); compiled to <tmpdir>/*.elf (preserves ELF=7).
 
 /// [verify_game_exam_and_session1200] put sess path (b) -> int.
 effect(mmap)
 fn put_sess_path(b:int) -> int =
-  // /tmp/gs_game_session.elf (24B + \0)
+  // <tmpdir>/gs_game_session.elf (24B + \0)
   let o = k_p8(b, 0, 1886221359, 1601398575) in
   let o = k_p8(b, o, 1701667175, 1936028511) in
   let o = k_p8(b, o, 1852795251, 1718379822) in

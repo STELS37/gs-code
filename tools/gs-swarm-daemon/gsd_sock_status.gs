@@ -2,7 +2,7 @@
 // Minimal pure-GS zero-libc authenticated GHB3 health/status client for /run/gsd/gsd.sock.
 // Usage:
 //   gsd_sock_status [sock_path] [key_path]
-// Defaults: /run/gsd/gsd.sock and /var/lib/gsd/auth.key
+// Defaults: /run/gsd/gsd.sock and <gsd_state_dir>/auth.key
 // Exit codes:
 //   0 = valid GHB3 reply (prints GSD_STATUS_OK seq=<dec> th=<hex>)
 //   2 = missing or short key file
@@ -40,7 +40,7 @@ effect(mmap) fn gs_write_default_sock(dst:int) -> int =
 
 /// Write default gsd auth key file path into buffer.
 effect(mmap) fn gs_write_default_key(dst:int) -> int =
-  // "/var/lib/gsd/auth.key\0"
+  // "<gsd_state_dir>/auth.key\0"
   let a = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 8391720336851429167) in
   let e = gs_sb(dst, 16, 104) + gs_sb(dst, 17, 46) + gs_sb(dst, 18, 107) + gs_sb(dst, 19, 101) in
   let f = gs_sb(dst, 20, 121) + gs_sb(dst, 21, 0) in

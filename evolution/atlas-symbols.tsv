@@ -24284,7 +24284,7 @@ tools/gs-atlas/gs_atlas_fed_sync.gs:778	gfs_cmd_export_bundle	(b:int) -> int	buf
 tools/gs-atlas/gs_atlas_fed_sync.gs:803	gfs_cmd_verify_bundle	(b:int) -> int	buf, fs_ro, write	Execute verify-bundle <bundle>. Returns 0 on PASS, 1 on verify fail, 2 on missing file.
 tools/gs-atlas/gs_atlas_fed_sync.gs:822	gfs_cmd_import_bundle	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat	Execute import-bundle <bundle> <dir>. Fail-closed: verifies completely before touching <dir>.
 tools/gs-atlas/gs_atlas_fed_sync.gs:847	gfs_run_execve	(b:int, bin_off:int) -> int	buf, proc	Fork and execve child process using argv array at arena 8448 and empty envp at 8576. Returns exit status or -1.
-tools/gs-atlas/gs_atlas_fed_sync.gs:864	gfs_make_stage_path	(b:int) -> int	buf, proc	Format "/tmp/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
+tools/gs-atlas/gs_atlas_fed_sync.gs:864	gfs_make_stage_path	(b:int) -> int	buf, proc	Format "<tmpdir>/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
 tools/gs-atlas/gs_atlas_fed_sync.gs:873	gfs_validate_ts_cfg	(b:int) -> int	buf, fs_ro, write	Validate transport-sync CLI config fail-closed. Returns 0 if valid, else 1.
 tools/gs-atlas/gs_atlas_fed_sync.gs:908	gfs_ts_push	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, proc	Build argv at arena 8448 and execute gs_fed_transport.elf --send.
 tools/gs-atlas/gs_atlas_fed_sync.gs:961	gfs_ts_pull	(b:int) -> int	buf, fs_ro, openat, write, fsync, close, rename, unlink, mkdirat, proc	Build argv at arena 8448, execute gs_fed_transport.elf --listen, verify SHA-256 & bundle, import atomically.

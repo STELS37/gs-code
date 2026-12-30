@@ -33,7 +33,7 @@ fn gr_shard_id(key:int) -> int =
 //   512..25087      : OCC symbol table (1024 x 24 B: key, ver, (payload<<1)|lane)
 //   32768..38911    : Advisory TTL-lease table (256 x 24 B: key, owner, expire_sec)
 //   40960..45823    : Txlog buffer (up to 200 x 24 B = 4800 B)
-//   49152..49215    : Path "/tmp/gsd_rpc_batch_txlog.bin\0"
+//   49152..49215    : Path "<tmpdir>/gsd_rpc_batch_txlog.bin\0"
 //   49216..49231    : timespec (16 B)
 //   49248..49263    : sockaddr_in (16 B)
 //   49408           : txlog_cnt (u64)
@@ -265,7 +265,7 @@ effect(mmap) fn gr_batch_rollback(mem:int) -> int =
 
 /// Persists a committed batch state to the target path.
 effect(mmap) fn gr_write_path(p:int) -> int =
-  // "/tmp/gsd_rpc_batch_txlog.bin\0"
+  // "<tmpdir>/gsd_rpc_batch_txlog.bin\0"
   let b28_u0 = gsd_c_pack8(p, 0, 7238242479561864239, 8) in
   let b28_u1 = gsd_c_pack8(p, 8, 8386092142970303071, 8) in
   let b28_u2 = gsd_c_pack8(p, 16, 7453295172925745251, 8) in

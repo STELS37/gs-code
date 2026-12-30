@@ -4,7 +4,7 @@ import "std/fs_io.gs"
 import "std/test.gs"
 // tools/gs-canon/verify_phase5_arena_scorer.gs — Pure-GS zero-libc verifier
 // for benchmarks/agentic-arena/arena_metric.gs (replaces test-phase5-arena-scorer).
-// Reads golden vectors from /tmp/phase5_arena_scorer.tsv (or tests/vectors/phase5_arena_scorer.tsv)
+// Reads golden vectors from <tmpdir>/phase5_arena_scorer.tsv (or tests/vectors/phase5_arena_scorer.tsv)
 // and executes target ELF (argv[1]) with <6q stdin -> <q stdout under env={}.
 
 /// verify_phase5_arena_scorer: put default tsv (b) -> int =.
@@ -21,7 +21,7 @@ fn put_default_tsv(b:int) -> int =
 /// verify_phase5_arena_scorer: put default elf (b) -> int =.
 effect(mmap)
 fn put_default_elf(b:int) -> int =
-  // /tmp/gs_phase5_arena_scorer.elf
+  // <tmpdir>/gs_phase5_arena_scorer.elf
   let o = k_p8(b, 0, 1886221359, 1601398575) in
   let o = k_p8(b, o, 1935763568, 1633629541) in
   let o = k_p8(b, o, 1634624882, 1868788575) in

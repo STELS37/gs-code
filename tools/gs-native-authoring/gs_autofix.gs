@@ -620,7 +620,7 @@ fn w22_gs_autofix_283134_join_path(dst:int, base:int, rel:int) -> int =
   let n1 = w22_gs_autofix_283134_cappend(dst, 0, base) in
   w22_gs_autofix_283134_cappend(dst, n1, rel);
 
-// Helper to build /tmp/gs-af-<pid><suffix> into dst
+// Helper to build <tmpdir>/gs-af-<pid><suffix> into dst
 /// Helper function make_tmp handling make tmp.
 fn make_tmp(dst:int, s:int, pid:int, sc:int, suffix:int) -> int =
   let n1 = w22_gs_autofix_283134_cappend(dst, 0, s + w22_gs_autofix_283134_O_tmp_pfx()) in

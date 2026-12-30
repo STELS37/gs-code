@@ -5,7 +5,7 @@ import "gsd_common.gs"
 
 /// Writes a path literal into the target buffer.
 effect(mmap) fn wr_path(b:int, off:int) -> int =
-  // "/tmp/gs_e2e_log\0"
+  // "<tmpdir>/gs_e2e_log\0"
   let p0 = wr_c(b, off, 47) in
   let p1 = wr_c(b, p0, 116) in
   let p2 = wr_c(b, p1, 109) in

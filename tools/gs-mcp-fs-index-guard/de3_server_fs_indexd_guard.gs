@@ -6,7 +6,7 @@ import "std/slice.gs"
 // plus readability of /opt/server-fs-index/server_fs_index_v3.py.
 // Modes:
 //   --selftest
-//   (no args)    -> canonical /var/tmp/server-fs-index + server_fs_index_v3.py
+//   (no args)    -> canonical /var<tmpdir>/server-fs-index + server_fs_index_v3.py
 //   <index_dir>  -> explicit index directory (testing/parity)
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT, 2=IO_ERR/ARGS_ERR.
 

@@ -691,14 +691,14 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, ex
   let pid = sys_getpid() in
   let p1 = s0 + 2097408 in
   let p2 = s0 + 2097536 in
-  // "/tmp/gs-v1-<pid>.elf"
+  // "<tmpdir>/gs-v1-<pid>.elf"
   let o1 = gcn_p_put4(p1, 0, 47, 116, 109, 112) in
   let o1 = gcn_p_put4(p1, o1, 47, 103, 115, 45) in
   let o1 = gcn_p_put4(p1, o1, 118, 49, 45, 0) - 1 in
   let o1 = put_u64_to(s0, p1, o1, pid) in
   let o1 = gcn_p_put4(p1, o1, 46, 101, 108, 102) in
   let u1 = wr_b(p1, o1, 0) in
-  // "/tmp/gs-v2-<pid>.elf"
+  // "<tmpdir>/gs-v2-<pid>.elf"
   let o2 = gcn_p_put4(p2, 0, 47, 116, 109, 112) in
   let o2 = gcn_p_put4(p2, o2, 47, 103, 115, 45) in
   let o2 = gcn_p_put4(p2, o2, 118, 50, 45, 0) - 1 in

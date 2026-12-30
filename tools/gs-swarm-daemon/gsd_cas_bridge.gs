@@ -1168,7 +1168,7 @@ effect(mmap) fn eq_l2_magic(p:int) -> int =
 
 /// Writes the default peer key-list file path literal into dst.
 effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
-  // "/var/lib/gsd/auth.key\0"
+  // "<gsd_state_dir>/auth.key\0"
   (w28_casb_wr64(dst, 0, 7091318039309809199) + w28_casb_wr64(dst, 8, 8391720336851429167) + (buf_set_u64(dst, 16, 521392565864) & 0)) & 0;
 
 /// Scans a loaded text buffer to merge existing 32-hex keys into rcfg.

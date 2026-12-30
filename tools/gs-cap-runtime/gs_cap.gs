@@ -368,7 +368,7 @@ fn gcap_init_s1(s:int) -> int =
   w8(s, gcap_O_sha_rel()+16, 1768042355, 1936142190) +
   w8(s, gcap_O_sha_rel()+24, 1634235231, 775304498) +
   gcap_w4(s, gcap_O_sha_rel()+32, 101,108,102,0) +
-  // /tmp/.gs_cap_
+  // <tmpdir>/.gs_cap_
   w8(s, gcap_O_tmp_pfx(), 1886221359, 1936141871) +
   w8(s, gcap_O_tmp_pfx()+8, 1885430623, 95) +
   // Usage:

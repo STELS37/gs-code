@@ -18,7 +18,7 @@ effect(mmap) fn put_u5(b:int, pos:int, x:int) -> int =
 
 /// Writes a shard/fixture file path into the buffer.
 effect(mmap) fn wr_path(b:int, off:int) -> int =
-  // "/tmp/gsd_ch_log\0"
+  // "<tmpdir>/gsd_ch_log\0"
   let p7 = wr_c_pack8(b, off, 7238242479561864239, 8) in
   let _p15 = wr_c_pack8(b, p7, 29114433849025375, 8) in
   b + (_p15 & 0);

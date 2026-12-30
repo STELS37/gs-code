@@ -859,7 +859,7 @@ fn gfs_run_execve(b:int, bin_off:int) -> int =
     )
   );
 
-/// Format "/tmp/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
+/// Format "<tmpdir>/gs_fed_sync.<pid>.gsfb" into arena offset 8704.
 effect(mmap, proc)
 fn gfs_make_stage_path(b:int) -> int =
   let pid = sys_getpid() in
