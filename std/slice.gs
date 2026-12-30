@@ -909,10 +909,13 @@ fn bslice_eq_flag_check_elf(p:int) -> int =
 fn bslice_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// [slice] Return standard stderr file descriptor (2) for structured diagnostic writes.
+effect(pure) fn bslice_stderr_fd() -> int = 2;
+
 effect(write, exit_group)
 /// [slice] bslice exit bad args json. Writes standard bad-args JSON error to stderr and exits with code 2.
 fn bslice_exit_bad_args_json(x:int) -> int =
-  let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
+  let w = sys_write(bslice_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit(w >= 0 ? 2 : 2);
 
 effect(fs_rw, mmap)

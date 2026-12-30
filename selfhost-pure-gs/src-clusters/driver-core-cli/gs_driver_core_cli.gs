@@ -1607,9 +1607,10 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd != 0 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
-  (rc1 != 0 || rc2 != 0) ?
+  let dup_hit = (rc1 == 0 && rc2 == 0 && use_bnd > 0) ? diag_s12_dup_only(m) : 0 in
+  (rc1 != 0 || rc2 != 0 || dup_hit != 0) ?
     (let diag_src = use_bnd <= -3 ? (m + 6320128 + (-use_bnd - 3) * 512) : cli_argv_ptr(2) in
-     let _dg_e = v2_diag_dc_fail(m, rc1 == -2 ? -2 : use_bnd, rc1, rc2, diag_src) in
+     let _dg_e = dup_hit != 0 ? 0 : v2_diag_dc_fail(m, rc1 == -2 ? -2 : use_bnd, rc1, rc2, diag_src) in
      emit_det_compile_json(m, 0, 0, 0, 0, o_h1(m)) + ((_dg_e + sys_unlinkat(-100, p1, 0) + sys_unlinkat(-100, p2, 0)) & 0)) :
   let sz1 = read_file_and_hash(m, p1) in
   let _c1 = sz1 > 0 ? gdcc18_mem_copy(o_h1(m), o_s256(m) + 240, 64) : 0 in
@@ -3208,6 +3209,18 @@ effect(mmap, openat, read, close, fstat, write) fn dg_mod_p2_step(st:int, i:int,
            wr_u64_le(ctx, 112, 0) + wr_u64_le(ctx, 120, 1) + wr_u64_le(ctx, 136, 0) in
   let r = iterate(dg_p2_step, sz, 0 + (_z & 0), ctx, buf, sz) in
   r == -2 ? -2 : 0;
+
+/// Scans registered modules for duplicate symbol definitions during pass 1 only.
+effect(mmap, openat, read, close, fstat, write) fn diag_s12_dup_only(m:int) -> int =
+  let nmod = rd_u64_le(m + 6320000, 0) in
+  nmod <= 0 ? 0 :
+  let bb = gdcc_o_bbuf(m) in
+  let ctx = bb + 2621440 in
+  let _z = wr_u64_le(ctx, 0, bb) + wr_u64_le(ctx, 8, bb + 524288) + wr_u64_le(ctx, 16, bb + 1572864) +
+           wr_u64_le(ctx, 24, 0) + wr_u64_le(ctx, 32, bb + 2625536) + wr_u64_le(ctx, 40, gdcc18_o_tmp(m)) +
+           wr_u64_le(ctx, 56, 0) + wr_u64_le(ctx, 128, bb + 2629632) + wr_u64_le(ctx, 136, 0) in
+  let r1 = iterate(dg_mod_p1_step, nmod > 64 ? 64 : nmod, 0 + (_z & 0), m, ctx) in
+  r1 == -2 ? 1 : 0;
 
 /// Scans registered modules on S1/S2 error path and emits structured diagnostics to stderr.
 effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
