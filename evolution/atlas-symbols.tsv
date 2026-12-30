@@ -20396,6 +20396,52 @@ std/net_wire_hdrs.gs:107	tcp_socket_bpf_allowed	(domain: int, sock_type: int) ->
 std/net_wire_hdrs.gs:116	udp_validate_hdr	(src_port: int, dst_port: int, udp_len: int, avail: int) -> int	-	[net wire hdrs] udp validate hdr. Params: (src_port, dst_port, udp_len, avail). Returns: int (negative/non-zero signals contract error).
 std/net_wire_hdrs.gs:123	sctp_hdr_len	() -> int	-	Restored Wave 9 PQC-safe std helper `sctp_hdr_len`.
 std/net_wire_hdrs.gs:126	sctp_common_len	() -> int	-	Restored Wave 10 helper `sctp_common_len` verbatim from 29d335895:std/sctp_chunk_hdr.gs.
+std/os_core.gs:11	oc_ok	() -> int	-	Structured error code: success.
+std/os_core.gs:14	oc_e_bad_path	() -> int	-	Structured error code: invalid or unsafe path (EINVAL).
+std/os_core.gs:17	oc_e_open	() -> int	-	Structured error code: openat failed.
+std/os_core.gs:20	oc_e_write	() -> int	-	Structured error code: short or failed write.
+std/os_core.gs:23	oc_e_fsync	() -> int	-	Structured error code: fsync failed.
+std/os_core.gs:26	oc_e_rename	() -> int	-	Structured error code: rename failed.
+std/os_core.gs:29	oc_e_sig	() -> int	-	Structured error code: rt_sigaction failed.
+std/os_core.gs:32	oc_e_depth	() -> int	-	Structured error code: recursion depth cap exceeded.
+std/os_core.gs:35	oc_sigint	() -> int	-	Signal number constant for SIGINT.
+std/os_core.gs:38	oc_sigterm	() -> int	-	Signal number constant for SIGTERM.
+std/os_core.gs:41	oc_sig_dfl	() -> int	-	Signal disposition constant for SIG_DFL.
+std/os_core.gs:44	oc_sig_ign	() -> int	-	Signal disposition constant for SIG_IGN.
+std/os_core.gs:47	oc_sigset_bytes	() -> int	-	Linux x86_64 sigset_t size in bytes for rt_sigaction.
+std/os_core.gs:50	oc_at_fdcwd	() -> int	-	Linux AT_FDCWD constant.
+std/os_core.gs:53	oc_at_removedir	() -> int	-	Linux AT_REMOVEDIR constant.
+std/os_core.gs:56	oc_o_rdonly	() -> int	-	Linux O_RDONLY constant.
+std/os_core.gs:59	oc_o_excl_nf	() -> int	-	Linux O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW flags.
+std/os_core.gs:62	oc_o_dir_nf	() -> int	-	Linux O_DIRECTORY | O_NOFOLLOW flags.
+std/os_core.gs:65	oc_max_depth	() -> int	-	Maximum directory recursion depth for oc_rm_rf_rec.
+std/os_core.gs:69	oc_b	(ptr:int, off:int) -> int	buf	Read a single unsigned byte at ptr + off.
+std/os_core.gs:73	oc_sb	(ptr:int, off:int, v:int) -> int	buf	Write a single unsigned byte at ptr + off.
+std/os_core.gs:76	oc_u64	(ptr:int, off:int) -> int	-	Read a 64-bit little-endian integer at ptr + off.
+std/os_core.gs:87	oc_put_u64	(ptr:int, off:int, v:int) -> int	-	Write a 64-bit little-endian integer at ptr + off.
+std/os_core.gs:99	oc_u32	(ptr:int, off:int) -> int	-	Read a 32-bit little-endian integer at ptr + off.
+std/os_core.gs:106	oc_put_u32	(ptr:int, off:int, v:int) -> int	-	Write a 32-bit little-endian integer at ptr + off.
+std/os_core.gs:114	oc_path_safe_step	(acc:int, i:int, path:int) -> int	-	Reject null, empty, or ".." path-traversal segments in a NUL-terminated path.
+std/os_core.gs:126	oc_path_safe	(path:int) -> int	-	Validate that a NUL-terminated path is non-empty and free of ".." segments.
+std/os_core.gs:132	oc_env_count_step	(acc:int, i:int, envp:int) -> int	-	Step function counting non-null entries in a NULL-terminated envp pointer array.
+std/os_core.gs:140	oc_env_count	(envp:int) -> int	-	Return number of entries in a NULL-terminated envp array (capped at 1024).
+std/os_core.gs:145	oc_env_key_eq_step	(acc:int, i:int, ctx:int) -> int	-	Compare KEY (NUL-terminated) against the prefix of ENTRY up to '='.
+std/os_core.gs:157	oc_env_key_eq	(entry:int, key:int, ctx:int) -> int	-	Return 1 if env ENTRY starts with "KEY=", else 0.
+std/os_core.gs:164	oc_env_find_step	(acc:int, i:int, ctx:int) -> int	-	Step function searching envp array for a matching key.
+std/os_core.gs:175	oc_env_find	(envp:int, key:int, ctx:int) -> int	-	Find 0-based index of KEY in NULL-terminated envp, or -1 if absent.
+std/os_core.gs:183	oc_env_copy_step	(acc:int, i:int, ctx:int) -> int	-	Step function copying envp pointers into dst_envp (passthrough with explicit cap).
+std/os_core.gs:197	oc_env_passthrough	(src_envp:int, dst_envp:int, cap_entries:int, ctx:int) -> int	-	Copy up to cap_entries from src_envp to dst_envp and NUL-terminate dst_envp.
+std/os_core.gs:208	oc_zero_sigact	(buf:int) -> int	-	Zero 32 bytes for a kernel struct sigaction buffer.
+std/os_core.gs:217	oc_sig_install	(signum:int, handler:int, act_buf:int, old_buf:int) -> int	proc,buf	Install a signal handler or disposition (SIG_DFL/SIG_IGN) via rt_sigaction.
+std/os_core.gs:226	oc_sig_readback	(signum:int, old_buf:int) -> int	proc,buf	Read current kernel signal action for signum into old_buf via rt_sigaction.
+std/os_core.gs:234	oc_sig_ignore_pair	(act_buf:int, old_int_buf:int, old_term_buf:int) -> int	proc,buf	Ignore both SIGINT and SIGTERM, saving previous dispositions if old_pair != 0.
+std/os_core.gs:241	oc_sig_restore_pair	(old_int_buf:int, old_term_buf:int) -> int	proc	Restore SIGINT and SIGTERM dispositions from saved oldaction buffers.
+std/os_core.gs:247	oc_write_all_step	(acc:int, i:int, ctx:int) -> int	-	Write all len bytes from data to fd using bounded iterate chunks.
+std/os_core.gs:261	oc_write_atomic_v2	(dirp:int, tmpp:int, dstp:int, data:int, len:int, mode:int) -> int	openat,write,fsync,close,rename,unlinkat,mmap	Atomic write v2: O_NOFOLLOW|O_CREAT|O_EXCL temp file -> write_all -> fsync -> rename -> fsync dir.
+std/os_core.gs:287	oc_rm_step	(acc:int, i:int, ctx:int) -> int	openat,unlinkat,close,buf	Step function scanning one directory level via getdents64; unlinks files immediately, pushes subdirs.
+std/os_core.gs:307	oc_rm_rf_bounded	(path:int, dents:int, dcap:int, ctx:int, depth:int) -> int	openat,unlinkat,close,buf	Recursively remove directory contents down to bounded depth using getdents64.
+std/os_core.gs:323	oc_selftest	() -> int	mmap,proc,write	Run pure-GS selftest for envp helpers, path safety, and SIGINT/SIGTERM readback.
+std/os_core.gs:352	main	() -> int	-	Program entry point calling oc_selftest.
 std/pkg_index_wire.gs:34	pki1_sq	(v:int, e:int) -> int	-	Sequences an effect expression before returning v.
 std/pkg_index_wire.gs:37	pki1_base	() -> int	-	Returns the wire base offset inside the caller buffer (256).
 std/pkg_index_wire.gs:40	pki1_hdr_size	() -> int	-	Returns the fixed header size in bytes (24).
