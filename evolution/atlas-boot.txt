@@ -3,11 +3,10 @@ NORTH_STAR=PROJECT_P0_MILESTONES | PERIPHERAL_STD_MORATORIUM=ON
 Commands (Zero-MD): boot|sync|roadmap|debt|summary|unused|find|callers|impact|contract|edit-target|query|next/connect|claim|resume|renew|confirm|leases|accept|accept-status|lifecycle-{check,selftest}|check|--gc-unused|--check-orphan|--roadmap-convergence-guard|exec-hash|project
 
 Live Codebase Snapshot:
-  gs_files=782 | std/*.gs=106 | *-parts/=0 | foreign=0
-  symbols=40028 (documented=40028, doc_cov=100.0%) | debt_tags=0 | callers=133180 | dangling_refs=0 | unused=3
-  roadmap: DONE=410 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=233 | schema=v10
-  NORTH_STAR=PROJECT_P0_MILESTONES PERIPHERAL_STD_MORATORIUM=ON
-  NEXT_READY: GS-MYVPN-P0 | ci/checks.tsv | gs-runner --run-tsv
+  gs_files=783 | std/*.gs=106 | *-parts/=0 | foreign=0
+  symbols=40050 (documented=40050, doc_cov=100.0%) | debt_tags=0 | callers=133198 | dangling_refs=0 | unused=3
+  roadmap: DONE=534 IN_PROGRESS=0 REVIEW=0 BLOCKED=0 OPEN=109 | schema=v10
+  NORTH_STAR=PROJECT_P0_MILESTONES PERIPHERAL_STD_MORATORIUM=OFF
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256)
@@ -18,14 +17,4 @@ Invariants:
 Dumb-Agent-Proof Context Contract: see AGENTS.md (Zero-MD start, WHAT|WHY|FIX, pre-commit bans).
 Copy-Ready Skeletons: `fn: /// <doc>. -> fn f(a:int)->int=a;` | `cli: buf_byte(p,0)==45&&...==0` | `err: WHAT|WHY|FIX`.
 Active Roadmap (4-col; full: gs-atlas roadmap):
-GS-MYVPN-P0	OPEN	ci/checks.tsv	gs-runner --run-tsv
-GS-MYVPN-P1	OPEN	src/selfhost/source-inventory-builder.gs	gs --bootstrap
-GS-MYVPN-P2	OPEN	std/manifest.tsv	gs-seed --det-compile
-GS-MYVPN-P3	OPEN	std/target_emit.gs	gs-atlas check
-GS-MYVPN-P4	OPEN	tools/gs-cli/gs_main.gs	gs-atlas check
-GS-MYVPN-P5	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas sync
-GS-MYVPN-P6	OPEN	apps/pure-gs/myvpn/main.gs	pqc-vpn-udp-live-gate
-GS-MYVPN-P7	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status
-GS-SPEC-LIVE-SEMANTICS	OPEN	tools/gs-spec-gen/gs_spec_gen.gs	gs-spec-drift-gate
-GS-SEED-DIAGNOSTIC-PRECISION	OPEN	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	gs-atlas check
 Ext: gs-atlas sync
