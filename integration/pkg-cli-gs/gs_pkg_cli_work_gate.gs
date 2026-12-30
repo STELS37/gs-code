@@ -1351,7 +1351,7 @@ fn run_mv_gs(b:int) -> int =
 /// Runs all.
 effect(mmap, openat, mkdirat, unlinkat, read, write, close, proc, exit_group)
 fn run_all(b:int) -> int =
-  // Setup /tmp/gs_pwg_test/store/commits
+  // Setup <tmp>/gs_pwg_test/store/commits
   let m0 = fx_mkdir(b + 224) in
   let m1 = fx_mkdir(b + (m0 & 0) + 248) in
   let m2 = fx_mkdir(b + (m1 & 0) + 272) in
@@ -1436,7 +1436,7 @@ fn run_all(b:int) -> int =
                              w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o14, 4688, 26) != 1) ? fail_step(mh2, 14) : (
                               // 15. source-level contracts #1..#8 (replaces test-pkg-cli-contracts.py)
                               check_source_contracts(mh2) != 1 ? fail_step(mh2, 15) : (
-                                // 16. live CLI fail-closed: work bogus & evolution unknown-op /tmp
+                                // 16. live CLI fail-closed: work bogus & evolution unknown-op <tmp>
                                 let rc16a = run_argv3(mh2, 40, 705080, 0) in
                                 let rc16b = run_argv3(mh2, 705096, 705112, 705128) in
                                 (rc16a != 1 || rc16b != 1) ? fail_step(mh2, 16) : (
@@ -1486,7 +1486,7 @@ fn run_all(b:int) -> int =
                                                       // 27. evolution check (noarg -> rc==1)
                                                       let rc27 = run_argv3(p10b, 705096, 705632, 0) in
                                                       rc27 != 1 ? fail_step(p10b, 27) : (
-                                                        // 28. evolution /tmp status (no store -> rc==1)
+                                                        // 28. evolution <tmp> status (no store -> rc==1)
                                                         let rc28 = run_argv3(p10b, 705096, 705640, 705624) in
                                                         rc28 != 1 ? fail_step(p10b, 28) : (
                                                           let ok = fx_write(1, p10b + 4264, 54) in

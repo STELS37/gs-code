@@ -829,7 +829,7 @@ effect(fs_ro, fstat, mmap) fn fstat_entry(path:int, st:int, dst:int) -> int =
 
 /// Initialize the fstat sidecar cache file path.
 effect(mmap) fn fp_init_path(d:int) -> int =
-  // "/var/tmp/.gs_lp2_fp.bin " (24 bytes)
+  // "<tmp>/.gs_lp2_fp.bin " (24 bytes)
   let _w0 = buf_set_u64(d, 0, 8101259051840665135) in let _w1 = buf_set_u64(d, 8, 3634524056501825071) in let _w2 = buf_set_u64(d, 16, 31078117845001823) in
   d + ((_w0 + _w1 + _w2) & 0);
 
@@ -871,7 +871,7 @@ effect(fs_ro, fs_rw, fstat, mmap) fn cache_build_path(m:int, src:int, src_len:in
   let _m0 = hash_mix_pair_i64(hdr + (_hs & 0), src_len) in let _m1 = hash_mix_pair_i64(_m0, rd64(m, 0)) in let _m2 = hash_mix_pair_i64(_m1, rd64(m, 8)) in let _m3 = hash_mix_pair_i64(_m2, rd64(m, 16)) in
   let _m4 = hash_mix_pair_i64(_m3, rd64(m, 24)) in let _m5 = hash_mix_pair_i64(_m4, fl) in let _m6 = hash_mix_pair_i64(_m5, rd64(m, 56)) in let _m7 = hash_mix_pair_i64(_m6, rd64(tc, 0)) in
   let _sh = hash_mix_pair_i64(_m7, rd64(tc, 8)) in let bkt = rd64(o_chdr(m), 0) & 63 in let d = o_cpath(m) in
-  // "/var/tmp/.gs_lp2_b" (18 bytes) + 2 hex digits + ".cas\0" (5 bytes)
+  // "<tmp>/.gs_lp2_b" (18 bytes) + 2 hex digits + ".cas\0" (5 bytes)
   let _w0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 118), 2, 97), 3, 114), 4, 47), 5, 116), 6, 109), 7, 112), 8, 47) in
   let _w1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d + (_w0 & 0), 9, 46), 10, 103), 11, 115), 12, 95), 13, 108), 14, 112), 15, 50), 16, 95), 17, 98) in
   let _hx = wr_b(wr_b(d + (_w1 & 0), 18, hex_dig((bkt >> 4) & 15)), 19, hex_dig(bkt & 15)) in let _sf = wr_b(wr_b(wr_b(wr_b(wr_b(d + (_hx & 0), 20, 46), 21, 99), 22, 97), 23, 115), 24, 0) in

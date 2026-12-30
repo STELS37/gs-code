@@ -109,7 +109,7 @@ effect(mmap) fn s4_w_def_seed(dst:int) -> int =
   let p = s4_em(dst, p, 46) in let p = s4_em(dst, p, 101) in let p = s4_em(dst, p, 108) in
   let p = s4_em(dst, p, 102) in s4_sb(dst, p, 0);
 
-/// Write prefix "/tmp/gs_s4_138620/" into dst, return length (18).
+/// Write prefix "<tmp>/gs_s4_138620/" into dst, return length (18).
 effect(mmap) fn s4_w_dir_pfx(dst:int) -> int =
   let p = s4_em(dst, 0, 47) in let p = s4_em(dst, p, 116) in let p = s4_em(dst, p, 109) in
   let p = s4_em(dst, p, 112) in let p = s4_em(dst, p, 47) in
@@ -119,11 +119,11 @@ effect(mmap) fn s4_w_dir_pfx(dst:int) -> int =
   let p = s4_em(dst, p, 54) in let p = s4_em(dst, p, 50) in let p = s4_em(dst, p, 48) in
   let p = s4_em(dst, p, 47) in p;
 
-/// Build "/tmp/gs_s4_138620/<tag>\0" using kind 0..8.
+/// Build "<tmp>/gs_s4_138620/<tag>\0" using kind 0..8.
 effect(mmap) fn s4_mk_path(dst:int, kind:int) -> int =
   let p = s4_w_dir_pfx(dst) in
   let p = kind == 0 ? (
-    // dir only: "/tmp/gs_s4_138620\0"
+    // dir only: "<tmp>/gs_s4_138620\0"
     p - 1
   ) : kind == 1 ? (
     // good.gs
@@ -159,7 +159,7 @@ effect(mmap) fn s4_mk_path(dst:int, kind:int) -> int =
   ) in
   let _z = s4_sb(dst, p, 0) in p + (_z & 0);
 
-/// Build "/tmp/gs_s4_138620/o_<id>.elf\0" for concurrent compile outputs.
+/// Build "<tmp>/gs_s4_138620/o_<id>.elf\0" for concurrent compile outputs.
 effect(mmap) fn s4_mk_out_id(ctx:int, tmp:int, dst:int, id:int) -> int =
   let p = s4_w_dir_pfx(dst) in
   let p = s4_em(dst, p, 111) in let p = s4_em(dst, p, 95) in
@@ -358,7 +358,7 @@ effect(mmap, open, write, close, read) fn s4_write_file(path:int, data:int, len:
     (nw == len ? 1 : 0) + (_c & 0)
   );
 
-/// Create /tmp/gs_s4_138620 and all compiler chaos fixtures.
+/// Create <tmp>/gs_s4_138620 and all compiler chaos fixtures.
 effect(mmap, open, write, close) fn s4_setup_fixtures(mem:int) -> int =
   let p = mem + 36864 in
   let d = mem + 38912 in

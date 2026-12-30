@@ -21724,9 +21724,9 @@ tests/stage4_chaos_exam_1000.gs:74	s4_w_procfd	(dst:int) -> int	buf	Write "/proc
 tests/stage4_chaos_exam_1000.gs:86	s4_w_ipc_sock	(dst:int) -> int	buf	Write "/run/gsd/gsd-ipc.sock\0" into dst (22 bytes).
 tests/stage4_chaos_exam_1000.gs:94	s4_w_main_sock	(dst:int) -> int	buf	Write "/run/gsd/gsd.sock\0" into dst (18 bytes).
 tests/stage4_chaos_exam_1000.gs:100	s4_w_def_seed	(dst:int) -> int	buf	Write default seed path "bootstrap/gs-seed.x86_64.elf\0" into dst.
-tests/stage4_chaos_exam_1000.gs:113	s4_w_dir_pfx	(dst:int) -> int	buf	Write prefix "/tmp/gs_s4_138620/" into dst, return length (18).
-tests/stage4_chaos_exam_1000.gs:123	s4_mk_path	(dst:int, kind:int) -> int	buf	Build "/tmp/gs_s4_138620/<tag>\0" using kind 0..8.
-tests/stage4_chaos_exam_1000.gs:163	s4_mk_out_id	(ctx:int, tmp:int, dst:int, id:int) -> int	buf	Build "/tmp/gs_s4_138620/o_<id>.elf\0" for concurrent compile outputs.
+tests/stage4_chaos_exam_1000.gs:113	s4_w_dir_pfx	(dst:int) -> int	buf	Write prefix "<tmp>/gs_s4_138620/" into dst, return length (18).
+tests/stage4_chaos_exam_1000.gs:123	s4_mk_path	(dst:int, kind:int) -> int	buf	Build "<tmp>/gs_s4_138620/<tag>\0" using kind 0..8.
+tests/stage4_chaos_exam_1000.gs:163	s4_mk_out_id	(ctx:int, tmp:int, dst:int, id:int) -> int	buf	Build "<tmp>/gs_s4_138620/o_<id>.elf\0" for concurrent compile outputs.
 tests/stage4_chaos_exam_1000.gs:172	s4_dent_count_step	(acc:int, i:int, ctx:int) -> int	buf	Count open file descriptors in /proc/self/fd via getdents64.
 tests/stage4_chaos_exam_1000.gs:185	s4_count_fds	(mem:int) -> int	buf, open, read, close	Count currently open file descriptors in /proc/self/fd.
 tests/stage4_chaos_exam_1000.gs:204	s4_sock_timeout	(fd:int, tv:int, sec:int) -> int	buf, net_tcp	Set SO_RCVTIMEO and SO_SNDTIMEO on socket fd to sec seconds.
@@ -21740,7 +21740,7 @@ tests/stage4_chaos_exam_1000.gs:307	s4_wait_step	(ok_cnt:int, idx:int, ctx:int) 
 tests/stage4_chaos_exam_1000.gs:318	s4_ghb3_probe_step	(ok_cnt:int, i:int, mem:int) -> int	buf, net_tcp, write, read, close	Run one malformed GHB3 probe against /run/gsd/gsd.sock (closes cleanly without hang).
 tests/stage4_chaos_exam_1000.gs:338	s4_spawn_ghb3_step	(acc:int, idx:int, ctx:int) -> int	buf, net_tcp, write, read, close, fork, exit	Spawn 4 concurrent GHB3 probe workers (4 x 25 = 100 sessions).
 tests/stage4_chaos_exam_1000.gs:352	s4_write_file	(path:int, data:int, len:int) -> int	buf, open, write, close, read	Write a fixture file atomically for compiler chaos tests.
-tests/stage4_chaos_exam_1000.gs:362	s4_setup_fixtures	(mem:int) -> int	buf, open, write, close	Create /tmp/gs_s4_138620 and all compiler chaos fixtures.
+tests/stage4_chaos_exam_1000.gs:362	s4_setup_fixtures	(mem:int) -> int	buf, open, write, close	Create <tmp>/gs_s4_138620 and all compiler chaos fixtures.
 tests/stage4_chaos_exam_1000.gs:416	s4_exec_quiet	(devnull:int, bin:int, argv:int, envp:int) -> int	buf, open, close, exec, exit, read	Redirect child stdout & stderr to /dev/null and execve.
 tests/stage4_chaos_exam_1000.gs:425	s4_w_devnull	(dst:int) -> int	buf	Write "/dev/null\0" into dst.
 tests/stage4_chaos_exam_1000.gs:432	s4_w_det_flag	(dst:int) -> int	buf	Write "--det-compile\0" into dst.

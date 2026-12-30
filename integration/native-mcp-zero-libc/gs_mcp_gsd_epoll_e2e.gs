@@ -210,7 +210,7 @@ fn me_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
 /// Implements me wal path init.
 effect(mmap)
 fn me_wal_path_init(p:int) -> int =
-  // "/tmp/gs_mcp_epoll_wal.log\0" (25 B)
+  // "<tmp>/gs_mcp_epoll_wal.log\0" (25 B)
   let w0 = buf_set_byte(p, 0, 47) in let w1 = buf_set_byte(p, 1, 116) in
   let w2 = buf_set_byte(p, 2, 109) in let w3 = buf_set_byte(p, 3, 112) in
   let w4 = buf_set_byte(p, 4, 47) in let w5 = buf_set_byte(p, 5, 103) in
@@ -648,7 +648,7 @@ fn me_write_u64(buf:int, v:int, ctx:int) -> int =
 /// Implements me ckp path init.
 effect(mmap)
 fn me_ckp_path_init(p:int) -> int =
-  // "/tmp/gs_mcp_epoll_ckp.bin\0" (26 B)
+  // "<tmp>/gs_mcp_epoll_ckp.bin\0" (26 B)
   let w0 = buf_set_byte(p, 0, 47) in let w1 = buf_set_byte(p, 1, 116) in
   let w2 = buf_set_byte(p, 2, 109) in let w3 = buf_set_byte(p, 3, 112) in
   let w4 = buf_set_byte(p, 4, 47) in let w5 = buf_set_byte(p, 5, 103) in

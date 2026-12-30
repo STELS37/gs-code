@@ -37,7 +37,7 @@ fn k4c_mk_addr(sa:int, p_hi:int, p_lo:int) -> int =
 /// Write the canonical WAL file path string into buffer p.
 effect(mmap)
 fn k4c_mk_wal_path(p:int) -> int =
-  // "/tmp/gs_k4_canon.wal\0" (21B)
+  // "<tmp>/gs_k4_canon.wal\0" (21B)
   let _0 = bslice_set_u8(p, 0, 47) in
   let _1 = bslice_set_u8(p, 1, 116) in
   let _2 = bslice_set_u8(p, 2, 109) in
