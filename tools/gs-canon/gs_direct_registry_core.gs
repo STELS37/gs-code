@@ -870,7 +870,7 @@ effect(mmap) fn ar_ctx_select(x:int,st:int,cert:int)->int=
 /// Caller must independently observe successful native planner/binder and recheck staged bytes;
 /// a serialized x record is not trusted execution evidence. Output 264B ordinal + four identities.
 effect(mmap) fn ar_fixed_context(out:int,n:int,x:int,m:int,st:int,h:int,which:int)->int=
-  (which!=1&&which!=2)||n!=264||m!=144||out<=0||x<=0||st<=0||h<=0?0:
+  (which<1||which>7)||n!=264||m!=144||out<=0||x<=0||st<=0||h<=0?0:
   buf_u64(x,0)<=0||buf_u64(x,8)<=0||buf_u64(x,8)>8388608||
   buf_u64(x,16)<=0||buf_u64(x,24)<=0||buf_u64(x,24)>4096||
   buf_u64(x,32)<=0||buf_u64(x,40)<=0||buf_u64(x,40)>8388608||
@@ -878,7 +878,7 @@ effect(mmap) fn ar_fixed_context(out:int,n:int,x:int,m:int,st:int,h:int,which:in
   buf_u64(x,64)<=0||buf_u64(x,72)<=0||buf_u64(x,72)>8388608||
   buf_u64(x,80)<=0||buf_u64(x,88)<=0||buf_u64(x,88)>4194304||
   buf_u64(x,96)!=1||buf_u64(x,104)!=0||buf_u64(x,112)!=1||buf_u64(x,120)!=0||buf_u64(x,128)!=0||buf_u64(x,136)!=0?0:
-  let a=ar_ctx_literals(st) in let b=which==2?ar_phase0_literals(st+(a&0)):0 in
+  let a=ar_ctx_literals(st) in let b=ar_f7_literal_dispatch(st+(a&0),which) in
   let cert=st+6400+(b&0) in let z=ar_fixed_cert(cert,which) in
   ar_ctx_plan_globals(x,st+(z&0),h)!=1?0:
   let bound=ar_ctx_bound(x,st,h) in bound<=0?0:
@@ -974,10 +974,710 @@ effect(mmap) fn ar_phase0_cert_block2(p:int)->int=(buf_set_u64(p,320,39767314682
 /// Immutable alternate reviewed phase0 recipe descriptor.
 effect(mmap) fn ar_phase0_cert_v1(p:int)->int=(ar_phase0_cert_block0(p)+ar_phase0_cert_block1(p)+ar_phase0_cert_block2(p))&0;
 /// Materialize only one of the two compiled-in recipe certificates.
-effect(mmap) fn ar_fixed_cert(p:int,which:int)->int=which==1?ar_proof_cert_v1(p):which==2?ar_phase0_cert_v1(p):0;
+effect(mmap) fn ar_fixed_cert(p:int,which:int)->int=which==1?ar_proof_cert_v1(p):which==2?ar_phase0_cert_v1(p):which==3?ar_f7_cert_3(p):which==4?ar_f7_cert_4(p):which==5?ar_f7_cert_5(p):which==6?ar_f7_cert_6(p):which==7?ar_f7_cert_7(p):0;
 /// Bind the published fixed proof recipe using observed staged context.
 effect(mmap) fn ar_proof_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
   ar_fixed_context(out,n,x,m,st,h,1);
 /// Bind the fixed phase0 prerequisite using the same actual staged context.
 effect(mmap) fn ar_phase0_context(out:int,n:int,x:int,m:int,st:int,h:int)->int=
   ar_fixed_context(out,n,x,m,st,h,2);
+
+/// Fixed recipe data slot; never a catalog command.
+fn ar_f7_recipe_slot(p:int,k:int)->int=p+64+k*128;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_1_b0(p:int)->int=(buf_set_u64(p,0,0)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,33)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,8315667409749897076)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,7435282934684279597)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,8747795266263211891)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,6860219678621986911)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,7957695015159100781)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,3346848998063698527)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),48,29543)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,50)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,0))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_1_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,3),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,4995408190525887303)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),8,4706366426415193908)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),16,3544104415304635219)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),24,3476043830558470192)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),32,10)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,33))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_1(p:int)->int=(ar_f7_data_1_b0(p)+ar_f7_data_1_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_2_b0(p:int)->int=(buf_set_u64(p,0,0)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,42)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,3419204568258601843)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,3419189986777527664)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,7738140083770848103)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,6859093778715144287)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,7598258066969227117)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,495652334965)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,45)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,0))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_2_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,3),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,8371459898096168237)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),8,7631717)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,11)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,5575227938015627344)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),8,6145533667193213519)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),16,4995695180055273293)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),24,4428009720965518419)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),32,4426028400844486449)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),40,2608)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,42))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_2(p:int)->int=(ar_f7_data_2_b0(p)+ar_f7_data_2_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_literals_3_b0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,7238536984746279239)+
+  buf_set_u64(ar_ctx_lit(st,15),8,7162256321989010221)+
+  buf_set_u64(ar_ctx_lit(st,15),16,7953747763246953071)+
+  buf_set_u64(ar_ctx_lit(st,15),24,9)+
+  buf_set_u64(ar_ctx_lit(st,15),120,25)+
+  buf_set_u64(ar_ctx_lit(st,16),0,3275932648759129203)+
+  buf_set_u64(ar_ctx_lit(st,16),8,8299400130971526514)+
+  buf_set_u64(ar_ctx_lit(st,16),16,7233891)+
+  buf_set_u64(ar_ctx_lit(st,16),120,19)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8391102703323000677)+
+  buf_set_u64(ar_ctx_lit(st,17),16,7310010107522408292)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7017579497917673315)+
+  buf_set_u64(ar_ctx_lit(st,17),32,439905234542)+
+  buf_set_u64(ar_ctx_lit(st,17),120,37))&0;
+/// Materialize one exact reviewed alternate fixed gate key set.
+effect(mmap) fn ar_f7_literals_3(st:int)->int=(ar_f7_literals_3_b0(st))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_3_b0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,3618978073441166437)+
+  buf_set_u64(p,72,3472617683376366644)+
+  buf_set_u64(p,80,7089283946839028577)+
+  buf_set_u64(p,88,3546411229338677606)+
+  buf_set_u64(p,96,3546920483614306361)+
+  buf_set_u64(p,104,7149010552334071608)+
+  buf_set_u64(p,112,3990815133447501625)+
+  buf_set_u64(p,120,7162183775373244209)+
+  buf_set_u64(p,128,7076341805082753377)+
+  buf_set_u64(p,136,7365182222098249778)+
+  buf_set_u64(p,144,7292795864624739892)+
+  buf_set_u64(p,152,3546130820336136502))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_3_b1(p:int)->int=(buf_set_u64(p,160,7233969780728149047)+
+  buf_set_u64(p,168,3558749025525195314)+
+  buf_set_u64(p,176,3774686512066999608)+
+  buf_set_u64(p,184,7148114638514054246)+
+  buf_set_u64(p,192,3616500664075773493)+
+  buf_set_u64(p,200,7162524636107923764)+
+  buf_set_u64(p,208,7162520431368485171)+
+  buf_set_u64(p,216,3990809816173982265)+
+  buf_set_u64(p,224,3689404907034796899)+
+  buf_set_u64(p,232,3487249769400972899)+
+  buf_set_u64(p,240,3990815309504471600)+
+  buf_set_u64(p,248,3702296874211239221)+
+  buf_set_u64(p,256,7292796062978355558)+
+  buf_set_u64(p,264,3775535159791662178)+
+  buf_set_u64(p,272,3703139108570477362)+
+  buf_set_u64(p,280,4051097138220183910)+
+  buf_set_u64(p,288,4050203253235147571)+
+  buf_set_u64(p,296,7004333693366198625)+
+  buf_set_u64(p,304,3616503085716092210)+
+  buf_set_u64(p,312,3545005143029397811))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_3_b2(p:int)->int=(buf_set_u64(p,320,3617574001303499621)+
+  buf_set_u64(p,328,3760896227603265593)+
+  buf_set_u64(p,336,4063148903160504633)+
+  buf_set_u64(p,344,3761131733592193337)+
+  buf_set_u64(p,352,3775477963728959282)+
+  buf_set_u64(p,360,7148394830097888310)+
+  buf_set_u64(p,368,7075499407444620385)+
+  buf_set_u64(p,376,3834032652176144439)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Materialize one immutable reviewed GSCERT1 descriptor.
+effect(mmap) fn ar_f7_cert_3(p:int)->int=(ar_f7_cert_3_b0(p)+ar_f7_cert_3_b1(p)+ar_f7_cert_3_b2(p))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_3_b0(p:int)->int=(buf_set_u64(p,0,3)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,0)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,7311083218004043124)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,8391102703609017443)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,7310010107522408292)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,7017579497917673315)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,8392585648458378862)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,40)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,6878812350689080435)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),8,8315666241400631139)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),16,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,16)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,6877669979582657651))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_3_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,2),8,7435006983136179315)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,7526747998817383539)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),8,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,11)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,0))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_3(p:int)->int=(ar_f7_data_3_b0(p)+ar_f7_data_3_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_literals_4_b0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,7238536984746279239)+
+  buf_set_u64(ar_ctx_lit(st,15),8,8247343456720216877)+
+  buf_set_u64(ar_ctx_lit(st,15),16,678181388409463141)+
+  buf_set_u64(ar_ctx_lit(st,15),120,24)+
+  buf_set_u64(ar_ctx_lit(st,16),0,3275932648759129203)+
+  buf_set_u64(ar_ctx_lit(st,16),8,7002373260712244339)+
+  buf_set_u64(ar_ctx_lit(st,16),16,26978)+
+  buf_set_u64(ar_ctx_lit(st,16),120,18)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8391102703323000677)+
+  buf_set_u64(ar_ctx_lit(st,17),16,8391155493068037988)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7017579498067551602)+
+  buf_set_u64(ar_ctx_lit(st,17),32,439905234542)+
+  buf_set_u64(ar_ctx_lit(st,17),120,37))&0;
+/// Materialize one exact reviewed alternate fixed gate key set.
+effect(mmap) fn ar_f7_literals_4(st:int)->int=(ar_f7_literals_4_b0(st))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_4_b0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,7292516584406463792)+
+  buf_set_u64(p,72,7090463945448907319)+
+  buf_set_u64(p,80,3616452284745069619)+
+  buf_set_u64(p,88,3544668469169697076)+
+  buf_set_u64(p,96,3834305331898364001)+
+  buf_set_u64(p,104,7161347248065951589)+
+  buf_set_u64(p,112,7306019686643360310)+
+  buf_set_u64(p,120,7017229878969251683)+
+  buf_set_u64(p,128,3688508774923068727)+
+  buf_set_u64(p,136,3474027265873099064)+
+  buf_set_u64(p,144,3847539048750474804)+
+  buf_set_u64(p,152,7220731686432158265))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_4_b1(p:int)->int=(buf_set_u64(p,160,3762818182501589553)+
+  buf_set_u64(p,168,3690527487683814198)+
+  buf_set_u64(p,176,3977070323121337186)+
+  buf_set_u64(p,184,7089567633726649653)+
+  buf_set_u64(p,192,3978194019757012325)+
+  buf_set_u64(p,200,4063146492844651572)+
+  buf_set_u64(p,208,7162466340533646902)+
+  buf_set_u64(p,216,3977861786940826673)+
+  buf_set_u64(p,224,3834592094000133734)+
+  buf_set_u64(p,232,4134974499453416758)+
+  buf_set_u64(p,240,7089904303291709749)+
+  buf_set_u64(p,248,7377801320539906617)+
+  buf_set_u64(p,256,3487534770498450480)+
+  buf_set_u64(p,264,3761124036175017313)+
+  buf_set_u64(p,272,3761176829893174584)+
+  buf_set_u64(p,280,3979273552035865442)+
+  buf_set_u64(p,288,7233678633367659315)+
+  buf_set_u64(p,296,3833800673191093045)+
+  buf_set_u64(p,304,3618754688665663333)+
+  buf_set_u64(p,312,7149522893879130209))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_4_b2(p:int)->int=(buf_set_u64(p,320,3617574001303499621)+
+  buf_set_u64(p,328,3760896227603265593)+
+  buf_set_u64(p,336,4063148903160504633)+
+  buf_set_u64(p,344,3761131733592193337)+
+  buf_set_u64(p,352,3775477963728959282)+
+  buf_set_u64(p,360,7148394830097888310)+
+  buf_set_u64(p,368,7075499407444620385)+
+  buf_set_u64(p,376,3834032652176144439)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Materialize one immutable reviewed GSCERT1 descriptor.
+effect(mmap) fn ar_f7_cert_4(p:int)->int=(ar_f7_cert_4_b0(p)+ar_f7_cert_4_b1(p)+ar_f7_cert_4_b2(p))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_4_b0(p:int)->int=(buf_set_u64(p,0,3)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,0)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,7311083218004043124)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,8391102703609017443)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,8391155493068037988)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,7017579498067551602)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,8392585648458378862)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,40)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,6878812350689080435)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),8,8315666241400631139)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),16,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,16)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,6877669979582657651))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_4_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,2),8,7435006983136179315)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,7526747998817383539)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),8,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,11)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,0))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_4(p:int)->int=(ar_f7_data_4_b0(p)+ar_f7_data_4_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_literals_5_b0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,7238536984746279239)+
+  buf_set_u64(ar_ctx_lit(st,15),8,8391100250981692717)+
+  buf_set_u64(ar_ctx_lit(st,15),16,7017579283319186802)+
+  buf_set_u64(ar_ctx_lit(st,15),24,40591581548)+
+  buf_set_u64(ar_ctx_lit(st,15),120,29)+
+  buf_set_u64(ar_ctx_lit(st,16),0,4064063760370005107)+
+  buf_set_u64(ar_ctx_lit(st,16),8,3273379592508044077)+
+  buf_set_u64(ar_ctx_lit(st,16),16,32495385077441395)+
+  buf_set_u64(ar_ctx_lit(st,16),120,23)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8391102703323000677)+
+  buf_set_u64(ar_ctx_lit(st,17),16,8313425449840893796)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7166176355466703476)+
+  buf_set_u64(ar_ctx_lit(st,17),32,7810700202119097441)+
+  buf_set_u64(ar_ctx_lit(st,17),40,102)+
+  buf_set_u64(ar_ctx_lit(st,17),120,41))&0;
+/// Materialize one exact reviewed alternate fixed gate key set.
+effect(mmap) fn ar_f7_literals_5(st:int)->int=(ar_f7_literals_5_b0(st))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_5_b0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,7305792079999099953)+
+  buf_set_u64(p,72,3906925888757915953)+
+  buf_set_u64(p,80,3474582333719536691)+
+  buf_set_u64(p,88,3774970010831906100)+
+  buf_set_u64(p,96,7016950598737486897)+
+  buf_set_u64(p,104,3834869389148303668)+
+  buf_set_u64(p,112,3991370378229528930)+
+  buf_set_u64(p,120,4135774936167233125)+
+  buf_set_u64(p,128,7147832941068431971)+
+  buf_set_u64(p,136,3990863477481813046)+
+  buf_set_u64(p,144,7148448701120393783)+
+  buf_set_u64(p,152,3760844773894743609))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_5_b1(p:int)->int=(buf_set_u64(p,160,7293076258125078840)+
+  buf_set_u64(p,168,3919370160525357110)+
+  buf_set_u64(p,176,7221067025432720946)+
+  buf_set_u64(p,184,7075543564825475385)+
+  buf_set_u64(p,192,7221916066549949491)+
+  buf_set_u64(p,200,4049406097976734512)+
+  buf_set_u64(p,208,4135821102754129202)+
+  buf_set_u64(p,216,3834361424155010355)+
+  buf_set_u64(p,224,7148680895558596449)+
+  buf_set_u64(p,232,3991649654937827172)+
+  buf_set_u64(p,240,3775202183073707619)+
+  buf_set_u64(p,248,7378076199205220708)+
+  buf_set_u64(p,256,3775481472667039029)+
+  buf_set_u64(p,264,7149804365402956336)+
+  buf_set_u64(p,272,3990806328630325809)+
+  buf_set_u64(p,280,3473456615090369078)+
+  buf_set_u64(p,288,4063202555874914659)+
+  buf_set_u64(p,296,3775812197309309744)+
+  buf_set_u64(p,304,7161342640404850278)+
+  buf_set_u64(p,312,7219607989779837488))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_5_b2(p:int)->int=(buf_set_u64(p,320,3617574001303499621)+
+  buf_set_u64(p,328,3760896227603265593)+
+  buf_set_u64(p,336,4063148903160504633)+
+  buf_set_u64(p,344,3761131733592193337)+
+  buf_set_u64(p,352,3775477963728959282)+
+  buf_set_u64(p,360,7148394830097888310)+
+  buf_set_u64(p,368,7075499407444620385)+
+  buf_set_u64(p,376,3834032652176144439)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Materialize one immutable reviewed GSCERT1 descriptor.
+effect(mmap) fn ar_f7_cert_5(p:int)->int=(ar_f7_cert_5_b0(p)+ar_f7_cert_5_b1(p)+ar_f7_cert_5_b2(p))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_5_b0(p:int)->int=(buf_set_u64(p,0,4)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,0)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,7311083218004043124)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,8391102703609017443)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,8313425449840893796)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,7166176355466703476)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,8315666310338014305)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,1954051118)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,44)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,7163378131894826099)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),8,8392569456096011375)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),16,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,19)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,7306086967289345139))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_5_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,2),8,7434991581064748899)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,6877669979582657651)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),8,7435006983136179315)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,7526747998817383539)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),8,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,11)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,0))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_5(p:int)->int=(ar_f7_data_5_b0(p)+ar_f7_data_5_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_literals_6_b0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,7238536984746279239)+
+  buf_set_u64(ar_ctx_lit(st,15),8,7594807541867246893)+
+  buf_set_u64(ar_ctx_lit(st,15),16,7162256321754130798)+
+  buf_set_u64(ar_ctx_lit(st,15),24,10391479413093)+
+  buf_set_u64(ar_ctx_lit(st,15),120,30)+
+  buf_set_u64(ar_ctx_lit(st,16),0,4064063760370005107)+
+  buf_set_u64(ar_ctx_lit(st,16),8,3271992025945826861)+
+  buf_set_u64(ar_ctx_lit(st,16),16,8319398009635038578)+
+  buf_set_u64(ar_ctx_lit(st,16),120,24)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,8391102703323000677)+
+  buf_set_u64(ar_ctx_lit(st,17),16,7376676727347830628)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7310010047393263209)+
+  buf_set_u64(ar_ctx_lit(st,17),32,7290891790698767715)+
+  buf_set_u64(ar_ctx_lit(st,17),40,26220)+
+  buf_set_u64(ar_ctx_lit(st,17),120,42))&0;
+/// Materialize one exact reviewed alternate fixed gate key set.
+effect(mmap) fn ar_f7_literals_6(st:int)->int=(ar_f7_literals_6_b0(st))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_6_b0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,3918747644526290482)+
+  buf_set_u64(p,72,7220733898340459062)+
+  buf_set_u64(p,80,4050203248168494386)+
+  buf_set_u64(p,88,3775534042261304419)+
+  buf_set_u64(p,96,3977021734156187959)+
+  buf_set_u64(p,104,3919874626798642273)+
+  buf_set_u64(p,112,3976786448160665905)+
+  buf_set_u64(p,120,3544394695787951161)+
+  buf_set_u64(p,128,3833463110269690672)+
+  buf_set_u64(p,136,7365465006150791987)+
+  buf_set_u64(p,144,3978425806307407973)+
+  buf_set_u64(p,152,3834314131531772212))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_6_b1(p:int)->int=(buf_set_u64(p,160,3833461791748796722)+
+  buf_set_u64(p,168,7234576934471152953)+
+  buf_set_u64(p,176,3919598665734633011)+
+  buf_set_u64(p,184,4062920186773333042)+
+  buf_set_u64(p,192,4063990020140458340)+
+  buf_set_u64(p,200,3559313990522910257)+
+  buf_set_u64(p,208,7161623045163528496)+
+  buf_set_u64(p,216,3690753097265656628)+
+  buf_set_u64(p,224,7378365378548031842)+
+  buf_set_u64(p,232,4121186418304378168)+
+  buf_set_u64(p,240,7234298745124709430)+
+  buf_set_u64(p,248,7017510060358449252)+
+  buf_set_u64(p,256,3919030209548935735)+
+  buf_set_u64(p,264,3978141256100427874)+
+  buf_set_u64(p,272,3546973045474419042)+
+  buf_set_u64(p,280,3833801557954541669)+
+  buf_set_u64(p,288,4051050744788836914)+
+  buf_set_u64(p,296,7076106333551079525)+
+  buf_set_u64(p,304,4134925927654515513)+
+  buf_set_u64(p,312,3486686857313739065))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_6_b2(p:int)->int=(buf_set_u64(p,320,3617574001303499621)+
+  buf_set_u64(p,328,3760896227603265593)+
+  buf_set_u64(p,336,4063148903160504633)+
+  buf_set_u64(p,344,3761131733592193337)+
+  buf_set_u64(p,352,3775477963728959282)+
+  buf_set_u64(p,360,7148394830097888310)+
+  buf_set_u64(p,368,7075499407444620385)+
+  buf_set_u64(p,376,3834032652176144439)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Materialize one immutable reviewed GSCERT1 descriptor.
+effect(mmap) fn ar_f7_cert_6(p:int)->int=(ar_f7_cert_6_b0(p)+ar_f7_cert_6_b1(p)+ar_f7_cert_6_b2(p))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_6_b0(p:int)->int=(buf_set_u64(p,0,4)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,0)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,7311083218004043124)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,8391102703609017443)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,7376676727347830628)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,7310010047393263209)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,7435006978774623587)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),40,500237086323)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,45)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,7163378131894826099)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),8,8392569456096011375)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),16,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,19)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,7306086967289345139))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_6_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,2),8,7434991581064748899)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,6877669979582657651)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),8,7435006983136179315)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),16,115)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,17)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),0,7526747998817383539)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),8,7563054)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,11)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,0))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_6(p:int)->int=(ar_f7_data_6_b0(p)+ar_f7_data_6_b1(p))&0;
+
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_literals_7_b0(st:int)->int=(buf_set_u64(ar_ctx_lit(st,15),0,3275074643543998791)+
+  buf_set_u64(ar_ctx_lit(st,15),8,7306916077306274156)+
+  buf_set_u64(ar_ctx_lit(st,15),16,7939123155663416365)+
+  buf_set_u64(ar_ctx_lit(st,15),24,7886697286257439841)+
+  buf_set_u64(ar_ctx_lit(st,15),32,157641583)+
+  buf_set_u64(ar_ctx_lit(st,15),120,36)+
+  buf_set_u64(ar_ctx_lit(st,16),0,8459851789744567143)+
+  buf_set_u64(ar_ctx_lit(st,16),8,8241980308357212001)+
+  buf_set_u64(ar_ctx_lit(st,16),16,7311146993654312302)+
+  buf_set_u64(ar_ctx_lit(st,16),24,111512105349933)+
+  buf_set_u64(ar_ctx_lit(st,16),120,30)+
+  buf_set_u64(ar_ctx_lit(st,17),0,7521962881231054638)+
+  buf_set_u64(ar_ctx_lit(st,17),8,7020038091765395301)+
+  buf_set_u64(ar_ctx_lit(st,17),16,7809071773574850414)+
+  buf_set_u64(ar_ctx_lit(st,17),24,7311705455585288549)+
+  buf_set_u64(ar_ctx_lit(st,17),32,439905234531)+
+  buf_set_u64(ar_ctx_lit(st,17),120,37))&0;
+/// Materialize one exact reviewed alternate fixed gate key set.
+effect(mmap) fn ar_f7_literals_7(st:int)->int=(ar_f7_literals_7_b0(st))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_7_b0(p:int)->int=(buf_set_u64(p,0,13884986184913735)+
+  buf_set_u64(p,8,1)+
+  buf_set_u64(p,16,4)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,0)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(p,64,3846416267009679665)+
+  buf_set_u64(p,72,3762019932795318625)+
+  buf_set_u64(p,80,3545518611472921188)+
+  buf_set_u64(p,88,3487585141136778083)+
+  buf_set_u64(p,96,4049917181925078581)+
+  buf_set_u64(p,104,7234299853947822386)+
+  buf_set_u64(p,112,7075829244541625143)+
+  buf_set_u64(p,120,3618985555290906931)+
+  buf_set_u64(p,128,4063712749936600371)+
+  buf_set_u64(p,136,7291437070918510131)+
+  buf_set_u64(p,144,3559588846183725110)+
+  buf_set_u64(p,152,3762302510739764068))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_7_b1(p:int)->int=(buf_set_u64(p,160,3487249996265382192)+
+  buf_set_u64(p,168,3486973821208520294)+
+  buf_set_u64(p,176,3906928958807290930)+
+  buf_set_u64(p,184,3631650859726091876)+
+  buf_set_u64(p,192,7363773726228505907)+
+  buf_set_u64(p,200,3690531004456644659)+
+  buf_set_u64(p,208,3834308437179982901)+
+  buf_set_u64(p,216,7306580640309338981)+
+  buf_set_u64(p,224,7147830767798150241)+
+  buf_set_u64(p,232,3832621987468227685)+
+  buf_set_u64(p,240,7219607998484132407)+
+  buf_set_u64(p,248,3977575906018734899)+
+  buf_set_u64(p,256,7148401413477381169)+
+  buf_set_u64(p,264,7018409658435319095)+
+  buf_set_u64(p,272,3991656242642827065)+
+  buf_set_u64(p,280,3630289857688385329)+
+  buf_set_u64(p,288,3761175537127863909)+
+  buf_set_u64(p,296,3690193458718521444)+
+  buf_set_u64(p,304,3918525513129539686)+
+  buf_set_u64(p,312,3906420116915643491))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_cert_7_b2(p:int)->int=(buf_set_u64(p,320,3617574001303499621)+
+  buf_set_u64(p,328,3760896227603265593)+
+  buf_set_u64(p,336,4063148903160504633)+
+  buf_set_u64(p,344,3761131733592193337)+
+  buf_set_u64(p,352,3775477963728959282)+
+  buf_set_u64(p,360,7148394830097888310)+
+  buf_set_u64(p,368,7075499407444620385)+
+  buf_set_u64(p,376,3834032652176144439)+
+  buf_set_u64(p,384,3617574001303499621)+
+  buf_set_u64(p,392,3760896227603265593)+
+  buf_set_u64(p,400,4063148903160504633)+
+  buf_set_u64(p,408,3761131733592193337)+
+  buf_set_u64(p,416,3775477963728959282)+
+  buf_set_u64(p,424,7148394830097888310)+
+  buf_set_u64(p,432,7075499407444620385)+
+  buf_set_u64(p,440,3834032652176144439))&0;
+/// Materialize one immutable reviewed GSCERT1 descriptor.
+effect(mmap) fn ar_f7_cert_7(p:int)->int=(ar_f7_cert_7_b0(p)+ar_f7_cert_7_b1(p)+ar_f7_cert_7_b2(p))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_7_b0(p:int)->int=(buf_set_u64(p,0,0)+
+  buf_set_u64(p,8,0)+
+  buf_set_u64(p,16,0)+
+  buf_set_u64(p,24,0)+
+  buf_set_u64(p,32,0)+
+  buf_set_u64(p,40,4)+
+  buf_set_u64(p,48,2)+
+  buf_set_u64(p,56,2)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),0,8315171517136730213)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),8,8315665150698156079)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),16,7449364345741470767)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),24,6876559443680321381)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),32,32483071255476325)+
+  buf_set_u64(ar_f7_recipe_slot(p,0),120,39)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,1),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,2),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,3),120,0))&0;
+/// Materialize a bounded immutable reviewed literal block.
+effect(mmap) fn ar_f7_data_7_b1(p:int)->int=(buf_set_u64(ar_f7_recipe_slot(p,4),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,4),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,5),120,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),0,0)+
+  buf_set_u64(ar_f7_recipe_slot(p,6),120,0))&0;
+/// Materialize reviewed source, ordered deps, static argv and exact expected output data.
+effect(mmap) fn ar_f7_data_7(p:int)->int=(ar_f7_data_7_b0(p)+ar_f7_data_7_b1(p))&0;
+
+/// Materialize the selected compiled-in reviewed alternate gate keys.
+effect(mmap) fn ar_f7_literal_dispatch(st:int,which:int)->int=which==1?0:which==2?ar_phase0_literals(st):which==3?ar_f7_literals_3(st):which==4?ar_f7_literals_4(st):which==5?ar_f7_literals_5(st):which==6?ar_f7_literals_6(st):which==7?ar_f7_literals_7(st):0;
+/// Zero one private recipe data word before deterministic literal materialization.
+effect(mmap) fn ar_f7_zero_step(a:int,i:int,p:int)->int=a+(buf_set_u64(p,i*8,0)&0);
+/// Materialize exact fixed recipe data. Unknown slot returns false before writes.
+effect(mmap) fn ar_f7_recipe(p:int,n:int,which:int)->int=
+  p<=0||n!=1024||which<1||which>7?0:
+  let clear=iterate(ar_f7_zero_step,128,0,p) in let p=p+(clear&0) in
+  let z=(which==1?ar_f7_data_1(p):which==2?ar_f7_data_2(p):which==3?ar_f7_data_3(p):which==4?ar_f7_data_4(p):which==5?ar_f7_data_5(p):which==6?ar_f7_data_6(p):which==7?ar_f7_data_7(p):0) in 1+(z&0);
+/// Compare static expected profile, normal status, action counts and full streams to reviewed descriptor.
+effect(mmap) fn ar_f7_recipe_cert(p:int,cert:int,h:int)->int=
+  buf_u64(p,0)<0||buf_u64(p,0)>4||buf_u64(p,8)<0||buf_u64(p,8)>1||buf_u64(p,16)<0||buf_u64(p,16)>119||buf_u64(p,24)!=0||
+  buf_u64(p,32)!=buf_u64(cert,24)||buf_u64(p,40)!=buf_u64(cert,16)||
+  buf_u64(p,16)!=buf_u64(cert,32)||buf_u64(p,24)!=buf_u64(cert,40)||
+  buf_u64(p,48)!=buf_u64(cert,48)||buf_u64(p,56)!=buf_u64(cert,56)?0:
+  ar_hash_match(h,ar_f7_recipe_slot(p,6),buf_u64(p,16),cert+320)!=1?0:
+  ar_hash_match(h,ar_f7_recipe_slot(p,6),0,cert+384);
+/// Store one selected reviewed context in the actual prerequisite-first ordinal slot.
+/// v: privately owned >=4096B, tmp context v+128, counters and seven seen words nonoverlapping.
+effect(mmap) fn ar_f7_bundle_step(ok:int,i:int,v:int)->int=
+  ok==0?0:
+  let out=buf_u64(v,0) in let x=buf_u64(v,8) in let st=buf_u64(v,16) in let h=buf_u64(v,24) in
+  let found=ar_fixed_context(v+128,264,x,144,st,h,i+1) in found!=1?1:
+  let ord=buf_u64(v+128,0) in let cnt=buf_u64(st+4160,0) in let prior=buf_u64(v,40) in
+  cnt<1||cnt>7||ord<0||ord>=cnt||(prior!=0&&prior!=cnt)||buf_u64(v,64+ord*8)!=0?0:
+  let c=iterate(ar_copy_byte,264,0,out+8+ord*264,v+128) in
+  let z=buf_set_u64(v,32,buf_u64(v,32)+1)+buf_set_u64(v,40,cnt)+buf_set_u64(v,64+ord*8,1) in 1+((c+z)&0);
+/// Check a contiguous actual ordinal is present exactly once.
+effect(mmap) fn ar_f7_bundle_seen(ok:int,i:int,v:int)->int=ok==1&&buf_u64(v,64+i*8)==1?1:0;
+/// Require the entire actual selected plan to be covered by known reviewed recipes.
+/// Data-only authority binding; no execution, no receipt or release decision.
+/// x144 actual independently observed native planner+binder context, out1856, st8192,
+/// h1024, v4096 distinct private caller-owned storage. Caller publishes only on 1.
+effect(mmap) fn ar_f7_context_bundle(out:int,n:int,x:int,m:int,st:int,h:int,v:int)->int=
+  out<=0||n!=1856||x<=0||m!=144||st<=0||h<=0||v<=0?0:
+  let z=buf_set_u64(out,0,0)+buf_set_u64(v,0,out)+buf_set_u64(v,8,x)+buf_set_u64(v,16,st)+buf_set_u64(v,24,h)+
+    buf_set_u64(v,32,0)+buf_set_u64(v,40,0)+buf_set_u64(v,64,0)+buf_set_u64(v,72,0)+buf_set_u64(v,80,0)+
+    buf_set_u64(v,88,0)+buf_set_u64(v,96,0)+buf_set_u64(v,104,0)+buf_set_u64(v,112,0) in
+  let a=iterate(ar_f7_bundle_step,7,1+(z&0),v) in let count=buf_u64(v,32) in
+  a!=1||count<1||count>7||count!=buf_u64(v,40)||iterate(ar_f7_bundle_seen,count,1,v)!=1?0:
+  1+(buf_set_u64(out,0,count)&0);

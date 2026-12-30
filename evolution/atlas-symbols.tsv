@@ -24131,6 +24131,65 @@ tools/gs-canon/gs_direct_registry_core.gs:975	ar_phase0_cert_v1	(p:int)->int	buf
 tools/gs-canon/gs_direct_registry_core.gs:977	ar_fixed_cert	(p:int,which:int)->int	buf	Materialize only one of the two compiled-in recipe certificates.
 tools/gs-canon/gs_direct_registry_core.gs:979	ar_proof_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	Bind the published fixed proof recipe using observed staged context.
 tools/gs-canon/gs_direct_registry_core.gs:982	ar_phase0_context	(out:int,n:int,x:int,m:int,st:int,h:int)->int	buf	Bind the fixed phase0 prerequisite using the same actual staged context.
+tools/gs-canon/gs_direct_registry_core.gs:986	ar_f7_recipe_slot	(p:int,k:int)->int	-	Fixed recipe data slot; never a catalog command.
+tools/gs-canon/gs_direct_registry_core.gs:988	ar_f7_data_1_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1009	ar_f7_data_1_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1022	ar_f7_data_1	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1025	ar_f7_data_2_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1046	ar_f7_data_2_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1060	ar_f7_data_2	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1063	ar_f7_literals_3_b0	(st:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1079	ar_f7_literals_3	(st:int)->int	buf	Materialize one exact reviewed alternate fixed gate key set.
+tools/gs-canon/gs_direct_registry_core.gs:1081	ar_f7_cert_3_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1102	ar_f7_cert_3_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1123	ar_f7_cert_3_b2	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1140	ar_f7_cert_3	(p:int)->int	buf	Materialize one immutable reviewed GSCERT1 descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1142	ar_f7_data_3_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1163	ar_f7_data_3_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1176	ar_f7_data_3	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1179	ar_f7_literals_4_b0	(st:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1194	ar_f7_literals_4	(st:int)->int	buf	Materialize one exact reviewed alternate fixed gate key set.
+tools/gs-canon/gs_direct_registry_core.gs:1196	ar_f7_cert_4_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1217	ar_f7_cert_4_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1238	ar_f7_cert_4_b2	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1255	ar_f7_cert_4	(p:int)->int	buf	Materialize one immutable reviewed GSCERT1 descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1257	ar_f7_data_4_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1278	ar_f7_data_4_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1291	ar_f7_data_4	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1294	ar_f7_literals_5_b0	(st:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1311	ar_f7_literals_5	(st:int)->int	buf	Materialize one exact reviewed alternate fixed gate key set.
+tools/gs-canon/gs_direct_registry_core.gs:1313	ar_f7_cert_5_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1334	ar_f7_cert_5_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1355	ar_f7_cert_5_b2	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1372	ar_f7_cert_5	(p:int)->int	buf	Materialize one immutable reviewed GSCERT1 descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1374	ar_f7_data_5_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1395	ar_f7_data_5_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1410	ar_f7_data_5	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1413	ar_f7_literals_6_b0	(st:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1430	ar_f7_literals_6	(st:int)->int	buf	Materialize one exact reviewed alternate fixed gate key set.
+tools/gs-canon/gs_direct_registry_core.gs:1432	ar_f7_cert_6_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1453	ar_f7_cert_6_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1474	ar_f7_cert_6_b2	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1491	ar_f7_cert_6	(p:int)->int	buf	Materialize one immutable reviewed GSCERT1 descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1493	ar_f7_data_6_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1514	ar_f7_data_6_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1529	ar_f7_data_6	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1532	ar_f7_literals_7_b0	(st:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1550	ar_f7_literals_7	(st:int)->int	buf	Materialize one exact reviewed alternate fixed gate key set.
+tools/gs-canon/gs_direct_registry_core.gs:1552	ar_f7_cert_7_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1573	ar_f7_cert_7_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1594	ar_f7_cert_7_b2	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1611	ar_f7_cert_7	(p:int)->int	buf	Materialize one immutable reviewed GSCERT1 descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1613	ar_f7_data_7_b0	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1634	ar_f7_data_7_b1	(p:int)->int	buf	Materialize a bounded immutable reviewed literal block.
+tools/gs-canon/gs_direct_registry_core.gs:1641	ar_f7_data_7	(p:int)->int	buf	Materialize reviewed source, ordered deps, static argv and exact expected output data.
+tools/gs-canon/gs_direct_registry_core.gs:1644	ar_f7_literal_dispatch	(st:int,which:int)->int	buf	Materialize the selected compiled-in reviewed alternate gate keys.
+tools/gs-canon/gs_direct_registry_core.gs:1646	ar_f7_zero_step	(a:int,i:int,p:int)->int	buf	Zero one private recipe data word before deterministic literal materialization.
+tools/gs-canon/gs_direct_registry_core.gs:1648	ar_f7_recipe	(p:int,n:int,which:int)->int	buf	Materialize exact fixed recipe data. Unknown slot returns false before writes.
+tools/gs-canon/gs_direct_registry_core.gs:1653	ar_f7_recipe_cert	(p:int,cert:int,h:int)->int	buf	Compare static expected profile, normal status, action counts and full streams to reviewed descriptor.
+tools/gs-canon/gs_direct_registry_core.gs:1662	ar_f7_bundle_step	(ok:int,i:int,v:int)->int	buf	v: privately owned >=4096B, tmp context v+128, counters and seven seen words nonoverlapping.
+tools/gs-canon/gs_direct_registry_core.gs:1671	ar_f7_bundle_seen	(ok:int,i:int,v:int)->int	buf	Check a contiguous actual ordinal is present exactly once.
+tools/gs-canon/gs_direct_registry_core.gs:1676	ar_f7_context_bundle	(out:int,n:int,x:int,m:int,st:int,h:int,v:int)->int	buf	h1024, v4096 distinct private caller-owned storage. Caller publishes only on 1.
 tools/gs-canon/gs_direct_transitive_impact.gs:10	ti_g	(st:int,k:int)->int	buf	Private scalar slots outside shared catalog and registry arenas.
 tools/gs-canon/gs_direct_transitive_impact.gs:12	ti_s	(st:int,k:int,v:int)->int	buf	Store private state.
 tools/gs-canon/gs_direct_transitive_impact.gs:14	ti_lit	(st:int,k:int)->int	-	Fixed reviewed literals.
