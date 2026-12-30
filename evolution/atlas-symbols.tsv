@@ -29599,15 +29599,15 @@ tools/gs-ci/gs_entry_diag_contract_gate.gs:61	edc_has_effect_before	(st:int, pos
 tools/gs-ci/gs_entry_diag_contract_gate.gs:72	edc_is_fn_main	(st:int, pos:int) -> int	buf	Returns 1 when buf[pos..] matches "fn" followed by whitespace and "main(".
 tools/gs-ci/gs_entry_diag_contract_gate.gs:87	edc_is_silent_sys	(st:int, pos:int) -> int	buf	Returns 1 when buf[pos..] matches silent discard "let _ = sys_".
 tools/gs-ci/gs_entry_diag_contract_gate.gs:104	edc_is_struct_prefix	(buf:int, pos:int, n:int) -> int	buf	Returns 1 when stderr literal at buf[pos..] begins with a structured prefix.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:112	edc_is_bad_stderr_write	(st:int, pos:int) -> int	buf	Returns 1 when buf[pos..] is sys_write(2, "...") with an unstructured literal.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:135	edc_scan_step	(errs:int, i:int, st:int) -> int	buf	Scans one byte index in source buffer, fast-rejecting non-trigger bytes before state loads.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:159	edc_scan_buf	(st:int, buf:int, n:int) -> int	buf	Scans an entire source buffer of length n and returns violation count.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:164	edc_scan_file	(st:int, buf:int, path:int) -> int	buf, fs_ro, openat, read, close	Opens, reads, and scans a single source file for contract violations.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:173	edc_eq_help	(p:int) -> int	buf	Checks whether argument pointer p matches --help.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:178	edc_eq_h	(p:int) -> int	buf	Checks whether argument pointer p matches -h.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:182	edc_selftest	(st:int) -> int	buf, write, exit_group	Runs built-in positive and negative selftests for entrypoint & diagnostic contract.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:203	edc_files_step	(acc:int, idx:int, st:int) -> int	buf, fs_ro, openat, read, close	Scans one file path from the CLI argument list.
-tools/gs-ci/gs_entry_diag_contract_gate.gs:211	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point dispatching help, selftest, or file scanning.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:115	edc_is_bad_stderr_write	(st:int, pos:int) -> int	buf	Returns 1 when buf[pos..] is sys_write(2, "...") with an unstructured literal.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:138	edc_scan_step	(errs:int, i:int, st:int) -> int	buf	Scans one byte index in source buffer, fast-rejecting non-trigger bytes before state loads.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:162	edc_scan_buf	(st:int, buf:int, n:int) -> int	buf	Scans an entire source buffer of length n and returns violation count.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:167	edc_scan_file	(st:int, buf:int, path:int) -> int	buf, fs_ro, openat, read, close	Opens, reads, and scans a single source file for contract violations.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:176	edc_eq_help	(p:int) -> int	buf	Checks whether argument pointer p matches --help.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:181	edc_eq_h	(p:int) -> int	buf	Checks whether argument pointer p matches -h.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:185	edc_selftest	(st:int) -> int	buf, write, exit_group	Runs built-in positive and negative selftests for entrypoint & diagnostic contract.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:206	edc_files_step	(acc:int, idx:int, st:int) -> int	buf, fs_ro, openat, read, close	Scans one file path from the CLI argument list.
+tools/gs-ci/gs_entry_diag_contract_gate.gs:214	main	() -> int	mmap, fs_ro, openat, read, write, close, exit_group	CLI entry point dispatching help, selftest, or file scanning.
 tools/gs-ci/gs_syswrite_len_gate.gs:11	swl_ub	(b:int, o:int) -> int	buf	Reads an unsigned byte from buffer b at offset o.
 tools/gs-ci/gs_syswrite_len_gate.gs:13	swl_sb	(b:int, o:int, v:int) -> int	buf	Writes byte v into buffer b at offset o.
 tools/gs-ci/gs_syswrite_len_gate.gs:19	swl_match_sw	(buf:int, pos:int, n:int) -> int	buf	Checks whether buffer slice at pos starts with sys_write( literal.

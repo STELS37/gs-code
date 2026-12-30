@@ -63,7 +63,7 @@ effect(mmap) fn edc_has_effect_before(st:int, pos:int) -> int =
   let p0 = iterate(edc_skip_ws_back, 64, pos, st) in
   (p0 <= 0 || edc_ub(buf, p0 - 1) != 41) ? 0 : (
     let zd0 = buf_set_u64(st, 24, 0) in
-    let lp = iterate(edc_find_lparen_step, 192, p0 - 1 + (zd0 & 0), st) in
+    let lp = iterate(edc_find_lparen_step, 512, p0 - 1 + (zd0 & 0), st) in
     (lp < 6 || buf_u64(st, 24) == 0) ? 0 :
     edc_match_effect_open(buf, lp - 6, buf_u64(st, 8))
   );
@@ -106,7 +106,10 @@ effect(mmap) fn edc_is_struct_prefix(buf:int, pos:int, n:int) -> int =
   (pos + 3 <= n && edc_ub(buf, pos) == 71 && edc_ub(buf, pos + 1) == 83 && edc_ub(buf, pos + 2) == 95) ? 1 :
   (pos + 4 <= n && edc_ub(buf, pos) == 87 && edc_ub(buf, pos + 1) == 65 && edc_ub(buf, pos + 2) == 82 && edc_ub(buf, pos + 3) == 78) ? 1 :
   (pos + 4 <= n && edc_ub(buf, pos) == 70 && edc_ub(buf, pos + 1) == 65 && edc_ub(buf, pos + 2) == 73 && edc_ub(buf, pos + 3) == 76) ? 1 :
-  (pos + 6 <= n && edc_ub(buf, pos) == 85 && edc_ub(buf, pos + 1) == 115 && edc_ub(buf, pos + 2) == 97 && edc_ub(buf, pos + 3) == 103 && edc_ub(buf, pos + 4) == 101 && edc_ub(buf, pos + 5) == 58) ? 1 : 0;
+  (pos + 6 <= n && edc_ub(buf, pos) == 85 && edc_ub(buf, pos + 1) == 115 && edc_ub(buf, pos + 2) == 97 && edc_ub(buf, pos + 3) == 103 && edc_ub(buf, pos + 4) == 101 && edc_ub(buf, pos + 5) == 58) ? 1 :
+  (pos + 2 <= n && edc_ub(buf, pos) == 92 && edc_ub(buf, pos + 1) == 110) ? 1 :
+  (pos + 3 <= n && edc_ub(buf, pos) == 39 && edc_ub(buf, pos + 1) == 92 && edc_ub(buf, pos + 2) == 110) ? 1 :
+  (pos + 8 <= n && edc_ub(buf, pos) == 32 && edc_ub(buf, pos + 1) == 111 && edc_ub(buf, pos + 2) == 112 && edc_ub(buf, pos + 3) == 116 && edc_ub(buf, pos + 4) == 105 && edc_ub(buf, pos + 5) == 111 && edc_ub(buf, pos + 6) == 110 && edc_ub(buf, pos + 7) == 32) ? 1 : 0;
 
 /// Returns 1 when buf[pos..] is sys_write(2, "...") with an unstructured literal.
 effect(mmap) fn edc_is_bad_stderr_write(st:int, pos:int) -> int =
