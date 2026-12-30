@@ -82,14 +82,14 @@ fn w21_79f165_fmt_u(b:int, v:int) -> int =
     n + rv * 0
   );
 
-effect(write)
 /// Formats and writes unsigned integer v to file descriptor fd.
+effect(write)
 fn w21_79f165_wr_u(fd:int, b:int, v:int) -> int =
   let n = w21_79f165_fmt_u(b, v) in
   sys_write(fd, b + 2048, n);
 
-effect(write, exit_group)
 /// Writes a short fatal error code marker and exits with non-zero status code.
+effect(write, exit_group)
 fn die_code(code:int) -> int =
   let a = sys_write(2, "GS_LAW_ERROR: parse or validation error\n", 40) in
   sys_exit(1 + (a + code) * 0);
@@ -332,10 +332,10 @@ fn match_kw_import(b:int, off:int, len:int) -> int =
    bslice_is_hws(buf_byte(b, off + 6)) == 1) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) matches a 5-character keyword followed by colon.
-fn match_kw5_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
+fn match_kw5_colon(b:int, off:int, len:int, c02:int, c34:int) -> int =
   (len >= 6 &&
-   buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
-   buf_byte(b, off + 3) == c3 && buf_byte(b, off + 4) == c4) ? (
+   buf_byte(b, off) == ((c02 >> 16) & 255) && buf_byte(b, off + 1) == ((c02 >> 8) & 255) && buf_byte(b, off + 2) == (c02 & 255) &&
+   buf_byte(b, off + 3) == ((c34 >> 8) & 255) && buf_byte(b, off + 4) == (c34 & 255)) ? (
     let u0 = bslice_put_u32_le(b, 296, off + 5) in
     let u1 = bslice_put_u32_le(b, 308, len - 5) in
     let sp = (iterate(w21_79f165_trim_l_step, 64 + (u0 + u1) * 0, 0, b)) % 1048576 in
@@ -343,10 +343,10 @@ fn match_kw5_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:i
   ) : 0;
 
 /// Returns 1 if slice [off, len) matches a 4-character keyword followed by colon.
-fn match_kw4_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
+fn match_kw4_colon(b:int, off:int, len:int, c01:int, c23:int) -> int =
   (len >= 5 &&
-   buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
-   buf_byte(b, off + 3) == c3) ? (
+   buf_byte(b, off) == ((c01 >> 8) & 255) && buf_byte(b, off + 1) == (c01 & 255) &&
+   buf_byte(b, off + 2) == ((c23 >> 8) & 255) && buf_byte(b, off + 3) == (c23 & 255)) ? (
     let u0 = bslice_put_u32_le(b, 296, off + 4) in
     let u1 = bslice_put_u32_le(b, 308, len - 4) in
     let sp = (iterate(w21_79f165_trim_l_step, 64 + (u0 + u1) * 0, 0, b)) % 1048576 in
@@ -354,10 +354,10 @@ fn match_kw4_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int) -> i
   ) : 0;
 
 /// Returns 1 if slice [off, len) matches a 6-character keyword followed by colon.
-fn match_kw6_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
+fn match_kw6_colon(b:int, off:int, len:int, c02:int, c35:int) -> int =
   (len >= 7 &&
-   buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
-   buf_byte(b, off + 3) == c3 && buf_byte(b, off + 4) == c4 && buf_byte(b, off + 5) == c5) ? (
+   buf_byte(b, off) == ((c02 >> 16) & 255) && buf_byte(b, off + 1) == ((c02 >> 8) & 255) && buf_byte(b, off + 2) == (c02 & 255) &&
+   buf_byte(b, off + 3) == ((c35 >> 16) & 255) && buf_byte(b, off + 4) == ((c35 >> 8) & 255) && buf_byte(b, off + 5) == (c35 & 255)) ? (
     let u0 = bslice_put_u32_le(b, 296, off + 6) in
     let u1 = bslice_put_u32_le(b, 308, len - 6) in
     let sp = (iterate(w21_79f165_trim_l_step, 64 + (u0 + u1) * 0, 0, b)) % 1048576 in
@@ -365,11 +365,11 @@ fn match_kw6_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:i
   ) : 0;
 
 /// Returns 1 if slice [off, len) matches a 7-character keyword followed by colon.
-fn match_kw7_colon(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
+fn match_kw7_colon(b:int, off:int, len:int, c03:int, c46:int) -> int =
   (len >= 8 &&
-   buf_byte(b, off) == c0 && buf_byte(b, off + 1) == c1 && buf_byte(b, off + 2) == c2 &&
-   buf_byte(b, off + 3) == c3 && buf_byte(b, off + 4) == c4 && buf_byte(b, off + 5) == c5 &&
-   buf_byte(b, off + 6) == c6) ? (
+   buf_byte(b, off) == ((c03 >> 24) & 255) && buf_byte(b, off + 1) == ((c03 >> 16) & 255) && buf_byte(b, off + 2) == ((c03 >> 8) & 255) &&
+   buf_byte(b, off + 3) == (c03 & 255) && buf_byte(b, off + 4) == ((c46 >> 16) & 255) && buf_byte(b, off + 5) == ((c46 >> 8) & 255) &&
+   buf_byte(b, off + 6) == (c46 & 255)) ? (
     let u0 = bslice_put_u32_le(b, 296, off + 7) in
     let u1 = bslice_put_u32_le(b, 308, len - 7) in
     let sp = (iterate(w21_79f165_trim_l_step, 64 + (u0 + u1) * 0, 0, b)) % 1048576 in
@@ -397,8 +397,8 @@ fn strip_attr_prefix(b:int, s0:int, s1:int) -> int =
   ) : p1;
 
 // Parse one line of source file in src_buf @ 147456 (len in b[272])
-effect(write, exit_group)
 /// Parses one source line to collect function signatures, imports, effects, and laws.
+effect(write, exit_group)
 fn parse_src_line_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -498,8 +498,8 @@ fn parse_src_line_step(acc:int, k:int, b:int) -> int =
   (le < sz ? (le + 1) : sz) + r * 0;
 
 // Emit stripped file contents (skipping import lines) to harness fd (b[344])
-effect(write)
 /// Emits retained source lines for the extracted law-check module.
+effect(write)
 fn emit_src_lines_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -522,8 +522,8 @@ fn emit_src_lines_step(acc:int, k:int, b:int) -> int =
   (le < sz ? (le + 1) : sz) + r * 0;
 
 // Parse clauses in law body @ 1048576 + lid*16384 (len in law_tbl+12)
-effect(write, exit_group)
 /// Parses one clause inside a law declaration block into structured witness fields.
+effect(write, exit_group)
 fn parse_law_clause_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -543,11 +543,11 @@ fn parse_law_clause_step(acc:int, k:int, b:int) -> int =
   let s1 = (iterate(w21_79f165_trim_r_step, 512, se, b)) % 1048576 in
   let r = s1 <= s0 ? 0 : (
     let clen = s1 - s0 in
-    let m_binds = match_kw5_colon(b, base + s0, clen, 98, 105, 110, 100, 115) in
-    let m_when = m_binds > 0 ? 0 : match_kw4_colon(b, base + s0, clen, 119, 104, 101, 110) in
-    let m_must = (m_binds > 0 || m_when > 0) ? 0 : match_kw4_colon(b, base + s0, clen, 109, 117, 115, 116) in
-    let m_forb = (m_binds > 0 || m_when > 0 || m_must > 0) ? 0 : match_kw6_colon(b, base + s0, clen, 102, 111, 114, 98, 105, 100) in
-    let m_wit = (m_binds > 0 || m_when > 0 || m_must > 0 || m_forb > 0) ? 0 : match_kw7_colon(b, base + s0, clen, 119, 105, 116, 110, 101, 115, 115) in
+    let m_binds = match_kw5_colon(b, base + s0, clen, 6449518, 25715) in
+    let m_when = m_binds > 0 ? 0 : match_kw4_colon(b, base + s0, clen, 30568, 25966) in
+    let m_must = (m_binds > 0 || m_when > 0) ? 0 : match_kw4_colon(b, base + s0, clen, 28021, 29556) in
+    let m_forb = (m_binds > 0 || m_when > 0 || m_must > 0) ? 0 : match_kw6_colon(b, base + s0, clen, 6713202, 6449508) in
+    let m_wit = (m_binds > 0 || m_when > 0 || m_must > 0 || m_forb > 0) ? 0 : match_kw7_colon(b, base + s0, clen, 2003399790, 6648691) in
     let m_skip = m_binds > 0 ? m_binds : m_when > 0 ? m_when : m_must > 0 ? m_must : m_forb > 0 ? m_forb : m_wit in
     m_skip == 0 ? die_code(2) :
     let u5 = bslice_put_u32_le(b, 296, base) in
@@ -607,8 +607,8 @@ fn parse_law_clause_step(acc:int, k:int, b:int) -> int =
   ) in
   (se < blen ? (se + 1) : blen) + r * 0;
 
-effect(write, exit_group)
 /// Iterates over registered law entries and parses each law body.
+effect(write, exit_group)
 fn parse_all_laws_step(acc:int, i:int, b:int) -> int =
   let u = bslice_put_u32_le(b, 332, i) in
   let r = iterate(parse_law_clause_step, 256 + u * 0, 0, b) in
@@ -627,8 +627,8 @@ fn count_args_step(acc:int, k:int, b:int) -> int =
   buf_byte(b, ioff + k) == 44 ? (acc + 1) : acc;
 
 // Emit `let <pname> = (<arg>) in ` for each witness arg
-effect(write)
 /// Emits one generated let-binding for a witness function argument.
+effect(write)
 fn emit_arg_let_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let p = acc % 1048576 in
@@ -658,8 +658,8 @@ fn emit_arg_let_step(acc:int, k:int, b:int) -> int =
   let nxt = ce < ilen ? (ce + 1) : (1048576 + ilen + 1) in
   nxt + (w0 + w1 + w2 + w3 + w4 + ua) * 0;
 
-effect(write)
 /// Emits argument identifier ai in a generated witness call expression.
+effect(write)
 fn emit_call_args_step(acc:int, ai:int, b:int) -> int =
   let hfd = bslice_get_u32_le(b, 344) in
   let pstart = bslice_get_u32_le(b, 360) in
@@ -668,8 +668,8 @@ fn emit_call_args_step(acc:int, ai:int, b:int) -> int =
   let pnl = bslice_get_u32_le(b, 65536 + (pstart + ai) * 8 + 4) in
   acc + wsep + sys_write(hfd, b + pno, pnl);
 
-effect(write, exit_group)
 /// Emits a standalone witness verification function for law entry wi.
+effect(write, exit_group)
 fn emit_witness_fn_step(acc:int, wi:int, b:int) -> int =
   let hfd = bslice_get_u32_le(b, 344) in
   let mfd = bslice_get_u32_le(b, 348) in
@@ -745,8 +745,8 @@ fn emit_witness_fn_step(acc:int, wi:int, b:int) -> int =
   let m11 = sys_write(mfd, "\n", 1) in
   acc + (a0+a1+a2+a3+a4+a5+a6+a7+c0+c1+c2+c3+c4+c5+c6+c7+c8+c9+c10+c11+c12+c13+c14+c15+c16+m0+m1+m2+m3+m4+m5+m6+m7+m8+m9+m10+m11) * 0;
 
-effect(write)
 /// Emits the call invocation for witness function wi inside generated main.
+effect(write)
 fn emit_runner_step(acc:int, wi:int, b:int) -> int =
   let hfd = bslice_get_u32_le(b, 344) in
   let tw = bslice_get_u32_le(b, 260) in
@@ -790,8 +790,8 @@ fn emit_runner_step(acc:int, wi:int, b:int) -> int =
   acc + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9) * 0;
 
 // Pass 1: parse each input file
-effect(openat, read, write, close, exit_group)
 /// Parses input source file path argument idx into the extractor state table.
+effect(openat, read, write, close, exit_group)
 fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 655360, 0) in
@@ -809,8 +809,8 @@ fn parse_file_arg_step(acc:int, idx:int, b:int) -> int =
   bslice_get_u32_le(b, 280 + r * 0) == 1 ? die_code(12) : acc;
 
 // Pass 2: emit stripped lines of each input file to harness_out
-effect(openat, read, write, close, exit_group)
 /// Emits source content loaded from input file argument idx.
+effect(openat, read, write, close, exit_group)
 fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 655360, 0) in
@@ -868,8 +868,8 @@ fn sl_append_line_step(acc:int, k:int, b:int) -> int =
   ) in
   (le < sz ? (le + 1) : sz) + r * 0;
 
-effect(openat, read, write, close, exit_group)
 /// Loads input source file idx into the slicer memory arena.
+effect(openat, read, write, close, exit_group)
 fn sl_load_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(4 + idx) in
   let fd = sys_openat(0 - 100, fp, 655360, 0) in
@@ -1322,8 +1322,8 @@ fn sl_mark_pass_step(acc:int, pass:int, b:int) -> int =
   iterate(sl_mark_fn_step, fcnt + u0 * 0, acc, b);
 
 // Emit non-fn gaps and marked (pruned) fn blocks to harness fd (b[344])
-effect(write)
 /// Emits diagnostic gap markers and retained reachable function definitions.
+effect(write)
 fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
   let hfd = bslice_get_u32_le(b, 344) in
   let eb = 2883584 + i * 48 in
@@ -1342,8 +1342,8 @@ fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
   ) in
   fe + (gap + fnw) * 0;
 
-effect(openat, read, write, close, exit_group)
 /// Runs witness seeding, propagation, pruning, reachability marking, and output emission.
+effect(openat, read, write, close, exit_group)
 fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
   let u0 = buf_set_u64(b, 3014656, 0) in
   let u2 = bslice_put_u32_le(b, 3014664, 0) in
@@ -1364,8 +1364,8 @@ fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
     slen > last_p ? sys_write(hfd, b + 2097152 + last_p, slen - last_p) : 0
   );
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Parses input files, extracts law witnesses, and runs the witness slicer pipeline.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_extract(ac:int, b:int) -> int =
   let nfiles = ac - 4 in
   let p1 = iterate(parse_file_arg_step, nfiles, 0, b) in
@@ -1399,8 +1399,8 @@ fn run_extract(ac:int, b:int) -> int =
     sys_exit((cl0 + cl1 + cl2 + (cw0 + cw1 + cw2 + cw3) * 0) == 0 ? 0 : 1)
   );
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entrypoint dispatching law extraction and witness slicing over CLI file arguments.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 5 ? sys_exit(2) :

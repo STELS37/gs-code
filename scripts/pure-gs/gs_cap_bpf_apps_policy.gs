@@ -1,11 +1,11 @@
 // Pure-GS zero-libc policy core for scripts/test-cap-bpf-apps.sh
 import "std/slice.gs"
-effect(write)
 /// Write n bytes to fd.
+effect(write)
 fn w22_gs_cap_bpf_apps_policy_370239_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Write message slice and return rc.
+effect(write)
 fn w22_gs_cap_bpf_apps_policy_370239_emit_str(b:int, off:int, len:int, rc:int) -> int =
   let _w = w22_gs_cap_bpf_apps_policy_370239_fx_write(1, b + off, len) in
   _w >= 0 ? rc : 1;
@@ -66,33 +66,36 @@ fn w22_gs_cap_bpf_apps_policy_370239_init_strings(b:int) -> int =
   let _s_fgate = bslice_put_u32_le(b, 4528, 1634151725) + buf_set_u64(b, 4532, 25972) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
+/// Evaluate cap BPF runner and instruction bounds tail.
+fn cap_tail_gate(r_bytes:int, b_insns:int, b_bytes:int, max_insns:int, max_runner:int) -> int =
+  (r_bytes <= 0 || r_bytes > max_runner) ? 4 :
+  ((b_insns <= 0 || b_insns > max_insns || b_bytes <= 0) ? 5 : 0);
+
 /// Evaluate cap BPF parity and bounds.
-fn w22_gs_cap_bpf_apps_policy_370239_cap_gate(total:int, z_ok:int, nz_ok:int, r_bytes:int, b_insns:int, b_bytes:int, max_insns:int, max_runner:int) -> int =
+fn w22_gs_cap_bpf_apps_policy_370239_cap_gate(total:int, z_ok:int, nz_ok:int, tail_code:int) -> int =
   total <= 0 ? 1 :
   (z_ok != total ? 2 :
-  (nz_ok != total ? 3 :
-  ((r_bytes <= 0 || r_bytes > max_runner) ? 4 :
-  ((b_insns <= 0 || b_insns > max_insns || b_bytes <= 0) ? 5 : 0))));
+  (nz_ok != total ? 3 : tail_code));
 
 /// Run cap BPF policy self-tests.
 fn cap_selftest() -> int =
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 8192, 91, 728, 256, 65536) == 0 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(1, 1, 1, 1, 1, 8, 1, 1) == 0 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(12, 12, 12, 65536, 256, 2048, 256, 65536) == 0 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(0, 0, 0, 8192, 91, 728, 256, 65536) == 1 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 7, 8, 8192, 91, 728, 256, 65536) == 2 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 7, 8192, 91, 728, 256, 65536) == 3 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 0, 91, 728, 256, 65536) == 4 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 65537, 91, 728, 256, 65536) == 4 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 8192, 0, 728, 256, 65536) == 5 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 8192, 257, 728, 256, 65536) == 5 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, 8192, 91, 0, 256, 65536) == 5 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(0, 1, 1, 0, 0, 0, 256, 65536) == 1 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(5, 4, 3, 0, 0, 0, 256, 65536) == 2 ? 1 : 0) +
-  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(5, 5, 4, 0, 0, 0, 256, 65536) == 3 ? 1 : 0);
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(8192, 91, 728, 256, 65536)) == 0 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(1, 1, 1, cap_tail_gate(1, 1, 8, 1, 1)) == 0 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(12, 12, 12, cap_tail_gate(65536, 256, 2048, 256, 65536)) == 0 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(0, 0, 0, cap_tail_gate(8192, 91, 728, 256, 65536)) == 1 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 7, 8, cap_tail_gate(8192, 91, 728, 256, 65536)) == 2 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 7, cap_tail_gate(8192, 91, 728, 256, 65536)) == 3 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(0, 91, 728, 256, 65536)) == 4 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(65537, 91, 728, 256, 65536)) == 4 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(8192, 0, 728, 256, 65536)) == 5 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(8192, 257, 728, 256, 65536)) == 5 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(8, 8, 8, cap_tail_gate(8192, 91, 0, 256, 65536)) == 5 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(0, 1, 1, cap_tail_gate(0, 0, 0, 256, 65536)) == 1 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(5, 4, 3, cap_tail_gate(0, 0, 0, 256, 65536)) == 2 ? 1 : 0) +
+  (w22_gs_cap_bpf_apps_policy_370239_cap_gate(5, 5, 4, cap_tail_gate(0, 0, 0, 256, 65536)) == 3 ? 1 : 0);
 
-effect(write)
 /// Emit policy verdict line.
+effect(write)
 fn emit_cap(b:int, code:int) -> int =
   code == 0 ? w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4160, 28, 0) :
   (code == 1 ? w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4200, 43, 1) :
@@ -101,8 +104,8 @@ fn emit_cap(b:int, code:int) -> int =
   (code == 4 ? w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4368, 44, 1) :
   w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4424, 43, 1)))));
 
-effect(write, mmap)
 /// Parse metrics and run cap BPF gate.
+effect(write, mmap)
 fn run_cap_gate(b:int) -> int =
   let a2 = bslice_cli_parse_nn(b, 2) in
   let a3 = bslice_cli_parse_nn(b, 3) in
@@ -114,10 +117,10 @@ fn run_cap_gate(b:int) -> int =
   let a9 = bslice_cli_parse_nn(b, 9) in
   (a2 < 0 || a3 < 0 || a4 < 0 || a5 < 0 || a6 < 0 || a7 < 0 || a8 < 0 || a9 < 0)
     ? w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4480, 16, 2)
-    : emit_cap(b, w22_gs_cap_bpf_apps_policy_370239_cap_gate(a2, a3, a4, a5, a6, a7, a8, a9));
+    : emit_cap(b, w22_gs_cap_bpf_apps_policy_370239_cap_gate(a2, a3, a4, cap_tail_gate(a5, a6, a7, a8, a9)));
 
-effect(write, mmap)
 /// Dispatch selftest or gate mode.
+effect(write, mmap)
 fn w22_gs_cap_bpf_apps_policy_370239_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4480, 16, 2) : (
     bslice_cli_eq_arg(b, 1, 4512) == 1
@@ -127,8 +130,8 @@ fn w22_gs_cap_bpf_apps_policy_370239_dispatch(b:int, ac:int) -> int =
         : w22_gs_cap_bpf_apps_policy_370239_emit_str(b, 4480, 16, 2))
   );
 
-effect(mmap, write)
 /// Run cap BPF apps policy CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w22_gs_cap_bpf_apps_policy_370239_init_strings(b) in

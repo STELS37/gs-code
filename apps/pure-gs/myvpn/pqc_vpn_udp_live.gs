@@ -116,7 +116,9 @@ effect(mmap) fn uv_xor64_unroll(buf:int, kscr:int) -> int =
   (x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7) & 0;
 
 /// Helper function seal_frame handling seal frame.
-effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
+effect(mmap) fn seal_frame(mem:int, buf:int, ms:int, ep:int, nc:int, key:int) -> int =
+  let mtype = ms & 255 in
+  let suite = (ms >> 8) & 255 in
   let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
             buf_set_u64(buf, 8, suite | (ep << 32)) +
             buf_set_u64(buf, 16, nc)) & 0 in
@@ -154,8 +156,8 @@ effect(mmap) fn mk_sockaddr_lo(sa:int, port:int) -> int =
           w28_pvpn_wr64(sa, 8, 0) in
   u & 0;
 
-effect(mmap, time, clock_gettime)
 /// Helper function w28_pvpn_now_us handling pvpn now us.
+effect(mmap, time, clock_gettime)
 fn w28_pvpn_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   buf_u64(ts, 0) * 1000000 + (buf_u64(ts, 8) / 1000) + (r & 0);
@@ -198,16 +200,16 @@ effect(mmap) fn uv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int
            (buf_set_u64(mac_in, 60, buf_u64(ck32, 24)) & 0) in
   uv_shake256_32(mac_in, 68, out32, kscr + ((_k + _d + _m) & 0));
 
-effect(mmap, openat, write, fsync, close, rename)
 /// Helper function uv_gsck_save_disk handling gsck save disk.
+effect(mmap, openat, write, fsync, close, rename)
 fn uv_gsck_save_disk(mem:int, ep:int, seq_hi:int, win64:int, path:int) -> int =
   let ck64 = mem + 6144 in
   let _h = gsck_write_hdr(ck64, ep, seq_hi, win64) in
   let _m = uv_gsck_mac(mem + 6208, ck64 + _h, ck64 + 32, mem + 6240, mem + 4096) in
   gsck_disk_commit(ck64 + (_m & 0), path, mem + 6400, mem + 6912);
 
-effect(mmap, openat, read, close, fstat)
 /// Read or decode gsck load disk.
+effect(mmap, openat, read, close, fstat)
 fn uv_gsck_load_disk(mem:int, path:int) -> int =
   let ck64 = mem + 6144 in
   let calc32 = mem + 6336 in
@@ -223,15 +225,15 @@ effect(mmap) fn uv_win64_advance(win:int, delta:int) -> int =
   (delta >= 64) ? 1 :
   (((win << delta) | 1));
 
-effect(mmap, openat, write, fsync, close, rename)
 /// Helper function uv_ckpt_if_due handling ckpt if due.
+effect(mmap, openat, write, fsync, close, rename)
 fn uv_ckpt_if_due(mem:int, nc:int, win:int) -> int =
   let p = buf_u64(mem, 80) in
   (p == 0) ? 0 :
   (nc == 1000 || (nc - (nc / 250) * 250) == 0) ? uv_gsck_save_disk(mem, 1, nc, win, p) : 0;
 
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Execute one iteration step for server pkt.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
   last_nc < 0 ? last_nc : (
     let fd = buf_u64(mem, 64) in
@@ -249,7 +251,7 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
         ck_rc != 0 ? (0 - 40) : (
           let pl = buf_u64(rx, 24) in
           let u0 = w28_pvpn_wr64(rx, 24, pl ^ 165) in
-          let us = seal_frame(mem, rx + (u0 & 0), 4, 1, 1, nc, key) in
+          let us = seal_frame(mem, rx + (u0 & 0), ((4) & 255) | (((1) & 255) << 8), 1, nc, key) in
           let wn = sys_write(fd, rx + (us & 0), 96) in
           wn == 96 ? nhi : (0 - 21)
         )
@@ -258,8 +260,8 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
   );
 
 // Peer A (parent): 60-in-flight burst (max shift 59 < 63 sign bit) pipeline over real UDP loopback with 64-bit sliding anti-replay window
-effect(mmap, net_udp, write)
 /// Execute one iteration step for client tx burst.
+effect(mmap, net_udp, write)
 fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fd = buf_u64(mem, 64) in
@@ -269,13 +271,13 @@ fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
     let nc = i + 1 in
     let val = 1000000 + i * 7 in
     let u0 = w28_pvpn_wr64(tx, 24, val) + w28_pvpn_wr64(tx, 32, i) in
-    let us = seal_frame(mem, tx + (u0 & 0), 4, 1, 1, nc, key) in
+    let us = seal_frame(mem, tx + (u0 & 0), ((4) & 255) | (((1) & 255) << 8), 1, nc, key) in
     let wn = sys_write(fd, tx + (us & 0), 96) in
     wn != 96 ? (0 - 30) : (ok_cnt + 1)
   );
 
-effect(mmap, net_udp, read)
 /// Execute one iteration step for client rx burst.
+effect(mmap, net_udp, read)
 fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fd = buf_u64(mem, 64) in
@@ -299,8 +301,8 @@ fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
     )
   );
 
-effect(mmap, net_udp, read, write)
 /// Execute one iteration step for client pkt.
+effect(mmap, net_udp, read, write)
 fn client_pkt_step(ok_cnt:int, b:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let base = b * 60 in
@@ -339,8 +341,8 @@ effect(mmap) fn w28_pvpn_append_dec(mem:int, dst:int, pos:int, val:int) -> int =
   let r = iterate(w28_pvpn_rev_step, cnt, 0 + (u & 0), mem) in
   pos + cnt + (r & 0);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 /// Helper function uv_run_restart handling run restart.
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 fn uv_run_restart(mem:int, key1:int, path:int) -> int =
   let lrc = uv_gsck_load_disk(mem, path) in
   lrc != 0 ? sys_exit(lrc) :
@@ -379,7 +381,7 @@ fn uv_run_restart(mem:int, key1:int, path:int) -> int =
     sck != 0 ? sys_exit(sck) :
     let pl = buf_u64(rx, 24) in
     let u0 = w28_pvpn_wr64(rx, 24, pl ^ 165) in
-    let us = seal_frame(mem, rx + (u0 & 0), 4, 1, ep, o2, key1) in
+    let us = seal_frame(mem, rx + (u0 & 0), ((4) & 255) | (((1) & 255) << 8), ep, o2, key1) in
     let wn = sys_write(fd_b, rx + (us & 0), 96) in
     let uc2 = sys_close(fd_b) in
     sys_exit(wn == 96 ? (0 + (uc2 & 0)) : 45)
@@ -389,12 +391,12 @@ fn uv_run_restart(mem:int, key1:int, path:int) -> int =
     let rx = mem + 768 in
     // Send replayed frame seq_hi
     let _p1 = w28_pvpn_wr64(tx, 24, 99999) in
-    let _s1 = seal_frame(mem, tx + (_p1 & 0), 4, 1, ep, seq_hi, key1) in
+    let _s1 = seal_frame(mem, tx + (_p1 & 0), ((4) & 255) | (((1) & 255) << 8), ep, seq_hi, key1) in
     let _w1 = sys_write(fd_a, tx + (_s1 & 0), 96) in
     // Send fresh frame seq_hi + 1
     let new_nc = seq_hi + 1 in
     let _p2 = w28_pvpn_wr64(tx, 24, 123456) in
-    let _s2 = seal_frame(mem, tx + (_p2 & 0), 4, 1, ep, new_nc, key1) in
+    let _s2 = seal_frame(mem, tx + (_p2 & 0), ((4) & 255) | (((1) & 255) << 8), ep, new_nc, key1) in
     let _w2 = sys_write(fd_a, tx + (_s2 & 0), 96) in
     let rn = sys_read(fd_a, rx, 96) in
     let ws = mem + 300 in
@@ -486,8 +488,8 @@ effect(mmap) fn uv_parse_ipv4_ep(sa:int, s:int, port:int) -> int =
    w28_pvpn_sb(sa, 4, o0) + w28_pvpn_sb(sa, 5, o1) + w28_pvpn_sb(sa, 6, o2) + w28_pvpn_sb(sa, 7, o3) +
    w28_pvpn_wr64(sa, 8, 0)) & 0;
 
-effect(mmap, write, exit_group)
 /// Helper function uv_fail_cli handling fail cli.
+effect(mmap, write, exit_group)
 fn uv_fail_cli(mem:int) -> int =
   let o = mem + 2048 in
   // "WHAT: bad CLI\nWHY: invalid flag/ip/port\nFIX: --ep <ip4> <pa> <pb>\n" (66 B)
@@ -549,8 +551,8 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
   );
 
 // Checkpoint policy: always commit on rekey, small runs (<=32), every 16 frames, and final frame
-effect(mmap, openat, write, fsync, close, rename)
 /// Helper function uv_xh_maybe_save handling xh maybe save.
+effect(mmap, openat, write, fsync, close, rename)
 fn uv_xh_maybe_save(mem:int, ep:int, hi:int, win:int, i:int, force:int) -> int =
   let cnt = buf_u64(mem, 224) in
   let due = (force != 0 || cnt <= 32 || (i + 1) == cnt || ((i + 1) - ((i + 1) / 16) * 16) == 0) ? 1 : 0 in
@@ -558,18 +560,18 @@ fn uv_xh_maybe_save(mem:int, ep:int, hi:int, win:int, i:int, force:int) -> int =
   let _c = w28_pvpn_wr64(mem, 232, buf_u64(mem, 232) + 1) in
   uv_gsck_save_disk(mem, ep, hi, win, buf_u64(mem, 80) + (_c & 0));
 
-effect(mmap, net_udp, read, write)
 /// Helper function uv_xh_nack_reply handling xh nack reply.
+effect(mmap, net_udp, read, write)
 fn uv_xh_nack_reply(mem:int, rx:int, ep:int, seq_hi:int, base_key:int, reason:int) -> int =
   let fd = buf_u64(mem, 64) in
   let ekey = uv_epoch_key(base_key, ep) in
   let _p = w28_pvpn_wr64(rx, 24, seq_hi) + w28_pvpn_wr64(rx, 32, reason) in
-  let _s = seal_frame(mem, rx + (_p & 0), 5, 2, ep, seq_hi, ekey) in
+  let _s = seal_frame(mem, rx + (_p & 0), ((5) & 255) | (((2) & 255) << 8), ep, seq_hi, ekey) in
   sys_write(fd, rx + (_s & 0), 96);
 
 // Cross-host direct pure-GS UDP listener (connected UDP, hardened GSCK, live rekey, 64-bit OOO window)
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Execute one iteration step for xh listen.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
   // st packs: [0..23] ok_cnt, [24..47] rej_cnt, [48] err_flag
   ((st >> 48) & 1) != 0 ? st :
@@ -604,7 +606,7 @@ fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
     sck != 0 ? (st | (1 << 48)) :
     let _u = (w28_pvpn_wr64(mem, 96, req_ep) + w28_pvpn_wr64(mem, 104, nc) + w28_pvpn_wr64(mem, 88, win1) + w28_pvpn_wr64(mem, 112, buf_u64(mem, 112) + 1)) & 0 in
     let _p = w28_pvpn_wr64(rx, 24, req_ep ^ 165) in
-    let _s = seal_frame(mem, rx + ((_u + _p) & 0), 3, 2, req_ep, nc, nkey) in
+    let _s = seal_frame(mem, rx + ((_u + _p) & 0), ((3) & 255) | (((2) & 255) << 8), req_ep, nc, nkey) in
     let _w = sys_write(fd, rx + (_s & 0), 96) in
     (_w == 96) ? ((ok + 1) | (rj << 24)) : (st | (1 << 48))
   ) :
@@ -635,13 +637,13 @@ fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
   sck != 0 ? (st | (1 << 48)) :
   let pl = buf_u64(rx, 24) in
   let _p = w28_pvpn_wr64(rx, 24, pl ^ 165) in
-  let _s = seal_frame(mem, rx + ((_u + _p) & 0), 4, 2, ep, nc, ekey) in
+  let _s = seal_frame(mem, rx + ((_u + _p) & 0), ((4) & 255) | (((2) & 255) << 8), ep, nc, ekey) in
   let _w = sys_write(fd, rx + (_s & 0), 96) in
   (_w == 96) ? ((ok + 1) | (rj << 24)) : (st | (1 << 48));
 
 // Cross-host direct pure-GS UDP peer (sends suite=2 DATA + periodic KEY_ROTATE frames, commits GSCK)
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Execute one iteration step for xh peer.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt :
   let fd = buf_u64(mem, 64) in
@@ -659,7 +661,7 @@ fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
     let nep = ep + 1 in
     let nkey = uv_epoch_key(base_key, nep) in
     let _p = w28_pvpn_wr64(tx, 24, nep) + w28_pvpn_wr64(tx, 32, ep) in
-    let _s = seal_frame(mem, tx + (_p & 0), 3, 2, nep, nc, nkey) in
+    let _s = seal_frame(mem, tx + (_p & 0), ((3) & 255) | (((2) & 255) << 8), nep, nc, nkey) in
     let wn = sys_write(fd, tx + (_s & 0), 96) in
     wn != 96 ? (0 - 30) :
     let rn = sys_read(fd, rx, 96) in
@@ -675,7 +677,7 @@ fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
   let ekey = uv_epoch_key(base_key, ep) in
   let val = 2000000 + nc * 13 in
   let _p = w28_pvpn_wr64(tx, 24, val) + w28_pvpn_wr64(tx, 32, i) in
-  let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, nc, ekey) in
+  let _s = seal_frame(mem, tx + (_p & 0), ((4) & 255) | (((2) & 255) << 8), ep, nc, ekey) in
   let wn = sys_write(fd, tx + (_s & 0), 96) in
   wn != 96 ? (0 - 30) :
   let rn = sys_read(fd, rx, 96) in
@@ -690,21 +692,21 @@ fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
 // 8-step live wire fault-injection probe (zero Python):
 // 1) nc=hi+2 ahead, 2) nc=hi+1 OOO accept, 3) nc=hi+1 dup NACK, 4) nc=hi+3 tamper NACK,
 // 5) ep-1 downgrade NACK, 6) KEY_ROTATE ep->ep+1 accept, 7) old_ep downgrade NACK, 8) new_ep DATA accept
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Helper function uv_xh_send_expect_nack handling xh send expect nack.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_send_expect_nack(mem:int, mtype:int, ep:int, nc:int, key:int, flip_bit:int) -> int =
   let fd = buf_u64(mem, 64) in
   let tx = mem + 512 in
   let rx = mem + 768 in
   let _p = w28_pvpn_wr64(tx, 24, 55500 + nc) in
-  let _s = seal_frame(mem, tx + (_p & 0), mtype, 2, ep, nc, key) in
+  let _s = seal_frame(mem, tx + (_p & 0), ((mtype) & 255) | (((2) & 255) << 8), ep, nc, key) in
   let _f = flip_bit != 0 ? w28_pvpn_sb(tx + (_s & 0), 90, w28_pvpn_ub(tx, 90) ^ 1) : (_s & 0) in
   let wn = sys_write(fd, tx + (_f & 0), 96) in
   let rn = sys_read(fd, rx, 96) in
   (wn == 96 && rn == 96 && w28_pvpn_rd32(rx, 4) == 5) ? 1 : 0;
 
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Helper function uv_xh_run_faults handling xh run faults.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   let ep = buf_u64(mem, 96) in
   let hi = buf_u64(mem, 104) in
@@ -714,13 +716,13 @@ fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   let rx = mem + 768 in
   // 1) Send nc = hi + 2 (creates gap at hi + 1)
   let _p1 = w28_pvpn_wr64(tx, 24, 3001) in
-  let _s1 = seal_frame(mem, tx + (_p1 & 0), 4, 2, ep, hi + 2, ekey) in
+  let _s1 = seal_frame(mem, tx + (_p1 & 0), ((4) & 255) | (((2) & 255) << 8), ep, hi + 2, ekey) in
   let w1 = sys_write(fd, tx + (_s1 & 0), 96) in
   let r1 = sys_read(fd, rx, 96) in
   (w1 != 96 || r1 != 96 || open_frame(mem, rx, ekey, ep, hi) != (hi + 2)) ? 71 :
   // 2) Send OOO nc = hi + 1 (must ACCEPT)
   let _p2 = w28_pvpn_wr64(tx, 24, 3002) in
-  let _s2 = seal_frame(mem, tx + (_p2 & 0), 4, 2, ep, hi + 1, ekey) in
+  let _s2 = seal_frame(mem, tx + (_p2 & 0), ((4) & 255) | (((2) & 255) << 8), ep, hi + 1, ekey) in
   let w2 = sys_write(fd, tx + (_s2 & 0), 96) in
   let r2 = sys_read(fd, rx, 96) in
   (w2 != 96 || r2 != 96 || open_frame(mem, rx, ekey, ep, hi) != (hi + 1)) ? 72 :
@@ -737,7 +739,7 @@ fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   let nep = ep + 1 in
   let nkey = uv_epoch_key(base_key, nep) in
   let _p6 = w28_pvpn_wr64(tx, 24, nep) in
-  let _s6 = seal_frame(mem, tx + (_p6 & 0), 3, 2, nep, hi + 5, nkey) in
+  let _s6 = seal_frame(mem, tx + (_p6 & 0), ((3) & 255) | (((2) & 255) << 8), nep, hi + 5, nkey) in
   let w6 = sys_write(fd, tx + (_s6 & 0), 96) in
   let r6 = sys_read(fd, rx, 96) in
   (w6 != 96 || r6 != 96 || w28_pvpn_rd32(rx, 4) != 3 || open_frame(mem, rx, nkey, nep, hi + 2) != (hi + 5)) ? 76 :
@@ -746,7 +748,7 @@ fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   f7 != 1 ? 77 :
   // 8) Valid DATA on new epoch at nc = hi + 7 (must ACCEPT)
   let _p8 = w28_pvpn_wr64(tx, 24, 3008) in
-  let _s8 = seal_frame(mem, tx + (_p8 & 0), 4, 2, nep, hi + 7, nkey) in
+  let _s8 = seal_frame(mem, tx + (_p8 & 0), ((4) & 255) | (((2) & 255) << 8), nep, hi + 7, nkey) in
   let w8 = sys_write(fd, tx + (_s8 & 0), 96) in
   let r8 = sys_read(fd, rx, 96) in
   (w8 != 96 || r8 != 96 || open_frame(mem, rx, nkey, nep, hi + 5) != (hi + 7)) ? 78 :
@@ -756,8 +758,8 @@ fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
   (w28_pvpn_wr64(mem, 96, nep) + w28_pvpn_wr64(mem, 104, hi + 7) + w28_pvpn_wr64(mem, 88, win1) + w28_pvpn_wr64(mem, 112, 1)) & 0;
 
 // Non-blocking poll() wrapper for connected UDP sockets (returns bytes read or -1 on timeout/error)
-effect(mmap, net_udp, read)
 /// Low-level syscall helper for udp recv poll.
+effect(mmap, net_udp, read)
 fn uv_udp_recv_poll(mem:int, fd:int, buf:int, maxlen:int, tmo_ms:int) -> int =
   let pfd = mem + 384 in
   let _0 = w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_wr32(pfd, 4, 1) in
@@ -765,8 +767,8 @@ fn uv_udp_recv_poll(mem:int, fd:int, buf:int, maxlen:int, tmo_ms:int) -> int =
   pr <= 0 ? (0 - 1) : sys_read(fd, buf, maxlen + (_0 & 0));
 
 // Bounded retransmit-on-timeout loop for connected UDP request/reply
-effect(mmap, net_udp, read, write)
 /// Execute one iteration step for retry.
+effect(mmap, net_udp, read, write)
 fn uv_retry_step(st:int, i:int, mem:int) -> int =
   st >= 0 ? st :
   let fd = buf_u64(mem, 64) in
@@ -776,15 +778,15 @@ fn uv_retry_step(st:int, i:int, mem:int) -> int =
   let rn = uv_udp_recv_poll(mem, fd, mem + 768, 96, tmo) in
   rn == 96 ? i + 1 : (0 - 31);
 
-effect(mmap, net_udp, read, write)
 /// Helper function uv_udp_txrx_retry handling udp txrx retry.
+effect(mmap, net_udp, read, write)
 fn uv_udp_txrx_retry(mem:int, tmo_ms:int, retries:int) -> int =
   let _t = w28_pvpn_wr64(mem, 392, tmo_ms) & 0 in
   iterate(uv_retry_step, retries, (0 - 1) + _t, mem);
 
 // Fresh ephemeral 64-bit nonce from CLOCK_MONOTONIC + CLOCK_REALTIME + salt (no static key reuse)
-effect(mmap, time, clock_gettime)
 /// Helper function uv_hs_fresh_nonce handling hs fresh nonce.
+effect(mmap, time, clock_gettime)
 fn uv_hs_fresh_nonce(mem:int, salt:int) -> int =
   let t0 = w28_pvpn_now_us(mem + 256) in
   let r1 = sys_clock_gettime(0, mem + 272) in
@@ -819,15 +821,17 @@ effect(mmap) fn uv_cp32(dst:int, src:int) -> int =
 
 // Build HELLO frame (96 B): magic "GSPV" | mtype (1/2/6) | suite=2 | ep | nc | na | mac32(32..63) | nb(64..71) | 0
 /// Write or encode hs pack.
-effect(mmap) fn uv_hs_pack(buf:int, mtype:int, ep:int, nc:int, na:int, nb:int, mac32:int) -> int =
+effect(mmap) fn uv_hs_pack(buf:int, mep:int, nc:int, na:int, nb:int, mac32:int) -> int =
+  let mtype = mep & 255 in
+  let ep = (mep >> 8) & 4294967295 in
   let _h = (w28_pvpn_wr32(buf, 0, 1448104775) + w28_pvpn_wr32(buf, 4, mtype) + w28_pvpn_wr32(buf, 8, 2) +
             w28_pvpn_wr32(buf, 12, ep) + w28_pvpn_wr64(buf, 16, nc) + w28_pvpn_wr64(buf, 24, na) +
             w28_pvpn_wr64(buf, 64, nb) + w28_pvpn_wr64(buf, 72, 0) + w28_pvpn_wr64(buf, 80, 0) + w28_pvpn_wr64(buf, 88, 0)) & 0 in
   uv_cp32(buf + 32 + _h, mac32);
 
 // 3-way ephemeral PQC-Only handshake (initiator=peer) with sys_poll retransmit & constant-time verify
-effect(mmap, net_udp, read, write, time, clock_gettime)
 /// Helper function uv_hs_do_peer handling hs do peer.
+effect(mmap, net_udp, read, write, time, clock_gettime)
 fn uv_hs_do_peer(mem:int, fd:int) -> int =
   let ep = buf_u64(mem, 96) in
   let hi = buf_u64(mem, 104) in
@@ -836,7 +840,7 @@ fn uv_hs_do_peer(mem:int, fd:int) -> int =
   let _ma = uv_hs_mac(mem, na, 0, 1, mac_a) in
   let tx = mem + 512 in
   let rx = mem + 768 in
-  let _pk = uv_hs_pack(tx, 1, ep, hi + 1, na, 0, mac_a + (_ma & 0)) in
+  let _pk = uv_hs_pack(tx, ((1) & 255) | (((ep) & 4294967295) << 8), hi + 1, na, 0, mac_a + (_ma & 0)) in
   let rtr = uv_udp_txrx_retry(mem + (_pk & 0), 500, 3) in
   rtr <= 0 ? (0 - 70) :
   (w28_pvpn_rd32(rx, 0) != 1448104775 || w28_pvpn_rd32(rx, 4) != 2 || w28_pvpn_rd32(rx, 8) != 2 || w28_pvpn_rd32(rx, 12) != ep) ? (0 - 71) :
@@ -846,14 +850,14 @@ fn uv_hs_do_peer(mem:int, fd:int) -> int =
   (gsck_ct_eq32(rx + 32, exp_b + (_mb & 0)) != 1) ? (0 - 71) :
   let mac_k = mem + 6336 in
   let _mk = uv_hs_mac(mem, na, nb, 6, mac_k) in
-  let _p3 = uv_hs_pack(tx, 6, ep, hi + 2, na, nb, mac_k + (_mk & 0)) in
+  let _p3 = uv_hs_pack(tx, ((6) & 255) | (((ep) & 4294967295) << 8), hi + 2, na, nb, mac_k + (_mk & 0)) in
   let wk = sys_write(fd, tx + (_p3 & 0), 96) in
   wk != 96 ? (0 - 73) :
   uv_hs_derive_sess(mem, na, nb);
 
 // 3-way ephemeral PQC-Only handshake (responder=listen) with sys_poll timeout & constant-time verify
-effect(mmap, net_udp, read, write, time, clock_gettime)
 /// Helper function uv_hs_do_listen handling hs do listen.
+effect(mmap, net_udp, read, write, time, clock_gettime)
 fn uv_hs_do_listen(mem:int, fd:int) -> int =
   let ep = buf_u64(mem, 96) in
   let rx = mem + 512 in
@@ -871,7 +875,7 @@ fn uv_hs_do_listen(mem:int, fd:int) -> int =
   let nb = uv_hs_fresh_nonce(mem, 22222 + na) in
   let mac_b = mem + 6336 in
   let _mb = uv_hs_mac(mem, na, nb, 2, mac_b) in
-  let _p2 = uv_hs_pack(tx, 2, ep, buf_u64(mem, 104) + 1, na, nb, mac_b + (_mb & 0)) in
+  let _p2 = uv_hs_pack(tx, ((2) & 255) | (((ep) & 4294967295) << 8), buf_u64(mem, 104) + 1, na, nb, mac_b + (_mb & 0)) in
   let wb = sys_write(fd, tx + (_p2 & 0), 96) in
   wb != 96 ? (0 - 72) :
   let rn2 = uv_udp_recv_poll(mem, fd, rx, 96, 2000) in
@@ -882,8 +886,8 @@ fn uv_hs_do_listen(mem:int, fd:int) -> int =
   uv_hs_derive_sess(mem, na, nb);
 
 // Negative test: send HELLO_INIT with 1-bit corrupted SHAKE256 sig, expect fail-closed NACK
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, time, clock_gettime, exit_group)
 /// Helper function uv_run_hs_badsig handling run hs badsig.
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, time, clock_gettime, exit_group)
 fn uv_run_hs_badsig(mem:int, key1:int, loc_s:int, rem_s:int, path:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let lrc = uv_gsck_load_disk(mem + (_dk & 0), path) in
@@ -901,7 +905,7 @@ fn uv_run_hs_badsig(mem:int, key1:int, loc_s:int, rem_s:int, path:int) -> int =
   let _ma = uv_hs_mac(mem, na, 0, 1, mac_a) in
   let tx = mem + 512 in
   let rx = mem + 768 in
-  let _pk = uv_hs_pack(tx, 1, ep, buf_u64(mem, 104) + 1, na, 0, mac_a + (_ma & 0)) in
+  let _pk = uv_hs_pack(tx, ((1) & 255) | (((ep) & 4294967295) << 8), buf_u64(mem, 104) + 1, na, 0, mac_a + (_ma & 0)) in
   let _fl = w28_pvpn_sb(tx + (_pk & 0), 40, w28_pvpn_ub(tx, 40) ^ 1) in
   let wn = sys_write(fd, tx + (_fl & 0), 96) in
   let rn = uv_udp_recv_poll(mem, fd, rx, 96, 1500) in
@@ -981,7 +985,7 @@ effect(mmap, net_udp, socket, bind, connect, write, close, proc, fork, wait4, ex
     let chk_ip = uv_rfc1071(rx + 24, 10) in
     let chk_icmp = uv_rfc1071(rx + 44, 4) in
     (chk_ip != 0 || chk_icmp != 0) ? sys_exit(86) :
-    let _s = seal_frame(mem, rx, 4, 2, 2, 1, k_s2c) in
+    let _s = seal_frame(mem, rx, ((4) & 255) | (((2) & 255) << 8), 2, 1, k_s2c) in
     let wn = sys_write(fd_b, rx + (_s & 0), 96) in
     let _c2 = sys_close(fd_b) in
     sys_exit(wn == 96 ? (0 + (_c2 & 0)) : 87)
@@ -991,7 +995,7 @@ effect(mmap, net_udp, socket, bind, connect, write, close, proc, fork, wait4, ex
     let rx = mem + 768 in
     let _cp = (w28_pvpn_wr64(tx, 24, buf_u64(pkt, 0)) + w28_pvpn_wr64(tx, 32, buf_u64(pkt, 8)) +
                w28_pvpn_wr64(tx, 40, buf_u64(pkt, 16)) + w28_pvpn_wr32(tx, 48, w28_pvpn_rd32(pkt, 24))) & 0 in
-    let _s = seal_frame(mem, tx + _cp, 4, 2, 2, 1, k_c2s) in
+    let _s = seal_frame(mem, tx + _cp, ((4) & 255) | (((2) & 255) << 8), 2, 1, k_c2s) in
     let wn = sys_write(fd_a, tx + (_s & 0), 96) in
     let rn = uv_udp_recv_poll(mem, fd_a, rx, 96, 1500) in
     let ws = mem + 300 in
@@ -1095,7 +1099,10 @@ effect(mmap) fn uv_v2_tag(mem:int, buf:int, tlen:int) -> int =
   h3 ^ buf_u64(ctx, 24);
 
 /// Helper function seal_frame_v2 handling seal frame v2.
-effect(mmap) fn seal_frame_v2(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, plen:int, key:int) -> int =
+effect(mmap) fn seal_frame_v2(mem:int, buf:int, msp:int, ep:int, nc:int, key:int) -> int =
+  let mtype = msp & 255 in
+  let suite = (msp >> 8) & 255 in
+  let plen = (msp >> 16) & 4294967295 in
   (plen < 1 || plen > 1400) ? (0 - 12) :
   let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
             buf_set_u64(buf, 8, suite | (ep << 32)) +
@@ -1114,7 +1121,9 @@ effect(mmap) fn seal_frame_v2(mem:int, buf:int, mtype:int, suite:int, ep:int, nc
   tlen + 8 + _wt;
 
 /// Low-level syscall helper for open frame v2 win.
-effect(mmap) fn open_frame_v2_win(mem:int, buf:int, nbytes:int, key:int, exp_ep:int, seq_hi:int, win:int) -> int =
+effect(mmap) fn open_frame_v2_win(mem:int, buf:int, nep:int, key:int, seq_hi:int, win:int) -> int =
+  let nbytes = nep & 4294967295 in
+  let exp_ep = (nep >> 32) & 4294967295 in
   nbytes < 41 ? (0 - 12) :
   let h0 = buf_u64(buf, 0) in
   (h0 & 4294967295) != 1448104775 ? (0 - 10) :
@@ -1154,15 +1163,15 @@ effect(mmap) fn uv_v2_chk_pat(bad:int, i:int, buf:int) -> int =
 effect(mmap) fn uv_v2_case(mem:int, key:int, plen:int, nc:int) -> int =
   let b = mem + 10240 in
   let _p = iterate(uv_v2_fill_pat, plen, 0, b) in
-  let wlen = seal_frame_v2(mem, b + (_p & 0), 14, 2, 2, nc, plen, key) in
+  let wlen = seal_frame_v2(mem, b + (_p & 0), ((14) & 255) | (((2) & 255) << 8) | (((plen) & 4294967295) << 16), 2, nc, key) in
   wlen != (40 + plen) ? (0 - 101) :
-  let rc = open_frame_v2_win(mem, b, wlen, key, 2, nc - 1, 1) in
+  let rc = open_frame_v2_win(mem, b, ((wlen) & 4294967295) | (((2) & 4294967295) << 32), key, nc - 1, 1) in
   rc != nc ? (0 - 102) :
   let bad = iterate(uv_v2_chk_pat, plen, 0, b) in
   bad != 0 ? (0 - 103) : 0;
 
-effect(mmap, write, exit_group)
 /// Helper function uv_run_v2_e2e handling run v2 e2e.
+effect(mmap, write, exit_group)
 fn uv_run_v2_e2e(mem:int, key1:int) -> int =
   let k2 = uv_epoch_key(key1, 2) in
   let k3 = uv_epoch_key(key1, 3) in
@@ -1176,15 +1185,15 @@ fn uv_run_v2_e2e(mem:int, key1:int) -> int =
   (c0 != 0 || c1 != 0 || c2 != 0 || c3 != 0 || c4 != 0 || c5 != 0 || c6 != 0) ? sys_exit(71) :
   let b = mem + 10240 in
   let _p = iterate(uv_v2_fill_pat, 1400, 0, b) in
-  let wl = seal_frame_v2(mem, b + (_p & 0), 14, 2, 2, 20, 1400, k2) in
-  let rep = open_frame_v2_win(mem, b, wl, k2, 2, 20, 1) in
-  let lmm = open_frame_v2_win(mem, b, wl - 1, k2, 2, 19, 1) in
+  let wl = seal_frame_v2(mem, b + (_p & 0), ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 20, k2) in
+  let rep = open_frame_v2_win(mem, b, ((wl) & 4294967295) | (((2) & 4294967295) << 32), k2, 20, 1) in
+  let lmm = open_frame_v2_win(mem, b, ((wl - 1) & 4294967295) | (((2) & 4294967295) << 32), k2, 19, 1) in
   let _fl = w28_pvpn_sb(b, 32 + 1399, w28_pvpn_ub(b, 32 + 1399) ^ 1) in
-  let tam = open_frame_v2_win(mem, b + (_fl & 0), wl, k2, 2, 19, 1) in
+  let tam = open_frame_v2_win(mem, b + (_fl & 0), ((wl) & 4294967295) | (((2) & 4294967295) << 32), k2, 19, 1) in
   let _p3 = iterate(uv_v2_fill_pat, 1400, 0, b) in
-  let wl3 = seal_frame_v2(mem, b + (_p3 & 0), 14, 2, 3, 21, 1400, k3) in
-  let epm = open_frame_v2_win(mem, b, wl3, k2, 2, 20, 1) in
-  let ep3 = open_frame_v2_win(mem, b, wl3, k3, 3, 20, 1) in
+  let wl3 = seal_frame_v2(mem, b + (_p3 & 0), ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 3, 21, k3) in
+  let epm = open_frame_v2_win(mem, b, ((wl3) & 4294967295) | (((2) & 4294967295) << 32), k2, 20, 1) in
+  let ep3 = open_frame_v2_win(mem, b, ((wl3) & 4294967295) | (((3) & 4294967295) << 32), k3, 20, 1) in
   (rep != (0 - 15) || lmm != (0 - 12) || tam != (0 - 16) || epm != (0 - 14) || ep3 != 21) ? sys_exit(72) :
   let o = mem + 2048 in
   let _m = (buf_set_u64(o, 0, 6859640149908673351) +
@@ -1209,8 +1218,8 @@ fn uv_run_v2_e2e(mem:int, key1:int) -> int =
 // Full-duplex sys_poll bridge over pre-opened TUN fd=3 (e.g. real /dev/net/tun gsvpn0) <-> UDP
 // mem+8608: pollfd[2] (16 B), mem+8640: tx_buf (96 B), mem+8768: rx_buf (96 B)
 // mem+8896: state [0]=tun_fd, [8]=udp_fd, [16]=tx_key, [24]=rx_key, [32]=tx_nc, [40]=rx_hi, [48]=rx_win, [56]=tx_cnt, [64]=rx_cnt, [72]=drop_cnt
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Execute one iteration step for br.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let st = mem + 8896 in
   let tun_fd = buf_u64(st, 0) in
@@ -1230,7 +1239,7 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
     (n < 20 || n > 1400 || ver != 4 || d0 == 224) ? 0 :
     let nc = buf_u64(st, 32) + 1 in
     let _sn = w28_pvpn_wr64(st, 32, nc) in
-    let wlen = seal_frame_v2(mem, txb + (_sn & 0), 14, 2, 2, nc, n, buf_u64(st, 16)) in
+    let wlen = seal_frame_v2(mem, txb + (_sn & 0), ((14) & 255) | (((2) & 255) << 8) | (((n) & 4294967295) << 16), 2, nc, buf_u64(st, 16)) in
     wlen != (40 + n) ? 0 :
     let wn = sys_write(udp_fd, txb, wlen) in
     wn == wlen ? (w28_pvpn_wr64(st, 56, buf_u64(st, 56) + 1) & 0) : 0
@@ -1241,7 +1250,7 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
     n < 60 ? (w28_pvpn_wr64(st, 72, buf_u64(st, 72) + 1) & 0) :
     let hi = buf_u64(st, 40) in
     let win = buf_u64(st, 48) in
-    let nc = open_frame_v2_win(mem, rxb, n, buf_u64(st, 24), 2, hi, win) in
+    let nc = open_frame_v2_win(mem, rxb, ((n) & 4294967295) | (((2) & 4294967295) << 32), buf_u64(st, 24), hi, win) in
     nc <= 0 ? (w28_pvpn_wr64(st, 72, buf_u64(st, 72) + 1) & 0) :
     let chk = uv_rfc1071(rxb + 32, 10) in
     let iplen = (w28_pvpn_ub(rxb, 34) << 8) | w28_pvpn_ub(rxb, 35) in
@@ -1259,9 +1268,11 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   ) in
   done_flag + ((_tx + _rx) & 0);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
 /// Helper function uv_run_fd_bridge handling run fd bridge.
-fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, iters:int, dir:int) -> int =
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, idir:int) -> int =
+  let iters = idir & 4294967295 in
+  let dir = (idir >> 32) & 255 in
   let sa_l = mem + 128 in
   let sa_r = mem + 160 in
   (uv_parse_ipv4_port(sa_l, loc_s) != 0 || uv_parse_ipv4_port(sa_r, rem_s) != 0) ? sys_exit(91) :
@@ -1300,8 +1311,8 @@ effect(mmap) fn uv_emit_kv(mem:int, o:int, p:int, lbl:int, v:int) -> int =
   let u = w28_pvpn_wr32(o, p, lbl) & 0 in
   w28_pvpn_append_dec(mem, o, p + 4 + u, v);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
 /// Helper function uv_run_xh_init handling run xh init.
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
 fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let rc = uv_gsck_save_disk(mem + (_dk & 0), 2, 0, 0, path) in
@@ -1311,9 +1322,12 @@ fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   let w = sys_write(1, o, 27 + h) in
   sys_exit(w == 27 ? 0 : 62);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
 /// Helper function uv_run_xh handling run xh.
-fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:int, rk_every:int) -> int =
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+fn uv_run_xh(mem:int, key1:int, mcr:int, loc_s:int, rem_s:int, path:int) -> int =
+  let mode = mcr & 255 in
+  let cnt = (mcr >> 8) & 268435455 in
+  let rk_every = (mcr >> 36) & 268435455 in
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let lrc = uv_gsck_load_disk(mem + (_dk & 0), path) in
   lrc != 0 ? sys_exit(lrc) :
@@ -1354,7 +1368,7 @@ fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:in
     let tx = mem + 512 + _u in
     let rx = mem + 768 in
     let _p = w28_pvpn_wr64(tx, 24, 99999) in
-    let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, seq_hi, ekey) in
+    let _s = seal_frame(mem, tx + (_p & 0), ((4) & 255) | (((2) & 255) << 8), ep, seq_hi, ekey) in
     let wn = sys_write(fd, tx + (_s & 0), 96) in
     let rn = sys_read(fd, rx, 96) in
     let _c = sys_close(fd) in
@@ -1645,7 +1659,9 @@ effect(mmap) fn adpi_mac64_k(scr:int, buf:int, plen:int, ep_key:int) -> int =
   buf_u64(ks + (_f & 0), 0);
 
 /// Write or encode adpi pack ep.
-effect(mmap) fn adpi_pack_ep(obuf:int, scratch:int, src:int, ilen:int, is_hs:int, oseq:int, ep_key:int) -> int =
+effect(mmap) fn adpi_pack_ep(obuf:int, scratch:int, src:int, ihs:int, oseq:int, ep_key:int) -> int =
+  let ilen = ihs & 4294967295 in
+  let is_hs = (ihs >> 32) & 255 in
   let plen = adpi_bucket_len(ilen) in
   plen < 0 ? (0 - 1) :
   let hs_b = is_hs != 0 ? 1 : 0 in
@@ -1776,7 +1792,7 @@ effect(mmap) fn adpi_unpack_ep(dst:int, scratch:int, ibuf:int, wire_len:int, ep_
 /// Write or encode adpi pack.
 effect(mmap) fn adpi_pack(obuf:int, scratch:int, src:int, ilen:int, is_hs:int, oseq:int) -> int =
   let ek = adpi_kdf_ep(scratch, adpi_key(), 0) in
-  adpi_pack_ep(obuf, scratch, src, ilen, is_hs, oseq, ek);
+  adpi_pack_ep(obuf, scratch, src, ((ilen) & 4294967295) | (((is_hs) & 255) << 32), oseq, ek);
 
 /// Read or decode adpi unpack.
 effect(mmap) fn adpi_unpack(dst:int, scratch:int, ibuf:int, wire_len:int) -> int =
@@ -1829,8 +1845,8 @@ fn adpi_verify_quic_initial_ch(ibuf:int, ilen:int) -> int =
    w28_pvpn_ub(ibuf, 90) == 3 && w28_pvpn_ub(ibuf, 91) == 4) ? 1 : 0;
 
 // Handshake framed send/recv helpers (uses tb + 9216 obuf, tb + 11264 scratch)
-effect(mmap, net_udp, write)
 /// Helper function adpi_send_hs handling adpi send hs.
+effect(mmap, net_udp, write)
 fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
   let ep = buf_u64(tb + 6400, 208) in
   let stp = buf_u64(tb + 6400, 216) in
@@ -1840,7 +1856,7 @@ fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
     let tcnt = buf_u64(stp, 304) + 1 in
     let _ut = w28_pvpn_wr64(stp, 304, tcnt) & 0 in
     let ek = adpi_kdf_ep(scr + _ut, adpi_key(), ep) in
-    adpi_pack_ep(obuf, scr, src, ilen, 1, tcnt, ek)
+    adpi_pack_ep(obuf, scr, src, ((ilen) & 4294967295) | (((1) & 255) << 32), tcnt, ek)
   ) : (
     let cnt = buf_u64(tb + 6400, 176) + 1 in
     let _uc = buf_set_u64(tb + 6400, 176, cnt) & 0 in
@@ -1851,8 +1867,8 @@ fn adpi_send_hs(fd:int, tb:int, src:int, ilen:int) -> int =
   let wn = sys_write(fd, obuf, olen) in
   wn == olen ? ilen : (0 - 1);
 
-effect(mmap, net_udp, read)
 /// Helper function adpi_recv_hs handling adpi recv hs.
+effect(mmap, net_udp, read)
 fn adpi_recv_hs(fd:int, tb:int, dst:int) -> int =
   let obuf = tb + 9216 in
   let scr = tb + 11264 in
@@ -1932,8 +1948,8 @@ effect(mmap, poll, read, write) fn adpi_probe_cli_s(replies:int, idx:int, mem:in
   let pr = sys_poll(pfd + _pf, 1, 8) in
   pr <= 0 ? (replies + (_w & 0)) : (let rn = sys_read(fd, mem + 12288, 1500) in replies + (rn > 0 ? rn : 1));
 
-effect(mmap, net_udp, socket, bind, connect, read, write, close, fork, wait4, exit_group)
 /// Helper function uv_run_pqc_adpi_e2e handling run pqc adpi e2e.
+effect(mmap, net_udp, socket, bind, connect, read, write, close, fork, wait4, exit_group)
 fn uv_run_pqc_adpi_e2e(mem:int) -> int =
   // 1. Bucket boundaries
   (adpi_bucket_len(0) != (0 - 1) || adpi_bucket_len(1) != 128 || adpi_bucket_len(128) != 128 ||
@@ -1954,7 +1970,7 @@ fn uv_run_pqc_adpi_e2e(mem:int) -> int =
   let ek3 = adpi_kdf_ep(scr, adpi_key(), 3) in
   ek2 == ek3 ? sys_exit(179) :
   let _fill = (w28_pvpn_wr32(src, 0, 1448104775) + buf_set_u64(src, 8, 123456789012345678) + buf_set_u64(src, 88, 999888777666)) & 0 in
-  let ol1 = adpi_pack_ep(obuf, scr, src + _fill, 96, 0, 10, ek2) in
+  let ol1 = adpi_pack_ep(obuf, scr, src + _fill, ((96) & 4294967295) | (((0) & 255) << 32), 10, ek2) in
   ol1 != 152 ? sys_exit(182) :
   let leak1 = iterate(adpi_magic_scan_s, ol1 - 4, 0, obuf) in
   leak1 != 0 ? sys_exit(183) :
@@ -1967,18 +1983,18 @@ fn uv_run_pqc_adpi_e2e(mem:int) -> int =
   (ul1 != 96 || (w28_pvpn_rd32(dst, 0) & 4294967295) != 1448104775 || buf_u64(dst, 88) != 999888777666) ? sys_exit(184) :
   // Outer anti-replay window: duplicate oseq=10 rejected, advance to 70, stale 1 rejected, in-window 65 accepted
   adpi_unpack_ep(dst, scr, obuf, ol1, ek2, wptr) != (0 - 3) ? sys_exit(177) :
-  let ol70 = adpi_pack_ep(obuf, scr, src, 96, 0, 70, ek2) in
+  let ol70 = adpi_pack_ep(obuf, scr, src, ((96) & 4294967295) | (((0) & 255) << 32), 70, ek2) in
   adpi_unpack_ep(dst, scr, obuf, ol70, ek2, wptr) != 96 ? sys_exit(176) :
-  let ol1s = adpi_pack_ep(obuf, scr, src, 96, 0, 1, ek2) in
+  let ol1s = adpi_pack_ep(obuf, scr, src, ((96) & 4294967295) | (((0) & 255) << 32), 1, ek2) in
   adpi_unpack_ep(dst, scr, obuf, ol1s, ek2, wptr) != (0 - 3) ? sys_exit(175) :
   // Guard disjointness: simulate worker ioctx write at st+368 (wptr+56) before checking oseq=65
   let _io_sim = (buf_set_u64(wptr, 56, 32) + buf_set_u64(wptr, 64, 0) + buf_set_u64(wptr, 72, 16)) & 0 in
-  let ol65 = adpi_pack_ep(obuf, scr, src, 96, 0, 65, ek2) in
+  let ol65 = adpi_pack_ep(obuf, scr, src, ((96) & 4294967295) | (((0) & 255) << 32), 65, ek2) in
   adpi_unpack_ep(dst + _io_sim, scr, obuf, ol65, ek2, wptr) != 96 ? sys_exit(174) :
   // Regression guard: re-key control packet (is_hs=1, 24 B) packed with ep=0 MUST be rejected under ep>=2, ep=2 MUST pass
   let olc0 = adpi_pack(obuf, scr, src, 24, 1, 71) in
   adpi_unpack_ep(dst, scr, obuf, olc0, ek2, wptr) != (0 - 2) ? sys_exit(172) :
-  let olc2 = adpi_pack_ep(obuf, scr, src, 24, 1, 71, ek2) in
+  let olc2 = adpi_pack_ep(obuf, scr, src, ((24) & 4294967295) | (((1) & 255) << 32), 71, ek2) in
   adpi_unpack_ep(dst, scr, obuf, olc2, ek2, wptr) != 24 ? sys_exit(171) :
   // 4. Handshake QUIC Long Header check (1048 -> 1200+24=1224)
   let ol2 = adpi_pack(obuf, scr, src, 1048, 1, 987654) in
@@ -2042,8 +2058,8 @@ fn phs_sf_s(err:int, idx:int, tb:int) -> int =
     wn == wlen ? 0 : (0 - 201)
   );
 
-effect(mmap, net_udp, write)
 /// Helper function phs_send_blob handling phs send blob.
+effect(mmap, net_udp, write)
 fn phs_send_blob(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
@@ -2053,8 +2069,8 @@ fn phs_send_blob(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int) -> int 
   iterate(phs_sf_s, nfrag, _sc, tb);
 
 // Fragment receiver with strict header, kind, length, hs_id, bounds & duplicate-frag anti-replay checks
-effect(mmap, net_udp, read)
 /// Helper function phs_rf_s handling phs rf s.
+effect(mmap, net_udp, read)
 fn phs_rf_s(got:int, idx:int, tb:int) -> int =
   got < 0 ? got : (
     let ctx = tb + 6400 in
@@ -2089,8 +2105,8 @@ fn phs_rf_s(got:int, idx:int, tb:int) -> int =
     got + flen + _cp
   );
 
-effect(mmap, net_udp, read)
 /// Helper function phs_recv_blob handling phs recv blob.
+effect(mmap, net_udp, read)
 fn phs_recv_blob(tb:int, fd:int, kind:int, dst:int, tlen:int, hs_id:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
@@ -2101,17 +2117,19 @@ fn phs_recv_blob(tb:int, fd:int, kind:int, dst:int, tlen:int, hs_id:int) -> int 
   got == tlen ? 0 : (got < 0 ? got : (0 - 208));
 
 // === WAN Resilience: Bitmap NACK (mtype=22), DONE ACK (mtype=23), REKEY_REQ (mtype=21) ===
-effect(mmap, net_udp, write)
 /// Helper function phs_send_ctrl handling phs send ctrl.
-fn phs_send_ctrl(tb:int, fd:int, mtype:int, kind:int, tlen:int, mask_or_ep:int, hs_id:int) -> int =
+effect(mmap, net_udp, write)
+fn phs_send_ctrl(tb:int, fd:int, mk:int, tlen:int, mask_or_ep:int, hs_id:int) -> int =
+  let mtype = mk & 255 in
+  let kind = (mk >> 8) & 4294967295 in
   let fb = tb + 7168 in
   let _wh = (buf_set_u64(fb, 0, 1448104775 | ((mtype & 255) << 32)) +
              buf_set_u64(fb, 8, (kind & 4294967295) | ((tlen & 65535) << 32) | ((mask_or_ep & 65535) << 48)) +
              buf_set_u64(fb, 16, (hs_id & 281474976710655) << 16)) & 0 in
   adpi_send_hs(fd, tb, fb + _wh, 24) == 24 ? 0 : (0 - 220);
 
-effect(mmap, net_udp, write)
 /// Helper function phs_sf_mask_s handling phs sf mask s.
+effect(mmap, net_udp, write)
 fn phs_sf_mask_s(err:int, idx:int, tb:int) -> int =
   err != 0 ? err : (
     let ctx = tb + 6400 in
@@ -2119,9 +2137,12 @@ fn phs_sf_mask_s(err:int, idx:int, tb:int) -> int =
     ((mask >> idx) & 1) == 0 ? 0 : phs_sf_s(0, idx, tb)
   );
 
-effect(mmap, net_udp, write)
 /// Helper function phs_send_blob_mask handling phs send blob mask.
-fn phs_send_blob_mask(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int, send_mask:int) -> int =
+effect(mmap, net_udp, write)
+fn phs_send_blob_mask(tb:int, fd:int, kts:int, src:int, hs_id:int) -> int =
+  let kind = kts & 65535 in
+  let tlen = (kts >> 16) & 65535 in
+  let send_mask = (kts >> 32) & 65535 in
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
              buf_set_u64(ctx, 32, tlen) + buf_set_u64(ctx, 40, hs_id) +
@@ -2130,8 +2151,8 @@ fn phs_send_blob_mask(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int, se
   iterate(phs_sf_mask_s, nfrag, _sc, tb);
 
 // Handle incoming mtype=22 NACK by retransmitting ONLY missing fragments of client ek or server pk/ct/sig
-effect(mmap, net_udp, write)
 /// Helper function phs_serve_nack_pkt handling phs serve nack pkt.
+effect(mmap, net_udp, write)
 fn phs_serve_nack_pkt(tb:int, fd:int, bk:int, bd:int, fb:int, hs_id:int) -> int =
   let h1 = buf_u64(fb, 8) in
   let kind = h1 & 4294967295 in
@@ -2145,14 +2166,14 @@ fn phs_serve_nack_pkt(tb:int, fd:int, bk:int, bd:int, fb:int, hs_id:int) -> int 
   let src = kind == 1 ? (bk + 4096) : (kind == 4 ? (bd + 4096) : (kind == 2 ? (bk + 10240) : (kind == 3 ? (bd + 16384) : 0))) in
   let exp_len = kind == 1 ? 1568 : (kind == 4 ? 2592 : (kind == 2 ? 1568 : (kind == 3 ? 4627 : 0))) in
   (src == 0 || tlen != exp_len || miss == 0) ? (0 - 222) :
-  let rc = phs_send_blob_mask(tb, fd, kind, src, tlen, hs_id, miss) in
+  let rc = phs_send_blob_mask(tb, fd, ((kind) & 65535) | (((tlen) & 65535) << 16) | (((miss) & 65535) << 32), src, hs_id) in
   let _nc = buf_set_u64(tb + 6400, 112, buf_u64(tb + 6400, 112) + 1) & 0 in
   rc == 0 ? (0 + _nc) : rc;
 
 // Step loop for bitmap-tracked NACK-resilient fragment receiver
 // ctx+128: done(1)/err(<0), ctx+136: bk (for serving peer NACKs), ctx+144: bd
-effect(mmap, net_udp, read, write)
 /// Helper function phs_rfn_s handling phs rfn s.
+effect(mmap, net_udp, read, write)
 fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
   st != 0 ? st : (
     let ctx = tb + 6400 in
@@ -2174,7 +2195,7 @@ fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
       let miss = need & (65535 ^ seen) in
       miss == 0 ? 1 : (
         (exp_kind == 1 && seen == 0) ? 0 : (
-          let _sn = phs_send_ctrl(tb, fd, 22, exp_kind, exp_tlen, miss, exp_id) in
+          let _sn = phs_send_ctrl(tb, fd, ((22) & 255) | (((exp_kind) & 4294967295) << 8), exp_tlen, miss, exp_id) in
           let _nc = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1) & 0 in
           _sn == 0 ? (0 + _nc) : _sn
         )
@@ -2215,22 +2236,24 @@ fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
     )
   );
 
-effect(mmap, net_udp, read, write)
 /// Helper function phs_recv_blob_nack handling phs recv blob nack.
-fn phs_recv_blob_nack(tb:int, fd:int, bk:int, bd:int, kind:int, dst:int, tlen:int, hs_id:int, max_polls:int) -> int =
+effect(mmap, net_udp, read, write)
+fn phs_recv_blob_nack(tb:int, fd:int, dst:int, ktm:int, hs_id:int) -> int =
+  let kind = ktm & 65535 in
+  let tlen = (ktm >> 16) & 65535 in
+  let max_polls = (ktm >> 32) & 65535 in
   let ctx = tb + 6400 in
   let nfrag = (tlen + 1023) / 1024 in
   let need = (1 << nfrag) - 1 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
              buf_set_u64(ctx, 32, tlen) + buf_set_u64(ctx, 40, hs_id) +
              buf_set_u64(ctx, 104, dst) + buf_set_u64(ctx, 56, 0) +
-             buf_set_u64(ctx, 136, bk) + buf_set_u64(ctx, 144, bd) +
              buf_set_u64(ctx, 152, need)) & 0 in
   let rc = iterate(phs_rfn_s, max_polls, _sc, tb) in
   rc == 1 ? 0 : (rc < 0 ? rc : (0 - 208));
 
-effect(mmap, net_udp, read, write)
 /// Helper function phs_wd_s handling phs wd s.
+effect(mmap, net_udp, read, write)
 fn phs_wd_s(st:int, idx:int, tb:int) -> int =
   st != 0 ? st : (
     let ctx = tb + 6400 in
@@ -2260,8 +2283,8 @@ fn phs_wd_s(st:int, idx:int, tb:int) -> int =
     )
   );
 
-effect(mmap, net_udp, read, write)
 /// Helper function phs_wait_done_or_nack handling phs wait done or nack.
+effect(mmap, net_udp, read, write)
 fn phs_wait_done_or_nack(tb:int, fd:int, bk:int, bd:int, hs_id:int, max_polls:int) -> int =
   let ctx = tb + 6400 in
   let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 40, hs_id) +
@@ -2270,8 +2293,8 @@ fn phs_wait_done_or_nack(tb:int, fd:int, bk:int, bd:int, hs_id:int, max_polls:in
   rc == 1 ? 0 : (rc < 0 ? rc : (0 - 209));
 
 // Loss-tolerant Client (dir=1) with bitmap NACK/retransmit & PHS_DONE ACK
-effect(mmap, net_udp, read, write)
 /// Helper function phs_client_hs_loss handling phs client hs loss.
+effect(mmap, net_udp, read, write)
 fn phs_client_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_ek_mask:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2280,15 +2303,15 @@ fn phs_client_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_ek_mask:in
   let _s2 = phs_fill_seed(tb, bk + 872, 32, w28_pvpn_mix64(hs_id ^ 22222222)) in
   let _kg = mlkem1024_keygen_into(bk + ((_ik + _id + _z + _s1 + _s2) & 0), 840, 872, 4096, 6144) in
   let _rm = buf_set_u64(tb + 6400, 168, 2) & 0 in
-  let rc1 = phs_send_blob_mask(tb, fd, 1, bk + 4096 + ((_kg + _rm) & 0), 1568, hs_id, 3 ^ skip_ek_mask) in
+  let rc1 = phs_send_blob_mask(tb, fd, ((1) & 65535) | (((1568) & 65535) << 16) | (((3 ^ skip_ek_mask) & 65535) << 32), bk + 4096 + ((_kg + _rm) & 0), hs_id) in
   rc1 != 0 ? rc1 :
-  let rc2 = phs_recv_blob_nack(tb, fd, bk, bd, 4, bd + 4096, 2592, hs_id, 40) in
+  let rc2 = phs_recv_blob_nack((tb) + ((buf_set_u64((tb) + 6400, 136, bk) + buf_set_u64((tb) + 6400, 144, bd)) & 0), fd, bd + 4096, ((4) & 65535) | (((2592) & 65535) << 16) | (((40) & 65535) << 32), hs_id) in
   rc2 != 0 ? rc2 :
-  let rc3 = phs_recv_blob_nack(tb, fd, bk, bd, 2, bk + 10240, 1568, hs_id, 40) in
+  let rc3 = phs_recv_blob_nack((tb) + ((buf_set_u64((tb) + 6400, 136, bk) + buf_set_u64((tb) + 6400, 144, bd)) & 0), fd, bk + 10240, ((2) & 65535) | (((1568) & 65535) << 16) | (((40) & 65535) << 32), hs_id) in
   rc3 != 0 ? rc3 :
-  let rc4 = phs_recv_blob_nack(tb, fd, bk, bd, 3, bd + 16384, 4627, hs_id, 40) in
+  let rc4 = phs_recv_blob_nack((tb) + ((buf_set_u64((tb) + 6400, 136, bk) + buf_set_u64((tb) + 6400, 144, bd)) & 0), fd, bd + 16384, ((3) & 65535) | (((4627) & 65535) << 16) | (((40) & 65535) << 32), hs_id) in
   rc4 != 0 ? rc4 :
-  let _dn = phs_send_ctrl(tb, fd, 23, 0, 0, 0, hs_id) in
+  let _dn = phs_send_ctrl(tb, fd, ((23) & 255) | (((0) & 4294967295) << 8), 0, 0, hs_id) in
   let _tr = phs_bind_tr(tb, hs_id, bk + 4096, bk + 10240, bd + 4096) in
   let _cm = phs_copy(tb, bd + 1056 + ((_dn + _tr) & 0), tb + 6144, 32) in
   let vrc = mldsa87_verify(bd + _cm, 4096, 1056, 32, 16384, 4627) in
@@ -2300,14 +2323,14 @@ fn phs_client_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_ek_mask:in
   ((buf_set_u64(tb + 6400, 72, kc) + buf_set_u64(tb + 6400, 80, ks)) & 0);
 
 // Loss-tolerant Server (dir=2) with bitmap NACK/retransmit & PHS_DONE wait
-effect(mmap, net_udp, read, write)
 /// Helper function phs_server_hs_loss handling phs server hs loss.
+effect(mmap, net_udp, read, write)
 fn phs_server_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_sig_mask:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
   let _z = (buf_set_u64(tb + 6400, 112, 0) + buf_set_u64(tb + 6400, 160, 0)) & 0 in
   let _rm0 = buf_set_u64(tb + 6400, 168, 0) & 0 in
-  let rc1 = phs_recv_blob_nack(tb, fd, bk, bd, 1, bk + 4096 + ((_ik + _id + _z + _rm0) & 0), 1568, hs_id, 40) in
+  let rc1 = phs_recv_blob_nack((tb) + ((buf_set_u64((tb) + 6400, 136, bk) + buf_set_u64((tb) + 6400, 144, bd)) & 0), fd, bk + 4096 + ((_ik + _id + _z + _rm0) & 0), ((1) & 65535) | (((1568) & 65535) << 16) | (((40) & 65535) << 32), hs_id) in
   rc1 != 0 ? rc1 :
   let _sx = phs_fill_seed(tb, bd + 1024, 32, w28_pvpn_mix64(hs_id ^ 33333333)) in
   let _sm = phs_fill_seed(tb, bk + 904, 32, w28_pvpn_mix64(hs_id ^ 44444444)) in
@@ -2316,11 +2339,11 @@ fn phs_server_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_sig_mask:i
   let _tr = phs_bind_tr(tb, hs_id, bk + 4096 + ((_dkg + _en) & 0), bk + 10240, bd + 4096) in
   let _cm = phs_copy(tb, bd + 1056 + _tr, tb + 6144, 32) in
   let _sg = mldsa87_sign(bd + _cm, 10240, 1056, 32, 16384) in
-  let rc2 = phs_send_blob_mask(tb, fd, 4, bd + 4096 + (_sg & 0), 2592, hs_id, 7) in
+  let rc2 = phs_send_blob_mask(tb, fd, ((4) & 65535) | (((2592) & 65535) << 16) | (((7) & 65535) << 32), bd + 4096 + (_sg & 0), hs_id) in
   rc2 != 0 ? rc2 :
-  let rc3 = phs_send_blob_mask(tb, fd, 2, bk + 10240, 1568, hs_id, 3) in
+  let rc3 = phs_send_blob_mask(tb, fd, ((2) & 65535) | (((1568) & 65535) << 16) | (((3) & 65535) << 32), bk + 10240, hs_id) in
   rc3 != 0 ? rc3 :
-  let rc4 = phs_send_blob_mask(tb, fd, 3, bd + 16384, 4627, hs_id, 31 ^ skip_sig_mask) in
+  let rc4 = phs_send_blob_mask(tb, fd, ((3) & 65535) | (((4627) & 65535) << 16) | (((31 ^ skip_sig_mask) & 65535) << 32), bd + 16384, hs_id) in
   rc4 != 0 ? rc4 :
   let _rm1 = buf_set_u64(tb + 6400, 168, 28) & 0 in
   let rc5 = phs_wait_done_or_nack(tb + _rm1, fd, bk, bd, hs_id, 40) in
@@ -2332,8 +2355,8 @@ fn phs_server_hs_loss(fd:int, tb:int, bk:int, bd:int, hs_id:int, skip_sig_mask:i
 
 // Client (dir=1): ML-KEM-1024 KeyGen -> send ek(2 frags) -> recv pk(3 frags) -> recv ct(2 frags) -> recv sig(5 frags)
 //                 -> bind tr -> ML-DSA-87 Verify(tr) -> ML-KEM-1024 Decaps -> derive (k_c2s, k_s2c)
-effect(mmap, net_udp, read, write)
 /// Helper function phs_client_hs handling phs client hs.
+effect(mmap, net_udp, read, write)
 fn phs_client_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2360,8 +2383,8 @@ fn phs_client_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
 
 // Server (dir=2): recv ek(2 frags) -> ML-DSA-87 KeyGen -> ML-KEM-1024 Encaps -> bind tr -> Sign(tr)
 //                 -> send pk(3) + ct(2) + sig(5) -> derive (k_c2s, k_s2c)
-effect(mmap, net_udp, read, write)
 /// Helper function phs_server_hs handling phs server hs.
+effect(mmap, net_udp, read, write)
 fn phs_server_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
   let _ik = mk_api_init(bk) in
   let _id = md_api_init(bd) in
@@ -2386,8 +2409,8 @@ fn phs_server_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
   ((buf_set_u64(tb + 6400, 72, kc) + buf_set_u64(tb + 6400, 80, ks)) & 0);
 
 // Self-contained E2E: real forked UDP loopback 12-frag ML-KEM-1024 + ML-DSA-87 handshake + 5 negative checks + GSPV v2 1400 B round-trip
-effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
 /// Helper function uv_run_pqc_hs_e2e handling run pqc hs e2e.
+effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
 fn uv_run_pqc_hs_e2e(mem:int) -> int =
   let tb = sys_mmap_rw(16384) in
   let bk = sys_mmap_rw(131072) in
@@ -2414,9 +2437,9 @@ fn uv_run_pqc_hs_e2e(mem:int) -> int =
     let rxb = mem + 12288 in
     let n = sys_read(fd_b, rxb, 1440) in
     n != 1440 ? sys_exit(171) :
-    let nc = open_frame_v2_win(mem, rxb, n, kc, 2, 0, 1) in
+    let nc = open_frame_v2_win(mem, rxb, ((n) & 4294967295) | (((2) & 4294967295) << 32), kc, 0, 1) in
     nc != 1 ? sys_exit(172) :
-    let wl = seal_frame_v2(mem, rxb, 14, 2, 2, 1, 1400, ks) in
+    let wl = seal_frame_v2(mem, rxb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 1, ks) in
     let wn = sys_write(fd_b, rxb, wl) in
     let _c2 = sys_close(fd_b) in
     sys_exit(wn == 1440 ? (0 + (_c2 & 0)) : 173)
@@ -2429,11 +2452,11 @@ fn uv_run_pqc_hs_e2e(mem:int) -> int =
     // 1. Live GSPV v2 1400 B round-trip under derived PQC keys
     let txb = mem + 10240 in
     let _p = iterate(uv_v2_fill_pat, 1400, 0, txb) in
-    let wl = seal_frame_v2(mem, txb + (_p & 0), 14, 2, 2, 1, 1400, kc) in
+    let wl = seal_frame_v2(mem, txb + (_p & 0), ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 1, kc) in
     let _w = sys_write(fd_a, txb, wl) in
     let rxb = mem + 12288 in
     let nr = sys_read(fd_a, rxb, 1440) in
-    (nr != 1440 || open_frame_v2_win(mem, rxb, nr, ks, 2, 0, 1) != 1 || iterate(uv_v2_chk_pat, 1400, 0, rxb) != 0) ? sys_exit(181) :
+    (nr != 1440 || open_frame_v2_win(mem, rxb, ((nr) & 4294967295) | (((2) & 4294967295) << 32), ks, 0, 1) != 1 || iterate(uv_v2_chk_pat, 1400, 0, rxb) != 0) ? sys_exit(181) :
     let _c2 = sys_close(fd_a) in
     let _wp = sys_wait4(pid, mem + 192, 0, 0) in
     // 2. Negative checks on real ML-KEM-1024 ct & ML-DSA-87 sig & transcript & truncation & replay
@@ -2448,7 +2471,7 @@ fn uv_run_pqc_hs_e2e(mem:int) -> int =
     let _ft = w28_pvpn_sb(bd + 1088, 0, w28_pvpn_ub(bd + 1088, 0) ^ 1) in
     let tr_rej = mldsa87_verify(bd + ((_tbad + _ft) & 0), 4096, 1088, 32, 16384, 4627) == 0 ? 1 : 0 in
     let trunc_rej = mldsa87_verify(bd, 4096, 1056, 32, 16384, 4626) == 0 ? 1 : 0 in
-    let replay_rej = open_frame_v2_win(mem, rxb, nr, ks, 2, 1, 1) == (0 - 15) ? 1 : 0 in
+    let replay_rej = open_frame_v2_win(mem, rxb, ((nr) & 4294967295) | (((2) & 4294967295) << 32), ks, 1, 1) == (0 - 15) ? 1 : 0 in
     (ct_rej != 1 || sig_rej != 1 || tr_rej != 1 || trunc_rej != 1 || replay_rej != 1) ? sys_exit(182) :
     let o = mem + 2048 in
     let _m = (buf_set_u64(o, 0, 6223784780350312784) +
@@ -2477,8 +2500,8 @@ fn uv_run_pqc_hs_e2e(mem:int) -> int =
 // Live real-TUN bridge preceded by fragmented on-wire ML-KEM-1024 + ML-DSA-87 PQC-Only handshake
 // WAN Resilience E2E: artificial frag loss + bitmap NACK/retransmit + mid-stream stateful PQC re-key (ep 2->3->4)
 // without resetting sliding anti-replay window + grace packet + replay/bad-epoch rejections
-effect(mmap, net_udp, read)
 /// Helper function uv_rv2_s handling rv2 s.
+effect(mmap, net_udp, read)
 fn uv_rv2_s(got:int, i:int, tb:int) -> int =
   got == 1440 ? got : (
     let fd = buf_u64(tb + 6400, 176) in
@@ -2487,14 +2510,14 @@ fn uv_rv2_s(got:int, i:int, tb:int) -> int =
     (n == 1440 && (buf_u64(rxb, 0) & 4294967295) == 1448104775) ? n : got
   );
 
-effect(mmap, net_udp, read)
 /// Low-level syscall helper for read v2 pkt.
+effect(mmap, net_udp, read)
 fn uv_read_v2_pkt(tb:int, fd:int, rxb:int) -> int =
   let _s = (buf_set_u64(tb + 6400, 176, fd) + buf_set_u64(tb + 6400, 184, rxb)) & 0 in
   iterate(uv_rv2_s, 12, _s, tb);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
 /// Helper function uv_run_pqc_wan_e2e handling run pqc wan e2e.
+effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
 fn uv_run_pqc_wan_e2e(mem:int) -> int =
   let tb = sys_mmap_rw(16384) in
   let bk = sys_mmap_rw(131072) in
@@ -2521,25 +2544,25 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
     let ks2 = buf_u64(tb + 6400, 80) in
     let txb = mem + 10240 in
     let _p = iterate(uv_v2_fill_pat, 1400, 0, txb) in
-    let n2 = seal_frame_v2(mem, txb + (_p & 0), 14, 2, 2, 1, 1400, ks2) in
+    let n2 = seal_frame_v2(mem, txb + (_p & 0), ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 1, ks2) in
     let _w2 = sys_write(fd_b, txb, n2) in
     let rc3 = phs_server_hs_loss(fd_b, tb, bk, bd, 2026122621 + (_w2 & 0), 0) in
     rc3 != 0 ? sys_exit(0 - rc3) :
     let kc3 = buf_u64(tb + 6400, 72) in
     let ks3 = buf_u64(tb + 6400, 80) in
     // Send in-flight grace packet from old epoch 2 (nc=2), replay of old ep2 (nc=1), bad epoch (ep=99), and new ep3 (nc=3)
-    let ng = seal_frame_v2(mem, txb, 14, 2, 2, 2, 1400, ks2) in
+    let ng = seal_frame_v2(mem, txb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 2, ks2) in
     let _wg = sys_write(fd_b, txb, ng) in
-    let nrp = seal_frame_v2(mem, txb, 14, 2, 2, 1, 1400, ks2) in
+    let nrp = seal_frame_v2(mem, txb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 2, 1, ks2) in
     let _wr = sys_write(fd_b, txb, nrp) in
-    let nbe = seal_frame_v2(mem, txb, 14, 2, 99, 3, 1400, ks3) in
+    let nbe = seal_frame_v2(mem, txb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 99, 3, ks3) in
     let _wb = sys_write(fd_b, txb, nbe) in
-    let n3 = seal_frame_v2(mem, txb, 14, 2, 3, 3, 1400, ks3) in
+    let n3 = seal_frame_v2(mem, txb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 3, 3, ks3) in
     let _w3 = sys_write(fd_b, txb, n3) in
     let rc4 = phs_server_hs_loss(fd_b, tb, bk, bd, 2026122622 + ((_wg + _wr + _wb + _w3) & 0), 0) in
     rc4 != 0 ? sys_exit(0 - rc4) :
     let ks4 = buf_u64(tb + 6400, 80) in
-    let n4 = seal_frame_v2(mem, txb, 14, 2, 4, 4, 1400, ks4) in
+    let n4 = seal_frame_v2(mem, txb, ((14) & 255) | (((2) & 255) << 8) | (((1400) & 4294967295) << 16), 4, 4, ks4) in
     let _w4 = sys_write(fd_b, txb, n4) in
     let _c2 = sys_close(fd_b) in
     sys_exit((_w4 == 1440 && (kc2 != kc3) && (_c2 & 0) == 0) ? 0 : 245)
@@ -2553,7 +2576,7 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
     let ks2 = buf_u64(tb + 6400, 80) in
     let rxb = mem + 12288 in
     let nr2 = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let nc2 = open_frame_v2_win(mem, rxb, nr2, ks2, 2, 0, 0) in
+    let nc2 = open_frame_v2_win(mem, rxb, ((nr2) & 4294967295) | (((2) & 4294967295) << 32), ks2, 0, 0) in
     (nr2 != 1440 || nc2 != 1) ? sys_exit(247) :
     let hi1 = nc2 in
     let win1 = 1 in
@@ -2563,21 +2586,21 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
     let ks3 = buf_u64(tb + 6400, 80) in
     // Grace packet ep=2 nc=2 MUST succeed under prev_ks with same window
     let nrg = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let ncg = open_frame_v2_win(mem, rxb, nrg, ks2, 2, hi1, win1) in
+    let ncg = open_frame_v2_win(mem, rxb, ((nrg) & 4294967295) | (((2) & 4294967295) << 32), ks2, hi1, win1) in
     ncg != 2 ? sys_exit(248) :
     let hi2 = ncg in
     let win2 = (win1 << 1) | 1 in
     // Replayed old ep=2 nc=1 MUST fail (-15)
     let nrr = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let ncr = open_frame_v2_win(mem, rxb, nrr, ks2, 2, hi2, win2) in
+    let ncr = open_frame_v2_win(mem, rxb, ((nrr) & 4294967295) | (((2) & 4294967295) << 32), ks2, hi2, win2) in
     ncr != (0 - 15) ? sys_exit(249) :
     // Bogus ep=99 MUST fail (-14)
     let nrb = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let ncb = open_frame_v2_win(mem, rxb, nrb, ks3, 3, hi2, win2) in
+    let ncb = open_frame_v2_win(mem, rxb, ((nrb) & 4294967295) | (((3) & 4294967295) << 32), ks3, hi2, win2) in
     ncb != (0 - 14) ? sys_exit(250) :
     // Active ep=3 nc=3 MUST succeed with monotonic window
     let nr3 = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let nc3 = open_frame_v2_win(mem, rxb, nr3, ks3, 3, hi2, win2) in
+    let nc3 = open_frame_v2_win(mem, rxb, ((nr3) & 4294967295) | (((3) & 4294967295) << 32), ks3, hi2, win2) in
     nc3 != 3 ? sys_exit(251) :
     let hi3 = nc3 in
     let win3 = (win2 << 1) | 1 in
@@ -2586,7 +2609,7 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
     rc4 != 0 ? sys_exit(0 - rc4) :
     let ks4 = buf_u64(tb + 6400, 80) in
     let nr4 = uv_read_v2_pkt(tb, fd_a, rxb) in
-    let nc4 = open_frame_v2_win(mem, rxb, nr4, ks4, 4, hi3, win3) in
+    let nc4 = open_frame_v2_win(mem, rxb, ((nr4) & 4294967295) | (((4) & 4294967295) << 32), ks4, hi3, win3) in
     (nr4 != 1440 || nc4 != 4 || ks2 == ks3 || ks3 == ks4) ? sys_exit(252) :
     let ws = mem + 300 in
     let _wp = sys_wait4(pid, ws, 0, 0) in
@@ -2622,8 +2645,8 @@ fn uv_run_pqc_wan_e2e(mem:int) -> int =
 //              [216]=pg_state (0=NONE,1=READY) [224]=pg_hs_id [232]=srv_ack_ep
 //              [240]=pend_ep [248]=pend_tx_k [256]=pend_rx_k
 //              [264]=wk_req_wr [272]=wk_res_rd [280]=wk_inflight [288]=wk_hs_id [296]=wk_buf
-effect(mmap, read)
 /// Execute one iteration step for read all.
+effect(mmap, read)
 fn uv_read_all_step(acc:int, unused:int, ctx:int) -> int =
   let fd = buf_u64(ctx, 0) in
   let buf = buf_u64(ctx, 8) in
@@ -2633,15 +2656,15 @@ fn uv_read_all_step(acc:int, unused:int, ctx:int) -> int =
   let n = sys_read(fd, buf + got, tot - got) in
   n <= 0 ? (got | 65536) : (got + n);
 
-effect(mmap, read)
 /// Low-level syscall helper for read all.
+effect(mmap, read)
 fn uv_read_all(ctx:int, fd:int, buf:int, tot:int) -> int =
   let _s = (w28_pvpn_wr64(ctx, 0, fd) + w28_pvpn_wr64(ctx, 8, buf) + w28_pvpn_wr64(ctx, 16, tot)) & 0 in
   let r = iterate(uv_read_all_step, 64, _s, ctx) in
   ((r >> 16) != 0) ? (0 - 1) : (r & 65535);
 
-effect(mmap, write)
 /// Execute one iteration step for write all.
+effect(mmap, write)
 fn uv_write_all_step(acc:int, unused:int, ctx:int) -> int =
   let fd = buf_u64(ctx, 0) in
   let buf = buf_u64(ctx, 8) in
@@ -2651,15 +2674,15 @@ fn uv_write_all_step(acc:int, unused:int, ctx:int) -> int =
   let n = sys_write(fd, buf + sent, tot - sent) in
   n <= 0 ? (sent | 65536) : (sent + n);
 
-effect(mmap, write)
 /// Low-level syscall helper for write all.
+effect(mmap, write)
 fn uv_write_all(ctx:int, fd:int, buf:int, tot:int) -> int =
   let _s = (w28_pvpn_wr64(ctx, 0, fd) + w28_pvpn_wr64(ctx, 8, buf) + w28_pvpn_wr64(ctx, 16, tot)) & 0 in
   let r = iterate(uv_write_all_step, 64, _s, ctx) in
   ((r >> 16) != 0) ? (0 - 1) : (r & 65535);
 
-effect(mmap)
 /// Helper function uv_rk_srv_promote handling rk srv promote.
+effect(mmap)
 fn uv_rk_srv_promote(st:int) -> int =
   let pep = buf_u64(st, 240) in
   pep == 0 ? 0 :
@@ -2668,8 +2691,8 @@ fn uv_rk_srv_promote(st:int) -> int =
    w28_pvpn_wr64(st, 112, buf_u64(st, 112) + 1) + w28_pvpn_wr64(st, 232, pep) + w28_pvpn_wr64(st, 240, 0) +
    buf_set_u64(buf_u64(st, 136) + 6400, 208, pep)) & 0;
 
-effect(mmap)
 /// Helper function uv_rk_client_pregen handling rk client pregen.
+effect(mmap)
 fn uv_rk_client_pregen(st:int, nhs:int) -> int =
   let tb = buf_u64(st, 136) in
   let bk = buf_u64(st, 144) in
@@ -2682,8 +2705,8 @@ fn uv_rk_client_pregen(st:int, nhs:int) -> int =
   let _kg = mlkem1024_keygen_into(bk + ((_ik + _id + _z + _s1 + _s2) & 0), 840, 872, 4096, 6144) in
   (w28_pvpn_wr64(st, 216, 1) + w28_pvpn_wr64(st, 224, nhs) + _kg) & 0;
 
-effect(mmap)
 /// Helper function uv_rk_server_pregen handling rk server pregen.
+effect(mmap)
 fn uv_rk_server_pregen(st:int, nhs:int) -> int =
   let tb = buf_u64(st, 136) in
   let bk = buf_u64(st, 144) in
@@ -2696,8 +2719,8 @@ fn uv_rk_server_pregen(st:int, nhs:int) -> int =
 
 // Dedicated async PQC crypto worker (runs in forked child over 2 anonymous pipes).
 // Keeps all ML-KEM-1024 / ML-DSA-87 compute strictly off the L3 TUN data-plane thread.
-effect(mmap, read, write)
 /// Execute one iteration step for wk.
+effect(mmap, read, write)
 fn uv_wk_step(done_flag:int, unused:int, st:int) -> int =
   done_flag != 0 ? done_flag :
   let req_rd = buf_u64(st, 264) in
@@ -2767,8 +2790,8 @@ fn uv_wk_step(done_flag:int, unused:int, st:int) -> int =
     wn == 32 ? 0 : 1
   ) : 1;
 
-effect(mmap, write)
 /// Helper function uv_wk_send_pregen handling wk send pregen.
+effect(mmap, write)
 fn uv_wk_send_pregen(st:int) -> int =
   (buf_u64(st, 160) != 0 || buf_u64(st, 216) != 0 || buf_u64(st, 280) != 0) ? 0 :
   let cur_ep = buf_u64(st, 88) in
@@ -2783,8 +2806,8 @@ fn uv_wk_send_pregen(st:int) -> int =
   wn != 16 ? 0 :
   (w28_pvpn_wr64(st, 216, 2) + w28_pvpn_wr64(st, 224, nhs) + w28_pvpn_wr64(st, 280, cmd) + w28_pvpn_wr64(st, 288, nhs)) & 0;
 
-effect(mmap, net_udp, write)
 /// Helper function uv_wk_try_dispatch handling wk try dispatch.
+effect(mmap, net_udp, write)
 fn uv_wk_try_dispatch(st:int) -> int =
   buf_u64(st, 280) != 0 ? 0 :
   let rk = buf_u64(st, 160) in
@@ -2811,8 +2834,8 @@ fn uv_wk_try_dispatch(st:int) -> int =
     wn != 8803 ? 0 : (w28_pvpn_wr64(st, 160, 6) + w28_pvpn_wr64(st, 280, 4) + w28_pvpn_wr64(st, 288, hs_id)) & 0
   ) : 0;
 
-effect(mmap, net_udp, read, write)
 /// Helper function uv_wk_handle_res handling wk handle res.
+effect(mmap, net_udp, read, write)
 fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
   let res_rd = buf_u64(st, 272) in
   let wbuf = buf_u64(st, 296) in
@@ -2845,9 +2868,9 @@ fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
     let _c1 = phs_copy(tb, bd + 4096, wbuf + 32, 2592) in
     let _c2 = phs_copy(tb, bk + 10240 + (_c1 & 0), wbuf + 2624, 1568) in
     let _c3 = phs_copy(tb, bd + 16384 + (_c2 & 0), wbuf + 4192, 4627) in
-    let _s1 = phs_send_blob_mask(tb + (_c3 & 0), udp_fd, 4, bd + 4096, 2592, hs_id, 7) in
-    let _s2 = phs_send_blob_mask(tb + (_s1 & 0), udp_fd, 2, bk + 10240, 1568, hs_id, 3) in
-    let _s3 = phs_send_blob_mask(tb + (_s2 & 0), udp_fd, 3, bd + 16384, 4627, hs_id, 31) in
+    let _s1 = phs_send_blob_mask(tb + (_c3 & 0), udp_fd, ((4) & 65535) | (((2592) & 65535) << 16) | (((7) & 65535) << 32), bd + 4096, hs_id) in
+    let _s2 = phs_send_blob_mask(tb + (_s1 & 0), udp_fd, ((2) & 65535) | (((1568) & 65535) << 16) | (((3) & 65535) << 32), bk + 10240, hs_id) in
+    let _s3 = phs_send_blob_mask(tb + (_s2 & 0), udp_fd, ((3) & 65535) | (((4627) & 65535) << 16) | (((31) & 65535) << 32), bd + 16384, hs_id) in
     (kc == ks || buf_u64(st, 160) != 4 || buf_u64(st, 168) != hs_id) ?
       ((w28_pvpn_wr64(st, 160, 0) + w28_pvpn_wr64(st, 216, 0) + _clr + _s3) & 0) :
       (w28_pvpn_wr64(st, 240, cur_ep + 1) + w28_pvpn_wr64(st, 248, ks) + w28_pvpn_wr64(st, 256, kc) +
@@ -2864,11 +2887,11 @@ fn uv_wk_handle_res(st:int, udp_fd:int) -> int =
                  w28_pvpn_wr64(st, 88, cur_ep + 1) + w28_pvpn_wr64(st, 16, kc) + w28_pvpn_wr64(st, 24, ks) +
                  w28_pvpn_wr64(st, 112, buf_u64(st, 112) + 1) + w28_pvpn_wr64(st, 160, 0) + w28_pvpn_wr64(st, 208, 0) +
                  w28_pvpn_wr64(st, 216, 0) + buf_set_u64(tb + 6400, 208, cur_ep + 1) + _clr) & 0 in
-      phs_send_ctrl(tb + _up, udp_fd, 23, 0, 0, 0, hs_id) & 0
+      phs_send_ctrl(tb + _up, udp_fd, ((23) & 255) | (((0) & 4294967295) << 8), 0, 0, hs_id) & 0
   ) : _clr;
 
-effect(mmap, net_udp, write)
 /// Helper function uv_rk_client_start handling rk client start.
+effect(mmap, net_udp, write)
 fn uv_rk_client_start(st:int, udp_fd:int) -> int =
   let tb = buf_u64(st, 136) in
   let bk = buf_u64(st, 144) in
@@ -2876,14 +2899,14 @@ fn uv_rk_client_start(st:int, udp_fd:int) -> int =
   let nhs = 2026122602 + cur_ep in
   (buf_u64(st, 216) != 1 || buf_u64(st, 224) != nhs) ? 0 :
   let _rm = buf_set_u64(tb + 6400, 168, 2) & 0 in
-  let _r1 = phs_send_ctrl(tb + _rm, udp_fd, 21, 0, 0, 0, nhs) in
-  let _r2 = phs_send_ctrl(tb + (_r1 & 0), udp_fd, 21, 0, 0, 0, nhs) in
-  let _se = phs_send_blob_mask(tb + (_r2 & 0), udp_fd, 1, bk + 4096, 1568, nhs, 3) in
+  let _r1 = phs_send_ctrl(tb + _rm, udp_fd, ((21) & 255) | (((0) & 4294967295) << 8), 0, 0, nhs) in
+  let _r2 = phs_send_ctrl(tb + (_r1 & 0), udp_fd, ((21) & 255) | (((0) & 4294967295) << 8), 0, 0, nhs) in
+  let _se = phs_send_blob_mask(tb + (_r2 & 0), udp_fd, ((1) & 65535) | (((1568) & 65535) << 16) | (((3) & 65535) << 32), bk + 4096, nhs) in
   (w28_pvpn_wr64(st, 160, 1) + w28_pvpn_wr64(st, 168, nhs) + w28_pvpn_wr64(st, 176, 0) + w28_pvpn_wr64(st, 184, 0) +
    w28_pvpn_wr64(st, 192, 0) + w28_pvpn_wr64(st, 200, 0) + w28_pvpn_wr64(st, 208, 0) + w28_pvpn_wr64(st, 120, 0) + _se) & 0;
 
-effect(mmap)
 /// Write or encode rk store frag.
+effect(mmap)
 fn uv_rk_store_frag(st:int, rxb:int, n:int) -> int =
   n < 25 ? 0 :
   let rk = buf_u64(st, 160) in
@@ -2910,8 +2933,8 @@ fn uv_rk_store_frag(st:int, rxb:int, n:int) -> int =
   let _cp = phs_copy(tb, dst + off, rxb + 24, flen) in
   w28_pvpn_wr64(st, slot, seen | (1 << fidx)) + (_cp & 0);
 
-effect(mmap, net_udp, write)
 /// Low-level syscall helper for rk poll timeout.
+effect(mmap, net_udp, write)
 fn uv_rk_poll_timeout(st:int, udp_fd:int) -> int =
   let rk = buf_u64(st, 160) in
   (rk == 0 || rk >= 3) ? uv_wk_try_dispatch(st) :
@@ -2922,18 +2945,18 @@ fn uv_rk_poll_timeout(st:int, udp_fd:int) -> int =
   let hs_id = buf_u64(st, 168) in
   rk == 2 ? (
     let miss = 3 & (3 ^ buf_u64(st, 176)) in
-    miss == 0 ? _up : (phs_send_ctrl(tb + _up, udp_fd, 22, 1, 1568, miss, hs_id) & 0)
+    miss == 0 ? _up : (phs_send_ctrl(tb + _up, udp_fd, ((22) & 255) | (((1) & 4294967295) << 8), 1568, miss, hs_id) & 0)
   ) : (
     let mpk = 7 & (7 ^ buf_u64(st, 184)) in
     let mct = 3 & (3 ^ buf_u64(st, 192)) in
     let msg = 31 & (31 ^ buf_u64(st, 200)) in
-    mpk != 0 ? (phs_send_ctrl(tb + _up, udp_fd, 22, 4, 2592, mpk, hs_id) & 0) :
-    mct != 0 ? (phs_send_ctrl(tb + _up, udp_fd, 22, 2, 1568, mct, hs_id) & 0) :
-    msg != 0 ? (phs_send_ctrl(tb + _up, udp_fd, 22, 3, 4627, msg, hs_id) & 0) : _up
+    mpk != 0 ? (phs_send_ctrl(tb + _up, udp_fd, ((22) & 255) | (((4) & 4294967295) << 8), 2592, mpk, hs_id) & 0) :
+    mct != 0 ? (phs_send_ctrl(tb + _up, udp_fd, ((22) & 255) | (((2) & 4294967295) << 8), 1568, mct, hs_id) & 0) :
+    msg != 0 ? (phs_send_ctrl(tb + _up, udp_fd, ((22) & 255) | (((3) & 4294967295) << 8), 4627, msg, hs_id) & 0) : _up
   );
 
-effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 /// Execute one iteration step for pqc br.
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   let st = mem + 8896 in
   let tun_fd = buf_u64(st, 0) in
@@ -2961,13 +2984,13 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
     let nc = buf_u64(st, 32) + 1 in
     let _sn = w28_pvpn_wr64(st, 32, nc) in
     let cur_ep = buf_u64(st, 88) in
-    let wlen = seal_frame_v2(mem, txb + (_sn & 0), 14, 2, cur_ep, nc, n, buf_u64(st, 16)) in
+    let wlen = seal_frame_v2(mem, txb + (_sn & 0), ((14) & 255) | (((2) & 255) << 8) | (((n) & 4294967295) << 16), cur_ep, nc, buf_u64(st, 16)) in
     wlen != (40 + n) ? 0 :
     let otx = buf_u64(st, 296) in
     let tcnt = buf_u64(st, 304) + 1 in
     let _utx = w28_pvpn_wr64(st, 304, tcnt) & 0 in
     let tek = adpi_kdf_ep(otx + 2048 + _utx, adpi_key(), cur_ep) in
-    let owlen = adpi_pack_ep(otx, otx + 2048, txb, wlen, 0, tcnt, tek) in
+    let owlen = adpi_pack_ep(otx, otx + 2048, txb, ((wlen) & 4294967295) | (((0) & 255) << 32), tcnt, tek) in
     owlen < 0 ? 0 :
     let wn = sys_write(udp_fd, otx, owlen) in
     wn != owlen ? 0 : (
@@ -3029,9 +3052,9 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
     let cur_ep = buf_u64(st, 88) in
     let prev_ep = buf_u64(st, 104) in
     let pend_ep = buf_u64(st, 240) in
-    let nc0 = open_frame_v2_win(mem, rxb, n, buf_u64(st, 24), cur_ep, hi, win) in
-    let ncp = (nc0 <= 0 && pend_ep != 0) ? open_frame_v2_win(mem, rxb, n, buf_u64(st, 256), pend_ep, hi, win) : 0 in
-    let nc = nc0 > 0 ? nc0 : (ncp > 0 ? ncp : (prev_ep != 0 ? open_frame_v2_win(mem, rxb, n, buf_u64(st, 96), prev_ep, hi, win) : 0)) in
+    let nc0 = open_frame_v2_win(mem, rxb, ((n) & 4294967295) | (((cur_ep) & 4294967295) << 32), buf_u64(st, 24), hi, win) in
+    let ncp = (nc0 <= 0 && pend_ep != 0) ? open_frame_v2_win(mem, rxb, ((n) & 4294967295) | (((pend_ep) & 4294967295) << 32), buf_u64(st, 256), hi, win) : 0 in
+    let nc = nc0 > 0 ? nc0 : (ncp > 0 ? ncp : (prev_ep != 0 ? open_frame_v2_win(mem, rxb, ((n) & 4294967295) | (((prev_ep) & 4294967295) << 32), buf_u64(st, 96), hi, win) : 0)) in
     nc <= 0 ? ((w28_pvpn_wr64(st, 72, buf_u64(st, 72) + 1) + w28_pvpn_wr64(st, 360, buf_u64(st, 360) + 1)) & 0) :
     let chk = uv_rfc1071(rxb + 32, 10) in
     let iplen = (w28_pvpn_ub(rxb, 34) << 8) | w28_pvpn_ub(rxb, 35) in
@@ -3052,8 +3075,8 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   let _ds = uv_wk_try_dispatch(st + ((_wk + _tx + _rx) & 0)) in
   done_flag + (_ds & 0);
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, exit_group)
 /// Helper function uv_run_pqc_fd_bridge handling run pqc fd bridge.
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, exit_group)
 fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:int) -> int =
   let sa_l = mem + 128 in
   let sa_r = mem + 160 in
@@ -3137,8 +3160,8 @@ fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:
     sys_exit((_w2 == (p9 + 1) && (_cl & 0) == 0) ? 0 : 196)
   );
 
-effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 /// Entry point for pqc_vpn_udp_live CLI.
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? sys_exit(1) : (
@@ -3162,12 +3185,12 @@ fn main(unused:int) -> int =
       let mode_ch = (c0 == 45) ? c2 : c0 in
       // Cross-host modes: --init-ckp/i, --listen/l, --peer/p, --replay/x, --faults/f
       (mode_ch == 105 && argc >= 3) ? uv_run_xh_init(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2)) :
-      (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 112 && !(c0 == 45 && c3 == 113)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 2, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1, 0) :
-      ((mode_ch == 102 && !(c0 == 45 && c3 == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
-      ((mode_ch == 76 || (mode_ch == 104 && c5 == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      ((mode_ch == 80 || (mode_ch == 104 && c5 == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((1) & 255) | (((argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4) & 268435455) << 8) | (((argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 112 && !(c0 == 45 && c3 == 113)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((0) & 255) | (((argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4) & 268435455) << 8) | (((argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((2) & 255) | (((1) & 268435455) << 8) | (((0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 102 && !(c0 == 45 && c3 == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((3) & 255) | (((8) & 268435455) << 8) | (((0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 76 || (mode_ch == 104 && c5 == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((5) & 255) | (((argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16) & 268435455) << 8) | (((argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      ((mode_ch == 80 || (mode_ch == 104 && c5 == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, ((4) & 255) | (((argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16) & 268435455) << 8) | (((argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) & 268435455) << 36), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
       ((mode_ch == 66 || (mode_ch == 104 && c5 == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
       (uv_is_flag_adpi_e2e(a1) == 1) ? uv_run_pqc_adpi_e2e(mem + ((_dk + _wi) & 0)) :
       (uv_is_flag_wan_e2e(a1) == 1) ? uv_run_pqc_wan_e2e(mem + ((_dk + _wi) & 0)) :
@@ -3176,7 +3199,7 @@ fn main(unused:int) -> int =
       (c0 == 45 && mode_ch == 112 && c3 == 113) ? sys_exit(199) :
       (c0 == 45 && mode_ch == 118 && c3 == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
-      ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && c3 == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
+      ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && c3 == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), ((uv_parse_dec_arg(cli_argv_ptr(5), 20)) & 4294967295) | (((uv_parse_dec_arg(cli_argv_ptr(6), 1)) & 255) << 32)) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
       (mode_ch == 114 && argc >= 3) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
       let is_g = (mode_ch == 103 && argc >= 3) ? 1 : 0 in
@@ -3232,13 +3255,13 @@ fn main(unused:int) -> int =
               ) : (
               // 3. Anti-replay + 1-bit tamper + Epoch rotation (1->2) fail-closed checks
               let tf = mem + 1024 in
-              let s0 = seal_frame(mem, tf, 4, 1, 1, 1001, key1) in
+              let s0 = seal_frame(mem, tf, ((4) & 255) | (((1) & 255) << 8), 1, 1001, key1) in
               let rep_rc = open_frame(mem, tf + (s0 & 0), key1, 1, 1001) in
               rep_rc != (0 - 15) ? sys_exit(31) : (
                 let flip = w28_pvpn_sb(tf, 90, w28_pvpn_ub(tf, 90) ^ 1) in
                 let tam_rc = open_frame(mem, tf + (flip & 0), key1, 1, 1000) in
                 tam_rc != (0 - 16) ? sys_exit(32) : (
-                  let s1 = seal_frame(mem, tf, 4, 1, 2, 1002, key2) in
+                  let s1 = seal_frame(mem, tf, ((4) & 255) | (((1) & 255) << 8), 2, 1002, key2) in
                   let rot_rc = open_frame(mem, tf + (s1 & 0), key2, 2, 1001) in
                   rot_rc != 1002 ? sys_exit(33) : (
                     let el = t1 - t0 in

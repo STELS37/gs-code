@@ -1,11 +1,11 @@
 // Pure-GS zero-libc policy core for scripts/gs-doctor.sh
 import "std/slice.gs"
-effect(write)
 /// Write n bytes to fd.
+effect(write)
 fn w22_gs_doctor_policy_d519a0_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(write)
 /// Write message slice and return rc.
+effect(write)
 fn w22_gs_doctor_policy_d519a0_emit_str(b:int, off:int, n:int, rc:int) -> int =
   let _w = w22_gs_doctor_policy_d519a0_fx_write(1, b + off, n) in
   _w >= 0 ? rc : 1;
@@ -37,38 +37,37 @@ fn w22_gs_doctor_policy_d519a0_init_strings(b:int) -> int =
   let _s_app_td = bslice_put_u32_le(b, 4832, 1684956532) + buf_set_u64(b, 4836, 29285) in
   (_s_selftest_ok + _s_ok + _s_pass + _s_err_forb_files + _s_err_forb_tools + _s_err_native + _s_err_apps + _s_err_nc_none + _s_err_nc_sha + _s_err_nc_run + _s_err_subsys + _s_err_manifest + _s_err_app + _s_err_arg + _s_flag_selftest + _s_flag_score + _s_flag_check_app + _s_app_gc + _s_app_om + _s_app_mvpn + _s_app_sl + _s_app_ld + _s_app_td) != 999999999 ? b : b;
 
+/// Compute doctor policy tail score code.
+fn doctor_tail_score(nc:int, ns:int, nr:int, sf:int, mf:int) -> int =
+  nc <= 0 ? 5 : (ns != 0 ? 6 : (nr != 0 ? 7 : (sf != 0 ? 8 : (mf != 0 ? 9 : 0))));
+
 /// Compute doctor policy score code.
-fn doctor_score(ff:int, ft:int, nb:int, at:int, au:int, nc:int, ns:int, nr:int, sf:int, mf:int) -> int =
+fn doctor_score(ff:int, ft:int, nb:int, at:int, au:int, tail_code:int) -> int =
   au < 0 ? 9 :
   (ff != 0 ? 1 :
   (ft != 0 ? 2 :
   (nb < 6 ? 3 :
-  (at < 6 ? 4 :
-  (nc <= 0 ? 5 :
-  (ns != 0 ? 6 :
-  (nr != 0 ? 7 :
-  (sf != 0 ? 8 :
-  (mf != 0 ? 9 : 0)))))))));
+  (at < 6 ? 4 : tail_code))));
 
 /// Run doctor policy self-tests.
 fn doctor_selftest() -> int =
-  (doctor_score(0,0,6,6,0,19,0,0,0,0) == 0 ? 1 : 0) +
-  (doctor_score(0,0,7,6,3,19,0,0,0,0) == 0 ? 1 : 0) +
-  (doctor_score(1,0,6,6,0,19,0,0,0,0) == 1 ? 1 : 0) +
-  (doctor_score(0,1,6,6,0,19,0,0,0,0) == 2 ? 1 : 0) +
-  (doctor_score(0,0,5,6,0,19,0,0,0,0) == 3 ? 1 : 0) +
-  (doctor_score(0,0,6,5,0,19,0,0,0,0) == 4 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,0,0,0,0,0) == 5 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,19,1,0,0,0) == 6 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,19,0,1,0,0) == 7 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,19,0,0,1,0) == 8 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,19,0,0,0,1) == 9 ? 1 : 0) +
-  (doctor_score(0,0,6,6,2,1,0,0,0,0) == 0 ? 1 : 0) +
-  (doctor_score(2,1,6,6,0,19,0,0,0,0) == 1 ? 1 : 0) +
-  (doctor_score(0,0,6,6,0,19,0,0,0,0) == 0 ? 1 : 0);
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 0 ? 1 : 0) +
+  (doctor_score(0, 0, 7, 6, 3, doctor_tail_score(19, 0, 0, 0, 0)) == 0 ? 1 : 0) +
+  (doctor_score(1, 0, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 1 ? 1 : 0) +
+  (doctor_score(0, 1, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 2 ? 1 : 0) +
+  (doctor_score(0, 0, 5, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 3 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 5, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 4 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(0, 0, 0, 0, 0)) == 5 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 1, 0, 0, 0)) == 6 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 0, 1, 0, 0)) == 7 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 0, 0, 1, 0)) == 8 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 1)) == 9 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 2, doctor_tail_score(1, 0, 0, 0, 0)) == 0 ? 1 : 0) +
+  (doctor_score(2, 1, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 1 ? 1 : 0) +
+  (doctor_score(0, 0, 6, 6, 0, doctor_tail_score(19, 0, 0, 0, 0)) == 0 ? 1 : 0);
 
-effect(write)
 /// Emit doctor verdict line.
+effect(write)
 fn emit_doc_code(b:int, code:int) -> int =
   code == 0 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4160, 22, 0) :
   (code == 1 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4192, 42, 1) :
@@ -81,8 +80,8 @@ fn emit_doc_code(b:int, code:int) -> int =
   (code == 8 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4528, 39, 1) :
   w22_gs_doctor_policy_d519a0_emit_str(b, 4576, 41, 1)))))))));
 
-effect(mmap)
 /// Check canonical app identifier.
+effect(mmap)
 fn is_canon_app(b:int) -> int =
   (bslice_cli_eq_arg(b, 2, 4736) == 1 ||
    bslice_cli_eq_arg(b, 2, 4752) == 1 ||
@@ -91,8 +90,8 @@ fn is_canon_app(b:int) -> int =
    bslice_cli_eq_arg(b, 2, 4816) == 1 ||
    bslice_cli_eq_arg(b, 2, 4832) == 1) ? 1 : 0;
 
-effect(write, mmap)
 /// Parse metrics and score doctor.
+effect(write, mmap)
 fn run_score(b:int) -> int =
   let ff = bslice_cli_parse_nn(b, 2) in
   let ft = bslice_cli_parse_nn(b, 3) in
@@ -106,10 +105,10 @@ fn run_score(b:int) -> int =
   let mf = bslice_cli_parse_nn(b, 11) in
   (ff < 0 || ft < 0 || nb < 0 || at < 0 || au < 0 || nc < 0 || ns < 0 || nr < 0 || sf < 0 || mf < 0)
     ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)
-    : emit_doc_code(b, doctor_score(ff, ft, nb, at, au, nc, ns, nr, sf, mf));
+    : emit_doc_code(b, doctor_score(ff, ft, nb, at, au, doctor_tail_score(nc, ns, nr, sf, mf)));
 
-effect(write, mmap)
 /// Dispatch selftest or score mode.
+effect(write, mmap)
 fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2) : (
     bslice_cli_eq_arg(b, 1, 4688) == 1
@@ -121,8 +120,8 @@ fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
           : w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)))
   );
 
-effect(mmap, write)
 /// Run doctor policy evaluator CLI.
+effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let bi = w22_gs_doctor_policy_d519a0_init_strings(b) in

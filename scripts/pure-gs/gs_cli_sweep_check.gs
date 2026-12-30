@@ -180,8 +180,9 @@ fn w22_gs_cli_sweep_check_9c27ee_dirname_of(dst:int, src:int) -> int =
 fn w22_gs_cli_sweep_check_9c27ee_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   bslice_wr_b(s, off, c0) + bslice_wr_b(s, off + 1, c1) + bslice_wr_b(s, off + 2, c2) + bslice_wr_b(s, off + 3, c3);
 /// W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  w22_gs_cli_sweep_check_9c27ee_ps4(s, off, c0, c1, c2, c3) + w22_gs_cli_sweep_check_9c27ee_ps4(s, off + 4, c4, c5, c6, c7);
+fn w22_gs_cli_sweep_check_9c27ee_ps8(s:int, off:int, lo4:int, hi4:int) -> int =
+  w22_gs_cli_sweep_check_9c27ee_ps4(s, off, lo4 & 255, (lo4 >> 8) & 255, (lo4 >> 16) & 255, (lo4 >> 24) & 255) +
+  w22_gs_cli_sweep_check_9c27ee_ps4(s, off + 4, hi4 & 255, (hi4 >> 8) & 255, (hi4 >> 16) & 255, (hi4 >> 24) & 255);
 
 // Offsets inside string table S
 /// W22 gs cli sweep check 9c27ee O nl -> int.
@@ -298,146 +299,146 @@ fn init_s1(s:int) -> int =
   bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_nl(), 10) +
   bslice_wr_b(s, O_sp(), 32) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_dash2(), 45, 45, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_devnull() + 8, 108) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find(), 47, 117, 115, 114, 47, 98, 105, 110) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find() + 8, 47, 102, 105, 110, 100, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_maxd(), 45, 109, 97, 120, 100, 101, 112, 116) + bslice_wr_b(s, O_f_maxd() + 8, 104) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_devnull(), 1986356271, 1819635247) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_devnull() + 8, 108) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find(), 1920169263, 1852400175) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find() + 8, 1852401199, 100) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_maxd(), 2019650861, 1953523044) + bslice_wr_b(s, O_f_maxd() + 8, 104) +
   bslice_wr_b(s, O_two(), 50) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_type(), 45, 116, 121, 112, 101, 0, 0, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_type(), 1887007789, 101) +
   bslice_wr_b(s, O_f_f(), 102) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_name(), 45, 110, 97, 109, 101, 0, 0, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_name(), 1835101741, 101) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_glob_gs(), 42, 46, 103, 115) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_ext_elf(), 46, 101, 108, 102) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx(), 47, 116, 109, 112, 47, 103, 115, 45) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() + 8, 115, 119, 112, 45) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_list(), 46, 108, 105, 115, 116, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_cand(), 46, 99, 97, 110, 100, 46, 101, 108) + bslice_wr_b(s, O_s_cand() + 8, 102) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx(), 1886221359, 762537775) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() + 8, 115, 119, 112, 45) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_list(), 1936288814, 116) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_cand(), 1851876142, 1818570340) + bslice_wr_b(s, O_s_cand() + 8, 102) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_s_err(), 46, 101, 114, 114) +
   bslice_wr_b(s, O_s_zero(), 48) +
   bslice_wr_b(s, O_s_one(), 49);
 
 /// Initialize s2 (s) -> int.
 fn init_s2(s:int) -> int =
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_help(), 45, 45, 104, 101, 108, 112, 0, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_help(), 1701326125, 28780) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_f_h(), 45, 104, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_self(), 45, 45, 115, 101, 108, 102, 116, 101) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_f_self() + 8, 115, 116, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_args(), 45, 45, 97, 114, 103, 115, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_reqcli(), 45, 45, 114, 101, 113, 117, 105, 114) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_reqcli() + 8, 101, 45, 99, 108, 105, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_limit(), 45, 45, 108, 105, 109, 105, 116, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast(), 45, 45, 110, 111, 45, 102, 97, 115) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast() + 8, 116, 45, 108, 97, 117, 110, 99, 104) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_nofast() + 16, 101, 114, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_cli(), 45, 45, 99, 108, 105, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg() + 8, 115) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl() + 8, 115) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres(), 45, 45, 115, 99, 97, 108, 97, 114) + w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres() + 8, 45, 114, 101, 115, 117, 108, 116, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_exprc(), 45, 45, 101, 120, 112, 101, 99, 116) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_exprc() + 8, 45, 114, 99, 0);
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_self(), 1702047021, 1702127212) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_f_self() + 8, 115, 116, 0, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_args(), 1918971181, 29543) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_reqcli(), 1701981485, 1919513969) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_reqcli() + 8, 1818439013, 105) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_limit(), 1768697133, 7629165) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast(), 1869491501, 1935762989) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast() + 8, 1634479476, 1751346805) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_nofast() + 16, 101, 114, 0, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_cli(), 1818438957, 105) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg(), 1701981485, 1852795239) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg() + 8, 115) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl(), 1668492589, 1918987361) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl() + 8, 115) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres(), 1668492589, 1918987361) + w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres() + 8, 1936028205, 7629941) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_exprc(), 2019896621, 1952671088) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_exprc() + 8, 45, 114, 99, 0);
 
 /// Initialize s3 (s) -> int.
 fn init_s3(s:int) -> int =
   // "/gs_build_cli.elf" (17)
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli(), 47, 103, 115, 95, 98, 117, 105, 108) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli() + 8, 100, 95, 99, 108, 105, 46, 101, 108) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli(), 1601398575, 1818850658) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli() + 8, 1818451812, 1818570345) +
   bslice_wr_b(s, O_p_bcli() + 16, 102) +
   // "/gs" (3)
   w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_p_comp(), 47, 103, 115, 0) +
   // "enabled"
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_m_en(), 101, 110, 97, 98, 108, 101, 100, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_m_en(), 1650552421, 6579564) +
   // "pending_s5"
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_m_pend(), 112, 101, 110, 100, 105, 110, 103, 95) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_m_pend() + 8, 115, 53, 0, 0);
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_m_pend(), 1684956528, 1600613993) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_m_pend() + 8, 115, 53, 0, 0);
 
 /// Initialize s4 (s) -> int.
 fn init_s4(s:int) -> int =
   // "Usage: gs_cli_sweep_check.elf [--selftest | <dir> [--args STR] [--require-cli] [--limit N] [--no-fast-launcher]]\n"
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage(), 85, 115, 97, 103, 101, 58, 32, 103) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 8, 115, 95, 99, 108, 105, 95, 115, 119) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 16, 101, 101, 112, 95, 99, 104, 101, 99) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 24, 107, 46, 101, 108, 102, 32, 91, 45) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 32, 45, 115, 101, 108, 102, 116, 101, 115) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 40, 116, 32, 124, 32, 60, 100, 105, 114) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 48, 62, 32, 91, 45, 45, 97, 114, 103) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 56, 115, 32, 83, 84, 82, 93, 32, 91) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 64, 45, 45, 114, 101, 113, 117, 105, 114) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 72, 101, 45, 99, 108, 105, 93, 32, 91) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 80, 45, 45, 108, 105, 109, 105, 116, 32) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 88, 78, 93, 32, 91, 45, 45, 110, 111) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 96, 45, 102, 97, 115, 116, 45, 108, 97) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 104, 117, 110, 99, 104, 101, 114, 93, 93) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage(), 1734439765, 1730165349) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 8, 1818451827, 2004049769) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 16, 1601201509, 1667590243) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 24, 1818570347, 760946790) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 32, 1818587949, 1936028774) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 40, 545005684, 1919509564) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 48, 760946750, 1735549229) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 56, 1414733939, 1528847698) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 64, 1701981485, 1919513969) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 72, 1818439013, 1528847721) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 80, 1768697133, 544500077) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 88, 1528847694, 1869491501) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 96, 1935762989, 1634479476) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 104, 1751346805, 1566405221) +
   bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 112, 10);
 
 /// Initialize s5 (s) -> int.
 fn init_s5(s:int) -> int =
   // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_option_value opt="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 24, 114, 101, 97, 115, 111, 110, 61, 109) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 32, 105, 115, 115, 105, 110, 103, 95, 111) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 40, 112, 116, 105, 111, 110, 95, 118, 97) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 48, 108, 117, 101, 32, 111, 112, 116, 61) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 8, 1346717015, 1162363743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 16, 1178422083, 541870401) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 24, 1935762802, 1832742511) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 32, 1769173865, 1868523374) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 40, 1869182064, 1635147630) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missopt() + 48, 543520108, 1031041135) +
   // "GS_CLI_SWEEP_CHECK=FAIL reason=unknown_option opt="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 24, 114, 101, 97, 115, 111, 110, 61, 117) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 32, 110, 107, 110, 111, 119, 110, 95, 111) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 40, 112, 116, 105, 111, 110, 32, 111, 112) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 8, 1346717015, 1162363743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 16, 1178422083, 541870401) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 24, 1935762802, 1966960239) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 32, 1869507438, 1868525175) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_unkopt() + 40, 1869182064, 1886330990) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_unkopt() + 48, 116, 61, 0, 0);
 
 /// Initialize s6 (s) -> int.
 fn init_s6(s:int) -> int =
   // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_dir dir="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 24, 114, 101, 97, 115, 111, 110, 61, 109) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 32, 105, 115, 115, 105, 110, 103, 95, 100) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 40, 105, 114, 32, 100, 105, 114, 61, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 8, 1346717015, 1162363743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 16, 1178422083, 541870401) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 24, 1935762802, 1832742511) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 32, 1769173865, 1683973998) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_missdir() + 40, 1679848041, 4026985) +
   // "GS_CLI_SWEEP_CHECK=BLOCKED dir="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 16, 67, 75, 61, 66, 76, 79, 67, 75) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 24, 69, 68, 32, 100, 105, 114, 61, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 8, 1346717015, 1162363743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 16, 1111313219, 1262702412) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blocked() + 24, 1679836229, 4026985) +
   // " reason=cli_flag_unsupported_in_s5 cli_mode="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr(), 32, 114, 101, 97, 115, 111, 110, 61) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 8, 99, 108, 105, 95, 102, 108, 97, 103) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 16, 95, 117, 110, 115, 117, 112, 112, 111) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 24, 114, 116, 101, 100, 95, 105, 110, 95) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 32, 115, 53, 32, 99, 108, 105, 95, 109) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 40, 111, 100, 101, 61, 0, 0, 0, 0);
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr(), 1634038304, 1030647667) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 8, 1600744547, 1734437990) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 16, 1936618847, 1869639797) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 24, 1684370546, 1601071455) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 32, 1663055219, 1834969452) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blkr() + 40, 1030055023, 0);
 
 /// Initialize s7 (s) -> int.
 fn init_s7(s:int) -> int =
   // "GS_CLI_SWEEP_CHECK=DONE dir="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done() + 16, 67, 75, 61, 68, 79, 78, 69, 32) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done() + 8, 1346717015, 1162363743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_done() + 16, 1144867651, 541412943) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_done() + 24, 100, 105, 114, 61) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_tot(), 32, 116, 111, 116, 97, 108, 61, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_pass(), 32, 112, 97, 115, 115, 61, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_fail(), 32, 102, 97, 105, 108, 61, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blk(), 32, 98, 108, 111, 99, 107, 101, 100) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_blk() + 8, 95, 115, 53, 61) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_skip(), 32, 115, 107, 105, 112, 61, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_cm(), 32, 99, 108, 105, 95, 109, 111, 100) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_cm() + 8, 101, 61, 0, 0);
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_tot(), 1953461280, 4025441) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_pass(), 1935765536, 15731) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_fail(), 1767990816, 15724) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_blk(), 1869373984, 1684368227) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_blk() + 8, 95, 115, 53, 61) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_skip(), 1768649504, 15728) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_cm(), 1768710944, 1685024095) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_cm() + 8, 101, 61, 0, 0);
 
 /// Initialize s8 (s) -> int.
 fn init_s8(s:int) -> int =
   // "GS_CLI_SWEEP_SELFTEST=FAIL reason=missing_gs_build_cli\n"
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 8, 87, 69, 69, 80, 95, 83, 69, 76) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 16, 70, 84, 69, 83, 84, 61, 70, 65) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 24, 73, 76, 32, 114, 101, 97, 115, 111) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 32, 110, 61, 109, 105, 115, 115, 105, 110) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 40, 103, 95, 103, 115, 95, 98, 117, 105) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 48, 108, 100, 95, 99, 108, 105, 10, 0) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 8, 1346717015, 1279611743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 16, 1397052486, 1095122260) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 24, 1914719305, 1869832549) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 32, 1768766830, 1852404595) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 40, 1936154471, 1769300575) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_mb() + 48, 1667196012, 682348) +
   // "GS_CLI_SWEEP_SELFTEST=PASS cli_mode="
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok(), 71, 83, 95, 67, 76, 73, 95, 83) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 8, 87, 69, 69, 80, 95, 83, 69, 76) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 16, 70, 84, 69, 83, 84, 61, 80, 65) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 24, 83, 83, 32, 99, 108, 105, 95, 109) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok(), 1130320711, 1398753612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 8, 1346717015, 1279611743) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 16, 1397052486, 1095777620) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_ok() + 24, 1663062867, 1834969452) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_msg_st_ok() + 32, 111, 100, 101, 61) +
   // " empty_dir=OK missing_dir=FAIL_CLOSED\n"
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end(), 32, 101, 109, 112, 116, 121, 95, 100) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 8, 105, 114, 61, 79, 75, 32, 109, 105) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 16, 115, 115, 105, 110, 103, 95, 100, 105) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 24, 114, 61, 70, 65, 73, 76, 95, 67) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 32, 76, 79, 83, 69, 68, 10, 0, 0);
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end(), 1886217504, 1683978612) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 8, 1329427049, 1768759371) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 16, 1852404595, 1768185703) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 24, 1095122290, 1130318921) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_msg_st_end() + 32, 1163087692, 2628);
 
 /// W22 gs cli sweep check 9c27ee init strs (s) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_init_strs(s:int) -> int =
@@ -672,8 +673,8 @@ fn w22_gs_cli_sweep_check_9c27ee_setup_paths(ctx:int, arena:int) -> int =
   let e2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(buf_u64(ctx, 72), e1, pid, sc) in
   w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 72), e2, s + O_s_err()) + ((t3 + c3) & 0);
 
-effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 /// Entry point for gs_cli_sweep_check.
+effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 fn main(argc_in:int) -> int =
   let arena = sys_mmap_rw(1048576) in
   let ctx = w22_gs_cli_sweep_check_9c27ee_setup_ctx(arena) in

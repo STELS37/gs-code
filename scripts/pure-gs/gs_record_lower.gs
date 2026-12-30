@@ -178,14 +178,14 @@ fn dp_or_lp(b:int, base:int, dp:int) -> int =
   let w4 = buf_set_byte(b, base+dp+4, 32) in let w5 = buf_set_byte(b, base+dp+5, 40) in
   dp + 6 + (w0+w1+w2+w3+w4+w5)*0;
 
-effect(write, mmap)
 /// Formats and writes unsigned integer v to stdout.
+effect(write, mmap)
 fn w21_4eb0f8_wr_u(b:int, v:int) -> int =
   let n = w21_4eb0f8_fmt_u(b, v) in
   sys_write(1, b + 2048, n);
 
-effect(write, exit_group)
 /// Writes a short fatal error marker and exits with code msg_code.
+effect(write, exit_group)
 fn die_simple(msg_code:int) -> int =
   let w = sys_write(2, "GS_RECORD_ERROR: ", 17) in
   let m = msg_code == 1 ? sys_write(2, "missing input file\n", 19) :
@@ -344,7 +344,11 @@ fn find_fld(b:int, ridx:int, np:int, nl:int) -> int =
   r == 65535 ? (0 - 1) : r;
 
 /// Registers a lowered field descriptor for record ridx with word offset and bit specs.
-fn add_fld(b:int, ridx:int, np:int, nl:int, kind:int, woff:int, a1:int, a2:int) -> int =
+fn add_fld(b:int, ridx:int, np_nl:int, kind_woff:int, a1:int, a2:int) -> int =
+  let np = (np_nl >> 32) & 4294967295 in
+  let nl = np_nl & 4294967295 in
+  let kind = (kind_woff >> 32) & 4294967295 in
+  let woff = kind_woff & 4294967295 in
   let fcnt = bslice_get_u32_le(b, 8) in
   let off = w21_4eb0f8_pool_intern(b, np, nl) in
   let fe = 32768 + fcnt * 32 in
@@ -373,8 +377,8 @@ fn add_line(b:int, lp:int, ll:int) -> int =
   let w2 = bslice_put_u32_le(b, 12, lcnt + 1) in
   (w0+w1+w2) * 0;
 
-effect(write, exit_group, mmap)
 /// Parses a single record field statement into field descriptor metadata.
+effect(write, exit_group, mmap)
 fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   let ts = w22_gs_record_lower_4eb0f8_trim_s(b, sp, sl) in
   let p = sp + ts in
@@ -394,14 +398,14 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
   let re = 8192 + ridx * 32 in
   is_scalar_type(b, tp, tl) == 1 ? (
     let woff = bslice_get_u32_le(b, re + 8) in
-    let af = add_fld(b, ridx, fp, fl, 1, woff, 0, 0) in
+    let af = add_fld(b, ridx, ((fp & 4294967295) << 32) | (fl & 4294967295), 4294967296 | (woff & 4294967295), 0, 0) in
     bslice_put_u32_le(b, re + 8, woff + 1) + af * 0
   ) :
   (tl >= 6 && buf_byte(b, tp + 3) == 91 && buf_byte(b, tp + tl - 1) == 93 && is_scalar_type(b, tp, 3) == 1) ? (
     let an = parse_uint_r(b, tp + 4, tl - 5) in
     an < 1 ? die_simple(7) :
     let woff = bslice_get_u32_le(b, re + 8) in
-    let af = add_fld(b, ridx, fp, fl, 2, woff, an, 0) in
+    let af = add_fld(b, ridx, ((fp & 4294967295) << 32) | (fl & 4294967295), 8589934592 | (woff & 4294967295), an, 0) in
     bslice_put_u32_le(b, re + 8, woff + an) + af * 0
   ) :
   (tl >= 9 && (buf_u64(b, tp) & 1099511627775) == 173735700834 && buf_byte(b, tp+tl-1)==41) ? (
@@ -427,11 +431,11 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
     let pf = find_fld(b, ridx, par_p, par_l) in
     (pf < 0 || bslice_get_u32_le(b, 32768 + pf * 32 + 8) != 1) ? die_simple(9) :
     (lo < 0 || hi < lo || hi > 60) ? die_simple(10) :
-    add_fld(b, ridx, fp, fl, 3, bslice_get_u32_le(b, 32768 + pf * 32 + 12), lo, hi)
+    add_fld(b, ridx, ((fp & 4294967295) << 32) | (fl & 4294967295), 12884901888 | (bslice_get_u32_le(b, 32768 + pf * 32 + 12) & 4294967295), lo, hi)
   ) : die_simple(8);
 
-effect(write, exit_group, mmap)
 /// Splits and parses one field declaration inside a record block.
+effect(write, exit_group, mmap)
 fn parse_fields_step(acc:int, k:int, b:int) -> int =
   let p = bslice_get_u32_le(b, 172) in
   let l = bslice_get_u32_le(b, 176) in
@@ -441,8 +445,8 @@ fn parse_fields_step(acc:int, k:int, b:int) -> int =
   let ps = parse_one_stmt(b, bslice_get_u32_le(b, 68), p + acc, sl) in
   (sc < 0 ? l : (acc + sc + 1)) + ps * 0;
 
-effect(write, exit_group, mmap)
 /// Parses all field declarations within record body slice [p, l).
+effect(write, exit_group, mmap)
 fn parse_rec_fields(b:int, ridx:int, p:int, l:int) -> int =
   let u0 = bslice_put_u32_le(b, 68, ridx) in
   let u1 = bslice_put_u32_le(b, 172, p) in
@@ -478,8 +482,8 @@ fn w22_gs_record_lower_4eb0f8_skip_alnum(b:int, p:int, l:int, i:int) -> int =
   let u = bslice_put_u32_le(b, 52, p) in
   (iterate(w22_gs_record_lower_4eb0f8_skip_alnum_step, (l - i) + u * 0, i, b)) % 65536;
 
-effect(write, exit_group, mmap)
 /// Emits the lowered record helper header comment for record [np, nl).
+effect(write, exit_group, mmap)
 fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let tb = 5373952 in
   // "// [lowered record <name>]"
@@ -491,8 +495,8 @@ fn emit_lowered_hdr(b:int, np:int, nl:int) -> int =
   let z = buf_set_byte(b, tb + 19 + nl, 93) in
   add_line(b, tb, 20 + nl + (w0+w1+w16+w17+w18+c+z)*0);
 
-effect(write, exit_group, mmap)
 /// Processes one input source line while scanning record schemas.
+effect(write, exit_group, mmap)
 fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
   let cmt = find_dchar(b, lp, rlen, 47) in
   let clen = cmt < 0 ? rlen : cmt in
@@ -529,8 +533,8 @@ fn parse_line_in_file(b:int, lp:int, rlen:int) -> int =
     (is_prim == 1 ? add_line(b, lp, 0) : 0) + pf * 0
   );
 
-effect(write, exit_group, mmap)
 /// Reads and splits one line from the current input file buffer.
+effect(write, exit_group, mmap)
 fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
   let flen = bslice_get_u32_le(b, 32) in
   let pos = bslice_get_u32_le(b, 36) in
@@ -543,8 +547,8 @@ fn w22_gs_record_lower_4eb0f8_parse_file_step(acc:int, k:int, b:int) -> int =
   let pl = parse_line_in_file(b, 3145728 + pos, rlen) in
   acc + (up + pl) * 0;
 
-effect(openat, read, write, close, exit_group, mmap)
 /// Loads and parses input file fp for record schemas and rewrite lines.
+effect(openat, read, write, close, exit_group, mmap)
 fn w21_4eb0f8_parse_file(b:int, fp:int, is_prim:int) -> int =
   let fd = sys_openat(0 - 100, fp, 655360, 0) in
   fd < 0 ? die_simple(1) :
@@ -629,8 +633,8 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
     ) : e1
   ) : (s + 1);
 
-effect(write, exit_group, fs_ro, mmap)
 /// Emits lowered arithmetic projection for a record method call expression.
+effect(write, exit_group, fs_ro, mmap)
 fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   let argc = split_args(b, ap, al) in
   let nxt = bslice_get_u32_le(b, 100) in
@@ -761,8 +765,8 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     bslice_put_u32_le(b, 104, dp_put_b(b, nxt, d2, 41))
   ) : die_simple(16);
 
-effect(write, exit_group, mmap)
 /// Emits lowered constant offset projection for a record attribute expression.
+effect(write, exit_group, mmap)
 fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
   let nxt = bslice_get_u32_le(b, 100) in
   let dp = bslice_get_u32_le(b, 104) in
@@ -791,8 +795,8 @@ fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 16)))
   ) : die_simple(16);
 
-effect(write, exit_group, mmap, fs_ro)
 /// Scans one line for record projection calls to lower.
+effect(write, exit_group, mmap, fs_ro)
 fn expand_scan_step(acc:int, k:int, b:int) -> int =
   let cur_p = bslice_get_u32_le(b, 96) in
   let cur_l = bslice_get_u32_le(b, 84) in
@@ -844,8 +848,8 @@ fn expand_scan_step(acc:int, k:int, b:int) -> int =
     )
   );
 
-effect(write, exit_group, mmap)
 /// Runs one lowering rewrite pass across all buffered source lines.
+effect(write, exit_group, mmap)
 fn expand_pass_step(acc:int, k:int, b:int) -> int =
   bslice_get_u32_le(b, 80) == 0 ? acc :
   let u0 = bslice_put_u32_le(b, 80, 0) in
@@ -859,8 +863,8 @@ fn expand_pass_step(acc:int, k:int, b:int) -> int =
   let u5 = bslice_put_u32_le(b, 84, nl) in
   acc + (sc + u3 + u4 + u5) * 0;
 
-effect(write, exit_group, mmap)
 /// Validates lowered output invariants for line index li.
+effect(write, exit_group, mmap)
 fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = bslice_get_u32_le(b, le) in
@@ -875,8 +879,8 @@ fn emit_line_check_step(acc:int, li:int, b:int) -> int =
   let ex = iterate(expand_pass_step, 16 + (c0+u0+u1+u2+u3)*0, 0, b) in
   acc + ex * 0;
 
-effect(write, exit_group, mmap)
 /// Writes lowered source line li to stdout.
+effect(write, exit_group, mmap)
 fn emit_line_step(acc:int, li:int, b:int) -> int =
   let le = 262144 + li * 16 in
   let lp = bslice_get_u32_le(b, le) in
@@ -896,8 +900,8 @@ fn emit_line_step(acc:int, li:int, b:int) -> int =
   let w3 = sys_write(1, "\n", 1) in
   acc + (ex + w1 + w2 + w3) * 0;
 
-effect(write, mmap)
 /// Prints schema summary for one field entry of a record.
+effect(write, mmap)
 fn print_fld_step(acc:int, k:int, b:int) -> int =
   let fi = bslice_get_u32_le(b, 144) in
   fi == 4294967295 ? acc :
@@ -908,8 +912,8 @@ fn print_fld_step(acc:int, k:int, b:int) -> int =
   let u = bslice_put_u32_le(b, 144, nxt) in
   acc + (f0 + f1 + u) * 0;
 
-effect(write, mmap)
 /// Prints schema summary for record table entry i.
+effect(write, mmap)
 fn print_rec_step(acc:int, i:int, b:int) -> int =
   let re = 8192 + i * 32 in
   let w0 = sys_write(1, "RECORD ", 7) in
@@ -923,13 +927,13 @@ fn print_rec_step(acc:int, i:int, b:int) -> int =
   let w5 = sys_write(1, "\n", 1) in
   acc + (pf + w5) * 0;
 
-effect(openat, read, write, close, exit_group, mmap)
 /// Parses schema input file argument idx during lowering initialization.
+effect(openat, read, write, close, exit_group, mmap)
 fn w22_gs_record_lower_4eb0f8_parse_schemas_step(acc:int, idx:int, b:int) -> int =
   w21_4eb0f8_parse_file(b, cli_argv_ptr(3 + idx), 0) + acc;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Runs schema collection, projection lowering, and output emission for mode.
+effect(openat, read, write, close, mmap, exit_group)
 fn run_lower(ac:int, mode:int, b:int) -> int =
   let u0 = bslice_put_u32_le(b, 0, mode) in
   let u1 = buf_set_u64(b, 4, 0) in
@@ -950,8 +954,8 @@ fn run_lower(ac:int, mode:int, b:int) -> int =
   ) in
   sys_exit(0 + res * 0);
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entrypoint dispatching record schema inspection and lowering over CLI args.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let ac = cli_argc() in
   ac < 3 ? sys_exit(2) :

@@ -11,97 +11,97 @@ effect(mmap) fn mh_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Write unsigned byte into multiarch emit harness buffer at offset.
 effect(mmap) fn mh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
 /// Reads a 16-bit little-endian integer from buffer b at offset o.
+effect(mmap)
 fn mh_u16le(b:int, o:int) -> int =
   mh_u8(b, o) | (mh_u8(b, o + 1) << 8);
 
-effect(mmap)
 /// Reads a 32-bit little-endian integer from buffer b at offset o.
+effect(mmap)
 fn mh_u32le(b:int, o:int) -> int =
   mh_u8(b, o) | (mh_u8(b, o + 1) << 8) | (mh_u8(b, o + 2) << 16) | (mh_u8(b, o + 3) << 24);
 
-effect(mmap)
 /// Reads a 64-bit little-endian integer from buffer b at offset o.
+effect(mmap)
 fn mh_u64le(b:int, o:int) -> int =
   mh_u32le(b, o) | (mh_u32le(b, o + 4) << 32);
 
-effect(mmap)
 /// Writes 2 ASCII bytes at offset o and returns o + 2.
+effect(mmap)
 fn mh_p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = mh_sb(b, o, c0) in
   let _1 = mh_sb(b + (_0 & 0), o + 1, c1) in
   o + 2 + (_1 & 0);
 
-effect(mmap)
 /// Writes 4 ASCII bytes at offset o and returns o + 4.
+effect(mmap)
 fn mh_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   mh_p2(b, mh_p2(b, o, c0, c1), c2, c3);
 
-effect(mmap)
 /// Writes 8 ASCII bytes at offset o and returns o + 8.
-fn mh_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
-  mh_p4(b, mh_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
-
 effect(mmap)
+fn mh_p8(b:int, o:int, w0:int, w1:int) -> int =
+  mh_p4(b, mh_p4(b, o, w0 & 255, (w0 >> 8) & 255, (w0 >> 16) & 255, (w0 >> 24) & 255), w1 & 255, (w1 >> 8) & 255, (w1 >> 16) & 255, (w1 >> 24) & 255);
+
 /// Writes null terminator at offset o and returns o.
+effect(mmap)
 fn mh_pz(b:int, o:int) -> int =
   let _0 = mh_sb(b, o, 0) in o + (_0 & 0);
 
-effect(mmap)
 /// Writes "/tmp/gs_emit_" prefix (13 bytes) at b.
+effect(mmap)
 fn mh_put_emit_pfx(b:int) -> int =
-  let o0 = mh_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o0 = mh_p8(b, 0, ((47) & 255) | (((116) & 255) << 8) | (((109) & 255) << 16) | (((112) & 255) << 24), ((47) & 255) | (((103) & 255) << 8) | (((115) & 255) << 16) | (((95) & 255) << 24)) in
   let o1 = mh_p4(b, o0, 101, 109, 105, 116) in
   let _z = mh_sb(b, o1, 95) in
   o1 + 1 + (_z & 0);
 
-effect(mmap)
 /// Writes "/tmp/gs_exec_" prefix (13 bytes) at b.
+effect(mmap)
 fn mh_put_exec_pfx(b:int) -> int =
-  let o0 = mh_p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
+  let o0 = mh_p8(b, 0, ((47) & 255) | (((116) & 255) << 8) | (((109) & 255) << 16) | (((112) & 255) << 24), ((47) & 255) | (((103) & 255) << 8) | (((115) & 255) << 16) | (((95) & 255) << 24)) in
   let o1 = mh_p4(b, o0, 101, 120, 101, 99) in
   let _z = mh_sb(b, o1, 95) in
   o1 + 1 + (_z & 0);
 
-effect(mmap)
 /// Writes path "/tmp/gs_emit_sum_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
+effect(mmap)
 fn mh_path_sum_a64(b:int, is_hi:int) -> int =
   let o0 = mh_put_emit_pfx(b) in
-  let o1 = mh_p8(b, o0, 115, 117, 109, 95, 97, 97, 114, 99) in
-  let o2 = mh_p8(b, o1, 104, 54, 52, 95, is_hi != 0 ? 104 : 108, is_hi != 0 ? 105 : 111, 46, 101) in
+  let o1 = mh_p8(b, o0, ((115) & 255) | (((117) & 255) << 8) | (((109) & 255) << 16) | (((95) & 255) << 24), ((97) & 255) | (((97) & 255) << 8) | (((114) & 255) << 16) | (((99) & 255) << 24)) in
+  let o2 = mh_p8(b, o1, ((104) & 255) | (((54) & 255) << 8) | (((52) & 255) << 16) | (((95) & 255) << 24), ((is_hi != 0 ? 104 : 108) & 255) | (((is_hi != 0 ? 105 : 111) & 255) << 8) | (((46) & 255) << 16) | (((101) & 255) << 24)) in
   mh_pz(b, mh_p2(b, o2, 108, 102));
 
-effect(mmap)
 /// Writes path "/tmp/gs_emit_afib_aarch64_hi.elf" (is_hi=1) or lo (is_hi=0).
+effect(mmap)
 fn mh_path_afib_a64(b:int, is_hi:int) -> int =
   let o0 = mh_put_emit_pfx(b) in
-  let o1 = mh_p8(b, o0, 97, 102, 105, 98, 95, 97, 97, 114) in
-  let o2 = mh_p8(b, o1, 99, 104, 54, 52, 95, is_hi != 0 ? 104 : 108, is_hi != 0 ? 105 : 111, 46) in
+  let o1 = mh_p8(b, o0, ((97) & 255) | (((102) & 255) << 8) | (((105) & 255) << 16) | (((98) & 255) << 24), ((95) & 255) | (((97) & 255) << 8) | (((97) & 255) << 16) | (((114) & 255) << 24)) in
+  let o2 = mh_p8(b, o1, ((99) & 255) | (((104) & 255) << 8) | (((54) & 255) << 16) | (((52) & 255) << 24), ((95) & 255) | (((is_hi != 0 ? 104 : 108) & 255) << 8) | (((is_hi != 0 ? 105 : 111) & 255) << 16) | (((46) & 255) << 24)) in
   let o3 = mh_p2(b, o2, 101, 108) in
   let _z = mh_sb(b, o3, 102) in
   mh_pz(b, o3 + 1 + (_z & 0));
 
-effect(mmap)
 /// Writes path "/tmp/gs_emit_sum_wasm32.wasm".
+effect(mmap)
 fn mh_path_sum_w32(b:int) -> int =
   let o0 = mh_put_emit_pfx(b) in
-  let o1 = mh_p8(b, o0, 115, 117, 109, 95, 119, 97, 115, 109) in
+  let o1 = mh_p8(b, o0, ((115) & 255) | (((117) & 255) << 8) | (((109) & 255) << 16) | (((95) & 255) << 24), ((119) & 255) | (((97) & 255) << 8) | (((115) & 255) << 16) | (((109) & 255) << 24)) in
   let o2 = mh_p4(b, o1, 51, 50, 46, 119) in
   let o3 = mh_p2(b, o2, 97, 115) in
   let _z = mh_sb(b, o3, 109) in
   mh_pz(b, o3 + 1 + (_z & 0));
 
-effect(mmap)
 /// Writes path "/tmp/gs_emit_afib_wasm32.wasm".
+effect(mmap)
 fn mh_path_afib_w32(b:int) -> int =
   let o0 = mh_put_emit_pfx(b) in
-  let o1 = mh_p8(b, o0, 97, 102, 105, 98, 95, 119, 97, 115) in
-  let o2 = mh_p8(b, o1, 109, 51, 50, 46, 119, 97, 115, 109) in
+  let o1 = mh_p8(b, o0, ((97) & 255) | (((102) & 255) << 8) | (((105) & 255) << 16) | (((98) & 255) << 24), ((95) & 255) | (((119) & 255) << 8) | (((97) & 255) << 16) | (((115) & 255) << 24)) in
+  let o2 = mh_p8(b, o1, ((109) & 255) | (((51) & 255) << 8) | (((50) & 255) << 16) | (((46) & 255) << 24), ((119) & 255) | (((97) & 255) << 8) | (((115) & 255) << 16) | (((109) & 255) << 24)) in
   mh_pz(b, o2);
 
-effect(mmap)
 /// Writes path "/tmp/gs_exec_a64.elf" (is_65=0) or "/tmp/gs_exec_a65.elf" (is_65=1).
+effect(mmap)
 fn mh_path_exec_a64(b:int, is_65:int) -> int =
   let o0 = mh_put_exec_pfx(b) in
   let o1 = mh_p4(b, o0, 97, 54, is_65 != 0 ? 53 : 52, 46) in
@@ -109,15 +109,15 @@ fn mh_path_exec_a64(b:int, is_65:int) -> int =
   let _z = mh_sb(b, o2, 102) in
   mh_pz(b, o2 + 1 + (_z & 0));
 
-effect(mmap)
 /// Writes path "/tmp/gs_exec_slic1.wasm" (is_2=0) or "/tmp/gs_exec_slic2.wasm" (is_2=1).
+effect(mmap)
 fn mh_path_exec_w32(b:int, is_2:int) -> int =
   let o0 = mh_put_exec_pfx(b) in
-  let o1 = mh_p8(b, o0, 115, 108, 105, 99, is_2 != 0 ? 50 : 49, 46, 119, 97) in
+  let o1 = mh_p8(b, o0, ((115) & 255) | (((108) & 255) << 8) | (((105) & 255) << 16) | (((99) & 255) << 24), ((is_2 != 0 ? 50 : 49) & 255) | (((46) & 255) << 8) | (((119) & 255) << 16) | (((97) & 255) << 24)) in
   mh_pz(b, mh_p2(b, o1, 115, 109));
 
-effect(openat,read,close)
 /// Reads up to cap bytes from path into buf; returns bytes read or negative on error.
+effect(openat,read,close)
 fn mh_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) :
@@ -125,8 +125,8 @@ fn mh_read_file(path:int, buf:int, cap:int) -> int =
   let _cl = sys_close(fd + (n & 0)) in
   n + (_cl & 0);
 
-effect(mmap)
 /// Step callback for scanning aligned 32-bit words for AArch64 svc #0 (0xD4000001).
+effect(mmap)
 fn mh_svc_step(acc:int, i:int, ctx:int) -> int =
   let b = buf_u64(ctx, 0) in
   let base = buf_u64(ctx, 8) in
@@ -135,8 +135,8 @@ fn mh_svc_step(acc:int, i:int, ctx:int) -> int =
   (pos + 4 > lim) ? acc :
   (mh_u32le(b, pos) == 3556769793) ? 1 : acc;
 
-effect(mmap)
 /// Verifies zero-libc ELF64 AArch64 header, PT_LOAD invariants, alignment, and svc #0.
+effect(mmap)
 fn mh_verify_a64_elf(b:int, n:int, exp_len:int, ctx:int) -> int =
   (n != exp_len || n < 120) ? 0 :
   (mh_u8(b, 0) != 127 || mh_u8(b, 1) != 69 || mh_u8(b, 2) != 76 || mh_u8(b, 3) != 70) ? 0 :
@@ -170,8 +170,8 @@ fn mh_verify_a64_elf(b:int, n:int, exp_len:int, ctx:int) -> int =
   let words = (n - e_off) >> 2 in
   iterate(mh_svc_step, words, 0, ctx + (_c2 & 0));
 
-effect(mmap)
 /// Step callback for canonical WASM32 MVP section parsing (state packed in ctx).
+effect(mmap)
 fn mh_wasm_step(acc:int, i:int, ctx:int) -> int =
   let _i = i & 0 in
   let b = buf_u64(ctx, 0) in
@@ -190,8 +190,8 @@ fn mh_wasm_step(acc:int, i:int, ctx:int) -> int =
   let _l = buf_set_u64(ctx + (_p & 0), 24, sid != 0 ? sid : last_id) in
   acc + 1 + ((_l + _i) & 0);
 
-effect(mmap)
 /// Verifies WASM32 MVP header magic/version, exact length, and canonical section stream.
+effect(mmap)
 fn mh_verify_wasm32(b:int, n:int, exp_len:int, exp_secs:int, ctx:int) -> int =
   (n != exp_len || n < 8) ? 0 :
   (mh_u8(b, 0) != 0 || mh_u8(b, 1) != 97 || mh_u8(b, 2) != 115 || mh_u8(b, 3) != 109) ? 0 :
@@ -209,8 +209,8 @@ fn mh_check_salt_leb() -> int =
   let v1 = (179 & 127) | ((190 & 127) << 7) | (8 << 14) in
   ((v0 == 139040) && (v1 == 139059)) ? 1 : 0;
 
-effect(mmap,openat,read,close,exit_group)
 /// Entry point: runs all multi-arch emission and salt 139040..139059 LEB128 checks.
+effect(mmap,openat,read,close,exit_group)
 fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(32768) in

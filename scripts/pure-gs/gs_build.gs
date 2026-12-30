@@ -27,32 +27,32 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //   +167936 : dep_buf (131072)
 //   +299008 : seen_deps (16 * 512 = 8192)
 
-effect(mmap)
 /// Scan C-string step.
+effect(mmap)
 fn gb_cstr_step(acc:int, i:int, p:int) -> int =
   acc != 512 ? acc : (buf_byte(p, i) == 0 ? i : 512);
 
-effect(mmap)
 /// Return C-string length.
+effect(mmap)
 fn gb_cstr_len(p:int) -> int =
   p <= 0 ? 0 : iterate(gb_cstr_step, 512, 512, p);
 
-effect(mmap)
 /// Copy byte step.
+effect(mmap)
 fn gb_copy_step(dst:int, i:int, src:int) -> int =
   let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
   dst + (_w & 0);
 
 effect(mmap)
-effect(mmap)
 /// Copy 8-byte word step.
+effect(mmap)
 fn gb_copy_u64_step(dst:int, i:int, src:int) -> int =
   let o = i * 8 in
   let _w = buf_set_u64(dst, o, buf_u64(src, o)) in
   dst + (_w & 0);
 
-effect(mmap)
 /// Copy byte slice with 8-byte fast path.
+effect(mmap)
 fn gb_copy(dst:int, src:int, n:int) -> int =
   n <= 0 ? dst :
   let q = n / 8 in
@@ -62,40 +62,40 @@ fn gb_copy(dst:int, src:int, n:int) -> int =
   let _t = rem > 0 ? iterate(gb_copy_step, rem, dst + tail_off + (_w & 0), src + tail_off) : dst in
   dst + (_t & 0);
 
-effect(mmap)
 /// Match literal bytes at offset.
-fn gb_match_at(b:int, o:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
+effect(mmap)
+fn gb_match_at(b:int, o:int, n:int, p:int) -> int =
   o + 4 > n ? 0 :
-  (buf_byte(b, o) == c0 && buf_byte(b, o + 1) == c1 &&
-   buf_byte(b, o + 2) == c2 && buf_byte(b, o + 3) == c3) ? 1 : 0;
+  (buf_byte(b, o) == (p & 255) && buf_byte(b, o + 1) == ((p >> 8) & 255) &&
+   buf_byte(b, o + 2) == ((p >> 16) & 255) && buf_byte(b, o + 3) == ((p >> 24) & 255)) ? 1 : 0;
 
 // Conservative scan: reject 'sys_', 'match', 'requires' (allows 'effect' and strings).
-effect(mmap)
 /// Check whether an 8-byte word contains any byte matching repeated byte pattern rep.
+effect(mmap)
 fn gb_has_byte8(w:int, rep:int) -> int =
   let x = w ^ rep in
   let ones = 72340172838076673 in
   let hib = ones << 7 in
   (((x - ones) & (x ^ (0 - 1)) & hib) != 0) ? 1 : 0;
 
-effect(mmap)
 /// Check a single buffer offset for a forbidden keyword prefix.
+effect(mmap)
 fn gb_scan_at(b:int, i:int, n:int, allow_imp:int) -> int =
   let c = buf_byte(b, i) in
-  (allow_imp == 0 && c == 105 && gb_match_at(b, i, n, 105, 109, 112, 111) == 1) ? 1 :
-  (c == 115 && gb_match_at(b, i, n, 115, 121, 115, 95) == 1) ? 1 :
-  (c == 109 && gb_match_at(b, i, n, 109, 97, 116, 99) == 1) ? 1 :
-  (c == 114 && gb_match_at(b, i, n, 114, 101, 113, 117) == 1) ? 1 :
+  (allow_imp == 0 && c == 105 && gb_match_at(b, i, n, 1869639017) == 1) ? 1 :
+  (c == 115 && gb_match_at(b, i, n, 1601403251) == 1) ? 1 :
+  (c == 109 && gb_match_at(b, i, n, 1668571501) == 1) ? 1 :
+  (c == 114 && gb_match_at(b, i, n, 1970365810) == 1) ? 1 :
   0;
 
-effect(mmap)
 /// Scan source line step.
+effect(mmap)
 fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   gb_scan_at(buf_u64(ctx, 0), i, buf_u64(ctx, 8), buf_u64(ctx, 16));
 
-effect(mmap)
 /// Scan an 8-byte source word using SWAR byte prefiltering before exact checks.
+effect(mmap)
 fn gb_scan_step8(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let b = buf_u64(ctx, 0) in
@@ -119,8 +119,8 @@ fn gb_scan_step8(acc:int, i:int, ctx:int) -> int =
    gb_scan_at(b, o + 6, n, allow_imp) != 0 ||
    gb_scan_at(b, o + 7, n, allow_imp) != 0) ? 1 : 0;
 
-effect(mmap)
 /// Scan buffer [0, n) for forbidden prefixes with length-guarded 8-byte SWAR fast-skip and tail.
+effect(mmap)
 fn gb_scan_buf(ctx:int, n:int) -> int =
   let q = n / 8 in
   let r0 = q > 0 ? iterate(gb_scan_step8, q, 0, ctx) : 0 in
@@ -138,35 +138,35 @@ fn gb_scan_buf(ctx:int, n:int) -> int =
    (rem > 5 && gb_scan_at(b, tail_off + 5, n, allow_imp) != 0) ||
    (rem > 6 && gb_scan_at(b, tail_off + 6, n, allow_imp) != 0)) ? 1 : 0;
 
-effect(mmap)
 /// Constant-time byte compare step.
+effect(mmap)
 fn gb_cteq_step(acc:int, i:int, ctx:int) -> int =
   let a = buf_u64(ctx, 0) in
   let b = buf_u64(ctx, 8) in
   acc | (buf_byte(a, i) ^ buf_byte(b, i));
 
-effect(mmap)
 /// Find last slash step.
+effect(mmap)
 fn gb_last_slash_step(acc:int, i:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   buf_byte(p, i) == 47 ? i : acc;
 
-effect(mmap)
 /// Write .last_key suffix.
+effect(mmap)
 fn gb_write_last_key_suffix(p:int, base:int) -> int =
   let _w =
     buf_set_u64(p, base, 7737030723750342191) + buf_set_u64(p, base + 3, 34169984019362657) in
   _w & 0;
 
-effect(mmap)
 /// Write manifest suffix.
+effect(mmap)
 fn gb_write_man_suffix(p:int, base:int) -> int =
   let _w =
     buf_set_u64(p, base, 7953758467211490095) + buf_set_u64(p, base + 8, 3706232096036316777) + buf_set_u64(p, base + 10, 14130301449302885) in
   _w & 0;
 
-effect(mmap)
 /// Compute SHA-256 hash of buffer.
+effect(mmap)
 fn gb_hash_buf(sctx:int, data:int, n:int) -> int =
   let _hi = s256_init(sctx) in
   let _hu = s256_update(sctx + (_hi & 0), data, n) in
@@ -174,8 +174,8 @@ fn gb_hash_buf(sctx:int, data:int, n:int) -> int =
   sctx + 240 + (_hf & 0);
 
 // Append "<64-hex>  <path>\n" to comp_buf at offset comp_len; returns new comp_len.
-effect(mmap)
 /// Append component to composite key.
+effect(mmap)
 fn gb_comp_append(mem:int, hex_p:int, path_p:int, path_len:int) -> int =
   let st = mem + 2048 in
   let cl = buf_u64(st, 40) in
@@ -190,15 +190,15 @@ fn gb_comp_append(mem:int, hex_p:int, path_p:int, path_len:int) -> int =
   ncl + (_w & 0);
 
 // Advance past end of current line in ebuf; returns index of '\n' (or elen).
-effect(mmap)
 /// Find end-of-line step.
+effect(mmap)
 fn gb_eol_step(pos:int, _i:int, st:int) -> int =
   let elen = buf_u64(st, 48) in
   let ebuf = buf_u64(st, 80) + 36864 in
   pos >= elen ? pos : (buf_byte(ebuf, pos) == 10 ? pos : pos + 1);
 
-effect(mmap)
 /// Skip whitespace step.
+effect(mmap)
 fn gb_skip_ws_step(pos:int, _i:int, st:int) -> int =
   let elen = buf_u64(st, 48) in
   let ebuf = buf_u64(st, 80) + 36864 in
@@ -207,8 +207,8 @@ fn gb_skip_ws_step(pos:int, _i:int, st:int) -> int =
   (c == 32 || c == 9) ? pos + 1 : pos;
 
 // Copy module name until ';', ' ', '\t', '\r', '\n', or EOF.
-effect(mmap)
 /// Parse module import path step.
+effect(mmap)
 fn gb_mod_step(mlen:int, i:int, st:int) -> int =
   let pos = buf_u64(st, 24) + i in
   let elen = buf_u64(st, 48) in
@@ -219,15 +219,15 @@ fn gb_mod_step(mlen:int, i:int, st:int) -> int =
   let _w = buf_set_byte(mem + 32768, mlen, c) in
   mlen + 1 + (_w & 0);
 
-effect(mmap)
 /// Reject parent-dir traversal step.
+effect(mmap)
 fn gb_has_dotdot_step(acc:int, i:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
   (i + 1 < n && buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 46) ? 1 : acc;
 
-effect(mmap)
 /// Match seen dependency entry.
+effect(mmap)
 fn gb_seen_match(mem:int, idx:int, dep_p:int, dep_len:int) -> int =
   let sp = mem + 299008 + idx * 512 in
   let sl = gb_cstr_len(sp) in
@@ -236,8 +236,8 @@ fn gb_seen_match(mem:int, idx:int, dep_p:int, dep_len:int) -> int =
   let _c1 = buf_set_u64(mem + 33568, 8, dep_p) in
   iterate(gb_cteq_step, dep_len, 0, mem + 33568 + ((_c0 + _c1) & 0)) == 0 ? 1 : 0;
 
-effect(mmap)
 /// Scan seen dependency table step.
+effect(mmap)
 fn gb_seen_any_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let mem = buf_u64(ctx, 0) in
@@ -245,8 +245,8 @@ fn gb_seen_any_step(acc:int, i:int, ctx:int) -> int =
   let dl = buf_u64(ctx, 16) in
   gb_seen_match(mem, i, dp, dl);
 
-effect(mmap, openat, read, close)
 /// Resolve and hash local import dep.
+effect(mmap, openat, read, close)
 fn gb_process_dep(mem:int, mlen:int) -> int =
   let st = mem + 2048 in
   let mod_p = mem + 32768 in
@@ -292,8 +292,8 @@ fn gb_process_dep(mem:int, mlen:int) -> int =
   let dhex = gb_hash_buf(mem + 0, dbuf, dlen) in
   (gb_comp_append(mem, dhex, dp, dep_len) & 0) + (_dw & 0);
 
-effect(mmap, openat, read, close)
 /// Parse import directive line step.
+effect(mmap, openat, read, close)
 fn gb_parse_line_step(pos:int, _i:int, st:int) -> int =
   let mem = buf_u64(st, 80) in
   let elen = buf_u64(st, 48) in
@@ -339,8 +339,8 @@ effect(mmap, openat, close) fn gb_resolve_cc(mem:int, cc_arg:int) -> int =
   gb_exists_nofollow(mem + 34048 + ((_a + _b) & 0)) == 1 ? (mem + 34048) :
   gb_exists_nofollow(mem + 34304) == 1 ? (mem + 34304) : 0;
 
-effect(openat, read, close, mmap, proc, exit_group)
 /// Run zero-libc CAS build dispatcher.
+effect(openat, read, close, mmap, proc, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   (argc != 4 && argc != 5) ? sys_exit(200) :

@@ -146,7 +146,9 @@ fn is_sha256(st:int, off:int, n:int) -> int =
    ub(st, off + 3) == 50 && ub(st, off + 4) == 53 && ub(st, off + 5) == 54) ? 1 : 0;
 
 /// Formats and emits a single vector verification status line.
-fn emit_status(st:int, ok:int, id_off:int, id_len:int, alg_off:int, alg_len:int, reason:int) -> int =
+fn emit_status(st:int, ok:int, id_off:int, id_len:int, alg_off:int, alg_len_reason:int) -> int =
+  let alg_len = ((alg_len_reason & 4294967295) << 32) >> 32 in
+  let reason = alg_len_reason >> 32 in
   let s0 = gs_set(st, 25, 0) in
   let s1 = ok == 1 ? out_str4(s0, 80, 65, 83, 83) : out_str4(s0, 70, 65, 73, 76) in
   let s2 = out_ch(s1, 32) in
@@ -187,7 +189,7 @@ fn process_line(st:int, ls:int, le:int) -> int =
   (t1 < 0 || t2 < 0 || t3 < 0) ? (
     let s1 = gs_set(st, 4, gs_get(st, 4) + 1) in
     let s2 = gs_set(s1, 5, gs_get(s1, 5) + 1) in
-    emit_status(s2, 0, ls, t1 >= 0 ? (t1 - ls) : (le2 - ls), ls, 0, 4)
+    emit_status(s2, 0, ls, t1 >= 0 ? (t1 - ls) : (le2 - ls), ls, (((0) & 4294967295) | (((4) & 4294967295) << 32)))
   ) :
   let id_len = t1 - ls in
   let alg_off = t1 + 1 in
@@ -199,15 +201,15 @@ fn process_line(st:int, ls:int, le:int) -> int =
   let s0 = gs_set(st, 5, gs_get(st, 5) + 1) in
   is_sha256(s0, alg_off, alg_len) == 0 ? (
     let s1 = gs_set(s0, 4, gs_get(s0, 4) + 1) in
-    emit_status(s1, 0, ls, id_len, alg_off, alg_len, 3)
+    emit_status(s1, 0, ls, id_len, alg_off, (((alg_len) & 4294967295) | (((3) & 4294967295) << 32)))
   ) :
   let rc = sha256_verify(s0, msg_off, msg_len, hex_off, hex_len) in
   rc == 0 ? (
     let s1 = gs_set(s0, 3, gs_get(s0, 3) + 1) in
-    emit_status(s1, 1, ls, id_len, alg_off, alg_len, 0)
+    emit_status(s1, 1, ls, id_len, alg_off, (((alg_len) & 4294967295) | (((0) & 4294967295) << 32)))
   ) : (
     let s1 = gs_set(s0, 4, gs_get(s0, 4) + 1) in
-    emit_status(s1, 0, ls, id_len, alg_off, alg_len, rc)
+    emit_status(s1, 0, ls, id_len, alg_off, (((alg_len) & 4294967295) | (((rc) & 4294967295) << 32)))
   );
 
 /// Scans input byte 4096+i to delimit and dispatch TSV vector lines.
@@ -240,8 +242,8 @@ fn emit_summary(st:int) -> int =
   let _fl = flush_v(out_ch(s4, 10)) in
   (f == 0 && t > 0) ? (0 + (_fl & 0)) : 1;
 
-effect(openat, read, close, write, mmap, exit_group)
 /// Entry point for gs_vector_runner: opens the TSV file and verifies all vectors.
+effect(openat, read, close, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(1048576) in
