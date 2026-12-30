@@ -780,4 +780,4 @@ effect(openat, read, write, close, mmap) fn ud_main() -> int =
       (d == 0 ? 0 : 2) + ((_c1 + _c2 + _w) & 0))))));
 
 /// Entry point for gs_unit_drift CLI.
-fn main() -> int = ud_main();
+effect(pure) fn main() -> int = ud_main();

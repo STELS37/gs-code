@@ -33948,7 +33948,7 @@ tools/gs-fleet-monitor/gs_unit_drift.gs:685	sm_emit_err_io	(tmp:int) -> int	buf,
 tools/gs-fleet-monitor/gs_unit_drift.gs:692	sm_eval_meminfo	(meminfo_path:int, dry_run:int, mem:int) -> int	openat, read, write, close, buf	Evaluates server-swap-monitor.sh policy over meminfo_path without mutating live swap.
 tools/gs-fleet-monitor/gs_unit_drift.gs:733	sm_run_cli	(argc:int, mem:int) -> int	openat, read, write, close, buf	Fail-closed CLI handler for --swap-monitor [--dry-run] [--meminfo <path>].
 tools/gs-fleet-monitor/gs_unit_drift.gs:757	ud_main	() -> int	openat, read, write, close, mmap	Dispatches gs_unit_drift CLI subcommands and returns exit code.
-tools/gs-fleet-monitor/gs_unit_drift.gs:783	main	() -> int	-	Entry point for gs_unit_drift CLI.
+tools/gs-fleet-monitor/gs_unit_drift.gs:783	main	() -> int	pure	Entry point for gs_unit_drift CLI.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:24	wgk_stderr_fd	() -> int	pure	Returns stderr file descriptor (2) for structured error output.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:27	wgk_ub	(b: int, o: int) -> int	buf	Read unsigned byte from buffer at offset.
 tools/gs-fleet-monitor/gs_wg_keepalive_check.gs:29	wgk_sb	(b: int, o: int, v: int) -> int	buf	Write unsigned byte into buffer at offset.
