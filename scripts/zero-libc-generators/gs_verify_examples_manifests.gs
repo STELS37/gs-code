@@ -35,6 +35,9 @@ import "std/codec_json.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
+/// Returns stderr fd (2) for structured JSON error diagnostics.
+effect(pure) fn vem_stderr_fd() -> int = 2;
+
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
 effect(mmap)
 fn w22_gs_verify_examples_manifests_69f776_ph_check_step(acc:int, i:int, b:int) -> int =
@@ -641,12 +644,12 @@ fn main(x:int) -> int =
     (let a1 = cli_argv_ptr(1) in
      (buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
        ve_selftest(b + _zz) :
-     (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
+     (let _w = sys_write(vem_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
      bslice_eq_flag_sha256(a1) == 1 ? hi_do_sha256_file(b, a2) :
      bslice_eq_flag_check_elf64(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_do_check_elf(b, a2) :
      bslice_eq_flag_root(a1) == 1 ? w22_gs_verify_examples_manifests_69f776_run_root(b + _zz, a2) :
-     (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
-  (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));
+     (let _w = sys_write(vem_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
+  (let _w = sys_write(vem_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));

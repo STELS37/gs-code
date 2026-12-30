@@ -23,6 +23,9 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
+/// Returns stderr fd (2) for structured JSON error diagnostics.
+effect(pure) fn vri_stderr_fd() -> int = 2;
+
 /// Iteration step comparing one byte pair of two hex64 digests.
 fn w21_a0ab8f_eq_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (buf_byte(p, i) == buf_byte(p - 10240 + 240, i) ? 1 : 0);
@@ -375,7 +378,7 @@ fn w21_a0ab8f_do_sha256(b:int, path:int) -> int =
 /// Emit invalid argument diagnostic and exit non-zero.
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn w21_a0ab8f_bad_args(x:int) -> int =
-  let w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
+  let w = sys_write(vri_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in
   sys_exit((w >= 0 && x >= 0) ? 2 : 2);
 
 /// Entry point dispatching ELF check, SHA-256, or runtime audit.

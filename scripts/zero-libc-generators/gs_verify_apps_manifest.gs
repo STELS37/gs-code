@@ -32,6 +32,9 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
+/// Returns stderr fd (2) for structured JSON error diagnostics.
+effect(pure) fn vam_stderr_fd() -> int = 2;
+
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
 effect(mmap)
 fn w22_gs_verify_apps_manifest_666a1d_ph_check_step(acc:int, i:int, b:int) -> int =
@@ -688,5 +691,5 @@ fn main(x:int) -> int =
      bslice_eq_flag_sha256(a1) == 1 ? hi_do_sha256_file(b, a2) :
      bslice_eq_flag_check_elf64(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_check_elf(b, a2) :
      bslice_eq_flag_root(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_run_root(b + _zz, a2) :
-     (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
-  (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));
+     (let _w = sys_write(vam_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
+  (let _w = sys_write(vam_stderr_fd(), "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));

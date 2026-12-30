@@ -17,6 +17,9 @@ import "std/slice.gs"
 //   +1024 sctx, +2048 st, +3072 vctx, +8192 pbuf, +12288 ptmp, +16384 pfinal
 //   +20480 stages_dir, +65536 mbuf, +131072 rbuf
 
+/// Returns stderr fd (2) for structured continuation and diagnostic writes.
+effect(pure) fn gu_stderr_fd() -> int = 2;
+
 /// Internal gs_unified helper for cstr len step.
 effect(mmap) fn gu_cstr_len_step(acc:int, i:int, p:int) -> int =
   acc != 4096 ? acc : (buf_byte(p, i) == 0 ? i : 4096);
@@ -340,7 +343,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
     ) : (
       let _w0 = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL arena_ok=", 32) in
       let _w1 = gu_emit_u64(2, b, arena_ok) in
-      let _w2 = sys_write(2, " scripts_gs_ok=", 15) in
+      let _w2 = sys_write(gu_stderr_fd(), " scripts_gs_ok=", 15) in
       let _w3 = gu_emit_u64(2, b, scripts_ok) in
       let _w4 = sys_write(2, "\n", 1) in
       sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
@@ -553,7 +556,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
             (interp > 0 || dyn > 0) ? (
               let _w0 = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=not_zero_libc interp=", 54) in
               let _w1 = gu_emit_u64(2, b, interp) in
-              let _w2 = sys_write(2, " dynamic=", 9) in
+              let _w2 = sys_write(gu_stderr_fd(), " dynamic=", 9) in
               let _w3 = gu_emit_u64(2, b, dyn) in
               let _w4 = sys_write(2, "\n", 1) in
               sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
@@ -752,7 +755,7 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
       let _w = sys_write(1, "TARGET_CAP_ROUTER_SELFTEST_OK tests=16/16\n", 42) in
       sys_exit(0 + (_w & 0))
     ) : (
-      let _w = sys_write(2, "TARGET_CAP_ROUTER_SELFTEST_FAIL\n", 32) in
+      let _w = sys_write(gu_stderr_fd(), "TARGET_CAP_ROUTER_SELFTEST_FAIL\n", 32) in
       sys_exit(1 + (_w & 0))
     )
   ) :
@@ -764,25 +767,25 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
   ) :
   gu_eq_route_kw(cli_argv_ptr(2)) == 1 ? (
     ac < 5 ? (
-      let _w = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51) in
+      let _w = sys_write(2, "Usage: --selftest | matrix | route <target> <caps>\n", 51) in
       sys_exit(1 + (_w & 0))
     ) : (
       let tptr = cli_argv_ptr(3) in
       let tid = gu_tcr_tid(tptr) in
       let req = gu_parse_u64(cli_argv_ptr(4)) in
       tid == 0 ? (
-        let _w = sys_write(2, "TARGET_ROUTE=FAIL reason=unknown_target\n", 40) in
+        let _w = sys_write(gu_stderr_fd(), "TARGET_ROUTE=FAIL reason=unknown_target\n", 40) in
         sys_exit(1 + (_w & 0))
       ) :
       req < 0 ? (
-        let _w = sys_write(2, "TARGET_ROUTE=FAIL reason=bad_caps\n", 34) in
+        let _w = sys_write(gu_stderr_fd(), "TARGET_ROUTE=FAIL reason=bad_caps\n", 34) in
         sys_exit(1 + (_w & 0))
       ) : (
         let sup = gu_tcr_caps(tid) in
         gu_tcr_check(tid, req) == 0 ? (
-          let _w0 = sys_write(2, "TARGET_ROUTE=FAIL reason=cap_unsupported_on_target req=", 55) in
+          let _w0 = sys_write(gu_stderr_fd(), "TARGET_ROUTE=FAIL reason=cap_unsupported_on_target req=", 55) in
           let _w1 = gu_emit_u64(2, b, req) in
-          let _w2 = sys_write(2, " supported=", 11) in
+          let _w2 = sys_write(gu_stderr_fd(), " supported=", 11) in
           let _w3 = gu_emit_u64(2, b, sup) in
           let _w4 = sys_write(2, "\n", 1) in
           sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
@@ -801,7 +804,7 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
       )
     )
   ) : (
-    let _w = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51) in
+    let _w = sys_write(2, "Usage: --selftest | matrix | route <target> <caps>\n", 51) in
     sys_exit(2 + (_w & 0))
   );
 
@@ -1158,13 +1161,13 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
         ) : (
           let _w0 = sys_write(2, "GS_UNIFIED_PASSPORT=FAIL total=", 31) in
           let _w1 = gu_emit_u64(2, b, total) in
-          let _w2 = sys_write(2, " ok=", 4) in
+          let _w2 = sys_write(gu_stderr_fd(), " ok=", 4) in
           let _w3 = gu_emit_u64(2, b, ok) in
-          let _w4 = sys_write(2, " missing=", 9) in
+          let _w4 = sys_write(gu_stderr_fd(), " missing=", 9) in
           let _w5 = gu_emit_u64(2, b, miss) in
-          let _w6 = sys_write(2, " drift=", 7) in
+          let _w6 = sys_write(gu_stderr_fd(), " drift=", 7) in
           let _w7 = gu_emit_u64(2, b, drift) in
-          let _w8 = sys_write(2, " bad_line=", 10) in
+          let _w8 = sys_write(gu_stderr_fd(), " bad_line=", 10) in
           let _w9 = gu_emit_u64(2, b, badl) in
           let _wa = sys_write(2, "\n", 1) in
           sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0))
@@ -1322,11 +1325,11 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
         schemas < 1 || checks_k < 1 || ids < 1 || mand < 1 || ids != mand ? (
           let _w0 = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=schema_mismatch schema=", 54) in
           let _w1 = gu_emit_u64(2, b, schemas) in
-          let _w2 = sys_write(2, " checks_key=", 12) in
+          let _w2 = sys_write(gu_stderr_fd(), " checks_key=", 12) in
           let _w3 = gu_emit_u64(2, b, checks_k) in
-          let _w4 = sys_write(2, " ids=", 5) in
+          let _w4 = sys_write(gu_stderr_fd(), " ids=", 5) in
           let _w5 = gu_emit_u64(2, b, ids) in
-          let _w6 = sys_write(2, " mandatory=", 11) in
+          let _w6 = sys_write(gu_stderr_fd(), " mandatory=", 11) in
           let _w7 = gu_emit_u64(2, b, mand) in
           let _w8 = sys_write(2, "\n", 1) in
           sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _cl) & 0))
@@ -1490,9 +1493,9 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
         e2 == 3 ? (
           let _w0 = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=col_mismatch line=", 50) in
           let _w1 = gu_emit_u64(2, b, rd_u64_le(vctx, 56)) in
-          let _w2 = sys_write(2, " got=", 5) in
+          let _w2 = sys_write(gu_stderr_fd(), " got=", 5) in
           let _w3 = gu_emit_u64(2, b, rd_u64_le(vctx, 64) + 1) in
-          let _w4 = sys_write(2, " exp=", 5) in
+          let _w4 = sys_write(gu_stderr_fd(), " exp=", 5) in
           let _w5 = gu_emit_u64(2, b, exp_t2 + 1) in
           let _w6 = sys_write(2, "\n", 1) in
           sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0))

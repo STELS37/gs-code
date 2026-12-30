@@ -125,8 +125,8 @@ fn is_flag_da(p:int) -> int =
 fn is_flag_db(p:int) -> int =
   (buf_u64(p, 0) == 27634517135338797) ? 1 : 0;
 
-effect(openat, read, write, close, mmap, exit_group)
 /// Entry point dispatching SHA-256 CLI or fixed-point dir comparison.
+effect(openat, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in

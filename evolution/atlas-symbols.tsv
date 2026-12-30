@@ -9744,186 +9744,187 @@ scripts/pure-gs/gs_test_symstore_repl.gs:178	cas_sync_check	(ctx:int, use_have:i
 scripts/pure-gs/gs_test_symstore_repl.gs:202	cas_snap_ver	(ctx:int, store:int, sha:int) -> int	-	Verifies integrity of snapshot sha inside symbol store.
 scripts/pure-gs/gs_test_symstore_repl.gs:209	cas_get	(ctx:int, store:int, sym:int, fl_opt:int) -> int	-	Retrieves symbol sym from store with optional flag fl_opt.
 scripts/pure-gs/gs_test_symstore_repl.gs:217	main	(argc_dummy:int) -> int	openat, read, write, close, mmap, proc, exit_group	Entrypoint running the symbol store replication verification harness.
-scripts/pure-gs/gs_unified.gs:21	gu_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for cstr len step.
-scripts/pure-gs/gs_unified.gs:25	gu_cstr_len	(p:int) -> int	buf	Internal gs_unified helper for cstr len.
-scripts/pure-gs/gs_unified.gs:29	gu_copy_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for copy step.
-scripts/pure-gs/gs_unified.gs:36	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Internal gs_unified helper for copy.
-scripts/pure-gs/gs_unified.gs:41	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Internal gs_unified helper for append cstr.
-scripts/pure-gs/gs_unified.gs:48	gu_lower	(ch:int) -> int	buf	Internal gs_unified helper for lower.
-scripts/pure-gs/gs_unified.gs:52	gu_emit_dyn	(fd:int, s:int) -> int	fs_rw, buf	Internal gs_unified helper for emit dyn.
-scripts/pure-gs/gs_unified.gs:57	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Internal gs_unified helper for emit u64 rev step.
-scripts/pure-gs/gs_unified.gs:63	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Internal gs_unified helper for emit u64.
-scripts/pure-gs/gs_unified.gs:72	gu_is_hex	(ch:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hex'.
-scripts/pure-gs/gs_unified.gs:76	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for check hex64 step.
-scripts/pure-gs/gs_unified.gs:80	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for hex eq step.
-scripts/pure-gs/gs_unified.gs:87	gu_put_slash	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put slash.
-scripts/pure-gs/gs_unified.gs:93	gu_put_lit_abc	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put lit abc.
-scripts/pure-gs/gs_unified.gs:101	gu_put_str_seed	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str seed.
-scripts/pure-gs/gs_unified.gs:107	gu_put_str_stages	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str stages.
-scripts/pure-gs/gs_unified.gs:113	gu_put_str_sums	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str sums.
-scripts/pure-gs/gs_unified.gs:119	gu_put_str_arena	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str arena.
-scripts/pure-gs/gs_unified.gs:125	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str scripts gs.
-scripts/pure-gs/gs_unified.gs:131	gu_put_dot	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put dot.
-scripts/pure-gs/gs_unified.gs:136	gu_eq_sha_abc	(p:int) -> int	buf	Internal gs_unified helper for eq sha abc.
-scripts/pure-gs/gs_unified.gs:140	gu_eq_sha_empty	(p:int) -> int	buf	Internal gs_unified helper for eq sha empty.
-scripts/pure-gs/gs_unified.gs:144	gu_is_help	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'help'.
-scripts/pure-gs/gs_unified.gs:150	gu_is_selftest	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'selftest'.
-scripts/pure-gs/gs_unified.gs:154	gu_is_sha256	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'sha256'.
-scripts/pure-gs/gs_unified.gs:158	gu_is_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'verify'.
-scripts/pure-gs/gs_unified.gs:162	gu_is_doctor	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'doctor'.
-scripts/pure-gs/gs_unified.gs:166	gu_is_route	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'route'.
-scripts/pure-gs/gs_unified.gs:170	gu_is_build	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'build'.
-scripts/pure-gs/gs_unified.gs:173	gu_is_run	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'run'.
-scripts/pure-gs/gs_unified.gs:176	gu_is_test	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'test'.
-scripts/pure-gs/gs_unified.gs:179	gu_is_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'check'.
-scripts/pure-gs/gs_unified.gs:182	gu_is_land	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'land'.
-scripts/pure-gs/gs_unified.gs:185	gu_is_query	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'query'.
-scripts/pure-gs/gs_unified.gs:188	gu_is_mcp	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'mcp'.
-scripts/pure-gs/gs_unified.gs:193	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Internal gs_unified helper for sha256 file.
-scripts/pure-gs/gs_unified.gs:196	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Internal gs_unified helper for exists ro.
-scripts/pure-gs/gs_unified.gs:202	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Internal gs_unified helper for verify line step.
-scripts/pure-gs/gs_unified.gs:249	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Internal gs_unified helper for verify manifest.
-scripts/pure-gs/gs_unified.gs:263	gu_selftest	(b:int) -> int	fs_rw, buf	Internal gs_unified helper for selftest.
-scripts/pure-gs/gs_unified.gs:283	gu_cmd_sha256	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'sha256' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:304	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'doctor' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:351	gu_is_precommit	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'precommit'.
-scripts/pure-gs/gs_unified.gs:356	gu_ends_with_2	(mb:int, pos:int, len:int, c0:int, c1:int) -> int	buf	Internal gs_unified helper for ends with 2.
-scripts/pure-gs/gs_unified.gs:360	gu_ends_with_3	(mb:int, pos:int, len:int, c0:int, c1:int, c2:int) -> int	buf	Internal gs_unified helper for ends with 3.
-scripts/pure-gs/gs_unified.gs:364	gu_ends_with_4	(mb:int, pos:int, len:int, w4:int) -> int	buf	Internal gs_unified helper for ends with 4.
-scripts/pure-gs/gs_unified.gs:368	gu_is_forbidden_ext	(mb:int, pos:int, len:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'forbidden-ext'.
-scripts/pure-gs/gs_unified.gs:375	gu_is_std_gate_gs	(mb:int, pos:int, len:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'std-gate-gs'.
-scripts/pure-gs/gs_unified.gs:379	gu_pc_added_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (added step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:406	gu_pc_elf_step	(acc:int, i:int, b:int) -> int	buf	Helper (elf step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:421	gu_cmd_precommit	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'precommit' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:481	gu_is_audit_elf	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'audit-elf'.
-scripts/pure-gs/gs_unified.gs:486	gu_is_audit_tree	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'audit-tree'.
-scripts/pure-gs/gs_unified.gs:491	gu_rd_u16_le	(p:int, off:int) -> int	buf	Internal gs_unified helper for rd u16 le.
-scripts/pure-gs/gs_unified.gs:495	gu_ae_ph_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for ae ph step.
-scripts/pure-gs/gs_unified.gs:511	gu_cmd_audit_elf	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'audit-elf' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:575	gu_at_flush_line	(vctx:int) -> int	buf	Internal gs_unified helper for at flush line.
-scripts/pure-gs/gs_unified.gs:595	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for at byte step.
-scripts/pure-gs/gs_unified.gs:612	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Internal gs_unified helper for at chunk step.
-scripts/pure-gs/gs_unified.gs:628	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'audit-tree' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:673	gu_is_target_route	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'target-route'.
-scripts/pure-gs/gs_unified.gs:678	gu_is_ci_stats	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'ci-stats'.
-scripts/pure-gs/gs_unified.gs:683	gu_eq_selftest2	(p:int) -> int	buf	Internal gs_unified helper for eq selftest2.
-scripts/pure-gs/gs_unified.gs:688	gu_eq_matrix	(p:int) -> int	buf	Internal gs_unified helper for eq matrix.
-scripts/pure-gs/gs_unified.gs:693	gu_eq_route_kw	(p:int) -> int	buf	Internal gs_unified helper for eq route kw.
-scripts/pure-gs/gs_unified.gs:698	gu_eq_t_x86	(p:int) -> int	buf	Internal gs_unified helper for eq t x86.
-scripts/pure-gs/gs_unified.gs:703	gu_eq_t_arm	(p:int) -> int	buf	Internal gs_unified helper for eq t arm.
-scripts/pure-gs/gs_unified.gs:708	gu_eq_t_wasm	(p:int) -> int	buf	Internal gs_unified helper for eq t wasm.
-scripts/pure-gs/gs_unified.gs:713	gu_tcr_tid	(p:int) -> int	buf	Internal gs_unified helper for tcr tid.
-scripts/pure-gs/gs_unified.gs:719	gu_tcr_caps	(tid:int) -> int	buf	Internal gs_unified helper for tcr caps.
-scripts/pure-gs/gs_unified.gs:723	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for parse u64 step.
-scripts/pure-gs/gs_unified.gs:731	gu_parse_u64	(p:int) -> int	buf	Internal gs_unified helper for parse u64.
-scripts/pure-gs/gs_unified.gs:736	gu_tcr_check	(tid:int, req:int) -> int	buf	Internal gs_unified helper for tcr check.
-scripts/pure-gs/gs_unified.gs:740	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Execute the 'target-route' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:809	gu_eq_opt_stats	(p:int) -> int	buf	Internal gs_unified helper for eq opt stats.
-scripts/pure-gs/gs_unified.gs:814	gu_put_default_cat	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put default cat.
-scripts/pure-gs/gs_unified.gs:820	gu_cs_match_17_mand	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 17 mand.
-scripts/pure-gs/gs_unified.gs:832	gu_cs_match_19_up	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 19 up.
-scripts/pure-gs/gs_unified.gs:845	gu_cs_match_16_exec	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 16 exec.
-scripts/pure-gs/gs_unified.gs:854	gu_cs_byte_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for cs byte step.
-scripts/pure-gs/gs_unified.gs:874	gu_cs_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Internal gs_unified helper for cs chunk step.
-scripts/pure-gs/gs_unified.gs:890	gu_cmd_ci_stats	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'ci-stats' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:934	gu_is_passport_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'passport-check'.
-scripts/pure-gs/gs_unified.gs:939	gu_put_default_passports	(buf:int, off:int) -> int	buf	Internal gs_unified helper for put default passports.
-scripts/pure-gs/gs_unified.gs:945	gu_pc_match_path_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match path key) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:950	gu_pc_match_bytes_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match bytes key) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:957	gu_pc_match_sha_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match sha key) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:962	gu_pc_u64_step	(acc:int, i:int, b:int) -> int	buf	Helper (u64 step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:979	gu_pc_path_step	(acc:int, i:int, b:int) -> int	buf	Helper (path step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1003	gu_pc_sha_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (sha cmp step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1009	gu_pc_scan_step	(acc:int, i:int, b:int) -> int	buf	Helper (scan step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1044	gu_pc_process_line	(b:int, llen:int) -> int	fs_ro, buf	Helper (process line) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1067	gu_pc_byte_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (byte step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1094	gu_pc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'passport-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1114	gu_cmd_passport_check	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'passport-check' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1177	gu_is_catalog_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'catalog-verify'.
-scripts/pure-gs/gs_unified.gs:1181	gu_cv_m_schema	(w:int, end:int) -> int	buf	Match the JSON key '"schema"' while scanning a catalog entry.
-scripts/pure-gs/gs_unified.gs:1185	gu_cv_m_checks	(w:int, end:int) -> int	buf	Match the JSON key '"checks"' while scanning a catalog entry.
-scripts/pure-gs/gs_unified.gs:1189	gu_cv_m_id	(w:int, end:int) -> int	buf	Match the JSON key '"id"' while scanning a catalog entry.
-scripts/pure-gs/gs_unified.gs:1193	gu_cv_m_mand	(w:int, end:int) -> int	buf	Match the JSON key '"mandatory"' while scanning a catalog entry.
-scripts/pure-gs/gs_unified.gs:1197	gu_cv_m_mand_c	(w:int, end:int) -> int	buf	Match the compact mandatory flag field while scanning a catalog entry.
-scripts/pure-gs/gs_unified.gs:1201	gu_cv_is_ws	(ch:int) -> int	buf	Return 1 if byte ch is ASCII whitespace (space, tab, CR, or LF).
-scripts/pure-gs/gs_unified.gs:1205	gu_cv_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'catalog-verify' subcommand.
-scripts/pure-gs/gs_unified.gs:1255	gu_cv_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'catalog-verify' subcommand.
-scripts/pure-gs/gs_unified.gs:1273	gu_cmd_catalog_verify	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'catalog-verify' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1350	gu_is_sha256_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'sha256-verify'.
-scripts/pure-gs/gs_unified.gs:1354	gu_cmd_sha256_verify	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'sha256-verify' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1373	gu_is_manifest_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'manifest-check'.
-scripts/pure-gs/gs_unified.gs:1377	gu_put_default_man	(p:int, o:int) -> int	buf	Write the default manifest path into buffer p at offset o.
-scripts/pure-gs/gs_unified.gs:1382	gu_mc_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'manifest-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1423	gu_mc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'manifest-check' subcommand.
-scripts/pure-gs/gs_unified.gs:1440	gu_cmd_manifest_check	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'manifest-check' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1518	gu_is_hash_file	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hash-file'.
-scripts/pure-gs/gs_unified.gs:1522	gu_cmd_hash_file	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'hash-file' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1554	gu_is_passport_list	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'passport-list'.
-scripts/pure-gs/gs_unified.gs:1559	gu_pl_process_line	(b:int, llen:int) -> int	fs_rw, buf	Helper (process line) for gs_unified 'passport-list' subcommand.
-scripts/pure-gs/gs_unified.gs:1583	gu_pl_byte_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (byte step) for gs_unified 'passport-list' subcommand.
-scripts/pure-gs/gs_unified.gs:1610	gu_pl_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'passport-list' subcommand.
-scripts/pure-gs/gs_unified.gs:1630	gu_cmd_passport_list	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'passport-list' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1686	gu_is_diff_summary	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'diff-summary'.
-scripts/pure-gs/gs_unified.gs:1695	gu_ds_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (cmp step) for gs_unified 'diff-summary' subcommand.
-scripts/pure-gs/gs_unified.gs:1711	gu_ds_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'diff-summary' subcommand.
-scripts/pure-gs/gs_unified.gs:1745	gu_cmd_diff_summary	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'diff-summary' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1816	gu_is_file_stats	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'file-stats'.
-scripts/pure-gs/gs_unified.gs:1824	gu_fs_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'file-stats' subcommand.
-scripts/pure-gs/gs_unified.gs:1844	gu_fs_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'file-stats' subcommand.
-scripts/pure-gs/gs_unified.gs:1863	gu_cmd_file_stats	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'file-stats' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1913	gu_is_head_bytes	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'head-bytes'.
-scripts/pure-gs/gs_unified.gs:1918	gu_is_digits_step	(acc:int, i:int, p:int) -> int	buf	Advance decimal digit validation over string p by one byte.
-scripts/pure-gs/gs_unified.gs:1925	gu_is_u64_str	(p:int) -> int	buf	Return 1 if NUL-terminated string p contains only ASCII decimal digits.
-scripts/pure-gs/gs_unified.gs:1932	gu_hb_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'head-bytes' subcommand.
-scripts/pure-gs/gs_unified.gs:1955	gu_cmd_head_bytes	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'head-bytes' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:1991	gu_is_cat_file	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'cat-file'.
-scripts/pure-gs/gs_unified.gs:1998	gu_cf_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'cat-file' subcommand.
-scripts/pure-gs/gs_unified.gs:2016	gu_cmd_cat_file	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'cat-file' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2049	gu_is_file_size	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'file-size'.
-scripts/pure-gs/gs_unified.gs:2056	gu_fz_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'file-size' subcommand.
-scripts/pure-gs/gs_unified.gs:2075	gu_cmd_file_size	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'file-size' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2113	gu_is_byte_eq	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'byte-eq'.
-scripts/pure-gs/gs_unified.gs:2118	gu_be_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (cmp step) for gs_unified 'byte-eq' subcommand.
-scripts/pure-gs/gs_unified.gs:2126	gu_be_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'byte-eq' subcommand.
-scripts/pure-gs/gs_unified.gs:2147	gu_cmd_byte_eq	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'byte-eq' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2182	gu_is_line_count	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'line-count'.
-scripts/pure-gs/gs_unified.gs:2187	gu_lc_scan_step	(acc:int, i:int, b:int) -> int	buf	Helper (scan step) for gs_unified 'line-count' subcommand.
-scripts/pure-gs/gs_unified.gs:2193	gu_lc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'line-count' subcommand.
-scripts/pure-gs/gs_unified.gs:2212	gu_cmd_line_count	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'line-count' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2246	gu_is_tail_bytes	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'tail-bytes'.
-scripts/pure-gs/gs_unified.gs:2252	gu_tb_parse_step	(acc:int, i:int, p:int) -> int	buf	Helper (parse step) for gs_unified 'tail-bytes' subcommand.
-scripts/pure-gs/gs_unified.gs:2259	gu_tb_parse_u64	(p:int) -> int	buf	Helper (parse u64) for gs_unified 'tail-bytes' subcommand.
-scripts/pure-gs/gs_unified.gs:2266	gu_tb_copy_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (copy step) for gs_unified 'tail-bytes' subcommand.
-scripts/pure-gs/gs_unified.gs:2276	gu_tb_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'tail-bytes' subcommand.
-scripts/pure-gs/gs_unified.gs:2295	gu_cmd_tail_bytes	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'tail-bytes' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2350	gu_is_word_count	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'word-count'.
-scripts/pure-gs/gs_unified.gs:2355	gu_wc_is_ws	(ch:int) -> int	-	Check ASCII whitespace byte.
-scripts/pure-gs/gs_unified.gs:2361	gu_wc_scan_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (scan step) for gs_unified 'word-count' subcommand.
-scripts/pure-gs/gs_unified.gs:2378	gu_wc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'word-count' subcommand.
-scripts/pure-gs/gs_unified.gs:2396	gu_cmd_word_count	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'word-count' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2431	gu_is_base64_encode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'base64-encode'.
-scripts/pure-gs/gs_unified.gs:2436	gu_b64_char	(v:int) -> int	-	Encode 6-bit Base64 digit.
-scripts/pure-gs/gs_unified.gs:2445	gu_b64_emit_raw	(b:int, ch:int) -> int	fs_rw, buf	Append a raw Base64 output byte ch to the encode buffer and flush when full.
-scripts/pure-gs/gs_unified.gs:2453	gu_b64_emit_wrap	(b:int, ch:int) -> int	fs_rw, buf	Append a Base64 output byte ch with 76-column line wrapping.
-scripts/pure-gs/gs_unified.gs:2467	gu_b64_emit_triple	(b:int, a0:int, a1:int, a2:int) -> int	fs_rw, buf	Encode a 3-byte input triple (a0, a1, a2) as four Base64 characters.
-scripts/pure-gs/gs_unified.gs:2479	gu_b64_feed_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Feed one input byte into the streaming Base64 encoder state.
-scripts/pure-gs/gs_unified.gs:2502	gu_b64_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and Base64-encode one input chunk into stdout.
-scripts/pure-gs/gs_unified.gs:2525	gu_cmd_base64_encode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'base64-encode' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2580	gu_is_base64_decode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'base64-decode'.
-scripts/pure-gs/gs_unified.gs:2585	gu_b64d_val	(ch:int) -> int	-	Decode Base64 character value.
-scripts/pure-gs/gs_unified.gs:2596	gu_b64d_emit	(b:int, byte_v:int) -> int	fs_rw, buf	Append one decoded byte byte_v to the Base64 decode output buffer.
-scripts/pure-gs/gs_unified.gs:2604	gu_b64d_flush_q	(b:int) -> int	fs_rw, buf	Decode and flush the buffered 4-character Base64 quantum.
-scripts/pure-gs/gs_unified.gs:2633	gu_b64d_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Feed one input byte into the streaming Base64 decoder state.
-scripts/pure-gs/gs_unified.gs:2659	gu_b64d_chunk	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and Base64-decode one input chunk into stdout.
-scripts/pure-gs/gs_unified.gs:2681	gu_cmd_base64_decode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'base64-decode' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2710	gu_is_hex_encode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hex-encode'.
-scripts/pure-gs/gs_unified.gs:2715	gu_hex_nib	(v:int) -> int	-	Decode ASCII hex nibble.
-scripts/pure-gs/gs_unified.gs:2720	gu_hexe_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Encode one input byte as two lowercase hexadecimal characters.
-scripts/pure-gs/gs_unified.gs:2727	gu_hexe_chunk	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and hex-encode one input chunk into stdout.
-scripts/pure-gs/gs_unified.gs:2744	gu_cmd_hex_encode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'hex-encode' CLI subcommand in gs_unified.
-scripts/pure-gs/gs_unified.gs:2771	gu_cmd_route	(ac:int) -> int	fs_rw, buf	Dispatch the gs_unified CLI subcommand from argv[1] to the matching command handler.
-scripts/pure-gs/gs_unified.gs:2815	gu_cmd_help	(rc:int) -> int	fs_rw, buf	Write gs_unified CLI usage help text and return exit code rc.
-scripts/pure-gs/gs_unified.gs:2820	main	(x:int) -> int	fs_ro, fs_rw, mmap	Program entrypoint: allocate runtime state and route gs_unified CLI invocation.
+scripts/pure-gs/gs_unified.gs:21	gu_stderr_fd	() -> int	pure	Returns stderr fd (2) for structured continuation and diagnostic writes.
+scripts/pure-gs/gs_unified.gs:24	gu_cstr_len_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for cstr len step.
+scripts/pure-gs/gs_unified.gs:28	gu_cstr_len	(p:int) -> int	buf	Internal gs_unified helper for cstr len.
+scripts/pure-gs/gs_unified.gs:32	gu_copy_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for copy step.
+scripts/pure-gs/gs_unified.gs:39	gu_copy	(b:int, dst:int, src:int, len:int) -> int	buf	Internal gs_unified helper for copy.
+scripts/pure-gs/gs_unified.gs:44	gu_append_cstr	(b:int, dst:int, off:int, s:int) -> int	buf	Internal gs_unified helper for append cstr.
+scripts/pure-gs/gs_unified.gs:51	gu_lower	(ch:int) -> int	buf	Internal gs_unified helper for lower.
+scripts/pure-gs/gs_unified.gs:55	gu_emit_dyn	(fd:int, s:int) -> int	fs_rw, buf	Internal gs_unified helper for emit dyn.
+scripts/pure-gs/gs_unified.gs:60	gu_emit_u64_rev_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Internal gs_unified helper for emit u64 rev step.
+scripts/pure-gs/gs_unified.gs:66	gu_emit_u64	(fd:int, b:int, v:int) -> int	fs_rw, buf	Internal gs_unified helper for emit u64.
+scripts/pure-gs/gs_unified.gs:75	gu_is_hex	(ch:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hex'.
+scripts/pure-gs/gs_unified.gs:79	gu_check_hex64_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for check hex64 step.
+scripts/pure-gs/gs_unified.gs:83	gu_hex_eq_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for hex eq step.
+scripts/pure-gs/gs_unified.gs:90	gu_put_slash	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put slash.
+scripts/pure-gs/gs_unified.gs:96	gu_put_lit_abc	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put lit abc.
+scripts/pure-gs/gs_unified.gs:104	gu_put_str_seed	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str seed.
+scripts/pure-gs/gs_unified.gs:110	gu_put_str_stages	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str stages.
+scripts/pure-gs/gs_unified.gs:116	gu_put_str_sums	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str sums.
+scripts/pure-gs/gs_unified.gs:122	gu_put_str_arena	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str arena.
+scripts/pure-gs/gs_unified.gs:128	gu_put_str_scripts_gs	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put str scripts gs.
+scripts/pure-gs/gs_unified.gs:134	gu_put_dot	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put dot.
+scripts/pure-gs/gs_unified.gs:139	gu_eq_sha_abc	(p:int) -> int	buf	Internal gs_unified helper for eq sha abc.
+scripts/pure-gs/gs_unified.gs:143	gu_eq_sha_empty	(p:int) -> int	buf	Internal gs_unified helper for eq sha empty.
+scripts/pure-gs/gs_unified.gs:147	gu_is_help	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'help'.
+scripts/pure-gs/gs_unified.gs:153	gu_is_selftest	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'selftest'.
+scripts/pure-gs/gs_unified.gs:157	gu_is_sha256	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'sha256'.
+scripts/pure-gs/gs_unified.gs:161	gu_is_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'verify'.
+scripts/pure-gs/gs_unified.gs:165	gu_is_doctor	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'doctor'.
+scripts/pure-gs/gs_unified.gs:169	gu_is_route	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'route'.
+scripts/pure-gs/gs_unified.gs:173	gu_is_build	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'build'.
+scripts/pure-gs/gs_unified.gs:176	gu_is_run	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'run'.
+scripts/pure-gs/gs_unified.gs:179	gu_is_test	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'test'.
+scripts/pure-gs/gs_unified.gs:182	gu_is_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'check'.
+scripts/pure-gs/gs_unified.gs:185	gu_is_land	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'land'.
+scripts/pure-gs/gs_unified.gs:188	gu_is_query	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'query'.
+scripts/pure-gs/gs_unified.gs:191	gu_is_mcp	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'mcp'.
+scripts/pure-gs/gs_unified.gs:196	gu_sha256_file	(b:int, path_ptr:int) -> int	fs_ro, buf	Internal gs_unified helper for sha256 file.
+scripts/pure-gs/gs_unified.gs:199	gu_exists_ro	(path_ptr:int) -> int	fs_ro, buf	Internal gs_unified helper for exists ro.
+scripts/pure-gs/gs_unified.gs:205	gu_verify_line_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Internal gs_unified helper for verify line step.
+scripts/pure-gs/gs_unified.gs:252	gu_verify_manifest	(b:int, dir_ptr:int, manifest_ptr:int) -> int	fs_ro, fs_rw, buf	Internal gs_unified helper for verify manifest.
+scripts/pure-gs/gs_unified.gs:266	gu_selftest	(b:int) -> int	fs_rw, buf	Internal gs_unified helper for selftest.
+scripts/pure-gs/gs_unified.gs:286	gu_cmd_sha256	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'sha256' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:307	gu_cmd_doctor	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'doctor' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:354	gu_is_precommit	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'precommit'.
+scripts/pure-gs/gs_unified.gs:359	gu_ends_with_2	(mb:int, pos:int, len:int, c0:int, c1:int) -> int	buf	Internal gs_unified helper for ends with 2.
+scripts/pure-gs/gs_unified.gs:363	gu_ends_with_3	(mb:int, pos:int, len:int, c0:int, c1:int, c2:int) -> int	buf	Internal gs_unified helper for ends with 3.
+scripts/pure-gs/gs_unified.gs:367	gu_ends_with_4	(mb:int, pos:int, len:int, w4:int) -> int	buf	Internal gs_unified helper for ends with 4.
+scripts/pure-gs/gs_unified.gs:371	gu_is_forbidden_ext	(mb:int, pos:int, len:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'forbidden-ext'.
+scripts/pure-gs/gs_unified.gs:378	gu_is_std_gate_gs	(mb:int, pos:int, len:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'std-gate-gs'.
+scripts/pure-gs/gs_unified.gs:382	gu_pc_added_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (added step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:409	gu_pc_elf_step	(acc:int, i:int, b:int) -> int	buf	Helper (elf step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:424	gu_cmd_precommit	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'precommit' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:484	gu_is_audit_elf	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'audit-elf'.
+scripts/pure-gs/gs_unified.gs:489	gu_is_audit_tree	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'audit-tree'.
+scripts/pure-gs/gs_unified.gs:494	gu_rd_u16_le	(p:int, off:int) -> int	buf	Internal gs_unified helper for rd u16 le.
+scripts/pure-gs/gs_unified.gs:498	gu_ae_ph_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for ae ph step.
+scripts/pure-gs/gs_unified.gs:514	gu_cmd_audit_elf	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'audit-elf' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:578	gu_at_flush_line	(vctx:int) -> int	buf	Internal gs_unified helper for at flush line.
+scripts/pure-gs/gs_unified.gs:598	gu_at_byte_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for at byte step.
+scripts/pure-gs/gs_unified.gs:615	gu_at_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Internal gs_unified helper for at chunk step.
+scripts/pure-gs/gs_unified.gs:631	gu_cmd_audit_tree	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'audit-tree' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:676	gu_is_target_route	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'target-route'.
+scripts/pure-gs/gs_unified.gs:681	gu_is_ci_stats	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'ci-stats'.
+scripts/pure-gs/gs_unified.gs:686	gu_eq_selftest2	(p:int) -> int	buf	Internal gs_unified helper for eq selftest2.
+scripts/pure-gs/gs_unified.gs:691	gu_eq_matrix	(p:int) -> int	buf	Internal gs_unified helper for eq matrix.
+scripts/pure-gs/gs_unified.gs:696	gu_eq_route_kw	(p:int) -> int	buf	Internal gs_unified helper for eq route kw.
+scripts/pure-gs/gs_unified.gs:701	gu_eq_t_x86	(p:int) -> int	buf	Internal gs_unified helper for eq t x86.
+scripts/pure-gs/gs_unified.gs:706	gu_eq_t_arm	(p:int) -> int	buf	Internal gs_unified helper for eq t arm.
+scripts/pure-gs/gs_unified.gs:711	gu_eq_t_wasm	(p:int) -> int	buf	Internal gs_unified helper for eq t wasm.
+scripts/pure-gs/gs_unified.gs:716	gu_tcr_tid	(p:int) -> int	buf	Internal gs_unified helper for tcr tid.
+scripts/pure-gs/gs_unified.gs:722	gu_tcr_caps	(tid:int) -> int	buf	Internal gs_unified helper for tcr caps.
+scripts/pure-gs/gs_unified.gs:726	gu_parse_u64_step	(acc:int, i:int, p:int) -> int	buf	Internal gs_unified helper for parse u64 step.
+scripts/pure-gs/gs_unified.gs:734	gu_parse_u64	(p:int) -> int	buf	Internal gs_unified helper for parse u64.
+scripts/pure-gs/gs_unified.gs:739	gu_tcr_check	(tid:int, req:int) -> int	buf	Internal gs_unified helper for tcr check.
+scripts/pure-gs/gs_unified.gs:743	gu_cmd_target_route	(b:int, ac:int) -> int	fs_rw, buf	Execute the 'target-route' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:812	gu_eq_opt_stats	(p:int) -> int	buf	Internal gs_unified helper for eq opt stats.
+scripts/pure-gs/gs_unified.gs:817	gu_put_default_cat	(dst:int, off:int) -> int	buf	Internal gs_unified helper for put default cat.
+scripts/pure-gs/gs_unified.gs:823	gu_cs_match_17_mand	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 17 mand.
+scripts/pure-gs/gs_unified.gs:835	gu_cs_match_19_up	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 19 up.
+scripts/pure-gs/gs_unified.gs:848	gu_cs_match_16_exec	(w:int, end:int) -> int	buf	Internal gs_unified helper for cs match 16 exec.
+scripts/pure-gs/gs_unified.gs:857	gu_cs_byte_step	(acc:int, i:int, b:int) -> int	buf	Internal gs_unified helper for cs byte step.
+scripts/pure-gs/gs_unified.gs:877	gu_cs_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Internal gs_unified helper for cs chunk step.
+scripts/pure-gs/gs_unified.gs:893	gu_cmd_ci_stats	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'ci-stats' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:937	gu_is_passport_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'passport-check'.
+scripts/pure-gs/gs_unified.gs:942	gu_put_default_passports	(buf:int, off:int) -> int	buf	Internal gs_unified helper for put default passports.
+scripts/pure-gs/gs_unified.gs:948	gu_pc_match_path_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match path key) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:953	gu_pc_match_bytes_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match bytes key) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:960	gu_pc_match_sha_key	(lb:int, pos:int, llen:int) -> int	buf	Helper (match sha key) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:965	gu_pc_u64_step	(acc:int, i:int, b:int) -> int	buf	Helper (u64 step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:982	gu_pc_path_step	(acc:int, i:int, b:int) -> int	buf	Helper (path step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1006	gu_pc_sha_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (sha cmp step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1012	gu_pc_scan_step	(acc:int, i:int, b:int) -> int	buf	Helper (scan step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1047	gu_pc_process_line	(b:int, llen:int) -> int	fs_ro, buf	Helper (process line) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1070	gu_pc_byte_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (byte step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1097	gu_pc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'passport-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1117	gu_cmd_passport_check	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'passport-check' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1180	gu_is_catalog_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'catalog-verify'.
+scripts/pure-gs/gs_unified.gs:1184	gu_cv_m_schema	(w:int, end:int) -> int	buf	Match the JSON key '"schema"' while scanning a catalog entry.
+scripts/pure-gs/gs_unified.gs:1188	gu_cv_m_checks	(w:int, end:int) -> int	buf	Match the JSON key '"checks"' while scanning a catalog entry.
+scripts/pure-gs/gs_unified.gs:1192	gu_cv_m_id	(w:int, end:int) -> int	buf	Match the JSON key '"id"' while scanning a catalog entry.
+scripts/pure-gs/gs_unified.gs:1196	gu_cv_m_mand	(w:int, end:int) -> int	buf	Match the JSON key '"mandatory"' while scanning a catalog entry.
+scripts/pure-gs/gs_unified.gs:1200	gu_cv_m_mand_c	(w:int, end:int) -> int	buf	Match the compact mandatory flag field while scanning a catalog entry.
+scripts/pure-gs/gs_unified.gs:1204	gu_cv_is_ws	(ch:int) -> int	buf	Return 1 if byte ch is ASCII whitespace (space, tab, CR, or LF).
+scripts/pure-gs/gs_unified.gs:1208	gu_cv_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'catalog-verify' subcommand.
+scripts/pure-gs/gs_unified.gs:1258	gu_cv_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'catalog-verify' subcommand.
+scripts/pure-gs/gs_unified.gs:1276	gu_cmd_catalog_verify	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'catalog-verify' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1353	gu_is_sha256_verify	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'sha256-verify'.
+scripts/pure-gs/gs_unified.gs:1357	gu_cmd_sha256_verify	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'sha256-verify' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1376	gu_is_manifest_check	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'manifest-check'.
+scripts/pure-gs/gs_unified.gs:1380	gu_put_default_man	(p:int, o:int) -> int	buf	Write the default manifest path into buffer p at offset o.
+scripts/pure-gs/gs_unified.gs:1385	gu_mc_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'manifest-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1426	gu_mc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'manifest-check' subcommand.
+scripts/pure-gs/gs_unified.gs:1443	gu_cmd_manifest_check	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'manifest-check' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1521	gu_is_hash_file	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hash-file'.
+scripts/pure-gs/gs_unified.gs:1525	gu_cmd_hash_file	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'hash-file' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1557	gu_is_passport_list	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'passport-list'.
+scripts/pure-gs/gs_unified.gs:1562	gu_pl_process_line	(b:int, llen:int) -> int	fs_rw, buf	Helper (process line) for gs_unified 'passport-list' subcommand.
+scripts/pure-gs/gs_unified.gs:1586	gu_pl_byte_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (byte step) for gs_unified 'passport-list' subcommand.
+scripts/pure-gs/gs_unified.gs:1613	gu_pl_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'passport-list' subcommand.
+scripts/pure-gs/gs_unified.gs:1633	gu_cmd_passport_list	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'passport-list' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1689	gu_is_diff_summary	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'diff-summary'.
+scripts/pure-gs/gs_unified.gs:1698	gu_ds_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (cmp step) for gs_unified 'diff-summary' subcommand.
+scripts/pure-gs/gs_unified.gs:1714	gu_ds_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'diff-summary' subcommand.
+scripts/pure-gs/gs_unified.gs:1748	gu_cmd_diff_summary	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'diff-summary' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1819	gu_is_file_stats	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'file-stats'.
+scripts/pure-gs/gs_unified.gs:1827	gu_fs_byte_step	(acc:int, i:int, b:int) -> int	buf	Helper (byte step) for gs_unified 'file-stats' subcommand.
+scripts/pure-gs/gs_unified.gs:1847	gu_fs_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, buf	Helper (chunk step) for gs_unified 'file-stats' subcommand.
+scripts/pure-gs/gs_unified.gs:1866	gu_cmd_file_stats	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'file-stats' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1916	gu_is_head_bytes	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'head-bytes'.
+scripts/pure-gs/gs_unified.gs:1921	gu_is_digits_step	(acc:int, i:int, p:int) -> int	buf	Advance decimal digit validation over string p by one byte.
+scripts/pure-gs/gs_unified.gs:1928	gu_is_u64_str	(p:int) -> int	buf	Return 1 if NUL-terminated string p contains only ASCII decimal digits.
+scripts/pure-gs/gs_unified.gs:1935	gu_hb_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'head-bytes' subcommand.
+scripts/pure-gs/gs_unified.gs:1958	gu_cmd_head_bytes	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'head-bytes' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:1994	gu_is_cat_file	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'cat-file'.
+scripts/pure-gs/gs_unified.gs:2001	gu_cf_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'cat-file' subcommand.
+scripts/pure-gs/gs_unified.gs:2019	gu_cmd_cat_file	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'cat-file' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2052	gu_is_file_size	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'file-size'.
+scripts/pure-gs/gs_unified.gs:2059	gu_fz_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'file-size' subcommand.
+scripts/pure-gs/gs_unified.gs:2078	gu_cmd_file_size	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'file-size' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2116	gu_is_byte_eq	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'byte-eq'.
+scripts/pure-gs/gs_unified.gs:2121	gu_be_cmp_step	(acc:int, i:int, b:int) -> int	buf	Helper (cmp step) for gs_unified 'byte-eq' subcommand.
+scripts/pure-gs/gs_unified.gs:2129	gu_be_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'byte-eq' subcommand.
+scripts/pure-gs/gs_unified.gs:2150	gu_cmd_byte_eq	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'byte-eq' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2185	gu_is_line_count	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'line-count'.
+scripts/pure-gs/gs_unified.gs:2190	gu_lc_scan_step	(acc:int, i:int, b:int) -> int	buf	Helper (scan step) for gs_unified 'line-count' subcommand.
+scripts/pure-gs/gs_unified.gs:2196	gu_lc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'line-count' subcommand.
+scripts/pure-gs/gs_unified.gs:2215	gu_cmd_line_count	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'line-count' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2249	gu_is_tail_bytes	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'tail-bytes'.
+scripts/pure-gs/gs_unified.gs:2255	gu_tb_parse_step	(acc:int, i:int, p:int) -> int	buf	Helper (parse step) for gs_unified 'tail-bytes' subcommand.
+scripts/pure-gs/gs_unified.gs:2262	gu_tb_parse_u64	(p:int) -> int	buf	Helper (parse u64) for gs_unified 'tail-bytes' subcommand.
+scripts/pure-gs/gs_unified.gs:2269	gu_tb_copy_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (copy step) for gs_unified 'tail-bytes' subcommand.
+scripts/pure-gs/gs_unified.gs:2279	gu_tb_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'tail-bytes' subcommand.
+scripts/pure-gs/gs_unified.gs:2298	gu_cmd_tail_bytes	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'tail-bytes' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2353	gu_is_word_count	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'word-count'.
+scripts/pure-gs/gs_unified.gs:2358	gu_wc_is_ws	(ch:int) -> int	-	Check ASCII whitespace byte.
+scripts/pure-gs/gs_unified.gs:2364	gu_wc_scan_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Helper (scan step) for gs_unified 'word-count' subcommand.
+scripts/pure-gs/gs_unified.gs:2381	gu_wc_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Helper (chunk step) for gs_unified 'word-count' subcommand.
+scripts/pure-gs/gs_unified.gs:2399	gu_cmd_word_count	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'word-count' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2434	gu_is_base64_encode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'base64-encode'.
+scripts/pure-gs/gs_unified.gs:2439	gu_b64_char	(v:int) -> int	-	Encode 6-bit Base64 digit.
+scripts/pure-gs/gs_unified.gs:2448	gu_b64_emit_raw	(b:int, ch:int) -> int	fs_rw, buf	Append a raw Base64 output byte ch to the encode buffer and flush when full.
+scripts/pure-gs/gs_unified.gs:2456	gu_b64_emit_wrap	(b:int, ch:int) -> int	fs_rw, buf	Append a Base64 output byte ch with 76-column line wrapping.
+scripts/pure-gs/gs_unified.gs:2470	gu_b64_emit_triple	(b:int, a0:int, a1:int, a2:int) -> int	fs_rw, buf	Encode a 3-byte input triple (a0, a1, a2) as four Base64 characters.
+scripts/pure-gs/gs_unified.gs:2482	gu_b64_feed_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Feed one input byte into the streaming Base64 encoder state.
+scripts/pure-gs/gs_unified.gs:2505	gu_b64_chunk_step	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and Base64-encode one input chunk into stdout.
+scripts/pure-gs/gs_unified.gs:2528	gu_cmd_base64_encode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'base64-encode' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2583	gu_is_base64_decode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'base64-decode'.
+scripts/pure-gs/gs_unified.gs:2588	gu_b64d_val	(ch:int) -> int	-	Decode Base64 character value.
+scripts/pure-gs/gs_unified.gs:2599	gu_b64d_emit	(b:int, byte_v:int) -> int	fs_rw, buf	Append one decoded byte byte_v to the Base64 decode output buffer.
+scripts/pure-gs/gs_unified.gs:2607	gu_b64d_flush_q	(b:int) -> int	fs_rw, buf	Decode and flush the buffered 4-character Base64 quantum.
+scripts/pure-gs/gs_unified.gs:2636	gu_b64d_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Feed one input byte into the streaming Base64 decoder state.
+scripts/pure-gs/gs_unified.gs:2662	gu_b64d_chunk	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and Base64-decode one input chunk into stdout.
+scripts/pure-gs/gs_unified.gs:2684	gu_cmd_base64_decode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'base64-decode' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2713	gu_is_hex_encode	(p:int) -> int	buf	Return 1 if CLI argument string p matches subcommand 'hex-encode'.
+scripts/pure-gs/gs_unified.gs:2718	gu_hex_nib	(v:int) -> int	-	Decode ASCII hex nibble.
+scripts/pure-gs/gs_unified.gs:2723	gu_hexe_step	(acc:int, i:int, b:int) -> int	fs_rw, buf	Encode one input byte as two lowercase hexadecimal characters.
+scripts/pure-gs/gs_unified.gs:2730	gu_hexe_chunk	(acc:int, i:int, b:int) -> int	fs_ro, fs_rw, buf	Read and hex-encode one input chunk into stdout.
+scripts/pure-gs/gs_unified.gs:2747	gu_cmd_hex_encode	(b:int, ac:int) -> int	fs_ro, fs_rw, buf	Execute the 'hex-encode' CLI subcommand in gs_unified.
+scripts/pure-gs/gs_unified.gs:2774	gu_cmd_route	(ac:int) -> int	fs_rw, buf	Dispatch the gs_unified CLI subcommand from argv[1] to the matching command handler.
+scripts/pure-gs/gs_unified.gs:2818	gu_cmd_help	(rc:int) -> int	fs_rw, buf	Write gs_unified CLI usage help text and return exit code rc.
+scripts/pure-gs/gs_unified.gs:2823	main	(x:int) -> int	fs_ro, fs_rw, mmap	Program entrypoint: allocate runtime state and route gs_unified CLI invocation.
 scripts/pure-gs/gs_verify_std_imports.gs:29	init_w_0	(p:int) -> int	buf	Populate embedded constant pool chunk init_w_0 at bytes 0..64 of buffer p.
 scripts/pure-gs/gs_verify_std_imports.gs:31	init_w_1	(p:int) -> int	buf	Populate embedded constant pool chunk init_w_1 at bytes 64..128 of buffer p.
 scripts/pure-gs/gs_verify_std_imports.gs:33	init_w_2	(p:int) -> int	buf	Populate embedded constant pool chunk init_w_2 at bytes 128..192 of buffer p.
@@ -10565,87 +10566,89 @@ scripts/zero-libc-generators/gs_verify_all_trees_master.gs:165	w22_gs_verify_all
 scripts/zero-libc-generators/gs_verify_all_trees_master.gs:170	close_and_verify	(rfd:int, dfd:int, b:int) -> int	openat, read, write, close, buf, exit_group	Close parent fd and run manifest verification on target dir_fd.
 scripts/zero-libc-generators/gs_verify_all_trees_master.gs:176	w22_gs_verify_all_trees_master_91294f_run_root	(rfd:int, b:int) -> int	openat, read, write, close, buf, exit_group	Run master tree verification rooted at rfd.
 scripts/zero-libc-generators/gs_verify_all_trees_master.gs:181	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point dispatching SHA-256 CLI or master tree verification.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:37	w22_gs_verify_apps_manifest_666a1d_ph_check_step	(acc:int, i:int, b:int) -> int	buf	Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:46	w22_gs_verify_apps_manifest_666a1d_do_check_elf	(b:int, path:int) -> int	openat, read, close, buf, write, exit_group	Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:75	w22_gs_verify_apps_manifest_666a1d_trim_slash_len	(p:int, len:int) -> int	buf	Trim a trailing `/` from path `p` when its length exceeds 1.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:80	w22_gs_verify_apps_manifest_666a1d_join_into	(dst:int, a:int, b:int) -> int	buf	Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:94	file_size_reg	(b:int, path:int) -> int	openat, read, close, buf	Return the regular-file byte size of `path` via `openat`/`fstat`, or -1 on error.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:105	w22_gs_verify_apps_manifest_666a1d_read_json_file	(b:int, path:int, dst_off:int, max_sz:int) -> int	openat, read, close, buf	Read up to `max_sz` bytes from JSON file `path` into `b + dst_off`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:119	ends_with_3	(p:int, n:int, c0:int, c1:int, c2:int) -> int	buf	Return 1 if slice `(p, n)` ends with the 3-byte suffix `(c0, c1, c2)`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:124	ends_with_4	(p:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if slice `(p, n)` ends with the 4-byte suffix `(c0, c1, c2, c3)`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:130	w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step	(acc:int, i:int, p:int) -> int	buf	Scan filename `p` for an `.mcpbackup` substring marker.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:137	is_forbidden_name	(p:int) -> int	buf	Return 1 if filename `p` has a forbidden extension or backup marker.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:149	w22_gs_verify_apps_manifest_666a1d_dent_walk_step	(acc:int, i:int, b:int) -> int	buf	Inspect one `getdents64` directory entry in `b` for forbidden filenames.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:164	w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, close, buf	Read one chunk of directory entries from the open fd in `b` and walk it for forbidden files.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:177	scan_forbidden_dir	(b:int, dir:int) -> int	openat, getdents64, close, buf	Open directory `dir` and scan its entries for forbidden filenames.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:189	jp_ws_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON parser cursor in `b` past one whitespace character if present.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:197	jp_ws	(b:int) -> int	buf	Skip leading ASCII whitespace in the JSON input buffer stored in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:206	jp_str_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Parse one byte or escape sequence of a JSON string token into the optional destination buffer.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:244	jp_str	(b:int, dst_off:int, cap:int) -> int	buf	Parse a JSON quoted string from `b`, copying up to `cap` bytes to `b + dst_off` when nonzero.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:263	jp_digits_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Consume one ASCII decimal digit into the JSON integer accumulator in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:273	jp_int	(b:int) -> int	buf, fs_ro, fs_rw	Parse a JSON integer value at the current cursor position in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:293	jp_num_skip	(b:int) -> int	buf, fs_ro, fs_rw	Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:320	jp_lit_eq	(b:int, pos:int, w4:int, n:int) -> int	buf	Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:329	jp_val_after	(b:int) -> int	buf	Advance the JSON skip-parser state machine after finishing a value token.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:354	jp_skip_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Process one step of the iterative JSON value skipper in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:404	jp_skip	(b:int) -> int	buf	Skip an arbitrary JSON value (object, array, string, number, or literal) in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:413	key_is_4	(b:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if the parsed 4-byte JSON key in `b + 11280` equals `(c0, c1, c2, c3)`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:419	key_is_schemaVersion	(b:int) -> int	buf	Return 1 if the current JSON key equals `schemaVersion`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:425	key_is_s1_s5_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `s1_s5_bytes`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:431	key_is_launcher_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `launcher_bytes`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:437	key_is_entry_fn	(b:int) -> int	buf	Return 1 if the current JSON key equals `entry_fn`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:443	key_is_source_sha256	(b:int) -> int	buf	Return 1 if the current JSON key equals `source_sha256`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:449	key_is_scalars	(b:int) -> int	buf	Return 1 if the current JSON key equals `scalars`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:455	key_is_source_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `source_bytes`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:461	w22_gs_verify_apps_manifest_666a1d_is_hex64_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Verify that character `i` of the parsed SHA-256 string in `b` is a valid hex digit.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:466	bad_app_name_step	(acc:int, i:int, b:int) -> int	buf	Check character `i` of the app name buffer for disallowed `/` or `..` path sequences.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:472	app_field_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Parse and validate one key/value field inside an app manifest entry object.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:506	validate_app_entry	(b:int) -> int	openat, getdents64, read, close, buf	Validate one app entry object inside the manifest `apps` array and verify its source file.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:544	apps_arr_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Process one element of the manifest `apps` array inside `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:561	top_field_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Parse and dispatch one top-level key/value field of the apps manifest JSON object.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:601	w22_gs_verify_apps_manifest_666a1d_emit_summary	(b:int) -> int	write, exit_group, buf	Emit the final apps manifest verification summary line from state in `b`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:632	w22_gs_verify_apps_manifest_666a1d_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Load and verify the apps manifest and directory hygiene under repository root `root`.
-scripts/zero-libc-generators/gs_verify_apps_manifest.gs:673	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:40	w22_gs_verify_examples_manifests_69f776_ph_check_step	(acc:int, i:int, b:int) -> int	buf	Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:48	w22_gs_verify_examples_manifests_69f776_do_check_elf	(b:int, path:int) -> int	openat, read, close, buf, write, exit_group	Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:76	w22_gs_verify_examples_manifests_69f776_trim_slash_len	(p:int, len:int) -> int	buf	Trim a trailing `/` from path `p` when its length exceeds 1.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:81	w22_gs_verify_examples_manifests_69f776_join_into	(dst:int, a:int, b:int) -> int	buf	Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:95	w22_gs_verify_examples_manifests_69f776_path_exists	(b:int, path:int) -> int	openat, read, close, buf	Return 1 if the file or path at `path` can be opened read-only via `openat`, else 0.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:106	w22_gs_verify_examples_manifests_69f776_read_json_file	(b:int, path:int, dst_off:int) -> int	openat, read, close, buf	Read a JSON file at `path` into `b + dst_off` and return its byte length or -1 on error.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:121	w22_gs_verify_examples_manifests_69f776_j_ws_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON cursor in `b` past one ASCII whitespace byte if present.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:130	j_ws	(b:int) -> int	buf	Skip leading ASCII whitespace in the JSON input buffer referenced by `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:137	w22_gs_verify_examples_manifests_69f776_j_str_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance past one byte or escape sequence of a JSON string token in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:164	j_str_skip	(b:int) -> int	buf	Skip over a quoted JSON string token starting at the current cursor in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:175	j_digits_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON cursor in `b` past one ASCII decimal digit.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:184	j_num_skip	(b:int) -> int	buf, fs_ro, fs_rw	Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:209	j_lit_eq	(b:int, pos:int, w4:int, n:int) -> int	buf	Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:218	j_val_after	(b:int) -> int	buf	Advance the JSON skip-parser state stack after completing a value token.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:247	j_skip_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Process one step of the iterative JSON value skipper in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:297	j_skip_val	(b:int) -> int	buf	Skip one arbitrary JSON value at the current cursor position in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:305	json_is_valid_object	(b:int, buf_off:int, len:int) -> int	buf	Validate that the JSON slice at `(b + buf_off, len)` parses as a well-formed JSON object.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:321	obj_find_key_in_main	(b:int, obj_s:int, obj_e:int) -> int	buf	[verify manifests] Find top-level key from b+12048 inside b+262144+obj_s..obj_e via canonical std/codec_json.gs. Sets val_start (b+8592) and
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:345	span_to_sbuf	(b:int, vs:int, ve:int) -> int	buf	Copy the unquoted interior of JSON string span `[vs, ve)` into the scratch buffer in `b`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:355	set_key_schema	(b:int) -> int	buf	Write the NUL-terminated key literal `schema` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:360	set_key_documentation	(b:int) -> int	buf	Write the NUL-terminated key literal `documentation` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:367	set_key_target	(b:int) -> int	buf	Write the NUL-terminated key literal `target` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:372	set_key_contracts	(b:int) -> int	buf	Write the NUL-terminated key literal `contracts` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:379	set_key_specification	(b:int) -> int	buf	Write the NUL-terminated key literal `specification` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:386	set_key_bindings	(b:int) -> int	buf	Write the NUL-terminated key literal `bindings` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:392	set_key_components	(b:int) -> int	buf	Write the NUL-terminated key literal `components` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:399	set_key_manifest	(b:int) -> int	buf	Write the NUL-terminated key literal `manifest` into key buffer `b + 12048`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:405	starts_gs_code_slash	(b:int) -> int	buf	Return 1 if the staged path buffer `b + 11280` begins with `gs-code/`.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:410	doc_name_chars_step	(acc:int, i:int, b:int) -> int	buf	Validate that character `i` of the documentation directory name in `b + 11792` is allowed.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:417	valid_doc_dir_name	(b:int) -> int	buf	Return 1 if the staged documentation directory name in `b + 11792` is non-empty and safe.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:427	fail_pfx	(b:int) -> int	write, buf	Increment the failure counter in `b + 8520` and emit the `FAIL ` prefix to stdout.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:436	check_sub_json_obj	(b:int) -> int	openat, read, close, write, buf	Join the relative path in `b + 11280` under root and verify it contains a valid JSON object.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:443	comp_item_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Validate one entry object inside the manifest `components` array.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:476	validate_contracts	(b:int, vs:int, ve:int) -> int	openat, read, close, write, buf	Validate all contract entries within the JSON span `[vs, ve)` of a manifest.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:495	validate_manifest	(b:int) -> int	openat, read, close, write, buf	Load and validate one example manifest JSON file and its referenced sub-documents.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:538	w22_gs_verify_examples_manifests_69f776_dent_walk_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Inspect one `getdents64` directory entry in `b` during example directory scanning.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:562	scan_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Read one chunk of `getdents64` entries from the open directory fd in `b` and process them.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:574	w22_gs_verify_examples_manifests_69f776_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Verify all example manifests under repository root `root` and print the summary.
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:613	ve_selftest	(b:int) -> int	write, buf, exit_group	[verify manifests] Run permanent JSON regression selftests (top-level, escaped quote, nested object, missing key).
-scripts/zero-libc-generators/gs_verify_examples_manifests.gs:629	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:36	vam_stderr_fd	() -> int	pure	Returns stderr fd (2) for structured JSON error diagnostics.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:40	w22_gs_verify_apps_manifest_666a1d_ph_check_step	(acc:int, i:int, b:int) -> int	buf	Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:49	w22_gs_verify_apps_manifest_666a1d_do_check_elf	(b:int, path:int) -> int	openat, read, close, buf, write, exit_group	Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:78	w22_gs_verify_apps_manifest_666a1d_trim_slash_len	(p:int, len:int) -> int	buf	Trim a trailing `/` from path `p` when its length exceeds 1.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:83	w22_gs_verify_apps_manifest_666a1d_join_into	(dst:int, a:int, b:int) -> int	buf	Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:97	file_size_reg	(b:int, path:int) -> int	openat, read, close, buf	Return the regular-file byte size of `path` via `openat`/`fstat`, or -1 on error.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:108	w22_gs_verify_apps_manifest_666a1d_read_json_file	(b:int, path:int, dst_off:int, max_sz:int) -> int	openat, read, close, buf	Read up to `max_sz` bytes from JSON file `path` into `b + dst_off`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:122	ends_with_3	(p:int, n:int, c0:int, c1:int, c2:int) -> int	buf	Return 1 if slice `(p, n)` ends with the 3-byte suffix `(c0, c1, c2)`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:127	ends_with_4	(p:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if slice `(p, n)` ends with the 4-byte suffix `(c0, c1, c2, c3)`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:133	w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step	(acc:int, i:int, p:int) -> int	buf	Scan filename `p` for an `.mcpbackup` substring marker.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:140	is_forbidden_name	(p:int) -> int	buf	Return 1 if filename `p` has a forbidden extension or backup marker.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:152	w22_gs_verify_apps_manifest_666a1d_dent_walk_step	(acc:int, i:int, b:int) -> int	buf	Inspect one `getdents64` directory entry in `b` for forbidden filenames.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:167	w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, close, buf	Read one chunk of directory entries from the open fd in `b` and walk it for forbidden files.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:180	scan_forbidden_dir	(b:int, dir:int) -> int	openat, getdents64, close, buf	Open directory `dir` and scan its entries for forbidden filenames.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:192	jp_ws_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON parser cursor in `b` past one whitespace character if present.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:200	jp_ws	(b:int) -> int	buf	Skip leading ASCII whitespace in the JSON input buffer stored in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:209	jp_str_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Parse one byte or escape sequence of a JSON string token into the optional destination buffer.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:247	jp_str	(b:int, dst_off:int, cap:int) -> int	buf	Parse a JSON quoted string from `b`, copying up to `cap` bytes to `b + dst_off` when nonzero.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:266	jp_digits_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Consume one ASCII decimal digit into the JSON integer accumulator in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:276	jp_int	(b:int) -> int	buf, fs_ro, fs_rw	Parse a JSON integer value at the current cursor position in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:296	jp_num_skip	(b:int) -> int	buf, fs_ro, fs_rw	Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:323	jp_lit_eq	(b:int, pos:int, w4:int, n:int) -> int	buf	Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:332	jp_val_after	(b:int) -> int	buf	Advance the JSON skip-parser state machine after finishing a value token.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:357	jp_skip_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Process one step of the iterative JSON value skipper in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:407	jp_skip	(b:int) -> int	buf	Skip an arbitrary JSON value (object, array, string, number, or literal) in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:416	key_is_4	(b:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if the parsed 4-byte JSON key in `b + 11280` equals `(c0, c1, c2, c3)`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:422	key_is_schemaVersion	(b:int) -> int	buf	Return 1 if the current JSON key equals `schemaVersion`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:428	key_is_s1_s5_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `s1_s5_bytes`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:434	key_is_launcher_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `launcher_bytes`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:440	key_is_entry_fn	(b:int) -> int	buf	Return 1 if the current JSON key equals `entry_fn`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:446	key_is_source_sha256	(b:int) -> int	buf	Return 1 if the current JSON key equals `source_sha256`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:452	key_is_scalars	(b:int) -> int	buf	Return 1 if the current JSON key equals `scalars`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:458	key_is_source_bytes	(b:int) -> int	buf	Return 1 if the current JSON key equals `source_bytes`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:464	w22_gs_verify_apps_manifest_666a1d_is_hex64_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Verify that character `i` of the parsed SHA-256 string in `b` is a valid hex digit.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:469	bad_app_name_step	(acc:int, i:int, b:int) -> int	buf	Check character `i` of the app name buffer for disallowed `/` or `..` path sequences.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:475	app_field_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Parse and validate one key/value field inside an app manifest entry object.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:509	validate_app_entry	(b:int) -> int	openat, getdents64, read, close, buf	Validate one app entry object inside the manifest `apps` array and verify its source file.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:547	apps_arr_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Process one element of the manifest `apps` array inside `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:564	top_field_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Parse and dispatch one top-level key/value field of the apps manifest JSON object.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:604	w22_gs_verify_apps_manifest_666a1d_emit_summary	(b:int) -> int	write, exit_group, buf	Emit the final apps manifest verification summary line from state in `b`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:635	w22_gs_verify_apps_manifest_666a1d_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Load and verify the apps manifest and directory hygiene under repository root `root`.
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs:676	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:39	vem_stderr_fd	() -> int	pure	Returns stderr fd (2) for structured JSON error diagnostics.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:43	w22_gs_verify_examples_manifests_69f776_ph_check_step	(acc:int, i:int, b:int) -> int	buf	Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:51	w22_gs_verify_examples_manifests_69f776_do_check_elf	(b:int, path:int) -> int	openat, read, close, buf, write, exit_group	Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:79	w22_gs_verify_examples_manifests_69f776_trim_slash_len	(p:int, len:int) -> int	buf	Trim a trailing `/` from path `p` when its length exceeds 1.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:84	w22_gs_verify_examples_manifests_69f776_join_into	(dst:int, a:int, b:int) -> int	buf	Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:98	w22_gs_verify_examples_manifests_69f776_path_exists	(b:int, path:int) -> int	openat, read, close, buf	Return 1 if the file or path at `path` can be opened read-only via `openat`, else 0.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:109	w22_gs_verify_examples_manifests_69f776_read_json_file	(b:int, path:int, dst_off:int) -> int	openat, read, close, buf	Read a JSON file at `path` into `b + dst_off` and return its byte length or -1 on error.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:124	w22_gs_verify_examples_manifests_69f776_j_ws_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON cursor in `b` past one ASCII whitespace byte if present.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:133	j_ws	(b:int) -> int	buf	Skip leading ASCII whitespace in the JSON input buffer referenced by `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:140	w22_gs_verify_examples_manifests_69f776_j_str_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance past one byte or escape sequence of a JSON string token in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:167	j_str_skip	(b:int) -> int	buf	Skip over a quoted JSON string token starting at the current cursor in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:178	j_digits_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Advance the JSON cursor in `b` past one ASCII decimal digit.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:187	j_num_skip	(b:int) -> int	buf, fs_ro, fs_rw	Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:212	j_lit_eq	(b:int, pos:int, w4:int, n:int) -> int	buf	Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:221	j_val_after	(b:int) -> int	buf	Advance the JSON skip-parser state stack after completing a value token.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:250	j_skip_step	(acc:int, i:int, b:int) -> int	buf, fs_ro, fs_rw	Process one step of the iterative JSON value skipper in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:300	j_skip_val	(b:int) -> int	buf	Skip one arbitrary JSON value at the current cursor position in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:308	json_is_valid_object	(b:int, buf_off:int, len:int) -> int	buf	Validate that the JSON slice at `(b + buf_off, len)` parses as a well-formed JSON object.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:324	obj_find_key_in_main	(b:int, obj_s:int, obj_e:int) -> int	buf	[verify manifests] Find top-level key from b+12048 inside b+262144+obj_s..obj_e via canonical std/codec_json.gs. Sets val_start (b+8592) and
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:348	span_to_sbuf	(b:int, vs:int, ve:int) -> int	buf	Copy the unquoted interior of JSON string span `[vs, ve)` into the scratch buffer in `b`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:358	set_key_schema	(b:int) -> int	buf	Write the NUL-terminated key literal `schema` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:363	set_key_documentation	(b:int) -> int	buf	Write the NUL-terminated key literal `documentation` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:370	set_key_target	(b:int) -> int	buf	Write the NUL-terminated key literal `target` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:375	set_key_contracts	(b:int) -> int	buf	Write the NUL-terminated key literal `contracts` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:382	set_key_specification	(b:int) -> int	buf	Write the NUL-terminated key literal `specification` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:389	set_key_bindings	(b:int) -> int	buf	Write the NUL-terminated key literal `bindings` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:395	set_key_components	(b:int) -> int	buf	Write the NUL-terminated key literal `components` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:402	set_key_manifest	(b:int) -> int	buf	Write the NUL-terminated key literal `manifest` into key buffer `b + 12048`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:408	starts_gs_code_slash	(b:int) -> int	buf	Return 1 if the staged path buffer `b + 11280` begins with `gs-code/`.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:413	doc_name_chars_step	(acc:int, i:int, b:int) -> int	buf	Validate that character `i` of the documentation directory name in `b + 11792` is allowed.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:420	valid_doc_dir_name	(b:int) -> int	buf	Return 1 if the staged documentation directory name in `b + 11792` is non-empty and safe.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:430	fail_pfx	(b:int) -> int	write, buf	Increment the failure counter in `b + 8520` and emit the `FAIL ` prefix to stdout.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:439	check_sub_json_obj	(b:int) -> int	openat, read, close, write, buf	Join the relative path in `b + 11280` under root and verify it contains a valid JSON object.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:446	comp_item_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Validate one entry object inside the manifest `components` array.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:479	validate_contracts	(b:int, vs:int, ve:int) -> int	openat, read, close, write, buf	Validate all contract entries within the JSON span `[vs, ve)` of a manifest.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:498	validate_manifest	(b:int) -> int	openat, read, close, write, buf	Load and validate one example manifest JSON file and its referenced sub-documents.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:541	w22_gs_verify_examples_manifests_69f776_dent_walk_step	(acc:int, i:int, b:int) -> int	openat, read, close, write, buf	Inspect one `getdents64` directory entry in `b` during example directory scanning.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:565	scan_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, write, buf	Read one chunk of `getdents64` entries from the open directory fd in `b` and process them.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:577	w22_gs_verify_examples_manifests_69f776_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Verify all example manifests under repository root `root` and print the summary.
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:616	ve_selftest	(b:int) -> int	write, buf, exit_group	[verify manifests] Run permanent JSON regression selftests (top-level, escaped quote, nested object, missing key).
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs:632	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:19	check_hdr_at	(b:int, sz:int, dst_off:int) -> int	buf	Verify ELF64 header bytes at buffer offset and copy prefix.
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:26	hash_fd_at	(fd:int, b:int, slot:int, is_elf:int) -> int	openat, read, close, buf	Stream-hash file descriptor into slot with optional ELF check.
 scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs:44	cmp_pair_fds	(fa:int, fb:int, b:int, is_elf:int) -> int	openat, read, close, buf	Hash and compare two open file descriptors for byte equality.
@@ -10697,37 +10700,38 @@ scripts/zero-libc-generators/gs_verify_provenance.gs:87	run_verify_sums	(root_fd
 scripts/zero-libc-generators/gs_verify_provenance.gs:112	is_flag_m	(p:int) -> int	-	Return 1 if CLI argument equals the manifest flag.
 scripts/zero-libc-generators/gs_verify_provenance.gs:117	w22_gs_verify_provenance_d2f87d_dispatch_cli	(ac:int, b:int) -> int	openat, read, write, close, buf, exit_group	Parse CLI flags and dispatch SHA-256 or provenance verification.
 scripts/zero-libc-generators/gs_verify_provenance.gs:138	main	(x:int) -> int	openat, read, write, close, mmap, exit_group	Entry point allocating scratch buffer and verifying provenance.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:27	w21_a0ab8f_eq_hex64_step	(acc:int, i:int, p:int) -> int	-	Iteration step comparing one byte pair of two hex64 digests.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:31	eq_hex64	(b:int, exp_off:int) -> int	-	Return 1 if computed digest matches expected 64-char hex string.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:36	ends3	(p:int, c0:int, c1:int, c2:int) -> int	buf	Return 1 if filename ends with the given 3-byte suffix.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:43	ends4	(p:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if filename ends with the given 4-byte suffix.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:49	w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step	(acc:int, i:int, p:int) -> int	-	Iteration step scanning filename for mcpbackup marker.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:56	w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden	(p:int) -> int	buf	Return 1 if filename matches a forbidden artifact pattern.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:68	w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext	(p:int) -> int	buf	Return 1 if filename ends with .elf extension.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:73	w22_gs_verify_runtime_integrity_a0ab8f_inc_u64	(b:int, off:int) -> int	buf	Increment a 64-bit little-endian counter stored in buffer.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:78	w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path	(b:int, path:int) -> int	openat, read, close, buf	Validate file at path as a static zero-libc ELF64 binary.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:101	w21_a0ab8f_stream_hash_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step feeding one read chunk into streaming SHA-256.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:114	w21_a0ab8f_hash_file_path	(b:int, path:int) -> int	openat, read, close, buf	Compute streaming SHA-256 digest of file at path.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:133	check_rt_mod	(b:int, name:int) -> int	openat, read, close, buf	Verify integrity of a single runtime module file.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:146	write_mod_name_0	(p:int) -> int	buf	Write base runtime module filename prefix into buffer.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:152	write_dot_s	(p:int, off:int) -> int	buf	Write .s assembly suffix bytes at buffer offset.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:159	check_all_rt_mods	(b:int) -> int	openat, read, close, buf	Verify presence and integrity of all expected runtime modules.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:180	w21_a0ab8f_find_nl_step	(acc:int, i:int, p:int) -> int	buf	Iteration step locating next newline byte in manifest buffer.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:185	verify_one_sum_line	(b:int, start:int, len:int) -> int	openat, read, close, buf	Parse and verify one SHA256SUMS manifest entry line.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:208	w21_a0ab8f_sums_line_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step processing lines inside SHA256SUMS manifest.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:223	read_sums_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step reading bytes from SHA256SUMS manifest file.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:234	write_sha256sums_name	(p:int) -> int	buf	Write SHA256SUMS manifest filename into buffer.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:242	verify_sums	(b:int) -> int	openat, read, close, buf	Verify all SHA-256 entries listed in the runtime manifest.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:263	handle_dent	(b:int, name:int) -> int	openat, read, close, buf	Inspect one runtime directory entry for forbidden files or ELFs.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:276	w21_a0ab8f_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step parsing a dirent64 record from directory chunk.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:289	w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Iteration step draining one getdents64 chunk from runtime dir.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:302	scan_rt_dir	(b:int) -> int	openat, getdents64, read, close, buf	Scan runtime directory for forbidden files and valid ELFs.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:313	write_rt_rel	(p:int) -> int	buf	Write relative runtime directory path into buffer.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:322	w21_a0ab8f_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Run runtime integrity verification rooted at given path.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:359	w21_a0ab8f_do_check_elf	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Validate single CLI-supplied ELF64 binary path.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:368	w21_a0ab8f_do_sha256	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Compute and print SHA-256 hex digest for CLI file path.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:377	w21_a0ab8f_bad_args	(x:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Emit invalid argument diagnostic and exit non-zero.
-scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:383	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entry point dispatching ELF check, SHA-256, or runtime audit.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:27	vri_stderr_fd	() -> int	pure	Returns stderr fd (2) for structured JSON error diagnostics.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:30	w21_a0ab8f_eq_hex64_step	(acc:int, i:int, p:int) -> int	-	Iteration step comparing one byte pair of two hex64 digests.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:34	eq_hex64	(b:int, exp_off:int) -> int	-	Return 1 if computed digest matches expected 64-char hex string.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:39	ends3	(p:int, c0:int, c1:int, c2:int) -> int	buf	Return 1 if filename ends with the given 3-byte suffix.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:46	ends4	(p:int, c0:int, c1:int, c2:int, c3:int) -> int	buf	Return 1 if filename ends with the given 4-byte suffix.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:52	w22_gs_verify_runtime_integrity_a0ab8f_has_mcpbackup_step	(acc:int, i:int, p:int) -> int	-	Iteration step scanning filename for mcpbackup marker.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:59	w22_gs_verify_runtime_integrity_a0ab8f_is_forbidden	(p:int) -> int	buf	Return 1 if filename matches a forbidden artifact pattern.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:71	w22_gs_verify_runtime_integrity_a0ab8f_is_elf_ext	(p:int) -> int	buf	Return 1 if filename ends with .elf extension.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:76	w22_gs_verify_runtime_integrity_a0ab8f_inc_u64	(b:int, off:int) -> int	buf	Increment a 64-bit little-endian counter stored in buffer.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:81	w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path	(b:int, path:int) -> int	openat, read, close, buf	Validate file at path as a static zero-libc ELF64 binary.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:104	w21_a0ab8f_stream_hash_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step feeding one read chunk into streaming SHA-256.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:117	w21_a0ab8f_hash_file_path	(b:int, path:int) -> int	openat, read, close, buf	Compute streaming SHA-256 digest of file at path.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:136	check_rt_mod	(b:int, name:int) -> int	openat, read, close, buf	Verify integrity of a single runtime module file.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:149	write_mod_name_0	(p:int) -> int	buf	Write base runtime module filename prefix into buffer.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:155	write_dot_s	(p:int, off:int) -> int	buf	Write .s assembly suffix bytes at buffer offset.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:162	check_all_rt_mods	(b:int) -> int	openat, read, close, buf	Verify presence and integrity of all expected runtime modules.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:183	w21_a0ab8f_find_nl_step	(acc:int, i:int, p:int) -> int	buf	Iteration step locating next newline byte in manifest buffer.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:188	verify_one_sum_line	(b:int, start:int, len:int) -> int	openat, read, close, buf	Parse and verify one SHA256SUMS manifest entry line.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:211	w21_a0ab8f_sums_line_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step processing lines inside SHA256SUMS manifest.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:226	read_sums_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step reading bytes from SHA256SUMS manifest file.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:237	write_sha256sums_name	(p:int) -> int	buf	Write SHA256SUMS manifest filename into buffer.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:245	verify_sums	(b:int) -> int	openat, read, close, buf	Verify all SHA-256 entries listed in the runtime manifest.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:266	handle_dent	(b:int, name:int) -> int	openat, read, close, buf	Inspect one runtime directory entry for forbidden files or ELFs.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:279	w21_a0ab8f_dent_step	(acc:int, i:int, b:int) -> int	openat, read, close, buf	Iteration step parsing a dirent64 record from directory chunk.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:292	w22_gs_verify_runtime_integrity_a0ab8f_scan_dir_chunk_step	(acc:int, i:int, b:int) -> int	openat, getdents64, read, close, buf	Iteration step draining one getdents64 chunk from runtime dir.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:305	scan_rt_dir	(b:int) -> int	openat, getdents64, read, close, buf	Scan runtime directory for forbidden files and valid ELFs.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:316	write_rt_rel	(p:int) -> int	buf	Write relative runtime directory path into buffer.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:325	w21_a0ab8f_run_root	(b:int, root:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Run runtime integrity verification rooted at given path.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:362	w21_a0ab8f_do_check_elf	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Validate single CLI-supplied ELF64 binary path.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:371	w21_a0ab8f_do_sha256	(b:int, path:int) -> int	openat, read, write, close, buf, exit_group	Compute and print SHA-256 hex digest for CLI file path.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:380	w21_a0ab8f_bad_args	(x:int) -> int	openat, getdents64, read, write, close, buf, exit_group	Emit invalid argument diagnostic and exit non-zero.
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs:386	main	(x:int) -> int	openat, getdents64, read, write, close, mmap, exit_group	Entry point dispatching ELF check, SHA-256, or runtime audit.
 scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs:19	sm_set_u32	(b:int, off:int, v:int) -> int	buf	Write little-endian 32-bit value into buffer at offset.
 scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs:23	sm_get_u32	(b:int, off:int) -> int	buf	Read little-endian 32-bit unsigned value from buffer at offset.
 scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs:28	sm_cstr_len	(p:int) -> int	buf	Return length of a NUL-terminated C string up to 512 bytes.
