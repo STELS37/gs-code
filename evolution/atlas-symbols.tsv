@@ -38155,8 +38155,9 @@ tools/gs-release/gs_gemini_webscreen_http.gs:357	ws_resp_403	(b:int) -> int	-	Wr
 tools/gs-release/gs_gemini_webscreen_http.gs:375	ws_resp_404	(b:int) -> int	-	Write exact HTTP/1.1 response (158 B) for `ws_resp_404`.
 tools/gs-release/gs_gemini_webscreen_http.gs:398	ws_resp_405	(b:int) -> int	-	Write exact HTTP/1.1 response (176 B) for `ws_resp_405`.
 tools/gs-release/gs_gemini_webscreen_http.gs:423	ws_build_resp	(b:int, rid:int) -> int	-	Build full HTTP/1.1 response for route ID `rid` into `b+4096`.
-tools/gs-release/gs_gemini_webscreen_http.gs:434	ws_serve_one	(b:int, i:int) -> int	net_tcp, read, write, close	Handle one accepted client socket connection end-to-end.
-tools/gs-release/gs_gemini_webscreen_http.gs:449	main	() -> int	mmap, net_tcp, read, write, close	Standalone entrypoint: supports positional `<port> <max_reqs>` or `--port N --max-reqs N [--require-auth --auth-token TOK]`.
+tools/gs-release/gs_gemini_webscreen_http.gs:434	ws_write_all_step	(off:int, i:int, fd:int, ptr:int, total:int) -> int	write	Write remaining HTTP response bytes to socket fd, retrying short writes, EINTR (-4), and EAGAIN (-11).
+tools/gs-release/gs_gemini_webscreen_http.gs:442	ws_serve_one	(b:int, i:int) -> int	net_tcp, read, write, close	Handle one accepted client socket connection end-to-end.
+tools/gs-release/gs_gemini_webscreen_http.gs:457	main	() -> int	mmap, net_tcp, read, write, close	Standalone entrypoint: supports positional `<port> <max_reqs>` or `--port N --max-reqs N [--require-auth --auth-token TOK]`.
 tools/gs-release/gs_passport_resync.gs:24	pr_get	(b:int, off:int) -> int	buf	Read a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:27	pr_set	(b:int, off:int, v:int) -> int	buf	Write a 32-bit unsigned state slot.
 tools/gs-release/gs_passport_resync.gs:30	pr_inc	(b:int, off:int) -> int	buf	Increment a 32-bit unsigned state slot.

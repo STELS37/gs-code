@@ -430,6 +430,14 @@ fn ws_build_resp(b:int, rid:int) -> int =
   (rid == 403 ? ws_resp_403(b) :
   (rid == 404 ? ws_resp_404(b) : ws_resp_405(b)))))));
 
+/// Write remaining HTTP response bytes to socket fd, retrying short writes, EINTR (-4), and EAGAIN (-11).
+effect(write) fn ws_write_all_step(off:int, i:int, fd:int, ptr:int, total:int) -> int =
+  (off < 0 || off >= total) ? off :
+  (let w = sys_write(fd, ptr + off, total - off) in
+   (w == -4 || w == -11) ? off :
+   w <= 0 ? -1 :
+   off + w);
+
 /// Handle one accepted client socket connection end-to-end.
 effect(net_tcp, read, write, close) fn ws_serve_one(b:int, i:int) -> int =
   let lfd = buf_u64(b, 8216) in
@@ -440,7 +448,7 @@ effect(net_tcp, read, write, close) fn ws_serve_one(b:int, i:int) -> int =
    let _rl = buf_set_u64(b, 8224, rlen) in
    let rid = ws_classify_req(b, rlen) in
    let b1 = ws_build_resp(b, rid) in
-   let _w = sys_write(cfd, b1 + 4096, buf_u64(b1, 8248)) in
+   let _w = iterate(ws_write_all_step, 64, 0, cfd, b1 + 4096, buf_u64(b1, 8248)) in
    let _cl = sys_close(cfd) in
    let _ok = buf_set_u64(b1, 8256, buf_u64(b1, 8256) + 1) in
    b1);
